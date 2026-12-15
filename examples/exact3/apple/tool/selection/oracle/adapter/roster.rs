@@ -11,3 +11,16 @@ fn drawer_roster(bytes: &[u8]) -> Option<Vec<(String, usize)>> {
         (s.to_owned(),usize::try_from(p[2]).unwrap())
     }).collect())
 }
+
+fn drawer_error(bytes:&[u8])->Option<String> {
+    if std::env::var("AT_BYPASS").as_deref()==Ok("selection_drawer_error") {return None;}
+    let mut scratch=vec![0;bytes.len()];
+    let mut dst=vec![0;128];
+    loop {
+        let n=at_bridge::at_selection_drawer_error(bytes,b"",&mut scratch,&mut dst).unwrap();
+        if n<0 {dst.resize(dst.len().checked_mul(2).unwrap(),0);continue}
+        if n==0 {return None}
+        dst.truncate(n as usize);
+        return Some(String::from_utf8(dst).unwrap())
+    }
+}

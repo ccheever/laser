@@ -1,0 +1,108 @@
+const WEB_HISTORY_KEEP_0: Slice[u8]=b"const KEPT_ALL='exact:kept:v1:',KEPT_PRE='"
+const WEB_HISTORY_KEEP_1: Slice[u8]=b"',KEPT_IDS=new Set(["
+const WEB_HISTORY_KEEP_2: Slice[u8]=b"]),KEPT_ONE=262144,KEPT_MAX=524288;\nfunction keptHash(s){let a=0x243f6a88,b=0x85a308d3,c=0x13198a2e,d=0x03707344;for(let i=0;i<s.length;i++){const x=s.charCodeAt(i);a=Math.imul(a^x,0x9e3779b1);b=Math.imul(b^(x+1),0x85ebca6b);c=Math.imul(c^(x+2),0xc2b2ae35);d=Math.imul(d^(x+3),0x27d4eb2f);a^=b>>>13;b^=c>>>15;c^=d>>>11;d^=a>>>16;}return [a,b,c,d].map(v=>(v>>>0).toString(16).padStart(8,'0')).join('');}\nfunction keptKey(i,req){const h=(req.headers||[]).map(([k,v])=>[String(k).toLowerCase(),String(v)]).sort((x,y)=>x[0]<y[0]?-1:x[0]>y[0]?1:x[1]<y[1]?-1:x[1]>y[1]?1:0);return KEPT_PRE+i+':'+keptHash(JSON.stringify([req.method,req.url,h,req.body||'']));}\nfunction keptHasAny(){try{const s=globalThis.localStorage;if(!s)return false;for(let i=0;i<s.length;i++)if(s.key(i)?.startsWith(KEPT_PRE))return true;}catch{}return false;}\nfunction keptForbids(reply){const cc=String(reply.cc||'').toLowerCase(),v=String(reply.vary||'');return /(?:^|,)\\s*no-store(?:\\s*,|$)/.test(cc)||v.split(',').some(t=>t.trim()==='*');}\nfunction keptHydrate(i,row,req){if(!KEPT_IDS.has(i)||row._kh)return;row._kh=1;try{const raw=globalThis.localStorage?.getItem(keptKey(i,req));if(!raw)return;const env=JSON.parse(raw);if(env&&typeof env.b==='string')row.value=row.decode(JSON.parse(env.b));}catch{}}\nfunction keptPersist(i,req,reply){if(!KEPT_IDS.has(i)||typeof reply?.body!=='string')return;try{const s=globalThis.localStorage;if(!s)return;const k=keptKey(i,req);if(keptForbids(reply)){s.removeItem(k);return;}if(reply.body.length>KEPT_ONE){s.removeItem(k);return;}const val=JSON.stringify({t:Date.now(),b:reply.body});const items=[];let total=val.length;for(let j=s.length-1;j>=0;j--){const x=s.key(j);if(!x||!x.startsWith(KEPT_ALL))continue;if(!x.startsWith(KEPT_PRE)){s.removeItem(x);continue;}if(x===k)continue;const v=s.getItem(x)||'';let t=0;try{t=JSON.parse(v)?.t||0;}catch{}items.push([x,t,v.length]);total+=v.length;}if(total>KEPT_MAX){items.sort((a,b)=>a[1]-b[1]);for(const [x,,len]of items){if(total<=KEPT_MAX)break;s.removeItem(x);total-=len;}}if(total<=KEPT_MAX)s.setItem(k,val);}catch{}}"
+@export_abi
+pub fn web_keep_digest(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if m.len!=0: return -3
+	let domain=b"exact-web-kept-v1\x00"
+	var input: Arena[u8]=arena_new(0)
+	for i in 0..<domain.len:
+		if not input.push(domain[i]): return -1
+	for i in 0..<data.len:
+		if not input.push(data[i]): return -1
+	return web_history_sha(s: input.as_slice(), bytes: 6, edit dst:, pos: 0)
+
+@export_abi
+pub fn web_web_keep_emit(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if data.len!=12: return -3
+	if base_validate(data)!=12: return -2
+	var n=web_history_add(edit dst:, pos: 0, s: WEB_HISTORY_KEEP_0)
+	n=web_history_add(edit dst:, pos: n, s: b"exact:kept:v1:")
+	n=web_history_add(edit dst:, pos: n, s: data)
+	n=web_history_add(edit dst:, pos: n, s: b":")
+	n=web_history_add(edit dst:, pos: n, s: WEB_HISTORY_KEEP_1)
+	for i in 0..<m.len:
+		if i!=0: n=web_history_add(edit dst:, pos: n, s: b",")
+		n=web_history_number(edit dst:, pos: n, x: m[i])
+	return web_history_add(edit dst:, pos: n, s: WEB_HISTORY_KEEP_2)
+
+// The new text is never searched again in the same replacement pass.
+fn web_history_replace(edit buf: Arena[u8], s, old, fresh: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<s.len:
+		if old.len<=s.len-i and s.eq_at(i,old):
+			for j in 0..<fresh.len:
+				if not buf.push(fresh[j]): return false
+			i+=old.len
+		else:
+			if not buf.push(s[i]): return false
+			i+=1
+	return true
+
+// Input flags: write the head, routed, page resources, then resource ids.
+// The first 12 bytes are the digest. The adapter invokes both projections.
+@export_abi
+pub fn web_keep_wire(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if m.len<3 or data.len<12 or m[0]>1 or m[1]>1 or m[2]>1: return -3
+	let s=data.tail(12)
+	if base_validate(s)!=as_u64(s.len): return -2
+	if m.len==3 or (m[0]==1 and m[1]==0): return web_history_add(edit dst:, pos: 0, s:)
+	if m[0]==1:
+		var head: Arena[u8]=arena_new(0)
+		if not web_history_replace(edit buf: head, s:, old: b"row.active={resource:index,request:row.request(),forced:!!row.force||row.enabled===false};", fresh: b"const req=row.request();row.active={resource:index,request:req,forced:!!row.force||row.enabled===false};keptHydrate(index,row,req);"): return -1
+		return web_history_add(edit dst:, pos: 0, s: head.as_slice())
+	let prefix=web_web_keep_emit(m: m.tail(3), data: data.take(12), edit dst:)
+	if prefix<0: return prefix
+	var step0: Arena[u8]=arena_new(0)
+	if m[2]==0:
+		for i in 0..<s.len:
+			if not step0.push(s[i]): return -1
+	else:
+		if not web_history_replace(edit buf: step0, s: s, old: b"row.active={resource:index,request,forced:refresh};", fresh: b"row.active={resource:index,request,forced:refresh};keptHydrate(row.family??index,row,request);"): return -1
+	var step1: Arena[u8]=arena_new(0)
+	if not web_history_replace(edit buf: step1, s: step0.as_slice(), old: b"r.active={resource:index,request:r.request(),forced:forced.has(index)||before[index]===false};", fresh: b"const req=r.request();r.active={resource:index,request:req,forced:forced.has(index)||before[index]===false};keptHydrate(index,r,req);"): return -1
+	var step2: Arena[u8]=arena_new(0)
+	if not web_history_replace(edit buf: step2, s: step1.as_slice(), old: b"row.active=enabled?{resource:index,request:f.request(args),forced:force}:null;", fresh: b"const req=enabled?f.request(args):null;row.active=enabled?{resource:index,request:req,forced:force}:null;if(req)keptHydrate(family,row,req);"): return -1
+	var step3: Arena[u8]=arena_new(0)
+	if not web_history_replace(edit buf: step3, s: step2.as_slice(), old: b"if(success)row.value=answer.value;", fresh: b"if(success){row.value=answer.value;keptPersist(row.family??entry.resource,entry.request,reply);}"): return -1
+	return web_history_add(edit dst:, pos: prefix, s: step3.as_slice())
+
+// Global mask = embed, fragment, auth, cold. Resource rows contain a
+// positive keep bit, six exclusion bits and the source span. Fetch rows
+// contain name, header count and key/value spans. First matching fetch wins.
+@export_abi
+pub fn web_keep_indices(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if m.len<2 or m[0]>15 or m[1]>(m.len-2)/3: return -3
+	let count=m[1]
+	if dst.len<count: return -1
+	for i in 0..<count:
+		dst[i]=0
+		let at=2+i*3
+		if m[0]!=0 or m[at]!=1: continue
+		if not web_history_span(m:, at: at+1, data:): return -2
+		let src=data.tail(m[at+1])
+		var p=2+count*3
+		while p<m.len:
+			if m.len-p<3 or m[p+2]>(m.len-p-3)/4: return -3
+			if not web_history_span(m:, at: p, data:): return -2
+			let fetch=data.tail(m[p])
+			let headers=m[p+2]
+			if web_history_equal(a: src.take(m[at+2]), b: fetch.take(m[p+1])):
+				dst[i]=1
+				for j in 0..<headers:
+					let h=p+3+j*4
+					if not web_history_span(m:, at: h, data:) or not web_history_span(m:, at: h+2, data:): return -2
+					let keys=data.tail(m[h])
+					let key=keys.take(m[h+1])
+					let value=data.tail(m[h+2])
+					if base_find(s: value.take(m[h+3]), needle: b"{", start: 0)>=0 or base_ascii_eq(a: key, b: b"authorization") or base_ascii_eq(a: key, b: b"cookie"):
+						dst[i]=0
+						break
+				break
+			p+=3+headers*4
+	return as_i64(count)

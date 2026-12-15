@@ -1,0 +1,40 @@
+// The caller lends complete UTF-8 arguments and a byte buffer. Count first
+// so a retry with more room can never expose a partial diagnostic.
+fn ao_append(edit dst: Slice[u8], pos: u32, part: Slice[u8]) -> u32:
+	facets fuel
+	for i in 0..<part.len:
+		dst[pos+i]=part[i]
+	return pos+part.len
+
+fn ao_join(edit dst: Slice[u8], a, b, c, d, e: Slice[u8]) -> u64:
+	facets fuel
+	let n=as_u64(a.len)+as_u64(b.len)+as_u64(c.len)+as_u64(d.len)+as_u64(e.len)
+	if n>as_u64(dst.len): return n
+	let p=ao_append(edit dst:, pos: 0, part: a)
+	let q=ao_append(edit dst:, pos: p, part: b)
+	let r=ao_append(edit dst:, pos: q, part: c)
+	let s=ao_append(edit dst:, pos: r, part: d)
+	return as_u64(ao_append(edit dst:, pos: s, part: e))
+
+@export_abi
+pub fn ao_diagnostic(code: u32, bits: u64, first, second: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if code==1:
+		var value: FixedArray[u8,350]=fixed_new()
+		var limit: FixedArray[u8,350]=fixed_new()
+		let n=base_display(bits:, single: false, json: false, edit dst: value.as_mut_slice())
+		let m=base_display(bits: f64_to_bits(OS_MAX_CLOCK), single: false, json: false, edit dst: limit.as_mut_slice())
+		return ao_join(edit dst:, a: b"the launch clock reads ", b: value.as_slice().take(as_u32(n)), c: b" ms as the boot starts, past the clock range of ", d: limit.as_slice().take(as_u32(m)), e: b" ms; launch with a smaller clock")
+	if code==2: return ao_join(edit dst:, a: b"the system date is before the Unix epoch: ", b: first, c: b"; correct it and reopen", d: b"", e: b"")
+	if code==3: return ao_join(edit dst:, a: b"the local UTC offset is unavailable; check the device time zone", b: b"", c: b"", d: b"", e: b"")
+	if code==4: return ao_join(edit dst:, a: b"local wall time requires an Apple or Unix host", b: b"", c: b"", d: b"", e: b"")
+	if code==5: return ao_join(edit dst:, a: b"unknown location ", b: first, c: b": ", d: second, e: b"; open exact3:///")
+	if code==6: return ao_join(edit dst:, a: first, b: b"; embed origin.plan and rebuild", c: b"", d: b"", e: b"")
+	if code==7:
+		var pos: FixedArray[u8,20]=fixed_new()
+		let n=base_digits(bits: bits&0xffffffff, is_signed: false, edit dst: pos.as_mut_slice())
+		if (bits>>32)==0: return ao_join(edit dst:, a: b"incomplete utf-8 byte sequence from index ", b: pos.as_slice().take(as_u32(n)), c: b"; supply UTF-8", d: b"", e: b"")
+		var size: FixedArray[u8,20]=fixed_new()
+		let m=base_digits(bits: bits>>32, is_signed: false, edit dst: size.as_mut_slice())
+		return ao_join(edit dst:, a: b"invalid utf-8 sequence of ", b: size.as_slice().take(as_u32(m)), c: b" bytes from index ", d: pos.as_slice().take(as_u32(n)), e: b"; supply UTF-8")
+	return 0

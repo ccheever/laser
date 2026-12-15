@@ -1,0 +1,147 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rung1": {
+    "commands": [
+      "rustc --version",
+      "$LASER verify $TMPDIR/controls.lsrk --target=native64 --lean --json",
+      "$LASER verify $TMPDIR/controls.lsrk --target=wasm32 --lean --json",
+      "$LASER build $TMPDIR/controls.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libcontrols.a",
+      "$LASER build $TMPDIR/controls.lsrk --release --lean --target=wasm32 -o $TMPDIR/controls.wasm"
+    ],
+    "native64": {
+      "approved": 0,
+      "residual": 0
+    },
+    "wasm32": {
+      "approved": 0,
+      "residual": 0
+    }
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rung2": {
+    "commands": [
+      "rustc --edition=2021 -O oracle/reader.rs -o $TMPDIR/reader --cfg bench -L $TMPDIR -lstatic=controls"
+    ]
+  },
+  "workload": "reader_join",
+  "memory": "calls=578000 input_bytes=6936 reader_bytes=16",
+  "rust_k_repeat_ns": [
+    [
+      901500,
+      1187750,
+      901375
+    ],
+    [
+      913666,
+      1190542,
+      912958
+    ],
+    [
+      921625,
+      1189916,
+      915750
+    ],
+    [
+      912042,
+      1188167,
+      914333
+    ],
+    [
+      912083,
+      1187583,
+      912083
+    ],
+    [
+      912125,
+      1187458,
+      912125
+    ],
+    [
+      918084,
+      1195083,
+      1028250
+    ],
+    [
+      917166,
+      1313125,
+      899500
+    ],
+    [
+      902042,
+      1171792,
+      900750
+    ],
+    [
+      900541,
+      1180375,
+      908042
+    ],
+    [
+      922125,
+      1109375,
+      902416
+    ],
+    [
+      912666,
+      1044417,
+      920542
+    ],
+    [
+      921709,
+      1043958,
+      913416
+    ],
+    [
+      903333,
+      1044000,
+      992916
+    ],
+    [
+      1237000,
+      1278416,
+      1039125
+    ],
+    [
+      942500,
+      1203916,
+      1059667
+    ],
+    [
+      978375,
+      1301959,
+      1023541
+    ],
+    [
+      963084,
+      1087417,
+      1011750
+    ],
+    [
+      1083417,
+      1177750,
+      1024000
+    ],
+    [
+      974875,
+      1257458,
+      983792
+    ],
+    [
+      907292,
+      1220166,
+      1113333
+    ]
+  ],
+  "k_percent_median_ci95": [
+    29.904372523674063,
+    20.306357597939552,
+    30.275469770032526
+  ],
+  "rust_repeat_percent": [
+    0.0,
+    -0.14323058128113964,
+    0.9146813694063338
+  ]
+}

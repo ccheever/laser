@@ -32,7 +32,14 @@ fn cli_m_copy(edit d: Slice[u64], edit b: Slice[u8], id: u32) -> unit:
 	d[2]+=as_u64(n)
 
 fn cli_m_is(d: Slice[u64], b: Slice[u8], id: u32, word: Slice[u8]) -> bool:
-	return id!=CLI_M_NONE and cli_m_len(d:, id:)==word.len and b.eq_at(cli_m_at(d:, id:),word)
+	facets fuel
+	if cli_m_kind(d:, id:)!=0 or cli_m_tag(d:, id:)!=0: return false
+	if cli_m_len(d:, id:)!=word.len: return false
+	let start=cli_m_at(d:, id:)
+	if start>b.len or word.len>b.len-start: return false
+	for i in 0..<word.len:
+		if b[start+i]!=word[i]: return false
+	return true
 
 fn cli_m_number(edit d: Slice[u64], edit b: Slice[u8], x: u32) -> unit:
 	let end=cs_append_number(edit dst: b, pos: cli_m_mark(d:), num: x)

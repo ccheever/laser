@@ -1,0 +1,135 @@
+@export_abi
+pub fn test_g3_cells() -> bool:
+	facets fuel
+	for i in 0..<20:
+		let r=G3_VIS_CELLS.tail(i*12)
+		let metres=r.read_u32_le(4)
+		let result=g3_cull_cell(registered: r.read_u32_le(0)!=0, metres:)
+		if result.status!=r.read_u32_le(8): return false
+		if result.status==0 and result.detail!=metres: return false
+		if result.status!=0 and result.detail!=0: return false
+	return g3_cull(true).status==1 and g3_cull(false).detail==0x41800000
+
+fn g3_test_visibility_row(r: Slice[u8]) -> bool:
+	facets fuel
+	let mode=r.read_u32_le(0)
+	let sockets=r.read_u32_le(4)!=0
+	let part=r.read_u32_le(20)
+	let shape=r.read_u32_le(24)
+	let sort=r.read_u64_le(32)
+	let prior_sort=r.read_u64_le(40)
+	let prior_words=r.read_u64_le(48)
+	let prior_payload=r.read_u32_le(56)
+	let old=r.read_u32_le(60)!=0
+	let called=r.read_u32_le(64)
+	let writes=r.read_u32_le(68)
+	let last=r.read_u64_le(72)
+	let bound=r.read_u32_le(80)
+	let words: u64=0x700000003
+	var cell: u32=0
+	if mode==1: cell=g3_cull(false).detail
+	if mode==2: cell=g3_cull_cell(registered: false, metres: f32_to_bits(0.125)).detail
+	var order=g3_culling_install(cell:, sockets:, first: 2, prior: 0)
+	if order.cell!=r.read_u32_le(8) or order.sockets!=as_u8(r.read_u32_le(4)) or order.bound_first!=2: return false
+	if g3_culling_models(order)!=(r.read_u32_le(16)!=0): return false
+	let grid=g3_culling_register(order:, step: 0, shapes: 4)
+	if mode==0:
+		if grid.op!=0 or called!=0 or bound!=0: return false
+		let changed=g3_shape_order_put(old:, prior_sort:, sort:, prior_words:, words:, prior_payload:, payload: 11)
+		if changed: return writes==1 and last==sort
+		return writes==0
+	if grid.op!=1 or grid.target!=cell or grid.count!=r.read_u32_le(12): return false
+	var slots: FixedArray[u32, 6]=fixed_new()
+	for j in 0..<4:
+		let request=g3_culling_register(order:, step: j+1, shapes: 4)
+		if request.op!=2 or request.first!=j+2 or request.target!=j or request.count!=1: return false
+		order=g3_culling_accept(order:, slot: request.first, handle: 501+j, edit table: slots.as_mut_slice())
+		if order.bound_count!=j+1: return false
+	if g3_culling_register(order:, step: 5, shapes: 4).op!=0: return false
+	let q=g3_culling_put(order:, table: slots.as_slice(), part:, shape:, sort:)
+	if q.first!=part or q.offset!=sort or q.target!=called: return false
+	if called!=0 and (q.op!=1 or q.count!=1): return false
+	if called==0 and (q.op!=2 or q.count!=0): return false
+	let spatial=(sort&0xffffffff00000000)|as_u64(r.read_u32_le(28)^called)
+	let action=g3_culling_commit(bound: q.op==1, spatial:, sort:, old:, prior_sort:, prior_words:, words:, prior_payload:, payload: 11)
+	if writes==0: return action.op==0 and action.count==0
+	if action.count!=writes or action.offset!=last or action.target!=11: return false
+	if bound!=0: return action.op==1 and bound==called
+	return action.op==2
+
+@export_abi
+pub fn test_g3_placements() -> bool:
+	facets fuel
+	for i in 0..<576:
+		if not g3_test_visibility_row(G3_VIS_PLACEMENTS.tail(i*84)): return false
+	return true
+
+@export_abi
+pub fn test_g3_culling_loans() -> bool:
+	facets fuel
+	var table: FixedArray[u32, 4]=fixed_new()
+	var order=g3_culling_install(cell: 1, sockets: true, first: 1, prior: 1)
+	if g3_culling_accept(order:, slot: 3, handle: 4, edit table: table.as_mut_slice()).bound_count!=1: return false
+	if g3_culling_accept(order:, slot: 0, handle: 4, edit table: table.as_mut_slice()).bound_count!=1: return false
+	if g3_culling_accept(order:, slot: 4, handle: 4, edit table: table.as_mut_slice()).bound_count!=1: return false
+	if table[0]!=0 or table[3]!=0: return false
+	order=g3_culling_accept(order:, slot: 2, handle: 99, edit table: table.as_mut_slice())
+	if order.bound_count!=2 or table[2]!=99: return false
+	if g3_culling_put(order:, table: table.as_slice(), part: 65532, shape: 0xffffffff, sort: 0).op!=2: return false
+	if g3_culling_put(order:, table: table.as_slice(), part: 65533, shape: 2, sort: 0).op!=0: return false
+	if g3_culling_put(order:, table: table.as_slice().take(2), part: 0, shape: 1, sort: 0).op!=0: return false
+	if g3_culling_put(order:, table: table.as_slice().take(1), part: 0, shape: 0, sort: 0).op!=0: return false
+	if g3_culling_put(order:, table: table.as_slice().take(3), part: 0, shape: 1, sort: 0).target!=99: return false
+	order.cell=0
+	if g3_culling_put(order:, table: table.as_slice(), part: 1, shape: 1, sort: 0).op!=0: return false
+	order.cell=1
+	order.bound_first=0xfffffffd
+	return g3_culling_register(order:, step: 1, shapes: 1).op==0
+
+@export_abi
+pub fn test_g3_panes() -> bool:
+	facets fuel
+	for i in 0..<6:
+		let r=G3_VIS_PIPELINES.tail(i*84)
+		let shadowed=r.read_u32_le(0)!=0
+		let first=r.read_u32_le(4)
+		let steps=r.read_u32_le(20)
+		if first+steps-1!=r.read_u32_le(8): return false
+		for j in 0..<steps:
+			let q=g3_panes_declare(shadowed:, first:, step: j)
+			if j==0:
+				if q.op!=1: return false
+				continue
+			if q.op!=2 or q.first!=first+j-1: return false
+			let at=24+j*12
+			if q.target!=r.read_u32_le(at) or q.generation!=r.read_u32_le(at+4) or q.offset!=as_u64(r.read_u32_le(at+8)): return false
+			if q.count!=1-(j-1)%2: return false
+			if q.count==1 and q.first!=r.read_u32_le(12+4*q.generation): return false
+		if g3_panes_declare(shadowed:, first:, step: steps).op!=0: return false
+	if g3_panes_declare(shadowed: true, first: 0xffffffff, step: 2).op!=0: return false
+	return g3_panes_declare(shadowed: false, first: 0xffffffff, step: 1).first==0xffffffff
+
+fn g3_test_pane_text(shadowed: bool, expected: Slice[u8]) -> bool:
+	facets fuel
+	var text: FixedArray[u8, 512]=fixed_new()
+	for j in 0..<4:
+		var cap: u32=0
+		if j==1: cap=expected.len-1
+		if j==2: cap=expected.len
+		if j==3: cap=512
+		text[cap%512]=77
+		let n=g3_panes_text(src: G3_VIS_PANE, shadowed:, edit dst: text.as_mut_slice().take_mut(cap))
+		if n!=as_u64(expected.len): return false
+		if cap<512 and text[cap]!=77: return false
+		for i in 0..<expected.len:
+			if i<cap and text[i]!=expected[i]: return false
+	return true
+
+@export_abi
+pub fn test_g3_pane_text() -> bool:
+	facets fuel
+	var name: FixedArray[u8, 16]=fixed_new()
+	if g3_panes_name(sun: 0, edit dst: name.as_mut_slice())!=11 or gd_fnv1a(name.as_slice().take(11))!=gd_fnv1a(b"lit_blended"): return false
+	if g3_panes_name(sun: 1, edit dst: name.as_mut_slice())!=15 or gd_fnv1a(name.as_slice().take(15))!=gd_fnv1a(b"lit_blended_sun"): return false
+	if g3_panes_name(sun: 2, edit dst: name.as_mut_slice())!=0: return false
+	return g3_test_pane_text(shadowed: false, expected: G3_VIS_PLAIN) and g3_test_pane_text(shadowed: true, expected: G3_VIS_SHADOWED)

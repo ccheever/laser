@@ -4,6 +4,7 @@ use exact_game_core::data::refusal::{Argument, Fragment};
 use exact_game_core::{InputEvent, InputKind, Player, Pointer, PointerPhase, Ray, Tick};
 use std::fmt;
 mod k;
+include!("tags.rs");
 include!("surface.rs");
 mod errors;
 mod hub;

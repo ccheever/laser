@@ -5,13 +5,13 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
     "command": "laser build chunks.lsrk --release --lean --static-lib libchunks.a --emit-abi abi",
-    "approved": 343,
-    "residual": 148,
-    "wasm32_bytes": 466
+    "approved": 621,
+    "residual": 320,
+    "wasm32_bytes": 87373
   },
   "rung2": {
     "ok": true,
-    "passed": 203,
+    "passed": 310,
     "failed": 0,
     "pilot_fuel": 5000000,
     "fuel_exhausted": 0,
@@ -21,9 +21,372 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 3275.917,
+    "elapsed_ms": 16514.5,
     "command": "laser test replay.lsrk --json",
-    "oracle": "cargo build --offline --locked -p exact-static-web + rustc -O ratchets.rs and vectors.rs",
-    "vectors": 201
+    "oracle": "cargo build --offline --locked -p exact-static-web + rustc -O ratchets.rs, vectors.rs and closure.rs",
+    "vectors": 299,
+    "wasm32_passed": 310,
+    "mutations": {
+      "command": "laser test seeded.lsrk --json",
+      "changed": 11,
+      "failed_checks": 91
+    },
+    "adapter_bypasses_refused": 8,
+    "generated_per_policy_entry": 1000000,
+    "generated_per_closure_entry": 1000000,
+    "kmutate": {
+      "command": "./check.sh mutate",
+      "files": {
+        "chunk_api.lsrk": {
+          "seeded": 66,
+          "first_pass_refused": 65,
+          "individually_rechecked_and_refused": 0,
+          "refused": 65,
+          "equivalent": 1
+        },
+        "chunk_policy.lsrk": {
+          "seeded": 40,
+          "first_pass_refused": 40,
+          "individually_rechecked_and_refused": 0,
+          "refused": 40,
+          "equivalent": 0
+        },
+        "chunk_documents.lsrk": {
+          "seeded": 40,
+          "first_pass_refused": 36,
+          "individually_rechecked_and_refused": 3,
+          "refused": 39,
+          "equivalent": 1
+        },
+        "chunk_js.lsrk": {
+          "seeded": 40,
+          "first_pass_refused": 38,
+          "individually_rechecked_and_refused": 0,
+          "refused": 38,
+          "equivalent": 2
+        },
+        "chunk_closure.lsrk": {
+          "seeded": 40,
+          "first_pass_refused": 33,
+          "individually_rechecked_and_refused": 7,
+          "refused": 40,
+          "equivalent": 0
+        }
+      },
+      "note": "Run in stages on the implementation files. API, policy and lexer counts use the last campaign for each file. Document and closure survivors were rechecked individually after adding boundary tests. One lexer fault hit the CPU limit. See mutation-survivors.tsv."
+    }
+  },
+  "joined": {
+    "sources": [
+      "embed/route_embed.lsrk",
+      "embed/windows.lsrk",
+      "chunks/imports.lsrk",
+      "chunks/chunk_api.lsrk",
+      "chunks/chunk_policy.lsrk",
+      "chunks/chunk_documents.lsrk",
+      "chunks/chunk_js.lsrk",
+      "chunks/chunk_closure.lsrk"
+    ],
+    "sha256": {
+      "codec.lsrk": "db2f0b76531ebe7c51660f2c84f2b0fe93a50cc98879df019fcfa2a93f7d0d2f",
+      "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+      "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+      "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "types.lsrk": "c82d3a0e6779e812da2435a622b517ecb7e20b72a37228e659cbd14056fe8f6a",
+      "webjoined.lsrk": "55ca731366b8a3dc6c5ecc4ab542bdfe70ceda985f8948387ce01e4e8767711f"
+    },
+    "native64": {
+      "approved": 1086,
+      "residual": 680
+    },
+    "wasm32": {
+      "approved": 1086,
+      "residual": 680
+    },
+    "embed": {
+      "calls": 189,
+      "bytes": 201554
+    },
+    "command": "./check.sh joined"
+  },
+  "rung3": {
+    "exact-web-routes-check": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-web-routes-check",
+      "code": 101,
+      "suites": 1,
+      "passed": 84,
+      "failed": 7,
+      "ignored": 21,
+      "refusals": [
+        [
+          "awaited::seeded_routes_awaited_stale_missing_and_wrong_reason",
+          "web/tests/routes/awaited.rs:12:85: missing record for known key regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js; run its recorder"
+        ],
+        [
+          "declared_split::declared_split_byte_record",
+          "web/tests/routes/declared_split.rs:92:5: paired split byte delta differs in [\"release\"]"
+        ],
+        [
+          "keyboard::seeded_keyboard_hostless_comparison",
+          "web/tests/routes/keyboard.rs:193:13: seed not-focusable needs \"{tag:'button',key:'n2'+k,attrs:{type:\\\"button\\\",\""
+        ],
+        [
+          "routes_history_blocking",
+          "web/tests/routes/check.rs:945:6: called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: \"No such file or directory\" }"
+        ],
+        [
+          "routes_publication_awaits_named_lowering",
+          "web/tests/routes/awaited.rs:12:85: missing record for known key regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js; run its recorder"
+        ],
+        [
+          "seeded_url_lowering_compares_every_engine_url_row",
+          "web/tests/routes/check.rs:696:6: called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: \"No such file or directory\" }"
+        ],
+        [
+          "tabs::routes_tabs_script_cost",
+          "web/tests/routes/tabs.rs:415:5: assertion failed: source <= limits[\"routes_source\"][\"lines\"].as_integer().unwrap() as usize"
+        ]
+      ]
+    },
+    "exact-static-web": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web",
+      "code": 101,
+      "suites": 87,
+      "passed": 1036,
+      "failed": 47,
+      "ignored": 250,
+      "refusals": [
+        [
+          "app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases",
+          "web/src/app_data_esm.rs:1271:6: called `Result::unwrap()` on an `Err` value: \"missing bin/esbuild under ~/.cache/exact/ts-tools/esbuild-0.28.2-tsc-7.0.2; set `EXACT_TS_TOOLS_DIR` to the TypeScript tools directory\""
+        ],
+        [
+          "modules::local_tests::local_views_and_calls_pin_only_the_reached_packages_and_their_dependencies",
+          "web/src/modules/local_tests.rs:101:5: assertion `left == right` failed: [Diagnostic { id: \"web.input-invalid\", class: Finding, severity: Error, message: \"local/one: missing bin/esbuild under ~/.cache/exact/ts-tools/esbuild-0.28"
+        ],
+        [
+          "modules::local_tests::value_snapshot_and_stream_are_both_carried_by_the_session",
+          "web/src/modules/local_tests.rs:191:5: assertion `left == right` failed: [Diagnostic { id: \"web.input-invalid\", class: Finding, severity: Error, message: \"local/meter: missing bin/esbuild under ~/.cache/exact/ts-tools/esbuild-0."
+        ],
+        [
+          "regions::data_split::tests::shop_splits_into_authenticated_modules_and_stays_compact",
+          "web/src/regions/data_split_tests.rs:891:5: assertion `left == right` failed: [Diagnostic { id: \"web.input-invalid\", class: Finding, severity: Error, message: \"local/item-code: missing bin/esbuild under ~/.cache/exact/ts-tools/e"
+        ],
+        [
+          "snapshot_constant_data_preserves_delivery",
+          "web/tests/authored_data.rs:1145:5: assertion `left == right` failed"
+        ],
+        [
+          "counter_closure_ratchet",
+          "web/tests/browser_fixture.rs:827:9: counter.brotli = 495"
+        ],
+        [
+          "seeded_active_browser_steps",
+          "web/tests/browser_fixture.rs:873:5: bun test v1.3.14 (0d9b296a)"
+        ],
+        [
+          "seeded_text_geometry",
+          "web/tests/browser_fixture.rs:790:9: assertion `left == right` failed: bun test v1.3.14 (0d9b296a)"
+        ],
+        [
+          "cold_entry_browser_subset",
+          "web/tests/cold-entries.rs:185:5: Cold-entry browser check failed (exit status: 1)"
+        ],
+        [
+          "cold_entries_match_full_publications_in_chromium",
+          "web/tests/cold-entries.rs:185:5: Cold-entry browser check failed (exit status: 1)"
+        ],
+        [
+          "cold_scroll_publications",
+          "web/tests/delivery-cold-scroll.rs:28:5: assertion `left == right` failed"
+        ],
+        [
+          "plain_lengths_match_the_complete_prior_publications",
+          "web/tests/dimensions.rs:907:5: assertion `left == right` failed: plain-length publication paths and SHA-256 digests"
+        ],
+        [
+          "regressions::unwritten_child_lengths_keep_their_publications",
+          "web/tests/dimensions/regressions.rs:27:5: assertion `left == right` failed: complete child-length publications"
+        ],
+        [
+          "draft_is_emitted_before_publication",
+          "web/tests/draft.rs:42:13: draft.raw = 7138: growth needs a recorded exception"
+        ],
+        [
+          "a_literal_popover_fits_its_byte_ceiling",
+          "web/tests/duo_lab_publication.rs:329:9: development: 36009 raw and 10228 Brotli bytes exceed the ceiling of 35717 and 10086"
+        ],
+        [
+          "events_unchanged_pages_keep_all_main_artifacts",
+          "web/tests/events.rs:317:5: apps/notes/404.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts"
+        ],
+        [
+          "feed_closure_and_handwritten_bytes",
+          "web/tests/feed.rs:69:5: feed.raw = 17901: growth needs a recorded exception"
+        ],
+        [
+          "seeded_feed_hostless_forced_refresh",
+          "web/tests/feed.rs:313:5: feed hostless batches: [1]"
+        ],
+        [
+          "standalone_form_and_static_items_keep_their_script_bounds",
+          "web/tests/form.rs:364:5: standalone form ships 9664 bytes, above 8,909"
+        ],
+        [
+          "control_publication_matches_main_bytes",
+          "web/tests/list_decl.rs:521:5: assertion `left == right` failed: control variant release publication differs from main's recorded SHA-256 digests"
+        ],
+        [
+          "long_list_fixture_writes_both_declarations_and_zero_extra_script_logic",
+          "web/tests/list_decl.rs:112:73: called `Result::unwrap()` on an `Err` value: \"expected 1 occurrence of style:\\\"color:unset;\\\"+\\\"height:36px;\\\", got 0\""
+        ],
+        [
+          "static_long_list_emits_declarations_and_zero_script",
+          "web/tests/list_decl.rs:159:5: assertion `left == right` failed"
+        ],
+        [
+          "r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors",
+          "web/tests/llp1184_regressions.rs:25:5: 110 |     return /*mounted-caller{*/hostMountedSite(entry,this.mounted([+node.dataset.site],[node])[0].use_id)/*}else{*/{file:entry.file,site:entry.site}/*}mounted-caller*/;"
+        ],
+        [
+          "inherited_rows_awaiting_live_pin_projection_are_named",
+          "web/tests/mode_pins.rs:1190:69: called `Result::unwrap()` on an `Err` value: \"implement missing format-7 constructs: {\\\"style.caret_color\\\": 1}\""
+        ],
+        [
+          "changing_modes_refuse_incompatible_binding_shapes_by_name",
+          "web/tests/mode_pins.rs:749:5: 0/false: exit=1 messages=[\"`not` was retired in Contract Slate v1 (LLP 1248): write `!`\", \"`color=\\\"ink\\\"` is not a valid `color`: a color is a CSS colour: hex, `rgb()`, `hsl()`, `hwb()`, a named colour, `trans"
+        ],
+        [
+          "mode_delivery_is_selected_by_computed_pins_across_region_arms",
+          "web/tests/mode_pins.rs:1000:5: selection-axes-false: 1182 bytes, digest c0a822c3c07feb0e397d335e85c90c2c17836401eba2e83760cad131bb47fcbf, expected ffbf6947eac93cee7969eee5f33a232f5068f36abcd691559b57f79a63ead46b"
+        ],
+        [
+          "seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check",
+          "web/tests/mode_pins.rs:111:40: called `Result::unwrap()` on an `Err` value: \"reader needs row-gap:4px; in  class=\\\"e0\\\"\""
+        ],
+        [
+          "repairs::total_pin_publications",
+          "web/tests/mode-pins/repairs.rs:108:5: total-equal-false: 6269 bytes, digest a83a65d39486cb3e97192b98fe5cf58929fe2a8b6b2b253001a604b6f9131695, expected bd5829b3dac129f8d3f6e1c12ca2f989542e94bffe47d0e64a888287513ca510"
+        ],
+        [
+          "static_mode_pins_fold_to_the_engines_css_without_release_script",
+          "web/tests/mode_pins.rs:90:40: called `Result::unwrap()` on an `Err` value: \"reader needs row-gap:8px; in  style=\\\"flex-direction:column;gap:8px;display:flex;\\\"\""
+        ],
+        [
+          "window::window_mode_script_bytes",
+          "web/tests/mode-pins/window.rs:120:5: window-mode script exceeds its Brotli allowance: [(\"static\", false, \"document\", 279, 271), (\"controls\", false, \"script\", 526, 524), (\"changing-pin\", false, \"document\", 513, 505)]"
+        ],
+        [
+          "release_publications_keep_every_byte",
+          "web/tests/omitted.rs:228:5: list tracked inputs for apps/apple-gestures"
+        ],
+        [
+          "release_recorder_changes_only_selected_rows",
+          "web/tests/omitted.rs:228:5: list tracked inputs for apps/web-fixture"
+        ],
+        [
+          "accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation",
+          "web/tests/paint_edits/accepted.rs:207:5: assertion `left == right` failed"
+        ],
+        [
+          "products_documents_are_snapshots_without_script",
+          "web/tests/products.rs:152:9: products.brotli = 300"
+        ],
+        [
+          "seeded_products_zero_ceiling",
+          "web/tests/products.rs:152:9: products.brotli = 300"
+        ],
+        [
+          "refused_reply_and_failure_settle_their_work",
+          "web/tests/support/refusals.rs:799:85: resource-both-refused: CompileError { pass: \"syntax\", id: \"syntax-legacy-boolean-op\", message: \"`or` was retired in Contract Slate v1 (LLP 1248): write `||`\", span: Span { line: 15, col: 35, end_col: 37"
+        ],
+        [
+          "refused_turns_hostless_product",
+          "web/tests/support/refusals.rs:799:85: resource-both-refused: CompileError { pass: \"syntax\", id: \"syntax-legacy-boolean-op\", message: \"`or` was retired in Contract Slate v1 (LLP 1248): write `||`\", span: Span { line: 15, col: 35, end_col: 37"
+        ],
+        [
+          "release_refuses_navigation_with_a_windowed_row_without_a_site",
+          "web/tests/refusals.rs:189:28: missing windowed list refusal: [Diagnostic { id: \"web.static-required\", class: Finding, severity: Error, message: \"property navigationKey needs its structural projection\", range: Some(Range { file: \"app/app.con"
+        ],
+        [
+          "seeded_carrier_without_the_startup_script_refuses_the_routed_case",
+          "web/tests/refusals.rs:71:5: assertion failed: differences(&refusals::hostless(&payloads)).is_empty()"
+        ],
+        [
+          "seeded_short_resource_recovery_leaves_the_reply_pending",
+          "web/tests/support/refusals.rs:799:85: resource-both-refused: CompileError { pass: \"syntax\", id: \"syntax-legacy-boolean-op\", message: \"`or` was retired in Contract Slate v1 (LLP 1248): write `||`\", span: Span { line: 15, col: 35, end_col: 37"
+        ],
+        [
+          "words_beside_live_fixture_reports_resource_reason_and_keeps_bytes",
+          "web/tests/root-static.rs:251:13: index.html.brotli=3055/3054"
+        ],
+        [
+          "publish_route_requests",
+          "web/tests/route_requests.rs:292:5: <tmp>/site/control/development index.html raw: 52523 exceeds 51231"
+        ],
+        [
+          "cold_and_prunes_only_route_invariant_guards",
+          "web/tests/scope_publications.rs:103:5: assertion `left == right` failed: [Diagnostic { id: \"web.input-invalid\", class: Finding, severity: Error, message: \"`and` was retired in Contract Slate v1 (LLP 1248): write `&&`\", range: Some(Range { f"
+        ],
+        [
+          "scalar_cold_counter_selects_its_fixed_helper",
+          "web/tests/scope_publications.rs:103:5: assertion `left == right` failed: [Diagnostic { id: \"web.input-invalid\", class: Finding, severity: Error, message: \"`and` was retired in Contract Slate v1 (LLP 1248): write `&&`\", range: Some(Range { f"
+        ],
+        [
+          "resident_publications_select_optional_paint_helpers",
+          "web/tests/token_edits.rs:463:9: assertion `left == right` failed: text: resident edit helper"
+        ],
+        [
+          "covered_members_fixture_publishes",
+          "web/tests/turn-correctness.rs:674:5: member-deep-tab-release: script 1 uses 13022 B Brotli, limit 12998 B"
+        ],
+        [
+          "viewport_bytes_and_seeded_growth",
+          "web/tests/viewport.rs:223:5: pointer_style: measured bytes exceed their row"
+        ]
+      ],
+      "chunk_tests": 7,
+      "doctest": "error[E0432]: unresolved import `chunks`"
+    },
+    "exact-web-bake": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-web-bake",
+      "code": 0,
+      "suites": 5,
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0,
+      "refusals": []
+    },
+    "web_doctest_retry": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --doc",
+      "code": 0,
+      "suites": 1,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    "reference_web_failures": {
+      "code": 101,
+      "selected": 47,
+      "failed": 47,
+      "unmatched": [],
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib --test authored_data --test browser_fixture --test cold-entries --test delivery-cold-scroll --test dimensions --test draft --test duo_lab_publication --test events --test feed --test form --test list_decl --test llp1184_regressions --test mode_pins --test omitted --test paint_edits --test products --test refusals --test root-static --test route_requests --test scope_publications --test token_edits --test turn-correctness --test viewport -- --exact app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases modules::local_tests::local_views_and_calls_pin_only_the_reached_packages_and_their_dependencies modules::local_tests::value_snapshot_and_stream_are_both_carried_by_the_session regions::data_split::tests::shop_splits_into_authenticated_modules_and_stays_compact snapshot_constant_data_preserves_delivery counter_closure_ratchet seeded_active_browser_steps seeded_text_geometry cold_entry_browser_subset cold_entries_match_full_publications_in_chromium cold_scroll_publications plain_lengths_match_the_complete_prior_publications regressions::unwritten_child_lengths_keep_their_publications draft_is_emitted_before_publication a_literal_popover_fits_its_byte_ceiling events_unchanged_pages_keep_all_main_artifacts feed_closure_and_handwritten_bytes seeded_feed_hostless_forced_refresh standalone_form_and_static_items_keep_their_script_bounds control_publication_matches_main_bytes long_list_fixture_writes_both_declarations_and_zero_extra_script_logic static_long_list_emits_declarations_and_zero_script r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors inherited_rows_awaiting_live_pin_projection_are_named changing_modes_refuse_incompatible_binding_shapes_by_name mode_delivery_is_selected_by_computed_pins_across_region_arms seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check repairs::total_pin_publications static_mode_pins_fold_to_the_engines_css_without_release_script window::window_mode_script_bytes release_publications_keep_every_byte release_recorder_changes_only_selected_rows accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation products_documents_are_snapshots_without_script seeded_products_zero_ceiling refused_reply_and_failure_settle_their_work refused_turns_hostless_product release_refuses_navigation_with_a_windowed_row_without_a_site seeded_carrier_without_the_startup_script_refuses_the_routed_case seeded_short_resource_recovery_leaves_the_reply_pending words_beside_live_fixture_reports_resource_reason_and_keeps_bytes publish_route_requests cold_and_prunes_only_route_invariant_guards scalar_cold_counter_selects_its_fixed_helper resident_publications_select_optional_paint_helpers covered_members_fixture_publishes viewport_bytes_and_seeded_growth"
+    },
+    "reference_routes": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-web-routes-check",
+      "passed": 84,
+      "failed": 7,
+      "ignored": 21,
+      "same_failed_tests": true
+    },
+    "adapter_scope": [
+      "chunk_api.rs",
+      "chunk_policy.rs"
+    ],
+    "note": "Original Rust closure module retained. Separate code 101 on the full web run. Rustdoc passed after passing the binding to rustdoc explicitly. Integration used the prior single-source assembly of the same K functions. Differential rerun uses the new sibling imports."
   }
 }

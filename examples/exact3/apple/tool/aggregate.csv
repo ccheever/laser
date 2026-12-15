@@ -48,7 +48,7 @@ apple/tool/src/build/origin.rs,216,src,untouched,0,,origin pending
 apple/tool/src/build/origin_product.rs,376,src,untouched,0,,origin pending
 apple/tool/src/build/origin_product_tests.rs,954,test,untouched,0,,origin pending
 apple/tool/src/build/origin_tests.rs,656,test,untouched,0,,origin pending
-apple/tool/src/build/pan_tests.rs,57,test,untouched,0,,Both plan inputs feed the K scan. Both original tests pass. The second case checks product style refusals owned by selection.
+apple/tool/src/build/pan_tests.rs,57,test,replayed,2,controls/gesture_hooks.lsrk selection/conflicts.lsrk selection/transforms.lsrk selection/rulings.lsrk,Both original plan inputs reach K for listener and transform checks plus ordinary and Canvas pan conflicts. Both tests passed through the joined adapter. K orders the results using upstream stamp classifications.
 apple/tool/src/build/paths.rs,90,src,untouched,0,,link pending
 apple/tool/src/build/prebuilt.rs,1005,src,untouched,0,,prebuilt pending
 apple/tool/src/build/prebuilt_local.rs,405,src,untouched,0,,prebuilt pending
@@ -77,28 +77,28 @@ apple/tool/src/build/world_audit.rs,592,src,untouched,0,,world pending
 apple/tool/src/build/world_audit_tests.rs,330,test,untouched,0,,world pending
 apple/tool/src/build/world_target.rs,58,src,untouched,0,,world pending
 apple/tool/src/build/world_tests.rs,830,test,untouched,0,,world pending
-apple/tool/src/failure.rs,169,src,untouched,0,,diagnostics pending
-apple/tool/src/failure_tests.rs,87,test,untouched,0,,diagnostics pending
+apple/tool/src/failure.rs,169,src,partial,2,diagnostics/class.lsrk diagnostics/failure.lsrk diagnostics/api.lsrk,K owns classification and ordered diagnostics. Compiler supplies CompileError display and debug. Rust owns projections.
+apple/tool/src/failure_tests.rs,87,test,untouched,0,,Pending
 apple/tool/src/image_hit_selection_tests.rs,44,test,replayed,2,selection/native.lsrk selection/hit.lsrk,All six original bodies run native Image and image_control_hit through K with their original assertions.
 apple/tool/src/interactive.rs,591,src,untouched,0,,devices pending
 apple/tool/src/launch.rs,603,src,untouched,0,,measure pending
 apple/tool/src/launch_device_tests.rs,285,test,untouched,0,,measure pending
 apple/tool/src/launch_link_tests.rs,191,test,untouched,0,,ordering pending
 apple/tool/src/launch_tests.rs,275,test,untouched,0,,measure pending
-apple/tool/src/ledger.rs,560,src,untouched,0,,symbols pending
-apple/tool/src/ledger/v0.rs,349,src,untouched,0,,symbols pending
-apple/tool/src/ledger_tests.rs,417,test,untouched,0,,symbols pending
-apple/tool/src/lib.rs,299,src,untouched,0,,diagnostics pending
-apple/tool/src/lib_tests.rs,256,test,untouched,0,,diagnostics pending
-apple/tool/src/main.rs,282,src,untouched,0,,diagnostics pending
-apple/tool/src/main_tests.rs,136,test,untouched,0,,diagnostics pending
+apple/tool/src/ledger.rs,560,src,partial,1,symbols/names.lsrk,rust_crate only
+apple/tool/src/ledger/v0.rs,349,src,complete,1,symbols/v0.lsrk symbols/io.lsrk symbols/names.lsrk,grammar and four roles - mutation sweep pending
+apple/tool/src/ledger_tests.rs,417,test,untouched,0,,oracle pending
+apple/tool/src/lib.rs,299,src,untouched,0,,Pending
+apple/tool/src/lib_tests.rs,256,test,untouched,0,,Pending
+apple/tool/src/main.rs,282,src,untouched,0,,Pending
+apple/tool/src/main_tests.rs,136,test,untouched,0,,Pending
 apple/tool/src/ratchets.rs,298,src,untouched,0,,measure pending
 apple/tool/src/ratchets/recording.rs,111,src,untouched,0,,measure pending
 apple/tool/src/ratchets_tests.rs,143,test,untouched,0,,measure pending
 apple/tool/src/recorded_canvas.rs,91,src,untouched,0,,canvas pending
 apple/tool/src/registry_selection_tests.rs,42,test,replayed,2,selection/registry.lsrk,Both original bodies exercised K with all six input combinations. The oracle checks both strings and the order of all rows.
-apple/tool/src/selection.rs,1396,src,partial,2,selection/queries.lsrk selection/literals.lsrk selection/properties.lsrk selection/native.lsrk selection/hit.lsrk selection/roots.lsrk selection/widgets.lsrk selection/links.lsrk selection/rows.lsrk selection/registry.lsrk selection/access.lsrk selection/styles.lsrk selection/grid.lsrk selection/parents.lsrk selection/viewport.lsrk selection/wake.lsrk selection/kinds.lsrk selection/pin.lsrk selection/vectors.lsrk selection/tier.lsrk selection/transforms.lsrk,K owns input and scroll checks plus literal and property queries and native view classification and image hits and image symbol selection plus four control gates and all eleven link decisions and the ordered rows and clock opener. K selects accessibility roles and states and eleven style gates. It computes grid and router flags and emits the registry pair and errors. K also checks inline paragraphs and hidden containers and selects alerts and prompt fields and header search and pinned section headers. K owns viewport preferences and fold geometry and style callback order and SDUI. K checks wakes and haptic cues and selects ordered app source IDs. K publishes ordered UIKit kind refusals. K walks vector descendants and selects Tier 2 text promotions. K selects box transforms. SVG lowering and byte decoding and remaining composition stay with Rust.
-apple/tool/src/selection/canvas.rs,254,src,partial,2,selection/canvas.lsrk selection/roster.lsrk selection/drawers.lsrk selection/worker.lsrk selection/drawing.lsrk,K requests the manifest status and handles Canvas colour errors. K decodes UTF-8 drawer names and full u64 counts. K selects drawers and orders refusals and warnings from recorded worker completions. K orders the limit and environment requests and selects the worker target. K requests the worker and command and formats the final Canvas error. The malformed roster diagnostic suffix remains Rust.
+apple/tool/src/selection.rs,1396,src,partial,2,selection/queries.lsrk selection/literals.lsrk selection/properties.lsrk selection/native.lsrk selection/hit.lsrk selection/roots.lsrk selection/widgets.lsrk selection/links.lsrk selection/rows.lsrk selection/registry.lsrk selection/access.lsrk selection/styles.lsrk selection/grid.lsrk selection/parents.lsrk selection/viewport.lsrk selection/wake.lsrk selection/kinds.lsrk selection/pin.lsrk selection/vectors.lsrk selection/tier.lsrk selection/transforms.lsrk selection/conflicts.lsrk selection/glyph.lsrk selection/handles.lsrk selection/rulings.lsrk selection/hints.lsrk selection/stamp.lsrk,K owns input and scroll checks plus literal and property queries and native view classification and image hits and image symbol selection plus four control gates and all eleven link decisions and the ordered rows and clock opener. K selects accessibility roles and states and eleven style gates. It computes grid and router flags and emits the registry pair and errors. K also checks inline paragraphs and hidden containers and selects alerts and prompt fields and header search and pinned section headers. K owns viewport preferences and fold geometry and style callback order and SDUI. K checks wakes and haptic cues and selects ordered app source IDs. K publishes ordered UIKit kind refusals. K walks vector descendants and selects Tier 2 text promotions. K selects box transforms and competing pans and classifies gesture styles. It excludes authored SVG sites and checks related glyph promotions for admission. K classifies UIKit styles and composes product style refusals then appends invalid drag handle diagnostics. K selects the native catalogue. Rust supplies scene and presentation and metric and theme facts and filter parsing. SVG lowering and byte decoding and remaining composition stay with Rust.
+apple/tool/src/selection/canvas.rs,254,src,complete,2,selection/canvas.lsrk selection/roster.lsrk selection/roster_error.lsrk selection/drawers.lsrk selection/worker.lsrk selection/drawing.lsrk,K requests the manifest status and handles Canvas colour errors. K decodes UTF-8 drawer names and full u64 counts. K selects drawers and orders refusals and warnings from recorded worker completions. K orders the limit and environment requests and selects the worker target. K requests the worker and command and formats the final Canvas error. K formats malformed roster errors. K dispatches application and resident entries. Rust performs requested filesystem and worker operations and converts the published streams.
 apple/tool/src/selection/fields.rs,136,src,complete,2,selection/fields.lsrk selection/editor.lsrk selection/literals.lsrk,K owns all field queries including the same-node completion check and literal type rules.
 apple/tool/src/selection_account_tests.rs,68,test,replayed,2,selection/links.lsrk selection/rows.lsrk selection/access.lsrk selection/grid.lsrk selection/registry.lsrk,Both original bodies run through K for ordinary and origin requests and reject the deliberately unfiltered row.
 apple/tool/src/selection_border_tests.rs,42,test,replayed,2,selection/grid.lsrk selection/registry.lsrk,The original six plans exercise grid selection and output through K including padding alone.
@@ -106,7 +106,7 @@ apple/tool/src/selection_tests.rs,1473,test,untouched,0,,Awaiting selection repl
 apple/tool/src/simulator.rs,784,src,untouched,0,,devices pending
 apple/tool/src/suspension_image_carrier_tests.rs,79,test,untouched,0,,publication pending
 apple/tool/src/suspension_publication_tests.rs,96,test,untouched,0,,publication pending
-apple/tool/src/suspension_selection_tests.rs,76,test,untouched,0,,Awaiting selection replay
+apple/tool/src/suspension_selection_tests.rs,76,test,replayed,2,selection/wake.lsrk selection/links.lsrk selection/rows.lsrk selection/native.lsrk selection/registry.lsrk selection/grid.lsrk,All six inputs reach K. The explicitly enabled ignored test fails identically on Rust and K because the pinned registry omits suspension for four plans.
 apple/tool/src/tier2_selection_tests.rs,778,test,untouched,0,,Awaiting selection replay
 apple/tool/tests/accessibility.rs,1038,test,untouched,0,,access pending
 apple/tool/tests/accessibility/duplicate.rs,1154,test,untouched,0,,access pending

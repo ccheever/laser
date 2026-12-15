@@ -1,0 +1,64 @@
+// Reverse pushes give preorder across branches and match arms.
+fn cli_m_reverse(edit d: Slice[u64], stack, items: u32) -> unit:
+	facets fuel
+	let n=cli_m_len(d:, id: items)
+	for i in 0..<n:
+		cli_m_push(edit d:, id: stack, value: cli_m_get(d:, id: items, i: n-1-i))
+
+fn cli_m_arms(edit d: Slice[u64], stack, arms: u32) -> unit:
+	facets fuel
+	let n=cli_m_len(d:, id: arms)
+	for i in 0..<n:
+		cli_m_reverse(edit d:, stack:, items: cli_m_get(d:, id: cli_m_get(d:, id: arms, i: n-1-i), i: 1))
+
+fn cli_m_walk(edit d: Slice[u64], component: u32, view: bool) -> u32:
+	facets fuel
+	let stack=cli_m_list(edit d:)
+	let hits=cli_m_list(edit d:)
+	if view: cli_m_reverse(edit d:, stack:, items: cli_m_get(d:, id: component, i: 16))
+	else:
+		let actions=cli_m_get(d:, id: component, i: 10)
+		let n=cli_m_len(d:, id: actions)
+		for i in 0..<n:
+			cli_m_reverse(edit d:, stack:, items: cli_m_get(d:, id: cli_m_get(d:, id: actions, i: n-1-i), i: 3))
+	while cli_m_len(d:, id: stack)>0 and d[3]==0:
+		let node=cli_m_pop(edit d:, id: stack)
+		let k=cli_m_tag(d:, id: node)
+		if view:
+			if k==0: cli_m_push(edit d:, id: hits, value: node)
+			if k==0 or k==11: cli_m_reverse(edit d:, stack:, items: cli_m_get(d:, id: node, i: 3))
+			else if k==1 or k==9: cli_m_reverse(edit d:, stack:, items: cli_m_get(d:, id: node, i: 2))
+			else if k==3 or k==5:
+				cli_m_reverse(edit d:, stack:, items: cli_m_get(d:, id: node, i: 3))
+				var branch=cli_m_get(d:, id: node, i: 2)
+				if k==5: branch=cli_m_get(d:, id: branch, i: 1)
+				cli_m_reverse(edit d:, stack:, items: branch)
+			else if k==4: cli_m_reverse(edit d:, stack:, items: cli_m_get(d:, id: node, i: 5))
+			else if k==6: cli_m_arms(edit d:, stack:, arms: cli_m_get(d:, id: node, i: 3))
+			else if k==10: cli_m_reverse(edit d:, stack:, items: cli_m_get(d:, id: node, i: 1))
+		else:
+			if k==2 or k==3: cli_m_push(edit d:, id: hits, value: node)
+			else if k==7 or k==8:
+				cli_m_reverse(edit d:, stack:, items: cli_m_get(d:, id: node, i: 2))
+				var branch=cli_m_get(d:, id: node, i: 1)
+				if k==8: branch=cli_m_get(d:, id: branch, i: 1)
+				cli_m_reverse(edit d:, stack:, items: branch)
+			else if k==9: cli_m_arms(edit d:, stack:, arms: cli_m_get(d:, id: node, i: 2))
+			else if k==10: cli_m_reverse(edit d:, stack:, items: cli_m_get(d:, id: node, i: 2))
+	return hits
+
+fn cli_m_surfaces(edit d: Slice[u64], b: Slice[u8], comps: u32) -> u32:
+	facets fuel
+	let result_id=cli_m_list(edit d:)
+	for i in 0..<cli_m_len(d:, id: comps):
+		let elements=cli_m_walk(edit d:, component: cli_m_get(d:, id: comps, i:), view: true)
+		for j in 0..<cli_m_len(d:, id: elements):
+			let el=cli_m_get(d:, id: elements, i: j)
+			if not cli_m_is(d:, b:, id: cli_m_get(d:, id: el, i: 0), word: b"canvas"): continue
+			let attrs=cli_m_get(d:, id: el, i: 2)
+			for k in 0..<cli_m_len(d:, id: attrs):
+				let a=cli_m_get(d:, id: attrs, i: k)
+				let expr=cli_m_get(d:, id: a, i: 1)
+				if cli_m_is(d:, b:, id: cli_m_get(d:, id: a, i: 0), word: b"surface") and cli_m_tag(d:, id: expr)==10:
+					cli_m_push(edit d:, id: result_id, value: cli_m_get(d:, id: expr, i: 0))
+	return result_id

@@ -1,0 +1,254 @@
+pub fn test_web_edits_record_lifecycle() -> bool:
+  var buf: FixedArray[u32,3]=fixed_new()
+  var x: FixedArray[u32,3]=fixed_new()
+  let old=buf.as_slice()
+  let empty=old.take(0)
+  if web_paint_record(state: 0, prior: b"", css: b"", old: empty, parts: empty, omitted: false)!=0: return false
+  if web_paint_record(state: 0, prior: b"", css: b"", old: empty, parts: empty, omitted: true)!=1: return false
+  if web_paint_record(state: 0, prior: b"", css: b"", old: empty, parts: old, omitted: false)!=1: return false
+  if web_paint_record(state: 1, prior: b"a", css: b"a", old:, parts: old, omitted: false)!=1: return false
+  if web_paint_record(state: 1, prior: b"a", css: b"b", old:, parts: old, omitted: false)!=2: return false
+  if web_paint_record(state: 1, prior: b"a", css: b"a", old:, parts: empty, omitted: false)!=2: return false
+  if web_paint_record(state: 2, prior: b"", css: b"", old: empty, parts: empty, omitted: false)!=2: return false
+  x[2]=1
+  if web_paint_record(state: 1, prior: b"a", css: b"a", old:, parts: x.as_slice(), omitted: false)!=2: return false
+  if web_paint_record(state: 1, prior: b"a", css: b"\xff", old:, parts: old, omitted: false)!=3: return false
+  if web_paint_finish(draft: false, delta: true, insertions: true)!=3: return false
+  if web_paint_finish(draft: true, delta: false, insertions: false)!=0: return false
+  if web_paint_finish(draft: true, delta: true, insertions: false)!=1: return false
+  if web_paint_finish(draft: true, delta: true, insertions: true)!=2: return false
+  if web_paint_apply(tag: 0, current: true, replacement: false)!=0: return false
+  if web_paint_apply(tag: 0, current: false, replacement: true)!=1: return false
+  if web_paint_apply(tag: 1, current: true, replacement: false)!=2: return false
+  if web_paint_apply(tag: 1, current: false, replacement: false)!=5: return false
+  if web_paint_apply(tag: 2, current: true, replacement: false)!=3: return false
+  return web_paint_apply(tag: 2, current: false, replacement: false)==4
+
+pub fn test_web_edits_readers() -> bool:
+  var rows: FixedArray[u32,25]=fixed_new()
+  var edges: FixedArray[u32,6]=fixed_new()
+  var changes: FixedArray[u32,3]=fixed_new()
+  var dst: FixedArray[u32,2]=fixed_new()
+  for i in 0..<5:
+    rows[i*5]=4
+    rows[i*5+2]=1
+    rows[i*5+3]=48
+    rows[i*5+4]=1
+  rows[11]=1
+  rows[15]=5
+  rows[16]=1
+  rows[20]=6
+  rows[24]=0
+  if web_edits_readers(rows: rows.as_slice(), bindings: 3, edit edges: edges.as_mut_slice())!=6: return false
+  if edges[0]!=0 or edges[1]!=4 or edges[2]!=1 or edges[3]!=4 or edges[4]!=1 or edges[5]!=5: return false
+  changes[0]=1
+  changes[1]=1
+  if web_edits_affected(changes: changes.as_slice(), edges: edges.as_slice(), edit sites: dst.as_mut_slice())!=2: return false
+  if dst[0]!=4 or dst[1]!=5: return false
+  changes[2]=1
+  if web_edits_affected(changes: changes.as_slice(), edges: edges.as_slice(), edit sites: dst.as_mut_slice())!=-5: return false
+  return web_edits_readers(rows: rows.as_slice(), bindings: 1, edit edges: edges.as_mut_slice())==-3
+
+pub fn test_web_edits_render() -> bool:
+  var r: FixedArray[u32,20]=fixed_new()
+  var dst: FixedArray[u8,10]=fixed_new()
+  var parts: FixedArray[u32,6]=fixed_new()
+  r[0]=7
+  r[1]=1
+  r[2]=3
+  r[3]=1
+  r[5]=2
+  r[6]=1
+  r[7]=2
+  r[8]=4
+  r[9]=1
+  r[10]=9
+  r[11]=4
+  r[12]=6
+  let css=b"<ab,cd>!"
+  let leaves=b"ab1234"
+  for i in 0..<6:
+    var expected: i64=10
+    if i==1:
+      r[6]=0
+      expected=-6
+    if i==2:
+      r[6]=1
+      r[9]=5
+      expected=-7
+    if i==3:
+      r[9]=9
+      expected=-8
+    if i==4:
+      r[9]=1
+      r[4]=1
+      expected=-6
+    if i==5:
+      r[4]=0
+      r[11]=2
+      expected=-3
+    let n=web_edits_render(css:, declarations: leaves, rows: r.as_slice(), token: false, edit dst: dst.as_mut_slice(), edit parts: parts.as_mut_slice())
+    if n!=expected: return false
+    if i==0:
+      let s=dst.as_slice()
+      if not s.eq_at(0,b"<1234,cd>!"): return false
+      if parts[0]!=7 or parts[1]!=1 or parts[2]!=5 or parts[3]!=9 or parts[4]!=6 or parts[5]!=8: return false
+  if web_edits_changed(css:, next: css): return false
+  if not web_edits_changed(css:, next: b"<ab,cd>?"): return false
+  if web_edits_author_color(css:, declaration: b"xy", flags: 3, following: 7, parts: parts.as_slice(), edit dst: dst.as_mut_slice())!=10: return false
+  if true:
+    let s=dst.as_slice()
+    if not s.eq_at(0,b"<xyab,cd>!"): return false
+  if web_edits_author_color(css:, declaration: b"xy", flags: 11, following: 10, parts: parts.as_slice(), edit dst: dst.as_mut_slice())!=10: return false
+  let text=dst.as_slice()
+  return text.eq_at(0,b"<ab,cd>!xy")
+
+pub fn test_web_edits_refuse() -> bool:
+  if web_paint_delta(retired: true, previous: b"x", environment: b"", sheet: b"", pointer: b"", author: false, token: false, omitted: false)!=1: return false
+  if web_paint_delta(retired: false, previous: b"x", environment: b"", sheet: b"", pointer: b"", author: true, token: true, omitted: true)!=2: return false
+  if web_paint_delta(retired: false, previous: b"", environment: b"", sheet: b"a", pointer: b"b", author: false, token: false, omitted: false)!=2: return false
+  if web_paint_delta(retired: false, previous: b"", environment: b"", sheet: b"", pointer: b"", author: false, token: true, omitted: true)!=3: return false
+  if web_paint_delta(retired: false, previous: b"", environment: b"", sheet: b"", pointer: b"", author: true, token: true, omitted: true)!=4: return false
+  if web_paint_delta(retired: false, previous: b"", environment: b"", sheet: b"", pointer: b"", author: false, token: false, omitted: true)!=0: return false
+  var small: FixedArray[u8,1]=fixed_new()
+  if web_part_rule(name: b"data-exact-slider-thumb-size", value: b"1", parsed: false, ordinal: 0, edit dst: small.as_mut_slice())!=-1: return false
+  if web_part_rule(name: b"data-non-part", value: b"", parsed: false, ordinal: 0, edit dst: small.as_mut_slice())!=0: return false
+  if web_part_rule(name: b"\xfe", value: b"", parsed: false, ordinal: 0, edit dst: small.as_mut_slice())!=-2: return false
+  if web_surface_paint(site: 1, property: b"color", count: 1, first: b"color:x;", second: b"", edit dst: small.as_mut_slice())!=-1: return false
+  var ample: FixedArray[u8,256]=fixed_new()
+  if web_surface_paint(site: 1, property: b"color", count: 1, first: b"color:x", second: b"", edit dst: ample.as_mut_slice())!=-3: return false
+  return web_surface_paint(site: 1, property: b"color", count: 1, first: b"value:x;", second: b"", edit dst: ample.as_mut_slice())==-3
+
+pub fn test_web_edits_slots() -> bool:
+  var rows: FixedArray[u32,6]=fixed_new()
+  if web_edits_store(edit rows: rows.as_mut_slice(), used: 0, site: 90, handle: 1)!=2: return false
+  if web_edits_store(edit rows: rows.as_mut_slice(), used: 2, site: 2, handle: 2)!=4: return false
+  if web_edits_store(edit rows: rows.as_mut_slice(), used: 4, site: 30, handle: 3)!=6: return false
+  if web_edits_store(edit rows: rows.as_mut_slice(), used: 6, site: 3, handle: 4)!=-1: return false
+  if web_edits_store(edit rows: rows.as_mut_slice(), used: 6, site: 30, handle: 0)!=6: return false
+  if rows[1]!=2 or rows[3]!=0 or rows[5]!=1: return false
+  let s=rows.as_slice()
+  if web_edits_find(rows: s, site: 0)!=-1 or web_edits_find(rows: s, site: 30)!=2: return false
+  if web_edits_find(rows: s, site: 90)!=4 or web_edits_find(rows: s, site: 91)!=-7: return false
+  if web_edits_find(rows: s, site: 2)!=0 or web_edits_find(rows: s, site: 4)!=-3: return false
+  var direct: FixedArray[u32,10]=fixed_new()
+  direct[2]=1
+  direct[3]=1
+  direct[4]=2
+  direct[5]=2
+  direct[6]=3
+  direct[7]=1
+  direct[8]=4
+  direct[9]=1
+  var output: FixedArray[u32,3]=fixed_new()
+  if web_edits_dial(data: b"axybz", rows: direct.as_slice(), name: b"b", edit readers: output.as_mut_slice())!=3: return false
+  if output[0]!=2 or output[1]!=4 or output[2]!=1: return false
+  if web_edits_dial(data: b"axybz", rows: direct.as_slice(), name: b"ab", edit readers: output.as_mut_slice())!=0: return false
+  direct[6]=0
+  if web_edits_dial(data: b"axybz", rows: direct.as_slice(), name: b"a", edit readers: output.as_mut_slice())!=-1: return false
+  direct[5]=0
+  return web_edits_dial(data: b"axybz", rows: direct.as_slice(), name: b"a", edit readers: output.as_mut_slice())==-3
+
+// Exercise the private validation layer separately. A later mismatch
+// in the node walk must not hide a malformed reader table.
+pub fn test_web_edits_theme_mask() -> bool:
+  var q: FixedArray[u32,30]=fixed_new()
+  q[3]=2
+  q[10]=24
+  q[16]=1
+  q[21]=1
+  q[22]=3
+  q[25]=1
+  q[26]=2
+  var readers: FixedArray[u32,6]=fixed_new()
+  readers[2]=1
+  readers[3]=1
+  readers[5]=1
+  var mask: FixedArray[u32,1]=fixed_new()
+  for i in 0..<6:
+    if i==1: readers[3]=2
+    if i==2: readers[3]=0
+    if i==3:
+      readers[3]=1
+      readers[5]=2
+    if i==4:
+      readers[5]=1
+      q[27]=3
+    if i==5:
+      q[27]=0
+      q[29]=1
+    let ok=web_edits_mask(q: q.as_slice(), b: b"xred", names: b"x", readers: readers.as_slice(), edit mask: mask.as_mut_slice())
+    if ok!=(i==0): return false
+    if i==0 and mask[0]!=1: return false
+  return true
+
+pub fn test_web_edits_union() -> bool:
+  var words: FixedArray[u32,14]=fixed_new()
+  var order: FixedArray[u32,7]=fixed_new()
+  var tmp: FixedArray[u32,7]=fixed_new()
+  for i in 0..<7:
+    words[2*i]=i
+    words[2*i+1]=1
+  let data=b"xacabxc"
+  let n=web_edits_union(data:, words: words.as_slice(), split: 3, edit order: order.as_mut_slice(), edit tmp: tmp.as_mut_slice())
+  if n!=1 or tmp[0]!=4: return false
+  if web_edits_union(data:, words: words.as_slice(), split: 0, edit order: order.as_mut_slice(), edit tmp: tmp.as_mut_slice())!=4: return false
+  if tmp[0]!=1 or tmp[1]!=4 or tmp[2]!=2 or tmp[3]!=0: return false
+  if web_edits_tables(old: b"a", candidate: b"b", values: b"x", next: b"x"): return false
+  if web_edits_tables(old: b"a", candidate: b"a", values: b"x", next: b"y"): return false
+  words[0]=7
+  return web_edits_union(data:, words: words.as_slice(), split: 3, edit order: order.as_mut_slice(), edit tmp: tmp.as_mut_slice())==-3
+
+pub fn test_web_edits_private_proof() -> bool:
+  var p: FixedArray[u32,42]=fixed_new()
+  var q: FixedArray[u32,42]=fixed_new()
+  var mask: FixedArray[u32,1]=fixed_new()
+  var header: FixedArray[u32,15]=fixed_new()
+  for i in 8..<15:
+    header[i]=15
+  if not web_edits_pool(p: header.as_slice(), data: b""): return false
+  header[14]=14
+  if web_edits_pool(p: header.as_slice(), data: b""): return false
+  p[0]=4
+  p[4]=1
+  p[5]=1
+  p[10]=27
+  p[11]=33
+  p[16]=1
+  p[18]=1
+  p[21]=1
+  p[22]=3
+  p[24]=4
+  p[25]=4
+  p[28]=1
+  p[29]=2
+  p[32]=1
+  p[33]=2
+  for k in 0..<34:
+    q[k]=p[k]
+  let data=b"xredblue\x02\x01\x00\x00\x00\x28"
+  if web_edits_tokens(p: p.as_slice(), a: data, q: q.as_slice(), b: data, edit mask: mask.as_mut_slice()): return false
+  q[29]=3
+  if web_edits_tokens(p: p.as_slice(), a: data, q: q.as_slice(), b: data, edit mask: mask.as_mut_slice()): return false
+  q[33]=3
+  if not web_edits_tokens(p: p.as_slice(), a: data, q: q.as_slice(), b: data, edit mask: mask.as_mut_slice()): return false
+  if mask[0]!=1: return false
+  p[34]=1
+  p[35]=75
+  p[36]=1
+  p[37]=8
+  p[38]=6
+  p[39]=1
+  if web_edits_reader(p: p.as_slice(), a: data, i: 34, mask: mask.as_slice())!=0: return false
+  p[41]=WEB_EDITS_NONE
+  return web_edits_reader(p: p.as_slice(), a: data, i: 34, mask: mask.as_slice())==2
+
+pub fn test_web_edits_dynamic_needle() -> bool:
+  let s=b"X\xc3\xa9abc"
+  let word=b"abce"
+  if not web_edits_at(data: s, start: 3, word: word.take(3)): return false
+  if web_edits_at(data: s, start: 3, word: word): return false
+  if web_edits_at(data: s, start: 4, word: word.take(2)): return false
+  if web_edits_at(data: s, start: 4294967295, word: word.take(0)): return false
+  if not web_edits_at(data: s, start: 6, word: word.take(0)): return false
+  return not web_edits_eq(a: s.tail(3), b: word.tail(1))

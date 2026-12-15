@@ -1,0 +1,67 @@
+// Projection owns the page. Each phase produces a private replacement
+// string and leaves sibling fragments untouched on error.
+const WEB_ROUTING_END: Slice[u8]=b"})();</script>"
+
+@export_abi
+pub fn web_routing_splice(script, addition: Slice[u8], required: u8, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if required>1: return -3
+	if not web_routing_valid(script) or not web_routing_valid(addition): return -2
+	let width=WEB_ROUTING_END.len
+	if script.len<width or not script.eq_at(script.len-width,WEB_ROUTING_END):
+		if required==1: return -3
+		return web_routing_put(edit dst:, p: 0, s: script)
+	var p=web_routing_put(edit dst:, p: 0, s: script.take(script.len-width))
+	p=web_routing_put(edit dst:, p:, s: addition)
+	return web_routing_put(edit dst:, p:, s: WEB_ROUTING_END)
+
+@export_abi
+pub fn web_routing_stateless(start, prelude: Slice[u8], expanded: u8, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if expanded>1: return -3
+	if not web_routing_valid(start) or not web_routing_valid(prelude): return -2
+	var p=web_routing_put(edit dst:, p: 0, s: start)
+	p=web_routing_put(edit dst:, p:, s: b"const r=document.currentScript.parentElement;")
+	p=web_routing_put(edit dst:, p:, s: prelude)
+	if expanded==1:
+		p=web_routing_put(edit dst:, p:, s: b"const roots=routeRows.filter(r=>!r.notfound&&r.parent===null);")
+	p=web_routing_put(edit dst:, p:, s: b"let nav;const routeTop=()=>nav;try{const d=routeURL(location.pathname+location.search,true);let depth=0,row=d.row;while(row.parent!==null){depth++;row=routeRows[row.parent];}nav=[")
+	if expanded==1:
+		p=web_routing_put(edit dst:, p:, s: b"d.row.notfound?roots.length:depth?roots.length+depth-1:roots.findIndex(r=>r.name===row.name),d.row.name,d.url,(row.notfound?roots[0]:row).name")
+	else:
+		p=web_routing_put(edit dst:, p:, s: b"d.row.notfound?1:depth,d.row.name,d.url,routeRows.find(r=>!r.notfound&&r.parent===null).name")
+	return web_routing_put(edit dst:, p:, s: b",paramNames.map(n=>d.params[n]),location.hash.slice(1)];if(location.pathname+location.search!==d.url)history.replaceState(history.state,'',d.url+location.hash);}catch(refusal){r.textContent=JSON.stringify(refusal);return;}const k='';")
+
+@export_abi
+pub fn web_routing_patch_runtime(s: Slice[u8], each: u8, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if each>1: return -3
+	if not web_routing_valid(s): return -2
+	if each==1: return web_routing_extract(s:, helper: b"function each(", edit dst:)
+	return web_routing_extract(s:, helper: b"function patch(", edit dst:)
+
+fn web_routing_extract(s, helper: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let start=web_routing_find(s:, key: helper, start: 0)
+	if start==s.len: return -3
+	let end=web_routing_find(s:, key: b"r.exact=", start: start+helper.len)
+	if end==s.len: return -3
+	let key=b"node.onclick=row.press||null;"
+	let body=s.take(end)
+	var p: i64=0
+	var i=start
+	while i<end:
+		let stop=web_routing_find(s: body, key:, start: i)
+		p=web_routing_put(edit dst:, p:, s: body.tail(i).take(stop-i))
+		if stop==end: break
+		i=stop+key.len
+	return p
+
+@export_abi
+pub fn web_routing_view(js, view: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not web_routing_valid(js) or not web_routing_valid(view): return -2
+	var p=web_routing_put(edit dst:, p: 0, s: js)
+	p=web_routing_put(edit dst:, p:, s: b"const view=()=>")
+	p=web_routing_put(edit dst:, p:, s: view)
+	return web_routing_put(edit dst:, p:, s: b";patch(r,view());addEventListener('hashchange',()=>{nav[5]=location.hash.slice(1);patch(r,view());});})();</script>")

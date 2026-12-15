@@ -1,0 +1,72 @@
+{
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "rungs": {
+    "2": [
+      {
+        "command": "python3 oracle/harvest.py",
+        "cwd": "$CRATE",
+        "exit": 0
+      },
+      {
+        "command": "cargo run --offline --locked --release -q -p exact-sdui-host --example sh_record",
+        "cwd": "$WORK/stock",
+        "exit": 0,
+        "fixture_frames": {
+          "seeded_10000_slider_drags_noop_and_chart_delta_invalidation_hold": 1,
+          "seeded_atomic_commit_rollback_on_quota_and_gesture_refusal": 1,
+          "seeded_prj1_profile_matched_ceilings_admit_600_first_party_and_refuse_513_sandboxed": 0,
+          "seeded_visibility_cascade_and_empty_string_slot_delta_hold": 3,
+          "seeded_ffi_lifecycle_remount_auth_events_and_100_push_deltas_hold": 107,
+          "seeded_identical_remount_blessing_full_skeleton_replace_and_atomic_stream_hold": 9,
+          "seeded_long_session_prunes_settled_core_outcomes_past_outcome_limit": 1,
+          "widget_and_remote_regions_project_real_core_session_nodes_with_properties_and_roles": 2,
+          "seeded_host_quota_and_cross_arena_property_writes_fail_closed": 0,
+          "seeded_per_arena_projection_node_idx_slot_stability_and_register_propagation": 6,
+          "seeded_remote_region_digest_version_slot_bounds_and_atomic_keep_restore": 11,
+          "seeded_prj1_binary_projection_delta_and_refusals_hold": 1,
+          "seeded_widget_quarantine_persists_across_independent_hosts_and_clears_after_bless": 1,
+          "seeded_stream_cancel_allows_consecutive_reconnect_and_preserves_newer_cold_sync": 9,
+          "seeded_prj1_truncates_utf8_on_char_boundary_and_sdv1_rejects_huge_vec_len": 0
+        },
+        "observations": 425
+      }
+    ],
+    "1": [
+      {
+        "command": "$LASER build host.lsrk --release --lean --target=native64 --emit-abi abi --static-lib abi/libhost.a",
+        "cwd": "$WORK",
+        "exit": 0,
+        "approved": 2149,
+        "residual": 1799
+      }
+    ],
+    "bench": [
+      {
+        "command": "cargo rustc --offline --locked --release -p exact-sdui-host --example sh_bench -- -Lnative=$WORK/abi",
+        "cwd": "$WORK/stock",
+        "exit": 0
+      },
+      {
+        "command": "$CARGO_TARGET_DIR/release/examples/sh_bench",
+        "cwd": "$WORK",
+        "exit": 0,
+        "columns": "calls rust_ns k_ns checksum",
+        "samples": [
+          "pair 1000000 603667 1494041 4200000",
+          "pair 1000000 731750 1814583 4200000",
+          "pair 1000000 635833 1840417 4200000",
+          "pair 1000000 633875 1518500 4200000",
+          "pair 1000000 716166 1534708 4200000",
+          "pair 1000000 632459 1507333 4200000",
+          "pair 1000000 640584 1538417 4200000"
+        ],
+        "workload": "role lookup",
+        "heap_bytes_per_lookup": 0
+      }
+    ]
+  },
+  "passed": true
+}

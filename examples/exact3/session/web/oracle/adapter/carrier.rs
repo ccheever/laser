@@ -29,9 +29,6 @@ fn sw_revision(design: &str, source: &str) -> String {
     assert!(k::sw_revision(design.as_bytes(), source.as_bytes(), &mut dst).unwrap());
     String::from_utf8(dst.into()).unwrap()
 }
-fn sw_flag(v: &serde_json::Value) -> u32 {
-    v.as_bool().map_or(0, |b| 1 + b as u32)
-}
 impl Web {
     fn sw_retire(&mut self, dropping: bool, expected: bool) -> Result<(), String> {
         let mut last = 0;

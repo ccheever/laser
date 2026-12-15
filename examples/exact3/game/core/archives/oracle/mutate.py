@@ -29,7 +29,11 @@ faults += [(' or d.generation!=t.generation', '', 'saturation'),
            ('var least: u32=13','var least: u32=14','min_columns')]
 faults += [('if prev<last: ordered=false', 'if prev<last: ordered=true', 'unsorted'),
            ('if dst.len-start-bytes<bytes:', 'if dst.len-start-bytes<=bytes:', 'radix'),
-           ('for digit in 0..<4:', 'for digit in 0..<2:', 'radix')]
+           ('for digit in 0..<4:', 'for digit in 0..<2:', 'radix'),
+           ('if group==2: least=10', 'if group==2: least=11', 'min_columns'),
+           ('if count!=0 and live[count-2]==key:', 'if false:', 'spans'),
+           ('if n==0: return 0', 'if n!=0: return 0', 'attempt_order'),
+           ('if live[i*2]>=live[child*2]: break', 'if live[i*2]<=live[child*2]: break', 'attempt_order')]
 for i,(old,new,case) in enumerate(faults):
     assert src.count(old)==1,old
     p=Path(f'fault{i}.lsrk')
