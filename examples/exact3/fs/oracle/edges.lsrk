@@ -97,3 +97,27 @@ pub fn test_efs_private_unix_storage() -> bool:
 	if efs_remove_drive(edit stack: stack.as_mut_slice(),event: 11,err: 0,count: 0,same: false)!=10: return false
 	stack[1]=12
 	return efs_remove_drive(edit stack: stack.as_mut_slice(),event: 12,err: 0,count: 0,same: false)==10
+
+pub fn test_efs_private_doc_loans() -> bool:
+	facets no_gc, fuel
+	var text: FixedArray[u8,100]=fixed_new()
+	if efs_guest(kind: 0,path: b"\xff",edit dst: text.as_mut_slice())!=gr_NONE: return false
+	if efs_doc_end(b"doc:/")!=0 or efs_doc_end(b"doc:/a/..")!=0: return false
+	let n=efs_located(dev: 1,ino: 2,held_dev: 1,held_ino: 2,base: b"/dir",relative: b"f",edit dst: text.as_mut_slice())
+	if not gr_eq(a: text.as_slice().take(n),b: b"/dir/f"): return false
+	if efs_doc_platform(op: 10,native: false,path: b"doc:/a",edit dst: text.as_mut_slice())==0: return false
+	var layout: FixedArray[u32,4]=fixed_new()
+	var blob: FixedArray[u8,1]=fixed_new()
+	if efs_lease_store(target: 0,relative: b"ab",name: b"",edit layout: layout.as_mut_slice(),edit storage: blob.as_mut_slice()): return false
+	if not efs_lease_store(target: 0,relative: b"x",name: b"",edit layout: layout.as_mut_slice(),edit storage: blob.as_mut_slice()): return false
+	if efs_lease_request(op: 4,path: b"doc:/1",layout: layout.as_slice(),storage: blob.as_slice(),limit: 5)!=20: return false
+	return efs_lease_request(op: 4,path: b"doc:/1",layout: layout.as_slice(),storage: blob.as_slice(),limit: 4)==108
+
+pub fn test_efs_private_doc_effects() -> bool:
+	facets no_gc, fuel
+	if efs_locate_next(event: 1,kind: 3,err: 0)!=109: return false
+	if efs_locate_next(event: 1,kind: 1,err: 0)!=2: return false
+	if efs_locate_next(event: 2,kind: 0,err: 1)!=101: return false
+	if efs_doc_failure(status: 4,detail: b"private",copy: false)!=1: return false
+	if efs_doc_failure(status: 9,detail: b"private",copy: false)!=9: return false
+	return efs_doc_kind(9)==9 and efs_doc_kind(10)==9
