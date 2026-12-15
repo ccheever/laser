@@ -139,6 +139,6 @@ Equivalent mutations are documented in [mutation-survivors.tsv](mutation-survivo
 
 The nine production sources listed in join have 1,279 lines. The
 adapter has 257 lines, comprising 171 Rust lines and 86 Python lines.
-The other harness sources and check.sh have 1,690 lines, including 895
+The other harness sources and check.sh have 1,693 lines, including 895
 lines of K test fixtures. Counts use wc -l and exclude data files and
 generated programs. Only the production sources count as the port.

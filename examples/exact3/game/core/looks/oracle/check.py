@@ -126,8 +126,11 @@ if mode=='scan':
     run(sys.executable,here/'scan.py',work)
 if mode in ('test','scan'): sys.exit()
 from mutations import mutate
-seeds=mutate(laser,work,replay)
-run(sys.executable,here/'adapter/overlay.py',work)
+# The overlay and mutants use disjoint scratch files. Limit concurrency
+# to one test driver in addition to the configured Cargo worker pool.
+with subprocess.Popen([sys.executable,here/'adapter/overlay.py',work],cwd=work) as adapter:
+    seeds=mutate(laser,work,replay)
+    if adapter.wait(): raise RuntimeError('Rust overlay failed')
 if fingerprint()!=identity: raise RuntimeError('compiler changed during check')
 exact=os.getenv('EXACT3_PIN')
 if not exact and 'KPORT' in os.environ: exact=(Path(os.environ['KPORT'])/'exact3-pin').read_text().strip()
