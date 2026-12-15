@@ -1,1 +1,10 @@
-[["return 390","return 391"]]
+[
+ ["return 390","return 391"],["return 844","return 845"],["i==2: return 16","i==2: return 17"],
+ ["advance=size*0.5","advance=size*0.6"],["if b==10:","if b==11:"],["chars==per","chars>per"],
+ ["size*1.25","size*1.5"],["size*0.75","size*0.7"],["(b&192)!=128","b!=128"],
+ ["if op==2: next=2","if op==2: next=3"],["req==2: next=3","req==2: next=0"],
+ ["result<=1","result<1"],["state[3]-=1","state[3]-=0"],["state[2]+=as_u64(count)","state[2]+=1"],
+ ["next=11","next=0"],["if op==5: next=10","if op==5: next=0"],["next=5","next=4"],
+ ["dst[0]=47","dst[0]=48"],["app.contract","bad.contract"],["offer>2","offer>3"],
+ ["req==9: next=6","req==9: next=7"],["if limit>1","if limit>2"]
+]

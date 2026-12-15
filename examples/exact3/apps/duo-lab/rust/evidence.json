@@ -25,7 +25,43 @@
       0
     ],
     [
-      "rustc --edition=2021 -O -L $WORK/deps adapter.rs -o $WORK/suite --extern exact_logic_abi=$CARGO_TARGET_DIR/debug/build/exact-logic-abi/c71a7002a7bc6904/out/libexact_logic_abi-c71a7002a7bc6904.rlib --extern exact_data_seam=$CARGO_TARGET_DIR/debug/build/exact-data-seam/0a8c4da93d0ee590/out/libexact_data_seam-0a8c4da93d0ee590.rlib --extern sha2=$CARGO_TARGET_DIR/debug/build/sha2/d1c3cdc91c41cbae/out/libsha2-d1c3cdc91c41cbae.rlib --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/c16ebf0f847f89ac/out/libserde_json-c16ebf0f847f89ac.rlib -C link-arg=$WORK/app.o --test",
+      "rustc --edition=2021 -O -L $WORK/deps reference.rs -o $WORK/reference --extern exact_logic_abi=$CARGO_TARGET_DIR/debug/build/exact-logic-abi/c71a7002a7bc6904/out/libexact_logic_abi-c71a7002a7bc6904.rlib --extern exact_data_seam=$CARGO_TARGET_DIR/debug/build/exact-data-seam/0a8c4da93d0ee590/out/libexact_data_seam-0a8c4da93d0ee590.rlib --extern sha2=$CARGO_TARGET_DIR/debug/build/sha2/d1c3cdc91c41cbae/out/libsha2-d1c3cdc91c41cbae.rlib --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/c16ebf0f847f89ac/out/libserde_json-c16ebf0f847f89ac.rlib",
+      0
+    ],
+    [
+      "./reference",
+      0
+    ],
+    [
+      "$LASER build state.lsrk --owner LabiRecorders --lean --release --emit-abi owner",
+      0
+    ],
+    [
+      "clang -O3 -ffp-contract=off -c owner/state.c -o state.o",
+      0
+    ],
+    [
+      "$LASER build combined.lsrk --lean --release --emit-abi .",
+      0
+    ],
+    [
+      "clang -O3 -ffp-contract=off -c combined.c -o app.o",
+      0
+    ],
+    [
+      "rustc --edition=2021 -O -L $WORK/deps $APP/vendor/logic/abi/adapter/lib.rs -o $WORK/libexact_logic_abi.rlib --extern exact_data_seam=$CARGO_TARGET_DIR/debug/build/exact-data-seam/0a8c4da93d0ee590/out/libexact_data_seam-0a8c4da93d0ee590.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/ec929e6a6e44dac3/out/libexact_plan-ec929e6a6e44dac3.rlib --crate-name exact_logic_abi --crate-type=rlib -Cmetadata=k_logic",
+      0
+    ],
+    [
+      "rustc --edition=2021 -O -L $WORK/deps module.rs -o $WORK/module --extern exact_logic_abi=$WORK/libexact_logic_abi.rlib --extern exact_data_seam=$CARGO_TARGET_DIR/debug/build/exact-data-seam/0a8c4da93d0ee590/out/libexact_data_seam-0a8c4da93d0ee590.rlib --extern sha2=$CARGO_TARGET_DIR/debug/build/sha2/d1c3cdc91c41cbae/out/libsha2-d1c3cdc91c41cbae.rlib --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/c16ebf0f847f89ac/out/libserde_json-c16ebf0f847f89ac.rlib -C link-arg=$WORK/app.o -C link-arg=state.o",
+      0
+    ],
+    [
+      "./module",
+      0
+    ],
+    [
+      "rustc --edition=2021 -O -L $WORK/deps adapter.rs -o $WORK/suite --extern exact_logic_abi=$WORK/libexact_logic_abi.rlib --extern exact_data_seam=$CARGO_TARGET_DIR/debug/build/exact-data-seam/0a8c4da93d0ee590/out/libexact_data_seam-0a8c4da93d0ee590.rlib --extern sha2=$CARGO_TARGET_DIR/debug/build/sha2/d1c3cdc91c41cbae/out/libsha2-d1c3cdc91c41cbae.rlib --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/c16ebf0f847f89ac/out/libserde_json-c16ebf0f847f89ac.rlib -C link-arg=$WORK/app.o --test -C link-arg=state.o",
       0
     ],
     [
@@ -145,6 +181,10 @@
     "residual": 93
   },
   "vectors_sha256": "3fdc78ae253333a040b232eeb96f5b7691d512f11d82a2a505a0601a2548466a",
+  "integrated_lean": "893/1067",
+  "export_requests": 10,
+  "session_bytes": 115315,
+  "session_sha256": "d2815632a3296b42052420c3900f38ce0dc6fa25629e524d6f85516a7bcd1ef7",
   "rung2": {
     "native_sanitized_pilot": 35,
     "wasm": 35,
