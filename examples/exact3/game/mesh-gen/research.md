@@ -76,14 +76,13 @@ storm 320x180 metrics: FrameMetrics { mean_luma: 110.14772, p5: 35.0, p50: 104.0
 ## Baseline and evidence
 
 Six alternating optimized pairs had equal checksums. Median Rust time was
-39.791 ms and K time was 37.056 ms. Median process peak RSS was
-2176 KiB for Rust and 2112 KiB for K. This shared machine
+21.436 ms and K time was 33.199 ms. Median process peak RSS was
+2176 KiB for Rust and 1984 KiB for K. This shared machine
 was under variable load. These measurements do not isolate heap allocation.
 See oracle/bench.csv for every observation.
 
 Both Lean builds reported 425 approved and 106 residual sites each.
-All 71 groups passed the release, forced-check sanitizer and Pilot
-comparison and ran again on Wasm. All 26 targeted mutations were
+All 83 groups passed the release, forced-check sanitizer and Pilot
+comparison and ran again on Wasm. All 29 targeted mutations were
 rejected by Wasm replay. The evidence includes the compiler and Rust version
-for this run. Record arguments and floating fields still require joining
-sources across both targets.
+for this run. The source join is identical on both targets.

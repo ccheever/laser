@@ -1,161 +1,161 @@
 file	line	class	was	became	initial	seconds	followup
-mesh.lsrk	64	1	state[2]==0	true	refused	16	-
-mesh.lsrk	75	1	and	or	refused	18	-
-mesh.lsrk	79	1	not three	false	refused	17	-
-mesh.lsrk	80	1	s.u<=0.0 or s.v<=0.0 or s.w<=0.0	false	refused	16	-
-mesh.lsrk	81	1	s.kind==2	false	refused	24	-
-mesh.lsrk	83	1	not	(removed)	refused	15	-
-mesh.lsrk	84	1	or	and	refused	18	-
-mesh.lsrk	85	1	s.kind==3	true	refused	12	-
-mesh.lsrk	87	1	not three	true	refused	18	-
-mesh.lsrk	88	1	not	(removed)	refused	21	-
-mesh.lsrk	91	1	not	(removed)	refused	18	-
-mesh.lsrk	95	1	<=	<	refused	24	-
-mesh.lsrk	98	1	not	(removed)	refused	18	-
-mesh.lsrk	101	1	gm_v3_length(gm_v3_sub(a: mg_q(s), b: mg_p(s)))<=near	false	refused	11	-
-mesh.lsrk	103	1	s.kind==6	true	refused	22	-
-mesh.lsrk	105	1	not three or s.a<=0.0 or s.n==0	false	refused	17	-
-mesh.lsrk	106	1	s.kind==7	false	refused	19	-
-mesh.lsrk	112	1	<	<=	refused	1	-
-mesh.lsrk	113	1	tri[i]>=count	true	refused	19	-
-mesh.lsrk	114	1	s.kind==9	false	refused	19	-
-mesh.lsrk	114	1	s.kind==9	true	refused	15	-
-mesh.lsrk	123	1	error!=0	true	refused	9	-
-mesh.lsrk	127	1	==	!=	refused	18	-
-mesh.lsrk	127	1	s.kind==2	true	refused	13	-
-mesh.lsrk	130	1	s.kind==3	false	refused	18	-
-mesh.lsrk	134	1	s.kind==4	true	refused	13	-
-mesh.lsrk	134	1	==	!=	refused	23	-
-mesh.lsrk	134	1	s.kind==4	false	refused	18	-
-mesh.lsrk	140	1	==	!=	refused	20	-
-mesh.lsrk	141	1	==	!=	refused	20	-
-mesh.lsrk	141	1	and	or	refused	13	-
-mesh.lsrk	147	1	==	!=	refused	16	-
-mesh.lsrk	153	1	as_u64(base)+v>4294967295	false	refused	25	-
-mesh.lsrk	155	1	>	>=	SURVIVED	8	see mutation-survivors.tsv
-mesh.lsrk	162	1	==	!=	refused	12	-
-mesh.lsrk	165	1	nv>4000000	true	refused	23	-
-mesh.lsrk	172	1	>	>=	refused	16	-
-mesh.lsrk	173	1	as_u64(prior)+t>12000000	true	refused	20	-
-mesh.lsrk	230	1	(id&1)==0	true	refused	19	-
-mesh.lsrk	230	1	(id&1)==0	false	refused	20	-
+mesh.lsrk	64	1	state[2]==0	true	refused	5	-
+mesh.lsrk	75	1	and	or	refused	4	-
+mesh.lsrk	79	1	not three	false	refused	5	-
+mesh.lsrk	80	1	s.u<=0.0 or s.v<=0.0 or s.w<=0.0	false	refused	8	-
+mesh.lsrk	81	1	s.kind==2	false	refused	7	-
+mesh.lsrk	83	1	not	(removed)	refused	4	-
+mesh.lsrk	84	1	or	and	refused	6	-
+mesh.lsrk	85	1	s.kind==3	true	refused	4	-
+mesh.lsrk	87	1	not three	true	refused	5	-
+mesh.lsrk	88	1	not	(removed)	refused	5	-
+mesh.lsrk	91	1	not	(removed)	refused	6	-
+mesh.lsrk	95	1	<=	<	refused	7	-
+mesh.lsrk	98	1	not	(removed)	refused	8	-
+mesh.lsrk	101	1	gm_v3_length(gm_v3_sub(a: mg_q(s), b: mg_p(s)))<=near	false	refused	6	-
+mesh.lsrk	103	1	s.kind==6	true	refused	7	-
+mesh.lsrk	105	1	not three or s.a<=0.0 or s.n==0	false	refused	6	-
+mesh.lsrk	106	1	s.kind==7	false	refused	6	-
+mesh.lsrk	112	1	<	<=	refused	0	-
+mesh.lsrk	113	1	tri[i]>=count	true	refused	7	-
+mesh.lsrk	114	1	s.kind==9	false	refused	9	-
+mesh.lsrk	114	1	s.kind==9	true	refused	8	-
+mesh.lsrk	123	1	error!=0	true	refused	5	-
+mesh.lsrk	127	1	==	!=	refused	4	-
+mesh.lsrk	127	1	s.kind==2	true	refused	7	-
+mesh.lsrk	130	1	s.kind==3	false	refused	6	-
+mesh.lsrk	134	1	s.kind==4	true	refused	4	-
+mesh.lsrk	134	1	==	!=	refused	4	-
+mesh.lsrk	134	1	s.kind==4	false	refused	6	-
+mesh.lsrk	140	1	==	!=	refused	5	-
+mesh.lsrk	141	1	==	!=	refused	4	-
+mesh.lsrk	141	1	and	or	refused	4	-
+mesh.lsrk	147	1	==	!=	refused	8	-
+mesh.lsrk	153	1	as_u64(base)+v>4294967295	false	refused	7	-
+mesh.lsrk	155	1	>	>=	SURVIVED	7	see mutation-survivors.tsv
+mesh.lsrk	162	1	==	!=	refused	6	-
+mesh.lsrk	165	1	nv>4000000	true	refused	7	-
+mesh.lsrk	172	1	>	>=	refused	7	-
+mesh.lsrk	173	1	as_u64(prior)+t>12000000	true	refused	8	-
+mesh.lsrk	230	1	(id&1)==0	true	refused	5	-
+mesh.lsrk	230	1	(id&1)==0	false	refused	6	-
 solids.lsrk	38	1	<	<=	refused	1	-
-solids.lsrk	47	1	true	false	SURVIVED	19	see mutation-survivors.tsv
-solids.lsrk	55	1	<	<=	refused	18	-
-solids.lsrk	55	1	gm_abs(t.y)<limit	true	refused	17	-
-solids.lsrk	55	1	gm_abs(t.y)<limit	false	refused	16	-
-solids.lsrk	68	1	top	true	refused	9	-
-solids.lsrk	68	1	top	false	refused	13	-
-solids.lsrk	74	1	<	<=	refused	1	-
-solids.lsrk	79	1	top	true	refused	14	-
-solids.lsrk	79	1	top	false	refused	12	-
-solids.lsrk	83	1	true	false	SURVIVED	18	see mutation-survivors.tsv
-solids.lsrk	95	1	<	<=	refused	1	-
+solids.lsrk	47	1	true	false	SURVIVED	8	see mutation-survivors.tsv
+solids.lsrk	55	1	<	<=	refused	6	-
+solids.lsrk	55	1	gm_abs(t.y)<limit	true	refused	9	-
+solids.lsrk	55	1	gm_abs(t.y)<limit	false	refused	7	-
+solids.lsrk	68	1	top	true	refused	12	-
+solids.lsrk	68	1	top	false	refused	10	-
+solids.lsrk	74	1	<	<=	refused	0	-
+solids.lsrk	79	1	top	true	refused	10	-
+solids.lsrk	79	1	top	false	refused	11	-
+solids.lsrk	83	1	true	false	SURVIVED	11	see mutation-survivors.tsv
+solids.lsrk	95	1	<	<=	refused	0	-
 solids.lsrk	101	1	<	<=	refused	1	-
-solids.lsrk	105	1	s.m!=0	true	refused	17	-
-solids.lsrk	105	1	!=	==	refused	16	-
-solids.lsrk	105	1	s.m!=0	false	refused	13	-
-solids.lsrk	106	1	false	true	refused	17	-
-solids.lsrk	107	1	true	false	refused	19	-
-solids.lsrk	108	1	true	false	SURVIVED	18	see mutation-survivors.tsv
-solids.lsrk	123	1	>	>=	refused	14	-
-solids.lsrk	123	1	i>0	true	refused	13	-
-solids.lsrk	123	1	i>0	false	refused	21	-
-solids.lsrk	124	1	i<s.n	false	refused	13	-
-solids.lsrk	124	1	<	<=	refused	9	-
-solids.lsrk	124	1	i<s.n	true	refused	16	-
-solids.lsrk	132	1	sine>tiny	true	refused	16	-
-solids.lsrk	132	1	sine>tiny	false	refused	11	-
-solids.lsrk	132	1	>	>=	refused	9	-
-solids.lsrk	134	1	cosine< -1.0	true	refused	11	-
-solids.lsrk	134	1	<	<=	SURVIVED	13	see mutation-survivors.tsv
-solids.lsrk	134	1	cosine< -1.0	false	refused	13	-
-solids.lsrk	135	1	cosine>1.0	false	refused	18	-
-solids.lsrk	135	1	cosine>1.0	true	refused	19	-
-solids.lsrk	135	1	>	>=	SURVIVED	19	see mutation-survivors.tsv
-solids.lsrk	148	1	i>0	true	refused	12	-
-solids.lsrk	148	1	i>0	false	refused	9	-
-solids.lsrk	148	1	>	>=	refused	10	-
-solids.lsrk	151	1	<	<=	refused	1	-
+solids.lsrk	105	1	s.m!=0	true	refused	9	-
+solids.lsrk	105	1	!=	==	refused	9	-
+solids.lsrk	105	1	s.m!=0	false	refused	11	-
+solids.lsrk	106	1	false	true	refused	9	-
+solids.lsrk	107	1	true	false	refused	8	-
+solids.lsrk	108	1	true	false	SURVIVED	13	see mutation-survivors.tsv
+solids.lsrk	123	1	>	>=	refused	7	-
+solids.lsrk	123	1	i>0	true	refused	10	-
+solids.lsrk	123	1	i>0	false	refused	8	-
+solids.lsrk	124	1	i<s.n	false	refused	4	-
+solids.lsrk	124	1	<	<=	refused	7	-
+solids.lsrk	124	1	i<s.n	true	refused	8	-
+solids.lsrk	132	1	sine>tiny	true	refused	12	-
+solids.lsrk	132	1	sine>tiny	false	refused	9	-
+solids.lsrk	132	1	>	>=	refused	4	-
+solids.lsrk	134	1	cosine< -1.0	true	refused	8	-
+solids.lsrk	134	1	<	<=	SURVIVED	9	see mutation-survivors.tsv
+solids.lsrk	134	1	cosine< -1.0	false	refused	9	-
+solids.lsrk	135	1	cosine>1.0	false	refused	8	-
+solids.lsrk	135	1	cosine>1.0	true	refused	5	-
+solids.lsrk	135	1	>	>=	SURVIVED	7	see mutation-survivors.tsv
+solids.lsrk	148	1	i>0	true	refused	9	-
+solids.lsrk	148	1	i>0	false	refused	7	-
+solids.lsrk	148	1	>	>=	refused	12	-
+solids.lsrk	151	1	<	<=	refused	0	-
 solids.lsrk	155	1	<	<=	refused	1	-
-solids.lsrk	160	1	true	false	SURVIVED	14	see mutation-survivors.tsv
-foliage.lsrk	4	2	>>	<<	refused	18	-
-foliage.lsrk	8	1	f>1.0	true	refused	18	-
-foliage.lsrk	8	1	>	>=	SURVIVED	20	see mutation-survivors.tsv
-foliage.lsrk	8	1	f>1.0	false	refused	17	-
-foliage.lsrk	9	1	f<0.0	true	refused	19	-
-foliage.lsrk	9	1	<	<=	SURVIVED	6	see mutation-survivors.tsv
-foliage.lsrk	9	1	f<0.0	false	refused	12	-
+solids.lsrk	160	1	true	false	SURVIVED	9	see mutation-survivors.tsv
+foliage.lsrk	4	2	>>	<<	refused	8	-
+foliage.lsrk	8	1	f>1.0	true	refused	11	-
+foliage.lsrk	8	1	>	>=	SURVIVED	7	see mutation-survivors.tsv
+foliage.lsrk	8	1	f>1.0	false	refused	6	-
+foliage.lsrk	9	1	f<0.0	true	refused	10	-
+foliage.lsrk	9	1	<	<=	SURVIVED	8	see mutation-survivors.tsv
+foliage.lsrk	9	1	f<0.0	false	refused	6	-
 foliage.lsrk	11	1	<	<=	refused	0	-
-foliage.lsrk	13	2	&	|	refused	13	-
-foliage.lsrk	14	2	>>	<<	refused	17	-
-foliage.lsrk	15	2	+	-	refused	9	-
-foliage.lsrk	16	2	<<	>>	refused	18	-
-foliage.lsrk	35	2	+	-	refused	11	-
-foliage.lsrk	39	1	elev<floor_	false	SURVIVED	20	see mutation-survivors.tsv
-foliage.lsrk	39	1	elev<floor_	true	refused	11	-
-foliage.lsrk	39	1	<	<=	SURVIVED	18	see mutation-survivors.tsv
-foliage.lsrk	40	1	elev>cap	true	refused	17	-
-foliage.lsrk	40	1	>	>=	SURVIVED	16	see mutation-survivors.tsv
-foliage.lsrk	40	1	elev>cap	false	refused	19	-
-foliage.lsrk	42	1	i!=0	false	refused	16	-
-foliage.lsrk	42	1	!=	==	refused	17	-
-foliage.lsrk	42	1	i!=0	true	refused	20	-
-foliage.lsrk	44	2	+	-	refused	13	-
-foliage.lsrk	45	2	+	-	refused	14	-
-foliage.lsrk	46	1	h>1.0	true	refused	12	-
-foliage.lsrk	46	1	h>1.0	false	SURVIVED	17	see mutation-survivors.tsv
-foliage.lsrk	46	1	>	>=	SURVIVED	14	see mutation-survivors.tsv
+foliage.lsrk	13	2	&	|	refused	6	-
+foliage.lsrk	14	2	>>	<<	refused	11	-
+foliage.lsrk	15	2	+	-	refused	7	-
+foliage.lsrk	16	2	<<	>>	refused	9	-
+foliage.lsrk	35	2	+	-	refused	5	-
+foliage.lsrk	39	1	elev<floor_	false	SURVIVED	8	see mutation-survivors.tsv
+foliage.lsrk	39	1	elev<floor_	true	refused	8	-
+foliage.lsrk	39	1	<	<=	SURVIVED	6	see mutation-survivors.tsv
+foliage.lsrk	40	1	elev>cap	true	refused	8	-
+foliage.lsrk	40	1	>	>=	SURVIVED	7	see mutation-survivors.tsv
+foliage.lsrk	40	1	elev>cap	false	refused	9	-
+foliage.lsrk	42	1	i!=0	false	refused	11	-
+foliage.lsrk	42	1	!=	==	refused	10	-
+foliage.lsrk	42	1	i!=0	true	refused	12	-
+foliage.lsrk	44	2	+	-	refused	9	-
+foliage.lsrk	45	2	+	-	refused	8	-
+foliage.lsrk	46	1	h>1.0	true	refused	10	-
+foliage.lsrk	46	1	h>1.0	false	SURVIVED	10	see mutation-survivors.tsv
+foliage.lsrk	46	1	>	>=	SURVIVED	7	see mutation-survivors.tsv
 foliage.lsrk	47	1	h<0.0	false	SURVIVED	11	see mutation-survivors.tsv
-foliage.lsrk	47	1	h<0.0	true	refused	17	-
-foliage.lsrk	47	1	<	<=	SURVIVED	17	see mutation-survivors.tsv
-foliage.lsrk	49	2	+	-	refused	14	-
-foliage.lsrk	49	2	+	-	refused	9	-
-foliage.lsrk	80	2	-	+	refused	16	-
-foliage.lsrk	80	2	+	-	refused	16	-
-foliage.lsrk	105	2	-	+	refused	11	-
-foliage.lsrk	107	2	-	+	refused	19	-
-foliage.lsrk	114	2	+%	-%	refused	15	-
-foliage.lsrk	116	1	<	<=	refused	1	-
-foliage.lsrk	118	1	<	<=	refused	1	-
-foliage.lsrk	120	1	true	false	SURVIVED	19	see mutation-survivors.tsv
+foliage.lsrk	47	1	h<0.0	true	refused	5	-
+foliage.lsrk	47	1	<	<=	SURVIVED	9	see mutation-survivors.tsv
+foliage.lsrk	49	2	+	-	refused	7	-
+foliage.lsrk	49	2	+	-	refused	8	-
+foliage.lsrk	80	2	-	+	refused	10	-
+foliage.lsrk	80	2	+	-	refused	6	-
+foliage.lsrk	105	2	-	+	refused	9	-
+foliage.lsrk	107	2	-	+	refused	6	-
+foliage.lsrk	114	2	+%	-%	refused	8	-
+foliage.lsrk	116	1	<	<=	refused	0	-
+foliage.lsrk	118	1	<	<=	refused	0	-
+foliage.lsrk	120	1	true	false	SURVIVED	7	see mutation-survivors.tsv
 compose.lsrk	17	1	colours.len!=n	true	refused	1	-
 compose.lsrk	22	1	<	<=	refused	0	-
-compose.lsrk	45	1	p.code!=0	true	refused	7	-
-compose.lsrk	46	1	!=	==	refused	17	-
-compose.lsrk	46	1	<	<=	refused	11	-
-compose.lsrk	46	1	or	and	refused	7	-
-compose.lsrk	48	1	s.kind==1	false	refused	11	-
-compose.lsrk	50	1	s.kind==2	true	refused	8	-
-compose.lsrk	56	1	==	!=	refused	11	-
-compose.lsrk	60	1	s.kind==7	true	refused	15	-
-compose.lsrk	60	1	s.kind==7	false	refused	12	-
-compose.lsrk	60	1	==	!=	refused	8	-
-compose.lsrk	62	1	==	!=	refused	8	-
-compose.lsrk	63	1	not mg_grid(src:,tri:,colours:,edit cur:,edit v:,edit t:)	true	refused	12	-
-compose.lsrk	73	1	>	>=	refused	9	-
-compose.lsrk	82	1	vertices>4294967295	false	refused	11	-
-compose.lsrk	84	1	!=	==	refused	11	-
-compose.lsrk	84	1	and	or	refused	12	-
-compose.lsrk	84	1	==	!=	refused	13	-
-compose.lsrk	84	1	==	!=	refused	6	-
-compose.lsrk	84	1	and	or	refused	8	-
-compose.lsrk	88	1	status!=0	false	refused	9	-
-compose.lsrk	97	1	vertices>4294967295-as_u64(state[0])	true	refused	11	-
-compose.lsrk	97	1	vertices>4294967295-as_u64(state[0])	false	refused	7	-
-compose.lsrk	100	1	indices<4294967295	false	refused	11	-
+compose.lsrk	45	1	p.code!=0	true	refused	5	-
+compose.lsrk	46	1	!=	==	refused	7	-
+compose.lsrk	46	1	<	<=	refused	7	-
+compose.lsrk	46	1	or	and	refused	6	-
+compose.lsrk	48	1	s.kind==1	false	refused	5	-
+compose.lsrk	50	1	s.kind==2	true	refused	4	-
+compose.lsrk	56	1	==	!=	refused	8	-
+compose.lsrk	60	1	s.kind==7	true	refused	6	-
+compose.lsrk	60	1	s.kind==7	false	refused	7	-
+compose.lsrk	60	1	==	!=	refused	4	-
+compose.lsrk	62	1	==	!=	refused	5	-
+compose.lsrk	63	1	not mg_grid(src:,tri:,colours:,edit cur:,edit v:,edit t:)	true	refused	6	-
+compose.lsrk	73	1	>	>=	refused	5	-
+compose.lsrk	82	1	vertices>4294967295	false	refused	5	-
+compose.lsrk	84	1	!=	==	refused	7	-
+compose.lsrk	84	1	and	or	refused	6	-
+compose.lsrk	84	1	==	!=	refused	7	-
+compose.lsrk	84	1	==	!=	refused	4	-
+compose.lsrk	84	1	and	or	refused	7	-
+compose.lsrk	88	1	status!=0	false	refused	6	-
+compose.lsrk	97	1	vertices>4294967295-as_u64(state[0])	true	refused	4	-
+compose.lsrk	97	1	vertices>4294967295-as_u64(state[0])	false	refused	6	-
+compose.lsrk	100	1	indices<4294967295	false	refused	5	-
 compose.lsrk	105	1	<	<=	refused	0	-
-compose.lsrk	110	1	state[2]!=0	true	refused	14	-
-compose.lsrk	110	1	!=	==	refused	7	-
-compose.lsrk	112	1	n==0 or m==0 or m%3!=0	false	refused	11	-
-compose.lsrk	112	1	!=	==	refused	8	-
-compose.lsrk	112	1	==	!=	refused	8	-
-compose.lsrk	123	1	not mg_finite(p) or not mg_finite(normal)	false	refused	9	-
-compose.lsrk	123	1	not mg_finite(p) or not mg_finite(normal)	true	refused	8	-
-compose.lsrk	133	1	not gm_finite(area) or area<=tiny	true	refused	9	-
-compose.lsrk	133	1	or	and	refused	11	-
-compose.lsrk	139	1	<	<=	refused	9	-
-compose.lsrk	147	1	!=	==	refused	10	-
-compose.lsrk	148	1	!=	==	refused	8	-
-compose.lsrk	156	1	a>=n or b>=n or c>=n	false	refused	10	-
-compose.lsrk	158	1	code!=0	true	SURVIVED	11	refused
+compose.lsrk	110	1	state[2]!=0	true	refused	6	-
+compose.lsrk	110	1	!=	==	refused	3	-
+compose.lsrk	112	1	n==0 or m==0 or m%3!=0	false	refused	7	-
+compose.lsrk	112	1	!=	==	refused	4	-
+compose.lsrk	112	1	==	!=	refused	6	-
+compose.lsrk	123	1	not mg_finite(p) or not mg_finite(normal)	false	refused	4	-
+compose.lsrk	123	1	not mg_finite(p) or not mg_finite(normal)	true	refused	6	-
+compose.lsrk	133	1	not gm_finite(area) or area<=tiny	true	refused	4	-
+compose.lsrk	133	1	or	and	refused	8	-
+compose.lsrk	139	1	<	<=	refused	5	-
+compose.lsrk	147	1	!=	==	refused	5	-
+compose.lsrk	148	1	!=	==	refused	5	-
+compose.lsrk	156	1	a>=n or b>=n or c>=n	false	refused	6	-
+compose.lsrk	158	1	code!=0	true	refused	4	-
