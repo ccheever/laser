@@ -205,6 +205,7 @@ def combined():
     return results
 
 def fixtures():
+    pinned=json.loads((oracle/'fixture_hashes.json').read_text())
     run(0,'python3',oracle/'format_inputs.py',output='format-inputs.log')
     rows=json.loads((work/'format-inputs/report.json').read_text())
     for name,accepted,refused in [('query',3,9),('list_maxima',5,3),('format',32,1900),
@@ -225,7 +226,6 @@ def fixtures():
     blocks=json.loads(report)
     assert blocks['total']==251 and blocks['distinct']==32
     assert blocks['counts']==dict(DIGEST=235,ORIGIN_ORDER_DIGEST=3,SERVED_DIGEST=9,SERVED_EXTENDED_DIGEST=4)
-    pinned=json.loads((oracle/'fixture_hashes.json').read_text())
     assert pinned['exact3_pin']==evidence['exact3_pin']
     assert rows.keys()==pinned['fixtures'].keys()
     for group in pinned['fixtures']:
