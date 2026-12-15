@@ -36,12 +36,13 @@ def session_audit():
     # silently discard the seeded fault in a session service.
     from groups import SESSION, assignments, production
     from projection import projections
-    from session import MIN_TESTS, focused
+    from session import private_names, focused
     paths=[s for g in assignments() if g!="core" for s in production(g)]
     pairs,batches,cases=projections()
     source,tests=focused(join(paths+list(SESSION)),
                          Path("oracle/projection.lsrk").read_text()+"\n"+cases)
-    assert pairs and len(tests)>=MIN_TESTS+batches
+    assert pairs and len(tests)==len(private_names())+batches
+    assert set(private_names())<=set(tests)
     with tempfile.TemporaryDirectory(dir=OUT) as tmp:
         path=Path(tmp)/"session.lsrk"
         path.write_text(source)

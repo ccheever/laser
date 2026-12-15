@@ -889,3 +889,22 @@ failed for keys, two for data and one for the end offset. Each of
 the two possible guard conjunctions failed one test. Keep all five
 changes as named seeds because a line in the audit report can refer
 to several identical operators.
+
+## Installation preconditions
+
+Three of twelve observation mutations survived the first session
+audit. A batch that starts with a valid retain and ends with an unknown
+fragment must leave the first fragment unchanged. A short arena header,
+a missing queue header or a queue count above capacity must refuse
+before indexing the records. The mixed observation also attempts
+installation for a root, during diff and with one answer still missing.
+
+All 22 session cases passed on the three arms and Wasm. Returning true
+for an invalid header and allowing a missing fragment each failed
+one case. The first attempt to mutate the install guard matched the
+transfer function as well. Limit the seed to the function with the
+observation draft. Both substitutions of a conjunction in that guard
+failed one case. There are now 60 uniquely located session seeds.
+The harness checks the names of required behaviors and counts the tests
+it actually found, including new cases. A duplicate or missing name
+aborts the run.

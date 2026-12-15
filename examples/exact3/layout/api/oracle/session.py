@@ -5,8 +5,26 @@ import re
 import subprocess
 from run import LASER, OUT, build, run
 
-MIN_TESTS=21
+def private_names():
+    source=Path("oracle/boundary.lsrk").read_text()
+    names=re.findall(r"^fn (test_la_session_\w+)\(",source,re.M)
+    required="""
+        mismatch cancel install cancel_during_diff empty_refusal projection style
+        intrinsic intrinsic_escalate commit_snapshot rollback_snapshot
+        batch_capacity install_mixed compact_journal work_identity work_bookmark
+        work_no_keep work_child work_refusal overlay_swap overlay_limits
+        invalid_batch
+        """.split()
+    assert len(set(names))==len(names)==source.count("fn test_")
+    assert set("test_la_session_"+name for name in required)<=set(names)
+    return names
+
+
 SEEDS=[
+    ("batch header","as_u32(fifo[0])>=fifo.len: return false\n\tvar needed: u32=0\n\tlet n=as_u32(ops[2])","as_u32(fifo[0])>=fifo.len: return true\n\tvar needed: u32=0\n\tlet n=as_u32(ops[2])"),
+    ("absent fragment","if p==0: return false\n\t\t\tlet count=la_session_count","if false: return false\n\t\t\tlet count=la_session_count"),
+    ("root installation","q.root or q.action!=LA_TXN_INSTALL or q.answered!=q.questions: return false\n\tvar draft: FixedArray[u64, 74]","(q.root and q.action!=LA_TXN_INSTALL) or q.answered!=q.questions: return false\n\tvar draft: FixedArray[u64, 74]"),
+    ("unfinished installation","q.root or q.action!=LA_TXN_INSTALL or q.answered!=q.questions: return false\n\tvar draft: FixedArray[u64, 74]","q.root or (q.action!=LA_TXN_INSTALL and q.answered!=q.questions): return false\n\tvar draft: FixedArray[u64, 74]"),
     ("overlay key extent","used>keys.len or used>data.len/4 or values.len>0xffffffff-start","used>=keys.len or used>data.len/4 or values.len>0xffffffff-start"),
     ("overlay data extent","used>keys.len or used>data.len/4 or values.len>0xffffffff-start","used>keys.len or used>=data.len/4 or values.len>0xffffffff-start"),
     ("overlay end","used>keys.len or used>data.len/4 or values.len>0xffffffff-start","used>keys.len or used>data.len/4 or values.len>=0xffffffff-start"),
@@ -89,7 +107,7 @@ def focused(joined=None, extra=""):
 
 def check():
     source,tests=focused()
-    assert len(tests)>=MIN_TESTS
+    assert tests==private_names()
     path=OUT/"session_test.lsrk"
     result={}
     for name,old,new in [("control","",""),*SEEDS]:

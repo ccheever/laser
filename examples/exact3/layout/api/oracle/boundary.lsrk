@@ -401,6 +401,17 @@ fn test_la_session_install_mixed() -> u32:
 	if la_session_install(edit q:, edit answers: answers.as_mut_slice(), edit row: row.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice()): return 11
 	if slots[17]!=3 or spaces[p+1]!=4 or answers[5]!=0x100000011 or fifo[0]!=0: return 12
 	slots[7]=1
+	// No projection or release can commit under another install action.
+	q.root=true
+	if la_session_install(edit q:, edit answers: answers.as_mut_slice(), edit row: row.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice()): return 22
+	q.root=false
+	q.action=LA_TXN_DIFF
+	if la_session_install(edit q:, edit answers: answers.as_mut_slice(), edit row: row.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice()): return 23
+	q.action=LA_TXN_INSTALL
+	q.answered=2
+	if la_session_install(edit q:, edit answers: answers.as_mut_slice(), edit row: row.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice()): return 24
+	q.answered=3
+	if slots[17]!=3 or spaces[p+1]!=4 or answers[5]!=0x100000011 or fifo[0]!=0: return 25
 	if not la_session_install(edit q:, edit answers: answers.as_mut_slice(), edit row: row.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice()): return 13
 	if q.action!=0 or q.answered!=0 or answers[5]!=0 or slots[7]!=2 or slots[12]!=1: return 14
 	if slots[17]!=1 or slots[18]!=1 or spaces[p+1]!=2 or fifo[0]!=1: return 15
@@ -691,4 +702,28 @@ fn test_la_session_overlay_limits() -> u32:
 	if data[3]!=0 or values[0]!=42: return 4
 	if not la_session_overlay(keys: keys.as_slice(), edit data: data.as_mut_slice(), used: 2, node: key, edit values: values.as_mut_slice(), start: 0xfffffffd, child: 7): return 5
 	if data[3]!=0x1fffffffd or values[0]!=7: return 6
+	return 0
+
+fn test_la_session_invalid_batch() -> u32:
+	facets fuel
+	var slots: FixedArray[u32, 9]=fixed_new()
+	var spaces: FixedArray[u64, 1]=fixed_new()
+	var fifo: FixedArray[u64, 2]=fixed_new()
+	var ops: FixedArray[u64, 5]=fixed_new()
+	if la_graph_allocate(edit slots: slots.as_mut_slice())!=0: return 1
+	ops[2]=1
+	ops[3]=0x200000000
+	if la_session_ready(ops: ops.as_slice(), slots: slots.as_slice().take(3), spaces: spaces.as_slice(), fifo: fifo.as_slice()): return 2
+	if la_session_ready(ops: ops.as_slice(), slots: slots.as_slice(), spaces: spaces.as_slice(), fifo: fifo.as_slice().take(0)): return 3
+	fifo[0]=2
+	if la_session_ready(ops: ops.as_slice(), slots: slots.as_slice(), spaces: spaces.as_slice(), fifo: fifo.as_slice()): return 4
+	fifo[0]=0
+	// A valid retain followed by a missing fragment must change neither.
+	ops[2]=2
+	ops[4]=0x200000001
+	if la_session_apply(ops: ops.as_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice()): return 5
+	if slots[7]!=1 or slots[8]!=0 or fifo[0]!=0: return 6
+	ops[4]=ops[3]
+	if not la_session_apply(ops: ops.as_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice()): return 7
+	if slots[7]!=3 or slots[8]!=0 or fifo[0]!=0: return 8
 	return 0
