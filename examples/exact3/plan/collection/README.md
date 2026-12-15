@@ -63,3 +63,15 @@ seeded changes. The test trace keeps 30 representative inputs with
 the complete result tuple. Every accepted case compares the guard
 offset. Every refusal compares its kind and operands. Eight deliberate
 edits fail in the three-arm replay.
+
+## Admission under test
+
+The inner plan borrows the normalized bytes and its declaration borrows
+the original EXCL input. plan_collection_plan_decode_with stages both
+views, discards staged tables on refusal and publishes only after all
+three passes. Use fresh table and text arenas. Capacity diagnostics
+carry required and supplied lengths. The table field selects normalized
+bytes (0), codec projection words (1) or map words (2). The map is reused
+after the guard. The argument pass indexes each distinct offset, counts
+the initial pool scan and framing check, then reads each distinct Set
+draft once. Scratch lengths are measured in elements.
