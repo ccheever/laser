@@ -72,6 +72,7 @@ Import `shared/strings.lsrk` for `script.rs`, `settle.rs`. Use push and next for
 Import `shared/strings.lsrk` for `property.rs`, `suggest.rs`, `finding.rs`. Use push and next for printed lines, captured triples and previous observations. Use include for writers where only membership matters. A lexical set still needs ordering. The short operation names here have the `dt_strings_` prefix.
 * For `finding.rs`, replace `script::Case` with `DtCase` via `shared/cases.lsrk`. Use `dt_case_` with add, find, events, variant. Retain the original seed on stored variants, keep the event list editable and refuse a second prerender.
 * For `finding.rs`, replace `oracle::Oracle` with `DtOracle` via `shared/oracles.lsrk`. Use `dt_oracle_row_` with add, find, set, bind. Attach a case to an oracle, preserving shared fact and transcript handles.
+* For `property.rs`, `suggest.rs`, replace `BTreeSet<String>` with `DtStrings` via `shared/ordered.lsrk`. Use `dt_set_` with insert, rank. Insert unique byte strings in lexical order and return the rank. Import DtStrings from strings.lsrk.
 
 ### semantics
 
@@ -111,6 +112,7 @@ Import `shared/strings.lsrk` for `walk.rs`, `receipt.rs`, `verify.rs`. Use push 
 * For `verify.rs`, replace `compare::Verdict` with `DtVerdict` via `shared/outcomes.lsrk`. Use `dt_verdict_row_` with add, find, set. Preserve the six comparison alternatives and separate raw and projected Lean output.
 * For `walk.rs`, `verify.rs`, replace `script::Delivery` with `DtDelivery` via `shared/cases.lsrk`. Use `dt_delivery_row_` with add, find, set. Retain stop location, ordered event spans, clock counts and expansion state.
 * For `walk.rs`, `verify.rs`, replace `observe::Driver` with `DtDriver` via `shared/runner.lsrk`. Use `dt_driver_row_` with add, find, set. Keep plan, optional live runner, oracle and current step together.
+* For `walk.rs`, `receipt.rs`, `verify.rs`, replace `BTreeSet<String>` with `DtStrings` via `shared/ordered.lsrk`. Use `dt_set_` with insert, rank. Insert unique byte strings in lexical order and return the rank. Import DtStrings from strings.lsrk.
 
 ### commands
 

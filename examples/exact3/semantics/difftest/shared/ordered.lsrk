@@ -29,3 +29,40 @@ pub fn dt_paths_next(edit paths: DtPaths, data: Slice[u8]) -> DtStrings:
 		paths.rows=part
 		paths.count-=1
 	return next
+
+// A BTreeSet<String> in UTF-8 byte order. Return the rank, including
+// on repeated insertion. Check capacity before moving the suffix.
+fn dt_set_before(a: Slice[u8], b: Slice[u8]) -> bool:
+	for i in 0..<a.len:
+		if i>=b.len: return false
+		if a[i]!=b[i]: return a[i]<b[i]
+	return a.len<b.len
+
+pub fn dt_set_insert(edit rows: DtStrings, edit data: Slice[u8], value: Slice[u8]) -> u32:
+	requires rows.start<=rows.end and rows.end<=data.len
+	var scan=rows
+	var rank: u32=0
+	var at=rows.end
+	while scan.start<scan.end:
+		let pos=scan.start
+		let item=dt_strings_next(data:, edit rows: scan)
+		if item.start==0xffffffff: return 0xffffffff
+		let s=data.tail(item.start).take(item.end-item.start)
+		if s.len==value.len and s.eq_at(0,value): return rank
+		if dt_set_before(a: value, b: s):
+			at=pos
+			break
+		rank+=1
+	if data.len-rows.end<4 or value.len>data.len-rows.end-4: return 0xffffffff
+	let width=4+value.len
+	for i in 0..<rows.end-at:
+		let index=rows.end-i-1
+		data[index+width]=data[index]
+	var part=dt_strings_new(at)
+	if not dt_strings_push(edit data:, edit rows: part, value:): return 0xffffffff
+	rows.end+=width
+	return rank
+
+pub fn dt_set_rank(rows: DtStrings, data: Slice[u8], value: Slice[u8]) -> u32:
+	requires rows.start<=rows.end and rows.end<=data.len
+	return dt_strings_find(data:, rows:, value:)
