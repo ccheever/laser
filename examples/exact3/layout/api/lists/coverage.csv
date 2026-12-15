@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-layout/api/src/child_list.rs,886,src,complete,3,store.lsrk child_list.lsrk,K owns chunks and release transitions and renders Debug. Rust lends point views and routes graph events.
-layout/api/src/lanes.rs,224,src,complete,3,store.lsrk lanes.lsrk,K owns chunks and growing snapshot index and reads all fields. Rust reuses Rc identity after K comparison.
-layout/api/src/space.rs,587,src,complete,3,store.lsrk space.lsrk,K normalizes and compares values and owns both growing indexes. Rust materializes typed views for live IDs.
+layout/api/src/child_list.rs,886,src,partial,3,store.lsrk child_list.lsrk,Flagged Debug and release push/replace and published mutation under repair.
+layout/api/src/lanes.rs,224,src,partial,3,store.lsrk lanes.lsrk,Flagged Debug and bounds panic text under repair.
+layout/api/src/space.rs,587,src,partial,3,store.lsrk space.lsrk,Churn in K free list under repair.
