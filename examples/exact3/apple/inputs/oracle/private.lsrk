@@ -154,3 +154,54 @@ pub fn test_ai_subscription() -> bool:
 	if state[0]!=1 or stamp[0]!=811: return false
 	if not ai_answer(edit state: state.as_mut_slice(), edit live: live.as_mut_slice(), id: 9, finish: true, body: false, edit stamp: stamp.as_mut_slice()): return false
 	return state[0]==0 and stamp[0]==811
+
+pub fn test_ai_measure() -> bool:
+	if ai_measure(kind: 0, definite: 0x40000000)!=0x40000000: return false
+	if ai_measure(kind: 1, definite: 0x40000000)!=0: return false
+	return ai_measure(kind: 2, definite: 0x40000000)==0x7f800000
+
+pub fn test_ai_completion_order() -> bool:
+	if ai_wait(now: 1, limit: 1, seen: 0, published: 1, closed: false)!=0: return false
+	if ai_wait(now: 1, limit: 2, seen: 0, published: 1, closed: true)!=0: return false
+	if ai_wait(now: 1, limit: 2, seen: 0, published: 1, closed: false)!=1: return false
+	if ai_wait(now: 1, limit: 2, seen: 1, published: 1, closed: false)!=2: return false
+	if ai_edit(sequence: 1, through: 1) or not ai_edit(sequence: 2, through: 1): return false
+	if ai_notification(verdict: 14, calls: true) or not ai_notification(verdict: 14, calls: false): return false
+	if ai_input(explicit_id: true, visible_id: false)!=1 or ai_input(explicit_id: false, visible_id: true)!=2: return false
+	return ai_input(explicit_id: false, visible_id: false)==0
+
+pub fn test_ai_wake_forms() -> bool:
+	if ai_wake_reply(token: false, queued: true)!=1 or ai_wake_reply(token: true, queued: true)!=3: return false
+	if ai_wake_reply(token: true, queued: false)!=0: return false
+	if not ai_kept(pointer: true, count: 1) or ai_kept(pointer: true, count: 0) or ai_kept(pointer: false, count: 1): return false
+	if ai_notify(ready: true, closed: true) or not ai_notify(ready: true, closed: false): return false
+	return not ai_notify(ready: false, closed: false)
+
+pub fn test_ai_frame() -> bool:
+	facets fuel
+	var a: FixedArray[u32,6]=fixed_new()
+	var b: FixedArray[u32,6]=fixed_new()
+	a[2]=1
+	b[2]=1
+	a[5]=3
+	b[5]=3
+	if ai_prefix(old: a.as_slice(), fresh: b.as_slice(), text: b"abc", names: b"abc")!=2: return false
+	if ai_prefix(old: a.as_slice(), fresh: b.as_slice(), text: b"abc", names: b"abd")!=1: return false
+	b[1]=1
+	if ai_prefix(old: a.as_slice(), fresh: b.as_slice(), text: b"abc", names: b"abc")!=0: return false
+	if ai_projection(count: 2, previous: 2, matched: 1, same_session: true)!=1: return false
+	if ai_projection(count: 1, previous: 2, matched: 1, same_session: true)!=2: return false
+	if ai_projection(count: 2, previous: 2, matched: 2, same_session: true)!=3: return false
+	return ai_projection(count: 2, previous: 2, matched: 2, same_session: false)==4
+
+pub fn test_ai_mac() -> bool:
+	if not ai_reader(session: 7, owner: 7, revision: 2, since: 2, latest: 2, generation: 1, current: 1): return false
+	if ai_reader(session: 7, owner: 7, revision: 3, since: 2, latest: 2, generation: 1, current: 1): return false
+	if ai_reader(session: 8, owner: 7, revision: 2, since: 2, latest: 2, generation: 1, current: 1): return false
+	if ai_reader_since(same_generation: true, same_number: true, same_source: true, since: 7, revision: 8)!=7: return false
+	if ai_reader_since(same_generation: true, same_number: false, same_source: true, since: 7, revision: 8)!=8: return false
+	if ai_window(success: true, full: false, geometry: true)!=1 or ai_window(success: false, full: true, geometry: true)!=-2: return false
+	if ai_window(success: false, full: true, geometry: false)!=-1 or ai_window(success: false, full: false, geometry: false)!=0: return false
+	if not ai_gesture(shown: true, press: false, native: true, submit: true): return false
+	if ai_gesture(shown: true, press: false, native: false, submit: true): return false
+	return ai_ready(error: false, replies: false, settled: true, modules_settled: true, calls: false, updates: false, closed: false, failed: false, pending: false)

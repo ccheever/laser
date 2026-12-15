@@ -40,7 +40,7 @@ def integrated(run,tree,root):
         stock[pkg]=baseline(run,tree,pkg)
         flags,libs=libraries(run,tree,pkg)
         args=['rustc','--edition=2021','--crate-name','exact_apple_inputs','--cfg','feature="captured-carrier"',
-              *flags,'-L',root,'-l','static=inputs',*extern(libs,direct),src/'lib.rs']
+              *flags,'-L',root,'-l','static=inputs','-l','static=fixture',*extern(libs,direct),src/'lib.rs']
         env['CARGO_MANIFEST_DIR']=str(tree/'apple/inputs')
         if pkg==inputs:
             mac=' exact_engine_cost libc' if sys.platform=='darwin' else ''

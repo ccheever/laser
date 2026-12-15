@@ -1,6 +1,6 @@
 import csv, json, os, platform, re, subprocess, sys, tempfile
 from pathlib import Path
-import arm, linked, edge, integration, mutants
+import arm, linked, edge, integration, mutants, fixture
 
 env=os.environ
 root=Path(env['TMPDIR']).resolve()
@@ -74,6 +74,7 @@ def main():
         else: original=Path('../..')/path
         assert name.read_bytes()==original.read_bytes(),name
     proof=build()
+    if mode!='bench': proof['json']=fixture.build(root,laser,run)
     if mode=='build': return
     tree=Path(env['RUST_TREE']).resolve()
     arm.prepare(tree,root)
@@ -91,11 +92,14 @@ def main():
     observations=run(root/'edge')
     assert observations==Path('oracle/edge.tsv').read_text()
     diff=dict(private_observations=len(observations.splitlines()),isolated_rust=len(answers.splitlines()),**replay(root))
+    diff['json']=fixture.replay(root,laser,run)
     evidence=dict(exact3=env['EXACT3_PIN'],compiler=env['K_PIN'],rustc=run('rustc','--version').strip(),
                   host=platform.platform(),rung1=proof,rung2=diff,rung3=None,commands_by_rung=commands)
     if mode in ('full','local'): diff['mutations']=mutants.seeds(root,run)
     if mode in ('full','integrate'):
         diff['linked_rust']=linked.compare(run,tree,root)
+        flags,libs=linked.libraries(run,tree,'exact-apple-inputs')
+        diff['generated']=fixture.compare(tree,root,run,flags,libs)
         stage='3'
         evidence['rung3']=integration.integrated(run,tree,root)
     (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

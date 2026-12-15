@@ -15,8 +15,9 @@ def install(tree,root):
     for part in ['inputs','transport']:
         shutil.copytree(tree/'apple'/part,root/'apple'/part,dirs_exist_ok=True)
     shutil.copyfile(root/'abi/inputs.rs',dst/'bindings.rs')
+    shutil.copyfile(root/'fixture_abi/fixture.rs',dst/'json_k.rs')
     with (dst/'lib.rs').open('a') as lib:
-        lib.write('\nmod bindings;\nuse bindings::ffi as k;\n')
+        lib.write('\nmod json_k;\nmod bindings;\nuse bindings::ffi as k;\n')
     for path in sorted(Path('oracle/adapter').glob('*.inc')):
         for fragment in path.read_text().split('// @')[1:]:
             name,body=fragment.split('\n',1)

@@ -82,3 +82,33 @@ It has no default Rust test. The Mac identifier helper compares the
 concatenated name bytes and slot boundaries. The Rust scene still owns
 the frames. The wider worker retains mailbox and engine objects. Only
 named adapter fragments execute in the mixed run.
+
+## Fixture decoder and debug JSON
+
+The parser consumes the base 006 pull stream. The source is a Vec of
+serde_json Value, so every field, including ignored fields, is parsed,
+and the last decoded spelling of a key wins. Prefix, method and body
+occupy three spans per row. Only a terminal successful read publishes
+them. Faults::new remains a loader operation. The decoder reports
+missing field order, invalid input and capacity. It collapses JSON
+syntax errors to one category. The private worker ignores failed
+parses, so this loses diagnostics at the private function boundary.
+
+An early run failed on `[{}]` with `left: Err(-1), right: Err(-3)`.
+A four-byte scratch loan held fewer than six words. The caller now
+reserves the input length plus one complete provisional row. The first
+million-input run used the pinned serde_json library and unmodified
+parser body with local Row and Reply carriers. It accepted 134686 of
+1000017 documents, matching all successes, string bytes, row order
+and refusal classes. Separate differential checks compared 1000000
+field offsets and 1000000 image ranges. An early link of the debug
+probe failed with E0277, multiple serde_core versions, when a build
+dependency supplied serde_json. Using the matching target library
+resolved it. All 24 debug cases matched the Rust JSON expression with
+exact-model capability metadata, including u64 limits and escaped text.
+The full check uses Cargo's artifacts and the actual loader types.
+
+The initial worker mutation run reported `SURVIVED worker.lsrk:119
+kind==2 -> false` for the maximum-content width. The added measure
+case covers all three width variants. The JSON build stages sibling
+modules under the build root because repository-relative imports fail.

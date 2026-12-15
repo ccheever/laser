@@ -37,3 +37,54 @@ loop {
         _ => unreachable!(),
     }
 }
+// @parse_fixture_rows
+use exact_loader::faults::{Action, Row};
+let mut rows = vec![0u32; text.len()+6];
+let mut bytes = vec![0; text.len()];
+let count = crate::json_k::ai_fixture(text.as_bytes(), &mut rows, &mut bytes).unwrap();
+match count {
+    -3 => return Err("fixture needs prefix".into()),
+    -4 => return Err("fixture needs method".into()),
+    -5 => return Err("fixture needs body".into()),
+    x if x < 0 => return Err("invalid fixture JSON".into()),
+    _ => {}
+}
+let field = |p: &[u32]| {
+    let start = p[0] as usize;
+    bytes[start..start+p[1] as usize].to_vec()
+};
+Ok(rows[..count as usize*6].chunks_exact(6).map(|r| Row {
+    prefix: String::from_utf8(field(r)).unwrap(),
+    method: Some(String::from_utf8(field(&r[2..])).unwrap()),
+    action: Action::Answer(Reply::Response {
+        status: 200, headers: vec![], body: field(&r[4..]),
+    }),
+    after: 0, park: false, times: None,
+}).collect())
+// @exact_worker_carrier_request_debug
+let w = &*raw.cast::<Work<WorkerCapability>>();
+let info = &w.capability.info;
+let tag = match info.kind {
+    Kind::OneShot => 0,
+    Kind::Subscription => 1,
+    Kind::Durable(Recovery::Idempotent) => 2,
+    Kind::Durable(Recovery::Unknown) => 3,
+};
+let mut bytes = Vec::new();
+let mut ends = Vec::new();
+for s in [&w.method, &w.target, &w.url].into_iter().chain(w.headers.iter().flat_map(|(k,v)| [k,v])) {
+    bytes.extend_from_slice(s.as_bytes());
+    ends.push(u32::try_from(bytes.len()).unwrap());
+}
+let mut result = vec![0; 256];
+loop {
+    let size = crate::json_k::ai_debug(info.ticket, info.session, info.generation, info.owner,
+                                      tag, w.forced, &bytes, &ends, &w.body, &mut result).unwrap();
+    if size == -1 {
+        result.resize(result.len()*2, 0);
+        continue;
+    }
+    result.truncate(usize::try_from(size).unwrap());
+    *len = result.len();
+    return Box::into_raw(result.into_boxed_slice()).cast();
+}
