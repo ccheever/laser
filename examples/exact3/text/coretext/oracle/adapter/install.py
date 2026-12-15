@@ -436,3 +436,47 @@ for limit in ['self.units()', 'self.1']:
     replace('ffi.rs','        let inside = range.location >= 0',';'+'\n',f'''
         let inside=k::ct_cf_range(range.location as i64,range.length as i64,{limit} as i64,false).unwrap()'''.rstrip())
 swap('ffi.rs','if !(0..self.1).contains(&start) {','if !k::ct_cf_range(start as i64,0,self.1 as i64,true).unwrap() {',2)
+fonts('        let loaded = CtFont::main_bundle_resources_dir()', '        self.bundled_face_ids.insert', '''
+        let (mut root,mut data,mut font,mut name)=(None,None,None,None);
+        let (mut done,mut ok)=(0,true);
+        let loaded=loop {
+            let op=k::ct_bundle(done,ok,source.as_bytes(),name.as_ref().is_some_and(|s:&String|!s.is_empty())).unwrap();
+            done=op as u32;
+            ok=match done {
+                0=>break None,
+                1=>{root=CtFont::main_bundle_resources_dir();root.is_some()},
+                2=>{data=std::fs::read(root.as_ref().unwrap().join(&source[(op>>32) as usize..])).ok();data.is_some()},
+                3=>{font=CtFont::from_bytes(data.as_ref().unwrap(),16.);font.is_some()},
+                4=>{name=Some(font.as_ref().unwrap().postscript_name());true},
+                5|6=>break Some(self.push(if done==5{name.unwrap()}else{source.clone()},font.unwrap()).0),
+                _=>unreachable!(),
+            }
+        };
+''')
+fonts('        self.sized.clear();','    /// Resolves a generic or custom-stack','''
+        let mut done=0;
+        loop {
+            let op=k::ct_refresh(done,self.faces.len() as u32,self.emphasized_face.unwrap_or(u32::MAX)).unwrap();
+            done=op as u32;
+            match done {
+                0=>break,
+                1=>self.sized.clear(),
+                2=>self.attrs_cache.clear(),
+                3=>self.metrics_cache.clear(),
+                4=>self.met.clear(),
+                5=>self.generic_faces=[None;16],
+                6=>self.custom_resolved.clear(),
+                7|8=>{
+                    let face=&mut self.faces[(op>>32) as usize];
+                    let font=if done==7{CtFont::system(16.)}else{CtFont::system_emphasized(16.)};
+                    face.name=font.postscript_name();
+                    face.font=font;
+                    face.cert=None;
+                    face.cmap=None;
+                    face.ascii_cmap=None;
+                }
+                _=>unreachable!()
+            }
+        }
+    }
+''')

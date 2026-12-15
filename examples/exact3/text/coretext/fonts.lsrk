@@ -299,3 +299,30 @@ pub fn ct_resolved(rows: Slice[u64], plan: u32) -> u64:
 	for i in 0..<rows.len:
 		if as_u32(rows[i]>>32)==plan: return as_u64(as_u32(rows[i]))
 	return 0x100000000
+
+// Clear size, attribute, metric, face metric, generic and stack slots.
+// A refresh request carries the actual face slot in its high word.
+@export_abi
+pub fn ct_refresh(done, count, emphasis: u32) -> u64:
+	if done<6: return as_u64(done+1)
+	if done==6 and count>0: return 7
+	if done==7 and emphasis<count: return (as_u64(emphasis)<<32)|8
+	return 0
+
+// Directory, read, create, inspect name, publish by PostScript/source.
+// A refused completion ends the job and caches absence. The read request
+// carries the validated starting offset of the bundle-relative path.
+@export_abi
+pub fn ct_bundle(done: u32, ok: bool, source: Slice[u8], named: bool) -> u64:
+	facets fuel
+	if done==0: return 1
+	if not ok: return 0
+	if done==1:
+		let offset=ct_resource(source)
+		if offset==0xffffffff: return 0
+		return (as_u64(offset)<<32)|2
+	if done==2: return 3
+	if done==3: return 4
+	if done!=4: return 0
+	if named: return 5
+	return 6

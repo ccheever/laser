@@ -543,3 +543,16 @@ pub fn test_ct_cf_ranges() -> bool:
 	if ct_cf_range(start: 4,length: 2,units: 5,point: false): return false
 	if ct_cf_range(start: max,length: max,units: max-1,point: false): return false
 	return ct_cf_range(start: max,length: max,units: max,point: false)
+
+pub fn test_ct_resource_steps() -> bool:
+	facets fuel
+	for i in 0..<7:
+		if ct_refresh(done: i,count: 2,emphasis: 1)!=as_u64(i+1): return false
+	if ct_refresh(done: 7,count: 2,emphasis: 1)!=0x100000008: return false
+	if ct_refresh(done: 7,count: 2,emphasis: 2)!=0 or ct_refresh(done: 6,count: 0,emphasis: 0)!=0: return false
+	for i in 1..<5:
+		if ct_bundle(done: i,ok: false,source: b"x",named: true)!=0: return false
+	if ct_bundle(done: 1,ok: true,source: b"././x",named: false)!=0x400000002: return false
+	if ct_bundle(done: 1,ok: true,source: b"\xff",named: false)!=0: return false
+	if ct_bundle(done: 4,ok: true,source: b"x",named: false)!=6: return false
+	return ct_bundle(done: 4,ok: true,source: b"x",named: true)==5

@@ -3,7 +3,7 @@ text/coretext/src/certify.rs,632,src,partial,1,certify.lsrk cmap.lsrk tables.lsr
 text/coretext/src/certify/tables.rs,987,src,complete,2,tables.lsrk certify.lsrk,K owns all parser families and their accumulated glyph sets.
 text/coretext/src/ffi.rs,1014,src,partial,2,utf16.lsrk,UTF-16 conversion and index mapping plus saturated CF range checks. Apple object and ABI operations stay on host.
 text/coretext/src/ffi/sys.rs,225,src,untouched,0,,Apple framework declarations
-text/coretext/src/fonts.rs,498,src,partial,1,fonts.lsrk,K drives custom stacks and invalidation and indexes names and handles. Rust holds typed payloads and rebuilds system faces.
+text/coretext/src/fonts.rs,498,src,partial,1,fonts.lsrk,K drives custom stacks and invalidation and indexes names and handles. K sequences bundle IO and refresh. Rust holds typed face and attribute slots.
 text/coretext/src/lib.rs,16,src,untouched,0,,Apple cfg and reexports only
 text/coretext/src/shaper.rs,1147,src,partial,1,shaper.lsrk fonts.lsrk word_cache.lsrk,K groups visual runs and controls retention; checks cuts; normalizes clusters; computes pens and LTR proofs. Host owns CF extraction; options; tokens and physical windows.
 text/coretext/src/shaper/word_cache.rs,1053,src,partial,1,word_cache.lsrk,K owns the directory; batch; harvest; assembly; cascade selection and partitioning. K stores packed glyphs and cut flags. Host retains CF batches and fallback windows.
