@@ -121,7 +121,7 @@ compile_rs('vectors')
 data=run('./vectors',binary=True)
 section.update(division=len(data)//24,sha256=hashlib.sha256(data).hexdigest())
 tests='\nconst FX_DIV: Slice[u8]='+literal(data)+'\n' 
-for name,width in [('density',12),('motion',32),('draw',92),('compact',0),('content',56),('history',96),('wide',28),('regions',16),('particle',380),('boundary',704),('admission',436)]:
+for name,width in [('density',12),('rounding',8),('ties',8),('motion',32),('draw',92),('compact',0),('content',56),('history',96),('wide',28),('regions',16),('particle',380),('boundary',704),('admission',436)]:
     v=(work/(name+'.bin')).read_bytes()
     tests+=f'const FX_{name.upper()}: Slice[u8]='+literal(v)+'\n'
     if width:
@@ -148,6 +148,12 @@ def replay(source,bad=False):
         assert verdict['ok'] and verdict['passed'] and len(verdict['arms'])==3
         section.update(tests=verdict['passed'],arms=verdict['arms'])
 run('clang','-std=c11','-ffp-contract=off','-O3','-c','native/fx.c','-o','fx.o')
+compile_rs('sort','-C',f'link-arg={work}/fx.o')
+section['sorted_permutations']=int(run('./sort'))
+assert section['sorted_permutations']>0
+compile_rs('audit','-C',f'link-arg={work}/fx.o')
+section['case_mappings']=int(run('./audit'))
+assert section['case_mappings']>0
 compile_rs('reading','-C',f'link-arg={work}/fx.o')
 values=run('./reading')
 assert run('node',root/'oracle/reading.mjs')==values
