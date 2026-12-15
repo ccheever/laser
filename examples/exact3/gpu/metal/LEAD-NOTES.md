@@ -26,3 +26,8 @@ schema or edit a vendor provider.
 
 No requests were present at the first integration sync. No record layout
 or name changed.
+
+At the December 15 sync through f871cbfb9, origin included reports
+and native. No other group directory or pending request was present.
+The base integral provider is now in vendor/base/006/libm and matches
+the previous bytes. The updated manifest provider includes stream.

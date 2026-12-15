@@ -28,6 +28,10 @@
       "exit": 0
     },
     {
+      "command": "$LASER build $GM_NATIVE/native_draw.lsrk --release --lean --emit-abi $GM_NATIVE/abi --static-lib $GM_NATIVE/libnative_draw.a",
+      "exit": 0
+    },
+    {
       "command": "rustc --edition=2024 $GM_NATIVE/limits.rs -o $GM_NATIVE/limits",
       "exit": 0
     },
@@ -60,6 +64,14 @@
       "exit": 0
     },
     {
+      "command": "rustc --edition=2024 $GM_NATIVE/draw.rs -o $GM_NATIVE/draw",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/draw",
+      "exit": 0
+    },
+    {
       "command": "rustc --edition=2024 $GM_NATIVE/present.rs -o $GM_NATIVE/present",
       "exit": 0
     },
@@ -70,6 +82,22 @@
     {
       "command": "$LASER test $GM_NATIVE/native_test.lsrk --json",
       "exit": 0
+    },
+    {
+      "command": "$LASER test $GM_NATIVE/native_test.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $GM_NATIVE/native_test.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $GM_NATIVE/native_test.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $GM_NATIVE/native_test.lsrk --json",
+      "exit": 1
     },
     {
       "command": "$LASER test $GM_NATIVE/native_test.lsrk --json",
@@ -176,6 +204,10 @@
     "native_host": {
       "approved": 6,
       "residual": 9
+    },
+    "native_draw": {
+      "approved": 1,
+      "residual": 13
     }
   },
   "rung2": {
@@ -192,9 +224,17 @@
       "message": 10,
       "background": 14,
       "build": 32,
-      "claim": 27
+      "claim": 27,
+      "draw": 133,
+      "clamped": 4,
+      "texture": 128,
+      "clamp": 5
     },
     "refused": {
+      "draw: instances!=0 -> instances==0": 10,
+      "draw: if wide: stride=4 -> if wide: stride=2": 5,
+      "draw: if attach or multi -> if attach": 8,
+      "draw: return stage+5 -> return stage+4": 1,
       "host: current==expected -> current!=expected": 4,
       "host: if not metal: return 0 -> if not metal: return 1": 2,
       "host: if count<2 -> if count<=2": 1,
@@ -216,7 +256,7 @@
       "limits: if bytes>limit -> if bytes>=limit": 6,
       "limits: if not present: return 3 -> if present: return 3": 8
     },
-    "passed": 76,
+    "passed": 99,
     "failed": 0,
     "arms": [
       "native-o3",

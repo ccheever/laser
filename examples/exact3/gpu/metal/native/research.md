@@ -87,3 +87,23 @@ exceptions, sysctl failures, missing terminators, empty strings and the
 the start of the original status check. Only K requests an error code
 after matching the Metal domain. A diagnostic uses a size query and an
 exact output loan. The host converts the resulting UTF-8 to String.
+
+A smoke build initially failed in ffi.rs with Rust E0282,
+`cannot infer type of the type parameter T declared on the function
+null_mut`. The host now casts the expected raw pointer to an integer
+using Rust's native width before passing a u64 token. The same six
+smoke tests then passed. The final host sweep rejected 54 of 55 faults.
+A length-one sysctl string always returns the invalid zero sentinel,
+even if the early length check is removed for that case.
+
+## Draw and descriptor selection
+
+The original functions receive recording descriptors, pipeline objects
+and draw encoders. The 270 cases include 133 direct requests, four
+indirect binding choices, all 128 combinations of layer, sample and
+usage values, and success and failure at each of four pipeline stages.
+K computes the offsets and counts, including the case where no instance
+will fetch indices, and the host emits a single SDK selector. The first
+replay harness used a keyword as an argument and reported
+`[LSR0002] expected parameter name; found fail`. Renaming it to fault
+resolved this. All 81 seeded changes were refused without timeouts.

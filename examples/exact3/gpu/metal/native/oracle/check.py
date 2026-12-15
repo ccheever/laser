@@ -41,6 +41,7 @@ def harvest():
     snippets["encoding"]=[]
     snippets["errors"]=[]
     snippets["host"]=[]
+    snippets["draw"]=[("encode","draw"),("encode","texture"),("compute","load_clamp_pipeline")]
     snippets["present"]=[("present","on_presented"),("present","record_presented"),
                          ("present","presenting_completion"),("present","session_state")]
     for key, functions in snippets.items():
@@ -146,9 +147,26 @@ def host(tag,x):
     return [f"gm_native_os_build(failed: {boolean(failed)}, count: {n}, buffer: {literal(data)})=={out}"]
 
 
+def draw(tag,x):
+    if tag=="draw":
+        indexed,wide,shifted,first,end,start,stop,origin,o,n,m,b=x
+        return [f"gm_draw_trace(indexed: {boolean(indexed)}, wide: {boolean(wide)}, shifted: {boolean(shifted)}, "
+                f"first: {first}, end: {end}, start: {start}, stop: {stop}, origin: {origin}, offset: {o}, "
+                f"count: {n}, instances: {m}, extended: {boolean(b)})"]
+    if tag=="texture":
+        layers,multi,bits,kind,length,usage=x
+        return [f"gm_texture_trace(layers: {layers}, multi: {boolean(multi)}, bits: {bits}, kind: {kind}, length: {length}, usage: {usage})"]
+    if tag=="clamped":
+        indexed,available,out=x
+        return [f"gm_native_clamped(indexed: {boolean(indexed)}, available: {boolean(available)})=={boolean(out)}"]
+    assert tag=="clamp"
+    fail,calls,out=x
+    return [f"gm_clamp_trace(fault: {fail}, calls: {calls}, result: {out})"]
+
+
 def generate(focus):
     body,imports,counts=[],[],{}
-    for key,fmt in [("limits",limits),("encoding",encoding),("errors",errors),("present",present),("host",host)]:
+    for key,fmt in [("limits",limits),("encoding",encoding),("errors",errors),("present",present),("host",host),("draw",draw)]:
         if focus and focus!=key: continue
         source=Path(f"oracle/{key}_test.lsrk").read_text().splitlines()
         imports.extend(line for line in source if line.startswith("from "))
@@ -180,6 +198,10 @@ def replay(fail=False):
 def mutate():
     results={}
     for stem,before,after in [
+        ("draw","instances!=0","instances==0"),
+        ("draw","if wide: stride=4","if wide: stride=2"),
+        ("draw","if attach or multi","if attach"),
+        ("draw","return stage+5","return stage+4"),
         ("host","current==expected","current!=expected"),
         ("host","if not metal: return 0","if not metal: return 1"),
         ("host","if count<2","if count<=2"),

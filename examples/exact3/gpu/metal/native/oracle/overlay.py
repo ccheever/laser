@@ -22,7 +22,7 @@ def overlay(tree):
     src = tree/"metal/src"
     ffi = src/"ffi.rs"
     encode,compute = src/"ffi/encode.rs",src/"ffi/compute.rs"
-    bindings = ["limits", "encoding", "errors", "present", "host"]
+    bindings = ["limits", "encoding", "errors", "present", "host", "draw"]
     for name in bindings:
         with ffi.open("a") as stream:
             stream.write(f'\n#[allow(dead_code, unused_imports)]\nmod gm_{name} {{\n'
@@ -57,7 +57,7 @@ def overlay(tree):
     body(ffi, "    if status != 0 {", "use std::sync::mpsc;", "host.rs")
     replace(ffi,"objc2::ffi::objc_getAssociatedObject(object, key) != pointer(expected)",
             "!gm_host::gm_native_claim(objc2::ffi::objc_getAssociatedObject(object, key).addr() as u64, "
-            "pointer(expected).addr() as u64).unwrap()")
+            "pointer(expected) as usize as u64).unwrap()")
     replace(ffi,'|| "Metal returned neither a result nor an error description".into(),\n        |d| d.to_string(),',
             '|| native_message(1, ""),\n        |d| native_message(2, &d.to_string()),')
     replace(ffi,"""err.domain().isEqualToString(domain)
@@ -77,6 +77,9 @@ def overlay(tree):
     for file,count in [(compute,2),(encode,1)]:
         replace(file,"assert!(bytes > 0 && bytes <= 4096);",
                 "assert!(gm_limits::gm_native_inline(bytes as u64).unwrap());",count)
+    body(encode,"pub(crate) fn draw(","pub(crate) fn copy_image(", "draw.rs")
+    body(encode,"pub(crate) fn texture(","pub(super) fn contents(", "texture.rs")
+    body(compute,"pub(crate) fn load_clamp_pipeline(","pub(crate) fn private_buffer(", "clamp.rs")
     body(encode,"pub(crate) fn read(","macro_rules! color_slots", "read.rs")
     body(compute,"pub(crate) fn private_buffer(","pub(crate) fn compute_set_buffer(", "scratch.rs")
 
@@ -100,6 +103,27 @@ def bypass(tree,cargo,run):
     ]
     saved = {}
     names = []
+    # Isolate these skips. Dropping the whole texture would also prevent
+    # the draw and the readback from ever being requested.
+    for file,anchor,skip,suite,name in [
+        ("encode.rs", "    let mut args = [0u64; 3];", "    return;", "parity",
+         "parity_indexed_and_strip_draws"),
+        ("encode.rs", "    let mut shape = [0; 2];", "    return None;", "parity",
+         "parity_texture_arrays_mips_and_samplers"),
+        ("compute.rs", "    let mut stage = 0;", '    return Err("skipped clamp".into());',
+         "indexed_indirect","parity_valid_indexed_indirect_u16_and_u32_with_offsets_and_base"),
+    ]:
+        path=src/file
+        original=path.read_text()
+        try:
+            replace(path,anchor,skip+"\n"+anchor)
+            out=run(cargo(tree,"--test",suite,name),name+"-bypass.log",expected_failure=True)
+            assert name+" ... FAILED" in out, name
+            names.append(name)
+        finally:
+            path.write_text(original)
+    independent = names
+    names = []
     try:
         args = ["--no-fail-fast"]
         for file,anchor,skip,suite,name in cases:
@@ -114,7 +138,7 @@ def bypass(tree,cargo,run):
         out=run(cargo(tree,*args,"--",*names),"native-bypass.log",expected_failure=True)
         for name in names:
             assert name+" ... FAILED" in out, name
-        return names
+        return independent + names
     finally:
         for path,text in saved.items():
             path.write_text(text)
