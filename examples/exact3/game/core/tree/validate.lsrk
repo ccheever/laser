@@ -77,12 +77,12 @@ fn gc_tree_validate_row(rows: Slice[u64], p: u32, cost: u64) -> GcLinkRule:
 	var r=GcLinkRule(entity: e, dead: none, checked: cost+1, rule: 0)
 	for j in 0..<5:
 		let id=rows[p+1+j]
-		if id!=none:
-			r.checked+=2
-			if ((rows[p+6]>>j)&1)!=0:
-				r.dead=id
-				r.rule=1
-				return r
+		let dead=((rows[p+6]>>j)&1)!=0
+		if id!=none or dead: r.checked+=2
+		if dead:
+			r.dead=id
+			r.rule=1
+			return r
 	if parent==none:
 		if prev!=none or next!=none:
 			r.rule=4
@@ -211,4 +211,39 @@ pub fn gc_tree_check(rows: Slice[u64], edit seen: Slice[u32], faults, pages: u64
 		if r.rule==3: return r
 		if r.rule!=0:
 			return gc_tree_reach(rows:, edit seen:, children:, trees: pass==1, mark: true, cost: r.checked)
+	return r
+
+// Links has exactly five required Option<Entity> fields and no retired
+// tags. The schema owner supplies the tag sequence. Keep presence separate
+// while decoding since even an all-ones forged handle must be reported.
+@export_abi
+pub fn gc_tree_decode(bytes: Slice[u8], tags: Slice[u32], edit fields: Slice[u64]) -> GDReader:
+	var r=gd_reader()
+	if fields.len<6:
+		r.code=8
+		return r
+	var seen: u32=0
+	var present: u64=0
+	var row: FixedArray[u64, 5]=fixed_new()
+	for i in 0..<tags.len:
+		let j=tags[i]
+		if j>=5:
+			r.code=3
+			r.tag=j
+			return r
+		seen=seen|(1<<j)
+		let some=gd_read(edit r:, src: bytes, kind: 0)
+		if r.code!=0: return r
+		row[j]=GC_TREE_NONE
+		if some!=0:
+			present=present|(as_u64(1)<<j)
+			row[j]=gd_read(edit r:, src: bytes, kind: 4)
+			if r.code!=0: return r
+	for i in 0..<5:
+		if ((seen>>i)&1)==0:
+			r.code=4
+			r.tag=i
+			return r
+	for i in 0..<5: fields[i]=row[i]
+	fields[5]=present
 	return r

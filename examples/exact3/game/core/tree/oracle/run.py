@@ -22,6 +22,9 @@ def run(*cmd, cwd=None, save=None):
 def sources(folder, manifest="join"):
     return "".join((folder/p).read_text().rstrip()+"\n" for p in (folder/manifest).read_text().splitlines() if p)
 pre = sources(core,"base/join")+sources(core/"world")+sources(core/"pose")
+if "fn gd_reader(" not in pre:
+    delivery=core/"delivery"
+    pre+=(delivery/"reader.lsrk").read_text()+"\n"+(delivery/"vendor/game/data/codec.lsrk").read_text()+"\n"
 source = sources(tree)
 full = pre+source
 names = re.findall(r"^(?:pub )?(?:fn|record|sum|const|owner) (\w+)",full,re.M)
@@ -45,6 +48,8 @@ receipt = dict(host=platform.platform(),exact3="fa6a2bcc0b306238fad4d17cdbe4ac98
     joined_sha256=hashlib.sha256(full.encode()).hexdigest(),rung1=dict(commands=log.copy(),sites=lean))
 log.clear()
 game = Path(os.environ["RUST_TREE"])/"game"
+receipt["rustc"]=run("rustc","--version",cwd=game).strip()
+assert receipt["rustc"].startswith("rustc 1.100.1 ")
 fixtures = (game/"core/tests/hier/main.rs").read_text()
 Path("fixtures.rs").write_text(fixtures[fixtures.index("macro_rules!"):fixtures.index("#[path")]+fixtures[fixtures.index("use exact_game_core::math"):])
 target = Path(os.environ["CARGO_TARGET_DIR"])
@@ -76,14 +81,20 @@ def literal(data):
 data=b''.join(struct.pack("<7Q",*map(int,r.split())) for r in rows)
 tests="const GC_TREE_CURSORS: Slice[u8]="+literal(data)+"\n"+(here/"replay.lsrk").read_text()
 tests+=(here/"private.lsrk").read_text()
+tests+=(here/"branches.lsrk").read_text()
 for i,case in enumerate(saved):
     blob=literal(b"".join(struct.pack("<Q",int(x)) for x in case))
     tests+=f"\npub fn test_gc_tree_saved_{i}() -> bool:\n\treturn gc_tree_replay_validation({blob})\n"
+messages=[r.split(" ",4)[1:] for r in vectors if r.startswith("m ")]
+for code,c,p,message in messages:
+    tests+=f"\npub fn test_gc_tree_text_{code}() -> bool:\n\treturn gc_tree_text(code: {code}, child: {c}, parent: {p}, expected: {literal(message.encode())})\n"
 tests+=(here/"trace.lsrk").read_text()
 for i,case in enumerate(sorted(Path.cwd().glob("trace*.bin"))):
     assert case.read_bytes()==bytes.fromhex((here/(case.stem+".hex")).read_text())
     blob=literal(case.read_bytes())
     tests+=f"\npub fn test_gc_tree_edits_{i}() -> u32:\n\treturn gc_tree_trace({blob})\n"
+Path("before").write_text(pre)
+Path("after").write_text(tests)
 Path("tests.lsrk").write_text(full+tests)
 output=run(laser,"test","tests.lsrk","--target=native64",save="tests.log")
 print(output[-500:])
@@ -118,11 +129,11 @@ edits=[
     ("revision","return since<started","return since<=started"),
     ("reset","epochs[i]=0","epochs[i]=1"),
     ("stored","flags=flags|9","flags=flags|8"),
-    ("matrix","pose: nearest, matrix: m, shear: true","pose: nearest, matrix: m, shear: false"),
-    ("keep","a: inv, b: w.matrix","a: w.matrix, b: inv"),
+    ("matrix","if not frame.has_matrix: return true","if frame.has_matrix: return true"),
+    ("keep","m: inv, o: gc_pose_frame_affine(w)","m: gc_pose_frame_affine(w), o: inv"),
     ("breaks","if plan.descend==0: break","if plan.descend!=0: break"),
     ("above","if posed and above!=GC_TREE_COVERED", "if false and above!=GC_TREE_COVERED"),
-    ("work","r.compositions+=1","r.compositions+=2"),
+    ("work","count: r.compositions, present: local","count: r.compositions+1, present: local"),
     ("word","bits=bits&(links|poses|matrices)","bits=bits&(links|matrices)"),
     ("last","start>0xffffffc0","start>=0xffffffc0"),
     ("page","page<matrices","page<=matrices"),
@@ -137,10 +148,21 @@ edits=[
     ("inject","if bit>=36: return mask","if bit>=35: return mask"),
     ("count","work.memo+=delta.memo","work.memo+=delta.placed"),
     ("restore","return GcTreePending(moved: 0, breaks: 0)","return GcTreePending(moved: 1, breaks: 0)"),
+    ("tag","if j>=5:","if j>=4:"),
+    ("fields","fields[5]=present","fields[5]=as_u64(seen)"),
+    ("decode","if some!=0:","if some==0:"),
+    ("require","if ((seen>>i)&1)==0:", "if false:"),
+    ("error","it is under itself","it is under another"),
+    ("digits","buf[at]=118","buf[at]=117"),
 ]
+cases=[]
+for name,opts,part in [("wide",["--test","suite"],"hier::"),("unit",["--lib"],"hier_tests::")]:
+    results=run("cargo","test","--offline","--locked","-p","exact-game-core",*opts,"--",part,"--include-ignored",cwd=game,save="original-"+name+".log")
+    cases+=re.findall(r"^test (hier(?:_tests)?::\S+) \.\.\. ok$",results,re.M)
+assert sorted(cases)==(here/"cases.txt").read_text().splitlines()
 from mutate import check
 check(laser,full,tests,edits)
-receipt["rung2"]=dict(commands=log+["laser test mutants.lsrk --target=native64"],cursors=len(rows),wasm_cursors=len(rows),saved=len(saved),edits=60,mutants=[e[0] for e in edits],tests=tests.count("pub fn test_gc_"))
+receipt["rung2"]=dict(commands=log+["laser test mutants.lsrk --target=native64"],reference_cases=len(cases),cursors=len(rows),wasm_cursors=len(rows),saved=len(saved),messages=len(messages),edits=60,mutants=[e[0] for e in edits],tests=tests.count("pub fn test_gc_"))
 log.clear()
 run("python3",here/"adapter/run.py",save="integrated.log")
 receipt["rung3"]=json.loads(Path("integration.json").read_text())

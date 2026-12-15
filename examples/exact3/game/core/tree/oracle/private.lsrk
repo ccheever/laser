@@ -112,3 +112,21 @@ pub fn test_gc_tree_counters() -> bool:
 	let pending=gc_tree_resume()
 	let change=gc_tree_changed(0x40000)
 	return pending.moved==0 and pending.breaks==0 and change.moved==0 and change.breaks==1
+
+pub fn test_gc_tree_wire() -> bool:
+	var a: FixedArray[u64, 6]=fixed_new()
+	var tags: FixedArray[u32, 5]=fixed_new()
+	for i in 0..<5: tags[i]=4-i
+	let b=b"\x01\x12\x00\x00\x00\x34\x00\x00\x00\x00\x00\x00\x01\xff\xff\xff\xff\xff\xff\xff\xff"
+	let row=gc_tree_decode(bytes: b, tags: tags.as_slice(), edit fields: a.as_mut_slice())
+	if row.code!=0 or row.pos!=21 or a[5]!=17 or a[4]!=0x3400000012 or a[0]!=GC_TREE_NONE: return false
+	let bad=gc_tree_decode(bytes: b"\x02", tags: tags.as_slice(), edit fields: a.as_mut_slice())
+	if bad.code!=2 or bad.at!=0 or a[5]!=17: return false
+	let short=gc_tree_decode(bytes: b"\x01", tags: tags.as_slice(), edit fields: a.as_mut_slice())
+	if short.code!=1 or short.at!=1: return false
+	tags[0]=0
+	let missing=gc_tree_decode(bytes: b, tags: tags.as_slice(), edit fields: a.as_mut_slice())
+	if missing.code!=4 or missing.tag!=4: return false
+	tags[0]=5
+	let extra=gc_tree_decode(bytes: b, tags: tags.as_slice(), edit fields: a.as_mut_slice())
+	return extra.code==3 and extra.tag==5

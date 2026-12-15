@@ -63,7 +63,7 @@ fn gc_tree_frame_now(store: Slice[u32], links: Slice[u64], id: u64, edit chain: 
 		chain[depth]=as_u32(x)
 		depth+=1
 		x=links[as_u32(x)*5]
-	var f=gc_tree_plain(gc_pose_math_pose_identity())
+	var f=gc_pose_frame_identity()
 	var charge: u32=0
 	var root=true
 	while depth>0:

@@ -1,0 +1,19 @@
+// These are private decisions and boundaries of the store effect adapter.
+pub fn test_gc_tree_masks() -> bool:
+	if gc_tree_dependency(0)!=1 or gc_tree_dependency(1)!=2 or gc_tree_dependency(2)!=2: return false
+	if gc_tree_dependency(3)!=12 or gc_tree_dependency(4)!=16 or gc_tree_dependency(5)!=96: return false
+	let bypass=gc_world_set_parent_keep_world(child: 1, parent: 0, invertible: false, inverse_finite: false, local_finite: false, unchecked_root: false, unchecked: true)
+	if bypass.code!=0: return false
+	let muted=gc_tree_patch(i: 1, child: 2, old: 1, prev: 3, next: GC_TREE_NONE, parent: 4, last: 5, keep_last: true)
+	if muted.entity!=GC_TREE_NONE: return false
+	let first=gc_tree_patch(i: 0, child: 2, old: GC_TREE_NONE, prev: GC_TREE_NONE, next: GC_TREE_NONE, parent: 4, last: 5, keep_last: false)
+	if first.entity!=GC_TREE_NONE: return false
+	var a: FixedArray[u64, 5]=fixed_new()
+	var b: FixedArray[u64, 5]=fixed_new()
+	for i in 0..<5:
+		a[i]=GC_TREE_NONE
+		b[i]=GC_TREE_NONE
+	b[1]=0
+	let write=gc_world_forge_links(old: a.as_slice(), fresh: b.as_slice(), before: 0, after: 2)
+	let clear=gc_world_forge_links(old: b.as_slice(), fresh: a.as_slice(), before: 2, after: 0)
+	return write==2 and clear==1

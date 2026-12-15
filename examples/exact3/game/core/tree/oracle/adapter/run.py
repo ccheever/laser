@@ -12,6 +12,7 @@ if (bun/"bun").exists():
 os.environ.update(TREE_ABI=str(Path.cwd()/"abi/tree.rs"),RUSTFLAGS="-Lnative="+str(Path.cwd()),
                   CARGO_TARGET_DIR=str(Path.cwd()/"integrated-target"),RUST_TEST_THREADS="2")
 receipt={}
+cases=[]
 for name,package,extra in [
     ("wide","core",["--test","suite","--","hier::","--include-ignored"]),
     ("camera","camera",[]),
@@ -23,6 +24,8 @@ for name,package,extra in [
     with file.open("w") as stream:
         r=subprocess.run(cmd,cwd=game,stdout=stream,stderr=subprocess.STDOUT)
     result=file.read_text()
+    if name=="wide": cases+=re.findall(r"^test (hier::\S+) \.\.\. ok$",result,re.M)
+    if name=="core": cases+=re.findall(r"^test (hier_tests::\S+) \.\.\. ok$",result,re.M)
     counts=re.findall(r"^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored;",result,re.M)
     if r.returncode or not counts:
         print(result[-4000:])
@@ -31,4 +34,6 @@ for name,package,extra in [
     assert failed==0 and passed>0 and (name!="wide" or ignored==0)
     receipt[name]=dict(command=" ".join(cmd),passed=passed,ignored=ignored)
     print(name,receipt[name],flush=True)
+assert sorted(cases)==(here.parent/"cases.txt").read_text().splitlines()
+receipt["matching_hierarchy_cases"]=len(cases)
 Path("integration.json").write_text(json.dumps(receipt,indent=2))
