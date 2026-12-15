@@ -28,6 +28,8 @@ fn routespec_samples() {
         GuardExpr::Or(vec![]),
         GuardExpr::And(vec![]),
         GuardExpr::StateSlot { slot: 123 },
+        GuardExpr::StateSlot { slot: usize::MAX },
+        GuardExpr::StateSlot { slot: u32::MAX as usize + 1 },
         GuardExpr::ParamEq {
             name: "ü".into(),
             value: "</script>".into(),
