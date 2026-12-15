@@ -1,0 +1,307 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rungs": {
+    "2": {
+      "rustc": {
+        "command": "rustc --version",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      "unicode_compile": {
+        "command": "rustc --edition=2024 -O $GROUP/oracle/unicode.rs",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      "unicode_table": {
+        "command": "./unicode",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      "reference": {
+        "command": "cargo build --offline --locked --release --lib --message-format=json",
+        "cwd": "$RUST_TREE/contract/cli",
+        "exit": 0
+      },
+      "bindings": {
+        "command": "rustc --edition=2024 -Cpanic=abort -O --crate-type=rlib projection.rs -Lnative=. -lstatic=projection",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      "link": {
+        "command": "rustc --edition=2024 -Cpanic=abort -O harvest.rs -Ldependency=deps --extern projection=libprojection.rlib --extern reference=$CARGO_TARGET_DIR/release/libcontract.rlib --extern contract_syntax=$CARGO_TARGET_DIR/release/build/contract-syntax/ba9de15f01d7dff6/out/libcontract_syntax-ba9de15f01d7dff6.rlib --extern serde_json=$CARGO_TARGET_DIR/release/build/serde_json/7a3b66bdf258941e/out/libserde_json-7a3b66bdf258941e.rlib --extern exact_plan=$CARGO_TARGET_DIR/release/build/exact-plan/7ac9acf5881e5223/out/libexact_plan-7ac9acf5881e5223.rlib",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      "harvest": {
+        "command": "./harvest",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      "compile_quote": {
+        "command": "rustc --edition=2024 -O quote.rs",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      "harvest_quote": {
+        "command": "./quote",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      "replay": {
+        "command": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      "wasm": {
+        "command": "node wasm.js",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      "bypass": {
+        "command": "node wasm.js <export>",
+        "refused": [
+          "projection_quote",
+          "tests_json",
+          "authored_json",
+          "use_views_new",
+          "use_views_resolve",
+          "use_views_nodes",
+          "resolved_node_arms",
+          "resolved_node_use_source",
+          "resolved_node_bindings",
+          "resolved_node_id_binding",
+          "resolved_node_caller_frames",
+          "resolved_node_argument",
+          "resolved_node_argument_alias_in",
+          "resolved_node_argument_alias",
+          "resolved_node_literal_value",
+          "resolved_node_test_id"
+        ]
+      },
+      "generated": {
+        "command": "./harvest generated",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      "timing": {
+        "command": "./harvest bench",
+        "cwd": "$WORK",
+        "exit": 0
+      }
+    },
+    "1": {
+      "lean": {
+        "command": "$LASER build projection.lsrk --release --lean --static-lib libprojection.a --emit-abi abi --json",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      "wasm_build": {
+        "command": "$LASER build projection.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 --wasm-export laser_cli_projection_quote --wasm-export laser_cli_tests_json --wasm-export laser_cli_authored_json --wasm-export laser_cli_use_views_new --wasm-export laser_cli_use_views_resolve --wasm-export laser_cli_use_views_nodes --wasm-export laser_cli_resolved_node_arms --wasm-export laser_cli_resolved_node_use_source --wasm-export laser_cli_resolved_node_bindings --wasm-export laser_cli_resolved_node_id_binding --wasm-export laser_cli_resolved_node_caller_frames --wasm-export laser_cli_resolved_node_argument --wasm-export laser_cli_resolved_node_argument_alias_in --wasm-export laser_cli_resolved_node_argument_alias --wasm-export laser_cli_resolved_node_literal_value --wasm-export laser_cli_resolved_node_test_id -o projection.wasm --json",
+        "cwd": "$WORK",
+        "exit": 0
+      }
+    }
+  },
+  "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "base": "006",
+  "lean": {
+    "ok": true,
+    "language": "k",
+    "roots": [
+      "projection.lsrk"
+    ],
+    "omitted": [],
+    "modules": 5,
+    "cache_hits": 5,
+    "opt": "-O3",
+    "verification_mode": "lean4",
+    "elapsed_ms": 974.78,
+    "checks_elided": 712,
+    "checks_emitted": 1038,
+    "cache_bytes": 349316969,
+    "lean_approved": 1430,
+    "lean_total": 2518
+  },
+  "residual": 1088,
+  "test_cases": 41,
+  "inputs_vectors": 173,
+  "json_vectors": 75,
+  "plans_vectors": 74,
+  "aliases_vectors": 11,
+  "accepted": 59,
+  "quote_vectors": 46,
+  "replay": {
+    "ok": true,
+    "passed": 208,
+    "failed": 0,
+    "pilot_fuel": 200000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 9835.101
+  },
+  "wasm_build": {
+    "ok": true,
+    "target": "wasm32",
+    "module": "projection",
+    "opt": "-O3",
+    "verification_mode": "lean4",
+    "checks_elided": 712,
+    "checks_emitted": 1038,
+    "wasm_bytes": 85562,
+    "out": "projection.wasm",
+    "elapsed_ms": 2353.858,
+    "lean_approved": 1430,
+    "lean_total": 2518
+  },
+  "wasm": {
+    "calls": 3134
+  },
+  "generated": {
+    "seed": "51dea571",
+    "cases": 1000000,
+    "invalid_utf8": 124944,
+    "unknown": 351948
+  },
+  "samples": [
+    "limits 20 matched",
+    "2646 1331 2646 prepared_login requested_bytes",
+    "549250 1094000 670792 prepared_login ns_per_512",
+    "649750 1010375 655125 prepared_login ns_per_512",
+    "606209 1044875 634708 prepared_login ns_per_512",
+    "611667 953041 604250 prepared_login ns_per_512",
+    "576125 934459 592292 prepared_login ns_per_512",
+    "556250 1055208 506292 prepared_login ns_per_512",
+    "482209 968625 605291 prepared_login ns_per_512",
+    "639625 1015625 477708 prepared_login ns_per_512",
+    "662458 1051417 625084 prepared_login ns_per_512",
+    "491458 954875 593625 prepared_login ns_per_512",
+    "488375 936958 489708 prepared_login ns_per_512",
+    "482667 940042 496166 prepared_login ns_per_512",
+    "492792 944417 492167 prepared_login ns_per_512",
+    "598667 1021000 594792 prepared_login ns_per_512",
+    "575542 957292 563958 prepared_login ns_per_512",
+    "602375 962459 543750 prepared_login ns_per_512",
+    "544667 1150959 566125 prepared_login ns_per_512",
+    "507292 936791 595542 prepared_login ns_per_512",
+    "518084 1002209 583125 prepared_login ns_per_512",
+    "612291 1051042 599625 prepared_login ns_per_512",
+    "2706 5254 2706 prepared_badge requested_bytes",
+    "260375 327792 305791 prepared_badge ns_per_512",
+    "320250 369625 285292 prepared_badge ns_per_512",
+    "315042 336750 312000 prepared_badge ns_per_512",
+    "303417 332791 311792 prepared_badge ns_per_512",
+    "302417 299208 240750 prepared_badge ns_per_512",
+    "317541 293166 234292 prepared_badge ns_per_512",
+    "278250 264292 250459 prepared_badge ns_per_512",
+    "264667 259875 228000 prepared_badge ns_per_512",
+    "288792 358666 254250 prepared_badge ns_per_512",
+    "236084 259292 235416 prepared_badge ns_per_512",
+    "233167 260875 226584 prepared_badge ns_per_512",
+    "299583 258209 224291 prepared_badge ns_per_512",
+    "267958 288083 252375 prepared_badge ns_per_512",
+    "251709 281750 246625 prepared_badge ns_per_512",
+    "288708 353000 267917 prepared_badge ns_per_512",
+    "255084 280000 249250 prepared_badge ns_per_512",
+    "244750 285041 289125 prepared_badge ns_per_512",
+    "217500 255166 291833 prepared_badge ns_per_512",
+    "220250 267542 275750 prepared_badge ns_per_512",
+    "300584 258959 216834 prepared_badge ns_per_512",
+    "2646 11239 2646 login requested_bytes",
+    "854125 1815417 594041 login ns_per_512",
+    "582292 1640417 538292 login ns_per_512",
+    "610500 1556500 549333 login ns_per_512",
+    "493292 1567250 506625 login ns_per_512",
+    "487500 1762208 643792 login ns_per_512",
+    "536333 2652583 653167 login ns_per_512",
+    "747375 2292167 552833 login ns_per_512",
+    "513250 1693875 568166 login ns_per_512",
+    "509542 1495041 505167 login ns_per_512",
+    "502958 1487250 504375 login ns_per_512",
+    "504250 1483083 508291 login ns_per_512",
+    "509583 1497541 504917 login ns_per_512",
+    "504625 1493583 502750 login ns_per_512",
+    "508291 1497167 504166 login ns_per_512",
+    "506458 1445542 504917 login ns_per_512",
+    "587417 1537958 501125 login ns_per_512",
+    "568541 1685250 574333 login ns_per_512",
+    "499166 1456917 581333 login ns_per_512",
+    "503125 1442833 525125 login ns_per_512",
+    "572333 1573250 502833 login ns_per_512",
+    "3042 7176 3042 badge requested_bytes",
+    "304792 446917 262042 badge ns_per_512",
+    "254666 403667 255167 badge ns_per_512",
+    "239000 392042 234708 badge ns_per_512",
+    "240584 393708 233125 badge ns_per_512",
+    "231542 392125 231416 badge ns_per_512",
+    "237583 389208 229750 badge ns_per_512",
+    "233458 424250 273000 badge ns_per_512",
+    "253292 403167 264708 badge ns_per_512",
+    "248250 392666 249875 badge ns_per_512",
+    "252416 398458 249875 badge ns_per_512",
+    "250834 418125 247833 badge ns_per_512",
+    "247000 393666 245292 badge ns_per_512",
+    "245250 398458 248667 badge ns_per_512",
+    "252917 400833 249000 badge ns_per_512",
+    "252209 392125 249333 badge ns_per_512",
+    "253292 397875 245875 badge ns_per_512",
+    "253209 396791 246500 badge ns_per_512",
+    "247250 400500 245958 badge ns_per_512",
+    "248083 396709 246958 badge ns_per_512",
+    "252958 400709 245375 badge ns_per_512"
+  ],
+  "login": {
+    "k_rust": [
+      2.94,
+      2.618,
+      3.3
+    ],
+    "noise": [
+      0.997,
+      0.853,
+      1.165
+    ]
+  },
+  "badge": {
+    "k_rust": [
+      1.593,
+      1.567,
+      1.667
+    ],
+    "noise": [
+      0.989,
+      0.969,
+      1.014
+    ]
+  },
+  "prepared_login": {
+    "k_rust": [
+      1.785,
+      1.587,
+      1.992
+    ],
+    "noise": [
+      1.006,
+      0.91,
+      1.208
+    ]
+  },
+  "prepared_badge": {
+    "k_rust": [
+      1.098,
+      0.923,
+      1.223
+    ],
+    "noise": [
+      0.957,
+      0.749,
+      1.181
+    ]
+  }
+}

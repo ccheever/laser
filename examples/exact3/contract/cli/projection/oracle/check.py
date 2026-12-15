@@ -5,10 +5,14 @@ from join import join
 from link import prepare
 from replay import cases,literal
 from wasm import flags
-from integration import stage,suites
+from integration import stage,suites,count,resume
+from concurrent.futures import ThreadPoolExecutor
+from audit import verify
 
 here=Path.cwd()
 work=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'cli-projection'
+timing_only='bench' in sys.argv
+if timing_only:work=work/'bench'
 work.mkdir(exist_ok=True,parents=True)
 tree=Path(os.environ['RUST_TREE']).resolve()
 cli=tree/'contract/cli'
@@ -35,7 +39,8 @@ def run(rung,name,*args,cwd=work,required=True):
     if r.returncode:
         failed.append(name)
         print(r.stdout[-2500:])
-        rec['failure']=clean(r.stdout[-2000:])
+        lines=r.stdout.splitlines()
+        rec['failure']=clean('\n'.join(x[:350] for x in lines if x.startswith(('error','fatal runtime','    `-p ', '  -->')) or 'instructions exceed' in x or 'overflowed its stack' in x) or r.stdout[-1500:])
         if required:raise RuntimeError(name)
     return r.stdout
 
@@ -71,8 +76,9 @@ def bench():
     raw=run(2,'timing','./harvest','bench')
     print(raw)
     evidence['samples']=raw.splitlines()
-    for label in ('login','badge'):
-        pairs=[tuple(map(int,x.split()[:3])) for x in raw.splitlines() if label+' ns_per_512' in x]
+    for label in ('login','badge','prepared_login','prepared_badge'):
+        pairs=[tuple(map(int,x.split()[:3])) for x in raw.splitlines() if x.endswith(' '+label+' ns_per_512')]
+        assert len(pairs)==20
         def summary(col):
             ratios=sorted(p[col]/p[0] for p in pairs)
             return [round(x,3) for x in [statistics.median(ratios),ratios[2],ratios[-3]]]
@@ -115,18 +121,36 @@ def main():
     shutil.copy('oracle/quote.tsv',work)
     evidence['wasm_build']=json.loads(run(1,'wasm_build',*flags(src)))
     evidence['wasm']=json.loads(run(2,'wasm','node','wasm.js'))
+    bypass=[]
+    for export in re.findall(r'@export_abi\s+pub fn cli_(\w+)\(',src):
+        r=subprocess.run(['node','wasm.js',export],cwd=work,capture_output=True,text=True)
+        assert r.returncode and 'AssertionError' in r.stderr,export
+        bypass.append(export)
+    evidence['rungs']['2']['bypass']=dict(command='node wasm.js <export>',refused=bypass)
+    out=run(2,'generated','./harvest','generated')
+    seed,total,bad,unknown=out.split()[1::2]
+    assert int(total)==1_000_000
+    evidence['generated']=dict(seed=seed,cases=int(total),invalid_utf8=int(bad),unknown=int(unknown))
     bench()
-    if 'bench' not in sys.argv:
-        root=stage(work,tree)
-        for name,cmd in suites():
-            result=run(3,name,*cmd,cwd=root,required=False)
-            totals=re.findall(r'test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',result)
-            evidence[name]=dict(zip(['passed','failed','ignored'],[sum(map(int,x)) for x in zip(*totals)]))
-            if not totals or not evidence[name]['passed']:failed.append(name)
-            print(name,evidence[name])
+    if not timing_only:
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            audit=pool.submit(verify,work)
+            root=stage(work,tree)
+            for name,cmd in suites():
+                targets=[(name,root)]
+                if name=='contract':targets.append(('control',tree))
+                for key,cwd in targets:
+                    result=run(3,key,*cmd,cwd=cwd,required=False)
+                    if name=='contract':result+=resume(run,key,cwd,result)
+                    evidence[key]=count(result)
+                    if not evidence[key]['passed'] and key not in failed:failed.append(key)
+                    print(key,{k:v for k,v in evidence[key].items() if k!='failures'})
+                    Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+            evidence['rungs']['2']['mutations']=audit.result()
+        evidence['adapter_only_failures']=sorted(set(evidence['contract']['failures'])-set(evidence['control']['failures']))
     if failed:raise RuntimeError(failed)
 
 try:
     main()
 finally:
-    Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    Path('oracle/bench.json' if timing_only else 'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

@@ -172,6 +172,7 @@ fn main() {
         return generated::run();
     }
     if std::env::args().nth(1).as_deref() == Some("bench") {
+        timing::prepared();
         return timing::run();
     }
     for f in ["inputs.tsv", "json.tsv", "plans.tsv", "aliases.tsv"] {
