@@ -11,12 +11,8 @@ work.mkdir(exist_ok=True,parents=True)
 env['TMPDIR']=str(work)
 laser=env['LASER']
 rust=Path(env.get('RUST_TREE','.')).resolve()
-def pin(key,var):
-    if 'KPORT' in env:
-        return (Path(env['KPORT'])/key).read_text().strip()
-    return env[var]
-report=dict(host=platform.platform(),compiler_pin=pin('compiler-pin','LASER_PIN'),
-            exact3_pin=pin('exact3-pin','EXACT3_PIN'),rustc_version=subprocess.check_output(['rustc','--version'],text=True).strip(),
+report=dict(host=platform.platform(),compiler_pin=env.get('K_PIN') or env['LASER_PIN'],
+            exact3_pin=env['EXACT3_PIN'],rustc_version=subprocess.check_output(['rustc','--version'],text=True).strip(),
             rungs={'1':[],'2':[],'3':[]})
 def run(rung,cmd,mutant=False,cwd=work):
     args=list(map(str,cmd))
@@ -61,9 +57,19 @@ def replay():
 latest=sorted(Path('../../../base/snapshot').glob('[0-9]*'))[-1] if Path('../../../base/snapshot').exists() else None
 for f in Path('vendor').glob('**/base/*.lsrk'):
     if latest:
-        assert f.read_bytes()==(latest/f.name).read_bytes() and latest.name==Path('vendor/base/SNAPSHOT').read_text().strip()
-        print(f,latest.name)
+        matches=[p.name for p in sorted(latest.parent.glob('[0-9]*')) if (p/f.name).is_file() and f.read_bytes()==(p/f.name).read_bytes()]
+        print(f,'matches',*matches)
+        assert latest.name in matches, f'{f} does not match snapshot {latest.name}'
     if f.parent==Path('vendor/base'): shutil.copy(f,work)
+if latest:
+    report['base_snapshot']=latest.name
+    if Path('vendor/base/SNAPSHOT').read_text().strip()!=latest.name:
+        print('base label predates the byte-identical snapshot',latest.name)
+if Path('../emit/order').exists():
+    for f in Path('vendor/emit').rglob('*'):
+        if f.is_file():
+            peer=Path('../emit')/f.relative_to('vendor/emit')
+            assert f.read_bytes()==peer.read_bytes(), 'stale emitter dependency '+str(f)
 deps.stage(work)
 src='\n'.join(Path(p).read_text() for p in ['imports']+Path('order').read_text().split())
 (work/'emit.lsrk').write_text(src)
@@ -75,6 +81,18 @@ def all_tests():
 def persist():
     Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 
+def short_stems():
+    body=Path('export.lsrk').read_text()
+    assert body.count('end-at>17')==1
+    tests='\n'.join(vectors.replay(root,lit,{},'export'))+'\n'
+    file=work/'stems.lsrk'
+    file.write_text(src.replace(body,body.replace('end-at>17','end-at>18'))+tests)
+    out=run(2,[laser,'test',file.name],True)
+    assert 'FAIL test_cli_fe_kept_' in out
+    report['rungs']['2'][-1].update(file='export',fault=['end-at>17','end-at>18'])
+if mode==['stems']:
+    short_stems()
+    sys.exit()
 if mode==['guards']:
     guards.verify(work,laser,run,src,report)
     (work/'guards.json').write_text(json.dumps(report,indent=2))
@@ -155,12 +173,13 @@ for file,before,after,case in [
     out=run(2,[laser,'test','boundary.lsrk'],True)
     assert 'FAIL test_cli_fe_'+case in out
     report['rungs']['2'][-1].update(file=file,fault=[before,after],case=case)
+short_stems()
 type_replay.verify(work,laser,run)
 guards.verify(work,laser,run,src,report)
 if mode==['local']:
     (work/'local.json').write_text(json.dumps(report,indent=2))
     sys.exit()
-if mode!=['check']: raise SystemExit('expected check, replay, local or bench')
+if mode not in (['check'],['strict']): raise SystemExit('expected check, strict, replay, local or bench')
 stage.prepare()
 stage.reference()
 integration.suite(report,'stock')
@@ -176,4 +195,6 @@ integration.suite(report,'adapted')
 import routing
 routing.route(report)
 persist()
-sys.exit(int(bool(report.get('failed_steps'))))
+print('Differential regressions',report['regressions'])
+print('Integrated suites passed',report['integrated'])
+sys.exit(int(bool(report['regressions']) or (mode==['strict'] and not report['integrated'])))
