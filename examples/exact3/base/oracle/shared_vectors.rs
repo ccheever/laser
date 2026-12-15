@@ -60,3 +60,42 @@ fn scalars() {
         end();
     }
 }
+
+fn tokens() {
+    for (i, s) in [
+        b"\"\"" as &[u8],
+        br#""a\u0000\n\"\/""#,
+        br#""\ud83d\ude00""#,
+        br#""\ud800""#,
+        b"\"\xed\xa0\x80\"",
+        b"\"\x01\"",
+        b"\"unfinished",
+        b"null",
+        b"\"\xe2\x82\xac\"",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        start(100 + i);
+        let v = serde_json::from_slice::<String>(s);
+        let mut input = vec![58];
+        input.extend(s);
+        input.extend(b",\xff");
+        println!(
+            "\tvar buf: FixedArray[u8, 16]=fixed_new()\n\tvar pos: FixedArray[u32, 1]=fixed_new()"
+        );
+        println!(
+            "\tif base_unquote(s: {}, start: 1, edit next: pos.as_mut_slice(), edit dst: buf.as_mut_slice())!={}: return false",
+            lit(&input),
+            v.as_ref().map_or(-2, |x| x.len() as i64)
+        );
+        println!(
+            "\tif pos[0]!={}: return false",
+            if v.is_ok() { s.len() + 1 } else { 0 }
+        );
+        if let Ok(x) = v {
+            bytes("buf", x.as_bytes());
+        }
+        end();
+    }
+}

@@ -108,7 +108,7 @@ def check(name):
         info["fields_sha256"] = sha(fields.read_text())
         deps = fields.read_text().replace("pub record ", "record ") + "\n"
     if name == "json":
-        for dep in ["text", "number"]:
+        for dep in ["text", "number", "radix"]:
             path = Path(dep + ".lsrk")
             shutil.copy(path, d / path.name)
             deps += re.sub(r"(?m)^from .*\n", "", path.read_text())

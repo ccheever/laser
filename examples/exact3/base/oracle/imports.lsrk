@@ -5,7 +5,7 @@ from "number.lsrk" import base_integer, base_float, base_digits, base_display
 from "order.lsrk" import base_sort32, base_sort64, base_sort_signed, base_lower32, base_lower64, base_lower_signed
 from "table.lsrk" import base_map64, base_map_bytes
 from "codec.lsrk" import base_hex, base_unhex, base_encode64, base_decode64
-from "json.lsrk" import base_accept, base_json, base_quote
+from "json.lsrk" import base_accept, base_json, base_quote, base_unquote
 from "digest.lsrk" import base_sha256, base_sha512
 
 // Exercise the consumer ABI with independent mutable slices. Publish a
@@ -23,6 +23,7 @@ pub fn test_base_imports() -> bool:
 	if base_padded(x: 65535, hex: true, upper: true, width: 4, at: 0, edit dst: tmp.as_mut_slice())!=4: return false
 	if base_hex4(s: tmp.as_slice(), at: 0)!=65535: return false
 	if base_encode_scalar(x: 0x3000, at: 0, edit dst: tmp.as_mut_slice())!=3 or not base_whitespace(0x3000): return false
+	if base_unquote(s: b"\"a\",", start: 0, edit next: words.as_mut_slice(), edit dst: tmp.as_mut_slice())!=1 or words[0]!=3: return false
 	ops[0]=0x100000000
 	if base_compare(a: b"1", b: b"2")!=-1: return false
 	if base_find(s: b"123", needle: b"3", start: 1)!=2: return false

@@ -166,3 +166,10 @@ and invalid offsets. The offset guard matters because the internal writer
 subtracts from capacity. char::is_whitespace includes vertical tab and
 excludes BOM. Keep JSON and language-specific whitespace sets separate.
 The Rust oracle walks the whole Unicode range, including surrogate gaps.
+
+[observed] String token extraction now imports radix and scalar output.
+A whole JSON reader validates UTF-8 up front. A token reader has to reject
+a malformed scalar before adding one to the packed code, since carry
+could turn an error into a closing quote. The suffix remains unexamined.
+The stream oracle checks byte offsets and mutated input. Destination
+scratch can contain a prefix on refusal. Keep it private until success.

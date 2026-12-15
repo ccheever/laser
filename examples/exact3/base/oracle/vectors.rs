@@ -169,7 +169,10 @@ fn main() {
         "order" => order(),
         "table" => table(),
         "codec" => codec(),
-        "json" => json(),
+        "json" => {
+            json();
+            tokens();
+        }
         "digest" => digest(),
         _ => panic!("unknown module"),
     }
