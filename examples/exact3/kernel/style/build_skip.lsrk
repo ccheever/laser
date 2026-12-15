@@ -15,6 +15,7 @@ fn ks_skip_kind(parent: u32, key: Slice[u8]) -> u32:
 		if slot==2: return 12
 		if slot==3: return 13
 		if slot==4: return 6
+		if slot==18: return 9
 	else if parent==3:
 		if sc_word_index(list: b"id name",s: key)==SC_NONE: return 0
 	else if parent==4:
@@ -23,6 +24,7 @@ fn ks_skip_kind(parent: u32, key: Slice[u8]) -> u32:
 		let slot=sc_word_index(list: KS_SCHEMA_STYLE_KEYS,s: key)
 		if slot==SC_NONE: return 0
 		if slot==0: return 16
+		if slot==9: return 10
 	else if parent==6: return 7
 	else if parent==7:
 		if sc_word_index(list: b"values default refused",s: key)==SC_NONE: return 0
@@ -69,7 +71,7 @@ fn ks_skip_unknown(s: Slice[u8],edit stack: Slice[u8],edit key: Slice[u8],edit d
 			if colon==s.len: return false
 			p=base_skip_ws(s:,at: colon+1)
 			if p==s.len: return false
-		if kind>1 and ((kind>8 and s[p]==91) or (kind<=8 and s[p]==123)):
+		if kind>1 and kind!=9 and kind!=10 and ((kind>8 and s[p]==91) or (kind<=8 and s[p]==123)):
 			if depth==5: return false
 			path[depth]=kind
 			depth+=1
@@ -78,7 +80,10 @@ fn ks_skip_unknown(s: Slice[u8],edit stack: Slice[u8],edit key: Slice[u8],edit d
 			let limit=base_ignore(s:,start: p,edit stack:)
 			if limit<0: return false
 			let next=as_u32(limit)
-			if kind==0:
+			if kind==9 or kind==10:
+				if not ks_retain_value(s:,first: p,end: next,parent: depth,scale: kind==9,edit dst:): return false
+				changed=true
+			else if kind==0:
 				dst[p]=48
 				for i in p+1..<next:
 					dst[i]=32

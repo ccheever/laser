@@ -218,3 +218,6 @@ ignore	propSkip	if slot==2: return 12	if slot==2: return 1
 ignore	enumSkip	if slot==4: return 6	if slot==4: return 1
 ignore	nestedSkip	if depth==5: return false	if depth==4: return false
 ignore	replace	dst[p]=48	dst[p]=44
+retained	depth	state[1]>127-parent	state[1]>126-parent
+retained	collapse	opened=state[1]	opened=0
+retained	cut	cut=first+state[4]	cut=first+state[4]+1

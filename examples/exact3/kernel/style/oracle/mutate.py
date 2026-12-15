@@ -9,7 +9,7 @@ from check import source, base_text, schema_provider, laser, generator_vectors
 numeric = ["vendor/num/"+f for f in ["records","decimal","writer","lib","digits","text","utf8"]]
 runtime = ["types","words","position_try","ratio","style_viewport"]
 build = ["build_validate","build_codec","debug_data","debug","build_defaults",
-         "build_templates","build_storage","build_sections","build_dynamic","build_driver","generated","error_names","error","error_traits","build_shape","build_skip","build_input","build_host","masks","transfer","blocks","diff"]
+         "build_templates","build_storage","build_sections","build_dynamic","build_driver","generated","error_names","error","error_traits","build_shape","build_value","build_skip","build_input","build_host","masks","transfer","blocks","diff"]
 targets = {
     "words": ["tactic","attempts","pretty","ratio","length"],
     "position_try": ["tactic","attempts","pretty"],
@@ -28,6 +28,7 @@ targets = {
     "build_input": ["input"],
     "build_shape": ["input"],
     "build_skip": ["input"],
+    "build_value": ["input"],
     "generated": ["safe_area"],
     "build_validate": ["validate","rowcode"],
     "build_codec": ["codec","rowcode","driver"],
@@ -50,7 +51,7 @@ elif unit in ("lib","types"):
 elif unit=="position_try":
     code=source([base_text,"types","words","position_try"])
 else:
-    code=source([base_text,"vendor/base/snapshot/005/radix","vendor/base/snapshot/005/ignore"]+numeric+runtime)
+    code=source([base_text,"vendor/base/snapshot/005/radix","vendor/base/snapshot/005/ignore","vendor/base/snapshot/005/pull"]+numeric+runtime)
     if unit in build:
         code+=schema_provider()+source(build)
 for path in ["oracle/vectors.txt","oracle/schema_vectors.txt","oracle/host_vectors.txt"]:

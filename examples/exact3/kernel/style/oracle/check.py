@@ -139,13 +139,13 @@ def replay(body, cases):
         mutations = list(csv.reader(inputs,delimiter="\t"))
     for group,name,before,after in mutations:
         unit = {"tactic":"position_try","attempts":"position_try","pretty":"position_try","ratio":"ratio",
-                "basis":"style_viewport","length":"style_viewport","diagnostic":"lib","validate":"build_validate","rowcode":"build_codec","codec":"build_codec","defaults":"build_defaults","debug":"debug","storage":"build_storage","templates":"build_templates","driver":"build_driver","dynamic":"build_dynamic","sections":"build_sections","error":"error","equality":"error_traits","traits":"error_traits","safe_area":"generated","input":"build_input","shape":"build_shape","ignore":"build_skip","host":"build_host","masks":"masks","transfers":"transfer","blocks":"blocks","diff":"diff"}[group]
+                "basis":"style_viewport","length":"style_viewport","diagnostic":"lib","validate":"build_validate","rowcode":"build_codec","codec":"build_codec","defaults":"build_defaults","debug":"debug","storage":"build_storage","templates":"build_templates","driver":"build_driver","dynamic":"build_dynamic","sections":"build_sections","error":"error","equality":"error_traits","traits":"error_traits","safe_area":"generated","input":"build_input","shape":"build_shape","ignore":"build_skip","retained":"build_value","host":"build_host","masks":"masks","transfers":"transfer","blocks":"blocks","diff":"diff"}[group]
         original = source([unit])
         assert original.count(before)==1 and before!=after, (name,before)
         mutant = work/(group+"_"+name+".lsrk")
         changed = original.replace(before,after)
         fixture = cases[{"debug":"defaults","templates":"storage","dynamic":"driver",
-                         "sections":"driver","shape":"input","ignore":"input","traits":"error"}.get(group,group)]
+                         "sections":"driver","shape":"input","ignore":"input","retained":"input","traits":"error"}.get(group,group)]
         if group not in focused:
             # A fault may introduce a new callee, e.g. num_css_f32.
             extras = "\n".join(a for g,_,_,a in mutations if g==group)
@@ -218,8 +218,8 @@ def check():
     landed = prepare(work, groups_ran, not (standalone or bench or scope))
     errors = [name for name,item in groups_ran.items() if item["check"]=="failed"]
     numeric = ["vendor/num/"+f for f in ["records","decimal","writer","lib","digits","text","utf8"]]
-    body = source([base_text,"vendor/base/snapshot/005/libm/integral","vendor/base/snapshot/005/radix","vendor/base/snapshot/005/ignore"]+numeric+["types","words","position_try","ratio","style_viewport"])
-    body += schema_provider()+source(["build_validate","build_codec","debug_data","debug","build_defaults","build_templates","build_storage","build_sections","build_dynamic","build_driver","generated","error_names","error","error_traits","build_shape","build_skip","build_input","build_host","masks","transfer","blocks","diff"]+landed+["lib"])
+    body = source([base_text,"vendor/base/snapshot/005/libm/integral","vendor/base/snapshot/005/radix","vendor/base/snapshot/005/ignore","vendor/base/snapshot/005/pull"]+numeric+["types","words","position_try","ratio","style_viewport"])
+    body += schema_provider()+source(["build_validate","build_codec","debug_data","debug","build_defaults","build_templates","build_storage","build_sections","build_dynamic","build_driver","generated","error_names","error","error_traits","build_shape","build_value","build_skip","build_input","build_host","masks","transfer","blocks","diff"]+landed+["lib"])
     stage = report["rung1"]
     src = work/"style.lsrk"
     declared(body)

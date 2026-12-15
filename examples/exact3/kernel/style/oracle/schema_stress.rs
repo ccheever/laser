@@ -43,7 +43,8 @@ fn main() {
                 ("{\"q\":", "}")
             };
             let value = format!("{}{}{}", op.repeat(depth), next(), close.repeat(depth));
-            let json=match j%8{
+            let json=match j%10{
+                8=>blank.replace("\"scale\":[]",&format!("\"scale\":[[{value}]]")),
                 0=>blank.replace("\"props\":[]",&format!(r#""props":[{{"id":1,"kind":"x","name":"y","extra":{value}}}]"#)),
                 1=>blank.replace("\"nodeTypes\":[]",&format!(r#""nodeTypes":[{{"id":1,"name":"a","extra":{value}}}]"#)),
                 2=>blank.replace("\"enums\":{}",&format!(r#""enums":{{"x":{{"values":[],"default":"","extra":{value}}}}}"#)),

@@ -588,6 +588,23 @@ fn input_cases() {
         let k = format!("{{\"extra\":{deep}{bad},{}", &basis[1..]);
         raw_case(k.as_bytes());
     }
+    for depth in [60, 61, 62, 63, 64, 124, 125, 127] {
+        let v = format!("{}0{}", "[".repeat(depth), "]".repeat(depth));
+        let value = format!("[[{v}]]");
+        raw_case(
+            basis
+                .replace("\"scale\":[]", &format!("\"scale\":{value}"))
+                .as_bytes(),
+        );
+    }
+    for leaf in ["1e999", "\"\\ud800\"", "true", "null"] {
+        let v = format!("{}{leaf}{}", "[".repeat(66), "]".repeat(66));
+        raw_case(
+            basis
+                .replace("\"scale\":[]", &format!("\"scale\":[[{v}]]"))
+                .as_bytes(),
+        );
+    }
     let mut limit = blank.clone();
     limit["schemaVersion"] = json!(4294967295u32);
     trial(&limit);

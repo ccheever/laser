@@ -7,3 +7,7 @@ debug.lsrk	27	shift > 0 becomes >=	At shift zero the right operand tests the ent
 build_host.lsrk	8	op <= 8 becomes <	Every reachable canceled request has op 8 with zero key, offset and count. The fallback constructs exactly that request again for every completion.
 build_codec.lsrk	162	remaining < 9 becomes <=	If exactly nine bytes remain the header leaves no field or codec bytes. A positive length fails its bound and the empty codec is invalid.
 build_codec.lsrk	168	field length > remaining becomes >=	A field ending at the last byte leaves an empty codec or a length overrun. Either path returns -1 without publishing this row.
+build_skip.lsrk	51	p==s.len becomes false	The first base_ignore validated the complete object. Each stacked object or list still has a closer before end of input.
+build_skip.lsrk	69	colon==s.len becomes false	base_ignore already checked a colon after every key and the walk is on that same unmodified input.
+build_skip.lsrk	71	false becomes true	There is a token after every colon because the full document passed base_ignore. The early return is unreachable.
+build_skip.lsrk	79	limit<0 becomes false	A subtree of a valid JSON value must itself pass base_ignore with the same stack and a smaller or equal maximum depth.

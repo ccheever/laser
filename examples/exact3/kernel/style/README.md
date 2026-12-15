@@ -460,7 +460,7 @@ each file). For a partial file the count is its full Rust size. Only
 the behavior in its notes is claimed. No full-file credit follows
 from passing a suite while another body remains in Rust.
 
-The root harness has 2,716 Rust lines and the adapters have 1,216. The benchmark
+The root harness has 2,734 Rust lines and the adapters have 1,216. The benchmark
 has 37 more. All scaffolding is excluded from coverage. See
 [evidence](evidence.json) and [research](research.md).
 
@@ -541,7 +541,9 @@ input tables and packs style, keyword, number and color columns for
 offsets live only during a build. The provider limits its retained tree to
 64 levels. For open structs, build_skip.lsrk uses the unmodified
 base 005 iterative skipper to discard unknown values before retry.
-Deep typed values can still exceed the image depth. Malformed input produces a
+The pull reader in build_value.lsrk checks the retained scale and
+default values against the document depth budget before compacting
+containers whose contents the generator ignores. Malformed input produces a
 refusal. The adapter reports a generic parse error and does not
 reconstruct serde's detailed line and column.
 
