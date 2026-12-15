@@ -1331,3 +1331,18 @@ reproduced the 17:18 aggregate.
 diagnostics and 12 certification errors. The join diagnostic now
 maps those back to source declarations. The first failing
 cutpoint appeared at world/dense/geometry.lsrk line 105.
+
+[observed] Update 5 accepts the same 22 of 49 shared record
+layouts as Update 4. The three-file floating-point test passed
+one three-arm case, three of three sites on both targets and five
+Wasm bit round trips. The six records supplied to the production
+native join remain Tick, Clock, Draw, Entity, RollKey and BlockResult.
+
+[observed] The [Update 5 roll run](oracle/base/bench-91ed8193.csv)
+on b4923b368 used the same paired workload. After warmup, across
+15 pairs the medians were Rust 19.857 ms, K 12.387 ms and repeated
+Rust 19.773 ms. All three peak RSS medians were 2,304 KiB. K's
+paired changes had a middle half of −41.44% to −26.46% and median
+−36.69%. The repeated Rust arm had −22.66% to +19.42% with median
++0.36%. The checksum was 3377166750727705179 on all 48 launches.
+These figures describe the roll loop on the shared machine.
