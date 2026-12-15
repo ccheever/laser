@@ -85,3 +85,19 @@ pub fn test_ce_snapshot_large_bucket() -> bool:
 		if a==0 or b==0 or rows[a*6+4]>rows[b*6+4]: return false
 		if rows[a*6+4]==rows[b*6+4] and a>=b: return false
 	return true
+
+pub fn test_ce_snapshot_bucket_bounds() -> bool:
+	var rows: FixedArray[u32,6]=fixed_new()
+	var d: FixedArray[u32,3]=fixed_new()
+	var e: FixedArray[u32,1]=fixed_new()
+	var p: FixedArray[u32,1]=fixed_new()
+	rows[2]=1
+	if ce_snapshot_bucket(rows: rows.as_slice(), at: 0, nodes: 1, arms: 0)!=1: return false
+	if ce_plan_index_new(rows: rows.as_slice(), nodes: 1, arms: 0, edit offsets: d.as_mut_slice().take_mut(2), edit each: e.as_mut_slice(), edit ids: p.as_mut_slice())!=1: return false
+	if ce_plan_index_new(rows: rows.as_slice(), nodes: 1, arms: 0, edit offsets: d.as_mut_slice(), edit each: e.as_mut_slice(), edit ids: p.as_mut_slice())!=0: return false
+	rows[2]=2
+	if ce_snapshot_bucket(rows: rows.as_slice(), at: 0, nodes: 1, arms: 0)!=4294967295: return false
+	rows[2]=0
+	rows[3]=1
+	if ce_snapshot_bucket(rows: rows.as_slice(), at: 0, nodes: 1, arms: 0)!=4294967295: return false
+	return ce_snapshot_bucket(rows: rows.as_slice(), at: 0, nodes: 1, arms: 1)==2

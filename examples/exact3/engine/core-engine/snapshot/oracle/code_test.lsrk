@@ -204,12 +204,11 @@ pub fn test_ce_snapshot_constant_edges() -> bool:
 	meta[8]=5
 	meta[10]=11
 	meta[11]=10
-	let rows=meta.as_slice()
-	if ce_snapshot_constants(meta: rows, data: raw, edit flags: flags.as_mut_slice())!=0: return false
+	if ce_snapshot_constants(meta: meta.as_slice(), data: raw, edit flags: flags.as_mut_slice())!=0: return false
 	if flags[0]!=1 or flags[1]!=1 or flags[2]!=1 or flags[3]!=0: return false
-	if ce_snapshot_constants(meta: rows.take(11), data: raw, edit flags: flags.as_mut_slice())!=2: return false
-	if ce_snapshot_constants(meta: rows, data: raw, edit flags: flags.as_mut_slice().take_mut(3))!=1: return false
-	if ce_snapshot_constants(meta: rows, data: raw.take(20), edit flags: flags.as_mut_slice())!=2: return false
+	if ce_snapshot_constants(meta: meta.as_slice().take(11), data: raw, edit flags: flags.as_mut_slice())!=2: return false
+	if ce_snapshot_constants(meta: meta.as_slice(), data: raw, edit flags: flags.as_mut_slice().take_mut(3))!=1: return false
+	if ce_snapshot_constants(meta: meta.as_slice(), data: raw.take(20), edit flags: flags.as_mut_slice())!=2: return false
 	meta[4]=22
 	if ce_snapshot_constants(meta: meta.as_slice(), data: raw, edit flags: flags.as_mut_slice())!=2: return false
 	meta[3]=1

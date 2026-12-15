@@ -120,7 +120,10 @@ mod.rs lines 617–671, 700–705, 916–923, 1100–1104, 1134–1152,
 1191–1193 and 1289–1293 (101/1,353, 7.5%). These spans include some
 ported decisions. The percentages describe dependency exposure only.
 
-Each K file uses bounded loans. Directory offsets index records, step and
+The index uses one temporary arena for suspended derive frames and
+bounded loans for caller storage. Program interning requires six
+zeroed directory words per possible unique slice. Dense entries
+occupy the first four words per slice, followed by the hash index. Directory offsets index records, step and
 frame IDs start at one, and zero is absent for optional handles. Return
 values are meaningful only after the operation succeeds. A failed candidate
 can be dropped or rebuilt with additional space. An acknowledged batch
@@ -144,6 +147,7 @@ rust-lld in scratch. No generated bindings belong in source control.
 | `./check.sh k` | Verifies and builds the seven parts and the joined implementation without reading Rust. |
 | `./check.sh replay` | Adds three-arm and wasm replays plus the targeted fault campaign without Rust. |
 | `./check.sh mutate` | Runs kmutate with 40 seeds on each of the seven implementations. Validates the survivor list, writes mutation-results.tsv to scratch and reports counts. |
+| `./check.sh generated` | Uses the current native archives and stock Rust to run the seeded reader comparisons and growth checks. Run `./check.sh k` first. |
 | `./check.sh harvest` | Replaces the committed vectors from the pinned stock engine. Normal checks compare them byte for byte. |
 | `./check.sh bench` | Prints ten raw optimized paired timings and the writable storage sizes. |
 
