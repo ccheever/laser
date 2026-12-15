@@ -1,0 +1,82 @@
+// The ordered root table is borrowed. The package graph owns the table
+// and may contain unselected owners that shadow selected ancestors.
+// Each row's flags are 1 for a selected root, 2 for an owner, or both.
+// Return the one-based primary and optional parent indices, or zero.
+@export_abi
+pub fn at_catalogue_scope(name, paths: Slice[u8], ends: Slice[u32], flags: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if flags.len!=ends.len: return 0
+	var a: u32=0
+	var b: u32=0
+	var first: u32=0
+	var second: u32=0
+	var pos: u32=0
+	var apple=false
+	var exact=false
+	for i in 0..<ends.len:
+		let stop=ends[i]
+		if stop<pos or stop>paths.len: return 0
+		let root=paths.tail(pos).take(stop-pos)
+		pos=stop
+		if flags[i]==0 or not at_ci_path(path: name,root:,exact: false): continue
+		if a==0 or root.len>first:
+			b=a
+			second=first
+			a=i+1
+			first=root.len
+			apple=at_ci_equal(a: root,b: b"apple")
+			exact=at_ci_path(path: name,root:,exact: true)
+		else:
+			if b==0 or root.len>second:
+				b=i+1
+				second=root.len
+	if a==0 or (flags[a-1]&1)==0: return 0
+	if apple and not at_ci_path(path: name,root: b"apple/src",exact: false):
+		if not at_ci_equal(a: name,b: b"apple/Cargo.toml") and not at_ci_equal(a: name,b: b"apple/link_table.rs"): return 0
+	if exact:
+		if b!=0 and (flags[b-1]&1)!=0: return as_u64(a)|(as_u64(b)<<32)
+		return as_u64(a)
+	if name.len>=9 and name.eq_at(name.len-9,b"_tests.rs"): return 0
+	var cursor: u32=0
+	while cursor<name.len:
+		let part=at_ci_part(path: name,pos: cursor)
+		if part==0: break
+		cursor=as_u32(part)
+		let begin=as_u32(part>>32)
+		let s=name.tail(begin).take(cursor-begin)
+		if at_ci_equal(a: s,b: b"tests") or at_ci_equal(a: s,b: b"benches") or at_ci_equal(a: s,b: b"target"): return 0
+	return as_u64(a)
+
+// A LIFO walk over Cargo's resolved edges. Development-only edges never
+// enter the pending stack. Emit the discovery order for the first-read
+// sequence, including cycles and repeated edges once.
+@export_abi
+pub fn at_catalogue_closure(root: u32, ends, edges: Slice[u32], dev: Slice[u8], edit order, edit visited: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if dev.len!=edges.len or root>=ends.len: return 0
+	if order.len<ends.len or visited.len<ends.len: return -as_i64(ends.len)
+	for i in 0..<ends.len: visited[i]=0
+	var pending: Arena[u32]=arena_new(0)
+	if not pending.push(root): return 0
+	var top: u32=1
+	var count: u32=0
+	while top>0:
+		top=top-1
+		let id=pending.at(top)
+		if id>=ends.len: return 0
+		if visited[id]!=0: continue
+		visited[id]=1
+		order[count]=id
+		count+=1
+		var begin: u32=0
+		if id>0: begin=ends[id-1]
+		let stop=ends[id]
+		if begin>stop or stop>edges.len: return 0
+		for j in begin..<stop:
+			if dev[j]!=0: continue
+			if top<pending.len:
+				pending[top]=edges[j]
+			else:
+				if not pending.push(edges[j]): return 0
+			top+=1
+	return as_i64(count)

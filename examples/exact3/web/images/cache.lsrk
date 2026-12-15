@@ -48,11 +48,17 @@ pub fn web_assets_install(path: u32, stamp: Slice[u64], compressed: bool, bytes:
 pub fn web_assets_inspect(name, data, old: Slice[u8], edit dst: Slice[u8], edit facts: Slice[u64]) -> i64:
 	if facts.len<2 or dst.len<64: return -1
 	if web_assets_digest(data:, edit dst: dst.take_mut(64))!=64: return -1
+	return web_assets_finish(name:, old:, dims: web_img_dims_decode(data), edit dst:, edit facts:)
+
+// Both the single-slice and windowed digest leave their hex prefix in dst.
+@export_abi
+pub fn web_assets_finish(name, old: Slice[u8], dims: u64, edit dst: Slice[u8], edit facts: Slice[u64]) -> i64:
+	if facts.len<2 or dst.len<64: return -1
 	var digest: FixedArray[u8,64]=fixed_new()
 	for i in 0..<64: digest[i]=dst[i]
 	let n=web_assets_hashed_path(name:, digest: digest.as_slice(), edit dst: dst.tail_mut(64))
 	if n<0: return n
-	facts[0]=web_img_dims_decode(data)
+	facts[0]=dims
 	facts[1]=as_u64(web_assets_installed(digest: digest.as_slice(), before: old))
 	return n+64
 

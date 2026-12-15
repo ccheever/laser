@@ -12,35 +12,39 @@ research.md describe ownership, projections, dependencies and commands.
 | 1 | 0 | 0 | |
 | 2 | 4 | 571 | one complete source (167), one partial source (182), two replayed test files (222) |
 | 3 | 0 | 0 | integrated gate failed |
-| 4 | 0 | 0 | no independent review |
+| 4 | 0 | 0 | coordinator only |
 
 ## Checks
 
-The full `./check.sh` run used K 9d7587d8 and Rust 1.100.1 at
+The full `./check.sh` run used K 91ed8193 and Rust 1.100.1 at
 Exact3 fa6a2bcc. It returned 1 and wrote evidence.json, including
 the eleven failure excerpts. No test target changed its set of
 failures relative to the stock control.
 
-* 140 of 140 tests on each of native O3, ASan and UBSan, Pilot and wasm32.
-  The library approved 1,542 sites with 933 residual. The replay approved
-  3,727 sites with 935 residual. The K-only build also passed without
+* 143 of 143 tests on each of native O3, ASan and UBSan, Pilot and wasm32.
+  The library approved 1,543 sites with 933 residual. The replay approved
+  3,762 sites with 935 residual. The K-only build also passed without
   RUST_TREE.
-* 106 recorded cases plus 18 presentation decisions agree. The native
-  comparisons cover one million cases apiece for operand splitting,
-  UTF-8, typed values, name lookup, bytecode and Plan images. Fourteen
+* 106 recorded cases plus 18 presentation decisions agree. Fourteen
   complete Plans matched byte for byte (79,515 bytes including length
-  prefixes). Both decoders accepted 6,922 generated Plan inputs and
-  refused 993,078 with matching errors. All eight adapter early-return
-  faults were detected.
+  prefixes). The native differential compares one million cases per
+  entry for operands, UTF-8, typed values, bytecode, Plan images,
+  derive lookup, paths and observed. One million additional private
+  name-table checks use harness expectations. They do not count as a
+  Rust comparison. See the [audit response](AUDIT-RESPONSE.md).
+* All eight early returns and all nine Rust substitutions were caught.
+  The latter kept stdout byte-identical and reduced the matching K
+  counters. The two observation APIs were tested together and separately.
 * Nine paired samples of 20,000 presentation decisions gave medians
-  of 4.894 ms for Rust and 5.363 ms through K. Per batch the measured
+  of 10.872 ms for Rust and 16.585 ms through K. Per batch the measured
   allocation requests were 30,000 totaling 3,680,000 bytes for Rust
   and 24,948 totaling 3,826,688 bytes through K.
-* The first samples of condition, compile and observed left six, six and fourteen
-  surviving mutations respectively. After strengthening the tests, 198 of 200
-  seeded changes are refused. The two equivalent changes affect an
-  ordering check after equality has returned and the unused region flag
-  in an indexed access. See mutation-survivors.tsv.
+* The unchanged join passed. All 14 reviewer mutations failed, including
+  M12 and M13, which the original checks accepted. The larger kmutate
+  sample rejected 291 of 293 changes with zero timeouts. The two
+  equivalent changes affect an ordering check after equality has returned
+  and the unused region flag in an indexed access. See
+  [mutation-survivors.tsv](mutation-survivors.tsv).
 
 ## Integrated result
 
@@ -64,11 +68,12 @@ occur in the control. The full check runs the generator and
 integration serially, alongside the mutation samples.
 
 The repository gate passed all four checks including 22 caps cases.
-A branch-wide `git diff --check` reports `new blank line at EOF` for
+Before integration an earlier `git diff --check` reported
+`new blank line at EOF` for
 codec.lsrk and model.lsrk in the evaluator's vendored location files
 and generated/typed.lsrk in the Plan copy. All three are byte-identical
 to their source. I left them unchanged under
-the vendor rule. The same check excluding vendor passes.
+the vendor rule. The current audit changes pass `git diff --check`.
 
 ## Control and failed checks
 

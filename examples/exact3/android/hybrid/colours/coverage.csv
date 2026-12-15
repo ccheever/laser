@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-android/hybrid/src/material.rs,284,src,partial,2,material.lsrk,Scope entries and publication decisions and fallback paint in K. Caller retains sent keys and the traversal loan.
+android/hybrid/src/material.rs,284,src,partial,2,material.lsrk scopes.lsrk,Scope entries and publication decisions and fallback paint in K. K stores sent keys and root and visited sets. Rust lends scene access and traversal stack.
 android/hybrid/src/dynamic_colours.rs,786,src,partial,2,dynamic_colours.lsrk material.lsrk,Palette resolution and overlay contrast in K. Session retains reverse ancestor indices and lends scene rows.
 android/hybrid/src/dynamic_colours_tests.rs,535,test,partial,0,,Enabled cases ran against K. The feature-off admission case is outside this configuration.
 android/hybrid/tests/material.rs,468,test,partial,0,,Enabled runtime calls use K. Schema ordinal and plan checks exercise Rust.

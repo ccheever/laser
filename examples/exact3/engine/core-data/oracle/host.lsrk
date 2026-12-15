@@ -168,7 +168,7 @@ pub fn test_cd_delivery_shape() -> bool:
 	for i in 0..<3:
 		if i==1: types[12]=2
 		if i==2: types[8]=CD_NONE
-		if cd_host_shape(types: types.as_slice(), fields: fields.as_slice(), names:, root: 0, edit dst: dst.as_mut_slice())!=4294967320: return false
+		if cd_host_shape(types: types.as_slice(), fields: fields.as_slice(), names:, root: 0, window: false, edit dst: dst.as_mut_slice())!=4294967320: return false
 		if (cd_delivery_list(schema: dst.as_slice(), items: b"\x00\x00\x00\x00")!=0)!=(i!=2): return false
 		if (cd_delivery_list(schema: dst.as_slice(), items: b"\x01\x00\x00\x00\x01\x00\x00\x00x")!=0)!=(i==1): return false
 	return true

@@ -12,7 +12,12 @@ fn words(b: &[u8]) -> Vec<u32> {
 }
 fn main() {
     let mut total = 0;
-    for line in std::fs::read_to_string("plans.txt").unwrap().lines() {
+    let mut files: Vec<String> = std::env::args().skip(1).collect();
+    if files.is_empty() {
+        files.push("plans.txt".into());
+    }
+    let text: String = files.iter().map(|f| std::fs::read_to_string(f).unwrap()).collect();
+    for line in text.lines() {
         let mut it = line.split(' ');
         let name = it.next().unwrap();
         let mode = it.next().unwrap().parse().unwrap();

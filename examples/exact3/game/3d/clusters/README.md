@@ -139,3 +139,13 @@ them to a temporary device crate. It retains the original wire encoder
 for comparison. The K path uses the device provider's gd_encode and
 the base checksum. The full suite also supplies the recorded frames
 from the revision and depth-slice cases.
+
+## Loss comparison
+
+The independent loss client calls g3_cluster_loss with the two
+positions and range in 28 bytes. A 22-word loan receives a tolerance
+and up to 21 samples for seven directions and three gaps. An empty
+interval returns zero samples. The short-range variation uses the
+same inputs as the original refusal case. Both the K replay and the
+native client compare the 185 light rows against the pinned Rust
+calculation. Neither supplies an expected value to the calculation.

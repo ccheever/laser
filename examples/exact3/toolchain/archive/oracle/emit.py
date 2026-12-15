@@ -5,6 +5,20 @@ def lit(data):
 def check_case(row):
     k,*args=row
     yes=str(args[-1]).lower()
+    if k=='gunzip':
+        data,bound,reason,raw=args
+        tag=['','unexpected end of file','invalid gzip header','gzip header field too long',
+             'corrupt gzip stream does not have a matching checksum','incomplete deflate stream',
+             'corrupt deflate stream','expected a complete bounded tar archive'].index(reason)
+        assert len(raw)<=2048
+        return f'return xtc_test_gunzip(bytes: {lit(data)},bound: {bound},expect: {tag},raw: {lit(raw)})'
+    if k=='retain':
+        integer,n,rows,result=args
+        text=str(n) if n!=-(1<<63) else '(-9223372036854775807-1)'
+        return f'return xtc_archive_retention(integer: {str(integer).lower()},keep: {text},rows: {rows})=={result}'
+    if k=='live':
+        hashes,name,tag=args
+        return f'return xtc_archive_live(hashes: {lit(hashes)},name: {lit(name)})=={tag}'
     if k=='parts':
         u,ids=args
         return f'return xtc_test_parts(usage: {u},expected: {lit(ids)})'

@@ -2,6 +2,7 @@ use contract_syntax::*;
 pub struct Doc {
     pub data: Vec<u8>,
     pub spans: Vec<Span>,
+    span_ids: std::collections::HashMap<Span,u32>,
     parent: u32,
 }
 impl Doc {
@@ -9,6 +10,7 @@ impl Doc {
         Self {
             data: vec![0],
             spans: vec![Span::point(1, 1)],
+            span_ids: std::collections::HashMap::from([(Span::point(1,1),0)]),
             parent: 0,
         }
     }
@@ -16,15 +18,17 @@ impl Doc {
         let end=self.data.len().checked_add(25).and_then(|v|v.checked_add(s.len()));
         assert!(matches!(end, Some(0..=0x7fff_ffff)), "analysis document exceeds ABI limit");
         let offset = u32::try_from(self.data.len()).unwrap();
-        let id = self.spans.iter().position(|v| *v == at).unwrap_or_else(|| {
+        // The vector retains first occurrence order, including the sentinel.
+        let id = *self.span_ids.entry(at).or_insert_with(|| {
+            let next = u32::try_from(self.spans.len()).expect("too many source spans");
             self.spans.push(at);
-            self.spans.len() - 1
+            next
         });
         self.data.push(t);
         for n in [
             self.parent,
             0,
-            u32::try_from(id).expect("too many source spans"),
+            id,
             at.line,
             s.len().try_into().unwrap(),
             at.col,

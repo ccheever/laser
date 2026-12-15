@@ -1,0 +1,84 @@
+// snapshot::navigation: a node's only handler is the router's single
+// transition `nav = push(nav, url)`, with the url from a navigate event or,
+// on an anchor, from a press whose one argument is the link's href.
+// Nodes are (first handler, handler count, first binding, binding count).
+// Handlers are (event, action, first argument, argument count). Bindings
+// are (kind, id, expression span). Arguments and actions are code spans
+// into `code`. route_inputs lists the handlers the plan's facts present as
+// presses. router is the router slot or PLAN_NONE.
+const WEB_NAV_PRESS: u32=0
+const WEB_NAV_NAVIGATE: u32=13
+const WEB_NAV_HREF: u32=14
+
+fn web_nav_span(code: Slice[u8], off, len: u32) -> bool:
+	facets no_gc
+	return off<=code.len and len<=code.len-off
+
+fn web_nav_listed(list: Slice[u32], x: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<list.len:
+		if list[i]==x: return true
+	return false
+
+// The sixteen bytes Asm emits for load_slot(router) (opcode, u32),
+// load_param(0) (opcode, u16), call(Push) (opcode, u8), store_slot(router)
+// and finish (Return).
+fn web_nav_expected(body: Slice[u8], router: u32) -> bool:
+	facets no_gc, fuel
+	var want: FixedArray[u8,16]=fixed_new()
+	want[0]=6
+	want[5]=9
+	want[8]=33
+	want[9]=9
+	want[10]=34
+	want[15]=40
+	for k in 0..<4:
+		let byte=as_u8((router>>(as_u32(k)*8))&255)
+		want[1+k]=byte
+		want[11+k]=byte
+	return body.len==16 and body.eq_at(0, want.as_slice())
+
+// 1 navigation, 0 not, -1 for a reference outside the tables.
+@export_abi
+pub fn web_snapshot_navigation(site: u32, anchor: bool, router: u32, nodes, handlers, bindings, args, actions, route_inputs: Slice[u32], code: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if site>=nodes.len/4: return -1
+	if router==PLAN_NONE: return 0
+	let n=site*4
+	if nodes[n+1]!=1: return 0
+	let h=nodes[n]
+	if h>=handlers.len/4: return -1
+	let at=h*4
+	var event=handlers[at]
+	if web_nav_listed(list: route_inputs, x: h): event=WEB_NAV_PRESS
+	if event==WEB_NAV_PRESS and handlers[at+3]==1 and anchor:
+		let first=nodes[n+2]
+		let count=nodes[n+3]
+		if first>bindings.len/4 or count>bindings.len/4-first: return -1
+		var href=PLAN_NONE
+		for i in 0..<count:
+			let b=(first+i)*4
+			if bindings[b]==0 and bindings[b+1]==WEB_NAV_HREF:
+				href=first+i
+				break
+		if href==PLAN_NONE: return 0
+		let arg=handlers[at+2]
+		if arg>=args.len/2: return -1
+		let ho=bindings[href*4+2]
+		let hl=bindings[href*4+3]
+		let ao=args[arg*2]
+		let al=args[arg*2+1]
+		if not web_nav_span(code:, off: ho, len: hl) or not web_nav_span(code:, off: ao, len: al): return -1
+		let a=code.tail(ao).take(al)
+		if a.len!=hl or not a.eq_at(0, code.tail(ho).take(hl)): return 0
+	else if event==WEB_NAV_NAVIGATE and handlers[at+3]==0:
+		let none=0
+	else:
+		return 0
+	let action=handlers[at+1]
+	if action>=actions.len/2: return -1
+	let bo=actions[action*2]
+	let bl=actions[action*2+1]
+	if not web_nav_span(code:, off: bo, len: bl): return -1
+	if web_nav_expected(body: code.tail(bo).take(bl), router:): return 1
+	return 0

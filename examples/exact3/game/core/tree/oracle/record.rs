@@ -9,6 +9,7 @@ include!("validation.rs");
 include!("trace.rs");
 include!("between.rs");
 include!("registration.rs");
+include!("forged.rs");
 fn main() {
     validation();
     messages();
@@ -18,6 +19,9 @@ fn main() {
     reads::seeded_a_free_function_that_reads_a_world_with_no_key_is_refused();
     trace(0x5eed);
     trace(0x0b5e);
+    forged_reads();
+    load_charges();
+    capacities();
     let mut sim = forest(30).unwrap();
     let all = entities(&sim);
     let mut roll = Roll(0x5eed);

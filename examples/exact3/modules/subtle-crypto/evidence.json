@@ -6,20 +6,28 @@
     "(cd $WORK && cargo run --offline --locked --quiet -p exact-subtle-crypto --example vectors)",
     "(cd $WORK && cargo run --offline --locked --quiet -p exact-subtle-crypto --example sec1)"
   ],
+  "base": {
+    "text.lsrk": [
+      "005",
+      "006"
+    ]
+  },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
-  "compiler_sha256": "dc941a81eda9457d607fd26b09c17b9ed6f8fa3f76ffaf48cf6b2be40d891a9c",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_sha256": "e10467a90cac5b9281d06fa85488ae79cd7f4735c3d9f9365f11083fdd12270d",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rust_lines": {
     "lib.rs": 373,
     "tests.rs": 168
   },
-  "source_sha256": "9098c142029a5774a1aea46182fedd9ed33217185a59754be182f924880b2df5",
+  "source_sha256": "8f67c5a2c4d166e31237c096363846808958c77194970cd0bbc87b2e8c95bd4e",
   "rung2": {
-    "vectors": 125,
-    "sha256": "34a19e98b5cf12060a86f139914b656943c9af8959bf3d5b62d464bc74d479c5",
+    "vectors": 130,
+    "sha256": "dda3e1c533306d8b439448485bd61ca45d622b5cb5283a8d7a974c8c537cc879",
     "commands": [
       "$LASER test $CARGO_TARGET_DIR/module-audit/subtle-crypto/replay.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/subtle-crypto/mutant.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/module-audit/subtle-crypto/mutant.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/module-audit/subtle-crypto/mutant.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/module-audit/subtle-crypto/mutant.lsrk --json",
@@ -87,15 +95,17 @@
       "amount>sc_pb_limit(hash)-offset|amount>=sc_pb_limit(hash)-offset|window3",
       "var block=as_u32(offset/as_u64(size))+1|var block=as_u32(offset/as_u64(size))+2|window2",
       "if sig.len!=64: return false|if false: return false|pverify_edge1",
-      "if key[0]==5:|if false:|compact_even"
+      "if key[0]==5:|if false:|compact_even",
+      "(total+144)>>7|(total+143)>>7|edsignexact1",
+      "if db[i]!=0: return false|if false: return false|rsa_pss_padding"
     ],
-    "supplemental": 29,
+    "supplemental": 30,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 154
+    "passed": 160
   },
   "rung1": {
     "commands": [
@@ -106,32 +116,71 @@
       "node $CRATE/oracle/wasm.js replay.wasm"
     ],
     "native64": {
-      "approved": 775,
-      "residual": 406
+      "approved": 794,
+      "residual": 419
     },
     "wasm32": {
-      "approved": 775,
-      "residual": 406
+      "approved": 794,
+      "residual": 419
     },
-    "wasm_tests": 154
+    "wasm_tests": 160
   },
   "rung3": {
     "commands": [
+      "(cd $WORK && cargo rustc --offline --locked --release -p exact-subtle-crypto --example compare_subtle_crypto -- -Lnative=$CARGO_TARGET_DIR/module-audit/subtle-crypto -lstatic=port)",
+      "$CARGO_TARGET_DIR/release/examples/compare_subtle_crypto 7315309",
+      "(cd $WORK && cargo test --offline --locked --lib -p exact-subtle-crypto -- calls::)",
       "(cd $WORK && cargo test --offline --locked --lib -p exact-subtle-crypto)",
       "(cd $WORK && cargo test --offline --locked --lib -p exact-module-registry)",
       "(cd $WORK && cargo run --offline --locked --quiet -p exact-subtle-crypto --example sec1)",
-      "(cd $WORK && cargo test --offline --locked --lib -p exact-subtle-crypto -- runtime::)"
+      "(cd $WORK && cargo test --offline --locked --lib -p exact-subtle-crypto -- runtime::)",
+      "(cd $WORK && cargo test --offline --locked --lib -p exact-subtle-crypto -- calls::)"
     ],
     "runtime_sha256": "4d9a4bb8d3a3766e734830fb690dca563c5cde24522feb0c06956ab135840df0",
     "adapter_sha256": "b07c71990d022e8962b146fa6b2983bd5c400118e8dbaec9add41a16a7eb59b3",
     "dependent_tests_sha256": "c21864053a557788636071111a9f6b1d610ac0187735c8bd99507d36a29da012",
     "tests_sha256": "2cc0a52a2976554bcad7780602f7e5bb85e6d9d8bdbd374038357f3beebade5b",
+    "differential": {
+      "seed": 7315309,
+      "counts": {
+        "encrypt": 1000000,
+        "decrypt": 1000000,
+        "sign": 1000000,
+        "verify": 1000000,
+        "hkdf": 1000000,
+        "pbkdf": 1000000,
+        "ed_verify": 1000000,
+        "p_sign": 1000000,
+        "p_verify": 1000000,
+        "rsa": 1000000
+      },
+      "sha256": "1ff1133ae25c834b47b2f92fa3e98cb65ec10256b6b7f0a5eab28828eb398245"
+    },
+    "calls_sha256": "02ee29666c951edfb1438078ada7c6372abf1f312322d0ea2d7a8bb967ffbac5",
+    "rust_bypass_refused": [
+      "calls::debug",
+      "calls::decrypt",
+      "calls::display",
+      "calls::ed_sign",
+      "calls::ed_verify",
+      "calls::encrypt",
+      "calls::generate",
+      "calls::hkdf",
+      "calls::p_sign",
+      "calls::p_verify",
+      "calls::pbkdf",
+      "calls::public",
+      "calls::rsa",
+      "calls::seed",
+      "calls::sign",
+      "calls::verify"
+    ],
     "crate": [
       "tests::aes_gcm_128_and_256_match_nist_vectors_and_refuse_tampering",
       "tests::hmac_matches_rfc_4231_case_2_and_refuses_forged_tag",
+      "tests::hkdf_matches_rfc_5869_case_1_and_pbkdf2_matches_rfc_6070_sha256",
       "tests::seeded_aes_gcm_refuses_tampered_ciphertext_aad_and_bad_iv_or_key",
       "tests::seeded_rsa_verify_refuses_corrupt_key_and_signature",
-      "tests::hkdf_matches_rfc_5869_case_1_and_pbkdf2_matches_rfc_6070_sha256",
       "tests::ed25519_matches_rfc_8032_vector_1_and_ecdsa_p256_verifies_and_refuses_tamper"
     ],
     "crate_passed": 6,
@@ -139,9 +188,9 @@
       "tests::e10_third_party_sdk_embed_closure_and_active_prewarm_deferral",
       "tests::unknown_declaration_entry_refuses_before_writing",
       "tests::optional_answer_uses_the_doors_null_or_bare_value_shape",
-      "tests::exported_declarations_match_all_13_schemas_without_drift",
-      "tests::seeded_declaration_drift_refuses_mutated_operation_result",
       "tests::e14_beta_13_capability_app_per_artifact_containment_and_toolchain_manifest",
+      "tests::seeded_declaration_drift_refuses_mutated_operation_result",
+      "tests::exported_declarations_match_all_13_schemas_without_drift",
       "tests::seeded_rfc_properties_release_scan_and_l1_serialized_vs_native_overhead",
       "tests::full_beta_13_package_roster_validates_generates_and_builds_pure_host_support_table",
       "tests::declaration_drift_detects_bounds_stream_items_windows_and_view_fields",
@@ -153,10 +202,28 @@
       "comparisons": 139264
     },
     "runtime": [
-      "runtime::rsa_schemes",
       "runtime::seed_and_status",
+      "runtime::rsa_schemes",
       "runtime::full_seed_traces",
       "runtime::split_loans"
+    ],
+    "k_calls": [
+      "calls::debug",
+      "calls::decrypt",
+      "calls::display",
+      "calls::ed_sign",
+      "calls::ed_verify",
+      "calls::encrypt",
+      "calls::generate",
+      "calls::hkdf",
+      "calls::p_sign",
+      "calls::p_verify",
+      "calls::pbkdf",
+      "calls::public",
+      "calls::rsa",
+      "calls::seed",
+      "calls::sign",
+      "calls::verify"
     ]
   }
 }

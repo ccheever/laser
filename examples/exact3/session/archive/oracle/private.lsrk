@@ -319,3 +319,10 @@ pub fn test_ses_archive_wire_missing_counts() -> bool:
 	if ses_archive_write(words: w.as_slice(), text: b"", tomb: false, edit dst: dst.as_mut_slice().take_mut(145))!=-1: return false
 	w[11]+=1
 	return ses_archive_write(words: w.as_slice(), text: b"", tomb: false, edit dst: dst.as_mut_slice().take_mut(145))==-2
+
+pub fn test_ses_archive_wire_settlement() -> bool:
+	var key: FixedArray[u8,32]=fixed_new()
+	if ses_archive_member(t: 84, i: 2, edit key: key.as_mut_slice())!=15: return false
+	if not key.as_slice().eq_at(0,b"refused_at_door"): return false
+	if ses_archive_member(t: 84, i: 3, edit key: key.as_mut_slice())!=0: return false
+	return true

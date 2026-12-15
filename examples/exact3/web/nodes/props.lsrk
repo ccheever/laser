@@ -76,6 +76,9 @@ pub fn web_nodes_url(raw: Slice[u8], sink: u32) -> u32:
 // Value types are 0 string, 1 Boolean and 2 finite number.
 @export_abi
 pub fn web_props_print(id, ns, ty: u32, tag, value, ids: Slice[u8], ends: Slice[u32], edit dst: Slice[u8]) -> i64:
+	return web_nodes_attribute(id:, ns:, ty:, tag:, value:, ids:, ends:, published: b"", edit dst:)
+
+fn web_nodes_attribute(id, ns, ty: u32, tag, value, ids: Slice[u8], ends: Slice[u32], published: Slice[u8], edit dst: Slice[u8]) -> i64:
 	if not web_nodes_valid(tag) or not web_nodes_valid(value): return -2
 	if not web_nodes_known(id) or ns>1 or ty>2: return -3
 	let base=id*15
@@ -126,8 +129,266 @@ pub fn web_props_print(id, ns, ty: u32, tag, value, ids: Slice[u8], ends: Slice[
 			if i!=0: p=web_nodes_put(edit dst:, pos: p, data: b" ")
 			p=web_nodes_escape(text: value.tail(word.start).take(word.count), edit dst:, pos: p)
 			i=word.start+word.count
+	else if printer==8 or printer==9:
+		let need=as_u64(value.len)+as_u64(published.len)+1
+		if need>4294967295: return -1
+		var resolved: Arena[u8]=arena_new(as_u32(need))
+		for i in 0..<as_u32(need):
+			if not resolved.push(0): return -1
+		let n=web_assets_url_for(source: value, published:, edit dst: resolved.as_mut_slice())
+		if n<0: return n
+		p=web_nodes_escape(text: resolved.as_slice().take(as_u32(n)), edit dst:, pos: p)
 	else:
-		if (printer==8 or printer==9) and value.len>=7 and value.eq_at(0,b"assets/"):
-			p=web_nodes_put(edit dst:, pos: p, data: b"/")
 		p=web_nodes_escape(text: value, edit dst:, pos: p)
 	return web_nodes_put(edit dst:, pos: p, data: b"\x22")
+
+// Typed scalar boundary. 0 UTF-8, 1 bool, 2 i64, 3 binary64.
+// A published path comes from the image owner's asset table.
+@export_abi
+pub fn web_nodes_scalar(id, ns, ty: u32, bits: u64, tag, text, ids: Slice[u8], ends: Slice[u32], published: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if ty>3 or not web_nodes_known(id): return -3
+	if id!=WEB_NODES_P_DATASET and (WEB_NODES_PROP[15*id]==7 or WEB_NODES_PROP[15*id]==8): return 0
+	if ty==0: return web_nodes_attribute(id:, ns:, ty:, tag:, value: text, ids:, ends:, published:, edit dst:)
+	if ty==1:
+		if bits>1: return -3
+		if bits==0: return web_props_print(id:, ns:, ty:, tag:, value: b"false", ids:, ends:, edit dst:)
+		return web_props_print(id:, ns:, ty:, tag:, value: b"true", ids:, ends:, edit dst:)
+	var local: FixedArray[u8,350]=fixed_new()
+	var n: i64=0
+	if ty==2:
+		n=base_digits(bits:, is_signed: true, edit dst: local.as_mut_slice())
+	else:
+		if ((bits>>52)&2047)==2047: return -3
+		n=base_display(bits:, single: false, json: false, edit dst: local.as_mut_slice())
+	if n<0: return n
+	return web_props_print(id:, ns:, ty: 2, tag:, value: local.as_slice().take(as_u32(n)), ids:, ends:, edit dst:)
+
+// Binding pairs are property wire ID and expression handle. The first
+// binding wins. Zero means no binding, otherwise one plus the row index.
+@export_abi
+pub fn web_nodes_binding(id: u32, rows: Slice[u32]) -> i64:
+	if rows.len%2!=0 or not web_nodes_known(id): return -3
+	for i in 0..<rows.len/2:
+		if rows[2*i]==id: return as_i64(i)+1
+	return 0
+
+@export_abi
+pub fn web_nodes_binding_kind(id: u32, prop: bool) -> u32:
+	if not prop: return 0
+	if id==WEB_NODES_P_HATCH: return 3
+	if id==WEB_NODES_P_FOCUSGUIDE: return 1
+	if id==WEB_NODES_P_DATASET: return 4
+	return 0
+
+@export_abi
+pub fn web_nodes_editor(control, editable: bool, edit dst: Slice[u8]) -> i64:
+	if not control or not editable: return 0
+	return web_nodes_put(edit dst:, pos: 0, data: b"readonly needs a text input or textarea; use disabled on this control")
+
+// Mode 0 absent, 1 decoded literal, 2 dynamic. The helper flag
+// is published only on success.
+@export_abi
+pub fn web_nodes_range(mode: u32, value: Slice[u8], edit helper: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if not web_nodes_valid(value): return -2
+	if mode>2: return -3
+	if helper.len==0: return -1
+	var n: i64=0
+	if mode==2:
+		n=web_nodes_put(edit dst:, pos: 0, data: b"($num(String(")
+		n=web_nodes_put(edit dst:, pos: n, data: value)
+		n=web_nodes_put(edit dst:, pos: n, data: b"))??0)")
+	else:
+		var cell: FixedArray[u64,1]=fixed_new()
+		var bits: u64=0
+		if mode==1:
+			var i: u32=0
+			var a=value.len
+			var b=value.len
+			while i<value.len:
+				let c=base_scalar(s: value, at: i)
+				let after=as_u32(c>>32)
+				if not base_whitespace(as_u32(c)):
+					if a==value.len: a=i
+					b=after
+				i=after
+			if base_float(s: value.tail(a).take(b-a), single: false, edit dst: cell.as_mut_slice())==0:
+				if ((cell[0]>>52)&2047)!=2047: bits=cell[0]
+		n=base_display(bits:, single: false, json: false, edit dst:)
+	if n>=0:
+		helper[0]=0
+		if mode==2: helper[0]=1
+	return n
+
+// Emit the final attribute from frozen site facts. The projection owner
+// supplies grouped row text, a resolved symbol's viewBox and marker,
+// dimension bytes, the debug ID of a repeated instance and checked IDREF
+// text. Alert names are resolved in title then message order.
+// Bits: 1 ink, 2 tint, 4 label binding, 8 empty label, 16 role,
+// 32 explicit hidden, 64 repeated id, 128 authored id, 256 message,
+// 512 explicit loading, 1024 explicit decoding, 2048 literal high priority.
+fn web_nodes_attr_pair(key, value: Slice[u8], pos: i64, edit dst: Slice[u8]) -> i64:
+	var p=web_nodes_put(edit dst:, pos:, data: b" ")
+	p=web_nodes_put(edit dst:, pos: p, data: key)
+	p=web_nodes_put(edit dst:, pos: p, data: b"=\x22")
+	p=web_nodes_escape(text: value, edit dst:, pos: p)
+	return web_nodes_put(edit dst:, pos: p, data: b"\x22")
+
+@export_abi
+pub fn web_nodes_attribute_at(site, id, ns, ty: u32, bits: u64, flags: u32, tag, value, published, grouped, viewbox, marker, dims, instance, resolved, title, message: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if not web_nodes_known(id) or ns>1 or ty>3 or flags>4095: return -3
+	if not web_nodes_valid(value) or not web_nodes_valid(tag) or not web_nodes_valid(grouped) or not web_nodes_valid(viewbox) or not web_nodes_valid(marker): return -2
+	if not web_nodes_valid(dims) or not web_nodes_valid(instance) or not web_nodes_valid(resolved) or not web_nodes_valid(title) or not web_nodes_valid(message): return -2
+	if id==WEB_NODES_P_VALUE and web_nodes_in(tags: b"select textarea", tag:): return 0
+	if id==WEB_NODES_P_GROUPED_SEPARATOR:
+		if ty!=1 or bits>1: return -3
+		if bits==0: return 0
+		return web_nodes_attr_pair(key: b"data-exact-grouped-row", value: grouped, pos: 0, edit dst:)
+	if id==WEB_NODES_P_DESTRUCTIVE and web_nodes_eq(a: tag, b: b"button") and (flags&1)==0: return 0
+	if id==WEB_NODES_P_SCROLLTOP or id==WEB_NODES_P_SCROLLLEFT: return 0
+	var p: i64=0
+	if id==WEB_NODES_P_IMAGESOURCE:
+		if ty==0 and value.len>=7 and value.eq_at(0,b"symbol:"):
+			p=web_nodes_attr_pair(key: b"viewBox", value: viewbox, pos: 0, edit dst:)
+			p=web_nodes_put(edit dst:, pos: p, data: b" width=\x221em\x22 height=\x221em\x22")
+			if (flags&16)==0: p=web_nodes_put(edit dst:, pos: p, data: b" role=\x22img\x22")
+			if (flags&60)==12: p=web_nodes_put(edit dst:, pos: p, data: b" aria-hidden=\x22true\x22")
+			return web_nodes_put(edit dst:, pos: p, data: marker)
+		if (flags&2)!=0: return -3
+		if (flags&512)==0:
+			if (flags&2048)!=0:
+				p=web_nodes_put(edit dst:, pos: p, data: b" loading=\x22eager\x22")
+			else:
+				p=web_nodes_put(edit dst:, pos: p, data: b" loading=\x22lazy\x22")
+		if (flags&1024)==0: p=web_nodes_put(edit dst:, pos: p, data: b" decoding=\x22async\x22")
+		p=web_nodes_put(edit dst:, pos: p, data: dims)
+	let printer=WEB_NODES_PROP[id*15+1]
+	if WEB_NODES_PROP[id*15]==0 and (printer==6 or printer==7):
+		if ty!=0: return -3
+		let list=web_nodes_field(table: WEB_NODES_PROP, index: id, field: 1)
+		if not web_nodes_accepts(target: WEB_NODES_PROP[id*15+2], tags: WEB_NODES_STRINGS.tail(list.start).take(list.count), tag:, ns:): return -3
+		let key=web_nodes_field(table: WEB_NODES_PROP, index: id, field: 0)
+		return web_nodes_attr_pair(key: WEB_NODES_STRINGS.tail(key.start).take(key.count), value: resolved, pos: 0, edit dst:)
+	if id==WEB_NODES_P_ID and (flags&64)!=0:
+		if ty!=0 or instance.len==0: return -3
+		p=web_nodes_put(edit dst:, pos: p, data: b" id=\x22")
+		p=web_nodes_escape(text: value, edit dst:, pos: p)
+		p=web_nodes_put(edit dst:, pos: p, data: b"@")
+		p=web_nodes_escape(text: instance, edit dst:, pos: p)
+		return web_nodes_put(edit dst:, pos: p, data: b"\x22")
+	if id==WEB_NODES_P_ALERTPART:
+		if (flags&128)!=0 or (ty==0 and web_nodes_eq(a: value, b: b"actions")): return 0
+		p=web_nodes_put(edit dst:, pos: p, data: b" id=\x22_exact_alert_")
+		p=web_nodes_decimal(edit dst:, pos: p, value: site)
+		if (flags&64)!=0:
+			if instance.len==0: return -3
+			p=web_nodes_put(edit dst:, pos: p, data: b"@")
+			p=web_nodes_put(edit dst:, pos: p, data: instance)
+		return web_nodes_put(edit dst:, pos: p, data: b"\x22")
+	if id==WEB_NODES_P_ACCESSIBILITYLABEL:
+		if (flags&256)!=0: return 0
+		if web_nodes_eq(a: tag, b: b"img"):
+			if ty!=0: return -3
+			return web_nodes_attr_pair(key: b"alt", value:, pos: 0, edit dst:)
+	if p<0: return p
+	var none: FixedArray[u32,1]=fixed_new()
+	let n=web_nodes_scalar(id:, ns:, ty:, bits:, tag:, text: value, ids: b"", ends: none.as_slice().take(0), published:, edit dst: dst.tail_mut(as_u32(p)))
+	if n<0: return n
+	p+=n
+	if id==WEB_NODES_P_ACCESSIBILITYROLE and web_nodes_eq(a: value, b: b"alertdialog"):
+		if title.len>0: p=web_nodes_attr_pair(key: b"aria-labelledby", value: title, pos: p, edit dst:)
+		if message.len>0: p=web_nodes_attr_pair(key: b"aria-describedby", value: message, pos: p, edit dst:)
+	return p
+
+@export_abi
+pub fn web_nodes_loading_at(rows: Slice[u32], priority: Slice[u8], edit dst: Slice[u8]) -> i64:
+	let index=web_nodes_binding(id: WEB_NODES_P_LOADING, rows:)
+	if index<0: return index
+	return web_nodes_loading(explicit: index>0, priority:, edit dst:)
+
+// A failed scalar write can be queried for its source-facing cause.
+// This writer receives the same immutable inputs as web_nodes_scalar.
+fn web_nodes_property_error(id: u32, edit dst: Slice[u8]) -> i64:
+	let p=web_nodes_put(edit dst:, pos: 0, data: b"property ")
+	return web_nodes_copy(span: web_nodes_field(table: WEB_NODES_PROP, index: id, field: 2), edit dst:, pos: p)
+
+fn web_nodes_printer_name(printer: u8, pos: i64, edit dst: Slice[u8]) -> i64:
+	if printer==0: return web_nodes_put(edit dst:, pos:, data: b"String")
+	if printer==1: return web_nodes_put(edit dst:, pos:, data: b"Number")
+	if printer==2: return web_nodes_put(edit dst:, pos:, data: b"Boolean")
+	if printer==3: return web_nodes_put(edit dst:, pos:, data: b"Presence")
+	if printer==4: return web_nodes_put(edit dst:, pos:, data: b"InversePresence")
+	if printer==5: return web_nodes_put(edit dst:, pos:, data: b"Tokens")
+	if printer==6: return web_nodes_put(edit dst:, pos:, data: b"Reference")
+	if printer==7: return web_nodes_put(edit dst:, pos:, data: b"References")
+	if printer==8: return web_nodes_put(edit dst:, pos:, data: b"Image")
+	if printer==9: return web_nodes_put(edit dst:, pos:, data: b"Media")
+	return web_nodes_put(edit dst:, pos:, data: b"Href")
+
+@export_abi
+pub fn web_nodes_scalar_error(id, ns, ty: u32, bits: u64, tag, text, ids: Slice[u8], ends: Slice[u32], edit dst: Slice[u8]) -> i64:
+	if not web_nodes_known(id) or ns>1 or ty>3: return -3
+	if not web_nodes_valid(tag) or not web_nodes_valid(text): return -2
+	let d=WEB_NODES_PROP[id*15]
+	if d==7 or d==8: return 0
+	var p=web_nodes_property_error(id:, edit dst:)
+	var printer=WEB_NODES_PROP[id*15+1]
+	if ns==0 and web_nodes_in(tags: b"iframe exact-preview", tag:) and (id==WEB_NODES_P_SRC or id==WEB_NODES_P_SANDBOX):
+		printer=0
+	else if d==0:
+		let list=web_nodes_field(table: WEB_NODES_PROP, index: id, field: 1)
+		if not web_nodes_accepts(target: WEB_NODES_PROP[id*15+2], tags: WEB_NODES_STRINGS.tail(list.start).take(list.count), tag:, ns:):
+			p=web_nodes_put(edit dst:, pos: p, data: b" is not supported on ")
+			p=web_nodes_put(edit dst:, pos: p, data: tag)
+			return web_nodes_put(edit dst:, pos: p, data: b"; use its declared element")
+	else if d==6 or d==9 or d==10:
+		p=web_nodes_put(edit dst:, pos: p, data: b" projection: ")
+		return web_nodes_copy(span: web_nodes_field(table: WEB_NODES_PROP, index: id, field: 0), edit dst:, pos: p)
+	else if d!=1 or ns!=0 or not web_nodes_in(tags: b"div ul ol", tag:):
+		return web_nodes_put(edit dst:, pos: p, data: b" needs its structural projection")
+	var valid=ty==0
+	if printer==1: valid=ty==2 or (ty==3 and ((bits>>52)&2047)!=2047)
+	if printer>=2 and printer<=4: valid=ty==1 and bits<=1
+	if not valid:
+		p=web_nodes_put(edit dst:, pos: p, data: b" needs a ")
+		p=web_nodes_printer_name(printer:, pos: p, edit dst:)
+		return web_nodes_put(edit dst:, pos: p, data: b" value")
+	if printer==6 or printer==7:
+		let status=web_nodes_references(value: text, single: printer==6, ids:, ends:)
+		if status==2: return -3
+		if status==3: return web_nodes_put(edit dst:, pos: p, data: b" needs one id")
+		var at: u32=0
+		while at<text.len:
+			let t=web_nodes_next(s: text, pos: at)
+			if t.count==0: break
+			let word=text.tail(t.start).take(t.count)
+			if web_nodes_references(value: word, single: true, ids:, ends:)!=0:
+				p=web_nodes_put(edit dst:, pos: p, data: b" references unresolved or duplicate id ")
+				p=web_nodes_put(edit dst:, pos: p, data: word)
+				return web_nodes_put(edit dst:, pos: p, data: b"; give exactly one element that id")
+			at=t.start+t.count
+	if printer==8: return web_nodes_url_error(raw: text, sink: 1, edit dst:)
+	if printer==9: return web_nodes_url_error(raw: text, sink: 2, edit dst:)
+	if printer==10: return web_nodes_url_error(raw: text, sink: ns*3, edit dst:)
+	return 0
+
+// Accept only a single JSON string surrounded by JSON whitespace.
+// A nonliteral has a distinct result from an empty string.
+@export_abi
+pub fn web_nodes_literal(value: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if not web_nodes_valid(value): return -2
+	var next: FixedArray[u32,1]=fixed_new()
+	let at=web_nodes_skip(src: value, at: 0)
+	if at>=value.len or value[at]!=34: return -3
+	let n=base_unquote(s: value, start: at, edit next: next.as_mut_slice(), edit dst:)
+	if n<0:
+		if n==-1: return -1
+		return -3
+	if web_nodes_skip(src: value, at: next[0])!=value.len: return -3
+	return n
+
+// Opcode facts use 1 string, 2 return, 0 all other instructions or
+// a decode error. A nonnegative result is the constant string index.
+@export_abi
+pub fn web_nodes_hatch_word(ops: Slice[u32]) -> i64:
+	if ops.len!=4 or ops[0]!=1 or ops[2]!=2: return -1
+	return as_i64(ops[1])

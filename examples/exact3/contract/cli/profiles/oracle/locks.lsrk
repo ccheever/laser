@@ -70,6 +70,7 @@ fn cli_case_lock(s: Slice[u8], edit dst: Slice[u8]) -> u32:
 @export_abi
 pub fn cli_case_script(src: Slice[u8], edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
+	if base_validate(src)!=as_u64(src.len): return CLI_PR_FULL
 	if src.len<8 or not src.eq_at(0,b"test \x22"): return CLI_PR_FULL
 	var i: u32=6
 	while i<src.len and src[i]!=34: i+=1

@@ -1,10 +1,20 @@
-import hashlib, json, os, platform, re, struct, subprocess, sys, tempfile
+import argparse, hashlib, json, os, platform, re, struct, subprocess, sys, tempfile
 from pathlib import Path
 from overlay import routes, attempt, geometry, private, work, game, log, capture, root
 from join import joined
 env=os.environ
 laser=env['LASER']
-mode=sys.argv[1] if len(sys.argv)>1 else 'check'
+parser=argparse.ArgumentParser()
+parser.add_argument('mode',nargs='?',default='check')
+parser.add_argument('--evidence','--output',type=Path,default=env.get('EVIDENCE_PATH') or env.get('EVIDENCE_JSON') or env.get('EVIDENCE') or work/'evidence.json')
+options=parser.parse_args()
+mode=options.mode
+destination=Path(env.get('PS_CALLER_DIR',os.getcwd()))/options.evidence
+os.chdir(root.parent)
+def write_evidence():
+    destination.parent.mkdir(parents=True,exist_ok=True)
+    destination.write_text(json.dumps(evidence,indent=2)+'\n')
+    print('evidence written to',destination,flush=True)
 work.mkdir(exist_ok=True,parents=True)
 env['TMPDIR']=str(work)
 env['PS_LOG']=str(log)
@@ -51,13 +61,14 @@ def harvest():
     tiers=['-p','exact-game-physics-2d','-p','exact-game-physics-3d']
     cargo(*tiers,'--test','source_ground','--','--include-ignored','--test-threads=2')
     cargo(*tiers,'--lib','--','harvest::boundaries','sources::mutations::','sources::port_defaults','--test-threads=2')
+    evidence['kernel_tests']=evidence['hook_tests']=0
     for dim in (2,3):
         raw=(work/f'defaults{dim}.lsrk').read_text()
         kernel,hooks=raw.split('pub fn test_ps_hooks_',1)
         assert kernel==(root/f'extra/kernel{dim}.lsrk').read_text()
         assert 'pub fn test_ps_hooks_'+hooks==(root/f'extra/hooks{dim}.lsrk').read_text()
-    evidence['kernel_tests']=2
-    evidence['hook_tests']=2
+        evidence['kernel_tests']+=kernel.count('pub fn test_')
+        evidence['hook_tests']+=raw.count('pub fn test_ps_hooks_')
     attempt()
     run('cargo','run','--profile','test','--offline','--locked','-p','exact-game-physics-3d','--example','attempt',cwd=game)
     private()
@@ -75,6 +86,11 @@ def harvest():
 def suite(data):
     cases=list(rows(data))
     txt=(root/'replay.lsrk').read_text()
+    edge=(root/'zero.bin').read_bytes()
+    literal=''.join('\\x%02x'%b for b in edge)
+    txt+=f'\npub fn test_ps_zero_words() -> bool:\n\treturn ps_replay(b"{literal}")\n'
+    evidence['zero_vectors']=len(list(rows(edge)))
+    evidence['zero_sha256']=hashlib.sha256(edge).hexdigest()
     for i in range(0,len(cases),64):
         literal=''.join('\\x%02x'%b for b in b''.join(cases[i:i+64]))
         txt+=f'\npub fn test_ps_batch_{i}() -> bool:\n\treturn ps_replay(b"{literal}")\n'
@@ -93,9 +109,21 @@ def main():
         build(src)
         bench(run)
         return
+    if mode!='replay':
+        snapshots=root.parents[3]/'base/snapshot'
+        latest=max(p for p in snapshots.iterdir() if p.is_dir() and p.name.isnumeric())
+        # The only base artifact here is the shared math license.
+        for path in sorted(Path('vendor').rglob('*')):
+            if not path.is_file(): continue
+            if path.name=='libm-LICENSE.txt':
+                assert path.read_bytes()==(latest/'libm'/path.name).read_bytes(),path
+                print(path,'matches base snapshot',latest.name)
+                evidence['base_snapshot']=latest.name
+            else:
+                assert path.read_bytes()==(root.parents[2]/path.relative_to('vendor')).read_bytes(),path
     vectors=root/'windows.bin'
     if mode=='harvest':
-        vectors.write_bytes(harvest())
+        (work/'windows.bin').write_bytes(harvest())
         return
     data=vectors.read_bytes()
     tests=suite(data)
@@ -116,10 +144,13 @@ def main():
     evidence['three_arm_tests']=ok
     evidence['wasm_rows']=int(run('node',root/'wasm.js',vectors))
     assert evidence['wasm_rows']==evidence['window_vectors']
+    assert int(run('node',root/'wasm.js',root/'zero.bin'))==evidence['zero_vectors']
     from wasm_suite import wasm_suite
     evidence['wasm_tests']=wasm_suite(run,laser,src+tests)
     assert evidence['wasm_tests']==ok
-    if mode=='k-only': return
+    if mode=='k-only':
+        write_evidence()
+        return
     assert mode in ('check','differential','mutations')
     if mode!='mutations':
         evidence['rustc']=run('rustc','--version')
@@ -132,12 +163,12 @@ def main():
         evidence['commands'][-1]['change']=[a,b]
     evidence['mutants_refused']=sum('change' in row for row in evidence['commands'])
     if mode in ('mutations','differential'):
-        (work/'replay.json').write_text(json.dumps(evidence,indent=2)+'\n')
+        write_evidence()
         return
     from integration import integrated
     try:
         passed=integrated(run,evidence)
     finally:
-        Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
-    if not passed: sys.exit('Dependent gate failed. See evidence.json and the stock and adapter logs in $WORK.')
+        write_evidence()
+    if not passed: sys.exit('Dependent gate failed. See the evidence file and the stock and adapter logs in $WORK.')
 if __name__=='__main__': main()

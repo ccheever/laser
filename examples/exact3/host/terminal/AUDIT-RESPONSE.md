@@ -1,6 +1,6 @@
 # Terminal audit response
 
-The independent macOS arm64 run verified the four complete source files at revision 3b5476346 on compiler 2f0700f0. The follow-up uses Linux x86-64. The first check started under 9d7587d8 and crossed a compiler update. The recorded gate uses 91ed8193 and its matching Lean checker. The table retains the reviewed statuses. Only the coordinator assigns rung 4.
+The independent macOS arm64 run verified the four complete source files at revision 3b5476346 on compiler 2f0700f0. The follow-up uses Linux x86-64. The first two compiler rollouts during the audit left intermediate runs under 9d7587d8 and 91ed8193. The recorded gate uses 335a4d45 and its matching Lean checker. The table retains the reviewed statuses. Only the coordinator assigns rung 4.
 
 ## 1. Modal axes
 
@@ -51,3 +51,5 @@ The second image sample exposed missing refusal tests for an unknown protocol an
 One fresh pointer mutation enabled overflow checks only for the hyperlink plane. The release assertions now compare the same edge vector once as a node and once as a run over the node. A valid run must win. A wrapped miss must return zero when both planes miss. A changed field loop also stalled by decoding at the end of its last slice. K now checks forward progress after decoding each field scalar. The gate includes pointer_checked_run and paint_field_extent for these faults.
 
 The fresh decoder sample also changed the lower CSI final from 64 to 65 and disabled or inverted the second-byte guard on four-byte UTF-8. Six additional stock decoder cases check CSI @ followed by text, both sides of F0 90 and F4 90, and a valid F1 sequence. The replay compares all replacement characters in order. Seeds keys_csi_first, keys_four_byte and keys_four_min repeat these faults.
+
+The last grid sample added tests for short descriptors, invalid UTF-8, styled trailing blanks, continuation cells at the left margin and empty copy regions. All five grid rechecks fail. The complete second sample and the column-specific rechecks are in oracle/audit-sample.tsv and oracle/audit-rechecks.tsv. The 28 accepted positions all have equivalence explanations. No timeout is counted as a refusal.

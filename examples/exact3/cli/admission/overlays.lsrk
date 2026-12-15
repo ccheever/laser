@@ -1,0 +1,91 @@
+// Deserialize a BufferSet and its Buffer elements. Serde struct inputs
+// also admit a sequence in declaration order. Emit no effect until all
+// fields and the end of the document have been checked.
+fn xcli_a_key(s: Slice[u8], edit st: Slice[u32], edit tmp: Slice[u8]) -> u32:
+	if base_pull(s:, edit state: st)!=5: return 0
+	var next: FixedArray[u32, 1]=fixed_new()
+	let n=base_unquote(s:, start: st[3], edit next: next.as_mut_slice(), edit dst: tmp)
+	if n==7 and tmp.eq_at(0,b"buffers"): return 1
+	if n==4 and tmp.eq_at(0,b"path"): return 2
+	if n==6 and tmp.eq_at(0,b"source"): return 3
+	return 0
+
+@export_abi
+pub fn xcli_check_buffers(s: Slice[u8], edit tmp: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if tmp.len<s.len: return -1
+	var st: FixedArray[u32, 135]=fixed_new()
+	let top=base_pull(s:, edit state: st.as_mut_slice())
+	if top==3:
+		if xcli_a_key(s:, edit st: st.as_mut_slice(), edit tmp:)!=1: return 0
+	else if top!=1: return 0
+	if base_pull(s:, edit state: st.as_mut_slice())!=1: return 0
+	var count: u32=0
+	var p: u32=4
+	while true:
+		let tag=base_pull(s:, edit state: st.as_mut_slice())
+		if tag==2: break
+		if tag!=1 and tag!=3: return 0
+		var path: u32=0
+		var source: u32=0
+		for i in 0..<2:
+			var key=i+2
+			if tag==3: key=xcli_a_key(s:, edit st: st.as_mut_slice(), edit tmp:)
+			if base_pull(s:, edit state: st.as_mut_slice())!=6: return 0
+			if key==2: path=st[3]
+			else if key==3: source=st[3]
+			else: return 0
+		if path==0 or source==0: return 0
+		if base_pull(s:, edit state: st.as_mut_slice())!=tag+1: return 0
+		var next: FixedArray[u32, 1]=fixed_new()
+		let n=base_unquote(s:, start: path, edit next: next.as_mut_slice(), edit dst: tmp)
+		if n<0: return 0
+		xcli_p_s(edit d:, edit p:, s: tmp.take(as_u32(n)))
+		let size=base_unquote(s:, start: source, edit next: next.as_mut_slice(), edit dst: tmp)
+		if size<0: return 0
+		xcli_p_s(edit d:, edit p:, s: tmp.take(as_u32(size)))
+		count+=1
+	if base_pull(s:, edit state: st.as_mut_slice())!=top+1: return 0
+	if base_pull(s:, edit state: st.as_mut_slice())!=0: return 0
+	if p>d.len: return -1
+	xcli_p_set(edit dst: d, i: 0, x: count)
+	return as_i64(p)
+
+// The Contract session owns canonicalization and the actual map. The
+// CLI asks for a lookup before publishing each path and source. A later
+// failure drops the unpublished session.
+@export_abi
+pub fn xcli_check_overlay(cwd, path: Slice[u8], reply: u32, edit tmp: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	var p: u32=0
+	if reply==0:
+		var last: u64=0
+		while true:
+			let part=xcli_f_component(s: path, start: as_u32(last))
+			if part==0: break
+			last=part
+		let end=as_u32(last)
+		if end-as_u32(last>>32)<=9 or not path.eq_at(end-9,b".contract"):
+			xcli_p_u(edit d:, edit p:, x: 0)
+			xcli_p_s(edit d:, edit p:, s: b"Each buffer needs a .contract file path.")
+		else:
+			xcli_p_u(edit d:, edit p:, x: 1)
+			if d.len<4: return -1
+			let n=xcli_fix_identity(cwd:, written: path, resolved: b"", reply: 0, edit joined: tmp, edit dst: d.tail_mut(4))
+			if n<0: return n
+			p+=as_u32(n)
+	else if reply==1:
+		xcli_p_u(edit d:, edit p:, x: 2)
+	else if reply==2:
+		let n=xcli_ce_lossy(s: path, edit tmp:)
+		if n<0: return -1
+		xcli_p_u(edit d:, edit p:, x: 0)
+		let start=p
+		p+=4
+		xcli_p_b(edit d:, edit p:, s: b"Duplicate Contract buffer for ")
+		xcli_p_b(edit d:, edit p:, s: tmp.take(as_u32(n)))
+		xcli_p_b(edit d:, edit p:, s: b".")
+		xcli_p_close(edit d:, p:, start:)
+	else: return -2
+	if p>d.len: return -1
+	return as_i64(p)

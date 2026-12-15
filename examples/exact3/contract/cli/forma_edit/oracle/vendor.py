@@ -13,3 +13,20 @@ def stage_syntax(directory):
            helper('text','cs_invalid_utf8'),helper('grammar_table','cs_matches'),
            helper('grammar_table','cs_table_index'),helper('lib','cs_bytes'),get('tree/state.lsrk')]
     (directory/'fe_syntax.lsrk').write_text('\n\n'.join(parts))
+
+def verify_base():
+    """Check upstream when present and the published digest in detached exports."""
+    import hashlib,json
+    here=Path(__file__).resolve().parent
+    root=here.parent
+    expected=json.loads((here/'base.json').read_text())
+    directory=root/'../../../base/snapshot'
+    snapshot=max(directory.iterdir()) if directory.is_dir() else None
+    if snapshot is not None:assert snapshot.name==expected['snapshot'],snapshot
+    check={}
+    for file in sorted((root/'vendor').glob('**/base/*.lsrk')):
+        data=file.read_bytes()
+        if snapshot is not None:assert data==(snapshot/file.name).read_bytes(),file
+        check[str(file.relative_to(root))]=hashlib.sha256(data).hexdigest()
+    assert check==expected['sha256'],check
+    return expected['snapshot']

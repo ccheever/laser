@@ -596,7 +596,7 @@ is needed for the counter statuses or additional cursor checks.
 
 ### Clean archive timing
 
-[observed] The [archived comparison](oracle/paired.txt) used 21
+[observed] The [archived comparison](oracle/paired-update5.txt) used 21
 alternating pairs of 500 calls after two warmups. The mixed UTF-16
 input is 2,176 bytes and the frame is 1,605 bytes. Output bytes agreed
 before timing. The working set here is reusable output capacity,
@@ -649,3 +649,175 @@ Of 31 files and 19,104 lines, only wire/strings.rs is complete and
 only wire/string_tests.rs has full test replay. Twelve sources are
 partial and seventeen tests still lack full replay. Linux execution
 and whole-engine performance remain open.
+
+## Independent audit and compiler update 6
+
+[observed] The audit found no wrong result from the original K.
+The [response](AUDIT-RESPONSE.md) records F1–F6. Two failures under
+deliberate edits were particularly useful. Replacing 0xff80 with
+0xff00 in the UTF-16 mask made the new forty-é case publish a 45-byte
+frame instead of 85. Returning an overflow trap from the successful
+reservation binding surfaced as a memory limit refusal in the old
+adapter. Corrected the handling of binding errors and tested rollback.
+The answer probe now rejects the auditor's proposed adapter even
+though it calls both functions and computes the right ordinary bytes.
+It depends on the result of the reservation, the tag, write status
+and returned extent. This evidence applies to the complete source.
+
+### Ownership after the audit
+
+[observed] The carrier and local host now use one K definition of
+IbxName. K maintains descriptors in byte order and stores each
+distinct key once, with an index into the Rust vector of opaque values.
+A repeated key updates its old value. A function parameter accepts
+the statically chosen base_compare. K searches with a bounded lower
+bound and inserts by shifting the suffix from the end. The caller
+lends exactly one spare row and room for the key. Wasm checks short
+storage and all bytes after insertion. The million-query comparison
+with BTreeMap had 447,404 hits and 552,596 misses. The recorded
+success/refused pair for a predicate or a lookup means true/false
+or hit/miss. These are legitimate outcomes.
+
+[observed] The epoch, debit and lease paths now edit the live five-word
+usage record. The map of account keys and synchronization remain in
+Rust. Timer delivery uses a K record that decides when to move or
+retain a label. The HTTP path now recognizes Location and the host
+writes a full console line in K. The remaining new decisions include
+locale precedence, trailing bytecode, parameter indices, turn arguments,
+listener traversal and guest count and numeric checks. The
+[coverage rows](coverage.csv) name the remainder for each path.
+
+[inferred] A pool with u32 offsets and a sorted array is a poor fit
+for unbounded adversarial input. Reversed unique insertion takes
+quadratic row moves. A pool beyond u32 or an overlong key is an
+unsupported input at this boundary. No parity claim extends to
+arbitrary plans. The static comparator does not implement captured
+guest callbacks, GC roots or suspension. Completing these rows needs
+a traced execution engine, full plan types and verifier, the URL
+join and the other [dependencies](repro/README.md). Treating them
+as Rust I/O would give the wrong ownership account.
+
+### Sub-RFC B. Short read loans over editable record rows
+
+[observed] FixedArray[IbxName,4] rejected as_mut_slice with LSR0107.
+Passing editable rows to the read-only search reported LSR0105,
+expected SlabView and found Slice. The current code ends the search
+loan at the ABI boundary, asks the caller for new backing on a miss
+and takes a fresh editable slice. The test uses a local immutable
+row view and separately exercises insertion through Wasm. Adjacent
+boolean arguments require labels (LSR0108). Keeping the labels made
+the locale and host cases easier to check.
+
+[inferred] Allow an initialized prefix of editable record rows to be
+lent read-only to an ordinary K function for one call. Suspend edits to
+the original slice while the loan lives. Reject an escaping view,
+overlapping edits and reading uninitialized slots. Require the same
+layout and bounds proofs as a whole immutable slice. Check a successful
+lookup followed by insertion, an empty prefix and rejection of a
+concurrent write on all backends. Compare the fused hit and miss paths
+with the current split before changing the ABI. The caller still needs
+to supply storage on growth. A loan cannot solve that separately.
+
+### Paired measurements on update 6
+
+[observed] The [writer](oracle/paired.txt) uses the same 2,176-byte
+input and 1,605-byte output as the earlier comparison. Twenty-one
+pairs of 500 calls follow two warmups. For the [name index](oracle/paired-names.txt)
+each timed batch builds 100 maps of 160 entries including 32 repeated
+keys, or performs 100 sets of 256 mixed queries on a built map.
+All variants use the same keys and usize payloads. The harness checks
+sorted keys and each lookup first. It alternates order and measures
+retained requested heap bytes in a separate executable, verifying
+that drop returns to the previous live total. The data excludes
+allocator metadata, peak usage and the VM. The benchmark uses
+optimized Rust. The ratios divide times within a pair before taking
+quantiles. [The script](oracle/ratios.py) reports a 95% bootstrap
+interval on each median using 10,000 resamples and seed 1209.
+
+| Ratio | Median | Middle half | Bootstrap interval |
+|---|---:|---:|---:|
+| Adapted writer / shipping Rust | 4.387 | 4.157–5.625 | 4.159–5.190 |
+| K writer / two-pass Rust | 2.030 | 1.934–2.137 | 2.002–2.119 |
+| Shipping repeat / shipping | 1.000 | 0.895–1.123 | 0.929–1.116 |
+| Index construction / BTreeMap | 3.257 | 3.108–4.157 | 3.166–4.084 |
+| Index construction / sorted Vec | 1.845 | 1.610–1.940 | 1.753–1.924 |
+| Construction repeat / BTreeMap | 1.083 | 0.808–1.607 | 0.949–1.515 |
+| Lookup / BTreeMap | 3.029 | 2.864–3.258 | 2.870–3.219 |
+| Lookup / sorted Vec | 1.996 | 1.727–2.252 | 1.856–2.204 |
+| Lookup repeat / BTreeMap | 1.006 | 0.963–1.101 | 0.997–1.095 |
+
+[observed] The adapted and shipping writers each retained 3,269
+output bytes. Both raw two-pass versions retained 4,352 bytes.
+The name index retained 5,376 bytes, compared with 9,360 for BTreeMap
+and 6,912 for the sorted Vec. The host was shared with other builds
+and mutation work. Earlier benchmark scaffolding failed with E0425
+on an unqualified black_box. Importing it in the metering module
+through its full path corrected the measurement executable.
+
+[inferred] The index saves storage in this workload but loses time
+against both controls. The Rust sorted Vec has different key storage,
+and opaque payloads leave full shape construction unmeasured.
+The intervals describe within-run variability. They cannot adjust
+for system load or establish whole-engine performance. Profile the
+integrated caller separately, measuring repeated ABI crossings,
+destination initialization, repeated prefix comparisons and row moves
+before attributing the differences to any one cause. Keep shipping
+Rust. No review panel ran under the lane's explicit no-reviewer rule.
+
+### Mutation follow-up
+
+[observed] The new [sample](oracle/audit-sample.tsv) contains 40
+edits for each of 17 implementation files. The unchanged copies
+passed. Of 680 edits, 658 failed immediately, 22 survived initially
+and none timed out in the completed sample. A preliminary run
+on an older loop stalled when an edit changed its decrement to zero.
+Stopped that job, bounded the loop and reran the file. The complete
+sample uses the rewritten implementation. The carrier address file
+used the three-arm runner and the other modules used Node Wasm.
+For the latter the staged driver holds the prefix and replay constant
+and replaces only the copied module.
+
+[observed] The [additional tests](oracle/audit-rechecked.tsv) reject
+eight more edits. They cover zero and unlimited concurrency, unknown
+digest kinds with a full output buffer, currency and notation
+boundaries, the debug-stream width flag, a short manifest and the
+actual 64 MiB string in a wire list. The error paths alone were
+insufficient. An undersized digest buffer returns zero even when a
+fault selects the wrong algorithm. A short wire input refuses even
+with the count guard removed. Fourteen [equivalences](mutation-survivors.tsv)
+apply to this sample. The table also includes two historical edits.
+Replaying the union rejected all 58 earlier and all eight newer
+non-equivalent survivors with named failures. No finite sample
+establishes that all possible mutations are guarded.
+
+### Final archive under update 6
+
+[observed] Built a git archive of the crate and base snapshots at
+ed62bc4aa with RUST_TREE unset, then ran the full check in the
+same export. All 369 files retained their contents, mode, size,
+mtime and ctime. The earlier export at cff83fea2 also passed and
+supplied the writer timing. The 3,167-line K joins for both runs
+and the no-Rust build had identical SHA-256 digests. The compiler
+crates match 335a4d45 and all 104 vendored K files match upstream.
+A temporary copy with the older label or an extra byte in either
+base file failed its respective snapshot check.
+
+[observed] On each target, Lean approved 1,157 sites with 584
+checks remaining. All 25 harvest tests passed, with 149 text inputs
+and 447 limit decisions. Replayed 555 tests per mode across 17
+modules and rejected 142 directed edits. The nine generated tests
+compared 14,224,128 results in 14 families, plus 3,537 block cases
+and a million corresponding actor grant decisions. Rust refused
+472,692 other headers before the K section cursor. They are excluded
+from the K comparison count.
+
+[observed] Both exports passed the unchanged 170 Ibex and 41 Android
+tests with one ignore each. Seven supplemental tests covered the
+remaining projections and publication controls. The combined 96
+required symbols include 89 reached in the unchanged suites.
+All 96 single omissions were rejected and the Rust-only run passed
+five writer tests but failed the K observation requirement. The final
+[record](evidence.json) contains the commands, pins, hashes and
+counts. All 18 Rust test files still match the pin. Only the five
+writer fixtures have complete replay. The other seventeen files
+remain at rung zero.
