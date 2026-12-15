@@ -1,0 +1,63 @@
+fn core_geometry_collapsed(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var pos: u32=0
+	while pos<data.len:
+		let n=as_u32(data[pos])
+		let at=as_u32(data[pos+1])
+		let part=data.tail(pos+4).take(n)
+		var state: FixedArray[u64, 3]=fixed_new()
+		if core_collapse(part: part.take(at), edit state: state.as_mut_slice())!=0: return false
+		if core_collapsed_length(chars: state[0], words: state[1])!=as_u64(data[pos+2]): return false
+		if core_collapse(part: part.tail(at), edit state: state.as_mut_slice())!=0: return false
+		if core_collapsed_length(chars: state[0], words: state[1])!=as_u64(data[pos+3]): return false
+		pos+=4+n
+	return pos==data.len
+
+fn core_geometry_lines(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if data.len!=875*52: return false
+	var grid: FixedArray[u64, 4]=fixed_new()
+	var dst: FixedArray[i32, 3]=fixed_new()
+	for i in 0..<875:
+		let p=i*52
+		let font=as_i32(data.read_u32_le(p))
+		let ws=data.read_u32_le(p+4)
+		let spacing=data.read_u32_le(p+8)
+		let length=data.read_u64_le(p+12)
+		var count=data.read_u64_le(p+20)
+		let width=as_i32(data.read_u32_le(p+28))
+		let clamp=data.read_u32_le(p+32)
+		if ws==2: count=1
+		if not core_grid_start(font:, width:, spacing:, whitespace: ws, edit grid: grid.as_mut_slice()): return false
+		var status=core_grid_line(length:, count:, edit grid: grid.as_mut_slice())
+		if status==0: status=core_grid_finish(font:, width:, clamp:, grid: grid.as_slice(), edit dst: dst.as_mut_slice())
+		if status!=data.read_u32_le(p+36): return false
+		if status==0:
+			for j in 0..<3:
+				if as_u32(dst[j])!=data.read_u32_le(p+40+j*4): return false
+	return true
+
+@export_abi
+pub fn test_core_geometry_receipt() -> bool:
+	facets no_gc, fuel
+	if core_point_value(-65)!=0xbf820000: return false
+	var dst: FixedArray[u32, 3]=fixed_new()
+	if core_point_receipt(w: 0x3f800000, h: 0x40000000, baseline: 0x40800000, edit dst: dst.as_mut_slice())!=10: return false
+	if core_point_receipt(w: 0x7f800000, h: 0x40000000, baseline: 0, edit dst: dst.as_mut_slice())!=10: return false
+	if core_point_receipt(w: 0x3f800000, h: 0x40000000, baseline: 0x40000000, edit dst: dst.as_mut_slice())!=0: return false
+	if dst[0]!=64 or dst[1]!=128 or dst[2]!=128: return false
+	if core_point_font(kind: 5, whitespace: 6, overflow: 7, weight: 0, start: 0)!=(400<<16)+25: return false
+	if core_point_font(kind: 2, whitespace: 1, overflow: 0, weight: 0, start: 300)!=(300<<16)+3: return false
+	return core_point_font(kind: 1, whitespace: 0, overflow: 0, weight: 500, start: 300)==(500<<16)
+
+@export_abi
+pub fn test_core_geometry_line_overflow() -> bool:
+	facets no_gc, fuel
+	var grid: FixedArray[u64, 4]=fixed_new()
+	grid[1]=1
+	if core_grid_line(length: 1, count: 18446744073709551615, edit grid: grid.as_mut_slice())!=0: return false
+	if core_grid_line(length: 1, count: 1, edit grid: grid.as_mut_slice())!=CORE_INTEGER_OVERFLOW: return false
+	if grid[2]!=18446744073709551615: return false
+	grid[2]=0
+	if core_grid_line(length: 9223372036854775808, count: 2, edit grid: grid.as_mut_slice())!=CORE_INTEGER_OVERFLOW: return false
+	return grid[2]==0

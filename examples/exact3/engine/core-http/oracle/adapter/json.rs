@@ -27,6 +27,7 @@ pub fn names_blob(names: &[&str]) -> Result<(Vec<u8>, Vec<u32>), CoreFault> {
     width(names.len())?;
     let mut blob = Vec::new();
     let mut ends = Vec::new();
+    ends.try_reserve_exact(names.len())?;
     for name in names {
         let end = width(blob.len() + name.len())?;
         blob.try_reserve(name.len())?;

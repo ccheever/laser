@@ -204,3 +204,45 @@ fn cs_p_retired_view(edit p: CsParser, token, replacement_id: u32, replacement: 
   p.retired=p.retired+1
   p.edits=p.edits+1
   return CsResult(status: CS_OK, value: size)
+
+// A source owns one lazy line index. Keep state[0] and the initialized
+// pairs together until the source changes. The other fields are results.
+// Mode 0 borrows source bytes by offset. Mode 1 copies a margin with LF
+// separators, publishing its span only when the entire copy fits.
+@export_abi
+pub fn cs_p_source_text(mode: u32, src: Slice[u8], line, col, end_col, source_id, last_line, last_col: u32, edit lines: Slice[u32], edit state: Slice[u32], edit dst: Slice[u8]) -> CsResult:
+  let bad=CsResult(status: CS_NONE, value: 0)
+  if state.len<5 or mode>1: return bad
+  if state[0]>lines.len/2: return bad
+  var p=cs_p_init(0)
+  p.lines=state[0]
+  if not cs_p_lines(edit p:, src:, edit lines:): return CsResult(status: CS_STACK_FULL, value: 0)
+  state[0]=p.lines
+  let start=cs_span_at(line:, col:, end_col:, source_id:)
+  if mode==0:
+    let digits=cs_p_number_spelling(edit p:, src:, edit lines:, span: start)
+    if digits.start==CS_NONE: return bad
+    state[1]=digits.start
+    state[2]=digits.end
+    return CsResult(status: CS_OK, value: digits.end-digits.start)
+  let end=cs_span_at(line: last_line, col: 1, end_col: last_col, source_id:)
+  var at=start
+  let copy=cs_p_margin_value(edit p:, src:, edit lines:, start:, end:, edit at:, edit dst:)
+  if copy.status==CS_OK and copy.value!=CS_NONE:
+    state[1]=at.line
+    state[2]=at.col
+    state[3]=at.end_col
+    state[4]=at.source_id
+  return copy
+
+@export_abi
+pub fn cs_p_method_plan(start, pos, count: u32, tokens: Slice[u32], text, name: Slice[u8], edit edits: Slice[u32], edit dst: Slice[u8]) -> CsResult:
+  if tokens.len%11!=0: return CsResult(status: CS_NONE, value: 0)
+  var p=cs_p_init(tokens.len/11)
+  p.pos=pos
+  return cs_p_method_edits(p:, tokens:, text:, start:, name:, count:, edit edits:, edit dst:)
+
+@export_abi
+pub fn cs_p_view_plan(token, replacement_id: u32, replacement: Slice[u8], edit retired: Slice[u32], edit edits: Slice[u32], edit dst: Slice[u8]) -> CsResult:
+  var p=cs_p_init(0)
+  return cs_p_retired_view(edit p:, token:, replacement_id:, replacement:, edit retired:, edit edits:, edit dst:)

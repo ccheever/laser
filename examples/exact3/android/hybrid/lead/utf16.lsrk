@@ -1,0 +1,33 @@
+from "text.lsrk" import base_encode_scalar
+
+// JNI code units are carried as little-endian pairs. Reject isolated
+// surrogates, including a high surrogate followed by another high one.
+// Only the second pass writes. Malformed input wins over a short loan.
+@export_abi
+pub fn ah_fields_decode_utf16_strict(units: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if units.len%2!=0: return -2
+	for pass in 0..<2:
+		var pos: u32=0
+		var used: u64=0
+		while pos<units.len:
+			var x=as_u32(units.read_u16_le(pos))
+			pos+=2
+			if x>=0xd800 and x<=0xdfff:
+				if x>0xdbff or pos==units.len: return -2
+				let low=as_u32(units.read_u16_le(pos))
+				if low<0xdc00 or low>0xdfff: return -2
+				x=0x10000+((x-0xd800)<<10)+(low-0xdc00)
+				pos+=2
+			if pass==0:
+				used+=1
+				if x>=128: used+=1
+				if x>=2048: used+=1
+				if x>=65536: used+=1
+			else:
+				let end=base_encode_scalar(x:, at: as_u32(used), edit dst:)
+				if end<0: return end
+				used=as_u64(end)
+		if used>as_u64(dst.len): return -1
+		if pass!=0: return as_i64(used)
+	return -2

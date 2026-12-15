@@ -1,0 +1,42 @@
+@export_abi
+pub fn mac_launch(names: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var n: u64=0
+	if names.len==0:
+		n=mac_append(edit dst:, n:, value: b"\nstruct MacLaunchParts {\n  @inline(__always) func start() -> Bool { true }\n  @inline(__always) func stop() {}\n}\n")
+		return n
+	n=mac_append(edit dst:, n:, value: b"// App-owned work starts on the main actor before any window or store opens.\n@MainActor protocol ExactLaunchPart {\n  static func launch() throws -> () -> Void\n}\n\nstruct MacLaunchParts {\n  private var cleanup: [() -> Void] = []\n\n  @MainActor mutating func start() -> Bool {\n    for part in macLaunchParts {\n      do {\n        cleanup.append(try part.launch())\n      } catch {\n        stop()\n        fputs(\"exact-macos: could not start \\(part): \\(error)\\n\", stderr)\n        return false\n      }\n    }\n    return true\n  }\n\n  @MainActor mutating func stop() {\n    while let close = cleanup.popLast() { close() }\n  }\n}\n")
+	n=mac_append(edit dst:, n:, value: b"\nprivate let macLaunchParts: [ExactLaunchPart.Type] = [\n")
+	var at: u32=0
+	while at<names.len:
+		let size=names.read_u32_le(at)
+		at+=4
+		let name=names.tail(at).take(size)
+		n=mac_append(edit dst:, n:, value: b"  ")
+		if n<as_u64(dst.len): dst[as_u32(n)]=name[0]-32
+		n+=1
+		n=mac_append(edit dst:, n:, value: name.tail(1))
+		n=mac_append(edit dst:, n:, value: b"Launch.self,\n")
+		at+=size
+	n=mac_append(edit dst:, n:, value: b"]\n")
+	return n
+
+// Validate the entire list before using its names as paths or Swift types.
+@export_abi
+pub fn mac_launch_valid(names: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var at: u32=0
+	while at<names.len:
+		let prior=at
+		if names.len-at<4: return false
+		let size=names.read_u32_le(at)
+		at+=4
+		if size==0 or size>names.len-at: return false
+		let name=names.tail(at).take(size)
+		for j in 0..<name.len:
+			let c=name[j]
+			if c>=97 and c<=122: continue
+			if j==0 or c<48 or c>57: return false
+		if mac_contains(names: names.take(prior), value: name): return false
+		at+=size
+	return true

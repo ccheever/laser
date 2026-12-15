@@ -37,7 +37,6 @@ for parent in selected[1:]:
             adapters.append((path,setup.bypass))
         if parent==name:
             own=setup
-body=a.assembly(files)
 
 def replay():
     return (local/'replay.lsrk').read_text()+chunks((local/(name+'.txt')).read_text(),name,'forma_'+name+'_replay',blob)
@@ -103,6 +102,7 @@ if sys.argv[2:]==['harvest']:
     c.write(local/(name+'.txt'),raw)
     print(len(raw.splitlines()),'rows')
     sys.exit(0)
+body=a.assembly(files)
 if sys.argv[2:]==['mutate']:
     mutate()
 assert not sys.argv[2:]

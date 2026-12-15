@@ -19,8 +19,9 @@ def probe(root, work, tree, crate, source, adapter):
     # Make the same private observations as the Rust recorder. Only host
     # access to changed representations differs between these binaries.
     entries = sorted(set(re.findall(r'cl_abi::(cl_\w+)', "\n".join(
-        p.read_text() for p in src.rglob("*.rs") if "bin" not in p.parts))))
-    assert entries
+        p.read_text() for p in src.rglob("*.rs") if "bin" not in p.relative_to(src).parts))))
+    expected=(adapter/"entries.txt").read_text().splitlines()
+    assert entries==expected,(set(expected)-set(entries),set(entries)-set(expected))
     append("lib.rs", (ref/"lib.rs").read_text()[len(source("lib.rs")):].replace(
         "reservations.contains_key(&id)", "reservations.entry(&id).is_some()"))
     for module in ["inline", "modal", "observations", "terminal", "table"]:
@@ -81,7 +82,7 @@ pub fn check_limits() { text_edit::check_size(); }
     from compare import compare
     compare((work/"vectors.txt").read_text(),base.stdout)
     seen=set(re.findall(r"completed (cl_\w+)",base.stderr))
-    assert not set(entries)-seen, sorted(set(entries)-seen)
+    assert seen==set(entries)|{"cl_resolve_tracks"}, (sorted(set(entries)-seen),sorted(seen-set(entries)))
     refused={}
     for name in sorted(seen):
         p=subprocess.run([exe],cwd=tree,env=dict(os.environ,CL_SKIP=name),capture_output=True,text=True,timeout=60)

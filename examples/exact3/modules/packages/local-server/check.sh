@@ -1,7 +1,18 @@
 #!/bin/bash
 set -eu
-if [ -z "${RUST_TREE:-}" ] && [ -n "${LANE_ROOT:-}" ]; then
-    export RUST_TREE="$LANE_ROOT/rust"
-fi
 cd "$(dirname "$0")"
-exec python3 -B oracle/run.py "$@"
+if [ -z "${RUST_TREE:-}" ]; then
+    if [ -n "${LANE_ROOT:-}" ]; then
+        export RUST_TREE="$LANE_ROOT/rust"
+    else
+        export RUST_TREE="${EXACT3_BASE:?set RUST_TREE or EXACT3_BASE}"
+    fi
+fi
+if [ -z "${CARGO_TARGET_DIR:-}" ]; then
+    dir=$(mktemp -d)
+    trap 'rm -rf "$dir"' EXIT
+    export CARGO_TARGET_DIR="$dir"
+fi
+export LASER_CACHE_DIR="${LASER_CACHE_DIR:-$CARGO_TARGET_DIR/laser-cache}"
+export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}"
+python3 -B oracle/run.py "$@"

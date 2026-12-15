@@ -9,7 +9,7 @@ failure and the group interfaces. See [GROUPS](GROUPS.tsv) for writers.
 
 The lead owns render and [paths](paths/README.md). K implements the
 render sources and SDK checkout discovery. Partial work includes workspace
-budgets, directory walks, path normalization and package exports. Other
+budgets, directory walks, import resolution and package manifest reading. Other
 production paths still use Rust. The 149 public record declarations in [shared.lsrk](shared.lsrk)
 are interface commitments. They do not establish coverage. The K build
 uses only committed K sources, including [base snapshot 006](vendor/base/).
@@ -84,10 +84,11 @@ vendor/base/{fields,number,text}.lsrk as siblings. Run
 there and repeat for cap and excerpt. The Wasm driver joins shared,
 fields, text, number, excerpt, cap and diff in that order.
 
-Scaffolding excluded from coverage totals 1,098 lines under oracle/
-(531 Rust, 417 Python, 96 K, 54 JavaScript), 174 more under
-oracle/adapter/ (109 Rust and 65 Python) and 10 in check.sh. Data,
-vendored sources and generated bindings are separate. See
+Scaffolding excluded from coverage includes 1,321 source lines in
+oracle/ and 198 in oracle/adapter/. The paths group adds
+3,917 in paths/oracle/ and 1,137 in its adapter directory.
+These counts exclude launch scripts, vectors, vendored sources and
+generated bindings. See
 [research.md](research.md) for limitations, timing and allocation counts.
 
 ## Interface

@@ -89,8 +89,13 @@ pub fn test_fx_raw_history_commands() -> bool:
 pub fn test_fx_shader_limits() -> bool:
 	var src: FixedArray[u8, 16385]=fixed_new()
 	var dst: FixedArray[u8, 16385]=fixed_new()
+	for i in 0..<src.len:
+		src[i]=97
 	let input=src.as_slice()
-	if fx_shader(mix: b"", sampling: b"", definition: input, kind: 0, edit dst: dst.as_mut_slice())!=0: return false
+	if fx_shader(mix: b"", sampling: b"", definition: b"1.0f32", kind: 0, edit dst: dst.as_mut_slice())!=0: return false
+	if fx_shader(mix: b"", sampling: b"", definition: input, kind: 0, edit dst: dst.as_mut_slice())!=16385: return false
+	if fx_shader(mix: input, sampling: b"", definition: b"", kind: 1, edit dst: dst.as_mut_slice())!=16385: return false
+	if dst[16384]!=97: return false
 	if fx_shader(mix: b"", sampling: b"", definition: input.take(16384), kind: 0, edit dst: dst.as_mut_slice())!=16384: return false
 	return true
 

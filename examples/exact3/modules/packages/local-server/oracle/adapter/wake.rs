@@ -47,9 +47,8 @@ use crate::k::*;
 pub fn pair(listener: &TcpListener) -> io::Result<(WakeSender, WakeReceiver)> {
     let mut ends = None;
     let mut err = None;
-    let mut phase = 0;
+    let mut phase = ls_backend(true, false).unwrap();
     loop {
-        phase = ls_pair(phase, false, err.is_some(), false).unwrap();
         match phase {
             1 => err = Endpoint::pair().map(|p| ends = Some(p)).err(),
             8 => err = listener.set_nonblocking(true).err(),
@@ -59,18 +58,29 @@ pub fn pair(listener: &TcpListener) -> io::Result<(WakeSender, WakeReceiver)> {
                 return Ok((WakeSender(a), WakeReceiver(b)));
             }
         }
+        phase = ls_pair(phase, false, err.is_some(), false).unwrap();
     }
 }
 #[cfg(windows)]
 pub fn pair(listener: &TcpListener) -> io::Result<(WakeSender, WakeReceiver)> {
-    tcp_pair(listener)
+    match ls_backend(false, true).unwrap() {
+        2 => tcp_pair(listener),
+        _ => unreachable!(),
+    }
 }
 #[cfg(not(any(unix, windows)))]
 pub fn pair(_: &TcpListener) -> io::Result<(WakeSender, WakeReceiver)> {
-    Err(io::Error::new(
-        io::ErrorKind::Unsupported,
-        "no readiness wait (poll or WSAPoll) on this target",
-    ))
+    match ls_backend(false, false).unwrap() {
+        3 => {
+            let mut dst = [0; 64];
+            let n = ls_unavailable(&mut dst).unwrap();
+            Err(io::Error::new(
+                io::ErrorKind::Unsupported,
+                crate::string(&dst[..n as usize]),
+            ))
+        }
+        _ => unreachable!(),
+    }
 }
 #[cfg(any(unix, windows))]
 pub fn tcp_pair(
@@ -79,13 +89,19 @@ pub fn tcp_pair(
     let (mut rendezvous, mut addr, mut tx, mut ours, mut rx) = (None, None, None, None, None);
     let mut phase = 0;
     let mut same = false;
+    let v4 = |addr: std::net::SocketAddr| match addr {
+        std::net::SocketAddr::V4(a) => (u32::from(*a.ip()), u32::from(a.port())),
+        _ => unreachable!("IPv4 rendezvous"),
+    };
     let mut err = None;
     loop {
         phase = ls_pair(phase, true, err.is_some(), same).unwrap();
         err = match phase {
-            2 => {
-                TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, 0)).map(|l| rendezvous = Some(l))
-            }
+            2 => TcpListener::bind((
+                std::net::Ipv4Addr::LOCALHOST,
+                ls_wake_arg(2).unwrap() as u16,
+            ))
+            .map(|l| rendezvous = Some(l)),
             3 => rendezvous
                 .as_ref()
                 .unwrap()
@@ -93,12 +109,15 @@ pub fn tcp_pair(
                 .map(|a| addr = Some(a)),
             4 => TcpStream::connect(addr.unwrap()).map(|s| tx = Some(s)),
             5 => tx.as_ref().unwrap().local_addr().map(|a| ours = Some(a)),
-            6 => {
+            6 => rendezvous.as_ref().unwrap().accept().map(|(s, p)| {
+                let (a, b) = v4(ours.unwrap());
+                let (c, d) = v4(p);
+                same = ls_peer(a, b, c, d).unwrap();
+                rx = Some(s)
+            }),
+            10 => {
                 drop(rx.take());
-                rendezvous.as_ref().unwrap().accept().map(|(s, p)| {
-                    same = Some(p) == ours;
-                    rx = Some(s)
-                })
+                Ok(())
             }
             7 => tx.as_ref().unwrap().set_nodelay(true),
             8 => listener.set_nonblocking(true),
@@ -118,7 +137,7 @@ where
             phase = ls_signal(phase, byte).unwrap();
             match phase {
                 1 => {
-                    let _ = (&self.0).write(&[1]);
+                    let _ = (&self.0).write(&[ls_wake_arg(1).unwrap() as u8]);
                 }
                 2 => {
                     let _ = self.0.shutdown_write();
@@ -148,7 +167,13 @@ impl<S: std::os::fd::AsRawFd> WakeReceiver<S> {
         loop {
             // SAFETY: `fds` is a live array of two initialized `pollfd`s whose length
             // is passed with it; both descriptors stay open for the call's duration.
-            let n = unsafe { libc::poll(fds.as_mut_ptr(), fds.len() as libc::nfds_t, -1) };
+            let n = unsafe {
+                libc::poll(
+                    fds.as_mut_ptr(),
+                    fds.len() as libc::nfds_t,
+                    ls_wake_arg(0).unwrap(),
+                )
+            };
             let e = if n < 0 {
                 Some(io::Error::last_os_error())
             } else {
@@ -194,7 +219,7 @@ impl<S: std::os::windows::io::AsRawSocket> WakeReceiver<S> {
         loop {
             // SAFETY: `fds` is a live array of two initialized `WSAPOLLFD`s whose length
             // is passed with it; both sockets stay open for the call's duration.
-            let n = unsafe { WSAPoll(fds.as_mut_ptr(), fds.len() as u32, -1) };
+            let n = unsafe { WSAPoll(fds.as_mut_ptr(), fds.len() as u32, ls_wake_arg(0).unwrap()) };
             let e = if n == SOCKET_ERROR {
                 Some(io::Error::from_raw_os_error(unsafe { WSAGetLastError() }))
             } else {
@@ -222,6 +247,9 @@ impl<S: std::os::windows::io::AsRawSocket> WakeReceiver<S> {
 impl<S> WakeReceiver<S> {
     /// No wait without `poll`; `pair` already refused, so no worker waits.
     pub fn wait(&self, _listener: &TcpListener) -> io::Result<Ready> {
-        Err(io::ErrorKind::Unsupported.into())
+        match ls_backend(false, false).unwrap() {
+            3 => Err(io::ErrorKind::Unsupported.into()),
+            _ => unreachable!(),
+        }
     }
 }

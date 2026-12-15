@@ -1,0 +1,15 @@
+@export_abi
+pub fn gs_encodings(caps: u32) -> u32:
+	var set: u32=1
+	if (caps&32)!=0: set=set|6
+	if (caps&64)!=0: set=set|8
+	return set
+
+@export_abi
+pub fn gs_open(written, writing, copied: bool) -> bool:
+	return written and (not writing or copied)
+
+@export_abi
+pub fn gs_bound(bound: u32, ignored: bool) -> u32:
+	if ignored: return 1048576
+	return bound

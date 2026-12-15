@@ -2,6 +2,7 @@
 from pathlib import Path
 import subprocess
 from join import production
+from replay import named_args
 
 here = Path(__file__).resolve().parent
 
@@ -16,15 +17,7 @@ def check(core, group, work, game, flags, laser, run, refresh=False):
     if refresh:
         frozen.write_text(reference)
     assert frozen.read_text() == reference
-    fixture = (here / 'edges.lsrk').read_text()
-    src = production(core, group, fixture)
-    names = {'sign': ('signed', 'bits tick live twin digest saved'),
-             'bool': ('uneven', 'byte refused unchanged tick')}
-    for i, line in enumerate(reference.splitlines()):
-        op, *values = line.split()
-        name, labels = names[op]
-        args = ', '.join(f'{k}: {v}' for k, v in zip(labels.split(), values, strict=True))
-        src += f'pub fn test_gc_history_edges_{i}() -> bool:\n\treturn gc_history_{name}({args})\n'
+    src = production(core, group, replay(reference))
     (work / 'edgecases.lsrk').write_text(src)
     log = run(laser, 'test', 'edgecases.lsrk', '--target=native64')
     print(log[-250:], flush=True)
@@ -40,3 +33,16 @@ def check(core, group, work, game, flags, laser, run, refresh=False):
                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         assert p.returncode and 'FAIL test_gc_history_edges_' in p.stdout, p.stdout[-500:]
     return dict(tests=total, wasm=total, mutants=len(seeds), command='./check.sh edges')
+
+
+def replay(reference):
+    fixture = (here / 'edges.lsrk').read_text()
+    src = fixture
+    names = {'sign': ('signed', 'bits tick live twin digest saved'),
+             'bool': ('uneven', 'byte refused unchanged tick')}
+    for i, line in enumerate(reference.splitlines()):
+        op, *values = line.split()
+        name, labels = names[op]
+        args = named_args(labels, values)
+        src += f'pub fn test_gc_history_edges_{i}() -> bool:\n\treturn gc_history_{name}({args})\n'
+    return src

@@ -5,7 +5,7 @@ The schema freezes a first tracked list, ordered saved, resource, content
 and capability slots, list bases and list owners. Descriptor storage
 and workspace must remain separate until publication.
 
-The production join consumes GDReader, gd_shape_decode and codec operations
+The production join consumes GDReader, gd_schema_node and codec operations
 from delivery, which precedes schema. Do not add a second copy.
 
 ## Joining schema
@@ -19,6 +19,11 @@ three u64 words per input byte for the ordered shape stream. A row read
 needs eight u64 words per pre-order node including enum alternatives,
 one u32 capacity per node (all ones for uncapped), and scratch bytes
 equal to the input length. Only GDReader.code zero publishes written.
+For gc_registration_read_rows pass store_run=true for a registration run,
+then the 64-row Kind's page_bytes() and payload offset in bytes (u64).
+The latter includes alignment after the presence mask. For plain data
+decoding pass false and two zeroes. The store has 16-byte slots on
+the 64-bit reference hosts. The Wasm replay models that wire producer.
 The production group needs no additional frozen declarations.
 
 ## For the lead
@@ -49,8 +54,6 @@ selection. The existing dependency key may still be deduplicated.
 
 ### Coverage ownership after the independent audit
 
-R6 requires the top-level coverage.csv to list only lead-owned paths.
-Please move the generated aggregate to a differently named report and
-remove the six schema duplicates from core/coverage.csv. The authoritative
-six rows stay in schema/coverage.csv as PLAN.md and oracle/ledger.py
-require. This group cannot edit the lead's aggregate or generator.
+The lead removed the generated duplicate rows in 9caac8d8e. Keep the
+six authoritative claims here. Generate the aggregate in scratch with
+`python3 oracle/ledger.py --groups` from core.

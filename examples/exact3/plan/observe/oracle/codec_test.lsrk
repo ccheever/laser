@@ -51,3 +51,23 @@ pub fn test_obs_full_prefix_invalid_row() -> bool:
 	rows[3]=2
 	rows[4]=1
 	return obs_encode(rows: rows.as_slice(), text: b"", edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())==-2
+
+pub fn test_obs_value_limit() -> bool:
+	if obs_full(n: 3*65535): return false
+	return obs_full(n: 3*65536) and obs_full(n: 3*65537)
+
+pub fn test_obs_depth_boundary() -> bool:
+	var ty: FixedArray[u32,238]=fixed_new()
+	var meta: FixedArray[u32,1]=fixed_new()
+	var rows: FixedArray[u32,102]=fixed_new()
+	var text: FixedArray[u8,4]=fixed_new()
+	for i in 0..<33:
+		ty[i*7]=4
+		ty[i*7+1]=i+1
+	ty[231]=1
+	for i in 0..<34:
+		let n=obs_decode(s: b"true", root: i, observed: true, types: ty.as_slice(), fields: ty.as_slice(), names: b"", edit rows: rows.as_mut_slice(), edit text: text.as_mut_slice(), edit meta: meta.as_mut_slice())
+		if i==0:
+			if n!=0 or meta[0]!=0: return false
+		else if n!=3*(34-i) or meta[0]!=5: return false
+	return true

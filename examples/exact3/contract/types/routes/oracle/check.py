@@ -46,7 +46,7 @@ def cases(pages_only=False):
     if pages_only:rows=[r for r in rows if r[0] in ("pages","is_external_pages_call")]
     body=(oracle/"cases.lsrk").read_text()
     for name in sorted(set(r[0] for r in rows)):
-        heap="\tvar h: FixedArray[u32,4096]=fixed_new()\n" if name in ("check_table","expand_path","location") else ""
+        heap="\tvar h: FixedArray[u32,4096]=fixed_new()\n" if name in ("check_table","expand_path","location","declare") else ""
         arg="edit h: h.as_mut_slice(), " if heap else ""
         body+=f"""
 fn ct_routes_test_{name}(raw,a,b,c,d: Slice[u8], code: u32, expected: Slice[u8], edit dst: Slice[u8]) -> bool:
@@ -137,8 +137,12 @@ def generated(tree):
     src=work/"generated"
     shutil.copytree(tree/"contract/types/src",src)
     shutil.copy(ctx.src/"routes_pages.rs",src/"stock_pages.rs")
+    (src/"original").mkdir()
+    for name in ("routes.rs","routes_guards.rs","routes_pages.rs"):
+        shutil.copy(ctx.src/name,src/"original"/name)
     shutil.copy(oracle/"generated.rs",src)
     with (src/"lib.rs").open("a") as f:
+        f.write('\n#[path="original/routes.rs"] mod stock_routes;')
         f.write("\nmod stock_pages; mod generated; fn main(){generated::run()}\n")
     args=[x for lib in ctx.REFERENCE for x in ("--extern",ctx.external(lib.replace("-","_")))]
     ctx.run("rustc","--edition=2021","-O","-Clto=thin","-Cpanic=abort",src/"lib.rs",*ctx.dependencies(),*args,
@@ -146,7 +150,7 @@ def generated(tree):
     stage["per_entry"]=int(ctx.run("./roster"))
     stage["generator"]=ctx.sha(oracle/"generated.rs")
     assert stage["per_entry"]>=1_000_000
-    print("Generated route pages",stage["per_entry"])
+    print("Generated per route operation",stage["per_entry"])
 
 def integrated():
     tree=overlay()

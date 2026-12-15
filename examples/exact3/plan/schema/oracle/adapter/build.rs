@@ -58,21 +58,37 @@ fn row_width(t: &Table) -> usize {
     usize::try_from(k::plan_schema_row_width(&tags).unwrap()).expect("row width exceeds usize")
 }
 
+fn generate_source(input: &[u8]) -> Vec<u8> {
+    let mut n = input.len() + 64;
+    loop {
+        let mut source = vec![0; n];
+        let size = k::plan_schema_generate(
+            input,
+            1,
+            &mut vec![0; n],
+            &mut vec![0; n],
+            &mut vec![0; n],
+            &mut source,
+        )
+        .unwrap();
+        if size == -1 {
+            n = n.checked_mul(2).expect("schema output size overflow");
+            continue;
+        }
+        assert!(size > 0, "schema refusal {size}");
+        source.truncate(size as usize);
+        return source;
+    }
+}
+
 fn main() {
+    println!("cargo:rerun-if-changed={SCHEMA_PATH}");
+    println!("cargo:rerun-if-changed=build.rs");
+    println!("cargo:rerun-if-changed=build/codec.rs");
+    println!("cargo:rerun-if-changed=build/digest.rs");
+    println!("cargo:rerun-if-changed=build/rows.rs");
     let input = std::fs::read(SCHEMA_PATH).unwrap();
-    let n = input.len();
-    let mut source = vec![0; 2_000_000];
-    let size = k::plan_schema_generate(
-        &input,
-        1,
-        &mut vec![0; n],
-        &mut vec![0; n],
-        &mut vec![0; n + 64],
-        &mut source,
-    )
-    .unwrap();
-    assert!(size > 0, "schema refusal {size}");
-    source.truncate(size as usize);
+    let source = generate_source(&input);
     // Bridge K's validated declarations to the untouched groups.
     let value: serde_json::Value = serde_json::from_slice(&input).unwrap();
     let schema: Schema = serde_json::from_value(value.clone()).unwrap();

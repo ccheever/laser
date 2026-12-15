@@ -1,0 +1,6 @@
+// The 13-word temporary used by the original device adapter. With this
+// version of gd_alloc the queue header at word 54 must already exist.
+pub fn test_wg_short_stencil() -> bool:
+	var words: FixedArray[u32,13]=fixed_new()
+	words[0]=1
+	return gd_stencil(edit w: words.as_mut_slice())==1

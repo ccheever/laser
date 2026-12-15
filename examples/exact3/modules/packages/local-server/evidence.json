@@ -17,103 +17,123 @@
     "EXACT_LOCAL_SERVER_EXHAUSTED_CHILD=1 (RLIMIT_NOFILE 256) no_descriptor_left a_tcp_pair_wake_stops_with_no_descriptor_left --exact --nocapture --test-threads=1",
     "EXACT_LOCAL_SERVER_EXHAUSTED_CHILD=1 (RLIMIT_NOFILE 256) no_descriptor_left idle_shutdown_returns_with_no_descriptor_left --exact --nocapture --test-threads=1",
     "cargo test --offline --locked -p exact-pkg-auth-session -- --test-threads=2 --show-output",
-    "cargo test --offline --locked -p exact-pkg-local-server --lib callback_tests::the_host_header_must_name_this_loopback_listener -- --exact",
+    "cargo test --offline --locked -p exact-pkg-local-server --lib -- --exact --test-threads=1 callback_tests::the_host_header_must_name_this_loopback_listener tests::seeded_non_loopback_bind_and_bad_pipe_names_are_refused ffi_tests::the_jni_entry_points_take_and_return_only_primitives wake::tests::a_pending_wake_wins_over_a_ready_listener host_tests::a_queued_bind_runs_only_when_the_holder_releases_its_lease",
     "xcrun --find swiftc",
     "$CARGO_TARGET_DIR/debug/build/exact-pkg-auth-session/8678086f3e6f8105/out/exact_pkg_auth_session-8678086f3e6f8105 --ignored --exact tests::swift_adapter_refuses_userinfo_auth_urls",
     "laser test mutant.lsrk",
-    "kmutate address.lsrk --root . --seed 1 --max 5 --timeout 120 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh probe address.lsrk --out $WORK/address.lsrk.tsv",
-    "kmutate authority.lsrk --root . --seed 1 --max 5 --timeout 120 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh probe authority.lsrk --out $WORK/authority.lsrk.tsv",
-    "kmutate effects.lsrk --root . --seed 1 --max 5 --timeout 120 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh probe effects.lsrk --out $WORK/effects.lsrk.tsv",
-    "kmutate ffi.lsrk --root . --seed 1 --max 5 --timeout 120 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh probe ffi.lsrk --out $WORK/ffi.lsrk.tsv",
-    "kmutate http.lsrk --root . --seed 1 --max 5 --timeout 120 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh probe http.lsrk --out $WORK/http.lsrk.tsv",
-    "kmutate query.lsrk --root . --seed 1 --max 5 --timeout 120 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh probe query.lsrk --out $WORK/query.lsrk.tsv",
-    "kmutate response.lsrk --root . --seed 1 --max 5 --timeout 120 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh probe response.lsrk --out $WORK/response.lsrk.tsv",
-    "kmutate schema.lsrk --root . --seed 1 --max 5 --timeout 120 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh probe schema.lsrk --out $WORK/schema.lsrk.tsv",
-    "kmutate server.lsrk --root . --seed 1 --max 5 --timeout 120 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh probe server.lsrk --out $WORK/server.lsrk.tsv",
-    "kmutate session.lsrk --root . --seed 1 --max 5 --timeout 120 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh probe session.lsrk --out $WORK/session.lsrk.tsv",
-    "kmutate transport.lsrk --root . --seed 1 --max 5 --timeout 120 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh probe transport.lsrk --out $WORK/transport.lsrk.tsv",
-    "kmutate wake.lsrk --root . --seed 1 --max 5 --timeout 120 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh probe wake.lsrk --out $WORK/wake.lsrk.tsv",
-    "kmutate websocket.lsrk --root . --seed 1 --max 5 --timeout 120 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh probe websocket.lsrk --out $WORK/websocket.lsrk.tsv"
+    "kmutate address.lsrk --root . --seed 1 --max 5 --timeout 300 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh probe address.lsrk --out $WORK/address.lsrk.tsv",
+    "kmutate authority.lsrk --root . --seed 1 --max 5 --timeout 300 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh probe authority.lsrk --out $WORK/authority.lsrk.tsv",
+    "kmutate effects.lsrk --root . --seed 1 --max 5 --timeout 300 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh probe effects.lsrk --out $WORK/effects.lsrk.tsv",
+    "kmutate ffi.lsrk --root . --seed 1 --max 40 --timeout 300 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh probe ffi.lsrk --out $WORK/ffi.lsrk.tsv",
+    "kmutate http.lsrk --root . --seed 1 --max 5 --timeout 300 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh probe http.lsrk --out $WORK/http.lsrk.tsv",
+    "kmutate query.lsrk --root . --seed 1 --max 5 --timeout 300 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh probe query.lsrk --out $WORK/query.lsrk.tsv",
+    "kmutate response.lsrk --root . --seed 1 --max 5 --timeout 300 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh probe response.lsrk --out $WORK/response.lsrk.tsv",
+    "kmutate schema.lsrk --root . --seed 1 --max 5 --timeout 300 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh probe schema.lsrk --out $WORK/schema.lsrk.tsv",
+    "kmutate server.lsrk --root . --seed 1 --max 5 --timeout 300 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh probe server.lsrk --out $WORK/server.lsrk.tsv",
+    "kmutate session.lsrk --root . --seed 1 --max 5 --timeout 300 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh probe session.lsrk --out $WORK/session.lsrk.tsv",
+    "kmutate transport.lsrk --root . --seed 1 --max 5 --timeout 300 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh probe transport.lsrk --out $WORK/transport.lsrk.tsv",
+    "kmutate wake.lsrk --root . --seed 1 --max 40 --timeout 300 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh probe wake.lsrk --out $WORK/wake.lsrk.tsv",
+    "kmutate websocket.lsrk --root . --seed 1 --max 5 --timeout 300 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh probe websocket.lsrk --out $WORK/websocket.lsrk.tsv"
   ],
+  "base": {
+    "ascii.lsrk": "006",
+    "codec.lsrk": "006",
+    "radix.lsrk": "006",
+    "text.lsrk": "006"
+  },
   "rung1": {
-    "approved": 395,
-    "residual": 320,
-    "sha256": "211d011b5c507811e97dbc49265a04430d8f85526783a8cd2c24728fa7d3eab1"
+    "approved": 437,
+    "residual": 390,
+    "sha256": "016ae963f42d41da71300c044357105bdb948cf96f8906c9bf0f032b39738163"
   },
   "binary_sha256": "d29efbd9b67e7c8ca4df6b91ef1ce596d1ee1afebd48fdec9923db606d7cd157",
   "rung2": {
-    "vectors": 271,
-    "private": 12,
+    "vectors": 279,
+    "private": 20,
     "arms": [
       "O3",
       "ASan/UBSan",
       "Pilot"
     ],
-    "wasm": 283,
+    "wasm": 299,
     "generated_iterations": 1000000,
-    "mutated_port_failures": 47,
+    "reverse_query_pairs": 20000,
+    "mutated_port_failures": 48,
     "mutations": {
       "address.lsrk": {
+        "program_sha256": "974e3587c883f1969e31b5562b9e1377c300189fbe66edca6651094e9c8018ec",
         "seeded": 5,
         "equivalent": 0,
         "refused": 5
       },
       "authority.lsrk": {
+        "program_sha256": "11f300df71fe509cf0b8badf48c2c82e796aa265400f70386e51740c4e352a82",
         "seeded": 5,
         "equivalent": 0,
         "refused": 5
       },
       "effects.lsrk": {
+        "program_sha256": "a32aca99141e69dceaf0b7699c47d925b55ad95f4d26111d89894d0ac42cedf9",
         "seeded": 5,
         "equivalent": 0,
         "refused": 5
       },
       "ffi.lsrk": {
-        "seeded": 5,
+        "program_sha256": "5095f6826dbe25e17dedf8a66998904eba43a8919e661c82de4f20be639fa92a",
+        "seeded": 40,
         "equivalent": 0,
-        "refused": 5
+        "refused": 40
       },
       "http.lsrk": {
+        "program_sha256": "11dc90a34334ec67d848ce9781e3b623dd1cd2998b3972b67256730dedb701bd",
         "seeded": 5,
         "equivalent": 0,
         "refused": 5
       },
       "query.lsrk": {
+        "program_sha256": "315aceef86a792df24a3590867ed2839341e069598128eb92762e8cc014eb9ca",
         "seeded": 5,
         "equivalent": 1,
         "refused": 4
       },
       "response.lsrk": {
+        "program_sha256": "6d916aa49cd36c66a08f51b0e05e8c97e88e215e69a6f1ca9648559558b6d961",
         "seeded": 5,
         "equivalent": 0,
         "refused": 5
       },
       "schema.lsrk": {
+        "program_sha256": "8b91db828197a7026a03fa9b163ed8e95fffcfdb3d47e4b749e8ba89487404b2",
         "seeded": 2,
         "equivalent": 0,
         "refused": 2
       },
       "server.lsrk": {
+        "program_sha256": "c6c0bdb68ff746532bf5b03dcc4bc445b69d60cf64f56b30944b12d631ecc078",
         "seeded": 5,
         "equivalent": 0,
         "refused": 5
       },
       "session.lsrk": {
+        "program_sha256": "aa781d467625300e577c37ae139684a9891c6889378460d7c046f05206e9988a",
         "seeded": 5,
         "equivalent": 0,
         "refused": 5
       },
       "transport.lsrk": {
+        "program_sha256": "94aa7d470f6158e5382da2cd1707c0622fa21cd746b5257726b6cb5d55b98a4e",
         "seeded": 5,
         "equivalent": 0,
         "refused": 5
       },
       "wake.lsrk": {
-        "seeded": 5,
+        "program_sha256": "59578fa9221084b50de87c6a3515242288733ded3e82021619ec81c85d5bb185",
+        "seeded": 40,
         "equivalent": 0,
-        "refused": 5
+        "refused": 40
       },
       "websocket.lsrk": {
+        "program_sha256": "35f49a96a7815c4cdce456ca289f45e2c0266bf1c7a6f0bad870ff0cfc452622",
         "seeded": 5,
         "equivalent": 0,
         "refused": 5
@@ -132,7 +152,13 @@
       "ignored": 1,
       "with_captured_calls": 3
     },
-    "skipped_call_refused": "callback_tests::the_host_header_must_name_this_loopback_listener"
+    "skipped_call_refused": {
+      "ls_authority": "callback_tests::the_host_header_must_name_this_loopback_listener",
+      "ls_pipe": "tests::seeded_non_loopback_bind_and_bad_pipe_names_are_refused",
+      "ls_jni": "ffi_tests::the_jni_entry_points_take_and_return_only_primitives",
+      "ls_poll": "wake::tests::a_pending_wake_wins_over_a_ready_listener",
+      "ls_admit": "host_tests::a_queued_bind_runs_only_when_the_holder_releases_its_lease"
+    }
   },
   "dependent_hourly": {
     "test": "tests::swift_adapter_refuses_userinfo_auth_urls",
