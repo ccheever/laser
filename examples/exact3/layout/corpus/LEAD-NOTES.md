@@ -60,3 +60,13 @@ and held-out seed. Its arena is private. lc_generate_generate writes a
 preorder transfer buffer documented in generator/README.md. The three
 variety projections still borrow the ledger keys. No changes to shared
 records. No additional group lane appeared at the 05:07 merge.
+
+## 06:29 Pacific, December 15
+
+The lane now has compiler 9d7587d8. The two earlier archive runs for
+captures and computed straddled the rollout. I stopped those runs after
+confirming the changed compiler. Their intermediate outputs are excluded
+from evidence. The full run for ledger and its predecessors started on
+Update 4. The aggregate driver now checks the two pins for every component
+and the root compiler hash. The requested root check remains red because
+of the original paragraph tests.

@@ -48,7 +48,7 @@ selects the system linker for native tests.
   and replay its independent Rust recordings. Root `build` and `replay`
   exercise frames within the integrated K library.
 * Run `styles/check.sh`, `generator/check.sh`, `engine/check.sh`,
-  `captures/check.sh`, `computed/check.sh` or `ledger/check.sh` for
+  `captures/check.sh`, `computed/check.sh`, `ledger/check.sh` or `controls/check.sh` for
   the standalone behavior, native differential, Wasm and mutation checks.
   Each group keeps its local coverage, evidence and research beside the
   launcher. Optional `replay` uses the committed inputs only.
@@ -114,6 +114,11 @@ ledger shape modes and full cluster keys. It dispatches CLI requests with
 instructions from `lc_reduce_edits`. The original cluster provenance is
 checked using the pinned source files. The host performs all live I/O.
 
+The [controls writer](controls/research.md) walks mixed text, span and
+measured box events. The host serializes the individual JSON frame values
+read by K. Axis extents share the engine implementation. See the local
+coverage table for the templates and engine paths still in Rust.
+
 ## Scaffolding
 
 Physical lines under each oracle directory and its launcher follow. The
@@ -124,13 +129,14 @@ Run `python3 -B oracle/counts.py` from this directory to refresh both tables.
 
 | Group | Rust bridge | Rust oracle | K replay | Scripts |
 |---|---:|---:|---:|---:|
-| frames | 579 | 752 | 370 | 1,157 |
+| frames | 579 | 752 | 370 | 1,169 |
 | styles | 312 | 182 | 62 | 68 |
 | generator | 516 | 200 | 59 | 59 |
 | engine | 261 | 332 | 143 | 187 |
 | captures | 98 | 488 | 98 | 122 |
 | computed | 76 | 349 | 25 | 118 |
 | ledger | 154 | 521 | 113 | 216 |
+| controls | 178 | 330 | 71 | 189 |
 | inline | 652 | 286 | 263 | 570 |
 
 The full command also runs the debug-only

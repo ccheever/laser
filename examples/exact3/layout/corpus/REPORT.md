@@ -1,7 +1,7 @@
 # Layout corpus lead report
 
 The coordinator assigned the remaining open groups to the lead, one at
-a time in dependency order. Frames, inline, styles, generator, engine, captures, computed and ledger have differential
+a time in dependency order. Frames, inline, styles, generator, engine, captures, computed, ledger and controls have differential
 coverage. Remaining groups will be taken after the preceding merge and
 root check. The upstream corpus failure prevents rung 3.
 The record declarations were frozen in 5f1f9f83f before the plan in
@@ -9,20 +9,28 @@ The record declarations were frozen in 5f1f9f83f before the plan in
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 64 | 16,174 |
+| 0 | 57 | 13,666 |
 | 1 | 0 | 0 |
-| 2 | 38 | 13,768 |
+| 2 | 45 | 16,276 |
 | 3 | 0 | 0 |
 | 4 | 0 | 0 |
 | Total | 102 | 29,942 |
 
-Coverage by status includes 17 complete (3,838 lines), 20 partial (9,643 lines), 1 replayed (287 lines), 64 untouched (16,174 lines).
+Coverage by status includes 17 complete (3,838 lines), 27 partial (12,151 lines), 1 replayed (287 lines), 57 untouched (13,666 lines).
 
 Each source or test appears in one group only. The root coverage table
 contains frames. Every other table is under the named directory. Rung 2
 on a partial row applies to the described behavior only.
 
 ## Group results
+
+### Controls
+
+K produced identical pages and counts for 3,746 controls, including
+13,326 measured boxes. All six active tests in the controls group passed.
+The million JSON values included 378,105 invalid units and 197,632 rows
+with the wrong arity. The browser process and solver remain host operations.
+See [control research](controls/research.md).
 
 ### Ledger
 
@@ -171,9 +179,8 @@ at handoff.
 
 ## Performance
 
-Median time per 12,000 comparisons on a loaded machine was 8.40 ms
-for stock Rust, 12.77 ms for the repeat control, 64.54 ms through the K
-ABI and 112.22 ms including adapter packing. Median process peaks were
-about 2.2 to 2.3 MB. Both the spread and the included input layouts
-matter. See bench.json for the nine raw paired blocks and research.md
-for interpretation. Keep shipping Rust.
+Median time per 12,000 comparisons on a loaded machine was 11.84 ms
+for stock Rust, 10.20 ms for the repeat control, 74.00 ms through the K
+ABI and 103.55 ms including adapter packing. See bench.json for the
+nine paired blocks and research.md for process peaks and timing spread.
+Keep shipping Rust.

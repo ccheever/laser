@@ -93,14 +93,14 @@ The compiler and reference remain unchanged.
 
 [bench.json](bench.json) contains nine alternating blocks. After 1,000
 warmups each path compares 64 equal boxes with ports and two text rectangles
-12,000 times. The checksums match. Compiler 2f0700f0 produced these medians.
+12,000 times. The checksums match. Compiler 9d7587d8 produced these medians.
 
 | Path | Time | Process peak, bytes | Paired time relative to Rust, ranks 2, 5, 8 |
 |---|---:|---:|---|
-| Stock Rust | 8.40 ms | 2,260,992 | 1.00, 1.00, 1.00 |
-| Repeat Rust | 12.77 ms | 2,260,992 | 0.58, 1.52, 3.70 |
-| K with prepacked frames | 64.54 ms | 2,244,608 | 2.63, 4.68, 16.06 |
-| K through the adapter | 112.22 ms | 2,310,144 | 4.00, 11.72, 16.05 |
+| Stock Rust | 11.84 ms | 2,260,992 | 1.00, 1.00, 1.00 |
+| Repeat Rust | 10.20 ms | 2,260,992 | 0.37, 0.86, 4.95 |
+| K with prepacked frames | 74.00 ms | 2,260,992 | 3.71, 5.79, 10.62 |
+| K through the adapter | 103.55 ms | 2,310,144 | 6.51, 7.59, 13.10 |
 
 The prepacked path includes validation and ABI calls. The integrated
 adapter allocates and fills two tapes per invocation. Process peaks include
