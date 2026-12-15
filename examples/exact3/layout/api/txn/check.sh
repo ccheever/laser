@@ -12,4 +12,7 @@ if [[ -z ${LA_WASM_CLANG:-} ]]; then
     export LASER_WASM_CC="$PWD/../oracle/wasm-cc.sh"
 fi
 ulimit -c 0
-exec python3 -Bu oracle/check.py "$@"
+python3 -Bu oracle/check.py "$@"
+if [[ ${1:-check} == check ]]; then
+    python3 -Bu oracle/adapter/vectors.py
+fi

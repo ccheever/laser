@@ -185,3 +185,64 @@ three additional edits were rejected. Reducing record credit from 32
 to 31 broke 20 cases, making the seeded example install at argc 8 broke
 one case, and dropping the text-property refusal broke 26. No claim
 of exhaustive fault coverage follows from the sample.
+
+## Update 2 and the December 15 integration
+
+[observed] Reread the silent-result list and scanned the authored
+implementations and K fixtures. No entry names layout/api. The group
+has no dynamic eq_at needle, f32 arithmetic, signed i64 slice or arena
+budget. The compiler checks calls in the actual join. The lead's name
+scanner also checks the replay, including generated tests. The largest
+explicit local arrays occupy 55,296 bytes together in the private root
+fixture. The Wasm replay specifies a 1 MiB stack with two linker arguments.
+Production arrays stay below the conservative per-function size guard.
+The scanner counts declared arrays, not total nested call stack use.
+
+[observed] The first integrated build after d45a2a5d3 failed with
+E0425 for la_jobs_enter and two merge_revision calls. The scheduler
+had grown past the selected exports. The join now takes all job ABI
+exports and uses its write, frame, cold, shape and retirement bridges.
+A second merge at 57ddbe47c supplied the K frame directory and both
+session projections. The typed adapter uses the same directory for
+ordinary and isolated work. The generic ActiveFrame values still live
+beside it in the producer. The minimal live_session replay shows why
+the slot alone cannot name a solver. The remaining service request is
+in NOTES.md. This supersedes the earlier gap descriptions.
+
+[observed] The original paid-by-use test now builds the K-directed
+Cargo examples in a disposable workspace. The fixed fragment sends
+its node, space and epoch through the K projection. The K job driver
+handles yielded and terminal polls and repeats the drain. The seed
+uses separate K storage, with the same 8/9 argument boundary as the
+standalone binary. Cargo JSON identifies the actual executables.
+Linux integration previously retained four leaf and three unrelated
+symbols in every product. The lead traced that result to one ELF
+text section. The Linux product object now compiles the unchanged
+generated C with individual code and data sections. The ordinary
+archive remains the integrated library. This lane ran on macOS.
+
+[observed] Rollback dispatches eleven tagged undo cases. The action
+stream makes the old parent epoch and removal holds optional. A
+detached move retains its record. Patches restore the previous chain
+at 64 ancestors per record. The Rust tests embedded after cfg(test)
+were compared before installing the effect bridge. The adapter calls
+the same producers for key lookups and ownership transfers.
+
+[observed] The validation cursor charges the roots in input order,
+pops dirty entries before the checkpoint, and releases scratch after
+the first refused answer. Box answers use the K parent-visible summary.
+Mismatch releases the failed answer first and then the accepted prefix
+in increasing order. The Rust suspension points keep the typed values
+alive. Cancellation runs the K-directed drop protocol on those values.
+
+[observed] In the first expanded rollback audit the change from pending
+to true at rollback.lsrk line 40 made a native arm take 120 seconds.
+The outer mutation tool counted the subprocess failure as a refusal.
+The group's independent timeout check rejected that run. The tree
+cursor now rejects an advance with no pending path, and a direct
+regression demands drain at zero work. The first publication sample
+also kept two changed guard conjunctions and a write on refusal.
+Independent invalid-state, short-loan and sentinel tests cover these
+points. The other changed constructor argument is overwritten before
+the answer call. The 64-item chain comparison has equal endpoints
+at equality. See mutation-survivors.tsv for the per-site arguments.
