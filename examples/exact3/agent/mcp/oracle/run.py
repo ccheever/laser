@@ -38,6 +38,7 @@ def run(level,*cmd,cwd=work,mutation=None,stdin=None):
     log=p.stdout+p.stderr
     short=' '.join(cmd).replace(laser,'laser').replace(str(root),'.').replace(str(work),'$WORK').replace(str(rust),'$RUST_TREE').replace(str(target),'$CARGO_TARGET_DIR')
     row=dict(command=short,exit=p.returncode)
+    if cwd==root: row['cwd']='.'
     if cwd==rust: row['cwd']='$RUST_TREE'
     if cwd==work/'overlay': row['cwd']='$WORK/overlay'
     if mutation: row['mutation']=mutation
@@ -153,10 +154,14 @@ def replay(ref,raw):
     edges=Path('oracle/edges.lsrk').read_text()+boundaries.cases()
     with (work/'cases.lsrk').open('a') as f: f.write(edges)
     e['audit']['cases']=audit((work/'cases.lsrk').read_text(),1048576)
+    expected=sum(line.startswith('pub fn test_') for line in (work/'cases.lsrk').read_text().splitlines())
     run(2,laser,'test','cases.lsrk')
+    assert any(f'{expected}/{expected} passed' in s for s in e['rungs']['2'][-1]['counts'])
     run(2,laser,'build','cases.lsrk','--release','--lean','--target=wasm32','-o','cases.wasm',
         '--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576')
     run(2,'node',root/'oracle/wasm.js')
+    assert e['rungs']['2'][-1]['counts']==[f'matched {expected} Wasm tests']
+    run(2,'python3','-B','oracle/fault.py','--coverage',cwd=root)
     e['mutations']=0
     for line in Path('oracle/mutations').read_text().splitlines():
         before,after=line.split('|')

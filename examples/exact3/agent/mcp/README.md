@@ -43,6 +43,10 @@ completions and the catalog. Its high word selects the action and its low
 word reports the required byte length. A short buffer can be grown and
 the step repeated before executing any action. Bit 5 marks a charged
 call. mcp_publish updates persistent counters once on completion.
+An unrepresentable audit sequence is refused before publication. As in
+the pinned Rust test profile, this refusal raises an overflow panic in
+the adapter. The generated bindings check slice lengths and the host
+checks its audit count before it converts to u32.
 
 | Action | Who performs it |
 | --- | --- |
@@ -84,16 +88,25 @@ remove imports between joined modules.
 
 ## Verification
 
-Set RUST_TREE to the pinned Exact3 workspace. Supply LASER,
-LASER_LEAN_CHECK, CARGO_TARGET_DIR and LASER_CACHE_DIR. The lane
-environment supplies these except for the optional RUST_TREE override.
-Use a writable target directory with the pinned Rust toolchain, the
-offline Cargo dependencies, Python 3, Clang, Node and wasm-ld available.
+Supply LASER, LASER_LEAN_CHECK, K_PIN (or LASER_PIN), EXACT3_PIN and
+RUST_TREE pointing at the pinned workspace. The full check and benchmark
+also accept EXACT3_BASE as the workspace fallback. Set CARGO_TARGET_DIR
+and LASER_CACHE_DIR to writable directories outside the checkout. If
+omitted, the script creates a temporary build directory and cache.
+Use the pinned Rust toolchain, the offline Cargo dependencies, Python 3,
+Clang, Node and wasm-ld. Cargo reports the artifact and executable paths.
+The comparison uses byte strings and integers. There are no platform
+math calls or NaN-valued outputs.
 
 * `./check.sh` builds both archives, collects the Rust oracle, checks
   frozen vectors, runs three-arm and Wasm replays and negative tests,
-  and exercises the disposable Cargo overlay. See [evidence](evidence.json).
-* `./check.sh k` builds the K artifacts alone without reading Exact3.
+  and exercises the disposable Cargo overlay. A separate diagnostic
+  build checks entry into every MCP function using the generated C.
+  The check prints its evidence path under `$CARGO_TARGET_DIR/mcp`.
+  [Committed evidence](evidence.json) is a snapshot of a successful run.
+  The check leaves that file and the rest of the checkout untouched.
+* `./check.sh k` builds the K artifacts without a Rust workspace.
+  Run `env -u RUST_TREE -u EXACT3_BASE ./check.sh k` to verify this.
 * `./check.sh bench` prints paired release samples of initialized
   development-session ping, with allocations and allocated bytes per call.
   The timer covers 10,000 calls per sample. See [samples](bench-steer.csv).
@@ -116,8 +129,8 @@ and disposition after tests. The recheck repeats the initially accepted
 edits, skipping [equivalent changes](mutation-survivors.tsv). The ordinary
 gate runs the added tests on all arms and has its own 36 negative tests.
 
-Scaffolding excluded from coverage includes 1,006 Rust lines under
-oracle/adapter, 1,562 lines of other Rust, Python, K, C and JavaScript in
+Scaffolding excluded from coverage includes 1,022 Rust lines under
+oracle/adapter, 1,793 lines of other Rust, Python, K, C and JavaScript in
 oracle, plus 827 Rust lines and a 97-line Python overlay vendored from
 operation. Generated bindings and copied declarations are build output.
 See [research](research.md) for coverage limits and the timing method.
