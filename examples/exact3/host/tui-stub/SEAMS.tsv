@@ -60,5 +60,5 @@ BuildOpts	object	host/tui-stub/src/bin/exact_tui_build.rs	633	published
 ReloadSocketBuffers	storage	host/tui-stub/src/ipc.rs	563	published
 WireDiag	payload	host/tui-stub/src/ipc.rs	563	published
 WireHeader	object	host/tui-stub/src/ipc.rs	563	published
-DevReloadOpts	object	host/tui-stub/src/bin/exact_tui_stub.rs	377	open
+DevReloadOpts	object	host/tui-stub/src/bin/exact_tui_stub.rs	377	published
 ValueTraversal	storage	host/tui-stub/src/wire.rs	276	open

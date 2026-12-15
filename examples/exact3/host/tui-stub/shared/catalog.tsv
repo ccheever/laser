@@ -58,3 +58,4 @@ BuildOpts	build_opts	TuiBuildOptsRow
 ReloadSocketBuffers	reload_socket_buffers	TuiReloadSocketBuffersRow
 WireDiag	wire_diag	TuiWireDiagRow
 WireHeader	wire_header	TuiWireHeaderRow
+DevReloadOpts	dev_reload_opts	TuiDevReloadOptsRow

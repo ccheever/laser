@@ -229,3 +229,4 @@ not free the rest of a source file.
 | KernelStageOutcome | kernel_stage_outcome.lsrk | tui_kernel_stage_outcome | dev_driver.rs |
 | PendingSwap | pending_swap.lsrk | tui_pending_swap | dev_driver.rs |
 | UndoTarget | undo_target.lsrk | tui_undo_target | dev_driver.rs |
+| DevReloadOpts | dev_reload_opts.lsrk | tui_dev_reload_opts | bin/exact_tui_stub.rs |

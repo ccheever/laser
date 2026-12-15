@@ -1238,6 +1238,27 @@
       "boundary_refusals": 1,
       "approved": 3,
       "residual": 3
+    },
+    "dev_reload_opts": {
+      "inputs": "e511610236c8f0149ea7a678ab90633d7542f9076b33bc5a0e617dd6ecf1aed7",
+      "commands": [
+        "laser test dev_reload_opts_test.lsrk --json",
+        "laser build dev_reload_opts_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
+        "node wasm.js run.wasm",
+        "laser test invalid.lsrk (requires)",
+        "laser test invalid.lsrk (weakened requires)"
+      ],
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "per_arm": 1,
+      "wasm": 1,
+      "mutations": 24,
+      "boundary_refusals": 1,
+      "approved": 3,
+      "residual": 3
     }
   }
 }

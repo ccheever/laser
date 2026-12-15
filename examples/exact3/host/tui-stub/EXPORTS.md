@@ -110,3 +110,4 @@ The VM or platform supplies the actual completion.
 | reload_socket_buffers.lsrk | TuiReloadSocketBuffersRow | tui_reload_socket_buffers_create, tui_reload_socket_buffers_find, tui_reload_socket_buffers_edit | read, write, head, offset, closed |
 | wire_diag.lsrk | TuiWireDiagRow | tui_wire_diag_create, tui_wire_diag_find, tui_wire_diag_edit | TuiDiagnostic |
 | wire_header.lsrk | TuiWireHeaderRow | tui_wire_header_create, tui_wire_header_find, tui_wire_header_edit | kind, pid, profile, mode, auto_reload, phase, pending_contract, pending_ts, diagnostics, sequence, plan_length, ibc_length, path, ok, generation, rolled_back, slots, route_reset, duration, request_id, enabled, name |
+| dev_reload_opts.lsrk | TuiDevReloadOptsRow | tui_dev_reload_opts_create, tui_dev_reload_opts_find, tui_dev_reload_opts_edit | fd, auto_reload, overlay |
