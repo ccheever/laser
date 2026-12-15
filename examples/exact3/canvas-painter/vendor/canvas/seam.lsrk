@@ -180,12 +180,29 @@ fn canvas_string(s: Slice[u8],edit c: canvas_Cursor,edit tmp: Slice[u8]) -> bool
 				c.err=11
 				return false
 			c.used=end
-		else:
-			if c.used>=tmp.len:
+		else if (b&192)==128:
+			// An unknown backslash escape consumes only its leading byte.
+			// Rust attempts a four-byte character at a continuation.
+			var skip=3
+			if s.len-c.at<skip: skip=s.len-c.at
+			c.at=c.at+skip
+			let end=canvas_append(edit dst: tmp,at: c.used,x: 65533)
+			if end==0:
 				c.err=11
 				return false
-			tmp[c.used]=as_u8(b)
-			c.used=c.used+1
+			c.used=end
+		else:
+			var len=1
+			if b>=192: len=2
+			if b>=224: len=3
+			if b>=240: len=4
+			if len>tmp.len-c.used or len-1>s.len-c.at:
+				c.err=11
+				return false
+			for j in 0..<len:
+				tmp[c.used+j]=s[c.at-1+j]
+			c.at=c.at+len-1
+			c.used=c.used+len
 	c.err=3
 	return false
 

@@ -4,14 +4,18 @@
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "setup": [
     "cargo tree --offline",
-    "cargo run --offline --locked --quiet -p exact-builtins-parity --example vectors"
+    "cargo run --offline --locked --quiet -p exact-module-registry --example vectors"
   ],
-  "source_sha256": "94d7af50e6fd87371dbf4c154ac3d3256e1d6a496e5f79a182fd16f8d8cbcccc",
+  "source_sha256": "762e3519d67285a73712b5ae4f23693769400f8b866f2a3af3c6be3331acfda7",
   "rung2": {
-    "vectors": 40,
-    "sha256": "203529363c0a429e695bd2cbe74008562c43d26ac245c516a7876a694f9d777b",
+    "vectors": 52,
+    "sha256": "75715fdd69da1e1df77c092ba302d0f25b1ea5ac6f5e48847464f2da9cca6cb3",
     "commands": [
       "$LASER test $LANE_ROOT/scratch/builtins-parity/replay.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/builtins-parity/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/builtins-parity/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/builtins-parity/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/builtins-parity/mutant.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/builtins-parity/mutant.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/builtins-parity/mutant.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/builtins-parity/mutant.lsrk --json",
@@ -37,14 +41,18 @@
       "state[j+4]==arg|state[j+4]!=arg",
       "if state[3]>0|if state[3]>1",
       "state[1]=1|state[1]=0",
-      "apple-idle-timer|apple-idle-times"
+      "apple-idle-timer|apple-idle-times",
+      "v>255|v>254",
+      "if (seen&bit)!=0|if (seen&bit)==32",
+      "bit=4|bit=1",
+      "state[1]==0 and state[3]|state[1]!=0 and state[3]"
     ],
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 40
+    "passed": 52
   },
   "rung1": {
     "commands": [
@@ -55,25 +63,28 @@
       "node /Users/ccheever/k-port/lanes/modules-small/laser/examples/exact3/modules/builtins-parity/oracle/wasm.js replay.wasm"
     ],
     "native64": {
-      "approved": 94,
-      "residual": 48
+      "approved": 299,
+      "residual": 145
     },
     "wasm32": {
-      "approved": 94,
-      "residual": 48
+      "approved": 299,
+      "residual": 145
     },
-    "wasm_tests": 40
+    "wasm_tests": 52
   },
   "rung3": {
     "commands": [
       "cargo test --offline --locked --lib -p exact-builtins-parity",
       "cargo test --offline --locked --lib -p exact-module-registry"
     ],
+    "adapter_sha256": "cd836f8e80ef3d2dcb14ea94a17781ee49bc0655800a1fba07119bbb58d38bc2",
+    "dependent_tests_sha256": "c21864053a557788636071111a9f6b1d610ac0187735c8bd99507d36a29da012",
     "tests_sha256": "e666c46ff32d3d95e580fd9b614d6a8e4c38ec52e64114f621851ac266cc0fad",
     "crate": [
       "tests::open_url_wakelock_and_share_work_across_desktop_and_mobile_backends",
       "tests::seeded_refuses_ungranted_open_url_honest_android_no_handler_and_bad_share"
     ],
+    "crate_passed": 2,
     "dependent": [
       "tests::unknown_declaration_entry_refuses_before_writing",
       "tests::e10_third_party_sdk_embed_closure_and_active_prewarm_deferral",
@@ -85,6 +96,7 @@
       "tests::full_beta_13_package_roster_validates_generates_and_builds_pure_host_support_table",
       "tests::declaration_drift_detects_bounds_stream_items_windows_and_view_fields",
       "tests::e13_app_local_composition_drive_scoped_secrets_and_live_swift6_interface"
-    ]
+    ],
+    "dependent_passed": 10
   }
 }

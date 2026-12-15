@@ -1,3 +1,5 @@
+#[path="storage/scalars.rs"]
+mod scalars;
 mod style;
 mod values;
 // Test driver only. The unmodified exact-layout crate supplies every reference answer.
@@ -174,6 +176,7 @@ fn main() {
     values::harvested(&mut cases, std::env::args().nth(2).unwrap());
     values::generated(&mut cases, &mut rng);
     style::generate(&mut cases);
+    scalars::generate(&mut cases, std::path::Path::new(&std::env::args().nth(2).unwrap()).parent().unwrap());
     cases.file.flush().unwrap();
     println!("Rust produced {} vectors", cases.total);
 }

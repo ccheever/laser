@@ -22,7 +22,13 @@ def run(*args):
     r=subprocess.run(cmd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     if r.returncode:
         print(r.stdout[-2000:])
-        evidence['failure']=dict(command=cmd,output=r.stdout[-2000:])
+        (work/'failure.log').write_text(r.stdout)
+        evidence['failure']=dict(command=[x.replace(str(lane),'$LANE_ROOT') for x in cmd],output=r.stdout[-2000:].replace(str(lane),'$LANE_ROOT'))
+        if name=='op' and 'integrate.sh' in cmd[1]:
+            for mode in ['adapter','control']:
+                log=work/(mode+'.log')
+                if log.exists() and 'Rust control exit' in r.stdout:
+                    evidence['failure'][mode]=[re.sub(r'; finished in [^ ]+s','',line) for line in log.read_text().splitlines() if line.startswith(('Running ','test result:','Failed tests:'))]
         publish()
         sys.exit(r.returncode)
     print(r.stdout[-600:],flush=True)

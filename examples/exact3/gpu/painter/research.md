@@ -71,3 +71,63 @@ uses local range reduction and a polynomial. Matching the sampled f32 bits
 does not establish rounding parity for every sigma. Rust still converts
 straight tint and owns pipeline and frame commands. The six integration
 failures precede GPU execution.
+
+## EXGL
+
+The harness intercepts both EXGL fixture functions and adds a v2 document,
+invalid UTF-8 and 80 deterministic byte changes. All 318 calls matched on
+optimized native, forced checks, Pilot and Wasm. Six seeded mistakes were
+caught. Decoder scratch is unpublished on negative status. K handles
+little-endian fields, versions, lengths, finite bits, source ranges and error
+order. Base snapshot 001 supplies UTF-8 validation. The adapter converts
+Rust strings and vectors. Whole documents are bounded by u32 loan lengths.
+
+## Frames and replies
+
+The engine oracle runs a copy of the stock modules with a private observer
+added. It compares all WGSL bytes, instance layout, offsets and four instance
+records, then snapshots the painter across submissions, backpressure, trim,
+loss, rejection, embedded reply, rebind and reset. The first 161 vectors
+and 16 mutations passed. K owns the word representation and transitions.
+The adapter copies the fields to and from the original structure on each
+operation. It still retains diagnostics, unrelated reply objects, device
+handles, batches and the executor loop. This separation is expensive.
+The WGSL files are the pinned shader data, including the painter prefix
+extracted from shaders.rs and its destination suffix. The K build embeds
+the bytes and concatenates the two parts. The adapter exposes the original
+string constants at compile time for Rust callers.
+
+## Shelf placement and ink
+
+K owns shelf sizing, search, last-use ordering, flight pins, rebind, reset,
+eviction, placement, staging charges and padded uploads. Five bank traces
+of 52 steps include the 64-pixel unit case. Ten bitmap cases include short
+and excess pixel buffers. Reversing the age comparison initially survived.
+The trace now fills three equal shelves, touches the middle and forces
+replacement. The bank uses linear key search and compaction instead of the
+Rust hash map. The host still lends storage and retains the dual bank
+container, pending upload queue, raster callback and Arc pixel cache.
+60 more comparisons check RGBA byte order, premultiplication, clamping,
+floored ink and straight blur tint. Checked u64 multiplication initially
+failed the Wasm link with undefined symbol __multi3. A prechecked binary
+product in K works on both targets.
+
+## Destination reads and saved clips
+
+28 copy fixtures check span splitting, stable row order, per-chunk cost,
+exact box placement and grouping, per-pixel shading, fractional erase and
+addition and all three refusal counters. The replay compares span metadata
+including byte lengths. The bridge borrows the corresponding byte ranges
+from the original spans. K computes the source index and range. The
+adapter keeps the VecDeque of batch objects, the Rust error strings and
+fragment names. The first combined link failed with duplicate symbols
+laser_gp_capacity and laser_gp_fits. Scope these two helpers to the copy
+library at join time. Separating the comparison of batches from the cutting
+of spans resolved a Lean cutpoint failure in the test fixture.
+
+The K clip stack owns full snapshots with a length trailer. Saving a large
+mask now copies it. The original shared an Rc. Saved states are tested
+across six transitions and the reverse sequence, including scissor over
+mask and fractional intersections. The adapter holds the public mirror and
+lends storage to K. In addition to the routine Cargo suites the adapter
+runs all seven ignored hourly tests serially.

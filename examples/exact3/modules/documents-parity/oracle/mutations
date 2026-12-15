@@ -12,3 +12,7 @@ shape-1|shape+1
 x>=97 and x<=102|x>=97 and x<=122
 version!=1|version!=2
 index[3+mid*2]<number|index[3+mid*2]<=number
+line+=1|line+=2
+s[obj]==91|s[obj]==92
+bit+3|bit+2
+unknown variant|unknown identity

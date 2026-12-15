@@ -24,3 +24,96 @@ pub fn slice_wrong(holds: bool, fails, pairs: Slice[u8]) -> u32:
 	if holds: return 2
 	if count==1 and same: return 0
 	return 3
+
+record SliceWriter:
+	at: u32
+	full: bool
+
+fn slice_append(edit w: SliceWriter, edit dst: Slice[u8], text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if text.len>dst.len-w.at:
+		w.full=true
+		return false
+	for i in 0..<text.len:
+		dst[w.at+i]=text[i]
+	w.at+=text.len
+	return true
+
+fn slice_byte(edit w: SliceWriter, edit dst: Slice[u8], x: u8) -> bool:
+	if w.at>=dst.len:
+		w.full=true
+		return false
+	dst[w.at]=x
+	w.at+=1
+	return true
+
+const SLICE_HEX: Slice[u8]=b"0123456789abcdef"
+fn slice_quote(edit w: SliceWriter, edit dst: Slice[u8], s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let first=slice_byte(edit w:, edit dst:, x: 34)
+	for i in 0..<s.len:
+		let c=s[i]
+		if c==34 or c==92 or c==10 or c==9 or c==13 or c==0:
+			let slash=slice_byte(edit w:, edit dst:, x: 92)
+			var code=c
+			if c==10: code=110
+			if c==9: code=116
+			if c==13: code=114
+			if c==0: code=48
+			let escape=slice_byte(edit w:, edit dst:, x: code)
+			continue
+		if c<32 or c==127:
+			let prefix=slice_append(edit w:, edit dst:, text: b"\\u{")
+			if c>=16:
+				let high=slice_byte(edit w:, edit dst:, x: SLICE_HEX[as_u32(c)>>4])
+			let low=slice_byte(edit w:, edit dst:, x: SLICE_HEX[as_u32(c)&15])
+			let suffix=slice_byte(edit w:, edit dst:, x: 125)
+			continue
+		let copied=slice_byte(edit w:, edit dst:, x: c)
+	return slice_byte(edit w:, edit dst:, x: 34)
+
+// A one-based index adds a report prefix. Zero selects Outcome::wrong.
+pub fn slice_message(holds: bool, name, awaits, fails, pairs: Slice[u8], index: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let status=slice_wrong(holds:, fails:, pairs:)
+	if status==4 or base_validate(name)!=as_u64(name.len) or base_validate(awaits)!=as_u64(awaits.len): return -2
+	if status==0: return 0
+	var w=SliceWriter(at: 0, full: false)
+	if index!=0:
+		let step=slice_append(edit w:, edit dst:, text: b"step ")
+		var div: u32=1000000000
+		while div>index:
+			div=div/10
+		while div!=0:
+			let digit=slice_byte(edit w:, edit dst:, x: as_u8(48+((index/div)%10)))
+			div=div/10
+		let start=slice_append(edit w:, edit dst:, text: b" (")
+		let title=slice_append(edit w:, edit dst:, text: name)
+		let end=slice_append(edit w:, edit dst:, text: b") ")
+	if status==1:
+		let msg=slice_append(edit w:, edit dst:, text: b"passes: flip it to holds = true; it awaited ")
+		let target=slice_append(edit w:, edit dst:, text: awaits)
+	else:
+		let failure=slice_append(edit w:, edit dst:, text: b"fails")
+		if status==3:
+			let other=slice_append(edit w:, edit dst:, text: b" other than at ")
+			let given=slice_append(edit w:, edit dst:, text: fails)
+		let open=slice_append(edit w:, edit dst:, text: b": [")
+		var p: u32=0
+		while p<pairs.len:
+			if p!=0:
+				let comma=slice_append(edit w:, edit dst:, text: b", ")
+			let begin=slice_byte(edit w:, edit dst:, x: 40)
+			for j in 0..<2:
+				if j==1:
+					let sep=slice_append(edit w:, edit dst:, text: b", ")
+				let len=pairs.read_u32_le(p)
+				p+=4
+				let tail=pairs.tail(p)
+				let atom=tail.take(len)
+				let field=slice_quote(edit w:, edit dst:, s: atom)
+				p+=len
+			let close=slice_byte(edit w:, edit dst:, x: 41)
+		let done=slice_byte(edit w:, edit dst:, x: 93)
+	if w.full: return -1
+	return as_i64(w.at)

@@ -1,0 +1,88 @@
+pub fn test_fx_div() -> bool:
+	let v=FX_DIV
+	let count=v.len/24
+	for i in 0..<count:
+		let row=v.tail(i*24)
+		let hi=row.read_u32_le(0)
+		let lo=row.read_u32_le(4)
+		let phase=row.read_u32_le(8)
+		let period=row.read_u32_le(12)
+		if fx_div(hi:, lo:, phase:, period:, quotient: false)!=row.read_u32_le(16): return false
+		if fx_div(hi:, lo:, phase:, period:, quotient: true)!=row.read_u32_le(20): return false
+	return count>0
+
+pub fn test_fx_density() -> bool:
+	let v=FX_DENSITY
+	let count=v.len/12
+	for i in 0..<count:
+		let row=v.tail(i*12)
+		if fx_admit(draw: row.read_u32_le(0), density: row.read_u32_le(4))!=(row.read_u32_le(8)==1): return false
+	return count>0
+
+pub fn test_fx_motion() -> bool:
+	let v=FX_MOTION
+	let count=v.len/32
+	for i in 0..<count:
+		let row=v.tail(i*32)
+		let velocity=f32_from_bits(row.read_u32_le(0))
+		let gravity=f32_from_bits(row.read_u32_le(4))
+		let drag=f32_from_bits(row.read_u32_le(8))
+		let age=f32_from_bits(row.read_u32_le(12))
+		if f32_to_bits(fx_a(drag:, age:))!=row.read_u32_le(16): return false
+		if f32_to_bits(fx_b(drag:, age:))!=row.read_u32_le(20): return false
+		if f32_to_bits(fx_motion(origin: 0.0, velocity:, gravity:, drag:, age:))!=row.read_u32_le(24): return false
+		if f32_to_bits(fx_velocity(velocity:, gravity:, drag:, age:))!=row.read_u32_le(28): return false
+	return count>0
+
+pub fn test_fx_draw() -> bool:
+	let v=FX_DRAW
+	let count=v.len/92
+	for i in 0..<count:
+		let r=v.tail(i*92)
+		let seed=r.read_u32_le(0)
+		let slot=r.read_u32_le(4)
+		let birth=r.read_u32_le(8)
+		let axis=r.read_u32_le(12)
+		let dimensions=r.read_u32_le(16)
+		let shape=r.read_u32_le(20)
+		if fx_mix(seed)!=r.read_u32_le(24): return false
+		if fx_draw(seed:, slot:, birth:, channel: 5)!=r.read_u32_le(28): return false
+		let t=fx_fraction(seed)
+		if f32_to_bits(t)!=r.read_u32_le(32): return false
+		if f32_to_bits(fx_life(life: 36.0, jitter: 8.0, word: seed))!=r.read_u32_le(36): return false
+		if f32_to_bits(fx_origin(shape:, axis:, dimensions:, x: 2.0, y: 3.0, z: 4.0, r0: t, r1: 0.5, r2: 0.75))!=r.read_u32_le(40): return false
+		if f32_to_bits(fx_direction(axis:, dimensions:, spread: 2.1, r0: t, r1: 0.75))!=r.read_u32_le(44): return false
+		if fx_frame(first: 2, frames: 8, fraction: t)!=r.read_u32_le(48): return false
+		let initial=fx_initial(seed:, slot:, birth:, axis:, dimensions:, spread: 2.1, low: 1.0, high: 4.0)
+		if f32_to_bits(initial)!=r.read_u32_le(52): return false
+		if f32_to_bits(fx_place(seed:, slot:, birth:, axis:, dimensions:, shape:, x: 2.0, y: 3.0, z: 4.0, extent: 8.0, initial:, gravity: -9.8, drag: 0.3, seconds: t))!=r.read_u32_le(56): return false
+		if fx_tint(colour: seed, tint: 0x90807060)!=r.read_u32_le(60): return false
+		let offset=fx_offset(slot:, q: 384, m: 13)
+		if offset!=r.read_u32_le(64): return false
+		for j in 0..<2:
+			let x=fx_slot(tlo: r.read_u32_le(68), thi: 1, phase: 17, slo: 0xfffffff0, shi: 0, start_phase: 127, ulo: r.read_u32_le(72), uhi: 1, ended: r.read_u32_le(76)!=0, offset:, period: 9216, burst: r.read_u32_le(80)!=0, quotient: j==1)
+			if x!=r.read_u32_le(84+j*4): return false
+	return count>0
+
+pub fn test_fx_compact() -> bool:
+	let v=FX_COMPACT
+	var pos: u32=0
+	var dst: FixedArray[u8, 256]=fixed_new()
+	for i in 0..<8:
+		let r=v.tail(pos)
+		let n=as_u32(r[0])
+		let len=as_u32(r[1])
+		let buf=r.tail(3)
+		let src=buf.take(n)
+		let got=fx_compact(src:, shorten: r[2]==1, edit dst: dst.as_mut_slice())
+		if got!=as_u64(len) or not fx_text(src: dst.as_slice(), n: len): return false
+		for j in 0..<256:
+			if dst[j]!=buf[n+j]: return false
+		pos+=259+n
+	if not fx_text(src: b"a", n: 1): return false
+	if fx_text(src: b"\xff", n: 1) or fx_text(src: b"", n: 1): return false
+	if fx_compact(src: b"\xff", shorten: true, edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	var one: FixedArray[u8, 1]=fixed_new()
+	if fx_compact(src: b"a b", shorten: false, edit dst: one.as_mut_slice())!=0xfffffffffffffffe: return false
+	if fx_compact(src: b"ab", shorten: false, edit dst: one.as_mut_slice())!=0xfffffffffffffffe: return false
+	return fx_compact(src: b"dimensions", shorten: true, edit dst: one.as_mut_slice())==0xfffffffffffffffe

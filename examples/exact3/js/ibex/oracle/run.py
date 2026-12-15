@@ -1,0 +1,174 @@
+"""Rebuild from pinned sources. Keep generated code and test work in scratch."""
+import hashlib
+import json
+import os
+import platform
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import cases
+import deps
+import prepare
+from prepare import lane, work, overlay
+
+laser = os.environ["LASER"]
+abi = work / ("replay-abi" if sys.argv[1:] else "native")
+source = work / "ibx.lsrk"
+report = dict(rust_pin="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+              compiler_pin=(Path(os.environ["KPORT"])/"compiler-pin").read_text().strip(),
+              host=platform.platform(), scope="Only the K paths named in coverage.csv")
+phase = report["rung1"] = dict(commands=[])
+cargo = ["cargo", "test", "--offline", "--locked", "-p", "exact-js-ibex"]
+
+
+def run(*args, cwd=None, reject=False):
+    cmd = shlex.join(list(map(str, args))).replace(str(lane), "$LANE_ROOT").replace(laser, "$LASER")
+    if cwd:
+        cmd = f"(cd {str(cwd).replace(str(lane), '$LANE_ROOT')} && {cmd})"
+    phase["commands"].append(cmd)
+    print(cmd, flush=True)
+    proc = subprocess.run(args, cwd=cwd, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    if bool(proc.returncode) != reject:
+        (work/"last-failure.log").write_text(proc.stdout)
+        if "verify" in args:
+            print(json.loads(proc.stdout).get("certification_errors"),flush=True)
+        raise RuntimeError(proc.stdout[-4000:])
+    return proc.stdout
+
+
+def sha(b):
+    return hashlib.sha256(b).hexdigest()
+
+
+def build(body):
+    source.write_text(body)
+    phase["sha256"] = sha(source.read_bytes())
+    for target in ["native64", "wasm32"]:
+        v = json.loads(run(laser, "verify", source, "--lean", "--target="+target, "--json"))
+        assert v["ok"] and v["lean_certify_ok"]
+        a = v["lean_approved_sites"]
+        phase[target] = dict(approved=a, residual=v["lean_total_sites"]-a)
+    if abi.exists():
+        shutil.rmtree(abi)
+    run(laser, "build", source, "--release", "--lean", "--emit-abi", abi,
+        "--static-lib", abi/"libibx.a")
+
+
+def bench():
+    rust = lane/"rust/js/ibex/src"
+    wire = (rust/"wire.rs").read_text()
+    (work/"writer.rs").write_text("const MAX_COUNT: usize=1<<26;\n" +
+        wire[wire.index("struct ReplyWriter {"):wire.index("    /// Meter")] +
+        wire[wire.index("    fn check_additional("):wire.index("    #[inline]\n    fn push(&mut self, b:")] + "}\n")
+    shutil.copy("oracle/bench.rs", work)
+    os.environ.update(K_ABI=str(abi/"ibx.rs"), SHIPPING=str(rust/"wire/strings.rs"),
+                      ADAPTER=str(Path("oracle/adapter/strings.rs").resolve()))
+    run("rustc", "--edition=2024", "-O", work/"bench.rs", "-L", abi, "-lstatic=ibx",
+        "-o", work/"bench_text")
+    result = run(work/"bench_text")
+    print(result, end="")
+    Path("oracle/paired.txt").write_text(result)
+
+
+def replay(name, body, tests, mutations):
+    src = work/(name+".lsrk")
+    wasm = work/(name+".wasm")
+    src.write_text(body + tests)
+    v = json.loads(run(laser, "test", src, "--json"))
+    assert v["ok"] and v["passed"] == tests.count("pub fn test_ibx_") > 0
+    assert sorted(v["arms"]) == ["native-asan-ubsan", "native-o3", "pilot"]
+    run(laser, "build", src, "--lean", "--release", "--target=wasm32", "-o", wasm)
+    assert int(run("node", "oracle/wasm.js", wasm).split()[-1]) == v["passed"]
+    phase[name] = dict(arms=v["arms"], passed=v["passed"], wasm_passed=v["passed"],
+                       replay_sha256=sha(src.read_bytes()), rejected=[])
+    for i, (old, new, subset) in enumerate(mutations):
+        assert old in body
+        mutant = work/(name+"mut"+str(i)+".lsrk")
+        mutant.write_text(body.replace(old, new, 1) + subset)
+        verdict = json.loads(run(laser, "test", mutant, "--json", reject=True))
+        assert verdict["failed"] > 0
+        phase[name]["rejected"].append([old,new])
+
+
+def strings(body):
+    path = work/"cases"
+    if sys.argv[1:] != ["replay"]:
+        prepare.harvest()
+        prepare.extra_harvest(extra)
+        for name in extra:
+            os.environ['IBX_'+name.upper()]=str(work/(name+'_cases.lsrk'))
+        path.unlink(missing_ok=True)
+        os.environ["IBX_WIRE"] = str(work/"wire_cases.lsrk")
+        os.environ["IBX_CASES"] = str(path)
+        log = run(*cargo, "--all-features", "--lib", "harvest::", "--", "--test-threads=1", cwd=overlay)
+        assert f"{7+len(extra)} passed" in log
+        for name in extra:
+            shutil.copy(work/(name+"_cases.lsrk"),"oracle/"+name+"_cases.txt")
+        shutil.copy(work/"wire_cases.lsrk","oracle/wire_cases.txt")
+        Path("oracle/writer.bin").write_bytes(path.read_bytes())
+    else:
+        path = Path("oracle/writer.bin")
+    data = path.read_bytes()
+    inputs = [s.replace("    ", "\t") for s in cases.vectors(data)]
+    assert len(inputs) == 149
+    phase.update(writer_inputs=len(inputs), writer_limits=3*len(inputs), rust_tests=0 if sys.argv[1:] == ["replay"] else 7+len(extra),
+                 vectors_sha256=sha(data))
+    helper = Path("oracle/replay.lsrk").read_text()
+    small = helper + ''.join(inputs[:12]+inputs[74:81]+inputs[83:85])
+    mutations = [(a,b,small) for a,b in [
+        ("return 0xfffd","return 0xfffc"),("dst[start]=2","dst[start]=3"),
+        ("as_u64(size)>limit","as_u64(size)>=limit"),("if not wide: return as_u32(raw[i])",
+          "if not wide: return as_u32(raw[i])&127")]]
+    replay("text", body, helper+''.join(inputs), mutations)
+
+
+def integration():
+    prepare.adapt(abi)
+    for crate in ["exact-js-ibex","exact-android-session"]:
+        args = ["cargo","test","--offline","--locked","-p",crate,"--no-fail-fast"]
+        if crate=="exact-js-ibex":
+            args.append("--all-features")
+        else:
+            args.extend(["--features","ibex-carrier,delivery"])
+        log = run(*args,cwd=overlay)
+        (work/(crate+".log")).write_text(log)
+        counts = re.findall(r"test result: ok\. (\d+) passed; 0 failed; (\d+) ignored",log)
+        passed, ignored = [sum(map(int,group)) for group in zip(*counts)]
+        assert passed and (crate!="exact-js-ibex" or passed==170)
+        phase[crate]=dict(passed=passed, ignored=ignored)
+        print(crate,passed,ignored)
+
+
+body = Path("strings.lsrk").read_text()
+combined = Path("vendor/base/text.lsrk").read_text()+body+Path("wire.lsrk").read_text()
+core=combined
+extra=["actor","lib","host","capsec","capsec_carriers"]
+components = {name:Path(name+".lsrk").read_text() for name in extra}
+components["host"] = deps.crypto()+components["host"]
+combined += ''.join(components.values())
+build(combined)
+if sys.argv[1:]==["bench"]:
+    bench()
+else:
+    phase = report["rung2"] = dict(commands=[])
+    strings(body)
+    wire_cases = Path("oracle/wire_cases.txt").read_text()
+    replay("wire", core, wire_cases, [
+        ("if d==64:", "if d==63:",wire_cases),
+        ("==2047: return 3","==2046: return 3",wire_cases),
+        ("count>67108864","count>=67108864",wire_cases),
+        ("if target>limit: return limit","if target>limit: return target",wire_cases),
+        ("state[0]&1023","state[0]&511",wire_cases),
+        ("48+as_u8(v%10)","49+as_u8(v%10)",wire_cases)])
+    for name in extra:
+        vs=Path("oracle/"+name+"_cases.txt").read_text()
+        changes=[row.split("\t") for row in Path('oracle/mutations.tsv').read_text().splitlines()]
+        replay(name,core+components[name],vs,[(a,b,vs) for key,a,b in changes if key==name])
+    phase = report["rung3"] = dict(commands=[])
+    if not sys.argv[1:]:
+        integration()
+    Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")

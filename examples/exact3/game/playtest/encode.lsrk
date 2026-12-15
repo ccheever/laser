@@ -1,0 +1,35 @@
+// Playtest uses lowercase unicode escapes for backspace and form feed.
+@export_abi
+pub fn pt_quote(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if base_validate(s)!=as_u64(s.len): return -2
+	if dst.len<2: return -1
+	dst[0]=34
+	var n: u32=1
+	for i in 0..<s.len:
+		let b=s[i]
+		var code=b
+		if b==10: code=110
+		if b==13: code=114
+		if b==9: code=116
+		if code!=b or b==34 or b==92:
+			if dst.len-n<2: return -1
+			dst[n]=92
+			dst[n+1]=code
+			n+=2
+		else:
+			if b<32:
+				if dst.len-n<6: return -1
+				dst[n]=92
+				dst[n+1]=117
+				dst[n+2]=48
+				dst[n+3]=48
+				dst[n+4]=BASE_HEX[as_u32(b)>>4]
+				dst[n+5]=BASE_HEX[as_u32(b)&15]
+				n+=6
+			else:
+				if n>=dst.len: return -1
+				dst[n]=b
+				n+=1
+	if n>=dst.len: return -1
+	dst[n]=34
+	return as_i64(n)+1

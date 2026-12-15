@@ -1,0 +1,40 @@
+{
+  "group": "delivery",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": {
+    "system": "Linux",
+    "machine": "x86_64",
+    "release": "6.8.0-149-generic",
+    "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+  },
+  "join_sha256": "cc8c5cb69062f74b80f38d2c52d314854f7ee147033a4283cadbcd19295eea6c",
+  "base_evidence": "../evidence.json",
+  "rungs": {
+    "1": {
+      "commands": [
+        "laser verify gc.lsrk --lean --target={native64,wasm32} --json",
+        "laser build gc.lsrk --lean --release --target=native64 --emit-abi abi --static-lib libgc.a",
+        "laser build gc.lsrk --lean --release --target=wasm32 -o gc.wasm"
+      ],
+      "native64": {
+        "approved": 370,
+        "total": 608,
+        "residual": 238
+      },
+      "wasm32": {
+        "approved": 370,
+        "total": 608,
+        "residual": 238
+      }
+    },
+    "2": {
+      "commands": [
+        "./record > vectors.lsrk",
+        "laser test replay.lsrk --target=native64"
+      ],
+      "tests": 10,
+      "vectors_sha256": "8e9b52f39b9e1faf0aee0ad731d29e32c2d7b01738bdcbd51bd0c123837cde08"
+    }
+  }
+}

@@ -1,0 +1,72 @@
+record FsIo:
+	top: u32
+	err: u32
+	op: u32
+	fd: u32
+	a: u32
+	b: u32
+	c: u32
+	d: u32
+	pos: u32
+	pid: u32
+	detail: u32
+	limit: u64
+
+record FsNode:
+	tag: u32
+	key: u32
+	val: u32
+	num: u64
+	parent: u32
+	first: u32
+	last: u32
+	next: u32
+
+record FsCursor:
+	at: u32
+
+record FsKind:
+	directory: bool
+	regular: bool
+	len: u64
+	dev: u64
+	ino: u64
+
+record FsParent:
+	fd: u32
+	leaf: u32
+
+record FsLock:
+	root: u32
+	dir: u32
+	fd: u32
+	leaf: u32
+	path: u32
+	head: u32
+	token: u32
+	previous: u32
+
+record FsCommit:
+	root: u32
+	path: u32
+	mode: u32
+	digest: u32
+	immutable: bool
+	sync: bool
+
+record FsFrame:
+	dir: u32
+	prefix: u32
+	at: u32
+	end: u32
+
+record FsSession:
+	held: FsLock
+	base: u32
+	again: bool
+
+record FsCandidate:
+	path: u32
+	body: u32
+	envelope: bool
+
