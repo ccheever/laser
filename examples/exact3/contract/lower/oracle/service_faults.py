@@ -10,10 +10,11 @@ oracle=Path(__file__).resolve().parent
 
 
 def check_faults(root, name):
-    service, count = {'occurrences': ('occ', 7), 'typed': ('typed', 6), 'functions': ('fn', 2)}[name]
+    service, count = {'occurrences': ('occ', 7), 'typed': ('typed', 6), 'functions': ('fn', 2),
+                      'bindings': ('bind', 3)}[name]
     with tempfile.TemporaryDirectory(dir=root) as folder:
         work=Path(folder)
-        for part in ('occurrences', 'typed', 'expressions', 'types', 'functions', 'table'):
+        for part in ('occurrences', 'typed', 'expressions', 'types', 'functions', 'table', 'bindings'):
             path=root/(part+'.lsrk')
             if path.exists():
                 shutil.copyfile(path,work/path.name)
@@ -21,7 +22,10 @@ def check_faults(root, name):
         body=source.read_text()
         # Substitute only the reported length or allocation result. The
         # response, cursor changes and rollback are the production logic.
-        if service=='occ':
+        if service=='bind':
+            # The Plan append API takes an explicit cell limit.
+            changes=[]
+        elif service=='occ':
             changes=[
                 ('let id=rows.len','var id=rows.len\n  if node==1001: id=4294967295\n  if node==1002: id=4294967294'),
                 ('if not rows.push(row):','if node==1003 or not rows.push(row):')]

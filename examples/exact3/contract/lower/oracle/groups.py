@@ -4,7 +4,7 @@ from contextlib import contextmanager
 import csv,fcntl,hashlib,json,os,re,shutil
 from join import import_records,joined,parts,src,syntax_parts
 from records import portable,probe
-from shared import shared_checks
+from shared import PLAN_ROWS, shared_checks
 
 def entries(root, name):
     manifest=root/name
@@ -51,7 +51,7 @@ def sources(folder):
 def assemble():
     base=['fields.lsrk','text.lsrk','checksum.lsrk','radix.lsrk','cursor.lsrk']
     group_paths={}
-    deps=[]
+    deps=list(PLAN_ROWS)
     for folder in groups():
         for module in vendor_deps.get(folder.name,[]):
             if module not in deps:

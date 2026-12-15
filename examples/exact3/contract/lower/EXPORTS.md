@@ -90,3 +90,32 @@ are `declaration` and `body`. They are handles into the owner's tables.
 
 [The consumer tests](shared/functions_test.lsrk) cover collisions,
 unpaired tails, duplicate byte ranges and failed rebuilds.
+
+## Ordered binding batches
+
+Use [shared/bindings.lsrk](shared/bindings.lsrk) with Plan's private
+records and operations. [stage_bindings](oracle/shared.py) places
+`vendor/plan/types.lsrk`, `schema/wire.lsrk`, `schema/rows.lsrk`
+and `generated/typed.lsrk` from that same vendor directory before the
+service in one module, `bindings.lsrk`. Import `ClBindingBatch`,
+`cl_bind_begin`, `cl_bind_push`, `cl_bind_extend` and `cl_bind_read`
+from this module. The cursor holds `generation: u64`, then
+`first, count: u32`. The job owns the mutable `Arena[u64]` of Plan
+cells. Always use the current cursor with its original arena.
+
+* `cl_bind_begin` starts an empty list in the given generation.
+* `cl_bind_push` appends one admitted code range. Supply the generation,
+  kind (0 property or 1 style), u16 ID, offset, length, written bit and
+  cell limit. Use false for implied rows. Plan may relocate the table
+  if another batch appended to the arena. Only use the updated cursor.
+* `cl_bind_extend` consumes complete five-word rows (kind, ID, offset,
+  length, written as 0 or 1). A malformed slice length fails before any
+  append. A failing row retains its predecessors. The difference in
+  counts gives the accepted prefix.
+* `cl_bind_read` reads a batch-relative index into at least five words
+  of output. Use the same generation. It returns false for a stale
+  generation, missing row or invalid backing range.
+
+`first` is a cell offset. `count` is in rows. The live Plan builder owns
+attachment to a node. See [the tests](shared/bindings_test.lsrk) for
+interleaved tables, failure and high offsets.

@@ -5,6 +5,16 @@ import shutil
 from join import import_records, joined, library
 
 
+# Plan's typed tables and constructors are private to its source join.
+PLAN_ROWS=('plan/types','plan/schema/wire','plan/schema/rows','plan/generated/typed')
+
+
+def stage_bindings(src, work):
+    parts=[src/'vendor'/(name+'.lsrk') for name in PLAN_ROWS]
+    parts.append(src/'shared/bindings.lsrk')
+    (work/'bindings.lsrk').write_text('\n'.join(p.read_text().expandtabs(2) for p in parts))
+
+
 def stage_expressions(src, work):
     """Use exactly the expressions group's recipe for the imported assembler."""
     group=src/'expressions'
@@ -21,6 +31,7 @@ def shared_checks(run, src, work, laser):
     folder=src/'shared'
     for path in folder.glob('*.lsrk'):
         shutil.copyfile(path,work/path.name)
+    stage_bindings(src,work)
     results={}
     for path in sorted(folder.glob('*_test.lsrk')):
         text=path.read_text()
@@ -39,7 +50,7 @@ def shared_checks(run, src, work, laser):
         faults=run('python3','-B',src/'oracle/service_faults.py',name,log=name+'_faults').stdout.splitlines()[-1]
         print(faults,flush=True)
         results[name]=dict(tests=names,faults=faults,wasm_approved=approved,wasm_residual=total-approved,
-                           sha256=hashlib.sha256((work/(name+'.lsrk')).read_bytes()).hexdigest(),
+                           sha256=hashlib.sha256((folder/(name+'.lsrk')).read_bytes()).hexdigest(),
                            tests_sha256=hashlib.sha256(text.encode()).hexdigest())
     assert results
     return results

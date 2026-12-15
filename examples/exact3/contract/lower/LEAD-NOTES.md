@@ -1006,3 +1006,37 @@ In `svg.rs` (1,490) line 419 pass the fold request's name slice to
 the index and use source 0. Return the first declaration and raw
 body as in `keyframes.rs:21`. Leave literal refusal and the authored
 span in the existing diagnostics path.
+
+## Binding publication on 335a4d45
+
+Import `ClBindingBatch`, `cl_bind_begin`, `cl_bind_push`,
+`cl_bind_extend` and `cl_bind_read` from the staged
+`shared/bindings.lsrk` module described in EXPORTS. Replace the
+per-node Rust vector with a batch over the job's Plan cells. Use
+`cl_bind_push` for `prop_row` (kind 0) and `style_row` (kind 1) from
+`lib.rs:217–237`. The code offset and length come from the builder,
+after admission. Keep the written bit at the emission site. On error
+stop at the current batch count. Attach to the builder only through
+its range API. The cursor's first cell is not a Plan row ID.
+
+### collections
+
+For `collection.rs` (912) line 368 use `cl_bind_push` with kind 0,
+KeepMounted and `attr.written` only after the list-of-keys check.
+Keep a refused list out of the batch.
+
+### styles
+
+* For `atoms.rs` (265) lines 239 and 261, push the implied constant
+  with kind 0 and written false. Feed the five words of the accepted
+  AtomFaces reply to `cl_bind_extend`.
+* For `decorations.rs` (161) lines 114 and 135 call `cl_bind_extend`
+  once after each successful `cl_styles_decor_bind` response. Keep
+  Decorations if compiling DecorationStyles fails.
+* For `shorthands.rs` (1,190) lines 618, 640 and 644 push kind 1 for
+  every operation 6 ID in order and kind 0 with written false for
+  operation 7 after the true constant is admitted.
+* For `type_tokens.rs` (322) lines 113, 116 and 146 feed exactly the
+  count returned by `cl_styles_type_bindings` times five words into
+  `cl_bind_extend`. Append the implied marker in the second reply
+  for a type token. A family token has a single style reply.

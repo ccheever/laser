@@ -1355,3 +1355,20 @@ Wasm calls. Both 292-file builds approved 16,038 out of 25,528 sites.
 Of 40 mutations 37 failed directly and the contract probes rejected
 two more. The redundant invalid-argument check is in the equivalence
 ledger. Four partial rows with 4,561 group lines need the index.
+
+### Ordered bindings on 335a4d45
+
+Plan exposes its real binding table in the private source join.
+[The lowerer cursor](shared/bindings.lsrk) uses the unchanged records,
+code range, descriptor validation and append operations. It keeps an
+accepted prefix across later refusals. The first sibling check used
+the flattening helper and lost the public functions. Staging the raw
+service with its private dependencies preserves them.
+
+The 296-file `./check.sh shared` run approved 16,982 of 26,517 sites
+on both targets, with 14 sibling tests and 143 frozen tests on each,
+18 guard refusals, four capacity checks and three joined Wasm calls.
+The three Wasm cases caught 39 of 40 mutations and an invalid-kind
+probe caught the weakened precondition. Attachment to the active
+builder remains an exact-plan request. Five rows (2,850 group lines)
+can use these staged cells.
