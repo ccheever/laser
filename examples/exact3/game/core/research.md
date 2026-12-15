@@ -516,3 +516,11 @@ mutations failed tests. The integrated adapter passed 19 focused
 tests, one ignored. This is a new round trip for each operation and a
 48-byte control loan. Its cost has not been measured. The full World
 receipt predates this change.
+
+[observed] The new [liveness projection](world/liveness.lsrk) supplies
+Pages with tagged generations. The EntityMap test joins the two actual
+owners. It compares all 104 operations on the original reused-index
+case and five generated worlds. Seven tests passed all native arms.
+Wasm matched the bytes, digests and removals. Each map load is separate
+from the live map, and all K pages return to the pool. The original
+test still relies on the Rust Sim to verify the whole save.

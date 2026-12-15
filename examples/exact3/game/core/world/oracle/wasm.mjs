@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { strict as assert } from 'node:assert'
 
 for (const [file, module, method] of [
+  ['entities/entities.bin', 'entities/entities.wasm', 'laser_gc_entities_replay'],
   ['lending.bin', 'lend_driver.wasm', 'laser_gc_lending_replay'],
   ['staging.bin', 'driver.wasm', 'laser_gc_world_replay'],
   ['callbacks.bin', 'callbacks.wasm', 'laser_gc_callback_replay'],

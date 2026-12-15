@@ -2,6 +2,7 @@ vendor/game/store/types.lsrk
 vendor/game/store/store/allocator.lsrk
 vendor/game/store/save/staged.lsrk
 world.lsrk
+liveness.lsrk
 staged.lsrk
 scratch.lsrk
 proof.lsrk

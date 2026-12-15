@@ -27,7 +27,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 5,199 lines of oracle code include the Rust observers, K replay driver,
+Its 5,483 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. Only the registered
@@ -313,3 +313,21 @@ against all initial, cloned and inserted rows. These counters are a
 private invariant. The Rust cases check actual values and sharing.
 The harness runs with ordinary rustc. It does not invoke Miri or
 implement the rest of the simulation, its allocator or its hash.
+
+## EntityMap snapshots
+
+[gc_world_liveness](liveness.lsrk) fills a u64 loan for the Pages
+pruning operation. Supply one word per slot through the world's
+highest allocated index. A shorter loan is refused before writing.
+Zero represents absence. A live word has the generation in the low
+32 bits and one in the high word. Reusing an output loan after
+restoring a smaller world clears the old suffix. Consume the snapshot
+before the next world mutation.
+
+The [fixture replay](oracle/entities/replay.lsrk) joins the production
+Pages owner and World. It checks every handle from the allocation
+sequence, the encoded EntityMap resource and its digest, a separate
+loaded map, the removal count, and the final bytes and digest. The
+original test still compares the whole simulation hash in Rust. This
+replay covers the EntityMap part of cow_paging_020.rs. The larger
+u64 map, predicate and unwind cases remain outside this World replay.

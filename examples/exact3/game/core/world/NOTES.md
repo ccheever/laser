@@ -459,3 +459,19 @@ library built for both targets. Wasm approved 692 of 1,253 sites.
 The earlier 85-test World count omitted two separate order controls
 that also passed. Future receipts derive the total from each parity
 log including order/control.log and record those counts separately.
+
+## Liveness after index reuse
+
+A live generation zero and an absent slot must differ in the table
+lent to Pages. An entity key in the directory orders the index first
+and generation second. The liveness table uses the index as a subscript
+and stores a tagged generation. A fresh loan must also clear the old
+tail because the preceding use could have been on a larger history.
+
+The original Rust case and a seed gave six worlds with 27 spawns,
+11 despawns, 36 inserts, six saves, loads, prunes and final comparisons.
+The K fixture uses 278 u32 World words, eight u64 live entries, a
+1,156-word page pool and 16 rejected keys. Each loaded root and its
+source release all pages. All seven tests passed the three arms. Wasm
+matched all 104 events, with 579 of 1,340 sites approved on the driver.
+The save comparison covers the map bytes only. No timing result.
