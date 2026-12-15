@@ -13,6 +13,7 @@ import struct
 import subprocess
 import sys
 from fixtures import fixture, declarations
+from groups import inputs,inventory,publish
 import gzip
 
 lane = Path(os.environ["LANE_ROOT"])
@@ -229,12 +230,13 @@ def verify(src, arch):
 
 
 def source(files):
-    return "\n".join(Path(f+".lsrk").read_text() for f in files)+"\n"
+    paths=inputs()
+    return "\n".join(paths[f].read_text() for f in files)+"\n"
 
 
 def build():
     src = d/"motion.lsrk"
-    files=[Path(name).with_suffix("").as_posix() for name in Path("join").read_text().splitlines()]
+    files=list(inputs())
     from base import verify_base
     stage["base_snapshot"],stage["base_matches"]=verify_base()
     assert files==["vendor/base/text"]+libm+num+color+["types","wasm_runtime","engine_index"]+entries
@@ -572,8 +574,7 @@ def integrate():
         stage["passed"]=suites("integrated",env)
         assert stage["passed"]==report["setup"]["stock"]
         cross_checks(base)
-        with open("coverage.csv") as f:
-            sources={row["rust_path"] for row in csv.DictReader(f) if row["kind"]=="src"}
+        sources={r["rust_path"] for g in inventory().values() for r in g["rows"] if r["kind"]=="src"}
         assert set(stage["bypassed"])==sources
     assert pin.read_text().strip()==report["compiler_pin"], "compiler changed, repeat the run"
     if not bench: report["crate_rung3"]=True
@@ -581,8 +582,11 @@ def integrate():
 
 try:
     main()
+    if not bench: publish(report)
 except Exception as e:
-    report["failures"].append(str(e))
+    report["crate_rung3"]=False
+    report["failures"].append(str(e) or repr(e))
+    if not bench: publish(report)
     raise
 finally:
     Path("baseline.json" if bench else "evidence.json").write_text(json.dumps(report,indent=2)+"\n")

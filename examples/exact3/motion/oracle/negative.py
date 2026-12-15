@@ -1,4 +1,5 @@
 """Prove that skipping K behind each reached public binding breaks the suite."""
+from groups import inputs
 import hashlib
 import json
 from pathlib import Path
@@ -12,7 +13,7 @@ def omissions(abi,d,target,files,call):
     for name in files:
         if "/" in name or name in ("wasm_runtime","types"):
             continue
-        src=Path(name+".lsrk").read_text()
+        src=inputs()[name].read_text()
         for fn in re.findall(r"^(?:pub )?fn (motion_\w+)\(",src,re.M):
             owners[fn]=name
     generated=(abi/"motion.rs").read_text()
