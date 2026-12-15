@@ -2,7 +2,7 @@
 
 K computes ordered contacts, placement, nearest witnesses, separating axes, sweeps, rays, hit ordering, batch validity, derived-row decisions and heightfield audits. The caller supplies packed geometry and output slots. The contact buffer contains ordered entity keys followed by the phase. Shapes use tags 0, 1 and 2 for sphere, capsule and box. A placed row holds 17 u64 words. Triangle uses core tag 3. A sweep returns miss, exact, exhausted or refusal before the host publishes a Touch.
 
-Rust still owns game registration, World and View storage, mark enumeration, result vectors, contact Data, source closures, work counters and diagnostic delivery. A source supplies heights for each K request. K directs dirty-row ordering, list preparation, hit order and canonical contact encoding. The host retains const constructors and supplies Debug tokens for Unplaced. Rust stores the opaque audit handle. The generated bindings convert only fixed-width scalar, record and slice data.
+Rust still owns game registration, World and View storage, mark enumeration, result vectors, contact Data, source closures, debug cells and diagnostic delivery. A source supplies heights for each K request. K updates all six work counters and directs dirty-row ordering, list preparation, hit order and canonical contact encoding. The host retains const constructors and supplies Debug tokens for Unplaced. Rust stores the opaque audit handle. The generated bindings convert only fixed-width scalar, record and slice data.
 
 ## Reproduction
 
@@ -14,7 +14,11 @@ The small standalone `oracle/ties.rs` probe uses rustc without an Exact3 checkou
 
 NaN results compare by class. Every other floating result compares by bits, including signed zero. Packed input words, hashes and diagnostic payloads retain their exact bytes. `env -u RUST_TREE ./check.sh build` needs no Exact3 sources. `./check.sh bench` records 11 paired samples with joint peak RSS. `./check.sh harvest` writes candidate Rust vectors. The scripts print the output directory, normally `${PORT_WORK:-$CARGO_TARGET_DIR/exact3}/collide/`. Copy reviewed evidence, vectors or timings explicitly. The scripts never refresh tracked files in place.
 
-The oracle and check driver contain 1431 physical lines and the adapter contains 555. These counts exclude generated vectors, bindings, measurements, mutation data and vendor files. No scaffolding counts as ported code. See [coverage](coverage.csv), [evidence](evidence.json), [audit response](AUDIT-RESPONSE.md) and [research](research.md).
+The oracle and check driver contain 1480 physical lines and the adapter contains 697. These counts exclude generated vectors, bindings, measurements, mutation data and vendor files. No scaffolding counts as ported code. See [coverage](coverage.csv), [evidence](evidence.json), [audit response](AUDIT-RESPONSE.md) and [research](research.md).
+
+## Adapter verification
+
+Before compilation, `oracle/adapter/witness.py` checks the installed source hashes and ordered K call sites against [the reviewed manifest](oracle/adapter/entries.json). Any intentional change to an installed body requires review of its exact text, ordered calls and SHA-256. The check also tries restoring original files and deleting each call in memory. Only the integration library records entry flags, using atomic stores and writing a trace on process exit. Every direct K target in the manifest must run in the positive integration stage. The separate bypass test contributes no hits. Evidence lists the targets as `integration.bindings.entered`. A hit establishes entry, without proving every caller or branch executed.
 
 ## Mutation replay
 
@@ -46,9 +50,9 @@ The last column describes the owner. An entry marked host remains in the origina
 | lib · `Derived` | `co_derive marker bit` | Capability owns marks, derived rows and work counts |
 | lib · `register` | Host, planned `co_register` | Rust retains this interface and its storage |
 | lib · `Collide` | Host, planned `co_collide` | Rust retains this interface and its storage |
-| lib · `Work` | Host, planned `co_work` | Rust retains this interface and its storage |
+| lib · `Work` | `co_work` | K checks and increments six fields. Rust stores the typed cell |
 | lib · `Seed` | `u32 mask in declaration order` | Capability owns marks, derived rows and work counts |
-| lib · `work` | Host, planned `co_work` | Rust retains this interface and its storage |
+| lib · `work` | Host read of the work cell | Rust retains this interface and its storage |
 | lib · `reset_work` | Host, planned `co_reset_work` | Rust retains this interface and its storage |
 | lib · `search_steps` | Host, planned `co_search_steps` | Rust retains this interface and its storage |
 | lib · `remove` | Host, planned `co_remove` | Rust retains this interface and its storage |

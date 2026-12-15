@@ -9,6 +9,7 @@ fn fe_state_boundary_inputs(){
         "style S\n  :hover\n    opacity=0.5\n    color=\"red\"\n",
         "style S\n  color=\"red\"\n  :active\n    opacity=0.5\n",
         "style S\n  :hover\n    opacity=-(0.5)\n",
+        "style S\n  :hover\n    opacity=0.5  color=\"red\"\n",
         "style T\n  color=\"red\"\n",
     ]{
         let file=contract_syntax::parse(text).unwrap();

@@ -34,6 +34,17 @@ def install(work,root,capture):
         analysis_module(write)
         bridge=bridge.replace('viewport_reads::{Reads,Constant}', 'viewport_reads::Constant')
         bridge+='\npub mod analysis;\npub use analysis::viewport_reads::Reads;\n'
+    shape=Path('../shapes/oracle/adapter/bridge.rs').read_text()
+    write('src/vp/shape.rs','use super::k::producers as k;\n'+shape[shape.index('pub fn emit'):])
+    bridge+='\npub mod shape;\n'
+    if not capture:
+        timers=Path('../timers/oracle/adapter')
+        common=(timers/'common.rs').read_text().replace('crate::timer_k','super::k::producers')
+        inputs=(timers/'inputs.rs').read_text().replace('crate::wall_time::','super::time::')
+        wall=(timers/'wall_time.rs').read_text().replace('use crate::{timer_k as k,timer_inputs as inputs,timer_common::output,plan::Plan};','use super::{k::producers as k,inputs,common::output}; use crate::plan::Plan;')
+        for name,module in [('common',common),('inputs',inputs),('time',wall)]:
+            write('src/vp/'+name+'.rs',module)
+        bridge+='\nmod inputs; mod common; pub mod time;\n'
     write('src/vp.rs',bridge)
     write('src/lib.rs',src('lib.rs')+'\nmod vp;\n')
     build=(original/'build.rs').read_text().replace('fn main() {','''fn main() {
@@ -53,19 +64,30 @@ def install(work,root,capture):
     for name in ['enabled','retained','adopt_rows','dom','preserve','finish']:
         code=swapped(code,name,capture)
     if not capture:
+        code=code.replace('if !retained(plan, id) {','let action=k::web_viewport_region_action(retained(plan,id),scope.flat).unwrap();\n    if action==0 {')
         code=code[:code.index('    let mut codes =')]+read('dependencies.rs')+code[code.index('    let deps ='):]
+        code=code.replace('let inputs = crate::shapes::inputs(plan, scope, deps);','''let env=crate::shapes::environment(plan,scope);
+    let fields=deps.iter().chain(&env).map(String::as_str).collect::<Vec<_>>();
+    let inputs=crate::vp::shape::emit(54,&[scope.flat as u32,deps.len() as u32],&fields);''')
         a=code.index('    let rows = value')
         b=code.index('\n}',a)
         code=code[:a]+'''    let f=flags(&[plan.facts.development,crate::routes::split::active(plan,census),scope.flat]);
     let id=u32::try_from(id).unwrap();
     let mut compute=emit(1,f,id,&value,"",&[])?;
-    if scope.flat { compute=census.view_functions.compute(plan,scope,&compute).into(); }
+    if action==2 { compute=census.view_functions.compute(plan,scope,&compute).into(); }
     emit(2,f,id,&compute,&inputs,&[])'''+code[b:]
     windows=read('windows.rs')
     if capture:
         windows=windows.replace('// CHECK_REGION','assert_eq!(answer,crate::list_window::contains_region(plan,id));')
         windows=windows.replace('// CHECK_CONTAINMENT','assert_eq!(answer,crate::list_window::containment(plan));')
-    write('src/viewport_list.rs',code+'\n'+glue('list')+windows)
+    listing=glue('list')
+    for name,args in [('enabled','plan'),('retained','plan,id')]:
+        marker='    k::web_viewport_'+name+'('
+        if capture:
+            start=listing.index(marker)
+            end=listing.index('\n}',start)
+            listing=listing[:start]+'    let result='+listing[start:end].strip()+';\n    assert_eq!(result,reference_'+name+'('+args+'));\n    result'+listing[end:]
+    write('src/viewport_list.rs',code+'\n'+listing+windows)
     code=src('viewport_topology.rs')
     for name in ['paint_guard','viewport_comparison']:
         code=swapped(code,name,capture)
@@ -78,7 +100,17 @@ def install(work,root,capture):
 '''
     topo=glue('topology')
     if not capture:
-        topo=topo.replace('let all=Reads::of(plan);','let all=vp::Reads::of(plan);\n    let painted=painted.map(vp::Reads::painted);').replace('reads=painted.unwrap','reads=painted.as_ref().unwrap')
+        a=topo.index('    let all=')
+        b=topo.index('    let mut text=')
+        topo=topo[:a]+"""
+    let selected=match vp::k::web_viewport_paint_source(document,painted.is_some()).unwrap(){
+        0=>return vp::emit(14,0,0,"","",&[]),
+        1=>vp::Reads::of(plan),
+        2=>vp::Reads::painted(painted.unwrap()),
+        _=>unreachable!(),
+    };
+    let reads=&selected;
+"""+topo[b:]
     write('src/viewport_topology.rs',code+'\n'+topo)
     code=src('viewport_rows.rs')
     for name in ['viewport_admit','platform_row','platform_wire','platform_helpers']:
@@ -87,7 +119,9 @@ def install(work,root,capture):
         code=code.replace('use exact_plan_analysis::viewport_reads::Reads;', 'use crate::vp::Reads;')
         a=code.index('pub(crate) fn preserve_viewport_rows')
         code=code[:a]+read('restore.rs')+read('platforms.rs')+code[code.index('const PLATFORM_RUNTIME:',a):]
-    write('src/viewport_rows.rs',code+'\n'+glue('rows'))
+    rows=glue('rows')
+    if not capture: rows=rows.replace('crate::wall_time::','crate::vp::time::')
+    write('src/viewport_rows.rs',code+'\n'+rows)
     from pointer import pointer
     write("src/viewport_pointer.rs",pointer(src("viewport_pointer.rs"),read,swapped,capture))
     return tree
@@ -95,9 +129,9 @@ def install(work,root,capture):
 def link(work,capture):
     root=Path(os.environ['RUST_TREE'])
     abi=work/'viewport_api.rs'
-    abi.write_text('include!("viewport.rs");\npub mod window {include!("window.rs");}\npub mod eval {include!("eval.rs");}\npub mod analysis {include!("analysis.rs");}\n')
+    abi.write_text('include!("viewport.rs");\npub mod window {include!("window.rs");}\npub mod producers {include!("producers.rs");}\npub mod eval {include!("eval.rs");}\npub mod analysis {include!("analysis.rs");}\n')
     subprocess.run(['rustc' ,'--edition=2021','-O','--crate-type=rlib','--crate-name','viewport_abi',
-        '-L','native='+str(work),'-lstatic=viewport','-lstatic=analysis','-lstatic=eval','-lstatic=window',abi,'-o',work/'libviewport_abi.rlib'],check=True)
+        '-L','native='+str(work),'-lstatic=viewport','-lstatic=analysis','-lstatic=eval','-lstatic=window','-lstatic=producers',abi,'-o',work/'libviewport_abi.rlib'],check=True)
     tree=install(work,root,capture)
     return tree
 

@@ -38,7 +38,7 @@ API. Debug-only audit traces are integrated, with the Sip digest separately
 compared to Hasher. The 170 vectors include a real World spawn, mask change,
 repeat and removal. The Rust overlay still owns leases, mark collection,
 world mutation, source invocation, callback array
-storage, query batching and debug work counters.
+storage, query batching and the debug cell. K updates all six counters.
 
 
 ## Ray and facet integration
@@ -70,7 +70,7 @@ The closed triangle marker uses a tag. The wide ABI covers all vector operations
 
 The mixed tests passed 91 local, 116 Rigid Source, two opt-in runs and five delivery tests. The two default local ignores are the runs exercised separately.
 
-The checks scan joined declarations and calls, literal byte comparisons, integer slices and fixed local arrays. Floating-point arithmetic was reviewed separately. Both K targets also built with the Rust source path absent. The shared input is provider revision 3b5476346. The module list names the exact files used. Snapshot 006 and the provider files are copied unchanged where used. There is no local game engine substitute.
+The checks scan joined declarations and calls, literal byte comparisons, integer slices and fixed local arrays. Floating-point arithmetic was reviewed separately. Both K targets also built with the Rust source path absent. The shared input is provider revision 74a884c05. The module list names the exact files used. Snapshot 006 and the provider files are copied unchanged where used. There is no local game engine substitute.
 
 ## Compiler and mutation audit
 
@@ -78,12 +78,18 @@ The new private Rust oracle calls the original wide and near modules. Comparing 
 
 ## Independent audit response
 
-The archived run used Laser `9d7587d8` and `rustc 1.100.1 (20ddd0171 2026-11-25)` on macOS arm64. All 344 differential vectors and 30 private cases passed on optimized native, sanitizer, Pilot and Wasm. The gate detected all 63 fixed changes. The K overlay passed 91 default local tests and 116 in `exact-game-rigid-source`. The full [evidence](evidence.json) includes the commands, tool identities, counts and negative control.
+## F-B. Signed-zero clamp equality
 
-The [finding-by-finding response](AUDIT-RESPONSE.md) describes the regressions and fixes. The fresh [mutation sample](oracle/kmutate.tsv) included 400 faults across 10 implementation files. Replay caught 384 immediately. Tests cover 6 more and 10 are equivalent. The ordinary gate runs the separate fixed list.
+The audit found a surviving change to the lower comparison in `co_clamp`. Ten new vectors read exact result bits from Rust `clamp_f64`. They cover both directions of opposite-sign zero ties at each bound, the smallest positive and negative subnormals on either side, and both infinities. The fixed suite changes each strict comparison to an inclusive comparison. The min and max tie probe from the earlier audit is independent.
+
+The new work-counter and previous-owner tests cover all six fields, checked overflow, invalid loans and disagreement between the derived marker and the previous owner. K updates the counters. Rust retains the typed debug cell and World access. The original suites left the two contact wire entries and the two facet operations unobserved. A separate marker probe compares canonical bytes, equality and Debug output with the pinned source, after the original tests finish.
+
+The archived run used Laser `9d7587d8` and `rustc 1.100.1 (20ddd0171 2026-11-25)` on macOS arm64. All 354 differential vectors and 32 private cases passed on optimized native, sanitizer, Pilot and Wasm. The gate detected all 67 fixed changes. The K overlay passed 91 default local tests and 116 in `exact-game-rigid-source`. The full [evidence](evidence.json) includes the commands, tool identities, counts and negative control.
+
+The positive integration trace reached all 52 direct targets. The [finding-by-finding response](AUDIT-RESPONSE.md) describes the regressions and fixes. The fresh [mutation sample](oracle/kmutate.tsv) included 400 faults across 10 implementation files. Replay caught 389 immediately. Tests cover 1 more and 10 are equivalent. The ordinary gate runs the separate fixed list.
 
 ## Final measurements
 
-Lean approved 1067 of 1507 sites per target under entry assumptions. The other 440 sites retain runtime checks.
+Lean approved 1070 of 1512 sites per target under entry assumptions. The other 442 sites retain runtime checks.
 
-For part_cell_100000, 11 paired release samples had matching checksums. Rust took a median 64,500 ns and K including the ABI took 111,500 ns. Joint peak RSS was 2,129,920 bytes. These samples cannot isolate per-language memory or predict frame times. See [raw samples](oracle/bench.txt).
+For part_cell_100000, 11 paired release samples had matching checksums. Rust took a median 64,625 ns and K including the ABI took 111,833 ns. Joint peak RSS was 2,129,920 bytes. These samples cannot isolate per-language memory or predict frame times. See [raw samples](oracle/bench.txt).

@@ -47,3 +47,10 @@ scope.lsrk	28	<	<=	Before the first separator end is the argument count. After i
 review.lsrk	4	4	5	The extra byte is inside a nonempty message. The payload copy immediately overwrites it before the caller can observe it.
 review.lsrk	17	20	21	An unsigned u64 needs at most twenty digits. Only the decimal prefix is copied.
 review.lsrk	18	0	1	Only a measured value above the ceiling uses the digit count. That branch assigns the actual count first.
+covered.lsrk	87	>	>=	The boundary size is rejected by either this guard or the following capacity check. The required path includes at least one more byte and both yield error 2.
+covered.lsrk	87	0xffffffff	0xfffffffe	The boundary size is rejected by either this guard or the following capacity check. The required path includes at least one more byte and both yield error 2.
+covered.lsrk	87	0xffffffff	0x100000000	The boundary size is rejected by either this guard or the following capacity check. The required path includes at least one more byte and both yield error 2.
+membership.lsrk	44	not selected	true	Scanning the remaining members cannot clear a successful match or issue an additional host request.
+membership.lsrk	77	>	>=	The only extra write is at index one for a root of /. The first byte of the nonempty relative manifest immediately overwrites it.
+membership.lsrk	77	root.len>1	true	The only extra write is at index one for a root of /. The first byte of the nonempty relative manifest immediately overwrites it.
+membership.lsrk	77	1	0	The only extra write is at index one for a root of /. The first byte of the nonempty relative manifest immediately overwrites it.

@@ -13,6 +13,26 @@ mod geometry {
 }
 mod placement {
     include!(concat!(env!("GRID_REF"), "/src/placement.rs"));
+    pub(crate) fn minimum_extents() {
+        // At positive low the smallest reachable difference is i64::MIN.
+        // Include both adjacent spans, a failing sum, and low on either side of zero.
+        for (start, span) in [
+            (-1, i64::MIN),
+            (0, i64::MIN),
+            (1, i64::MIN),
+            (1, i64::MIN + 1),
+            (2, i64::MIN + 1),
+        ] {
+            let end = i64::MIN;
+            let (tag, result) = match extent_after(start, end, start, span, 1) {
+                Ok(high) => (1, high),
+                Err(LayoutRefusal::GridTrackLimit { maximum }) => (3, maximum as i64),
+                other => panic!("unexpected extent result {other:?}"),
+            };
+            print_case("extent", vec![start, end, start, span, 1, tag, result]);
+        }
+    }
+
     pub(crate) fn print_case(kind: &str, v: Vec<i64>) {
         println!(
             "{} {}",
@@ -67,4 +87,20 @@ fn main() {
         let geo = BoxGeometry::new(&s, &kind, &calc).unwrap();
         repeat::RepeatPlan::default().observe(&s, 0, &geo, &calc);
     }
+
+    // Private geometry inputs on both sides of zero. The public geometry
+    // constructor clamps negative minima, so identify these separately.
+    let mut s = BoxStyle::default();
+    s.grid_container.auto_repeat[0] = Some(GridAutoRepeat {
+        at: 0,
+        tracks: vec![Length(Px(1.))],
+        fit: false,
+    });
+    let mut geo = BoxGeometry::new(&s, &kind, &calc).unwrap();
+    geo.basis[0] = None;
+    for raw in [-1, 0, 1] {
+        geo.limits[0] = [LayoutUnit::from_raw(raw), LayoutUnit::MAX];
+        repeat::RepeatPlan::default().observe(&s, 0, &geo, &calc);
+    }
+    placement::minimum_extents();
 }
