@@ -73,6 +73,7 @@ path.write_text(s)
 replaced.append("params/rewrite::unused marks")
 replace('motion','motion')
 replace('var_tokens','vars')
+replace('var_tokens','refusal')
 replace('scale','scale')
 with (lower/'scale.rs').open('a') as f:
     f.write((adapter/'columns.rs').read_text())

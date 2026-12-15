@@ -99,9 +99,24 @@ mod timing {
     }
     pub use k::compare;
 }
+mod theme {
+    include!("role.rs");
+}
 mod vars {
+    include!("ref.rs");
+    // Controlled row vocabulary, shared by the original and the forwarding body.
+    fn kinds(a: &Attr) -> Vec<forma::Kind> {
+        use forma::Kind::*;
+        match a.name.as_str() {
+            "shadow" => vec![BoxShadow, TextShadow],
+            "time" => vec![Duration, Easing],
+            "empty" => vec![],
+            _ => vec![Color, Length, Number],
+        }
+    }
     include!("vars.rs");
     struct Tokens {
+        designed: bool,
         parsed: bool,
         names: Vec<(String, Option<exact_forma::Kind>)>,
     }
@@ -114,8 +129,52 @@ mod vars {
         use super::*;
         use crate::{LowerError, Span, cl_ffi};
         include!(concat!(env!("CL_ADAPTER"), "/vars.rs"));
+        include!(concat!(env!("CL_ADAPTER"), "/refusal.rs"));
+        pub fn diagnostics(i: usize, s: &str, key: &str) {
+            let a = Attr {
+                name: ["shadow", "time", "empty", key][i % 4].into(),
+                value: contract_syntax::Expr::Str(String::new(), Span::default()),
+                span: Span::default(),
+                written: true,
+            };
+            let why = || match i % 7 {
+                0 => Why::Unnamed,
+                1 => Why::Computed,
+                _ => Why::Unknown(["ink-blue", "exact-label", key][i % 3].into(), i % 2 == 0),
+            };
+            let count = [0, 1, 2, 19, 20, 21, 24][(i / 7) % 7];
+            let names = (0..count)
+                .map(|j| {
+                    (
+                        if j == 0 {
+                            "ink.blue".to_owned()
+                        } else {
+                            format!("x{j}")
+                        },
+                        if i % 5 == 0 {
+                            Some(forma::Kind::Color)
+                        } else {
+                            None
+                        },
+                    )
+                })
+                .collect();
+            let t = Tokens {
+                designed: i % 3 != 1,
+                parsed: true,
+                names,
+            };
+            let x = refusal(&a, why(), s, a.span, &t);
+            let y = super::refusal(&a, why(), s, a.span, &t);
+            assert_eq!(
+                (x.id, x.message, x.span),
+                (y.id, y.message, y.span),
+                "{i} {key:?} {s:?}"
+            );
+        }
         pub fn compare(s: &str, g: (bool, bool), q: Option<char>, key: &str, middle: &str) {
             let t = Tokens {
+                designed: true,
                 parsed: !g.1,
                 names: vec![("ink".into(), None), ("space.row".into(), None)],
             };
@@ -146,7 +205,7 @@ mod vars {
             );
         }
     }
-    pub use k::compare;
+    pub use k::{compare, diagnostics};
 }
 mod scaling {
     include!("scale.rs");
@@ -275,6 +334,7 @@ fn main() {
         word::compare(&s, g, q);
         classes::compare(&s, key, g);
         timing::compare(&s, g, q, key, &t);
+        vars::diagnostics(i, &s, key);
         vars::compare(&s, g, q, key, r.pick(&grammar));
         scaling::compare(
             r.pick(&["space.md", "space.sm\n", "radius.full", " space.xl ", &s]),
@@ -364,7 +424,7 @@ fn main() {
         count += 1;
     }
     println!("invalid_utf8 {invalid}");
-    for entry in "found written grouped scoped source symbolic motion_text motion_template folded row layout var_text whole_var reads_owner host_property completed values px token_name full_name shown shown_index resolve names_a_param number range byte_tag".split_whitespace(){
+    for entry in "found written grouped scoped source symbolic motion_text motion_template folded row layout var_text refusal whole_var reads_owner host_property completed values px token_name full_name shown shown_index resolve names_a_param number range byte_tag".split_whitespace(){
  println!("{entry} {count}");
  }
 }

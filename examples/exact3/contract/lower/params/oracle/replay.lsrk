@@ -375,3 +375,13 @@ pub fn test_cl_params_motion_parts() -> bool:
   if site[0]!=39 or not dst.as_slice().eq_at(0,b"1s  1s'"): return false
   if cl_motion_folded(name: b"other", value: b"a.b", tokens: t, edit dst: dst.as_mut_slice(), edit site: site.as_mut_slice())!=0: return false
   return cl_motion_folded(name: b"animation", value: b"a.b", tokens: t, edit dst: dst.as_mut_slice(), edit site: site.as_mut_slice())==4294967298
+
+pub fn test_cl_params_error_kinds() -> bool:
+  facets no_gc, fuel
+  let kinds=b"\x05\x00\x00\x00\x00\x00\x00\x00color"
+  let names=b"\x03\x00\x00\x00\x06\x00\x00\x00a.blength"
+  var dst: FixedArray[u8,256]=fixed_new()
+  let want=b"`bg=\x22x\x22`: `--a-b` is no token of this app's design; the design declares no colour token; `var(--a.b)` names `a.b`"
+  if cl_var_tokens_refusal(attr: b"bg", literal: b"x", name: b"a-b", role: b"", kinds:, names:, why: 4, designed: true, edit dst: dst.as_mut_slice().take_mut(want.len-1))!=CL_NONE: return false
+  let n=cl_var_tokens_refusal(attr: b"bg", literal: b"x", name: b"a-b", role: b"", kinds:, names:, why: 4, designed: true, edit dst: dst.as_mut_slice().take_mut(want.len))
+  return n==want.len and dst.as_slice().eq_at(0,want)
