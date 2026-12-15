@@ -18,6 +18,13 @@ fn hash_line() {
     assert!(k::g2_hash_line(&mut bytes).unwrap());
     assert_eq!(&bytes[..],format!("{:#018x}\\n",DIGEST).as_bytes());
 }
+#[path="../examples/text_layout_hash_wasm.rs"]
+mod exported;
+#[test]
+fn hash_export() {
+    assert_eq!(k::g2_text_layout_hash().unwrap(),DIGEST);
+    assert_eq!(exported::text_layout_hash(),DIGEST);
+}
 ''')
     results={}
     try:
@@ -32,10 +39,10 @@ fn hash_line() {
             artifacts=[json.loads(row) for row in report.splitlines() if row.startswith('{')]
             exe,=[a['executable'] for a in artifacts if a.get('executable') and a['target']['name']=='g2_arrival']
             output=run(exe)
-            assert '2 passed; 0 failed' in output
+            assert '3 passed; 0 failed' in output
             visited=sorted({row.split('\t')[2] for path in trace.iterdir() for row in path.read_text().splitlines()})
             assert visited and ('g2_wait' in visited)==waiting and ('g2_arrived' in visited)==waiting,visited
-            assert 'g2_hash_line' in visited
+            assert {'g2_hash_line','g2_text_layout_hash','g2_text_layout_digest'} <= set(visited)
             results[name]=visited
     finally:
         probe.unlink()
