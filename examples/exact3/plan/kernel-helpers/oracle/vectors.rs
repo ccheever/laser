@@ -47,9 +47,13 @@ fn main(){
     design_cases();
     bridge_cases();
     heads::all();
+    fonts::all();
+    props::all();
 }
 
 mod pack;
+mod props;
+mod fonts;
 mod views;
 mod heads;
 use kh::head;

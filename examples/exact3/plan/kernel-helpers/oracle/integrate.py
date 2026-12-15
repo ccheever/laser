@@ -15,6 +15,8 @@ def overlay(rust,work):
         orig=rust/'plan/kernel-helpers/src'/f.name
         source=orig.read_text() if orig.exists() else ''
         if f.stem in ('bridge','activation'):
+            if f.stem=="bridge":
+                source=source[:source.index("/// Session-scoped CSS")]+source[source.index("/// One CSS family"): ]
             # Retain exactly those unported Rust functions listed in coverage.
             for name in re.findall(r'(?m)^pub fn (\w+)',s):
                 source,n=re.subn(r'(?ms)^pub fn '+name+r'\b.*?^\}\n','',source)

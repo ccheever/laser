@@ -139,3 +139,23 @@ Placed modules under examples/vectors/main.rs in the integrated tree.
 Replayed the integration twice, each with 9 + 21 tests and all 533
 vectors passing. This checkpoint keeps the first run's interrupted log
 in evidence pending the next full run.
+
+## Fonts, properties and style selection
+
+58 font cases and 105 property cases passed on the three arms. The
+first property harness had 100/105 and two bounds traps (slice.take(5)
+out of bounds and slice.read_le(16, w=4) out of bounds). The harness
+prepended a prop ID before assigning offsets into its list wire. Moved
+the ID outside that address space. All 696 vectors matched through the
+adapter. New mutations target limits, identifier syntax, escape handling,
+lookup, stack ordering, inheritance and prop refusal. Ordinals in
+ordinals.lsrk freeze prop kinds and dimension/inheritance flags at the
+pin. This avoids generating the kernel-schema build ROM from Rust at
+check time. Length attributes use the shared sc_length_spec. Core-eval's
+number formatting delegates to exact-num. K uses num_float mode 5 and
+mode 0 for JS strings and plan JSON respectively.
+
+Runtime font IDs and name storage use K-managed append cursors in loans.
+Rust pins the contiguous loans and mirrors the published names for its
+borrowed String slice. Truncation retires both views. The adapter keeps
+the kernel metric and theme bindings and typed style patch application.

@@ -181,7 +181,7 @@ pub fn kh_older(p: Slice[u8]) -> bool:
 pub fn kh_batch(mode: u32, shape, old, fresh: Slice[u8], edit tmp: Slice[u8], edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	var n=kh_copy(edit dst:,pos:0,s:shape)
-	if mode==2:
+	if mode == 2:
 		n=kh_copy(edit dst:,pos:n,s:fresh)
 		n=kh_copy(edit dst:,pos:n,s:fresh)
 		n=kh_le(edit dst:,pos:n,v:0)

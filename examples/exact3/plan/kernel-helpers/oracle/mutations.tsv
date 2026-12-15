@@ -46,7 +46,7 @@ digest:1	v:p.read_u32_le(at))	v:0)
 snapshot:1	if changed:	if not changed:
 batch:3,batch:1	if not kh_same_blob(p:old	if kh_same_blob(p:old
 batch:2	if old.read_u32_le(0)!=rows: return 0	if old.read_u32_le(0)!=rows: return 1
-batch:1	if mode==2:	if mode==2 or mode==0:
+batch:1	if mode == 2:	if mode==2 or mode==0:
 older:3	p.read_u32_le(run+4)==KH_NO	p.read_u32_le(run+4)!=KH_NO
 older:2	q:p,b:at): return true	q:p,b:at): return false
 json:0	s:b"null")	s:b"NULL")
@@ -60,3 +60,28 @@ inactive:1	if not shown and not kh_beside	if not shown and kh_beside
 inactive:5	return block!=0 and p.read_u32_le(block+16)!=0	return block!=0 and p.read_u32_le(block+16)==0
 tabs:13	text:b"tablist"	text:b"list"
 tabs:13	q[6*m+used]=q[9*m+k]	q[6*m+used]=q[9*m]
+members:36	if start+end==s.len: return i+1	if start+end==s.len and i<63: return i+1
+members:7	if runtime and c==92:	if not runtime and c==92:
+members:17	not gr_digit(s[i]) and s[i]!=45	not gr_digit(s[i]) and s[i]==45
+members:21	b"serif") or gr_ci(a:,b:b"sans-serif"	b"SeriFf") or gr_ci(a:,b:b"sans-serif"
+intern:0	if same: return rows[2*i+2]	if same: return 0
+intern:0	as_u64(n)+compiled>65535	as_u64(n)+compiled>=65535
+intern:0	if n>rows[0]: return KH_NO	if n<rows[0]: return KH_NO
+intern:0	names[i]<names[j]	names[i]>names[j]
+stack:2	b"-apple-system"	b"-other"
+stack:4	family!=kh_generic(s)	family==kh_generic(s)
+binding:0	if varying and p.read_u32_le(at+20)==0	if varying and p.read_u32_le(at+20)!=0
+binding:7	return unwrap+2	return unwrap
+binding:2	id>=64 and id<=67	id>=66 and id<=67
+prop:0	b"screen") or gr_eq(a:s,b:b"none"	b"screens") or gr_eq(a:s,b:b"none"
+prop:3	b"portrait") or gr_eq(a:,b:b"landscape"	b"portraits") or gr_eq(a:,b:b"landscape"
+prop:15	id==KH_PropId_BackgroundMaterial and	id!=KH_PropId_BackgroundMaterial and
+prop:33	b"cm") or gr_ci(a:,b:b"mm"	b"cm") or gr_ci(a:,b:b"mmm"
+prop:19	if spec!=1: return kh_length(s)	if spec==1: return kh_length(s)
+prop:24	spec==2 or spec==4	spec==4
+prop:44	id>=KH_PROP_KIND.len or KH_PROP_KIND[id]==48: return 0x100000000	id>=KH_PROP_KIND.len or KH_PROP_KIND[id]==48: return 0x200000000
+prop:86	x>=9223372036854775808.0	x>9223372036854775808.0
+prop:93,prop:94	while id==KH_PropId_Popover	while id!=KH_PropId_Popover
+prop:99	if n>64: return KH_NO	if n>=64: return KH_NO
+prop:103	if kh_bad_float(bits): return KH_NO	if not kh_bad_float(bits): return KH_NO
+prop:104	if bits==0x8000000000000000: bits=0	if bits==0: bits=0
