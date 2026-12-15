@@ -366,3 +366,39 @@ pub fn test_replay_durable() -> bool:
 		else:
 			if m[8]!=1048 or m[16]!=0: return false
 	return true
+
+pub fn test_search_alternate_roots() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 256]=fixed_new()
+	for i in 0..<10:
+		m[2]=as_u64(i)
+		m[83]=0
+		let first=ex_root_next(edit m: m.as_mut_slice())
+		if (first==10)!=(i==0 or i==2 or i==6 or i==9): return false
+		let second=ex_root_next(edit m: m.as_mut_slice())
+		if (second==10)!=(i==6): return false
+		if ex_root_next(edit m: m.as_mut_slice())!=0: return false
+		let setup=ex_setup(edit m: m.as_mut_slice(), root: 1)
+		if i==1 and m[11]!=5: return false
+	return true
+
+pub fn test_search_continuations() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 1536]=fixed_new()
+	var s: FixedArray[u64, 256]=fixed_new()
+	var words: FixedArray[u64, 6]=fixed_new()
+	m[11]=1
+	m[89]=128
+	m[130]=5
+	if explore_exhaustive(edit m: m.as_mut_slice(), stage: 71, edit words: words.as_mut_slice(), edit s: s.as_mut_slice())!=1 or m[1]!=21: return false
+	m[10]=128
+	m[80]=256
+	m[0]=1300
+	m[15]=1299
+	m[92]=1
+	m[4]=2
+	if explore_random(edit m: m.as_mut_slice(), stage: 82, edit words: words.as_mut_slice(), edit s: s.as_mut_slice())!=5 or m[92]!=2 or m[10]!=1302: return false
+	if explore_random(edit m: m.as_mut_slice(), stage: 83, edit words: words.as_mut_slice(), edit s: s.as_mut_slice())!=96: return false
+	m[8]=1752
+	m[1]=99
+	return ex_dispatch(edit m: m.as_mut_slice(), edit words: words.as_mut_slice(), edit s: s.as_mut_slice())==0 and m[1]==99
