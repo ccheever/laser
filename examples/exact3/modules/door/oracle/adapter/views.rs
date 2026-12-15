@@ -1,10 +1,11 @@
 use crate::store::Store;
+use std::cell::OnceCell;
 
 #[derive(Clone, Debug, Default)]
 pub struct ViewCommandGate {
     k: Store,
 
-    discarded: Vec<DiscardedViewCommand>,
+    discarded: OnceCell<Vec<DiscardedViewCommand>>,
 }
 impl ViewCommandGate {
     fn target(&self, t: ViewIncarnation) -> u64 {
@@ -36,19 +37,16 @@ impl ViewCommandGate {
             },
         }
     }
-    fn discards(&mut self) -> Vec<DiscardedViewCommand> {
-        let start = self.discarded.len();
+    fn discards(&self, tag: u64) -> Vec<DiscardedViewCommand> {
         let k = &self.k;
-        for i in start..k.count(43) {
-            let p = k.nth(43, i);
-            self.discarded.push(DiscardedViewCommand {
+        k.rows(tag)
+            .map(|p| DiscardedViewCommand {
                 command_seq: k.get(p, 0),
                 target: self.incarnation(k.get(p, 1)),
                 command_name: k.text(k.get(p, 3)),
                 reason: crate::reason(23 + k.get(p, 2), 0, 0, "", "", ""),
-            });
-        }
-        self.discarded[start..].to_vec()
+            })
+            .collect()
     }
     pub fn record_on_commit(
         &mut self,
@@ -59,6 +57,10 @@ impl ViewCommandGate {
         payload: Json,
         replay: ViewReplayPolicy,
     ) -> Option<ViewCommandIntent> {
+        if self.k.call(41, &[0, 0, 0, 0, 0, accepted as u64, 1]) == 0 {
+            return None;
+        }
+        self.discarded.take();
         let token = self.k.call(
             41,
             &[
@@ -70,7 +72,6 @@ impl ViewCommandGate {
                 accepted as u64,
             ],
         );
-        self.discards();
         if token == 0 {
             return None;
         }
@@ -93,24 +94,26 @@ impl ViewCommandGate {
     }
     pub fn retire_incarnation(&mut self, t: ViewIncarnation) -> Vec<DiscardedViewCommand> {
         self.k.call(43, &[self.target(t)]);
-        self.discards()
+        self.discarded.take();
+        self.discards(44)
     }
     pub fn on_plan_reload(&mut self) -> Vec<DiscardedViewCommand> {
         self.k.call(44, &[]);
-        self.discards()
+        self.discarded.take();
+        self.discards(44)
     }
     pub fn pending_len(&self) -> usize {
         usize::try_from(self.k.call(46, &[])).unwrap()
     }
     pub fn discarded(&self) -> &[DiscardedViewCommand] {
-        &self.discarded[..self.k.count(43)]
+        self.discarded.get_or_init(|| self.discards(43))
     }
 }
 #[derive(Clone, Debug, Default)]
 pub struct PublishedSnapshots {
     k: Store,
 
-    frozen: BTreeMap<(String, String), Json>,
+    frozen: OnceCell<BTreeMap<(String, String), Json>>,
 }
 impl PublishedSnapshots {
     pub fn publish(&mut self, pkg: impl Into<String>, name: impl Into<String>, value: Json) {
@@ -128,45 +131,57 @@ impl PublishedSnapshots {
         let k = &self.k;
         k.call(48, &[]);
         assert_eq!(k.call(136, &[]), 1);
-        self.frozen = k
-            .rows(47)
-            .map(|p| {
-                (
-                    (k.text(k.get(p, 0)), k.text(k.get(p, 1))),
-                    k.json(k.get(p, 2)),
-                )
-            })
-            .collect();
+        self.frozen.take();
     }
     pub fn read(&self, pkg: &str, name: &str) -> Option<&Json> {
-        let i = self.k.call(49, &[self.k.name(pkg), self.k.name(name)]);
-        (i != 0)
-            .then(|| &self.frozen[&(self.k.text(self.k.answer(0)), self.k.text(self.k.answer(1)))])
+        let k = &self.k;
+        if k.call(49, &[k.name(pkg), k.name(name)]) == 0 {
+            return None;
+        }
+        let key = (k.text(k.answer(0)), k.text(k.answer(1)));
+        Some(&self.snapshot_map()[&key])
     }
     pub fn snapshot_map(&self) -> &BTreeMap<(String, String), Json> {
-        let n = usize::try_from(self.k.call(49, &[])).unwrap();
-        assert_eq!(self.frozen.len(), n);
-        &self.frozen
-    }
-}
-
-impl PublishedSnapshots {
-    fn staged(&self) -> BTreeMap<(String, String), Json> {
-        let k = &self.k;
-        k.rows(47)
-            .filter(|&p| k.get(p, 3) != 0)
-            .map(|p| {
-                (
-                    (k.text(k.get(p, 0)), k.text(k.get(p, 1))),
-                    k.json(k.get(p, 3)),
-                )
-            })
-            .collect()
+        self.frozen.get_or_init(|| {
+            let k = &self.k;
+            let map: BTreeMap<_, _> = k
+                .rows(47)
+                .filter(|&p| k.get(p, 2) != 0)
+                .map(|p| {
+                    (
+                        (k.text(k.get(p, 0)), k.text(k.get(p, 1))),
+                        k.json(k.get(p, 2)),
+                    )
+                })
+                .collect();
+            assert_eq!(map.len() as u64, k.call(49, &[]));
+            map
+        })
     }
 }
 impl PartialEq for PublishedSnapshots {
     fn eq(&self, other: &Self) -> bool {
-        self.frozen == other.frozen && self.staged() == other.staged()
+        let (a, b) = (&self.k, &other.k);
+        a.count(47) == b.count(47)
+            && a.rows(47).all(|p| {
+                let q = b.call(
+                    49,
+                    &[
+                        b.name(&a.text(a.get(p, 0))),
+                        b.name(&a.text(a.get(p, 1))),
+                        1,
+                    ],
+                );
+                q != 0
+                    && [2, 3].into_iter().all(|col| {
+                        let (x, y) = (a.get(p, col), b.get(q, col));
+                        if x == 0 || y == 0 {
+                            x == y
+                        } else {
+                            a.json(x) == b.json(y)
+                        }
+                    })
+            })
     }
 }
 impl Eq for PublishedSnapshots {}

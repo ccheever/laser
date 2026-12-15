@@ -510,3 +510,14 @@ capturing FnMut implementations and Rust owns T. The reference and
 adapter matched 2,470 observations including clone/drop logs and large
 capacities. A mutation that advanced the lossless delivery counter was
 caught by adding a direct state check. All 40 faults now fail.
+
+### Update 6 — views.rs
+
+The custom Into<String> probe refuted the old adapter. The comparison
+stopped at AssertionError with three extra “converted name” lines, one
+per rejected command. K now checks admission before requesting a host
+conversion. A direct test verifies the preflight leaves the clock and
+journal untouched. Retire/reload read the K result rows. Discard history
+and the public frozen map are only projected for borrows. Staged equality
+uses K key lookup without constructing temporary Rust maps. All 2,501
+observations agreed and all 40 seeded view faults were refused.

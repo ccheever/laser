@@ -24,6 +24,7 @@ fn open(schema: ModuleSchema) -> Result<ModuleDoor, String> {
     Ok(door)
 }
 fn main() {
+    view_observations();
     stream_observations();
     let mut door = open(door_test_schema()).unwrap();
     let mut reg = HostCoordinatorRegistry::default();
@@ -220,6 +221,61 @@ fn stream_observations() {
             let _ = x.drain_batch(2, |_| Err(StreamRefusal::CommitRefused(cause.into())));
             let _ = y.drain_batch(2, |_| Err(StreamRefusal::CommitRefused("b".into())));
             println!("refused {} {:?}", x == y, x.push(4));
+        }
+    }
+}
+
+fn view_observations() {
+    use exact_module_door::views::*;
+    struct Name;
+    impl From<Name> for String {
+        fn from(_: Name) -> String {
+            println!("converted name");
+            String::from("name")
+        }
+    }
+    let mut gate = ViewCommandGate::default();
+    let t = ViewIncarnation {
+        session_id: 1,
+        generation: 2,
+        view_id: 0,
+        incarnation: u64::MAX,
+    };
+    for phase in 0..3 {
+        for accepted in [false, true] {
+            let item =
+                gate.record_on_commit(accepted, t, 0, Name, json!(phase), ViewReplayPolicy::Once);
+            println!("command {accepted} {item:?} {:?}", gate.discarded());
+        }
+        if phase == 0 {
+            println!("reload {:?}", gate.on_plan_reload());
+        } else {
+            println!("retire {:?}", gate.retire_incarnation(t));
+        }
+        println!("discarded {:?}", gate.discarded());
+    }
+    let mut map = PublishedSnapshots::default();
+    for n in 0..12 {
+        let old = map.clone();
+        let k = format!("{}", n % 4);
+        map.publish("pkg", &k, json!({"name":n,"data":[null,0]}));
+        println!(
+            "published {} {} {:?} {:?}",
+            old == map,
+            map == map.clone(),
+            map.read("pkg", &k),
+            map.snapshot_map()
+        );
+        if n % 3 == 2 {
+            let staged = map.clone();
+            map.freeze_turn();
+            println!(
+                "frozen {} {} {:?} {:?}",
+                staged == map,
+                map == map.clone(),
+                map.read("pkg", &k),
+                map.snapshot_map()
+            );
         }
     }
 }
