@@ -89,14 +89,15 @@ if mode=='bench':
     benchmark(work/'bench',dict(compiler_pin=log['compiler'],rust_pin=log['exact3'],rustc=log['rustc']))
     sys.exit()
 from overlay import suites,harvest
-if mode not in ['fast','bench','stage']:
+if mode not in ['fast','bench','stage','quick']:
     log['oracle']=suites(work,True,run)
     assert all(not x['exit'] and x['passed'] for x in log['oracle'].values())
 rows,log['observed']=harvest(work)
 actual=declare()+rows
-if mode in ['capture','stage']: vectors.write_text(actual)
+if mode in ['capture','stage','quick']: vectors.write_text(actual)
 assert actual==vectors.read_text()
 build()
 out=replay()
+if mode=='quick': sys.exit()
 mutants(out)
 Path('evidence.json').write_text(json.dumps(log,indent=2)+'\n')

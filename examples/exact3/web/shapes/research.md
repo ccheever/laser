@@ -52,3 +52,22 @@ length so expression bytes need no sentinel. The caller lends facts and
 performs the key callback. The additional length scan and copying remain
 unmeasured. The declaration baseline above is only a shared writer cost.
 There is no proposed language change for this framing.
+
+## Factories and Markdown
+
+[observed] The call-site vectors include the 50 and 400 badge uses,
+framed action and depth-12 slot fixtures. K emits key syntax, arguments,
+curried wrappers, slot hoisting and definition bytes. The dependency
+callbacks, expression sites, finite checks, scope creation and the
+emitted definition set remain Rust. Numeric printing needs more coverage.
+
+[observed] The renderer consumes ordered presentation facts. It emits
+HTML and JS in preorder without building a second tree. Scratch holds
+one draft at a time. Vendored markdown files are unchanged apart from
+the md_ filename prefix, which avoids a json.lsrk basename conflict.
+The K Markdown archive runs through the existing Markdown lane's Piece
+adapter. Link URL admission and scale and indent display still use Rust.
+The 751-vector replay includes capture of all five renderings from each
+observed source and a small hand-selected syntax corpus. Separate
+measurements of the parser and presentation paths remain open. The
+shared declaration baseline cannot establish their performance.

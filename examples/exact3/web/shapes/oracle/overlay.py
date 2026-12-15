@@ -43,13 +43,19 @@ def prepare(work, capture, run):
         run('rustc','--edition=2021','-O','--crate-type=rlib','--crate-name','shapes_bridge',
             '-L','native='+str(work),'-l','static=shapes','oracle/adapter/bridge.rs','-o',
             work/'libshapes_bridge.rlib',env=dict(os.environ,BINDINGS=str(work/'shapes.rs')))
-        lib.write_text(lib.read_text()+'\nextern crate shapes_bridge;\n')
+        from markdown import library
+        library(work,run)
+        lib.write_text(lib.read_text()+'\nextern crate shapes_bridge; extern crate shapes_markdown;\n')
     build=web/'build.rs'
     build.write_text((rust/'web/build.rs').read_text().replace('fn main() {','''fn main() {
     println!("cargo:rustc-link-search={}",env!("TMPDIR"));
     println!("cargo:rerun-if-changed={}/libshapes_bridge.rlib",env!("TMPDIR"));'''))
     install(web/'src',capture)
     arms(web/"src",capture)
+    from patch import factories,markup,rows
+    factories(web/"src",capture)
+    markup(web/"src",capture)
+    rows(web/"src",capture)
     if capture:
         with (web/'src/view-arms.rs').open('a') as f: f.write(Path('oracle/arm_cases.rs').read_text())
     path=web/"src/shapes.rs" 

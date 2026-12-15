@@ -17,8 +17,8 @@
   "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "observed": {
-    "component_factories::tests::slice_b_framed_components_and_curve_d_emit_linear_web_factories": 13,
-    "component_factories::tests::web_component_factories_obey_w10_linear_js_and_hoisting_ratchets": 18,
+    "component_factories::tests::slice_b_framed_components_and_curve_d_emit_linear_web_factories": 69,
+    "component_factories::tests::web_component_factories_obey_w10_linear_js_and_hoisting_ratchets": 918,
     "resource::view_arms::shapes_extra_arm_vectors": 200,
     "shapes::tests::seeded_shared_table_follows_the_guard_and_precedes_activation": 32,
     "shapes::tests::shared_environment_layout_keeps_keyed_lists_on_ordinary_rows": 86
@@ -31,10 +31,10 @@
     "approved": 357,
     "residual": 149
   },
-  "wasm_vectors": 240,
+  "wasm_vectors": 696,
   "tests": {
     "ok": true,
-    "passed": 241,
+    "passed": 697,
     "failed": 0,
     "pilot_fuel": 200000000,
     "fuel_exhausted": 0,
@@ -44,11 +44,14 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 2423.208
+    "elapsed_ms": 3120.601
   },
   "vectors": {
     "1": 150,
-    "10": 90
+    "10": 90,
+    "21": 2,
+    "22": 27,
+    "23": 427
   },
   "refused": [
     "b\"\\nfunction j\"",

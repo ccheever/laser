@@ -3,7 +3,7 @@ import assert from "node:assert/strict"
 const {instance:{exports:k}} = await WebAssembly.instantiate(readFileSync(process.argv[2]))
 const base = Number(k.__heap_base.value)
 let calls=0
-for (const line of readFileSync("oracle/vectors.tsv","utf8").trimEnd().split("\n")) {
+for (const line of readFileSync("oracle/vectors.tsv","utf8").replace(/\n$/,"").split("\n")) {
     const [op,a,e,t,want]=line.split("\t")
     const words = s => s ? Uint32Array.from(s.split(","),Number) : new Uint32Array()
     const data = [words(a),words(e),Buffer.from(t,"hex"),Buffer.from(want,"hex")]
