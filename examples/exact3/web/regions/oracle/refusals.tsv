@@ -4,3 +4,5 @@ cold.lsrk	256	bound_parent_list
 cold.lsrk	258	bound_parent_list
 cold.lsrk	274	stack_escape
 cold.lsrk	322	module_pairs
+continuation.lsrk	37	turn_boundary
+continuation.lsrk	57	turn_boundary

@@ -16,7 +16,7 @@ faults=[
     ("or depth>=30","or depth>=2","nested_markers"),
     ("if level.object and level.left%2==0 and tag!=3:","if false:","object_key"),
     ("if lo>values.len/3:","if lo>values.len/3+1:","count_before_capacity"),
-    ("if detail.len==0: return -1","if false: return -1","no_detail"),
+    ("if detail.len==0: return -1\n\tif not web_regions_valid(src)","if false: return -1\n\tif not web_regions_valid(src)","no_detail"),
     ("if n<0: return false\n\tpos+=as_u32(n)", "if n<0: return true\n\tpos+=as_u32(n)", "decimal_capacity"),
     ("if c!=32 and c!=9 and c!=13: last=pos","if c!=32 or c!=9 and c!=13: last=pos","trim_compact"),
     ("if values.len%3!=0: return -3","if false: return -3","incomplete_cell"),

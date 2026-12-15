@@ -554,3 +554,17 @@ pub fn test_web_regions_module_pairs() -> bool:
 	rows[3]=1
 	let size=web_regions_pairs(store: b"ab", rows: rows.as_slice(), roots: false, edit dst: dst.as_mut_slice())
 	return size==9 and dst.as_slice().eq_at(0,b"{\"a\":\"b\"}")
+
+pub fn test_web_regions_turn_boundary() -> bool:
+	var rows: FixedArray[u32,1]=fixed_new()
+	var detail: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,8]=fixed_new()
+	let script=b"<script>(()=>{const view=a;})();</script>"
+	let end=script.len-b"})();</script>".len
+	for i in 0..<3:
+		let code=web_regions_continuation(script:, store: b"", rows: rows.as_slice().take(0), first: 25, last: end+i%2, view: b"", live: b"", url: b"", paths: b"", cover: b"", flags: 63+i/2, edit dst: dst.as_mut_slice(), edit detail: detail.as_mut_slice())
+		if code!=-3: return false
+		if i==0 and detail[0]!=6: return false
+		if i==1 and detail[0]!=5: return false
+		if i==2 and detail[0]!=0: return false
+	return true
