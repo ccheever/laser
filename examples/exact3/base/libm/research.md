@@ -155,3 +155,26 @@ days serially, excluding input generation and encoding. The remaining
 199,934,464 positions per entry have no Pilot result. See the continuation
 command in README.md. The long comparisons are sampling evidence, with
 the sole exhaustive bit claim restricted to native binary32 sqrt.
+
+## Stream results
+
+For each of 76 entries, optimized native, forced ASan/UBSan native and
+Wasm matched all 200 million generated Rust words. That is 15.2 billion
+comparisons per target. The streams ran in four groups as K files were
+added. The log validator checks every source subset against the final
+files, the counts and Wasm completions, and the contiguous Pilot ranges.
+The joined replay separately tests the final module on all four paths.
+[Volume results](volume.json) give the seed, target counts, per-function
+macOS differences and first counterexamples. The full command reruns the
+same ranges in a single joined build.
+
+On macOS arm64, 47 of 60 C comparisons showed at least one bit
+difference. In eight of these, every difference was between two NaNs.
+For hypot, 6,891,806 of 200 million pairs differed, including 6,818,544
+after excluding pairs of NaNs. With hexadecimal inputs 40678c718fd5b782
+and 3fbf0c7ae63ba27d the Rust result ends in cbe5 and the platform
+result in cbe4. For cbrt the corresponding counts were 16,140,422 and
+16,103,830. Both widths of sqrt and fma had zero differences. The
+largest observed count was 60,452,502 for acosf. Results depend on
+the input distribution. The platform command produced 60 rows on a
+100,000-case local smoke run. Linux x86-64 is left to the coordinator.
