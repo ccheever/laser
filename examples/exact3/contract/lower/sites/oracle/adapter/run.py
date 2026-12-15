@@ -1,12 +1,12 @@
 """Install generated K bindings and forwarding methods in a disposable tree."""
 from pathlib import Path
-import os, re, shutil, subprocess
+import os, re, shutil
 
 here = Path(__file__).resolve().parent
 
 def integrate(work,run):
     tree = Path(os.environ['RUST_TREE']).resolve()
-    overlay = work/'integrated'
+    overlay = work/'origin'
     if overlay.exists():
         shutil.rmtree(overlay)
     shutil.copytree(tree,overlay,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
@@ -18,18 +18,29 @@ def integrate(work,run):
     install(lower)
     os.environ['RUST_TEST_THREADS']='2'
     results = {}
-    for package in ('contract-lower','contract'):
+    for package in ('contract-lower','exact-engine-origin'):
         trace = work/(package+'.trace')
         trace.unlink(missing_ok=True)
+        selection=trace.with_suffix('.selection')
+        selection.unlink(missing_ok=True)
         os.environ['CL_SITES_TRACE']=str(trace)
+        os.environ['CL_SELECTION_TRACE']=str(selection)
         command = ['cargo','test','--offline','--locked','--no-fail-fast','-p',package]
         log = run(package,*command,cwd=overlay)
         tests = re.findall(r'test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored',log)
         passed,failed,ignored = [sum(map(int,x)) for x in zip(*tests)]
-        assert passed and not failed and trace.exists()
+        assert passed and not failed and trace.exists() and selection.exists()
         results[package] = dict(command=' '.join(command), passed=passed, failed=failed,
-                                ignored=ignored, reached=trace.read_text())
+                                ignored=ignored, reached=[trace.read_text(),selection.read_text()])
         print(package,results[package],flush=True)
+        if package=='contract-lower':
+            assert log.count('test selection::tests::')==3
+            assert log.count('test sites::region_tests::')==3
+            path=re.search(r'Running tests/operand_limits.rs \((.*)\)',log).group(1)
+            limits=run('width',path,'--ignored','--test-threads=1',cwd=lower.parent)
+            assert '3 passed; 0 failed; 0 ignored' in limits
+            results['operand_limits']=dict(command='operand_limits --ignored --test-threads=1',
+                                            passed=3,failed=0,ignored=0)
     return results
 
 def install(lower):

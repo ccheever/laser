@@ -261,3 +261,82 @@ pub fn test_cl_sites_result_tree() -> bool:
   if cl_selection_range(first: 1, last: 2, span: 3, extent: 4)!=4294967298: return false
   if cl_selection_range(first: CL_NONE, last: CL_NONE, span: 3, extent: 4)!=12884901892: return false
   return cl_selection_range(first: CL_NONE, last: CL_NONE, span: 3, extent: CL_NONE)==12884901891
+
+fn cl_sites_choice_space(cap, space, length, tag: u32) -> bool:
+  facets no_gc, fuel
+  var input: FixedArray[u32,1]=fixed_new()
+  var candidates: FixedArray[u32,2]=fixed_new()
+  var inputs: FixedArray[u32,3]=fixed_new()
+  var nodes: FixedArray[u64,2]=fixed_new()
+  var dst: FixedArray[u64,2]=fixed_new()
+  candidates[0]=42
+  inputs[0]=43
+  nodes[0]=as_u64(tag)
+  let result=cl_selection_choose(yes: input.as_slice(), no: input.as_slice(), left: input.as_slice(), right: input.as_slice(), condition: 3, other: nodes.as_slice(), edit candidates: candidates.as_mut_slice().take_mut(cap), edit inputs: inputs.as_mut_slice().take_mut(space), edit dst: dst.as_mut_slice().take_mut(length))
+  if candidates[0]!=42 or inputs[0]!=43: return false
+  if tag==6: return result==5
+  return result==2
+
+pub fn test_cl_sites_choice_capacity() -> bool:
+  facets no_gc, fuel
+  var choice: FixedArray[u32,4]=fixed_new()
+  var nodes: FixedArray[u64,2]=fixed_new()
+  var dst: FixedArray[u64,2]=fixed_new()
+  if cl_selection_unwritten(span: 7, edit choice: choice.as_mut_slice().take_mut(3))!=2: return false
+  if cl_selection_row(nodes: nodes.as_slice(), span: 7, edit dst: dst.as_mut_slice(), edit candidates: choice.as_mut_slice().take_mut(0))!=2: return false
+  if cl_selection_row(nodes: nodes.as_slice().take(0), span: 7, edit dst: dst.as_mut_slice(), edit candidates: choice.as_mut_slice())!=5: return false
+  if choice[0]!=0: return false
+  if not cl_sites_choice_space(cap: 0, space: 3, length: 2, tag: 1): return false
+  if not cl_sites_choice_space(cap: 1, space: 3, length: 2, tag: 1): return false
+  if not cl_sites_choice_space(cap: 2, space: 1, length: 2, tag: 1): return false
+  if not cl_sites_choice_space(cap: 2, space: 2, length: 2, tag: 1): return false
+  if not cl_sites_choice_space(cap: 2, space: 3, length: 1, tag: 1): return false
+  if not cl_sites_choice_space(cap: 2, space: 3, length: 2, tag: 6): return false
+  nodes[0]=1
+  if cl_selection_row(nodes: nodes.as_slice(), span: 7, edit dst: dst.as_mut_slice(), edit candidates: choice.as_mut_slice())!=0: return false
+  return choice[0]==7 and dst[0]==1
+
+fn cl_sites_arm_limit(size, ordinal, shape_len, looks, classes, cap, offset: u32, name: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var b: FixedArray[u32,6]=fixed_new()
+  var s: FixedArray[u32,11]=fixed_new()
+  var r: FixedArray[u32,1]=fixed_new()
+  var info: FixedArray[u32,10]=fixed_new()
+  var dst: FixedArray[u8,34]=fixed_new()
+  b[0]=1
+  b[1]=3
+  s[0]=1
+  s[1]=1
+  s[2]=1
+  s[5]=1
+  s[8]=1
+  r[0]=3
+  info[0]=42
+  dst[0]=43
+  let n=cl_selection_record(node: 1, ordinal:, offset:, bindings: b.as_slice().take(size), shape: s.as_slice().take(shape_len), rows: r.as_slice(), conflicts: r.as_slice().take(looks), classes: r.as_slice().take(classes), class_a: CL_NONE, class_b: CL_NONE, name:, written: b"x", canonical: b"x", painted: b"", yes: 0, no: 0, edit info: info.as_mut_slice().take_mut(cap), edit dst: dst.as_mut_slice())
+  return n==CL_NONE and info[0]==42 and dst[0]==43
+
+pub fn test_cl_sites_arm_limits() -> bool:
+  facets no_gc, fuel
+  if not cl_selection_needs_index(kind: 1, origin: 0, written: 0): return false
+  if cl_selection_needs_index(kind: 1, origin: 0, written: CL_NONE): return false
+  if not cl_sites_arm_limit(size: 5, ordinal: 0, shape_len: 11, looks: 0, classes: 0, cap: 10, offset: 0, name: b"x"): return false
+  if not cl_sites_arm_limit(size: 6, ordinal: 1, shape_len: 11, looks: 0, classes: 0, cap: 10, offset: 0, name: b"x"): return false
+  if not cl_sites_arm_limit(size: 6, ordinal: 0, shape_len: 10, looks: 0, classes: 0, cap: 10, offset: 0, name: b"x"): return false
+  if not cl_sites_arm_limit(size: 6, ordinal: 0, shape_len: 11, looks: 1, classes: 0, cap: 10, offset: 0, name: b"x"): return false
+  if not cl_sites_arm_limit(size: 6, ordinal: 0, shape_len: 11, looks: 0, classes: 1, cap: 10, offset: 0, name: b"x"): return false
+  if not cl_sites_arm_limit(size: 6, ordinal: 0, shape_len: 11, looks: 0, classes: 0, cap: 9, offset: 0, name: b"x"): return false
+  if not cl_sites_arm_limit(size: 6, ordinal: 0, shape_len: 11, looks: 0, classes: 0, cap: 10, offset: 4294967262, name: b"x"): return false
+  return cl_sites_arm_limit(size: 6, ordinal: 0, shape_len: 11, looks: 0, classes: 0, cap: 10, offset: 0, name: b"\xff")
+
+pub fn test_cl_sites_rebase_non_numeric() -> bool:
+  facets no_gc, fuel
+  // Rebase preserves a non-number result supplied by another producer.
+  // Only the row constructor converts such a leaf to candidate zero.
+  var nodes: FixedArray[u64,2]=fixed_new()
+  var dst: FixedArray[u64,2]=fixed_new()
+  nodes[1]=73
+  if cl_sites_leaves(nodes: nodes.as_slice(), mode: 1, value: 3, edit dst: dst.as_mut_slice())!=0: return false
+  if dst[0]!=0 or dst[1]!=73: return false
+  if cl_sites_leaves(nodes: nodes.as_slice(), mode: 0, value: 3, edit dst: dst.as_mut_slice())!=0: return false
+  return dst[0]==2 and dst[1]==0

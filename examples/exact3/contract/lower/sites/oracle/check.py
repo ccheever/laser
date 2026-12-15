@@ -91,24 +91,15 @@ verify = run('verify',laser,'verify','sites.lsrk','--lean')
 approved,all_sites=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',verify).groups())
 build = 'build sites.lsrk --release --lean --static-lib libsites.a --emit-abi abi'.split()
 run('native',laser,*build)
-mutations=[('owners==regions','owners!=regions'),('spans==regions','spans!=regions')]
-mutations.extend([
-    ('if owner==CL_NONE: owner=tagged','if owner!=CL_NONE: owner=tagged'),
-    ('if end==CL_NONE: end=span','if end!=CL_NONE: end=span'),
-    ('if tag!=4: mask+=2','if tag==4: mask+=2'),
-    ('if tag!=4: return CL_NONE','if tag!=3: return CL_NONE'),
-    ('part: b"class:"','part: b"Class:"'),
-    ('parent+=base','parent+=0'),
-    ('if not capture: span=CL_NONE','if capture: span=CL_NONE'),
-    ('part: b"#else"','part: b"#Else"'),
-    ('id>=256: continue','id>256: continue'),
-    ('dst[2]=instance','dst[2]=parent'),
-    ('if not handlers: break','if handlers: break'),
-    ('if not literal_props and','if literal_props and'),
-])
-for i,(old,new) in enumerate(mutations):
-    assert source.count(old)==1
-    parity(source.replace(old,new),'fault'+str(i),True)
+from faults import variants, FAULTS
+body='\n'.join((src/p).read_text() for p in parts)
+edits=list(variants(body,tests))
+(work/'faults.lsrk').write_text(source+tests+'\n'+'\n'.join(code for _,code in edits))
+failure=run('faults',laser,'test','faults.lsrk',refusal=True)
+missing=[fault for (prefix,_),fault in zip(edits,FAULTS) if 'FAIL '+prefix not in failure]
+assert not missing,missing
+assert not re.search('FAIL test_cl_sites_(?!fault)',failure)
+print(len(edits),'seeded mutations refused',flush=True)
 suite = (source+tests).replace('pub fn test_cl_sites_', '@export_abi\npub fn test_cl_sites_')
 (work/'suite.lsrk').write_text(suite)
 names = re.findall(r'^pub fn (test_cl_sites_\w+)\(',suite,re.M)
@@ -125,8 +116,8 @@ ev=dict(host=platform.platform(), rust=run('rust','rustc','--version').strip(),
         source_sha256=hashlib.sha256(source.encode()).hexdigest(),
         rung1=dict(commands=['laser verify sites.lsrk --lean','laser '+' '.join(build)],
                    approved=approved,residual=all_sites-approved),
-        rung2=dict(commands=[' '.join(cargo),'laser test parity.lsrk','laser test faultN.lsrk'],
-                   wasm_tests=total,wasm_commands=['laser '+' '.join(wasm),'node oracle/wasm.js '+str(total)],tests=passed,vectors=counts,mutations_refused=len(mutations)))
+        rung2=dict(commands=[' '.join(cargo),'laser test parity.lsrk','laser test faults.lsrk'],
+                   wasm_tests=total,wasm_commands=['laser '+' '.join(wasm),'node oracle/wasm.js '+str(total)],tests=passed,vectors=counts,mutations_refused=len(edits)))
 if sys.argv[1:] == ['harvested']:
     assert data == ''.join(line+'\n' for line in re.findall(r'VECTOR (.*)',(work/'reference.log').read_text()))
 if not sys.argv[1:] or sys.argv[1:] == ['harvested']:

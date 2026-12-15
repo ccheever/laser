@@ -21,7 +21,16 @@ fn arm(file: &File, attr: &Attr, painted: &[u8], variant: &str) {
         .authored_attributes()
         .find(|s| s.attribute().span == attr.span)
         .unwrap();
-    let shape = Shape::from(&site);
+    let mut shape = Shape::from(&site);
+    // One-token conditions can name the same token twice. Intern both
+    // input and result spans under Rust Span equality.
+    for field in [3, 4, 6, 7, 9, 10] {
+        let id = shape.words[field];
+        if id != ABSENT {
+            let span = shape.spans[id as usize];
+            shape.words[field] = shape.spans.iter().position(|v| *v == span).unwrap() as u32;
+        }
+    }
     let name = attr.name.as_str();
     let written = if variant == "name" { "wrong" } else { name };
     let mut rows: Vec<_> = shape

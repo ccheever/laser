@@ -170,7 +170,13 @@ impl<'a> Lowerer<'a> {
         let mapped = self.sites.is_some();
         let request =
             |done, phase| cl_ffi::cl_selection_program(mapped, pending, done, phase).unwrap();
-        if request(0, 0) == 0 {
+        let first = request(0, 0);
+        if let Ok(path) = std::env::var("CL_SELECTION_TRACE") {
+            if !std::path::Path::new(&path).exists() {
+                std::fs::write(path, "cl_selection_program").unwrap();
+            }
+        }
+        if first == 0 {
             return Ok(());
         }
         let mut rows = std::mem::take(&mut self.sites.as_mut().unwrap().pending).into_iter();
