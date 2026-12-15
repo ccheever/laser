@@ -113,7 +113,10 @@ K maps the registered list and ordinal to a slot. The
 [reason writer](world/resource_text.lsrk) formats guard failures
 around the borrowed resource name. The resource
 [directory](world/directory.lsrk) chooses whether each slot is sealed
-and which typed operation to use for a paged value.
+and which typed operation to use for a paged value. The
+[seal check](world/seals.lsrk) admits ordinary inserts and decoded
+values, refuses writes to content and reads a sealed digest. A
+missing digest produces the same owned panic text on both paths.
 The [resource admission code](world/access.lsrk) tracks readers and the
 exclusive writer for each slot, including conflicts with host borrows.
 A guard drop returns the slot to K even on unwind.
@@ -993,9 +996,9 @@ The full Cargo suites use uninstrumented bindings. The
 joined archive in a separate target with Delivery's probes and
 skip controls. It restores the private exposures after the run.
 
-The 1,506 lines of oracle/base code and 1,327 lines of oracle/adapter
-code are scaffolding, excluded from Rust coverage. Of the latter, 753
-lines bridge Rust calls, 96 exercise the adapter and 478 prepare
+The 1,506 lines of oracle/base code and 1,377 lines of oracle/adapter
+code are scaffolding, excluded from Rust coverage. Of the latter, 787
+lines bridge Rust calls, 102 exercise the adapter and 488 prepare
 and run the overlay and bypass checks.
 Another 299 lines in oracle/ build and diagnose the join, probe imports,
 verify the tools and count scaffolding. The 173 lines in oracle/ledger.py

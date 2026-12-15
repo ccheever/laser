@@ -72,6 +72,9 @@ shutil.copy(world/'staging_keys/observed.txt', 'staging_keys.txt')
 shutil.copy(here/'bypass.rs', 'bypass.rs')
 with (src/'resources.rs').open('a') as f:
     f.write('\n' + (world/'cells/probe.rs').read_text())
+    f.write('\n' + (world/'seals/probe.rs').read_text())
+shutil.copy(world/'seals/observe.rs', 'seals.rs')
+shutil.copy(world/'seals/observed.txt', 'seals.txt')
 shutil.copy(world/'cells/observe.rs', 'cells.rs')
 shutil.copy(world/'cells/observed.txt', 'cells.txt')
 shutil.copy(world/'clone_failure/observe.rs', 'clone_failure.rs')
@@ -136,6 +139,8 @@ for name in sorted(sites):
         test = 'failed_clone'
     if name in ('gc_cell_set', 'gc_cell_swap', 'gc_cell_cache'):
         test = 'resource_cells'
+    if name == 'gc_seal_claim':
+        test = 'resource_seals'
     assert test
     os.environ['GC_OMIT'] = name
     status = invoke(name, '--exact', test)

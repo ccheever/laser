@@ -198,6 +198,9 @@ if proof['2'].get('epochs', {}).get('failures') == 6 and 'gc_scratch_epoch' in p
 if proof['2'].get('clone_failure', {}).get('retries') == 6 and 'gc_resource_write_claim' in proof['3']['adapter_bypasses_refused']:
     paths, notes = changes['src/resources.rs']
     changes['src/resources.rs'] = (paths + ' clone_failure.lsrk', notes + ' K refuses a still-shared guard after a clone panic.')
+if proof['2'].get('seals', {}).get('rows') == 60 and 'gc_seal_claim' in proof['3']['adapter_bypasses_refused']:
+    paths, notes = changes['src/resources.rs']
+    changes['src/resources.rs'] = (paths + ' seals.lsrk', notes + ' K enforces content writes and sealed digest reads.')
 if proof['2'].get('cells', {}).get('rows') == 96 and all(
         'gc_cell_'+op in proof['3']['adapter_bypasses_refused'] for op in ('set','swap','cache')):
     paths, notes = changes['src/resources.rs']

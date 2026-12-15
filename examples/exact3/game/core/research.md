@@ -1576,3 +1576,29 @@ read.rs to partial. The [group ledger](oracle/ledger.py) now
 counts 24 complete, 51 partial, 79 replayed and 12 untouched
 files. The 166 paths cover 55,081 assigned lines or 54,915
 newlines. Both views keep the same rung distribution.
+
+[observed] The 19:18 build at 5f701dd5c1 joined 205 sources.
+Both targets approved 6,837 of 12,439 sites, with 5,602 residual
+and 811,660 bytes of Wasm. This snapshot includes the resource
+cell and clone retry. It predates the following seal change.
+
+[observed] The [private control](world/oracle/seals/observe.rs)
+found six incorrect panic payload types in the previous adapter.
+With the digest removed from a sealed slot, both cached and
+uncached hashes raised a borrowed string. Rust raised an owned
+String. The original slot survived. Both adapter paths now
+use the same K seal check as an explicit digest read.
+
+[observed] All 60 requests matched in both native three-arm
+tests and 2,118 Wasm bytes. They produced 30 successes, nine
+borrowed strings and 21 owned strings. The 23,501-byte Wasm
+module approved 171/225 sites. All 17 targeted edits failed.
+The native World archive approved 1,025/1,938. The adapter
+control passed 37 cases with one ignored and refused 58 skips.
+
+[observed] The automatic sweep exited 1 with 57/58 changes
+refused and zero timeouts. The survivor initialized the output
+cursor to one. All four branches overwrote the cursor before
+reading it. Starting each copy at that cursor removes the dead
+initialization. Both controls, all 17 targeted edits, Wasm and
+the 58 adapter skips passed again on the resulting code.

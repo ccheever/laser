@@ -52,3 +52,4 @@ staging_keys.lsrk
 epochs.lsrk
 clone_failure.lsrk
 cells.lsrk
+seals.lsrk

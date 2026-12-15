@@ -94,3 +94,9 @@ mod cells;
 fn resource_cells() {
     assert_eq!(cells::observe(), include_str!("cells.txt"));
 }
+
+mod seals;
+#[test]
+fn resource_seals() {
+    assert_eq!(seals::observe(), include_str!("seals.txt"));
+}

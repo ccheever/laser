@@ -56,8 +56,11 @@ impl Drop for Access<'_> {
         ('let memo = slot.hash.get();', 'let memo = slot.memo();'),
         ('self.slots[slot].mark.get() > since.0',
          'crate::gc::gc_resource_marked(self.slots[slot].stamp.get().revision, since.0).unwrap()'),
-        ('            .hash\n            .get()\n            .expect("sealed content has a digest")',
-         '            .memo()\n            .expect("sealed content has a digest")'),
+        ("""        if slot.content {
+            (self.refuse_insert.expect("content initialisers"))(slot.name);
+        }""", "        self.seal(slot, 0);"),
+        ('assert!(!self.slots[slot].content, "content uses its initialiser");',
+         'self.seal(&self.slots[slot], 1);'),
         ('let cell = &self.slots[slot].hash;', 'let cell = &self.slots[slot];'),
         ('let memo = cell.get();', 'let memo = cell.memo();'),
         ('cell.set(Some(result.digest));', 'cell.cache(result.digest);'),
@@ -66,4 +69,6 @@ impl Drop for Access<'_> {
     ]:
         assert source.count(old) == 1, old
         source = source.replace(old, new)
-    return source
+    start = source.index('    /// The digest computed when content was set.')
+    end = source.index('    #[cfg(debug_assertions)]', start)
+    return source[:start] + (here/'seals.rs').read_text() + '\n' + source[end:]

@@ -360,6 +360,16 @@ assert '3/3 passed' in Path('missing/tests.log').read_text()
 missing_edits = [line.split()[1] for line in Path('missing/mutations.log').read_text().splitlines()
                  if line.startswith('rejected ')]
 assert len(set(missing_edits)) == len(missing_edits) == 14
+seal_rows = Path('seals/observed.txt').read_text().splitlines()
+assert seal_rows == (root/'oracle/seals/observed.txt').read_text().splitlines()
+seal_kinds = {k: sum(row.split()[4][0] == k for row in seal_rows) for k in 'nbs'}
+assert len(seal_rows) == 60 and seal_kinds == {'n':30, 'b':9, 's':21}
+assert Path('seals/requests.bin').stat().st_size == 2118
+assert 'Wasm matched 2118 resource seal bytes' in Path('seals/wasm.log').read_text()
+assert '2/2 passed' in Path('seals/tests.log').read_text()
+seal_edits = [line.split()[1] for line in Path('seals/mutations.log').read_text().splitlines()
+              if line.startswith('rejected ')]
+assert len(set(seal_edits)) == len(seal_edits) == 17
 cell_rows = Path('cells/observed.txt').read_text().splitlines()
 assert cell_rows == (root/'oracle/cells/observed.txt').read_text().splitlines()
 cell_events = [sum(row.split()[0]==str(op) for row in cell_rows) for op in range(6)]
@@ -613,6 +623,7 @@ mutations += [f'page_reason_{name}' for name in page_edits]
 mutations += [f'guard_{name}' for name in guard_edits]
 mutations += [f'cow_{name}' for name in cow_edits]
 mutations += [f'attribution_{name}' for name in attribution_edits]
+mutations += [f'seal_{name}' for name in seal_edits]
 mutations += [f'cell_{name}' for name in cell_edits]
 mutations += [f'clone_retry_{name}' for name in clone_edits]
 mutations += [f'epoch_{name}' for name in epoch_edits]
@@ -638,7 +649,7 @@ assert tests and tests[1] == tests[2]
 # Include the separate order controls. Keep the per-log counts in the
 # receipt so adding a suite cannot silently change the meaning of the sum.
 native_tests = {}
-for path in ('tests', 'res-tests', 'lend-tests', 'dense/dense-tests', 'ordinary/tests', 'permuted/tests', 'interrupt/tests', 'readers/tests', 'checkpoints/tests', 'checkpoints/wire-tests', 'checkpoints/load-tests', 'diagnostics/tests', 'attribution/tests', 'emission/tests', 'resource_text/tests', 'missing/tests', 'pending_breaks/tests', 'ordinals/tests', 'propagation/tests', 'staging_keys/tests', 'epochs/tests', 'clone_failure/tests', 'cells/tests', 'order/tests',
+for path in ('tests', 'res-tests', 'lend-tests', 'dense/dense-tests', 'ordinary/tests', 'permuted/tests', 'interrupt/tests', 'readers/tests', 'checkpoints/tests', 'checkpoints/wire-tests', 'checkpoints/load-tests', 'diagnostics/tests', 'attribution/tests', 'emission/tests', 'resource_text/tests', 'missing/tests', 'pending_breaks/tests', 'ordinals/tests', 'propagation/tests', 'staging_keys/tests', 'epochs/tests', 'clone_failure/tests', 'cells/tests', 'seals/tests', 'order/tests',
              'order/control', 'fallback/fallback-tests', 'fallback/cost-tests', 'cow/tests', 'cow/large', 'entities/tests', 'entities/wide', 'notes/tests', 'transform/tests', 'transform_guard/tests', 'drift/tests', 'drift/frame-tests', 'drift/published-tests', 'anchors/tests', 'guards/tests', 'page_reason/tests', 'maps/map-tests', 'owned/tests',
              'callbacks/tests', 'construct/tests', 'capabilities/tests', 'difference/tests', 'games-tests', 'scratch_restore/tests', 'scratch_edges/tests', 'stage_frames_check/tests', 'proof-tests', 'hash-tests', 'restore-tests', 'columns-tests', 'fixed_rows/tests', 'text_rows/tests', 'string_resources/tests',
              'writes-tests', 'directory-tests'):
@@ -657,6 +668,7 @@ assert digest('bypass/factories.txt') == digest('construct/factories.txt')
 assert bypasses['gc_staging_bounds']
 for operation in ('set','swap','cache'):
     assert bypasses[f'gc_cell_{operation}'] == 'resource_cells'
+assert bypasses['gc_seal_claim'] == 'resource_seals'
 assert bypasses['gc_resource_write_claim'] == 'failed_clone'
 assert bypasses['gc_scratch_epoch'] == 'scratch_epochs'
 assert bypasses['gc_stage_admit'] == bypasses['gc_stage_finish'] == 'staging_keys'
@@ -765,6 +777,8 @@ evidence = {
                                   'panic_bytes': len(panic_reasons[0]), 'panic_sha256': digest('interrupt/panic.txt'), 'mutations_wasm': len(interrupt_edits)},
               'scratch_events': loan_events, 'scratch_vectors_sha256': digest('loans.bin'),
               'scratch_rust': {'passed': 10, 'ignored': 1},
+              'seals': {'rows': len(seal_rows), 'mutations': len(seal_edits), 'kinds': seal_kinds,
+                        'sha256': digest('seals/requests.bin')},
               'cells': {'rows': len(cell_rows), 'mutations': len(cell_edits), 'operations': cell_events,
                         'absent': absences, 'sha256': digest('cells/requests.bin')},
               'clone_failure': {'rows': len(clone_rows), 'mutations': len(clone_edits),
@@ -796,7 +810,7 @@ evidence = {
               'scratch_traces': loans, 'staging_events': sum(sum(row.values()) for row in traces.values()),
               'resource_events': resources, 'resource_vectors_sha256': digest('resources.bin'),
               'lending_traversals': lending, 'lending_vectors_sha256': digest('lending.bin'),
-              'events_per_arm': len(cell_rows) + len(clone_rows) + len(epoch_rows) + len(key_rows) + len(pose_rows) + len(ordinal_rows) + len(break_rows) + len(busy.splitlines()) + len(stage_rows) + stage_count + len(edge_rows) + len(history_rows) + 1 + len(missing) + len(reasons) + len(emissions) + change_rows + fallback_rows + fallback_costs + transform_rows + 2 * drift_rows + 150 + 1 + 12 + 2 + 2 + diff_count + wide_rows + len(notes_hashes) + 1 + construction['opens'] + construction['calls'] + capabilities['searches'] + sum(entities.values()) + sum(proof.values()) + sum(owned.values()) + directory['binding'] + directory['lookup'] + sum(writes.values()) + column_events + fixed_events + text_events + sum(string_runs['counts']) + map_events + restores['capture'] + restores['restore'] + sum(hash_actions.values()) + order['ticks'] + 8 + callback_events + guard_events + 2 + 4 + 2 + cow['snapshots'] + sum(dense['three_arm'].values()) + sum(ordinary_small.values()) + ordinary_small['shown_per_form'] + sum(lending.values()) + sum(resources.values()) + loan_events + sum(sum(row.values()) for row in traces.values()),
+              'events_per_arm': len(seal_rows) + len(cell_rows) + len(clone_rows) + len(epoch_rows) + len(key_rows) + len(pose_rows) + len(ordinal_rows) + len(break_rows) + len(busy.splitlines()) + len(stage_rows) + stage_count + len(edge_rows) + len(history_rows) + 1 + len(missing) + len(reasons) + len(emissions) + change_rows + fallback_rows + fallback_costs + transform_rows + 2 * drift_rows + 150 + 1 + 12 + 2 + 2 + diff_count + wide_rows + len(notes_hashes) + 1 + construction['opens'] + construction['calls'] + capabilities['searches'] + sum(entities.values()) + sum(proof.values()) + sum(owned.values()) + directory['binding'] + directory['lookup'] + sum(writes.values()) + column_events + fixed_events + text_events + sum(string_runs['counts']) + map_events + restores['capture'] + restores['restore'] + sum(hash_actions.values()) + order['ticks'] + 8 + callback_events + guard_events + 2 + 4 + 2 + cow['snapshots'] + sum(dense['three_arm'].values()) + sum(ordinary_small.values()) + ordinary_small['shown_per_form'] + sum(lending.values()) + sum(resources.values()) + loan_events + sum(sum(row.values()) for row in traces.values()),
               'staging_cases': len(traces)-1, 'boundary_cases': 3, 'lending_cases': 3, 'seeded_worlds': traces['seeded']['0'],
               'generated_native_staging': generated_rows,
               'counts_by_operation': traces, 'vectors_sha256': digest('staging.bin'),
@@ -870,7 +884,7 @@ evidence = {
                            'laser build restore_driver.lsrk --lean --release --target=wasm32 -o restore.wasm',
                            'python3 oracle/mutate.py restore', 'bash oracle/hash/check.sh $out', 'laser test hash_test.lsrk --target=native64',
                            'laser build hash_driver.lsrk --lean --release --target=wasm32 -o hash.wasm',
-                           'python3 oracle/hash/mutate.py', 'bash oracle/order/check.sh $out', 'bash oracle/diagnostics/check.sh $out', 'bash oracle/attribution/check.sh $out', 'bash oracle/emission/check.sh $out', 'bash oracle/resource_text/check.sh $out', 'bash oracle/missing/check.sh $out', 'bash oracle/pending_breaks/check.sh $out', 'bash oracle/ordinals/check.sh $out', 'bash oracle/propagation/check.sh $out', 'bash oracle/staging_keys/check.sh $out', 'bash oracle/epochs/check.sh $out', 'bash oracle/clone_failure/check.sh $out', 'bash oracle/cells/check.sh $out', 'laser test tests.lsrk --target=native64 (order)',
+                           'python3 oracle/hash/mutate.py', 'bash oracle/order/check.sh $out', 'bash oracle/diagnostics/check.sh $out', 'bash oracle/attribution/check.sh $out', 'bash oracle/emission/check.sh $out', 'bash oracle/resource_text/check.sh $out', 'bash oracle/missing/check.sh $out', 'bash oracle/pending_breaks/check.sh $out', 'bash oracle/ordinals/check.sh $out', 'bash oracle/propagation/check.sh $out', 'bash oracle/staging_keys/check.sh $out', 'bash oracle/epochs/check.sh $out', 'bash oracle/clone_failure/check.sh $out', 'bash oracle/cells/check.sh $out', 'bash oracle/seals/check.sh $out', 'laser test tests.lsrk --target=native64 (order)',
                            'node oracle/order/wasm.mjs', 'python3 oracle/order/mutate.py',
                            'bash oracle/cow/check.sh $out', 'laser test tests.lsrk --target=native64 (cow)',
                            'laser test large.lsrk --target=native64 (cow)',

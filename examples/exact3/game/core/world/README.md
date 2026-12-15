@@ -50,7 +50,7 @@ postorder for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 17,056 lines of oracle code include the Rust observers, K replay driver,
+Its 17,336 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. The current runtime
@@ -1072,3 +1072,23 @@ calls the original presence test, encoder and hash methods. Its
 adapter copy calls the replacements. The byte and digest replay
 uses a single u32 resource. Arbitrary resource encoders remain
 host callbacks.
+
+## Content seals
+
+[gc_seal_claim](seals.lsrk) accepts operation 0 for an insert,
+1 for an ordinary decoded value and 2 for a digest read. A successful
+read returns the stored digest, including zero. The first two calls
+succeed only on ordinary slots. Give the check 128 bytes for its
+diagnostic. Status 1 requests a static string. Status 2 requests
+an owned String. For status 3, insert the registered resource name
+at the split point. Release Wasm retains the E0498 callback. Status
+4 reports an invalid operation or too little space for a refusal.
+
+The [probe](oracle/seals/probe.rs) uses an ordinary resource, a
+computed resource and two deliberately inconsistent setups in
+private copies. One setup removes the digest. The other removes
+the callback. Neither is a public setup path. The probe checks the
+post-call value, the digest or the panic payload and its exact text.
+The [K replay](oracle/seals/replay.lsrk) computes the content digest
+from a single byte. It hashes the presence byte too for an ordinary
+resource. The live adapter keeps the opaque codec and unwinding.

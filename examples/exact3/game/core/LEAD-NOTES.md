@@ -1358,3 +1358,56 @@ tracker. No shared type changes requested. The 18:58 snapshot
 at cacfac6bc passed the combined runtime adapter with 887 Core
 tests, 19 ignored and 16 Drift tests. The bypass controls refused
 56 lead skips and 69 Delivery skips. Group checks remain separate.
+
+### Archives
+
+The 13:18 run at d07548364 passed 28 three-arm tests, 830 traces,
+25 mutation checks, 887 Core tests with 19 ignored and 11 Foresight
+tests. The receipt in archives.wBbuAIsI repeats the earlier mismatch.
+
+```text
+compiler_pin 9d7587d8ff26367b49c573e7b913cfbdd79e2d64
+laser_sha256 8cd2ab3cc29b2f92a451ce10646678d9d86bda20b761eb9f36d6448e878ed4aa
+```
+
+The digest is for 91ed8193. Keep the requested compiler checks.
+This historical run cannot supply a combined receipt.
+
+### Schema
+
+At 13:38 (b4eb9f979) the Rust comparison passed. The original
+schema/oracle/check.py line 83 then failed during laser test
+replay.lsrk --target=native64.
+
+```text
+[LSR0102] unknown identifier `GD_ESCAPE`
+[LSR0102] unknown identifier `GD_ESCAPE`
+[LSR0107] unsupported call target in K
+[LSR0102] unknown K function `base_scalar`
+[LSR0102] unknown K function `base_format_width`
+[LSR0102] unknown K function `base_shortest`
+[LSR0105] integer literal -4 does not fit `u32`
+```
+
+The Schema directory is identical to 13:18. Keep the provider
+fix verified against those 180 original cases above. The full
+13:38 result remains failed.
+
+### Pages
+
+The 13:38 snapshot at b4eb9f979 again linked the original
+projection without a prefix. Both of these builds failed.
+
+```text
+rust-lld: error: duplicate symbol: laser_gd_utf8
+rust-lld: error: duplicate symbol: laser_gd_decimal
+rust-lld: error: duplicate symbol: laser_gd_signed
+rust-lld: error: duplicate symbol: laser_gd_text
+rust-lld: error: duplicate symbol: laser_gd_find
+rust-lld: error: duplicate symbol: laser_gd_replacen
+rust-lld: error: duplicate symbol: laser_gd_replace
+error: could not compile `exact-game-drift` (lib) due to 1 previous error
+error: could not compile `exact-game-physics-kinematic` (test "allocations") due to 1 previous error
+```
+
+Keep the merged gc_projection_ prefix on the Store projection.
