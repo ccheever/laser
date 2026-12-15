@@ -9,7 +9,7 @@ from replay import source, replay
 
 
 def suite(data):
-    return Path('oracle/expect.lsrk').read_text() + Path('oracle/private.lsrk').read_text() + replay(data)
+    return Path('oracle/audit.lsrk').read_text() + Path('oracle/expect.lsrk').read_text() + Path('oracle/private.lsrk').read_text() + replay(data)
 
 
 if __name__ == "__main__":
