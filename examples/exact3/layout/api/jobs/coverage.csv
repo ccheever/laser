@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-layout/api/src/job.rs,1488,src,partial,3,checkpoint.lsrk scheduler.lsrk dispatch.lsrk handoff.lsrk,Runtime polling and charging plus FIFO positions and write protection and pool policy. Rust still calls futures and solver frames and owns the integrated stack and publication.
-layout/api/src/job/cold.rs,930,src,partial,3,cold.lsrk checkpoint.lsrk dispatch.lsrk handoff.lsrk,Runtime serial allocation and bookmark matching and cold eligibility and solver selection. Rust still walks and commits staged observations.
-layout/api/src/job/shaping.rs,428,src,partial,3,shaping.lsrk,Runtime single-use ticket directory and metric FIFO and bounded validation. Rust retains posted inputs and checking queue and payloads.
-layout/api/src/retirement.rs,199,src,partial,3,retirement.lsrk,Runtime waiting and active and free links plus release action cursor. Rust retains typed payloads and lifetime and last-owner drop glue.
-layout/api/tests/frame_stack.rs,314,test,partial,0,oracle/calls.json oracle/traces.py,All five cases exercise K scheduling. Generic frame drivers and receipt production still use Rust.
-layout/api/tests/jobs.rs,687,test,partial,0,oracle/calls.json oracle/fixtures.rs oracle/traces.py,All fourteen cases exercise K scheduling. Full request and response lifetimes still use Rust.
-layout/api/tests/support/pair.rs,137,test,partial,0,oracle/calls.json oracle/harvest.py,Pair is the unmodified Rust tree fixture used in both suites. Its projections reach K through the scheduling tests.
+layout/api/src/job.rs,1489,src,partial,3,checkpoint.lsrk scheduler.lsrk dispatch.lsrk handoff.lsrk,Runtime polling and charging plus FIFO positions and write protection and pool policy. Rust still calls futures and solver frames and owns the integrated stack and publication.
+layout/api/src/job/cold.rs,931,src,partial,3,cold.lsrk checkpoint.lsrk dispatch.lsrk handoff.lsrk,Runtime serial allocation and bookmark matching and cold eligibility and solver selection. Rust still walks and commits staged observations.
+layout/api/src/job/shaping.rs,429,src,partial,3,shaping.lsrk,Runtime single-use ticket directory and metric FIFO and bounded validation. Rust retains posted inputs and checking queue and payloads.
+layout/api/src/retirement.rs,200,src,partial,3,retirement.lsrk,Runtime waiting and active and free links plus release action cursor. Rust retains typed payloads and lifetime and last-owner drop glue.
+layout/api/tests/frame_stack.rs,315,test,partial,0,oracle/calls.json oracle/traces.py,All five cases exercise K scheduling. Generic frame drivers and receipt production still use Rust.
+layout/api/tests/jobs.rs,688,test,partial,0,oracle/calls.json oracle/fixtures.rs oracle/traces.py,All fourteen cases exercise K scheduling. Full request and response lifetimes still use Rust.
+layout/api/tests/support/pair.rs,138,test,partial,0,oracle/calls.json oracle/harvest.py,Pair is the unmodified Rust tree fixture used in both suites. Its projections reach K through the scheduling tests.

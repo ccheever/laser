@@ -35,6 +35,8 @@ def run(*args, cwd=out, quiet=False):
         p.check_returncode()
     return p.stdout
 
+run.commands=commands
+
 def reference():
     artifacts = run("cargo","build","--release","--offline","--locked","-p","exact-layout","--message-format=json",cwd=rust)
     libs = {a["target"]["name"]:Path(f) for a in map(json.loads,artifacts.splitlines())
@@ -87,6 +89,8 @@ def replay(lines):
     return "\n".join(chunks)
 
 def test(src, mutant=False):
+    from joincheck import scan
+    scan(src)
     (out/"jobs_test.lsrk").write_text(src)
     data=json.loads(run(laser,"test","jobs_test.lsrk","--target=native64","--json",quiet=mutant))
     assert data["ok"] and not data["failed"] and set(data["arms"])=={"native-o3","native-asan-ubsan","pilot"}
@@ -132,21 +136,16 @@ def main():
         run(laser,"build",prod,flag,"--release","--lean",*opts,"--json")
     print(lean)
     if mode!="bench":
-        run(laser,"build","jobs_test.lsrk","--release","--lean","--target=wasm32","-o","tests.wasm","--json")
+        run(laser,"build","jobs_test.lsrk","--release","--lean","--target=wasm32","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576","-o","tests.wasm","--json")
         wasm=int(run("node",here/"oracle/wasm.mjs","tests.wasm",trials["passed"]))
         print("Wasm replay",wasm)
     if mode in ("build","check"):
         # Include every producer and this group's complete production manifest.
-        run("bash","./check.sh","build",cwd=api)
-        report_file=out.parent/"layout-api/combined.json"
-        combined=json.loads(report_file.read_text())["combined"]
-        assert all("jobs/"+p in combined["sources"] for p in Path("SOURCES").read_text().split())
-        joined=(report_file.parent/"combined.lsrk").read_text()
-        assert hashlib.sha256(joined.encode()).hexdigest()==combined["sha256"]
-        group=dict(sha256=combined["sha256"],targets=combined["targets"],commands=combined["commands"])
+        from joincheck import check
+        joined,group=check(api,here,out,laser,run)
         linked_tests=Path("oracle/dispatch.lsrk").read_text()
         group["tests"]=test(joined+"\n"+linked_tests)
-        run(laser,"build","jobs_test.lsrk","--release","--lean","--target=wasm32","-o","linked.wasm","--json")
+        run(laser,"build","jobs_test.lsrk","--release","--lean","--target=wasm32","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576","-o","linked.wasm","--json")
         group["wasm"]=int(run("node",here/"oracle/wasm.mjs","linked.wasm",group["tests"]["passed"]))
         print("Joined build",group)
     if mode=="build": return
@@ -183,9 +182,10 @@ def main():
     suites=integrated()
     pin=Path(os.environ.get("KPORT","."))
     def revision(name,env):
+        if name=="compiler" and os.environ.get("K_PIN"): return os.environ["K_PIN"]
+        if env in os.environ: return os.environ[env]
         path=pin/(name+"-pin")
         if path.is_file(): return path.read_text().strip()
-        if env in os.environ: return os.environ[env]
         root=Path(laser).resolve().parent if name=="compiler" else rust
         return run("git","rev-parse","HEAD",cwd=root).strip()
     report=dict(host=platform.platform(),rustc=run("rustc","--version").strip(),
