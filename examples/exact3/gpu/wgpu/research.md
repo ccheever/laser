@@ -2,16 +2,15 @@
 
 ## Canvas acquisition
 
-The first eight private oracle answers distinguish drawing, reconfiguring
+Eight private oracle answers distinguish drawing, reconfiguring
 once and skipping with a named fault. The three arms agree. Moving the
 draw boundary to success only fails on suboptimal. The Rust harness adds a
 test module in scratch for visibility without editing any reference body.
 The action code carries no GPU handle. The driver retains the actual texture
 and diagnostic string. No browser execution has been measured.
 
-The named baseline will compare optimized conversion of buffer usage masks
-on the same sequence with a checksum and alternating sample order. Record
-elapsed nanoseconds and allocation requirements separately from GPU timings.
+The conversion baseline uses the same sequence, a checksum and alternating
+sample order. GPU timings and allocation are separate measurements.
 
 ## Descriptor conversion
 
@@ -34,9 +33,11 @@ every iteration. These numbers cannot predict frame time.
 
 The window oracle observes configuration requests, drop order, failure,
 unchanged setup and retry. A request bit set separates release from
-publication. Acquisition errors on a live swapchain and WebGPU size checks
-have private K tests only. The host still owns the native window map,
-context, pipeline, blit and platform calls. The first integrated run
+publication. The native Rust oracle now exercises the original browser guard at 100
+dimension combinations and projects the original canvas descriptor.
+K controls native receipt mutation, acquire decisions and two-phase
+handoff. The host retains window handles, context, pipeline and blit.
+A swapchain and browser target are still required to test live effects. The first integrated run
 through the generated library reproduced the reference timestamp failure.
 
 ## Execution
@@ -53,8 +54,10 @@ trace recorded (4934327748291, 0, 1.0) for the render pass and (0, 0,
 
 ## Upload belt
 
-The driver lends a seven-word session and storage for byte and copy
-prefixes. K splits at 2 MiB, fills staging, emits five-word copies,
+The driver lends seven counters, three debug words and backing storage
+for byte and copy prefixes. Separate cursors track write progress and
+flush progress. A u64 remaining length allows the source to exceed a
+single ABI slice. Each individual copy is bounded by the chunk size. K splits at 2 MiB, fills staging, emits five-word copies,
 debits and restores map credits and sets all three retention actions.
 Mapped device memory and the channel remain in the shim. A failed map
 consumes its credit without returning a free buffer. The Rust harness
@@ -71,8 +74,9 @@ staged identity and FIFO id storage. Frame payloads and pending Rust
 futures remain host objects. K refuses before changing an already full
 loan. It compacts consumed ids before asking for additional backing space.
 The private oracle cancels submissions 70, 20, 99 in that order before
-the unsolicited loss reply, including a repeated loss. The stream of
-2,120 vectors includes all 128 combinations of pending sources.
+the unsolicited loss reply, including a repeated loss. The vectors
+include all 128 combinations of pending sources. K also chooses the recovery
+request, callback generation filter and pre-poll loss guard.
 
 ## Submission
 
@@ -146,7 +150,8 @@ The per-thread trace lists the first completed call of each type. Five
 render-mode tests call the dependency's validator directly. The observer
 records their ten serialized inputs, rejecting command indices and exact
 messages. The unchanged vendored device validator reproduces all ten on
-the three arms. The blend fixture has an expected panic before execution.
+the three arms and in Wasm. In the joint build these tests also invoke
+the K validator at run time. The blend fixture has an expected panic before execution.
 An observer captures the two blend products before the assertion and K
 checks every distinct product, including the one that fails the tolerance.
 The other five threads without an observed call are private window tests
@@ -154,51 +159,89 @@ that deliberately inject a Rust function in place of the executor.
 The normal format, mode, release, read and readback choices have separate
 answer vectors. No GPU test assertion has been removed.
 
+## Integration with the device port
+
+The joint build replaces the standalone format helpers with the full
+vendored device implementation, including the same helpers exactly once.
+The sibling adapter imports the typed base table, the K codec and validator
+stage the delta, and the adapter projects it back for ResourceTable::commit.
+Native preflight consults the device's registered sources. Handles and
+thread-affine wgpu calls stay in the host. No serde adapter is involved.
+
+A temporary in the sibling adapter held 13 words for the default stencil.
+The allocator also reads word 54 for queue storage. The first joint run
+trapped in 21 tests in addition to the original timestamp failure.
+[The small reproducer](repro/device/stencil.lsrk) and oracle/stencil.sh
+reproduce the bounds trap. The scratch overlay supplies 128 header words
+and 12 descriptor words. The dependency files are unchanged.
+
+Cargo reused another overlay's native search path during the first expanded
+release run. The missing timestamp symbol exposed it. The new package name
+identifies the static archive by digest. Cleaning the local packages between
+overlays also fixes the separate stale render observer. The check rejects
+an empty capture, a mismatch against committed bytes or a leaked observer.
+
 ## Final measurements and exclusions
 
-At the recorded pins, 2,627 harvested answers, 21 distinct product
-checks from 1,153 observations, and 172 dispatch spans give 2,820 replay
-expressions. The three arms and freestanding Wasm each passed 134 tests
-including 16 private checks. A separate ten-test three-arm suite exercises
-the device validator with the direct render-mode inputs. The native library
-and Wasm each had 404 of 775 check sites approved by Lean, leaving 371
-runtime checks. This includes imported base code. The release probe matched
-one million duration results, one million positions (162,071 accepted)
-and 2,224,128 scalar escaping comparisons. The sample of 412 faults on
-eleven modules rejected 406, with all six other changes accounted for in
-[the equivalence ledger](mutation-survivors.tsv). Rejection can include
-compiler refusal. All eleven explicit negative controls failed K assertions.
-Bypassing the capability result failed the original named Rust test.
+At the pins in [evidence](evidence.json), 2,848 harvested answers, 21
+distinct product checks from 1,153 observations and 172 dispatch spans
+give 3,041 replay expressions. Together with private and platform tests
+they passed 163/163 on the three arms and in freestanding Wasm. The ten
+direct device refusals passed separately on all four. Lean approved
+450/880 sites in the executor and 1,440/3,278 in the joint build for
+both native and Wasm. The respective residual counts are 430 and 1,838.
 
-[Evidence](evidence.json) records the pin, machine, commands and failure.
-The ordinary stock run had 103 pass, one fail and two ignored. The trace
-and mixed adapter each ran both ignored benchmarks too, with 105 pass
-and one fail. Pass 7 returned no hardware duration. The test aborts before
-the separate encoder and empty-frame parts of that case. Nothing in the
-test was relaxed. The matched example read back the three expected pixel
-counts from the original quad recording. The real dependent exact-gpu-bake
-passed 24 tests with its four existing ignores. The thread log shows K
-calls in 95 executor tests and three dependent tests. Reaching a K function
-does not establish that the entire case runs in K. No rung 3 is claimed.
+The seeded release run compares a million instances each of position,
+error span, diagnostic, duration, raw tick decoding, row unpadding, byte
+copy, directory lookup and edit, setup text, acquisition faults, command
+spans and query counts. It produced 163,078 valid positions and 698,680
+nonempty diagnostics. It also compared 2,224,128 Unicode escapes. The
+generated command spans and query counts use independent Rust models.
+The full reference executor supplies the separate dispatch traces.
+The other generators use the original functions or Rust operations on
+the same input. Cases print the differing bytes, tags or generation seed.
 
-[Final raw pairs](oracle/bench.csv) use identical input words and alternated
-order. Compare medians over 11 pairs. Rust took 924,958 ns and K 1,626,959 ns
-per million masks. K took longer on all pairs. The median paired difference
-was 702,334 ns, with a range from 254,416 to 1,445,750 ns. The substantial
-spread and the drop in both timings in the last two rounds limit inference.
-The [memory runs](oracle/memory.json) measured 6,930,432 bytes peak RSS
-for each arm in separate processes of the same release test binary. This
-includes the test runtime. Neither kernel allocates. The measurements
-cover one scalar API. No conclusion about GPU throughput follows.
+The final eleven module sweeps refused 435 of 440 sampled faults.
+[Five equivalent changes](mutation-survivors.tsv) remain. Earlier
+survivors exposed an unchecked reverse dequeue, the worker count between
+the clamps and a terminal dispatch cursor that could be overwritten.
+Additional assertions reject all three. Each of eleven independent K
+controls failed a test assertion. Per-binding checks inject an early error
+and require both its marker and failure of the selected case. A separate
+capability bypass returns a plausible Rust value and fails the original
+capability assertion.
 
-The production K uses the device lane's format arithmetic unchanged.
-The validator replay uses its schema, decoder, validation and table
-implementation unchanged, including that lane's own base helpers. No
-local dependency stand-ins remain. WGSL compilation, CPU-visible GPU
-mapping, native surface ownership, queue submission, polling, error
-futures and their typed data still require the platform driver. The
-integrated run also retains Rust device validation, session payloads,
-some execution and setup decisions, and vector growth. It cannot serve
-as a full replacement. The browser target has freestanding Wasm
-evidence only. The filesystem CLI and its external measurement helper
-were exercised as host code. No independent review was performed.
+Stock Rust passed 103 tests with two ignored. The recording and joint
+runs included the ignored workloads and each passed 105 tests. All three
+runs failed the hardware time assertion for render pass 7. The stock
+counter trace above shows a reversed pair. The later split and empty
+blocks ran separately with their original assertions. The split case
+also failed for pass 7. The empty frame committed with no pending timers.
+These probes give input coverage without changing the gate. The matched
+example verified the original quad recording. The dependent exact-gpu-bake
+passed 24 active tests with its four existing ignores.
+
+K completions were observed in 100 executor cases, including 95 that
+called the wgpu port itself, and six dependent cases, including three
+that called the wgpu port. The six executor cases without a named K call
+are the fixture panic and five injected window implementations described
+above. A completion identifies a tested path. The full crate remains
+below rung 3.
+
+[Raw release samples](oracle/bench.csv) cover one million masks in each
+of eleven alternating pairs. Median elapsed time was 341,042 ns in Rust
+and 780,625 ns in K. K took longer in every pair. The median paired
+difference was 444,541 ns, ranging from 383,000 to 472,167 ns.
+[Separate process measurements](oracle/memory.json) include the test
+runtime and show 6,914,048 bytes peak RSS for Rust and 6,946,816 for K.
+Neither scalar kernel allocates. The shared host and cross-language call
+cost limit interpretation. This workload does not measure GPU throughput.
+
+The browser binding, native swapchain, device callback lifetime, worker
+scopes and typed command encoders still require platform execution.
+The Rust driver retains descriptor construction, table publication,
+some scheduling and error formatting, and frame and reply storage.
+The retained-source section in evidence.json measures unchanged lines
+within each host-facing region. The platform cases in repro exercise
+the decisions on either side of those effects. No independent review
+has been performed.
