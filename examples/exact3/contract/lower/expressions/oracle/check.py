@@ -9,6 +9,9 @@ from join import joined,library,import_records
 sys.path.pop(0)
 env=os.environ
 work=Path(env['CARGO_TARGET_DIR']).resolve()/'lower_expressions'
+if sys.argv[1:]==['mutate']: work=work/'samples'
+if sys.argv[1:]==['replay']: work=work/'replay'
+if sys.argv[1:]==['harvest']: work=work/'record'
 work.mkdir(parents=True,exist_ok=True)
 env['TMPDIR']=str(work)
 laser=env['LASER']
@@ -75,6 +78,8 @@ def shape(text,rows,mods,platforms,enums,answer):
 
 def tree(rows,edges,answer):
     return f'cl_expressions_tree_check(rows: {nums(rows)}, edges: {nums(edges)}, expected: {literal(bytes.fromhex(answer))})'
+def constant(data,rows,expected,strings):
+    return f'cl_expressions_constant_check(data: {literal(bytes.fromhex(data))}, rows: {nums(rows)}, expected: {literal(bytes.fromhex(expected))}, bytes: {literal(bytes.fromhex(strings))})'
 def replay(data):
     tests=(oracle/'replay.lsrk').read_text()
     counts={}
@@ -106,7 +111,8 @@ tests,counts=replay(stored.read_text())
 (work/'parity.lsrk').write_text(prefix+body+'\n'+tests)
 from mutate import sample
 if mode==['mutate']:
-    sample(root,work,parts,library()+'\n',tests)
+    results=sample(root,work,parts,library()+'\n',tests)
+    (work/'results.json').write_text(json.dumps(results))
     sys.exit(0)
 log=run('parity',laser,'test','parity.lsrk')
 print(log[-240:],flush=True)
@@ -145,6 +151,8 @@ ev=dict(host=platform.platform(),pins=dict(exact3=env['EXACT3_PIN'],compiler=env
 print(ev['rung1'],counts,flush=True)
 if mode==['full']:
     ev['rung3']=integrate(work,run)
+    ev['rung2']['kmutate']=sample(root,work,parts,library()+'\n',tests)
+    ev['rung2']['commands'].append('kmutate each private file --max 4 --seed 1243 with laser test trial.lsrk')
 report=json.dumps(ev,indent=2)+'\n'
 (work/'evidence.json').write_text(report)
-(root/'evidence.json').write_text(report)
+if mode==['full']: (root/'evidence.json').write_text(report)

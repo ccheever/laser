@@ -152,6 +152,8 @@ fn cl_expressions_branch(edit state: PlanAsm, edit dst: Arena[u8], edit labels: 
   return plan_asm_place(state:, dst:, edit labels:, label: finish)
 
 fn cl_expressions_arity(tag, n: u32) -> bool:
+  if tag==18 or tag==41 or tag==28 or tag==29: return n>0
+  if tag==30 or tag==31 or tag==43: return n==2
   if tag==5 or tag==10 or tag==17 or tag==25 or tag==34 or tag==35 or tag==42: return true
   if tag==6 or tag==8 or tag==12 or tag==16 or tag==23 or tag==27 or tag==32 or tag==33: return n==1
   if tag==13 or tag==22: return n==2
@@ -170,6 +172,7 @@ pub fn cl_expr_code(rows, edges: Slice[u32], edit code: Slice[u8], expr, scope, 
   var labels: Arena[u64]=arena_new(0)
   var patches: Arena[PlanCodePatch]=arena_new(0)
   var stack: Arena[ClExpressionsFrame]=arena_new(0)
+  var budget=ClFnBudget(depth: 0, expansions: 0, steps: 0, ternary_types: CL_NONE)
   var cursor=ClLocalScope(scope:, locals:)
   if not stack.push(cl_expressions_frame(node: expr, base: locals)): return CL_NONE
   while stack.len>0:
@@ -183,7 +186,17 @@ pub fn cl_expr_code(rows, edges: Slice[u32], edit code: Slice[u8], expr, scope, 
     let hi=rows[at+4]
     if first>edges.len or n>edges.len-first or not cl_expressions_arity(tag:, n:): return CL_NONE
     let branch=tag==14 or tag==15 or tag==39 or tag==40 or (tag==13 and (lo==11 or lo==12))
-    if frame.step!=0:
+    if frame.step==0 and tag<24 and cl_expressions_charge(edit budget:, event: 0)!=0: return CL_NONE
+    let arms=tag==18 or tag==41
+    let bindings=tag==28 or tag==29
+    let callback=tag==30 or tag==31 or tag==43
+    if arms:
+      if not cl_expr_match(edit state:, edit dst:, edit labels:, edit patches:, edit frame:, edit cursor:, n:, subject: lo): return CL_NONE
+    else if bindings:
+      if not cl_expressions_scope_step(state:, edit dst:, frame:, edit cursor:, edit budget:, n:, tag:): return CL_NONE
+    else if callback:
+      if not cl_expressions_callback(edit state:, edit dst:, edit labels:, edit patches:, edit frame:, edit cursor:, tag:, argc: lo, direction: hi): return CL_NONE
+    else if frame.step!=0:
       if branch:
         if not cl_expressions_branch(edit state:, edit dst:, edit labels:, edit patches:, edit frame:, edit cursor:, tag:, op: lo): return CL_NONE
       else if tag==22 and frame.step==1:
@@ -200,7 +213,11 @@ pub fn cl_expr_code(rows, edges: Slice[u32], edit code: Slice[u8], expr, scope, 
     if tag==22:
       cursor.locals=frame.base
       if not plan_asm_drop_local(state:, edit dst:): return CL_NONE
-    else if not branch:
+    else if tag==32:
+      if not cl_expressions_bind(state:, edit dst:, edit cursor:): return CL_NONE
+    else if tag==42:
+      if not cl_expressions_drop(state:, edit dst:, edit cursor:, base: frame.base): return CL_NONE
+    else if not branch and not arms and not bindings and not callback:
       if not cl_expressions_emit(state:, edit dst:, tag:, lo:, hi:, n:): return CL_NONE
     stack.pop()
   if not plan_asm_finish(edit state:, edit dst:, labels:, patches:): return CL_NONE

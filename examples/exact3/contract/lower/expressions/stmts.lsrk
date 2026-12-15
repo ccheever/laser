@@ -30,3 +30,57 @@ pub fn cl_expressions_write_pc(action, pc: u32) -> u64:
 pub fn cl_expressions_arguments(count: u64) -> u32:
   if cl_operand_result(n: count, width: 16).status!=0: return CL_NONE
   return as_u32(count)
+
+// The caller resolves slot names, module package IDs and dynamic surfaces
+// in the input generation. Record writes relative to this action only.
+@export_abi
+pub fn cl_stmts(rows, edges: Slice[u32], edit code: Slice[u8], body, scope: u32) -> u32:
+  facets fuel
+  if body>=rows.len/5 or rows[body*5]<32: return CL_NONE
+  return cl_expr_code(rows:, edges:, edit code:, expr: body, scope:, locals: 0)
+
+// Result 0 no local receiver, 1 reserve a parallel unit receiver,
+// 2 append the existing slot. Names here are interned in the same store.
+@export_abi
+pub fn cl_expressions_local_write(text: Slice[u8], modules, commands: Slice[u32], receiver: u32) -> u32:
+  facets fuel
+  if modules.len%3!=0: return CL_NONE
+  let n=modules.len/3
+  for i in 0..<n:
+    let off=modules[i*3+1]
+    let size=modules[i*3+2]
+    if off>text.len or size>text.len-off: return CL_NONE
+    let package=text.tail(off).take(size)
+    if not cl_text(package): return CL_NONE
+    if size<6 or not package.eq_at(0,b"local/"): continue
+    for j in 0..<commands.len:
+      if commands[j]==modules[i*3]:
+        if receiver==CL_NONE: return 1
+        return 2
+  return 0
+
+// In a preorder node projection, each attribute references exact UTF-8
+// name IDs and the unmodified CsExpr tag. Collect every surface declaration.
+@export_abi
+pub fn cl_expressions_canvas_targets(attrs: Slice[u32], canvas, surface: u32, edit targets: Slice[u32]) -> u32:
+  facets fuel
+  if attrs.len%4!=0: return CL_NONE
+  let n=attrs.len/4
+  var count: u32=0
+  for i in 0..<n:
+    let a=i*4
+    if attrs[a]!=canvas or attrs[a+1]!=surface: continue
+    if attrs[a+2]!=7 and attrs[a+2]!=10: continue
+    let id=attrs[a+3]
+    var j: u32=0
+    while j<count and targets[j]<id:
+      j+=1
+    if j<count and targets[j]==id: continue
+    if count>=targets.len: return CL_NONE
+    var k=count
+    while k>j:
+      targets[k]=targets[k-1]
+      k=k-1
+    targets[j]=id
+    count+=1
+  return count

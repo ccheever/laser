@@ -23,6 +23,9 @@ fn save(name: &str, args: &[Expr]) {
 fn main() {
     shapes();
     plans();
+    functions();
+    statements();
+    static_cases();
     for call in include_str!("reveal.txt").lines() {
         let source=format!("component App:\n  action go:\n    scrollIntoView({call})\n  view:\n    text \"ok\"\n");
         let file=contract_syntax::parse(&source).unwrap();
@@ -148,4 +151,102 @@ fn plans(){
         project_expr(&field.value,&plan,&mut rows,&mut edges);
         emit_tree(&rows,&edges,plan.code(items[0].code));
     }
+}
+fn hex(bytes:&[u8])->String { bytes.iter().map(|b|format!("{b:02x}")).collect() }
+fn static_cases() {
+    use exact_plan::Opcode;
+    for (t,literal,types) in [
+        ("number","42","0,1,0"), ("bool","true","0,1,0"),
+        ("string","\"hello\"","0,1,0"), ("string","\"0123456789abcdefg\"","0,1,0"),
+        ("number[]","[1,2,3]","2,1,1,0,2,0"),
+        ("string[]","[\"one\",\"two\",\"one\"]","2,1,1,0,2,0"),
+        ("option<number>","some(3)","1,1,1,0,2,0"),
+        ("option<number>","none","1,1,1,0,2,0"),
+        ("Foo","Foo(x=4, y=true)","3,1,2,0,3,0,0,3,0"),
+    ] {
+        let source=format!("type Foo = {{ x: number; y: bool }}\ndata datum: {t} = {literal}\nassert datum === datum\ncomponent App:\n  view:\n    text \"ok\"\n");
+        let file=contract_syntax::parse(&source).unwrap_or_else(|e|panic!("{literal} {e:?}"));
+        let checked=contract_types::check(&file,contract_lower::tags::style).unwrap_or_else(|e|panic!("{literal} {e:?}"));
+        let bytes=&checked.types.shapes.static_data["datum"].1;
+        let (plan,items)=contract_lower::compile_assert_plan(&checked).unwrap().unwrap();
+        assert_eq!(plan.derives.len(),1);
+        assert_eq!(plan.str(plan.derives[0].name),"@data_datum");
+        assert_eq!(plan.code(items[0].lhs),plan.code(items[0].rhs.unwrap()));
+        assert_eq!(plan.code(items[0].lhs)[0],Opcode::LoadDerive as u8);
+        let mut r=exact_plan::bytes::Reader::new(plan.code(plan.derives[0].body));
+        let mut ops=Vec::<u64>::new();
+        let mut text=Vec::<u8>::new();
+        while !r.is_empty() {
+            let op=Opcode::from_wire(r.u8().unwrap()).unwrap();
+            let arg=match op {
+                Opcode::Return=>break,
+                Opcode::Number=>r.f64().unwrap().to_bits(),
+                Opcode::Bool=>r.u8().unwrap() as u64,
+                Opcode::Str=>{
+                    let s=plan.str(exact_plan::StrId(r.u32().unwrap()));
+                    let off=text.len() as u64;
+                    text.extend(s.as_bytes());
+                    ((s.len() as u64)<<32)|off
+                }
+                Opcode::List=>r.u32().unwrap() as u64,
+                Opcode::Record=>{
+                    let _=r.u32().unwrap();
+                    ops.splice(0..0,[61,0]);
+                    0
+                }
+                Opcode::Some|Opcode::None|Opcode::Unit=>0,
+                _=>panic!("{op:?}"),
+            };
+            ops.extend([op as u64,arg]);
+        }
+        println!("constant\t{}\t{}\t{}\t{}",hex(bytes),types,hex(&ops.into_iter().flat_map(u64::to_le_bytes).collect::<Vec<_>>()),hex(&text));
+    }
+}
+
+fn statements() {
+    let source="component App:\n  state count = 0\n  action bump:\n    count = 7\n  view:\n    text \"ok\"\n";
+    let file=contract_syntax::parse(source).unwrap();
+    let checked=contract_types::check(&file,contract_lower::tags::style).unwrap();
+    let analysis=contract_analyze::check(&checked).unwrap();
+    let p=contract_lower::lower(&checked,&analysis,None).unwrap();
+    emit_tree(&[0,0,0,0,(7f64.to_bits()>>32) as u32,33,0,1,0,0],&[0],p.code(p.actions[0].body));
+}
+// These rows describe the source arguments, not the instructions that implement
+// callbacks, sort temporaries, function frames, or block cleanup.
+fn functions() {
+    for (expr,tag,direction) in [
+        ("[3,1].map(x => x)",30,0),
+        ("[3,1].filter(x => x > 1)",31,0),
+        ("sortBy([3,1], x => x)",43,0),
+        ("sortBy([3,1], x => x, \"desc\")",43,1),
+        ("add(3,1)",29,0),
+    ] {
+        let source=format!("fn add(a: number, b: number) -> number = a + b\nassert {expr} === {expr}\ncomponent App:\n  view:\n    text \"ok\"\n");
+        let file=contract_syntax::parse(&source).unwrap_or_else(|e|panic!("{expr} {e:?}"));
+        let checked=contract_types::check(&file,contract_lower::tags::style).unwrap_or_else(|e|panic!("{expr} {e:?}"));
+        let (plan,items)=contract_lower::compile_assert_plan(&checked).unwrap().unwrap();
+        let mut rows=vec![0,0,0,0,0x40080000, 0,0,0,0,0x3ff00000];
+        let mut edges=vec![0,1];
+        if tag==29 {
+            rows.extend([7,0,0,0,10, 7,0,0,1,10, 13,2,2,0,0, 29,4,3,0,0]);
+            edges.extend([2,3,0,1,4]);
+        } else {
+            rows.extend([5,0,2,0,0, 7,0,0,u32::from(tag==43),10]);
+            if tag==31 {
+                rows.extend([13,2,2,9,0, 31,4,2,1,0]);
+                edges.extend([3,1,2,4]);
+            } else {
+                rows.extend([tag,2,2,1,direction]);
+                edges.extend([2,3]);
+            }
+        }
+        emit_tree(&rows,&edges,plan.code(items[0].lhs));
+    }
+
+    let file=contract_syntax::parse("component App:\n  state count = 0\n  action bump:\n    let n = 7\n    count = n\n  view:\n    text \"ok\"\n").unwrap();
+    let checked=contract_types::check(&file,contract_lower::tags::style).unwrap();
+    let analysis=contract_analyze::check(&checked).unwrap();
+    let p=contract_lower::lower(&checked,&analysis,None).unwrap();
+    emit_tree(&[0,0,0,0,0x401c0000, 32,0,1,0,0, 7,0,0,0,10, 33,1,1,0,0, 42,2,2,0,0],
+        &[0,2,1,3],p.code(p.actions[0].body));
 }

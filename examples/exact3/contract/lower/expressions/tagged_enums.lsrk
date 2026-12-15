@@ -38,3 +38,39 @@ pub fn cl_expr_variant(widths: Slice[u32], active, argc: u32, edit slots: Slice[
       slots[cursor]=id
       cursor+=1
   return cursor
+
+// The match-view producer supplies [subject?, test, arm, ..., last arm].
+// An outcome has no stored subject. Bindings live within one arm frame.
+// Even a one-arm match evaluates and releases its non-outcome subject.
+fn cl_expr_match(edit state: PlanAsm, edit dst: Arena[u8], edit labels: Arena[u64], edit patches: Arena[PlanCodePatch], edit frame: ClExpressionsFrame, edit cursor: ClLocalScope, n, subject: u32) -> bool:
+  facets fuel
+  if subject>1 or n<=subject or (n-subject)%2==0: return false
+  if frame.step==0:
+    let finish=plan_asm_label(edit state:, edit labels:)
+    frame.finish=finish.index
+    return finish.index!=CL_NONE
+  if frame.step==n:
+    if not plan_asm_place(state:, dst:, edit labels:, label: PlanLabel(index: frame.finish)): return false
+    if subject==0: return true
+    cursor.locals=frame.base
+    return plan_asm_drop_local(state:, edit dst:)
+  if frame.step==subject: return cl_expressions_bind(state:, edit dst:, edit cursor:)
+  if (frame.step-subject)%2==1:
+    let next=plan_asm_label(edit state:, edit labels:)
+    frame.alt=next.index
+    return plan_asm_jump_if_false(edit state:, edit dst:, edit patches:, label: next)
+  if not plan_asm_jump(edit state:, edit dst:, edit patches:, label: PlanLabel(index: frame.finish)): return false
+  return plan_asm_place(state:, dst:, edit labels:, label: PlanLabel(index: frame.alt))
+
+// Type reservation is per name. Missing field replies are returned in
+// declaration order and the name is published only after record creation.
+@export_abi
+pub fn cl_expr_enum_ty_id(edit ids: Slice[u32], name: u32, resolved: Slice[u32], created: u32) -> u64:
+  facets fuel
+  if name>=ids.len: return 0x5ffffffff
+  if ids[name]!=CL_NONE: return as_u64(ids[name])
+  for i in 0..<resolved.len:
+    if resolved[i]==CL_NONE: return 0x100000000|as_u64(i)
+  if created==CL_NONE: return 0x2ffffffff
+  ids[name]=created
+  return as_u64(created)

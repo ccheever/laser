@@ -5,7 +5,7 @@ here=Path(__file__).resolve().parent
 
 def bindings(work,run):
     code=(work/'abi/expressions.rs').read_text()
-    for name in re.findall(r'pub fn (cl_\w+)\(',code):
+    for name in re.findall(r'pub fn (cl_\w+|ct_collections_shape)\(',code):
         start=code.index('    let st = unsafe { laser_'+name+'(')
         end=code.index('    Ok(out_ret)',start)
         probe=f'''    static OBS: std::sync::Once = std::sync::Once::new();
@@ -15,7 +15,8 @@ def bindings(work,run):
         }}
     }});
 '''
-        skip=f'''    if std::env::var("CL_EXPRESSIONS_SKIP").as_deref()==Ok("{name}") {{
+        skip=f'''    static BYPASS: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    if *BYPASS.get_or_init(|| std::env::var("CL_EXPRESSIONS_SKIP").as_deref()==Ok("{name}")) {{
         return Ok(Default::default());
     }}
 '''
@@ -55,7 +56,9 @@ def integrate(work,run):
         assert passed and not failed and 'cl_declare_shapes' in reached,(package,reached)
         print(package,passed,ignored,reached,flush=True)
         return dict(command=' '.join(cmd),passed=passed,failed=failed,ignored=ignored,reached=reached)
-    results={p:suite(p) for p in ['contract-lower','exact-core-eval']}
+    from adapter.probes import probes
+    results={'probes':probes(work,overlay,run)}
+    results.update({p:suite(p) for p in ['contract-lower','exact-core-eval']})
     results['width']=suite('contract-lower','--test','operand_limits','--','--ignored','--test-threads=1')
     assert {'ct_collections_shape','cl_next_local','cl_expr_field_operand'}<=set(results['width']['reached'])
     assert results['width']['passed']==results['contract-lower']['ignored']
@@ -139,3 +142,24 @@ def widen(lower):
         end=code.index('    let plan = l.b.finish()',pos)
         code=code[:pos]+declarations+part('eval')+code[end:]
     path.write_text(code)
+    shutil.copy(here/'static_data.rs',lower/'static_data.rs')
+    path=lower/'expr.rs'
+    data=path.read_text()
+    data=data.replace('if l.fn_budget.depth > 0 {\n        if l.fn_budget.steps >= MAX_FN_STEPS {','if l.fn_budget.k_event(0)==1 {')
+    data=data.replace('        }\n        l.fn_budget.steps += 1;','')
+    data=data.replace('l.fn_budget.depth > MAX_FN_DEPTH','l.fn_budget.k_event(1)==2')
+    pos=data.index('        if l.fn_budget.depth == 0 {')
+    end=data.index('            return err(',pos)
+    data=data[:pos]+'        if l.fn_budget.k_event(2)==3 {\n'+data[end:]
+    data=data.replace('        l.fn_budget.expansions += 1;', '').replace('        l.fn_budget.depth += 1;', '').replace('        l.fn_budget.depth -= 1;', '        assert_eq!(l.fn_budget.k_event(3),0);')
+    data+='''
+impl FnBudget {
+    fn k_event(&mut self,event:u32)->u32 {
+        let mut words=[self.depth,self.expansions,self.steps];
+        let status=cl_ffi::cl_expr_budget(&mut words,event).unwrap();
+        [self.depth,self.expansions,self.steps]=words;
+        status
+    }
+}
+'''
+    path.write_text(data)

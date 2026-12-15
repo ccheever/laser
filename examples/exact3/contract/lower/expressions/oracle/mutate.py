@@ -14,7 +14,7 @@ def sample(root,work,parts,prefix,tests):
     (directory/'tail').write_text(tests)
     for p in private:
         (directory/p).write_text((root/p).read_text())
-    replay='if [ -n "${BASH_ENV:-}" ]; then . "$BASH_ENV"; fi; grep -hv "^from " head '+' '.join(private)+' tail > trial.lsrk && "$LASER" test trial.lsrk'
+    replay='if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; grep -hv "^from " head '+' '.join(private)+' tail > trial.lsrk && "$LASER" test trial.lsrk'
     results={}
     for part in private:
         path=work/(part+'.tsv')
