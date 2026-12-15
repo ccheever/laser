@@ -40,4 +40,6 @@ for suite in ('default_store','hostless','live','session','turns'):
             results[suite+'.rs/'+case]=dict(
                 command=' '.join(cmd).replace(str(target),'$CARGO_TARGET_DIR'),passed=1,entries=calls)
 proof['rung3']['isolated_cases']=results
+from example_runs import examples
+proof['rung3']['examples']=examples(target)
 evidence.write_text(json.dumps(proof,indent=2)+'\n')

@@ -221,6 +221,7 @@ if 'isolated' not in sys.argv:
     P('evidence.json').write_text(json.dumps(proof,indent=2)+'\n')
     commands.clear()
     game=overlay(rust.parents[2],work)
+    proof['platform']={'host':sys.platform,'not_run':(['Linux Vulkan executor'] if sys.platform=='darwin' else ['Metal executor','live editor on macOS'])}
     proof['bypass']=bypass(work,run)
     proof['bypass']['commands']=commands.copy()
     commands.clear()

@@ -12,3 +12,13 @@ src/start.rs	gn_default_store gn_restore gn_start_session gn_start_coded
 src/window.rs	gn_button gn_stop_ends gn_side_period
 src/window/pointer.rs	gn_demand gn_press gn_grab gn_cursor gn_drop gn_motion gn_wheel
 src/world.rs	gn_acquire gn_admit gn_apply gn_wait gn_world_nanos gn_world_deadline gn_turn gn_observe
+examples/drift.rs	gn_fixture gn_fixture_next gn_register
+examples/lantern-field.rs	gn_fixture gn_fixture_next gn_register
+examples/wharf.rs	gn_fixture gn_fixture_next gn_register
+examples/support/drift_baked.rs	gn_fixture gn_fixture_next gn_register
+examples/support/wharf_baked.rs	gn_fixture gn_fixture_next gn_register
+examples/drift-metal.rs	gn_gate
+examples/drift-vulkan.rs	gn_gate
+examples/live-atlas.rs	gn_gate gn_editor
+examples/wharf-metal.rs	gn_gate
+examples/wharf-vulkan.rs	gn_gate

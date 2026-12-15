@@ -6,7 +6,9 @@ if [ -n "${LANE_ROOT:-}" ]; then
 fi
 export RUST_TREE="${RUST_TREE:-${EXACT3_BASE:-}}"
 export CARGO_PROFILE_RELEASE_LTO=false
-export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-${TMPDIR:-/tmp}/exact-game-native-target}"
+if [ -z "${CARGO_TARGET_DIR:-}" ]; then
+    export CARGO_TARGET_DIR="$(mktemp -d)"
+fi
 cd "$(dirname "$0")"
 case "${1:-}" in
     ""|isolated|integrate)
