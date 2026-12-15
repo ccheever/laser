@@ -151,10 +151,13 @@ pub fn cp_abort(edit h: Slice[u64],retry: bool) -> unit:
 
 @export_abi
 pub fn cp_capacity(h: Slice[u64]) -> u32:
-	var size=as_u64(h.len)*2
+	return cp_capacity_for(words: h.len,needed: h[24])
+
+fn cp_capacity_for(words: u32,needed: u64) -> u32:
+	var size=as_u64(words)*2
 	if size>4294967295: size=4294967295
-	if h[24]>4294967295: return 0
-	if size<h[24]: size=h[24]
+	if needed>4294967295: return 0
+	if size<needed: size=needed
 	return as_u32(size)
 
 @export_abi

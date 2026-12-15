@@ -235,3 +235,143 @@ pub fn test_cp_scalar_bytes() -> bool:
 	if cp_begin(edit h: h.as_mut_slice())!=0: return false
 	if cp_image_record(edit h: h.as_mut_slice(),op: 70,s: b"\x00\x00\x00\x00\x00\x00\xf0\x3f\x00\x00\x00\x00\x00\x00\x60\x40\x00\x00\x00\x00\x00\x00\xa0\x40\x00\x00\x00\x00\x00\x00\xf0\x40\x00\x00\x00\x00\x00\x00\xeb\x40\x00\x00\x00\x00\x00\x00\xec\x40\x00\x00\x00\x00\xff\xff\x30\x41\x00\x00\x00\x00\x00\x00\x31\x41")!=0: return false
 	return h[4]==16
+
+pub fn test_cp_capacity_ceiling() -> bool:
+	var h: FixedArray[u64,25]=fixed_new()
+	h[24]=4294967296
+	if cp_capacity(h.as_slice())!=0: return false
+	if cp_capacity_for(words: 2147483648,needed: 2147483649)!=4294967295: return false
+	return cp_capacity_for(words: 2147483647,needed: 2147483648)==4294967294
+
+pub fn test_cp_restore_budget() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u64,400]=fixed_new()
+	if cp_new(edit h: h.as_mut_slice(),w: 2,y: 2,unit_present: false)!=0: return false
+	h[66]=200
+	h[200]=203
+	h[201]=206
+	h[204]=206
+	h[206]=2
+	h[4]=cp_POINTS-2
+	return cp_begin(edit h: h.as_mut_slice())==51 and h[11]==0
+
+pub fn test_cp_key() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u64,114]=fixed_new()
+	h[100]=7
+	if cp_held(h: h.as_slice(),key: 100,rectangle: 0)!=7: return false
+	if cp_held(h: h.as_slice(),key: 100,rectangle: 1)!=0: return false
+	for i in 0..<4:
+		h[48+i]=1
+		if cp_held(h: h.as_slice(),key: 100,rectangle: 0)!=0: return false
+		h[48+i]=0
+	h[36]=f64_to_bits(1.0)
+	if cp_held(h: h.as_slice(),key: 100,rectangle: 0)!=7: return false
+	h[54]=3
+	h[112]=3
+	return cp_held(h: h.as_slice(),key: 100,rectangle: 0)==0
+
+pub fn test_cp_clear_fit() -> bool:
+	facets no_gc, fuel
+	if cp_col(x: -65536,w: 3)!=gp_zero or cp_down(x: -1,k: 64)!= -1: return false
+	var q: FixedArray[u64,10]=fixed_new()
+	var h: FixedArray[u64,314]=fixed_new()
+	if cp_new(edit h: h.as_mut_slice(),w: 1,y: 1,unit_present: false)!=0: return false
+	h[11]=100
+	q[2]=1065353216
+	q[3]=1065353216
+	q[4]=f64_to_bits(1.0)
+	q[7]=q[4]
+	return cp_clear(edit h: h.as_mut_slice(),q: q.as_slice())==0 and h[0]==314 and h[303]==5
+
+pub fn test_cp_verb_limits() -> bool:
+	facets no_gc, fuel
+	var verbs: Arena[gp_Verb]=arena_new(1)
+	let bad=cp_p(x: f32_from_bits(2139095040),y: gp_one)
+	if not cp_line_to(edit verbs:,tag: 0,p: bad) or verbs.len!=0: return false
+	let box=cp_Box(x: gp_zero,y: gp_zero,w: gp_one,h: gp_one)
+	if cp_rect(edit verbs:,box:): return false
+	return not cp_circle(edit verbs:,x: gp_one,y: gp_one,r: gp_one)
+
+pub fn test_cp_run_limits() -> bool:
+	facets no_gc, fuel
+	var verbs: Arena[gp_Verb]=arena_new(0)
+	let p=cp_p(x: gp_zero,y: gp_one)
+	let t=gp_translate(x: gp_zero,y: gp_zero)
+	var raw: Arena[gp_P]=arena_new(0)
+	var runs: Arena[gp_Contour]=arena_new(0)
+	var dots: Arena[gp_P]=arena_new(0)
+	var left: u64=8
+	if not cp_line_to(edit verbs:,tag: 0,p:): return false
+	if not cp_undashed(verbs:,t:,edit left:,edit raw:,edit runs:,edit dots:): return false
+	if runs.len!=1 or dots.len!=0: return false
+	var small: Arena[gp_Contour]=arena_new(1)
+	raw.clear()
+	if cp_undashed(verbs:,t:,edit left:,edit raw:,edit runs: small,edit dots:): return false
+	var tiny: Arena[gp_P]=arena_new(1)
+	raw.clear()
+	if not cp_line_to(edit verbs:,tag: 5,p:): return false
+	if cp_undashed(verbs:,t:,edit left:,edit raw:,edit runs:,edit dots: tiny): return false
+	var cs: Arena[gp_Contour]=arena_new(0)
+	let style=cp_Style(width: gp_one,cap: 1,join: 1,miter: gp_one)
+	if cp_stroke_within(raw:,runs:,style:,t:,edit pts: dots,edit cs:,edit left:,edit path: tiny): return false
+	let hair=cp_Style(width: f32_from_bits(1),cap: 1,join: 1,miter: gp_one)
+	left=0
+	if not cp_dot(p:,style: hair,t:,edit pts: dots,edit cs:,edit left:): return false
+	if not cp_stroke_within(raw:,runs:,style: hair,t:,edit pts: dots,edit cs:,edit left:,edit path: tiny): return false
+	return dots.len==0
+
+pub fn test_cp_snapshot_fit() -> bool:
+	facets no_gc, fuel
+	// Six equal offsets fit exactly, with no space for a merge buffer.
+	var h: FixedArray[u64,337]=fixed_new()
+	if cp_new(edit h: h.as_mut_slice(),w: 1,y: 1,unit_present: false)!=0: return false
+	h[11]=18
+	h[209]=212
+	h[210]=6
+	for i in 0..<5:
+		h[212+6*i]=as_u64(218+6*i)
+	if cp_snapshot(edit h: h.as_mut_slice(),p: 200)!=0 or h[0]!=337: return false
+	h[0]=300
+	h[11]=18
+	h[243]=f64_to_bits(1.0)
+	return cp_snapshot(edit h: h.as_mut_slice(),p: 200)==1000 and h[24]==343
+
+pub fn test_cp_radial_zero() -> bool:
+	facets no_gc, fuel
+	var q: FixedArray[u64,7]=fixed_new()
+	q[6]=f64_to_bits(1.0)
+	let origin=cp_radial(q: q.as_slice(),p: canvas_Point(x: 0.0,y: 0.0))
+	if not origin.ok or f64_to_bits(origin.t)!=0: return false
+	q[3]=f64_to_bits(0.1)
+	q[4]=f64_to_bits(1.0)
+	q[6]=f64_to_bits(4.0)
+	let first=cp_radial(q: q.as_slice(),p: canvas_Point(x: -0.025641025641025644,y: 0.0))
+	if not first.ok or first.t!= -0.025641025641025644: return false
+	q[4]=f64_to_bits(4.0)
+	q[6]=f64_to_bits(9.0)
+	let second=cp_radial(q: q.as_slice(),p: canvas_Point(x: -0.0449438202247191,y: 0.0))
+	return second.ok and second.t== -0.011235955056179775
+
+pub fn test_cp_empty_closed_run() -> bool:
+	facets no_gc, fuel
+	var raw: Arena[gp_P]=arena_new(0)
+	var runs: Arena[gp_Contour]=arena_new(0)
+	var pts: Arena[gp_P]=arena_new(0)
+	var path: Arena[gp_P]=arena_new(0)
+	var cs: Arena[gp_Contour]=arena_new(0)
+	var left: u64=12
+	let style=cp_Style(width: gp_one,cap: 1,join: 1,miter: gp_one)
+	let t=gp_translate(x: gp_zero,y: gp_zero)
+	if not runs.push(gp_Contour(start: 0,end: 0,closed: true)): return false
+	return cp_stroke_within(raw:,runs:,style:,t:,edit pts:,edit cs:,edit left:,edit path:) and left==12 and pts.len==0
+
+pub fn test_cp_dead_references() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u64,400]=fixed_new()
+	if cp_new(edit h: h.as_mut_slice(),w: 1,y: 1,unit_present: false)!=0: return false
+	let child=cp_alloc(edit h: h.as_mut_slice(),n: 1,refs: 0)
+	let parent=cp_alloc(edit h: h.as_mut_slice(),n: 1,refs: 1)
+	h[parent]=as_u64(child)
+	if cp_collect(edit h: h.as_mut_slice())!=0: return false
+	return h[0]==300 and h[parent]==as_u64(child)
