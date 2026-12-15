@@ -24,11 +24,7 @@ def collect(here, out, suite):
     file.write_text(text)
     file=src/"sticky.rs"
     text=workspace.method(file.read_text(),"offset","crate::harvest::save(&crate::wire::offset_input(self,scroll));")
-    for kind in ["sticky","paint"]:
-        file=src/(kind+".rs")
-        if kind=="paint": text=file.read_text()
-        text=workspace.method(text,"scene","crate::harvest::save(&[23,n as u32,display as u32]);") if kind=="sticky" else text
-        file.write_text(text)
+    file.write_text(workspace.method(text,"scene","crate::harvest::save(&[23,n as u32,display as u32]);"))
     log=out/"inputs.log"
     log.write_text("")
     observed=suite(work,"exact-layout",{"LA_INPUT":str(log)})

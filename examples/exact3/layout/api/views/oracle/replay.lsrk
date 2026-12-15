@@ -1,3 +1,4 @@
+@export_abi
 fn la_views_replay(data: Slice[u8]) -> u32:
 	facets fuel
 	var state: FixedArray[u32, 9]=fixed_new()
