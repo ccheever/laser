@@ -439,8 +439,9 @@ uses `ks_pt_measure`. The inherited style read remains in NEEDS.
 These adoptions cover operations in tree.rs and layout.rs. Neither
 enclosing row is complete.
 
-For mod.rs and tree.rs import the owner's `vendor/kernel/style/shared/linked/tree.lsrk`
-for `KsStyleOp`, `KsTreeBatch`, `ks_style_op_set` and `ks_style_tree_apply`.
+For mod.rs and tree.rs import `KsStyleOp` from `vendor/kernel/style/types.lsrk`
+and stage the owner's `shared/linked/tree.lsrk` for
+`KsTreeBatch`, `ks_style_op_set` and `ks_style_tree_apply`.
 Use `vendor/data/seam/shared/data.lsrk` for `seam_data_store`,
 `seam_data_seed`, `seam_data_read`, `seam_data_dispatch` and
 `seam_data_complete` in boot and refresh. For layout.rs use
@@ -558,6 +559,10 @@ shared/source_table.lsrk for the originating source. Carry the diagnostic
 batch above for the first three paths.
 
 ## paths
+
+The paths driver now uses the shared missing-file key callback in
+src/resolve.rs (872 lines). All 1,801 cases and 41 rejection controls
+passed on 3214567e. Rust still builds schema values on return.
 
 For src/resolve.rs the schema owner publishes `schema_lease`,
 `schema_lease_field` and `schema_lease_replace` under

@@ -395,7 +395,7 @@ macro_rules! probe {
     }};
 }
 fn probe_entry(entry: &str, app: &Path) {
-    if entry == "missing_file_key" {
+    if matches!(entry, "missing_file_key" | "skip_key_call" | "replace_key_answer") {
         let path = app.join("unwritten.contract");
         let want = cx::missing_file_key(&path).unwrap();
         if resolver_fault::missing_file_key(&path) != Some(want) {

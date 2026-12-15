@@ -127,8 +127,10 @@ and place the test executable inside the scratch checkout.
 
 ## Dependency boundaries
 
-missing.lsrk supplies cx::missing_file_key until the session group
-owns it. The original Unix path, canonical parent and state belong
+shared/missing_key.lsrk calls cli_cx_key_step in session/cx_keys.lsrk.
+The driver stages the shared implementation as missing.lsrk. The
+older paths/missing.lsrk is only an independent comparison for the
+session group's path_join until that group retires the comparison. The original Unix path, canonical parent and state belong
 to one lookup. K requests a symlink-aware stat, canonicalizes only
 the parent of an absent leaf with a name, verifies the directory and
 publishes the key. An unpublished key is discarded. The mock changes

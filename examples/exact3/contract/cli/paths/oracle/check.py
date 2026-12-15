@@ -257,6 +257,11 @@ def main():
     for path in [repo.parent/'shared.lsrk',*repo.glob('*.lsrk'),
                  *(repo.parent / 'vendor/base' / (n+'.lsrk') for n in ('fields','number','text','radix','json','pull'))]:
         shutil.copyfile(path, work/path.name)
+    sys.path.insert(0,str(repo.parent/'shared/oracle'))
+    from stage_session import stage_session
+    stage_session(repo.parent,work)
+    shutil.copyfile(repo.parent/'shared/missing_key.lsrk',work/'missing.lsrk')
+    evidence['missing_key']=['shared/missing_key.lsrk','session/cx_keys.lsrk']
     run(2,'cargo',['cargo','build','--offline','--locked','--release','-p','contract','--lib',
                    '--message-format=json'],cwd=rust)
     for module in ('root','workspace_policy','read','walk','exports','glob','manifest','resolve','package','missing'):

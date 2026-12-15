@@ -924,3 +924,17 @@ samples were reused. The group passed 1,685 three-arm tests and 204
 publication Wasm tests. Of 520 mutations, 507 failed as expected and
 13 are explained in grants/mutation-survivors.tsv. None timed out.
 The combined Cargo comparison above predated this test-only change.
+
+### Resolver callback on 3214567e
+
+The adapter now links shared/missing_key.lsrk with the session group's
+cli_cx_key_step. The earlier independent K implementation remains a
+comparison input for session. The paths group passed 1,801 cases and
+detected 41 of 41 bypasses including a skipped key call and a replaced
+answer. A surviving mutation exposed an unchecked directory request
+after canonicalization failed. The replay now rejects that request.
+All 40 sampled edits to the shared key driver were refused. Across ten
+files the group rejected 388 of 400 with 12 recorded equivalents and
+no timeouts. The source row remains partial while schema conversion
+retains Rust storage. The first run crossed the compiler pin change,
+so the group ran again on 3214567e with the unchanged mutation samples.

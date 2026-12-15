@@ -168,8 +168,12 @@ for entry, default in stubs.items():
     marker = 'fn '+entry+("<'a>" if entry=='root' else '')+'('
     pos = adapted.index('{',adapted.index(marker))+1
     adapted = adapted[:pos]+'if crate::skip("'+entry+'"){return '+default+';}'+adapted[pos:]
+call='let step = cli_k::cli_missing(path, reply, yes, &mut state, &mut dst).unwrap();'
+assert adapted.count(call)==1
+adapted=adapted.replace(call, 'if crate::skip("skip_key_call"){return None;}'+call+
+                        'let step=if step==4 && crate::skip("replace_key_answer"){0}else{step};')
 Path('resolver_fault.rs').write_text(adapted.replace('fn missing_file_key(', 'pub(crate) fn missing_file_key('))
-Path('resolve_entries.txt').write_text('\n'.join(stubs)+'\n')
+Path('resolve_entries.txt').write_text('\n'.join(stubs)+'\nskip_key_call\nreplace_key_answer\n')
 
 # Reuse the pinned schema test app, including a type-only module import.
 cases=(src.parents[2]/'modules/schema/src/local/tests.rs').read_text()
