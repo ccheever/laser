@@ -55,18 +55,25 @@ fn report_proof_and_profile_failures_separately() {
         "abi",
     ];
     fs::write(abi.join("member.c"), "previous").unwrap();
+    // This mutable end now verifies. Its unchecked additions and writes
+    // still prevent certifying the function. Fill the proof pack to test
+    // the separate, genuine cutpoint failure on the same expression.
     let text = run(SERIES, &build, false);
+    assert!(!text.contains("cutpoint") && text.contains("failed certify no_trap"), "{text}");
+    let extra = (0..35).map(|i| format!("  let pad{i}: u32={i}\n")).collect::<String>();
+    let crowded = SERIES.replace("  var n", &(extra + "  var n"));
+    let text = run(&crowded, &build, false);
     assert!(text.starts_with("native K build: Lean certification failed\nmember.write (function 1), declared on K line 5: Lean cutpoint check failed"),"{text}");
     assert_eq!(text.matches("blocked by this function").count(), 2);
     assert!(!text.contains("intact"));
-    let only = SERIES.split_once("@export_abi").unwrap().1;
+    let only = crowded.split_once("@export_abi").unwrap().1;
     let text = run(&format!("@export_abi{only}"), &build, false);
     assert!(
         text.contains("write (function 0), declared on K line 2"),
         "{text}"
     );
     for cmd in ["verify", "audit"] {
-        let text = run(SERIES, &[cmd], false);
+        let text = run(&crowded, &[cmd], false);
         assert!(text.contains(r#""certification_errors":["member.write failed certify bounds_eliminated","member.write failed certify no_trap","member.function 1 failed Lean cutpoint check"]"#),"{text}");
         assert!(text.contains(
             r#""fn":"write","fn_id":1,"kind":"cutpoint","claim":null,"k_declaration_line":5"#

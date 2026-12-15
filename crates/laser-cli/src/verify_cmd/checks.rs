@@ -252,15 +252,26 @@ pub(super) fn loop_hints(
         else {
             continue;
         };
-        for stmt in &f.body {
-            let IrStmt::ForCounted {
-                end: PureExpr::ContainerLen { container, .. },
-                body,
-                span,
-                ..
-            } = stmt
-            else {
+        for (i, stmt) in f.body.iter().enumerate() {
+            let IrStmt::ForCounted { end, body, span, .. } = stmt else {
                 continue;
+            };
+            // @ref LLP 0041#counted-loop-expressions — the captured
+            // length may have run out of proof slots. Report the K
+            // expression only for a compiler-created binding.
+            let container = match end {
+                PureExpr::ContainerLen { container, .. } => container,
+                PureExpr::Local(id, ..) if f.locals[id.0 as usize].is_temp => {
+                    match f.body[..i].last() {
+                        Some(IrStmt::Let {
+                            dst,
+                            value: PureExpr::ContainerLen { container, .. },
+                            ..
+                        }) if dst == id => container,
+                        _ => continue,
+                    }
+                }
+                _ => continue,
             };
             let local = &f.locals[container.0 as usize];
             if !matches!(local.ty, Ty::Arena(_)) || map.origin(*span).is_none() {

@@ -277,6 +277,7 @@ impl SunfishCache {
                     false,
                     symbol_prefix,
                     k,
+                    None,
                 )
             },
         )

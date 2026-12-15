@@ -63,6 +63,9 @@ pub(crate) fn fmt_ineq(h: &LinIneq) -> String {
         }
         let _ = write!(s, "({v} {c})");
     }
+    for &v in &h.cancelled {
+        let _ = write!(s, " ({v} 1) ({v} -1)");
+    }
     let _ = write!(s, ") {})", h.rhs);
     s
 }
@@ -89,7 +92,7 @@ pub(crate) fn fmt_cert(c: &ProofCert) -> String {
 }
 
 pub(crate) fn mentions_var(v: usize, h: &LinIneq) -> bool {
-    h.coeffs.get(&v).copied().unwrap_or(0) != 0
+    h.coeffs.contains_key(&v) || h.cancelled.contains(&v)
 }
 
 pub(crate) fn drop_var(v: usize, hyps: &[LinIneq]) -> Vec<LinIneq> {
@@ -103,6 +106,7 @@ pub(crate) fn shift_var_in_ineq(v: usize, delta: i128, h: &LinIneq) -> LinIneq {
     } else {
         LinIneq {
             coeffs: h.coeffs.clone(),
+            cancelled: h.cancelled.clone(),
             rhs: h.rhs.saturating_add(cv.saturating_mul(delta)),
         }
     }

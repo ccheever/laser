@@ -1,7 +1,7 @@
 //! @ref LLP 0037.001#revised-trial — present a validated verdict. No
 //! decision about whether to accept a program belongs in this module.
 use crate::jstr;
-use laser_ir::IrModule;
+use laser_ir::{IrModule, IrStmt};
 use laser_syntax::compact::SourceMap;
 use laser_verify::contracts::CertificationFailure as Failure;
 
@@ -50,9 +50,13 @@ pub(crate) fn explain(m: &IrModule, map: Option<&SourceMap>, failures: &[Failure
             at.push_str(&format!(", declared on K line {line}"));
         }
         match failure {
-            Failure::Cutpoint(_) => messages.push(format!(
-                "{at}: Lean cutpoint check failed. Function not proved."
-            )),
+            Failure::Cutpoint(_) => {
+                let mut msg = format!("{at}: Lean cutpoint check failed. Function not proved.");
+                if let Some(f) = function {
+                    cutpoint_context(&mut msg, m, map, f, failures);
+                }
+                messages.push(msg);
+            }
             Failure::Incomplete => messages.push(format!("{at}: incomplete Lean verdict")),
             Failure::Claim { claim, .. } => {
                 let note = if blocked {
@@ -70,6 +74,79 @@ pub(crate) fn explain(m: &IrModule, map: Option<&SourceMap>, failures: &[Failure
     Feedback {
         json: format!(r#","certification_details":[{}]"#, details.join(",")),
         messages,
+    }
+}
+
+// @ref LLP 0041#counted-loop-expressions — the checker reports one
+// verdict per function. A rejected callee can prevent checking its
+// caller. Do not claim the caller is otherwise valid, or guess which
+// of several loops was responsible.
+fn cutpoint_context(
+    msg: &mut String,
+    m: &IrModule,
+    map: Option<&SourceMap>,
+    f: &laser_ir::IrFunction,
+    failures: &[Failure],
+) {
+    fn loops(body: &[IrStmt], map: &SourceMap, lines: &mut Vec<usize>) {
+        for stmt in body {
+            match stmt {
+                IrStmt::ForCounted { span, body, .. } | IrStmt::While { span, body, .. } => {
+                    if let Some(origin) = map.statement_at(span.start) {
+                        lines.push(origin.line);
+                    }
+                    loops(body, map, lines);
+                }
+                IrStmt::If {
+                    then_body,
+                    else_body,
+                    ..
+                } => {
+                    loops(then_body, map, lines);
+                    loops(else_body, map, lines);
+                }
+                IrStmt::WithLock { body, .. } => loops(body, map, lines),
+                IrStmt::Match { arms, .. } => {
+                    for arm in arms {
+                        loops(&arm.body, map, lines);
+                    }
+                }
+                IrStmt::SwitchInt { arms, default, .. } => {
+                    for arm in arms {
+                        loops(&arm.body, map, lines);
+                    }
+                    loops(default, map, lines);
+                }
+                _ => {}
+            }
+        }
+    }
+    let calls = laser_verify::contracts::scan_fn_effects_exhaustive(f, m).local_calls;
+    for callee in calls {
+        if callee == f.id {
+            msg.push_str(" Lean cannot check this recursive call.");
+        } else if failures.contains(&Failure::Cutpoint(callee.0)) {
+            if let Some(g) = m.functions.iter().find(|g| g.id == callee) {
+                let name = crate::effects::display(&g.name);
+                msg.push_str(&format!(" Calls {name}, whose cutpoint check also failed."));
+            }
+        }
+    }
+    if let Some(map) = map {
+        let mut lines = Vec::new();
+        loops(&f.body, map, &mut lines);
+        match lines.as_slice() {
+            [] => {}
+            [line] => msg.push_str(&format!(" See the loop on K line {line}.")),
+            _ => {
+                let list = lines
+                    .iter()
+                    .map(usize::to_string)
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                msg.push_str(&format!(" See loops on K lines {list}."));
+            }
+        }
     }
 }
 

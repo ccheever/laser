@@ -261,12 +261,7 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
         eprintln!("--batch-lean requires a directory or an entry with imports");
         return 2;
     }
-    let input = if target_wasm32 {
-        crate::load_module(path).map(|(name, src)| (name, src, None))
-    } else {
-        mapped_input(path)
-    };
-    let (name, src, source_map) = match input {
+    let (name, src, source_map) = match mapped_input(path) {
         Ok(v) => v,
         Err(e) => {
             eprintln!("{e}");
@@ -373,12 +368,15 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
             };
             let _ = fs::remove_file(&lsrw_tmp);
             // Fail closed on wasm32 Lean certify + cutpoint gates (`Beam cb0d3ba4 Phase 19` Step 19.0)!
-            let lean_cert_ok = laser_verify::evaluate_post_mask_certify_strict(&m, &mask);
-            if !lean_cert_ok {
+            let failures = laser_verify::contracts::strict_failures(&m, &mask);
+            if !failures.is_empty() {
                 eprintln!(
                     "error: wasm32 Lean certify gate failed ({}/{} sites Lean-certified)",
                     mask.approved_sites, mask.total_sites
                 );
+                for msg in crate::feedback::explain(&m, source_map.as_ref(), &failures).messages {
+                    eprintln!("{msg}");
+                }
                 return 1;
             }
             Some(mask)
@@ -479,7 +477,7 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
         }
     }
     let (art, lean_info) = if let Some(lb) = lean_bin.as_deref() {
-        match cache.build_module_object_lean_with_prefix(
+        match cache.build_module_object_lean_with_report(
             &mut m,
             &[],
             opt_flag,
@@ -488,6 +486,9 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
             policy,
             false,
             &symbol_prefix,
+            Some(&|module, failures| {
+                crate::feedback::explain(module, source_map.as_ref(), failures).messages.join("\n")
+            }),
         ) {
             Ok((a, mk)) => (a, Some(mk)),
             Err(e) => {

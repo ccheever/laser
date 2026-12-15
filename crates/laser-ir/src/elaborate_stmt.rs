@@ -60,6 +60,37 @@ impl<'a, 'b> FnElab<'a, 'b> {
         id
     }
 
+    fn capture_bound(&mut self, value: PureExpr, out: &mut Vec<IrStmt>) -> PureExpr {
+        let ty = value.ty();
+        let span = value.span();
+        let dst = self.fresh_tmp(ty, span);
+        out.push(IrStmt::Let { dst, value, span });
+        PureExpr::Local(dst, ty, span)
+    }
+
+    // @ref LLP 0041#counted-loop-expressions — preserve the existing
+    // linear guard for stable bounds. Direct record reads are handled by
+    // field_reads after we know which earlier guards can be reused.
+    fn capture_end(end: &PureExpr, body: &[IrStmt]) -> bool {
+        match end {
+            PureExpr::Local(id, ..) | PureExpr::SliceLen { slice: id, .. }
+            | PureExpr::ContainerLen { container: id, .. } => {
+                let mut changed = false;
+                crate::visit_loop_writes(body, &mut |dst| changed |= *id == dst);
+                changed
+            }
+            PureExpr::Int(..) => false,
+            PureExpr::FieldGet { base, .. } => !matches!(**base, PureExpr::Local(..)),
+            PureExpr::Binary { op: BinOp::Add | BinOp::Sub, lhs, rhs, .. } => {
+                matches!(**lhs, PureExpr::FieldGet { .. })
+                    || matches!(**rhs, PureExpr::FieldGet { .. })
+                    || Self::capture_end(lhs, body)
+                    || Self::capture_end(rhs, body)
+            }
+            _ => true,
+        }
+    }
+
     pub(crate) fn lookup(&self, name: &str) -> Option<LocalId> {
         for scope in self.scopes.iter().rev() {
             if let Some(&id) = scope.get(name) {
@@ -332,8 +363,10 @@ impl<'a, 'b> FnElab<'a, 'b> {
                 body,
                 span,
             } => {
-                let s = self.lower_expr_to_pure(start, Some(Ty::Scalar(ScalarTy::U32)), out);
-                let e = self.lower_expr_to_pure(end, Some(Ty::Scalar(ScalarTy::U32)), out);
+                let ty = Ty::Scalar(ScalarTy::U32);
+                let mut s = self.lower_expr_to_pure(start, Some(ty), out);
+                let mut prelude = Vec::new();
+                let mut e = self.lower_expr_to_pure(end, Some(ty), &mut prelude);
                 self.scopes.push(BTreeMap::new());
                 let iv = self.alloc_local(
                     var.clone(),
@@ -353,6 +386,18 @@ impl<'a, 'b> FnElab<'a, 'b> {
                     self.lower_stmt(bs, &mut lbody);
                 }
                 self.scopes.pop();
+                let capture = e.ty() == ty && Self::capture_end(&e, &lbody);
+                // A checked start can trap, and a call in the end can change
+                // what the start reads. Evaluate them once in source order.
+                let simple = matches!(s, PureExpr::Local(..) | PureExpr::SliceLen { .. }
+                    | PureExpr::ContainerLen { .. });
+                if !matches!(s, PureExpr::Int(..)) && (!prelude.is_empty() || (capture && !simple)) {
+                    s = self.capture_bound(s, out);
+                }
+                out.append(&mut prelude);
+                if capture {
+                    e = self.capture_bound(e, out);
+                }
                 out.push(IrStmt::ForCounted {
                     iv,
                     start: s,

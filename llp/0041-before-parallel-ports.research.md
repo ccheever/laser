@@ -392,3 +392,55 @@ and two overflow refusals. The build retained 139 checks of 743.
 Evidence lives under Laser-Exact3.ANQppM/compiler-next/finish.EAPQkP/report,
 including game6.log, critical6.log, wasm6.log and published/check.log.
 These tests establish neither performance parity nor adoption.
+
+## Counted loop expressions
+
+[observed] Request 11 of the [port report](https://github.com/ccheever/laser/blob/4c2a66775011eb1ac34a64e0082efbec87f74ba0/examples/exact3/feedback/COMPILER-REQUESTS.md)
+covered 31 lanes. The [loop lowering](../crates/laser-ir/src/elaborate_stmt.rs)
+captures a u32 end that is hard to linearize or that the body can
+change. It evaluates a checked start before the end, including when
+the end calls a helper that edits the start variable. The [write
+walk](../crates/laser-ir/src/loop_writes.rs) also drives the verifier.
+Simple stable linear forms retain their original guards. A captured
+end, including an ordinary call result, gets a spare proof slot after
+user values, contract results and field snapshots. A full pack can
+still require a named local or a smaller function.
+
+[observed] On the four original sources, replay now accepts both
+spellings of the five ranges with seven of seven approvals each.
+For the repeated length and pop example, all three sites pass.
+The upper bound after a successful index check can mention length
+on both sides. Its coefficients cancel. The [Lean checker](../lean/LaserCheck/LaserCheck/Checker.lean)
+still drops that hypothesis on a subsequent edit. Recording the
+cancelled names in the [producer](../crates/laser-verify/src/farkas.rs)
+keeps later certificate indices aligned. Rust callers should build
+linear inequalities with LinIneq::from_terms. The internal occurrence
+information is now required as well as the normalized coefficients.
+
+[observed] On the two loops over count + 1, the [witness builder](../crates/laser-verify/src/witness_stmt.rs)
+restores the declared range after a successful assignment, including
+a constant offset. The subtraction passes. Addition overflow and
+both fixed array accesses retain runtime checks. The [driver tests](../crates/laser-cli/tests/outcomes/loops.rs)
+exercise count 19, 20 and u32::MAX through the native wrapper. Editing
+an arena can change the validity of a later read even when the loop
+extent is stable. A clear and partial refill traps. Growth does not
+extend the trip count. The [negative certification cases](../crates/laser-cli/tests/outcomes/loops.rs)
+retain the shrinking call and the full proof pack. No checker rule
+changed.
+
+[observed] The standalone native and Wasm build diagnostics now use
+the K declaration and loop lines and name failed callees. A verdict
+covers a whole function. The [reporter](../crates/laser-cli/src/feedback.rs)
+lists the possible loops and distinguishes a failed callee without
+asserting that the caller would pass independently. Native multi-file
+builds retain the module and add function names.
+
+[observed] In scratch copies of eight assembled inputs from Exact3
+310118ca, removing 61 one-use bound locals produced 267 certification
+failures including callers on c3e1cbf. The inputs were location, color,
+engine/core/eval, game/audio, game/core/base, game/data, game/input
+and the vendor color copy in motion. The direct forms went from
+3,949 to 7,679 approved sites out of 11,107 with zero certification
+failures. The 21 unmodified comparison inputs retained 11,723 of
+15,768 approvals. These are overlapping inputs. These counts measure
+proof coverage and say nothing about runtime parity.

@@ -3,8 +3,6 @@
 //!
 //! @ref LLP 0029.000#summary — Step 14.0a witness_expr.rs split
 
-use std::collections::BTreeMap;
-
 use laser_ir::*;
 use laser_syntax::{BinOp, UnaryOp};
 
@@ -713,7 +711,7 @@ impl<'a> FnWitnessBuilder<'a> {
     pub(crate) fn cond_to_hyps_in(&self, c: &PureExpr, want_true: bool, hyps: &[LinIneq]) -> Vec<LinIneq> {
         match (c, want_true) {
             (PureExpr::Bool(b, _), wt) => {
-                if *b == wt { vec![] } else { vec![LinIneq { coeffs: BTreeMap::new(), rhs: -1 }] }
+                if *b == wt { vec![] } else { vec![LinIneq::from_terms([], -1)] }
             }
             (PureExpr::Unary { op: UnaryOp::Not, expr, .. }, wt) => self.cond_to_hyps_in(expr, !wt, hyps),
             (PureExpr::Binary { op: BinOp::And, lhs, rhs, .. }, true) => {
@@ -761,10 +759,7 @@ impl<'a> FnWitnessBuilder<'a> {
     // specification must also stay in range, even in a tautology.
     pub(crate) fn contract_goals(&self, c: &PureExpr, positive: bool) -> Option<Vec<LinIneq>> {
         match (c, positive) {
-            (PureExpr::Bool(b, _), want) => Some(vec![LinIneq {
-                coeffs: BTreeMap::new(),
-                rhs: if *b == want { 0 } else { -1 },
-            }]),
+            (PureExpr::Bool(b, _), want) => Some(vec![LinIneq::from_terms([], if *b == want { 0 } else { -1 })]),
             (
                 PureExpr::Unary {
                     op: UnaryOp::Not,
@@ -868,7 +863,7 @@ impl<'a> FnWitnessBuilder<'a> {
     pub(crate) fn cond_to_hyps(&self, c: &PureExpr, want_true: bool) -> Vec<LinIneq> {
         match (c, want_true) {
             (PureExpr::Bool(b, _), wt) => {
-                if *b == wt { vec![] } else { vec![LinIneq { coeffs: BTreeMap::new(), rhs: -1 }] }
+                if *b == wt { vec![] } else { vec![LinIneq::from_terms([], -1)] }
             }
             (PureExpr::Unary { op: UnaryOp::Not, expr, .. }, wt) => self.cond_to_hyps(expr, !wt),
             (PureExpr::Binary { op: BinOp::And, lhs, rhs, .. }, true) => {

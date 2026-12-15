@@ -41,10 +41,7 @@ impl ProofCert {
         match self {
             Self::Trivial => goal.coeffs.values().all(|&c| c == 0) && goal.rhs >= 0,
             Self::Contradiction(pf) => {
-                let bot = LinIneq {
-                    coeffs: BTreeMap::new(),
-                    rhs: -1,
-                };
+                let bot = LinIneq::from_terms([], -1);
                 pf.verify(hyps, &bot)
             }
             Self::HaveCut { lemma, pf, rest } => {
