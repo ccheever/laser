@@ -14,7 +14,7 @@ selection arms, omitted spans, calls and budgets.
 | shorthands::rows, component, longhands, literals, sides, computed_list | cl_styles_rows, cl_styles_component, cl_styles_longhands, cl_styles_literals, cl_styles_sides and cl_styles_computed_list. Share the tag descriptor payloads. The job lends source expressions and side buffers. |
 | class::rows, rows_mapped, scroll_sheet, declare_styles | cl_styles_class_rows, cl_styles_rows_mapped, cl_styles_scroll_sheet and cl_declare_styles. K owns class lookup, overlap, defaults and survival. |
 | states::admitted, literal_rows, refusal, checked_as, row_name, choose, press_row, Fold | cl_styles_admitted, cl_styles_literal_rows, cl_styles_refusal, cl_styles_checked_as, cl_styles_row_name, cl_styles_choose, cl_styles_press_row and ClFold. The pass publishes runner and host rows separately. |
-| decorations::check_field, declare_decorations | cl_styles_decorations_check_field and cl_declare_decorations. K selects the diagnostic and ordered paint descriptors. |
+| decorations::check_field, declare_decorations | cl_styles_decorations_check_field and cl_styles_paint. K selects the diagnostic and ordered paint descriptors. |
 | type_tokens::tokens_named, theme_stacks | cl_styles_tokens_named and cl_styles_theme_stacks. The job owns family stacks and tuple bindings. |
 | keyframes::constant, constant_template, computed_string, condition, tokens, Limit | cl_styles_constant, cl_styles_constant_template, cl_styles_computed_string, cl_styles_condition, cl_styles_tokens and ClLimit. K owns visits, depth, text storage and first exhausted budget. |
 | atoms::check_field, scheme, declare_atoms, AtomStyle | cl_styles_atoms_check_field, cl_styles_scheme, cl_declare_atoms and ClAtomStyle. The pass owns authoring checks, geometry and paint rows. |
@@ -299,9 +299,8 @@ accepts the face. A positive size identifies a diagnostic ID, NUL and
 message at the token span. CL_NONE rejects the projection or capacity.
 Release all buffers on return. No family ID allocation happens here.
 
-The style driver and oracle have 2,440 Rust, 642 Python, 509 test K,
-13 JavaScript and 23 shell lines excluding generated data and bindings.
-The adapter adds 1,121 Rust and 198 Python lines.
+The parent README counts the driver, oracle and adapter separately.
+Those counts exclude generated data and bindings.
 
 ## Type and family token selection
 
@@ -544,3 +543,30 @@ The high word is 1 to remove the omitted entry or 2 to install those
 attributes. Install the kept rows either way. When the low word is
 nonzero, report that many bytes of diagnostic ID, NUL and message at
 the declaration span. All ones refuses an invalid argument or buffer.
+
+### Scroll and list defaults
+
+cl_styles_class_cover receives a covering tag and three projected
+attribute streams in the tags format. Pass the node, first arm and
+second arm, leaving the last empty for a scroll sheet. Begin with
+reply 0. Result 2 requests grouped_choice for a list. Propagate its
+error, or reply 1 for false and 2 for true. Result 1 requests the
+side defaults. Result 0 preserves both existing arms. CL_NONE rejects
+a malformed input or reply.
+
+### Literal decoration declarations
+
+Call cl_styles_paint with the declaration name, attribute name and
+expression kind (0 other, 1 string, 2 number). The upper result word
+holds the operation. For 1 and 2, check a string or number at the
+style ID in the low word. For 3, expand the shorthand at the component
+index in the low word and resubmit the resulting kind plus three.
+Propagate component and style failures before publishing any rows.
+
+After inserting a declaration, supply kind 6 for a fresh key or 7
+for replacement. Operation 4 accepts the new binding. Operation 5
+gives the byte length of a diagnostic ID, NUL and message at the
+current attribute or declaration span. Lend space for both names and
+256 bytes, released on return. The all-ones result indicates a bad
+projection or insufficient storage. The five admitted names each
+have one style ID at the pin. A changed schema invalidates this shape.
