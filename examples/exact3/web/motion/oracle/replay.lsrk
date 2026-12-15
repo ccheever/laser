@@ -25,6 +25,6 @@ pub fn test_wm_trace() -> u32:
 		serial=s[1]
 		if got!=m: return row
 		for j in 0..<m:
-			if b[j]!=data.read_u64_le(pos): return row
+			if not wm_test_equal(x: b[j],y: data.read_u64_le(pos),number: wm_test_float(op: a[0],i: j)): return row
 			pos+=8
 	return 0

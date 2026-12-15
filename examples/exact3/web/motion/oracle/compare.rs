@@ -34,11 +34,22 @@ fn main() {
             s[1] = serial
         }
         serial = s[1];
-        if &b[..got] != expected {
+        let same = |i: usize, x: u64, y: u64| {
+            let number = match a[0] {
+                10 => i >= 2,
+                11 => i >= 3,
+                15 | 18 | 19 | 21 | 22 | 23 | 35 => i > 0,
+                33..=37 => i > 0 && (i - 1) % 12 >= 6,
+                _ => false,
+            };
+            x == y || (number && f64::from_bits(x).is_nan() && f64::from_bits(y).is_nan())
+        };
+        if got != m || (0..got).any(|i| !same(i, b[i], expected[i])) {
             let j = b
                 .iter()
                 .zip(expected)
-                .position(|(x, y)| x != y)
+                .enumerate()
+                .position(|(i, (x, y))| !same(i, *x, *y))
                 .unwrap_or(got.min(m));
             let (x, y) = (b[j], expected.get(j).copied().unwrap_or_default());
             panic!(

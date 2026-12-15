@@ -296,7 +296,7 @@ impl Motion {
             p.y.to_bits(),
             p.edge.leading.to_bits(),
             p.edge.trailing.to_bits(),
-            hit.len() as _,
+            u64::try_from(hit.len()).unwrap(),
         ];
         a.extend(hit);
         unpack(&self.req(&a))

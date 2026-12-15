@@ -70,3 +70,59 @@ for(const [i,line] of rows.entries()){
   }
 }
 console.log(rows.length+' ABI vectors passed')
+
+// Inspect publication and request ordering that the public ABI collapses.
+const grow = 0xffffffffffffffffn
+function setup(op) {
+  s.fill(0n)
+  a.fill(0n)
+  m.fill(0n)
+  a[0]=BigInt(op)
+  m[5]=77n
+}
+setup(7)
+s[0]=2n
+s[2]=1n
+reply[0]=1n
+assert.equal(invoke(),1n)
+assert.equal(m[5],77n)
+setup(31)
+a[1]=0x7ff0000000000000n
+assert.equal(invoke(),0n)
+assert.equal(m[5],77n)
+for (const [property,count] of [[0,0],[5,1]]) {
+  setup(30)
+  a[3]=1n
+  a[4]=BigInt(property)
+  a[6]=BigInt(count)
+  m[4]=1n
+  assert.equal(invoke(),0n)
+  assert.equal(s[0],0n)
+}
+setup(33)
+a[3]=1n
+a[8]=65n
+assert.equal(invoke(),grow)
+assert.equal(s[0],1n)
+assert.equal(s[16],0n)
+setup(18)
+s[0]=2n
+s[2]=1n
+ops[0]=1n
+caller.ptr[13]=2
+assert.equal(invoke(),0n)
+caller.ptr[13]=1
+assert.equal(invoke(),grow)
+caller.ptr[13]=32768
+// An address-space refusal must not expose the prior successful length.
+s[2]=0xffffffffn
+assert.equal(invoke(),0n)
+setup(34)
+s[59]=1n
+caller.ptr[11]=399
+assert.equal(invoke(),grow)
+assert.equal(m[7],5n)
+assert.equal(s[0],0n)
+caller.ptr[11]=400
+assert.equal(invoke(),grow)
+assert.equal(s[0],1n)
