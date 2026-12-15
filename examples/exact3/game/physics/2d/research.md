@@ -672,3 +672,67 @@ The wasm suite grew memory during replay, detaching the original result
 view. Node first reported undefined where the harness expected zero.
 The status and the value in the new view were both zero. The harness
 now initializes and checks guard words on either side as well.
+
+### Detecting a return to the Rust solver
+
+For a negative control I copied the implementation, check.sh and oracle
+to scratch with vendor linked read-only. I left the four new exports in
+the library and changed only the two files below in that copy, taking
+their contents from the baseline commit 13dd71d931.
+
+* oracle/adapter/solver.py
+* oracle/adapter/schedule.rs
+
+I ran ./check.sh trace with P2_STOCK_TARGET pointing at the original
+Cargo test build, P2_SNAPSHOTS at the published snapshots, and a separate
+P2_SCRATCH. The same 279 case names and results as the baseline were
+observed. The final assertion in oracle/calls.py refused the run with
+`AssertionError: ['arrange', 'batch', 'pass', 'sleep']`. Empty-result
+injection is also checked separately for each of the 80 exports.
+Building with RUST_TREE empty produced byte-identical p2.lsrk, both
+graph sources, abi/p2.c and abi/p2.rs.
+
+### Dependencies after the merge
+
+The 549c1a092f merge published snapshot 007. All four vendored base
+files already matched its bytes. The final differential run verifies
+against that publication. The independent game manifest remains at
+513a16a27, the same pin used for the baseline. Later sibling changes to
+physics/core include duplicate batch handling and signed-zero selection.
+The reported library, probes and vectors use only the recorded copy.
+
+The newer core/world directory can retain column ids and writers.
+It still excludes engine writers from the game staging lookup and
+limits ordinary fixed columns to widths 1, 4 and 8. The additional
+fixed.lsrk test shows both refusals for a 16-byte Velocity2D along
+with an accepted eight-byte control. The other probes test retained
+resource payloads, producer slot selection and callback selection.
+The current physics/sources slot index and terrain operations still
+require an owner for the underlying proxy geometry and World loans.
+
+### Update 6 measurements
+
+Lean certified 1,028 sites on each target with 455 residual checks.
+The generated ABI matched 2,564 Rust vectors, 29 separately recorded
+malformed buffer cases and 64,718 additional generated inputs. All 2,564
+Rust vectors passed on the three test arms and wasm. The check rejected
+171 named changes. I re-sampled the six edited executable files on
+335a4d45 and retained the results of 18 unchanged files on 91ed8193.
+The 182 samples produced 178 refusals, no timeouts and four equivalent
+changes listed in mutation-survivors.tsv. Types-only files have no
+executable mutations.
+
+The instrumented build reached all 80 operations across 249 of 279
+cases. Of those operations 69 had calls from Rust and 11 were nested
+only. The new entry points arrange, pass, batch and sleep ran in 219,
+171, 139 and 215 cases respectively. The other 30 cases include tests
+of Rust layout, generator failures and retained state before admission.
+No new test file reached all its cases.
+
+For 200,000 square validations the nine-run medians in milliseconds
+were 12.758 Rust, 13.176 K and 11.998 Rust repeat. Peak RSS for the
+combined process was 12,188 KiB. This measures topology validation.
+The full adapter currently converts the entire row and body sets at
+solver phase boundaries. The ignored unit run took 874 seconds here,
+compared with 454 seconds on stock. These are single runs on a shared
+machine. They include the four-worker resting-stack test.

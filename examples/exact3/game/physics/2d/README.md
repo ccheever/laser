@@ -108,7 +108,7 @@ of a report.
 | `./check.sh bench` | Optimized paired topology run, with timing and the process high water mark in oracle/bench.txt |
 
 The check identifies the published base snapshot for each vendored file.
-The three math sources and the accompanying license match snapshot 006.
+The three math sources and the accompanying license match snapshot 007.
 [Game source hashes](oracle/game-source.json) pin the 324 vendored game
 files to a single publication. Sibling edits cannot invalidate a rerun.
 For a relocated mutation copy, oracle/sample.sh passes P2_SNAPSHOTS from
@@ -126,9 +126,10 @@ K. Native scene tests alone are recorded at rung 1. The diagnostic log
 [oracle/calls.jsonl](oracle/calls.jsonl) records suite, case, result and
 the sorted K operations seen in that case, including successful nested
 calls in generated code. It covers a subset of the Cargo run.
-The report checks every export. Of the 76 operations observed across
-249 cases, 66 had direct Rust calls and ten ran only inside K. The
-body window ran in 146 cases. A nonempty list does not
+The report checks every export. Of the 80 operations observed across
+249 cases, 69 had direct Rust calls and 11 ran only inside K. Scheduling
+ran in 219 cases, the scalar pass in 171, the packed pass in 139, sleep
+in 215 and the body window in 146. A nonempty list does not
 imply that K owns the whole step.
 
 The oracle and test drivers have 3,152 source lines including check.sh.
