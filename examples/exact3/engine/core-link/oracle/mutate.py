@@ -4,9 +4,6 @@ import csv, os, subprocess, sys, shlex
 from pathlib import Path
 
 def mutate(root,work,files,evidence=None):
-    with (root/'coverage.csv').open() as f:
-        complete={name for row in csv.DictReader(f) if row['status']=='complete'
-                  for name in row['k_paths'].split()}
     with (root/'mutation-survivors.tsv').open() as f:
         reasons={tuple(row[k] for k in ('file','line','was','became')):row['reason']
                  for row in csv.DictReader(f,delimiter='\t')}
@@ -15,7 +12,6 @@ def mutate(root,work,files,evidence=None):
         path.unlink(missing_ok=True)
         cmd=['kmutate',name,'--root','.','--jobs','1','--seed','1',
              '--out',str(path),'--run','./check.sh fault '+name]
-        if name not in complete: cmd+=['--max','4']
         result=subprocess.run(cmd,cwd=root)
         with path.open() as f:
             cases=list(csv.DictReader(f,delimiter='\t'))

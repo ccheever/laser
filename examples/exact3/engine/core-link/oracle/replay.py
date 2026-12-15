@@ -231,7 +231,7 @@ def case(row):
             else: assert not all(responses)
     elif op=='tracks':
         css,runs=args
-        n=sum(count for _,count in runs) if runs is not None else 4096
+        n=sum(count for _,count in runs) if runs is not None else 4097
         lines.append(f'var dst: FixedArray[u32, {max(5,n*5)}]=fixed_new()')
         check(f'cl_tracks(s: {literal(css)}, edit dst: dst.as_mut_slice())',4294967295 if runs is None else n)
         at=0
