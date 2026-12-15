@@ -1,5 +1,5 @@
 seam	kind	rows waiting	lines waiting	state
-OwnedText	storage	host/tui-stub/src/bin/exact_tui_build.rs,host/tui-stub/src/bin/exact_tui_stub.rs,host/tui-stub/src/dev_driver.rs,host/tui-stub/src/ipc.rs,host/tui-stub/src/kernel_override.rs,host/tui-stub/src/reload.rs,host/tui-stub/src/serve_js.rs,host/tui-stub/src/serve_js/helpers.rs,host/tui-stub/src/serve_js/net_rt.rs,host/tui-stub/src/supervisor.rs,host/tui-stub/src/surface_js.rs,host/tui-stub/src/wire.rs,host/tui-stub/src/worker.rs	11331	open
+OwnedText	storage	host/tui-stub/src/bin/exact_tui_build.rs,host/tui-stub/src/bin/exact_tui_stub.rs,host/tui-stub/src/dev_driver.rs,host/tui-stub/src/ipc.rs,host/tui-stub/src/kernel_override.rs,host/tui-stub/src/reload.rs,host/tui-stub/src/serve_js.rs,host/tui-stub/src/serve_js/helpers.rs,host/tui-stub/src/serve_js/net_rt.rs,host/tui-stub/src/supervisor.rs,host/tui-stub/src/surface_js.rs,host/tui-stub/src/wire.rs,host/tui-stub/src/worker.rs	11331	adopted
 ArtifactBytes	payload	host/tui-stub/src/bin/exact_tui_build.rs,host/tui-stub/src/bin/exact_tui_stub.rs,host/tui-stub/src/dev_driver.rs,host/tui-stub/src/ipc.rs,host/tui-stub/src/kernel_override.rs,host/tui-stub/src/reload.rs,host/tui-stub/src/supervisor.rs,host/tui-stub/src/worker.rs	7775	open
 ReloadDiagnostic	payload	host/tui-stub/src/dev_driver.rs,host/tui-stub/src/ipc.rs,host/tui-stub/src/kernel_override.rs,host/tui-stub/src/reload.rs,host/tui-stub/src/supervisor.rs,host/tui-stub/src/worker.rs	6765	open
 RootFrame	storage	host/tui-stub/src/kernel_override.rs,host/tui-stub/src/reload.rs,host/tui-stub/src/serve_js.rs,host/tui-stub/src/serve_js/helpers.rs,host/tui-stub/src/surface_js.rs,host/tui-stub/src/wire.rs,host/tui-stub/src/worker.rs	6323	open
@@ -17,7 +17,7 @@ HotReloadCtx	map	host/tui-stub/src/reload.rs,host/tui-stub/src/worker.rs	2745	op
 ReloadHook	callback	host/tui-stub/src/reload.rs,host/tui-stub/src/worker.rs	2745	open
 TimerHooks	callback	host/tui-stub/src/reload.rs,host/tui-stub/src/worker.rs	2745	open
 GenerationRing	storage	host/tui-stub/src/dev_driver.rs,host/tui-stub/src/reload.rs	2598	open
-SecurityPolicy	map	host/tui-stub/src/serve_js.rs,host/tui-stub/src/serve_js/helpers.rs,host/tui-stub/src/serve_js/net_rt.rs	2514	open
+SecurityPolicy	map	host/tui-stub/src/serve_js.rs,host/tui-stub/src/serve_js/helpers.rs,host/tui-stub/src/serve_js/net_rt.rs	2514	adopted
 HttpReply	payload	host/tui-stub/src/serve_js.rs,host/tui-stub/src/serve_js/net_rt.rs	2266	open
 LatestBinarySlot	storage	host/tui-stub/src/serve_js.rs,host/tui-stub/src/serve_js/net_rt.rs	2266	open
 LazyTokioRuntime	object	host/tui-stub/src/serve_js.rs,host/tui-stub/src/serve_js/net_rt.rs	2266	open

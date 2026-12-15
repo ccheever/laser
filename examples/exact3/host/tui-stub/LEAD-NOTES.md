@@ -26,3 +26,63 @@ runs independently. The root verifies all 19 coverage entries, checks
 the vendored dependencies and builds one static library. The runtime
 audit requires successful K calls from the adapted default tests. The
 serve feature remains disabled in those tests.
+
+## Compiler update 6
+
+SEAMS.tsv lists the Rust state that blocked each source at entry to
+this pass. Counts overlap and remain attached to that inventory.
+Published means a K consumer can import and use the owner. Adopted
+means at least one production path uses it. Only coverage.csv status
+counts a whole Rust file. External providers are listed in NEEDS.md.
+
+The common import is shared/text.lsrk. Import TuiText, tui_text_create,
+tui_text_find, tui_text_edit and tui_text_copy into the consuming file.
+Lend a pair of arenas for the entire transaction. Never reuse their
+indices across a reset. The first call sites are in serve/policy.lsrk.
+The following lists give the affected Rust paths and their remaining
+work. Shared text alone frees only the helper row with its effect
+controller and policy builder.
+
+### reload
+
+Use the text owner in reload.rs for diagnostic file, id, message and
+fix, and kernel names and errors. The service still needs a live VM.
+
+### surface
+
+Use it in surface_js.rs for event and surface identifiers and in
+wire.rs for property names and reply strings. Borrow the view only
+until the next VM effect. The object stack still needs rooted values.
+
+### serve
+
+helpers.rs and net_rt.rs use tui_policy_make and tui_policy_has over
+TuiText rows in place of the two HashSet builders and lookups.
+tui_helper_next, tui_helper_view and tui_helper_literal order the
+remaining helper effects. The adapter executes the requests and
+converts addresses, strings and heap values. This frees helpers.rs.
+serve_js.rs can put header and request strings into the same storage
+model. Transport and the listener lifecycle remain partial.
+
+### kernel
+
+Use the text owner in kernel_override.rs to retain fault messages
+until delivery. Caller handles must remain valid across the actor
+reply. No root may escape a VM operation without a pin.
+
+### build
+
+Use it for WireDiag in ipc.rs, import and export names in supervisor.rs
+and embed names and options in bin/exact_tui_build.rs. The control
+codec and compiler still need separate owners.
+
+### worker
+
+Use it for source names and captured log strings in worker.rs. Keep
+the arena with the worker until all queued deliveries retire.
+
+### driver
+
+Use it for kernel identifiers and overlay text in dev_driver.rs and
+argument strings in bin/exact_tui_stub.rs. Retain the old arena until
+the active swap commits or rolls back.

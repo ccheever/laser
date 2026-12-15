@@ -1,0 +1,53 @@
+{
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "suites": {
+    "text": {
+      "commands": [
+        "laser test main.lsrk --json",
+        "laser build main.lsrk --release --lean --target=wasm32 -o run.wasm --json",
+        "node wasm.js run.wasm"
+      ],
+      "inputs": [
+        "shared/text.lsrk",
+        "shared/text_test.lsrk"
+      ],
+      "per_arm": 2,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "wasm": 2,
+      "approved": 8,
+      "residual": 7
+    },
+    "helpers": {
+      "commands": [
+        "laser test main.lsrk --json",
+        "laser build main.lsrk --release --lean --target=wasm32 -o run.wasm --json",
+        "node wasm.js run.wasm"
+      ],
+      "inputs": [
+        "shared/text.lsrk",
+        "vendor/base/text.lsrk",
+        "vendor/grants/text.lsrk",
+        "serve/serve.lsrk",
+        "serve/policy.lsrk",
+        "serve/effects.lsrk",
+        "serve/oracle/helper-tests.lsrk"
+      ],
+      "per_arm": 6,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "wasm": 6,
+      "approved": 416,
+      "residual": 102
+    }
+  }
+}

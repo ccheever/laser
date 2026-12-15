@@ -135,12 +135,15 @@ def joined(run, tmp, laser, lead, root):
         if raw not in seen:
             parts.append(raw.decode())
             seen.add(raw)
+    for helper in ("policy", "effects"):
+        parts.append(Path(f"serve/{helper}.lsrk").read_text())
+    shutil.copyfile("shared/text.lsrk", tmp/"text.lsrk")
     imports = []
     code = []
     for part in parts:
         for line in part.splitlines():
             if line.startswith("from "):
-                if '"types.lsrk"' in line and line not in imports:
+                if ('"types.lsrk"' in line or '"text.lsrk"' in line) and line not in imports:
                     imports.append(line)
             else:
                 code.append(line)
@@ -149,6 +152,12 @@ def joined(run, tmp, laser, lead, root):
     build = json.loads(run(laser, "build", entry, "--release", "--lean",
                            "--emit-abi", tmp, "--static-lib", tmp / "libjoined.a", "--json"))
     assert build["ok"] and build["verification_mode"] == "lean4"
-    return dict(order=[name for name in groups if name not in missing], checked=checks,
+    checks_wasm=tmp/"combined.lsrk"
+    checks_wasm.write_text(entry.read_text()+"\n"+Path("serve/oracle/helper-tests.lsrk").read_text())
+    wasm=tmp/"combined.wasm"
+    run(laser,"build",checks_wasm,"--release","--lean","--target=wasm32","-o",wasm)
+    cases=int(run("node","oracle/wasm.js",wasm))
+    assert cases>0
+    return dict(joint_wasm=cases,order=[name for name in groups if name not in missing], checked=checks,
                 absent=missing, additional_sources=list(map(str, files)), inventory=len(expected), coverage=totals,
                 approved=build["lean_approved"], residual=build["lean_total"]-build["lean_approved"])
