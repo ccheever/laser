@@ -1,59 +1,175 @@
 file	line	class	was	became	result
+buffers.lsrk	18	1	>	>=	refused
+buffers.lsrk	24	1	<=	<	refused
 buffers.lsrk	59	1	end<h[1]	false	refused
+buffers.lsrk	76	1	<=	<	refused
+buffers.lsrk	91	1	end==first	true	refused
 buffers.lsrk	130	1	deleted	true	refused
 bytes.lsrk	8	1	true	false	refused
 bytes.lsrk	17	1	byte<key[i]	false	refused
+bytes.lsrk	17	1	<	<=	refused
+bytes.lsrk	18	1	byte>key[i]	true	refused
+bytes.lsrk	19	1	n<key.len	false	refused
+bytes.lsrk	19	1	n<key.len	true	refused
+checkpoint.lsrk	10	1	!=	==	refused
 checkpoint.lsrk	39	1	and	or	refused
+checkpoint.lsrk	39	1	<	<=	refused
+checkpoint.lsrk	141	1	<	<=	refused
+checkpoint.lsrk	147	1	dst.len!=32 or holding>2 or fields.len%4!=0 or order.len%2!=0	false	refused
 checkpoint.lsrk	158	1	>	>=	refused
+coverage.lsrk	123	1	>	>=	SURVIVED
+coverage.lsrk	139	1	mode>=3	true	refused
 coverage.lsrk	157	1	h.len<2	true	refused
 coverage.lsrk	255	1	key.len<prefix.len or not col_eq(a: key.take(prefix.len),b: prefix)	true	refused
+coverage.lsrk	257	1	not col_version(src: suffix,split: true,edit value: pair)	true	refused
+coverage.lsrk	287	1	row	false	refused
+engine.lsrk	42	1	or	and	refused
+engine.lsrk	103	1	==	!=	refused
+engine.lsrk	113	1	more	true	refused
+engine.lsrk	128	1	step==2	true	refused
 engine.lsrk	129	1	not col_eq(a: prior,b: expected)	false	refused
 engine.lsrk	131	1	>=	>	refused
 job.lsrk	4	1	or	and	refused
+job.lsrk	14	1	end==0 or index[field+1]<=8	true	refused
+job.lsrk	40	1	at==0	true	refused
+job.lsrk	56	1	==	!=	refused
 job.lsrk	112	1	==	!=	refused
+job.lsrk	289	1	cover==0	false	refused
 layout.lsrk	3	1	false	true	refused
+layout.lsrk	34	1	not ca_init(edit h:)	false	refused
 layout.lsrk	35	1	ca_alloc(edit h:,n: 12)==0	false	refused
+layout.lsrk	53	1	==	!=	refused
+layout.lsrk	56	1	not marked	false	refused
+layout.lsrk	103	1	!=	==	refused
+origin.lsrk	11	1	>	>=	refused
+origin.lsrk	22	1	d==0	false	refused
 origin.lsrk	60	1	or	and	refused
+origin.lsrk	69	1	h.len<14	true	refused
 origin.lsrk	71	1	==	!=	refused
+origin.lsrk	81	1	has_head	true	refused
+origin_records.lsrk	14	1	!=	==	refused
+origin_records.lsrk	214	1	pos!=0	false	refused
+origin_records.lsrk	265	1	==	!=	refused
 origin_records.lsrk	285	1	present	false	refused
 origin_records.lsrk	376	1	==	!=	refused
+origin_records.lsrk	444	1	not col_copy(edit dst: hi,at: 0,src: order)	true	refused
+pages.lsrk	35	1	not insert	true	refused
 pages.lsrk	85	1	or	and	refused
+pages.lsrk	97	1	c==0	true	refused
+pages.lsrk	102	1	==	!=	refused
 pages.lsrk	114	1	not col_offer(at: dst.take(n),lo:,hi:,prefix: matches,unique:)	true	refused
+pages.lsrk	134	1	not	(removed)	refused
 point.lsrk	25	1	price.remaining!=0	true	refused
+point.lsrk	79	1	ok and insert	true	refused
 point.lsrk	84	1	insert	true	refused
-point_apply.lsrk	18	1	h[p]==0	true	refused
-point_apply.lsrk	215	1	true	false	refused
+point.lsrk	165	1	>=	>	refused
+point.lsrk	173	1	>=	>	refused
+point.lsrk	175	1	key.len!=row.width	true	refused
+point_apply.lsrk	11	1	>	>=	refused
+point_apply.lsrk	125	1	root==0	false	refused
+point_apply.lsrk	130	1	!=	==	refused
+point_apply.lsrk	157	1	held==0	true	refused
+point_apply.lsrk	189	1	h[19]<h[list]	true	refused
+point_apply.lsrk	241	1	or	and	refused
 positions.lsrk	31	1	src.len-pos<8	true	refused
+positions.lsrk	34	1	desc	true	refused
+positions.lsrk	84	1	==	!=	refused
+positions.lsrk	99	1	c==0	false	refused
 positions.lsrk	147	1	not	(removed)	refused
-primary.lsrk	18	1	or	and	refused
-primary.lsrk	87	1	not	(removed)	refused
-probe_drive.lsrk	66	1	phase==108	false	refused
-probe_drive.lsrk	114	1	h[2]>as_u64(rows)	false	refused
-probe_output.lsrk	69	1	kind==1	true	refused
-probe_output.lsrk	88	1	kind==20	false	refused
+positions.lsrk	289	1	>	>=	refused
+primary.lsrk	21	1	payload>as_u64(bytes.len-pos)	true	refused
+primary.lsrk	102	1	not col_primary_output(h:,root: p,only_row:,marked:,edit dst:,edit w:)	false	refused
+primary.lsrk	113	1	src.len==0	false	refused
+primary.lsrk	120	1	h[1]!=0	true	refused
+primary.lsrk	177	1	not ca_write_int(edit dst:,edit w:,v: meta[0],width: 8)	false	refused
+primary.lsrk	179	1	not	(removed)	refused
+probe_drive.lsrk	32	1	backend==CA_NONE	true	refused
+probe_drive.lsrk	46	1	"col_eq(a: word,b: b""24000"")"	true	refused
+probe_drive.lsrk	77	1	"col_eq(a: word,b: b""200"")"	true	refused
+probe_drive.lsrk	144	1	or	and	refused
+probe_drive.lsrk	148	1	==	!=	refused
+probe_drive.lsrk	183	1	period==0	false	refused
+probe_output.lsrk	49	1	"not col_copy(edit dst:,at:,src: b""true"")"	false	refused
+probe_output.lsrk	82	1	kind==9	false	refused
+probe_output.lsrk	82	1	==	!=	refused
+probe_output.lsrk	84	1	==	!=	refused
+probe_output.lsrk	110	1	true	false	refused
+probe_output.lsrk	153	1	<	<=	refused
+probe_rows.lsrk	11	1	and	or	refused
+probe_rows.lsrk	11	1	==	!=	refused
 probe_rows.lsrk	16	1	>	>=	refused
+probe_rows.lsrk	55	1	end==rows	true	refused
+probe_rows.lsrk	67	1	true	false	refused
 probe_rows.lsrk	106	1	col_eq(a: word,b: name.as_slice().take(n))	false	refused
-probe_store.lsrk	48	1	step==0	false	refused
-probe_store.lsrk	112	1	event==5	false	refused
+probe_store.lsrk	6	1	put	false	refused
+probe_store.lsrk	69	1	<=	<	refused
+probe_store.lsrk	83	1	==	!=	refused
+probe_store.lsrk	90	1	==	!=	refused
+probe_store.lsrk	107	1	state[0]!=0	false	refused
+probe_store.lsrk	118	1	!=	==	refused
+reclaim.lsrk	6	1	plan.len<6 or steps>9	false	refused
 reclaim.lsrk	9	1	complete	false	refused
+reclaim.lsrk	48	1	key.len<=8 or found.len==0	false	refused
 reclaim.lsrk	75	1	not col_job_read(src: raw,generation:,edit index: i.as_mut_slice(),edit words: w.as_mut_slice())	true	refused
+reclaim.lsrk	163	1	base_compare(a: low,b: high)>=0	false	refused
+reclaim.lsrk	195	1	==	!=	refused
+served_page.lsrk	5	1	<=	<	refused
 served_page.lsrk	6	1	<	<=	refused
+served_page.lsrk	87	1	c==0	true	refused
+served_page.lsrk	143	1	not col_eq(a: app,b: head.tail(13).take(first))	false	refused
+served_page.lsrk	194	1	<	<=	refused
 served_page.lsrk	210	1	retires and success	true	refused
+space.lsrk	32	1	has_high and base_compare(a: high, b: key.as_slice())<=0	true	refused
 space.lsrk	80	1	state.len<5 or state[3]!=0 or state[0]>4294967296000	false	refused
+space.lsrk	80	1	or	and	refused
+space.lsrk	100	1	space==0	false	refused
+space.lsrk	116	1	or	and	refused
 space.lsrk	129	1	==	!=	refused
 spans.lsrk	12	1	p==0	true	refused
+spans.lsrk	34	1	<	<=	refused
+spans.lsrk	36	1	col_compare(data:, pos: item.prefix, key: prefix)!=0	false	refused
 spans.lsrk	45	1	col_compare(data:, pos: a.lo, key: lo)<=0	true	refused
+spans.lsrk	47	1	true	false	refused
+spans.lsrk	47	1	==	!=	refused
+storage.lsrk	18	1	<	<=	refused
+storage.lsrk	35	1	or	and	refused
+storage.lsrk	42	1	<	<=	refused
+storage.lsrk	43	1	!=	==	refused
 storage.lsrk	71	1	or	and	refused
 storage.lsrk	79	1	dst.len<19 or prefix.len>dst.len-19	false	refused
+tickets.lsrk	133	1	true	false	refused
 tickets.lsrk	141	1	==	!=	refused
+tickets.lsrk	162	1	book>id	true	refused
+tickets.lsrk	195	1	index.len<=2+n or as_u64(index[1])+16+as_u64(key.len)>as_u64(data.len)	true	refused
+tickets.lsrk	214	1	not	(removed)	refused
 tickets.lsrk	240	1	count==n	true	refused
+window.lsrk	6	1	!=	==	refused
+window.lsrk	28	1	session.len<3 or h.len<15	false	refused
+window.lsrk	99	1	==	!=	refused
 window.lsrk	111	1	<	<=	refused
 window.lsrk	113	1	reuse	false	refused
+window.lsrk	119	1	or	and	refused
+window_change.lsrk	37	1	<	<=	refused
+window_change.lsrk	41	1	!=	==	refused
 window_change.lsrk	130	1	<	<=	refused
 window_change.lsrk	171	1	or	and	refused
+window_change.lsrk	181	1	held or entering or pending	true	refused
+window_change.lsrk	212	1	not ready	true	refused
+window_origin.lsrk	5	1	as_u64(family.len)*2+as_u64(cut.len)+1>as_u64(dst.len)	false	refused
 window_origin.lsrk	33	1	c==0	false	refused
+window_origin.lsrk	44	1	==	!=	refused
+window_origin.lsrk	64	1	<	<=	refused
+window_origin.lsrk	86	1	h[0]==0	false	refused
 window_origin.lsrk	124	1	count.len==0	false	refused
+window_read.lsrk	6	1	forward	true	refused
+window_read.lsrk	51	1	!=	==	refused
 window_read.lsrk	73	1	not loaded	false	refused
+window_read.lsrk	94	1	or	and	refused
 window_read.lsrk	96	1	h[9]+12+as_u64(suffix.len)>as_u64(data.len)	true	refused
+window_read.lsrk	157	1	ready	true	refused
+window_run.lsrk	15	1	<	<=	refused
 window_run.lsrk	43	1	or	and	refused
+window_run.lsrk	88	1	and	or	refused
 window_run.lsrk	97	1	or	and	refused
+window_run.lsrk	98	1	>	>=	refused
+window_run.lsrk	156	1	forward==side	true	refused
