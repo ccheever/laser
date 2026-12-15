@@ -185,6 +185,51 @@ fn id_reserved(query: Slice[u8]) -> bool:
 		start=end+1
 	return false
 
+// The URL host must normalize to one of the three allowed literals,
+// and the unmodified origin must also start with that exact spelling.
+// These are the ignored scalars for this suffix under the pinned URL parser.
+fn id_ignored(x: u32) -> bool:
+	if x==173 or x==847 or x==8203 or x==12644 or x==65279 or x==65440: return true
+	if (x>=4447 and x<=4448) or (x>=6068 and x<=6069) or (x>=6155 and x<=6159): return true
+	if (x>=8288 and x<=8292) or (x>=8298 and x<=8303) or (x>=65024 and x<=65039): return true
+	return (x>=113824 and x<=113827) or (x>=119155 and x<=119162) or (x>=917760 and x<=917999)
+
+fn id_http_host(host: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if id_equal(s: host, value: b"[::1]"): return 3
+	if host.len<9 or host.len>id_max: return 0
+	let ip=host.eq_at(0,b"127.0.0.1")
+	if not ip and not id_ci(s: host.take(9), value: b"localhost"): return 0
+	var bytes: FixedArray[u8, 16384]=fixed_new()
+	var at: u32=9
+	var n: u32=0
+	while at<host.len:
+		var b=host[at]
+		if b==37:
+			if host.len-at<3: return 0
+			let a=base_nibble(host[at+1])
+			let c=base_nibble(host[at+2])
+			if a>=16 or c>=16: return 0
+			b=as_u8(a*16+c)
+			at+=2
+		bytes[n]=b
+		n+=1
+		at+=1
+	let tail=bytes.as_slice().take(n)
+	var pos: u32=0
+	var dot=false
+	while pos<n:
+		let u=base_scalar(s: tail, at: pos)
+		let x=as_u32(u)
+		if x==46 or x==12290 or x==65294 or x==65377:
+			if not ip or dot: return 0
+			dot=true
+		else if not id_ignored(x):
+			return 0
+		pos=as_u32(u>>32)
+	if ip: return 1
+	return 2
+
 // Validate the original host spelling before normalizing scheme and port.
 fn id_redirect(uri, cfg: Slice[u8], edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
@@ -243,18 +288,17 @@ fn id_redirect(uri, cfg: Slice[u8], edit dst: Slice[u8]) -> u32:
 				break
 		if bracket: return 0
 		let host=uri.tail(start).take(port-start)
-		if http and not id_ci(s: host, value: b"localhost") and not id_equal(s: host, value: b"127.0.0.1") and not id_equal(s: host, value: b"[::1]"): return 0
 		p=id_put(edit d: dst, p:, s: b"//")
 		if host.len==0 and port<end: return 0
-		if host.len>0 and host[0]==91:
+		if http:
+			let canonical=id_http_host(host)
+			if canonical==0: return 0
+			if canonical==1: p=id_put(edit d: dst, p:, s: b"127.0.0.1")
+			if canonical==2: p=id_put(edit d: dst, p:, s: b"localhost")
+			if canonical==3: p=id_put(edit d: dst, p:, s: b"[::1]")
+		else if host.len>0 and host[0]==91:
 			p=id_ipv6(s: host, start: p, edit dst:)
 			if p==0: return 0
-		else if http:
-			for i in start..<port:
-				var c=uri[i]
-				if c>=65 and c<=90: c+=32
-				dst[p]=c
-				p+=1
 		else:
 			p=id_escape(s: host, mode: 0, start: p, edit dst:)
 		if port<end and port+1<end:
