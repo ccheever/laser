@@ -331,3 +331,14 @@ pub fn test_lx_mail() -> bool:
   for i in 0..<5:
     if lx_notify(phase: i,present: true)!=i+1: return false
   return lx_notify(phase: 3,present: false)==5 and lx_notify(phase: 5,present: true)==0
+
+pub fn test_lx_widest() -> bool:
+  facets fuel
+  var buf: FixedArray[u8,32]=fixed_new()
+  let first=lx_wrap(s: b"aaaa\na\ni",limit: 0,mode: 2,edit dst: buf.as_mut_slice())
+  if as_u32(first>>32)!=lx_width(b"aaaa"): return false
+  let last=lx_wrap(s: b"a\naaaa",limit: 0,mode: 2,edit dst: buf.as_mut_slice())
+  if as_u32(last>>32)!=lx_width(b"aaaa"): return false
+  var metrics: FixedArray[u32,3]=fixed_new()
+  if not lx_measure(s: b"aaa aaa",size: 0x41800000,offer: 2,width: 0,mode: 0,edit work: buf.as_mut_slice(),edit metrics: metrics.as_mut_slice()): return false
+  return metrics[1]==18 and metrics[0]==lx_width(b"aaa aaa")

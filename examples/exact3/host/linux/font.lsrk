@@ -87,6 +87,7 @@ pub fn lx_wrap(s: Slice[u8], limit, mode: u32, edit dst: Slice[u8]) -> u64:
       if not base_whitespace(c): mark=step
       i=as_u32(next>>32)
       if preserve and b==32: break
+    if i==start: return 0xffffffffffffffff
     var space: u32=0
     if pos!=line and not preserve: space=lx_glyph(c: 32, row: LX_LINE)
     var joined=ink

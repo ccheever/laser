@@ -3,6 +3,13 @@ import re
 
 # Select one existing oracle result (or private transition check) per fault.
 seeds = [
+    ("wrap test_wrap","if not preserve and lx_space(s[i]):","if false:","wrap x612020620a 0 0 "),
+    ("wrap test_wrap","(breaks and b==10)","(breaks or b==10)","wrap x612020620a 0 2 "),
+    ("wrap","if ink>widest:", "if true:","test_lx_widest"),
+    ("wrap","\n  if ink>widest:", "\n  if true:","test_lx_widest"),
+    ("wrap","\n  if ink>widest:", "\n  if false:","test_lx_widest"),
+    ("measure","if offer==0:", "if true:","test_lx_widest"),
+    ("measure","if work[i]==10:", "if work[i]!=10:","test_lx_widest"),
     ("mail_slot","if slot==cursor[1]", "if slot!=cursor[1]", "test_lx_mail"),
     ("notify","phase==3 and present", "phase==3 and not present", "test_lx_mail"),
     ("pointer","if event!=4:", "if false:", "test_lx_release"),
