@@ -88,3 +88,4 @@ The VM or platform supplies the actual completion.
 | promise_hook.lsrk | TuiPromiseHookRow | tui_promise_hook_create, tui_promise_hook_find, tui_promise_hook_edit, tui_promise_hook_request | Resolve, Reject |
 | settled_reply.lsrk | TuiSettledReplyRow | tui_settled_reply_create, tui_settled_reply_find, tui_settled_reply_edit | TuiReply |
 | source_sets.lsrk | TuiSourceSetsRow | tui_source_sets_create, tui_source_sets_find, tui_source_sets_edit | name, resource, mutation |
+| staging_invalidations.lsrk | TuiStagingInvalidationsRow | tui_staging_invalidations_create, tui_staging_invalidations_find, tui_staging_invalidations_edit | source, all, ordinal |

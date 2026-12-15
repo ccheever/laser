@@ -38,7 +38,7 @@ PromiseContext	map	host/tui-stub/src/worker.rs	1455	published
 PromiseHook	callback	host/tui-stub/src/worker.rs	1455	published
 SettledReply	payload	host/tui-stub/src/worker.rs	1455	published
 SourceSets	map	host/tui-stub/src/worker.rs	1455	published
-StagingInvalidations	storage	host/tui-stub/src/worker.rs	1455	open
+StagingInvalidations	storage	host/tui-stub/src/worker.rs	1455	published
 WorkerCmd	payload	host/tui-stub/src/worker.rs	1455	open
 ActiveServer	map	host/tui-stub/src/serve_js.rs	1395	open
 ActiveSocket	map	host/tui-stub/src/serve_js.rs	1395	open
