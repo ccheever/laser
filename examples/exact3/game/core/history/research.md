@@ -391,3 +391,14 @@ tests, all surviving edits matched mutation-survivors.tsv exactly.
 The other seven implementation files retain their 9d7587d8 sweep.
 Their text is unchanged. The fixed regressions still run in every
 default check, with a named test failure required for each mutation.
+
+## Integrated build with the five shared modules
+
+The Linux group run on 3214567e generated the same 101,464-byte
+production source as an independent build from a tracked Core archive
+with an empty cache and both Rust tree variables unset. Each target
+had 549 approved and 292 residual sites. The direct-import graph
+tested 216 cases. The joined provider variant ran 193 primary and
+23 supplemental edge cases on native, sanitizers, Pilot and Wasm.
+The combined Core build joined 232 sources, certified 7,254 of
+13,065 sites on both targets and exported 872 functions on Wasm.
