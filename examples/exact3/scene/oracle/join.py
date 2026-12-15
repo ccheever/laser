@@ -11,6 +11,7 @@ def assemble(replay=True):
     if not replay: return
     with open("replay.lsrk","w") as joined:
         print(Path("scene.lsrk").read_text(),file=joined)
+        print((src/"oracle/base_tests.lsrk").read_text(),file=joined)
         print((src/"oracle/replay.lsrk").read_text(),file=joined)
         for name in vectors:
             data=Path(f"{name}.bin").read_bytes()

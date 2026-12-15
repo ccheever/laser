@@ -89,15 +89,18 @@ Rust producer still owns diffing real table sets and projected installation.
 
 ## Replay
 
-From the scene lane root, run these Bash commands in the supplied environment.
+Run from this directory with LASER, LASER_LEAN_CHECK, CARGO_TARGET_DIR,
+LASER_CACHE_DIR and RUST_TREE set. RUST_TREE points to the pinned workspace
+containing scene/. The default compiler and Exact3 pins are recorded in
+oracle/check.py. Override them with COMPILER_PIN and EXACT3_PIN when testing
+a different revision. Use a build directory outside the Rust source tree.
 
 ```bash
-source ./lane-env.sh
-cd laser/examples/exact3/scene
+./check.sh build   # K only, also works without RUST_TREE
 ./check.sh
 ```
 
-The check regenerates fixtures under `$LANE_ROOT/scratch`, builds the
+The check regenerates fixtures under `$CARGO_TARGET_DIR/scene-check`, builds the
 stock Rust rlibs offline, joins the K sources in oracle/join.py order,
 runs the three-arm replay, verifies both targets with Lean and runs the
 native comparison, Wasm and mutations. Finally it installs forwarding

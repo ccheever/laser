@@ -14,20 +14,21 @@ from counts import counts
 
 src = Path(__file__).resolve().parents[1]
 env = os.environ
-pins = Path(env["KPORT"])
+from audit import audit
 laser = env["LASER"]
-if sys.argv[1:] not in ([],["bench"]):
-    sys.exit("usage: ./check.sh [bench]")
-bench = len(sys.argv)>1
+if sys.argv[1:] not in ([],["bench"],["build"]):
+    sys.exit("usage: ./check.sh [bench|build]")
+bench = sys.argv[1:]==["bench"]
+build = sys.argv[1:]==["build"]
 results = {
-    "compiler_pin": (pins/"compiler-pin").read_text().strip(),
-    "exact3_pin": (pins/"exact3-pin").read_text().strip(),
+    "compiler_pin": env.get("COMPILER_PIN","dc92ac9bdf9c69cb80b57c2959c232341494323a"),
+    "exact3_pin": env.get("EXACT3_PIN","fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"),
     "host": platform.platform(),
     "rungs": {str(n): [] for n in range(1,4)},
 }
 dest = src/"evidence.json"
 def save():
-    if not bench:
+    if not bench and not build:
         dest.write_text(json.dumps(results,indent=2)+"\n")
 
 def run(n, label, cmd, allow_failure=False):
@@ -75,15 +76,22 @@ def integration():
     print(item["counts"])
     return item["exit"]
 
+wasm_args=["--release","--lean","--target=wasm32","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576"]
+join.assemble(replay=False)
+results["audited_declarations"]=audit(Path("scene.lsrk").read_text())
 save()
+if build:
+    native()
+    run(1,"wasm-build",[laser,"build","scene.lsrk",*wasm_args,"-o","scene.wasm"])
+    sys.exit(0)
 if bench:
-    join.assemble(replay=False)
     native()
     _,output=run(2,"bench",["bash",src/"oracle/rust.sh","bench"])
     print(output)
     sys.exit(0)
 
 harvest()
+results["replay_declarations"]=audit(Path("replay.lsrk").read_text())
 item,out=run(2,"replay",[laser,"test","replay.lsrk","--target=native64"])
 print(out.strip())
 ok,total=map(int,re.search(r"(\d+)/(\d+) passed",out).groups())
@@ -99,9 +107,11 @@ item,out=run(2,"compare",["bash",src/"oracle/rust.sh","compare"])
 item["matches"]=re.findall(r"^.* matched$",out,re.M)
 assert item["matches"]
 print(*item["matches"],sep="\n")
-run(1,"wasm-build",[laser,"build","scene.lsrk","--release","--lean","--target=wasm32","-o","scene.wasm"])
+run(1,"wasm-build",[laser,"build","scene.lsrk",*wasm_args,"-o","production.wasm"])
+run(2,"wasm-replay",[laser,"build","replay.lsrk",*wasm_args,"-o","scene.wasm"])
 item,out=run(1,"wasm-run",["node",src/"oracle/run.js"])
 item["passed"]=int(re.search(r"(\d+) wasm32 tests passed",out).group(1))
+assert item["passed"]>=len(join.vectors)
 print(out.strip())
 item,out=run(2,"mutation",["python3",src/"oracle/mutate.py"])
 item["rejected"]=int(re.search(r"(\d+) mutations rejected",out).group(1))
@@ -118,7 +128,7 @@ tested = {"tier":"tiers","exgl":"exgl","codegen_layout":"layouts","motion":"wire
 results["row_vectors"]={}
 assert sum(item["modules"].values())==item["rejected"]
 for r in rows:
-    path=Path(env["LANE_ROOT"])/"rust"/r["rust_path"]
+    path=Path(env["RUST_TREE"])/r["rust_path"]
     assert path.is_file() and path.read_bytes().count(b"\n")+1==int(r["rust_lines"]),path
     if r["rung"]=="2":
         backing=[Path(p).stem for p in r["k_paths"].split() if Path(p).stem in tested]

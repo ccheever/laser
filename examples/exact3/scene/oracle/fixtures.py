@@ -1,7 +1,7 @@
 """Extract inputs from the Rust tests, preserving fixture construction and assertions."""
 import os
 from pathlib import Path
-src = Path(os.environ["LANE_ROOT"]) / "rust/scene"
+src = Path(os.environ["RUST_TREE"]) / "scene"
 reorder = (src / "src/reorder_payload.rs").read_text()
 cases = reorder.split("#[test]\n    fn parses_valid_reorder_drop_payloads_and_refuses_malformed()",1)[1]
 Path("payload.rs").write_text("fn payload_fixtures() " + cases.rsplit("}",1)[0])

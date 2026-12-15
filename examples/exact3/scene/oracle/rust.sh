@@ -1,9 +1,7 @@
 #!/bin/bash
-source "${LANE_ROOT:?}/lane-env.sh"
 set -eu
-export TMPDIR="$LANE_ROOT/scratch"
-src="$LANE_ROOT/laser/examples/exact3/scene"
-cd "$LANE_ROOT/rust"
+src="$SCENE_DIR"
+cd "$RUST_TREE"
 compiler=$(rustup which rustc)
 if [ "$1" = measure ]; then
     export CARGO_TARGET_DIR="$TMPDIR/measure-oracle"
