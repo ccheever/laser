@@ -43,3 +43,7 @@ tests and three supplemental refusal probes on each side. The dependent
 reported 98 passes, four failures and ten ignores. Stock Rust failed the
 same three module-fixture tests and one Caltrain test. The command
 returns nonzero and the row stays at rung 2.
+
+The separate rerun of the seven reviewer edits is recorded in
+`oracle/audit-mutations.tsv` with current source lines and the first
+failing test for each refusal.
