@@ -24,8 +24,12 @@ def tests(run,work,rust,modules):
     install(rust,dst)
     from hits import bindings,compare,MissingCall
     os.environ["TMPDIR"]=str(Path(os.environ["TMPDIR"]).resolve())
+    # The outer suite is serial and captured. launch_work spawns libtest
+    # with --nocapture and expects work_ns= at column zero. Serial child
+    # libtest prefixes that line with its test name, so set the thread
+    # count on the parent command line and let children use parallel output.
     baseline=run("cargo","test","--offline","--locked","-p","exact-delivery","-p","exact-apple-delivery",
-               env=dict(os.environ,RUST_TEST_THREADS="1"),cwd=rust)
+               "--","--test-threads=1",env=dict(os.environ,RUST_TEST_THREADS="3"),cwd=rust)
     (work/"baseline.log").write_text(baseline)
     hits=work/"hits"
     hits.mkdir(exist_ok=True)
@@ -80,9 +84,9 @@ def tests(run,work,rust,modules):
     print("generated",generated,accepted,flush=True)
     env=dict(os.environ, DELIVERY_HITS=str(hits), RUSTC_WORKSPACE_WRAPPER=workspace_wrapper(work),
              CARGO_ENCODED_RUSTDOCFLAGS="\x1f".join([f"-Ldependency={work}","--extern",f"delivery_k={work}/libdelivery_k.rlib"]),
-             DELIVERY_LIB=str(work),RUST_TEST_THREADS="1")
+             DELIVERY_LIB=str(work),RUST_TEST_THREADS="3")
     result=run("cargo","test","--offline","--locked","-p","exact-delivery","-p","exact-apple-delivery",
-               env=env,cwd=dst)
+               "--","--test-threads=1",env=env,cwd=dst)
     result+="\n"
     (work/"integrated.log").write_text(result)
     sums = re.findall(r"^test result: ok. (\d+) passed; 0 failed; (\d+) ignored; 0 measured; 0 filtered out;",result,re.M)
