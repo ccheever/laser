@@ -40,6 +40,8 @@ Supply LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
 CARGO_TARGET_DIR, RUST_TREE, EXACT3_PIN, the pinned RUSTUP_TOOLCHAIN and
 K_PIN or LASER_PIN from the active toolchain. The check writes temporary
 files under CARGO_TARGET_DIR/fields. It never edits the reference tree.
+The lead exports CE_BASE_SNAPSHOTS when checking a scratch copy. The
+default is the published snapshot directory in the checkout.
 
 * `./check.sh build` verifies and builds native64 and wasm32 from K alone.
 * `./check.sh generate` builds the Rust reference, checks fixed answers
@@ -67,7 +69,7 @@ files under CARGO_TARGET_DIR/fields. It never edits the reference tree.
 * `./check.sh native` additionally enables exact_native and
   exact_host_appkit and runs the engine library tests through K. It uses
   the same scratch overlay as the default check. Run them in sequence.
-* `./check.sh recheck carried controls effects projection sides`
+* `./check.sh recheck carried effects projection publication sites`
   replays each matching occurrence of a surviving replacement from
   oracle/mutations. It writes separate *.retest.tsv files. Use
   `kmutate sites.lsrk --root . --run './check.sh quick sites'` to sample
@@ -127,7 +129,7 @@ The nine implementation files contain 1,520 lines of K. The
 Markdown table is part of the vendored reader. Vendor code, tests and
 bindings are excluded from the implementation count.
 
-* The oracle has 2,980 lines (1,518 Rust, 879 Python, 568 K, 15 JS).
+* The oracle has 2,992 lines (1,518 Rust, 882 Python, 577 K, 15 JS).
 * The adapter has 1,192 lines (481 Rust, 711 Python).
 * The shell check driver has 24 lines.
 

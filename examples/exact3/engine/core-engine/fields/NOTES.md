@@ -4,9 +4,9 @@
 
 Keep the shared 68 declarations unchanged. Use join.list with
 oracle/combined.py. It borrows common schema, paint order, text and
-number definitions. The standalone join uses base snapshot 006. The group
-list supplies digest. The lead supplies its common text and number
-providers and state supplies the two shared libm functions. The current
+number definitions. The standalone join uses base snapshot 006. The digest
+entry resolves to the lead's identical 006 copy at f871cbfb9. The lead
+supplies common base providers. State supplies two libm functions. The current
 Markdown provider includes the upstream Unicode table. The production
 list needs no separate whitespace import.
 

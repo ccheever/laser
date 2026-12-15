@@ -1,10 +1,11 @@
 """Only accept verbatim copies of the current published base snapshot."""
+import os
 from pathlib import Path
 
 
 def verify():
     root = Path('vendor/base')
-    latest = max(p for p in Path('../../../base/snapshot').iterdir() if p.name.isdigit())
+    latest = max(p for p in Path(os.getenv('CE_BASE_SNAPSHOTS','../../../base/snapshot')).iterdir() if p.name.isdigit())
     files = {}
     for path in sorted(root.rglob('*')):
         if not path.is_file():
