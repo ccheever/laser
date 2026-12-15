@@ -1,0 +1,18 @@
+// A resumable scan can stop before its first instruction. A two-word
+// window holds the cursor and count alone. A seven-word window is one
+// word short of holding its first instruction.
+@export_abi
+pub fn test_cp_bytecode_scan_windows() -> bool:
+	var header: FixedArray[u64, 2]=fixed_new()
+	var short: FixedArray[u64, 7]=fixed_new()
+	var exact: FixedArray[u64, 8]=fixed_new()
+	if cp_scan_walk(code: b"", start: 0, edit dst: header.as_mut_slice())!=0: return false
+	if cp_scan_walk(code: b"\x28", start: 0, edit dst: header.as_mut_slice())!=1: return false
+	if cp_scan_walk(code: b"\x28", start: 1, edit dst: header.as_mut_slice())!=0: return false
+	if header[0]!=1 or header[1]!=0: return false
+	if cp_scan_walk(code: b"\x28", start: 0, edit dst: short.as_mut_slice())!=1: return false
+	if short[0]!=0 or short[1]!=0: return false
+	if cp_scan_walk(code: b"\x28", start: 0, edit dst: exact.as_mut_slice())!=0: return false
+	if exact[0]!=1 or exact[1]!=1 or exact[2]!=40: return false
+	if cp_scan_walk(code: b"\x21\x3e", start: 0, edit dst: exact.as_mut_slice())!=0: return false
+	return exact[7]==62 and cp_scan_walk(code: b"\x21\x3f", start: 0, edit dst: exact.as_mut_slice())==2

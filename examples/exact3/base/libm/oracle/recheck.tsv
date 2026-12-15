@@ -1,0 +1,104 @@
+file	line	was	became	occurrence
+binary.lsrk	82	>=	>	0
+binary.lsrk	84	<	<=	0
+binary.lsrk	105	>=	>	0
+cube.lsrk	19	<	<=	0
+cube.lsrk	19	<	<=	1
+cube.lsrk	56	base_m_close(dy:,t: f64_from_bits(0x3b40000000000000))	true	0
+cube.lsrk	61	base_m_close(dy:,t: f64_from_bits(0x39d0000000000000))	true	0
+cube.lsrk	67	<=	<	0
+cube.lsrk	67	(m^(m>>63))<=1073741824	true	0
+cube.lsrk	69	base_m_abs((f64_from_bits(near)-y1)-dy)<f64_from_bits(0x3c30000000000000) or base_m_abs(zz)==1.0	true	0
+cube.lsrk	69	or	and	0
+cube.lsrk	69	base_m_abs((f64_from_bits(near)-y1)-dy)<f64_from_bits(0x3c30000000000000) or base_m_abs(zz)==1.0	false	0
+cube.lsrk	81	a>0x7f800000	false	0
+cube.lsrk	84	<	<=	0
+elementary.lsrk	5	(x&0x7fffffffffffffff)>0x7ff0000000000000	false	0
+elementary.lsrk	10	(x&0x7fffffffffffffff)>0x7ff0000000000000	false	0
+elementary.lsrk	65	(x&0x7fffffffffffffff)>0x7ff0000000000000	false	0
+elementary.lsrk	70	>	>=	0
+elementary.lsrk	101	>=	>	0
+elementary.lsrk	102	>	>=	0
+elementary.lsrk	107	<	<=	0
+elementary.lsrk	108	>	>=	0
+elementary.lsrk	113	x>=0x7f800000 and x<0x80000000	false	0
+elementary.lsrk	120	>	>=	0
+elementary.lsrk	143	>	>=	0
+elementary.lsrk	155	(x&0x7fffffff)>0x7f800000	false	0
+elementary.lsrk	160	(x&0x7fffffff)>0x7f800000	false	0
+elementary.lsrk	165	(x&0x7fffffff)>0x7f800000	false	0
+fused.lsrk	40	(a.lo<<t)!=0	false	0
+fused.lsrk	55	shift==1	false	0
+fused.lsrk	57	==	!=	0
+fused.lsrk	57	(a.lo&3)==3	true	0
+fused.lsrk	73	<	<=	0
+fused.lsrk	74	b>inf and b<inf+%quiet	false	0
+fused.lsrk	101	<	<=	0
+integral.lsrk	56	>	>=	0
+integral.lsrk	80	n==1	false	0
+integral.lsrk	116	(x&0x7fffffff)>0x7f800000	false	0
+integral.lsrk	125	(x&0x7fffffff)>0x7f800000	false	0
+integral.lsrk	150	(x&0x7fffffff)>0x7f800000	false	0
+logarithm.lsrk	19	<	<=	0
+logarithm.lsrk	26	<	<=	0
+logarithm.lsrk	32	<	<=	0
+logarithm.lsrk	34	k>=2	false	0
+logarithm.lsrk	79	<	<=	0
+logarithm.lsrk	79	<=	<	0
+logarithm.lsrk	91	<	<=	0
+logarithm.lsrk	91	and	or	0
+logarithm.lsrk	93	k>=2	false	0
+power.lsrk	53	>	>=	0
+power.lsrk	89	base_m_abs(y)==base_m_inf()	false	0
+power.lsrk	125	>	>=	0
+power.lsrk	125	>	>=	1
+power.lsrk	126	<=	<	0
+power.lsrk	145	hi<0x3ff0a2b2	false	0
+remainder.lsrk	27	<	<=	0
+remainder.lsrk	27	>	>=	0
+remainder.lsrk	28	b>0x7ff0000000000000 and b<0x7ff8000000000000	false	0
+remainder.lsrk	29	>	>=	0
+remainder.lsrk	29	a>0x7ff0000000000000	false	0
+remainder.lsrk	30	>	>=	0
+remainder.lsrk	51	<	<=	0
+remainder.lsrk	51	>	>=	0
+remainder.lsrk	51	a>0x7f800000 and a<0x7fc00000	false	0
+remainder.lsrk	52	b>0x7f800000 and b<0x7fc00000	false	0
+roots.lsrk	20	ex==2047 or b==0	false	0
+roots.lsrk	23	>	>=	0
+roots.lsrk	27	>	>=	0
+roots.lsrk	31	<	<=	0
+roots.lsrk	45	(x&0x7fffffffffffffff)>0x7ff0000000000000	false	0
+roots.lsrk	46	x>0x8000000000000000	false	0
+roots.lsrk	51	(x&0x7fffffff)>0x7f800000	false	0
+roots.lsrk	52	x>0x80000000	false	0
+roots.lsrk	65	<	<=	0
+roots.lsrk	69	or	and	0
+roots.lsrk	69	or	and	1
+single.lsrk	57	i==7	false	0
+single.lsrk	68	extra>=2	true	0
+single.lsrk	203	>=	>	0
+single.lsrk	376	m<=0x39000000	false	0
+single.lsrk	411	ix>=0x7f800000	false	0
+single.lsrk	412	x==one	false	0
+single.lsrk	466	ix<0x800000	true	0
+single.lsrk	528	>	>=	0
+single.lsrk	528	>	>=	1
+single.lsrk	529	<	<=	0
+single.lsrk	553	or	and	0
+single.lsrk	556	iy==0x7f800000	false	0
+single.lsrk	560	y==one	false	0
+single.lsrk	575	>	>=	0
+single.lsrk	620	>	>=	0
+trig.lsrk	27	<	<=	0
+trig.lsrk	27	ix<0x3e400000	false	0
+trig.lsrk	31	>=	>	0
+trig.lsrk	43	>=	>	0
+trig.lsrk	57	x!=x or y!=y	false	0
+trig.lsrk	186	>=	>	0
+trig.lsrk	202	>=	>	0
+trig.lsrk	210	false	true	0
+trig.lsrk	217	medium and ex>16+(as_u32(f64_to_bits(base_m_abs(hi))>>52))	true	0
+trig.lsrk	223	ex>49+(as_u32(f64_to_bits(base_m_abs(hi))>>52))	false	0
+trig.lsrk	251	ix<0x3e46a09e	false	0
+trig.lsrk	310	>=	>	0

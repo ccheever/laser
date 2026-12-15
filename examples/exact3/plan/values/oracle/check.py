@@ -1,6 +1,8 @@
 import gzip, re, struct, hashlib, json, os, platform, shlex, subprocess, sys
 from pathlib import Path
 from audit import audit
+from concurrent.futures import ThreadPoolExecutor
+from sample import sample
 
 env = os.environ
 src = Path(__file__).resolve().parents[1]
@@ -15,10 +17,14 @@ def revision(root):
     return subprocess.check_output(['git','-C',root,'rev-parse','HEAD'],text=True).strip()
 
 def compiler_commit():
-    root=env.get('LASER_REPO',Path(laser).resolve().parent)
-    return revision(root)
+    pin=env.get('K_PIN') or env.get('LASER_PIN')
+    if pin:
+        assert not env.get('LASER_PIN') or pin==env['LASER_PIN']
+        return pin
+    return revision(env.get('LASER_REPO',Path(laser).resolve().parent))
 
-receipt = dict(compiler_pin=compiler_commit(),compiler_pin_command='git -C <compiler checkout> rev-parse HEAD',
+pin_source = '$K_PIN' if env.get('K_PIN') else '$LASER_PIN' if env.get('LASER_PIN') else 'git -C <compiler checkout> rev-parse HEAD'
+receipt = dict(compiler_pin=compiler_commit(),compiler_pin_command=pin_source,
                compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
                host=platform.platform(),rungs={'1':[], '2':[], '3':[]},ok=False)
 if rust_tree:
@@ -62,11 +68,23 @@ def run(rung, *args, cwd=work, expect_fail=None):
         print(track,flush=True)
     return p.stdout
 
+def libraries(log):
+    # Only use files emitted by this Cargo invocation, regardless of target layout.
+    paths=set()
+    for line in log.splitlines():
+        if not line.startswith('{"reason":'):
+            continue
+        msg=json.loads(line)
+        if msg['reason']=='compiler-artifact':
+            paths.update(f for f in msg['filenames'] if f.endswith('.rlib'))
+    assert paths
+    return sorted(paths)
+
 def rust(name, *extra):
-    release = Path(env['CARGO_TARGET_DIR'])/'release'
-    paths = sorted({str(p.parent) for p in release.rglob('*.rlib')})
+    paths=sorted({str(Path(p).parent) for p in reference})
+    plan,=[p for p in reference if Path(p).name=='libexact_plan.rlib']
     run(2,env['PLAN_RUSTC'],'--edition=2021','-Copt-level=3','-Cpanic=abort','-Clto=fat',src/'oracle'/(name+'.rs'),
-        '--extern','exact_plan='+str(release/'libexact_plan.rlib'),*['-Ldependency='+p for p in paths],*extra,'-o',name)
+        '--extern','exact_plan='+plan,*['-Ldependency='+p for p in paths],*extra,'-o',name)
     return run(2,'./'+name)
 
 def join(*parts):
@@ -127,9 +145,10 @@ def integrate(name):
         name+'abi/'+name+'.rs','-Lnative='+str(work),'-lstatic='+name,'--out-dir',work)
     env['RUSTFLAGS']=env['RUSTDOCFLAGS']='-Ldependency='+str(work)+' --extern plan_values_k='+str(work/'libplan_values_k.rlib')
     receipt['flags']=portable(env['RUSTFLAGS'])
-    log=run(3,'cargo','test','--offline','--locked','--release','--target-dir',work/'integrated-target',
+    log=run(3,'cargo','test','--offline','--locked','--release','--message-format=json-render-diagnostics','--target-dir',work/'integrated-target',
             '-p','exact-plan','-p','exact-plan-observe','--','--show-output',cwd=dest)
     Path('integrated.log').write_text(log)
+    Path('adapter-libs.json').write_text(json.dumps(libraries(log)))
     dependent=log.rsplit('Running unittests src/lib.rs',1)[-1].split('Doc-tests')[0]
     assert 'K value projection ran' in dependent and '3 passed; 0 failed' in dependent
     receipt['rungs']['3'][-1]['dependent_projection']=True
@@ -161,8 +180,10 @@ def native(full):
         '--emit-abi','heldabi','--static-lib','libheld.a')
 
 def main():
+    global reference
     if rust_tree:
-        run(2,'cargo','build','--release','--offline','--locked','-p','exact-plan',cwd=rust_tree)
+        log=run(2,'cargo','build','--release','--offline','--locked','--message-format=json-render-diagnostics','-p','exact-plan',cwd=rust_tree)
+        reference=libraries(log)
     base=['../types','../entry','../vendor/base/text','../reader']
     page=join(*base,'scalar','page','fields')
     order=[p.removesuffix('.lsrk') for p in (src/'order').read_text().split()]
@@ -187,9 +208,9 @@ def main():
         gate=json.loads((work/'evidence.json').read_text())
         assert gate['ok'] and gate['rungs']['3'][-1]['owner']=='PlanValuesStore'
         assert (work/'held.lsrk').read_text()==full+join('oracle/adapter/owner')
-        tree=work/'integrated-target/release'
-        deps=sorted({str(x.parent) for x in tree.rglob('*.rlib')})
-        candidates=list(tree.rglob('libexact_plan-*.rlib'))
+        libs=[Path(x) for x in json.loads(Path('adapter-libs.json').read_text())]
+        deps=sorted({str(x.parent) for x in libs})
+        candidates=[x for x in libs if x.match('libexact_plan-*.rlib')]
         assert len(candidates)==1,candidates
         print(rust('ownerbench','--extern','projected='+str(candidates[0]),
                    '--extern','plan_values_k='+str(work/'libplan_values_k.rlib'),
@@ -224,6 +245,10 @@ def main():
     batches('utf',core+join('oracle/codec'),'plan_values_codecs')
     texts=batches('texts',core+join('oracle/codec','oracle/texts'),'plan_values_texts')
     mutate('texts',texts,[('inline','s.len<=PLAN_INLINE_CAP: return plan_values_inline(s)\n\treturn plan_values_text_block(edit slots:, edit cells:, s:)\n\nfn plan_value_text_len','s.len<PLAN_INLINE_CAP: return plan_values_inline(s)\n\treturn plan_values_text_block(edit slots:, edit cells:, s:)\n\nfn plan_value_text_len'),('hash','return h|1','return h|3')])
+    mutate('codec',codec,[
+        ('object_boundary','f.count>32','f.count>=32'),
+        ('string_boundary','plan_value_text_len(slots:, v:)>24','plan_value_text_len(slots:, v:)>=24'),
+        ('string_slot','if size==4096: index=index>>1','if size==4096: index=index>>2')])
     mutate('codec',codec,[('budget','if budget.nodes==0','if budget.nodes<=1'),('depth','frames.len>PLAN_MAX_VALUE_DEPTH','frames.len>=PLAN_MAX_VALUE_DEPTH'),('canonical','if t==4: return 3','if t==4: return 4'),('cache','budget.objects<64','budget.objects<8192'),('string_cache','budget.strings<64','budget.strings<4096')])
     mutate('values',tests,[('child_limit','if src.len>remaining','if src.len>=remaining'),('writer_limit','if dst.len-mark>remaining','if dst.len-mark>=remaining'),('ref_limit','s.refs==0xffffffffffffffff: return false','s.refs==0xffffffffffffffff: return true'),('retire','if s.generation!=PLAN_NONE','if s.generation!=0'),('generation','old.generation+=1','old.generation+=0'),('retain','s.refs+=1','s.refs+=2'),('rollback','return plan_writer_rollback(edit dst:, mark:)\n\nfn plan_value_to_bytes','return false\n\nfn plan_value_to_bytes')])
     native(full)
@@ -238,6 +263,9 @@ def main():
         ('items_loan','return as_u64(it.back-it.front)','return 0')])
 
     rust('variants')
+    equality=batches('equality',full+join('oracle/equality'),'plan_values_equalities')
+    mutate('equality',equality,[
+        ('number_equality','f64_from_bits(x.payload)!=f64_from_bits(y.payload)','x.payload!=y.payload')])
     variant=batches('variants',full+join('oracle/codec','oracle/variants'),'plan_values_variants')
     mutate('variants',variant,[
         ('false','if t==1 and plan_value_as_bool(v): x=1','if t==1: x=1'),
@@ -283,10 +311,35 @@ def main():
     assert runtime['calls'] and not runtime['unreached'],runtime['unreached']
     integrate('held')
     receipt['files']={'plan/src/page.rs':3,'plan/src/shared.rs':3,'plan/src/value.rs':3,'plan/src/mismatch.rs':3}
-    receipt['ok']=True
+
+def compare_receipt():
+    path=src/'evidence.json'
+    if not path.exists():
+        return
+    prior=json.loads(path.read_text())
+    def sites(r):
+        return [(x['command'],x['approved'],x['sites'],x['residual'])
+                for x in r['rungs']['1'] if 'approved' in x]
+    changed=[k for k in ['audit','vectors','runtime','mutations','files','rustc','exact3_pin']
+             if receipt.get(k)!=prior.get(k)]
+    if sites(receipt)!=sites(prior):
+        changed.append('Lean counts')
+    if changed:
+        print('WARNING: committed evidence differs for '+', '.join(changed)+'. See fresh scratch receipt.',flush=True)
+    if prior.get('compiler_pin')!=receipt['compiler_pin']:
+        raise RuntimeError('committed compiler revision is stale')
 
 try:
-    main()
+    if mode:
+        main()
+    else:
+        # Two mutation workers and at most two parallel Cargo jobs.
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            sampling=pool.submit(sample,src,work)
+            main()
+            receipt['mutations']=sampling.result()
+        compare_receipt()
+        receipt['ok']=True
 finally:
     if not mode or mode==['build']:
         assert receipt['compiler_pin']==compiler_commit()

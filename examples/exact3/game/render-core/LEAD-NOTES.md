@@ -1,6 +1,6 @@
 # Render core integration notes
 
-The lead owns schedule, storage and root files. The original sync
+The lead owns root files and takes open groups one at a time. See GROUPS.tsv for current assignments. The original sync
 group split at arrival.rs. Arrival owns the shelf model and readiness
 tests. Schedule includes post_baseline.rs and its three replayed cases.
 Sync owns the renderer, pose map and world transactions. See

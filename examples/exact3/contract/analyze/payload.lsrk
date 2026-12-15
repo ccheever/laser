@@ -2,17 +2,17 @@
 fn ca_payload(x: Slice[u8], i: u32, declaration: bool, edit d: Slice[u8], pos: u32) -> u32:
 	facets no_gc, fuel
 	let node=ca_parent(x:, i:)
-	let kind=ca_child(x:, i: ca_attr(x:, node:, key: b"type"))
-	if ca_in(x:, i:, names: b"change|input") and ca_is(x:, a: node, s: b"input") and ca_is(x:, a: kind, s: b"checkbox"):
+	let kind=ca_input_kind(x:, node:)
+	if ca_in(x:, i:, names: b"change|input") and ca_is(x:, a: node, s: b"input") and kind==1:
 		if declaration: return ca_text(edit d:, p: pos, s: b"checked: bool")
 		return ca_text(edit d:, p: pos, s: b"the checkbox's new `checked` (bool)")
-	if ca_in(x:, i:, names: b"change|input") and ca_is(x:, a: node, s: b"input") and ca_is(x:, a: kind, s: b"radio"):
+	if ca_in(x:, i:, names: b"change|input") and ca_is(x:, a: node, s: b"input") and kind==2:
 		if declaration: return ca_text(edit d:, p: pos, s: b"value: string")
 		return ca_text(edit d:, p: pos, s: b"the radio's `value` (string)")
-	if ca_in(x:, i:, names: b"change|input") and ca_is(x:, a: node, s: b"input") and ca_is(x:, a: kind, s: b"range"):
+	if ca_in(x:, i:, names: b"change|input") and ca_is(x:, a: node, s: b"input") and kind==3:
 		if declaration: return ca_text(edit d:, p: pos, s: b"value: number")
 		return ca_text(edit d:, p: pos, s: b"the range's new `value` (number)")
-	if ca_in(x:, i:, names: b"change|input") and ca_is(x:, a: node, s: b"input") and ca_is(x:, a: kind, s: b"file"):
+	if ca_in(x:, i:, names: b"change|input") and ca_is(x:, a: node, s: b"input") and kind==4:
 		if declaration: return ca_text(edit d:, p: pos, s: b"files: Picked[]")
 		return ca_text(edit d:, p: pos, s: b"the picked `files` (Picked[])")
 	if ca_in(x:, i:, names: b"change|input") and ca_is(x:, a: node, s: b"select"):

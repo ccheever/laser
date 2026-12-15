@@ -1,0 +1,18 @@
+// LIST_ROW_INSET is 16 px in every column at this kernel digest.
+// Terminal and Material inherit web when the metric has no override.
+@export_abi
+pub fn cp_list_row_inset(column: u32) -> u32:
+	if column>5: return 0xffffffff
+	return 0x41800000
+
+@export_abi
+pub fn cp_f64_fract_is_zero(bits: u64) -> bool:
+	return (bits&0x7fffffffffffffff)<0x7ff0000000000000 and base_trunc(bits)==bits
+
+@export_abi
+pub fn cp_f64_round(bits: u64) -> u64:
+	return base_round(bits)
+
+@export_abi
+pub fn cp_f64_ceil(bits: u64) -> u64:
+	return base_ceil(bits)

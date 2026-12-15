@@ -279,17 +279,22 @@ impl Lowerer<'_> {
     }
     pub(super) fn family_stacks(&mut self, e: &Expr) -> Result<Expr, LowerError> {
         let mut value = e.clone();
-        let mut bundled = None;
+        let mut candidates = vec![];
+        let mut spans = vec![];
         for x in arms(&mut value) {
             fold(x);
             if let Expr::Str(name, span) = x {
                 for member in members(name, *span, false)? {
-                    if lookup(&self.declared_fonts, &member).is_some() {
-                        bundled = Some(*span)
-                    }
+                    candidates.push(member);
+                    spans.push(*span);
                 }
             }
         }
+        let (names, ends) = packed(candidates.iter());
+        let (declared, labels) = packed(self.declared_fonts.keys());
+        let index = k::cl_assets_bundled_arm(names.as_bytes(), &ends, declared.as_bytes(), &labels)
+            .unwrap();
+        let bundled = spans.get(index as usize).copied();
         let mut dst = vec![0; 256];
         match k::cl_family_stacks(&projection(e), bundled.is_some(), &mut dst).unwrap() {
             0 => {}
@@ -320,36 +325,53 @@ impl Lowerer<'_> {
         for x in arms(e) {
             let Expr::Str(name, span) = x else { continue };
             let (cached, key) = self.entry(name, true);
-            let stack = if let Some(id) = cached {
-                id
+            let mut ids = vec![];
+            let mut list = vec![];
+            let names = if cached.is_none() {
+                members(name, *span, false)?
             } else {
-                let mut ids = vec![];
-                let mut list = vec![];
-                for member in members(name, *span, false)? {
-                    let (single, display) = self.entry(&member, false);
-                    let id = single.unwrap_or_else(|| {
-                        let family = self.b.font_family(&display, &[]);
-                        let id = self
-                            .b
-                            .font_stack(&[(StackMemberKind::Family, Some(family))]);
-                        self.font_stacks.insert(member, id);
-                        id
-                    });
-                    ids.push(id.0);
-                    let plan = self.b.plan();
-                    let m = plan.stack_member(plan.stack(id).members.iter().next().unwrap());
-                    list.push((m.kind, m.family));
-                }
-                if ids.is_empty() {
-                    continue;
-                }
-                let id = match k::cl_assets_stack_id(&ids).unwrap() {
-                    u32::MAX => self.b.font_stack(&list),
-                    v => StacksId(v),
-                };
-                self.font_stacks.insert(key, id);
-                id
+                vec![]
             };
+            let stack = loop {
+                let cmd = k::cl_assets_stack_step(
+                    cached.map_or(u32::MAX, |id| id.0),
+                    names.len() as u32,
+                    &ids,
+                )
+                .unwrap();
+                let arg = cmd as u32;
+                match cmd >> 32 {
+                    0 => break None,
+                    1 => break Some(StacksId(arg)),
+                    2 => {
+                        let member = &names[arg as usize];
+                        let (single, display) = self.entry(member, false);
+                        let id = single.unwrap_or_else(|| {
+                            let family = self.b.font_family(&display, &[]);
+                            let id = self
+                                .b
+                                .font_stack(&[(StackMemberKind::Family, Some(family))]);
+                            self.font_stacks.insert(member.clone(), id);
+                            id
+                        });
+                        ids.push(id.0);
+                        let plan = self.b.plan();
+                        let m = plan.stack_member(plan.stack(id).members.iter().next().unwrap());
+                        list.push((m.kind, m.family));
+                    }
+                    3 | 4 => {
+                        let id = if cmd >> 32 == 3 {
+                            StacksId(arg)
+                        } else {
+                            self.b.font_stack(&list)
+                        };
+                        self.font_stacks.insert(key, id);
+                        break Some(id);
+                    }
+                    _ => unreachable!(),
+                }
+            };
+            let Some(stack) = stack else { continue };
             *x = Expr::Number(stack.0 as f64, *span)
         }
         Ok(())

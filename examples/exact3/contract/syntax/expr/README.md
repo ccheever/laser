@@ -76,3 +76,8 @@ compiler, Lean checker, cache and Cargo environment from PORTING.md.
 The first benchmark is arrow lookahead over a fixed token stream.
 Compare alternating optimized runs with equal result counts, excluding
 tokenization and recording both time and backing storage.
+
+The initial slice builds look.lsrk. The other methods in the table
+describe the intended interface. The initial Rust oracle and packing
+scaffold use the line counts reported by
+`wc -l oracle/*.rs oracle/adapter/*.rs`. No adapter is installed yet.

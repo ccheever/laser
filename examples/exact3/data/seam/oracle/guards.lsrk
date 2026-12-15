@@ -474,3 +474,21 @@ fn seam_guard_template_limits() -> bool:
 	let bad: u64=18446744073709551615
 	if seam_fetch_template_write(tape: b"\x00\x00",mode: 0,edit stack: stack.as_mut_slice(),edit dst: buf.as_mut_slice())!=bad: return false
 	return seam_fetch_template_write(tape: b"\x05\x05\x07\x07",mode: 0,edit stack: stack.as_mut_slice(),edit dst: buf.as_mut_slice())==bad
+
+fn seam_guard_grant_columns() -> bool:
+	facets no_gc, fuel
+	var line: FixedArray[u8,256]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	var ends: FixedArray[u32,3]=fixed_new()
+	ends[0]=2
+	ends[1]=4
+	ends[2]=6
+	let n=seam_grants_list(spec: b"",items: b"aabbaa",ends: ends.as_slice(),mode: 1,edit line: line.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if n>256 or not gr_eq(a: dst.as_slice().take(n),b: b"net.fetch aa\x0anet.fetch bb"): return false
+	let m=seam_grants_list(spec: b" net.fetch aa ",items: b"aabbaa",ends: ends.as_slice(),mode: 2,edit line: line.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if m>256 or not gr_eq(a: dst.as_slice().take(m),b: b" net.fetch aa \x0anet.fetch bb"): return false
+	if seam_grants_policy(line: b"secret.keep x user-presence optional apple.orWatch",edit scratch: dst.as_mut_slice())!=57: return false
+	if seam_grants_word(line: b"env.launch FLAG",launch: true)!=47244640260: return false
+	let spec=b"process.spawn path:sh"
+	if seam_grants_spawn(spec:,scope: spec,program: b"path:sh",scoped: false,edit tmp: line.as_mut_slice(),edit request: dst.as_mut_slice())!=21: return false
+	return seam_grants_spawn(spec: b"",scope: spec,program: b"path:sh",scoped: true,edit tmp: line.as_mut_slice(),edit request: dst.as_mut_slice())==0

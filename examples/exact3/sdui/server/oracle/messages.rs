@@ -40,6 +40,19 @@ fn messages() {
         (6, r#"{"op":"cell","knd":"x"}"#),
         (16, r#"{"op":"done"}"#),
         (42, ""),
+        (50, r#"{"op":"cell"}"#),
+        (51, r#"{"op":"table","id":"t"}"#),
+        (52, r#"{"op":"row"}"#),
+        (54, r#"{"op":"node"}"#),
+        (55, r#"{"op":"table","id":"t","cols":[]}"#),
+        (56, r#"{"op":"table","id":"t","cols":[12]}"#),
+        (57, r#"{"op":"row","table":"missing"}"#),
+        (10, r#"{"op":"node","kind":"txet"}"#),
+        (10, r#"{"op":"cell","id":"x","kind":"numbrr"}"#),
+        (13, r#"{"op":"node","kind":"text","parent":"missing"}"#),
+        (15, r#"{"op":"node","kind":"kpi","fmt":"badd"}"#),
+        (17, r#"{"op":"node","kind":"select"}"#),
+        (53, r#"{"op":"row","table":"t"}"#),
     ]
     .into_iter()
     .enumerate()
@@ -47,16 +60,29 @@ fn messages() {
         let d = if status == 42 {
             dry_run_widget(raw).diagnostics.remove(0)
         } else {
-            JsonlCompiler::new().feed_line_checked(raw).unwrap_err()
+            let mut compiler = JsonlCompiler::new();
+            if status == 53 {
+                compiler
+                    .feed_line_checked(r#"{"op":"table","id":"t","cols":["v"]}"#)
+                    .unwrap();
+            }
+            compiler.feed_line_checked(raw).unwrap_err()
         };
         let b = |s: &str| bytes(s.as_bytes());
-        let key = if matches!(status, 5 | 6) {
+        let obj: serde_json::Value = serde_json::from_str(raw).unwrap_or_default();
+        let key = if matches!(status, 10 | 13 | 15 | 17 | 57) {
+            obj[&d.field].as_str().unwrap()
+        } else if matches!(status, 5 | 6) {
             d.field.as_str()
         } else {
             ""
         };
         let repair = d.fix.as_deref().unwrap_or("");
-        let hint = if matches!(status, 4 | 6) { repair } else { "" };
+        let hint = if matches!(status, 4 | 6 | 10 | 13 | 15 | 57) {
+            repair
+        } else {
+            ""
+        };
         test("message",i,format!("ss_check_message(status: {status},op: {},key: {},hint: {},code: {},field: {},msg: {},repair: {})",b(&d.op),b(key),b(hint),b(&d.code),b(&d.field),b(&d.message),b(repair)));
     }
 }

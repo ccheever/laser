@@ -78,3 +78,6 @@ the environment in PORTING.md, or `./check.sh bench` for paired timings.
 | struct `ForkRefused` (capability, bytes, budget) · impl Clone, Debug, Display, Eq, PartialEq, StructuralPartialEq | `GcForkRefused` | history | src/sim/types.rs#94 |
 | enum `Refused` &nbsp; Content (0), PressLimit (player, action), InputBeforeNow (at, now), RestoreConfirmed (checkpoint, confirmed), RestoreOtherHistory, RestoreOtherRecording, ConfirmAhead (through, now), DeliveryOtherHistory, Arguments (0) · impl Clone, Debug, Display, Eq, Error, PartialEq, StructuralPartialEq | `GcRefused` | history | src/sim/types.rs#114 |
 | `physics_baseline::run` | `gc_physics_baseline` | history | examples/physics_baseline.rs |
+
+The empty Scene runs in K, including its hash. The initial Rust vector
+harness is 12 lines. The example itself is read unchanged from the pin.

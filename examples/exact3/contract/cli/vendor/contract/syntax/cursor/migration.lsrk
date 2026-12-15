@@ -69,3 +69,138 @@ fn cs_p_method_edits(p: CsParser, tokens: Slice[u32], text: Slice[u8], start: u3
   edits[last+1]=0
   edits[last+2]=end
   return CsResult(status: CS_OK, value: n)
+
+// Three words per row hold line, column and the migration predicate.
+// Keep the input ID as the final key so equal spans retain insertion
+// order even when retired spellings make the refusal list unbounded.
+fn cs_p_before(rows: Slice[u32], a, b: u32) -> bool:
+  let i=a*3
+  let j=b*3
+  if rows[i]!=rows[j]: return rows[i]<rows[j]
+  if rows[i+1]!=rows[j+1]: return rows[i+1]<rows[j+1]
+  return a<b
+
+fn cs_p_sink(rows: Slice[u32], edit order: Slice[u32], start, count: u32) -> bool:
+  facets no_gc, fuel
+  var i=start
+  while i<count/2:
+    var child=2*i+1
+    if child+1<count and cs_p_before(rows:, a: order[child], b: order[child+1]): child+=1
+    if not cs_p_before(rows:, a: order[i], b: order[child]): break
+    let saved=order[i]
+    order[i]=order[child]
+    order[child]=saved
+    i=child
+  return true
+
+// File close sorts all refused declarations and members. Only the
+// subsequent lexical merge suppresses parser errors on a refused line.
+// An empty lexical prefix must preserve even an early-abort stream.
+fn cs_p_order_refusals(lexed: u32, arrange: bool, rows: Slice[u32], edit order: Slice[u32]) -> CsResult:
+  facets no_gc, fuel
+  let total=rows.len/3
+  let full=CsResult(status: CS_ERRORS_FULL, value: 0)
+  if rows.len%3!=0 or lexed>total: return full
+  var n: u32=0
+  var retired=false
+  for i in 0..<total:
+    let line=rows[i*3]
+    var suppress=false
+    if i>=lexed:
+      for j in 0..<lexed:
+        if line==rows[j*3]:
+          suppress=true
+          break
+    if suppress: continue
+    if n==order.len: return full
+    if rows[i*3+2]!=0: retired=true
+    order[n]=i
+    n+=1
+  if arrange:
+    var pos=n/2
+    while pos>0:
+      pos-=1
+      let built=cs_p_sink(rows:, edit order:, start: pos, count: n)
+    var end=n
+    while end>1:
+      end-=1
+      let saved=order[0]
+      order[0]=order[end]
+      order[end]=saved
+      let sorted=cs_p_sink(rows:, edit order:, start: 0, count: end)
+  if arrange and not retired and n>CS_MAX_REFUSALS: n=CS_MAX_REFUSALS
+  return CsResult(status: CS_OK, value: n)
+
+@export_abi
+pub fn cs_p_merge_refusals(lexed: u32, rows: Slice[u32], edit order: Slice[u32]) -> CsResult:
+  return cs_p_order_refusals(lexed:, arrange: lexed!=0, rows:, edit order:)
+
+@export_abi
+pub fn cs_p_file_refusals(rows: Slice[u32], edit order: Slice[u32]) -> CsResult:
+  return cs_p_order_refusals(lexed: 0, arrange: true, rows:, edit order:)
+
+// Source spans use byte columns. Rust str::get also requires a scalar
+// boundary, even for a range whose byte indices fit the source.
+fn cs_p_boundary(src: Slice[u8], i: u32) -> bool:
+  return i==src.len or (i<src.len and (src[i]<128 or src[i]>=192))
+
+// The caller keys the returned value by the attribute span. CS_NONE
+// with status zero skips an invalid range, as the Rust map builder does.
+// At most one LF separates lines, regardless of the original CRLF.
+fn cs_p_margin_value(edit p: CsParser, src: Slice[u8], edit lines: Slice[u32], start, end: CsSpan, edit at: CsSpan, edit dst: Slice[u8]) -> CsResult:
+  facets no_gc, fuel
+  let skip=CsResult(status: CS_OK, value: CS_NONE)
+  if not cs_p_lines(edit p:, src:, edit lines:): return CsResult(status: CS_STACK_FULL, value: 0)
+  if start.line==0 or end.line<start.line or end.line>p.lines: return skip
+  if start.col==0 or end.end_col==0: return skip
+  let first=start.line-1
+  let last=end.line-1
+  let left=lines[first*2]
+  let right=lines[last*2]
+  let width=lines[first*2+1]-left
+  if start.col-1>width or end.end_col-1>lines[last*2+1]-right: return skip
+  let lo=left+(start.col-1)
+  let hi=right+(end.end_col-1)
+  if hi<lo or not cs_p_boundary(src:, i: lo) or not cs_p_boundary(src:, i: hi): return skip
+  var pos: u32=0
+  let limit=end.line
+  for i in first..<limit:
+    var a=lines[i*2]
+    var b=lines[i*2+1]
+    if i==first:
+      a=lo
+    else:
+      if pos>=dst.len: return CsResult(status: CS_TEXT_FULL, value: 0)
+      dst[pos]=10
+      pos+=1
+    if i==last: b=hi
+    let rest=src.tail(a)
+    pos=cs_bytes(edit dst:, pos:, src: rest.take(b-a))
+    if pos==CS_NONE: return CsResult(status: CS_TEXT_FULL, value: 0)
+  at.line=start.line
+  at.col=start.col
+  at.end_col=end.end_col
+  if first!=last: at.end_col=width+1
+  at.source_id=start.source_id
+  at.expression=start.expression
+  return CsResult(status: CS_OK, value: pos)
+
+// Retired diagnostics and replacement edits publish together. Both
+// reference the keyword token. The edit keeps the replacement's text ID.
+fn cs_p_retired_view(edit p: CsParser, token, replacement_id: u32, replacement: Slice[u8], edit retired: Slice[u32], edit edits: Slice[u32], edit dst: Slice[u8]) -> CsResult:
+  if p.retired>=retired.len: return CsResult(status: CS_ERRORS_FULL, value: 0)
+  if p.edits>=edits.len/3: return CsResult(status: CS_TOKEN_FULL, value: 0)
+  var size: u32=0
+  if replacement.len==2 and cs_matches(data: replacement, pos: 0, word: b"if"):
+    size=cs_bytes(edit dst:, pos: 0, src: b"a view chooses with \x60if\x60: write \x60if <condition>:\x60, and \x60elif\x60 for \x60else when\x60")
+  else:
+    size=cs_bytes(edit dst:, pos: 0, src: b"a view repeats with \x60for\x60: write \x60for x in xs key=x.id\x60")
+  if size==CS_NONE: return CsResult(status: CS_TEXT_FULL, value: 0)
+  retired[p.retired]=token
+  let i=p.edits*3
+  edits[i]=token
+  edits[i+1]=token
+  edits[i+2]=replacement_id
+  p.retired=p.retired+1
+  p.edits=p.edits+1
+  return CsResult(status: CS_OK, value: size)

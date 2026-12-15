@@ -1,22 +1,22 @@
-file	sample	refused	equivalent	additional_replay_tests
-slots.lsrk	0	0	0	-
-scalar.lsrk	40	38	2	test_plan_values_scalar_limits
-page.lsrk	27	27	0	-
-fields.lsrk	40	40	0	test_plan_values_field_bounds
-shared.lsrk	40	40	0	test_plan_values_transfer
-text.lsrk	40	40	0	-
-value.lsrk	40	39	1	test_plan_values_cache_keys,test_plan_values_unique_and_failed_parent
-encode.lsrk	40	40	0	-
-shape.lsrk	40	39	1	test_plan_values_type_boundaries
-num_records.lsrk	0	0	0	-
-num_decimal.lsrk	40	37	3	-
-num_writer.lsrk	40	40	0	-
-num_digits.lsrk	40	38	2	-
-num_text.lsrk	40	39	1	-
-format.lsrk	40	40	0	test_plan_values_format_edges
-mismatch.lsrk	40	40	0	-
-page_debug.lsrk	40	40	0	test_plan_values_field_bounds,test_plan_values_page_debug_budget
-bridge.lsrk	40	40	0	-
-projections.lsrk	40	38	2	test_plan_values_transfer
-variants.lsrk	40	38	2	-
-oracle/adapter/owner.lsrk	2	2	0	-
+file	sample	refused	equivalent
+slots.lsrk	0	0	0
+scalar.lsrk	40	38	2
+page.lsrk	27	27	0
+fields.lsrk	40	40	0
+shared.lsrk	40	40	0
+text.lsrk	40	40	0
+value.lsrk	40	39	1
+encode.lsrk	40	40	0
+shape.lsrk	40	39	1
+num_records.lsrk	0	0	0
+num_decimal.lsrk	40	37	3
+num_writer.lsrk	40	40	0
+num_digits.lsrk	40	38	2
+num_text.lsrk	40	39	1
+format.lsrk	40	40	0
+mismatch.lsrk	40	40	0
+page_debug.lsrk	40	40	0
+bridge.lsrk	40	40	0
+projections.lsrk	40	38	2
+variants.lsrk	40	38	2
+oracle/adapter/owner.lsrk	2	2	0
