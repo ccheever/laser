@@ -201,3 +201,12 @@ overlay reuses Cargo's exact archive and targets binaries with
 one test per process, including child bootstrap calls. Compare
 each recorded call with the current source and library fingerprint.
 A case with no completed call stays visible in the audit.
+
+### Manifest encoding
+
+Use xtc_archive_json on the ordered map views after validation.
+Prepare the uncompressed member from the exact returned byte count.
+The live map and its physical storage stay with the caller. The K
+writer uses base_quote and base_digits and a private policy bridge
+to the original toolchain API component names. No shared row or
+vendor source was changed for this operation.

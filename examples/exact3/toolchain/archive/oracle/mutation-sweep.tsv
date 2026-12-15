@@ -59,3 +59,9 @@ archive/ustar.lsrk	19	1	not	(removed)	refused	6	if not xtc_tar_octal(edit dst: h
 archive/ustar.lsrk	37	1	name.len<=100	false	refused	7	if name.len<=100: return 0
 archive/ustar.lsrk	49	1	>=	>	SURVIVED	6	if n>=2 and name[n-1]==46 and name[n-2]==47: return n-2
 archive/ustar.lsrk	49	1	==	!=	refused	6	if n>=2 and name[n-1]==46 and name[n-2]==47: return n-2
+archive/wire.lsrk	27	1	>	>=	refused	6	if mid<as_u64(prev) or end<mid or end>as_u64(data.len): return 0
+archive/wire.lsrk	27	1	<	<=	refused	6	if mid<as_u64(prev) or end<mid or end>as_u64(data.len): return 0
+archive/wire.lsrk	28	1	i!=0	true	refused	6	if i!=0: p=xtc_put(edit dst:,at: p,s: b",")
+archive/wire.lsrk	51	1	or	and	refused	6	if component>=12 or items.len%4!=0 or parts.len%4!=0: return 0
+archive/wire.lsrk	63	1	p==0	true	refused	5	if p==0: return 0
+archive/wire.lsrk	67	1	or	and	SURVIVED	6	if n==0 or n>16: return 0

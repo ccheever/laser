@@ -205,3 +205,23 @@ still compresses the complete archive. The oracle compares complete
 outputs from the pinned append function, including alignment, the
 two final blocks and the error when truncation creates a parent
 component. The sampled equivalent edit is in mutation-survivors.tsv.
+
+## Manifest bytes
+
+Pass version and component ordinals, commit, target, then a byte loan
+and a u64 row loan for each map to `xtc_archive_json`. The file map
+comes first. The caller supplies sorted keys from the existing Rust
+BTreeMaps. A row contains the exclusive end of the key, the exclusive
+end of the hash, the size and the executable bit. Part rows have a
+zero final word. Empty output requests a conservative reservation
+including worst-case JSON escapes. A nonempty destination returns
+the exact length or zero on a malformed or short loan. Release any
+partial writes on zero. This interface assumes a validated manifest
+for packing and requires all byte and row loans to fit u32 lengths.
+
+K uses base_quote, base_digits and the toolchain API's component
+writer. It emits fields in declaration order, preserves the two map
+orders and commits no additional whitespace. Rust still decodes
+manifest bytes during extraction. The oracle compares typed values
+serialized by the pinned serde_json crate with the exact output
+bytes, including integer limits, separators and control characters.

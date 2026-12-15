@@ -22,6 +22,7 @@ mod generated;
 mod manifest;
 mod pin;
 mod tar_cases;
+mod wire;
 use exact_toolchain::{parts_for, Installed, AIRGAPPED_ORIGIN};
 use std::path::PathBuf;
 mod transaction;
@@ -250,6 +251,7 @@ fn fixed() {
     pin::fixed();
     extraction::fixed();
     tar_cases::fixed();
+    wire::fixed();
     for c in std::iter::once(Component::Core).chain(
         ALLOWED_PARTS
             .iter()

@@ -261,3 +261,53 @@ pub(crate) fn append_record(
     assert_eq!(n, emit(&mut tar[at..]));
     Ok(())
 }
+
+fn map_rows<'a>(
+    rows: impl Iterator<Item = (&'a String, &'a String, u64, bool)>,
+) -> (Vec<u8>, Vec<u64>) {
+    let mut data = Vec::new();
+    let mut fields = Vec::new();
+    for (key, hash, size, executable) in rows {
+        data.extend_from_slice(key.as_bytes());
+        fields.push(data.len() as u64);
+        data.extend_from_slice(hash.as_bytes());
+        fields.extend([data.len() as u64, size, u64::from(executable)]);
+    }
+    (data, fields)
+}
+
+pub(crate) fn encode(m: &crate::Manifest) -> Result<Vec<u8>> {
+    let (keys, items) = map_rows(
+        m.files
+            .iter()
+            .map(|(name, f)| (name, &f.sha256, f.bytes, f.executable)),
+    );
+    let (pins, parts) = map_rows(
+        m.parts
+            .iter()
+            .map(|(name, p)| (name, &p.sha256, p.archive_bytes, false)),
+    );
+    let emit = |dst: &mut [u8]| {
+        xtc::xtc_archive_json(
+            m.version,
+            m.component as u32,
+            m.commit.as_bytes(),
+            m.target.as_bytes(),
+            &keys,
+            &items,
+            &pins,
+            &parts,
+            dst,
+        )
+        .unwrap()
+    };
+    let capacity = emit(&mut []);
+    if capacity == 0 || capacity > u32::MAX as u64 {
+        return Err(Refusal::new("toolchain.io", "manifest exceeds byte loan"));
+    }
+    let mut out = vec![0; capacity as usize];
+    let n = emit(&mut out);
+    assert!(n > 0 && n <= capacity);
+    out.truncate(n as usize);
+    Ok(out)
+}

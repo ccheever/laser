@@ -1032,3 +1032,36 @@ The archive suite passed all 31 tests. Thirty reached K. The hourly
 retention test runs pack_test.py and never enters the Rust crate.
 It remains visible as an uncovered case. The Unix lookup helper
 supplied the PATH fixture. Windows staging remains untested.
+
+### Reproducing the manifest bytes
+
+The K writer now owns declaration order, field names, escaping,
+component names, numbers and both maps' output bytes. It consumes
+the ordered views of the original BTreeMaps. Rust retains physical
+storage and input JSON decoding. One input exposed an error in the
+harness. Python's string splitlines broke a valid JSON string at
+a Unicode separator. Splitting the UTF-8 bytes before decoding
+preserves the actual records. The failing replay on Wasm was a
+Lean cutpoint failure in the two loops that reconstruct u64 rows.
+Checking local counts against the fixed arrays resolved it. The
+reduced example is in the lane's BLOCKERS.md.
+
+All 94 new fixed serializations and a million generated manifests
+matched the original typed serde_json output. The archive total is
+1,518 fixed vectors plus the private suite, eleven million generated
+comparisons and 219 targeted refusals. The matched 91ed8193 build
+approved 3,035 sites and kept 1,435 checks. Each targeted failure
+matched its pinned observation. Of 66 samples, 64 were refused.
+The component writer's only outputs for ordinals 0 to 11 have four
+to thirteen bytes. Replacing the disjunction between the zero and
+oversize checks with a conjunction cannot change the outcome.
+The other equivalent edit is in the tar UTF-8 boundary.
+
+The joined overlay approved 5,240 sites and retained 2,526 checks.
+It passed the 96 crate tests and recorded 71,724 calls, including 72
+serializations and 254 tar calls, over 85 of 88 required functions.
+The original targets suite reached K in all eight cases. The archive
+suite reached K in 30 of 31 cases. The Linux archive hash remained
+unchanged. The stock CLI mismatch and the same three audit gaps are
+unresolved. The separate combined rerun of the earlier sources at
+17:59 UTC again passed 96 crate tests and failed the CLI fixture.

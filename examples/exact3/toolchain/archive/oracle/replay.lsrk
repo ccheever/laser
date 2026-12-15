@@ -79,6 +79,7 @@ pub fn test_xtc_archive_private() -> bool:
 	if xtc_archive_pins(component: 0,pins: b"",cuts: ends.as_slice(),sizes: slots.as_slice().take(0)): return false
 	if xtc_archive_pins(component: 0,pins: b"extra",cuts: ends.as_slice().take(0),sizes: slots.as_slice().take(0)): return false
 	if not xtc_test_tar_protocol(): return false
+	if not xtc_test_wire_protocol(): return false
 	if not xtc_test_unpack_protocol(): return false
 	if not xtc_test_pin_protocol(): return false
 	if not xtc_test_boot_protocol(): return false
@@ -321,3 +322,48 @@ fn xtc_test_tar_protocol() -> bool:
 	for i in 0..<1024:
 		if buf[i]!=0: return false
 	return buf[1024]==47
+
+fn xtc_test_wire(version,component: u32,commit,target,keys,items,pins,slots,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var files: FixedArray[u64,32]=fixed_new()
+	var parts: FixedArray[u64,32]=fixed_new()
+	let ni=items.len/8
+	let np=slots.len/8
+	if ni>32 or np>32: return false
+	for i in 0..<ni:
+		files[i]=items.read_u64_le(i*8)
+	for i in 0..<np:
+		parts[i]=slots.read_u64_le(i*8)
+	let a=files.as_slice().take(ni)
+	let b=parts.as_slice().take(np)
+	var buf: FixedArray[u8,4097]=fixed_new()
+	let n=expected.len
+	buf[n]=199
+	let need=xtc_archive_json(version:,component:,commit:,target:,keys:,items: a,pins:,parts: b,edit dst: buf.as_mut_slice().take_mut(0))
+	if need<as_u64(n): return false
+	let size=xtc_archive_json(version:,component:,commit:,target:,keys:,items: a,pins:,parts: b,edit dst: buf.as_mut_slice().take_mut(n))
+	if size!=as_u64(n) or buf[n]!=199 or not buf.as_slice().eq_at(0,expected): return false
+	return xtc_archive_json(version:,component:,commit:,target:,keys:,items: a,pins:,parts: b,edit dst: buf.as_mut_slice().take_mut(n-1))==0
+
+fn xtc_test_wire_protocol() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u64,8]=fixed_new()
+	var buf: FixedArray[u8,256]=fixed_new()
+	if xtc_archive_json(version: 2,component: 12,commit: b"",target: b"",keys: b"",items: words.as_slice(),pins: b"",parts: words.as_slice(),edit dst: buf.as_mut_slice().take_mut(0))!=0: return false
+	if xtc_archive_json(version: 2,component: 0,commit: b"",target: b"",keys: b"",items: words.as_slice().take(1),pins: b"",parts: words.as_slice(),edit dst: buf.as_mut_slice().take_mut(0))!=0: return false
+	if xtc_archive_json(version: 2,component: 0,commit: b"",target: b"",keys: b"",items: words.as_slice(),pins: b"",parts: words.as_slice().take(3),edit dst: buf.as_mut_slice().take_mut(0))!=0: return false
+	if xtc_archive_json(version: 2,component: 12,commit: b"",target: b"",keys: b"",items: words.as_slice(),pins: b"",parts: words.as_slice(),edit dst: buf.as_mut_slice())!=0: return false
+	if xtc_archive_json(version: 2,component: 0,commit: b"",target: b"",keys: b"",items: words.as_slice().take(1),pins: b"",parts: words.as_slice(),edit dst: buf.as_mut_slice())!=0: return false
+	if xtc_archive_json(version: 2,component: 0,commit: b"",target: b"",keys: b"",items: words.as_slice(),pins: b"",parts: words.as_slice().take(3),edit dst: buf.as_mut_slice())!=0: return false
+	if xtc_wire_map(edit dst: buf.as_mut_slice(),start: 1,data: b"x",rows: words.as_slice(),files: true)!=0: return false
+	words[0]=1
+	if xtc_wire_map(edit dst: buf.as_mut_slice(),start: 1,data: b"x",rows: words.as_slice(),files: true)!=0: return false
+	words[1]=2
+	if xtc_wire_map(edit dst: buf.as_mut_slice(),start: 1,data: b"x",rows: words.as_slice(),files: true)!=0: return false
+	words[1]=1
+	if xtc_wire_map(edit dst: buf.as_mut_slice(),start: 1,data: b"x",rows: words.as_slice(),files: true)!=0: return false
+	words[3]=2
+	if xtc_wire_map(edit dst: buf.as_mut_slice(),start: 1,data: b"x",rows: words.as_slice().take(4),files: true)!=0: return false
+	words[3]=1
+	if xtc_wire_map(edit dst: buf.as_mut_slice(),start: 1,data: b"x",rows: words.as_slice().take(4),files: false)!=0: return false
+	return xtc_wire_string(edit dst: buf.as_mut_slice(),at: 0,s: b"\xff")==257

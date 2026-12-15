@@ -30,6 +30,8 @@ def install_archive(base,replace):
     code=code.replace('let mut tar = tar::Builder::new(Vec::new());','let mut tar = Vec::new();')
     code=code.replace('let raw = tar.into_inner().map_err(io)?;',
         'crate::xtc_archive::append_record(&mut tar,"",&[],false,true)?;\n    let raw = tar;')
+    assert code.count("serde_json::to_vec(&manifest).map_err(io)?")==1
+    code=code.replace("serde_json::to_vec(&manifest).map_err(io)?","crate::xtc_archive::encode(&manifest)?")
     assert 'tar::Builder' not in code and 'tar.into_inner' not in code
     lib.write_text(code+'\nmod xtc_archive;\nmod xtc_participants;\nmod xtc_unpack;\n')
     parts=src/'parts.rs'

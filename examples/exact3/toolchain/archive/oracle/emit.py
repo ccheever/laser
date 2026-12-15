@@ -14,6 +14,22 @@ def check_case(row):
     if k=='entry':
         c,t,value=args
         return f'return xtc_test_entry(c: {c},target: {lit(t)},expected: {lit(value)})'
+    if k=='wire':
+        import struct
+        v,c,commit,target,files,parts,expected=args
+        def loan(rows):
+            data=bytearray()
+            meta=bytearray()
+            for k,h,size,mode in rows:
+                data.extend(k.encode())
+                mid=len(data)
+                data.extend(h.encode())
+                meta.extend(struct.pack('<4Q',mid,len(data),size,int(mode)))
+            return lit(data),lit(meta)
+        keys,items=loan(files)
+        pins,slots=loan(parts)
+        return (f'return xtc_test_wire(version: {v},component: {c},commit: {lit(commit)},target: {lit(target)},'
+                f'keys: {keys},items: {items},pins: {pins},slots: {slots},expected: {lit(expected)})')
     if k in ('tar','tar_error'):
         if k=='tar_error':
             return f'return xtc_test_tar(name: {lit(args[0])},data: b"",exec: false,refused: true,expected: {lit(args[1])})'
