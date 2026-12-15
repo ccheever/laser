@@ -450,14 +450,14 @@ The first version missed a second edit marker (LSR0105). An 8448-byte
 test frame tripped the size audit. Reducing the nodes to 768 words keeps
 it below the limit. All 25 new rows pass and three changes are rejected.
 
-## Mutation audit and rerun
+## Earlier mutation audit and rerun
 
 The full suite consumes oracle/mutations.tsv. Each old expression must
 have exactly one match in the production join. A failed compile cannot
 pass this check. Each mutant must fail its named K batch. The regenerated
 stock vectors must also equal the committed bytes before testing.
 
-The separate [kmutate sample](oracle/independent.tsv) has 44 refusals
+The separate [kmutate sample](oracle/independent-pilot.tsv) has 44 refusals
 across the 15 implementation files. The types file contains records only.
 Each command used the default seed and one worker. To repeat on one file
 in a sourced lane, set FILE to its relative path and use
@@ -477,7 +477,7 @@ The last keeps a record at the new start and drops a checkpoint there.
 All received checks. Reseeding after the recorder edit exposed the rolling
 case. Explicit controls in the regular suite preserve the earlier cases.
 
-The current build uses the shared game/data and game/core files listed in
+That build used the shared game/data and game/core files listed in
 modules at ff3c572c6 and the unchanged four base 003 files (identical in
 004). The earlier local event wire implementation is gone. The save
 prefix test in gr_structure and the comparison of projected save metadata
@@ -516,3 +516,109 @@ workload. Five more executions of the paired binary under GNU time with
 format %M peaked at 3152, 3012, 2960, 3164 and 3024 KiB (median 3024).
 These are whole-process values for both arms. Scheduling changed during
 the run and neither time nor memory isolates replay of a full game.
+
+## First integrated results at 378c10b8
+
+The pinned Rust 1.100.1 harness produced 1,591 rows in 55 families.
+All 67 batches passed the three native arms and Node Wasm. The 100
+targeted changes each failed their named test. Native64 and wasm32 each
+had 1,416 Lean-approved sites and 822 residual sites. The standalone
+build returned the same totals with RUST_TREE pointing to an absent
+directory. The largest audited production array frame was 1,920 bytes
+and the largest test frame was 8,064 bytes.
+
+Release passed 101 replay and 61 scenario tests, debug 147 and 68.
+The separate two-contact library passed 99, including the additional
+input case. These totals overlap across builds. The nine example exports
+also matched on ten cases, legacy playback and growth and starting limits.
+The integration used the same K library for the two-contact follow-up.
+The follow-up and trace aggregation were run separately on the full
+run's output directory while adding them to check.sh.
+
+140 of 142 distinct named cases under tests/ reached a replay K operation
+beyond gr_fault. The two exceptions were the idle core input log in fix2
+and the synthetic wrong Fragment in refusals. These files remain uncredited
+as whole rows. Three supporting Rust files contain no standalone cases.
+Fourteen test files exercised the mixed library in every named case.
+The trace does not establish that every internal effect ran in K, nor
+that all recorded cases have standalone portable vectors.
+
+Nine implemented units and the 14 test rows have integrated evidence.
+The six partial owners remain at rung 2. The integrated example uses
+the original library for example effects. The other suites use the
+overlay with 21 byte-identical test and fixture files. K owns the
+replaced operations. The remaining typed projection, game construction
+and world storage mean that this is still a mixed crate.
+
+## Provider refresh at d45a2a5d3
+
+The shared core queue now exposes recording lease transitions. The
+recorder uses its park and resume decisions, including idempotent calls.
+The real guard retains its generation. The replay call observes only the
+action from the K helper. The copied provider does not open a capsule
+recording or manage a simulator lifetime. In the capsule, the shared
+development gate now rejects reserved topics before save inspection.
+The K cursor requests the starting save first and then every checkpoint.
+Rust still lends the typed graph and performs the opaque inspection.
+
+The event fingerprints for InputKind, PointerPhase and ContactSlot now
+live in K, including the additional contact variant. The constants came
+from the pinned Printed implementations. Thirteen stock rows include
+the tags immediately outside the two default tables. The alternate
+build exercises the contact declarations. Shape encoding omits the
+original variant names, so the bridge still projects label loans.
+The root exposes the nine protocol constants through gr_limit, compared
+with the public Rust reexports. Unavailable world APIs still prevent a
+complete root facade.
+
+A panic may leave a changed clock. gr_recovery chooses the latch,
+checkpoint reopen and attempted-tick refusal using the completion flags
+without reading that clock. The host catches the panic and performs
+the requested reopen. The same policy handles the final pending step.
+
+Both rollback maps now use the unchanged game/data AVL implementation.
+Each six-word node stores a tick and a stable object index. When an erase
+moves a successor, the slot of the removed object follows the free link
+of the vacated node. The successor keeps its own object. A full tree
+requests capacity before publishing a new entry. A replacement at
+capacity requires no growth. K decides which expired or speculative
+handle to retire next. The host supplies word storage and a vector of
+optional typed loans for each directory. It still owns the actual
+checkpoints, frames and game. The retained index test fills a three-node
+tree, replaces its root, removes a two-child key, reuses the slot and
+checks all three retirement boundaries. Both slot and boundary mutations
+failed in that batch.
+
+## Portability and independent mutations
+
+The four base files match snapshot 005. Replay uses the shared
+whitespace predicate, verified for every Unicode scalar against the
+running toolchain. No case folding or platform transcendental functions
+are needed. Type 9 and 10 parsed NaNs compare by class, with explicit
+payload and infinity controls. The Rust vector writer normalizes only
+those expected NaNs. Other values, including the two zeros, keep their
+bits. No existing vector was removed.
+
+The first 360 default-seed trials left 55 survivors. The replay tests now
+observe malformed field widths and order, private charge and capacity
+decisions, exact record bounds, invalid labels and unsigned fields,
+claim storage requests, tiny output buffers, inactive probing and example
+limits. Checking only a policy refusal missed an unexpected store on an
+unclaimed update. Observing the request and argument length rejected it.
+In the [rerun](oracle/independent.tsv), 356 changes were rejected. Four
+[equivalent changes](mutation-survivors.tsv) survived. No timeout was
+counted. These are 40 trials per completed implementation file. The tool
+accepts any unsuccessful process as a rejection. The regular three-arm
+mutation suite instead requires an assertion failure in the intended
+batch. Neither sample exhausts all possible edits.
+
+Cargo reports the artifacts used for each build as JSON. Parsing combined
+output initially raised JSONDecodeError on the progress line. Keeping
+diagnostics separate fixed the problem. A focused text test failed with
+LSR0002, expected binding name, found out. Renaming the buffer fixed it.
+The declaration audit caught a duplicate gr_check_limit before the new
+constant rows ran. Their separate family is publiclimit. A supplemental
+rustc metadata trial with release libraries reported E0432 and E0433 for
+exact_game_drift and E0599 for debug input_log_usage. Linking the debug
+test dependencies together fixed that trial. The full integration runs
+through Cargo with the pinned lock file.

@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-layout/grid/src/geometry.rs,992,src,partial,2,shared.lsrk geometry/axes.lsrk geometry/limits.lsrk geometry/box.lsrk geometry/item.lsrk geometry/natural.lsrk geometry/style.lsrk vendor/layout/api/core/types.lsrk vendor/layout/unit/lib.lsrk vendor/layout/api/lengths/resolve.lsrk vendor/layout/api/lengths/style_forms.lsrk vendor/layout/api/views/scroll.lsrk,Fourteen helpers integrated. Sizing and bounded tree walk replayed with borrowed API inputs. Rust still drives constructors and traversal.
+layout/grid/src/geometry.rs,992,src,partial,2,shared.lsrk geometry/axes.lsrk geometry/limits.lsrk geometry/box.lsrk geometry/item.lsrk geometry/natural.lsrk geometry/style.lsrk vendor/layout/api/core/types.lsrk vendor/layout/unit/lib.lsrk vendor/layout/api/lengths/resolve.lsrk vendor/layout/api/lengths/style_forms.lsrk vendor/layout/api/views/scroll.lsrk,Seventeen helpers integrated including fit width and stretch. Sizing and bounded tree walk replayed with borrowed API inputs. Rust still drives constructors and traversal.
 layout/grid/src/lanes.rs,1232,src,untouched,0,,lanes group. Rust owns all behavior.
 layout/grid/src/lanes/incremental.rs,1295,src,untouched,0,,lane_updates group. Rust owns all behavior.
 layout/grid/src/lib.rs,1423,src,untouched,0,,frame group. Rust owns all behavior.

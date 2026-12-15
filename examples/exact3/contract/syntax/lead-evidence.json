@@ -1,0 +1,155 @@
+{
+  "scope": "Sixth merge. Corrected standalone join and isolated group reruns. The original combined command failed in tree capture.",
+  "merge": "d45a2a5d3",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "standalone": {
+    "command": "./check.sh build",
+    "module_sha256": "1ee353e44961d0a2ed149df93093ca2f32d6bc6cd6fd43b997006dce048d9842",
+    "sources": [
+      "vendor/base/fields.lsrk",
+      "vendor/base/text.lsrk",
+      "vendor/base/radix.lsrk",
+      "vendor/base/number.lsrk",
+      "shared.lsrk",
+      "lex/grammar_table.lsrk",
+      "lex/text.lsrk",
+      "lex/lib.lsrk",
+      "lex/debug_ranges.lsrk",
+      "lex/type_display.lsrk",
+      "lex/lex_raw.lsrk",
+      "lex/literals.lsrk",
+      "lex/rows.lsrk",
+      "lex/cook.lsrk",
+      "lex/lexer.lsrk",
+      "lex/queries.lsrk",
+      "tree/state.lsrk",
+      "tree/spelling.lsrk",
+      "tree/schema.lsrk",
+      "tree/store.lsrk",
+      "tree/controls.lsrk",
+      "members/tool.lsrk",
+      "members/idioms.lsrk",
+      "members/test_steps.lsrk",
+      "members/params.lsrk",
+      "members/anatomy.lsrk",
+      "members/members.lsrk",
+      "members/payload.lsrk",
+      "walk/binds.lsrk",
+      "cursor/parser.lsrk",
+      "cursor/blocks.lsrk",
+      "cursor/declarations.lsrk",
+      "cursor/names.lsrk",
+      "cursor/cst_build.lsrk",
+      "cursor/cst.lsrk",
+      "cursor/migration.lsrk",
+      "cursor/resolution.lsrk"
+    ],
+    "approved": 1651,
+    "sites": 2834,
+    "residual": 1183,
+    "targets": [
+      "native64",
+      "wasm32"
+    ]
+  },
+  "tree": {
+    "scope": "tree",
+    "compiler_sha256": "d8c911b22d5a7ea2a6d8d7197db041f5b35aeaa6051439f45d4c5231b563f1f4",
+    "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+    "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+    "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "module_sha256": "c0416b426d2a33252cd2341a862b3bbaba7a0af8c71762a067d00836efc45eda",
+    "tests_sha256": "a7844c3a88256741c1fa813de65fb75b213ff60b1b37c83691e9174f0b90086d",
+    "rungs": {
+      "3": {
+        "commands": [
+          "python3 oracle/adapter/install.py",
+          "cargo test --offline --locked -p contract-syntax -p contract-validate"
+        ],
+        "contract-syntax": 167,
+        "contract-validate": 1
+      },
+      "1": {
+        "commands": [
+          "laser verify joined.lsrk --lean --target=native64",
+          "laser build joined.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libtree.a",
+          "laser build joined.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_state_of",
+          "node oracle/wasm.js"
+        ],
+        "sites": 1375,
+        "approved": 789,
+        "residual": 586,
+        "wasm_queries": 4
+      },
+      "2": {
+        "commands": [
+          "cargo test --offline --locked -p contract-syntax",
+          "cargo build --offline --locked --release -p contract-syntax",
+          "./vectors",
+          "cmp vectors.lsrk oracle/vectors.lsrk",
+          "laser test checks.lsrk",
+          "python3 oracle/mutations.py"
+        ],
+        "harvest_tests": 167,
+        "calls": 749,
+        "unique": 41,
+        "vectors": 424,
+        "parity_tests": 21,
+        "rejected": [
+          "store",
+          "control",
+          "arms",
+          "text",
+          "part",
+          "state",
+          "spelling",
+          "suggest"
+        ]
+      }
+    }
+  },
+  "members": {
+    "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "laser_sha256": "d8c911b22d5a7ea2a6d8d7197db041f5b35aeaa6051439f45d4c5231b563f1f4",
+    "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "module": "163d5caf91502372f58bc0e8db82d1c4a802c7ba56ba69e647b748240dfc91b6",
+    "vectors": "4380f626e464adafdf463f7d1c7b41c1b3adada4e413b91339d4a304a9bb1869",
+    "build": {
+      "command": "./check.sh build",
+      "targets": [
+        "native64",
+        "wasm32"
+      ],
+      "lean_approved": 955,
+      "residual": 558
+    },
+    "replay": {
+      "command": "./check.sh (laser test cases.lsrk)",
+      "tests": 9,
+      "vectors": 8
+    }
+  },
+  "walk": {
+    "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "lean": [
+      "  LEAN CHECKED (76.38 ms, 0/5 sites Lean-certified, fail-closed mask applied)"
+    ],
+    "rung1": [
+      "laser verify walk.lsrk --lean --target=native64",
+      "laser build walk.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libwalk.a",
+      "laser build walk.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_binds_is_empty"
+    ],
+    "differential": {
+      "command": "laser test cases.lsrk",
+      "observations": 39,
+      "output": "3-arm parity test cases.lsrk: 1/1 passed (Native -O3 == ASan/UBSan == Pilot) in 461.44 ms\n"
+    }
+  }
+}

@@ -68,6 +68,18 @@ fn geometry() {
     println!("{bounds} caller-built bounds and {maps} viewport mappings matched");
 }
 
+// Distances between representable values, keeping the two signed zeros distinct.
+fn ordered(x: u32) -> u32 {
+    if x >> 31 != 0 { !x } else { x ^ (1 << 31) }
+}
+fn distance(a: &[u32], b: &[u32]) -> u32 {
+    assert_eq!(a.len(), b.len());
+    a.iter()
+        .zip(b)
+        .map(|(&x, &y)| ordered(x).abs_diff(ordered(y)))
+        .max()
+        .unwrap_or(0)
+}
 fn arcs() {
     let mut seed = 0x535647_u32;
     let mut next = |n: u32| {
@@ -75,6 +87,7 @@ fn arcs() {
         ((u64::from(seed) * u64::from(n)) >> 32) as i32
     };
     let (mut counts, mut coordinates) = (0, 0);
+    let (mut host_counts, mut host_coords, mut max_ulp) = (0, 0, 0);
     for _ in 0..1_000_000 {
         let s = format!(
             "M{} {} A{} {} {} {} {} {} {}",
@@ -90,27 +103,91 @@ fn arcs() {
         );
         let (want, ends) = r::parse_d_commands(&s);
         let (got, marks) = path::parse_d_commands(&s);
+        let (host, host_ends) = platform_svg::parse_d_commands(&s);
+        let actual = r::Path(
+            got.0
+                .iter()
+                .map(|seg| match *seg {
+                    path::Seg::Move(a, b) => r::Seg::Move(a, b),
+                    path::Seg::Cubic(a, b, c, d, x, y) => r::Seg::Cubic(a, b, c, d, x, y),
+                    _ => panic!("unexpected segment {s} {seg:?}"),
+                })
+                .collect(),
+        );
+        let raw = rows::segments(&actual);
         if ends != marks || want.0.len() != got.0.len() {
             counts += 1;
+        } else if rows::segments(&want) != raw {
+            coordinates += 1;
+        }
+        if host_ends != marks || host.0.len() != got.0.len() {
+            host_counts += 1;
         } else {
-            let convert = |seg: &path::Seg| match *seg {
-                path::Seg::Move(a, b) => r::Seg::Move(a, b),
-                path::Seg::Cubic(a, b, c, d, x, y) => r::Seg::Cubic(a, b, c, d, x, y),
-                _ => panic!("unexpected segment {s} {seg:?}"),
-            };
-            let actual = r::Path(got.0.iter().map(convert).collect());
-            if rows::segments(&want) != rows::segments(&actual) {
-                coordinates += 1;
-            }
+            let host = r::Path(
+                host.0
+                    .iter()
+                    .map(|seg| match *seg {
+                        platform_svg::Seg::Move(a, b) => r::Seg::Move(a, b),
+                        platform_svg::Seg::Cubic(a, b, c, d, x, y) => {
+                            r::Seg::Cubic(a, b, c, d, x, y)
+                        }
+                        _ => panic!("unexpected platform segment {s} {seg:?}"),
+                    })
+                    .collect(),
+            );
+            let ulp = distance(&raw, &rows::segments(&host));
+            max_ulp = max_ulp.max(ulp);
+            host_coords += usize::from(ulp != 0);
         }
     }
+    println!(
+        "platform arcs: {host_counts} count, {host_coords} coordinate differences, {max_ulp} max ulp"
+    );
     println!("1000000 adapted arcs: {counts} count, {coordinates} coordinate differences");
     if counts + coordinates > 0 {
         std::process::exit(1);
     }
 }
 
+fn transforms() {
+    let mut seed = 0x535647u32;
+    let mut stats = [(0, 0); 2];
+    let mut n = 0;
+    for i in 0..100_002 {
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        let x = f32::from_bits(match i {
+            0 => 0x7ec5af4f,
+            1 => 0xfec5af4f,
+            _ => seed,
+        });
+        if !x.is_finite() {
+            continue;
+        }
+        n += 1;
+        for (j, (got, want, host)) in [
+            (transform::rotate(x), r::rotate(x), platform_svg::rotate(x)),
+            (
+                transform::TransformFn::Skew(x, -x).matrix(),
+                r::TransformFn::Skew(x, -x).matrix(),
+                platform_svg::TransformFn::Skew(x, -x).matrix(),
+            ),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            assert_eq!(got.map(bits), want.map(bits), "{x} function {j}");
+            let ulp = distance(&got.map(bits), &host.map(bits));
+            stats[j].0 += usize::from(ulp != 0);
+            stats[j].1 = stats[j].1.max(ulp);
+        }
+    }
+    for (name, (different, ulp)) in ["rotate", "skew"].into_iter().zip(stats) {
+        println!("{name}: {n} matched libm, platform {different} differ, {ulp} max ulp");
+    }
+}
+
 fn main() {
+    transforms();
     geometry();
     arcs();
 }

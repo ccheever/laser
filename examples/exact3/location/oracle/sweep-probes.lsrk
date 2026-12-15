@@ -1,0 +1,28 @@
+// Private fault injection for kmutate only. A synthetic length exercises
+// overflow before a byte is read. No multi-gigabyte array is required.
+pub fn test_loc_sweep_query_reject() -> bool:
+  facets no_gc, fuel
+  var a: FixedArray[u32, 96]=fixed_new()
+  a[0]=32
+  let key=loc_buf(edit a: a.as_mut_slice(), n: 0)
+  let query=loc_list(edit a: a.as_mut_slice())
+  let _=loc_push(edit a: a.as_mut_slice(), xs: query, k: key, v: 0)
+  a[key]=1431655765
+  return loc_join_query(edit a: a.as_mut_slice(), path: 0, query: query)==0 and a[1]==1
+
+pub fn test_loc_sweep_query_refusal() -> bool:
+  facets no_gc, fuel
+  var a: FixedArray[u32, 256]=fixed_new()
+  a[0]=32
+  let s=loc_lit(edit a: a.as_mut_slice(), b: b"/#")
+  return loc_web_entry_query(edit a: a.as_mut_slice(), s: s, declared: 0)==0 and a[2]==2
+
+pub fn test_loc_sweep_static_rank() -> bool:
+  facets no_gc, fuel
+  var a: FixedArray[u32, 1024]=fixed_new()
+  a[0]=32
+  let rows=loc_table(edit a: a.as_mut_slice(), config: b"r|/:id|id:0:1|M|||||0|+ok")
+  let row=loc_val(a: a.as_slice(), e: a[rows])
+  let bad=loc_lit(edit a: a.as_mut_slice(), b: b"/.")
+  let segs=loc_parts(edit a: a.as_mut_slice(), s: bad)
+  return row!=0 and a[2]==0 and loc_rank(a: a.as_slice(), row: row, segs: segs)==1

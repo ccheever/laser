@@ -12,6 +12,7 @@ changes={
     "skip bounds": ("if not skip_bounds:", "if skip_bounds:"),
     "zero minimum": ("and not lb_zero_px(low)", "and lb_zero_px(low)"),
     "minimum": ("a.minimum=min_res.value.raw", "a.minimum=0"),
+    "size error": ("if not r.ok:\n\t\ta.diagnostic=r.diagnostic", "if false:\n\t\ta.diagnostic=r.diagnostic"),
     "maximum": ("a.maximum=max_res.value.raw", "a.maximum=0"),
     "size ignored": ("if skip or l.tag", "if not skip or l.tag"),
     "stretch": ('basis.raw, b: a), b: b', 'basis.raw, b: a), b: 0'),

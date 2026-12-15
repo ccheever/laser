@@ -1,0 +1,40 @@
+"""Bridge Rust typed allocation, borrow guards and release callbacks."""
+from pathlib import Path
+
+here = Path(__file__).resolve().parent
+
+
+def write_bridge(source):
+    start = source.index('        let slots = schema')
+    end = source.index('        Resources {', start)
+    source = source[:start] + (here / 'directory.rs').read_text() + source[end:]
+    start = source.index('        exact_game_store::listed_slot(')
+    end = source.index('\n    }', start)
+    source = source[:start] + (here / 'lookup.rs').read_text().rstrip() + source[end:]
+    start = source.index('        let held = self.value.replace(value)')
+    end = source.index('\n    }', start)
+    source = source[:start] + (here / 'exchange.rs').read_text().rstrip() + source[end:]
+    start = source.index('        if !self.written {')
+    end = source.index('        let value = Rc::get_mut(value).expect(', start)
+    source = source[:start] + (here / 'touch.rs').read_text() + source[end:]
+    for old, new in [
+        ('Fault, ListId, Revision', 'Fault, Revision'),
+        ('bases: Vec<(ListId, u32)>,', 'bases: Vec<u64>,'),
+        ('bases: schema.resource_bases.clone(),', 'bases,'),
+        ('    mark: Cell<u64>,\n    hash: Cell<Option<u64>>,',
+         '    stamp: Cell<crate::gc::GcResourceStamp>,'),
+        ('slot.hash.set(Some(value.digest));', 'slot.cache(value.digest);'),
+        ('let memo = slot.hash.get();', 'let memo = slot.memo();'),
+        ('self.slots[slot].mark.get() > since.0',
+         'crate::gc::gc_resource_marked(self.slots[slot].stamp.get().revision, since.0).unwrap()'),
+        ('            .hash\n            .get()\n            .expect("sealed content has a digest")',
+         '            .memo()\n            .expect("sealed content has a digest")'),
+        ('let cell = &self.slots[slot].hash;', 'let cell = &self.slots[slot];'),
+        ('let memo = cell.get();', 'let memo = cell.memo();'),
+        ('cell.set(Some(result.digest));', 'cell.cache(result.digest);'),
+        ('            slot.mark.set(write[1]);\n            slot.hash.set((write[2] != 0).then_some(write[3]));',
+         '            slot.stamp.set(crate::gc::gc_resource_stamp(write[1], write[2] != 0, write[3]).unwrap());'),
+    ]:
+        assert source.count(old) == 1, old
+        source = source.replace(old, new)
+    return source

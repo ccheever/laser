@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 engine/core-engine/src/carried.rs,1389,src,partial,2,video.lsrk carried.lsrk controls.lsrk effects.lsrk projection.lsrk markdown.lsrk sides.lsrk,Readers and pools supplied externally. K computes candidate rows on slices. Partial adapter and differential coverage
 engine/core-engine/src/carried/video_tests.rs,21,test,replayed,2,video.lsrk,original case and 128 seeded rows
-engine/core-engine/src/publication_helpers.rs,176,src,partial,2,publication_helpers.lsrk,keys flags extent faults and removal order. Declaration resolution is external
+engine/core-engine/src/publication_helpers.rs,176,src,complete,2,publication_helpers.lsrk,K drives cache requests and header traversal and all keyed edits. Classification belongs to projection.
 engine/core-engine/src/sites.rs,191,src,complete,2,sites.lsrk,XST validation and file interning with base 004

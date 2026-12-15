@@ -1,0 +1,113 @@
+const CL_PARAMS_PREFIX: Slice[u8]=b"param."
+const CL_PARAMS_LINE: u32=536870912
+
+fn cl_params_file_hash(file: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var h: u32=0x811c9dc5
+  for i in 0..<file.len:
+    h=(h^as_u32(file[i]))*%0x01000193
+  return h
+
+// Zero means the separator is absent. Otherwise return the suffix start.
+fn cl_params_after(s: Slice[u8], sep: u8) -> u32:
+  facets no_gc, fuel
+  var i=s.len
+  while i>0:
+    if s[i-1]==sep: return i
+    i=i-1
+  return 0
+
+@export_abi
+pub fn cl_params_token_name(identity, param: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(identity) or not cl_text(param): return CL_NONE
+  let start=cl_params_after(s: identity, sep: 35)
+  var end: u32=0
+  if start!=0: end=start-1
+  let h=cl_params_file_hash(identity.take(end))
+  var n=cl_put(edit dst:, pos: 0, part: b"param.f")
+  if base_padded(x: as_u64(h), hex: true, upper: false, width: 8, at: n, edit dst:)<0: return CL_NONE
+  n=cl_put(edit dst:, pos: 15, part: b".")
+  n=cl_put(edit dst:, pos: n, part: identity.tail(start))
+  n=cl_put(edit dst:, pos: n, part: b".")
+  return cl_put(edit dst:, pos: n, part: param)
+
+@export_abi
+pub fn cl_params_full_name(identity, param: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(identity) or not cl_text(param): return CL_NONE
+  var n=cl_put(edit dst:, pos: 0, part: identity)
+  n=cl_put(edit dst:, pos: n, part: b".")
+  return cl_put(edit dst:, pos: n, part: param)
+
+// Match only at the marker. The first declaration wins ties, and a
+// replacement is never scanned again, even if it contains the marker.
+@export_abi
+pub fn cl_params_shown(message, names: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(message) or not cl_params_table(names): return CL_NONE
+  var start: u32=0
+  var n: u32=0
+  var i: u32=0
+  while i<message.len:
+    if message.len-i<6: break
+    if not message.eq_at(i, CL_PARAMS_PREFIX):
+      i=i+1
+      continue
+    let p=cl_params_lookup(data: names, key: message.tail(i), prefix: true)
+    if p.end==0 or p.value-p.key<6:
+      i=i+6
+      continue
+    n=cl_put(edit dst:, pos: n, part: message.tail(start).take(i-start))
+    n=cl_put(edit dst:, pos: n, part: names.tail(p.value).take(p.end-p.value))
+    i=i+(p.value-p.key)
+    start=i
+  return cl_put(edit dst:, pos: n, part: message.tail(start))
+
+fn cl_params_file_end(s: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let i=cl_params_after(s:, sep: 35)
+  if i==0: return 0
+  return i-1
+
+// Four words per rejection. Retain the original ordinals for span selection.
+// A colliding file never replaces the first owner of a hash.
+@export_abi
+pub fn cl_params_collisions(ids: Slice[u8], edit rows: Slice[u32], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_params_table(ids): return CL_NONE
+  var i: u32=0
+  var ordinal: u32=0
+  var pos: u32=0
+  var n: u32=0
+  while i<ids.len:
+    let p=cl_params_pair(data: ids, pos: i)
+    let id=ids.tail(p.key).take(p.value-p.key)
+    let file=id.take(cl_params_file_end(id))
+    let h=cl_params_file_hash(file)
+    var j: u32=0
+    var other: u32=0
+    while j<i:
+      let earlier=cl_params_pair(data: ids, pos: j)
+      let candidate=ids.tail(earlier.key).take(earlier.value-earlier.key)
+      let old=candidate.take(cl_params_file_end(candidate))
+      if cl_params_file_hash(old)==h:
+        if cl_same(a: old, b: file): break
+        if rows.len-n<4: return CL_NONE
+        rows[n]=ordinal
+        rows[n+1]=other
+        rows[n+2]=pos
+        pos=cl_put(edit dst:, pos:, part: b"`")
+        pos=cl_put(edit dst:, pos:, part: file)
+        pos=cl_put(edit dst:, pos:, part: b"` and `")
+        pos=cl_put(edit dst:, pos:, part: old)
+        pos=cl_put(edit dst:, pos:, part: b"` would give their params one token name below the IR: rename either file")
+        if pos==CL_NONE: return CL_NONE
+        rows[n+3]=pos
+        n=n+4
+        break
+      j=earlier.end
+      other=other+1
+    i=p.end
+    ordinal=ordinal+1
+  return n/4

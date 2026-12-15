@@ -99,6 +99,9 @@ maps = [
     ("map head promotion", "if next==0: op=2", "if true: op=2"),
 ]
 private = [
+    ("absent padding", "if length.tag==LA_LENGTH_VALUE_AUTO or not reply.value.present: return 0", "if length.tag==LA_LENGTH_VALUE_AUTO: return 0"),
+    ("auto padding", "if length.tag==LA_LENGTH_VALUE_AUTO or not reply.value.present: return 0", "if not reply.value.present: return 0"),
+    ("stale padding", "if length.tag==LA_LENGTH_VALUE_AUTO or not reply.value.present: return 0", "if false: return 0"),
     ("node cursor index", "reply[1]=low&0xffffffff", "reply[1]=low&0x7fffffff"),
     ("node cursor generation", "reply[2]=low>>32", "reply[2]=low>>31"),
     ("mark first chunk", "if op==10: return 770<<32", "if op==10: return 769<<32"),

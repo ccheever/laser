@@ -1,0 +1,16 @@
+# The lead supplies base_scalar, base_validate and base_whitespace.
+vendor/plan/layout.lsrk
+vendor/base/radix.lsrk
+common.lsrk
+tier2.lsrk
+promotions.lsrk
+diagnostic.lsrk
+frames.lsrk
+scope.lsrk
+selection.lsrk
+styles.lsrk
+grid.lsrk
+blocks.lsrk
+offsets.lsrk
+position.lsrk
+entry.lsrk

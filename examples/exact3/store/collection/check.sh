@@ -15,4 +15,5 @@ mkdir -p "$S/bin" "$S/native"
 if command -v llvm-ar >/dev/null; then ln -sf "$(command -v llvm-ar)" "$S/bin/ar"; fi
 export PATH="$S/bin:$PATH"
 if [[ -d /Library/Developer/CommandLineTools/SDKs/MacOSX26.sdk ]]; then export SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.sdk; fi
+if [[ "${1:-}" == audit ]]; then shift; exec python3 oracle/audit.py "$@"; fi
 python3 oracle/check.py "$@"

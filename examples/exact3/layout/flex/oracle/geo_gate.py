@@ -46,22 +46,23 @@ def exercise(buf):
     return test(code, cases, "geometry")
 
 
-def library():
-    folder = OUT / "geoabi"
+def library(extra="", dest="geoabi"):
+    folder = OUT / dest
     folder.mkdir(exist_ok=True)
     body = Path("vendor/base/libm/integral.lsrk").read_text() + "\n" + source() + Path("core/alignment.lsrk").read_text() + "\n"
     body += "\n".join(s for s in Path("core/distribution.lsrk").read_text().splitlines()
                        if not s.startswith('from "')) + "\n"
+    body += extra
     (folder / "flex.lsrk").write_text(body)
     import hashlib
     evidence = {"sha256": hashlib.sha256(body.encode()).hexdigest(), "targets": {}}
     for target in ("native64", "wasm32"):
         args = ["flex.lsrk", "--lean", "--target="+target, "--json"]
-        verified = json.loads(run(LASER, "verify", *args, cwd=folder, log="geo-"+target+"-verify.json").stdout)
+        verified = json.loads(run(LASER, "verify", *args, cwd=folder, log=dest+"-"+target+"-verify.json").stdout)
         assert verified["ok"] and verified["lean_certify_ok"]
         flags = ["--emit-abi", "."] if target == "native64" else []
         build = json.loads(run(LASER, "build", *args, "--release", *flags, cwd=folder,
-                               log="geo-"+target+"-build.json").stdout)
+                               log=dest+"-"+target+"-build.json").stdout)
         assert build["ok"]
         approved = verified["lean_approved_sites"]
         total = verified["lean_total_sites"]

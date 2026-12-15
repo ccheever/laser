@@ -90,8 +90,20 @@ info = {
     "verify": "$LASER verify store.lsrk --target=native64 --lean --json",
     "replay": "$LASER test store.lsrk --target=native64 --json",
     "full_inputs": "native emitted bindings",
-    "three_arm_inputs": [small for stem, small, full in cases],
+    "three_arm_inputs": [],
 }
+
+def replay_case(stem, key, suffix=""):
+    blob = Path(key+".bin").read_bytes()
+    literal = "".join(map(r"\x{:02x}".format, blob))
+    name = (stem+suffix).upper()
+    if key not in info["three_arm_inputs"]:
+        info["three_arm_inputs"].append(key)
+    return (f'const STORE_{name}: Slice[u8]=b"{literal}"\n'
+            f'pub fn test_core_storage_{stem}{suffix}() -> bool:\n\tfacets no_gc, fuel\n'
+            f'\treturn core_replay_{stem}(STORE_{name})\n')
+
+
 bindings = ['mod k { include!("native/store.rs"); }', "fn main() {"]
 tests = ""
 fragments = {}
@@ -99,13 +111,12 @@ for stem, small, full in cases:
     start = len(tests)
     if stem != "cost":
         tests += (group/"oracle"/(stem+"_tests.lsrk")).read_text()+"\n"
-    blob = Path(small+".bin").read_bytes()
-    literal = "".join(map(r"\x{:02x}".format, blob))
-    name = 'WORD_POOL' if stem == 'word_pool' else small.upper()
-    tests += (f'const STORE_{name}: Slice[u8]=b"{literal}"\n'
-              f'pub fn test_core_storage_{stem}() -> bool:\n\tfacets no_gc, fuel\n'
-              f'\treturn core_replay_{stem}(STORE_{name})\n')
+    tests += replay_case(stem, small)
     fragments[stem] = tests[start:]
+    # Each mutation keeps its focused 96-key control. The normal replay
+    # also exercises the full Rust input and release trace on all arms.
+    if stem == "directory":
+        tests += replay_case(stem, full, "_full")
     for key in dict.fromkeys((small, full)):
         buf = Path(key+".bin").read_bytes()
         info["inputs"][key] = dict(bytes=len(buf), sha256=hashlib.sha256(buf).hexdigest())

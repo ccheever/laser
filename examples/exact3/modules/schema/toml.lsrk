@@ -5,33 +5,257 @@ fn ms_t_line_start(s: Slice[u8], at: u32) -> u32:
 		start-=1
 	return start
 
-// The shared reader returns the first error offset. Supply the schema
-// caller's diagnostic category and underline width independently.
+// The event reader returns a byte offset. Resolve the token and context
+// independently, keeping the error width in source bytes until rendering.
+fn ms_t_quote_error(s: Slice[u8], value, at: u32) -> i32:
+	facets no_gc, fuel
+	let q=s[value]
+	let multi=s.len-value>=3 and s[value+1]==q and s[value+2]==q
+	if q==39:
+		if multi: return 34
+		return 18
+	if at<s.len and at>value and s[at-1]==92 and s[at]>31: return 7
+	var a=at
+	while a>value and at-a<10:
+		a-=1
+		if s[a]==92 and a+1<at:
+			let prefix=s[a+1]
+			var digits: u32=0
+			if prefix==120: digits=2
+			if prefix==117: digits=4
+			if prefix==85: digits=8
+			if digits!=0:
+				if s.len-a-2<digits: return 28
+				for i in 0..<digits:
+					if bt_digit(s[a+2+i])==16: return 28
+				return 29
+			break
+	if multi: return 33
+	return 6
+
+fn ms_t_key_error(s: Slice[u8], at, end: u32, edit width: u32) -> i32:
+	facets no_gc, fuel
+	if at>=end or s[at]==93 or s[at]==61: return 19
+	let c=s[at]
+	if not ms_alpha(c) and not ms_digit(c) and c!=45 and c!=95 and c!=34 and c!=39: return 5
+	var i=at
+	while i<end and s[i]!=61 and s[i]!=93 and s[i]!=46 and not bt_ws(s[i]):
+		i+=1
+	width=i-at
+	return 4
+
+fn ms_t_pair(s: Slice[u8], i: u32) -> u32:
+	if s.len-i<2 or not ms_digit(s[i]) or not ms_digit(s[i+1]): return 100
+	return as_u32(s[i]-48)*10+as_u32(s[i+1]-48)
+
+fn ms_t_calendar_error(v: Slice[u8]) -> i32:
+	var i: u32=0
+	if v.len>=10 and v[4]==45 and v[7]==45:
+		let year=ms_t_pair(s: v, i: 0)*100+ms_t_pair(s: v, i: 2)
+		let month=ms_t_pair(s: v, i: 5)
+		let day=ms_t_pair(s: v, i: 8)
+		if month==0 or month>12: return 41
+		var last: u32=31
+		if month==4 or month==6 or month==9 or month==11: last=30
+		if month==2:
+			last=28
+			if year%4==0 and (year%100!=0 or year%400==0): last=29
+		if day==0 or day>last: return as_i32(14+last)
+		i=11
+	if v.len>=i+5 and v[i+2]==58:
+		if ms_t_pair(s: v, i:)>23: return 46
+		if ms_t_pair(s: v, i: i+3)>59: return 47
+		if v.len>=i+8 and v[i+5]==58 and ms_t_pair(s: v, i: i+6)>60: return 48
+	return 2
+
+fn ms_t_atom_error(s: Slice[u8], start, at, end: u32, edit width: u32) -> i32:
+	facets no_gc, fuel
+	if at<end and s[at]==95: return 15
+	if at==end and at>start:
+		var tail=at-1
+		if (s[tail]==43 or s[tail]==45) and tail>start: tail-=1
+		if s[tail]==46: return 23
+		if s[tail]==101 or s[tail]==69: return 24
+	if at>=end: return 2
+	if s[at]==35: return 2
+	if s[at]==46:
+		if at==start: return 22
+		width=end-at
+		return 25
+	if end-start>=2 and s[start]==48:
+		let b=s[start+1]
+		if b==98 or b==111 or b==120:
+			if end-start==2:
+				width=2
+				return 26
+			if b==98: return 16
+			if b==111: return 20
+			return 21
+		if b==95 or (ms_digit(b) and (end-start<3 or (s[start+2]!=58 and (end-start<5 or s[start+4]!=45)))): return 17
+	width=end-at
+	if s[at]==102 or s[at]==116:
+		if ms_char(s: s.take(end), i: at, c: 32)!=end: return 2
+		if s[at]==102: return 30
+		return 31
+	if s[at]==78 or s[at]==110: return 32
+	if s[at]==73 or s[at]==105: return 49
+	if ms_digit(s[at]) or s[at]==45 or s[at]==43:
+		let v=s.tail(at).take(end-at)
+		if (v.len>=5 and v[2]==58) or (v.len>=10 and v[4]==45): return ms_t_calendar_error(v)
+		if bt_fraction(s: v, start: 0)==0 and (ms_char(s: v, i: 0, c: 101)<v.len or ms_char(s: v, i: 0, c: 69)<v.len): return 27
+	return 2
+
 fn ms_t_diagnose(s: Slice[u8], at: u32, edit width: u32) -> i32:
 	facets no_gc, fuel
 	let start=bt_space(s:, start: ms_t_line_start(s:, at:))
-	if start<s.len and s[start]==91:
-		if s.len-start>=2 and s[start+1]==91: return 3
-		return 8
 	let end=ms_char(s:, i: start, c: 10)
+	if start<s.len and s[start]==91:
+		if at<end: return ms_t_key_error(s:, at:, end:, edit width:)
+		if s.len-start>=2 and s[start+1]==91:
+			if at>start and s[at-1]==93: return 35
+			return 3
+		return 8
 	let equals=ms_char(s: s.take(end), i: start, c: 61)
-	if equals==end: return 1
-	if at<equals:
-		let stop=ms_rtrim(s:, i: equals)
-		if stop>at: width=stop-at
-		return 4
+	if equals==end: return ms_t_continuation(s:, at:, end:, edit width:)
+	if at<equals: return ms_t_key_error(s:, at:, end: equals, edit width:)
 	let value=bt_space(s:, start: equals+1)
-	if at<end and at>value:
-		if s[at]==44 or s[at]==61: return 10
-		if (s[value]==39 or s[value]==34) and s[at-1]==32: return 10
-	if value<end and s[value]==39: return 18
-	if at<s.len and s[at]==92: return 7
-	if at<s.len and s[at]==95: return 15
-	if end-value>=2 and s[value]==48:
-		if s[value+1]==98: return 16
-		if ms_digit(s[value+1]): return 17
-	if at<end: width=end-at
-	return 2
+	if value==end: return 2
+	let c=s[value]
+	if c==61: return 36
+	if c==93: return 37
+	if c==44: return 10
+	if c==34 or c==39:
+		if at<end and at>value+1 and (bt_ws(s[at-1]) or s[at-1]==c): return 10
+		return ms_t_quote_error(s:, value:, at:)
+	if c==91 or c==123:
+		if at>=end:
+			if c==91: return 9
+			return 38
+		if s[at]==44: return 39
+		if s[at]==61:
+			if at>0 and s[at-1]==123: return 19
+			return 40
+		if s[at]==125: return 18
+		if ms_char(s: s.take(end), i: at, c: 61)<end: return ms_t_key_error(s:, at:, end:, edit width:)
+		let stop=bt_scalar_end(s: s.take(end), start: at)
+		return ms_t_atom_error(s:, start: at, at:, end: stop, edit width:)
+	if at<end and at>value and (s[at]==44 or s[at]==61): return 10
+	return ms_t_atom_error(s:, start: value, at:, end:, edit width:)
 
 fn ms_t_bits(e: Slice[u32], p: u32) -> u64:
 	return as_u64(e[p+8])|(as_u64(e[p+9])<<32)
+
+// Convert an integer the shared signed reader could not carry. The scratch
+// decimal digits are also the canonical spelling for serde diagnostics.
+// 15 = u64, 16 = i128, 17 = u128, 18 = beyond the TOML deserializer.
+fn ms_t_wide(v: Slice[u8], edit digits: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if v.len<16: return 0
+	let negative=v[0]==45
+	var start: u32=0
+	var radix: u32=10
+	if negative or v[0]==43: start=1
+	if v[start]==48:
+		if start!=0: return 0
+		if v[1]==120: radix=16
+		else if v[1]==111: radix=8
+		else if v[1]==98: radix=2
+		else: return 0
+		start=2
+	for j in 0..<39: digits[j]=48
+	var overflow=false
+	var digit=false
+	for i in start..<v.len:
+		if v[i]==95 and digit:
+			digit=false
+			continue
+		var carry=bt_digit(v[i])
+		if carry>=radix: return 0
+		digit=true
+		var j: u32=39
+		while j>0:
+			j-=1
+			let x=as_u32(digits[j]-48)*radix+carry
+			digits[j]=as_u8(48+x%10)
+			carry=x/10
+		if carry>0: overflow=true
+	if not digit: return 0
+	if overflow or ms_t_greater(digits:, limit: b"340282366920938463463374607431768211455"): return 18
+	if negative:
+		if ms_t_greater(digits:, limit: b"170141183460469231731687303715884105728"): return 18
+		if ms_t_greater(digits:, limit: b"9223372036854775808"): return 16
+		return 0
+	if ms_t_greater(digits:, limit: b"170141183460469231731687303715884105727"): return 17
+	if ms_t_greater(digits:, limit: b"18446744073709551615"): return 16
+	if ms_t_greater(digits:, limit: b"9223372036854775807"): return 15
+	return 0
+
+fn ms_t_greater(digits, limit: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let pad=39-limit.len
+	for j in 0..<pad:
+		if digits[j]!=48: return true
+	for i in 0..<limit.len:
+		if digits[pad+i]!=limit[i]: return digits[pad+i]>limit[i]
+	return false
+
+// Retry only a proven wide integer, preserving every source offset. Never
+// inspect unpublished events from an unsuccessful parse. Restore the
+// integer span and type in the successful tape before decoding fields.
+fn ms_t_events(s: Slice[u8], edit tape: Slice[u32], edit work: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var result=base_toml(s:, edit events: tape, edit text: work)
+	var digits: FixedArray[u8,39]=fixed_new()
+	var copied=false
+	while result<0 and result>=-4294967296:
+		let at=as_u32(-1-result)
+		if at>=s.len: return result
+		let end=bt_scalar_end(s:, start: at)
+		if ms_t_wide(v: s.tail(at).take(end-at), edit digits: digits.as_mut_slice())==0: return result
+		if not copied:
+			if dst.len<s.len: return bt_full
+			for i in 0..<s.len: dst[i]=s[i]
+			copied=true
+		if dst[at+1]==32: return result
+		dst[at]=48
+		for i in at+1..<end: dst[i]=32
+		result=base_toml(s: dst.take(s.len), edit events: tape, edit text: work)
+	if not copied or result<0: return result
+	var p: u32=13
+	while p<as_u32(result):
+		let at=tape[p+5]
+		if tape[p]==7 and at+1<s.len and dst[at+1]!=s[at+1]:
+			let end=bt_scalar_end(s:, start: at)
+			tape[p]=ms_t_wide(v: s.tail(at).take(end-at), edit digits: digits.as_mut_slice())
+			tape[p+6]=end
+		p+=13
+	return result
+
+// If a dotted path collides with an earlier scalar, read the successful
+// prefix to recover its type. The failed parse has no published events.
+fn ms_t_extension(s: Slice[u8], at, width: u32, edit tape: Slice[u32], edit work: Slice[u8], edit dst: Slice[u8]) -> i32:
+	facets no_gc, fuel
+	let end=bt_space(s:, start: at+width)
+	if end>=s.len or s[end]!=46: return 4
+	let prefix=ms_t_line_start(s:, at:)
+	let used=ms_t_events(s: s.take(prefix), edit tape:, edit work:, edit dst:)
+	if used==bt_full: return -1
+	if used<0: return 4
+	let child=base_toml_get(events: tape.take(as_u32(used)), text: work, parent: 0, key: s.tail(at).take(width))
+	if child==0: return 4
+	let k=tape[child]
+	if k>=15: return 67
+	if k>=4: return 60+as_i32(k)
+	return 4
+
+fn ms_t_continuation(s: Slice[u8], at, end: u32, edit width: u32) -> i32:
+	facets no_gc, fuel
+	var a=at
+	while a>0 and (bt_ws(s[a-1]) or bt_line(s[a-1])): a-=1
+	if a==0: return 1
+	if s[a-1]==91 or s[a-1]==44:
+		if at>=end: return 9
+		let stop=bt_scalar_end(s: s.take(end), start: at)
+		return ms_t_atom_error(s:, start: at, at:, end: stop, edit width:)
+	if at<end and ms_char(s: s.take(end), i: at, c: 93)<end: return 59
+	return 1

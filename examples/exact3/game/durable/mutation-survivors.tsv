@@ -1,0 +1,5 @@
+file	line	was	became	reason
+bytes.lsrk	62	>	>=	At equality every byte of the suffix is copied to its own address.
+bytes.lsrk	65	<	<=	At equality every byte of the suffix is copied to its own address.
+store.lsrk	66	<	<=	At equality the old and new lengths are identical.
+oracle/adapter/abi.lsrk	33	false	true	Both branches replace the entire initial read result before any field is used.

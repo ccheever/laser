@@ -8,7 +8,7 @@ gpu/manifest/src/lib.rs,170,src,complete,3,types.lsrk records.lsrk device.lsrk v
 gpu/manifest/src/library.rs,78,src,complete,3,library.lsrk quote.lsrk,Names borrow library ranges
 gpu/manifest/src/library_tests.rs,56,test,replayed,3,tests.lsrk,One case
 gpu/manifest/src/tests.rs,388,test,replayed,3,tests.lsrk,Ten cases including split and one-shot FIPS
-gpu/manifest/src/verify.rs,209,src,complete,3,metal.lsrk verify.lsrk identities.lsrk,Ordered callback requests and responses
+gpu/manifest/src/verify.rs,209,src,complete,1,metal.lsrk verify.lsrk identities.lsrk quote.lsrk library.lsrk,Ordered callback requests and responses
 gpu/manifest/src/vulkan/mod.rs,329,src,complete,3,vulkan.lsrk interfaces.lsrk verify.lsrk digest.lsrk,SPIR-V and interface checks
 gpu/manifest/src/vulkan/tests.rs,208,test,replayed,3,tests.lsrk,Five cases
 gpu/manifest/src/vulkan_file.rs,73,src,complete,3,file.lsrk values.lsrk records.lsrk verify.lsrk identities.lsrk,Vulkan codec and identity checks

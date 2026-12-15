@@ -14,43 +14,8 @@ def check_indexed():
         j=json.loads(run(laser,"verify",path,"--lean","--target="+target,"--json").stdout)
         assert j["ok"] and j["verification_mode"]=="lean4" and j["lean_certify_ok"]
         lean[target]=dict(approved=j["lean_approved_sites"],residual=j["lean_total_sites"]-j["lean_approved_sites"])
-    # The first frame of each mode is independently recoverable from its
-    # 64 recorded rotation words. The five totals come from Rust run().
-    raw=bytes.fromhex(next(l.split()[2] for l in vectors.splitlines() if l.startswith("indexed ")))
-    cases=[]
-    first={}
-    while raw:
-        frames,people,blend,total=struct.unpack_from("<IIIQ",raw)
-        cases.append((frames,people,blend,total))
-        if frames and people:
-            first[blend]=sum(struct.unpack_from("<64I",raw,28))
-        size=20+frames*people*264
-        assert size<=len(raw)
-        raw=raw[size:]
-    assert len(cases)==5 and set(first)=={0,1}
-    cases.extend((1,1,mode,answer) for mode,answer in sorted(first.items()))
-    tests=source
-    names=[]
-    for i,(frames,people,blend,total) in enumerate(cases):
-        name=f"test_gcx_model_{i}"
-        names.append("laser_"+name)
-        tests+=f"\n@export_abi\npub fn {name}() -> bool:\n\treturn gcx_indexed_frames(frames: {frames}, characters: {people}, blended: {blend})=={total}\n"
-    tests+='\n@export_abi\npub fn test_gcx_bad_model() -> bool:\n\treturn gcx_record_frames(record_bytes: b"", frames: 1, characters: 1, blended: 1)==0xffffffffffffffff\n'
-    names.append("laser_test_gcx_bad_model")
-    names.append("laser_test_gcx_reading")
-    tests+="""
-@export_abi
-pub fn test_gcx_reading() -> bool:
-	var s=gcx_reading()
-	for i in 1..<7:
-		if s.op!=i or s.characters!=64: return false
-		if i==1 and (s.frames!=120 or s.blended!=1): return false
-		if i==2 and s.digest!=240: return false
-		if i==4 and (s.frames!=240 or s.blended!=0): return false
-		if i==6 and (s.digest!=960 or s.micros!=5.0): return false
-		s=gcx_complete_reading(state: s, received: as_u64(i*240))
-	return s.op==0 and gcx_complete_reading(state: s, received: 1).op==0
-"""
+    from model_tests import model_tests
+    tests,names,cases=model_tests(source,vectors)
     check=out/"indexed_tests.lsrk"
     check.write_text(tests)
     log=run(laser,"test",check,"--target=native64").stdout

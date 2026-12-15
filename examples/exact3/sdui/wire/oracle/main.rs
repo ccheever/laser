@@ -245,6 +245,13 @@ fn eval_cases() {
 // Standalone layout deliberately exceeds both wire bounds. These inputs
 // cannot be transported as an encoded MathBox.
 fn standalone() {
+    let check_geometry = |actual: u64, expected: f32| {
+        if expected.is_nan() {
+            assert!(f32::from_bits(u32::try_from(actual).unwrap()).is_nan());
+        } else {
+            assert_eq!(actual, expected.to_bits() as u64);
+        }
+    };
     use exact_sdui_wire::math_layout::*;
     struct Custom;
     impl MathTextMeasurer for Custom {
@@ -292,13 +299,16 @@ fn standalone() {
         .into_iter()
         .enumerate()
     {
-        assert_eq!(words[i], v.to_bits() as u64);
+        check_geometry(words[i], v);
     }
     for (r, fields) in expected.runs.iter().zip(words[5..].chunks_exact(8)) {
-        assert_eq!(
-            fields[..6],
-            [r.x, r.y, r.width, r.height, r.baseline_y, r.font_size_pt].map(|x| x.to_bits() as u64)
-        );
+        for (&actual, expected) in
+            fields[..6]
+                .iter()
+                .zip([r.x, r.y, r.width, r.height, r.baseline_y, r.font_size_pt])
+        {
+            check_geometry(actual, expected);
+        }
         assert_eq!(fields[6], r.bold as u64);
         let s = fields[7];
         assert_eq!(

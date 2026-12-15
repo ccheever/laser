@@ -54,6 +54,21 @@ pub(crate) fn probe_box(tree:&dyn LayoutTree,node:NodeKey,depth:u8,left:&mut u16
     exe=work/'harvest'
     run('rustc',tree/'lib.rs',*flags,'-o',exe,cwd=rust)
     rows=run(exe)
+    # Repeat the harvest through the real adapter, including the projection
+    # from Rust enum values and the unpacking of signed answers and errors.
+    from install import install
+    from measure import native_flags
+    install(work)
+    shutil.copyfile(oracle/'adapter/style.rs',tree/'style.rs')
+    probe=work/'forwarded'
+    run('rustc',tree/'lib.rs',*flags,*native_flags(),'-o',probe,cwd=rust)
+    forwarded=run(probe)
+    if forwarded!=rows:
+        from itertools import zip_longest
+        for index,(a,b) in enumerate(zip_longest(rows.splitlines(),forwarded.splitlines())):
+            assert a==b,(index,a,b)
+        raise AssertionError('geometry adapter changed vector formatting')
+    evidence['adapter_rows']=len(rows.splitlines())
     vectors.write_text(rows)
     return rows.splitlines()
 

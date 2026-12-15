@@ -232,3 +232,40 @@ pub fn harvest_owners(){
     }
     super::words("stream",&[digest as u32,(digest>>32) as u32]);
 }
+
+pub fn harvest_sparse(){
+    let mut pages=SparseSlots::default();
+    for (start,n,op) in [
+        (45,1,0),(40,2,1),(77777,1,0),(4094,4099,1),(INSTANCE,2,1),
+        (INSTANCE+4095,2,1),(4096,4096,0),(0,0,2),
+        (4095,2,1),(0,3,1),(INSTANCE,4097,0),(0,0,2),
+        (0xffffefff,4096,1),(0xffffefff,4096,0),(8192,0,1),
+        (4095,8193,1),(4095,8193,1),(4096,4,0),(0,0,2)
+    ] {
+        pages.lookups.set(0);
+        let before=pages.len;
+        let changed=if op==2 {pages.drop_entities();before-pages.len}
+                    else {pages.update_run(start,n,op==1)};
+        let lookups=pages.lookups.get();
+        let total=pages.len;
+        let has=pages.contains(start);
+        let (first,count)=pages.pop(false).unwrap_or_default();
+        if count!=0 {pages.update_run(first,count,true);}
+        super::words("sparse",&[start,n,op,changed as u32,total as u32,lookups as u32,has as u32,first,count]);
+    }
+}
+
+pub fn harvest_scope(){
+    for scope in [false,true] {
+        for raw in [0,1,2,0x80000000,0xffffffff,0x100000000,0x100000001,u64::MAX] {
+            let (present,id,packed)=if scope{
+                let s=ScopeKey::unpack(raw);
+                (s.0.is_some(),s.0.map_or(0,|v|v.0),s.pack())
+            }else{
+                let v=ViewKey::unpack(raw);
+                (true,v.0.0,v.pack())
+            };
+            super::words("scope",&[scope as u32,raw as u32,(raw>>32) as u32,present as u32,id,packed as u32,(packed>>32) as u32]);
+        }
+    }
+}

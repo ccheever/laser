@@ -97,8 +97,8 @@ a physical pointer. Use `core_byte_table_copy` for an exact-length
 destination. Delta encoding appends to a separate u8 arena.
 
 The three-arm inputs and additional native cases are listed in
-[evidence.json](evidence.json). Index and descriptor traces run in
-full on all arms. The large pool, tree and table traces use generated
-native bindings. The storage paths remain partial at rung 2 because
+[evidence.json](evidence.json). Index, descriptor and directory traces
+run in full on all arms. The large pool, ordered map and table traces
+use generated native bindings. The storage paths remain partial at rung 2 because
 the session still supplies Rust typed ownership, async scheduling and
 physically aligned borrows.

@@ -1,35 +1,55 @@
 # Grid tracks handoff
 
-The assigned 680-line source is implemented in K. The rest of the grid
-crate is outside this group's assignment. [NOTES.md](NOTES.md) describes
-the join and proposal lifetimes. No shared type edits are needed.
+One assigned source, `layout/grid/src/tracks.rs`, is complete at native
+rung 3. The pin contains 679 lines. The brief listed 680. No Rust test
+files were assigned.
 
-| Evidence | Result |
-|---|---|
-| Lean release | Library 420 approved and 111 residual. Session 430 approved and 135 residual. |
-| Differential | 7,480 vectors in 219 tests across optimized native, forced ASan/UBSan and Pilot. Three additional ABI checks. All 63 seeded changes rejected. |
-| Wasm | 219 replay tests passed with fixed K arrays. The direct arena build fails with unknown type name LaserArena. |
-| Timing and memory | Eleven pairs for 524,288 fractional expansions each. K median 15.18 ms, Rust 4.58 ms. Both median peak RSS values were 2,244 KiB. |
+| Highest rung | 0 | 1 | 2 | 3 | 4 |
+|---|---:|---:|---:|---:|---:|
+| Source files | 0 | 0 | 0 | 1 | 0 |
 
-The local dependency in lengths.lsrk covers length resolution and
-calculation evaluation. The authored percentage code and Wasm runtime
-are vendored unchanged. Keep shipping Rust. See [research.md](research.md)
-for the measurement limits and the additional ignored test failure.
+K owns fractional arithmetic, track selection and resolution, intrinsic
+stages, plan growth and rollback, generation stamps and resumable span
+distribution. It now uses the shared layout API length resolver. Rust
+retains the surrounding solver and the transport described in the
+group README.
 
-## Coverage and integration
+## Checks
 
-One source, 680 assigned lines, complete at native rung 3. Highest-rung
-totals are 0 at rung 0, 0 at rung 1, 0 at rung 2, 1 at rung 3 and 0 at
-rung 4. No Rust test files were assigned. The lead retains the root rows
-for solver tests. The pinned Rust tree and shared Laser files are unchanged.
+* Lean release builds approved 576 sites with 155 residual in the
+  library and 588 with 180 residual in the session.
+* The harvest ran 65 stock and three supplemental tests. All 7,543
+  vectors replayed in 222 batches plus eight private tests across
+  native O3, forced ASan/UBSan and Pilot. Six ABI checks and 124 owner
+  traces passed, including separate capacity and cancellation checks.
+* All 70 hand mutations were rejected. The eight-file kmutate audit
+  rejected 278 of 288 faults. The other ten preserve behavior under
+  the documented protocol. See mutation-survivors.tsv.
+* The tracks adapter passed 65 grid and 192 block tests. Block ignored
+  21 by default. The joined scratch overlay passed the same suites.
+  The lead's tracks probes passed 232 replay tests and 124 owner traces.
+* Eleven paired samples of 524,288 fractional expansions gave 17.13 ms
+  median K time and 3.57 ms Rust time. Both median peak RSS values were
+  2,032 KiB. Keep shipping Rust.
+* Repository checks passed, including 22 caps tests, issue formatting
+  and LLP references. Rustfmt passed for all nine Rust harness and
+  adapter sources.
 
-The consolidated check rebuilt both K libraries and replaced tracks.rs
-in a scratch overlay. All 65 grid tests passed, including dense placement.
-The block dependent passed 181 tests and ignored four by default. In an
-additional run of two ignored cases the cancellation test passed. The
-incremental-reuse test failed with `uncached seed 1` on both reference and
-overlay. The two failure outputs have identical tree dumps, preserved in
-[oracle/uncached-seed-1.txt](oracle/uncached-seed-1.txt). The other two
-ignored cases were not run. Repository checks passed, including 22 caps
-tests. No native implementation blocker remains. The lead can join
-SOURCES as described in NOTES.md.
+## Open issues
+
+* The normal Wasm build fails with `error: unknown type name 'LaserArena'`.
+  The fixed-storage Wasm build ran 229 tests. It excludes the native
+  arena budget case.
+* Of the two ignored block tests rerun separately, cancellation passed.
+  Incremental reuse failed with `uncached seed 1` on both reference and
+  overlay. Their tree dumps match byte for byte. The other 19 ignored
+  tests were not run.
+* The lead's shared runner omitted tracks math and stages when building
+  the separate sizing owner. Its production archive succeeded, then
+  the sizing scan failed with `unresolved calls in grid join`. The
+  corrected scratch build and combined tests passed. NOTES.md records
+  the edit for the lead. The shared files are unchanged by this lane.
+
+Evidence, vectors, timing samples, mutation results and the full tree
+dumps are in examples/exact3/layout/grid/tracks. The lane root also holds
+BLOCKERS.md with the compiler reproduction and integration diagnostic.
