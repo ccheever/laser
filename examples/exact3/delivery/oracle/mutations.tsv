@@ -36,3 +36,13 @@ trust	if seq<floor	if seq<=floor
 trust	if after and now>=expires	if after and now>expires
 trust	if dup: continue	if not dup: continue
 signature	q: 120)	q: 60)
+host	if now==0: return 1	if now==0: return 0
+host	if bytes>DEL_METADATA_LIMIT	if bytes>=DEL_METADATA_LIMIT
+host	if done==5 and failed: return 6	if done==5 and failed: return 7
+host	if healthy:	if not healthy:
+assets	ch==58	ch==57
+assets	base<distance	base>distance
+assets	data[start+i]	data[i]
+assets	j[1]>=64	j[1]>=63
+assets	next=15	next=14
+assets	status==1: return 5	status==1: return 7

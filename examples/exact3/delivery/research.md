@@ -128,3 +128,15 @@ bounded protocol. It has no independent cryptographic review.
 root clock boundaries, and pinned sequences. The threshold check separately
 visits duplicate and distinct key entries. Passing a small sample does not
 prove equivalence of signature implementations on arbitrary curve points.
+
+## Session and asset boundaries
+
+[observed] Thirteen projected host results exercise size and trusted-clock
+gates, launch status and active JSON. A private test exercises the failed
+resume path. K requests rearming and decides when to abandon. Rust holds
+the optional tokens and executes the requests. Twenty-three further
+vectors use signed asset paths and reads from real installed generations.
+Transfer reservation has a bounded collision retry and a lease. Snapshots
+probe after an exact read. Staging rechecks both checkpoint handles even
+if the content was already present. The shim projects file handles in
+drop order and retains allocation of the snapshot and generation backing.

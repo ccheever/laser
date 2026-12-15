@@ -99,3 +99,7 @@ def install(rust, dst):
     v=v[:v.index("fn verify_threshold(")]+(here/"trust_verify.rs").read_text()+"\n"+v[v.index("pub fn verify_update("):]
     (trust/"verify.rs").write_text(v)
     write("lib",body(read("lib"),"pub fn validate_origin_url(","delivery_k::trust::trust_valid_origin_url(origin.as_bytes(),true).unwrap()"))
+    from host import install_host
+    install_host(body,here,read,write)
+    from assets import install_assets
+    install_assets(body,here,read,write)

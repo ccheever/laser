@@ -418,6 +418,126 @@
         "wasm32": 12
       }
     },
+    "assets": {
+      "rung1": {
+        "commands": [
+          "$LASER verify $LANE_ROOT/scratch/delivery/assets.lsrk --lean --json",
+          "$LASER build $LANE_ROOT/scratch/delivery/assets.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/delivery --static-lib $LANE_ROOT/scratch/delivery/libassets.a"
+        ],
+        "approved": 27,
+        "residual": 13,
+        "sha256": "e10c2d1464c8f00707ee788be7c72a86218cd7ef88cdd655115dfac0f2403c18"
+      },
+      "rung2": {
+        "commands": [
+          "$LANE_ROOT/scratch/delivery/vectors assets",
+          "$LASER test $LANE_ROOT/scratch/delivery/assets_suite.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER build $LANE_ROOT/scratch/delivery/assets_suite.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/delivery/assets.wasm",
+          "node oracle/wasm.js $LANE_ROOT/scratch/delivery/assets.wasm"
+        ],
+        "rejected": [
+          [
+            "ch==58",
+            "ch==57",
+            1
+          ],
+          [
+            "base<distance",
+            "base>distance",
+            4
+          ],
+          [
+            "data[start+i]",
+            "data[i]",
+            4
+          ],
+          [
+            "j[1]>=64",
+            "j[1]>=63",
+            1
+          ],
+          [
+            "next=15",
+            "next=14",
+            1
+          ],
+          [
+            "status==1: return 5",
+            "status==1: return 7",
+            1
+          ]
+        ],
+        "vectors": 23,
+        "tests": 24,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "vectors_sha256": "737b9bf9dd18b0a35034d84ccd9f9e24be9a7acd622519968e78e104a3b30c7a",
+        "wasm32": 24
+      }
+    },
+    "host": {
+      "rung1": {
+        "commands": [
+          "$LASER verify $LANE_ROOT/scratch/delivery/host.lsrk --lean --json",
+          "$LASER build $LANE_ROOT/scratch/delivery/host.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/delivery --static-lib $LANE_ROOT/scratch/delivery/libhost.a"
+        ],
+        "approved": 27,
+        "residual": 19,
+        "sha256": "b78ccf67b5275b501c9e761f01d9bbc10cb82ccb3bdecfab3394ea08e2f6f12b"
+      },
+      "rung2": {
+        "commands": [
+          "$LANE_ROOT/scratch/delivery/vectors host",
+          "$LASER test $LANE_ROOT/scratch/delivery/host_suite.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER build $LANE_ROOT/scratch/delivery/host_suite.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/delivery/host.wasm",
+          "node oracle/wasm.js $LANE_ROOT/scratch/delivery/host.wasm"
+        ],
+        "rejected": [
+          [
+            "if now==0: return 1",
+            "if now==0: return 0",
+            2
+          ],
+          [
+            "if bytes>DEL_METADATA_LIMIT",
+            "if bytes>=DEL_METADATA_LIMIT",
+            1
+          ],
+          [
+            "if done==5 and failed: return 6",
+            "if done==5 and failed: return 7",
+            1
+          ],
+          [
+            "if healthy:",
+            "if not healthy:",
+            3
+          ]
+        ],
+        "vectors": 13,
+        "tests": 14,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "vectors_sha256": "850ee0fe2c1dffa3292ca34da665ee4f67015ce996cdcbc490cac90b880acb52",
+        "wasm32": 14
+      }
+    },
     "trust": {
       "rung1": {
         "commands": [
