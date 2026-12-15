@@ -346,3 +346,15 @@ pub fn test_col_probe_script() -> bool:
 		if state==10: return path==12123456667789 and h[5]==2 and h[2]==1001
 		path=path*10+as_u64(state)
 	return false
+
+// Full u64 helper domain. Residues use the low 64 bits of the product
+// before reduction modulo 3000, even outside the CLI workload range.
+@export_abi
+pub fn test_col_id_wrap() -> bool:
+	if col_probe_id(index: 2329428472497733,width: 1,i: 0,rows: 3000)!=2627: return false
+	if col_probe_id(index: 2329428472497734,width: 1,i: 0,rows: 3000)!=930: return false
+	if col_probe_id(index: 18446744073709551615,width: 1,i: 0,rows: 3000)!=1697: return false
+	if col_probe_id(index: 18446744073709551615,width: 1,i: 1,rows: 3000)!=0: return false
+	if col_probe_id(index: 9223372036854775807,width: 2,i: 0,rows: 3000)!=2778: return false
+	if col_probe_id(index: 9223372036854775808,width: 2,i: 0,rows: 3000)!=0: return false
+	return col_probe_id(index: 18446744073709551615,width: 2,i: 1,rows: 3000)==1697
