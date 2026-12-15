@@ -1125,9 +1125,9 @@ pub fn test_col_report_limits() -> bool:
 	if col_probe_render(pattern: b"x",numbers:,parts: b"a",edit dst: rendered.as_mut_slice())!=0: return false
 	let n=col_probe_format(kind: 21,numbers: v.as_slice().take(1),parts: b"\x00\x00\x00\x01x",edit dst: rendered.as_mut_slice())
 	if not col_eq(a: rendered.as_slice().take(n),b: b"\"call\":0,x"): return false
-	if col_probe_lines(edit cursor: v.as_mut_slice().take_mut(2),completed: 1,ok: true,replies: 1,due: true)!=7: return false
-	if col_probe_lines(edit cursor: v.as_mut_slice(),completed: 1,ok: true,replies: 0,due: true)!=7: return false
-	return col_probe_lines(edit cursor: v.as_mut_slice(),completed: 7,ok: true,replies: 1,due: true)==7
+	if col_probe_lines(edit cursor: totals.as_mut_slice().take_mut(2),completed: 1,ok: true,replies: 1,due: true)!=7: return false
+	if col_probe_lines(edit cursor: totals.as_mut_slice(),completed: 1,ok: true,replies: 0,due: true)!=7: return false
+	return col_probe_lines(edit cursor: totals.as_mut_slice(),completed: 7,ok: true,replies: 1,due: true)==7
 
 @export_abi
 pub fn test_col_meter_capacity() -> bool:
@@ -1141,3 +1141,14 @@ pub fn test_col_meter_capacity() -> bool:
 	if col_probe_entry(edit h: h.as_mut_slice(),key: 1,value: 4294967296): return false
 	h[0]=1
 	return not col_probe_entry(edit h: h.as_mut_slice(),key: 1,value: 1) and h[1]==4
+
+@export_abi
+pub fn test_col_driver_capacity() -> bool:
+	var h: FixedArray[u64,6]=fixed_new()
+	var result: FixedArray[u64,3]=fixed_new()
+	if col_probe_id(index: 0,width: 1,i: 0,rows: 0)!=18446744073709551615: return false
+	if col_probe_current(versions: h.as_slice(),id: 1,edit value: result.as_mut_slice()): return false
+	if col_probe_current(versions: h.as_slice(),id: 0,edit value: result.as_mut_slice().take_mut(2)): return false
+	if col_probe_sync(edit h: h.as_mut_slice().take_mut(5),rows: 1,shape: 1,done: 3,ok: true)!=11: return false
+	if col_probe_sync(edit h: h.as_mut_slice(),rows: 0,shape: 1,done: 3,ok: true)!=11: return false
+	return col_probe_sync(edit h: h.as_mut_slice(),rows: 1,shape: 1,done: 11,ok: true)==11
