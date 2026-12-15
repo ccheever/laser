@@ -1384,3 +1384,15 @@ The settlement journal now distinguishes the graph's bit-sensitive
 change flag from the public written root list. Signed zero, NaN and
 cross-page comparisons are exercised through the checks described
 in session/research.md. The million generated cases matched.
+
+## Route declarations
+
+The URL projection borrows the upstream core-route declaration
+reader, its 171-line Rust wire adapter and twenty K modules from
+location. The current location reader factors table indexing, byte
+input and suspended callbacks into three additional modules beyond
+the snapshot that core-route used. All 461 vendor K files and three
+adapter inputs were checked byte for byte at 513a16a27. The joined
+source removes provider export attributes and normalizes leading
+indentation. The first attempt failed on mixed indentation as
+recorded in BLOCKERS.md.

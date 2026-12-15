@@ -14,7 +14,7 @@ and session, 1,741 and 2,463 production K lines respectively. All twenty
 other groups can start from the published interfaces and linked slices.
 Nine collaborator directories have landed through 513a16a27. The
 lead answered their notes without changing the shared layout. All
-440 vendored K files match upstream. The lead uses base 006. Six
+461 vendored K files match upstream. The lead uses base 006. Six
 group dependency files still match older snapshots. See LEAD-NOTES.md.
 
 | Highest rung | Files | Physical Rust lines | Status |
