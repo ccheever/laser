@@ -18,7 +18,9 @@ fn main() {
     assert_eq!(r(), k());
     println!("identity_1M,pair,rust_ns,k_ns,checksum");
     for i in 0..12 {
-        let (a, b) = if i % 2 == 0 { (sample(r), sample(k)) } else {
+        let (a, b) = if i % 2 == 0 {
+            (sample(r), sample(k))
+        } else {
             let b = sample(k);
             (sample(r), b)
         };

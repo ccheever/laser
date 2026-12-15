@@ -75,3 +75,23 @@ fn cl_replay_line(close, sites, indices, expected: Slice[u8]) -> bool:
   let all=ends.as_slice()
   let size=cl_warning_rank_one_scheme_line(close:, sites:, ends: all.take(indices.len/4), edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())
   return cl_replay_bytes(buf: dst.as_slice(), n: size, expected:)
+
+fn cl_replay_lookup(name: Slice[u8], index: u32, entry: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if cl_style_names_lookup(name)!=index: return false
+  if index==CL_NONE: return entry.len==0
+  var dst: FixedArray[u8,256]=fixed_new()
+  let n=cl_style_entry(ordinal: index, edit dst: dst.as_mut_slice())
+  return cl_replay_bytes(buf: dst.as_slice(), n:, expected: entry)
+
+fn cl_replay_rename(index: u32, pair: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,128]=fixed_new()
+  let n=cl_rename_entry(ordinal: index, edit dst: dst.as_mut_slice())
+  return cl_replay_bytes(buf: dst.as_slice(), n:, expected: pair)
+
+fn cl_replay_press(rows: Slice[u8], bits: u64, name, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,256]=fixed_new()
+  let n=cl_press_refusal(rows:, n: f64_from_bits(bits), name:, edit dst: dst.as_mut_slice())
+  return cl_replay_bytes(buf: dst.as_slice(), n:, expected:)

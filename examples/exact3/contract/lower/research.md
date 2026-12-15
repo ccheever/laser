@@ -40,3 +40,26 @@ newline in a mutation selector then failed the single-hit assertion.
 Correcting the selector gave 25/25 replay groups and 25 refused mutations.
 The portable checks include base text 002. Identity timing remains the
 baseline. No time comparison for formatting or large error lists yet.
+
+## Style names
+
+The K vocabulary is stored in declaration order. A 512-slot read-only
+index resolves the name by probing and comparing bytes. K owns lookup,
+full target records, press validation and token search. The table uses
+the bit numbers of StyleId at the pin. The kernel/style lane is absent
+at this revision, so the 17 named mask constants in style_table.lsrk
+locally represent the positions needed for applicability and press
+checks. There is no substitute kernel function. All table bytes are
+checked against the linked crate. No Rust source is read during K
+compilation. The ABI projection can decode the two constant arrays
+into Rust const references.
+
+Lookup vectors include all 292 declarations, their provenance, ordered
+IDs, misses and seeded insertions. Token tests cover priority, whole-word
+boundaries, suppression inside URL arguments, the following URL's space,
+case folding and author-defined names. Numeric comparisons include signed
+zero, a subnormal, infinities and NaN. The first provenance mutation
+selected five strings and failed the single-hit guard with
+`AssertionError: css CSS Filter Effects 1`. Including the name filter
+in the selector targets one entry. All 39 seeded mutations then failed
+the checks. No full lowering or platform claims follow from these rows.

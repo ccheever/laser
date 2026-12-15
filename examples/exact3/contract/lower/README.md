@@ -352,7 +352,8 @@ Trait implementations with custom behavior appear separately.
 
 ## Foundation progress
 
-K owns the pinned version hash, unsigned operand narrowing and local
-allocation decision. Rust still constructs diagnostics and supplies
-caller-specific messages. The test driver has 69 Rust lines, 135 Python
-lines and 12 JavaScript lines. No integrated adapter yet.
+K owns the pinned version hash, unsigned operand narrowing, local advance,
+diagnostic rows and ordering, warning summaries, style and rename tables,
+lookup and press checks. The caller supplies operand-specific text.
+The differential and timing harness has 478 Rust lines, 191 Python
+lines, 156 K lines and 12 JavaScript lines. The integrated check is pending.

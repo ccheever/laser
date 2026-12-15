@@ -5,8 +5,8 @@
   },
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "source_sha256": "80bffd6bc24fcf497e34b62a569cf4306a3da1f9ac495225aa9e09610c6e446b",
-  "vectors_sha256": "5f4a25df1db599df67518e27e69ce1eb6a2fd9cb77ca9cd5d257589bc864b2d7",
+  "source_sha256": "ddef24e657dbf2970001b005b56405d3cd0f0c5c413f0555f4c23b70be188639",
+  "vectors_sha256": "bc5316512b0b465a2f7785c4606b3b59702154339be9f4f861e57b63a8f2ab4e",
   "rung1": {
     "commands": [
       "laser verify lower.lsrk --lean",
@@ -15,8 +15,8 @@
       "laser build lower.lsrk --release --lean --target=wasm32 --wasm-export laser_cl_compiler_identity --wasm-export laser_cl_next_local",
       "node oracle/wasm.js"
     ],
-    "approved": 182,
-    "residual": 91,
+    "approved": 242,
+    "residual": 130,
     "wasm_calls": 3
   },
   "rung2": {
@@ -27,7 +27,7 @@
       "laser test parity.lsrk",
       "laser test mutN.lsrk"
     ],
-    "tests": 25,
+    "tests": 93,
     "vectors": {
       "identity": 1,
       "display": 4,
@@ -36,10 +36,14 @@
       "rank": 77,
       "keep": 7,
       "line": 31,
+      "lookup": 371,
+      "rename": 19,
+      "token": 291,
+      "press": 50,
       "operand": 92,
       "local": 8
     },
-    "mutations_refused": 25
+    "mutations_refused": 39
   },
   "rung3": null
 }

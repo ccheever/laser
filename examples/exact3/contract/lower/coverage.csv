@@ -100,7 +100,7 @@ contract/lower/src/static_data.rs,192,src,untouched,0,,expressions
 contract/lower/src/stmts.rs,643,src,untouched,0,,expressions
 contract/lower/src/strings.rs,138,src,untouched,0,,locales
 contract/lower/src/style_hosts.rs,156,src,untouched,0,,vocabulary
-contract/lower/src/style_names.rs,489,src,untouched,0,,foundation
+contract/lower/src/style_names.rs,489,src,complete,2,foundation/style_names.lsrk foundation/style_table.lsrk foundation/bytes.lsrk,292 style targets and 19 renames plus press checks
 contract/lower/src/surface_signatures.rs,137,src,untouched,0,,sources
 contract/lower/src/svg.rs,1491,src,untouched,0,,graphics
 contract/lower/src/svg/hoist.rs,174,src,untouched,0,,graphics

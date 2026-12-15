@@ -44,7 +44,7 @@ for d in [target / 'release/deps', *sorted(target.glob('release/build/*/*/out'))
 for name in ['contract_lower', 'contract_syntax', 'exact_kernel_style']:
     deps.extend(['--extern', f'{name}={target}/release/lib{name}.rlib'])
 
-names = ['identity', 'operand', 'bytes', 'error', 'warning_rank']
+names = ['identity', 'operand', 'bytes', 'error', 'warning_rank', 'style_table', 'style_names']
 for name in names:
     shutil.copyfile(src/'foundation'/f'{name}.lsrk', work/f'{name}.lsrk')
 shutil.copyfile(src/'types.lsrk', work/'types.lsrk')
@@ -66,6 +66,7 @@ if bench:
 
 shutil.copyfile(tree/'contract/lower/src/error.rs', work/'error.rs')
 shutil.copyfile(tree/'contract/lower/src/warning_rank.rs', work/'warning_rank.rs')
+shutil.copyfile(tree/'contract/lower/src/style_names.rs', work/'style_names.rs')
 driver('vectors')
 raw = run('./vectors', log='vectors').stdout
 def lit(x):
@@ -93,11 +94,19 @@ for row in csv.reader(raw.splitlines(), delimiter='\t'):
         func,labels={'display':('diag','id msg attrs text expected'),'limit':('limit','id message'),
                      'line':('line','close sites indices expected')}[tag]
         test=call(func,labels,list(map(lit,args)))
+    elif tag=='lookup':
+        test=call(tag,'name index entry',[lit(args[0]),args[1],lit(args[2])])
+    elif tag=='rename':
+        test=call(tag,'index pair',[args[0],lit(args[1])])
+    elif tag=='token':
+        test=f'cl_style_names_renamed_token(value: {lit(args[0])}, rows: {lit(args[1])})=={args[2]}'
+    elif tag=='press':
+        test=call(tag,'rows bits name expected',[lit(args[0]),args[1],lit(args[2]),lit(args[3])])
     else:
         raise ValueError(row)
     cases[tag].append('  if not ('+test+'): return false\n')
 def replay(tags):
-    body = (oracle/'replay.lsrk').read_text()
+    body = (oracle/'replay.lsrk').read_text() + (oracle/'refusal.lsrk').read_text()
     for tag in tags:
         for i in range(0,len(cases[tag]),12):
             body += f'\npub fn test_cl_{tag}_{i}() -> bool:\n  facets no_gc, fuel\n'
@@ -113,6 +122,20 @@ print(parity_log, flush=True)
 passed, total = map(int,re.search(r'(\d+)/(\d+) passed',parity_log).groups())
 assert passed==total and total>0
 mutations = [
+    ('lookup','h&511','h&255'),
+    ('lookup','if same: return stored-1','if same: return stored'),
+    ('lookup','filtercss CSS Filter Effects 1','filtercss CSS Filter Effects 2'),
+    ('rename','-exact-clock(', '-exact-clock)'),
+    ('token','c==35 or c==45', 'c==32 or c==45'),
+    ('token','word[word.len-1]==40','word[word.len-1]==41'),
+    ('token','if cl_style_author_name(rows[j]): return false','if cl_style_author_name(rows[j]): return true'),
+    ('token','c+32','c+31'),
+    ('token','if cl_style_url(s:, at:):','if false:'),
+    ('token','or cl_style_url(s:, at: end)','or false'),
+    ('token','if i==17: return cl_style_has','if i==16: return cl_style_has'),
+    ('press','and n<=0.0','and n<0.0'),
+    ('press','n>=0.0 and n<=1.0','n>=0.0 and n<1.0'),
+    ('press','if scale:', 'if scale and not opacity:'),
     ('display','row[4+i]=span[i]','row[4+i]=0'),
     ('display','part: b" ["','part: b" ("'),
     ('limit','local past the 65535','local past the 65536'),
