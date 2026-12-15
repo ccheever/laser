@@ -68,7 +68,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_particle_builders laser_test_g3_particle_payloads laser_test_g3_particle_placement laser_test_g3_particle_rows laser_test_g3_particle_register laser_test_g3_air laser_test_g3_grow laser_test_g3_deadlines laser_test_g3_fx_splice_0 laser_test_g3_fx_splice_1 laser_test_g3_fx_splice_2 laser_test_g3_fx_splice_3 laser_test_g3_fx_splice_4 laser_test_g3_fx_splice_5 laser_test_g3_fx_splice_6 laser_test_g3_fx_splice_7 laser_test_g3_fx_splice_8 laser_test_g3_fx_splice_9 laser_test_g3_fx_splice_10 laser_test_g3_fx_splice_11 laser_test_g3_fx_splice_12 laser_test_g3_fx_splice_13 laser_test_g3_fx_splice_14 laser_test_g3_fx_splice_15 laser_test_g3_effects_contract laser_test_g3_effects_registration laser_test_g3_glow_tracks laser_test_g3_glow_boundaries laser_test_g3_glow_nonfinite laser_test_g3_glow_samples laser_test_g3_glow_owners laser_test_g3_glow_short laser_test_g3_glow_registry laser_test_g3_glow_text",
+      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_particle_builders laser_test_g3_particle_payloads laser_test_g3_particle_placement laser_test_g3_particle_rows laser_test_g3_particle_register laser_test_g3_emitter_edit_limits laser_test_g3_particle_row_limits laser_test_g3_air laser_test_g3_grow laser_test_g3_deadlines laser_test_g3_fx_splice_0 laser_test_g3_fx_splice_1 laser_test_g3_fx_splice_2 laser_test_g3_fx_splice_3 laser_test_g3_fx_splice_4 laser_test_g3_fx_splice_5 laser_test_g3_fx_splice_6 laser_test_g3_fx_splice_7 laser_test_g3_fx_splice_8 laser_test_g3_fx_splice_9 laser_test_g3_fx_splice_10 laser_test_g3_fx_splice_11 laser_test_g3_fx_splice_12 laser_test_g3_fx_splice_13 laser_test_g3_fx_splice_14 laser_test_g3_fx_splice_15 laser_test_g3_effects_contract laser_test_g3_effects_registration laser_test_g3_surface_limits laser_test_g3_stale_deadline laser_test_g3_shader_reservations laser_test_g3_glow_tracks laser_test_g3_glow_boundaries laser_test_g3_glow_nonfinite laser_test_g3_glow_samples laser_test_g3_glow_owners laser_test_g3_glow_short laser_test_g3_glow_registry laser_test_g3_glow_text laser_test_g3_glow_stale_span",
       "exit": 0
     },
     {
@@ -87,6 +87,7 @@
             "test_g3_glow_nonfinite",
             "test_g3_glow_owners",
             "test_g3_glow_short",
+            "test_g3_glow_stale_span",
             "test_g3_glow_tracks"
           ]
         },
@@ -102,6 +103,7 @@
             "test_g3_glow_nonfinite",
             "test_g3_glow_owners",
             "test_g3_glow_short",
+            "test_g3_glow_stale_span",
             "test_g3_glow_tracks"
           ]
         },
@@ -116,6 +118,7 @@
             "test_g3_glow_boundaries",
             "test_g3_glow_owners",
             "test_g3_glow_short",
+            "test_g3_glow_stale_span",
             "test_g3_glow_tracks"
           ]
         },
@@ -130,6 +133,7 @@
             "test_g3_glow_boundaries",
             "test_g3_glow_owners",
             "test_g3_glow_short",
+            "test_g3_glow_stale_span",
             "test_g3_glow_tracks"
           ]
         },
@@ -144,6 +148,7 @@
             "test_g3_glow_boundaries",
             "test_g3_glow_owners",
             "test_g3_glow_short",
+            "test_g3_glow_stale_span",
             "test_g3_glow_tracks"
           ]
         },
@@ -158,6 +163,7 @@
             "test_g3_glow_boundaries",
             "test_g3_glow_owners",
             "test_g3_glow_short",
+            "test_g3_glow_stale_span",
             "test_g3_glow_tracks"
           ]
         },
@@ -214,7 +220,7 @@
           ]
         }
       ],
-      "passed": 44,
+      "passed": 50,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -260,7 +266,8 @@
           ],
           "cases": [
             "test_g3_glow_owners",
-            "test_g3_glow_short"
+            "test_g3_glow_short",
+            "test_g3_glow_stale_span"
           ]
         },
         {
@@ -272,7 +279,8 @@
           ],
           "cases": [
             "test_g3_glow_owners",
-            "test_g3_glow_short"
+            "test_g3_glow_short",
+            "test_g3_glow_stale_span"
           ]
         },
         {
@@ -284,7 +292,8 @@
           ],
           "cases": [
             "test_g3_glow_owners",
-            "test_g3_glow_short"
+            "test_g3_glow_short",
+            "test_g3_glow_stale_span"
           ]
         },
         {
@@ -296,7 +305,8 @@
           ],
           "cases": [
             "test_g3_glow_owners",
-            "test_g3_glow_short"
+            "test_g3_glow_short",
+            "test_g3_glow_stale_span"
           ]
         },
         {
@@ -308,7 +318,8 @@
           ],
           "cases": [
             "test_g3_glow_owners",
-            "test_g3_glow_short"
+            "test_g3_glow_short",
+            "test_g3_glow_stale_span"
           ]
         },
         {
@@ -320,7 +331,8 @@
           ],
           "cases": [
             "test_g3_glow_owners",
-            "test_g3_glow_short"
+            "test_g3_glow_short",
+            "test_g3_glow_stale_span"
           ]
         },
         {
@@ -348,7 +360,7 @@
           ]
         }
       ],
-      "passed": 44,
+      "passed": 50,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -471,7 +483,7 @@
           ]
         }
       ],
-      "passed": 44,
+      "passed": 50,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -557,7 +569,8 @@
           ],
           "cases": [
             "test_g3_air",
-            "test_g3_deadlines"
+            "test_g3_deadlines",
+            "test_g3_surface_limits"
           ]
         },
         {
@@ -569,7 +582,8 @@
           ],
           "cases": [
             "test_g3_air",
-            "test_g3_deadlines"
+            "test_g3_deadlines",
+            "test_g3_surface_limits"
           ]
         },
         {
@@ -581,7 +595,8 @@
           ],
           "cases": [
             "test_g3_air",
-            "test_g3_deadlines"
+            "test_g3_deadlines",
+            "test_g3_surface_limits"
           ]
         },
         {
@@ -596,7 +611,7 @@
           ]
         }
       ],
-      "passed": 44,
+      "passed": 50,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -626,7 +641,8 @@
             "if not overlay: return 1"
           ],
           "cases": [
-            "test_g3_deadlines"
+            "test_g3_deadlines",
+            "test_g3_surface_limits"
           ]
         },
         {
@@ -637,7 +653,8 @@
             "if owner[i]==key[i]: return 1"
           ],
           "cases": [
-            "test_g3_deadlines"
+            "test_g3_deadlines",
+            "test_g3_surface_limits"
           ]
         },
         {
@@ -648,7 +665,8 @@
             "if changed!=0 or op==3"
           ],
           "cases": [
-            "test_g3_deadlines"
+            "test_g3_deadlines",
+            "test_g3_surface_limits"
           ]
         },
         {
@@ -660,7 +678,9 @@
           ],
           "cases": [
             "test_g3_deadlines",
-            "test_g3_effects_contract"
+            "test_g3_effects_contract",
+            "test_g3_stale_deadline",
+            "test_g3_surface_limits"
           ]
         },
         {
@@ -672,7 +692,9 @@
           ],
           "cases": [
             "test_g3_deadlines",
-            "test_g3_effects_contract"
+            "test_g3_effects_contract",
+            "test_g3_stale_deadline",
+            "test_g3_surface_limits"
           ]
         },
         {
@@ -684,7 +706,8 @@
           ],
           "cases": [
             "test_g3_deadlines",
-            "test_g3_effects_contract"
+            "test_g3_effects_contract",
+            "test_g3_surface_limits"
           ]
         },
         {
@@ -696,7 +719,9 @@
           ],
           "cases": [
             "test_g3_deadlines",
-            "test_g3_effects_contract"
+            "test_g3_effects_contract",
+            "test_g3_stale_deadline",
+            "test_g3_surface_limits"
           ]
         },
         {
@@ -708,7 +733,9 @@
           ],
           "cases": [
             "test_g3_deadlines",
-            "test_g3_effects_contract"
+            "test_g3_effects_contract",
+            "test_g3_stale_deadline",
+            "test_g3_surface_limits"
           ]
         },
         {
@@ -720,11 +747,13 @@
           ],
           "cases": [
             "test_g3_deadlines",
-            "test_g3_effects_contract"
+            "test_g3_effects_contract",
+            "test_g3_stale_deadline",
+            "test_g3_surface_limits"
           ]
         }
       ],
-      "passed": 44,
+      "passed": 50,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -743,7 +772,8 @@
             "if previous!=0: n=as_u64(previous)*3"
           ],
           "cases": [
-            "test_g3_effects_contract"
+            "test_g3_effects_contract",
+            "test_g3_shader_reservations"
           ]
         },
         {
@@ -770,7 +800,8 @@
             "test_g3_fx_splice_6",
             "test_g3_fx_splice_7",
             "test_g3_fx_splice_8",
-            "test_g3_fx_splice_9"
+            "test_g3_fx_splice_9",
+            "test_g3_shader_reservations"
           ]
         },
         {
@@ -797,7 +828,8 @@
             "test_g3_fx_splice_6",
             "test_g3_fx_splice_7",
             "test_g3_fx_splice_8",
-            "test_g3_fx_splice_9"
+            "test_g3_fx_splice_9",
+            "test_g3_shader_reservations"
           ]
         },
         {
@@ -824,7 +856,8 @@
             "test_g3_fx_splice_6",
             "test_g3_fx_splice_7",
             "test_g3_fx_splice_8",
-            "test_g3_fx_splice_9"
+            "test_g3_fx_splice_9",
+            "test_g3_shader_reservations"
           ]
         },
         {
@@ -851,7 +884,8 @@
             "test_g3_fx_splice_6",
             "test_g3_fx_splice_7",
             "test_g3_fx_splice_8",
-            "test_g3_fx_splice_9"
+            "test_g3_fx_splice_9",
+            "test_g3_shader_reservations"
           ]
         },
         {
@@ -878,7 +912,8 @@
             "test_g3_fx_splice_6",
             "test_g3_fx_splice_7",
             "test_g3_fx_splice_8",
-            "test_g3_fx_splice_9"
+            "test_g3_fx_splice_9",
+            "test_g3_shader_reservations"
           ]
         },
         {
@@ -911,8 +946,10 @@
             "if count>4096: return 4095"
           ],
           "cases": [
+            "test_g3_emitter_edit_limits",
             "test_g3_particle_builders",
             "test_g3_particle_payloads",
+            "test_g3_particle_row_limits",
             "test_g3_particle_rows"
           ]
         },
@@ -924,11 +961,13 @@
             "f32_to_bits(4001.0)"
           ],
           "cases": [
-            "test_g3_particle_builders"
+            "test_g3_emitter_edit_limits",
+            "test_g3_particle_builders",
+            "test_g3_particle_row_limits"
           ]
         }
       ],
-      "passed": 44,
+      "passed": 50,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -958,6 +997,7 @@
             "if hi<lo and hi!=hi"
           ],
           "cases": [
+            "test_g3_emitter_edit_limits",
             "test_g3_particle_builders"
           ]
         },
@@ -969,6 +1009,7 @@
             "e.end_b=args[5]"
           ],
           "cases": [
+            "test_g3_emitter_edit_limits",
             "test_g3_particle_builders"
           ]
         },
@@ -980,6 +1021,7 @@
             "if f32_from_bits(args[0])<1.0: e.tick_hz"
           ],
           "cases": [
+            "test_g3_emitter_edit_limits",
             "test_g3_particle_builders"
           ]
         },
@@ -991,7 +1033,9 @@
             "gm_floor(seconds)"
           ],
           "cases": [
+            "test_g3_emitter_edit_limits",
             "test_g3_particle_payloads",
+            "test_g3_particle_row_limits",
             "test_g3_particle_rows"
           ]
         },
@@ -1003,7 +1047,9 @@
             "if exponent<150: return mantissa>>(151-exponent)"
           ],
           "cases": [
+            "test_g3_emitter_edit_limits",
             "test_g3_particle_payloads",
+            "test_g3_particle_row_limits",
             "test_g3_particle_rows"
           ]
         },
@@ -1016,6 +1062,7 @@
           ],
           "cases": [
             "test_g3_particle_payloads",
+            "test_g3_particle_row_limits",
             "test_g3_particle_rows"
           ]
         },
@@ -1028,6 +1075,7 @@
           ],
           "cases": [
             "test_g3_particle_payloads",
+            "test_g3_particle_row_limits",
             "test_g3_particle_rows"
           ]
         },
@@ -1040,6 +1088,7 @@
           ],
           "cases": [
             "test_g3_particle_payloads",
+            "test_g3_particle_row_limits",
             "test_g3_particle_rows"
           ]
         },
@@ -1052,11 +1101,12 @@
           ],
           "cases": [
             "test_g3_particle_payloads",
+            "test_g3_particle_row_limits",
             "test_g3_particle_rows"
           ]
         }
       ],
-      "passed": 44,
+      "passed": 50,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1076,6 +1126,7 @@
           ],
           "cases": [
             "test_g3_particle_payloads",
+            "test_g3_particle_row_limits",
             "test_g3_particle_rows"
           ]
         },
@@ -1088,6 +1139,7 @@
           ],
           "cases": [
             "test_g3_particle_payloads",
+            "test_g3_particle_row_limits",
             "test_g3_particle_rows"
           ]
         },
@@ -1100,6 +1152,7 @@
           ],
           "cases": [
             "test_g3_particle_payloads",
+            "test_g3_particle_row_limits",
             "test_g3_particle_rows"
           ]
         },
@@ -1112,6 +1165,7 @@
           ],
           "cases": [
             "test_g3_particle_payloads",
+            "test_g3_particle_row_limits",
             "test_g3_particle_rows"
           ]
         },
@@ -1123,7 +1177,9 @@
             "if dst.len<=40 or spawn.tag>3"
           ],
           "cases": [
+            "test_g3_emitter_edit_limits",
             "test_g3_particle_payloads",
+            "test_g3_particle_row_limits",
             "test_g3_particle_rows"
           ]
         },
@@ -1135,7 +1191,9 @@
             "dst[31]=e.count"
           ],
           "cases": [
+            "test_g3_emitter_edit_limits",
             "test_g3_particle_payloads",
+            "test_g3_particle_row_limits",
             "test_g3_particle_rows"
           ]
         },
@@ -1147,7 +1205,9 @@
             "dst[3]=0x3f800000"
           ],
           "cases": [
+            "test_g3_emitter_edit_limits",
             "test_g3_particle_payloads",
+            "test_g3_particle_row_limits",
             "test_g3_particle_rows"
           ]
         },
@@ -1159,7 +1219,9 @@
             "dst[33]=y"
           ],
           "cases": [
+            "test_g3_emitter_edit_limits",
             "test_g3_particle_payloads",
+            "test_g3_particle_row_limits",
             "test_g3_particle_rows"
           ]
         },
@@ -1171,6 +1233,7 @@
             "4+8*(rows+2)"
           ],
           "cases": [
+            "test_g3_particle_row_limits",
             "test_g3_particle_rows"
           ]
         },
@@ -1182,11 +1245,12 @@
             "pool[first+i]=pool[first+i]\n\tfor i in 0..<rows:"
           ],
           "cases": [
+            "test_g3_particle_row_limits",
             "test_g3_particle_rows"
           ]
         }
       ],
-      "passed": 44,
+      "passed": 50,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1205,6 +1269,7 @@
             "if bank[p+2]!=scope and bank[p+3]!=view"
           ],
           "cases": [
+            "test_g3_particle_row_limits",
             "test_g3_particle_rows"
           ]
         },
@@ -1216,6 +1281,7 @@
             "if pool[first+j]==key[j]: same=false\n\t\tif same:"
           ],
           "cases": [
+            "test_g3_particle_row_limits",
             "test_g3_particle_rows"
           ]
         },
@@ -1227,6 +1293,7 @@
             "bank[next]=bank[next]+2"
           ],
           "cases": [
+            "test_g3_particle_row_limits",
             "test_g3_particle_rows"
           ]
         },
@@ -1238,6 +1305,7 @@
             "bank[at+5]=as_u32(e.fade_in) + 1"
           ],
           "cases": [
+            "test_g3_particle_row_limits",
             "test_g3_particle_rows"
           ]
         },
@@ -1249,6 +1317,7 @@
             "generation: e.blend"
           ],
           "cases": [
+            "test_g3_particle_row_limits",
             "test_g3_particle_rows"
           ]
         },
@@ -1260,6 +1329,7 @@
             "bank[p+2]==1 and bank[p+3]!=view: return g3_particles_drop"
           ],
           "cases": [
+            "test_g3_particle_row_limits",
             "test_g3_particle_rows"
           ]
         },
@@ -1271,6 +1341,7 @@
             "if bank[p+5]==0: return G3Progress"
           ],
           "cases": [
+            "test_g3_particle_row_limits",
             "test_g3_particle_rows"
           ]
         },
@@ -1282,6 +1353,7 @@
             "if not ready or not colour or linear"
           ],
           "cases": [
+            "test_g3_particle_row_limits",
             "test_g3_particle_rows"
           ]
         },
@@ -1293,6 +1365,7 @@
             "offset: start+0x1000000000000001"
           ],
           "cases": [
+            "test_g3_particle_row_limits",
             "test_g3_particle_rows"
           ]
         },
@@ -1308,7 +1381,7 @@
           ]
         }
       ],
-      "passed": 44,
+      "passed": 50,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1376,13 +1449,14 @@
         },
         {
           "check": "test_g3_refuse_95",
-          "target": "g3_particles_3d_report",
+          "target": "g3_particles_corner",
           "mutation": [
-            "if ((corner>>i)&1)==0: shift=-shift",
-            "if ((corner>>i)&1)==0: shift=shift"
+            "if ((corner>>i)&1)==0: return -half",
+            "if ((corner>>i)&1)==0: return half"
           ],
           "cases": [
-            "test_g3_particle_placement"
+            "test_g3_particle_placement",
+            "test_g3_particle_register"
           ]
         },
         {
@@ -1432,7 +1506,7 @@
           ]
         }
       ],
-      "passed": 44,
+      "passed": 50,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1455,7 +1529,7 @@
           ]
         }
       ],
-      "passed": 35,
+      "passed": 41,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1466,18 +1540,18 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 723,
+        "approved": 724,
         "residual": 368
       },
       "wasm32": {
-        "approved": 723,
+        "approved": 724,
         "residual": 368
       }
     },
     "2": {
       "test": {
         "ok": true,
-        "passed": 34,
+        "passed": 40,
         "failed": 0,
         "pilot_fuel": 5000000,
         "fuel_exhausted": 0,
@@ -1487,7 +1561,7 @@
           "pilot"
         ],
         "failures": [],
-        "wasm": 34
+        "wasm": 40
       },
       "mutations_refused": 101
     }

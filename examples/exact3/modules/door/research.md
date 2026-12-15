@@ -9,22 +9,23 @@ differential uses the pinned Rust crate. The two original test modules
 are byte-identical in the integrated build. Both the reference and the
 adapter are built in a disposable copy with Cargo offline and locked.
 
-The [vector file](oracle/vectors.txt) records 56 stateful cases with
-1,750 steps. Each step carries an operation number, expected result and
+The [vector file](oracle/vectors.txt) records 57 stateful cases with
+1,765 steps. Each step carries an operation number, expected result and
 arguments. The projected rows have local dictionary slots and indices.
 Some expected values check internal row placement, which is more brittle
 and less independent than checking only public results. The 73 portable
 tests cover five origins, seven paths, eleven URLs and eleven distinct
 error messages plus 39 fixed diagnostic boundaries. Repeated reasons
-share one test. Thirteen additional K tests inspect private state and ABI
-limits. All 142 run under native optimization, native ASan/UBSan and Pilot.
-Node runs the portable subset in a freestanding Wasm instance.
+share one test. Fifteen additional K tests inspect private state and ABI
+limits. All 145 run under native optimization, native ASan/UBSan and Pilot.
+Node runs all 145 in fresh freestanding Wasm instances. An additional
+smaller Wasm build checks the 73 portable cases in isolation.
 
-The Rust harness also compares 118 complete Debug observations, including
+The Rust harness also compares 125 complete Debug observations, including
 nested values, rejection text, clone isolation, duplicate durable keys,
 a failed completion, two predicate registrations after a non-admission
 rule and full traces. Those comparisons run on the native adapter. Its
-entire 1,960-line output must match Rust. The hand-projected differential
+entire 1,983-line output must match Rust. The hand-projected differential
 cases cover representative paths through the original fixtures. Some
 test sequences only run in their exact original form in the integrated
 suite. The 15 door tests include two tests of intentionally defective
@@ -50,8 +51,8 @@ and harness sizes. The nine Rust files total 3,982 lines.
 
 ## Allocation, validation and ordering
 
-K uses one owner per independently mutable component. Rows and UTF-8
-symbols have stable indices. A zero tag retires a row. A full allocation
+K uses one owner per independently mutable component. Schema rows and
+persistent UTF-8 symbols have stable indices. A zero tag retires a row. A full allocation
 failure trips a checked requirement and aborts the owner. The lease
 manager scans waiting proposals in admission order, allowing an unrelated
 proposal past a blocked one. Tests include simultaneous wakes, expanded
@@ -67,7 +68,7 @@ for a retry. A failed admission predicate consumes it and wakes waiters
 without advancing the mutation epoch. The predicate bytes, typed request,
 durable outcome bytes, reference counts and ordered events live in K.
 The adapter supplies borrowed projections. Dynamic owner cloning copies
-all rows and both pools, including retired slots.
+rows and all three payload pools for cloneable tables.
 
 Streams allocate ring slots on demand up to capacity. The offer is
 separate from the committed cursor. Suspension spends nothing. The
@@ -76,20 +77,22 @@ tokens. Rust retains generic objects and invokes callbacks. The K store
 controls publication, eviction, retention and consumption. This model
 cannot measure the cost of arbitrary T::clone or T::drop in K.
 
-Each small command can trigger a linear scan. Retired commands, old JSON
-trees, transient coordinator copies and overwritten payloads occupy
-space until destruction. Names and binary values currently use a u32
-cell per byte. The Rust projection repeats some of the stored data.
-These choices trade memory and performance for stable addressing.
-Shipping use would need reclamation and a smaller projection surface.
+An individual command can still scan the live table. Sequential
+iteration uses a cursor. When a call finishes, its argument and reply
+trees are no longer reachable and K drops them from the active table.
+The archived trace and resolved request IDs do grow with history.
+Separate arenas prevent a lookup in a small live table from scanning
+the trace. Permanent symbols, view journals, reserved capacity and Rust
+borrow targets still contribute to memory use.
 
 ## Dependencies and local stand-ins
 
-* Base snapshot 002 supplies text, number, JSON, codec and digest files.
+* Base snapshot 006 supplies text, number, JSON, codec, digest, fields,
+  pull and radix. The driver checks all eight before compiling.
   The number routines format signed values, lengths and floating bounds.
   The schema lane supplies debug escaping. Local messages.lsrk supplies
   door-specific templates. The session pool in symbols.lsrk interns UTF-8.
-* The unchanged grants text, SHA and paths files supply path parsing,
+* The unchanged grants text, SHA, codec and paths files supply path parsing,
   component coverage, UTF-8 and comparison. SHA supplies the hex alphabet
   needed by paths. scope.lsrk implements the door's private parse_origin
   grammar, including the last colon and optional plus sign. The grants
@@ -133,7 +136,7 @@ synchronous copies, so reference-returning Rust APIs still need a cache.
 Serde traits, const evaluation and generic host values remain outside K.
 The session imports its four public scalar fields. The replaceable manager
 now has an independent owner. The original owner Debug formatting and thread
-traits have no equivalence claim. Wasm lacks the Arena runtime. The
+traits have no equivalence claim. Internal arenas work on Wasm in update 4. The
 native owner and schema verification retain runtime checks at residual
 sites.
 
@@ -141,12 +144,12 @@ sites.
 
 [Seven pairs](oracle/baseline.json) use a release executable, one warmup
 per arm and alternating order. Each arm asks all five origins one million
-times and checks two million positive results. The medians were 17.209 ms
-Rust and 30.063 ms K. Ranges were 11.646 to 25.692 ms and 15.056 to 58.759 ms.
-Median peak RSS was 1,536 KiB in Rust and 1,536 KiB in K. The K arm pays for a
-generated ABI call per query. Shared-machine noise and process-wide RSS
-limit precision. This is a scalar baseline. Integrated throughput and
-long-session memory growth are unmeasured.
+times and checks two million positive results. See [the report](REPORT.md) for the medians.
+The K arm pays for a generated ABI call per query. Shared-machine noise
+and process-wide RSS limit precision. The separate [session workload](oracle/scaling.rs)
+measures end-to-end admission and completion in release mode. It
+asserts stable live lengths after each pair. The check does not measure
+the allocator's high-water mark or impose a noisy time threshold.
 
 ## Native negative control
 
@@ -180,8 +183,8 @@ All three units resolved names. No duplicate top-level names, nonliteral
 eq_at needles, f32 arithmetic, exported Arena parameters, Slice[i64] or
 nonzero arena budgets appeared. The largest explicit array total in one
 function was 1,920 bytes, including in the portable unit. oracle/audit.py
-rechecks these constraints. The build obtains both pins from the pin
-files and the Rust version from rustc. The driver checks K_PIN against the compiler pin.
+rechecks these constraints. The current driver gets both pins from the environment, records a
+compiler binary digest and checks rustc against the reference toolchain.
 
 The first new-toolchain integration matched 1,838 lines. The handle
 reference cache now projects every field from the stable K slot. The
@@ -257,12 +260,12 @@ Temporary coordinator rows travel through their existing channel.
 The regression changes public scalar fields, replaces the manager,
 admits a call and takes the active manager out before querying callback
 authority. Restoring the manager allows normal cancellation. This copy
-protocol trades memory and time for separate ownership. Retired loan
-rows occupy arena space until the owner is dropped.
+protocol trades memory and time for separate ownership. The current implementation clears transferred tables before replacing
+them and reclaims retired session loans after dispatch.
 
 I stopped a check built from the earlier combined owner during its
 mutation loop after finding the replacement issue. The new driver
-builds the 38 directed mutations as isolated renamed call chains.
+builds the 40 directed mutations as isolated renamed call chains.
 Each copied chain has a positive control before the single edit. The
 original portable and owner tests still run unchanged. A compiler
 diagnostic cannot substitute for a failed test.
@@ -292,15 +295,15 @@ schema row with explicit refusal. Each now has a boundary case.
 The default sample uses seed 1 and at most 40 changes per local
 implementation file. The report counts a nonzero command exit as a
 refusal under kmutate's rules. This may include a build rejection or
-a trapped or nonadvancing program. Only the separate 38 directed tests
+a trapped or nonadvancing program. Only the separate 40 directed tests
 require a compiled test failure for each edit. The message-size survivor
 was checked separately by testing that as_u32(-1) equals 4294967295
 under the Pilot, optimized native build and sanitizer build.
 
 ## Compiler update 3 and expanded audit
 
-The compiler moved to 2f0700f0 during the audit. The final native,
-Wasm and Rust differential and the benchmark use that pin. The
+The compiler moved to 2f0700f0 during the audit. The native, Wasm and Rust
+differential and benchmark at that checkpoint used that pin. The
 session and schema joins still need private arenas and records shared
 by a large set of internal helpers. The new record imports do not
 make an arena a transferable owner argument. The compiler rejected
@@ -333,9 +336,8 @@ the three text boundaries. The diagnostic writer agrees byte for byte
 with Rust Debug for every valid Unicode scalar. The generated inputs
 check scope decisions. Fixed observations also check public errors.
 
-The [mutation report](oracle/mutations-report.tsv) covers all 16 local
-implementation files. The current samples use the Update 3 compiler. Each
-line includes the tested implementation digest. There were 595 edits,
+At update 3 the mutation run covered all 16 local implementation files.
+There were 595 edits,
 592 refusals, no timeouts in the final samples and three equivalent
 edits documented in [the survivor table](mutation-survivors.tsv).
 The sample does not establish exhaustive mutation or branch coverage.
@@ -400,3 +402,60 @@ The Python parent's pre-exec footprint inflated the Linux measurement.
 The external timer reported 1,536 KiB on the same binary. The benchmark
 now reads GNU time's KiB value on Linux or the maximum resident set
 size in bytes from BSD time on macOS, converting to KiB.
+
+## Independent findings and compiler update 4
+
+The [response](AUDIT-RESPONSE.md) records each repair and its regression
+check. The new Unicode pair failed on the old vendor with zero passed
+and one failed test. The seeded integer comparison gave
+`integer_edges trap=0 mismatch=9`. Revisiting the journal loop found
+that the adapter always places a target in the first slot. A direct
+journal loan tests the boundary without that prefix.
+
+The active session table has a marker after schema construction.
+Admitted trees precede their pending records. Command 130 marks each
+pending root, copies its contiguous tree with one displacement, restores
+the context and updates the pending pointers. Temporary object keys and
+string values carry an offset above the persistent ID range. Relocation
+copies the live bytes including a four-byte length. Snapshot entries can
+appear on either side of their payload, so command 136 records forwarding
+indices first. After a durable replacement, command 135 rewrites the
+three types of binary references. Registry and lease transfer clear
+their destination tables before copying live rows. K reuses released
+handle slots, retaining an ordinal so release order survives. Lossless
+push reads K's terminal status for both clean and error termination.
+
+The storage tests originally failed with `test_collection_limits` because
+a budget of one means one byte. A single native row needs 72 bytes
+and a resolved ID needs eight. Test-only budgets now force the second
+append to fail. The same test exercises insufficient packet relocation
+space and detached snapshot inputs. The first scaling example failed
+with `E0061: this method takes 11 arguments but 8 arguments were supplied`.
+It now explicitly supplies the sync, parent and presentation arguments.
+The comparison uses unique path and URL values at every admission.
+
+The [latest mutation report](oracle/mutations-report.tsv) includes
+17 tested digests, 643 seeded changes, 640 refusals and no timeouts.
+Three [equivalent edits](mutation-survivors.tsv) remain. Early storage
+samples motivated direct ABI checks for JSON cursor termination,
+durable field preservation, nested pending calls, history allocation
+and snapshot forwarding. At a cursor equal to the row count, changing
+the guard from greater-or-equal to greater has no effect because the
+increment now uses u64 and the loop does no work. The sampling rule
+can pick different sites when the source changes.
+
+Lean approved 1,160 of 1,865 owner sites and 1,831 of 2,712 schema
+sites. The extra residual checks include indexing and arithmetic in
+collection and the refreshed dependencies. These checks stay active.
+No function certification failure was accepted. The owner probe builds
+for Wasm again. The test module exports Boolean wrappers around the
+same command traces, using a fresh instance per test and reading
+linear memory again after calls that may grow it.
+
+Of the owner residuals, 399 check bounds and 263 check arithmetic.
+Thirty are in the new cursor, relocation and collection routines.
+The owner and schema builds each retain the same eight rejected
+call-site certificates in the published base_shortest function. The
+[standalone reproduction](BLOCKERS.md) needs only vendor/base/number.lsrk
+and its adjacent fields import. Both joined units report
+`lean_certify_ok=true`.

@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+native_views.lsrk	14	1	<	<=	refused	5	if dst.len<83: return false
+native_views.lsrk	18	1	not	(removed)	refused	4	if not bytes.push(0): return false
+native_views.lsrk	27	1	base_sha256(s: data,edit dst: hash.as_mut_slice())!=32	true	refused	4	if base_sha256(s: data,edit dst: hash.as_mut_slice())!=32: return false

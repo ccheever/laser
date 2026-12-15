@@ -1,0 +1,25 @@
+file	line	class	was	became	reason
+sanitize.lsrk	49	1	raw[i]==60	true	Both style patterns begin with <. Omitting the fast check only scans more positions.
+sanitize.lsrk	78	1	(raster>>32)==7	false	The raster constant is shorter than the fixed image suffix. If the constant cannot fit the suffix also fails and nothing is published.
+sanitize.lsrk	78	2	>>	<<	The raster constant is shorter than the fixed image suffix. If the constant cannot fit the suffix also fails and nothing is published.
+sanitize.lsrk	78	3	7	6	The raster constant is shorter than the fixed image suffix. If the constant cannot fit the suffix also fails and nothing is published.
+sanitize.lsrk	78	3	32	31	The raster constant is shorter than the fixed image suffix. If the constant cannot fit the suffix also fails and nothing is published.
+sanitize.lsrk	78	3	32	33	The raster constant is shorter than the fixed image suffix. If the constant cannot fit the suffix also fails and nothing is published.
+sanitize.lsrk	78	3	7	8	The raster constant is shorter than the fixed image suffix. If the constant cannot fit the suffix also fails and nothing is published.
+sanitize.lsrk	88	3	1	2	The larger backing array is never read because the scheme list is empty.
+sanitize.lsrk	89	3	0	1	One empty scheme is rejected by ct_url_scheme and adds no pattern bytes.
+sanitize.lsrk	96	3	1	2	The larger backing array is never read because the scheme list is empty.
+sanitize.lsrk	97	3	0	1	One empty scheme is rejected by ct_url_scheme and adds no pattern bytes.
+sanitize.lsrk	117	1	<	<=	A successful guard has a nonempty header. The only other results are negative errors.
+sanitize.lsrk	117	3	0	1	A successful guard has a nonempty header. The only other results are negative errors.
+sanitize.lsrk	131	1	<	<=	A successful route has a nonempty header. The only other results are negative errors.
+sanitize.lsrk	131	3	0	1	A successful route has a nonempty header. The only other results are negative errors.
+sanitize.lsrk	143	1	>=	>	The search for a duplicate starts after the first nonempty anchor. Its index is positive or the result is -1.
+sanitize.lsrk	143	3	0	1	The search for a duplicate starts after the first nonempty anchor. Its index is positive or the result is -1.
+sanitize.lsrk	222	1	false	true	A zero-extended u32 has its high bit clear as u64 so signed formatting produces identical digits.
+sanitize.lsrk	223	1	<	<=	Decimal formatting returns at least one digit or a negative error. Zero cannot occur.
+sanitize.lsrk	223	3	0	1	Decimal formatting returns at least one digit or a negative error. Zero cannot occur.
+sanitize.lsrk	255	3	0	1	A detected url token contains a non-whitespace character. It sets last before last is read.
+sanitize.lsrk	283	1	<	<=	A six-byte local URL can only have an empty ID and is refused by the ID check. Five bytes cannot have both the prefix and a closing parenthesis.
+sanitize.lsrk	283	3	6	5	A six-byte local URL can only have an empty ID and is refused by the ID check. Five bytes cannot have both the prefix and a closing parenthesis.
+sanitize.lsrk	283	3	6	7	A six-byte local URL can only have an empty ID and is refused by the ID check. Five bytes cannot have both the prefix and a closing parenthesis.

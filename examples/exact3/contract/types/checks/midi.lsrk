@@ -1,0 +1,101 @@
+// All bytes must be whole and in range before the first status is
+// interpreted. Preserve negative zero and report the original number.
+fn ct_ck_byte(bits: u64) -> u32:
+	if (bits<<1)==0: return 0
+	let exponent=as_u32(bits>>52)
+	if exponent<1023 or exponent>1030: return 256
+	let shift=1075-exponent
+	let mantissa=(bits&0xfffffffffffff)|0x10000000000000
+	let n=mantissa>>shift
+	if (n<<shift)!=mantissa: return 256
+	return as_u32(n)
+
+fn ct_ck_message(status: u32) -> u32:
+	if status<128: return 0
+	if status<=191 or (status>=224 and status<=239) or status==242: return 3
+	if status<=223 or status==241 or status==243: return 2
+	if status==246 or status==248 or (status>=250 and status<=252) or status>=254: return 1
+	if status==240 or status==247: return 4
+	return 5
+
+fn ct_ck_midi_reason(pos: u32,edit dst: Slice[u8]) -> u64:
+	let n=ct_ag_put(edit dst:,pos:,s: b": ")
+	return ct_ag_result(code: 536,n: ct_ag_put(edit dst:,pos: n,s: CT_CK_SEND))
+
+fn ct_ck_packet(values: Slice[u32],edit dst: Slice[u8]) -> u64:
+	var i: u32=0
+	while i<values.len:
+		let status=values[i]
+		let n=ct_ck_message(status:)
+		if n==4: return ct_ck_format(id: 24,site: 2,fmt: b"SysEx is not sent: $a",x: CT_CK_SEND,y: b"",z: b"",edit dst:)
+		if n==5:
+			let hex=b"0123456789ABCDEF"
+			let pos=ct_ag_put(edit dst:,pos: 0,s: b"0xF")
+			let start=ct_ag_put(edit dst:,pos:,s: hex.tail(status&15).take(1))
+			return ct_ck_midi_reason(pos: ct_ag_put(edit dst:,pos: start,s: b" is an undefined status byte"),edit dst:)
+		if n==0:
+			var pos=ct_ag_put(edit dst:,pos: 0,s: b"byte ")
+			pos=ct_ag_decimal(n: i+1,pos:,edit dst:)
+			pos=ct_ag_put(edit dst:,pos:,s: b" is ")
+			pos=ct_ag_decimal(n: status,pos:,edit dst:)
+			pos=ct_ag_put(edit dst:,pos:,s: b", a data byte where a status byte belongs (no running status)")
+			return ct_ck_midi_reason(pos:,edit dst:)
+		if values.len-i<n:
+			var pos=ct_ag_put(edit dst:,pos: 0,s: b"the message at byte ")
+			pos=ct_ag_decimal(n: i+1,pos:,edit dst:)
+			pos=ct_ag_put(edit dst:,pos:,s: b" needs ")
+			pos=ct_ag_decimal(n:,pos:,edit dst:)
+			pos=ct_ag_put(edit dst:,pos:,s: b" bytes")
+			return ct_ck_midi_reason(pos:,edit dst:)
+		for j in i+1..<i+n:
+			if values[j]<128: continue
+			var pos=ct_ag_put(edit dst:,pos: 0,s: b"byte ")
+			pos=ct_ag_decimal(n: j+1,pos:,edit dst:)
+			pos=ct_ag_put(edit dst:,pos:,s: b" is ")
+			pos=ct_ag_decimal(n: values[j],pos:,edit dst:)
+			pos=ct_ag_put(edit dst:,pos:,s: b", where a data byte (0–127) belongs")
+			return ct_ck_midi_reason(pos:,edit dst:)
+		i+=n
+	return 0
+
+fn ct_ck_midi_list(p: Slice[u32],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let start=p[27]
+	let n=p[28]
+	if n==0: return ct_ck_format(id: 24,site: 2,fmt: b"the data holds no message: $a",x: CT_CK_SEND,y: b"",z: b"",edit dst:)
+	for j in 0..<n:
+		if not ct_ck_literal(p:,i: start+j): return 0
+	if h.len<n: return 0xffffffffffffffff
+	for j in 0..<n:
+		let bits=ct_ck_lit(p:,i: start+j)
+		h[j]=ct_ck_byte(bits:)
+		if h[j]>255:
+			let pos=ct_ck_double(bits:,pos: 0,edit dst:)
+			let end=ct_ag_put(edit dst:,pos:,s: b" is not a byte, a whole number 0–255")
+			return ct_ck_midi_reason(pos: end,edit dst:)
+	return ct_ck_packet(values: h.take(n),edit dst:)
+
+fn ct_ck_midi(p: Slice[u32],a,b: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if ct_ag_eq(a:,b: b"requestMIDIAccess"):
+		if p[0]==0: return 0
+		return ct_ck_error(id: 23,site: 0,msg: b"`requestMIDIAccess()` takes no arguments: it asks for the MIDI ports `exactMIDI()` answers",edit dst:)
+	if p[0]<2 or p[6]==5 or p[22]==5: return ct_ck_error(id: 24,site: 0,msg: CT_CK_SEND,edit dst:)
+	if p[13]==0xffffffff: return ct_ck_need(0)
+	if not ct_ck_string(p[13]): return ct_ck_format(id: 24,site: 1,fmt: b"the output is a string, its `id`: $a",x: CT_CK_SEND,y: b"",z: b"",edit dst:)
+	if p[29]==0xffffffff: return ct_ck_need(1)
+	if not ct_ck_list(p:,row: 22,want: 3):
+		return ct_ck_format(id: 24,site: 2,fmt: b"the data is a `number[]`, not `$a`: $b",x: b.tail(p[30]).take(p[31]),y: CT_CK_SEND,z: b"",edit dst:)
+	if p[22]==4:
+		let r=ct_ck_midi_list(p:,edit h:,edit dst:)
+		if r!=0: return r
+	for i in 2..<p[0]:
+		let row=ct_ck_at(i:)
+		if p[row]!=5: return ct_ck_format(id: 24,site: i+1,fmt: b"after the data, each argument is named: $a",x: CT_CK_SEND,y: b"",z: b"",edit dst:)
+		if not ct_ck_word(p:,b:,i:,word: b"at"):
+			return ct_ck_format(id: 24,site: i+1,fmt: b"`sendMIDI` has no option `$a`: $b",x: b.tail(p[row+1]).take(p[row+2]),y: CT_CK_SEND,z: b"",edit dst:)
+		if i>2: return ct_ck_error(id: 24,site: i+1,msg: b"`at=` is given twice",edit dst:)
+		let v=p[row+5]
+		let j=ct_ck_at(v)
+		if p[j+7]==0xffffffff: return ct_ck_need(v)
+		if not ct_ck_want(k: p[j+7],want: 3):
+			return ct_ck_format(id: 24,site: v+1,fmt: b"`at=` is a number, not `$a`: $b",x: b.tail(p[j+8]).take(p[j+9]),y: CT_CK_SEND,z: b"",edit dst:)
+	return 0

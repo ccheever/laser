@@ -80,6 +80,8 @@
     "cargo test --offline --locked --profile host-dev -p contract-difftest --no-fail-fast",
     "cargo test --offline --locked --profile host-dev -p exact-core-difftest --no-fail-fast",
     "cargo test --offline --locked --profile host-dev -p contract-difftest --no-fail-fast --lib -- --ignored --exact observe_tests::state_paths_match_on_runner_and_lean_observations",
+    "cargo test --offline --locked --profile host-dev -p contract-difftest --no-fail-fast --lib -- --ignored --exact gate::tests::hourly_refuses_edited_expectations_without_writing",
+    "cargo run --offline --locked --profile host-dev -p contract-difftest --bin difftest -- gate --record",
     "cargo test --offline --locked --profile host-dev -p contract-difftest --no-fail-fast"
   ],
   "modules": {
@@ -328,8 +330,8 @@
   "streams": 2004,
   "stream_sha256": "854dd21b6c051a528cc4ea3090e41f7c7738fd1540bd2416d45d811a34b107d7",
   "library": {
-    "approved": 532,
-    "residual": 519
+    "approved": 1336,
+    "residual": 1082
   },
   "oracle": {
     "mirror": 1000000,
@@ -342,6 +344,16 @@
       "items": 9,
       "reasons": 38,
       "steps": 3
+    },
+    "sidecars": {
+      "files": 16,
+      "paired": 8,
+      "checks": 32
+    },
+    "programs": {
+      "cases": 54,
+      "errors": 0,
+      "checks": 108
     },
     "vectors": {
       "items": 93,
@@ -366,7 +378,9 @@
         "failures": [
           "suggest::precision_tests::caltrain_suggestions_survive_without_existing_property_suppression"
         ],
+        "recorded_gate": true,
         "calls": [
+          "dt_batch_label",
           "dt_census_capacity",
           "dt_census_observe",
           "dt_census_passed",
@@ -374,12 +388,31 @@
           "dt_compare",
           "dt_compare_flatten",
           "dt_compare_suffix",
+          "dt_corpus",
+          "dt_corpus_key",
+          "dt_corpus_name",
+          "dt_corpus_variant",
+          "dt_directory",
+          "dt_expect_view",
+          "dt_expectations_on",
+          "dt_explore",
+          "dt_gate_checksum",
+          "dt_gate_frame",
+          "dt_gate_hash",
+          "dt_gate_input",
+          "dt_gate_mode",
+          "dt_gate_order",
+          "dt_gate_program",
+          "dt_gate_publish",
+          "dt_gate_same",
+          "dt_gate_walk",
           "dt_mirror_apply",
           "dt_mirror_capacity",
           "dt_mirror_message",
           "dt_mirror_preorder",
           "dt_mirror_test_id",
           "dt_omitted_at",
+          "dt_prepare",
           "dt_refusal_class",
           "dt_rng_below",
           "dt_rng_chance",
@@ -391,6 +424,8 @@
           "dt_seed_of",
           "dt_shrink",
           "dt_shrink_groups",
+          "dt_sidecar_load",
+          "dt_sidecar_path",
           "dt_state_item",
           "dt_state_value"
         ],
@@ -405,12 +440,23 @@
         "ignored": 0,
         "failures": [],
         "calls": [
+          "dt_batch_label",
           "dt_chunks",
+          "dt_corpus",
+          "dt_corpus_key",
+          "dt_corpus_name",
+          "dt_corpus_variant",
+          "dt_directory",
+          "dt_expect_view",
+          "dt_expectations_on",
+          "dt_explore",
+          "dt_gate_order",
           "dt_mirror_apply",
           "dt_mirror_capacity",
           "dt_mirror_message",
           "dt_mirror_preorder",
           "dt_mirror_test_id",
+          "dt_prepare",
           "dt_rng_below",
           "dt_rng_chance",
           "dt_rng_new",
@@ -418,6 +464,11 @@
           "dt_rng_range",
           "dt_rng_weighted",
           "dt_seed_of",
+          "dt_sidecar_checked",
+          "dt_sidecar_directive",
+          "dt_sidecar_load",
+          "dt_sidecar_path",
+          "dt_sidecar_tests",
           "dt_state_value"
         ]
       },
@@ -428,18 +479,70 @@
         "ignored": 0,
         "failures": [],
         "calls": [
+          "dt_batch_claim",
+          "dt_batch_label",
+          "dt_batch_plan",
+          "dt_batch_range",
+          "dt_batch_result",
+          "dt_batch_slots",
           "dt_chunks",
           "dt_compare",
           "dt_compare_flatten",
+          "dt_expectations_on",
           "dt_mirror_apply",
           "dt_mirror_capacity",
           "dt_mirror_preorder",
           "dt_mirror_test_id",
+          "dt_prepare",
           "dt_rng_below",
           "dt_rng_chance",
           "dt_rng_new",
           "dt_rng_pick",
           "dt_seed_of",
+          "dt_sidecar_path",
+          "dt_state_value"
+        ]
+      },
+      "contract-difftest-lean-gate": {
+        "exit": 0,
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "failures": [],
+        "calls": [
+          "dt_batch_label",
+          "dt_chunks",
+          "dt_compare",
+          "dt_compare_flatten",
+          "dt_corpus",
+          "dt_corpus_key",
+          "dt_corpus_variant",
+          "dt_directory",
+          "dt_expect_view",
+          "dt_expectations_on",
+          "dt_gate_checksum",
+          "dt_gate_frame",
+          "dt_gate_hash",
+          "dt_gate_input",
+          "dt_gate_mode",
+          "dt_gate_order",
+          "dt_gate_program",
+          "dt_gate_publish",
+          "dt_gate_same",
+          "dt_gate_walk",
+          "dt_mirror_apply",
+          "dt_mirror_capacity",
+          "dt_mirror_preorder",
+          "dt_mirror_test_id",
+          "dt_prepare",
+          "dt_record",
+          "dt_rng_below",
+          "dt_rng_chance",
+          "dt_rng_new",
+          "dt_rng_pick",
+          "dt_seed_of",
+          "dt_sidecar_load",
+          "dt_sidecar_path",
           "dt_state_value"
         ]
       }
@@ -453,11 +556,54 @@
         "failures": [
           "suggest::precision_tests::caltrain_suggestions_survive_without_existing_property_suppression"
         ],
+        "recorded_gate": true,
         "output": [
           "thread '<unnamed>' panicked at semantics/difftest/src/suggest_tests.rs:211:25:\nnot suggested without existing block: caltrain: chooseScheme writes only none\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\nthread 'suggest::precision_tests::caltrain_suggestions_survive_without_existing_property_suppression' panicked at semantics/difftest/src/suggest_tests.rs:222:43:\ncalled `Result::unwrap()` on an `Err` value: Any { .. }"
         ]
       }
     },
-    "missing_calls": []
+    "missing_calls": [],
+    "fresh_gate": {
+      "adapter": {
+        "exit": 0,
+        "output": "difftest gate: 17 programs, 24 cases agree with fresh Lean observations",
+        "calls": [
+          "dt_batch_label",
+          "dt_chunks",
+          "dt_compare",
+          "dt_compare_flatten",
+          "dt_corpus",
+          "dt_corpus_key",
+          "dt_corpus_variant",
+          "dt_directory",
+          "dt_expect_view",
+          "dt_expectations_on",
+          "dt_gate_checksum",
+          "dt_gate_frame",
+          "dt_gate_hash",
+          "dt_gate_input",
+          "dt_gate_mode",
+          "dt_gate_order",
+          "dt_gate_program",
+          "dt_gate_publish",
+          "dt_gate_same",
+          "dt_gate_walk",
+          "dt_mirror_apply",
+          "dt_mirror_capacity",
+          "dt_mirror_preorder",
+          "dt_mirror_test_id",
+          "dt_prepare",
+          "dt_record",
+          "dt_rng_below",
+          "dt_rng_chance",
+          "dt_rng_new",
+          "dt_rng_pick",
+          "dt_seed_of",
+          "dt_sidecar_load",
+          "dt_sidecar_path",
+          "dt_state_value"
+        ]
+      }
+    }
   }
 }

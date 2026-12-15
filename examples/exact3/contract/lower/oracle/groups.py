@@ -158,16 +158,21 @@ def check(run,work,laser):
             output=Path(os.environ['CARGO_TARGET_DIR']).resolve()/outputs[folder.name]
             previous=stamp(output)
         print('Checking',folder.name,flush=True)
-        cmd=['bash','check.sh']
-        if 'LANE_ROOT' in os.environ:
-            cmd=['bash','-c','source "$LANE_ROOT/lane-env.sh" && exec bash ./check.sh']
         # These groups link their standalone probes with rustc -C lto=thin.
         # Their release dependencies must retain LLVM bitcode as well.
         profile=[]
         if folder.name in ('term','params'):
             profile=['env','CARGO_PROFILE_RELEASE_LTO=thin']
-        p=run(*profile,*cmd, cwd=folder, log='group_'+folder.name,success=False)
-        command=' '.join([*profile,folder.name+'/check.sh'])
+        if folder.name=='collections':
+            # This group's rustc wrapper adds --extern to contract_lower
+            # outside Cargo's own dependency graph. Isolate that graph
+            # from libraries compiled by the other groups' adapters.
+            profile=['env','CARGO_TARGET_DIR='+str(work/'collections-target')]
+        cmd=[*profile,'bash','check.sh']
+        if 'LANE_ROOT' in os.environ:
+            cmd=['bash','-c','source "$LANE_ROOT/lane-env.sh" && exec "$@"','lower',*cmd]
+        p=run(*cmd, cwd=folder, log='group_'+folder.name,success=False)
+        command=' '.join([*profile,folder.name+'/check.sh']).replace(str(work),'$BUILD')
         results[folder.name]=dict(command=command,status=p.returncode)
         if not p.returncode:
             if folder.name in outputs:

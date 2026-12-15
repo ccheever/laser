@@ -5,6 +5,7 @@ env = os.environ
 root = Path.cwd()
 mode = sys.argv[1:]
 work = Path(env['CARGO_TARGET_DIR']).resolve() / 'account_origin'
+if mode==['bench-release']: work=work.with_name('account_origin_release')
 work.mkdir(parents=True,exist_ok=True)
 if mode==['replay']:
     import tempfile
@@ -45,7 +46,7 @@ def overlay():
     (crate/'examples').mkdir(exist_ok=True)
     fixture=(crate/'src/launch.rs').read_text().split('    fn config() -> AuthConfig {',1)[1].split('    #[test]',1)[0]
     (crate/'examples/fixture.rs.inc').write_text('use exact_auth_oauth::AuthConfig; pub fn config() -> AuthConfig {'+fixture)
-    for name in (['bench'] if mode==['bench'] else ['vectors','grammar']):
+    for name in (['bench'] if mode in (['bench'],['bench-release']) else ['vectors','grammar']):
         shutil.copy(root/f'oracle/{name}.rs',crate/f'examples/ao_{name}.rs')
 
 def cargo(*args):
@@ -87,9 +88,11 @@ if mode==['integrate']:
     from integration import tests
     print(tests(crate,work,cargo))
     sys.exit()
-if mode==['bench']:
-    cargo('rustc','--config','profile.dev.package.exact-apple-account-origin.opt-level=3','--example','ao_bench','--','-O','-L',work/'abi','-lstatic=origin')
-    exe=work.parent/'debug/examples/ao_bench'
+if mode in (['bench'],['bench-release']):
+    release=mode==['bench-release']
+    profile=['--release'] if release else ['--config','profile.dev.package.exact-apple-account-origin.opt-level=3']
+    cargo('rustc',*profile,'--example','ao_bench','--','-O','-L',work/'abi','-lstatic=origin')
+    exe=work.parent/('release' if release else 'debug')/'examples/ao_bench'
     subprocess.run(['time','-l' if sys.platform=='darwin' else '-v',exe],check=True)
     sys.exit()
 if mode in ([],['grammar']):
@@ -129,9 +132,13 @@ from seeds import negative
 report['rung2']['seeded_failures']=negative(replay,source,vectors)
 from integration import tests,swift,verify_entries,bypass
 report['integration']=tests(crate,work,cargo)
+from retained import retained
+report['unmodified_rust_lines']=retained(crate)
 assert sorted(report['integration']['calls'])==report['rust_cases']
 assert live_vectors==cargo('run','--example','ao_vectors')
-report['integration']['observed_including_vectors_and_workers']=verify_entries(work)
+observed,missing_tests=verify_entries(work)
+report['integration']['observed_including_vectors_and_workers']=observed
+report['integration']['individual_trace_omissions_refused']=missing_tests
 if sys.platform=='darwin':
     report['swift_doubles']=swift(work,cargo)
 else:

@@ -1,94 +1,7 @@
-// Adapted from vendor/diag/parse. Retain decimal lexemes in nested arrays.
-fn gv_toml_value(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], s: Slice[u8], parent: u32, key: u64) -> bool:
-	facets no_gc, fuel
-	let json=false
-	var par=parent
-	var k=key
-	var depth: u32=0
-	while p.err==0:
-		if not dg_space(edit p:, s:, json:, lines: true): break
-		let a=s[p.i]
-		var kind: u64=2
-		var value: u64=0
-		if a==34 or (not json and a==39):
-			kind=1
-			value=dg_string(edit p:, s:, edit b:, json:)
-		else if a==91 or a==123:
-			kind=3
-			if a==123: kind=4
-			p.i+=1
-		else if dg_at(s:, i: p.i, v: b"true"):
-			kind=6
-			value=1
-			p.i+=4
-		else if dg_at(s:, i: p.i, v: b"false"):
-			kind=6
-			p.i+=5
-		else if json and dg_at(s:, i: p.i, v: b"null"):
-			kind=5
-			p.i+=4
-		else:
-			let start=p.i
-			value=dg_integer(edit p:, s:, json: false)
-			if p.err==0 and dg_eat(edit p:, s:, x: 46):
-				let stop=gv_digits(s:, i: p.i)
-				if stop==p.i: return false
-				p.i=stop
-				kind=7
-			if kind==7 or s[start]==45:
-				let tail=s.tail(start)
-				kind=7
-				value=gv_str(edit p:, edit b:, v: tail.take(p.i-start))
-		if p.err!=0: return false
-		let node=dg_add(edit p:, edit t:, parent: par, key: k, kind:, val: value)
-		if node==0: return false
-		var fresh=kind==3 or kind==4
-		if fresh:
-			par=node
-			depth+=1
-			if json and depth>=128: break
-		while par!=parent:
-			let obj=t[par]==4
-			var close: u8=93
-			if obj: close=125
-			if not dg_space(edit p:, s:, json:, lines: true): return dg_fail(edit p:, code: 2)
-			if not fresh and s[p.i]!=close:
-				if not dg_eat(edit p:, s:, x: 44): return dg_fail(edit p:, code: 2)
-				if not dg_space(edit p:, s:, json:, lines: true): return dg_fail(edit p:, code: 2)
-				if json and s[p.i]==close: return dg_fail(edit p:, code: 2)
-			if not dg_eat(edit p:, s:, x: close):
-				k=0
-				if obj: k=dg_key(edit p:, edit t:, edit b:, s:, parent: par, json:)
-				break
-			par=as_u32(t[par+6])
-			depth=depth-1
-			fresh=false
-		if par==parent: return true
-	return dg_fail(edit p:, code: 2)
-
 fn gv_touches(b: Slice[u8], own: u64, path: u64) -> bool:
 	facets no_gc, fuel
 	let a=gv_drop_slashes(b:, a: own)
 	return gv_same(b:, a: path, z: a) or gv_under(b:, a: path, x: a) or dg_len(a: path)==0 or gv_under(b:, a:, x: path)
-
-fn gv_skip(edit p: DgState, s: Slice[u8]) -> bool:
-	facets no_gc, fuel
-	return dg_space(edit p:, s:, json: false, lines: false)
-
-fn gv_keypart(edit p: DgState, edit b: Slice[u8], s: Slice[u8]) -> u64:
-	facets no_gc, fuel
-	if not gv_skip(edit p:, s:): return 0
-	if s[p.i]==34 or s[p.i]==39: return dg_string(edit p:, s:, edit b:, json: false)
-	let lo=p.i
-	while p.i<s.len:
-		let c=s[p.i]
-		if not gv_alnum(x: c) and c!=45 and c!=95: break
-		p.i+=1
-	if p.i==lo:
-		let wrote83=dg_fail(edit p:, code: 2)
-		return 0
-	let rest=s.tail(lo)
-	return gv_str(edit p:, edit b:, v: rest.take(p.i-lo))
 
 fn gv_keyed(t: Slice[u64], b: Slice[u8], parent: u32, key: u64) -> u32:
 	facets no_gc, fuel
@@ -98,53 +11,131 @@ fn gv_keyed(t: Slice[u64], b: Slice[u8], parent: u32, key: u64) -> u32:
 		i=gv_next(t:, n: i)
 	return 0
 
-// Extend the diag value reader with dotted and quoted paths. A key
-// descending through an array of tables addresses its latest element.
-fn gv_toml(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], s: Slice[u8]) -> u32:
+fn gv_cal_char(edit p: DgState, edit b: Slice[u8], c: u8) -> bool:
 	facets no_gc, fuel
-	p.i=0
-	if not dg_utf(s:): return 0
-	let root=gv_node(edit p:, edit t:, parent: 0, kind: 4, val: 0)
-	var row=root
-	if dg_at(s:, i: 0, v: b"\xef\xbb\xbf"): p.i=3
-	while p.err==0 and dg_space(edit p:, s:, json: false, lines: true):
-		let header=dg_eat(edit p:, s:, x: 91)
-		let array=header and dg_eat(edit p:, s:, x: 91)
-		var parent=row
-		if header: parent=root
-		while p.err==0:
-			let key=gv_keypart(edit p:, edit b:, s:)
-			if not gv_skip(edit p:, s:) or p.err!=0: return 0
-			let dot=dg_eat(edit p:, s:, x: 46)
-			var child=gv_keyed(t:, b:, parent:, key:)
-			if not header and not dot:
-				if child!=0:
-					p.err=3
-					return 0
-				if not dg_eat(edit p:, s:, x: 61) or not gv_skip(edit p:, s:): return 0
-				if not gv_toml_value(edit p:, edit t:, edit b:, s:, parent:, key:): return 0
-				break
-			if child==0:
-				var typ: u64=4
-				if array and not dot: typ=3
-				child=dg_add(edit p:, edit t:, parent:, key:, kind: typ, val: 0)
-				if child==0: return 0
-			if dot:
-				if t[child]==3: child=as_u32(t[child+4])
-				if t[child]!=4: return 0
-				parent=child
+	return dg_save(edit p:, edit b:, x: c)
+
+fn gv_cal_pair(edit p: DgState, edit b: Slice[u8], value: u32) -> bool:
+	facets no_gc, fuel
+	if not dg_save(edit p:, edit b:, x: as_u8(48+(value/10)%10)): return false
+	return dg_save(edit p:, edit b:, x: as_u8(48+value%10))
+
+fn gv_calendar(edit p: DgState, edit b: Slice[u8], e: Slice[u32], n: u32) -> u64:
+	facets no_gc, fuel
+	let lo=p.used
+	let date=e[n+7]
+	let time=e[n+8]
+	if e[n]!=11:
+		let ok0=gv_cal_pair(edit p:, edit b:, value: (date>>16)/100)
+		let ok1=gv_cal_pair(edit p:, edit b:, value: (date>>16)%100)
+		let ok2=gv_cal_char(edit p:, edit b:, c: 45)
+		let ok3=gv_cal_pair(edit p:, edit b:, value: (date>>8)&255)
+		let ok4=gv_cal_char(edit p:, edit b:, c: 45)
+		let ok5=gv_cal_pair(edit p:, edit b:, value: date&255)
+		if e[n]==10: return gv_view(lo:, hi: p.used)
+		let ok6=gv_cal_char(edit p:, edit b:, c: 84)
+	let ok7=gv_cal_pair(edit p:, edit b:, value: time&31)
+	let ok8=gv_cal_char(edit p:, edit b:, c: 58)
+	let ok9=gv_cal_pair(edit p:, edit b:, value: (time>>5)&63)
+	let second=(time>>11)&127
+	if second!=0:
+		let ok10=gv_cal_char(edit p:, edit b:, c: 58)
+		let ok11=gv_cal_pair(edit p:, edit b:, value: second-1)
+	if e[n+9]!=0:
+		var ns=e[n+9]-1
+		let ok12=gv_cal_char(edit p:, edit b:, c: 46)
+		var divisor: u32=100000000
+		while divisor!=0:
+			let ok13=gv_cal_char(edit p:, edit b:, c: as_u8(48+ns/divisor))
+			ns=ns%divisor
+			if ns==0: break
+			divisor=divisor/10
+	if (time>>30)==1:
+		let ok14=gv_cal_char(edit p:, edit b:, c: 90)
+	else if (time>>30)==2:
+		var offset=(time>>18)&4095
+		if offset<1440:
+			let ok15=gv_cal_char(edit p:, edit b:, c: 45)
+			offset=1440-offset
+		else:
+			let ok16=gv_cal_char(edit p:, edit b:, c: 43)
+			offset-=1440
+		let ok17=gv_cal_pair(edit p:, edit b:, value: offset/60)
+		let ok18=gv_cal_char(edit p:, edit b:, c: 58)
+		let ok19=gv_cal_pair(edit p:, edit b:, value: offset%60)
+	return gv_view(lo:, hi: p.used)
+
+// Parse TOML 1.1 via vendor/base/toml/reader.lsrk and project into the node pool.
+fn gv_toml(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], edit ev: Slice[u32], s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if b.len<p.used or b.len-p.used<s.len:
+		p.err=1
+		return 0
+	let base=p.used
+	let parsed=base_toml_sorted(s:, edit events: ev, edit text: b.tail_mut(base))
+	if parsed==bt_full:
+		p.err=1
+		return 0
+	if parsed<0:
+		p.err=2
+		return 0
+	p.used=base+s.len
+	let root=dg_add(edit p:, edit t:, parent: 0, key: 0, kind: 4, val: 0)
+	if root==0: return 0
+	var cur_ev=ev[10]
+	var cur_par=root
+	var numbuf: FixedArray[u8, 350]=fixed_new()
+	while cur_ev!=0 and p.err==0:
+		let tag=ev[cur_ev]
+		var key: u64=0
+		if t[cur_par]==4:
+			let klo=base+ev[cur_ev+2]
+			key=gv_view(lo: klo, hi: klo+ev[cur_ev+4])
+		var kind: u64=5
+		var val: u64=0
+		if tag>=1 and tag<=4:
+			kind=4
+		else if tag==5 or tag==6:
+			kind=3
+		else if tag==14:
+			kind=1
+			let vlo=base+ev[cur_ev+5]
+			val=gv_view(lo: vlo, hi: vlo+ev[cur_ev+7])
+		else if tag==9:
+			kind=6
+			val=as_u64(ev[cur_ev+8])
+		else if tag==7:
+			let bits=as_u64(ev[cur_ev+8])|(as_u64(ev[cur_ev+9])<<32)
+			let len=as_u32(base_digits(bits:, is_signed: true, edit dst: numbuf.as_mut_slice()))
+			kind=7
+			val=gv_str(edit p:, edit b:, v: numbuf.as_slice().take(len))
+		else if tag==8:
+			let bits=as_u64(ev[cur_ev+8])|(as_u64(ev[cur_ev+9])<<32)
+			if (bits&0x7fffffffffffffff)>=0x7ff0000000000000:
+				kind=5
+				val=0
 			else:
-				if not dg_eat(edit p:, s:, x: 93): return 0
-				row=child
-				if array:
-					if not dg_eat(edit p:, s:, x: 93) or t[child]!=3: return 0
-					row=gv_node(edit p:, edit t:, parent: child, kind: 4, val: 0)
-				else if t[child]!=4 or t[child+7]!=0:
-					p.err=3
-					return 0
-				t[row+7]=1
-				break
-		if gv_skip(edit p:, s:) and s[p.i]!=10: return 0
+				let len=as_u32(base_display(bits:, single: false, json: true, edit dst: numbuf.as_mut_slice()))
+				kind=7
+				val=gv_str(edit p:, edit b:, v: numbuf.as_slice().take(len))
+		else if tag>=10 and tag<=13:
+			kind=4
+		let node=dg_add(edit p:, edit t:, parent: cur_par, key:, kind:, val:)
+		if node==0: return 0
+		if tag>=10 and tag<=13:
+			let dt=gv_calendar(edit p:, edit b:, e: ev, n: cur_ev)
+			if p.err!=0: return 0
+			let wrote_dt=gv_put(edit p:, edit t:, edit b:, n: node, key: b"$__toml_private_datetime", a: dt)
+			if wrote_dt==0: return 0
+		if (tag>=1 and tag<=6) and ev[cur_ev+10]!=0:
+			cur_par=node
+			cur_ev=ev[cur_ev+10]
+		else:
+			while cur_ev!=0 and ev[cur_ev+11]==0:
+				cur_ev=ev[cur_ev+1]
+				cur_par=as_u32(t[cur_par+6])
+			if cur_ev==0: break
+			cur_ev=ev[cur_ev+11]
 	if p.err!=0: return 0
 	return root
 
@@ -174,6 +165,7 @@ fn gv_invalid_type(edit p: DgState, t: Slice[u64], edit b: Slice[u8], node: u32,
 
 fn gv_copy_error(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], item: u32) -> u64:
 	facets no_gc, fuel
+	if t[item]!=4: return gv_invalid_type(edit p:, t:, edit b:, node: item, want: b"struct Copy")
 	if gv_get(t:, b:, n: item, key: b"path")==0: return gv_missing(edit p:, edit b:, key: b"path")
 	if gv_get(t:, b:, n: item, key: b"from")==0: return gv_missing(edit p:, edit b:, key: b"from")
 	if gv_get(t:, b:, n: item, key: b"oracle")==0: return gv_missing(edit p:, edit b:, key: b"oracle")
@@ -201,7 +193,7 @@ fn gv_parse_error(edit p: DgState, edit b: Slice[u8]) -> u64:
 	if code==3: return gv_str(edit p:, edit b:, v: b"duplicate key")
 	return gv_str(edit p:, edit b:, v: b"invalid key-value pair")
 
-fn gv_copies(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u32, stage: u32, rc: u32, s: Slice[u8]) -> u32:
+fn gv_copies(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], edit ev: Slice[u32], f: u32, stage: u32, rc: u32, s: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if stage==0:
 		let pair=gv_node(edit p:, edit t:, parent: 0, kind: 3, val: 0)
@@ -228,7 +220,7 @@ fn gv_copies(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u32, sta
 		let err=gv_read_error(edit p:, edit b:, s:, rc:, what: gv_str(edit p:, edit b:, v: b"a copy record"))
 		if err!=0: let wrote203=gv_malformed(edit p:, edit t:, edit b:, list: errors, file:, msg: err)
 		else:
-			let parsed=gv_toml(edit p:, edit t:, edit b:, s:)
+			let parsed=gv_toml(edit p:, edit t:, edit b:, edit ev:, s:)
 			let items=gv_get(t:, b:, n: parsed, key: b"copy")
 			var why: u64=0
 			if parsed==0: why=gv_parse_error(edit p:, edit b:)
@@ -284,16 +276,6 @@ fn gv_best_owner(edit p: DgState, edit t: Slice[u64], b: Slice[u8], tree: u32, p
 						size=dg_len(a:)
 					if j==0: break
 					i=gv_next(t:, n: i)
-			var a=gv_first(t:, n:)
-			while a!=0:
-				t[a+9]=t[a+2]
-				t[a+2]=t[a+1]
-				a=gv_next(t:, n: a)
-			let wrote265=gv_sort(edit t:, b:, n:)
-			a=gv_first(t:, n:)
-			while a!=0:
-				t[a+2]=t[a+9]
-				a=gv_next(t:, n: a)
 		var i=gv_first(t:, n:)
 		while i!=0:
 			t[i+8]=as_u64(top)
@@ -301,7 +283,7 @@ fn gv_best_owner(edit p: DgState, edit t: Slice[u64], b: Slice[u8], tree: u32, p
 			i=gv_next(t:, n: i)
 	return best
 
-fn gv_owner(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u32, stage: u32, rc: u32, s: Slice[u8]) -> u32:
+fn gv_owner(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], edit ev: Slice[u32], f: u32, stage: u32, rc: u32, s: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if stage==0: return gv_ask(edit t:, f:, stage: 1, op: 1, path: gv_str(edit p:, edit b:, v: b"owners.toml"))
 	let obj=gv_node(edit p:, edit t:, parent: 0, kind: 4, val: 0)
@@ -309,7 +291,7 @@ fn gv_owner(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u32, stag
 	else:
 		var err=gv_read_error(edit p:, edit b:, s:, rc:, what: gv_str(edit p:, edit b:, v: b"the ownership map"))
 		if err==0:
-			let tree=gv_toml(edit p:, edit t:, edit b:, s:)
+			let tree=gv_toml(edit p:, edit t:, edit b:, edit ev:, s:)
 			if tree==0: err=gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"the ownership map does not parse: "), z: gv_parse_error(edit p:, edit b:))
 			else:
 				let best=gv_best_owner(edit p:, edit t:, b:, tree:, path: t[f+2])

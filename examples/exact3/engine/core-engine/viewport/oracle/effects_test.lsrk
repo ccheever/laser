@@ -1,0 +1,120 @@
+fn ce_viewport_test_reply(edit f:Slice[u64],n,value:u32) -> u32:
+	let serial=f[0]
+	let epoch=f[1]
+	let op=as_u32(f[2])
+	let slot=as_u32(f[3])
+	return ce_viewport_reply(serial:,epoch:,op:,handle:slot,status:0,count:n,value:,clock:0x4000000000000000,edit f:)
+
+fn ce_viewport_poll_trace(present,answers,trace,ready:u32) -> bool:
+	let mode=ce_viewport_after(first:(present&1)!=0,second:(present&2)!=0)
+	if mode==0: return trace==0 and ready==2
+	if mode!=3: return trace==mode and (ready==1)==((answers&mode)!=0)
+	var f:FixedArray[u64,9]=fixed_new()
+	for i in 0..<2:
+		var op=ce_viewport_retire(edit f:f.as_mut_slice())
+		var observed:u32=0
+		for j in 0..<2:
+			if op==0: break
+			if op!=3 and op!=4: return false
+			let slot=as_u32(f[3])
+			observed=observed*10+slot
+			var answer:u32=0
+			if (answers&slot)!=0: answer=1
+			op=ce_viewport_test_reply(edit f:f.as_mut_slice(),n:1,value:answer)
+		if op!=0 or observed!=trace or f[6]!=as_u64(ready): return false
+	return true
+
+@export_abi
+pub fn test_ce_viewport_stale() -> bool:
+	var a:FixedArray[u64,9]=fixed_new()
+	if ce_viewport_retire(edit f:a.as_mut_slice().take_mut(8))!=35: return false
+	if ce_viewport_retire(edit f:a.as_mut_slice())!=3: return false
+	if a[0]!=1 or a[1]!=1 or a[2]!=3 or a[3]!=1 or a[4]!=0 or a[5]!=1: return false
+	if ce_viewport_retire(edit f:a.as_mut_slice())!=35: return false
+	if ce_viewport_reply(serial:1,epoch:1,op:3,handle:1,status:0,count:1,value:0,clock:0,edit f:a.as_mut_slice().take_mut(8))!=34: return false
+	for i in 0..<9:
+		var s:u64=1
+		var e:u64=1
+		var op:u32=3
+		var h:u32=1
+		var st:u32=0
+		var n:u32=1
+		var b:u32=0
+		if i==0: s=2
+		if i==1: e=0
+		if i==2: op=4
+		if i==3: h=2
+		if i==4: st=1
+		if i==5: n=2
+		if i==6: b=2
+		if i==7: n=0
+		if i==8: st=2
+		if ce_viewport_reply(serial:s,epoch:e,op:,handle:h,status:st,count:n,value:b,clock:0,edit f:a.as_mut_slice())!=35: return false
+		if a[0]!=1 or a[2]!=3: return false
+	if ce_viewport_test_reply(edit f:a.as_mut_slice(),n:1,value:1)!=4: return false
+	if a[0]!=2 or a[3]!=2: return false
+	if ce_viewport_reply(serial:2,epoch:1,op:4,handle:2,status:1,count:0,value:0,clock:0,edit f:a.as_mut_slice())!=36: return false
+	if a[2]!=0 or a[6]!=36: return false
+	if ce_viewport_test_reply(edit f:a.as_mut_slice(),n:1,value:0)!=35: return false
+	a[0]=18446744073709551615
+	return ce_viewport_retire(edit f:a.as_mut_slice())==35
+
+@export_abi
+pub fn test_ce_viewport_tier2() -> bool:
+	var a:FixedArray[u64,9]=fixed_new()
+	var h:FixedArray[u32,3]=fixed_new()
+	if ce_viewport_hook(host:h.as_slice(),edit f:a.as_mut_slice())!=35: return false
+	if not ce_set_tier2_layout_factory(driver:1,handle:3,edit host:h.as_mut_slice()): return false
+	if ce_viewport_hook(host:h.as_slice(),edit f:a.as_mut_slice())!=1: return false
+	if a[1]!=3 or a[3]!=1 or ce_viewport_test_reply(edit f:a.as_mut_slice(),n:1,value:0)!=0: return false
+	if not ce_set_tier2_shaper_attach(driver:2,handle:3,edit host:h.as_mut_slice()): return false
+	if ce_viewport_hook(host:h.as_slice(),edit f:a.as_mut_slice())!=2: return false
+	if a[3]!=2 or ce_tier2_host_handle(h.as_slice())!=3: return false
+	if ce_viewport_hook(host:h.as_slice(),edit f:a.as_mut_slice())!=35: return false
+	h[2]=0
+	return ce_viewport_apply(h.as_slice())==0
+
+@export_abi
+pub fn test_ce_viewport_spans_order() -> bool:
+	var a:FixedArray[u64,9]=fixed_new()
+	if ce_viewport_spans(count:0,edit f:a.as_mut_slice())!=5: return false
+	if ce_viewport_spans(count:1,edit f:a.as_mut_slice())!=35: return false
+	if ce_viewport_test_reply(edit f:a.as_mut_slice(),n:1,value:0)!=7: return false
+	if a[5]!=3 or ce_viewport_test_reply(edit f:a.as_mut_slice(),n:3,value:0)!=0: return false
+	if ce_viewport_spans(count:3,edit f:a.as_mut_slice())!=6: return false
+	for i in 0..<3:
+		if a[4]!=as_u64(i) or a[7]!=3 or a[2]!=6: return false
+		let r=ce_viewport_test_reply(edit f:a.as_mut_slice(),n:1,value:0)
+		if i==2:
+			if r!=7: return false
+		else if r!=6: return false
+	return ce_viewport_test_reply(edit f:a.as_mut_slice(),n:3,value:0)==0
+
+@export_abi
+pub fn test_ce_viewport_clock() -> bool:
+	var a:FixedArray[u64,9]=fixed_new()
+	for i in 0..<16:
+		let opened=(i&1)!=0
+		let enabled=(i&2)!=0
+		let recorded=(i&4)!=0
+		let available=(i&8)!=0
+		var op=ce_viewport_clock(epoch:19,turn:5,opened:,enabled:,recorded:,ms:1.0,edit f:a.as_mut_slice())
+		if enabled and not recorded:
+			if op!=8 or a[1]!=19: return false
+			op=ce_viewport_test_reply(edit f:a.as_mut_slice(),n:i>>3,value:0)
+		if not opened:
+			if op!=0: return false
+			continue
+		if enabled and (recorded or available):
+			if op!=9: return false
+			if recorded:
+				if a[8]!=0x3ff0000000000000: return false
+			else if a[8]!=0x4000000000000000: return false
+			if ce_viewport_test_reply(edit f:a.as_mut_slice(),n:1,value:0)!=10: return false
+			op=ce_viewport_test_reply(edit f:a.as_mut_slice(),n:1,value:0)
+		if op!=11 or a[4]!=5: return false
+		if ce_viewport_test_reply(edit f:a.as_mut_slice(),n:1,value:2)!=12: return false
+		if ce_viewport_test_reply(edit f:a.as_mut_slice(),n:1,value:0)!=0 or a[6]!=2: return false
+	if ce_viewport_clock(epoch:0,turn:0,opened:true,enabled:false,recorded:false,ms:0.0,edit f:a.as_mut_slice())!=35: return false
+	if ce_viewport_clock(epoch:0,turn:6,opened:true,enabled:false,recorded:false,ms:0.0,edit f:a.as_mut_slice())!=35: return false
+	return ce_viewport_clock(epoch:0,turn:1,opened:true,enabled:false,recorded:false,ms:0.0,edit f:a.as_mut_slice())==11

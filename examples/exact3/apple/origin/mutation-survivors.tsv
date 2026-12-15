@@ -1,0 +1,3 @@
+file	line	was	became	reason
+diagnostic.lsrk	35	false	true	base_digits consults bit 63 only. The byte position is masked to 32 bits so signed and unsigned render identically.
+diagnostic.lsrk	38	false	true	The length is a u64 shifted right 32 places. Its sign bit is clear for every input so base_digits produces identical bytes.

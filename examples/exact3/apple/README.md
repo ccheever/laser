@@ -3,8 +3,10 @@
 Experimental work at the pinned Exact3 revision. [PLAN.md](PLAN.md) describes
 the lifetime of every shared store. [GROUPS.tsv](GROUPS.tsv) assigns the
 47 files. Root [coverage.csv](coverage.csv) covers the seven lead files.
-The other eight groups own their rows in their directories. Shipping Rust
-stays in place. A planned name below does not imply implementation.
+The lead also covers snapshot, text, calls, contracts, canvas, window and
+session. The gestures directory belongs to the separate lane that landed
+in 49a000de2. Each group keeps its own coverage rows. Shipping Rust
+stays in place. The interface below includes planned work.
 
 ## Interface
 
@@ -150,21 +152,27 @@ The host supplies individual engine operations, scene pointer and count
 loans, callback invocation and C allocation. Nothing here replaces the
 other eight groups' engine, snapshot or platform code.
 
-## Running the lead checks
+## Running the joined checks
 
 Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR, K_PIN,
 EXACT3_PIN and RUST_TREE. Use the pinned Rust toolchain, offline Cargo
 cache, Python 3.10 or later and Node. Keep CARGO_TARGET_DIR outside the
 reference. No installed Rust file is edited.
 
-* `./check.sh build` builds the three native libraries with Lean without
-  consulting the Rust tree.
+* `./check.sh build` builds the three lead libraries and snapshot library
+  with Lean, calls landed groups in dependency order and force-loads the
+  archives into one smoke executable. The lead-owned libraries need no
+  Rust source to build. All 33 shared records cross a module boundary in
+  both directions during the check.
 * `./check.sh differential` regenerates and compares the Rust answers,
   runs three-arm replay, exercises the persistent native owner, runs
-  the portable Wasm tests in Node, seeds source faults, compares a
+  all 322 lead Wasm tests in Node, seeds source faults, compares a
   million wire inputs and challenges the adapter one call at a time.
 * `./check.sh` also runs the full stock and adapted default Cargo suites
-  for exact-apple-session and exact-apple-origin. It writes
+  for exact-apple-session and exact-apple-origin with the available adapters in
+  one image. It continues through landed group checks if a suite fails.
+  [Combined evidence](combined-evidence.json) records each exit, the
+  native link, import test and coverage totals. The lead run writes
   [evidence.json](evidence.json) and exits nonzero on failure. At the
   pin, two Swift source-contract tests fail in both trees. The full log
   files are stock.log and adapted.log under CARGO_TARGET_DIR/apple-check.
@@ -176,9 +184,30 @@ reference. No installed Rust file is edited.
   to the walk selection. See [research.md](research.md) for raw results,
   accuracy limits, ownership and compiler issues.
 
-Scaffolding at this revision comprises 306 Rust vector lines, 58 generator
-lines, 47 benchmark lines, 251 Rust adapter and projection lines, 93 K
-private test lines, 712 Python harness lines, 11 Node lines and 8 shell
-lines. The adapter also uses the plan provider's error projection and
-field-name generator. Generated ABI bindings and test sources stay in
-scratch. None of the scaffolding counts as ported Rust.
+The root harness comprises 1,226 Python lines, 306 Rust vector lines,
+58 Rust generator lines, seven shared vector helper lines, 47 benchmark
+lines, 251 Rust adapter and projection lines, 93 private K test lines,
+11 Node lines and nine shell lines. Each added group lists its own oracle
+and adapter counts. Generated bindings and scratch code earn no credit.
+
+## Additional groups
+
+Each link leads to the group's commands, ownership limits and evidence.
+Run ./check.sh inside a group to compare with the pinned Rust expressions
+and run ./check.sh mutate to sample its K source. The three native and
+interpreter arms and the separate Wasm run use the same fixed inputs.
+
+| Group | K operations | Fixed comparisons | Seeded faults | Bypasses |
+| --- | --- | ---: | ---: | ---: |
+| [Text](text/README.md) | Offers, spans, cache guards, limits, viewport | 245 | 6 | 6 |
+| [Calls](calls/README.md) | Stream admission, provider routing, worker decisions | 155 | 7 | 7 |
+| [Contracts](contracts/README.md) | Ordered Swift filename exclusions | 126 | 3 | 1 |
+| [Canvas](canvas/README.md) | Command validity, backing policy, segment boundaries, input | 332 | 7 | 5 |
+| [Window](window/README.md) | Share word stream, UTF-8 admission, resize outcomes | 217 | 8 | 6 |
+| [Session](session/README.md) | URL conversion, keys, dispatch and verdict policy | 375 | 12 | 13 |
+
+Run python3 -B oracle/features.py calls or python3 -B oracle/features.py
+canvas here for the opt-in Cargo comparisons. The platform configuration
+and release archives are independent of the default Cargo run. A group
+with only an inventory cannot supply an archive. The root check reports
+that absence as a failure and continues with the remaining groups.

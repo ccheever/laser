@@ -1,0 +1,10 @@
+// The first nine events are ResourcePart discriminants. A separate
+// resource_failure read observes the head message. Mutation reads
+// distinguish pending, failed and the optional failure record.
+pub fn cp_session_observe(target, wanted, event, index: u64, hit: bool) -> bool:
+	facets no_gc
+	if hit: return true
+	if wanted!=index: return false
+	if target==1: return event==2 or event==9
+	if target==2: return event==7 or event==8
+	return target==3 and (event==11 or event==12)

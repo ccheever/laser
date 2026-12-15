@@ -59,3 +59,14 @@ or notes. Both lead groups passed the combined check on compiler update
 calls. No shared type changes were requested. The seven independent
 groups are still ready. Delta, flight, session, window and JNI await
 their providers as listed in GROUPS.tsv.
+
+## Effects
+
+The lead now handles the open groups one at a time. The K library
+joins the clipboard, timer, HTTP and local ticket modules with fields
+and navigation. A group using oracle/group.py can register its capture
+and temporary adapter via oracle/setup.py. The combined check installs
+all such adapters in the same disposable package. Each group checks its
+own bypass faults separately. A published group remains responsible for
+its own check and evidence. See [effects](effects/README.md) for what
+still crosses the Rust session boundary.

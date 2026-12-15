@@ -8,6 +8,12 @@ s=Path(os.environ['S'])
 source=(s/'location.lsrk').read_text()
 changes=[
  ('r2-fallback',25,'if legacy:', 'if false:'),
+ ('r3-f1-implied-pages',25,' or (loc_pages(a: a, row: target)!=0 and loc_capture_count(a: a, row: target)!=0)',''),
+ ('r3-f2-leading-capture',25,'loc_split(edit a: a, s: loc_pattern(a: a, row: row), c: 47, start: 0)','loc_split(edit a: a, s: loc_pattern(a: a, row: row), c: 47, start: 1)'),
+ ('r3-f3-notfound-pages',25,'if entry!=0:\n      let _=loc_set(edit a: a, p: row, i: 9, v: loc_val(a: a, e: entry))','if false:\n      let _=loc_set(edit a: a, p: row, i: 9, v: loc_val(a: a, e: entry))'),
+ ('r3-f4-notfound-tab',25,'return loc_is(a: a, s: f, b: b"T") or loc_is(a: a, s: f, b: b"B")','return loc_is(a: a, s: f, b: b"T")'),
+ ('r3-f5-framing',29,'loc_emit_text(edit a: a, dst: result, s: loc_key(a: a, e: e))','loc_append(edit a: a, s: result, t: loc_key(a: a, e: e))'),
+ ('d6-tab-with-req',25,'if loc_is_tab(a: a, row: row) and loc_no_required(a: a, row: row):','if loc_is_tab(a: a, row: row):'),
  ('n1-stored-limit',16,'return loc_error(edit a: a, code: 11, detail: b"stored destinations", fix: b"store at most 64 destinations")','return loc_limit(edit a: a)'),
  ('n2-modal',19,'p: v, i: 11, v: modal','p: v, i: 11, v: 0'),
  ('n3-restore-insert',17,'loc_put(edit a: a, xs: loc_outlets(a: a, v: parent), k: loc_edge(a: a, v: v), v: v, tag: 0)','loc_push(edit a: a, xs: loc_outlets(a: a, v: parent), k: loc_edge(a: a, v: v), v: v)'),

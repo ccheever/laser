@@ -36,3 +36,17 @@ pub fn test_kh_private_3() -> bool:
 	let r=kh_resolve(rules:,name:b"a",edit state:state.as_mut_slice(),done:KH_NO,parsed:0,edit dst:dst.as_mut_slice())
 	if r!=0xffffffffffffffff or state[0]!=0: return false
 	return kh_resolve(rules:,name:b"a",edit state:state.as_mut_slice(),done:1,parsed:1,edit dst:dst.as_mut_slice())==0xffffffffffffffff
+
+pub fn test_kh_private_4() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,64]=fixed_new()
+	if kh_name(cap:36,edit dst:dst.as_mut_slice())==KH_NO: return false
+	if kh_name(cap:37,edit dst:dst.as_mut_slice())!=KH_NO: return false
+	return kh_name(cap:KH_NO,edit dst:dst.as_mut_slice())==KH_NO
+
+pub fn test_kh_private_5() -> bool:
+	facets no_gc, fuel
+	var q: FixedArray[u32,1]=fixed_new()
+	var reads: FixedArray[u8,1]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	return kh_wake(p:b"",edit q:q.as_mut_slice(),edit reads:reads.as_mut_slice(),edit dst:dst.as_mut_slice())==KH_NO

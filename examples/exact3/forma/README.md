@@ -321,8 +321,11 @@ core, including CSS, motion, typeface, residuals, quantities and shadows.
 The [color check](color/NOTES.md) adds color and icon operations and parameter layout.
 The [semantic checker](check/NOTES.md) uses K for selection, inference,
 dependency tracking, value requests, influence, caching and diagnostics.
-The top-level folding API, editor, import, export and file operations
-remain Rust at this checkpoint. Suite credit stays tied to
+The [folding group](folding/NOTES.md) adds diagnostics, check and cache
+dispatch, fallbacks, contrast, query projections and IR. Its 20 bindings
+also have individual early-return checks. The [edit writer](edit/NOTES.md)
+has a separate first slice for role spelling. Full editor, import, export
+and file operations remain Rust at this checkpoint. Suite credit stays tied to
 the bypass list in each evidence file.
 
 The core runner executes the public Rust oracle and imports the original

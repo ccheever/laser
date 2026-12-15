@@ -1,0 +1,220 @@
+// The order of the published rules is part of the public interface.
+// A separate sorted index implements the BTreeMap order of charged rows.
+const at_symbols_rules: Slice[u8]=b"css-parser cssparser\njson-parser serde_json\nsymbolizer gimli\nsymbolizer rustc_demangle\nsymbolizer addr2line\nsymbolizer object\nrouting url\nrouting idna\nrouting icu_\nrouting percent_encoding\nrouting utf8_iter\nrouting zerovec\nmotion exact_motion\nstd std\ncopied-engine exact_kernel\ncopied-engine exact_runner\ncopied-engine taffy\n"
+const at_symbols_sentinels: Slice[u8]=b"copied-engine _exact_links_\nsymbolizer 3std9panicking12default_hook\njson-parser 10serde_json2de\ncss-parser 9cssparser6parser\nrouting 3url6parser\n"
+
+@export_abi
+pub fn at_ledger_constants(which: u32,edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var buf: Arena[u8]=arena_new(0)
+	if which==0:
+		if not at_symbols_put(edit buf:,s: at_symbols_unowned): return at_symbols_refused
+	else if which==1:
+		if not at_symbols_put(edit buf:,s: at_symbols_build_paths): return at_symbols_refused
+	else if which==2:
+		if not at_symbols_put(edit buf:,s: at_symbols_rules): return at_symbols_refused
+	else if which==3:
+		if not at_symbols_put(edit buf:,s: at_symbols_sentinels): return at_symbols_refused
+	else: return at_symbols_refused
+	return at_symbols_publish(buf:,edit dst:)
+
+record AtSymbolsHeld:
+	start: u32
+	split: u32
+	end: u32
+	seen: bool
+	owned: u64
+	inlined: u64
+	named: u64
+
+fn at_symbols_table(s: Slice[u8], sorted: bool, edit rows: Arena[AtSymbolsHeld]) -> bool:
+	facets fuel
+	var p: u32=0
+	while p<s.len:
+		let split=at_symbols_find(s:,start: p,c: 32)
+		let end=at_symbols_find(s:,start: split,c: 10)
+		if end==s.len: return false
+		let row=AtSymbolsHeld(start: p,split:,end:,seen: false,owned: 0,inlined: 0,named: 0)
+		var j=rows.len
+		if not rows.push(row): return false
+		if sorted:
+			while j>0:
+				let prev=rows.at(j-1)
+				if base_compare(a: s.take(prev.end).tail(prev.start),b: s.take(end).tail(p))<=0: break
+				rows[j]=prev
+				j-=1
+			rows[j]=row
+		p=end+1
+	return true
+
+fn at_symbols_rule(rows: Arena[AtSymbolsHeld], name: Slice[u8]) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		let r=rows.at(i)
+		let key=at_symbols_rules.take(r.end).tail(r.split+1)
+		if at_symbols_starts(s: name,word: key):
+			if key.len==name.len or key[key.len-1]==95: return i
+	return at_symbols_none
+
+fn at_symbols_object_rule(rows: Arena[AtSymbolsHeld], path: Slice[u8]) -> u32:
+	facets fuel
+	var start=path.len
+	while start>0 and path[start-1]!=47: start-=1
+	let open=at_symbols_find(s: path,start:,c: 40)
+	if open<path.len: start=open+1
+	let dash=at_symbols_find(s: path,start:,c: 45)
+	if dash==path.len: return at_symbols_none
+	let end=at_symbols_find(s: path,start: dash+1,c: 46)
+	if end-dash!=17: return at_symbols_none
+	for i in dash+1..<end:
+		if base_nibble(as_u32(path[i]))==16: return at_symbols_none
+	return at_symbols_rule(rows:,name: path.take(dash).tail(start))
+
+fn at_symbols_legacy(s: Slice[u8]) -> bool:
+	facets fuel
+	if not at_symbols_starts(s:,word: b"__ZN"): return false
+	var p=s.len
+	while p>=3:
+		if s.eq_at(p-3,b"17h"):
+			if s.len-p<17: return false
+			for i in 0..<16:
+				if not at_symbols_lower_hex(s[p+i]): return false
+			return s[p+16]==69 and (s.len-p==17 or s[p+17]==46)
+		p-=1
+	return false
+
+record AtSymbolsUnread:
+	count: u64
+	bytes: u64
+	start: u32
+	length: u32
+
+fn at_symbols_charge(name: Slice[u8], start: u32, size: u64, edit rows: Arena[AtSymbolsHeld], edit unread: AtSymbolsUnread) -> bool:
+	facets fuel
+	var roots: Arena[AtSymbolsRoot]=arena_new(0)
+	var idx=at_symbols_none
+	var class: u32=0
+	var failed=false
+	let status=at_symbols_read(symbol: name,edit roots:)
+	if status==2: return false
+	if status==1:
+		// A later defining path outranks earlier arguments in a Y path.
+		class=3
+		for i in 0..<roots.len:
+			let r=roots.at(i)
+			if r.role>=class: continue
+			let j=at_symbols_rule(rows:,name: name.tail(3+r.start).take(r.length))
+			if j!=at_symbols_none:
+				idx=j
+				class=r.role
+	else if at_symbols_starts(s: name,word: b"__R"): failed=true
+	else:
+		let span=at_symbols_root(name)
+		if span!=0: idx=at_symbols_rule(rows:,name: name.tail(as_u32(span>>32)).take(as_u32(span)))
+		else: failed=at_symbols_legacy(name)
+	if failed:
+		if unread.count==0:
+			unread.start=start
+			unread.length=name.len
+		unread.count+=1
+		unread.bytes=unread.bytes+%size
+	if idx!=at_symbols_none:
+		var r=rows.at(idx)
+		r.seen=true
+		if class==0: r.owned=r.owned+%size
+		else if class==1: r.inlined=r.inlined+%size
+		else: r.named=r.named+%size
+		rows[idx]=r
+	return true
+
+fn at_symbols_object_report(path: Slice[u8], r: AtSymbolsHeld, edit buf: Arena[u8]) -> bool:
+	facets fuel
+	if not buf.push(1): return false
+	let start=buf.len
+	if not at_symbols_word(edit buf:,value: 0,width: 4): return false
+	if not at_symbols_put(edit buf:,s: b"object of "): return false
+	if not at_symbols_put(edit buf:,s: at_symbols_rules.take(r.split).tail(r.start)): return false
+	if not at_symbols_put(edit buf:,s: b": "): return false
+	if not at_symbols_put(edit buf:,s: at_symbols_rules.take(r.end).tail(r.split+1)): return false
+	if not at_symbols_put(edit buf:,s: b" in ") or not at_symbols_put(edit buf:,s: path): return false
+	return at_symbols_finish(edit buf:,start:)
+
+fn at_symbols_report(s: Slice[u8], rows, reached: Arena[AtSymbolsHeld], unread: AtSymbolsUnread, edit buf: Arena[u8]) -> bool:
+	facets fuel
+	for i in 0..<rows.len:
+		let r=rows.at(i)
+		if not r.seen: continue
+		if not buf.push(2): return false
+		if not at_symbols_string(edit buf:,s: at_symbols_rules.take(r.split).tail(r.start)): return false
+		if not at_symbols_string(edit buf:,s: at_symbols_rules.take(r.end).tail(r.split+1)): return false
+		if not at_symbols_word(edit buf:,value: r.owned,width: 8): return false
+		if not at_symbols_word(edit buf:,value: r.inlined,width: 8): return false
+		if not at_symbols_word(edit buf:,value: r.named,width: 8): return false
+	for i in 0..<reached.len:
+		let r=reached.at(i)
+		if r.owned==0: continue
+		if not buf.push(3): return false
+		let start=buf.len
+		if not at_symbols_word(edit buf:,value: 0,width: 4): return false
+		if not at_symbols_put(edit buf:,s: b"sentinel of "): return false
+		if not at_symbols_put(edit buf:,s: at_symbols_sentinels.take(r.split).tail(r.start)): return false
+		if not at_symbols_put(edit buf:,s: b": "): return false
+		if not at_symbols_put(edit buf:,s: at_symbols_sentinels.take(r.end).tail(r.split+1)): return false
+		if not at_symbols_put(edit buf:,s: b" in "): return false
+		if not at_symbols_number(edit buf:,n: r.owned,width: 0): return false
+		if not at_symbols_put(edit buf:,s: b" live symbols"): return false
+		let _=at_symbols_finish(edit buf:,start:)
+	if unread.count>0:
+		if not buf.push(4): return false
+		if not at_symbols_word(edit buf:,value: unread.count,width: 8): return false
+		if not at_symbols_word(edit buf:,value: unread.bytes,width: 8): return false
+		if not at_symbols_string(edit buf:,s: s.tail(unread.start).take(unread.length)): return false
+	return true
+
+fn at_symbols_scan(s: Slice[u8], edit buf: Arena[u8]) -> bool:
+	facets fuel
+	var rows: Arena[AtSymbolsHeld]=arena_new(0)
+	var reached: Arena[AtSymbolsHeld]=arena_new(0)
+	if not at_symbols_table(s: at_symbols_rules,sorted: true,edit rows:): return false
+	if not at_symbols_table(s: at_symbols_sentinels,sorted: false,edit rows: reached): return false
+	var unread=AtSymbolsUnread(count: 0,bytes: 0,start: 0,length: 0)
+	var lines=AtSymbolsLines(pos: 0,section: 0)
+	while lines.pos<s.len:
+		let span=at_symbols_line(s:,edit lines:)
+		if span.length==0: continue
+		let line=s.tail(span.start).take(span.length)
+		if lines.section==1:
+			let close=at_symbols_find(s: line,start: 0,c: 93)
+			if close==line.len: continue
+			let raw=line.tail(close+1)
+			let t=at_symbols_trim(raw)
+			let path=raw.tail(t.start).take(t.length)
+			let j=at_symbols_object_rule(rows:,path:)
+			if j!=at_symbols_none:
+				if not at_symbols_object_report(path:,r: rows.at(j),edit buf:): return false
+			continue
+		if lines.section!=2: continue
+		let fields=at_symbols_fields_of(line)
+		if fields.rest==at_symbols_none: continue
+		let close=at_symbols_find(s: line,start: fields.rest,c: 93)
+		var pos=fields.rest
+		if close<line.len: pos=close+1
+		let trimmed=at_symbols_trim(line.tail(pos))
+		pos+=trimmed.start
+		let name=line.tail(pos).take(trimmed.length)
+		for i in 0..<reached.len:
+			var r=reached.at(i)
+			if at_symbols_contains(s: name,word: at_symbols_sentinels.take(r.end).tail(r.split+1)):
+				r.owned+=1
+				reached[i]=r
+		if not at_symbols_charge(name:,start: span.start+pos,size: fields.size.value,edit rows:,edit unread:): return false
+	return at_symbols_report(s:,rows:,reached:,unread:,edit buf:)
+
+@export_abi
+pub fn at_ledger_forbidden(s: Slice[u8],edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var buf: Arena[u8]=arena_new(0)
+	var text: Arena[u8]=arena_new(0)
+	if not at_symbols_lossy(s:,edit buf: text): return at_symbols_refused
+	if not at_symbols_scan(s: text.as_slice(),edit buf:): return at_symbols_refused
+	return at_symbols_publish(buf:,edit dst:)

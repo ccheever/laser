@@ -50,7 +50,7 @@ s=s.replace('match self {\n            Self::Pointer(sample)', '''if k::gc_input
         match self {
             Self::Pointer(sample)''')
 s=s.replace('!self.input.pending.queue.is_empty() || !self.input.moves.is_empty()',
-            'k::gc_sim_input_waits(self.input.pending.queue.len() as u32,self.input.moves.len() as u32).unwrap()')
+            'k::gc_sim_input_waits(self.input.pending.queue.len().try_into().unwrap(),self.input.moves.len().try_into().unwrap()).unwrap()')
 s=s.replace('self.queue.iter().any(crate::development::reserved)',
             'k::gc_events_pending_reserved(&encode(&self.queue)).unwrap()==1')
 s=s.replace('.filter(move |c| c.player == player)', '.filter(move |c| k::gc_player_input_pointers(player.0,c.player.0).unwrap())')

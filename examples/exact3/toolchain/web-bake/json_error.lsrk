@@ -1,0 +1,45 @@
+// Map base_pull's syntax codes to serde_json reader diagnostics.
+fn wb_json_message(code: u32, edit dst: Slice[u8]) -> u32:
+	if code==16: return wb_put(edit dst:, at: 0, s: b"EOF while parsing a list")
+	if code==17: return wb_put(edit dst:, at: 0, s: b"EOF while parsing an object")
+	if code==18: return wb_put(edit dst:, at: 0, s: b"EOF while parsing a string")
+	if code==19: return wb_put(edit dst:, at: 0, s: b"EOF while parsing a value")
+	if code==20: return wb_put(edit dst:, at: 0, s: b"expected `:`")
+	if code==21: return wb_put(edit dst:, at: 0, s: b"expected `,` or `]`")
+	if code==22: return wb_put(edit dst:, at: 0, s: b"expected `,` or `}`")
+	if code==23: return wb_put(edit dst:, at: 0, s: b"expected ident")
+	if code==24: return wb_put(edit dst:, at: 0, s: b"expected value")
+	if code==25: return wb_put(edit dst:, at: 0, s: b"invalid escape")
+	if code==26: return wb_put(edit dst:, at: 0, s: b"invalid number")
+	if code==27: return wb_put(edit dst:, at: 0, s: b"number out of range")
+	if code==28: return wb_put(edit dst:, at: 0, s: b"invalid unicode code point")
+	if code==29: return wb_put(edit dst:, at: 0, s: b"control character (\\u0000-\\u001F) found while parsing a string")
+	if code==30: return wb_put(edit dst:, at: 0, s: b"key must be a string")
+	if code==31: return wb_put(edit dst:, at: 0, s: b"lone leading surrogate in hex escape")
+	if code==32: return wb_put(edit dst:, at: 0, s: b"trailing comma")
+	if code==33: return wb_put(edit dst:, at: 0, s: b"trailing characters")
+	if code==34: return wb_put(edit dst:, at: 0, s: b"unexpected end of hex escape")
+	return wb_put(edit dst:, at: 0, s: b"recursion limit exceeded")
+
+@export_abi
+pub fn wb_json_error(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var st: FixedArray[u32,135]=fixed_new()
+	while true:
+		let code=base_pull(s:, edit state: st.as_mut_slice())
+		if code==0: return 0
+		if code<16: continue
+		var n=wb_json_message(code:, edit dst:)
+		var line: u64=1
+		var col: u64=0
+		let end=st[0]
+		for i in 0..<end:
+			col+=1
+			if s[i]==10:
+				line+=1
+				col=0
+		n=wb_put(edit dst:, at: n, s: b" at line ")
+		n=wb_decimal(edit dst:, at: n, x: line)
+		n=wb_put(edit dst:, at: n, s: b" column ")
+		return wb_decimal(edit dst:, at: n, x: col)
+	return 0

@@ -1,0 +1,57 @@
+{
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rung1": {
+    "commands": [
+      "python3 ../../base/refresh.py vendor/base",
+      "$LASER build $TMPDIR/windows.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libwindows.a",
+      "$LASER build $TMPDIR/windows.lsrk --release --lean --target=wasm32 -o $TMPDIR/windows.wasm"
+    ],
+    "native64": {
+      "approved": 2022,
+      "sites": 2627,
+      "residual": 605
+    },
+    "wasm32": {
+      "approved": 2022,
+      "sites": 2627,
+      "residual": 605
+    }
+  },
+  "rung2": {
+    "commands": [
+      "rustc --edition=2021 -O oracle/cold.rs -L $TMPDIR -lstatic=windows -o $TMPDIR/cold",
+      "$TMPDIR/cold",
+      "rustc --edition=2021 -O oracle/compare.rs -L $TMPDIR -lstatic=windows -o $TMPDIR/compare",
+      "$TMPDIR/compare",
+      "$TMPDIR/compare fuzz",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/mutant.lsrk --json"
+    ],
+    "seeded_margin_inputs": 1000000,
+    "cold_vectors": 68,
+    "m": 27,
+    "w": 9,
+    "r": 24,
+    "sheets": 10,
+    "replay": {
+      "ok": true,
+      "passed": 71,
+      "failed": 0,
+      "pilot_fuel": 200000000,
+      "fuel_exhausted": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "failures": []
+    },
+    "mutations_refused": 1
+  },
+  "rung3": {
+    "status": "pending"
+  }
+}

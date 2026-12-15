@@ -1,0 +1,9 @@
+// A valid digest and splice still require a contract compilation.
+// The matching Rust inverse probe refuses this one-byte app.contract.
+pub fn test_sw_repro_undo() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,2]=fixed_new()
+	var span: FixedArray[u32,2]=fixed_new()
+	let n=sw_splice(before: b"x",was: b"x",written: b"}",sha: b"d10b36aa74a59bcf4a88185837f658afaf3646eff2bb16c3928d0e9335e945d2",start: 0,edit dst: dst.as_mut_slice(),edit range: span.as_mut_slice())
+	if n!=1 or dst[0]!=125: return false
+	return sw_inverse(last: 6,replay: false,token: false,ok: false)==8
