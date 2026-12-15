@@ -5,10 +5,12 @@
     "sandbox-exec -p '(version 1)(allow default)(deny network*)' cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-web-routes-check"
   ],
   "complete": false,
+  "scope": "full",
+  "sha256": "338f81f5d0e550b460769a0220f2d424e4e18e5539b078f6734e02dd73d8a524",
   "exact-static-web": {
     "exit": 101,
-    "passed": 1038,
-    "failed": 46,
+    "passed": 1037,
+    "failed": 47,
     "ignored": 250,
     "output": "oracle/exact-static-web.txt"
   },
@@ -18,8 +20,5 @@
     "failed": 6,
     "ignored": 21,
     "output": "oracle/exact-web-routes-check.txt"
-  },
-  "commit": "c54e9d2110afe06b3521e5dc21655200055f6598",
-  "scope": "full",
-  "sha256": "0242c9dacf867ae157b0704ed557eed0a450c78ee13981fb252e6b9988c98f16"
+  }
 }
