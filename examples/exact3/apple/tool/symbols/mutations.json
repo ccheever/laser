@@ -2,7 +2,7 @@
   "identity": {
     "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
     "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-    "k_sha256": "61e2abf3d14532b3a57926671073d9a70065ad7c036017066ccdb449cfaeb2ec"
+    "k_sha256": "81b20c42fc89d709e2ec551050f237e64a15b0e58f1daae8ef27519251b37b19"
   },
   "command": "./check.sh mutate",
   "files": {
