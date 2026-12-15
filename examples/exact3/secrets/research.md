@@ -186,3 +186,16 @@ file and group. The files group covers file, directory, oauth and host.
 The slot group covers slot, journal and fields. Other group names are
 the file stems. Use `python3 oracle/mutate_owner.py` for owner.lsrk.
 Raw results are in oracle/kmutate-lib.tsv and oracle/kmutate-sample.tsv.
+
+## Paired run on 91ed8193
+
+Eight alternating release samples of 80,000 names each returned
+checksum 130000 in both implementations. The check.sh bench samples
+ranged from 4.348 to 7.802 ms in Rust and 1.662 to 4.875 ms in K.
+The paired executable reported 23,884 KiB peak RSS when launched from
+the Python runner. Running that same executable directly from the shell
+reported 2,288 KiB and the same checksums. The observed high-water
+mark depends on the launcher. Neither number measures an isolated K
+allocation. The raw samples are oracle/final-bench.txt and
+oracle/direct-bench.txt. The original measurements are retained in
+oracle/baseline.txt.
