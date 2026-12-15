@@ -86,7 +86,12 @@ rotates nodes and selects the in-order traversal for Debug. Rust stores
 typed event and key values and uses the caller's Formatter for nested
 Debug values and indentation. Reports inspect responses for the matching
 cause only. As in Rust, many events sharing one large response bucket
-can still be expensive.
+can still be expensive. Each K slice uses a u32 element count. The tree
+uses four words for its header and four per distinct response key. A
+single response bucket uses three words per response. The generated
+binding rejects lengths beyond u32::MAX and the adapter unwraps that
+error. These limits were inspected in the ABI, without allocating
+multi-gigabyte buffers.
 
 ## Reproduce
 

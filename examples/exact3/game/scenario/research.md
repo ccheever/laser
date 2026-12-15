@@ -497,3 +497,176 @@ For the new [history benchmark](oracle/bench.txt), all ten paired
 checksums agreed. K took 8.752–11.127 ms and Rust 0.611–1.126 ms.
 Combined peak RSS was 2,146,304 bytes. The host was shared. K includes
 UTF-8 validation and the ABI call in this measurement.
+
+## Second audit, compiler Updates 4 and 5
+
+I merged the local integration branch at 513a16a27, read both compiler
+updates and compared all 315 copied files with their published sources.
+The lane was absent from the stale-base TSV. The review identified two
+older files anyway. I replaced the whole selected subset with 006. The
+new check accepts text from 005 or 006 only when the bytes also match
+the newest version. Replacing it with 004 in a scratch copy yielded
+`AssertionError: ('edited or stale base', PosixPath('vendor/base/006/text.lsrk'))`.
+Adding one private comment yielded `vendor/base/006/text.lsrk matches none`
+and the same refusal. Restoring the snapshot passed.
+
+### Feedback
+
+The first stock-versus-overlay comparison failed. Public Debug exposed
+the packed row tag 9223372036854775808 and the internal capacity fields.
+The exact old and expected strings are in [the response](AUDIT-RESPONSE.md).
+After the repair the integrated probe matched the public output and
+caught a skipped call at each of 13 bindings. The host uses debug_struct,
+debug_map and debug_list for nested Rust values and their formatting flags.
+K supplies the public field names, ordered traversal, bucket assignments
+and response order. The implementation keeps the derived Clone but no
+longer derives Debug on the private representation.
+
+A response insertion now asks the caller to compare an opaque key with
+one borrowed cause at a time. The K tree stores left, right, parent and
+height words. An inserted leaf can require a rotation or a double
+rotation. Stable node numbers allow the backing vectors to stay in
+place. In-order traversal shares one output buffer between the prefix
+of published bucket IDs and a stack at the far end. The private tests
+verify balance, height and parent links after every insertion. An early
+Rust match pattern produced `error: unexpected > after inclusive range`
+because the two dots touched the match arrow. A space disambiguates it.
+
+The scale probe compiles the actual feedback module at Rust optimization
+level O, with the same workload as stock. It counts calls to the Ord
+implementation and asserts one report row with the expected key, tick,
+name and channel for each event. Distinct keys were inserted in ascending
+order. This would expose a degenerate unbalanced tree.
+
+| Causes | Rust insert / report (ms) | K insert / report (ms) | Rust comparisons | K comparisons |
+|---:|---:|---:|---:|---:|
+| 16,000 | 1.95 / 3.07 | 10.90 / 4.93 | 827,380 | 415,248 |
+| 64,000 | 12.70 / 7.86 | 29.37 / 8.85 | 3,880,834 | 1,916,946 |
+
+These single measurements include the Rust host and backing allocations.
+The K path was slower. With four times as many keys its comparison count
+grew by about 4.62 times. The test gates on work and correctness. It does
+not infer a speed ratio from one shared machine.
+
+I checked the generated sc_insert and sc_feedback_debug bindings. Both
+convert the number of words to u32 with try_from. Four header words and
+four words per node bound the tree to 1,073,741,822 distinct response
+keys. Three words per response bound a single bucket to 1,431,655,765
+entries. Allocation could fail first. I did not allocate buffers at
+these limits. The adapter unwraps an out-of-range length. These are
+limits of the current representation relative to a 64-bit Rust Vec.
+
+### Rollback and Data
+
+The rollback mutant reproduced an integer overflow at 18446744073709551616.
+With the new inputs the original audit group passed 5/5 and the checked
+addition passed only 4/5. The public stock and integrated calls both
+enqueued at tick zero. This is distinct from the press and release
+timestamp tested in the earlier audit.
+
+The public Data traits still participate in arbitrary enclosing readers
+and schema evolution. A Reader may have bytes after the nested drive and
+an evolving wire table. The standalone decoder checks the end of a whole
+drive. I left the original generic implementations visible and reduced
+the row to partial. No derived Data call supplies the result on the
+replaced scenario paths.
+
+### Review of the Lean baseline
+
+I ran `laser verify --lean --target=native64 --json --explain` with the
+Update 5 compiler on both production joins. The previous join had
+1,358 approved sites and 548 residuals, matching the reviewer's counts.
+The new join had 1,396 approved sites and 649 residuals. I compared
+the residual lists by function.
+
+| Changed functions | Change in residual sites |
+|---|---:|
+| sc_insert, sc_rotate, sc_height | +46, +25, +13 |
+| sc_feedback_debug, sc_cause, sc_feedback | +14, +5, −14 |
+| base_char_case, base_flags, base_kind, base_case | +6, +4, +1, +1 |
+
+The net increase of 101 is accounted for by the new feedback index
+and the published base changes. The default verification found the
+same totals for wasm32. Both targets retain the runtime checks. The
+reviewed counts are in lean-baseline.json, separate from run evidence.
+
+Two negative builds from a separate archive exercised the gate. With
+M2 applied to plan.lsrk, the first stopped on native64. With the source
+restored and the baseline pin replaced by forty zeroes, the second
+stopped on the pin. The final lines were
+
+```text
+AssertionError: ('native64', {'approved': 1396, 'residual': 650}, {'approved': 1396, 'residual': 649})
+AssertionError: ('review the Lean baseline for this compiler', '91ed8193ec878057442a32463ff2c33e4a7b57be')
+```
+
+### Mutation reruns
+
+I ran `./check.sh sweep` on the 17 implementation files at 1084ccefc.
+All unmodified copies passed. The run stopped at the survivor check
+with the following three unlisted changes and no stale explanations.
+
+```text
+AssertionError: ({('feedback.lsrk', '66', '<', '<='), ('feedback.lsrk', '180', 'mask>15', 'false'), ('feedback.lsrk', '95', 'parent>=id', 'false')}, set())
+```
+
+The height calculation returns the same value for equal children. I
+recorded this case in mutation-survivors.tsv. I added the invalid parent
+and channel mask inputs to oracle/seeds/limits.lsrk. I compared the full
+text selected by oracle/mutants.py for each implementation file before
+and after these additions. Only the drive and feedback test joins changed.
+
+I reran `python3 oracle/sweep.py feedback.lsrk drive.lsrk` on the new
+tests. The ordered fault lists agreed with the first pass. Feedback
+refused 39 of 40, leaving only the equal-height comparison. Drive refused
+all 40. I verified the production bytes against the first run, retained
+the 15 unchanged results and their attempt counts, and ran
+`python3 oracle/seed_report.py` on the combined 17 tables. It reported
+`627 seeded, 611 refused, 16 explained` with zero timeouts. Each survivor
+matches one line of mutation-survivors.tsv. Refusals include build
+failures. The combined control passed 122/122 on optimized native,
+ASan/UBSan, Pilot and Wasm. The command in mutation-evidence.json
+reproduces the sweep from scratch.
+
+### Clean check and timings
+
+I extracted the scenario and base snapshots from 0176e4a54 into a new
+directory containing spaces. I used empty build and cache directories,
+ran `env -u R -u RUST_TREE ./check.sh build`, then supplied the Exact3
+checkout to `./check.sh` and `./check.sh bench`. Before and after SHA-256
+manifests agreed on all 555 extracted files. The default check logged
+264 commands, including 178 expected failures for the 178 manual faults.
+It regenerated the committed 713 vectors, passed 41 manual controls,
+and passed 109 tests per execution path. The Rust overlay produced nine
+warnings. Stock and overlaid scenario each passed 68 checks and playtest
+passed 19. The public probe and all 12 CLI comparisons agreed. Individual
+early returns were detected in all 145 scenario K functions covered by
+the native control. The bypass controls rejected 93 skipped test bindings,
+17 skipped CLI bindings and 13 skipped probe bindings.
+
+| Generated inputs | Accepted | Refused |
+|---|---:|---:|
+| Drive | 336,790 | 663,210 |
+| History | 144,138 | 855,862 |
+| Command | 205,545 | 794,455 |
+
+The comparisons include refusals and 4,105 float displays. For each
+Wasm example the initial and final linear memory sizes were 1,245,184
+bytes across 1,000 pairs of successful and refused drives. Pins and
+the byte offset in the refusal text agreed. This measures linear memory,
+not the browser's native heap.
+
+[Ten alternating history samples](oracle/bench.txt) agreed on checksum
+1288490188800000. K took 9.134–23.959 ms and Rust took 0.607–6.795 ms
+for 600,000 history lookups. The combined process reached 2,146,304
+bytes maximum resident set size. K includes the ABI and UTF-8 checks.
+The K path was slower in every pair.
+
+
+The nine overlay warnings were an unused Write import and eight
+unnecessary mut bindings. The repository's `npm run check` passed
+budgets, 22/22 caps tests, issue format and 2,089 references across
+310 LLP documents with zero unchecked references. I also compared
+the nine integration test files with their original bytes, reconciled
+the runtime binding list with the scenario log and checked the six
+remaining ownership rows against the lane's diagnostic files.

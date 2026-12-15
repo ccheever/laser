@@ -46,6 +46,26 @@
       "status": 0
     },
     {
+      "command": "rustc --edition=2021 -O -Coverflow-checks=yes -L dependency=$TARGET/release -L dependency=$TARGET/release/build/exact-game-core/a9c61a2cabb931f9/out -L dependency=$TARGET/release/build/exact-game-data/7ff239ea2c6dc76b/out -L dependency=$TARGET/release/build/exact-game-derive/282599441a28eeb3/out -L dependency=$TARGET/release/build/exact-game-durable/60cd2b66c2482376/out -L dependency=$TARGET/release/build/exact-game-input/9923b50afe26e730/out -L dependency=$TARGET/release/build/exact-game-math/9311b495a087c338/out -L dependency=$TARGET/release/build/exact-game-render-core/4456963ea5ba492f/out -L dependency=$TARGET/release/build/exact-game-replay/75b427ff260feff7/out -L dependency=$TARGET/release/build/exact-game-scenario/9aecf9dc0376d292/out -L dependency=$TARGET/release/build/exact-game-store/ed826e671b5ea418/out -L dependency=$TARGET/release/build/exact-gpu-device/352c53ace2a277e0/out -L dependency=$TARGET/release/build/exact-gpu-manifest/e27219cdde79167a/out -L dependency=$TARGET/release/build/libm/5f366310a1b03a0b/out -L dependency=$TARGET/release/build/proc-macro2/fb30319a9321fd25/out -L dependency=$TARGET/release/build/quote/1b6a69ad02386021/out -L dependency=$TARGET/release/build/syn/ff4818cc1a0f3e56/out -L dependency=$TARGET/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_scenario=$TARGET/release/libexact_game_scenario.rlib --extern exact_game_core=$TARGET/release/libexact_game_core.rlib --extern exact_game_data=$TARGET/release/libexact_game_data.rlib --extern exact_game_render_core=$TARGET/release/libexact_game_render_core.rlib --extern exact_game_replay=$TARGET/release/libexact_game_replay.rlib --extern exact_game_input=$TARGET/release/libexact_game_input.rlib $CRATE/oracle/feedback_probe.rs -o $S/stock-feedback",
+      "status": 0
+    },
+    {
+      "command": "rustc --edition=2021 --crate-type=rlib --crate-name=scenario_k -O $S/abi/sc.rs -L $S -lstatic=sc -o $S/libscale.rlib",
+      "status": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O -Coverflow-checks=yes -L dependency=$TARGET/release -L dependency=$TARGET/release/build/exact-game-core/a9c61a2cabb931f9/out -L dependency=$TARGET/release/build/exact-game-data/7ff239ea2c6dc76b/out -L dependency=$TARGET/release/build/exact-game-derive/282599441a28eeb3/out -L dependency=$TARGET/release/build/exact-game-durable/60cd2b66c2482376/out -L dependency=$TARGET/release/build/exact-game-input/9923b50afe26e730/out -L dependency=$TARGET/release/build/exact-game-math/9311b495a087c338/out -L dependency=$TARGET/release/build/exact-game-render-core/4456963ea5ba492f/out -L dependency=$TARGET/release/build/exact-game-replay/75b427ff260feff7/out -L dependency=$TARGET/release/build/exact-game-scenario/9aecf9dc0376d292/out -L dependency=$TARGET/release/build/exact-game-store/ed826e671b5ea418/out -L dependency=$TARGET/release/build/exact-gpu-device/352c53ace2a277e0/out -L dependency=$TARGET/release/build/exact-gpu-manifest/e27219cdde79167a/out -L dependency=$TARGET/release/build/libm/5f366310a1b03a0b/out -L dependency=$TARGET/release/build/proc-macro2/fb30319a9321fd25/out -L dependency=$TARGET/release/build/quote/1b6a69ad02386021/out -L dependency=$TARGET/release/build/syn/ff4818cc1a0f3e56/out -L dependency=$TARGET/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_scenario=$TARGET/release/libexact_game_scenario.rlib --extern exact_game_core=$TARGET/release/libexact_game_core.rlib --extern exact_game_data=$TARGET/release/libexact_game_data.rlib --extern exact_game_render_core=$TARGET/release/libexact_game_render_core.rlib --extern exact_game_replay=$TARGET/release/libexact_game_replay.rlib --extern exact_game_input=$TARGET/release/libexact_game_input.rlib $S/feedback_scale.rs -L $S --extern scenario_k=$S/libscale.rlib -o $S/scale",
+      "status": 0
+    },
+    {
+      "command": "$S/stock-feedback scale",
+      "status": 0
+    },
+    {
+      "command": "$S/scale scale",
+      "status": 0
+    },
+    {
       "command": "rustc --edition=2021 -O -Coverflow-checks=yes -L dependency=$TARGET/release -L dependency=$TARGET/release/build/exact-game-core/a9c61a2cabb931f9/out -L dependency=$TARGET/release/build/exact-game-data/7ff239ea2c6dc76b/out -L dependency=$TARGET/release/build/exact-game-derive/282599441a28eeb3/out -L dependency=$TARGET/release/build/exact-game-durable/60cd2b66c2482376/out -L dependency=$TARGET/release/build/exact-game-input/9923b50afe26e730/out -L dependency=$TARGET/release/build/exact-game-math/9311b495a087c338/out -L dependency=$TARGET/release/build/exact-game-render-core/4456963ea5ba492f/out -L dependency=$TARGET/release/build/exact-game-replay/75b427ff260feff7/out -L dependency=$TARGET/release/build/exact-game-scenario/9aecf9dc0376d292/out -L dependency=$TARGET/release/build/exact-game-store/ed826e671b5ea418/out -L dependency=$TARGET/release/build/exact-gpu-device/352c53ace2a277e0/out -L dependency=$TARGET/release/build/exact-gpu-manifest/e27219cdde79167a/out -L dependency=$TARGET/release/build/libm/5f366310a1b03a0b/out -L dependency=$TARGET/release/build/proc-macro2/fb30319a9321fd25/out -L dependency=$TARGET/release/build/quote/1b6a69ad02386021/out -L dependency=$TARGET/release/build/syn/ff4818cc1a0f3e56/out -L dependency=$TARGET/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_scenario=$TARGET/release/libexact_game_scenario.rlib --extern exact_game_core=$TARGET/release/libexact_game_core.rlib --extern exact_game_data=$TARGET/release/libexact_game_data.rlib --extern exact_game_render_core=$TARGET/release/libexact_game_render_core.rlib --extern exact_game_replay=$TARGET/release/libexact_game_replay.rlib --extern exact_game_input=$TARGET/release/libexact_game_input.rlib -L $S -lstatic=sc $CRATE/oracle/generated.rs -o $S/generated",
       "status": 0
     },
@@ -99,6 +119,18 @@
     },
     {
       "command": "cargo test --offline --locked -p exact-game-playtest -- --show-output",
+      "status": 0
+    },
+    {
+      "command": "cargo build --offline --locked -p exact-game-scenario --example sc_feedback --message-format=json-render-diagnostics",
+      "status": 0
+    },
+    {
+      "command": "$S/stock-feedback",
+      "status": 0
+    },
+    {
+      "command": "$S/integrated-target/debug/examples/sc_feedback",
       "status": 0
     },
     {
@@ -998,6 +1030,30 @@
       "status": 1
     },
     {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 0
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
       "command": "printenv K_PIN",
       "status": 0
     }
@@ -1005,12 +1061,12 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 1361,
-        "residual": 545
+        "approved": 1396,
+        "residual": 649
       },
       "wasm32": {
-        "approved": 1361,
-        "residual": 545
+        "approved": 1396,
+        "residual": 649
       }
     },
     "3": {
@@ -1175,6 +1231,7 @@
           "sc_history",
           "sc_history_name",
           "sc_initialize",
+          "sc_insert",
           "sc_joined",
           "sc_line_at",
           "sc_look",
@@ -1257,8 +1314,8 @@
         "why\tedges+=4\tedges+=2",
         "why\tif best==SC_NONE: return 5\tif best==SC_NONE: return 2",
         "why\tif data[20+i]!=data[at+4+i]: return false\tif data[20+i]==data[at+4+i]: return false",
-        "feedback\tlog[p]!=log[at]\tlog[p]==log[at]",
-        "feedback\tlog[at+1]<=window\tlog[at+1]<window",
+        "feedback\tlog[p]!=event[0]\tlog[p]==event[0]",
+        "feedback\tevent[1]<=window\tevent[1]<window",
         "feedback\tif explicit: n=named.len\tif not explicit: n=named.len",
         "shrink\tst[1]=1\tst[1]=2",
         "shrink\tst[9]=1\tst[9]=0",
@@ -1345,7 +1402,7 @@
         "protocol\tcode==16: return sc_expand(pattern: b\"rollback delivered output twice: second delivery \\x03\"\tcode==16: return sc_expand(pattern: b\"bad\"",
         "protocol\tcode==17: return sc_expand(pattern: b\"rollback inputs must be ordered within its ticks; fix their offsets\"\tcode==17: return sc_expand(pattern: b\"bad\"",
         "protocol\tcode==18: return sc_expand(pattern: b\"rollback diverged at tick \\x01: first difference: emitted output differs\"\tcode==18: return sc_expand(pattern: b\"bad\"",
-        "protocol\tif equal[i]==1: return i\tif equal[i]==1: return n",
+        "protocol\tif order==1: return node|0x80000000\tif order==1: return node",
         "protocol\tnot exact and base_compare\texact and base_compare",
         "protocol\tmask: mask^15\tmask: mask^14",
         "protocol\tcode==8: return sc_expand(pattern: b\"sweep snapshot open refused: \\x03\"\tcode==8: return sc_expand(pattern: b\"bad\"",
@@ -1415,23 +1472,101 @@
         "limits\tstate[2]=4+args\tstate[2]=3+args",
         "limits\tif counts[2]>4294967295: return 6\tif counts[2]>=4294967295: return 6",
         "limits\tx: values[4],n: 8\tx: values[5],n: 8",
-        "limits\tif tag==7: return 4294967294\tif tag==7: return SC_NONE"
+        "limits\tif tag==7: return 4294967294\tif tag==7: return SC_NONE",
+        "audit\ttick+%offsets[i]\ttick+offsets[i]",
+        "tree\tif right>left: d=1\tif right>left: d=0",
+        "tree\tif inner!=0: t[4*inner+2]=x\tif false: t[4*inner+2]=x",
+        "tree\tids[used]=next-1\tids[used]=next",
+        "tree\tsrc: b\"FeedbackCoverageeventsresponses\"\tsrc: b\"FeedbackCoverageeventsinternalx\""
       ],
-      "controls": 40,
-      "tests_per_arm": 106,
-      "wasm": "106 wasm tests passed"
+      "controls": 41,
+      "tests_per_arm": 109,
+      "wasm": "109 wasm tests passed"
     }
   },
   "passed": true,
-  "laser": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
-  "compiler_sha256": "9cf6a88367c8ae30ac6d550b7c27e0221569ddacc95478686a6989a577bac197",
+  "base": {
+    "vendor/base/006/cursor.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006"
+    ],
+    "vendor/base/006/fields.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006"
+    ],
+    "vendor/base/006/number.lsrk": [
+      "006"
+    ],
+    "vendor/base/006/order.lsrk": [
+      "002",
+      "003",
+      "004",
+      "005",
+      "006"
+    ],
+    "vendor/base/006/text.lsrk": [
+      "005",
+      "006"
+    ]
+  },
+  "laser": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_sha256": "0e3e8a66f602ff4505e4b0c4a5fb251c782fcf764300cdffd516efd8b5a578ee",
   "source_audit": {
-    "declarations": 220,
+    "declarations": 234,
     "largest_local_arrays_bytes": 1920
   },
-  "source_sha256": "f7db52aa26463cc699754820c7aee62af412a66d02d99d58a5933cfa10755dfb",
+  "source_sha256": "1e73e7c932bdc81cc7c5f7fcf6e41f9ea9c7227b71fa93dca7fe0b20983f2e71",
+  "lean_baseline": {
+    "laser": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "native64": {
+      "approved": 1396,
+      "residual": 649
+    },
+    "wasm32": {
+      "approved": 1396,
+      "residual": 649
+    }
+  },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "feedback_scaling": {
+    "stock": [
+      {
+        "causes": 16000,
+        "answered": 16000,
+        "comparisons": 827380,
+        "record_ns": 1946084,
+        "report_ns": 3067542
+      },
+      {
+        "causes": 64000,
+        "answered": 64000,
+        "comparisons": 3880834,
+        "record_ns": 12696000,
+        "report_ns": 7860583
+      }
+    ],
+    "k": [
+      {
+        "causes": 16000,
+        "answered": 16000,
+        "comparisons": 415248,
+        "record_ns": 10902542,
+        "report_ns": 4930125
+      },
+      {
+        "causes": 64000,
+        "answered": 64000,
+        "comparisons": 1916946,
+        "record_ns": 29368916,
+        "report_ns": 8854458
+      }
+    ]
+  },
   "generated_inputs": {
     "seed": 6840161964978327023,
     "display": 4105,
@@ -1490,12 +1625,12 @@
     "why": 80
   },
   "suite_audit": {
-    "declarations": 366,
+    "declarations": 384,
     "largest_local_arrays_bytes": 2080
   },
   "function_coverage": {
-    "tests": 106,
-    "seeded_early_returns": 141,
+    "tests": 109,
+    "seeded_early_returns": 145,
     "entered": {
       "drive.lsrk": [
         "sc_contiguous",
@@ -1558,9 +1693,13 @@
         "sc_cause",
         "sc_channels",
         "sc_feedback",
+        "sc_feedback_debug",
+        "sc_height",
+        "sc_insert",
         "sc_missing",
         "sc_policy",
-        "sc_record"
+        "sc_record",
+        "sc_rotate"
       ],
       "shrink.lsrk": [
         "sc_minimize",
@@ -1825,6 +1964,10 @@
         "tests/acceptance.rs",
         "invalid_view_facts_are_refused_before_size_using_game_code_runs"
       ],
+      "sc_insert": [
+        "unittests src/lib.rs",
+        "feedback::tests::catches_seeded_silent_gameplay_event"
+      ],
       "sc_joined": [
         "tests/acceptance.rs",
         "inherited_capsule_output_is_visible_by_its_original_tick"
@@ -2046,6 +2189,21 @@
         "sweep::tests::parallel_sweep_matches_serial"
       ]
     },
+    "feedback": [
+      "sc_add_line",
+      "sc_blob",
+      "sc_cause",
+      "sc_channels",
+      "sc_feedback",
+      "sc_feedback_debug",
+      "sc_freeze",
+      "sc_insert",
+      "sc_line_at",
+      "sc_payload",
+      "sc_plan",
+      "sc_record",
+      "sc_start_drive"
+    ],
     "cli": {
       "sc_cli": [],
       "sc_cli_message": [],
@@ -2108,6 +2266,10 @@
       ]
     },
     "wasm_counter_mismatch": true
+  },
+  "feedback_probe": {
+    "output": "FeedbackCoverage { events: [(1, Tick(0), \"jump\")], responses: {1: [(Tick(0), AudioCue)]} }\nFeedbackCoverage {\n    events: [\n        (\n            1,\n            Tick(\n                0,\n            ),\n            \"jump\",\n        ),\n    ],\n    responses: {\n        1: [\n            (\n                Tick(\n                    0,\n                ),\n                AudioCue,\n            ),\n        ],\n    },\n}\nFeedbackCoverage { events: [], responses: {} }\nFeedbackCoverage { events: [(9, Tick(4), \"unanswered\\n\ud83d\ude00\"), (7, Tick(0), \"quote \\\" and \\\\\")], responses: {2: [(Tick(5), CameraDelta)], 7: [(Tick(50), HudDelta), (Tick(0), LookDelta), (Tick(0), LookDelta)]} }\nFeedbackCoverage {\n    events: [\n        (\n            9,\n            Tick(\n                4,\n            ),\n            \"unanswered\\n\ud83d\ude00\",\n        ),\n        (\n            7,\n            Tick(\n                0,\n            ),\n            \"quote \\\" and \\\\\",\n        ),\n    ],\n    responses: {\n        2: [\n            (\n                Tick(\n                    5,\n                ),\n                CameraDelta,\n            ),\n        ],\n        7: [\n            (\n                Tick(\n                    50,\n                ),\n                HudDelta,\n            ),\n            (\n                Tick(\n                    0,\n                ),\n                LookDelta,\n            ),\n            (\n                Tick(\n                    0,\n                ),\n                LookDelta,\n            ),\n        ],\n    },\n}\n[EventCoverage { cause: 9, event: \"unanswered\\n\ud83d\ude00\", tick: Tick(4), answered_by: [] }, EventCoverage { cause: 7, event: \"quote \\\" and \\\\\", tick: Tick(0), answered_by: [LookDelta, HudDelta] }]\nrollback [0]\n",
+    "sha256": "785a1b54e5906caa15457f5dca2625e4555e9a5dd283a202fb0130de3d54762b"
   },
   "cli_returned_bindings": [
     "sc_add_line",

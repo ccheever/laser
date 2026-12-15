@@ -1,6 +1,6 @@
 {
   "command": "./check.sh sweep",
-  "laser": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "laser": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "files": {
     "drive.lsrk": {
       "seeded": 40,
@@ -34,9 +34,9 @@
     },
     "feedback.lsrk": {
       "seeded": 40,
-      "refused": 40,
-      "survived": 0,
-      "sha256": "4b9e094be7e43b4bde4c5e3f1cad472474b5d5e37bb2ce504c1019007fdfb391"
+      "refused": 39,
+      "survived": 1,
+      "sha256": "16fc7073c4b4540ec236e1d5a68812186f9042fe6ccb66c48261fd7fcadfd61e"
     },
     "shrink.lsrk": {
       "seeded": 40,
@@ -105,13 +105,13 @@
       "sha256": "04713355f258118503eea952397b96636cbd50546028f179eadc72dc4c5174d5"
     }
   },
-  "control_tests_per_arm": 118,
+  "control_tests_per_arm": 122,
   "seeded": 627,
-  "refused": 612,
-  "survivors": 15,
+  "refused": 611,
+  "survivors": 16,
   "timed_out": 0,
-  "source_sha256": "f7db52aa26463cc699754820c7aee62af412a66d02d99d58a5933cfa10755dfb",
+  "source_sha256": "1e73e7c932bdc81cc7c5f7fcf6e41f9ea9c7227b71fa93dca7fe0b20983f2e71",
   "vectors_sha256": "09421d825bd4510cea4e7a630afc2bd3cd10624cbf85d70e03b212a1326c4dfc",
-  "suite_sha256": "ee7fb9d53f8f2b8894eb2d9a5aa4a2b13b9a64e4d9b0ed4ed58d50a1ea27ff6b",
-  "compiler_sha256": "9cf6a88367c8ae30ac6d550b7c27e0221569ddacc95478686a6989a577bac197"
+  "suite_sha256": "c381c32d7785b5f682aed37baaaf907a0353665e7ebff412dea532d03e9ec79f",
+  "compiler_sha256": "0e3e8a66f602ff4505e4b0c4a5fb251c782fcf764300cdffd516efd8b5a578ee"
 }

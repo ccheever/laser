@@ -96,6 +96,13 @@ on the source-only, default and benchmark paths. Update 5 measured 1,396
 approved and 649 residual checks on each target including the new AVL
 and traversal code. The runtime wrap regression applies independently.
 
+I tested the source-only build twice on a separate archive. With M2
+the gate refused 650 residuals against 649 on native64. Restoring the
+source and substituting a different baseline pin failed with
+`review the Lean baseline for this compiler`. The [study](research.md)
+breaks down the increase from 548 to 649 by function and records both
+negative results.
+
 ## R13. Shared snapshots
 
 I replaced 004 with 006 and checked the five published sources, including
@@ -104,6 +111,19 @@ matching version for every vendored base source and requires the newest.
 In a scratch checkout it rejected 004 text in the 006 directory, then an
 edited file that matched no snapshot. The restored text matched 005 and
 006. The other vendored game sources were refreshed from the merge.
+
+## Verification on Update 5
+
+The [clean run](evidence.json) passed 109 tests on each of four paths
+and rejected all 178 manual mutations. The stock and overlaid scenario
+suites each passed 68 checks. The dependent playtest suite passed 19.
+The first automated sweep found missing refusal cases for an invalid
+parent and a mask of 16. I added both and reran the two affected joins.
+The [final results](mutation-evidence.json) cover all 17 implementation
+files. Of 627 changes, 611 were refused and [16 were equivalent](mutation-survivors.tsv).
+No change timed out. The combined unmodified suite passed all 122 cases
+on all four paths. [The report](REPORT.md) lists remaining ownership
+and the distinction between replayed tests and complete source files.
 
 ---
 
