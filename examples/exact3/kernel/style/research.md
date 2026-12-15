@@ -991,3 +991,12 @@ compare its exact spelling. The cursor-based replay keeps color
 resolution failures ahead of position errors on the same stop.
 See gradients/research.md for the zero-box abort and early build
 diagnostics.
+
+[observed] The combined root check on 2f0700f0 compared
+16,216 fixed records and 47,000,000 generated inputs across entries.
+All 653 tests passed on native O3, forced ASan with UBSan,
+Pilot and Node Wasm. The check rejected 410 seeded changes
+and distinguished all 128 skipped binding calls.
+The stock and integrated builds each passed 153 style tests
+and 30 SVG tests. Native had 3,835 approved and 1,553 residual
+sites. Wasm had 3,835 approved and 1,553 residual sites.
