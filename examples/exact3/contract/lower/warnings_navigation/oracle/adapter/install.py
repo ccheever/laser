@@ -73,7 +73,7 @@ def test(work,tree,run):
     ref=stage(work,tree)
     instrument(ref,tree)
     results={}
-    for package in ('contract-lower','exact-core-eval','interfaces'):
+    for package in ('contract-lower','interfaces','exact-core-eval'):
         trace=work/(package+'.trace')
         trace.unlink(missing_ok=True)
         os.environ['WN_TRACE']=str(trace)
@@ -90,6 +90,7 @@ def test(work,tree,run):
         results[package]=dict(tests=count,ignored=ignored,calls=len(calls),ops=sorted(set(calls)))
         print(package,results[package],flush=True)
         assert count and calls,package
+        (work/'integration-progress.json').write_text(json.dumps(results,indent=2))
         if package=='interfaces':
             rows=sorted(set(line[3:] for line in log.splitlines() if line.startswith('WN_')))
             assert rows==(here.parent/'vectors.tsv').read_text().splitlines()

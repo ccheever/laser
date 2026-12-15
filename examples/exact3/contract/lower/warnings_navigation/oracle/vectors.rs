@@ -146,6 +146,16 @@ pub(super) fn run() {
     for children in [
         vec![],
         vec![item(4)],
+        vec![element(
+            3,
+            "view",
+            &[("role", "status")],
+            vec![element(4, "button", &[("press", "?")], vec![heading(5)])],
+        )],
+        vec![
+            element(3, "view", &[("role", "status")], vec![heading(4)]),
+            element(5, "button", &[("press", "?")], vec![heading(6)]),
+        ],
         vec![item(4), simple(5, "text")],
         vec![heading(4), heading(5)],
         vec![
@@ -190,6 +200,15 @@ pub(super) fn run() {
             check_case(&c, 4);
             check_case(&c, 6);
         }
+    }
+    for v in ["none", "?", "auto"] {
+        c.expanded.root.view = vec![element(
+            1,
+            "row",
+            &[],
+            vec![element(2, "header", &[("appearance", v)], vec![heading(4)])],
+        )];
+        check_case(&c, 4);
     }
     for key in ["Number", "String"] {
         let typed = |n, name: &str| {
@@ -274,6 +293,11 @@ pub(super) fn run() {
                 expr: Expr::Unary(UnOp::Not, Box::new(call), s),
                 span: Span::point(123, 1),
             };
+            // A state initializer is outside the pending-resource visitor.
+            app.states.push(d.clone());
+            check_case(&checked, 8);
+            let app = &mut checked.expanded.root;
+            app.states.pop();
             app.derives.push(d.clone());
             app.provides.push(d);
             check_case(&checked, 8);
