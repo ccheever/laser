@@ -1,3 +1,4 @@
+from "number.lsrk" import base_display
 from "ascii.lsrk" import base_ascii_eq
 from "json.lsrk" import base_quote
 from "text.lsrk" import base_validate, base_compare

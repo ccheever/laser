@@ -1,0 +1,43 @@
+pub fn web_sources_keyed_row(each, app, pages: bool, source, params, argc: u32, list, key, initial, args, gate, decode, name, origin: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if not app and source==4294967295: return -76
+	if not app and params!=argc: return -77
+	if not web_sources_valid(list) or not web_sources_valid(key) or not web_sources_valid(initial): return -2
+	if not web_sources_valid(args) or not web_sources_valid(gate) or not web_sources_valid(decode): return -2
+	var n=web_sources_put(edit dst:, n: 0, s: b"{each:")
+	if each:
+		n=web_sources_put(edit dst:, n:, s: b"true,entries:()=>")
+		n=web_sources_put(edit dst:, n:, s: list)
+		n=web_sources_put(edit dst:, n:, s: b".map(p0=>[")
+		n=web_sources_put(edit dst:, n:, s: key)
+		n=web_sources_put(edit dst:, n:, s: b",p0])")
+	else:
+		n=web_sources_put(edit dst:, n:, s: b"false,entries:()=>[[\"\",undefined]]")
+	n=web_sources_put(edit dst:, n:, s: b",members:[],initial:()=>")
+	n=web_sources_put(edit dst:, n:, s: initial)
+	n=web_sources_put(edit dst:, n:, s: b",value:")
+	if each:
+		n=web_sources_put(edit dst:, n:, s: b"[]")
+	else:
+		n=web_sources_put(edit dst:, n:, s: initial)
+	n=web_sources_put(edit dst:, n:, s: b",pending:false,failed:false,failure:null,gate:")
+	n=web_sources_put(edit dst:, n:, s: gate)
+	n=web_sources_put(edit dst:, n:, s: b",args:p0=>[")
+	n=web_sources_put(edit dst:, n:, s: args)
+	if app:
+		n=web_sources_put(edit dst:, n:, s: b"],appMember:true")
+	else:
+		n=web_sources_put(edit dst:, n:, s: b"],request:args=>")
+		if pages:
+			n=web_sources_put(edit dst:, n:, s: b"pageRequest(")
+		else:
+			n=web_sources_put(edit dst:, n:, s: b"requestFor(")
+		n=web_sources_number(edit dst:, n:, x: source)
+		n=web_sources_put(edit dst:, n:, s: b",args)")
+	n=web_sources_put(edit dst:, n:, s: b",decode:v=>")
+	n=web_sources_put(edit dst:, n:, s: decode)
+	n=web_sources_put(edit dst:, n:, s: b",source:")
+	n=web_sources_quote(edit dst:, n:, s: name)
+	if not app:
+		n=web_sources_put(edit dst:, n:, s: b",origin:")
+		n=web_sources_quote(edit dst:, n:, s: origin)
+	return web_sources_put(edit dst:, n:, s: b"}")

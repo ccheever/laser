@@ -38,9 +38,8 @@ pub(crate) fn row(plan: &Plan, page: &exact_plan::ResourcePagesRow) -> Checked<S
     let (source, args, origin, input) = if app {
         (0, crate::app_data::esm::arguments(plan, row)?, "", "v".to_owned())
     } else {
-        let (i, f) = plan.fetches.iter().enumerate()
-            .find(|(_,f)| plan.str(plan.sources[f.source.0 as usize].name)==name)
-            .ok_or("paginated resource needs a declared source")?;
+        let i=source_index(plan,name,true)?;
+        let f=&plan.fetches[i];
         (i as u32, arguments(plan, row)?, plan.str(f.origin), selected(plan, f.pointer, "v"))
     };
     let decode = decode_reply(plan, elem, &input, Some(plan.str(row.name)), true)?;

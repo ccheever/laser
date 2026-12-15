@@ -1,5 +1,5 @@
 from pathlib import Path
-import pages, adapter
+import pages, adapter, vectors as fixtures
 import json, os, platform, re, shlex, shutil, subprocess, sys
 
 env = os.environ
@@ -67,7 +67,7 @@ def cases():
 \tif web_sources_carrier_error(edit dst: buf.as_mut_slice())!={n}: return false
 \treturn buf.as_slice().eq_at(0,b"{msg}")""")
     lines.append('pub fn test_web_sources_invalid() -> bool:\n\treturn web_sources_carrier(8)==-3 and web_sources_carrier(255)==-3')
-    return '\n'.join(lines)+'\n'+pages.tests()
+    return '\n'.join(lines)+'\n'+pages.tests()+fixtures.tests()+Path('oracle/boundaries.lsrk').read_text()
 
 def replay(code, reject=False):
     p=work/'replay.lsrk'

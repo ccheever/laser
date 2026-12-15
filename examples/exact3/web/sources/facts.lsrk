@@ -144,3 +144,36 @@ pub fn web_sources_omit_unread_viewport(platform: Slice[u8], refs, pages: Slice[
 	for i in 0..<pages.len:
 		if pages[i]>=platform.len or mapping[pages[i]]==4294967295: return -3
 	return as_i64(size)
+
+pub fn web_sources_graphql_body(body: Slice[u8]) -> bool:
+	return web_sources_same(s: body, word: b"graphql")
+
+pub fn web_sources_request_helpers(carried, transactional, body: bool) -> bool:
+	return carried or (not transactional and body)
+
+pub fn web_sources_reuse(extended, requests, keyed, pages: bool) -> bool:
+	return not extended or requests or keyed or pages
+
+pub fn web_sources_platforms(rows: Slice[u8]) -> bool:
+	facets fuel
+	for i in 0..<rows.len:
+		if rows[i]==1: return true
+	return false
+
+pub fn web_sources_fetch(name, sources: Slice[u8], offsets: Slice[u32], paginated: bool) -> i64:
+	facets fuel
+	if not web_sources_valid(name) or not web_sources_table(data: sources, offsets:): return -2
+	for i in 1..<offsets.len:
+		if web_sources_same(s: name, word: sources.take(offsets[i]).tail(offsets[i-1])): return as_i64(i-1)
+	if paginated: return -22
+	return -76
+
+pub fn web_sources_gates(start, len, index: u32) -> i64:
+	if index>=len: return -1
+	if index>4294967295-start: return -3
+	return as_i64(start+index)
+
+pub fn web_sources_init_action(refused, delayed: bool) -> u8:
+	if refused: return 2
+	if delayed: return 1
+	return 0

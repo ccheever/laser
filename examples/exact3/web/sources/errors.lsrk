@@ -60,4 +60,6 @@ pub fn web_sources_error(code: i64, edit dst: Slice[u8]) -> i64:
 	if code==-78: return web_sources_put(edit dst:, n: 0, s: b"resource changing arguments need request input identity; use a constant argument or a routed resource")
 	if code==-79: return web_sources_put(edit dst:, n: 0, s: b"resource placeholder needs finite numbers")
 	if code==-80: return web_sources_put(edit dst:, n: 0, s: b"resource placeholder has no source value representation")
+	if code==-81: return web_sources_put(edit dst:, n: 0, s: b"source persisted state needs a session persistence carrier; remove persist")
+	if code==-82: return web_sources_put(edit dst:, n: 0, s: b"initializer slot is absent")
 	return -3

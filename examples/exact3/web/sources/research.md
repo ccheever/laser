@@ -56,3 +56,23 @@ visible, at the cost of more state than the recursive Rust source. A
 library helper for scanning delimiters suffices. No language change is
 proposed. The carrier and helper samples measure neither full shape walks
 nor the value of caching immutable plan tables. No adoption claim.
+
+## Plan and value boundaries
+
+[observed] The native gate and reply trial passed the 41 source module
+tests and 44 integration tests after setting CHROME to an installed headless
+shell. A child module compiled against the original crate captured 37
+distinct fixture results, including seeded failure hooks. The 56 isolated
+page rows now check exact errors. Node executed those rows and the eight
+carrier tags on wasm32.
+
+[observed] The state writer accepts decoded instruction facts. The adapter
+still unpacks the plan, translates expressions, collects the table facts
+and applies the viewport map. The resource provider has no integrated
+plan owner yet. K traverses rich types with a bounded queue and emits
+nested values using an explicit remaining-child stack. A trap loses the
+private draft. There are no outstanding handles.
+
+[inferred] A borrowed immutable plan view could avoid copying type and
+field columns on each decode. Use existing scalar and slice interfaces
+until the integrated cost is measured. Keep the Rust path.

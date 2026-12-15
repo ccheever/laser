@@ -16,10 +16,21 @@ def shadow(root, work):
     shutil.copyfile('oracle/adapter/pages.rs',folder/'sources_pages.rs')
     code=(root/'web/src/sources.rs').read_text()
     adapter=Path('oracle/adapter/source.rs').read_text()
-    for name in re.findall(r'^(?:pub\(crate\) )?fn (\w+)\b',adapter,re.M):
-        if name in ('write_k','strings'): continue
-        code,count=re.subn(r'^(?:pub\(crate\) )?fn '+name+r'\b.*?^\}', '',code,flags=re.M|re.S)
-        assert count==1,name
+    # Only declarations, sibling modules and original test blocks survive.
+    def between(first,last):
+        start=code.index(first)
+        return code[start:code.index(last,start)]
+    declarations=[
+        code[:code.index('/// A fixed view')],
+        between('#[derive(Clone, Copy, Debug, PartialEq)]','pub(crate) const fn form'),
+        between('#[cfg(test)]\n#[path = "sources_tests.rs"]','pub(crate) fn carrier'),
+        between('#[cfg(test)]\nmod request_tests','pub(crate) fn gates'),
+        code[code.index('const VIEWPORT_PLACEHOLDER_REFUSAL:'):code.index('pub(crate) fn viewport_placeholder')],
+        code[code.index('#[cfg(test)]\nmod viewport_tests'):],
+    ]
+    declarations+=re.findall(r'^pub\(crate\) const (?:GATES_END|REQUEST_HELPERS): .*$',code,re.M)
+    code='\n'.join(declarations)
+    assert 'fn wire(' not in code and 'fn request(' not in code
     (folder/'sources.rs').write_text(code+'\n'+adapter+Path('oracle/adapter/input.rs').read_text())
 
 def integrate(root,work,run,stage):
