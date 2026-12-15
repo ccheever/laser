@@ -152,11 +152,15 @@ def adapted_session(work, dest, env, records):
     if not reads or re.findall(r"^K observe ([0-9,]+) ([01])$", log, re.M) != reads:
         raise RuntimeError("failure observer events differ from the stock reads")
     item["failure_reads"] = len(reads)
+    arguments = [(row[4], row[6]) for row in resources if row[1] == "66"]
+    if not arguments or re.findall(r"^K argument (\d+) (\d+)$", log, re.M) != arguments:
+        raise RuntimeError("component argument resolution differs from the original calls")
+    item["component_arguments"] = len(arguments)
     chains = []
     for line in expected.splitlines():
         row = line.split("\t")
         if row[1] == "64":
-            chains.extend([row[6].split(",")[1:]] * (2 if row[0] == "resource_components" else 1))
+            chains.extend([row[6].split(",")[1:]] * (2 if row[0] in ("resource_components", "resource_arguments") else 1))
     observed = [re.findall(r"\d+", row) for row in re.findall(r"^K component (.*)$", log, re.M)]
     if not chains or observed != chains:
         raise RuntimeError(f"component chains differ from Rust {observed}, expected {chains}")

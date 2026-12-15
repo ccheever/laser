@@ -108,3 +108,62 @@ fn visible_reads() {
         }
     }
 }
+
+// A nested use passes the error through a nonzero argument offset.
+// Both instances share the same definitions and have different callers.
+fn component_arguments() {
+    let source = r#"component App:
+  resource answer = read() as shape number
+  derive problem = match failure(answer) { case some(f) => f.message, case none => "" }
+  view:
+    column:
+      Wrapper(tag="first", detail=problem)
+      Wrapper(tag="second", detail="unchanged")
+      Child(tag="other", detail="other")
+component Wrapper(tag: string, detail: string):
+  view:
+    column:
+      Child(tag=tag, detail=detail)
+      Child(tag=`alt-${tag}`, detail="sample")
+component Child(tag: string, detail: string):
+  view:
+    text detail testId=tag
+"#;
+    let p = contract::compile_at_tier(source, contract::ComponentTier::Frames).unwrap();
+    let trace = "resource_arguments";
+    let mut s = launch(trace, &p, 0., true).unwrap();
+    let first = s.take_revision().unwrap();
+    s.acknowledge(first.epoch).unwrap();
+    let call = s.take_calls().pop().unwrap();
+    s.settle_work(call.capability, None).unwrap();
+    for name in ["first", "second"] {
+        let slot = s.target(name).unwrap();
+        let chain = read_chain(&s, &p, slot);
+        let row = s.core().repeated_row(slot).unwrap();
+        let exact_core::keyed::Scalar::Utf8(address) = &row.fields()[0] else { panic!() };
+        let mut defs = vec![p.component_uses.len() as u64];
+        defs.extend(p.component_uses.iter().map(|u| u.def.0 as u64));
+        defs.extend(p.component_slots.iter().map(|sl| sl.def.0 as u64));
+        assert_eq!(chain.len(), 2);
+        let sees = s.failure_read_target(&[slot], Some(0), None).unwrap();
+        assert_eq!(sees, name == "first");
+        record(trace, 52, "", &[], &[1, 1, 0, 0, 0], 0, &[1]);
+        record(trace, 64, address, &defs, &[0], 0, &[2, chain[0] as u64, chain[1] as u64]);
+        let mut ranges = Vec::new();
+        for &id in &chain {
+            let u = p.component_use(exact_plan::ComponentUsesId(id));
+            let def = p.component_def(u.def);
+            ranges.extend([def.props.start as u64, def.props.len as u64, u.args.start as u64, u.args.len as u64]);
+        }
+        for (i, &id) in chain.iter().enumerate().rev() {
+            let u = p.component_use(exact_plan::ComponentUsesId(id));
+            let def = p.component_def(u.def);
+            let detail = def.props.iter().nth(1).unwrap();
+            let arg = u.args.iter().nth(1).unwrap();
+            record(trace, 66, "", &ranges[..4*(i+1)], &[detail.0 as u64], 0, &[((i as u64+1)<<32)|arg.0 as u64]);
+        }
+        if sees {
+            record(trace, 65, "", &[], &[1, 0, 9, 0, 0], 0, &[1]);
+        }
+    }
+}

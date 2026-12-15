@@ -343,3 +343,14 @@ EDITS.update({
     "failure_new_record": ("event==11 or event==12", "event==11 or event==10"),
     "failure_new_kind": ("target==3 and (event==11", "target==1 and (event==11"),
 })
+
+EDITS.update({
+    "prop_new_stride": ("if ranges.len%4!=0", "if ranges.len%4==0"),
+    "prop_new_first": ("if as_u64(derive)<first", "if as_u64(derive)<=first"),
+    "prop_new_offset": ("let offset=as_u64(derive)-first", "let offset=as_u64(derive)-first+1"),
+    "prop_new_length": ("offset>=ranges[end+1]", "offset>ranges[end+1]"),
+    "prop_new_arg": ("offset>=ranges[end+3]", "offset>ranges[end+3]"),
+    "prop_new_limit": ("ranges[end+2]>0xffffffff-offset", "ranges[end+2]>=0xffffffff-offset"),
+    "prop_new_id": ("(ranges[end+2]+offset)", "(ranges[end+2])"),
+    "prop_new_context": ("as_u64(end/4+1)<<32", "as_u64(end/4)<<32"),
+})

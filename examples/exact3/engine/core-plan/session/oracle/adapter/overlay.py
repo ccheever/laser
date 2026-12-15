@@ -416,3 +416,35 @@ impl<S: Scope> Scope for FailureObserver<'_, S> {
         ("self.target == FailureTarget::Mutation(index)", "12"),
     ]:
         replace(hooks, "        self.hit |= " + start, "\n", f"        self.observe({event}, index);")
+    replace(hooks, "        for idx in (0..self.use_chain.len()).rev() {",
+            "        self.inner.component_prop(", """        let mut ranges = Vec::with_capacity(4 * self.use_chain.len());
+        for &id in self.use_chain {
+            let u = plan.component_use(exact_plan::ComponentUsesId(id));
+            let def = plan.component_def(u.def);
+            ranges.extend([def.props.start as u64, def.props.len as u64, u.args.start as u64, u.args.len as u64]);
+        }
+        let pick = port::native::ffi::cp_session_argument(&ranges, derive).unwrap();
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            std::eprintln!("K argument {derive} {pick}");
+        }
+        if pick != 0 {
+            let idx = (pick >> 32) as usize - 1;
+            let arg = plan.arg(exact_plan::ArgsId(pick as u32));
+            if let Ok(steps) = exact_core_eval::lower(plan.code(arg.expr)) {
+                if self.depth == 64 {
+                    return Err(Trap::CallDepth { pc });
+                }
+                let Some(next) = self.remaining.checked_sub(1) else {
+                    return Err(Trap::IterationLimit { pc });
+                };
+                self.remaining = next;
+                let saved = self.use_chain;
+                self.use_chain = &saved[..idx];
+                self.depth += 1;
+                let res = exact_core_eval::run(&steps, plan, self);
+                self.depth -= 1;
+                self.use_chain = saved;
+                return res.map(Some);
+            }
+        }
+""")

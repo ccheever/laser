@@ -477,3 +477,12 @@ discriminants. Event 9 is a resource failure record. Events 10,
 11 and 12 are the mutation pending bit, failed bit and failure
 record. The observer retains a match across later reads. Rust
 passes through the evaluator's values and traps.
+
+Op 66 resolves a component prop in the active use chain. Word 0
+holds a derive id. For each caller, from outermost to innermost,
+lend four words giving the first prop, prop count, first argument
+and argument count. K searches from inside out, skipping missing
+arguments. Zero returns control to the enclosing scope. Otherwise
+word 0 holds the use position plus one in the high half and the
+argument id in the low half. Evaluate the argument in the prefix
+before that use.

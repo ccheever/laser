@@ -709,3 +709,18 @@ nine targeted faults failed replay. The mounted vector stream matched
 d637e9c973d6c6d77cb59efb54f6db743d723c669fce74013d3d942db7fbf40f.
 The evaluator still supplies the values and the actual sequence
 of calls. K decides whether the sequence observes a given target.
+
+## Component argument resolution
+
+In the first two test contracts the compiler retained only one
+caller, so the two-level assertion failed with 1 instead of 2.
+Adding a second Child use to the wrapper retained both frames at
+the Frames tier. The two callers pass either a failed resource's
+message or a literal. The observer read the failure only for the
+first instance. The adapter matched all four argument id and scope
+pairs, and all 2,810 operations matched the stock stream with SHA-256
+7ca29b35a1c60647fa35ff48539b11ed5b333b5f32a4797cb4547ddab36186fc.
+The private cases add overlapping ranges, absent arguments, truncated
+rows and the u32 limit. All eight targeted mutations were caught.
+Both native and wasm32 passed 201/201. Rust evaluates the selected
+argument expression with the active chain shortened to the K result.

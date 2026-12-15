@@ -8,3 +8,20 @@ pub fn cp_session_observe(target, wanted, event, index: u64, hit: bool) -> bool:
 	if target==1: return event==2 or event==9
 	if target==2: return event==7 or event==8
 	return target==3 and (event==11 or event==12)
+
+// Search the active use contexts from innermost to outermost. Lend
+// the prop and argument ranges in outermost-first order. The upper
+// word is the selected use position plus one, zero for no match.
+pub fn cp_session_argument(ranges: Slice[u64], derive: u32) -> u64:
+	facets no_gc, fuel
+	if ranges.len%4!=0: return 0
+	var end=ranges.len
+	while end!=0:
+		end-=4
+		let first=ranges[end]
+		if as_u64(derive)<first: continue
+		let offset=as_u64(derive)-first
+		if offset>=ranges[end+1] or offset>=ranges[end+3]: continue
+		if ranges[end+2]>0xffffffff-offset: return 0
+		return (as_u64(end/4+1)<<32)|(ranges[end+2]+offset)
+	return 0

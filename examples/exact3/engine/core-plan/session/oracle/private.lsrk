@@ -814,3 +814,25 @@ pub fn test_cp_observer_index() -> bool:
 	if cp_session_observe(target: 3, wanted: 2, event: 11, index: 3, hit: false): return false
 	if not cp_session_observe(target: 3, wanted: 1, event: 12, index: 1, hit: false): return false
 	return cp_session_observe(target: 3, wanted: 1, event: 0, index: 0, hit: true)
+
+pub fn test_cp_argument_shadow() -> bool:
+	facets no_gc, fuel
+	var ranges: FixedArray[u64,8]=fixed_new()
+	ranges[0]=10
+	ranges[1]=3
+	ranges[2]=57
+	ranges[3]=3
+	ranges[4]=11
+	ranges[5]=2
+	ranges[6]=100
+	ranges[7]=1
+	if cp_session_argument(ranges: ranges.as_slice(), derive: 11)!=0x200000064: return false
+	if cp_session_argument(ranges: ranges.as_slice(), derive: 12)!=0x10000003b: return false
+	if cp_session_argument(ranges: ranges.as_slice(), derive: 10)!=0x100000039: return false
+	if cp_session_argument(ranges: ranges.as_slice(), derive: 9)!=0: return false
+	if cp_session_argument(ranges: ranges.as_slice().take(7), derive: 11)!=0: return false
+	ranges[7]=3
+	if cp_session_argument(ranges: ranges.as_slice(), derive: 13)!=0: return false
+	ranges[6]=0xffffffff
+	if cp_session_argument(ranges: ranges.as_slice(), derive: 11)!=0x2ffffffff: return false
+	return cp_session_argument(ranges: ranges.as_slice(), derive: 12)==0
