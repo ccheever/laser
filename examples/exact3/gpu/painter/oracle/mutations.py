@@ -28,7 +28,7 @@ ENGINE={
     "color":"ink diminish","gpu":"session steps","bindings":"create descriptor destroy","passes":"passes",
     "list":"style diminish list admit route run","atlas":"bank pad",
 }
-DRIVER={"driver":"turn dim setup finish queue room upload shade merge advance command bytes",
+DRIVER={"driver":"work turn dim setup finish queue room upload shade merge advance command bytes",
         "producer":"work pair placed room","uploads":"pending"}
 
 def geometry(modes, selected=None):

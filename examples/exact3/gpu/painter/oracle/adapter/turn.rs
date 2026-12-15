@@ -16,7 +16,7 @@ impl Painter {
         let mut id = None;
         loop {
             let action = gp_driver::gp_turn(
-                phase,
+                &mut phase,
                 trim,
                 blocking,
                 result.is_err(),
@@ -31,7 +31,6 @@ impl Painter {
             match action {
                 0 => {
                     result = self.poll(device);
-                    phase = 1;
                 }
                 1 => {
                     let r = if let Some(job) = replay.as_deref_mut() {
@@ -41,11 +40,9 @@ impl Painter {
                     };
                     (progress, id) = r?;
                     result = Ok(());
-                    phase = 2;
                 }
                 2 => {
                     device.submit(id.take().unwrap(), &frame);
-                    phase = 3;
                 }
                 3 => {
                     std::thread::yield_now();
@@ -53,7 +50,6 @@ impl Painter {
                         commands: vec![],
                         bytes: vec![],
                     };
-                    phase = 0;
                 }
                 4 => return Ok(progress),
                 5 => return Err(result.unwrap_err()),

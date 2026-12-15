@@ -15,7 +15,8 @@ pub fn test_gp_step_loan() -> bool:
 
 pub fn test_gp_driver_failures() -> bool:
 	facets no_gc, fuel
-	if gp_turn(phase: 1,trim: true,blocking: false,failed: true,fatal: true,progress: 0)!=5: return false
+	var phase: u32=1
+	if gp_turn(edit phase:,trim: true,blocking: false,failed: true,fatal: true,progress: 0)!=5: return false
 	if gp_finish(encoded: false,empty: false,last_busy: false,flight: false)!=3: return false
 	if gp_mask_room(count: 0,used: 1048576,glyphs: 0,atlas: 0,mask: 1): return false
 	if gp_advance(width: 4,leading: 1,taken: 0)!=4294967295: return false
@@ -65,3 +66,43 @@ pub fn test_gp_extreme_sample() -> bool:
 	if color[0]!=0: return false
 	if gp_sample(x: 0,y: 0,origin_x: 0,origin_y: -4294967296,width: 1,alpha:,pixels: b"a",edit color: color.as_mut_slice()): return false
 	return not gp_sample(x: 0,y: 0,origin_x: -4294967295,origin_y: 0,width: 4294967295,alpha:,pixels: b"a",edit color: color.as_mut_slice())
+
+pub fn test_gp_turn_and_base() -> bool:
+	facets no_gc, fuel
+	var phase: u32=3
+	if gp_turn(edit phase:,trim: false,blocking: true,failed: false,fatal: false,progress: 1)!=3 or phase!=0: return false
+	if gp_turn(edit phase:,trim: false,blocking: false,failed: false,fatal: false,progress: 0)!=0 or phase!=1: return false
+	if gp_turn(edit phase:,trim: false,blocking: false,failed: true,fatal: false,progress: 0)!=5 or phase!=1: return false
+	if gp_turn(edit phase:,trim: true,blocking: false,failed: true,fatal: false,progress: 0)!=1 or phase!=2: return false
+	if gp_turn(edit phase:,trim: true,blocking: false,failed: false,fatal: false,progress: 2)!=4 or phase!=2: return false
+	if gp_turn(edit phase:,trim: true,blocking: false,failed: false,fatal: false,progress: 0)!=2 or phase!=3: return false
+	if gp_atlas_base(slot: 0,dim: 2)!=0 or gp_atlas_base(slot: 1,dim: 2)!=2: return false
+	if gp_atlas_base(slot: 1,dim: 32768)!=536870912: return false
+	if gp_atlas_base(slot: 1,dim: 1)!=4294967295: return false
+	if gp_atlas_base(slot: 1,dim: 32769)!=4294967295: return false
+	return gp_atlas_base(slot: 2,dim: 2048)==4294967295
+
+pub fn test_gp_driver_loans() -> bool:
+	facets no_gc, fuel
+	var row: FixedArray[u32,12]=fixed_new()
+	var answer: FixedArray[u32,5]=fixed_new()
+	var slab: FixedArray[u32,13]=fixed_new()
+	var n: u32=0
+	if gp_sample(x: 0,y: 0,origin_x: 0,origin_y: 0,width: 1,alpha: 1.0,pixels: b"a",edit color: answer.as_mut_slice()): return false
+	if not gp_sample(x: 0,y: 0,origin_x: 0,origin_y: -4294967295,width: 4294967295,alpha: 1.0,pixels: b"a",edit color: answer.as_mut_slice().tail_mut(1)): return false
+	if gp_coalesce(prev: row.as_slice(),next: row.as_slice()): return false
+	if gp_push_step(edit slab: slab.as_mut_slice(),edit count: n,row: row.as_slice().take(11)): return false
+	row[0]=3
+	if gp_push_step(edit slab: slab.as_mut_slice(),edit count: n,row: row.as_slice()): return false
+	row[0]=7
+	if not gp_request(record_words: row.as_slice().take(2),closed: true,edit dst: answer.as_mut_slice()) or answer[2]!=1 or answer[4]!=1: return false
+	row[0]=8
+	row[1]=6
+	if gp_request(record_words: row.as_slice().take(8),closed: true,edit dst: answer.as_mut_slice()): return false
+	row[1]=7
+	row[6]=11
+	if not gp_request(record_words: row.as_slice().take(9),closed: true,edit dst: answer.as_mut_slice()) or answer[2]!=0 or answer[3]!=11 or answer[4]!=1: return false
+	var frame: FixedArray[u8,1]=fixed_new()
+	if gp_bytes(edit frame: frame.as_mut_slice(),start: 1,data: b"")!=1: return false
+	if gp_bytes(edit frame: frame.as_mut_slice(),start: 1,data: b"a")!=18446744073709551615: return false
+	return gp_bytes(edit frame: frame.as_mut_slice(),start: 2,data: b"")==18446744073709551615

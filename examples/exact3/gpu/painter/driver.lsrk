@@ -2,8 +2,7 @@
 // submission. Only the blocking driver can issue a yield request.
 // Phases: start, poll completion, encode completion, submit completion.
 // Requests: poll, encode, submit, yield, return progress, return fault.
-@export_abi
-pub fn gp_turn(phase: u32,trim,blocking,failed,fatal: bool,progress: u32) -> u32:
+fn gp_action(phase: u32,trim,blocking,failed,fatal: bool,progress: u32) -> u32:
 	if phase==0: return 0
 	if phase==1:
 		if failed and (fatal or not trim): return 5
@@ -206,3 +205,19 @@ pub fn gp_push_step(edit slab: Slice[u32],edit count: u32,row: Slice[u32]) -> bo
 	slab[at+12]=1
 	count=count+1
 	return true
+
+// The caller performs the requested operation. Only K advances the phase,
+// including the restart after a blocking yield.
+@export_abi
+pub fn gp_turn(edit phase: u32,trim,blocking,failed,fatal: bool,progress: u32) -> u32:
+	let action=gp_action(phase:,trim:,blocking:,failed:,fatal:,progress:)
+	if action<3: phase=action+1
+	if action==3: phase=0
+	return action
+
+// Each submission owns half the coverage texture. Reject invalid loans
+// before computing the byte origin consumed by the span and tile planner.
+@export_abi
+pub fn gp_atlas_base(slot,dim: u32) -> u32:
+	if slot>1 or dim<2 or dim>32768: return 4294967295
+	return slot*dim*dim/2

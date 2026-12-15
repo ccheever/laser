@@ -2,6 +2,7 @@ gp_admit
 gp_append
 gp_append_verb
 gp_arc_points
+gp_atlas_base
 gp_bank_init
 gp_bank_rebind
 gp_begin

@@ -22,8 +22,10 @@ fn gp_queue_case(n: u32,expected: Slice[u8]) -> bool:
 fn gp_turn_case(trim: bool,progress: u32,expected: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	var count: u32=0
-	for phase in 0..<4:
-		let code=gp_turn(phase:,trim:,blocking: false,failed: false,fatal: false,progress:)
+	var phase: u32=0
+	for i in 0..<4:
+		if phase!=i: return false
+		let code=gp_turn(edit phase:,trim:,blocking: false,failed: false,fatal: false,progress:)
 		if code==4: break
 		if code==1: continue
 		if code!=expected.read_u32_le(count*4): return false
@@ -91,7 +93,7 @@ fn gp_work_case(prefix,masked: u32,expected: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	var src: FixedArray[u32,18]=fixed_new()
 	var dst: FixedArray[u32,5]=fixed_new()
-	src[4]=2097152
+	src[4]=gp_atlas_base(slot: 1,dim: 2048)
 	src[6]=11
 	src[7]=prefix
 	src[8]=3
