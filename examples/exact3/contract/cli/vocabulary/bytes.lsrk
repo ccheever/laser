@@ -1,0 +1,16 @@
+from "text.lsrk" import base_validate
+
+fn cli_v_valid(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return base_validate(s)==as_u64(s.len)
+
+fn cli_v_eq(a, b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return a.len==b.len and a.eq_at(0,b)
+
+fn cli_v_copy(src: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if src.len>dst.len: return -1
+	for i in 0..<src.len:
+		dst[i]=src[i]
+	return as_i64(src.len)

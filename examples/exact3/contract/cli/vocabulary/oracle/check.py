@@ -1,0 +1,101 @@
+from pathlib import Path
+import json, os, platform, random, re, shlex, shutil, subprocess, sys
+
+root = Path.cwd()
+rust = Path(os.environ['RUST_TREE']).resolve()
+work = Path(os.environ['CARGO_TARGET_DIR']).resolve() / 'vocabulary'
+work.mkdir(parents=True, exist_ok=True)
+os.environ['TMPDIR'] = str(work)
+laser = os.environ['LASER']
+bench = sys.argv[1:] == ['bench']
+def pin(key, name, path):
+    if 'KPORT' in os.environ:
+        return (Path(os.environ['KPORT']) / name).read_text().strip()
+    return os.environ.get(key) or subprocess.check_output(['git','rev-parse','HEAD'],cwd=path,text=True).strip()
+
+report = dict(host=platform.platform(), rustc_version=subprocess.check_output(['rustc','--version'],text=True).strip(),
+              compiler_pin=pin('LASER_PIN','compiler-pin',Path(laser).parent),
+              exact3_pin=pin('EXACT3_PIN','exact3-pin',rust),rungs={'1':[], '2':[], '3':[]})
+
+def run(rung, *cmd, mutant=False):
+    command = shlex.join([str(x) for x in cmd]).replace(laser,'$LASER').replace(str(root),'$GROUP').replace(str(rust),'$RUST_TREE')
+    print(command,flush=True)
+    r = subprocess.run(cmd, cwd=work, capture_output=True, text=True)
+    log = r.stdout + r.stderr
+    row = dict(command=command,exit=r.returncode)
+    report['rungs'][str(rung)].append(row)
+    if m := re.search(r'LEAN (?:CHECKED \(.*?ms, )?(\d+)/(\d+)',log):
+        row.update(approved=int(m[1]),residual=int(m[2])-int(m[1]))
+    if m := re.search(r'(\d+)/(\d+) passed \(Native',log):
+        row.update(passed=int(m[1]), tests=int(m[2]))
+    if mutant:
+        row['refused'] = r.returncode != 0 and 'FAIL test_cli_' in log and 'tests' in row
+    if not (row['refused'] if mutant else r.returncode == 0):
+        row['error'] = log[-2000:].replace(str(work),'$WORK')
+        raise RuntimeError(row['error'])
+    if bench: print(r.stderr)
+    return r.stdout
+
+def lit(s):
+    return 'b"'+''.join({34:'\\"',92:'\\\\',10:'\\n',9:'\\t',13:'\\r'}.get(b,chr(b) if 32<=b<127 else '\\x%02x'%b) for b in s.encode())+'"'
+
+def frames():
+    source = rust/'contract/cli/src'
+    if (work/'src').is_symlink(): (work/'src').unlink()
+    (work/'src').symlink_to(source)
+    shutil.copy(root/'oracle/frames.rs',work)
+    names = re.findall(r'^        "([^"]+)" =>', (source/'vocab/frames.rs').read_text(), re.M)
+    tests = (source.parent/'tests/it/vocab.rs').read_text()
+    names += re.findall(r'vocab\(&\["([A-Za-z]+)"',tests)
+    rng = random.Random(1020)
+    names += ['', 'ø', 'Navigate'] + [rng.choice(names)+rng.choice('X_-') for _ in range(12)]
+    (work/'keys').write_text('\n'.join(dict.fromkeys(names))+'\n')
+    args = ['rustc','--edition=2021','-O','frames.rs']
+    if bench: args += ['--cfg','bench','-L','.','-lstatic=v']
+    run(2,*args)
+    vectors = run(2,'./frames')
+    path = root/'oracle/frames.tsv'
+    if sys.argv[1:] == ['capture']: path.write_text(vectors)
+    assert vectors == path.read_text()
+    cases = []
+    for i,line in enumerate(vectors.splitlines()):
+        kind,key,value = line.split('\t')
+        fn = 'cli_frame_'+('command' if kind=='1' else 'note')
+        n = len(value.encode())
+        cases.append(f"""pub fn test_cli_frame_{i}() -> bool:
+\tfacets no_gc, fuel
+\tvar buf: FixedArray[u8,{max(1,n)}]=fixed_new()
+\tif {fn}(name: {lit(key)}, edit dst: buf.as_mut_slice().take_mut({n}))!={n}: return false
+\treturn buf.as_slice().eq_at(0,{lit(value)})
+""")
+    report['frames'] = len(cases)
+    for fn in ['cli_frame_note','cli_frame_command']:
+        key = 'navigate'
+        cases.append(f"""pub fn test_{fn}_bounds() -> bool:
+\tfacets no_gc, fuel
+\tvar buf: FixedArray[u8,1]=fixed_new()
+\tif {fn}(name: b"{key}", edit dst: buf.as_mut_slice())!=-1: return false
+\treturn {fn}(name: b"\\xff", edit dst: buf.as_mut_slice())==-2
+""")
+    return '\n'.join(cases)
+
+def check():
+    run(1,'python3',root/'../../../base/refresh.py',root/'vendor/base')
+    shutil.copy(root/'vendor/base/text.lsrk',work)
+    src = '\n'.join((root/path).read_text() for path in ['bytes.lsrk','frames.lsrk'])
+    (work/'v.lsrk').write_text(src)
+    run(1,laser,'build','v.lsrk','--release','--lean','--static-lib','libv.a','--emit-abi','abi')
+    cases = frames()
+    if bench: return
+    (work/'replay.lsrk').write_text(src+'\n'+cases)
+    run(2,laser,'test','replay.lsrk')
+    for key in ['partition','reload']:
+        mutant = src.replace('b"'+key+'"','b"'+key+'!"')
+        assert mutant != src
+        (work/'fault.lsrk').write_text(mutant+'\n'+cases)
+        run(2,laser,'test','fault.lsrk',mutant=True)
+
+try:
+    check()
+finally:
+    if not bench: (root/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
