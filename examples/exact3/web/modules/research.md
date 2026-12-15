@@ -311,3 +311,16 @@ To limit the cost of tracing, a test thread now holds its append
 descriptor until it exits. It still issues one write for each native
 call. The reader streams the trace without materializing millions
 of strings at once. No binding or test filter changed.
+
+### Matrix controls after the sanitizer merge
+
+The new full run again reported 2,693 accepted inputs. This time the
+one excess refusal was native-readonly+design-mode, at line 11,
+column 20, with the same TextColor error. The diagnostic moved to a
+different pair. The harness left both original source and checks intact.
+In oracle/matrix-controls.json the Rust and K-linked controls each run
+only the matrix test with RUST_TEST_THREADS=2. Both executables passed
+with MODULES_TRACE unset and with it set. Stock Rust ignores this
+variable. The linked run wrote a trace when enabled. Each isolated run
+accepted 2,694 of 2,701 and checked 6,486 documents. Neither tracing
+alone nor the isolated workload explains both full-run failures.

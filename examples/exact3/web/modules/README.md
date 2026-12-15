@@ -147,6 +147,13 @@ with RUST_TREE set. This uses the prior full-linked-failures.txt as the
 list of cases and records the results and the exact command in
 oracle/stock-cases.json. A failing stock test keeps its failing exit.
 
+After the full check, run python3 -B oracle/matrix.py with TMPDIR set
+to $CARGO_TARGET_DIR/web_modules, RUST_TREE set and both Cargo debug
+profile settings at zero to repeat the isolated matrix controls.
+This compares the same matrix test on the stock copy and the linked
+executable, with MODULES_TRACE unset and set. Only the linked code
+uses the trace variable.
+
 The default check also writes integration.json. For each observed ABI
 entry with a runnable passing Rust test, the driver reruns that executable
 normally and with an early error in that one binding. Check the skip
@@ -163,7 +170,7 @@ with the lane environment and RUST_TREE set. It exits nonzero for open
 differences. The original octet-loop compiler reduction has its own command
 in BLOCKERS.md. These probes are excluded from the production join.
 
-Scaffolding has 1,164 handwritten Rust lines in oracle/adapter and 2,980
+Scaffolding has 1,164 handwritten Rust lines in oracle/adapter and 3,022
 lines across check.sh and the top-level Python, Rust, Wasm and K sources
 in oracle. Generated bindings, replay source, logs and vectors are excluded.
 The 2,586 production K lines include the scripts and scalar tables.
