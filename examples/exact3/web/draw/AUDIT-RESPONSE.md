@@ -75,3 +75,21 @@ and Node uses BigInt. Rust formatting supplies expected bytes at 2^32−1,
 2^32 and u64::MAX. File and frame lengths remain u32. A larger file is
 refused and wire::count can panic on a larger count. The simulated large
 read remains a failing check until publication can handle chunks.
+
+## Recheck
+
+On compiler 91ed8193, the committed 583 vectors and 21 private tests
+passed on all three arms with RUST_TREE unset. The full check regenerated
+the vectors from the locked Rust tree, compared their bytes and passed
+the same tests. It rejected 23 targeted mutations including M6, M7, M8,
+M12, M13 and M14. The [kmutate sample](mutation-results.tsv) refused all
+44 edits across the 14 implementation files. The preliminary sample
+accepted four changes. The [history](oracle/mutation-history.tsv) names
+the new tests for unrelated numeric manifest keys, invalid tags and
+lexer error priority and return value. No sampled mutation remains
+unexplained. The sample does not exhaust possible edits.
+
+The linked run passed 21 focused Rust cases and seven dependent tests.
+Each of 19 skip trials failed as required. See [the report](REPORT.md)
+for full-suite results and [evidence](evidence.json) for the commands,
+counts, compiler and Rust pins, binding digest and comparisons.

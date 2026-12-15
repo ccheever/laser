@@ -125,11 +125,14 @@ Run one check at a time against a given Cargo target. Only the K mutation
 workers run concurrently with the integration in the full check.
 
 [Observed] The shared disk filled while Cargo was linking caltrain-home
-during the final check. The [build log](oracle/failures/draw.txt) records
+during the pre-audit check. The [build log](oracle/failures/draw.txt) records
 the error. The linked stage was repeated in the same scratch tree after
 space was available. A documentation commit changed the first line of
-the generated binding. The recorder compares every byte outside the Git
-revision in that comment and keeps both full hashes. No tests were removed.
+the generated binding. At the time, the recorder compared the bytes
+after that line, which still included the build path. The current binding
+digest covers the full generated Rust body after the comment header.
+The same body built in two different scratch paths gave identical hashes.
+The earlier disk interruption is recorded in the history of evidence.json.
 
 ## Tests and controls
 
@@ -146,7 +149,7 @@ The earlier commands and rerun are retained in integration.json as historical
 output only. The new comparison and per-target logs come from the full
 run in evidence.json.
 
-[Observed] That run used the first file dispatch bridge. It has a separate
+[Observed] The historical run used the first file dispatch bridge. It has a separate
 source digest and join order. The current bridge evaluates the stylesheet
 constant with K, checks it against Rust, and passes file operations through
 web_draw_file. The focused run logs completed calls, including
@@ -154,7 +157,8 @@ short-buffer retries. In a separate process per entry, the generated
 binding returns an error before invoking K. The harness requires an
 unmodified Rust test that passed normally to fail and checks for the
 skipped entry's marker. All 18 entry trials in that revision failed as required. This
-control proves the dependency on each entry. A caller could still ignore
+control proves the dependency on each entry. With the new path
+comparison, all 19 skip trials failed on Update 5, including web_draw_path. A caller could still ignore
 a particular field after a successful call.
 The dependent is a real Cargo consumer. Its tests do not establish which
 drawer operations it reaches.
