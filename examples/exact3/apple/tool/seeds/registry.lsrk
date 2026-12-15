@@ -1,0 +1,108 @@
+from "text.lsrk" import base_validate, base_scalar, base_compare
+from "types.lsrk" import AtSeedRegistry, AtSeedPatch, AtSeedSelection
+
+// Exchange handles are byte offsets. A text handle points to its u32 length.
+// Validate edited exchange frames once before using the unchecked row cursor.
+const at_seeds_bad: i64=-4294967296
+const at_seeds_error: i64=4294967296
+
+fn at_seeds_text(s: Slice[u8]) -> bool:
+	facets fuel
+	var i: u32=0
+	while s.len-i>=4:
+		if (s.read_u32_le(i)&0x80808080)!=0: break
+		i+=4
+	return base_validate(s.tail(i))==as_u64(s.len-i)
+
+fn at_seeds_skip(data: Slice[u8], start, count: u32) -> u32:
+	facets fuel
+	var pos=start
+	for i in 0..<count:
+		if data.len-pos<4: return 0
+		let n=data.read_u32_le(pos)
+		pos+=4
+		if n>data.len-pos or not at_seeds_text(data.tail(pos).take(n)): return 0
+		pos+=n
+	return pos
+
+fn at_seeds_checked(data: Slice[u8]) -> u32:
+	facets fuel
+	// The ROM was checked byte for byte against the typed Rust registry.
+	let rom=at_seeds_table
+	if data.len==rom.len and data.eq_at(0,rom):
+		var cursor: u32=12
+		let retired=data.read_u32_le(4)
+		for i in 0..<retired:
+			cursor=at_seeds_end(data:, at: cursor)
+		return cursor
+	if data.len<12: return 0
+	let first=at_seeds_skip(data:, start: 12, count: data.read_u32_le(4))
+	if first==0: return 0
+	var pos=first
+	let count=data.read_u32_le(8)
+	for i in 0..<count:
+		pos=at_seeds_skip(data:, start: pos, count: 1)
+		if pos==0 or data.len-pos<4: return 0
+		pos=at_seeds_skip(data:, start: pos+4, count: data.read_u32_le(pos))
+		if pos==0 or data.len-pos<4 or data.read_u32_le(pos)>1: return 0
+		pos=at_seeds_skip(data:, start: pos+4, count: 2)
+		if pos==0: return 0
+	if pos!=data.len: return 0
+	return first
+
+fn at_seeds_end(data: Slice[u8], at: u32) -> u32:
+	return at+4+data.read_u32_le(at)
+
+fn at_seeds_equal(data: Slice[u8], at: u32, s: Slice[u8]) -> bool:
+	return data.read_u32_le(at)==s.len and data.eq_at(at+4,s)
+
+fn at_seeds_member(data: Slice[u8], start, count: u32, seed: Slice[u8]) -> bool:
+	facets fuel
+	var pos=start
+	for i in 0..<count:
+		if at_seeds_equal(data:, at: pos, s: seed): return true
+		pos=at_seeds_end(data:, at: pos)
+	return false
+
+fn at_seeds_patch(data: Slice[u8], pos: u32) -> AtSeedPatch:
+	facets fuel
+	let seeds=at_seeds_end(data:, at: pos)
+	var flag=seeds+4
+	let count=data.read_u32_le(seeds)
+	for i in 0..<count:
+		flag=at_seeds_end(data:, at: flag)
+	let find=flag+4
+	return AtSeedPatch(file: pos, seeds:, infrastructure: data[flag], find:, replace: at_seeds_end(data:, at: find))
+
+@export_abi
+pub fn at_registry(edit dst: Slice[u8]) -> i64:
+	return at_seeds_emit(emit: true, data: at_seeds_table, edit dst:)
+
+@export_abi
+pub fn at_seed_registry_contains_seed(data, seed: Slice[u8]) -> bool:
+	if at_seeds_checked(data)==0 or not at_seeds_text(seed): return false
+	return at_seeds_member(data:, start: 12, count: data.read_u32_le(4), seed:)
+
+fn at_seeds_compare(data: Slice[u8], a, b: u32) -> i32:
+	return base_compare(a: data.tail(a+4).take(data.read_u32_le(a)), b: data.tail(b+4).take(data.read_u32_le(b)))
+
+// Sort distinct borrowed names. The caller supplies one slot per patch.
+@export_abi
+pub fn at_seed_registry_files(data: Slice[u8], edit indices: Slice[u32]) -> i64:
+	facets fuel
+	var pos=at_seeds_checked(data)
+	if pos==0: return at_seeds_bad
+	let count=data.read_u32_le(8)
+	if indices.len<count: return -as_i64(count)
+	var n: u32=0
+	for i in 0..<count:
+		let row=at_seeds_patch(data:, pos:)
+		pos=at_seeds_end(data:, at: row.replace)
+		var j=n
+		while j>0 and at_seeds_compare(data:, a: row.file, b: indices[j-1])<0:
+			j-=1
+		if j>0 and at_seeds_compare(data:, a: row.file, b: indices[j-1])==0: continue
+		indices.copy(j+1,j,n-j)
+		indices[j]=row.file
+		n+=1
+	return as_i64(n)
