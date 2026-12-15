@@ -66,6 +66,10 @@ def main():
         shutil.copyfile(Path(".." if name == "types.lsrk" else ".") / name, WORK / name)
     (WORK / "turns.lsrk").write_text("\n".join(unit_declarations()) + "\n" + Path("turns.lsrk").read_text())
     run(1, LASER, "build", "clock.lsrk", "--release", "--lean", "--emit-abi", "clock", "--static-lib", "clock/libclock.a")
+    from source import timer_owner
+    (WORK / "timer.lsrk").write_text(timer_owner())
+    run(1, LASER, "build", "timer.lsrk", "--release", "--lean", "--owner", "CpTimerStore",
+        "--symbol-prefix", "cpt_", "--emit-abi", "timer_abi", "--static-lib", "timer_abi/libtimer.a")
     (WORK / "session.lsrk").write_text(imported_owner(source, Path("../types.lsrk")) + Path("owner.lsrk").read_text())
     run(1, LASER, "build", "session.lsrk", "--release", "--lean", "--owner", "CpSession",
         "--emit-abi", "abi", "--static-lib", "abi/libsession.a")

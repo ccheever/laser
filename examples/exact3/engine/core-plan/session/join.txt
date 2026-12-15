@@ -16,6 +16,7 @@ canonical_data.lsrk
 canonical_scene.lsrk
 timer_views.lsrk
 timer_table.lsrk
+timer_gate.lsrk
 journal.lsrk
 frames.lsrk
 settlement.lsrk
@@ -39,4 +40,5 @@ effects.lsrk
 agenda.lsrk
 region_work.lsrk
 dispatch.lsrk
+timer_owner.lsrk
 owner.lsrk

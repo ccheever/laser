@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,770 and 3,484 production K lines respectively.
+and session, 1,770 and 3,489 production K lines respectively.
 The shared modules contain another 518 production lines. All twenty
 other groups can start from the published interfaces and linked slices.
 Nine collaborator directories have landed through 549c1a092f. The
@@ -1213,3 +1213,11 @@ The adapter passed 24, ignored six and failed this one. The limit
 is 155,000 bytes. A new persistent arena charges an inline block
 even when the session has no timers. Both the session and a new
 separate CpTimerStore compile. The revised overlay is under test.
+
+The CpTimerStore variant passed the unchanged phases suite 4/4
+with one ignored. The first revision held 154,892 bytes for one
+row and 81,683,068 for 10,000 rows, 8,153 per added row. CpSession
+now checks whether the session is mounted and requests the private
+store with reply 137. The native session never allocates a timer
+store for a plan without timers. Release follows the last session
+loan. The mounted and full cost reruns are in progress.

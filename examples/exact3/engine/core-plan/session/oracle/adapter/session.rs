@@ -10,13 +10,13 @@ pub(super) mod native {
 }
 
 #[derive(Clone)]
-pub(super) struct Port(Rc<RefCell<native::host::Session>>);
+pub(super) struct Port(Rc<RefCell<Owners>>);
 
 impl Port {
     pub(super) fn new() -> Self {
         let mut host = native::host::Session::new(1).unwrap();
         host.create(0).unwrap();
-        Self(Rc::new(RefCell::new(host)))
+        Self(Rc::new(RefCell::new(Owners { host, timer: None })))
     }
     pub(super) fn call(&self, op: u32, msg: &mut [u64; 10]) -> u32 {
         self.0.borrow_mut().send(0, op, &[], &[], msg).unwrap()

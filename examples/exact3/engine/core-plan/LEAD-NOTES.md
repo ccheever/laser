@@ -801,7 +801,8 @@ This is separate from the PlanRef lifetime requirement.
 ### session
 
 Use the timer types and functions in `shared/timer_types.lsrk` and
-`shared/timer_table.lsrk` from the CpSession timer arena. Replace
+`shared/timer_table.lsrk` from the CpTimerStore arena. CpSession requests that private
+owner with reply 137 for a mounted session. Replace
 the Vec of pending updates in state.rs with TimerBatch. Seal it in
 state/settlement.rs before allowing the graph commit. Drop discards
 an abandoned candidate. Replace the timer deadline write at live

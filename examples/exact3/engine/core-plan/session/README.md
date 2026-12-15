@@ -1,6 +1,7 @@
 # Session group
 
-CpSession is the exclusive native writer. The K helper receives the
+CpSession is the native session writer. It delegates timer storage
+to a private CpTimerStore when a mounted session first requests it. The K helper receives the
 same stores synchronously in the test build. Drop the generated session
 to release all of its arenas. Use `./check.sh` here for this group's
 differential checks. The unmodified linked Rust plan, core, linker
@@ -987,7 +988,14 @@ target and fallback against the nested reply order.
 
 ## Timer table
 
-Ops 129 through 136 use the session timer arena. Word 0 gives the
+Ops 129 through 136 use the timer store. CpSession checks the
+mounted state and returns request 137 to the adapter. This is a
+dispatch response and cannot appear as a timer status. The adapter
+passes the same borrowed slices to the timer owner and returns its
+status. Both owners are dropped with the final session loan. A plan
+without timers never allocates the store. On wasm32 the same two
+entry points borrow local state for the lifetime of a replay.
+ Word 0 gives the
 count for reset (129), slot for in-place adjustment (130), committed
 read (131) or staging (133), and edit count for publish (135).
 Adjustment and staging borrow seven clock words in args. Staging

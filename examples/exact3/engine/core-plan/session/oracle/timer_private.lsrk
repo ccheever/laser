@@ -52,13 +52,18 @@ fn cp_test_timer_mounted() -> bool:
 	var args: FixedArray[u64,1]=fixed_new()
 	s.ready=true
 	s.clock=1
-	for i in 0..<4:
+	for i in 0..<6:
 		var op: u32=129
 		if i==0: op=1
-		if i==3: op=128
+		if i==3: op=137
+		if i==4: op=136
+		if i==5: op=128
 		s.mounted=i>=2
 		msg[0]=1
-		let status=cp_session_send_tables(edit s:, edit settings:, edit rows: queue, edit roots:, edit walk:, edit value_slots:, edit value_cells:, edit timers:, op:, key: b"", args: args.as_slice(), edit msg: msg.as_mut_slice())
+		var status=cp_session_send_tables(edit s:, edit settings:, edit rows: queue, edit roots:, edit walk:, edit value_slots:, edit value_cells:, op:, key: b"", args: args.as_slice(), edit msg: msg.as_mut_slice())
+		if i>=2 and i%2==0:
+			if status!=137: return false
+			status=cp_session_timer_table(edit rows: timers, op:, key: b"", args: args.as_slice(), edit msg: msg.as_mut_slice())
 		if i%2==0:
 			if status!=0: return false
 		else:

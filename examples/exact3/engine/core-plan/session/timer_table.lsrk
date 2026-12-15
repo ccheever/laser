@@ -33,10 +33,3 @@ fn cp_session_timer_table(edit rows: Arena[u64], op: u32, key: Slice[u8], args: 
 		if not cp_timer_discard(edit rows:): return 8
 		return 0
 	return 8
-
-fn cp_session_send_tables(edit s: CpSessionMeta, edit settings: CpRootSettings, edit rows: Arena[u64], edit roots: Arena[CpSessionNumber], edit walk: Arena[u64], edit value_slots: Arena[PlanValuesSlot], edit value_cells: Arena[PlanValue], edit timers: Arena[u64], op: u32, key: Slice[u8], args: Slice[u64], edit msg: Slice[u64]) -> u32:
-	facets no_gc, fuel
-	if op>=129:
-		if not s.mounted: return 8
-		return cp_session_timer_table(edit rows: timers, op:, key:, args:, edit msg:)
-	return cp_session_send_registered(edit s:, edit settings:, edit rows:, edit roots:, edit walk:, edit value_slots:, edit value_cells:, op:, key:, args:, edit msg:)

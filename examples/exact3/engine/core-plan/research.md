@@ -1715,3 +1715,16 @@ readers and the unmodified tests. Lowered gate and key code still
 uses the evaluator's Step type. The session join scopes arena
 helpers locally to keep the table inside one wasm32 invocation.
 See BLOCKERS.md for the failed direct export.
+
+## Optional timer storage
+
+A sixth arena in the main native owner made the original first
+revision test fail at 155,844 bytes for one row. The revised
+CpSession issues a request for a separate, lazily allocated
+CpTimerStore. The caller retains only the optional owner handle.
+The request and forward path also run inside the portable trace.
+The original phases test then measured 154,892 bytes for one row
+and 81,683,068 for 10,000. The five-arena main owner and the timer
+owner share the same session lifetime. Timer workloads pay for an
+extra host call on each read and edit. The measured one-row case
+uses no timer storage.

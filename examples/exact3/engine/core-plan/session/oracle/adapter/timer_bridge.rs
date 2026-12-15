@@ -1,3 +1,32 @@
+#[allow(unused_imports, dead_code)]
+mod timer_native {
+    include!(concat!(env!("OUT_DIR"), "/timer.rs"));
+}
+
+// A K request opens the second owner lazily. The session releases it
+// with its last loan. Both hosts are private to the same Port.
+struct Owners {
+    host: native::host::Session,
+    timer: Option<Box<timer_native::host::Session>>,
+}
+
+impl Owners {
+    fn send(&mut self, slot: u32, op: u32, key: &[u8], args: &[u64], msg: &mut [u64])
+        -> Result<u32, native::host::Error>
+    {
+        let reply = self.host.send(slot, op, key, args, msg)?;
+        if reply != 137 {
+            return Ok(reply);
+        }
+        let timer = self.timer.get_or_insert_with(|| {
+            let mut store = timer_native::host::Session::new(1).unwrap();
+            store.create(0).unwrap();
+            Box::new(store)
+        });
+        Ok(timer.send(0, op, key, args, msg).unwrap())
+    }
+}
+
 impl Port {
     pub(super) fn timer_view(&self, index: usize) -> ([u64;7], Vec<u8>) {
         let mut view = [0; 8];

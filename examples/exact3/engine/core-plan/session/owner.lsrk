@@ -6,8 +6,7 @@ owner CpSession:
 	roots: Arena[CpSessionNumber]=arena_new(0)
 	value_slots: Arena[PlanValuesSlot]=arena_new(0)
 	value_cells: Arena[PlanValue]=arena_new(0)
-	timers: Arena[u64]=arena_new(0)
 
 	fn send(op: u32, key: Slice[u8], args: Slice[u64], edit msg: Slice[u64]) -> u32:
 		facets no_gc, fuel
-		return cp_session_send_tables(edit s:, edit settings:, edit rows:, edit roots:, edit walk:, edit value_slots:, edit value_cells:, edit timers:, op:, key:, args:, edit msg:)
+		return cp_session_send_tables(edit s:, edit settings:, edit rows:, edit roots:, edit walk:, edit value_slots:, edit value_cells:, op:, key:, args:, edit msg:)

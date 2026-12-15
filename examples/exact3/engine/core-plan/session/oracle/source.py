@@ -174,6 +174,17 @@ def shared_declarations():
         yield "shared/" + filename, source
 
 
+def timer_owner():
+    """Only clock validation and the table are needed in the optional owner."""
+    import re
+    root = Path(__file__).resolve().parents[1]
+    clocks = (root.parent / "clocks/timers.lsrk").read_text()
+    valid, = re.findall(r"^fn cp_clocks_valid\([^\n]*(?:\n[\t ]+[^\n]*)*", clocks, re.M)
+    table = [body for name, body in shared_declarations() if name.startswith("shared/timer_")]
+    return "\n".join([*table, valid, (root / "timer_table.lsrk").read_text(),
+                      (root / "timer_owner.lsrk").read_text()])
+
+
 def implementation():
     root = Path(__file__).resolve().parents[1]
     fragments = (root / "join.txt").read_text().splitlines()
@@ -208,7 +219,7 @@ def implementation():
     chunks.extend(code for _, code in region_declarations())
     chunks.append(clock_helpers(root))
     for path in fragments:
-        if path != "owner.lsrk":
+        if path not in ("owner.lsrk", "timer_owner.lsrk"):
             chunks.append("\n".join(line for line in (root / path).read_text().splitlines()
                                     if not line.startswith('from "types.lsrk" import ')))
     return "\n".join(chunks) + "\n"
@@ -261,6 +272,14 @@ def tests(data):
     from owner_replay import native_fields
     code = native_fields(Path("oracle/replay.lsrk").read_text(), "owner.lsrk",
                          "cp_session_send_tables", {"s": "cp_session_empty", "settings": "cp_session_no_settings"})
+    timer = Path("timer_owner.lsrk").read_text().splitlines()
+    assert timer[0] == "owner CpTimerStore:" and timer[1].startswith("\ttimers:")
+    code = code.replace("\tvar admitted:", "\tvar " + timer[1].strip() + "\n\tvar admitted:")
+    loan = timer[-1].strip().removeprefix("return ")
+    loan = loan.replace("args:,", "args: args.as_slice().take(n),").replace("edit msg:)", "edit msg: msg.as_mut_slice())")
+    check = "\t\tif answer!=status:"
+    assert code.count(check) == 1
+    code = code.replace(check, "\t\tif answer==137: answer=" + loan + "\n" + check)
     for name, sequence in traces.items():
         literal = "".join(f"\\x{b:02x}" for b in sequence)
         code += f'\npub fn test_cp_session_{name}() -> u32:\n\tfacets no_gc, fuel\n\treturn cp_session_replay(b"{literal}")\n'

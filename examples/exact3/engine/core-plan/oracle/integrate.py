@@ -39,6 +39,10 @@ def overlay(rust, dest, target):
     println!("cargo:rustc-link-lib=static=cpindex");
     println!("cargo:rustc-link-search=native={}",env!("SESSION_ABI"));
     println!("cargo:rustc-link-lib=static=session");
+    println!("cargo:rustc-link-search=native={}",env!("TIMER_ABI"));
+    println!("cargo:rustc-link-lib=static=timer");
+    std::fs::copy(concat!(env!("TIMER_ABI"),"/timer.rs"),std::path::Path::new(&std::env::var("OUT_DIR").unwrap()).join("timer.rs")).unwrap();
+    println!("cargo:rerun-if-changed={}/libtimer.a", env!("TIMER_ABI"));
     std::fs::copy(concat!(env!("SESSION_ABI"),"/session.rs"),std::path::Path::new(&std::env::var("OUT_DIR").unwrap()).join("session.rs")).unwrap();
     println!("cargo:rerun-if-changed={}/libsession.a", env!("SESSION_ABI"));
     std::fs::copy(concat!(env!("INDEX_ABI"),"/idx.rs"),std::path::Path::new(&std::env::var("OUT_DIR").unwrap()).join("idx.rs")).unwrap();
@@ -733,6 +737,7 @@ def integrated(work, rust, target, records):
     for mode, cwd in [("stock", rust), ("overlay", dest)]:
         env = os.environ.copy()
         env["SESSION_ABI"] = str(work / "session_abi")
+        env["TIMER_ABI"] = str(work / "timer_abi")
         env["INDEX_ABI"] = str(work / "abi")
         if mode == "overlay":
             env["CARGO_TARGET_DIR"] = str(target / "cp_integration")
