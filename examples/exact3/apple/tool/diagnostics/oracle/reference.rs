@@ -9,6 +9,7 @@ fn main() {
     command_vectors();
     process_vectors();
     artifact_paths();
+    warning_envelope();
     for n in [65535, 65536] {
         let path = exact_apple_tool::root().join("target/diagnostic-artifact");
         std::fs::write(&path, vec![b'a'; n]).unwrap();
@@ -151,6 +152,7 @@ fn outcome_vectors() {
         json!({"cases":[null,{"pass":1},{"pass":false},{"pass":true},{"pass":false,"name":0,"error":"x\t🍏"}],"unqualified":[1,2,3]}),
         json!({"unqualified":[0,1,2,3,4,5,6,7,8,9,10],"cases":"bad"}),
         json!({"cases":[],"unqualified":false}),
+        json!({"unqualified":{"a":1,"b":2},"cases":[{"name":"n","pass":false,"error":5},{"name":["x"],"pass":false,"error":"e"}]}),
         json!(null),
     ] {
         let artifact = Artifact {
@@ -185,6 +187,35 @@ fn outcome_vectors() {
             &e,
         );
     }
+}
+
+// A warning alone leaves the exit code at zero: envelopes are not strict.
+fn warning_envelope() {
+    use exact_apple_tool::envelope_of;
+    use std::time::Instant;
+    let mut warning = exact_apple_tool::failure::check_failed("soft limit", &["run"]);
+    warning.severity = exact_diag::Severity::Warning;
+    let mut o = exact_op::Outcome::new(json!({"ok":true}), "warned");
+    o.findings = vec![warning];
+    let argv = vec!["tool".to_owned(), "test".to_owned()];
+    let input = serde_json::to_value((&o.result, &o.text)).unwrap();
+    let f = o.findings.clone();
+    let mut e = envelope_of("test", argv.clone(), Instant::now(), Ok(o));
+    e.receipt.elapsed_ms = 7;
+    assert_eq!(e.exit_code, 0);
+    vector(
+        22,
+        (
+            "test",
+            &input[0],
+            &input[1],
+            f,
+            Vec::<exact_op::Next>::new(),
+            Vec::<exact_op::Artifact>::new(),
+            (argv, &e.receipt.version, e.receipt.elapsed_ms),
+        ),
+        &e,
+    );
 }
 
 #[allow(dead_code)]
@@ -519,7 +550,7 @@ fn typed_vectors() {
     let mut rows = vec![e.clone()];
     e.pass = "warning";
     e.id = "typed·refusal".into();
-    e.message = "quoted \"\t\0\\\n\u{301}\u{7f}終".into();
+    e.message = "quoted \"\t\0\\\n\r\u{301}\u{7f}終".into();
     e.span.line = 0;
     e.span.col = u32::MAX;
     e.file =
@@ -538,6 +569,11 @@ fn typed_vectors() {
     ]
     .into_boxed_slice();
     rows.push(e);
+    // An empty id and message: both span guards at their equal ends.
+    let mut blank = rows[0].clone();
+    blank.id = "".into();
+    blank.message = "".into();
+    rows.push(blank);
     let argv = vec![String::from("run")];
     let emit = |tag: u32, id: &str, rank: u32, level: u32, m: &str, d: Diagnostic, title: &str| {
         println!(

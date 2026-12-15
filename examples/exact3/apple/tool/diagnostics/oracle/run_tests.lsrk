@@ -38,6 +38,24 @@ fn at_run_stream(text: Slice[u8], code: u32, edit d: Slice[u8], p: u32) -> u32:
 	let back=at_trim_count(s: text, back: true)
 	return op_copy(edit dst: d, p:, s: text, lo: front, hi: text.len-back)
 
+fn at_run_segment(b: Slice[u8], r: Slice[u32], j: u32, stdout_text,stderr_text: Slice[u8], edit d: Slice[u8], p: u32) -> u32:
+	if b[r[j]]==34: return at_run_text(b:, lo: r[j]+1, hi: r[j+1]-1, edit d:, p:)
+	if op_is(b:, t: r, a: j, key: b"2"): return op_write(edit dst: d, p:, s: stderr_text)
+	if op_is(b:, t: r, a: j, key: b"1"): return at_run_stream(text: stdout_text, code: 1, edit d:, p:)
+	if op_is(b:, t: r, a: j, key: b"3"): return at_run_stream(text: stdout_text, code: 3, edit d:, p:)
+	return OP_BAD
+
+fn at_run_segments(b: Slice[u8], r: Slice[u32], list: u32, stdout_text,stderr_text: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets fuel
+	var p: u32=0
+	var j=list+4
+	let end=r[list+2]
+	for step in list..<end:
+		if j>=end or p==OP_BAD: break
+		p=at_run_segment(b:, r:, j:, stdout_text:, stderr_text:, edit d:, p:)
+		j=r[j+2]
+	return p
+
 fn at_run_replay(m: u32, s,stdout_text,stderr_text: Slice[u8], rank: u32, want: Slice[u8]) -> bool:
 	facets fuel
 	var buf: FixedArray[u8,512]=fixed_new()
@@ -56,16 +74,7 @@ fn at_run_replay(m: u32, s,stdout_text,stderr_text: Slice[u8], rank: u32, want: 
 	if code==0 or list==0 or b[r[list]]!=91 or r[code+1]-r[code]!=1: return false
 	var got=as_u32(b[r[code]])-48
 	var msg: FixedArray[u8,1024]=fixed_new()
-	var p: u32=0
-	var j=list+4
-	for step in list..<r[list+2]:
-		if j>=r[list+2] or p==OP_BAD: break
-		if b[r[j]]==34: p=at_run_text(b:, lo: r[j]+1, hi: r[j+1]-1, edit d: msg.as_mut_slice(), p:)
-		else if op_is(b:, t: r, a: j, key: b"2"): p=op_write(edit dst: msg.as_mut_slice(), p:, s: stderr_text)
-		else if op_is(b:, t: r, a: j, key: b"1"): p=at_run_stream(text: stdout_text, code: 1, edit d: msg.as_mut_slice(), p:)
-		else if op_is(b:, t: r, a: j, key: b"3"): p=at_run_stream(text: stdout_text, code: 3, edit d: msg.as_mut_slice(), p:)
-		else: return false
-		j=r[j+2]
+	var p=at_run_segments(b:, r:, list:, stdout_text:, stderr_text:, edit d: msg.as_mut_slice())
 	if p==OP_BAD: return false
 	if got==5:
 		got=at_gone(at_gone_step(state: 0, s: msg.as_slice().take(p)))

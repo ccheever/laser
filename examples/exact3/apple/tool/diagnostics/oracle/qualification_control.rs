@@ -137,6 +137,7 @@ fn main() {
         json!({"kind":"edit","files":[],"x":1}),
         json!(["command", ["hi"]]),
         json!(["command"]),
+        json!(["edit"]),
         json!(["edit", [], 5]),
         json!([1, 2, 3, 4]),
         json!([

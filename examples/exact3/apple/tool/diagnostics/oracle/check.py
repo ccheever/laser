@@ -106,7 +106,7 @@ def run_case(kind, arg, expected):
             f"stderr_text: {literal(err)}, rank: {rank}, want: {literal(want)})\n")
 
 def unit_tests():
-    return "\n".join(Path(f"oracle/{n}").read_text() for n in ("misuse.lsrk","run_tests.lsrk"))
+    return "\n".join(Path(f"oracle/{n}").read_text() for n in ("misuse.lsrk","run_tests.lsrk","guard_tests.lsrk"))
 
 def replay(rows):
     tests = []

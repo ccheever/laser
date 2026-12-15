@@ -29,4 +29,6 @@ def typed_case(row, literal, binary):
     n=len(expected.encode())
     body=f"\tvar d: FixedArray[u8,{max(1,n)}]=fixed_new()\n\tvar w: FixedArray[{typ},{max(1,len(words))}]=fixed_new()\n"
     body+="".join(f"\tw[{i}]={x}\n" for i,x in enumerate(words))
-    return body+extra+f"\tlet n={prefix}edit d: d.as_mut_slice())\n\treturn n=={n} and d.as_slice().eq_at(0,{literal(expected)})\n"
+    # Every shorter window is refused, never trapped or partly published.
+    short=f"\tfor k in 0..<{n}:\n\t\tif {prefix}edit d: d.as_mut_slice().take_mut(k))!=OP_BAD: return false\n" if n else ""
+    return body+extra+short+f"\tlet n={prefix}edit d: d.as_mut_slice())\n\treturn n=={n} and d.as_slice().eq_at(0,{literal(expected)})\n"
