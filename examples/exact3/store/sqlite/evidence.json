@@ -1,0 +1,31 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "af0e038d40604495d1dd9d5f1d0fccee0baa4487",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "commands": [
+    "cargo run --offline --locked --release -p exact-store-sqlite --example vectors",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER verify store.lsrk --lean --target=native64 --json",
+    "$LASER build store.lsrk --release --lean --target=native64 --emit-abi abi"
+  ],
+  "rung2": {
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 48,
+    "mutations": [
+      "boundary",
+      "empty"
+    ]
+  },
+  "rung1": {
+    "native64": {
+      "approved": 4,
+      "residual": 8
+    }
+  }
+}

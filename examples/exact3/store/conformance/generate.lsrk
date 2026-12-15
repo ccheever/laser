@@ -1,0 +1,10 @@
+// The state advances once per draw, including draws from a singleton.
+record ScStream:
+	state: u64
+
+fn sc_pick(edit stream: ScStream, width: u32) -> u32:
+	stream.state=stream.state+%0x9e3779b97f4a7c15
+	var z=stream.state
+	z=(z^(z>>30))*%0xbf58476d1ce4e5b9
+	z=(z^(z>>27))*%0x94d049bb133111eb
+	return as_u32((z^(z>>31))%as_u64(width))
