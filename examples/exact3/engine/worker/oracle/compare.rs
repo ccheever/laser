@@ -7,7 +7,7 @@ fn main() {
         let mut read = || {
             let (v, rest) = buf.split_at(4);
             buf = rest;
-            u32::from_le_bytes(v.try_into().unwrap()) as usize
+            usize::try_from(u32::from_le_bytes(v.try_into().unwrap())).unwrap()
         };
         let (len, bytes, size) = (read(), read(), read());
         let name = std::str::from_utf8(&buf[..len]).unwrap();

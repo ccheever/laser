@@ -125,10 +125,10 @@ fn la_simple_tree_reparent(edit m: Slice[u64], edit h: Slice[u64], key, parent: 
 	let p=parent.index+1
 	var a=p
 	while a!=0:
-		if a==key.index+1: return false
+		if not la_tree_ancestor_allowed(index: key.index, generation: key.generation, ancestor: a-1, actual: as_u32(m[la_tree_row(a-1)])): return false
 		a=as_u32(m[la_tree_row(a-1)+2])
 	let same=m[r+2]==as_u64(p)
-	if as_u64(index)+la_tree_bit(same)>m[pr+18]: return false
+	if not la_tree_position_allowed(index: as_u64(index), count: m[pr+18], same:): return false
 	if same:
 		var b=la_tree_move_at(edit m:, edit h:, r: pr, key:, to: index)
 		var left: u32=0xffffffff
@@ -165,7 +165,7 @@ fn la_simple_tree_remove(edit m: Slice[u64], edit h: Slice[u64], key: LaNodeKey,
 	while n>0:
 		n=n-1
 		let r=la_tree_row(as_u32(pending[n]))
-		if m[r]>=0x7fffffff: return false
+		if not la_tree_can_recycle(m[r]): return false
 		let count=as_u32(m[r+18])
 		for j in 0..<count:
 			pending[n+j]=h[as_u32(m[r+17])+j]
@@ -192,3 +192,21 @@ fn la_simple_tree_remove(edit m: Slice[u64], edit h: Slice[u64], key: LaNodeKey,
 		let _=la_tree_journal(edit m:, edit removed:, key: k)
 	m[3]=m[3]+%1
 	return true
+
+// Validate host widths before converting them to the session representation.
+@export_abi
+pub fn la_tree_count_fits(count: u64) -> bool:
+	return count<=0xffffffff
+
+@export_abi
+pub fn la_tree_ancestor_allowed(index, generation, ancestor, actual: u32) -> bool:
+	return index!=ancestor or generation!=actual
+
+@export_abi
+pub fn la_tree_position_allowed(index, count: u64, same: bool) -> bool:
+	if not la_tree_count_fits(count) or index>count: return false
+	return not same or index<count
+
+@export_abi
+pub fn la_tree_can_recycle(generation: u64) -> bool:
+	return generation<0x7fffffff

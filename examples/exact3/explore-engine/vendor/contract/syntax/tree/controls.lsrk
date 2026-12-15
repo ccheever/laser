@@ -35,7 +35,7 @@ fn cs_tree_unsupported(word: Slice[u8]) -> bool:
 
 // Attribute projections are name end, expression variant, value end.
 // Non-literals have no value bytes. Stop at the first matching name.
-fn cs_tree_control_attr(data: Slice[u8], attrs: Slice[u32], markup: bool) -> u32:
+fn cs_tree_control_attr(data: Slice[u8], attrs: Slice[u32], markup: bool, fallback: u32) -> u32:
   if attrs.len%3!=0: return CS_NONE
   let count=attrs.len/3
   var start: u32=0
@@ -53,25 +53,26 @@ fn cs_tree_control_attr(data: Slice[u8], attrs: Slice[u32], markup: bool) -> u32
       if kind==1 and cs_tree_eq(a: value, b: b"none"): return 9
       return 10
     if not markup and cs_tree_eq(a: name, b: b"type"):
-      if kind==1: return cs_tree_control_type(value)
-      return CS_NONE
+      if kind==1:
+        let control=cs_tree_control_type(value)
+        if control!=CS_NONE: return control
+      return fallback
     start=end
-  if markup: return 9
-  return CS_NONE
+  if start!=data.len: return CS_NONE
+  return fallback
 
 @export_abi
 pub fn cs_input_control(tag, data: Slice[u8], attrs: Slice[u32]) -> u32:
   if cs_tree_eq(a: tag, b: b"select"): return 7
   if not cs_tree_eq(a: tag, b: b"input"): return CS_NONE
-  return cs_tree_control_attr(data:, attrs:, markup: false)
+  return cs_tree_control_attr(data:, attrs:, markup: false, fallback: CS_NONE)
 
 @export_abi
 pub fn cs_payload_control(tag, data: Slice[u8], attrs: Slice[u32]) -> u32:
   if cs_tree_eq(a: tag, b: b"iframe"): return 8
-  if cs_tree_eq(a: tag, b: b"textarea"): return cs_tree_control_attr(data:, attrs:, markup: true)
-  let result=cs_input_control(tag:, data:, attrs:)
-  if result==CS_NONE and cs_tree_eq(a: tag, b: b"input"): return 9
-  return result
+  if cs_tree_eq(a: tag, b: b"textarea"): return cs_tree_control_attr(data:, attrs:, markup: true, fallback: 9)
+  if cs_tree_eq(a: tag, b: b"input"): return cs_tree_control_attr(data:, attrs:, markup: false, fallback: 9)
+  return cs_input_control(tag:, data:, attrs:)
 
 // Postorder dynamic program on Expr rows. Str yields its authored range ID
 // on refusal. Ternary, Match and EnumMatch prefer the first refused arm.

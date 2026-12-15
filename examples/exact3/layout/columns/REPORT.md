@@ -14,33 +14,63 @@ in the Laser checkout.
 | 4 | 0 | 0 |
 
 Rung 3 includes 11 complete source files (4,289 lines) and three
-replayed integration files (1,023 lines). The implementation is 2,563
-K lines. The 4,989 lines of scaffolding and all vendor files are excluded.
+replayed integration files (1,023 lines). The implementation is 2,569
+K lines. The 5,438 lines of test and adapter code and all vendor files
+are excluded.
 
-## Audit steps
+## Response to the independent audit
 
-1. Laser 378c10b8 and rustc 1.100.1 ran the full check. Joining the graph lifetime definitions fixed LSR0102. The new extreme percentage test exposed a lost carry, now fixed. Lean approved 1,122 sites and retained 583 checks.
-2. The full command ran in a git archive of 36df42756 on Linux x86-64. The file names and contents hashed identically before and after the check. macOS arm64 was unavailable.
-3. The native archive and bindings built again with RUST_TREE unset. This left the checkout digest unchanged too.
-4. The native probe entered all 154 local functions and methods. The ordinary K archive passed all 22 original column tests including five hourly tests and 181 default exact-layout-block tests with four ignored. Two extra hourly cases produced one pass and one identical failure on both builds, detailed below.
-5. The 14 coverage rows use wc -l and mark all three test files replayed. The gate records the compiler checkout commit and rustc version from the executed commands.
-6. All 283 tests passed in each of the three K builds, including 111 groups covering 339,480 gap evaluations, 206 admission steps, 79 frame cases, 37 private tests and 55 refusal cases. The native host probe checks panic mapping and loan limits. All 55 refusal cases detected the substituted diagnostics at 65 sites.
-7. All 21 separately seeded programs failed a three-arm test. Across 16 implementation files kmutate recorded 524 initial refusals, 84 survivors and no timeouts. Replaying all survivors against added tests rejected 79. The other five are documented in mutation-survivors.tsv.
+The review found two wrong answers and an accepted first-line mutation.
+I marked the two affected files partial, added failing inputs and fixed
+the crossing decision and absent-width handling in K. The new tests
+also reject skipping the first line. Both files passed the full rerun.
+[AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) lists the evidence for each finding.
+The next step is the coordinator's independent recheck.
 
-The stock and native factories matched across 10,190 observed frames
-and 181,998 steps from 20 original cases and eight supplemental cases.
-SHA-256 of both normalized streams was
-4260ad91e98582986e6a41cbe360c802c3d409852e7cb998f594d831b314aa7a.
-The portable Wasm subset passed admission, track count and gap checks
-in Node. All 20,472 binary64 floor results matched libm 0.2.16 and
-the Linux platform operation. The repository checks passed, including
-all 22 budget regressions, issue formatting and reference validation.
+## Verification
+
+I ran the full command from a Git archive of 39834a954 on Linux x86-64
+with Laser 2f0700f0 and rustc 1.100.1. The native archive and bindings
+also built with RUST_TREE unset. Hashing the files before and after each
+command confirmed that the checkout remained unchanged. macOS arm64 was
+unavailable.
+
+* Lean approved 1,122 sites and retained 583 checks. The portable Wasm
+  subset passed admission, track count and gap checks in Node.
+* Each K build passed 289 tests. These cover 339,480 gap evaluations
+  across 111 groups, 206 admission steps in a single test, 82 bounded frames,
+  40 private tests and 55 refusal cases. All 55 cases detected diagnostic
+  substitutions across 65 sites. All 24 separate seeds caused test failures.
+* The stock and native factories matched across 10,193 observed frames
+  and 182,026 steps from 20 original cases and ten supplemental cases.
+  The SHA-256 of both normalized streams was
+  e004f4cf0ca323e92e6a02cb12c996c3ec6f65d78f348d9804bd5c062151ecab.
+* The private Rust continuation codec and K agreed on 1,048,576 valid
+  and 1,048,576 malformed inputs. The floor comparison matched libm
+  0.2.16 and the Linux platform on 20,472 bit-exact results and eight
+  NaNs compared by class.
+* The native probe entered all 154 local functions and methods. All six
+  adapter bypasses failed, including cancellation cleanup.
+  The ordinary archive passed all 22 original columns tests including
+  five hourly cases, and 181 default exact-layout-block tests with four
+  ignored. Two extra hourly cases produced one pass and one identical
+  failure on both builds, detailed below.
+* Across all 16 implementation files, kmutate recorded 603 nonzero
+  exits and five equivalent edits in 608 trials, with no timeouts.
+  These exits include compile failures. All five edits were replayed
+  against the final vectors. The five arguments and the independent
+  review's additional equivalent edit are in mutation-survivors.tsv.
+
+The repository check passed all 22 budget regressions, issue formatting
+and reference validation. I compared the verified archive with the final
+solver, vectors and check sources byte for byte. All 14 coverage rows
+match the reference paths and newline counts.
 
 ## Measurement
 
 Seven release pairs, 40,000 frames per process, 64 children and one
-credit per poll. Median elapsed time was 114.01 ms in K and 113.21 ms in
-Rust. The median of the seven K-to-Rust time ratios was 1.12. Median process peak RSS
+credit per poll. Median elapsed time was 106.54 ms in K and 93.18 ms in
+Rust. The median of the seven K-to-Rust time ratios was 1.46. Median process peak RSS
 was 2,560 KiB for both implementations. These numbers include the
 bridge and cover only intrinsic admission. See oracle/bench.json.
 
@@ -59,7 +89,7 @@ exhaustion was not injected.
 The study records failed attempts and fixes, including the gap errors,
 a doubled anchor offset, the escaped leading split mutation, an extra
 release on parent reuse, an incorrect private test fixture, and a stale
-native archive. No independent review or shipping parity is claimed.
+native archive. Shipping parity remains unverified.
 
 
 ## Existing failure in the dependent

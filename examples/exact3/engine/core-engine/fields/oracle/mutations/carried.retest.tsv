@@ -1,15 +1,2 @@
 file	line	column	was	became	result
-carried.lsrk	4	11	>=	>	refused
-carried.lsrk	4	32	>=	>	refused
-carried.lsrk	4	54	>=	>	refused
-carried.lsrk	52	5	result.len<5	false	refused
 carried.lsrk	59	11	<	<=	accepted
-carried.lsrk	130	41	or	and	refused
-carried.lsrk	130	90	or	and	refused
-carried.lsrk	130	139	or	and	refused
-carried.lsrk	151	6	events[i]==up	true	refused
-carried.lsrk	166	17	or	and	refused
-carried.lsrk	170	16	==	!=	refused
-carried.lsrk	172	5	present and active	true	refused
-carried.lsrk	172	13	and	or	refused
-carried.lsrk	188	5	target==0	false	refused

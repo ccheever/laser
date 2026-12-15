@@ -20,6 +20,9 @@ def write_bridge(source):
     start = source.index('    #[track_caller]\n    pub fn get<R:')
     end = source.index('    /// The line that last wrote', start)
     source = source[:start] + (here / 'access.rs').read_text() + '\n' + source[end:]
+    start = source.index('#[track_caller]\nfn unset<R>')
+    end = source.index('/// A resource, read.', start)
+    source = source[:start] + (here / 'resource_text.rs').read_text() + '\n' + source[end:]
     for old, new in [
         ('    value: RefCell<Value>,', '    value: RefCell<Value>,\n    holds: Cell<u64>,'),
         ("    value: RefMut<'w, Value>,", "    value: RefMut<'w, Value>,\n    _access: Access<'w>,"),

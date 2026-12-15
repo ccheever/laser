@@ -44,7 +44,10 @@ fn col_case_print(b: Slice[u8]) -> bool:
 	let size=col_u32(src: s,at: 0)
 	let parts=s.tail(4).take(size)
 	let line=s.tail(4+size)
-	if b[0]==3: v[0]=col_probe_calls(gets: v[1],ranges: v[2])
+	if b[0]==3:
+		let gets=v[1]
+		let ranges=v[2]
+		if not col_probe_calls(gets:,ranges:,edit value: v.as_mut_slice()): return false
 	var dst: FixedArray[u8,2048]=fixed_new()
 	let used=col_probe_format(kind: as_u32(b[0]),numbers: v.as_slice().take(n),parts:,edit dst: dst.as_mut_slice())
 	return used!=0 and col_eq(a: dst.as_slice().take(used),b: line)

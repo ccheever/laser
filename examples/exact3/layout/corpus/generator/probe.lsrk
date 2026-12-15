@@ -1,0 +1,86 @@
+// Stack fields are local refusal, forms lines, inline level, floated,
+// button, may have float-after-inline, seen inline, offending float,
+// first child refusal. Fold in child order. Own keys precede descendants
+// except for float-after-inline, which comes last.
+fn lcg_finish(edit stack: Slice[i32], p: u32) -> i32:
+	var result=stack[p]
+	if stack[p+4]==2 and result!=1: result=2
+	if result==0: result=stack[p+8]
+	if result==0 and stack[p+7]!=0: result=6
+	if p!=0:
+		let q=p-9
+		if stack[p+1]!=0:
+			stack[q+1]=1
+			if stack[q+4]!=0: stack[q+4]=2
+		if stack[p+3]!=0:
+			if stack[q+5]!=0 and stack[q+6]!=0: stack[q+7]=1
+		else:
+			if stack[p+2]!=0: stack[q+6]=1
+		if stack[q+8]==0: stack[q+8]=result
+	return result
+
+fn lcg_probe_row(data: Slice[i32], at, base: u32, edit stack: Slice[i32]) -> u32:
+	facets fuel
+	if data.len-at<5: return 0
+	let e=data[at+1]
+	let text=as_u32(data[at+4])
+	if text>data.len-at-5: return 0
+	var i=at+5+text
+	var d: i32=0
+	if e==0: d=2
+	if e==2: d=4
+	var legacy: u32=0
+	var clamp=false
+	var scroll=false
+	for k in 0..<9: stack[base+k]=0
+	while i<data.len and data[i]!=-1:
+		if data.len-i<5: return 0
+		let kind=data[i]
+		let tag=data[i+1]
+		if kind==0: d=tag
+		if kind>=27 and kind<=29 and (tag==1 or tag==3 or tag==4): scroll=true
+		if kind==30 and tag!=0: stack[base+3]=1
+		if kind==68: clamp=true
+		if kind==69: legacy=legacy|1
+		if kind==70: legacy=legacy|2
+		if kind==71: legacy=legacy|4
+		let n=as_u32(data[i+4])
+		if n>data.len-i-5: return 0
+		i+=5+n
+	if i==data.len: return 0
+	if d==0 or d==4 or d==6 or d==8: stack[base+2]=1
+	if text!=0 or e>=3 or stack[base+2]!=0: stack[base+1]=1
+	if e==2:
+		if d!=2 and (d<4 or d>8): stack[base]=1
+		stack[base+4]=1
+		if text!=0: stack[base+4]=2
+	if d!=0 and e!=1: stack[base+5]=1
+	if text!=0: stack[base+6]=1
+	if stack[base]==0:
+		if clamp and legacy!=7: stack[base]=3
+		if legacy==7 and not scroll: stack[base]=4
+		if legacy!=0 and legacy!=7 and not clamp:
+			stack[base]=3
+			if legacy>=4: stack[base]=5
+	return i+1
+
+@export_abi
+pub fn lc_generate_probe_refusal(data: Slice[i32], edit stack: Slice[i32]) -> i32:
+	facets fuel
+	var at: u32=0
+	var depth: u32=0
+	if data.len==0: return -2
+	while at<data.len:
+		let level=as_u32(data[at])
+		if level>depth or (at>0 and level==0): return -2
+		while depth>level:
+			depth-=1
+			let _=lcg_finish(edit stack:, p: depth*9)
+		if depth>=stack.len/9: return -1
+		at=lcg_probe_row(data:, at:, base: depth*9, edit stack:)
+		if at==0: return -2
+		depth+=1
+	while depth>1:
+		depth-=1
+		let _=lcg_finish(edit stack:, p: depth*9)
+	return lcg_finish(edit stack:, p: 0)

@@ -1,0 +1,4 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+apple/src/snapshot.rs,805,src,untouched,0,,Interface mapped
+apple/src/observation.rs,80,src,untouched,0,,Interface mapped
+apple/src/snapshot_tests.rs,734,test,untouched,0,,Default and feature-gated cases inventoried

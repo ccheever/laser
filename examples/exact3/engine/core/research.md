@@ -841,3 +841,56 @@ product of exactly 8388608. At scale 0x3f800347 a width of 0x4afff973
 would lose a bit on division after rounding. K must preserve the
 original width at that threshold. The new case rejects a strict
 greater-than comparison there.
+
+## Completion tickets and turn clocks
+
+A refused subscription can be observed through a status handle after
+its ticket slot has already been reused. A retained ticket preimage
+needs its own reference to the cell. The cancellation test releases
+the old ticket, installs another class in its slot, then rolls both
+actions back and checks the retained handle's value and exact final
+reclaim count. Issuing the first ticket on a page also needs a
+preimage when the later status allocation fails.
+
+A separate Rust probe links the shipped schedule subject to the same
+debug libraries as Cargo's integration test. The model checks the
+Rust subject first. The K script then observes each step, including
+the proposed writes that a commit refusal discards. There are 14
+scripts and 142 steps in total. This uses the finite fixture semantics
+of model/src/fixtures.rs and model/src/protocol.rs for the seven
+cases in the core suite. The K fixture state covers the posted call,
+transport bindings, capabilities, scalar cells and revision. It does
+not supply a general implementation of exact-model.
+
+The end of the last retained splice can be edited inside a scope.
+Recording just the number of splice batches loses the length of that
+suffix. On the other hand, when an entire additional splice is
+popped, its last edit may use the last unit of the cleanup budget.
+The batch itself is still removed in that step and final reset waits
+for more budget. Rust and K agree over 28 adjacent budget values.
+
+## Geometry
+
+Three boundary mistakes were visible only with the extra probes.
+A signed-zero inset took the refusal branch because the raw word
+exceeded the positive maximum. Two parent errors could cancel in a
+test that counted refusals. A recursive call with a depth limit of
+one could exhaust either the first or the second frame with the same
+eventual fault. The new cases check signed zero, a tree with one of
+the offending parents removed, and an empty return allowance with
+one step left.
+
+Repeated line counts can overflow 64 bits before clamping. In the
+freestanding build even a guarded product led clang to emit a call
+to __multi3, unavailable there. Accumulating selected powers of two
+preserves the error and the original count. The widest line is
+updated before counting, as in the source. Normal single lines
+need one addition.
+
+The constant table, decoded layout and stack all use word offsets.
+This avoids returning a slice from an owning arena. It costs a
+second copy of offset metadata in the Rust facade. A call to an
+emitter is a yield and resume point and can terminate execution.
+Directly calling the product's driver or measurement closure is still
+limited by the function-valued field problem. The external loan
+cannot outlive a resume point.

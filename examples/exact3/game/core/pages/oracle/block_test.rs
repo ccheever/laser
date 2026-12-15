@@ -10,6 +10,8 @@ use k::*;
 #[allow(dead_code)]
 #[path = "adapter/blocks.rs"]
 mod blocks;
+#[path = "adapter/loans.rs"]
+mod page_loans;
 use blocks::Blocks;
 
 fn same<T: Data + Copy + Eq + std::fmt::Debug + 'static>(a: &Blocks<T>, b: &PagedVec<T>) {
@@ -81,6 +83,17 @@ fn trace<const N: usize>(width: u32) -> u32 {
     2 * (last + 1) + 4
 }
 fn main() {
+    // Separate cells at each nibble boundary and preserve older loans.
+    let mut loans = page_loans::Loans::default();
+    let mut held = vec![];
+    for id in (0..8).map(|i| 1u32 << (4 * i)).chain([0, u32::MAX]) {
+        held.push((id, loans.clone()));
+        assert!(loans.at(id).replace(id).is_none());
+    }
+    for (id, older) in held {
+        assert_eq!(older.get(id), None);
+        assert_eq!(loans.get(id), Some(&id));
+    }
     let count = trace::<1>(512) + trace::<33>(64);
     println!("{count} typed row edits matched across both page widths");
 }

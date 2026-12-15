@@ -1,0 +1,71 @@
+fn plan_builder_defer(edit b: PlanBuilder, edit pending: Arena[PlanText], edit targets: Arena[u64], edit saved: Arena[u8], id, row: u32, s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if b.finished or b.delayed!=pending.len or b.delayed!=targets.len: return false
+	if not plan_utf8(data: s, offset: 0, len: s.len): return false
+	let span=PlanText(offset: saved.len, len: s.len, lent: false)
+	if not plan_writer_bytes(edit dst: saved, b: s) or not pending.push(span): return false
+	if not targets.push(plan_builder_pair(first: id, second: row)): return false
+	b.delayed+=1
+	return true
+
+fn plan_builder_theme_token(edit b: PlanBuilder, edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], edit pending: Arena[PlanText], edit targets: Arena[u64], edit saved: Arena[u8], name, role, value: Slice[u8], kind: u8, data: Slice[u8], slices: Arena[PlanText]) -> u32:
+	facets no_gc, fuel
+	let key=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: name)
+	let r=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: role)
+	let empty=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: b"")
+	if key==PLAN_NONE or r==PLAN_NONE or empty==PLAN_NONE: return PLAN_NONE
+	let start=tables.at(PLAN_TABLE_THEME_SLICES).rows
+	for i in 0..<slices.len:
+		let span=slices.at(i)
+		if span.offset>data.len or span.len>data.len-span.offset: return PLAN_NONE
+		let s=data.tail(span.offset).take(span.len)
+		if not plan_builder_defer(edit b:, edit pending:, edit targets:, edit saved:, id: PLAN_TABLE_THEME_SLICES, row: start+i, s:): return PLAN_NONE
+		if plan_builder_single(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_THEME_SLICES, value: as_u64(empty))==PLAN_NONE: return PLAN_NONE
+	let id=tables.at(PLAN_TABLE_THEME).rows
+	if not plan_builder_defer(edit b:, edit pending:, edit targets:, edit saved:, id: PLAN_TABLE_THEME, row: id, s: value): return PLAN_NONE
+	let row=plan_schema_theme_pack(PlanThemeRow(name: PlanStrId(index: key), role: PlanStrId(index: r), value: PlanStrId(index: empty), kind:, slices: PlanRange(start:, len: slices.len)))
+	return plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_THEME, row: row.as_slice())
+
+fn plan_builder_theme_entry(edit b: PlanBuilder, edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], edit pending: Arena[PlanText], edit targets: Arena[u64], edit saved: Arena[u8], name, role, value: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var slices: Arena[PlanText]=arena_new(0)
+	return plan_builder_theme_token(edit b:, edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, edit pending:, edit targets:, edit saved:, name:, role:, value:, kind: 0, data: b"", slices:)
+
+// Drain the queue once, in insertion order, before checking the plan.
+fn plan_builder_flush(edit b: PlanBuilder, edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], edit pending: Arena[PlanText], edit targets: Arena[u64], edit saved: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	if b.finished or b.delayed!=pending.len or b.delayed!=targets.len: return false
+	b.finished=true
+	for i in 0..<pending.len:
+		let str_id=plan_builder_intern_owned(edit pool:, edit spans:, edit text:, edit index:, src: saved, arg: pending.at(i))
+		if str_id==PLAN_NONE: return false
+		let id=as_u32(targets.at(i))
+		let row=as_u32(targets.at(i)>>32)
+		var field: u32=0
+		if id==PLAN_TABLE_THEME: field=2
+		if not plan_builder_set(tables:, edit cells:, id:, row:, field:, value: as_u64(str_id)): return false
+	if tables.at(PLAN_TABLE_LIST_MAXIMA).rows!=0:
+		let n=tables.at(PLAN_TABLE_TYPES).rows
+		if not plan_builder_resize_maxima(edit tables:, edit cells:, edit capacity:, n:): return false
+	pending.clear()
+	targets.clear()
+	saved.clear()
+	b.delayed=0
+	return true
+
+// The caller already owns the tables and stores. These lexical loans
+// permit a read without transferring the private candidate.
+fn plan_builder_plan(header: PlanHeader, labels, text, bytes, code: Arena[u8], edit loan: PlanHeader, edit strings, edit raw, edit instructions: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not plan_codec_loan(src: bytes, edit dst: raw): return false
+	if not plan_codec_loan(src: code, edit dst: instructions): return false
+	return plan_codec_owned_text(header:, labels:, text:, edit dst: strings, edit loan:)
+
+fn plan_builder_finish(edit b: PlanBuilder, edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], edit pending: Arena[PlanText], edit targets: Arena[u64], edit saved: Arena[u8], header: PlanHeader, labels, bytes, code: Arena[u8], edit strings, edit raw, edit instructions: Slice[u8], edit scratch: Slice[u32]) -> PlanError:
+	facets no_gc, fuel
+	if b.finished: return plan_error(tag: PLAN_INVALID, x: 0, y: 0)
+	if not plan_builder_flush(edit b:, edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, edit pending:, edit targets:, edit saved:): return plan_error(tag: PLAN_CAPACITY, x: 0, y: 0)
+	var loan=plan_codec_empty_header()
+	if not plan_builder_plan(header:, labels:, text:, bytes:, code:, edit loan:, edit strings:, edit raw:, edit instructions:):
+		return plan_error(tag: PLAN_CAPACITY, x: 0, y: 0)
+	return plan_validate_admitted(header: loan, tables:, cells:, data: b"", spans:, text: strings.take(text.len+labels.len), bytes: raw.take(bytes.len), code: instructions.take(code.len), admitted: plan_schema_all_mask(), edit scratch:)

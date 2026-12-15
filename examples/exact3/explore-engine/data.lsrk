@@ -18,7 +18,10 @@ const EE_KNOWN: Slice[u8]=b"# Runner findings and recovery gaps (LLP 1172.005 E1
 @export_abi
 pub fn ee_catalogue(row, field: u32, edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	let result=ee_findings(s: EE_KNOWN, row:, field:, edit dst:)
+	// Only this immutable literal has a statically sized workspace.
+	var events: FixedArray[u32, 5538]=fixed_new()
+	var text: FixedArray[u8, 424]=fixed_new()
+	let result=ee_findings(s: EE_KNOWN, row:, field:, edit dst:, edit events: events.as_mut_slice(), edit text: text.as_mut_slice())
 	if result==4294967294:
 		if field==0: return ee_copy(edit dst:, text: b"stream-skips-sequence")
 		if field==1: return ee_copy(edit dst:, text: b"discard")

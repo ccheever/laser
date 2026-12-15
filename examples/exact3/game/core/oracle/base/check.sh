@@ -48,6 +48,7 @@ done
 build_native
 ./oracle > native.txt
 cmp reference.txt native.txt
+bash "$g/oracle/base/generated.sh" "$out"
 bash "$g/oracle/adapter/test.sh" "$out"
 "$LASER" build gc.lsrk --lean --release --target=wasm32 -o gc.wasm
 node "$g/oracle/base/wasm.mjs" | tee wasm.log

@@ -1,0 +1,42 @@
+@export_abi
+pub fn gc_emission_replay(tape: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var memory: FixedArray[u8, 128]=fixed_new()
+	let text=memory.as_mut_slice()
+	var cursor: u32=0
+	var messages: u32=0
+	var cues: u32=0
+	while cursor<tape.len-8:
+		let err=cursor+1
+		let event=as_u32(tape[cursor])
+		let frozen=tape[cursor+1]!=0
+		let known=tape[cursor+2]!=0
+		let size=as_u32(tape[cursor+3])
+		let expected=as_u32(tape[cursor+4])
+		cursor+=5
+		let name=tape.tail(cursor).take(size)
+		cursor+=size
+		var issue=gc_world_emission(event:, declaration: 0, frozen:, edit text:)
+		if (issue.action==1)!=(event==1 and not frozen): return err
+		if issue.action==1:
+			var code: u32=1
+			if known: code=2
+			issue=gc_world_emission(event:, declaration: code, frozen:, edit text:)
+		if expected==0:
+			if issue.action!=event+2 or issue.split!=0 or issue.written!=0: return err
+			if issue.action==2: messages+=1
+			if issue.action==3: cues+=1
+		else:
+			if issue.action!=5 and issue.action!=6: return err
+			let n=issue.written
+			let split=issue.split
+			if n>128 or split>n: return err
+			let at=cursor+split
+			if not tape.eq_at(cursor, text.take(split)): return err
+			if issue.action==6:
+				if n+size!=expected or not tape.eq_at(at, name): return err
+				if not tape.eq_at(at+size, text.tail(split).take(n-split)): return err
+			else if n!=expected or split!=n: return err
+			cursor+=expected
+	if messages!=tape.read_u32_le(cursor) or cues!=tape.read_u32_le(cursor+4): return cursor+1
+	return 0

@@ -5,10 +5,14 @@ root=Path.cwd()
 env=os.environ
 target=Path(env['CARGO_TARGET_DIR']).resolve()
 target.mkdir(exist_ok=True,parents=True)
-tree=Path(env['RUST_TREE']).resolve()
+tree=Path(env['RUST_TREE']).resolve() if 'RUST_TREE' in env else None
+env['CARGO_TARGET_DIR']=str(target)
 work=target/'local-server'
 work.mkdir(exist_ok=True)
-laser=env['LASER']
+laser=shutil.which(env['LASER'])
+assert laser
+if sys.argv[1:2]!=['probe']:
+    print('results',work,flush=True)
 commands=[]
 def run(*args,cwd=None,fail=False):
     if cwd is None: cwd=work
@@ -31,6 +35,16 @@ def mirror():
             stage.rename(dst)
     return dst
 pkg='exact-pkg-local-server'
+def limits():
+    dest=mirror()
+    ex=dest/'modules/packages/local-server/examples'
+    shutil.copyfile(root/'oracle/limits.rs',ex/'limits.rs')
+    run('cargo','build','--locked','--offline','-p',pkg,'--example','limits',cwd=dest)
+    log=run(target/'debug/examples/limits')
+    lines=[x for x in log.splitlines() if x.startswith('ls_check_reducer(')]
+    assert lines and any('tag: 4,' in x for x in lines) and any('tag: 5,' in x for x in lines),log
+    return ''.join(x+'\n' for x in lines)
+
 def harvest():
     dest=mirror()
     base=dest/'modules/packages/local-server'
@@ -42,9 +56,13 @@ def harvest():
         if copy.read_bytes()!=f.read_bytes():
             shutil.copyfile(f,copy)
     (base/'examples').mkdir(exist_ok=True)
+    wake=(base/'src/wake.rs').read_text()
     cb=(base/'src/callback.rs').read_text()
     lib=(base/'src/lib.rs').read_text()
+    guard=lib.split("for (k, v) in headers {",1)[1].split("if ",1)[1].split("\n            {",1)[0]
     (base/'examples/private.inc').write_text('\n'.join([
+        'pub fn bad_header(k: &str, v: &str) -> bool { '+guard+' }',
+        wake[wake.index('fn ready('):wake.index('#[cfg(all(test,')],
         cb[cb.index('struct CallbackRule'):cb.index('/// Real threaded')],
         cb[cb.index('type Refusal'):cb.index('/// True for')],
         cb[cb.index('fn constant_time_eq'):cb.index('fn percent_decode')],
@@ -52,16 +70,16 @@ def harvest():
     shutil.copyfile(root/'oracle/common.inc.rs',base/'examples/common.inc')
     shutil.copyfile(root/'oracle/main.rs',base/'examples/harvest.rs')
     run('cargo','build','--locked','--offline','-p',pkg,'--example','harvest',cwd=dest)
-    return run(target/'debug/examples/harvest')
+    return run(target/'debug/examples/harvest')+limits()
 def generate():
     dest=mirror()
     ex=dest/'modules/packages/local-server/examples'
     shutil.copyfile(root/'oracle/generate.rs',ex/'generate.rs')
     env['K_BINDINGS']=str(work/'abi/local.rs')
     run('cargo','rustc','--offline','--locked','-p',pkg,'--example','generate','--','-C','opt-level=3','-L',work,'-lstatic=local',cwd=dest)
-    count=int(run(target/'debug/examples/generate'))
+    count,reverse=map(int,run(target/'debug/examples/generate').split())
     assert count>=1_000_000
-    return count
+    return count,reverse
 exec((root/'oracle/integration.py').read_text())
 exec((root/'oracle/swift.py').read_text())
 if sys.argv[1:]==['swift']:
@@ -74,6 +92,16 @@ if sys.argv[1:]==['harvest']:
     (work/'answers').write_text(harvest())
     sys.exit()
 
+def snapshots():
+    latest=max((root.parents[2]/'base/snapshot').glob('[0-9][0-9][0-9]'))
+    copies={}
+    for f in sorted((root/'vendor/base').glob('*.lsrk')):
+        assert f.read_bytes()==(latest/f.name).read_bytes(),f
+        print('base',latest.name,f.name,flush=True)
+        copies[f.name]=latest.name
+    assert copies
+    return copies
+
 def source():
     files=[root/'vendor/base'/f'{s}.lsrk' for s in ('radix','ascii','text','codec')]
     admit=(root/'vendor/doubles/session.lsrk').read_text().split('@export_abi')[1].replace('  ','\t')
@@ -81,6 +109,8 @@ def source():
     return admit+'\n'+'\n'.join(re.sub(r'^from .* import .*$', '', f.read_text(), flags=re.M) for f in files)
 def build():
     src=source()
+    names=re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)',src,re.M)
+    assert len(names)==len(set(names)),'duplicate symbol'
     (work/'local.lsrk').write_text(src)
     log=run(laser,'build','local.lsrk','--release','--lean','--emit-abi','abi','--static-lib','liblocal.a')
     a,b=map(int,re.search(r'(\d+)/(\d+) CheckIr',log).groups())
@@ -112,9 +142,10 @@ if sys.argv[1:2]==['probe']:
         print(wasm(slice_program(joined,sys.argv[2]) if len(sys.argv)>2 else joined))
     sys.exit()
 if sys.argv[1:2]==['scan']:
-    print(scan(sys.argv[2:] or sorted(p.name for p in root.glob('*.lsrk'))))
+    sample_all(sys.argv[2:] or sorted(p.name for p in root.glob('*.lsrk')))
     sys.exit()
 if sys.argv[1:]==['build']:
+    snapshots()
     print(build())
     sys.exit()
 if sys.argv[1:]==['replay']:
@@ -125,6 +156,7 @@ if sys.argv[1:]==['replay']:
 
 evidence=dict(rust=env['EXACT3_PIN'],laser=env['K_PIN'],rustc=run('rustc','--version').strip(),
               host=platform.platform(),commands=commands)
+evidence['base']=snapshots()
 evidence['rung1']=build()
 if sys.argv[1:]==['bench']:
     exec((root/'oracle/bench.py').read_text())
@@ -134,20 +166,30 @@ if sys.argv[1:] not in ([],['collect']):
     sys.exit('usage: ./check.sh [bench|build|replay|probe|scan|collect]')
 assert evidence['rustc'].split()[1]==(tree/'rust-toolchain.toml').read_text().split('channel')[1].split('"')[1]
 evidence['binary_sha256']=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
-answers=harvest()
-assert answers==(root/'oracle/vectors.txt').read_text(),'Rust answers changed'
-total=replay(answers)
-private=total-len(answers.splitlines())
-assert private>0
-portable=wasm(program(answers))
-assert portable==total
-evidence['rung2']=dict(vectors=total-private,private=private,
-    arms=['O3','ASan/UBSan','Pilot'],wasm=portable,generated_iterations=generate())
-evidence['rung3']=integrate()
-evidence['dependent_hourly']=swift_check()
-evidence['rung2']['mutated_port_failures']=replay(answers,True)
+# Keep kmutate isolated from the reference and the Cargo overlay.
+sampler=None
+if not sys.argv[1:]:
+    sampler=subprocess.Popen(['./check.sh','scan'],cwd=root)
+try:
+    answers=harvest()
+    assert answers==(root/'oracle/vectors.txt').read_text(),'Rust answers changed'
+    total=replay(answers)
+    private=total-len(answers.splitlines())
+    assert private>0
+    portable=wasm(program(answers))
+    assert portable==total
+    count,reverse=generate()
+    evidence['rung2']=dict(vectors=total-private,private=private,
+        arms=['O3','ASan/UBSan','Pilot'],wasm=portable,generated_iterations=count,reverse_query_pairs=reverse)
+    evidence['rung3']=integrate()
+    evidence['dependent_hourly']=swift_check()
+    evidence['rung2']['mutated_port_failures']=replay(answers,True)
+finally:
+    if sampler:
+        assert sampler.wait()==0,'mutation campaign failed'
 files=sorted(p.name for p in root.glob('*.lsrk'))
-evidence['rung2']['mutations']=scan(files,collect=sys.argv[1:]==['collect'])
-evidence['rung2']['scan_mode']='separate scan commands' if sys.argv[1:] else 'in process'
-(root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+evidence['rung2']['mutations']=scan(files,collect=True)
+write_samples(files)
+evidence['rung2']['scan_mode']='separate scan commands' if sys.argv[1:] else 'check.sh scan'
+(work/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 print('checks passed',total,'three-arm and wasm cases',flush=True)

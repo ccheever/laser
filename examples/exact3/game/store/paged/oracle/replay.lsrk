@@ -1,0 +1,78 @@
+fn gs_replay_pagetext(data: Slice[u8]) -> bool:
+	var tokens: FixedArray[u32, 13]=fixed_new()
+	let n=data.len/28
+	for i in 0..<n:
+		let at=i*28
+		let keyed=data.read_u32_le(at)!=0
+		let present=data.read_u32_le(at+4)!=0
+		let count=gs_paged_display(keyed:, present:, edit tokens: tokens.as_mut_slice())
+		var size: u32=0
+		for j in 0..<count:
+			var token=tokens[j]
+			if token==256:
+				if not keyed or data[at+12+size]!=52: return false
+				size+=1
+				token=50
+			else if token==257:
+				if not present: return false
+				token=55
+			if as_u32(data[at+12+size])!=token: return false
+			size+=1
+		if size!=data.read_u32_le(at+8): return false
+	return true
+
+fn gs_replay_pagebytes(data: Slice[u8]) -> bool:
+	let empty=data.take(0)
+	if not gs_paged_different(a: empty, b: empty, left: true, right: false): return false
+	if gs_paged_different(a: empty, b: empty, left: true, right: true): return false
+	if not gs_paged_different(a: empty, b: data.take(1), left: true, right: true): return false
+	if not gs_paged_different(a: data.take(1), b: empty, left: true, right: true): return false
+	let n=data.len/12
+	for i in 0..<n:
+		let at=i*12
+		let changed=gs_paged_different(a: data.tail(at).take(4), b: data.tail(at+4).take(4), left: true, right: true)
+		if changed!=(data.read_u32_le(at+8)!=0): return false
+	return true
+
+fn gs_replay_pagewalk(data: Slice[u8]) -> bool:
+	if gs_paged_visit(shared: true, scan: true, base: 0, length: 1, rows: 64, a: 0, b: 0)!=1: return false
+	if gs_paged_visit(shared: false, scan: false, base: 0, length: 1, rows: 0, a: 32, b: 1)!=32: return false
+	if gs_paged_visit(shared: false, scan: false, base: 0, length: 1, rows: 0, a: 1, b: 32)!=32: return false
+	if gs_paged_visit(shared: false, scan: false, base: 10, length: 9, rows: 64, a: 0, b: 0)!=0: return false
+	let n=data.len/20
+	for i in 0..<n:
+		let p=i*20
+		let size=data.read_u32_le(p)
+		let op=data.read_u32_le(p+4)
+		var length=size
+		if op==3: length+=1
+		var probes: u32=0
+		var first=GS_NONE
+		var count: u32=0
+		let a=(size+511)/512
+		let b=(length+511)/512
+		let pages=gs_paged_visit(shared: false, scan: false, base: 0, length:, rows: 0, a:, b:)
+		for page in 0..<pages:
+			let base=page*512
+			let shared=op==0 or (op>=2 and page+1!=pages)
+			let rows=gs_paged_visit(shared:, scan: false, base:, length:, rows: 512, a: 0, b: 0)
+			if rows==GS_NONE: continue
+			probes+=rows
+			for j in 0..<rows:
+				let k=base+j
+				var x: FixedArray[u8, 4]=fixed_new()
+				var y: FixedArray[u8, 4]=fixed_new()
+				var right=k
+				if k+1==length and op==2: right=GS_NONE
+				for byte in 0..<4:
+					x[byte]=as_u8(k>>(byte*8))
+					y[byte]=as_u8(right>>(byte*8))
+				var used: u32=4
+				if k>=size: used=0
+				let changed=gs_paged_different(a: x.as_slice().take(used), b: y.as_slice(), left: k<size, right: true)
+				if changed:
+					if first==GS_NONE: first=k
+					count+=1
+		if probes!=data.read_u32_le(p+8): return false
+		if first!=data.read_u32_le(p+12) or count!=data.read_u32_le(p+16): return false
+	return true

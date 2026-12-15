@@ -7,7 +7,8 @@ fi
 set -u
 cd "$(dirname "$0")"
 export CARGO_NET_OFFLINE=true
-export TMPDIR="${CARGO_TARGET_DIR:?}/layout-corpus-inline"
+# Parallel checks of immutable commits must not share generated bindings.
+export TMPDIR="${CARGO_TARGET_DIR:?}/layout-corpus${LC_GATE_SLOT:+-slot-${LC_GATE_SLOT}}-inline"
 mkdir -p "$TMPDIR"
 ulimit -c 0
 exec python3 -B oracle/run.py "$@"

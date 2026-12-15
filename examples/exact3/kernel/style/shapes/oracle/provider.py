@@ -7,7 +7,7 @@ def providers(source):
     roots="SvgPoint svg_parse_d svg_find svg_store svg_simple base_m_f_powf"
     from pathlib import Path
     import runpy
-    for name in ('colors','svg'):
+    for name in ('colors','svg','gradients'):
         path=Path(__file__).resolve().parents[2]/name/'oracle/inputs.py'
         if path.exists():
             add=runpy.run_path(str(path))

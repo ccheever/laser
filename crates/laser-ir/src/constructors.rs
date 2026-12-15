@@ -46,7 +46,13 @@ impl FnElab<'_, '_> {
         }
         let mut fields = Vec::with_capacity(args.len());
         for (arg, (name, fty)) in args.iter().zip(&expected) {
+            if self.elab.k_imports && variant.is_some() && arg.mode.is_some() {
+                self.elab
+                    .err("LSR0105", arg.span, "pass the payload by value", None);
+            }
+            let boundary = out.len();
             let value = self.lower_expr_to_pure(&arg.value, Some(*fty), out);
+            self.sequence_before(&mut fields, boundary, out);
             let take = self.elab.type_defs().ownership(*fty) != OwnershipKind::Copy;
             if take && arg.mode != Some(ParamMode::Move) {
                 self.elab.err(

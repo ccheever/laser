@@ -8,7 +8,7 @@ type Path = [u32; 40];
 pub(crate) struct Index<K: Copy + Ord> {
     pool: Rc<RefCell<Vec<u64>>>,
     root: u64,
-    keys: Rc<Vec<Result<K, u32>>>,
+    keys: crate::page_loans::Loans<Result<K, u32>>,
     pub work: Work,
 }
 
@@ -50,12 +50,16 @@ impl<K: Copy + Ord> Index<K> {
         Self {
             pool: Rc::new(RefCell::new(pool)),
             root,
-            keys: Rc::default(),
+            keys: Default::default(),
             work: Work::default(),
         }
     }
     fn key(&self, id: u64) -> &K {
-        self.keys[id as usize].as_ref().unwrap()
+        self.keys
+            .get(id.try_into().unwrap())
+            .unwrap()
+            .as_ref()
+            .unwrap()
     }
     pub fn len(&self) -> usize {
         gc_paged_map_len(&self.pool.borrow(), self.root).unwrap() as usize
@@ -107,18 +111,15 @@ impl<K: Copy + Ord> Index<K> {
         self.work.add(Count::PagesCopied, r.copies as u64);
         self.work.add(Count::RowsWritten, r.written as u64);
         if r.written != 0 && op != 2 {
-            let keys = Rc::make_mut(&mut self.keys);
             if op == 0 {
-                let next = keys.get(id as usize).map_or(0, |cell| cell.err().unwrap());
+                let cell = self.keys.at(id);
+                let next = cell.map_or(0, |old| old.err().unwrap());
                 gc_pages_bind(&mut pool, self.root, false, id, next).unwrap();
-                if id as usize == keys.len() {
-                    keys.push(Ok(key.unwrap()));
-                } else {
-                    keys[id as usize] = Ok(key.unwrap());
-                }
+                *cell = Some(Ok(key.unwrap()));
             } else {
-                keys[r.key as usize] =
-                    Err(gc_pages_bind(&mut pool, self.root, true, r.key as u32, 0).unwrap());
+                let id = r.key.try_into().unwrap();
+                let link = gc_pages_bind(&mut pool, self.root, true, id, 0).unwrap();
+                *self.keys.at(id) = Some(Err(link));
             }
         }
         old

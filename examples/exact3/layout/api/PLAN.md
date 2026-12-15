@@ -13,7 +13,7 @@ Keep evidence separate until an integrated run can demonstrate the handoffs.
 [GROUPS.tsv](GROUPS.tsv) is the launcher's exact ownership list. The lead
 has taken pages and lib into core. The first three files are complete. Pages
 and collections are the next producer because nine groups directly use
-their storage. The existing vendored layout/unit and base snapshot 002 table are included once. Lists
+their storage. The existing vendored layout/unit and base snapshot 006 table are included once. Lists
 also owns space interning, and txn includes the product fixtures. This
 keeps all 12 assignments between 987 and 4,851 Rust lines. The other
 11 groups can start from the frozen contracts. The dependencies below
@@ -172,6 +172,9 @@ The initial shared.lsrk is frozen at 3f127761. Only the lead may amend it. Put
 private implementation and test types inside their own group. All exchange
 records and sums are in shared.lsrk. Start with this file once, followed by
 vendor/layout/unit/lib.lsrk and vendor/base/table.lsrk once each and the group sources in the order above.
+Read these sources through oracle/run.py's source function. The lead
+uses core/product.lsrk for lu_product until the unit snapshot supports
+the LLVM 22 Wasm backend. Keep the published file byte-for-byte intact.
 A group must never modify or duplicate another group's sources. The lead runs
 the combined check. Use the same seven columns as the root CSV. The
 coordinator takes the strongest claim for each path from all CSVs.

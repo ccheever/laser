@@ -1,0 +1,20 @@
+identity: true	identity: false
+e==65965	e==65964
+status==400 or status==401	status==400 or status==402
+if not oa_bearer(a)	if oa_bearer(a)
+port>65535	port>=65535
+if role==7: return sec_name	if role==6: return sec_name
+r[2]>1: return false	r[2]>=0: return false
+if oa_len(code)==0: return OA_InvalidCallback	if false: return OA_InvalidCallback
+if m[6]==0 and m[7]==0 and m[54]==0	if m[6]==0 or m[7]==0 and m[54]==0
+if oa_len(x)<=65	if oa_len(x)<65
+if not gr_ci(a: dst.tail(n).take(len),b: b"Bearer"): return false	if not gr_ci(a: dst.tail(n).take(len),b: b"Bearer"): return true
+if pc==83:	if pc!=83:
+if standing!=0: return oa_finished	if standing==0: return oa_finished
+if m[14]==2:	if m[14]!=2:
+if port==standard: return p	if port!=standard: return p
+t[OA_SECRET]=t[55]	t[OA_SECRET]=t[59]
+if delay<1000:	if delay<=1000:
+b"http://127.0.0.1"	b"http://127.0.0.2"
+m[39]=as_u64(1)	m[39]=as_u64(6)
+if op==9 and i==OA_FORM:	if op>=9 and i==OA_FORM:

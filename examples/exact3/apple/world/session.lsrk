@@ -1,0 +1,69 @@
+// Native driver supplies the mount completion and executes effects in
+// returned order. 1 ready, 2 refuse, 3 report terminal, 4 wake, 5 run,
+// 6 ended, 7 create reaper, 8 join, 9 finish, 10 unmount.
+@export_abi
+pub fn aw_run(completion: u32, wants: bool, edit actions: Slice[u8]) -> u32:
+	facets fuel
+	if actions.len<3: return 0
+	if completion==1:
+		if wants: return aw_put(edit dst: actions, pos: 0, data: b"\x01\x04\x05")
+		return aw_put(edit dst: actions, pos: 0, data: b"\x01\x05")
+	if completion==2: return aw_put(edit dst: actions, pos: 0, data: b"\x02\x03\x04")
+	if completion==3: return aw_put(edit dst: actions, pos: 0, data: b"\x03")
+	if completion==4: return aw_put(edit dst: actions, pos: 0, data: b"\x02\x03")
+	if completion==5: return aw_put(edit dst: actions, pos: 0, data: b"\x06\x04")
+	if completion==6: return aw_put(edit dst: actions, pos: 0, data: b"\x0a\x07")
+	if completion==7: return aw_put(edit dst: actions, pos: 0, data: b"\x0a\x08")
+	if completion==8: return aw_put(edit dst: actions, pos: 0, data: b"\x08\x09")
+	return 0
+
+// Store requests follow publication and refusal wakes. A failed write
+// produces a second refusal and wake, even for an already stored aside.
+@export_abi
+pub fn aw_save_actions(aside, store, failed: bool, edit actions: Slice[u8]) -> u32:
+	facets fuel
+	if actions.len<4: return 0
+	if failed: return aw_put(edit dst: actions, pos: 0, data: b"\x03\x04")
+	if aside:
+		if store: return aw_put(edit dst: actions, pos: 0, data: b"\x02\x03\x04\x06")
+		return aw_put(edit dst: actions, pos: 0, data: b"\x02\x03\x04")
+	if store: return aw_put(edit dst: actions, pos: 0, data: b"\x01\x05")
+	return aw_put(edit dst: actions, pos: 0, data: b"\x01")
+
+@export_abi
+pub fn aw_mount_match(name, registered: Slice[u8]) -> bool:
+	facets fuel
+	return gh_eq(a: name, b: registered)
+
+@export_abi
+pub fn aw_window(layer, apple, main_thread: bool) -> u32:
+	if not layer: return 0
+	if not apple: return 1
+	if not main_thread: return 2
+	return 3
+
+@export_abi
+pub fn aw_ready(live, destination, ready: bool) -> bool:
+	return live and destination and ready
+
+@export_abi
+pub fn aw_take(destination: bool, capacity: u64) -> bool:
+	return destination and capacity!=0
+
+@export_abi
+pub fn aw_step_needed(ticks: u64) -> bool:
+	return ticks!=0
+
+@export_abi
+pub fn aw_edge(phase: u8) -> u32:
+	if phase==0: return 1
+	if phase==1: return 2
+	return 3
+
+@export_abi
+pub fn aw_contact(slot, phase: u8, x, y, timestamp: f64) -> bool:
+	if slot>1 or phase>3: return false
+	return aw_finite(x) and aw_finite(y) and aw_finite(timestamp)
+
+fn aw_finite(x: f64) -> bool:
+	return (f64_to_bits(x)&0x7ff0000000000000)!=0x7ff0000000000000

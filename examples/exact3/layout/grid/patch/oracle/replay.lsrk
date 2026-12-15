@@ -1,0 +1,167 @@
+@export_abi
+fn gd_patch_replay(bytes: Slice[u8]) -> u32:
+	facets fuel
+	if bytes.len<24: return 0
+	let op=bytes.read_u32_le(0)
+	let n=bytes.read_u32_le(8)
+	let m=bytes.read_u32_le(16)
+	if n>512 or m>256 or bytes.len!=24+8*(n+m): return 0
+	var input: FixedArray[i64,512]=fixed_new()
+	var result: FixedArray[i64,256]=fixed_new()
+	for i in 0..<n: input[i]=as_i64(bytes.read_u64_le(24+8*i))
+	let a=input.as_slice().take(n)
+	if op==1:
+		let success=gd_patch_place(a:,edit dst: result.as_mut_slice())
+		result[0]=as_i64(success)
+	else if op==2: result[0]=as_i64(gd_patch_contains(a))
+	else if op==3: result[0]=as_i64(gd_patch_eligible(a))
+	else if op==4: result[0]=gd_patch_recover(a)
+	else if op==5:
+		if gd_patch_area(first: a[0],last: a[1],base: a[2],start: a[3],edit dst: result.as_mut_slice())!=1: return 0
+	else if op==6: result[0]=as_i64(gd_patch_measure(height: as_i32(a[0]),first: as_i32(a[1]),last: as_i32(a[2])))
+	else: return 0
+	for i in 0..<m:
+		if result[i]!=as_i64(bytes.read_u64_le(24+8*(n+i))): return 0
+	return 1
+
+pub fn test_gd_patch_place_guards() -> bool:
+	facets fuel
+	var a: FixedArray[i64,13]=fixed_new()
+	var dst: FixedArray[i64,38]=fixed_new()
+	if gd_patch_place(a: a.as_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	a[0]=33
+	if gd_patch_place(a: a.as_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	a[0]=1
+	if gd_patch_place(a: a.as_slice().take(1),edit dst: dst.as_mut_slice())!=0: return false
+	if gd_patch_place(a: a.as_slice().take(12),edit dst: dst.as_mut_slice())!=0: return false
+	var short: FixedArray[i64,37]=fixed_new()
+	if gd_patch_place(a: a.as_slice(),edit dst: short.as_mut_slice())!=0: return false
+	return gd_patch_place(a: a.as_slice(),edit dst: dst.as_mut_slice())==1
+
+pub fn test_gd_patch_reuse() -> bool:
+	facets fuel
+	var a: FixedArray[i64,16]=fixed_new()
+	a[2]=1
+	for i in 5..<16: a[i]=1
+	if gd_patch_finalize(a.as_slice())!=1: return false
+	for i in 5..<13:
+		if i!=9:
+			a[i]=0
+			if gd_patch_finalize(a.as_slice())!=2: return false
+			a[i]=1
+	a[9]=0
+	a[11]=0
+	if gd_patch_finalize(a.as_slice())!=1: return false
+	a[1]=1
+	if gd_patch_finalize(a.as_slice())!=3: return false
+	a[4]=1
+	if gd_patch_finalize(a.as_slice())!=0: return false
+	a[1]=0
+	a[4]=0
+	a[5]=0
+	a[3]=1
+	if gd_patch_finalize(a.as_slice())!=3: return false
+	a[0]=3
+	a[13]=0
+	if gd_patch_finalize(a.as_slice())!=4: return false
+	a[0]=4
+	if gd_patch_finalize(a.as_slice())!=0: return false
+	a[13]=1
+	if gd_patch_finalize(a.as_slice())!=8: return false
+	a[14]=0
+	if gd_patch_finalize(a.as_slice())!=0: return false
+	a[14]=1
+	a[15]=0
+	if gd_patch_finalize(a.as_slice())!=0: return false
+	a[1]=1
+	if gd_patch_finalize(a.as_slice())!=8: return false
+	for op in 5..<7:
+		a[0]=0
+		a[2]=as_i64(op)-3
+		if gd_patch_finalize(a.as_slice())!=op: return false
+		a[0]=as_i64(op)
+		a[1]=1
+		if gd_patch_finalize(a.as_slice())!=8: return false
+		a[1]=0
+		a[15]=1
+		a[3]=1
+		if gd_patch_finalize(a.as_slice())!=7: return false
+		a[3]=0
+		if gd_patch_finalize(a.as_slice())!=2: return false
+		a[0]=2
+		a[13]=0
+		if gd_patch_finalize(a.as_slice())!=7: return false
+		a[13]=1
+		if gd_patch_finalize(a.as_slice())!=8: return false
+	return true
+
+pub fn test_gd_patch_obs() -> bool:
+	facets fuel
+	var a: FixedArray[u32,2]=fixed_new()
+	a[1]=1
+	if gd_patch_observe(recording: 0,reused: 0,row_auto: 0,fixed_x: 1,fixed_y: 0,cols: a.as_slice())!=0: return false
+	if gd_patch_observe(recording: 1,reused: 1,row_auto: 0,fixed_x: 1,fixed_y: 0,cols: a.as_slice())!=0: return false
+	if gd_patch_observe(recording: 1,reused: 0,row_auto: 0,fixed_x: 1,fixed_y: 0,cols: a.as_slice())!=2: return false
+	if gd_patch_observe(recording: 1,reused: 0,row_auto: 1,fixed_x: 0,fixed_y: 1,cols: a.as_slice())!=2: return false
+	if gd_patch_observe(recording: 1,reused: 0,row_auto: 1,fixed_x: 0,fixed_y: 0,cols: a.as_slice())!=1: return false
+	if gd_patch_solver(LA_DISPLAY_FLEX)!=2 or gd_patch_solver(LA_DISPLAY_GRID)!=3: return false
+	if gd_patch_solver(LA_DISPLAY_GRID_LANES)!=3 or gd_patch_solver(LA_DISPLAY_BLOCK)!=1: return false
+	if gd_patch_relative(position: LA_POSITION_RELATIVE,auto_inset: 0)!=1: return false
+	if gd_patch_relative(position: LA_POSITION_STATIC,auto_inset: 0)!=0: return false
+	if gd_patch_offset(origin: 2147483650,delta: -1)!=2147483646: return false
+	return gd_patch_y(old: -2147483648,zero: 2147483647)==-4294967295
+
+pub fn test_gd_patch_reject_item() -> bool:
+	facets fuel
+	var a: FixedArray[i64,24]=fixed_new()
+	a[0]=as_i64(LA_DISPLAY_GRID)
+	a[1]=as_i64(LA_POSITION_STATIC)
+	a[3]=1
+	if gd_patch_eligible(a.as_slice())!=3: return false
+	for i in 22..<24:
+		a[i]=as_i64(LA_ALIGN_SELF_BASELINE)
+		if gd_patch_eligible(a.as_slice())!=0: return false
+		a[i]=as_i64(LA_ALIGN_SELF_LAST_BASELINE)
+		if gd_patch_eligible(a.as_slice())!=0: return false
+		a[i]=0
+	a[21]=1
+	if gd_patch_eligible(a.as_slice())!=0: return false
+	a[21]=0
+	a[0]=as_i64(LA_DISPLAY_INLINE_GRID_LANES)
+	if gd_patch_eligible(a.as_slice())!=0: return false
+	a[0]=as_i64(LA_DISPLAY_BLOCK)
+	a[8]=1
+	a[11]=1
+	a[20]=1
+	return gd_patch_eligible(a.as_slice())==2
+
+pub fn test_gd_patch_missing_edges() -> bool:
+	facets fuel
+	var a: FixedArray[i64,24]=fixed_new()
+	a[7]=1
+	a[8]=1
+	a[13]=1
+	a[14]=42
+	a[15]=as_i64(LA_ALIGN_SELF_STRETCH)
+	a[18]=1
+	a[19]=1
+	a[20]=1
+	a[22]=1
+	a[23]=41
+	if gd_patch_recover(a.as_slice())!=42: return false
+	for i in 0..<24:
+		if i==13 or i==22 or i==18 or i==19 or i==20 or i==7 or i==8:
+			a[i]=0
+			if gd_patch_recover(a.as_slice())!=GD_PATCH_UNKNOWN: return false
+			a[i]=1
+	a[23]=42
+	if gd_patch_recover(a.as_slice())!=GD_PATCH_UNKNOWN: return false
+	a[0]=99
+	a[13]=1
+	a[14]=1
+	a[15]=1
+	if gd_patch_finalize(a.as_slice().take(16))!=0: return false
+	for i in 1..<8:
+		a[0]=as_i64(i)
+		if i!=5 and i!=6 and gd_patch_finalize(a.as_slice().take(16))!=8: return false
+	return true

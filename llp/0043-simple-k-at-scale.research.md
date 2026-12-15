@@ -1,0 +1,485 @@
+# LLP 0043 — Keeping K simple at application scale
+
+**Type:** Research
+**Status:** Draft
+**Systems:** Language, Compiler, Verification, Pilot, Sunfish, Interop, Exact3
+**Author:** Codex
+**Date:** 2026-12-15
+**Related:** LLP 0034, LLP 0037, LLP 0039, LLP 0040, LLP 0041
+
+## Question
+
+[confirmed] On 2026-12-15 Charlie Cheever asked for research on a
+side conversation about K's promise and the maturity of its compiler,
+followed by independent brainstorming, reviewed sub-RFCs, experiments
+and an assessment of each. The side conversation is a set of hypotheses.
+It is not a ratified design or a measurement of author preference.
+
+[inferred] Can ordinary K stay readable as an application grows,
+without asking programmers to predict how the compiler creates
+temporaries, chooses layouts or finds a proof? Test the smallest
+change on a real port and its callers. Preserve explicit mutation,
+lexical loans, bounded storage and visible failure. A change that moves
+complexity into a fragile or slow compiler can still lose.
+
+[observed] The [earlier authoring study](0037-writing-k.research.md),
+[verification study](0039-verifying-k.research.md) and
+[pre-port repairs](0041-before-parallel-ports.research.md) cover
+individual mechanisms. This study considers their interaction with
+program size, reuse and independent checks of compiler semantics.
+[The coordinator's snapshot](https://github.com/ccheever/laser/blob/57ddbe47cd85200857e4d45ff40807dd085f1951/llp/0042-parallel-exact3-port.research.md)
+counts 309 Rust crates across three workspaces, with a dependency
+depth of 14. The pinned reference is Exact3 fa6a2bcc0. These are
+compiler trials. The coordinator owns the integrated port and its pin.
+
+## Findings
+
+[observed] From port/exact3 at 57ddbe47c, take the .lsrk files under
+examples/exact3/layout and game/{math,render-core,audio,spatial,tiles,
+mesh,input,scene}. Of 936 files, 446 have a vendor path component.
+Excluding components vendor, oracle, repro, tests and test leaves
+311 files and 45,999 physical lines. This is a selected sample.
+It includes generated declarations and may include other test files.
+Counts below are source spellings. The [feedback report](https://github.com/ccheever/laser/blob/57ddbe47cd85200857e4d45ff40807dd085f1951/examples/exact3/feedback/COMPILER-REQUESTS.md)
+counts overlapping lanes against earlier pins. A reported issue may
+already be partially fixed.
+
+| Pressure | Evidence | Question for the trial |
+| --- | --- | --- |
+| Composition | 35 lanes in request 10. Only 14 sample files have a line starting with a quoted from import. Five check.sh scripts concatenate K files. | Can ordinary declarations replace stitching while keeping changes local and cross-target errors reproducible? |
+| Reuse | Nine lanes in request 16. Of 2,508 slice mentions, u64, u32 and u8 account for 2,381. | Can one algorithm work over a closed set of concrete types with predictable build cost, symbols and failure behavior? |
+| Nested data | Requests 18, 12 and 22. 616 record declarations, 198 FixedArray and 569 Arena mentions. | Can a field update or storage loan avoid wholesale copies without hiding the owner or leaving a stale alias? |
+| Proof stability | 31 lanes in request 11. The [operand-order repair](0041-before-parallel-ports.research.md#operand-order) initially changed an existing 69/69 to 68/69. | Can equivalent checked spellings preserve both the first failure and the proof, even near the 32-variable limit? |
+| Authoring | Requests 20, 23 and 31. 57 unit signatures. 156 bindings call a matching name, 30 in the audio mixer. | Can authors express effects and ordinary integer expressions directly, with precise diagnostics for unused results and edit intent? |
+
+[observed] Unit counts use single-line signatures and calls with a
+simple let binding by name. They do not resolve scopes. Search for
+grouped signatures and generated copies before treating this as a
+count of deletable lines. The high concentration of three scalar
+types does not by itself establish demand for any one generic function.
+
+## Independent answers
+
+[observed] Pilot, native and Wasm share lowering. The [byte window
+defect](0041.005-byte-windows-and-calls.rfc.md) and the deferred
+length read show how these paths can agree on wrong code. A local
+function declared to return unit also produced Boolean true when
+its result was read in a K expression in the compiler under test.
+Validating emitted checks with Lean does not validate that the
+source was lowered to the intended operation. A changed source
+or layout can additionally be hidden by stale build products.
+
+[inferred] Treat compiler correctness as its own experiment and as
+a condition on every other experiment. Write independent Rust
+answers from source semantics or run the shipping Rust implementation.
+Compare output bytes, modified state, first failure and ownership
+refusals where defined. Require a deliberately incorrect change to
+fail. Compare cold and warm builds with a changed dependency and
+unchanged clients. Include edits to public type shape and private
+behavior. Record exactly what the checker proves and where run-time
+checks remain. Use a checked, unoptimized arm alongside optimized
+code where available. Preserve a failing case even when all K
+backends agree. No external dependency or additional CI service.
+
+## Cost and confidence
+
+[observed] The [record trial](0040.002.000-nested-row-slices.rfc.md)
+reduced time on one layout batch while a single edit cost more.
+The [byte loan experiment](0041.007-arena-byte-loans.rfc.md) approved
+25/25 sites and verified the same grid-name answers across three
+paths. The isolated K scan was fast. Building the arena byte by byte
+made the combined path slower than the matched Rust iterator.
+This does not establish parity on a shipping workload.
+
+[inferred] Prefer a smaller source-level vocabulary, immediate
+diagnostics and inspectable lowering. Measure source changes, proof
+sites, compiler time, generated code size, peak memory and paired
+runtime against equivalent Rust and shipping Rust when different.
+Account for specialization fanout, allocation, boundary crossings
+and LLVM settings. Use intervals and preserve gaps. A noisy tie or
+faster isolated kernel cannot justify adoption. Keep the ports
+experimental until ownership, correctness and every primary
+integrated workload meet the production rule.
+
+[inferred] Extend K only for evidence that generalizes to systems
+work such as Ibex3's typed modules or Exposé's bounded buffers.
+Do not assume dynamic dispatch, new allocation, inference of edit
+permissions, or general proof search is necessary. A trial can be
+kept as an experimental compiler improvement, revised with a specific
+limit, or withdrawn. None of these dispositions ratifies a draft.
+
+## Brainstorm
+
+[observed] [Astra](reviews/0043-simple199.astra.md),
+[Fable](reviews/0043-simple199.fable.md) and
+[Neon](reviews/0043-simple199.neon.md) independently prioritized
+answers external to the compiler. Each challenged specialization
+inferred from type frequency. Astra proposed a declaration diamond
+and testing first failure before changing data access. Fable asked
+for normalized duplicates and a comparison with generation. Neon
+proposed measuring bulk writes separately and checking warm builds
+after private and public provider changes. All three asked us to
+separate the speed of the scan from the cost of preparing its input.
+
+[observed] A second search grouped single-line functions of at least
+four lines mentioning typed storage in the sample. Ignoring comments,
+whitespace, identifier spellings and the choice of scalar produced
+one candidate pair with distinct names and element types,
+[gm_array_f32 and gm_array_u8](https://github.com/ccheever/laser/blob/57ddbe47c/examples/exact3/game/math/array.lsrk).
+Manual inspection found that even these call different functions,
+gm_lerp and gm_channel. This approximate text search can miss differently
+structured equivalents or mistake different operators for one.
+It supports a bounded generation experiment and is poor evidence
+for a general type system change.
+
+[inferred] Run the following experiments. Compare the same inputs
+before and after each. Preserve the original files on the port branch.
+Replace the preliminary [call proposal](0041.008-call-statements-and-counts.rfc.md)
+with the correctness and authoring trials below. Its three initial
+reviews are inputs to the revisions.
+
+- [0043.000 — Unit calls and independent answers](0043.000-unit-values-and-independent-answers.rfc.md)
+
+- [0043.001 — Share floating-point record declarations](0043.001-shared-floating-records.rfc.md)
+
+- [0043.002 — Keep proof variables for live checks](0043.002-proof-slot-priority.rfc.md)
+
+- [0043.003 — Write a nested field of a local record](0043.003-nested-field-writes.rfc.md)
+
+- [0043.004 — Test a finite family of slice algorithms](0043.004-finite-algorithm-reuse.rfc.md)
+
+- [0043.005 — Use direct statements for effects](0043.005-everyday-k-statements.rfc.md)
+
+- [0043.006 — Batch contiguous byte pushes](0043.006-contiguous-byte-appends.rfc.md)
+
+## First design review
+
+[observed] [Astra](reviews/0043-simple200.astra.md),
+[Fable](reviews/0043-simple200.fable.md) and
+[Neon](reviews/0043-simple200.neon.md) supported independent
+tests before more syntax. The panel challenged the initial proof
+priority rule, the value of a generator for one pair and the
+fragility of a loop recognizer. The revision separates shifts
+and mode diagnostics from calls. It drops the proposed emitter
+pattern. Retain the two concrete loops as the production baseline.
+
+[inferred] Apply one failure policy throughout. An ordinary refusal
+can leave a specified result such as an appended prefix. A trap
+terminates the job. Identify the first failing operation where
+the interface supports it. Compare status on interfaces without
+source sites. Never use bytes of discarded outputs to assert
+equivalence. Match checked Rust arithmetic and explicit wrapping
+operations. Record differences in toolchains, optimization, boundary
+cost and available targets. Compare with shipping Rust separately.
+
+- [0043.007 — Infer dynamic shift counts](0043.007-independent-shift-counts.rfc.md)
+
+- [0043.008 — Explain edit intent for each parameter](0043.008-grouped-edit-diagnostics.rfc.md)
+
+## Second design review
+
+[observed] [Astra](reviews/0043-simple201.astra.md),
+[Fable](reviews/0043-simple201.fable.md) and
+[Neon](reviews/0043-simple201.neon.md) each considered all nine
+proposals. They agreed on the first failure controls and lexical
+shadowing. Fable requested the controls before the unit repair.
+The second review also identified differences in NaN payload rules,
+slot selection, the instant a nested store commits, append aliasing,
+and the effect of nested shifts on literal widths.
+
+[inferred] Use the smallest shared change for each. No fake result
+in typed IR. Keep a single proof selection by resolved local identity
+including annotation uses. A descriptor used to create another
+descriptor counts as read. Use one typed path store. Compare quiet
+NaN class and report payloads separately. Test a generator outside
+the compiler only. Run warm provider flips for statements. Drop
+bulk append if the real caller needs a different ownership rule.
+Narrow shifts to the failing immediate pair, and use available
+source names for diagnostics without changing public interfaces.
+
+## Focused review
+
+[observed] [Astra](reviews/0043-simple202.astra.md),
+[Fable](reviews/0043-simple202.fable.md) and
+[Neon](reviews/0043-simple202.neon.md) agreed to withdraw the
+append operation. The direct caller has no capacity requirement.
+Keep refusal semantics for all actual builders. The shift review
+identified parentheses, named constants and checked contract
+arithmetic as discriminators for any peer rule.
+
+## Decisions after implementation
+
+[inferred] The assessments in the nine linked trials give the
+following dispositions. These are recommendations for the compiler
+branch. They do not ratify a language specification.
+
+| Trial | Disposition | Reason |
+| --- | --- | --- |
+| 000 | Keep | Reject reads of unit. Check independent Rust answers on all execution paths. |
+| 001 | Keep | Nominal floating records remove an artificial module boundary. Measure the remaining call cost. |
+| 002 | Keep | Skip unread immutable descriptors under proof pressure. Preserve runtime checks on unresolved sites. |
+| 003 | Keep | Commit nested scalar field writes through a static path after computing the value. |
+| 004 | Withdraw | The two real specializations are shorter to maintain directly. |
+| 005 | Keep | Allow a named unit call as a statement. Continue requiring a decision on returned status. |
+| 006 | Withdraw | No eligible caller needs the new operation. A validation-only caller can scan its bytes directly. |
+| 007 | Revise and keep | Let a typed identifier guide its immediate arithmetic literal in a shift count. Preserve nested widths. |
+| 008 | Keep | Explain the missing edit where it matters. Preserve parameter modes. |
+
+[observed] The [updated requests](https://github.com/ccheever/laser/blob/dafe3507faf737b56c2ef912865e51b778c4316e/examples/exact3/feedback/COMPILER-REQUESTS.md)
+rank Wasm storage, shared records, library imports and arena loans
+highly against 2f0700f0. That baseline predates the Wasm storage,
+byte loan and floating record trials. Record arrays remain a
+frequent reason to author flattened data. The performance
+[follow-up](0044-performance-control.research.md) separates source
+claims, object observations and adoption evidence.
+
+## Record storage in the next request list
+
+[observed] On port/exact3 at dafe3507f request 18 groups five
+distinct limitations and reports 14 affected lanes. The current
+[record slice trial](0040.002.000-nested-row-slices.rfc.md)
+addresses the loaned slice. In layout/shapes at 57ddbe47c,
+exclusions.lsrk builds four points as eight i32 elements. The
+sh_edge function in polygon.lsrk multiplies an index by two,
+wraps the last pair to zero, and loads four coordinates. This is
+a real caller for initialized local rows and read-only lending.
+The input boundary of the full subsystem still uses packed words.
+
+[inferred] Test a local FixedArray of ordinary numeric rows before
+changing record fields, owner layouts or stack policy. Require
+useful work beyond a declaration and a read of zero. Compare
+the polygon edge operation and its four-point caller against the
+current port and Rust with equal visibility. A representation that
+requires packing at every API call can lose in the integrated case.
+See the [local storage trial](0040.002.001-local-record-arrays.rfc.md).
+
+## Reusing a standard library function
+
+[observed] Request 10 on port/exact3 at dafe3507f still asks for
+standard library reuse. A standalone probe on aebab20 passed the
+contents of [fmt_bytes](../std/fmt_bytes.lsr) to
+laser_ir::elaborate_k as the lowered body of std.fmt_bytes. It
+returned seven functions with zero diagnostics. This did not test
+a caller, proof replay, K source maps, caching or emission. Native K
+discovery normally accepts only a simple sibling .lsrk filename.
+Beam source files are a different language. Pointing the K loader
+at an arbitrary Beam project could silently change how calls,
+checks and diagnostics work.
+
+[observed] In game/input/control.lsrk at 57ddbe47c, gi_case checks
+equal lengths and compares pairs of bytes after gi_lower maps
+ASCII uppercase to lowercase. Its caller gi_distance first checks
+for a three-byte prefix. The existing library provides eq_slice_ci
+for a bounded range and to_lower_ascii on single bytes. A useful
+trial could replace the whole comparison or just the byte helper.
+The boundaries differ by one call versus up to two per character.
+
+[inferred] Compare reuse of a checked, bundled provider with local
+K helpers or a second K implementation. Preserve one definition
+if the compiler can use its actual body under ordinary K caller
+rules. Reject an unsupported module explicitly. Avoid a broad
+filesystem search, a new set of unknown builtins, shadowing a
+standard name through a sibling or silently trusting certificates.
+Measure an actual graph, including total time and memory on load,
+warm edits, calls, proof costs, retained code and behavior after
+a provider change. Use safe Rust eq_ignore_ascii_case, a matched
+loop and the shipping caller if its contract agrees.
+
+[observed] [Astra](reviews/0043-library209.astra.md) and
+[Neon](reviews/0043-library209.neon.md) both caught the asymmetry
+in eq_slice_ci. Only the first operand is folded. With two identical
+uppercase operands this can give false. That rules out replacing
+gi_case on its general inputs. Both preferred a named compiler
+bundle with strict checking and no filesystem fallback. Fable's
+plan limit left that seat open.
+
+[inferred] Try [one byte operation](0043.009-bundled-byte-function.rfc.md)
+first. Keep both calls and check the cost of losing inlining. An
+import should give the author a real function with a normal interface.
+
+## Decimal spellings
+
+[observed] Request 35 on port/exact3 at dafe3507f affects color,
+sdui-wire and svg-parse. At 1f70a6f, the lexer recognizes a
+decimal exponent only after a fractional part. A local f64 written
+as 1e-9 triggers LSR0105 and an unknown name e. The actual
+apple/stamp/vendor/vector/svg/affine.lsrk at aa1a78cb3 spells its
+f32 threshold 1.0e-12. K tokenizes each line and then the common
+parser tokenizes the lowered source again.
+
+[observed] A second difference affects answers. At 1f70a6f,
+the test below returned false under Pilot and both native builds.
+The [named coefficient trial](0041.001-floating-constants.rfc.md)
+already identified this decimal. Parsing directly at f32 width
+gives 0x3f800001, one step above the answer through f64. This
+decimal exceeds the exact midpoint 1.000000059604644775390625.
+The constant checker rejects it. Executable expressions still
+round twice. Also a local f64 of 1.0e999 passes check but produces
+an undeclared identifier inf in C. The common formatter writes
+the debug spelling of the f64 value, which loses the input token.
+
+```k
+pub fn test_round() -> bool:
+  let x: f32=1.0000000596046448
+  return f32_to_bits(x)==1065353217
+```
+
+[inferred] Compare a shared decimal scanner with a K rewrite and
+a diagnostic alone. Compare rounding directly at the selected
+width with refusing discrepancies as for constants. Changing a
+previously accepted answer needs a migration path. Keep zero
+signs, prove the midpoint cases independently of the compiler,
+and measure the effect on real modules and warm rebuilds. Preserve
+ordinary integer tokens, ranges, identifier boundaries and radix
+prefixes. A formatter must never convert a refused token into an
+accepted number.
+
+[observed] [Astra](reviews/0043-decimal218.astra.md) and
+[Neon](reviews/0043-decimal218.neon.md) agreed that quietly
+changing existing answers would hide a migration. Both asked for
+exact arithmetic near midpoint cases and testing the formatter.
+Fable's plan limit left the seat open.
+
+[inferred] Try the [shared literal rule](0043.010-decimal-spellings.rfc.md).
+Defer replacing the parser or changing the representation of
+syntax trees until measured costs warrant either change.
+
+## Names at the foreign boundary
+
+[observed] Request 29 at dafe3507f affects four lanes. A record
+field named default gets through check and fails in Clang. Similar
+names appear in source and header declarations, field reads and
+writes, imported prototypes and assertions on row layouts. The
+ordinary C implementation already uses numeric local IDs.
+Foreign declarations and generated Rust wrappers retain source
+parameter names.
+
+[observed] A distinct problem changes answers. With 4b006fb the
+following function, built with --release --lean --emit-abi and
+linked into an optimized Rust executable, gave Ok(8) for a slice
+of four bytes and 33. Rust addition gives 37. The generated local
+for the input length hides the second parameter. This does not
+require a C keyword. Neither Pilot nor the ordinary three-arm test
+calls this Rust wrapper. No parameters starting with _len_ or
+named out_ret were found on function header lines in the 16 joined
+samples or the three production joins from the decimal experiment.
+
+```k
+@export_abi
+pub fn expected(data:Slice[u8], _len_data:u32) -> u32:
+  return data.len+_len_data
+```
+
+[inferred] Separate declaration spelling from source identity and
+layout. Preserve stable external symbols, readable ordinary foreign
+names and offsets. Compare escaping reserved words and the escape
+prefix with omitting names where possible or refusing the source.
+Consider a source name that matches the generated return slot, a
+slice length, an escaped field or the raw callee. Test from real
+C and Rust consumers as well as within K. Keep the change local to
+emission. Include cache reuse and the cost of compiling wrappers.
+
+[observed] A second compiled Rust control at 4b006fb exported
+an identity function with parameter out_ret. The safe wrapper
+returned Ok(0) for 33 and Clang refused the generated C declaration
+with duplicate parameter names. Changing the parameter to
+laser_expected hid the raw function and produced Rust E0618.
+These use the same scratch harness in report/keyword/old.
+
+[observed] [Astra](reviews/0043-names221.astra.md) recommended
+preserving every legal field name and checking both argument orders.
+[Neon](reviews/0043-names221.neon.md) also identified the return slot
+and raw callee, and noted Rust names that reject raw identifiers.
+The Fable seat remains open under the provider limit.
+
+[inferred] Try [foreign name selection](0043.011-foreign-names.rfc.md)
+without changing the status convention, return initialization or
+ownership checks. The previous module call study in LLP 0044.004
+did not justify a general switch to link time optimization.
+
+## Break in a match arm
+
+[observed] At d310760, the following test passes in Pilot and
+fails in both native test arms. The C emitter uses a switch for
+a match and emits the same break statement for an exit from a
+source loop and for the end of a case. In C both breaks exit
+the switch. The Pilot propagates the loop exit through the match.
+An integer switch has the same emitter pattern.
+
+```k
+sum Step:
+  Stop
+  Go
+
+pub fn test_stop() -> bool:
+  var count:u32=0
+  for i in 0..<4:
+    count+=1
+    let x=Step.Stop
+    match x:
+      Step.Stop: break
+      Step.Go: continue
+    count+=10
+  return count==1
+```
+
+[inferred] Preserve the source loop destination across intervening
+switches. Generate one label after the loop only if a source
+break needs to cross a C switch. Nested loops must restore their
+parent's destination and switch context. Keep explicit cleanup
+before the exit, normal case endings, continue, and the current
+refusal of exits outside a loop. This correction applies to
+existing programs independently of the payload trial.
+
+[observed] The [loop regression](../crates/laser-cli/tests/outcomes/loops.rs)
+now passes in Pilot, optimized and instrumented native builds
+and Wasm. It includes a counted loop inside an outer match in
+a while loop, two distinct exits to that while loop, and
+continues in both loops. A separate Beam integer switch passed
+all three test arms.
+
+[inferred] Keep the control-flow repair independently of new syntax.
+
+## Data in a sum variant
+
+[observed] Request 14 on port/exact3 at dafe3507f covers seven
+lanes. At d310760 its Definite(raw: i32) declaration fails on
+line 3. The [earlier trial](0034.010.000-closed-outcomes.rfc.md)
+deliberately deferred payloads. In layout/unit at f871cbfb9 the
+Rust Available type has Definite(LayoutUnit), MinContent and
+MaxContent. Its K counterpart stores a separate tag and i32.
+The key builder ignores raw for the last two tags. A real test
+constructs MaxContent with raw 9 and checks that equality and
+hash agree with raw 0. A private K sum could make this invalid
+pair unrepresentable, preserving the current scalar adapter that
+tests inactive data at the external boundary.
+
+[observed] The common IR has checked constructors, arm-local
+bindings, exhaustive matches and payload layout. Beam allows
+omitting trailing Copy bindings. The checker and Lean witness
+traverse match arms without assigning new facts to their bindings.
+A loop can revisit a binding with a different payload. This
+needs testing before relying on deleted checks. Current Rust
+outcome wrappers handle only fieldless sums. A parser change
+alone would expose unsupported foreign representations.
+
+[inferred] Compare keeping the existing pair, adding only private
+single-integer cases and admitting general Beam payloads. Keep
+the question of an external ABI separate. Require real private
+construction and use, not just accepting the declaration. Check
+the cost of layout, copies, verifying a caller and executing the
+integrated key operation against the equivalent Rust enum and
+the production boundary where it exists. Exercise two visits to
+the same arm with opposite arithmetic safety, nested matches,
+wrong or missing bindings, name collisions and rejected exports.
+
+[observed] [Astra](reviews/0043-sums223.astra.md) and
+[Neon](reviews/0043-sums223.neon.md) recommended trying a single
+scalar and refreshing facts on each arm entry. The two reviews
+differed on storage. Neither recommended exposing general
+payloads through the foreign interface. Fable remains unavailable.
+
+[inferred] Limit the [first trial](0043.012-private-scalar-cases.rfc.md)
+to private values and an i32 field. Keep the adapter's fallback
+to MaxContent, which is observable in the original K. Requiring
+an error for an unknown external tag would change this client.

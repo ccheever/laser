@@ -1,0 +1,256 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "laser": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "group": "schedule",
+  "passed": true,
+  "source_sha256": "78fd0b1abaf5ca3a07d5b44cb5813da2af1369bcb87a2c554d292077d5ec2bd7",
+  "vectors_sha256": "3fe5accc7f649fd1c9de8610362220fb9f5008e1ac29c9ea9a50e89f9c0e5ea9",
+  "inventory": {
+    "command": "cargo metadata --offline --locked --no-deps --format-version 1",
+    "groups": 16,
+    "files": 107,
+    "lines": 43294,
+    "dependents": []
+  },
+  "prior_sweep": {
+    "command": "kmutate schedule/admission.lsrk --root . --run 'bash check.sh fault' --max 500 --jobs 2 --timeout 40",
+    "source": "oracle/kmutate.tsv",
+    "seeded": 308,
+    "refused": 304,
+    "explained": 4,
+    "timed_out": 0
+  },
+  "base": "006",
+  "rung1": {
+    "native": {
+      "command": "laser build admission.lsrk --release --lean --emit-abi abi --static-lib libschedule.a --json",
+      "approved": 77,
+      "residual": 40
+    },
+    "wasm32": {
+      "command": "laser build admission.lsrk --release --lean --target=wasm32 -o schedule.wasm --json",
+      "approved": 77,
+      "residual": 40
+    }
+  },
+  "stock": {
+    "command": "cargo test --offline --locked -p exact-loop --lib -- hourly::pool_tests:: hourly::schedule::checks::resource_tests:: hourly::schedule::checks::platform_tests:: hourly::schedule::checks::tests:: hourly::schedule::checks::warm_tests:: --test-threads=1",
+    "tests": 13,
+    "cases": [
+      "hourly::pool_tests::a_panicking_worker_or_compilation_fails_its_rows_and_frees_its_slot",
+      "hourly::pool_tests::a_record_from_before_the_browser_pool_reads_as_one_browser",
+      "hourly::pool_tests::many_early_cargo_rows_build_in_a_bounded_target_pool",
+      "hourly::pool_tests::pooled_limits_refuse_zero_and_default_to_their_settings",
+      "hourly::pool_tests::the_early_target_pool_name_is_reserved",
+      "hourly::schedule::checks::platform_tests::real_shell_resources_quiet_failure_and_tree_writes_use_the_same_runner",
+      "hourly::schedule::checks::resource_tests::a_prebuilt_cache_is_published_once_and_failure_refuses_its_readers",
+      "hourly::schedule::checks::resource_tests::a_ready_publisher_precedes_a_reader_of_its_write_resource",
+      "hourly::schedule::checks::resource_tests::an_independent_resource_starts_beside_real_compilation",
+      "hourly::schedule::checks::resource_tests::simulator_capacity_and_shared_readers_use_named_resources",
+      "hourly::schedule::checks::tests::quiet_rows_exclude_every_other_job",
+      "hourly::schedule::checks::warm_tests::missing_processor_queries_are_refused",
+      "hourly::schedule::checks::warm_tests::warm_builds_precede_checks_and_a_failed_warm_build_does_not_stop_them"
+    ]
+  },
+  "capture": {
+    "command": "cargo test --offline --locked -p exact-loop --lib -- hourly::schedule::loop_boundaries hourly::schedule::loop_frozen hourly::pool_tests:: hourly::schedule::checks::resource_tests:: hourly::schedule::checks::platform_tests:: hourly::schedule::checks::tests:: hourly::schedule::checks::warm_tests:: --test-threads=1",
+    "tests": 15,
+    "frozen": 978,
+    "fresh": 977
+  },
+  "rung2": {
+    "distinct": 775,
+    "kinds": {
+      "deps": 14,
+      "scan": 724,
+      "defaults": 1,
+      "resource": 36
+    },
+    "command": "laser test replay.lsrk --json",
+    "tests": 78,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm_calls": 1955,
+    "wasm_command": "node oracle/wasm.js schedule.wasm oracle/vectors.jsonl calls.jsonl",
+    "generated": {
+      "command": "cargo rustc --offline --locked --release -p exact-loop --example lo_test --message-format=json -- -L $K_BUILD -lstatic=schedule && lo_test compare",
+      "iterations": 1000000,
+      "entries": [
+        "slots",
+        "limit",
+        "reserved",
+        "probes",
+        "next",
+        "dependencies"
+      ]
+    },
+    "rejected": [
+      "quiet",
+      "checkout",
+      "visit_amplifier",
+      "defaults",
+      "target_name",
+      "slot_count",
+      "browser_limit",
+      "target_limit",
+      "reservation",
+      "active_reader",
+      "active_writer",
+      "exclusive",
+      "overflow",
+      "pool_boundary",
+      "negative_order",
+      "publisher_first",
+      "tie",
+      "credit",
+      "cancellation",
+      "winner",
+      "last_publisher",
+      "publisher_name",
+      "missing_publisher",
+      "short_output",
+      "edge_order"
+    ],
+    "mutation_command": "lean wasm32 build then node oracle/wasm.js fault.wasm oracle/vectors.jsonl"
+  },
+  "rung3": {
+    "claimed": false,
+    "reason": "Group tests only. No dependent crate at this pin.",
+    "command": "cargo test --offline --locked -p exact-loop --lib -- hourly::pool_tests:: hourly::schedule::checks::resource_tests:: hourly::schedule::checks::platform_tests:: hourly::schedule::checks::tests:: hourly::schedule::checks::warm_tests:: hourly::schedule::loop_adapter_contract --test-threads=1",
+    "assigned_passed": 13,
+    "contract": "hourly::schedule::loop_adapter_contract",
+    "additional_command": "exact_loop_tests --exact hourly::schedule::checks::replay::replay_admission_bounds_candidate_visits hourly::schedule::checks::replay::replay_refuses_an_unsatisfiable_prerequisite_list --test-threads=1",
+    "additional_passed": 2,
+    "completed_calls": {
+      "<worker>": {
+        "defaults": 10,
+        "dependencies": 4,
+        "next": 96,
+        "reserved": 28
+      },
+      "hourly::pool_tests::many_early_cargo_rows_build_in_a_bounded_target_pool": {
+        "defaults": 23,
+        "dependencies": 9,
+        "next": 178,
+        "reserved": 56
+      },
+      "hourly::pool_tests::pooled_limits_refuse_zero_and_default_to_their_settings": {
+        "defaults": 10
+      },
+      "hourly::pool_tests::the_early_target_pool_name_is_reserved": {
+        "defaults": 12
+      },
+      "hourly::schedule::checks::platform_tests::real_shell_resources_quiet_failure_and_tree_writes_use_the_same_runner": {
+        "defaults": 10,
+        "dependencies": 10,
+        "next": 41,
+        "reserved": 9
+      },
+      "hourly::schedule::checks::resource_tests::a_prebuilt_cache_is_published_once_and_failure_refuses_its_readers": {
+        "defaults": 15,
+        "dependencies": 6,
+        "next": 86,
+        "reserved": 27
+      },
+      "hourly::schedule::checks::resource_tests::a_ready_publisher_precedes_a_reader_of_its_write_resource": {
+        "defaults": 3,
+        "dependencies": 1,
+        "next": 2
+      },
+      "hourly::schedule::checks::resource_tests::an_independent_resource_starts_beside_real_compilation": {
+        "defaults": 13,
+        "dependencies": 4,
+        "next": 23,
+        "reserved": 7
+      },
+      "hourly::schedule::checks::resource_tests::simulator_capacity_and_shared_readers_use_named_resources": {
+        "defaults": 5,
+        "next": 7
+      },
+      "hourly::schedule::checks::tests::quiet_rows_exclude_every_other_job": {
+        "defaults": 2,
+        "next": 8
+      },
+      "hourly::schedule::checks::warm_tests::warm_builds_precede_checks_and_a_failed_warm_build_does_not_stop_them": {
+        "defaults": 10,
+        "dependencies": 10,
+        "next": 64,
+        "reserved": 16
+      },
+      "hourly::schedule::loop_adapter_contract": {
+        "defaults": 1,
+        "limit": 1,
+        "reserved": 1,
+        "slots": 1,
+        "next": 3,
+        "dependencies": 1
+      },
+      "hourly::pool_tests::a_panicking_worker_or_compilation_fails_its_rows_and_frees_its_slot": {},
+      "hourly::pool_tests::a_record_from_before_the_browser_pool_reads_as_one_browser": {},
+      "hourly::schedule::checks::warm_tests::missing_processor_queries_are_refused": {}
+    },
+    "bypass_command": "LOOP_BYPASS=$ENTRY exact_loop_tests --exact hourly::schedule::loop_adapter_contract",
+    "bypasses_rejected": [
+      "defaults",
+      "slots",
+      "limit",
+      "reserved_simulator_slots",
+      "next_counted",
+      "publisher_dependencies"
+    ]
+  },
+  "combined": {
+    "groups": {
+      "schedule": {
+        "schedule/admission.lsrk": "78fd0b1abaf5ca3a07d5b44cb5813da2af1369bcb87a2c554d292077d5ec2bd7"
+      }
+    },
+    "absent": [
+      "process",
+      "inventory",
+      "policy",
+      "storage",
+      "artifacts",
+      "units",
+      "trace",
+      "replay",
+      "defects",
+      "dispatch",
+      "checks",
+      "receipts",
+      "gate",
+      "queue",
+      "cli"
+    ],
+    "checks": {},
+    "records": 89,
+    "fields": 503,
+    "group_round_trips": 1,
+    "native": {
+      "command": "laser build combined.lsrk --release --lean --static-lib libloop.a --json",
+      "approved": 78,
+      "residual": 40
+    },
+    "wasm32": {
+      "command": "laser build combined.lsrk --release --lean --target=wasm32 -o loop.wasm --json",
+      "approved": 78,
+      "residual": 40
+    },
+    "test": {
+      "command": "laser test combined.lsrk --json",
+      "passed": 1,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    "records_command": "node oracle/records.js loop.wasm",
+    "observations": 978
+  }
+}

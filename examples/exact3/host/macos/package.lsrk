@@ -1,0 +1,19 @@
+@export_abi
+pub fn mac_accepted(id, status: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return base_validate(id)==as_u64(id.len) and not mac_blank(id) and base_compare(a:status,b:b"Accepted")==0
+
+// A running image job must be reaped even if try_wait fails. Timers
+// compare integer nanoseconds. Exit takes precedence over the deadline.
+// Reply 0 running, 1 success, 2 exit error, 3 poll error.
+// Request 1 publish success, 2 read log, 3 sleep 100ms, 4 kill on
+// timeout, 5 kill after poll error. Kill must be followed by wait.
+@export_abi
+pub fn mac_disk_job(reply: u32, elapsed, timeout: u64) -> u32:
+	facets no_gc
+	if reply==1: return 1
+	if reply==2: return 2
+	if reply==3: return 5
+	if reply!=0: return 0
+	if elapsed<timeout: return 3
+	return 4

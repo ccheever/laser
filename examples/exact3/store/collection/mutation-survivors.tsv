@@ -1,0 +1,16 @@
+file	line	class	was	became	reason
+coverage.lsrk	123	1	>	>=	The extra iteration copies h[p-1] to h[p+7]. The slot starts at p >= 2 and ends below h.len. Before any read the initialization loop assigns zero to h[p+7]. The loop counter is dead after the copy.
+checkpoint.lsrk	115	1	>	>=	At equality the assignment copies high's existing value into high. Both branches use the same maximum.
+checkpoint.lsrk	132	1	false	true	The output of SHA-256 always fits the local 32-byte digest array. An insufficient destination cannot be passed by this caller.
+probe_output.lsrk	43	1	<	<=	Decimal base_padded emits at least one digit even for zero. The end offset is strictly positive on success and negative on failure.
+reclaim.lsrk	267	1	c==0	false	The successful col_position_parts call with locator=true already ran col_one_collection on this same spec, heap and capacity immediately after ca_init. Reinitialization repeats that deterministic successful reservation before this branch.
+coverage.lsrk	42	1	first==0	false	col_in_values can return zero only after setting h[1]. With that error latched, ca_alloc always fails. Mode 2 therefore rejects the missing key. Modes 0 and 1 must reject a tag, value list or cut reservation before using first. Neither path changes the error or publishes a handle.
+coverage.lsrk	66	1	cut==0	false	ca_pair returns zero only with a latched allocation error. ca_cut_key must encode the valid prefix before reading the cut. This either fails the prefix check or calls ca_reserve, which fails under the latched error. Both paths return zero with the original error.
+tickets.lsrk	10	1	<	<=	At stop equal to 12 the branch returns 12 and the fallthrough returns stop, also 12.
+served_page.lsrk	157	1	>	>=	When the lengths match, subtracting gives zero. The second predicate already returns error 17 for every difference less than four.
+space.lsrk	30	1	>=	>	Equality means low is exactly prefix plus family 7. With has_low true col_rename accepts that end marker. The earlier a!=b and a branches already return before this test.
+space.lsrk	32	1	<=	<	Equality means high is exactly prefix plus family 1. With has_high true col_rename accepts it. The earlier a!=b and a branches already return before this test.
+space.lsrk	67	1	n>0	true	col_space_key with kind 2 and a local sixteen-byte destination returns 7 for space zero and 12 for every other space. Neither branch returns zero.
+spans.lsrk	47	1	first+1==end and lower==a.lo and upper==a.hi	false	The single overlapping record already has both retained offsets. The remaining code borrows its existing prefix, skips all saves, shifts the tail onto itself, pops nothing and writes the same three offsets back.
+job.lsrk	210	1	<	<=	A well-formed two-word index is empty. col_job_slot returns 2, so the loop never runs and the lookup returns zero either way.
+window_change.lsrk	63	1	<	<=	For row < old the retained loop inserted that row exactly once. Repeated references were rejected during matching. Each earlier move removed only its own row and reinstated it. The target therefore occurs at an index strictly less than n, where both loops stop.

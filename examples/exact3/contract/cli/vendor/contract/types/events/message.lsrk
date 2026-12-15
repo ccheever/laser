@@ -1,0 +1,192 @@
+// The first two words count explicit arguments and parameters. Each
+// 11-word row describes an expression root, its member path, a named
+// parameter and two optional type displays. Paths follow the rows.
+fn ct_ev_base_name(s: Slice[u8], ident: bool) -> u32:
+	for i in 0..<s.len:
+		if s[i]==35 or (ident and s[i]==64): return i
+	return s.len
+
+fn ct_ev_captures(p: Slice[u32], pool: Slice[u8]) -> u32:
+	let n=p[1]
+	for i in 0..<n:
+		let j=7+11*i
+		if p[j+1]<9 or not ct_ag_eq(a: pool.tail(p[j]).take(9), b: b"@capture:"): return i
+	return n
+
+fn ct_ev_written(p: Slice[u32], pool: Slice[u8], j,pos: u32, quote: bool, edit dst: Slice[u8]) -> u32:
+	let kind=p[j]
+	if kind==0: return ct_ag_put(edit dst:, pos:, s: b"\xe2\x80\xa6")
+	var n=pos
+	if quote: n=ct_ag_put(edit dst:, pos: n, s: b"`")
+	if kind==2:
+		var buf: FixedArray[u8, 384]=fixed_new()
+		let len=base_display(bits: (as_u64(p[j+2])<<32)|as_u64(p[j+1]), single: false, json: false, edit dst: buf.as_mut_slice())
+		n=ct_ag_put(edit dst:, pos: n, s: buf.as_slice().take(as_u32(len)))
+	else:
+		let text=pool.tail(p[j+1]).take(p[j+2])
+		if kind==3: n=ct_ag_quote(s: text, pos: n, edit dst:)
+		else: n=ct_ag_put(edit dst:, pos: n, s: text.take(ct_ev_base_name(s: text, ident: true)))
+	let count=p[j+4]
+	for i in 0..<count:
+		let k=p[j+3]+i*2
+		n=ct_ag_put(edit dst:, pos: n, s: b".")
+		n=ct_ag_put(edit dst:, pos: n, s: pool.tail(p[k]).take(p[k+1]))
+	if quote: n=ct_ag_put(edit dst:, pos: n, s: b"`")
+	return n
+
+fn ct_ev_param_name(s: Slice[u8], idx,pos: u32, edit dst: Slice[u8]) -> u32:
+	var start: u32=0
+	for i in 0..<s.len:
+		if s[i]==46: start=i+1
+	if start<s.len and base_alphabetic(as_u32(base_scalar(s:, at: start))):
+		return ct_ag_put(edit dst:, pos:, s: s.tail(start))
+	let n=ct_ag_put(edit dst:, pos:, s: b"arg")
+	return ct_ag_decimal(n: idx, pos: n, edit dst:)
+
+fn ct_ev_guess(p: Slice[u32], pool: Slice[u8], j,idx,pos: u32, edit dst: Slice[u8]) -> u32:
+	if p[j]!=0 and p[j+4]!=0:
+		let k=p[j+3]+2*(p[j+4]-1)
+		return ct_ev_param_name(s: pool.tail(p[k]).take(p[k+1]), idx:, pos:, edit dst:)
+	if p[j]==2:
+		var buf: FixedArray[u8, 384]=fixed_new()
+		let len=base_display(bits: (as_u64(p[j+2])<<32)|as_u64(p[j+1]), single: false, json: false, edit dst: buf.as_mut_slice())
+		return ct_ev_param_name(s: buf.as_slice().take(as_u32(len)), idx:, pos:, edit dst:)
+	if p[j]==1 or p[j]==4:
+		let text=pool.tail(p[j+1]).take(p[j+2])
+		return ct_ev_param_name(s: text.take(ct_ev_base_name(s: text, ident: true)), idx:, pos:, edit dst:)
+	if p[j]==3:
+		let text=pool.tail(p[j+1]).take(p[j+2])
+		if base_find(s: text, needle: b".", start: 0)>=0:
+			var end: u32=0
+			for i in 0..<text.len:
+				if text[i]==46: end=i+1
+			if end<text.len and base_alphabetic(as_u32(base_scalar(s: text, at: end))):
+				let n=ct_ag_quote(s: text.tail(end), pos:, edit dst:)
+				if n==0xffffffff: return n
+				for k in pos..<n-1:
+					dst[k]=dst[k+1]
+				return n-1
+	return ct_ev_param_name(s: b"", idx:, pos:, edit dst:)
+
+fn ct_ev_declared(p: Slice[u32], pool: Slice[u8], start,pos: u32, edit dst: Slice[u8]) -> u32:
+	var n=pos
+	let count=p[0]
+	for i in start..<count:
+		if i!=start: n=ct_ag_put(edit dst:, pos: n, s: b", ")
+		let j=2+11*i
+		if i<p[1]: n=ct_ag_put(edit dst:, pos: n, s: pool.tail(p[j+5]).take(p[j+6]))
+		else: n=ct_ev_guess(p:, pool:, j:, idx: i-start+1, pos: n, edit dst:)
+		n=ct_ag_put(edit dst:, pos: n, s: b": ")
+		if p[j+8]!=0: n=ct_ag_put(edit dst:, pos: n, s: pool.tail(p[j+7]).take(p[j+8]))
+		else if p[j+10]!=0: n=ct_ag_put(edit dst:, pos: n, s: pool.tail(p[j+9]).take(p[j+10]))
+		else: n=ct_ag_put(edit dst:, pos: n, s: b"<type>")
+	return n
+
+fn ct_ev_said(e: u32, control: Slice[u8], pos: u32, edit dst: Slice[u8]) -> u32:
+	if e==31 or e==32:
+		if ct_ag_eq(a: control, b: b"checkbox"): return ct_ag_put(edit dst:, pos:, s: b"the checkbox's new `checked`")
+		if ct_ag_eq(a: control, b: b"radio"): return ct_ag_put(edit dst:, pos:, s: b"the radio's `value`")
+		if ct_ag_eq(a: control, b: b"range"): return ct_ag_put(edit dst:, pos:, s: b"the range's new `value`")
+		if ct_ag_eq(a: control, b: b"file"): return ct_ag_put(edit dst:, pos:, s: b"the picked `files`")
+		if ct_ag_eq(a: control, b: b"select"): return ct_ag_put(edit dst:, pos:, s: b"the select's new `value`")
+		return ct_ag_put(edit dst:, pos:, s: b"the field's new `value`")
+	if e==48: return ct_ag_put(edit dst:, pos:, s: b"the message's `data`")
+	if e==96: return ct_ag_put(edit dst:, pos:, s: b"the error's `message`")
+	if e==85: return ct_ag_put(edit dst:, pos:, s: b"why the platform's window did not open or ended")
+	if e==37: return ct_ag_put(edit dst:, pos:, s: b"whether the pointer is over, `hovered`")
+	if e==86: return ct_ag_put(edit dst:, pos:, s: b"the media's `currentTime`")
+	if e==81: return ct_ag_put(edit dst:, pos:, s: b"the media's `duration`")
+	if e==82: return ct_ag_put(edit dst:, pos:, s: b"whether the media is now full screen")
+	if e==36:
+		if ct_ag_eq(a: control, b: b"field"): return ct_ag_put(edit dst:, pos:, s: b"the field's `InputEvent`")
+		return ct_ag_put(edit dst:, pos:, s: b"the editor's `selection`")
+	return ct_ag_put(edit dst:, pos:, s: b"the key's name, `key`")
+
+fn ct_ev_then(e: u32, control: Slice[u8], pos: u32, edit dst: Slice[u8]) -> u32:
+	var n=pos
+	let many=ct_ev_parameter(e:, control:, i: 1)!=0
+	for i in 0..<6:
+		let pair=ct_ev_parameter(e:, control:, i:)
+		if pair==0: break
+		if many:
+			if i>0: n=ct_ag_put(edit dst:, pos: n, s: b", ")
+			n=ct_ag_put(edit dst:, pos: n, s: b"`")
+			n=ct_ev_term(id: pair&65535, pos: n, edit dst:)
+			n=ct_ag_put(edit dst:, pos: n, s: b"`")
+		else: n=ct_ev_said(e:, control:, pos: n, edit dst:)
+		n=ct_ag_put(edit dst:, pos: n, s: b" (")
+		n=ct_ev_term(id: pair>>16, pos: n, edit dst:)
+		n=ct_ag_put(edit dst:, pos: n, s: b")")
+	return n
+
+fn ct_ev_call(p: Slice[u32], pool,event,control,name: Slice[u8], e,start: u32, edit dst: Slice[u8]) -> u32:
+	let count=p[0]
+	var n=ct_ag_put(edit dst:, pos: 0, s: b"`")
+	n=ct_ag_put(edit dst:, pos: n, s: event)
+	n=ct_ag_put(edit dst:, pos: n, s: b"=")
+	n=ct_ag_put(edit dst:, pos: n, s: name)
+	var complete=true
+	for i in start..<count:
+		if p[2+i*11]==0: complete=false
+	if not complete: n=ct_ag_put(edit dst:, pos: n, s: b"(\xe2\x80\xa6)")
+	else if count>start:
+		n=ct_ag_put(edit dst:, pos: n, s: b"(")
+		for i in start..<count:
+			if i!=start: n=ct_ag_put(edit dst:, pos: n, s: b", ")
+			n=ct_ev_written(p:, pool:, j: 2+i*11, pos: n, quote: false, edit dst:)
+		n=ct_ag_put(edit dst:, pos: n, s: b")")
+	n=ct_ag_put(edit dst:, pos: n, s: b"` calls `")
+	n=ct_ag_put(edit dst:, pos: n, s: name)
+	n=ct_ag_put(edit dst:, pos: n, s: b"` with ")
+	for i in start..<count:
+		if i!=start: n=ct_ag_put(edit dst:, pos: n, s: b", ")
+		n=ct_ev_written(p:, pool:, j: 2+i*11, pos: n, quote: true, edit dst:)
+	if ct_ev_parameter(e:, control:, i: 0)==0:
+		if count>start: return ct_ag_put(edit dst:, pos: n, s: b" and nothing more")
+		return ct_ag_put(edit dst:, pos: n, s: b"nothing")
+	if count>start: n=ct_ag_put(edit dst:, pos: n, s: b" and then ")
+	return ct_ev_then(e:, control:, pos: n, edit dst:)
+
+fn ct_ev_action(p: Slice[u32], pool,control,name: Slice[u8], e,start,rec,pos: u32, edit dst: Slice[u8]) -> u32:
+	var n=ct_ag_put(edit dst:, pos:, s: b"`action ")
+	n=ct_ag_put(edit dst:, pos: n, s: name)
+	let explicit=p[0]>start
+	let appended=ct_ev_parameter(e:, control:, i: 0)!=0
+	if explicit or appended or rec!=0:
+		n=ct_ag_put(edit dst:, pos: n, s: b"(")
+		n=ct_ev_declared(p:, pool:, start:, pos: n, edit dst:)
+		n=ct_ev_arguments(e:, control:, pos: n, comma: explicit, edit dst:)
+		if rec!=0:
+			if explicit or appended: n=ct_ag_put(edit dst:, pos: n, s: b", ")
+			n=ct_ag_put(edit dst:, pos: n, s: b"event: ")
+			n=ct_ev_term(id: rec, pos: n, edit dst:)
+		n=ct_ag_put(edit dst:, pos: n, s: b")")
+	return ct_ag_put(edit dst:, pos: n, s: b"`")
+
+fn ct_ev_message_record(event,control: Slice[u8]) -> u32:
+	if event.len>64: return 0
+	var buf: FixedArray[u8, 64]=fixed_new()
+	let n=cs_typed_event(event:, control:, edit dst: buf.as_mut_slice())
+	if n>64: return 0
+	return ct_ev_record_id(buf.as_slice().take(n))
+
+@export_abi
+pub fn ct_ev_message(p: Slice[u32], a,b,c,d: Slice[u8], edit dst: Slice[u8]) -> u64:
+	if p.len<2 or p[0]>(p.len-2)/11 or p[1]>(p.len-2)/11: return 0xfffffffe00000000
+	let e=ct_ev_handler_id(a)
+	let name=c.take(ct_ev_base_name(s: c, ident: false))
+	if e==104 and not ct_ag_eq(a: b, b: b"iframe"):
+		return ct_ag_msg(code: 0, fmt: b"`navigate=$a` passes no arguments of its own, then the location (string) when the action takes one; declare `action $a` or `action $a(location: string)`", a: name, b:, c:, d:, edit dst:)
+	var start=ct_ev_captures(p:, pool: d)
+	if start>p[0]: start=p[0]
+	var n=ct_ev_call(p:, pool: d, event: a, control: b, name:, e:, start:, edit dst:)
+	n=ct_ag_put(edit dst:, pos: n, s: b"; declare ")
+	n=ct_ev_action(p:, pool: d, control: b, name:, e:, start:, rec: 0, pos: n, edit dst:)
+	let rec=ct_ev_message_record(event: a, control: b)
+	if rec!=0:
+		n=ct_ag_put(edit dst:, pos: n, s: b", or ")
+		n=ct_ev_action(p:, pool: d, control: b, name:, e:, start:, rec:, pos: n, edit dst:)
+		n=ct_ag_put(edit dst:, pos: n, s: b" for its `")
+		n=ct_ev_term(id: rec, pos: n, edit dst:)
+		n=ct_ag_put(edit dst:, pos: n, s: b"`")
+	return ct_ag_result(code: 0, n:)

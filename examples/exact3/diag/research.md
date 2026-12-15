@@ -34,12 +34,20 @@ presence after each row and unexpected directories after all rows.
 The adapter keeps Rust data declarations and derived Serde traits for
 transport. K validates JSON separately. The four fixture source files
 contain only doc comments and are replayed as archive bytes. Shared
-snapshot 004 supplies SHA-256, UTF-8, radix and number operations.
+snapshot 006 supplies SHA-256, UTF-8, radix and number operations.
 The TOML reader is copied unchanged from base/toml at e1c90be60.
 Local helpers implement lossy decoding, JSON, trim, storage and formatting.
 No Exact3 workspace dependency was reimplemented.
 
-## Evidence
+## Independent audit
+
+The latest results are in [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) and
+[evidence.json](evidence.json). Each crate now verifies its vendored base
+snapshot. Named regressions, generated comparisons and observed FFI
+calls cover different failure modes. A successful adapter return alone
+did not detect a Rust-only substitute in the reviewed version.
+
+## Earlier evidence before the independent audit
 
 The harness copies test bodies for call interception. The integration run
 uses the unmodified tests. The workspace is narrowed in scratch to avoid an

@@ -1,0 +1,156 @@
+// Expression offsets always refer to the original pool. Branch targets are
+// relative to the containing body, including in a nested conditional.
+fn cp_bytecode_alternative(p: Slice[u32], id: u32) -> u32:
+	facets fuel
+	if id>=(p[2]-p[1])/5: return CP_BC_NONE
+	let row=p[1]+id*5
+	if p[row+3]!=0:
+		var at=p[24]
+		while at<p[25]:
+			if id>=p[at] and id-p[at]<p[at+1]: return CP_BC_NONE
+			at+=2
+	return row
+
+fn cp_value_expr(p: Slice[u32], pool: Slice[u8], b: u32) -> u32:
+	facets fuel
+	var expr=b+2
+	for i in 0..<8:
+		let id=cp_bytecode_direct(p:, pool:, expr:, op: 7)
+		if id==CP_BC_NONE: break
+		expr=cp_bytecode_alternative(p:, id:)
+		if expr==CP_BC_NONE: break
+	return expr
+
+fn cp_bytecode_kind(p: Slice[u32], slot: u32) -> u32:
+	if slot>=(p[3]-p[2])/6: return CP_BC_NONE
+	return p[p[3]+4*p[p[2]+6*slot+5]]
+
+fn cp_bytecode_value(edit dst: Slice[u64], tag, bits: u64) -> bool:
+	if not cp_bytecode_append(edit dst:, value: tag): return false
+	return cp_bytecode_append(edit dst:, value: bits)
+
+fn cp_bytecode_add(p: Slice[u32], text: Slice[u8], op: u8, bits: u64, edit dst: Slice[u64]) -> bool:
+	facets fuel
+	var tag=as_u64(op)
+	if op==0: tag=1
+	if op!=0 and op!=2 and op!=3: return false
+	var i: u32=1
+	while as_u64(i)<dst[0]:
+		if dst[i]==tag:
+			if bits==dst[i+1]: return true
+			if tag==2 and cp_bytecode_same(p:, text:, a: as_u32(bits), b: as_u32(dst[i+1])): return true
+		i+=2
+	return cp_bytecode_value(edit dst:, tag:, bits:)
+
+fn cp_bytecode_guard(p: Slice[u32], text, body: Slice[u8], b, flags, start, decision, other: u32) -> bool:
+	facets fuel
+	if start>=decision: return false
+	var pc=start
+	var ins=cp_bytecode_empty()
+	while pc<decision:
+		let at=pc
+		pc=cp_bytecode_step(code: body, pc:, edit ins:)
+		if pc>decision: return false
+		let op=ins.op
+		if op==6 and at==start and pc==decision: return cp_bytecode_kind(p:, slot: as_u32(ins.operand))==1
+		if (op<=28 and op!=4) or op==32 or (op>=36 and op<=39) or (op>=43 and op<=45) or op==47 or op==51 or op==53 or (op>=56 and op<=60): continue
+		let jump=(op>=29 and op<=31) or op==49
+		let target=as_u32(ins.operand)
+		if (jump or op==48) and (target<=decision or target==other) and cp_bytecode_terminal(p:, text:): continue
+		if jump and at<target and target<=decision:
+			var pos=pc
+			while pos<target:
+				pos=cp_bytecode_step(code: body, pc: pos, edit ins:)
+			if pos==target: continue
+		if (flags&32768)!=0 and cp_guard_call(kind: p[b], id: p[b+1], op: as_u32(op), function: ins.operand): continue
+		return false
+	return true
+
+// Prefer a decision with a one-step true arm to an earlier short circuit.
+fn cp_bytecode_decision(body: Slice[u8], start, join: u32) -> u32:
+	facets fuel
+	var first=CP_BC_NONE
+	var pc=start
+	var ins=cp_bytecode_empty()
+	while pc<join:
+		let at=pc
+		pc=cp_bytecode_step(code: body, pc:, edit ins:)
+		if pc>join: return CP_BC_NONE
+		if ins.op!=30: continue
+		if first==CP_BC_NONE: first=at
+		let target=as_u32(ins.operand)
+		if target>=join or pc>=target: continue
+		let skip=cp_bytecode_step(code: body, pc:, edit ins:)
+		if skip>=target or target-skip!=5: continue
+		if ins.op!=7 and ins.op!=0 and ins.op!=2 and ins.op!=3: continue
+		if body[skip]==29 and body.read_u32_le(skip+1)==join: return at
+	return first
+
+// LIFO keeps the left arm first. Each outstanding right arm costs four
+// words. Each derive needs one bit per depth, including shared paths.
+fn cp_bytecode_branch(p: Slice[u32], text, pool: Slice[u8], b, expr, flags, initial: u32, edit seen: Slice[u32], edit dst: Slice[u64]) -> bool:
+	facets fuel
+	var frames: FixedArray[u32, 132]=fixed_new()
+	if p[expr+1]==0: return false
+	frames[0]=expr
+	frames[2]=p[expr+1]-1
+	frames[3]=initial
+	var top: u32=4
+	var ins=cp_bytecode_empty()
+	while top!=0:
+		top-=4
+		let row=frames[top]
+		let start=frames[top+1]
+		var join=frames[top+2]
+		let depth=frames[top+3]
+		if depth>=32: return false
+		let tail=pool.tail(p[row])
+		let body=tail.take(p[row+1])
+		if body[body.len-1]!=40: return false
+		var pc=start
+		var last=start
+		while pc<join:
+			pc=cp_bytecode_step(code: body, pc:, edit ins:)
+			if pc>join: return false
+			if ins.op!=39: last=pc
+		join=last
+		if join<=start: return false
+		let next=cp_bytecode_step(code: body, pc: start, edit ins:)
+		if next==join:
+			if ins.op==7:
+				let id=as_u32(ins.operand)
+				if id>=seen.len: return false
+				let one: u32=1
+				let mask=one<<depth
+				if (seen[id]&mask)!=0: continue
+				seen[id]=seen[id]|mask
+				let inner=cp_bytecode_alternative(p:, id:)
+				if inner==CP_BC_NONE or p[inner+1]==0: return false
+				frames[top]=inner
+				frames[top+1]=0
+				frames[top+2]=p[inner+1]-1
+				frames[top+3]=depth+1
+				top+=4
+				continue
+			if not cp_bytecode_add(p:, text:, op: ins.op, bits: ins.operand, edit dst:): return false
+			continue
+		if ins.op==0 and join-next==1 and body[next]==20:
+			if not cp_bytecode_add(p:, text:, op: 0, bits: ins.operand^0x8000000000000000, edit dst:): return false
+			continue
+		let decision=cp_bytecode_decision(body:, start:, join:)
+		if decision==CP_BC_NONE: return false
+		let other=body.read_u32_le(decision+1)
+		if other>=join or other<decision+10: return false
+		let skip=other-5
+		if body[skip]!=29 or body.read_u32_le(skip+1)!=join: return false
+		if not cp_bytecode_guard(p:, text:, body:, b:, flags:, start:, decision:, other:): return false
+		frames[top]=row
+		frames[top+1]=other
+		frames[top+2]=join
+		frames[top+3]=depth+1
+		frames[top+4]=row
+		frames[top+5]=decision+5
+		frames[top+6]=skip
+		frames[top+7]=depth+1
+		top+=8
+	return true

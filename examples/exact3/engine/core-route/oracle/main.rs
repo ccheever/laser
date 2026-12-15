@@ -20,6 +20,7 @@ fn main() {
             .collect::<Vec<_>>())
     );
     navigation(p);
+    audit_redirects();
     let mut cases = [
         "/",
         "/item/%31",
@@ -159,5 +160,55 @@ fn navigation(p: &exact_plan::Plan) {
         let value = exact_plan::Value::record(fields);
         let id = r.entry(&value).map_or(9007199254740992, |e| e.id);
         println!("integer {} {id}", n.to_bits())
+    }
+}
+
+// Capture both the immutable declaration and the public table seen on a call.
+fn audit_redirects() {
+    use exact_core_route::Routes;
+    use exact_plan::RoutesId;
+    for (from, target, mapping, swap) in [
+        ("/old/:x", RoutesId(99), "id=x", false),
+        ("/legacy/:old", RoutesId(2), "id=old", true),
+        ("/legacy/:old", RoutesId(2), "ignored,id=old", false),
+    ] {
+        let mut b = fixture::fixture();
+        b.route("second", "/second", None, true, false);
+        b.query_param("cat");
+        b.redirect(from, target, mapping, 301);
+        let mut p = b.plan().clone();
+        p.routes.swap(1, 3);
+        p.routes.swap(2, 3);
+        let mut r = Routes::new(&p).unwrap();
+        if swap {
+            r.table.routes.swap(2, 3);
+        }
+        let wire = wire::Wire::plan(&p).unwrap().current(&r.table).unwrap();
+        let packed = hex(&wire
+            .0
+            .iter()
+            .flat_map(|v| v.to_le_bytes())
+            .collect::<Vec<_>>());
+        for (op, raw) in [
+            (7, "/item/%37"),
+            (7, "/products?cat=%61"),
+            (7, "/legacy/42"),
+            (0, "/legacy/42"),
+            (5, "/item/42"),
+        ] {
+            let answer = match op {
+                7 => r.resolve_redirect(raw),
+                5 => r.entity_key(raw, Some(true), None).unwrap().unwrap(),
+                _ => match r.canonical_url(raw) {
+                    Ok(v) => v,
+                    Err(_) => continue,
+                },
+            };
+            println!(
+                "audit {packed} {op} {} {}",
+                hex(raw.as_bytes()),
+                hex(answer.as_bytes())
+            );
+        }
     }
 }

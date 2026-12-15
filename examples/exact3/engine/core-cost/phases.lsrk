@@ -12,7 +12,7 @@ pub fn cc_phase(s: Slice[u8]) -> u32:
 // First six words are totals by kind. Then presence mask, total, ack
 // count, take count and ordered (amount, blocked) pairs.
 @export_abi
-pub fn cc_reading(kinds: Slice[u32], costs: Slice[u64], edit dst: Slice[u64]) -> u32:
+pub fn cc_reading_mode(checks: u32, kinds: Slice[u32], costs: Slice[u64], edit dst: Slice[u64]) -> u32:
 	facets fuel
 	if kinds.len!=costs.len or dst.len<10: return EC_SHORT
 	for i in 0..<10: dst[i]=0
@@ -20,9 +20,12 @@ pub fn cc_reading(kinds: Slice[u32], costs: Slice[u64], edit dst: Slice[u64]) ->
 	for i in 0..<kinds.len:
 		let k=kinds[i]
 		if k>5: return EC_SHORT
-		dst[k]=dst[k]+costs[i]
+		if (checks&1)!=0 and costs[i]>0xffffffffffffffff-dst[k]: return EC_SHORT-1
+		dst[k]=dst[k]+%costs[i]
 		dst[6]=dst[6]|(as_u64(1)<<k)
-		if k<4: dst[7]=dst[7]+costs[i]
+		if k<4:
+			if (checks&2)!=0 and costs[i]>0xffffffffffffffff-dst[7]: return EC_SHORT-1
+			dst[7]=dst[7]+%costs[i]
 		if k==3: dst[8]=dst[8]+1
 		if k==2 or k==4:
 			if dst.len-p<2: return EC_SHORT
@@ -32,6 +35,13 @@ pub fn cc_reading(kinds: Slice[u32], costs: Slice[u64], edit dst: Slice[u64]) ->
 			if k==4: dst[p+1]=1
 			p+=2
 	return p
+
+// Plain ABI is release arithmetic. Debug Rust asks for checked sums
+// only for the computation it actually requested (kinds 1, total 2).
+@export_abi
+pub fn cc_reading(kinds: Slice[u32], costs: Slice[u64], edit dst: Slice[u64]) -> u32:
+	facets fuel
+	return cc_reading_mode(checks: 0, kinds:, costs:, edit dst:)
 
 @export_abi
 pub fn cc_minimum(costs: Slice[u64], skip: u32) -> u32:

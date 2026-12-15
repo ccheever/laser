@@ -41,6 +41,23 @@ def revision(key,folder,path):
     if result.returncode==0: return result.stdout.strip()
     raise SystemExit(f'Set {key} to the commit used for this build')
 e=dict(compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),host=platform.platform(),commands=[])
+# A standalone copy retains the published digests. In a checkout also
+# compare every borrowed base file directly with the snapshot bytes.
+def check_base():
+    published=here.parent.parent/'base/snapshot'
+    expected={'vendor/base/order.lsrk': 'e66a664c39f0599ad640be9e117f1a8d75e56d31522b38bfe1152c9d34707155'}
+    result={}
+    for rel,digest in expected.items():
+        path=Path(rel)
+        data=path.read_bytes()
+        editions=['006']
+        if published.is_dir():
+            editions=[d.name for d in sorted(published.iterdir()) if (d/path.name).is_file() and (d/path.name).read_bytes()==data]
+        assert editions and hashlib.sha256(data).hexdigest()==digest, (path,'unrecognized base snapshot',editions)
+        print(path,'matches base snapshot',','.join(editions))
+        result[rel]=editions
+    return result
+e['base_snapshots']=check_base()
 def run(*args,cwd=here,negative=False):
     args=list(map(str,args))
     cmd=shlex.join(args)
