@@ -13,14 +13,18 @@ fn del_first_missing(s: Slice[u8],required,available: u32) -> u32:
   var p=required+4
   let need=del_word(s:,i: required)
   let have=del_word(s:,i: available)
+  var other=available+4
+  var left=have
   for i in 0..<need:
-    var other=available+4
     var found=false
-    for j in 0..<have:
-      if del_string_eq(s:,a: p,b: other):
+    while left>0:
+      let cmp=del_key_compare(s:,a: other,b: p)
+      if cmp==2: break
+      other=del_skip(s:,at: other)
+      left-=1
+      if cmp==0:
         found=true
         break
-      other=del_skip(s:,at: other)
     if not found: return p
     p=del_skip(s:,at: p)
   return 0
@@ -48,36 +52,50 @@ pub fn del_envelope(s: Slice[u8],abi,host_abi,plan,host_plan,low,high,written,fl
   if contract: return 8
   return 0
 
-// Sorted digest index stores offsets into append-only digest and size arrays.
-// Equal keys must agree on byte count. Publication occurs only after insertion.
+// The final word after the two index buffers carries the distinct count.
+// A stable byte radix pass preserves the first row of each equal group.
 @export_abi
-pub fn del_insert(digests: Slice[u8],sizes: Slice[u64],edit order: Slice[u32],count: u32) -> u32:
+pub fn del_insert(digests: Slice[u8],sizes: Slice[u64],edit order: Slice[u32]) -> u32:
   facets no_gc, fuel
-  if sizes.len==0 or digests.len/32!=sizes.len or count>=order.len: return 3
-  let current=sizes.len-1
-  var lo: u32=0
-  var hi=count
-  while lo<hi:
-    let mid=lo+(hi-lo)/2
-    let other=order[mid]
-    var cmp: u32=0
-    for i in 0..<32:
-      let a=digests[32*current+i]
-      let b=digests[32*other+i]
-      if a<b: cmp=1
-      if a>b: cmp=2
-      if cmp!=0: break
-    if cmp==0:
-      if sizes[other]!=sizes[current]: return 2
-      return 1
-    if cmp==1:
-      hi=mid
-    else:
-      lo=mid+1
-  let steps=count-lo
-  for i in 0..<steps:
-    order[count-i]=order[count-i-1]
-  order[lo]=current
+  let n=sizes.len
+  if digests.len%32!=0 or digests.len/32!=n or order.len<=2*n: return 3
+  for i in 0..<n:
+    order[i]=i
+  var bins: FixedArray[u32,256]=fixed_new()
+  for pass in 0..<32:
+    let at=31-pass
+    var src: u32=0
+    var dst=n
+    if pass%2==1:
+      src=n
+      dst=0
+    for i in 0..<256:
+      bins[i]=0
+    for i in 0..<n:
+      let digit=as_u32(digests[32*i+at])
+      bins[digit]+=1
+    var pos: u32=0
+    for i in 0..<256:
+      let count=bins[i]
+      bins[i]=pos
+      pos+=count
+    for i in 0..<n:
+      let row=order[src+i]
+      let digit=as_u32(digests[32*row+at])
+      order[dst+bins[digit]]=row
+      bins[digit]+=1
+  var count: u32=0
+  for i in 0..<n:
+    let current=order[i]
+    if count>0:
+      let other=order[count-1]
+      if del_same(s: digests,a: 32*other,b: 32*current,n: 32):
+        if sizes[other]!=sizes[current]: return 2
+        continue
+    order[count]=current
+    count+=1
+  order[2*n]=count
+  if count<n: return 1
   return 0
 
 // Candidate and each recovery option are tested against the same migration.

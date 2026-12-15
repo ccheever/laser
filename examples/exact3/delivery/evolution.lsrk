@@ -74,18 +74,23 @@ fn del_pair(s: Slice[u8], a,b: u32, beta: bool,edit detail: Slice[u32]) -> u32:
   if r!=0: return r
   let n=del_word(s:,i: a+20)
   let m=del_word(s:,i: b+20)
+  var right=b+24
+  var remaining=m
   var left=a+24
   for i in 0..<n:
     detail[1]=left
     detail[0]=4
     let x=del_skip(s:,at: left)
-    var right=b+24
     var y: u32=0
-    for j in 0..<m:
-      if del_string_eq(s:,a: left,b: right):
-        y=del_skip(s:,at: right)
+    while remaining>0:
+      let cmp=del_key_compare(s:,a: right,b: left)
+      if cmp==2: break
+      let row=del_skip(s:,at: right)
+      right=row+32
+      remaining-=1
+      if cmp==0:
+        y=row
         break
-      right=del_skip(s:,at: right)+32
     if y==0: return 5
     if beta and (del_word(s:,i: x)!=0 or del_word(s:,i: y)!=0):
       if not del_same(s:,a: x+4,b: y+4,n: 28): return 3
@@ -169,17 +174,22 @@ pub fn del_plan(s: Slice[u8], bundle: u32,edit detail: Slice[u32]) -> u32:
   let bp=del_skip(s:,at: b)
   let hn=del_word(s:,i: hp)
   let bn=del_word(s:,i: bp)
+  // Both maps are lent in key order. Consume each host entry once.
+  var pos=hp+4
+  var left=hn
   var j=bp+4
   for k in 0..<bn:
     let value=del_skip(s:,at: j)
-    var pos=hp+4
     var found=false
-    for l in 0..<hn:
+    while left>0:
+      let cmp=del_key_compare(s:,a: pos,b: j)
+      if cmp==2: break
       let digest=del_skip(s:,at: pos)
-      if del_string_eq(s:,a: pos,b: j):
+      pos=del_skip(s:,at: digest)
+      left-=1
+      if cmp==0:
         found=del_string_eq(s:,a: digest,b: value)
         break
-      pos=del_skip(s:,at: digest)
     if not found:
       detail[0]=k
       return 6

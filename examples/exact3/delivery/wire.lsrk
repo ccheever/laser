@@ -49,3 +49,15 @@ fn del_json_hash(edit dst: Slice[u8],p: u32,digests: Slice[u8],slot: u32) -> u32
     dst[p+i*2]=digits[b>>4]
     dst[p+i*2+1]=digits[b&15]
   return p+64
+
+// Compare length-prefixed UTF-8 keys in the byte order of Rust str.
+fn del_key_compare(s: Slice[u8],a,b: u32) -> u32:
+  facets no_gc, fuel
+  let n=del_word(s:,i: a)
+  let m=del_word(s:,i: b)
+  for i in 0..<n:
+    if i==m: return 2
+    if s[a+4+i]<s[b+4+i]: return 1
+    if s[a+4+i]>s[b+4+i]: return 2
+  if n<m: return 1
+  return 0

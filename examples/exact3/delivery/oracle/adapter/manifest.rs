@@ -33,20 +33,26 @@ impl IntoIterator for Index{
     fn into_iter(self)->Self::IntoIter{self.0.into_iter().map(|b|(b.sha256,b))}
 }
 pub(crate) fn blob_index<'a>(assets:impl IntoIterator<Item=(&'a str,Blob)>)->Result<Index>{
-    let mut order=Vec::new();
     let mut sizes=Vec::new();
     let mut hashes=Vec::new();
-    let mut count=0;
+    let mut invalid=None;
     for (name,blob) in assets {
-        check_asset_path(name)?;
+        if let Err(e)=check_asset_path(name) {
+            invalid=Some(e);
+            break;
+        }
         hashes.extend(blob.sha256);
         sizes.push(blob.bytes);
-        order.push(0);
-        match delivery_k::manifest::del_insert(&hashes,&sizes,&mut order,count).unwrap(){
-            0=>count+=1,1=>{},2=>return Err(Error::ConflictingBlobLength),
-            _=>unreachable!(),
-        }
     }
+    crate::packet::count32(hashes.len())?;
+    let mut order=vec![0;2*sizes.len()+1];
+    // An earlier conflict in the valid prefix wins over the first bad path.
+    match delivery_k::manifest::del_insert(&hashes,&sizes,&mut order).unwrap(){
+        0|1=>{},2=>return Err(Error::ConflictingBlobLength),
+        _=>unreachable!(),
+    }
+    if let Some(e)=invalid { return Err(e); }
+    let count=order[2*sizes.len()];
     Ok(Index(order[..count as usize].iter().map(|&i|{
         let i=i as usize;
         Blob{sha256:hashes[i*32..(i+1)*32].try_into().unwrap(),bytes:sizes[i]}
