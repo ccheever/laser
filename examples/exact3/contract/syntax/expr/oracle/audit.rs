@@ -26,4 +26,95 @@ fn main() {
     }
     assert_eq!(failed, 0, "{failed} of {total} regressions differed");
     println!("{total} audit comparisons");
+    mixed(
+        std::env::args()
+            .nth(1)
+            .map(|s| s.parse().unwrap())
+            .unwrap_or(1_200_000),
+    );
+}
+
+// Compose fragments with their surrounding syntax. A lone percent can be
+// either the start of a unit suffix or a modulo operator. A trailing token
+// can fail after different subsets of a subparser's effects have committed.
+fn mixed(n: u32) {
+    use std::sync::atomic::Ordering::Relaxed;
+    use trial::parser::probes::CALLED;
+
+    let mut state = 0x1028_a51c_7701_4421_u64;
+    let mut pick = |limit: u32| {
+        state = state.wrapping_mul(6364136223846793005).wrapping_add(1);
+        u32::try_from(state >> 32).unwrap() % limit
+    };
+    let mut i = 0;
+    let mut refused = 0;
+    while i < n {
+        let flags = pick(256);
+        let id = format!("x{i}");
+        let mut value = if pick(2) == 0 {
+            let prefix = ["", "-", "- -"][pick(3) as usize];
+            let space = ["", " ", "  "][pick(3) as usize];
+            let tail = [
+                "", " a=1", " web.x=1", " web.x", " 3", " -1", " +2", ",", ";", "%", " /- x", "}",
+            ][pick(12) as usize];
+            let mut arm = format!("{prefix}{}{space}%{tail}", pick(1000));
+            for _ in 0..pick(4) {
+                arm = format!("{id} ? {} : {arm}", pick(50));
+            }
+            arm
+        } else {
+            let part = [
+                "?",
+                "length(x)",
+                "x.trim()",
+                "[?,length(x)]",
+                "match x { case some(v) => v, case none => 0 }",
+                "match x { case A => 1, else => 2 }",
+                "`${?}`",
+                "x?.y",
+                "a ?? b",
+            ][pick(9) as usize];
+            let trailing = ["", " 1", " x", " +", " )", " 1 2"][pick(6) as usize];
+            let mut nested = format!("{part}{trailing}");
+            for _ in 0..1 + pick(4) {
+                let prior =
+                    ["", "${?}", "${length(x)}", "${a.trim()}", "${x?.y}", "é\n"][pick(6) as usize];
+                let after = ["", "${?}", "${1 2}", "${length(y)}"][pick(4) as usize];
+                nested = format!("`{prior}${{{nested}}}{after}`");
+            }
+            nested
+        };
+        match pick(7) {
+            0 => value = format!("({value})"),
+            1 => value = format!("[/- {value}, ?]"),
+            2 => value = format!("match {id} {{ case A => {value}, case _ => 0 }}"),
+            3 => value = format!("match {id}:\n  A: {value}\n  _: 0"),
+            4 => value = format!("f({value}, {id})"),
+            _ => {}
+        }
+        let (mode, input) = match pick(6) {
+            0 => ("parse_view_let_header", format!("let {id} = {value}\n")),
+            1 => (
+                "parse_paren_element_args",
+                format!("(width={value}, height=2)"),
+            ),
+            _ => ("expr", value),
+        };
+        let Some(expected) = capture::parser::probes::run(mode, &input, i, flags) else {
+            continue;
+        };
+        CALLED.store(false, Relaxed);
+        let actual = trial::parser::probes::run(mode, &input, i, flags).unwrap();
+        assert!(
+            CALLED.load(Relaxed),
+            "{mode} {i} {flags} {input:?} bypassed K"
+        );
+        assert_eq!(expected, actual, "{mode} {i} {flags} {input:?}");
+        if expected.starts_with("Err(") {
+            refused += 1;
+        }
+        i += 1;
+    }
+    assert!(refused > 0 && refused < i);
+    println!("{i} mixed inputs, {refused} refusals");
 }
