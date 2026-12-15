@@ -3,6 +3,57 @@
 Compiler from lane-env, 9d7587d8. Each example is a separate input to
 `$LASER check FILE.lsrk`. Host requests let portable policy proceed.
 
+## Remaining source boundaries
+
+These are physical line counts at the Rust pin. The ranges count the
+declarations and functions affected by each boundary, including comments
+and blank lines within them. They are conservative upper bounds on the
+code held back within those functions. Several now call K for their
+portable decisions. They do not measure the share of work done at runtime.
+
+| File | Affected lines | Share | Missing capability |
+|---|---|---:|---|
+| src/ffi.rs | 19–80, 197–352, 880–1030 | 369/1,303 (28.3%) | Retain and invoke an arbitrary foreign callback with its caller-owned context across threads. |
+| src/hosted.rs | 222–225, 246–282, 289–356, 943–991, 999–1003 | 163/1,053 (15.5%) | Instantiate a caller-selected Rust Game registration with its typed ECS data. |
+| src/lib.rs | 143–232 | 90/1,039 (8.7%) | Expand a downstream Rust application's world table into its own exported mount function. |
+
+Run these individually from the crate on compiler 9d7587d8.
+
+```text
+$LASER check repro/ffi.lsrk
+repro/ffi.lsrk: K line 2: [LSR0005] expected type; found `fn`
+$LASER check repro/hosted.lsrk
+repro/hosted.lsrk: K line 2: use fn name(parameters) -> type:
+$LASER check repro/lib.lsrk
+repro/lib.lsrk: K line 2: unexpected token in K
+```
+
+These are rejected examples of the required interfaces. They each
+isolate one construct. They do not establish that all equivalent
+interfaces are impossible. The current host can dispatch a numeric
+request to an existing object. It still has to own the foreign value,
+instantiate the particular guest type and supply the application's
+link-time exports. A finite table of known fixtures would exclude user
+applications. K already drives the closed request sets for mount,
+shutdown, hosted batches, store transactions and surface callbacks.
+
+## Unmodified tests with no Apple-world input
+
+One test function in each of the following files goes outside the
+adapter. The counts include the function body and signature. The
+original Rust test itself is the reproducer. There is no failing
+K construct in these three cases.
+
+| Test file | Lines | Share | Target under test |
+|---|---|---:|---|
+| tests/d33_and_m3_m4.rs | 90–136 | 47/265 (17.7%) | D33 calls three game implementations directly via into_made. |
+| tests/host_safety.rs | 437–462 | 26/532 (4.9%) | The controller case compiles and executes a separate Swift program. |
+| tests/metal_hosted.rs | 377–382 | 6/504 (1.2%) | The synthetic uniform clear calls a test-local image validator. |
+
+Filtering those tests or arranging unrelated calls into K would give
+misleading replay counts. All three remain in the default macOS run.
+M4 is a separate live Metal failure described below.
+
 ## Friction
 
 ### Host operations and callbacks
@@ -121,35 +172,6 @@ those two scratch child PIDs in the first survey. The mutation harness
 now bounds CPU per child so a non-returning mutant is rejected. A
 common execution budget and attribution of the failing arm would help.
 
-### Remaining ownership by file
-
-- ffi.rs needs foreign C calls with retained context, main-thread-only
-  Objective-C pointers, dispatch queues, and audio callback lifetimes.
-  The callback and native-call reproducers above apply. Rust still
-  decodes pointer and handle lifetimes, owns the layer and delivers PCM.
-- host.rs still needs atomic counters, shared snapshots and trait-backed
-  Metal devices, frame executors and host layers. K owns the refusal
-  cursor and pacing. Native locks, typed slots and executor stay live.
-- hosted.rs needs generic Game registration, Sim and InputQueue values
-  and lifetime-bound surface hooks. K has no way to materialize this
-  Rust game type or hold its borrow. Rust retains held key strings,
-  game batches, simulation and typed command and side-channel storage.
-- lib.rs retains Arc, lock and thread ownership, panic payloads, world
-  table macros and native mount handles. The host needs to share their
-  lifetimes across callbacks and the detached reaper.
-- rendered.rs retains dynamic WorldSurface and AudioPull objects and
-  the Rust hosted world. It delegates rendering and stores Rust
-  payloads behind the K record state.
-- store.rs requires OS path and lock handles, atomic exclusion on
-  failure, returned Vec storage and strings. K byte loans are u32.
-  The adapter cannot lend an arbitrary Rust usize-length allocation.
-  There is no claim for paths or one-shot output beyond the loan limit.
-
-The frame wait tests spawn unnamed threads. The sorted direct-call
-audit conservatively leaves their names uncredited. The D33 budget,
-uniform-clear sentinel and Swift controller executable operate on other
-components and have no Apple world K input. The M4 failure is separate.
-
 ### Owned bytes and concurrent slots
 
 Three separate files checked with the same compiler. SaveStore::load
@@ -197,9 +219,9 @@ pairs of isolated M4 runs, stock passed once and the integrated binary
 never passed. All five failures had the original diagnostic. This
 prevents a repeatability claim even though the full overlay passed.
 
-### Fresh default integration
+### Previous default integration
 
-The new run failed M4 on both trees with the same diagnostic. It also
+An earlier run failed M4 on both trees with the same diagnostic. It also
 failed one additional assertion on the mixed build. Stock passed it.
 
 ```
@@ -216,5 +238,4 @@ original assertion for further investigation.
 
 With compiler 9d7587d8, three more isolated M4 pairs passed 0/3 stock
 and 1/3 integrated. The same five failures recurred. The second anchor
-series again passed 20/20 in each configuration. See oracle/resume.json
-and oracle/anchors.json for the last series.
+series again passed 20/20 in each configuration. Later runs replace the raw repeat logs.
