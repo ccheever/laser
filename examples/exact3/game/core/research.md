@@ -420,3 +420,20 @@ edits failed tests. The bridge adds one lazy metadata allocation to
 the immutable Rust schema on the first staged write. A registered
 payload still uses its real Rust decoder and store. Full integration
 of these additions is pending.
+
+## Seventeen group directories at d45a2a5d3
+
+[observed] The earlier 108-source join on 378c10b8 passed native and
+freestanding Wasm with 4,100 of 7,666 sites approved per target. The
+next merge adds two runnable groups and four planning directories.
+Reader, codec and shape appear once. The record probe still accepts
+17 of 49 layouts. The shared file digest has not changed.
+
+[observed] The first ledger refresh stopped at the Pose file
+hier/affine.rs. All 166 Rust files at fa6a2bcc end in a newline and
+each wc -l value is one below the corresponding brief count. Pose,
+Queue, Views and Archives used these newline counts throughout.
+The aggregate checks for a uniform convention within each group and
+can verify all lengths directly with RUST_TREE. Views names the Exact3
+pin rust. Planning-only groups must have only untouched rows and no
+check.sh until they include evidence. None receives a nonzero rung.

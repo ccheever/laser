@@ -100,3 +100,48 @@ matched the stock traces. This verifies the archive selection fix.
 The same Pages numeric probe with matched archive paths passed
 34,815 operations and the signed boundary round trip. Keep the current
 tests. The next full run uses the isolated target.
+
+## Merge d45a2a5d3
+
+### saves, archives and delivery
+
+Archives alone implements gc_compact_save and gc_assemble_autosave.
+Saves may re-export them. Neither symbol is defined in this production
+snapshot. [base/data.join](base/data.join) supplies reader, codec and
+shape in that order after base/join. [The joiner](oracle/join.py)
+excludes these three exact paths from the Delivery portion. Delivery
+keeps the entries in its own manifest so standalone checks still work.
+No consumer should append a second copy to the combined join.
+
+### queue, history and events
+
+Queue follows Events and Content. Keep recording guards and packed log
+layout private. Preserve the low insertion word and high argument rank
+from gc_events_insertion. Lend gc_input_admit detached candidate storage
+and the decoded argument count. Commit both only on status zero. Keep
+development commands confined to the separate development join.
+
+### frames, history and looks
+
+No type changes. Keep the immutable token contract from ff3c572c with
+one retention per declaration. Frames owns retirement. History can
+target the frozen interface while Frames is in progress.
+
+### schema, content, tree and world
+
+The combined order supplies the existing six Content sources after
+Delivery, Schema and World. Use the established checked hook indices
+and effective presence and liveness inputs. Tree supplies GDTree once.
+Keep the 5-word relation and 24-word derived companions per World
+slot and clear both on reuse. The lead's staged writes now use the
+registered saved id order and the physical slots, including gaps,
+without changing a shared record.
+
+### pose, queue, views and archives
+
+The lead aggregate initially stopped at hier/affine.rs with 278 lines
+against 279 in the assignment. Your four directories consistently use
+newline counts. Keep that convention within each directory. The lead
+now validates either convention against the pinned Rust paths and uses
+the brief's counts for the combined totals. Planning-only ledgers with
+no executable claims do not need an evidence file.

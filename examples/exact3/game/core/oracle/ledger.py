@@ -53,7 +53,26 @@ for plan in read(g / 'GROUPS.tsv', '\t'):
     claims = read(ledger)
     owned = set(plan['paths'].split(','))
     assert len(claims) == len(owned) and {r['rust_path'] for r in claims} == owned, group
-    raw = (g / group / 'evidence.json').read_bytes()
+    # Every file at this pin ends with a newline. The assignment counts
+    # the terminal empty string, wc -l does not. Reject mixed conventions.
+    delta = {int(index[c['rust_path']]['rust_lines']) - int(c['rust_lines']) for c in claims}
+    assert delta in ({0}, {1}), (group, delta)
+    if delta == {1}:
+        print(group, 'uses newline counts. Keeping the assignment counts.', file=sys.stderr)
+    for c in claims:
+        row = index[c['rust_path']]
+        assert row['kind'] == c['kind'], c['rust_path']
+        if os.environ.get('RUST_TREE'):
+            source = (Path(os.environ['RUST_TREE']) / c['rust_path']).read_bytes()
+            assert source.endswith(b'\n') and source.count(b'\n')+1 == int(row['rust_lines']), c['rust_path']
+    receipt = g / group / 'evidence.json'
+    if not receipt.exists():
+        # Planning-only groups have no executable claims yet.
+        assert not (g / group / 'check.sh').exists(), group
+        assert all(c['status'] == 'untouched' and c['rung'] == '0' and not c['k_paths']
+                   and index[c['rust_path']]['status'] == 'untouched' for c in claims), group
+        continue
+    raw = receipt.read_bytes()
     recorded = receipts.get(group, {})
     matched = hashlib.sha256(raw).hexdigest() == recorded.get('sha256')
     if not matched and not args.groups:
@@ -66,13 +85,12 @@ for plan in read(g / 'GROUPS.tsv', '\t'):
             assert claimed == set(covered), (group, level, claimed ^ set(covered))
     compiler = proof.get('compiler_pin', proof.get('compiler'))
     assert compiler in allowed, (group, compiler)
-    assert proof.get('exact3_pin', proof.get('exact3')) == checks['exact3_pin'], group
+    assert proof.get('exact3_pin', proof.get('exact3', proof.get('rust'))) == checks['exact3_pin'], group
     if not matched:
         print(group, 'individual receipt only at', compiler, file=sys.stderr)
     for claim in claims:
         path = claim['rust_path']
         row = index[path]
-        assert claim['rust_lines'] == row['rust_lines'] and claim['kind'] == row['kind'], path
         if path in base and row['status'] == 'complete':
             continue
         level = claim['rung']

@@ -3,7 +3,7 @@ game/core/examples/dense_digest.rs,12,example,complete,2,world/dense/digest.lsrk
 game/core/examples/physics_baseline.rs,19,example,untouched,0,,history
 game/core/src/around.rs,25,src,untouched,0,,views
 game/core/src/authoring.rs,660,src,partial,2,content/authoring.lsrk,content. Numeric classification and command extents plus canonical description writer
-game/core/src/authoring/command_value.rs,149,src,partial,2,content/command_value.lsrk,content. Validation and structured diagnostics. Rust renders text
+game/core/src/authoring/command_value.rs,149,src,partial,2,content/command_value.lsrk content/display.lsrk,content. Byte validation and exact diagnostics including shortest real display
 game/core/src/chance.rs,52,src,complete,3,types.lsrk base/chance.lsrk,"base. All RollKey specializations, custom words, mix id, UTF-8 admission and ordered fold in K."
 game/core/src/checkpoints.rs,293,src,untouched,0,,history
 game/core/src/content.rs,671,src,partial,2,content/content.lsrk,content. Source insertion and specialized Blob session including reuse and admission
@@ -18,11 +18,11 @@ game/core/src/hier/copy.rs,146,src,partial,2,tree/copy.lsrk,tree. Marked words a
 game/core/src/hier/validate.rs,187,src,partial,2,tree/validate.lsrk,tree. Run expansion and dense link checks on decoded rows. K decodes required tags under the supplied schema plan.
 game/core/src/input.rs,1213,src,partial,3,events/wire.lsrk events/state.lsrk events/admit.lsrk events/player.lsrk events/queue.lsrk events/pending.lsrk events/snapshot.lsrk events/projections.lsrk events/store.lsrk,events. K admission and queries plus save validation and hash framing. Rust retains Vec loans and typed Data
 game/core/src/input/contacts.rs,148,src,complete,3,events/contacts.lsrk events/wire.lsrk events/state.lsrk,events. K legacy and optional contact storage plus transitions
-game/core/src/input_recording.rs,138,src,untouched,0,,queue
+game/core/src/input_recording.rs,138,src,partial,1,queue/input_recording.lsrk,queue. Guard transitions and generation check. Root storage and capsule admission pending
 game/core/src/lib.rs,485,src,untouched,0,,integration
 game/core/src/look_read.rs,113,src,partial,2,content/look_read.lsrk,content. Bake and declaration checks plus dependency and selection
 game/core/src/look_rows.rs,313,src,partial,2,content/look_rows.lsrk,content. Sorted rows and transport with specialized codecs
-game/core/src/looks.rs,1222,src,partial,2,looks/decisions.lsrk looks/tracks.lsrk looks/rows.lsrk looks/transaction.lsrk looks/proof.lsrk,looks. Local index and specialized claims. Frames integration pending
+game/core/src/looks.rs,1222,src,partial,2,looks/decisions.lsrk looks/tracks.lsrk looks/rows.lsrk looks/transaction.lsrk looks/proof.lsrk,looks. Token rows and scalar tracks. Rust still owns generic dispatch and integrated frame and storage
 game/core/src/order.rs,66,src,untouched,0,,tools
 game/core/src/outbox.rs,289,src,complete,3,delivery/kinds.lsrk delivery/state.lsrk delivery/counts.lsrk delivery/drain.lsrk delivery/policy.lsrk delivery/values.lsrk delivery/reader.lsrk delivery/vendor/game/data/codec.lsrk delivery/vendor/game/data/shape.lsrk,"delivery. K owns pending bytes, ordinals, digest, typed admission, restore and policy. Rust supplies loan storage, const declarations, lifetime Rc and external Data materialization."
 game/core/src/paged.rs,555,src,partial,3,pages/registration.lsrk pages/map.lsrk pages/rows.lsrk pages/policy.lsrk pages/canonical.lsrk pages/changes.lsrk pages/retain.lsrk,pages. Integrated validation and typed edit policy. Numeric map differential. Generic Data and store orchestration remain Rust
@@ -35,13 +35,13 @@ game/core/src/present/publish.rs,401,src,untouched,0,,frames
 game/core/src/present/scopes.rs,484,src,untouched,0,,frames
 game/core/src/present/shared.rs,108,src,untouched,0,,frames
 game/core/src/present/targets.rs,219,src,untouched,0,,frames
-game/core/src/publish.rs,509,src,partial,2,looks/limit.lsrk looks/name_work.lsrk looks/publish.lsrk,looks. Capacity and plain-integer walk plus name index
-game/core/src/publish/name_work.rs,123,src,complete,2,looks/name_work.lsrk,looks. Integrated tests pending
+game/core/src/publish.rs,509,src,partial,2,looks/limit.lsrk looks/name_work.lsrk looks/publish.lsrk,looks. Shape limit and specialized projection. Rust owns generic codecs and integrated projection
+game/core/src/publish/name_work.rs,123,src,complete,3,looks/name_work.lsrk,looks. Runtime K search and work including both diagnostic seeds
 game/core/src/queued_tests.rs,96,test,untouched,0,,queue
 game/core/src/read.rs,426,src,partial,3,reads/clock.lsrk reads/recorder.lsrk reads/read.lsrk reads/session.lsrk,"reads. Recorder state, masks, acquisition observations and wake decisions integrated. Final access phase check pending."
 game/core/src/registry.rs,1048,src,partial,3,schema/registry.lsrk schema/layouts.lsrk schema/rows.lsrk schema/builder.lsrk schema/diagnostics.lsrk,schema. Admission and orders and layouts and lookups and structural rows and SimError text except initial content via K. Builder and metadata standalone. Rust owns typed factories and callbacks and live handles.
 game/core/src/resources.rs,433,src,partial,2,world/resources.lsrk,"world. K owns Counter revisions, read and write tickets, captures, copy on write, sealed content and digest caching. Generic registration, paged dispatch and arbitrary codecs remain in Rust."
-game/core/src/restarts.rs,218,src,partial,2,looks/restarts.lsrk,looks. Observer replay. Integration and private seeds pending
+game/core/src/restarts.rs,218,src,complete,3,looks/restarts.lsrk,looks. Runtime K lazy activation and restore window including separate diagnostic seed
 game/core/src/sampling.rs,130,src,complete,3,motion/sampling.lsrk,motion. CPU and WGSL expanded from one typed definition by vendored K math
 game/core/src/save.rs,957,src,untouched,0,,saves
 game/core/src/save/adopt.rs,138,src,untouched,0,,saves
@@ -59,7 +59,7 @@ game/core/src/sim/types.rs,182,src,untouched,0,,history
 game/core/src/staged.rs,109,src,partial,2,world/staged.lsrk world/world.lsrk,"world. K owns reservation, validation, abort and ordered commit for the built-in Transform schema. Arbitrary registered saved columns still require dispatch."
 game/core/src/tests/hier.rs,109,test,untouched,0,,tree
 game/core/src/tests/instance_edits.rs,191,test,untouched,0,,frames
-game/core/src/tests/look_proof.rs,189,test,partial,1,looks/proof.lsrk looks/oracle/proof_tests.lsrk,looks. Observable seeds. Hidden slot layout replay incomplete
+game/core/src/tests/look_proof.rs,189,test,replayed,2,looks/proof.lsrk looks/oracle/proof_tests.lsrk looks/oracle/fixtures.lsrk,looks. Ten proof seeds plus clone and repack using immediate storage edits
 game/core/src/tests/old_step.rs,355,test,replayed,3,pose/oracle/replay.lsrk,pose. Four cases. All 1701738 recorded calls compared on native plus a deterministic three-arm sample.
 game/core/src/tests/present_machine.rs,389,test,untouched,0,,frames
 game/core/src/tests/present_prepare.rs,907,test,untouched,0,,frames
@@ -69,12 +69,12 @@ game/core/src/tests/present_reset.rs,47,test,untouched,0,,views
 game/core/src/tests/present_retirement.rs,160,test,partial,1,looks/transaction.lsrk looks/oracle/proof_tests.lsrk,looks. Claim retries for both sizes. No unwinding Drop
 game/core/src/tests/present_table.rs,133,test,untouched,0,,frames
 game/core/src/tests/present_transaction.rs,474,test,untouched,0,,views
-game/core/src/tests/present_values.rs,71,test,untouched,0,,looks
+game/core/src/tests/present_values.rs,71,test,replayed,2,looks/transaction.lsrk looks/oracle/fixtures.lsrk,looks. Counted field claims at both sizes including copy seed
 game/core/src/tests/read_lifecycle.rs,105,test,replayed,3,reads/oracle/replay.lsrk reads/session.lsrk,reads. One test including ten deaths at both sizes
 game/core/src/tests/read_routes.rs,316,test,replayed,3,reads/oracle/replay.lsrk reads/read.lsrk reads/recorder.lsrk,reads. Seven tests including the 26 routes and debug seeds
 game/core/src/tests/rig.rs,262,test,untouched,0,,views
 game/core/src/tests/scope_turns.rs,398,test,untouched,0,,frames
-game/core/src/view.rs,1218,src,untouched,0,,views
+game/core/src/view.rs,1218,src,partial,1,views/pixels.lsrk,views. Pixel conversion only
 game/core/src/warn.rs,144,src,untouched,0,,tools
 game/core/src/watch.rs,262,src,untouched,0,,tools
 game/core/src/why.rs,117,src,untouched,0,,tools
@@ -141,7 +141,7 @@ game/core/tests/poison.rs,629,test,untouched,0,,history
 game/core/tests/present_cost.rs,128,test,untouched,0,,frames
 game/core/tests/present_fixes.rs,498,test,untouched,0,,frames
 game/core/tests/present_reads.rs,451,test,replayed,3,reads/session.lsrk reads/read.lsrk reads/recorder.lsrk,reads. Nine tests plus the ignored measurement run separately
-game/core/tests/publications.rs,102,test,partial,2,looks/publish.lsrk,looks. HUD typed shape and byte reads. Exact Absent hook pending
+game/core/tests/publications.rs,102,test,replayed,2,looks/publish.lsrk looks/oracle/fixtures.lsrk,looks. HUD typed shape and byte reads including missing name and both mismatch diagnostics
 game/core/tests/queued.rs,96,test,untouched,0,,queue
 game/core/tests/render.rs,688,test,untouched,0,,views
 game/core/tests/rig.rs,9,test,untouched,0,,views
