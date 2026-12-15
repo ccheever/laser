@@ -55,3 +55,18 @@ record SceneFieldLayout:
 record ScenePlacement:
 	end: u64
 	align: u64
+
+record SceneDelta:
+	whole: bool
+	roots: u32
+	nodes: u32
+	removals: u32
+	children: u32
+	texts: u32
+	arena: u32
+
+record SceneListing:
+	parent: u32
+	has_parent: u32
+	order: u32
+	count: u32

@@ -16,8 +16,11 @@ fn scene_place(kind: u32, count: u64, i: u32, prior: Slice[u64], edit dst: Slice
 		boundary=prior[(kind-2)*2+1]
 		if boundary!=1 and boundary!=4 and boundary!=8: return false
 		if width%boundary!=0: return false
-	if width>18446744073709551615/count: return false
-	let bytes=width*count
+	var bytes: u64=0
+	let copies=as_u32(count)
+	for j in 0..<copies:
+		if width>18446744073709551615-bytes: return false
+		bytes+=width
 	if boundary>align: align=boundary
 	let pad=(boundary-end%boundary)%boundary
 	if pad>18446744073709551615-end: return false

@@ -7,9 +7,14 @@ pieces={m:(src/(m+".lsrk")).read_text() for m in modules}
 deps={"pixel_grid":["pixel_grid_tests"], "walk_stub":["vendor/base/text","reorder_payload"],
       "entry_index":["revision"], "presented_stack":["revision"], "reorder_payload":["vendor/base/text"]}
 seeds = [
+    ("generation>held[old+1]", "generation>=held[old+1]"),
+    ("if steps>=count: return 18", "if steps>=count: return 17"),
+    ("if link.count>1: return 14", "if link.count>1: return 15"),
+    ("if not scene_utf8(text): err=8", "if not scene_utf8(text): err=7"),
+    ("if revision>scene_held_version(rows)", "if revision>=scene_held_version(rows)"),
     ("field.width=width","field.width=offset"),
     ("row.align=align","row.align=stride"),
-    ("let bytes=width*count","let bytes=width"),
+    ("bytes+=width","bytes=width"),
     ("role `","Role `"),
     ('version<1 or version>3','version<1 or version>2'),
     ('if start>end or end>size:', 'if start>end:'),
@@ -39,7 +44,7 @@ seeds = [
 for index, (old, new) in enumerate(seeds):
     module=next(m for m in modules if old in pieces[m])
     source="\n".join(pieces[m] for m in ["types"]+deps.get(module,[])+[module])
-    group={"exgl":"exgl", "record_layout":"layouts", "codegen_layout":"layouts"}.get(module)
+    group={"snapshot":"apply","sides":"apply","read":"apply","exgl":"exgl", "record_layout":"layouts", "codegen_layout":"layouts"}.get(module)
     if old=="role `": group="roles"
     if group:
         # Keep the actual replay function and corresponding generated test.
@@ -48,11 +53,14 @@ for index, (old, new) in enumerate(seeds):
         end=body.find("\nfn scene_replay_",body.index("fn scene_replay_"+group+"(")+1)
         if end<0: end=body.index("@export_abi",start)
         test=body.split("fn test_scene_vector_"+group+"()",1)[1].split("@export_abi",1)[0]
-        source=body[:body.index("fn scene_wide(")]+body[start:end]+"\n@export_abi\nfn test_scene_vector_"+group+"()"+test
+        parts={"roles":["walk_stub"],"apply":["sides","read","snapshot"],"exgl":["vendor/base/codec","exgl"],"layouts":["record_layout","codegen_layout"]}[group]
+        prefix="\n".join(pieces[m] for m in ["types","vendor/base/text","reorder_payload"]+parts)
+        source=prefix+"\n"+body[start:end]+"\n@export_abi\nfn test_scene_vector_"+group+"()"+test
     assert old in source, old
     Path('seed.lsrk').write_text(source.replace(old, new, 1))
     result = subprocess.run([os.environ['LASER'], 'test', 'seed.lsrk'], stdout=subprocess.PIPE,
                             stderr=subprocess.STDOUT, text=True)
     Path(f'seed{index}.log').write_text(result.stdout)
+    print(module,index,next((line.strip() for line in result.stdout.splitlines() if 'FAIL test_scene_' in line),""),flush=True)
     assert result.returncode and 'fail test_scene_' in result.stdout.lower(), result.stdout
 print(len(seeds), 'mutations rejected')
