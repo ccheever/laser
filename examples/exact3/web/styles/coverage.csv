@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 web/src/keyframes.rs,54,src,complete,2,keyframes.lsrk escape.lsrk,Lowering facts borrowed and motion grammar vendored
 web/src/option_color.rs,112,src,complete,2,option_color.lsrk escape.lsrk,Forward edges and restored slot proof using vendored plan decoder
-web/src/styles.rs,945,src,partial,2,escape.lsrk,HTML sinks and quoted CSS only
+web/src/styles.rs,945,src,partial,2,escape.lsrk registry.lsrk styles.lsrk layout.lsrk projection.lsrk,HTML and quoted CSS differential. Table and declaration and layout replay. Rust still provides typed values and length parser and census
 web/src/styles_tests.rs,777,test,untouched,0,,Pending
 web/tests/dimensions.rs,1494,test,untouched,0,,Pending
 web/tests/dimensions/regressions.rs,183,test,untouched,0,,Pending

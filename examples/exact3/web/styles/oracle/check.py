@@ -68,8 +68,9 @@ def stage_source():
         print(file.name,'matches snapshot',newest.name)
         shutil.copyfile(file,work/file.name)
     shutil.copyfile('../types.lsrk',work/'types.lsrk')
-    from dependencies import closure
-    return '\n'.join(['from "types.lsrk" import WebSpan, WebLayoutDefaults',P('escape.lsrk').read_text().replace('import base_validate','import base_validate, base_scalar, base_find'),closure('plan_bytecode_instructions plan_reader_new motion_animations_parse num_float num_unsigned'),P('option_color.lsrk').read_text(),P('keyframes.lsrk').read_text(),P('registry.lsrk').read_text(),P('layout.lsrk').read_text(),P('styles.lsrk').read_text()])
+    from dependencies import support
+    support()
+    return '\n'.join(P(p).read_text() for p in P('order').read_text().splitlines())
 
 def verify(source):
     src=work/'webstyles.lsrk'

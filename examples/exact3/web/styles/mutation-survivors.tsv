@@ -1,2 +1,4 @@
 file	line	class	was	became	reason
 escape.lsrk	43	1	<	<=	A successful invocation advances by at least one byte, so this cursor cannot equal zero.
+keyframes.lsrk	98	1	<	<=	A remaining four bytes never contains both length words and is always refused with -3.
+keyframes.lsrk	101	1	>	>=	If the name consumes the entire tail the body count is missing and the next check also returns -3.

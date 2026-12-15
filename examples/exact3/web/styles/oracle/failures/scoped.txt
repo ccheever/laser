@@ -1,0 +1,76 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling exact-static-web v0.1.0 ($WORK/reference/web)
+warning: function `fmt_css_num` is never used
+ --> web/src/css_sheet.rs:9:15
+  |
+9 | pub(crate) fn fmt_css_num(n: impl Into<f64>) -> String {
+  |               ^^^^^^^^^^^
+  |
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `exact-static-web` (lib) generated 1 warning
+    Finished `test` profile [unoptimized] target(s) in 27.71s
+     Running tests/dimensions.rs ($HOME/k-port/lanes/web-g-styles/scratch/target/debug/build/exact-static-web/6d877b5c900ec709/out/dimensions-6d877b5c900ec709)
+
+running 20 tests
+
+running 1 test
+DIMENSION_MATRIX release rows=53 accepted=1098 refused=278 omitted=320
+DIMENSION_OMITTED baseline_shift: inline atoms need the paragraph atom projection
+DIMENSION_OMITTED hit_slop_top: host hit testing has no CSS property
+DIMENSION_OMITTED hit_slop_right: host hit testing has no CSS property
+DIMENSION_OMITTED hit_slop_bottom: host hit testing has no CSS property
+DIMENSION_OMITTED hit_slop_left: host hit testing has no CSS property
+DIMENSION_OMITTED local_inset_top: custom properties use the separate inherited owner test
+DIMENSION_OMITTED local_inset_right: custom properties use the separate inherited owner test
+DIMENSION_OMITTED local_inset_bottom: custom properties use the separate inherited owner test
+DIMENSION_OMITTED local_inset_left: custom properties use the separate inherited owner test
+DIMENSION_OMITTED contain_intrinsic_height: authored grammar requires `none` or `auto <n>px`, not bare lengths
+DIMENSION_MATRIX development rows=53 accepted=1098 refused=278 omitted=320
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 7.75s
+
+test plain_lengths_match_the_complete_prior_publications ... FAILED
+test regressions::unwritten_child_lengths_keep_their_publications ... FAILED
+
+failures:
+
+---- plain_lengths_match_the_complete_prior_publications stdout ----
+
+thread 'plain_lengths_match_the_complete_prior_publications' (2475967) panicked at web/tests/dimensions.rs:907:5:
+assertion `left == right` failed: plain-length publication paths and SHA-256 digests
+  left: {"development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "development/index.html": "76d8ee3415fcbf8f99db4e7bbd4946310afe52e2e34ec887e90fa89a4796ca2d", "development/provenance.json": "5159704c8ca2825c405863a6f068535d529f1952198fcf173ad3f0daa9b23a37", "release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "release/index.html": "bcbbf6f6c8de2913e4b05b847443c7c3e38d0d32828969056472467dbd644362"}
+ right: {"development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "development/index.html": "7cd84a35458e5ea5bc01175ffac22e9da6a370dfa7e73202b543e7a04c277565", "development/provenance.json": "5159704c8ca2825c405863a6f068535d529f1952198fcf173ad3f0daa9b23a37", "release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "release/index.html": "bcbbf6f6c8de2913e4b05b847443c7c3e38d0d32828969056472467dbd644362"}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- regressions::unwritten_child_lengths_keep_their_publications stdout ----
+
+thread 'regressions::unwritten_child_lengths_keep_their_publications' (2477032) panicked at web/tests/dimensions/regressions.rs:27:5:
+assertion `left == right` failed: complete child-length publications
+  left: {"child-choice/development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-choice/development/index.html": "4a28ff06db3ee23c958b4eaa9441535ed86300762787e90f9e761daa063a0ac8", "child-choice/development/provenance.json": "74a6b46abf741678f9d0124a4dda306caf8874f65c23f0e755bdc0fa9b790adf", "child-choice/release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-choice/release/index.html": "94275ea75848d4aa1d9a3f3676ee67a64998e3db9e8e35ac54eb67d72348bfd8", "child-number/development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-number/development/index.html": "da8d66cbbcbb1281c9b2665c431b6433d42f4cc36e33b184bc43cb1c6e7b467a", "child-number/development/provenance.json": "b21e74f3034d32a51aa1f5d47378319d69cfc90e76f1b163506242c5026b682c", "child-number/release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-number/release/index.html": "3a53198e5257f667693bc7c05e974db3a3e3e1235b767b59213f90a32f7ee0fa", "loop-choice/development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "loop-choice/development/index.html": "d30822cda8d778ad919f174250d38bdad949904734e1b15c63fb11d0cc26797f", "loop-choice/development/provenance.json": "9724518f1dec46f18df3dd56f7ef56b9ee74cf840ba0dfda20737a34646fe266", "loop-choice/release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "loop-choice/release/index.html": "aecf24ba3cdd48eee54d08c4d851128052b8cce60269d72b8a7bbd4d1125a77a"}
+ right: {"child-choice/development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-choice/development/index.html": "5bec3404f67783314287c5c316bb805e6f28f5016b2cfb8e45b36c9076850db6", "child-choice/development/provenance.json": "74a6b46abf741678f9d0124a4dda306caf8874f65c23f0e755bdc0fa9b790adf", "child-choice/release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-choice/release/index.html": "94275ea75848d4aa1d9a3f3676ee67a64998e3db9e8e35ac54eb67d72348bfd8", "child-number/development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-number/development/index.html": "2fce1e832eb748d3eee6f4da301fcc5316ae39ec58fe8cd5bbd9a055277dd329", "child-number/development/provenance.json": "b21e74f3034d32a51aa1f5d47378319d69cfc90e76f1b163506242c5026b682c", "child-number/release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-number/release/index.html": "3a53198e5257f667693bc7c05e974db3a3e3e1235b767b59213f90a32f7ee0fa", "loop-choice/development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "loop-choice/development/index.html": "9a4f31413aef9ec60bee46b179cf136eb3e19159a20b289380ad079f2578c208", "loop-choice/development/provenance.json": "9724518f1dec46f18df3dd56f7ef56b9ee74cf840ba0dfda20737a34646fe266", "loop-choice/release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "loop-choice/release/index.html": "aecf24ba3cdd48eee54d08c4d851128052b8cce60269d72b8a7bbd4d1125a77a"}
+
+
+failures:
+    plain_lengths_match_the_complete_prior_publications
+    regressions::unwritten_child_lengths_keep_their_publications
+
+test result: FAILED. 18 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 40.46s
+
+error: test failed, to rerun pass `-p exact-static-web --test dimensions`
+     Running tests/inherited_dials.rs ($HOME/k-port/lanes/web-g-styles/scratch/target/debug/build/exact-static-web/6269f2fe84b270c3/out/inherited_dials-6269f2fe84b270c3)
+
+running 2 tests
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/value_projections.rs ($HOME/k-port/lanes/web-g-styles/scratch/target/debug/build/exact-static-web/428d690d87d0f28e/out/value_projections-428d690d87d0f28e)
+
+running 3 tests
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+error: 1 target failed:
+    `-p exact-static-web --test dimensions`

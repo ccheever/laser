@@ -1,18 +1,27 @@
-"""Compile the edited writer with its direct verification and byte dependencies."""
+"""Rebuild one group of K entry points against its committed vectors."""
 from pathlib import Path as P
 import re,subprocess,os
+from dependencies import closure
+from cases import options,frames,style_cases
 root=P.cwd()
 os.chdir(P(__file__).resolve().parents[1])
+edit=os.environ['STYLE_EDIT']
 text=next(P('vendor/base').glob('*/text.lsrk')).read_text()
-deps=[re.search(r'(?m)^pub fn '+name+r'\b[^\n]*(?:\n\t[^\n]*)*',text)[0]
-      for name in ['base_scalar','base_validate']]
+def definition(code,name):
+    return re.search(r'(?m)^(?:pub )?(?:fn|record|const) '+name+r'\b[^\n]*(?:\n+\t[^\n]*)*',code)[0]
+def source(name):
+    return re.sub('(?m)^from .*','',(root/name if (root/name).exists() else P(name)).read_text())
+parts=[definition(text,name) for name in ['base_scalar','base_validate','base_find']]
+parts.extend([source('escape.lsrk'),P('oracle/private.lsrk').read_text()])
+types=P('../types.lsrk').read_text()
+if edit=='option_color.lsrk':
+    parts.extend([closure('plan_bytecode_instructions plan_reader_new'),source(edit),options()])
+if edit=='keyframes.lsrk':
+    parts.extend([definition(types,'WebSpan'),closure('motion_animations_parse'),source(edit),frames()])
+if edit in ['registry.lsrk','layout.lsrk','styles.lsrk']:
+    parts.extend([definition(types,'WebLayoutDefaults'),closure('motion_equal_ascii num_float'),source('registry.lsrk'),source('layout.lsrk'),source('styles.lsrk'),style_cases()])
 path=root/'joined.lsrk'
-path.write_text('\n'.join(deps)+'\n'+re.sub('^from .*','',(root/'escape.lsrk').read_text()))
-path.write_text(path.read_text()+'\n'+P('oracle/private.lsrk').read_text())
-if os.environ['STYLE_EDIT']=='option_color.lsrk':
-    from dependencies import closure
-    from cases import options
-    path.write_text(path.read_text()+'\n'+closure('plan_bytecode_instructions plan_reader_new')+'\n'+(root/'option_color.lsrk').read_text()+'\n'+options())
+path.write_text('\n'.join(parts))
 binary=root/'mutated.wasm'
 subprocess.run([os.environ['LASER'],'build',path,'--lean','--release','--target=wasm32','-o',binary],check=True)
-subprocess.run(['node','oracle/wasm.mjs',binary],check=True,timeout=8)
+subprocess.run(['node','oracle/wasm.mjs',binary],check=True,timeout=12)

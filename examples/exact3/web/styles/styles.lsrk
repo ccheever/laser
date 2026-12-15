@@ -94,9 +94,9 @@ pub fn web_styles_print(id: u32, present, motion: bool, kind: u32, x, y: u64, te
 		if id==60:
 			if kind!=2: return web_styles_put(edit dst:, pos: 0, s: b"translate:0px 0px;")
 			var n=web_styles_put(edit dst:, pos: 0, s: b"translate:")
-			n=web_styles_number(v: f64_from_bits(x), pos: n, compact: false, edit dst:)
+			n=web_styles_number(v: f64_from_bits(x), pos: n, compact: true, edit dst:)
 			n=web_styles_put(edit dst:, pos: n, s: b"px ")
-			n=web_styles_number(v: f64_from_bits(y), pos: n, compact: false, edit dst:)
+			n=web_styles_number(v: f64_from_bits(y), pos: n, compact: true, edit dst:)
 			return web_styles_put(edit dst:, pos: n, s: b"px;")
 		if id==179 and (motion or (kind==2 and f64_from_bits(x)==0.0 and f64_from_bits(y)==0.0)): return 0
 		if id==158 and (motion or (kind==1 and f64_from_bits(x)==0.0)): return 0

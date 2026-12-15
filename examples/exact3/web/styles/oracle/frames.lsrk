@@ -15,3 +15,16 @@ pub fn test_web_styles_bindings() -> bool:
 	if web_styles_animation_binding(bytes: 1, baked: true, kind: 0, id: 111): return false
 	if web_styles_animation_binding(bytes: 1, baked: true, kind: 1, id: 110): return false
 	return web_styles_animation_room(0)==0 and web_styles_animation_room(1)==155
+
+pub fn test_web_styles_malformed_rules() -> bool:
+	facets fuel
+	var rows: FixedArray[f64, 256]=fixed_new()
+	var dst: FixedArray[u8, 64]=fixed_new()
+	var used: Arena[WebSpan]=arena_new(0)
+	if web_styles_identifier(name: b"9\x0f", edit dst: dst.as_mut_slice(), pos: 0)!=7: return false
+	if not dst.as_slice().eq_at(0,b"\\39 \\f "): return false
+	if web_keyframes_emit(expr: b"\x80", rules: b"", edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if web_keyframes_emit(expr: b"", rules: b"\x00", edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	if web_styles_collect(expr: b"\x01\x01\x00\x00\x00", edit rows: rows.as_mut_slice(), edit used:)!= -3: return false
+	if web_styles_collect(expr: b"\x01\x05\x00\x00\x00probe\x01\x05\x00\x00\x00probe", edit rows: rows.as_mut_slice(), edit used:)!=0: return false
+	return used.len==1
