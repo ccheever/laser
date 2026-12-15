@@ -53,7 +53,8 @@ def install(work,record,extra=False):
         y=once(y,"if abs_kids > 0 {","trace(&[15,abs_kids as u32,visible_kids as u32,s.position as u32],&[if abs_kids==0{1}else if visible_kids==0 && s.position!=Position::Static{2}else{0}]);if abs_kids > 0 {")
         y=once(y,"let strut = margin(pending, m.top);","let prep=prep_row(pending,m,cursor,inner_w,super::separate(cs),cinfo.has_leaf);let strut = margin(pending, m.top);")
         y=once(y,"let child_bfc = super::separate(cs) || is_leaf;","""let child_bfc = super::separate(cs) || is_leaf;
-          trace(&prep,&[w(strut.positive),w(strut.negative),w(base),w(avail_w),child_bfc as u32,(m.top>=Z && m.bottom>=Z) as u32]);""")
+          let record_prep=|child_space:&ConstraintSpace| trace(&prep,&[w(strut.positive),w(strut.negative),w(base),w(avail_w),child_bfc as u32,(m.top>=Z && m.bottom>=Z) as u32,w(child_space.margin_strut.positive),w(child_space.margin_strut.negative)]);""")
+        y=once(y,"let reused_prev = if cold.has_patched(ch) {\n            None\n        } else {\n            prev.and_then(|pf| {\n                ctx.arena.reuse_child_if_matches(\n                    pf,\n                    child_idx,", "record_prep(&child_space);let reused_prev = if cold.has_patched(ch) {\n            None\n        } else {\n            prev.and_then(|pf| {\n                ctx.arena.reuse_child_if_matches(\n                    pf,\n                    child_idx,")
         y=once(y,"let offset = if cs.position","""trace(&offset_row(metrics.start.x,m,base,strut,child_bfc,child_bfc_off,child_adjoins),&[w(flow_offset.x),w(flow_offset.y),w(lead)]);
         let offset = if cs.position""")
         y=once(y,"cursor = cursor.add_unit(offset_y - base).add_unit(child_size.height);","""let adv=advance_row(cursor,offset_y,base,child_size.height,child_end_strut,m.bottom,child_idx);
@@ -76,7 +77,7 @@ def install(work,record,extra=False):
         x="use super::content_alignment;\n"+x+read("record")
         if extra:x+=read("extra")
     else:
-        x=read("adapter/resume")+x[x.index("#[test]"):]
+        x=x[x.index("pub(crate) enum ResumeStep"):x.index("fn has_edge_baselines")]+read("adapter/resume")+x[x.index("#[test]"):]
         y=read("adapter/simple")
         z=read("adapter/patch")
     r.write_text(read("adapter/pack")+x)

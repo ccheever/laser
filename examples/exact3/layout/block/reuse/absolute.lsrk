@@ -1,0 +1,43 @@
+// Isolated absolute descendants use the padding box as their basis.
+fn lb_ru_abs_box(r: Slice[u32],edit d: Slice[u32]) -> void:
+	if r[1]>=12 or r[2]==0 or r[3]==0 or r[4]!=0: return
+	if r[5]==0 and r[6]==0 and r[7]==0 and r[8]==0: return
+	d[0]=1
+	d[1]=r[9]
+	d[2]=r[10]
+	d[3]=as_u32(lu_sub(a: lu_sub(a: as_i32(r[11]),b: as_i32(r[9])),b: as_i32(r[12])))
+	d[4]=as_u32(lu_sub(a: lu_sub(a: as_i32(r[13]),b: as_i32(r[10])),b: as_i32(r[14])))
+
+fn lb_ru_abs_style(r: Slice[u32]) -> bool:
+	if r[2]!=LA_POSITION_ABSOLUTE or r[24]==0 or r[23]!=0 or r[22]!=0: return false
+	if r[5]!=0 or r[6]!=0 or r[16]!=0 or r[7]!=0 or r[25]!=0: return false
+	if r[9]!=0 or r[10]!=0 or r[11]!=0 or r[12]!=0: return false
+	if not lb_ru_display(tag: r[1]) and r[1]!=LA_DISPLAY_GRID_LANES and r[1]!=LA_DISPLAY_INLINE: return false
+	return r[17]<=LA_OVERFLOW_CLIP and r[18]<=LA_OVERFLOW_CLIP and r[30]==0 and r[31]==0
+
+fn lb_ru_abs_axis(r: Slice[u32],edit d: Slice[u32]) -> void:
+	if r[3]==0 and r[5]==0: return
+	d[1]=r[7]
+	if r[2]==0 or r[3]==0 or r[5]==0:
+		d[0]=lb_ru_bit(v: r[1]!=0 or r[2]==0)
+		return
+	d[0]=2
+	let free=lu_sub(a: lu_sub(a: as_i32(r[7]),b: as_i32(r[4])),b: as_i32(r[6]))
+	let fill=lb_max(a: lu_sub(a: lu_sub(a: free,b: as_i32(r[8])),b: as_i32(r[9])),b: 0)
+	let edges=as_i32(r[10])
+	var low=edges
+	var high: i32=2147483647
+	if r[12]!=0: low=la_box_sizing_border_size(sizing: r[11],length: as_i32(r[13]),edges:)
+	if r[14]!=0: high=la_box_sizing_border_size(sizing: r[11],length: as_i32(r[15]),edges:)
+	d[1]=as_u32(fill)
+	d[2]=as_u32(lb_max(a: low,b: lb_min(a: high,b: fill)))
+
+fn lb_ru_abs_offset(r: Slice[u32],edit d: Slice[u32]) -> void:
+	if r[1]!=0:
+		d[0]=1
+		d[1]=as_u32(lu_add(a: lu_add(a: as_i32(r[5]),b: as_i32(r[2])),b: as_i32(r[8])))
+	else if r[3]!=0:
+		d[0]=1
+		let end=lu_add(a: as_i32(r[5]),b: as_i32(r[6]))
+		let edge=lu_sub(a: end,b: as_i32(r[4]))
+		d[1]=as_u32(lu_sub(a: lu_sub(a: edge,b: as_i32(r[7])),b: as_i32(r[9])))
