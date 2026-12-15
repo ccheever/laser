@@ -5,7 +5,7 @@ game/2d/examples/particles_wasm.rs,26,example,partial,3,examples.lsrk,"K request
 game/2d/examples/picture_wait_wasm.rs,86,example,partial,3,examples.lsrk,"K stage values, RGBA bytes, request sequence, completion, tint and count. Host builds game, shelf and renderer"
 game/2d/examples/text_layout_hash.rs,3,example,complete,3,examples.lsrk,K computes digest and console line. Host prints
 game/2d/examples/text_layout_hash_wasm.rs,4,example,complete,3,examples.lsrk,"K computes exported digest, checked alongside original export in both page configurations"
-game/2d/src/atlas.rs,254,src,complete,3,atlas.lsrk,"K tagged Sprite builders and edits, byte-count overflow and grid precedence, flat bytes, bounds and pixel lookup. Rust lends pixels and projects types"
+game/2d/src/atlas.rs,254,src,partial,3,atlas.lsrk,"K tagged Sprite builders and edits, byte-count overflow and grid precedence, flat bytes, bounds and pixel lookup. Rust lends pixels and projects types. Unchecked overflow and long palette handling await repair"
 game/2d/src/encode.rs,71,src,complete,3,encode.lsrk,Quad UV and payload bytes
 game/2d/src/font.rs,268,src,complete,3,font.lsrk,"K raster sizes and bytes, baked rows, glyphs, metrics and right-relative columns. Host supplies output windows"
 game/2d/src/hud.rs,842,src,partial,3,hud.lsrk,"K clips, placement, validation, anchor, key, held slots, counters and cleanup. Rust retains look types and records"
