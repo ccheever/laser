@@ -466,3 +466,13 @@ adapter. The old missing-function explanation is obsolete.
 the final audit. Its nine checksum-matched samples had median Rust
 5,897,685 ns and K 7,484,497 ns for 20,000 content hashes. The combined
 process peak was 10,752 KiB. See oracle/benchmark-audit.txt.
+
+[Observed] Final integrated run at 59be214a2. A clean archive passed
+./check.sh on Linux x86-64 with all the above additions in one run.
+The checkout digest before and after the final check was
+708375334a804d3425be2aaa800e22c7929a1d78f926e405a85769fe757bb619
+over paths in sorted order, including directory names, each
+followed by a zero byte and either the symlink target or the raw
+SHA-256 of regular file contents. The combined ledger and all nine
+local path and newline checks passed. The copied evidence.json
+matches the run's receipt byte for byte.

@@ -6,30 +6,30 @@
   "rung1": {
     "command": "laser verify --lean and laser build --lean --release",
     "native64": {
-      "approved": 1947,
-      "residual": 1562
+      "approved": 1996,
+      "residual": 1600
     },
     "wasm32": {
-      "approved": 1947,
-      "residual": 1562
+      "approved": 1996,
+      "residual": 1600
     }
   },
   "rung2": {
     "command": "cargo build --offline --locked -p exact-game-core, rustc oracle/reference.rs, laser test cases.lsrk and mutant.lsrk",
-    "passed": 439,
+    "passed": 449,
     "wasm_calls": 108,
-    "mutations": 95,
+    "mutations": 115,
     "delivery_wasm_calls": 68,
     "native_decimal_calls": 16384,
-    "isolated_bounds_checks": 3,
-    "isolated_bounds_mutations": 4,
+    "isolated_bounds_checks": 4,
+    "isolated_bounds_mutations": 5,
     "additional_commands": [
       "node oracle/wasm.mjs",
       "node oracle/delivery.mjs",
       "rustc --edition 2021 -O -Lnative=$TMPDIR -lstatic=content oracle/decimal.rs && ./decimal",
       "rustc oracle/codecs.rs against the unmodified exact-game-core rlib",
       "oracle/generated.sh against the unmodified exact-game-core rlib",
-      "laser test bounds0.lsrk through bounds4.lsrk"
+      "laser test bounds0.lsrk through bounds5.lsrk"
     ],
     "generated_seed": "81d0da7391fc309b",
     "generated": {
@@ -61,6 +61,52 @@
     }
   },
   "rung3": {
+    "targeted_dependent": {
+      "command": "cargo test --offline --locked -p exact-game-scene-text --lib --test development --test look_part -- --test-threads=2",
+      "results": {
+        "passed": 27,
+        "ignored": 0,
+        "failed": 0
+      },
+      "runtime_calls": {
+        "gc_authoring_description_commands": [
+          "a_numeric_wrapper_keeps_its_command_extent",
+          "an_extent_on_an_incomparable_command_field_refuses_the_description",
+          "declaration_generates_controls_and_checker_encodes_or_refuses_fields",
+          "development::command_defaults::a_default_outside_its_command_extent_refuses_the_description",
+          "development::command_defaults::a_nested_default_outside_its_command_extent_refuses_an_import",
+          "development::command_defaults::defaulted_command_payload_is_checked_before_it_is_queued"
+        ],
+        "gc_authoring_description_check_command_extents": [
+          "a_numeric_wrapper_keeps_its_command_extent",
+          "an_extent_on_an_incomparable_command_field_refuses_the_description",
+          "declaration_generates_controls_and_checker_encodes_or_refuses_fields",
+          "development::command_defaults::a_default_outside_its_command_extent_refuses_the_description",
+          "development::command_defaults::a_nested_default_outside_its_command_extent_refuses_an_import",
+          "development::command_defaults::defaulted_command_payload_is_checked_before_it_is_queued"
+        ],
+        "gc_authoring_description_check_command_value": [
+          "a_numeric_wrapper_keeps_its_command_extent",
+          "declaration_generates_controls_and_checker_encodes_or_refuses_fields",
+          "development::command_defaults::defaulted_command_payload_is_checked_before_it_is_queued"
+        ],
+        "gc_content_command_text": [
+          "a_numeric_wrapper_keeps_its_command_extent",
+          "declaration_generates_controls_and_checker_encodes_or_refuses_fields",
+          "development::command_defaults::a_default_outside_its_command_extent_refuses_the_description",
+          "development::command_defaults::a_nested_default_outside_its_command_extent_refuses_an_import",
+          "development::command_defaults::defaulted_command_payload_is_checked_before_it_is_queued"
+        ],
+        "gc_content_part_unpack": [
+          "a_bare_declaration_refuses_a_key_even_when_the_text_bakes_it",
+          "a_host_replaces_the_key_it_decoded",
+          "every_declared_look_identity_is_checked_even_without_written_rows",
+          "every_row_decodes_once_at_eight_and_sixty_four_rows",
+          "looks_bake_apart_and_decode_without_a_world_or_resolve",
+          "seeded_malformed_parts_are_refused_before_installation"
+        ]
+      }
+    },
     "command": "cargo test --offline --locked -p <package> -- --test-threads=2",
     "negative_control": "python3 oracle/adapter/skip.py",
     "detected_skips": [
@@ -72,6 +118,106 @@
       "gc_content_part_unpack",
       "gc_content_read_request",
       "gc_content_hash"
+    ],
+    "cargo_bindings": [
+      "gc_authoring_describe",
+      "gc_authoring_description_check_command_extents",
+      "gc_authoring_description_check_command_value",
+      "gc_authoring_description_commands",
+      "gc_authoring_description_digest",
+      "gc_authoring_description_export",
+      "gc_authoring_description_unchecked",
+      "gc_authoring_look_bake",
+      "gc_authoring_look_bake_description",
+      "gc_authoring_look_bake_new",
+      "gc_content_add_seeded",
+      "gc_content_canonical",
+      "gc_content_charge",
+      "gc_content_check_bytes",
+      "gc_content_check_source",
+      "gc_content_command_text",
+      "gc_content_describe_request",
+      "gc_content_digest_matches",
+      "gc_content_each",
+      "gc_content_enqueue",
+      "gc_content_find",
+      "gc_content_gate",
+      "gc_content_hash",
+      "gc_content_install",
+      "gc_content_lookup_hook",
+      "gc_content_node_index",
+      "gc_content_part_header",
+      "gc_content_part_pack",
+      "gc_content_part_unpack",
+      "gc_content_pending",
+      "gc_content_position",
+      "gc_content_provider",
+      "gc_content_read_complete",
+      "gc_content_read_request",
+      "gc_content_reader",
+      "gc_content_readers",
+      "gc_content_reuse",
+      "gc_content_setup_request",
+      "gc_content_sort",
+      "gc_content_tool_rows",
+      "gc_global_out_look_row",
+      "gc_look_part_digest",
+      "gc_look_rows_work",
+      "gc_out_look_row",
+      "gc_registration_computed",
+      "gc_registration_content_seeded",
+      "gc_registration_supplied",
+      "gc_sim_lend_look_rows",
+      "gc_view_tick_look_row"
+    ],
+    "harness_bindings": [
+      "gc_authoring_describe",
+      "gc_authoring_description_check_command_extents",
+      "gc_authoring_description_check_command_value",
+      "gc_authoring_description_digest",
+      "gc_authoring_description_export",
+      "gc_authoring_description_numeric_kind",
+      "gc_authoring_description_unchecked",
+      "gc_authoring_look_bake",
+      "gc_authoring_look_bake_description",
+      "gc_authoring_look_bake_new",
+      "gc_content_add_seeded",
+      "gc_content_canonical",
+      "gc_content_charge",
+      "gc_content_check_bytes",
+      "gc_content_check_source",
+      "gc_content_command_text",
+      "gc_content_describe_request",
+      "gc_content_digest_matches",
+      "gc_content_each",
+      "gc_content_enqueue",
+      "gc_content_find",
+      "gc_content_gate",
+      "gc_content_hash",
+      "gc_content_install",
+      "gc_content_lookup_hook",
+      "gc_content_node_index",
+      "gc_content_part_header",
+      "gc_content_part_pack",
+      "gc_content_part_unpack",
+      "gc_content_pending",
+      "gc_content_position",
+      "gc_content_provider",
+      "gc_content_read_complete",
+      "gc_content_read_request",
+      "gc_content_reader",
+      "gc_content_readers",
+      "gc_content_reuse",
+      "gc_content_setup_request",
+      "gc_content_sort",
+      "gc_content_tool_rows",
+      "gc_global_out_look_row",
+      "gc_look_part_digest",
+      "gc_look_rows_work",
+      "gc_out_look_row",
+      "gc_registration_computed",
+      "gc_registration_supplied",
+      "gc_sim_lend_look_rows"
     ],
     "packages": {
       "exact-game-core": {
@@ -178,6 +324,6 @@
   },
   "sha256": {
     "vectors": "4258782efcda9ebfdce528e28366ee692156c9fcacc9a8d14a8bb744c527c6f9",
-    "content.lsrk": "88d3a4706db2561348aa336b3dcd7341ea7f453de64fb81786fa152851316881"
+    "content.lsrk": "64454e50d1b78762b85045accba1065ced037071ae2a08371735d348c850b4ac"
   }
 }
