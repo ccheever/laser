@@ -123,9 +123,9 @@ pub fn test_cp_dash_exchange() -> bool:
 	var reply: FixedArray[u64,5]=fixed_new()
 	var left: u64=16
 	reply[0]=1
-	if cp_dashed(reply: reply.as_slice(),edit left:,edit raw:,edit runs:,edit dots:)!=43: return false
+	if cp_dashed(reply: reply.as_slice().take(2),edit left:,edit raw:,edit runs:,edit dots:)!=43: return false
 	reply[0]=2
-	if cp_dashed(reply: reply.as_slice(),edit left:,edit raw:,edit runs:,edit dots:)!=58: return false
+	if cp_dashed(reply: reply.as_slice().take(2),edit left:,edit raw:,edit runs:,edit dots:)!=58: return false
 	reply[0]=0
 	reply[1]=10
 	reply[2]=1
@@ -241,6 +241,7 @@ pub fn test_cp_capacity_ceiling() -> bool:
 	var h: FixedArray[u64,25]=fixed_new()
 	h[24]=4294967296
 	if cp_capacity(h.as_slice())!=0: return false
+	if cp_capacity_for(words: 512,needed: 4294967297)!=0: return false
 	if cp_capacity_for(words: 2147483648,needed: 2147483649)!=4294967295: return false
 	return cp_capacity_for(words: 2147483647,needed: 2147483648)==4294967294
 
