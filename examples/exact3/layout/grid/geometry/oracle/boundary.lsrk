@@ -213,6 +213,36 @@ fn gd_child_bits(part, pm, pd, cm, ai, ab, flags, ma, low, high, block_size: u32
 	if item.origin_inline!=-109 or item.origin_block!=57 or item.space!=170: return 99
 	return as_u64(bits|(space.available.first.tag<<12)|(space.available.second.tag<<14))|(space.env<<16)
 
+// Replay a fully materialized Rust tree as a sequence of small loans.
+// The trace retains the original slot numbers to check the source order.
+fn gd_loan_walk(nodes,rows: Slice[u32], depth,budget,item: u32) -> u32:
+	facets fuel
+	var stack: FixedArray[u32,197]=fixed_new()
+	var staged: FixedArray[u32,2508]=fixed_new()
+	for i in 0..<nodes.len/38:
+		staged[38*i]=0xffffffff
+	for round in 0..<131:
+		let reply=gd_natural_request(nodes: staged.as_slice().take(nodes.len),rows:,depth:,budget:,item:,edit stack: stack.as_mut_slice())
+		if reply<256: return reply
+		let id=reply&65535
+		if id>=nodes.len/38: return 0xffffffff
+		let base=38*id
+		let tag=reply>>28
+		if tag==8:
+			if staged[base]!=0xffffffff: return 0xffffffff
+			for j in 0..<38:
+				staged[base+j]=nodes[base+j]
+			staged[base+33]=0xffffffff
+			staged[base+35]=0xffffffff
+		else:
+			if tag==4:
+				if staged[base+33]!=0xffffffff: return 0xffffffff
+				staged[base+33]=nodes[base+33]
+			else:
+				if tag!=2 or staged[base+35]!=0xffffffff: return 0xffffffff
+				staged[base+35]=nodes[base+35]
+	return 0xffffffff
+
 @export_abi
 fn gd_natural_bytes(depth, budget, words: u32, data: Slice[u8]) -> u32:
 	facets fuel
@@ -224,7 +254,12 @@ fn gd_natural_bytes(depth, budget, words: u32, data: Slice[u8]) -> u32:
 	for i in 0..<words: nodes[i]=data.read_u32_le(i*4)
 	for j in 0..<n: rows[j]=data.read_u32_le((words+j)*4)
 	let result=gd_natural_walk(nodes: nodes.as_slice().take(words), rows: rows.as_slice().take(n), root: 0, depth:, budget:, check_hint: false)
-	if gd_natural_grid_item(nodes: nodes.as_slice().take(words), rows: rows.as_slice().take(n), root: 0): return result|65536
+	if gd_loan_walk(nodes: nodes.as_slice().take(words),rows: rows.as_slice().take(n),depth:,budget:,item: 0)!=result: return 0xffffffff
+	let live=gd_loan_walk(nodes: nodes.as_slice().take(words),rows: rows.as_slice().take(n),depth: 12,budget: 64,item: 1)
+	if live>129: return 0xffffffff
+	let item=gd_natural_grid_item(nodes: nodes.as_slice().take(words), rows: rows.as_slice().take(n), root: 0)
+	if ((live&1)!=0)!=item: return 0xffffffff
+	if item: return result|65536
 	return result
 
 @export_abi
@@ -235,3 +270,167 @@ fn gd_stretch_bits(mode, direction: u32) -> u64:
 	let r=gd_resolve_box_value(value: gd_probe_length(4), basis:, calc: gd_none(), writing: LaWriting(mode:, direction:), axis: 0, edges: 0, margins:, margin_status: gd_none())
 	if not r.ok or not r.value.present: return 0
 	return as_u64(r.value.raw)
+// Conversion only. One signed word carries a raw unit or the absent
+// sentinel. Each length has its tag, payload and a table owner's reply.
+const GD_GEO_NONE: i64=2147483648
+
+fn gd_geo_opt(word: i64) -> LaOptionalUnit:
+	if word==GD_GEO_NONE: return LaOptionalUnit(present: false, raw: 0)
+	return LaOptionalUnit(present: true, raw: as_i32(word))
+
+fn gd_geo_raw(present: bool, raw: i32) -> i64:
+	if not present: return GD_GEO_NONE
+	return as_i64(raw)
+
+fn gd_geo_sides(a: Slice[i64], p: u32) -> LaLayoutSides:
+	return gd_sides(top: as_i32(a[p]),right: as_i32(a[p+1]),bottom: as_i32(a[p+2]),left: as_i32(a[p+3]))
+
+fn gd_geo_pair(a: Slice[i64], p: u32) -> LaLengthPair:
+	return LaLengthPair(first: la_host_length(tag: as_u32(a[p]),word: as_u32(a[p+1])),second: la_host_length(tag: as_u32(a[p+4]),word: as_u32(a[p+5])))
+
+fn gd_geo_reply(a: Slice[i64], p: u32) -> LaResolvedLength:
+	return gd_probe_reply(status: as_u32(a[p]),raw: as_i32(a[p+1]))
+
+fn gd_geo_available(a: Slice[i64], p: u32) -> LaAvailable:
+	return LaAvailable(tag: as_u32(a[p]),raw: as_i32(a[p+1]))
+
+// Common style header 0..33, constraint 34..49, edges and margins 50..68.
+@export_abi
+fn gd_geo_box(a: Slice[i64],edit dst: Slice[i64]) -> u32:
+	facets fuel
+	if a.len!=69 or dst.len!=22: return 0
+	let writing=LaWriting(mode: as_u32(a[34]),direction: as_u32(a[35]))
+	var space=gd_default_space(writing:,env: as_u64(a[36]))
+	space.percent_basis=LaBasis(first: gd_geo_opt(a[37]),second: gd_geo_opt(a[38]))
+	if a[39]!=0:
+		let input=LaIntrinsicInput(writing:,epoch: 0,env: space.env,percent_basis: space.percent_basis,definite_block: gd_geo_opt(a[41]),ignore_preferred_inline_size: false,ignore_inline_bounds: a[45]!=0)
+		let _=gd_box_intrinsic_space(edit space:,input:)
+	else:
+		space.fixed_inline=LaFixed(present: a[40]!=GD_GEO_NONE,raw: as_i32(a[40]),definite: a[42]!=0)
+		space.fixed_block=LaFixed(present: a[41]!=GD_GEO_NONE,raw: as_i32(a[41]),definite: a[43]!=0)
+		space.ignore_own_size=LaAxes(x: (a[44]&1)!=0,y: (a[44]&2)!=0)
+		space.ignore_own_bounds=LaAxes(x: (a[45]&1)!=0,y: (a[45]&2)!=0)
+		space.available=LaOffer(first: gd_geo_available(a:,p: 46),second: gd_geo_available(a:,p: 48))
+	var geom=gd_box_slots(writing: 0,padding: 0,border: 0,ratio: 0,available_inline: 0,available_block: 0)
+	var offer=space.available
+	let style_writing=LaWriting(mode: as_u32(a[0]),direction: as_u32(a[1]))
+	let ratio=LaAspectRatio(width: as_u32(a[4]),height: as_u32(a[5]))
+	let overflow=LaIndexPair(first: as_u32(a[7]),second: as_u32(a[8]))
+	let result=gd_box_geometry_new(edit geom:,edit available: offer,space:,display: as_u32(a[9]),sizing: as_u32(a[2]),justify: as_u32(a[67]),align: as_u32(a[68]),size: gd_geo_pair(a:,p: 10),minimum: gd_geo_pair(a:,p: 18),maximum: gd_geo_pair(a:,p: 26),style_writing:,overflow:,padding: gd_geo_sides(a:,p: 50),border: gd_geo_sides(a:,p: 54),gutter: gd_geo_sides(a:,p: 58),margins: gd_geo_sides(a:,p: 63),margin_status: gd_probe_reply(status: as_u32(a[62]),raw: 0),has_ratio: a[3]!=0,ratio:,content_box: a[6]!=0,pref_i: gd_geo_reply(a:,p: 12),min_i: gd_geo_reply(a:,p: 20),max_i: gd_geo_reply(a:,p: 28),pref_b: gd_geo_reply(a:,p: 16),min_b: gd_geo_reply(a:,p: 24),max_b: gd_geo_reply(a:,p: 32))
+	if not result.ok: return result.diagnostic+2
+	dst[0]=as_i64(geom.start_inline)
+	dst[1]=as_i64(geom.start_block)
+	dst[2]=as_i64(geom.edges_inline)
+	dst[3]=as_i64(geom.edges_block)
+	dst[4]=gd_geo_raw(present: (as_u32(geom.has_basis)&1)!=0,raw: geom.basis_inline)
+	dst[5]=gd_geo_raw(present: (as_u32(geom.has_basis)&2)!=0,raw: geom.basis_block)
+	dst[6]=as_i64(geom.definite_block)
+	dst[7]=as_i64(geom.ratio_minimum)
+	dst[8]=as_i64(geom.has_ratio)
+	dst[9]=as_i64(geom.ignore_own_size)
+	dst[10]=as_i64(geom.ratio_edges_inline)
+	dst[11]=as_i64(geom.ratio_edges_block)
+	dst[12]=as_i64(geom.min_inline)
+	dst[13]=as_i64(geom.max_inline)
+	dst[14]=as_i64(geom.min_block)
+	dst[15]=as_i64(geom.max_block)
+	dst[16]=as_i64(offer.first.tag)
+	dst[17]=as_i64(offer.first.raw)
+	dst[18]=as_i64(offer.second.tag)
+	dst[19]=as_i64(offer.second.raw)
+	dst[20]=as_i64(geom.align_inline)
+	dst[21]=as_i64(geom.align_block)
+	return 1
+
+@export_abi
+fn gd_geo_ratio(a: Slice[i64],edit dst: Slice[i64]) -> u32:
+	facets fuel
+	if a.len!=20 or dst.len!=3: return 0
+	var geom=gd_box_slots(writing: 0,padding: 0,border: 0,ratio: 0,available_inline: 0,available_block: 0)
+	geom.has_ratio=as_u8(a[0])
+	geom.ignore_own_size=as_u8(a[1])
+	geom.ratio_edges_inline=as_i32(a[2])
+	geom.ratio_edges_block=as_i32(a[3])
+	geom.min_inline=as_i32(a[4])
+	geom.max_inline=as_i32(a[5])
+	geom.min_block=as_i32(a[6])
+	geom.max_block=as_i32(a[7])
+	let ratio=LaAspectRatio(width: as_u32(a[8]),height: as_u32(a[9]))
+	let writing=LaWriting(mode: as_u32(a[10]),direction: as_u32(a[11]))
+	geom.ratio_minimum=as_u8(a[12])
+	let x=gd_geo_opt(a[13])
+	let y=gd_geo_opt(a[14])
+	geom.basis_inline=x.raw
+	geom.basis_block=y.raw
+	geom.has_basis=as_u8(as_u32(x.present)|(as_u32(y.present)<<1))
+	let minimum=la_host_length(tag: as_u32(a[17]),word: as_u32(a[18]))
+	let _=gd_box_geometry_set_ratio_size(edit geom:,writing:,ratio:,to_axis: as_u32(a[15]),source: as_i32(a[16]),minimum:,overflow: as_u32(a[19]))
+	dst[0]=gd_geo_raw(present: (as_u32(geom.has_basis)&1)!=0,raw: geom.basis_inline)
+	dst[1]=gd_geo_raw(present: (as_u32(geom.has_basis)&2)!=0,raw: geom.basis_block)
+	dst[2]=as_i64(geom.ratio_minimum)
+	return 1
+
+@export_abi
+fn gd_geo_child_basis(parent,child,measure: u32,x,y: i32,edit dst: Slice[i64]) -> u32:
+	if dst.len!=2: return 0
+	let orthogonal=la_writing_mode_is_vertical(parent)!=la_writing_mode_is_vertical(child)
+	let basis=gd_item_basis(orthogonal:,measure: measure!=0,inline_size: x,block_size: y)
+	dst[0]=gd_geo_raw(present: basis.first.present,raw: basis.first.raw)
+	dst[1]=gd_geo_raw(present: basis.second.present,raw: basis.second.raw)
+	return 1
+
+// The API resolves the four margins, padding edges and opaque calc IDs.
+@export_abi
+fn gd_geo_child(a: Slice[i64],edit dst: Slice[i64]) -> u32:
+	facets fuel
+	if a.len!=61 or dst.len!=15: return 0
+	let child=LaWriting(mode: as_u32(a[0]),direction: as_u32(a[1]))
+	let ratio=LaAspectRatio(width: as_u32(a[4]),height: as_u32(a[5]))
+	let parent=LaWriting(mode: as_u32(a[34]),direction: as_u32(a[35]))
+	let inline_area=GdArea(start: a[37],size: as_i32(a[38]))
+	let block_area=GdArea(start: a[39],size: as_i32(a[40]))
+	let align_i=GdAlignment(align_self: as_u32(a[41]),safe: as_u8(a[42]))
+	let align_b=GdAlignment(align_self: as_u32(a[43]),safe: as_u8(a[44]))
+	let edges=LaUnitPair(first: as_i32(a[57]),second: as_i32(a[58]))
+	let gutters=LaUnitPair(first: as_i32(a[59]),second: as_i32(a[60]))
+	var item=gd_item_slot(0)
+	var space=gd_default_space(writing: child,env: 0)
+	let result=gd_item_geometry_new(edit item:,edit space:,parent:,child:,env: as_u64(a[36]),inline_area:,block_area:,align_i:,align_b:,measured: a[45]!=0,measure: a[46]!=0,replaced: a[47]!=0,size: gd_geo_pair(a:,p: 10),minimum: gd_geo_pair(a:,p: 18),maximum: gd_geo_pair(a:,p: 26),sizing: as_u32(a[2]),has_ratio: a[3]!=0,ratio:,content_box: a[6]!=0,margin_t: gd_geo_reply(a:,p: 48),margin_r: gd_geo_reply(a:,p: 50),margin_b: gd_geo_reply(a:,p: 52),margin_l: gd_geo_reply(a:,p: 54),edge_status: gd_probe_reply(status: as_u32(a[56]),raw: 0),edges:,gutters:,block_calc: gd_geo_reply(a:,p: 16),min_i: gd_geo_reply(a:,p: 20),max_i: gd_geo_reply(a:,p: 28),min_b: gd_geo_reply(a:,p: 24),max_b: gd_geo_reply(a:,p: 32))
+	if not result.ok: return result.diagnostic+2
+	let mask=as_u32(item.has_margin)
+	dst[0]=gd_geo_raw(present: (mask&1)!=0,raw: item.margin_inline_start)
+	dst[1]=gd_geo_raw(present: (mask&2)!=0,raw: item.margin_inline_end)
+	dst[2]=gd_geo_raw(present: (mask&4)!=0,raw: item.margin_block_start)
+	dst[3]=gd_geo_raw(present: (mask&8)!=0,raw: item.margin_block_end)
+	dst[4]=as_i64(space.available.first.tag)
+	dst[5]=as_i64(space.available.first.raw)
+	dst[6]=as_i64(space.available.second.tag)
+	dst[7]=as_i64(space.available.second.raw)
+	dst[8]=gd_geo_raw(present: space.fixed_inline.present,raw: space.fixed_inline.raw)
+	dst[9]=gd_geo_raw(present: space.fixed_block.present,raw: space.fixed_block.raw)
+	dst[10]=as_i64(item.fit_inline)
+	dst[11]=as_i64(space.new_formatting_context)
+	dst[12]=as_i64(space.fixed_inline.definite)
+	dst[13]=as_i64(space.fixed_block.definite)
+	dst[14]=as_i64(item.safe)
+	return 1
+
+@export_abi
+fn gd_geo_block(a: Slice[i64],edit dst: Slice[i64]) -> u32:
+	facets fuel
+	if a.len!=45 or dst.len!=1: return 0
+	var item=gd_item_slot(0)
+	item.align_block=as_u32(a[34])
+	item.has_margin=as_u8(as_u32(a[35])<<2)
+	var space=gd_default_space(writing: LaWriting(mode: as_u32(a[0]),direction: as_u32(a[1])),env: 0)
+	space.fixed_inline=LaFixed(present: a[36]!=GD_GEO_NONE,raw: as_i32(a[36]),definite: true)
+	space.fixed_block=LaFixed(present: a[37]!=GD_GEO_NONE,raw: as_i32(a[37]),definite: true)
+	space.percent_basis=LaBasis(first: gd_geo_opt(GD_GEO_NONE),second: gd_geo_opt(a[38]))
+	space.available=LaOffer(first: space.available.first,second: gd_geo_available(a:,p: 39))
+	let size=gd_geo_pair(a:,p: 10)
+	let minimum=gd_geo_pair(a:,p: 18)
+	let maximum=gd_geo_pair(a:,p: 26)
+	let result=gd_item_geometry_ratio_block_size(item:,space:,size: size.second,minimum: minimum.second,maximum: maximum.second,sizing: as_u32(a[2]),edges: as_i32(a[41]),clamp_edges: as_i32(a[42]),gutter: as_i32(a[43]),edge_status: gd_probe_reply(status: as_u32(a[44]),raw: 0),size_calc: gd_geo_reply(a:,p: 16),min_calc: gd_geo_reply(a:,p: 24),max_calc: gd_geo_reply(a:,p: 32))
+	if not result.ok: return result.diagnostic+2
+	dst[0]=gd_geo_raw(present: result.value.present,raw: result.value.raw)
+	return 1

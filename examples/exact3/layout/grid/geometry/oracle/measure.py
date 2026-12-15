@@ -4,7 +4,7 @@ import shutil
 from pathlib import Path
 from check import run,work,rust,root,harness
 from bench import measure
-from install import install
+from install import install, projected_flags
 
 def native_flags():
     abi=work/'abi'
@@ -15,7 +15,7 @@ def native_flags():
     return ['--extern=gd_native='+str(native),'-Ldependency='+str(work)]
 
 def benchmark():
-    flags=harness()
+    flags=projected_flags()
     grid=work/'grid'
     shutil.copytree(rust/'layout/grid/src',grid/'src')
     install(grid)
@@ -30,4 +30,27 @@ def benchmark():
     run('rustc',root/'geometry/oracle/bench.rs',*flags,'--extern=grid_with_geometry='+str(lib),'-o',exe,cwd=rust)
     os.chdir(root/'geometry')
     for mode in ['alignment','solve']:
+        measure(run,exe,mode)
+
+def walk_benchmark():
+    flags=harness()+native_flags()
+    src=work/'src'
+    shutil.copytree(rust/'layout/grid/src',src)
+    oracle=Path('geometry/oracle')
+    hook="""
+pub(crate) fn walk(t:&dyn LayoutTree,n:NodeKey,left:&mut u16,hint:bool)->bool{
+    if hint { natural_grid_item(t,n,t.style(n)) }
+    else { natural_box(t,n,t.style(n),12,left) }
+}
+"""
+    with (src/'geometry.rs').open('a') as f:
+        f.write(hook)
+    with (src/'lib.rs').open('a') as f:
+        f.write('\nmod projected {use exact_layout::*; use gd_native::geo::ffi;\n')
+        f.write((oracle/'adapter/natural.rs').read_text()+hook+'\n}\n')
+        f.write((oracle/'walk_bench.rs').read_text())
+    exe=work/'walk'
+    run('rustc',src/'lib.rs',*flags,'-o',exe,cwd=rust)
+    os.chdir(root/'geometry')
+    for mode in ['natural-item','natural-walk']:
         measure(run,exe,mode)

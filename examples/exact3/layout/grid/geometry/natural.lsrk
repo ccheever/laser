@@ -29,28 +29,47 @@ fn gd_row_track_independent(rows: Slice[u32], start, count: u32) -> bool:
 fn gd_is_flow_box(display: u32) -> bool:
 	return display==LA_DISPLAY_BLOCK or display==LA_DISPLAY_FLEX or display==LA_DISPLAY_GRID
 
+@export_abi
+fn gd_hint_answer(height,unproved,budget: u32) -> u32:
+	if height==LA_LENGTH_VALUE_AUTO and unproved==0: return (budget<<1)|1
+	return 0
+
+// The traversal owns 2 words of metadata and a 65-entry stack. A frame
+// contains a node, remaining depth and two parent flags. A request leaves
+// the top in place. Only a full sibling reservation spends child credit.
+fn gd_walk_suspend(edit stack: Slice[u32], used,left,request: u32) -> u32:
+	stack[0]=used+1
+	stack[1]=left
+	return request
+
 // The low bit of the result is the decision. The remaining bits report
 // unused child credit. Reserve the full sibling list before its first visit.
-fn gd_natural_walk(nodes, rows: Slice[u32], root, depth, budget: u32, check_hint: bool) -> u32:
+fn gd_natural_scan(nodes, rows: Slice[u32], root, depth, budget: u32, check_hint, live: bool, edit stack: Slice[u32]) -> u32:
 	facets fuel
 	if depth>12 or budget>64 or nodes.len%GD_NATURAL_WORDS!=0: return 0
 	let node_count=nodes.len/GD_NATURAL_WORDS
 	if root>=node_count: return budget<<1
-	var stack: FixedArray[u32, 65]=fixed_new()
-	var levels: FixedArray[u32, 65]=fixed_new()
-	var parents: FixedArray[u32, 65]=fixed_new()
-	stack[0]=root
-	levels[0]=depth
-	parents[0]=4
-	var used: u32=1
+	if stack.len!=197: return 0
+	var used=stack[0]
 	var left=budget
+	if used==0:
+		stack[2]=root
+		stack[3]=depth
+		stack[4]=4
+		used=1
+	else:
+		left=stack[1]
+		if used>65 or left>budget or used+left>65: return 0
+	stack[0]=0
 	for visit in 0..<65:
 		if used==0: return (left<<1)|1
 		used=used-1
-		let id=stack[used]
-		let level=levels[used]
-		let parent=parents[used]
+		let id=stack[2+3*used]
+		let level=stack[3+3*used]
+		let parent=stack[4+3*used]
+		if id>=node_count or level>depth: return 0
 		let base=id*GD_NATURAL_WORDS
+		if live and nodes[base]==4294967295: return gd_walk_suspend(edit stack:,used:,left:,request: 0x80000000|id)
 		let display=nodes[base]
 		let position=nodes[base+1]
 		let floated=nodes[base+2]!=LA_FLOAT_SIDE_NONE
@@ -66,7 +85,8 @@ fn gd_natural_walk(nodes, rows: Slice[u32], root, depth, budget: u32, check_hint
 		let final_leaf=nodes[base+30]!=0
 		let is_root=parent==4
 		if is_root and check_hint:
-			if block_auto and nodes[base+37]==0: return (left<<1)|1
+			let answer=gd_hint_answer(height: nodes[base+6],unproved: nodes[base+37],budget: left)
+			if answer!=0: return answer
 			if vertical or not checked_size: return left<<1
 			if measured:
 				if final_leaf: return (left<<1)|1
@@ -100,6 +120,7 @@ fn gd_natural_walk(nodes, rows: Slice[u32], root, depth, budget: u32, check_hint
 		if not checked_size or not no_scroll or columns or text or nodes[base+22]!=0 or nodes[base+20]!=0: return left<<1
 		if display==LA_DISPLAY_GRID:
 			if nodes[base+19]!=0 or not independent: return left<<1
+			if live and nodes[base+35]==4294967295: return gd_walk_suspend(edit stack:,used:,left:,request: 0x20000000|id)
 			if not gd_row_track_independent(rows:, start: nodes[base+35], count: nodes[base+36]): return left<<1
 			continue
 		let direction=nodes[base+27]
@@ -111,19 +132,35 @@ fn gd_natural_walk(nodes, rows: Slice[u32], root, depth, budget: u32, check_hint
 			continue
 		if children>left: return left<<1
 		let first=nodes[base+33]
+		if live and first==4294967295: return gd_walk_suspend(edit stack:,used:,left:,request: 0x40000000|id)
 		if first>node_count or children>node_count-first: return left<<1
 		left=left-children
 		var flags: u32=0
 		if flex and not row: flags=1
 		if position==LA_POSITION_RELATIVE: flags=flags|2
 		for i in 0..<children:
-			stack[used]=first+children-1-i
-			levels[used]=level-1
-			parents[used]=flags
+			stack[2+3*used]=first+children-1-i
+			stack[3+3*used]=level-1
+			stack[4+3*used]=flags
 			used=used+1
 	if used==0: return (left<<1)|1
 	return left<<1
 
+fn gd_natural_walk(nodes, rows: Slice[u32], root, depth, budget: u32, check_hint: bool) -> u32:
+	facets fuel
+	var stack: FixedArray[u32,197]=fixed_new()
+	return gd_natural_scan(nodes:,rows:,root:,depth:,budget:,check_hint:,live: false,edit stack: stack.as_mut_slice())
+
 fn gd_natural_grid_item(nodes, rows: Slice[u32], root: u32) -> bool:
 	facets fuel
 	return (gd_natural_walk(nodes:, rows:, root:, depth: 12, budget: 64, check_hint: true)&1)!=0
+
+// In a live loan each unpublished slot contains 0xffffffff. The result
+// either holds the decision and credit, or requests node facts (bit 31),
+// direct children (30) or row tags (29). Only reserve a sibling list
+// after confirming the whole list fits in the remaining child budget.
+// The caller refreshes one slot per request and resumes at the suspended node.
+@export_abi
+fn gd_natural_request(nodes, rows: Slice[u32], depth,budget,item: u32, edit stack: Slice[u32]) -> u32:
+	facets fuel
+	return gd_natural_scan(nodes:,rows:,root: 0,depth:,budget:,check_hint: item!=0,live: true,edit stack:)

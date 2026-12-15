@@ -15,10 +15,6 @@ geometry/limits.lsrk	33	1	gd_intrinsic(minimum)	false	refused	8	if gd_intrinsic(
 geometry/limits.lsrk	66	1	line.present	false	refused	7	if line.present: return false
 geometry/limits.lsrk	92	1	==	!=	refused	7	if authored.tag==LA_LENGTH_VALUE_AUTO or (lower and gd_zero_minimum(authored)): return gd_some(fallback)
 geometry/limits.lsrk	107	1	not lo.ok	true	refused	7	if not lo.ok: return lo
-geometry/natural.lsrk	61	1	and	or	refused	7	let fixed=nodes[base+7]==1 and as_i32(nodes[base+8])>=0
-geometry/natural.lsrk	94	1	and	or	refused	7	let flow=no_scroll and not columns and gd_is_flow_box(display)
-geometry/natural.lsrk	99	1	and	or	refused	7	if not ratio and fixed and nodes[base+31]==0 and nodes[base+32]==0 and flow: continue
-geometry/natural.lsrk	106	1	==	!=	refused	7	let row=direction==LA_FLEX_DIRECTION_ROW or direction==LA_FLEX_DIRECTION_ROW_REVERSE
 geometry/style.lsrk	33	1	==	!=	refused	6	if value.tag==LA_GRID_ALIGNMENT_STANDARD:
 geometry/style.lsrk	43	1	!=	==	refused	6	at_end=(value.tag==LA_GRID_ALIGNMENT_SELF_END)!=reversed
 geometry/style.lsrk	61	1	==	!=	refused	6	if value==LA_JUSTIFY_CONTENT_CENTER: return GD_CONTENT_CENTER
@@ -279,3 +275,11 @@ frame/contribution.lsrk	85	1	saved!=0 and proved!=0 and empty!=0 and (scroll==0 
 frame/contribution.lsrk	91	1	or	and	refused	10	if a.len!=6 or dst.len<3: return 0
 frame/contribution.lsrk	125	1	==	!=	refused	8	if cyclic==0 or flex==0: return 0
 frame/contribution.lsrk	126	1	==	!=	refused	12	if (align==LA_ALIGN_SELF_LAST_BASELINE)!=(reverse!=0): return 2
+geometry/natural.lsrk	49	1	>	>=	refused	8	if depth>12 or budget>64 or nodes.len%GD_NATURAL_WORDS!=0: return 0
+geometry/natural.lsrk	51	1	root>=node_count	false	refused	10	if root>=node_count: return budget<<1
+geometry/natural.lsrk	78	1	==	!=	refused	8	let inline_auto=nodes[base+5]==LA_LENGTH_VALUE_AUTO
+geometry/natural.lsrk	91	1	measured	true	refused	9	if measured:
+geometry/natural.lsrk	105	1	(parent&2)==0 or not independent or not (measured or empty)	false	refused	1	if (parent&2)==0 or not independent or not (measured or empty): return left<<1
+geometry/natural.lsrk	108	1	not	(removed)	refused	8	if not is_root:
+geometry/natural.lsrk	119	1	not	(removed)	refused	9	if not ratio and fixed and nodes[base+31]==0 and nodes[base+32]==0 and flow: continue
+geometry/natural.lsrk	129	1	or	and	refused	2	if level==0 or (display!=LA_DISPLAY_BLOCK and not flex): return left<<1

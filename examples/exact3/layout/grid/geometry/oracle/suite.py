@@ -56,12 +56,12 @@ pub(crate) fn probe_box(tree:&dyn LayoutTree,node:NodeKey,depth:u8,left:&mut u16
     rows=run(exe)
     # Repeat the harvest through the real adapter, including the projection
     # from Rust enum values and the unpacking of signed answers and errors.
-    from install import install
+    from install import install, projected_flags
     from measure import native_flags
     install(work)
     shutil.copyfile(oracle/'adapter/style.rs',tree/'style.rs')
     probe=work/'forwarded'
-    run('rustc',tree/'lib.rs',*flags,*native_flags(),'-o',probe,cwd=rust)
+    run('rustc',tree/'lib.rs',*projected_flags(),*native_flags(),'-o',probe,cwd=rust)
     forwarded=run(probe)
     if forwarded!=rows:
         from itertools import zip_longest
@@ -111,6 +111,9 @@ def main():
     prod,src=build()
     if sys.argv[1:]==['build']:
         return
+    if sys.argv[1:]==['walk-bench']:
+        from measure import walk_benchmark
+        return walk_benchmark()
     if sys.argv[1:]==['bench']:
         from measure import benchmark
         return benchmark()
@@ -118,13 +121,16 @@ def main():
     for row in mutations:
         _,old,new=row.split('\t')
         assert prod.count(old)==1 and old!=new,row
-    count,tests=replay(harvest())
+    quick=sys.argv[1:]==['replay']
+    count,tests=replay(vectors.read_text().splitlines() if quick else harvest())
+    tests['missing_root']=(oracle/'missing_root.lsrk').read_text()
     helper=(oracle/'replay.lsrk').read_text()
     test=work/'cases.lsrk'
     test.write_text(prod+'\n'+helper+'\n'.join(tests.values()))
     result=json.loads(run(laser,'test',test,'--json'))
     assert result['ok'] and result['passed']==len(tests)
     print('Geometry vectors',count,result,flush=True)
+    if quick: return
     wasm=work/'geo.wasm'
     run(laser,'build',src,'--target=wasm32','--release','--lean','-o',wasm)
     wasm_cases=int(run('node',oracle/'wasm.js',wasm))

@@ -38,3 +38,19 @@ The earlier geometry lane captured 449 style inputs in oracle/vectors.bin.
 The current harvest compares those results to pinned Rust before including
 them in the same replay as the rest of geometry. The grid [study](../research.md)
 describes the current implementation and measurements.
+
+## Live geometry
+
+The disposable grid overlay retains the two Rust structure declarations.
+All method bodies are replaced. The accessor added in the layout API
+overlay lends the two private aspect ratio words as bits. The isolated
+comparison first runs the pinned Rust geometry and then compares the
+entire output through that accessor and the K bindings. It uses a separate
+Cargo target for the projected API.
+
+K computes the child basis before the API resolves any table-dependent
+length. The walker asks for individual node, track and child facts and
+retains depth, remaining visits and stack position between replies.
+Run `./check.sh walk-bench` to measure both the hint and full walk.
+Run `./check.sh replay` to reuse the committed vectors and check an
+unavailable root without harvesting again.

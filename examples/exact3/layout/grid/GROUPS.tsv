@@ -1,6 +1,6 @@
 group	paths	needs	ready	state
 names	layout/grid/src/named_lines.rs,layout/grid/tests/grid_solver/repeated_lines.rs	-	yes	done
-geometry	layout/grid/src/style.rs,layout/grid/src/geometry.rs	-	yes	lead
+geometry	layout/grid/src/style.rs,layout/grid/src/geometry.rs	-	yes	done
 tracks	layout/grid/src/tracks.rs	-	yes	done
 place	layout/grid/src/repeat.rs,layout/grid/src/placement.rs	geometry,tracks	yes	done
 sizing	layout/grid/src/sizing.rs,layout/grid/tests/grid_solver/fractional_tracks.rs	geometry,tracks,place	yes	done

@@ -43,3 +43,9 @@ natural	if (parent&2)==0 or not independent	if (parent&2)!=0 or not independent
 natural	if final_leaf: return (left<<1)|1	if not final_leaf: return (left<<1)|1
 natural	if column and nodes[base+28]	if not column and nodes[base+28]
 stretch_bits	if mode==LA_WRITING_MODE_SIDEWAYS_LR: mode=LA_WRITING_MODE_VERTICAL_LR	if false: mode=LA_WRITING_MODE_VERTICAL_LR
+natural	request: 0x80000000|id	request: 0x40000000|id
+natural	request: 0x40000000|id	request: 0x20000000|id
+natural	request: 0x20000000|id	request: 0x80000000|id
+natural	stack[1]=left	stack[1]=0
+natural	stack[0]=used+1	stack[0]=used+2
+natural	if height==LA_LENGTH_VALUE_AUTO and unproved==0:	if height==LA_LENGTH_VALUE_AUTO and unproved!=0:
