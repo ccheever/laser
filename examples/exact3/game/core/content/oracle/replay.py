@@ -60,6 +60,19 @@ tests.append('''pub fn test_gc_content_refusal_limits() -> bool:
 	if not dst.as_slice().eq_at(0,b"0x0000000000000000"): return false
 	return gc_content_refusal(code: 500,resource: b"",a: 0,b: 0,edit dst: dst.as_mut_slice())==GC_CONTENT_NONE
 ''')
+tests.extend('pub fn test_gc_content_'+s for s in (group/"oracle/roots_test.lsrk").read_text().split('pub fn test_gc_content_')[1:])
+for line in vectors.splitlines():
+    if not line.startswith("maker "): continue
+    _,count,fill,digest,size=line.split()
+    tests.append(f'''pub fn test_gc_content_open_blob_{count}_{fill}() -> bool:
+	var data: FixedArray[u8, {size}]=fixed_new()
+	let small=gc_content_blob_history(kind: 7, setup: {count}, current: 0xffffffff, value: {fill}, edit bytes: data.as_mut_slice().take_mut({int(size)-1}))
+	if small.code!=8: return false
+	let result=gc_content_blob_history(kind: 7, setup: {count}, current: 0xffffffff, value: {fill}, edit bytes: data.as_mut_slice())
+	if result.code!=0 or result.count!={size} or result.digest!={digest}: return false
+	if data.as_slice().read_u32_le(0)!={count} or data[4]!={fill} or data[{int(size)-1}]!={fill}: return false
+	return gc_content_owned_digest(kind: 7, value: data.as_slice())=={digest}
+''')
 if os.environ.get("CONTENT_VECTOR_TEST")=="1":
     tests.extend("pub fn test_gc_content_private_"+case for case in (group/"oracle/guards.lsrk").read_text().split("pub fn test_gc_content_private_")[1:])
 code = src + helper + ''.join(tests)

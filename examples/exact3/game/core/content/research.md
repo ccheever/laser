@@ -682,3 +682,32 @@ both matched stock Wasm. All 55 assigned cases reached K. Cargo passed
 887 core, 127 Scene and 27 selected Scene Text cases. The unmodified
 no-content test reached only gc_history_apply_next, then failed on the
 targeted bypass. The group ledger accepted the 166 source and test paths.
+
+## Shared arguments and payloads at 3dfd1fda9d
+
+[Observed] The two sibling imports passed the native, sanitizer and Pilot
+arms. The first attempt to symlink a sibling was rejected with
+`expected a unique sibling file for payload.lsrk`. The lane's checkout
+and build cache live on different devices. A direct hard link to scratch
+failed with EXDEV. The check now makes temporary sibling hard links in
+the group, removes them on exit and keeps outputs under TMPDIR. No
+provider body or record is maintained here. The production join uses
+the lead's shared projection.
+
+[Observed] The detached load bridge forwards the two four-byte words
+through GcArgumentState before running the game's existing decoders.
+The ordinary Blob path uses the setup value for its maker, stores the
+canonical digest separately, and uses gc_payload_put, share, restore
+and release to move an immutable root across the closed histories.
+The live typed path seals the game's canonical bytes in a K pool.
+The original typed Rc outlives that call. Only the closed game has
+an entire pool lifetime in K. See NOTES.md.
+
+[Observed] All 21 tests in the focused content target passed. Skipping
+the argument projection failed the original sealed-arguments load
+test. Skipping the digest allowed changed content to load and failed
+the original two-digest test. All 26 vector skip controls fired.
+The paired-word generator first attempted to encode a Rust tuple,
+which has no Data implementation (E0277). Encoding its two values
+through stock Data matched all one million cases. The owned digest
+and Blob history comparisons each matched one million cases as well.

@@ -1,25 +1,29 @@
 ## For the lead
 
-Use the eight production sources in `join` order. The Content records
-`GcContentWindow`, `GcContentQueued` and `GcContentLoan` have their sole
-definition in session.lsrk. No sibling needs them. Current dependencies
-are the base data hash, FNV and UTF-8 helpers, schema's `gc_schema_compare`,
-`GcContentEdit`, `gc_world_new` and the world resource pool. The isolated
-adapter check also uses History's apply and restore-input definitions.
-The aggregate already includes them. Do not duplicate those declarations.
+Content consumes the argument and payload interfaces from shared/join.
+The independent module check links the published files as sibling
+inodes and imports each public type and operation from its owner.
+The aggregate uses the same bodies through oracle/shared.py. Include
+the nine local production files in join order. History supplies the
+apply and restore-input declarations in the standalone adapter check.
 
-To remove the remaining typed loans, expose per-game operations over
-`GcHandle(slot, generation)` for retaining, releasing, decoding, cloning
-and publishing a registered resource. These need a game-specific codec
-and maker table with the same lifetime as the schema. Keep the local
-loan functions private until this exists. No frozen declaration change
-is needed for the current interfaces.
+The closed Blob is a plain sequence of bytes. Its detached K pool can
+share one immutable root across capture, open and fork. In the live
+adapter the host still needs a resource of the original concrete type
+to satisfy World::resource and retain pointer identity. Please supply
+a World-owned lifetime for the pool and its cells across ABI calls,
+a typed projection from a GcPayload to a game resource, and a release
+operation tied to ResourceCapture retirement. For open resources we
+also need a registered type's Clone, drop, codec and maker operations
+with the resource ID and schema lifetime. A packed root token on its
+own does not expose a borrowed Rust value.
 
-Update 6 at b6a8643bd7 stops `../check.sh build` in oracle/imports.py.
-The probe emits GcProgress without its GcStatus sum, reporting LSR0101
-and LSR0203. Its expected rejection text is from an older compiler.
-Please emit the field dependencies and distinguish an unsupported
-sum from an invalid probe. The generated join is independently buildable.
+The one-word setup and current projection now covers Args.bytes.
+For an open registration, please expose the decoded argument root
+and its schema's DecodeArgs and EncodeArgs dispatch, including typed
+makers and captured setup callbacks. Keep the pending input count
+paired with the argument queue in History. The published headers
+suffice for the closed value, with no change to frozen declarations.
 
 ## Lending the stores
 
