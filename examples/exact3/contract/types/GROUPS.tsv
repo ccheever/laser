@@ -5,7 +5,7 @@ events	contract/types/src/payload.rs,contract/types/src/selection.rs,contract/ty
 routes	contract/types/src/routes.rs,contract/types/src/routes_guards.rs,contract/types/src/routes_pages.rs	algebra,lead	yes	done
 collections	contract/types/src/collections.rs,contract/types/src/collections/bindings.rs,contract/types/tests/origin_collections.rs,contract/types/tests/origin_row_fields.rs	lead,events	yes	done
 data	contract/types/src/static_data.rs	lead	yes	done
-checks	contract/types/src/checks.rs,contract/types/src/checks/list_maximum_tests.rs,contract/types/src/checks/midi.rs,contract/types/src/checks/observe.rs,contract/types/src/checks/open_url.rs,contract/types/src/checks/permission.rs,contract/types/src/checks/sounds.rs,contract/types/src/checks/values.rs	algebra,lead,events	yes	lead
+checks	contract/types/src/checks.rs,contract/types/src/checks/list_maximum_tests.rs,contract/types/src/checks/midi.rs,contract/types/src/checks/observe.rs,contract/types/src/checks/open_url.rs,contract/types/src/checks/permission.rs,contract/types/src/checks/sounds.rs,contract/types/src/checks/values.rs	algebra,lead,events	yes	done
 calls	contract/types/src/calls.rs,contract/types/src/actions.rs,contract/types/src/posts.rs,contract/types/src/tasks.rs,contract/types/src/tasks/sequences.rs	checks,collections	yes	open
 patterns	contract/types/src/match_arms.rs,contract/types/src/each.rs,contract/types/src/properties.rs,contract/types/src/persist.rs,contract/types/src/owned.rs,contract/types/src/injects.rs	checks,calls	yes	open
 components	contract/types/src/component.rs,contract/types/src/component/derives.rs,contract/types/src/closed.rs,contract/types/src/uses.rs	patterns,calls	yes	open

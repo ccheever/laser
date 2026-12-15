@@ -1,7 +1,7 @@
 impl BlockFrame{
-    pub fn new(k:&QuestionKind)->Self{raw_frame(k,&frame_call(&[2,1]))}
-    pub fn without_places(k:&QuestionKind)->Self{raw_frame(k,&frame_call(&[2,2]))}
-    pub fn without_inline(k:&QuestionKind)->Self{raw_frame(k,&frame_call(&[2,3]))}
+    pub fn new(k:&QuestionKind)->Self{raw_frame::<true,true>(k,&frame_call(&[2,1]))}
+    pub fn without_places(k:&QuestionKind)->Self{raw_frame::<true,false>(k,&frame_call(&[2,2]))}
+    pub fn without_inline(k:&QuestionKind)->Self{raw_frame::<false,false>(k,&frame_call(&[2,3]))}
     pub fn with_paragraph_clamping(mut self)->Self{
         if fr(&[27,4,1])!=0{self.flow.inline=Some(inline::clamped_paragraph)}self
     }

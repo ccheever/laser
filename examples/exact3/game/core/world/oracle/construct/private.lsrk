@@ -1,0 +1,24 @@
+pub fn test_gc_construct_acknowledgements() -> bool:
+	facets no_gc
+	var values: FixedArray[u64, 2]=fixed_new()
+	let ids=values.as_slice()
+	let keys=b"\x01\x00"
+	var bad=gc_world_construct(ids:, present: b"\x01", pose: 2, seed: 3)
+	if bad.action!=0 or bad.listed or bad.list!=0: return false
+	if gc_world_request(edit plan: bad, ids:, present: b"\x01", pose: 2): return false
+	bad.slot=3
+	if gc_world_request(edit plan: bad, ids:, present: keys, pose: 2): return false
+	var plan=gc_world_construct(ids:, present: keys, pose: 2, seed: 3)
+	if plan.action!=1 or not plan.listed or plan.list!=0: return false
+	if gc_world_constructed(edit plan:, ids:, present: keys, pose: 2, slot: 1, success: true): return false
+	if gc_world_constructed(edit plan:, ids:, present: b"\x01\x02", pose: 2, slot: 0, success: true): return false
+	if plan.slot!=0 or plan.action!=1 or not plan.listed: return false
+	if not gc_world_constructed(edit plan:, ids:, present: keys, pose: 2, slot: 0, success: true): return false
+	if plan.listed or plan.slot!=1: return false
+	if gc_world_constructed(edit plan:, ids: ids.take(1), present: keys.take(1), pose: 2, slot: 1, success: false): return false
+	if gc_world_constructed(edit plan:, ids:, present: keys.take(1), pose: 2, slot: 1, success: false): return false
+	if plan.action!=1 or plan.slot!=1: return false
+	if gc_world_constructed(edit plan:, ids:, present: keys, pose: 2, slot: 0, success: false): return false
+	if not gc_world_constructed(edit plan:, ids:, present: keys, pose: 2, slot: 1, success: false): return false
+	if gc_world_constructed(edit plan:, ids:, present: keys, pose: 2, slot: 1, success: true): return false
+	return plan.action==3 and plan.slot==1

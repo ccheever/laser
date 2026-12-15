@@ -1,0 +1,94 @@
+fn sw_test_rw_match(edit s: Slice[u64], pending: u64, want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if sw_rewrite_sync(s:, pending:): s[1]=s[0]
+	for i in 0..<10:
+		if sw_u64_at(b: want, pos: i*8)!=s[i]: return false
+	if sw_u64_at(b: want, pos: 80)!=s[14] or sw_u64_at(b: want, pos: 88)!=pending: return false
+	return (sw_u64_at(b: want, pos: 96)!=0)==sw_rewrite_ready(stage: s[2], written: s[3], pending:)
+
+fn sw_test_rw_move(gap, budget, written: u64, want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,15]=fixed_new()
+	s[0]=1048576-gap
+	s[2]=2
+	s[3]=written
+	if not sw_rewrite_begin(edit s: s.as_mut_slice(), budget:, stride: 1048576): return false
+	if sw_rewrite_next(edit s: s.as_mut_slice(), pending: 16, whole_level: false)!=1: return false
+	let op=sw_rewrite_next(edit s: s.as_mut_slice(), pending: 16, whole_level: false)
+	var pending: u64=16
+	if op==4: pending=0
+	return sw_test_rw_match(edit s: s.as_mut_slice(), pending:, want:)
+
+fn sw_test_rw_step(count, budget: u64, want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,15]=fixed_new()
+	var pending: u64=16
+	var page=true
+	if not sw_rewrite_begin(edit s: s.as_mut_slice(), budget:, stride: 1048576): return false
+	for i in 0..<20:
+		let op=sw_rewrite_next(edit s: s.as_mut_slice(), pending:, whole_level: false)
+		if s[3]==0 and (op!=0 or s[11]!=0): pending=0
+		if op==0 or op==4: break
+		if op==2:
+			if s[4]<count:
+				if sw_rewrite_row(edit s: s.as_mut_slice(), key: 1, size: 3, dead: 0, value: true, kept: true, fits: true, repeat: false)!=1: return false
+			else:
+				if sw_rewrite_stage(edit s: s.as_mut_slice(), block: count!=0, page: false)==1: pending=count*10+4
+		else if op==3:
+			let action=sw_rewrite_stage(edit s: s.as_mut_slice(), block: false, page:)
+			if action==2:
+				pending=4
+				if count!=0: pending=35
+				page=false
+			else if action==3:
+				pending=40
+			else: return false
+		else if op!=1: return false
+	return sw_test_rw_match(edit s: s.as_mut_slice(), pending:, want:)
+
+fn sw_test_rw_pick(keys: Slice[u8], frozen: bool, budget, advanced, key, rows, block: u64, stage: bool) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,15]=fixed_new()
+	if not sw_rewrite_begin(edit s: s.as_mut_slice(), budget:, stride: 1048576): return false
+	var used: u64=0
+	var last: u64=0
+	var bytes: u64=0
+	if not frozen: used=1
+	var index=false
+	for i in 0..<5:
+		if s[10]==0: break
+		var pick: FixedArray[u64,4]=fixed_new()
+		for j in 0..<4:
+			if (used&as_u64(1<<j))!=0: continue
+			let order=sw_run_order(a: keys.tail(j).take(1), b: keys.tail(as_u32(pick[1])).take(1))
+			if not sw_rewrite_vote(edit pick: pick.as_mut_slice(), slot: j, order:, size: as_u64(j)+1): return false
+		if pick[0]==0:
+			index=true
+			bytes=0
+			break
+		last=as_u64(keys[as_u32(pick[1])])
+		bytes+=8+pick[1]
+		if sw_rewrite_row(edit s: s.as_mut_slice(), key: 1, size: 1+pick[1], dead: pick[3], value: true, kept: true, fits: true, repeat: false)!=1: return false
+		used=used|pick[0]
+	return (used&14)==advanced and last==key and s[4]==rows and bytes==block and index==stage
+
+fn sw_test_rw_row(value, older, full, saved: bool, size: u64, want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,15]=fixed_new()
+	s[0]=16
+	s[4]=1
+	s[5]=1
+	s[6]=1
+	s[7]=1
+	if saved: s[9]=1
+	if not sw_rewrite_begin(edit s: s.as_mut_slice(), budget: 1, stride: 1048576): return false
+	var kept=sw_rewrite_check(edit s: s.as_mut_slice(), value:, yes: false, pages: 0)
+	if not kept and older: kept=sw_rewrite_check(edit s: s.as_mut_slice(), value:, yes: true, pages: 0)
+	var length: u64=0
+	if value: length=size
+	let op=sw_rewrite_row(edit s: s.as_mut_slice(), key: 1, size: length, dead: 0, value:, kept:, fits: not full, repeat: false)
+	var pending: u64=0
+	if op==2:
+		pending=4096
+		if sw_rewrite_next(edit s: s.as_mut_slice(), pending:, whole_level: false)!=1: return false
+	return sw_test_rw_match(edit s: s.as_mut_slice(), pending:, want:)

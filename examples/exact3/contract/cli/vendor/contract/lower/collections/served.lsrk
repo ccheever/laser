@@ -81,8 +81,10 @@ pub fn cl_col_paths(text: Slice[u8], fields: Slice[u32], edit keys: Slice[u32], 
   // preserve the first failing pair even for a reverse-sorted schema.
   var width: u32=1
   while width<n:
-    var start: u32=0
-    while start<n:
+    let stride=width*2
+    let runs=1+((n-1)/stride)
+    for run in 0..<runs:
+      let start=run*stride
       var mid=start+width
       if mid>n: mid=n
       var limit=mid+width
@@ -99,7 +101,6 @@ pub fn cl_col_paths(text: Slice[u8], fields: Slice[u32], edit keys: Slice[u32], 
         else:
           order[n+at]=order[right]
           right+=1
-      start=limit
     for i in 0..<n:
       order[i]=order[n+i]
     width=width*2

@@ -1,0 +1,135 @@
+// Each event is delivered after the corresponding typed call succeeds.
+// The frame keeps the returned phase, payload and cursor until the next
+// charge. A failed call never advances the cursor.
+const GD_START_REPEAT: u32=1
+const GD_PLACEMENT_READY: u32=2
+const GD_AXIS_READY: u32=3
+const GD_REVIEW_READY: u32=4
+const GD_LAYOUT_READY: u32=5
+const GD_LAYOUT_DONE: u32=6
+const GD_FORWARD_READY: u32=7
+const GD_POSITION_DONE: u32=8
+const GD_QUEUE_DONE: u32=9
+const GD_ROOT_STORED: u32=10
+const GD_NEXT_ITEM: u32=11
+const GD_REVIEW_DONE: u32=12
+const GD_FORWARD_STEP: u32=13
+
+@export_abi
+fn gd_frame_transition(event: u32,arg,count: u64,flow: u32,edit state: Slice[u64]) -> u32:
+	if state.len!=4 or event<1 or event>GD_FORWARD_STEP: return 0
+	var phase=event
+	var payload: u64=0
+	var in_flow: u64=0
+	var cursor=state[3]
+	if event==GD_NEXT_ITEM:
+		if cursor>=count: return 0
+		state[3]=cursor+1
+		return 1
+	if event==GD_REVIEW_DONE:
+		state[3]=0
+		return 1
+	if event==GD_START_REPEAT or event==GD_AXIS_READY:
+		if arg>1: return 0
+		payload=arg
+	if event==GD_LAYOUT_DONE or event==GD_POSITION_DONE or event==GD_REVIEW_READY:
+		cursor=0
+	if event==GD_POSITION_DONE and arg==0: phase=GD_QUEUE_DONE
+	if event==GD_FORWARD_READY: in_flow=as_u64(flow)
+	if event==GD_FORWARD_STEP:
+		phase=gd_frame_forward(index: arg,count:,flow:)
+		if phase==0: return 0
+		if phase==GD_FORWARD_READY:
+			payload=arg+1
+			in_flow=as_u64(flow)
+	state[0]=as_u64(phase)
+	state[1]=payload
+	state[2]=in_flow
+	state[3]=cursor
+	return 1
+
+@export_abi
+fn gd_frame_start(scroll,col,row: u32) -> u32:
+	var bits: u32=0
+	if scroll!=0: bits=1
+	if col!=0 or row!=0: bits=bits|2
+	if col==2: bits=bits|4
+	if row==2: bits=bits|8
+	return bits
+
+@export_abi
+fn gd_frame_measure(axis,required,orthogonal: u32) -> u32:
+	if required==0: return 0
+	if axis==0: return 1
+	if orthogonal!=0: return 2
+	return 3
+
+@export_abi
+fn gd_frame_area(axis,measure: u32,start: i64,edge: i32) -> i64:
+	if measure!=0 and axis==1: return 0
+	return start+as_i64(edge)
+
+@export_abi
+fn gd_frame_transfer(axis,orthogonal,preferred,bounds: u32) -> u32:
+	return as_u32(axis==0 and orthogonal==0 and (preferred==0 or bounds!=0))
+
+@export_abi
+fn gd_frame_axes(mode,child,axis: u32) -> u32:
+	let vertical=la_writing_mode_is_vertical(mode)
+	let orthogonal=vertical!=la_writing_mode_is_vertical(child)
+	return (axis^as_u32(orthogonal))|(as_u32(orthogonal)<<1)|(as_u32(not vertical)<<2)
+
+@export_abi
+fn gd_frame_allows_cold_inline_dispatch() -> u32:
+	return 1
+
+@export_abi
+fn gd_frame_finished_children(active,bookmark: u32) -> u32:
+	return as_u32(active!=0 and bookmark!=0)
+
+// A missing baseline lies outside the sum of three signed units.
+// The four independent tables grow on demand. Empty cells are filled
+// on the first loan after growth and never read before initialization.
+const GD_NO_DISTANCE: i64=9223372036854775807
+
+@export_abi
+fn gd_frame_shared(table: Slice[i64],key: u64) -> i64:
+	if key>=as_u64(table.len): return GD_NO_DISTANCE
+	return table[as_u32(key)]
+
+@export_abi
+fn gd_frame_store(edit table: Slice[i64],prior: u32,key: u64,distance: i64) -> u32:
+	facets fuel
+	if key>=4096 or prior>table.len or distance==GD_NO_DISTANCE: return 0
+	let index=as_u32(key)
+	if index>=table.len: return index+2
+	let n=table.len
+	for i in prior..<n: table[i]=GD_NO_DISTANCE
+	if table[index]==GD_NO_DISTANCE or distance>table[index]: table[index]=distance
+	return 1
+
+// Forwarded values are opaque layout entries. The caller lends typed
+// storage. K owns the unread interval, expansion size and reuse order.
+@export_abi
+fn gd_frame_queue(edit span: Slice[u64],push: u32,capacity: u64) -> u64:
+	if span.len!=2 or push>1: return 0
+	let head=span[0]
+	let tail=span[1]
+	if head>tail or tail>capacity: return 0
+	if push==0:
+		if head==tail: return 0
+		if head+1==tail:
+			span[0]=0
+			span[1]=0
+		else: span[0]=head+1
+		return head+1
+	if tail>=4294967295: return 0
+	span[1]=tail+1
+	return tail+1
+
+@export_abi
+fn gd_frame_capacity(old,needed: u64) -> u64:
+	if old>=needed: return old
+	if old<4 and needed<=4: return 4
+	if old<=2147483647 and old*2>needed: return old*2
+	return needed

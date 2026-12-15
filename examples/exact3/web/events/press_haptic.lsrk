@@ -1,0 +1,39 @@
+const WEB_EVENTS_HAPTIC: Slice[u8]=b"(root, signal) => {\x0a  root.addEventListener('pointerdown', event => {\x0a    if (event.button !== 0 || !event.isPrimary || !navigator.vibrate) return;\x0a    const instance = event.composedPath().find(node => node.hasAttribute?.('data-exact-inst'));\x0a    if (instance && instance !== root) return;\x0a    const target = event.target;\x0a    const owner = target.closest?.('button,a,input,select,textarea,summary,[data-exact-press-owner],[data-exact-press-haptic]');\x0a    if (!owner?.hasAttribute('data-exact-press-haptic') || !root.contains(owner) ||\x0a        target.closest(':disabled,[disabled],[inert],[aria-disabled=\x22true\x22]')) return;\x0a    const cue = getComputedStyle(owner).getPropertyValue('--exact-press-haptic').trim();\x0a    if (cue === 'selection') navigator.vibrate(5);\x0a    else if (cue.startsWith('impact-')) navigator.vibrate(12);\x0a  }, {capture: true, signal});\x0a}\x0a"
+
+@export_abi
+pub fn web_events_cue(style, id: u32, literal: Slice[u8]) -> bool:
+	return style==1 and id==166 and not (literal.len==4 and literal.eq_at(0,b"none"))
+
+@export_abi
+pub fn web_events_marker(tag: Slice[u8], kinds: Slice[u8], local, global: u32) -> u32:
+	facets fuel
+	if base_validate(tag)!=as_u64(tag.len): return 4
+	let native=(tag.len==6 and (tag.eq_at(0,b"button") or tag.eq_at(0,b"select"))) or (tag.len==1 and tag[0]==97) or (tag.len==5 and tag.eq_at(0,b"input")) or (tag.len==8 and tag.eq_at(0,b"textarea")) or (tag.len==7 and tag.eq_at(0,b"summary"))
+	if not native and not web_events_has(kinds:, kind: 0): return 0
+	if local!=0: return 1
+	if native: return 0
+	// Ask for the lazy plan-wide binding scan only for a nested owner.
+	if global==2: return 3
+	if global==1: return 2
+	return 0
+
+@export_abi
+pub fn web_events_install(args: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(args)!=as_u64(args.len): return -2
+	var pos: i64=0
+	let _=web_events_put(edit dst:, edit pos:, s: b"(")
+	let _=web_events_put(edit dst:, edit pos:, s: WEB_EVENTS_HAPTIC)
+	let _=web_events_put(edit dst:, edit pos:, s: b")(")
+	let _=web_events_put(edit dst:, edit pos:, s: args)
+	let _=web_events_put(edit dst:, edit pos:, s: b");")
+	return pos
+
+@export_abi
+pub fn web_events_haptic(edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var pos: i64=0
+	let _=web_events_put(edit dst:, edit pos:, s: b"<script>(")
+	let _=web_events_put(edit dst:, edit pos:, s: WEB_EVENTS_HAPTIC)
+	let _=web_events_put(edit dst:, edit pos:, s: b")(document.currentScript.parentElement);</script>")
+	return pos

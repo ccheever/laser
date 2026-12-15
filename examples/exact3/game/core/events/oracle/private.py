@@ -53,8 +53,9 @@ def run(file, program):
     return result
 
 
-assert len(cases) == 63, len(cases)
+assert len(cases) > 0
 tests = ''.join(entry(kind+str(i), expr) for i,(kind,expr) in enumerate(cases))
+assert tests == (root/'oracle/pending_cases.lsrk').read_text()
 baseline = run('pending_checks', source+helpers+tests)
 assert baseline.returncode == 0 and f'{len(cases)}/{len(cases)} passed' in baseline.stdout
 
@@ -96,7 +97,7 @@ for name, kind, before, after in edits:
     for i, (other, expr) in enumerate(cases):
         if other == kind:
             body += entry('mutant_'+name+'_'+str(i), expr)
-    body = body.replace(symbol, symbol+'_'+name)
+    body = re.sub(r'\b' + re.escape(symbol) + r'\b', symbol + '_' + name, body)
     body = body.replace('gc_events_test_'+kind, 'gc_events_test_'+kind+'_'+name)
     mutants.append(body)
 trial = run('pending_mutants', source+''.join(mutants))

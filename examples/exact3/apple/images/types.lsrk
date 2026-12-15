@@ -5,3 +5,15 @@ record AimName:
 record AimDimension:
 	node: u32
 	dims: u64
+
+sum AimFieldKind:
+	Submit
+	Captured
+	Invalid
+
+record AimFieldReply:
+	kind: AimFieldKind
+	last: u32
+	ok: bool
+	flag: bool
+	verdict: u32

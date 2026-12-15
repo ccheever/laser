@@ -39,7 +39,11 @@ fn sr_logs(edit b: Arena[u8], files: Arena[srFile], root,h: u32, synced: bool, e
 			until=as_u32(minimum)
 		var n=f.size
 		if synced:
-			let limit=sr_limit(b: b, h: h, p: p, minimum: minimum)
+			// A file holding both segments is cut at the lower of their ends.
+			var limit=sr_limit(b: b, h: h, p: p, minimum: minimum)
+			if frozen and not apart:
+				let other=sr_limit(b: b, h: h, p: live, minimum: minimum)
+				if other<limit: limit=other
 			if limit<as_u64(n): n=as_u32(limit)
 		if n>SR_EXTENT or from>as_u64(n) or (until!=SR_NONE and until>n): return SR_SEQUENCE
 		let owner=b.len
@@ -113,6 +117,7 @@ fn sr_decode(edit b: Arena[u8], files: Arena[srFile], slots: srFile, lo,hi: u64,
 	var wanted: u64=0
 	if synced and h!=SR_NONE: wanted=sr64(b: b, p: h+152)
 	let status=sr_roots(b: b, base: base, lo: lo, hi: hi, wanted: wanted, edit sel: sel)
+	var cut=synced
 	if wanted!=0 and sel.under==SR_NONE:
 		// The synced path looks for the requested generation before full validation.
 		var newest: u64=0
@@ -122,6 +127,9 @@ fn sr_decode(edit b: Arena[u8], files: Arena[srFile], slots: srFile, lo,hi: u64,
 			if g==wanted: found=true
 			if g>newest: newest=g
 		if not found and newest>=wanted: return SR_MISSING
+		// A head above every valid root is damage: the newest root is read
+		// whole, with no log cut at that head's ends.
+		if not found: cut=false
 	if not partition: return SR_MISSING
 	if version!=0: return version
 	if status!=0: return status
@@ -134,7 +142,7 @@ fn sr_decode(edit b: Arena[u8], files: Arena[srFile], slots: srFile, lo,hi: u64,
 	let parts=sr_parts(b: b, files: files, root: root, edit rows: rows, edit ids: ids)
 	if parts!=0: return parts
 	var state=srStore(epoch: sr64(b: b, p: root+40),last: sr64(b: b, p: root+144),reserved: 0,runs: ids.len,logs: 0)
-	let logs=sr_logs(edit b: b, files: files, root: root, h: h, synced: synced, edit state: state, edit ids: ids, edit rows: rows)
+	let logs=sr_logs(edit b: b, files: files, root: root, h: h, synced: cut, edit state: state, edit ids: ids, edit rows: rows)
 	if logs!=0: return logs
 	return sr_publish(b: b, state: state, ids: ids, rows: rows, edit dst: dst)
 

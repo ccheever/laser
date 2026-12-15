@@ -1,0 +1,40 @@
+// A key belongs to one object offset. Compare decoded bytes after a
+// hash hit, including embedded NUL. Key zero is never a live offset.
+fn ct_data_insert(data: Slice[u8],owner,key: u32,edit h: Slice[u32]) -> u32:
+	let slots=h.len/2
+	if slots==0: return 2
+	let n=ct_data_read(src: data,pos: key)
+	let text=data.tail(key+4).take(n)
+	var hash=owner*%2654435761
+	for i in 0..<n: hash=(hash^as_u32(text[i]))*%16777619
+	var ix=hash%slots
+	for j in 0..<slots:
+		let at=ix*2
+		let old=h[at]
+		if old==0:
+			h[at]=key
+			h[at+1]=owner
+			return 0
+		if h[at+1]==owner and ct_data_read(src: data,pos: old)==n:
+			if ct_ag_eq(a: text,b: data.tail(old+4).take(n)): return 1
+		ix+=1
+		if ix==slots: ix=0
+	return 2
+
+fn ct_data_key(s,path: Slice[u8],depth: u32,edit frames: Slice[u32],edit cursor: Slice[u32],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let i=cursor[0]
+	if i==s.len or s[i]!=34:
+		return ct_data_invalid(s:,path:,msg: b"expected quoted object key in JSON",at: i,edit dst:)
+	let key=cursor[1]
+	frames[3*depth-1]=key
+	let word=ct_data_string(s:,path:,edit cursor:,edit dst:)
+	if word!=0: return word
+	let mark=ct_data_insert(data: dst,owner: frames[3*depth-3],key:,edit h:)
+	if mark==2: return 0xffffffffffffffff
+	if mark==1:
+		return ct_data_problem(path:,raw: b"",frames:,depth:,start: cursor[1],code: 2,edit dst:)
+	let colon=base_space(s:,start: cursor[0])
+	if colon==s.len or s[colon]!=58:
+		return ct_data_invalid(s:,path:,msg: b"expected `:` after JSON object key",at: colon,edit dst:)
+	cursor[0]=colon+1
+	return 0

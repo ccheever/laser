@@ -1,0 +1,6 @@
+[1,172,"pointer","cursor:pointer;","[data-exact-control=\"0\"]:not(:disabled,[aria-disabled=true]):hover{cursor:pointer!important}"]
+[2,203,"solid","outline-style:solid;","[data-exact-control=\"0\"]:not(:disabled,[aria-disabled=true]):focus-visible{outline-style:solid!important}"]
+[3,172,"pointer","cursor:pointer;","[data-exact-control=\"0\"]:not(:disabled,[aria-disabled=true]):active{cursor:pointer!important}"]
+[4,75,"#123456","color:#123456ff;","[data-exact-control=\"0\"]::placeholder{color:#123456ff;opacity:1}"]
+[3,75,"#abcdef","color:#abcdefff;","[data-exact-control=\"0\"]:not(:disabled,[aria-disabled=true]):active{color:#abcdefff!important}"]
+[3,47,"#fefefe","background-color:#fefefeff;","[data-exact-control=\"0\"]:not(:disabled,[aria-disabled=true]):active{background-color:#fefefeff!important}"]

@@ -1,0 +1,56 @@
+@export_abi
+pub fn web_census_omitted(keep: bool, sites: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if keep: return true
+	for i in 0..<sites.len:
+		if sites[i]!=0: return true
+	return false
+
+// Preserve the diagnostic's original range, then prefer a command,
+// an authored binding, the owning node, and finally a declaration.
+@export_abi
+pub fn web_census_diagnostics(original,command,authored,node,declared: bool) -> u32:
+	if original: return 1
+	if command: return 2
+	if authored: return 3
+	if node: return 4
+	if declared: return 5
+	return 0
+
+@export_abi
+pub fn web_census_hint(style,resource: bool, message: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return style and resource and base_find(s: message,needle: b"replace the unbounded result with literal arms",start: 0)>=0
+
+@export_abi
+pub fn web_census_label(style: bool, name,site: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(name)!=as_u64(name.len) or base_validate(site)!=as_u64(site.len): return -2
+	var pos: i64=0
+	if style:
+		pos=web_census_put(edit dst:,pos:,s: b"style `")
+	else:
+		pos=web_census_put(edit dst:,pos:,s: b"prop `")
+	pos=web_census_put(edit dst:,pos:,s: name)
+	pos=web_census_put(edit dst:,pos:,s: b"` (")
+	pos=web_census_put(edit dst:,pos:,s: site)
+	return web_census_put(edit dst:,pos:,s: b")")
+
+@export_abi
+pub fn web_census_expression(action,command: bool, index: u32, first_only: bool) -> u32:
+	if first_only and index!=0: return 0
+	if action and command: return 2
+	return 1
+
+@export_abi
+pub fn web_census_take(ok: bool, value,placeholder: u32) -> u32:
+	if ok: return value
+	return placeholder
+
+@export_abi
+pub fn web_census_work(bytes: u64, edit counts: Slice[u64]) -> bool:
+	if counts.len<3 or counts[0]>0xffffffffffffffff-bytes or counts[1]==0xffffffffffffffff: return false
+	counts[0]+=bytes
+	counts[1]+=1
+	if counts[2]<bytes: counts[2]=bytes
+	return true

@@ -38,6 +38,12 @@ and permitted label contexts. It searches natural fragments for a line
 limit and owns the table of temporary extents for the second pass. See the
 geometry README for its per-operation protocols and excluded scaffolding.
 
+The [products group](products/README.md) builds six solver registrations,
+issues tree and poll requests, and checks native release linkage.
+The [bounds group](bounds/README.md) compares call order and the
+calibration of instruction readings. Its counter suite runs separately
+on arm64 macOS after the ordinary checks have finished.
+
 ## Public interface
 
 Each row maps names in order. Methods retain their arguments in Rust order
@@ -125,6 +131,7 @@ Rust, Clang, ar and Node. The native measurements use /usr/bin/time and report R
 |---|---|
 | `./check.sh build` | Check assignments and all 34 cross-module record round trips on native and Wasm, build the combined native library and bounded Wasm replay without Rust source |
 | `./check.sh` | Run the stock suite, collect and replay traces, mutate, verify, run Wasm and exercise the block, columns, flex and parity suites through the adapter |
+| `./bounds/check.sh readings` | Run the 17 ignored release instruction tests alone in stock and integrated builds on arm64 macOS |
 | `./check.sh bench` | Run the paired band-index sweep and write raw samples |
 | `./check.sh paragraph` | Reproduce two known paragraph corpus failures on both implementations. Returns nonzero. |
 | `./check.sh corpus` | Run the additional full corpus comparison, including the same failures. Returns nonzero. |
@@ -137,7 +144,7 @@ scaffolding are excluded from coverage.
 
 | Directory | Adapter | Harness |
 |---|---:|---:|
-| oracle | 89 | 1,859 |
+| oracle | 89 | 1,869 |
 | geometry/oracle | 439 | 2,836 |
 | flow/oracle | 918 | 743 |
 | position/oracle | 313 | 456 |
@@ -146,7 +153,9 @@ scaffolding are excluded from coverage.
 | inline/oracle | 700 | 961 |
 | alignment/oracle | 94 | 238 |
 | reuse/oracle | 634 | 669 |
-| frame/oracle | 636 | 551 |
+| frame/oracle | 638 | 551 |
+| controls/oracle | 460 | 626 |
+| products/oracle | 84 | 371 |
 
 See [research](research.md) for results, limits and the separate corpus failure.
 

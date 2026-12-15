@@ -1,0 +1,33 @@
+{
+  "roles.lsrk": {
+    "refused": 8
+  },
+  "packet.lsrk": {
+    "refused": 8
+  },
+  "document.lsrk": {
+    "refused": 8
+  },
+  "declarations.lsrk": {
+    "refused": 8
+  },
+  "params.lsrk": {
+    "refused": 8
+  },
+  "tokens.lsrk": {
+    "refused": 8
+  },
+  "rename.lsrk": {
+    "refused": 7,
+    "SURVIVED": 1
+  },
+  "batch.lsrk": {
+    "refused": 8
+  },
+  "edit.lsrk": {
+    "refused": 8
+  },
+  "loans.lsrk": {
+    "refused": 8
+  }
+}

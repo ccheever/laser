@@ -1,0 +1,111 @@
+fn g3_test_height_samples(nv: u32, r: Slice[u8], edit state: Slice[u32], edit h: Slice[u32]) -> bool:
+	facets fuel
+	for i in 0..<nv:
+		let q=g3_shape_height_next(state)
+		if q.op!=1 or q.first!=i or q.count!=1: return false
+		if q.target!=r.read_u32_le(48+i*12) or q.generation!=r.read_u32_le(52+i*12): return false
+		if g3_shape_height_accept(index: i, bits: r.read_u32_le(56+i*12), edit s: state, edit h: h)!=0: return false
+	return true
+
+fn g3_test_height_hash(nv, ni: u32, r: Slice[u8], v, ix: Slice[u32]) -> bool:
+	facets fuel
+	let words=nv*7
+	var acc: u64=0xcbf29ce484222325
+	for i in 0..<words:
+		acc=(acc^as_u64(v[i]))*%0x100000001b3
+	for i in 0..<ni:
+		if ix[i]>=nv: return false
+		acc=(acc^as_u64(ix[i]))*%0x100000001b3
+	if acc!=r.read_u64_le(40): return false
+	return true
+
+fn g3_test_height_row(pos: u32) -> bool:
+	facets fuel
+	if g3_hf_after(i: 1, count: 2)!=1 or g3_hf_before(0)!=0: return false
+	var state: FixedArray[u32, 10]=fixed_new()
+	var h: FixedArray[u32, 1369]=fixed_new()
+	var v: FixedArray[u32, 9583]=fixed_new()
+	var ix: FixedArray[u32, 7776]=fixed_new()
+	if g3_shape_height_limit()!=G3_HEIGHTS.read_u32_le(0): return false
+	let r=G3_HEIGHTS.tail(pos)
+	let n=r.read_u32_le(4)
+	let m=r.read_u32_le(8)
+	let x=r.read_u32_le(12)
+	let z=r.read_u32_le(16)
+	let nv=r.read_u32_le(32)
+	let ni=r.read_u32_le(36)
+	if r.read_u32_le(0)==0:
+		if g3_shape_heightfield(cols: n, rows: m, size_x: x, size_z: z, edit state: state.as_mut_slice()).tag!=0: return false
+	else:
+		if g3_shape_try_heightfield_bounds(x0: x, z0: z, x1: r.read_u32_le(20), z1: r.read_u32_le(24), n:, m:, floor_span: r.read_u32_le(28), narrow: false, edit state: state.as_mut_slice()).tag!=0: return false
+	if state[7]!=nv or state[8]!=ni: return false
+	if g3_shape_height_finish(s: state.as_slice(), h: h.as_slice(), edit v: v.as_mut_slice(), edit ix: ix.as_mut_slice()).vertex_count!=0: return false
+	if not g3_test_height_samples(nv:, r:, edit state: state.as_mut_slice(), edit h: h.as_mut_slice().take_mut(nv)): return false
+	let last=g3_shape_height_next(state.as_slice())
+	if last.op!=2 or last.count!=nv: return false
+	let words=nv*7
+	if g3_shape_height_finish(s: state.as_slice(), h: h.as_slice().take(nv-1), edit v: v.as_mut_slice(), edit ix: ix.as_mut_slice()).vertex_count!=0: return false
+	if g3_shape_height_finish(s: state.as_slice(), h: h.as_slice(), edit v: v.as_mut_slice().take_mut(words-1), edit ix: ix.as_mut_slice()).vertex_count!=0: return false
+	if g3_shape_height_finish(s: state.as_slice(), h: h.as_slice(), edit v: v.as_mut_slice(), edit ix: ix.as_mut_slice().take_mut(ni-1)).vertex_count!=0: return false
+	let mesh=g3_shape_height_finish(s: state.as_slice(), h: h.as_slice().take(nv), edit v: v.as_mut_slice().take_mut(words), edit ix: ix.as_mut_slice().take_mut(ni))
+	if mesh.vertex_count!=nv or mesh.index_count!=ni: return false
+	return g3_test_height_hash(nv:, ni:, r:, v: v.as_slice(), ix: ix.as_slice())
+
+@export_abi
+pub fn test_g3_heights() -> bool:
+	facets fuel
+	var pos: u32=4
+	for k in 0..<6:
+		if not g3_test_height_row(pos): return false
+		let nv=G3_HEIGHTS.read_u32_le(pos+32)
+		pos=pos+48+nv*12
+	return pos==G3_HEIGHTS.len
+
+@export_abi
+pub fn test_g3_height_limits() -> bool:
+	facets fuel
+	var state: FixedArray[u32, 10]=fixed_new()
+	var h: FixedArray[u32, 4]=fixed_new()
+	for i in 0..<12:
+		let r=G3_HEIGHT_ERRORS.tail(40*i)
+		let e=g3_shape_try_heightfield_bounds(x0: r.read_u32_le(0), z0: r.read_u32_le(4), x1: r.read_u32_le(8), z1: r.read_u32_le(12), n: r.read_u32_le(16), m: r.read_u32_le(20), floor_span: r.read_u32_le(24), narrow: false, edit state: state.as_mut_slice())
+		if e.tag!=r.read_u32_le(28) or e.requested!=r.read_u64_le(32): return false
+	if g3_shape_height_next(state.as_slice()).op!=0: return false
+	let one: u32=0x3f800000
+	if g3_shape_try_heightfield_bounds(x0: 0, z0: 0, x1: one, z1: one, n: 0xffffffff, m: 1, floor_span: 0, narrow: true, edit state: state.as_mut_slice()).tag!=3: return false
+	if g3_shape_try_heightfield_bounds(x0: 0, z0: 0, x1: one, z1: one, n: 1023, m: 1023, floor_span: 0, narrow: true, edit state: state.as_mut_slice()).tag!=0: return false
+	if g3_shape_heightfield(cols: 0, rows: 1, size_x: one, size_z: one, edit state: state.as_mut_slice()).tag!=8: return false
+	if g3_shape_heightfield(cols: 257, rows: 1, size_x: one, size_z: one, edit state: state.as_mut_slice()).tag!=8: return false
+	if g3_shape_heightfield(cols: 1, rows: 0, size_x: one, size_z: one, edit state: state.as_mut_slice()).tag!=9: return false
+	if g3_shape_heightfield(cols: 1, rows: 257, size_x: one, size_z: one, edit state: state.as_mut_slice()).tag!=9: return false
+	if g3_shape_heightfield(cols: 256, rows: 256, size_x: one, size_z: one, edit state: state.as_mut_slice()).tag!=0: return false
+	if g3_shape_heightfield(cols: 1, rows: 1, size_x: 0, size_z: one, edit state: state.as_mut_slice()).tag!=10: return false
+	if g3_shape_heightfield(cols: 1, rows: 1, size_x: one, size_z: 0x7fc00000, edit state: state.as_mut_slice()).tag!=10: return false
+	if g3_shape_heightfield(cols: 1, rows: 1, size_x: one, size_z: one, edit state: state.as_mut_slice().take_mut(9)).tag!=6: return false
+	if g3_shape_heightfield(cols: 1, rows: 1, size_x: one, size_z: one, edit state: state.as_mut_slice()).tag!=0: return false
+	if g3_shape_height_accept(index: 1, bits: one, edit s: state.as_mut_slice(), edit h: h.as_mut_slice())!=6: return false
+	if g3_shape_height_accept(index: 0, bits: one, edit s: state.as_mut_slice(), edit h: h.as_mut_slice().take_mut(3))!=6: return false
+	if g3_shape_height_accept(index: 0, bits: 0x7fc00000, edit s: state.as_mut_slice(), edit h: h.as_mut_slice())!=7: return false
+	if state[9]!=0 or h[0]!=0: return false
+	state[9]=5
+	return g3_shape_height_next(state.as_slice()).op==0
+
+@export_abi
+pub fn test_g3_height_protocol_edges() -> bool:
+	facets fuel
+	var s: FixedArray[u32, 10]=fixed_new()
+	var h: FixedArray[u32, 5]=fixed_new()
+	let one: u32=0x3f800000
+	let nan: u32=0x7fc00000
+	if g3_shape_try_heightfield_bounds(x0: nan, z0: 0, x1: one, z1: one, n: 1, m: 1, floor_span: 0, narrow: false, edit state: s.as_mut_slice()).tag!=1: return false
+	if g3_shape_try_heightfield_bounds(x0: 0, z0: nan, x1: one, z1: one, n: 1, m: 1, floor_span: 0, narrow: false, edit state: s.as_mut_slice()).tag!=1: return false
+	if g3_shape_try_heightfield_bounds(x0: 0, z0: 0, x1: nan, z1: one, n: 1, m: 1, floor_span: 0, narrow: false, edit state: s.as_mut_slice()).tag!=1: return false
+	if g3_shape_try_heightfield_bounds(x0: 0, z0: 0, x1: one, z1: nan, n: 1, m: 1, floor_span: 0, narrow: false, edit state: s.as_mut_slice()).tag!=1: return false
+	if g3_shape_try_heightfield_bounds(x0: 0, z0: 0, x1: one, z1: one, n: 1023, m: 1023, floor_span: 0, narrow: true, edit state: s.as_mut_slice()).tag!=0: return false
+	if g3_shape_height_next(s.as_slice()).op!=1: return false
+	s[7]=1048575
+	if g3_shape_height_next(s.as_slice()).op!=0: return false
+	if g3_shape_heightfield(cols: 1, rows: 1, size_x: one, size_z: one, edit state: s.as_mut_slice()).tag!=0: return false
+	s[9]=4
+	if g3_shape_height_accept(index: 4, bits: one, edit s: s.as_mut_slice(), edit h: h.as_mut_slice())!=6: return false
+	return s[9]==4 and h[4]==0

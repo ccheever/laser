@@ -1,0 +1,68 @@
+// Each slot is a length-prefixed UTF-8 name followed by one evaluator
+// value. No ordering by name. Snapshot order is the authored slot order.
+fn cli_slot_end(s: Slice[u8], i: u32) -> u32:
+	facets no_gc, fuel
+	if s.len-i<4: return CE_BAD
+	let n=s.read_u32_le(i)
+	if n>s.len-i-4: return CE_BAD
+	let text=s.tail(i+4)
+	if not ce_valid(text.take(n)): return CE_BAD
+	return ce_end(s:,at: i+4+n)
+
+fn cli_slot_list_ok(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<s.len:
+		i=cli_slot_end(s:,i:)
+		if i==CE_BAD: return false
+	return true
+
+fn cli_snapshot_body(s: Slice[u8], edit stack: Slice[u32], edit dst: Slice[u8], edit w: CeWriter) -> bool:
+	facets no_gc, fuel
+	if s.len==0: return ce_put(edit dst:,edit w:,s: b"(no state)")
+	var i: u32=0
+	while i<s.len:
+		let start=i+4+s.read_u32_le(i)
+		let end=ce_end(s:,at: start)
+		let name=s.tail(i+4)
+		let value=s.tail(start)
+		if i!=0 and not ce_put(edit dst:,edit w:,s: b", "): return false
+		if not ce_put(edit dst:,edit w:,s: name.take(start-i-4)): return false
+		if not ce_byte(edit dst:,edit w:,b: 61): return false
+		if not cli_write_value(s: value.take(end-start),edit stack:,edit dst:,edit w:): return false
+		i=end
+	return true
+
+@export_abi
+pub fn cli_format_snapshot(before, after: Slice[u8], diff: bool, edit stack: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not cli_slot_list_ok(s: after): return -2
+	var w=ce_writer(0xffffffff)
+	if diff:
+		if not cli_slot_list_ok(s: before): return -2
+		var i: u32=0
+		var j: u32=0
+		while i<before.len and j<after.len:
+			let a=i+4+before.read_u32_le(i)
+			let b=j+4+after.read_u32_le(j)
+			let x=ce_end(s: before,at: a)
+			let y=ce_end(s: after,at: b)
+			let name=before.tail(i+4)
+			let left=before.tail(a)
+			let right=after.tail(b)
+			let old=left.take(x-a)
+			let new=right.take(y-b)
+			if ce_equal(a: old,b: new,bits: false)!=1:
+				if w.pos!=0 and not ce_put(edit dst:,edit w:,s: b", "): return -1
+				if not ce_put(edit dst:,edit w:,s: name.take(a-i-4)): return -1
+				if not ce_put(edit dst:,edit w:,s: b": "): return -1
+				if not cli_write_value(s: old,edit stack:,edit dst:,edit w:): return -1
+				if not ce_put(edit dst:,edit w:,s: b" -> "): return -1
+				if not cli_write_value(s: new,edit stack:,edit dst:,edit w:): return -1
+			i=x
+			j=y
+		if w.pos!=0: return as_i64(w.pos)
+		if not ce_put(edit dst:,edit w:,s: b"(unchanged: "): return -1
+	if not cli_snapshot_body(s: after,edit stack:,edit dst:,edit w:): return -1
+	if diff and not ce_byte(edit dst:,edit w:,b: 41): return -1
+	return as_i64(w.pos)
