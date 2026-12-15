@@ -153,12 +153,13 @@ impl SelectionTable {
             }
             1 => Err(t.string(a)),
             2 => Err("invalid omitted chain; rebuild development sites".into()),
-            3 => Err(
-                "invalid omitted chain: missing field `alias`; rebuild development sites".into(),
-            ),
+            k @ 3..=9 => {
+                let field=["alias","token","applying","dial","declaration","kind","value"][k as usize-3];
+                Err(format!("invalid omitted chain: missing field `{field}`; rebuild development sites"))
+            }
             k => Err(format!(
-                "invalid omitted chain: unknown field `{}`; rebuild development sites",
-                t.string(k)
+                "invalid omitted chain: unknown field `{}`, expected one of `token`, `applying`, `alias`, `dial`, `declaration`, `kind`, `value`; rebuild development sites",
+                t.string(k-32)
             )),
         }
     }

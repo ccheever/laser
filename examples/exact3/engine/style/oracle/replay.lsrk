@@ -15,7 +15,7 @@ fn es_record(s: Slice[u8], key: u64, expect: u32, visits: u64) -> bool:
 	let v=es_omitted(index: index.as_slice(), key:, scan: 0, edit visits: cost.as_mut_slice())
 	if visits!=cost[0]: return false
 	if v==0: return expect==6
-	if as_u32(v)>3: return expect==4
+	if as_u32(v)>32: return expect==20
 	return expect==as_u32(v)
 
 // Private evaluator continuation and cursor boundaries.
