@@ -90,11 +90,9 @@ def prepare(run, work, rust, target, laser):
         shutil.copyfile(here.parents[1]/'storage/oracle/adapter/mirror.rs',
                         overlay/'game/render-core/src/mirror.rs')
         order=overlay/'game/render-core/src/order.rs'
-        before=order.read_text()
-        start=before.index('    #[inline]\n    fn first_chunk')
-        end=before.index('\n}\n\n#[cfg(test)]',start)
-        body=(here.parents[1]/'storage/oracle/adapter/query.rs').read_text()
-        order.write_text(before[:start]+body+before[end:])
+        import runpy
+        module=runpy.run_path(str(here.parents[1]/'storage/oracle/prepare.py'))
+        order.write_text(module['order_module'](order.read_text()))
     for crate in ['render-core','2d','post']:
         for path in (rust/'game'/crate/'tests').rglob('*'):
             if path.is_file():
@@ -141,7 +139,7 @@ def integrate(run, work, rust, target, laser):
             by_package[owner]['ignored'] += int(counts[2])
     assert sum(row['passed'] for row in by_package.values())==sum(int(x) for x,y in results)
     assert all(row['passed']>0 for row in by_package.values())
-    return dict(files=['schedule.rs','depth_fit.rs','mirror.rs'],dependent='exact-game-2d',
+    return dict(files=['schedule.rs','depth_fit.rs','mirror.rs','order.rs'],dependent='exact-game-2d',
                 lit_scheduled=seen,post_baseline_readback=3,order_queries=spans,exact_game_post_selected=1,packages=by_package,
                 passed=sum(int(x) for x,y in results),ignored=sum(int(y) for x,y in results),
                 programs=len(results),archive_sha256=digest)

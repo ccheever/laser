@@ -1,5 +1,7 @@
 fn st_case(s,r,h,code,dt: u32) -> bool:
-	if st_limits_new(speed: s,rate: r,hz: h)!=code: return false
+	let cfg=st_limits(speed: s,rate: r,hz: h,plane: 1,fault: 2)
+	if cfg.code!=code or cfg.plane!=1 or cfg.effective!=0: return false
+	if cfg.hz!=h or cfg.speed!=s or cfg.rate!=r: return false
 	if code!=0: return true
 	return st_limits_dt(h)==dt
 
@@ -111,8 +113,8 @@ fn st_wire_case(args,wire: Slice[u8],expected: u32) -> bool:
 		if dst[i]!=wire[i]: return expected==2
 	return expected==0
 
-fn st_coincidence(a,b: u64,x,y,z: u32) -> bool:
-	let v=st_coincident(a:,b:,p: 0)
+fn st_coincidence(a,b: u64,p,x,y,z: u32) -> bool:
+	let v=st_coincident(a:,b:,p:)
 	return f32_to_bits(v.x)==x and f32_to_bits(v.y)==y and f32_to_bits(v.z)==z
 
 pub fn test_st_pose_precedence() -> bool:
@@ -151,3 +153,13 @@ fn st_print_case(value: u64,text: Slice[u8]) -> bool:
 	for i in 0..<19:
 		if dst[i]!=text[i]: return false
 	return true
+
+pub fn test_st_school_plan() -> bool:
+	var args: FixedArray[u32,5]=fixed_new()
+	let full=st_school_plan(movers: 2,results: 2,limit: 7,retained: 9,all: false,fault: 0,values: args.as_slice())
+	if full.code!=0 or full.lists!=9 or full.k!=8 or full.exclude!=0: return false
+	let small=st_school_plan(movers: 2,results: 2,limit: 7,retained: 9,all: true,fault: 22,values: args.as_slice())
+	if small.lists!=2 or small.exclude!=1 or small.k!=7: return false
+	args[2]=0xff800000
+	if st_school_plan(movers: 0,results: 0,limit: 1,retained: 0,all: false,fault: 0,values: args.as_slice()).code!=3: return false
+	return st_slot(present: true,stored: 3,required: 3) and not st_slot(present: true,stored: 4,required: 3)

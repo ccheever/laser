@@ -82,3 +82,62 @@ fn format_index(idx: usize, buf: &mut [u8; 20]) -> &str {
     let pos = crate::k::ibx_index(idx as u64, buf).unwrap();
     std::str::from_utf8(&buf[pos as usize..]).unwrap()
 }
+fn decode_plan_bytes_args_to_vm() {
+    let mut r = PlanBytesReader(bytes);
+    let count = r.read_list_len()?;
+    let arity = shapes.map_or(0, |s| s.len());
+    let saved = vm.roots.handles.len();
+    let mut cursor = [0];
+    let mut done = 0;
+    let mut fault = None;
+    let mut next = None;
+    loop {
+        done = crate::k::ibx_args(
+            &mut cursor,
+            count as u64,
+            arity as u64,
+            shapes.is_some(),
+            done,
+            fault.is_none(),
+        )
+        .unwrap();
+        match done {
+            1 => match r.decode_to_js(vm, shapes.and_then(|s| s.get(cursor[0] as usize)), 1) {
+                Ok(v) => next = Some(v),
+                Err(e) => fault = Some(e),
+            },
+            2 => {
+                vm.push_root(next.take().unwrap());
+            }
+            3 => fault = r.finish().err(),
+            4 => {
+                let out = (0..count).map(|i| vm.root_at(saved + i)).collect();
+                vm.pop_roots(saved);
+                return Ok(out);
+            }
+            5 => {
+                vm.pop_roots(saved);
+                return Err(fault.unwrap());
+            }
+            6 => {
+                return Err(RuntimeFault::BadArguments {
+                    detail: format!("expected {arity} arguments, got {count}"),
+                })
+            }
+            _ => unreachable!(),
+        }
+    }
+}
+fn min_elem_bytes() {
+    let tag = match shape {
+        None => 0,
+        Some(Shape::Number) => 1,
+        Some(Shape::Bool) => 2,
+        Some(Shape::String) => 3,
+        Some(Shape::List(_)) => 4,
+        Some(Shape::Record(_)) => 5,
+        Some(Shape::Unit) => 6,
+        Some(Shape::Option(_)) => 7,
+    };
+    crate::k::ibx_element_width(tag).unwrap() as usize
+}

@@ -21,3 +21,52 @@ pub fn ibx_fraction(bits: u64) -> u32:
 	let value=f64_from_bits(bits)
 	if not (value>=0.0 and value<=21.0): return 256
 	return as_u32(f64_to_i64_sat(value))
+
+// 1 denotes the default choice. A present empty string is invalid.
+@export_abi
+pub fn ibx_option(group: u32, present: bool, word: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if group==0 or group>8: return 0
+	if not present: return 1
+	if group==1:
+		if base_compare(a: word,b: b"standard")==0: return 1
+		if base_compare(a: word,b: b"compact")==0: return 2
+	if group==2:
+		if base_compare(a: word,b: b"short")==0: return 1
+		if base_compare(a: word,b: b"long")==0: return 2
+	if group==3:
+		if base_compare(a: word,b: b"decimal")==0: return 1
+		if base_compare(a: word,b: b"percent")==0: return 2
+		if base_compare(a: word,b: b"currency")==0: return 3
+	if group==4:
+		if base_compare(a: word,b: b"symbol")==0: return 1
+		if base_compare(a: word,b: b"narrowSymbol")==0: return 2
+		if base_compare(a: word,b: b"code")==0: return 3
+	if group==5:
+		if base_compare(a: word,b: b"cardinal")==0: return 1
+		if base_compare(a: word,b: b"ordinal")==0: return 2
+	if group==6:
+		if base_compare(a: word,b: b"conjunction")==0: return 1
+		if base_compare(a: word,b: b"disjunction")==0: return 2
+		if base_compare(a: word,b: b"unit")==0: return 3
+	if group==7:
+		if base_compare(a: word,b: b"long")==0: return 1
+		if base_compare(a: word,b: b"short")==0: return 2
+		if base_compare(a: word,b: b"narrow")==0: return 3
+	if group==8:
+		if base_compare(a: word,b: b"always")==0: return 1
+		if base_compare(a: word,b: b"auto")==0: return 2
+	return 0
+
+@export_abi
+pub fn ibx_digits(minimum, maximum: u32) -> bool:
+	return minimum<=maximum
+
+@export_abi
+pub fn ibx_truth(tag: u32, payload: u64) -> bool:
+	if tag==1: return false
+	if tag==2:
+		let magnitude=payload&9223372036854775807
+		return magnitude>0 and magnitude<=9218868437227405312
+	if tag==3: return payload!=0
+	return true

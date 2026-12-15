@@ -588,3 +588,16 @@ record EaEditDelivery:
 record EaOriginWindow:
 	head: EaOriginHead
 	rows: EaRange
+
+record EaSip:
+	a: u64
+	b: u64
+	c: u64
+	d: u64
+
+sum EaMintStep:
+	Begin
+	Locked
+	Seeded
+	Released
+	Failed

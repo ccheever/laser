@@ -12,8 +12,11 @@ s=path.read_text()
 path.write_text(s[:s.index('trait Observed')]+(here/'restarts.rs').read_text()+s[s.index('#[cfg(all(test, debug_assertions))]\nmod tests'):])
 p=src/'publish.rs'
 s=p.read_text().replace('#[cfg(debug_assertions)]\nmod name_work;', '')
-s=s[:s.index('fn publication_limit(')]+(here/'limit.rs').read_text()+s[s.index('#[derive(Clone, Debug, PartialEq, Eq)]\npub(crate) struct Published'):] 
+s=s[:s.index('fn publication_limit(')]+(here/'limit.rs').read_text()+s[s.index('#[derive(Clone, Debug, PartialEq, Eq)]\npub(crate) struct Published'):]
 p.write_text(s[:s.index('/// Publication names to their places')]+(here/'names.rs').read_text()+'\n'+s[s.index("/// The publication list's projection"):])
+from looks import route
+p=src/'looks.rs'
+p.write_text(route(p.read_text()))
 with (src/'lib.rs').open('a') as f:
     f.write("""
 #[allow(unsafe_code, unused_imports, dead_code)]
@@ -29,7 +32,7 @@ for path in (root/'game').rglob('*.rs'):
 env=dict(os.environ,LOOKS_ABI=str(work/'abi/looks.rs'),RUSTFLAGS=f'-Lnative={work}',
          CARGO_TARGET_DIR=str(work/'integrated'),CARGO_PROFILE_DEV_DEBUG='0',CARGO_PROFILE_DEV_OPT_LEVEL='1')
 result={}
-for package in ['exact-game-core','exact-game-render-core']:
+for package in ['exact-game-core','exact-game-session']:
     cmd=['cargo','test','--offline','--locked','--no-fail-fast','-p',package]
     log=work/(package+'.log')
     with log.open('w') as stream:

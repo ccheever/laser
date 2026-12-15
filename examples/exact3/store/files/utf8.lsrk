@@ -1,5 +1,5 @@
 // Reject overlong encodings, surrogate values and scalars above U+10FFFF.
-fn sf_utf8(text: Slice[u8]) -> bool:
+fn sfl_utf8(text: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	var left: u32=0
 	var low: u8=128

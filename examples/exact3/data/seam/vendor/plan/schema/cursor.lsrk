@@ -1,0 +1,3 @@
+pub record PlanSchemaCursor:
+	pos: u32
+	error: u32

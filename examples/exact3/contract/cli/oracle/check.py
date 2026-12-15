@@ -30,6 +30,7 @@ if not bench and sys.argv[1:]:
 def clean(text):
     for path, replacement in [(laser, '$LASER'), (repo, '$CLI'), (work, '$WORK'),
                               (rust, '$RUST_TREE'), (target, '$CARGO_TARGET_DIR'),
+                              (target.parent / 'contract-fixtures', '$FIXTURES'),
                               (os.environ['CARGO_TARGET_DIR'], '$CARGO_TARGET_DIR')]:
         text = text.replace(str(path), replacement)
     return text
@@ -244,6 +245,12 @@ def summarize(text):
 
 
 def integrate():
+    # The gallery tests use 'target' as a path component to distinguish
+    # a build cache from a source directory. Keep their fixtures outside it.
+    fixtures = target.parent / 'contract-fixtures'
+    fixtures.mkdir(exist_ok=True)
+    os.environ['TMPDIR'] = str(fixtures)
+    evidence['integration_tmpdir'] = '$CARGO_TARGET_DIR/../contract-fixtures'
     helper = oracle / 'adapter' / 'integrate.py'
     command = ['cargo', 'test', '--offline', '--locked', '--no-fail-fast',
                '-p', 'contract', '-p', 'exact-agent-mcp', '--', '--test-threads=2']

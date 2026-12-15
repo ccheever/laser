@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-modules/packages/keyboard/src/lib.rs,291,src,partial,2,lib.lsrk schema.lsrk,Initial slice and immutable schema bytes
-modules/packages/keyboard/src/native.rs,304,src,untouched,0,,Rust reference
-modules/packages/keyboard/src/tests.rs,424,test,untouched,0,,Rust reference
+modules/packages/keyboard/src/lib.rs,291,src,partial,3,lib.lsrk schema.lsrk,K coalescing and reducer dispatch. Host lends typed views
+modules/packages/keyboard/src/native.rs,304,src,partial,3,native.lsrk lib.lsrk,K time and wire and queue decisions. Host stores typed results and pumps wake events
+modules/packages/keyboard/src/tests.rs,424,test,replayed,3,oracle/adapter,All eight tests including both cost law sizes
