@@ -162,9 +162,7 @@ fn door_durable(edit r: Arena[DoorRow], x: Slice[u64]) -> u64:
 	facets no_gc, fuel
 	let p=door_first(r:,t: 104,a: x[0])
 	if x[1]==0:
-		if p==0: return 0
-		let prior=r.at(p)
-		return prior.b
+		return as_u64(p)
 	let value=door_input(t: 104,x:)
 	if p!=0:
 		r[p]=value

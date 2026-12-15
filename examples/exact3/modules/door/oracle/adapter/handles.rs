@@ -1,6 +1,6 @@
 use crate::store::Store;
 
-#[derive(Default)]
+#[derive(Clone, Debug, Default)]
 pub struct HandleTable {
     k: Store,
     records: BTreeMap<HandleId, SharedHandleRecord>,

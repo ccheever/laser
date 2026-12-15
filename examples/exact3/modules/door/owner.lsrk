@@ -15,7 +15,7 @@ fn door_step(edit r: Arena[DoorRow], op: u32, x: Slice[u64]) -> u64:
 	r[0]=door_row(t: 0,a: 0,b: 0)
 	if op>=10 and op<=15: return door_handle(edit r:,op:,x:)
 	if op>=20 and op<=24: return door_latest(edit r:,op:,x:)
-	if op>=30 and op<=36: return door_stream(edit r:,op:,x:)
+	if op>=30 and op<=37: return door_stream(edit r:,op:,x:)
 	if op>=40 and op<=46: return door_view(edit r:,op:,x:)
 	if op>=47 and op<=49: return door_snapshot(edit r:,op:,x:)
 	if op==5: return door_field(v: r.at(door_nth(r:,t: as_u32(x[0]),n: as_u32(x[1]))),col: x[2])
@@ -32,6 +32,7 @@ fn door_step(edit r: Arena[DoorRow], op: u32, x: Slice[u64]) -> u64:
 		if x[3]!=0:
 			let saved=door_put(edit r:,v: door_input(t: 87,x:))
 		return 0
+	if op==119: return door_admit_bytes(edit r:,x:)
 	if op==113: return door_resolve(edit r:,x:)
 	if op>=80 and op<=118: return door_session(edit r:,op:,x:)
 	return 18446744073709551615
@@ -83,3 +84,30 @@ owner DoorStore:
 			let v=text.at(p+1+i)
 			dst[i]=as_u8(v.n)
 		return n
+
+	// Private clone channel between two live owners. Only the Rust
+	// projection calls this, copying the chunks in order to a new owner.
+	fn chunk(part,p: u32, edit dst: Slice[u64]) -> u32:
+		facets no_gc, fuel
+		if part==0:
+			if p>=rows.len: return 0
+			let v=rows.at(p)
+			for i in 0..<9:
+				dst[i]=door_field(v:,col: as_u64(i))
+			return 9
+		if part==1:
+			if p>=text.len: return 0
+			let v=text.at(p)
+			dst[0]=as_u64(v.n)
+			return 1
+		if p>=blob.len: return 0
+		let v=blob.at(p)
+		dst[0]=as_u64(v.n)
+		return 1
+
+	fn append_chunk(part: u32, x: Slice[u64]) -> bool:
+		facets no_gc
+		if part==0: return rows.push(door_input(t: as_u32(x[8]),x:))
+		let v=DoorChar(n: as_u32(x[0]))
+		if part==1: return text.push(v)
+		return blob.push(v)

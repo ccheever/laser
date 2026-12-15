@@ -99,4 +99,89 @@ pub fn door_reason(code: u32, n,m: u64, a,b,c: Slice[u8], edit dst: Slice[u8]) -
 	if code==38:
 		let p=gr_put(edit dst:,p: 0,s: b"coordinator:")
 		return gr_put(edit dst:,p:,s: a)
+	if code==7 or code==8:
+		var p=gr_put(edit dst:,p: 0,s: a)
+		if code==7: p=gr_put(edit dst:,p:,s: b" is below minimum ")
+		else: p=gr_put(edit dst:,p:,s: b" is above maximum ")
+		return gr_put(edit dst:,p:,s: b)
+	if code==39:
+		let size=base_digits(bits: n,is_signed: true,edit dst:)
+		if size<0: return gr_NONE
+		return as_u32(size)
+	if code==40:
+		let size=base_display(bits: n,single: false,json: false,edit dst:)
+		if size<0: return gr_NONE
+		return as_u32(size)
+	if code==18:
+		var p=gr_put(edit dst:,p: 0,s: b"expected enum ")
+		p=gr_put(edit dst:,p: p,s: a)
+		return gr_put(edit dst:,p: p,s: b" string")
+	if code==19:
+		var p=gr_put(edit dst:,p: 0,s: a)
+		p=gr_put(edit dst:,p: p,s: b" is not a member of enum ")
+		return gr_put(edit dst:,p: p,s: b)
+	if code==20:
+		var p=gr_put(edit dst:,p: 0,s: b"expected object for shape ")
+		return gr_put(edit dst:,p: p,s: a)
+	if code==41:
+		var p=gr_put(edit dst:,p: 0,s: a)
+		p=gr_put(edit dst:,p: p,s: b".")
+		return gr_put(edit dst:,p: p,s: b)
+	if code==42:
+		return gr_put(edit dst:,p: 0,s: b"expected path string for granted scope check")
+	if code==43:
+		return gr_put(edit dst:,p: 0,s: b"expected URL string for granted scope check")
+	if code==44:
+		return gr_put(edit dst:,p: 0,s: b"package binding is atomic per session and cannot change mid-session")
+	if code==45:
+		var p=gr_put(edit dst:,p: 0,s: b"--bind real refused for unsupported target ")
+		p=gr_put(edit dst:,p: p,s: a)
+		return gr_put(edit dst:,p: p,s: b" without fallback")
+	if code==46:
+		var p=gr_put(edit dst:,p: 0,s: b"unknown slice ")
+		p=gr_put(edit dst:,p: p,s: a)
+		p=gr_put(edit dst:,p: p,s: b" on provider ")
+		return gr_put(edit dst:,p: p,s: b)
+	if code==47:
+		var p=gr_put(edit dst:,p: 0,s: b"unknown operation ")
+		p=gr_put(edit dst:,p: p,s: a)
+		p=gr_put(edit dst:,p: p,s: b" in ")
+		return gr_put(edit dst:,p: p,s: b)
+	if code==48:
+		var p=gr_put(edit dst:,p: 0,s: a)
+		p=gr_put(edit dst:,p: p,s: b" (")
+		p=gr_put(edit dst:,p: p,s: b)
+		p=gr_put(edit dst:,p: p,s: b"/")
+		p=gr_put(edit dst:,p: p,s: c)
+		return gr_put(edit dst:,p: p,s: b")")
+	if code==49:
+		var p=gr_put(edit dst:,p: 0,s: a)
+		p=gr_put(edit dst:,p: p,s: b" is undeclared for target ")
+		return gr_put(edit dst:,p: p,s: b)
+	if code==50:
+		var p=gr_put(edit dst:,p: 0,s: a)
+		p=gr_put(edit dst:,p: p,s: b" is a declared refusal on ")
+		p=gr_put(edit dst:,p: p,s: b)
+		p=gr_put(edit dst:,p: p,s: b": ")
+		return gr_put(edit dst:,p: p,s: c)
+	if code==51:
+		var p=gr_put(edit dst:,p: 0,s: a)
+		p=gr_put(edit dst:,p: p,s: b" on ")
+		p=gr_put(edit dst:,p: p,s: b)
+		p=gr_put(edit dst:,p: p,s: b" refuses option ")
+		return gr_put(edit dst:,p: p,s: c)
+	if code==52:
+		var p=gr_put(edit dst:,p: 0,s: a)
+		p=gr_put(edit dst:,p: p,s: b"=")
+		p=gr_put(edit dst:,p: p,s: b)
+		p=gr_put(edit dst:,p: p,s: b"; allowed: ")
+		return gr_put(edit dst:,p: p,s: c)
+	if code==53:
+		return gr_put(edit dst:,p: 0,s: b"package not bound in session")
+	if code==54:
+		return gr_put(edit dst:,p: 0,s: b"seeded-double-override")
+	if code==55:
+		var p=gr_put(edit dst:,p: 0,s: a)
+		p=gr_put(edit dst:,p: p,s: b", ")
+		return gr_put(edit dst:,p: p,s: b)
 	return gr_NONE

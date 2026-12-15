@@ -137,7 +137,7 @@ fn extra() {
         PermissionState::Prompt,
     )
     .unwrap();
-    for value in [
+    for (idx,value) in [
         json!({}),
         json!(true),
         json!({"bool":5}),
@@ -157,12 +157,13 @@ fn extra() {
         json!({"bool":true,"items":[1,2,3]}),
         json!({"bool":true,"handle":-1}),
         json!({"bool":false,"signed":-4,"number":3.75,"maybe":"éé","bytes":[0,null],"items":["low","high"],"handle":u64::MAX}),
-    ] {
+        json!({"bool":true,"signed":5,"number":-2.5,"maybe":null,"items":[]}),
+    ].into_iter().enumerate() {
         let result = d.admit_call(
             &mut reg,
             "@exact/demo",
             "inspect",
-            &BTreeMap::from([("record".into(), value)]),
+            &BTreeMap::from([("record".into(), value.clone())]),
             7,
             CallOrigin::App,
             true,
@@ -171,6 +172,7 @@ fn extra() {
             None,
             Some(0),
         );
+        record_steps(idx,&value,result.as_ref().err());
         observe(&result);
         if let Ok((ctx, _)) = result {
             observe(d.pending_call(ctx.request_id));
@@ -197,6 +199,44 @@ fn extra() {
         observe(d.lookup_durable("key"));
     }
     observe(d.lookup_durable("absent"));
+    d.settle_durable(
+        3,
+        "key",
+        DurableCompletion {
+            operation: 8,
+            attempt: 1,
+            recovery: Recovery::Idempotent,
+            outcome: Err(exact_engine_api::DurableFailure {
+                kind: exact_engine_api::DurableFailureKind::RecoveryRequired,
+                message: "offline ↑".into(),
+            }),
+        },
+    );
+    observe(d.lookup_durable("key"));
+    observe(d.trace());
+    let mut original = LosslessStream::new(2);
+    original.push(5).unwrap();
+    let mut copied = original.clone();
+    observe(original == copied);
+    observe(copied.drain_batch(1, |_| Ok(())));
+    observe(original == copied);
+    copied.push(5).unwrap();
+    observe(original == copied);
+    let mut gap = LossTolerantStream::new(1);
+    gap.push("a");
+    gap.push("b");
+    let mut same = gap.clone();
+    observe(gap == same);
+    observe(same.drain_batch(1, |_| Ok(())));
+    observe(gap == same);
+    let mut h = HandleTable::default();
+    let id = h.allocate("k\n", "pkg", "provider", Binding::Fixture, 5, 9);
+    let mut second = h.clone();
+    observe(second.validate_for_consumer(id, "k", 5, 9, Binding::Real, false));
+    observe(second.validate_for_consumer(id, "k", 5, 10, Binding::Real, false));
+    observe(second.validate_for_consumer(id, "k\n", 5, 9, Binding::Real, false));
+    observe(second.release(id));
+    observe(h.active_count());
     let mut snap = PublishedSnapshots::default();
     snap.publish(
         "a",
@@ -205,7 +245,11 @@ fn extra() {
     );
     snap.publish("a", "a", json!(-100));
     observe(snap.read("a", "z"));
+    let saved = snap.clone();
+    observe(saved == snap);
     snap.freeze_turn();
+    observe(saved == snap);
+    observe(saved.snapshot_map());
     observe(snap.snapshot_map());
     let mut gate = ViewCommandGate::default();
     let target = ViewIncarnation {
@@ -281,4 +325,108 @@ fn extra() {
     observe(d.deliver_reply_waking(&mut reg, 1, &Ok(json!(true))));
     observe(d.deliver_reply_waking(&mut reg, 2, &Err("gone".into())));
     observe(d.trace());
+}
+
+// Encode the same record as the public inspect call. Keys are stable
+// dictionary slots in this fixture. Rust determines the error independently.
+fn record_steps(index: usize, value: &Json, refuse: Option<&DoorError>) {
+    start(&format!("record{index}"));
+    step(71, &[9, 0, 0, 0, 40, 1], 1);
+    step(77, &[1, 40], 2);
+    step(76, &[1, 41], 3);
+    step(78, &[3, 42], 4);
+    step(78, &[3, 43], 5);
+    step(71, &[1], 6);
+    step(71, &[2, (-4i64) as u64, 5, 3], 7);
+    step(71, &[3, (-2.5f64).to_bits(), 3.75f64.to_bits(), 3], 8);
+    step(71, &[4, 4], 9);
+    step(71, &[6, 0, 0, 0, 9], 10);
+    step(71, &[5, 2], 11);
+    step(71, &[9, 0, 0, 0, 41, 1], 12);
+    step(71, &[7, 2, 0, 0, 12], 13);
+    step(71, &[8], 14);
+    for (i, ty) in [6, 7, 8, 10, 11, 13, 14].into_iter().enumerate() {
+        step(72, &[2, 10 + i as u64, ty, (i != 0) as u64], 15 + i as u64);
+    }
+    fn emit(next: &mut u64, parent: u64, key: u64, v: &Json) {
+        let p = *next;
+        *next += 1;
+        let (tag, data, len) = match v {
+            Json::Null => (0, 0, 0),
+            Json::Bool(b) => (1, *b as u64, 0),
+            Json::Number(m) if m.is_u64() => (3, m.as_u64().unwrap(), 0),
+            Json::Number(m) if m.is_i64() => (2, m.as_i64().unwrap() as u64, 0),
+            Json::Number(m) => (4, m.as_f64().unwrap().to_bits(), 0),
+            Json::Array(a) => (6, 0, a.len()),
+            Json::Object(o) => (7, 0, o.len()),
+            Json::String(s) => (
+                5,
+                match s.as_str() {
+                    "low" => 42,
+                    "high" => 43,
+                    _ => 44,
+                },
+                s.len(),
+            ),
+        };
+        step(
+            73,
+            &[
+                parent,
+                key,
+                tag,
+                data,
+                len as u64,
+                v.as_f64().unwrap_or_default().to_bits(),
+            ],
+            p,
+        );
+        if let Some(fields) = v.as_object() {
+            for (i, name) in [
+                "bool", "signed", "number", "maybe", "bytes", "items", "handle",
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                if let Some(child) = fields.get(name) {
+                    emit(next, p, 10 + i as u64, child);
+                }
+            }
+        }
+        if let Some(a) = v.as_array() {
+            for (i, child) in a.iter().enumerate() {
+                emit(next, p, i as u64, child);
+            }
+        }
+    }
+    emit(&mut 22, 0, 50, value);
+    let status = match refuse {
+        None => 0,
+        Some(DoorError::InvalidArgument { reason, .. }) => {
+            [
+                ("missing required field", 4),
+                ("expected bool", 5),
+                ("expected integer", 6),
+                ("below minimum", 7),
+                ("above maximum", 8),
+                ("expected finite number", 9),
+                ("expected string", 11),
+                ("string length", 12),
+                ("expected byte array", 13),
+                ("byte length", 14),
+                ("expected list", 15),
+                ("list length", 16),
+                ("expected handle id", 17),
+                ("expected enum", 18),
+                ("not a member", 19),
+                ("expected object", 20),
+            ]
+            .into_iter()
+            .find(|(needle, _)| reason.contains(needle))
+            .unwrap()
+            .1
+        }
+        other => panic!("{other:?}"),
+    };
+    step(75, &[1, 22, 50], status);
 }
