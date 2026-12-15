@@ -23,7 +23,7 @@ The eighth combined check finished at 03:39 Pacific on Dec 15 on 47dff19d3. It i
 
 Lean approved 348 of 477 sites on each portable target. Native owners approved 24 of 32 for the slab, 15 of 18 for the directory, 27 of 37 for holds and 48 of 61 for work. The full transition library contained 415 declarations. It approved 407 of 569 sites and linked eleven referenced public records through a sibling module. These checks overlap. The generated comparisons and call bypass probes described below were added after this run began and passed separately.
 
-The [new timing sample](bench.json) reports a median paired K change of −15.44% and a rounded control change of 0%. Peak RSS was 1,998,848 bytes for each arm. The previous [initial sample](bench-initial.json) had a positive paired change. Both ran on the shared host with one million rounded keys. The direction is unstable. Neither supports a whole-store performance conclusion.
+The [timing sample on 2f0700f0](bench.json) reports a median paired K change of −20.39% and a rounded control change of 0%. Peak RSS was 1,998,848 bytes for each arm. On 378c10b8 the change was −15.44%, and the [initial sample](bench-initial.json) gave +20.47%. All three ran on the shared host with one million rounded keys. The direction is unstable. Neither supports a whole-store performance conclusion.
 
 The fourth run added 385 inputs covering 289 entity comparisons with individual hash writes, 72 marker tables and 24 generation tables. Standalone three-arm and Wasm replays passed. All nine new mutations failed after adding exact allocation boundaries. The complete dependent rerun passed.
 
@@ -95,3 +95,7 @@ Compiler 2f0700f0 supports shared record calls and explicit Wasm targets. All 16
 Two separate seeded comparisons matched the original Rust for one million entity decodes and one million table decodes. In separate debug replays, all 94 deliberately skipped binding calls failed their tests. Two original selections caught and suppressed the panic. The committed case map uses tests that fail on those two skips. Neither comparison contributes additional file coverage. The combined check now includes both sets of probes.
 
 The generated comparison also matched one million normal row hashes and one million calls each to the message and receipt encoders. Of these, 216,922 messages and 422,222 receipts accepted all supplied text. The other loans failed the UTF-8 test in both Rust and K. The counts cover five million calls in total including the two decoders. These standalone results will also run in the combined command.
+
+## Ninth merge and renewed audit
+
+The 03:40 Pacific sync was already up to date. No additional writer checks or requests arrived. The repeated [base audit](base/mutations.json) on 2f0700f0 matched each of the 18 prior files by hash, sample count and refusal count. There were 596 refusals including compile failures, eleven known equivalent changes and no timeouts.
