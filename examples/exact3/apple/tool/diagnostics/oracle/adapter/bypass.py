@@ -16,6 +16,10 @@ def check():
     probe=re.sub(r"(pub fn (at_\w+)\([^\n]*\) -> Result<\w+, LaserError> \{)",inject,bindings)
     assert entries and len(entries)==bindings.count("pub fn at_")
     (work/"injected.rs").write_text(probe)
+    rows=map(json.loads,(base.parent/"decode.jsonl").read_text().splitlines())
+    rich=max((v[3] for v in rows if v[2]),key=len)
+    assert "replacements" in rich and "consequences" in rich
+    (tool/"examples/diagnostic_valid.json").write_text(rich)
     shutil.copyfile(base/"probe.rs",tool/"examples/diag_probe.rs")
     env=dict(os.environ,DIAG_ROOT=str(work),DIAG_BINDINGS=str(work/"injected.rs"))
     env.pop("EXACT_HOURLY_SWIFT_CACHE",None)

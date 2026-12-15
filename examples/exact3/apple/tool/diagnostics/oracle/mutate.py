@@ -28,22 +28,29 @@ def survey(files=()):
     from check import replay, probes
     results={}
     order=Path("order").read_text().splitlines()
-    for decoder in (False,True):
+    import wire
+    from check import literal
+    for stage in ("api","decode","wire"):
+        decoder=stage=="decode"
         group=[p for p in order if not p.startswith("vendor/") and p!="unicode.lsrk"
-               and (p in decoders)==decoder and (not files or p in files)]
+               and ("wire" if p=="wire.lsrk" else "decode" if p in decoders else "api")==stage and (not files or p in files)]
         if not group: continue
         with tempfile.TemporaryDirectory(dir=work) as tmp:
             root=Path(tmp)/"copy"
             shutil.copytree(".",root)
             # Only the raw envelope decoder imports the base JSON stack.
             # Keep all original assertions for mutations of the existing API.
-            if not decoder:
-                order_part=[p for p in order if p not in decoders and not p.startswith("vendor/base/006/")]
+            if stage!="wire":
+                (root/"order").write_text("\n".join(p for p in order if p!="wire.lsrk")+"\n")
+            if stage=="api":
+                order_part=[p for p in order if p!="wire.lsrk" and p not in decoders and not p.startswith("vendor/base/006/")]
                 (root/"order").write_text("\n".join(order_part)+"\n")
             path="decode.jsonl" if decoder else "vectors.jsonl"
             vectors=list(map(json.loads,(root/"oracle"/path).read_text().splitlines()))
             tests=replay(vectors)
-            if decoder:
+            if stage=="wire":
+                tests=wire.cases(vectors,literal)
+            elif decoder:
                 tests+="\n"+(root/"oracle/decode_tests.lsrk").read_text()
             else:
                 tests+="\n"+(root/"oracle/misuse.lsrk").read_text()+probes()

@@ -160,6 +160,8 @@ def main():
     decoder=list(map(json.loads,decoded.splitlines()))
     tests = replay(rows)+"\n"+Path("oracle/misuse.lsrk").read_text()+probes()
     tests+="\n"+replay(decoder)+"\n"+Path("oracle/decode_tests.lsrk").read_text()
+    import wire
+    tests+="\n"+wire.cases(rows,literal)
     (work/"assertions.txt").write_text(tests)
     (work/"tests.lsrk").write_text(source+"\n"+tests)
     result = run([laser,"test","tests.lsrk"],env=native)
@@ -173,7 +175,7 @@ def main():
     run(unicode_cmd,Path.cwd())
     assert run([str(work/"unicode")])==Path("unicode.lsrk").read_text()
     generated = json.loads(run([optimized("generated")],tree))
-    assert all(generated[key]>=1000000 for key in ("decoder","app","command","lossy","compile_display","compile_debug","dispatch","terminal"))
+    assert all(generated[key]>=1000000 for key in ("wire","decoder","app","command","lossy","compile_display","compile_debug","dispatch","terminal"))
     print(generated,flush=True)
     portable = verify.wasm(source,tests,count,run,native)
     ratchet = "ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result"

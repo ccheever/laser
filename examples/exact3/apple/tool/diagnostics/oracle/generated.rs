@@ -41,14 +41,12 @@ mod typed {
     include!("diagnostic_fields.inc");
 }
 #[allow(dead_code)]
-mod control { include!("diagnostic_control.inc"); }
+mod control {
+    include!("diagnostic_control.inc");
+}
 include!("diagnostic_random.inc");
 fn main() {
-    let decoder=decode_generated();
-    if std::env::var_os("DIAG_ONLY_DECODE").is_some() {
-        eprintln!("decoder {decoder}");
-        return;
-    }
+    let decoder = decode_generated();
     use std::{ffi::OsString, os::unix::ffi::OsStringExt, path::PathBuf};
     let mut e = contract::compile("broken").unwrap_err();
     let mut compiled = 0u64;
@@ -176,6 +174,20 @@ fn main() {
         let mut buffer = vec![0; input.len()];
         let mut tape = vec![0; 4 * (input.len() + 1)];
         let mut dst = vec![0; input.len()];
+        let mut rows = vec![0; 2 * input.len()];
+        let cells = ffi::at_diagnostics_unpack(&input, &mut buffer, &mut tape, &mut dst, &mut rows)
+            .unwrap() as usize;
+        assert!(cells > 0, "{terminal:?}");
+        let size = rows[..cells]
+            .chunks_exact(2)
+            .filter(|r| r[0] == 5)
+            .last()
+            .unwrap()[1] as usize;
+        let written =
+            ffi::at_diagnostics_encode(&dst[..size], &rows[..cells], &mut tape, &mut buffer)
+                .unwrap();
+        assert_eq!(written as usize, input.len(), "{terminal:?}");
+        assert_eq!(buffer, input, "{terminal:?}");
         let mut spans = [0u64; 3];
         let n =
             ffi::at_cli_read(&input, true, &mut buffer, &mut tape, &mut spans, &mut dst).unwrap();
@@ -227,5 +239,5 @@ fn main() {
         compiled += 1;
         count += 1;
     }
-    println!("{{\"decoder\":{decoder},\"app\":{count},\"command\":{count},\"dispatch\":{count},\"terminal\":{count},\"lossy\":{count},\"compile_display\":{compiled},\"compile_debug\":{compiled}}}");
+    println!("{{\"decoder\":{decoder},\"wire\":{count},\"app\":{count},\"command\":{count},\"dispatch\":{count},\"terminal\":{count},\"lossy\":{count},\"compile_display\":{compiled},\"compile_debug\":{compiled}}}");
 }
