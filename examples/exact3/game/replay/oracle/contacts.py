@@ -62,4 +62,6 @@ if '--run' not in sys.argv:
     data['runtime'][profile] = calls
     profiles[profile] = {'replay_lib': len(calls['replay_tests'])}
     data['commands'].append(answer)
+    from inventory import inventory
+    data['inventory'] = inventory(data, Path(os.environ['RUST_TREE']))
     path.write_text(json.dumps(data, indent=2)+'\n')
