@@ -1,0 +1,25 @@
+pub fn test_ios_loan() -> bool:
+	facets fuel
+	var fields: FixedArray[u32,18]=fixed_new()
+	var dst: FixedArray[u8,4]=fixed_new()
+	if ios_read_row(s: b"{}", edit fields: fields.as_mut_slice().take_mut(17), edit dst: dst.as_mut_slice())!=-2: return false
+	if ios_read_row(s: b" name ", edit fields: fields.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	var order: FixedArray[u32,1]=fixed_new()
+	fields[1]=1
+	fields[2]=1
+	fields[3]=1
+	fields[4]=1
+	fields[5]=1
+	if ios_inputs(store: b"xy", rows: fields.as_slice().take(6), edit order: order.as_mut_slice())!=-1: return false
+	if ios_inputs(store: b"x", rows: fields.as_slice().take(6), edit order: order.as_mut_slice())!=-2: return false
+	fields[5]=0
+	return ios_inputs(store: b"x", rows: fields.as_slice().take(6), edit order: order.as_mut_slice())==1
+
+pub fn test_ios_input_trace() -> bool:
+	if ios_check_input(prev: 0, ok: true, regular: false, index: 0, count: 1)!=1: return false
+	if ios_check_input(prev: 1, ok: false, regular: false, index: 0, count: 1)!=4: return false
+	if ios_check_input(prev: 1, ok: true, regular: false, index: 0, count: 1)!=5: return false
+	if ios_check_input(prev: 1, ok: true, regular: true, index: 0, count: 1)!=2: return false
+	if ios_check_input(prev: 2, ok: true, regular: false, index: 0, count: 1)!=3: return false
+	if ios_check_input(prev: 2, ok: false, regular: false, index: 0, count: 1)!=4: return false
+	return ios_check_input(prev: 0, ok: true, regular: false, index: 1, count: 1)==0

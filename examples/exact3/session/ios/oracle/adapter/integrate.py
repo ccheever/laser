@@ -42,6 +42,11 @@ def pool(s):
     s=once(s,"if self.row.app.is_some() && self.row.alternate.is_some() {",
            "let action=crate::k::ios_install(true,self.row.app.is_some(),self.row.alternate.is_some(),false).unwrap();\n        if action==2 {")
     s=once(s,"let slot = if self.row.app.is_none() {","let slot = if action==3 {")
+    s+=(here/"row.rs").read_text()
+    a=s.index("                let row: Row = serde_json::from_slice")
+    b=s.index("                if !row.name.starts_with",a)
+    s=s[:a]+"""                let row=decode_ownership(&fs::read(&path).map_err(|e|e.to_string())?)?;
+"""+s[b:]
     return s
 
 def install(tree,crate):
@@ -61,16 +66,13 @@ def install(tree,crate):
             s=once(s,'#![forbid(unsafe_code)]','''#![deny(unsafe_code)]
 #[allow(unsafe_code,dead_code)]
 mod k { include!(env!("IOS_ABI")); }
-#[allow(unsafe_code,dead_code)]
-mod plan_abi { include!(env!("IOS_PLAN")); }''')
+''')
         (src/(file+".rs")).write_text(s)
     (crate/"build.rs").write_text('''fn main(){
         let dir=std::env::var("IOS_LIB").unwrap();
         println!("cargo:rustc-link-search=native={dir}");
-        println!("cargo:rustc-link-lib=static=ios");
-        println!("cargo:rustc-link-lib=static=iosplan");
-        println!("cargo:rerun-if-changed={dir}/libiosplan.a");
-        println!("cargo:rerun-if-changed={dir}/libios.a");
+        println!("cargo:rustc-link-lib=static=connected");
+        println!("cargo:rerun-if-changed={dir}/libconnected.a");
     }
 ''')
 
@@ -220,6 +222,9 @@ def replay(s):
     return s
 
 def edit(s):
+    a=s.index("use std::collections::BTreeSet;")
+    b=s.index("pub(super) fn prepare_style")
+    s=s[:a]+(here/"inputs.rs").read_text()+"\n"+s[b:]
     s=patch(s,"with_candidate<",(here/"candidate.rs").read_text())
     s=once(s,"""let held = exact_session_host::revision_of(&[], before.as_bytes());
         if held != wanted {""","""let mut actual=[0;16];

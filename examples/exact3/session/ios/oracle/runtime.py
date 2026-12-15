@@ -47,7 +47,7 @@ def trace():
     log=work/'calls.tsv'
     log.write_text('')
     os.environ.update(IOS_TRACE=str(log),IOS_LIB=str(work),IOS_ABI=str(work/'trace.rs'))
-    body=(work/'ios.rs').read_text()
+    body=(work/'connected.rs').read_text()
     def hit(m):
         return m[0]+'''
     {
@@ -57,11 +57,6 @@ def trace():
     text,n=re.subn(r'^pub fn (ios_\w+)\(.*?\) -> Result<.*?> \{',hit,body,flags=re.M)
     assert n==body.count('pub fn ios_')>0
     (work/'trace.rs').write_text(text)
-    plan=(work/'iosplan.rs').read_text()
-    bindings,count=re.subn(r'^pub fn (ios_plan)\(.*?\) -> Result<.*?> \{',hit,plan,flags=re.M)
-    assert count==1
-    (work/'plan-trace.rs').write_text(bindings)
-    os.environ["IOS_PLAN"]=str(work/'plan-trace.rs')
     return log
 
 def cargo_tests(run,report,pkg,log):
@@ -89,6 +84,8 @@ def cargo_tests(run,report,pkg,log):
     return p.returncode==0 and bool(totals)
 
 def integrated(run,report):
+    from combined import audit
+    audit(run,report,work,os.environ["LASER"])
     binary=['cargo','build',*config,'-p','exact-session-ios','--bin','exact-session-ios']
     run(*binary,cwd=workspace)
     expected=command_cases(run)

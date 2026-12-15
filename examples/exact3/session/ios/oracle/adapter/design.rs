@@ -23,7 +23,7 @@
     let mut input=fs::read(bundle.join("hello.plan")).map_err(|e|e.to_string())?;
     let size=u32::try_from(input.len()).map_err(|_|"oversize plan")?;
     let mut theme=vec![0;input.len()];
-    let count=crate::plan_abi::ios_plan(&input,size,false,&mut theme,&[],&[],&mut [],&mut []).unwrap();
+    let count=crate::k::ios_plan(&input,size,false,&mut theme,&[],&[],&mut [],&mut []).unwrap();
     if count<0 {
         return Err(match Plan::decode(&input) {
             Err(e)=>e.to_string(),Ok(_)=>"K refused a valid launched plan".into()
@@ -71,7 +71,7 @@
     input.extend_from_slice(&store);
     let mut encoded=vec![0;input.len()];
     loop {
-        match crate::plan_abi::ios_plan(&input,size,true,&mut [],&entries,&order,&mut scratch,&mut encoded).unwrap(){
+        match crate::k::ios_plan(&input,size,true,&mut [],&entries,&order,&mut scratch,&mut encoded).unwrap(){
             -2=>encoded.resize(encoded.len()*2,0),
             -1=>return Err("invalid plan candidate".into()),
             0=>return Ok((edited.text,None,changed)),

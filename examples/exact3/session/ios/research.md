@@ -144,3 +144,21 @@ pull events and enforces duplicate rejection. Rust decodes the values of
 the nested exchange and the legacy array representation, and supplies the
 error display. The live socket reader borrows a buffer per chunk. K selects
 the consumed prefix, retry and refusal using the host port's receive.
+
+## Input ownership
+
+The registry module consumes the original ownership record schema.
+Unknown nested data is skipped by depth. Missing, null and empty string
+values are distinct. Required fields and typed numeric tags are checked
+before publishing. Rust retains typed errors and fallback parsing,
+including legacy sequence forms and deeply nested ignored values. A
+driver that reuses the ordinary object path never needs to decode a
+successful object twice. For captured inputs the host supplies normalized
+path components and file observations. K deduplicates by component order,
+keeps the first spelling and requests metadata and open separately.
+The BTreeSet reference covers sibling prefixes, duplicates and nesting.
+
+Both plan and core export the base text functions. Native integration
+joins the declarations once to avoid duplicate symbols. The K source
+for each shared definition must agree apart from leading or trailing
+comments and blank lines. No binding files are checked in.

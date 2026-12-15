@@ -25,7 +25,9 @@ if __name__=="__main__":
         suite=Path(tmp)/"mutant.lsrk"
         wasm=Path(tmp)/"mutant.wasm"
         data="\n".join(p.read_text() for p in map(Path,["oracle/vectors.txt","oracle/linked.txt","oracle/private.lsrk"]) if p.exists())
-        if sys.argv[1]=="design/plan.lsrk":
+        if sys.argv[1]=="registry/registry.lsrk":
+            suite.write_text(joined(registry=True)+Path("oracle/registry.txt").read_text()+Path("oracle/input-tests.lsrk").read_text())
+        elif sys.argv[1]=="design/plan.lsrk":
             suite.write_text(joined(plan=True)+Path('oracle/plan.txt').read_text())
         else:
             suite.write_text(subset(sys.argv[1],data))

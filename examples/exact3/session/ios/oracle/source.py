@@ -3,7 +3,7 @@ import re
 
 # Only join reachable declarations. In particular, UTF-8 validation does
 # not need the large case tables. Preserve each declaration byte for byte.
-def joined(validate=False,plan=False):
+def joined(validate=False,plan=False,registry=False):
     declarations={}
     vendor=Path("vendor")
     plan_files=list(map(Path,Path("design/order").read_text().splitlines()))
@@ -24,6 +24,7 @@ def joined(validate=False,plan=False):
             declarations[m[1]]=body[m.start():end]
     own="\n".join(p.read_text() for p in sorted(Path.cwd().glob("*.lsrk")))+"\n"
     if plan: own=Path("design/plan.lsrk").read_text()+"\n"
+    if registry: own=Path("registry/registry.lsrk").read_text()+"\n"
     names=set()
     todo=[own]
     while todo:
