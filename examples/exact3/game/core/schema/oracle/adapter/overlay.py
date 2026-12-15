@@ -29,6 +29,7 @@ r = path.read_text().replace('pub(crate) struct Schema {','pub(crate) struct Sch
 r = r.replace("hz: 60,", "hz: defaults.hz,").replace("page_rows: 512,", "page_rows: defaults.rows as usize,")
 r = r.replace("pub fn new() -> Self {", "pub fn new() -> Self {\n        let defaults=crate::gc::gc_registration_new().unwrap();")
 r = replace(r,'pub fn new(registration:', '        resolve(registration)')
+r = replace(r,'fn fmt(&self, f:', (here/'display.rs').read_text())
 r = replace(r,'pub fn owner(','''        let owners: Vec<_> = self.owners.iter().map(|x| x.0.0).collect();
         match crate::gc::gc_schema_owner(self.registration.lists[0].id.0, &owners, list.0).unwrap() {
             0 => Owner::Core,

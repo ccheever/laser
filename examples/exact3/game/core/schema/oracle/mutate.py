@@ -96,6 +96,17 @@ seed("refs", "gc_schema_release", "return 2", "return 1")
 seed("refs", "gc_schema_retain", "generation!=gen", "generation==gen")
 
 
+for i, token in enumerate(["the list", "have one id", "names nothing", "reads 0x",
+                           "counted from zero", "content resource", "registration is refused", "pause field"]):
+    seed(132+i, "gc_schema_message", token, token+"!")
+seed(140, "gd_skip", "if least==0: n=0", "if least==0: return gd_error(edit r:, code: 2, at: 0, why: 6)")
+seed(141, "gd_skip", "if least==0: n=0", "if least==0: return gd_error(edit r:, code: 2, at: 0, why: 6)")
+seed("messages", "gc_schema_message", "not gd_utf8(name)", "false")
+seed("scratch", read, "why: 8", "why: 0")
+seed("scratch", read, "code: 8", "code: 7")
+seed("scratch", "gc_schema_index_layouts", "if top!=work.len", "if top==work.len")
+
+
 def clone(index, test, target, old, new):
     # Clone precisely the call paths that this substitution affects.
     changed = {target}

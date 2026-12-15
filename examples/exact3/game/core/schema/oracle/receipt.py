@@ -12,7 +12,7 @@ assert all(counts[crate]["passed"] > 0 for crate in ("exact-game-core", "exact-g
 receipt["rung3"] = {
     "commands": ["python3 oracle/adapter/overlay.py"] + [
         "cargo test --offline --locked --no-fail-fast -p "+crate for crate in counts],
-    "adapter": "schema decisions and engine predicates only",
+    "adapter": "schema resolution, layout checks, rows, error text and engine predicates",
     "results": counts,
 }
 receipt["sha256"] = {name: sha256(Path(name).read_bytes()).hexdigest()

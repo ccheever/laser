@@ -110,3 +110,32 @@ pub fn test_gc_schema_slots() -> bool:
 	if gc_registration_saved_column(rows: rows.as_slice(), id: 42)!=GC_SCHEMA_NONE: return false
 	if not gc_schema_has_cue(rows: rows.as_slice(), id: 3): return false
 	return not gc_schema_has_cue(rows: rows.as_slice(), id: 12)
+
+pub fn test_gc_schema_messages() -> bool:
+	var a: FixedArray[u8, 32]=fixed_new()
+	if gc_schema_message(code: 3, name: b"label", other: b"", first: 0, second: 0, edit dst: a.as_mut_slice())!=GD_NONE: return false
+	if gc_schema_message(code: 15, name: b"\xff", other: b"", first: 0, second: 0, edit dst: a.as_mut_slice())!=GD_NONE: return false
+	if gc_schema_message(code: 0, name: b"", other: b"", first: 0, second: 0, edit dst: a.as_mut_slice())!=GD_NONE: return false
+	return gc_schema_message(code: 15, name: b"a", other: b"b", first: 0, second: 0, edit dst: a.as_mut_slice())==18
+
+pub fn test_gc_schema_scratch() -> bool:
+	var work: FixedArray[u64, 4]=fixed_new()
+	let short=gc_schema_check_layouts(src: b"\x0f", one_map: false, edit work: work.as_mut_slice())
+	if short.code!=12: return false
+	let incomplete=gc_schema_check_layouts(src: b"\x0e", one_map: false, edit work: work.as_mut_slice())
+	if incomplete.code!=12: return false
+	let unknown=gc_schema_check_layouts(src: b"\xff", one_map: false, edit work: work.as_mut_slice())
+	if unknown.code!=12: return false
+	let short_stack=gc_schema_check_layouts(src: b"\x0e\x0e\x01", one_map: false, edit work: work.as_mut_slice())
+	if short_stack.code!=12: return false
+	let valid=gc_schema_check_layouts(src: b"\x0e\x01", one_map: false, edit work: work.as_mut_slice())
+	if valid.code!=0: return false
+	var nodes: FixedArray[u64, 8]=fixed_new()
+	var dst: FixedArray[u8, 1]=fixed_new()
+	var caps: FixedArray[u32, 1]=fixed_new()
+	let small=gc_registration_read_rows(shape: b"\x03", caps: caps.as_slice(), count: 1, src: b"ab", store_run: false, edit nodes: nodes.as_mut_slice(), edit scratch: dst.as_mut_slice())
+	if small.code!=8 or small.written!=0: return false
+	let extra=gc_registration_read_rows(shape: b"\x01\x01", caps: caps.as_slice(), count: 1, src: b"a", store_run: false, edit nodes: nodes.as_mut_slice(), edit scratch: dst.as_mut_slice())
+	if extra.code!=2 or extra.why!=8 or extra.at!=1: return false
+	let ok=gc_registration_read_rows(shape: b"\x01", caps: caps.as_slice(), count: 1, src: b"a", store_run: false, edit nodes: nodes.as_mut_slice(), edit scratch: dst.as_mut_slice())
+	return ok.code==0 and ok.written==1 and dst[0]==97

@@ -7,6 +7,8 @@ def array(name, values, kind='u64'):
         f'{name}[{i}]={v}' for i,v in enumerate(values) if int(v)]
 
 def fixture(op,v):
+    if op=="empty": return zero_width(v)
+    if op=="message": return diagnostic(v)
     if op=='layout':
         return ['var work: FixedArray[u64, 64]=fixed_new()',
             f'let s=gc_schema_check_layouts(src: {literal(v[0])}, one_map: {v[1]}, edit work: work.as_mut_slice())',
@@ -139,3 +141,26 @@ def evolve_test(v):
     return body+['var output: FixedArray[u8, 32]=fixed_new()',
         f'let d=gd_decode(old: a.as_slice(), now: b.as_slice(), src: {literal(src)}, defaults: {literal(defaults)}, edit dst: output.as_mut_slice(), edit offsets: offsets.as_mut_slice(), fault: 0, read_limit: 99)',
         f'return d.code==0 and gc_schema_bytes(got: output.as_slice(), expected: {literal(answer)}, count: d.written)']
+
+def diagnostic(v):
+    code, name, other, first, second, result = v
+    return ['var dst: FixedArray[u8, 512]=fixed_new()',
+            f'let n=gc_schema_message(code: {code}, name: {literal(name)}, other: {literal(other)}, first: {first}, second: {second}, edit dst: dst.as_mut_slice())',
+            f'return gc_schema_bytes(got: dst.as_slice(), expected: {literal(result)}, count: n)']
+
+def zero_width(v):
+    shape, data, ok, end, show, diff = v
+    rows = ['var nodes: FixedArray[u64, 16]=fixed_new()',
+            f'let s=gd_shape_decode(src: {literal(shape)}, edit nodes: nodes.as_mut_slice())',
+            'if s.code!=0: return false',
+            f'let src={literal(data)}',
+            'let r=gd_skip_value(nodes: nodes.as_slice(), src:, fault: 0)',
+            f'if (r.code==0)!={ok} or r.pos!={end}: return false',
+            'var l: FixedArray[u8, 64]=fixed_new()',
+            'var b: FixedArray[u8, 64]=fixed_new()',
+            'var p: FixedArray[u32, 4]=fixed_new()']
+    for i, (compare, answer) in enumerate([('false',show),('true',diff)]):
+        rows += [f'var x{i}=gd_reader()', f'var y{i}=gd_reader()',
+                 f'let n{i}=gd_view(nodes: nodes.as_slice(), names: b"", x: src, y: src, edit a: x{i}, edit b: y{i}, edit left: l.as_mut_slice(), edit right: b.as_mut_slice(), edit path: p.as_mut_slice(), diff: {compare})',
+                 f'if (x{i}.code==0 and y{i}.code==0)!={answer}: return false']
+    return rows+['return true']
