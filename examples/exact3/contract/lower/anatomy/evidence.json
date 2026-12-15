@@ -3,16 +3,16 @@
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "source_sha256": "6f5af7a8c92450bdbd7eb28d16d8e6745bd3213fb378acc45ecc91065ba3b547",
-  "vectors_sha256": "0c62f54a894f82a3af2c94dc2579decb4a947627102437b4d5dfde35f9c269f6",
+  "source_sha256": "e4e725b133cfb6569a5d953ba257f0555045a29c6c5cf2924e035d2f12e40d32",
+  "vectors_sha256": "0ee701bf4d1247e0a77afd0daedab4e36fd052ae54eed0c75935ac20e8fe79bf",
   "rung1": {
-    "approved": 847,
-    "residual": 548,
+    "approved": 894,
+    "residual": 574,
     "commands": [
-      "laser build production.lsrk --lean --release --static-lib libproduction.a --emit-abi prodabi"
+      "laser build anatomy.lsrk --release --lean --static-lib libanatomy.a --emit-abi abi"
     ]
   },
-  "provisional": {
+  "previous_replay": {
     "tests": 154,
     "wasm": 154,
     "vectors": 917,

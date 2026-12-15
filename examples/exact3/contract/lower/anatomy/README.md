@@ -77,3 +77,20 @@ vector family. `bash check.sh integrate` adds the disposable Rust overlay.
 `python3 -B oracle/mutate.py` runs the broader sweep. The experimental
 adapter replaces selected functions only. No complete file claim follows
 from a successful overlay.
+
+## Snapshot queries
+
+`cl_anatomy_slot_slot_chains_from_ir` reads projected entries in order.
+Each entry contains the library boolean, first key and key count. The
+syntax owner supplies canonical IDs for trimmed row values and raw token
+strings. The output lists original entry ordinals and key-to-chain pairs.
+The high word counts chain ordinals and the low word counts pairs. All
+ones refuses the projection. `cl_anatomy_slot_check_slots` uses those
+pairs with the same graph as reach and emits one selection byte per
+chain. Its span and reason helpers receive ordered diagnostics with
+canonical IDs. JSON field extraction, candidate folds and generation
+of the old and new location candidates remain outside these functions.
+
+The oracle's Rust scaffolding has 517 lines including benchmark code.
+The adapter has 59 Rust and 83 Python lines. Neither is part of the
+ported line count.

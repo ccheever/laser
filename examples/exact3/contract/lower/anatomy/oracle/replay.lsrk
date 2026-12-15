@@ -92,3 +92,51 @@ fn cl_anatomy_test_denied(row, v: Slice[u8], reply: u32, det: f64, want: Slice[u
   if got!=want.len or not buf.as_slice().eq_at(0,want): return false
   if got==0: return true
   return cl_anatomy_slot_denied(row:,value: v,reply:,det:,edit dst: buf.as_mut_slice().take_mut(got-1))==CL_NONE
+
+fn cl_anatomy_test_snapshot(mask: u32, want: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var entries: FixedArray[u32,15]=fixed_new()
+  entries[3]=1
+  entries[5]=3
+  entries[6]=1
+  entries[7]=3
+  entries[8]=2
+  entries[9]=1
+  entries[10]=5
+  entries[11]=1
+  var keys: FixedArray[u32,6]=fixed_new()
+  keys[1]=1
+  keys[2]=1
+  keys[3]=4
+  keys[4]=3
+  var chains: FixedArray[u32,3]=fixed_new()
+  var pairs: FixedArray[u32,10]=fixed_new()
+  let used=cl_anatomy_slot_slot_chains_from_ir(entries: entries.as_slice(),keys: keys.as_slice(),edit chains: chains.as_mut_slice(),edit index: pairs.as_mut_slice())
+  if as_u32(used>>32)!=3 or as_u32(used)!=5: return false
+  var tokens: FixedArray[u32,6]=fixed_new()
+  tokens[0]=1
+  tokens[2]=1
+  tokens[3]=2
+  tokens[4]=1
+  tokens[5]=2
+  var edges: FixedArray[u32,3]=fixed_new()
+  edges[0]=2
+  edges[1]=1
+  edges[2]=3
+  var touched: FixedArray[u32,6]=fixed_new()
+  var size: u32=0
+  for i in 0..<6:
+    if (mask&(1<<i))!=0:
+      touched[size]=i
+      size+=1
+  var todo: FixedArray[u32,6]=fixed_new()
+  var reached: FixedArray[u32,6]=fixed_new()
+  var selected: FixedArray[u8,3]=fixed_new()
+  let status=cl_anatomy_slot_check_slots(tokens: tokens.as_slice(),edges: edges.as_slice(),index: pairs.as_slice(),touched: touched.as_slice().take(size),edit todo: todo.as_mut_slice(),edit reached: reached.as_mut_slice(),edit selected: selected.as_mut_slice())
+  if status!=0: return false
+  var j: u32=0
+  for i in 0..<3:
+    if selected[i]==0: continue
+    if j>=want.len or as_u32(want[j])+1!=chains[i]: return false
+    j+=1
+  return j==want.len

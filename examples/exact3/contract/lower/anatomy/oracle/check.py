@@ -40,6 +40,9 @@ def replay(raw):
         elif kind=='deny':
             row,v,reply,det,want=xs
             body=f'cl_anatomy_test_denied(row: {literal(row.encode())},v: {literal(v.encode())},reply: {reply},det: {det},want: {literal(want.encode())})'
+        elif kind=='snapshot':
+            mask,want=xs
+            body=f'cl_anatomy_test_snapshot(mask: {mask},want: {literal(bytes(json.loads(want)))})'
         elif kind=='style':
             i,g,k,native,normal,button=xs
             body=(f'cl_anatomy_groups_for({i})=={g} and cl_anatomy_library_knob({i})=={k}'
@@ -80,12 +83,13 @@ def harvest(bench):
         if not line.startswith('{'): continue
         obj=json.loads(line)
         if obj['reason']!='compiler-artifact': continue
+        if obj['target']['name']=='serde_json' and obj['profile']['opt_level']=='0': continue
         for path in obj['filenames']:
             if path.endswith('.rlib'): libs[obj['target']['name']]=Path(path)
     from private import stage
     stage(tree,work,here)
     rust=['rustc','--edition=2024','-O','-Cpanic=abort','vectors.rs','-o','vectors']
-    for name in ['contract_lower','exact_forma','contract_syntax','exact_kernel_style']:
+    for name in ['contract_lower','exact_forma','contract_syntax','exact_kernel_style','serde_json']:
         rust+=['--extern',name+'='+str(libs[name])]
     for base in sorted(set(p.parent for p in libs.values())):
         rust+=['-L','dependency='+str(base)]

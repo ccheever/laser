@@ -42,3 +42,23 @@ empty success and a buffer one byte short for each refusal. All 917
 provisional inputs passed in 154 tests across three engines and Wasm.
 The control fixture projects literal attributes. Platform fixtures supply
 the fact graph by hand. Neither is a whole component differential.
+
+## Call gate mutation
+
+A gate reversal in viewport propagation survived seven examples.
+The monotone loop could first see an empty summary, incorrectly enable
+a call, then retain the fact when the summary became true. A constant
+function with no return edge distinguishes the two programs. The same
+mutation remains in the replay. A snapshot seed added during the run
+was absent from the already compiled first suite.
+
+## Snapshot closure
+
+The by-token relation keeps one pair per chain and canonical key. Empty
+touch sets select every admitted entry, including empty chains. Selection
+by a base name must traverse a cycle and retain the first visit to an
+alias. The 64 mask cases use a non-library member and a wrong-typed library
+flag alongside three visible candidate chains. The oracle uses the server
+diagnostic order to observe the selected chains. Each selected chain has
+one failing row. This leaves empty-chain publication and deduplication
+of several reasons at one source span outside that differential.

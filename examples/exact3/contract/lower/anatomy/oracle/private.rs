@@ -225,6 +225,10 @@ fn platform_cases() {
             vec![4, 0, 0, 1, 1, 1, 2, 0, 0, 2, 0, 0, 0, 0, 0, 0],
         ),
         (
+            "  view\n    text other(vp).displayMode\n\nfn other(v: Viewport) -> Viewport = none\n",
+            vec![3, 0, 3, 0, 2, 3, 0, 1, 0, 2, 0, 0, 0, 0, 0, 0],
+        ),
+        (
             "  view\n    text same(vp).displayMode\n\nfn same(v: Viewport) -> Viewport = v\n",
             vec![3, 0, 3, 0, 2, 3, 0, 1, 1, 1, 2, 0, 0, 2, 0, 0, 0, 0, 0, 0],
         ),

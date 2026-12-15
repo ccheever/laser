@@ -7,6 +7,7 @@ faults={
     'control':('if code==5: mask=48','if code==5: mask=16'),
     'slot':('if kind>=3: cause=kind','if kind>3: cause=kind'),
     'platform':('if kind==2 and held[facts[p+3]]==0: continue','if kind==2 and held[facts[p+3]]!=0: continue'),
+    'snapshot':('if touched.len==0: selected[i]=1','if touched.len!=0: selected[i]=1'),
     'deny':('if scale and n>=2: return 4','if scale and n>2: return 4'),
 }
 

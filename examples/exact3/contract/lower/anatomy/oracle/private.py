@@ -27,4 +27,5 @@ def stage(tree, work, here):
         +(here/'private.rs').read_text())
     (work/'vectors.rs').write_text((here/'vectors.rs').read_text())
     (work/'denied.rs').write_bytes((here/'denied.rs').read_bytes())
+    (work/'snapshot.rs').write_bytes((here/'snapshot.rs').read_bytes())
     (work/'bench.rs').write_text((here/'bench.rs').read_text())

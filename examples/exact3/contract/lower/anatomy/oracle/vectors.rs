@@ -42,6 +42,7 @@ fn emit(f: &Folding, name: &str) {
 
 include!("private.rs");
 include!("denied.rs");
+include!("snapshot.rs");
 
 fn main() {
     let mut f = graph();
@@ -73,6 +74,7 @@ fn main() {
     emit(&f, "0");
     private_cases();
     denied_cases();
+    snapshot_cases();
     #[cfg(bench_run)]
     bench(&f);
 }

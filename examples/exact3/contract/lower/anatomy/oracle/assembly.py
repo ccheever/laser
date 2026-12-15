@@ -4,6 +4,7 @@ src=Path(__file__).resolve().parent.parent
 root=src.parent
 sys.path.insert(0,str(root/'oracle'))
 import join
+sys.path.pop(0)
 
 def dependencies():
     prefix=join.library(syntax=True)

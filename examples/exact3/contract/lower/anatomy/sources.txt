@@ -4,3 +4,4 @@ slot.lsrk
 library.lsrk
 platform.lsrk
 deny.lsrk
+snapshot.lsrk
