@@ -33,7 +33,44 @@ fn check(s: &[u8]) {
         assert_eq!(base_quote(s, &mut dst).unwrap(), -2);
     }
 }
+include!("pull_cases.rs");
+
+fn writer_cases() {
+    let mut count = 0;
+    documents(|s| {
+        let v = from_slice::<Value>(s);
+        let mut tape = vec![0u32; s.len()];
+        assert_eq!(base_accept(s).unwrap(), v.is_ok());
+        for pretty in [false, true] {
+            let expected = v.as_ref().ok().map(|v| {
+                if pretty {
+                    serde_json::to_vec_pretty(v).unwrap()
+                } else {
+                    to_vec(v).unwrap()
+                }
+            });
+            let mut dst = vec![0x55; expected.as_ref().map_or(0, Vec::len) + 1];
+            let write = if pretty { base_json_pretty } else { base_json };
+            let got = write(s, &mut tape, &mut dst).unwrap();
+            if let Some(bytes) = expected {
+                assert_eq!(got, bytes.len() as i64, "{s:?}");
+                assert_eq!(&dst[..bytes.len()], bytes, "{s:?}");
+                assert_eq!(dst[bytes.len()], 0x55);
+                assert_eq!(
+                    write(s, &mut tape, &mut dst[..bytes.len() - 1]).unwrap(),
+                    -1
+                );
+            } else {
+                assert_eq!(got, -2);
+                assert_eq!(dst, [0x55]);
+            }
+        }
+        count += 1;
+    });
+    println!("{count} compact and pretty pairs, exact byte and capacity checks");
+}
 fn main() {
+    writer_cases();
     token_cases();
     let examples: &[&[u8]] = &[
         br#" {"z":null,"a":[true,false,1.3,{"a":0,"a":1}],"\u0061":-0}"#,
