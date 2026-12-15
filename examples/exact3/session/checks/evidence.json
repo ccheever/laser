@@ -1,0 +1,51 @@
+{
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rung1": {
+    "commands": [
+      "$LASER verify $BUILD/session.lsrk --lean --target=native64 --json",
+      "$LASER verify $BUILD/session.lsrk --lean --target=wasm32 --json",
+      "$LASER build $BUILD/session.lsrk --lean --release --emit-abi $BUILD --static-lib $BUILD/libsession.a",
+      "$LASER build $BUILD/session.lsrk --lean --release --target=wasm32 -o $BUILD/session.wasm"
+    ],
+    "native64": {
+      "approved": 19,
+      "residual": 4
+    },
+    "wasm32": {
+      "approved": 19,
+      "residual": 4
+    }
+  },
+  "rung2": {
+    "commands": [
+      "cargo run --offline --locked --quiet -p exact-session --example ses_reference",
+      "$LASER test $BUILD/replay.lsrk --json",
+      "$LASER build $BUILD/replay.lsrk --lean --release --target=wasm32 -o $BUILD/suite.wasm",
+      "node oracle/wasm.js $BUILD/suite.wasm",
+      "$LASER test $BUILD/mutant_0.lsrk --json",
+      "$LASER test $BUILD/mutant_1.lsrk --json",
+      "$LASER test $BUILD/mutant_2.lsrk --json",
+      "$LASER test $BUILD/mutant_3.lsrk --json",
+      "$LASER test $BUILD/mutant_4.lsrk --json"
+    ],
+    "wasm": 153,
+    "passed": 153,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "vectors": 152,
+    "sha256": "38a532a28df01beeff9be2e6827a8c86f6f2ec2eab70c0498f175bdee13a5dca",
+    "rejected": [
+      "kind>=5\tkind>5",
+      "kind==0\tkind==1",
+      "\"Decode\"\t\"Status\"",
+      "pos>as_i64(dst.len)\tpos>=as_i64(dst.len)",
+      "kind>7\tkind>8"
+    ]
+  }
+}

@@ -53,3 +53,6 @@ are registered per session. A synchronous read borrows for one call.
 Run `./check.sh` with LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN,
 RUST_TREE, LASER_CACHE_DIR and CARGO_TARGET_DIR set. Use `./check.sh bench`
 for the paired workload. Check scripts and Rust glue are scaffolding.
+
+The initial reply oracle contains 42 lines of Rust, the paired baseline
+67 lines and the integrated adapter zero lines at this checkpoint.

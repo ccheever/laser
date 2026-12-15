@@ -1,0 +1,31 @@
+// A negative cursor is sticky. The caller publishes only a successful prefix.
+fn ses_append(edit dst: Slice[u8], pos: i64, data: Slice[u8]) -> i64:
+	if pos<0 or pos>as_i64(dst.len)-as_i64(data.len): return -1
+	for i in 0..<data.len: dst[as_u32(pos)+i]=data[i]
+	return pos+as_i64(data.len)
+
+// Engine Fetch in declaration order followed by Call in declaration order.
+fn ses_kind(edit dst: Slice[u8], pos: i64, kind: u32) -> i64:
+	if kind==1: return ses_append(edit dst:, pos:, data: b"Timeout")
+	if kind==2: return ses_append(edit dst:, pos:, data: b"Refused")
+	if kind==3: return ses_append(edit dst:, pos:, data: b"Status")
+	if kind==4: return ses_append(edit dst:, pos:, data: b"Decode")
+	if kind==5: return ses_append(edit dst:, pos:, data: b"UnknownSource")
+	if kind==6: return ses_append(edit dst:, pos:, data: b"BadArguments")
+	return ses_append(edit dst:, pos:, data: b"Unavailable")
+
+@export_abi
+pub fn ses_failure_reply(kind: u32, name: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if kind>7: return -2
+	if kind==0:
+		let at=ses_append(edit dst:, pos: 0, data: b"fetch failed (driver fault): ")
+		return ses_append(edit dst:, pos: at, data: name)
+	if kind>=5:
+		let at=ses_append(edit dst:, pos: 0, data: name)
+		let then=ses_append(edit dst:, pos: at, data: b": the verification world returned ")
+		return ses_kind(edit dst:, pos: then, kind:)
+	let at=ses_append(edit dst:, pos: 0, data: b"the verification world returned ")
+	let end=ses_kind(edit dst:, pos: at, kind:)
+	let next=ses_append(edit dst:, pos: end, data: b" for ")
+	return ses_append(edit dst:, pos: next, data: name)

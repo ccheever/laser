@@ -1,0 +1,5 @@
+kind>=5	kind>5
+kind==0	kind==1
+"Decode"	"Status"
+pos>as_i64(dst.len)	pos>=as_i64(dst.len)
+kind>7	kind>8
