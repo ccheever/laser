@@ -1,11 +1,11 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 fs/src/app_fs.rs,180,src,partial,2,app_fs.lsrk,Directory selection. Platform routing and fallback pending
-fs/src/app_fs_create.rs,112,src,untouched,0,,Rust reference
-fs/src/app_fs_publish.rs,57,src,untouched,0,,Rust reference
-fs/src/app_fs_unix.rs,1131,src,untouched,0,,Rust reference
+fs/src/app_fs_create.rs,112,src,partial,2,app_fs_create.lsrk,Atomic state and temp spelling. Create-only walk pending
+fs/src/app_fs_publish.rs,57,src,partial,2,app_fs_publish.lsrk,Recovery and sync sequence. Host effects pending
+fs/src/app_fs_unix.rs,1131,src,partial,2,app_fs_unix.lsrk + app_fs_create.lsrk,Staged publication and walk. Descriptor integration pending
 fs/src/app_fs_windows.rs,509,src,untouched,0,,Rust reference
 fs/src/documents.rs,417,src,partial,2,documents.lsrk,Lease validation and error redaction. Provider integration pending
-fs/src/fs.rs,1023,src,partial,2,fs.lsrk,Operation policy and normalization. Native reach and execution pending
+fs/src/fs.rs,1023,src,partial,2,fs.lsrk,Operation policy and normalization and bounded reads. Native reach and execution pending
 fs/src/fs_known_windows.rs,160,src,untouched,0,,Rust reference
 fs/src/fs_more.rs,244,src,partial,2,fs_more.lsrk,Streaming digest and lock slots and mode. Host loop pending
 fs/src/fs_roots.rs,466,src,partial,2,fs_roots.lsrk,Role lookup and namespace checks. Resolver guard and host walk pending

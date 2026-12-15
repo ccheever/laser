@@ -74,26 +74,32 @@ def check():
     phase = steps["rung2"]
     compile_rs("oracle/vectors.rs", "vectors")
     vectors = run(s/"vectors")
+    helpers = Path("oracle/trace.lsrk").read_text().expandtabs(2)
+    body += "\n"+helpers
     Path("oracle/vectors.txt").write_text(vectors)
     phase["vectors"] = vectors.count("pub fn test_efs_")
     replay = s/"replay.lsrk"
     replay.write_text(body+"\n"+vectors.expandtabs(2))
     test = json.loads(run(laser,"test",replay,"--json"))
     assert set(test["arms"]) == {"native-o3","native-asan-ubsan","pilot"}
-    assert test["ok"] and test["passed"] == phase["vectors"] > 0
+    assert test["ok"] and test["passed"] == phase["vectors"] + helpers.count("pub fn test_efs_") > 0
     phase.update(arms=test["arms"], passed=test["passed"], refused=[])
     print("Three arms",test["passed"],flush=True)
-    for row in Path("oracle/mutations.tsv").read_text().splitlines():
+    def mutate(row):
         suite, label, old, new = row.split("\t")
         assert old in body, label
-        mutant = s/"mutant.lsrk"
+        mutant = s/("mutant"+str(rows.index(row))+".lsrk")
         cases = [case for case in re.split(r"(?=^pub fn test_efs_)", vectors, flags=re.M)
                  if case.startswith("pub fn test_efs_"+suite)]
         assert cases, suite
         mutant.write_text(body.replace(old,new,1)+"\n"+"".join(cases).expandtabs(2))
         result = json.loads(run(laser,"test",mutant,"--json",reject=True))
         assert result["failed"], label
-        phase["refused"].append(label)
+        return label
+    rows=Path("oracle/mutations.tsv").read_text().splitlines()
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        phase["refused"] = list(pool.map(mutate,rows))
     print("Mutations refused",len(phase["refused"]),flush=True)
     for target, key in [("native64","rung1"), ("wasm32","wasm")]:
         phase = steps[key]

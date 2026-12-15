@@ -1131,6 +1131,80 @@ pub fn test_efs_mode_5() -> bool:
 pub fn test_efs_mode_6() -> bool:
 	facets no_gc, fuel
 	return efs_mode(b"")==4294967295
+pub fn test_efs_read_0() -> bool:
+	facets no_gc, fuel
+	return efs_read_case(size: 0,cap: 0,cancel: 0,calls: 1,code: 0,progress: 0)
+pub fn test_efs_read_1() -> bool:
+	facets no_gc, fuel
+	return efs_read_case(size: 1,cap: 0,cancel: 0,calls: 0,code: 12,progress: 0)
+pub fn test_efs_read_2() -> bool:
+	facets no_gc, fuel
+	return efs_read_case(size: 1,cap: 1,cancel: 1,calls: 1,code: 13,progress: 0)
+pub fn test_efs_read_3() -> bool:
+	facets no_gc, fuel
+	return efs_read_case(size: 3,cap: 3,cancel: 0,calls: 2,code: 0,progress: 3)
+pub fn test_efs_read_4() -> bool:
+	facets no_gc, fuel
+	return efs_read_case(size: 65535,cap: 65535,cancel: 0,calls: 2,code: 0,progress: 65535)
+pub fn test_efs_read_5() -> bool:
+	facets no_gc, fuel
+	return efs_read_case(size: 65536,cap: 65536,cancel: 2,calls: 2,code: 13,progress: 0)
+pub fn test_efs_read_6() -> bool:
+	facets no_gc, fuel
+	return efs_read_case(size: 65537,cap: 18446744073709551615,cancel: 0,calls: 3,code: 0,progress: 65537)
+pub fn test_efs_read_7() -> bool:
+	facets no_gc, fuel
+	return efs_read_case(size: 131073,cap: 131073,cancel: 3,calls: 3,code: 13,progress: 0)
+pub fn test_efs_transfer_0() -> bool:
+	facets no_gc, fuel
+	return efs_transfer_case(target: false,source: false,exists: false)
+pub fn test_efs_transfer_1() -> bool:
+	facets no_gc, fuel
+	return efs_transfer_case(target: false,source: true,exists: true)
+pub fn test_efs_transfer_2() -> bool:
+	facets no_gc, fuel
+	return efs_transfer_case(target: true,source: false,exists: true)
+pub fn test_efs_transfer_3() -> bool:
+	facets no_gc, fuel
+	return efs_transfer_case(target: true,source: true,exists: true)
+pub fn test_efs_atomic_0() -> bool:
+	facets no_gc, fuel
+	return efs_atomic_case(staged: false,abandon: false,fail_at: 99,err: 0,published: true,ok: true)
+pub fn test_efs_atomic_1() -> bool:
+	facets no_gc, fuel
+	return efs_atomic_case(staged: false,abandon: false,fail_at: 99,err: 0,published: true,ok: true)
+pub fn test_efs_atomic_2() -> bool:
+	facets no_gc, fuel
+	return efs_atomic_case(staged: true,abandon: false,fail_at: 99,err: 0,published: true,ok: true)
+pub fn test_efs_atomic_3() -> bool:
+	facets no_gc, fuel
+	return efs_atomic_case(staged: true,abandon: false,fail_at: 7,err: 4,published: false,ok: false)
+pub fn test_efs_atomic_4() -> bool:
+	facets no_gc, fuel
+	return efs_atomic_case(staged: true,abandon: true,fail_at: 99,err: 0,published: false,ok: true)
+pub fn test_efs_atomic_5() -> bool:
+	facets no_gc, fuel
+	return efs_atomic_case(staged: true,abandon: false,fail_at: 9,err: 3,published: false,ok: false)
+pub fn test_efs_limit_16() -> bool:
+	facets no_gc
+	return (efs_limit(16)>=16)==false
+pub fn test_efs_limit_20() -> bool:
+	facets no_gc
+	return (efs_limit(20)>=16)==false
+pub fn test_efs_limit_36() -> bool:
+	facets no_gc
+	return (efs_limit(36)>=16)==false
+pub fn test_efs_limit_37() -> bool:
+	facets no_gc
+	return (efs_limit(37)>=16)==true
+pub fn test_efs_limit_100() -> bool:
+	facets no_gc
+	return (efs_limit(100)>=16)==true
+pub fn test_efs_extend() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,64]=fixed_new()
+	let n=efs_extend(leaf: b"target",suffix: b"wal",edit dst: buf.as_mut_slice())
+	return n==10 and gr_eq(a: buf.as_slice().take(n),b: b"\x74\x61\x72\x67\x65\x74\x2e\x77\x61\x6c")
 pub fn test_efs_op_0() -> bool:
 	return efs_required(0)==1 and efs_second(0)==false
 pub fn test_efs_op_1() -> bool:

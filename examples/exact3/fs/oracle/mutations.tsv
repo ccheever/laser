@@ -22,3 +22,10 @@ hash	padding	if p>=112:	if p>112:
 lock	session ID	slots[0]+=1	slots[0]+=2
 lock	contention	if elapsed<timeout	if elapsed<=timeout
 mode	chmod mask	as_u32(dst[0])&4095	as_u32(dst[0])&255
+atomic	atomic rollback	if state[2]!=0:	if state[2]==0:
+atomic	publish before sync	state[3]=1	state[3]=0
+transfer	recovery	state[2]=state[1]	state[2]=0
+read	cancellation	if count!=0:	if count==2:
+read	read bound	state[2]=65536	state[2]=32768
+limit	envelope	(bytes-13)	(bytes-12)
+extend	extension	dst[n]=46	dst[n]=47

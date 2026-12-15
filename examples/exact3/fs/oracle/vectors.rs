@@ -26,6 +26,7 @@ fn main() {
     windows::cases();
     policy::cases();
     more::cases();
+    io::cases();
     let source = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/seeded.rs"));
     let mut cases = Vec::new();
     for tail in source.split("FsOp::").skip(1) {
@@ -63,3 +64,5 @@ fn bytes(b: &[u8]) -> String {
 mod policy;
 #[cfg(not(bench))]
 mod more;
+#[cfg(not(bench))]
+mod io;

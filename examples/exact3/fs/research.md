@@ -64,3 +64,14 @@ comparisons using two input pieces, 7 actual chmod outcomes and a
 two-session contention and release trace. All 24 mutations failed.
 Lock storage uses two header words plus one per descriptor and linear
 lookup. This has different scaling from the stock HashMap.
+
+## Completion traces
+
+[observed] The 302 three-arm and Wasm tests cover 301 Rust vectors and
+one private state test. The additional observations are physical target
+and leftover state, success or refusal, elapsed cancellation polls and
+read length. Internal sync ordering and post-rename sync failure use
+synthetic completions. No OS fault injector ran. The first runner stopped
+with "AssertionError: private" because it selected a private test as an
+oracle vector. Repaired selection retains the private test and includes
+the atomic vectors. All 31 mutations are now refused.

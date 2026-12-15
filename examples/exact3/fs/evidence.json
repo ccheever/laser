@@ -14,46 +14,53 @@
       "$LASER verify $LANE_ROOT/scratch/efs.lsrk --target=native64 --lean --json",
       "$LASER build $LANE_ROOT/scratch/efs.lsrk --lean --release --emit-abi $LANE_ROOT/scratch --static-lib $LANE_ROOT/scratch/libefs.a"
     ],
-    "approved": 508,
-    "residual": 197
+    "approved": 565,
+    "residual": 220
   },
   "rung2": {
     "commands": [
       "rustc --edition=2021 -O $LANE_ROOT/laser/examples/exact3/fs/oracle/vectors.rs -Ldependency=$LANE_ROOT/scratch/deps --extern exact_fs=$LANE_ROOT/scratch/target/release/build/exact-fs/148cb8d8b85fde77/out/libexact_fs-148cb8d8b85fde77.rlib --extern exact_grants=$LANE_ROOT/scratch/target/release/build/exact-grants/5d05ed88cc438915/out/libexact_grants-5d05ed88cc438915.rlib --extern tempfile=$LANE_ROOT/scratch/target/release/build/tempfile/2ad627456e0395e7/out/libtempfile-2ad627456e0395e7.rlib -o $LANE_ROOT/scratch/vectors",
       "$LANE_ROOT/scratch/vectors",
       "$LASER test $LANE_ROOT/scratch/replay.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json"
+      "$LASER test $LANE_ROOT/scratch/mutant0.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant1.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant2.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant3.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant4.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant5.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant6.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant7.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant8.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant9.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant10.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant11.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant12.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant13.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant14.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant15.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant16.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant17.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant18.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant19.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant20.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant21.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant22.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant23.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant24.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant25.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant26.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant27.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant28.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant29.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant30.lsrk --json"
     ],
-    "vectors": 277,
+    "vectors": 301,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 277,
+    "passed": 302,
     "refused": [
       "operation mask",
       "second operand",
@@ -78,7 +85,14 @@
       "padding",
       "session ID",
       "contention",
-      "chmod mask"
+      "chmod mask",
+      "atomic rollback",
+      "publish before sync",
+      "recovery",
+      "cancellation",
+      "read bound",
+      "envelope",
+      "extension"
     ]
   },
   "wasm": {
@@ -87,9 +101,9 @@
       "$LASER build $LANE_ROOT/scratch/replay.lsrk --target=wasm32 --lean --release -o $LANE_ROOT/scratch/efs.wasm",
       "node oracle/wasm.js $LANE_ROOT/scratch/efs.wasm"
     ],
-    "approved": 508,
-    "residual": 197,
-    "passed": 277
+    "approved": 565,
+    "residual": 220,
+    "passed": 302
   },
   "integration": {
     "commands": [
@@ -98,5 +112,5 @@
     "tree": "exact-fs v0.1.0 ($LANE_ROOT/rust/fs)",
     "rung3": false
   },
-  "source_sha256": "c43928c97aa90cb6ab5244e874fc207ec6d7cf45bb1b2fc2ac230c4bb07b882d"
+  "source_sha256": "b233cc8e016b617f0c0ba7f9a47fe07ea7d7d950e7f4f941261d45eefd071523"
 }

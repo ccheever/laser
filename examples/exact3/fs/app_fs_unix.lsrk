@@ -1,0 +1,93 @@
+// Canonical root offset and one component span per retained directory.
+// A zero length identifies the root. Bit 63 marks a leaf.
+pub fn efs_walk(s: Slice[u8],cursor: u32) -> u64:
+	facets no_gc, fuel
+	if cursor>s.len or s.len>=2147483648 or not gr_utf8(s): return efs_MAX
+	var p=cursor
+	while p<s.len and s[p]==47: p+=1
+	let start=p
+	while p<s.len and s[p]!=47:
+		if s[p]==0: return efs_MAX
+		p+=1
+	let part=s.tail(start).take(p-start)
+	if gr_eq(a: part,b: b".") or gr_eq(a: part,b: b".."): return efs_MAX
+	let span=(as_u64(p)<<32)|as_u64(start)
+	while p<s.len and s[p]==47: p+=1
+	if p==s.len: return span|(as_u64(1)<<63)
+	return span
+
+pub fn efs_offset(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if efs_namespace(s)==1:
+		let root=efs_walk(s:,cursor: 5)
+		return as_u32(root>>32)&2147483647
+	return gr_root(s)
+
+// Metadata kind 1 regular, 2 directory, 3 link, 4 other. K chooses
+// creation and truncation separately so a rejected copy never truncates.
+pub fn efs_copy(kind,other: u32,dev,ino,to_dev,to_ino: u64) -> u32:
+	facets no_gc
+	if kind==2: return 3
+	if kind!=1 or other!=1 or (dev==to_dev and ino==to_ino): return 9
+	return 0
+
+pub fn efs_snapshot(absolute,missing_ok: bool,err: u32) -> u32:
+	facets no_gc
+	if not absolute: return 8
+	if missing_ok and err==2: return 0
+	return err
+
+// State [action, progress, next length, status]. The caller loans
+// exactly the requested bytes. The last extra byte detects growth.
+// 1 metadata, 2 cancellation poll, 3 read, 4 publish, 5 discard.
+pub fn efs_read(edit state: Slice[u64],cap: u64,event,err,kind: u32,count: u64) -> u32:
+	facets no_gc
+	if state.len!=4 or state[0]!=as_u64(event) or event>3: return 6
+	var next: u32=5
+	if err!=0:
+		state[3]=as_u64(err)
+	else if event==0:
+		next=1
+	else if event==1:
+		if kind!=1:
+			state[3]=9
+		else if count>cap:
+			state[3]=12
+		else:
+			next=2
+	else if event==2:
+		if count!=0:
+			state[3]=13
+		else:
+			let room=cap-state[1]
+			state[2]=65536
+			if room<65536: state[2]=room+1
+			next=3
+	else if count==0:
+		next=4
+	else if count>state[2] or count>cap-state[1]:
+		state[3]=12
+	else:
+		state[1]+=count
+		next=2
+	state[0]=as_u64(next)
+	if next==4 or next==5: state[2]=0
+	return next
+
+// Byte length for the exact serde_json envelope of Stat.
+fn efs_digits(x: u64) -> u64:
+	facets no_gc, fuel
+	var n: u64=1
+	var rest=x
+	while rest>=10:
+		rest=rest/10
+		n+=1
+	return n
+
+pub fn efs_stat_size(size,modified: u64,mode: u32,file,dir,link: bool) -> u64:
+	facets no_gc, fuel
+	var n: u64=0
+	if not file: n+=1
+	if not dir: n+=1
+	if not link: n+=1
+	return n+efs_digits(size)+efs_digits(modified)+efs_digits(as_u64(mode))+86
