@@ -81,3 +81,12 @@ pub(crate) fn reply(reply:&Result<crate::Folding,Vec<crate::Diagnostic>>)->Vec<u
     }
     s.0
 }
+
+pub(crate) fn sources(tokens:&[Mapped],sources:&[(String,Vec<crate::import::Unmapped>)])->Vec<u8>{
+    let mut s=Tape(vec![0;96]);
+    s.list(48,tokens,Tape::mapped);
+    s.list(84,sources,|s,p,(name,from)|{
+        let a=s.obj(p,2);s.text(a,name);s.list(a+4,from,|s,p,u|s.text(p,&u.block))
+    });
+    s.0
+}

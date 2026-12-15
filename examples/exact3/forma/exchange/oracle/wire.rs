@@ -6,4 +6,4 @@ fn row(op:u32,s:&[u8],x:&[u8],answer:&[u8]){
     for v in [s,x,answer]{u(&mut d,v.len().try_into().unwrap()); d.extend(v);}
     for b in d {print!("{b:02x}")} println!()
 }
-pub(super) fn harvest(){basics();reconciliation();atoms();engine_cases();role_cases();joint_cases()}
+pub(super) fn harvest(){basics();reconciliation();atoms();engine_cases();role_cases();joint_cases();landing_cases()}

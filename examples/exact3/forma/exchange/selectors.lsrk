@@ -37,7 +37,7 @@ pub fn forma_import_compound(s: Slice[u8],edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	var i: u32=0
 	var p: u32=0
-	while true:
+	for step in 0..<s.len+1:
 		i=forma_xselector_end(s:,start: i,compound: true)
 		p=forma_write(edit dst:,pos: p,v: i)
 		if i==s.len: break

@@ -34,8 +34,11 @@ def json_stress(c,stock):
     c.stage['json_reader']={'seed':7241,'inputs':count}
 
 def stress(c,stock):
+    import runpy
+    runpy.run_path(str(local/"cases.py"))["compare"](c,stock)
     css_stress(c,stock)
     json_stress(c,stock)
+    runpy.run_path(str(local/"guards.py"))["compare"](c,stock)
 
 def prepare(c,stock):
     pass
@@ -53,6 +56,12 @@ def instrument(c,dst,example):
     s=f.read_text().replace('if unfolded(&v).is_none()', 'if crate::samples::ask_literal(&v).is_none()').replace('unfolded(&zeroed).is_none()', 'crate::samples::ask_literal(&zeroed).is_none()')
     s=s.replace('mod engine;', 'pub(crate) mod engine;').replace('mod kinds;','pub(crate) mod kinds;')
     s=s.replace('mod reach;', 'pub(crate) mod reach;').replace('pub(super) fn ','pub(crate) fn ')
+    s=s.replace('mod landing;', 'pub(crate) mod landing;')
+    landing=dst/'import/landing.rs'
+    l=landing.read_text().replace('pub(super) fn ','pub(crate) fn ')
+    for stage,prefix in enumerate(('probe.clone()', 'design.clone()', 'laid(')):
+        l=l.replace('crate::check_design('+prefix,'crate::samples::observe('+str(stage)+','+prefix)
+    c.write(landing,l)
     reach=dst/'import/reach.rs'
     c.write(reach,reach.read_text().replace('pub(super) fn ','pub(crate) fn '))
     c.write(f,s)
@@ -87,4 +96,9 @@ def bypass(c,src,group):
     s=f.read_text()
     code=(a/'kinds.rs').read_text()+s[s.index("/// Why a value of"):s.index("/// `value` on one line")]+s[s.index("#[cfg(test)]"):]
     c.write(f,code)
-    return ['import/mod.rs','import/kinds.rs','import/engine.rs','import/reach.rs']
+    f=folder/'landing.rs'
+    s=f.read_text()
+    c.write(f,(a/'landing.rs').read_text()+s[s.index('#[cfg(test)]'):])
+    budget=src/'budget.rs'
+    c.write(budget,budget.read_text()+'\npub(crate) fn import_loan<T>(f:impl FnOnce(&mut [u64;4])->T)->T{STORAGE.with_borrow_mut(f)}\n')
+    return ['import/landing.rs','import/mod.rs','import/kinds.rs','import/engine.rs','import/reach.rs']

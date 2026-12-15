@@ -718,3 +718,23 @@ declaration is checked without a kind annotation. K compares its
 inferred kind on success. The oracle logs each request and complete
 reply as well as the final reasons. No generated text is parsed in
 the Rust shim.
+
+The landing pass compares errors by id, line and message, leaving
+the column out exactly as the original does. Name lookup for laid
+values and for applying changes uses different duplicate policies.
+The former uses the first occurrence and the latter the last. The
+reverse index for carrying a refusal also uses the last imported
+occurrence of a name. Its edge list preserves source order as the
+refusal queue is a stack. Quoted strings are text for this pass,
+whereas role reachability scans words even inside strings.
+
+A checker request borrows one of four layouts. The first projects
+the axes, the second lays all active proposals, the third leaves
+out one candidate and the fourth keeps it while omitting its peers.
+The next action depends on whether the same error id and line
+remain. On a scratch retry the read stack starts over before K
+commits any work charge. A normal checker request spends its
+charge before the adapter constructs the new design. Source groups
+are linked backwards by name so settlement emits entries in the
+original order without a scan per token. Derived sources are reported
+and excluded from the count.

@@ -29,4 +29,9 @@ fn reconciliation(){
             }
         }
     }
+    b.value="'Hello  World', serif".into();
+    rec(&d,&[],&[],&[b]);
+    d.tokens[0].whens=vec![when(&[c[0].clone(),c[0].clone()],"teal")];
+    a.whens=vec![(c,"teal".into()),(vec![],String::new())];
+    rec(&d,&[],&[],&[a]);
 }
