@@ -1,0 +1,125 @@
+# 3D port constraints
+
+## Other groups
+
+The lead publishes the contract and owns values. At the last merge no
+implementation of geometry, clusters, sky, effects, sun, visibility,
+atlas, models, maps, animation, sockets or producer was in this checkout.
+Those 12 separately assigned groups contain 136 paths and 36,553 lines.
+The coordinator staffs the open rows in GROUPS.tsv. Whole-crate bypass
+and integrated credit require their implementations and adapters. Passing
+through the existing renderer and asset code is only evidence for values.
+
+## Development suite
+
+The stock Cargo invocation used the disposable game workspace and the
+pinned Rust toolchain with `cargo test --offline --locked -p exact-game-3d
+-p exact-game-mesh-gen`. Its suite stopped at
+`every_test_file_is_registered`. The diagnostic in scratch/stock.log is
+
+```text
+error: Bun 1.4.2 is older than the pinned Bun 1.4.5; fix: install it from game/GUIDE.md under “Pinned Bun”, then run this command again
+test result: FAILED. 317 passed; 1 failed; 42 ignored; 0 measured; 0 filtered out; finished in 38.55s
+```
+
+The only Bun on PATH is 1.4.2. The pinned fallback executable is absent.
+The lane forbids installs. Keep that test intact and rerun the development
+profile with the pinned runtime when available. Release and development
+are distinct results. No ignored tests were enabled.
+
+## Friction
+
+### A record and writable output cannot cross the same module edge
+
+The Rust signature `fn encode(m: &Material) -> [u8; PAYLOAD]` becomes
+`g3_encode(m: G3Material, edit dst: Slice[u8]) -> bool`. The same happens
+in the Override codec. A minimal `laser check app.lsrk` reproducer follows.
+
+
+`types.lsrk`
+
+```text
+pub record Tint:
+	red: u32
+```
+
+`write.lsrk`
+
+```text
+from "types.lsrk" import Tint
+pub fn emit(v: Tint, edit dst: Slice[u8]) -> bool:
+	if dst.len==0: return false
+	dst[0]=as_u8(v.red)
+	return true
+```
+
+`app.lsrk`
+
+```text
+from "types.lsrk" import Tint
+from "write.lsrk" import emit
+pub fn test_tint() -> bool:
+	var dst: FixedArray[u8, 1]=fixed_new()
+	return emit(v: Tint(red: 1), edit dst: dst.as_mut_slice())
+```
+
+Compiler output from scratch/readonly/errors.log follows.
+
+```text
+check app.lsrk (3 modules): FAILED (1.86 ms, 3 diags, 1/1 checks deleted)
+app.lsrk:   [LSR0102] Error line 5:2 (129..187): unknown K function `emit`
+    hint: Declare the function or import it from its defining module.
+app.lsrk:   [LSR0203] Error line 2:1 (30..59): public symbol write.emit cannot be imported into K because shared records require a contract-free function with read-only inputs, plain integer records and no projections
+    hint: Keep the call in its defining module or expose a scalar result with scalar or slice arguments.
+app.lsrk:   [LSR0202] Error line 1:1 (0..29): unused import `Tint` from module `types` (Go/Roc hygiene rule)
+    hint: Remove `Tint` from the import of types.lsrk.
+```
+
+The cross-file check in oracle/modules.py passes a record by value from
+the material constructor to a finish and then to validation. The writable
+callers and their definitions share one generated translation unit for
+the library and differential. I want the same imported emit call above,
+including the written bytes, on native and Wasm. No Rust fallback is used.
+
+### Float records and lossless word transport
+
+`Material::new([f32; 3])` and `Sun::new(Vec3, f32)` use f32 fields.
+The shared schema uses `base_r: u32` and
+`let x=f32_from_bits(dx)` when arithmetic is required. Integer transport
+also preserves NaN payloads. The game math vector and dot product are
+staged together. Importing shared `x: f32` fields without changing their
+bit representation would simplify that last join.
+
+### Native linking on macOS
+
+The first `laser test schema.lsrk --json` failed at the native link. Its
+K is an ordinary record initializer such as
+`let r=G3Span(first: 1, count: 2)` and field reads. Even an unchanged
+schema test needs a compatible SDK. The key lines in scratch/schema.log
+are
+
+```text
+Arm 1 (-O3) link error: clang multi-module link failed (exit status: 1):
+ld64.lld: warning: directory not found for option -L/usr/local/lib
+ld64.lld: error: could not load TAPI file at /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/lib/libm.tbd: malformed file
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/lib/libm.tbd:4:20: error: unknown target
+                   arm64e.x1-macos, arm64e.x1-maccatalyst ]
+                   ^~~~~~~~~~~~~~~
+```
+
+SDK 26 supplied with the command-line tools works for all three arms.
+The package receipt includes both a versioned directory and a symlink.
+An initial probe selected both paths and repeated the link failure.
+The driver selects the SDK 26 symlink only when SDKROOT is unset. The
+desired compiler behavior is to find a compatible SDK automatically.
+
+### Full-width text cursor and mutation replay
+
+The original Rust loop uses `at = end + 1`. K has a u32 index, so a
+final unterminated line ending at u32 maximum must stop before that
+addition. We use `if end==size: return end` and a checked increment for
+the other case. A mutant that returned end unconditionally failed to
+advance. Its first Wasm replay had to be stopped. The check now tests
+both cursor boundaries before traversing the text, with a timeout on the
+Node process. A standard checked line iterator over a byte loan would
+make the terminal index unambiguous.

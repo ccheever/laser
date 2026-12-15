@@ -42,14 +42,16 @@ translucency, pattern scale, pattern strength and emission. CutOut uses
 alpha tag 1 and cutoff. Other modes ignore cutoff. Rigid and animated
 modes are 0 and 1. Development seeds have no release effect.
 
-Compiler 378c10b8 permits sibling functions on scalar and scalar slice
-signatures only. Keep records passed to functions, mutable state, slabs,
-arenas, private sums and nested types with their callers. For these and
-explicit target builds, join only the required vendor units in provider
-order, types.lsrk once, groups in table order, then test suffix. Strip
-resolved imports only in scratch. Import schemas directly on native runs.
-Use the existing dependency schemas unchanged. No second model, pose, clip,
-render-core, device or asset type system. Use indices into provider rows.
+The current compiler accepts shared fixed-integer records in read-only,
+contract-free calls on both native and Wasm. See oracle/modules.py for a
+working graph. Import each type explicitly in the consumer. Calls that
+take both a record and an edited slice still give LSR0203. Keep those
+with their callers or join for the ABI build. The same applies to the
+game math provider's float records, private state, arenas and nested
+types. Join only the required vendor units in provider order, types.lsrk
+once, groups in table order, then test suffix. Strip resolved imports only
+in scratch. Reuse existing dependency schemas unchanged. Use indices
+into provider rows for a model, pose, clip, renderer, device or asset.
 Check each standalone group against the matching provider snapshot.
 
 ## Ownership and release
@@ -99,7 +101,7 @@ dispatched on data rows to break callback cycles.
 
 | Writer | Lines | Input and published K operations |
 |---|---:|---|
-| values | 820 | g3_material_new, g3_override_apply and g3_encode turn G3Material and G3Override into a checked 128-byte payload. g3_check_sun, g3_check_fill, g3_check_environment validate looks. g3_keep counts and fills shader text. |
+| values | 820 | g3_material_new, g3_override_apply and g3_encode turn G3Material and G3Override into a checked 128-byte payload. g3_check_sun, g3_check_fill, g3_check_environment validate looks. g3_keep counts and fills shader text. g3_override_encode and g3_override_read own the canonical save layout. |
 | geometry | 2680 | g3_shape_* emit G3Vertex and local index spans, G3Bounds or a typed refusal. g3_shape_try_heightfield_bounds takes ordered height samples. |
 | clusters | 3386 | g3_lamp_illuminance and g3_spot_illuminance sample incident rays. g3_grid_update consumes camera, posed G3LampRow and tile rows and publishes changed light and cell runs plus G3ClusterWork. |
 | sky | 1937 | g3_lighting_* publishes ordered global looks. g3_environment_map_from_bytes returns validated image and SH spans. g3_bounce_sync and g3_cloud_sync emit payload edits and deadlines. |

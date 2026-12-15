@@ -1,30 +1,127 @@
-# Values experiment
+# Game 3D values study
 
-The native import probe reads every field of the frozen schema with
-distinct values. This avoids duplicating type definitions between
-native modules. Record arguments, target builds and the replay still
-need a deterministic join. The checked shader writer reuses the two
-UTF-8 functions from unchanged base snapshot 005. All six direct game
-and GPU providers have their own unchanged K files in vendor, excluding
-their private test and nested vendor copies. No local stand-in is in use.
+## Scope
 
-The first differential linked the release library, compiled its private
-text module by path and extracted the CRLF literal from the original test.
-The writer counts beyond capacity, preserves the unwritten sentinel and
-keeps tabs. The 128 cases passed three ways. A changed newline failed.
-The benchmark will compare complete processing of the same lit.wgsl bytes
-into reused output, alternating optimized Rust and K, reporting raw time
-and storage without claiming parity. The original remains shipping.
+The shared contract is a design for the whole crate. The implementation
+and test claims cover only values. The next independent owners can start
+from the checked layout and GROUPS.tsv. None of the 136 other paths earns
+credit from running the mixed overlay. The Rust implementation remains
+the shipping reference.
 
-K now constructs all material, solid, directional light, shadow and sky
-values and owns the 11 finishes, overlay masks, binary32 validation and
-payload packing. The full vector set adds 499 material rows, 210 paired
-light and sky cases, 11 name and override records and one composite default
-and component identity record. Tests compare 128 bytes per payload even
-for rejected input, separately from the Rust refusal. Rejected registration
-is checked against the real Solids as well as the private predicate.
-Raw float words survive copying, including NaN payloads and signed zeros.
-The light predicate uses the game math dot product and registration uses
-game data FNV-1a. Both are unchanged slices of the vendored provider code.
-No platform transcendental function is used. The Rust macro and Data
-derive remain at the typed boundary in this checkpoint.
+The 91 fixed-integer records declare 502 fields. Their imported constructor
+and readback tests catch provider drift. The one schema is frozen by digest.
+Raw binary32 words retain negative zero and NaN payloads across typed calls.
+They also let a record travel between native modules. The read-only graph
+passes a constructed material to another file for a finish and on to a
+third for validation. It runs in all three native test arms and Wasm.
+The record-plus-output limitation in BLOCKERS.md still requires the joined
+unit for publication of byte buffers, generated ABI and private tests.
+
+## Ownership and dependencies
+
+Each operation here is value-oriented. K owns defaults, field selection,
+arithmetic, validation, packed layout, UTF-8 refusal, write capacity and
+cursor movement. Callers lend bounded buffers and take returned values.
+No handles, retained state, callbacks or device effects are needed in this
+group. K requires no access to Rust source to build. The immutable finish
+rows live in K. Integration materializes K values only for the original
+static tables, associated constants, field declarations and constant shader
+expansions. It forwards dynamic builders, predicates, packing, apply and
+ordinary save operations to the linked native library.
+
+The adapter replaces all 32 explicit impl bodies in lib.rs and supplies
+the three derived defaults. It replaces both the components invocation
+and the Override Data derive. K supplies ordered names, IDs, field numbers,
+widths and values. The adapter projects the returned schema onto the
+shared Rust traits. Game data still supplies generic cursor planning for
+a save with different fields and step for its skipped values. The wire
+comparison tests that dependency explicitly. Rust still provides all
+other groups, core look registration machinery, typed carriers and the
+renderer. The replay and the integration cover different boundaries.
+
+The manifest in vendor/sources.sha256 pins unchanged copies. Providers
+are game asset, clips and its indexed module, core, render-core and GPU
+device, with the required files of game math, game data and base snapshot
+005. The build selects the original base UTF-8 functions, game data FNV,
+reader and writer primitives and the game math dot product. Their bodies
+are not reimplemented. No local substitute or platform transcendental
+function is used. The origin merge refreshed the available core modules.
+Only the functions used by values are linked into this experiment.
+
+## Differential
+
+The oracle links the pinned release library and includes its private
+shader and encode modules by path. It extracts the Rust inputs from
+finishes_tests.rs, text/tests.rs and the builder doctest. Reference rows
+also include a deterministic generator and exact endpoints. Stock
+registration and the private predicate must agree before saving a row.
+The K runner reads the committed answers, with compact batches to keep
+the interpreted execution bounded. The fresh stock run must reproduce
+each byte before comparing K.
+
+| Vector family | Rows | Comparison |
+|---|---:|---|
+| Shader text | 128 | Count, prefix and all 96 destination bytes including sentinels |
+| Material | 499 | Constructors, all masks, refusals, packed effects and 128 payload bytes |
+| Light and sky | 210 | Sun, fill and environment predicates including subnormals and infinities |
+| Finish | 11 | Ordered name and complete override |
+| Defaults | 1 | All default rows, list and component IDs, base and emission independence |
+| Wire | 325 | All 256 masks, 60 truncations, eight malformed flags and one trailing byte |
+| Declarations | 15 | List, five looks, eight saved fields and record identity |
+| **Total** | **1,189** | |
+
+The writer uses the game's canonical quiet NaN on disk. Decoding retains
+input words. A malformed option byte consumes the offending byte while
+an incomplete float consumes none of that float. Both return the exact
+cursor. The native wire harness also checks decode and skip against 256
+reversed save layouts and two incompatible schemas. Its output is compared
+byte for byte when linked to the adapter. Cursor evolution remains a
+shared-provider test, outside the 1,189 portable vector rows.
+
+The original release baseline passed 232 3D tests, with 31 ignored, and
+three mesh-gen tests. The integration uses sky, a real dependent whose
+tests construct materials and lights. It passes 232 and five respectively
+with the original 31 ignores. A separate runtime shader comparison tests
+six capacities per shader across 16 source files. These tests add no
+credit for rendering, GPU device code, or the shader programs themselves.
+See REPORT.md for the development profile and command failures.
+
+## Mutations
+
+The differential refuses 21 directed mutants using the three-arm test
+command. The independent seed-1 kmutate runs use the Wasm replay of
+the same vectors. Run the following command for each file in
+values/sources.order, supplying the filename and a scratch output path.
+
+```sh
+kmutate "values/$file" --root . --run './check.sh replay' --seed 1 --out "$output"
+```
+
+The [five raw sweeps](oracle/mutations/) show 199 refusals in 200 trials
+and zero timeouts. The one equivalent edit is documented in
+[mutation-survivors.tsv](mutation-survivors.tsv). An earlier sweep exposed
+a missing emission-only case. A mutated bit enabled a black base tint
+when emission was set alone. Another exposed the final cursor at the u32
+limit. Both now have tests. The terminal cursor check runs before the
+regular Wasm loops so a non-advancing mutant fails immediately. Mutations
+are sampled. No claim of exhaustive fault coverage follows.
+
+## Timing and memory
+
+The [raw measurement](oracle/bench.json) compares 256 calls per sample on
+the same 11,750-byte lit.wgsl, with a reusable 11,751-byte destination
+and a 7,198-byte result. Each optimized path sees the bytes through a
+black box, validates UTF-8 and checks the count. The sample verifies
+output bytes outside the timed loop. A separate path accepts typed Rust
+text. Two warmups precede 11 pairs in alternating order. A repeated Rust
+path estimates machine noise. Fresh processes measure peak resident
+bytes with wait4. This is whole-process memory, including startup.
+
+On this shared arm64 machine the individual medians were 9.765 ms for
+Rust and 69.608 ms for K. The median of paired changes was +499.4%.
+The third and ninth sorted changes were +152.4% and +752.5%. The repeat
+control changed by −8.1%. Rust peaked at 2,129,920 bytes and K at
+2,113,536 bytes. The initial run, before the explicit validation barrier,
+also showed a slowdown, with equal 2 MiB peaks. Machine contention is
+large. The measurement covers shader preparation alone. It establishes
+neither parity nor a whole-frame cost.
