@@ -1,0 +1,80 @@
+fn te_check_splice(row: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let op=row.read_u32_le(0)
+	let start=as_u64(row.read_u32_le(4))
+	let end=as_u64(row.read_u32_le(8))
+	let width=as_u64(row.read_u32_le(12))
+	let n=row.read_u32_le(16)
+	if op==1:
+		var pair: FixedArray[u64,2]=fixed_new()
+		var pos=20+16*n
+		for i in 0..<n:
+			let at=20+i*16
+			let tag=as_u64(row.read_u32_le(at+12))
+			let result=te_clip_piece(a: as_u64(row.read_u32_le(at)), b: as_u64(row.read_u32_le(at+4)), tag:, start:, end:, size: width, edit pair: pair.as_mut_slice())
+			if result<0: return false
+			if result==1:
+				if pos>=row.len or row.read_u32_le(pos)!=row.read_u32_le(at+8): return false
+				if as_u64(row.read_u32_le(pos+4))!=pair[0] or as_u64(row.read_u32_le(pos+8))!=pair[1]: return false
+				pos+=12
+		return pos==row.len
+	let m=row.read_u32_le(20)
+	var rows: FixedArray[u64,24]=fixed_new()
+	var dest: FixedArray[u64,52]=fixed_new()
+	let len=n*4
+	for i in 0..<len:
+		rows[i]=as_u64(row.read_u32_le(24+4*i))
+	let size=te_splice(rows: rows.as_slice().take(len), edit dst: dest.as_mut_slice(), start:, stop: end, length: width)
+	if size!=as_i64(m): return false
+	for i in 0..<m:
+		let at=24+(n+i)*16
+		for j in 0..<3:
+			if dest[4*i+j]!=as_u64(row.read_u32_le(at+j*4)): return false
+		var tag: u64=0
+		let handle=as_u32(dest[4*i+3])
+		if handle>n: return false
+		if handle!=0:
+			tag=rows[handle*4-1]
+			if as_u64(handle)!=dest[4*i+2]: return false
+		if tag!=as_u64(row.read_u32_le(at+12)): return false
+	return true
+
+fn te_check_reflow(row: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let op=row.read_u32_le(0)
+	let a=as_u64(row.read_u32_le(4))
+	if op==2:
+		var value: FixedArray[u64,1]=fixed_new()
+		let ok=te_edit_shift(n: row.read_u64_le(8), delta: row.read_u64_le(16), edit value: value.as_mut_slice())
+		return (ok==(a==1)) and (not ok or value[0]==row.read_u64_le(24))
+	let b=as_u64(row.read_u32_le(8))
+	let n=as_u64(row.read_u32_le(12))
+	let f=row.read_u32_le(16)
+	if op==1:
+		var window=te_edit_span(begin: a, at: b, n:, rebuild: (f&1)!=0, grow: false)
+		if (f&2)!=0: window=te_edit_span(begin: a, at: window, n:, rebuild: false, grow: true)
+		if window!=as_u64(row.read_u32_le(20)): return false
+		return te_edit_inside(begin: a, window:, j: as_u64(row.read_u32_le(24)))==(row.read_u32_le(28)==1)
+	var text: FixedArray[u8,8]=fixed_new()
+	let size=(row.len-20)/4
+	for i in 0..<size:
+		text[i]=as_u8(row.read_u32_le(20+i*4))
+	return te_edit_admit(text: text.as_slice().take(size), start: a, end: b, current: 2, incoming: n)==f
+
+@export_abi
+fn test_te_edit_limits() -> bool:
+	facets no_gc, fuel
+	var data: FixedArray[u64,4]=fixed_new()
+	var small: FixedArray[u64,1]=fixed_new()
+	var short: FixedArray[u64,11]=fixed_new()
+	var exact: FixedArray[u64,12]=fixed_new()
+	if te_clip_piece(a: 0, b: 0, tag: 0, start: 0, end: 0, size: 0, edit pair: small.as_mut_slice())!=-1: return false
+	if te_clip_piece(a: 0, b: 1, tag: 0, start: 0, end: 0, size: 0, edit pair: short.as_mut_slice())!=-1: return false
+	if te_splice(rows: data.as_slice(), edit dst: short.as_mut_slice(), start: 0, stop: 0, length: 1)!=-1: return false
+	if te_splice(rows: data.as_slice(), edit dst: exact.as_mut_slice(), start: 0, stop: 0, length: 1)!=2: return false
+	if te_splice(rows: data.as_slice(), edit dst: exact.as_mut_slice(), start: 1, stop: 1, length: 0xffffffffffffffff)!=-1: return false
+	data[3]=4
+	if te_splice(rows: data.as_slice(), edit dst: exact.as_mut_slice(), start: 0, stop: 0, length: 1)!=-1: return false
+	data[3]=0
+	data[1]=0xffffffffffffffff
+	return te_splice(rows: data.as_slice(), edit dst: exact.as_mut_slice(), start: 0, stop: 0, length: 1)==-1

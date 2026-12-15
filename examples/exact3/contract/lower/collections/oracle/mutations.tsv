@@ -1,0 +1,29 @@
+file	line	class	was	became	result	seconds	source
+port.lsrk	7	1	!=	==	refused	5	if decls.len!=6 and decls.len!=12: return 5
+port.lsrk	8	1	>	>=	refused	5	if decls[0]>1: return 5
+port.lsrk	18	1	==	!=	refused	4	if kind==0 or kind==5: return kind
+port.lsrk	40	1	n==CL_NONE	true	refused	5	if n==CL_NONE: return 2
+work.lsrk	18	1	work[4]!=3+(n*%2) or work[5]!=n	true	refused	3	if work[4]!=3+(n*%2) or work[5]!=n: return false
+work.lsrk	19	1	==	!=	refused	4	return work[6]==1 and work[7]==n and work[8]==1
+work.lsrk	19	1	==	!=	refused	3	return work[6]==1 and work[7]==n and work[8]==1
+work.lsrk	23	1	<=	<	refused	3	return as_u64(visits)<=(as_u64(controls)*%3)
+actions.lsrk	31	1	events.len%2!=0 or spans.len%4!=0 or writes.len%6!=0 or work.len!=9	true	refused	10	if events.len%2!=0 or spans.len%4!=0 or writes.len%6!=0 or work.len!=9: return 5
+actions.lsrk	61	1	top==0 or stack[top-3]!=1	false	refused	11	if top==0 or stack[top-3]!=1: return 5
+actions.lsrk	80	1	not cl_col_work(edit work:, slot: 2, amount: 1)	true	refused	4	if not cl_col_work(edit work:, slot: 2, amount: 1): return 5
+actions.lsrk	164	1	<	<=	refused	1	for j in 1..<5:
+writes.lsrk	69	1	<	<=	refused	4	if current<base or current>65535 or at>count or ahead>count: return CL_NONE
+writes.lsrk	76	1	<	<=	refused	4	if at<ahead:
+writes.lsrk	99	1	cache.len==0 or numbers.len==0	false	refused	7	if cache.len==0 or numbers.len==0: return 0xffffffffffffffff
+writes.lsrk	132	1	pending!=CL_NONE	false	refused	8	if pending!=CL_NONE: site[7]=3
+served.lsrk	48	1	keys[i]<keys[j]	false	refused	9	if keys[i]<keys[j]: return -1
+served.lsrk	52	1	<	<=	refused	8	if i<idx[a+1]: return 1
+served.lsrk	64	1	keys.len<n or keys.len-n<text.len	false	refused	5	if keys.len<n or keys.len-n<text.len: return CL_NONE
+served.lsrk	92	1	==	!=	refused	8	if fields[(b*4)+2]==0: return a+1
+origin.lsrk	9	1	cancel	true	refused	4	if cancel:
+origin.lsrk	21	1	cancel	false	refused	3	if cancel: job[0]=5
+origin.lsrk	23	1	==	!=	refused	4	if job[0]==5:
+origin.lsrk	46	1	==	!=	refused	3	if state[0]==CL_NONE or state[1]==0: return 1
+flow.lsrk	150	1	false	true	refused	10	if name==22 or name==23 or (not horizontal and (name==3 or name==15)): allowed=false
+flow.lsrk	187	1	==	!=	refused	13	if lower[start]==45:
+flow.lsrk	266	1	not height and not maximum and not row	true	refused	13	if not height and not maximum and not row: return 3
+flow.lsrk	302	1	>	>=	refused	11	if side>=4 or claimed>15 or not cl_text(name): return CL_NONE

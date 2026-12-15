@@ -1,11 +1,12 @@
 {
   "audit_source": {
-    "joined_names": 2637,
+    "joined_names": 2667,
     "largest_local_arrays": 55296,
-    "coverage_rows": 9
+    "coverage_rows": 9,
+    "rust_lines": 2813
   },
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "1fb43c9e92fe40f21f09689f6a21e0b8a1a5e274fbef53c3e4fad895e4b029e3",
+  "source_sha256": "5e9e80acdbbc73bded0125c8329cfb0983a31fb440cfc5b0123ce6f260912897",
   "rung1": {
     "commands": [
       "laser verify txn.lsrk --target={native64,wasm32} --lean --json",
@@ -13,19 +14,19 @@
       "laser build txn.lsrk --target=wasm32 --release --lean -o txn.wasm --json"
     ],
     "native64": {
-      "approved": 6864,
-      "total": 12017,
-      "residual": 5153
+      "approved": 6936,
+      "total": 12112,
+      "residual": 5176
     },
     "wasm32": {
-      "approved": 6864,
-      "total": 12017,
-      "residual": 5153
+      "approved": 6936,
+      "total": 12112,
+      "residual": 5176
     }
   },
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
-  "laser_sha256": "4bd3d621cac88c05863048f557ace12b06827a60294c50681a8778b4bc0e0075",
+  "laser": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "laser_sha256": "79921ce49b5c4f49e1c34d1657cb51aab43f911d1ba3a3fa7d0744c29be13b6e",
   "lean_sha256": "7f8776d19d37df5f192080736deca61228501989e6ec47b3d5a6700db308fb33",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "products": {
@@ -64,22 +65,22 @@
       "laser test styles.lsrk --json",
       "laser test replay.lsrk --json",
       "laser test seed.lsrk --json",
-      "laser build wasm.lsrk --target=wasm32 --release --lean -o test.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "laser build wasm.lsrk --target=wasm32 --release --lean -o test.wasm --wasm-ld-arg -zstack-size=1048576",
       "node oracle/wasm.mjs test.wasm <case-count>"
     ],
     "vectors": 158,
     "tests": {
       "ok": true,
-      "passed": 117,
+      "passed": 121,
       "failed": 0,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "elapsed_ms": 26285.286
+      "elapsed_ms": 26677.853
     },
-    "wasm_cases": 247,
+    "wasm_cases": 251,
     "targeted": [
       {
         "command": "laser test seed.lsrk --json",
@@ -101,7 +102,7 @@
       }
     ],
     "audit": {
-      "command": "kmutate <file> --root . --seed 1 --max <limits[file]> --jobs 2 --run <lane environment when available, then python3 -B oracle/mutate.py>",
+      "command": "kmutate <file> --root . --seed 1 --max <limits[file]> --jobs 2 --run 'python3 -B oracle/mutate.py'",
       "limits": {
         "products.lsrk": 40,
         "snapshot.lsrk": 6,
@@ -689,33 +690,33 @@
             "result": "refused"
           },
           {
-            "line": 36,
-            "was": "false",
-            "became": "true",
-            "result": "refused"
-          },
-          {
             "line": 53,
-            "was": "not la_tree_writable(m:, key:)",
+            "was": "not",
+            "became": "(removed)",
+            "result": "refused"
+          },
+          {
+            "line": 55,
+            "was": "not la_txn_reserve(t:, m:, log:, dirty:, rows: 1) or not la_txn_turn(edit t:, edit m:)",
             "became": "true",
             "result": "refused"
           },
           {
-            "line": 77,
-            "was": "a[i]!=b[i]",
+            "line": 79,
+            "was": "not la_txn_reserve(t:, m:, log:, dirty:, rows: 1) or not la_txn_turn(edit t:, edit m:)",
             "became": "true",
             "result": "refused"
           },
           {
-            "line": 91,
-            "was": "change!=0",
+            "line": 105,
+            "was": "true",
             "became": "false",
             "result": "refused"
           },
           {
-            "line": 94,
-            "was": "positioned and other",
-            "became": "false",
+            "line": 110,
+            "was": "or",
+            "became": "and",
             "result": "refused"
           }
         ],
@@ -1675,18 +1676,6 @@
         ],
         "control.lsrk": [
           {
-            "line": 14,
-            "was": "op==2 and capacity>64",
-            "became": "true",
-            "result": "refused"
-          },
-          {
-            "line": 34,
-            "was": "and",
-            "became": "or",
-            "result": "refused"
-          },
-          {
             "line": 36,
             "was": "saved",
             "became": "false",
@@ -1699,14 +1688,26 @@
             "result": "refused"
           },
           {
-            "line": 50,
-            "was": "or",
-            "became": "and",
+            "line": 39,
+            "was": "==",
+            "became": "!=",
             "result": "refused"
           },
           {
-            "line": 76,
-            "was": "not attached and accepted",
+            "line": 39,
+            "was": "tag==LA_TXN_ROOT",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 119,
+            "was": "standard",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 150,
+            "was": "children!=0",
             "became": "false",
             "result": "refused"
           }
@@ -1728,7 +1729,7 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "elapsed_ms": 17493.839
+      "elapsed_ms": 17010.841
     },
     "stock": {
       "command": "cargo test --locked --offline -p exact-layout --test style_forms -- --test-threads=1",
@@ -1737,6 +1738,15 @@
     "adapter": {
       "command": "cargo test --locked --offline -p exact-layout --test style_forms -- --test-threads=1",
       "passed": 7
+    },
+    "percentage": {
+      "command": "rustc oracle/percent.rs against exact-layout and txn_k, then percent",
+      "seed": "0x923d7a11",
+      "valid": 294518,
+      "exponent": 312764,
+      "number": 290259,
+      "precision": 102603,
+      "invalid_utf8_k_only": 128
     }
   },
   "rung3": {
@@ -1790,7 +1800,72 @@
       ],
       "products": {
         "command": "cargo build --offline --locked --release -p exact-layout --examples --message-format=json",
-        "paired_outputs": 5
+        "paired_outputs": 5,
+        "private_vectors": {
+          "command": "cargo test --offline --locked -p exact-layout --lib txn_runtime_observations -- --nocapture",
+          "rows": 20,
+          "errors": "cargo run --offline --locked -p exact-layout --example txn_errors",
+          "panics": 3
+        }
+      },
+      "skips": {
+        "fault": "return ContractViolation before the generated K call",
+        "refused": [
+          "la_lengths_parse",
+          "la_lengths_probe",
+          "la_tree_project_admission",
+          "la_txn_ask_immediate",
+          "la_txn_candidate",
+          "la_txn_capture",
+          "la_txn_changed",
+          "la_txn_changed_range",
+          "la_txn_chunk",
+          "la_txn_chunk_length",
+          "la_txn_close_request",
+          "la_txn_end_enter",
+          "la_txn_end_poll",
+          "la_txn_evict_program",
+          "la_txn_factory",
+          "la_txn_find_calc",
+          "la_txn_finish_frame",
+          "la_txn_fixed_frame",
+          "la_txn_frame_handoff",
+          "la_txn_inserted",
+          "la_txn_leaf_effect",
+          "la_txn_move_effects",
+          "la_txn_next_frame",
+          "la_txn_order_parent",
+          "la_txn_patch_request",
+          "la_txn_pop",
+          "la_txn_product_metrics",
+          "la_txn_product_program",
+          "la_txn_publication",
+          "la_txn_queue",
+          "la_txn_receipt_reserve",
+          "la_txn_release_record",
+          "la_txn_removal",
+          "la_txn_replace",
+          "la_txn_restore_epoch",
+          "la_txn_review_answer",
+          "la_txn_review_begin",
+          "la_txn_review_drop",
+          "la_txn_review_node",
+          "la_txn_review_poll",
+          "la_txn_review_status",
+          "la_txn_run_request",
+          "la_txn_seed_lookup",
+          "la_txn_skip_new",
+          "la_txn_style_targets",
+          "la_txn_suspend",
+          "la_txn_touch_effect",
+          "la_txn_turn_needed",
+          "la_txn_undo_program",
+          "la_txn_walk_charge",
+          "la_txn_wide",
+          "la_txn_wide_credit",
+          "la_txn_work_counts",
+          "la_txn_work_event"
+        ]
       }
     }
   }

@@ -53,6 +53,9 @@ record LaLineIntern:
 	other: u32
 	done: bool
 
+fn la_line_intern_hash_matches(hash, expected: LaLinesHash) -> bool:
+	return la_lines_hash_finish(hash)==la_lines_hash_finish(expected)
+
 fn la_line_intern_new(block: u32, hash: LaLinesHash) -> LaLineIntern:
 	return LaLineIntern(block:, hash: la_lines_hash_finish(hash), hashing: false, state: la_lines_hash_default(), bound: false, arena: 0, first: 0, candidate: LA_LINE_NONE, line: 0, field: 0, at: block+LA_LINE_META, other: 0, done: false)
 
@@ -171,8 +174,8 @@ fn la_interned_lines_poll(edit tree: Slice[u32], edit store: Slice[u32], edit jo
 	facets fuel
 	let pending=LaLinePoll(status: 0, id: 0)
 	if not la_line_intern_began_in(edit job:, arena:): return LaLinePoll(status: 3, id: 0)
-	if job.done or job.block==0: return LaLinePoll(status: 4, id: 0)
 	if not la_budget_charge(edit budget:, units: 1): return pending
+	if job.done or job.block==0: return LaLinePoll(status: 4, id: 0)
 	var left: u32=256
 	if not la_line_intern_hash(edit job:, store:, edit left:): return pending
 	if tree.len<5: return LaLinePoll(status: 5, id: 0)

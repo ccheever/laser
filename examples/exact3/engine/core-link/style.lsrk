@@ -1,0 +1,15 @@
+// Loan the kernel GridLine discriminant and its raw 16-bit number.
+// Named lines, named spans and zero ordinals have no static encoding.
+fn cl_line(tag, raw: u32) -> u32:
+	if tag==0: return 0
+	if raw==0 or raw>65535: return 0xffffffff
+	if tag==1: return 0x40000000|raw
+	if tag==2: return 0x80000000|raw
+	return 0xffffffff
+
+@export_abi
+pub fn cl_grid_placement(start, a, end, b: u32) -> u64:
+	let lo=cl_line(tag: start, raw: a)
+	let hi=cl_line(tag: end, raw: b)
+	if lo==0xffffffff or hi==0xffffffff: return 0xffffffffffffffff
+	return (as_u64(hi)<<32)|as_u64(lo)

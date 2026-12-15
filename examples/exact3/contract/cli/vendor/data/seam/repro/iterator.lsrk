@@ -1,0 +1,4 @@
+record SeamLines:
+	lines: Slice[Slice[u8]]
+fn seam_count(list: SeamLines) -> u32:
+	return list.lines.len

@@ -18,9 +18,6 @@ pub const DROP_BODY_TAGS:&[&str]=&{json.dumps(values("DROP").split())};
 pub const ALLOWED_PNG_CHUNKS:&[[u8;4]]=&[{','.join('*b'+json.dumps(x) for x in chunks)}];
 pub(crate) const CODES:&[&std::ffi::CStr]=&[{','.join('c'+json.dumps(x) for x in values("CODES").split())}];
 """)
-    original=(src/'ffi.rs').read_text()
-    jni=original[original.index('#[cfg(any(target_os = "android"'):]
     for p in here.glob('*.rs'): shutil.copyfile(p,src/p.name)
-    with (src/'ffi.rs').open('a') as f: f.write('\n'+jni)
     shutil.copyfile(work/"clipboard.rs",src/"kernel.rs")
     (crate/'build.rs').write_text('fn main(){println!("cargo:rustc-link-search=native={}","'+str(work)+'");println!("cargo:rustc-link-lib=static=clipboard");}')

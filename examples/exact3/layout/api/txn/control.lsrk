@@ -55,14 +55,14 @@ pub fn la_txn_release_record(tag: u64, observed,held: bool) -> u32:
 // parents invalidates both tails. All-ones denotes the end of the list.
 @export_abi
 pub fn la_txn_changed_range(old,index: u64, same: bool, edit range: Slice[u64]) -> bool:
-	if range.len<2: return false
+	if range.len<2 or (same and (old==LA_TXN_NONE or index==LA_TXN_NONE)): return false
 	range[0]=old
 	range[1]=LA_TXN_NONE
 	if not same: return true
 	var last=old
 	if index<old: range[0]=index
 	else: last=index
-	if last!=LA_TXN_NONE: range[1]=last+1
+	range[1]=last+1
 	return true
 
 // 1 invalidate destination and forget parent run, 2 retire old root,

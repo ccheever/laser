@@ -1,0 +1,44 @@
+{
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rung1": {
+    "library": {
+      "command": "laser build selection.lsrk --release --lean --static-lib libselection.a --emit-abi abi",
+      "approved": 25,
+      "residual": 12
+    },
+    "wasm_tests": {
+      "command": "laser build selection_wasm.lsrk --release --lean --target=wasm32 -o selection.wasm",
+      "approved": 525,
+      "residual": 12
+    }
+  },
+  "rung2": {
+    "commands": [
+      "cargo run --offline --locked -p exact-apple-tool --example at_selection",
+      "cmp actual.jsonl oracle/vectors.jsonl",
+      "laser test selection_test.lsrk",
+      "node ../oracle/wasm.js selection.wasm 50",
+      "laser test seed.lsrk"
+    ],
+    "vectors": 50,
+    "native": 50,
+    "wasm": 50,
+    "refused": {
+      "timer": 46,
+      "list": 28,
+      "reports": 1,
+      "submit": 2,
+      "input": 2,
+      "change": 2,
+      "edges": 2,
+      "field": 9,
+      "node": 28
+    }
+  },
+  "rung3": {
+    "claimed": false
+  }
+}

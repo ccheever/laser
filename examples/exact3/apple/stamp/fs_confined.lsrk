@@ -1,0 +1,56 @@
+// Unix component walk. Skip current-directory and redundant separators.
+// A successful result is the required length. Negative values are refusals.
+@export_abi
+pub fn ast_clean(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(s)!=as_u64(s.len): return -3
+	if s.len>0 and s[0]==47: return -1
+	var i: u32=0
+	var w=AstWriter(n: 0)
+	while i<s.len:
+		if s[i]==47:
+			i+=1
+			continue
+		let start=i
+		while i<s.len and s[i]!=47: i+=1
+		let part=s.tail(start).take(i-start)
+		if ast_eq(a: part,b: b".."): return -1
+		if ast_eq(a: part,b: b"."): continue
+		if w.n!=0: let _=ast_put(edit w:,edit dst:,s: b"/")
+		let _=ast_put(edit w:,edit dst:,s: part)
+	if w.n==0: return -2
+	return as_i64(w.n)
+
+@export_abi
+pub fn ast_component(kind: u32, link: bool) -> u32:
+	if kind==1: return 0
+	if kind!=0: return 2
+	if link: return 3
+	return 1
+
+@export_abi
+pub fn ast_read(link, regular: bool) -> u32:
+	if link: return 1
+	if not regular: return 2
+	return 0
+
+@export_abi
+pub fn ast_write(link, executable: bool) -> u32:
+	if link: return 0
+	if executable: return 493
+	return 420
+
+@export_abi
+pub fn ast_copy(name: Slice[u8], forbid, link, dir, file: bool) -> u32:
+	if forbid and ast_eq(a: name,b: b"_CodeSignature"): return 1
+	if link: return 2
+	if dir: return 3
+	if file: return 4
+	return 0
+
+@export_abi
+pub fn ast_sizes(sizes: Slice[u64]) -> u64:
+	facets fuel
+	var total: u64=0
+	for i in 0..<sizes.len: total+=sizes[i]
+	return total

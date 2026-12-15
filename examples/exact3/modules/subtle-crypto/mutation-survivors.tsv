@@ -5,3 +5,4 @@ ed.lsrk	105	span==0	false	A missing public span implies n=0. The fallback passes
 rsa.lsrk	5	>	>=	At end of input the next length check already rejects fewer than two bytes.
 rsa.lsrk	57	(i&31)==0	true	This recomputes the same mask for every byte within the block. The counter changes only at a multiple of 32.
 rsa.lsrk	90	m==0	false	A zero span makes sc_der expect an INTEGER at offset zero, which is the already checked SEQUENCE tag. The resulting zero end cannot equal the key length.
+p256.lsrk	79	key[0]!=2 and key[0]!=3 and key[0]!=5	false	sc_public repeats the tag check during decompression. Omitting the early rejection only costs a modular inverse for malformed keys.

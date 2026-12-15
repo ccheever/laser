@@ -20,6 +20,9 @@ fn cl_term_scope_row(m: Slice[u64], id: u32) -> u32:
 fn cl_term_owner(edit m: Slice[u64], p: Slice[u32], arm: u32) -> u32:
   let id=cl_term_parent(p:, parent: CL_TERM_NONE, arm:)
   let row=cl_term_scope_row(m:, id:)
+  if arm!=CL_TERM_NONE and m[row+2]==0:
+    m[21]=5
+    return 46
   let frame=as_u32(m[row])
   if frame!=0: m[22]+=m[frame+5]
   return row
@@ -165,6 +168,7 @@ fn cl_term_render(edit m: Slice[u64], p: Slice[u32], text: Slice[u8], code: Slic
     let at=cl_term_row(p:, table: 15, i: looks-j-1)
     let s=cl_term_scope_row(m:, id: p[at])
     let link=cl_term_alloc(edit m:, n: 2)
+    if m[21]!=0: return false
     m[link]=m[s+4]
     m[link+1]=as_u64(at+1)
     m[s+4]=as_u64(link)

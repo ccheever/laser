@@ -22,23 +22,23 @@ fn bounds() {
 use exact_svg_file::{xml::{Tokens,Event},Error};
 fn hex(s:&[u8])->String{s.iter().map(|b|format!("{b:02x}")).collect()}
 fn field(dst:&mut Vec<u8>,s:&str){
-    dst.extend((s.len() as u32).to_le_bytes());
+    dst.extend(u32::try_from(s.len()).unwrap().to_le_bytes());
     dst.extend(s.as_bytes());
 }
 fn tokenize(s:&str)->Result<Tokens,Error>{
     let answer=exact_svg_file::xml::tokenize(s);
     let mut v=vec![];
     match &answer{
-        Err(e)=>{v.push(255);v.extend((e.line as u32).to_le_bytes());field(&mut v,&e.message);}
+        Err(e)=>{v.push(255);v.extend(u32::try_from(e.line).unwrap().to_le_bytes());field(&mut v,&e.message);}
         Ok(t)=>{
             v.push(t.has_doctype as u8+2*t.has_cdata as u8);
             for ev in &t.events{
                 match ev{
                     Event::Start{name,attrs,empty,line}=>{
-                        v.push(1+*empty as u8);v.extend((*line as u32).to_le_bytes());field(&mut v,name);
+                        v.push(1+*empty as u8);v.extend(u32::try_from(*line).unwrap().to_le_bytes());field(&mut v,name);
                         for (key,value) in attrs{v.push(4);field(&mut v,key);field(&mut v,value);}
                     }
-                    Event::End{name,line}=>{v.push(3);v.extend((*line as u32).to_le_bytes());field(&mut v,name);}
+                    Event::End{name,line}=>{v.push(3);v.extend(u32::try_from(*line).unwrap().to_le_bytes());field(&mut v,name);}
                     Event::Text(text)=>{v.push(5);field(&mut v,text);}
                 }
             }
@@ -160,7 +160,7 @@ fn diagnostics() {
     use css::Limit::*;
     use exact_svg_file::parse;
     for (i, limit) in [Bytes, Rules, Declarations, Work, Nesting, Applied].iter().enumerate() {
-        message(i as u32+2, 0, "", "", "", &limit.to_string());
+        message(u32::try_from(i).unwrap()+2, 0, "", "", "", &limit.to_string());
     }
     for (code, tag) in [(256,"script"), (257,"animate"), (258,"image"),
                         (259,"foreignObject"), (260,"textPath"), (261,"font"), (262,"unknown")] {
@@ -179,7 +179,7 @@ fn diagnostics() {
         (29,"",format!("<svg>{}{}</svg>","<g>".repeat(257),"</g>".repeat(257))),
         (30,"",format!("<svg>{}</svg>", "<title/>".repeat(50000)))] {
         let err = parse(&source).unwrap_err();
-        message(code, err.line as u32, tag, "", "", &err.message);
+        message(code, u32::try_from(err.line).unwrap(), tag, "", "", &err.message);
     }
 }
 

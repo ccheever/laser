@@ -1,0 +1,10 @@
+// The private planner receives a failed argument reader. It must leave the
+// existing field error and all unpublished output slots untouched.
+@export_abi
+pub fn test_pt_guard_flick() -> bool:
+	var args: FixedArray[u64,64]=fixed_new()
+	args[0]=0x0f0c
+	args[17]=77
+	var t: FixedArray[u64,1]=fixed_new()
+	if pt_flick_args(t: t.as_slice(),text: b"",obj: 0,edit dst: args.as_mut_slice()): return false
+	return args[0]==0x0f0c and args[17]==77

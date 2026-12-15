@@ -8,6 +8,11 @@ fn cs_p_mutation(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: 
   let name_result=cs_p_ident(edit p:, tokens:, text:)
   if name_result.status!=CS_OK: return name_result
   let name=name_result.value
+  let name_mark=cs_decl_row(edit a:, ty: 0, tag: 0, n: 2)
+  if name_mark==CS_NONE: return cs_decl_full()
+  a[name_mark+3]=start
+  a[name_mark+4]=name
+  let link9=cs_decl_append(edit a:, head: 0+11, item: name_mark)
   let shape_result=cs_decl_shape_or_infer(edit p:, tokens:, text:, edit a:, replies:, start:)
   if shape_result.status!=CS_OK: return shape_result
   let shape=shape_result.value
@@ -34,7 +39,7 @@ fn cs_p_mutation(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: 
       if pair==CS_NONE: return cs_decl_full()
       a[pair+3]=resource
       a[pair+4]=resource
-      let link23=cs_decl_append(edit a:, head: root+6, item: pair)
+      let link26=cs_decl_append(edit a:, head: root+6, item: pair)
       if not cs_p_eat_punct(edit p:, tokens:, text:, word: b","): break
     if cs_p_peek_kind(p:, tokens:)==CS_T_IDENT and cs_decl_index(tokens:, text:, id: p.pos, table: CS_DECL_MUT)==CS_NONE:
       return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected-newline|separate refreshed resources with commas: `refreshes board, feed`", x: CS_NONE, y: CS_NONE)
@@ -44,6 +49,11 @@ fn cs_p_mutation(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: 
     let action_result=cs_p_ident(edit p:, tokens:, text:)
     if action_result.status!=CS_OK: return action_result
     let action=action_result.value
+    let action_mark=cs_decl_row(edit a:, ty: 0, tag: 0, n: 2)
+    if action_mark==CS_NONE: return cs_decl_full()
+    a[action_mark+3]=at
+    a[action_mark+4]=action
+    let link36=cs_decl_append(edit a:, head: 0+11, item: action_mark)
     let next_action=cs_decl_row(edit a:, ty: 0, tag: 0, n: 2)
     if next_action==CS_NONE: return cs_decl_full()
     a[next_action+3]=action
@@ -53,8 +63,8 @@ fn cs_p_mutation(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: 
     return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected-newline|mutations do not take an `else` fallback: only `resource` declares `else <placeholder>`; check `pending(m)` or `failure(m)` in the view instead", x: CS_NONE, y: CS_NONE)
   if cs_decl_index(tokens:, text:, id: p.pos, table: CS_DECL_MUT)!=CS_NONE:
     return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected-newline|`%x` is out of place: a mutation's clauses go `as shape T`, then `queue` or `parallel`, then `refreshes a, b`, then `then action`, each at most once", x: p.pos, y: CS_NONE)
-  let res38=cs_p_newline(edit p:, tokens:)
-  if res38.status!=CS_OK: return res38
+  let res44=cs_p_newline(edit p:, tokens:)
+  if res44.status!=CS_OK: return res44
   if cont.opened and cs_p_peek_kind(p:, tokens:)!=CS_T_EOF:
     if cs_p_peek_kind(p:, tokens:)!=CS_T_DEDENT:
       return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|a mutation's continued lines hold `queue` or `parallel`, `refreshes \xe2\x80\xa6` and `then \xe2\x80\xa6`, in that order; found %d", x: CS_NONE, y: CS_NONE)

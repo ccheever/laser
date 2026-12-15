@@ -1,5 +1,9 @@
 """Rebuild, compare with stock, replay committed inputs and check the adapter."""
 import hashlib
+import extra
+import delta
+from receipt import finish
+from adapter.receipt import bridge
 import json
 import os
 from pathlib import Path
@@ -23,7 +27,12 @@ def run(rung, *cmd, cwd=None):
     for value, name in [(laser,'laser'), (str(oracle),'oracle'), (str(output),'$work'),
                         (str(target),'$CARGO_TARGET_DIR')]:
         line = line.replace(value,name)
+    if Path.cwd()==output/'extra':
+        line='(cd extra && '+line+')'
     commands[str(rung)].append(line)
+    if cmd[0]=='rustc' and '-O' in cmd:
+        line=re.sub(r'(-Ldependency=\S+ )+', '[Cargo dependency paths] ',line)
+        commands[str(rung)][-1]=line
     p = sp.run(cmd, text=True, cwd=cwd, stdout=sp.PIPE)
     if p.returncode:
         print(p.stdout[-3000:])
@@ -32,6 +41,9 @@ def run(rung, *cmd, cwd=None):
 
 
 def pin():
+    if env.get('K_PIN'): return env['K_PIN']
+    if env.get('KPORT') and (Path(env['KPORT'])/'compiler-pin').exists():
+        return (Path(env['KPORT'])/'compiler-pin').read_text().strip()
     repo = Path(laser).resolve().parent
     head = sp.run(['git','-C',repo,'rev-parse','HEAD'],text=True,capture_output=True)
     if head.returncode==0:
@@ -39,8 +51,14 @@ def pin():
     return env.get('COMPILER_PIN') or (Path(env['KPORT'])/'compiler-pin').read_text().strip()
 
 
-def library():
+def library(full=True):
     files = [home / f for f in (home/'join').read_text().splitlines()]
+    core = Path(env.get("FRAMES_CORE",home.parent))
+    files[:0] = [core/f for f in ["types.lsrk","vendor/game/data/text.lsrk","reads/recorder.lsrk","looks/decisions.lsrk","looks/rows.lsrk","looks/transaction.lsrk"]]
+    if full:
+        files[2:2]=[core/f for f in extra.codec]
+    else:
+        assert files.pop()==home/'keys.lsrk'
     return '\n'.join(f.read_text() for f in files)
 
 
@@ -65,6 +83,27 @@ def harvest():
     paths=sorted({f'-Ldependency={Path(f).parent}' for row in built.splitlines() for f in json.loads(row).get('filenames',[])})
     release = target/'release'
     Path('order.rs').write_text((game/'core/tests/gather.rs').read_text()+'\n'+(oracle/'order.rs').read_text())
+    with Path('order.rs').open('a') as source:
+        source.write('\nmod world {\n'+(game/'core/tests/scopes_at_one_place.rs').read_text()+
+                     '\n'+(oracle/'world.rs').read_text()+'\n}\n')
+        shared=(game/'core/src/present/shared.rs').read_text().split('mod tests {',1)[1]
+        shared=shared.split('    fn holds<',1)[0].replace('use crate::*;', 'use exact_game_core::*;')
+        source.write('\nmod folds {\n'+shared+(oracle/'folds.rs').read_text()+'\n}\n')
+        source.write('\nmod outside {\n'+(game/'core/tests/present_fixes.rs').read_text()+
+                     '\n'+(oracle/'outside.rs').read_text()+'\n}\n')
+        tests=game/'core/src/tests'
+        machine=(tests/'present_machine.rs').read_text()
+        headless=machine[machine.index('fn entity('):machine.index('struct Scene<')]
+        headless+=machine[machine.index('struct Headless<'):machine.index('fn headless<')]
+        # The fixture's private store lookup has a public equivalent for this bounded trace.
+        assert headless.count('w.store.at(1)')==1
+        headless=headless.replace('w.store.at(1)',
+            '(0..=65).map(|generation|Entity{index:1,generation}).find(|e| w.alive(*e))')
+        turns=(tests/'scope_turns.rs').read_text()
+        turns=turns[turns.index('#[derive('):turns.index('fn refused(')]
+        for name,scene in [('headless',headless),('turns',turns)]:
+            source.write('\nmod '+name+' { use exact_game_core::*;\n'+scene+
+                         (oracle/(name+'.rs')).read_text()+'\n}\n')
     env.update(FRAME_ABI=str(output/'abi/frames.rs'),CARGO_PKG_NAME='exact-game-core')
     run(2,'rustc','--edition=2021','-O','-Coverflow-checks=yes','-Adead_code','--extern',
         f'exact_game_core={release}/libexact_game_core.rlib',*paths,
@@ -74,11 +113,51 @@ def harvest():
         print('Two overlapping ranges, 2000 repetitions\nround,rust_ns,k_ns')
         print(run(2,'/usr/bin/time','-f','peak_rss_kib=%M','./order','bench'))
         sys.exit()
+    delta.harvest(game,run,mode)
+    run(2,'rustc','--edition=2021','-O','-Coverflow-checks=yes','--extern',
+        f'exact_game_core={release}/libexact_game_core.rlib',*paths,
+        '-Lnative=.','-lstatic=frames',oracle/'generated.rs')
+    generated=run(2,'./generated')
+    Path('generated.log').write_text(generated)
+    print('key inputs, valid, refused:',generated.strip(),flush=True)
+    run(2,'rustc','--edition=2021','-O','--extern',f'exact_game_core={release}/libexact_game_core.rlib',
+        *paths,oracle/'keys.rs')
+    encoded=run(2,'./keys')
+    if mode=='harvest':
+        (oracle/'keys.txt').write_text(encoded)
+    assert encoded and encoded==(oracle/'keys.txt').read_text()
     rows = run(2,'./order')
+    for name in ['world','fold','outside','headless','turns']:
+        trace=''.join(x[len(name)+1:] for x in rows.splitlines(True) if x.startswith(name+' '))
+        if mode=='harvest':
+            (oracle/(name+'.txt')).write_text(trace)
+        assert trace and trace==(oracle/(name+'.txt')).read_text()
+    rows = ''.join(x for x in rows.splitlines(True) if x.startswith('['))
     Path('order.txt').write_text(rows)
     if mode=='harvest':
         (oracle/'order.txt').write_text(rows)
     assert rows==(oracle/'order.txt').read_text()
+
+
+def fold_tests():
+    tests=[(oracle/'shared.lsrk').read_text()]
+    prior=0
+    for i,line in enumerate((oracle/'fold.txt').read_text().splitlines()):
+        n,first,second,ran,added,changed,kept,total=map(int,line.split())
+        if i%4==0: prior=0
+        tests += [f'pub fn test_gc_frames_fold_{i}() -> bool:',
+                  f'\treturn gc_frames_test_folds(n: {n}, first: {first}, second: {second}, prior: {prior}, ran: {ran}, added: {added}, changed: {changed}, kept: {kept}, sum: {total})']
+        prior=first
+    return tests
+
+
+def fold_replay():
+    core=Path(env.get('FRAMES_CORE',home.parent))
+    fixture=(oracle/'replay.lsrk').read_text()
+    parts=[(core/'reads/recorder.lsrk').read_text(),(home/'shared.lsrk').read_text(),
+           fixture[fixture.index('pub fn test_gc_frames_shared'):fixture.index('pub fn test_gc_frames_boundaries')],
+           fixture[fixture.index('fn gc_frames_test_folds'):fixture.index('fn gc_frames_outside_step')]]
+    return check_cases('\n'.join(parts+fold_tests())+'\n')
 
 
 def replay():
@@ -100,15 +179,40 @@ def replay():
             body.extend(f'\tif ids[{j}]!={x}: return false' for j,x in enumerate(dst))
         body.append('\treturn '+('result.comparisons==0' if src==sorted(src) else 'result.comparisons>0'))
         tests.extend(body)
-    Path('tests.lsrk').write_text(library()+'\n'+'\n'.join(tests)+'\n')
+    trace = (oracle/'world.txt').read_text().splitlines()
+    payload = ''.join('\\x%02x'%int(x) for line in trace for x in line.split())
+    tests.append((oracle/'replay.lsrk').read_text().replace('WORLD_DATA',payload))
+    tests.extend(fold_tests())
+    rows=(oracle/'outside.txt').read_text().splitlines()
+    assert len(rows)==28
+    for i in range(7):
+        payload=''.join('\\x%02x'%int(x) for line in rows[i*4:i*4+4] for x in line.split())
+        tests += [f'pub fn test_gc_frames_outside_{i}() -> bool:',
+                  f'\treturn gc_frames_test_outside(b"{payload}")']
+    return check_cases(library(False)+'\n'+'\n'.join(tests)+'\n')
+
+
+def check_cases(body):
+    Path('tests.lsrk').write_text(body)
     log=run(2,laser,'test','tests.lsrk')
     Path('tests.log').write_text(log)
     n,m=map(int,re.search(r'(\d+)/(\d+) passed',log).groups())
-    assert n==m and n>=30
+    assert n==m==Path('tests.lsrk').read_text().count('pub fn test_gc_frames_') and n>0
     print(n,'three-arm tests passed',flush=True)
+    if mode not in ('replay','extra','folds'):
+        src=Path('tests.lsrk').read_text()
+        Path('wasm.lsrk').write_text(src.replace('pub fn test_gc_', '@export_abi\npub fn test_gc_'))
+        run(2,laser,'build','wasm.lsrk','--target=wasm32','--release','--lean','-o','tests.wasm')
+        print(run(2,'node',oracle/'wasm.mjs',str(n)))
     return n
 
 
+if mode=='folds':
+    fold_replay()
+    sys.exit()
+if mode=='extra':
+    check_cases(library()+'\n'+extra.cases()+'\n'+delta.cases()+'\n')
+    sys.exit()
 if mode=='replay':
     replay()
     sys.exit()
@@ -118,11 +222,30 @@ if mode=='build':
     sys.exit()
 harvest()
 n=replay()
+(output/'extra').mkdir()
+os.chdir(output/'extra')
+more=check_cases(library()+'\n'+extra.cases()+'\n'+delta.cases()+'\n')
+os.chdir(output)
 result = dict(compiler_pin=compiler,exact3_pin=env.get('EXACT3_PIN') or
               (Path(env['KPORT'])/'exact3-pin').read_text().strip(), host=platform.platform(),
               rustc=run(1,'rustc','--version').strip(),
               library_sha256=hashlib.sha256(library().encode()).hexdigest(),
               rungs={'1':dict(**stats, commands=commands['1']),
-                     '2':dict(tests=n,commands=commands['2'])})
+                     '2':dict(tests=n+more,main=n,additional=more,commands=commands['2'])})
+integrated=output/'bridge'
+integrated.mkdir()
+(integrated/'frames.lsrk').write_text(bridge())
+run(3,laser,'build','frames.lsrk','--release','--lean','--target=native64',
+    '--emit-abi','abi','--static-lib','libframes.a',cwd=integrated)
+# Two Cargo jobs and one mutation replay at a time.
+sp.run(['python3','-B',oracle/'mutate.py','extra'],cwd=output/'extra',check=True)
+with sp.Popen(['python3','-B',oracle/'mutate.py']) as faults:
+    print(run(3,'bash',oracle/'adapter/check.sh',cwd=integrated),flush=True)
+    print(run(3,'python3','-B',oracle/'adapter/timings.py',cwd=integrated),flush=True)
+    if faults.wait():
+        raise sp.CalledProcessError(faults.returncode, faults.args)
+finish(result,output,integrated)
 assert compiler==pin()
+if env.get('KPORT') and (Path(env['KPORT'])/'compiler-pin').exists():
+    assert compiler==(Path(env['KPORT'])/'compiler-pin').read_text().strip()
 (home/'evidence.json').write_text(json.dumps(result,indent=2)+'\n')

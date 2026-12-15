@@ -1,4 +1,4 @@
-use crate::{err, LowerError};
+use crate::{LowerError, err};
 use contract_syntax::{Expr, Span};
 
 pub(crate) fn css_number(number: &str) -> bool {

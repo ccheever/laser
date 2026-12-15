@@ -1,7 +1,7 @@
 """Generate K test entries. Keep related requests in a single stateful invocation."""
 from index import s,rows
 from pathlib import Path
-import os,json,hashlib
+import os,json,hashlib,sys
 from collections import Counter
 
 def join(parts):
@@ -23,7 +23,7 @@ counts=Counter()
 seen=set()
 groups=[]
 stream=bytearray()
-for op,data in rows():
+for op,data in ([] if "k" in sys.argv else rows()):
     if op>32 or data in seen or len(data)>8192:continue
     seen.add(data)
     if len(stream)+len(data)>8192 and stream:

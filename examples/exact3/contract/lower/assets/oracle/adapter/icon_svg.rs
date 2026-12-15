@@ -35,7 +35,7 @@ pub(crate) fn read(text: &str) -> Result<Svg, String> {
                     even_odd: m[2] != 0,
                     not_template: (m[3] != 0).then(|| field(why, 3)),
                     fix: field(fix, 4),
-                })
+                });
             }
             _ => unreachable!(),
         }

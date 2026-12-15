@@ -1,0 +1,14 @@
+@export_abi
+pub fn test_eo_snapshot() -> bool:
+	var ids: FixedArray[u32, 6]=fixed_new()
+	ids[0]=3
+	ids[1]=4
+	ids[2]=3
+	ids[3]=5
+	ids[4]=1
+	ids[5]=4
+	if eo_override(ids: ids.as_slice(), slot: 3)!=0 or eo_override(ids: ids.as_slice(), slot: 5)!=3: return false
+	if eo_override(ids: ids.as_slice(), slot: 0)!=6: return false
+	if eo_argument(pairs: ids.as_slice(), offset: 1, size: 4)!=2: return false
+	if eo_argument(pairs: ids.as_slice(), offset: 3, size: 5)!=1: return false
+	return eo_argument(pairs: ids.as_slice(), offset: 1, size: 5)==3

@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+visibility.lsrk	33	1	false	true	refused	35	var hidden=false
+visibility.lsrk	44	1	and	or	refused	19	if key<CP_SITES_STYLE and key!=0 and key!=3 and key!=11: return false
+visibility.lsrk	45	1	and	or	refused	17	return hidden and text

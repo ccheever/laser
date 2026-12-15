@@ -105,6 +105,7 @@ fn cl_term_derives(edit m: Slice[u64], p: Slice[u32], text: Slice[u8], code: Sli
     if (p[row+2]!=CL_TERM_NONE)!=owned: continue
     let _=cl_term_visit(edit m:, kind: 1, id: as_u64(i))
     let scope=cl_term_owner(edit m:, p:, arm: p[row+2])
+    if m[21]!=0: return false
     var value: u32=0
     var steps: u32=0
     var frame=as_u32(m[scope])
@@ -119,6 +120,10 @@ fn cl_term_derives(edit m: Slice[u64], p: Slice[u32], text: Slice[u8], code: Sli
         let _=cl_term_visit(edit m:, kind: 6, id: as_u64(arg))
         var s=cl_term_scope_row(m:, id: p[u+1])
         if p[u+1]==CL_TERM_NONE: s=cl_term_owner(edit m:, p:, arm: p[u+2])
+        else if m[s+2]==0:
+          m[21]=5
+          return false
+        if m[21]!=0: return false
         let at=cl_term_row(p:, table: 5, i: arg)
         let r=cl_term_evaluate(edit m:, p:, text:, code:, at:, scope: cl_term_scope(as_u32(m[s])))
         if value==0: value=r.value
@@ -224,6 +229,7 @@ fn cl_term_states(edit m: Slice[u64], p: Slice[u32], text: Slice[u8], code: Slic
   for i in 0..<n:
     let row=cl_term_row(p:, table: 10, i:)
     let owner=cl_term_owner(edit m:, p:, arm: p[row+4])
+    if m[21]!=0: return false
     let _=cl_term_visit(edit m:, kind: 11, id: as_u64(i))
     let r=cl_term_evaluate(edit m:, p:, text:, code:, at: row+2, scope: cl_term_scope(as_u32(m[owner])))
     if m[21]!=0: return false

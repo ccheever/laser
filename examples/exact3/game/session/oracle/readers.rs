@@ -37,7 +37,7 @@ pub fn capture(w: &mut impl Write) {
         for reader in [&r, &t, &foreign] {
             let (lost, n) = q
                 .unread(reader)
-                .map_or((0, u32::MAX), |u| (u.lost, u.entries.len() as u32));
+                .map_or((0, u32::MAX), |u| (u.lost, u32::try_from(u.entries.len()).unwrap()));
             write!(w, " {lost} {n}").unwrap();
         }
         q.read(&r);

@@ -21,3 +21,10 @@ pub fn test_wf_upload_only() -> bool:
 	if wf_hex_fits(n: 2147483648, capacity: 4294967295): return false
 	if wf_case(g: 0, kind: 2, k: 4096, edit dst: dst.as_mut_slice())!=56: return false
 	return wf_case(g: 0, kind: 3, k: 4, edit dst: dst.as_mut_slice())==64
+
+pub fn test_wf_wrapped_slot() -> bool:
+	var dst: FixedArray[u8, 4672]=fixed_new()
+	if wf_scene_wrapping(g: 0, surface: 0, width: 0, height: 0, slot: 268435456, edit dst: dst.as_mut_slice())!=4672: return false
+	if dst.as_slice().read_u32_le(20)!=1073741824: return false
+	if wf_scene_wrapping(g: 0, surface: 0, width: 0, height: 0, slot: 42949673, edit dst: dst.as_mut_slice())!=4672: return false
+	return dst.as_slice().read_u32_le(20)==4
