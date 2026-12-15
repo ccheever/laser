@@ -62,7 +62,7 @@ def harness(log=None):
     imports=['exact_plan','exact_core_plan','exact_core_eval','exact_core']
     args=[f'--extern={name}={libs[name]}' for name in imports]+['-Ldependency='+p for p in sorted(paths)]
     if sys.argv[1:]==['bench']:
-        run(0,'rustc','--edition=2021','--cfg','test','--cfg','bench','-Cpanic=abort','-O','-Adead_code',*args,root/'oracle/main.rs','-Lnative=abi','-lstatic=cpbc','-o','bench')
+        run(0,'rustc','--edition=2021','--cfg','test','--cfg','bench','-Cpanic=abort','-Clto=thin','-O','-Adead_code',*args,root/'oracle/main.rs','-Lnative=abi','-lstatic=cpbc','-o','bench')
         proc=subprocess.Popen(['./bench'],cwd=work)
         _,status,usage=os.wait4(proc.pid,0)
         proc.returncode=os.waitstatus_to_exitcode(status)

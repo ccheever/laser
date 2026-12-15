@@ -30,3 +30,19 @@ the cost of repeated decoding on a deep branch. The limit remains 32.
 The caller supplies transient backing. The domain owns publication of
 the ordered value prefix and discards the entire branch on failure.
 Slot writers retain their already observed prefix.
+
+## Queries and dependency order
+
+The local dependency queue follows exact-core demand/bindings.rs,
+whose DependencyOrder has no provider in the merged core K work. It
+records one edge per read, in order, and keeps FIFO readiness and join
+tracking separate. Resource surface reads use a LIFO walk with derive
+bits, two resource flags and an ordered unique UTF-8 result. Host and
+runner name classification uses plan/semantics/sources.lsrk unchanged.
+The new query ABI returns one body per predicate call batch. Rust
+makes the external calls. The fixed command predicates execute in K.
+
+The optimized driver first failed with "panic strategy abort ... incompatible"
+and then "could not parse bitcode object file" (LLVM 23 versus Apple 21).
+Matching the release profile with -Cpanic=abort and using rustc thin LTO
+fixed linking. wait4 records the child peak RSS without the compiler.

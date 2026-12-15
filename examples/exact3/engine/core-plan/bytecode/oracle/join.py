@@ -15,5 +15,5 @@ def join():
         project('vendor/plan/types.lsrk','PLAN_NONE PlanCode')+
         project('vendor/plan/unsettled.lsrk','plan_unsettled_body plan_code_derive plan_code_alias plan_code_next_alias plan_read_code')+
         project('vendor/plan/sources.lsrk','PLAN_RUNNER_OWNED_SOURCES plan_semantics_words plan_is_account_source plan_runner_owned_source plan_host_owned_source')+
-        ''.join(Path(name+'.lsrk').read_text()+'\n' for name in 'scan flow tables clipboard branch domains choices'.split()))
+        ''.join(Path(name+'.lsrk').read_text()+'\n' for name in 'scan flow tables clipboard branch domains choices queries orders dispatch'.split()))
 if __name__=='__main__': print(join())

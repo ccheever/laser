@@ -1,0 +1,56 @@
+// Loan operation numbers are shared with oracle/adapter/code.rs. The
+// status carries success/true (0), domain refusal/false (1), malformed
+// descriptor (2), or a request for larger uncommitted loans (3).
+fn cp_bytecode_status(ok: bool) -> u32:
+	if ok: return 0
+	return 1
+
+@export_abi
+pub fn cp_bytecode(p: Slice[u32], text, pool: Slice[u8], op, flags, arg: u32, edit w: Slice[u32], edit dst: Slice[u64]) -> u32:
+	facets fuel
+	if not cp_bytecode_valid(p:, text:, pool:): return 2
+	if w.len<p.len or dst.len<5 or dst.len<p.len: return 3
+	dst[0]=0
+	if op==0: return cp_bytecode_status(cp_native_action_entries(p:, edit w:, edit dst:))
+	if op==1: return cp_bytecode_status(cp_clipboard_module(p:, text:, row: 45))
+	if op==2:
+		let name=text.tail(p[56])
+		return cp_bytecode_status(cp_clipboard_command(p:, text:, name: name.take(p[57]), packages: true))
+	if op==3: return cp_bytecode_status(cp_clipboard_writer_required(p:, text:, pool:, packages: true, edit w:, edit dst:))
+	if op==4:
+		if flags>7 or arg>2: return 2
+		return cp_bytecode_status(cp_admit_clipboard(p:, text:, pool:, flags:, cache: arg, edit w:, edit dst:))
+	if op>=5 and op<=7: return cp_orders(p:, pool:, mode: op-5, flags:, edit w:, edit dst:)
+	if op==8 or op==9:
+		let mask=cp_bytecode_displays(p:, text:, pool:, optional: op==8, edit w:, edit dst:)
+		dst[0]=1
+		dst[1]=as_u64(mask)
+		return 0
+	let b: u32=40
+	if op>=10 and op<=21:
+		if p[b]>1 or p[b+4]>1 or not cp_bytecode_span(start: p[42], count: p[43], size: pool.len): return 2
+	if op==10: return cp_bytecode_status(cp_binding_literal_value(p:, pool:, expr: b+2, edit dst:))
+	if op==11: return cp_bytecode_status(cp_binding_closed_values(p:, text:, pool:, b:, edit w:, edit dst:))
+	if op==12: return cp_bytecode_status(cp_binding_values(p:, text:, pool:, b:, flags:, identical: (arg&1)!=0, strict: (arg&2)!=0, numbers: false, edit w:, edit dst:))
+	if op==13: return cp_bytecode_status(cp_literal_numbers(p:, text:, pool:, b:, edit w:, edit dst:))
+	if op==14: return cp_bytecode_status(cp_word_domain(p:, text:, pool:, b:, policy: arg, edit w:, edit dst:))
+	if op==15: return cp_bytecode_status(cp_active_press_cue(p:, text:, pool:, b:, edit w:, edit dst:))
+	if op==16: return cp_bytecode_status(cp_has_press_action(p))
+	if op==17: return cp_bytecode_status(cp_local_display_guard(p:, text:, pool:, b:, optional: arg!=0, edit dst:))
+	if op==18:
+		let expr=cp_value_expr(p:, pool:, b:)
+		if expr==CP_BC_NONE: return 1
+		return cp_bytecode_status(cp_bytecode_value(edit dst:, tag: as_u64(p[expr]), bits: as_u64(p[expr+1])))
+	if op==19: return cp_bytecode_status(cp_offset_values(p:, text:, pool:, b:, terminal: arg!=0, edit w:, edit dst:))
+	if op==20: return cp_bytecode_status(cp_string_choice(p:, text:, pool:, b:, edit dst:))
+	if op==21: return cp_bytecode_status(cp_bytecode_branch(p:, text:, pool:, b:, expr: b+2, flags:, initial: arg, edit seen: w, edit dst:))
+	if op==22:
+		if arg>=(p[3]-p[2])/6: return 2
+		return cp_bytecode_status(cp_external_slot(p:, text:, slot: arg))
+	if op==23 and flags<=4: return cp_bytecode_status(cp_any_command(p:, text:, pool:, kind: flags, cursor: arg, edit dst:))
+	if op==24: return cp_bytecode_status(cp_needs_dialogs(p:, text:, pool:, edit w:, edit dst:))
+	if op==25: return cp_bytecode_status(cp_back_guards_required(p:, pool:))
+	if op==26: return cp_bytecode_status(cp_app_source_names(p:, text:, first: arg!=0, edit dst:))
+	if op==27: return cp_bytecode_status(cp_never_wakes(p:, text:, pool:, edit dst:))
+	if op==28: return cp_bytecode_status(cp_surface_resource_reads(p:, text:, pool:, edit w:, edit dst:))
+	return 2
