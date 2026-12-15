@@ -1,7 +1,7 @@
 file	line	class	was	became	result	seconds	source
 indexed_run.lsrk	2	1	frames>65535	false	refused	1	if frames>65535: return 65535
 indexed_run.lsrk	2	1	>	>=	SURVIVED	1	if frames>65535: return 65535
-indexed_run.lsrk	2	1	frames>65535	true	refused	10	if frames>65535: return 65535
+indexed_run.lsrk	2	1	frames>65535	true	refused	9	if frames>65535: return 65535
 indexed_run.lsrk	6	1	characters>64	true	refused	1	if characters>64: return 64
 indexed_run.lsrk	6	1	characters>64	false	refused	1	if characters>64: return 64
 indexed_run.lsrk	6	1	>	>=	SURVIVED	1	if characters>64: return 64

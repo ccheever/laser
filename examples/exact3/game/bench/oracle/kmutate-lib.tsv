@@ -32,9 +32,9 @@ lib.lsrk	30	1	timer.remaining==0	false	refused	1	if timer.remaining==0: return t
 lib.lsrk	30	1	timer.remaining==0	true	refused	1	if timer.remaining==0: return timer
 lib.lsrk	30	1	==	!=	refused	1	if timer.remaining==0: return timer
 lib.lsrk	30	3	0	1	refused	1	if timer.remaining==0: return timer
-lib.lsrk	32	1	ns<best	false	refused	1	if ns<best: best=ns
-lib.lsrk	32	1	ns<best	true	refused	1	if ns<best: best=ns
-lib.lsrk	32	1	<	<=	SURVIVED	1	if ns<best: best=ns
+lib.lsrk	32	1	ns<=best	false	refused	1	if ns<=best: best=ns
+lib.lsrk	32	1	ns<=best	true	refused	1	if ns<=best: best=ns
+lib.lsrk	32	1	<=	<	refused	1	if ns<=best: best=ns
 lib.lsrk	33	2	-	+	refused	1	return GbTimer(remaining: timer.remaining-1, best:)
 lib.lsrk	33	3	1	2	refused	1	return GbTimer(remaining: timer.remaining-1, best:)
 lib.lsrk	33	3	1	0	refused	1	return GbTimer(remaining: timer.remaining-1, best:)

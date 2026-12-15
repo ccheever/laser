@@ -51,3 +51,7 @@ for name in [package,*dependents]:
         record["output"]=re.sub(r"\(\d{6,}\) panicked","(thread) panicked",record["output"])
     evidence["adapter"][name]=record
     print(name,record,flush=True)
+rotation=next(row for row in vectors.splitlines() if row.startswith("rotations "))
+(src/"audit_rotations.bin").write_bytes(bytes.fromhex(rotation.split()[2]))
+(src/"audit_rotations.rs").write_text((here/"oracle/rotations.rs").read_text().replace("use exact_game_clips::","use crate::"))
+exec((here/"oracle/adapter/bypass.py").read_text())
