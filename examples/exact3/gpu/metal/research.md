@@ -249,11 +249,11 @@ against its providers' blob IDs.
 | ticks | 41 | 38 | 3 |
 | duration | 126 | 115 | 11 |
 | feedback | 210 | 209 | 1 |
-| memory | 136 | 136 | 0 |
+| memory | 162 | 162 | 0 |
 | counter | 18 | 18 | 0 |
 | probe | 29 | 27 | 2 |
 | sampling | 179 | 176 | 3 |
-| Total | 739 | 719 | 20 |
+| Total | 765 | 745 | 20 |
 
 ## Shared declarations on compiler update 3
 

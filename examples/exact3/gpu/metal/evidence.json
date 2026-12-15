@@ -3,7 +3,17 @@
     "groups": 11,
     "files": 62,
     "physical_lines": 25119,
-    "lead_files": 6
+    "lead_files": 6,
+    "coverage": {
+      "reports": {
+        "files": 6,
+        "physical_lines": 1351
+      },
+      "native": {
+        "files": 9,
+        "physical_lines": 2297
+      }
+    }
   },
   "joined": {
     "order": [
@@ -25,8 +35,8 @@
       "native_host",
       "native_draw"
     ],
-    "approved": 92,
-    "residual": 154,
+    "approved": 93,
+    "residual": 156,
     "schema": {
       "records": 50,
       "fields": 261,
@@ -48,6 +58,86 @@
   "group_checks": {
     "native": {
       "exit": 0,
+      "rung1": {
+        "native_limits": {
+          "approved": 5,
+          "residual": 15
+        },
+        "native_encoding": {
+          "approved": 0,
+          "residual": 0
+        },
+        "native_errors": {
+          "approved": 1,
+          "residual": 9
+        },
+        "native_present": {
+          "approved": 0,
+          "residual": 0
+        },
+        "native_host": {
+          "approved": 6,
+          "residual": 9
+        },
+        "native_draw": {
+          "approved": 1,
+          "residual": 13
+        }
+      },
+      "rung2": {
+        "vectors": {
+          "span": 103,
+          "row": 72,
+          "scratch": 90,
+          "inline": 6,
+          "encoder": 192,
+          "error": 276,
+          "handler": 4,
+          "presented": 8,
+          "session": 16,
+          "message": 10,
+          "background": 14,
+          "build": 32,
+          "claim": 27,
+          "draw": 133,
+          "clamped": 4,
+          "texture": 128,
+          "clamp": 5
+        },
+        "refused": {
+          "draw: instances!=0 -> instances==0": 10,
+          "draw: if wide: stride=4 -> if wide: stride=2": 5,
+          "draw: if attach or multi -> if attach": 8,
+          "draw: return stage+5 -> return stage+4": 1,
+          "host: current==expected -> current!=expected": 4,
+          "host: if not metal: return 0 -> if not metal: return 1": 2,
+          "host: if count<2 -> if count<=2": 1,
+          "host: output[end+i] -> output[end-i]": 1,
+          "present: if record: return 2 -> if record: return 1": 1,
+          "present: status==completed -> status!=completed": 2,
+          "present: bits|3 -> bits|1": 2,
+          "errors: answer>=512 -> answer>512": 1,
+          "errors: depth==8 -> depth==7": 4,
+          "errors: stack[depth+1]=7 -> stack[depth+1]=6": 20,
+          "encoding: if state==3: return 5 -> if state==4: return 5": 16,
+          "encoding: if state==7: return 6 -> if state==8: return 6": 16,
+          "encoding: if event==1: return 4 -> if event==1: return 3": 8,
+          "limits: start<=capacity -> start<capacity": 1,
+          "limits: bytes<=4096 -> bytes<4096": 1,
+          "limits: slot<8 -> slot<=8": 1,
+          "limits: height>capacity/pitch -> height>=capacity/pitch": 2,
+          "limits: job[0]+job[1] -> job[0]+job[2]": 6,
+          "limits: if bytes>limit -> if bytes>=limit": 6,
+          "limits: if not present: return 3 -> if present: return 3": 8
+        },
+        "passed": 99,
+        "failed": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
       "evidence_sha256": "325674d050b21f198a8d68befcd465c8a8fe35266a7c61c84d106c4006013d3e"
     }
   },
@@ -60,10 +150,6 @@
     "arm64"
   ],
   "commands": [
-    {
-      "command": "cd $GM_WORK/groups/native && bash ./check.sh",
-      "exit": 0
-    },
     {
       "command": "$LASER build $GM_WORK/sampling.lsrk --release --lean --emit-abi $GM_WORK/abi --static-lib $GM_WORK/libgm_sampling.a",
       "exit": 0
@@ -82,6 +168,10 @@
     },
     {
       "command": "$LASER build $GM_WORK/probe.lsrk --release --lean --emit-abi $GM_WORK/abi --static-lib $GM_WORK/libgm_probe.a",
+      "exit": 0
+    },
+    {
+      "command": "cd $GM_WORK/groups/native && bash ./check.sh",
       "exit": 0
     },
     {
@@ -263,8 +353,8 @@
       "residual": 47
     },
     "memory": {
-      "approved": 6,
-      "residual": 15
+      "approved": 7,
+      "residual": 17
     },
     "counter": {
       "approved": 2,
@@ -320,7 +410,7 @@
       "sampling: if not first_page or -> if first_page or": 11,
       "sampling: (words<<32)|1 -> (words<<32)|0": 1,
       "memory: totals[2]+bytes -> totals[2]-%bytes": 39,
-      "memory: kind==0 or kind==1 -> kind==0 or kind==2": 38,
+      "memory: if source==10: totals -> if source==11: totals": 39,
       "duration: remainder>half -> remainder>=half": 2,
       "feedback: row.answer!=3 -> row.answer==3": 15,
       "feedback: row.committed=1 -> row.committed=0": 18,

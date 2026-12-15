@@ -129,6 +129,7 @@ belong to reports. The protocols are exercised on macOS arm64 only.
 | draw | 81 | 81 | 0 |
 | Total | 559 | 557 | 2 |
 
+[Raw outcomes](oracle/mutations.tsv) include every seeded change.
 For a sweep start in this group and set GM_NATIVE_FOCUS as in the
 README. Use a separate scratch target for each sweep. With the compiler
 environment loaded the command is
