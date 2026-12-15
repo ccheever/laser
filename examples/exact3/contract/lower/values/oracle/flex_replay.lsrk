@@ -40,4 +40,3 @@ fn cl_values_test_number(bits: u64, whole: bool, width, msg: Slice[u8], neg: u64
   let n=cl_values_split_width(kind: 4, bits:, edit dst: dst.as_mut_slice())
   if n!=width.len or not cl_same(a: dst.as_slice().take(n), b: width): return false
   return cl_values_test_glass_leaf(kind: 4, arg: bits, text: b"", bits: 0, msg:)
-

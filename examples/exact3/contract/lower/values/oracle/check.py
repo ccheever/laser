@@ -72,6 +72,7 @@ def prepare():
     return raw
 
 def lit(raw):
+    if raw=="-": return 'b""'
     return 'b"'+''.join(chr(b) if 32<=b<127 and b not in (34,92) else f'\\x{b:02x}' for b in bytes.fromhex(raw))+'"'
 
 def tests(raw):
@@ -211,37 +212,37 @@ if __name__=='__main__':
     run('wasm',laser,'build','suite.lsrk','--target=wasm32','--release','--lean',
         *[a for name in names for a in ('--wasm-export','laser_'+name)])
     print(run('wasm_tests','node',here/'wasm.js',str(n)))
-    seeds=[
-        ('guard','if row==174:', 'if row==175:'),
-        ('field','if allowed or first==0:', 'if allowed and first==0:'),
-        ('describe','if code==39: return cl_put','if code==40: return cl_put'),
-        ('grid','let take_it=replies[p]==1','let take_it=replies[p]==0'),
-        ('admit','if prop==45 and ty==4:', 'if prop==45 and ty==3:'),
-        ('flex','if num==3: return cl_values_edit', 'if num==4: return cl_values_edit'),
-        ('number','if exp>=1086', 'if exp>=1085'),
-        ('arms','if rows[binding*5]==4: resolved=true','if true: resolved=true'),
-        ('position','if a>b or b>text.len or count>(rows.len-p)/3:', 'if a>b or b>text.len and count>(rows.len-p)/3:'),
-        ('box','if row<=last:', 'if row<last:'),
-        ('role','if kind==5: return 0','if kind==4: return 0'),
-        ('edit','>=4.0:', '>=3.0:'),
-        ('height','if px==2:', 'if px==0:'),
-        ('style','if id==253: return 6','if id==253: return 7'),
-        ('position','if reason==2:', 'if reason==3:'),
-        ('overflow','if own==1: return CL_VALUES_AUTO','if own==1: return CL_VALUES_HIDDEN'),
-        ('arms','if kind==3 and reply==2','if kind==3 and reply==1'),
-        ('prop','if ty==2: return 15','if ty==2: return 16'),
-        ('metric','if not written or kind','if written or kind'),
-        ('target','if c<48 or c>57','if c<=48 or c>57')]
-    for i,(key,old,new) in enumerate(seeds):
-        impl=code[code.index("// HTML target names"): ]
-        assert impl.count(old)==1,old
-        Path('fault.lsrk').write_text(focus(code[:-len(impl)]+impl.replace(old,new)+replay({key:groups[key]})))
-        refused=run('fault'+str(i),laser,'test','fault.lsrk',refuse=True)
-        assert 'FAIL test_cl_values_' in refused,refused[:500]
     # One mutation job runs alongside the two-job Cargo overlay. The
     # mutation driver only reads the pinned inputs and uses private copies.
     with ThreadPoolExecutor(max_workers=1) as pool:
         sweep=pool.submit(mutations,src,work)
+        seeds=[
+            ('guard','if row==174:', 'if row==175:'),
+            ('field','if allowed or first==0:', 'if allowed and first==0:'),
+            ('describe','if code==39: return cl_put','if code==40: return cl_put'),
+            ('grid','let take_it=replies[p]==1','let take_it=replies[p]==0'),
+            ('admit','if prop==45 and ty==4:', 'if prop==45 and ty==3:'),
+            ('flex','if num==3: return cl_values_edit', 'if num==4: return cl_values_edit'),
+            ('number','if exp>=1086', 'if exp>=1085'),
+            ('arms','if rows[binding*5]==4: resolved=true','if true: resolved=true'),
+            ('position','if a>b or b>text.len or count>(rows.len-p)/3:', 'if a>b or b>text.len and count>(rows.len-p)/3:'),
+            ('box','if row<=last:', 'if row<last:'),
+            ('role','if kind==5: return 0','if kind==4: return 0'),
+            ('edit','>=4.0:', '>=3.0:'),
+            ('height','if px==2:', 'if px==0:'),
+            ('style','if id==253: return 6','if id==253: return 7'),
+            ('position','if reason==2:', 'if reason==3:'),
+            ('overflow','if own==1: return CL_VALUES_AUTO','if own==1: return CL_VALUES_HIDDEN'),
+            ('arms','if kind==3 and reply==2','if kind==3 and reply==1'),
+            ('prop','if ty==2: return 15','if ty==2: return 16'),
+            ('metric','if not written or kind','if written or kind'),
+            ('target','if c<48 or c>57','if c<=48 or c>57')]
+        for i,(key,old,new) in enumerate(seeds):
+            impl=code[code.index("// HTML target names"): ]
+            assert impl.count(old)==1,old
+            Path('fault.lsrk').write_text(focus(code[:-len(impl)]+impl.replace(old,new)+replay({key:groups[key]})))
+            refused=run('fault'+str(i),laser,'test','fault.lsrk',refuse=True)
+            assert 'FAIL test_cl_values_' in refused,refused[:500]
         info=integrate(tree,work,run)
         parser_counts=generate_cases(tree,work,run)
         fault_counts=sweep.result()

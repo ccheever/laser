@@ -65,9 +65,9 @@ Lean counts in [evidence.json](evidence.json). Per-command logs and the
 two disposable workspaces are under `$CARGO_TARGET_DIR/lower_values`.
 Use `./check.sh bench` for the separate target-name baseline.
 
-The 17 production K files contain 2,209 physical lines. The adapter has
+The 17 production K files contain 2,204 physical lines. The adapter has
 1,780 lines in the Rust files under oracle/adapter except generated.rs,
-plus install.py, included in that count. The other 3,001 lines of
+plus install.py, included in that count. The other 3,026 lines of
 scaffolding include check.sh, the capture and replay code, the generated
 input test, bypass driver and suite runners. Neither count includes data,
 documentation, scratch output or compiler-generated bindings. The ten
