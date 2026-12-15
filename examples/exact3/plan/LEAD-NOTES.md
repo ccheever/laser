@@ -48,10 +48,10 @@ lead environment has llvm-ar and the scratch launcher passes.
 | semantics | Ready to start with plan_rows_get, plan_bytecode_instructions, scalar and composite decoding, catalog and message checks | Add generated typed accessors when schema publishes them. Redecode follows codec |
 | codec | Schema layout, row operations and code walk | Semantic validator for complete decoding |
 | builder | Row edits, assembler, value construction | Codec |
-| format | Reader count vectors | Builder, codec and linked symbol probes |
+| format | All 32 format cases, query, list maxima and a negative link probe | Builder and codec |
 | collection | Envelopes ready, including field readers and writers | Codec header and body validation |
 | account | Settings layout and field codecs | Collection framing |
-| collection_tests | Six envelope fixtures | Format fixtures, collection and account |
+| collection_tests | All 64 ordinary cases, 251 declaration blocks and a positive link probe | Collection, account and K format fixtures |
 | launch | Ready for projected table fixtures using row, code and value interfaces | Builder and validation for end-to-end replay |
 
 At 4c2a6677 all four dependencies of semantics have a first usable
@@ -207,3 +207,20 @@ All 32 format tests now provide observations. Modes 12 through 20 add
 3,073 value reads. The earlier thirteen tests without decoder calls
 now have other observations. Assembler and digest outputs alone do
 not replace their fixture setup.
+
+### format and collection_tests
+
+The two nm tests pass on unstripped upstream and lead-adapted Rust
+test executables. The root check now reruns both. The ignored damaged
+tail case on stock Rust passes the Truncated assertion then fails on
+one allocation of 8,906 bytes at collection_allocation.rs line 199.
+Keep the zero-copy requirement when porting this test. All eight
+fixture reports and the 251-block digest are pinned in the lead oracle.
+
+### Compiler update 378c10b8
+
+Recheck each writer's receipt with this pin and Rust 1.100.1.
+The scanner lists only false alarms for schema and no other hit in
+this crate. Unknown helpers are now errors. Include base text in any
+reader join. A merge of old and new receipts cannot earn a fresh
+combined pass.
