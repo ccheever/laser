@@ -1,0 +1,22 @@
+from "shared.lsrk" import DtReport
+from "property_rows.lsrk" import dt_property_report_add, dt_property_report_find, dt_property_report_set
+
+pub fn test_dt_property_report_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtReport]=arena_new(0)
+	let item=DtReport(counts: 5, failures: 6, judged: 7)
+	if dt_property_report_find(rows:, counts: item.counts, start: 0)!=0xffffffff: return 1
+	if dt_property_report_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_property_report_add(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.counts=103
+	if dt_property_report_add(edit rows:, value: other, limit: 2)!=1: return 4
+	if dt_property_report_find(rows:, counts: item.counts, start: 1)!=0xffffffff: return 5
+	if dt_property_report_find(rows:, counts: other.counts, start: 0)!=1: return 6
+	if dt_property_report_add(edit rows:, value: other, limit: 2)!=0xffffffff or rows.len!=2: return 7
+	if not dt_property_report_set(edit rows:, id: 1, value: item): return 8
+	if dt_property_report_find(rows:, counts: item.counts, start: 1)!=1: return 9
+	if dt_property_report_find(rows:, counts: item.counts, start: 0)!=0: return 10
+	if rows.at(1).judged!=item.judged: return 11
+
+	return 0
