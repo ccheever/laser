@@ -227,3 +227,22 @@ with the pin found just the four replaced source modules in contract/lower
 and zero changed files in engine/origin. The adapter verifies the inline
 test suffixes verbatim. This establishes rung 3 for the four named source
 files. The full crate remains open.
+
+## Shared imports and combined build at e1c90be60
+
+The 378c10b8 compiler accepts the full frozen record file. The native
+consumer constructs 143 records using all 647 fields. Its 143 tests
+passed on all arms. The same records cannot cross a native function
+boundary as arguments or results. The portable target still requires a
+single file. The first combined build joined 13 source files with 283
+approved sites and 142 residual checks. The six old unchecked loop
+clauses are in two unused route snapshots. No route body is needed by
+foundation or tag lookup. The snapshots remain byte-identical to their
+respective producers. No shared layout changed. The launcher can start
+the original independent groups and expressions. The tags group has
+seven direct consumers and is now the lead's second group.
+
+The compiler has no version subcommand. The driver reads the deployed
+compiler pin and records the executable hash before and after the check.
+The environment's older K_PIN disagreed with the deployment file, so
+the deployment file is authoritative on this machine.

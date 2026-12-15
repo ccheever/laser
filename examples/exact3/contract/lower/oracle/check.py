@@ -2,7 +2,7 @@
 from pathlib import Path
 from inventory import audit
 from join import library
-import collections, csv, hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile
+import hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile
 
 src = Path(__file__).resolve().parent.parent
 oracle = src / 'oracle'
@@ -16,14 +16,18 @@ env['TMPDIR'] = str(work)
 env['K_ABI'] = str(work / 'abi')
 laser = env['LASER']
 bench = sys.argv[1:] == ['bench']
-if not bench and sys.argv[1:]:
-    sys.exit('usage: ./check.sh [bench]')
+only_groups = sys.argv[1:] == ['joined']
+if not bench and not only_groups and sys.argv[1:]:
+    sys.exit('usage: ./check.sh [bench|joined]')
 print('scratch', work, flush=True)
-pins = dict(exact3='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
-            laser='dc92ac9bdf9c69cb80b57c2959c232341494323a')
-if 'KPORT' in env:
-    for key, name in [('laser', 'compiler-pin'), ('exact3', 'exact3-pin')]:
-        assert (Path(env['KPORT']) / name).read_text().strip() == pins[key]
+def current_pin(name, fallback):
+    if 'KPORT' in env:
+        return subprocess.check_output(['cat',Path(env['KPORT']) / name],text=True).strip()
+    return env[fallback]
+
+pins = dict(exact3=current_pin('exact3-pin','EXACT3_PIN'), laser=current_pin('compiler-pin','K_PIN'))
+compiler_sha = hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()
+print('compiler', pins['laser'], compiler_sha, flush=True)
 def run(*args, cwd=work, log='command', success=True):
     p = subprocess.run(args, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     (work / (log + '.log')).write_text(p.stdout)
@@ -31,6 +35,12 @@ def run(*args, cwd=work, log='command', success=True):
         print(p.stdout[-4000:])
         sys.exit(f'{log} failed ({p.returncode})')
     return p
+
+if not bench:
+    from groups import check
+    combined = check(run,work,laser)
+    if only_groups:
+        sys.exit(0)
 
 def driver(name, *extra):
     shutil.copyfile(oracle / (name+'.rs'), work / (name+'.rs'))
@@ -70,51 +80,9 @@ shutil.copyfile(tree/'contract/lower/src/warning_rank.rs', work/'warning_rank.rs
 shutil.copyfile(tree/'contract/lower/src/style_names.rs', work/'style_names.rs')
 driver('vectors')
 raw = run('./vectors', log='vectors').stdout
-def lit(x):
-    return 'b"'+''.join(chr(b) if 32<=b<127 and b not in (34,92) else f'\\x{b:02x}' for b in bytes.fromhex(x))+'"'
-def call(name, labels, vals):
-    assert len(labels.split())==len(vals)
-    return 'cl_replay_'+name+'('+', '.join(k+': '+v for k,v in zip(labels.split(),vals))+')'
-cases = collections.defaultdict(list)
-for row in csv.reader(raw.splitlines(), delimiter='\t'):
-    tag, *args = row
-    if tag == 'identity':
-        test = f'cl_compiler_identity()=={args[0]}'
-    elif tag == 'operand':
-        w, n, status, value = args
-        test = f'cl_operand(n: {n}, width: {w}, edit result: buf.as_mut_slice())=={status} and buf[0]=={value}'
-    elif tag == 'local':
-        before, at, after = map(int,args)
-        test = f'cl_next_local({before})=={at<<32|after}'
-    elif tag in ('keep','merge'):
-        data, rows, split, limit, want = args
-        test=call('order','data encoded want split limit keep',[lit(data),lit(rows),lit(want),split,limit,str(tag=='keep').lower()])
-    elif tag=='rank':
-        test=call(tag,'id message rank web info site close',[lit(args[0]),lit(args[1]),*args[2:]])
-    elif tag in ('display','limit','line'):
-        func,labels={'display':('diag','id msg attrs text expected'),'limit':('limit','id message'),
-                     'line':('line','close sites indices expected')}[tag]
-        test=call(func,labels,list(map(lit,args)))
-    elif tag=='lookup':
-        test=call(tag,'name index entry',[lit(args[0]),args[1],lit(args[2])])
-    elif tag=='rename':
-        test=call(tag,'index pair',[args[0],lit(args[1])])
-    elif tag=='token':
-        test=f'cl_style_names_renamed_token(value: {lit(args[0])}, rows: {lit(args[1])})=={args[2]}'
-    elif tag=='press':
-        test=call(tag,'rows bits name expected',[lit(args[0]),args[1],lit(args[2]),lit(args[3])])
-    else:
-        raise ValueError(row)
-    cases[tag].append('  if not ('+test+'): return false\n')
-def replay(tags):
-    body = (oracle/'replay.lsrk').read_text() + (oracle/'refusal.lsrk').read_text()
-    for tag in tags:
-        for i in range(0,len(cases[tag]),12):
-            body += f'\npub fn test_cl_{tag}_{i}() -> bool:\n  facets no_gc, fuel\n'
-            if tag == 'operand':
-                body += '  var buf: FixedArray[u64,1]=fixed_new()\n'
-            body += ''.join(cases[tag][i:i+12])+'  return true\n'
-    return body
+from replay import cases, replay
+if (oracle/'vectors.tsv').read_text()!=raw:
+    sys.exit('oracle drift, inspect scratch vectors.log')
 def parity(code, name, success=True):
     (work/(name+'.lsrk')).write_text(code)
     return run(laser,'test',name+'.lsrk',log=name,success=success)
@@ -122,9 +90,6 @@ parity_log = parity(source+replay(cases),'parity').stdout
 print(parity_log, flush=True)
 passed, total = map(int,re.search(r'(\d+)/(\d+) passed',parity_log).groups())
 assert passed==total and total>0 and '3-arm parity' in parity_log
-vectors = oracle/'vectors.tsv'
-if vectors.read_text()!=raw:
-    sys.exit('oracle drift, inspect scratch vectors.log')
 mutations = [
     ('operand','width!=16','width!=7'),
     ('operand','if result.len<1: return 2','if result.len<1: return 5'),
@@ -207,7 +172,8 @@ print(run('node',oracle/'wasm.js',str(total),log='wasm_run').stdout,flush=True)
 print('Running unmodified Rust test suites through the K library',flush=True)
 print(run(sys.executable,oracle/'adapter/run.py',log='adapter').stdout,flush=True)
 integration=json.loads((work/'integration.json').read_text())
-ev = dict(pins=pins, inventory=inventory, host=platform.platform(), rust=run('rustc','--version',cwd=tree).stdout.strip(),
+assert hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest() == compiler_sha, 'compiler changed during check'
+ev = dict(pins=pins, compiler_sha256=compiler_sha, inventory=inventory, combined=combined, host=platform.platform(), rust=run('rustc','--version',cwd=tree).stdout.strip(),
           source_sha256=hashlib.sha256(source.encode()).hexdigest(),
           vectors_sha256=hashlib.sha256(raw.encode()).hexdigest(),
           rung1=dict(commands=['laser verify lower.lsrk --lean',

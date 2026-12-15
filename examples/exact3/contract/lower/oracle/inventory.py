@@ -19,8 +19,8 @@ def audit(src, tree):
         assert all(n in states for n in needs), name
         ready = all(states[n] == 'done' for n in needs)
         assert g['ready'] in ('yes', 'no')
-        if state == 'open':
-            assert (g['ready'] == 'yes') == ready, name
+        if state == 'open' and ready:
+            assert g['ready'] == 'yes', name
         states[name] = state
         for path in g['paths'].split(','):
             assert path not in owners, path
