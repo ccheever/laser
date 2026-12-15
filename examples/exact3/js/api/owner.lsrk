@@ -6,6 +6,8 @@ fn ja_save(edit bytes: Arena[u8], src: Slice[u8]) -> PlanBytes:
 	return PlanBytes(offset:, len: src.len)
 
 owner JaSession:
+	ready: bool=false
+	pending: bool=false
 	state: JaDispatcher=JaDispatcher(phase: 0, present: false, replacements: 0, fault: 0, retired: false, crossings: 0, draws: 0)
 	log: Arena[JaRecord]=arena_new(0)
 	bytes: Arena[u8]=arena_new(0)
@@ -56,13 +58,15 @@ owner JaSession:
 		return state.fault
 
 	fn init(success: bool) -> bool:
-		if modules.len!=1 or not success or state.present or log.len!=0: return false
+		if modules.len!=1 or not success or ready: return false
+		ready=true
 		state=ja_init()
 		return true
 
 	fn signature(name: Slice[u8], arity: u32, result: bool) -> bool:
 		facets no_gc, fuel
 		if not plan_utf8(data: name, offset: 0, len: name.len): return false
+		if not ready or state.phase!=0 or pending or log.len!=0: return false
 		let k=ja_save(edit bytes:, src: name)
 		if k.len==4294967295: return false
 		let index=keys.len
@@ -85,11 +89,14 @@ owner JaSession:
 		return 4294967295
 
 	fn step(event: u32, args: Slice[u8], fault: u32, dead: bool, draws: u64, crossings: u32) -> u32:
-		return ja_step(edit s: state, event:, args:, fault:, dead:, draws:, crossings:)
+		if not ready or pending: return 0
+		let action=ja_step(edit s: state, event:, args:, fault:, dead:, draws:, crossings:)
+		if action==5 or action==6: pending=true
+		return action
 
 	fn publish(source, detail, lines: Slice[u8], number: u64) -> bool:
 		facets no_gc, fuel
-		if state.phase!=0: return false
+		if not pending or state.phase!=0: return false
 		if not plan_utf8(data: source, offset: 0, len: source.len): return false
 		if not plan_utf8(data: detail, offset: 0, len: detail.len): return false
 		let start=bytes.len
@@ -99,7 +106,9 @@ owner JaSession:
 		if name.len!=4294967295 and text.len!=4294967295 and console.len!=4294967295:
 			let f=JaFault(tag: state.fault, number:, detail: text)
 			let row=JaRecord(source: name, draws: state.draws, lines: console, fault: f, retired: state.retired, crossings: state.crossings)
-			if log.push(row): return true
+			if log.push(row):
+				pending=false
+				return true
 		while bytes.len>start:
 			bytes.pop()
 		return false

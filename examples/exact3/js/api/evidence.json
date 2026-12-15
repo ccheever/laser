@@ -84,11 +84,12 @@
       "pilot"
     ]
   },
-  "bridge_sha256": "ca068aaeab9bc70316f3386b680197be919222ea338dc0a3aa8a85dbff0a9ed5",
+  "bridge_sha256": "62640d2c77c84aa9869de76383258d46ecf9887d64bf81b3c76e92d8effb5a89",
   "rung3": [
     "$LASER build $WORK/bridge.lsrk --lean --release --owner JaSession --emit-abi $WORK --static-lib $WORK/libbridge.a",
     "cargo test --offline --locked --release --config profile.release.lto=false -p exact-js-api",
-    "cargo test --offline --locked --release --config profile.release.lto=false -p exact-js-ibex --features intl"
+    "cargo test --offline --locked --release --config profile.release.lto=false -p exact-js-ibex --features intl",
+    "cargo run --offline --locked --release --config profile.release.lto=false -p exact-js-api --example session"
   ],
   "exact-js-api": {
     "passed": 6,
@@ -97,5 +98,6 @@
   "exact-js-ibex": {
     "passed": 170,
     "ignored": 1
-  }
+  },
+  "owner_traces": 1
 }

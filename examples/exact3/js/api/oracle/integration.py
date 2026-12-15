@@ -24,3 +24,10 @@ for package in [pkg,dep]:
     assert counts and sum(int(x) for x,_ in counts)>0
     e[package]=dict(passed=sum(int(x) for x,_ in counts),ignored=sum(int(y) for _,y in counts))
     print(package,e[package],flush=True)
+if short=='ja':
+    examples=dest/'examples'
+    examples.mkdir(exist_ok=True)
+    shutil.copyfile('oracle/session.rs',examples/'session.rs')
+    result=run('cargo','run','--offline','--locked','--release','--config','profile.release.lto=false','-p',pkg,'--example','session',cwd=dest)
+    assert result.strip()=='session passed'
+    e['owner_traces']=1
