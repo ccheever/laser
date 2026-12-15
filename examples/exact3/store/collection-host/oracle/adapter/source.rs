@@ -42,25 +42,15 @@ pub fn batch_price(batch: &StoreBatch, commit: &Cell<Commit>) -> Result<Price, S
     })
 }
 pub fn error(code: u32) -> &'static str {
-    match code {
-        32 => "supply a valid collection batch",
-        33 => "supply a source or collection ID",
-        34 => "supply a source read",
-        35 => "supply a collection key",
-        36 => "remove trailing lookup bytes",
-        37 => "supply a collection, prefix, cut and side",
-        38 => "remove trailing coverage bytes",
-        39 => "supply a collection and span",
-        40 => "remove trailing span bytes",
-        41 => "supply a page ticket",
-        42 => "supply a view request identity",
-        43 => "supply a nonzero projected open identity",
-        44 => "supply a window demand",
-        45 => "supply the presented revision",
-        46 => "remove trailing frame credit bytes",
-        47 => "supply a view request",
-        _ => panic!("unexpected code {code}"),
-    }
+    use std::sync::OnceLock;
+    static TEXT: [OnceLock<String>; 93] = [const { OnceLock::new() }; 93];
+    TEXT[code as usize].get_or_init(|| {
+        let mut bytes = vec![0; 128];
+        let n = k::ch_reason(code, &mut bytes).unwrap();
+        assert_ne!(n, 0);
+        bytes.truncate(n as usize);
+        String::from_utf8(bytes).unwrap()
+    })
 }
 pub fn frame<T: Record>(schema: &Descriptor<'_>, value: &T) -> Result<Vec<u8>, ()> {
     let mut body = Vec::new();

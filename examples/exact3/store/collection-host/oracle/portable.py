@@ -33,20 +33,28 @@ pub fn test_ch_messages() -> u32:
 	var h: FixedArray[u64, 256]=fixed_new()
 	var port: FixedArray[u64, 2]=fixed_new()
 """
-    import re
-    reasons={v:int(k) for k,v in re.findall(r'(\d+) => "([^"]+)"',Path("oracle/adapter/source.rs").read_text())}
-    prior=0
-    for i,(op,data,err,tag,lease) in enumerate(rows[4:],1):
+    oversize=rows[4]
+    tests+="\tvar dst: FixedArray[u8, 320]=fixed_new()\n"
+    commands=[33,34,35,36,37,38,39,40,41,44,42,47,45,46,43,7,7,8,15,10,23,23,9,23,23,7,9]
+    assert len(rows[5:])==len(commands)
+    for i,((op,data,err,tag,lease,answer),cmd) in enumerate(zip(rows[5:],commands),1):
         if op<=6:
-            tests+=f"\tif ch_source(op: {op}, data: {literal(data)}, text: false, light: false, edit h: h.as_mut_slice())!={reasons[err]}: return {i}\n"
+            tests+=f"\tif ch_source(op: {op}, data: {literal(data)}, text: false, light: false, edit h: h.as_mut_slice())!={cmd}: return {i}\n"
         else:
-            cmd=reasons.get(err,7 if op==12 else (9 if prior!=lease else 23))
             tests+=f"\tif ch_view(port: port.as_slice(), op: {op}, data: {literal(data)}, edit h: h.as_mut_slice())!={cmd}: return {i}\n"
-            if cmd in [7,9]:
-                outcome=3 if err else (1 if tag else 0)
-                tests+=f"\tif ch_packet(edit port: port.as_mut_slice(), command: {cmd}, outcome: {outcome}, request: h[5], lease: {lease if tag else 0})!={48 if err else tag or 23}: return {i}\n"
-            tests+=f"\tif port[1]!={lease}: return {i}\n"
-        prior=lease
+            if cmd in [7,8,9,10,15]:
+                kind=2 if err else (1 if tag else 0)
+                body=[23] if err else answer[2:]
+                status=87 if err else (len(answer)<<32 if answer else 23)
+                tests+=f"\tif ch_view_finish(edit port: port.as_mut_slice(), command: {cmd}, request: h[5], result: {kind}, body: {literal(body)}, edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!={status}: return {i}\n"
+                if answer:
+                    tests+=f"\tif true:\n\t\tif not dst.as_slice().eq_at(0, {literal(answer)}): return {i}\n"
+            tests+=f"\tif ch_lease(port.as_slice())!={lease}: return {i}\n"
+        if err:
+            tests+=f"\tif ch_reason(code: {87 if cmd==7 else cmd}, edit dst: dst.as_mut_slice())!={len(err)}: return {i}\n"
+            tests+=f"\tif true:\n\t\tif not dst.as_slice().eq_at(0, {literal(err.encode())}): return {i}\n"
+    tests+=f"\tif ch_view_finish(edit port: port.as_mut_slice(), command: 8, request: 0, result: 2, body: {literal(oversize[2:])}, edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!={len(oversize)<<32}: return 22\n"
+    tests+=f"\tif not dst.as_slice().eq_at(0, {literal(oversize)}): return 23\n"
     tests+="""	return 0
 
 pub fn test_ch_applies() -> bool:
@@ -94,6 +102,13 @@ def portable(d,run,rustc,env,root,libs,laser,verify,replay):
     run(laser,"build",src,"--lean","--release","--emit-abi",d/"so","--static-lib",d/"libsource.a")
     tests=packet_test(raw)+Path("oracle/directives.lsrk").read_text()
     seeds=[
+        ("if port[1]==0: return CH_EMPTY","if port[1]!=0: return CH_EMPTY"),
+        ("return CH_CREDIT","return CH_MOVE_VIEW"),
+        ("if op==CH_MOVE_VIEW: return CH_MOVE_VIEW","if op==CH_MOVE_VIEW: return CH_OPEN_VIEW"),
+        ("body[0]!=22","body[0]!=23"),
+        ("port[1]=lease","port[1]=0"),
+        ("return 64+as_u64(body[0])","return 65+as_u64(body[0])"),
+        ("supply a window demand","supply a different demand"),
         ("spec[n-1]=binding","spec[n-1]=1"),
         ("flags=3","flags=2"),
         ("if index==0: return ch_line","if index==4: return ch_line"),
