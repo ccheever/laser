@@ -13,17 +13,13 @@
                 7=>return Ok(()),
                 8=>{
                     let chain=&mut Vec::new();
-                    let above=parent.map_or(ROOT,|e|frame_now(self,e,chain)).affine();
-                    let world=frame_now(self,child,chain).affine();
-                    let inverse=above.inverse(&self.hier);
-                    let local=inverse.mul(world).nearest(&self.hier);
-                    let decision=k::gc_world_set_parent_keep_world(c,p,above.invertible(&self.hier),
-                        inverse.finite(),finite(local),self.hier.fault(HierFault::FiniteUnderParentOnly),
-                        self.hier.fault(HierFault::NoSingularCheck)).unwrap();
-                    match decision.code {
+                    let above=parent.map_or(ROOT,|e|frame_now(self,e,chain)).packed();
+                    let world=frame_now(self,child,chain).packed();
+                    let mut data=[0;10];
+                    match k::gc_tree_keep(c,p,&world,&above,&mut data,super::flags(&self.hier)).unwrap() {
                         4=>return Err(ParentRefused::Singular{parent:parent.unwrap()}),
                         5=>return Err(ParentRefused::NotFinite{child}),
-                        0=>self.store.insert(child,Transform(local)),
+                        0=>self.store.insert(child,Transform(super::affine::pose(&data))),
                         _=>unreachable!(),
                     }
                 }

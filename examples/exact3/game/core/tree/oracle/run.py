@@ -48,7 +48,7 @@ game = Path(os.environ["RUST_TREE"])/"game"
 fixtures = (game/"core/tests/hier/main.rs").read_text()
 Path("fixtures.rs").write_text(fixtures[fixtures.index("macro_rules!"):fixtures.index("#[path")]+fixtures[fixtures.index("use exact_game_core::math"):])
 target = Path(os.environ["CARGO_TARGET_DIR"])
-def compile_driver(name,release=False,extra=()):
+def compile_driver(name,release=False,extra=(),game=game,target=target):
     args=["--release"] if release else []
     messages=run("cargo","build","--offline","--locked","-p","exact-game-core","--message-format=json",*args,cwd=game,save="cargo.jsonl")
     libs=sorted({"-Ldependency="+str(Path(f).parent) for line in messages.splitlines() for f in json.loads(line).get("filenames",[])})
@@ -56,6 +56,11 @@ def compile_driver(name,release=False,extra=()):
     Path(name+".rs").write_text((here/(name+".rs")).read_text())
     os.environ["CARGO_PKG_NAME"]="exact-game-core"
     run("rustc","--edition=2021",Path.cwd()/(name+".rs"),"--extern","exact_game_core="+str(d/"libexact_game_core.rlib"),*libs,*extra,"-o",Path.cwd()/name,cwd=game)
+if mode=="bench":
+    from bench import bench
+    run("python3",here/"adapter/overlay.py")
+    bench(run,compile_driver,game,target)
+    sys.exit(0)
 history=(game/"core/tests/hier/history.rs").read_text()
 Path("broken.rs").write_text(re.search(r"type Forged = .*",history)[0]+"\n"+history[history.index("const BROKEN:"):history.index("\n];")+3])
 Path("validation.rs").write_text((here/"validation.rs").read_text())
