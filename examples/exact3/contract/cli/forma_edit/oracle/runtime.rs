@@ -11,6 +11,10 @@ app.library.push(("p.contract#C".into(),"C".into(),contract_lower::anatomy::Desc
 let mut batch=parse_ops(&serde_json::json!([{"op":"set-param","name":"C.one","value":"8px"},{"op":"unset-param","name":"C.one"},{"op":"set-param","name":"unknown","value":"12px"}]),"d").unwrap();
 let status=param_names(&mut batch,&[],&app);
 out!(status,batch.iter().map(|(_,op)|match op{Op::SetParam{name,respell,..}|Op::UnsetParam{name,respell,..}=>(name,respell),_=>unreachable!()}).collect::<Vec<_>>());
+let token=app.tokens[0].token.clone();
+out!(app.shown(&token),app.shown(&format!("x {token} {token}")),app.shown("param.not-known"));
+app.tokens[0].identity="x.forma#C".to_owned();
+out!(params(&app,"x.forma").list[0].from_design);
 // MODULE param_lines
 let p=line_of(&serde_json::json!({"component":"C","name":"one","kind":"length","default":"0"})).unwrap();
 let t="component C\n  view\n    column\n";
@@ -40,6 +44,8 @@ std::fs::create_dir_all(&dir).unwrap();
 let file=dir.join("app.contract");
 std::fs::write(&file,"component App\n  view\n    column\n").unwrap();
 out!(owned(&dir,&contract::source_graph(&file)));
+let loaded=contract::forma_params::params_of(&file);
+out!(loaded.failed,loaded.identities,loaded.library.len(),contract::forma_params::params_of(&dir.join("absent.contract")).failed);
 let mut session=contract::CompileSession::new();
 session.set_contract_overlay(file.clone(),"component Bad\n");
 session.set_contract_overlay(file.clone(),"component App\n  view\n    column\n");

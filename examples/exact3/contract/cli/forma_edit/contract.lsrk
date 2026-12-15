@@ -1,3 +1,6 @@
+from "shared.lsrk" import CliAppParams, CliShownIndex
+from "app_params.lsrk" import CliAppParamEntry, cli_app_params_find, cli_app_params_set, cli_app_shown, cli_app_library_member
+from "fe_lower.lsrk" import cl_params_shown_new, cl_params_shown_text, cl_params_folds
 from "shared.lsrk" import CliSourceGraph, CliSource, CliPackage, CliRange, CliCompileError, CliSpan, CliRelatedLocation
 from "source_graph.lsrk" import CliGraphStart, cli_graph_begin, cli_graph_find, cli_graph_seal, cli_graph_owner
 from "source_table.lsrk" import CliSourceUnit, CliSourceTable, cli_source_table, cli_source_append, cli_source_find, cli_source_unit, cli_source_resolve

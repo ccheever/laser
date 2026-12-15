@@ -24,7 +24,9 @@ fn fe_runtime() {
                 name=m[2]
                 # A zero line count would ask for unbounded output retries.
                 skipped='Err(LaserError::OverflowTrap)' if name=='forma_lines' else 'Ok(Default::default())'
-                return f'if std::env::var("FE_SKIP").as_deref()==Ok("{name}") {{return {skipped};}}\n'+m[1]+f'\n    println!("FE_HIT {name}");\n    if std::env::var("FE_BAD").as_deref()==Ok("{name}") {{out_ret=Default::default();}}'
+                if name=='cli_fe_member':skipped='Ok(true)'
+                bad='true' if name=='cli_fe_member' else 'Default::default()'
+                return f'if std::env::var("FE_SKIP").as_deref()==Ok("{name}") {{return {skipped};}}\n'+m[1]+f'\n    println!("FE_HIT {name}");\n    if std::env::var("FE_BAD").as_deref()==Ok("{name}") {{out_ret={bad};}}'
             change(p,re.sub(r'(    let st = unsafe \{ laser_(cli_\w+)\(.*)',instrument,p.read_text()))
             design=src/'fe_design.rs'
             if design.exists():

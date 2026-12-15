@@ -21,3 +21,4 @@ scope.lsrk
 freeze.lsrk
 graph.lsrk
 diagnostic.lsrk
+app.lsrk

@@ -57,3 +57,16 @@ later call. Please provide a transaction store that lends these two
 arenas, cells and strings through validation and refusal. In the meantime
 the consumer keeps the complete field projection and the referenced
 strings and pairs, and only constructs a Rust view at a typed edit.
+
+### forma_set_param.rs
+
+The K app entry selects loaded, absent, unreadable and refused results.
+It retains roots on a partial load, selects library members and indexes
+token spellings with the vendored lowerer. Each AppParams loan has one
+path and its own pinned token, identity and fold lists. The published
+CliShownIndex is one integer. It cannot itself retain the lowerer's
+variable-sized byte, slot and length arrays, or initialize them atomically
+in the Rust AppParams API. Please expose immutable table storage with a
+lifetime tied to the token list and a path-to-load store shared by the
+compiler and resolver. The temporary bridge keeps those buffers in a
+OnceLock. The loader, design fold and entry diagnostics remain providers.

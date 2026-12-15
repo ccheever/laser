@@ -56,3 +56,25 @@ def install():
     s=s[:i]+'    let mut packages=Vec::<PathBuf>::new();'+s[s.index('\n',i):]
     i=s.index('    // A link back')
     p.write_text(s[:i]+(ad/'graph.rs').read_text()+s[s.index('\n}',i):])
+    p=src/'forma_params.rs'
+    s=p.read_text().replace('OnceLock<params::Shown>','OnceLock<FeShown>').replace('params::Shown::new(&self.tokens)','FeShown::new(&self.tokens)')
+    s=s.replace('..params::folds(&self.tokens, &self.identities, Some(file))','''components:self.identities.clone(),
+            list:self.tokens.iter().map(|p|exact_forma::params::Param{
+                token:p.token.clone(),full:p.full.clone(),kind:p.param.kind.clone(),default:p.param.default.clone(),
+                from_design:crate::fe::cli_fe_fold(p.identity.as_bytes(),file.as_bytes(),p.package.is_some()).unwrap()
+            }).collect(),''')
+    i=s.index('        Err(e) if e.kind()',s.index('pub(crate) fn params_of_in'))
+    s=s[:i]+'''        Err(e) if e.kind()==std::io::ErrorKind::NotFound=>return fe_load(app_contract,1,AppParams::default()),
+        Err(_)=>return fe_load(app_contract,2,AppParams::default()),
+    };
+    let Ok(root)=crate::app_root(app_contract) else{return fe_load(app_contract,2,AppParams::default())};
+'''+s[s.index('    let dir = app_contract.parent()',i):]
+    i=s.index('        Ok((file, sources)) => AppParams {')
+    j=s.index('\n}',i)
+    body=s[i:j].replace('=> AppParams {','=> fe_load(app_contract,0,AppParams {',1)
+    a=body.index('                    !c.anatomy.parts.is_empty()')
+    body=body[:a]+'''                    crate::fe::cli_fe_member(c.anatomy.parts.len().try_into().unwrap(),c.params.identity.is_some(),
+                        c.params.identity.as_ref().is_some_and(|id|file.library.contains(id))).unwrap()
+'''+body[body.index('                })',a):]
+    body=body.replace('        },\n        // Its packages','        }),\n        // Its packages').replace('Err(_) => AppParams {','Err(_) => fe_load(app_contract,3,AppParams {').replace('            failed: true,','').replace('        },\n    }','        }),\n    }')
+    p.write_text(s[:i]+body+s[j:]+(ad/'app.rs').read_text())
