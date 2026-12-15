@@ -177,10 +177,15 @@ byte sample motivated explicit checks for allocation budget, failed
 push and negative quote length. After factoring those decisions the
 next sample exposed a missing decimal buffer refusal. The compact
 whitespace and partial value-cell changes have focused witnesses too.
-The recorded 36-site sample is the latest pre-witness run for each
-file. See the three [equivalent changes](mutation-survivors.tsv)
-and the named refusals in the deterministic suite. The sample alone
-does not establish exhaustive boundary coverage.
+The 36-site sample on update 5 was repeated after those fixes.
+The byte helpers refused ten changes, the loader refused twelve and
+the row writer refused eleven. None timed out. All four unchanged
+copies passed. The templates offered no operators. The command
+returned 1 because three changes survived. Their [equivalence
+arguments](mutation-survivors.tsv) cover the sign bit, the lower
+bound on a quoted string and the zero-length selection. The raw
+[sample](oracle/mutation) retains those results. It does not establish
+exhaustive boundary coverage.
 
 ## Paired timing and memory
 
