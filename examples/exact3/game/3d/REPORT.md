@@ -1,19 +1,17 @@
 # Game 3D lead results
 
-The mixed game workspace replaces values and directional shadows.
-The lead also owns the active clusters group (22 files, 3,386 lines).
-The frozen layout and 13-way assignment cover 142 files. The two
-implemented groups have 13 files and 2,963 of 37,373 physical Rust
-lines. The root ledger holds values. The sun ledger holds the other
-seven paths. The cluster ledger records two complete sources, 16 replayed tests and a partial source and example. The effects ledger records glow track replay.
-Each Rust file appears in one assignment.
+The lead owns values, sun, clusters and effects. The 13 groups cover
+142 files and 37,373 physical Rust lines, with one writer per path.
+The first three groups now have evidence on every row. Nine other
+groups have no landed work in this checkout. The effects group has
+integrated glow, standalone surface verification and particle work in progress.
 
 | Highest rung reached | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| Awaiting evidence | 108 | 30,556 | 30 sources, 70 tests and eight examples |
-| 1 only | 1 | 422 | Lamp owner and callbacks pending full gate |
-| 2 only | 2 | 750 | Glow and effects in differential replay |
-| 3, integrated | 31 | 5,645 | Eight complete sources (1,820) and 23 replayed test files (3,825) |
+| Awaiting evidence | 104 | 29,889 | 30 sources, 67 tests and seven examples |
+| 1 only | 0 | 0 | No rows |
+| 2 only | 2 | 714 | Surface effects and the standalone cluster slack calculations |
+| 3, integrated | 36 | 6,770 | Ten sources (2,496), 25 test files (4,235) and one example (39) |
 | 4 | 0 | 0 | Reserved for the coordinator |
 
 ## Verification
@@ -277,3 +275,28 @@ reports LSR0203. The latest repository gate reported
 `Gate exceeded its 60-second budget.` Rerunning the four components
 passed seven budget categories, 22/22 cap cases, issue format and 1,842
 references in 36,157 files across 299 LLPs with zero unchecked.
+
+## First complete rerun on compiler 9d7587d8
+
+The joined run and all three child receipts agree on both pins. Values,
+sun, clusters and glow passed 30, 43, 51 and eight batches on optimized
+native, sanitized native, Pilot and Wasm. The respective directed refusal
+counts were 21, 21, 75 and 30. The manager boundary rerun independently
+rejected 40 of 40 edits with no timeout. The joined verification reported
+1,115 approvals and 746 residuals per target. The release overlay passed
+232 3D cases with 31 ignored and five sky cases. Terrain and foliage
+each passed four. All nine development glow cases entered K. The run
+rejected 123 early returns and compared 161 live cascade fits.
+The cluster observer compared 3,524 frames, 403 selections, 75,130 writes
+and 66,728,720 bytes. The example compared 116,055 bytes over two frames,
+five CPU runs and 147 recorded frames. Only one slack case enters the
+renderer, so its file remains at rung 2. The other two calculations use
+the original inputs with the standalone K replay.
+
+The root receipt identifies the glow-only child preserved at
+`effects/oracle/receipts/glow.json`. The newer effects receipt also
+covers atmosphere and surface changes. A separate development run
+passed all 12 cases in the two effect suites and their private unit
+tests, still using the stock particle implementation. The next joined
+run includes that surface adapter. Batching independent edited call
+graphs is now the default. The isolated mode remains available.

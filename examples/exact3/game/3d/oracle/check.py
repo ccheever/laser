@@ -197,7 +197,7 @@ def replay(code,tests):
         ('if n>dst.len: return 0\n\tvar w','if n>=dst.len: return 0\n\tvar w'),
     ]
     if focus: edits=driver.mutations
-    if os.environ.get('G3_BATCHED_FAULTS')=='1':
+    if os.environ.get('G3_BATCHED_FAULTS','1')=='1':
         from faults import exercise as faults
         faults(run,info,work,laser,code,tests,edits,r)
     else:

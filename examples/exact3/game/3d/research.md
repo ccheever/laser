@@ -294,3 +294,13 @@ The Rust FFI can present GrowTrack::new and end_tick at runtime. Neither
 is const-evaluable through an external function. The K interface is
 usable at runtime. Do not infer that the adapter accepts dependent
 code that builds these tracks in a Rust const context.
+
+## Pin and gate consistency
+
+A full run crossed a compiler switch. Comparing the receipts exposed two
+different compiler IDs in one otherwise successful run. Each owned
+child now has to name the root compiler and Exact3 revision. The parent
+hashes the raw child file and publishes the new receipts after the
+integration and binding checks succeed. On 9d7587d8 the joined run
+reached all nine glow cases in the applied renderer overlay and all 147
+directed edits across the four ledgers failed their comparisons.

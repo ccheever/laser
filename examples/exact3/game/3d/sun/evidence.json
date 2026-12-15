@@ -1,5 +1,5 @@
 {
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "commands": [
@@ -48,171 +48,488 @@
       "exit": 0
     },
     {
-      "command": "$LASER test bad.lsrk --json",
-      "exit": 1,
-      "mutation": [
-        "let gap: f32=3.25",
-        "let gap: f32=3.0"
+      "command": "$LASER test faults_0.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_0",
+          "target": "g3_cascade_room",
+          "mutation": [
+            "let gap: f32=3.25",
+            "let gap: f32=3.0"
+          ],
+          "cases": [
+            "test_g3_sun_limits",
+            "test_g3_sun_room"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_1",
+          "target": "g3_cascade_room",
+          "mutation": [
+            "if shadows.quality==0",
+            "if shadows.quality==1"
+          ],
+          "cases": [
+            "test_g3_sun_limits",
+            "test_g3_sun_room"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_2",
+          "target": "g3_splits",
+          "mutation": [
+            "let log_weight: f32=0.7",
+            "let log_weight: f32=0.6"
+          ],
+          "cases": [
+            "test_g3_sun_fit_0",
+            "test_g3_sun_fit_108",
+            "test_g3_sun_fit_12",
+            "test_g3_sun_fit_120",
+            "test_g3_sun_fit_132",
+            "test_g3_sun_fit_144",
+            "test_g3_sun_fit_156",
+            "test_g3_sun_fit_168",
+            "test_g3_sun_fit_180",
+            "test_g3_sun_fit_192",
+            "test_g3_sun_fit_204",
+            "test_g3_sun_fit_216",
+            "test_g3_sun_fit_24",
+            "test_g3_sun_fit_36",
+            "test_g3_sun_fit_48",
+            "test_g3_sun_fit_60",
+            "test_g3_sun_fit_72",
+            "test_g3_sun_fit_84",
+            "test_g3_sun_fit_96",
+            "test_g3_sun_limits"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_3",
+          "target": "g3_sun_corner",
+          "mutation": [
+            "if (i&2)!=0: sx=1.0",
+            "if (i&1)!=0: sx=1.0"
+          ],
+          "cases": [
+            "test_g3_sun_fit_0",
+            "test_g3_sun_fit_108",
+            "test_g3_sun_fit_12",
+            "test_g3_sun_fit_120",
+            "test_g3_sun_fit_132",
+            "test_g3_sun_fit_144",
+            "test_g3_sun_fit_156",
+            "test_g3_sun_fit_168",
+            "test_g3_sun_fit_180",
+            "test_g3_sun_fit_192",
+            "test_g3_sun_fit_204",
+            "test_g3_sun_fit_216",
+            "test_g3_sun_fit_24",
+            "test_g3_sun_fit_36",
+            "test_g3_sun_fit_48",
+            "test_g3_sun_fit_60",
+            "test_g3_sun_fit_72",
+            "test_g3_sun_fit_84",
+            "test_g3_sun_fit_96",
+            "test_g3_sun_limits"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_4",
+          "target": "g3_cascade_fit",
+          "mutation": [
+            "if gm_abs(toward.y)<threshold",
+            "if gm_abs(toward.y)>threshold"
+          ],
+          "cases": [
+            "test_g3_sun_fit_0",
+            "test_g3_sun_fit_108",
+            "test_g3_sun_fit_12",
+            "test_g3_sun_fit_120",
+            "test_g3_sun_fit_132",
+            "test_g3_sun_fit_144",
+            "test_g3_sun_fit_156",
+            "test_g3_sun_fit_168",
+            "test_g3_sun_fit_180",
+            "test_g3_sun_fit_192",
+            "test_g3_sun_fit_204",
+            "test_g3_sun_fit_216",
+            "test_g3_sun_fit_24",
+            "test_g3_sun_fit_36",
+            "test_g3_sun_fit_48",
+            "test_g3_sun_fit_60",
+            "test_g3_sun_fit_72",
+            "test_g3_sun_fit_84",
+            "test_g3_sun_fit_96",
+            "test_g3_sun_limits"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_5",
+          "target": "g3_cascade_fit",
+          "mutation": [
+            "and far<=f32_from_bits(cam[2])",
+            "and far<f32_from_bits(cam[2])"
+          ],
+          "cases": [
+            "test_g3_sun_fit_0",
+            "test_g3_sun_fit_108",
+            "test_g3_sun_fit_12",
+            "test_g3_sun_fit_120",
+            "test_g3_sun_fit_132",
+            "test_g3_sun_fit_144",
+            "test_g3_sun_fit_156",
+            "test_g3_sun_fit_168",
+            "test_g3_sun_fit_180",
+            "test_g3_sun_fit_192",
+            "test_g3_sun_fit_204",
+            "test_g3_sun_fit_216",
+            "test_g3_sun_fit_24",
+            "test_g3_sun_fit_36",
+            "test_g3_sun_fit_48",
+            "test_g3_sun_fit_60",
+            "test_g3_sun_fit_72",
+            "test_g3_sun_fit_84",
+            "test_g3_sun_fit_96",
+            "test_g3_sun_limits"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_6",
+          "target": "g3_cascade_fit",
+          "mutation": [
+            "if (flags&4)!=0: pad",
+            "if (flags&4)==0: pad"
+          ],
+          "cases": [
+            "test_g3_sun_fit_0",
+            "test_g3_sun_fit_108",
+            "test_g3_sun_fit_12",
+            "test_g3_sun_fit_120",
+            "test_g3_sun_fit_132",
+            "test_g3_sun_fit_144",
+            "test_g3_sun_fit_156",
+            "test_g3_sun_fit_168",
+            "test_g3_sun_fit_180",
+            "test_g3_sun_fit_192",
+            "test_g3_sun_fit_204",
+            "test_g3_sun_fit_216",
+            "test_g3_sun_fit_24",
+            "test_g3_sun_fit_36",
+            "test_g3_sun_fit_48",
+            "test_g3_sun_fit_60",
+            "test_g3_sun_fit_72",
+            "test_g3_sun_fit_84",
+            "test_g3_sun_fit_96",
+            "test_g3_sun_limits"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_7",
+          "target": "g3_sun_place",
+          "mutation": [
+            "if (flags&1)!=0: return gm_round",
+            "if (flags&1)==0: return gm_round"
+          ],
+          "cases": [
+            "test_g3_sun_fit_0",
+            "test_g3_sun_fit_108",
+            "test_g3_sun_fit_12",
+            "test_g3_sun_fit_120",
+            "test_g3_sun_fit_132",
+            "test_g3_sun_fit_144",
+            "test_g3_sun_fit_156",
+            "test_g3_sun_fit_168",
+            "test_g3_sun_fit_180",
+            "test_g3_sun_fit_192",
+            "test_g3_sun_fit_204",
+            "test_g3_sun_fit_216",
+            "test_g3_sun_fit_24",
+            "test_g3_sun_fit_36",
+            "test_g3_sun_fit_48",
+            "test_g3_sun_fit_60",
+            "test_g3_sun_fit_72",
+            "test_g3_sun_fit_84",
+            "test_g3_sun_fit_96",
+            "test_g3_sun_limits"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_8",
+          "target": "g3_cascade_fit",
+          "mutation": [
+            "let high=z+radius+reach",
+            "let high=z+radius-reach"
+          ],
+          "cases": [
+            "test_g3_sun_fit_0",
+            "test_g3_sun_fit_108",
+            "test_g3_sun_fit_12",
+            "test_g3_sun_fit_120",
+            "test_g3_sun_fit_132",
+            "test_g3_sun_fit_144",
+            "test_g3_sun_fit_156",
+            "test_g3_sun_fit_168",
+            "test_g3_sun_fit_180",
+            "test_g3_sun_fit_192",
+            "test_g3_sun_fit_204",
+            "test_g3_sun_fit_216",
+            "test_g3_sun_fit_24",
+            "test_g3_sun_fit_36",
+            "test_g3_sun_fit_48",
+            "test_g3_sun_fit_60",
+            "test_g3_sun_fit_72",
+            "test_g3_sun_fit_84",
+            "test_g3_sun_fit_96",
+            "test_g3_sun_limits"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_9",
+          "target": "g3_cascade_slack",
+          "mutation": [
+            "let lean: f32=1.25",
+            "let lean: f32=1.5"
+          ],
+          "cases": [
+            "test_g3_sun_fit_0",
+            "test_g3_sun_fit_108",
+            "test_g3_sun_fit_12",
+            "test_g3_sun_fit_120",
+            "test_g3_sun_fit_132",
+            "test_g3_sun_fit_144",
+            "test_g3_sun_fit_156",
+            "test_g3_sun_fit_168",
+            "test_g3_sun_fit_180",
+            "test_g3_sun_fit_192",
+            "test_g3_sun_fit_204",
+            "test_g3_sun_fit_216",
+            "test_g3_sun_fit_24",
+            "test_g3_sun_fit_36",
+            "test_g3_sun_fit_48",
+            "test_g3_sun_fit_60",
+            "test_g3_sun_fit_72",
+            "test_g3_sun_fit_84",
+            "test_g3_sun_fit_96"
+          ]
+        }
+      ],
+      "passed": 53,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
       ]
     },
     {
-      "command": "$LASER test bad.lsrk --json",
-      "exit": 1,
-      "mutation": [
-        "if shadows.quality==0",
-        "if shadows.quality==1"
+      "command": "$LASER test faults_10.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_10",
+          "target": "g3_sun_slack_result",
+          "mutation": [
+            "if slack<tolerance",
+            "if slack>tolerance"
+          ],
+          "cases": [
+            "test_g3_sun_fit_0",
+            "test_g3_sun_fit_108",
+            "test_g3_sun_fit_12",
+            "test_g3_sun_fit_120",
+            "test_g3_sun_fit_132",
+            "test_g3_sun_fit_144",
+            "test_g3_sun_fit_156",
+            "test_g3_sun_fit_168",
+            "test_g3_sun_fit_180",
+            "test_g3_sun_fit_192",
+            "test_g3_sun_fit_204",
+            "test_g3_sun_fit_216",
+            "test_g3_sun_fit_24",
+            "test_g3_sun_fit_36",
+            "test_g3_sun_fit_48",
+            "test_g3_sun_fit_60",
+            "test_g3_sun_fit_72",
+            "test_g3_sun_fit_84",
+            "test_g3_sun_fit_96",
+            "test_g3_sun_room"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_11",
+          "target": "g3_cascade_fit",
+          "mutation": [
+            "if i>=shadows.cascades: break",
+            "if i>shadows.cascades: break"
+          ],
+          "cases": [
+            "test_g3_sun_fit_0",
+            "test_g3_sun_fit_108",
+            "test_g3_sun_fit_12",
+            "test_g3_sun_fit_120",
+            "test_g3_sun_fit_132",
+            "test_g3_sun_fit_144",
+            "test_g3_sun_fit_156",
+            "test_g3_sun_fit_168",
+            "test_g3_sun_fit_180",
+            "test_g3_sun_fit_192",
+            "test_g3_sun_fit_204",
+            "test_g3_sun_fit_216",
+            "test_g3_sun_fit_24",
+            "test_g3_sun_fit_36",
+            "test_g3_sun_fit_48",
+            "test_g3_sun_fit_60",
+            "test_g3_sun_fit_72",
+            "test_g3_sun_fit_84",
+            "test_g3_sun_fit_96",
+            "test_g3_sun_limits"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_12",
+          "target": "g3_shadow_receiver_wgsl",
+          "mutation": [
+            "if n>=2: at=",
+            "if n>2: at="
+          ],
+          "cases": [
+            "test_g3_sun_shader_bounds",
+            "test_g3_sun_text_0",
+            "test_g3_sun_text_3",
+            "test_g3_sun_text_6",
+            "test_g3_sun_text_9"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_13",
+          "target": "g3_shadow_receiver_wgsl",
+          "mutation": [
+            "if n>3: return 0xffffffff\n\tif baked",
+            "if n>=3: return 0xffffffff\n\tif baked"
+          ],
+          "cases": [
+            "test_g3_sun_shader_bounds",
+            "test_g3_sun_text_0",
+            "test_g3_sun_text_3",
+            "test_g3_sun_text_6",
+            "test_g3_sun_text_9"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_14",
+          "target": "g3_sun_text",
+          "mutation": [
+            "if not high: return g3_sun_append",
+            "if high: return g3_sun_append"
+          ],
+          "cases": [
+            "test_g3_sun_shader_bounds",
+            "test_g3_sun_text_1",
+            "test_g3_sun_text_10",
+            "test_g3_sun_text_11",
+            "test_g3_sun_text_2",
+            "test_g3_sun_text_4",
+            "test_g3_sun_text_5",
+            "test_g3_sun_text_7",
+            "test_g3_sun_text_8"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_15",
+          "target": "g3_sun_replace",
+          "mutation": [
+            "if not found: return 0xffffffffffffffff",
+            "if found: return 0xffffffffffffffff"
+          ],
+          "cases": [
+            "test_g3_sun_shader_bounds",
+            "test_g3_sun_text_17",
+            "test_g3_sun_text_18",
+            "test_g3_sun_text_19",
+            "test_g3_sun_text_20"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_16",
+          "target": "g3_sun_fault",
+          "mutation": [
+            "let angle = 0.0;",
+            "let angle = 1.0;"
+          ],
+          "cases": [
+            "test_g3_sun_shader_bounds",
+            "test_g3_sun_text_17",
+            "test_g3_sun_text_18",
+            "test_g3_sun_text_19",
+            "test_g3_sun_text_20"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_17",
+          "target": "g3_sun_plan",
+          "mutation": [
+            "dst[at+2]=k/2",
+            "dst[at+2]=k/3"
+          ],
+          "cases": [
+            "test_g3_sun_plans"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_18",
+          "target": "g3_sun_plan",
+          "mutation": [
+            "if not local:",
+            "if local:"
+          ],
+          "cases": [
+            "test_g3_sun_plans"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_19",
+          "target": "g3_sun_plan",
+          "mutation": [
+            "if unbiased: dst",
+            "if not unbiased: dst"
+          ],
+          "cases": [
+            "test_g3_sun_plans"
+          ]
+        }
+      ],
+      "passed": 53,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
       ]
     },
     {
-      "command": "$LASER test bad.lsrk --json",
-      "exit": 1,
-      "mutation": [
-        "let log_weight: f32=0.7",
-        "let log_weight: f32=0.6"
-      ]
-    },
-    {
-      "command": "$LASER test bad.lsrk --json",
-      "exit": 1,
-      "mutation": [
-        "if (i&2)!=0: sx=1.0",
-        "if (i&1)!=0: sx=1.0"
-      ]
-    },
-    {
-      "command": "$LASER test bad.lsrk --json",
-      "exit": 1,
-      "mutation": [
-        "if gm_abs(toward.y)<threshold",
-        "if gm_abs(toward.y)>threshold"
-      ]
-    },
-    {
-      "command": "$LASER test bad.lsrk --json",
-      "exit": 1,
-      "mutation": [
-        "and far<=f32_from_bits(cam[2])",
-        "and far<f32_from_bits(cam[2])"
-      ]
-    },
-    {
-      "command": "$LASER test bad.lsrk --json",
-      "exit": 1,
-      "mutation": [
-        "if (flags&4)!=0: pad",
-        "if (flags&4)==0: pad"
-      ]
-    },
-    {
-      "command": "$LASER test bad.lsrk --json",
-      "exit": 1,
-      "mutation": [
-        "if (flags&1)!=0: return gm_round",
-        "if (flags&1)==0: return gm_round"
-      ]
-    },
-    {
-      "command": "$LASER test bad.lsrk --json",
-      "exit": 1,
-      "mutation": [
-        "let high=z+radius+reach",
-        "let high=z+radius-reach"
-      ]
-    },
-    {
-      "command": "$LASER test bad.lsrk --json",
-      "exit": 1,
-      "mutation": [
-        "let lean: f32=1.25",
-        "let lean: f32=1.5"
-      ]
-    },
-    {
-      "command": "$LASER test bad.lsrk --json",
-      "exit": 1,
-      "mutation": [
-        "if slack<tolerance",
-        "if slack>tolerance"
-      ]
-    },
-    {
-      "command": "$LASER test bad.lsrk --json",
-      "exit": 1,
-      "mutation": [
-        "if i>=shadows.cascades: break",
-        "if i>shadows.cascades: break"
-      ]
-    },
-    {
-      "command": "$LASER test bad.lsrk --json",
-      "exit": 1,
-      "mutation": [
-        "if n>=2: at=",
-        "if n>2: at="
-      ]
-    },
-    {
-      "command": "$LASER test bad.lsrk --json",
-      "exit": 1,
-      "mutation": [
-        "if n>3: return 0xffffffff\n\tif baked",
-        "if n>=3: return 0xffffffff\n\tif baked"
-      ]
-    },
-    {
-      "command": "$LASER test bad.lsrk --json",
-      "exit": 1,
-      "mutation": [
-        "if not high: return g3_sun_append",
-        "if high: return g3_sun_append"
-      ]
-    },
-    {
-      "command": "$LASER test bad.lsrk --json",
-      "exit": 1,
-      "mutation": [
-        "if not found: return 0xffffffffffffffff",
-        "if found: return 0xffffffffffffffff"
-      ]
-    },
-    {
-      "command": "$LASER test bad.lsrk --json",
-      "exit": 1,
-      "mutation": [
-        "let angle = 0.0;",
-        "let angle = 1.0;"
-      ]
-    },
-    {
-      "command": "$LASER test bad.lsrk --json",
-      "exit": 1,
-      "mutation": [
-        "dst[at+2]=k/2",
-        "dst[at+2]=k/3"
-      ]
-    },
-    {
-      "command": "$LASER test bad.lsrk --json",
-      "exit": 1,
-      "mutation": [
-        "if not local:",
-        "if local:"
-      ]
-    },
-    {
-      "command": "$LASER test bad.lsrk --json",
-      "exit": 1,
-      "mutation": [
-        "if unbiased: dst",
-        "if not unbiased: dst"
-      ]
-    },
-    {
-      "command": "$LASER test bad.lsrk --json",
-      "exit": 1,
-      "mutation": [
-        "if index>=3: return 0",
-        "if index>3: return 0"
+      "command": "$LASER test faults_20.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_20",
+          "target": "g3_sun_pass",
+          "mutation": [
+            "if index>=3: return 0",
+            "if index>3: return 0"
+          ],
+          "cases": [
+            "test_g3_sun_shader_bounds",
+            "test_g3_sun_text_12",
+            "test_g3_sun_text_13",
+            "test_g3_sun_text_14"
+          ]
+        }
+      ],
+      "passed": 44,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
       ]
     },
     {
@@ -244,11 +561,14 @@
         "ok": true,
         "passed": 43,
         "failed": 0,
+        "pilot_fuel": 5000000,
+        "fuel_exhausted": 0,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
         ],
+        "failures": [],
         "wasm": 43
       },
       "mutations_refused": 21,
@@ -260,6 +580,15 @@
     }
   },
   "base_snapshots": {
+    "vendor/base/006/checksum.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006"
+    ],
+    "vendor/base/006/number.lsrk": [
+      "006"
+    ],
     "vendor/base/006/text.lsrk": [
       "005",
       "006"
