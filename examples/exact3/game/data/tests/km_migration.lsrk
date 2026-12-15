@@ -1,0 +1,72 @@
+// Each test pins one boundary or branch that a kmutate fault survived,
+// one input on each side. Expected values follow the Rust LoadReport and
+// Migration contracts stated in README.md.
+@export_abi
+pub fn test_gd_km_record_capacity() -> bool:
+	var rows: FixedArray[u64, 12]=fixed_new()
+	if gd_change(edit rows: rows.as_mut_slice(), count: 0, id: 5, flags: 1)!=0: return false
+	if gd_change(edit rows: rows.as_mut_slice(), count: 1, id: 6, flags: 2)!=1: return false
+	if rows.at(6)!=6 or rows.at(7)!=1 or rows.at(9)!=1: return false
+	var one: FixedArray[u64, 6]=fixed_new()
+	if gd_change(edit rows: one.as_mut_slice(), count: 0, id: 5, flags: 0)!=0: return false
+	if gd_change(edit rows: one.as_mut_slice(), count: 1, id: 5, flags: 0)!=0: return false
+	return gd_change(edit rows: one.as_mut_slice(), count: 1, id: 6, flags: 0)==GD_NONE
+
+@export_abi
+pub fn test_gd_km_removed_capacity() -> bool:
+	var rows: FixedArray[u64, 10]=fixed_new()
+	var nodes: FixedArray[u64, 12]=fixed_new()
+	var tags: FixedArray[u32, 1]=fixed_new()
+	tags[0]=7
+	rows[0]=3
+	rows[1]=7
+	var start=gd_report()
+	start.fields=2
+	let fits=gd_removed_fields(initial: start, edit rows: rows.as_mut_slice(), edit nodes: nodes.as_mut_slice(), id: 3, tags: tags.as_slice())
+	if fits.code!=0 or fits.fields!=2 or rows.at(4)!=1: return false
+	start.fields=3
+	let over=gd_removed_fields(initial: start, edit rows: rows.as_mut_slice(), edit nodes: nodes.as_mut_slice(), id: 3, tags: tags.as_slice())
+	if over.code!=8: return false
+	start.fields=1
+	var none: FixedArray[u64, 1]=fixed_new()
+	let full=gd_removed_fields(initial: start, edit rows: rows.as_mut_slice(), edit nodes: none.as_mut_slice(), id: 3, tags: tags.as_slice())
+	return full.code==8 and full.work==1 and rows.at(4)==1
+
+@export_abi
+pub fn test_gd_km_migration_modes() -> bool:
+	let typed=gd_migration(mode: 2, source: 4, destination: 5)
+	let renamed=gd_migration(mode: 1, source: 4, destination: 5)
+	let dropped=gd_migration(mode: 0, source: 4, destination: 5)
+	if not typed.typed or not typed.keep or typed.old!=0 or typed.current!=1: return false
+	if renamed.typed or not renamed.keep or renamed.destination!=5 or renamed.old!=GD_NONE: return false
+	if dropped.typed or dropped.keep or dropped.destination!=0: return false
+	var dst: FixedArray[u8, 4]=fixed_new()
+	let refused=gd_header(step: typed, src: b"ab", edit dst: dst.as_mut_slice())
+	if refused.code!=7 or refused.written!=0: return false
+	let kept=gd_header(step: renamed, src: b"ab", edit dst: dst.as_mut_slice())
+	return kept.code==0 and kept.written==2 and kept.tag==5 and dst.at(1)==98
+
+@export_abi
+pub fn test_gd_km_field_flags() -> bool:
+	var rows: FixedArray[u64, 15]=fixed_new()
+	let a=gd_field_change(edit rows: rows.as_mut_slice(), count: 0, id: 1, tag: 2, flags: 1)
+	let b=gd_field_change(edit rows: rows.as_mut_slice(), count: a.fields, id: 1, tag: 3, flags: 2)
+	let c=gd_field_change(edit rows: rows.as_mut_slice(), count: b.fields, id: 1, tag: 4, flags: 4)
+	if c.fields!=3 or c.code!=0: return false
+	if rows.at(2)!=1 or rows.at(3)!=0 or rows.at(4)!=0: return false
+	if rows.at(7)!=0 or rows.at(8)!=1 or rows.at(9)!=0: return false
+	return rows.at(12)==0 and rows.at(13)==0 and rows.at(14)==1
+
+@export_abi
+pub fn test_gd_km_added_capacity() -> bool:
+	var rows: FixedArray[u64, 5]=fixed_new()
+	var found: FixedArray[u32, 1]=fixed_new()
+	var tags: FixedArray[u32, 1]=fixed_new()
+	tags[0]=7
+	rows[0]=9
+	rows[1]=3
+	let same=tags.as_slice()
+	let full=gd_added(edit rows: rows.as_mut_slice(), count: 1, id: 9, old: same, supplied: same.take(0), current: same, edit found: found.as_mut_slice())
+	if full.code!=0 or full.fields!=1 or found.at(0)!=0: return false
+	let over=gd_added(edit rows: rows.as_mut_slice(), count: 2, id: 9, old: same, supplied: same, current: same, edit found: found.as_mut_slice())
+	return over.code==8

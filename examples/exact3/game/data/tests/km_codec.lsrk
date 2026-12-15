@@ -1,0 +1,42 @@
+// Codec boundaries a kmutate fault survived: float canonical forms,
+// out-of-range positions, text payloads, list capacity and progress.
+@export_abi
+pub fn test_gd_km_canonical64() -> bool:
+	if gd_canonical64(bits: 0x7ff0000000000000)!=0x7ff0000000000000: return false
+	if gd_canonical64(bits: 0xfff0000000000000)!=0xfff0000000000000: return false
+	if gd_canonical64(bits: 0x7ff0000000000001)!=0x7ff8000000000000: return false
+	return gd_canonical64(bits: 0xfff8000000000000)==0x7ff8000000000000
+
+@export_abi
+pub fn test_gd_km_position_past_end() -> bool:
+	let r=gd_boundary(src: b"ab", pos: 5, op: 1, size: 0)
+	if r.code!=1 or r.at!=2 or r.written!=0: return false
+	let c=gd_boundary(src: b"ab", pos: 3, op: 2, size: 0)
+	return c.code==1 and c.at==2
+
+@export_abi
+pub fn test_gd_km_text_bytes() -> bool:
+	var dst: FixedArray[u8, 8]=fixed_new()
+	if gd_bytes(edit dst: dst.as_mut_slice(), at: 0, src: b"\xff", text: true)!=GD_NONE: return false
+	if gd_bytes(edit dst: dst.as_mut_slice(), at: 0, src: b"\xff", text: false)!=5: return false
+	return gd_bytes(edit dst: dst.as_mut_slice(), at: 0, src: b"\xc3\xa9", text: true)==6 and dst.at(4)==195
+
+@export_abi
+pub fn test_gd_km_signed_list_capacity() -> bool:
+	var one: FixedArray[u8, 1]=fixed_new()
+	let over=gd_list(edit dst: one.as_mut_slice(), src: b"\x02\x00\x00\x00\x07\xf9", signed: true)
+	if over.code!=8 or one.at(0)!=7: return false
+	var two: FixedArray[u8, 2]=fixed_new()
+	let fits=gd_list(edit dst: two.as_mut_slice(), src: b"\x02\x00\x00\x00\x07\xf9", signed: true)
+	return fits.code==0 and fits.tag==2 and two.at(1)==249
+
+@export_abi
+pub fn test_gd_km_grown_progress() -> bool:
+	let first=gd_grown(n: 2, index: 0, prior: 5, pos: 5, check: false)
+	if first.code!=0 or first.written!=1: return false
+	let moved=gd_grown(n: 2, index: 1, prior: 5, pos: 6, check: true)
+	if moved.code!=0 or moved.written!=1: return false
+	let stuck=gd_grown(n: 2, index: 1, prior: 5, pos: 5, check: true)
+	if stuck.code!=2 or stuck.why!=12 or stuck.at!=5: return false
+	let done=gd_grown(n: 2, index: 2, prior: 6, pos: 7, check: true)
+	return done.code==0 and done.written==0

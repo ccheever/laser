@@ -125,3 +125,30 @@ fn gd_replay_grown(v: Slice[u8]) -> bool:
 		if r.written!=0:
 			r=gd_grown(n:, index: 1, prior: r.pos, pos: r.pos, check: true)
 	return gd_outcome(r:, v: data, p: len)
+
+fn gd_replay_sipword(v: Slice[u8]) -> bool:
+	let lo=v.read_u64_le(0)
+	let hi=v.read_u64_le(8)
+	let a=v.read_u32_le(16)
+	let rest=v.tail(20)
+	let lead=rest.take(a)
+	let b=rest.read_u32_le(a)
+	let tail=rest.tail(a+4)
+	let body=tail.take(b)
+	var w=gd_keyed(lo:, hi:)
+	w=gd_hash_raw(v: w, data: lead, rounds: 2)
+	w=gd_word(v: w, word: lo, rounds: 2)
+	w=gd_hash_bytes(v: w, data: body, rounds: 2)
+	w=gd_word(v: w, word: hi, rounds: 2)
+	if gd_finish(v: w, rounds: 2, final_rounds: 4)!=tail.read_u64_le(b): return false
+	var text: FixedArray[u8, 32]=fixed_new()
+	if b>32: return false
+	for i in 0..<b:
+		text[i]=body[i]&127
+	let ascii=text.as_slice()
+	var s=gd_hasher()
+	s=gd_hash_raw(v: s, data: lead, rounds: 1)
+	s=gd_word(v: s, word: hi, rounds: 1)
+	s=gd_hash_str(v: s, data: ascii.take(b), rounds: 1)
+	s=gd_word(v: s, word: lo, rounds: 1)
+	return gd_finish(v: s, rounds: 1, final_rounds: 3)==tail.read_u64_le(b+8)

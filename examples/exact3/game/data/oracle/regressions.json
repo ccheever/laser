@@ -28,5 +28,8 @@
     ["\t\tif kind>=12 and (kind!=16 or n!=0):\n\t\t\tif not diff:", "\t\tif kind>=12 and (kind!=16 or n!=0):\n\t\t\tif true:"],
     ["\t\tif p>=end: break", "\t\tif p>end: break"],
     ["\tif ends.len<count:", "\tif false:"],
-    ["\tif nodes.len<8 or nodes[4]>as_u64(nodes.len): return 0", "\tif nodes.len<8 and nodes[4]>as_u64(nodes.len): return 0"]
+    ["\tif nodes.len<8 or nodes[4]>as_u64(nodes.len): return 0", "\tif nodes.len<8 and nodes[4]>as_u64(nodes.len): return 0"],
+    ["\t\tif active and (rows[i]>>32)!=0: continue", ""],
+    ["if kind==15 or kind==16: return id", "if kind==15: return id"],
+    ["\t\tif defaults.len-at<4: break", ""]
 ]
