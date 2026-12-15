@@ -162,3 +162,8 @@ faults.extend([
     (['gc_content_node_equal'],'if step!=0:', 'if false:',437),
     ([extents],'a>members.len/2 or b>', 'a>members.len/2 and b>',438),
 ])
+faults.extend([
+    (['gc_content_row_fits'],'rows[j+4]>0xffffffff','false',439),
+    ([command],'nodes[p+2]>0xffffffff','false',440),
+    (['gc_content_word'],'(x>>(n*%8))!=0','false',441),
+])

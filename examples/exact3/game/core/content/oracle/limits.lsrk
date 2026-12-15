@@ -243,3 +243,59 @@ pub fn test_gc_content_private_member_order() -> bool:
 	nodes[8]=2
 	let over=gc_authoring_description_check_command_extents(nodes: nodes.as_slice(), members: members.as_slice(), defaults: defaults.as_slice(), data: b"", root: 1, edit trace: trace.as_mut_slice(), edit stack: stack.as_mut_slice())
 	return over.code==1
+
+pub fn test_gc_content_private_wide_rows() -> bool:
+	var rows: FixedArray[u64, 6]=fixed_new()
+	rows[0]=gd_fnv1a(b"x")
+	rows[1]=gd_fnv1a(b"k")
+	rows[2]=4294967294
+	rows[4]=1
+	rows[5]=4294967295
+	let exact=gc_content_each(rows: rows.as_slice(), i: 0)
+	if exact.code!=0 or exact.count!=1 or exact.first!=4294967294: return false
+	rows[3]=1
+	if gc_content_row_fits(rows: rows.as_slice(), j: 0): return false
+	rows[2]=0
+	rows[3]=0
+	rows[5]=0
+	for i in 2..<6:
+		rows[i]=4294967296
+		if gc_content_row_fits(rows: rows.as_slice(), j: 0): return false
+		let over=gc_content_each(rows: rows.as_slice(), i: 0)
+		if over.code!=8: return false
+		let miss=gc_global_out_look_row(rows: rows.as_slice(), name: b"x", key: b"k", keys: b"\x01\x00\x00\x00k", delivery: false)
+		if miss.code!=751 or miss.dependency!=1: return false
+		rows[i]=0
+	if gc_content_row_fits(rows: rows.as_slice(), j: 1): return false
+	return gc_content_row_fits(rows: rows.as_slice(), j: 0)
+
+pub fn test_gc_content_private_wide_command() -> bool:
+	var nodes: FixedArray[u64, 6]=fixed_new()
+	var members: FixedArray[u64, 2]=fixed_new()
+	var stack: FixedArray[u32, 6]=fixed_new()
+	var trace: FixedArray[u32, 3]=fixed_new()
+	nodes[0]=3
+	nodes[2]=4294967296
+	let result=gc_authoring_description_check_command_value(nodes: nodes.as_slice(), members: members.as_slice(), root: 0, bytes: b"", edit stack: stack.as_mut_slice())
+	if result.code!=1: return false
+	nodes[0]=5
+	let extent=gc_authoring_description_check_command_extents(nodes: nodes.as_slice(), members: members.as_slice(), defaults: members.as_slice(), data: b"", root: 0, edit trace: trace.as_mut_slice(), edit stack: stack.as_mut_slice())
+	if extent.code!=1: return false
+	nodes[0]=0
+	nodes[1]=4294967297
+	nodes[2]=0
+	return gc_authoring_description_numeric_kind(nodes: nodes.as_slice(), members: members.as_slice(), node: 0)==0
+
+pub fn test_gc_content_private_wide_handles() -> bool:
+	var plan: FixedArray[u64, 6]=fixed_new()
+	plan[5]=4294967294
+	if gc_content_lookup_hook(plan: plan.as_slice(), id: 0, supplied: false)!=4294967294: return false
+	plan[5]=4294967296
+	if gc_content_lookup_hook(plan: plan.as_slice(), id: 0, supplied: false)!=GC_CONTENT_NONE: return false
+	let bad=gc_content_setup_request(plan: plan.as_slice(), starts: plan.as_slice().take(0), state: 0, supplied: false, failed: false)
+	if bad.action!=5: return false
+	var w=GcContentWriter(pos: 0, code: 0, names: true)
+	var dst: FixedArray[u8, 8]=fixed_new()
+	if not gc_content_word(edit w:, edit dst: dst.as_mut_slice(), x: 4294967295, n: 4): return false
+	if gc_content_word(edit w:, edit dst: dst.as_mut_slice(), x: 4294967296, n: 4): return false
+	return w.code==1 and w.pos==4 and dst[4]==0
