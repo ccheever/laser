@@ -8,8 +8,8 @@ calls per sample with an opaque input and checks acceptance each time.
 Record seven alternating Rust/K pairs, an extra Rust control per pair,
 inner elapsed nanoseconds and per-process high-water RSS in bytes.
 This measures the public payload call, including K's generated binding.
-RSS includes startup. Treat all samples as a baseline only. The later
-integrated workload is an ordinary bootstrap pack and verification.
+RSS includes startup. Treat all samples as a baseline only. The planned
+bootstrap pack-and-verify benchmark depends on the archive group.
 
 The shared declarations are flat integer rows. Native imports avoid
 duplicating these in each job. Private helper calls are joined in
@@ -49,8 +49,8 @@ string error. A second header scan replaces a growable load vector.
 Separating the two string passes also restored Lean certification after
 a nested loop failed. The native graph approved 503 sites and retained
 321. All 459 vectors passed the three arms and Wasm, including bad table
-extents, conflicting policies and malformed strings. The integrated host
-and extended mutations remain to be checked.
+extents, conflicting policies and malformed strings. The following sections
+record the later integration and extended mutation runs.
 
 ## Directory walk and platform checks
 
@@ -188,3 +188,11 @@ unmodified Rust export exited 101 with zero passed and one failed.
 The failure at cli/tests/fixtures.rs:237 showed the same two messages.
 No test or fixture was changed. The pinned Rust mismatch prevents a
 clean dependent result even when the session temporary path is short.
+
+The final short-directory run passed all 96 exact-toolchain tests with
+120 recorded K calls. In exact-cli, 166 passed, 1 failed and
+0 were ignored. All 14 socket-path failures cleared. The sole
+remaining failure was the same pinned diagnostic mismatch. The
+dependent recorded 0 payload calls. The full launcher correctly
+returned a failure, with the successful differential results retained
+in [evidence.json](evidence.json). No file earns rung 3.

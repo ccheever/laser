@@ -118,5 +118,25 @@
         ]
       }
     ]
+  },
+  "short_tmp": {
+    "command": "cargo test --offline --locked --no-fail-fast -p exact-cli",
+    "exit": 101,
+    "passed": 166,
+    "failed": 1,
+    "ignored": 0,
+    "calls": 0,
+    "failures": [
+      {
+        "case": "every_cli_id_is_produced_by_its_fixture",
+        "site": "cli/tests/fixtures.rs:237:5:",
+        "output": [
+          "push.evolution-refused: the CLI produces",
+          "\"message\": \"The candidate failed the compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",",
+          "but record.json holds",
+          "\"message\": \"The candidate failed the persisted-state compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\","
+        ]
+      }
+    ]
   }
 }
