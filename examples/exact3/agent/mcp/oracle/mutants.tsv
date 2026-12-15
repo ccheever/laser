@@ -25,3 +25,6 @@ query_ceiling	559	if total>MCP_MAX_QUERY_ROWS:	if total>65:
 cursor	556	retry_with_larger_max_bytes	retry_with_smaller_max_bytes
 query_page	550	if n>limit: break	if n>999999: break
 cli	0	return mcp_done(tag: 25, n:)	return mcp_done(tag: 24, n:)
+log	0	flags+=4	flags+=2
+parse	750	EOF while parsing a list	EOF in list
+context_display	782	serialized context is	serialized context has

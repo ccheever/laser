@@ -37,15 +37,15 @@ fn hex(r: CommitReceipt) -> String {
 fn receipt(v: &Value) -> Option<CommitReceipt> {
     v.as_str().and_then(CommitReceipt::from_hex)
 }
-fn verdict(v: Verdict) -> (&'static str, Option<u8>) {
+fn verdict(v: Verdict) -> (String, Option<u8>) {
     match v {
-        Verdict::Changed => ("changed", None),
-        Verdict::Unchanged => ("unchanged", None),
-        Verdict::Refused(c) => ("refused", Some(c)),
-        Verdict::NotHeld => ("not_held", None),
-        Verdict::Arguments => ("arguments", None),
-        Verdict::Stored { .. } => ("stored", None),
-        Verdict::Fault => ("fault", None),
+        Verdict::Changed => (symbol(2), None),
+        Verdict::Unchanged => (symbol(3), None),
+        Verdict::Refused(c) => (symbol(4), Some(c)),
+        Verdict::NotHeld => (symbol(5), None),
+        Verdict::Arguments => (symbol(6), None),
+        Verdict::Stored { .. } => (symbol(7), None),
+        Verdict::Fault => (symbol(8), None),
     }
 }
 fn denial(d: Denial, reads: usize) -> Value {
@@ -55,24 +55,24 @@ fn denial(d: Denial, reads: usize) -> Value {
             actual_changed_rows,
             actual_changed_fields,
         } => json!([
-            "receipt_drifted",
+            symbol(9),
             verdict(actual_verdict),
             actual_changed_rows,
             actual_changed_fields
         ]),
-        Denial::ReceiptRequired => json!(["receipt_required"]),
-        Denial::WriteNotPermitted => json!(["write_not_permitted"]),
+        Denial::ReceiptRequired => json!([symbol(10)]),
+        Denial::WriteNotPermitted => json!([symbol(11)]),
         Denial::CollectionNotAllowed { collection } => {
-            json!(["collection_not_allowed", collection])
+            json!([symbol(12), collection])
         }
         Denial::RowBudgetExceeded {
             changed_rows,
             limit,
-        } => json!(["row_budget_exceeded", changed_rows, limit]),
+        } => json!([symbol(13), changed_rows, limit]),
         Denial::FieldBudgetExceeded {
             changed_fields,
             limit,
-        } => json!(["field_budget_exceeded", changed_fields, limit]),
+        } => json!([symbol(14), changed_fields, limit]),
     };
     json!({"denial":detail,"reads":reads})
 }
@@ -207,16 +207,16 @@ impl<H: OperationHost> McpSession<H> {
                     changed_fields,
                     receipt,
                 } => {
-                    json!({"v":"ready","effect":effect_name(effect),"changes":changes,"rows":changed_rows,"fields":changed_fields,"receipt":hex(receipt)})
+                    json!({"v":symbol(15),"effect":effect_name(effect),"changes":changes,"rows":changed_rows,"fields":changed_fields,"receipt":hex(receipt)})
                 }
                 Affordance::Denied(d) => denial(d, 0),
-                Affordance::Refused { code } => json!({"v":"refused","code":code}),
-                Affordance::NotHeld => json!({"v":"not_held"}),
-                Affordance::InvalidArguments => json!({"v":"invalid_arguments"}),
+                Affordance::Refused { code } => json!({"v":symbol(4),"code":code}),
+                Affordance::NotHeld => json!({"v":symbol(5)}),
+                Affordance::InvalidArguments => json!({"v":symbol(16)}),
                 Affordance::StoredMismatch { slot, field } => {
-                    json!({"v":"stored_mismatch","slot":slot,"field":field})
+                    json!({"v":symbol(17),"slot":slot,"field":field})
                 }
-                Affordance::Fault => json!({"v":"fault"}),
+                Affordance::Fault => json!({"v":symbol(8)}),
             };
         }
         if tag == 17 {

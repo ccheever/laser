@@ -14,10 +14,15 @@ fn ty(t: Type) -> u32 {
         Type::Bool => 3,
     }
 }
-fn effect_name(e: exact_operation::EffectClass) -> &'static str {
+fn symbol(code: u32) -> String {
+    let mut buf = [0u8; 32];
+    let n = ffi::mcp_symbol(code, &mut buf).unwrap() as usize;
+    String::from_utf8(buf[..n].to_vec()).unwrap()
+}
+fn effect_name(e: exact_operation::EffectClass) -> String {
     match e {
-        exact_operation::EffectClass::ReadOnly => "read_only",
-        exact_operation::EffectClass::Mutating => "mutating",
+        exact_operation::EffectClass::ReadOnly => symbol(0),
+        exact_operation::EffectClass::Mutating => symbol(1),
     }
 }
 fn message(buf: &[u8], n: usize) -> String {
@@ -181,8 +186,18 @@ impl<H: OperationHost> Driver for McpSession<H> {
             committed = a[3].as_bool().unwrap();
             rows = a[6].as_u64().unwrap();
             fields = a[7].as_u64().unwrap();
+            let mut plan = [0u64; 2];
+            assert!(ffi::mcp_log(
+                self.st[11],
+                i as u32,
+                self.log.len() as u32,
+                self.commits.len() as u32,
+                committed,
+                &mut plan
+            )
+            .unwrap());
             let entry = AuditEntry {
-                seq: self.st[11] + i as u64 + 1,
+                seq: plan[0],
                 delegate_id: text(&self.cfg["d"]),
                 operation: text(&a[0]),
                 kind: text(&a[1]),
@@ -194,12 +209,12 @@ impl<H: OperationHost> Driver for McpSession<H> {
                 changed_fields: fields as usize,
                 handoff_url: optional(&a[8]),
             };
-            if ffi::mcp_audit(self.log.len() as u32, false).unwrap() {
+            if plan[1] & 1 != 0 {
                 self.log.pop_front();
             }
             self.log.push_back(entry.clone());
-            if committed {
-                if ffi::mcp_audit(self.commits.len() as u32, true).unwrap() {
+            if plan[1] & 2 != 0 {
+                if plan[1] & 4 != 0 {
                     self.commits.pop_front();
                 }
                 self.commits.push_back(entry);
@@ -220,5 +235,40 @@ impl<H: OperationHost> Driver for McpSession<H> {
     }
     fn effect(&mut self, op: u32, v: Value) -> Value {
         self.execute(op, v)
+    }
+}
+
+fn display(f: &mut fmt::Formatter<'_>, (tag, s, a, b): (u32, &str, usize, usize)) -> fmt::Result {
+    let buf = lend(|dst| ffi::mcp_display(tag, s.as_bytes(), a as u64, b as u64, dst).unwrap());
+    f.write_str(std::str::from_utf8(&buf).unwrap())
+}
+impl fmt::Display for RegisterError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        display(
+            f,
+            match self {
+                Self::EmptyName => (1, "", 0, 0),
+                Self::DuplicateName(s) => (2, s, 0, 0),
+                Self::ParamCountMismatch { expected, found } => (3, "", *expected, *found),
+                Self::InvalidParamName(s) => (4, s, 0, 0),
+                Self::DuplicateParamName(s) => (5, s, 0, 0),
+                Self::InvalidHandoffRoute(s) => (6, s, 0, 0),
+                Self::EmptyReadCollections => (7, "", 0, 0),
+            },
+        )
+    }
+}
+impl fmt::Display for ContextError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        display(
+            f,
+            match self {
+                Self::InvalidRoute(s) => (8, s, 0, 0),
+                Self::TooManyQueryParams { found, limit } => (9, "", *found, *limit),
+                Self::TooManySelectionItems { found, limit } => (10, "", *found, *limit),
+                Self::InvalidEntry(s) => (11, s, 0, 0),
+                Self::TooLarge { bytes, limit } => (12, "", *bytes, *limit),
+            },
+        )
     }
 }

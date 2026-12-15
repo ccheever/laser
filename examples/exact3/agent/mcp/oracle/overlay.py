@@ -8,7 +8,7 @@ dest=work/'overlay'
 # The operation adapter's overlay expects a lane. Use the selected checkout
 # and leave agent/ available for the consumer, keeping its own types intact.
 upstream=here.parent/'vendor/operation/adapter/overlay.py'
-script=upstream.read_text().replace("Path(os.environ['LANE_ROOT']) / 'rust'","Path(os.environ['RUST_TREE'])").replace("{'store', 'Cargo.lock'","{'agent', 'store', 'Cargo.lock'")
+script=upstream.read_text().replace("{'store', 'Cargo.lock'","{'agent', 'store', 'Cargo.lock'")
 exec(compile(script,str(upstream),'exec'),{'__file__':str(upstream)})
 crate=dest/'agent/mcp'
 src=crate/'src'
@@ -36,6 +36,8 @@ lib=(orig/'src/lib.rs').read_text()
 lib=lib[lib.index('pub use dev_preflight'):lib.index('/// Session-scoped stdio MCP server')]
 lib=lib[:lib.index('impl Default for SessionBudget')] + lib[lib.index('/// Current cumulative usage'):]
 lib=lib.replace('BTreeSet, ','').replace('mcp_progressive_tools, ','')
+for name in ['RegisterError','ContextError']:
+    lib=lib[:lib.index('impl fmt::Display for '+name)]+lib[lib.index('impl std::error::Error for '+name):]
 dev=(orig/'src/dev_preflight.rs').read_text()
 dev=dev[dev.index('pub const MAX_SOURCE_BYTES'):dev.index('const LOCAL_FILE_CHECK')]
 write(src/'lib.rs',lib+'\npub mod dev_preflight;\n'+code('driver')+'\n'+code('session')+'\n'+code('host'))

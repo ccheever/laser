@@ -17,7 +17,7 @@ laser = os.environ['LASER']
 os.environ['S'] = str(work)
 os.environ.pop('MCP_TRACE', None)
 mode = sys.argv[1] if len(sys.argv)>1 else 'all'
-e = dict(compiler='dc92ac9bdf9c69cb80b57c2959c232341494323a',
+e = dict(compiler='378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe',
          exact3='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
          host=platform.platform(), rungs={'1':[], '2':[], '3':[]})
 
@@ -37,7 +37,12 @@ def run(level,*cmd,cwd=work,mutation=None,stdin=None):
     row['counts']=[x.split(' in ')[0] for x in log.splitlines() if x.startswith(('3-arm','test result:','matched ','replayed '))]
     e['rungs'][str(level)].append(row)
     ok=p.returncode==0 if not mutation else p.returncode!=0 and 'FAIL test_' in log
-    if not ok: row['output']=log[-1600:]
+    if not ok:
+        row['output']=log[-1600:]
+        (work/'failed.log').write_text(log)
+    if mutation:
+        row['refused']=ok
+        row['failures']=[s.strip()[:95] for s in log.splitlines() if 'FAIL test_' in s][:3]
     print(short[:95],mutation or '',*row['counts'],flush=True)
     save()
     if not ok: raise SystemExit(log[-3000:] or f'Unexpected exit {p.returncode} for {mutation}')
@@ -58,7 +63,8 @@ def operation():
     run(1,'clang','-O3','-ffp-contract=off','-Igen','gen/table.c',vendor/'table.c','-o','table')
     constants=run(1,'./table','types.rs',stdin=(vendor/'operation.json').read_text())
     (work/'constants.lsrk').write_text(constants)
-    (work/'operation.lsrk').write_text(constants+source('receipt sha256 wire form snapshot evaluate agent bridge'))
+    base=''.join((root/'vendor/base/004'/(name+'.lsrk')).read_text() for name in ['text','codec'])
+    (work/'operation.lsrk').write_text(constants+base.replace('@export_abi\n','')+source('receipt sha256 wire form snapshot evaluate agent bridge'))
     run(1,laser,'build','operation.lsrk','--release','--lean','--emit-abi','integration','--static-lib','liboperation.a')
 
 def harvest():
@@ -82,6 +88,9 @@ def harvest():
     empty.mkdir(exist_ok=True)
     raw=run(2,work/'ref',cwd=empty)
     assert raw==Path('oracle/vectors.txt').read_text()
+    compile_rs(root/'oracle/errors.rs','--extern','exact_agent_mcp='+libs['exact_agent_mcp'],'-o',work/'errors')
+    errors=run(2,work/'errors',cwd=empty)
+    (work/'errors.jsonl').write_text(errors)
     compile_rs(root/'oracle/harvest.rs','--crate-type=rlib','--extern','stock='+libs['exact_agent_mcp'],'-o',work/'libharvest.rlib')
     os.environ['CARGO_MANIFEST_DIR']=str(rust/'agent/mcp')
     binary='CARGO_BIN_EXE_exact-agent-mcp'
@@ -98,13 +107,24 @@ def harvest():
 def replay(ref,raw):
     packets=vectors.frozen(ref)
     tests=list(vectors.tests(packets))
+    formats=0
+    rejected=0
+    for case in vectors.load(work/'errors.jsonl'):
+        if len(case)==1:
+            formats+=1
+            call=f'mcp_rendered(tag: {formats}, expected: {vectors.literal(case[0])})'
+        else:
+            rejected+=1
+            call=f'mcp_rejected(line: {vectors.literal(case[0])}, expected: {vectors.literal(case[1])})'
+        tests.append(f'\npub fn test_mcp_{len(tests)}() -> bool:\n\treturn {call}\n')
+    assert formats==12 and rejected==21
     support=Path('oracle/replay.lsrk').read_text()
     limits='\npub fn test_mcp_limits() -> bool:\n'
     for line in raw.splitlines():
         listing,n,expected=line.split()
         limits+=f'\tif mcp_limit(listing: {listing}, n: {n})!={expected}: return false\n'
     limits+='\treturn true\n'
-    e['vectors']=dict(limit_cases=len(raw.splitlines()),stock_calls=672,streams=2,stream_replies=9,
+    e['vectors']=dict(limit_cases=len(raw.splitlines()),displays=formats,malformed=rejected,stock_calls=672,streams=2,stream_replies=9,
                       supplemental=len(ref)-674,replayed=len(packets))
     (work/'cases.lsrk').write_text(body+support+limits+''.join(tests))
     run(2,laser,'test','cases.lsrk')
