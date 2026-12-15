@@ -148,3 +148,29 @@ pub fn test_cp_session_intents() -> bool:
 		long[i]=4
 	if cp_session_intents(code: long.as_slice(), initial: data.as_slice(), args: data.as_slice(), edit msg: msg.as_mut_slice(), edit intents: stores.as_mut_slice())!=6: return false
 	return true
+
+pub fn test_cp_session_bad_actions() -> bool:
+	facets no_gc, fuel
+	var roots: Arena[CpSessionNumber]=arena_new(0)
+	var data: FixedArray[u64,2]=fixed_new()
+	var msg: FixedArray[u64,10]=fixed_new()
+	data[0]=f64_to_bits(7.0)
+	data[1]=f64_to_bits(2.0)
+	if cp_session_roots(edit roots:, initial: data.as_slice())!=0: return false
+	msg[1]=1
+	// The first absent slot is exactly the number of roots.
+	if cp_session_action(edit roots:, code: b"\x06\x02\x00\x00\x00\x28", args: data.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	if cp_session_action(edit roots:, code: b"\x09\x00\x00\x28", args: data.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	if cp_session_action(edit roots:, code: b"\x06\x00\x00\x00\x00\x28", args: data.as_slice(), edit msg: msg.as_mut_slice())!=12: return false
+	msg[4]=1
+	// The action is an empty Return. Its derive must yield exactly
+	// one number without parameter access, calls or further stores.
+	if cp_session_derive_turn(edit roots:, code: b"\x28\x28", args: data.as_slice(), edit msg: msg.as_mut_slice())!=12: return false
+	if cp_session_derive_turn(edit roots:, code: b"\x28\x06\x00\x00\x00\x00\x06\x01\x00\x00\x00\x28", args: data.as_slice(), edit msg: msg.as_mut_slice())!=12: return false
+	if cp_session_derive_turn(edit roots:, code: b"\x28\x01\x01\x28", args: data.as_slice(), edit msg: msg.as_mut_slice())!=12: return false
+	if cp_session_derive_turn(edit roots:, code: b"\x28\x09\x00\x00\x28", args: data.as_slice(), edit msg: msg.as_mut_slice())!=12: return false
+	if cp_session_derive_turn(edit roots:, code: b"\x28\x22\x00\x00\x00\x00\x28", args: data.as_slice(), edit msg: msg.as_mut_slice())!=12: return false
+	if cp_session_derive_turn(edit roots:, code: b"\x28", args: data.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	msg[4]=0
+	if cp_session_derive_turn(edit roots:, code: b"\x28\x28", args: data.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	return roots.at(0).value==data[0] and roots.at(1).value==data[1]

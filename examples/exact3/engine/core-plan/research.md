@@ -429,3 +429,21 @@ LEAD-NOTES.md requests all three --externs and a column replay.
 The previous 85-vector links check passed before the harness change.
 The combined command stayed red. All seven joined stages passed, with
 1,330/2,722 certified helper sites and 181/181 import sites.
+
+### Malformed splices and partial estimate spreads
+
+Two mutants accepted an invalid splice, one by failing to reject
+reversed bounds and one by accepting extra key bytes. Another spread
+a delta to the end of the index even when the caller requested an
+interior band. The new private case checks malformed ranges, unpaired
+offsets, unused bytes and unchanged storage. The public trace applies
+a partial adjustment with a measured interior row, an all-measured
+band and a range beyond the end, checking the original Rust index
+afterward. These cases and the collision trace close all four gaps in
+the latest index sample. All 20 changes across the five modified
+files were refused. The cumulative sample has 40 refusals. The four
+new manual changes each failed exactly one replay. The full 1,293
+operations passed 19/19 with 477 certified and 468 residual sites.
+The enlarged helper graph passed all seven stages with 1,487 certified
+and 1,657 residual checks. The adapted phases test also passed 4/4
+active cases with the same retained byte counts as the fifth run.

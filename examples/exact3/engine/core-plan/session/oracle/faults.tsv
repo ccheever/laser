@@ -1,16 +1,16 @@
 file	line	class	was	became	result	seconds	source
-session/actions.lsrk	37	1	==	!=	refused	4	if op==40:
-session/actions.lsrk	44	1	==	!=	refused	4	if args[j]==arg: declared=true
-session/actions.lsrk	49	1	not cp_session_finite(value)	true	refused	3	if not cp_session_finite(value):
-session/actions.lsrk	66	1	!=	==	refused	3	if op!=9: return 12
+session/actions.lsrk	6	1	actual!=expected	true	refused	9	if actual!=expected: return 11
+session/actions.lsrk	60	1	frame.sp!=1	false	refused	13	if frame.sp!=1: return 12
+session/actions.lsrk	81	1	false	true	refused	8	var declared=false
+session/actions.lsrk	109	1	>=	>	refused	11	if arg>=as_u64(roots.len): return 8
 session/clock.lsrk	23	1	clock.len==0	false	refused	4	if clock.len==0: return 8
 session/clock.lsrk	24	1	not	(removed)	refused	5	if not cp_session_finite(delta): return 3
 session/clock.lsrk	26	1	step<=0.0	true	refused	6	if step<=0.0: step=0.0
 session/clock.lsrk	28	1	now>9007199254740991.0	false	refused	4	if now>9007199254740991.0: return 4
-session/dispatch.lsrk	5	1	s.ready	true	refused	4	if s.ready: return 8
-session/dispatch.lsrk	30	1	>	>=	refused	5	if op==3 and msg[1]>0xffffffff: return 8
-session/dispatch.lsrk	47	1	op==6 or op==7	false	refused	5	if op==6 or op==7:
-session/dispatch.lsrk	63	1	s.mounted	true	refused	5	if s.mounted:
+session/dispatch.lsrk	13	1	s.mounted	true	refused	10	if s.mounted: msg[1]=1
+session/dispatch.lsrk	26	1	op>=3 and op<=5	true	refused	6	if op>=3 and op<=5:
+session/dispatch.lsrk	69	1	==	!=	refused	7	if op==12:
+session/dispatch.lsrk	75	1	op==14	false	refused	8	if op==14: return cp_session_read(rows: drained, first: 0, end: drained.len, edit msg:)
 session/owner.lsrk	2	1	false	true	refused	5	s: CpSessionMeta=CpSessionMeta(ready: false, mounted: false, clock: 0, sampling: false, sample: 0, journal_end: 0, modal_end: 0)
 session/owner.lsrk	2	1	false	true	refused	5	s: CpSessionMeta=CpSessionMeta(ready: false, mounted: false, clock: 0, sampling: false, sample: 0, journal_end: 0, modal_end: 0)
 session/owner.lsrk	2	1	false	true	refused	7	s: CpSessionMeta=CpSessionMeta(ready: false, mounted: false, clock: 0, sampling: false, sample: 0, journal_end: 0, modal_end: 0)
@@ -19,10 +19,10 @@ session/queues.lsrk	30	1	rows.at(start+1+i)!=cp_session_pack(key:, i:)	true	refu
 session/queues.lsrk	39	1	<	<=	refused	0	for i in 0..<width:
 session/queues.lsrk	65	1	rows.len>n	false	refused	3	while rows.len>n: rows.pop()
 session/queues.lsrk	105	1	>	>=	refused	3	while drained.len>mark: drained.pop()
-session/settlement.lsrk	20	1	<	<=	refused	0	for i in 0..<initial.len:
-session/settlement.lsrk	23	1	roots.len>0	false	refused	5	while roots.len>0: roots.pop()
-session/settlement.lsrk	56	1	false	true	refused	5	slot.has_pending=false
-session/settlement.lsrk	83	1	direct	false	refused	4	if direct: return 0
+session/settlement.lsrk	23	1	>	>=	refused	26	while roots.len>0: roots.pop()
+session/settlement.lsrk	65	1	args[2*i]>=as_u64(roots.len)	true	refused	6	if args[2*i]>=as_u64(roots.len): return 8
+session/settlement.lsrk	78	1	not cp_session_finite(value)	true	refused	12	if not cp_session_finite(value):
+session/settlement.lsrk	90	1	==	!=	refused	12	if msg[4]==0 or msg[4]>=as_u64(code.len) or msg[5]>0xffffffff: return 8
 session/state.lsrk	18	1	false	true	refused	5	return CpSessionMeta(ready: false, mounted: false, clock: 0, sampling: false, sample: 0, journal_end: 0, modal_end: 0)
 session/state.lsrk	33	1	<	<=	refused	6	if i<n: anchors[i]=updated
 session/state.lsrk	33	1	i<n	false	refused	6	if i<n: anchors[i]=updated

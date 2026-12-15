@@ -458,6 +458,14 @@ pub fn traces() {
     keys.step(6, left, &[]);
     keys.step(5, right, &[]);
     keys.inspect();
+    let mut partial = Trace::new("partial_spread", 2.);
+    partial.replace(&["a", "b", "c", "d", "e"], None);
+    partial.measure(2, 3.);
+    partial.do_op(25, &[1, 4, bits(8.)]);
+    partial.inspect();
+    partial.do_op(25, &[2, 3, bits(2.)]);
+    partial.do_op(25, &[4, 20, bits(-2.)]);
+    partial.inspect();
     let errors = Trace::new("errors", 0.);
     for err in [
         IndexError::InvalidHeight,
