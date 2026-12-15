@@ -91,12 +91,13 @@ run("rustc",*math_deps,"--edition=2024","-O","oracle/main.rs","--extern","exact_
     "exact_gpu_painter="+str(target/"release/libexact_gpu_painter.rlib"),"-L",
     "dependency="+str(artifacts.device().parent),"-L",s,"-lstatic=gp","-o",s/"oracle")
 if sys.argv[1:] == ["bench"]:
+    run("cc","-O2","oracle/peak.c","-o",s/"peak")
     raw = run(s/"oracle","bench")
     print(raw)
     Path("oracle/bench.csv").write_text(raw)
     memory = "mode,checksum,process_peak_kib\n"
     for mode in ("rust_memory","k_memory"):
-        memory += run(s/"oracle",mode)
+        memory += run(s/"peak",s/"oracle",mode)
     print(memory)
     Path("oracle/memory.csv").write_text(memory)
     sys.exit(0)
