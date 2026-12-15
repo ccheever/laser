@@ -311,3 +311,22 @@ pub fn test_cl_terminal_profiles() -> bool:
 	if cl_emit_profile(tag: 4,images: true)!=4: return false
 	if cl_emit_profile(tag: 5,images: false)!=12: return false
 	return cl_emit_profile(tag: 6,images: false)==CP_DISPLAY_NONE
+
+@export_abi
+pub fn test_cl_dimensions_get() -> bool:
+	var a: FixedArray[u32, 5]=fixed_new()
+	a[0]=9
+	if not cl_dimension_equal(a: a.as_slice(),b: a.as_slice(),same: true): return false
+	if cl_dimension_equal(a: a.as_slice(),b: a.as_slice(),same: false): return false
+	if cl_lower_dimension(row: a.as_slice(),size: 0)!=120259084288: return false
+	for i in 0..<4:
+		var st: FixedArray[u32, 3]=fixed_new()
+		if cl_table(put: false,id: i,count: 0,key: a.as_slice(),item: a.as_slice(),same: false,edit state: st.as_mut_slice())!=1: return false
+		let q=cl_table(put: false,id: i,count: 2,key: a.as_slice(),item: a.as_slice(),same: false,edit state: st.as_mut_slice())
+		if i==0 or i==3:
+			if q!=5 or st[2]!=0: return false
+		else:
+			if q!=4 or st[1]!=i-1 or st[2]!=i: return false
+			if cl_table(put: false,id: i,count: 2,key: a.as_slice(),item: a.as_slice(),same: false,edit state: st.as_mut_slice())!=5: return false
+		if cl_table(put: false,id: i,count: 2,key: a.as_slice(),item: a.as_slice(),same: false,edit state: st.as_mut_slice())!=0: return false
+	return true

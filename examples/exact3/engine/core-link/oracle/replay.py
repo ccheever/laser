@@ -132,6 +132,25 @@ def case(row):
     elif op=='cli':
         from cli import cli_case
         return cli_case(*args,lines,array,literal,check)
+    elif op=='dimension':
+        row,size,root,op=args
+        key=array(lines,'key',row)
+        check(f'cl_lower_dimension(row: {key},size: {size})',2**64-1 if op is None else (op[0]<<32)|root)
+        if op and op[0]==7: check(f'cl_axis({row[1]})',op[1])
+    elif op=='table':
+        keys,ids=args
+        data=array(lines,'keys',sum(keys,[]))
+        expected=array(lines,'ids',ids)
+        lines.extend([f'var rows: FixedArray[u32, {len(keys)*5}]=fixed_new()', 'var count: u32=0',
+                      f'for j in 0..<{len(keys)}:', '\tlet key=keys.as_slice().tail(j*5).take(5)',
+                      '\tvar st: FixedArray[u32, 3]=fixed_new()', '\tvar slot: u32=0',
+                      '\tfor step in 0..<count+5:',
+                      '\t\tlet q=cl_table(put: true,id: 0,count:,key:,item: rows.as_slice().tail(slot*5).take(5),same: false,edit state: st.as_mut_slice())',
+                      '\t\tif q==2: slot=st[1]', '\t\telse if q==3:',
+                      '\t\t\tfor u in 0..<5:', '\t\t\t\trows[count*5+u]=key[u]', '\t\t\tcount+=1',
+                      '\t\telse if q==0: break','\t\telse if q!=1 and q!=5: return false',
+                      '\tif st[0]!=0 or st[2]!=ids[j]: return false'])
+        check('count',max(ids))
     elif op=='math':
         row,answer,env=args
         lines+=['var row: FixedArray[u64, 5]=fixed_new()','var dst: FixedArray[u8, 128]=fixed_new()']
@@ -269,7 +288,7 @@ def case(row):
 def replay(root,only=None):
     tests=[]
     for line in (root/'oracle/vectors.jsonl').read_text().splitlines():
-        groups={'terminal.lsrk':['terminal'],'configure.lsrk':['configure'],'surface.lsrk':['surface'],'manifest.lsrk':['manifest','value_grant'],'targets.lsrk':['targets'],'collection.lsrk':['collection'],'queries.lsrk':['queries','grant'],'bodies.lsrk':['bodies'],'nodes.lsrk':['nodes'],'press.lsrk':['layers'],'scan.lsrk':['layers','command'],'product.lsrk':['product'],'cli.lsrk':['cli'],'math.lsrk':['math','combine'],'style.lsrk':['placement','returns'],'box_values.lsrk':['units','box_supports'],'grid.lsrk':['tracks'],'predicates.lsrk':['images','features','tags'],'tier2.lsrk':['tier','dictionary'],
+        groups={'dimensions.lsrk':['dimension','table'],'terminal.lsrk':['terminal'],'configure.lsrk':['configure'],'surface.lsrk':['surface'],'manifest.lsrk':['manifest','value_grant'],'targets.lsrk':['targets'],'collection.lsrk':['collection'],'queries.lsrk':['queries','grant'],'bodies.lsrk':['bodies'],'nodes.lsrk':['nodes'],'press.lsrk':['layers'],'scan.lsrk':['layers','command'],'product.lsrk':['product'],'cli.lsrk':['cli'],'math.lsrk':['math','combine'],'style.lsrk':['placement','returns'],'box_values.lsrk':['units','box_supports'],'grid.lsrk':['tracks'],'predicates.lsrk':['images','features','tags'],'tier2.lsrk':['tier','dictionary'],
                 'fonts.lsrk':['features','font','tags'],'development.lsrk':['dev','dev_catalogue'],'links.lsrk':['layout'],'native.lsrk':['grant','clipboard','manifest'],'commands.lsrk':['command'],'paint_values.lsrk':['layers','blur']}
         if only in groups and json.loads(line)[0] not in groups[only]: continue
         body='\n\t'.join(case(json.loads(line)))

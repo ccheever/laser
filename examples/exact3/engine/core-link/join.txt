@@ -57,3 +57,4 @@ vendor/engine/core-plan/native/presentation.lsrk
 surface.lsrk
 configure.lsrk
 terminal.lsrk
+dimensions.lsrk

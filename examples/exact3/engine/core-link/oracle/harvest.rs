@@ -1,3 +1,5 @@
+mod dimensions;
+mod dimension_rows;
 mod terminal;
 mod configure;
 mod more;
@@ -24,6 +26,7 @@ fn image(label: &str, p: &Plan) {
 }
 
 fn main() {
+    dimensions::cases();
     let root = env::var("RUST_TREE").unwrap();
     let root = Path::new(&root);
     let test =

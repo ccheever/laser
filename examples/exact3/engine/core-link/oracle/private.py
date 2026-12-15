@@ -12,6 +12,7 @@ pub fn configured(p:&Plan)->Option<Vec<u32>> {
 }
 ''',
         'style':'''
+pub(crate) fn probe_intern(d:exact_kernel_style::Dimension)->u32{math::intern(d)}
 pub(crate) fn probe_box(id:u16)->bool {box_values::supports(exact_core::style_ir::StylePropId(id))}
 pub(crate) fn probe_returns(code:&[u8],start:usize)->bool{returns(code,start)}
 ''',
@@ -23,6 +24,7 @@ pub(crate) fn probe_blur(v:&[Option<f32>])->Option<f32> {
 ''',
         'lib':'''
 pub use grid::configured;
+pub fn intern_dimension(d:exact_kernel_style::Dimension)->u32{style::probe_intern(d)}
 pub fn terminal_parts(p:&Plan)->Result<(String,bool),String>{emit_for(p,true,false,false,None,false,false)}
 pub fn box_supports(id:u16)->bool{style::probe_box(id)}
 pub fn returns(code:&[u8],start:usize)->bool{style::probe_returns(code,start)}

@@ -127,6 +127,12 @@ def prepare(root,rust,work):
         math=body(math,name,f'crate::bridge::{name}({arg})')
     start=math.index('        if usize::from(fixed)')
     math=math[:start]+'        crate::bridge::combine(self as u32,ops,fixed)'+math[math.index('\n    }',start):]
+    math=math[:math.index('pub(super) fn intern(')]+math[math.index('pub(crate) fn resolve_font('):]
+    for name in ('lower_viewport_unit','lower_dimension'):
+        i=math.index('fn '+name+'(')
+        a=math.rfind('\n',0,i)+1
+        math=math[:a]+math[math.index('\n}',i)+2:]
+    math+='\n'+(root/'oracle/dimension_rows.rs').read_text()+(adapter/'dimensions.rs').read_text()
     (src/'math.rs').write_text(math)
     shutil.copyfile(adapter/'cli.rs',src/'bin/exact-core-link.rs')
     return dest
