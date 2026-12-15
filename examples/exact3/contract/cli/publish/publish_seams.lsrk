@@ -116,6 +116,12 @@ pub fn cli_surface_failure(shape: bool, edit words: Slice[u32]) -> i64:
 	if shape: return cli_pub_row(phase: 3,id: 13,file: 0xffffffff,length: 0,edit words:)
 	return cli_pub_row(phase: 2,id: 12,file: 0,length: 0,edit words:)
 
+// On an arena failure the turn is still waiting for publication. Only
+// a producer refusal moves it to stage 3.
+fn cli_pub_uncommitted(stage: u32) -> u32:
+	if stage==3: return 3
+	return 99
+
 // The map producer keeps its dictionaries alive across requests. Replay
 // completed admissions and exports by ID, never by invoking a producer twice.
 // Responses 1 and 2 request a callback, 0 omits, 3 rejects, 4 commits.
@@ -146,8 +152,7 @@ pub fn cli_surface_declarations(fields: Slice[u32], sites, graph, plan, exports:
 		return 2
 	var rows: Arena[CliPublicationDeclarations]=arena_new(0)
 	if not cli_declarations_publish(edit rows:,edit turn:,text:,success: text_ok):
-		if turn.stage==3: return 3
-		return 99
+		return cli_pub_uncommitted(stage: turn.stage)
 	words[0]=cli_declarations_get(rows:,turn:)
 	words[1]=as_u32(rows.at(turn.result).replay)
 	words[2]=rows.at(turn.result).widget_sources
