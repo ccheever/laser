@@ -78,6 +78,6 @@ and projects typed arguments. It contains no fallback formatter.
   Use core also for spec, words for words and replay for reference.
   [Equivalent survivors](mutation-survivors.tsv) are listed separately.
 
-Scaffolding at this revision is 857 lines of driver, benchmark and
-harness source in oracle/ plus 235 lines in oracle/adapter/ including
+Scaffolding at this revision is 860 lines of driver, benchmark and
+harness source in oracle/ plus 315 lines in oracle/adapter/ including
 the negative probe. Generated bindings and vectors earn no source credit.

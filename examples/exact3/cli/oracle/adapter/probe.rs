@@ -2,6 +2,7 @@
 // Test each entry independently, including calls the CLI may never issue.
 use exact_cli::{help, reference, spec, table};
 mod bridge;
+mod generated;
 mod skipped;
 
 fn main() {
@@ -28,5 +29,6 @@ fn main() {
     ];
     assert!(normal.iter().all(|matched| *matched), "{normal:?}");
     assert!(bypass.iter().all(|matched| !matched), "{bypass:?}");
+    generated::exercise();
     println!("{}", normal.len());
 }

@@ -114,3 +114,30 @@ repetitive cursor plumbing matches the existing [writer study](../../../llp/0037
 There is no new language proposal or independent evidence for an RFC.
 A future comparison could isolate typed row reads and byte copying in
 the K library. Any change still needs short-output and refusal tests.
+
+## Coverage and negative controls
+
+[observed] The portable suite matches all 118,591 bytes of the page.
+The 46,287 help bytes include the top level. The budget is 46,327.
+All 104 tests passed with forced checks, release optimization and Pilot.
+The same Rust answers supplied 267 Wasm calls. With RUST_TREE unset,
+the K-only command also completed. Lean approved 617 of 1,065 sites,
+leaving 448 checked. These counts include the imported base graph.
+
+[observed] The [native generator](oracle/adapter/generated.rs) exercises
+one million further typed rows, including empty names, combining marks,
+multibyte text and NUL. The [run](oracle/generated.json) compared the
+predicate and 852,505,854 bytes of usage and verb text. The adapter
+probe detected eight skipped entry points. The 24 directed faults are
+distinct from the [kmutate sample](oracle/kmutate.tsv). Of 138 automatic
+faults, 135 were rejected. Three preserve observable behavior, as
+[documented](mutation-survivors.tsv). The automatic sample is capped
+at 40 per source. The grammar constant is checked byte for byte against
+the unchanged Rust projection.
+
+[observed] The first adapter run used a longer temporary directory than
+the control. It yielded 152 passed and 15 failed in the CLI and 9 passed,
+17 failed, 7 ignored downstream. Affected runs included the OS error
+"path must be shorter than SUN_LEN". Using the same shorter temporary
+path for both made the argument suite pass 8 of 8. The integrated rerun
+is reported separately, including failures.

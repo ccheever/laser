@@ -106,6 +106,7 @@ def bindings(oracle, work, src):
 def probe(oracle, work, link, run):
     bindings(oracle, work, work)
     shutil.copy(oracle/'adapter/probe.rs', work)
+    shutil.copy(oracle/'adapter/generated.rs', work)
     text = (work/'bridge.rs').read_text()
     skip = {'word':'""','usage':'String::new()','writes':'false','verb':'String::new()',
             'top':'String::new()','parser_refusals':'Vec::new()','total_bytes':'0','page':'String::new()'}
@@ -115,4 +116,6 @@ def probe(oracle, work, link, run):
         text = text[:a+1] + '\n    '+result+text[b:]
     (work/'skipped.rs').write_text(text)
     link(work/'probe.rs', 'probe', '-L', '.', '-lstatic=manual')
-    return int(run(work/'probe'))
+    count = int(run(work/'probe'))
+    shutil.copyfile(work/'generated.json', oracle/'generated.json')
+    return count
