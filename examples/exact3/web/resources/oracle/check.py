@@ -66,7 +66,7 @@ def main():
     src=work/'webresources.lsrk'
     body='\n'.join(p.read_text() for p in sorted(P('.').glob('*.lsrk')))
     src.write_text(body)
-    if mode in ('check','harvest'):
+    if mode in ('check','harvest','bench'):
         report['rustc']=run('rustc','--version').strip()
         harvest()
     if mode!='replay':
@@ -77,6 +77,13 @@ def main():
             stage[target]=dict(approved=approved,residual=result['lean_total_sites']-approved)
         run(laser,'build',src,'--release','--lean','--emit-abi',work,'--static-lib',work/'libresources.a')
         run(laser,'build',src,'--release','--lean','--target=wasm32','-o',work/'resources.wasm')
+    if mode=='bench':
+        shutil.copy('oracle/bench.rs',work)
+        run('rustc','--edition=2021','-O',work/'bench.rs','-L',work,'-lstatic=resources','-o',work/'bench')
+        samples=run(work/'bench')
+        print(samples)
+        P('baseline.txt').write_text(samples)
+        return
     stage=report['rung2']={'commands':[]}
     replay=work/'replay.lsrk'
     cases=list(tests())
