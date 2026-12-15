@@ -1,4 +1,4 @@
-moved and ea_delivered	true and ea_delivered
+moved and host_admits	true and host_admits
 tag>=3	tag>3
 state[1]=state[0]	state[1]=state[0]+1
 state[3]=revision	state[3]=0
@@ -29,3 +29,7 @@ p: p+path.len	p: p
 if request!=0: return (item<<32)	if request==0: return (item<<32)
 previous!=0 and matched	previous!=0 and not matched
 if previous==count: return SE_INVALID	if previous==count: return 0
+name.len>6 and name.eq_at	name.len>=6 and name.eq_at
+if done: return 4	if done: return 3
+return not missing and original	return not missing or original
+step: 4, revision: 0, ok: true	step: 3, revision: 0, ok: true

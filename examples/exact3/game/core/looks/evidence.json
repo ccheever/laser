@@ -1,10 +1,10 @@
 {
-  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
-  "compiler_sha256": "d8c911b22d5a7ea2a6d8d7197db041f5b35aeaa6051439f45d4c5231b563f1f4",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-  "library_sha256": "ebe61559b8d0639bda8768016985e5b2cbf6b86b654ef9aa930921c1e863dd7f",
+  "library_sha256": "6e056be7fc76a42f4bd113aa6cdc4faa4d719b77a3fa4a5e00071fe26cebb899",
   "rungs": {
     "3": {
       "exact-game-core": {
@@ -26,14 +26,14 @@
         "laser build looks.lsrk --lean --target=wasm32 --release -o looks.wasm"
       ],
       "native64": {
-        "approved": 1260,
-        "total": 2406,
-        "residual": 1146
+        "approved": 2528,
+        "total": 4768,
+        "residual": 2240
       },
       "wasm32": {
-        "approved": 1260,
-        "total": 2406,
-        "residual": 1146
+        "approved": 2528,
+        "total": 4768,
+        "residual": 2240
       }
     },
     "2": {
@@ -48,9 +48,24 @@
         "laser test mutant.lsrk (oracle/mutations.py)"
       ],
       "fixtures": {
-        "cases": 8,
-        "wasm": 8,
+        "cases": 38,
+        "wasm": 38,
+        "boundaries": [
+          "edges_decisions.lsrk",
+          "edges_limit.lsrk",
+          "edges_name_work.lsrk",
+          "edges_proof.lsrk",
+          "edges_publish.lsrk",
+          "edges_restarts.lsrk",
+          "edges_rows.lsrk",
+          "edges_tracks.lsrk",
+          "edges_transaction.lsrk"
+        ],
         "mutations": [
+          [
+            "s.cursor=gc_looks_retire_next(cursor: s.cursor, total: s.releases)",
+            "s.cursor=s.releases"
+          ],
           [
             "count: s.free_count)",
             "count: 0)"

@@ -39,3 +39,38 @@ def observe(work, stock):
     finally:
         linker.write_text(original)
     return dict(total=len(names),entered=len(seen),unreached=sorted(names-seen))
+
+def skip_check(work,stock):
+    """Exercise every operation with an early return in the shared adapter.
+
+    Restore the uninstrumented source even if a comparison unexpectedly passes.
+    """
+    import json
+    tree=work/'integration'
+    path=tree/'contract/analyze/src/lib.rs'
+    original=path.read_text()
+    header='fn run(op: u32, doc: &Doc) -> Vec<u8> {'
+    assert original.count(header)==1
+    mutant=original.replace(header,header+'''
+    if std::env::var("CA_BYPASS").ok().and_then(|v|v.parse::<u32>().ok()) == Some(op) {
+        eprintln!("SKIPPED K {op}");
+        return vec![]
+    }
+''')
+    refused=[]
+    try:
+        path.write_text(mutant)
+        log=subprocess.check_output(['cargo','build','--locked','--offline','--message-format=json','-p','ca-oracle'],cwd=tree,text=True)
+        binary,=[m['executable'] for m in map(json.loads,log.splitlines()) if m.get('executable') and m['target']['name']=='ca-oracle']
+        for op in [None]+sorted({int(line.split(':',1)[0]) for line in stock.splitlines()}):
+            result=subprocess.run([binary],cwd=tree,env=dict(os.environ,CA_BYPASS=str(op)),text=True,capture_output=True)
+            if op is None:
+                result.check_returncode()
+                assert result.stdout==stock
+                continue
+            assert f'SKIPPED K {op}\n' in result.stderr,op
+            assert result.returncode or result.stdout!=stock,op
+            refused.append(op)
+    finally:
+        path.write_text(original)
+    return refused

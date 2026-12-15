@@ -145,18 +145,28 @@ def landed():
         if not (here/"check.sh").is_file():
             info["check"]="pending"
             continue
+        # Only count evidence written during this invocation.
+        (here/"evidence.json").unlink(missing_ok=True)
         entry,log=run(1,"group-"+name,["bash","check.sh"],here,allow=True,CORE=str(folder))
         info["check"]=entry["exit"]
         if (here/"evidence.json").is_file():
             info["evidence_sha256"]=sha(here/"evidence.json")
-            if name=="storage" and not entry["exit"]:
+            if not entry["exit"]:
                 detail=json.loads((here/"evidence.json").read_text())
                 info["tests"]=detail["tests"]
                 info["lean"]=detail["lean"]
-                info["paged"]=detail["paged"]
+                for field in ("paged","wasm_tests","native_only"):
+                    if field in detail:
+                        info[field]=detail[field]
+                if "integration" in detail:
+                    info["integration"]={pkg:{k:result[k] for k in ("passed","failed","ignored","calls")}
+                                         for pkg,result in detail["integration"].items()}
                 info["mutations_rejected"]=len(detail["mutations"])
-                info["abi_vector_bytes"]=sum(v["bytes"] for v in detail["inputs"].values())
+                inputs=detail.get("inputs",detail.get("vectors",{}))
+                info["abi_vector_bytes"]=sum(v["bytes"] for v in inputs.values())
                 print(name,info,flush=True)
+        elif not entry["exit"]:
+            evidence["failures"].append("missing evidence for "+name)
         if entry["exit"]:
             info["diagnostic"]=clean(log[-1800:])
             print(info["diagnostic"])

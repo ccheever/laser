@@ -1,0 +1,63 @@
+fn eo_transition(edit s: Slice[u64], event: u32) -> u32:
+	return eo_page(edit state: s, event:, value: 0, number: 0, final_page: false)
+
+@export_abi
+pub fn test_eo_page_order() -> bool:
+	var smalls: FixedArray[u64, 12]=fixed_new()
+	var s: FixedArray[u64, 13]=fixed_new()
+	if eo_next(number: 3, limit: 3, more: false, repeated: true)!=0: return false
+	if eo_next(number: 3, limit: 3, more: true, repeated: true)!=1: return false
+	if eo_transition(edit s: smalls.as_mut_slice(), event: 1)!=0: return false
+	if eo_transition(edit s: s.as_mut_slice(), event: 1)!=1: return false
+	if s[0]!=1 or s[1]!=1 or s[4]!=1 or s[5]!=1: return false
+	if eo_transition(edit s: s.as_mut_slice(), event: 7)!=0: return false
+	if eo_transition(edit s: s.as_mut_slice(), event: 3)!=1: return false
+	if eo_transition(edit s: s.as_mut_slice(), event: 3)!=1 or s[5]!=0: return false
+	if eo_transition(edit s: s.as_mut_slice(), event: 4)!=1: return false
+	if eo_transition(edit s: s.as_mut_slice(), event: 5)!=1: return false
+	if eo_page(edit state: s.as_mut_slice(), event: 6, value: 2, number: 1, final_page: true)!=3: return false
+	if eo_page(edit state: s.as_mut_slice(), event: 6, value: 2, number: 2, final_page: false)!=3: return false
+	if eo_page(edit state: s.as_mut_slice(), event: 6, value: 2, number: 1, final_page: false)!=5: return false
+	if eo_transition(edit s: s.as_mut_slice(), event: 8)!=2: return false
+	if s[0]!=2 or s[1]!=2 or s[2]!=1 or s[3]!=1 or s[4]!=1 or s[5]!=1 or s[7]!=1 or s[8]!=2: return false
+	if eo_transition(edit s: s.as_mut_slice(), event: 3)!=1: return false
+	if eo_transition(edit s: s.as_mut_slice(), event: 5)!=2: return false
+	if eo_page(edit state: s.as_mut_slice(), event: 6, value: 1, number: 2, final_page: true)!=3: return false
+	if eo_page(edit state: s.as_mut_slice(), event: 6, value: 2, number: 2, final_page: true)!=4: return false
+	if eo_transition(edit s: s.as_mut_slice(), event: 8)!=1 or s[5]!=0: return false
+	if eo_transition(edit s: s.as_mut_slice(), event: 8)!=1 or s[5]!=0: return false
+	return s[2]==2 and s[10]==0 and s[11]==0
+
+@export_abi
+pub fn test_eo_page_close() -> bool:
+	var s: FixedArray[u64, 13]=fixed_new()
+	if eo_transition(edit s: s.as_mut_slice(), event: 1)!=1: return false
+	if eo_transition(edit s: s.as_mut_slice(), event: 4)!=1: return false
+	if eo_transition(edit s: s.as_mut_slice(), event: 5)!=1 or s[4]!=2: return false
+	if eo_page(edit state: s.as_mut_slice(), event: 6, value: 1, number: 1, final_page: false)!=1: return false
+	if eo_transition(edit s: s.as_mut_slice(), event: 7)!=6: return false
+	if eo_transition(edit s: s.as_mut_slice(), event: 8)!=1: return false
+	if eo_transition(edit s: s.as_mut_slice(), event: 4)!=1: return false
+	if eo_transition(edit s: s.as_mut_slice(), event: 5)!=1: return false
+	if eo_transition(edit s: s.as_mut_slice(), event: 2)!=1: return false
+	if eo_page(edit state: s.as_mut_slice(), event: 6, value: 1, number: 1, final_page: false)!=2: return false
+	if eo_transition(edit s: s.as_mut_slice(), event: 8)!=1: return false
+	if s[9]!=0 or s[6]!=1: return false
+	s[6]=0
+	s[9]=1
+	s[11]=1
+	s[4]=5
+	if eo_transition(edit s: s.as_mut_slice(), event: 8)!=2 or s[4]!=5: return false
+	s[9]=1
+	s[11]=1
+	s[5]=4
+	s[4]=1
+	if eo_transition(edit s: s.as_mut_slice(), event: 8)!=2 or s[4]!=4: return false
+	return eo_transition(edit s: s.as_mut_slice(), event: 0)==0
+
+@export_abi
+pub fn test_eo_commit_high_water() -> bool:
+	var s: FixedArray[u64, 13]=fixed_new()
+	s[4]=3
+	let ack=eo_transition(edit s: s.as_mut_slice(), event: 5)
+	return ack==2 and s[4]==3 and s[5]==1

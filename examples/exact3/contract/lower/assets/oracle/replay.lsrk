@@ -394,6 +394,12 @@ pub fn test_cl_assets_commit() -> bool:
   h[3]=1
   let ends=a.as_slice()
   let labels=b.as_slice()
+  var short: FixedArray[u32,1]=fixed_new()
+  if cl_assets_icon_commit(names: b"abc",ends:,resolved: b"ac",labels:,exported: b"\x00\x01",edit refused: short.as_mut_slice(),edit kept: y.as_mut_slice(),edit header: h.as_mut_slice()): return false
+  if cl_assets_icon_commit(names: b"abc",ends:,resolved: b"ac",labels:,exported: b"\x00\x01",edit refused: x.as_mut_slice(),edit kept: short.as_mut_slice(),edit header: h.as_mut_slice()): return false
+  if cl_assets_icon_commit(names: b"abc",ends:,resolved: b"ac",labels:,exported: b"\x00\x01",edit refused: x.as_mut_slice(),edit kept: y.as_mut_slice(),edit header: short.as_mut_slice()): return false
+  if cl_assets_icon_commit(names: b"abc",ends:,resolved: b"ac",labels:,exported: b"\x00\x01\x00",edit refused: x.as_mut_slice(),edit kept: y.as_mut_slice(),edit header: h.as_mut_slice()): return false
+  if h[1]!=2 or h[3]!=1: return false
   if cl_assets_icon_commit(names: b"abcd",ends:,resolved: b"ac",labels:,exported: b"\x00\x01",edit refused: x.as_mut_slice(),edit kept: y.as_mut_slice(),edit header: h.as_mut_slice()): return false
   h[1]=CL_NONE
   if cl_assets_icon_commit(names: b"abc",ends:,resolved: b"ac",labels:,exported: b"\x00\x01",edit refused: x.as_mut_slice(),edit kept: y.as_mut_slice(),edit header: h.as_mut_slice()): return false

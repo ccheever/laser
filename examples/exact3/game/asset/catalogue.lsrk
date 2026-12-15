@@ -33,7 +33,7 @@ pub fn ga_search(b: Slice[u8], handle: u64, seed: u32, edit cost: Slice[u64]) ->
 // An entry supplied independently can belong to a different catalogue.
 @export_abi
 pub fn ga_rect(b: Slice[u8], base, available: u32, e: Slice[u64], mode: u32, key: u64, seed: u32, edit r: Slice[u32]) -> u32:
-	if e[4]==2: return 0
+	// Callers can supply an Entry independently. Only its cells decide the cut.
 	let a=as_u32(e[15])
 	let n=as_u32(e[16])
 	let i=as_u32(key)

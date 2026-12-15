@@ -39,3 +39,84 @@ pub fn la_tree_project_info(natural: u64, storage: bool, expressions: u32, edit 
 	dst[1]=la_tree_bit(la_layout_tree_has_leaf_storage(m.as_slice()))
 	dst[2]=as_u64(la_layout_tree_calc_table(m.as_slice()).count)
 	return la_layout_tree_mutations(m.as_slice())
+
+@export_abi
+pub fn la_tree_project_length(tag, word: u32) -> u32:
+	let v=LaLengthValue(tag:, word:, percent: la_tree_init_authored_percentage())
+	var flags: u32=0
+	if la_length_value_is_percentage(v): flags=flags|1
+	if la_length_value_is_zero_px(v): flags=flags|2
+	if la_length_value_is_nonneg_finite_px(v): flags=flags|4
+	if la_length_value_is_non_basis(v): flags=flags|8
+	if la_length_value_is_intrinsic_keyword(v): flags=flags|16
+	if la_length_value_is_stretch(v): flags=flags|32
+	if la_length_value_is_auto_or_intrinsic(v): flags=flags|64
+	return flags
+
+@export_abi
+pub fn la_tree_project_flex(bits, axis, keyword: u32, write: bool) -> u32:
+	var v=LaFlexItemKeywords(bits: as_u8(bits))
+	if axis>2: return 256
+	if not write:
+		if axis==2: return la_flex_item_keywords_basis(v)
+		return la_flex_item_keywords_preferred(v:, axis:)
+	if axis==2:
+		if not la_flex_item_keywords_set_basis(edit v:, keyword:): return 256
+	else:
+		if not la_flex_item_keywords_set_preferred(edit v:, axis:, keyword:): return 256
+	return as_u32(v.bits)
+
+@export_abi
+pub fn la_tree_project_limit(old, limit: u32) -> bool:
+	facets fuel
+	var m: FixedArray[u64, 80]=fixed_new()
+	m[1]=1
+	m[25]=1
+	m[35]=as_u64(old)
+	let _=la_simple_tree_set_paragraph_limit(edit m: m.as_mut_slice(), key: LaNodeKey(index: 0, generation: 0), limit:, local: true)
+	return m[3]!=0
+
+@export_abi
+pub fn la_tree_project_touch(epoch, turn: u64) -> bool:
+	facets fuel
+	var m: FixedArray[u64, 80]=fixed_new()
+	m[0]=turn
+	m[27]=epoch
+	let _=la_tree_touch(edit m: m.as_mut_slice(), parent: 1, local: false)
+	return m[27]!=epoch
+
+// All three proofs use the same eleven-word codec as the session.
+@export_abi
+pub fn la_tree_project_deps(edit data: Slice[u64], visit: bool) -> u32:
+	facets fuel
+	var w=la_tree_idle()
+	w.old=la_tree_proof(m: data, at: 0)
+	w.fresh=la_tree_proof(m: data, at: 11)
+	if not visit:
+		if la_tree_equal_proof(a: w.old, b: w.fresh): return 0
+		return 1
+	var m: FixedArray[u64, 80]=fixed_new()
+	let _=la_tree_store_proof(edit m: m.as_mut_slice(), at: 54, p: la_tree_proof(m: data, at: 22))
+	w.deps=1
+	var heap: FixedArray[u64, 1]=fixed_new()
+	var crossed: FixedArray[u64, 1]=fixed_new()
+	var left: u32=1
+	let _=la_ancestor_undo_advance(edit m: m.as_mut_slice(), edit h: heap.as_mut_slice(), edit w:, edit left:, edit crossed: crossed.as_mut_slice(), local: true)
+	let _=la_tree_store_proof(edit m: data, at: 22, p: la_tree_proof(m: m.as_slice(), at: 54))
+	return as_u32(m[11])
+
+// Exercise the public text write on a reusable one-slot tree, including
+// the validation refusal. The host supplies capacity and compares bytes.
+@export_abi
+pub fn la_tree_project_text(edit m: Slice[u64], edit h: Slice[u64], text: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var c: FixedArray[u64, 2]=fixed_new()
+	if m[1]==0:
+		if not la_simple_tree_new(edit m:, edit h:, identity: 1): return 3
+		let k=la_simple_tree_insert(edit m:, edit h:, parent: la_tree_none(), style: la_box_style_default(), edit crossed: c.as_mut_slice(), local: false)
+		if not k.present: return 3
+	let key=la_tree_key(m:, i: 0)
+	if not la_simple_tree_set_text(edit m:, edit h:, key:, text:, edit crossed: c.as_mut_slice(), local: false): return 1
+	let source=la_layout_tree_text_source(m:, node: key)
+	if source.bytes.count!=text.len or la_tree_copy_text(h:, span: source.bytes, start: 0, edit dst:)!=text.len: return 2
+	return 0

@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/3d/src/encode.rs,121,src,untouched,0,,Interface only
-game/3d/src/finishes.rs,53,src,untouched,0,,Interface only
-game/3d/src/finishes_tests.rs,30,test,untouched,0,,Interface only
-game/3d/src/lib.rs,536,src,untouched,0,,Interface only
-game/3d/src/text.rs,72,src,partial,2,values/text.lsrk,keep only. Fixed output and baked shader remain
-game/3d/src/text/tests.rs,8,test,replayed,2,oracle/text.lsrk,Original CRLF fixture at six capacities
+game/3d/src/encode.rs,121,src,complete,3,values/encode.lsrk,Range predicates and all 128 bytes including reserved slots
+game/3d/src/finishes.rs,53,src,complete,3,values/finishes.lsrk,11 named rows and all 256 override masks
+game/3d/src/finishes_tests.rs,30,test,replayed,3,oracle/values.lsrk,Both tests including NaN clearcoat and inherited emission
+game/3d/src/lib.rs,536,src,complete,3,types.lsrk values/lib.lsrk values/data.lsrk,Builders defaults registry and Override wire table in K. Evolved saves use the game data Cursor provider
+game/3d/src/text.rs,72,src,complete,3,values/text.lsrk,Prefix count and fixed output with baked selection
+game/3d/src/text/tests.rs,8,test,replayed,3,oracle/text.lsrk,CRLF fixture at six capacities

@@ -1,0 +1,17 @@
+// Freeze the current liveness of a World for one or more EntityMap
+// prunes. A dead row must differ from a live generation zero. Clear
+// excess entries so a loan reused after a restore carries no old keys.
+@export_abi
+pub fn gc_world_liveness(store: Slice[u32], edit live: Slice[u64]) -> bool:
+	facets no_gc
+	if store.len<GC_WORLD_HEAD: return false
+	let n=store[1]
+	if n>live.len or n>gc_world_layout(store.len).capacity: return false
+	for i in 0..<n:
+		let at=gc_world_slot(i)
+		var word: u64=0
+		if store[at+1]!=0: word=4294967296+as_u64(store[at])
+		live[i]=word
+	for i in n..<live.len:
+		live[i]=0
+	return true

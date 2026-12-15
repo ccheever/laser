@@ -49,7 +49,7 @@ def loan(f,t,mut):
     return 'NIL'
 
 def project():
-    output=[(here/'loans.rs').read_text()]
+    output=[(here/'bounds.rs').read_text(),(here/'loans.rs').read_text()]
     for mut,struct in [('','Shared'),('mut','Unique')]:
         it='iter_mut' if mut else 'iter'
         output.append(f"""

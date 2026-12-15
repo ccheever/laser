@@ -238,7 +238,9 @@ fn intl_emit(src: Slice[u8], hash: u32, insert: bool, locale, attr, data: Slice[
 	if total>as_u64(n):
 		if not intl_string(edit dst:, edit w:, data:): return -1
 	var rows=as_u64(markers)
-	if not existing: rows+=1
+	if not existing:
+		if markers==INTL_NONE: return -2
+		rows+=1
 	if not intl_write(edit dst:, edit w:, v: rows): return -1
 	if not intl_copy(edit dst:, edit w:, data: src.tail(header).take(where-header)): return -1
 	for i in 0..<4:
@@ -266,6 +268,7 @@ pub fn intl_insert(src: Slice[u8], hash: u32, singleton, insert, has: bool, chec
 	if src.len<10 or base_compare(a: src.take(8), b: INTL_MAGIC)!=0: return -2
 	var c=IntlCursor(at: 8, err: 0)
 	let n=intl_length(src:, edit c:)
+	if c.err!=0: return -2
 	let first=c.at
 	var id=n
 	for i in 0..<n:
@@ -274,6 +277,7 @@ pub fn intl_insert(src: Slice[u8], hash: u32, singleton, insert, has: bool, chec
 		if c.at-pos==data.len and base_compare(a: src.tail(pos).take(data.len), b: data)==0: id=i
 	let last=c.at
 	let markers=intl_length(src:, edit c:)
+	if c.err!=0: return -2
 	let header=c.at
 	var m=IntlMarker(hash:, flags: 0, checksum: 0, count: 0)
 	if singleton: m.flags=2
@@ -311,7 +315,9 @@ pub fn intl_insert(src: Slice[u8], hash: u32, singleton, insert, has: bool, chec
 				replace=true
 				break
 			before=c.at
-		if not replace: m.count=m.count+1
+		if not replace:
+			if m.count==INTL_NONE: return -2
+			m.count=m.count+1
 		if (m.flags&1)==0 and has:
 			m.flags=m.flags|1
 			m.checksum=checksum
@@ -361,3 +367,13 @@ record IntlCase:
 	values_end: u32
 	exceptions: u32
 	end: u32
+
+// Check backing lengths before converting a host size to a slice count.
+// Subtraction also covers operands whose sum would overflow u64.
+@export_abi
+pub fn intl_extent(used, additional: u64) -> i64:
+	facets no_gc
+	certify no_alloc
+	if used>4294967295: return -1
+	if additional>4294967295-used: return -1
+	return as_i64(used+additional)

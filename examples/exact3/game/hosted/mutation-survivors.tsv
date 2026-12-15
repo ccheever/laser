@@ -1,0 +1,2 @@
+file	line	was	became	reason
+publications.lsrk	232	<	<=	base_ignore returns a negative value on failure. A successful end after the opening brace, member name, colon and value is strictly positive.

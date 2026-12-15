@@ -13,16 +13,19 @@ fn main() {
         );
         count += 1;
     };
+    let mantissas = [0, 1, 2, 0x3fffff, 0x7ffffe, 0x7fffff];
+    let random = 16384;
     for exp in 0..256 {
-        for m in [0, 1, 2, 0x3fffff, 0x7ffffe, 0x7fffff] {
+        for m in mantissas {
             check((exp << 23) | m);
             check(0x80000000 | (exp << 23) | m);
         }
     }
     let mut seed = 310129u32;
-    for _ in 0..16384 {
+    for _ in 0..random {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
         check(seed);
     }
+    assert_eq!(count, 2 * 256 * mantissas.len() + random);
     println!("{count}");
 }

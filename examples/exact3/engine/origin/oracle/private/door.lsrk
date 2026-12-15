@@ -1,0 +1,40 @@
+@export_abi
+pub fn test_eo_ticket_log() -> bool:
+	var smalllog: FixedArray[u64, 5]=fixed_new()
+	var log: FixedArray[u64, 16]=fixed_new()
+	if eo_mint(edit log: smalllog.as_mut_slice(), kind: 2, epoch: 3, counter: 7, read: 0)!=0: return false
+	let a=eo_mint(edit log: log.as_mut_slice(), kind: 2, epoch: 3, counter: 7, read: 0)
+	let b=eo_mint(edit log: log.as_mut_slice(), kind: 3, epoch: 0, counter: 0, read: 9)
+	let c=eo_mint(edit log: log.as_mut_slice(), kind: 0, epoch: 0, counter: 0, read: 0)
+	if a!=281474976710656 or b!=a+1 or c!=b+1: return false
+	if eo_mint(edit log: log.as_mut_slice(), kind: 1, epoch: 0, counter: 0, read: 0)!=0: return false
+	if eo_read(log: log.as_slice(), ticket: b)!=9 or eo_read(log: log.as_slice(), ticket: c)!=0: return false
+	if eo_admit(log: log.as_slice(), ticket: c, owner: 1, kind: 2, answer: 2, has_op: true, epoch: 3, counter: 7)!=1: return false
+	if eo_admit(log: log.as_slice(), ticket: a, owner: 0, kind: 2, answer: 2, has_op: true, epoch: 3, counter: 7)!=2: return false
+	if eo_admit(log: log.as_slice(), ticket: a, owner: 1, kind: 2, answer: 3, has_op: true, epoch: 3, counter: 7)!=4: return false
+	if eo_admit(log: log.as_slice(), ticket: a, owner: 1, kind: 3, answer: 3, has_op: false, epoch: 0, counter: 0)!=4: return false
+	if eo_admit(log: log.as_slice(), ticket: a, owner: 1, kind: 2, answer: 2, has_op: false, epoch: 3, counter: 7)!=4: return false
+	if eo_admit(log: log.as_slice(), ticket: a, owner: 1, kind: 2, answer: 2, has_op: true, epoch: 4, counter: 7)!=4: return false
+	if eo_admit(log: log.as_slice(), ticket: a, owner: 1, kind: 2, answer: 2, has_op: true, epoch: 3, counter: 6)!=4: return false
+	if eo_settle(edit log: log.as_mut_slice(), ticket: a, superseded: false, fits: false)!=4: return false
+	if eo_admit(log: log.as_slice(), ticket: a, owner: 1, kind: 2, answer: 2, has_op: true, epoch: 3, counter: 7)!=0: return false
+	if eo_settle(edit log: log.as_mut_slice(), ticket: a, superseded: true, fits: true)!=0: return false
+	if eo_admit(log: log.as_slice(), ticket: a, owner: 1, kind: 2, answer: 2, has_op: true, epoch: 3, counter: 7)!=3: return false
+	if eo_admit(log: log.as_slice(), ticket: b, owner: 1, kind: 3, answer: 3, has_op: false, epoch: 0, counter: 0)!=0: return false
+	if eo_settle(edit log: log.as_mut_slice(), ticket: b, superseded: true, fits: false)!=5: return false
+	if eo_settle(edit log: log.as_mut_slice(), ticket: b, superseded: false, fits: true)!=3: return false
+	if eo_settle(edit log: log.as_mut_slice(), ticket: a-1, superseded: false, fits: true)!=1: return false
+	if eo_settle(edit log: log.as_mut_slice(), ticket: c+1, superseded: false, fits: true)!=1: return false
+	return eo_lookup(log: log.as_slice().take(5), ticket: a)==0
+
+@export_abi
+pub fn test_eo_ticket_capacity() -> bool:
+	var tiny: FixedArray[u64, 1]=fixed_new()
+	var exact: FixedArray[u64, 6]=fixed_new()
+	if eo_mint(edit log: tiny.as_mut_slice(), kind: 1, epoch: 0, counter: 0, read: 0)!=0: return false
+	let t=eo_mint(edit log: exact.as_mut_slice(), kind: 1, epoch: 0, counter: 0, read: 0)
+	if t!=EO_FIRST or eo_lookup(log: exact.as_slice(), ticket: t)!=1: return false
+	if eo_lookup(log: exact.as_slice(), ticket: 0xffffffffffffffff)!=0: return false
+	// Reject the first slot beyond a truncated backing view.
+	exact[0]=11
+	return eo_lookup(log: exact.as_slice(), ticket: t+1)==0

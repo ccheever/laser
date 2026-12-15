@@ -2,3 +2,37 @@
 @export_abi
 pub fn eo_field_number(place: u32) -> u32:
 	return place+1
+
+// Generate a one-based first-site index for each Set. Zero skips other
+// operations. The caller resolves each requested argument once, even if
+// the answer is absent. The hash table is disposable after this pass.
+@export_abi
+pub fn eo_set_places(offsets: Slice[u32], sets: Slice[u8], edit table: Slice[u32], edit first: Slice[u32]) -> u32:
+	let n=offsets.len
+	if n!=sets.len or n>first.len or n>table.len: return 0xffffffff
+	for j in 0..<table.len: table[j]=0
+	var reads: u32=0
+	for i in 0..<n:
+		first[i]=0
+		if sets[i]==0: continue
+		let key=offsets[i]
+		var p=(key*%2654435761)%table.len
+		for j in 0..<n:
+			let prev=table[p]
+			if prev==0:
+				table[p]=i+1
+				first[i]=i+1
+				reads+=1
+				break
+			if offsets[prev-1]==key:
+				first[i]=prev
+				break
+			p+=1
+			if p==table.len: p=0
+	return reads
+
+// Deliveries that land also retry the projection on a refused reply.
+@export_abi
+pub fn eo_turn(delivery, accepted, refused, writes: bool) -> u32:
+	if delivery and (accepted or refused): return 3
+	return as_u32(accepted)|(as_u32(writes)<<1)

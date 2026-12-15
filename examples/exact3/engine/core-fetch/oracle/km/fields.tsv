@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+fields.lsrk	5	1	p!=0	false	refused	3	while p!=0:
+fields.lsrk	6	1	index!=FETCH_NONE	true	refused	7	if index!=FETCH_NONE:
+fields.lsrk	18	1	<	<=	refused	6	if c<48 or c>57: return FETCH_NONE
+fields.lsrk	20	1	>=	>	SURVIVED	5	if n>=4294967295: return FETCH_NONE
+fields.lsrk	29	1	<	<=	refused	7	while i<end or literal:
+fields.lsrk	30	1	not literal	false	refused	9	if not literal:
+fields.lsrk	30	1	not	(removed)	refused	6	if not literal:
+fields.lsrk	31	1	!=	==	refused	6	if b[i]!=47: return 0
+fields.lsrk	34	1	>	>=	refused	6	if role!=1 and depth>127: return 0
+fields.lsrk	35	1	role==4 and w[p+4]!=0	true	refused	8	if role==4 and w[p+4]!=0: return 0
+fields.lsrk	37	1	<	<=	refused	5	while i<end:
+fields.lsrk	39	1	not	(removed)	refused	7	if not literal and c==47: break
+fields.lsrk	39	1	not literal and c==47	false	refused	4	if not literal and c==47: break
+fields.lsrk	42	1	i<end and (b[i]==48 or b[i]==49)	true	refused	6	if i<end and (b[i]==48 or b[i]==49):
+fields.lsrk	42	1	i<end and (b[i]==48 or b[i]==49)	false	refused	5	if i<end and (b[i]==48 or b[i]==49):
+fields.lsrk	43	1	b[i]==49	false	refused	6	if b[i]==49: c=47
+fields.lsrk	43	1	==	!=	refused	7	if b[i]==49: c=47
+fields.lsrk	47	1	==	!=	refused	6	if r.end==b.len:
+fields.lsrk	54	1	q==0	false	refused	6	if q==0:
+fields.lsrk	56	1	q==0	false	refused	6	if q==0: return 0
+fields.lsrk	68	1	literal	true	refused	3	if literal: break
+fields.lsrk	72	1	w[ty]==FETCH_OPT	false	refused	6	if w[ty]==FETCH_OPT: return w[ty+1]
+fields.lsrk	78	1	w[list]!=FETCH_LIST or w[rec]!=FETCH_REC	false	refused	5	if w[list]!=FETCH_LIST or w[rec]!=FETCH_REC: return false
+fields.lsrk	80	1	n==0 or n!=w[9]	true	refused	9	if n==0 or n!=w[9]: return false
+fields.lsrk	90	1	leaf==0 or w[leaf]!=0	false	refused	6	if leaf==0 or w[leaf]!=0: return false
+fields.lsrk	90	1	false	true	refused	5	if leaf==0 or w[leaf]!=0: return false
+fields.lsrk	95	1	false	true	refused	5	if not fetch_same_shape(w:, b:, left: a, right: z): return false
+fields.lsrk	95	1	not fetch_same_shape(w:, b:, left: a, right: z)	true	refused	5	if not fetch_same_shape(w:, b:, left: a, right: z): return false
+fields.lsrk	95	1	not fetch_same_shape(w:, b:, left: a, right: z)	false	refused	7	if not fetch_same_shape(w:, b:, left: a, right: z): return false
+fields.lsrk	98	1	true	false	refused	6	return true
+fields.lsrk	102	1	<	<=	refused	2	for i in 0..<n:
+fields.lsrk	110	1	true	false	SURVIVED	5	return true
+fields.lsrk	116	1	==	!=	refused	8	if w[f+1]==size and fetch_equal(b:, i: w[f], j: key, n: size): return i
+fields.lsrk	128	1	==	!=	refused	12	if w[a]==FETCH_LIST or w[a]==FETCH_OPT:
+fields.lsrk	128	1	or	and	refused	4	if w[a]==FETCH_LIST or w[a]==FETCH_OPT:
+fields.lsrk	138	1	top!=0 and pending[top-1]==0	false	refused	4	while top!=0 and pending[top-1]==0:
+fields.lsrk	140	1	top==0	false	refused	5	if top==0: return true
+fields.lsrk	143	1	not	(removed)	refused	10	if w[x+1]!=w[y+1] or not fetch_equal(b:, i: w[x], j: w[y], n: w[x+1]): return false
+fields.lsrk	143	1	!=	==	refused	4	if w[x+1]!=w[y+1] or not fetch_equal(b:, i: w[x], j: w[y], n: w[x+1]): return false
+fields.lsrk	143	1	w[x+1]!=w[y+1] or not fetch_equal(b:, i: w[x], j: w[y], n: w[x+1])	true	refused	4	if w[x+1]!=w[y+1] or not fetch_equal(b:, i: w[x], j: w[y], n: w[x+1]): return false

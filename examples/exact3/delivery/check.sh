@@ -1,10 +1,8 @@
-#!/bin/bash
+#!/usr/bin/env bash
 set -eu
-if [[ -n ${LANE_ROOT:-} && -f $LANE_ROOT/lane-env.sh && -z ${RUST_TREE:-} ]]; then
-    source "$LANE_ROOT/lane-env.sh"
-    export RUST_TREE="$LANE_ROOT/rust"
-fi
 cd "$(dirname "$0")"
+: "${CARGO_TARGET_DIR:?Set CARGO_TARGET_DIR to a build directory outside the sources}"
+mkdir -p "$CARGO_TARGET_DIR/delivery/tmp"
+export CARGO_TARGET_DIR="$(cd "$CARGO_TARGET_DIR" && pwd -P)"
 export TMPDIR="$CARGO_TARGET_DIR/delivery/tmp"
-mkdir -p "$TMPDIR"
 exec python3 -B oracle/check.py "$@"

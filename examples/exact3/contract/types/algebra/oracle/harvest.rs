@@ -111,6 +111,9 @@ pub fn run() {
     depths();
     lengths();
     identities();
+    tagged();
+    finite();
+    list_cases();
 }
 fn depths() {
     let span = Span::point(2, 3);
@@ -777,3 +780,387 @@ fn identities() {
         );
     }
 }
+#[path = "tag_input.rs"]
+mod tagged_input;
+fn tagged() {
+    use crate::{check_declarations, tagged_enums as te, Scope};
+    use contract_syntax::parse;
+    let point = Span::point(1, 1);
+    let file =
+        parse("enum Node = Done | More(n: number, label: string) | End(last: bool)\n").unwrap();
+    for bits in 0..4 {
+        let mut s = Shapes::default();
+        if bits & 1 != 0 {
+            s.map.insert("Node".into(), vec![]);
+        }
+        if bits & 2 != 0 {
+            s.tagged_enums.insert("Node".into(), vec![]);
+        }
+        let (code, msg) = refusal(te::register_names(&file, &mut s), "type-duplicate-enum");
+        record(
+            "variant",
+            &[0, bits & 1, bits >> 1, 0, 0],
+            "Node",
+            "",
+            "",
+            "",
+            code,
+            msg.as_bytes(),
+        );
+    }
+    let mut graphs = vec![
+        "".to_owned(),
+        "enum E = End | Next(e: E)\n".into(),
+        "enum E = End | Next(e: F)\nenum F = Last | Next(z: G)\nenum G = Back(a: F)\n".into(),
+        "enum E = End | Next(e: F, a: F)\nenum F = One | Two\n".into(),
+    ];
+    for name in ["string", "action", "Row"] {
+        graphs.push(format!(
+            "enum Node = Done | More(value: option<{name}>[])\ntype {name} = {{ back: Node }}\n"
+        ));
+    }
+    for raw in graphs {
+        let f = parse(&raw).unwrap();
+        let mut s = Shapes::default();
+        for shape in &f.shapes {
+            s.map.insert(shape.name.clone(), vec![]);
+        }
+        te::register_names(&f, &mut s).unwrap();
+        let (p, pool, spans) = tagged_input::graph(&f, &s);
+        let (code, msg) = match check_declarations(&f, None) {
+            Ok(_) => (0, String::new()),
+            Err(e) => {
+                assert_eq!(e.id, "type-enum-recursive");
+                (
+                    (spans.iter().position(|s| *s == e.span).unwrap() + 1) as u32,
+                    e.message,
+                )
+            }
+        };
+        record("cycles", &p, &pool, "", "", "", code, msg.as_bytes());
+    }
+    let s = check_declarations(&file, None).unwrap();
+    let sizes = file.enums[0]
+        .variants
+        .iter()
+        .map(|v| v.fields.len() as u32)
+        .collect::<Vec<_>>();
+    let mut output = vec![];
+    for (i, (_, fs)) in s.tagged_enums["Node"].iter().enumerate() {
+        for k in std::iter::once(u32::MAX).chain(0..fs.len() as u32) {
+            output.extend((i as u32).to_le_bytes());
+            output.extend(k.to_le_bytes());
+        }
+    }
+    record("plan", &sizes, "", "", "", "", 0, &output);
+    for name in ["Node", "Missing"] {
+        for v in ["Done", "More", "End", "Nope"] {
+            let (p, pool, _) = tagged_input::rows(&s, name, 2, 0);
+            record(
+                "variant",
+                &p,
+                name,
+                v,
+                &pool,
+                "",
+                s.enum_variant_offset(name, v).unwrap_or(0) as u32,
+                &[],
+            );
+            let num = Expr::Number(3., point);
+            let txt = Expr::Str("x".into(), Span::point(1, 2));
+            for args in [
+                vec![],
+                vec![num.clone()],
+                vec![num.clone(), txt.clone()],
+                vec![txt.clone(), num.clone()],
+                vec![num.clone(), num.clone()],
+                vec![num.clone(), txt.clone(), txt.clone()],
+            ] {
+                let scope = Scope::default();
+                let (mut p, pool, fields) = tagged_input::rows(&s, name, 5, args.len());
+                let mut detail = String::new();
+                let (code, msg) = match te::infer_variant(name, v, &args, point, &scope, &s) {
+                    Ok(ty) => {
+                        assert_eq!(ty, Ty::TaggedEnum(name.into()));
+                        p[3] = args.len() as u32;
+                        (0, String::new())
+                    }
+                    Err(e) => {
+                        let code = match e.id {
+                            "type-unknown-enum" => 2,
+                            "type-unknown-variant" => 3,
+                            "type-arity" => 4,
+                            "type-argument" => {
+                                let j = if v == "More" && matches!(&args[0], Expr::Number(..)) {
+                                    1
+                                } else {
+                                    0
+                                };
+                                p[0] = 6;
+                                p[3] = j as u32;
+                                let want = fields[s.enum_variant_offset(name, v).unwrap() - 1 + j];
+                                let have = crate::infer(&args[j], &scope, &s).unwrap();
+                                detail = have.to_string();
+                                p[4] = detail.len() as u32;
+                                detail.push_str(&crate::ids::mismatch_hint(want, &have));
+                                5
+                            }
+                            _ => panic!("{e:?}"),
+                        };
+                        (code, e.message)
+                    }
+                };
+                if p[3] != 0 || code == 5 {
+                    let mut q = p.clone();
+                    q[0] = 5;
+                    q[4] = 0;
+                    let offset = s.enum_variant_offset(name, v).unwrap() as u32;
+                    for j in 0..(p[3] + (code == 5) as u32) {
+                        q[3] = j;
+                        record("variant", &q, name, v, &pool, "", offset + 31 + j, &[]);
+                    }
+                }
+                record("variant", &p, name, v, &pool, &detail, code, msg.as_bytes());
+            }
+        }
+        let (mut p, pool, _) = tagged_input::rows(&s, name, 4, 0);
+        if let Some(fields) = s.enum_record_fields(name) {
+            let Ty::Enum(tags) = &fields[0].1 else {
+                panic!()
+            };
+            for tag in tags {
+                record("variant", &p, name, "", &pool, "", 0, tag.as_bytes());
+                p[3] += 1
+            }
+            record("variant", &p, name, "", &pool, "", 1, &[]);
+            p[0] = 3;
+            p[3] = 0;
+            for (k, (label, _)) in fields.iter().enumerate() {
+                record(
+                    "variant",
+                    &p,
+                    name,
+                    "",
+                    &pool,
+                    "",
+                    if k == 0 { 0 } else { 31 + k as u32 },
+                    label.as_bytes(),
+                );
+                p[3] += 1;
+            }
+            record("variant", &p, name, "", &pool, "", 1, &[]);
+        } else {
+            record("variant", &p, name, "", &pool, "", 2, &[])
+        }
+    }
+}
+#[path = "enum_input.rs"]
+mod finite_input;
+fn finite() {
+    use crate::{enums as e, Scope};
+    use std::sync::{atomic::Ordering, Arc};
+    let scope = Scope::default();
+    let point = Span::point(3, 2);
+    let shapes = Shapes::default();
+    let literal = |name: &str| Expr::Str(name.into(), point);
+    let list = |v| Expr::List(v, point);
+    let number = Expr::Number(42., point);
+    let set = |xs: &[&str]| Ty::Enum(xs.iter().map(|s| s.to_string()).collect());
+    let color = set(&["red", "blue"]);
+    for (w, raw) in [
+        (&[][..], ""),
+        (&["red", "blue"], "re"),
+        (&["red", "blue"], "red"),
+        (&["red", "blue"], "reed"),
+        (&["red", "blue"], "red!"),
+        (&["red", "blue"], "rde"),
+        (&["red", "blue"], "red\n"),
+        (&["red", "blue"], "RED"),
+        (&["red", "blue"], "Blue"),
+        (&["red", "blue"], "GREEN"),
+        (&["red", "red"], "RED"),
+        (&["red", "Red"], "RED"),
+        (&["red", "bed"], "led"),
+        (&["π", "α"], "β"),
+        (&["", "xx"], ""),
+        (&["x"], ""),
+        (&["ok"], "\n\\\"'\0"),
+    ] {
+        let t = set(w);
+        let x = literal(raw);
+        let Ty::Enum(values) = &t else { unreachable!() };
+        for mode in 0..4 {
+            let (p, pool) = finite_input::members(values, mode);
+            let mut s = Shapes::default();
+            if mode == 2 {
+                s.expanded_comparison = Some(Arc::default());
+            }
+            let (code, msg) = match mode {
+                0 => (
+                    (!e::accepts_expr(&t, &x, &Ty::String, &scope, &s)) as u32,
+                    String::new(),
+                ),
+                3 => {
+                    let hint = e::rejection(&t, &x);
+                    ((!hint.is_empty()) as u32, hint)
+                }
+                _ => {
+                    let (status, msg) =
+                        refusal(e::compare_literal(&t, &x, &s), "type-enum-comparison");
+                    let deferred = s
+                        .expanded_comparison
+                        .is_some_and(|f| f.load(Ordering::Relaxed));
+                    (status + 2 * deferred as u32, msg)
+                }
+            };
+            record(
+                "member",
+                &p,
+                raw,
+                &pool,
+                &t.to_string(),
+                "",
+                code,
+                msg.as_bytes(),
+            );
+        }
+    }
+    let open = Ty::List(Box::new(Ty::String));
+    let bounded = |n| Ty::BoundedList(Box::new(color.clone()), n);
+    let t = bounded(2);
+    let present = Ty::Option(Box::new(color.clone()));
+    let too_many = list(vec![literal("red"), literal("red"), literal("rex")]);
+    for (w, h, x) in [
+        (&t, &open, too_many.clone()),
+        (&t, &open, list(vec![literal("red"), literal("red")])),
+        (&t, &open, number.clone()),
+        (&t, &bounded(1), number.clone()),
+        (&t, &bounded(2), number.clone()),
+        (&t, &bounded(3), number.clone()),
+        (&bounded(0), &open, list(vec![literal("red")])),
+        (&t, &Ty::Bool, number.clone()),
+        (&color, &Ty::String, literal("reD")),
+        (
+            &present,
+            &Ty::Unknown,
+            Expr::Some(Box::new(literal("reen")), point),
+        ),
+        (
+            &color,
+            &Ty::String,
+            Expr::Let {
+                name: "x".into(),
+                value: Box::new(number.clone()),
+                body: Box::new(literal("rd")),
+                span: point,
+            },
+        ),
+        (
+            &color,
+            &Ty::String,
+            Expr::Ternary(
+                Box::new(number.clone()),
+                Box::new(literal("red")),
+                Box::new(literal("reed")),
+                point,
+            ),
+        ),
+        (
+            &color,
+            &Ty::String,
+            Expr::Match {
+                subject: Box::new(number.clone()),
+                var: "x".into(),
+                some: Box::new(literal("blue")),
+                none: Box::new(literal("red!")),
+                span: point,
+            },
+        ),
+    ] {
+        for init in [false, true] {
+            let p = finite_input::assignment(init, w, h, &x);
+            let msg = if init {
+                e::initializer_error("state", w, &x, h)
+            } else {
+                e::assignment_error("state", w, &x, h)
+            };
+            let mut clause = if init {
+                String::new()
+            } else {
+                crate::ids::mismatch_hint(w, h)
+            };
+            clause.push_str(&e::rejection(w, &x));
+            record(
+                "assignment",
+                &p,
+                "state",
+                &w.to_string(),
+                &h.to_string(),
+                &clause,
+                0,
+                msg.as_bytes(),
+            );
+        }
+    }
+    for t in [
+        &color,
+        &open,
+        &present,
+        &Ty::Action(None),
+        &Ty::Action(Some(vec![open.clone(), t.clone()])),
+        &Ty::Unknown,
+    ] {
+        let mut x = tape::Tape::default();
+        x.put(t);
+        let mut p = vec![4];
+        p.extend(x.words.chunks_exact(4).map(|r| r[0]));
+        record("finite", &p, "", "", "", "", e::contains(t) as u32, &[]);
+    }
+    for limit in 0..=3 {
+        let w = Ty::BoundedList(Box::new(Ty::Number), limit);
+        for count in 0..=4 {
+            let x = list(vec![number.clone(); count]);
+            let h = Ty::List(Box::new(Ty::Number));
+            let ok = e::accepts_write(&w, &x, &h, &scope, &shapes);
+            record(
+                "finite",
+                &[0, 9, 3, count as u32, limit, 1, 8, 0, 0, count as u32, 0],
+                "",
+                "",
+                "",
+                "",
+                ok as u32,
+                &[],
+            );
+        }
+    }
+    for w in [&Ty::String, &Ty::Bool, &Ty::Number, &color] {
+        for h in [&Ty::String, &Ty::Bool, &Ty::Number, &color] {
+            let got = e::accepts_expr(w, &number, h, &scope, &shapes);
+            record(
+                "admit",
+                &[
+                    0,
+                    tag(w),
+                    0,
+                    0,
+                    0,
+                    2 * e::contains(w) as u32,
+                    tag(h),
+                    0,
+                    0,
+                    0,
+                    0,
+                    crate::checks::can_unify(w, h) as u32,
+                ],
+                "",
+                "",
+                "",
+                "",
+                got as u32,
+                &[],
+            );
+        }
+    }
+}
+include!("list_cases.rs");

@@ -136,7 +136,10 @@ pub fn write_picture(
         )
         .unwrap()
     };
-    let mut dst = vec![0; write(&mut []) as usize];
+    let size = write(&mut []);
+    if size == 0 { panic!("chunk size must be non-zero"); }
+    if size == 1 { panic!("picture exceeds K byte capacity"); }
+    let mut dst = vec![0; size as usize];
     write(&mut dst);
     assert!(picture(&dst).is_ok(), "a picture record the reader refuses");
     dst

@@ -68,9 +68,11 @@ neither diff throughput nor allocations in the arena.
   abort library. Observation now uses an ordinary release binary. The
   adapter initializes inactive StaticPositionRect fields explicitly after
   E0277 reported that Default was unavailable.
-* The native import experiment could share some scalar records, but could
-  not import a function taking even a node key. Wasm requires standalone
-  input. Both targets therefore keep the same ordered join.
+* At dc92ac9b the import probe could share an integer record but could
+  not import a function taking a node key. Wasm required standalone input.
+  At 2f0700f0 the same three files passed all three arms and built a
+  912-byte release Wasm module. The lead's frozen shared declarations
+  remain private, and PLAN.md still requires a single ordered join.
 
 ## Differential method
 
@@ -94,14 +96,15 @@ collisions and allocation failure remains finite.
 The combined manifest at e1c90be60 failed separately with
 `ValueError: base_compare defined in tree/vendor/base/002/text.lsrk and text/vendor/base/text.lsrk`.
 The lead removed the duplicate from tree. The unchanged combined command
-passed on both targets at 57ddbe47c, with one base provider. All 103
-inputs resolved 2,394 distinct symbols. Lean approved 6,485 of 11,341
-sites per target. The 721,562-byte Wasm module had 1,590 exports and
+passed on both targets at 57ddbe47c, with one base provider. After the
+next merge at b93d788da and the compiler update to 2f0700f0, all 106
+sources resolved 2,449 distinct symbols. Lean approved 6,668 of 11,637
+sites per target. The 737,822-byte Wasm module had 1,642 exports and
 zero imports.
 
 ## Supplemental fault scans
 
-The kmutate runs used seed 1 and 40 sites per production file. The focused
+The kmutate runs on compiler 378c10b8 used seed 1 and 40 sites per production file. The focused
 runner retains each selected test and its transitive callees. It reads
 the committed Rust answers and requires agreement on all three builds.
 The first scans found weak checks of content collisions, repeated children,
@@ -117,3 +120,82 @@ timed out at 60 seconds. A full table without the requested key would
 also loop on invalid backing. The owner now detects a complete revolution
 and refuses the request. The private test passes an occupied one-slot
 table. The production caller still supplies zeroed storage.
+
+| Implementation | Initial refusals out of 40 on the final source | Additional refusals on retest | Equivalent |
+|---|---:|---:|---:|
+| Canonical tables | 25 | 14 | 1 |
+| Byte codecs | 33 | 7 | 0 |
+| Interim | 25 | 11 | 4 |
+| Walk and apply | 35 | 5 | 0 |
+| Receipt | 30 | 7 | 3 |
+| Total | 148 | 44 | 8 |
+
+These are 200 sampled sites, including the revised receipt file. The
+first receipt probe before bounding the loop is excluded. Its output
+was `40 seeded, 25 refused, 1 timed out, 14 SURVIVED`. For the table,
+receipt was rescanned in full after extending the focused tests.
+For walk, interim and canonical tables the accepted edits were replayed
+against their new tests, including both candidate locations where the
+same operator occurs twice. The seven byte edits now run as seeded
+mutations of the ordinary replay. The 66 ordinary seeds overlap the
+supplemental sample. Do not add these counts together.
+
+The eight equivalent changes are listed in mutation-survivors.tsv.
+The file also retains explanations for the earlier receipt sample
+where the selection changed with the new loop guard. A mutation that
+only disables an optimization can preserve values and charges but
+increase runtime. The sample does not establish fault completeness.
+
+## Integrated result
+
+The full scene gate on 2f0700f0 and Rust 1.100.1 passed native64 and
+wasm32 verification and release builds. Each target retained 1,886
+runtime checks with 2,129 of 4,015 sites approved. The K run passed
+195 vector tests and 14 private tests on optimized native, ASan/UBSan
+and Pilot. The Wasm replay matched 188 vectors. The 66 deliberate faults
+were rejected on all three builds. The Rust overlay passed all 112
+exact-layout tests and all 67 exact-layout-flex tests, including the
+normally ignored cases. See [evidence.json](evidence.json) for the source
+hashes and commands. The supplemental fault study and constructor timing
+above predate the final compiler update.
+
+## Independent caller and refusal cases
+
+The audit compiles a release caller beside the crate-private APIs, once
+against the stock sources and once against the Cargo overlay. The first
+trial used the wrong edition and rustc reported
+`expected identifier, found reserved keyword gen`. The workspace declares
+edition 2021. Using it and selecting the inherent cancel method explicitly
+allowed the same source to run on both sides.
+
+This exposed a transfer error. After a successful poll and keep, stock
+Rust takes the tail. K retained the count and returned the same operation
+again. The adapted caller failed `job.kept().ops.is_empty()`. The second
+take now has zero operations. A separate K test verifies the count, tail,
+completion flag and result length on both takes.
+
+The caller supplies invalid and released IDs, an absent patch table and
+then a live patch, a stale receipt containing an invalid edit, three edits
+of absent keys, unsupported spaces with an invalid base and invalid
+publication rows. A malformed root takes precedence over child errors.
+Children are checked from last to first. The stock and adapted processes
+exit through identical panic hooks. The comparison normalizes whitespace
+and requires a successful K call on the rejection path. Twenty panic
+payloads match. Correctly rejected spaces and stale receipts return their
+ordinary Rust errors in both programs.
+
+The monitored bindings cover 28 scene exports, with four commands on the
+job entry, for 31 early returns tested. In the probe, 22 caused a caller
+failure and three changed output. Six skips were detected only by the
+missing dispatch. They involve drops, trait cancel, stale shaping, an
+empty directory and retirement. The trace establishes that those calls
+ran. The separate K state tests exercise their effects. The monitor
+cannot by itself establish equality on other arguments.
+
+There is no parser or serde conversion in the seven assigned files. The
+line codec serializes supplied float bits, so payloads are byte data.
+It computes no floating-point arithmetic result. Oversized counts in
+packed input are checked against the remaining words before conversion.
+The public Rust sizes and ordinals on the wire remain u64. The ABI still
+limits individual loans to u32 elements. These tests use small buffers
+with impossible counts and do not allocate multi-gigabyte inputs.
