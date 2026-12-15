@@ -32,6 +32,24 @@ fn ao_samples_wall() {
     use std::time::Duration;
     for readings in [
         [
+            f64::NAN,
+            1.,
+            0.,
+            0.,
+            0.,
+            0.,
+            0.,
+            0.,
+            0.,
+            0.,
+            0.,
+            0.,
+            0.,
+            0.,
+            0.,
+            0.,
+        ],
+        [
             0., 80., 80., 80., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0.,
         ],
         [
@@ -78,7 +96,11 @@ fn ao_samples_wall() {
         print!(
             "AO bracket {calls} {} {}",
             date.duration_since(UNIX_EPOCH).unwrap().as_secs(),
-            mid.to_bits()
+            if mid.is_nan() {
+                f64::NAN.to_bits()
+            } else {
+                mid.to_bits()
+            }
         );
         for t in readings {
             print!(" {}", t.to_bits());

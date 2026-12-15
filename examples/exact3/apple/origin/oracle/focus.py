@@ -26,7 +26,7 @@ def focused(which,source,replay,test):
         test(src+tests[:tests.index('pub fn test_ao_product')]+tests[tests.index('pub fn test_ao_zero_span'):tests.index('pub fn test_ao_directory_completion')])
     elif which=='begin':
         src=source[source.index('pub fn base_scalar'):source.index('// A request owns')]
-        test(src+Path('begin.lsrk').read_text()+Path('oracle/begin.lsrk').read_text())
+        test(src+Path('begin.lsrk').read_text()+replay([r for r in rows if r.startswith('path ')],False)+Path('oracle/begin.lsrk').read_text())
     elif which=='directory':
         src=Path('directory.lsrk').read_text()
         src+=replay([r for r in rows if r.startswith(('directory ','store '))],False)
