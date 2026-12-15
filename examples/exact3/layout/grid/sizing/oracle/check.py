@@ -166,7 +166,8 @@ def build():
     proof=json.loads(run(laser,"verify",joined,"--lean","--json"))
     assert proof["ok"] and proof["lean_certify_ok"]
     approved=proof["lean_approved_sites"]
-    info["layout_join"]=dict(approved=approved,residual=proof["lean_total_sites"]-approved)
+    info["layout_join"]=dict(approved=approved,residual=proof["lean_total_sites"]-approved,
+                             source_sha256=hashlib.sha256(joined.read_bytes()).hexdigest())
     evidence["rung1"]=info
     print(info,flush=True)
     return abi
@@ -247,6 +248,7 @@ def main():
     evidence["rung3"]["adapter_traces"]=len(axes.splitlines())
     evidence["supplemental"]=extra_tests(run,rust,dst)
     assert evidence["compiler_sha256"]==hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest(), "compiler changed during this run"
+    assert (work/"sizing.lsrk").read_text()==source()+Path("owner.lsrk").read_text(), "joined owner changed during this run"
     (work/"evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
     print(evidence["supplemental"])
     print(work/"evidence.json")

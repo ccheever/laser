@@ -213,6 +213,10 @@ pub fn test_gd_sz_exact_boundary() -> bool:
 	for i in 0..<3:
 		if not slots.push(gd_sz_slot(intrinsic: i, full: i, flex: 0, unfixed: i, fixed: 0)): return false
 	var s=gd_axis_sizing_new(first: 0, count: 4096, gap: 0, definite: true, basis: 50, lower: 0, upper: LU_MAX, min_content: false, align: 0)
+	var baseline=gd_contribution_default()
+	baseline.has_baseline=1
+	if gd_axis_sizing_contribution(edit s:, edit slots:, edit items:, edit baselines:, edit flexes:, span: GdRange(start: 0, end: 3), contribution: baseline): return false
+	if baselines.len!=0: return false
 	let span=GdRange(start: 0, end: 2)
 	for i in 0..<2:
 		if not gd_axis_sizing_contribution(edit s:, edit slots:, edit items:, edit baselines:, edit flexes:, span:, contribution: gd_contribution_default()): return false
@@ -333,3 +337,42 @@ pub fn test_gd_sz_initial() -> bool:
 	if gd_sz_spacing(align: 4, free: 8, i: 0, count: 1)!=4: return false
 	let f=gd_sz_find_new(span: GdRange(start: 0, end: 1), target: 3, gaps: 1)
 	return not f.changed and not f.freezing
+
+// Inspect the intermediate plan before the next phase replaces its fields.
+pub fn test_gd_sz_plan_state() -> bool:
+	facets no_gc, fuel
+	var tracks: Arena[GdTrack]=arena_new(0)
+	var plans: Arena[GdSzPlan]=arena_new(0)
+	var dirty: Arena[u32]=arena_new(1024)
+	var entry=gd_sz_blank()
+	if entry.preferred or entry.affected or entry.dirty: return false
+	var t=gd_track_collapsed()
+	t.collapsed=0
+	let span=GdRange(start: 0, end: 1)
+	var p=gd_sz_spread_new(span:, stage: 2, target: 10, gap: 0, flexible: false, group: 1)
+	for i in 0..<5:
+		t.max_tag=i
+		if not gd_sz_scan(edit p:, edit entry:, t:, edit dirty:): return false
+		if entry.preferred!=(i==1 or i==3 or i==4): return false
+	if not tracks.push(t): return false
+	entry=gd_sz_blank()
+	entry.affected=true
+	entry.cap=10
+	entry.weight=lu_wide(1)
+	if not plans.push(entry): return false
+	var s=gd_axis_sizing_new(first: 0, count: 1, gap: 0, definite: true, basis: 10, lower: 0, upper: LU_MAX, min_content: false, align: 0)
+	p=gd_sz_spread_new(span:, stage: 2, target: 10, gap: 0, flexible: false, group: 1)
+	p.affected=1
+	p.factors=lu_wide(1)
+	p.phase=1
+	s.spread=p
+	if not gd_sz_spread_step(edit s:, tracks:, edit plans:, edit dirty:): return false
+	let prepared=plans[0]
+	let w=prepared.weight
+	if w.lo!=1 or w.hi!=0 or prepared.room!=10: return false
+	if not gd_sz_spread_step(edit s:, tracks:, edit plans:, edit dirty:): return false
+	for i in 0..<1025:
+		if not dirty.push(0): break
+	if gd_sz_spread_step(edit s:, tracks:, edit plans:, edit dirty:): return false
+	let refused=plans[0]
+	return not refused.dirty and refused.increase==0

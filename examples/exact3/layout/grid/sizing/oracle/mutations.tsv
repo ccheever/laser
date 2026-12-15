@@ -69,3 +69,8 @@ signed_simple	negative freeze	as_i64(weight.hi)<0 or lu_less	false or lu_less
 wrap	line before subtraction	as_i64(i)<0 or tracks.len	line<s.first or tracks.len
 initial	initial change flag	changed: false, count: 0)	changed: true, count: 0)
 initial	empty around distribution	align==4 and count>0:	align==4 and count>=0:
+exact_boundary	prefix end guard	span.end>=slots.len or span.start>=span.end	span.end>slots.len or span.start>=span.end
+plan_state	blank preference	preferred: false, dirty: false	preferred: true, dirty: false
+plan_state	preferred maxima	p.stage==2 or p.stage==3: entry.preferred	p.stage==2 and p.stage==3: entry.preferred
+plan_state	only adjust flexible weights	p.targets==0 and p.flexible and lu_less	p.targets==0 or p.flexible and lu_less
+plan_state	propagate dirty exhaustion	if not gd_sz_distribute(edit p:, edit entry:, edit dirty:): return false	if not gd_sz_distribute(edit p:, edit entry:, edit dirty:): return true
