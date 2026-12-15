@@ -515,8 +515,10 @@ The first stamp sweep rejected 282 of 432. Neither run timed out.
 The post-provider npm run check passed 22 tests, issue checks and
 2,123 references across 310 LLP documents.
 
-The label and clock extension matched 4,599 Rust vectors and five
-private checks on each native arm and Wasm. The 640 UIKit cases
-cover 6,880 requests. All four clock-selection plans agreed with Rust.
-The catalogue, link map and two simulator assertions remain outside
-the check. See targeted_labels for hashes and Lean totals.
+The first label and clock extension ran while the compiler changed
+from 91ed8193 to 335a4d45. Although it printed 4,604 passes for each
+arm, those counts and the Lean totals are excluded from pinned
+evidence. The publish helper piped shasum into cut, which masked its
+failure. The new guard checks both executables directly. The partial
+151-source mutation sweep was stopped at links.lsrk after the update.
+Its completed controls comparison remains scoped to 91ed8193.

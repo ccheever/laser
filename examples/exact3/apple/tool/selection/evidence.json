@@ -6347,14 +6347,13 @@
       "command": "kmutate selection/svg_roots.lsrk --root . --jobs 1 --max 1000 --seed 1 --out svg_roots.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cd selection && python3 -B oracle/matrix.py once svg_roots.lsrk'"
     }
   },
-  "targeted_labels": {
-    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "excluded_labels_rollout": {
     "commands": [
       "python3 -B oracle/harvest.py",
       "python3 -B oracle/matrix.py once",
       "./check.sh build"
     ],
-    "scope": "Reference, native matrix and Wasm only. No simulator, listener or archive assertions.",
+    "scope": "Mixed run. The compiler changed after the native tests started. Excluded from pinned evidence.",
     "vectors": 4599,
     "private_checks": 5,
     "native": 4604,
@@ -6370,6 +6369,11 @@
     },
     "ruling_cases": 640,
     "style_jobs": 6880,
-    "clock_inputs": 4
+    "clock_inputs": 4,
+    "end_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "start_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "start_sha256": "cf78cd1676c602a8fb3781061496a2d77029328f7ef0bbd4bd6c061c77e8ad73",
+    "end_sha256": "0952ace380d7d1cd688b3b02f40d45a9dbcdac2e7be4bc9d91c0b1dce7d13af2",
+    "excluded": true
   }
 }
