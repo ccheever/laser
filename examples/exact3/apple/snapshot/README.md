@@ -52,4 +52,10 @@ workspace and Cargo output. The two runs select the same eleven unchanged
 tests, including the populated reorder visitor and the lazy title test.
 The flags and names are in [native evidence](native-evidence.json).
 The foreign visitor emits its own rows and bypasses the snapshot store.
-Its gesture behavior still needs the gestures group.
+The root check adds the K gesture and motion implementation here. The
+native profile tests the foreign visitor, the session snapshot and the
+independent image ABI. It removes each side of the live visitor in turn
+to verify that the existing assertions observe both calls. The image
+schema inserts Image at ordinal 6 in both the kind and role tables.
+Admission and modal classification use a K translation for this schema.
+The original numeric fields in published rows remain unchanged.

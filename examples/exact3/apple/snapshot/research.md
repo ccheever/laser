@@ -31,9 +31,12 @@ The gestures-enabled Cargo suite includes the foreign visitor case,
 which exercises the gesture implementation directly. Running that Rust
 case alone gives no snapshot replay credit. The native run passed all eight cases in snapshot_tests.rs, the lazy
 title test and two session tests, both before and after the overlay.
-The measured scene path and the foreign gesture behavior still need
-independent coverage. Results are partial until those and the ownership
-gaps are closed.
+The root native run now supplies K gestures to both visitors. All eight
+cases reached their K counterparts. The first joint run caught the image
+consumer refusing an image-only revision. Its schema inserts an extra
+kind and role. K now maps both ordinals and distinguishes native and
+admission configurations. The measured scene path and typed storage
+remain partial.
 
 A stale Cargo build-script result linked the three lead archives into the
 snapshot-only example. The generated K calls were unresolved at link time.

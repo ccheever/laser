@@ -25,7 +25,7 @@ handle means absent, while node, slot and offset zero are valid.
 
 Stage types.lsrk unchanged beside each consumer in scratch. Import the
 needed names in **both** the calling module and the defining module, for
-example `from "types.lsrk" import AppleRegistry`. Compiler 9d7587d8 supports
+example `from "types.lsrk" import AppleRegistry`. Compiler 91ed8193 supports
 read-only records as values across contract-free module calls, including
 record returns. Use imports for those calls instead of concatenating
 sources. The aggregate check generates a relay and a caller with reversed
@@ -50,6 +50,12 @@ in dependency order, breaking ties by the published TSV order. A group
 can start against this contract while a provider has no landed files.
 The final native link force-loads the release archives together so even
 unused duplicate symbols and unresolved cross-group references fail.
+The gesture and motion archives are separate. Import AppleReorderRow,
+AppleGesture, AppleRequest, AppleCompletion and AppleProgress from the
+shared file. Use the applemotion prefix for motion. The native gesture
+profile stages the session snapshot producer, gesture facade and image
+consumer in one scratch workspace. Run both visitor tests and the image
+ABI test, then suppress each side of the session handoff separately.
 LEAD-NOTES.md describes archive discovery and pending group questions.
 
 ## Ownership and interfaces in build order

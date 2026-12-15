@@ -65,3 +65,13 @@ now supplies `CCC_OVERRIDE_OPTIONS=x-fuse-ld=lld` to the gesture check
 on Darwin so Clang uses Apple ld. Please use the same environment for
 the standalone `laser test` invocation on Darwin if your launcher does
 not already supply it. Keep all three native and interpreter arms.
+
+The retry passed 187 cases on all four backends and matched all 179
+adapted observations. The lead corrected the exported viewport macro,
+the generated image revision import and the image ordinal projection.
+The nine-adapter run now passes both visitor cases and the image ABI
+consumer. The original Apple images lib test build fails on six
+`session.take(None)` calls in input_order_tests.rs (E0308, expected
+bool) and navigation_tests.rs:127 (E0502, conflicting borrows). The
+unmodified workspace has the same errors. Keep the full run red and
+the focused comparison separate. No gesture source change is needed.
