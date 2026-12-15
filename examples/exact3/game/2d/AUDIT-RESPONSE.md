@@ -86,8 +86,9 @@ counts and vector replays remain separate checks.
 
 The stale-base list contains no game/2d entry. Vendored text is
 identical to the latest snapshot 006 and to 005. I refreshed the
-two core files identified by the reviewer and two more changed
-provider files in the merged checkout. None participates in the join.
+two core files identified by the reviewer and two more provider files,
+then 13 further copies after merging. None participates in the join.
+All 196 copies matched their providers at the clean archive revision.
 I applied the reviewer’s rung 2 ratings at 564e260e0 before repairs.
 The current [coverage table](coverage.csv) lists the remaining Rust
 owners and [blockers](BLOCKERS.md) gives their reproducers.
