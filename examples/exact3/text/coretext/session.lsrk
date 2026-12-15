@@ -1,9 +1,11 @@
-from "state_rows.lsrk" import CtEntry, CtWindow, CtRun, CtGlyph
+from "state_rows.lsrk" import CtEntry, CtWindow, CtRun, CtGlyph, CtName
 
 // Each cache gets an independent owner. Reuse a span on replacement.
 // When it grows, leave the old span behind and double reserved space,
 // bounding abandoned storage by the sum of high-water capacities.
 owner CtSession:
+	names: Arena[CtName]=arena_new(0)
+	letters: Arena[u8]=arena_new(0)
 	windows: Arena[CtWindow]=arena_new(0)
 	runs: Arena[CtRun]=arena_new(0)
 	glyphs: Arena[CtGlyph]=arena_new(0)
@@ -13,6 +15,8 @@ owner CtSession:
 
 	fn ct_reset_bank() -> bool:
 		facets no_gc
+		names.clear()
+		letters.clear()
 		windows.clear()
 		runs.clear()
 		glyphs.clear()
@@ -61,6 +65,39 @@ owner CtSession:
 			data.clear()
 		else: return false
 		return ct_store_words(edit keys:,edit data:,a: as_u64(slot),b: 0,c: 0,words:)
+
+	// Name ids are stable after insertion. Sorted descriptors compare
+	// bytes in the owner, including embedded zeros, without a hash.
+	fn ct_name_id(name: Slice[u8], create: bool) -> u32:
+		facets no_gc, fuel
+		var lo: u32=0
+		var hi=names.len
+		while lo<hi:
+			let m=lo+(hi-lo)/2
+			let r=names.at(m)
+			var j: u32=0
+			while j<r.count and j<name.len and letters.at(r.first+j)==name[j]: j=j+1
+			if j==r.count and j==name.len: return r.id
+			if j==r.count or (j<name.len and letters.at(r.first+j)<name[j]):
+				lo=m+1
+			else:
+				hi=m
+		if not create or names.len==0xffffffff: return 0
+		let r=CtName(first: letters.len,count: name.len,id: names.len+1)
+		for i in 0..<name.len:
+			if not letters.push(name[i]):
+				while letters.len>r.first: letters.pop()
+				return 0
+		if not names.push(r):
+			while letters.len>r.first: letters.pop()
+			return 0
+		var j=names.len-1
+		while j>lo:
+			let prev=names.at(j-1)
+			names[j]=prev
+			j=j-1
+		names[lo]=r
+		return r.id
 
 	fn ct_recent() -> u32:
 		facets no_gc

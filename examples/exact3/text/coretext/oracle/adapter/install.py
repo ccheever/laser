@@ -303,7 +303,7 @@ types('        let letter = shown.and_then(', '        if let Some(((id, font, a
 types('        text_ranges.sort_by_key(', '        let record = Line {',read('intervals.rs'))
 with (src/'ffi.rs').open('a') as f:
     f.write('mod slots { use super::k;\n'+read('slots.rs')+'\n}\npub(crate) use slots::{find_name, Slots};\n')
-for field in ['sized','attrs_cache','metrics_cache','met','custom_stacks']:
+for field in ['sized','attrs_cache','met']:
     swap('fonts.rs',field+': HashMap<',field+': Slots<')
     swap('fonts.rs',field+': HashMap::new()',field+': Slots::default()')
 fonts('        if let Some(i) = self.faces.iter().position(|f| f.name == name)', '    pub(crate) fn lang_tag', '''
@@ -398,12 +398,10 @@ types('/// The platform\'s own fit allowance:', 'fn unit(px:', '')
 swap('typesetter.rs','LayoutUnit, LineBreak, LineTextRange','LayoutUnit, LineTextRange')
 swap('typesetter.rs','TextStyle, TextWrap, UnicodeBidi, WhiteSpace, WordBreak, Writing,','TextStyle, Writing,')
 swap('typesetter.rs','    shaping::hidden,','')
-# Retain typed family records on the host and ask K which to query.
-swap('ffi.rs','slots::{find_name, Slots}', 'slots::{find_name, Slots, Named}')
 swap('fonts.rs','use std::collections::HashMap;', '')
-for field in ['bundled_families','bundled_face_ids']:
-    swap('fonts.rs',field+': HashMap<String, ',field+': Named<')
-    swap('fonts.rs',field+': HashMap::new()',field+': Named::default()')
+for field,shape_type in [('bundled_families','String, Vec<BundledFaceSpec>'),('bundled_face_ids','String, Option<u32>'),('custom_stacks','u16, Vec<StackMember>'),('metrics_cache','FontId, FontMetrics')]:
+    swap('fonts.rs',field+': HashMap<'+shape_type+'>',field+': Bank')
+    swap('fonts.rs',field+': HashMap::new()',field+': Bank::default()')
 swap('fonts.rs','custom_resolved: HashMap<(u16, bool, bool), u32>', 'custom_resolved: Vec<u64>')
 swap('fonts.rs','custom_resolved: HashMap::new()', 'custom_resolved: Vec::new()')
 swap('fonts.rs','self.custom_resolved.retain(|&(s, _, _), _| s != stack);', '''
@@ -601,3 +599,62 @@ replace('ffi.rs','            let len = buf.iter().position', '        }\n    }'
             output.truncate(len as usize);
             Some(std::path::PathBuf::from(String::from_utf8(output).unwrap()))
 ''')
+swap('fonts.rs','self.custom_stacks.insert(stack, members);','''
+        let mut kinds=Vec::with_capacity(members.len());
+        for (i,m) in members.into_iter().enumerate(){
+            kinds.push(match m{
+                StackMember::Generic(id)=>id.into(),
+                StackMember::Family(name)=>{
+                    self.custom_stacks.put_string((stack.into(),i as u32+1),&name);
+                    256
+                }
+            });
+        }
+        self.custom_stacks.put((u32::from(stack),0),&kinds);
+''')
+swap('fonts.rs','self.bundled_families.insert(alias, faces);','''
+        let id=self.bundled_families.name(&alias,true);
+        let mut rows=vec![];
+        for (i,f) in faces.iter().enumerate(){
+            self.bundled_families.put_string((id,i as u32+1),&f.source);
+            rows.extend([u32::from(f.weight),u32::from(f.weight_max),u32::from(f.italic)]);
+        }
+        self.bundled_families.put((id,0),&rows);
+''')
+fonts('        let specs = self.bundled_families.get','        let (mut root,mut data', '''
+        let id=self.bundled_families.name(alias,false);
+        let rows=self.bundled_families.read(&(id,0),None)?;
+        let best=k::ct_best(&rows,weight.into(),italic).unwrap();
+        let source=self.bundled_families.string((id,best.checked_add(1)?));
+        let token=self.bundled_face_ids.name(&source,true) as usize;
+        if let Some(cached)=self.bundled_face_ids.read(&token,None){
+            return (cached[0]!=0).then(||FontId(cached[1]));
+        }
+''')
+swap('fonts.rs','self.bundled_face_ids.insert(source, loaded);','self.bundled_face_ids.put(token,&[loaded.is_some() as u32,loaded.unwrap_or(0)]);')
+fonts('        if let Some(&cached) = self.metrics_cache.get', '        let [ascent,descent,line_gap', '''
+        let bits:[u32;7]=if let Some(cached)=self.metrics_cache.read(&id,None){
+            cached.try_into().unwrap()
+        }else{
+            let values=self.font(id).metrics().map(f64::to_bits);
+            let mut bits=[0;7];
+            assert!(k::ct_metrics(&values,&mut bits).unwrap());
+            self.metrics_cache.put(id,&bits);
+            bits
+        };
+''')
+swap('fonts.rs','        self.metrics_cache.insert(id, metrics);','')
+swap('fonts.rs','generic_faces: [Option<u32>; 16]','generic_faces: Bank')
+swap('fonts.rs','generic_faces: [None; 16]','generic_faces: Bank::default()')
+swap('fonts.rs','if let Some(idx)=self.generic_faces[slot]{return FontId(idx).at_size(size);}', 'if let Some(v)=self.generic_faces.read(&slot,None){return FontId(v[0]).at_size(size);}')
+swap('fonts.rs','self.generic_faces[slot]=Some(id);','self.generic_faces.put(slot,&[id]);')
+swap('fonts.rs','self.generic_faces=[None;16]','self.generic_faces.clear()')
+swap('fonts.rs','langs: Vec<(String, CfString)>','langs: Vec<CfString>, lang_ids: Bank')
+swap('fonts.rs','langs: vec![]','langs: vec![], lang_ids: Bank::default()')
+fonts('        let i=find_name(tag,self.langs','    pub(crate) fn lang_tag', '''
+        let id=self.lang_ids.name(tag,true);
+        if id as usize>self.langs.len(){self.langs.push(CfString::of(tag));}
+        Lang(id)
+    }
+''')
+swap('fonts.rs','            .map(|l| &l.1)','')

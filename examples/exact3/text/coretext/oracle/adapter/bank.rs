@@ -139,3 +139,28 @@ impl WindowInput {
             .unwrap());
     }
 }
+
+impl Bank {
+    pub(crate) fn name(&mut self, name: &str, create: bool) -> u32 {
+        let id = self
+            .0
+            .get_mut()
+            .ct_name_id(0, name.as_bytes(), create)
+            .unwrap();
+        assert!(!create || id != 0);
+        id
+    }
+    pub(crate) fn put_string(&mut self, key: (u32, u32), s: &str) {
+        self.put(key, &s.bytes().map(u32::from).collect::<Vec<_>>());
+    }
+    pub(crate) fn string(&self, key: (u32, u32)) -> String {
+        String::from_utf8(
+            self.read(&key, None)
+                .unwrap()
+                .into_iter()
+                .map(|v| v as u8)
+                .collect(),
+        )
+        .unwrap()
+    }
+}

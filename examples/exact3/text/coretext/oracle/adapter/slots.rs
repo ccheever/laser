@@ -113,24 +113,9 @@ pub(crate) fn find_name<'a>(name: &str, names: impl Iterator<Item = &'a str>) ->
     k::ct_register(name.as_bytes(), &bytes, &ends).unwrap() as usize
 }
 
-pub(crate) struct Named<T>(Vec<(String, T)>);
-impl<T> Default for Named<T> {
-    fn default() -> Self { Self(Vec::new()) }
-}
-impl<T> Named<T> {
-    fn position(&self, key: &str) -> usize {
-        find_name(key, self.0.iter().map(|row| row.0.as_str()))
-    }
-    pub(crate) fn get(&self, key: &str) -> Option<&T> {
-        self.0.get(self.position(key)).map(|row| &row.1)
-    }
-    pub(crate) fn insert(&mut self, key: String, value: T) {
-        let pos = self.position(&key);
-        if pos == self.0.len() {
-            self.0.push((key, value));
-        } else {
-            self.0[pos].1 = value;
-        }
+impl Key for (u32, u32) {
+    fn raw_key(&self) -> [u64; 3] {
+        [self.0.into(), self.1.into(), 0]
     }
 }
 impl Key for Lang {
@@ -140,8 +125,10 @@ impl Key for Lang {
 }
 impl<K: Key, T> Slots<K, T> {
     pub(crate) fn get_mut(&mut self, key: &K) -> Option<&mut T> {
-        let [a,b,c]=key.raw_key();
-        let slot=k::ct_find_slot(&self.index,a,b,c).unwrap().checked_sub(1)?;
+        let [a, b, c] = key.raw_key();
+        let slot = k::ct_find_slot(&self.index, a, b, c)
+            .unwrap()
+            .checked_sub(1)?;
         self.values.get_mut(slot as usize)
     }
 }

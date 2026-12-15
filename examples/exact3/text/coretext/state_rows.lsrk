@@ -38,3 +38,8 @@ pub record CtSource:
 	byte: u32
 	first: u32
 	last: u32
+
+pub record CtName:
+	first: u32
+	count: u32
+	id: u32

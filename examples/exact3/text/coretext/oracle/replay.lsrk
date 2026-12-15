@@ -1092,3 +1092,17 @@ pub fn test_ct_source_span() -> bool:
 	b[1]=5
 	if not ct_sources(cells: cells.as_slice(),edit starts: a.as_mut_slice(),clusters: b.as_slice(),visible: 5,edit ends: c.as_mut_slice(),edit spans: d.as_mut_slice()): return false
 	return d[0]==8 and d[1]==15 and d[2]==18 and d[3]==20
+
+pub fn test_ct_name_index() -> bool:
+	facets no_gc, fuel
+	var bank: CtSession=CtSession()
+	if bank.ct_name_id(name: "a",create: false)!=0: return false
+	if bank.ct_name_id(name: "aba",create: true)!=1: return false
+	if bank.ct_name_id(name: "a",create: true)!=2: return false
+	if bank.ct_name_id(name: "",create: true)!=3: return false
+	if bank.ct_name_id(name: "abb",create: true)!=4: return false
+	if bank.ct_name_id(name: "aba",create: false)!=1: return false
+	if bank.ct_name_id(name: "a",create: true)!=2: return false
+	if bank.ct_name_id(name: "ab",create: false)!=0: return false
+	if not bank.ct_reset_bank(): return false
+	return bank.ct_name_id(name: "a",create: false)==0
