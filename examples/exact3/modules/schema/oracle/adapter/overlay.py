@@ -18,7 +18,7 @@ def install(src, orig, adapter):
     manifest=src.parent/'Cargo.toml'
     manifest.write_text(manifest.read_text().replace('serde_json = "1"', 'serde_json = { version = "1", features = ["unbounded_depth", "float_roundtrip"] }'))
     lib=src/'lib.rs'
-    lib.write_text(lib.read_text()+'\nmod k;\n')
+    lib.write_text(lib.read_text()+'\nmod k;\npub fn schema_wire(m:&ModuleSchema)->String { k::call(k::ms_schema_json,&m.ms_bytes()).unwrap() }\n')
     android=src/'android.rs'
     tests=android.read_text().split('#[cfg(test)]',1)[1]
     android.write_text((adapter/'android.rs').read_text()+'\n#[cfg(test)]'+tests)
@@ -60,7 +60,7 @@ def install(src, orig, adapter):
         ('kotlin_package','slug:&str','slug.as_bytes()','String'),
         ('view_tag','id:&str,declared:&str','&(id,declared).ms_bytes()','String'),
         ('valid_scheme','scheme:&str','scheme.as_bytes()','bool')]:
-        body=replace(body,name,('' if ans=='bool' else 'pub ')+
+        body=replace(body,name,'pub '+
             f'fn {name}({sig}) -> {ans} {{ k::call(k::ms_{name},{value}).unwrap()'+
             ('=="1"' if ans=='bool' else '')+' }')
     local.write_text(replace(body,'slug','''pub fn slug(id:&str) -> Result<&str,String> {

@@ -47,6 +47,7 @@ def fixtures():
     def function(name):
         start = code.index('fn '+name+'(')
         return code[start:code.index('\n}',start)+2]+'\n'
+    (examples/'surface_fixtures.inc').write_text(function('all_targets')+function('sample_media_schema'))
     android=(orig/'android.rs').read_text()
     a=android[android.index("    const BASE:"):android.index("    #[test]")]
     cases=[function(n) for n in re.findall(r'(?m)^fn ((?:closure_isolates|seeded_offline_preflight|seeded_closure)\w*)\(',code)]
@@ -149,6 +150,7 @@ if not bench:
     for inc in ['vectors_toml.inc','regressions.inc','inputs.inc']:
         shutil.copyfile(root/'oracle'/inc,examples/inc)
     shutil.copyfile("oracle/surface.rs",examples/"surface.rs")
+    (examples/'surface_private.inc').write_text('include!("scheme.inc");\nfn schema_wire(m:&ModuleSchema)->String{ serde_json::to_string(m).unwrap() }')
     surface,control=observed(d,cargo,'run','-q','-p','exact-module-schema','--example','surface')
     raw=cargo('run','-q','-p','exact-module-schema','--example','vectors')
     (scratch/'vectors.jsonl').write_text(raw)
@@ -287,6 +289,7 @@ if not bench:
     assert stage['unicode_scalars']==0x110000-0x800
     try:
         install(src,orig,root/'oracle/adapter')
+        (examples/'surface_private.inc').write_text('use exact_module_schema::{schema_wire, local::valid_scheme};')
         for name in ("tests.rs","local/tests.rs"):
             assert (src/name).read_bytes()==(orig/name).read_bytes()
         for name in ("lib.rs","predicates.rs","local.rs","local/parse.rs","local/release.rs"):
@@ -328,6 +331,22 @@ if not bench:
             assert len(names)==int(re.search(r'test result: ok. (\d+) passed',output)[1])>0
             stage[pkg]=names
             print(pkg,len(names),flush=True)
+        observed_exports=set().union(*stage['adapter_calls'].values())
+        assert observed_exports==exports, sorted(exports ^ observed_exports)
+        # Repeat the auditor's partial fallback. The original export
+        # implementation must pass the assertions but fail the witness.
+        (src/'export.rs').write_bytes((orig/'export.rs').read_bytes())
+        pkg='exact-module-schema'
+        output,hits=observed(d,cargo,'test','--lib','-p',pkg)
+        assert set(re.findall(r'test (\S+) \.\.\. ok',output))==set(stage[pkg])
+        assert 'export_declaration_json' not in hits and hits
+        try:
+            require_hits(pkg,hits)
+        except MissingK as e:
+            assert 'export_declaration_json' in str(e)
+            stage['partial_fallback_refused']=str(e)
+        else:
+            raise AssertionError("Rust export escaped the runtime gate")
         evidence.write_text(json.dumps(report,indent=2)+'\n')
     finally:
         shutil.copyfile(rust_tree/'modules/schema/Cargo.toml',crate/'Cargo.toml')
