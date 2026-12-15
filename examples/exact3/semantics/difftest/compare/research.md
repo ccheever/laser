@@ -207,9 +207,46 @@ During cleanup the first error wins. The official Rust entry points
 are synchronous and have no external cancellation operation. The
 cancellation trace is a controller test only.
 
-After factoring out the traversal, the corpus suite detects nine
-early adapter returns. The additional seven K tests include a bare
+After factoring out traversal the corpus suite detects ten early returns,
+including the shared walk adapter. The additional seven K tests include a bare
 .test.contract boundary, the one survivor of the first forty-site
 sample. The rerun rejected 40 of 40. Corpus now passes 74 replays
 per arm and rejects all 29 selected faults. The gate digest over the
 real project is unchanged.
+
+## Recording bytes
+
+The fresh derivation calls dt_record with one packed string column
+and lengths of each case's observation list. K checks the shape before
+writing, orders the object fields, borrows base_quote from snapshot 006,
+uses the exact compact JSON punctuation and appends the newline. Array
+order is preserved. Invalid UTF-8, malformed inputs and both kinds of
+short backing have distinct results. There is no publication until a
+whole record fits. This is a writer for version 2 gate data. Reading
+the record and validating the decoded schema still use Rust.
+
+The oracle extracts the original gate serialization expression and
+supplies recorded module hashes to both sides. A direct workspace
+build of serde_json selected preserve_order, putting version first and
+differing from the committed file. Cargo's artifact list for the
+actual contract-difftest library shows default, std and raw_value
+on the target dependency. The harness resolves this set and checks
+it explicitly through exact-grants, a small dependency in the same
+locked workspace. This avoids compiling the runner again against a
+second copy of the source tree. No adapter sorts the Rust answer.
+
+Both writers reproduced all 60,909 bytes of the 24-case pinned record.
+Another million generated records cover varying counts, empty fields,
+quotes, backslashes, controls, multibyte scalars and arrays. The fixed
+replay checks 32 of these. The native harness detected an early return
+from dt_encode. The positive gate check uses --record, which compares
+without rewriting the recording. The refusal test uses its own copy.
+
+Two offset checks survived the initial sample because the final
+offset also differed from the byte count. A new test preserves the
+last offset while reversing adjacent ends inside the table. The
+repeat rejected 33 of 40 faults. The seven remaining cases are in
+[the equivalence table](mutation-survivors.tsv). Two skip early exits
+but subsequent helpers preserve the failure without touching storage.
+The final writer suite runs 35 tests on each target and rejects all
+19 selected changes, including the two changes to the offset check.
