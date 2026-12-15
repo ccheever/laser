@@ -18,6 +18,7 @@ No host callbacks, heap or retained references are needed.
 | date, date::MONTHS, date::WEEKDAYS | date.lsrk, num_month, num_weekday | K stores English names and writes a zero-based selection. |
 | date::civil | num_civil | K returns NumDate with year, month and day. |
 | Shortest(f64), Shortest32(f32), Exponent(f64), Fixed(f64, usize), ShortestDebug(f64) | num_format with modes 0, 1, 2, 3, 4 respectively | Caller passes float bits by value and u32 fractional places. K owns digits and layout. Use mode 4 for both debug forms of ShortestDebug. |
+| Derived Debug on the four Display wrappers | num_debug | K formats the named tuple, including alternate pretty printing. |
 | js, push_js | num_js, num_push_js | K writes JavaScript text from binary64 bits, starting at zero or appending. |
 | Piece, Piece::push_to | num_piece | K dispatches one tag and payload. |
 | Piece for str, String, Rc<str>, shared references | tag 0, byte range in borrowed UTF-8 | Caller keeps storage alive. References use the same descriptor as the referent. Custom pieces may supply their rendered bytes. |

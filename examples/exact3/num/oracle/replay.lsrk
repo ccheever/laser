@@ -1,4 +1,7 @@
 @export_abi
 fn num_case(kind, param: u32, a, b: u64, s: Slice[u8]) -> bool:
 	if kind==0: return num_check_parse(s:, wide: a, narrow: b, status: param)
+	if kind==1: return num_check_text(bits: a, mode: param, frac: as_u32(b), expected: s)
+	if kind==2: return num_check_js(bits: a, expected: s)
+	if kind==3: return num_check_piece(tag: b, value: a, expected: s)
 	return false
