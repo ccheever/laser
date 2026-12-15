@@ -1,0 +1,11 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import { resolve } from 'node:path';
+const root = process.env.RUST_TREE;
+const { fixtures, contract, editorCases } = await import(pathToFileURL(resolve(root,'web/tests/control-differential/generate.mjs')));
+const source = readFileSync(resolve(root,'apps/web-fixture/app.contract'),'utf8');
+const anchor = '          h1 "Room for a small idea"';
+if(source.split(anchor).length!==2) throw Error('editor fixture anchor');
+const cold = source.replace(anchor,'          input value=email aria-label="Draft" testId="target"\n'+anchor);
+const all = [...fixtures(), ...editorCases('http://localhost:8000/answer', cold)];
+writeFileSync(process.argv[2],JSON.stringify(all.map(f=>({...f,source:f.source??contract(f)}))));

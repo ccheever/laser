@@ -47,3 +47,14 @@ The mask translation remains a risk until real plan captures exercise it.
 controls group owns ordinary output, and also supplies shared attribute,
 press and click writers. Hooks decides when to split the binding, when to
 retain pending models, and how to install and detach listeners.
+
+## Plan reduction
+
+The plan owner lends property, type, handler, lowered-reader, scope and
+region facts. K reduces them, joins reader ordinals through controls,
+formats gesture selectors, and admits a replacement activation. The
+events group now supplies Rust debug quoting for hook refusals. The
+standalone join takes only the edits prefix through the hook diagnostic
+because later functions also need the commands module. The integrated
+join takes the entire group. The first expanded build failed at
+web_commands_turn, then 526 tests passed with the smaller closure.

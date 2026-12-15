@@ -76,15 +76,6 @@ pub fn web_hooks_retain_focus(sites: Slice[u8]) -> bool:
 		if sites[i]==3: return true
 	return false
 
-fn web_hooks_join(a,b: u64) -> u64:
-	if a==0 or a==b: return b
-	let left=as_u32(a)
-	let right=as_u32(b)
-	if left==1 and (right==2 or right==3): return b|3
-	if right==1 and (left==2 or left==3): return a|3
-	if (left==2 or left==3) and (right==2 or right==3) and (a>>32)==(b>>32): return a|3
-	return 5
-
 // Four words per node. Kind, properties, handler count, first input index.
 // Properties in ascending bit order are textarea, bound, email/number,
 // unconditional, listened, submit, change, input, other event, value,
@@ -94,7 +85,7 @@ pub fn web_control_hooks(initial: u64, nodes: Slice[u32], edit result: Slice[u64
 	if result.len<2: return -1
 	if nodes.len%4!=0: return -3
 	var f=initial
-	var reader: u64=0
+	var reader: u64=5
 	var mounted=false
 	let count=nodes.len/4
 	for i in 0..<count:
@@ -125,12 +116,13 @@ pub fn web_control_hooks(initial: u64, nodes: Slice[u32], edit result: Slice[u64
 			if events>1: f=f|WEB_HOOKS_TEXT_MULTI
 			if changed and not hasInput: f=f|WEB_HOOKS_CHANGE_ONLY_TEXT
 			if changed and (bits&512)!=0: f=f|WEB_HOOKS_BOUND_CHANGE
-			var r: u64=4
+			var r: u64=3
 			if hasInput:
 				if index>=events: return -3
-				r=1
-				if events>1: r=(as_u64(index)<<32)|2
-			reader=web_hooks_join(a: reader,b: r)
+				r=0
+				if events>1: r=(as_u64(index)<<8)|1
+			if reader==5: reader=r
+			else: reader=web_control_reader_join(a: reader, b: r)
 			if (bits&512)==0: f=f|WEB_HOOKS_UNBOUND_TEXT
 			if reads: f=f|WEB_HOOKS_TEXT
 			if not reads and (bits&1026)==1026: f=f|WEB_HOOKS_EDITABLE

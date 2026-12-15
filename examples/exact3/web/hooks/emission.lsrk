@@ -30,6 +30,7 @@ fn web_hooks_replace(edit buf: Arena[u8], name, body: Slice[u8]) -> i64:
 	var found=buf.len
 	let limit=buf.len-width+1
 	for i in 0..<limit:
+		if found!=buf.len and i<found+width: continue
 		if buf.at(i)!=47: continue
 		if not web_hooks_match(buf:, at: i, s: b"/*control."): continue
 		if not web_hooks_match(buf:, at: i+10, s: name): continue
@@ -167,9 +168,11 @@ pub fn web_hooks_literal(tag: u32, opt: bool, edit dst: Slice[u8]) -> i64:
 	if tag==3: return web_hooks_owned(s: b"controlNumber(e.target.value,e.target.step,e.target.min,e.target.max)", audit: opt, edit dst:)
 	if tag==4: return web_hooks_owned(s: b"e.target.type==='checkbox'?e.target.checked:e.target.type==='range'?Number(e.target.value):e.target.value", audit: opt, edit dst:)
 	if tag==5: return web_hooks_owned(s: b"if(node===cursor||!fresh&&node.contains(focus===undefined?focus=document.activeElement:focus))cursor=node.nextElementSibling;else parent.insertBefore(node,cursor);", audit: false, edit dst:)
+	if tag==6 and not opt: return 0
 	if tag==6: return web_hooks_owned(s: b"controlDrop(child);", audit: false, edit dst:)
 	if tag==7: return web_hooks_owned(s: b"node._press(e)", audit: false, edit dst:)
 	if tag==8: return web_hooks_owned(s: b"if(row.tag!=='input')", audit: false, edit dst:)
+	if tag==10: return web_hooks_owned(s: b"Controlled inputs need a row writer; restore the control hooks", audit: false, edit dst:)
 	if tag==9: return web_hooks_owned(s: b"for(const [n,v]of controlEarly)n.model=v;controlEarly=null;", audit: false, edit dst:)
 	return -3
 
@@ -250,3 +253,12 @@ pub fn web_hooks_runtime(flags: u32, press, input, mount, attrs, row, inert, cli
 	if status==-4: return -17
 	if status!=0: return status
 	return web_hooks_publish(buf:, edit dst:)
+
+pub fn web_hooks_error(name: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(name)!=as_u64(name.len): return -2
+	var buf: Arena[u8]=arena_new(0)
+	if not web_hooks_add(edit buf:, s: b"/*control."): return -1
+	if not web_hooks_add(edit buf:, s: name): return -1
+	if not web_hooks_add(edit buf:, s: b"*/"): return -1
+	return web_events_hook_error(anchor: buf.as_slice(), edit dst:)
