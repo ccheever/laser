@@ -1,0 +1,56 @@
+// Fixed-width session exchange values. Raw signed coordinates use 1/64 px.
+// A false presence bit makes the payload inactive. Never reserve a data word.
+record LaOptionalUnit:
+	present: bool
+	raw: i32
+
+record LaUnitPair:
+	first: i32
+	second: i32
+
+record LaIndexPair:
+	first: u32
+	second: u32
+
+record LaLayoutRect:
+	x: i32
+	y: i32
+	width: i32
+	height: i32
+
+record LaMinMaxSizes:
+	min_content: i32
+	max_content: i32
+
+record LaLeafMetrics:
+	size: LaUnitPair
+	has_natural_size: bool
+	inline_sizes: LaMinMaxSizes
+	block_sizes: LaMinMaxSizes
+	has_ratio: bool
+	ratio: f64
+	baseline: LaOptionalUnit
+
+const LA_LEAF_FAILURE_UNAVAILABLE: u32=0
+const LA_LEAF_FAILURE_INVALID_REPLY: u32=1
+const LA_LEAF_FAILURE_HAS_CHILDREN: u32=2
+const LA_HOST_AXIS_DEFINITE: u32=0
+const LA_HOST_AXIS_MAXIMUM: u32=1
+const LA_HOST_AXIS_FIT: u32=2
+
+record LaHostBlock:
+	axes: LaIndexPair
+	extent: LaUnitPair
+
+record LaHostResult:
+	ok: bool
+	failure: u32
+	block: LaHostBlock
+
+// The caller binds an immutable answer to the unconstrained request.
+// The counter belongs to the source, including reads returning a failure.
+record LaHostSource:
+	ok: bool
+	failure: u32
+	metrics: LaLeafMetrics
+	reads: u64
