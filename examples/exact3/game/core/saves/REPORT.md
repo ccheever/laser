@@ -50,6 +50,12 @@ tests ran unchanged. [Research](research.md) records the changes and failures.
 | Updated K files on 335a4d45 | [120 edits](mutation-update6.tsv), 118 refused and two equivalent |
 | Unchanged files on 91ed8193 | [440 edits](mutation-audit.tsv), 434 refused and six equivalent |
 
+The unedited default check passed from an archive of 42b411ba37 with
+fresh build and compiler caches. The new receipt was byte-identical
+to the committed one. All 51,329 regular file hashes matched afterward.
+Both group ledger modes passed and each assigned Rust path appeared
+once across Exact3.
+
 The unchanged Rust capability test failed when the harness swapped
 two payload indices, rejected the digest or changed the migration
 result. Corrupting the first description changed adoption from

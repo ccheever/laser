@@ -177,6 +177,20 @@ An additional 140 lines of the stock reader apply only to frames beyond
 a u32 slice. The lane blocker report gives the ranges, callback examples
 and const reproduction.
 
+## Clean archive on Update 6
+
+The full pre-change baseline used cb1d645384. I ran `./check.sh refresh`
+on an archive of d7eadafb61 and committed the resulting receipt. From
+an archive of 42b411ba37 I reran the default command with RUST_TREE
+set to the pinned reference and CARGO_TARGET_DIR and LASER_CACHE_DIR
+unset. The two receipts hashed to
+`4320ab548f7bb0b9e36b040a94f6be59ad651152b26d1b6e2e5406c933f3c221`.
+All 51,329 regular files matched by path and hash after each run.
+The separate build without Rust produced identical source, bindings,
+native archive and Wasm. The seven input tables matched Rust. Every
+byte of the previous main replay remained as the prefix of the new
+replay, followed by eight new tests.
+
 ## Clean archive on Update 5
 
 The full command ran unedited from df76d39244 with fresh caches.
