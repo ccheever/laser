@@ -96,3 +96,8 @@ refusal_order|if count!=0: return 27|if count==1: return 27
 505|if not gesture: return 8|if not gesture: return 9
 507|if not wv_member|if wv_member
 509|if a.scheme!=8|if a.scheme==8
+word_capacity|dst.len-at<8|dst.len-at<7
+word_capacity|dst.len-at<8|dst.len-at<9
+516|if h>cap: h=cap|if h<cap: h=cap
+529|if h>cap: h=cap|if h<cap: h=cap
+515|not (view>=WV_MIN_VIEW)|not (view<=WV_MIN_VIEW)

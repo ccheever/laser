@@ -25,3 +25,16 @@ fn seam_guard_graphql_lengths() -> bool:
 	if ok!=12884901891 or not gr_eq(a: dst.as_slice(),b: b"abc"): return false
 	let too_long=b"{\x22errors\x22:[{\x22message\x22:\x22xx\x22,\x22extensions\x22:{\x22code\x22:\x22ok\x22}}]}"
 	return seam_fetch_template_lookup(raw: too_long,path: b"",graphql: true,edit dst: dst.as_mut_slice())==18446744073709551615
+
+fn seam_guard_fetch_body_bounds() -> bool:
+	facets no_gc, fuel
+	let spec=b"\x05\x00\x00\x00\x00"
+	let values=b"\x07\x00\x00\x00\x00"
+	var tmp: FixedArray[u8,3]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	let n=seam_fetches_body(spec:,values:,document: b"D",graphql: true,edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if n>64 or not gr_eq(a: dst.as_slice().take(n),b: b"\x00{\x22query\x22:\x22D\x22,\x22variables\x22:{}}"): return false
+	if seam_fetches_body(spec:,values:,document: b"D",graphql: false,edit tmp: tmp.as_mut_slice().tail_mut(1),edit dst: dst.as_mut_slice())!=SEAM_NONE: return false
+	if seam_fetches_body(spec:,values:,document: b"D",graphql: true,edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice().tail_mut(60))!=SEAM_NONE: return false
+	if seam_fetches_body(spec:,values:,document: b"D",graphql: true,edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice().tail_mut(53))!=SEAM_NONE: return false
+	return seam_fetches_body(spec:,values:,document: b"D",graphql: false,edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice().tail_mut(61))==3

@@ -1,0 +1,84 @@
+// CsNode preorder extended with a list frame (13) for each child list.
+// Words: kind, exclusive subtree end, parent, branch, name, instance,
+// first attr word, attr count, first positional word, positional count,
+// extra expression, extra context. Attributes are four words each:
+// name, CsExpr kind, scalar payload, original expression ID.
+const CL_TX_ROW: u32=12
+
+fn cl_tx_check_tree(data: Slice[u8], tree, attrs: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  if tree.len%12!=0 or attrs.len%4!=0 or tree.len==0: return false
+  let n=tree.len/12
+  if tree[0]!=13 or tree[1]!=n or tree[2]!=CL_NONE: return false
+  for i in 0..<n:
+    let p=i*12
+    if tree[p]>13 or tree[p+1]<=i or tree[p+1]>n: return false
+    if i!=0:
+      let parent=tree[p+2]
+      if parent>=i or tree[parent*12+1]<tree[p+1]: return false
+    let name=tree[p+4]
+    let len=cl_tx_size(data:, id: name)
+    if len==CL_NONE or not cl_text(data.tail(name+4).take(len)): return false
+    for j in 0..<2:
+      let at=p+6+j*2
+      let start=tree[at]
+      if start%4!=0 or start>attrs.len or tree[at+1]>(attrs.len-start)/4: return false
+  let m=attrs.len/4
+  for i in 0..<m:
+    let p=i*4
+    let key=attrs[p]
+    let len=cl_tx_size(data:, id: key)
+    if len==CL_NONE or not cl_text(data.tail(key+4).take(len)): return false
+    if attrs[p+1]==1:
+      let id=attrs[p+2]
+      let size=cl_tx_size(data:, id:)
+      if size==CL_NONE or not cl_text(data.tail(id+4).take(size)): return false
+  return true
+
+fn cl_tx_attr(data: Slice[u8], tree, attrs: Slice[u32], node: u32, name: Slice[u8], last: bool) -> u32:
+  facets no_gc, fuel
+  let p=node*12
+  var found=CL_NONE
+  let count=tree[p+7]
+  for i in 0..<count:
+    let j=tree[p+6]+4*i
+    if cl_tx_match(data:, id: attrs[j], name:):
+      found=j
+      if not last: break
+  return found
+
+fn cl_tx_string(data: Slice[u8], attrs: Slice[u32], at: u32, text: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return at!=CL_NONE and attrs[at+1]==1 and cl_tx_match(data:, id: attrs[at+2], name: text)
+
+fn cl_tx_has(data: Slice[u8], tree, attrs: Slice[u32], node: u32, name, value: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  let p=node*12
+  let count=tree[p+7]
+  for i in 0..<count:
+    let j=tree[p+6]+4*i
+    if cl_tx_match(data:, id: attrs[j], name:) and cl_tx_string(data:, attrs:, at: j, text: value): return true
+  return false
+
+// Private instruction storage. A failed reservation poisons the cursor.
+// Word zero carries the published end only on successful return.
+fn cl_tx_emit(edit dst: Slice[u32], op, node, a, b, c, d: u32) -> u32:
+  facets no_gc
+  let at=dst[0]
+  if at>dst.len or dst.len-at<6:
+    dst[0]=CL_NONE
+    return 0
+  dst[at]=op
+  dst[at+1]=node
+  dst[at+2]=a
+  dst[at+3]=b
+  dst[at+4]=c
+  dst[at+5]=d
+  dst[0]=at+6
+  return at
+
+fn cl_tx_node_in(data: Slice[u8], tree: Slice[u32], node: u32, keys: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  let id=tree[node*12+4]
+  let n=cl_tx_size(data:, id:)
+  return cl_tx_in(name: data.tail(id+4).take(n), keys:)

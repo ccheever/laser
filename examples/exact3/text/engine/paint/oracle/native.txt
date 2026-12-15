@@ -1,0 +1,8 @@
+te_end_step
+te_expand_space
+te_extent
+te_font_extent
+te_fragment
+te_logical_pen
+te_piece_place
+te_skip_space

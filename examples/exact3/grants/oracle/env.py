@@ -10,6 +10,9 @@ def output(*args):
     return subprocess.check_output(args, text=True, stderr=subprocess.DEVNULL).strip()
 
 def compiler():
+    pin = os.environ.get("K_PIN") or os.environ.get("LASER_PIN")
+    if pin:
+        return pin
     laser = Path(shutil.which(os.environ['LASER']) or os.environ['LASER']).resolve(strict=True)
     try:
         top = Path(output('git', '-C', str(laser.parent), 'rev-parse', '--show-toplevel'))
@@ -17,8 +20,6 @@ def compiler():
             return output('git', '-C', str(top), 'rev-parse', 'HEAD')
     except (FileNotFoundError, subprocess.CalledProcessError):
         pass
-    if os.environ.get('LASER_PIN'):
-        return os.environ['LASER_PIN']
     if os.environ.get('KPORT'):
         return (Path(os.environ['KPORT']) / 'compiler-pin').read_text().strip()
     sys.exit("Set LASER_PIN to the build commit when using a detached compiler binary")

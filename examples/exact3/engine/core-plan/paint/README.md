@@ -11,7 +11,7 @@ The baked writer owns number and string maps, clear sets and dynamic binding
 indices. It borrows style parsing, theme resolution, forest membership and
 guarded forms through the plan links. Core owns the turn and written slots.
 An ordinary failed prepare discards its candidate. A trap invalidates all
-unpublished work. The Rust pin is the initial implementation of every row.
+unpublished work. The reference implementation remains pinned and unchanged.
 
 ## Public interface and writer
 
@@ -191,6 +191,121 @@ explicit rows. Equality of retained values compares contents.
 
 Run ./check.sh with RUST_TREE pointing at the pin, LASER and LASER_LEAN_CHECK
 pointing at the compiler and verifier, and CARGO_TARGET_DIR and LASER_CACHE_DIR
-in scratch. The planned benchmark compares paired release samples of field
+in scratch. The benchmark compares paired release samples of field
 lookup on the same variable-length names. Count wall time per batch with a
 checked checksum and record memory separately. No shipping decision follows.
+
+## Implemented boundaries
+
+Read the public table as an inventory of logical operations. The
+individual PaintOp constructor names there share one actual entry
+point, `cp_paint_op(code, a, b, sub, edit op)`. Codes 0 through 31 are
+in table order, from z_index through press_background_color. Sub is the
+side, presence, percentage mask, variant or packed role field. The output
+holds packed field, PaintValue tag, x, y, mask and constructor. Index y
+is the presence bit. Field occupies the low byte, side the high bytes.
+`cp_field` returns all ones for no match. The open predicate takes only
+the tag. `cp_paint_apply` receives a constructed op and three binary32
+words (width, height, effective font size). `cp_paint_inputs_symbol`
+returns rendering below count in one u64. `cp_reader_paint` produces
+six list ids and 46 three-word slots (presence or colour variant plus
+one, x, y). Scalar slots 0 through 30 use PaintField order. The remaining
+slots are four borders, four corners, five roles, layout transition and
+placeholder. Absent lists use 0xffffffff. Shadow storage is independent
+of a borrowed layer. Enter and exit each clear the other ownership mode
+of the same list. See oracle/ops.lsrk and oracle/rows.lsrk for calls.
+
+### Storage
+
+The K routines allocate within mutable slices on loan from CpSession.
+They validate the input, check capacity and advance their own high water
+marks. The caller owns backing capacity, supplies a fresh candidate
+for preparation and retains the published generation until retirement.
+Status 0 succeeds, 1 rejects a malformed input, 2 needs more storage, 3
+requests parser data, 4 means no matching declaration. Failed candidates
+are discarded. Work on an unexpected trap is unknown.
+
+Paint values live in one immutable byte store per plan generation.
+`cp_paint_lifetime` actions 0 through 3 begin, acquire, release and retire.
+Use a fresh nonzero generation on reuse. `cp_paint_retain` deduplicates
+canonical payloads. `cp_paint_resolve` returns byte spans to live readers.
+All lengths and numeric payloads use little-endian u32 unless specified.
+
+* Palette payloads contain one to three light/dark/role triples. A gradient
+  begins with two axis words, a corner byte and two counts, then pairs for
+  both ramps. A missing gradient is represented by the optional id.
+* A shadow list starts with its length. Each layer has four geometry
+  words, a tag byte (fixed or pair), one or two colours and an inset byte.
+* An animation list starts with an exit byte and count. Entries hold
+  counted UTF-8 bytes, duration, delay, iterations, infinite, paused,
+  direction and fill bytes, easing and counted stops. Easing is a tag
+  byte with four words for cubic only. Stops have an offset and a mask
+  byte for the six optional fields, then present data in Rust order.
+  List accessors validate the span and return the count. The span itself
+  contains the borrowed entries. Invalid lists return 0xffffffff.
+
+### Binding and reading
+
+Pass raw number bits as low/high words. The string interner returns a
+canonical offset for validated UTF-8. A seven-word declaration starts
+with its CpDeclaration tag. Payloads are a six-word PaintOp, a retained
+id and optional exit flag, a placeholder pair, or a clear flag. Input
+contracts and table layouts are next to the corresponding functions.
+
+`cp_paint_bind` groups equivalent declarations in first-seen order.
+`cp_paint_choice_index` preserves signed zero and explicit spellings
+over resolved aliases. Dynamic keys include ordinal and written bit.
+A missing parsed value on a new nonempty dynamic key returns 3.
+A hit or an empty value needs no parse. The publish calls return core
+write descriptors. Only the session applies them. If word five requests
+a warning, cp_paint_translate_warning formats it using the original view
+id. A short buffer receives no partial write. `cp_paint_prepare`
+reads linked binding facts, chooses last winners, removes fixed clears
+and builds a mask and ordered source table. `cp_paint_rows` yields a
+one-based row start and count. The reader matches mask collisions by
+declaration. It borrows the committed property table and updates the
+comparison counter. The window methods consume slot-keyed completion
+rows from the window owner.
+
+`cp_baked_prepare_with` and its two specialisations consume linked
+declaration facts. `cp_baked_get` handles typed, clear and fallback
+lookups. Bit 32 requests the binding indexed by the low word. Use
+`cp_baked_finish` on its parsed declaration. `cp_baked_mount_operands`
+selects the present stores. Values use handles in the style writer.
+The Rust corpus still supplies linked literal, guarded-form, metric,
+theme, parser, scalar and region facts in the comparison. The adapter
+retains Rust field views for borrowed slices, the surrounding plan
+walk, region and dynamic publication, and mounted lookup. No shipping
+implementation or pinned tests change.
+
+### Checking
+
+The fixed source order is join.txt after the frozen schema and the
+selected base 004 text helpers. Native schema testing also uses a
+sibling import. Run `./check.sh differential` for Lean, Rust comparison,
+three-build K replay, Wasm and seeded faults. `./check.sh bench` runs the
+paired field workload. `./check.sh` includes the full Rust suites on stock
+and on the disposable overlay. A stock failure remains an error. For
+the additional sampled mutations use `./oracle/faults.sh motion shadows
+paint baked rows` and `MUTATIONS=40 ./oracle/faults.sh paint_field`.
+
+
+Run `./check.sh linked` in the crate checkout for the bytecode and
+forest smoke test. The differential includes this probe when both sibling
+sources are present. `./check.sh integrate` runs the two stock suites and
+the two overlay suites by themselves and writes integration.json. The
+default runs both phases and records them together in evidence.json.
+`./check.sh replay` only uses committed vectors and requires no Rust tree.
+Set EXACT3_PIN when the reference is an exported source tree without Git.
+Set LASER_PIN when neither KPORT/compiler-pin nor a compiler checkout is
+available. Build output goes into the supplied Cargo target directory.
+
+The main production fragments contain 1,292 lines of K. Excluding
+vectors, sampled mutations, evidence and vendored files, the harness and
+checks occupy 1,705 lines, with another 547 lines for the Rust adapter
+and its installer. No scaffolding counts toward coverage. The installer
+copies the reference into scratch, replaces only the adapted entry points
+and links the host admission generator and the library to the K archive.
+The four Cargo invocations use unmodified test files. The check compares
+test names, verdicts and the census bytes, and exits nonzero whenever
+either suite fails, including on stock.

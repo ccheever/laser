@@ -1,0 +1,134 @@
+from "shared.lsrk" import LcCorpus
+from "text.lsrk" import base_validate
+from "cursor.lsrk" import base_append
+
+const LC_RANGES_PER_FAMILY: u64=500
+const LC_RANGES_LEGACY: u32=0
+const LC_RANGES_BOTH: u32=2
+const LC_RANGES_CORPORA: u32=14
+const LC_RANGES_NONE: u32=0xffffffff
+
+fn lc_ranges_row(corpus: u32) -> LcCorpus:
+	if corpus==LC_RANGES_LEGACY: return LcCorpus(family: LC_RANGES_NONE, development: 0, held_out: 3000)
+	let start=5000+as_u64(corpus)*1000
+	return LcCorpus(family: corpus+5, development: start, held_out: start+LC_RANGES_PER_FAMILY)
+
+@export_abi
+pub fn lc_ranges_current(corpus: u32) -> bool:
+	return corpus>0 and corpus<LC_RANGES_CORPORA
+
+@export_abi
+pub fn lc_ranges_captures_column_fragments(corpus: u32) -> bool:
+	return corpus==9
+
+@export_abi
+pub fn lc_ranges_families(corpus, index: u32) -> u32:
+	if corpus==LC_RANGES_LEGACY and index<6: return index
+	if not lc_ranges_current(corpus) or index!=0: return LC_RANGES_NONE
+	let row=lc_ranges_row(corpus)
+	return row.family
+
+@export_abi
+pub fn lc_ranges_len(corpus: u32) -> u64:
+	if corpus==LC_RANGES_LEGACY: return 6*LC_RANGES_PER_FAMILY
+	if corpus>=LC_RANGES_CORPORA: return 0
+	return LC_RANGES_PER_FAMILY
+
+@export_abi
+pub fn lc_ranges_seeds(corpus, set_id: u32) -> u64:
+	if corpus>=LC_RANGES_CORPORA or set_id>=LC_RANGES_BOTH: return 0xffffffffffffffff
+	let row=lc_ranges_row(corpus)
+	if set_id==0: return row.development
+	return row.held_out
+
+@export_abi
+pub fn lc_ranges_for_seed(seed: u64) -> u32:
+	if seed>=19000: return LC_RANGES_NONE
+	if seed<6000: return LC_RANGES_LEGACY
+	return as_u32(seed/1000)-5
+
+@export_abi
+pub fn lc_ranges_containing(seed: u64, set_id: u32) -> u32:
+	let corpus=lc_ranges_for_seed(seed)
+	if corpus==LC_RANGES_NONE or set_id>=LC_RANGES_BOTH: return LC_RANGES_NONE
+	let start=lc_ranges_seeds(corpus:, set_id:)
+	if seed<start or seed>=start+lc_ranges_len(corpus): return LC_RANGES_NONE
+	return corpus
+
+@export_abi
+pub fn lc_ranges_seed_at(set_id, index: u32) -> u64:
+	if index>=9500 or set_id>=LC_RANGES_BOTH: return 0xffffffffffffffff
+	if index<3000: return lc_ranges_seeds(corpus: 0, set_id:)+as_u64(index)
+	let i=index-3000
+	return lc_ranges_seeds(corpus: 1+i/500, set_id:)+as_u64(i%500)
+
+fn lc_ranges_copy(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if s.len>dst.len: return -1
+	for i in 0..<s.len: dst[i]=s[i]
+	return as_i64(s.len)
+
+@export_abi
+pub fn lc_ranges_set_name(set_id: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if set_id==0: return lc_ranges_copy(s: b"development", edit dst:)
+	if set_id==1: return lc_ranges_copy(s: b"held-out", edit dst:)
+	return -2
+
+@export_abi
+pub fn lc_ranges_name(corpus: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if corpus==0: return lc_ranges_copy(s: b"legacy", edit dst:)
+	if corpus==1: return lc_ranges_copy(s: b"wrapping", edit dst:)
+	if corpus==2: return lc_ranges_copy(s: b"inline", edit dst:)
+	if corpus==3: return lc_ranges_copy(s: b"floats", edit dst:)
+	if corpus==4: return lc_ranges_copy(s: b"scroll", edit dst:)
+	if corpus==5: return lc_ranges_copy(s: b"margins", edit dst:)
+	if corpus==6: return lc_ranges_copy(s: b"sizing", edit dst:)
+	if corpus==7: return lc_ranges_copy(s: b"replaced", edit dst:)
+	if corpus==8: return lc_ranges_copy(s: b"deep", edit dst:)
+	if corpus==9: return lc_ranges_copy(s: b"columns", edit dst:)
+	if corpus==10: return lc_ranges_copy(s: b"line-clamp", edit dst:)
+	if corpus==11: return lc_ranges_copy(s: b"button-content", edit dst:)
+	if corpus==12: return lc_ranges_copy(s: b"grid-style", edit dst:)
+	if corpus==13: return lc_ranges_copy(s: b"length-math", edit dst:)
+	return -2
+
+@export_abi
+pub fn lc_ranges_selected(name: Slice[u8]) -> u32:
+	facets fuel
+	if base_validate(name)!=as_u64(name.len): return LC_RANGES_NONE
+	var buf: FixedArray[u8, 16]=fixed_new()
+	for i in 0..<LC_RANGES_CORPORA:
+		let size=lc_ranges_name(corpus: i, edit dst: buf.as_mut_slice())
+		if size==as_i64(name.len) and buf.as_slice().eq_at(0, name): return i
+	return LC_RANGES_NONE
+
+@export_abi
+pub fn lc_ranges_file(corpus: u32, name: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(name)!=as_u64(name.len): return -2
+	if corpus==0: return lc_ranges_copy(s: name, edit dst:)
+	let n=lc_ranges_name(corpus:, edit dst:)
+	if n<0: return n
+	let at=as_u32(n)
+	if at>=dst.len or name.len>dst.len-at-1: return -1
+	dst[at]=47
+	for i in 0..<name.len: dst[at+1+i]=name[i]
+	return n+1+as_i64(name.len)
+
+@export_abi
+pub fn lc_ranges_error(name: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(name)!=as_u64(name.len): return -2
+	var pos: FixedArray[u32, 2]=fixed_new()
+	if not base_append(s: b"Unknown corpus ", edit dst:, edit state: pos.as_mut_slice()): return -1
+	if not base_append(s: name, edit dst:, edit state: pos.as_mut_slice()): return -1
+	if not base_append(s: b"; choose ", edit dst:, edit state: pos.as_mut_slice()): return -1
+	var buf: FixedArray[u8, 16]=fixed_new()
+	for i in 0..<LC_RANGES_CORPORA:
+		if i!=0:
+			if not base_append(s: b", ", edit dst:, edit state: pos.as_mut_slice()): return -1
+		let n=lc_ranges_name(corpus: i, edit dst: buf.as_mut_slice())
+		if not base_append(s: buf.as_slice().take(as_u32(n)), edit dst:, edit state: pos.as_mut_slice()): return -1
+	return as_i64(pos[0])

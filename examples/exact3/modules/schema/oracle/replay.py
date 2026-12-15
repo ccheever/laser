@@ -9,7 +9,8 @@ def literal(data):
 def replay(i,v):
     name,src,ok,value = v
     b = value.encode()
-    n = len(b) if ok else -3-len(b)
+    # A null outcome records a Rust panic. K refuses it without publishing.
+    n = -2 if ok is None else (len(b) if ok else -3-len(b))
     size=max(1,len(b))
     prep,extra='',''
     if name in ('solve_closure','target_schema_digest','host_support_table_generate','release_check'):

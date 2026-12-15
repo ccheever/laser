@@ -37,3 +37,9 @@ record NumDecoded:
 record NumDigits:
 	value: u64
 	point: i32
+
+record NumSegment:
+	pos: u64
+	next: u32
+	hole: bool
+	status: u32

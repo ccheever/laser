@@ -1,4 +1,4 @@
-use crate::{err, LowerError};
+use crate::{LowerError, err};
 use contract_syntax::{Attr, Expr, Span};
 use exact_kernel_style::PropId;
 
@@ -9,7 +9,8 @@ pub(crate) fn hint(name: &str) -> Option<PropId> {
         w.lookups += 1;
         w.comparisons += (v >> 32) as usize
     });
-    PropId::from_wire(v as _).filter(|_| v as u32 != 0)
+    let wire = u16::try_from(v & u64::from(u32::MAX)).expect("K property id");
+    PropId::from_wire(wire).filter(|_| wire != 0)
 }
 
 pub(crate) fn check_tag(tag: &str, attrs: &[Attr]) -> Result<(), LowerError> {
@@ -18,7 +19,7 @@ pub(crate) fn check_tag(tag: &str, attrs: &[Attr]) -> Result<(), LowerError> {
         .iter()
         .map(|a| {
             text.push_str(&a.name);
-            text.len() as u32
+            u32::try_from(text.len()).expect("asset offset exceeds u32")
         })
         .collect();
     let mut w = [0; 3];
@@ -62,7 +63,7 @@ pub(crate) fn check_value(
         .iter()
         .map(|x| {
             text.push_str(x);
-            text.len() as u32
+            u32::try_from(text.len()).expect("asset offset exceeds u32")
         })
         .collect();
     let mut expr = vec![];
@@ -71,7 +72,9 @@ pub(crate) fn check_value(
         match e {
             Expr::Str(x, _) => {
                 expr.push(0);
-                expr.extend((x.len() as u32).to_le_bytes());
+                expr.extend(
+                    (u32::try_from(x.len()).expect("asset offset exceeds u32")).to_le_bytes(),
+                );
                 expr.extend(x.as_bytes())
             }
             Expr::Ternary(_, a, b, _) => {

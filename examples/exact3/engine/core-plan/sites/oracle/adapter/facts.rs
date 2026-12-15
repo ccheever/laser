@@ -27,7 +27,6 @@ impl<'p> Facts<'p> {
         p: &'p Plan,
         extra: Option<NodesRow>,
         children: &[usize],
-        promotions: &[u32],
         plain: Option<NodesRow>,
         domains: bool,
     ) -> Self {
@@ -49,66 +48,11 @@ impl<'p> Facts<'p> {
                 n.handlers.len,
                 crate::regions::in_forest(p, span, n) as u32,
                 children.get(i).is_some_and(|x| *x != 0) as u32,
-                promotions.contains(&len(i)) as u32,
+                0, // filled from display completions by cp_sites_promote
             ]);
         }
-        let themed = |s: &str| crate::theme::any_token(p, s).is_some() as u32;
         table(&mut d, 2, p.bindings.len());
-        for b in p.bindings.iter() {
-            let code = p.code(b.expr);
-            let id = crate::direct(code, Opcode::Str);
-            let (w, t) = id.map_or((0, 0), |id| {
-                let s = p.str(StrId(id));
-                (super::word(s), themed(s))
-            });
-            let (kind, bits) = match Scan::default().literal(code) {
-                Ok(Value::Number(x)) => (2, x.to_bits()),
-                Ok(Value::Bool(x)) => (3 + u32::from(x), 0),
-                Ok(Value::Str(_)) => (5, 0),
-                Err(ExpressionError::Shape) => (0, 0),
-                Err(ExpressionError::Opcode(_)) => (1, 0),
-            };
-            let mut choice = [0; 2];
-            let mut values = 0;
-            let mut slot = 0;
-            if domains {
-                if let Some(arms) = crate::code::string_choice(p, &b) {
-                    choice = arms.map(|(_, s)| super::word(s) + 256 * themed(s));
-                }
-                if let Some(id) = crate::code::value_expr(p, &b)
-                    .and_then(|expr| crate::direct(p.code(expr), Opcode::LoadSlot))
-                    .map(SlotsId)
-                {
-                    slot = u32::from(crate::code::external_slot(p, id))
-                        | (u32::from(p.route_hold_slot() == Some(id)) << 1);
-                }
-                let mut tokens = Vec::new();
-                let closed = crate::code::closed_values(p, &b, |v| {
-                    tokens.push(v.as_str().map_or(0, themed));
-                    Some(())
-                });
-                if closed.is_some() {
-                    values = 1 + tokens.into_iter().max().unwrap_or(0);
-                }
-            }
-            d.extend([
-                key(&b),
-                b.written as u32,
-                id.unwrap_or(NONE),
-                w,
-                t,
-                kind,
-                bits as u32,
-                (bits >> 32) as u32,
-                b.expr.offset,
-                b.expr.len,
-                choice[0],
-                choice[1],
-                values,
-                slot,
-                plain.is_some_and(|n| crate::plain_text_style(p, &n, &b) == Some(true)) as u32,
-            ]);
-        }
+        Self::bindings(&mut d, p, p.bindings.iter(), plain, domains);
         table(&mut d, 4, p.arms.len());
         for a in &p.arms {
             d.push(a.region.0);
@@ -160,6 +104,69 @@ impl<'p> Facts<'p> {
         Self {
             data: d,
             code: &p.code,
+        }
+    }
+
+    pub(super) fn bindings(
+        d: &mut Vec<u32>,
+        p: &Plan,
+        rows: impl Iterator<Item = BindingsRow>,
+        plain: Option<NodesRow>,
+        domains: bool,
+    ) {
+        let themed = |s: &str| crate::theme::any_token(p, s).is_some() as u32;
+        for b in rows {
+            let code = p.code(b.expr);
+            let id = crate::direct(code, Opcode::Str);
+            let (w, t) = id.map_or((0, 0), |id| {
+                let s = p.str(StrId(id));
+                (super::word(s), themed(s))
+            });
+            let (kind, bits) = match Scan::default().literal(code) {
+                Ok(Value::Number(x)) => (2, x.to_bits()),
+                Ok(Value::Bool(x)) => (3 + u32::from(x), 0),
+                Ok(Value::Str(_)) => (5, 0),
+                Err(ExpressionError::Shape) => (0, 0),
+                Err(ExpressionError::Opcode(_)) => (1, 0),
+            };
+            let mut choice = [0; 2];
+            let mut values = 0;
+            let mut slot = 0;
+            if domains {
+                if let Some(arms) = crate::code::string_choice(p, &b) {
+                    choice = arms.map(|(_, s)| super::word(s) + 256 * themed(s));
+                }
+                if let Some(id) = crate::code::value_expr(p, &b)
+                    .and_then(|expr| crate::direct(p.code(expr), Opcode::LoadSlot))
+                    .map(SlotsId)
+                {
+                    slot = u32::from(crate::code::external_slot(p, id))
+                        | (u32::from(p.route_hold_slot() == Some(id)) << 1);
+                }
+                let mut tokens = Vec::new();
+                let closed = crate::code::closed_values(p, &b, |v| {
+                    tokens.push(v.as_str().map_or(0, themed));
+                    Some(())
+                });
+                values = super::domain(closed.is_some(), &tokens);
+            }
+            d.extend([
+                key(&b),
+                b.written as u32,
+                id.unwrap_or(NONE),
+                w,
+                t,
+                kind,
+                bits as u32,
+                (bits >> 32) as u32,
+                b.expr.offset,
+                b.expr.len,
+                choice[0],
+                choice[1],
+                values,
+                slot,
+                plain.is_some_and(|n| crate::plain_text_style(p, &n, &b) == Some(true)) as u32,
+            ]);
         }
     }
 }

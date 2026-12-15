@@ -23,10 +23,12 @@ dismissed={stamp(r) for r in exceptions if not r.get('column')}
 specific={(stamp(r),int(r['column'])) for r in exceptions if r.get('column')}
 seen=set()
 failures=[]
+groups={}
 for path in sys.argv[1:]:
-    rows=[r for r in csv.DictReader(open(path),delimiter='\t') if r['result']=='SURVIVED' and stamp(r) not in dismissed]
-    if not rows: continue
-    file=rows[0]['file']
+    for r in csv.DictReader(open(path),delimiter='\t'):
+        if r['result']=='SURVIVED' and stamp(r) not in dismissed:
+            groups.setdefault(r['file'],[]).append(r)
+for file,rows in sorted(groups.items()):
     code=(root/file).read_text().splitlines(keepends=True)
     assert not invoke('base-'+file,file),file
     for r in rows:

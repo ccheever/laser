@@ -5,3 +5,6 @@ bound.lsrk	61	>	>=	The only added operation is multiplication of a finite signif
 fields.lsrk	20	>=	>	4294967295 casts to the sentinel FETCH_NONE. A following digit exceeds that limit even with the changed test, and a non-digit returns the sentinel too.
 fields.lsrk	110	true	false	The only caller discards the result of fetch_clear. Its slot writes are unchanged.
 request.lsrk	207	<	<=	base_digits starts size at one and returns either a positive digit count or -1. Zero is unreachable.
+listed.lsrk	59	held==0 or w[held+2]==0	false	For an absent or empty held list the old cursor and skipped count are zero. No candidate can match. The item helper returns zero, and no cursor or comparison charge changes.
+listed.lsrk	153	<	<=	When old equals m every remaining candidate at old or old+1 is absent. Adding a skipped index m can never match a valid row. This appends after existing candidates and the cursor never decreases, so no valid skip can be displaced.
+link.lsrk	49	n>tmp.len	false	The prefix of the canonical base fits base. If n exceeds tmp.len then fetch_append at zero returns FETCH_NONE without writing. The second append rejects that offset before writing and the following guard returns zero.

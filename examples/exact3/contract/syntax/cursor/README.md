@@ -234,3 +234,139 @@ On CS_SIG_REPEATED the result identifies the first declaration and
 the span belongs to the just-consumed parameter. Other refusals carry
 the offending token ID. Render them with cs_p_signature_message.
 The caller owns binding spans, refinement targets and final tree rows.
+
+## View node dispatch
+
+For cs_p_node pass p.view_depth, the token prefix beginning at p.pos,
+the corresponding text and a message loan. Four rows suffice. End
+a shorter prefix with EOF. Text ranges still address the whole text
+loan. The function reads without advancing. On CS_NONE discard the
+message. Check the row layout and retry a short loan at the same
+cursor. The adapter reserves 512 bytes plus twice the input text size.
+
+A CS_NODE_CHILDREN result consumes value tokens, including a newline
+when present. Record the extent and append the Children row. For
+other requests pass value as the depth while parsing the selected
+child, starting at the original position. Restore the parent depth
+on either return. CS_NODE_WHEN and CS_NODE_EACH request the retired
+view edit before entering the if or for child. CS_NODE_DISCARD
+requests a private child store. CS_NODE_CONTINUE identifies a
+misindented attribute. Use cs_p_at_continuation directly to recognize
+the same keys in an attribute block.
+
+Refusal codes 20 through 28 return the number of message bytes.
+Only CS_NODE_NEWLINE consumes the first token before reporting
+the second token's span. The others leave the cursor on the head.
+The integrated adapter translates requests into calls on the
+existing Rust children. It still allocates the rows, invokes
+retirement edits and records extents.
+
+## Statement heads
+
+Save the starting token ID and pass the collection grammar's at_write
+result to cs_p_stmt_head. Success reserves a statement depth and
+returns a CsStmt ordinal with the target name token ID. IF, MATCH and
+WRITE leave the cursor on the keyword for the child grammar. WRITE is
+a private request for the collection group. LET and ASSIGN request an
+expression. Record the assignment extent before closing. SEND requests
+a source target followed by cs_p_stmt_send and call arguments. COMMAND
+starts at the first argument. For a four-token command head pass
+dotted=true to cs_p_stmt_name. Resource verbs have no child.
+
+A failed head leaves depth unchanged. Always close a successful head
+once with cs_p_stmt_end, passing the result of its child or a success
+for an empty child. Failure propagates after restoring depth. The
+closer consumes an item terminator for non-branch statements. Report
+cursor errors with cs_p_stmt_message and the span of the token in
+the error value. A short byte loan returns CS_NONE and can be retried
+at the same position. The caller publishes completed tree rows only
+after success. The native adapter uses
+cs_p_statement with at most five token rows and cs_p_statement_close
+with the preceding, current and following rows. It passes one previous
+row when available for newline hints. A shorter window must end at EOF.
+The head returns the number of bytes of the name or error and publishes
+four words. They are the consumed count, name or error token ID, child
+depth and optional binder token ID. Translate token IDs relative to the
+window. Record a present binder under the keyword span even when the
+send equals sign is missing. The closer publishes consumed count, zero
+and parent depth. A child failure closes without advancing. On CS_NONE
+the state loan stays unchanged and any message bytes are unpublished.
+
+Rust still evaluates the collection predicate, calls the child grammar,
+publishes the name and extent maps and converts the results into Stmt.
+It still consumes the opening parenthesis after the send source in the
+adapter. The K-only differential also checks cs_p_stmt_send.
+
+## Conditional statements
+
+After a successful IF request, save the entered depth and consume the
+keyword. Parse a condition and a required block. Use cs_p_if_body_error
+on a failed open or close, passing the keyword token ID and cursor.
+Pass through any child error unchanged. Store each live keyword ID,
+condition ID and then-list ID with cs_p_if_then. A short loan reports
+CS_TOKEN_FULL before writing. There are three words per live arm.
+
+Call cs_p_if_next with first=true on the initial arm. END leaves
+unrelated newlines untouched. ELIF consumes the keyword, reserves a
+level and returns the new keyword ID. Continue with first=false.
+ELSE consumes the line. Use cs_p_else_open with the current arm's
+keyword ID, cs_p_block_more and cs_p_else_close. The live else body
+does not discard disabled items. SKIP_BODY and SKIP_BRANCH require
+cs_p_discard_begin, then either a required else block or a nested
+statement. Pass the saved cursor, returned mark and child result to
+cs_p_if_discard_end even on failure. Only a successful discard records
+the disabled item. Use cs_p_if_message for branch errors.
+
+Fold successful arms from last to first with cs_p_if_fold. Supply
+the last else-list ID or an empty list, then a singleton list of
+the just-built child at each earlier arm. The four returned cells
+are condition, then, otherwise and span. Publish through the tree
+owner. On every exit call cs_p_if_finish with the saved depth before
+cs_p_stmt_end. The differential uses single-token conditions and
+numeric assignments. The native adapter still uses Rust for branches.
+
+## Match statements
+
+Parse the subject and pass the result of cs_p_is_enum_match_ahead
+from the expression group as multi. Initialize three words with
+cs_p_match_init and open an ordinary block. Each cs_p_match_arm
+consumes an optional case keyword. Save the starting token for
+the span. SOME returns a binder token ID, NONE needs no binder
+and PATTERN passes control to cs_p_parse_match_pattern. After the
+pattern, cs_p_match_header checks retired braces, eats the optional
+colon and returns a binder or CS_NONE for case_end. Run case_end
+with statements and the optional name. Allow an empty indented
+body. Errors retain the offending token ID. Use cs_p_match_message
+with the original match keyword ID for diagnostics.
+
+Resume with body and pattern IDs and a span row. For PATTERN the
+three cells form a StmtMatchArm (83). Only live entries go in the
+arm list. For option arms the three slots hold the binder token,
+some body and none body. A disabled arm still fills an option slot,
+just as in the original closure. Do not lose that slot on discard.
+After completing the block call cs_p_match_close. It checks both
+option arms or a nonempty pattern list. Construct tuple 182 from
+the binder text and some body for an option match. Pass that tuple
+or the arm list as selected to cs_p_match_cells. Publish statement
+type 51 with the variant returned by close. A short loan leaves the
+cells unchanged. The native adapter still uses Rust for this child.
+
+## Joining the tree and expression owners
+
+The full join also includes assembly.lsrk. It depends on CsTree.
+The cursor-only build ends at cell production so that group-specific
+tests still run without the tree or expression modules. Use the same
+document cursor before and after cs_p_parse_match_pattern. Store each
+returned pattern with cs_p_arm_row. Pass only live arm IDs to
+cs_p_match_row. For an option match the tuple is constructed there.
+The caller lends a validated token stream, decoded text and slots
+from cs_p_match_init. The result is a checked Stmt row, ready for a
+parent list. The file owner retains sole authority to commit the root.
+
+For if chains pass only the initialized arm triples to cs_p_if_row.
+Use a real empty list for an absent else. The builder places each
+nested conditional in a singleton list and preserves the source span
+of each branch. The current condition and then-list handles must belong
+to the same tree. Both builders use a private copy of all allocation
+lengths. An exhausted row, cell, list or text loan leaves those lengths
+unchanged. Discard out-of-prefix bytes before retrying.

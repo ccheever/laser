@@ -62,6 +62,8 @@ fn md_selection(a: u32, b: u32, edit w: Slice[u8]) -> u32:
 		else:
 			for i in x..<y:
 				if w.read_u32_le(4*(w.read_u32_le(4*MD_COL_H)+i))==0: let _=md_sample(mask: mask|(w.read_u32_le(4*(w.read_u32_le(4*MD_COL_F)+i))&31), target: w.read_u32_le(4*(w.read_u32_le(4*MD_COL_TARGET)+i)), edit w:)
+	// A selection containing only hidden markers has no samples.
+	if w.read_u32_le(4*MD_SEEN)==0: let _=md_store(i: MD_FENCED, x: 0, edit w:)
 	return w.read_u32_le(4*MD_COMMON)
 
 fn md_token(start: u32, bitno: u32, s: Slice[u8], edit w: Slice[u8]) -> u32:

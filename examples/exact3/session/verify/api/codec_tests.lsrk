@@ -176,3 +176,15 @@ pub fn test_sv_bad_scope_and_deferred() -> bool:
 	if sv_game(edit d: d.as_mut_slice(), edit w:, s: s.as_slice(), a:, game: false): return false
 	if not sv_refused(b"{\"op\":\"game\",\"app\":\"g\",\"pin\":\"d\",\"legs\":[],\"deferred_obligations\":[{\"scope\":\"web\",\"reason\":0,\"check\":\"c\"}]}"): return false
 	return sv_refused(b"{\"op\":\"game\",\"app\":\"g\",\"pin\":\"d\",\"legs\":[],\"deferred_obligations\":[{\"scope\":\"web\",\"reason\":\"r\",\"check\":0}]}")
+
+// The intermediate receipt for this request occupies exactly 709 bytes.
+// Only the exit decision is published, so its length is independent of tmp.
+pub fn test_sv_receipt_capacity() -> bool:
+	facets no_gc, fuel
+	let t=b"{\"op\":\"unavailable\",\"app\":\"a\",\"scope\":\"ios\",\"reason\":\"r\",\"exit\":true}"
+	var s: FixedArray[u32, 4096]=fixed_new()
+	var short: FixedArray[u8, 708]=fixed_new()
+	var exact: FixedArray[u8, 709]=fixed_new()
+	var d: FixedArray[u8, 4096]=fixed_new()
+	if sv_run(t:, edit s: s.as_mut_slice(), edit tmp: short.as_mut_slice(), edit d: d.as_mut_slice())!=~as_u64(0): return false
+	return sv_run(t:, edit s: s.as_mut_slice(), edit tmp: exact.as_mut_slice(), edit d: d.as_mut_slice())==6

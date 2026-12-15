@@ -516,3 +516,81 @@ mutations failed tests. The integrated adapter passed 19 focused
 tests, one ignored. This is a new round trip for each operation and a
 48-byte control loan. Its cost has not been measured. The full World
 receipt predates this change.
+
+[observed] The new [liveness projection](world/liveness.lsrk) supplies
+Pages with tagged generations. The EntityMap test joins the two actual
+owners. It compares all 104 operations on the original reused-index
+case and five generated worlds. Seven tests passed all native arms.
+Wasm matched the bytes, digests and removals. Each map load is separate
+from the live map, and all K pages return to the pool. The original
+test still relies on the Rust Sim to verify the whole save.
+
+[observed] All ten EntityMap edits failed a K test. In particular,
+comparing just the live bit retained a stale key, and omitting the
+out-of-range branch admitted an invalid index.
+
+[observed] Three existing K operations in [boundary.lsrk](world/boundary.lsrk)
+now have generated native entry points. The edit parameter passes
+GcBoundary by exclusive reference. The adapter lends a per-schema hook
+presence table on each request. The no-hook fast path stays unchanged.
+The previous resource trace still passes five three-arm tests. The
+World library built on both targets with 697/1,262 sites approved
+on Wasm. The hook table costs a byte per capability plus the vector
+header and its lazy initialization cell. Rust owns typed access,
+store freezing, payload execution and propagation of a panic.
+
+[observed] The boundary adapter passed 19 tests with one upstream
+ignore. Each of the three original boundary cases ran. The write
+refusal preserved its panic text and the armed destructor observed
+zero releases during unwind. These tests run against the World
+library by itself. The 120-source root build on 378c10b8 still fails
+at tree/batch.lsrk:114:4 with LSR0105, expected u64 and found GcPoseCount.
+
+[observed] A capability can expose effects through as_any.
+Precomputing the type table visits entries that Rust never visits.
+The [K search](world/capabilities.lsrk) therefore asks for one
+comparison at a time and stops on the first match. A writer uses
+shared probes before the final exclusive downcast. Rust retains
+the typed objects, downcasts and panic. The registration count
+must fit u32. Four cases gave 102 searches with 62 misses.
+The isolated adapter emitted the same probe and access sequence,
+including repeated types. The library compiled for native and
+Wasm with 698 of 1,264 sites approved on Wasm.
+
+[observed] The [resource word](world/access.lsrk) adds eight bytes to
+each typed slot. The K open and close transitions serve the bounded
+Counter pool and the typed adapter. The backing RefCell still protects
+Rust references and reports conflicts with non-game borrows. Reading
+takes one K call, writing two including a preflight before slot lookup.
+Each successful guard makes a final K call on release. The world
+restriction takes precedence even for an unregistered resource. On
+2f0700f0 the focused World build produced 87,217 Wasm bytes, 697
+of 1,264 sites approved. Unwinding two shared readers then a writer
+left the last value visible and allowed another writer to enter.
+
+[observed] On 2f0700f0 the layout probe still admitted 17 of 49
+records. A Tick passed to and returned from a second module now
+passed a native three-arm test and both explicit target builds.
+Each consumer imports the type directly. The shared source hash
+stayed fixed. The [base replay](oracle/base/replay.py) now uses six
+shared layouts including GcBlockResult. The initial block check
+reported LSR0102 for GC_BLOCK_OK, GC_BLOCK_RAW, GC_BLOCK_INVALID
+and GC_BLOCK_FULL. Projecting the four original constants alongside
+the type import fixed it. One Rust roll, three block vectors and all
+18,545 supplementary addresses passed across five three-arm tests.
+The first 8,903-address consumer also built on Wasm with 118 of 161
+sites approved. Its calls to gc_draw now return a record across
+files. The full crate still needs a join for 32 other layouts and
+sums. See [the build instructions](PLAN.md#native-imports-and-portable-builds).
+
+[observed] Merge 9a723f226 replaced the two stale Tree composition
+callers. On 2f0700f0 the 143-source join verified with Lean on both
+targets, approving 4,875 of 8,973 sites on each. There are 17 group
+checks. The aggregate derives its counts from the plan and the
+authoritative group rows. Removing coverage.csv from a scratch copy
+reproduced both the combined source and the 166 rows byte for byte.
+Archives calls its second rung differential. Its receipt records
+three tests, 32 recorded observations, 177 Wasm prefix cases and
+four mutations. The initial ledger reader rejected that alternate
+key. The new reader checks all four counts and the replay command.
+Motion's six claims now use rung 1. The combined check is pending.
