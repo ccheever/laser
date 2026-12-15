@@ -408,3 +408,7 @@ pub fn test_cl_assets_loading_match() -> bool:
   var dst: FixedArray[u8,192]=fixed_new()
   let expr=b"\x02\x00\x04\x00\x00\x00lazy\x00\x05\x00\x00\x00eager"
   return cl_images_check_value(prop: b"loading",allowed: b"lazyeager",ends: ends.as_slice(),expr:,edit dst: dst.as_mut_slice())==0
+
+@export_abi
+pub fn test_cl_assets_webp_signature() -> bool:
+  return cl_bundled_raster(b"RIFF1234WEBP") and not cl_bundled_raster(b"RIFF1234WAVE") and not cl_bundled_raster(b"riff1234WEBP") and not cl_bundled_raster(b"RIFF1234WEB")
