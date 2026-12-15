@@ -8,6 +8,10 @@ pub fn test_g3_sun_room() -> bool:
 		let p=16+i*12
 		let s=G3Shadows(cascades: 1, size: 128, distance: 0x41000000, quality: data.read_u32_le(p), filter_radius: data.read_u32_le(p+4))
 		if g3_cascade_room(s)!=data.read_u32_le(p+8): return false
+	for i in 0..<7:
+		let p=208+i*12
+		let v=g3_sun_slack_result(f32_from_bits(data.read_u32_le(p)))
+		if as_u32(v>>32)!=data.read_u32_le(p+4) or as_u32(v)!=data.read_u32_le(p+8): return false
 	return g3_sun_constant(4)==0
 
 fn g3_test_sun_fit(row: Slice[u8]) -> bool:
@@ -98,6 +102,9 @@ pub fn test_g3_sun_shader_bounds() -> bool:
 	if g3_sun_fault(src: b"\xff", tag: 3, edit dst: dst.as_mut_slice())!=0xfffffffffffffffe: return false
 	if g3_sun_fault(src: b"abc", tag: 4, edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
 	if dst[0]!=77: return false
+	let anchor=b"let angle = (base_ign + temporal) * 6.2831853;"
+	if g3_sun_fault(src: anchor, tag: 0, edit dst: dst.as_mut_slice().take_mut(0))!=16 or dst[0]!=77: return false
+	if g3_sun_fault(src: anchor, tag: 0, edit dst: dst.as_mut_slice().take_mut(1))!=16 or dst[0]!=108: return false
 	if g3_sun_entry(index: 0, edit dst: dst.as_mut_slice())!=14 or dst[4]!=111: return false
 	if g3_sun_entry(index: 1, edit dst: dst.as_mut_slice())!=14 or dst[4]!=99: return false
 	for i in 0..<3:

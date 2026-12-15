@@ -15,6 +15,9 @@ def harvest(run,work,src,flags,update):
     body+=original[original.index('fn text_common('):original.index('/// Each cascade')].split('/// Each cascade')[0]
     fault=(src/'shadow_quality.rs').read_text()
     body+=fault[fault.index('pub(crate) fn apply_high_shadow_fault'):fault.index('/// Deterministic CPU')]
+    body+='\nfn classify(slack:f32)->Result<f32,f32> {\n'
+    body+=fault[fault.index('    let mut worst_slack'):fault.index('    let m = &matrices[0]')]
+    body+=fault[fault.index('    worst_slack = worst_slack.min(slack);'):]
     decl=original[original.index('pub(crate) const BIAS:'):original.index('type Declare')]
     decl+=original[original.index('fn declare_rigid('):original.index('impl<M: crate::producer::models::Moving>')]
     (work/'declarations.rs').write_text(decl)
@@ -37,8 +40,8 @@ def harvest(run,work,src,flags,update):
 
 def cases(info,literal):
     raw=bytes.fromhex((base/'rooms.hex').read_text())
-    assert len(raw)==208
-    info['vectors']={'room':(len(raw)-16)//12}
+    assert len(raw)==208+7*12
+    info['vectors']={'room':16,'thresholds':(len(raw)-208)//12}
     code=literal('G3_SUN_CASES',raw)+(base/'tests.lsrk').read_text()
     fits=bytes.fromhex((base/'fits.hex').read_text())
     count=len(fits)//312

@@ -135,7 +135,6 @@ pub fn g3_cascade_slack(cam: Slice[u32], shadows: G3Shadows, room: u32) -> u64:
 	let half: f32=0.5
 	let lean: f32=1.25
 	let border: f32=1.5
-	let tolerance: f32=-0.000001
 	let texel=two/(gm_v3_length(col)*size)
 	let margin=(f32_from_bits(shadows.filter_radius)+border)/size
 	var ends: FixedArray[u32, 4]=fixed_new()
@@ -144,7 +143,11 @@ pub fn g3_cascade_slack(cam: Slice[u32], shadows: G3Shadows, room: u32) -> u64:
 	let radius=g3_sun_sphere(cam:, a: f32_from_bits(ends[0]), b: f32_from_bits(ends[1]), edit result: centre.as_mut_slice())
 	let box_half=texel*size*half
 	let offset=(radius+(lean+half)*texel)/(two*box_half)
-	var slack=(half-margin)-offset
+	return g3_sun_slack_result((half-margin)-offset)
+
+fn g3_sun_slack_result(value: f32) -> u64:
+	let tolerance: f32=-0.000001
+	var slack=value
 	if slack!=slack: slack=f32_from_bits(0x7f800000)
 	var tag: u64=1
 	if slack<tolerance: tag=2
