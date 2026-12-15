@@ -1,0 +1,3 @@
+rust_path,rust_lines,status,k_paths,evidence,notes
+store/files/src/lib.rs,73,untouched,,,Interface mapped
+store/files/tests/interface.rs,59,untouched,,,Interface mapped
