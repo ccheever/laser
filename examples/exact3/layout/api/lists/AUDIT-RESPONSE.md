@@ -116,3 +116,14 @@ per production file. K rejected 215 of 220. The five equivalent edits
 are the two allocation size checks, two free-list conditions and the
 header-only ID probe. No other sampled edit survived. The earlier
 coverage mismatch in the lengths group was resolved by the lead.
+
+I also rebuilt the native adapter against four separate faults in
+scratch. Each fault failed the same recheck used by the full gate
+before Cargo ran the consumer suites.
+
+| Fault | Observed rejection |
+|---|---|
+| M8, omit the span comparison | Expected `equal false`, got `equal true` |
+| M12, compare only the first 36 words | Expected `direction false true`, got `direction true true` |
+| Write zero for every snapshot payload word | The `Rc::ptr_eq` assertion failed |
+| Omit the flush in give | The pending write reached an already published list and panicked with `a list written alone` |
