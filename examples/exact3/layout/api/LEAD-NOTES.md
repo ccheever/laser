@@ -535,3 +535,23 @@ The README describes the separate lifetimes of pending slots and
 runs, growth, immediate errors, delayed validation and retirement.
 Job polling still selects the check and the provider still lends the
 immutable input, glyphs and cache. No changes to shared.lsrk.
+
+## Leaf in the 9518a8f8a full run
+
+The K tests passed 35/35 and Wasm matched 1,012 vectors. The adapted
+cargo test --offline --locked --release -p exact-layout -- --include-ignored
+then failed in generated layout/api/src/leaf.rs at line 384.
+
+```
+let d = call(&self.leaf_post_input(node, at, epoch, source.as_ref(), true, local));
+error[E0425]: cannot find value `node` in this scope
+error[E0425]: cannot find value `at` in this scope
+error[E0425]: cannot find value `epoch` in this scope
+error[E0425]: cannot find value `source` in this scope
+error[E0425]: cannot find value `local` in this scope
+error[E0599]: no method named `leaf_post_input` found for mutable reference `&mut MeasuredLeaves` in the current scope
+```
+
+Keep 9b3ebe30b. It removes the stray post call from clear_saved in
+leaf/oracle/adapter/table.rs. No further source change requested.
+The earlier run retains its failure.
