@@ -49,6 +49,7 @@ def replay(rows):
     if any(r.startswith('["mentions"') for r in rows): guards+="\n"+Path(__file__).with_name("mention_checks.lsrk").read_text()
     if any(r.startswith('["condition"') for r in rows): guards+="\n"+Path(__file__).with_name("condition_checks.lsrk").read_text()
     if any(r.startswith('["lint"') for r in rows): guards+="\n"+Path(__file__).with_name("lint_checks.lsrk").read_text()
+    if any(r.startswith('["bind"') for r in rows): guards+="\n"+Path(__file__).with_name("entry_checks.lsrk").read_text()
     if any(r.startswith('["merge"') for r in rows): guards+="\n"+Path(__file__).with_name("merge_checks.lsrk").read_text()
     if any(r.startswith('["scheme"') for r in rows): guards+="\n"+Path(__file__).with_name("alpha.lsrk").read_text()
     if any(r.startswith('["pkgerr"') for r in rows): guards+='\n'+Path(__file__).with_name('message_checks.lsrk').read_text()
@@ -305,6 +306,12 @@ def private(case):
             f'if cl_theme_bind(css: ids.as_slice().take({n}), inherited: {byte_string(flags)}, profile: {replacement}, role: {boolean(role)}, edit values: values.as_mut_slice())!={code}: return false']
         if code&4:
             checks += [f'if values[{i}]!={v}: return false' for i,v in enumerate(values)]
+            size=n if code&16 else 0
+            checks+=array('data',[41,42 if role else 4294967295,values[0],2,int(bool(code&8)),size])
+            checks+=['var idx: FixedArray[u32,17]=fixed_new()', 'var tmp: FixedArray[u32,17]=fixed_new()', 'var result: FixedArray[u32,3]=fixed_new()', 'var distinct: FixedArray[u32,16]=fixed_new()',
+            f'if cl_theme_entry_index(generation: 42,data: data.as_slice(),tuples: values.as_slice().take({size}),edit output: result.as_mut_slice(),edit distinct: distinct.as_mut_slice(),edit scratch: tmp.as_mut_slice(),edit indices: idx.as_mut_slice())!={len(unique)}: return false',
+            f'if result[0]!={int(not(code&8))} or result[1]!={values[0]} or result[2]!={len(unique)}: return false']
+            checks+=[f'if distinct[{i}]!={v}: return false' for i,v in enumerate(unique)]
         if unique:
             checks += ['var indices: FixedArray[u32,16]=fixed_new()',
                 f'if cl_theme_measure_distinct(ids: values.as_slice().take({n}), edit dst: indices.as_mut_slice())!={len(unique)}: return false']

@@ -173,3 +173,12 @@ app token and icon names across every package. K remaps all name,
 value and when lines and suppresses whole overrides. Please lend the
 typed parsed design tables and the package API occurrence walk with
 that band order. Source IDs alone cannot supply those element bodies.
+
+### Bind handoff
+
+Pass admitted rows in declaration order with name, role, default,
+kind, inherited bit and tuple end. Every identity uses one text pool.
+The output triples carry target, default and distinct end. The job
+needs the original checked generation across scale and typeface
+requests and the final Plan writer. The shared store holds text IDs,
+so entry must retain the rendered CSS pool through that last request.
