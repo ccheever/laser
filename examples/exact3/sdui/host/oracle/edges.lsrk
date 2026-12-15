@@ -37,6 +37,7 @@ fn sh_compiler_edges(url,candidate: Slice[u8]) -> bool:
 	return f32_to_bits(x*0.72)==0x3f3851ec and f32_to_bits(x*0.65)==0x3f266666 and f32_to_bits(sh_offset(0x3f800000))==0x41100000
 
 pub fn test_sh_private_boundaries() -> bool:
+	if not sh_json_leading(): return false
 	if not sh_prj_revision_edges(): return false
 	if not sh_chart_guards(): return false
 	if not sh_compiler_edges(url: b"a\x00c",candidate: b"a\x00c"): return false
@@ -93,3 +94,35 @@ fn sh_prj_revision_edges() -> bool:
 	cur[1]=sw_span(p: 0,n: 11)
 	let status=sh_prj_encode(cur: cur.as_slice(),old: cur.as_slice().take(0),data: b"first_party",since: 7,edit b: dst.as_mut_slice())
 	return status==0x1900000000 and dst[5]==2 and dst[6]==1 and dst[23]==0 and dst[24]==0
+
+// Optional properties can precede the first mandatory node key. Exercise
+// each leading position with no action or earlier optional field present.
+fn sh_json_leading() -> bool:
+	var node: FixedArray[u64,29]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	for test in 0..<4:
+		for i in 0..<29:
+			node[i]=SH_ABSENT
+		node[0]=0
+		node[2]=1
+		node[5]=sh_span(b"x")
+		node[6]=0
+		node[7]=0
+		node[25]=0
+		node[28]=0
+		if test==0: node[13]=node[5]
+		if test==1: node[24]=9
+		if test==2:
+			node[18]=node[5]
+			node[19]=0
+		if test==3:
+			node[28]=4
+			node[16]=0x3ff0000000000000
+		var c=sw_io()
+		sh_json_node(a: node.as_slice(),data: b"x",edit b: dst.as_mut_slice(),edit c:)
+		if c.err!=0: return false
+		if test==0 and not dst.as_slice().eq_at(0,b"{\"ariaLabel\":\"x\","): return false
+		if test==1 and not dst.as_slice().eq_at(0,b"{\"chartIndex\":9,"): return false
+		if test==2 and not dst.as_slice().eq_at(0,b"{\"island\":{\"component\":\"x\",\"slot\":\"\"},"): return false
+		if test==3 and not dst.as_slice().eq_at(0,b"{\"max\":1"): return false
+	return true

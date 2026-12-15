@@ -8,3 +8,6 @@ json.lsrk	23 n<0 to n<=0	For finite values base_display returns a nonempty numer
 json.lsrk	115 c.p!=start to true	The required nodeIdx and parentIdx precede placeholder. On a short buffer the sticky error prevents all further writes.
 chart.lsrk	200 d.h<radius to <=	The dimensions are positive finite and on equality the replacement writes exactly the old radius.
 chart.lsrk	209 y<=0.0 to <0.0	For either signed zero the positive denominator gives a zero sweep. The following sweep cutoff skips it with no side effects.
+json.lsrk	124 c.p!=start to true	Step follows mandatory nodeIdx, parentIdx and slot. A prior error disables the writer.
+json.lsrk	133 c.p!=start to true	The semantic tag follows the mandatory slot field. A failed write is sticky.
+json.lsrk	143 c.p!=start to true	Value follows the required semantic tag and slot. A failed write is sticky.
