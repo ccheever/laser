@@ -17,7 +17,23 @@ def write_bridge(source):
     start = source.index('        if !self.written {')
     end = source.index('        let value = Rc::get_mut(value).expect(', start)
     source = source[:start] + (here / 'touch.rs').read_text() + source[end:]
+    start = source.index('    #[track_caller]\n    pub fn get<R:')
+    end = source.index('    /// The line that last wrote', start)
+    source = source[:start] + (here / 'access.rs').read_text() + '\n' + source[end:]
     for old, new in [
+        ('    value: RefCell<Value>,', '    value: RefCell<Value>,\n    holds: Cell<u64>,'),
+        ("    value: RefMut<'w, Value>,", "    value: RefMut<'w, Value>,\n    _access: Access<'w>,"),
+        ("pub struct Res<'w, R>(CellRef<'w, R>);", """pub struct Res<'w, R>(CellRef<'w, R>, #[allow(dead_code)] Access<'w>);
+
+struct Access<'w>(&'w Cell<u64>, bool);
+
+impl Drop for Access<'_> {
+    fn drop(&mut self) {
+        let access = crate::gc::gc_resource_close(self.0.get(), self.1).unwrap();
+        assert_eq!(access.status, 0);
+        self.0.set(access.holds);
+    }
+}"""),
         ('Fault, ListId, Revision', 'Fault, Revision'),
         ('bases: Vec<(ListId, u32)>,', 'bases: Vec<u64>,'),
         ('bases: schema.resource_bases.clone(),', 'bases,'),

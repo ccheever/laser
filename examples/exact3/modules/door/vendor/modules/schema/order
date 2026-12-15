@@ -20,3 +20,7 @@ json.lsrk
 projection.lsrk
 format.lsrk
 predicates.lsrk
+resources.lsrk
+issues.lsrk
+validate.lsrk
+support.lsrk

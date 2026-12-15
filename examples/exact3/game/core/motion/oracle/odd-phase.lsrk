@@ -1,0 +1,21 @@
+// The last low bit of the fractional units can change whether Rust
+// subtracts from 65536 or 65537. One tick rules out the prior-start exit.
+pub fn test_gc_odd_phase() -> bool:
+	let one: f32=1.0
+	let scale: f32=65536.0
+	let phase=one/scale
+	if not gc_sampling_accept_fraction(tick_lo: 1,tick_hi: 0,phase:,start_lo: 0,start_hi: 0,start_phase: 65537,ticks: 1): return false
+	if gc_sampling_accept_fraction(tick_lo: 1,tick_hi: 0,phase:,start_lo: 0,start_hi: 0,start_phase: 65538,ticks: 1): return false
+	let value=gc_sampling_exact_track_fraction(tick_lo: 1,tick_hi: 0,phase:,start_lo: 0,start_hi: 0,start_phase: 65537,ticks: 1,curve: 0,full: false)
+	return f32_to_bits(value)==0
+
+// Rust mix::exact_lerp and sampling::exact_track_fraction with full
+// precision, including inputs outside an ordinary playback interval.
+pub fn test_gc_mix_extremes() -> bool:
+	let a: f32=-1.0e38
+	let b: f32=9.0e37
+	let t: f32=2.0
+	let phase: f32=131072.0
+	if f32_to_bits(gc_sampling_exact_lerp(a:,b:,t:))!=2136122890: return false
+	let f=gc_sampling_exact_track_fraction(tick_lo: 0,tick_hi: 0,phase:,start_lo: 0,start_hi: 0,start_phase: 0,ticks: 100000,curve: 0,full: true)
+	return f32_to_bits(f)==1065353216

@@ -223,3 +223,58 @@ e127c7762	subsumes.lsrk	64	6	w.f>2	false	survived	caf296943	see mutation-survivo
 e127c7762	subsumes.lsrk	84	7	w.f==9 and gr_eq(a: wt.tail(w.a).take(w.b-w.a),b: nt.tail(n.a).take(n.b-n.a))	true	survived	caf296943	test_gr_multiple_sources Return(Int(4))
 e127c7762	subsumes.lsrk	120	5	single	true	survived	caf296943	test_gr_multiple_sources Return(Int(2))
 e127c7762	subsumes.lsrk	153	6	g.mask!=256	true	survived	caf296943	test_gr_multiple_sources Return(Int(3))
+e86a7aec9	diff.lsrk	101	16	or	and	survived	91781642c	test_gr_map_changes Return(Int(7))
+e86a7aec9	executor.lsrk	57	6	>	>=	survived	91781642c	see mutation-survivors.tsv
+e86a7aec9	json.lsrk	76	10	<	<=	survived	91781642c	test_gr_audit_bounds Trap(Bounds { detail: "bytes.at(3) out of bounds (len=3)" })
+e86a7aec9	json.lsrk	98	12	false	true	survived	91781642c	see mutation-survivors.tsv
+e86a7aec9	json.lsrk	118	10	>	>=	survived	91781642c	see mutation-survivors.tsv
+e86a7aec9	local.lsrk	34	6	p>=s.len	false	survived	91781642c	see mutation-survivors.tsv
+e86a7aec9	local.lsrk	34	7	>=	>	survived	91781642c	see mutation-survivors.tsv
+e86a7aec9	local.lsrk	119	53	false	true	survived	91781642c	see mutation-survivors.tsv
+e86a7aec9	origin.lsrk	68	8	>=	>	survived	91781642c	test_gr_mapping_edges Return(Int(5))
+e86a7aec9	origin.lsrk	213	6	n-p>=3	false	survived	91781642c	test_gr_mapping_edges Return(Int(7))
+e86a7aec9	origin.lsrk	216	31	==	!=	survived	91781642c	test_gr_mapping_edges Return(Int(7))
+e86a7aec9	origin.lsrk	216	38	or	and	survived	91781642c	test_gr_mapping_edges Return(Int(7))
+e86a7aec9	origin.lsrk	220	33	>=	>	survived	91781642c	test_gr_mapping_edges Return(Int(7))
+e86a7aec9	origin.lsrk	245	5	o.n==gr_NONE	false	survived	91781642c	test_gr_mapping_edges Return(Int(9))
+e86a7aec9	origin.lsrk	254	6	s[i]!=58	false	survived	91781642c	see mutation-survivors.tsv
+e86a7aec9	origin.lsrk	455	41	>	>=	survived	91781642c	see mutation-survivors.tsv
+e86a7aec9	origin.lsrk	455	13	>	>=	survived	91781642c	see mutation-survivors.tsv
+e86a7aec9	origin.lsrk	496	29	or	and	survived	91781642c	test_gr_mapping_edges Return(Int(11))
+e86a7aec9	ota.lsrk	22	7	>	>=	survived	91781642c	see mutation-survivors.tsv
+e86a7aec9	ota.lsrk	24	9	>	>=	survived	91781642c	see mutation-survivors.tsv
+e86a7aec9	parse.lsrk	189	5	n==gr_NONE	false	survived	91781642c	test_gr_mapping_edges Return(Int(15))
+e86a7aec9	parse.lsrk	208	5	end==gr_NONE	false	survived	91781642c	see mutation-survivors.tsv
+e86a7aec9	parse.lsrk	301	5	code==2	true	survived	91781642c	test_gr_mapping_edges Return(Int(14))
+e86a7aec9	policy_parse.lsrk	284	11	>	>=	survived	91781642c	test_gr_duplicate_space Return(Int(2))
+e86a7aec9	resolve.lsrk	47	7	h!=0	true	survived	91781642c	see mutation-survivors.tsv
+e86a7aec9	resolve.lsrk	70	13	or	and	survived	91781642c	test_gr_placeholder_capacity Trap(Bounds { detail: "slice.set(35) out of bounds (len=35)" })
+e86a7aec9	resolve.lsrk	70	6	>	>=	survived	91781642c	see mutation-survivors.tsv
+e86a7aec9	resolve.lsrk	94	6	f==4 and gr_field(j:,d:,i: spec,key: b"maxResponseBytes")!=0	false	survived	91781642c	test_gr_resolve_0 Return(Int(1483))
+e86a7aec9	resolve.lsrk	134	10	dep!=0 and (j[dep+10]&bit)==0	true	survived	91781642c	test_gr_resolve_0 Return(Int(1492))
+e86a7aec9	resolve.lsrk	214	42	and	or	survived	91781642c	test_gr_binding_0 Return(Int(1490))
+e86a7aec9	resolve.lsrk	262	28	or	and	survived	91781642c	see mutation-survivors.tsv
+e86a7aec9	sets.lsrk	45	11	<	<=	survived	91781642c	see mutation-survivors.tsv
+e86a7aec9	subsumes.lsrk	64	6	w.f>2	false	survived	91781642c	see mutation-survivors.tsv
+e86a7aec9	typed.lsrk	47	6	view!=0	true	survived	91781642c	see mutation-survivors.tsv
+e86a7aec9	unicode.lsrk	59	6	written!=0 and (last==0 or last<cc) and cp>=128	true	survived	91781642c	test_gr_origin_4 Return(Int(1330))
+e86a7aec9	unicode.lsrk	100	5	i==0	false	survived	91781642c	test_gr_mapping_edges Trap(Overflow { detail: "integer overflow: -1 outside Scalar(U32) [0, 4294967295]" })
+e86a7aec9	unicode.lsrk	105	12	>	>=	survived	91781642c	test_gr_mapping_edges Trap(Overflow { detail: "integer overflow: -1 outside Scalar(U32) [0, 4294967295]" })
+e86a7aec9	unicode.lsrk	165	28	or	and	survived	91781642c	test_gr_audit_bounds Return(Int(5))
+e86a7aec9	unicode.lsrk	180	6	n==gr_NONE	false	survived	91781642c	test_gr_mapping_edges Trap(Bounds { detail: "slice.take(4294967295) out of bounds (len=1)" })
+e86a7aec9	vendor/base/002/text.lsrk	76	10	<	<=	survived	91781642c	see mutation-survivors.tsv
+3d820ce97	origin.lsrk	58	7	>=	>	survived	91781642c	see mutation-survivors.tsv
+3d820ce97	origin.lsrk	78	8	>	>=	survived	91781642c	test_gr_mapping_edges Return(Int(16))
+3d820ce97	origin.lsrk	203	8	>=	>	survived	91781642c	test_gr_mapping_edges Return(Int(18))
+3d820ce97	origin.lsrk	208	5	not gr_utf8(decoded.take(n))	false	survived	91781642c	test_gr_mapping_edges Return(Int(19))
+3d820ce97	origin.lsrk	233	77	or	and	survived	91781642c	test_gr_mapping_edges Return(Int(21))
+3d820ce97	parse.lsrk	225	42	or	and	survived	91781642c	test_gr_mapping_edges Return(Int(27))
+3d820ce97	parse.lsrk	225	53	>	>=	survived	91781642c	test_gr_mapping_edges Return(Int(25))
+3d820ce97	parse.lsrk	225	5	not gr_utf8(name) or not gr_utf8(op) or f<1 or f>9 or port>65535	false	survived	91781642c	test_gr_mapping_edges Return(Int(24))
+3d820ce97	unicode.lsrk	21	24	and	or	survived	91781642c	test_gr_context_boundaries Return(Int(10))
+3d820ce97	unicode.lsrk	214	6	p<host.len	false	timeout	91781642c	test_gr_dot Trap(FuelExhausted) at 60000
+a9265c711	origin.lsrk	50	11	>=	>	survived	e067b82f7	test_gr_audit_bounds Return(Int(14))
+a9265c711	origin.lsrk	51	7	true	false	survived	e067b82f7	test_gr_audit_bounds Return(Int(18))
+a9265c711	origin.lsrk	62	7	gr_lower(s[p+1])==120	false	survived	e067b82f7	test_gr_audit_bounds Return(Int(14))
+a9265c711	origin.lsrk	397	5	size==0	false	survived	e067b82f7	test_gr_audit_bounds Return(Int(15))
+a9265c711	origin.lsrk	437	10	>	>=	survived	e067b82f7	test_gr_audit_bounds Return(Int(16))

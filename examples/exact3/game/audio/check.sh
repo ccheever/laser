@@ -10,13 +10,13 @@ python3 oracle/audit.py "$S/audio.lsrk"
 "$LASER" verify "$S/audio.lsrk" --lean --json > "$S/lean.json"
 "$LASER" build "$S/audio.lsrk" --lean --release --target=native64 --emit-abi "$S/abi" --static-lib "$S/libaudio.a" >"$S/build.log"
 if [[ ${1-} == build ]]; then
-  "$LASER" build "$S/audio.lsrk" --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=8388608 -o "$S/audio.wasm"
+  "$LASER" build "$S/audio.lsrk" --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=8388608 -o "$S/audio.wasm"
   exit
 fi
 export R="${RUST_TREE:?set RUST_TREE to the reference checkout}/game/audio"
 (cd "$R"; rustc --version) > "$S/rustc.version"
 (cd "$R"; cargo build --offline --locked --release -p exact-game-audio --message-format=json) | python3 oracle/paths.py release
-deps=(-L "dependency=$CARGO_TARGET_DIR/release/deps")
+deps=()
 for d in "$CARGO_TARGET_DIR"/release/build/*/*/out; do deps+=(-L "dependency=$d"); done
 for dep in core audio; do
   deps+=(--extern "exact_game_$dep=$(cat "$S/release-$dep.path")")
@@ -38,7 +38,10 @@ cp oracle/reasons.rs "$S/"
 (cd "$R"; rustc --edition 2021 "${deps[@]}" "$S/reasons.rs" -o "$S/reasons")
 "$S/reasons" >"$S/reasons.lsrk"
 cmp oracle/reasons.lsrk "$S/reasons.lsrk"
-cat oracle/storage.lsrk oracle/reasons.lsrk oracle/limits.lsrk oracle/challenges.lsrk >>"$S/vectors.lsrk"
+rustc --edition 2021 "${deps[@]}" oracle/schedules.rs -o "$S/schedules"
+"$S/schedules" >"$S/schedules.lsrk"
+cmp oracle/schedules.lsrk "$S/schedules.lsrk"
+cat oracle/storage.lsrk oracle/reasons.lsrk oracle/limits.lsrk oracle/challenges.lsrk oracle/audit.lsrk oracle/schedules.lsrk >>"$S/vectors.lsrk"
 cmp oracle/digests.txt "$S/digests"
 cmp oracle/fixtures.lsrk "$S/fixed.lsrk"
 rustc --edition 2021 -O oracle/example.rs -L "native=$S" -l static=audio -o "$S/example"
@@ -48,9 +51,12 @@ cmp "$S/reference-example.log" "$S/example.log"
 cat "$S/audio.lsrk" "$S/vectors.lsrk" >"$S/suite.lsrk"
 python3 oracle/audit.py "$S/suite.lsrk"
 "$LASER" test "$S/suite.lsrk" | tee "$S/test.log"
-"$LASER" build "$S/suite.lsrk" --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=8388608 -o "$S/suite.wasm"
+"$LASER" build "$S/suite.lsrk" --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=8388608 -o "$S/suite.wasm"
 node oracle/wasm.mjs | tee "$S/wasm.log"
 (cd "$R"; cargo test --offline --locked --no-fail-fast -p exact-game-audio -p exact-game-music) > "$S/reference.log" 2>&1 || { tail -60 "$S/reference.log"; exit 1; }
 bash oracle/adapter/run.sh
 bash oracle/harvest.sh
+bash oracle/profile.sh
+bash oracle/bypass.sh
+bash oracle/generated.sh
 python3 oracle/check.py

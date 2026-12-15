@@ -103,7 +103,6 @@ impl LeafTable for MeasuredLeaves {
     fn clear_saved(&mut self, keep: usize) {
         let d = self.edit(6, NodeKey::default(), keep);
         if d[1] != 0 {
-            let d = call(&self.leaf_post_input(node, at, epoch, source.as_ref(), true, local));
             self.saved = Vec::new();
             self.undo = Vec::new();
         } else {

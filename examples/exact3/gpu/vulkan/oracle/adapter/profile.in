@@ -1,0 +1,180 @@
+const EXT: [&CStr; 14] = [
+    khr::dynamic_rendering::NAME,
+    khr::create_renderpass2::NAME,
+    khr::depth_stencil_resolve::NAME,
+    khr::synchronization2::NAME,
+    khr::copy_commands2::NAME,
+    khr::timeline_semaphore::NAME,
+    ext::extended_dynamic_state::NAME,
+    ext::pipeline_creation_feedback::NAME,
+    khr::maintenance5::NAME,
+    ext::robustness2::NAME,
+    google::display_timing::NAME,
+    khr::swapchain::NAME,
+    khr::shader_float16_int8::NAME,
+    khr::_16bit_storage::NAME,
+];
+
+impl Profile {
+    fn words(self) -> [u32; 25] {
+        let p = self;
+        [
+            p.api_version,
+            p.rendering as _,
+            p.render_pass2 as _,
+            p.barriers as _,
+            p.copies as _,
+            p.completion as _,
+            p.vertex_binding as _,
+            p.feedback as _,
+            p.maintenance5 as _,
+            p.robustness2 as _,
+            p.display_timing as _,
+            p.independent_blend as _,
+            p.indirect_first_instance as _,
+            p.sampler_anisotropy as _,
+            p.max_sampler_anisotropy as _,
+            p.sample_count_two as _,
+            p.astc_ldr as _,
+            p.full_draw_index as _,
+            p.texture_compression_astc as _,
+            p.texture_compression_bc as _,
+            p.texture_compression_etc2 as _,
+            p.shader_f16 as _,
+            p.timestamp_queries as _,
+            p.timestamp_valid_bits,
+            p.transient_attachments as _,
+        ]
+    }
+
+    fn from_words(p: [u32; 25]) -> Self {
+        let path = |n: u32| [Path::Legacy, Path::Core, Path::Extension][n as usize];
+        Self {
+            api_version: p[0],
+            rendering: path(p[1]),
+            render_pass2: path(p[2]),
+            barriers: path(p[3]),
+            copies: path(p[4]),
+            completion: path(p[5]),
+            vertex_binding: path(p[6]),
+            feedback: path(p[7]),
+            maintenance5: p[8] != 0,
+            robustness2: p[9] != 0,
+            display_timing: p[10] != 0,
+            independent_blend: p[11] != 0,
+            indirect_first_instance: p[12] != 0,
+            sampler_anisotropy: p[13] != 0,
+            max_sampler_anisotropy: p[14] as u8,
+            sample_count_two: p[15] != 0,
+            astc_ldr: p[16] != 0,
+            full_draw_index: p[17] != 0,
+            texture_compression_astc: p[18] != 0,
+            texture_compression_bc: p[19] != 0,
+            texture_compression_etc2: p[20] != 0,
+            shader_f16: p[21] != 0,
+            timestamp_queries: p[22] != 0,
+            timestamp_valid_bits: p[23],
+            transient_attachments: p[24] != 0,
+        }
+    }
+
+    pub(super) fn select<M: crate::Mode>(
+        api: u32,
+        f: &Features,
+        has: impl Fn(&CStr) -> bool,
+        limits: &vk::PhysicalDeviceLimits,
+        platform: Option<SurfacePlatform>,
+    ) -> Result<Self, &'static str> {
+        let features = [
+            f.core.robust_buffer_access,
+            f.rendering.dynamic_rendering,
+            f.sync.synchronization2,
+            f.timeline.timeline_semaphore,
+            f.vertices.extended_dynamic_state,
+            f.maintenance.maintenance5,
+            f.robustness.robust_buffer_access2,
+            f.core.independent_blend,
+            f.core.draw_indirect_first_instance,
+            f.core.sampler_anisotropy,
+            f.core.full_draw_index_uint32,
+            f.core.texture_compression_astc_ldr,
+            f.core.texture_compression_bc,
+            f.core.texture_compression_etc2,
+            f.float16_int8.shader_float16,
+            f.storage16.storage_buffer16_bit_access,
+            f.storage16.uniform_and_storage_buffer16_bit_access,
+            f.has_lazily_allocated_heap as u32,
+        ];
+        let bits = features.iter().enumerate().fold(0, |word, (i, &flag)| {
+            word | (((flag != vk::FALSE) as u32) << i)
+        });
+        let input = [
+            api,
+            bits,
+            0,
+            platform.map_or(0, |p| p as u32 + 1),
+            M::PACED as u32,
+            limits.max_sampler_anisotropy.to_bits(),
+            limits.framebuffer_color_sample_counts.as_raw(),
+            limits.framebuffer_depth_sample_counts.as_raw(),
+            limits.timestamp_period.to_bits(),
+            f.timestamp_valid_bits,
+        ];
+        let mut p = [0; 25];
+        let mut answers = [0; 16];
+        let mut n = 0;
+        loop {
+            match gv_bridge::gv_profile_select(&input, &answers[..n], &mut p).unwrap() {
+                0 => return Ok(Self::from_words(p)),
+                code @ 1..=14 => {
+                    answers[n] = has(EXT[(code - 1) as usize]) as u32;
+                    n += 1;
+                }
+                15 => {
+                    static TEXT: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+                    return Err(TEXT.get_or_init(|| {
+                        let mut dst = [0; 384];
+                        let len = gv_bridge::gv_profile_refusal(&mut dst).unwrap() as usize;
+                        String::from_utf8(dst[..len].to_vec()).unwrap()
+                    }));
+                }
+                code => panic!("profile ABI returned {code}"),
+            }
+        }
+    }
+
+    pub(super) fn extensions<M: crate::Mode>(self) -> Vec<*const std::ffi::c_char> {
+        self.extension_names::<M>()
+            .into_iter()
+            .map(CStr::as_ptr)
+            .collect()
+    }
+    pub(super) fn extension_names<M: crate::Mode>(self) -> Vec<&'static CStr> {
+        let mut names = [0; 11];
+        let n = gv_bridge::gv_profile_names(&self.words(), M::PACED as u32, &mut names).unwrap();
+        names[..n as usize]
+            .iter()
+            .map(|&tag| EXT[tag as usize])
+            .collect()
+    }
+    pub(super) fn clamp_anisotropy(self, requested: u8) -> u8 {
+        gv_bridge::gv_clamp_anisotropy(
+            self.sampler_anisotropy as u32,
+            self.max_sampler_anisotropy.into(),
+            requested.into(),
+        )
+        .unwrap() as u8
+    }
+    pub fn supported_capabilities(self) -> Capabilities {
+        Capabilities(gv_bridge::gv_supported_capabilities(&self.words()).unwrap())
+    }
+    pub(super) fn grant(self, requested: Capabilities) -> Result<(), String> {
+        let mut dst = [0; 384];
+        let n = gv_bridge::gv_grant(&self.words(), requested.0, &mut dst).unwrap() as usize;
+        if n == 0 {
+            Ok(())
+        } else {
+            Err(String::from_utf8(dst[..n].to_vec()).unwrap())
+        }
+    }
+}

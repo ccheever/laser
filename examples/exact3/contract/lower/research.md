@@ -383,3 +383,56 @@ projection initially rejected vendor/num as a directory. Only its
 manifest members now enter the row. The previous base 005 combined run
 ended during sites. The new full driver started on a separate copy at
 57ddbe47c with the joined dependency fix.
+
+The 116-file library passed 205 default and three ignored lowering
+tests, 177 default and two ignored exact-engine-origin tests and the
+separate spelling probe. Both default traces include computed_list.
+The operand and generated session traces reach other helpers and do
+not independently cover computed_list. See join_57ddbe47c in evidence.
+The literal-choice and text-box passes came later and are excluded
+from that integration result.
+
+The styles group uses cl_styles_timeline_axis until kernel/style
+provides TimelineAxis::from_name. The four schema names are compiled
+into the K implementation. The oracle uses the upstream Rust decoder.
+
+The subsequent font pass replaced the temporary axis table above
+with sc_find over the unchanged schema ROM. cl_styles_font_role and
+cl_styles_same_role stand in for kernel/style text_style until its
+K implementation lands. The [style notes](styles/research.md) detail
+matching, diagnostics and the 60-test replay.
+
+## Compiler 2f0700f0 and merge 9a723f226
+
+The three-module check in oracle/records.py imports each declaration,
+constructs a local value, checks every field, checks a record returned
+by a second module and passes the local record to a reader in that
+module. All 143 tests passed across the three engines and on Wasm.
+The compiler now permits these argument and result types. The earlier
+standalone restriction is resolved.
+
+The initial 149-file join built with 7,706 of 13,357 sites approved.
+Removing the inlined declarations and importing just the seven records
+in use gave exactly the same Lean counts. The production library and
+foundation builds now use that layout. Keep the helper bodies joined
+for their private cross-file references. Older consumers of library()
+and assemble() still receive complete standalone text. The foundational
+111 tests plus three Wasm ABI probes were repeated using the committed
+reference vectors. The full Rust recapture runs separately.
+
+The coverage projection uses the stronger claims in each group's
+evidence. Term reaches its pass through the CLI. Assets uses the core
+evaluator. The params adapter reaches only three operations in that
+evaluator and records broader CLI failures in its study. The combined
+library alone does not establish that the group overlays run together.
+
+The [text-decoration replay](styles/research.md#text-decoration) uses
+a small local implementation of the non-colour role hint. Replace it
+when values exposes edits::role_hint. No edits.rs coverage is claimed.
+
+The imported 149-file library passed 208 lowering tests, 179 origin
+tests and the separate spelling probe, including every ignored workload.
+The trace includes columns in the default lower suite, font and font_clear
+in the dependent, and check_text_box and computed_list in both.
+See import_2f0700f0 in evidence.json. This overlay predates the new
+decoration, state choice and constant budget helpers.

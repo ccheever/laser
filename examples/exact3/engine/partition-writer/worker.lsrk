@@ -1,0 +1,120 @@
+// 0..5 denote free (0), posted (1), or held by the service (2).
+// 6..11 contain a dense FIFO of slot numbers plus one.
+@export_abi
+pub fn pw_next(q: Slice[u32], first: bool) -> u32:
+	if first and q[0]==1: return 0
+	if q[6]==0: return 6
+	return q[6]-1
+
+@export_abi
+pub fn pw_slot(edit q: Slice[u32], kind, value: u32) -> u32:
+	let old=q[kind]
+	var n: u32=6
+	for i in 6..<12:
+		let item=q[i]
+		if item!=0 and item!=kind+1:
+			q[n]=item
+			n+=1
+	if value==1:
+		q[n]=kind+1
+		n+=1
+	for j in n..<12: q[j]=0
+	q[kind]=value
+	return old
+
+@export_abi
+pub fn pw_inbox(q: Slice[u32], admitting: bool, kind: u32) -> u32:
+	if not admitting: return 3
+	if q[kind]==0: return 0
+	if kind==2: return 1
+	if kind==5: return 2
+	return 4
+
+@export_abi
+pub fn pw_release(kind: u32, take: bool) -> u32:
+	if kind==2:
+		if take: return 0
+		return 3
+	if take: return 2
+	return 0
+
+@export_abi
+pub fn pw_stop(edit q: Slice[u32]) -> u32:
+	var waiting: u32=0
+	for i in 0..<6:
+		if q[i]==1: waiting+=1
+		q[i]=0
+		q[6+i]=0
+	return waiting
+
+// Steps are answer, ran, owed, waiting, idle. Return wait mode:
+// run immediately, park for work, or rest for up to 50 ms.
+@export_abi
+pub fn pw_wait(edit debt: Slice[u32], step: u32) -> u32:
+	if step==2:
+		debt[0]+=1
+		if debt[0]==16:
+			debt[0]=0
+			return 2
+		return 0
+	debt[0]=0
+	if step==3: return 2
+	if step==4: return 1
+	return 0
+
+@export_abi
+pub fn pw_rest() -> u64:
+	return 50
+
+@export_abi
+pub fn pw_park(stop, occupied, accepts, rest: bool) -> bool:
+	if stop: return false
+	if not rest: return not occupied
+	return not (occupied and accepts)
+
+@export_abi
+pub fn pw_wake(state: u32, pumped: bool) -> u32:
+	if state==2: return 2
+	if pumped: return 0
+	return 1
+
+@export_abi
+pub fn pw_report(rejected: bool) -> bool:
+	return not rejected
+
+// Select the close owner while the lock is held. Late callers either
+// observe the first close or hear Ended outside the lock.
+@export_abi
+pub fn pw_shutdown(ended, busy, asynchronous: bool) -> u32:
+	if ended: return 0
+	if busy:
+		if asynchronous: return 1
+		return 2
+	if asynchronous: return 3
+	return 4
+
+@export_abi
+pub fn pw_drop(detached, ended, busy: bool) -> bool:
+	return detached and not ended and not busy
+
+@export_abi
+pub fn pw_join(detached, same: bool) -> bool:
+	return not detached and not same
+
+@export_abi
+pub fn pw_terminal(admitting, notify: bool) -> u32:
+	if notify: return 1
+	if admitting: return 2
+	return 0
+
+@export_abi
+pub fn pw_discarded(held, waiting: u64) -> u64:
+	return held+waiting
+
+@export_abi
+pub fn pw_start(absolute: bool) -> bool:
+	return absolute
+
+@export_abi
+pub fn pw_run(stop: bool) -> bool:
+	return not stop

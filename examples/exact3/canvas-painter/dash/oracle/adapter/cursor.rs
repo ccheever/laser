@@ -52,9 +52,7 @@ pub fn accept(input: impl Iterator<Item = f64>) -> Option<(Session, u32)> {
     }
     let mut unit = Session::new(1).unwrap();
     unit.create(0).unwrap();
-    let code = unit
-        .accept(0, &bits)
-        .unwrap();
+    let code = unit.accept(0, &bits).unwrap();
     if std::env::var_os("DASH_TRACE").is_some() {
         eprintln!("DashUnit.accept returned {code}");
     }
@@ -323,7 +321,13 @@ mod private {
             &encode(c.0, t).ok_or(Exhausted)?,
         )?))
     }
-    pub fn append(c: &mut Measured, measured: [Point; 4], p: Piece, tol: f32, m: &mut Meter) -> Result<bool, Exhausted> {
+    pub fn append(
+        c: &mut Measured,
+        measured: [Point; 4],
+        p: Piece,
+        tol: f32,
+        m: &mut Meter,
+    ) -> Result<bool, Exhausted> {
         let mut args = encode_piece(p);
         args.push(tol.to_bits());
         args.extend(measured.into_iter().flatten().map(f32::to_bits));

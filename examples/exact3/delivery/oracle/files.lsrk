@@ -40,3 +40,78 @@ pub fn test_del_file_transitions() -> bool:
   key[31]=7
   hashes[63]=7
   return del_lookup(hashes: hashes.as_slice(),key: key.as_slice())==1
+
+fn del_doc(k,step: u32,v: bool,n: u64) -> u32:
+  facets no_gc
+  return del_document(kind: k,done: step,failed: false,value: v,length: n,expected: 100,limit: 100)
+
+@export_abi
+pub fn test_del_file_boundaries() -> bool:
+  facets no_gc, fuel
+  if del_doc(k: 0,step: 0,v: false,n: 0)!=1: return false
+  if del_doc(k: 0,step: 1,v: false,n: 0)!=10 or del_doc(k: 0,step: 1,v: true,n: 0)!=2: return false
+  if del_doc(k: 0,step: 2,v: true,n: 100)!=5 or del_doc(k: 0,step: 2,v: true,n: 101)!=12: return false
+  if del_doc(k: 1,step: 2,v: true,n: 101)!=3 or del_doc(k: 2,step: 2,v: true,n: 100)!=3: return false
+  if del_doc(k: 3,step: 2,v: true,n: 1024)!=5 or del_doc(k: 3,step: 2,v: true,n: 1023)!=13: return false
+  if del_doc(k: 2,step: 3,v: false,n: 100)!=10 or del_doc(k: 2,step: 3,v: true,n: 100)!=7: return false
+  if del_doc(k: 1,step: 3,v: false,n: 100)!=4 or del_doc(k: 1,step: 4,v: false,n: 100)!=5: return false
+  if del_doc(k: 0,step: 4,v: false,n: 100)!=6 or del_doc(k: 0,step: 5,v: false,n: 100)!=4: return false
+  if del_doc(k: 1,step: 5,v: false,n: 100)!=15 or del_doc(k: 1,step: 5,v: true,n: 100)!=6: return false
+  if del_doc(k: 3,step: 5,v: false,n: 100)!=6 or del_doc(k: 3,step: 6,v: false,n: 100)!=8: return false
+  if del_doc(k: 1,step: 6,v: false,n: 100)!=7 or del_doc(k: 0,step: 6,v: true,n: 0)!=9: return false
+  if del_doc(k: 2,step: 7,v: false,n: 100)!=10 or del_doc(k: 2,step: 7,v: true,n: 100)!=9: return false
+  if del_doc(k: 1,step: 7,v: false,n: 100)!=9 or del_doc(k: 3,step: 8,v: true,n: 100)!=9: return false
+  if del_doc(k: 4,step: 8,v: false,n: 100)!=19 or del_doc(k: 0,step: 9,v: false,n: 100)!=19: return false
+  if del_document(kind: 0,done: 0,failed: true,value: false,length: 0,expected: 0,limit: 0)!=11: return false
+  let ends: Slice[u8]=b"\x03\x04\x05\x02"
+  for i in 0..<4:
+    let n=as_u32(ends[i])
+    for step in 0..<n:
+      if del_effect(kind: i,done: step,failed: false)!=step+1: return false
+      if i!=3 and del_effect(kind: i,done: step,failed: true)!=11: return false
+    if del_effect(kind: i,done: n,failed: false)!=10: return false
+  if del_effect(kind: 4,done: 3,failed: false)!=12 or del_effect(kind: 2,done: 6,failed: false)!=12: return false
+  if del_lease(transaction: false,status: 0)!=1 or del_lease(transaction: true,status: 2)!=4: return false
+  if del_missing(done: 4,failed: false,same: true)!=5 or del_missing(done: 3,failed: false,same: false)!=4: return false
+  if del_missing(done: 4,failed: true,same: false)!=6: return false
+  return del_generation(done: 6,failed: false,embedded: false,matching: true,active: true,same_epoch: false)==10
+
+@export_abi
+pub fn test_del_file_refusal() -> bool:
+  facets no_gc, fuel
+  var j: FixedArray[u32,3]=fixed_new()
+  var shortbuf: FixedArray[u32,2]=fixed_new()
+  if del_prepare(edit j: shortbuf.as_mut_slice(),done: 0,failed: false,n: 0)!=11: return false
+  if del_bundle(edit j: shortbuf.as_mut_slice(),done: 0,failed: false,found: false,n: 0)!=14: return false
+  if del_prepare(edit j: j.as_mut_slice(),done: 1,failed: false,n: 0)!=11: return false
+  if del_bundle(edit j: j.as_mut_slice(),done: 1,failed: false,found: false,n: 0)!=14: return false
+  j[0]=9
+  if del_prepare(edit j: j.as_mut_slice(),done: 9,failed: false,n: 0)!=11: return false
+  j[0]=10
+  if del_bundle(edit j: j.as_mut_slice(),done: 10,failed: false,found: false,n: 0)!=14: return false
+  for i in 0..<9:
+    j[0]=i
+    if del_prepare(edit j: j.as_mut_slice(),done: i,failed: true,n: 0)!=10: return false
+  j[0]=7
+  if del_prepare(edit j: j.as_mut_slice(),done: 7,failed: false,n: 0)!=8: return false
+  if del_generation(done: 1,failed: false,embedded: false,matching: true,active: false,same_epoch: true)!=10: return false
+  if del_generation(done: 6,failed: false,embedded: false,matching: false,active: true,same_epoch: true)!=10: return false
+  if del_generation(done: 6,failed: true,embedded: false,matching: true,active: true,same_epoch: true)!=11: return false
+  var hashes: FixedArray[u8,64]=fixed_new()
+  var key: FixedArray[u8,32]=fixed_new()
+  key[31]=9
+  if del_lookup(hashes: hashes.as_slice(),key: key.as_slice())!=2: return false
+  return del_lookup(hashes: hashes.as_slice(),key: b"x")==2
+
+@export_abi
+pub fn test_del_bundle_progress() -> bool:
+  facets no_gc
+  var j: FixedArray[u32,3]=fixed_new()
+  j[0]=3
+  if del_bundle(edit j: j.as_mut_slice(),done: 3,failed: false,found: false,n: 0)!=5: return false
+  if del_bundle(edit j: j.as_mut_slice(),done: 5,failed: false,found: false,n: 2)!=6: return false
+  if del_bundle(edit j: j.as_mut_slice(),done: 6,failed: false,found: true,n: 0)!=7: return false
+  if del_bundle(edit j: j.as_mut_slice(),done: 7,failed: false,found: true,n: 0)!=6 or j[1]!=1: return false
+  if del_bundle(edit j: j.as_mut_slice(),done: 6,failed: false,found: true,n: 0)!=7: return false
+  if del_bundle(edit j: j.as_mut_slice(),done: 7,failed: false,found: true,n: 0)!=9: return false
+  return j[1]==2

@@ -3,13 +3,15 @@ fn evaluate(op:u32,items:&[Item],mut names:Option<&mut dyn Names>,vocab:Option<&
     qitems(&mut s,items);
     let mut replies=vec![];
     let mut levels=vec![];
+    let mut frames=[0u32;260];
     let mut pool=vec![0u8;256];
     let mut tmp=vec![0u8;256];
     let mut work=vec![0u64;64];
     let mut dst=vec![0u8;256];
     loop{
-        let n=laser_forma::forma_quantity(op,&s,&replies,&mut pool,&mut tmp,&mut work,&mut dst).unwrap();
+        let n=laser_forma::forma_quantity_step(op,&s,&replies,&mut frames,&mut pool,&mut tmp,&mut work,&mut dst).unwrap();
         if n==u32::MAX{
+            frames.fill(0);
             pool.resize(pool.len()*2,0);tmp.resize(tmp.len()*2,0);work.resize(work.len()*2,0);dst.resize(dst.len()*2,0);continue
         }
         let tag=u32::from_le_bytes(dst[..4].try_into().unwrap());

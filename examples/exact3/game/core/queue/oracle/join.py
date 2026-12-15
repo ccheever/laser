@@ -12,6 +12,7 @@ if 'full' in sys.argv:
 else:
     blocks={}
     for m in re.finditer(r'^(?:@export_abi\n)?(?:pub )?(?:fn|record|sum|const) (\w+).*\n(?:[\t ].*\n|\n|//.*\n)*',providers,re.M):
+        if m[1] in blocks: raise ValueError(f"duplicate provider {m[1]}")
         blocks[m[1]]=m[0]
     needed=set(re.findall(r'\w+',body)) | {'GcSpan'}
     while True:

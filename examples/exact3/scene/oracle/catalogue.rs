@@ -3,17 +3,52 @@ use exact_scene_images as images;
 
 pub fn run() {
     let mut count=0;
-    for name in images::Role::SPELLINGS.split(' ').chain(["img","presentation","","\u{b}","\u{a0}","\u{2002}","\u{3000}","garbage","🇨🇦","nonsense tab link"]) {
+    let mut check=|v:&str|{
+        let core=Role::authored(v).map(|r|r.map_or(u32::MAX-1,|r|r as u32));
+        let image=images::Role::authored(v).map(|r|r.map_or(u32::MAX-1,|r|r as u32));
+        for (images,answer) in [(false,core),(true,image)]{
+            let got=ffi::scene_authored(v.as_bytes(),images).unwrap();
+            assert_eq!(got,answer.as_ref().copied().unwrap_or(u32::MAX),"{v:?}");
+            if let Err(message)=answer{
+                let mut dst=vec![0;v.len()+64];
+                let n=ffi::scene_role_error(v.as_bytes(),&mut dst).unwrap();
+                assert_eq!(&dst[..n as usize],message.as_bytes(),"{v:?}");
+            }
+            count+=1;
+        }
+    };
+    let names=images::Role::SPELLINGS.split(' ').chain(["img","presentation","","\u{b}","\u{a0}","\u{2002}","\u{3000}","garbage","🇨🇦","nonsense tab link"]).collect::<Vec<_>>();
+    for &name in &names {
         for v in [name.to_owned(),name.to_uppercase(),format!("\r\twrong {name}\nbutton")] {
-            let core=Role::authored(&v).map(|r|r.map_or(u32::MAX-1,|r|r as u32)).unwrap_or(u32::MAX);
-            let image=images::Role::authored(&v).map(|r|r.map_or(u32::MAX-1,|r|r as u32)).unwrap_or(u32::MAX);
-            assert_eq!(ffi::scene_authored(v.as_bytes(),false).unwrap(),core,"{v}");
-            assert_eq!(ffi::scene_authored(v.as_bytes(),true).unwrap(),image,"{v}");
-            count+=2;
+            check(&v);
         }
     }
+    let mut state=7463;
+    let mut list=String::new();
+    for i in 0..1_000_000 {
+        list.clear();
+        for j in 0..i%5 {
+            let item=names[(random(&mut state)>>8) as usize%names.len()];
+            if j>0{list.push([' ', '\n','\t','\r','\x0c','\x0b','\u{2002}','\0'][i%8])}
+            for c in item.chars(){
+                list.push(if random(&mut state)&256==0{c.to_ascii_uppercase()}else{c})
+            }
+        }
+        check(&list);
+    }
+    let mut scalars=0;
+    for c in (0..=0x10ffff).filter_map(char::from_u32){
+        let mut buf=[0;4];
+        let value=c.encode_utf8(&mut buf);
+        let blank=ffi::scene_authored(value.as_bytes(),false).unwrap()==u32::MAX-1;
+        assert_eq!(blank,c.is_whitespace(),"U+{:04X}",c as u32);
+        scalars+=1;
+    }
+    println!("{scalars} Unicode White_Space answers matched");
+    let mut styles=0;
     let mut seed=33;
     for i in 0..1024 {
+        styles+=1;
         let fit=i&1;
         let extend=i&2;
         let tint=(i&4!=0).then(||[random(&mut seed),random(&mut seed)]);
@@ -32,5 +67,5 @@ pub fn run() {
             assert_eq!(row,[99;18]);
         }
     }
-    println!("{count} role lookups and 1024 image styles matched");
+    println!("{count} role lookups and {styles} image styles matched");
 }

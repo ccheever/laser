@@ -1,6 +1,8 @@
 {
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "nan_comparison": "class",
   "libm": "0.2.16",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "sha256": "1f63e65929dc39ae0f4776334a587e9a04ad13443357402ee2683b8a4e634088",
@@ -95,11 +97,13 @@
     "next_down",
     "next_downf"
   ],
-  "pilot_test_seconds": 407.519,
+  "pilot_test_seconds": 562.375,
   "platform": {
     "hypot": {
       "different": 6891806,
       "excluding_nan_pairs": 6818544,
+      "nan_vs_number": 0,
+      "max_ulp": 1,
       "first_hex": {
         "words": [
           "40678c718fd5b782",
@@ -113,6 +117,8 @@
     "hypotf": {
       "different": 8752280,
       "excluding_nan_pairs": 8167002,
+      "nan_vs_number": 0,
+      "max_ulp": 1,
       "first_hex": {
         "words": [
           "423c2bd2",
@@ -126,16 +132,22 @@
     "sqrt": {
       "different": 0,
       "excluding_nan_pairs": 0,
+      "nan_vs_number": 0,
+      "max_ulp": 0,
       "first_hex": null
     },
     "sqrtf": {
       "different": 0,
       "excluding_nan_pairs": 0,
+      "nan_vs_number": 0,
+      "max_ulp": 0,
       "first_hex": null
     },
     "cbrt": {
       "different": 16140422,
       "excluding_nan_pairs": 16103830,
+      "nan_vs_number": 0,
+      "max_ulp": 1,
       "first_hex": {
         "words": [
           "cfae6feca8ad9b85",
@@ -149,41 +161,57 @@
     "cbrtf": {
       "different": 0,
       "excluding_nan_pairs": 0,
+      "nan_vs_number": 0,
+      "max_ulp": 0,
       "first_hex": null
     },
     "fma": {
       "different": 0,
       "excluding_nan_pairs": 0,
+      "nan_vs_number": 0,
+      "max_ulp": 0,
       "first_hex": null
     },
     "fmaf": {
       "different": 0,
       "excluding_nan_pairs": 0,
+      "nan_vs_number": 0,
+      "max_ulp": 0,
       "first_hex": null
     },
     "fabs": {
       "different": 0,
       "excluding_nan_pairs": 0,
+      "nan_vs_number": 0,
+      "max_ulp": 0,
       "first_hex": null
     },
     "fabsf": {
       "different": 0,
       "excluding_nan_pairs": 0,
+      "nan_vs_number": 0,
+      "max_ulp": 0,
       "first_hex": null
     },
     "copysign": {
       "different": 0,
       "excluding_nan_pairs": 0,
+      "nan_vs_number": 0,
+      "max_ulp": 0,
       "first_hex": null
     },
     "copysignf": {
       "different": 0,
       "excluding_nan_pairs": 0,
+      "nan_vs_number": 0,
+      "max_ulp": 0,
       "first_hex": null
     },
     "trunc": {
       "different": 36592,
       "excluding_nan_pairs": 0,
+      "nan_vs_number": 0,
+      "max_ulp": 0,
       "first_hex": {
         "words": [
           "7ff2c483616ce05d",
@@ -197,6 +225,8 @@
     "truncf": {
       "different": 293389,
       "excluding_nan_pairs": 0,
+      "nan_vs_number": 0,
+      "max_ulp": 0,
       "first_hex": {
         "words": [
           "ff972aab",
@@ -210,6 +240,8 @@
     "floor": {
       "different": 36592,
       "excluding_nan_pairs": 0,
+      "nan_vs_number": 0,
+      "max_ulp": 0,
       "first_hex": {
         "words": [
           "7ff2c483616ce05d",
@@ -223,6 +255,8 @@
     "floorf": {
       "different": 293389,
       "excluding_nan_pairs": 0,
+      "nan_vs_number": 0,
+      "max_ulp": 0,
       "first_hex": {
         "words": [
           "ff972aab",
@@ -236,6 +270,8 @@
     "ceil": {
       "different": 36592,
       "excluding_nan_pairs": 0,
+      "nan_vs_number": 0,
+      "max_ulp": 0,
       "first_hex": {
         "words": [
           "7ff2c483616ce05d",
@@ -249,6 +285,8 @@
     "ceilf": {
       "different": 293389,
       "excluding_nan_pairs": 0,
+      "nan_vs_number": 0,
+      "max_ulp": 0,
       "first_hex": {
         "words": [
           "ff972aab",
@@ -262,16 +300,22 @@
     "round": {
       "different": 0,
       "excluding_nan_pairs": 0,
+      "nan_vs_number": 0,
+      "max_ulp": 0,
       "first_hex": null
     },
     "roundf": {
       "different": 0,
       "excluding_nan_pairs": 0,
+      "nan_vs_number": 0,
+      "max_ulp": 0,
       "first_hex": null
     },
     "roundeven": {
       "different": 36592,
       "excluding_nan_pairs": 0,
+      "nan_vs_number": 0,
+      "max_ulp": 0,
       "first_hex": {
         "words": [
           "7ff2c483616ce05d",
@@ -285,6 +329,8 @@
     "roundevenf": {
       "different": 293389,
       "excluding_nan_pairs": 0,
+      "nan_vs_number": 0,
+      "max_ulp": 0,
       "first_hex": {
         "words": [
           "ff972aab",
@@ -298,16 +344,22 @@
     "fmod": {
       "different": 0,
       "excluding_nan_pairs": 0,
+      "nan_vs_number": 0,
+      "max_ulp": 0,
       "first_hex": null
     },
     "fmodf": {
       "different": 0,
       "excluding_nan_pairs": 0,
+      "nan_vs_number": 0,
+      "max_ulp": 0,
       "first_hex": null
     },
     "exp": {
       "different": 4269675,
       "excluding_nan_pairs": 4233083,
+      "nan_vs_number": 0,
+      "max_ulp": 1,
       "first_hex": {
         "words": [
           "40678c718fd5b782",
@@ -321,6 +373,8 @@
     "expf": {
       "different": 4320107,
       "excluding_nan_pairs": 4026718,
+      "nan_vs_number": 0,
+      "max_ulp": 1,
       "first_hex": {
         "words": [
           "bfd27f28",
@@ -334,6 +388,8 @@
     "expm1": {
       "different": 3214977,
       "excluding_nan_pairs": 3178385,
+      "nan_vs_number": 0,
+      "max_ulp": 1,
       "first_hex": {
         "words": [
           "bffa4fe4fe616173",
@@ -347,6 +403,8 @@
     "expm1f": {
       "different": 3384801,
       "excluding_nan_pairs": 3091412,
+      "nan_vs_number": 0,
+      "max_ulp": 1,
       "first_hex": {
         "words": [
           "beefd9ab",
@@ -360,6 +418,8 @@
     "exp2": {
       "different": 94833,
       "excluding_nan_pairs": 94833,
+      "nan_vs_number": 0,
+      "max_ulp": 1,
       "first_hex": {
         "words": [
           "bf87b4425e4e3bfc",
@@ -373,6 +433,8 @@
     "exp2f": {
       "different": 641563,
       "excluding_nan_pairs": 348174,
+      "nan_vs_number": 0,
+      "max_ulp": 1,
       "first_hex": {
         "words": [
           "ff972aab",
@@ -386,6 +448,8 @@
     "log": {
       "different": 1289903,
       "excluding_nan_pairs": 1271624,
+      "nan_vs_number": 0,
+      "max_ulp": 1,
       "first_hex": {
         "words": [
           "3ff891b439c3459d",
@@ -399,6 +463,8 @@
     "logf": {
       "different": 1815241,
       "excluding_nan_pairs": 1668516,
+      "nan_vs_number": 0,
+      "max_ulp": 1,
       "first_hex": {
         "words": [
           "400a9aba",
@@ -412,6 +478,8 @@
     "log1p": {
       "different": 1597258,
       "excluding_nan_pairs": 1578979,
+      "nan_vs_number": 0,
+      "max_ulp": 1,
       "first_hex": {
         "words": [
           "3ff906ec6a7cbe4d",
@@ -425,6 +493,8 @@
     "log1pf": {
       "different": 2151798,
       "excluding_nan_pairs": 2005073,
+      "nan_vs_number": 0,
+      "max_ulp": 1,
       "first_hex": {
         "words": [
           "bcd9f2bf",
@@ -438,6 +508,8 @@
     "log2": {
       "different": 143342,
       "excluding_nan_pairs": 125063,
+      "nan_vs_number": 0,
+      "max_ulp": 1,
       "first_hex": {
         "words": [
           "3fe973b39b5045c7",
@@ -451,6 +523,8 @@
     "log2f": {
       "different": 1617535,
       "excluding_nan_pairs": 1470810,
+      "nan_vs_number": 0,
+      "max_ulp": 1,
       "first_hex": {
         "words": [
           "425eaec4",
@@ -464,6 +538,8 @@
     "log10": {
       "different": 145213,
       "excluding_nan_pairs": 126934,
+      "nan_vs_number": 0,
+      "max_ulp": 1,
       "first_hex": {
         "words": [
           "3fc6d6a10f37e9cc",
@@ -477,6 +553,8 @@
     "log10f": {
       "different": 1703798,
       "excluding_nan_pairs": 1557073,
+      "nan_vs_number": 0,
+      "max_ulp": 1,
       "first_hex": {
         "words": [
           "ff972aab",
@@ -490,6 +568,8 @@
     "pow": {
       "different": 2101387,
       "excluding_nan_pairs": 2101365,
+      "nan_vs_number": 0,
+      "max_ulp": 1,
       "first_hex": {
         "words": [
           "3fa2dac05af077cd",
@@ -503,6 +583,8 @@
     "powf": {
       "different": 1972441,
       "excluding_nan_pairs": 1970759,
+      "nan_vs_number": 0,
+      "max_ulp": 1,
       "first_hex": {
         "words": [
           "43be23f3",
@@ -516,6 +598,8 @@
     "sin": {
       "different": 4781935,
       "excluding_nan_pairs": 4781935,
+      "nan_vs_number": 0,
+      "max_ulp": 1,
       "first_hex": {
         "words": [
           "e18d839df08c0c1d",
@@ -529,6 +613,8 @@
     "sinf": {
       "different": 13777980,
       "excluding_nan_pairs": 13777980,
+      "nan_vs_number": 0,
+      "max_ulp": 1,
       "first_hex": {
         "words": [
           "c77b6fa8",
@@ -542,6 +628,8 @@
     "cos": {
       "different": 4775647,
       "excluding_nan_pairs": 4739176,
+      "nan_vs_number": 0,
+      "max_ulp": 1,
       "first_hex": {
         "words": [
           "f7f6a3e6351ba2c6",
@@ -555,6 +643,8 @@
     "cosf": {
       "different": 11007091,
       "excluding_nan_pairs": 10713686,
+      "nan_vs_number": 0,
+      "max_ulp": 1,
       "first_hex": {
         "words": [
           "65e62845",
@@ -568,6 +658,8 @@
     "sincos": {
       "different": 4742625,
       "excluding_nan_pairs": 4742625,
+      "nan_vs_number": 0,
+      "max_ulp": 1,
       "first_hex": {
         "words": [
           "f7f6a3e6351ba2c6",
@@ -581,6 +673,8 @@
     "sincosf": {
       "different": 22697,
       "excluding_nan_pairs": 22697,
+      "nan_vs_number": 0,
+      "max_ulp": 1,
       "first_hex": {
         "words": [
           "40ccce56",
@@ -594,6 +688,8 @@
     "tan": {
       "different": 50032801,
       "excluding_nan_pairs": 50032801,
+      "nan_vs_number": 0,
+      "max_ulp": 3,
       "first_hex": {
         "words": [
           "e02b736d6795a3db",
@@ -607,6 +703,8 @@
     "tanf": {
       "different": 23929729,
       "excluding_nan_pairs": 23929729,
+      "nan_vs_number": 0,
+      "max_ulp": 1,
       "first_hex": {
         "words": [
           "6708e40e",
@@ -620,6 +718,8 @@
     "asin": {
       "different": 52884685,
       "excluding_nan_pairs": 1329693,
+      "nan_vs_number": 0,
+      "max_ulp": 1,
       "first_hex": {
         "words": [
           "e02b736d6795a3db",
@@ -633,6 +733,8 @@
     "asinf": {
       "different": 925904,
       "excluding_nan_pairs": 925904,
+      "nan_vs_number": 0,
+      "max_ulp": 1,
       "first_hex": {
         "words": [
           "3ea1be58",
@@ -646,6 +748,8 @@
     "acos": {
       "different": 6464085,
       "excluding_nan_pairs": 6390747,
+      "nan_vs_number": 0,
+      "max_ulp": 1,
       "first_hex": {
         "words": [
           "3fb63a8aa6b19e58",
@@ -659,6 +763,8 @@
     "acosf": {
       "different": 60452502,
       "excluding_nan_pairs": 60452502,
+      "nan_vs_number": 0,
+      "max_ulp": 1,
       "first_hex": {
         "words": [
           "24317659",
@@ -672,6 +778,8 @@
     "atan": {
       "different": 1665791,
       "excluding_nan_pairs": 1629199,
+      "nan_vs_number": 0,
+      "max_ulp": 1,
       "first_hex": {
         "words": [
           "bfecb419d536e567",
@@ -685,6 +793,8 @@
     "atanf": {
       "different": 3733238,
       "excluding_nan_pairs": 3439849,
+      "nan_vs_number": 0,
+      "max_ulp": 1,
       "first_hex": {
         "words": [
           "3db1d455",
@@ -698,6 +808,8 @@
     "atan2": {
       "different": 10583232,
       "excluding_nan_pairs": 10583232,
+      "nan_vs_number": 0,
+      "max_ulp": 1,
       "first_hex": {
         "words": [
           "3fb63a8aa6b19e58",
@@ -711,6 +823,8 @@
     "atan2f": {
       "different": 40362978,
       "excluding_nan_pairs": 40362978,
+      "nan_vs_number": 0,
+      "max_ulp": 2,
       "first_hex": {
         "words": [
           "354cdbd2",
@@ -724,6 +838,8 @@
     "fmin": {
       "different": 73255,
       "excluding_nan_pairs": 73232,
+      "nan_vs_number": 73232,
+      "max_ulp": 0,
       "first_hex": {
         "words": [
           "42debd2f35a3839b",
@@ -737,6 +853,8 @@
     "fminf": {
       "different": 585216,
       "excluding_nan_pairs": 583568,
+      "nan_vs_number": 583568,
+      "max_ulp": 0,
       "first_hex": {
         "words": [
           "ff972aab",
@@ -750,6 +868,8 @@
     "fmax": {
       "different": 73268,
       "excluding_nan_pairs": 73232,
+      "nan_vs_number": 73232,
+      "max_ulp": 0,
       "first_hex": {
         "words": [
           "42debd2f35a3839b",
@@ -763,6 +883,8 @@
     "fmaxf": {
       "different": 585801,
       "excluding_nan_pairs": 583568,
+      "nan_vs_number": 583568,
+      "max_ulp": 0,
       "first_hex": {
         "words": [
           "ff972aab",

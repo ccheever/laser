@@ -96,9 +96,6 @@ pub fn door_reason(code: u32, n,m: u64, a,b,c: Slice[u8], edit dst: Slice[u8]) -
 		p=gr_put(edit dst:,p:,s: b":")
 		return gr_put(edit dst:,p:,s: b)
 	if code==37: return door_digits(edit dst:,pos: 0,n:)
-	if code==38:
-		let p=gr_put(edit dst:,p: 0,s: b"coordinator:")
-		return gr_put(edit dst:,p:,s: a)
 	if code==7 or code==8:
 		var p=gr_put(edit dst:,p: 0,s: a)
 		if code==7: p=gr_put(edit dst:,p:,s: b" is below minimum ")
@@ -147,35 +144,6 @@ pub fn door_reason(code: u32, n,m: u64, a,b,c: Slice[u8], edit dst: Slice[u8]) -
 		p=gr_put(edit dst:,p: p,s: a)
 		p=gr_put(edit dst:,p: p,s: b" in ")
 		return gr_put(edit dst:,p: p,s: b)
-	if code==48:
-		var p=gr_put(edit dst:,p: 0,s: a)
-		p=gr_put(edit dst:,p: p,s: b" (")
-		p=gr_put(edit dst:,p: p,s: b)
-		p=gr_put(edit dst:,p: p,s: b"/")
-		p=gr_put(edit dst:,p: p,s: c)
-		return gr_put(edit dst:,p: p,s: b")")
-	if code==49:
-		var p=gr_put(edit dst:,p: 0,s: a)
-		p=gr_put(edit dst:,p: p,s: b" is undeclared for target ")
-		return gr_put(edit dst:,p: p,s: b)
-	if code==50:
-		var p=gr_put(edit dst:,p: 0,s: a)
-		p=gr_put(edit dst:,p: p,s: b" is a declared refusal on ")
-		p=gr_put(edit dst:,p: p,s: b)
-		p=gr_put(edit dst:,p: p,s: b": ")
-		return gr_put(edit dst:,p: p,s: c)
-	if code==51:
-		var p=gr_put(edit dst:,p: 0,s: a)
-		p=gr_put(edit dst:,p: p,s: b" on ")
-		p=gr_put(edit dst:,p: p,s: b)
-		p=gr_put(edit dst:,p: p,s: b" refuses option ")
-		return gr_put(edit dst:,p: p,s: c)
-	if code==52:
-		var p=gr_put(edit dst:,p: 0,s: a)
-		p=gr_put(edit dst:,p: p,s: b"=")
-		p=gr_put(edit dst:,p: p,s: b)
-		p=gr_put(edit dst:,p: p,s: b"; allowed: ")
-		return gr_put(edit dst:,p: p,s: c)
 	if code==53:
 		return gr_put(edit dst:,p: 0,s: b"package not bound in session")
 	if code==54:

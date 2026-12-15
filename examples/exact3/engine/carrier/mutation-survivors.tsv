@@ -6,3 +6,5 @@ graph.lsrk	41	<	<=	The equal case returns immediately on the preceding branch. O
 walk.lsrk	47	false	true	The preceding tag update succeeded using the very same state, tail and digest buffers. ec_hash refuses only on short buffers, which cannot change length between those two calls.
 value.lsrk	62	<	<=	base_digits starts at size 1, adds a sign and digit count as needed, and returns either -1 or that positive size. Zero is unreachable.
 manifest.lsrk	95	>=	>	At equality base_emit needs at least one byte and returns the unchanged cursor without writing. The following next==p check therefore returns the same STYLE_BAD.
+cargo.lsrk	14	p==STYLE_BAD	false	After a failed path write every later style_copy and style_write at that cursor returns STYLE_BAD without advancing or writing. The rest of this loop only reads a validated finite event list.
+cargo.lsrk	30	<	<=	base_toml returns negative on failure. Even an empty successful document includes the 13-word root event, so zero cannot occur.

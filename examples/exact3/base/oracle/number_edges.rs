@@ -17,6 +17,14 @@ fn number_edges() {
         "1.000000178813934326171875","2.2250738585072014e-308",
         "9007199254740992","1234567890123456789e8","0.000000000000000123456789012345678912"
     ].into_iter().map(str::to_string).collect::<Vec<_>>();
+    for midpoint in ["1.00000000000000011102230246251565404236316680908203125",
+                     "1.000000059604644775390625"] {
+        for digits in [799,800,801,837] {
+            let prefix=format!("{midpoint}{}", "0".repeat(digits-midpoint.len()));
+            for tail in [0,1] { examples.push(format!("{prefix}{tail}")); }
+        }
+    }
+    examples.extend(["8388609.49999999","8388609.5","8388609.50000001"].map(str::to_owned));
     for j in 1..=27 {
         examples.push(format!("9345678901234567891e-{j}"));
         examples.push(format!("9345678901234567891e{j}"));
@@ -40,4 +48,46 @@ fn number_edges() {
         bytes("d",s.as_bytes());
     }
     end();
+}
+
+// Ties where Display rounds up and JSON rounds to even, in both
+// directions. Include the exact-length and one-short writes.
+fn audit_numbers() {
+    for (i,x) in [0.0f64, -0.0, 1125899906842624.25,1125899906842624.75,
+                  1125899906842625.25,1125899906842625.75].into_iter().enumerate() {
+        start(400+i);
+        println!("\tvar buf: FixedArray[u8, 64]=fixed_new()");
+        for json in [false,true] {
+            let want=if json {serde_json::to_string(&x).unwrap()} else {x.to_string()};
+            let n=want.len();
+            for len in [n-1,n,n+1] {
+                println!("\tif base_display(bits: {}, single: false, json: {json}, edit dst: buf.as_mut_slice().take_mut({len}))!={}: return false",
+                         x.to_bits(), if len<n {-1} else {n as i64});
+                if len>=n { bytes("buf",want.as_bytes()); }
+            }
+        }
+        let y=[0,1,-1,10,i64::MAX,i64::MIN][i];
+        let want=y.to_string();
+        let n=want.len();
+        for len in [n-1,n,n+1] {
+            println!("\tif base_digits(bits: {}, is_signed: true, edit dst: buf.as_mut_slice().take_mut({len}))!={}: return false",
+                     y as u64, if len<n {-1} else {n as i64});
+            if len>=n { bytes("buf",want.as_bytes()); }
+        }
+        end();
+    }
+    // Sample random binary32 round trips on each target.
+    let mut word=29474653;
+    for i in 0..10 {
+        start(410+i);
+        println!("\tvar v: FixedArray[u64, 1]=fixed_new()");
+        for _ in 0..10 {
+            word=seed(word);
+            let x=f32::from_bits(word as u32);
+            if !x.is_finite() { continue; }
+            let s=x.to_string();
+            println!("\tif base_float(s: {}, single: true, edit dst: v.as_mut_slice())!=0 or v[0]!={}: return false",lit(s.as_bytes()),x.to_bits());
+        }
+        end();
+    }
 }

@@ -82,3 +82,65 @@ impl Delivery{
         assert_ne!(n,0);
         bytes.truncate(n as usize);
         Ok(String::from_utf8(bytes).unwrap())'''))
+    s=body(read("store"),"    fn accept_staging_trust(",'''
+        let mut guard=None;
+        let mut boot=None;
+        let mut same=false;
+        let mut op=0;
+        let mut error=None;
+        loop {
+            op=delivery_k::store::del_commit_trust(op,error.is_some(),same).unwrap();
+            match op{
+                5=>return Ok(()),6=>return Err(Error::StaleTrust),7=>return Err(error.unwrap()),_=>{}
+            }
+            error=(||->Result<()>{
+                match op{
+                    1=>guard=Some(self.transaction()?),
+                    2=>boot=Some(self.boot_record()?),
+                    3=>same=self.read_trust(boot.as_ref().unwrap())?==*before,
+                    4=>self.accept_trust(boot.as_mut().unwrap(),before,next)?,
+                    _=>unreachable!()
+                }
+                Ok(())
+            })().err();
+        }''')
+    s=body(s,"    fn read_stage_for(",'''
+        let stage=self.read_stage_file()?;
+        let epoch=stage.as_ref().map_or(0,|(s,_)|s.epoch);
+        Ok(if delivery_k::store::del_stage_visible(stage.is_some(),epoch,boot.installed_stage).unwrap(){stage}else{None})''')
+    s=body(s,"    fn blob_present(",'''
+        let mut file=None;
+        let mut op=0;
+        let mut status=0;
+        let mut error=None;
+        loop{
+            op=delivery_k::store::del_presence(op,status).unwrap();
+            match op{
+                1=>match open_blob(&self.root,blob.sha256){
+                    Ok(f)=>{file=f;status=file.is_none() as u32;}
+                    Err(e)=>{error=Some(e);status=2;}
+                },
+                2=>match verify_blob(file.take().unwrap(),blob){
+                    Ok(())=>status=0,
+                    Err(Error::BlobDigest|Error::BlobLength)=>status=1,
+                    Err(e)=>{error=Some(e);status=2;}
+                },
+                3=>return Ok(true),4=>return Ok(false),5=>return Err(error.unwrap()),
+                _=>unreachable!()
+            }
+        }''')
+    s=body(s,"    pub(crate) fn launch_selection(",'''
+        let embedded=matches!(binary,BinarySelection::EmbeddedOnly);
+        if delivery_k::record::del_record_selection(boot.active.is_some(),embedded).unwrap(){
+            ActiveRelease::Staged(boot.active.unwrap().id)
+        }else{ActiveRelease::Embedded}''')
+    for sig,kind in [("    fn manifest_in(","false"),("    fn compatibility_receipt(","true")]:
+        a=s.index(".map_err(|error| match error {",s.index(sig))
+        b=s.index("})?;",a)
+        s=s[:a]+""".map_err(|error|{
+            let code=match &error{Error::BlobLength=>1,Error::BlobDigest=>2,_=>3};
+            match delivery_k::store::del_receipt_error("""+kind+""",code).unwrap(){
+                1=>Error::ManifestLength,2=>Error::ManifestDigest,4=>Error::CompatibilityReceipt,_=>error
+            }
+        """+s[b:]
+    write("store",s)

@@ -8,7 +8,7 @@ fn lb_band_project(ox, oy, top, bottom, width: i32, direction: u32, low, high: i
 	facets no_gc
 	certify no_alloc
 	if lu_add(a: oy,b: top)>=lu_add(a: oy,b: bottom):
-		return lb_band_pack(left: 0,right: width)
+		return lb_band_pack(LbBandEdges(left: 0,right: width))
 	let edges=LbBandEdges(left: low,right: high)
 	var left=lu_sub(a: edges.left,b: ox)
 	if left<0: left=0
@@ -17,4 +17,4 @@ fn lb_band_project(ox, oy, top, bottom, width: i32, direction: u32, low, high: i
 	if width==0:
 		if direction==0: right=left
 		else: left=right
-	return lb_band_pack(left:,right:)
+	return lb_band_pack(LbBandEdges(left:,right:))
