@@ -84,7 +84,8 @@ pub fn ga_declare(edit row: Slice[u64], tick: u64, tag: u32, owner, id: u64, pos
 
 @export_abi
 pub fn ga_delivery(variant: u32, tick, kind, placed, source, ordinal: u64, src: Slice[u8], edit row: Slice[u64]) -> u32:
-	if variant==0 or kind!=gd_fnv1a(b"exact.audio.play"): return 0
+	let cue=gc_cue_kind_named(b"exact.audio.play")
+	if variant==0 or kind!=cue.id: return 0
 	var r=gd_reader()
 	row[0]=tick
 	row[1]=0

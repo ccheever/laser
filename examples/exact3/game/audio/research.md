@@ -160,3 +160,22 @@ The final run passed 25 bounded cases on all three arms and in Node.
 All 51 single edits returned false on all three arms. The fixed streams
 produced `747643874a81c314` and `686a4f375328f7fb` in the Rust reference,
 the native adapter, the native K exports and the Wasm K exports.
+
+## Follow-up audit
+
+Merged a4758abd. Checked the joined library and vectors for unresolved
+calls against the compiler builtins and the fixed cast and slice method
+set. No unknown calls, duplicate names, dynamic eq_at, signed i64 slices
+or arena parameters were present. Float expressions using literals are
+binary64 expressions or deliberate casts to binary32. The three f32
+constants in math are locally bound before arithmetic. Added the precision
+regression, a joined declaration and call check and an assertion on
+Wasm memory size. The largest fixed payload is 768,000 bytes. Both
+build paths now pass -z and stack-size as separate linker arguments.
+
+Adopted the new core motion sampler for track interpolation. Only the
+math expansion for the non-track functions remains local. The join
+selects the float sampler, leaving its unused colour and WGSL functions
+out. The delivery name and pose helpers and core types are copied
+unchanged. Base text, fields and number now use snapshot 003. Updated
+data text and codec use the same number helpers.

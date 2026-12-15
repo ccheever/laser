@@ -84,7 +84,7 @@ fn more() {
     start("domains");
     println!("\tlet d=ga_div32(hi: 2147483647, lo: 4294967295, divisor: 0)\n\tlet c=ga_ceil64(hi: 2147483647, lo: 4294967295, d: 0)");
     println!("\tif d.valid!=0 or c.valid!=0: return false\n\tif ga_slot(2147483647)!=GD_NONE or ga_bus(2147483647)!=GD_NONE: return false");
-    println!("\tif gm_exact_track_past(tick_lo: 0, tick_hi: 1, start_lo: 2, start_hi: 16): return false\n\treturn gm_exact_colour_channel(a: 2, b: 16, w: 2147483647)==GD_NONE");
+    println!("\tif ga_track_past(tick_lo: 0, tick_hi: 1, start_lo: 2, start_hi: 16): return false\n\treturn gm_exact_colour_channel(a: 2, b: 16, w: 2147483647)==GD_NONE");
     start("math");
     for (i, (n, d)) in [
         (u128::MAX, u64::MAX),
