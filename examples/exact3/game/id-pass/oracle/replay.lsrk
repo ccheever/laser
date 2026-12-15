@@ -52,3 +52,31 @@ fn idp_fixture(data: Slice[u8], side, items, expected: u32) -> bool:
 	for i in 0..<n:
 		hash=(hash*%16777619)^(pixels.read_u32_le(i*4)&0xffffff)
 	return hash==expected
+
+fn idp_frame_order(draws: u32, expected: Slice[u8]) -> bool:
+	var tags: FixedArray[u8, 32]=fixed_new()
+	let n=idp_build_id_readback_frame(draws:, edit tags: tags.as_mut_slice())
+	if n!=expected.len: return false
+	for i in 0..<n:
+		if tags.at(i)!=expected.at(i): return false
+	return true
+
+fn idp_frame_vector(masked, baked: bool, commands, bytes, header: u32) -> bool:
+	var ops: FixedArray[u8, 64]=fixed_new()
+	var handles: FixedArray[u32, 11]=fixed_new()
+	var dst: FixedArray[u8, 2048]=fixed_new()
+	let s=idp_frame_begin(base: 0, baked: false, supplied: baked, edit ops: ops.as_mut_slice(), edit handles: handles.as_mut_slice())
+	let d=idp_draw(first: s.next, vertices: 4, indices: 6, masked:)
+	var mask: u32=0
+	if masked: mask=4
+	let r=idp_prepare(state: s, d:, mask_bytes: mask, edit ops: ops.as_mut_slice())
+	let f=idp_finish(state: r, edit ops: ops.as_mut_slice())
+	let n=idp_header(edit dst: dst.as_mut_slice(), supplied: baked)
+	var digest: u32=0
+	for i in 0..<n:
+		digest=(digest*%16777619)^as_u32(dst.at(i))
+	return f.status==0 and f.commands==commands and f.offset==bytes and digest==header
+
+fn idp_size_case(w, h: u32, stride, size: u64) -> u32:
+	let s=idp_size(width: w, height: h, stride:, actual: size, limit: 18446744073709551615, padded: true)
+	return s.status

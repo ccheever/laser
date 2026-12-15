@@ -4,3 +4,6 @@ base<ranges.at	base<=ranges.at
 bins.at(at+1)+1	bins.at(at+1)+2
 z>=depth.at(at)	z<=depth.at(at)
 <mask.cutoff	>mask.cutoff
+tags[draws+4]=5	tags[draws+4]=4
+s.offset=15	s.offset=16
+if stride<row	if stride<=row

@@ -17,12 +17,12 @@ patch('encoding.rs',{
 for module,end in [('table','#[derive(Clone, Debug)]\nstruct Range'),('buffer','impl IdBuffer {')]:
     path=module+'.rs'
     prefix=(base/'src'/path).read_text().split(end)[0]
+    prefix=prefix.replace('use exact_game_data::KeyMap;', '').replace('use exact_game_data::{shared_sort_by, OrderedMap};','').replace('decode_id, IdError','IdError').replace('IdError, MAX_OBJECT_ID','IdError')
     (target/'src'/path).write_text(prefix+Path('oracle/adapter',path).read_text())
 geometry=(base/'src/geometry.rs').read_text()
 geometry=geometry[:geometry.index('    let mut target_pixels')]+'''    frontmost.masked(table,target,&target_mask)
 }
 '''
-(target/'src/geometry.rs').write_text(geometry)
 geometry=geometry[:geometry.index('impl IdAlphaMask')]+geometry[geometry.index('/// One indexed mesh'):]
 geometry=geometry[:geometry.index('impl IdScene')]+'''
 fn arguments(item:&IdDrawItem)->(Vec<f32>,laser_k::IdpMask,&[u8]){
@@ -56,12 +56,6 @@ impl IdScene {
     }
 }
 '''+geometry[geometry.index('/// Portable WGSL'):]
-geometry=geometry[:geometry.index('        let rgba = encode_id')]+'''        let mut words=[0u32;24];
-        let matrix=item.mvp.as_flattened().iter().map(|x|x.to_bits()).collect::<Vec<_>>();
-        let cutoff=item.alpha_mask.as_ref().map_or(0,|m|m.cutoff as u32);
-        laser_k::idp_uniform(&matrix,item.id,cutoff,&mut words).unwrap();
-        let uniform_bytes:Vec<u8>=words.into_iter().flat_map(u32::to_le_bytes).collect();
-'''+geometry[geometry.index('        let ub = Handle'):]
 geometry=geometry[:geometry.index('fn transform_point')]+'''
 fn rasterize_items(width:u32,height:u32,items:&[&IdDrawItem],_:bool)->Result<IdBuffer,IdError>{
     let n=(width as usize).checked_mul(height as usize).ok_or(IdError::InvalidDimensions{width,height})?;
@@ -74,6 +68,7 @@ fn rasterize_items(width:u32,height:u32,items:&[&IdDrawItem],_:bool)->Result<IdB
     IdBuffer::from_rgba8(width,height,rgba)
 }
 '''+geometry[geometry.index('pub fn rasterize_geometry_id'): ]
+geometry=geometry.replace('use exact_game_core::Owner;', '').replace('use exact_game_data::{shared_sort_by, OrderedMap};','').replace('decode_id, encode_id, IdError','IdError')
 (target/'src/geometry.rs').write_text(geometry)
 gpu=(base/'src/gpu_frame.rs').read_text()
 gpu=gpu[:gpu.index('    let mut commands')]+'''    let mut tags=vec![0;5+draw_commands.len()];
@@ -93,3 +88,40 @@ gpu=gpu[:gpu.index('    let mut commands')]+'''    let mut tags=vec![0;5+draw_co
 }
 '''
 (target/'src/gpu_frame.rs').write_text(gpu)
+# Retain the upstream typed descriptors at the device boundary, each as
+# one match arm. K selects every arm, handle, buffer size and byte range.
+original=(base/'src/geometry.rs').read_text()
+def command(text,offset):
+    a=text.index('commands.push(',offset)+len('commands.push(')
+    b=a
+    depth=1
+    while depth:
+        depth+=(text[b]=='(')-(text[b]==')')
+        b+=1
+    return text[a:b-1],b
+arms=[]
+for names,start in [(range(1,9),'let size = Size'),(range(10,13),'commands.push(Command::CreateBindGroupLayout'),(range(23,27),'commands.push(Command::BeginRenderPass'),(range(31,33),'commands.push(Command::EndRenderPass')]:
+    pos=original.index(start)
+    for tag in names:
+        expr,pos=command(original,pos)
+        if tag==23:expr='{slot=0;'+expr.replace('reads: read_textures','reads: std::mem::take(&mut read_textures)')+'}'
+        arms.append(f'{tag}=>{expr},')
+frame=Path('oracle/adapter/frame.rs').read_text().replace('STATIC_COMMANDS','\n'.join(arms))
+geometry=replace(geometry,'pub fn build_geometry_id_frame_with_shader(',frame)
+geometry=replace(geometry,'pub fn geometry_id_selection(','''
+    let mut name=[0;16];
+    let mut words=vec![0;3];
+    let n=laser_k::idp_geometry_id_selection(&mut name,&mut words).unwrap();
+    Selection{name:std::str::from_utf8(&name[..n as usize]).unwrap().into(),words}
+''')
+geometry=replace(geometry,'pub fn geometry_id_vertex_layouts(','''
+    let mut layout=[0;7];
+    let n=laser_k::idp_geometry_id_vertex_layouts(&mut layout).unwrap();
+    let attributes=layout[1..].chunks_exact(3).take(n as usize).map(|a|VertexAttribute{
+        format:match a[0]{3=>VertexFormat::Float32x3,2=>VertexFormat::Float32x2,_=>unreachable!()},
+        offset:a[1].into(),location:a[2]}).collect();
+    vec![vec![VertexLayout{stride:layout[0].into(),step:VertexStep::Vertex,attributes}]]
+''')
+geometry=geometry[:geometry.index('fn push_bytes')]+geometry[geometry.index('/// Deterministic'): ]
+geometry=geometry.replace('use exact_game_core::Owner;', '').replace('use exact_game_data::{shared_sort_by, OrderedMap};','').replace('decode_id, encode_id, IdError','IdError')
+(target/'src/geometry.rs').write_text(geometry)

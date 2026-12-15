@@ -17,7 +17,7 @@ fn decode(p:u32)->u64 {
     }
 }
 fn main(){
-    more();
+    more();frame_vectors();
     let mut seed=71u32;
     for x in [0,1,2,10,11,12,255,256,65535,MAX_OBJECT_ID,MAX_OBJECT_ID+1,0xff000000,0x80000001,u32::MAX]
         .into_iter().chain((0..16).map(|_|{seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);seed})) {
@@ -74,4 +74,38 @@ fn more(){
     let raw:String=rgba.iter().map(|x|format!("\\x{x:02x}")).collect();
     let c=b.coverage(&t).unwrap();
     println!("idp_counts(data: b\"{raw}\", first: {}, second: {}, right: {})",c[0].1.visible_pixels,c[1].1.visible_pixels,c[0].1.bounds[2]);
+}
+fn frame_vectors(){
+    use exact_gpu_device::{Command,Handle};
+    for n in [0,1,2,9] {
+        let f=build_id_readback_frame(IdTargetSpec{width:4,height:4,texture:Handle::new(0,1),view:Handle::new(0,1),readback_id:77},
+            (0..n).map(|_|Command::EndRenderPass).collect(),vec![]);
+        let mut tags=String::new();
+        for (j,c) in f.commands.iter().enumerate(){
+            let tag=match c {Command::CreateTexture(..)=>0,Command::CreateTextureView(..)=>1,
+                Command::BeginRenderPass(..)=>2,Command::EndRenderPass if j<n+3=>3,
+                Command::EndRenderPass=>4,Command::ReadTexture{..}=>5,_=>unreachable!()};
+            tags.push_str(&format!("\\x{tag:02x}"));
+        }
+        println!("idp_frame_order(draws: {n}, expected: b\"{tags}\")");
+    }
+    let (v,i)=quad(-1.0,-1.0,1.0,1.0,0.9);
+    for masked in [false,true] {
+        let item=IdDrawItem{id:7,mvp:IDENTITY,vertices:v.clone(),indices:i.clone(),
+            alpha_mask:masked.then(||IdAlphaMask{width:2,height:2,alpha:vec![0,255,255,255],cutoff:128})};
+        let scene=IdScene{width:16,height:16,items:vec![item]};
+        for baked in [false,true]{
+            let frame=build_geometry_id_frame_with_shader(&scene,0,1,99,baked.then_some(exact_gpu_device::ShaderKey([0x42;32]))).unwrap();
+            let end=frame.bytes.len()-96-80-24-if masked{4}else{0};
+            let h=frame.bytes[..end].iter().fold(0u32,|h,b|h.wrapping_mul(16777619)^u32::from(*b));
+            println!("idp_frame_vector(masked: {masked}, baked: {baked}, commands: {}, bytes: {}, header: {h})",frame.commands.len(),frame.bytes.len());
+        }
+    }
+    for (w,h,stride,size) in [(1,1,4,4),(2,2,12,24),(0,4,5,10),(2,2,7,32),(4,3,16,47),(1,2,usize::MAX,0)] {
+        let code=match IdBuffer::from_strided(w,h,stride,&vec![0;size]){
+            Ok(_)=>0,Err(IdError::InvalidDimensions{..})=>1,Err(IdError::StrideTooSmall{..})=>2,
+            Err(IdError::ByteLengthMismatch{..})=>3,_=>unreachable!()
+        };
+        println!("idp_size_case(w: {w}, h: {h}, stride: {stride}, size: {size})=={code}");
+    }
 }
