@@ -49,10 +49,11 @@ def fixtures(root):
     # The refreshed lead prelude supplies both exports. Older integrations
     # (including the audit checkout) still need them from the same snapshot.
     prelude = join(core,root)
-    for source, name, end in [(number,'digits','fn base_render('),(text,'scalar','\n\n')]:
+    for source, name, end in [(number,'digits','fn base_upper('),(text,'scalar','\n\n')]:
         start = '@export_abi\npub fn base_'+name+'('
         if 'fn base_'+name+'(' not in prelude:
             private += source[source.index(start):].split(end,1)[0].rstrip()+'\n'
+    private += number[number.index('fn base_upper('):number.index('fn base_render(')]
     private += 'record GDSeq:'+ (vendor/'types.lsrk').read_text().split('record GDSeq:')[1].split('record GDHint:')[0]
     private += ''.join((vendor/(name+'.lsrk')).read_text()+'\n' for name in ['wire','fixed','slots','escape','view'])
     private += (pinned/'description.lsrk').read_text()
