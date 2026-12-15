@@ -154,6 +154,18 @@ fn test_sh_gap_reservation() -> bool:
 	return sh_gaps(width: 1,n: 0,edit spans: w.as_mut_slice())==1 and w[0]==1
 
 @export_abi
+fn test_sh_crossing_upper_endpoint() -> bool:
+	facets no_gc, fuel
+	let e=ShEdge(x: 5.0,y: 0.0,dx: 0.0,dy: 10.0,winding: 1)
+	// The lines meet at y=3.75, 5, 6.25. Only the first splits the slab.
+	let inside=ShEdge(x: 8.0,y: 0.0,dx: -4.0,dy: 5.0,winding: 1)
+	let endpoint=ShEdge(x: 9.0,y: 0.0,dx: -4.0,dy: 5.0,winding: 1)
+	let outside=ShEdge(x: 10.0,y: 0.0,dx: -4.0,dy: 5.0,winding: 1)
+	if sh_crossing(e:,f: inside)!=3.75: return false
+	if sh_crossing(e:,f: endpoint)!=e.y: return false
+	return sh_crossing(e:,f: outside)==e.y
+
+@export_abi
 fn test_sh_vertex_and_crossing_bounds() -> bool:
 	facets no_gc, fuel
 	let a=ShEdge(x: 5.0,y: 0.0,dx: 0.0,dy: 10.0,winding: 1)
