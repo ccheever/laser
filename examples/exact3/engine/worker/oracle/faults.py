@@ -45,4 +45,18 @@ def audit(work, laser, run):
             assert any('appkit_tests_scroll_coalesce_keeps_a_different_batch' in t for t in failed)
         results[name]=failed
         print(name,failed[:3],flush=True)
-    return results
+    guards={}
+    for name,expr,replacement,test in [
+        ('startup','not ew_capacity(x[1])','false','test_ew_loan_refusal'),
+        ('wrapped','s[EW_ACTIVE]==0','false','test_ew_motion_watermark_edges'),
+        ('extra_loan','op<=19 or op==30','true','test_ew_abi_bounds'),
+    ]:
+        before='if '+expr+':'
+        assert source.count(before)==1, (name,before)
+        mutant=work/(name+'.lsrk')
+        mutant.write_text(source.replace(before,'if '+replacement+':')+program[len(source):])
+        output=run(laser,'test',mutant,'--target=native64',fault='mutation')
+        assert 'FAIL '+test+':' in output
+        guards[name]=test
+        print(name,test,flush=True)
+    return results,guards

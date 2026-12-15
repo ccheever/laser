@@ -34,7 +34,7 @@ def run(*args, cwd=None, fault=False):
     commands.append(shown)
     print(shown,flush=True)
     p = subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE,
-                       stderr=subprocess.PIPE, text=True, timeout=900)
+                       stderr=subprocess.PIPE, text=True, timeout=10800 if cmd[0]=='kmutate' else 900)
     if p.returncode and not fault:
         print(p.stderr)
     if fault=='mutation':
@@ -55,21 +55,22 @@ def run(*args, cwd=None, fault=False):
 def mutations():
     result={}
     all_rows=[]
-    for stem in ('capacity','state','mailbox'):
-        # The first seed exhausts capacity. The second state sample
-        # exercises clearing motion metadata when a batch reuses a row.
-        for seed in ([1] if stem=='capacity' else [1,2,3]):
-            key=f'{stem}-{seed}'
-            dst=work/(key+'.tsv')
-            report=run('kmutate',stem+'.lsrk','--root','.','--run','./check.sh replay',
-                       '--jobs','2','--max','40','--seed',seed,'--out',dst)
-            print(report,flush=True)
-            possible=int(re.search(r'(\d+) possible faults',report)[1])
-            with dst.open() as f:
-                rows=list(csv.DictReader(f,delimiter='\t'))
-            assert rows
-            all_rows.extend(dict(seed=seed,**r) for r in rows)
-            result[key]=dict(possible=possible,seeded=len(rows),refused=sum(r['result']=='refused' for r in rows))
+    # kmutate puts conditions before arithmetic and constants. These
+    # budgets cover all conditions in this revision with a single shuffle.
+    for stem,limit in [('capacity',40),('state',175),('mailbox',221)]:
+        dst=work/(stem+'-1.tsv')
+        report=run('kmutate',stem+'.lsrk','--root','.','--run','./check.sh replay',
+                   '--jobs','2','--max',limit,'--seed',1,'--out',dst)
+        print(report,flush=True)
+        possible=int(re.search(r'(\d+) possible faults',report)[1])
+        with dst.open() as f:
+            rows=list(csv.DictReader(f,delimiter='\t'))
+        assert len(rows)==min(possible,limit)
+        all_rows.extend(dict(seed=1,**r) for r in rows)
+        result[stem+'-1']=dict(possible=possible,seeded=len(rows),
+            conditions=sum(r['class']=='1' for r in rows),
+            invalid_ranges=sum('..<' in r['source'] and r['was']=='<' and r['became']=='<=' for r in rows),
+            refused=sum(r['result']=='refused' for r in rows))
     with (work/'mutations.tsv').open('w',newline='') as f:
         writer=csv.DictWriter(f,fieldnames=all_rows[0],delimiter='\t',lineterminator='\n')
         writer.writeheader()
@@ -119,7 +120,7 @@ def main():
     assert all(result[k]==v for k,v in stock.items())
     evidence['rung3']=dict(stock=stock,adapter=result,dependent='exact-apple-inputs')
     mutation_start=len(commands)
-    diff['review_faults']=faults.audit(work,laser,run)
+    diff['review_faults'],diff['guard_faults']=faults.audit(work,laser,run)
     diff['mutation_oracle']='short three-arm tests followed by every saved native trace on success'
     diff['mutations']=mutations()
     evidence['identity_commands']=commands[2:4]
