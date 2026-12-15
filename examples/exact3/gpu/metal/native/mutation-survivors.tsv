@@ -1,0 +1,3 @@
+file	line	was	became	reason
+native_errors.lsrk	33	request==8 or request==9	true	Only requests 6 and 7 also reach this point. Both reach it only with answer zero after their earlier returns. Neither nested condition then holds, so both versions pop the frame.
+native_host.lsrk	19	2	1	With count one the only possible candidate length is zero. A nonzero last byte rejects it and a trailing NUL returns the same invalid zero result. No byte outside the loan is read.

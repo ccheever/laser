@@ -12,10 +12,10 @@ def capture(run, s, rust, opts):
     with (src/'lib.rs').open('a') as f:
         f.write('\n'+Path('oracle/gaps.rs').read_text())
     run(2, 'rustc', *opts, src/'lib.rs', '-o', s/'gap_oracle', cwd=rust)
-    run(2, s/'gap_oracle', s/'gaps.bin')
+    wide = int(run(2, s/'gap_oracle', s/'gaps.bin'))
     data = (s/'gaps.bin').read_bytes()
-    assert len(data) == 8*345*41*24
-    return data
+    assert data and len(data) % 24 == 0 and wide
+    return data, wide
 
 
 def groups(data):
@@ -29,7 +29,7 @@ def groups(data):
 
 
 def gap_test(run, s, rust, opts, laser, body):
-    data = capture(run, s, rust, opts)
+    data, wide = capture(run, s, rust, opts)
     assert data == lzma.open('oracle/gaps.xz').read()
     (s/'gaps.lsrk').write_text(body+'\n'+groups(data))
-    return run(2, laser, 'test', 'gaps.lsrk', '--json')
+    return run(2, laser, 'test', 'gaps.lsrk', '--json'), len(data)//24, wide

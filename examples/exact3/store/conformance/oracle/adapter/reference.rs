@@ -43,9 +43,14 @@ impl Directory {
         }
     }
 }
-fn pack(packet: &mut Vec<u8>, bytes: &[u8]) {
-    packet.extend((bytes.len() as u32).to_le_bytes());
+fn pack(packet: &mut Vec<u8>, bytes: &[u8]) -> Result<(), Refusal> {
+    let n = u32::try_from(bytes.len()).map_err(|_| Refusal::BatchOutOfBounds)?;
+    if packet.len() as u64 + 4 + u64::from(n) > u64::from(u32::MAX) {
+        return Err(Refusal::BatchOutOfBounds);
+    }
+    packet.extend(n.to_le_bytes());
     packet.extend(bytes);
+    Ok(())
 }
 impl Handle<'_> {
     pub fn submit(&mut self, ops: &[Operation]) -> Result<(), Refusal> {
@@ -53,11 +58,11 @@ impl Handle<'_> {
         for op in ops {
             match op {
                 Operation::Put(k, v) => {
-                    pack(&mut packet, k);
-                    pack(&mut packet, v);
+                    pack(&mut packet, k)?;
+                    pack(&mut packet, v)?;
                 }
                 Operation::Delete(k) => {
-                    pack(&mut packet, k);
+                    pack(&mut packet, k)?;
                     packet.extend(u32::MAX.to_le_bytes());
                 }
             }
@@ -65,6 +70,7 @@ impl Handle<'_> {
         self.send(&packet)
     }
     fn send(&mut self, packet: &[u8]) -> Result<(), Refusal> {
+        u32::try_from(packet.len()).map_err(|_| Refusal::BatchOutOfBounds)?;
         let mut d = [0; 2];
         let r = self.0;
         match sc_k::sc_commit(
@@ -134,7 +140,7 @@ impl Store for Handle<'_> {
             hi,
             a,
             b,
-            range.limit.min(u32::MAX as usize) as u32,
+            u32::try_from(range.limit.min(offsets.len() / 3)).unwrap(),
             range.reverse,
             &mut offsets,
         )
@@ -155,9 +161,9 @@ impl Store for Handle<'_> {
     fn commit(&mut self, batch: &Batch, _: Durability) -> Result<(), Refusal> {
         let mut packet = Vec::new();
         for (k, v) in batch.entries() {
-            pack(&mut packet, k);
+            pack(&mut packet, k)?;
             match v {
-                Some(b) => pack(&mut packet, b),
+                Some(b) => pack(&mut packet, b)?,
                 None => packet.extend(u32::MAX.to_le_bytes()),
             }
         }

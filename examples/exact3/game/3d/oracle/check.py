@@ -22,6 +22,8 @@ src = tree/'game/3d/src'
 info = dict(compiler=os.environ.get('K_PIN') or os.environ['LASER_PIN'],
             exact3=os.environ['EXACT3_PIN'], host=platform.platform(), commands=[], rungs={})
 print(work, flush=True)
+from snapshots import compare
+info["base_snapshots"]=compare()
 
 def run(*args, cwd=work, refuse=False, binary=False, merged=False):
     cmd = list(map(str,args))
@@ -49,6 +51,8 @@ def harvest():
     for name in ['exact_game_3d','exact_game_core']:
         flags.extend(['--extern',name+'='+libs[name]])
     if focus in (None,'clusters'):
+        flags.extend(['--extern','exact_gpu_device='+libs['exact_gpu_device']])
+        flags.extend(['--extern','exact_game_asset='+libs['exact_game_asset']])
         flags.extend(['--extern','exact_game_render_core='+libs['exact_game_render_core']])
     if focus:
         driver.harvest(run,work,src,flags,mode=='harvest')
@@ -101,7 +105,7 @@ def literal(name,data):
     return 'const '+name+': Slice[u8]=b"'+''.join('\\x%02x'%b for b in data)+'"\n'
 
 def join():
-    util=Path('vendor/base/005/text.lsrk').read_text()
+    util=Path('vendor/base/006/text.lsrk').read_text()
     # Lift only the two UTF-8 functions, with their original bodies.
     util=util[util.index('pub fn base_scalar'):util.index('// Case data')].replace('@export_abi\n','')
     digest=Path('vendor/game/data/digest.lsrk').read_text()
@@ -191,12 +195,16 @@ def replay(code,tests):
         ('if n>dst.len: return 0\n\tvar w','if n>=dst.len: return 0\n\tvar w'),
     ]
     if focus: edits=driver.mutations
-    for i,(old,new) in enumerate(edits):
-        assert code.count(old)==1,(old,code.count(old))
-        (work/'bad.lsrk').write_text(code.replace(old,new)+'\n'+tests)
-        bad=run(laser,'test','bad.lsrk','--json',refuse=True)
-        info['commands'][-1]['mutation']=[old,new]
-        assert json.loads(bad)['failed']>0, bad
+    if os.environ.get('G3_BATCHED_FAULTS')=='1':
+        from faults import exercise as faults
+        faults(run,info,work,laser,code,tests,edits,r)
+    else:
+        for i,(old,new) in enumerate(edits):
+            assert code.count(old)==1,(old,code.count(old))
+            (work/'bad.lsrk').write_text(code.replace(old,new)+'\n'+tests)
+            bad=run(laser,'test','bad.lsrk','--json',refuse=True)
+            info['commands'][-1]['mutation']=[old,new]
+            assert json.loads(bad)['failed']>0, bad
     info['rungs'][2]=dict(test=r,mutations_refused=len(edits))
 
 if mode not in ('build','replay','check','harvest','integrate','bench'):
@@ -220,6 +228,8 @@ if mode=='bench':
     from bench import measure
     if focus=='sun':
         measure(run,work,driver.base,src,harvest(),'three high-quality shifted cascades')
+    elif focus=='clusters':
+        measure(run,work,driver.base,src,harvest(),'144384 point and spot illuminance samples')
     else:
         measure(run,work,oracle,src)
     sys.exit()

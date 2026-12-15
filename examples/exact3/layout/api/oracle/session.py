@@ -16,7 +16,7 @@ def private_names():
         mismatch cancel install cancel_during_diff empty_refusal projection style
         intrinsic intrinsic_escalate commit_snapshot rollback_snapshot
         batch_capacity install_mixed compact_journal work_identity work_bookmark
-        work_no_keep work_child work_refusal overlay_swap overlay_limits
+        work_no_keep work_child work_refusal overlay_swap overlay_limits wide_range index_retry
         invalid_batch tree_restore tree_discard commit_root multiple_roots
         rollback_root cancel_root shape_reply shape_queue shape_epoch shape_retirement shape_late
         """.split()
@@ -68,24 +68,30 @@ SEEDS=[
     ("absent fragment","if p==0: return false\n\t\t\tlet count=la_session_count","if false: return false\n\t\t\tlet count=la_session_count"),
     ("root installation","q.root or q.action!=LA_TXN_INSTALL or q.answered!=q.questions: return false\n\tvar draft: FixedArray[u64, 74]","(q.root and q.action!=LA_TXN_INSTALL) or q.answered!=q.questions: return false\n\tvar draft: FixedArray[u64, 74]"),
     ("unfinished installation","q.root or q.action!=LA_TXN_INSTALL or q.answered!=q.questions: return false\n\tvar draft: FixedArray[u64, 74]","q.root or (q.action!=LA_TXN_INSTALL and q.answered!=q.questions): return false\n\tvar draft: FixedArray[u64, 74]"),
-    ("overlay key extent","used>keys.len or used>data.len/4 or values.len>0xffffffff-start","used>=keys.len or used>data.len/4 or values.len>0xffffffff-start"),
-    ("overlay data extent","used>keys.len or used>data.len/4 or values.len>0xffffffff-start","used>keys.len or used>=data.len/4 or values.len>0xffffffff-start"),
-    ("overlay end","used>keys.len or used>data.len/4 or values.len>0xffffffff-start","used>keys.len or used>data.len/4 or values.len>=0xffffffff-start"),
-    ("overlay key check","used>keys.len or used>data.len/4 or values.len>0xffffffff-start","used>keys.len and used>data.len/4 or values.len>0xffffffff-start"),
-    ("overlay data check","used>keys.len or used>data.len/4 or values.len>0xffffffff-start","used>keys.len or used>data.len/4 and values.len>0xffffffff-start"),
+    ("overlay key extent","return keys[2]<=as_u64(keys.len)","return keys[2]<as_u64(keys.len)"),
+    ("overlay data extent","used>data.len/6: return LA_OBS_NONE","used>=data.len/6: return LA_OBS_NONE"),
+    ("overlay end","values.len>0xffffffff-start","values.len>=0xffffffff-start"),
+    ("overlay key check","return keys[2]<=as_u64(keys.len)","return true"),
+    ("overlay data check","used>data.len/6: return LA_OBS_NONE","false: return LA_OBS_NONE"),
+    ("overlay moved leaf","key: moved, value: as_u64(index)+1","key: moved, value: as_u64(index)+2"),
+    ("overlay moving stale row","if index!=last and la_obs_find(t: keys, key: moved)!=as_u64(used):","if false:"),
+    ("overlay dirty width","data[at]=range[0]","data[at]=as_u64(as_u32(range[0]))"),
+    ("overlay upper width","data[at+1]=range[1]","data[at+1]=as_u64(as_u32(range[1]))"),
+    ("overlay child width","edit t: values, key: child, value: 1","edit t: values, key: as_u64(as_u32(child)), value: 1"),
+    ("overlay first insert","if la_obs_put(edit t: keys, key:, value: as_u64(used)+1)!=1:","if la_obs_put(edit t: keys, key:, value: as_u64(used)+1)==1:"),
     ("implicit keep","if keep:\n\t\t\teffects.bookmark","if layout:\n\t\t\teffects.bookmark"),
     ("foreign overlay","if n!=0 and start!=mark.overlays.start","if false"),
-    ("overlay size","data[index*4+3]=as_u64(start)|(as_u64(count)<<32)","data[index*4+3]=as_u64(start)|(as_u64(n)<<32)"),
-    ("overlay swap","if index!=used: data[index*4+i]=data[used*4+i]","if false: data[index*4+i]=data[used*4+i]"),
-    ("retired owner","used>data.len/4 or retired.overlays.count!=0","used>data.len/4"),
+    ("overlay size","data[index*6+5]=as_u64(start)|(count<<32)","data[index*6+5]=as_u64(start)|(as_u64(n)<<32)"),
+    ("overlay swap","if index!=used: data[index*6+i]=data[used*6+i]","if false: data[index*6+i]=data[used*6+i]"),
+    ("retired owner","if retired.overlays.count!=0: return false","if false: return false"),
     ("work session","a.session!=b.session or a.generation!=b.generation","a.generation!=b.generation"),
     ("work generation","a.generation!=b.generation or a.job!=b.job","a.job!=b.job"),
     ("work sequence","sequence=sequence+1\n\tt.sequence=sequence","sequence=sequence\n\tt.sequence=sequence"),
     ("work node","t.node==la_tree_pack(frame.node)","true"),
     ("saved credit","if immediate or action==LA_TXN_ENTER_FRAME: t.credit=0","if immediate: t.credit=0"),
     ("default frame cost","if t.action==LA_TXN_STEP_FRAME and cost==0: cost=1","if false: cost=1"),
-    ("bookmark reservation","if old==LA_OBS_NONE and used>=data.len/4","if used>=data.len/4"),
-    ("overlay transfer","else: retired=la_session_bookmark(data:, index: i)","else: retired=mark"),
+    ("bookmark reservation","if old==0 and used>=data.len/6","if used>=data.len/6"),
+    ("overlay transfer","retired=la_session_bookmark(data:, index: i)","retired=la_session_new_mark(fragment:, serial:)"),
     ("terminal consumption","run.action=0\n\trun.answer=0","run.action=run.action\n\trun.answer=0"),
     ("memo refusal","if w.effects.memo.dirty: memo=w.effects.memo","if false: memo=w.effects.memo"),
     ("parent revision","provisional: effects.revision","provisional: top.provisional"),

@@ -1,0 +1,118 @@
+// One batch reservation measures all encoded entries. Only live
+// values contribute to the output bound and the longest put key.
+@export_abi
+pub fn sw_put_bytes(key, value: u32, deleted: bool) -> u64:
+	if deleted: return 0
+	return 6+as_u64(key)+as_u64(value)
+
+@export_abi
+pub fn sw_reservation(edit r: Slice[u64], begin, strict, deleted: bool, key, value: u32) -> bool:
+	facets no_gc, fuel
+	if r.len!=4: return false
+	if begin:
+		r[0]=32
+		r[1]=0
+		r[2]=0
+		r[3]=0
+		if strict: r[3]=1
+		return true
+	r[0]+=6+as_u64(key)
+	if not deleted:
+		r[0]+=as_u64(value)
+		r[1]+=sw_put_bytes(key:, value:, deleted:)
+		if r[2]<as_u64(key): r[2]=as_u64(key)
+	return true
+
+@export_abi
+pub fn sw_reservation_end(r: Slice[u64], start: u64, edit end: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if r.len!=4 or end.len!=1: return SW_NONE
+	let width=sw_framed_length(start:, bytes: r[0])
+	if start>SW_LIMIT-width: return SA_FULL
+	let raw=start+width
+	if r[3]!=0:
+		let aligned=sw_boundary(offset: raw)
+		if aligned==SW_LIMIT: return SA_FULL
+		end[0]=aligned
+	else:
+		end[0]=raw
+	return 0
+
+@export_abi
+pub fn sw_run_bound(data, key: u64) -> u64:
+	facets no_gc, fuel
+	let blocks=2*(data/4092)+2
+	return data+blocks*4+sw_index_bound(blocks:, key:)+56
+
+// Charge a run for every held file, including those a job will replace.
+// Accumulate the total retained bytes, live data and maximum key.
+@export_abi
+pub fn sw_space_hold(edit sums: Slice[u64], length, data, key: u64) -> bool:
+	facets no_gc, fuel
+	if sums.len!=3: return false
+	sums[0]+=length
+	sums[1]+=data
+	if sums[2]<key: sums[2]=key
+	return true
+
+@export_abi
+pub fn sw_space_need(sums: Slice[u64], end, frozen: u64, unit, wide: bool, edit need: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if sums.len!=3 or need.len!=2: return false
+	var key=sums[2]
+	if wide: key=SA_MAX_KEY_BYTES
+	let output=sw_run_bound(data: sums[1], key:)
+	let next=sw_boundary(offset: end+sw_framed_length(start: end, bytes: 4096))
+	var header: u64=4096
+	var later: u64=8192
+	if frozen!=0:
+		header=0
+		later=next
+	var now=end
+	if unit: now=next
+	let fixed=368+output
+	need[0]=fixed+header+now+frozen+sums[0]
+	need[1]=fixed+later+4096+output
+	return true
+
+fn sw_space_sat(x, y: u64) -> u64:
+	if x>SW_LIMIT-y: return SW_LIMIT
+	return x+y
+
+// Quota state is stated, allowance, counted, retired count and bytes.
+@export_abi
+pub fn sw_space_holds(q: Slice[u64], now, more: u64, waiting: bool) -> bool:
+	if q.len!=5: return false
+	if waiting: return q[4]!=0 and q[0]!=0 and now<=q[1]
+	return q[0]==0 or now+more+q[4]<=q[1]
+
+// Operation 1 asks the host, 2 refreshes retired files, 3 accepts,
+// 4 refuses. asked persists across all slices of one commit.
+@export_abi
+pub fn sw_space_fits(q: Slice[u64], now, later: u64, edit state: Slice[u32], stale_allowance, stale_quota: bool) -> u32:
+	facets no_gc, fuel
+	if q.len!=5 or state.len!=2: return SW_NONE
+	if q[0]==0 or (later<=q[1] and sw_space_sat(x: now, y: q[4])<=q[1]): return 3
+	if state[0]==0:
+		state[0]=1
+		if not stale_allowance: return 1
+	if state[1]==0 and not stale_quota:
+		state[1]=1
+		return 2
+	return 4
+
+// Pressure is sticky. A refusal that can clear becomes Busy only
+// when the batch fits on its own. A delete has no put reservation.
+@export_abi
+pub fn sw_space_admit(q, r: Slice[u64], log, frozen: u64, runs: u32, fits, eager, suppress: bool, edit pressure: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if q.len!=5 or r.len!=4 or pressure.len!=1: return SW_NONE
+	if fits:
+		if eager: pressure[0]=1
+		return 0
+	let clears=log>4096 or frozen!=0 or q[4]!=0 or runs>1
+	let alone=8560+r[0]+r[1]
+	if not clears or q[0]==0 or alone>q[1]: return SA_FULL
+	pressure[0]=1
+	if suppress: pressure[0]=0
+	return SA_BUSY

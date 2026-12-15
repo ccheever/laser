@@ -30,6 +30,7 @@ fn main() {
         return bench();
     }
     unicode_domains();
+    arbitrary_bytes();
     json_diagnostics();
     let mut seed = 0x36451u32;
     let mut next = || {
@@ -452,4 +453,49 @@ fn json_diagnostics() {
         }
     }
     println!("{count} JSON syntax comparisons matched");
+}
+
+// Include arbitrary bytes before the str-only APIs. Compare the position
+// and size of the malformed sequence, including truncated terminal scalars.
+fn arbitrary_bytes() {
+    let mut state = 0x3a801db6_u64;
+    let mut buf = [0u8; 129];
+    let mut count = 0;
+    for i in 0..1_000_000usize {
+        let len = match i % 16 {
+            0..=4 => [0, 1, 55, 56, 64][i % 16],
+            _ => 1 + i % buf.len(),
+        };
+        let bytes = &mut buf[..len];
+        for b in bytes.iter_mut() {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            *b = (state >> 24) as u8;
+        }
+        if !bytes.is_empty() {
+            let pos = (i / 256) % len;
+            bytes[..pos].fill(b'a');
+            bytes[pos] = i as u8;
+        }
+        let valid = std::str::from_utf8(bytes)
+            .map(|_| len as u64)
+            .unwrap_or_else(|e| {
+                e.valid_up_to() as u64 | ((e.error_len().unwrap_or(0) as u64) << 32)
+            });
+        assert_eq!(
+            ffi::base_validate(bytes).unwrap(),
+            valid,
+            "case {i} {bytes:?}"
+        );
+        let mut digest = [0; 32];
+        assert!(ffi::gr_sha256(bytes, &mut digest).unwrap());
+        assert_eq!(
+            digest,
+            reference::sha256::sha256(bytes),
+            "case {i} {bytes:?}"
+        );
+        count += 1;
+    }
+    println!("{count} UTF-8 and SHA byte sequences matched");
 }

@@ -1,0 +1,182 @@
+// Lookup after base_index has checked the document and resolved duplicate
+// keys. Values keep their offsets into the original substitute.
+fn cl_sources_property(s: Slice[u8], tape: Slice[u32], start: u32, key: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if start>=s.len or s[start]!=123: return CL_NONE
+  var next: FixedArray[u32,1]=fixed_new()
+  var name: FixedArray[u8,8]=fixed_new()
+  var pos=tape[start]
+  while pos<s.len:
+    if s[pos]==125: break
+    let size=base_unquote(s:, start: pos, edit next: next.as_mut_slice(), edit dst: name.as_mut_slice())
+    if size==as_i64(key.len) and name.as_slice().eq_at(0,key):
+      let colon=base_space(s:, start: next[0])
+      return base_space(s:, start: colon+1)
+    pos=tape[pos]
+  return CL_NONE
+
+// Owner and image scheme. Absence and an empty string have different
+// meanings for interface imports. Invalid JSON has the null projection.
+@export_abi
+pub fn cl_sources_substitute(s: Slice[u8], edit tape: Slice[u32], edit dst: Slice[u8], edit lengths: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if lengths.len<2 or tape.len<s.len: return 2
+  lengths[0]=CL_NONE
+  lengths[1]=CL_NONE
+  if not base_index(s:, edit tape:): return 0
+  let root=base_space(s:, start: 0)
+  let owner_at=cl_sources_property(s:, tape:, start: root, key: b"owner")
+  let images=cl_sources_property(s:, tape:, start: root, key: b"images")
+  let scheme=cl_sources_property(s:, tape:, start: images, key: b"scheme")
+  var next: FixedArray[u32,1]=fixed_new()
+  var n: u32=0
+  for i in 0..<2:
+    var at=owner_at
+    if i==1: at=scheme
+    if at>=s.len or s[at]!=34: continue
+    let size=base_unquote(s:, start: at, edit next: next.as_mut_slice(), edit dst: dst.tail_mut(n))
+    if size<0: return 2
+    lengths[i]=as_u32(size)
+    n+=as_u32(size)
+  return 0
+
+// A qualifying object already has at least one key. Append the new last
+// occurrence, then let base JSON canonicalize keys and overwritten members.
+// Zero means leave the original plan string alone. CL_NONE requests space.
+@export_abi
+pub fn cl_mark_compiled_effects(s: Slice[u8], used: bool, edit tape: Slice[u32], edit scratch: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not used: return 0
+  if tape.len<s.len: return CL_NONE
+  if not base_index(s:, edit tape:): return 0
+  let start=base_space(s:, start: 0)
+  let effect=cl_sources_property(s:, tape:, start:, key: b"effect")
+  if effect>=s.len or s.len-effect<4 or not s.eq_at(effect,b"true"): return 0
+  var end=s.len
+  while end>0:
+    end-=1
+    if s[end]==125: break
+  let p=cl_put(edit dst: scratch, pos: 0, part: s.take(end))
+  let size=cl_put(edit dst: scratch, pos: p, part: b",\x22compiledEffect\x22:true}")
+  if size==CL_NONE or size>tape.len: return CL_NONE
+  let n=base_json(s: scratch.take(size), edit tape:, edit dst:)
+  if n<0: return CL_NONE
+  return as_u32(n)
+
+// Modules have six ranges (name, extension, owner, scheme, package,
+// request) and flags. Presence bits distinguish empty owner/scheme.
+// Bits 0..8: owner, scheme, imported, handler, data-only, view-only,
+// event, resolved answer, options shape.
+fn cl_sources_schema(data: Slice[u8], m: Slice[u32], p: u32) -> bool:
+  facets no_gc, fuel
+  return (m[p+12]&4)==0 and m[p+11]>=7 and data.eq_at(m[p+10],b"schema:")
+
+fn cl_sources_same_range(data: Slice[u8], m: Slice[u32], a, b: u32) -> bool:
+  facets no_gc, fuel
+  return m[a+1]==m[b+1] and data.eq_at(m[a],data.tail(m[b]).take(m[b+1]))
+
+fn cl_sources_used(data: Slice[u8], modules, direct: Slice[u32], p: u32) -> bool:
+  facets no_gc, fuel
+  let size=modules.len/13
+  for i in 0..<size:
+    if direct[i]==0: continue
+    let j=i*13
+    if not cl_sources_same_range(data:, m: modules, a: p+2, b: j+2): continue
+    if (modules[p+12]&1)==0: return true
+    if (modules[j+12]&1)!=0 and cl_sources_same_range(data:, m: modules, a: p+4, b: j+4): return true
+  return false
+
+// Seed rows: name range and arity, zero for checked signatures.
+// Maintain the sorted signature index as each insertion succeeds.
+// Output triples: signature ordinal, first matching module, options bit.
+fn cl_sources_insert(data: Slice[u8], seeds, modules: Slice[u32], at, size, ordinal, options, count: u32, edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let name=data.tail(at).take(size)
+  let split=seeds.len/3
+  var pos=count
+  for i in 0..<count:
+    let j=dst[i*3]
+    var cmp: i32=0
+    if j<split:
+      cmp=base_compare(a: name, b: data.tail(seeds[j*3]).take(seeds[j*3+1]))
+    else:
+      let p=(j-split)*13
+      cmp=base_compare(a: name, b: data.tail(modules[p]).take(modules[p+1]))
+    if cmp<=0:
+      if cmp==0: return count
+      pos=i
+      break
+  var k=count
+  while k>pos:
+    for j in 0..<3:
+      dst[k*3+j]=dst[(k-1)*3+j]
+    k-=1
+  dst[pos*3]=ordinal
+  dst[pos*3+1]=cl_sources_find(data:, rows: modules, width: 13, name:)
+  dst[pos*3+2]=options
+  return count+1
+
+// A conflict returns 1 and the package ordinals. dst[0] holds the
+// number of rows on success. Direct references are frozen before
+// admitting any of the other names of a package.
+@export_abi
+pub fn cl_declare_module_sources(data: Slice[u8], seeds, modules, views: Slice[u32], edit work: Slice[u32], edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if not cl_sources_pairs(data:, rows: seeds, width: 3, offset: 0) or not cl_sources_pairs(data:, rows: views, width: 2, offset: 0): return 5
+  for i in 0..<6:
+    if not cl_sources_pairs(data:, rows: modules, width: 13, offset: i*2): return 5
+  let size=modules.len/13
+  let split=seeds.len/3
+  if dst.len<1 or work.len/2<size or (dst.len-1)/3<split+size: return 2
+  var count: u32=0
+  for i in 0..<split:
+    if seeds[i*3+2]!=0: continue
+    count=cl_sources_insert(data:, seeds:, modules:, at: seeds[i*3], size: seeds[i*3+1], ordinal: i, options: 0, count:, edit dst: dst.tail_mut(1))
+  let direct=cl_sources_direct(data:, seeds:, modules:, views:, edit work:)
+  if cl_sources_conflict(data:, modules:, edit work:, edit dst:)!=0: return 1
+  for i in 0..<size:
+    let p=i*13
+    if work[size+i]==0 or cl_sources_schema(data:, m: modules, p:): continue
+    let flags=modules[p+12]
+    if (flags&192)!=128: continue
+    count=cl_sources_insert(data:, seeds:, modules:, at: modules[p], size: modules[p+1], ordinal: split+i, options: (flags>>8)&1, count:, edit dst: dst.tail_mut(1))
+  dst[0]=count
+  return 0
+
+fn cl_sources_direct(data: Slice[u8], seeds, modules, views: Slice[u32], edit work: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let split=seeds.len/3
+  let size=modules.len/13
+  for i in 0..<size:
+    let p=i*13
+    work[i]=0
+    if cl_sources_schema(data:, m: modules, p:): continue
+    let flags=modules[p+12]
+    if (flags&12)!=0 or (flags&48)==16:
+      work[i]=1
+      continue
+    let name=data.tail(modules[p]).take(modules[p+1])
+    for j in 0..<split:
+      if seeds[j*3+2]==0 and cl_sources_word(data:, rows: seeds, p: j*3, word: name): work[i]=1
+    let ext=data.tail(modules[p+2]).take(modules[p+3])
+    if (flags&1)==0 and cl_sources_find(data:, rows: views, width: 2, name: ext)!=CL_NONE: work[i]=1
+  return 0
+
+fn cl_sources_conflict(data: Slice[u8], modules: Slice[u32], edit work: Slice[u32], edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let size=modules.len/13
+  for i in 0..<size:
+    let p=i*13
+    let used=cl_sources_used(data:, modules:, direct: work, p:)
+    work[size+i]=0
+    if not used: continue
+    work[size+i]=1
+    if (modules[p+12]&2)==0: continue
+    for j in 0..<i:
+      let q=j*13
+      if work[size+j]==0 or (modules[q+12]&2)==0: continue
+      if cl_sources_same_range(data:, m: modules, a: p+6, b: q+6) and not cl_sources_same_range(data:, m: modules, a: p+8, b: q+8):
+        dst[0]=j
+        dst[1]=i
+        return 1
+  return 0

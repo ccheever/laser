@@ -1,0 +1,7 @@
+1	2..<6	2..<5
+1	axis==1 or free>=0	axis==0 or free>=0
+1	a[p+5]!=GD_POS_AUTO: return free	a[p+5]!=GD_POS_AUTO: return 0
+1	a[p+9]!=0 and free<0	a[p+9]==0 and free<0
+1	align==LA_ALIGN_SELF_CENTER: return free/2	align==LA_ALIGN_SELF_CENTER: return free
+1	high,b: extent	high,b: 0
+1	a[p+3]==GD_POS_AUTO: return as_i32(a[p+6])	a[p+3]==GD_POS_AUTO: return 0

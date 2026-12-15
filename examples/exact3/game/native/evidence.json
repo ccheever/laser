@@ -11,11 +11,11 @@
       "$LASER build $WORK/native.lsrk --release --lean --target=wasm32 -o $WORK/native.wasm",
       "rustc --version"
     ],
-    "approved": 446,
-    "residual": 312,
-    "functions": 67,
-    "ir": "1edbc60bc5545a19d6469450cf761a80ccaa96364c751f95214f729da6de7766",
-    "source": "f9842907582410fbe6358aacf368e2a3f752aff84374aa810c49a7c58bea4bd1"
+    "approved": 740,
+    "residual": 482,
+    "functions": 130,
+    "ir": "3a2b549dc29a5a7bea35a66a201184b726472dbefbee8095f4b8d19cd77f5ad8",
+    "source": "246c364db19acfef516899bdd728dee903011a1c637cebe2a77f5a7ae1124066"
   },
   "stress": [
     "1000000 envelopes, 10 PNGs",
@@ -24,6 +24,16 @@
   ],
   "rung2": {
     "commands": [
+      "rustc --edition=2021 -C overflow-checks=yes $WORK/script.rs -o $WORK/script",
+      "$WORK/script",
+      "rustc --edition=2021 -C overflow-checks=yes $WORK/shelf.rs -o $WORK/shelf",
+      "$WORK/shelf",
+      "rustc --edition=2021 -C overflow-checks=yes $WORK/display.rs -o $WORK/display",
+      "$WORK/display",
+      "rustc --edition=2021 -C overflow-checks=yes $WORK/turn.rs -o $WORK/turn",
+      "$WORK/turn",
+      "rustc --edition=2021 -C overflow-checks=yes $WORK/pointer.rs -o $WORK/pointer",
+      "$WORK/pointer",
       "rustc --edition=2021 -C overflow-checks=yes $WORK/names.rs -o $WORK/names",
       "$WORK/names",
       "rustc --edition=2021 -C overflow-checks=yes $WORK/command.rs -o $WORK/command",
@@ -56,9 +66,19 @@
       "$LASER test $WORK/mutant9.lsrk",
       "$LASER test $WORK/mutant10.lsrk",
       "$LASER test $WORK/mutant11.lsrk",
-      "$LASER test $WORK/mutant12.lsrk"
+      "$LASER test $WORK/mutant12.lsrk",
+      "$LASER test $WORK/mutant13.lsrk",
+      "$LASER test $WORK/mutant14.lsrk",
+      "$LASER test $WORK/mutant15.lsrk",
+      "$LASER test $WORK/mutant16.lsrk",
+      "$LASER test $WORK/mutant17.lsrk"
     ],
     "vectors": {
+      "script": 97,
+      "shelf": 47,
+      "display": 231,
+      "turn": 298,
+      "pointer": 116,
       "names": 112,
       "command": 148,
       "writer": 56,
@@ -66,9 +86,9 @@
       "metrics": 24,
       "codecs": 91
     },
-    "tests": 501,
+    "tests": 1294,
     "arms": 3,
-    "mutations_refused": 13,
+    "mutations_refused": 18,
     "reference": "Original pinned function bodies in isolation"
   },
   "rung3": null

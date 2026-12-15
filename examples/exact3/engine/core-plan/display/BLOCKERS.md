@@ -36,7 +36,7 @@ The port leaves the ledger, app set and tests unchanged.
 ## Other integration findings
 
 The old `duplicate Lean function 198` error at 57ddbe47c came from
-bytecode and links. The merged graph at 9a723f226 now stops on a
+bytecode and links. The merged graph at 9a723f226 stopped on a
 different pair of providers. The first diagnostic is
 
     ValueError: SC_NONE defined in both sites/vendor/schema/selected.lsrk and native/vendor/join0.lsrk
@@ -49,9 +49,9 @@ Supplying SC_NONE and sc_flag once in scratch revealed
     [LSR0105] Error line 9875:2 (403264..403322): integer literal 9218868437227405312 does not fit `u32`
 
 The scratch join passed all seven steps after using the full links
-number and fields providers and the system linker. The shared ledger
-duplicates three display rows. See display/NOTES.md for both lead
-requests. The display checkout contains only group changes.
+number and fields providers and the system linker. The lead subsequently fixed the
+provider conflict and removed all three copied rows from the parent
+ledger. The current group CSV is the sole owner.
 
 Two candidates for the dependent check already failed on stock Rust.
 The direct dependent exact-engine-origin passed and is used by check.sh.

@@ -1,0 +1,78 @@
+// The host supplies the user's game, bundle visitor and Content constructor.
+// A bundle loan is pinned at its K-assigned index before the next request.
+record GcArchivesSnapshotOp:
+	request: u32
+	index: u32
+	limit: u32
+	error: u32
+
+// Freeze requests 1 enumerate attached content, 2 adopt caller pins,
+// 3 obtain the uncompressed save. Only the final reply publishes a snapshot.
+@export_abi
+pub fn gc_archives_freezing(explicit: bool, count: u32) -> GcArchivesSnapshotOp:
+	if explicit: return GcArchivesSnapshotOp(request: 2, index: 0, limit: count, error: 0)
+	return GcArchivesSnapshotOp(request: 1, index: 0, limit: 0, error: 0)
+
+@export_abi
+pub fn gc_archives_pin(s: GcArchivesSnapshotOp, bytes: Slice[u8], edit dst: Slice[u8]) -> GcArchivesSnapshotOp:
+	var r=s
+	if s.request!=1: return r
+	let n=gd_copy(edit dst:, at: 0, src: bytes)
+	if n==GD_NONE:
+		r.error=GC_AR_FULL
+		return r
+	r.error=0
+	r.limit+=1
+	r.index=s.limit
+	return r
+
+@export_abi
+pub fn gc_archives_pinned(s: GcArchivesSnapshotOp) -> GcArchivesSnapshotOp:
+	var r=s
+	if s.error==0 and (s.request==1 or s.request==2): r.request=3
+	return r
+
+// Open requests 4 load without content, 5 create an empty Content,
+// 6 add one bundle, 7 invoke a supplied builder, 8 load with content.
+// Index is a borrow into the immutable snapshot's bundle table.
+@export_abi
+pub fn gc_archives_opening(s: GcFrozenSnapshot, custom: bool) -> GcArchivesSnapshotOp:
+	var request: u32=4
+	if custom: request=7
+	else if gc_frozen_snapshot_open(s): request=5
+	return GcArchivesSnapshotOp(request:, index: 0, limit: s.bundles, error: 0)
+
+@export_abi
+pub fn gc_archives_opened(s: GcArchivesSnapshotOp, success: bool) -> GcArchivesSnapshotOp:
+	var r=s
+	r.request=0
+	if not success:
+		r.error=1
+		return r
+	if s.request==7: r.request=8
+	if s.request==5 or s.request==6:
+		if s.request==6: r.index+=1
+		r.request=8
+		if r.index<s.limit: r.request=6
+	return r
+
+// The worker dispatches exactly one operation per request. A failed
+// read never invokes the transform, and a failed transform never writes.
+// Requests 1 compact, 2 put the pinned bytes, 3 get, 4 drop, 5 transform.
+record GcArchivesEffect:
+	request: u32
+	error: u32
+	detail: u64
+
+@export_abi
+pub fn gc_archives_effect(request, error: u32, detail: u64, present: bool) -> GcArchivesEffect:
+	var r=GcArchivesEffect(request: 0, error:, detail:)
+	if error!=0:
+		if request==1:
+			r.error=2
+			r.detail=0
+		return r
+	if request==1: r.request=2
+	if request==3: r.request=5
+	if request==5: r.request=gc_archives_transformed(present)
+	return r

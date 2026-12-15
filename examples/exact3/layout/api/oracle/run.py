@@ -1,4 +1,5 @@
 """Join the K files, run the real crate and replay the same answers on both targets."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -58,8 +59,21 @@ def rust(work=RUST, *opts, env=None, library='exact_layout', edition=2024):
             *sorted({f"-Ldependency={lib.parent}" for lib in libs.values()})]
 
 
+def source(path):
+    # Keep the published unit snapshot intact. Retire this override
+    # once its producer ships a freestanding high product for LLVM 22.
+    text = Path(path).read_text()
+    if Path(path) == Path("vendor/layout/unit/lib.lsrk"):
+        start = text.index("fn lu_product(")
+        end = text.index("fn lu_bits(", start)
+        if hashlib.sha256(text[start:end].encode()).hexdigest() != "53bdf93a90705483afab88c152201feddcf8380a00ac0ee7c8fe69cc395408fb":
+            raise ValueError("review the layout/unit high product before joining a new snapshot")
+        text = text[:start] + Path("core/product.lsrk").read_text() + "\n" + text[end:]
+    return text
+
+
 def join(extra=()):
-    return "\n".join(Path(f).read_text() for f in [*SOURCES, *extra])
+    return "\n".join(source(f) for f in [*SOURCES, *extra])
 
 
 def verify(path, target):

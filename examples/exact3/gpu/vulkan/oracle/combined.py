@@ -176,7 +176,7 @@ def main():
                 # A checker may regenerate tracked evidence. Keep another
                 # writer's checkout clean and preserve sibling paths.
                 working = root
-                if group!="workers":
+                if group!="workers" and row["state"]!="lead":
                     working = S/"checkout"/"examples/exact3/gpu/vulkan"
                     if working.exists():
                         shutil.rmtree(working)

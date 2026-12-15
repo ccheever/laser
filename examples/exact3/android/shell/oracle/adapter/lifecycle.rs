@@ -52,7 +52,7 @@ impl LifecycleInbox {
         q[4] = self.closed as u64;
         let result = ash::ash_lifecycle(q, tag, payload, at_ns, input_ns).unwrap();
         self.closed = q[4] != 0;
-        self.refused_losses = q[2] as u8;
+        self.refused_losses = u8::try_from(q[2]).unwrap();
         (result == 2, result != 0)
     }
     pub(super) fn pending(&self) -> bool {
@@ -65,7 +65,7 @@ impl LifecycleInbox {
         let mut batch = [0; 265];
         let q = Arc::make_mut(&mut self.words);
         let overflow = ash::ash_take_lifecycle(q, &mut batch).unwrap();
-        self.refused_losses = q[2] as u8;
+        self.refused_losses = u8::try_from(q[2]).unwrap();
         for r in batch[1..].chunks_exact(4).take(batch[0] as usize) {
             apply(&Edge {
                 stamp: StampedLifecycle {
@@ -80,6 +80,6 @@ impl LifecycleInbox {
     }
     pub(super) fn delivered(&mut self, count: usize) {
         let q = Arc::make_mut(&mut self.words);
-        assert!(ash::ash_delivered(q, count as u32).unwrap());
+        assert!(ash::ash_delivered(q, u32::try_from(count).unwrap()).unwrap());
     }
 }

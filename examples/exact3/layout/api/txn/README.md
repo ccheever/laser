@@ -37,26 +37,35 @@ Rust tests are compared byte for byte in the scratch workspace. The
 adapter also retains the five embedded rollback tests. The original
 paid-by-use test builds all three adapted examples through Cargo.
 
-The remaining partial file is incremental.rs. K owns the tree journal,
-calculation lookup, chunk growth and retention, capture and dirty policies,
+Two files remain partial. For incremental.rs, K owns the tree journal,
+calculation lookup and ordinary insertion, chunk growth and retention, capture and dirty policies,
 removal, patch and retirement walks, frame priority and handoff. The
 integrated job stack uses the jobs group's ten-word descriptors. The live
 solver instances and their cache, memo and bookmark effects still require
 a Rust job session. The direct K fixture uses the fixed and measured
 factories. The standalone check in repro/live_session.lsrk demonstrates
-why a slot cannot identify the solver outside its session.
+why a slot cannot identify the solver outside its session. Rust still
+inserts general CalcValue trees and retains typed mutation payloads.
+
+For incremental/revalidate.rs the file claim is rung 2. The adapter
+calls the K review commands, including counters, escalation, checkpoint
+and retirement policy, refusals and ordered publication. Rust drives
+the async loop, owns typed marks, finds roots, lends provider values
+and performs tree, solver and scene effects. The separate standalone
+validation cursor runs in K replay. See AUDIT-RESPONSE.md for the tests
+that distinguish these paths.
 
 | Entry | Protocol |
 |---|---|
-| la_layout_job_begin_txn | Start after cancelling the prior work. Supply 16 u64 words per journal row, plus a dirty set in insertion order. A pending removal holds its row through the last child batch. |
-| la_txn_validate_step, la_txn_validate_resume | Supply interned root projections, observed keys, mark and heap loans. The cursor returns yield, root, boundary, closed, grow or refusal. Return the parent on escalation. Close and reclaim marks even after cancellation. |
+| la_layout_job_begin_txn | Start after cancelling the prior work. Supply 16 u64 words per journal row, plus two words per dirty key in insertion order. Preserve the prefix and links on growth. A pending removal holds its row through the last child batch. |
+| la_txn_validate_step, la_txn_validate_resume | Supply interned root projections, two index words per root, sorted packed observation keys, mark and heap loans. The cursor returns yield, root, boundary, closed, grow or refusal. Return the parent on escalation. Close and reclaim marks even after cancellation. |
 | la_txn_run_isolated, la_txn_step_until_answer | Hand back the requested ask or frame result with its charges. Jobs still owns cache, shape and frame objects. The cursor tracks pending asks, saved-frame priority, depth, serial and refusal. |
 | la_txn_answer, la_txn_diff_done | Supply a comparison or refusal per answer. Stage the resulting receipt token. The owner must publish the staged holds or acknowledge each release. |
-| la_txn_save_hold, la_txn_restore_patched | Save once. Each observation ID identifies a retained 74-word row. Root and patch values retain graph IDs. Restore live counts in groups of 64 and preserve the completed prefix on retry. |
-| la_txn_retire_layout, la_txn_retire_one | Retain a graph root through a LIFO walk. Supply immutable list loans, a live patch projection and space for retired key and index pairs. Report false abandons the walk and drops its hold. |
+| la_txn_save_hold, la_txn_restore_patched | Save once. Each observation ID identifies a retained 74-word row. Root and patch values retain graph IDs. Restore live counts in groups of 64. Reserve four hash words per distinct live or displaced ancestor. Rebuild the map after drain or on growth and retry with the same prefix. |
+| la_txn_retire_layout, la_txn_retire_one | Retain a graph root through a LIFO walk. Supply immutable list loans, a patch projection sorted by packed key and space for retired key and index pairs. Report false abandons the walk and drops its hold. |
 | la_txn_save_observation, la_txn_finish_observation | Save the old row once and stage graph holds. Commit drops the saved row. Rollback drops its replacement and transfers the saved row back, including an absent entry. |
 | la_txn_poll_tree | Drive a tree-only journal to yield or completion. Non-tree holds require separate job effects. The adapter drives those via la_txn_end_poll and la_txn_wide_credit. |
-| la_txn_review_poll, la_txn_review_answer, la_txn_publication | Preserve phase and root offset in a two-word cursor. A 14-word row keeps the current answer, serial and up to six holds. K selects the ordered publication requests. The drop bridge releases a mismatched box first and drains the accepted prefix in insertion order. |
+| la_txn_review_poll, la_txn_review_answer, la_txn_publication | Preserve phase and root offset in a two-word cursor. A 14-word row holds the u64 question count and offset, current answer, serial, three running counts and refusal token. The producer retains the growable typed answer list across suspension. K selects the ordered publication requests. The drop bridge releases a mismatched box first and drains the accepted prefix in insertion order. |
 | la_txn_undo_program, la_txn_patch_request, la_txn_close_request | Decode all eleven undo variants. Keep a detached move for its second step. Restore the current patch count before publication. Reclaim marks before asking for one bounded release batch. |
 | la_txn_product_program, la_txn_run_request | The typed adapter calls the K program for each main and requests the next action after every job completion. A fresh 64-unit budget accompanies each poll and each release pass. The K-only binaries use la_txn_run for the corresponding private one-root session. |
 
@@ -85,7 +94,8 @@ at run time. All dependency locations come from Cargo JSON. Run here.
   Rust overlays and bypass tests provide the integration evidence.
 * `./check.sh bench` prints the paired heap benchmark. The initial
   baseline is in oracle/bench.csv. The earlier pinned rerun is in
-  oracle/bench-steer.csv. The current run is in oracle/bench-update3.csv.
+  oracle/bench-steer.csv. See oracle/bench-update3.csv for the
+  compiler update and oracle/bench-audit.csv for this audit response.
 
 A successful run writes `$CARGO_TARGET_DIR/txn/evidence.json`. The
 checked-in file is a snapshot. The lead also collects the new file
@@ -98,11 +108,17 @@ second checks the calls listed in oracle/adapter/entries.txt after K
 returns successfully. Each observed executable runs again with the
 same arguments, first normally and then with one binding returning a
 contract error before it can enter K. Missing calls and accepted skips
-fail the check. Private cases run against the original bodies after
-the stock tests and compare signed-zero keys, chunk boundaries, an
+fail the check. The private differential also replaces successful
+returns after the real K call. Each change must fail that executable or
+change its captured observations, including the skip-new decision.
+Private cases run against the original bodies after
+the stock tests and compare signed-zero keys, infinite fractions, chunk boundaries, an
 idle future, bookmark edits and bounded patch restoration. They also
 compare three example panic messages. Separate K tree fixtures exercise
 the edit helpers without claiming live solver or cache replacement.
+The calculation comparison checks a generated NaN by class. All other
+floating results compare by bits, including the sign of zero. Lookup
+uses exact authored bits before applying the insertion rule.
 
 The style overlay calls the lengths group's percentage parser. A seeded
 generator compares each Rust FromStr answer or public error with K,
@@ -116,11 +132,13 @@ still link the ordinary K archive. The release probes inspect the
 symbols of each executable separately. Wasm uses the lead's bulk-memory
 wrapper and a 1 MiB stack for replay. The group introduces no arithmetic
 on f32 literals. Calculation keys are input bits, including signed zeros.
-These vectors contain no computed NaN result.
+The calculation harness compares 1,048,576 insertions against the
+pinned CalcTable, retaining the input bits of authored NaNs. The
+infinite-fraction case is the only one that generates a NaN.
 
-The fifteen entries in SOURCES contain 1,868 K lines. Local scaffolding
-has 1,046 K test lines, 14 K reproducer lines, 163 Rust harness and
-benchmark lines, 672 Rust adapter lines, 632 Python adapter lines, 549
+The fifteen entries in SOURCES contain 2,009 K lines. Local scaffolding
+has 1,303 K test lines, 14 K reproducer lines, 208 Rust harness and
+benchmark lines, 734 Rust adapter lines, 678 Python adapter lines, 580
 other Python lines, 17 C lines, 14 JavaScript lines and 19 shell lines.
 Counts include blanks and comments. Generated bindings, committed data
 and the other groups' producer bridges are excluded.

@@ -34,7 +34,7 @@ fn ce_snapshot_format_key(s: Slice[u8], edit dst: Slice[u8]) -> i64:
 // Negative one requests capacity. Negative two means a malformed address.
 // Each published end is a byte offset in dst, including for an empty key.
 @export_abi
-pub fn ce_snapshot_row_keys_for(address: Slice[u8], edit dst: Slice[u8], edit ends: Slice[u32]) -> i64:
+pub fn ce_snapshot_parse_core_row_keys(address: Slice[u8], edit dst: Slice[u8], edit ends: Slice[u32]) -> i64:
 	facets no_gc, fuel
 	if base_validate(address)!=as_u64(address.len): return -2
 	var at: u32=0
@@ -93,3 +93,12 @@ pub fn ce_snapshot_static_resources(rows: Slice[u32], edit values: Slice[u32], e
 			if value!=0: placeholders[i]=1
 		values[i]=value
 	return 0
+
+// A missing repeated row, a non-string first scalar and a malformed
+// address all project to the empty vector. No prefix is observable.
+@export_abi
+pub fn ce_snapshot_row_keys_for(present, utf8: bool, address: Slice[u8], edit dst: Slice[u8], edit ends: Slice[u32]) -> i64:
+	if not present or not utf8: return 0
+	let n=ce_snapshot_parse_core_row_keys(address:, edit dst:, edit ends:)
+	if n== -2: return 0
+	return n

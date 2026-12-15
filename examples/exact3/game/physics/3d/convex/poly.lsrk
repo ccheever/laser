@@ -1,0 +1,218 @@
+// A geometry borrows its hull store through the query. Box queries never
+// read that store. Face, edge and vertex ordinals follow the saved layout.
+fn p3_convex_box(g: P3Geometry) -> bool:
+	match g.kind:
+		P3Kind.Empty: return false
+		P3Kind.Round: return false
+		P3Kind.Box: return true
+		P3Kind.Hull: return false
+		P3Kind.Mesh: return false
+
+fn p3_convex_vector(g: P3Geometry, v: GMV3) -> GMV3:
+	let x=gm_v3_scale(a: g.x, k: v.x)
+	let y=gm_v3_scale(a: g.y, k: v.y)
+	let z=gm_v3_scale(a: g.z, k: v.z)
+	return gm_v3_add(a: gm_v3_add(a: x, b: y), b: z)
+
+fn p3_convex_inverse(g: P3Geometry, v: GMV3) -> GMV3:
+	return GMV3(x: gm_v3_dot(a: g.x, b: v), y: gm_v3_dot(a: g.y, b: v), z: gm_v3_dot(a: g.z, b: v))
+
+fn p3_convex_vertex(g: P3Geometry, v: GMV3) -> GMV3:
+	return gm_v3_add(a: g.centre, b: p3_convex_vector(g:, v:))
+
+fn p3_convex_face_count(g: P3Geometry, s: Slice[u32]) -> u32:
+	if p3_convex_box(g): return 6
+	return s[1]
+
+fn p3_convex_face_len(g: P3Geometry, s: Slice[u32], face: u32) -> u32:
+	if p3_convex_box(g): return 4
+	let at=11+3*s[0]+face
+	return s[at+1]-s[at]
+
+fn p3_convex_face(g: P3Geometry, s: Slice[u32], face, j: u32) -> u32:
+	if p3_convex_box(g):
+		var vertices: u32=0x2640
+		if face==1: vertices=0x5731
+		if face==2: vertices=0x4510
+		if face==3: vertices=0x3762
+		if face==4: vertices=0x1320
+		if face==5: vertices=0x6754
+		return (vertices>>(4*j))&15
+	let at=11+3*s[0]
+	return s[at+s[1]+1+s[at+face]+j]
+
+fn p3_convex_normal_at(g: P3Geometry, s: Slice[u32], face: u32) -> GMV3:
+	if p3_convex_box(g):
+		let axis=p3_convex_axis(g:, i: face/2)
+		if face%2==0: return gm_v3_neg(axis)
+		return axis
+	let at=12+3*s[0]+s[1]+s[2]+3*face
+	return p3_convex_vector(g:, v: p3_convex_vec(s:, at:))
+
+fn p3_convex_signed(x: f32, id, bit: u32) -> f32:
+	if (id&bit)==0: return -x
+	return x
+
+fn p3_convex_local_point(g: P3Geometry, s: Slice[u32], id: u32) -> GMV3:
+	if p3_convex_box(g):
+		return GMV3(x: p3_convex_signed(x: g.half.x, id:, bit: 1), y: p3_convex_signed(x: g.half.y, id:, bit: 2), z: p3_convex_signed(x: g.half.z, id:, bit: 4))
+	return p3_hull_point(s:, id:)
+
+fn p3_convex_point(g: P3Geometry, s: Slice[u32], id: u32) -> GMV3:
+	return p3_convex_vertex(g:, v: p3_convex_local_point(g:, s:, id:))
+
+fn p3_convex_support(g: P3Geometry, s: Slice[u32], n: GMV3) -> u32:
+	facets fuel
+	let d=p3_convex_inverse(g:, v: n)
+	var id: u32=0
+	if p3_convex_box(g):
+		if d.x>0.0: id=1
+		if d.y>0.0: id=id+2
+		if d.z>0.0: id=id+4
+		return id
+	let len=s[0]
+	var best: u32=0
+	for i in 0..<len:
+		let key=p3_convex_key(gm_v3_dot(a: p3_hull_point(s:, id: i), b: d))
+		if i==0 or key>best:
+			best=key
+			id=i
+	return id
+
+fn p3_convex_extent(g: P3Geometry, s: Slice[u32]) -> f32:
+	var h=g.half
+	if not p3_convex_box(g):
+		let view=p3_hull_view(s)
+		h=gm_v3_scale(a: gm_v3_sub(a: view.bounds.hi, b: view.bounds.lo), k: 0.5)
+	return gm_max(a: gm_max(a: h.x, b: h.y), b: h.z)
+
+fn p3_convex_radius_on(g: P3Geometry, n: GMV3) -> f32:
+	let x=gm_abs(gm_v3_dot(a: n, b: g.x))*g.half.x
+	let y=gm_abs(gm_v3_dot(a: n, b: g.y))*g.half.y
+	return x+y+gm_abs(gm_v3_dot(a: n, b: g.z))*g.half.z
+
+fn p3_convex_edges(g: P3Geometry, s: Slice[u32]) -> u32:
+	if p3_convex_box(g): return 12
+	return s[3]
+
+record P3ConvexEdge:
+	a: u32
+	b: u32
+	u: u32
+	v: u32
+
+fn p3_convex_edge(g: P3Geometry, s: Slice[u32], i: u32) -> P3ConvexEdge:
+	if p3_convex_box(g):
+		let j=i%4
+		let l=j&1
+		let h=j>>1
+		if i<4: return P3ConvexEdge(a: j*2, b: j*2+1, u: 2+l, v: 4+h)
+		if i<8: return P3ConvexEdge(a: l+4*h, b: l+4*h+2, u: l, v: 4+h)
+		return P3ConvexEdge(a: j, b: j+4, u: l, v: 2+h)
+	let at=12+3*s[0]+4*s[1]+s[2]+4*i
+	return P3ConvexEdge(a: s[at], b: s[at+1], u: s[at+2], v: s[at+3])
+
+fn p3_convex_incident(g: P3Geometry, s: Slice[u32], n: GMV3) -> u32:
+	facets fuel
+	let count=p3_convex_face_count(g:, s:)
+	var best: u32=0xffffffff
+	var face: u32=0
+	for i in 0..<count:
+		let key=p3_convex_key(gm_v3_dot(a: p3_convex_normal_at(g:, s:, face: i), b: n))
+		if key<best:
+			best=key
+			face=i
+	return face
+
+fn p3_convex_admits(g: P3Geometry, s: Slice[u32], e: P3ConvexEdge, n: GMV3) -> bool:
+	let u=p3_convex_normal_at(g:, s:, face: e.u)
+	let v=p3_convex_normal_at(g:, s:, face: e.v)
+	let axis=gm_cross(a: u, b: v)
+	if not (gm_v3_dot(a: axis, b: gm_cross(a: u, b: n))>= -1.0e-6): return false
+	if not (gm_v3_dot(a: axis, b: gm_cross(a: n, b: v))>= -1.0e-6): return false
+	return gm_v3_dot(a: gm_v3_add(a: u, b: v), b: n)>=0.0
+
+fn p3_clip_feature(g: P3Geometry, s: Slice[u32], face: u32, p: GMV3) -> u32:
+	facets fuel
+	if p3_convex_box(g): return p3_clip_box_feature(g:, face:, p:)
+	let count=p3_convex_face_len(g:, s:, face:)
+	for j in 0..<count:
+		let id=p3_convex_face(g:, s:, face:, j:)
+		let v=p3_convex_point(g:, s:, id:)
+		if gm_v3_length_squared(gm_v3_sub(a: v, b: p))<=1.0e-10: return id
+	let edges=p3_convex_edges(g:, s:)
+	for j in 0..<count:
+		let i=p3_convex_face(g:, s:, face:, j:)
+		let k=p3_convex_face(g:, s:, face:, j: (j+1)%count)
+		let a=p3_convex_point(g:, s:, id: i)
+		let b=p3_convex_point(g:, s:, id: k)
+		let d=gm_v3_sub(a: b, b: a)
+		let cross=gm_cross(a: d, b: gm_v3_sub(a: p, b: a))
+		if gm_v3_length_squared(cross)<=1.0e-10*gm_v3_length_squared(d):
+			for r in 0..<edges:
+				let e=p3_convex_edge(g:, s:, i: r)
+				if (e.a==i and e.b==k) or (e.a==k and e.b==i): return 0x40000000|r
+	return 0x80000000|face
+
+fn p3_convex_flip_hit(w: P3Witness) -> P3Witness:
+	return P3Witness(a: w.b, b: w.a, i: w.j, j: w.i)
+
+fn p3_convex_flip(p: P3Patch) -> P3Patch:
+	var r=p
+	r.n=gm_v3_neg(p.n)
+	if p.count>0: r.p0=p3_convex_flip_hit(p.p0)
+	if p.count>1: r.p1=p3_convex_flip_hit(p.p1)
+	if p.count>2: r.p2=p3_convex_flip_hit(p.p2)
+	if p.count>3: r.p3=p3_convex_flip_hit(p.p3)
+	return p3_convex_order(r)
+
+fn p3_convex_single(n, a, b: GMV3, i, j: u32) -> P3Patch:
+	var p=p3_convex_empty(n)
+	p.count=1
+	p.p0=P3Witness(a:, b:, i:, j:)
+	return p
+
+record P3ConvexContact:
+	status: u32
+	patch: P3Patch
+
+fn p3_convex_short() -> P3ConvexContact:
+	return P3ConvexContact(status: 8, patch: p3_convex_empty(gm_v3_zero()))
+
+fn p3_clip_corner(g: P3Geometry, s: Slice[u32], face, j: u32) -> GMV3:
+	return p3_convex_point(g:, s:, id: p3_convex_face(g:, s:, face:, j:))
+
+fn p3_clip_faces(a: P3Geometry, sa: Slice[u32], face: u32, b: P3Geometry, sb: Slice[u32], n: GMV3, edit poly: Slice[u32], edit buffer: Slice[u32], edit hits: Slice[u32]) -> P3ConvexContact:
+	facets fuel
+	let inc=p3_convex_incident(g: b, s: sb, n:)
+	let initial=p3_convex_face_len(g: b, s: sb, face: inc)
+	if initial>poly.len/3: return p3_convex_short()
+	for j in 0..<initial:
+		let q=p3_clip_corner(g: b, s: sb, face: inc, j:)
+		let wrote=p3_convex_store(edit dst: poly, at: 3*j, v: q)
+	let len=p3_convex_face_len(g: a, s: sa, face:)
+	var count=initial
+	for j in 0..<len:
+		let p=p3_clip_corner(g: a, s: sa, face:, j:)
+		let q=p3_clip_corner(g: a, s: sa, face:, j: (j+1)%len)
+		let inward=gm_cross(a: n, b: gm_v3_sub(a: q, b: p))
+		count=p3_clip_plane(src: poly.take(3*count), origin: p, inward:, edit dst: buffer)
+		if count>poly.len/3: return p3_convex_short()
+		let size=3*count
+		for k in 0..<size: poly[k]=buffer[k]
+	if count==0:
+		let i=p3_convex_support(g: a, s: sa, n:)
+		let j=p3_convex_support(g: b, s: sb, n: gm_v3_neg(n))
+		let p=p3_convex_point(g: a, s: sa, id: i)
+		let q=p3_convex_point(g: b, s: sb, id: j)
+		return P3ConvexContact(status: 0, patch: p3_convex_single(n:, a: p, b: q, i:, j:))
+	if count>hits.len/8: return p3_convex_short()
+	let origin=p3_clip_corner(g: a, s: sa, face:, j: 0)
+	for k in 0..<count:
+		let q=p3_convex_vec(s: poly, at: k*3)
+		let gap=gm_v3_dot(a: n, b: gm_v3_sub(a: q, b: origin))
+		let p=gm_v3_sub(a: q, b: gm_v3_scale(a: n, k: gap))
+		let i=p3_clip_feature(g: a, s: sa, face:, p:)
+		let j=p3_clip_feature(g: b, s: sb, face: inc, p: q)
+		let after=p3_convex_write(edit dst: hits, i: k, w: P3Witness(a: p, b: q, i:, j:))
+	return P3ConvexContact(status: 0, patch: p3_reduce_count(n:, edit rows: hits, size: count))

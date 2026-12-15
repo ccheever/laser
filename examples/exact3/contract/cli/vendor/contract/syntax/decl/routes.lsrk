@@ -1,0 +1,146 @@
+const CS_DECL_BRACE: Slice[u8]=b"syntax-legacy-brace-block|braced `{ ... }` blocks were retired in Contract Slate v1 (LLP 1248): use a trailing `:` and an indented block"
+
+fn cs_decl_route(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slice[u32], replies: Slice[u32], root, parent: u32) -> CsResult:
+  facets fuel
+  let span=p.pos
+  var tab: u32=0
+  if cs_p_at_ident(p:, tokens:, text:, word: b"tab"):
+    let kw=cs_p_next(edit p:, tokens:)
+    tab=1
+  let name_result=cs_p_ident(edit p:, tokens:, text:)
+  if name_result.status!=CS_OK: return name_result
+  let name=name_result.value
+  let mark=cs_decl_row(edit a:, ty: 0, tag: 0, n: 2)
+  if mark==CS_NONE: return cs_decl_full()
+  a[mark+3]=span
+  a[mark+4]=name
+  if a[10]==CS_NONE:
+    let link13=cs_decl_append(edit a:, head: 0+11, item: mark)
+  let route=cs_decl_row(edit a:, ty: 106, tag: 0, n: 16)
+  if route==CS_NONE: return cs_decl_full()
+  a[route+3]=name
+  a[route+6]=tab
+  a[route+7]=0
+  a[route+8]=0
+  a[route+15]=span
+  a[route+16]=parent
+  a[route+17]=a[root+8]
+  a[route+18]=0
+  if parent!=CS_NONE: a[route+5]=a[parent+17]
+  if tab==0 and cs_decl_is(tokens:, text:, idx: name, word: b"notfound"):
+    a[route+7]=1
+  else:
+    if cs_p_peek_kind(p:, tokens:)!=CS_T_STR: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected-string|expected a route pattern in quotes, found %d", x: CS_NONE, y: CS_NONE)
+    let pattern_result=cs_decl_pattern(edit p:, tokens:, text:, edit a:, replies:, span:)
+    if pattern_result.status!=CS_OK: return pattern_result
+    let pattern=pattern_result.value
+    a[route+4]=pattern
+  let res23=cs_decl_query_params(edit p:, tokens:, text:, edit a:, replies:, root: route)
+  if res23.status!=CS_OK: return res23
+  while not cs_decl_second(p:, tokens:, text:, word: b"="):
+    if cs_p_at_ident(p:, tokens:, text:, word: b"split"):
+      if a[route+8]!=0: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-route-presentation|duplicate `split` modifier on route `%x`", x: name, y: CS_NONE)
+      a[route+8]=1
+    else if cs_p_at_ident(p:, tokens:, text:, word: b"modal") or cs_p_at_ident(p:, tokens:, text:, word: b"fullscreen") or cs_p_at_ident(p:, tokens:, text:, word: b"modal-on-compact") or cs_p_at_ident(p:, tokens:, text:, word: b"modalOnCompact"):
+      if a[route+9]!=CS_NONE:
+        return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-route-presentation|route `%x` cannot combine presentation `%w` with `%z`", x: name, y: a[route+9])
+      a[route+9]=p.pos
+      if cs_p_at_ident(p:, tokens:, text:, word: b"modalOnCompact"): a[route+11]=1
+    else:
+      break
+    let modifier=cs_p_next(edit p:, tokens:)
+  if not cs_decl_second(p:, tokens:, text:, word: b"=") and cs_decl_upper(tokens:, text:, id: p.pos):
+    let screen_result=cs_p_ident(edit p:, tokens:, text:)
+    if screen_result.status!=CS_OK: return screen_result
+    let screen=screen_result.value
+    a[route+10]=screen
+    a[mark+4]=screen
+  let res40=cs_decl_fields(edit p:, tokens:, text:, edit a:, replies:, root: route, mode: 1)
+  if res40.status!=CS_OK: return res40
+  let link41=cs_decl_append(edit a:, head: root+5, item: route)
+  a[root+8]=a[root+8]+1
+  if cs_p_at_punct(p:, tokens:, text:, word: b"{"): return cs_decl_bad(edit a:, at: p.pos, msg: CS_DECL_BRACE, x: CS_NONE, y: CS_NONE)
+  let colon=cs_decl_colon(edit p:, tokens:, text:)
+  let res45=cs_p_item_end(edit p:, tokens:, text:)
+  if res45.status!=CS_OK: return res45
+  return CsResult(status: CS_OK, value: route)
+
+// The parent handle doubles as an explicit indentation stack. Index
+// fields count only routes. Redirects have their own ordered list.
+fn cs_p_routes_decl(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slice[u32], replies: Slice[u32]) -> CsResult:
+  facets fuel
+  let start=p.pos
+  let check53=cs_p_expect_word(edit p:, tokens:, text:, word: b"routes")
+  if check53.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `routes`, found %d", x: CS_NONE, y: CS_NONE)
+  let slot_result=cs_p_ident(edit p:, tokens:, text:)
+  if slot_result.status!=CS_OK: return slot_result
+  let slot=slot_result.value
+  let mark=cs_decl_row(edit a:, ty: 0, tag: 0, n: 2)
+  if mark==CS_NONE: return cs_decl_full()
+  a[mark+3]=start
+  a[mark+4]=slot
+  if a[10]==CS_NONE:
+    let link58=cs_decl_append(edit a:, head: 0+11, item: mark)
+  let root=cs_decl_row(edit a:, ty: 105, tag: 0, n: 6)
+  if root==CS_NONE: return cs_decl_full()
+  a[root+3]=slot
+  a[root+7]=start
+  a[root+8]=0
+  let res61=cs_decl_fields(edit p:, tokens:, text:, edit a:, replies:, root:, mode: 0)
+  if res61.status!=CS_OK: return res61
+  if cs_p_at_punct(p:, tokens:, text:, word: b"{"): return cs_decl_bad(edit a:, at: p.pos, msg: CS_DECL_BRACE, x: CS_NONE, y: CS_NONE)
+  let res63=cs_decl_header(edit p:, tokens:, text:)
+  if res63.status!=CS_OK: return res63
+  let begin=p.pos
+  var parent=CS_NONE
+  if cs_decl_indent(edit p:, tokens:):
+    while true:
+      if parent==CS_NONE and a[10]!=CS_NONE:
+        let hidden=cs_decl_row(edit a:, ty: 0, tag: 8, n: 2)
+        if hidden==CS_NONE: return cs_decl_full()
+        a[hidden+3]=a[10]
+        a[hidden+4]=p.pos
+        let link71=cs_decl_append(edit a:, head: 0+7, item: hidden)
+        a[10]=CS_NONE
+      if not cs_p_block_more(edit p:, tokens:):
+        if parent==CS_NONE: break
+        parent=a[parent+16]
+        continue
+      let at=p.pos
+      if parent==CS_NONE:
+        if cs_p_eat_punct(edit p:, tokens:, text:, word: b"/-"): a[10]=at
+      else:
+        let late=a[parent+18]!=0
+        if cs_p_at_punct(p:, tokens:, text:, word: b"?"):
+          if late: return cs_decl_bad(edit a:, at: at, msg: b"syntax-route-clause-order|indented `?query` clauses must appear before child routes", x: CS_NONE, y: CS_NONE)
+          let res84=cs_decl_query_params(edit p:, tokens:, text:, edit a:, replies:, root: parent)
+          if res84.status!=CS_OK: return res84
+          let res85=cs_p_item_end(edit p:, tokens:, text:)
+          if res85.status!=CS_OK: return res85
+          continue
+        if cs_p_peek_kind(p:, tokens:)==CS_T_IDENT and cs_decl_second(p:, tokens:, text:, word: b"="):
+          if late: return cs_decl_bad(edit a:, at: at, msg: b"syntax-route-clause-order|indented `field=value` route clauses must appear before child routes", x: CS_NONE, y: CS_NONE)
+          let res89=cs_decl_fields(edit p:, tokens:, text:, edit a:, replies:, root: parent, mode: 2)
+          if res89.status!=CS_OK: return res89
+          continue
+        if cs_p_at_ident(p:, tokens:, text:, word: b"when"):
+          if late: return cs_decl_bad(edit a:, at: at, msg: b"syntax-route-clause-order|route `when` guards must appear before child routes", x: CS_NONE, y: CS_NONE)
+          let res93=cs_decl_guard(edit p:, tokens:, text:, edit a:, replies:, parent:)
+          if res93.status!=CS_OK: return res93
+          continue
+        a[parent+18]=1
+      if cs_p_at_ident(p:, tokens:, text:, word: b"redirect"):
+        let res97=cs_decl_redirect(edit p:, tokens:, text:, edit a:, replies:, root:)
+        if res97.status!=CS_OK: return res97
+      else:
+        let route_result=cs_decl_route(edit p:, tokens:, text:, edit a:, replies:, root:, parent:)
+        if route_result.status!=CS_OK: return route_result
+        let route=route_result.value
+        if cs_decl_indent(edit p:, tokens:): parent=route
+  let block=cs_decl_row(edit a:, ty: 0, tag: 1, n: 2)
+  if block==CS_NONE: return cs_decl_full()
+  a[block+3]=begin
+  a[block+4]=p.pos
+  let link103=cs_decl_append(edit a:, head: 0+7, item: block)
+  return CsResult(status: CS_OK, value: root)
+

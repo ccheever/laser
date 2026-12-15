@@ -51,8 +51,8 @@ rejects duplicate declarations before compilation.
 ## Baseline and evidence
 
 Six alternating optimized pairs had equal checksums. Median Rust time was
-3.811 ms and K time was 4.330 ms. Median process peak RSS was
-2304 KiB for Rust and 2176 KiB for K. This shared machine
+17.788 ms and K time was 13.088 ms. Median process peak RSS was
+2176 KiB for Rust and 2176 KiB for K. This shared machine
 was under variable load. These measurements do not isolate heap allocation.
 See oracle/bench.csv for every observation.
 

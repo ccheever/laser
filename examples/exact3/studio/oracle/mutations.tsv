@@ -23,3 +23,4 @@ if s[SW_MODE]==2:	if s[SW_MODE]==1:
 is declared twice	is declared once
 if reason==6: return 6	if reason==6: return 5
 if b[SB_FAULT]==1:	if false:
+Restore the source and design before declaring the board	Restore the source before declaring the board

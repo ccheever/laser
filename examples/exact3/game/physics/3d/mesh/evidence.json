@@ -2,22 +2,14 @@
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "commands": [
-    {
-      "command": "rustc -vV",
-      "exit": 0
-    },
-    {
-      "command": "rustc --print sysroot",
-      "exit": 0
-    },
     {
       "command": "$LASER build probe.lsrk --target=wasm32 --release --lean -o probe.wasm",
       "exit": 0
     },
     {
-      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt probe.wasm",
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt probe.wasm $CRATE/mesh/oracle/codec.hex",
       "exit": 0
     },
     {
@@ -73,6 +65,22 @@
       "exit": 101
     },
     {
+      "command": "cargo build --offline --locked --release --message-format=json -p exact-game-physics-3d -p exact-game-math -p exact-game-physics-core",
+      "exit": 0
+    },
+    {
+      "command": "cargo build --offline --locked --release --message-format=json -p exact-game-physics-3d -p exact-game-math -p exact-game-physics-core",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O -Coverflow-checks=yes -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-2d/a7c9effb6904854b/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/04ace2a41efbfa29/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-collide/a90d1ca565e218d5/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-fx/109eecd21ec16a66/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-physics-sources/7c00a6957970fe84/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/3b3ecc21f39b97fb/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-rigid-source/95ba4e930f4a7c42/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-spatial/fd2a5e5e906f476e/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-tiles/5819202ba026aa8f/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/28e9545b5461dc86/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/fdf37b95ad69dfec/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/ab798f2cc748203c/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/589b08f875f96250/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/ce92d23f57dcfec4/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/6affb9eeac3d63f9/out --extern exact_game_physics_3d=$CARGO_TARGET_DIR/release/libexact_game_physics_3d.rlib --extern exact_game_math=$CARGO_TARGET_DIR/release/libexact_game_math.rlib --extern exact_game_physics_core=$CARGO_TARGET_DIR/release/libexact_game_physics_core.rlib --extern exact_game_data=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out/libexact_game_data-f2db60bfece9a6d6.rlib --extern mesh_bridge=libmesh_bridge.rlib generate.rs -o generate",
+      "exit": 0
+    },
+    {
+      "command": "./generate",
+      "exit": 0
+    },
+    {
       "command": "$LASER test cases.lsrk --json",
       "exit": 0
     },
@@ -97,11 +105,27 @@
       "exit": 0
     },
     {
+      "command": "cargo build --offline --locked --release --message-format=json -p exact-game-physics-3d -p exact-game-math -p exact-game-physics-core",
+      "exit": 0
+    },
+    {
+      "command": "cargo build --offline --locked --release --message-format=json -p exact-game-physics-3d -p exact-game-math -p exact-game-physics-core",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O -Coverflow-checks=yes -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-2d/a7c9effb6904854b/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/04ace2a41efbfa29/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-collide/a90d1ca565e218d5/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-fx/109eecd21ec16a66/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-physics-sources/7c00a6957970fe84/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/3b3ecc21f39b97fb/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-rigid-source/95ba4e930f4a7c42/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-spatial/fd2a5e5e906f476e/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-tiles/5819202ba026aa8f/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/28e9545b5461dc86/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/fdf37b95ad69dfec/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/ab798f2cc748203c/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/589b08f875f96250/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/ce92d23f57dcfec4/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/6affb9eeac3d63f9/out --extern exact_game_physics_3d=$CARGO_TARGET_DIR/release/libexact_game_physics_3d.rlib --extern exact_game_math=$CARGO_TARGET_DIR/release/libexact_game_math.rlib --extern exact_game_physics_core=$CARGO_TARGET_DIR/release/libexact_game_physics_core.rlib --extern exact_game_data=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out/libexact_game_data-f2db60bfece9a6d6.rlib codec.rs -o codec",
+      "exit": 0
+    },
+    {
+      "command": "./codec",
+      "exit": 0
+    },
+    {
       "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
       "exit": 0
     },
     {
-      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
       "exit": 1
     },
     {
@@ -109,7 +133,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
       "exit": 1
     },
     {
@@ -117,7 +141,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
       "exit": 1
     },
     {
@@ -125,7 +149,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
       "exit": 1
     },
     {
@@ -133,7 +157,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
       "exit": 1
     },
     {
@@ -141,7 +165,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
       "exit": 1
     },
     {
@@ -149,7 +173,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
       "exit": 1
     },
     {
@@ -157,7 +181,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
       "exit": 1
     },
     {
@@ -165,7 +189,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
       "exit": 1
     },
     {
@@ -173,7 +197,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
       "exit": 1
     },
     {
@@ -181,7 +205,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
       "exit": 1
     },
     {
@@ -189,7 +213,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
       "exit": 1
     },
     {
@@ -197,7 +221,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
       "exit": 1
     },
     {
@@ -205,7 +229,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
       "exit": 1
     },
     {
@@ -213,7 +237,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
       "exit": 1
     },
     {
@@ -221,7 +245,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
       "exit": 1
     },
     {
@@ -229,7 +253,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
       "exit": 1
     },
     {
@@ -237,7 +261,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
       "exit": 1
     },
     {
@@ -245,7 +269,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
       "exit": 1
     },
     {
@@ -253,7 +277,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
       "exit": 1
     },
     {
@@ -261,7 +285,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
       "exit": 1
     },
     {
@@ -269,7 +293,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
       "exit": 1
     },
     {
@@ -277,7 +301,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
       "exit": 1
     },
     {
@@ -285,7 +309,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
       "exit": 1
     },
     {
@@ -293,7 +317,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
       "exit": 1
     },
     {
@@ -301,7 +325,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
       "exit": 1
     },
     {
@@ -309,7 +333,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
       "exit": 1
     },
     {
@@ -317,7 +341,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
       "exit": 1
     },
     {
@@ -325,7 +349,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
       "exit": 1
     },
     {
@@ -333,7 +357,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
       "exit": 1
     },
     {
@@ -341,7 +365,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
       "exit": 1
     },
     {
@@ -349,7 +373,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
       "exit": 1
     },
     {
@@ -357,7 +381,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
       "exit": 1
     },
     {
@@ -365,7 +389,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
       "exit": 1
     },
     {
@@ -373,7 +397,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
       "exit": 1
     },
     {
@@ -381,7 +405,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
       "exit": 1
     },
     {
@@ -389,7 +413,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
       "exit": 1
     },
     {
@@ -397,7 +421,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
       "exit": 1
     },
     {
@@ -405,7 +429,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
       "exit": 1
     },
     {
@@ -413,31 +437,175 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
       "exit": 1
     }
   ],
   "wasm": {
-    "tables": 97,
-    "sealed": 81,
+    "tables": 100,
+    "sealed": 84,
     "rejected": 16,
-    "faces": 1519
+    "faces": 1524
   },
-  "sha256": "874f3c7cdf0879b21054f5e44d48834f29684cf966f5ad9291d7a54749b2f188",
+  "sha256": "0ba7c4db10038da2047ac500b6c00a298f1f21ed4e50b05515ccb163657ba43d",
   "native64": {
-    "approved": 316,
-    "residual": 370
+    "approved": 449,
+    "residual": 431
   },
   "wasm32": {
-    "approved": 316,
-    "residual": 370
+    "approved": 449,
+    "residual": 431
   },
-  "native_tables": 97,
+  "native_tables": 100,
   "adapter_sha256": "cc12e768946c5e5df8b0559e9b274c946f8d6b792b5bf4485a6c2c6343c2c05d",
   "rejected_adapter_bypass": true,
-  "three_arm_tests": 90,
-  "features_sha256": "fbf97cacb3056b7bdd77bc1951a46172dd1597670b8f675eecc09788b69946e8",
-  "tables_sha256": "2f65969753a4e698c8135f46cda2b73342ab2a26f2fa25d7e5281972d66df229",
+  "generated": {
+    "accepted": 332864,
+    "end": 162289,
+    "invalid_count": 145266,
+    "invalid_mesh": 359581
+  },
+  "three_arm_tests": 303,
+  "codec_tests": 210,
+  "features_sha256": "4d06b25088a9566502c40bbbbb7708e51ba4455b5c091fbe421d45411740e077",
+  "tables_sha256": "e471af878e42375da54c25f7b324be2aeb248a604f94b96287cd592919b9b765",
+  "codec_sha256": "b33e48f04b49b813511733abb79c77cdb9a22f1c065f6018d56874ef0aa961d0",
   "rejected": [
     "normal",
     "finite",
@@ -478,6 +646,23 @@
     "vertex",
     "query-hi",
     "query-lo",
-    "query-node"
+    "query-node",
+    "shared-vertex",
+    "shared-early",
+    "shared-late",
+    "angle-limit",
+    "support-limit",
+    "closest",
+    "clamp-lo",
+    "clamp-hi",
+    "intersection-edge",
+    "schema-id",
+    "schema-tag",
+    "decode-at",
+    "decode-count",
+    "decode-word",
+    "decode-error",
+    "encode-indices",
+    "encode-room"
   ]
 }

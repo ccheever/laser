@@ -1,0 +1,124 @@
+// The caller supplies API facts, including opaque equality results. A
+// decline never publishes a partial fragment or a new bookmark.
+@export_abi
+fn gd_update_parent(a: Slice[i64]) -> u32:
+	if a.len!=17: return 0
+	if a[0]!=0 or a[1]==0 or a[2]!=0: return 0
+	if a[3]!=0 or a[4]!=0 or a[5]==0 or a[6]!=0 or a[7]!=0: return 0
+	let tag=as_u32(a[8])
+	if tag!=LA_DISPLAY_GRID_LANES and tag!=LA_DISPLAY_INLINE_GRID_LANES: return 0
+	if a[9]==0 or a[10]!=0 or a[11]==0 or a[12]!=0: return 0
+	if a[13]!=0 or a[14]!=0 or a[15]!=0 or a[16]>16384: return 0
+	return 1
+
+// 1 requests another step, 2 accepts the plan, 0 declines.
+@export_abi
+fn gd_update_repeat(pending,steps: u32) -> u32:
+	if pending==0: return 2
+	if steps>=8: return 0
+	return 1
+
+@export_abi
+fn gd_update_tracks(gap: i32, sizes: Slice[i64], edit dst: Slice[i64]) -> u32:
+	facets fuel
+	if sizes.len==0 or sizes.len>64 or dst.len<2: return 0
+	dst[0]=0
+	if gap>0: dst[0]=as_i64(gap)
+	dst[1]=1
+	for i in 1..<sizes.len:
+		if sizes[i]!=sizes[0]: dst[1]=0
+	return 1
+
+@export_abi
+fn gd_update_record(matches: Slice[i64]) -> u32:
+	facets fuel
+	if matches.len!=14 and matches.len!=15: return 0
+	for i in 0..<matches.len:
+		if matches[i]==0: return 0
+	if matches.len==14: return 2
+	return 1
+
+// 1 cold, 2 append, 3 patch. The first failing trial may be retried
+// exactly once as a cold solve. A successful trial transfers its list.
+@export_abi
+fn gd_update_route(axis,matched,n,prior: u32) -> u32:
+	if axis!=0 or matched==0 or prior==0: return 1
+	if n==prior: return 3
+	if n>prior and n-prior<=32: return 2
+	return 1
+
+@export_abi
+fn gd_try_answer_cold_grid_lanes(mode,success: u32) -> u32:
+	if success!=0: return 2
+	if mode==2 or mode==3: return 1
+	return 0
+
+fn gd_update_explicit(first,last: i64) -> bool:
+	return first==1 or last==1
+
+// After validating the node, request a recursive solve (1), a leaf
+// measurement (2), or the empty box operation (3).
+@export_abi
+fn gd_update_child(a: Slice[i64]) -> u32:
+	facets fuel
+	if a.len!=21: return 0
+	let display=as_u32(a[0])
+	let position=as_u32(a[1])
+	if position!=LA_POSITION_STATIC and position!=LA_POSITION_RELATIVE: return 0
+	if a[2]!=0 or a[3]==0 or a[4]!=0 or a[5]!=0 or a[6]!=0: return 0
+	let block=display==LA_DISPLAY_BLOCK
+	let flex=display==LA_DISPLAY_FLEX
+	if not block and not flex and display!=LA_DISPLAY_GRID and display!=LA_DISPLAY_GRID_LANES and display!=LA_DISPLAY_INLINE_GRID_LANES: return 0
+	let disabled=(block and a[9]==0) or (flex and a[10]==0)
+	if a[7]!=0:
+		if disabled or a[8]!=0 or a[12]==0: return 0
+		return 1
+	if a[14]!=0: return 0
+	for i in 15..<17:
+		let overflow=as_u32(a[i])
+		if overflow!=LA_OVERFLOW_VISIBLE and overflow!=LA_OVERFLOW_CLIP: return 0
+	if a[8]!=0:
+		if a[11]==0 or a[13]!=0 or a[17]!=0 or a[18]!=0: return 0
+		if a[19]!=0 or a[20]==0: return 0
+		return 2
+	if disabled or (a[13]!=0 and not block): return 0
+	return 3
+
+// Relative offset resolution can fail. Ask for a delta only when an
+// inset is present. The fragment is still a temporary hold on failure.
+@export_abi
+fn gd_update_relative(position,automatic: u32) -> u32:
+	if position==LA_POSITION_RELATIVE and automatic==0: return 1
+	return 0
+
+@export_abi
+fn gd_update_offset(a: Slice[i64], edit dst: Slice[i64]) -> u32:
+	if a.len!=18 or dst.len<5: return 0
+	let row=a[0]!=0
+	let stack=a[1]+a[2]+a[3]
+	var x=a[5]
+	var y=stack
+	var extent=a[7]
+	if row:
+		x=stack
+		y=a[5]
+		extent=a[6]
+	let ox=lu_add(a: lu_narrow(x),b: as_i32(a[9]))
+	let oy=lu_add(a: lu_narrow(y),b: as_i32(a[10]))
+	dst[0]=a[3]+extent+a[4]
+	dst[1]=as_i64(ox)
+	dst[2]=as_i64(oy)
+	dst[3]=y
+	dst[4]=0
+	if row or a[11]!=0 or a[8]!=0 or a[3]<0 or a[4]<0: return 1
+	if ox<0 or oy<0 or a[12]<0 or a[13]<0: return 1
+	if lu_add(a: as_i32(a[12]),b: as_i32(a[14]))>as_i32(a[6]): return 1
+	if lu_add(a: as_i32(a[13]),b: as_i32(a[15]))>as_i32(a[7]): return 1
+	if lu_add(a: ox,b: as_i32(a[6]))>lu_add(a: as_i32(a[16]),b: as_i32(a[17])): return 1
+	dst[4]=1
+	return 1
+
+@export_abi
+fn gd_update_accept(empty_oof: u32) -> u32:
+	if empty_oof==0: return 0
+	return 1

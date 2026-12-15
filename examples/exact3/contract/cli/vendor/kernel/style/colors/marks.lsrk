@@ -1,0 +1,5 @@
+// StyleCodec declaration order. Include the two scalar forms and
+// the mask image as well as the six composite color readers.
+@export_abi
+fn ks_style_coloured(codec: u32) -> bool:
+	return codec==8 or codec==9 or codec==31 or ks_codec_color(codec)
