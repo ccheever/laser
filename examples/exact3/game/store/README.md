@@ -2,7 +2,7 @@
 
 Experimental port of Exact3 game/store. The [plan](PLAN.md) fixes group ownership and the [group ledgers](#group-checks) identify the evidence for each file. The interface below includes planned operations. A declaration alone earns no coverage. Until replaced in the ledger, Rust still owns the behavior and integration, including generic values, lifetimes, panic unwinding and destruction.
 
-From the lane root source `lane-env.sh`, then run `./check.sh` in this directory. Use `./check.sh bench` for paired samples. The first workload compares a stream of rounded numeric keys with optimized Rust, counting the call boundary, alternating order and checking equal outputs. Record raw elapsed nanoseconds, median paired change, a Rust repeat and process peak memory. It is a baseline only. Harness source has 6,157 lines across the root and group oracle directories (Rust, Python, JS and K). The adapter has 1,516 Python lines including scratch staging and test accounting. Generated bindings and vectors are excluded.
+From the lane root source `lane-env.sh`, then run `./check.sh` in this directory. Use `./check.sh bench` for paired samples. The first workload compares a stream of rounded numeric keys with optimized Rust, counting the call boundary, alternating order and checking equal outputs. Record raw elapsed nanoseconds, median paired change, a Rust repeat and process peak memory. It is a baseline only. Harness source has 6,395 lines across the root and group oracle directories (Rust, Python, JS and K). The adapter has 1,593 Python lines including scratch staging and test accounting. Generated bindings and vectors are excluded.
 
 ## Public interface
 
@@ -227,6 +227,7 @@ The [data modules](vendor/data) are types, text, digest, codec and refusal from 
 | [holds](holds/coverage.csv) | [holds/check.sh](holds/check.sh) | [holds/evidence.json](holds/evidence.json) |
 | [store](store/coverage.csv) | [store/check.sh](store/check.sh) | [store/evidence.json](store/evidence.json) |
 | [save](save/coverage.csv) | [save/check.sh](save/check.sh) | [save/evidence.json](save/evidence.json) |
+| [marks](marks/coverage.csv) | [marks/check.sh](marks/check.sh) | [marks/evidence.json](marks/evidence.json) |
 
 Each group owns one ledger. Run its check.sh to rebuild the shared program and Rust workspace, including all dependencies. The root invokes the group checks against those fresh results. Each evidence file records the local source hashes, tested operations, input counts, mutations, and bypasses alongside the overlapping whole-workspace commands. The root coverage.csv is header only. Check the coverage section in evidence.json for the aggregate.
 
@@ -270,7 +271,7 @@ K selects the six fallback refusal codes, renders advice into a caller buffer an
 
 The [report](REPORT.md) separates operations from file completion. The [blockers](BLOCKERS.md) give reproductions and the affected files. The native test runs use an adapted scratch copy of the game workspace. The Rust oracle always links the original. The driver compares every committed vector, requires each selected mutation to compile and fail replay, checks the joined symbols, and records the bounds that Lean leaves checked at runtime. The combined driver checks store and core with release settings and runs the test suites in the test profile. The coverage section records the source ledgers, status counts and physical Rust input lines by rung. The native and bounded suites share cases. Their counts should be read separately.
 
-Use `./check.sh audit` to run kmutate separately over the eighteen base files, or specify a source such as `./check.sh audit base/page/table.lsrk`. The audit starts with a clean control for each source. It samples up to 40 changes with seed 1 and writes results under the lane's scratch/store-mutations. It fails on any timeout or unexplained survivor. Each [equivalent change](mutation-survivors.tsv) has a reason. The refusal count includes compiler errors. The hand-written mutations in the main check must each compile before failing a replay.
+Use `./check.sh audit --all` to run kmutate separately on every group implementation, `./check.sh audit` to check the base group, or specify a source with `./check.sh audit base/page/table.lsrk`. The audit starts with a clean control for each source. It samples up to 40 changes with seed 1 and writes results under the lane's scratch/store-mutations. It fails on any timeout or unexplained survivor. Each [equivalent change](mutation-survivors.tsv) has a reason. The refusal count includes compiler errors. The hand-written mutations in the main check must each compile before failing a replay.
 
 ## Generated decoder and adapter checks
 

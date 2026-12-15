@@ -533,3 +533,21 @@ The generic, call and guard snippets apply to heterogeneous bundle insertion, ca
 ### Save
 
 The generic and call examples apply to type-specific codecs and staged row moves. An incoming table retains typed pages across the operation, which also needs the drop and retained loan interfaces above. The remaining span and staging tests require execution of arbitrary user codecs. The limits example and tests also require dynamic Wasm allocation. The LaserArena reproducer applies to them.
+
+### Shortening a writable watch loan
+
+```
+fn clear(edit keys: Slice[u32]) -> bool:
+	if keys.len!=0: keys[0]=0
+	return true
+
+fn call_clear() -> bool:
+	var keys: FixedArray[u32, 64]=fixed_new()
+	return clear(edit keys: keys.as_mut_slice().take(4))
+```
+
+In the watch replay this produced LSR0105, expected MutSlice[u32], found Slice[u32]. Passing the used length separately and checking it against the entire mutable loan works. A writable prefix operation would keep that range in the type.
+
+### Marks
+
+The call and guard examples cover arbitrary whole-page predicates, transformations and callbacks that retain rows. The generic example applies to typed before and after encoding in debug watches. A row selected by a presence mask still needs its original layout and validity. The allocation and derivation tests also require these guard and unwind behaviors.

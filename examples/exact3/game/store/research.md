@@ -270,3 +270,9 @@ The first isolated replay build reported “invalid lowered Beam [LSR0002] expec
 One of 40 edits to the capture check escaped the initial even-sized batch. The mutation changed entries.len%3 to entries.len%2. A single three-word descriptor plus four- and five-word truncated loans now reject it, and the isolated 11-edit control run passed. Of 40 span edits, only changing a private helper's unused return value survived. Its output bytes do not depend on that value.
 
 Changing the fold divisor from 8 to 9 survived 40 sampled changes because the short seeded inputs used the same number of chunks. Added the stock 64-byte row with FoldRowWords at both tested indexes. In isolation the unchanged program passed two entries and the divisor edit failed the root entry. The edit is now a permanent root check. The scratch regeneration script first used Counter.total, missing on this Python. Summing the values instead confirmed exactly two extra vectors and no deletions.
+
+## Marks
+
+The repeated hash and capture samples in the save group now refuse 80 of 80 edits without a timeout. The new marks cases use the fallback contract's transparent source and destination types. Changing source occupancy, selection and existing destination presence separates the eligibility test from individual writes. A page may have a different backing on adjacent rows even when both are present. The observer records source tags and run endpoints plus each row's public value. Duplicate watches cross 64-entry loan boundaries and include one key just outside the run.
+
+The first watch fixture passed keys.as_mut_slice().take(used) and failed with “expected MutSlice[u32], found Slice[u32]” (LSR0105) and conflicting loans (LSR1003). Passing the array and a checked used length preserves exclusive access. The 120 observations passed in three arms and Node, 12 targeted changes failed, and seven skipped adapter calls failed.
