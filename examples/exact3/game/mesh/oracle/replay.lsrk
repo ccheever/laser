@@ -40,6 +40,7 @@ fn gmsh_admission() -> bool:
 	s[5]=0
 	s[6]=0
 	s[1]=0
+	if gmsh_reserve(s: s.as_slice(), vertices: 268435455, indices: indices.as_slice(), ranges: ranges.as_slice(), edit size: sizes.as_mut_slice(), edit args: args.as_mut_slice())!=0 or sizes[1]!=0xfffffff0: return false
 	if gmsh_reserve(s: s.as_slice(), vertices: 268435456, indices: indices.as_slice(), ranges: ranges.as_slice(), edit size: sizes.as_mut_slice(), edit args: args.as_mut_slice())!=5: return false
 	var models: FixedArray[u32,8]=fixed_new()
 	models[7]=256
