@@ -1,3 +1,4 @@
+include!("stream.rs");
 include!(concat!(env!("S"), "/abi/op.rs"));
 use exact_operation::form::{Form, Kind, Refusal, Type};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -19,7 +20,10 @@ fn literal(data:&[u8])->String{
 pub fn record(line:impl FnOnce()->String, limit:usize){
     use std::io::Write;
     thread_local!{static COUNT:std::cell::Cell<usize>=const{std::cell::Cell::new(0)};}
-    if COUNT.get()>=limit{return}
+    let name=std::thread::current();
+    if name.name().unwrap().contains("extra_boundaries") || name.name().unwrap().contains("generated") || name.name().unwrap().contains("matches_the_utf8"){
+        if COUNT.get()>=limit{return}
+    }
     COUNT.set(COUNT.get()+1);
     let old=crate::ALLOCATIONS.replace(None);
     let t=std::thread::current();
@@ -31,6 +35,7 @@ pub fn record(line:impl FnOnce()->String, limit:usize){
 pub fn decode(data:&[u8])->Result<Form<'_>,Refusal>{
     let f=Form::decode(data);
     let expected=f.as_ref().err().map_or(0,|r|error(*r));
+    frame(0,&[data,&expected.to_le_bytes()]);
     let got=ffi::op_finish(data).unwrap();
     assert_eq!(got,expected,"{data:?} {f:?}");
     let mut dst=[0xa5;24900];
@@ -123,6 +128,8 @@ where R::Row:Eq+Handle{
         if let Some(list)=p.allowed_collections{policy[6]=1;policy.extend(list.iter().map(|&x|x as u64));}
     }
     let approval=m.expected.as_ref().map_or(&[][..],|x|&x.0[..]);
+    let (want,hash)=answer(&mut data,ev,&m,entries.len() as u64,calls as u64,failure);
+    frame(1,&[&data,&size.to_le_bytes(),&words(&args),&words(&rows),&words(&policy),approval,&words(&want),&hash]);
     let mut dst=[0xaaaa_u64;452];
     let mut digest=[0xaa;32];
     let status=ffi::op_execute(&data,size,&args,&rows,&policy,approval,&mut dst,&mut digest).unwrap();
@@ -176,7 +183,7 @@ where R::Row:Eq+Handle{
     };
     assert_eq!(&dst[10..12],&denial);
     RUNS.fetch_add(1,Ordering::Relaxed);
-    record(||format!("if not op_fixture(data: b\"{}\", size: {size}, arguments: b\"{}\", snapshot: b\"{}\", rules: b\"{}\", approval: b\"{}\", want: b\"{}\", digest: b\"{}\", status: {status}): return false",literal(&data),packed(&args),packed(&rows),packed(&policy),literal(approval),packed(&dst[..15]),literal(&digest)),20);
+    record(||format!("if not op_fixture(data: b\"{}\", size: {size}, arguments: b\"{}\", snapshot: b\"{}\", rules: b\"{}\", approval: b\"{}\", want: b\"{}\", digest: b\"{}\", status: {status}): return false",literal(&data),packed(&args),packed(&rows),packed(&policy),literal(approval),packed(&want),literal(&hash)),20);
 }
 pub fn evaluate<'a,R:Reads<'a>>(form:&Form<'a>,args:&[Value<'a>],r:&R,ev:&mut Evaluation<'a,R::Row>)->Result<Verdict,R::Error>
 where R::Row:Eq+Handle{

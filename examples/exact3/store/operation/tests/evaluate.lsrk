@@ -21,8 +21,7 @@ fn op_fixture(data: Slice[u8], size: u32, arguments, snapshot, rules, approval, 
 	let pol=policy.as_slice()
 	let got=op_execute(data:, size:, args: a.take(na), rows: r.take(nr), policy: pol.take(np), expected: approval, edit ev: ev.as_mut_slice(), edit receipt: receipt.as_mut_slice())
 	if got!=status: return false
-	for i in 0..<15:
-		if ev[i]!=want.read_u64_le(8*i): return false
+	if not op_outcome(data:, want:, ev: ev.as_slice()): return false
 	for i in 0..<32:
 		if receipt[i]!=digest[i]: return false
 	return true
@@ -38,7 +37,7 @@ pub fn test_op_seeded_invalid_state_is_a_fault() -> bool:
 	if op_decode(data:, edit cache: cache.as_mut_slice())!=0: return false
 	cache[0]=1
 	cache[1]=14
-	let verdict=op_evaluate(data:, cache: cache.as_slice(), args: empty.take(0), rows: empty.take(0), edit ev: ev.as_mut_slice(), observe: false, edit s: hash.as_mut_slice())
+	let verdict=op_evaluate(data:, cache: cache.as_slice(), args: empty.take(0), rows: empty.take(0), edit ev: ev.as_mut_slice(), observe: false, requests: false, edit s: hash.as_mut_slice())
 	return verdict==6 and ev[0]==6 and ev[3]==0 and ev[4]==0
 
 fn op_check_footprint(data, want, digest: Slice[u8]) -> bool:
