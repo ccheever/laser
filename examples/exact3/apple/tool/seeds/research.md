@@ -189,3 +189,14 @@ tests](oracle/state.lsrk). All five were rejected on rerun. This tests
 the buffer request arithmetic without allocating a four-gigabyte array.
 The other four production files retained their sweeps from 5d5ea4350
 after checking source bytes, reference inputs and compiler pin.
+
+[observed] The final unfiltered Apple tool library run passed 424 tests
+with 43 ignored. Only the same Swift ceiling failed. All 13 active
+exact-macos library cases and 16 wave cases passed. The 210 live Swift
+observations matched the committed recording in full. The final
+benchmark took 3.32 times the prepared Rust time (95% interval
+3.29–3.40), 0.056 times the free Rust time (0.047–0.059) and 0.59
+times Rust on staging (0.26–2.79). The staging Rust control interval
+was also wide at 0.46–2.26. Shared process RSS peaked at 4,341,760
+bytes. Retain shipping Rust. The prior raw sample is in bench.json at
+5d5ea4350. No proposed language change or new compiler blocker.
