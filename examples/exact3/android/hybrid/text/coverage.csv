@@ -1,0 +1,7 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+android/hybrid/src/measure.rs,246,src,untouched,0,,Pending group check.
+android/hybrid/src/measure/tests.rs,146,test,untouched,0,,Pending group check.
+android/hybrid/src/jni_measure.rs,426,src,untouched,0,,Pending group check.
+android/hybrid/src/tier2_text.rs,380,src,untouched,0,,Pending group check.
+android/hybrid/tests/custom_fonts.rs,355,test,untouched,0,,Pending group check.
+android/hybrid/tests/tier2_text.rs,576,test,untouched,0,,Pending group check.
