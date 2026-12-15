@@ -1,0 +1,45 @@
+file	line	class	was	became	result	seconds	source
+capsule.lsrk	78	1	ni==0	false	refused	8	if ni==0: return e
+capsule.lsrk	150	1	!=	==	refused	7	if state.anchors!=(end-state.tick)/every: return 921
+capsule.lsrk	161	1	not rewrite and boundary and expected!=value	false	refused	7	else if not rewrite and boundary and expected!=value:
+cause.lsrk	66	1	or	and	refused	3	if kind==2 or kind==3 or kind==5: d.slots=1
+cause.lsrk	75	1	kind==14	true	refused	4	if kind==14: d.child=2
+cause.lsrk	77	1	==	!=	refused	3	if kind==16:
+codec.lsrk	56	1	or	and	refused	27	if p.code!=0 or p.tag==255: return p.code
+codec.lsrk	99	1	and	or	refused	25	if tag==30 and not required: return p
+codec.lsrk	107	1	or	and	refused	27	if required or frame or (tag>=1 and tag<=13) or tag==20 or tag==30 or tag==40 or tag==41:
+events.lsrk	63	1	parent==GD_NONE	true	refused	19	if parent==GD_NONE: return GD_NONE
+events.lsrk	123	1	bits[0]>=limit/2 and bits[0]<(0-%(limit/2))	true	refused	21	if bits[0]>=limit/2 and bits[0]<(0-%(limit/2)): return GD_NONE
+events.lsrk	254	1	<	<=	refused	4	for i in 0..<32:
+history.lsrk	27	1	h.code!=0 or h.archive<=GR_SPILL_BYTES	false	refused	9	if h.code!=0 or h.archive<=GR_SPILL_BYTES: return h
+history.lsrk	112	1	pos!=size	true	refused	14	if pos!=size: return 5
+history.lsrk	151	1	>	>=	refused	8	if tick<start or tick>end: return 979
+keeper.lsrk	12	1	<	<=	refused	6	if tick<state.start or state.spacing==0: return false
+keeper.lsrk	116	1	or	and	refused	9	if not gr_due(state:, tick:) or state.size>store.len/3: return 4294967295
+keeper.lsrk	127	1	size==0 or size>store.len/3	false	refused	10	if size==0 or size>store.len/3: return next
+lib.lsrk	5	1	and	or	refused	6	return testing and selected==requested
+lib.lsrk	5	1	==	!=	refused	5	return testing and selected==requested
+recorder.lsrk	85	1	==	!=	refused	7	if state.count==0 or state.tag!=tag:
+recorder.lsrk	101	1	or	and	refused	9	if every==0 or every>GR_HASH_INTERVAL_CEILING: return false
+recorder.lsrk	119	1	>=	>	refused	10	return tick>=start
+refusal.lsrk	104	1	code==948	true	refused	8	"if code==948: return gr_render(edit dst:, template: b""text frame needs its tick line first"", a:, b:, c:, x:, y:, z:)"
+refusal.lsrk	218	1	"base_compare(a: name, b: b""cursor"")==0"	false	refused	9	"if base_compare(a: name, b: b""cursor"")==0: return GrDeclaration(code: 962, args: 2)"
+refusal.lsrk	228	1	"base_compare(a: name, b: b""checkpoint_identity"")==0"	true	refused	6	"if base_compare(a: name, b: b""checkpoint_identity"")==0: return GrDeclaration(code: 972, args: 0)"
+replay.lsrk	34	1	target>now	false	refused	9	if target>now: return 2
+replay.lsrk	95	1	panicked	true	refused	10	if panicked:
+replay.lsrk	140	1	!=	==	refused	9	if y.code!=0 or y.pos!=b.len: return result
+rollback.lsrk	103	1	refused!=0	true	refused	7	if refused!=0: return gr_attempt_finish(state: a, refused:)
+rollback.lsrk	156	1	!=	==	refused	7	if (q.flags&1)!=0: q.request=3
+rollback.lsrk	165	1	and	or	refused	7	if (q.flags&1)!=0 and (q.flags&4)!=0 and q.tick<=q.through: q.request=2
+rule.lsrk	12	1	policy!=0 and kind==6	false	refused	10	if policy!=0 and kind==6: return 965
+rule.lsrk	54	1	s.started==0 or s.fed!=tick	false	refused	14	else if s.started==0 or s.fed!=tick:
+rule.lsrk	94	1	q.code==0 and kind==4 and note	true	refused	10	if q.code==0 and kind==4 and note:
+search.lsrk	57	1	a==b	false	refused	9	if a==b: return gr_interval(s: q, gap: s.high+1)
+search.lsrk	68	1	and	or	refused	8	if s.request==5 and a!=b:
+search.lsrk	140	1	(q.request&2)!=0	false	refused	11	if (q.request&2)!=0: q.right=s.right+1
+text.lsrk	33	1	and	or	refused	9	if name and data.len==1 and data[0]==37: return GrToken(code: 0, written: 0, at: 1)
+text.lsrk	254	1	tag==3	true	refused	7	"if tag==3: return gd_copy(edit dst:, at: pos, src: b""input-shapes "")"
+text.lsrk	269	1	==	!=	refused	7	"if tag==20: return gd_copy(edit dst:, at: pos, src: b""tick"")"
+wasm.lsrk	55	1	op==5	true	refused	8	if op==5: q.request=1
+wasm.lsrk	72	1	"base_compare(a: code, b: b""E0938"")==0"	false	refused	7	"if base_compare(a: code, b: b""E0938"")==0: q.ok=1"
+wasm.lsrk	81	1	state.request==1	false	refused	10	if state.request==1: q.request=2
