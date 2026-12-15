@@ -166,8 +166,6 @@ with (src/'bake.rs').open('a') as f:
     f.write((here/'make.rs').read_text())
 replace('gltf.rs','fn materials(', 'const IDENTITY:', (here/'materials.rs').read_text())
 replace('gltf_accessor.rs','    d: [u32;14],','    pub count:', '    pub(crate) d: [u32;14],')
-replace('gltf_animation.rs','    if input.kind != 5126', 'fn named(', (here/'animation.rs').read_text())
-replace('gltf_animation.rs','    a.kind == 5126 ||', '\n}', '    ab_bridge::ab_output_kind(a.components as u32,a.kind as u32,a.normalized).unwrap()')
 replace('gltf_motion.rs','fn preflight(', 'fn rest(', (here/'motion.rs').read_text())
 replace('gltf.rs','pub(crate) fn nodes(', 'fn transform(', (here/'hierarchy.rs').read_text())
 replace('gltf.rs','    if json\n        .get("asset")','    if animated {','''
@@ -199,30 +197,8 @@ replace('lib.rs','        return self.0 == Some(_seed);','    }\n}', '''
         let selected=0;
         ab_bridge::ab_seeded(selected,_seed as u32+1).unwrap()
 ''')
-replace('gltf_animation.rs','            let track = match path {','                    return Err(no(', '''
-            let track=match ab_bridge::ab_track(path.as_bytes()).unwrap(){
-                t @ 0..=2=>t as usize,
-                3=>{
-''')
-replace('gltf_animation.rs','            let interpolation = match interpolation {','            let output_index', '''
-            let interpolation=ab_bridge::ab_interpolation(interpolation.as_bytes()).unwrap();
-            if interpolation>2{return Err(no("A-model-sampler",&location,"unknown interpolation"));}
-''')
-replace('gltf_animation.rs','            let factor = if interpolation', '            let kind = if track', (here/'curves.rs').read_text())
-replace('gltf_animation.rs','            if root.parent != NONE', '            sim = sim.channel("root"', '''
-            let mut raw=Vec::new();
-            for k in keys {
-                raw.extend([k.tick,k.interpolation]);
-                for v in [k.value,k.out,k.into]{raw.extend(v.map(f32::to_bits));}
-            }
-            let code=ab_bridge::ab_extract_root(root.parent,node as u32,common_root,&rest.map(f32::to_bits),&mut raw).unwrap();
-            match code{
-                0=>{},
-                1=>return Err(no("A-model-root",&format!("{context}.rootMotion nodes[{source}]"),"root motion needs a scene root translation starting at rest at tick zero")),
-                _=>return Err(no("A-model-root-scope",&format!("{context}.rootMotion nodes[{source}]"),"place every drawable node and influencing joint under one common root before extracting motion")),
-            }
-            let motion=raw.chunks_exact(14).map(unpack_key).map(named).collect();
-''')
+replace('gltf_animation.rs','    let mut out: Vec<BakedAnimation>', 'fn named(', (here/'read_animation.rs').read_text())
+replace('gltf_animation.rs','fn output_kind(', '#[cfg(all(test, debug_assertions))]', '')
 with (src/'gltf_animation.rs').open('a') as f:
     f.write('''
 fn unpack_key(row:&[u32])->CurveKey{
@@ -352,40 +328,9 @@ replace('gltf.rs','        format!(\n            "{}#{}"', '\n    }', '''
         let n=ab_bridge::ab_picture_filename(self.path.as_bytes(),4,self.srgb,&mut bytes).unwrap();
         bytes.truncate(n as usize);
         String::from_utf8(bytes).unwrap()''')
-replace('gltf_animation.rs','    let mut out: Vec<BakedAnimation>', '    for (index, a)', '''
-    let mut out=Vec::new();
-    let sources=nodes.iter().map(|n|n.source).collect::<Vec<_>>();
-    let mut names=vec![0;rows.len()];''')
-replace('gltf_animation.rs','        if name.is_empty() || out.iter()', '            return Err(no(', '''
-        if !ab_bridge::ab_clip_name(name.as_bytes(),index as u32,&mut names).unwrap(){''')
-replace('gltf_animation.rs','        let mut length = 1u32;', '        // Every sampler', '''
-        let mut bounds=[1,0];
-        let mut used=vec![0;nodes.len()];''')
-replace('gltf_animation.rs','            length = length.max(end);','            let index = sampler', '')
-replace('gltf_animation.rs','            if !output_kind(output)', '        for (c, channel)', '''
-            let code=ab_bridge::ab_sampler_check(&output.d,bin,end,&mut bounds).unwrap();
-            if code==1{return Err(no("A-model-keys",&location,
-                "sampler output must be float VEC3 or float or normalized integer VEC4"));}
-            if code!=0{return Err(no("A-model-keys",&format!("{location}.accessors[{index}].keys[{}]",bounds[1]),
-                crate::gltf_document::MESSAGES[code as usize]));}
-        }
-        let length=bounds[0];''')
-for tag in ["A-model-target","A-model-root"]:
-    replace('gltf_animation.rs','            let node = nodes\n                .iter()', '                    no(\n                        "'+tag+'"', '''
-            let found=ab_bridge::ab_channel_node(&sources,source as u32).unwrap();
-            let node=(found!=u32::MAX).then_some(found as usize).ok_or_else(||{''')
-replace('gltf_animation.rs','            if !curves[node * 3 + track].is_empty()', '                return Err(no(', '''
-            if !ab_bridge::ab_claim_channel(node as u32,track as u32,&mut used).unwrap(){''')
-replace('gltf_animation.rs','            let kind = if track', '            curves[node * 3 + track] = keys;', '''
-            if !ab_bridge::ab_check_channel(track as u32,length,&raw).unwrap(){
-                return Err(no("A-model-keys",&location,"keys fail the clips validator; use finite, unit rotations and representable cubics"));
-            }''')
-replace('gltf_animation.rs','            if tick > length || name.is_empty()', '                return Err(no(', '''
-            if !ab_bridge::ab_marker(tick,length,name.as_bytes()).unwrap(){''')
 with (src/'bake.rs').open('a') as f:
     f.write((here/'simulation.rs').read_text())
 
-replace('gltf_animation.rs','    sampler: &Json,','    hz: u32,',"    sampler: &crate::gltf_json::Node<'_>,")
 replace('aseprite/timing.rs','fn collect_sheets(', 'pub(crate) fn clips(', (here/'timelines.rs').read_text())
 replace('aseprite/timing.rs','use std::collections::{btree_map::Entry, BTreeMap};','#[derive(Clone, Copy','')
 
@@ -419,12 +364,3 @@ replace('bake.rs','    notes.sort_unstable();','        inputs.hz,','''
         sheets.values.into_iter().zip(selected).filter_map(|(s,flag)|s.filter(|_|flag!=0)),''')
 with (src/'bake.rs').open('a') as f:
     f.write((here/'sources.rs').read_text())
-replace('gltf.rs','    pub fn name(&self) -> String {','pub(crate) fn references(','''
-    pub fn name(&self)->String{
-        let mut name=vec![0;self.path.len()+13];
-        let n=ab_bridge::ab_picture_filename(self.path.as_bytes(),4,self.srgb,&mut name).unwrap();
-        name.truncate(n as usize);
-        String::from_utf8(name).unwrap()
-    }
-}
-''')

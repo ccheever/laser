@@ -1135,3 +1135,47 @@ fn ab_build_case(t: Slice[u32], text,bin: Slice[u8], materials,table: Slice[u32]
 		if code!=0: return code==err
 		return err==0 and state[4]==4 and dst.as_slice().eq_at(2048-len,expected)
 	return false
+
+fn ab_animation_case(code: u32, src,bin,expected: Slice[u8]) -> bool:
+	var t: FixedArray[u32,768]=fixed_new()
+	var text: FixedArray[u8,768]=fixed_new()
+	if ab_json(s:src, edit t:t.as_mut_slice(), edit text:text.as_mut_slice())!=0: return false
+	var ids: FixedArray[u64,1]=fixed_new()
+	var s: FixedArray[u32,16]=fixed_new()
+	var sources: FixedArray[u32,1]=fixed_new()
+	var rest: FixedArray[u32,5]=fixed_new()
+	rest[0]=GA_NONE
+	var used: FixedArray[u32,1]=fixed_new()
+	var spans: FixedArray[u32,6]=fixed_new()
+	var ticks: FixedArray[u32,4]=fixed_new()
+	var keys: FixedArray[u32,56]=fixed_new()
+	var markers: FixedArray[u32,8]=fixed_new()
+	var times: FixedArray[u64,4]=fixed_new()
+	var order: FixedArray[u32,4]=fixed_new()
+	var a: u32=0
+	var b: u32=0
+	var c: u32=0
+	for step in 0..<6:
+		let status=ab_read_animation(t:t.as_slice(), text:text.as_slice(), bin:, index:0, hz:12, common:0, sources:sources.as_slice(), rest:rest.as_slice(), edit ids:ids.as_mut_slice(), edit s:s.as_mut_slice(), edit used:used.as_mut_slice(), edit spans:spans.as_mut_slice(), edit ticks:ticks.as_mut_slice().tail_mut(4-a), edit keys:keys.as_mut_slice().tail_mut(56-b), edit markers:markers.as_mut_slice().tail_mut(8-c*2), edit times:times.as_mut_slice().tail_mut(4-c), edit order:order.as_mut_slice().tail_mut(4-c))
+		if status==254: a=s[3]
+		else if status==253: b=s[4]
+		else if status==252: c=s[5]
+		else:
+			if status!=code: return false
+			if code!=0: return true
+			return ab_read_result(s:s.as_slice(), text:text.as_slice(), spans:spans.as_slice(), keys:keys.as_slice().tail(56-b), markers:markers.as_slice().tail(8-c*2), times:times.as_slice().tail(4-c), order:order.as_slice().tail(4-c), expected:)
+	return false
+
+fn ab_read_result(s: Slice[u32], text: Slice[u8], spans,keys,markers: Slice[u32], times: Slice[u64], order: Slice[u32], expected: Slice[u8]) -> bool:
+	if s[1]-s[0]!=4 or not text.eq_at(s[0],b"play"): return false
+	if s[2]!=expected.read_u32_le(0): return false
+	for i in 0..<3:
+		if spans[2*i+1]!=expected.read_u32_le(4+4*i)*14: return false
+	if s[7]!=expected.read_u32_le(16)*14 or s[5]!=expected.read_u32_le(20): return false
+	if not ab_words(values:keys.take(s[4]), expected:expected.tail(24).take(s[4]*4)): return false
+	let offset=24+4*s[4]
+	for i in 0..<s[5]:
+		let j=order[i]
+		if times[j]!=as_u64(expected.read_u32_le(offset+8*i)): return false
+		if markers[j*2+1]-markers[j*2]!=1 or as_u32(text[markers[j*2]])!=expected.read_u32_le(offset+8*i+4): return false
+	return expected.len==offset+s[5]*8

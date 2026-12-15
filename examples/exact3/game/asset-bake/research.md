@@ -363,3 +363,24 @@ kmutate also missed the fast uncompressed path and the last mip
 count check when only KTX cases were selected. oracle/textures.rs
 now compares the complete PNG request sequence against stock output,
 including the loan size for direct RGBA and the return code for Z1.
+
+### Reading animations
+
+K validates unused samplers before looking at individual channels.
+Each channel writes a span in the arena of fourteen-word keys. The
+root span is transferred to simulation storage without modifying
+subsequent channels. Equal-time markers keep their original order.
+The fixture module calls the original private reader with an identity
+root and one translation, including two simultaneous markers. Twenty-one
+variants passed, including bad targets, a repeated channel, bad marker
+times, unused bad sampler data and missing or inconsistent output.
+Rust still constructs the private Clip from those checked values,
+counts debug allocations, and translates the error locations.
+
+The earlier 1601-vector differential passed all three arms on 335a4d45.
+Of 62 mutations, 61 produced an ordinary mismatch. The remaining
+mutation changed a publication ID and trapped in the grouped check
+(slice.set(12) out of bounds with length 12). Its isolated run failed
+eight out of ten publication cases. The runner now isolates just the
+inconclusive probes after a complete batch report. If the summary is
+missing, it isolates every probe.

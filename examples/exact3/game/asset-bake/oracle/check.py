@@ -161,6 +161,8 @@ def replay(line):
         return f'return ab_modelstats_case(src:{raw(args[1])}, expected:{raw(args[2])}, mask:{args[0]})'
     if kind=="normalize":
         return f'return ab_normalize_case(src:{raw(args[2])}, expected:{raw(args[3])}, bits:{args[0]}, code:{args[1]})'
+    if kind=="animation":
+        return f'return ab_animation_case(code:{args[0]}, src:{raw(args[1])}, bin:{raw(args[2])}, expected:{raw(args[3])})'
     if kind=="sources":
         keys=("names","spans","flags","first","last","imports","queue","marked","lengths","notes")
         return 'return ab_sources_case('+', '.join(f'{k}:{raw(v)}' for k,v in zip(keys,args))+')'
@@ -196,6 +198,9 @@ def rust(name):
     shutil.copy(root / "tests/common/encode.rs", d)
     shutil.copy(root / "tests/common/game.rs", d)
     shutil.copy("oracle/examples.rs", d)
+    shutil.copy("oracle/animation.rs",d)
+    for part in ["gltf_animation","gltf_animation_budget"]:
+        shutil.copy(root/f"src/{part}.rs",d)
     bake=(root/"src/bake.rs").read_text()
     (d/"sources.rs").write_text(Path("oracle/sources.rs").read_text()+bake[bake.index("fn kind_of("):bake.index("fn kind_name(")])
     loan=Path("oracle/adapter/simulation.rs").read_text().split("pub(crate) fn simulation(")[0]
@@ -506,6 +511,7 @@ for group, before, after in [
         ("fittext","if index==0: sizes[1]","if index==5: sizes[1]"),
         ("places4","if rem>half or","if rem>=half or"),
         ("modelstats","facts[3]=facts[3]/3","facts[3]=facts[3]/2"),
+        ("animation","if track>2: return 7+track","if track>2: return 6+track"),
         ("sources","if kind!=0: assets[used-1]=item","if kind==0: assets[used-1]=item"),
         ("makepcm","if packed: delta=1","if packed: delta=0"),
         ("makesheet","if h[18]>dst.len: return 259","if h[18]>dst.len: return 255"),
@@ -538,11 +544,11 @@ for group, before, after in [
     probes = [code for key,code in cases.items() if key.startswith("test_ab_"+group+"_")]
     assert probes
     probe = probes[-1] if group in ("place","pack") else probes[0]
-    if group in {"sources","binding","makepcm","makesheet","fittext","places4","timeline","getter","simulation","ktx","channel","transaction","shape","publish","layers","namecheck","collision","factcheck","pose","palette","curves","modelstats","motion","tree","material","memo","texturekey","ticks","sprite","keytime","sheet","normalize","disk","walk","geometry"}:
+    if group in {"animation","sources","binding","makepcm","makesheet","fittext","places4","timeline","getter","simulation","ktx","channel","transaction","shape","publish","layers","namecheck","collision","factcheck","pose","palette","curves","modelstats","motion","tree","material","memo","texturekey","ticks","sprite","keytime","sheet","normalize","disk","walk","geometry"}:
         probe = "\n".join(probes)
     experiments.append((before,after,probe))
 # Run the same faults together to avoid rebuilding shared callees
-# dozens of times. If a mutation traps, isolate all probes as before.
+# dozens of times. Isolate a trapped or inconclusive probe as before.
 batch = d / "bad_batch.lsrk"
 batch.write_text(mutation_suite(src,helpers,experiments))
 try:
@@ -553,8 +559,19 @@ try:
     save()
 except subprocess.CalledProcessError as error:
     print(error.output)
-    print("Checking each mutation separately", flush=True)
-for index,(before,after,probe) in enumerate(experiments if not mutants else []):
+    # Only count the successes in a complete three-arm test report.
+    # A trap inside a negated test is *not* itself evidence. Replay
+    # that seed in isolation with the original assertions.
+    failures={int(i) for i in re.findall(r'FAIL test_ab_fault_(\d+):',error.output)}
+    summary=re.search(r'3-arm parity test .*?: (\d+)/(\d+) passed',error.output)
+    if summary and failures and max(failures)<len(experiments):
+        passed,total=map(int,summary.groups())
+        if passed+len(failures)==total==len(experiments):
+            mutants.extend(x[0] for i,x in enumerate(experiments) if i not in failures)
+            save()
+    print(f"Checking {len(experiments)-len(mutants)} mutations separately",flush=True)
+for index,(before,after,probe) in enumerate(experiments):
+    if before in mutants: continue
     bad=d/f"bad_{index}.lsrk"
     mutant = src.replace(before, after, 1) + helpers + '\n' + probe
     bad.write_text(subset(mutant))
@@ -568,6 +585,7 @@ for index,(before,after,probe) in enumerate(experiments if not mutants else []):
         save()
     else:
         raise RuntimeError("survived " + before)
+assert len(mutants)==len(experiments)==len(set(mutants))
 del report["replay"]
 report["2"] = dict(commands=[cmd.split(" -L ")[0] for cmd in commands], parity=a, wasm=wasm,
                    vectors=collections.Counter(row.split()[0] for row in vectors.splitlines()),

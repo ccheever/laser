@@ -103,4 +103,8 @@ ab_image_queue orders picture references. ab_mark_files and ab_notes
 find unused files and render the notes. The geometry adapter uses
 ab_model_open and ab_model_emit for storage, conversion and writing.
 
-Scaffolding includes 2222 lines under oracle/adapter and 3957 lines directly under oracle.
+After preflight, ab_read_animation traverses each sampler and channel,
+checks keys, extracts root motion and orders markers. The adapter
+projects the resulting slots into private Clip and CurveKey objects.
+
+Scaffolding includes 2220 lines under oracle/adapter and 4088 lines directly under oracle.

@@ -10,6 +10,8 @@ mod motion;
 mod palette;
 mod examples;
 mod sources;
+mod gltf_animation;
+mod animation;
 mod simulation;
 mod admission;
 mod publish;
@@ -51,6 +53,7 @@ fn adler(s: &[u8]) {
 
 fn main() {
     sources::harvest();
+    animation::harvest();
     ktx::harvest();
     ktx::blocks();
     disk::harvest();
