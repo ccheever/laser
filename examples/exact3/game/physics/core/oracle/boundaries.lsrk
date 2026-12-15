@@ -266,3 +266,15 @@ fn pc_boundary_checks() -> bool:
 	if short_read.code!=1 or ids[0]!=91: return false
 	let one=pc_read_saved(src: bytes, edit ids: ids.as_mut_slice())
 	return one.code==0 and ids[0]==7
+
+pub fn test_extra_schema() -> bool:
+	var fields: FixedArray[u64, 20]=fixed_new()
+	var small: FixedArray[u64, 1]=fixed_new()
+	if pc_row_kind(row: PC_ROW_SOLVERDIAGNOSTICS, index: 20)!=255: return false
+	let r=pc_row_decode(row: PC_ROW_ENTITYKEY, src: b"\x01\x00\x00\x00\x07\x00\x00\x00", edit fields: small.as_mut_slice())
+	if r.code!=5 or r.pos!=4: return false
+	if pc_row_equal(row: PC_ROW_ENTITYKEY, x: small.as_slice(), y: fields.as_slice()): return false
+	let row=fields.as_slice()
+	if pc_row_equal(row: PC_ROW_ENTITYKEY, x: row.take(1), y: row): return false
+	if pc_row_equal(row: PC_ROW_ENTITYKEY, x: row, y: row.take(1)): return false
+	return pc_row_equal(row: PC_ROW_SOLVERDIAGNOSTICS, x: row, y: row)
