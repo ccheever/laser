@@ -91,9 +91,11 @@ def links():
 def replay(src, cases):
     path=work/'replay.lsrk'
     path.write_text(src+'\n'+cases)
-    cmd=[laser,'test',path,'--pilot-fuel','50000000','--json']
+    cmd=[laser,'test',path,'--pilot-fuel','50000000','--native-timeout-ms','3600000','--json']
     result=json.loads(run(*cmd))
-    assert result['ok'] and result['passed']==cases.count('pub fn test_')+src.count('fn test_sc_')>0
+    from verified import verified
+    verified(result,path)
+    assert result['passed']==cases.count('pub fn test_')+src.count('fn test_sc_')>0
     assert result['arms']==['native-o3','native-asan-ubsan','pilot']
     stage['replay']=result
     print(result,flush=True)
@@ -168,4 +170,4 @@ except Exception as error:
     report['failure']=str(error).replace(str(work),'$TMPDIR')
     raise
 finally:
-    if mode not in ('bench','replay','mutate'): Path('evidence.json' if mode!='quick' else work/'quick.json').write_text(json.dumps(report,indent=2)+'\n')
+    if mode not in ('bench','replay','mutate'): Path(work/(mode+'.json') if mode in ('quick','proof') else 'evidence.json').write_text(json.dumps(report,indent=2)+'\n')

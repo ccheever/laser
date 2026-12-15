@@ -338,3 +338,18 @@ no SUN_LEN errors. 29 failures mention playwright-core, 34 report
 or directory". See oracle/failures/session-{first,short}.txt. These
 files retain failing names, test totals and diagnostics up to 520
 characters per line. This is not a passing dependent run.
+
+## Compiler update 7
+
+The third top-level gate stopped with "5 check(s) failed in 62.10s."
+All four subprocesses logged ETIMEDOUT. Running them separately at
+790335553e with the nodes updates passed seven budget categories, 22
+caps tests, issue formatting and 337 LLP docs, 2,288 references in
+58,251 files, zero errors and zero unchecked.
+
+The primary and pre-projection Laser tests have one source entry each.
+On 3214567e the check requires a v2 report with zero entry errors, the
+intended path, a complete entry and a passed status for each case. The
+timeout allows an hour of native execution under machine load. The
+production K, vectors and test bodies are unchanged since 335a4d45.
+Retain the kmutate samples per update 7.
