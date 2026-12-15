@@ -5,9 +5,9 @@ Shipping Rust remains the reference. One synchronous call borrows validated
 UTF-8 source and exclusive scratch and destination buffers. K allocates
 token slots, cooked text, parse stacks and report space within those
 loans. The caller owns their backing and releases it. No state escapes
-except a completed report and optional rewritten text. A short buffer or
-trap discards all unpublished work. Retry from byte zero. No persistent
-session, credits or cancellation protocol.
+except a completed report and optional rewritten text. While a call is
+in progress the adapter retains K's continuation across buffer growth.
+A trap invalidates all unpublished work.
 
 | Rust public interface | K counterpart and owner |
 |---|---|
@@ -30,9 +30,14 @@ Set `LASER` and `LASER_LEAN_CHECK` to the pinned executables and
 `CARGO_TARGET_DIR` and `LASER_CACHE_DIR` to writable build directories.
 Run these commands in this directory or invoke the script by path.
 The K-only build requires no Rust tree. The full check and benchmark use
-`RUST_TREE` pointing at the Exact3 root. The check uses Bash, Python 3.9+,
+`RUST_TREE` pointing at the Exact3 root. In a Git checkout it defaults to
+a sibling directory named rust. Set `K_PIN` to the provisioned compiler
+commit for the full run. The check uses Bash, Python 3.9+,
 Node, Clang, rustc 1.100.1 and Cargo with the locked registry packages
-cached locally. The benchmark uses macOS time for peak RSS.
+cached locally. The benchmark uses wait4 for each process and converts
+Linux KiB or macOS bytes to bytes. It checks both result digests before
+reporting raw pairs for the shorthand, 4 MiB module and large whitespace
+rewrite workloads.
 
 ```bash
 ./check.sh k
@@ -49,13 +54,21 @@ manifest with the original Rust packages as path dependencies. Its
 Every Cargo command uses `--offline --locked`. The wider workspace's
 unrelated git dependencies are outside the build.
 
-The full check verifies the four Rust files by digest. It checks the
-provisioned compiler and checker binaries against SHA-256 digests for
-`dc92ac9bdf9c69cb80b57c2959c232341494323a`. This compiler emits
-`git unknown`. For a different build of the same revision, provide
-independently trusted `LASER_SHA256` and `LASER_LEAN_CHECK_SHA256` values
-for the executables that differ. If set, `K_PIN` and `EXACT3_PIN` must
-also match. The full check gates both targets on the Lean counts.
+The full check verifies the four Rust files by digest. It records the
+compiler commit from `K_PIN`, the SHA-256 of both executables on this
+host and the output of `rustc --version`. The current run used
+`378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe` and
+`rustc 1.100.1 (20ddd0171 2026-11-25)`.
+The pin is supplied by the environment. If present, `LASER_PIN` must
+agree. No platform-specific digest override is needed. Both Lean
+verifications must succeed. Approved and remaining site counts are
+measurements. Behavioral checks exercise the corresponding guards.
+There are no floating-point results in this crate.
+
+Each stage has a 900-second deadline, except for the complete seed
+stage (3,600 seconds). Each seed build and link has 120 seconds and
+each comparison has 90. A timeout fails the run and cannot count
+as a rejected mutation.
 
 [The join script](oracle/join.sh) fixes the module order. All shared
 records live in [records.lsrk](records.lsrk). The K library has no external
@@ -72,7 +85,18 @@ six token fields and three reusable stack cells. Four extra rows support
 lookahead. The initial token loan covers two tokens per byte through
 4,096 bytes. Longer sources pay for additional rows as needed.
 On status 3, ensure the cooked buffer has n bytes and grow the token
-loan. On 4, grow the destination. Retry from the start.
+loan. On 4, grow the destination. The two one-shot calls restart
+on retry and accept arbitrary initial scratch contents.
+
+The adapter instead calls `ja_resume` with the same arguments, a rewrite
+flag after grants and a fourth exclusive loan of 24 zeroed u32 words.
+Keep these words opaque. On status 3 or 4 preserve every loan's contents
+and the source and arguments, then resume with the larger loan. K saves
+lexer position and stacks, the pending finding and its context, or the
+current rewrite record and output cursor. It repeats only unfinished
+work at the current boundary. Dropping the loans cancels the call.
+Discard the continuation on success, any other status or a trap.
+Never supply a fabricated or altered continuation.
 
 The portable ABI can address 4,294,967,294 source bytes and the same
 number of output bytes, including the report and rewrite together.
@@ -89,8 +113,7 @@ error channel. No run tested these absolute maxima.
 | 4 | Destination too small. Grow it and retry. |
 | At least 28 | Published prefix length. A policy refusal is a complete report. |
 
-The generated binding returns traps separately. For any failure to
-publish, discard all writes. There is no progress to resume. Wasm linear
+The generated binding returns traps separately. Wasm linear
 memory and native allocation limits can reduce the practical maximum.
 
 Each control word is little-endian u32. The seven header words are
@@ -112,7 +135,8 @@ and merges lists by source position. The replay generator verifies
 for all three arms. The check compares the recovered packets with
 [committed replay tests](oracle/vectors.lsrk). It retains the earlier
 [matrix checks](matrix.lsrk) as additional assertions. The test file
-counts as replayed. The larger differential also checks each disposition list independently. The Wasm run consumes the
+counts as replayed. The larger differential also checks each disposition
+list independently. The Wasm run consumes the
 exact bytes verified against Rust in that differential.
 
 The [adapter](oracle/adapter/lib.rs) borrows the emitted C ABI via generated
@@ -120,13 +144,26 @@ Rust bindings, provides backing buffers and reconstructs public Rust
 values. It imports only the public data declarations from the original
 crate. A table generated from K's own reason literals preserves the Rust
 static string lifetime without leaking strings. The adapter doubles token
-or output storage on demand.
+storage and grows output to at least twice its old size. On a rewrite
+it also allows for the source length plus the header.
 The original matrix and exact-js-prelude's seeded tests link to that
 adapter. There are no other tests in those two crates at the pin.
 
 [The audit response](AUDIT-RESPONSE.md) maps each finding to its checks.
+To repeat a file sweep, set `JA_CORPUS` to the printed run directory
+after a successful check, then run the following from this directory.
+
+```bash
+kmutate lex.lsrk --root . --run 'bash oracle/sweep.sh' --timeout 90
+```
+
+The command builds the joined copy, runs private guard tests and compares
+the committed packet digest, exact replay bytes, ABI statuses and larger
+Rust-checked stream. [Equivalent edits](mutation-survivors.tsv) are
+listed separately. The sweep runs outside the ordinary gate.
+
 Scaffolding is excluded from coverage. The oracle directory outside the
-adapter has 2,361 lines, including 835 generated replay lines and 306
-lockfile lines. The adapter has 124 Rust implementation lines, 19 test
-lines and 46 script lines. The top-level check has 34 lines. Generated
+adapter has 2,777 lines, including 992 generated replay lines and 306
+lockfile lines. The adapter has 127 Rust implementation lines, 23 test
+lines and 46 script lines. The top-level check has 42 lines. Generated
 ABI files stay in build output.

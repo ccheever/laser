@@ -62,6 +62,7 @@ fn file(op: u32, packed: &[u8]) {
 
 fn artifacts() {
     let metal: Vec<BakedMetalVariant> = unpack(&fixture(24));
+    unicode(&metal[0], unpack(&fixture(18)));
     file(24, &pack(&metal));
     for m in &metal {
         for name in ["test", "bad"] {
@@ -250,4 +251,37 @@ fn artifacts() {
     }
     emit(26, 0, &pack(&vec![vk.clone(), vk]), "vk-duplicate");
     emit(28, 0, &pack(&vec![dx.clone(), dx]), "dx-duplicate");
+}
+
+mod fixture_library {
+    include!(concat!(env!("S"), "/listing.rs"));
+}
+fn unicode(m: &BakedMetalVariant, mut first: BakedMetalVariant) {
+    first.stages[0].entry_wgsl = "a\u{558}".into();
+    emit(18, 0x101f1f00, &pack(&first), "audit-0558");
+    for scalar in [
+        '\u{558}',
+        '\u{115f}',
+        '\u{1160}',
+        '\u{3164}',
+        '\u{ffa0}',
+        '\u{3fc3f}',
+        '\u{3fc40}',
+        '\u{10ffff}',
+        '\u{7f}',
+        '\u{80}',
+        '\u{1f}',
+        ' ',
+        '\u{10000}',
+    ] {
+        let mut v = m.clone();
+        let text = scalar.to_string();
+        v.reflection.entries[0].name = text.clone();
+        emit(18, 0x101f1f00, &pack(&v), "escaped-entry");
+        emit(24, 0, &pack(&vec![v]), "escaped-file");
+        let mut v = m.clone();
+        v.libraries[0] = fixture_library::listing(&[(&text, 0)]);
+        v.manifest_sha256 = wire::metal_digest(&v);
+        emit(18, 0x101f1f00, &pack(&v), "escaped-library");
+    }
 }

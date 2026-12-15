@@ -728,39 +728,12 @@ const CE_QDEBUG: Slice[u8]=b"\x00Gate\x00Argument\x00List\x00Key\x00PageKey\x00C
 const CE_RDEBUG: Slice[u8]=b"\x00Derive(DerivesId(\x00Binding(BindingsId(\x00Resource(\x00Region(\x00"
 
 
-fn ce_debug_string(s: Slice[u8], edit dst: Slice[u8], edit w: CeWriter) -> bool:
-	facets fuel
-	if not ce_byte(edit dst:, edit w:, b: 34): return false
-	var i: u32=0
-	while i<s.len:
-		let c=ce_scalar(s:, i:)
-		let end=i+ce_width(c)
-		if c==0 or c==9 or c==10 or c==13 or c==34 or c==92:
-			if not ce_byte(edit dst:, edit w:, b: 92): return false
-			var b=c
-			if c==0: b=48
-			if c==9: b=116
-			if c==10: b=110
-			if c==13: b=114
-			if not ce_byte(edit dst:, edit w:, b: b): return false
-		else:
-			if c<32 or (c>=127 and c<=160) or c==173:
-				if not ce_put(edit dst:, edit w:, s: b"\x5cu{"): return false
-				if c>=16 and not ce_byte(edit dst:, edit w:, b: ce_hex(c>>4)): return false
-				if not ce_byte(edit dst:, edit w:, b: ce_hex(c&15)): return false
-				if not ce_byte(edit dst:, edit w:, b: 125): return false
-			else:
-				if not ce_copy(edit dst:, edit w:, s:, a: i, z: end): return false
-		i=end
-	return ce_byte(edit dst:, edit w:, b: 34)
-
-
 fn ce_debug_leaf(e: Slice[u32], text: Slice[u8], edit dst: Slice[u8], edit w: CeWriter) -> bool:
 	let code=e[0]
 	if code<=20: return ce_debug_trap(edit dst:, edit w:, code:, pc: e[1], op: e[2], detail: e[3])
 	if code==22:
 		if not ce_put(edit dst:, edit w:, s: b"Constraint("): return false
-		if not ce_debug_string(s: text, edit dst:, edit w:): return false
+		if not ce_state_debug(s: text, edit dst:, edit w:): return false
 		return ce_byte(edit dst:, edit w:, b: 41)
 	if code==21:
 		if not ce_put(edit dst:, edit w:, s: b"NonFiniteSourceArgument { pc: "): return false
@@ -781,7 +754,7 @@ fn ce_debug_leaf(e: Slice[u32], text: Slice[u8], edit dst: Slice[u8], edit w: Ce
 		if not ce_put(edit dst:, edit w:, s: b"MissingCapability { pc: "): return false
 		if not ce_uint(edit dst:, edit w:, value: as_u64(e[1]), width: 1): return false
 		if not ce_put(edit dst:, edit w:, s: b", capability: "): return false
-		if not ce_debug_string(s: text, edit dst:, edit w:): return false
+		if not ce_state_debug(s: text, edit dst:, edit w:): return false
 	return ce_put(edit dst:, edit w:, s: b" }")
 
 
@@ -817,7 +790,7 @@ fn ce_request_message(e: Slice[u32], name, text: Slice[u8], question: u32, edit 
 		return ce_put(edit dst:, edit w:, s: b") })")
 	if e[4]==3 and question==0:
 		if not ce_put(edit dst:, edit w:, s: b"ResourceKey { resource: "): return false
-		if not ce_debug_string(s: name, edit dst:, edit w:): return false
+		if not ce_state_debug(s: name, edit dst:, edit w:): return false
 		return ce_put(edit dst:, edit w:, s: b" }")
 	if not ce_put(edit dst:, edit w:, s: b"Trap("): return false
 	var start: u32=8
@@ -825,7 +798,7 @@ fn ce_request_message(e: Slice[u32], name, text: Slice[u8], question: u32, edit 
 	if not ce_debug_cause(e:, start:, text:, edit dst:, edit w:): return false
 	if e[4]==1 and not ce_put(edit dst:, edit w:, s: b") in derive "): return false
 	if e[4]==3 and not ce_put(edit dst:, edit w:, s: b") in resource "): return false
-	if not ce_debug_string(s: name, edit dst:, edit w:): return false
+	if not ce_state_debug(s: name, edit dst:, edit w:): return false
 	if question!=0:
 		if not ce_byte(edit dst:, edit w:, b: 32): return false
 		if not ce_named(edit dst:, edit w:, names: CE_QUESTIONS, id: question): return false

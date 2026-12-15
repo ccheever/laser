@@ -11,6 +11,7 @@ import sys
 import shutil
 import identity
 import artifacts
+import guards
 
 d = Path(os.environ["COLOR_BUILD"]).resolve()
 target_root = Path(os.environ["CARGO_TARGET_DIR"]).resolve()
@@ -112,6 +113,7 @@ if not bench:
         run(2,"reference-copy","python3","oracle/reference.py")
         reference = run(2,"reference-build",*cargo("reference","build","exact-color"),"-p","exact-num","-p","libm","--message-format=json")
         shutil.copy("oracle/cases.txt",d)
+        shutil.copy("oracle/names.txt",d)
         run(2,"instrument","python3","oracle/harvest.py")
         driver("harvest",d/"harvest.rs",["libm","exact_num","exact_color"])
         with (d/"vectors.bin").open("wb") as f:
@@ -127,9 +129,9 @@ if not bench:
         two["rust_tests"] = sum(suite(run(2,"reference",*cargo("reference","test","exact-color"))))
         assert two["rust_tests"] == len(counts["groups"]) == 22
     test = d/"replay.lsrk"
-    test.write_bytes(probe + b"".join(Path(p).read_bytes() for p in (
+    test.write_bytes(probe + guards.predicates(source.decode()).encode() + b"".join(Path(p).read_bytes() for p in (
         "oracle/primaries.lsrk","oracle/replay.lsrk","tests.lsrk",blocks)))
-    n = counts["blocks"] + 1
+    n = counts["blocks"] + Path("tests.lsrk").read_text().count("fn test_color_")
     log = run(2,"parity",laser,"test",test,"--target=native64")
     assert f"{n}/{n} passed (Native -O3 == ASan/UBSan == Pilot)" in log
     two["passed_per_arm"] = dict(native=n,asan_ubsan=n,pilot=n)
@@ -150,7 +152,7 @@ if not bench:
     run(2,"seeds","python3","oracle/mutations.py")
     two["rejections"] = json.loads((d/"mutations.json").read_text())
     two["mutations_rejected"] = len(two["rejections"])
-    assert two["mutations_rejected"] == 52
+    assert two["mutations_rejected"] == 53
 else:
     run(2,"reference-copy","python3","oracle/reference.py")
     run(2,"reference-build",*cargo("reference","build","exact-color"),"--message-format=json")

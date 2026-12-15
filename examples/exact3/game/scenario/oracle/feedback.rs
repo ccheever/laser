@@ -7,8 +7,8 @@ fn sample(events:&[(u8,u64,u8)],responses:&[(u8,u64,FeedbackChannel)],window:u64
     let mut coverage=FeedbackCoverage::<u8>::default();
     let names=["*","step","light","water_plant","harvest"];
     let mut data=window.to_le_bytes().to_vec();
-    data.push(events.len() as u8);
-    data.push(responses.len() as u8);
+    data.push(u8::try_from(events.len()).expect("length exceeds field width"));
+    data.push(u8::try_from(responses.len()).expect("length exceeds field width"));
     for &(cause,tick,event) in events {
         coverage.record_event_for(cause,Tick(tick),names[event as usize]);
         data.push(cause);
@@ -30,7 +30,7 @@ fn sample(events:&[(u8,u64,u8)],responses:&[(u8,u64,FeedbackChannel)],window:u64
         data.push(named.is_some() as u8);
         for set in [named,default,Some(&item.answered_by),missing.map(|g|&g.missing)]{
             let list=set.map_or(&[][..],Vec::as_slice);
-            data.push(list.len() as u8);
+            data.push(u8::try_from(list.len()).expect("length exceeds field width"));
             data.extend(list.iter().map(|&ch|ch as u8));
         }
     }

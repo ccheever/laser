@@ -11,24 +11,30 @@
           "items": 69,
           "cells": 52,
           "pushes": 6,
-          "paragraph": 406
+          "indices": 7,
+          "paragraph": 406,
+          "publication": 6,
+          "views": 25
         },
-        "passed_per_arm": 200,
-        "mutants": 44,
-        "wasm": 25
+        "passed_per_arm": 223,
+        "mutants": 65,
+        "wasm": 33
       }
     },
     "joined": {
       "paths": [
         "flow/whitespace.lsrk",
         "flow/items.lsrk",
+        "flow/index.lsrk",
         "flow/paragraph.lsrk",
-        "flow/store.lsrk"
+        "flow/store.lsrk",
+        "flow/publish.lsrk",
+        "flow/views.lsrk"
       ],
-      "symbols": 1005,
-      "sha256": "15d9396e3ac198f25513daa30d9eb8c704ea7887c8135885e705250140643d08",
-      "approved": 504,
-      "residual": 280
+      "symbols": 1049,
+      "sha256": "ecd8d23c46781acf978a45a25e9809356c8dad7746b9fa0ecf7a50537af3bf8c",
+      "approved": 606,
+      "residual": 344
     },
     "schema": {
       "records": 78,
@@ -81,19 +87,19 @@
     "tiny_arena": {
       "ok": true,
       "output": [
-        "3-arm parity test tiny.lsrk: 1/1 passed (Native -O3 == ASan/UBSan == Pilot) in 646.55 ms"
+        "3-arm parity test tiny.lsrk: 1/1 passed (Native -O3 == ASan/UBSan == Pilot) in 566.87 ms"
       ]
     }
   },
   "rungs": {
     "1": {
       "native64": {
-        "approved": 288,
-        "residual": 186
+        "approved": 305,
+        "residual": 196
       },
       "wasm32": {
-        "approved": 288,
-        "residual": 186
+        "approved": 305,
+        "residual": 196
       },
       "wasm_tests": {
         "replay": 4,
@@ -102,8 +108,8 @@
         "release_cases": 2
       },
       "paragraph_owner": {
-        "approved": 144,
-        "residual": 74
+        "approved": 249,
+        "residual": 138
       },
       "retirement": {
         "native64": {
@@ -239,7 +245,7 @@
         "rustc --edition=2021 -O -L native=. -l static=parts $ENGINE/oracle/owner.rs -o owner",
         "./owner"
       ],
-      "passed_per_arm": 47,
+      "passed_per_arm": 48,
       "vectors": {
         "grapheme": 397,
         "corpus": 271,
@@ -388,6 +394,8 @@
         "Work::due",
         "Work::due_chunk",
         "Items::push_text, virtual scalars, UTF-16 map and cell predicates",
+        "plain and projected cells, side-table selection, shape indices and style queries",
+        "byte index construction and lookup",
         "whitespace collapse, mode policies, phase_one, phase_two and collapse_normal",
         "page accounting and addressing",
         "table chunk sizes and charges",

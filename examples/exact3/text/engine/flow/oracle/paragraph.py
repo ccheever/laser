@@ -42,8 +42,8 @@ def cases(literal, short=False, views=False):
         batches[-1] += data[p:p+4+size]
         p+=4+size
         count+=1
-        if short and count == 135: break
-    assert (short or p==len(data)) and (count==24 if views else count>=135)
+        if short and count == (24 if views else 135): break
+    assert (short or p==len(data)) and (count==(24 if short else 25) if views else count>=135)
     tests = (oracle / "paragraph.lsrk").read_text()
     if views:
         tests = (oracle / "views.lsrk").read_text() + tests.replace("return p==data.len", "return te_flow_view_case(rows:, edges:, j:, data: data.tail(p))", 1)
@@ -55,6 +55,11 @@ def cases(literal, short=False, views=False):
 
 def view_mutations():
     return [
+        ("view_publish", "j.phase!=10 or start>j.written or dst.len%7", "j.phase==10 or start>j.written or dst.len%7"),
+        ("view_index", "bits=bits|16", "bits=bits|8"),
+        ("view_shape", "v.tag==2 or v.tag==3", "v.tag==2 and v.tag==3"),
+        ("view_bounds", "n>j.written-start: return false\n\tfor i in 0..<n:\n\t\tlet index=start+i", "n>=j.written-start: return false\n\tfor i in 0..<n:\n\t\tlet index=start+i"),
+        ("view_payload", "dst[p+5]=te_flow_atomic(v)", "dst[p+5]=0xffffffff"),
         ("view_open", "edge.kind!=1", "edge.kind==1"),
         ("view_item", "edges.at(next).at>right.byte", "edges.at(next).at>=right.byte"),
         ("view_decor", "edge.paint_only!=0", "edge.paint_only==0"),
@@ -81,7 +86,7 @@ def mutations():
         ("flow_style", "v.mode!=space.mode", "v.mode==space.mode"),
         ("flow_supplementary", "if cp<65536", "if cp<0x110000"),
         ("flow_capacity", "rows.len>=limit", "rows.len>limit"),
-        ("flow_publish", "j.phase!=10 or start>j.written", "j.phase==10 or start>j.written"),
+        ("flow_publish", "j.phase!=10 or start>j.written or dst.len%6", "j.phase==10 or start>j.written or dst.len%6"),
     ]
 
 

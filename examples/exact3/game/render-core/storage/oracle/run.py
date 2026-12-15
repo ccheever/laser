@@ -103,10 +103,16 @@ def check():
     data=harvest()
     for key,value in data.items():
         assert value==(oracle/(key+'.txt')).read_text(),key
-    if mode=='bench':
+    if mode in ('bench','profile'):
+        if mode=='profile':
+            from call_profile import instrument, profile
+            instrument(work)
+        def execute(name):
+            if mode=='profile': profile(work,name)
+            else: print(run('./'+name))
         shutil.copy(oracle/'adapter/mirror.rs',work/'adapted.rs')
         run('rustc',*flags,work/'bench.rs','-Lnative='+str(work),'-lstatic=storage','-o',work/'bench',cwd=game)
-        print(run('./bench'))
+        execute('bench')
         from prepare import order_module
         original=(game/'render-core/src/order.rs').read_text()
         fast=original[:original.index('fn write(')]+(oracle/'batch.inc').read_text()+original[original.index('impl List {'):]
@@ -119,7 +125,7 @@ def check():
                           ('integrated',order_module(original).replace('crate::mirror','crate::adapted'))]:
             (work/(name+'.rs')).write_text(body+trace)
         run('rustc',*flags,work/'order_bench.rs','-Lnative='+str(work),'-lstatic=storage','-o',work/'order_bench',cwd=game)
-        print(run('./order_bench'))
+        execute('order_bench')
         from prepare import poses_module
         stock=(game/'render-core/src/poses.rs').read_text()
         compact=(stock[:stock.index('/// The free runs of the second range')]+(oracle/'compact_runs.inc').read_text()+
@@ -130,7 +136,7 @@ def check():
         for name,body in [('stock',stock),('compact',compact),('pose_k',section),('pose_all',section.replace('crate::mirror','crate::adapted'))]:
             (work/(name+'.rs')).write_text(body+(oracle/'pose_work.inc').read_text())
         run('rustc',*flags,work/'pose_bench.rs','-Lnative='+str(work),'-lstatic=storage','-o',work/'pose_bench',cwd=game)
-        print(run('./pose_bench'))
+        execute('pose_bench')
         return
     tests=src+'\n'+(oracle/'replay.lsrk').read_text()+(oracle/'ordered.lsrk').read_text()+(oracle/'pose.lsrk').read_text()
     for k,rows in data.items():

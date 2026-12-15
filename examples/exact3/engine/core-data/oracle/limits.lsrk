@@ -1,0 +1,117 @@
+pub fn test_cd_checked_counts() -> bool:
+	if cd_length_index(has_field: false, field: CD_NONE)!=0: return false
+	if cd_length_index(has_field: true, field: CD_NONE)!=4294967296: return false
+	if cd_cell(slots: 1, resources: 5, resource: 2, ordinal: 1, part: 3)!=12: return false
+	if cd_cell(slots: 1, resources: 5, resource: 2, ordinal: 1, part: 4)!=26: return false
+	if cd_cell(slots: CD_NONE, resources: 1, resource: 0, ordinal: 0, part: 8)!=4294967303: return false
+	if cd_project(previous: CD_NONE, old: 0, count: 0, maximum: 1)!=4294967296: return false
+	if cd_project(previous: 1, old: CD_NONE, count: 1, maximum: 1)!=4294967296: return false
+	if cd_project(previous: 1, old: 10, count: 65522, maximum: 65532)!=65532: return false
+	if cd_project(previous: 1, old: 10, count: 65522, maximum: 65531)!=8589934592: return false
+	if cd_project(previous: 1, old: 10, count: 65523, maximum: 65531)!=4294967296: return false
+	if not cd_within_steps(pages: 32768, items: 0): return false
+	if cd_within_steps(pages: 32768, items: 1): return false
+	if cd_append(index: 0, kept: 0, prefix: 0, added: 0, projected: false, keys: true): return false
+	if cd_append(index: 1, kept: 1, prefix: 2, added: 0, projected: false, keys: false): return false
+	if not cd_append(index: 1, kept: 1, prefix: 2, added: 0, projected: false, keys: true): return false
+	if cd_append(index: 1, kept: 1, prefix: 2, added: 0, projected: true, keys: true): return false
+	if not cd_append(index: 1, kept: 1, prefix: 1, added: 65531, projected: true, keys: true): return false
+	if cd_append(index: 1, kept: 1, prefix: 1, added: 65532, projected: true, keys: true): return false
+	return not cd_append(index: CD_NONE, kept: 1, prefix: 1, added: CD_NONE, projected: true, keys: true)
+
+pub fn test_cd_projection_refusals() -> bool:
+	var rows: FixedArray[u32, 5]=fixed_new()
+	var dst: FixedArray[u32, 4]=fixed_new()
+	rows[1]=1
+	rows[2]=CD_NONE
+	let empty=rows.as_slice().take(0)
+	if cd_derive(rows: rows.as_slice(), code: b"", index: 0, pages: empty, resources: empty, types: empty, fields: empty, edit dst: dst.as_mut_slice())!=PLAN_INVALID: return false
+	if cd_derive(rows: rows.as_slice(), code: b"", index: 1, pages: empty, resources: empty, types: empty, fields: empty, edit dst: dst.as_mut_slice())!=0: return false
+	if cd_landing(code: b"\x07\x00\x00\x00\x00\x28", rows: rows.as_slice(), pool: b"", pages: empty, resources: empty, types: empty, fields: empty)!=18446744073709551614: return false
+	if cd_landing(code: b"\x08\x01\x00\x00\x00\x28", rows: empty, pool: b"", pages: empty, resources: empty, types: empty, fields: empty)!=8589934591: return false
+	return cd_landing(code: b"", rows: empty, pool: b"", pages: empty, resources: empty, types: empty, fields: empty)==18446744073709551615
+
+pub fn test_cd_poll_refusal_precedence() -> bool:
+	var words: FixedArray[u64, 5]=fixed_new()
+	var types: FixedArray[u32, 1]=fixed_new()
+	var dst: FixedArray[u8, 1]=fixed_new()
+	words[2]=18446744073709551615
+	let empty=types.as_slice().take(0)
+	if cd_poll_event(action: 1, text: b"", resource: 0, ty: 0, edit words: words.as_mut_slice(), now: 0, nominal: 0, cutoff: 0, live: false, types: empty, fields: empty, names: b"", edit dst: dst.as_mut_slice())!=CD_NONE: return false
+	if words[2]!=18446744073709551615: return false
+	words[2]=18446744073709551614
+	if cd_poll_event(action: 1, text: b"", resource: 0, ty: 0, edit words: words.as_mut_slice(), now: 0, nominal: 0, cutoff: 0, live: false, types: empty, fields: empty, names: b"", edit dst: dst.as_mut_slice())!=0: return false
+	return words[2]==18446744073709551615
+
+pub fn test_cd_tags_and_limits() -> bool:
+	if cd_release_count(early: CD_NONE, sends: 1, asking: true)!=4294967297: return false
+	if cd_release_count(early: 5, sends: 2, asking: false)!=2: return false
+	if cd_state(live: true, retired: true, ticket: 5, next: 6)!=1: return false
+	if cd_state(live: false, retired: true, ticket: 5, next: 6)!=3: return false
+	if cd_state(live: false, retired: false, ticket: 0, next: 6)!=4: return false
+	if cd_state(live: false, retired: false, ticket: 5, next: 6)!=2: return false
+	if cd_state(live: false, retired: false, ticket: 6, next: 6)!=4: return false
+	for i in 0..<9:
+		if cd_current(tag: i, list: true, held: false)!=(i<4): return false
+		if cd_current(tag: i, list: false, held: true)!=(i<2 or i>=6): return false
+	if cd_paginated(sends: false, calls: true, members: true)!=12: return false
+	if cd_paginated(sends: true, calls: true, members: false)!=11: return false
+	if cd_paginated(sends: true, calls: false, members: true)!=13: return false
+	if cd_page_flags(more: false, count: 3, maximum: 4)!=0: return false
+	if cd_page_flags(more: true, count: 3, maximum: 4)!=1: return false
+	if cd_page_flags(more: true, count: 4, maximum: 4)!=2: return false
+	return cd_page_flags(more: true, count: 5, maximum: 4)==0
+
+pub fn test_cd_validator_offsets() -> bool:
+	var offsets: FixedArray[u64, 2]=fixed_new()
+	if cd_extract_validators(name: b"etag", value: b"xx", edit offsets: offsets.as_mut_slice(), base: 4294967294): return false
+	if not cd_extract_validators(name: b"ETag", value: b" x ", edit offsets: offsets.as_mut_slice(), base: 3): return false
+	if not cd_extract_validators(name: b"etag", value: b"y", edit offsets: offsets.as_mut_slice(), base: 0): return false
+	if not cd_extract_validators(name: b"Last-Modified", value: b"ab", edit offsets: offsets.as_mut_slice(), base: 4294967293): return false
+	return offsets[0]==17179869189 and offsets[1]==18446744065119617023
+
+pub fn test_cd_family_live_values() -> bool:
+	var rows: Arena[CdIdentity]=arena_new(0)
+	var order: Arena[CdPosition]=arena_new(0)
+	var values: Arena[u64]=arena_new(0)
+	if cd_family_reply(edit rows:, id: 0, value: 0, failure: 0): return false
+	if cd_family_add(edit rows:, edit order:, key: 2, initial: 20)!=0: return false
+	if cd_family_add(edit rows:, edit order:, key: 1, initial: 10)!=1: return false
+	if cd_family_add(edit rows:, edit order:, key: 2, initial: 0)!=0: return false
+	var row=rows.at(0)
+	row.args=8
+	row.ticket=5
+	rows[0]=row
+	if not cd_family_reply(edit rows:, id: 1, value: 0, failure: 3): return false
+	if not cd_family_reply(edit rows:, id: 0, value: 0, failure: 2): return false
+	if cd_family_cause(rows)!=2 or rows.at(0).ticket!=0 or rows.at(0).value!=20: return false
+	if not cd_family_reply(edit rows:, id: 0, value: 16, failure: 0): return false
+	if cd_family_cause(rows)!=3 or rows.at(0).status!=0: return false
+	if not cd_family_values(rows:, order:, edit values:): return false
+	if values.len!=3 or values.at(0)!=16 or values.at(1)!=10 or values.at(2)!=16: return false
+	row.occupied=false
+	rows[0]=row
+	return not cd_family_reply(edit rows:, id: 0, value: 5, failure: 0) and not cd_family_values(rows:, order:, edit values:)
+
+pub fn test_cd_defer_assignment() -> bool:
+	if cd_can_defer(before: false, after: true, armed: false): return false
+	if cd_can_defer(before: true, after: true, armed: true): return false
+	if not cd_can_defer(before: true, after: false, armed: false): return false
+	if not cd_can_defer(before: false, after: true, armed: true): return false
+	var row=cd_mutation(1)
+	var journal: Arena[CdPending]=arena_new(0)
+	var tickets: Arena[CdTicket]=arena_new(0)
+	if cd_head(edit row:, edit journal:, edit tickets:, index: 0, target: 3, record_id: 4): return false
+	for i in 0..<2:
+		if cd_send(edit row:, edit journal:, edit tickets:, index: 0, source: 0, seq: as_u64(i)+1, work: 5, target: 3, record_id: 4, failure: 0, http: false)!=1: return false
+	if row.waiting!=1 or row.active!=1: return false
+	if cd_reply_send(edit row:, edit journal:, index: 0, ticket: 1, record_id: 4, failure: 0, follow: false)!=1: return false
+	if cd_head(edit row:, edit journal:, edit tickets:, index: 1, target: 3, record_id: 9): return false
+	if not cd_head(edit row:, edit journal:, edit tickets:, index: 0, target: 3, record_id: 9): return false
+	if row.waiting!=0 or row.active!=1 or journal.at(1).record_id!=9: return false
+	row.failure=9
+	if not cd_assign(edit row:, edit journal:, index: 0, edit tickets:): return false
+	if row.failure!=0 or row.active!=1: return false
+	row.mode=3
+	if not cd_assign(edit row:, edit journal:, index: 0, edit tickets:): return false
+	return row.active==0 and tickets.at(1).retire

@@ -33,18 +33,29 @@ evaluation and trait syntax are outside the K API.
 
 ## Values and derived traits
 
-The Rust adapter copies the declarations, including their derives and the
-default variant, from the pinned source. Rust therefore supplies **equality,
-order, Hash, Debug and Default** where derived, as well as Copy and Clone.
-In particular Rust constructs Available::MaxContent for the default. These
-trait calls do not exercise K through the adapter.
+The [adapter](oracle/adapter/lib.rs) implements equality, ordering,
+key projection, hashing and defaults with runtime K calls. The generator
+keeps Rust's nominal declarations, Clone and Copy. Rust formats Debug
+text using K projections for scalars, geometry and Available. Rust derives
+Debug directly on fieldless enums and FlexItem. Available crosses the ABI
+as a tag and a raw count because its K record contains an enum.
+
+[The comparison suite](oracle/traits.rs) links the original crate and
+the adapter together. It checks both Debug formats, pairwise comparisons,
+default values and each field of the hash input. A reference Hasher
+captures the Rust derives' signed field writes and zero-pads to four words.
+It folds those words from zero with XOR followed by wrapping multiplication
+by 1099511628211. The adapter sends one K digest to the caller's Hasher.
+An arbitrary Rust Hasher can therefore produce a different digest from
+the original derive. The comparison checks the documented fold and field
+order, with no promise of interchangeable hash streams.
 
 | Operation in K | Representation or helper |
 |---|---|
 | Copy and Clone | By-value scalars and records |
 | Equality | `==` on scalar values, rounding, diagnostics and rule flags. Use `lu_equal` on two keys of the same geometry or availability type |
 | Ordering | Signed comparison of raw counts. `lu_order` returns -1, 0 or 1 for an i64 pair. Sign-extend units with `as_i64` |
-| Default | Zero raw count or `lu_default_size`, `lu_default_point`, `lu_default_rect`, `lu_default_sides`, `lu_default_available` |
+| Default | `lu_default_unit`, `lu_default_wide` or `lu_default_size`, `lu_default_point`, `lu_default_rect`, `lu_default_sides`, `lu_default_available` |
 | Hash | Pass a same-type key and caller seed to `lu_hash`. The result is specific to K and does not reproduce any Rust Hasher's bytes |
 | Debug | Inspect a scalar, tag or LuFlex fields directly. `lu_scalar_key`, `lu_size_key`, `lu_point_key`, `lu_rect_key`, `lu_sides_key` expose signed fields in declaration order, zero-padded to four words. `lu_available_key` gives tag 0, 1 or 2 and the raw count for Definite only. These are structured values. Rust retains its own text formatting |
 
@@ -100,7 +111,8 @@ This command needs neither a Rust tree nor Cargo.
 
 The full command also needs `RUST_TREE` pointing to the Exact3 checkout,
 its pinned Rust toolchain and Cargo, and the `K_PIN` and `EXACT3_PIN`
-revision strings (or the corresponding pin files under `KPORT`). Cargo
+revision strings (or the corresponding pin files under `KPORT`). The
+compiler pin file takes precedence over a stale `K_PIN`. Cargo
 builds and tests run with `--offline --locked`. To avoid unrelated Git
 dependencies the scripts copy the participating packages into fresh
 reduced workspaces, check resolved versions against the pinned lockfile
@@ -111,15 +123,17 @@ It regenerates the test streams and writes hashes, both pins, tool versions,
 commands, counts and residual checks to [evidence.json](evidence.json).
 The recorder links the stock Rust package and runs the unchanged arithmetic
 tests against a logging proxy. It regenerates and checks the committed
-`oracle/edges.lsrk`. Audit instrumentation runs on a scratch copy.
+`oracle/edges.lsrk` and compact `oracle/audit_edges.lsrk` fixtures.
+Audit instrumentation runs on a scratch copy.
 The raw audit hash includes host-specific compiler spans. The separate
 ignored Rust audit fails on this pin. The full check records its exit and
 requires K to reproduce the entire report. Run `bash check.sh hourly`
 to see the failing stock test separately. The optional `bash check.sh bench`
 prints five paired samples for one 32-item flex workload.
 
-Excluded scaffolding comprises 1,706 lines of oracle source including the
-four-line generated edge fixture, 209 lines under `oracle/adapter/` (154 Rust,
-30 Python, 25 shell) and the 76-line `check.sh`. Generated bindings, scratch
-vectors, logs and CSV data are excluded. See [audit response](AUDIT-RESPONSE.md)
-for the regression cases and reporting limits.
+Excluded scaffolding comprises 2,335 lines of top-level oracle code,
+including 226 lines of generated edge fixtures, 348 lines under
+`oracle/adapter/` (286 Rust, 36 Python, 26 shell) and the 81-line
+`check.sh`. Generated bindings, scratch vectors, logs and CSV data are
+excluded. See [audit response](AUDIT-RESPONSE.md) for the regression
+cases and reporting limits.

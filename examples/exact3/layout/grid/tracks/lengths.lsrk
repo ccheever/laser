@@ -1,91 +1,7 @@
-// Local layout/api subset until the grid snapshot includes the length resolver.
-// calc contains seven u32 words per prefix entry, with low limbs first.
-fn gd_track_double(calc: Slice[u32], at: u32) -> f64:
-	return f64_from_bits(as_u64(calc[at])|(as_u64(calc[at+1])<<32))
-
-fn gd_track_expr(calc: Slice[u32], id: u32) -> LaCalcExpression:
-	let at=id*7
-	let percent=LaAuthoredPercentage(coeff_lo: calc[at+4], coeff_hi: calc[at+5], exponent: as_i32(calc[at+6]))
-	return LaCalcExpression(px: gd_track_double(calc:, at:), fraction: gd_track_double(calc:, at: at+2), percent:)
-
-fn gd_track_relative(e: LaCalcExpression) -> bool:
-	return e.fraction!=0.0 or not la_authored_percentage_is_zero(e.percent)
-
-fn gd_track_linear(e: LaCalcExpression, basis: i32, comparison: bool) -> f64:
-	facets fuel
-	if comparison:
-		let px=f64_to_f32(e.px)
-		if not gd_track_relative(e): return f32_to_f64(px)
-		let b=f64_to_f32(lu_pixels(basis))
-		let p=f64_to_f32(la_authored_percentage_fraction(e.percent)*100.0)
-		let hundred: f32=100.0
-		let decimal=(p/hundred)*b
-		let binary=f64_to_f32(e.fraction)*b
-		return f32_to_f64((px+decimal)+binary)
-	if not gd_track_relative(e): return e.px
-	let raw=e.px*64.0+e.fraction*i32_to_f64(basis)
-	return (raw+la_authored_percentage_raw_units(p: e.percent, basis:))/64.0
-
+// The combined grid tests call the same NaN-propagating operation as
+// the layout API's comparison walker.
 fn gd_track_calc_op(tag: u32, a,b: f64) -> f64:
-	if a!=a or b!=b: return f64_from_bits(0x7ff8000000000000)
-	if tag==1:
-		if b<a: return b
-		return a
-	if tag==2:
-		if b>a: return b
-		return a
-	if tag==4: return a+b
-	if tag==5: return a-b
-	if tag==6: return a*b
-	return a/b
-
-// CSS calculation trees are bounded to 64 nodes by the API. Save a
-// parent's comparison context until all of its arguments have returned.
-fn gd_track_calculation(calc: Slice[u32], id: u32, basis: i32) -> f64:
-	facets fuel
-	var codes: FixedArray[u32, 64]=fixed_new()
-	var seen: FixedArray[u32, 64]=fixed_new()
-	var compare: FixedArray[u32, 64]=fixed_new()
-	var first: FixedArray[u64, 64]=fixed_new()
-	var current: FixedArray[u64, 64]=fixed_new()
-	var depth: u32=0
-	let invalid=f64_from_bits(0x7ff8000000000000)
-	for j in 0..<64:
-		if id+j>=calc.len/7: return invalid
-		let e=gd_track_expr(calc:, id: id+j)
-		if (f64_to_bits(e.fraction)&0x7fffffffffffffff)==0x7ff0000000000000 and e.px>=1.0:
-			if depth>=63: return invalid
-			let code=as_u32(f64_to_i32_sat(e.px))
-			codes[depth]=code
-			seen[depth]=0
-			if (code&7)<=3: compare[depth+1]=1
-			else: compare[depth+1]=compare[depth]
-			depth+=1
-			continue
-		if j==0: return invalid
-		var v=gd_track_linear(e:, basis:, comparison: compare[depth]!=0)
-		while depth>0:
-			let k=depth-1
-			let tag=codes[k]&7
-			let count=seen[k]
-			if count==0:
-				first[k]=f64_to_bits(v)
-			else:
-				let prev=f64_from_bits(current[k])
-				if tag==3:
-					if count==2:
-						let upper=gd_track_calc_op(tag: 1, a: prev, b: v)
-						v=gd_track_calc_op(tag: 2, a: f64_from_bits(first[k]), b: upper)
-				else:
-					v=gd_track_calc_op(tag:, a: prev, b: v)
-			current[k]=f64_to_bits(v)
-			seen[k]=count+1
-			if count+1<codes[k]/8: break
-			depth=k
-		if depth==0:
-			if v!=v: return 0.0
-			return v
-	return invalid
+	return la_calc_scalar(tag:, a:, b:)
 
 record GdTrackLength:
 	diagnostic: u32
@@ -93,45 +9,16 @@ record GdTrackLength:
 	present: bool
 	raw: i32
 
+// Share the seven-word CalcTable loan. Grid needs the basis dependency
+// even when an indefinite operand leaves the breadth Auto.
 fn gd_track_length(v: LaLengthValue, basis: LaOptionalUnit, calc: Slice[u32], comparisons: bool) -> GdTrackLength:
 	facets fuel
-	var r=GdTrackLength(diagnostic: 0, reads: false, present: false, raw: 0)
-	if v.tag==LA_LENGTH_VALUE_AUTO: return r
-	if v.tag==LA_LENGTH_VALUE_KEYWORD:
-		if v.word==LA_SIZE_KEYWORD_CONTENT: r.diagnostic=LU_NEEDS_INTRINSIC
-		return r
-	var px: f64=0.0
-	if v.tag==LA_LENGTH_VALUE_PX: px=f32_to_f64(f32_from_bits(v.word))
-	if v.tag==LA_LENGTH_VALUE_PERCENT:
-		r.reads=true
-		if (v.word&0x7fffffff)>=0x7f800000:
-			r.diagnostic=LU_NAN_INPUT
-			return r
-		if not basis.present: return r
-		px=lu_percent(basis: basis.raw, fraction: f32_from_bits(v.word))
-	if v.tag==LA_LENGTH_VALUE_AUTHORED_PERCENT:
-		r.reads=true
-		if not basis.present: return r
-		r.present=true
-		r.raw=la_authored_percentage_against(p: v.percent, basis: basis.raw)
-		return r
+	let table=LaCalcTable(count: calc.len/7, compare: comparisons)
+	var reads=v.tag==LA_LENGTH_VALUE_PERCENT or v.tag==LA_LENGTH_VALUE_AUTHORED_PERCENT
 	if v.tag==LA_LENGTH_VALUE_CALC:
-		if v.word>=calc.len/7:
-			r.diagnostic=LU_INVALID_BUFFER
-			return r
-		let e=gd_track_expr(calc:, id: v.word)
-		r.reads=gd_track_relative(e)
-		if e.px!=e.px or (f64_to_bits(e.fraction)&0x7fffffffffffffff)>=0x7ff0000000000000:
-			if not comparisons:
-				r.diagnostic=LU_NAN_INPUT
-				return r
-			if not basis.present: return r
-			px=gd_track_calculation(calc:, id: v.word, basis: basis.raw)
-		else:
-			if r.reads and not basis.present: return r
-			px=gd_track_linear(e:, basis: basis.raw, comparison: false)
-	let q=lu_saturating(px:, mode: LU_TRUNC)
-	r.diagnostic=q.diagnostic
-	r.present=q.diagnostic==0
-	r.raw=q.raw
-	return r
+		if v.word>=table.count:
+			return GdTrackLength(diagnostic: LU_INVALID_BUFFER, reads: false, present: false, raw: 0)
+		reads=la_lengths_reads(la_lengths_read_expr(data: calc, at: v.word*7))
+	let result=la_resolve_length(value: v, basis:, table:, rows: calc)
+	let value=result.value
+	return GdTrackLength(diagnostic: result.diagnostic, reads:, present: value.present, raw: value.raw)

@@ -1,0 +1,21 @@
+// Job projection. Bits in order are commit, rollback, removal, validation,
+// active turn, current work, applying and nonempty writes. Zero means idle.
+@export_abi
+pub fn la_layout_job_unfinished(flags: u32) -> u32:
+	if (flags&1)!=0: return 1
+	if (flags&2)!=0: return 2
+	if (flags&4)!=0: return 3
+	if (flags&8)!=0: return 4
+	if (flags&16)!=0: return 5
+	if (flags&32)!=0: return 6
+	if (flags&192)!=0: return 7
+	return 0
+
+@export_abi
+pub fn la_finished(flags, allowed: u32) -> bool:
+	let reason=la_layout_job_unfinished(flags)
+	return reason==0 or (allowed&(as_u32(1)<<reason))!=0
+
+@export_abi
+pub fn la_in_turn(flags: u32) -> bool:
+	return la_layout_job_unfinished(flags)==5

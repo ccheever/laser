@@ -117,11 +117,18 @@ fn gi_track(edit h: Slice[u32],target,axis: u32,active: bool) -> unit:
 	let entry=(target-h[3])/5*2+axis
 	let group=gi_group(h:,entry:)
 	let start=h[8]
-	let end=h[9]
-	for i in start..<end:
-		if h[i]==entry:
-			let _=gi_remove(edit h:,section: 8,pos: i-start,n: 1)
-			break
+	// A mixed target admitted by AcceptAmbiguous can press again
+	// without releasing. Append every press and remove all on release.
+	// Axis updates instead move a single list entry to the back.
+	if not active or axis!=0:
+		let end=h[9]
+		var dst=start
+		for i in start..<end:
+			if h[i]!=entry:
+				h[dst]=h[i]
+				dst+=1
+		if dst<end:
+			let _=gi_remove(edit h:,section: 8,pos: dst-start,n: end-dst)
 	if active:
 		var pos=gi_len(h:,section: 8)
 		let last=h[9]
@@ -140,9 +147,11 @@ fn gi_emit(edit h: Slice[u32],target: u32,at: u64,device: u32,silent: bool) -> u
 	h[target+3]=x
 	h[target+4]=y
 	let r=h[target]
-	let active=((x|y)&0x7fffffff)!=0
+	var active=((x|y)&0x7fffffff)!=0
 	var axis: u32=1
-	if h[r+1]==0: axis=0
+	if h[r+1]==0:
+		axis=0
+		active=(x&0x7fffffff)!=0
 	let _=gi_track(edit h:,target:,axis:,active:)
 	if silent: return
 	var kind: u32=3
@@ -158,9 +167,20 @@ fn gi_emit(edit h: Slice[u32],target: u32,at: u64,device: u32,silent: bool) -> u
 fn gi_sync_room(h: Slice[u32]) -> u64:
 	return as_u64(gi_count(h))*16+as_u64(gi_len(h:,section: 1))*2+as_u64(gi_len(h:,section: 7))
 
+// Duplicate action entries are unbounded by the binding count. Reserve
+// for their actual names before copying a held batch or replacing it.
+fn gi_held_room(h: Slice[u32]) -> u64:
+	var room: u64=0
+	let start=h[8]
+	let end=h[9]
+	for i in start..<end:
+		let t=gi_held_target(h:,entry: h[i])
+		room+=as_u64(h[h[t]+9])+7
+	return room
+
 @export_abi
 pub fn gi_holding(edit h: Slice[u32],at: u64) -> u32:
-	if gi_sync_room(h)>as_u64(gi_space(h)): return GI_FULL
+	if gi_held_room(h)+as_u64(gi_len(h:,section: 7))>as_u64(gi_space(h)): return GI_FULL
 	let start=h[8]
 	let end=h[9]
 	for i in start..<end:

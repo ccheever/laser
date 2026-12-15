@@ -4,8 +4,8 @@ sdui/wire/src/codec.rs,1211,src,complete,3,codec.lsrk codec_encode.lsrk budget.l
 sdui/wire/src/codec_encode.rs,460,src,complete,3,codec.lsrk codec_encode.lsrk cells.lsrk,Checked header precedence including 5000-level unary chains
 sdui/wire/src/format.rs,194,src,complete,3,base.lsrk names.lsrk format.lsrk,10 formats and canonical bits
 sdui/wire/src/lib.rs,48,src,complete,3,order types.lsrk,Joined public surface
-sdui/wire/src/math_layout.rs,837,src,complete,3,math_codec.lsrk math_layout.lsrk,Typed f32 arithmetic and x86 invalid-coordinate sign with callback replay
+sdui/wire/src/math_layout.rs,837,src,complete,3,math_codec.lsrk math_layout.lsrk,When a measurer returns NaN the result is NaN with platform-dependent sign and payload. Compare by class.
 sdui/wire/src/stream.rs,327,src,complete,3,stream.lsrk types.lsrk,478 stream observations
 sdui/wire/src/style_preset.rs,263,src,complete,3,style_preset.lsrk,K owns validation and interning
 sdui/wire/src/vocab.rs,281,src,complete,3,names.lsrk decimal.lsrk vocab.lsrk,JSON numbers and ordered UTF8 events
-sdui/wire/tests/sdui_wire.rs,803,test,replayed,3,oracle/replay.lsrk,Six Rust cases and recorded results
+sdui/wire/tests/sdui_wire.rs,803,test,replayed,3,oracle/replay.lsrk oracle/committed.lsrk oracle/private.lsrk,Six Rust cases and recorded results

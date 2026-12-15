@@ -1,4 +1,4 @@
-pub const NAV_SNAPSHOT_SCHEMA: u32 = 1;
+pub use ce_windows::NAV_SNAPSHOT_SCHEMA;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct NavSnapshot {

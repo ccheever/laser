@@ -1,72 +1,105 @@
 use crate::rc_native as k;
+
+// Stable backing loans, no host map. Only K interprets the directory
+// and page words. Debug-only counters preserve the seeded fault hooks.
+struct SparseSlots {
+    tree: k::GDTree,
+    nodes: Vec<u64>,
+    data: Vec<u64>,
+    len: usize,
+    #[cfg(debug_assertions)]
+    lookups: Cell<u64>,
+    #[cfg(debug_assertions)]
+    omit_writes: bool,
+    #[cfg(debug_assertions)]
+    omit_reads: bool,
+}
+impl Default for SparseSlots {
+    fn default() -> Self {
+        Self {
+            tree: k::rc_index_new().unwrap(),
+            nodes: Vec::new(),
+            data: Vec::new(),
+            len: 0,
+            #[cfg(debug_assertions)]
+            lookups: Cell::new(0),
+            #[cfg(debug_assertions)]
+            omit_writes: false,
+            #[cfg(debug_assertions)]
+            omit_reads: false,
+        }
+    }
+}
 impl SparseSlots {
     fn contains(&self, slot: u32) -> bool {
         #[cfg(debug_assertions)]
         if !self.omit_reads {
-            self.count_op(false);
+            self.lookups.set(self.lookups.get() + 1);
         }
-        self.pages
-            .get(slot >> 12)
-            .is_some_and(|p| k::rc_page_has(&p.0, slot).unwrap())
+        k::rc_sparse_has(&self.tree, &self.nodes, &self.data, slot).unwrap()
     }
-
-    fn update_run(&mut self, mut at: u32, mut len: u32, set: bool) -> usize {
-        let mut changed = 0;
-        let initial = self.len as u64;
-        loop {
-            let span = k::rc_page_span(at, len, initial, set).unwrap();
-            if span == 0 {
-                return changed;
-            }
-            assert_ne!(span, u64::MAX);
-            let (page, lo, hi) = (
-                (span >> 32) as u32,
-                span as u16 as u32,
-                (span >> 16) as u16 as u32,
-            );
-            self.count_op(false);
-            let mut empty = ([0u64; 64], 0u16);
-            let loan = self.pages.get_mut(page);
-            if set || loan.is_some() {
-                let p = loan.unwrap_or(&mut empty);
-                let result = k::rc_page_edit(&mut p.0, u32::from(p.1), lo, hi, set).unwrap();
-                assert_ne!(result, u64::MAX);
-                p.1 = (result >> 16) as u16;
-                let delta = result as u16 as usize;
-                match result >> 32 {
-                    0 => {}
-                    1 => {
-                        self.count_op(true);
-                        self.pages.set(page, empty);
-                    }
-                    2 => {
-                        self.count_op(true);
-                        self.pages.erase(page);
-                    }
-                    _ => unreachable!(),
-                }
-                changed += delta;
-                if set {
-                    self.len += delta;
-                } else {
-                    self.len -= delta;
-                }
-            }
-            at += hi - lo;
-            len -= hi - lo;
+    #[cfg(debug_assertions)]
+    fn probe_run(&mut self, start: u32, len: u32) {
+        for page in (start >> 12)..=((start + len - 1) >> 12) {
+            self.lookups.set(self.lookups.get() + 1);
+            std::hint::black_box(k::rc_index_read(&self.tree, &self.nodes, page, false).unwrap());
         }
     }
-
+    fn commit(&mut self, tree: k::GDTree, counts: [u64; 4]) -> usize {
+        assert_eq!(tree.code, 0);
+        self.tree = tree;
+        self.len = counts[0] as usize;
+        #[cfg(debug_assertions)]
+        self.lookups
+            .set(self.lookups.get() + counts[2] + if self.omit_writes { 0 } else { counts[3] });
+        counts[1] as usize
+    }
+    fn update_run(&mut self, start: u32, count: u32, add: bool) -> usize {
+        let mut counts = [self.len as u64, 0, 0, 0];
+        let mut next = k::rc_sparse_apply(
+            &self.tree,
+            &mut self.nodes,
+            &mut self.data,
+            &mut counts,
+            start,
+            count,
+            add,
+        )
+        .unwrap();
+        if next.code == 12 {
+            let need = k::rc_sparse_need(&self.tree, start, count, add).unwrap();
+            assert_ne!(need, u64::MAX);
+            self.nodes.resize((need >> 32) as usize, 0);
+            self.data.resize(need as u32 as usize, 0);
+            next = k::rc_sparse_apply(
+                &self.tree,
+                &mut self.nodes,
+                &mut self.data,
+                &mut counts,
+                start,
+                count,
+                add,
+            )
+            .unwrap();
+        }
+        self.commit(next, counts)
+    }
     fn pop(&mut self, single: bool) -> Option<(u32, u32)> {
-        if self.len == 0 {
+        let run = k::rc_sparse_first(&self.tree, &self.nodes, &self.data, single).unwrap();
+        if run == 0 {
             return None;
         }
-        self.count_op(false);
-        let (key, page) = self.pages.first_key_value()?;
-        let value = k::rc_page_first(&page.0, key, single).unwrap();
-        let (start, run) = ((value >> 32) as u32, value as u32);
-        assert_ne!(run, 0);
-        self.update_run(start, run, false);
-        Some((start, run))
+        #[cfg(debug_assertions)]
+        self.lookups.set(self.lookups.get() + 1);
+        let start = (run >> 32) as u32;
+        let len = run as u32;
+        self.update_run(start, len, false);
+        Some((start, len))
+    }
+    fn drop_entities(&mut self) {
+        let mut counts = [self.len as u64, 0, 0, 0];
+        let next =
+            k::rc_sparse_forget(&self.tree, &mut self.nodes, &self.data, &mut counts).unwrap();
+        self.commit(next, counts);
     }
 }

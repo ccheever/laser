@@ -34,8 +34,15 @@ pub fn st_tick(at, target: i32, stride: u8, lh, lp, rh, rp: bool, edit dst: Slic
 	var dir: i32=0
 	if rh or rp: dir=dir+1
 	if lh or lp: dir=dir-1
-	let goal=st_limit(value: target+dir*as_i32(stride), bound: ST_REACH)
-	let step=st_limit(value: goal-at, bound: ST_GLIDE)
+	// Malformed saved markers can overflow either checked Rust operation.
+	let requested=as_i64(target)+as_i64(dir)*as_i64(stride)
+	let low: i64=-2147483648
+	let high: i64=2147483647
+	if requested<low or requested>high: return 16
+	let goal=st_limit(value: as_i32(requested), bound: ST_REACH)
+	let delta=as_i64(goal)-as_i64(at)
+	if delta<low or delta>high: return 32
+	let step=st_limit(value: as_i32(delta), bound: ST_GLIDE)
 	let pos=at+step
 	if pos==at and goal==target: return 0
 	dst[0]=as_u32(pos)

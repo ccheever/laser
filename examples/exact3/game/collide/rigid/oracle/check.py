@@ -153,7 +153,7 @@ if sys.argv[1:]==['quick']: sys.exit()
 from concurrent.futures import ThreadPoolExecutor
 from audit import audit
 worker=ThreadPoolExecutor(max_workers=1)
-sweep=worker.submit(audit,run,here,s)
+sweep=worker.submit(audit,run,here,s,sys.argv[1:]==['wide'])
 e['mutations']=[]
 problems=[]
 for line in Path('oracle/mutations.tsv').read_text().splitlines():

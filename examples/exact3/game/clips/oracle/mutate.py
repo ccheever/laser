@@ -1,20 +1,41 @@
-"""Run the copied production modules against the immutable Rust corpus."""
-import os, subprocess, tempfile
+"""Run the copied K against every committed answer. No Rust checkout needed."""
+import os, resource, subprocess, sys, tempfile
 from pathlib import Path
-root=Path.cwd()
-source="\n".join((root/m).read_text() for m in (root/"modules").read_text().split())
-source+="\n"+(root/"oracle/replay.lsrk").read_text()
+
+here=Path.cwd()
 prefix="gcx"
-groups=[]
-for row in (root/"oracle/vectors.txt").read_text().splitlines():
-    tag,count,encoded=row.split()
-    blob="".join(f"\\x{x:02x}" for x in bytes.fromhex(encoded))
-    groups.append(tag)
-    source+=f'\n@export_abi\npub fn test_{prefix}_{tag}() -> bool:\n\treturn {prefix}_replay_{tag}(b"{blob}")\n'
+vectors=(here/"oracle/vectors.txt").read_text()
+indexed=sys.argv[1:]==["indexed"]
+manifest="indexed.modules" if indexed else "modules"
+source="\n".join((here/file).read_text() for file in (here/manifest).read_text().split())
+if indexed:
+    from model_tests import model_tests
+    source,names,_=model_tests(source,vectors)
+    groups=[n[len("laser_"):] for n in names]
+else:
+    source+="\n"+(here/"oracle/replay.lsrk").read_text()
+    groups=[]
+    for row in vectors.splitlines():
+        tag,count,encoded=row.split()
+        blob="".join(f"\\x{x:02x}" for x in bytes.fromhex(encoded))
+        groups.append(f"test_{prefix}_{tag}")
+        source+=f'\n@export_abi\npub fn {groups[-1]}() -> bool:\n\treturn {prefix}_replay_{tag}(b"{blob}")\n'
+
+assert groups and len(groups)==len(set(groups))
+source+="\n@export_abi\npub fn run_vectors() -> u32:\n\tfacets fuel\n"
+for i,group in enumerate(groups,1):
+    source+=f"\tif not {group}(): return {i}\n"
+source+="\treturn 0\n"
 with tempfile.TemporaryDirectory(dir=os.environ["CARGO_TARGET_DIR"]) as tmp:
     suite=Path(tmp)/"suite.lsrk"
     suite.write_text(source)
-    result=subprocess.run([os.environ["LASER"],"test",suite,"--target=native64"],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
-    print(result.stdout[-1200:])
-    if result.returncode or f"{len(groups)}/{len(groups)} passed" not in result.stdout:
+    # A broken loop must also stop the executable launched by the compiler.
+    # The CPU limit is inherited by each child, even after a parent exits.
+    resource.setrlimit(resource.RLIMIT_CPU, (8, 9))
+    result=subprocess.run([os.environ["LASER"],"run",suite,"--entry","run_vectors"],
+        text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,cwd=tmp,timeout=15)
+    answer=result.stdout.strip()
+    if result.returncode or answer!="0":
+        print(groups[int(answer)-1] if answer.isdecimal() and 0<int(answer)<=len(groups) else answer[-1200:])
         raise SystemExit(1)
+print(f"{len(groups)} vector groups passed")

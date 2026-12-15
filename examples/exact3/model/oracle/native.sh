@@ -3,5 +3,5 @@ source "$(dirname "$0")/env.sh"
 head -3 "$S/build.log"
 clang -std=c11 -ffp-contract=off -O3 -c "$S/abi/model.c" -o "$S/model.o"
 for test in "$@"; do
-  rustc --edition=2024 -O "oracle/$test.rs" --extern exact_model="$CARGO_TARGET_DIR/release/libexact_model.rlib" -L "$CARGO_TARGET_DIR/release/deps" -C "link-arg=$S/model.o" -o "$S/$test"
+  python3 oracle/link.py "$S/ref-artifacts" "oracle/$test.rs" "$S/$test" "$S/model.o"
 done

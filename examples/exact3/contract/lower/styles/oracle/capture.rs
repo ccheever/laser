@@ -74,8 +74,13 @@ fn field(tag: &str, entries: &[(&str, Expr)]) {
         emit(op, tag, &stream.data, code, &data);
     }
 }
+mod side_cases { include!("sides.rs"); }
 mod states;
+mod tokens;
+use tokens::theme;
 fn main() {
+    side_cases::run();
+    tokens::run();
     states::run();
     let at = Span::default();
     let text = |s: &str| Expr::Str(s.into(), at);
@@ -127,6 +132,7 @@ fn main() {
         "+:",
         "a",
         "a00+.-:",
+        "a9:",
         "a_:",
         "a::",
         "å:",

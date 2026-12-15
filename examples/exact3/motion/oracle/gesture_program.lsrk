@@ -1,0 +1,93 @@
+fn motion_program_same(a,b: f64) -> bool:
+	return f64_to_bits(a)==f64_to_bits(b) or (a!=a and b!=b)
+
+fn motion_program_u32(x: f64) -> u32:
+	return as_u32(f64_to_i64_sat(x))
+
+fn motion_program_capture(tag: u32,r: Slice[f64],text: Slice[u8]) -> bool:
+	let d=r.tail(41).take(motion_program_u32(r[38]))
+	let h=r.tail(41+d.len).take(motion_program_u32(r[39]))
+	let c=r.tail(41+d.len+h.len).take(motion_program_u32(r[40]))
+	let x=r.tail(41+d.len+h.len+c.len)
+	if tag==10:
+		let code=motion_gesture_program_validate(a: r.take(38),d:,h:,c:)
+		if code==0: return text.len==0
+		var dst: FixedArray[u8,128]=fixed_new()
+		let w=motion_program_reason(code:,edit dst: dst.as_mut_slice())
+		if w.status!=0 or w.end!=text.len: return false
+		for i in 0..<text.len:
+			if dst[i]!=text[i]: return false
+		return true
+	let node=motion_gesture_program_node(r)
+	var a: FixedArray[f64,38]=fixed_new()
+	var cues: FixedArray[f64,128]=fixed_new()
+	var n=0
+	if tag==5:
+		n=motion_gesture_program_swipe(node:,direction: motion_program_u32(x[0]),knee: x[1],resistance: x[2],has: x[3]!=0.0,target: x[4],edit a: a.as_mut_slice(),edit h: cues.as_mut_slice())
+	else if tag==6:
+		n=motion_gesture_program_default_swipe(node:,direction: motion_program_u32(x[0]),edit a: a.as_mut_slice(),edit h: cues.as_mut_slice())
+	else if tag==7:
+		n=motion_gesture_program_sheet_detents(node:,p: motion_program_u32(x[0]),d:,resistance: x[1],edit a: a.as_mut_slice(),edit h: cues.as_mut_slice())
+	else if tag==8:
+		n=motion_gesture_program_height_drag(node:,low: x[0],high: x[1],d:,edit a: a.as_mut_slice(),edit h: cues.as_mut_slice())
+	else if tag==9:
+		n=motion_gesture_program_photo_transform(node:,x: x[0],y: x[1],low: x[2],high: x[3],edit a: a.as_mut_slice())
+	else: return false
+	if n!=h.len: return false
+	for i in 0..<38:
+		if not motion_program_same(a: a[i],b: r[i]): return false
+	for i in 0..<n:
+		if not motion_program_same(a: cues[i],b: h[i]): return false
+	return true
+
+fn motion_program_vector(tag: u32,r: Slice[f64],text: Slice[u8]) -> bool:
+	if tag<=3:
+		var v=0.0
+		if tag==0: v=motion_gesture_program_rubber_band(raw: r[0],low: r[1],high: r[2],resistance: r[3])
+		if tag==1: v=motion_gesture_program_rubber_band_inv(presented: r[0],low: r[1],high: r[2],resistance: r[3])
+		if tag==2: v=motion_gesture_program_scale_rubber_band(x: r[0],low: r[1],high: r[2],resistance: r[3])
+		if tag==3: v=motion_gesture_program_scale_rubber_band_inv(x: r[0],low: r[1],high: r[2],resistance: r[3])
+		return motion_program_same(a: v,b: r[4])
+	if tag==4: return motion_program_same(a: motion_range_map_eval(m: r,x: r[5]),b: r[6])
+	if tag<=10: return motion_program_capture(tag:,r:,text:)
+	if tag==11:
+		let v=motion_program_eval_bounds(caught: r[0],origin: r[1],delta: r[2],b: r.tail(4),p: motion_program_u32(r[3]),low: r[12],high: r[13])
+		return motion_program_same(a: v.x,b: r[14]) and motion_program_same(a: v.y,b: r[15]) and motion_program_same(a: v.z,b: r[16])
+	if tag==12:
+		let v=motion_program_velocity(p: motion_program_u32(r[0]),ch: motion_program_u32(r[1]),x: r[2],y: r[3])
+		return motion_program_same(a: v.x,b: r[4]) and motion_program_same(a: v.y,b: r[5]) and v.z==r[6] and v.w==r[7]
+	if tag==13: return motion_program_same(a: motion_program_detent(current: r[0],velocity: r[1],tau: r[2],d: r.tail(4)),b: r[3])
+	return false
+
+@export_abi
+fn motion_program_diff() -> u32:
+	facets no_gc, fuel
+	let data=MOTION_GESTURE_PROGRAM_VECTORS
+	var a: FixedArray[f64,192]=fixed_new()
+	var pos=0
+	var count=0
+	while pos<data.len:
+		let size=as_u32(data.read_u16_le(pos))
+		let bytes=data.tail(pos+2).take(size)
+		let n=as_u32(bytes.read_u16_le(1))
+		for i in 0..<n:
+			a[i]=f64_from_bits(bytes.read_u64_le(3+i*8))
+		count+=1
+		if not motion_program_vector(tag: as_u32(bytes[0]),r: a.as_slice().take(n),text: bytes.tail(3+8*n)): return count
+		pos+=2+size
+	return 0
+
+@export_abi
+pub fn test_motion_gesture_program() -> bool:
+	return motion_program_diff()==0
+
+@export_abi
+pub fn test_motion_program_refusal() -> bool:
+	var a: FixedArray[f64,38]=fixed_new()
+	var h: FixedArray[f64,4]=fixed_new()
+	a[3]=7.0
+	h[0]=99.0
+	let n=motion_gesture_program_default_swipe(node: 8,direction: 2,edit a: a.as_mut_slice(),edit h: h.as_mut_slice())
+	if n!=0xffffffff or a[3]!=7.0 or h[0]!=99.0: return false
+	let _=motion_gesture_program_with_node(edit a: a.as_mut_slice(),node: 0xabdc1234ff00ffff)
+	return motion_gesture_program_node(a.as_slice())==0xabdc1234ff00ffff and a[3]==7.0

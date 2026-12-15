@@ -87,12 +87,10 @@ fn lc_offset(advance: u64, count,index: u32) -> i32:
 	if raw>2147483647: return LU_MAX
 	return as_i32(raw)
 
+@export_abi
 fn lc_floor(x: f64) -> f64:
 	facets no_gc
-	if x>=9223372036854775808.0 or x<=-9223372036854775808.0: return x
-	let t=i64_to_f64(f64_to_i64_sat(x))
-	if t>x: return t-1.0
-	return t
+	return f64_from_bits(base_floor(f64_to_bits(x)))
 
 // Joined K callers have the actual percentage. The Rust graph has an
 // opaque percentage, so its shim supplies this same layout service reply.

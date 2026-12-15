@@ -268,3 +268,43 @@ now joins private tests with each relevant family, including tests
 with a suffix in their name. It isolates jobs by directory. The fresh
 run rejected all 88 named faults with actual failing tests. The iterator
 mutant failed on all three arms.
+
+## Archive audit with compiler 378c10b8
+
+The earlier trigonometric and residual experiments are historical.
+vendor/libm contains unchanged files from base/libm at 95645d51d.
+The curve, rotation and SVG callers use those implementations. The
+reference workspace substitutes calls to a small libm 0.2.16 package
+and measures std on each identical operand tuple. The separate
+integration workspace retains the original test sources. The 420
+scalar comparisons on Linux x86-64 differed 14 times by one ULP,
+with no class differences. The 3,067 reference vectors match K.
+NaN arithmetic results compare by class. Raw payloads in lists and
+signed zeros still compare exactly. The check also rebuilds the
+escape table from the pinned rustc and compares every scalar.
+
+The tiny-angle shortcut skipped a cosine rounding transition. The new
+curve input is close to 2^-26. New private cases exercise exactly two
+quarters after tolerance, acos just outside both endpoints, a seventh
+dash operand, reverse transforms, reset and detached cursor publication.
+They also separate malformed image state from missing space, exercise
+the last usable color byte and check exact fits for error messages.
+LSR0010 on a shift inside a boolean expression required parentheses.
+
+All 25 local implementation and data files went through kmutate. The
+latest samples listed in oracle/kmutate.tsv contain 528 faults with
+432 refusals, 96 survivors and no timeouts. These are samples during
+development. The new tests and the entries in mutation-survivors.tsv
+follow up the accepted changes. Focused checks of the 20 remaining
+nonequivalent samples in the newly covered files all failed under
+mutation. The first attempt to reproduce an operator change by text
+replacement also changed the spelling of cursor. Replacing the
+operator token alone reproduced a test failure.
+
+The archive passed 274 main tests and 18 private tests on each of
+three native arms and Wasm. Lean reported 5,892 approved and 1,658
+residual main sites plus 1,931 approved and 1,082 residual private
+sites on each width. All 88 named faults failed tests. The original
+26 crate tests and 32 painter dash tests passed through the runtime
+adapters. The frame constructor remains verified only. The two
+snapshots for paths and images are still caller-owned.

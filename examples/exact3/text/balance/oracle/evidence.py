@@ -73,6 +73,7 @@ result = dict(
             mutations=mutations, differential=Path('diff.log').read_text().splitlines()),
         '3': dict(commands=commands, results=integration, not_run=skipped)
     })
-if crate == 'typeset':
-    result['unicode'] = Path('unicode.log').read_text().splitlines()
+replay_ids = [int(n) for n in re.findall(r"^K replay refused (\d+)$", log, re.M)]
+assert replay_ids == [*range(19, 27), 30]
+result['rungs']['2']['replay_mutation_ids'] = replay_ids
 (src/'evidence.json').write_text(json.dumps(result, indent=2)+'\n')

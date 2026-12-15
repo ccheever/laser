@@ -44,11 +44,11 @@ products matter. The native C build disables contraction.
 
 See [evidence.json](evidence.json) for the compiler pin, source hashes,
 commands, counts for each test group and the mutation witnesses. The
-native and Wasm32 library builds each report 1,108 of 1,377 sites approved
-by Lean, 269 residual. The native object including test probes reports
-1,126 of 1,395. The Wasm replay reports 1,385 of 1,744, 359 residual.
-The separate verify JSON reports ok and certify_ok, with 157 of 216
-functions verified and 286 entries labeled errors in its static analysis.
+native and Wasm32 library builds each report 1,099 of 1,369 sites approved
+by Lean, 270 residual. The native object including test probes reports
+1,117 of 1,387. The Wasm replay reports 1,532 of 1,900, 368 residual.
+The separate verify JSON reports ok and certify_ok, with 156 of 215
+functions verified and 287 entries labeled errors in its static analysis.
 These diagnostics include potential arithmetic overflow. The build's
 site counts above are the Lean approval and residual counts.
 Approval is conditional on entry assumptions. Dynamic guards remain
@@ -62,12 +62,13 @@ operations. It reads the four private matrices and private number and
 PQ functions from the pin. A named end marker separates each test's
 calls. Each vector has a little-endian length, operation, inputs and
 answer. The stream retains duplicates, order, tags, lengths, missing
-masks, bytes and binary64 bits. Ordinary replay checks NaN class. Raw rows separately check the bits at the ABI. The matrix
+masks, bytes and binary64 bits. All comparisons check NaNs by
+class, including the 29 triples read through the ABI. The matrix
 replay additionally checks the private primary coordinates.
 
-Of 3,500 vectors, 831 come from the 22 Rust tests. The remainder use
+Of 4,701 vectors, 831 come from the 22 Rust tests. The remainder use
 boundary cases, a literal corpus, profiles, pixel sweeps and seeded
-draws. All 122 vector blocks plus the K-only storage test passed under
+draws. All 159 vector blocks plus 12 K-only tests passed under
 native -O3, ASan/UBSan with checks, Pilot and Node's WebAssembly engine.
 The standalone native [comparison](oracle/compare.rs) additionally
 matched 30,000 libm probes, 2,048 triples across 18 spaces and 15 mixing
@@ -122,7 +123,7 @@ cases which do not exercise color.
   `undefined symbol: __multi3`. The reducer takes its 24-bit digits as
   u32 and widens for multiplication.
 * The compiler changed during a check. I stopped that run after 13
-  mutations and restarted at dc92ac9b. The new integer-only record
+  mutations and restarted on the then-current build. The new integer-only record
   imports cannot carry the floating components or record parameters.
   A module probe gave `--target requires a standalone K or Beam source file`
   and then `public record fields require a fixed-width integer` without
@@ -130,47 +131,70 @@ cases which do not exercise color.
   capability could eliminate. Minimal examples are in the lane's
   BLOCKERS.md.
 
-## Audit rerun
+## Audit reruns
 
-The first strict comparison differed on 28 raw triples. The scalar
-transfer erased the lowest payload bit of 7ff8000000000001 and cbrt
-left 7ff0000000000002 signaling. The K float bitcast canonicalizes NaNs,
-so K keeps the original operand through signed conversions and uses
-arithmetic to quiet signaling inputs. All native comparisons now check
-raw bits. The ordinary replay carries 29 raw triples for separate native
-and Wasm memory observations. The larger direct sweep runs on both
-tested native platforms.
+The first audit prompted a strict NaN comparison. Before the first
+repair 28 raw triples differed. A scalar transfer lost the payload of
+7ff8000000000001 and cbrt left 7ff0000000000002 signaling. The first
+Linux comparison, under Rosetta, disagreed on the saturation sign for
+HSL [f64::MAX, inf, -inf]. Matching that build's instruction choices
+did not generalize. On x86-64 hardware, the second auditor saw
+`compare.rs:389` fail for DisplayP3 [inf, -inf, NaN]. Both outputs
+contained three NaNs. We now compare NaNs by class everywhere and
+have removed the packed-lane overrides. The original guest log is
+historical in cb3660c5. The second audit confirmed the 12 signed-zero
+differences separately. Those remain exact.
 
-The first Linux x86-64 comparison failed on HSL [f64::MAX, inf, -inf].
-Saturation was fff8000000000000 instead of 7ff8000000000000. Preserving
-the absolute value operation exposed another mismatch for DisplayP3Linear
-[inf, -inf, NaN]. The matrix sums and HSL arithmetic now retain the
-NaN operand precedence observed in the optimized reference. Rust also
-chose different zero signs at RGB extrema. This changed 12 bytes in
-the harvest. The selected K profiles reflect those choices.
+Before that comparison the second audit hit
+`ValueError: unexpected compiler pin 378c10b8` and then
+`error[E0463]: can't find crate for exact_color`. The previous
+check assumed the old Cargo layout. The new runner consumes rlib and
+metadata paths from Cargo JSON and checks both tool versions against
+the hashed reference toolchain file. See [pins.json](oracle/pins.json).
 
-I cross-compiled the unmodified Rust libraries offline for
-x86_64-unknown-linux-gnu with the locked dependencies and thin LTO.
-The C compiler used x86_64-linux-musl, static linking and disabled
-contraction. The initial link lacked lseek64 and _Unwind_Resume.
-The guest link used aliases for the equivalent large-file libc symbols
-and linked unwind. I changed the harvest output sink to compare emitted
-bytes with the saved data in the guest. A C driver called all 123
-exported replay tests. The [guest log](oracle/linux-x86_64.json) gives
-the result under Linux with Rosetta translating x86-64 instructions.
-This covers optimized execution on that configuration. Recheck when
-changing the Rust compiler, CPU features or target.
+An added libm probe failed block 128 for log of the smallest positive
+subnormal. HLG only supplies positive normal arguments. The private
+helper now scales subnormals by 2^54 and subtracts 54 from the exponent.
+The first private angle-tail check failed test_color_moderate_reduction.
+The original test input took the direct path. The corrected high word
+0x3ff921fb takes the intended second reduction and detects an unnecessary
+third refinement.
 
 Adding a hue guard inside the certified blend path gave
 `color_blend_endpoints failed certify no_trap`. The public entry now
 checks the method and the blend calls the private arithmetic after
-checking its own inputs.
+checking its own inputs. [guards.py](oracle/guards.py) exposes the
+actual preconditions as test-only predicates so Pilot can inspect
+negative cases without aborting. Native and Wasm calls separately check
+the ABI statuses.
+
+## Mutation sampling
+
+I ran kmutate once per joined file and once on the alternative data
+constant. The checked native build used the copied K and committed
+vectors. Of 786 changes, 494 were refused initially. This includes
+build refusals under kmutate's definition. Additional observations
+rejected 137 of the remaining 292. The [ledger](mutation-survivors.tsv)
+lists the other 155 by file, line and one-based character position on
+the line. 127 affect vendored files. The equivalence scope is observable
+color behavior. Other exports in the number snapshot can have different
+behavior if called independently. The separate 53-seed regression run
+requires actual false results on all three arms.
+
+One comparison in color_pow changes only at an exact tie between the
+low correction plus 8.008566259537294e-17 and z-high, with z equal to
+1024. I instrumented that equality in a scratch K build. Of the twelve
+curve exponents, six are above one and can reach overflow. For each I
+tested 65,536 adjacent binary64 values on each side of the nearest
+double to 2^(1024/p), plus the center. The outer values bracketed
+overflow in all six cases. Of 786,438 inputs, 1,795 gave z equal to
+1024 and none tied on the correction. This is bounded evidence for the
+curve exponents, with no claim for arbitrary powers.
 
 ## Consolidated results
 
 The [audit response](AUDIT-RESPONSE.md) identifies the new witnesses.
-All 52 changes were rejected. Of these, 50 failed the three-arm replay
-and two failed raw Wasm memory checks. Block 38 caught all seven of the
+All 53 regression seeds failed three-arm replay. Block 38 caught all seven of the
 reviewer's survivors, including ProPhoto exactly at 2^-9. Block 97
 caught the original P3 bypass. Blocks 34 and 18 caught the two different
 missing-channel errors. Each witness is recorded by name in the evidence.

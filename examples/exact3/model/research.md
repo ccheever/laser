@@ -204,3 +204,79 @@ world directly. It eliminates intermediate decode space. The all-shorter
 loan sweep consequently covers 33,598 refusals for the same sixteen
 cases. External checkpoint validation is unchanged. The audit response
 lists the new witnesses and the limitations of the integrated evidence.
+
+## Second and final audit
+
+### Reproduction
+
+The round-two baseline was d45a2a5d3. With the new ignored-string
+cases from d22b3978b the old Wasm reader reported
+`AssertionError [ERR_ASSERTION]: status 308` with 48 instead of 0.
+Continuing the comparison showed all twenty differing. The report gave
+only four whole inputs and one partial input. I expanded that fifth case
+using the expected owner hash and reconstructed the other fifteen. The
+expected results all come from the pinned Rust library and serde_json.
+The change in 58d7e5a8f keeps the checked escape decoder for materialized
+strings. For discarded text the parser accepts each four-digit code
+unit independently. This also avoids allocating decoded escape bytes.
+
+Under Cargo 1.100.1 the first native probe stopped with
+`error[E0463]: can't find crate for serde which exact_model depends on`.
+The reference and integrated manifests now come from separate Cargo
+builds with JSON output. Each rustc invocation uses the artifacts from
+the corresponding build. Neither the old target layout nor the old
+compiler pin file is needed. On this host the compiler identified by
+the environment has a different binary digest from the reviewer's.
+The clean run saved its actual hash and both Rust tool versions.
+
+The maximum-namespace probe reproduced
+`Checkpoint identity range is exhausted; start a new session namespace.`
+at the adapter unwrap. The initial probe itself also failed at
+`Option::unwrap()` when it split a hex image before decoding it. The
+corrected probe decodes before adjusting the header and re-encodes it
+before calling the real parser. Its first standalone compile lacked a
+local hex helper (E0425). The probe now uses Rust's byte formatting.
+Before the map change, two new Overlap observations differed even
+though both sides returned success. The final probe compares all 40
+counter combinations, the maximum namespace and eleven carrier cases
+with the same source on both sides.
+
+### Changes and limits
+
+The saved world in K scratch is the typed return value. Text validation
+applies at external decode. Reading these rows removed a panic on valid
+release-mode consumption. The adapter still routes restore-from inputs
+through text. The range exercise starts from decodable checkpoints and
+compares the resulting observations and consumed images. It does not
+establish a typed round trip of an exhausted checkpoint. The caller must
+still arrange unique namespaces. The maps now use unsigned key order,
+including replacement when issuance reaches an existing key. The
+outbox, releases and held queue have distinct ordering contracts.
+
+The fresh export produced 239 schedule and state comparisons, 395 JSON
+and identity comparisons and 77 codec comparisons. Three groups of
+237 passed optimized native, ASan and UBSan, and Pilot. The Wasm module
+matched the same corpus and the incremental path matched 223 sessions
+over 2,492 steps. An independent provider added eight Echo vectors.
+Search again reached 7,589 states over 45,652 transitions. These are
+finite differential results. The Lean certificate covers 1,127 of
+2,452 sites. The residuals are 832 bounds checks, 489 arithmetic checks,
+three call preconditions and one divisor check. Verification marked
+24 of 141 functions fully proved. The verifier's progress summary also
+reports one counterexample with no entry diagnostic or certification
+error. No whole-program proof is claimed.
+
+For isolated mutation testing I exported the committed crate from the
+repository root. The first archive command issued from the subdirectory
+produced an empty tree and file-not-found errors. Those attempts seeded
+nothing. The successful runs used three workers per file and the default
+seed. The corpus for the JSON reader and fifteen other files had 690
+vectors. The last three files used 698 including the wrap cases. The
+new committed corpus has 711. The clean check regenerates the vector
+bytes before accepting evidence. The mutation harness also executes
+the private loan tests. Some edits that preserved public output still
+read past a delimited field or changed staging after a failed allocation.
+Tests with adjacent valid bytes and exact-size loans expose those edits.
+The mutation list records every initial survivor, including repeated
+operators on the verdict line. None of these sample counts are included
+in the fixed mutation totals.

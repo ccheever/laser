@@ -56,8 +56,14 @@ storage/pages.lsrk	73	<	<=	SURVIVED	An exact page boundary computes the same 409
 storage/query.lsrk	55	half>size	false	SURVIVED	An unsigned value shifted right by one never exceeds the value.
 storage/query.lsrk	118	s.len<20	false	SURVIVED	The twenty-word guard at entry dominates this point. The partition helper cannot resize a slice.
 storage/query.lsrk	125	s.len<20	false	SURVIVED	The twenty-word guard at entry dominates both partition branches.
+storage/routing.lsrk	34	>	>=	SURVIVED	On equality high already equals the second mirror length.
 storage/runs.lsrk	89	>=	>	SURVIVED	Binary search uses a midpoint strictly below hi, bounded by used and the loan length.
 storage/runs.lsrk	104	at>used or at>=holes.len	false	SURVIVED	The lower-bound result lies in the closed interval zero through used, with one spare word guaranteed at entry.
 storage/runs.lsrk	128	>	>=	SURVIVED	pos is at most used, strictly below the loan length because of the spare word.
+storage/sparse.lsrk	33	<	<=	SURVIVED	The base guard already requires 65 remaining words. The derived slice therefore has more than 64 words.
+storage/sparse.lsrk	33	page.len<64	false	SURVIVED	The base guard already requires 65 remaining words. The derived slice therefore has more than 64 words.
+storage/sparse.lsrk	41	>=	>	SURVIVED	A valid base has 65 remaining words. The invalid sentinel is rejected by the second check even at maximum slice length.
+storage/sparse.lsrk	67	>	>=	SURVIVED	At zero remaining the span helper immediately returns zero and the loop breaks before any access or counter change.
+storage/sparse.lsrk	133	>=	>	SURVIVED	A valid base has 65 remaining words. The invalid sentinel is rejected by the second check even at maximum slice length.
 storage/walk.lsrk	31	>	>=	SURVIVED	The preceding guard equates at == 0 and previous == 0. Either positive comparison therefore implies the other.
 storage/walk.lsrk	31	>	>=	SURVIVED	The preceding guard equates at == 0 and previous == 0. Either positive comparison therefore implies the other.

@@ -40,7 +40,12 @@ To build K without a Rust checkout, run `./check.sh build`. It joins
 the files in [modules](modules) and emits both the C ABI and a
 freestanding wasm32 module. This mode needs no Cargo or rustc. For a shorter
 iteration `./check.sh quick` reuses the harvested test vectors and skips
-the trace, mutation checks and Cargo test suites. Only the full command writes evidence.
+the trace, mutation checks and Cargo test suites. The full command runs
+up to 12 automatic mutations per file. Use `./check.sh wide` for the
+same checks with the default kmutate sample of up to 40 per file.
+Both full variants write evidence. Each mutation runs in a copy with
+its own K join, native ABI and replay of the committed vectors and guards.
+The runner rejects unexplained survivors and unexpected timeouts.
 
 ## Interface and ownership
 
@@ -117,8 +122,21 @@ operation and two lengths in words, followed by input and expected output.
 [replay.lsrk](oracle/replay.lsrk) consumes those words little endian.
 [guards.lsrk](oracle/guards.lsrk) checks private protocol boundaries.
 
-The implementation is 1,785 lines of K plus 1,766 vendored lines.
-Scaffolding excluded from the port totals comprises 1,045 Rust adapter
-lines and 47 staging lines, plus 1,843 lines of oracle drivers, checks,
+[refusals.rs](oracle/refusals.rs) runs six more tests against both libraries.
+The cases combine malformed saves, overflow and competing errors.
+The K boundary uses status values, including a separate code for
+unrepresentable packed lengths. The adapter translates invalid states
+back into the corresponding Rust panic. The implementation checks the
+packed row count before converting a slice length or multiplying by its stride.
+
+The full check compares each source row to the physical line count in the
+selected Rust tree. [runtime.py](oracle/runtime.py) builds an additional
+native replay and marks each local K function as it runs. It fails if any
+function is missed. These entry marks are confined to a scratch copy of
+the emitted C. The three-arm suite and Cargo use unmodified builds.
+
+The implementation is 1,857 lines of K plus 1,766 vendored lines.
+Scaffolding excluded from the port totals comprises 1,098 Rust adapter
+lines and 48 staging lines, plus 2,449 lines of oracle drivers, checks,
 replay and benchmark code directly under oracle/. Generated bindings,
 captured data, shell entry point and documentation are separate.

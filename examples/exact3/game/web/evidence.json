@@ -1,5 +1,4 @@
 {
-  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "binary": "a7d665759fefdc0892c568f8a148424bbe80347816699d603f9899db0a6bc524",
   "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
@@ -37,22 +36,45 @@
           "status": 0
         }
       ],
-      "source_sha256": "0b6947738fc87ba3d51cdc74afd0e91e9da4e32affbb7ad7404676c48d0dde81",
+      "scan": {
+        "declarations": 185,
+        "max_local_array_bytes": 20,
+        "duplicate_names": 0,
+        "dynamic_needles": 0,
+        "signed_slices": 0,
+        "f32_expressions": 0
+      },
+      "source_sha256": "442d5552cbfd801c26f384959e5e57948bd3063b24a3dfa39ab98b0c91fde6e7",
       "native": {
-        "approved": 334,
-        "residual": 107,
-        "functions": 82
+        "approved": 415,
+        "residual": 147,
+        "functions": 133
       },
       "wasm32": {
-        "approved": 334,
-        "residual": 107,
-        "functions": 82
+        "approved": 415,
+        "residual": 147,
+        "functions": 133
       }
     },
     "2": {
       "commands": [
         {
+          "cmd": "rustc --edition 2021 -O -L native=. -l static=web oracle/unicode.rs -o unicode",
+          "cwd": ".",
+          "status": 0
+        },
+        {
+          "cmd": "./unicode",
+          "cwd": ".",
+          "status": 0
+        },
+        {
           "cmd": "cargo test --offline --locked -p exact-game-web -p exact-game-bridge -p exact-game-web-fixture",
+          "cwd": "stock/game",
+          "status": 0
+        },
+        {
+          "cmd": "cargo run --quiet --offline --locked -p exact-game-web --example edges",
           "cwd": "stock/game",
           "status": 0
         },
@@ -92,7 +114,7 @@
           "status": 0
         },
         {
-          "cmd": "node oracle/wasm.mjs 381",
+          "cmd": "node oracle/wasm.mjs 405",
           "cwd": ".",
           "status": 0
         },
@@ -127,12 +149,34 @@
           "status": 0
         }
       ],
+      "coverage": {
+        "files": 23,
+        "lines": 4353
+      },
+      "unicode_scalars": 1112064,
+      "stock_edges": 16,
       "stock_tests": 52,
       "trace_rows": 865,
       "differential": 350,
-      "three_arm": 381,
-      "mutations_refused": 96,
-      "wasm32": 381,
+      "scan_suite": {
+        "declarations": 590,
+        "max_local_array_bytes": 1326,
+        "duplicate_names": 0,
+        "dynamic_needles": 0,
+        "signed_slices": 0,
+        "f32_expressions": 0
+      },
+      "three_arm": 405,
+      "mutations_refused": 149,
+      "wasm32": 405,
+      "scan_float": {
+        "declarations": 131,
+        "max_local_array_bytes": 1920,
+        "duplicate_names": 0,
+        "dynamic_needles": 0,
+        "signed_slices": 0,
+        "f32_expressions": 0
+      },
       "float_three_arm": 87,
       "float_mutations_refused": 1,
       "native_float_pairs": 214336
@@ -140,7 +184,22 @@
     "3": {
       "commands": [
         {
+          "cmd": "rustc --edition 2021 -L native=. -l static=web oracle/canvas/constants.rs -o constants",
+          "cwd": ".",
+          "status": 0
+        },
+        {
+          "cmd": "./constants",
+          "cwd": ".",
+          "status": 0
+        },
+        {
           "cmd": "cargo test --offline --locked -p exact-game-web -p exact-game-bridge -p exact-game-web-fixture",
+          "cwd": "adapt/game",
+          "status": 0
+        },
+        {
+          "cmd": "cargo run --quiet --offline --locked -p exact-game-web --example edges",
           "cwd": "adapt/game",
           "status": 0
         },
@@ -225,23 +284,138 @@
         "tests::two_names_or_two_shapes_under_one_id_are_refused_where_the_sidecar_is_written",
         "withdrawal_and_shrink_reoffer_refused_names_and_refuse_the_hole_seed"
       ],
+      "linked_edges": 16,
       "trace_rows": 865,
       "canvas_replay": 1,
       "canvas_schema": 1,
+      "native_runtime": [
+        "gw_actions",
+        "gw_admit",
+        "gw_adopt",
+        "gw_adopted",
+        "gw_batch",
+        "gw_binding",
+        "gw_bindings",
+        "gw_budget",
+        "gw_buttons",
+        "gw_canvas",
+        "gw_clash",
+        "gw_clock",
+        "gw_collision",
+        "gw_column_width",
+        "gw_commands",
+        "gw_commit",
+        "gw_consume",
+        "gw_control",
+        "gw_declare",
+        "gw_delivery",
+        "gw_demo",
+        "gw_device",
+        "gw_diagnostic",
+        "gw_dispatch",
+        "gw_due",
+        "gw_effect",
+        "gw_export",
+        "gw_extent",
+        "gw_held",
+        "gw_holding",
+        "gw_hook",
+        "gw_include",
+        "gw_index",
+        "gw_initial",
+        "gw_inspection",
+        "gw_key",
+        "gw_label",
+        "gw_limit",
+        "gw_live",
+        "gw_maps",
+        "gw_message",
+        "gw_mode",
+        "gw_namespace",
+        "gw_next",
+        "gw_offer",
+        "gw_order",
+        "gw_packet",
+        "gw_page",
+        "gw_part",
+        "gw_payload",
+        "gw_payload_reason",
+        "gw_physical",
+        "gw_probe",
+        "gw_reader",
+        "gw_reason",
+        "gw_refusal",
+        "gw_register",
+        "gw_registry",
+        "gw_reject",
+        "gw_release",
+        "gw_reload",
+        "gw_reload_code",
+        "gw_reload_room",
+        "gw_replay",
+        "gw_reserve",
+        "gw_reset",
+        "gw_restart",
+        "gw_retain",
+        "gw_room",
+        "gw_root",
+        "gw_row",
+        "gw_scoped",
+        "gw_seed",
+        "gw_shape",
+        "gw_sink",
+        "gw_size",
+        "gw_sprite",
+        "gw_stage",
+        "gw_stamp",
+        "gw_start",
+        "gw_state",
+        "gw_status",
+        "gw_table",
+        "gw_take",
+        "gw_time",
+        "gw_turn",
+        "gw_validate",
+        "gw_view",
+        "gw_visible",
+        "gw_visit",
+        "gw_waiting",
+        "gw_walk",
+        "gw_wants",
+        "gw_warmup",
+        "gw_wheel",
+        "gw_word",
+        "gw_world"
+      ],
+      "outside_native_trace": [
+        "gw_claim",
+        "gw_message_code",
+        "gw_message_slot",
+        "gw_name",
+        "gw_prefix",
+        "gw_receipt",
+        "gw_scope"
+      ],
       "browser_calls": 16,
       "adapter_sha256": {
-        "bridge.rs": "23d8f30f6add933cfa0bf530716ee21bf9dad9fca80b8be0ec0fa59a3ee3e8ee",
+        "bridge.rs": "70f85890af8e3b192f58013cc3555397cda8e02ec6de4b0c5e4eba0edc13ae21",
         "build.rs": "3f545dd3c601eaebd6b1a63c6f4337072a0d35e1ccfd4efab3399acaab6fa81c",
-        "devices.rs": "b45b8b4e51ddb1c574200b19a626d8eeb7943e2e46d8c2b3edb906071f9cdf77",
-        "exports.rs": "519fa3a508c465433be8558dbe5e98d9a25901b700ca5e86734d163f3f1851da",
-        "lib.rs": "38d03f00586bf5f6518e9b329fa386858a13b9961d42b1ac31715c71dc1c9a83",
-        "names.rs": "fed2e59d3c01e6ecad4335b4196a8a5ac49ee12192a706893deed430a04dbd07",
-        "page.rs": "33215d992a26d7242f2b3e6a164ba79689f050cbbaa0087c36eac487198b3a0d",
-        "panic.rs": "1a021abf7af12941ddaf4fcbad723a711038fb80556d1a1a8866db3c5a555e69",
-        "reload.rs": "7a2d99034d403a6d8303438c7a9f5cbbea53156dcca78a061dcafc2166a929ab",
-        "schema.rs": "cb58c1246c18baef61bf2f6d0c51805c7af7f3ef34c47ac515bbc52f3ff1061c"
+        "devices.rs": "05c6dd4047ac693a7a1a755758064b3985c29b521b8478201d8c94cdb5f93ea7",
+        "exports.rs": "aa436267853d4807d6b2a29e50f4ccaa2341470d3a37ba22b2a0ea692f0573af",
+        "lib.rs": "0a05ce363fc1a9b512bc13e8ffb1b0d7539429e7a44049be328decea50443c2d",
+        "names.rs": "17c19139fb41d79269a4be8543eb3d48e41d40341cbcf942e09d131c9b7a16ad",
+        "page.rs": "ff51e1ef9dc2d55c5d13d0245afe8be20608cc41fcbd856dd8c2b90596fe0bd3",
+        "panic.rs": "f3a0c41c2d63aa566c6cd8459d27904bf6c569bf6b3e1220b35e5af82ebee9fa",
+        "reload.rs": "0a87f341d82ff6431ca9473454321f450984ecd09d16b6e6b226af567a4b9dcc",
+        "schema.rs": "fe89db31ded8aa897f5248b712e29e0c38df1d89677d9b3e47d8814b2e63f51e"
+      },
+      "canvas_sha256": {
+        "constants.rs": "d1c2dcdbca1c9788d4349893eab55c63417566d3f1f6bb2131afd4a7e444df32",
+        "demo.rs": "25eaf3f00441a169daec6786d868d4764ad98a13b0b1739009f28b2e05634861",
+        "game.rs": "a8e39df8daad676992dc6e9a0b180c8e7d5dac00aef0a2ffd9b1884e5e309f5d"
       }
     }
   },
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
 }

@@ -10,7 +10,14 @@ thread_local! {
     static ENTERED: std::cell::RefCell<std::collections::BTreeSet<&'static str>> = Default::default();
 }
 fn observe(name:&'static str){
-    if std::thread::current().name()==Some("main"){return;}
+    if std::thread::current().name()==Some("main"){
+        if let Some(path)=std::env::var_os("SC_CLI_TRACE"){
+            use std::io::Write;
+            let mut file=std::fs::OpenOptions::new().create(true).append(true).open(path).unwrap();
+            writeln!(file,"{name}").unwrap();
+        }
+        return;
+    }
     ENTERED.with(|seen|{
         let mut seen=seen.borrow_mut();
         if seen.is_empty(){eprintln!("SC_RETURN {name}");}

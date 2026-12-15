@@ -93,3 +93,46 @@ pub fn ee_subject(app: u32, lifecycle: bool) -> u32:
 	if app==5: flags=1
 	if lifecycle: flags+=2
 	return flags
+
+// The two syntax trees live at provider indices zero and one. Only a
+// successful final transition allows the pair of encoded plans to escape.
+sum EeMountPhase:
+	Root
+	Controls
+	Actions
+	Children
+	Plan
+	Foreign
+	Invalid
+
+fn ee_mount_phase(done: u32) -> EeMountPhase:
+	if done==0: return EeMountPhase.Root
+	if done==1: return EeMountPhase.Controls
+	if done==2: return EeMountPhase.Actions
+	if done==3: return EeMountPhase.Children
+	if done==4: return EeMountPhase.Plan
+	if done==5: return EeMountPhase.Foreign
+	return EeMountPhase.Invalid
+
+@export_abi
+pub fn ee_mount(done: u32, failed, has_root, element: bool) -> u32:
+	if failed: return 130
+	let phase=ee_mount_phase(done)
+	match phase:
+		EeMountPhase.Root:
+			if ee_harness(has_root:, element: true)==1: return 128
+			return 1
+		EeMountPhase.Controls: return 2
+		EeMountPhase.Actions:
+			if ee_harness(has_root: true, element:)==2: return 129
+			return 3
+		EeMountPhase.Children: return 4
+		EeMountPhase.Plan: return 5
+		EeMountPhase.Foreign: return 0
+		EeMountPhase.Invalid: return 255
+
+@export_abi
+pub fn ee_mount_reason(status: u32, edit dst: Slice[u8]) -> u32:
+	if status==128: return ee_copy(edit dst:, text: b"Fixture needs a root")
+	if status==129: return ee_copy(edit dst:, text: b"Mount the fixture controls in the counterpart's single root")
+	return 0

@@ -85,3 +85,51 @@ fn la_job_release_next(cursor: u32, reply: bool) -> u32:
 	let count=(cursor>>8)+1
 	if count==LA_JOB_RELEASE_RECORDS: return 0
 	return (count<<8)|11
+
+// The caller only supplies disjoint storage and executes the named effect.
+// Slot zero is an empty handle after a consuming transfer. The live loan
+// and owner must agree, even when different queues use the same index.
+fn la_live_job_access(links: Slice[u32], owner: u32, live: LaLiveJob) -> bool:
+	if owner!=live.owner_id or live.slot<5 or live.slot>=links.len: return false
+	return links[live.slot]==live.slot
+
+fn la_live_job_close(edit links: Slice[u32], owner: u32, edit live: LaLiveJob, retire: bool) -> u32:
+	if retire and not live.owned: return 0
+	if not la_live_job_access(links:, owner:, live:): return 0
+	let slot=live.slot
+	if not la_live_job_handoff(edit links:, slot:): return 0
+	live.slot=0
+	return slot
+
+fn la_release_capacity(words: u32) -> u32:
+	if words<5: return 5
+	if words>0x7fffffff: return 0
+	return words*2
+
+// An effect's result is consumed only by the cursor which issued it.
+// 24 moves a waiting payload to the active loan, 23 drops that payload,
+// 25 returns success, 26 yields and 27 refuses a malformed completion.
+const LA_JOB_RELEASE_TAKE: u32=24
+const LA_JOB_RELEASE_IDLE: u32=25
+const LA_JOB_RELEASE_WAIT: u32=26
+const LA_JOB_RELEASE_INVALID: u32=27
+
+fn la_layout_releases_poll(edit links: Slice[u32], edit budget: LaBudget, shutdown: bool, cursor: u32, reply: bool) -> u32:
+	if cursor!=0:
+		if links[2]==0: return LA_JOB_RELEASE_INVALID
+		if cursor==LA_JOB_RELEASE_TAKE: return la_job_release_begin(true)
+		if cursor==LA_JOB_RELEASE_DONE:
+			let slot=links[2]
+			let _=la_layout_releases_finish(edit links:, slot:)
+		else:
+			let next=la_job_release_next(cursor:, reply:)
+			if next!=0: return next
+	if shutdown and budget.remaining==0:
+		budget.remaining=0xffffffff
+		budget.spent=0
+	let fresh=links[2]==0
+	let picked=la_layout_releases_step(edit links:, edit budget:)
+	if picked==0: return LA_JOB_RELEASE_IDLE
+	if picked==1: return LA_JOB_RELEASE_WAIT
+	if fresh: return LA_JOB_RELEASE_TAKE
+	return la_job_release_begin(false)

@@ -1,0 +1,7 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+forma/src/import/engine.rs,589,src,untouched,0,,exchange
+forma/src/import/kinds.rs,402,src,untouched,0,,exchange
+forma/src/import/landing.rs,647,src,untouched,0,,exchange
+forma/src/import/mod.rs,898,src,untouched,0,,exchange
+forma/src/import/reach.rs,157,src,untouched,0,,exchange
+forma/tests/it/import_kinds.rs,834,test,untouched,0,,exchange

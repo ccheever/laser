@@ -7,13 +7,13 @@ struct Registry {
     sorted: Vec<u32>,
 }
 
-fn path(owner: &str, id: u64, variant: bool) -> String {
-    let mut bytes = vec![0; owner.len() + 24];
+fn path(owner: &str, id: u64, variant: bool) -> Result<String, String> {
+    let mut bytes = buffer(owner.len(), 24)?;
     let n = k::gw_key(&mut bytes, owner.as_bytes(), id, variant).unwrap();
-    written(bytes, n)
+    Ok(written(bytes, n))
 }
 fn key(id: u64) -> String {
-    path("", id, false)
+    path("", id, false).unwrap()
 }
 
 impl Registry {
@@ -23,10 +23,13 @@ impl Registry {
         name: &'static str,
         shape: Option<&Shape>,
     ) -> Result<(), String> {
-        let row = self.rows.len() as u32 + 1;
-        let count = self.sorted.len() as u32;
+        extent(self.rows.len(), 3)?;
+        let row = extent(self.rows.len(), 1)?;
+        let count = extent(self.sorted.len(), 0)?;
+        let end = extent(self.keys.len(), key.len())?;
+        extent(name.len(), 0)?;
         self.keys.extend(key.as_bytes());
-        self.ends.push(self.keys.len().try_into().unwrap());
+        self.ends.push(end);
         self.sorted.push(0);
         let at = k::gw_index(&self.keys, &self.ends, &mut self.sorted, count, row).unwrap();
         if at == u32::MAX {
@@ -47,7 +50,10 @@ impl Registry {
         .unwrap()
         {
             code @ (1 | 2) => {
-                let mut dst = vec![0; 128 + key.len() + held.len() + name.len()];
+                let mut dst = buffer(
+                    extent(key.len(), held.len())? as usize,
+                    extent(name.len(), 128)? as usize,
+                )?;
                 let n = k::gw_clash(
                     &mut dst,
                     code,
@@ -70,7 +76,7 @@ impl Registry {
         map: Option<&str>,
         parent: u64,
     ) -> Result<(), String> {
-        let (tag, _, id, name, count) = node.info();
+        let (tag, _, id, name, count) = node.info()?;
         let mut scoped = None;
         for cursor in 0.. {
             let req = k::gw_visit(tag, count, cursor).unwrap();
@@ -80,14 +86,14 @@ impl Registry {
                     0 => {}
                     1 => self.put(key(id), name, node.shape())?,
                     role @ (2 | 3) => {
-                        let at = path(map.unwrap_or(owner), id, false);
+                        let at = path(map.unwrap_or(owner), id, false)?;
                         self.put(at.clone(), name, node.shape())?;
                         self.put(key(id), name, Some(&Shape::Bool))?;
                         if role == 3 {
                             scoped = Some(at);
                         }
                     }
-                    4 => self.put(path(&key(parent), id, true), name, None)?,
+                    4 => self.put(path(&key(parent), id, true)?, name, None)?,
                     _ => unreachable!(),
                 },
                 2 => self.walk(
@@ -111,7 +117,7 @@ enum Loan<'a> {
     V(&'a exact_game_core::data::Variant),
 }
 impl<'a> Loan<'a> {
-    fn info(self) -> (u32, u32, u64, &'static str, u32) {
+    fn info(self) -> Result<(u32, u32, u64, &'static str, u32), String> {
         use Shape::*;
         let (tag, arg) = match self {
             Self::S(s) => match s {
@@ -144,7 +150,9 @@ impl<'a> Loan<'a> {
             Self::V(v) => (v.tag.into(), v.name, v.fields.len()),
             _ => (0, "", 0),
         };
-        (tag, arg, id, name, len.try_into().unwrap())
+        extent(len, 2)?;
+        extent(name.len(), 0)?;
+        Ok((tag, arg, id, name, extent(len, 0)?))
     }
     fn shape(self) -> Option<&'a Shape> {
         match self {
@@ -173,16 +181,14 @@ fn sidecar(registration: &Registration, more: &[Shape]) -> Result<Names, String>
         let (cols, looks, res) = list.map_or((0, 0, 0), |l| {
             (l.columns.len(), l.looks.len(), l.resources.len())
         });
+        let columns = extent(cols, 0)?;
+        let views = extent(looks, 0)?;
+        let resources = extent(res, 0)?;
+        extent(extent(cols, looks)? as usize, extent(res, 1)? as usize)?;
+        let roots = extent(more.len(), 0)?;
         for cursor in 0.. {
-            let req = k::gw_registry(
-                list.is_none(),
-                cursor,
-                cols as u32,
-                looks as u32,
-                res as u32,
-                more.len() as u32,
-            )
-            .unwrap();
+            let req =
+                k::gw_registry(list.is_none(), cursor, columns, views, resources, roots).unwrap();
             let i = (req >> 32) as usize;
             match req as u32 {
                 0 => break,
@@ -208,7 +214,7 @@ fn sidecar(registration: &Registration, more: &[Shape]) -> Result<Names, String>
                 }
                 5 => {
                     let mut buf = vec![0; 9];
-                    let n = k::gw_root(&mut buf, i as u32).unwrap();
+                    let n = k::gw_root(&mut buf, u32::try_from(i).unwrap()).unwrap();
                     registry.walk(Loan::S(&more[i]), &written(buf, n), None, 0)?;
                 }
                 _ => unreachable!(),

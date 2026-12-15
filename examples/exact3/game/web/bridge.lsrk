@@ -72,8 +72,13 @@ pub fn gw_reject(edit dst: Slice[u8], flags, name, size, previous, held: u32) ->
 	if (flags&2)!=0:
 		var len=size
 		if (flags&1)!=0: len=17
-		return gw_refusal(edit dst:, unit: 0, actual: name+%len+%13, limit: 65536, field: b"<packet>")
-	return gw_refusal(edit dst:, unit: 0, actual: held-%previous+%size, limit: 262144, field: b"<record>")
+		let packet=gw_extent(length: as_u64(name), extra: as_u64(len)+13)
+		if packet>4294967295: return GW_BAD
+		return gw_refusal(edit dst:, unit: 0, actual: as_u32(packet), limit: 65536, field: b"<packet>")
+	if previous>held: return GW_BAD
+	let total=gw_extent(length: as_u64(held-previous), extra: as_u64(size))
+	if total>4294967295: return GW_BAD
+	return gw_refusal(edit dst:, unit: 0, actual: as_u32(total), limit: 262144, field: b"<record>")
 
 @export_abi
 pub fn gw_row(edit dst: Slice[u8], used, count: u32, kind: u8, name, data: Slice[u8]) -> u32:
@@ -109,3 +114,52 @@ pub fn gw_take(old, epoch: u64, pending, publications, room, messages: bool) -> 
 	if publications: flags=flags|4
 	if messages: flags=flags|16
 	return flags
+
+// Requests follow a successful effect only. 1 reset, 2 drain the previous
+// packet, 4 take, 8 reoffer, 16 events, 32 snapshot end, 64 publish,
+// 128 return the failure without publishing a partial batch.
+@export_abi
+pub fn gw_batch(flags, completed: u32, failed: bool) -> u32:
+	if failed: return 128
+	for bit in 0..<6:
+		let request: u32=1<<bit
+		if request>completed and (flags&request)!=0: return request
+	return 64
+
+@export_abi
+pub fn gw_retain(waiting, offered: Slice[u8]) -> bool:
+	facets fuel
+	return base_compare(a: waiting, b: offered)!=0
+
+@export_abi
+pub fn gw_message(header: bool, lost: u64, message: bool) -> u8:
+	if header:
+		if lost!=0: return 2
+		return 0
+	if message: return 1
+	return 0
+
+// Caller supplies storage for each reservation: packet, map entry,
+// rejection payload or final output. No packet is published when empty.
+@export_abi
+pub fn gw_room(which, used, n: u32) -> u64:
+	if which==0:
+		if n==0: return 0
+		return 65536
+	if which==1: return as_u64(used)+8+as_u64(n)
+	if which==2: return 17
+	if which==3 and n!=0: return as_u64(used)
+	return 0
+
+@export_abi
+pub fn gw_commit(kind: u8, flags: u32) -> u8:
+	if (flags&3)!=0: return 4
+	return kind
+
+// A failed publication read violates the caller's live-reader contract.
+// The adapter translates this refusal to the original panic.
+@export_abi
+pub fn gw_reader(edit dst: Slice[u8], failed: bool) -> u32:
+	facets fuel
+	if not failed: return 0
+	return gd_copy(edit dst:, at: 0, src: b"a live publication reader")
