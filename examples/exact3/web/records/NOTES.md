@@ -27,3 +27,9 @@ Assembly of all ten landed groups stopped with
 The same error reproduces without records. The plan vendor has a
 different shared.lsrk. Resolve local imports by module identity or by
 symbol set before suppressing a package's shared import.
+
+At the same checkout, the lead's assembly and laser check pass together
+for embed, facts, records. Skipping sanitize in a diagnostic join of the
+other nine groups reaches a separate `K line 6915: mixed indentation`
+at WebEditsShift. The combined unit needs leading indentation normalized
+in scratch. The records order uses tabs throughout.

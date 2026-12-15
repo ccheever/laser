@@ -65,7 +65,12 @@ def main():
         run([laser,'build',src,'--release','--lean','--emit-abi',work/'abi','--static-lib',work/'librecords.a'])
         bench(run,rust,work)
         return
-    harvest()
+    replay_only='replay' in sys.argv
+    if replay_only:
+        assert json.loads((work/'vectors.json').read_bytes())==json.loads(Path('oracle/vectors.json').read_bytes())
+        assert (work/'records.lsrk').read_text()==join()
+    else:
+        harvest()
     rows = json.loads(Path('oracle/vectors.json').read_text())
     src = work/'records.lsrk'
     src.write_text(join()+'\n'+tests(rows))
@@ -95,6 +100,15 @@ def main():
     evidence = dict(compiler=os.environ["LASER_PIN"], exact3=os.environ["EXACT3_PIN"],
                     rustc=run(['rustc','--version'],capture=True).stdout.strip(),
                     host=platform.platform(), commands=commands, native=native, wasm=wasm, replay=arm, faults=[x[0] for x in faults], rejected_tests=len(failures), vectors=len(rows))
+    if replay_only:
+        # Keep integration from the same binary when adding test-only cases.
+        original=json.loads(Path('evidence.json').read_text())
+        for field in ('compiler','exact3','rustc','host','native','vectors'):
+            assert evidence[field]==original[field],field
+        original.update(replay=arm,wasm=wasm,faults=evidence['faults'],rejected_tests=len(failures))
+        original['commands'].extend(commands)
+        negative_controls(original)
+        return
     def record():
         Path("evidence.json").write_text(json.dumps(evidence, indent=2)+"\n")
     record()

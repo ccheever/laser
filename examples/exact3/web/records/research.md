@@ -10,13 +10,16 @@ runs according to base_scalar from base 006, and maps separators only for
 Windows. No pointer outlives the writer. On a short buffer the caller
 discards all scratch bytes. The Windows flag has a K test only.
 
-The first run of [the benchmark](bench.json) gave median times of
-10.5 ms in Rust and 47.6 ms in K for 500,000 calls after one warmup.
+The [paired samples](bench.json) give median times of 18.5 ms in Rust
+and 132.5 ms in K for 500,000 calls after one warmup, with median
+process high-water marks of 2,280 KiB each from Linux VmHWM. The first
+trial on the shared machine gave 10.5 and 47.6 ms and used wait4,
+which included the launcher. Timing varied substantially with load.
 Rust borrows valid UTF-8. K validates and copies to a reused 128-byte
 array. Each sample checks output bytes before timing and accumulates the
-length and first byte in the loop. The raw wait4 peak includes launcher
-memory and does not resolve the small buffer. There is no integrated
-performance claim. This comparison does not justify replacing Rust.
+length and first byte in the loop. The memory measurement cannot resolve
+a buffer that small. This leaf regression gives no reason to switch the
+shipping build.
 
 ## Locations and diagnostics
 
@@ -59,3 +62,83 @@ The codec evidence does not establish all serde visitor behavior. A
 typed mismatch in a range can yield -3, and positional struct notation,
 unknown-field skipping at arbitrary depth and full optional desktop
 publication fields need separate tests. No parity claim for these cases.
+
+## Site projection and boundaries
+
+The compiler's mapped opacity fixture runs once with publication omissions
+and once with session selection. The harness keeps the program's own
+lowered expressions, argument names, guard order and read lists. K emits
+the expression source and compares the whole string with Rust. For each
+node it compares the pre-candidate JSON object, including origins,
+position and optional session declaration, with the original site before
+the later candidate update. The candidate map and the final document
+metadata are still Rust. Style bits 57 and 166 were harvested using
+StyleId::from_bit. The private site writer consumes trusted JSON pieces
+from the table owner. Its validation of text and frame lengths does not
+make it an untrusted JSON ingress.
+
+The nested input fixture and extra paths expose component boundaries,
+leading dots, empty parents, exact: names and backslashes. Helpers for
+OS path components, host payload framing, schema traversal, admission,
+JS assembly and signed time fields live in this group. Contract and
+expression lowering have no compatible group boundary here. The temporary
+K helper for binding endpoints reads the line and byte column from a
+borrowed source. The adapter supplies the selected file. Windows drive
+prefixes and non-Unix host file identities were not integrated.
+
+## Differential evidence
+
+The Rust oracle produced 192 vector groups. The build fixture includes
+a missing range that becomes an explicit JSON null in the Rust result.
+The initial raw object copy omitted the field. The reader now reinserts
+it before returning the selected object. Additional cases check signed
+stamps, changed inputs, malformed escapes, control characters, surrogate
+pairs, missing line and column fields, a trailing comma, empty records,
+invalid UTF-8, unavailable buffers and all four directory words.
+
+Native generated inputs use seed 0x5eed. The independent example borrows
+the pinned Rust declarations and post-read code in scratch. One million
+lossy keys, one million provenance queries and one million receipt queries
+matched, including refusals. The generator varies raw bytes, lengths,
+nested objects, key names, controls, Unicode, escaped characters, versions,
+numeric values, truncation, binary versus text tags and single-byte
+corruptions. A trial erroneously passed Some(app) to K and None to Rust,
+first differing on input 393. Both sides now skip this optional check
+in the generator. Fixed cases exercise the canonical app comparison.
+These distributions do not exhaust serde's grammar. Counts are by
+generated case and include repeated malformed prefixes.
+
+Nine unmodified provenance cases passed including the hourly example.
+The generated test binding logged 10,596 completed calls under their
+test thread names. The log checks that every case reached K. Separate
+native negative controls replace one generated entry at a time with an
+immediate default result. Each of the 26 controls is required to fail its
+own output assertion. The bindings in the linked suite never include the
+early-return switch. These checks cover the ABI. They cannot establish
+that every caller in a partially ported source file bypassed Rust.
+
+## Joining and compiler friction
+
+The private dependency selection removes unreachable declarations and
+uses a single indentation style. The lead import check passes for the
+group and for embed, facts and records together. The ten-group assembly
+and the nine-group control without records both failed with
+`ValueError: sanitize/vendor/contract/url.lsrk: missing CtUrlRefusal from shared.lsrk`.
+Without sanitize the file with edits reaches mixed indentation at
+WebEditsShift. See [the note for the lead](NOTES.md).
+
+Discarding host_write's boolean directly triggered LSR0105. The local
+unit writers bind it and rely on the sticky failure flag. Mutable slice
+parameters each require their own edit marker. Generated keyword
+arguments must follow declaration order. The Wasm runner uses the default
+laser_ exports and a fresh return slot in the instance's linear memory.
+
+## Other dependent trials
+
+The exploratory [session-web test output](oracle/failures/exact-session-web-trial.txt)
+shows six library tests passing and 62 failing. Browser setup reported a
+missing playwright-core module. The CLI run was interrupted during
+nested builds. The [session-verify trial](oracle/failures/exact-session-verify-trial.txt)
+had six failures including Notes fixtures, an inventory check and a
+retired boolean operator, plus rustdoc E0463. Neither trial counts as a
+completed dependent gate. The designated dependent is exact-sdui-server.

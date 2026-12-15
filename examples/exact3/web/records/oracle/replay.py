@@ -13,7 +13,7 @@ def literal(data):
     return 'b"'+''.join(chr(x) if 32<=x<127 and x not in (34,92) else '\\x%02x'%x for x in data)+'"'
 
 def tests(rows):
-    parts = [Path('oracle/replay.lsrk').read_text(),stage_bounds(),selection_bounds()]
+    parts = [Path('oracle/replay.lsrk').read_text(),stage_bounds(),selection_bounds(),record_bounds()]
     for i, (tag,*args) in enumerate(rows):
         lines = ['@export_abi', f'pub fn test_web_records_{tag}_{i}() -> bool:', '\tfacets no_gc, fuel']
         def check(condition):
@@ -179,4 +179,16 @@ def selection_bounds():
     expr='JSON.stringify({"a":{winner:1,inputs:['+','.join(['{kind:"condition",name:null,value:v,reads:[]}']*2)+'],guards:[]}})'
     write('web_records_expression(src: '+literal(raw),len(expr))
     lines.append('\treturn buf.as_slice().eq_at(0,'+literal(expr)+')')
+    return '\n'.join(lines)
+
+def record_bounds():
+    lines=['@export_abi','pub fn test_web_records_bounds_directory() -> bool:', '\tfacets no_gc, fuel','\tvar buf: FixedArray[u8,256]=fixed_new()','\tvar st: FixedArray[u32,1]=fixed_new()']
+    build=dict(target='dest',key='k',previous_key=None,steps=[dict(name='publication',status='rebuilt',inputs=[])])
+    valid=dict(toolchain='tool',app='app',directory=[0,1,-1,2**63-1],inputs={},build=build)
+    for i,changes in enumerate([{},dict(enumerated_urls={}),dict(directory=[-1,1,-1,2]),dict(directory=[0,-1,-1,2]),dict(directory=[0,1,-1,2**63])]):
+        data=compact(dict(valid,**changes))
+        expect=compact(build) if i==0 else 'The build record is truncated or invalid'
+        lines.append('\tif web_build_record_why(s: '+literal(data)+',toolchain: b"tool",app: b"app",target: b"dest",app_mode: 1,dev: 0,ino: 1,seconds: -1,nanos: 9223372036854775807,edit status: st.as_mut_slice(),edit dst: buf.as_mut_slice())!='+str(len(expect))+': return false')
+        lines.append('\tif not buf.as_slice().eq_at(0,'+literal(expect)+'): return false')
+    lines.append('\treturn web_records_io(op: 1,detail: b"\\xff",edit dst: buf.as_mut_slice())==-2')
     return '\n'.join(lines)
