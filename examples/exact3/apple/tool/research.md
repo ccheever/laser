@@ -22,3 +22,13 @@ change and a second Rust call as noise control. Check the same accepted
 count for every arm. Record heap calls and requested bytes during the
 loop. Exclude compilation and fixture construction. This measures a
 call boundary on a shared machine and cannot establish shipping parity.
+
+On the first slice the 21 post-warmup pairs in [pairs.csv](oracle/pairs.csv)
+gave medians of 1,322,750 ns for Rust and 1,469,542 ns for K per 920,000
+calls. The median paired cost increased by 11.03% (middle half +10.32%
+to +12.73%). The repeated Rust control changed by −0.10% at the median.
+Both loops recorded zero calls and bytes in the Rust allocator. The
+predicate uses scalar temporaries only. Host counters cannot see C heap
+calls. The K path includes status checks and FFI. The Rust example uses
+opt-level 3 on the comparison crate, including the body by path. Other
+dependencies use the development profile. This is a microbenchmark.

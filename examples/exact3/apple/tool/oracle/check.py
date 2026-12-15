@@ -57,12 +57,16 @@ def main():
     rows = [json.loads(s) for s in Path("oracle/vectors.jsonl").read_text().splitlines()]
     source = Path("controls/gesture_hooks.lsrk").read_text()
     tests = replay(rows)
-    cargo = harvest()
     unit = work / "apple_tool.lsrk"
     unit.write_text(source)
     build = run([laser, "build", str(unit), "--release", "--lean", "--static-lib",
                  str(work / "libat.a"), "--emit-abi", str(work / "abi")], log="lean.log")
     approved, sites = map(int, re.search(r'(\d+)/(\d+) CheckIr sites approved by Lean', build).groups())
+    if sys.argv[1:] == ["bench"]:
+        from bench import bench
+        bench()
+        return
+    cargo = harvest()
     result = suite(work, source, tests)
     print(result)
     passed, total = map(int, re.search(r'(\d+)/(\d+) passed', result).groups())
