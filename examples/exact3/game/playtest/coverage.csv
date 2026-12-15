@@ -5,7 +5,7 @@ game/playtest/src/json.rs,552,src,partial,3,json.lsrk request.lsrk reply.lsrk,In
 game/playtest/src/json/encode.rs,296,src,complete,3,encode.lsrk render.lsrk vendor/base/codec.lsrk,All JSON encoders. Host supplies typed observations
 game/playtest/src/json/parse.rs,513,src,complete,3,parse.lsrk fields.lsrk diagnostic.lsrk request.lsrk,Grammar tape and typed readers plus defaults and diagnostics. Host binds Rust StopOn
 game/playtest/src/lib.rs,33,src,untouched,0,,Interface only
-game/playtest/src/session.rs,469,src,partial,3,session.lsrk observe.lsrk directory.lsrk,Clock admission plus checkpoint directory and snapshots. Host retains game handles and Rc payloads
+game/playtest/src/session.rs,469,src,partial,3,session.lsrk observe.lsrk directory.lsrk,Clock admission provider state and checkpoint directory. Rust retains generic Sim and Rc payloads plus Data drive codec
 game/playtest/src/session/input.rs,676,src,partial,3,gestures.lsrk input.lsrk,Lease and pointer tables plus drag and conversion. K schedules action and cancel batches. Host binds game events
 game/playtest/src/session/observe.rs,234,src,complete,3,observe.lsrk session.lsrk,Stop evaluation ring and baseline bytes plus ordered projections. Host supplies typed channels
 game/playtest/src/session_tests.rs,555,test,replayed,3,oracle/adapter,Unmodified cases run against the mixed session with runtime K calls

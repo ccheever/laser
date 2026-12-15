@@ -757,3 +757,13 @@ pub fn test_pt_mask_slots() -> bool:
 		if m!=143+16*i: return false
 		if pt_probes(mask: 1,looks: true,audio: true,capture: true)!=1: return false
 	return true
+
+@export_abi
+pub fn test_pt_clock_provider() -> bool:
+	let initial=pt_sync(state: 0,op: 0)
+	let dirty=pt_sync(state: initial,op: 1)
+	if pt_sync(state: dirty,op: 2)!=1: return false
+	let clean=pt_sync(state: dirty,op: 3)
+	if pt_sync(state: clean,op: 2)!=0: return false
+	let changed=pt_sync(state: clean,op: 1)
+	return pt_sync(state: changed,op: 2)==2 and pt_sync(state: changed,op: 0)==initial
