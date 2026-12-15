@@ -2,9 +2,9 @@ use crate::events::reach::{pack, unpack};
 use crate::windows_k as k;
 impl Window {
     pub fn cold_count(self, n: usize) -> usize {
-        k::web_window_cold_count(
+        k::web_window_visible(
             self.pitch,
-            self.port.unwrap_or_default(),
+            self.port.unwrap_or_default(), self.port.is_some(),
             n.try_into().unwrap(),
         )
         .unwrap() as usize
@@ -36,7 +36,7 @@ impl Window {
         ])
     }
     pub fn row_fields(self, plan: &Plan) -> String {
-        let mixed = windows(plan).values().fold(0, |mixed, w| mixed | !w.mask());
+        let mixed = k::web_window_mixed(&windows(plan).entries).unwrap();
         k::bytes("fields", |dst| {
             k::web_window_row_fields(self.mask(), mixed, self.pitch.to_bits(), dst).unwrap()
         })
@@ -146,17 +146,17 @@ impl Selection {
 
 pub(crate) fn kept_ports(plan: &Plan, qualified: bool) -> Option<(bool, bool)> {
     let mut rows = Vec::new();
-    for (&site, w) in windows(plan) {
-        let id = NodesId(site as u32);
+    for w in &windows(plan).entries {
+        let id = NodesId(w.site);
         let node = plan.node(id);
         rows.push(k::flags(&[
-            w.measured,
-            w.document,
+            w.flags&8!=0,
+            w.flags&1!=0,
             !crate::regions::included(plan, node.parent, node.arm),
             crate::bindings::dead_length_site(plan, &node),
             crate::resource::outlet_key(plan).is_some()
                 && crate::resource::navigation_shell(plan, id),
-            has_enclosing_repeat(plan, &node),
+            windows(plan).chain(node.parent,node.arm,3,&mut [])!=0,
         ]) as u8);
     }
     let result = k::web_window_kept_ports(&rows, qualified).unwrap();
@@ -194,7 +194,7 @@ fn summary(plan: &Plan) -> u32 {
         .enumerate()
         .map(|(i, n)| {
             k::flags(&[
-                windows(plan).contains_key(&i),
+                windows(plan).find(i as u32).is_some(),
                 binding(plan, &n, BindingKind::Prop, PropId::Virtualized as u16).is_some(),
                 n.handlers
                     .iter()
@@ -212,21 +212,10 @@ pub(crate) fn unwindowed_reach(plan: &Plan) -> bool {
 }
 fn contains(
     plan: &Plan,
-    mut node: Option<NodesId>,
-    mut arm: Option<exact_plan::ArmsId>,
+    node: Option<NodesId>,
+    arm: Option<exact_plan::ArmsId>,
     stop_list: bool,
     stop_scroll: bool,
 ) -> bool {
-    let mut rows = Vec::new();
-    while node.is_some() || arm.is_some() {
-        if let Some(site) = node {
-            let n = plan.node(site);
-            rows.push(n.node_type as u32 | ((pitch(plan, site).is_some() as u32) << 8));
-            (node, arm) = (n.parent, n.arm);
-        } else if let Some(id) = arm {
-            let r = plan.region(plan.arm(id).region);
-            (node, arm) = (r.parent, r.arm);
-        }
-    }
-    k::web_window_contains(&rows, stop_list as u32 + stop_scroll as u32).unwrap()
+    windows(plan).chain(node,arm,stop_list as u32 + stop_scroll as u32,&mut [])!=0
 }
