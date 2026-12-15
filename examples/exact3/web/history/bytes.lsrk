@@ -2,7 +2,7 @@ from "routing_bytes.lsrk" import web_routing_select
 from "number.lsrk" import base_display, base_float
 from "ascii.lsrk" import base_ascii_eq
 from "json.lsrk" import base_quote
-from "sanitize.lsrk" import web_escape_inline_script, web_wrap_fragment_href, web_sanitize_hook_error
+from "sanitize.lsrk" import web_escape_inline_script, web_wrap_fragment_href, web_sanitize_hook_error, web_wrap_fragment_href_part, web_escape_inline_script_part
 from "digest.lsrk" import base_sha256
 from "radix.lsrk" import base_hex_digit, base_padded
 from "text.lsrk" import base_validate, base_find, base_compare, base_scalar, base_alphanumeric, base_whitespace
