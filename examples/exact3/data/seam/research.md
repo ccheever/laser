@@ -405,3 +405,12 @@ come from the unchanged trait defaults. K also tests a private trace
 of wake, one-shot transfer, repeated take, error, cancellation, late
 grant, persist, fence, finish and release. The latter trace has no
 concrete Rust provider in this crate to compare it with.
+
+### Listener
+
+Each step of admission returns a span or requests one prefix resolution.
+The driver borrows the corresponding slice and returns the resolved bytes.
+The default, spellings and all refusal text come from K. Reader replies use
+a ticket and triples of unsigned counts. The source declares a reader alias
+only. The K protocol also tests stale replies and malformed or short rows.
+The integrated collector matched 1,601 records after 149 substitutions.

@@ -641,22 +641,75 @@ seam_local_network_static_risk(b"[::ffff:a9fe:a9fe]")==true
 seam_local_network_static_risk(b"[fd00:ec2::254]")==true
 seam_local_network_static_risk(b"127.0.0.1")==false
 seam_local_network_static_risk(b"example.test")==false
+seam_test_listener(takeover: false,timed: false,timeout: 0,lines: 65536,connections: 16)
+seam_test_listener_view(ticket: 9,present: false,address: b"",id: 0,received: 0,sent: 0)
+seam_test_listener_view(ticket: 10,present: true,address: b"unix:/x",id: 4,received: 7,sent: 9)
+seam_listen_end_name(id: 1,edit dst: buf.as_mut_slice())==4 and gr_eq(a: buf.as_slice().take(4),b: b"peer")
+seam_listen_end_parse(b"peer")==1
+seam_listen_end_name(id: 2,edit dst: buf.as_mut_slice())==3 and gr_eq(a: buf.as_slice().take(3),b: b"app")
+seam_listen_end_parse(b"app")==2
+seam_listen_end_name(id: 3,edit dst: buf.as_mut_slice())==7 and gr_eq(a: buf.as_slice().take(7),b: b"timeout")
+seam_listen_end_parse(b"timeout")==3
+seam_listen_end_name(id: 4,edit dst: buf.as_mut_slice())==8 and gr_eq(a: buf.as_slice().take(8),b: b"overflow")
+seam_listen_end_parse(b"overflow")==4
+seam_listen_end_parse(b"?")==0
+seam_listen_standing_name(id: 1,edit dst: buf.as_mut_slice())==7 and gr_eq(a: buf.as_slice().take(7),b: b"binding")
+seam_listen_standing_parse(b"binding")==1
+seam_listen_standing_name(id: 2,edit dst: buf.as_mut_slice())==7 and gr_eq(a: buf.as_slice().take(7),b: b"waiting")
+seam_listen_standing_parse(b"waiting")==2
+seam_listen_standing_name(id: 3,edit dst: buf.as_mut_slice())==9 and gr_eq(a: buf.as_slice().take(9),b: b"listening")
+seam_listen_standing_parse(b"listening")==3
+seam_listen_standing_name(id: 4,edit dst: buf.as_mut_slice())==9 and gr_eq(a: buf.as_slice().take(9),b: b"displaced")
+seam_listen_standing_parse(b"displaced")==4
+seam_listen_standing_parse(b"?")==0
+seam_listen_error(code: 0,s: b"unix:/tmp/a.sock",sun_path: 104,edit dst: buf.as_mut_slice())==0 and gr_eq(a: buf.as_slice().take(0),b: b"")
 seam_listen_unix_path(address: b"unix:/tmp/a.sock",sun_path: 104)==0
+seam_listen_error(code: 2,s: b"unix:",sun_path: 104,edit dst: buf.as_mut_slice())==37 and gr_eq(a: buf.as_slice().take(37),b: b"exactListen: a unix: path is absolute")
+seam_listen_unix_path(address: b"unix:",sun_path: 104)==2
+seam_listen_error(code: 5,s: b"unix:/.",sun_path: 104,edit dst: buf.as_mut_slice())==63 and gr_eq(a: buf.as_slice().take(63),b: b"exactListen: a unix: path names a file, with no . or .. segment")
+seam_listen_unix_path(address: b"unix:/.",sun_path: 104)==5
+seam_listen_error(code: 5,s: b"unix:/",sun_path: 104,edit dst: buf.as_mut_slice())==63 and gr_eq(a: buf.as_slice().take(63),b: b"exactListen: a unix: path names a file, with no . or .. segment")
+seam_listen_unix_path(address: b"unix:/",sun_path: 104)==5
+seam_listen_error(code: 4,s: b"unix:/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",sun_path: 104,edit dst: buf.as_mut_slice())==51 and gr_eq(a: buf.as_slice().take(51),b: b"exactListen: a unix: path is at most 103 bytes here")
+seam_listen_unix_path(address: b"unix:/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",sun_path: 104)==4
+seam_listen_error(code: 1,s: b"tcp://127.0.0.1:1",sun_path: 104,edit dst: buf.as_mut_slice())==70 and gr_eq(a: buf.as_slice().take(70),b: b"exactListen: an address is unix:<absolute path>, not tcp://127.0.0.1:1")
 seam_listen_unix_path(address: b"tcp://127.0.0.1:1",sun_path: 104)==1
+seam_listen_error(code: 2,s: b"unix:a.sock",sun_path: 104,edit dst: buf.as_mut_slice())==37 and gr_eq(a: buf.as_slice().take(37),b: b"exactListen: a unix: path is absolute")
 seam_listen_unix_path(address: b"unix:a.sock",sun_path: 104)==2
+seam_listen_error(code: 3,s: b"unix:/tmp/a\x00b",sun_path: 104,edit dst: buf.as_mut_slice())==41 and gr_eq(a: buf.as_slice().take(41),b: b"exactListen: a unix: path has no NUL byte")
 seam_listen_unix_path(address: b"unix:/tmp/a\x00b",sun_path: 104)==3
+seam_listen_error(code: 5,s: b"unix:/tmp/../a",sun_path: 104,edit dst: buf.as_mut_slice())==63 and gr_eq(a: buf.as_slice().take(63),b: b"exactListen: a unix: path names a file, with no . or .. segment")
 seam_listen_unix_path(address: b"unix:/tmp/../a",sun_path: 104)==5
+seam_listen_error(code: 5,s: b"unix:/tmp/",sun_path: 104,edit dst: buf.as_mut_slice())==63 and gr_eq(a: buf.as_slice().take(63),b: b"exactListen: a unix: path names a file, with no . or .. segment")
 seam_listen_unix_path(address: b"unix:/tmp/",sun_path: 104)==5
+seam_listen_error(code: 4,s: b"unix:/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",sun_path: 104,edit dst: buf.as_mut_slice())==51 and gr_eq(a: buf.as_slice().take(51),b: b"exactListen: a unix: path is at most 103 bytes here")
 seam_listen_unix_path(address: b"unix:/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",sun_path: 104)==4
+seam_listen_error(code: 0,s: b"unix:/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",sun_path: 104,edit dst: buf.as_mut_slice())==0 and gr_eq(a: buf.as_slice().take(0),b: b"")
 seam_listen_unix_path(address: b"unix:/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",sun_path: 104)==0
 seam_listen_grant_prefix(b"net.listen unix:")==68719476736
 seam_listen_grant_refusal(b"net.listen unix:")==false
 seam_listen_grant_prefix(b"net.listen unix:/tmp/t3")==68719476743
 seam_listen_grant_refusal(b"net.listen unix:/tmp/t3")==false
+seam_listen_error(code: 6,s: b"net.listen tcp://127.0.0.1",sun_path: 104,edit dst: buf.as_mut_slice())==84 and gr_eq(a: buf.as_slice().take(84),b: b"`net.listen tcp://127.0.0.1`: net.listen admits unix: or unix:<absolute path prefix>")
 seam_listen_grant_prefix(b"net.listen tcp://127.0.0.1")==0
 seam_listen_grant_refusal(b"net.listen tcp://127.0.0.1")==true
+seam_listen_error(code: 6,s: b"net.listen unix:relative",sun_path: 104,edit dst: buf.as_mut_slice())==82 and gr_eq(a: buf.as_slice().take(82),b: b"`net.listen unix:relative`: net.listen admits unix: or unix:<absolute path prefix>")
 seam_listen_grant_prefix(b"net.listen unix:relative")==68719476744
 seam_listen_grant_refusal(b"net.listen unix:relative")==true
+seam_listen_error(code: 6,s: b"net.listen unix:/a\x00b",sun_path: 104,edit dst: buf.as_mut_slice())==78 and gr_eq(a: buf.as_slice().take(78),b: b"`net.listen unix:/a\x00b`: net.listen admits unix: or unix:<absolute path prefix>")
+seam_listen_grant_prefix(b"net.listen unix:/a\x00b")==68719476740
+seam_listen_grant_refusal(b"net.listen unix:/a\x00b")==true
+seam_listen_grant_prefix(b"net.listen unix:/")==68719476737
+seam_listen_grant_refusal(b"net.listen unix:/")==false
+seam_listen_error(code: 6,s: b"net.listen unix:x",sun_path: 104,edit dst: buf.as_mut_slice())==75 and gr_eq(a: buf.as_slice().take(75),b: b"`net.listen unix:x`: net.listen admits unix: or unix:<absolute path prefix>")
+seam_listen_grant_prefix(b"net.listen unix:x")==68719476737
+seam_listen_grant_refusal(b"net.listen unix:x")==true
+seam_listen_grant_prefix(b"net.listen unix:/a/")==68719476739
+seam_listen_grant_refusal(b"net.listen unix:/a/")==false
+seam_listen_error(code: 6,s: b"net.listen unix:/a //",sun_path: 104,edit dst: buf.as_mut_slice())==79 and gr_eq(a: buf.as_slice().take(79),b: b"`net.listen unix:/a //`: net.listen admits unix: or unix:<absolute path prefix>")
+seam_listen_grant_prefix(b"net.listen unix:/a //")==0
+seam_listen_grant_refusal(b"net.listen unix:/a //")==true
+seam_listen_error(code: 6,s: b"net.listen unix:/a b",sun_path: 104,edit dst: buf.as_mut_slice())==78 and gr_eq(a: buf.as_slice().take(78),b: b"`net.listen unix:/a b`: net.listen admits unix: or unix:<absolute path prefix>")
 seam_listen_grant_prefix(b"net.listen unix:/a b")==0
 seam_listen_grant_refusal(b"net.listen unix:/a b")==true
 seam_listen_grant_prefix(b"net.listen unix:/tmp")==68719476740
@@ -669,10 +722,19 @@ seam_test_listen(spec: b"net.listen unix:",scope: b"net.listen unix:",path: b"/x
 seam_test_listen(spec: b"net.fetch https:\x0anet.listen unix:/tmp/t3",scope: b"net.listen unix:",path: b"/x",real: b"/tmp/t3",expected: b"",scoped: true)
 seam_test_listen(spec: b"net.fetch https:\x0anet.listen unix:/tmp/t3",scope: b"net.listen unix:/tmp/t3",path: b"/tmp/t3/a",real: b"/tmp/t3",expected: b"net.listen unix:/tmp/t3",scoped: true)
 seam_listen_refusal(timed: false,ms: 0,bytes: 65536,connections: 16)==0
+seam_listen_error(code: 8,s: b"",sun_path: 104,edit dst: buf.as_mut_slice())==41 and gr_eq(a: buf.as_slice().take(41),b: b"exactListen: maxLineBytes is 1 to 1048576")
+seam_listen_refusal(timed: false,ms: 0,bytes: 0,connections: 0)==2
+seam_listen_error(code: 9,s: b"",sun_path: 104,edit dst: buf.as_mut_slice())==38 and gr_eq(a: buf.as_slice().take(38),b: b"exactListen: maxConnections is 1 to 64")
+seam_listen_refusal(timed: false,ms: 0,bytes: 1048576,connections: 0)==3
+seam_listen_refusal(timed: true,ms: 1,bytes: 1048576,connections: 64)==0
+seam_listen_error(code: 7,s: b"",sun_path: 104,edit dst: buf.as_mut_slice())==47 and gr_eq(a: buf.as_slice().take(47),b: b"exactListen: firstLineTimeout is 1 to 600000 ms")
 seam_listen_refusal(timed: true,ms: 0,bytes: 65536,connections: 16)==1
+seam_listen_error(code: 7,s: b"",sun_path: 104,edit dst: buf.as_mut_slice())==47 and gr_eq(a: buf.as_slice().take(47),b: b"exactListen: firstLineTimeout is 1 to 600000 ms")
 seam_listen_refusal(timed: true,ms: 600001,bytes: 65536,connections: 16)==1
 seam_listen_refusal(timed: true,ms: 600000,bytes: 65536,connections: 16)==0
+seam_listen_error(code: 8,s: b"",sun_path: 104,edit dst: buf.as_mut_slice())==41 and gr_eq(a: buf.as_slice().take(41),b: b"exactListen: maxLineBytes is 1 to 1048576")
 seam_listen_refusal(timed: false,ms: 0,bytes: 1048577,connections: 16)==2
+seam_listen_error(code: 9,s: b"",sun_path: 104,edit dst: buf.as_mut_slice())==38 and gr_eq(a: buf.as_slice().take(38),b: b"exactListen: maxConnections is 1 to 64")
 seam_listen_refusal(timed: false,ms: 0,bytes: 65536,connections: 65)==3
 seam_listen_refusal(timed: false,ms: 0,bytes: 65536,connections: 64)==0
 seam_request_io_grants(spec: b"net.fetch https:\x0aenv.launch API_BASE_URL\x0aenv.launch PICTURES",edit dst: buf.as_mut_slice())==16 and gr_eq(a: buf.as_slice().take(16),b: b"net.fetch https:")

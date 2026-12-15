@@ -7,16 +7,17 @@ def install(replace):
         let v=seam_k::seam_grants_admitting(spec.as_bytes(),s.as_bytes(),url.as_bytes(),scope.is_some(),crate::listen::SUN_PATH as u32,&mut vec![0;n],&mut vec![0;n],&mut vec![0;n],&mut vec![0;n]).unwrap();
         crate::wire::span(s,v)''')
     replace('listen','grant_prefix','crate::wire::span(line,seam_k::seam_listen_grant_prefix(line.as_bytes()).unwrap())')
-    replace('listen','grant_refusal','seam_k::seam_listen_grant_refusal(line.as_bytes()).unwrap().then(||format!("\x60{line}\x60: net.listen admits unix: or unix:<absolute path prefix>"))')
+    replace('listen','default','''let mut f=[0;5];assert!(seam_k::seam_listen_defaults(&mut f).unwrap());
+        Self{takeover:f[0]!=0,first_line_timeout_ms:(f[1]!=0).then_some(f[2]),max_line_bytes:f[3],max_connections:f[4]}''')
+    replace('listen','name','crate::wire::word(self as u32+1,seam_k::seam_listen_end_name,"peer app timeout overflow")','impl EndReason {')
+    replace('listen','name','crate::wire::word(self as u32+1,seam_k::seam_listen_standing_name,"binding waiting listening displaced")','impl Standing {')
+    replace('listen','grant_refusal','seam_k::seam_listen_grant_refusal(line.as_bytes()).unwrap().then(||crate::wire::text(line.len()+80,|b|seam_k::seam_listen_error(6,line.as_bytes(),SUN_PATH as u32,b)))')
     replace('listen','under','seam_k::seam_listen_under(path.as_bytes(),prefix.as_bytes()).unwrap()')
-    replace('listen','refusal','''crate::wire::reason(&["","exactListen: firstLineTimeout is 1 to 600000 ms","exactListen: maxLineBytes is 1 to 1048576","exactListen: maxConnections is 1 to 64"],seam_k::seam_listen_refusal(self.first_line_timeout_ms.is_some(),self.first_line_timeout_ms.unwrap_or_default(),self.max_line_bytes,self.max_connections).unwrap())''')
+    replace('listen','refusal','''let code=seam_k::seam_listen_refusal(self.first_line_timeout_ms.is_some(),self.first_line_timeout_ms.unwrap_or_default(),self.max_line_bytes,self.max_connections).unwrap();
+        (code!=0).then(||crate::wire::static_text(&["exactListen: firstLineTimeout is 1 to 600000 ms","exactListen: maxLineBytes is 1 to 1048576","exactListen: maxConnections is 1 to 64"],|b|seam_k::seam_listen_error(code+6,&[],SUN_PATH as u32,b)))''')
     replace('listen','unix_path','''match seam_k::seam_listen_unix_path(address.as_bytes(),SUN_PATH as u32).unwrap(){
         0=>Ok(&address[5..]),
-        1=>Err(format!("exactListen: an address is unix:<absolute path>, not {address}")),
-        2=>Err("exactListen: a unix: path is absolute".into()),
-        3=>Err("exactListen: a unix: path has no NUL byte".into()),
-        4=>Err(format!("exactListen: a unix: path is at most {} bytes here",SUN_PATH-1)),
-        _=>Err("exactListen: a unix: path names a file, with no . or .. segment".into())}''')
+        code=>Err(crate::wire::text(address.len()+96,|b|seam_k::seam_listen_error(code,address.as_bytes(),SUN_PATH as u32,b)))}''')
     replace('listen','admitting','''let s=scope.unwrap_or(spec);
         let mut cursor=[0;5];
         let mut real:Option<String>=None;

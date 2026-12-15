@@ -9,7 +9,7 @@ data/seam/src/fetches.rs,166,src,partial,3,fetches.lsrk fetches_native.lsrk vend
 data/seam/src/grants.rs,781,src,partial,3,grants.lsrk normalized.lsrk vendor/grants/parse.lsrk,Scope admission redaction and sealed entry diagnostics integrated. Rust owns parsed set. Grammar gaps inherited
 data/seam/src/launch_env.rs,61,src,complete,3,launch_env.lsrk,K cache and negative lookup. Adapter lends slabs and performs requested environment read under process lock
 data/seam/src/lib.rs,128,src,partial,2,lib.lsrk vendor/plan/values/format.lsrk,Hosted value reexport via Plan importer and release. Rust still owns public aliases and traits
-data/seam/src/listen.rs,308,src,partial,3,listen.lsrk,Paths limits and admission with host resolution. Connection reader callback outstanding
+data/seam/src/listen.rs,308,src,complete,3,listen.lsrk text.lsrk,K owns option defaults limits words path errors and resolved grant decisions. Ticketed views copy the address and flat counts. Host resolves prefixes and reads listener state.
 data/seam/src/local_network.rs,241,src,complete,3,local_network.lsrk vendor/grants/local.lsrk,K orders fact and callback requests and owns state policy. Host performs Once and atomic primitives
 data/seam/src/presence.rs,48,src,complete,3,presence.lsrk vendor/grants/presence.lsrk,Occupancy codec and locked predicate. Policy aliases use grants
 data/seam/src/process.rs,176,src,complete,3,process.lsrk encoding.lsrk request.lsrk,K constructor tape and flags plus operation size and spellings classification and JSON summary. WorkClock uses a request and completion keyed by host clock.
