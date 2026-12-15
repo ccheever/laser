@@ -368,13 +368,20 @@ fn lower_lines<'s>(input: impl IntoIterator<Item = Line<'s>>, mut out: String, m
             continue;
         }
         if sum {
-            let [variant] = t else {
-                return Err(fail("expected one fieldless variant per line"));
+            // @ref LLP 0043.012#value-and-match — keep a single typed payload.
+            let (variant, fields) = match t {
+                [variant] => (variant, String::new()),
+                [variant, "(", field, ":", "i32", ")"]
+                    if expressions::name(field) && *field != "_" =>
+                {
+                    (variant, format!("({field}: i32)"))
+                }
+                _ => return Err(fail("expected a variant name or Variant(field: i32)")),
             };
             if !expressions::name(variant) || *variant == "_" {
                 return Err(fail("expected a variant name"));
             }
-            out.push_str(&format!("{variant}\n"));
+            out.push_str(&format!("{variant}{fields}\n"));
             continue;
         }
         if record {

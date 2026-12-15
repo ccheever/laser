@@ -463,6 +463,18 @@ impl<'a> Elaborator<'a> {
                 Item::Sum(s) => {
                     let id = self.sum_by_name[&s.name];
                     let mut variants = Vec::new();
+                    // @ref LLP 0043.012#scope — payloads have no K foreign mirror.
+                    if self.k_imports
+                        && (s.is_pub || !s.attrs.is_empty())
+                        && s.variants.iter().any(|v| !v.fields.is_empty())
+                    {
+                        self.err(
+                            "LSR0105",
+                            s.span,
+                            "a K sum with payloads must be private",
+                            None,
+                        );
+                    }
                     if s.variants.is_empty() {
                         self.err("LSR0102", s.span, "a sum needs at least one variant", None);
                     }
@@ -561,6 +573,22 @@ impl<'a> Elaborator<'a> {
                     });
                 }
                 _ => {}
+            }
+        }
+
+        if self.k_imports {
+            for i in 0..self.records.len() {
+                let rec = &self.records[i];
+                if rec.fields.iter().any(
+                    |f| matches!(f.ty, Ty::Sum(id) if !self.sums[id.0 as usize].is_fieldless()),
+                ) {
+                    self.err(
+                        "LSR0105",
+                        rec.span,
+                        "private payloads cannot be stored in records or slabs",
+                        None,
+                    );
+                }
             }
         }
 
@@ -892,7 +920,14 @@ impl<'a> Elaborator<'a> {
         }
         if let Ty::Sum(id) = ty {
             let s = &self.sums[id.0 as usize];
-            if s.is_fieldless() && (!s.is_pub || mode != ParamMode::In) {
+            if self.k_imports && !s.is_fieldless() {
+                self.err(
+                    "LSR0105",
+                    span,
+                    "a private payload cannot cross a public or ABI boundary",
+                    None,
+                );
+            } else if s.is_fieldless() && (!s.is_pub || mode != ParamMode::In) {
                 self.err("LSR0105", span,
                     format!("exported outcome `{}` must be a public sum passed by value", s.name),
                     Some("Declare a pub sum and return the updated outcome instead of editing it.".into()));

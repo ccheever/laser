@@ -919,6 +919,16 @@ impl<'a, 'b> FnElab<'a, 'b> {
                         format!("invalid variant `{enum_name}.{variant}` for this match"),
                         None,
                     );
+                } else if self.elab.k_imports && bindings.len() != ftypes.len() {
+                    self.elab.err(
+                        "LSR0106",
+                        *span,
+                        format!(
+                            "expected {} binding(s) for {enum_name}.{variant}",
+                            ftypes.len()
+                        ),
+                        None,
+                    );
                 } else if bindings.len() > ftypes.len()
                     || ftypes[bindings.len()..]
                         .iter()

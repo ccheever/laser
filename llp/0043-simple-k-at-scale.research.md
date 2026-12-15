@@ -439,3 +439,47 @@ continues in both loops. A separate Beam integer switch passed
 all three test arms.
 
 [inferred] Keep the control-flow repair independently of new syntax.
+
+## Data in a sum variant
+
+[observed] Request 14 on port/exact3 at dafe3507f covers seven
+lanes. At d310760 its Definite(raw: i32) declaration fails on
+line 3. The [earlier trial](0034.010.000-closed-outcomes.rfc.md)
+deliberately deferred payloads. In layout/unit at f871cbfb9 the
+Rust Available type has Definite(LayoutUnit), MinContent and
+MaxContent. Its K counterpart stores a separate tag and i32.
+The key builder ignores raw for the last two tags. A real test
+constructs MaxContent with raw 9 and checks that equality and
+hash agree with raw 0. A private K sum could make this invalid
+pair unrepresentable, preserving the current scalar adapter that
+tests inactive data at the external boundary.
+
+[observed] The common IR has checked constructors, arm-local
+bindings, exhaustive matches and payload layout. Beam allows
+omitting trailing Copy bindings. The checker and Lean witness
+traverse match arms without assigning new facts to their bindings.
+A loop can revisit a binding with a different payload. This
+needs testing before relying on deleted checks. Current Rust
+outcome wrappers handle only fieldless sums. A parser change
+alone would expose unsupported foreign representations.
+
+[inferred] Compare keeping the existing pair, adding only private
+single-integer cases and admitting general Beam payloads. Keep
+the question of an external ABI separate. Require real private
+construction and use, not just accepting the declaration. Check
+the cost of layout, copies, verifying a caller and executing the
+integrated key operation against the equivalent Rust enum and
+the production boundary where it exists. Exercise two visits to
+the same arm with opposite arithmetic safety, nested matches,
+wrong or missing bindings, name collisions and rejected exports.
+
+[observed] [Astra](reviews/0043-sums223.astra.md) and
+[Neon](reviews/0043-sums223.neon.md) recommended trying a single
+scalar and refreshing facts on each arm entry. The two reviews
+differed on storage. Neither recommended exposing general
+payloads through the foreign interface. Fable remains unavailable.
+
+[inferred] Limit the [first trial](0043.012-private-scalar-cases.rfc.md)
+to private values and an i32 field. Keep the adapter's fallback
+to MaxContent, which is observable in the original K. Requiring
+an error for an unknown external tag would change this client.

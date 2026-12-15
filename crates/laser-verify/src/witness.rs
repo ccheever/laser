@@ -615,6 +615,10 @@ fn serialize_module(
     spec_hash: &str,
     mut schedules: Option<&mut BTreeMap<FnId, FnTraceSchedule>>,
 ) -> (String, u32, WitnessDiagTable) {
+    if module.validate_k_matches().is_err() {
+        // No valid witness can be serialized for an ill-formed match.
+        return (String::new(), 0, WitnessDiagTable::default());
+    }
     let mut callee_meta: BTreeMap<FnId, CalleeMeta> = module
         .functions
         .iter()
@@ -726,7 +730,7 @@ fn serialize_module(
         let local_names: BTreeMap<LocalId, String> = f
             .locals
             .iter()
-            .map(|l| (l.id, l.name.clone()))
+            .map(|l| (l.id, vmap.display_name(l).to_owned()))
             .collect();
         let cut_vars = vmap.n();
         let mut b = FnWitnessBuilder {

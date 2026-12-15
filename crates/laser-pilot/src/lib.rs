@@ -657,29 +657,59 @@ impl<'a> PilotState<'a> {
                     other => return Ok(other),
                 },
                 IrStmt::Match {
-                    scrutinee, arms, ..
+                    scrutinee,
+                    sum,
+                    arms,
+                    ..
                 } => {
-                    let sv = self.eval_pure(scrutinee, f, env, None)?;
-                    for arm in arms {
-                        let matched = match (&sv, arm.variant) {
-                            (_, None) => true,
-                            (Val::Sum(_, tag, fields), Some(vt)) if *tag == vt => {
-                                for (i, &bid) in arm.bindings.iter().enumerate() {
-                                    if let Some(fv) = fields.get(i) {
-                                        env[bid.0 as usize] = fv.clone();
-                                    }
-                                }
-                                true
-                            }
-                            _ => false,
-                        };
-                        if matched {
-                            let flow = self.exec_stmts(&arm.body, f, env, aliases)?;
-                            if !matches!(flow, Flow::Next) {
-                                return Ok(flow);
-                            }
-                            break;
+                    // @ref LLP 0043.012#second-revision — same invalid-tag trap as
+                    // the C switch, and one oracle choice per tested arm.
+                    let sv = if self.trace.is_some() && trace_sched::expr_has_trap_site(scrutinee) {
+                        self.eval_pure_traced(scrutinee, f, env)?
+                    } else {
+                        self.eval_pure(scrutinee, f, env, None)?
+                    };
+                    let invalid = || PilotTrap::ContractViolation {
+                        kind: "match",
+                        detail: "invalid sum value or missing case".into(),
+                    };
+                    let Val::Sum(id, tag, fields) = sv else {
+                        return Err(invalid());
+                    };
+                    // Beam module-local IDs can be renumbered across an import.
+                    if self.module.closed_calls && id != *sum {
+                        return Err(invalid());
+                    }
+                    let arm = arms
+                        .iter()
+                        .find(|arm| {
+                            let matched = arm.variant.is_none_or(|expected| expected == tag);
+                            self.record_bool(matched);
+                            matched
+                        })
+                        .ok_or_else(invalid)?;
+                    if arm.variant.is_some() {
+                        let variant = self
+                            .module
+                            .sum(*sum)
+                            .variants
+                            .get(tag as usize)
+                            .ok_or_else(invalid)?;
+                        if fields.len() != variant.fields.len() || arm.bindings.len() > fields.len()
+                        {
+                            return Err(invalid());
                         }
+                    }
+                    for (&bid, field) in arm.bindings.iter().zip(fields) {
+                        let slot = env.get_mut(bid.0 as usize).ok_or_else(invalid)?;
+                        if self.trace.is_some() && self.is_tracked_local(f, bid) {
+                            self.record_int(Self::val_to_trace_int(&field));
+                        }
+                        *slot = field;
+                    }
+                    let flow = self.exec_stmts(&arm.body, f, env, aliases)?;
+                    if !matches!(flow, Flow::Next) {
+                        return Ok(flow);
                     }
                 }
                 IrStmt::SwitchInt {

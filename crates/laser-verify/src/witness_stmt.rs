@@ -752,14 +752,29 @@ impl<'a> FnWitnessBuilder<'a> {
                 IrStmt::Match { scrutinee, arms, .. } => {
                     self.emit_eval_if_needed(scrutinee, hyps, &mut out);
                     let mut arm_parts: Vec<(Vec<String>, u32)> = Vec::with_capacity(arms.len());
-                    let mut joined_oct = ClosedOctagon::bottom(self.vmap.n());
+                    // @ref LLP 0043.012#second-revision — include the empty opaque
+                    // alternative. No proof relies on the last arm always firing.
+                    let mut joined_oct = if arms.iter().any(|arm| !arm.bindings.is_empty()) {
+                        oct.clone()
+                    } else {
+                        ClosedOctagon::bottom(self.vmap.n())
+                    };
                     for arm in arms {
                         let jcut = self.alloc_cut();
                         let (mut ah, mut ao) = (hyps.clone(), oct.clone());
-                        let ab = self.ser_stmts_with_exits(
+                        let mut ab = Vec::new();
+                        for id in &arm.bindings {
+                            if let Some(&v) = self.vmap.local_var.get(id)
+                                && let Ty::Scalar(sc) = self.f.locals[id.0 as usize].ty
+                                && let Some((lo, hi)) = sc.bounds()
+                            {
+                                self.emit_havoc_vars(&[(v, lo, hi)], &mut ah, &mut ao, &mut ab);
+                            }
+                        }
+                        ab.extend(self.ser_stmts_with_exits(
                             &arm.body, &mut ah, &mut ao, break_cut, cont_cut, cont_shift,
                             jcut * 100_000 + 10_000, break_hyps_out, cont_hyps_out,
-                        );
+                        ));
                         self.cutpoints.push((jcut, vec![]));
                         self.cut_certs.push(((jcut, 0), vec![]));
                         self.cut_certs.push(((jcut, 1), vec![]));

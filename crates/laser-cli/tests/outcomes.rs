@@ -19,6 +19,8 @@ mod native;
 mod numbers;
 #[path = "outcomes/operators.rs"]
 mod operators;
+#[path = "outcomes/payload.rs"]
+mod payload;
 #[path = "outcomes/pilot.rs"]
 mod pilot;
 #[path = "outcomes/reports.rs"]

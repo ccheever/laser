@@ -1251,6 +1251,13 @@ impl<'a> FnVerifier<'a> {
                     let mut exit = ClosedOctagon::bottom(self.vmap.n());
                     for arm in arms.iter_mut() {
                         let mut ao = oct.clone();
+                        // @ref LLP 0043.012#fresh-facts — an arm can be revisited with another value.
+                        for id in &arm.bindings {
+                            if let Some(&v) = self.vmap.local_var.get(id) {
+                                ao.forget(v);
+                                reseed_var_type_bounds(&mut ao, v, self.locals, &self.vmap);
+                            }
+                        }
                         self.exec_stmts_flow(&mut arm.body, &mut ao, break_states, cont_states);
                         exit = exit.join(&ao);
                     }

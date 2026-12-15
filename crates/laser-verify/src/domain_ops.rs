@@ -146,6 +146,17 @@ impl VarMap {
                 names.push(f.locals[dst.0 as usize].name.clone());
             }
         }
+        // @ref LLP 0043.012#fresh-facts — a shadowed arm and an outer
+        // local can have different bounds at the same point in a loop.
+        for (&id, &slot) in &local_var {
+            let name = &f.locals[id.0 as usize].name;
+            if local_var
+                .keys()
+                .any(|&other| other != id && f.locals[other.0 as usize].name == *name)
+            {
+                names[slot] = format!("{name}#{}", id.0);
+            }
+        }
         Self {
             local_var,
             len_var,
@@ -153,6 +164,12 @@ impl VarMap {
             index_vars,
             names,
         }
+    }
+
+    pub(crate) fn display_name<'a>(&'a self, local: &'a LocalDecl) -> &'a str {
+        self.local_var
+            .get(&local.id)
+            .map_or(&local.name, |&v| self.names[v].as_str())
     }
 
     pub(crate) fn n(&self) -> usize {

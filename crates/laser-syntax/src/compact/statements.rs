@@ -48,13 +48,22 @@ impl<'a> Emitter<'a> {
     }
 
     pub(super) fn arm(&mut self, t: &[&str]) -> Result<bool> {
-        let [ty, ".", variant, ":", body @ ..] = t else {
-            return Err("handle each variant explicitly with Type.Variant:".into());
+        let (ty, variant, fields, body) = match t {
+            [ty, ".", variant, ":", body @ ..] => (ty, variant, String::new(), body),
+            [ty, ".", variant, "(", id, ")", ":", body @ ..] if name(id) && *id != "_" => {
+                (ty, variant, format!("({id})"), body)
+            }
+            _ => {
+                return Err(
+                    "handle each variant explicitly with Type.Variant: or Type.Variant(name):"
+                        .into(),
+                );
+            }
         };
         if !name(ty) || !name(variant) {
             return Err("expected Type.Variant:".into());
         }
-        self.push(&format!("{ty}.{variant} => {{"));
+        self.push(&format!("{ty}.{variant}{fields} => {{"));
         self.block_body(body)
     }
 
