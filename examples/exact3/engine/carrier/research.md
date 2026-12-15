@@ -56,7 +56,9 @@ objects and callbacks. Platform-specific input.rs is left untouched.
 
 Base snapshot 002 supplies the text, number, JSON, SHA and hex helpers.
 The exact num, style API tape, kernel style words and logic ABI files
-are vendored unchanged. The last local merge provided the ABI codec.
+are vendored unchanged. The numeric files are from 4c2a6677. The
+later records file adds only the unused NumSegment record. The local
+merge at a4758abd supplied the ABI codec.
 The plan/values bridge, session owner and formatting code need a native
 Arena. value.lsrk is the local portable reader and renderer. The data
 seam port has no untyped plan value renderer yet. manifest.lsrk is a
