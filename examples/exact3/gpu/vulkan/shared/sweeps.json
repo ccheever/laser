@@ -506,5 +506,30 @@
     "inputs_sha256": "bab0cfb9336a210eb212731ff2c8d5e19c35d7a5dbde10cd679b1c3fa6b883e9",
     "refused": 31,
     "seeded": 31
+  },
+  "view_lease": {
+    "command": [
+      "kmutate",
+      "view_lease.lsrk",
+      "--root",
+      ".",
+      "--jobs",
+      "2",
+      "--max",
+      "40",
+      "--seed",
+      "1",
+      "--timeout",
+      "60",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; \"$LASER\" build view_lease_tests.lsrk --target=wasm32 --dev --lean && node wasm.cjs view_lease_tests.wasm",
+      "--out",
+      "../mutants.tsv"
+    ],
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "equivalent": [],
+    "inputs_sha256": "4ac52aa81a57aa54b5a77688a840539b429666b7132866bea22a6f49cbb3984c",
+    "refused": 25,
+    "seeded": 25
   }
 }

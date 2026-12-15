@@ -138,6 +138,8 @@ Import [shared/prepared.lsrk](shared/prepared.lsrk) for `src/resources.rs`. Repl
 
 Import [shared/compile_turn.lsrk](shared/compile_turn.lsrk) for `src/resources.rs`. Replace Dealt.turn and Returned. Only the first completion releases a waiting second call. Use `GvCompileTurn`, `gv_compile_turn_find`, `gv_compile_turn_store`, `gv_compile_turn_return`.
 
+Import [shared/view_lease.lsrk](shared/view_lease.lsrk) for `src/resources.rs`. Replace the descriptor SetLease and PresentTransient holdings. A recording abort releases immediately, a submission waits for completion. Use `GvViewLease`, `gv_view_lease_find`, `gv_view_lease_store`, `gv_view_lease_release`.
+
 ### commands
 
 Import [shared/native_result.lsrk](shared/native_result.lsrk) for `src/encode.rs`, `src/ffi/borrowed.rs`, `src/render.rs`. A pending call retains its injection site and the entire error union. Use `GvNativeOutcome`, `gv_native_error`, `gv_native_lost`, `gv_submit_error`, `gv_native_outcome`, `gv_native_find`, `gv_native_store`.
@@ -160,6 +162,8 @@ Import [shared/staging_belt.lsrk](shared/staging_belt.lsrk) for `src/encode.rs`.
 
 Import [shared/hazards.lsrk](shared/hazards.lsrk) for `src/encode.rs`, `src/render.rs`. Replace Accesses state lookup. A changed subresource shadows only its own prior layout and visibility spans. Use `GvHazardEntry`, `gv_hazards_find`, `gv_hazards_store`, `gv_hazards_changed`.
 
+Import [shared/view_lease.lsrk](shared/view_lease.lsrk) for `src/encode.rs`, `src/ffi/borrowed.rs`. Replace the descriptor SetLease and PresentTransient holdings. A recording abort releases immediately, a submission waits for completion. Use `GvViewLease`, `gv_view_lease_find`, `gv_view_lease_store`, `gv_view_lease_release`.
+
 ### windows
 
 Import [shared/native_result.lsrk](shared/native_result.lsrk) for `src/ffi/present_draw.rs`, `src/ffi/swapchain.rs`, `src/ffi/swapchain/chain.rs`, `src/ffi/swapchain/surface.rs`. A pending call retains its injection site and the entire error union. Use `GvNativeOutcome`, `gv_native_error`, `gv_native_lost`, `gv_submit_error`, `gv_native_outcome`, `gv_native_find`, `gv_native_store`.
@@ -175,6 +179,8 @@ Import [shared/format_properties.lsrk](shared/format_properties.lsrk) for `src/f
 Import [shared/presentation.lsrk](shared/presentation.lsrk) for `src/ffi/present_draw.rs`. Replace the Presentation picture map. Retain acquisition order and record the first unconsumed draw for each view. Use `GvPictureEntry`, `gv_presentation_find`, `gv_presentation_store`, `gv_presentation_take`.
 
 Import [shared/swapchain.lsrk](shared/swapchain.lsrk) for `src/ffi/present_draw.rs`, `src/ffi/swapchain.rs`, `src/ffi/swapchain/chain.rs`, `src/ffi/swapchain/surface.rs`. Replace Swapchain.pending. Preserve the original slot and image on abort and consume them only on submission. Use `GvChainAcquisition`, `gv_swapchain_find`, `gv_swapchain_store`, `gv_swapchain_hold`, `gv_swapchain_submitted`.
+
+Import [shared/view_lease.lsrk](shared/view_lease.lsrk) for `src/ffi/present_draw.rs`. Replace the descriptor SetLease and PresentTransient holdings. A recording abort releases immediately, a submission waits for completion. Use `GvViewLease`, `gv_view_lease_find`, `gv_view_lease_store`, `gv_view_lease_release`.
 
 ### present
 

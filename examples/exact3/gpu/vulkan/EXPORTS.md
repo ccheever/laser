@@ -126,3 +126,9 @@ Replace the Belt idle list and staging Chunk metadata. Return only recycled chun
 Replace Accesses state lookup. A changed subresource shadows only its own prior layout and visibility spans.
 
 `GvHazardEntry`, `gv_hazards_find`, `gv_hazards_store`, `gv_hazards_changed`
+
+## [view_lease](shared/view_lease.lsrk)
+
+Replace the descriptor SetLease and PresentTransient holdings. A recording abort releases immediately, a submission waits for completion.
+
+`GvViewLease`, `gv_view_lease_find`, `gv_view_lease_store`, `gv_view_lease_release`
