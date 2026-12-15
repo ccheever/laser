@@ -57,6 +57,12 @@ edits = [
     ('cl_tx_check_tree','start%4!=0 or start>attrs.len','start%4!=0 and start>attrs.len','ranges'),
     ('cl_native_check_command','scratch.len<json.len or tag.len<json.len','scratch.len<json.len and tag.len<json.len','command_space'),
     ('cl_expand_row_deletes','warning or kind==4','warning or kind!=4','rowbounds'),
+    ('cl_swipe_rows_stray','attrs.len%4!=0 or dst.len<count','false','placement'),
+    ('cl_expand_row_deletes','row and at==3','row or at==3','placement'),
+    ('cl_swipe_rows_identity','offsets.len!=n+1 or offsets[n]!=terms.len','false','placement'),
+    ('cl_tx_list_has','if n==CL_NONE:', 'if false:', 'names'),
+    ('cl_tx_axes','b==41 and depth>0', 'b==41 and depth>=0', 'vertical'),
+    ('cl_a11y_merge_mark_merged_view','dst.len<2 or frames.len<tree.len/2', 'false', 'shortframe'),
 ]
 
 def generate(body,tests):
