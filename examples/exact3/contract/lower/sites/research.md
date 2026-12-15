@@ -224,10 +224,10 @@ nonzero code start, a valid empty range at the end of the store, an
 overrun, offset addition overflow and a competing gap that skips the
 bad range. The last case would have failed in the old adapter.
 
-The updated replay has 154 vectors in 28 groups and nine private
+The updated replay has 154 vectors in 28 groups and eleven private
 tests. The 138 answers from before the range fix did not change.
-The native, sanitizer, Pilot and Wasm runs each passed 37 groups,
-and all 52 targeted changes failed their assigned tests. Lean certified
+The native, sanitizer, Pilot and Wasm runs each passed 39 groups,
+and all 57 targeted changes failed their assigned tests. Lean certified
 553 of 825 sites, leaving 272 runtime checks in the complete join.
 The first version of the precedence test used the reserved name
 `out` and failed with LSR0002. Renaming that local to candidates fixed
@@ -240,14 +240,22 @@ every bypass to affect an answer or fail the harvest. Counting absent
 trace markers alone would leave the guard regression undetected.
 
 The earlier clean run at ad076b60f was stopped after its mutation pass
-when the Plan range handling changed. The new archive at f5a61c229
-includes the range checks, their Rust inputs and refusal outcomes.
+when the Plan range handling changed. The next archive at f5a61c229
+included the range checks and their Rust outcomes. Its mutation pass
+failed with five unexpected survivors in arms.lsrk. The two conflict
+edits admitted an unrelated class row as a conflict or changed the
+effect of a non-style binding. The other three weakened the check for
+the ordered gap axes and spelling. The tests now distinguish matches
+from unrelated rows and supply a bad first axis, second axis or name
+with a short output. A malformed pair must decline before checking the
+capacity of an accepted record. All five edits are also isolated in
+faults 52 through 56. The clean archive rerun uses eeb70c83b.
 
-The separate run with RUST_TREE unset passed all 37 groups, all 52
+The separate run with RUST_TREE unset passed all 39 groups, all 57
 targeted faults and the Wasm replay. I also applied the lead's
 `join.import_records` to the final joined modules and staged types.lsrk
 beside them. The generated imports were ClDiagnostic and ClOperand.
-The result verified with the same 553 certificates and passed 37 groups
+The result verified with the same 553 certificates and passed 39 groups
 on each of the four builds. The standalone join remains available to
 consumers of the parent driver.
 
