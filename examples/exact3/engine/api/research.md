@@ -35,3 +35,14 @@ salts for two children and checked them against a local set of 10,000.
 This does not establish cross-thread issuance or global uniqueness. The
 window and issuer allocate no heap. Local model.lsrk copies the used
 exact-model verdicts, metadata and class rules.
+
+## Revised evidence
+
+[observed] The scratch harvest uses the original tests, adding argument
+logging only to a copy of the implementation. The independent stock binary
+links exact-engine-api, exact-image-api and exact-collection-door. The
+selected build enables typography, native and drawing. It passed 108 tests
+and skipped the two upstream ignored native callbacks. Default passed 70.
+The scratch trace has actual times and construction identities, so regenerate
+it each run. Rust-only syntax probes have no runtime API call to replay.
+Neither a Rust-only probe nor partial observation of a test is full replay.
