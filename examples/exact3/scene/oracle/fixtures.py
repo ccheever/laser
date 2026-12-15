@@ -57,3 +57,18 @@ assert len(names)==8
 pairs=pairs[pairs.index("fn node_item("):].replace("#[test]","").replace("crate::row_pairs::collect_indexed","capture_indexed")
 Path("pair_cases.rs").write_text(pairs+"\nfn run(){\n"+"".join(name+"();\n" for name in names)+"}\n")
 Path("private_pairs.rs").write_text('#[path="'+str(src/'src/row_pairs.rs')+'"] mod private_pairs;\n')
+
+tier=(src/"tests/tier.rs").read_text()
+names=re.findall(r"#\[test\]\nfn (\w+)\(",tier)
+assert len(names)==7
+tier=tier[tier.index("fn at_least("):].replace("#[test]","")
+tier=tier.replace("s.tier(node, host)", "capture_tier(s,node,host)").replace("snap.tier(1, ","capture_tier(&snap,1, ")
+tier=tier.replace("r.raising()", "capture_scope(r)").replace("rev.raising()", "capture_scope(&rev)")
+Path("tier_cases.rs").write_text(tier+"\nfn run(){\n"+"".join(name+"();\n" for name in names)+"}\n")
+
+import json
+table=json.loads((src/"tables/scene.json").read_text())
+native=[list(table["native_commands"])]
+for trait in ["capitalization","content","keyboard","returnkey"]:
+    native.append([token for group in table["field_traits"][trait] for token in group[0].split(" ")])
+Path("traits.rs").write_text("&["+",".join("&"+json.dumps(words) for words in native)+"]")
