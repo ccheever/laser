@@ -20,12 +20,7 @@ fn cp_trace_order(s: CpIndexState, nodes: Arena[CpIndexNode], bytes: Arena[u8], 
 // status, answer count. The following three arrays are little endian.
 fn cp_trace(data: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	var s=cp_index_empty()
-	var saved=cp_index_empty()
-	var nodes: Arena[CpIndexNode]=arena_new(0)
-	var bytes: Arena[u8]=arena_new(0)
-	var undo: Arena[CpIndexUndo]=arena_new(0)
-	var ranges: Arena[u64]=arena_new(0)
+	// owner fields
 	var pos: u32=0
 	var step: u32=0
 	while pos<data.len:
@@ -58,7 +53,7 @@ fn cp_trace(data: Slice[u8]) -> u32:
 			continue
 		if op==36:
 			if not cp_trace_order(s:, nodes:, bytes:, keys: key, ends: ends.as_slice().take(count)): return step*100+82
-		let actual=cp_index_message(edit s:, edit saved:, edit nodes:, edit bytes:, edit undo:, edit ranges:, op:, key:, ends: ends.as_slice().take(count), edit msg: msg.as_mut_slice())
+		let actual=OWNER_SEND()
 		if actual!=status: return step*100+90+actual
 		for i in 0..<expected:
 			let want=data.read_u64_le(pos)
