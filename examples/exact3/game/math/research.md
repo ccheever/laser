@@ -23,3 +23,29 @@ The emitted C promoted expressions containing named f32 constants to
 double. Typed locals fixed the mismatch without changing the expected
 bits. The minimal reproduction and exact failure are in lane BLOCKERS.md.
 103,512 scalar cases then passed on each target, comparing NaNs by class.
+
+[observed] Geometry reuses the trial's operations with K angle reduction,
+the 16-entry near-unit rule and all three pose draw choices. The full
+scalar and geometry packet matched 103,512 cases per target. Native
+gm_sqrt matched forced software libm on all 2^32 words. The K tests use
+a separate double-precision square root rounded back to f32. The first
+three-arm run hit Pilot's 5,000,000 fuel limit. Exact output follows.
+
+```
+  FAIL test_gm_two_million_mixes: pilot=Err("Trap(FuelExhausted)") arm1=`test_gm_two_million_mixes 0 1` arm2=`test_gm_two_million_mixes 0 1`
+  FAIL test_gm_sqrt_million: pilot=Err("Trap(FuelExhausted)") arm1=`test_gm_sqrt_million 0 1` arm2=`test_gm_sqrt_million 0 1`
+  FAIL test_gm_normalization_million: pilot=Err("Trap(FuelExhausted)") arm1=`test_gm_normalization_million 0 1` arm2=`test_gm_normalization_million 0 1`
+  FAIL test_gm_seeded_division: pilot=Err("Trap(FuelExhausted)") arm1=`test_gm_seeded_division 0 1` arm2=`test_gm_seeded_division 0 1`
+3-arm parity test math.lsrk: 10/14 passed (Native -O3 == ASan/UBSan == Pilot) in 6420.17 ms
+```
+
+[observed] tests/blocks.py advances the LCG by exact affine composition
+to generate contiguous test entry points. Each block starts on an even
+iteration. All 120 checks passed after partitioning. Division rewrites
+must now fail in every block. The edge cases repeat in each block.
+A derived loop bound initially produced `math.function 115 failed Lean
+cutpoint check` and the same error for 116 and 117. Binding the count
+first let Lean check the loop. The compiler rejected nested pose rows
+with `[LSR1003] edit Slice[GMPose]: field `t` needs a fixed-width numeric type`.
+The K array operations take flat f32 or u8 storage. Pose and quaternion
+array operations check strides before editing. No heap storage is needed.

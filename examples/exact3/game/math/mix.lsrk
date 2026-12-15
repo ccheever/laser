@@ -13,3 +13,29 @@ pub fn gm_lerp(a, b, t: f32) -> f32:
 		return (low+(b*half-low)*t)*two
 	return a+(b-a)*t
 
+pub fn gm_weight(t: f32) -> u32:
+	let zero: f32=0.0
+	let one: f32=1.0
+	if t>=one: return 256
+	if not (t>zero): return 0
+	let full: f32=256.0
+	let half: f32=0.5
+	return as_u32(f64_to_i32_sat(f32_to_f64(t*full+half)))
+
+pub fn gm_colour_channel(a, b, w: u32) -> u32:
+	return (a*(as_u32(256)-w)+b*w+128)>>8
+
+pub fn gm_channel(a, b: u8, t: f32) -> u8:
+	return as_u8(gm_colour_channel(a: as_u32(a), b: as_u32(b), w: gm_weight(t)))
+
+pub fn gm_colour(a, b: u32, t: f32) -> u32:
+	let w=gm_weight(t)
+	var result: u32=0
+	for i in 0..<4:
+		let k=i*%8
+		let c=gm_colour_channel(a: (a>>k)&255, b: (b>>k)&255, w:)
+		result=result|(c<<k)
+	return result
+
+pub fn gm_pose_mix(a, b, t: f32) -> f32:
+	return gm_lerp(a:, b:, t:)

@@ -11,3 +11,22 @@ pub fn test_gm_pinned_bits() -> bool:
 	if f32_to_bits(gm_powf(x:, y:))!=0x407cfb72: return false
 	if f32_to_bits(gm_exp(a))!=0x402df854: return false
 	return f32_to_bits(gm_sqrt(b))==0x3fb504f3
+
+pub fn test_gm_quarter_turn() -> bool:
+	let turn=gm_axis(axis: gm_v3_z(), angle: f32_from_bits(0x3fc90fdb))
+	let v=gm_q_rotate(q: turn, v: gm_v3_x())
+	let back=gm_q_mul(a: gm_q_inverse(turn), b: turn)
+	let eps: f32=1.0e-6
+	let one: f32=1.0
+	return gm_v3_length(gm_v3_sub(a: v, b: gm_v3_y()))<eps and gm_abs(back.w-one)<eps
+
+pub fn test_gm_vector_ends() -> bool:
+	let a=GMV2(x: 1.0, y: 2.0)
+	let b=GMV2(x: -3.0, y: 0.5)
+	if not gm_v2_eq(a: gm_v2_lerp(a:, b:, t: 0.0), b: a): return false
+	if not gm_v2_eq(a: gm_v2_lerp(a:, b:, t: 1.0), b:): return false
+	let q=gm_axis(axis: gm_v3_z(), angle: 1.0)
+	let mid=gm_q_lerp(a: gm_identity(), b: q, t: 0.5)
+	let one: f32=1.0
+	let eps: f32=1.0e-6
+	return gm_abs(gm_q_length(mid)-one)<eps
