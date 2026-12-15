@@ -25,7 +25,8 @@ impl CollatorCatalogue {
         let mut table = vec![0; 512];
         let mut code = k::jc_open(bytes, &mut table).unwrap();
         if code == 7 {
-            table.resize(bytes.len() * 2 + 2, 0);
+            // Every indexed item consumes at least one byte, in addition to the header.
+            table.resize(bytes.len(), 0);
             code = k::jc_open(bytes, &mut table).unwrap();
         }
         if code != 0 {
@@ -71,7 +72,12 @@ impl CollatorCatalogue {
             if got != 7 {
                 break got;
             }
-            self.keys.resize(self.keys.len() + key.len(), 0);
+            let size = self
+                .keys
+                .len()
+                .checked_add(key.len())
+                .ok_or("cache size overflow")?;
+            self.keys.resize(size, 0);
         };
         if slot < 5 {
             let mut msg = vec![0; locale_tag.len() + 96];
@@ -86,9 +92,14 @@ impl CollatorCatalogue {
             return Err(String::from_utf8(msg).unwrap());
         }
         assert!((20..852).contains(&slot));
-        let mut chars = vec![0; a.len().max(b.len()) * 4];
-        let mut left = vec![0; a.len() * 16];
-        let mut right = vec![0; b.len() * 16];
+        let capacity = |len: usize, scale| {
+            len.checked_mul(scale)
+                .filter(|n| i32::try_from(*n).is_ok())
+                .ok_or("input too large")
+        };
+        let mut chars = vec![0; capacity(a.len().max(b.len()), 4)?];
+        let mut left = vec![0; capacity(a.len(), 16)?];
+        let mut right = vec![0; capacity(b.len(), 16)?];
         let result = k::jc_compare(
             &self.blob,
             &self.table,

@@ -152,6 +152,24 @@ pub fn test_jc_edge_blob() -> bool:
 	if jc_lookup_id(b: JC_ALT, table: table.as_slice(), k: 7, locale: b"fr", attr: b"o")!=0: return false
 	if not jc_try(tag: b"sv-u-co-fun", status: 0, expected: 10): return false
 	if not jc_try(tag: b"sv", status: 0, expected: 10): return false
+	var ids: FixedArray[u32, 9]=fixed_new()
+	// The first reordering value must not overwrite locale metadata.
+	var alt: FixedArray[u8, 4096]=fixed_new()
+	for i in 0..<JC_ALT.len: alt[i]=JC_ALT[i]
+	let view=jc_reader(b: JC_ALT, table: table.as_slice(), id: 13)
+	alt[view.pos]=16
+	if jc_resolve(b: alt.as_slice().take(JC_ALT.len), table: table.as_slice(), key: b"en-u-co-fun", n: 11, edit ids: ids.as_mut_slice())!=0: return false
+	// A zero-length tailoring is valid for vi, but cannot supply the root.
+	table[5]=table[15]
+	if jc_resolve(b: JC_ALT, table: table.as_slice(), key: b"und", n: 3, edit ids: ids.as_mut_slice())!=924: return false
+	var field=JcReader(pos: 0, end: 5, error: 0)
+	let overflow=jc_bytes(b: b"\x80\x80\x80\x80\x10", edit r: field, text: false)
+	if field.error!=3: return false
+	var utf=JcReader(pos: 0, end: 5, error: 0)
+	let good=jc_bytes(b: b"\x02\xc2\xa0\x01\xff", edit r: utf, text: true)
+	if good.len!=2 or utf.error!=0: return false
+	let bad=jc_bytes(b: b"\x02\xc2\xa0\x01\xff", edit r: utf, text: true)
+	if utf.error!=6: return false
 	let bytes=b"\xff\xff\xff\xff\x0f\xff\xff\xff\xff\xff\xff\xff\xff\xff\x01"
 	var r=JcReader(pos: 0, end: bytes.len, error: 0)
 	if jc_var(b: bytes, edit r:, wide: false)!=4294967295: return false

@@ -1,7 +1,7 @@
 file	line	was	became	reason
-blob.lsrk	82	<=	<	The only extra match would have -u- at the very end. The canonical key from intl_parse cannot end with a hyphen.
-blob.lsrk	83	<=	<	The only extra match would have -co- at the very end. A canonical key ends in a subtag.
-blob.lsrk	109	k==0 or k==4	true	The extra branch reads a field into a fresh bounded cursor. Both tests that can return from it still require k equal to 0 or 4. No field or cursor escapes.
+blob.lsrk	48	<	<=	intl_decode returns a negative status or a capacity of at least two words. It cannot return zero.
+blob.lsrk	66	start==INTL_NONE	false	The absent marker offset is u32::MAX. intl_byte sets a sticky end error without advancing, so every lookup reads zero entries, including fallback and und. The last id guard returns zero.
+blob.lsrk	121	r.error!=0	false	jc_payload for marker 7 already required this same varint from this immutable reader to decode with zero error. Other markers do not reach this branch.
 cache.lsrk	36	true	false	The only caller of jc_evict binds its return to an unused local. All copies, offsets, counts and key bytes remain identical.
 context.lsrk	157	<	<=	With at equal to a.len the first base_scalar returns 0xffffffff. The next guard returns zero, the same as falling out of this loop.
 context.lsrk	157	<	<=	With at equal to other.len the second base_scalar returns 0xffffffff. The next guard returns zero, the same as falling out of this loop.
