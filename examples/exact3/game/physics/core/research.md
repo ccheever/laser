@@ -208,8 +208,8 @@ a Rust-free world, steady-state allocation bounds, or tick-by-tick
 agreement on every host. The native machine and Node Wasm replay are
 the only platform executions here.
 
-The newest imported K sources were copied at a4758abd. Base order
-snapshot 003 supplies the mover permutation. K owns compound-key sorting,
+The newest imported K sources were copied at e1c90be60. Base order
+snapshot 004 supplies the mover permutation. K owns compound-key sorting,
 total ordering, checked arithmetic, packed cursor actions, dense binding
 storage layout and a sorted profile directory. The original stable
 mappings and typed resource identities require game/core. Some host
@@ -238,3 +238,60 @@ sorter. Physics computes the ordered difference of two sets before
 publication. Its own Pair constructor accepts a different error and
 writes both endpoints. The typed Collider constructors and defaults
 are still host entries in the collide interface.
+
+### Independent mutations and replay
+
+The main collector yielded 2,535 comparisons and the gate rejected 107
+hand-selected changes. A second pass used kmutate seed 1, four faults
+per implementation file with candidates. The shared types file had
+none. The [first sample](oracle/audit-first.json) rejected 64 of 96. The 32 survivors included
+missing ABI refusal cases, inactive release counters, the cold seek at
+the end of a subshape row, an exact zero gap between crossing edges,
+the witness for an initial overlap, and the angle between opposite
+representations of one quaternion. One fast clamp test had also been
+selected for a different module. Its actual owner is held.lsrk.
+
+The [second pass](oracle/audit.json) used the same 96 file, line and substitution triples.
+Adding 15 private-state and boundary tests and selecting the fast
+clamp vectors for held.lsrk caused all 96 to be rejected. The per-file
+audit uses laser run. The 15 tests themselves passed the three native
+arms and Node Wasm. The sample is finite. It gives no assurance about
+faults outside its scope. No equivalent survivors were waived.
+
+On compiler 378c10b8, Lean approved 1,049 of 1,623 sites for each
+target. The other 574 remain checked. The latest alternating benchmark
+recorded 656,625 ns for Rust and 1,937,958 ns for K after warm-up,
+both medians of seven. Peak RSS for the combined process was 1,998,848
+bytes. Raw [samples](oracle/bench.txt) show the spread under shared
+machine load. This is the 500,000-charge workload only. Full steps
+also allocate at the FFI boundary. For example the first 3D optimized
+allocation suite took 125.04 seconds with the adapter and 10.28 seconds
+in Rust. These are single test-suite durations, with no load control.
+
+### Which tests enter the K library
+
+An extra build records a test thread's first successful return from
+each generated binding. This leaves the normal test executables and
+allocation checks uninstrumented. The first census failed the runtime
+condition for physics-sources even though its two Rust tests passed.
+It had no call to K. The slots case stores manifold keys. K already
+had the canonical codec for that row, but derived Rust code was still
+writing those bytes. The overlay now routes all six fields through
+pc_row_encode and pc_row_decode, including the reader's error position.
+The same unmodified case now records both calls. Its negative import
+doctest remains a compile-time check.
+
+The core run showed 30 test threads crossing into K. Three page-class
+cases use Rust storage, two sibling tests exercise other packages,
+one case checks the collide-owned Contacts codec and one doctest
+expects compilation to fail. None of these seven is counted as runtime
+proof. A file with even one Rust-only case stays uncredited. In the
+shared query oracle, two spatial-only tests return immediately in 2D.
+The 3D run supplies the actual inputs for both.
+
+The profile initially returned a single boolean on failure. That lost
+the phase needed by the negative solver tests. K now distinguishes
+the manifold and point totals, then selects the failing phase in
+substep-major order. The Rust collector captures this order on the
+pinned implementation with a scripted clock. Rust still obtains
+Instant readings, supplies backing storage and formats the messages.

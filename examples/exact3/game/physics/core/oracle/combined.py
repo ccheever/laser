@@ -7,6 +7,12 @@ def collect():
     e=load('evidence.json')
     full,extra,fixtures=[load('oracle/'+file+'.json') for file in ('extended','supplement','fixtures')]
     assert all(data['source_sha256']==e['source_sha256'] for data in (full,extra,fixtures))
+    observed=load('oracle/observed.json')
+    assert observed['source_sha256']==e['source_sha256']
+    e['observed']={k:dict(command=observed[k]['command'],threads=len(observed[k]['calls']),
+         totals=observed[k]['totals'],files=observed[k].get('observed_files',[])) for k in ['core','sources','2d','3d']}
+    e['observed']['compile']=observed['compile']
+    e['observed']['SWEEP_CASES']=observed['SWEEP_CASES']
     e['supplement']=extra
     e['fixtures']=fixtures
     for dim in ('2d','3d'):

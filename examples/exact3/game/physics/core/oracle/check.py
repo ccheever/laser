@@ -63,6 +63,7 @@ compile_rs("vectors")
 result=run(s/"vectors")
 vectors=[v for v in result.splitlines() if v.startswith("pc_")]
 assert vectors
+Path("oracle/shapes.lsrk").write_bytes((s/"shapes.lsrk").read_bytes())
 Path("oracle/vectors.txt").write_text("\n".join(vectors)+"\n")
 e["vectors"]=len(vectors)
 from collections import Counter
@@ -113,9 +114,14 @@ print(len(vectors),"vectors,",len(e["mutations"]),"mutants rejected")
 Path("evidence.json").write_text(json.dumps(e,indent=2)+"\n")
 for tier,result in e['integration']['saved_comparison'].items():
     print('durable_save',tier,'passed/failed/ignored',result['stock']['totals'],'on each side')
+subprocess.run(["python3",here/"oracle/audit.py"],check=True)
+from record import record
+record(e)
+assert e["laser"]==compiler_pin()
+Path("evidence.json").write_text(json.dumps(e,indent=2)+"\n")
 if sys.argv[1:]==["extended"]:
     status=0
-    for script in ("extended","supplement","fixtures"):
+    for script in ("extended","supplement","fixtures","observed"):
         result=subprocess.run(["python3",here/("oracle/"+script+".py")])
         status|=result.returncode
     from combined import collect

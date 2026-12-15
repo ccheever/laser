@@ -91,7 +91,7 @@ mode is needed to reproduce the full downstream coverage.
 
 The `modules` file specifies the joined K source. The build takes the
 transitive functions needed from game/math, game/data and game/collide.
-It uses game/core page validation and base 003 order directly. Shared
+It uses game/core page validation and base 004 order directly. Shared
 records live in types.lsrk or the corresponding unchanged vendor file.
 Native and Wasm builds verify through Lean. Residual checks stay live.
 The integration harness builds a separate bridge with the generated
@@ -101,6 +101,17 @@ the reference byte for byte. The two tier libraries compile files
 included by path from this crate. The architecture harness separately
 instruments two 300-tick scenes in each dimension and compares every
 post-step hash.
+
+The default gate also needs `kmutate` on PATH. It runs four seeded
+faults per implementation module with eligible sites, in a scratch copy
+with committed input vectors. The command for each file and the result
+of each fault are in [the audit](oracle/audit.json). The additional
+boundary tests also run on all native arms and Wasm. The extended
+observation pass uses a separate build of the generated Rust bindings.
+It records each successful K function once per test thread in
+[the runtime call log](oracle/observed.json). Allocation assertions
+use the original bindings. Observed calls establish execution of
+individual operations. They do not transfer ownership of their callers.
 
 ## Concrete calling conventions
 
@@ -115,7 +126,7 @@ The adapter is the executable specification of the Rust projections.
 | `pc_settings` | 20–24 select default limits, sized limits, default settings, limit checks and config checks. Arrays have 16 or 12 words in Rust field order. FrequencyRange carries the actual f32 bits. Scratch uses a separate checked u64 call. |
 | `pc_lanes` | Four raw words per operand. 30–34 arithmetic, 35–39 comparisons, 40–43 mask operators and select, 44–46 up, low and masked division, 47–51 mask, each, splat, bias and below. The host evaluates closures. |
 | `pc_colour` | K sizes scratch and output with `pc_batch_scratch` and `pc_batch_storage`. The result has count, work low/high, order and starts. Rust retains the loans and projects native indices. |
-| `pc_row_decode`, `pc_row_encode` | IDs 0–32 follow the schema constants. One u64 per leaf. Absent option payloads have reserved slots in memory. Rust owns the typed schema, names, derivation and page store. |
+| `pc_row_decode`, `pc_row_encode` | IDs 0–32 follow the schema constants. One u64 per leaf. Absent option payloads have reserved slots in memory. ManifoldKey reads and writes its six canonical words through K. Rust owns the typed schema, names, derivation and page store. |
 | `pc_work_bump`, `pc_work_take` | The session loans an exclusive six-counter record. Rust invokes its closure and returns the update. |
 | `pc_body_new`, `pc_body_shape_rows`, `pc_joint_distance` | K sets the physical defaults. Generic V and A defaults stay with the Rust caller. Primitive extents mean radius, radius and half-height, or box half-extents. Sealed shapes retain table kind and ordinal. |
 | `pc_physics_list`, `pc_register` | Lists use row IDs and resource, engine and paging flags. Rust executes list and page commands with typed builders and supplies the capability constructor. |
@@ -131,9 +142,9 @@ The adapter is the executable specification of the Rust projections.
 ## Scaffolding
 
 Line counts include blank lines. The collectors, constant exporter and smoke test use 871
-Rust lines. The adapter has 437 Rust lines and 630 Python generator
-lines. The build, capture and evidence scripts add 548 Python lines,
-483 K replay helper lines, eight JavaScript lines and 13 shell lines.
+Rust lines. The adapter has 477 Rust lines and 633 Python generator
+lines. The build, capture and evidence scripts add 744 Python lines,
+761 K replay and fixture lines, eight JavaScript lines and 13 shell lines.
 Generated vectors, the generated ABI, temporary overlay sources, test
 logs and vendor files are excluded from these counts and from the
 ported source total.
