@@ -77,7 +77,9 @@ controls = [
     ("if arrivals[2*i+2]==key: continue","if arrivals[2*i+2]!=key: continue"),
     ("storage!=18","storage==18"),("if n>cap:\n\t\tlet bad=gd_error(edit r:, code: 6, at: cap, why: n)\n\t\treturn 0", "if n==cap:\n\t\tlet bad=gd_error(edit r:, code: 6, at: cap, why: n)\n\t\treturn 0"),
     ("if i==index:", "if i>index:"),
-    ("owner=gd_record_id(nodes: old, p: parent)", "owner=0"),
+    ("let id=gd_record_id(nodes: old, p: parent)", "let id: u64=1"),
+    ("					owner=gd_record_id(nodes: old, p: up)", "					owner=0"),
+    ("if gd_retired(retired:, node: target, tag:):", "if gd_retired(retired:, node: q, tag:):"),
 ]
 d=Path(os.environ["S"])
 # The earlier private tests use only the prefix through migration.

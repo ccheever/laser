@@ -1,0 +1,63 @@
+// Description and listing guards a kmutate fault survived, one input on
+// each side of each condition.
+@export_abi
+pub fn test_gd_km_fields_marker() -> bool:
+	if not gd_fields(form: 2, first: 1, count: 2, total: 3, marker: GD_DESCRIBED).marked: return false
+	if gd_fields(form: 3, first: 1, count: 2, total: 3, marker: GD_DESCRIBED).marked: return false
+	if gd_fields(form: 2, first: 1, count: 3, total: 3, marker: GD_DESCRIBED).marked: return false
+	if gd_fields(form: 2, first: 4, count: 0, total: 3, marker: GD_DESCRIBED).marked: return false
+	return not gd_fields(form: 2, first: 1, count: 2, total: 3, marker: b"exact-described\x7fx").marked
+
+fn gd_km_row(kind, count, bake: u32, inline_value, owned: bool) -> GDRow:
+	return GDRow(name: 0, shape: 0, kind:, keys: 0, count:, bake:, inline_value:, owned:, copyable: false)
+
+@export_abi
+pub fn test_gd_km_authored_rows() -> bool:
+	if not gd_authored(row: gd_km_row(kind: 0, count: 0, bake: GD_NONE, inline_value: true, owned: false), previous: 0, name: b"a"): return false
+	if not gd_authored(row: gd_km_row(kind: 1, count: 0, bake: GD_NONE, inline_value: false, owned: true), previous: 1, name: b"a"): return false
+	if not gd_authored(row: gd_km_row(kind: 2, count: 3, bake: 4, inline_value: false, owned: false), previous: 1, name: b"a"): return false
+	if gd_authored(row: gd_km_row(kind: 0, count: 0, bake: GD_NONE, inline_value: false, owned: false), previous: 1, name: b"a"): return false
+	if gd_authored(row: gd_km_row(kind: 3, count: 0, bake: GD_NONE, inline_value: false, owned: false), previous: 0, name: b"a"): return false
+	if gd_authored(row: gd_km_row(kind: 0, count: 0, bake: GD_NONE, inline_value: false, owned: false), previous: 0, name: b"\xff"): return false
+	if gd_authored(row: gd_km_row(kind: 1, count: 1, bake: GD_NONE, inline_value: false, owned: false), previous: 0, name: b"a"): return false
+	if gd_authored(row: gd_km_row(kind: 0, count: 0, bake: 4, inline_value: false, owned: false), previous: 0, name: b"a"): return false
+	return not gd_authored(row: gd_km_row(kind: 0, count: 0, bake: GD_NONE, inline_value: true, owned: true), previous: 0, name: b"a")
+
+@export_abi
+pub fn test_gd_km_about_kinds() -> bool:
+	let plain=gd_about(kind: 0, name: 1, cap: 2, child: 3, count: 4, hint: 5)
+	if plain.kind!=0 or plain.child!=GD_NONE or plain.hint!=GD_NONE or plain.cap!=GD_NONE: return false
+	let hint=gd_about(kind: 1, name: 1, cap: 2, child: 3, count: 4, hint: 5)
+	if hint.kind!=1 or hint.child!=3 or hint.hint!=5 or hint.cap!=GD_NONE or hint.count!=0: return false
+	let capped=gd_about(kind: 2, name: 1, cap: 2, child: 3, count: 4, hint: 5)
+	if capped.kind!=2 or capped.cap!=2 or capped.child!=3 or capped.hint!=GD_NONE: return false
+	let items=gd_about(kind: 3, name: 1, cap: 2, child: 3, count: 4, hint: 5)
+	return items.kind==3 and items.cap==GD_NONE and items.child==3 and items.name==GD_NONE
+
+@export_abi
+pub fn test_gd_km_listing_shape() -> bool:
+	var rows: FixedArray[u64, 5]=fixed_new()
+	var requests: FixedArray[u32, 6]=fixed_new()
+	let ragged=gd_listing(rows: rows.as_slice(), keys: 0, bake: 0, edit requests: requests.as_mut_slice())
+	if ragged.code!=8: return false
+	let fits=gd_listing(rows: rows.as_slice().take(4), keys: 0, bake: 0, edit requests: requests.as_mut_slice().take_mut(3))
+	if fits.code!=0 or fits.written!=1: return false
+	let short=gd_listing(rows: rows.as_slice().take(4), keys: 0, bake: 0, edit requests: requests.as_mut_slice().take_mut(2))
+	if short.code!=8: return false
+	rows[0]=3
+	let kind=gd_listing(rows: rows.as_slice().take(4), keys: 0, bake: 0, edit requests: requests.as_mut_slice())
+	if kind.code!=2 or kind.why!=13: return false
+	rows[0]=1
+	rows[3]=1
+	let keyed=gd_listing(rows: rows.as_slice().take(4), keys: 5, bake: 0, edit requests: requests.as_mut_slice())
+	if keyed.code!=2: return false
+	rows[0]=2
+	rows[2]=4
+	let edge=gd_listing(rows: rows.as_slice().take(4), keys: 5, bake: 0, edit requests: requests.as_mut_slice())
+	if edge.code!=0: return false
+	rows[2]=5
+	let past=gd_listing(rows: rows.as_slice().take(4), keys: 5, bake: 0, edit requests: requests.as_mut_slice())
+	if past.code!=2: return false
+	rows[2]=18446744073709551615
+	let wrap=gd_listing(rows: rows.as_slice().take(4), keys: 5, bake: 0, edit requests: requests.as_mut_slice())
+	return wrap.code==2

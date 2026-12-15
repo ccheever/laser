@@ -1,10 +1,12 @@
 // Schema comparison walks saved nodes in preorder. A mapping is only
 // published after every child has a matching declaration. The retired
-// list is a flat sequence of (type,tag) pairs.
-fn gd_retired(retired: Slice[u64], ty: u64, tag: u32) -> bool:
+// list is a flat sequence of (current node word offset, tag) pairs, so
+// a tag retired on one declaration of a type id is not retired on
+// another declaration of the same id, as Rust reads each record's own.
+fn gd_retired(retired: Slice[u64], node: u32, tag: u32) -> bool:
 	let n=retired.len/2
 	for i in 0..<n:
-		if retired[2*i]==ty and retired[2*i+1]==as_u64(tag): return true
+		if retired[2*i]==as_u64(node) and retired[2*i+1]==as_u64(tag): return true
 	return false
 
 @export_abi
@@ -18,6 +20,8 @@ pub fn gd_evolved(old, now, retired: Slice[u64], edit mapping: Slice[u32], ty: u
 		let p=8*i
 		let tag=as_u32(old[p+3])
 		var q: u32=0
+		// Rust names a reshape by the nearest enclosing record or variant,
+		// through any Option, Seq or Array between them, else by ty.
 		var owner=ty
 		if p!=0:
 			let parent=as_u32(old[p+6])
@@ -25,25 +29,58 @@ pub fn gd_evolved(old, now, retired: Slice[u64], edit mapping: Slice[u32], ty: u
 			if target==GD_NONE:
 				mapping[i]=GD_NONE
 				continue
+			var up=parent
+			for d in 0..<n:
+				if old[up]==15 or old[up]==17:
+					owner=gd_record_id(nodes: old, p: up)
+					break
+				if up==0: break
+				up=as_u32(old[up+6])
 			q=target+8
 			if old[parent]>=15:
-				owner=gd_record_id(nodes: old, p: parent)
+				let id=gd_record_id(nodes: old, p: parent)
 				q=gd_find_field(nodes: now, p: target, tag:)
 				if q==GD_NONE:
 					var code: u32=3
 					if old[parent]==16:
 						code=5
 					else:
-						if gd_retired(retired:, ty: owner, tag:):
+						if gd_retired(retired:, node: target, tag:):
 							mapping[i]=GD_NONE
 							continue
-					let bad=gd_schema_error(edit r:, code:, ty: owner, tag:)
+					let bad=gd_schema_error(edit r:, code:, ty: id, tag:)
+					r.reads=p
 					return r
 		if old[p]!=now[q] or old[p+1]!=now[q+1] or (old[p]==13 and old[p+2]!=now[q+2]):
 			let bad=gd_schema_error(edit r:, code: 7, ty: owner, tag: 0)
+			r.reads=p
 			return r
 		mapping[i]=q
+	r.reads=8*n
 	return r
+
+// Rust records a record's or variant's plan when its last field is done.
+// Before visiting the node at word 8*i, every node whose subtree ends at
+// or before it closes, innermost first. Lists the record and variant
+// nodes that close before limit, the word where gd_evolved stopped, in
+// that order; the caller plans them in order and reports the first
+// refusal before the one gd_evolved returned.
+@export_abi
+pub fn gd_plan_order(old: Slice[u64], limit: u32, edit order: Slice[u32]) -> u32:
+	let n=limit/8
+	if n>old.len/8: return GD_NONE
+	var k: u32=0
+	for i in 1..<n+1:
+		var up=8*(i-1)
+		for d in 0..<n:
+			if as_u32(old[up+4])>8*i: break
+			if old[up]==15 or old[up]==17:
+				if k>=order.len: return GD_NONE
+				order[k]=up
+				k=k+1
+			if up==0: break
+			up=as_u32(old[up+6])
+	return k
 
 fn gd_plan_needed(old, now: Slice[u64], p, q: u32) -> bool:
 	if old[p+2]!=now[q+2]: return true

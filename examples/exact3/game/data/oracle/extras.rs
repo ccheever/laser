@@ -828,3 +828,308 @@ pub fn messages() {
     }
     std::panic::set_hook(hook);
 }
+
+// Generated schema evolution: a random saved shape and a current shape
+// derived from it by retiring, dropping, adding, reordering, renaming and
+// reshaping. Retired tags travel beside the shapes, in the overlay's
+// preorder, because shape bytes do not hold them. For a successful
+// evolution each saved record or variant lists the plan Rust kept.
+struct Gen(u64);
+impl Gen {
+    fn next(&mut self) -> u64 {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        self.0
+    }
+    fn below(&mut self, n: u64) -> u64 {
+        self.next() % n
+    }
+    fn fields(&mut self, depth: u32) -> Vec<Field> {
+        let mut tags = vec![1u32, 2, 3, 4, 5];
+        let n = self.below(4) as usize;
+        (0..n)
+            .map(|_| {
+                let tag = tags.remove(self.below(tags.len() as u64) as usize);
+                Field { tag, name: "", shape: self.shape(depth + 1), default: None }
+            })
+            .collect()
+    }
+    fn shape(&mut self, depth: u32) -> Shape {
+        let pick = if depth >= 3 { self.below(3) } else { self.below(9) };
+        match pick {
+            0 => Shape::U8,
+            1 => Shape::U16,
+            2 => Shape::Str(Cap::NONE),
+            3 => Shape::Option(Box::new(self.shape(depth + 1))),
+            4 => Shape::Seq(Box::new(self.shape(depth + 1)), Cap::NONE),
+            5 => Shape::Array(Box::new(self.shape(depth + 1)), 1 + self.below(2) as u32),
+            6 | 7 => Shape::Record(Record {
+                id: 1 + self.below(3),
+                name: "",
+                fields: self.fields(depth),
+                retired: Retired::default(),
+            }),
+            _ => Shape::Enum(Enum {
+                id: 8 + self.below(2),
+                name: "",
+                variants: {
+                    let mut tags = vec![1u32, 2, 3];
+                    let n = 1 + self.below(2) as usize;
+                    (0..n)
+                        .map(|_| {
+                            let tag = tags.remove(self.below(tags.len() as u64) as usize);
+                            Variant {
+                                tag,
+                                name: "",
+                                fields: self.fields(depth),
+                                retired: Retired::default(),
+                                planned: Planned(self.below(2) == 0),
+                            }
+                        })
+                        .collect()
+                },
+            }),
+        }
+    }
+    fn evolve_fields(&mut self, fields: &[Field], depth: u32) -> (Vec<Field>, Vec<u32>) {
+        let mut now = Vec::new();
+        let mut retired = Vec::new();
+        for f in fields {
+            match self.below(8) {
+                0 => retired.push(f.tag),
+                1 => {}
+                _ => now.push(Field { shape: self.evolve(&f.shape, depth + 1), ..f.clone() }),
+            }
+        }
+        if self.below(4) == 0 && now.len() > 1 {
+            now.swap(0, 1);
+        }
+        if self.below(4) == 0 {
+            let tag = 1 + self.below(6) as u32;
+            if !now.iter().any(|f| f.tag == tag) {
+                now.push(Field { tag, name: "", shape: Shape::U8, default: None });
+            }
+        }
+        if self.below(4) == 0 {
+            retired.push(1 + self.below(6) as u32);
+        }
+        (now, retired)
+    }
+    fn evolve(&mut self, s: &Shape, depth: u32) -> Shape {
+        if self.below(16) == 0 {
+            return self.shape(depth);
+        }
+        match s {
+            Shape::Option(x) => Shape::Option(Box::new(self.evolve(x, depth + 1))),
+            Shape::Seq(x, c) => Shape::Seq(Box::new(self.evolve(x, depth + 1)), *c),
+            Shape::Array(x, n) => {
+                let n = if self.below(8) == 0 { n + 1 } else { *n };
+                Shape::Array(Box::new(self.evolve(x, depth + 1)), n)
+            }
+            Shape::Record(r) => {
+                let (fields, retired) = self.evolve_fields(&r.fields, depth);
+                let id = if self.below(16) == 0 { r.id + 1 } else { r.id };
+                Shape::Record(Record { id, name: "", fields, retired: Retired(retired) })
+            }
+            Shape::Enum(e) => {
+                let mut variants = Vec::new();
+                for v in &e.variants {
+                    if self.below(10) == 0 {
+                        continue;
+                    }
+                    let (fields, retired) = self.evolve_fields(&v.fields, depth);
+                    variants.push(Variant {
+                        tag: v.tag,
+                        name: "",
+                        fields,
+                        retired: Retired(retired),
+                        planned: Planned(self.below(3) != 0),
+                    });
+                }
+                if self.below(6) == 0 && !variants.iter().any(|v| v.tag == 7) {
+                    variants.push(Variant {
+                        tag: 7,
+                        name: "",
+                        fields: vec![],
+                        retired: Retired::default(),
+                        planned: Planned(true),
+                    });
+                }
+                Shape::Enum(Enum { id: e.id, name: "", variants })
+            }
+            other => other.clone(),
+        }
+    }
+}
+
+// The overlay's node layout: eight words per node in preorder, a variant
+// node before its fields. Retired tags are keyed by their current node.
+fn retired_pairs(s: &Shape, out: &mut Vec<(u64, u32)>, next: &mut u64) {
+    let at = 8 * *next;
+    *next += 1;
+    match s {
+        Shape::Option(x) | Shape::Seq(x, _) | Shape::Array(x, _) => retired_pairs(x, out, next),
+        Shape::Record(r) => {
+            out.extend(r.retired.0.iter().map(|&t| (at, t)));
+            for f in &r.fields {
+                retired_pairs(&f.shape, out, next);
+            }
+        }
+        Shape::Enum(e) => {
+            for v in &e.variants {
+                let at = 8 * *next;
+                *next += 1;
+                out.extend(v.retired.0.iter().map(|&t| (at, t)));
+                for f in &v.fields {
+                    retired_pairs(&f.shape, out, next);
+                }
+            }
+        }
+        _ => {}
+    }
+}
+
+fn planned_flags(s: &Shape, out: &mut Vec<u8>) {
+    match s {
+        Shape::Option(x) | Shape::Seq(x, _) | Shape::Array(x, _) => planned_flags(x, out),
+        Shape::Record(r) => {
+            for f in &r.fields {
+                planned_flags(&f.shape, out);
+            }
+        }
+        Shape::Enum(e) => {
+            for v in &e.variants {
+                out.push(v.planned.0 as u8);
+                for f in &v.fields {
+                    planned_flags(&f.shape, out);
+                }
+            }
+        }
+        _ => {}
+    }
+}
+
+fn saved_plans(s: &Shape, wire: &Wire, w: &mut Writer) {
+    let plan = |ty: u64, w: &mut Writer| {
+        w.u64(ty);
+        match Reader::evolving(&[], wire).saved_fields(ty) {
+            None => w.bool(false),
+            Some(fields) => {
+                w.bool(true);
+                w.u32(fields.len() as u32);
+                for f in fields.iter() {
+                    w.u32(f.tag);
+                    w.bool(f.skip.is_some());
+                }
+            }
+        }
+    };
+    match s {
+        Shape::Option(x) | Shape::Seq(x, _) | Shape::Array(x, _) => saved_plans(x, wire, w),
+        Shape::Record(r) => {
+            plan(r.id, w);
+            for f in &r.fields {
+                saved_plans(&f.shape, wire, w);
+            }
+        }
+        Shape::Enum(e) => {
+            for v in &e.variants {
+                plan(variant_id(e.id, v.tag), w);
+                for f in &v.fields {
+                    saved_plans(&f.shape, wire, w);
+                }
+            }
+        }
+        _ => {}
+    }
+}
+
+fn count_plans(s: &Shape) -> u32 {
+    match s {
+        Shape::Option(x) | Shape::Seq(x, _) | Shape::Array(x, _) => count_plans(x),
+        Shape::Record(r) => 1 + r.fields.iter().map(|f| count_plans(&f.shape)).sum::<u32>(),
+        Shape::Enum(e) => e
+            .variants
+            .iter()
+            .map(|v| 1 + v.fields.iter().map(|f| count_plans(&f.shape)).sum::<u32>())
+            .sum(),
+        _ => 0,
+    }
+}
+
+pub fn generated_evolution() {
+    let mut g = Gen(0x5eed_e701_7e00_0001);
+    let mut emitted = 0;
+    while emitted < 512 {
+        let mut old = g.shape(0);
+        if g.below(2) == 0 {
+            old = Shape::Record(Record {
+                id: 1,
+                name: "",
+                fields: g.fields(0),
+                retired: Retired::default(),
+            });
+        }
+        let now = g.evolve(&old, 0);
+        let (a, b) = (shape_bytes(&old), shape_bytes(&now));
+        if a.len() > 400 || b.len() > 400 {
+            continue;
+        }
+        let mut pairs = Vec::new();
+        retired_pairs(&now, &mut pairs, &mut 0);
+        let mut planned = Vec::new();
+        planned_flags(&now, &mut planned);
+        let mut wire = Wire::default();
+        let ty = g.below(3);
+        let result = old.evolved(&now, ty, &mut wire);
+        let mut w = Writer::new();
+        w.bytes(&a);
+        w.bytes(&b);
+        w.u64(ty);
+        w.u32(pairs.len() as u32);
+        for (owner, tag) in pairs {
+            w.u64(owner);
+            w.u32(tag);
+        }
+        w.bytes(&planned);
+        let ok = result.is_ok();
+        outcome(&mut w, result.err(), 0);
+        if ok {
+            w.u32(count_plans(&old));
+            saved_plans(&old, &wire, &mut w);
+        }
+        emit("evolution", w);
+        emitted += 1;
+    }
+}
+
+// Word, length-prefixed and string writes through both Sip widths, with
+// the stream held at every offset 0..8 before the word.
+pub fn sip_words() {
+    let noise = hash::noise(64);
+    for n in 0..64usize {
+        let lo = 0x2545f4914f6cdd1du64.wrapping_mul(n as u64 + 1);
+        let hi = lo.rotate_left(29) ^ n as u64;
+        let lead = &noise[..n % 9];
+        let body = &noise[n % 9..n % 9 + n % 17];
+        let mut wide = Sip::<2, 4>::keyed(lo, hi);
+        wide.raw(lead);
+        wide.u64(lo);
+        wide.bytes(body);
+        wide.u64(hi);
+        let mut narrow = Hasher::new();
+        narrow.raw(lead);
+        narrow.u64(hi);
+        narrow.str(std::str::from_utf8(&body.iter().map(|b| b & 0x7f).collect::<Vec<_>>()).unwrap());
+        narrow.u64(lo);
+        let mut w = Writer::new();
+        w.u64(lo);
+        w.u64(hi);
+        w.bytes(lead);
+        w.bytes(body);
+        w.u64(wide.finish());
+        w.u64(narrow.finish());
+        emit("sipword", w);
+    }
+}

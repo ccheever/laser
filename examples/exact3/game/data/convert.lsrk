@@ -54,7 +54,7 @@ fn gd_order(edit r: GDReader, old, now, retired: Slice[u64], p, q: u32) -> bool:
 		let tag=as_u32(old[a+3])
 		let b=gd_find_field(nodes: now, p: q, tag:)
 		if b==GD_NONE:
-			if not gd_retired(retired:, ty:, tag:): return gd_schema_error(edit r:, code: 3, ty:, tag:)
+			if not gd_retired(retired:, node: q, tag:): return gd_schema_error(edit r:, code: 3, ty:, tag:)
 		else:
 			if b<=prev: ordered=false
 			prev=b

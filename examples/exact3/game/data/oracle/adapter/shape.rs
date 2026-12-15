@@ -45,7 +45,7 @@ impl<'a> Nodes<'a> {
             }
             Shape::Record(r) => {
                 for t in &r.retired.0 {
-                    self.retired.extend([r.id, *t as u64]);
+                    self.retired.extend([p as u64, *t as u64]);
                 }
                 for f in &r.fields {
                     self.push(&f.shape, crate::codec::index(p), f.tag);
@@ -66,8 +66,7 @@ impl<'a> Nodes<'a> {
                     ]);
                     self.refs.push(None);
                     for t in &v.retired.0 {
-                        self.retired
-                            .extend([gd_ffi::gd_variant_id(e.id, v.tag).unwrap(), *t as u64]);
+                        self.retired.extend([a as u64, *t as u64]);
                     }
                     for f in &v.fields {
                         self.push(&f.shape, crate::codec::index(a), f.tag);

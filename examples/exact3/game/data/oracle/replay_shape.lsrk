@@ -48,3 +48,126 @@ fn gd_replay_evolve(v: Slice[u8]) -> bool:
 	if plan.written!=as_u32(y[m+28]): return false
 	if plan.code==0: plan.ty=0
 	return gd_outcome(r: plan, v: y, p: m)
+
+// Generated evolution. The replay follows the overlay: evolve, then plan
+// the records and variants that close before the stop, in Rust's order,
+// each kept in K's wire rows. Retired skips are interned by presence,
+// which is enough for these generated shapes. One loop per helper keeps
+// each function within the Lean cutpoint check.
+fn gd_evo_retired(y: Slice[u8], p, count: u32, edit retired: Slice[u64]) -> bool:
+	if retired.len<2*count or y.len<p or (y.len-p)/12<count: return false
+	for i in 0..<count:
+		retired[2*i]=y.read_u64_le(p+12*i)
+		retired[2*i+1]=as_u64(y.read_u32_le(p+12*i+8))
+	return true
+
+fn gd_evo_planned(flags: Slice[u8], edit now: Slice[u64]) -> bool:
+	let total=as_u32(now[4])/8
+	var k: u32=0
+	for i in 0..<total:
+		if now[8*i]==17:
+			if k>=flags.len: return false
+			now[8*i+7]=as_u64(flags[k])
+			k=k+1
+	return k==flags.len
+
+fn gd_evo_fields(entries: Slice[u32], size: u32, edit fields: Slice[u64]) -> bool:
+	if fields.len<2*size or entries.len<2*size: return false
+	for j in 0..<size:
+		fields[2*j]=as_u64(entries[2*j])
+		fields[2*j+1]=0
+		if entries[2*j+1]!=GD_NONE: fields[2*j+1]=1
+	return true
+
+fn gd_evo_plans(old, now: Slice[u64], mapping, order: Slice[u32], edit rows: Slice[u64]) -> GDReader:
+	var entries: FixedArray[u32, 256]=fixed_new()
+	var fields: FixedArray[u64, 256]=fixed_new()
+	var w=gd_reader()
+	for i in 0..<order.len:
+		let plan=gd_wire_plan(old:, now:, mapping:, p: order[i], edit entries: entries.as_mut_slice())
+		if plan.code!=0: return plan
+		if plan.written!=0:
+			let size=plan.reads
+			if not gd_evo_fields(entries: entries.as_slice(), size:, edit fields: fields.as_mut_slice()):
+				w.code=8
+				return w
+			let list=fields.as_slice()
+			let add=gd_wire_add(edit rows:, used: w.written, ty: plan.ty, fields: list.take(2*size))
+			if add.code!=0: return add
+			w.written=add.written
+	return w
+
+fn gd_evo_quiet(old, now: Slice[u64], mapping: Slice[u32]) -> bool:
+	var entries: FixedArray[u32, 256]=fixed_new()
+	let nodes=as_u32(old[4])/8
+	for i in 0..<nodes:
+		if old[8*i]==15 or old[8*i]==17: continue
+		let none=gd_wire_plan(old:, now:, mapping:, p: 8*i, edit entries: entries.as_mut_slice())
+		if none.code!=0 or none.written!=0: return false
+	return true
+
+fn gd_evo_row(saved: Slice[u64], at: u32, y: Slice[u8], p: u32) -> u32:
+	let size=y.read_u32_le(p)
+	if saved[at+1]!=as_u64(size): return GD_NONE
+	if (saved.len-at-2)/2<size or (y.len-p-4)/5<size: return GD_NONE
+	for j in 0..<size:
+		if saved[at+2+2*j]!=as_u64(y.read_u32_le(p+4+5*j)): return GD_NONE
+		if (saved[at+3+2*j]!=0)!=(y[p+8+5*j]==1): return GD_NONE
+	return p+4+5*size
+
+fn gd_evo_compare(old, saved: Slice[u64], y: Slice[u8], start: u32) -> bool:
+	let plans=y.read_u32_le(start)
+	var p=start+4
+	var seen: u32=0
+	let nodes=as_u32(old[4])/8
+	for i in 0..<nodes:
+		let q=8*i
+		if old[q]!=15 and old[q]!=17: continue
+		seen=seen+1
+		let id=gd_record_id(nodes: old, p: q)
+		if id!=y.read_u64_le(p): return false
+		let at=gd_saved(rows: saved, end: saved.len, ty: id)
+		if (at!=GD_NONE)!=(y[p+8]==1): return false
+		p=p+9
+		if at!=GD_NONE:
+			p=gd_evo_row(saved:, at:, y:, p:)
+			if p==GD_NONE: return false
+	return seen==plans and p==y.len
+
+fn gd_replay_evolution(v: Slice[u8]) -> bool:
+	let n=v.read_u32_le(0)
+	let x=v.tail(4)
+	let m=x.read_u32_le(n)
+	let y=x.tail(n+4)
+	var old: FixedArray[u64, 1024]=fixed_new()
+	var now: FixedArray[u64, 1024]=fixed_new()
+	let a=gd_shape_decode(src: x.take(n), edit nodes: old.as_mut_slice())
+	let b=gd_shape_decode(src: y.take(m), edit nodes: now.as_mut_slice())
+	if a.code!=0 or b.code!=0: return false
+	let ty=y.read_u64_le(m)
+	let count=y.read_u32_le(m+8)
+	var retired: FixedArray[u64, 64]=fixed_new()
+	if not gd_evo_retired(y:, p: m+12, count:, edit retired: retired.as_mut_slice()): return false
+	let at=m+12+12*count
+	let flags=y.read_u32_le(at)
+	let given=y.tail(at+4)
+	if not gd_evo_planned(flags: given.take(flags), edit now: now.as_mut_slice()): return false
+	let p=at+4+flags
+	var mapping: FixedArray[u32, 128]=fixed_new()
+	let lhs=old.as_slice()
+	let rhs=now.as_slice()
+	let pairs=retired.as_slice()
+	let r=gd_evolved(old: lhs, now: rhs, retired: pairs.take(2*count), edit mapping: mapping.as_mut_slice(), ty:)
+	var order: FixedArray[u32, 128]=fixed_new()
+	let closed=gd_plan_order(old: lhs, limit: r.reads, edit order: order.as_mut_slice())
+	if closed==GD_NONE: return false
+	let list=order.as_slice()
+	var rows: FixedArray[u64, 2048]=fixed_new()
+	var w=gd_evo_plans(old: lhs, now: rhs, mapping: mapping.as_slice(), order: list.take(closed), edit rows: rows.as_mut_slice())
+	let used=w.written
+	if w.code==0 and r.code!=0: w=r
+	if w.code==0 and not gd_evo_quiet(old: lhs, now: rhs, mapping: mapping.as_slice()): return false
+	if not gd_outcome(r: w, v: y, p:): return false
+	if w.code!=0: return p+28==y.len
+	let saved=rows.as_slice()
+	return gd_evo_compare(old: lhs, saved: saved.take(used), y:, start: p+28)

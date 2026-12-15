@@ -5,3 +5,18 @@ index.lsrk	248	width>=n	false	After the final merge all remaining passes copy th
 message.lsrk	27	id==12	true	All other known ids already returned. For an unknown id p and q remain GD_NONE. The extra gd_copy rejects the sentinel without a write and returns GD_NONE.
 slots.lsrk	74	at>defaults.len	false	The cursor starts at zero and advances by four only with four bytes left, then by n only if n fits the remainder. It never exceeds defaults.len.
 view.lsrk	115	>	>=	Only the two minimum positive normal magnitudes have exponent one and no fraction. Both shortest decimal candidates round upward (1.1754944e-38 and 2.2250738585072014e-308). Narrowing the lower margin cannot affect either choice or the independently written sign.
+migration.lsrk	174	false	true	gd_apply reads present only in phase 2. The header calls phase 0, which returns 1, 4 or 5 from step alone.
+codec.lsrk	177	r.code==0	true	gd_blob returns 0 on every refusal, so written is 0 either way.
+codec.lsrk	208	r.code==0	true	After a refused length n is 0. gd_take of zero bytes either succeeds without moving or refuses End at the same limit the length already reported.
+text.lsrk	79	pos==GD_NONE	false	Once pos is GD_NONE every later gd_copy refuses at>dst.len and every byte write refuses pos>=dst.len, so the call still returns GD_NONE.
+slots.lsrk	258	r.code!=0	false	In gd_decode stage 3 the seek reads offsets[saved/8], which stage 2 wrote for every saved field of this record before it could finish, so gd_seek never sees GD_NONE and cannot refuse.
+text.lsrk	35	n<0	true	The negative path passes (~bits)+1 and gd_digits negates it back, so base_digits receives the same bits with is_signed set. For n>=0 signed printing of those bits equals the unsigned path.
+text.lsrk	35	<	<=	For n=0 both paths print the bits 0 as a single digit 0.
+codec.lsrk	74	r.code!=0	false	After a refused length n is 0: the reader stays put, an empty span validates, and gd_blob returns 0 with the length's error kept.
+digest.lsrk	70	rounds==1	false	gd_single is gd_compress with one round inlined; for rounds 1 both compute the same state.
+digest.lsrk	91	held!=0	true	With nothing held the loop gathers the first eight bytes into the zero tail, the same word read_u64_le takes, or returns with the short input as the tail, as the final loop would.
+digest.lsrk	100	rounds==1	false	The one-round loop is gd_compress with one round inlined, as for line 70.
+digest.lsrk	102	at>=data.len	false	at never exceeds data.len and at==data.len leaves fewer than eight bytes, so the next test breaks.
+digest.lsrk	108	at>=data.len	false	As for line 102.
+digest.lsrk	108	>=	>	As for line 102.
+slots.lsrk	40	old[parent]>=15	true	Under an Option, Seq or Array parent gd_find_field with the child tag 0 returns target+8, the only child, so q, the owner and the outcome are unchanged.

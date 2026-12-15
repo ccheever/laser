@@ -124,17 +124,19 @@ s=body(s,'pub fn skip(&self, r:', '''let mut nodes=Nodes::new(self);
 s=body(s,'pub fn evolved(','''let old=Nodes::new(self);
     let now=Nodes::new(current);
     let mut mapping=vec![0;old.refs.len()];
-    crate::codec::status(gd_ffi::gd_evolved(&old.words,&now.words,&now.retired,&mut mapping,ty).unwrap())?;
+    let evolved=gd_ffi::gd_evolved(&old.words,&now.words,&now.retired,&mut mapping,ty).unwrap();
+    let mut order=vec![0;old.refs.len()];
+    let closed=gd_ffi::gd_plan_order(&old.words,evolved.reads,&mut order).unwrap();
     let mut entries=vec![0;2*old.refs.len()];
-    for i in 0..old.refs.len(){
-        let plan=gd_ffi::gd_wire_plan(&old.words,&now.words,&mapping,crate::codec::index(8*i),&mut entries).unwrap();
+    for &p in &order[..closed as usize]{
+        let plan=gd_ffi::gd_wire_plan(&old.words,&now.words,&mapping,p,&mut entries).unwrap();
         crate::codec::status(plan)?;
         if plan.written!=0 {
             let fields:Vec<_>=entries.chunks_exact(2).take(plan.reads as usize).map(|pair|WireField{tag:pair[0],skip:old.refs.get(pair[1] as usize).copied().flatten().cloned()}).collect();
             wire.record_fields(plan.ty,&fields)?;
         }
     }
-    Ok(())''')
+    crate::codec::status(evolved)''')
 s=s[:s.index('fn encode_fields(')]+s[s.index('fn label('):]
 s=s[:s.index('    fn within(')]+s[s.index('    /// Checks that a value saved'):]
 s=s[:s.index('    fn skip_many(')]+s[s.index('    /// The fewest bytes'):]

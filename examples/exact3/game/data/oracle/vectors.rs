@@ -248,6 +248,8 @@ fn main() {
     extras::chunks();
     extras::messages();
     extras::evolution();
+    extras::generated_evolution();
+    extras::sip_words();
     extras::lists();
     extras::boundaries();
     extras::plans();
