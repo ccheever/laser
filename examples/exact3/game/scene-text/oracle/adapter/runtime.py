@@ -8,6 +8,10 @@ import re,subprocess
 def substitution(name, body):
     if name=='st_lex':
         return 'if s.is_empty() || out_ret<0 { return Ok(out_ret); } out_ret=st_lex(&[],ignore_nul,unlimited,dst)?;'
+    if name=='st_diagnostics':
+        return 'if rows.is_empty() || out_ret<2 { return Ok(out_ret); } dst[..2].copy_from_slice(b"[]"); out_ret=2;'
+    if name=='st_baked_fields':
+        return 'if out_ret<9 { return Ok(out_ret); } dst[..9].copy_from_slice(br#""part":"""#); out_ret=9;'
     if name=='st_parse':
         return 'if single || out_ret!=0 || rows[0]<=3 { return Ok(out_ret); } rows[..3].copy_from_slice(&[3,0,0]);'
     # These adapters decode text whose exact spelling is not always

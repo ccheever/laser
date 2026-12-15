@@ -9,6 +9,7 @@ st_alone
 st_ambiguity
 st_args
 st_bake_charge
+st_baked_fields
 st_canonical
 st_canonical_path
 st_catalog
@@ -21,6 +22,7 @@ st_cycles
 st_decimal
 st_dev_select
 st_diagnostic
+st_diagnostics
 st_digest
 st_digits
 st_edit_next

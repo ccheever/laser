@@ -15,3 +15,6 @@ near.lsrk	120	< -> <=	Decimal padding starts after "one of " and ", and " and em
 bake.lsrk	103	>= -> >	An equal index fits u32 unchanged and the following child>=f.shape check returns the same status 2 before any lookup or write.
 resident.lsrk	76	< -> <=	With six bytes left, a control escape needs all six. The closing quote cannot fit. Both versions return -1 and the adapter discards the short buffer.
 lib.lsrk	4	< -> <=	base_padded emits at least one digit (including for zero), so a successful end offset is positive. A failure is negative.
+lex.lsrk	140	< -> <=	A scalar uses one to four bytes and base_encode_scalar returns the past offset or a negative error. It cannot return zero.
+lib.lsrk	3	upper false -> true	The decimal formatter has no letters. Only the hexadecimal form inspects the case flag.
+resident.lsrk	81	upper false -> true	The high nibble of a byte below 32 is 0 or 1, which has identical upper and lower hexadecimal forms.
