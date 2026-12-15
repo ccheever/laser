@@ -704,3 +704,11 @@ The final K time was 2.939 times shipping and 1.524 times matched Rust.
 The browser fixtures took 1.564 times shipping and 1.306 times matched.
 The K build passed correctness checks but has no demonstrated parity.
 Shipping Rust stays in place.
+
+### Shared positioning repeat
+
+[observed] The 131-file dependency snapshot calls block's K position
+code directly. On the [paired repeat](layout/research.md#shared-block-positioning)
+the phase workload took 3.044 times shipping Rust and 1.624 times
+matched Rust. Both original checksums and all 191,947 Wasm comparisons
+matched. The line control interval missed parity. Keep shipping Rust.

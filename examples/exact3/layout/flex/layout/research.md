@@ -97,8 +97,8 @@ No fragment reference is stored in a spare slot. Compare the same
 workloads again to include growth and recycling in the integrated cost.
 
 [observed] The repeat uses the same controls, 20 pairs and ordering.
-Raw measurements are in the [saved-column](oracle/layout-samples.csv),
-[edge](oracle/layout-edges.csv) and [driver](oracle/layout-drivers.csv)
+Raw measurements are in the [saved-column](oracle/before-block-samples.csv),
+[edge](oracle/before-block-edges.csv) and [driver](oracle/before-block-drivers.csv)
 tables. Both checksums and the object sizes were unchanged. The K
 executables were 444656 bytes for lines, 561504 for phases, 1016256
 for browser fixtures and 1032496 for edges.
@@ -123,3 +123,33 @@ budget credit, and queue growth separately in the integrated job.
 Try one borrowed span per contiguous phase, preserving each charge,
 cancellation point, retained generation and refusal. Repeat the same
 controls with a queue microbenchmark before attributing the gap.
+
+### Shared block positioning
+
+[observed] Replacing the private positioning service brings the
+following 20-pair repeat. [Previous](oracle/before-block-drivers.csv)
+and [current](oracle/layout-drivers.csv) samples use the same ordering
+and answers. The line and phase checksums remain unchanged. The
+respective shipping and K layout sizes are 920 and 952 bytes.
+The line record remains 112 bytes. K binaries for the line, phase
+and browser drivers are 444656, 561520 and 1032784 bytes.
+
+| Workload | Shipping / matched / K median ms | K / shipping | K / matched | Rust control / shipping | Shipping / matched / K peak bytes |
+|---|---|---|---|---|---|
+| browser_driver | 12.451 / 15.824 / 19.921 | 1.564 [1.502, 1.663] | 1.215 [1.160, 1.328] | 0.990 [0.868, 1.066] | 3751936 / 3801088 / 3874816 |
+| line_driver | 4.058 / 9.723 / 10.146 | 2.510 [2.413, 2.690] | 1.060 [1.025, 1.106] | 0.936 [0.903, 0.994] | 2949120 / 2998272 / 3031040 |
+| phase_driver | 3.733 / 6.909 / 11.349 | 3.044 [2.868, 3.187] | 1.624 [1.542, 1.681] | 0.989 [0.879, 1.064] | 3211264 / 3309568 / 3522560 |
+
+[observed] The line control interval misses one. Rerun it before
+drawing conclusions about small differences. The mixed phase driver
+still regresses. Keep the Rust implementation in service.
+
+[observed] The [resume](oracle/layout-samples.csv) repeat used 0.299,
+0.519 and 0.827 ms at the median for shipping, matched and K.
+K / shipping was 2.730 [2.574, 2.776], K / matched was 1.560
+[1.552, 1.599] and the control was 0.999 [0.994, 1.011]. The saved
+objects remain 128 and 120 bytes. The [edge](oracle/layout-edges.csv)
+example took 15.627 ms for shipping and 36.361 ms for K, a paired
+ratio of 2.344 [2.294, 2.401] against 1.008 [0.937, 1.049] for
+the duplicate control. Median peaks were 4,120,576 and 4,210,688
+bytes and binaries were 948,368 and 1,032,512 bytes respectively.
