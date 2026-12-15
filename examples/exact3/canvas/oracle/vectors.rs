@@ -244,6 +244,10 @@ fn seam() {
         ));
     }
     for s in [
+        "\x0c{}",
+        "{\"frame\"\x0c:true}",
+        "{\"frame\":\x0ctrue}",
+        "{\"frame\":\x0btrue}",
         "{}junk",
         r#"{"error":"\éabc"}"#,
         r#"{"error":"\é"}"#,

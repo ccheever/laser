@@ -164,7 +164,8 @@ pub fn cs_ex_occurrence(prior, count, start, end: u32, edit range: Slice[u32]) -
   return count+1
 
 @export_abi
-pub fn cs_ex_suffix(tokens: Slice[u32], text: Slice[u8], pos: u32, bits: u64, line, col, end_col: u32, edit dst: Slice[u8]) -> u32:
+pub fn cs_ex_suffix(tokens: Slice[u32], text: Slice[u8], pos: u32, number: bool, bits: u64, line, col, end_col: u32, edit dst: Slice[u8]) -> u32:
+  if not number: return 0
   if pos>=tokens.len/11: return CS_NONE
   var p=cs_p_init(tokens.len/11)
   p.pos=pos

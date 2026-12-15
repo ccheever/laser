@@ -83,7 +83,7 @@ fn la_txn_receive(edit counts: LaRevalidationResult, edit receipts: Slice[u64], 
 	counts.receipts=span
 	return true
 
-// A boundary owns at most six retained answers. An effect consumes only
+// The caller lends one slot per retained answer. An effect consumes only
 // the prefix whose installation or release has been acknowledged.
 const LA_TXN_ASK: u32=1
 const LA_TXN_DIFF: u32=2
@@ -110,7 +110,7 @@ record LaTxnBoundary:
 
 fn la_layout_job_txn_revalidate_roots(key: LaNodeKey, root: bool, questions: u32, inside: bool) -> LaTxnBoundary:
 	var action=LA_TXN_ASK
-	if questions==0 or questions>6 or (root and questions!=1): action=LA_TXN_ESCALATE
+	if questions==0 or (root and questions!=1): action=LA_TXN_ESCALATE
 	return LaTxnBoundary(key:, root:, questions:, answered: 0, action:, after: 0, layout: false, old: 0, fresh: 0, serial: 0, inside:, keep: false, isolated: false, refusal: 0)
 
 fn la_txn_cancel_boundary(edit q: LaTxnBoundary, after: u32, refusal: u32) -> void:
@@ -128,7 +128,7 @@ fn la_txn_release_answer(edit q: LaTxnBoundary) -> bool:
 // kind 0 layout, 1 measure, 2 intrinsic. The jobs service transfers a
 // hold for each box answer. Observe compares the parent-visible summary.
 fn la_txn_answer(edit q: LaTxnBoundary, edit answers: Slice[u64], edit counts: LaRevalidationResult, kind,old,fresh,hold: u32, serial: u64, equal,has_children: bool, refusal: u32) -> bool:
-	if q.action!=LA_TXN_ASK or kind>2 or answers.len<q.questions: return false
+	if q.action!=LA_TXN_ASK or kind>2 or q.answered>=q.questions or answers.len<q.questions: return false
 	if refusal!=0:
 		let _=la_txn_cancel_boundary(edit q:, after: LA_TXN_REFUSE, refusal:)
 		return true

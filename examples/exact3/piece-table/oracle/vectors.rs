@@ -317,4 +317,62 @@ fn edges() {
     for depth in [79,80,81,85,100] {
         let _=validate(&format!("[[piece]]\npath='x'\nceiling=3\nmeta = {}0{}", "[".repeat(depth),"]".repeat(depth)));
     }
+
+    audit_three();
+}
+
+fn audit_three() {
+    let before = "[[piece]]\npath = \"a\"\nceiling = 1\n";
+    let after = "[[piece]]\npath = \"a\"\nceiling = 2\n";
+    for (n, token) in ["99999999999999999999", "0x", "0o", "0b"].iter().enumerate() {
+        let bad = format!("z = {token}\n[[piece]]\npath = \"first\"\nceiling = {token}\n");
+        let _ = validate(&bad);
+        if n <= 1 {
+            let _ = ceilings(&bad);
+            let _ = transition("", &bad);
+            for retired in ["", "absent\0"] {
+                let answer = if retired.is_empty() {
+                    rust::revision_transition("", &bad, "")
+                } else {
+                    rust::revision_transition_retiring("", &bad, "", &["absent"].into_iter().collect())
+                };
+                emit(4, "", &bad, "", retired, "", answer.map(|_| String::new()));
+            }
+        }
+    }
+    for reason in ["\r", "\r\n", "\u{200a}", "\u{200b}", "\u{2009}", "\u{e}", "\u{8}", "\t", "\u{c}", "\rwhy", "why"] {
+        let message = format!("Ceiling-Reason:{reason}");
+        let answer = rust::revision_transition(before, after, &message).map(|r| {
+            let mut result = String::new();
+            for error in r.failures { result += &format!("{}\0", escape(&error)); }
+            result.push('\x01');
+            for (path, limit) in r.checked_ceilings { result += &format!("{}\0{limit}\0", escape(&path)); }
+            result.push('\x01');
+            result
+        });
+        emit(4,before,after,&message,"","",answer);
+        let escaped = reason.replace('\r',"\\r").replace('\n',"\\n").replace('\u{e}',"\\u000E").replace('\u{8}',"\\b").replace('\u{c}',"\\f");
+        let _=validate(&format!("{before}grow = [[1, \"{escaped}\"]]\n"));
+    }
+    for dir in ["test", "tests", "testsx", "testss"] {
+        is_counted(&format!("{dir}/lib.rs"));
+    }
+    for close in ["#", "##", "###"] {
+        source_lines("x.rs", &format!("r##\"text\"{close}\n// comment\n"));
+    }
+    for value in ["0xG","0b2","0o8","0x1G","","1.0.0","'unfinished","\"unfinished","01","0.", "truex","falsex","false","true","0.5","0xAB","0o7","0b1"] {
+        let _ = validate(&format!("[[piece]]\npath = 'a'\nceiling = {value}"));
+    }
+    for text in ["path = 'x'\npath = 'y'", "\"日\" = 99999999999999999999", "x = 1\r\nx = 2\r\n", "a = [", "a = [[", "a = [[1]", "[[piece]]\npath=' x '\nceiling = 0x"] {
+        let _ = validate(text);
+    }
+    for gap in [" ", "\n"] {
+        let _ = validate(&format!("x={}{gap}[", "[".repeat(80)));
+    }
+    for key in ["name", "path", "paths"] {
+        let _ = validate(&format!("[[piece]]\n{key}='first'\npath='second'\nceiling=01"));
+    }
+    for text in ["x=01", "x=falsee", "x=0xG", "x=[0b2", "x=[1,0o8", "x=[0b2]", "x=[1,0o8]", "x=[ 0xG", "x=[ 10", "x=[ 10]"] {
+        let _ = validate(text);
+    }
 }

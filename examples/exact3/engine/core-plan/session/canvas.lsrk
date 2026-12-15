@@ -1,0 +1,28 @@
+// The first request lends the surface name, drawer names, node type,
+// surface presence and argument count. Subsequent requests report
+// whether the last argument evaluated. Never publish a partial surface.
+fn cp_session_surface(text: Slice[u8], ends: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let count=msg[3]
+	let state=msg[4]
+	let reply=msg[5]
+	var next=msg[6]
+	if count>0xffffffff or state>1 or reply>2: return 8
+	if reply==0:
+		if next!=0 or msg[1]>255 or msg[2]>1: return 8
+		let status=cp_session_named(mounted: true, text:, ends:, edit msg:)
+		if status!=0: return status
+		let matched=msg[0]!=0xffffffff
+		msg[0]=0
+		if msg[1]!=10 or msg[2]==0 or not matched:
+			msg[1]=0
+			return 0
+	else:
+		if next>=count: return 8
+		msg[0]=0
+		if reply==2: return 0
+		next+=1
+	msg[0]=3
+	if next<count: msg[0]=1+state
+	msg[1]=next
+	return 0

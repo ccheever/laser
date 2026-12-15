@@ -3,7 +3,9 @@ from pathlib import Path
 
 def instrument(group,text,capture):
     if group=='format':
-        return text,capture
+        mark='assert!(v.tap_conforms(&plan, stations));'
+        assert text.count(mark)==1
+        text=text.replace(mark,mark+' capture::arity(&plan, stations);')
     # Keep the original assertion expressions and the same return types.
     if group=='query':
         assert text.count('empty.query_params.clear();')==1

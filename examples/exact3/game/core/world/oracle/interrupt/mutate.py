@@ -4,6 +4,10 @@ import os
 import subprocess
 
 edits = {
+    'unwind': ('panic unwound out of `tick`', 'panic unwound out of `edit`'),
+    'remedy': ('Checkpoint::open', 'Checkpoint::load'),
+    'enough': ('dst.len<message.len', 'dst.len<=message.len'),
+    'clean': ('if not result.poison: return 0', 'if false: return 0'),
     'select': ('seen==ordinal', 'seen==ordinal+1'),
     'slot': ('page+run.first+i==watch.index', 'page+run.first+i==watch.index+1'),
     'before': ('watch.before=rows[p+3]', 'watch.before=value'),

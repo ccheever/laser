@@ -88,6 +88,7 @@ fn web_regions_select(src: Slice[u8], flags: u32, compact: bool, edit dst: Slice
 				i+=width
 				continue
 			if mask!=0:
+				if (tag>>32)==0 or depth>=30: return -3
 				depth+=1
 				enabled=enabled<<1
 				if (flags&mask)!=0: enabled=enabled|1

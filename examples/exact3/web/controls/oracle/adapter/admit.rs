@@ -33,6 +33,12 @@ fn classify(plan: &Plan) -> Admission {
 
 fn decision_for(rule: u32, awaited: bool) -> Decision {
     let code = rule + 17 * u32::from(ABSENT);
+    let decision = decode_decision(code);
+    assert_eq!(decision.awaited.is_some(), awaited);
+    decision
+}
+
+fn decode_decision(code: u32) -> Decision {
     let field = |index| super::written(|d| k::web_control_decision(code, index, d));
     let intern = |s: String| {
         CONTROL_STRINGS
@@ -45,7 +51,7 @@ fn decision_for(rule: u32, awaited: bool) -> Decision {
     };
     let clause = field(2);
     let waiting = field(1);
-    assert_eq!(!waiting.is_empty(), awaited);
+
     Decision {
         class: intern(field(0)),
         clause: (!clause.is_empty()).then(|| intern(clause)),

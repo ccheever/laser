@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+scheme.lsrk	8	1	base_validate(first)!=as_u64(first.len) or base_validate(next)!=as_u64(next.len)	false	refused	1	if base_validate(first)!=as_u64(first.len) or base_validate(next)!=as_u64(next.len): return -2
+scheme.lsrk	8	1	base_validate(first)!=as_u64(first.len) or base_validate(next)!=as_u64(next.len)	true	refused	1	if base_validate(first)!=as_u64(first.len) or base_validate(next)!=as_u64(next.len): return -2
+scheme.lsrk	8	1	!=	==	refused	1	if base_validate(first)!=as_u64(first.len) or base_validate(next)!=as_u64(next.len): return -2
+scheme.lsrk	9	1	or	and	refused	1	if first.len==0 or next.len==0 or first[0]!=47 or next[0]!=47: return 0
+scheme.lsrk	9	1	!=	==	refused	1	if first.len==0 or next.len==0 or first[0]!=47 or next[0]!=47: return 0
+scheme.lsrk	9	1	first.len==0 or next.len==0 or first[0]!=47 or next[0]!=47	false	refused	1	if first.len==0 or next.len==0 or first[0]!=47 or next[0]!=47: return 0
+scheme.lsrk	9	1	or	and	refused	1	if first.len==0 or next.len==0 or first[0]!=47 or next[0]!=47: return 0
+scheme.lsrk	12	1	<	<=	refused	1	while i<first.len:
+scheme.lsrk	12	1	i<first.len	false	refused	1	while i<first.len:
+scheme.lsrk	13	1	or	and	refused	1	if first[i]==47 or first[i]==58: break
+scheme.lsrk	13	1	==	!=	refused	1	if first[i]==47 or first[i]==58: break
+scheme.lsrk	13	1	==	!=	refused	1	if first[i]==47 or first[i]==58: break
+scheme.lsrk	14	1	and	or	refused	1	while i<first.len and first[i]!=47:
+scheme.lsrk	15	1	!=	==	refused	1	if i>=next.len or first[i]!=next[i]: return as_i64(shared)
+scheme.lsrk	15	1	i>=next.len or first[i]!=next[i]	true	refused	1	if i>=next.len or first[i]!=next[i]: return as_i64(shared)
+scheme.lsrk	17	1	and	or	refused	1	if i<next.len and next[i]!=47: break
+scheme.lsrk	17	1	!=	==	refused	1	if i<next.len and next[i]!=47: break
+scheme.lsrk	17	1	i<next.len and next[i]!=47	false	refused	1	if i<next.len and next[i]!=47: break
+scheme.lsrk	19	1	==	!=	refused	1	if i==first.len or i==next.len: break
+scheme.lsrk	19	1	==	!=	refused	1	if i==first.len or i==next.len: break
+scheme.lsrk	19	1	i==first.len or i==next.len	true	refused	1	if i==first.len or i==next.len: break
+scheme.lsrk	19	1	i==first.len or i==next.len	false	SURVIVED	1	if i==first.len or i==next.len: break
+scheme.lsrk	32	1	present==0	false	refused	1	if present==0: return 0
+scheme.lsrk	32	1	present==0	true	refused	1	if present==0: return 0
+scheme.lsrk	33	1	!=	==	refused	1	if base_validate(escaped)!=as_u64(escaped.len): return -2
+scheme.lsrk	33	1	base_validate(escaped)!=as_u64(escaped.len)	false	refused	1	if base_validate(escaped)!=as_u64(escaped.len): return -2
+scheme.lsrk	43	1	step>3	true	refused	1	if step>3: return -3
+scheme.lsrk	44	1	enabled==0	true	refused	1	if enabled==0: return 0
+scheme.lsrk	44	1	==	!=	refused	1	if enabled==0: return 0
+scheme.lsrk	46	1	step==0 and cold!=0	false	refused	1	if step==0 and cold!=0:
+scheme.lsrk	46	1	!=	==	refused	1	if step==0 and cold!=0:
+scheme.lsrk	46	1	and	or	refused	2	if step==0 and cold!=0:
+scheme.lsrk	48	1	step==1	true	refused	1	if step==1:
+scheme.lsrk	48	1	==	!=	refused	1	if step==1:
+scheme.lsrk	50	1	==	!=	refused	1	if step==2:
+scheme.lsrk	52	1	step==3	false	refused	1	if step==3:
+scheme.lsrk	52	1	==	!=	refused	1	if step==3:
+scheme.lsrk	59	1	!=	==	refused	1	if base_validate(template)!=as_u64(template.len): return -2
+scheme.lsrk	59	1	base_validate(template)!=as_u64(template.len)	true	refused	1	if base_validate(template)!=as_u64(template.len): return -2
+scheme.lsrk	64	1	present==0	true	refused	1	if present==0:

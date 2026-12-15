@@ -33,5 +33,8 @@
     "./through",
     "./k_private/probe",
     "./k_private/probe frame"
-  ]
+  ],
+  "neutral": {
+    "tr_report": "The Rust report callback is empty and has no observable result."
+  }
 }

@@ -17,14 +17,19 @@ def install(work,rust,run):
     web=tree/'web'
     run('rustc','--edition=2021','-O','--crate-type=rlib','--crate-name','web_data_adapter',
         '-L','native='+str(work),'-l','static=webdata',work/'webdata.rs','-o',work/'libweb_data_adapter.rlib')
-    p=web/'build.rs'
-    p.write_text(p.read_text().replace('fn main() {','''fn main() {
+    # Give the adapter build script its own Cargo identity. A stock build
+    # can otherwise reuse the same cached link directives in a shared target.
+    p=web/'Cargo.toml'
+    p.write_text(p.read_text().replace('[package]', '[package]\nbuild = "adapter_build.rs"',1))
+    p=web/'adapter_build.rs'
+    p.write_text((web/'build.rs').read_text().replace('fn main() {','''fn main() {
     println!("cargo:rustc-link-search={}",env!("WEB_LIB_DIR"));
     println!("cargo:rerun-if-changed={}/libweb_data_adapter.rlib",env!("WEB_LIB_DIR"));'''))
     p=web/'src/lib.rs'
     p.write_text(p.read_text().replace('mod app_data;', 'extern crate web_data_adapter;\nmod app_data;'))
     p=web/'src/app_data.rs'
     s=p.read_text().replace('use exact_data_seam', 'use crate::web_data_adapter::ffi as k;\nuse exact_data_seam')
+    s=s.replace('crate::list_maximum::without_carrier','without_carrier')+'\n'+part('limits')
     s=s.replace('crate::baked_arms::mark(', 'mark(')+'\n'+part('guards')
     s=replace(s,'impl Count {','pub(crate) fn specialize',part('count'))
     s=replace(s,'    !exact_plan::host_owned_source','fn reads_page','''    k::web_data_app_source(name.as_bytes(),plan.fetch_named(name).is_some(),plan.module_named(name).is_some()).unwrap()

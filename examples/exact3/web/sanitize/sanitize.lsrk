@@ -1,4 +1,4 @@
-from "text.lsrk" import base_validate, base_scalar, base_whitespace, base_control, base_find
+from "text.lsrk" import base_validate, base_scalar, base_whitespace, base_control, base_find, base_compare
 from "types.lsrk" import WebDynamicSanitizeRefusal
 from "ascii.lsrk" import base_ascii_eq, base_ascii_byte
 from "number.lsrk" import base_digits
@@ -183,7 +183,7 @@ fn web_sanitize_member(table, name: Slice[u8], fold: bool) -> bool:
 		let token=table.tail(start).take(i-start)
 		if fold:
 			if base_ascii_eq(a: token, b: name): return true
-		else if token.len==name.len and token.eq_at(0,name): return true
+		else if base_compare(a: token, b: name)==0: return true
 		start=i+1
 	return false
 
