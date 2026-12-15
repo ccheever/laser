@@ -17,7 +17,7 @@ gpu/painter/src/resources.rs,804,src,complete,2,resources.lsrk bindings.lsrk dri
 gpu/painter/src/shaders.rs,69,src,complete,2,shaders.lsrk wgsl vendor/device/schema.lsrk,All four shader byte strings and vertex layout
 gpu/painter/src/stroke.rs,127,src,complete,2,types.lsrk path.lsrk stroke.lsrk,Stroke expansion includes open and closed contours and allowance failure
 gpu/painter/tests/coverage_oracle.rs,158,test,replayed,2,oracle/geometry.rs,All six fixtures harvested. Unchanged tests also ran on adapter
-gpu/painter/tests/glyph_and_blur.rs,1458,test,untouched,0,,Six GPU cases stop at adapter discovery. Harvested lists for frame comparison without GPU
+gpu/painter/tests/glyph_and_blur.rs,1458,test,untouched,0,,Two tests pass. Six fail at WgpuDevice::new_native_comparison. MetalDevice::new requires macOS. Frame inputs replay separately
 gpu/painter/tests/memory_and_seeds.rs,630,test,untouched,0,,Five portable tests pass. Metal memory and pixel cases unavailable
 gpu/painter/tests/steps.rs,50,test,replayed,2,oracle/lists.rs oracle/engine_replay.lsrk,All three cases on adapter plus both drive traces
 gpu/painter/tests/support/area.rs,159,test,replayed,2,raster.lsrk oracle/geometry.rs,Fixture shapes used by coverage oracle and winding controls
