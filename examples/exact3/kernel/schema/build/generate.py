@@ -17,7 +17,7 @@ def library(name,modules):
     subprocess.run([laser,'test',path,'--target=native64'],check=True)
     with (S/(name+'.log')).open('w') as log:
         subprocess.run([laser,'build',path,'--release','--lean','--target=native64','--emit-abi',folder],stdout=log,check=True)
-    subprocess.run(['clang','-ffp-contract=off','-std=c11','-O3','-shared',folder/(name+'.c'),'-o',folder/'gen.dylib'],check=True)
+    subprocess.run(['clang','-ffp-contract=off','-std=c11','-O3','-fPIC','-shared',folder/(name+'.c'),'-o',folder/'gen.dylib'],check=True)
     return c.CDLL(str(folder/'gen.dylib'))
 def run(fn,*args,ret=c.c_uint32):
     result=ret()
