@@ -14,8 +14,9 @@ import tempfile
 import assembly
 import schema
 import diagnostic_check
+import literal_check
 
-EXTRA = diagnostic_check.MODULES
+EXTRA = diagnostic_check.MODULES + literal_check.MODULES
 
 root = Path.cwd()
 rust = Path(os.environ.get("RUST_TREE", ".")).resolve()
@@ -88,7 +89,7 @@ def step(name):
     return stage
 
 def stage_sources():
-    for p in [Path("shared.lsrk"),Path("vendor/base/text.lsrk"),*sorted(Path("lead").glob("*.lsrk"))]:
+    for p in [Path("shared.lsrk"),*sorted(Path("vendor/base").glob("*.lsrk")),*sorted(Path("lead").glob("*.lsrk"))]:
         shutil.copy(p,work/p.name)
     (work/"abi").mkdir()
 
@@ -170,6 +171,7 @@ def check():
     for name in ["lead/frame.lsrk","lead/frames.lsrk","oracle/frame.tsv"]:
         report["hashes"][name] = sha(Path(name))
     diagnostic_check.check(ctx)
+    literal_check.check(ctx)
     from integrate import integrate
     integration = step("rung3")
     integration["bypassed"]=["src/url.rs","src/frame.rs","src/frames.rs"]+[f"src/{m}.rs" for m in EXTRA]
@@ -213,6 +215,7 @@ def bench():
     print(run("./bench","frame"),end="")
 
     diagnostic_check.bench(sys.modules[__name__])
+    literal_check.bench(sys.modules[__name__])
     integrated_bench()
 
 def integrated_bench():
