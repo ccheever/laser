@@ -61,6 +61,12 @@ and direct K function parameters. It does not supply a checked generation,
 lexical occurrence mapping or the type inference producer. The remaining
 entry requirements and a runnable example are in BLOCKERS.md.
 
+After the audit fixes, cl_expr_callback_scope took over layout, local
+reservations, Map and Filter selection and sortBy instructions around a
+typed arrow. The checked body still runs through the partial Rust visitor.
+The twelve layout vectors, callback limit tests and live nested plans
+exercise this boundary. Both bypass sets now require the new entry.
+
 ## Reproduction
 
 Run `./check.sh` with the pinned tools, Rust tree and scratch directories

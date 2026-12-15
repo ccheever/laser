@@ -12,6 +12,7 @@ cl_expr_branch
 cl_expr_budget
 cl_expr_call_kind
 cl_expr_call_result
+cl_expr_callback_scope
 cl_expr_checked_target
 cl_expr_code
 cl_expr_coerce_id

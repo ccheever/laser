@@ -33,6 +33,7 @@ fn main() {
     functions();
     statements();
     private_assembly();
+    callback_layouts();
     statuses();
     pictures();
     static_cases();
@@ -468,5 +469,29 @@ fn templates(){
         assert_eq!(code.len(),6,"{expr} {code:?}");
         let id=exact_plan::StrId(u32::from_le_bytes(code[1..5].try_into().unwrap()));
         println!("template\t{}\t{}\t{}",csv(&rows),hex(&text),hex(plan.str(id).as_bytes()));
+    }
+}
+
+// Reference byte fragments on both sides of a callback body. The surrounding
+// Plan assembler owns the branch target because it knows the final PC.
+fn callback_layouts() {
+    use exact_plan::{asm::Asm, Opcode, Stdlib};
+    for (tag,op,direction,extra) in [(30,Opcode::Map,0,0u16),(31,Opcode::Filter,0,0),
+                                    (43,Opcode::Map,0,1),(43,Opcode::Map,1,1)] {
+        for (base,argc) in [(0u16,0),(7,1),(65533-extra,2)] {
+            let mut prefix=Asm::new();
+            let mut suffix=Asm::new();
+            if tag==43 {
+                prefix.bind_local().load_local(base).load_local(base);
+                suffix.bool(direction!=0).call(Stdlib::SortBy).drop_local();
+            }
+            let mut before=prefix.finish();
+            let mut after=suffix.finish();
+            assert_eq!(before.pop(),Some(Opcode::Return as u8));
+            assert_eq!(after.pop(),Some(Opcode::Return as u8));
+            let split=before.len();
+            before.extend(after);
+            println!("callback\t{tag}\t{base}\t{argc}\t{direction}\t{}\t{}\t{}\t{split}\t0x{}",op as u8,base+extra,base+extra+2,hex(&before));
+        }
     }
 }

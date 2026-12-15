@@ -246,3 +246,24 @@ The combined inventory command at integration b6a8643bd failed with
 term done while its own ledger marked that path partial. The expression
 group owns neither file. The group checks the seven assigned physical
 counts and its own inventory separately.
+
+## Callbacks in the open visitor
+
+The Rust adapter used to emit Map, Filter and the entire sortBy wrapper
+while the K postorder visitor already had a callback assembler. The live
+visitor now reuses that assembler through cl_expr_callback_scope. The
+first step borrows the local cursor, frame and patch arenas. The patch
+offset identifies the opcode and splits the bytes before and after the
+typed child. The builder still supplies the absolute end label because
+the child can emit an arbitrary number of instructions.
+
+The reference reserves an optional list local before validating the
+arrow, then two locals even for a zero-parameter arrow. A failed second
+reservation retains the first. A failed nested body releases only this
+frame’s reservations. The result distinguishes each failure, preserves
+the local count and leaves any unpublished bytecode private. Checks
+cover the last successful counts, both reservation failures, invalid
+projections, short output, nested maps and a filter inside sortBy.
+The first K helper mixed a shift and comparison without parentheses
+and got LSR0010. Writing `(result>>32)!=1` made the intended comparison
+explicit. See BLOCKERS.md for the remaining generation dependency.

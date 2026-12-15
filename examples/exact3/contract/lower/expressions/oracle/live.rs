@@ -92,6 +92,9 @@ component Row
     let file=contract_syntax::parse(r#"fn inc(n: number) -> number = n + 1
 fn twice(n: number) -> number = inc(n) + inc(n)
 assert twice(4) === 10
+assert [3,1].map((x, i) => x + i) === [3,2]
+assert [1,2].map(x => [3,4].map((y,i) => x + y + i)) === [[4,6],[5,7]]
+assert sortBy([3,1].filter(x => x > 0), (x,i) => i, "desc") === [1,3]
 assert formatId(parseId<Item, number>(1)) === "1"
 assert first([2,3]) === some(2)
 assert (true ? parseId<Item, number>(1) : parseId<Item, string>("2")) === parseId<Item, string>("1")

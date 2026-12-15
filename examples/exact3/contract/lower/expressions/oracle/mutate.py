@@ -144,14 +144,17 @@ def extra(root,work,tests,parts,prefix,stem):
         words=['_template_','_unpack']
         required='test_cl_expressions_template_0'
     else:
-        assert stem in ('callbacks','expr')
+        assert stem in ('callbacks','expr','callback_scope')
         deps=[p for p in parts if (p.startswith('vendor/plan/') or
-              p in ('expr.lsrk','callbacks.lsrk','static_data.lsrk','tagged_enums.lsrk',
+              p in ('expr.lsrk','callbacks.lsrk','callback_scope.lsrk','static_data.lsrk','tagged_enums.lsrk',
                     'stmts.lsrk','commands.lsrk','shape_types.lsrk')) and p!=part]
         words=['_tree_', '_code_check','_unpack','_internal_scopes','_budget','_operands','_overrides',
                '_status_', '_guard_check','_guards_', '_typed_binary','_ternary_', '_callable',
                '_checked_scope', '_callback_', '_expr_']
         required='test_cl_expressions_tree_0'
+        if stem=='callback_scope':
+            words=['_callback_']
+            required='test_cl_expressions_callback_0'
     (directory/'head').write_text(prefix+'\n'.join((root/p).read_text().expandtabs(2) for p in deps)+'\n')
     tail=''.join(m.group() for m in re.finditer(r'(?ms)^(?:pub )?fn (\w+).*?(?=^(?:pub )?fn |\Z)',tests)
                  if any(w in m[1] for w in words))
