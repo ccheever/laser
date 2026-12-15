@@ -32,8 +32,11 @@ def harvest():
         flags.extend(['--extern',name+'='+str(deps[name])])
     env['CARGO_PKG_VERSION']='0.1.0'
     # Expose the private visitors to the harness within their original module.
+    shutil.copytree(tree/'contract/lower/cldr','cldr',dirs_exist_ok=True)
     shutil.copytree(tree/'contract/lower/src','ref',dirs_exist_ok=True)
     shutil.copy(src/'adapter/project.rs','ref/warnings/project.rs')
+    from programs import programs
+    Path('ref/warnings/programs.rs').write_text(json.dumps(programs(tree),ensure_ascii=False))
     shutil.copy(src/'vectors.rs','ref/warnings/vectors.rs')
     with open('ref/warnings.rs','a') as f:f.write('\nmod project; mod vectors; pub(crate) fn harvest(){vectors::run()}\n')
     with open('ref/lib.rs','a') as f:f.write('\nfn main(){let _=contract_lower::MAX_WARNINGS; warnings::harvest()}\n')

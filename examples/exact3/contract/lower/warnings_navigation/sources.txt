@@ -1,3 +1,10 @@
+vendor/num/records.lsrk
+vendor/num/decimal.lsrk
+vendor/num/lib.lsrk
+vendor/num/writer.lsrk
+vendor/num/utf8.lsrk
+vendor/num/digits.lsrk
+vendor/num/text.lsrk
 vendor/kernel/style/vendor/kernel/schema/types.lsrk
 vendor/kernel/style/vendor/kernel/schema/rom.lsrk
 vendor/kernel/style/vendor/kernel/schema/common.lsrk
@@ -9,4 +16,13 @@ vendor/kernel/style/vendor/kernel/schema/metrics.lsrk
 vendor/kernel/style/vendor/kernel/schema/bars.lsrk
 tree.lsrk
 tabs.lsrk
+vendor/contract/syntax/tree/spelling.lsrk
+navigation_back.lsrk
+nested_header.lsrk
+title.lsrk
+header_bar.lsrk
+vendor/contract/syntax/lex/debug_ranges.lsrk
+vendor/contract/syntax/lex/type_display.lsrk
+routeless_header.lsrk
+launch.lsrk
 entry.lsrk
