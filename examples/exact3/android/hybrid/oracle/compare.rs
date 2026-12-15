@@ -94,6 +94,7 @@ fn main() {
         check_utf16();
         check_edits();
         check_traits();
+        check_hints();
     }
 }
 
@@ -249,4 +250,92 @@ fn check_traits() {
         assert_eq!(rust(w), laser(w), "{i} {w}");
     }
     println!("traits {N} 0");
+}
+
+// A wide snapshot with gaps exercises successful and missing probes at
+// multiple depths. Keep the same table and destination across calls.
+fn check_hints() {
+    use exact_scene::{FieldHints, Item, Kind, Node, Producer, Tables};
+    let mut tables = Tables::default();
+    let mut seed = 0x1246_5000;
+    for i in 0..257 {
+        let node = 2 * i + 1;
+        tables.roots.push(node);
+        tables.items.push(Item {
+            node: Node {
+                node,
+                generation: 1,
+                kind: Kind::Box as u32,
+                width: 320.0,
+                height: 44.0,
+                ..Default::default()
+            },
+            children: Vec::new(),
+        });
+        let f = random(&mut seed);
+        let h = FieldHints {
+            node,
+            capitalization: f & 3,
+            keyboard: (f >> 2) & 7,
+            returnkey: (f >> 5) % 6,
+            content: (f >> 8) % 39,
+            correction_off: (f >> 14) & 1,
+            spelling_off: (f >> 15) & 1,
+            secure: (f >> 16) & 1,
+            coloured: (f >> 17) & 1,
+            light: random(&mut seed),
+            dark: random(&mut seed),
+            ..Default::default()
+        };
+        tables.sides.fields.insert(node.into(), (h, String::new()));
+    }
+    let mut producer = Producer::new(1, 1).unwrap();
+    producer.walked(tables).unwrap().unwrap();
+    let snapshot = producer.snapshot();
+    let mut rows = Vec::new();
+    for (h, _) in snapshot.rows::<FieldHints>().values() {
+        rows.extend([
+            h.node,
+            h.capitalization,
+            h.keyboard,
+            h.returnkey,
+            h.content,
+            h.correction_off,
+            h.spelling_off,
+            h.secure,
+            h.coloured,
+            h.light,
+            h.dark,
+        ]);
+    }
+    assert_eq!(rows.len(), 257 * 11);
+    let mut present = 0;
+    let mut want = Vec::with_capacity(9);
+    for i in 0..N {
+        let x = random(&mut seed);
+        let node = (x >> 12) % 520;
+        let dark = x & 256 != 0;
+        let drop = x & 0x70000 == 0;
+        let dynamic = (x & 512 != 0).then_some(random(&mut seed));
+        want.clear();
+        fields::encode_field_hints(&mut want, snapshot, node, dark, drop, dynamic);
+        let mut got = [90; 10];
+        let count = traits::ah_fields_encode_field_hints(
+            &rows,
+            node,
+            true,
+            dark,
+            drop,
+            dynamic.is_some(),
+            dynamic.unwrap_or_default(),
+            &mut got,
+        )
+        .unwrap();
+        assert_eq!(count as usize, want.len(), "{i} node {node}");
+        assert_eq!(&got[..want.len()], want.as_slice(), "{i} node {node}");
+        assert_eq!(got[want.len()], 90);
+        present += u32::from(want[0]);
+    }
+    assert!(present > 0 && present < N);
+    println!("hints {N} {present}");
 }

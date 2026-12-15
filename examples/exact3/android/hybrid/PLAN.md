@@ -23,7 +23,9 @@ invariants inside the writer. Use `Ah`, `ah_<module>_`, `AH_` prefixes
 and `test_ah_` in tests. See README for the public mapping.
 
 Build scalar/slice interfaces as sibling modules on native and wasm32.
-A standalone graph can share the records. For private helpers sharing
+The current compiler also accepts flat imported records as arguments.
+Use the scalar and slice boundary for the generated Rust ABI. For
+private helpers sharing
 sum values, nested state, edit loans to arenas or an owner body, join
 in scratch. Emit the shared declarations once, each unchanged vendor
 dependency once, then groups in manifest order, then tests. Remove
@@ -53,7 +55,7 @@ job with unknown charge. Preserve the first failure through cleanup.
 
 | Wave / directory | K contract | State, publication and retirement |
 |---|---|---|
-| 1 lead | ah_fields_pack_traits, unpack_traits, encode_field_hints, decode_utf16_strict and reconcile | The field owns live, dispatched, applied and optional held UTF-8, edit count and composition flags. Supersede or cancel a hold on new engine text. Publish when unblocked. Delta lends a field row and a byte destination. |
+| 1 lead | ah_fields_pack_traits, unpack_traits, encode_field_hints, decode_utf16_strict and reconcile | The field owns live, dispatched, applied and optional held UTF-8, edit count and composition flags. Supersede or cancel a hold on new engine text. Publish when unblocked. Delta lends the sorted field table and a byte destination. |
 | 1 effects | ah_http_encode_http_requests, decode_http_headers, launch_requests, ah_deadlines_next_deadline, wake_deadline, ah_clipboard_next, finish, ah_local_calls_complete_local_call | Session transport owns IDs, outstanding exchanges, starts and aborts. Loader pump drains in order. Retire on cancellation or completion. One clock and arm per session. Pause clears the arm, stale wake preserves it, early wake restores it. Clipboard and local call owners retire tickets on remount and reject duplicate completions. |
 | 1 text | ah_measure_measure_paragraph, ah_jni_measure_guarded_measure, ah_tier2_text_encode_glyph_lines_tail | The session owns clocked style cache, run bytes, shaper, environment revision and sent face cursor. Release entries at eviction, reset face cursor on whole recovery. Request metrics with AhMeasureRequest, receive AhMetrics. |
 | 1 motion | ah_gestures_step_pointer, advance, take_commits, take_haptics, encode_gesture_tail, ah_layout_motion_observe | One gesture runtime per handle owns height handles, styles, recognizers and reorder state. Drain cues once. Detach releases node state. Observe committed geometry before sampling motion. |

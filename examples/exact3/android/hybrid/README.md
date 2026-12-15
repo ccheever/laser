@@ -32,11 +32,11 @@ The mapped K functions decide how to service the calls.
 | fields | `SPELLING_OFF_BIT` | `AH_SPELLING_OFF_BIT` | Immutable |
 | fields | `SECURE_BIT` | `AH_SECURE_BIT` | Immutable |
 | fields | `PLACEHOLDER_COLOURED_BIT` | `AH_PLACEHOLDER_COLOURED_BIT` | Immutable |
-| fields | `DecodedFieldHints` | `AhDecodedFieldHints` | Field text and held revision |
-| fields | `pack_traits` | `ah_fields_pack_traits` | Field text and held revision |
-| fields | `unpack_traits` | `ah_fields_unpack_traits` | Field text and held revision |
-| fields | `encode_field_hints` | `ah_fields_encode_field_hints` | Field text and held revision |
-| fields | `decode_utf16_strict` | `ah_fields_decode_utf16_strict` | Field text and held revision |
+| fields | `DecodedFieldHints` | `AhDecodedFieldHints` | Caller-owned value |
+| fields | `pack_traits` | `ah_fields_pack_traits` | Scalar result |
+| fields | `unpack_traits` | `ah_fields_unpack_traits` | Caller-owned words |
+| fields | `encode_field_hints` | `ah_fields_encode_field_hints` | Snapshot loan and delta bytes |
+| fields | `decode_utf16_strict` | `ah_fields_decode_utf16_strict` | Caller-owned UTF-8 destination |
 | fields | `FieldReconcileState` | `AhFieldReconcileState` | Field text and held revision |
 | fields | `FieldReconcileState::on_user_type` | `ah_fields_reconcile (1)` | Field text and held revision |
 | fields | `FieldReconcileState::on_engine_text` | `ah_fields_reconcile (2)` | Field text and held revision |
@@ -350,11 +350,76 @@ The mapped K functions decide how to service the calls.
 | jni_window | `Java_exact_android_Native_takeWindowIntents` | `ah_jni_Native_takeWindowIntents` | Session requests and VM handles |
 | jni_window | `Java_exact_android_Native_setFoldGeometry` | `ah_jni_Native_setFoldGeometry` | Session requests and VM handles |
 
+## Lead implementation
+
+The lead ports `src/fields.rs`. The table above describes the intended
+interface of every group. The remaining 13 groups still have Rust
+implementations in the integration run. All 74 paths, including the 42
+test files, are in GROUPS.tsv. The lead check compares the assignments
+and its two coverage rows with the pinned tree.
+
+| Entry | Loans, results and failure |
+|---|---|
+| `ah_fields_pack_traits`, `ah_fields_unpack_traits` | Numeric arguments, four flags, a packed u32. Unpack fills nine words in AhDecodedFieldHints order or returns false without writing. |
+| `ah_fields_encode_field_hints` | Borrow sorted eleven-word projections of FieldHints. Each row carries node, capitalization, keyboard, returnkey, content, correction_off, spelling_off, secure, coloured, light and dark. The snapshot owns the table. K resolves node, scheme, override and presence. Append the indicated one or nine bytes to the frame. |
+| `ah_fields_decode_utf16_strict` | Borrow little-endian pairs. K validates, sizes and emits UTF-8. Publish the returned byte count. Invalid input has priority over short output. |
+| `ah_fields_reconcile` | The field owns eight u64 header words in AhFieldReconcileState order and four nonoverlapping UTF-8 stores. Begin with all zeros. The first four words are committed byte lengths. The IME sets the composing flag. K handles operations 1 through 4 in table order and returns the Rust boolean as 0 or 1. |
+
+The lender supplies physical capacity. K checks the committed ranges,
+reserves all affected prefixes, copies bytes and publishes lengths,
+presence and counters. A new held value replaces the previous prefix.
+Cancellation resets the held length and presence. No call retains a
+pointer. Return the stores to their lender on field destruction. Bytes
+beyond a committed length are unspecified. Results -1 (short storage),
+-2 (invalid input) and -3 (edit count overflow) preserve all previous
+bytes. On -1 grow the affected loans, retain their contents and retry
+the same input. Slice lengths must fit u32. Validation assumes the scene
+provider's unique sorted keys. Conversion to ARGB and row lookup are
+local K stand-ins documented in [research.md](research.md).
+
+The scratch adapter preserves Rust layouts, copies strings and snapshot
+rows over the generated ABI and materializes results as Rust values.
+K selects every state transition, including release and cancellation.
+The adapter forwards both Rust `const fn` trait functions at runtime.
+A caller needing compile-time evaluation would require separate support.
+Rust still owns the Android session, snapshot construction, the wire
+mirror and platform contracts. Four tests in `tests/fields_1246.rs`
+reach the K encoder. The unknown partial-node and host source checks
+never call it. The file stays at rung 0.
+
 ## Reproduction
 
 Run `./check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
 CARGO_TARGET_DIR, K_PIN, EXACT3_PIN and RUST_TREE in the environment.
-The harness builds in a temporary workspace under CARGO_TARGET_DIR.
-`./check.sh build` needs no Rust checkout. `./check.sh replay` uses
-the committed Rust vectors. Oracle files are scaffolding and receive no
-coverage credit.
+Use the pinned Rust toolchain and a populated offline Cargo cache. The
+check recreates its scratch package under CARGO_TARGET_DIR, verifies the
+Rust vectors and writes [evidence.json](evidence.json) on success.
+Run one mode at a time per target directory.
+
+| Command | Work |
+|---|---|
+| `./check.sh` | Assignment audit, Rust harvest and reference tests, Lean on two targets, three-arm replay, wasm32 execution, native stress comparison, Rust adapter, bypass seeds, directed K mutations and review of recorded mechanical trials. |
+| `./check.sh audit` | All of the above with fresh `kmutate` trials on every lead implementation. Two workers, one isolated copy per edit, 15 CPU seconds per child to stop nonterminating loops. |
+| `./check.sh build` | Native static library, bindings and wasm32 without a Rust tree. |
+| `./check.sh replay` | Three-arm replay of committed Rust vectors. Append traits, hints, utf16 or reconcile to isolate a module. |
+| `./check.sh bench` | One warmup and nine alternating pairs of a million packs. Columns are name, iterations, pair, Rust ns, K ns, Rust allocator bytes in each loop, checksum. |
+
+The oracle uses the Android image flags plus the Shop configuration in
+`build.sh`. Cargo examples link the original library. Only the adapter
+phase replaces the field bodies, retaining the original tests. Vector
+tags T, H, U and R denote traits, frames, UTF-16 and reconciliation.
+A dash encodes empty bytes, an exclamation mark absence or rejection.
+In the native comparison pairs the first number counts inputs. The
+second counts malformed streams for utf16, true transitions for
+reconcile, mismatches for traits and present records for hints. The twelve ignored Android and JVM tests retain their
+reference annotations. No Cargo package in this workspace depends on
+exact-android, so the field adapter alone cannot establish rung 3.
+
+### Scaffolding
+
+By physical lines the Rust oracle uses 371 for harvest and 341 for
+stress and timing. The test adapter uses 169 plus 13 for its build
+script. Replay tests use 226 K lines. The driver uses 452 Python,
+79 JavaScript and 12 shell lines. These counts exclude vectors, reports,
+generated bindings and the unchanged vendor files. None earn port
+credit. The four lead implementation files total 226 K lines.

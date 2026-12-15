@@ -1,4 +1,5 @@
 """Reproduce the hybrid lead differential outside either source tree."""
+import csv
 import json
 import os
 from pathlib import Path
@@ -8,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import integration
+import sweep
 import mutations
 
 ROOT = Path.cwd()
@@ -25,6 +27,32 @@ def run(cmd, cwd=WORK, **kw):
         print(p.stdout, file=sys.stderr)
         raise SystemExit(p.returncode)
     return p.stdout
+
+
+def assignments():
+    source = Path(os.environ["RUST_TREE"])
+    files = {str(p.relative_to(source)): len(p.read_text().splitlines())
+             for p in (source / "android/hybrid").rglob("*.rs")}
+    groups = {}
+    seen = set()
+    with (ROOT / "GROUPS.tsv").open() as fp:
+        for row in csv.DictReader(fp, delimiter="\t"):
+            needs = row["needs"]
+            assert needs == "-" or set(needs.split(",")) <= groups.keys()
+            names = row["paths"].split(",")
+            assert len(set(names)) == len(names) and not seen.intersection(names)
+            assert row["group"] not in groups
+            groups[row["group"]] = names
+            seen.update(names)
+    assert seen == files.keys()
+    with (ROOT / "coverage.csv").open() as fp:
+        rows = list(csv.DictReader(fp))
+    assert sorted(r["rust_path"] for r in rows) == sorted(groups["lead"])
+    for row in rows:
+        assert files[row["rust_path"]] == int(row["rust_lines"])
+        assert all((ROOT / path).is_file() for path in row["k_paths"].split())
+    return dict(groups=len(groups), files=len(seen), lines=sum(files.values()),
+                lead_files=len(rows), lead_lines=sum(int(r["rust_lines"]) for r in rows))
 
 
 def workspace():
@@ -169,7 +197,7 @@ def replay(vectors):
     out = run([LASER, "test", "replay.lsrk"])
     print(out)
     passed, total = map(int, re.search(r"(\d+)/(\d+) passed", out).groups())
-    assert total == passed > 0
+    assert total == passed > 0 and "Native -O3 == ASan/UBSan == Pilot" in out
     return dict(vectors=len(vectors.splitlines()), tests=passed, arms=3)
 
 
@@ -187,11 +215,14 @@ def main():
     if mode == "replay":
         replay(path.read_text())
         return
-    assert mode == "check"
+    if mode not in ("check", "audit"):
+        raise SystemExit("use check, audit, build, replay [module] or bench")
     if harvest() != path.read_text():
         raise SystemExit("Rust vectors changed. Inspect $WORK/actual.txt")
     evidence = dict(compiler=os.environ["K_PIN"], exact3=os.environ["EXACT3_PIN"],
                     rustc=run(["rustc", "--version"]).strip(), host=platform.platform())
+    evidence["assignment"] = assignments()
+    evidence["comparison_rustflags"] = "--cfg exact_native"
     evidence["rustflags"] = FLAGS
     evidence["package_cfg"] = "exact_native_views exact_local_calls"
     tree = WORK / "stock"
@@ -204,19 +235,27 @@ def main():
     evidence["reference"] = integration.suite(tree, stock, dict(os.environ, RUSTFLAGS=FLAGS,
         RUST_TEST_THREADS="2"), WORK / "reference.log")
     evidence["rung1"] = build()
-    evidence["differential"] = replay(path.read_text())
+    vectors = path.read_text()
+    evidence["differential"] = replay(vectors)
+    evidence["differential"]["cases"] = {
+        tag: sum(l.startswith(tag + " ") for l in vectors.splitlines()) for tag in "THUR"
+    }
     evidence["wasm_vectors"] = int(run(["node", str(ROOT / "oracle/wasm.js"), str(path)]))
     assert evidence["wasm_vectors"] == evidence["differential"]["vectors"]
     comparisons = compare(tree, "compare")
     print(comparisons,flush=True)
     evidence["native_comparisons"] = {name:[int(n),int(count)]
         for name,n,count in map(str.split, comparisons.splitlines())}
-    assert set(evidence["native_comparisons"]) == {"utf16","traits","reconcile"}
+    assert set(evidence["native_comparisons"]) == {"utf16","traits","reconcile","hints"}
     assert all(n>=1_000_000 for n,count in evidence["native_comparisons"].values())
     evidence["adapter"] = integration.integration(ROOT,WORK,FLAGS,FEATURES,LOG)
     LOG.append("$LASER test replay.lsrk for each fault in oracle/mutations.py")
     evidence["rung2"] = dict(refused=mutations.directed(WORK,LASER))
-    evidence["rung3"] = dict(established=False, reason="no downstream package in the Cargo workspace")
+    evidence["mechanical"] = dict(
+        source="kmutate" if mode == "audit" else "archived kmutate reports in oracle/",
+        reproduce="./check.sh audit", results=sweep.review(ROOT, WORK, mode == "audit"))
+    reason = "no downstream package in the Cargo workspace" if not evidence["workspace_dependents"] else "dependent tests pending"
+    evidence["rung3"] = dict(established=False, reason=reason)
     evidence["commands"] = LOG
     (ROOT / "evidence.json").write_text(json.dumps(evidence, indent=2) + "\n")
 

@@ -179,6 +179,18 @@ fn hint_cases() {
     let shop =
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../apps/shop/app.contract");
     plans.push(contract::compile_path(&shop).unwrap().encode());
+    // Force hits on both sides of the midpoint, including the last row.
+    let mut many = String::from(
+        "component App\n  state q = \"\"\n  action editQ(v: string)\n    q = v\n  view\n    column width=\"100%\" height=\"100%\"\n",
+    );
+    for i in 0..10 {
+        many.push_str(&format!(
+            "      input type=\"search\" value=q input=editQ placeholder=\"Query{i}\" aria-label=\"Query{i}\" testId=\"query{i}\"\n"
+        ));
+        if i == 6 || i == 9 {
+            plans.push(contract::compile(&many).unwrap().encode());
+        }
+    }
     for (i, plan) in plans.iter().enumerate() {
         let mut session =
             Session::boot(plan, 1, viewport, SafeAreaInsets::default(), FixedMeasure).unwrap();
@@ -189,6 +201,12 @@ fn hint_cases() {
         }
         let snap = session.snapshot();
         assert!(!snap.rows::<FieldHints>().is_empty());
+        if i == 4 {
+            assert_eq!(snap.rows::<FieldHints>().len(), 7);
+        }
+        if i == 5 {
+            assert_eq!(snap.rows::<FieldHints>().len(), 10);
+        }
         for &node in snap.rows::<FieldHints>().keys() {
             record_hints(snap, node as u32);
         }
@@ -201,14 +219,17 @@ fn hint_cases() {
             }
         } else if i == 1 {
             let node = mirror.by_test_id("amount").unwrap();
-            let mut tables = snap.tables();
-            let field = &mut tables.sides.fields.get_mut(&u64::from(node)).unwrap().0;
-            field.coloured = 1;
-            field.light = 0x12345678;
-            field.dark = 0x98765400;
-            let mut producer = Producer::new(1, 1).unwrap();
-            producer.walked(tables).unwrap().unwrap();
-            record_hints(producer.snapshot(), node);
+            // Zero is a valid explicit light colour. Vary alpha's low bit too.
+            for (light, dark) in [(0x12345678, 0x98765400), (0, 0xabcdef01)] {
+                let mut tables = snap.tables();
+                let field = &mut tables.sides.fields.get_mut(&u64::from(node)).unwrap().0;
+                field.coloured = 1;
+                field.light = light;
+                field.dark = dark;
+                let mut producer = Producer::new(1, 1).unwrap();
+                producer.walked(tables).unwrap().unwrap();
+                record_hints(producer.snapshot(), node);
+            }
         } else if i == 2 {
             let app = exact_android::window::AndroidApp::from_bytes(plan).unwrap();
             let mut second = Session::new_in_app(

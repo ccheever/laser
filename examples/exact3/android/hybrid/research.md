@@ -8,7 +8,8 @@ on each. The 87 vectors combine the unit case, walking bits, field
 boundaries and a deterministic generator. All three K execution modes
 agreed on the packed word and every unpacked field. A short destination
 retains a sentinel. No host work occurs during packing. The unpacker
-writes nine caller-owned words. Rust still owns the other field behavior at this first checkpoint.
+writes nine caller-owned words. At that checkpoint Rust still owned the other
+field operations.
 
 For the baseline use the same million argument tuples in both optimized
 packers, sum the output words and alternate execution order. Report raw
@@ -40,7 +41,11 @@ exercises the original sibling graph. See the lead blocker log.
 
 The ad hoc flags exact_native, exact_canvas_images and exact_dynamic_colours
 omitted prerequisite selections. Cargo reported
-`error[E0425]: cannot find type \`Entry\` in this scope` at scene/src/entry_index.rs:58
+
+```text
+error[E0425]: cannot find type `Entry` in this scope
+```
+at scene/src/entry_index.rs:58
 and `could not compile exact-scene (lib) due to 167 previous errors`.
 Use the complete android-hybrid-images unit selection. A separate direct
 rustc experiment gave E0463 for exact_android. Cargo examples resolve
@@ -78,7 +83,8 @@ The first UTF-16 sweep had 12 survivors among 100 edits. Some mistakes
 were masked by errors from the scalar emitter. Prefixing boundary scalars
 with ASCII exposes a partial write on a one-byte-short destination.
 A zero-sized output on malformed input checks error precedence. Repeated
-with these vectors, 102 of 108 edits failed. The remaining six are equivalent on valid loans and listed in mutation-survivors.tsv.
+with these vectors, 102 of 108 edits failed. The remaining six are
+equivalent on valid loans and listed in mutation-survivors.tsv.
 
 ## Selection and integration
 
@@ -98,7 +104,7 @@ lines 329–340. The scratch build script announces them for both the
 unmodified library and the adapter. The Rust source, plans and all tests
 remain identical between those selections except for replacing the field
 implementation in the adapter run. The reference then passed 41 library
-and six fields_1246 cases. The final corpus had 95 frame encodings, 99
+and six fields_1246 cases. The first integrated corpus had 95 frame encodings, 99
 UTF-16 streams, 87 trait pairs and 377 transitions. The native stress
 runner compares a million inputs in each of the latter three categories.
 Its memory counter measures Rust allocator traffic only.
@@ -110,5 +116,69 @@ cases ignored by the reference. Eight separate missing-call mutations
 in the scratch adapter each failed a real Rust assertion. All 17 directed
 K faults failed a named replay test. The first 60-edit hints sweep left
 three changes alive. The fixture plans had too few rows to force a
-successful search on the right of the midpoint. Extend the Rust inputs
-before accepting this evidence.
+successful search on the right of the midpoint. A seven-row fixture caught both
+wrong search decisions. A 124-edit repeat showed five survivors,
+including the previous equivalent edit. A ten-row fixture forces a
+bad stride to read beyond the final row. An explicit clear light colour
+and a dark word with odd alpha separate the colour flag from the
+payload and expose dropping the low bit. The first unbounded search
+mutation failed to terminate at m35. The driver now bounds each child
+to 15 seconds of CPU. Such a failure counts as refused in kmutate,
+which also counts compile failures. Directed seeds require a named
+failed test, and each adapter bypass must fail an actual Rust test.
+
+## Timing after integration
+
+[The joined library samples](oracle/bench-final.tsv) used the same
+inputs and order as the first pack comparison. The medians for nine
+pairs were 2.061 ms Rust and 7.000 ms K per million. Both loops again
+recorded zero Rust allocator bytes, and all checksums were 262143508704.
+The roughly 3.4-fold time ratio includes generated ABI overhead. Host
+load varied. The difference between sessions is too noisy to attribute
+to a code change. Keep shipping Rust. This measures neither the cost of
+transferring whole scene tables nor editor string allocation.
+
+## Dependencies and scope
+
+The compiler's shared declarations remove the need to concatenate
+types.lsrk. The graph imports two flat records. The unmodified base
+text file matches snapshots 005 and 006. The two unchanged scene files
+match the merged upstream revision. The field group uses no platform
+float operations. No OS request is needed for this group. See PLAN.md
+for the request, reply and cleanup sequence for writers that need one.
+The only native text access here is borrowed bytes. K cannot use the
+test adapter to satisfy a compile-time Rust call. Constant masks are
+copied from K and the two trait functions are forwarded at runtime.
+
+Cargo's inverse tree at depth one contains only exact-android.
+An Android emulator and SDK are outside this run, and the reference
+keeps twelve platform tests ignored. Two field integration cases
+never exercise a field operation. The hostless suite tests the adapter
+in a largely Rust session. It supplies no evidence about the other
+thirteen groups or a real downstream package.
+
+## Mechanical mutation results
+
+Each file was exercised with kmutate and the committed replay for that
+behavior. The four final reports contain 587 edits. The 579 refusals
+include compile checks, assertion failures and nontermination stopped
+by a per-process CPU cap. The tool reported no wall timeouts. Its
+nonzero exit on UTF-16 and hints reports eight survivors. The six UTF-16
+changes affect unreachable branches after preflight. The lookup changes
+alter the pivot and compare for equality after equality has returned.
+See [mutation-survivors.tsv](mutation-survivors.tsv) for each argument.
+
+| Source | Tried | Refused | Equivalent |
+|---|---:|---:|---:|
+| [Traits](oracle/traits.tsv) | 107 | 107 | 0 |
+| [UTF-16](oracle/utf16.tsv) | 108 | 102 | 6 |
+| [Frame projection](oracle/hints.tsv) | 124 | 122 | 2 |
+| [Reconciliation](oracle/reconcile.tsv) | 248 | 248 | 0 |
+
+Rerun the whole set with `./check.sh audit`. The usual `./check.sh`
+checks all four reports against current source lines and the exact
+survivor list, and seeds its own directed faults afresh. The archived
+runs used the same module inputs as the final corpus. The first traits
+run predated the other modules. The frame suite grew from 95 to 205
+vectors. UTF-16 and reconciliation each retained their own expanded
+inputs when the frame vectors changed.
