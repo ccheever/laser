@@ -42,7 +42,11 @@ native arm and Wasm, refused 30 targeted faults and rejected 244 of
 246 sampled faults with two reviewed equivalents. The adapter matched
 372 records, passed 41 worker cases and 248 other engine tests with
 six ignored. The stock and adapted contract builds both exited 101
-on E0063. The next group is fields.
+on E0063. The fields group passed 217 tests on each arm and Wasm,
+rejected 32 targeted changes and passed 41 worker tests, 89 library
+tests with four ignored and 159 separate integration tests with two
+ignored. Both contract builds returned 101 with the same E0063.
+The combined runner has advanced to native.
 
 The launch continuation at 31c804df5 passed 19 tests on each native
 arm and Wasm. Its 307 observations matched Rust, with 78 targeted
@@ -65,6 +69,16 @@ matched 1,000,000 canonical resolutions including 53,659 accepted and
 946,341 refused. The same run matched 1,000,000 byte admissions with
 329,201 invalid UTF-8 inputs. See oracle/url-comparison.json for the
 seed, counts and source identities.
+
+The older 100-input joined check exited 1 in palette with the same
+artifact conflict before reaching integration.
+
+```text
+error[E0460]: found possibly newer version of crate `exact_core` which `exact_core_engine` depends on
+```
+
+A direct integration retry verified the assembled K source hash against
+that archive and reproduced all 403 recorded engine observations.
 
 At 33edb4707 the native measurement fixture matched 634 observations
 through the adapted method with synthetic displayed-target, scene and

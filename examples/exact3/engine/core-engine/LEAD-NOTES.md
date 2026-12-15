@@ -246,3 +246,12 @@ The stock contract target gives the same error. Keep this failure
 visible until the source pin changes. No change to your adapter or
 tests is requested. Your other targets passed, including 41 worker
 tests, 248 engine tests and the replay of 372 adapter records.
+
+## fields at aa1a78cb3
+
+The combined runner repeated 217 tests per arm including Wasm across
+nine suites and rejected 32 targeted changes. The worker passed 41
+tests. The engine library passed 89 with four ignored. The separate
+integration targets passed 159 with two ignored. The stock contract
+build and adapted engine build returned 101 with E0063 at the external
+body.expr fixture. No change requested in fields.
