@@ -1,44 +1,44 @@
 file	line	class	was	became	result	seconds	source
-port.lsrk	6	1	decls.len==0	true	refused	3	if decls.len==0: return 0
+port.lsrk	6	1	decls.len==0	true	refused	2	if decls.len==0: return 0
 port.lsrk	6	1	==	!=	refused	2	if decls.len==0: return 0
-port.lsrk	7	1	!=	==	refused	3	if decls.len!=6 and decls.len!=12: return 5
-port.lsrk	7	1	decls.len!=6 and decls.len!=12	false	refused	4	if decls.len!=6 and decls.len!=12: return 5
-port.lsrk	7	1	!=	==	refused	3	if decls.len!=6 and decls.len!=12: return 5
-port.lsrk	7	1	decls.len!=6 and decls.len!=12	true	refused	4	if decls.len!=6 and decls.len!=12: return 5
-port.lsrk	7	1	and	or	refused	3	if decls.len!=6 and decls.len!=12: return 5
-port.lsrk	8	1	>	>=	refused	3	if decls[0]>1: return 5
-port.lsrk	8	1	decls[0]>1	true	refused	3	if decls[0]>1: return 5
-port.lsrk	9	1	decls.len==6	true	refused	3	if decls.len==6: return 1
-port.lsrk	9	1	==	!=	refused	5	if decls.len==6: return 1
-port.lsrk	10	1	decls[6]>1	false	refused	3	if decls[6]>1: return 5
-port.lsrk	11	1	!=	==	refused	3	if decls[0]!=0 or decls[6]!=0: return 3
-port.lsrk	11	1	decls[0]!=0 or decls[6]!=0	false	refused	3	if decls[0]!=0 or decls[6]!=0: return 3
-port.lsrk	11	1	!=	==	refused	3	if decls[0]!=0 or decls[6]!=0: return 3
-port.lsrk	11	1	decls[0]!=0 or decls[6]!=0	true	refused	3	if decls[0]!=0 or decls[6]!=0: return 3
-port.lsrk	11	1	or	and	refused	3	if decls[0]!=0 or decls[6]!=0: return 3
-port.lsrk	18	1	==	!=	refused	2	if kind==0 or kind==5: return kind
-port.lsrk	18	1	or	and	refused	4	if kind==0 or kind==5: return kind
-port.lsrk	18	1	kind==0 or kind==5	true	refused	2	if kind==0 or kind==5: return kind
+port.lsrk	7	1	!=	==	refused	2	if decls.len!=6 and decls.len!=12: return 5
+port.lsrk	7	1	decls.len!=6 and decls.len!=12	false	refused	2	if decls.len!=6 and decls.len!=12: return 5
+port.lsrk	7	1	!=	==	refused	2	if decls.len!=6 and decls.len!=12: return 5
+port.lsrk	7	1	decls.len!=6 and decls.len!=12	true	refused	2	if decls.len!=6 and decls.len!=12: return 5
+port.lsrk	7	1	and	or	refused	2	if decls.len!=6 and decls.len!=12: return 5
+port.lsrk	8	1	>	>=	refused	2	if decls[0]>1: return 5
+port.lsrk	8	1	decls[0]>1	true	refused	2	if decls[0]>1: return 5
+port.lsrk	9	1	decls.len==6	true	refused	2	if decls.len==6: return 1
+port.lsrk	9	1	==	!=	refused	2	if decls.len==6: return 1
+port.lsrk	10	1	decls[6]>1	false	refused	1	if decls[6]>1: return 5
+port.lsrk	11	1	!=	==	refused	2	if decls[0]!=0 or decls[6]!=0: return 3
+port.lsrk	11	1	decls[0]!=0 or decls[6]!=0	false	refused	2	if decls[0]!=0 or decls[6]!=0: return 3
+port.lsrk	11	1	!=	==	refused	2	if decls[0]!=0 or decls[6]!=0: return 3
+port.lsrk	11	1	decls[0]!=0 or decls[6]!=0	true	refused	2	if decls[0]!=0 or decls[6]!=0: return 3
+port.lsrk	11	1	or	and	refused	2	if decls[0]!=0 or decls[6]!=0: return 3
 port.lsrk	18	1	==	!=	refused	3	if kind==0 or kind==5: return kind
-port.lsrk	19	1	not	(removed)	refused	3	if not cl_text(first) or not cl_text(second): return 5
-port.lsrk	19	1	not cl_text(first) or not cl_text(second)	false	refused	4	if not cl_text(first) or not cl_text(second): return 5
-port.lsrk	19	1	not	(removed)	refused	4	if not cl_text(first) or not cl_text(second): return 5
-port.lsrk	19	1	not cl_text(first) or not cl_text(second)	true	refused	3	if not cl_text(first) or not cl_text(second): return 5
+port.lsrk	18	1	or	and	refused	3	if kind==0 or kind==5: return kind
+port.lsrk	18	1	kind==0 or kind==5	true	refused	2	if kind==0 or kind==5: return kind
+port.lsrk	18	1	==	!=	refused	2	if kind==0 or kind==5: return kind
+port.lsrk	19	1	not	(removed)	refused	2	if not cl_text(first) or not cl_text(second): return 5
+port.lsrk	19	1	not cl_text(first) or not cl_text(second)	false	refused	2	if not cl_text(first) or not cl_text(second): return 5
+port.lsrk	19	1	not	(removed)	refused	2	if not cl_text(first) or not cl_text(second): return 5
+port.lsrk	19	1	not cl_text(first) or not cl_text(second)	true	refused	2	if not cl_text(first) or not cl_text(second): return 5
 port.lsrk	19	1	or	and	refused	2	if not cl_text(first) or not cl_text(second): return 5
-port.lsrk	20	1	row.len<9	true	refused	3	if row.len<9: return 2
-port.lsrk	20	1	row.len<9	false	refused	3	if row.len<9: return 2
-port.lsrk	20	1	<	<=	refused	3	if row.len<9: return 2
-port.lsrk	24	1	kind==1	false	refused	4	if kind==1:
+port.lsrk	20	1	row.len<9	true	refused	2	if row.len<9: return 2
+port.lsrk	20	1	row.len<9	false	refused	2	if row.len<9: return 2
+port.lsrk	20	1	<	<=	refused	2	if row.len<9: return 2
+port.lsrk	24	1	kind==1	false	refused	2	if kind==1:
 port.lsrk	30	1	==	!=	refused	2	if kind==3:
-port.lsrk	30	1	kind==3	true	refused	3	if kind==3:
-port.lsrk	30	1	kind==3	false	refused	3	if kind==3:
-port.lsrk	37	1	n==CL_NONE	false	SURVIVED	3	if n==CL_NONE: return 2
-port.lsrk	37	1	n==CL_NONE	true	refused	4	if n==CL_NONE: return 2
-port.lsrk	37	1	==	!=	refused	3	if n==CL_NONE: return 2
+port.lsrk	30	1	kind==3	true	refused	2	if kind==3:
+port.lsrk	30	1	kind==3	false	refused	2	if kind==3:
+port.lsrk	37	1	n==CL_NONE	false	SURVIVED	2	if n==CL_NONE: return 2
+port.lsrk	37	1	n==CL_NONE	true	refused	2	if n==CL_NONE: return 2
+port.lsrk	37	1	==	!=	refused	2	if n==CL_NONE: return 2
 port.lsrk	40	1	n==CL_NONE	true	refused	3	if n==CL_NONE: return 2
-port.lsrk	45	1	n==CL_NONE	true	refused	3	if n==CL_NONE: return 2
+port.lsrk	45	1	n==CL_NONE	true	refused	2	if n==CL_NONE: return 2
 port.lsrk	45	1	n==CL_NONE	false	refused	3	if n==CL_NONE: return 2
-port.lsrk	50	1	<	<=	refused	1	for i in 0..<5:
+port.lsrk	50	1	<	<=	refused	0	for i in 0..<5:
 work.lsrk	3	1	or	and	refused	4	if work.len!=9 or slot>=9: return false
 work.lsrk	3	1	work.len!=9 or slot>=9	false	refused	4	if work.len!=9 or slot>=9: return false
 work.lsrk	3	1	work.len!=9 or slot>=9	true	refused	3	if work.len!=9 or slot>=9: return false
