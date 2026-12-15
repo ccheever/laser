@@ -485,18 +485,24 @@ apart from blank lines.
 
 | Library | Fixed vectors | Changes refused | Wasm | Lean approved | Residual |
 |---|---:|---:|---:|---:|---:|
-| Predicates and geometry | 434 | 39 | 434 | 828 | 382 |
+| Predicates and geometry | 434 | 39 | 434 | 829 | 381 |
 | EXGL | 318 | 8 | 318 | 225 | 81 |
-| Engine | 511 | 46 | 511 | 494 | 352 |
-| Copies | 30 | 9 | 30 | 94 | 117 |
-| Driver and producer | 156 | 26 | 156 | 266 | 98 |
-| Boundary controls | 0 | 9 | 0 | — | — |
-| Total | 1,449 | 137 | 1,449 | 1,907 | 1,030 |
+| Engine | 583 | 46 | 583 | 571 | 419 |
+| Copies and refusal text | 30 | 9 | 30 | 116 | 121 |
+| Driver and producer | 156 | 26 | 156 | 268 | 96 |
+| Boundary controls | 0 | 20 | 0 | — | — |
+| Total | 1,521 | 148 | 1,521 | 2,009 | 1,098 |
 
-The 60 boundary tests in 23 files are additional to the fixed vectors.
-Lean counts shared declarations once per archive. Residuals keep runtime
-checks. See [the audit response](AUDIT-RESPONSE.md) for the two rounds of audit
-changes and the separate kmutate sample.
+In addition, 69 boundary tests in 27 files passed on the native arms.
+Nine of those cases ran separately on Wasm. They cover color, inbox,
+cache and journal. The 20 boundary changes in the table are deliberately
+broken variants. Lean counts shared declarations once per archive.
+Residuals keep runtime checks enabled. Of the 419 engine residuals,
+55 occur in the journal, nine in cache and six in inbox. The journal
+has 36 index checks and 19 arithmetic checks, including the seven-word
+halo stride and the conversions between merged and compact steps.
+See [the audit response](AUDIT-RESPONSE.md) for the earlier findings
+and the separate kmutate sample.
 
 The generated EXGL comparison matched 1,200,000 encodes and
 1,200,000 decode attempts. Rust accepted 472,833 and refused 727,167.
@@ -517,18 +523,15 @@ spotting growth in the sort, with limited value as throughput estimates.
 
 | Edges | Rust ms | K ms | Mask words |
 |---:|---:|---:|---:|
-| 2,000 | 4.705 | 16.852 | 103,010 |
-| 8,000 | 19.471 | 60.941 | 103,010 |
-| 20,000 | 59.116 | 167.112 | 103,010 |
+| 2,000 | 4.868 | 15.628 | 103,010 |
+| 8,000 | 20.378 | 64.984 | 103,010 |
+| 20,000 | 61.286 | 181.942 | 103,010 |
 
-The live probe and the internal test run exercised 96 distinct K bindings
-across 106 call sites.
-Replacing the five reviewed modules with their original Rust bodies left
-the probe answers correct and removed 12 required calls. The runtime
-check detected the missing calls. In separate scratch runs each of the
-three audited early returns failed the probe. Restoring premul_color
-alone kept all 49 probe bindings visible. The trace lost exactly one
-gp_ink site, gpu_blur.rs line 122, column 17.
+The public probe and internal tests exercised 108 distinct K bindings
+across 117 sites. The unit test trace used 84 bindings and the probe
+used 63. Restoring five Rust modules preserved the answers but removed
+12 required calls. Restoring premul_color alone kept all 63 probe
+bindings visible and lost exactly one site, `gp_ink gpu_blur.rs:122:17`.
 
 The adapter passed 46 regular painter tests, all seven ignored tests run
 explicitly and 51 dependent tests. Six painter tests failed at the same
