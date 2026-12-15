@@ -33,3 +33,49 @@ pub fn test_cli_publish_effect_messages() -> bool:
 	if cli_publish_failure(op: 21,kind: 5,cause: b"slot",stage: b"",recovery: b"",failed: false,edit words: words.as_mut_slice(),edit dst: dst.as_mut_slice())!=28 or not dst.as_slice().eq_at(0,b"too many publication outputs"): return false
 	if cli_publish_failure(op: 22,kind: 6,cause: b"slot",stage: b"",recovery: b"",failed: false,edit words: words.as_mut_slice(),edit dst: dst.as_mut_slice())!=23 or not dst.as_slice().eq_at(0,b"output must name a file"): return false
 	return true
+
+pub fn test_cli_publish_source_units() -> bool:
+	facets no_gc, fuel
+	var columns: FixedArray[u32, 11]=fixed_new()
+	var ids: FixedArray[u32, 2]=fixed_new()
+	for i in 0..<11: columns[i]=17+i
+	columns[2]=0xffffffff
+	if cli_reach_source(columns: columns.as_slice().take(10),source: 0,edit words: ids.as_mut_slice())!=1 or ids[0]!=17 or ids[1]!=18: return false
+	if cli_reach_source(columns: columns.as_slice().take(10),source: 1,edit words: ids.as_mut_slice())!=1 or ids[0]!=22 or ids[1]!=23: return false
+	if cli_reach_source(columns: columns.as_slice().take(10),source: 2,edit words: ids.as_mut_slice())!=0: return false
+	if cli_reach_source(columns: columns.as_slice().take(10),source: 1,edit words: ids.as_mut_slice().take_mut(1))!=0: return false
+	if cli_reach_source(columns: columns.as_slice(),source: 0,edit words: ids.as_mut_slice())!=0: return false
+	columns[9]=0xffffffff
+	return cli_reach_source(columns: columns.as_slice().take(10),source: 0,edit words: ids.as_mut_slice())==0 and ids[0]==22 and ids[1]==23
+
+pub fn test_cli_publish_face_ids() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u32, 6]=fixed_new()
+	var dst: FixedArray[u8, 64]=fixed_new()
+	for i in 3..<14:
+		let m=cli_reach_failure(op: 8,code: -as_i64(i),current: b"",wanted: b"",cause: b"id: a: b",edit words: words.as_mut_slice(),edit dst: dst.as_mut_slice())
+		if m!=4 or not dst.as_slice().eq_at(0,b"a: b"): return false
+		if i<8 and words[1]!=i+3: return false
+		if i>=8 and words[1]!=11: return false
+	if cli_reach_failure(op: 8,code: -2,current: b"",wanted: b"",cause: b"id: x",edit words: words.as_mut_slice(),edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_reach_failure(op: 8,code: -14,current: b"",wanted: b"",cause: b"id: x",edit words: words.as_mut_slice(),edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_reach_failure(op: 8,code: -3,current: b"",wanted: b"",cause: b"id:x",edit words: words.as_mut_slice(),edit dst: dst.as_mut_slice())!=-2: return false
+	return cli_reach_failure(op: 8,code: -3,current: b"",wanted: b"",cause: b"id",edit words: words.as_mut_slice(),edit dst: dst.as_mut_slice())==-2
+
+pub fn test_cli_publish_manifest_errors() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u32, 6]=fixed_new()
+	var dst: FixedArray[u8, 256]=fixed_new()
+	if cli_reach_failure(op: 3,code: 0,current: b"a",wanted: b"b",cause: b"bad",edit words: words.as_mut_slice(),edit dst: dst.as_mut_slice())!=3: return false
+	if words[0]!=1 or words[1]!=2 or words[4]!=0 or not dst.as_slice().eq_at(0,b"bad"): return false
+	if cli_reach_failure(op: 6,code: 0,current: b"a",wanted: b"b",cause: b"bad",edit words: words.as_mut_slice(),edit dst: dst.as_mut_slice())!=3: return false
+	if words[0]!=1 or words[1]!=5 or words[4]!=0 or not dst.as_slice().eq_at(0,b"bad"): return false
+	if cli_reach_failure(op: 10,code: 0,current: b"a",wanted: b"b",cause: b"bad",edit words: words.as_mut_slice(),edit dst: dst.as_mut_slice())!=42: return false
+	if words[0]!=1 or words[1]!=1 or words[4]!=0 or not dst.as_slice().eq_at(0,b"the plan names app a, but app.json names b"): return false
+	if cli_reach_failure(op: 11,code: 0,current: b"a",wanted: b"b",cause: b"bad",edit words: words.as_mut_slice(),edit dst: dst.as_mut_slice())!=163: return false
+	if words[0]!=1 or words[1]!=3 or words[4]!=0 or not dst.as_slice().eq_at(0,b"a quick action opens its url at the navigation root, and the root component's outermost node has no `navigate=` (LLP 1133.023 D1; docs/recipes/navigation-stack.md)"): return false
+	if cli_reach_failure(op: 12,code: 0,current: b"a",wanted: b"b",cause: b"bad",edit words: words.as_mut_slice(),edit dst: dst.as_mut_slice())!=172: return false
+	if words[0]!=1 or words[1]!=4 or words[4]!=0 or not dst.as_slice().eq_at(0,b"a search result opens its entry's url at the navigation root, and the root component's outermost node has no `navigate=` (LLP 1133.023 D1; docs/recipes/navigation-stack.md)"): return false
+	if cli_reach_failure(op: 13,code: 0,current: b"a",wanted: b"b",cause: b"bad",edit words: words.as_mut_slice(),edit dst: dst.as_mut_slice())!=53: return false
+	if words[0]!=1 or words[1]!=5 or words[4]!=0 or not dst.as_slice().eq_at(0,b"`purchases.catalog` names a JSON file beside app.json"): return false
+	return cli_reach_failure(op: 4,code: 0,current: b"",wanted: b"",cause: b"",edit words: words.as_mut_slice(),edit dst: dst.as_mut_slice())==-2

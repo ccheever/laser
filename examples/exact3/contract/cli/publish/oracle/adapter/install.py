@@ -25,6 +25,12 @@ def install(root,work,tree,rust,run):
             shape=ref[ref.index('pub(super) fn shape('):ref.index('#[cfg(test)]')]
             code+='\n'+shape.replace('pub(super) fn shape(', 'fn wide_shape(')
         (tree/rel).write_text(instrument(module,code)+'\n// '+hashlib.sha256(lib.read_bytes()).hexdigest()+'\n'+tests)
+    # Adapt just the callback parameter in the scratch provider. Its
+    # decision body, including the source-ID queries, is unchanged.
+    auth=tree/'contract/cli/src/manifest/auth.rs'
+    src=(rust/'contract/cli/src/manifest/auth.rs').read_text()
+    assert src.count('sources: &crate::sources::Sources,')==1
+    auth.write_text(src.replace('sources: &crate::sources::Sources,', "sources: &crate::reach::SourceLease<'_>,"))
     os.environ.update(CLI_WORK=str(work),RUSTC_WRAPPER=str(root.parent/'oracle/adapter/compiler.py'),
         RUSTDOCFLAGS='-L dependency='+str(work)+' --extern cli_k='+str(lib))
 

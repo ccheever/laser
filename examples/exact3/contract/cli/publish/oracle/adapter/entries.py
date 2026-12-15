@@ -10,7 +10,15 @@ def entries(root,work,tree,run,results,adapted):
         'reach':{'from_manifest':'Ok(())'}}
     args=['cargo','test','--offline','--locked','-p','contract','--lib','--','--exact','publish_entry_observations']
     try:
-        files['lib'].write_text(original['lib']+'\n'+(root/'oracle/adapter/entry.rs').read_text())
+        probe=(root/'oracle/adapter/entry.rs').read_text()
+        if adapted:
+            probe=probe.replace('// Source lookup probe.', '''
+    let lease=crate::reach::SourceLease::new(&sources);
+    let (path,origin)=lease.unit(0);
+    assert_eq!(path,sources.paths()[0]);
+    assert!(std::ptr::eq(origin,&sources.origins[0]));
+    ''')
+        files['lib'].write_text(original['lib']+'\n'+probe)
         if adapted:
             for module,guards in faults.items():
                 code=original[module]

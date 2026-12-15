@@ -1,4 +1,5 @@
 from "shared.lsrk" import CliCompileError
+from "source_table.lsrk" import CliSourceUnit, CliSourceTable, cli_source_table, cli_source_append, cli_source_unit
 from "diagnostics.lsrk" import CliDiagnosticBatch, cli_diagnostics, cli_diagnostic, cli_diagnostic_push, cli_diagnostic_write
 
 // One invocation leases a default span, an empty related list and one
@@ -44,3 +45,57 @@ pub fn cli_publish_failure(op, kind: u32, cause, stage, recovery: Slice[u8], fai
 		n=cli_pub_text(edit dst:,pos: n,text: b": ")
 		n=cli_pub_text(edit dst:,pos: n,text: recovery)
 	return cli_pub_row(phase: 0,id: 0,file:,length: n,edit words:)
+
+// The caller leases the path, origin, home, digest and text dictionaries
+// together. All five are indexed by the source ordinal. Only home is optional.
+@export_abi
+pub fn cli_reach_source(columns: Slice[u32], source: u32, edit words: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if columns.len%5!=0 or source>=columns.len/5 or words.len<2: return 0
+	var units: Arena[CliSourceUnit]=arena_new(0)
+	var table=cli_source_table(units)
+	for i in 0..<columns.len/5:
+		let a=5*i
+		let unit=CliSourceUnit(path: columns[a],origin: columns[a+1],home: columns[a+2],digest: columns[a+3],text: columns[a+4])
+		if not cli_source_append(edit units:,edit table:,unit:): return 0
+	let found=cli_source_unit(units:,table:,id: source)
+	words[0]=found.path
+	words[1]=found.origin
+	return 1
+
+// The manifest cursor, hatch callback, catalog and face checker provide
+// the operation and raw result. K assigns the app phase, ID and file.
+@export_abi
+pub fn cli_reach_failure(op: u32, code: i64, current, wanted, cause: Slice[u8], edit words: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var id: u32=0
+	var n: u32=0
+	if op==10:
+		id=1
+		n=cli_pub_text(edit dst:,pos: 0,text: b"the plan names app ")
+		n=cli_pub_text(edit dst:,pos: n,text: current)
+		n=cli_pub_text(edit dst:,pos: n,text: b", but app.json names ")
+		n=cli_pub_text(edit dst:,pos: n,text: wanted)
+	else if op==11:
+		id=3
+		n=cli_pub_text(edit dst:,pos: 0,text: b"a quick action opens its url at the navigation root, and the root component's outermost node has no `navigate=` (LLP 1133.023 D1; docs/recipes/navigation-stack.md)")
+	else if op==12:
+		id=4
+		n=cli_pub_text(edit dst:,pos: 0,text: b"a search result opens its entry's url at the navigation root, and the root component's outermost node has no `navigate=` (LLP 1133.023 D1; docs/recipes/navigation-stack.md)")
+	else if op==13:
+		id=5
+		n=cli_pub_text(edit dst:,pos: 0,text: b"`purchases.catalog` names a JSON file beside app.json")
+	else if op==3 or op==6:
+		id=2
+		if op==6: id=5
+		n=cli_pub_text(edit dst:,pos: 0,text: cause)
+	else if op==8:
+		if code> -3 or code< -13: return -2
+		id=11
+		if code>= -7: id=as_u32(3-code)
+		var i: u32=0
+		while i<cause.len and cause[i]!=58: i+=1
+		if cause.len-i<2 or cause[i+1]!=32: return -2
+		n=cli_pub_text(edit dst:,pos: 0,text: cause.tail(i+2))
+	else: return -2
+	return cli_pub_row(phase: 1,id:,file: 0,length: n,edit words:)

@@ -63,5 +63,27 @@ fn publish_entry_observations() {
     .unwrap();
     let plan = crate::compile_path(&app).unwrap();
     assert_eq!(plan.app_id, "com.example.publish");
+    let (file, sources) =
+        crate::sources::load(&app, &fs::read_to_string(&app).unwrap(), &dir).unwrap();
+    let mut mismatch = plan;
+    mismatch.app_id = "wrong".to_string();
+    let manifest = crate::Manifest::read(&dir).unwrap();
+    let errors = crate::reach::from_manifest(&app, &dir, &file, &mut mismatch, &manifest, &sources)
+        .unwrap_err();
+    assert_eq!(errors.len(), 1);
+    assert_eq!(
+        (
+            errors[0].pass,
+            errors[0].id.as_str(),
+            errors[0].message.as_str()
+        ),
+        (
+            "app",
+            "app-identity",
+            "the plan names app wrong, but app.json names com.example.publish"
+        )
+    );
+    assert_eq!(errors[0].file.as_deref(), Some(app.as_path()));
+    // Source lookup probe.
     fs::remove_dir_all(dir).unwrap();
 }
