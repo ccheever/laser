@@ -580,3 +580,17 @@ pub fn test_cr_mut_landing() -> bool:
 	var slots: FixedArray[u64, 4]=fixed_new()
 	if cr_fresh(runs: places.as_slice().take(0), old: 0, keys: b"\xff", start: 0, edit slots: slots.as_mut_slice()): return false
 	return cr_landing(phase: 0, ok: false, fields: 0, bits: 0)==1
+
+pub fn test_cr_mut_lib() -> bool:
+	var dst: FixedArray[u8, 4]=fixed_new()
+	if cr_typed(tag: 2, bits: 0, text: b"ok", edit dst: dst.as_mut_slice())!=4: return false
+	var slots: FixedArray[u64, 2]=fixed_new()
+	if cr_numbered(data: b"d2:t", offset: 0, kept: false, edit slots: slots.as_mut_slice(), edit dst: dst.as_mut_slice())!=4: return false
+	if cr_numbered(data: b"d2:t", offset: 4, kept: false, edit slots: slots.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	var a: FixedArray[u64, 1]=fixed_new()
+	var b: FixedArray[u64, 1]=fixed_new()
+	var result: FixedArray[u64, 2]=fixed_new()
+	a[0]=9
+	b[0]=3
+	if cr_merge_reads(prior: a.as_slice(), mine: b.as_slice(), edit merged: result.as_mut_slice())!=2: return false
+	return result[0]==3 and result[1]==9
