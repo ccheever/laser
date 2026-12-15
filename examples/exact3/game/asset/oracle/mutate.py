@@ -3,6 +3,10 @@ import os, subprocess
 d=Path(os.environ['S'])
 src=(d/'suite.lsrk').read_text()
 mutations=[
+('wire','if b[4]!=kind: return 822','if b[4]!=kind: return 821'),
+('lookup','cost[0]+=1','cost[0]+=2'),
+('pcm','dd=dd+%','dd=dd-%'),
+('pixel','v=v+%dst','v=v-%dst'),
 ('chain','if enc==2: return 8','if enc==2: return 4'),
 ]
 for name,old,new in mutations:

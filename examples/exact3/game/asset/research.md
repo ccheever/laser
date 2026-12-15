@@ -16,3 +16,15 @@ The host's versioned clang linker needs the rustup wasm-ld frontend on PATH
 and compiler_builtins for checked wide multiplication. Both are already
 installed. Cargo builds under the Exact3 root toolchain, with dependencies
 under build/*/*/out.
+
+## Records and catalogue
+
+The wire replay uses the unmodified hostile helpers. Row and whole-image
+decoding share one K loop. Separate little-endian byte planes preserve the
+low 16 bits after three differences. K owns binary search and its comparison
+count. K uses linear palette lookup with a fixed 256-colour limit, trading
+the Rust sorted index for less storage. No speed claim. The host still
+owns the original tests. The first 429 vectors include 29 hostile cases.
+The core join uses core's own frozen game/data digest and text dependencies.
+Mixing in the newer text file causes gc_draw's no_trap certification to fail.
+The original files are unchanged. GPU tags come from the device schema.

@@ -6,18 +6,18 @@ game/asset/src/animation_owner.rs,196,src,untouched,0,,Pending
 game/asset/src/animation_write.rs,161,src,untouched,0,,Pending
 game/asset/src/arrival.rs,582,src,untouched,0,,Pending
 game/asset/src/bundle.rs,251,src,untouched,0,,Pending
-game/asset/src/catalogue.rs,738,src,untouched,0,,Pending
+game/asset/src/catalogue.rs,738,src,partial,2,catalogue.lsrk,Errors and lookup replayed. Variants pending integration
 game/asset/src/facts.rs,126,src,untouched,0,,Pending
-game/asset/src/lib.rs,215,src,untouched,0,,Pending
+game/asset/src/lib.rs,215,src,partial,1,lib.lsrk,Handle helpers only
 game/asset/src/model.rs,349,src,untouched,0,,Pending
-game/asset/src/model_picture.rs,211,src,partial,2,model_picture.lsrk,Block and chain arithmetic only
-game/asset/src/record.rs,775,src,untouched,0,,Pending
+game/asset/src/model_picture.rs,211,src,partial,2,model_picture.lsrk,Arithmetic replayed. Reader and writer built
+game/asset/src/record.rs,775,src,partial,2,record.lsrk catalogue.lsrk,Wire errors and pixels and PCM replayed. Adapter pending
 game/asset/src/skeleton.rs,89,src,untouched,0,,Pending
 game/asset/tests/animation.rs,117,test,untouched,0,,Pending
 game/asset/tests/animation_arrival.rs,269,test,untouched,0,,Pending
 game/asset/tests/arrival.rs,418,test,untouched,0,,Pending
 game/asset/tests/bundle.rs,209,test,untouched,0,,Pending
-game/asset/tests/common/hostile.rs,413,test,untouched,0,,Pending
+game/asset/tests/common/hostile.rs,413,test,partial,2,oracle/replay_records.lsrk,All hostile bytes. Aggregate hash pending
 game/asset/tests/common/motion_counts.rs,24,test,untouched,0,,Pending
 game/asset/tests/compressed_model_picture.rs,446,test,untouched,0,,Pending
 game/asset/tests/facts.rs,69,test,untouched,0,,Pending

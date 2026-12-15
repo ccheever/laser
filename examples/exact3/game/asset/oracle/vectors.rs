@@ -1,3 +1,4 @@
+include!("fixtures.rs");
 use exact_game_asset::model_picture::{Encoding, CLASSES};
 fn send(group: &str, row: &[u8]) {
     print!("{group} ");
@@ -5,6 +6,7 @@ fn send(group: &str, row: &[u8]) {
     println!();
 }
 fn main() {
+    fixtures();
     // compressed_model_picture.rs, all classes and all mips.
     let mut seed = 92421u32;
     for enc in Encoding::PRIORITY {
