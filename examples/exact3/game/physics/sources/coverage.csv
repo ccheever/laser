@@ -2,26 +2,26 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/physics/sources/src/candidates.rs,466,src,partial,1,terrain.lsrk,Rust proxy buffers and broadphase traversal
 game/physics/sources/src/contact_world.rs,410,src,partial,1,terrain.lsrk,Rust world loans and invalidation queue
 game/physics/sources/src/hooks.rs,101,src,partial,1,terrain.lsrk,Rust Ground trait and iterator defaults
-game/physics/sources/src/kind.rs,152,src,partial,1,transaction.lsrk,Rust trait provider calls
+game/physics/sources/src/kind.rs,152,src,partial,2,transaction.lsrk,Admission and provenance vectors. Rust dynamic producers and settlement effects
 game/physics/sources/src/lib.rs,71,src,partial,1,transaction.lsrk,Rust input and refusal payloads
 game/physics/sources/src/prescribed.rs,248,src,partial,1,terrain.lsrk,Rust shape and meeting storage and enumeration
-game/physics/sources/src/revise.rs,308,src,partial,1,transaction.lsrk,Rust buffers callbacks and World access
-game/physics/sources/src/saved.rs,236,src,partial,1,transaction.lsrk,Rust schema codecs and resources
+game/physics/sources/src/revise.rs,308,src,partial,2,transaction.lsrk,Staging and revision vectors. Rust buffers callbacks and World publication
+game/physics/sources/src/saved.rs,236,src,partial,2,transaction.lsrk,Ordered decode validation vectors. Rust Data codecs and registered resources
 game/physics/sources/src/selection.rs,379,src,partial,2,selection.lsrk,scratch and tile topology and selection decisions. Rust callback traversal
 game/physics/sources/src/slots.rs,292,src,partial,2,slots.lsrk,Rust PagedMap storage and edit application
-game/physics/sources/src/slots_tests.rs,102,test,untouched,0,,pending
+game/physics/sources/src/slots_tests.rs,102,test,replayed,1,slots.lsrk transaction.lsrk,Original unit via K name edits and saved validation. Native full case.
 game/physics/sources/src/tier.rs,101,src,partial,1,transaction.lsrk,Rust registration and capability
 game/physics/sources/src/windows.rs,143,src,complete,2,windows.lsrk types.lsrk,ordered motion windows and planar projection
-game/physics/sources/tests/terrain/continuation.rs,236,test,untouched,0,,pending
-game/physics/sources/tests/terrain/corners.rs,121,test,untouched,0,,pending
-game/physics/sources/tests/terrain/depth.rs,127,test,untouched,0,,pending
-game/physics/sources/tests/terrain/judge.rs,972,test,untouched,0,,pending
-game/physics/sources/tests/terrain/listed.rs,21,test,untouched,0,,pending
-game/physics/sources/tests/terrain/mutations.rs,56,test,untouched,0,,pending
-game/physics/sources/tests/terrain/prescribed.rs,182,test,untouched,0,,pending
-game/physics/sources/tests/terrain/refusal.rs,151,test,untouched,0,,pending
-game/physics/sources/tests/terrain/rest.rs,249,test,untouched,0,,pending
-game/physics/sources/tests/terrain/rest_cases.rs,304,test,untouched,0,,pending
-game/physics/sources/tests/terrain/scene.rs,210,test,untouched,0,,pending
-game/physics/sources/tests/terrain/slides.rs,134,test,untouched,0,,pending
-game/physics/sources/tests/terrain/work.rs,220,test,untouched,0,,pending
+game/physics/sources/tests/terrain/continuation.rs,236,test,replayed,1,windows.lsrk transaction.lsrk slots.lsrk selection.lsrk terrain.lsrk,Both source_ground builds including wide. Native full case. Three-arm replay covers captured leaf calls.
+game/physics/sources/tests/terrain/corners.rs,121,test,replayed,1,windows.lsrk transaction.lsrk slots.lsrk selection.lsrk terrain.lsrk,Both source_ground builds including wide. Native full case. Three-arm replay covers captured leaf calls.
+game/physics/sources/tests/terrain/depth.rs,127,test,replayed,1,windows.lsrk transaction.lsrk slots.lsrk selection.lsrk terrain.lsrk,Both source_ground builds including wide. Native full case. Three-arm replay covers captured leaf calls.
+game/physics/sources/tests/terrain/judge.rs,972,test,replayed,1,windows.lsrk transaction.lsrk slots.lsrk selection.lsrk terrain.lsrk,Both source_ground builds including wide. Native full case. Three-arm replay covers captured leaf calls.
+game/physics/sources/tests/terrain/listed.rs,21,test,replayed,1,windows.lsrk transaction.lsrk slots.lsrk selection.lsrk terrain.lsrk,Both source_ground builds including wide. Native full case. Three-arm replay covers captured leaf calls.
+game/physics/sources/tests/terrain/mutations.rs,56,test,replayed,1,windows.lsrk transaction.lsrk slots.lsrk selection.lsrk terrain.lsrk,Both seeded negative cases in each tier library via adapter
+game/physics/sources/tests/terrain/prescribed.rs,182,test,replayed,1,windows.lsrk transaction.lsrk slots.lsrk selection.lsrk terrain.lsrk,Both source_ground builds including wide. Native full case. Three-arm replay covers captured leaf calls.
+game/physics/sources/tests/terrain/refusal.rs,151,test,replayed,1,windows.lsrk transaction.lsrk slots.lsrk selection.lsrk terrain.lsrk,Both source_ground builds including wide. Native full case. Three-arm replay covers captured leaf calls.
+game/physics/sources/tests/terrain/rest.rs,249,test,replayed,1,windows.lsrk transaction.lsrk slots.lsrk selection.lsrk terrain.lsrk,Both source_ground builds including wide. Native full case. Three-arm replay covers captured leaf calls.
+game/physics/sources/tests/terrain/rest_cases.rs,304,test,replayed,1,windows.lsrk transaction.lsrk slots.lsrk selection.lsrk terrain.lsrk,Both source_ground builds including wide. Native full case. Three-arm replay covers captured leaf calls.
+game/physics/sources/tests/terrain/scene.rs,210,test,replayed,1,windows.lsrk transaction.lsrk slots.lsrk selection.lsrk terrain.lsrk,Both source_ground builds including wide. Native full case. Three-arm replay covers captured leaf calls.
+game/physics/sources/tests/terrain/slides.rs,134,test,replayed,1,windows.lsrk transaction.lsrk slots.lsrk selection.lsrk terrain.lsrk,Both source_ground builds including wide. Native full case. Three-arm replay covers captured leaf calls.
+game/physics/sources/tests/terrain/work.rs,220,test,replayed,1,windows.lsrk transaction.lsrk slots.lsrk selection.lsrk terrain.lsrk,Both source_ground builds including wide. Native full case. Three-arm replay covers captured leaf calls.

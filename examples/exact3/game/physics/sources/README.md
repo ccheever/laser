@@ -1,36 +1,68 @@
 # Rigid obstacle sources
 
-Experimental port of game/physics/sources. The table is the interface contract.
-See coverage.csv for the implemented subset. The source files tier, hooks,
-contact_world, candidates and prescribed are compiled by the two rigid tiers.
-Their terrain tests also run in those dependents.
+This experimental port covers the decisions in all twelve source files.
+Only windows.rs has moved completely into K. The remaining modules still
+need the Rust operations in the last column. Coverage is per source file
+and the rung applies only to its implemented behavior.
 
-| Rust surface | K interface | Ownership |
+## Public surface and owners
+
+The tier crates include tier, hooks, contact_world, candidates and
+prescribed by path. The terrain fixtures also live in this crate and run
+in the two consumers. All K functions below use the ps_ prefix. The two
+private records live in types.lsrk.
+
+| Rust surface | K function or representation | Remaining owner |
 |---|---|---|
-| rigid, tiles, Binding, Budget, Heights, SourceError, SourceMotion, TileEdits, TileWatch | dependency types and borrowed handles | producer keeps layers, heights and shared writes |
-| Input::{TileSource,HeightSource,Tiles,Heights}, binding, motion | ps_input, ps_motion | producer lends one collider until settlement |
-| Refusal::{Source,Physics,Binding,Domain,PatchSlots,Embedded}, From<SourceError>, From<StepError> | ps_refusal and payload | failing operation names owner, caller retains committed state |
-| Receipt::{Tiles,Heights}, Accepted::{extent,owner,planar,cells,list,part} | ps_receipt | accepted producer snapshot, borrowed geometry during listing |
-| LastBinding::{collider,root,on,touches,friction,restitution}, From<Binding> | ps_binding | snapshot in saved row |
-| Kept::{receipt,binding,motion,slots}, Data::{shape,encode,decode} | ps_kept, ps_saved | ordered store owns row and slot lifetimes |
-| Records::{new,entries,register}, Obstacles, TileObstacles, HeightObstacles, each receipt and iter | ps_store, ps_lookup | registered world owns accepted generation |
-| SourceKind::{Store,TILES,HEIGHTS,revise_input,settle_input} for all three receipts | ps_kind, ps_settle | revision borrows old receipt, concrete producers settle on commit |
-| Slots::{default,rows,get,patches,valid,retire_contact,contact} | ps_rows, ps_get, ps_patches, ps_valid, ps_retire, ps_contact | retained manifolds own patch and feature references |
-| Names::{default,after_patches,patch,feature} | ps_after, ps_assign, ps_feature | one solve owns provisional numbers |
-| check_binding (revise::binding), Input accessors | ps_check_binding, ps_input | world lends live root, target and ancestor facts |
-| Changed::{wake,bounds}, Revision::{kept,previous,changes,replaced,material_changed,names} | ps_stale, ps_revision | attempt owns pending changes in collider order |
-| Attempt::{revisions,removed,budget,dirty,revise,commit} | ps_revise, ps_commit | only successful solve publishes rows and caller credit |
-| union, windows, at_end, section | ps_union, ps_windows, ps_at_end, ps_section | K returns ordered value windows to visitor |
-| Scratch::{default,reset,used,add} | ps_scratch | gather charges retained geometry and releases listed parts |
-| Triangle::{points,features,neighbors,fans}, Faces::{platform,patch,segments,triangles}, group | ps_tile, ps_fan, ps_group | query owns grouped surfaces |
-| MaterialShape::{Box,Line,Facet}, MaterialPiece::{solid,gate}, Kept::materials | ps_material | candidate borrows shape data, retains selected pieces |
-| FaceQuery::{bounds,lowest,slop,solid_volumes}, Revision::query_faces | ps_query | revision lends names and scratch during traversal |
-| tier::{register,Kind,register_tiles,register_kind,step}, Kernel | ps_register, ps_step | tier installs matching store and solver, commits once |
-| Ground::{wake,reopened,pending,shapes,resolve,reserve_roots,base,root,select,parts,discover,map_rows,scratch,swept,paths,retry,logical,merge,name,depth,persistent,surface_end,discontinuous,retire,invalid}, Terrain::new | ps_ground, ps_wake, ps_invalid, ps_resolve | terrain owns solve-local frontier and invalidations |
-| Candidates::{prepare,paths,retry,root,base,region,patch,logical,merge,surface_pair,keys,list} | ps_candidate, ps_region, ps_path | one solve owns candidate proxies and selected keys |
-| SurfacePair::{ends,subshapes,surface}, Prescribed::{clear,part,keys,publish,native,sources} | ps_meeting, ps_prescribed | prescribed pass owns ordered meetings |
+| rigid, tiles, Binding, Budget, Heights, SourceError, SourceMotion, TileEdits, TileWatch | Vendor declarations and packed input words | Rust reexports the producer types. The producer owns terrain, shared writes and credit. |
+| Input::{TileSource,HeightSource,Tiles,Heights}, binding, motion | Tags 0–3, ps_kind and PsMotion | Rust lends a dyn source or mutable edits. The driver reads binding and motion once. |
+| Refusal::{Source,Physics,Binding,Domain,PatchSlots,Embedded}, From<SourceError>, From<StepError> | Status values from ps_revise, ps_check_binding, ps_domain, ps_assign, ps_step | Rust owns error objects, messages and the embedded-body check. |
+| Receipt::{Tiles,Heights}, Accepted::{extent,owner,planar,cells,list,part} | ps_kind, ps_provenance, ps_domain | The accepted producer owns geometry and forwards these calls in Rust. |
+| LastBinding::{collider,root,on,touches,friction,restitution}, From<Binding> | ps_check_binding, ps_root, ps_ancestor, ps_agrees | Rust copies the saved fields and borrows the root and target from World. |
+| Kept::{receipt,binding,motion,slots}, Data::{shape,encode,decode} | ps_saved, ps_valid | Rust owns schema functions, generic receipt codecs and saved rows. |
+| Records::{new,entries,register}, Obstacles, TileObstacles, HeightObstacles, each receipt and iter | ps_lookup, ps_saved | The registered Rust resource owns the ordered generation, iteration and storage. |
+| SourceKind::{Store,TILES,HEIGHTS,revise_input,settle_input} for all three receipts | ps_kind, ps_provenance, ps_settle | Rust dispatches borrowed reads and settles concrete writes. |
+| Slots::{default,rows,get,patches,valid,retire_contact,contact} | ps_rows, ps_get, ps_patches, ps_valid, ps_contact, ps_replace, ps_refs | Rust stores three PagedMaps and applies the K edit sequence. |
+| Names::{default,after_patches,patch,feature} | ps_after, ps_assign, ps_feature, ps_remember | Rust holds provisional and reverse buffers for one solve. |
+| check_binding (revise::binding) | ps_check_binding, ps_root, ps_ancestor, ps_agrees | The Rust driver supplies liveness, kind callbacks and links. |
+| Changed::{wake,bounds}, Revision::{kept,previous,changes,replaced,material_changed,names} | ps_stale, ps_revision, ps_continuous | Rust stages receipt clones, geometry loans and owning vectors. |
+| Attempt::{revisions,removed,budget,dirty,revise,commit} | ps_order, ps_begin, ps_revise, ps_change, ps_stage, ps_finish, ps_commit | Rust applies provider effects to a temporary budget, swaps the store and returns credit on success. |
+| union, windows, at_end, private section | ps_bounds dispatches to ps_union, ps_windows and ps_at_end. ps_project uses ps_section. | The bridge marshals words and calls the visitor once per emitted window. |
+| Scratch::{default,reset,used,add} | ps_scratch, pc_limits_scratch_bytes | The driver stores the limit and running charge and resets at gather boundaries. |
+| Triangle::{points,features,neighbors,fans}, Faces::{platform,patch,segments,triangles}, group | ps_tile, ps_fan, ps_fan_action, ps_group | Rust reads vertices and holds variable-size grouped geometry. |
+| MaterialShape::{Box,Line,Facet}, MaterialPiece::{solid,gate}, Kept::materials | ps_material, ps_tile | Rust enumerates accepted parts and retains the chosen pieces. |
+| FaceQuery::{bounds,lowest,slop,solid_volumes}, Revision::query_faces | ps_query_window, ps_query, ps_surface, ps_lowest | Rust supplies support planes, geometry visitors, held and closed callbacks. |
+| tier::{register,Kind,register_tiles,register_kind,step}, Kernel | ps_register, ps_step | Rust installs a capability and invokes the matching solver. |
+| Ground::{pending,depth,persistent,wake,resolve,map_rows,invalid}, Terrain::{new,attempt,error} | ps_ground, ps_depth, ps_persistent, ps_wake, ps_mark, ps_resolve, ps_map, ps_invalid | Rust holds World loans, invalidations, terrain lifetimes and errors. |
+| Ground::{reopened,shapes,reserve_roots,base,root,select,parts,discover,scratch,swept,paths,retry,logical,merge,name,surface_end,discontinuous,retire} | ps_path, ps_resolve, ps_peer, ps_moving, ps_unique for the terrain decisions | Rust owns trait defaults, iterators, proxy references and solver operations. |
+| Candidates::{prepare,paths,retry,root,base,region,patch,logical,merge,surface_pair,keys,list} | ps_candidate, ps_region, ps_path, ps_peer, ps_unique, ps_lowest, ps_resolve | Rust walks the spatial index, keeps proxies and key lists, and runs narrow geometry. |
+| SurfacePair::{ends,subshapes,surface}, Prescribed::{clear,part,keys,publish,native,sources} | ps_meeting, ps_prescribed, ps_closed, ps_moving | Rust holds cloned proxies and publishes the ordered meetings. |
 
-Run ./check.sh with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR,
-RUST_TREE, EXACT3_PIN and K_PIN from the pinned environment. Use ./check.sh bench
-for paired release samples of the same motion windows, alternating order and
-checking output digests. Measure working storage separately from process RSS.
+## Running the audit
+
+Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR, RUST_TREE,
+RUSTUP_TOOLCHAIN, EXACT3_PIN and K_PIN from the pinned build environment.
+RUST_TREE names the Exact3 root containing game. Use a dedicated writable
+target directory. The harness builds under target, integrate and control
+within it. Cargo runs offline with its lockfile. Node runs the wasm check.
+On macOS the launcher selects the SDK linker for native tests.
+
+* `./check.sh` builds K, replays committed vectors, regenerates them from
+  Rust, checks the named mutations, probes the adapter and runs the
+  full stock and adapted dependent suites plus the wide terrain cases.
+  It writes evidence.json and propagates failures even if both runs agree.
+  Look under target/ps_audit for stock.log, adapter.log, sources.log and wide.log.
+* `./check.sh k-only` runs Lean, native, sanitizer, Pilot and WebAssembly
+  using the committed inputs. It does not need RUST_TREE.
+* `./check.sh differential` also regenerates Rust answers and checks
+  injected faults. `oracle/audit.sh` runs kmutate on each implementation
+  file with the three-arm replay in an isolated copy.
+* `./check.sh bench` prints paired release samples and process peak RSS
+  for motion windows. The recorded initial run is in oracle/baseline.txt.
+
+The stock tree is read-only. The replay harvests calls in a copy of the
+consumers, then adds private test modules in scratch. The integrated tree
+gets the generated bindings and explicit replacements. The bridge permits
+unsafe only for generated FFI in that tree. Its unused Rust bodies and
+typed storage are excluded from K ownership. See research.md for the
+limitations and the observed test failures.

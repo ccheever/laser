@@ -1,6 +1,6 @@
 import hashlib, json, os, platform, re, struct, subprocess, sys, tempfile
 from pathlib import Path
-from overlay import geometry, private, adapter, work, game, log, capture, root, crate, overlay
+from overlay import attempt, geometry, private, work, game, log, capture, root
 from join import joined
 env=os.environ
 laser=env['LASER']
@@ -14,7 +14,7 @@ if platform.system()=='Darwin':
     if not linker.exists(): linker.symlink_to(subprocess.check_output(['xcrun','-f','ld'],text=True).strip())
     env['PATH']=str(linker.parent)+os.pathsep+env['PATH']
 evidence=dict(host=platform.platform(),compiler=env['K_PIN'],rust=env['EXACT3_PIN'],commands=[])
-def run(*args,cwd=work,reject=False):
+def run(*args,cwd=work,reject=False,label=None):
     args=list(map(str,args))
     cmd=' '.join(args).replace(laser,'$LASER').replace(str(root),'oracle').replace(str(work),'$WORK')
     print(cmd,flush=True)
@@ -22,15 +22,19 @@ def run(*args,cwd=work,reject=False):
     s=p.stdout
     entry=dict(command=cmd,exit=p.returncode)
     evidence['commands'].append(entry)
+    if label:
+        (work/(label+'.log')).write_text(s)
+        entry['suite']=label
     if args[:2]==['cargo','test']:
-        entry['passed']=sum(map(int,re.findall(r'test result: ok\. (\d+) passed',s)))
+        entry['failed']=sum(map(int,re.findall(r'(\d+) failed;',s)))
+        entry['passed']=sum(map(int,re.findall(r'test result: (?:ok|FAILED)\. (\d+) passed',s)))
         entry['ignored']=sum(map(int,re.findall(r'(\d+) ignored;',s)))
         print('passed',entry['passed'],'ignored',entry['ignored'],flush=True)
         assert entry['passed'] or p.returncode
     if reject:
         if p.returncode==0 or 'pilot=' not in s: raise RuntimeError('undetected or invalid mutation\n'+s[-2000:])
         entry['refused_by']=re.findall('FAIL (test_\\w+)',s)[:3]
-    elif p.returncode: raise RuntimeError(s[-4500:])
+    elif p.returncode and not label: raise RuntimeError(s[-4500:])
     return s.strip()
 def cargo(*args):
     return run('cargo','test','--locked','--offline',*args,cwd=game)
@@ -47,11 +51,16 @@ def harvest():
     tiers=['-p','exact-game-physics-2d','-p','exact-game-physics-3d']
     cargo(*tiers,'--test','source_ground','--','--include-ignored','--test-threads=2')
     cargo(*tiers,'--lib','--','harvest::boundaries','sources::mutations::','--test-threads=2')
+    attempt()
+    run('cargo','run','--profile','test','--offline','--locked','-p','exact-game-physics-3d','--example','attempt',cwd=game)
     private()
     geometry()
     cargo('-p','exact-game-physics-sources','--lib')
-    assert (work/'geometry.lsrk').read_bytes()==(root/'geometry.lsrk').read_bytes()
-    assert (work/'private.lsrk').read_bytes()==(root/'private.lsrk').read_bytes()
+    for name in ['geometry','private','saved','attempt']:
+        path=name+'.lsrk'
+        generated=(work/path).read_bytes()
+        assert generated and generated==(root/path).read_bytes(), path
+        evidence[name+'_tests']=generated.count(b'pub fn test_')
     return b''.join(sorted(set(row for path in log.iterdir() for row in rows(path.read_bytes()))))
 def suite(data):
     cases=list(rows(data))
@@ -59,7 +68,7 @@ def suite(data):
     for i in range(0,len(cases),64):
         literal=''.join('\\x%02x'%b for b in b''.join(cases[i:i+64]))
         txt+=f'\npub fn test_ps_batch_{i}() -> bool:\n\treturn ps_replay(b"{literal}")\n'
-    return txt+'\n'+(root/'state.lsrk').read_text()+(root/'private.lsrk').read_text()+(root/'transaction.lsrk').read_text()+(root/'selection.lsrk').read_text()+(root/'geometry.lsrk').read_text()+(root/'terrain.lsrk').read_text()
+    return txt+'\n'+(root/'state.lsrk').read_text()+(root/'private.lsrk').read_text()+(root/'transaction.lsrk').read_text()+(root/'selection.lsrk').read_text()+(root/'geometry.lsrk').read_text()+(root/'terrain.lsrk').read_text()+(root/'saved.lsrk').read_text()+(root/'attempt.lsrk').read_text()
 def build(src):
     (work/'ps.lsrk').write_text(src)
     v=json.loads(run(laser,'verify','ps.lsrk','--lean','--json'))
@@ -98,12 +107,20 @@ def main():
     evidence['wasm_rows']=int(run('node',root/'wasm.js',vectors))
     assert evidence['wasm_rows']==evidence['window_vectors']
     if mode=='k-only': return
-    assert mode=='check'
+    assert mode in ('check','differential')
     evidence['rustc']=run('rustc','--version')
     assert harvest()==data, 'Rust results differ from the committed trace'
     for i,(a,b) in enumerate(json.loads((root/'mutations.json').read_text())):
-        assert a in src
+        assert a in src, a
+        print(i+1,a,flush=True)
         (work/'mutant.lsrk').write_text(src.replace(a,b,1)+tests)
         run(laser,'test','mutant.lsrk',reject=True)
-    Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+        evidence['commands'][-1]['change']=[a,b]
+    if mode=='differential': return
+    from integration import integrated
+    try:
+        passed=integrated(run,evidence)
+    finally:
+        Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    if not passed: sys.exit('Dependent gate failed. See evidence.json and the stock and adapter logs in $WORK.')
 if __name__=='__main__': main()
