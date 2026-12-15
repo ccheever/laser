@@ -6,5 +6,5 @@ measure	layout/flex/src/intrinsic.rs,layout/flex/tests/support/questions.rs	core
 layout	layout/flex/src/layout.rs,layout/flex/src/layout/cold.rs,layout/flex/tests/support/captures.rs,layout/flex/src/resume.rs	core,item,fast,measure	yes	done
 support	layout/flex/src/simple_inline/abs.rs,layout/flex/src/simple_inline/support.rs	core	yes	done
 patch	layout/flex/src/simple_inline/patch.rs	support	yes	done
-simple	layout/flex/src/simple_inline.rs	core,support,patch	yes	lead
+simple	layout/flex/src/simple_inline.rs	core,support,patch	yes	done
 frame	layout/flex/src/lib.rs,layout/flex/tests/flex_parity.rs,layout/flex/tests/support/mod.rs,layout/flex/examples/share_edges.rs,layout/flex/tests/share_edges.rs	layout,measure,simple	yes	open

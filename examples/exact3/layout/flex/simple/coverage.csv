@@ -1,2 +1,2 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-layout/flex/src/simple_inline.rs,1467,src,untouched,0,,simple group. Rust owns the file.
+layout/flex/src/simple_inline.rs,1467,src,complete,3,metrics.lsrk gate.lsrk child.lsrk natural.lsrk lines.lsrk cross.lsrk place.lsrk publish.lsrk,K owns admission and sizing through placement and publication. The adapter lends buffers and invokes host services on K requests.
