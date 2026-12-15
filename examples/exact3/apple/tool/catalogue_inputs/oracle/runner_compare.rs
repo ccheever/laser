@@ -22,7 +22,11 @@ mod reference {
 #[path="adapter/runner.rs"] mod linked;
 
 include!("receipts.rs");
+include!("runner_bench.rs");
 fn main() {
+    if let Some(workload)=std::env::args().nth(1) {
+        return measure(&workload,&std::env::args().nth(2).unwrap());
+    }
     receipts();
     for cores in [0, 1, 36, usize::MAX] {
         for value in ["default", "1", "+1", "-1", "0", "123", "-2147483648", "2147483648", ""] {
