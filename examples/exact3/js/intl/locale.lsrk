@@ -180,7 +180,7 @@ pub fn intl_parse(tag: Slice[u8], all_unicode: bool, edit key: Slice[u8]) -> u64
 	var seen: u64=0
 	var unicode: u32=0
 	var last: u32=0
-	while start<tag.len:
+	while true:
 		var error: u64=2
 		if start==0: error=1
 		if ext!=0: error=3
@@ -280,11 +280,14 @@ pub fn intl_parse(tag: Slice[u8], all_unicode: bool, edit key: Slice[u8]) -> u64
 					if region or (script and i==start): value=intl_upper(value)
 					key[i]=value
 				base=stop
-		if stop==tag.len: break
-		start=stop+1
-		if start==tag.len:
-			if ext==0: return 2
-			return 3
+		start=stop
+		if start<tag.len:
+			start+=1
+			if start==tag.len:
+				if ext==0: return 2
+				return 3
+		else:
+			break
 	if ext!=0 and (not body or transform==5): return 3
 	var written=base
 	if unicode!=0:

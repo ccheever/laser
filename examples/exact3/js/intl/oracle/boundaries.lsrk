@@ -827,6 +827,14 @@ pub fn test_intl_locales_extensions() -> bool:
 	if (intl_parse(tag: b"en-a-0UvkAj -1t", all_unicode: true, edit key: buf.as_mut_slice())>>32)!=2: return false
 	if intl_parse(tag: b"en-a-0UvkAj ", all_unicode: true, edit key: buf.as_mut_slice())!=3: return false
 	if intl_parse(tag: b"en-a-xy-ndV\x00-a-ab", all_unicode: true, edit key: buf.as_mut_slice())!=4: return false
+	if (intl_locale(tag: b"en-u-ca-brue", all_unicode: true, edit key: buf.as_mut_slice())>>32)!=12: return false
+	if not buf.as_slice().eq_at(0,b"en-u-ca-brue"): return false
+	if (intl_locale(tag: b"en-u-ca-trua-trxe-txue-trueabc", all_unicode: true, edit key: buf.as_mut_slice())>>32)!=30: return false
+	if not buf.as_slice().eq_at(0,b"en-u-ca-trua-trxe-txue-trueabc"): return false
+	if intl_parse(tag: b"en-t-en-a0-b!r-foo", all_unicode: true, edit key: buf.as_mut_slice())!=3: return false
+	if intl_parse(tag: b"en-u-abc-b!r-foo", all_unicode: true, edit key: buf.as_mut_slice())!=3: return false
+	if (intl_locale(tag: b"en-u-ca-gregory", all_unicode: false, edit key: buf.as_mut_slice())>>32)!=2: return false
+	if intl_parse(tag: b"en-US-FR", all_unicode: true, edit key: buf.as_mut_slice())!=2: return false
 	if intl_subcmp(tag: b"abcdef-abcde", a: 0, b: 7)!=1: return false
 	if (intl_locale(tag: b"en-u-foo-nu-latn", all_unicode: false, edit key: buf.as_mut_slice())>>32)!=12: return false
 	if not buf.as_slice().eq_at(0,b"en-u-nu-latn"): return false
