@@ -1,0 +1,3 @@
+$LANE_ROOT/scratch/motion/quick.lsrk: K: invalid lowered Beam [LSR0010] mixing operator precedence classes requires explicit parentheses `(...)`
+{"ok":false,"passed":1,"failed":1,"arms":["native-o3","native-asan-ubsan","pilot"],"elapsed_ms":7348.734}
+First differing record from motion_ap_diff() in wasm32: 68. animation-timing-function -exact-spring() wrote implicit defaults into the old row
