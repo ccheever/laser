@@ -285,3 +285,15 @@ fn audit_penetration() -> bool:
 	if next.action!=1 or next.iteration!=1 or not gm_v3_eq(a: next.position, b: y): return false
 	if kin_leave(prev: next, skin: 0.5, depth: 1.0, answer: y, found: true, entity: 8).action!=5: return false
 	return kin_leave(prev: next, skin: 0.5, depth: 0.0, answer: z, found: false, entity: 0).action==4
+
+fn audit_heap_prefix() -> bool:
+	var pairs: FixedArray[u64, 6]=fixed_new()
+	pairs[0]=3
+	pairs[2]=2
+	pairs[4]=5
+	if not kin_sift(edit pairs: pairs.as_mut_slice(), root: 0, size: 2): return false
+	if pairs.at(0)!=3 or pairs.at(2)!=2: return false
+	if not kin_sift(edit pairs: pairs.as_mut_slice(), root: 0, size: 1): return false
+	pairs[2]=4
+	if not kin_sift(edit pairs: pairs.as_mut_slice(), root: 0, size: 1): return false
+	return pairs.at(0)==3 and pairs.at(2)==4
