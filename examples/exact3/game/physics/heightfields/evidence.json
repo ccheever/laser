@@ -24,6 +24,10 @@
       "exit": 0
     },
     {
+      "command": "node $ROOT/oracle/wasm.mjs",
+      "exit": 0
+    },
+    {
       "command": "cargo test --offline --locked -p exact-game-physics-heightfields --lib port_oracle::harvest",
       "exit": 0,
       "passed": 1,
@@ -36,12 +40,82 @@
     {
       "command": "$LASER test mutant0.lsrk",
       "exit": 1
+    },
+    {
+      "command": "$LASER test mutant1.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant2.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant3.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant4.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant5.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant6.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant7.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant8.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant9.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant10.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant11.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant12.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant13.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant14.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant15.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-physics-heightfields --no-fail-fast -p exact-game-lantern-isle",
+      "exit": 0,
+      "passed": 13,
+      "failed": 0
     }
   ],
   "lean": {
-    "approved": 0,
-    "residual": 3
+    "approved": 57,
+    "residual": 60
   },
-  "three_arm_tests": 8,
-  "refused_mutations": 1
+  "three_arm_tests": 33,
+  "refused_mutations": 16,
+  "integrated": {
+    "dependent": "exact-game-lantern-isle",
+    "passed": 13
+  }
 }
