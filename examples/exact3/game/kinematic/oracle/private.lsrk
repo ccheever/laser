@@ -194,3 +194,54 @@ fn audit_refusal_bounds() -> bool:
 	if r.count!=2: return false
 	let n=kin_sentence(r:, args: args.as_slice(), edit dst: text.as_mut_slice())
 	return n>300 and text.at(0)==116
+
+fn audit_walking() -> bool:
+	let z=gm_v3_zero()
+	let y=gm_v3_y()
+	let x=GMV3(x: 1.0, y: 0.0, z: 0.0)
+	var s=kin_walk_new(start: z, position: z, motion: x)
+	s=kin_walk(s:, answer: y, plane: z, found: true, walkable: false, base: 0.0, snap: 1.0)
+	if s.stage!=2 or s.stood!=1: return false
+	s=kin_walk(s:, answer: x, plane: z, found: false, walkable: false, base: 0.0, snap: 1.0)
+	if s.stage!=4 or not gm_v3_eq(a: s.position, b: x): return false
+	if kin_walk(s:, answer: y, plane: z, found: true, walkable: true, base: 0.0, snap: 1.0).stage!=7: return false
+	s=kin_walk(s:, answer: z, plane: z, found: false, walkable: false, base: 0.0, snap: 1.0)
+	if s.action!=4 or s.stage!=5: return false
+	s=kin_walk(s:, answer: y, plane: z, found: false, walkable: false, base: 0.0, snap: 1.0)
+	if s.action!=5 or s.stage!=6: return false
+	s=kin_walk(s:, answer: z, plane: z, found: true, walkable: true, base: 0.0, snap: 1.0)
+	if s.stage!=7 or not gm_v3_eq(a: s.position, b: y): return false
+	s=kin_walk(s:, answer: x, plane: z, found: false, walkable: false, base: 0.0, snap: 1.0)
+	if s.action!=0 or not gm_v3_eq(a: s.normal, b: z): return false
+	let up=kin_walk_new(start: z, position: z, motion: y)
+	return kin_walk(s: up, answer: z, plane: z, found: false, walkable: false, base: 0.0, snap: 1.0).action==3
+
+fn audit_step_state(s: KinStep, distance: f32) -> KinStep:
+	let c=kin_character_new(radius: 0.5, height: 2.0)
+	return kin_step(s:, answer: gm_v3_y(), c:, distance:, room: 0.25, point: 0.0, found: true, any: true, unrest: false)
+
+fn audit_stairs() -> bool:
+	let z=gm_v3_zero()
+	let y=gm_v3_y()
+	let x=GMV3(x: 1.0, y: 0.0, z: 0.0)
+	var s=kin_step_new(p: z, forward: x, plane: z, base: 0.0, height: 1.0, any: true)
+	if s.action!=1 or f32_to_bits(s.reach)!=0x41200000: return false
+	if audit_step_state(s:, distance: 0.0).action!=0: return false
+	s=audit_step_state(s:, distance: 1.0)
+	if s.action!=2: return false
+	s=audit_step_state(s:, distance: 1.0)
+	if s.action!=1 or not gm_v3_eq(a: s.position, b: y): return false
+	s=audit_step_state(s:, distance: 0.5)
+	if s.action!=2: return false
+	s=audit_step_state(s:, distance: 1.0)
+	if s.action!=1: return false
+	s=audit_step_state(s:, distance: 0.5)
+	if s.action!=3: return false
+	s=audit_step_state(s:, distance: 0.5)
+	if s.action!=2 or f32_to_bits(s.vector.y)!=0x3f000000: return false
+	if audit_step_state(s:, distance: 0.5).action!=4: return false
+	if kin_out(depth: 1.0, skin: 1.0, least: 1.0, i: 4)!=0: return false
+	if kin_out(depth: 1.5, skin: 1.0, least: 1.0, i: 3)!=1: return false
+	if kin_out(depth: 1.5, skin: 1.0, least: 1.0, i: 4)!=2: return false
+	if f32_to_bits(kin_travel(length: 1.0, distance: 0.25, found: false))!=0x3f800000: return false
+	return f32_to_bits(kin_carry(start: z, by: x, distance: 0.5, least: 0.1, found: true, unrest: false).x)==0x3f000000
