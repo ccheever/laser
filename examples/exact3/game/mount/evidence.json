@@ -1,9 +1,9 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "binary_sha256": "1f6ab31c7e745abf89d6b8d653bdbb8b99ff57018796332e3dfd0cdea9995c0a",
+  "binary_sha256": "c82d963c08cb60c75dfc8cb48b6f075ed29131ace46637c71ca8e2573a26e438",
   "coverage": {
     "3": {
       "files": 17,
@@ -16,10 +16,10 @@
   },
   "rung1": {
     "command": "laser build api.lsrk --release --lean --emit-abi abi --static-lib libmount.a",
-    "approved": 558,
-    "total": 1317,
-    "residual": 759,
-    "source_sha256": "e6c2467fe0bb01db5bdfd24b9502bd0ecaa5bec58f25f59ee941ad29fb3a4201"
+    "approved": 571,
+    "total": 1341,
+    "residual": 770,
+    "source_sha256": "2b553402a6b95af129aacb0c74560401ebd873731517cfabf5346ce973a184b7"
   },
   "rung2": {
     "commands": [
@@ -35,18 +35,18 @@
       "endpoints": 12,
       "ledger": 17
     },
-    "native_three_arm": 107,
-    "wasm_passed": 107,
+    "native_three_arm": 112,
+    "wasm_passed": 112,
     "wasm_lean": {
-      "approved": 1719,
-      "residual": 776
+      "approved": 1901,
+      "residual": 787
     },
     "native_lean": {
-      "approved": 1719,
-      "residual": 776
+      "approved": 1901,
+      "residual": 787
     },
     "seeded": 385,
-    "refused": 379,
+    "refused": 380,
     "equivalent": [
       {
         "file": "forecast.lsrk",
@@ -70,40 +70,33 @@
         "reason": "At equality the assignment writes the unchanged deadline."
       },
       {
-        "file": "ledger.lsrk",
-        "line": "72",
-        "was": "<=",
-        "became": "<",
-        "reason": "Equal stamps are identical u64 values. Moving one through equal neighbors leaves the same sorted slice."
-      },
-      {
         "file": "host.lsrk",
-        "line": "234",
+        "line": "225",
         "was": "<",
         "became": "<=",
         "reason": "At equality the submission id stays the same."
       },
       {
-        "file": "mount.lsrk",
-        "line": "145",
-        "was": ">",
-        "became": ">=",
-        "reason": "When counts are equal the difference is zero, the initial value of consumed."
+        "file": "replies.lsrk",
+        "line": "270",
+        "was": "false",
+        "became": "true",
+        "reason": "This branch requires an absent present command. gm_withdraw changes the grade for a lost device only when the present command is nonzero."
       }
     ],
     "refused_by_file": {
       "channel.lsrk": 40,
       "forecast.lsrk": 37,
       "host.lsrk": 39,
-      "ledger.lsrk": 39,
+      "ledger.lsrk": 40,
       "lifecycle.lsrk": 40,
-      "mount.lsrk": 39,
+      "mount.lsrk": 40,
       "record.lsrk": 25,
-      "replies.lsrk": 40,
+      "replies.lsrk": 39,
       "step.lsrk": 40,
       "windows.lsrk": 40
     },
-    "mutations_sha256": "06e2db218acce525aef618bda75b450092cf143be792f6199117f110bcbc4caa"
+    "mutations_sha256": "886e4456118eaec38caef36dde33eff6d76567b5e73d98dc4d1c49d94c9bd5de"
   },
   "rung3": {
     "commands": [
@@ -113,11 +106,13 @@
       "rustc oracle/limits.rs with stock and adapter, comparing stdout",
       "rustc --test drive.rs with instrumented script (separate driver)",
       "rustc --cfg exact_game_two_contacts --test drive.rs with matching library",
-      "rustc --test drive.rs with gm_step bypassed"
+      "rustc --test drive.rs with gm_step bypassed",
+      "rustc oracle/limits.rs with Rust substitutions for wall_time and poll_by",
+      "stock and adapter unit probes against oracle/review.txt"
     ],
     "stock_and_adapter": {
       "mount": {
-        "ok": 123,
+        "ok": 127,
         "ignored": 2
       },
       "rust_mutation_targets": {
@@ -140,19 +135,19 @@
         "ok": 118,
         "ignored": 0
       },
-      "public_limits": 28,
+      "public_limits": 29,
       "completed_bindings": [
         "gh_pixels",
         "gm_accept",
         "gm_admit",
         "gm_answer",
-        "gm_batch_fits",
         "gm_bound",
         "gm_cap",
         "gm_channel",
         "gm_commit",
         "gm_completion",
         "gm_forecast",
+        "gm_lookup",
         "gm_nanos",
         "gm_observe",
         "gm_offer",
@@ -164,12 +159,39 @@
         "gm_wall",
         "gm_windows"
       ],
+      "added_mount_cases": [
+        "cap",
+        "early",
+        "surface",
+        "windows"
+      ],
+      "forecast_operations": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14
+      ],
+      "inline_refused": [
+        "gm_wall",
+        "gm_forecast(0)"
+      ],
       "callbacks": 31536,
       "traced_tests": 106,
       "sha256": "bed45ae625e423ac89b4269b5cebedd8803e17ba8ff96a811e1a7d8dad21b1c5"
     },
     "bypass_refused": 1,
-    "fixture": "Greybox without native-window or Apple exports in both workspaces",
+    "fixture": "Headless Greybox, unused winit and x11rb edges removed from scratch graph",
     "excluded": "ignored production_mutations_are_refused rewrites stock Rust bodies"
   }
 }

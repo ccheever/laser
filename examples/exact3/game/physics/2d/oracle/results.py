@@ -58,7 +58,7 @@ def samples(folder):
                 assert item['source'].strip()==f.read_text().splitlines()[int(item['line'])-1].strip(),item
                 trials.append([str(f),int(item['line']),item['was'],item['became'],item['result']])
     survivors=[t[:4] for t in trials if t[4]!='refused']
-    return dict(command='./oracle/sample.sh',files=len(files)-1,seed=1,max_per_file=4,exceptions={'solver/row.lsrk':40},
+    return dict(command='./oracle/sample.sh',files=len(files)-1,seed=1,max_per_file=4,exceptions={'solver/row.lsrk':40,'solver/window.lsrk':22},
         rejected=sum(t[4]=='refused' for t in trials),total=len(trials),survivors=survivors,trials=trials)
 
 def report(e,stock,full,contact,scheduled,admitted,sample_folder,extras=None,trace=None,selected=None,release=None):

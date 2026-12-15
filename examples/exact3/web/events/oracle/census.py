@@ -1,11 +1,10 @@
 """Join the declared provider and consume its actual decisions at two sites."""
-import os,json,shutil,sys,hashlib
+import os,json,shutil,runpy,hashlib
 from pathlib import Path
 
 def consumer(work,run,body):
-    sys.path.insert(0,str(Path('../census/oracle').resolve()))
-    from stage import stage_records
-    stage_records(work)
+    # Keep sibling helper names out of the event driver's import path.
+    runpy.run_path('../census/oracle/stage.py')['stage_records'](work)
     order=Path('../census/order').read_text().split()
     provider='\n'.join((Path('../census')/part).read_text() for part in order)
     lines=(provider+'\n'+body).splitlines()

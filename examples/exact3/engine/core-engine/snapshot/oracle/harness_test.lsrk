@@ -105,3 +105,15 @@ pub fn test_ce_snapshot_then_refused() -> bool:
 	if ce_land_due_now(edit state: state.as_mut_slice(), session: true, due: 0, index: 5, deadline: 1.0, now: 1.0)!=3: return false
 	if ce_snapshot_landed(edit state: state.as_mut_slice(), attempt: 0, verdict: 9, routed: false, reset: false, opened: turn.as_slice().take(0), edit pending: buf.as_mut_slice())!=5: return false
 	return state[5]==0 and state[6]==0 and state[4]==9
+
+pub fn test_ce_snapshot_attempt_limit() -> bool:
+	var state: FixedArray[u32,10]=fixed_new()
+	var pending: FixedArray[u32,1]=fixed_new()
+	var empty: FixedArray[u32,1]=fixed_new()
+	state[1]=4294967294
+	if ce_land_due_now(edit state: state.as_mut_slice(), session: true, due: 1, index: 8, deadline: 1.0, now: 1.0)!=3: return false
+	if ce_snapshot_landed(edit state: state.as_mut_slice(), attempt: 4294967294, verdict: 0, routed: true, reset: false, opened: empty.as_slice().take(0), edit pending: pending.as_mut_slice())!=0: return false
+	if state[1]!=4294967295: return false
+	if ce_land_due_now(edit state: state.as_mut_slice(), session: true, due: 0, index: 3, deadline: 1.0, now: 1.0)!=1: return false
+	if state[0]!=0 or state[1]!=4294967295 or state[2]!=1 or state[7]!=1 or state[8]!=8: return false
+	return ce_land_due_now(edit state: state.as_mut_slice(), session: true, due: 0, index: 3, deadline: 2.0, now: 1.0)==0

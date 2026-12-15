@@ -5,10 +5,9 @@ mac_clipboard
 mac_dest
 mac_dest_components
 mac_disk_job
-mac_editor_excluded
 mac_has_prop
 mac_image_job
-mac_menu_placement
+mac_node_features
 mac_pack_decode
 mac_pack_matches
 mac_pack_record
@@ -16,5 +15,3 @@ mac_pack_step
 mac_publish
 mac_recipe
 mac_reserve
-mac_segment_role
-mac_window_link

@@ -1,0 +1,125 @@
+
+fn web_publication_test_census(refused, regions: u32) -> WebCensus:
+	return WebCensus(compile_session: 3, refusals: refused, additional_refusals: 5, expected: 6, emitted: 7, document_handlers: 8, emitted_handlers: 9, sites: 10, selections: 11, styles: 12, regions:, embed: 0, asset_cache: 14, activation_cache: 15, publication_work: 16, bindings: 17, controls: 18, routes: 19, paint: 20, scripts: 21, feature_flags: 22)
+
+fn web_publication_test_draft() -> WebPrepared:
+	return WebPrepared(regions: 1, reader_policies: 2, statuses: 3, files: 4, assets: 5, inputs_sha256: 6, app_data_wasm_sha256: 7, closure: 8, control_needs: 9, static_route_reasons: 10, long_list_hints: 11, warnings: 12, layout_warnings: 13, receipt: 14, enumerated_urls: 15, lowering_witness: 16)
+
+pub fn test_web_publication_retry() -> bool:
+	let options=WebBuild(app: 1, destination: 2, development: 1, fragment: 0)
+	var dev=web_dev_session(3)
+	dev.assets=14
+	var job=web_build_observed(options:, edit dev:)
+	if not job.observe or job.measure!=1 or dev.assets!=0 or job.assets!=14: return false
+	var census=web_publication_test_census(refused: 4, regions: 0)
+	let draft=web_publication_test_draft()
+	if web_publication_finish(edit job:, edit census:, draft:, literal: true, failed: true)!=1: return false
+	if census.compile_session!=3 or census.asset_cache!=14 or census.refusals!=0 or census.emitted!=0 or census.activation_cache!=0: return false
+	if job.reason!=1 or job.cold!=1 or job.inputs!=0: return false
+	if web_publication_finish(edit job:, edit census:, draft:, literal: true, failed: false)!=0: return false
+	if web_publication_finish(edit job:, edit census:, draft:, literal: false, failed: false)!=2: return false
+	if web_publication_cancel(edit job:): return false
+	if not web_publication_publish(edit job:, success: true): return false
+	if web_publication_publish(edit job:, success: false): return false
+	if not web_publication_close(edit job:, edit dev:): return false
+	if web_publication_close(edit job:, edit dev:): return false
+	return dev.assets==5 and job.inputs==6 and job.wasm==7 and dev.generation==1
+
+pub fn test_web_publication_refusal() -> bool:
+	let options=WebBuild(app: 1, destination: 2, development: 0, fragment: 0)
+	var dev=web_dev_session(3)
+	var job=web_build_dev(options:, edit dev:)
+	let draft=web_publication_test_draft()
+	var census=web_publication_test_census(refused: 0, regions: 1)
+	if web_publication_close(edit job:, edit dev:): return false
+	if web_publication_finish(edit job:, edit census:, draft:, literal: true, failed: false)!=2: return false
+	if not web_publication_publish(edit job:, success: false): return false
+	if not web_publication_close(edit job:, edit dev:): return false
+	if dev.assets!=0 or job.inputs!=6 or job.wasm!=0: return false
+	var check=web_check(options)
+	if web_publication_finish(edit job: check, edit census:, draft:, literal: false, failed: false)!=3: return false
+	if web_publication_publish(edit job: check, success: true): return false
+	var bad=web_build(options)
+	if web_publication_finish(edit job: bad, edit census:, draft:, literal: false, failed: true)!=4: return false
+	if bad.inputs!=0 or web_publication_publish(edit job: bad, success: true): return false
+	var cancelled=web_build_dev(options:, edit dev:)
+	if not web_publication_cancel(edit job: cancelled): return false
+	if web_publication_cancel(edit job: cancelled): return false
+	var next=web_build_dev(options:, edit dev:)
+	if web_publication_close(edit job: cancelled, edit dev:): return false
+	if not web_publication_cancel(edit job: next): return false
+	return web_publication_close(edit job: next, edit dev:)
+
+pub fn test_web_publication_options() -> bool:
+	let options=WebBuild(app: 1, destination: 2, development: 0, fragment: 0)
+	let embed=WebEmbedBuild(history: 1, custom_element: 5)
+	let mounted=web_build_recorded_embed(options:, embed:, handle: 3, recording: 4, tag: b"x-a")
+	if mounted.embed!=3 or mounted.cold!=1 or mounted.recording!=4 or mounted.measure!=0: return false
+	let refused=web_build_embed(options:, embed:, handle: 3, tag: b"font-face")
+	if refused.phase!=4: return false
+	let raw=web_build_unmeasured(options)
+	let lab=web_build_with_page_drawer_for_lab(options)
+	let compare=web_build_with_cold_entries(options:, cold: 2)
+	let bad=web_build_with_cold_entries(options:, cold: 3)
+	return raw.measure==1 and lab.transport==1 and compare.cold==2 and compare.phase==1 and bad.phase==4
+
+pub fn test_web_publication_embed_transfer() -> bool:
+	let options=WebBuild(app: 1, destination: 2, development: 1, fragment: 0)
+	let embed=WebEmbedBuild(history: 2, custom_element: 4)
+	var c=web_publication_test_census(refused: 6, regions: 7)
+	let bad=web_publication_embed_start(options:, embed:, handle: 9, recording: 0, tag: b"x-", edit census: c)
+	if bad.phase!=4 or c.refusals!=6 or c.regions!=7: return false
+	let nil=web_publication_embed_start(options:, embed:, handle: 0, recording: 8, tag: b"x-a", edit census: c)
+	if nil.phase!=4 or c.refusals!=6: return false
+	let recorded=web_publication_embed_start(options:, embed:, handle: 9, recording: 8, tag: b"x-a", edit census: c)
+	if recorded.recording!=8 or recorded.embed!=0 or recorded.cold!=1 or recorded.phase!=1: return false
+	if c.embed!=9 or c.refusals!=0 or c.regions!=0 or c.asset_cache!=0 or c.compile_session!=0: return false
+	let fresh=web_publication_embed_start(options:, embed:, handle: 3, recording: 0, tag: b"x-z", edit census: c)
+	return fresh.phase==1 and fresh.recording==0 and fresh.measure==0 and fresh.transport==0 and c.embed==3
+
+pub fn test_web_publication_failed_full_retry() -> bool:
+	let options=WebBuild(app: 1, destination: 2, development: 0, fragment: 0)
+	var dev=web_dev_session(3)
+	dev.assets=14
+	var job=web_build_dev(options:, edit dev:)
+	var c=web_publication_test_census(refused: 0, regions: 1)
+	let draft=web_publication_test_draft()
+	if web_publication_finish(edit job:, edit census: c, draft:, literal: true, failed: true)!=1: return false
+	if job.reason!=2 or job.cold!=1 or c.asset_cache!=14 or c.regions!=0: return false
+	if web_publication_finish(edit job:, edit census: c, draft:, literal: false, failed: true)!=4: return false
+	if job.inputs!=0 or job.assets!=0 or web_publication_publish(edit job:, success: true): return false
+	if not web_publication_close(edit job:, edit dev:): return false
+	return dev.assets==0 and job.phase==4
+
+pub fn test_web_publication_diagnostics() -> bool:
+	var dst: FixedArray[u8, 256]=fixed_new()
+	var ends: FixedArray[u32, 3]=fixed_new()
+	var errors: FixedArray[u8, 3]=fixed_new()
+	ends[0]=1
+	ends[1]=2
+	ends[2]=3
+	if web_publication_summary(ids: b"zaz", ends: ends.as_slice(), errors: errors.as_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	errors[0]=1
+	if web_publication_summary(ids: b"zaz", ends: ends.as_slice(), errors: errors.as_slice(), edit dst: dst.as_mut_slice())!=10: return false
+	if not dst.as_slice().eq_at(0,b"a: 1; z: 2"): return false
+	if web_publication_summary(ids: b"zaz", ends: ends.as_slice(), errors: errors.as_slice(), edit dst: dst.as_mut_slice().take_mut(9))!= -1: return false
+	if web_publication_summary(ids: b"za", ends: ends.as_slice(), errors: errors.as_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	if web_publication_layout_warning(file: b"", id: b"other", message: b"", line: 1, column: 2, edit dst: dst.as_mut_slice())!=0: return false
+	let want=b"app.contract:3:12: [lower-width-padding] layout"
+	if web_publication_layout_warning(file: b"", id: b"lower-width-padding", message: b"layout", line: 3, column: 12, edit dst: dst.as_mut_slice())!=as_i64(want.len): return false
+	return dst.as_slice().eq_at(0,want)
+
+pub fn test_web_publication_precedence() -> bool:
+	if web_publication_admit(opened: false, fragment: true, root: b"-")!=1: return false
+	if web_publication_admit(opened: true, fragment: true, root: b"-")!=2: return false
+	if web_publication_admit(opened: true, fragment: true, root: b"_")!=0: return false
+	if web_publication_admit(opened: true, fragment: false, root: b"")!=0: return false
+	var d: FixedArray[u8, 256]=fixed_new()
+	let a=b"The full route session is published because the cold emission was refused. no (site)"
+	let b=b"The full route session is published because the cold emission was refused. no"
+	let c=b"The full route session is published because the cold emission was refused. The navigation bindings emitted no cold activation"
+	if web_publication_warning(reason: 1, message: b"no", site: b"site", edit dst: d.as_mut_slice())!=as_i64(a.len) or not d.as_slice().eq_at(0,a): return false
+	if web_publication_warning(reason: 2, message: b"no", site: b"site", edit dst: d.as_mut_slice())!=as_i64(b.len) or not d.as_slice().eq_at(0,b): return false
+	if web_publication_warning(reason: 3, message: b"", site: b"", edit dst: d.as_mut_slice())!=as_i64(c.len) or not d.as_slice().eq_at(0,c): return false
+	if web_publication_warning(reason: 0, message: b"", site: b"", edit dst: d.as_mut_slice())!=0: return false
+	return web_publication_warning(reason: 4, message: b"", site: b"", edit dst: d.as_mut_slice())== -3

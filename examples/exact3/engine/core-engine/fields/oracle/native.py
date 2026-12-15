@@ -36,8 +36,9 @@ def main():
         evidence['runtime']=probes.check(text,root,native=True)
         evidence['probe_passed']=text.count('fields_adapter_probe ... ok')
         evidence['stock_probe_passed']=text.count('fields_stock_rows ... ok')
-        assert evidence['probe_passed']==evidence['stock_probe_passed']==1
-        evidence['passed']-=evidence['probe_passed']+evidence['stock_probe_passed']
+        evidence['navigation_probe_passed']=text.count('fields_navigation_probe ... ok')
+        assert evidence['navigation_probe_passed']==evidence['probe_passed']==evidence['stock_probe_passed']==1
+        evidence['passed']-=evidence['navigation_probe_passed']+evidence['probe_passed']+evidence['stock_probe_passed']
         kinds={k for group in stock_tests.kinds.values() for k in group}
         expected=[row for row in Path('oracle/vectors.tsv').read_text().splitlines() if row.split('\t')[0] in kinds]
         actual=stock_rows.extract(text)

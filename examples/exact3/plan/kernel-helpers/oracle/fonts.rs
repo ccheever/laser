@@ -35,6 +35,16 @@ pub fn all() {
         "revert-layer",
         "inherit X",
         "math y",
+        // Every generic family before a second word, and every keyword alone.
+        "sans-serif y",
+        "Cursive y",
+        "fantasy y",
+        "monospace y",
+        "system-UI y",
+        "mathy y",
+        "unset",
+        "Revert",
+        "revert y",
         "SERIF,system-ui",
         "foo, \"bar\"",
         "a\"b\"",
@@ -130,6 +140,40 @@ pub fn all() {
         ("x", 67, root, true),
         ("1", 67, root, true),
     ] {
+        binding_case(p, &mut bind, s, id, node, style);
+    }
+    // A region under a node is one of its children: only the region's own
+    // parent counts, never another node's region.
+    let mut b = PlanBuilder::new(exact_kernel_style::SCHEMA_DIGEST, 1);
+    let first = b.node(0, None, None, 0, &[], &[], None);
+    let second = b.node(0, None, None, 1, &[], &[], None);
+    b.axis("mode", &["dark", "light"]);
+    b.theme_token("type", "", "abc", 5, &["abc", "def"]);
+    let mut bind = binding(&mut b, P::Text, "");
+    b.region(
+        exact_plan::RegionKind::When,
+        Some(second),
+        None,
+        0,
+        bind.expr,
+        bind.expr,
+        1,
+    );
+    let p = b.plan();
+    for node in [first, second] {
+        binding_case(p, &mut bind, "type", 67, node, true);
+    }
+}
+
+fn binding_case(
+    p: &exact_plan::Plan,
+    bind: &mut exact_plan::BindingsRow,
+    s: &str,
+    id: u16,
+    node: exact_plan::NodesId,
+    style: bool,
+) {
+    {
         bind.id = id;
         bind.kind = if style {
             BindingKind::Style
@@ -139,13 +183,13 @@ pub fn all() {
         let text = V::str(s);
         let value = V::some(text.clone());
         let fonts = std::cell::RefCell::new(RuntimeFonts::default());
-        let (inner, stack) = family_binding(p, Some(&fonts), &bind, &value);
+        let (inner, stack) = family_binding(p, Some(&fonts), bind, &value);
         let mut w = Wire::default();
         w.words(&[id.into(), node.0, style.into()]);
         w.value(&value);
         w.0.extend(pack::plan(p, &[]));
         let flags = names_font_token(p, s) as u64
-            + 2 * inherited_varying(p, &bind, &text, node).is_err() as u64
+            + 2 * inherited_varying(p, bind, &text, node).is_err() as u64
             + 4 * (inner == &text) as u64;
         emit(
             "binding",

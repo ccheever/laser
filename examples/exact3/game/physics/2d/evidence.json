@@ -1,6 +1,6 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "laser": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "commands": [
     [
@@ -36,11 +36,11 @@
       0
     ],
     [
-      "rustc --edition=2021 -O -Coverflow-checks=yes -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-2d/99953de9fe71ca36/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/a89e2b084e2d03a1/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-collide/a90d1ca565e218d5/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-fx/7d2371b4edd61240/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-math/299de0bba875dafc/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-physics-core/fd2510d8d1a71980/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-physics-sources/8a83ec1f2621a3ed/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/11939dcd134097da/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-rigid-source/3eb360a566094df9/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-spatial/fd2a5e5e906f476e/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-tiles/4bf9c7136d6d9925/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/c9373c0cce23e1bc/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/29a0825521e6c2e4/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/ab798f2cc748203c/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/589b08f875f96250/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/ce92d23f57dcfec4/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/6affb9eeac3d63f9/out --extern exact_game_data=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out/libexact_game_data-f2db60bfece9a6d6.rlib --extern libm=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out/liblibm-be5a1f05895fdc6c.rlib --extern exact_game_derive=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out/libexact_game_derive-f5fe603a48ae4b5c.so --extern exact_game_math=$CARGO_TARGET_DIR/release/build/exact-game-math/299de0bba875dafc/out/libexact_game_math-299de0bba875dafc.rlib --extern exact_game_store=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out/libexact_game_store-7bb1ca55dc853be3.rlib --extern exact_game_durable=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out/libexact_game_durable-af9250810a56b0ad.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out/libexact_game_core-be4168bff084edc2.rlib --extern exact_game_spatial=$CARGO_TARGET_DIR/release/build/exact-game-spatial/fd2a5e5e906f476e/out/libexact_game_spatial-fd2a5e5e906f476e.rlib --extern exact_game_asset=$CARGO_TARGET_DIR/release/build/exact-game-asset/a89e2b084e2d03a1/out/libexact_game_asset-a89e2b084e2d03a1.rlib --extern exact_game_collide=$CARGO_TARGET_DIR/release/build/exact-game-collide/a90d1ca565e218d5/out/libexact_game_collide-a90d1ca565e218d5.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/11939dcd134097da/out/libexact_game_render_core-11939dcd134097da.rlib --extern exact_game_fx=$CARGO_TARGET_DIR/release/build/exact-game-fx/7d2371b4edd61240/out/libexact_game_fx-7d2371b4edd61240.rlib --extern exact_game_2d=$CARGO_TARGET_DIR/release/build/exact-game-2d/99953de9fe71ca36/out/libexact_game_2d-99953de9fe71ca36.rlib --extern exact_game_physics_core=$CARGO_TARGET_DIR/release/build/exact-game-physics-core/fd2510d8d1a71980/out/libexact_game_physics_core-fd2510d8d1a71980.rlib --extern exact_game_tiles=$CARGO_TARGET_DIR/release/build/exact-game-tiles/4bf9c7136d6d9925/out/libexact_game_tiles-4bf9c7136d6d9925.rlib --extern exact_game_rigid_source=$CARGO_TARGET_DIR/release/build/exact-game-rigid-source/3eb360a566094df9/out/libexact_game_rigid_source-3eb360a566094df9.rlib --extern exact_game_physics_sources=$CARGO_TARGET_DIR/release/build/exact-game-physics-sources/8a83ec1f2621a3ed/out/libexact_game_physics_sources-8a83ec1f2621a3ed.rlib --extern exact_game_physics_2d=$CARGO_TARGET_DIR/release/libexact_game_physics_2d.rlib $PWD/oracle/vectors.rs -o vectors",
+      "rustc --edition=2021 -O -Coverflow-checks=yes -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-2d/99953de9fe71ca36/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/a89e2b084e2d03a1/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-collide/a90d1ca565e218d5/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-fx/7d2371b4edd61240/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-math/299de0bba875dafc/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-physics-core/fd2510d8d1a71980/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-physics-sources/8a83ec1f2621a3ed/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/11939dcd134097da/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-rigid-source/3eb360a566094df9/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-spatial/fd2a5e5e906f476e/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-tiles/4bf9c7136d6d9925/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/c9373c0cce23e1bc/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/29a0825521e6c2e4/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/ab798f2cc748203c/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/589b08f875f96250/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/ce92d23f57dcfec4/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/6affb9eeac3d63f9/out --extern exact_game_data=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out/libexact_game_data-f2db60bfece9a6d6.rlib --extern libm=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out/liblibm-be5a1f05895fdc6c.rlib --extern exact_game_derive=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out/libexact_game_derive-f5fe603a48ae4b5c.so --extern exact_game_math=$CARGO_TARGET_DIR/release/build/exact-game-math/299de0bba875dafc/out/libexact_game_math-299de0bba875dafc.rlib --extern exact_game_store=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out/libexact_game_store-7bb1ca55dc853be3.rlib --extern exact_game_durable=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out/libexact_game_durable-af9250810a56b0ad.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out/libexact_game_core-be4168bff084edc2.rlib --extern exact_game_asset=$CARGO_TARGET_DIR/release/build/exact-game-asset/a89e2b084e2d03a1/out/libexact_game_asset-a89e2b084e2d03a1.rlib --extern exact_game_spatial=$CARGO_TARGET_DIR/release/build/exact-game-spatial/fd2a5e5e906f476e/out/libexact_game_spatial-fd2a5e5e906f476e.rlib --extern exact_game_collide=$CARGO_TARGET_DIR/release/build/exact-game-collide/a90d1ca565e218d5/out/libexact_game_collide-a90d1ca565e218d5.rlib --extern exact_game_fx=$CARGO_TARGET_DIR/release/build/exact-game-fx/7d2371b4edd61240/out/libexact_game_fx-7d2371b4edd61240.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/11939dcd134097da/out/libexact_game_render_core-11939dcd134097da.rlib --extern exact_game_physics_core=$CARGO_TARGET_DIR/release/build/exact-game-physics-core/fd2510d8d1a71980/out/libexact_game_physics_core-fd2510d8d1a71980.rlib --extern exact_game_2d=$CARGO_TARGET_DIR/release/build/exact-game-2d/99953de9fe71ca36/out/libexact_game_2d-99953de9fe71ca36.rlib --extern exact_game_tiles=$CARGO_TARGET_DIR/release/build/exact-game-tiles/4bf9c7136d6d9925/out/libexact_game_tiles-4bf9c7136d6d9925.rlib --extern exact_game_rigid_source=$CARGO_TARGET_DIR/release/build/exact-game-rigid-source/3eb360a566094df9/out/libexact_game_rigid_source-3eb360a566094df9.rlib --extern exact_game_physics_sources=$CARGO_TARGET_DIR/release/build/exact-game-physics-sources/8a83ec1f2621a3ed/out/libexact_game_physics_sources-8a83ec1f2621a3ed.rlib --extern exact_game_physics_2d=$CARGO_TARGET_DIR/release/libexact_game_physics_2d.rlib $PWD/oracle/vectors.rs -o vectors",
       0
     ],
     [
-      "rustc --edition=2021 -O -Coverflow-checks=yes -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-2d/99953de9fe71ca36/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/a89e2b084e2d03a1/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-collide/a90d1ca565e218d5/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-fx/7d2371b4edd61240/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-math/299de0bba875dafc/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-physics-core/fd2510d8d1a71980/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-physics-sources/8a83ec1f2621a3ed/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/11939dcd134097da/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-rigid-source/3eb360a566094df9/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-spatial/fd2a5e5e906f476e/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-tiles/4bf9c7136d6d9925/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/c9373c0cce23e1bc/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/29a0825521e6c2e4/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/ab798f2cc748203c/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/589b08f875f96250/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/ce92d23f57dcfec4/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/6affb9eeac3d63f9/out --extern exact_game_data=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out/libexact_game_data-f2db60bfece9a6d6.rlib --extern libm=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out/liblibm-be5a1f05895fdc6c.rlib --extern exact_game_derive=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out/libexact_game_derive-f5fe603a48ae4b5c.so --extern exact_game_math=$CARGO_TARGET_DIR/release/build/exact-game-math/299de0bba875dafc/out/libexact_game_math-299de0bba875dafc.rlib --extern exact_game_store=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out/libexact_game_store-7bb1ca55dc853be3.rlib --extern exact_game_durable=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out/libexact_game_durable-af9250810a56b0ad.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out/libexact_game_core-be4168bff084edc2.rlib --extern exact_game_spatial=$CARGO_TARGET_DIR/release/build/exact-game-spatial/fd2a5e5e906f476e/out/libexact_game_spatial-fd2a5e5e906f476e.rlib --extern exact_game_asset=$CARGO_TARGET_DIR/release/build/exact-game-asset/a89e2b084e2d03a1/out/libexact_game_asset-a89e2b084e2d03a1.rlib --extern exact_game_collide=$CARGO_TARGET_DIR/release/build/exact-game-collide/a90d1ca565e218d5/out/libexact_game_collide-a90d1ca565e218d5.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/11939dcd134097da/out/libexact_game_render_core-11939dcd134097da.rlib --extern exact_game_fx=$CARGO_TARGET_DIR/release/build/exact-game-fx/7d2371b4edd61240/out/libexact_game_fx-7d2371b4edd61240.rlib --extern exact_game_2d=$CARGO_TARGET_DIR/release/build/exact-game-2d/99953de9fe71ca36/out/libexact_game_2d-99953de9fe71ca36.rlib --extern exact_game_physics_core=$CARGO_TARGET_DIR/release/build/exact-game-physics-core/fd2510d8d1a71980/out/libexact_game_physics_core-fd2510d8d1a71980.rlib --extern exact_game_tiles=$CARGO_TARGET_DIR/release/build/exact-game-tiles/4bf9c7136d6d9925/out/libexact_game_tiles-4bf9c7136d6d9925.rlib --extern exact_game_rigid_source=$CARGO_TARGET_DIR/release/build/exact-game-rigid-source/3eb360a566094df9/out/libexact_game_rigid_source-3eb360a566094df9.rlib --extern exact_game_physics_sources=$CARGO_TARGET_DIR/release/build/exact-game-physics-sources/8a83ec1f2621a3ed/out/libexact_game_physics_sources-8a83ec1f2621a3ed.rlib --extern exact_game_physics_2d=$CARGO_TARGET_DIR/release/libexact_game_physics_2d.rlib -Copt-level=0 -Cdebug-assertions=no $S/private/physics/2d/src/lib.rs -o private_vectors",
+      "rustc --edition=2021 -O -Coverflow-checks=yes -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-2d/99953de9fe71ca36/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/a89e2b084e2d03a1/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-collide/a90d1ca565e218d5/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-fx/7d2371b4edd61240/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-math/299de0bba875dafc/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-physics-core/fd2510d8d1a71980/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-physics-sources/8a83ec1f2621a3ed/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/11939dcd134097da/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-rigid-source/3eb360a566094df9/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-spatial/fd2a5e5e906f476e/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-tiles/4bf9c7136d6d9925/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/c9373c0cce23e1bc/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/29a0825521e6c2e4/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/ab798f2cc748203c/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/589b08f875f96250/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/ce92d23f57dcfec4/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/6affb9eeac3d63f9/out --extern exact_game_data=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out/libexact_game_data-f2db60bfece9a6d6.rlib --extern libm=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out/liblibm-be5a1f05895fdc6c.rlib --extern exact_game_derive=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out/libexact_game_derive-f5fe603a48ae4b5c.so --extern exact_game_math=$CARGO_TARGET_DIR/release/build/exact-game-math/299de0bba875dafc/out/libexact_game_math-299de0bba875dafc.rlib --extern exact_game_store=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out/libexact_game_store-7bb1ca55dc853be3.rlib --extern exact_game_durable=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out/libexact_game_durable-af9250810a56b0ad.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out/libexact_game_core-be4168bff084edc2.rlib --extern exact_game_asset=$CARGO_TARGET_DIR/release/build/exact-game-asset/a89e2b084e2d03a1/out/libexact_game_asset-a89e2b084e2d03a1.rlib --extern exact_game_spatial=$CARGO_TARGET_DIR/release/build/exact-game-spatial/fd2a5e5e906f476e/out/libexact_game_spatial-fd2a5e5e906f476e.rlib --extern exact_game_collide=$CARGO_TARGET_DIR/release/build/exact-game-collide/a90d1ca565e218d5/out/libexact_game_collide-a90d1ca565e218d5.rlib --extern exact_game_fx=$CARGO_TARGET_DIR/release/build/exact-game-fx/7d2371b4edd61240/out/libexact_game_fx-7d2371b4edd61240.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/11939dcd134097da/out/libexact_game_render_core-11939dcd134097da.rlib --extern exact_game_physics_core=$CARGO_TARGET_DIR/release/build/exact-game-physics-core/fd2510d8d1a71980/out/libexact_game_physics_core-fd2510d8d1a71980.rlib --extern exact_game_2d=$CARGO_TARGET_DIR/release/build/exact-game-2d/99953de9fe71ca36/out/libexact_game_2d-99953de9fe71ca36.rlib --extern exact_game_tiles=$CARGO_TARGET_DIR/release/build/exact-game-tiles/4bf9c7136d6d9925/out/libexact_game_tiles-4bf9c7136d6d9925.rlib --extern exact_game_rigid_source=$CARGO_TARGET_DIR/release/build/exact-game-rigid-source/3eb360a566094df9/out/libexact_game_rigid_source-3eb360a566094df9.rlib --extern exact_game_physics_sources=$CARGO_TARGET_DIR/release/build/exact-game-physics-sources/8a83ec1f2621a3ed/out/libexact_game_physics_sources-8a83ec1f2621a3ed.rlib --extern exact_game_physics_2d=$CARGO_TARGET_DIR/release/libexact_game_physics_2d.rlib -Copt-level=0 -Cdebug-assertions=no $S/private/physics/2d/src/lib.rs -o private_vectors",
       0
     ],
     [
@@ -83,17 +83,18 @@
     "libm/single.lsrk": "006"
   },
   "game_snapshot": {
-    "files": 321,
-    "sha256": "078217f8a3f366ae350a309ad2af1e9194c47f0cdf2f0e66c79e46bc14a6b303"
+    "files": 324,
+    "sha256": "20d3350251d835ab0cf844061b66969fa72a72f983913b2d684376f879baf306",
+    "revision": "513a16a2721815c52a9d2a446b9cd73a886a4025"
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "source_sha256": "68475a58fa8fdb16481748bed9354145643e632870633c34b3d3c92dcafb2955",
+  "source_sha256": "195374239e7560a18ff3ba8cf0b8a1adea7cc0d59d8f57b10af0d82fa8128180",
   "native64": {
-    "approved": 888,
+    "approved": 907,
     "residual": 263
   },
   "wasm32": {
-    "approved": 888,
+    "approved": 907,
     "residual": 263
   },
   "log2f_vs_platform": {
@@ -101,7 +102,7 @@
     "differing": 5,
     "max_ulp": 1
   },
-  "vectors_sha256": "a17dd8d9505ba87c1a8a586054180d3e9ed1c1e6acfb9f12e6c5dcc695472dda",
+  "vectors_sha256": "d81e479038cb2dd659a757bf53c729c419a51566a5a759d969a02e367aa096b9",
   "operations": {
     "validate": 75,
     "sync": 10,
@@ -118,7 +119,7 @@
     "planar": 9,
     "product": 4,
     "normal": 51,
-    "update": 336,
+    "update": 394,
     "refresh": 16,
     "width": 4,
     "bears_load": 58,
@@ -134,6 +135,8 @@
     "bounce": 15,
     "resist": 18,
     "wide_bytes": 18,
+    "targets": 64,
+    "window": 24,
     "schedule": 96,
     "read": 35,
     "query_allowed": 3,
@@ -410,6 +413,7 @@
     "sweep_motion",
     "sweep_patch",
     "sync",
+    "targets",
     "turn",
     "unrotate",
     "update",
@@ -418,12 +422,13 @@
     "velocity",
     "warm",
     "wide_bytes",
-    "width"
+    "width",
+    "window"
   ],
-  "three_arm": 2269,
-  "wasm_passed": 2269,
+  "three_arm": 2415,
+  "wasm_passed": 2415,
   "mutations": {
-    "rejected": 117,
+    "rejected": 131,
     "seeds": [
       [
         "turn<=zero",
@@ -1126,6 +1131,90 @@
         "if start or not joint",
         "refresh",
         "14 15"
+      ],
+      [
+        "if k==zero: return old",
+        "if false: return old",
+        "update",
+        "336 337 338 339 340 341 342 343"
+      ],
+      [
+        "for i in 1..<n",
+        "for i in 2..<n",
+        "validate",
+        "11 47"
+      ],
+      [
+        "limit.y-gm_abs(old.t.y)",
+        "gm_abs(old.t.y)-limit.y",
+        "solve",
+        "1"
+      ],
+      [
+        "9218868437227405312",
+        "9221120237041090560",
+        "query_finite",
+        "2 3"
+      ],
+      [
+        "if a>b: return P2Targets",
+        "if a<b: return P2Targets",
+        "targets",
+        "0 1 2 3"
+      ],
+      [
+        "op==3 and relax and soft",
+        "(op==3 and relax) or soft",
+        "targets",
+        "16 17 19 20"
+      ],
+      [
+        "old.row.coeff.bias_rate>zero",
+        "old.row.coeff.bias_rate>=zero",
+        "targets",
+        "14 20"
+      ],
+      [
+        "if old.key.a!=targets.low: a=1",
+        "if old.key.a==targets.low: a=1",
+        "window",
+        "0 6 8"
+      ],
+      [
+        "if old.key.b!=targets.low: b=1",
+        "if old.key.b==targets.low: b=1",
+        "window",
+        "0 2 6"
+      ],
+      [
+        "if shared: pair.a=pair.b",
+        "if false: pair.a=pair.b",
+        "update",
+        "372"
+      ],
+      [
+        "if shared:",
+        "if false:",
+        "window",
+        "14 15 17"
+      ],
+      [
+        "else if op==5:",
+        "else if op==6:",
+        "window",
+        "5 11 17"
+      ],
+      [
+        "d>=zero or d!=d",
+        "false",
+        "update",
+        "382 383 384"
+      ],
+      [
+        "gm_v2_eq(a: j, b: gm_v2_zero()) and gm_v2_eq(a: old.j, b: gm_v2_zero()) and gm_v2_eq(a: old.t, b: gm_v2_zero())",
+        "false",
+        "update",
+        "385 386 388 389"
       ]
     ]
   },
@@ -1141,26 +1230,40 @@
     },
     "statuses": {
       "untouched": 36,
-      "partial": 15,
+      "partial": 14,
+      "complete": 1,
       "replayed": 31
     }
   },
   "kmutate": {
     "command": "./oracle/sample.sh",
-    "files": 19,
+    "files": 20,
     "seed": 1,
     "max_per_file": 4,
     "exceptions": {
-      "solver/row.lsrk": 40
+      "solver/row.lsrk": 40,
+      "solver/window.lsrk": 22
     },
-    "rejected": 107,
-    "total": 108,
+    "rejected": 127,
+    "total": 130,
     "survivors": [
       [
         "ccd/search.lsrk",
         44,
         "<",
         "<="
+      ],
+      [
+        "solver/row.lsrk",
+        154,
+        ">=",
+        ">"
+      ],
+      [
+        "solver/window.lsrk",
+        10,
+        ">",
+        ">="
       ]
     ],
     "trials": [
@@ -1476,6 +1579,13 @@
         "solver/lanes.lsrk",
         4,
         "not active",
+        "true",
+        "refused"
+      ],
+      [
+        "solver/lanes.lsrk",
+        4,
+        "not active",
         "false",
         "refused"
       ],
@@ -1484,13 +1594,6 @@
         4,
         "not",
         "(removed)",
-        "refused"
-      ],
-      [
-        "solver/lanes.lsrk",
-        8,
-        "reassociate",
-        "true",
         "refused"
       ],
       [
@@ -1530,23 +1633,23 @@
       ],
       [
         "solver/row.lsrk",
-        20,
-        "x>zero",
+        24,
+        "not joint",
         "true",
         "refused"
       ],
       [
         "solver/row.lsrk",
         26,
-        "x!=x",
-        "true",
+        "!=",
+        "==",
         "refused"
       ],
       [
         "solver/row.lsrk",
-        35,
-        "and",
-        "or",
+        38,
+        "x>=zero and y>=zero",
+        "true",
         "refused"
       ],
       [
@@ -1559,62 +1662,69 @@
       [
         "solver/row.lsrk",
         46,
-        "first and xx!=zero",
+        "and",
+        "or",
+        "refused"
+      ],
+      [
+        "solver/row.lsrk",
+        56,
+        "gap>zero and vn<zero and rate==inf",
+        "true",
+        "refused"
+      ],
+      [
+        "solver/row.lsrk",
+        61,
+        "gap<=p2_positive(-vn*h) and rate!=inf",
         "false",
         "refused"
       ],
       [
         "solver/row.lsrk",
-        47,
+        78,
+        "gap>next-scale",
+        "true",
+        "refused"
+      ],
+      [
+        "solver/row.lsrk",
+        98,
         "!=",
         "==",
         "refused"
       ],
       [
         "solver/row.lsrk",
-        53,
-        "and",
-        "or",
+        115,
+        ">",
+        ">=",
         "refused"
       ],
       [
         "solver/row.lsrk",
-        109,
-        "joint",
-        "false",
-        "refused"
-      ],
-      [
-        "solver/row.lsrk",
-        110,
-        "gm_v2_eq(a: d0, b: gm_v2_zero())",
+        115,
+        "start and not joint",
         "true",
         "refused"
       ],
       [
         "solver/row.lsrk",
-        113,
-        "joint",
-        "false",
-        "refused"
-      ],
-      [
-        "solver/row.lsrk",
         115,
-        "and",
         "or",
+        "and",
         "refused"
       ],
       [
         "solver/row.lsrk",
-        115,
-        "not",
-        "(removed)",
+        117,
+        "not joint and (near or thin)",
+        "true",
         "refused"
       ],
       [
         "solver/row.lsrk",
-        120,
+        117,
         "and",
         "or",
         "refused"
@@ -1622,188 +1732,335 @@
       [
         "solver/row.lsrk",
         121,
-        "not closing1 and gap.y>zero and gap.y<=s",
-        "false",
-        "refused"
-      ],
-      [
-        "solver/row.lsrk",
-        124,
-        "joint",
-        "true",
-        "refused"
-      ],
-      [
-        "solver/row.lsrk",
-        175,
         "and",
         "or",
         "refused"
       ],
       [
         "solver/row.lsrk",
-        179,
-        "!=",
-        "==",
-        "refused"
-      ],
-      [
-        "solver/row.lsrk",
-        179,
-        "first!=second",
-        "false",
-        "refused"
-      ],
-      [
-        "solver/row.lsrk",
-        185,
-        "gm_v2_eq(a: j, b: gm_v2_zero()) and gm_v2_eq(a: old.j, b: gm_v2_zero()) and gm_v2_eq(a: old.t, b: gm_v2_zero())",
+        144,
+        "c.relax",
         "true",
         "refused"
       ],
       [
         "solver/row.lsrk",
-        194,
-        "r.two and not r.joint and r.gap.x<=c.slop and r.gap.y<=c.slop",
+        154,
+        ">=",
+        ">",
+        "SURVIVED"
+      ],
+      [
+        "solver/row.lsrk",
+        154,
+        "d>=zero or d!=d",
         "false",
         "refused"
       ],
       [
         "solver/row.lsrk",
-        194,
-        "<=",
-        "<",
-        "refused"
-      ],
-      [
-        "solver/row.lsrk",
-        195,
-        "r.gap.x<=zero and r.gap.y>zero",
+        160,
+        "k==zero",
         "true",
         "refused"
       ],
       [
         "solver/row.lsrk",
-        195,
-        "r.gap.x<=zero and r.gap.y>zero",
-        "false",
-        "refused"
-      ],
-      [
-        "solver/row.lsrk",
-        196,
+        166,
         ">",
         ">=",
         "refused"
       ],
       [
         "solver/row.lsrk",
-        207,
-        "joint",
+        170,
+        "false",
         "true",
         "refused"
       ],
       [
         "solver/row.lsrk",
-        212,
-        "or",
+        174,
         "and",
+        "or",
         "refused"
       ],
       [
         "solver/row.lsrk",
-        212,
-        "not swept or joint",
+        191,
+        "gm_v2_eq(a: j, b: gm_v2_zero()) and gm_v2_eq(a: old.j, b: gm_v2_zero()) and gm_v2_eq(a: old.t, b: gm_v2_zero())",
+        "false",
+        "refused"
+      ],
+      [
+        "solver/row.lsrk",
+        201,
+        "r.gap.x<=zero and r.gap.y>zero",
+        "false",
+        "refused"
+      ],
+      [
+        "solver/row.lsrk",
+        201,
+        "r.gap.x<=zero and r.gap.y>zero",
         "true",
         "refused"
       ],
       [
         "solver/row.lsrk",
-        225,
-        "r.swept",
+        205,
+        "and",
+        "or",
+        "refused"
+      ],
+      [
+        "solver/row.lsrk",
+        213,
+        "joint",
         "false",
         "refused"
       ],
       [
         "solver/row.lsrk",
-        241,
-        "x.closing",
-        "false",
+        219,
+        ">",
+        ">=",
         "refused"
       ],
       [
         "solver/row.lsrk",
         247,
-        "y.closing",
+        "x.closing",
+        "true",
+        "refused"
+      ],
+      [
+        "solver/row.lsrk",
+        248,
+        "count>1",
         "false",
         "refused"
       ],
       [
         "solver/row.lsrk",
-        256,
-        "and",
-        "or",
-        "refused"
-      ],
-      [
-        "solver/row.lsrk",
-        256,
-        "not",
-        "(removed)",
-        "refused"
-      ],
-      [
-        "solver/row.lsrk",
-        256,
+        248,
         ">",
         ">=",
         "refused"
       ],
       [
         "solver/row.lsrk",
-        256,
-        "not",
-        "(removed)",
+        262,
+        ">",
+        ">=",
         "refused"
       ],
       [
         "solver/row.lsrk",
-        262,
-        "not",
-        "(removed)",
-        "refused"
-      ],
-      [
-        "solver/row.lsrk",
-        262,
-        "not joint and count>1 and old.second and not (rate.y>= -threshold)",
+        265,
+        "x.accepted",
         "true",
         "refused"
       ],
       [
         "solver/row.lsrk",
-        267,
+        268,
+        "and",
+        "or",
+        "refused"
+      ],
+      [
+        "solver/row.lsrk",
+        268,
+        "not",
+        "(removed)",
+        "refused"
+      ],
+      [
+        "solver/row.lsrk",
+        273,
         "y.accepted",
         "true",
         "refused"
       ],
       [
         "solver/row.lsrk",
-        295,
+        287,
         "==",
         "!=",
         "refused"
       ],
       [
         "solver/row.lsrk",
-        307,
-        "op==3",
+        310,
+        "op==2",
         "true",
         "refused"
       ],
       [
         "solver/row.lsrk",
-        313,
+        314,
+        "==",
+        "!=",
+        "refused"
+      ],
+      [
+        "solver/row.lsrk",
+        316,
+        "not",
+        "(removed)",
+        "refused"
+      ],
+      [
+        "solver/window.lsrk",
+        7,
+        "!=",
+        "==",
+        "refused"
+      ],
+      [
+        "solver/window.lsrk",
+        8,
+        ">",
+        ">=",
+        "refused"
+      ],
+      [
+        "solver/window.lsrk",
+        8,
+        "and",
+        "or",
+        "refused"
+      ],
+      [
+        "solver/window.lsrk",
+        9,
+        "not",
+        "(removed)",
+        "refused"
+      ],
+      [
+        "solver/window.lsrk",
+        9,
+        "and",
+        "or",
+        "refused"
+      ],
+      [
+        "solver/window.lsrk",
+        9,
+        "and",
+        "or",
+        "refused"
+      ],
+      [
+        "solver/window.lsrk",
+        9,
+        "or",
+        "and",
+        "refused"
+      ],
+      [
+        "solver/window.lsrk",
+        9,
+        "==",
+        "!=",
+        "refused"
+      ],
+      [
+        "solver/window.lsrk",
+        9,
+        "==",
+        "!=",
+        "refused"
+      ],
+      [
+        "solver/window.lsrk",
+        9,
+        "and",
+        "or",
+        "refused"
+      ],
+      [
+        "solver/window.lsrk",
+        10,
+        ">",
+        ">=",
+        "SURVIVED"
+      ],
+      [
+        "solver/window.lsrk",
+        10,
+        "a>b",
+        "true",
+        "refused"
+      ],
+      [
+        "solver/window.lsrk",
+        10,
+        "a>b",
+        "false",
+        "refused"
+      ],
+      [
+        "solver/window.lsrk",
+        24,
+        "old.key.a!=targets.low",
+        "true",
+        "refused"
+      ],
+      [
+        "solver/window.lsrk",
+        24,
+        "old.key.a!=targets.low",
+        "false",
+        "refused"
+      ],
+      [
+        "solver/window.lsrk",
+        24,
+        "!=",
+        "==",
+        "refused"
+      ],
+      [
+        "solver/window.lsrk",
+        25,
+        "old.key.b!=targets.low",
+        "false",
+        "refused"
+      ],
+      [
+        "solver/window.lsrk",
+        25,
+        "!=",
+        "==",
+        "refused"
+      ],
+      [
+        "solver/window.lsrk",
+        25,
+        "old.key.b!=targets.low",
+        "true",
+        "refused"
+      ],
+      [
+        "solver/window.lsrk",
+        41,
+        "targets.low==targets.high",
+        "true",
+        "refused"
+      ],
+      [
+        "solver/window.lsrk",
+        41,
+        "targets.low==targets.high",
+        "false",
+        "refused"
+      ],
+      [
+        "solver/window.lsrk",
+        41,
         "==",
         "!=",
         "refused"
@@ -2193,15 +2450,30 @@
         "awaited: 0 causes differ from the record"
       ],
       [
-        "== planar: seeds 0..200000, 200000 scenes, 5490 cells of the product drawn, 793 scenes break a law",
-        "-- Slow (7 scenes; 7 reduced) question: a step of at most four bodies takes more than a second (D4 bounds a substep's event loop in iterations and states no time)",
+        "== planar: seeds 0..200000, 200000 scenes, 5490 cells of the product drawn, 794 scenes break a law",
+        "-- Slow (8 scenes; 8 reduced) question: a step of at most four bodies takes more than a second (D4 bounds a substep's event loop in iterations and states no time)",
         "== planar outside the domain: seeds 0..20000, 20000 scenes, 4072 cells of the product drawn, 0 scenes break a law",
         "awaited: 0 causes differ from the record"
       ]
     ],
     "reference_sha256": "292211ab78041f2f14a5aa0d893d8f3a8c0aea9803fb71029c0b52cfafc83903",
-    "adapter_sha256": "292211ab78041f2f14a5aa0d893d8f3a8c0aea9803fb71029c0b52cfafc83903",
-    "report_diff_excluding_elapsed": []
+    "adapter_sha256": "61f3c74c8c3d149eb612cdf62e07660c9c0e7481064da1f2aba3c1b0ea326fb6",
+    "report_diff_excluding_elapsed": [
+      "--- ",
+      "+++ ",
+      "@@ -2,3 +2,3 @@",
+      " drawn: 790 reduced by <elapsed>",
+      "-== planar: seeds 0..200000, 200000 scenes, 5490 cells of the product drawn, 793 scenes break a law",
+      "+== planar: seeds 0..200000, 200000 scenes, 5490 cells of the product drawn, 794 scenes break a law",
+      " ",
+      "@@ -323,4 +323,4 @@",
+      " ",
+      "--- Slow (7 scenes; 7 reduced) question: a step of at most four bodies takes more than a second (D4 bounds a substep's event loop in iterations and states no time)",
+      "-  not reduced; seeds [12048, 28465, 109678, 123643, 140338, 152324, 177602]",
+      "+-- Slow (8 scenes; 8 reduced) question: a step of at most four bodies takes more than a second (D4 bounds a substep's event loop in iterations and states no time)",
+      "+  not reduced; seeds [12048, 28465, 109678, 111831, 123643, 140338, 152324, 177602]",
+      "       planar substeps 4 advances 16 origin 0.0 0.0 0.0 friction 0.0 ticks 2"
+    ]
   },
   "trace": {
     "direct_abi": [
@@ -2263,13 +2535,14 @@
       "sweep_motion",
       "sweep_patch",
       "sync",
+      "targets",
       "turn",
       "unrotate",
-      "update",
       "validate",
       "validate_mass",
       "velocity",
-      "width"
+      "width",
+      "window"
     ],
     "only_via_k": [
       "apply",
@@ -2279,13 +2552,14 @@
       "response",
       "solve",
       "speed",
+      "update",
       "warm",
       "wide_bytes"
     ],
     "command": "./check.sh trace",
     "cases": 279,
     "reached": 249,
-    "operations": 74,
+    "operations": 76,
     "unseen": [],
     "failures": [
       [
@@ -2298,7 +2572,7 @@
       ]
     ],
     "path": "oracle/calls.jsonl",
-    "sha256": "0fd9da52c2a43e24ad8c9db3c1dc4d2a48e36ff040f696b5136c625a02c3fc2a"
+    "sha256": "e8a4041313e6a7c5eba7e5552109a9598e8df139dd59b71b5da64f3badbda7b9"
   },
   "test_profile": {
     "opt_level": 3,
@@ -2324,11 +2598,11 @@
       "failed",
       "ignored"
     ],
-    "library_sha256": "68475a58fa8fdb16481748bed9354145643e632870633c34b3d3c92dcafb2955",
-    "adapter_sha256": "17d6add083e82c53892b63e591e89e48d11ae715cbb5c2861971be5afb6b14f5",
-    "contact_library_sha256": "f1d477431b1aaa0c60cc6127956901e32097ead3719b3a3ee1aab969809fb667",
-    "scheduled_library_sha256": "f81b106303b9b0c95693fd90ded37fbd51b9e8560bd94676c7276fcc6a6e7aab",
-    "admitted_library_sha256": "68475a58fa8fdb16481748bed9354145643e632870633c34b3d3c92dcafb2955",
+    "library_sha256": "195374239e7560a18ff3ba8cf0b8a1adea7cc0d59d8f57b10af0d82fa8128180",
+    "adapter_sha256": "00f25f7a592812072fafee879e49dffa4ac8b3b35fd7b3589607a2b8dcadd6e8",
+    "contact_library_sha256": "2ed74f794fb5788a05428770b555ad8968ed72e36f3544d0bc1bcf123b985672",
+    "scheduled_library_sha256": "2c55fe239e12792b1d84c178e28acdcc5e13e22bc712fda79363c5473c973188",
+    "admitted_library_sha256": "195374239e7560a18ff3ba8cf0b8a1adea7cc0d59d8f57b10af0d82fa8128180",
     "admitted_files": [
       "earlier_rows",
       "authoring",
@@ -2763,7 +3037,7 @@
     "command": "./check.sh bench",
     "samples": "oracle/bench.txt",
     "pairs": 9,
-    "sha256": "0be59aa7a5730ccef14992b25759c1e7173a8884f0da40ec661ee859e1e3be52",
+    "sha256": "f5dcb9010317d0c1f5aa566c89d959349a5d93314b9e719a837be37b6de7750f",
     "workload": "200000 topology square validations"
   },
   "evidence_rungs": {

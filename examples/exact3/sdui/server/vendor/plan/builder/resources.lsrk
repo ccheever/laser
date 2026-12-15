@@ -1,0 +1,114 @@
+// Code and ID ranges use the table's current tail even when empty.
+fn plan_builder_arg_range(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], exprs: Arena[PlanCode], part: PlanRange) -> PlanRange:
+	facets no_gc, fuel
+	let error=PlanRange(start: PLAN_NONE, len: 0)
+	if part.start>exprs.len or part.len>exprs.len-part.start: return error
+	let start=tables.at(PLAN_TABLE_ARGS).rows
+	for i in 0..<part.len:
+		let value=plan_builder_body(exprs.at(part.start+i))
+		if plan_builder_single(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_ARGS, value:)==PLAN_NONE: return error
+	return PlanRange(start:, len: part.len)
+
+fn plan_builder_args(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], exprs: Arena[PlanCode]) -> PlanRange:
+	facets no_gc, fuel
+	return plan_builder_arg_range(edit tables:, edit cells:, edit capacity:, exprs:, part: PlanRange(start: 0, len: exprs.len))
+
+fn plan_builder_ids(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], id: u32, values: Slice[u32]) -> PlanRange:
+	facets no_gc, fuel
+	let start=tables.at(id).rows
+	for i in 0..<values.len:
+		if plan_builder_single(edit tables:, edit cells:, edit capacity:, id:, value: as_u64(values[i]))==PLAN_NONE: return PlanRange(start: PLAN_NONE, len: 0)
+	return PlanRange(start:, len: values.len)
+
+fn plan_builder_mutation_refreshes(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], id: u32, resources: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let range=plan_builder_ids(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_MUTATION_REFRESHES, values: resources)
+	if range.start==PLAN_NONE: return false
+	return plan_builder_set(tables:, edit cells:, id: PLAN_TABLE_MUTATIONS, row: id, field: 3, value: plan_builder_range(range))
+
+fn plan_builder_source(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], name: Slice[u8], params: Slice[u32], ty: u32) -> u32:
+	facets no_gc, fuel
+	let range=plan_builder_ids(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_SOURCE_PARAMS, values: params)
+	if range.start==PLAN_NONE: return PLAN_NONE
+	let name_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: name)
+	if name_id==PLAN_NONE: return PLAN_NONE
+	let row=plan_schema_sources_pack(PlanSourcesRow(name: PlanStrId(index: name_id), params: range, ty:))
+	return plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_SOURCES, row: row.as_slice())
+
+// A list argument is supplied as its elements. Encode directly into
+// the private data arena, including the empty list tag and count.
+fn plan_builder_list_data(edit bytes: Arena[u8], slots: Arena[PlanValuesSlot], values, args: Arena[PlanValue]) -> PlanBytes:
+	facets no_gc, fuel
+	let offset=bytes.len
+	let failure=PlanBytes(offset: PLAN_NONE, len: 0)
+	if not bytes.push(6) or not plan_writer_u32(edit dst: bytes, v: args.len): return failure
+	for i in 0..<args.len:
+		if not plan_value_encode(slots:, cells: values, v: args.at(i), edit dst: bytes): return failure
+	return PlanBytes(offset:, len: bytes.len-offset)
+
+fn plan_builder_resource(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], edit bytes: Arena[u8], slots: Arena[PlanValuesSlot], values: Arena[PlanValue], name, source: Slice[u8], exprs: Arena[PlanCode], ty: u32, has_initial: bool, v: PlanValue) -> u32:
+	facets no_gc, fuel
+	let args=plan_builder_args(edit tables:, edit cells:, edit capacity:, exprs:)
+	if args.start==PLAN_NONE: return PLAN_NONE
+	var initial=plan_builder_no_data(bytes)
+	if has_initial:
+		initial=plan_builder_data(edit bytes:, slots:, cells: values, v:)
+		if initial.offset==PLAN_NONE: return PLAN_NONE
+	var initial_args=plan_builder_no_data(bytes)
+	if initial.len!=0 and args.len==0:
+		var none: Arena[PlanValue]=arena_new(0)
+		initial_args=plan_builder_list_data(edit bytes:, slots:, values:, args: none)
+		if initial_args.offset==PLAN_NONE: return PLAN_NONE
+	let empty=PlanRange(start: 0, len: 0)
+	let name_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: name)
+	if name_id==PLAN_NONE: return PLAN_NONE
+	let source_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: source)
+	if source_id==PLAN_NONE: return PLAN_NONE
+	let row=plan_schema_resources_pack(PlanResourcesRow(name: PlanStrId(index: name_id), source: PlanStrId(index: source_id), args:, context: 0, ty:, initial:, initial_args:, reader: false, placeholder: PLAN_NONE, placeholder_value: plan_builder_no_data(bytes), each: empty, transient: false, keep: false, gate: empty))
+	return plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_RESOURCES, row: row.as_slice())
+
+fn plan_builder_set_resource_initial(tables: Arena[PlanTable], edit cells: Arena[u64], id: u32, edit bytes: Arena[u8], slots: Arena[PlanValuesSlot], values: Arena[PlanValue], v: PlanValue) -> bool:
+	facets no_gc, fuel
+	let span=plan_builder_data(edit bytes:, slots:, cells: values, v:)
+	if span.offset==PLAN_NONE: return false
+	return plan_builder_set(tables:, edit cells:, id: PLAN_TABLE_RESOURCES, row: id, field: 5, value: plan_builder_pair(first: span.offset, second: span.len))
+
+fn plan_builder_set_resource_placeholder_value(tables: Arena[PlanTable], edit cells: Arena[u64], id: u32, edit bytes: Arena[u8], slots: Arena[PlanValuesSlot], values: Arena[PlanValue], v: PlanValue) -> bool:
+	facets no_gc, fuel
+	let span=plan_builder_data(edit bytes:, slots:, cells: values, v:)
+	if span.offset==PLAN_NONE: return false
+	return plan_builder_set(tables:, edit cells:, id: PLAN_TABLE_RESOURCES, row: id, field: 9, value: plan_builder_pair(first: span.offset, second: span.len))
+
+fn plan_builder_set_resource_initial_args(tables: Arena[PlanTable], edit cells: Arena[u64], id: u32, edit bytes: Arena[u8], slots: Arena[PlanValuesSlot], values: Arena[PlanValue], args: Arena[PlanValue]) -> bool:
+	facets no_gc, fuel
+	let span=plan_builder_list_data(edit bytes:, slots:, values:, args:)
+	if span.offset==PLAN_NONE: return false
+	return plan_builder_set(tables:, edit cells:, id: PLAN_TABLE_RESOURCES, row: id, field: 6, value: plan_builder_pair(first: span.offset, second: span.len))
+
+fn plan_builder_set_route_pages(tables: Arena[PlanTable], edit cells: Arena[u64], id: u32, edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], edit bytes: Arena[u8], slots: Arena[PlanValuesSlot], values, args: Arena[PlanValue], source: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let source_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: source)
+	if source_id==PLAN_NONE: return false
+	let span=plan_builder_list_data(edit bytes:, slots:, values:, args:)
+	if span.offset==PLAN_NONE: return false
+	return plan_builder_set(tables:, edit cells:, id: PLAN_TABLE_ROUTES, row: id, field: 8, value: as_u64(source_id)) and plan_builder_set(tables:, edit cells:, id: PLAN_TABLE_ROUTES, row: id, field: 9, value: plan_builder_pair(first: span.offset, second: span.len))
+
+fn plan_builder_set_resource_each(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], id: u32, list, key: PlanCode) -> bool:
+	facets no_gc, fuel
+	let start=tables.at(PLAN_TABLE_ARGS).rows
+	if plan_builder_single(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_ARGS, value: plan_builder_body(list))==PLAN_NONE: return false
+	if plan_builder_single(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_ARGS, value: plan_builder_body(key))==PLAN_NONE: return false
+	return plan_builder_set(tables:, edit cells:, id: PLAN_TABLE_RESOURCES, row: id, field: 10, value: plan_builder_pair(first: start, second: 2))
+
+fn plan_builder_set_resource_gate(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], id: u32, gate: PlanCode) -> bool:
+	facets no_gc, fuel
+	let start=tables.at(PLAN_TABLE_ARGS).rows
+	if plan_builder_single(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_ARGS, value: plan_builder_body(gate))==PLAN_NONE: return false
+	return plan_builder_set(tables:, edit cells:, id: PLAN_TABLE_RESOURCES, row: id, field: 13, value: plan_builder_pair(first: start, second: 1))
+
+fn plan_builder_set_resource_mount(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], id: u32, gate, mounts: PlanCode) -> bool:
+	facets no_gc, fuel
+	let start=tables.at(PLAN_TABLE_ARGS).rows
+	if plan_builder_single(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_ARGS, value: plan_builder_body(gate))==PLAN_NONE: return false
+	if plan_builder_single(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_ARGS, value: plan_builder_body(mounts))==PLAN_NONE: return false
+	return plan_builder_set(tables:, edit cells:, id: PLAN_TABLE_RESOURCES, row: id, field: 13, value: plan_builder_pair(first: start, second: 2))

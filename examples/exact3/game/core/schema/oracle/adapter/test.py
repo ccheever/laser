@@ -1,6 +1,6 @@
 import os, subprocess, re, sys, json
 from pathlib import Path
-from calls import instrument, compare_readers, result_controls, require, negative, skip_entries, registry, engine, rows
+from calls import budget_results, instrument, compare_readers, result_controls, require, negative, skip_entries, registry, engine, rows
 
 work = Path.cwd()
 pin=json.loads((Path(os.environ["RUST_TREE"])/"package.json").read_text())["packageManager"].split("@")[-1]
@@ -14,6 +14,7 @@ os.environ.pop("SCHEMA_TEST_SKIP_ROWS",None)
 os.environ.pop("SCHEMA_SKIP_CALL",None)
 os.environ.pop("SCHEMA_ALTER",None)
 os.environ.pop("SCHEMA_TEST_DISCARD_ROWS",None)
+os.environ.pop("SCHEMA_AUDIT_BUDGET",None)
 counts = {}
 observed = {}
 controls = {}
@@ -24,20 +25,31 @@ print("Result changes and discard control passed",flush=True)
 command = ["cargo","run","--offline","--locked","-p","exact-game-core","--example","schema_limits"]
 stock = Path("stock.log").read_text()
 derived = {"gc_engine_derived_capability_invalidate"}
-for skip in [False, True]:
+for mode in ["normal", "lax", "skip"]:
     env = os.environ.copy()
-    if skip:
+    if mode == "skip":
         env["SCHEMA_TEST_SKIP_ROWS"]="1"
+    else:
+        env["SCHEMA_AUDIT_BUDGET"] = mode
     probe = subprocess.run(command, cwd=work/'integrated/game', env=env, text=True,
                            stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    Path("limits-"+str(skip)+".log").write_text(probe.stderr+probe.stdout)
+    Path("limits-"+mode+".log").write_text(probe.stderr+probe.stdout)
     if probe.returncode:
         print(probe.stderr[-2000:])
         probe.check_returncode()
     assert probe.stdout==stock
-    if skip:
+    if mode == "skip":
         controls["rows_only"]=negative(probe.stderr,{"gc_registration_plan_rows"})
     else:
+        plans = budget_results(probe.stderr, stock)
+        mismatches = {k: got for k, (expected, got) in plans.items() if expected != got}
+        if mode == "lax":
+            assert set(mismatches) == {k for k, (expected, _) in plans.items() if expected[0] == 2}
+            assert all(got == [0, 0, 0, 12] for got in mismatches.values())
+            budget["masked_by_store"] = mismatches
+            continue
+        assert not mismatches, plans
+        budget = {"before_store": {k: got for k, (_, got) in plans.items()}}
         observed["limits"]=require(probe.stderr,rows|derived)
         controls["limits"]=skip_entries(probe.stderr,rows|derived,command,work/'integrated/game')
 custom = compare_readers(command, work/"integrated/game")
@@ -63,5 +75,5 @@ for crate in ['exact-game-core','exact-game-drift']:
     assert matches
     counts[crate] = dict(passed=sum(int(p) for p,_ in matches),ignored=sum(int(i) for _,i in matches))
     print(crate, counts[crate],flush=True)
-Path("calls.json").write_text(json.dumps(dict(observed=observed, refused=controls,effects=effects,custom=custom)))
+Path("calls.json").write_text(json.dumps(dict(observed=observed, refused=controls,effects=effects,custom=custom,budget=budget)))
 Path('integration.json').write_text(json.dumps(counts))

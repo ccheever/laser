@@ -28,6 +28,12 @@ names = re.findall(r"^(?:pub )?(?:fn|record|sum|const|owner) (\w+)",full,re.M)
 assert len(names)==len(set(names))
 assert not set(re.findall(r"\b((?:gd|gc)_\w+)\(",full))-set(names)
 Path("tree.lsrk").write_text(full)
+# Tree vendors no file of examples/exact3/base. Its game/math copies are
+# the published files byte for byte; only the replay of between reads them.
+assert not (tree/"vendor/base").exists()
+published=tree.parent.parent/"math"
+for copy in sorted((tree/"vendor/game/math").rglob("*.lsrk")):
+    assert copy.read_bytes()==(published/copy.relative_to(tree/"vendor/game/math")).read_bytes(), copy
 lean = {}
 for target in ["native64","wasm32"]:
     opt = "--target="+target
@@ -72,6 +78,7 @@ breaks=(game/"core/tests/hier/breaks.rs").read_text()
 Path("breaks.rs").write_text(breaks[breaks.index("type Between ="):])
 Path("between.rs").write_text((here/"between.rs").read_text())
 Path("registration.rs").write_text((here/"registration.rs").read_text())
+Path("forged.rs").write_text((here/"forged.rs").read_text())
 reads=(game/"core/tests/hier/reads.rs").read_text()
 a=reads.index("#[test]\nfn every_free_function")
 b=reads.index("/// An entity detached",a)
@@ -93,44 +100,13 @@ vectors=run("./record",save="vectors.txt").splitlines()
 rows=[r for r in vectors if r[0].isdigit()]
 assert Path("vectors.txt").read_bytes()==(here/"vectors.txt").read_bytes()
 assert len(rows)==int(run("node",here/"wasm.mjs",save="wasm.log"))
-saved=[r.split()[1:] for r in vectors if r.startswith("v ")]
-def literal(data):
-    return 'b"'+''.join('\\x%02x'%x for x in data)+'"'
-data=b''.join(struct.pack("<7Q",*map(int,r.split())) for r in rows)
-tests="const GC_TREE_CURSORS: Slice[u8]="+literal(data)+"\n"+(here/"replay.lsrk").read_text()
-from math_cases import between
-turns=[r for r in vectors if r.startswith("b ")]
-blob=literal(b"".join(struct.pack("<33I",*map(int,r.split()[1:])) for r in turns))
-tests+=between(tree)+"const GC_TREE_BETWEEN: Slice[u8]="+blob+"\n"+(here/"between.lsrk").read_text()
-tests+=(core/"schema/registry.lsrk").read_text()+"\n"+(here/"registration.lsrk").read_text()
-registrations=[r.split()[1:] for r in vectors if r.startswith("l ")]
-for i,(code,index,*ids) in enumerate(registrations):
-    blob=literal(b"".join(struct.pack("<Q",int(x)) for x in ids))
-    tests+=f"\npub fn test_gc_tree_registration_{i}() -> bool:\n\treturn gc_tree_registration(v: {blob}, code: {code}, index: {index})\n"
-tests+=(here/"inspection.lsrk").read_text()
-signatures=[r.split()[1:] for r in vectors if r.startswith("s ")]
-assert len(signatures)==3
-for i,(status,count,found,raw) in enumerate(signatures):
-    blob=literal(bytes.fromhex(raw))
-    tests+=f"\npub fn test_gc_tree_signatures_{i}() -> bool:\n\treturn gc_tree_inspect(bytes: {blob}, count: {count}, found: {found})=={status}\n"
-tests+=(here/"private.lsrk").read_text()
-tests+=(here/"stream.lsrk").read_text()
-tests+=(here/"branches.lsrk").read_text()
-for i,case in enumerate(saved):
-    blob=literal(b"".join(struct.pack("<Q",int(x)) for x in case))
-    tests+=f"\npub fn test_gc_tree_saved_{i}() -> bool:\n\treturn gc_tree_replay_validation({blob})\n"
-messages=[r.split(" ",4)[1:] for r in vectors if r.startswith("m ")]
-for code,c,p,message in messages:
-    tests+=f"\npub fn test_gc_tree_text_{code}() -> bool:\n\treturn gc_tree_text(code: {code}, child: {c}, parent: {p}, expected: {literal(message.encode())})\n"
-tests+=(here/"trace.lsrk").read_text()
-transitions=0
-for i,case in enumerate(sorted(Path.cwd().glob("trace*.bin"))):
-    count,remainder=divmod(case.stat().st_size-320,448)
-    assert count>0 and not remainder
-    transitions+=count
+# The edit traces the recorder wrote are the committed ones.
+traces=sorted(Path.cwd().glob("trace*.bin"))
+assert [t.stem for t in traces]==[t.stem for t in sorted(here.glob("trace*.hex"))]
+for case in traces:
     assert case.read_bytes()==bytes.fromhex((here/(case.stem+".hex")).read_text())
-    blob=literal(case.read_bytes())
-    tests+=f"\npub fn test_gc_tree_edits_{i}() -> u32:\n\treturn gc_tree_trace({blob})\n"
+from replay import assemble
+tests, replayed=assemble(tree, core, vectors)
 Path("before").write_text(pre)
 Path("after").write_text(tests)
 Path("tests.lsrk").write_text(full+tests)
@@ -153,14 +129,14 @@ edits=[
     ("reserve","if r.count>indices.len:","if r.count>=indices.len:"),
     ("charge","cap=4","cap=3"),
     ("expand","indices[used]=first+j","indices[used]=first"),
-    ("cross","if front==back:", "if front!=back:"),
+    ("cross","if (some&2)!=0 and front==back:", "if (some&2)!=0 and front!=back:"),
     ("forward","front: next, back:", "front: front, back:"),
     ("reverse","front: rev.back, back: rev.front","front: rev.front, back: rev.back"),
     ("child","if not child_live:", "if false:"),
     ("parent","code: 1, child: parent", "code: 1, child: child"),
-    ("self","if child==parent: code=2","if child==parent: code=3"),
+    ("self","if has_parent and child==parent: code=2","if has_parent and child==parent: code=3"),
     ("ancestor","ancestor==child: code=3","ancestor==child: code=2"),
-    ("same","parent==old: code=7","parent==old: code=1"),
+    ("same","parent==old): code=7","parent==old): code=1"),
     ("singular","inverse_finite): code=4","inverse_finite): code=5"),
     ("finite","unchecked_root): code=5","unchecked_root): code=4"),
     ("root","if x==top: return GcTreeVisit","if x==top or ascending: return GcTreeVisit"),
@@ -170,9 +146,9 @@ edits=[
     ("queue","if mark and moved[0]>=moved.len-1: return full", "if mark and moved[0]>=moved.len-1: return r"),
     ("movement","let n=moved[0]+1","let n=moved[0]"),
     ("wrap","if r.serial==0: r.serial=1","if r.serial==0: r.serial=2"),
-    ("stale","if not alive or index>=epochs.len:", "if index>=epochs.len:"),
+    ("stale","if not alive or slot.len==0:", "if slot.len==0:"),
     ("revision","return since<started","return since<=started"),
-    ("reset","epochs[i]=0","epochs[i]=1"),
+    ("reset","return GcTreeStartOver(serial: 0, clear: 1)","return GcTreeStartOver(serial: 0, clear: 0)"),
     ("stored","flags=flags|9","flags=flags|8"),
     ("matrix","if not frame.has_matrix: return true","if frame.has_matrix: return true"),
     ("keep","m: inv, o: gc_pose_frame_affine(w)","m: gc_pose_frame_affine(w), o: inv"),
@@ -225,11 +201,13 @@ count=tests.count("pub fn test_gc_")
 assert f"{count}/{count} passed" in output
 receipt["rung2"]=dict(
     commands=log+["laser test mutants.lsrk --target=native64"],reference_cases=len(cases),
-    generated=generated,cursors=len(rows),wasm_cursors=len(rows),saved=len(saved),messages=len(messages),
-    between=len(turns),registrations=len(registrations),signatures=len(signatures),edits=transitions,
+    generated=generated,wasm_cursors=len(rows),**replayed,
     mutants=[e[0] for e in edits],tests=count,
     vectors_sha256=hashlib.sha256(Path("vectors.txt").read_bytes()).hexdigest(),
     test_join_sha256=hashlib.sha256(Path("tests.lsrk").read_bytes()).hexdigest())
+# The receipt names the compiler the environment pins (R3). Where the
+# host also records the installed compiler, they must agree.
+assert receipt["compiler"]==os.environ.get("LASER_PIN",receipt["compiler"])
 if pin.is_file():
     assert receipt["compiler"]==pin.read_text().strip()
 Path("replay.json").write_text(json.dumps(receipt,indent=2)+"\n")

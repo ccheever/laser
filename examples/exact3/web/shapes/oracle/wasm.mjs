@@ -43,8 +43,8 @@ function check(op,a,e,t,want,code) {
     mem.fill(0xa5,cursor,end)
     assert.equal(k.laser_web_shapes_emit(+op,...args,base+32),0)
     mem=Buffer.from(k.memory.buffer)
-    assert.equal(Number(mem.readBigInt64LE(base+32)),code??data[3].length,op)
-    if (!code) assert.deepEqual(mem.subarray(cursor,cursor+data[3].length),data[3])
+    assert.equal(Number(mem.readBigInt64LE(base+32)),code??data[3].length,'operation '+op)
+    if (!code) assert.deepEqual(mem.subarray(cursor,cursor+data[3].length),data[3],'operation '+op)
     assert.equal(mem[cursor+data[3].length],0xa5)
 }
 console.log(calls)

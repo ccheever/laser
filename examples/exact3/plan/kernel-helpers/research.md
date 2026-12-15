@@ -398,8 +398,9 @@ found no Slice[i64] or arena allocation. The floating point conversion
 path already binds typed operands. The largest production fixed buffer
 at the start of the pass was 408 doubles. The comparison program also
 has a 13,056-double test array and uses a 1 MiB Wasm stack. The source
-join now always uses the same SVG tie policy on both architectures.
-No host-specific K source is selected. This lane tested Linux x86-64.
+join then always used the x86-64 SVG tie constant. The later audit
+found that wrong on AArch64; the join now selects the host's file, as
+svg-parse/join.sh does. This lane tested Linux x86-64.
 
 The first generated table was an empty array. A Value parser accepted
 the array and K lost the map visitor's error. A new diagnostic path

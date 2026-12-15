@@ -25,15 +25,7 @@ pub fn compile_plan_to_screen(
         break r;
     };
     if result >> 32 == 0 {
-        let code = match result {
-            1 => "UNSUPPORTED_CONDITIONAL_ARM",
-            2 => "EMPTY_PLAN",
-            3 => "UNSUPPORTED_COMPONENT_ARGS",
-            4 => "UNSUPPORTED_MULTI_HANDLER",
-            5 => "MISSING_BUTTON_ACTION",
-            6 => "UNSUPPORTED_TEXT_EXPR",
-            _ => "WIRE_LIMIT",
-        };
+        let code = crate::template::error_code(1, result as u32);
         let pair =
             ss_bindings::ffi::ss_plan_error(result as u32, links[0], &s, &p, &mut pool).unwrap();
         assert_ne!(pair, 0);

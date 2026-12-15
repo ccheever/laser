@@ -1,4 +1,4 @@
-from "types.lsrk" import SesCarriers, SesRequest, SesCompletion
+from "types.lsrk" import SesCapability, SesCarriers, SesRequest, SesCompletion
 from "text.lsrk" import base_validate
 
 // Each link has its own registry. The launcher uses slot one for its

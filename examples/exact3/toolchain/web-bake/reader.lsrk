@@ -18,7 +18,7 @@ fn wb_err(edit r: WbRd, code: u32) -> bool:
 	return wb_fail(edit r:, code:, at:, x: 0, y: 0)
 
 fn wb_rd(start, end: u32) -> WbRd:
-	return WbRd(pos: start, end:, code: 0, at: 0, x: 0, y: 0, wide: false)
+	return WbRd(pos: start, end:, code: 0, at: 0, x: 0, y: 0, wide: false, base: start)
 
 fn wb_ok(r: WbRd) -> bool:
 	return r.code==0

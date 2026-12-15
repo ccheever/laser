@@ -1,0 +1,11 @@
+pub fn test_cl_anatomy_private_component() -> bool:
+  facets no_gc, fuel
+  var a: FixedArray[u32,2]=fixed_new()
+  var marks: FixedArray[u8,1]=fixed_new()
+  let empty=a.as_slice().take(0)
+  if cl_anatomy_publish_part(refused: empty,span: 1,part: 2,own: false,declared: true,button: true)!=0: return false
+  if cl_anatomy_publish_part(refused: empty,span: 1,part: 2,own: true,declared: false,button: true)!=0: return false
+  if cl_anatomy_publish_part(refused: empty,span: 1,part: 2,own: true,declared: true,button: true)!=3: return false
+  if cl_anatomy_library_mentions(derives: empty,edges: empty,roots: empty,state: 1,look: true,edit marks: marks.as_mut_slice())!=5: return false
+  if cl_anatomy_library_mentions(derives: empty,edges: empty,roots: a.as_slice(),state: 0,look: true,edit marks: marks.as_mut_slice())!=0: return false
+  return cl_anatomy_library_mentions(derives: empty,edges: empty,roots: a.as_slice(),state: 0,look: false,edit marks: marks.as_mut_slice())==1

@@ -18,7 +18,7 @@ mod adapter {
         if skip { eprintln!("bypassed {name}"); }
         skip
     }
-    pub fn note(_: &str) {}
+    include!("order_check.rs");
     pub fn render(f: impl Fn(&mut [u8]) -> Result<u64, k::LaserError>) -> String {
         let mut bytes = vec![0; f(&mut []).unwrap() as usize];
         assert_eq!(f(&mut bytes).unwrap(), bytes.len() as u64);
@@ -36,10 +36,11 @@ mod candidate {
     pub(super) fn add(to: &str, rows: &mut Vec<u8>) -> Result<(), &'static str> {
         reserve(to, rows)
     }
-    pub(super) fn features(plan: &Plan) -> [bool; 4] {
-        [plan_uses_segments(plan, "tablist", "tab", PropId::AccessibilitySelected),
-         plan_uses_window_links(plan), uses_shared_editor(plan),
-         plan_uses_prop(plan, PropId::AccessibilitySelected)]
+    pub(super) fn features(plan: &Plan) -> [bool; 8] {
+        let (columns, flags) = node_features(plan);
+        [flags & 1 != 0, flags & 2 != 0, flags & 4 != 0, flags & 8 != 0,
+         flags & 16 != 0, flags & 32 != 0, flags & 64 != 0,
+         plan_uses_prop(&columns, PropId::AccessibilitySelected)]
     }
 }
 
@@ -86,26 +87,22 @@ fn answers() {
     for value in ["Resources/plan.bin", "Resources/a", "Resources/a", "Resources/a/b"] {
         assert_eq!(reserve(value, &mut stock), candidate::add(value, &mut records));
     }
-    let paths: Vec<_> = ["z.swift", "a.swift", "Ä.swift", "a.swift"].iter().map(PathBuf::from).collect();
-    // First merge compares z.swift and a.swift. A bypass leaves slot
-    // zero selected, which disagrees with the stock PathBuf order.
-    let mut pair = paths[..2].to_vec();
-    pair.sort();
-    let mut cursors = [1, 0, 0, 1, 0];
-    k::mac_launch_order(2, b"z.swift", b"a.swift", &mut cursors).unwrap();
-    assert_eq!(pair[0], paths[cursors[4] as usize]);
-    let mut sorted = paths.clone();
-    sorted.sort();
-    assert_eq!(sorted, adapter::ordered(paths));
+    adapter::check_order();
 
     let tests = dir.join("tests");
     let tabs = fs::read_to_string(tests.join("tabs/selection.rs")).unwrap();
     let tab_source = tabs.split_once("let tabs = r#\"").unwrap().1.split_once("\"#;").unwrap().0;
     let links = fs::read_to_string(tests.join("menus/links/app.contract")).unwrap();
-    for text in [tab_source, &links, "component App:\n  view:\n    textarea aria-label=\"Notes\"\n"] {
+    let radios = tab_source.replace("tablist","radiogroup").replace("role=\"tab\"", "role=\"radio\"")
+        .replace("aria-selected","aria-checked");
+    let custom = radios.replace("role=\"radio\"", "role=\"radio\" appearance=\"none\"");
+    for text in [tab_source, &radios, &custom, &links, "component App:\n  view:\n    textarea aria-label=\"Notes\"\n"] {
         let p = contract::compile(text).unwrap();
         let expected = [plan_uses_segments(&p, "tablist", "tab", PropId::AccessibilitySelected),
-            plan_uses_window_links(&p), uses_shared_editor(&p), plan_uses_prop(&p, PropId::AccessibilitySelected)];
+            plan_uses_segments(&p, "radiogroup", "radio", PropId::AccessibilityChecked),
+            plan_uses_window_links(&p), uses_shared_editor(&p), plan_uses_form_controls(&p),
+            plan_uses_menu_placement(&p, "dock"), plan_uses_menu_placement(&p, "status"),
+            plan_uses_prop(&p, PropId::AccessibilitySelected)];
         assert_eq!(expected, candidate::features(&p));
     }
     let worker = fs::read_to_string(tests.join("worker.rs")).unwrap();

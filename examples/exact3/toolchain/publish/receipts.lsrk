@@ -1,0 +1,68 @@
+from "codec.lsrk" import base_hex
+from "digest.lsrk" import base_sha256
+
+fn xtc_publish_digest(raw: Slice[u8],edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var bytes: FixedArray[u8,32]=fixed_new()
+	if base_sha256(s: raw,edit dst: bytes.as_mut_slice())!=32: return false
+	return base_hex(s: bytes.as_slice(),edit dst:)==64
+
+// The first four numbers are network order. The optional hash has
+// an explicit presence byte and zero padding when absent.
+@export_abi
+pub fn xtc_publish_receipt(numbers: Slice[u64],dc,hashes,raw: Slice[u8],edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if numbers.len!=4 or dc.len!=32 or dst.len!=225: return false
+	if hashes.len!=64 and hashes.len!=96: return false
+	for i in 0..<4:
+		var n=numbers[i]
+		for j in 0..<8:
+			dst[8*i+7-j]=as_u8(n&255)
+			n=n>>8
+	for i in 0..<32:
+		dst[32+i]=dc[i]
+	for i in 0..<64:
+		dst[64+i]=hashes[i]
+	dst[128]=0
+	for i in 0..<32:
+		dst[129+i]=0
+	if hashes.len==96:
+		dst[128]=1
+		for i in 0..<32:
+			dst[129+i]=hashes[64+i]
+	return xtc_publish_digest(raw:,edit dst: dst.tail_mut(161))
+
+// 0 needs a new backup, 1 covered, 2 malformed receipt, 3 ledger behind.
+// An empty numbers loan means that a floor or its signed bytes are absent.
+// Validate the receipt first, even if the signer state is missing.
+@export_abi
+pub fn xtc_publish_covered(receipt: Slice[u8],numbers: Slice[u64],dc,hashes,raw: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if receipt.len!=225: return 2
+	if receipt[128]>1: return 2
+	var prior: FixedArray[u8,96]=fixed_new()
+	for i in 0..<64:
+		prior[i]=receipt[64+i]
+	var size: u32=64
+	if receipt[128]==1: size=96
+	for i in 0..<32:
+		let b=receipt[129+i]
+		if size==64 and b!=0: return 2
+		prior[64+i]=b
+	if numbers.len==0: return 3
+	if numbers.len!=4 or dc.len!=32 or (hashes.len!=64 and hashes.len!=96): return 255
+	var prev: FixedArray[u64,4]=fixed_new()
+	var same=true
+	for i in 0..<4:
+		var n: u64=0
+		for j in 0..<8:
+			n=(n<<8)|as_u64(receipt[8*i+j])
+		prev[i]=n
+		if n!=numbers[i]: same=false
+	let check=xtc_publish_floor(domain: receipt.tail(32).take(32),channel: b"",new_domain: dc,new_channel: b"",prev: prev.as_slice(),next: numbers,old_hashes: prior.as_slice().take(size),new_hashes: hashes)
+	if check!=0: return 3
+	if not same: return 0
+	var digest: FixedArray[u8,64]=fixed_new()
+	if not xtc_publish_digest(raw:,edit dst: digest.as_mut_slice()): return 255
+	if receipt.eq_at(161,digest.as_slice()): return 1
+	return 3

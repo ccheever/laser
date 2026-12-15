@@ -1,0 +1,183 @@
+// The caller supplies a target hint only if this decision asks for it.
+// A matching root drawing overrides any generic host guidance.
+@export_abi
+pub fn xcli_admit_guidance(key: Slice[u8], ranged, explicit: bool) -> bool:
+	return not (ranged and not explicit and base_compare(a: key, b: b"regions.container")==0)
+
+fn xcli_a_advice(key: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if base_compare(a: key,b: b"style.field_sizing")==0:
+		return cp_lists_append(edit dst:,start: 0,s: b"Omit `field-sizing`. For a fixed-height textarea set `rows` to the desired line count.")
+	if base_compare(a: key,b: b"style.control_size")==0:
+		return cp_lists_append(edit dst:,start: 0,s: b"Omit `-exact-control-size` to use the default size for this control.")
+	if base_compare(a: key,b: b"prop.wakelock")==0:
+		return cp_lists_append(edit dst:,start: 0,s: b"Omit `wakelock`. This target cannot keep the screen awake on request.")
+	if base_compare(a: key,b: b"prop.orientationlock")==0:
+		return cp_lists_append(edit dst:,start: 0,s: b"Omit `orientationlock`. This target cannot change the orientation policy for a mounted view.")
+	let index=cp_lists_repair_for(s: key)
+	if index==0: return 0
+	var mask: u64=1
+	for i in 0..<index: mask=mask<<1
+	var text: FixedArray[u8, 512]=fixed_new()
+	let n=cp_lists_repair(mask:, selected: 0, edit dst: text.as_mut_slice())
+	if n<2 or n>512: return ~0
+	return cp_lists_append(edit dst:,start: 0,s: text.as_slice().take(n).tail(2))
+
+fn xcli_a_unsigned(edit d: Slice[u8], edit p: u32, value: u64) -> unit:
+	facets fuel
+	var temp: FixedArray[u8, 24]=fixed_new()
+	let n=base_digits(bits: value, is_signed: false, edit dst: temp.as_mut_slice())
+	xcli_p_b(edit d:, edit p:, s: temp.as_slice().take(as_u32(n)))
+
+fn xcli_a_hint(edit d: Slice[u8], edit p: u32, host, key: Slice[u8], count: u64, hint: Slice[u8], present: bool) -> unit:
+	facets fuel
+	var tag: u32=0
+	if present: tag=1
+	xcli_p_u(edit d:, edit p:, x: tag)
+	if present: xcli_p_s(edit d:, edit p:, s: hint)
+	let start=p
+	p+=4
+	xcli_p_b(edit d:, edit p:, s: host)
+	xcli_p_b(edit d:, edit p:, s: b" host does not admit `")
+	xcli_p_b(edit d:, edit p:, s: key)
+	xcli_p_b(edit d:, edit p:, s: b"` (")
+	xcli_a_unsigned(edit d:, edit p:, value: count)
+	xcli_p_b(edit d:, edit p:, s: b" occurrence")
+	if count!=1: xcli_p_b(edit d:, edit p:, s: b"s")
+	xcli_p_b(edit d:, edit p:, s: b")")
+	if present:
+		xcli_p_b(edit d:, edit p:, s: b"; fix: ")
+		xcli_p_b(edit d:, edit p:, s: hint)
+	xcli_p_close(edit d:,p:,start:)
+
+@export_abi
+pub fn xcli_admit(host, key, guidance: Slice[u8], count: u64, ranged, explicit, present: bool, edit d: Slice[u8]) -> i64:
+	facets fuel
+	var p: u32=0
+	if not xcli_admit_guidance(key:, ranged:, explicit:):
+		xcli_a_hint(edit d:, edit p:, host:, key:, count:, hint: b"Wrap the root `svg` in a `column`. The conditional selects whole drawings and needs a stable parent.", present: true)
+	else if present:
+		xcli_a_hint(edit d:, edit p:, host:, key:, count:, hint: guidance, present: true)
+	else:
+		var fallback: FixedArray[u8, 512]=fixed_new()
+		let n=xcli_a_advice(key:, edit dst: fallback.as_mut_slice())
+		if n>512: return -2
+		xcli_a_hint(edit d:, edit p:, host:, key:, count:, hint: fallback.as_slice().take(n), present: n!=0)
+	if p>d.len: return -1
+	return as_i64(p)
+
+// Match Rust's unsigned integer spelling. Keep the 64-bit host limit
+// when replaying a recorded key on Wasm.
+@export_abi
+pub fn xcli_admit_style(key: Slice[u8], edit index: Slice[u64]) -> u32:
+	facets fuel
+	if index.len==0 or key.len<14 or not key.eq_at(0,b"host.ios.node."): return 0
+	var i: u32=14
+	if i<key.len and key[i]==43: i+=1
+	let start=i
+	var value: u64=0
+	while i<key.len and key[i]>=48 and key[i]<=57:
+		let digit=as_u64(key[i])-48
+		if value>1844674407370955161 or (value==1844674407370955161 and digit>5): return 0
+		value=value*10+digit
+		i+=1
+	if i==start or key.len-i<7 or not key.eq_at(i,b".style."): return 0
+	index[0]=value
+	return i+7
+
+@export_abi
+pub fn xcli_admit_duplicate(key, previous, wanted, other: Slice[u8], count: u32) -> bool:
+	facets fuel
+	if count!=1: return false
+	var index: FixedArray[u64, 1]=fixed_new()
+	let i=xcli_admit_style(key:, edit index: index.as_mut_slice())
+	if i==0: return false
+	var start: u32=0
+	if previous.len>=6 and previous.eq_at(0,b"value."): start=6
+	if previous.len-start<6 or not previous.eq_at(start,b"style."): return false
+	return base_compare(a: previous.tail(start+6), b: key.tail(i))==0 and base_compare(a: wanted, b: other)==0
+
+// Each typed loan supplies a displayed file offset and length, byte
+// interval, line and column. Sort the ordinals so the host can move
+// each original range without reconstructing or cloning its file.
+fn xcli_a_less(files: Slice[u8], rows: Slice[u64], i, j: u32) -> bool:
+	facets fuel
+	let a=i*6
+	let b=j*6
+	let cmp=base_compare(a: files.tail(as_u32(rows[a])).take(as_u32(rows[a+1])), b: files.tail(as_u32(rows[b])).take(as_u32(rows[b+1])))
+	if cmp!=0: return cmp<0
+	if rows[a+2]!=rows[b+2]: return rows[a+2]<rows[b+2]
+	return rows[a+3]<rows[b+3]
+
+fn xcli_a_sink(files: Slice[u8], rows: Slice[u64], edit order: Slice[u32], at, n: u32) -> unit:
+	facets fuel
+	var i=at
+	let item=order[i]
+	while i<n/2:
+		var j=i*2+1
+		if j+1<n and xcli_a_less(files:, rows:, i: order[j], j: order[j+1]): j+=1
+		if not xcli_a_less(files:, rows:, i: item, j: order[j]): break
+		order[i]=order[j]
+		i=j
+	order[i]=item
+
+@export_abi
+pub fn xcli_admit_finding(files: Slice[u8], rows: Slice[u64], target, host, message, key: Slice[u8], present: bool, edit order: Slice[u32], edit d: Slice[u8]) -> i64:
+	facets fuel
+	let count=rows.len/6
+	if count*6!=rows.len: return -2
+	if order.len<count: return -1
+	for i in 0..<count:
+		let off=rows[i*6]
+		if off>as_u64(files.len) or rows[i*6+1]>as_u64(files.len)-off: return -2
+		order[i]=i
+	var n=count/2
+	while n!=0:
+		n-=1
+		xcli_a_sink(files:,rows:,edit order:,at: n,n: count)
+	n=count
+	while n>1:
+		n-=1
+		let top=order[0]
+		order[0]=order[n]
+		order[n]=top
+		xcli_a_sink(files:,rows:,edit order:,at: 0,n:)
+	var p: u32=0
+	xcli_p_u(edit d:, edit p:, x: count)
+	if count==0:
+		let start=p
+		p+=4
+		xcli_p_b(edit d:,edit p:,s: target)
+		xcli_p_b(edit d:,edit p:,s: b" (")
+		xcli_p_b(edit d:,edit p:,s: host)
+		xcli_p_b(edit d:,edit p:,s: b"): ")
+		xcli_p_b(edit d:,edit p:,s: message)
+		xcli_p_close(edit d:,p:,start:)
+	for i in 0..<count:
+		let j=order[i]*6
+		let start=p
+		p+=4
+		xcli_p_b(edit d:,edit p:,s: files.tail(as_u32(rows[j])).take(as_u32(rows[j+1])))
+		xcli_p_b(edit d:,edit p:,s: b":")
+		xcli_a_unsigned(edit d:,edit p:,value: rows[j+4])
+		xcli_p_b(edit d:,edit p:,s: b":")
+		xcli_a_unsigned(edit d:,edit p:,value: rows[j+5])
+		xcli_p_b(edit d:,edit p:,s: b": ")
+		if i==0:
+			xcli_p_b(edit d:,edit p:,s: message)
+			xcli_p_close(edit d:,p:,start:)
+		else:
+			xcli_p_b(edit d:,edit p:,s: b"also uses `")
+			if present: xcli_p_b(edit d:,edit p:,s: key)
+			else: xcli_p_b(edit d:,edit p:,s: b"this construct")
+			xcli_p_b(edit d:,edit p:,s: b"`")
+			xcli_p_close(edit d:,p:,start:)
+			let note=p
+			p+=4
+			xcli_p_b(edit d:,edit p:,s: b"Another authored use of `")
+			if present: xcli_p_b(edit d:,edit p:,s: key)
+			else: xcli_p_b(edit d:,edit p:,s: b"this construct")
+			xcli_p_b(edit d:,edit p:,s: b"`.")
+			xcli_p_close(edit d:,p:,start: note)
+	if p>d.len: return -1
+	return as_i64(p)

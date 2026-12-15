@@ -1,0 +1,82 @@
+// Only called on canonical JSON. The validated package contains just
+// ASCII letters, digits, hyphens and the slash in the local prefix.
+fn xcli_m_contains(list, package: Slice[u8]) -> bool:
+	facets fuel
+	var state: FixedArray[u32,135]=fixed_new()
+	while true:
+		let token=base_pull(s: list,edit state: state.as_mut_slice())
+		if token==0 or token>=16: break
+		if state[1]==1 and token==6:
+			if state[4]-state[3]==package.len+2 and list.eq_at(state[3]+1,package): return true
+	return false
+
+fn xcli_m_duplicate(package: Slice[u8],edit d: Slice[u8]) -> i64:
+	var p: u32=0
+	xcli_p_u(edit d:,edit p:,x: 2)
+	xcli_p_b(edit d:,edit p:,s: b"app.json already declares ")
+	xcli_p_b(edit d:,edit p:,s: package)
+	if p>d.len: return -1
+	return as_i64(p)
+
+fn xcli_m_invalid(why: Slice[u8],edit d: Slice[u8]) -> i64:
+	var p: u32=0
+	xcli_p_u(edit d:,edit p:,x: 2)
+	xcli_p_b(edit d:,edit p:,s: why)
+	if p>d.len: return -1
+	return as_i64(p)
+
+fn xcli_m_insert(s, package: Slice[u8],edit stage: Slice[u8],edit d: Slice[u8]) -> i64:
+	facets fuel
+	if s.len<2 or s[0]!=123: return xcli_m_invalid(why: b"Expected an object in app.json.",edit d:)
+	let part=xcli_co_find(s:,key: b"packages")
+	var mode: u32=0
+	var start=s.len-1
+	var end=start
+	if part!=0:
+		start=as_u32(part>>32)
+		end=as_u32(part)
+		let value=s.take(end).tail(start)
+		if value[0]==91:
+			mode=1
+			if xcli_m_contains(list: value,package:): return xcli_m_duplicate(package:,edit d:)
+		else if value[0]==123:
+			mode=2
+			if xcli_co_find(s: value,key: package)!=0: return xcli_m_duplicate(package:,edit d:)
+		else if value[0]!=110:
+			return xcli_m_invalid(why: b"app.json packages must be an array or object",edit d:)
+	var p: u32=0
+	xcli_p_b(edit d: stage,edit p:,s: s.take(start))
+	if part==0:
+		if start!=1: xcli_p_b(edit d: stage,edit p:,s: b",")
+		xcli_p_b(edit d: stage,edit p:,s: b"\x22packages\x22:")
+	if mode==0:
+		xcli_p_b(edit d: stage,edit p:,s: b"[")
+	else:
+		xcli_p_b(edit d: stage,edit p:,s: s.take(end-1).tail(start))
+		if end-start>2: xcli_p_b(edit d: stage,edit p:,s: b",")
+	xcli_p_b(edit d: stage,edit p:,s: b"\x22")
+	xcli_p_b(edit d: stage,edit p:,s: package)
+	if mode==2: xcli_p_b(edit d: stage,edit p:,s: b"\x22:{}}")
+	else: xcli_p_b(edit d: stage,edit p:,s: b"\x22]")
+	xcli_p_b(edit d: stage,edit p:,s: s.tail(end))
+	if p>stage.len: return -1
+	return -3-as_i64(p)
+
+// Zero asks for the original parse diagnostic. Positive lengths include
+// the four-byte publication tag. No effect is issued on a scratch retry.
+@export_abi
+pub fn xcli_module_manifest(s,package: Slice[u8],edit tape: Slice[u32],edit canon: Slice[u8],edit stage: Slice[u8],edit d: Slice[u8]) -> i64:
+	facets fuel
+	if d.len<4: return -1
+	if package.len<=6 or not package.eq_at(0,b"local/") or not ms_slug_valid(v: package.tail(6),segments: true): return -2
+	let size=base_json(s:,edit tape:,edit dst: canon)
+	if size==-2: return 0
+	if size<0: return size
+	let written=xcli_m_insert(s: canon.take(as_u32(size)),package:,edit stage:,edit d:)
+	if written>=-2: return written
+	let n=base_json_pretty(s: stage.take(as_u32(-3-written)),edit tape:,edit dst: d.tail_mut(4))
+	if n<0: return n
+	if as_u32(n)>=d.len-4: return -1
+	xcli_p_set(edit dst: d,i: 0,x: 1)
+	d[4+as_u32(n)]=10
+	return n+5

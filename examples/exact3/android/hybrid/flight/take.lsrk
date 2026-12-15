@@ -1,0 +1,69 @@
+fn ah_fl_publish(edit s: Slice[u64],x: Slice[u64],local,whole: bool) -> u64:
+	s[7]+=1
+	s[0]=1
+	s[1]=s[7]
+	var at: u32=0
+	if local: at=10
+	s[2]=x[at]
+	s[3]=x[at+1]
+	s[4]=x[at+2]
+	s[5]=as_u64(whole)
+	s[6]=as_u64(local)
+	return 1
+
+fn ah_fl_idle(edit s: Slice[u64],x: Slice[u64]) -> u64:
+	if x[4]==0: return 0
+	if s[8]!=0 or s[9]!=0:
+		s[8]=0
+		return 33
+	if x[6]!=0: return 36
+	if x[5]!=0: return 34
+	return 0
+
+fn ah_flight_take_delta(edit s: Slice[u64],x: Slice[u64]) -> u64:
+	if ah_flight_is_in_flight(s:): return 0
+	s[12]=1
+	return 20
+
+fn ah_fl_encode(edit s: Slice[u64]) -> u64:
+	let force=s[8]!=0 or s[9]!=0
+	s[8]=0
+	if force: return 32
+	return 31
+
+fn ah_fl_after_sync(edit s: Slice[u64],x: Slice[u64]) -> u64:
+	if x[7]==0 and x[6]!=0: return 30
+	return ah_fl_encode(edit s:)
+
+fn ah_fl_take_completion(edit s: Slice[u64],op: u32,x: Slice[u64]) -> u64:
+	if op==20:
+		if x[8]==0: return ah_fl_idle(edit s:,x:)
+		if x[8]==1: return 21
+		if x[8]==3: return 22
+		return 0
+	if op==21:
+		if x[8]==0: return 23
+		if x[9]!=0: return 25
+		return 26
+	if op==22: return 0
+	if op==23: return 24
+	if op==24:
+		s[9]=1
+		if s[12]>=2: return ah_fl_idle(edit s:,x:)
+		s[12]+=1
+		return 20
+	if op==25 or op==26: return 27
+	if op==27: return 28
+	if op==28 and x[9]!=0: return 29
+	if op==28 or op==29: return ah_fl_after_sync(edit s:,x:)
+	if op==30: return ah_fl_encode(edit s:)
+	if op==31 or op==32:
+		if s[10]!=0: return 35
+		return ah_fl_publish(edit s:,x:,local:false,whole:op==32 or x[3]!=0)
+	if op==33 or op==34:
+		return ah_fl_publish(edit s:,x:,local:true,whole:op==33)
+	if op==35:
+		s[9]=0
+		return 1
+	if op==36 and x[5]!=0: return 34
+	return 0

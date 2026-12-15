@@ -1,0 +1,136 @@
+fn cl_components_test_reads(data: Slice[u8], reader,owner,want: u32) -> bool:
+  facets no_gc, fuel
+  var r: FixedArray[u32,96]=fixed_new()
+  if not cl_components_unpack(bytes: data, edit dst: r.as_mut_slice()): return false
+  return cl_sharing_reads(events: r.as_slice().take(data.len/4), reader:, owner:)==(want==1)
+
+fn cl_components_test_buckets(data,want: Slice[u8], maximum: u32) -> bool:
+  facets no_gc, fuel
+  var keys: FixedArray[u32,240]=fixed_new()
+  var table: FixedArray[u32,291]=fixed_new()
+  var links: FixedArray[u32,48]=fixed_new()
+  var cache: FixedArray[u32,96]=fixed_new()
+  var cursor: FixedArray[u32,5]=fixed_new()
+  var parents: FixedArray[u32,1]=fixed_new()
+  parents[0]=CL_NONE
+  if not cl_components_unpack(bytes: data, edit dst: keys.as_mut_slice()): return false
+  let n=data.len/20
+  if want.len!=n*4: return false
+  for i in 0..<n:
+    var check: u32=0
+    for j in 0..<n:
+      check=cl_sharing_new(keys: keys.as_slice(), edit table: table.as_mut_slice().take_mut(3*(2*n+1)), edit links: links.as_mut_slice(), id: i, prior: check)
+      if check==0: break
+      if check>i: return false
+    if check!=0: return false
+    cursor[0]=keys[i*5]
+    for j in 1..<5: cursor[j]=0
+    let answer=cl_sharing(keys: keys.as_slice(), table: table.as_slice().take(3*(2*n+1)), links: links.as_slice().take(n), parents: parents.as_slice(), span: keys.as_slice().tail(i*5+1).take(4), cache: cache.as_slice(), edit cursor: cursor.as_mut_slice())
+    if answer!=want.read_u32_le(i*4) or cursor[3]!=1 or cursor[4]!=1: return false
+  var biggest: u32=0
+  for i in 0..<97:
+    if table[i*3+2]>biggest: biggest=table[i*3+2]
+  return biggest==maximum
+
+pub fn test_cl_components_ancestors() -> bool:
+  facets no_gc, fuel
+  var keys: FixedArray[u32,15]=fixed_new()
+  var table: FixedArray[u32,9]=fixed_new()
+  var links: FixedArray[u32,3]=fixed_new()
+  var cache: FixedArray[u32,6]=fixed_new()
+  var cursor: FixedArray[u32,5]=fixed_new()
+  var parents: FixedArray[u32,4]=fixed_new()
+  keys[0]=1
+  keys[5]=1
+  parents[0]=CL_NONE
+  parents[3]=1
+  for i in 0..<3:
+    var prior: u32=0
+    if i==1:
+      prior=cl_sharing_new(keys: keys.as_slice(), edit table: table.as_mut_slice(), edit links: links.as_mut_slice(), id: i, prior: 0)
+      if prior!=1: return false
+    if cl_sharing_new(keys: keys.as_slice(), edit table: table.as_mut_slice(), edit links: links.as_mut_slice(), id: i, prior:)!=0: return false
+  cache[0]=CL_NONE
+  cursor[0]=3
+  for i in 0..<3:
+    let hit=cl_sharing(keys: keys.as_slice(), table: table.as_slice(), links: links.as_slice(), parents: parents.as_slice(), span: keys.as_slice().tail(1).take(4), cache: cache.as_slice(), edit cursor: cursor.as_mut_slice())
+    if i==0 and (hit!=2 or cursor[2]!=1 or cursor[3]!=2 or cursor[4]!=2): return false
+    if i==1 and (hit!=3 or cursor[2]!=2 or cursor[3]!=3 or cursor[4]!=3): return false
+    if i==2 and hit!=0: return false
+  return true
+
+pub fn test_cl_components_cache() -> bool:
+  facets no_gc, fuel
+  var cache: FixedArray[u32,100]=fixed_new()
+  var stack: FixedArray[u32,193]=fixed_new()
+  var state: FixedArray[u32,3]=fixed_new()
+  state[0]=CL_NONE
+  for i in 0..<48:
+    if cl_sharing_body(edit cache: cache.as_mut_slice(), edit stack: stack.as_mut_slice(), edit state: state.as_mut_slice(), op: 0,id: i,arm: i,instance: i+1)!=3: return false
+    if state[0]!=i or state[1]!=i+1 or stack[0]!=i+1: return false
+  if cl_sharing_body(edit cache: cache.as_mut_slice(), edit stack: stack.as_mut_slice(), edit state: state.as_mut_slice(), op: 0,id: 48,arm: 0,instance: 0)!=0: return false
+  for j in 0..<48:
+    let i=47-j
+    state[2]=100+i
+    if cl_sharing_body(edit cache: cache.as_mut_slice(), edit stack: stack.as_mut_slice(), edit state: state.as_mut_slice(), op: 1,id: i,arm: 0,instance: 0)!=1: return false
+    if cache[i*2]!=j+1 or state[1]!=i: return false
+  if stack[0]!=0 or state[0]!=CL_NONE: return false
+  if cl_sharing_body(edit cache: cache.as_mut_slice(), edit stack: stack.as_mut_slice(), edit state: state.as_mut_slice(), op: 0,id: 48,arm: 4,instance: 7)!=3: return false
+  if cl_sharing_body(edit cache: cache.as_mut_slice(), edit stack: stack.as_mut_slice(), edit state: state.as_mut_slice(), op: 0,id: 0,arm: 4,instance: 7)!=0: return false
+  if cl_sharing_body(edit cache: cache.as_mut_slice(), edit stack: stack.as_mut_slice(), edit state: state.as_mut_slice(), op: 0,id: 1,arm: 4,instance: 7)!=1: return false
+  if state[2]!=101 or stack[2]!=47: return false
+  if cl_sharing_body(edit cache: cache.as_mut_slice(), edit stack: stack.as_mut_slice(), edit state: state.as_mut_slice(), op: 2,id: 48,arm: 4,instance: 7)!=0: return false
+  return stack[0]==0 and state[0]==CL_NONE and cache[96]==0
+
+pub fn test_cl_components_order() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u32,2]=fixed_new()
+  for kind in 0..<5:
+    let rc=cl_sharing_nodes(kind:, outer: 7,current: 8,instance: 9,order: 4294967295,stopped: false,edit dst: dst.as_mut_slice())
+    if kind<2:
+      if rc!=3 or dst[0]!=8: return false
+    else:
+      if rc!=0 or dst[1]!=CL_NONE: return false
+      if kind==4 and dst[0]!=7: return false
+      if kind<4 and dst[0]!=9: return false
+  if cl_sharing_nodes(kind: 3,outer: 7,current: 8,instance: CL_NONE,order: 4294967296,stopped: false,edit dst: dst.as_mut_slice())!=1 or dst[0]!=7: return false
+  return cl_sharing_nodes(kind: 0,outer: 7,current: 8,instance: 9,order: 0,stopped: true,edit dst: dst.as_mut_slice())==4
+
+pub fn test_cl_components_sharing_guards() -> bool:
+  facets no_gc, fuel
+  var keys: FixedArray[u32,10]=fixed_new()
+  var slots: FixedArray[u32,6]=fixed_new()
+  var links: FixedArray[u32,2]=fixed_new()
+  var state: FixedArray[u32,3]=fixed_new()
+  var stack: FixedArray[u32,5]=fixed_new()
+  var cache: FixedArray[u32,4]=fixed_new()
+  var parents: FixedArray[u32,1]=fixed_new()
+  var cursor: FixedArray[u32,5]=fixed_new()
+  keys[0]=1
+  keys[5]=3
+  if cl_sharing_new(keys: keys.as_slice().take(5),edit table: slots.as_mut_slice(),edit links: links.as_mut_slice(),id: 1,prior: 0)!=CL_NONE: return false
+  if cl_sharing_new(keys: keys.as_slice(),edit table: slots.as_mut_slice(),edit links: links.as_mut_slice().take_mut(0),id: 0,prior: 0)!=CL_NONE: return false
+  if cl_sharing(keys: keys.as_slice(),table: slots.as_slice(),links: links.as_slice(),parents: parents.as_slice(),span: keys.as_slice().take(3),cache: cache.as_slice(),edit cursor: cursor.as_mut_slice())!=CL_NONE: return false
+  if cl_sharing(keys: keys.as_slice(),table: slots.as_slice(),links: links.as_slice(),parents: parents.as_slice(),span: keys.as_slice().take(4),cache: cache.as_slice().take(3),edit cursor: cursor.as_mut_slice())!=CL_NONE: return false
+  let span=keys.as_slice().tail(1).take(4)
+  if cl_sharing_slot(keys: keys.as_slice(), table: slots.as_slice().take(0), instance: 1,span:)!=CL_NONE: return false
+  if cl_sharing_new(keys: keys.as_slice(),edit table: slots.as_mut_slice(),edit links: links.as_mut_slice(),id: 0,prior: 1)!=CL_NONE: return false
+  if cl_sharing_new(keys: keys.as_slice(),edit table: slots.as_mut_slice(),edit links: links.as_mut_slice(),id: 0,prior: 0)!=0: return false
+  if cl_sharing_new(keys: keys.as_slice(),edit table: slots.as_mut_slice(),edit links: links.as_mut_slice(),id: 1,prior: 0)!=0: return false
+  if slots[0]!=2 or slots[3]!=1: return false
+  if cl_sharing(keys: keys.as_slice(),table: slots.as_slice(),links: links.as_slice(),parents: parents.as_slice(),span:,cache: cache.as_slice(),edit cursor: cursor.as_mut_slice().take_mut(4))!=CL_NONE: return false
+  cursor[0]=3
+  cursor[2]=1
+  if cl_sharing(keys: keys.as_slice(),table: slots.as_slice(),links: links.as_slice(),parents: parents.as_slice(),span:,cache: cache.as_slice(),edit cursor: cursor.as_mut_slice())!=2: return false
+  if cl_sharing_body(edit cache: cache.as_mut_slice(),edit stack: stack.as_mut_slice(),edit state: state.as_mut_slice().take_mut(2),op: 0,id: 0,arm: 0,instance: 0)!=2: return false
+  if cl_sharing_body(edit cache: cache.as_mut_slice(),edit stack: stack.as_mut_slice(),edit state: state.as_mut_slice(),op: 1,id: 0,arm: 0,instance: 0)!=5: return false
+  if cl_sharing_body(edit cache: cache.as_mut_slice(),edit stack: stack.as_mut_slice(),edit state: state.as_mut_slice(),op: 0,id: 0,arm: 0,instance: 0)!=3: return false
+  if cl_sharing_body(edit cache: cache.as_mut_slice(),edit stack: stack.as_mut_slice(),edit state: state.as_mut_slice(),op: 3,id: 0,arm: 0,instance: 0)!=5: return false
+  var events: FixedArray[u32,6]=fixed_new()
+  events[0]=2
+  if cl_sharing_reads(events: events.as_slice(),reader: 0,owner: 0): return false
+  events[0]=0
+  events[2]=1
+  events[4]=1
+  events[5]=2
+  return not cl_sharing_reads(events: events.as_slice(),reader: 0,owner: 0)

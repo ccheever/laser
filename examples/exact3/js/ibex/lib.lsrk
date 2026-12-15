@@ -121,3 +121,12 @@ pub fn ibx_promise(promise: bool, state, fulfilled, rejected: u32) -> u32:
 	if state==fulfilled: return 1
 	if state==rejected: return 2
 	return 3
+
+// A zero end is unbounded. Saturate the trailing byte count when the
+// final section extends past the input, as the public diagnostic does.
+@export_abi
+pub fn ibx_trailing(size, end: u64) -> u64:
+	if end==0: return 18446744073709551615
+	if size==end: return 18446744073709551614
+	if size<end: return 0
+	return size-end
