@@ -31,7 +31,9 @@ parser.add_argument('--pending', action='store_true',
                     help='print just the untouched rows still awaiting a group ledger')
 parser.add_argument('--newlines', action='store_true',
                     help='use wc -l counts from the pinned Rust tree for the audit')
+parser.add_argument('--receipts', type=Path, help='group evidence captured by one combined check')
 args = parser.parse_args()
+evidence_root = args.receipts or g
 if args.newlines and not os.environ.get('RUST_TREE'):
     parser.error('--newlines needs RUST_TREE')
 pending = set()
@@ -81,7 +83,9 @@ for plan in read(g / 'GROUPS.tsv', '\t'):
         if os.environ.get('RUST_TREE'):
             source = (Path(os.environ['RUST_TREE']) / c['rust_path']).read_bytes()
             assert source.endswith(b'\n') and source.count(b'\n')+1 == int(row['rust_lines']), c['rust_path']
-    receipt = g / group / 'evidence.json'
+    receipt = evidence_root / group / 'evidence.json'
+    if args.receipts and (g / group / 'check.sh').is_file() and not receipt.exists():
+        raise ValueError(f'{group} has no receipt from this run')
     if not receipt.exists():
         # Planning-only groups have no executable claims yet.
         assert not (g / group / 'check.sh').exists(), group

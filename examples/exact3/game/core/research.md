@@ -970,3 +970,13 @@ Twelve groups passed. The old joined adapter passed 887 Core tests
 with 19 ignores and 16 Drift tests. The lead base passed 12 three-arm
 tests and rejected 29 edits. These tests spanned two compiler
 versions. No receipt was promoted. See [the group failures](LEAD-NOTES.md).
+
+[observed] Some checks leave their fresh receipt in a build directory.
+The Pose run from the 12:18 snapshot finished at 9d7587d8 while the
+checkout retained 2f0700f0. It passed the overflow and debug edits
+that the older observer trapped on. The combined collector now keeps
+the output of each check in a private receipts directory, requiring
+both pins before counting a pass. Tested with the actual new Pose
+and earlier World receipts. A stale checkout with no output, two
+candidate outputs and a mixed compiler all failed. The ledger kept
+the same 166 rows in a separate provisional inventory check.

@@ -18,3 +18,30 @@ def collect(root: Path, names, compiler: str, exact3: str):
             raise ValueError(f'{group} used Exact3 {rust}, expected {exact3}')
         receipts[group] = {'evidence': str(path.relative_to(root)), 'sha256': hashlib.sha256(raw).hexdigest()}
     return receipts
+
+
+def capture(root: Path, work: Path, group: str):
+    """Use only outputs produced by this invocation of the group check."""
+    start = (work / f'{group}.started').stat().st_mtime_ns
+    # Some checks publish in the group. Others leave their result in the
+    # private build tree. That tree belongs to just one combined run.
+    source = root / group / 'evidence.json'
+    prefix = 'core_world.' if group == 'world' else group + '.'
+    if group == 'history':
+        prefix = 'history'
+    candidates = [p for p in (work / 'cargo').glob(prefix + '*/evidence.json')
+                  if p.stat().st_mtime_ns >= start]
+    if not candidates and source.is_file() and source.stat().st_mtime_ns >= start:
+        candidates.append(source)
+    if len(candidates) != 1:
+        raise ValueError(f'{group} produced {len(candidates)} fresh receipts')
+    dest = work / 'receipts' / group
+    dest.mkdir(parents=True)
+    (dest / 'evidence.json').write_bytes(candidates[0].read_bytes())
+    collect(dest.parent, [group], (work/'compiler-pin').read_text().strip(),
+            (work/'exact3-pin').read_text().strip())
+
+
+if __name__ == '__main__':
+    import sys
+    capture(Path(__file__).resolve().parents[2], Path.cwd(), sys.argv[1])

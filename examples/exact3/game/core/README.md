@@ -979,13 +979,13 @@ The full Cargo suites use uninstrumented bindings. The
 joined archive in a separate target with Delivery's probes and
 skip controls. It restores the private exposures after the run.
 
-The 1,464 lines of oracle/base code and 1,006 lines of oracle/adapter
+The 1,491 lines of oracle/base code and 1,006 lines of oracle/adapter
 code are scaffolding, excluded from Rust coverage. Of the latter, 590
 lines forward Rust calls, 43 exercise the adapter and 373 prepare
 and run the overlay and bypass checks.
 Another 203 lines in oracle/build.sh, oracle/diagnose.py, oracle/imports.py,
 oracle/paths.py and oracle/join.py probe record support, assemble the crate and map
-compiler errors to their source files. The 161 lines in oracle/ledger.py
+compiler errors to their source files. The 165 lines in oracle/ledger.py
 validate group coverage against receipts and print a new aggregate CSV.
 The combined check emits coverage.csv in its output directory. The
 root coverage.csv contains the 12 untouched Tools and Integration
@@ -1001,5 +1001,11 @@ and the current pin. Before the root check writes a new receipt,
 [the collector](oracle/base/receipts.py) requires a receipt for each
 executed group with the same compiler and Exact3 revision. The
 strict ledger then checks all receipt hashes against that run.
+The combined output keeps fresh receipts under `receipts/<group>/`.
+Use `python3 oracle/ledger.py --receipts "$out/receipts"` to verify
+them against the combined record. The collector looks first in
+the group's private build directory and otherwise accepts only a
+receipt written by the group during that check. An older file in
+the checkout cannot substitute for a missing result.
 These counts exclude retained vectors,
 two CSV timing files, the root check.sh and generated build output.
