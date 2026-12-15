@@ -47,16 +47,21 @@ def harvest():
     from inject import inject
     inject(src)
     path=work/'vectors.tsv'
+    paint=path.with_suffix('.paint.tsv')
     if mode in ['controls','check']:
         from controls import controls
         controls(work,tree,run,two)
+        assert paint.read_bytes()==Path('oracle/paint.tsv').read_bytes()
         assert path.read_bytes()==vectors.read_bytes()
         (work/'controls.json').write_text(json.dumps(two,indent=2)+'\n')
         return
     result=run(two,'cargo','test','--offline','--locked','--manifest-path',tree/'Cargo.toml','-p',
                'exact-static-web','--lib','web_expressions_harvest',env=dict(env,EXPR_VECTORS=str(path)))
     assert '1 passed' in result
-    if mode=='harvest': shutil.copyfile(path,vectors)
+    if mode=='harvest':
+        shutil.copyfile(path,vectors)
+        shutil.copyfile(paint,'oracle/paint.tsv')
+    assert paint.read_bytes()==Path('oracle/paint.tsv').read_bytes()
     assert path.read_bytes()==vectors.read_bytes()
 
 from vectors import tests

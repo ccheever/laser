@@ -2,11 +2,9 @@
 from pathlib import Path
 import json,os,subprocess,sys
 
-def combined(work,stage):
-    groups=['sanitize','facts','lower','expressions']
-    dest=work/'webjoin'
-    dest.mkdir(exist_ok=True)
-    stage['groups']=groups
+groups=['sanitize','facts','edits','lower','expressions']
+
+def assemble(dest):
     # Resolve the web lead's owners and assembly helpers from the web root.
     script="""import sys
 from pathlib import Path
@@ -15,6 +13,12 @@ from join import assemble
 assemble(sys.argv[2:], Path(sys.argv[1]), {})
 """
     subprocess.run(['python3','-B','-c',script,dest,*groups],cwd='..',check=True)
+
+def combined(work,stage):
+    dest=work/'webjoin'
+    dest.mkdir(exist_ok=True)
+    stage['groups']=groups
+    assemble(dest)
     src=dest/'webjoined.lsrk'
     for target in ['native64','wasm32']:
         result=subprocess.run([os.environ['LASER'],'verify',src,'--lean','--target='+target,'--json'],
@@ -35,4 +39,6 @@ assemble(sys.argv[2:], Path(sys.argv[1]), {})
     stage['wasm_replay']=json.loads(subprocess.check_output(
         ['node','oracle/wasm.mjs',dest/'webjoined.wasm'],text=True))
     print('joined replay',stage['wasm_replay'],flush=True)
+    from paint import replay
+    replay(dest,stage)
     (work/'combined.json').write_text(json.dumps(stage,indent=2)+'\n')

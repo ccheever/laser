@@ -111,7 +111,7 @@ file in the same directory keeps just SIGN, INF and stdlib_parse_number
 from the unchanged source. oracle/join.py checks the selection before
 building. The isolated replay joins the same required definitions and
 imports WebSpan from the shared file. The lead assembly also joins the
-full text and JSON dependencies and the sanitize, facts and lower groups.
+full text and JSON dependencies and the sanitize, facts, edits and lower groups.
 
 The later merge supplied web_function_helper, web_lower_with,
 web_call_can_refuse and web_lower_definitions. The reader, policy
@@ -191,3 +191,19 @@ Refresh, evaluator handles for a folded text length and the admission
 and publication of paint rules before attribute emission. Shared record
 imports fixed a representation issue. They cannot substitute for those
 providers. Rust remains required for these three partial files.
+
+
+## Paint rules from the edits provider
+
+The combined build now has the edits provider for all 13 paint parts.
+web_dataset_collect checks fields in source order, calls web_part_rule
+for every ordinal and interns matching CSS by byte comparison. Earlier
+rules remain visible on a later refusal. An invalid slider thumb width
+reports the provider's exact error. The caller supplies the kernel
+registry bit for dynamic shadow colors. The 92 Rust cases cover all 13
+parts, duplicate rules, reserved keys, runtime and omitted fields, and
+failures after a valid part. The oracle clears the plan set before
+each example, runs the original lower function, then captures its JS
+or diagnostic and the complete ordered BTreeSet. K replays those on
+all three arms and Wasm. The corpus contains 95 rule strings. It
+does not claim registry lookups for arbitrary dynamic color tokens.

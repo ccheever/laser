@@ -36,6 +36,6 @@ def join(work):
     if 'dataset_map' in files:
         for name,src in [('base_emit',text),('base_encode_scalar',text),('base_unit',json),('base_unquote',json)]:
             parts.append(re.search(r"(?m)^(?:pub )?fn "+name+r"\([^\n]*(?:\n\t[^\n]*)*",src)[0])
-    lines="\n".join(parts+[Path(f+".lsrk").read_text() for f in files]).splitlines()
+    lines="\n".join(parts+[Path(f+".lsrk").read_text() for f in files if f!='paint']).splitlines()
     lines=[s for s in lines if not s.startswith('from "text.lsrk" import base_validate')]
     return "\n".join(sorted(lines,key=lambda line: not line.startswith("from ")))+"\n"
