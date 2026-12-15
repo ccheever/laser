@@ -8,6 +8,11 @@ here=$(mktemp -d "$TMPDIR/check.XXXXXXXX")
 echo "$here"
 cd "$here"
 python3 "$src/oracle/join.py" "$here" lex cursor members decl
+if [[ $# == 0 ]]; then
+    python3 "$group/oracle/seed_vectors.py"
+    (here="$here/faults"; source "$group/oracle/mutate.sh") &
+    faults=$!
+fi
 "$LASER" build joined.lsrk --release --lean --target=native64 --emit-abi abi --static-lib "$here/libdecl.a" >build.log
 "$LASER" build joined.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_decl_clause --wasm-export laser_cs_decl_parse --wasm-export laser_cs_decl_query | tee wasm.log
 if [[ ${1:-} == build ]]; then exit; fi
@@ -31,7 +36,13 @@ rustc --edition 2024 -O -C panic=abort "$group/oracle/clauses.rs" "${deps[@]}" -
 ./clauses
 cmp clauses.bin "$group/oracle/clauses.bin"
 python3 -c 'print("const CS_DECL_CASES: Slice[u8]=b\""+"".join("\\x%02x"%i for i in open("clauses.bin","rb").read())+"\"")' >cases.lsrk
-cat joined.lsrk cases.lsrk "$group/oracle/replay.lsrk" >tests.lsrk
+python3 "$group/oracle/harvest.py" | tee harvest.log
+source "$group/oracle/diff.sh"
+python3 "$group/oracle/corpus.py" | tee corpus.log
+python3 "$group/oracle/frozen.py"
+DECL_LIMITS="$group/oracle/capacity.sha256" node "$group/oracle/wasm.js" | tee replay.log
+cat joined.lsrk cases.lsrk "$group/oracle/replay.lsrk" vectors.lsrk >tests.lsrk
 "$LASER" test tests.lsrk | tee test.log
 source "$group/oracle/adapter/run.sh"
+wait "$faults" || { tail -15 faults/mutations.log; exit 1; }
 python3 "$group/oracle/evidence.py"

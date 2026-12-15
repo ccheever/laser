@@ -165,5 +165,4 @@ fn cs_decl_message(tokens: Slice[u32], text: Slice[u8], a: Slice[u32], r: CsResu
     else:
       let rest=text.tail(t.text.start)
       pos=cs_bytes(edit dst:, pos:, src: rest.take(t.text.end-t.text.start))
-    if pos==CS_NONE: return CS_NONE
   return pos

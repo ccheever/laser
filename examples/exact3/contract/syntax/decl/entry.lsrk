@@ -1,4 +1,5 @@
 fn cs_decl_dispatch(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slice[u32], replies: Slice[u32], op: u32) -> CsResult:
+  if op>=300 and op<=303: return cs_decl_lookup(edit p:, tokens:, text:, edit a:, replies:, op:)
   if op==38: return cs_p_type_expr(edit p:, tokens:, text:, edit a:, replies:)
   if op==25: return cs_p_source_decl(edit p:, tokens:, text:, edit a:, replies:)
   if op==46: return cs_p_mutation(edit p:, tokens:, text:, edit a:, replies:)
@@ -11,7 +12,7 @@ fn cs_decl_dispatch(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit 
   if op==49: return cs_p_action_body(edit p:, tokens:, text:, edit a:, replies:)
   if op==68:
     if replies.len==0: return cs_p_collection(edit p:, tokens:, text:, edit a:, replies:, directions: CS_DECL_DIRECTIONS)
-    if replies.len<2 or replies[1]>(replies.len-2)/4: return CsResult(status: CS_DECL_INPUT, value: 0)
+    if replies.len<2 or replies[0]>text.len or replies[1]>(replies.len-2)/4: return CsResult(status: CS_DECL_INPUT, value: 0)
     a[2]=2+replies[1]*4
     a[10]=replies[0]
     return cs_p_collection(edit p:, tokens:, text:, edit a:, replies:, directions: text.tail(text.len-replies[0]))
@@ -29,7 +30,7 @@ fn cs_decl_dispatch(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit 
 @export_abi
 pub fn cs_decl_parse(op: u32, tokens: Slice[u32], text: Slice[u8], replies: Slice[u32], edit a: Slice[u32], edit dst: Slice[u8]) -> CsResult:
   if a.len<12: return cs_decl_full()
-  if tokens.len<11 or tokens.len%11!=0 or tokens[tokens.len-11]!=CS_T_EOF: return CsResult(status: CS_DECL_INPUT, value: 0)
+  if tokens.len<11 or tokens.len%11!=0 or (op!=300 and tokens[tokens.len-11]!=CS_T_EOF): return CsResult(status: CS_DECL_INPUT, value: 0)
   if cs_invalid_utf8(text)!=CS_NONE: return CsResult(status: CS_UTF8, value: 0)
   var p=cs_p_init(tokens.len/11)
   a[0]=12

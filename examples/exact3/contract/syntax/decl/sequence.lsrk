@@ -56,12 +56,14 @@ fn cs_p_sequence(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: 
   if res36.status!=CS_OK: return res36
   // A call projection consists of its callee and five words per argument.
   let off=a[2]
+  if replies.len-off<2 or replies[off+1]>(replies.len-off-2)/5:
+    return CsResult(status: CS_DECL_INPUT, value: p.pos)
   let callee=replies[off]
   if callee==CS_NONE: return cs_decl_bad(edit a:, at: at, msg: CS_DECL_PLAY, x: CS_NONE, y: CS_NONE)
   if not cs_decl_is(tokens:, text:, idx: callee, word: b"play"):
     return cs_decl_bad(edit a:, at: at, msg: b"contract-sequence-body|`%x(\xe2\x80\xa6)` is not `play`: a sequence body is one `play(tracks, bpm=\xe2\x80\xa6)`: the tracks, then `bpm=` (or `clock=`), `from=`, `countIn=`, `clockOut=` and `ended=` by name", x: callee, y: CS_NONE)
-  let res43=cs_p_newline(edit p:, tokens:)
-  if res43.status!=CS_OK: return res43
+  let res45=cs_p_newline(edit p:, tokens:)
+  if res45.status!=CS_OK: return res45
   if cs_p_block_more(edit p:, tokens:): return cs_decl_bad(edit a:, at: p.pos, msg: CS_DECL_PLAY, x: CS_NONE, y: CS_NONE)
   let count=replies[off+1]
   a[2]=off+2+count*5
@@ -89,5 +91,5 @@ fn cs_p_sequence(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: 
       a[item+3]=option
       a[item+4]=replies[j+4]
       a[item+5]=span
-      let link66=cs_decl_append(edit a:, head: root+7, item: item)
+      let link68=cs_decl_append(edit a:, head: root+7, item: item)
   return CsResult(status: CS_OK, value: root)

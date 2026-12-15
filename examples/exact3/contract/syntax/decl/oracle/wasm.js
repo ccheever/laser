@@ -18,7 +18,8 @@ function loan(i, bytes, words) {
   mem.writeUInt32LE(words ? size/4 : size,addr+4)
   return addr
 }
-let pos=0, count=0
+let pos=0, count=0, limits=0
+const hash=require("node:crypto").createHash("sha256")
 function take(n) {
   const b=trace.subarray(pos,pos+n)
   assert.equal(b.length,n)
@@ -42,6 +43,26 @@ while(pos<trace.length){
     const from=mem.readUInt32LE(ptr)
     assert(mem.subarray(from,from+expected.length).equals(expected),`call ${count} op ${op} bytes`)
   }
+  // Exhaust every prefix of the published row arena. These calls
+  // also cover temporary rows which become links in later passes.
+  if(process.env.DECL_LIMITS){
+    const from=mem.readUInt32LE(output)
+    for(let cap=11;cap<a;cap++){
+      mem.fill(0,from,from+4*a)
+      mem.writeUInt32LE(cap,output+4)
+      assert.equal(api.laser_cs_decl_parse(op,tok,text,rep,output,diag,result),0)
+      assert.equal(mem.readUInt32LE(result),3,`row limit ${cap}, call ${count}, op ${op}`)
+      hash.update(mem.subarray(from,from+4*cap))
+      limits++
+    }
+    mem.writeUInt32LE(a+512,output+4)
+    if(b>0){
+      mem.writeUInt32LE(b-1,diag+4)
+      assert.equal(api.laser_cs_decl_parse(op,tok,text,rep,output,diag,result),0)
+      assert.equal(mem.readUInt32LE(result),6,`text limit, call ${count}`)
+      limits++
+    }
+  }
   count++
 }
 const clauses=fs.readFileSync("clauses.bin")
@@ -60,3 +81,10 @@ for(let i=0;i<clauses.length;i+=5){
   assert.equal(mem.readUInt32LE(result),clauses[i+4])
 }
 console.log("Wasm matched",count,"calls and",clauses.length/5,"windows")
+
+if(process.env.DECL_LIMITS){
+  const digest=hash.digest("hex")
+  console.log("Capacity checks",limits,digest)
+  if(process.env.DECL_LIMITS!=="measure")
+    assert.equal(digest,fs.readFileSync(process.env.DECL_LIMITS,"utf8").trim())
+}

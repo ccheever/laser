@@ -1,4 +1,6 @@
 from pathlib import Path
+import warnings
+warnings.filterwarnings("ignore",category=SyntaxWarning)
 import ast, os, random, re
 crate=Path(os.environ["RUST_TREE"])/"contract/syntax"
 inputs=set()
@@ -89,6 +91,56 @@ for route in [
     'a "/:x: uint"\n    b "x"\n      c "y"\n    d "z"\n  e "/"',
 ]:
     inputs.add('routes main:\n  '+route+'\n')
+for x in [
+    "props:\n  value: number = 1", "props:\n  /- x: string\n  name: string",
+    "inject:\n  value: number", "inject:\n  value: string = 1",
+    "/- inject:\n  x: string = 2", "/- props:\n  label: string = 1",
+    "provide:\n  repeated\n  repeated", "provide:\n  x=1\n  /- y=2\n  z",
+    "state x = none as int","derive x: string = 1","derive x = 1 persist",
+    "state x =\n  1","state x = 1\n  +2", "state x = 1\n  then go",
+    "state x = 1\n  else empty()", "states", "interval 200 tick", "contract:",
+    "members x", "slot x\nslot y","slot\nslot", "/- 1","/- odd\n  skipped\nstate x = 1",
+    "view { a }","state if =\nstate after = 3", "resource bad =\n  data 1\nstate kept = 5",
+    "mutation x as shape option<"+("T[]"+"[]"*127)+">",
+    "mutation x as shape number"+("[]"*129),
+    "resource a = fetch() pages c: string next p => p\n  ? p\n  : none\nlimit 3",
+    "sequence s mount:\n  play(ended=a)", "sequence q mount:\n  play(a)\n  play(b)",
+    "sequence s mount:\n  x","sequence s mount:\n  play(x, ended=a, ended=b)",
+    "task w mount:\n  /- every(frame, fire)", "task w mount:\n  every(1, act, option=true)",
+    "params:\n  x: box-shadow = \"red\" label=\"Label\" step=1",
+    "params:\n  x: color = \"red\" help=1 help=2", "params:\n  a: float = \"0\"\n  a: size = \"1\"",
+    "action x:\n  write posts.put(p)", "action a:\n  write x = posts.set(p)",
+    "tool t writes idempotent idempotent \"d\" = doIt", "tool get reads \"get\" = load fails when false available when true",
+]:
+    inputs.add(component(x))
+for x in [
+    "members Widget:\n  members \"x\"", "members M:\n  slot", "members Widget:\n  state a = true",
+    "component Empty:", "component Foo { }", "source s() -> R:\n  max-pages 008",
+    "source s() -> R:\n  /- url \"removed\"\n  url \"live\"",
+    "source s() -> R:\n  url 0.1", "collection x: X key id origin:\n  order (name asc)",
+    "collection x: X key id origin:\n  order (name)\n  order (age)",
+    "collection x: X key id origin:\n  next from \"x\"",
+    "collection x: X key id origin:\n  partition x keep-sealed\n  partition y keep-sealed",
+    "collection x: X key (a,b,c) from read()", "collection x: X key id from get():\n  order (a asc)\n  name from 4",
+    "collection x: X key id origin\ncomponent A:\n  view:\n    for i in x:\n      text i.name",
+    "collection x: X key (id,n) from get():\n  order (id)\ncomponent A:\n  view:\n    for i in x:\n      text i.name",
+    "component A:\n  view:\n    for i in x:\n      text i.name\ncollection x: X key id origin",
+    "collection x: X key id origin\ncomponent A:\n  view:\n    write x.add(a)",
+    "routes root:\n  /- tab x \"/x\"\n  y \"/y\"",
+    "routes x:\n  a \"/\" ?name: string = \"hi\" & b = -12.75 & c = 1.25 identity",
+    "routes main:\n  a \"/a\"\n    ?page = -1\n    when ok else redirect b\n    b \"/b\"\n    redirect \"/old\" -> b",
+]:
+    inputs.add(x+"\n")
+for tag in ['state','derive','mutation','tool','sequence','task','resource']:
+    for tail in ['',' if',' 1',' x',' x =',' x = 1',' x mount',' x:']:
+        inputs.add(component(tag+tail))
+for tag in ['source','routes','component','members','collection']:
+    for tail in ['',' if',' 1',' x',' x:',' x =']:
+        inputs.add(tag+tail+'\n')
+inputs.add(component("provide:\n  x ="))
+inputs.add("routes root:\n  redirect \"x\" -> home:\n")
+inputs.add("routes root:\n  tab 1\n")
+inputs.add("routes root:\n  if \"/\"\n")
 rng=random.Random(5821)
 for _ in range(25):
     n=rng.randrange(0,4294967300)

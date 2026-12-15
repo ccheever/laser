@@ -1,6 +1,6 @@
 """Bypass selected bodies in an isolated copy. Never edit tests."""
 from pathlib import Path
-import os,re,shutil
+import ast,os,re,shutil
 root=Path(os.environ["RUST_TREE"])
 work=Path.cwd()/"work"
 assert work.resolve().is_relative_to(Path(os.environ["CARGO_TARGET_DIR"]).resolve())
@@ -21,8 +21,12 @@ for file in ["component","params","source_decl","decls","properties","sequence",
     (parser/(file+".rs")).write_text("")
 p=parser/"collections.rs"
 s=p.read_text()
-p.write_text("use super::*;\n"+s[s.index("pub(super) const ORDER_DIRECTIONS"):s.index("impl Parser")]+s[s.index("#[cfg(test)]"):])
+table=ast.literal_eval(re.search(r'CS_DECL_DIRECTIONS: Slice\[u8\]=(b".*?")',k)[1])
+items=[('Some("'+word.decode()+'")' if word else "None",flag==b'\x01') for word,flag in re.findall(rb'([^\x00\x01]*)([\x00\x01])',table)]
+decl="pub(super) const ORDER_DIRECTIONS:&[(Option<&str>,bool)]=&["+",".join(f"({w},{str(f).lower()})" for w,f in items)+"];"
+p.write_text("#[cfg(test)] use super::*;\n"+decl+"\n"+s[s.index("#[cfg(test)]"):])
 if os.environ.get("CS_DECL_TRACE"):
     d=parser/"decl_k.rs"
     s=d.read_text().replace("d.publish(p);","record(&d,op,&replies,&dst,r.status,r.value);\n            d.publish(p);")
+    s=s.replace("// RECORD_LOOKUP","record(self,op,replies,&dst,r.status,r.value);")
     d.write_text(s+"\n"+(path/"record.rs").read_text())
