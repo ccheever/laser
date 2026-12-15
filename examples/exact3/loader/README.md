@@ -41,5 +41,5 @@ byte charges and times use u64. An unexpected trap discards the session.
 | exls::encode_for_plan, encode, decode | plan selection, encode and decode. K publishes bytes or a refusal. Caller owns the backing loan |
 | exls::sha256_bytes, sha256_prefix_8 | sha256_bytes and sha256_prefix_8 over base snapshot 002. Private stack state |
 
-Oracle and adapter scaffolding initially contain zero lines. They never
+Oracle Rust has 49 lines and the adapter has zero lines. They never
 count as ported code.

@@ -2,7 +2,7 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 loader/src/cache.rs,758,src,untouched,0,,Interface only
 loader/src/cases_tests.rs,162,test,untouched,0,,Interface only
 loader/src/core.rs,827,src,untouched,0,,Interface only
-loader/src/exls.rs,663,src,untouched,0,,Interface only
+loader/src/exls.rs,663,src,partial,2,digest.lsrk,Only SHA-256 full and prefix
 loader/src/faults.rs,199,src,untouched,0,,Interface only
 loader/src/launch.rs,473,src,untouched,0,,Interface only
 loader/src/lib.rs,95,src,untouched,0,,Interface only
