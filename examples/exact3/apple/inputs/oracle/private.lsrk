@@ -353,3 +353,12 @@ pub fn test_ai_visible_rows() -> bool:
 	if ai_identifiers(visible: true, current: true, rows: true)!=1: return false
 	if ai_identifiers(visible: true, current: false, rows: true)!=2: return false
 	return ai_identifiers(visible: true, current: false, rows: false)==3
+
+pub fn test_ai_module_routing() -> bool:
+	if ai_module_delivery(called: false, finish: true, success: true)!=0: return false
+	if ai_module_delivery(called: true, finish: false, success: false)!=1: return false
+	if ai_module_delivery(called: true, finish: false, success: true)!=2: return false
+	if ai_module_delivery(called: true, finish: true, success: true)!=3: return false
+	if ai_module_delivery(called: true, finish: true, success: false)!=4: return false
+	if ai_module_publication(notices: 0, calls: 0): return false
+	return ai_module_publication(notices: 1, calls: 0) and ai_module_publication(notices: 0, calls: 1)
