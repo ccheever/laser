@@ -10,6 +10,42 @@
     "simple": 1467,
     "frame": 1787
   },
+  "base": {
+    "vendor/base/006/table.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006"
+    ],
+    "vendor/base/006/text.lsrk": [
+      "005",
+      "006"
+    ],
+    "vendor/base/libm/cube.lsrk": [
+      "005",
+      "006"
+    ],
+    "vendor/base/libm/fused.lsrk": [
+      "005",
+      "006"
+    ],
+    "vendor/base/libm/integral.lsrk": [
+      "005",
+      "006"
+    ],
+    "vendor/base/libm/libm-LICENSE.txt": [
+      "005",
+      "006"
+    ],
+    "vendor/base/libm/power.lsrk": [
+      "005",
+      "006"
+    ],
+    "vendor/base/libm/selection.lsrk": [
+      "005",
+      "006"
+    ]
+  },
   "targets": {
     "native64": {
       "command": "laser build link_native64.lsrk --target=native64 --release --lean --json",
@@ -19,8 +55,8 @@
         "vendor/layout/unit/types.lsrk",
         "vendor/layout/unit/lib.lsrk",
         "vendor/layout/unit/distribution.lsrk",
-        "vendor/base/002/table.lsrk",
-        "vendor/base/002/text.lsrk",
+        "vendor/base/006/table.lsrk",
+        "vendor/base/006/text.lsrk",
         "vendor/layout/api/core/budget.lsrk",
         "vendor/layout/api/core/ratio.lsrk",
         "vendor/layout/api/core/types.lsrk",
@@ -171,13 +207,30 @@
         "layout/position.lsrk",
         "layout/positioned.lsrk",
         "layout/order.lsrk",
-        "layout/route.lsrk"
+        "layout/route.lsrk",
+        "support/compact.lsrk",
+        "support/admission.lsrk",
+        "support/freeze.lsrk",
+        "support/scan.lsrk",
+        "support/loans.lsrk",
+        "support/leaf.lsrk",
+        "support/probes.lsrk",
+        "support/absolute.lsrk",
+        "support/root.lsrk",
+        "support/slots.lsrk",
+        "patch/rules.lsrk",
+        "patch/minimum.lsrk",
+        "patch/header.lsrk",
+        "patch/line.lsrk",
+        "patch/column.lsrk",
+        "patch/row.lsrk",
+        "patch/transaction.lsrk"
       ],
-      "sha256": "76681eabd21d9e4d1757d01ec03ad959bf3c885b16b4be13c80934dd0f47e040",
-      "symbols": 3114,
-      "approved": 10176,
-      "total": 17561,
-      "residual": 7385
+      "sha256": "79b017ece5baf4523eaf10d2f711ee36e15e0a7aa6811baba3443be65d0e8bd1",
+      "symbols": 3278,
+      "approved": 11421,
+      "total": 19820,
+      "residual": 8399
     },
     "wasm32": {
       "command": "laser build link_wasm32.lsrk --target=wasm32 --release --lean --json",
@@ -186,8 +239,8 @@
         "vendor/layout/api/shared.lsrk",
         "vendor/layout/unit/types.lsrk",
         "vendor/layout/unit/lib.lsrk",
-        "vendor/base/002/table.lsrk",
-        "vendor/base/002/text.lsrk",
+        "vendor/base/006/table.lsrk",
+        "vendor/base/006/text.lsrk",
         "vendor/layout/api/core/budget.lsrk",
         "vendor/layout/api/core/ratio.lsrk",
         "vendor/layout/api/core/types.lsrk",
@@ -336,13 +389,30 @@
         "layout/position.lsrk",
         "layout/positioned.lsrk",
         "layout/order.lsrk",
-        "layout/route.lsrk"
+        "layout/route.lsrk",
+        "support/compact.lsrk",
+        "support/admission.lsrk",
+        "support/freeze.lsrk",
+        "support/scan.lsrk",
+        "support/loans.lsrk",
+        "support/leaf.lsrk",
+        "support/probes.lsrk",
+        "support/absolute.lsrk",
+        "support/root.lsrk",
+        "support/slots.lsrk",
+        "patch/rules.lsrk",
+        "patch/minimum.lsrk",
+        "patch/header.lsrk",
+        "patch/line.lsrk",
+        "patch/column.lsrk",
+        "patch/row.lsrk",
+        "patch/transaction.lsrk"
       ],
-      "sha256": "3d85f1196f4383d75a12f24930772c9d071e75a43b5fb05e45ed1cd37ec09a7f",
-      "symbols": 3083,
-      "approved": 10045,
-      "total": 17394,
-      "residual": 7349
+      "sha256": "4adfc7956fb82ac59756f754d359a3a31078f4f169511cf1c1a092598b8d9678",
+      "symbols": 3247,
+      "approved": 11290,
+      "total": 19653,
+      "residual": 8363
     }
   },
   "imports": {
@@ -405,6 +475,14 @@
     },
     "layout": {
       "command": "layout/check.sh",
+      "status": 0
+    },
+    "support": {
+      "command": "support/check.sh",
+      "status": 0
+    },
+    "patch": {
+      "command": "patch/check.sh",
       "status": 0
     }
   },

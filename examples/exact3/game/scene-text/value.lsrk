@@ -58,3 +58,114 @@ pub fn st_decimal(s: Slice[u8], exponent: bool) -> bool:
 		else:
 			return false
 	return digit
+
+// Exact decimal duration multiplication from the low digit upward.
+// Point relocation precedes the u128 range check, except under the
+// development seed. Status 1 fractional ticks, 2 overflow, 3 nonintegral t.
+@export_abi
+pub fn st_ticks(number: Slice[u8], hz, unit: u32, early: bool, edit limbs: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if limbs.len<4 or unit>2 or not st_decimal(s: number, exponent: false): return 4
+	var dot=number.len
+	for i in 0..<number.len:
+		if number[i]==46: dot=i
+	if unit==0 and dot<number.len: return 3
+	var end=number.len
+	if dot<number.len:
+		while end>dot+1 and (number[end-1]==48 or number[end-1]==95):
+			end=end-1
+	var rate=hz
+	if unit==0: rate=1
+	var skip: u32=0
+	if unit==2: skip=3
+	var digits: Arena[u8]=arena_new(0)
+	var carry: u64=0
+	var j=end
+	while j>0:
+		j=j-1
+		if not st_digit(number[j]): continue
+		if j>dot: skip+=1
+		let x=as_u64(number[j]-48)*as_u64(rate)+carry
+		if not digits.push(as_u8(x%10)): return 5
+		carry=x/10
+	while carry>0:
+		if not digits.push(as_u8(carry%10)): return 5
+		carry=carry/10
+	for i in 0..<4:
+		limbs[i]=0
+	if early:
+		var size=digits.len
+		while size>0 and digits.at(size-1)==0:
+			size=size-1
+		if size>39: return 2
+		if size==39:
+			let limit=b"340282366920938463463374607431768211455"
+			for k in 0..<39:
+				let part=digits.at(38-k)+48
+				if part>limit[k]: return 2
+				if part<limit[k]: break
+	var fraction=false
+	j=digits.len
+	while j>0:
+		j=j-1
+		let d=digits.at(j)
+		if j<skip:
+			if d!=0: fraction=true
+			continue
+		var rem=as_u64(d)
+		for k in 0..<4:
+			let y=as_u64(limbs[k])*10+rem
+			limbs[k]=as_u32(y)
+			rem=y>>32
+		if rem!=0: return 2
+	if not fraction: return 0
+	if limbs[0]==0xffffffff and limbs[1]==0xffffffff and limbs[2]==0xffffffff and limbs[3]==0xffffffff: return 2
+	return 1
+
+// Status 1 wrong form, 2 named nonfinite, 3 nondecimal radix, 4 infinity.
+// Accepts the caller's sign separately, matching the negative-word token.
+@export_abi
+pub fn st_float(word: Slice[u8], neg, single, through: bool, edit scratch: Slice[u8], edit dst: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if scratch.len<=word.len or dst.len==0: return 5
+	for i in 0..<word.len:
+		scratch[i]=word[i]|32
+	if word.len==3 and (scratch.eq_at(0,b"nan") or scratch.eq_at(0,b"inf")): return 2
+	if word.len==8 and scratch.eq_at(0,b"infinity"): return 2
+	if word.len>=2 and word[0]==48 and (scratch[1]==120 or scratch[1]==98): return 3
+	if not st_decimal(s: word, exponent: true): return 1
+	var n: u32=0
+	if neg:
+		scratch[0]=45
+		n=1
+	for i in 0..<word.len:
+		if word[i]!=95:
+			scratch[n]=word[i]
+			n+=1
+	if base_float(s: scratch.take(n), single: single and not through, edit dst:)!=0: return 1
+	if single:
+		if through: dst[0]=as_u64(f32_to_bits(f64_to_f32(f64_from_bits(dst[0]))))
+		if (dst[0]&0x7fffffff)==0x7f800000: return 4
+	else if (dst[0]&0x7fffffffffffffff)==0x7ff0000000000000:
+		return 4
+	return 0
+
+// srgb8 arrays accept three or four channels. A negative width requests
+// the corresponding spelling diagnostic, -1 the invalid digit fault.
+@export_abi
+pub fn st_color(hex: Slice[u8], width: u32, byte_item, force_four: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var n=width
+	if force_four: n=4
+	if n!=3 and n!=4: return -2
+	if not byte_item or (hex.len!=6 and (n!=4 or hex.len!=8)): return -as_i64(n)
+	if dst.len<n: return -2
+	for i in 0..<hex.len/2:
+		var hi=base_nibble(as_u32(hex[i*2]))
+		// from_str_radix also accepts a leading plus within a pair.
+		if hex[i*2]==43: hi=0
+		let lo=base_nibble(as_u32(hex[i*2+1]))
+		if hi>=16 or lo>=16: return -1
+		dst[i]=as_u8(hi*16+lo)
+	if n==4 and hex.len==6: dst[3]=255
+	return as_i64(n)

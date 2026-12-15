@@ -261,3 +261,81 @@ joined Wasm module. Its memory and imports are checked by the same
 driver as the navigation-only graph. This catches conflicts between
 groups in the release build. Host integration, the missing dependent
 and the two field stand-ins remain the boundaries of this result.
+
+## Effects
+
+The capture reads the loader's resolved requests and the engine's opaque
+capabilities. K chooses whether to publish a preload, owns queue order,
+and returns handle IDs to the lender for dispatch or release. The bridge
+uses Rust Plan and loader calls to obtain those requests. It keeps
+opaque objects alive and performs Ibex promise completion and delivery.
+This does not demonstrate K decoding an application plan or running
+an engine. A pending request can be completed before it has left the
+started queue. A third dispatch state retains such a request until take
+while preventing double completion. The live clock receives monotonic
+nanoseconds on suspend and resume, so the duration is subtracted before
+conversion. A wake is an exchange of numbered operations with engine
+verdicts. K decides pre-drain, early return, retry, pump and retirement.
+Rust still samples Instant and formats verdicts using the engine's Debug.
+
+The pinned comparison accepted 510,797 header inputs and refused 489,203.
+It found 93,538 eligible preloads. Encoding headers and full requests
+also matched a million generated inputs each. The 256 header limit
+comes from the original decoder. Scratch for two spans per pair is
+4,096 bytes. The paired median for 100,000 decodes was 17.64 ms in Rust
+and 41.79 ms via K. Both include owned Vec and string materialization.
+The adapter initializes scratch for every call. No shared-memory or
+Android timing follows from the sample. The 32 edits per file sample
+the space. They do not exhaust it. The check repeats directed edits and
+validates each archived source line. Audit repeats the mechanical runs.
+
+## Session measurement
+
+The fixed measurer and span builder intentionally count different
+units. A supplementary scalar is one character for natural width and
+two UTF-16 code units for the span. Key construction preserves NUL
+bytes and all run boundaries. Releasing the table before the external
+measure call matters because another request can be issued before the
+first returns. The new key is inserted at the current clock on return.
+
+A seeded comparison found a negative-zero width at iteration 41. The
+first clamp let that sign through. On the pinned Rust toolchain the
+second operand wins a zero tie. Explicitly choosing the clamped bound
+fixed both a negative zero offer and a negative zero natural width.
+The shared base 006 ceiling implementation agrees at the wrapping
+threshold and on ratios that overflow to infinity.
+
+The cache uses FNV-1a only to select a chain. The strings costarring
+and liquid hash to the same 32-bit value. Their different lengths and
+bytes exercise the comparison after the hash. The failure of the first
+mutation sample to distinguish these inputs motivated a collision test.
+The format for incremental face delivery also needed a separate face
+count. Missing shaper state preserves the old cursor. An existing shaper
+can report fewer faces than the cursor after invalidation. In that case
+a published removal must store the reduced count.
+
+The separate Rust guard simulation records operations in order,
+including pending exceptions, array reads and deletion of a local
+reference. Eight wake and eight environment scenarios accompany
+forty guarded measurements. The inline-text reference provides 102
+keys. A second observer compares all 32,797 cache calls directly with
+native K, including 12,303 hits, evictions and a forced clock rollover.
+This complements the prefix replay on the other targets. The EXGL
+capture holds 68 deltas. Face keys and glyph-line strings are inputs.
+The outer tail writer does no shaping or interpretation of glyph bytes.
+The three captured stack members use the original plan table, and the
+three environment changes check the shaper clock after reset. The
+session-scoped platform provider has no K implementation under
+text/android at the integration pin. The Tier-2 bridge is partial.
+
+For 100,000 fixed measurements at width cycling from 0 to 129 the
+median elapsed times were 3.98 ms in Rust and 16.84 ms via the K
+entry. Both loops consume the height bits and require equal checksums.
+The host was busy and the nine paired samples vary considerably.
+Fixed measurement has three output words and no cache allocation.
+The cache fixture separately checks that the table remains unallocated
+on a cold session. At first use K borrows 163,856 table bytes plus
+variable length key storage. This is a cost for short sessions.
+The generated ABI comparison also checked a million non-NaN binary32
+inputs against libm 0.2.16 ceilf. The Rust platform implementation
+differed on zero inputs.

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+game.lsrk	4	1	"data.len<12 or not data.eq_at(0,b""EXGSKEY1"")"	true	refused	2	"if data.len<12 or not data.eq_at(0,b""EXGSKEY1""): return false"
+game.lsrk	4	1	"data.len<12 or not data.eq_at(0,b""EXGSKEY1"")"	false	refused	2	"if data.len<12 or not data.eq_at(0,b""EXGSKEY1""): return false"
+game.lsrk	4	1	<	<=	SURVIVED		"if data.len<12 or not data.eq_at(0,b""EXGSKEY1""): return false"
+game.lsrk	4	1	false	true	refused	2	"if data.len<12 or not data.eq_at(0,b""EXGSKEY1""): return false"
+game.lsrk	6	1	false	true	refused		if rows==0: return false
+game.lsrk	6	1	rows==0	false	refused		if rows==0: return false
+game.lsrk	8	1	<	<=	refused	0	for i in 0..<rows:
+game.lsrk	9	1	false	true	refused	2	if data.len-pos<4: return false
+game.lsrk	9	1	<	<=	SURVIVED		if data.len-pos<4: return false
+game.lsrk	9	1	data.len-pos<4	false	refused	2	if data.len-pos<4: return false
+game.lsrk	12	1	>	>=	SURVIVED		if n>data.len-pos: return false
+game.lsrk	14	1	<	<=	SURVIVED		if data.len-pos<44: return false
+game.lsrk	14	1	data.len-pos<44	false	refused	2	if data.len-pos<44: return false
+game.lsrk	17	1	words>(data.len-pos)/4	true	refused	2	if words>(data.len-pos)/4: return false
+game.lsrk	17	1	false	true	refused	2	if words>(data.len-pos)/4: return false
+game.lsrk	19	1	"data.len-pos<24 or not data.eq_at(pos,b""EXVKMNF1"")"	true	refused	2	"if data.len-pos<24 or not data.eq_at(pos,b""EXVKMNF1""): return false"
+game.lsrk	19	1	"data.len-pos<24 or not data.eq_at(pos,b""EXVKMNF1"")"	false	refused	2	"if data.len-pos<24 or not data.eq_at(pos,b""EXVKMNF1""): return false"
+game.lsrk	19	1	false	true	refused	2	"if data.len-pos<24 or not data.eq_at(pos,b""EXVKMNF1""): return false"
+game.lsrk	22	1	or	and	refused		if width==0 or width>as_u64(data.len-pos-8): return false
+game.lsrk	22	1	>	>=	SURVIVED		if width==0 or width>as_u64(data.len-pos-8): return false
+game.lsrk	22	1	width==0 or width>as_u64(data.len-pos-8)	true	refused	2	if width==0 or width>as_u64(data.len-pos-8): return false
+game.lsrk	24	1	and	or	refused	2	return at_wide(data:,i: pos)>0 and data.len-pos>8
+game.lsrk	24	1	>	>=	refused		return at_wide(data:,i: pos)>0 and data.len-pos>8
+game.lsrk	28	1	and	or	refused	2	"return data.len>=13 and data.eq_at(0,b""EXASBND1"") and data[8]>0"
+game.lsrk	28	1	>	>=	refused	2	"return data.len>=13 and data.eq_at(0,b""EXASBND1"") and data[8]>0"
+game.lsrk	33	1	==	!=	refused	2	if s[j]==10: return j
+game.lsrk	33	1	s[j]==10	false	refused	2	if s[j]==10: return j
+game.lsrk	39	1	!=	==	refused	2	if base_validate(s)!=as_u64(s.len): return 0x100000000
+game.lsrk	39	1	base_validate(s)!=as_u64(s.len)	false	refused		if base_validate(s)!=as_u64(s.len): return 0x100000000
+game.lsrk	43	1	pos<s.len	false	refused	2	while pos<s.len:
+game.lsrk	47	1	and	or	refused	2	"if i>=0 and base_find(s: line.take(as_u32(i)),needle: b""Signer"",start: 0)>=0:"
+game.lsrk	47	1	>=	>	SURVIVED		"if i>=0 and base_find(s: line.take(as_u32(i)),needle: b""Signer"",start: 0)>=0:"
+game.lsrk	52	1	>	>=	refused		if start>end:
+game.lsrk	56	1	not	(removed)	refused	3	if end-start!=b-a or not s.eq_at(start,s.tail(a).take(b-a)): return 0x100000000
+game.lsrk	56	1	!=	==	refused	2	if end-start!=b-a or not s.eq_at(start,s.tail(a).take(b-a)): return 0x100000000
+game.lsrk	56	1	end-start!=b-a or not s.eq_at(start,s.tail(a).take(b-a))	false	refused	2	if end-start!=b-a or not s.eq_at(start,s.tail(a).take(b-a)): return 0x100000000
+game.lsrk	56	1	end-start!=b-a or not s.eq_at(start,s.tail(a).take(b-a))	true	refused	2	if end-start!=b-a or not s.eq_at(start,s.tail(a).take(b-a)): return 0x100000000
+game.lsrk	56	1	or	and	refused	2	if end-start!=b-a or not s.eq_at(start,s.tail(a).take(b-a)): return 0x100000000
+game.lsrk	57	1	stop==s.len	true	refused	2	if stop==s.len: break
+game.lsrk	57	1	==	!=	refused	2	if stop==s.len: break

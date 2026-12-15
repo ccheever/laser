@@ -19,6 +19,7 @@ vendor/game/store/base/listed_slot.lsrk
 directory.lsrk
 boundary.lsrk
 capabilities.lsrk
+construct.lsrk
 lending.lsrk
 vendor/game/store/base/column_stats.lsrk
 column.lsrk
@@ -33,7 +34,10 @@ dense/twins.lsrk
 dense/readers.lsrk
 dense/checkpoints.lsrk
 dense/digest.lsrk
+dense/ordinary.lsrk
 vendor/game/data/escape.lsrk
 scratch_text.lsrk
 emission.lsrk
 resource_text.lsrk
+missing.lsrk
+require.lsrk

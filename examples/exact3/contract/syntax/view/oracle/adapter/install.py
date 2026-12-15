@@ -12,7 +12,7 @@ v.write_text('pub(super) use super::bridge::heading_tag;\n')
 code='\n'.join((here/f'{name}.rs').read_text() for name in ['bridge','members','view','expressions','trace','style','api'])
 (dest/'parser/bridge.rs').write_text(code)
 p=dest/'parser.rs'
-field='    view_tokens: std::cell::OnceCell<(std::rc::Rc<Vec<u32>>,std::rc::Rc<Vec<u8>>)>,'
+field='    view_tokens: std::cell::OnceCell<(std::rc::Rc<Vec<u32>>,std::rc::Rc<Vec<u8>>,std::cell::Cell<bool>)>,'
 p.write_text(p.read_text().replace("struct Parser<'src> {","struct Parser<'src> {\n"+field)+'\nmod bridge;\n')
 p=dest/'parser/migration.rs'
 p.write_text(p.read_text().replace('            source: "",','            view_tokens:Default::default(),\n            source: "",'))

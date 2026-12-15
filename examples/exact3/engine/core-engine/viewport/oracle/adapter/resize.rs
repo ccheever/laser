@@ -73,45 +73,7 @@
         if k::ce_viewport_drain(op,true).unwrap(){self.drain();}
         #[cfg(all(feature="development",not(exact_core_no_std),not(exact_core_product)))]
         let previous=self.inspect.dev.as_mut().map(|dev|core::mem::replace(&mut dev.viewport,viewport));
-        #[cfg(not(exact_core_no_std))]
-        let now=recorded.map(|at|at.ms()).or_else(||self.read_live_now());
-        let insets=std::array::from_fn(|i|d[60+i] as i32);
-        let mut published=false;
-        let mut error=0;
-        if let Some(session)=&mut self.session {
-            #[cfg(not(exact_core_no_std))]
-            if let Some(now)=now {
-                let by=k::ce_viewport_advance(now,session.now()).unwrap();
-                if by>0. {let _=session.advance(by);}
-                session.set_change_key(Some(now));
-            }
-            let epoch=session.reader().epoch();
-            let roots=&self.view.sites.roots;
-            let result=match turn {
-                1=>session.resize_sample(roots,next,body,points),
-                2=>session.resize_sample_using(roots,next,body,points,|t|t.set_safe_area(insets)),
-                3=>session.resize_sample_using(roots,next,body,points,|t|t.set_layout_env(env)),
-                4=>session.resize_env_sample(roots,next,body,exact_core_plan::viewport_data::Sample {
-                    preferences:candidate.preferences,..exact_core_plan::viewport_data::Sample::from_env(&env)
-                },linked.then_some(env),ROUTES.then_some(geometry)),
-                5=>Ok(()),
-                _=>unreachable!()
-            };
-            #[cfg(not(exact_core_no_std))]
-            session.set_change_key(None);
-            published=session.reader().epoch()!=epoch;
-            if let Err(e)=result {
-                error=match e {
-                    exact_core_plan::ActionError::Core(c)=>{
-                        if let CoreVerdict::Refused(RefusalCause::Fault(CoreFault::LayoutRefused(key)))=c {
-                            self.log.resize_refused=Some(key);
-                        }
-                        2
-                    }
-                    _=>1
-                };
-            }
-        }
+        // CLOCK_EXCHANGE
         let action=k::ce_viewport_finish(&d,self.session.is_some(),published,split,recorded.is_some(),DATA,error).unwrap();
         let result=verdict(action&255);
         if !k::ce_viewport_commit(&d,action,&mut w).unwrap() {

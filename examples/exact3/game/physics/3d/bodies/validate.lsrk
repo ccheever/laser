@@ -1,0 +1,91 @@
+// Status numbers identify the original refusal in first-error order.
+// A caller can discard the returned body on error.
+record P3PoseResult:
+	status: u32
+	pose: GMPose
+
+fn p3_finite_q(q: GMQuat) -> bool:
+	return gm_finite(q.w) and gm_finite(q.x) and gm_finite(q.y) and gm_finite(q.z)
+
+@export_abi
+fn p3_rigid_pose(pose: GMPose) -> P3PoseResult:
+	var r=P3PoseResult(status: 1, pose:)
+	if not gm_finite3(pose.t): return r
+	if not p3_finite_q(pose.q):
+		r.status=2
+		return r
+	if not gm_finite3(pose.s): return r
+	let q=pc_canonical_quat(pose.q)
+	if not gm_v3_eq(a: pose.s, b: gm_v3_one()) or not (gm_abs(gm_q_length(q)-1.0)<=0.0001):
+		r.status=3
+		return r
+	r.pose=GMPose(t: p3_canonical_vec(pose.t), q:, s: pose.s)
+	r.status=0
+	return r
+
+fn p3_finite_sym(i: P3Sym) -> bool:
+	return gm_finite(i.xx) and gm_finite(i.yy) and gm_finite(i.zz) and gm_finite(i.xy) and gm_finite(i.xz) and gm_finite(i.yz)
+
+@export_abi
+fn p3_validate_inertia(i: P3Sym) -> u32:
+	if not p3_finite_sym(i): return 1
+	let x=f32_to_f64(i.xx)
+	let y=f32_to_f64(i.yy)
+	let z=f32_to_f64(i.zz)
+	let a=f32_to_f64(i.xy)
+	let b=f32_to_f64(i.xz)
+	let c=f32_to_f64(i.yz)
+	if x<0.0 or y<0.0 or z<0.0: return 7
+	if x*y<a*a or x*z<b*b or y*z<c*c: return 7
+	if x*(y*z-c*c)+a*(b*c-a*z)+b*(a*c-b*y)<0.0: return 7
+	return 0
+
+fn p3_body_column(a, b, c: GMV3) -> GMV3:
+	var best=a
+	if gm_v3_length_squared(b)>=gm_v3_length_squared(best): best=b
+	if gm_v3_length_squared(c)>=gm_v3_length_squared(best): best=c
+	return gm_v3_unit(best)
+
+fn p3_body_enabled(x: f32) -> f32:
+	if x>0.0: return 1.0
+	return 0.0
+
+@export_abi
+fn p3_project_spin(q: GMQuat, i: P3Sym, v: GMV3) -> GMV3:
+	let local=gm_q_rotate(q: gm_q_inverse(q), v:)
+	if p3_diagonal(i):
+		let x=local.x*p3_body_enabled(i.xx)
+		let y=local.y*p3_body_enabled(i.yy)
+		let z=local.z*p3_body_enabled(i.zz)
+		return gm_q_rotate(q:, v: GMV3(x:, y:, z:))
+	let a=GMV3(x: i.xx, y: i.xy, z: i.xz)
+	let b=GMV3(x: i.xy, y: i.yy, z: i.yz)
+	let c=GMV3(x: i.xz, y: i.yz, z: i.zz)
+	let n=p3_body_column(a: gm_cross(a:, b:), b: gm_cross(a: b, b: c), c: gm_cross(a: c, b: a))
+	if gm_v3_eq(a: n, b: gm_v3_zero()):
+		let axis=p3_body_column(a:, b:, c:)
+		return gm_q_rotate(q:, v: gm_v3_scale(a: axis, k: gm_v3_dot(a: local, b: axis)))
+	let normal=gm_v3_scale(a: n, k: gm_v3_dot(a: local, b: n))
+	return gm_q_rotate(q:, v: gm_v3_sub(a: local, b: normal))
+
+fn p3_body_coefficient(value: f32) -> u32:
+	if not gm_finite(value): return 1
+	if value<0.0: return 6
+	return 0
+
+fn p3_body_validate(b: P3Body, reserved, active: u32) -> u32:
+	let mass=p3_body_coefficient(b.mass.inv_mass)
+	if mass!=0: return mass
+	let linear=p3_body_coefficient(b.linear_damping)
+	if linear!=0: return linear
+	let angular=p3_body_coefficient(b.angular_damping)
+	if angular!=0: return angular
+	if not gm_finite(b.gravity_scale): return 1
+	let valid=p3_validate_inertia(b.mass.inverse)
+	if valid!=0: return valid
+	if not gm_finite3(b.saved_linear) or not gm_finite3(b.force) or not gm_finite3(b.mass.centre): return 1
+	if not gm_finite3(b.saved_angular) or not gm_finite3(b.torque): return 1
+	if reserved!=0 or b.flags>1: return 8
+	if b.motion>2 or (b.ccd_mode&0xffffff7f)>1 or (b.motion==2 and b.mass.inv_mass<=0.0): return 9
+	if active!=0 and (active!=1 or b.motion!=1): return 10
+	return 0

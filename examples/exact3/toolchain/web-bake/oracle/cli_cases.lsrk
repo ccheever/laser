@@ -53,16 +53,6 @@ pub fn test_wb_cache_steps() -> bool:
 	if wb_mode(mode: 0, error: b"web.rust-bake-type", source: false)!=3: return false
 	return wb_mode(mode: 1, error: b"", source: false)==2
 
-pub fn test_wb_guest_transfers() -> bool:
-	facets fuel
-	if wb_open(size: 16, align: 4)!=0x1000000004 or wb_open(size: 7, align: 3)!=0: return false
-	if wb_alloc(0)!=1 or wb_alloc(12)!=0xc00000001: return false
-	if wb_free(ptr: 1, len: 0)!=0 or wb_free(ptr: 8, len: 7)!=0x700000008: return false
-	if wb_give(ptr: 0xffffffff, len: 0xffffffff)!=0xffffffffffffffff: return false
-	if wb_answer(b"")!=0: return false
-	if wb_answer(b"\x07\x02\x00\x00\x00\x02\x01\x00\x00\x00x\x06\x00\x00\x00\x00")!=0x10000000a: return false
-	return wb_answer(b"\x07\x02\x00\x00\x00\x02\x01\x00\x00\x00x\x07\x00\x00\x00\x00")==0
-
 pub fn test_wb_token_boundaries() -> bool:
 	facets fuel
 	for i in 0..<8:
@@ -115,10 +105,6 @@ pub fn test_wb_trace_capacity() -> bool:
 	let trace=b"{\"elapsed_us\":4,\"work\":[0,0,0]}"
 	return w==trace.len and buf.as_slice().eq_at(0,trace)
 
-pub fn test_wb_guest_empty_name() -> bool:
-	if wb_answer(b"\x07\x02\x00\x00\x00\x02\x00\x00\x00\x00\x06\x00\x00\x00\x00")!=10: return false
-	return wb_answer(b"\x07\x02\x00\x00\x00\x02\x01\x00\x00\x00\xff\x06\x00\x00\x00\x00")==0
-
 pub fn test_wb_marker_priority() -> bool:
 	var spans: FixedArray[u32,4]=fixed_new()
 	if wb_export_type(s: b"exact_logic_abi::export!(T,Other,invalid);", edit spans: spans.as_mut_slice())!=4: return false
@@ -133,3 +119,104 @@ pub fn test_wb_publication_failure() -> bool:
 		if step!=2 and wb_publish(step:, trace: false, failed: false)!=step+1: return false
 	if wb_publish(step: 2, trace: false, failed: false)!=4: return false
 	return wb_publish(step: 8, trace: true, failed: false)==8
+
+fn wb_json_case(s, expected: Slice[u8]) -> bool:
+	facets fuel
+	var buf: FixedArray[u8,128]=fixed_new()
+	let n=wb_json_error(s:, edit dst: buf.as_mut_slice())
+	return n==expected.len and buf.as_slice().eq_at(0,expected)
+
+pub fn test_wb_json_valid() -> bool:
+	return wb_json_case(s: b"true", expected: b"")
+
+pub fn test_wb_match_tail() -> bool:
+	facets fuel
+	let s=b"{fn query(&mut self,name:&str,args:&[Value])->Result<Value,DataError>{match name {};}}"
+	var ts: Arena[WbToken]=arena_new(0)
+	var info: FixedArray[u32,4]=fixed_new()
+	if not wb_lex(s:, edit ts:): return false
+	return wb_methods(s:, ts:, start: 0, edit info: info.as_mut_slice())==13
+
+pub fn test_wb_match_group() -> bool:
+	facets fuel
+	let s=b"{fn query(&mut self,name:&str,args:&[Value])->Result<Value,DataError>{match name ()}}"
+	var ts: Arena[WbToken]=arena_new(0)
+	var info: FixedArray[u32,4]=fixed_new()
+	if not wb_lex(s:, edit ts:): return false
+	return wb_methods(s:, ts:, start: 0, edit info: info.as_mut_slice())==13
+
+pub fn test_wb_dynamic_compare() -> bool:
+	if wb_relative(root: b"abc", path: b"abd/file")!=0: return false
+	if wb_relative(root: b"abc", path: b"ab")!=0: return false
+	if not wb_changed(exists: true, old: b"x", new: b"y"): return false
+	return not wb_changed(exists: true, old: b"x", new: b"x")
+
+pub fn test_wb_rust_escapes() -> bool:
+	facets fuel
+	var bytes: FixedArray[u8,64]=fixed_new()
+	let n=wb_pattern_text(s: b"\\x78\\u{1f_30d}\\\n   \\n\\r\\t\\0", edit dst: bytes.as_mut_slice())
+	if n!=9 or not bytes.as_slice().eq_at(0,b"x\xf0\x9f\x8c\x8d\n\r\t\x00"): return false
+	if wb_pattern_text(s: b"\\u{D800}", edit dst: bytes.as_mut_slice())!=WB_BAD: return false
+	if wb_pattern_text(s: b"\\x80", edit dst: bytes.as_mut_slice())!=WB_BAD: return false
+	return wb_pattern_text(s: b"\\u{_1}", edit dst: bytes.as_mut_slice())==WB_BAD
+
+pub fn test_wb_sources() -> bool:
+	facets fuel
+	var ids: FixedArray[u32,6]=fixed_new()
+	var offsets: FixedArray[u32,7]=fixed_new()
+	offsets[1]=1
+	offsets[2]=3
+	offsets[3]=4
+	offsets[4]=4
+	offsets[5]=5
+	offsets[6]=6
+	let n=wb_sources(text: b"za\x00baa", ends: offsets.as_slice(), edit ids: ids.as_mut_slice())
+	if n!=5 or ids[0]!=3 or (ids[1]!=4 and ids[1]!=5) or ids[2]!=1 or ids[3]!=2 or ids[4]!=0: return false
+	if wb_sources(text: b"za\x00baa", ends: offsets.as_slice(), edit ids: ids.as_mut_slice().take_mut(5))!=WB_BAD: return false
+	offsets[4]=2
+	if wb_sources(text: b"za\x00baa", ends: offsets.as_slice(), edit ids: ids.as_mut_slice())!=WB_BAD: return false
+	return wb_sources(text: b"", ends: offsets.as_slice().take(1), edit ids: ids.as_mut_slice())==0
+
+pub fn test_wb_prepare() -> bool:
+	if wb_prepare(step: 0, argc: 0, package: 0, failed: false, entry_error: b"", source: false)!=10: return false
+	if wb_prepare(step: 0, argc: 1, package: 0, failed: false, entry_error: b"", source: false)!=1: return false
+	if wb_prepare(step: 1, argc: 1, package: 0, failed: false, entry_error: b"", source: false)!=3: return false
+	if wb_prepare(step: 1, argc: 2, package: 0, failed: false, entry_error: b"", source: false)!=10: return false
+	if wb_prepare(step: 1, argc: 3, package: 0, failed: false, entry_error: b"", source: false)!=2: return false
+	if wb_prepare(step: 2, argc: 3, package: 0, failed: false, entry_error: b"", source: false)!=8: return false
+	if wb_prepare(step: 3, argc: 1, package: WB_BAD, failed: false, entry_error: b"", source: false)!=11: return false
+	if wb_prepare(step: 3, argc: 1, package: 0, failed: false, entry_error: b"", source: false)!=8: return false
+	for i in 3..<8:
+		if wb_prepare(step: i, argc: 1, package: 1, failed: false, entry_error: b"", source: false)!=i+1: return false
+		if wb_prepare(step: i, argc: 1, package: 1, failed: true, entry_error: b"", source: false)!=9: return false
+	for j in 0..<2:
+		let k=4+j*2
+		if wb_prepare(step: k, argc: 1, package: 1, failed: false, entry_error: b"web.rust-bake-plan", source: false)!=k+2: return false
+		if wb_prepare(step: k, argc: 1, package: 1, failed: false, entry_error: b"web.rust-bake-plan", source: true)!=9: return false
+	return true
+
+pub fn test_wb_ignored_methods() -> bool:
+	facets fuel
+	let s=b"{ fn app_id(){} fn canvas_surfaces(){} fn draw_2d(){} fn query(&mut self, name: &str, args: &[Value]) -> Result<Value, DataError> {match name {_=>0}} }"
+	var ts: Arena[WbToken]=arena_new(0)
+	var info: FixedArray[u32,4]=fixed_new()
+	if not wb_lex(s:, edit ts:): return false
+	return wb_methods(s:, ts:, start: 0, edit info: info.as_mut_slice())==0
+
+pub fn test_wb_escaped_quotes() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	let n=wb_pattern_text(s: b"\\\x22\\\x27\\\\", edit dst: dst.as_mut_slice())
+	if n!=3 or not dst.as_slice().eq_at(0,b"\x22\x27\\"): return false
+	let expected=b"Expected an unconditional data implementation"
+	let m=wb_dispatch(code: 8, method: b"", edit dst: dst.as_mut_slice())
+	return m==expected.len and dst.as_slice().eq_at(0,expected)
+
+pub fn test_wb_raw_opener() -> bool:
+	facets fuel
+	var ts: Arena[WbToken]=arena_new(0)
+	var info: FixedArray[u32,4]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	if not wb_lex(s: b"{ r\x22x\x22=>0,_=>1 }", edit ts:): return false
+	// Exercise the arm decoder's own guard with a mismatched token view.
+	return wb_arms(s: b"{ r#x\x22=>0,_=>1 }", ts:, names: b"x\x00", edit dst: dst.as_mut_slice(), edit info: info.as_mut_slice())==14

@@ -1,7 +1,7 @@
 // Import the immutable fields of a Rust Crash for integration. File records
 // precede operations. Explicit op order matters for both search and replay.
 @export_abi
-pub fn sf_snapshot(input,path: Slice[u8], mode: u32, seed: u64, bound,samples: u32, edit output: Slice[u8]) -> u32:
+pub fn sf_snapshot(input,path: Slice[u8], mode: u32, seed: u64, bound,samples: u64, edit output: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	var files: Arena[sfFile]=arena_new(0)
 	var ordered: Arena[sfOp]=arena_new(0)
@@ -31,10 +31,10 @@ pub fn sf_snapshot(input,path: Slice[u8], mode: u32, seed: u64, bound,samples: u
 			if not ordered.push(sfOp(id: id,kind: kind,at: at,bytes: start,n: n,mode: digits.len,units: units)): return SF_NONE
 			for i in 0..<units:
 				if not digits.push(48): return SF_NONE
-	var q=sfRequest(op: 13,id: bound,at: seed,n: samples,p: b.len)
+	var q=sfRequest(op: 13,id: 0,at: seed,n: 0,p: b.len)
 	if mode==2:
 		var disk=sfDisk(call: 0,edits: 0,fault: 0,status: 0,next: 0)
-		let flip=sfRequest(op: 11,id: bound,at: seed,n: samples,p: 0)
+		let flip=sfRequest(op: 11,id: as_u32(bound),at: seed,n: as_u32(samples),p: 0)
 		if sf_step(edit d: disk,edit b: b,edit files: files,edit ops: ordered,q: flip,edit dst: dst)!=0: return 0
 		q.op=12
 		q.n=1
@@ -44,7 +44,7 @@ pub fn sf_snapshot(input,path: Slice[u8], mode: u32, seed: u64, bound,samples: u
 		q.n=path.len
 		for i in 0..<path.len:
 			if not b.push(path[i]): return SF_NONE
-	let status=sf_enumerate(edit b: b,files: files,ordered: ordered,edit digits: digits,q: q,edit dst: dst)
+	let status=sf_enumerate(edit b: b,files: files,ordered: ordered,edit digits: digits,q: q,bound: bound,samples: samples,edit dst: dst)
 	if status==1: return 0
 	if status!=0: return SF_NONE
 	if output.len>=dst.len:

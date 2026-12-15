@@ -63,7 +63,7 @@ def run_suite(game,build,patched):
         cwd=overlay(game,build)
         env["RUSTFLAGS"]=f"-Ldependency={build} --extern p3_bridge={build}/libp3_bridge.rlib"
         env["RUSTDOCFLAGS"]=env["RUSTFLAGS"]
-        env["CARGO_PROFILE_DEV_DEBUG"]="0"
+    env["CARGO_PROFILE_DEV_DEBUG"]="0"
     results={}
     for pkg in ("hulls","3d"):
         command=["cargo","test","--offline","--locked","--no-fail-fast","-p","exact-game-physics-"+pkg,

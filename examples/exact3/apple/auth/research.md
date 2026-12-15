@@ -47,6 +47,14 @@ returned String. K was slower in eight of nine pairs. The repeat control
 varied between 1.31 and 66.38 ms. Host contention makes a relative
 estimate unreliable. None of the timings justify a shipping decision.
 
+A second [set of pairs](oracle/bench-9d7587d8.csv) used the assembled
+release library from the 9d7587d8 check. K took longer in all nine
+pairs. Rust controls ranged from 1.46 to 68.20 ms. Both implementations
+again requested 25,000 allocations and 800,000 bytes per batch with
+checksum 925,000. This workload has an empty string in both non-callback
+cases. The adapter would also allocate space if a cancelled call supplied
+a nonempty string.
+
 ## Widening the borrow boundary
 
 Grants now supplies the URL authority, punycode, Unicode normalization,
@@ -82,7 +90,7 @@ for each authorization field. Ordinary duplicate authorization fields are
 allowed. Two redirects are refused even when both match. The callback
 validator owns its own duplicate and reserved-name policy.
 
-The first expanded run printed
+The first expanded replay printed
 `{"ok":false,"passed":583,"failed":28,"arms":["native-o3","native-asan-ubsan","pilot"],"elapsed_ms":287019.714}`.
 The oracle emitted code 26 for both InvalidName diagnostics. K distinguishes
 an invalid app (30) from an invalid service (26). Inspecting the actual
@@ -116,7 +124,7 @@ Both failures occurred before running tests.
 
 Writing two mutable buffers as `edit host,temp: Slice[u8]` makes only
 the first mutable. Repeating the mode fixed the verifier error
-`LSR0105 argument \`scratch\` of \`gr_origin\`: expected \`MutSlice[u8]\`, found \`Slice[u8]\``.
+``LSR0105 argument `scratch` of `gr_origin`: expected `MutSlice[u8]`, found `Slice[u8]```.
 The continuations use numbered words because neither the borrowed names
 nor the native handles can live in a shared K ABI record. The host must
 pair each completion with its issuing operation. This increases the
@@ -128,3 +136,86 @@ saturating at the ABI limit. Rust can carry strings beyond that limit.
 The checks exercise ordinary sizes, malformed bytes and exact output
 capacities. They do not establish parity at allocation failure or for
 arbitrarily large URLs. This memory cost is outside the answer benchmark.
+
+## Integrated result
+
+The compiler pin was 9d7587d8, the Rust reference fa6a2bcc and the
+toolchain rustc 1.100.1. The source digest in evidence.json includes
+the providers. Lean approved 906 of 1,346 sites. The remaining 440
+checks execute at runtime. The previous assembly of the same digest
+had 905 approvals and 441 residual sites.
+
+Regenerating the 603 vector calls produced an identical file. With
+11 private probes the suite passed 614/614 on each of optimized native,
+native with forced checks and sanitizers, Pilot and wasm32. All 35
+named substitutions failed their selected tests. The separate kmutate
+sample found zero survivors and zero timeouts in 20 attempts across
+the five implementation files. This sample does not exhaust the
+possible changes. Release comparisons matched Rust on a million inputs
+each for sheet, answer and read.
+
+The scratch overlay replaced the auth source directory. All 34 auth
+tests passed, including the two private framework cases and two Swift
+cases. The original account-origin consumer passed 9 unit, 34 lifecycle
+and 3 Swift cases. The 80 passes include the normally ignored hosts.
+The Swift suites include seven and fifteen deliberately changed hosts,
+respectively. A second test build forced one K binding at a time to
+return a wrong answer. Each of 14 bypasses failed its selected test.
+The deadline is tested by the K wait mutation, outside that set.
+
+The coverage labels separate integration from native ownership. K
+determines the security query, access class, update attributes and
+status interpretation. The host translates tags to native constants,
+retains and releases references, copies the data from Core Foundation
+and calls the system framework. Those responsibilities are substantial
+in security.rs, so that row stays partial. Nothing in the run qualifies
+storage on a physical iPhone. No shipping Rust source changed.
+
+## Repository checks
+
+The shared host exceeded the repository runner's 60-second limit twice.
+The runner printed `Gate exceeded its 60-second budget.` and
+`4 check(s) failed in 60.13s.` on Node 24.18.0. The separate commands
+passed on that version. They covered seven budget categories, 22 caps
+tests, issue format and 1,840 references in 36,140 files with zero
+errors or unchecked references. The lane report retains the earlier
+failure output.
+
+## Moving native lifetimes into K
+
+The preceding integrated result describes the first macOS build.
+The second pass uses the host-request pattern from WORKAROUNDS item 17.
+The earlier shim chose when to create and release CF objects and when to
+borrow a result. The new aa_sec_step asks for each effect and controls
+the lifetime of the returned creation reference. A query retains the
+service and account. After the retain, K releases account then service.
+A successful copy gets a length request. Only a nonempty result gets a
+byte read. On failure there is no attempt to read or free a result
+that the framework did not return. Change attributes, query and input
+data have separate release requests in reverse order. An implicit Drop
+is a fallback for a panicking hook. The generated bindings never carry
+a native pointer.
+
+To observe this in Rust, the oracle compiles the original implementation
+from Owned through the end of the SecOps implementation with recording
+functions in place of the Apple imports. Each operation sees zero,
+positive and negative statuses. The copy also sees zero, one and three
+bytes with a NUL and invalid UTF-8. The recorder checks dictionary values,
+object identities and the exact copied payload. It records all creation,
+call, read and release events plus ordered dictionary keys. The replay
+compares those vectors to K. The separate bridge probe builds the same
+recorder against the adapter. The stub object identifiers in this probe
+are opaque and never dereferenced. The original Swift and framework
+integration tests remain separate from this comparison.
+
+The initial scan of the assembled replay found no duplicate top-level
+names, f32 arithmetic, signed 64-bit slices or arenas. The largest
+fixed array is 16,000 bytes in the unchanged grants Unicode provider.
+The three nonliteral comparisons in the replay now use an explicit
+length check and gr_eq. The remaining one is in the shared OAuth
+provider. Its decoded keys of equal length must compare by content.
+New Rust vectors distinguish a and percent-encoded b from a and
+percent-encoded a. The shared file stays byte-identical. The compiler
+now rejects unknown names and oversize wasm frames. No apple/auth entry
+appeared in SILENT-FINDINGS or STALE-BASE. Native record imports would
+still leave private transitive helpers unresolved.

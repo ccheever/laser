@@ -5,8 +5,10 @@ import re
 def join():
     own='\n'.join(Path(f).read_text() for f in Path('sources.txt').read_text().splitlines())
     base=Path('vendor/base')
-    paths=[base/(f+'.lsrk') for f in ('fields','radix','number','text','pull','json')]
+    paths=[Path('../shared.lsrk')]+[base/(f+'.lsrk') for f in ('fields','radix','number','text','pull','json')]
     paths+=[Path('vendor/syntax/shared.lsrk'),*sorted(Path('vendor/syntax/lex').glob('*.lsrk'))]
+    for directory in ['num','color','svg-parse','kernel/style/colors','base/libm']:
+        paths+=sorted((Path('vendor')/directory).glob('*.lsrk'))
     pattern=re.compile(r'(?m)^(?:@export_abi\n)?(?:pub )?(?:fn|record|const|sum) (\w+)')
     skip=re.compile(r'b?"(?:\\.|[^"\\])*"|//[^\n]*')
     def names(s):

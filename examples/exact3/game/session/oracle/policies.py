@@ -188,6 +188,9 @@ def replay(op,args):
         return op,(f'\tvar b: FixedArray[u8, {n}]=fixed_new()\n'
                    f'\tif gs_refusal(code: {c}, sentence: {s}, edit dst: b.as_mut_slice())!={n}: return false\n'
                    f'\treturn b.as_slice().eq_at(0, {v})\n')
+    if op=='edge':
+        x,limit,out=args
+        return op,f'\treturn gs_edge(x: f32_from_bits({x}), limit: {limit})=={out}\n'
     if op=='paint':
         a='\tvar plane: FixedArray[u64, 12]=fixed_new()\n'
         while len(args)>12:
