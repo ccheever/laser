@@ -1,5 +1,6 @@
 // Functions from the pinned crate are copied verbatim into original.rs.
 include!("original.rs");
+include!("harvest_pages.rs");
 use std::hint::black_box;
 
 fn segment(s: &[u8]) -> u32 {
@@ -55,6 +56,7 @@ fn main() {
         println!("{} {sum}", start.elapsed().as_nanos());
         return;
     }
+    page_vectors();
     for s in &corpus { println!("segment\t{}\t{}", hex(s), segment(s)); }
 }
 mod k { include!("abi/assertions.rs"); }

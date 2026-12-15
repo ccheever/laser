@@ -15,24 +15,24 @@
         "command": "$LASER verify assertions.lsrk --lean",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 7,
-        "residual": 2
+        "approved": 284,
+        "residual": 126
       },
       {
         "name": "build",
         "command": "$LASER build assertions.lsrk --release --lean --emit-abi abi --static-lib libassertions.a",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 69,
-        "residual": 44
+        "approved": 346,
+        "residual": 168
       },
       {
         "name": "wasm",
         "command": "$LASER build assertions.lsrk --target=wasm32 --release --lean --wasm-export laser_cli_validate_segment -o assertions.wasm",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 69,
-        "residual": 44
+        "approved": 346,
+        "residual": 168
       }
     ],
     "2": [
@@ -65,8 +65,8 @@
         "command": "python3 replay.py",
         "cwd": "$WORK",
         "exit": 0,
-        "passed": 205,
-        "total": 205
+        "passed": 395,
+        "total": 395
       },
       {
         "name": "wasm_cases",
@@ -80,8 +80,35 @@
         "command": "python3 replay.py",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 200,
-        "total": 205,
+        "passed": 390,
+        "total": 395,
+        "refused": true
+      },
+      {
+        "name": "mutant_typed",
+        "command": "python3 replay.py",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 392,
+        "total": 395,
+        "refused": true
+      },
+      {
+        "name": "mutant_credit",
+        "command": "python3 replay.py",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 392,
+        "total": 395,
+        "refused": true
+      },
+      {
+        "name": "mutant_claim",
+        "command": "python3 replay.py",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 393,
+        "total": 395,
         "refused": true
       }
     ],
@@ -89,5 +116,5 @@
   },
   "failed_steps": [],
   "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "vectors": 205
+  "vectors": 413
 }

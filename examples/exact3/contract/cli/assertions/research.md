@@ -25,3 +25,25 @@ were 9216 KiB including startup and fixture compilation. Rust took
 data do not support a replacement claim. The first link attempt using
 release/deps produced E0463 "can't find crate". Reading Cargo's JSON
 artifact list fixed it. kmutate refused 40 of 40 faults on segment.lsrk.
+
+## Pages
+
+K owns the typed validator, credit, pattern substitution, canonicalization,
+and a hash table of full folded URLs. The location sources are exact copies
+from route/vendor/location. Both route/src/table.rs and route/src/location.rs
+delegate these operations to location. Every path and query non-ASCII byte
+is percent encoded by location/src/url.rs path_query. NFD, full case folding
+and NFD again reduce to ASCII lowercasing on this domain. The pass checks
+this invariant. A bucket hit requires full equality. Only successful
+inserts advance the persistent cursor, so a failed growth or a short
+collision report can retry over the same store. Attempts past the total
+cap are represented by 16385, since no subsequent attempt can succeed.
+
+The typed and segment oracles call the pinned private bodies. Path keys
+use Rust substitution, encoding, canonicalization and ICU. The claim trace
+and credit vectors use a harness model of the private loop. The original
+tests exercise the actual loop with crossed routes, empty and closed
+domains and literal collisions. The adapter replaces the validator and
+both path maps, and dispatches the same per-item calls. Rust retains
+compilation, VM dispatch, table checking, map publication and diagnostic
+rendering. The K implementation is partial.

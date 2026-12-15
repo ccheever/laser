@@ -8,6 +8,7 @@ work=target/'assertions'
 work.mkdir(exist_ok=True,parents=True)
 os.environ['TMPDIR']=str(work)
 laser=os.environ['LASER']
+modules=['segment.lsrk','vendor/location/store.lsrk','vendor/location/url.lsrk','route_pages.lsrk']
 bench=sys.argv[1:]==['bench']
 def pin(name,key):
     if 'KPORT' in os.environ:
@@ -49,9 +50,13 @@ def prepare():
     run(1,'vendor',['python3','../../../base/refresh.py','vendor/base'],root)
     for p in (root/'vendor/base').glob('*.lsrk'):
         shutil.copyfile(p,work/p.name)
-    for p in ('replay.py','wasm.js','harvest.rs'):
+    for p in ('replay.py','pages_test.lsrk','wasm.js','harvest.rs','harvest_pages.rs'):
         shutil.copyfile(root/'oracle'/p,work/p)
-    source=(root/'segment.lsrk').read_text()
+    from replay import join
+    for name in modules:
+        (work/name).parent.mkdir(exist_ok=True,parents=True)
+        shutil.copyfile(root/name,work/name)
+    source=join(work)
     (work/'assertions.lsrk').write_text(source)
     run(1,'verify',[laser,'verify','assertions.lsrk','--lean'])
     run(1,'build',[laser,'build','assertions.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libassertions.a'])
@@ -60,7 +65,9 @@ def prepare():
 def harvest():
     cli=rust/'contract/cli'
     page=(cli/'src/route_pages.rs').read_text()
-    original=page[page.index('fn validate_segment'):page.index('fn validate_typed_param')]
+    original='use contract_syntax::{File,RouteParamKindAst};\n'
+    original+=page[page.index('pub(crate) const'):page.index('/// Evaluate and validate')]
+    original+=page[page.index('fn validate_segment'):page.index('fn pages_err')]
     cases=(cli/'tests/it/static_data_pages.rs').read_text()
     bad,fmt=re.search(r'for bad in (\[.*\]) \{\s+let src = format!\(\s+(".*")',cases).groups()
     (work/'original.rs').write_text(original+'\nconst BAD: &[&str] = &'+bad+';\n')
@@ -71,7 +78,7 @@ def harvest():
     args=['--edition=2024','-O','-Cpanic=abort','harvest.rs','-L','native=.','-lstatic=assertions']
     for directory in sorted({p.parent for p in files}):
         args+=['-L','dependency='+str(directory)]
-    for name in ['contract']:
+    for name in ['contract','contract_syntax','exact_route','icu_normalizer','icu_casemap']:
         lib=next(p for p in files if p.name=='lib'+name+'.rlib' or p.name.startswith('lib'+name+'-'))
         args+=['--extern',name+'='+str(lib)]
     (work/'args').write_text('\n'.join(args)+'\n')
@@ -113,7 +120,7 @@ def main():
     count=run(2,'wasm_cases',['node','wasm.js'])
     if count.endswith(' wasm comparisons\n'):
         report['rungs']['2'][-1]['passed']=int(count.split()[0])
-    for name,before,after in [('segment','c==127','c==126')]:
+    for name,before,after in [('segment','c==127','c==126'), ('typed','value<=9007199254740991','value<9007199254740991'), ('credit','count>CLI_MAX_STATIC_PAGES_PER_ROUTE','count>=CLI_MAX_STATIC_PAGES_PER_ROUTE'), ('claim','h[p+2]==owner','h[p+2]!=owner')]:
         assert source.count(before)==1
         (work/'assertions.lsrk').write_text(source.replace(before,after))
         run(2,'mutant_'+name,['python3','replay.py'],mutant=True)

@@ -8,7 +8,10 @@ def audit(root,work,run,report,modules):
     for name in ['text.lsrk','vectors.tsv','replay.py']:
         shutil.copyfile(work/name,stage/name)
     for name in modules:
+        (stage/name).parent.mkdir(exist_ok=True,parents=True)
         shutil.copyfile(root/name,stage/name)
+    for name in ['audit_run.py','pages_test.lsrk']:
+        shutil.copyfile(root/'oracle'/name,stage/name)
     known=set()
     with (root/'mutation-survivors.tsv').open() as f:
         for row in list(csv.reader(f,delimiter='\t'))[1:]:
@@ -16,8 +19,9 @@ def audit(root,work,run,report,modules):
                 known.add(tuple(row[:4]))
     seen=set()
     for name in modules:
+        if '/' in name: continue
         cmd=('if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; '
-             +'cat '+' '.join(modules)+' > assertions.lsrk && exec python3 replay.py')
+             +'exec python3 audit_run.py')
         path=work/(name+'.tsv')
         path.unlink(missing_ok=True)
         step='audit_'+name
