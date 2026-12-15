@@ -108,4 +108,40 @@ fn main() {
         println!("{}", json!(["tree", visits, output, charge]));
     }
     assert_eq!(exact_core_engine::inset_rgba(0, true), 0x54545400);
+
+    let mut cases: Vec<String> = [
+        r#"view position="relative" z-index=5"#,
+        r#"view position="relative" z-index=-3"#,
+        r#"view position="relative" z-index=0"#,
+        r#"view z-index=10"#,
+        r#"view scale=0.5"#,
+        r#"view translate="0 12px""#,
+        r#"view opacity=1"#,
+        r#"view position="sticky" top=8"#,
+        r#"view display="grid""#,
+        r#"image "symbol:sf/map.fill""#,
+        r##"image "plain" -exact-tint-color="#f00""##,
+        r#"image "plain""#,
+        r#"column id="menu" popover="auto" role="menu""#,
+        r#"dialog id="dialog""#,
+        r#"view backgroundMaterial="none""#,
+        r#"canvas"#,
+    ]
+    .iter()
+    .map(|s| s.to_string())
+    .collect();
+    for material in exact_schema::MATERIALS {
+        cases.push(format!("view backgroundMaterial=\"{material}\""));
+    }
+    for body in cases {
+        let p = contract::compile(&format!("component App:\n  view:\n    {body}\n"))
+            .unwrap_or_else(|e| panic!("{body}: {e:?}"));
+        let s = exact_core_link::boot(&p, 7, Default::default(), StyleColumn::Web).unwrap();
+        let core = s.style_reader();
+        let row = core.reader().node_at(0).unwrap();
+        let site = Site::with_styles(&p, exact_plan::NodesId(0), None, None);
+        for button in [false, true] {
+            stacking::observation(&core, &row, site, button);
+        }
+    }
 }

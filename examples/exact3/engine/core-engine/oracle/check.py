@@ -13,6 +13,7 @@ import join
 import sides
 import paint
 import stack
+import palette
 import shutil
 from adapter.run import integrated
 
@@ -99,6 +100,10 @@ def replay(name, source, tests, mutations):
     print(text.strip(), flush=True)
     a, b = map(int, re.search(r'(\d+)/(\d+) passed', text).groups())
     assert a == b and a > 0
+    wasm = src.with_suffix('.wasm')
+    run(laser, "build", src, "--lean", "--target=wasm32", "--release", "-o", wasm)
+    wasm_tests = int(run("node", "oracle/wasm_test.js", wasm))
+    assert a == wasm_tests, (name, a, wasm_tests)
     refused = []
     for label, old, new in mutations:
         assert source.count(old) == 1, (label, old)
@@ -108,6 +113,9 @@ def replay(name, source, tests, mutations):
     src.write_text(source + tests)
     result = dict(commands=[f"laser test {src.name}", "repeat for each source mutation"],
                   tests=a, arms=["Native -O3", "forced ASan/UBSan", "Pilot"], refused=refused)
+    result.update(wasm_tests=wasm_tests)
+    result["commands"] += [f"laser build {src.name} --lean --target=wasm32 --release -o {wasm.name}",
+                           f"node oracle/wasm_test.js {wasm.name}"]
     report["rungs"].setdefault(2, {})[name] = result
     return result
 
@@ -169,6 +177,7 @@ def main(bench):
     sides.test(sys.modules[__name__], join.sides)
     sibling()
     stack.test(sys.modules[__name__], join.stack)
+    palette.test(sys.modules[__name__], join.paint)
     report["differential_passed"] = True
     if sys.argv[1:] == ["differential"]:
         report["passed"] = True

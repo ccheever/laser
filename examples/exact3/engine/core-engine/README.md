@@ -264,6 +264,13 @@ The adapter supplies plan and reader lookups, storage, shared debug
 accounting and conversion into the Rust scene container. See
 [research](research.md) for what has independent Rust vectors.
 
+* The visitor owner starts with cursor 0. Call ce_build_request, perform
+  exactly the returned operation, and pass the completion to ce_build_next.
+  The high half gives the message length. Request 1 prints a line, 2 reads
+  variable presence, 3 reads the catalogue and calls ce_sides, 4 writes
+  its successful prefix, and 7 acquires the output directory. Request 6
+  advances without an effect. Request 5 finishes and 0 aborts. A missing
+  optional variable is a negative completion. Failure stays terminal.
 * ce_paint borrows 44 input words and 31 result words. Read bits 0
   and 1 of a successful result for paint and role presence. Values 4
   and 5 refuse colour roles and 6 refuses malformed storage.
@@ -289,5 +296,5 @@ paired raw samples. The full command exits unsuccessfully on the pinned
 contract fixture's missing Links.clipboard. It verifies the stock failure
 and separately runs a diagnostic with the external fixture regenerated
 in scratch. Each non-benchmark mode writes its own results to evidence.json.
-Scaffolding includes 1,239 lines of oracle code, 761 adapter lines and
+Scaffolding includes 1,626 lines of oracle code, 759 adapter lines and
 11 lines in check.sh. Data files and generated bindings are excluded.

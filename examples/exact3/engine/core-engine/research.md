@@ -57,6 +57,10 @@ and number). Dynamic field lookup reads the image in K. The schema
 reader for immutable SC_ROM cannot take a runtime image. The lookup
 here accepts a slice instead. The working buffers are host loans. A
 failed generation discards them. K selects the size and checks lengths.
+ce_build_next holds progress and the failure latch in one u32. The
+effect-only driver treats it as opaque. Completion checks include
+missing OUT_DIR, missing file, invalid UTF-8 and missing write directory.
+The comparison covers stdout, success and published bytes.
 The budget is 16 times the input plus 1,024 bytes each for two byte
 buffers, plus a u32 reference buffer. This is a build-time path.
 
@@ -83,8 +87,11 @@ time behind a forwarding capture, including the publication side helper.
 There are 39 calls per configuration with and without scene colours. It
 compares errors, presence and every published paint and colour field.
 The three-arm replay also checks short loans, text ink, inheritance,
-raster refusal and development literal selection. The last three lack
-independent Rust vectors. A requested ancestor and style declaration
+raster refusal and development literal selection. A second driver captures 140 vector selections, 50 raster
+calls and nine development plans. It runs both scene modes, checking a
+default ink, a colour, a light-dark pair, CanvasText and a non-label role.
+All 199 results also run through the compiled forwarding bodies with
+the same readers. A multilevel ancestor lookup has only a K test. A requested ancestor and style declaration
 still come from Rust plan readers. The adapter retains the Rust scene
 container and projects K's fields into its public types. Production
 replacement would also need the core-plan reader.
@@ -106,7 +113,9 @@ engine tests with six ignored after fixture regeneration.
 It includes the original private stacking modules and appends observers
 in scratch. Two opacity fixtures and the eight and 64 extra rows from
 work_tests supply declarations. Inputs::read is observed at the root
-with both button settings. The no-std unit implementation is called
+with both button settings. Another 104 observations use all 36 schema
+materials, a non-material, current and negative z, sticky, scale,
+translation, opacity, grid, symbols, tint, canvas, dialog and popover. The no-std unit implementation is called
 independently in the same driver. It always has an empty map. Each of
 the ten operations has a separate seeded mutation. This checks the
 behavior of the module without running a no-std product.
@@ -136,5 +145,32 @@ and ce_can_change stand in for the schema vocabulary and the core-plan
 literal predicate on validated plan bytes. The local role bounds, label
 IDs and diagnostic style IDs are pin-specific. ce_stack_read has private
 tests for z clamps, authored and policy interactions, invalid UTF-8 and
-out-of-flow controls. Only opacity and button root reads have independent
-vectors. That is insufficient to claim the entire reader path.
+out-of-flow controls. Parent display lookups on live nested readers
+still lack independent vectors. The standalone projections use original
+Rust visits with synthetic Own values.
+
+## Dependency snapshots and scope
+
+[observed] The lead merged port/exact3 at a4758abd. The changed engine API
+types were refreshed verbatim. Base 002 is the unchanged coherent snapshot
+used with the pinned schema helpers. Base 003 changes imports. Its adoption
+guide permits keeping 002 together. The driver needs the schema-specific
+JSON image and types. The vendor directory also carries the published
+declarations for core, core-plan, engine API, plan and scene. They remain
+separate from the engine's declared layouts. No function in this group
+requires a remote service.
+
+[observed] The no-std stacking module has unit state. Each of its methods
+maps to a ce_absent_ function. Default and Clone of that unit require no
+allocation. Retained::get always misses. A change to any such operation
+must change the trace or the unit encoding. This one complete source row
+has no implication for the rest of the product. The core-plan reader and
+the attributes of a real scene remain Rust inputs for the other paths.
+
+[observed] The native sibling test uses a declaration import in packing
+and another in the caller, which imports two scalar functions. The private
+projection build joins schema helpers, types, packing and both stacking
+files. The private border oracle compiles the original Rust module with
+its peer side insertion function. Generated unsafe ABI code is isolated
+in a scratch dependency. The engine's unsafe-code prohibition remains in
+place. The executable adapter is test scaffolding.
