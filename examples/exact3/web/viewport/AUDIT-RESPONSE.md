@@ -102,3 +102,22 @@ sample for additional rechecks. The separate seed 1879 sample refused
 replacement skips the second cursor marker in one step. The full check
 keeps its raw survivor flag. The comparison reports the survivor separately
 and rejects any unaccounted result.
+
+## Replay results on 335a4d45
+
+The K-only run with an absent Rust tree passed 1,086 tests on native
+optimized, ASan/UBSan and Pilot builds. Wasm compared 1,065 writer calls
+and 198 names. The separate repeated run passed 12 tests, comparing six
+calls and six limits. Capture produced the same selected inputs as the
+committed replay. Its single failure was the stock pointer_style budget.
+The fixture's two pages matched stock at 18,481 and 286 bytes. Its five
+engine frames and ordered calls are in oracle/repeated-check.json.
+
+oracle/audit.json records the private suite of 41 tests on all three
+test arms and Wasm, the latter with 1,071 calls and 198 names. Rechecking
+both generations of saved survivors tested 60 token positions including
+ambiguous tokens on one line. It refused 43 and confirmed 17 documented
+equivalents. All ten fresh review changes compiled and failed runtime
+assertions. The separate rejection sweep refused 65 changes to error
+codes. See oracle/refusal-faults.json. The default sweep, recheck,
+rejection sweep and seed 1879 overlap. Their totals are separate.
