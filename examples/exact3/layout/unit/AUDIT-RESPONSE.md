@@ -63,7 +63,7 @@ first runs an unmodified control. A failed compile alone never counts.
 | m15 | Largest positive total times weights 8193 and 2^-20, crossing a 64-bit product |
 | m16, m17 | Negative fractional shrink and a half-weight share from 10,000,000 |
 | m18 | Equal container and hypothetical size with different factor diagnostics |
-| m19, m36 | Negative target below i32 range next to a frozen maximum, and a basis above its maximum |
+| m19, m36 | Negative target below i32 range next to a frozen maximum, and both one-past-maximum cases from round 2 |
 | m23 | Rust panics for zero and negative scales, mapped to K validity zero for edge and span |
 | m29, m30 | Positive 2^63 quotient and an end one count below i64::MIN |
 | m32 | Three rounds with maxima 35 and 10 around a minimum of 80. A stale violation freezes the first row too early |
@@ -96,15 +96,14 @@ The [README](README.md) identifies exactly which derives the Rust adapter
 uses, its eight lost const functions, and the K equivalents. K exposes
 signed ordering, equality, default values, field projections and a seeded
 key hash. `test_lu_value_keys` checks field order, extremes, tag identity,
-inactive payloads and hash consistency. Mutations target each. The K
-diagnostic view and hash are for K callers. The Rust adapter retains its
-own Debug formatting, Hasher and derived trait implementations.
+inactive payloads and hash consistency. Mutations target each. Round 2 adds a direct comparison of runtime adapter calls
+with the original Rust derives, detailed below.
 
 ## F8. Pinned evidence
 
 The full check queries `rustc --version` and checks the version against
 RUST_TREE's rust-toolchain.toml. The current K pin comes from the
-coordinator's environment. The audit hash covers the actual byte stream,
+compiler pin file when available, then from the environment. The audit hash covers the actual byte stream,
 including toolchain-dependent spans in the seed's compiler dump. This
 host's dump contains absolute Rust standard library source paths. Raw
 hash equality across hosts is outside the claim. The full workspace
@@ -120,3 +119,80 @@ equal to the length, each fitting row must receive one. The driver checks
 the entire output, unused tail and guard word, including no writes on
 oversize status 8. This gives 20 boundary checks in addition to the
 exported K tests.
+
+## Round 2
+
+### F5. The reviewer's m36
+
+The earlier maximum initializer mutant exercised a different branch. The
+[runner](oracle/mutations.py) retains it and now changes the actual upper
+guard from `change<as_i64(item.upper)-%base` to
+`change<=as_i64(item.upper)-%base+%1`. Under each distribution rule the
+[recorder](oracle/record.rs) gives a zero-basis, zero-minimum item unit
+grow and shrink weights. Container 11 with maximum 10 must yield 10 and
+container 1 with maximum 0 must yield 0. The committed Rust vectors check
+both answers on the three K builds.
+
+### F7. Derived value operations
+
+The [generator](oracle/adapter/generate.py) removes the original trait
+derives except for copying, cloning and the Debug cases in the README.
+The adapter uses K keys for equality, hashing and field projection, K
+signed order for all three scalar types and K defaults for all eight
+defaultable types. The Available helpers flatten the nested tag at the ABI.
+Nine [tests](oracle/traits.rs) compare the adapter with the pinned package
+in one executable. This includes signed extrema, changing one geometry
+field at a time, all tags, defaults, and regular and alternate Debug.
+The hash reference folds the stock Rust field writes independently
+according to the [K key convention](README.md#values-and-derived-traits).
+Rust retains the formatter and the outer Hasher. The adapter writes one
+digest, so Rust's byte stream and arbitrary final hashes can change.
+
+### F10. A file listed twice
+
+[The recorder](oracle/audit_record.rs) repeats a valid section in a small
+table and appends it to the entire stock table. Both Rust results must be
+`layout/unit/src/lib.rs: listed twice`. Mutation n6 removes the lookup
+from the refusal condition. The recorded table cases exercise it on all
+three builds. The [native check](oracle/audit.py) also requires status 2
+with no output for the repeated stock section.
+
+### Coverage, F11 and E1
+
+The library row now names `wasm_runtime.lsrk`, which implements the wide
+product. The coverage totals and rungs are unchanged. F11 describes a
+NaN sign difference between evaluation contexts. The recorder uses
+runtime inputs and makes no cross-host NaN-bit guarantee. For E1 the
+compiler pin file takes precedence when available and the evidence writer
+checks it again before writing results.
+
+### Mutation sweep
+
+For each local implementation module I ran the following command with
+the corresponding suite and an output path outside the copy.
+
+```bash
+kmutate "$file" --root . --jobs 3 --run "python3 oracle/sweep.py $suite" --out "$tsv"
+```
+
+Use `core` for types, lib, distribution, seeded_float_sum and wasm_runtime.
+Use `audit` for audit_text, audit_source, audit_typed, audit_table,
+audit_output and unit_throughout. The driver builds native K from the
+current copy and checks committed Rust vectors and local assertions.
+The audit driver also bounds individual local arenas to one record in
+test copies so failures in collecting names or sites are observable.
+The vendored base snapshot is unchanged. Its decoder and comparator are
+also exercised by the named mutation suite.
+
+The sweep sampled 40 edits in each of eight modules, 12 in the seeded
+example and eight in the Wasm helper. The declarations in types had no
+candidate edits. Of 340 edits, 119 survived the initial commands.
+I reran the affected lines in scratch copies with additional assertions,
+including both positions for repeated operators. The new tests distinguish
+108 of those 119 edits. The remaining 11 are listed individually below.
+
+Follow-up tests cover signed zero, unequal buffers, a
+partially growing item beside an overlarge basis, every conversion row,
+span boundaries, source scope, typed operands, inventory ordering and
+refusals during output. [Survivors](mutation-survivors.tsv) gives the
+equivalence argument for each remaining edit.
