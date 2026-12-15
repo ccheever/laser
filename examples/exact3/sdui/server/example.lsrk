@@ -1,10 +1,5 @@
 // URL form decoding writes into scratch first because a sequence of
 // percent escapes can create one UTF-8 scalar or a malformed prefix.
-fn ss_nibble(c: u32) -> u32:
-	if ss_digit(c): return c-48
-	if (c|32)>=97 and (c|32)<=102: return (c|32)-87
-	return 16
-
 fn ss_percent(s: Slice[u8],edit raw: Slice[u8],edit dst: Slice[u8],edit c: SwIO) -> u32:
 	facets no_gc, fuel
 	if raw.len<s.len: return 5
@@ -13,9 +8,9 @@ fn ss_percent(s: Slice[u8],edit raw: Slice[u8],edit dst: Slice[u8],edit c: SwIO)
 	while i<s.len:
 		var x=as_u32(s[i])
 		if x==37 and s.len-i>=3:
-			var hi=ss_nibble(as_u32(s[i+1]))
+			var hi=base_nibble(as_u32(s[i+1]))
 			if s[i+1]==43: hi=0
-			let lo=ss_nibble(as_u32(s[i+2]))
+			let lo=base_nibble(as_u32(s[i+2]))
 			if hi<16 and lo<16:
 				x=hi*16+lo
 				i+=2

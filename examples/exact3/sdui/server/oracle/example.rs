@@ -4,8 +4,8 @@ mod example {
     include!(env!("EXAMPLE"));
     pub fn cases() {
         let fixture = include_str!(concat!(
-            env!("LANE_ROOT"),
-            "/rust/sdui/server/tests/sdui_demo_e2e.rs"
+            env!("RUST_TREE"),
+            "/sdui/server/tests/sdui_demo_e2e.rs"
         ));
         let query = fixture
             .split("await fetch(`")

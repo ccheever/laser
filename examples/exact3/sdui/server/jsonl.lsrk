@@ -34,9 +34,9 @@ fn ss_json_tree(s: Slice[u8],edit pool: Slice[u8],edit t: Slice[u64]) -> u32:
 				if v==0: return 1
 				i=as_u32(v>>32)
 				if as_u32(v)==0: break
-				let end=base_emit(edit dst: pool,at: used,x: as_u32(v)-1)
-				if end==used: return 8
-				used=end
+				let end=base_encode_scalar(x: as_u32(v)-1,at: used,edit dst: pool)
+				if end<0: return 8
+				used=as_u32(end)
 			t[n+1]=2
 			t[n+2]=sw_span(p: start,n: used-start)
 		else if ch==110: i+=3

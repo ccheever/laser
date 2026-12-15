@@ -155,3 +155,39 @@ The corrected TeX and formula witnesses and new mutations all failed,
 arms with five extra dependency tests. Both Lean targets approved 2511
 with 1668 residual sites. 40 tests passed in the partially replaced
 server. No end-to-end browser or device run is inferred.
+
+## Manifest and template
+
+The manifest directory contains spans into an input blob and offsets to
+component property lists. K validates the sections, hashes records in
+manifest order with the wire FNV implementation and writes the TS SDK
+using base JSON quoting. Slots use a common collision check over already
+written identifiers. Rust Debug escaping of unusual controls and
+invisible Unicode is not equivalent to JSON quoting. The first TS run
+had 417 successes and three mismatches. A component record advanced by
+four instead of five words. Correcting that stride matched all four
+digests and outputs, including first_party.rs escaping and collisions.
+
+Template rows retain the original tree shape. K lowers the fallback
+before an island and its children after it. K interns styles, rejects
+duplicates, assigns slot defaults and indices and emits both provisional
+and sealed frames. It checks a decode budget before releasing the bytes.
+Rust materializes WireNode values from the result and retains the closure
+DSL and structured error display. Eight more vectors cover complete
+bytes, slot locations, invalid styles, duplicates, depth and string
+limits. The first Lean build reported failed cutpoint checks for functions
+327 and 329. Naming the prior node count before scanning slots fixed it.
+
+After merging a4758abd the shared sources were refreshed, including base
+003 and the new wire codec. base_nibble replaces the local hex helper.
+No new local dependency types. Plain record imports still do not cover
+the edited record arguments. The runner uses RUST_TREE and environment
+tools and requires no Rust source for a joined K-only build.
+
+With Rust 1.100.1 the initial link gave E0463 for exact_sdui_server.
+Cargo now gives each dependency its own output directory. The link
+search includes proc macro directories and the scratch binding path.
+The resulting run passed 423 server vectors on all four runtimes and
+five extra dependency tests on the three laser test arms. 85 mutations
+failed, 40 original server tests passed under partial replacement, and
+both Lean targets had 2798 approved and 1844 residual.

@@ -3,8 +3,9 @@
   "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
   "commands": [
-    "cargo build --manifest-path $LANE_ROOT/rust/sdui/server/Cargo.toml --offline --locked --release --message-format=json",
-    "rustc --edition=2021 -O -Cpanic=abort oracle/vectors.rs -Ldependency=$LANE_ROOT/scratch/target/release/deps --extern serde_json=$LANE_ROOT/scratch/target/release/deps/libserde_json-f1d44d1a050abc08.rlib --extern exact_engine_wire=$LANE_ROOT/scratch/target/release/deps/libexact_engine_wire-3e46c64fe6f1bf2d.rlib --extern exact_sdui_wire=$LANE_ROOT/scratch/target/release/deps/libexact_sdui_wire-8712d02a513daff0.rlib --extern exact_vector=$LANE_ROOT/scratch/target/release/deps/libexact_vector-a0c9190ed57363b4.rlib -Ldependency=$LANE_ROOT/scratch/target/release --extern exact_sdui_server=$LANE_ROOT/scratch/target/release/libexact_sdui_server.rlib -o $WORK/vectors",
+    "rustc --version",
+    "cargo build --manifest-path $RUST_TREE/sdui/server/Cargo.toml --offline --locked --release --message-format=json",
+    "rustc --edition=2021 -O -Cpanic=abort oracle/vectors.rs -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/56b3f81f4d92e5b7/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/a56028fa40062f52/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/bbae97a250608710/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/1430a492aa03d39f/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/4de49291ede15c8a/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/d2e02d440fc2b115/out --extern serde_json=$CARGO_TARGET_DIR/release/build/serde_json/d2e02d440fc2b115/out/libserde_json-d2e02d440fc2b115.rlib -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/38e86bbf69ccf8ba/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/89c8a7d77dd7b8a5/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/39e1fb58ee8c5d0f/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/8bc6930209ffff38/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/89b79b8408d12a04/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/833434dcbf158a6c/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/0060a63918e6722c/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_derive/9bee87d722188601/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/9db0796252916eff/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/0003a18424047cde/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/f5d1cf423c720f13/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/bf911b2e3e54e42a/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/f0a11ceb1f87a5ce/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/15d095141dbf0b89/out -Ldependency=$CARGO_TARGET_DIR/release/build/winnow/a9f884096b8c5c4e/out -Ldependency=$CARGO_TARGET_DIR/release/build/toml_parser/bc2d73d939edf99d/out -Ldependency=$CARGO_TARGET_DIR/release/build/toml_datetime/f8005f0895f8bdc6/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_spanned/f9a383e8367c6cf1/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/226567a00d20b33f/out -Ldependency=$CARGO_TARGET_DIR/release/build/toml_writer/7901381e9694020b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/993a75cf3d76d363/out -Ldependency=$CARGO_TARGET_DIR/release/build/toml/2f40ac762dffb490/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-schema/81a750280d0160a4/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/e36caa39e88558e4/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/a88708ab86acaa6f/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/f8205336234bc4b6/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/4abe0f9c4c7e5155/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-color/45004764b7aa6d54/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/b5ca1b5f4efa0bd7/out -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/d69638ae06f23070/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/e70f237a0b1f3822/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/8fe3c090c4ab2aa9/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/6940b10f8c68717f/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-engine-wire/a02e8d176316efcd/out --extern exact_engine_wire=$CARGO_TARGET_DIR/release/build/exact-engine-wire/a02e8d176316efcd/out/libexact_engine_wire-a02e8d176316efcd.rlib -Ldependency=$CARGO_TARGET_DIR/release/build/exact-svg-parse/4b466dd1ffb775c4/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-core/d6f58587b768c3fe/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/b919310e51b5c7a0/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/b73f12c9e8909226/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/7dd3a4d95bb21f56/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-schema/9e90611fc991f69b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-sdui-wire/61b59d9bedba96f2/out --extern exact_sdui_wire=$CARGO_TARGET_DIR/release/build/exact-sdui-wire/61b59d9bedba96f2/out/libexact_sdui_wire-61b59d9bedba96f2.rlib -Ldependency=$CARGO_TARGET_DIR/release/build/exact-vector/d6d88b7feb541404/out --extern exact_vector=$CARGO_TARGET_DIR/release/build/exact-vector/d6d88b7feb541404/out/libexact_vector-d6d88b7feb541404.rlib -Ldependency=$CARGO_TARGET_DIR/release --extern exact_sdui_server=$CARGO_TARGET_DIR/release/libexact_sdui_server.rlib -o $WORK/vectors",
     "$WORK/vectors",
     "$LASER build $WORK/server.lsrk --release --lean --emit-abi $WORK/abi --static-lib $WORK/abi/libss.a",
     "$LASER verify $WORK/server.lsrk --lean --target=native64 --json",
@@ -16,26 +17,27 @@
     "$LASER test $WORK/mutant20.lsrk --json",
     "$LASER test $WORK/mutant40.lsrk --json",
     "$LASER test $WORK/mutant60.lsrk --json",
+    "$LASER test $WORK/mutant80.lsrk --json",
     "python3 -B oracle/adapter/run.py $WORK/abi"
   ],
   "rung1": {
     "native64": {
-      "approved": 2511,
-      "residual": 1668
+      "approved": 2798,
+      "residual": 1844
     },
     "wasm32": {
-      "approved": 2511,
-      "residual": 1668
+      "approved": 2798,
+      "residual": 1844
     }
   },
   "rung2": {
-    "passed": 416,
+    "passed": 428,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "vectors_sha256": "cc807a7ae12a8ce433a5cef023bc221760fd687815932d61662bf9c6a7b562d6",
+    "vectors_sha256": "e0456f2452c2f3744acf301745b0d2279a185b9380ba5ae90c8d7cd8e8ff57ce",
     "mutations": [
       [
         "sdk",
@@ -462,9 +464,93 @@
         "if host[j]==93: return j+1",
         "if host[j]==93: return j",
         "host_2"
+      ],
+      [
+        "manifest",
+        "b\"P:\"",
+        "b\"Q:\"",
+        "manifest_0"
+      ],
+      [
+        "manifest",
+        "sw_put(edit b: dst,edit c:,x: m[i],n: 8)",
+        "sw_put(edit b: dst,edit c:,x: m[i],n: 7)",
+        "manifest_0"
+      ],
+      [
+        "manifest",
+        "if kind<4:",
+        "if kind<3:",
+        "manifest_2"
+      ],
+      [
+        "manifest",
+        "if mode==1 and x>=97",
+        "if mode==0 and x>=97",
+        "manifest_1"
+      ],
+      [
+        "manifest",
+        "if k!=0:",
+        "if k>1:",
+        "manifest_1"
+      ],
+      [
+        "manifest",
+        "b\"; align?: \"",
+        "b\"; alig?: \"",
+        "manifest_3"
+      ],
+      [
+        "lower",
+        "sink: 0,text: row[4]",
+        "sink: 1,text: row[4]",
+        "tree_0"
+      ],
+      [
+        "lower",
+        "if d>32: return 1",
+        "if d>33: return 1",
+        "tree_7"
+      ],
+      [
+        "lower",
+        "d: row[3]): return 4",
+        "d: row[3]): return 2",
+        "tree_3"
+      ],
+      [
+        "lower",
+        "if rule==0x104: return 2",
+        "if rule==0x104: return 4",
+        "tree_4"
+      ],
+      [
+        "lower",
+        "t[at+3]=fallback",
+        "t[at+3]=65535",
+        "tree_2"
+      ],
+      [
+        "lower",
+        "t[at+2]=digest",
+        "t[at+2]=0",
+        "tree_1"
+      ],
+      [
+        "lower",
+        "t[1]=hash",
+        "t[1]=0",
+        "tree_0"
+      ],
+      [
+        "lower",
+        "t[0]=7",
+        "t[0]=3",
+        "tree_0"
       ]
     ],
-    "wasm": 411
+    "wasm": 423
   },
   "rung3": {
     "dependents": 0,
@@ -486,5 +572,6 @@
     ],
     "adapter": "partial",
     "command": "cargo test --offline --locked -p exact-sdui-server --no-fail-fast"
-  }
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
 }
