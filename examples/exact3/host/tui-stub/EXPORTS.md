@@ -96,3 +96,4 @@ The VM or platform supplies the actual completion.
 | serve_handler.lsrk | TuiServeHandlerRow | tui_serve_handler_create, tui_serve_handler_find, tui_serve_handler_edit, tui_serve_handler_request | Request, Resolve, Reject, BodyResolve, BodyReject, Headers, Stop, Send, Close |
 | serve_js_context.lsrk | TuiServeJsContextRow | tui_serve_js_context_create, tui_serve_js_context_find, tui_serve_js_context_edit | runtime, event_tx, event_rx, wake, next_server, next_socket, next_request, generation, staging, servers, pending, sockets, handlers, headers |
 | driver_state.lsrk | TuiDriverStateRow | tui_driver_state_create, tui_driver_state_find, tui_driver_state_edit | phase, swap, sequence, generation, requests, started, deadline, report |
+| kernel_history.lsrk | TuiKernelHistoryRow | tui_kernel_history_create, tui_kernel_history_find, tui_kernel_history_edit | name, generation, artifact, previous |

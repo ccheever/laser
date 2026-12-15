@@ -215,3 +215,4 @@ not free the rest of a source file.
 | VmRasterKernelOverride | vm_raster_kernel_override.lsrk | tui_vm_raster_kernel_override | dev_driver.rs |
 | WorkerConfig | worker_config.lsrk | tui_worker_config | bin/exact_tui_stub.rs |
 | DriverState | driver_state.lsrk | tui_driver_state | dev_driver.rs |
+| KernelHistory | kernel_history.lsrk | tui_kernel_history | dev_driver.rs |

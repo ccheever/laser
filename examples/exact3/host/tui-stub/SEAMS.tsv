@@ -46,7 +46,7 @@ PendingRequest	map	host/tui-stub/src/serve_js.rs	1395	published
 ServeHandler	callback	host/tui-stub/src/serve_js.rs	1395	published
 ServeJsContext	map	host/tui-stub/src/serve_js.rs	1395	published
 DriverState	object	host/tui-stub/src/dev_driver.rs	1308	published
-KernelHistory	map	host/tui-stub/src/dev_driver.rs	1308	open
+KernelHistory	map	host/tui-stub/src/dev_driver.rs	1308	published
 KernelStageOutcome	payload	host/tui-stub/src/dev_driver.rs	1308	open
 PendingSwap	payload	host/tui-stub/src/dev_driver.rs	1308	open
 UndoTarget	storage	host/tui-stub/src/dev_driver.rs	1308	open
