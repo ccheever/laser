@@ -2,7 +2,7 @@ rust_path,rust_lines,status,k_paths,evidence,notes
 route/src/lib.rs,302,partial,values.lsrk codec.lsrk,oracle/compare.py,K owns JSON and sorted maps. Rust owns router records.
 route/src/location.rs,52,partial,location.lsrk,oracle/compare.py,K owns URL operations. Long protocol test pending.
 route/src/project.rs,1218,partial,geometry.lsrk,oracle/hinge.sh,K normalizes hinges. Rust owns projections and rectangles.
-route/src/router.rs,737,untouched,,,Rust owns all behavior
+route/src/router.rs,737,partial,router.lsrk,oracle/navigation.rs,K transitions and restore built. Differential pending.
 route/src/table.rs,1085,partial,table.lsrk index.lsrk chain.lsrk,oracle/tables.py,K matches fixtures and trie work. Launch cases pending.
 route/tests/corpus.rs,927,partial,oracle/compare.py,oracle/compare.py,K matches URL fixtures. K covers tables and paths. Rust owns remaining laws and sequences.
 route/tests/scale_200_screens.rs,66,untouched,,,Rust owns all behavior
