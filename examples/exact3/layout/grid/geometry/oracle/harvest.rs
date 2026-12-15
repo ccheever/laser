@@ -64,6 +64,14 @@ fn main() {
     item_cases();
     limits_cases();
     container_cases();
+    for w in directions() {
+        let s=BoxStyle { writing:w,
+            margin:[LengthValue::Px(-1.),LengthValue::Px(1.),LengthValue::Px(1.),LengthValue::Px(-1.)],
+            ..Default::default() };
+        let basis=Some(LayoutUnit::from_raw(i32::MAX-10));
+        let result=resolve_stretch(&s,0,basis,basis,LayoutUnit::from_raw(0),&CalcTable::default()).unwrap().unwrap();
+        println!("stretch_bits\t{}\t{}\t{}",w.mode as u32,w.direction as u32,result.raw());
+    }
     child_cases();
     natural_cases();
 }
