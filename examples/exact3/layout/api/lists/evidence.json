@@ -9,14 +9,14 @@
       "laser build lists.lsrk --release --lean --target=wasm32 -o lists.wasm"
     ],
     "native64": {
-      "approved": 220,
-      "total": 331,
-      "residual": 111
+      "approved": 390,
+      "total": 683,
+      "residual": 293
     },
     "wasm32": {
-      "approved": 220,
-      "total": 331,
-      "residual": 111
+      "approved": 390,
+      "total": 683,
+      "residual": 293
     }
   },
   "rung2": {
@@ -40,24 +40,58 @@
     "sha256": "366753f5d7908995fa78b79be616a3363f65d3761102c72e556fe0910392f732",
     "tests": {
       "ok": true,
-      "passed": 5,
+      "passed": 7,
       "failed": 0,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "elapsed_ms": 1105.383
+      "elapsed_ms": 2625.288
     },
     "wasm": 307,
     "rejected": {
+      "hash flags": 5,
+      "hash rare": 5,
+      "hash mix": 5,
+      "full key": 1,
+      "monotone id": 1,
+      "exhaustion": 1,
+      "retain": 2,
+      "edge handoff": 1,
+      "release": 2,
+      "token byte": 1,
+      "exclusion side": 1,
+      "capacity": 1,
       "inline calc": 4,
       "block percent": 5,
       "fixed inline": 3,
       "block offer": 5,
       "clearance": 5,
       "inline proof": 4
+    },
+    "traces": {
+      "hashes": 307,
+      "intern": 42
     }
+  },
+  "rung3": {
+    "suites": [
+      {
+        "command": "cargo test --offline --locked --release -p exact-layout -- --include-ignored",
+        "passed": 112,
+        "ignored": 0,
+        "failed": 0
+      },
+      {
+        "command": "cargo test --offline --locked --release -p exact-layout-grid -- --include-ignored",
+        "passed": 65,
+        "ignored": 0,
+        "failed": 0
+      }
+    ],
+    "scope": "space.rs",
+    "binding": "rustc --edition=2024 --crate-type=rlib --crate-name=lists_k -Copt-level=3 lists.rs -Lnative=. -lstatic=lists"
   },
   "passed": true
 }
