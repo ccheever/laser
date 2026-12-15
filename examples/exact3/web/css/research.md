@@ -205,3 +205,20 @@ executable kmutate edits were rejected, with one syntax refusal tracked
 apart. Changes in the set of sites moved the two sampled state edits to
 sharing eligibility and use snapshots. The previous guard tests remain.
 The number baseline above has been refreshed on this pin.
+
+## Rust baseline for linked tests
+
+The first linked pass and the stock run both passed all 19 shadow tests,
+20 of 21 omitted tests and 2 of 9 active mode_pins tests. Rust ignores 32
+browser matrix cases by default. Both runs failed the archived release
+gate and the same seven mode cases. See [the stock output](oracle/reference-scoped-failure.txt).
+The Rust archive supplied to the lane has no Git index. The scratch copy
+stages only apps for the fixture's git ls-files. The fixture reported
+60 stale input hashes, eight missing rows and two rows with no accepted
+app. Do not infer byte drift from these input hash failures.
+
+A fresh control export used the same compiled unmodified omitted binary
+and its own output mode. It covered 68 accepted applications and 309
+published files, totaling 5,787,206 bytes. Neither run modified the
+official expectations. This supplementary comparison tests the full
+generated files even for entries whose input hash has changed.
