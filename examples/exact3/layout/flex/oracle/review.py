@@ -95,7 +95,7 @@ def weight_blocks(data):
 ROUND_SEEDS = [
     ("weights", "if not (n>0.0)", "if not (n>1.0)"),
     ("weights", "if n>limit: return limit", "if n>limit: return n"),
-    ("weights", "f64_round(i64_to_f64(remaining)*ratio)", "i64_to_f64(remaining)*ratio"),
+    ("weights", "f64_from_bits(base_round(f64_to_bits(i64_to_f64(remaining)*ratio)))", "i64_to_f64(remaining)*ratio"),
     ("weights", "shares.remaining=shares.remaining-n", "shares.remaining=shares.remaining"),
     ("weights", "if n<as_i64(low)", "if n>as_i64(low)"),
     ("weights", "if n>as_i64(high)", "if n<as_i64(high)"),

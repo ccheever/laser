@@ -1,5 +1,6 @@
-Laser e1c90be60, examples/exact3
+Laser ff3c572c6, examples/exact3
 layout/api shared, core, lengths, text, lists, tree, graph, scene, views and leaf
 layout/unit types, lib and distribution
 layout/block shared, bands and geometry, including separate Wasm backing store
 base/snapshot/002 table and text as used by API, number for edge-table consumers
+base/libm integral and libm-LICENSE.txt for binary64 rounding

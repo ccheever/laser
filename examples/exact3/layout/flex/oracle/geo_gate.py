@@ -49,7 +49,7 @@ def exercise(buf):
 def library():
     folder = OUT / "geoabi"
     folder.mkdir(exist_ok=True)
-    body = source() + Path("core/alignment.lsrk").read_text() + "\n"
+    body = Path("vendor/base/libm/integral.lsrk").read_text() + "\n" + source() + Path("core/alignment.lsrk").read_text() + "\n"
     body += "\n".join(s for s in Path("core/distribution.lsrk").read_text().splitlines()
                        if not s.startswith('from "')) + "\n"
     (folder / "flex.lsrk").write_text(body)

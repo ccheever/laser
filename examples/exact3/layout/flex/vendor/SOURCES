@@ -1,3 +1,4 @@
+vendor/base/libm/integral.lsrk
 vendor/layout/api/shared.lsrk
 vendor/layout/unit/types.lsrk
 vendor/layout/unit/lib.lsrk
@@ -78,3 +79,6 @@ vendor/layout/block/bands/tree.lsrk
 vendor/layout/block/bands/index.lsrk
 vendor/layout/block/geometry/logical.lsrk
 vendor/layout/block/geometry/geometry.lsrk
+vendor/layout/block/geometry/resolution.lsrk
+vendor/layout/block/geometry/metrics.lsrk
+vendor/layout/block/geometry/style_input.lsrk

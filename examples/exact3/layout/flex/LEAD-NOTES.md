@@ -7,10 +7,11 @@ tests as the reference. Use the root schema unchanged. Give the lead
 your production file order and any required schema changes in NOTES.md.
 
 Core includes alignment, distribution and geometry. To use only the
-arithmetic, take shared.lsrk once, core/alignment.lsrk,
-then core/distribution.lsrk. Drop the sibling import of shared.lsrk
-when joining. For a direct native build, stage distribution.lsrk and
-shared.lsrk as siblings. No vendor library is needed by these three files.
+arithmetic, take vendor/base/libm/integral.lsrk, shared.lsrk once,
+core/alignment.lsrk, then core/distribution.lsrk. Drop the sibling import
+of shared.lsrk when joining. For a direct native build append the
+unchanged integral.lsrk to distribution.lsrk, then stage that result
+next to shared.lsrk. The math body must be local for the no_alloc proof.
 
 * Pass La keyword tags to fx_justify, fx_lines and fx_cross_packing.
   Provide index < count to fx_before. For fx_share_prefix use a positive
@@ -32,7 +33,7 @@ dependency section in research.md for the available pieces and limits.
 
 ## Combined checks
 
-Through e1c90be60 no other group had landed and there were no
+Through ff3c572c6 no other group had landed and there were no
 schema requests. Core now includes geometry. Layout includes
 resume and frame includes both edge files. All eight open groups can
 start against the frozen interface. See PLAN.md for SOURCES conventions.
@@ -94,3 +95,13 @@ transactions and block positioning are still outstanding. No change to
 the frozen schema. Pin 378c10b8 rejects unknown calls. Run kmutate on
 each implementation file per the new PORTING.md and explain equivalent
 survivors in mutation-survivors.tsv.
+
+
+## Merge at ff3c572c6
+
+There are still no flex group requests. Use the new vendor/SOURCES.
+The tree and scene implementations changed. Block now supplies sizing
+and resolution. Distribution uses base_round from base/libm, already
+in the production list. Do not include another copy. Native imports
+of shared.lsrk still work. Include the math source with distribution
+to retain certify no_alloc. A direct function import failed that proof.

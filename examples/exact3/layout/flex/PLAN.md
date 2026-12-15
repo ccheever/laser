@@ -21,9 +21,16 @@ or slices. Join a producer with any caller passing, editing or returning
 a record across the call. Join nested La types, owners and their callers.
 Explicit targets, including Wasm, require a standalone source. The root
 checks both an imported native build and the joined targets.
+
+Distribution calls base_round. For native imports append the unchanged
+vendor/base/libm/integral.lsrk to core/distribution.lsrk before staging
+that consumer beside shared.lsrk. A cross-module call to the math
+function blocks certify no_alloc on 378c10b8. Retain both annotations.
+For a joined build the vendor list includes integral.lsrk once.
+
 Include each dependency once, in order
 
-1. vendor/layout/api/shared.lsrk, vendor/layout/unit/{types,lib,distribution}.lsrk
+1. vendor/base/libm/integral.lsrk, vendor/layout/api/shared.lsrk, vendor/layout/unit/{types,lib,distribution}.lsrk
    as needed, then API core in its PLAN order and required API or block services.
    Omit unused functions. Use base snapshot 002 where needed.
 2. shared.lsrk once, then groups in the table order. Strip only imports

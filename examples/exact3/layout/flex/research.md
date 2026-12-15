@@ -26,19 +26,19 @@ separately. Unmeasured scenarios or noisy intervals leave parity open.
 
 ## Dependencies
 
-[observed] At e1c90be60 all 82 vendored K files match their upstream
+[observed] At ff3c572c6 all 86 vendored K files match their upstream
 bytes. See [snapshot](vendor/SNAPSHOT) and [production order](vendor/SOURCES).
 The API slices cover core storage, lengths, calculation, tree operations,
 text, lists, graph and scene operations, views and leaf helpers. The API
 uses the table and text sources from base snapshot 002. Keep the same
-base text file once. Block supplies bands and geometry. Jobs, observation,
+base text file once. Block supplies bands, geometry and sizing. Jobs, observation,
 transactions and block positioned layout are still missing. There are no
 local resolver stand-ins. Flex shared.lsrk remains unchanged.
 
 [observed] The [combined build](vendor/link.json) checks definition
 collisions and compiler acceptance. The updated compiler rejects unknown
-calls. Native compiled 2,041 symbols, with 5,283 of 9,194 sites approved.
-Wasm compiled 2,011 with 5,152 of 9,028 approved after omitting
+calls. Native compiled 2,149 symbols, with 5,688 of 9,709 sites approved.
+Wasm compiled 2,119 with 5,557 of 9,543 approved after omitting
 unit/distribution.lsrk, block/bands/tree.lsrk
 and block/bands/index.lsrk. The broad Wasm attempt with the unrelated
 unit allocator failed at LaserArena, matching compiler report 09. The
@@ -440,3 +440,30 @@ copies or arena limitation on Wasm. The next integrated profiling pass
 should separately measure data projection, length resolution and calls
 per credit once the frame and item owners are present. This experiment
 proposes no new syntax or safety exception.
+
+
+## Integral functions and the ff3c572c6 merge
+
+[observed] The revised porting rules specify rust-lang/libm 0.2.16 for
+floating-point library functions. PhaseShares::next uses round from the
+platform or libm, depending on exact_core_no_std. Use the unchanged
+[integral module](vendor/base/libm/integral.lsrk) and its license. Keep
+the same product and final saturating cast. Production converts the
+limited share directly to i64. The Rust test model also calls trunc.
+
+[observed] The answer harness now compiles both Rust paths from the
+same files, enabling exact_core_no_std on the second pass. It checks
+all answer bytes. An additional [oracle](oracle/integral.rs) records
+the round and trunc result bits before any integer conversion. It
+collects distinct products from the share inputs and adds adjacent
+values around zero, halves, the integral precision limit and the largest
+finite value of each sign. On macOS arm64 the two platform histograms
+each have 46,492 at zero ULP and zero differences. K matched the pinned
+crate on all 92,984 outputs in 182 blocks on each of three arms and
+on Wasm. These vectors supplement the other 147,982 flex cases.
+
+[observed] Importing base_round as a scalar function failed both
+allocation proofs. Keeping the exact integral source in the arithmetic
+module and importing only shared.lsrk passes, with 40 of 43 sites
+approved. The joined arithmetic pair approved 56 of 65 on each target.
+The three-module ABI approved 686 of 916. No contract was removed.
