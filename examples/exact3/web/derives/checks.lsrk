@@ -1,0 +1,110 @@
+// Rows are opcode, operand (or Number bits), CallCheck. 61 separates
+// action bodies. Each action has its own control-flow and store facts.
+fn web_derives_literal(op, arg: u64) -> bool:
+	if op!=0: return false
+	let n=f64_from_bits(arg)
+	if not (n>=0.0 and n<=65536.0): return false
+	return i64_to_f64(f64_to_i64_sat(n))==n
+
+// Return -1 for safe, -2 for unconditional refusal risk, or the one
+// slot whose initializer and possible writers must be checked.
+@export_abi
+pub fn web_derives_range(ops: Slice[u64]) -> i64:
+	facets fuel
+	if ops.len%3!=0: return -3
+	var found=false
+	var bad=false
+	var result: i64=-1
+	for i in 0..<ops.len/3:
+		let op=ops[3*i]
+		let arg=ops[3*i+1]
+		if op==33 and arg==57:
+			if found or i==0: return -2
+			found=true
+			let prev=ops[3*i-3]
+			let value=ops[3*i-2]
+			if prev==6:
+				if value>4294967295: return -3
+				result=as_i64(value)
+			else if not web_derives_literal(op: prev, arg: value): return -2
+		else if op!=0 and op!=6 and op!=7 and op!=12 and op!=40 and not (op==33 and arg==2):
+			bad=true
+	if bad and found: return -2
+	return result
+
+@export_abi
+pub fn web_derives_bounded(slot: u32, init, actions: Slice[u64]) -> bool:
+	facets fuel
+	if init.len<3 or init.len%3!=0 or actions.len%3!=0: return false
+	if not web_derives_literal(op: init[0], arg: init[1]): return false
+	for i in 1..<init.len/3:
+		if init[i*3]!=40: return false
+	var branch=false
+	var store=false
+	for i in 0..<actions.len/3:
+		let op=actions[i*3]
+		if op==61:
+			branch=false
+			store=false
+		else if op==29 or op==30 or op==31 or op==48 or op==49:
+			branch=true
+		else if op==34 and actions[i*3+1]==as_u64(slot):
+			store=true
+			if i==0 or not web_derives_literal(op: actions[i*3-3], arg: actions[i*3-2]): return false
+		if store and branch: return false
+	return true
+
+// flags: owner, unsettled, numeric, guarded, lower failed, checks
+// present, finite by construction. Modes: read, strings, candidate,
+// trivial transaction body, dynamic route input, conditional.
+@export_abi
+pub fn web_derives_checks(mode, flags: u32, ops: Slice[u64]) -> i32:
+	facets fuel
+	if mode>5 or flags>127 or ops.len%3!=0: return -3
+	var literal=(flags&3)==0
+	var trivial=true
+	var strings=false
+	var checked_call=false
+	var dynamic=false
+	var conditional=false
+	var risk=false
+	for i in 0..<ops.len/3:
+		let op=ops[3*i]
+		let arg=ops[3*i+1]
+		let check=ops[3*i+2]
+		if op!=0 and op!=1 and op!=2 and op!=3 and op!=5 and op!=40:
+			if op!=7 and op!=13 and op!=14: literal=false
+			if op!=10 and op!=47 and op!=12: trivial=false
+		if op==28 and (flags&48)!=0: strings=true
+		if op==30 or op==31: conditional=true
+		if op==32 or (op==14 and arg>1): risk=true
+		if op==33:
+			if check==1 or (check==2 and (flags&16)!=0): risk=true
+			if arg==49 or arg==57: checked_call=true
+			if arg==0 or arg==19 or arg==31 or arg==32 or (arg>=42 and arg<=44) or (arg>=59 and arg<=61): dynamic=true
+		if op==8 or (op>=43 and op<=45) or (op>=50 and op<=53) or (op>=56 and op<=60): dynamic=true
+	if mode==0 and not literal:
+		if strings or risk or ((flags&12)==12 and (flags&80)!=64): return 1
+	if mode==1 and strings: return 1
+	if mode==2 and (strings or (flags&8)!=0 or checked_call): return 1
+	if mode==3 and trivial: return 1
+	if mode==4 and dynamic: return 1
+	if mode==5 and conditional: return 1
+	return 0
+
+@export_abi
+pub fn web_derives_standalone(flags: u32) -> bool:
+	return flags==0
+
+// Bit fields: owner, unsettled, page, indexed range, depends, selected
+// route, split transaction, disjoint, candidate.
+@export_abi
+pub fn web_derives_validates(flags: u32) -> bool:
+	if (flags&7)!=0: return false
+	if (flags&8)!=0: return (flags&16)!=0
+	if (flags&160)==160: return false
+	return (flags&256)!=0
+
+@export_abi
+pub fn web_derives_transaction(depends, initial, numeric, guarded, strings, ranges, failed: bool) -> bool:
+	return (depends or initial) and ((numeric and guarded) or strings or ranges) and failed

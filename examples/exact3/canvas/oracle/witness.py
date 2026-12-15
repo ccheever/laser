@@ -33,7 +33,7 @@ families = {
     'images': 'image-resume pending release subscription zero-image',
     'font': 'units family bold font-size',
     'angle': 'sweep-angles',
-    'detached': 'path-append path-radius',
+    'detached': 'path-append path-radius path-rule',
     'gradient': 'gradient',
     'pattern': 'pattern seal c_wrap',
     'trig': 'rotation-sine',

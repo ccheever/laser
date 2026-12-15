@@ -14,7 +14,7 @@ fn at_diagnostics_roundtrip(s: Slice[u8]) -> bool:
 	for i in 0..<n/2:
 		if rows[2*i]==5: size=as_u32(rows[2*i+1])
 	let p=at_diagnostics_encode(text: text.as_slice().take(size), rows: rows.as_slice().take(n), edit stack: stack.as_mut_slice(), edit d: d.as_mut_slice().take_mut(s.len))
-	return p==s.len and d.as_slice().eq_at(0,s)
+	return p==s.len and base_compare(a: d.as_slice().take(s.len), b: s)==0
 
 pub fn test_at_wire_loans() -> bool:
 	facets fuel

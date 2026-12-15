@@ -1,0 +1,3 @@
+from "cli_providers.lsrk" import cli_source_graph
+
+const CLI_FE_GRAPH_INPUT: Slice[u8]=b"app.contract"

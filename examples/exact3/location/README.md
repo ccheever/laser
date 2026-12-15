@@ -51,20 +51,55 @@ Rust 1.100.1. Cargo needs the pinned workspace's dependencies cached
 offline. Export `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR` and
 `CARGO_TARGET_DIR`. The full check also takes `RUST_TREE` pointing at the
 Exact3 workspace and reads the compiler revision from `K_PIN`
-with `$KPORT/compiler-pin` as a fallback. On macOS, supply `SDKROOT` if the
-default SDK is incompatible with the installed linker. This run used the Command Line Tools 26.5 SDK.
+with `$KPORT/compiler-pin` as a fallback. On macOS, when `SDKROOT` is unset
+the script asks `pkgutil` for the Command Line Tools macOS 26 SDK, because
+the pinned linker cannot read the stubs of a newer default SDK. Set
+`SDKROOT` yourself to override it. The full check also needs
+`../base/refresh.py` and the base snapshots beside this directory. It
+fails without them.
 
 From this directory run `bash check.sh`. The script also accepts invocation
 by path from another directory. The `build` mode needs only the K sources,
 the C replay driver and the native toolchain. No Rust tree or Cargo command
 is needed for that mode. The `bench` mode is the optional single workload.
 
-The default check runs the reference suites, records Rust answers, builds
-native and Wasm with Lean, replays all vectors on optimized native, forced
-ASan/UBSan and Node Wasm, and checks large workspace retries. It runs the
-K tests, generated three-arm batches, mutations and the scratch adapter.
+The default check runs these steps in order.
+
+1. Compare `vendor/base` with the newest base snapshot.
+2. Run the Rust reference suites in release and debug.
+3. Record Rust answers as vectors and check the committed subset.
+4. Build native and Wasm with Lean. Replay every vector on optimized
+   native, forced ASan/UBSan and Node Wasm, then the large-loan retries.
+5. Run the K tests on three arms and the native ABI probe.
+6. Run the two generators against Rust (below).
+7. Run the generated three-arm batches and the named Wasm mutations.
+8. Run the original Rust suites through the scratch adapter.
+9. Run `oracle/adapter/skip_k.sh`. It swaps in a binding that never
+   calls K and requires the same suites to fail.
+
 Outputs go under `$CARGO_TARGET_DIR/location-check`. The summary goes to
 `evidence.json` in this directory, including results on a failed gate.
+`oracle/rust.py` links the oracle programs from the artifact paths in
+`cargo build --message-format=json`. It does not assume a
+`target/<profile>/deps` directory.
+
+### Generated comparison
+
+Both generators link the unchanged Rust crate and the native K library.
+They are seeded, so every run draws the same cases. Each compares the
+result bytes, or the reason, detail and fix of a refusal. On a
+difference it prints the first mismatches with the whole input and the
+check fails. Together they take about four minutes.
+
+| Command in `check.sh` | Seed | Cases |
+|---|---|---|
+| `fuzz_declared 9000000` | `0x4c4f434154494f4e` | A million for each of nine declared and entity entry points, on generated route tables. 60% of the tables are unrestricted. |
+| `fuzz_url 11000000 2000000 13000000` | `0x55524c5f46555a5a` | A million for each of the eleven URL functions, a million each for `Query::read` and the stored-tree reader, and a million for each of thirteen typed-table calls. |
+
+The thirteen typed-table calls use four fixed tables with generated
+URLs, stored bytes and redirect rules. Table construction, calls that
+take a typed value or a callback, the alternative spellings and the
+measurement traces are not generated. AUDIT-RESPONSE.md lists them.
 
 Allow tens of minutes on a busy shared host. See research.md for the
 measured runtime and compiler pin. The URL batches use two
@@ -97,10 +132,16 @@ native ABI and compares the committed records. It needs no Rust tree.
 kmutate declared.lsrk --root . --run 'python3 oracle/sweep.py' --out "$TMPDIR/declared.tsv"
 ```
 
-The file sweep uses the tool's default sample of up to 40 changes per
-file. Its refusals can include traps, failed builds and a 15-second replay
-timeout. The separate Wasm mutations in `check.sh` require a successful
-build and an answer mismatch.
+The recorded sweep added `--jobs 2 --max 40 --seed 1`, which samples up
+to 40 changes per file. Its refusals can include traps, failed builds and
+a 15-second replay timeout. The separate Wasm mutations in `check.sh`
+require a successful build and an answer mismatch.
+
+`mutation-sweep.tsv` has one row per file. `seeded` is the number of
+changes tried. `round2_first_survivors` and `round3_first_survivors`
+count the changes that passed when each round's sweep first ran.
+`final_refused` and `final_survivors` are the current result.
+`mutation-survivors.tsv` gives the reason for each remaining survivor.
 
 ## Calling the library
 
@@ -176,7 +217,9 @@ All ten files under `src/trial/` are test code. Four have K algorithm
 counterparts. The other six contain fixtures, generators, reports or tests
 and stay in the Rust oracle. Together with the other three test files that
 gives nine replayed files. The nine production modules cover 3,553 source
-lines. The ledger counts newline characters, matching `wc -l` at the pin.
+lines. Eight are complete (2,159 lines). `model.rs` (1,394 lines) is
+partial: coverage.csv names what remains. The ledger counts newline
+characters, matching `wc -l` at the pin.
 
 The adapter applies K stack actions to Rust vectors and uses a K row
 index to borrow the corresponding Rust row. Custom trial spellings remain
@@ -186,5 +229,5 @@ call K at runtime. No integrated claim is made for the const Rust methods,
 trial implementations, report renderers or Rust-owned layouts.
 
 Scaffolding counts exclude generated bindings, vectors, the temporary
-overlay and the vendored base library. The oracle has 3,839 lines, the
-adapter has 611 and check.sh has 66.
+overlay, the vendored base library and the compressed vector subset. The
+oracle has 5,702 lines, the adapter has 701 and check.sh has 92.

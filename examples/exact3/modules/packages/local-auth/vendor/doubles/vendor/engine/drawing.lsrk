@@ -26,3 +26,204 @@ pub fn ea_canvas_check(session, revision: u64, generation: u32, stamp, current_s
 	let ack=EaCanvasAcknowledgement(stamp:, shown:)
 	let incarnation=EaDrawIncarnation(session: current_session, stamp: current_stamp)
 	return ea_for_incarnation(ack:, incarnation:, edit result: shown)
+
+// Text payloads are owned by the event's byte store. Only Full has none.
+fn ea_draw_failure(tag: u32, text: EaRange) -> EaDrawFailure:
+	facets no_gc
+	if tag==0: return EaDrawFailure(tag: EaFailureTag.UnknownSurface, text:)
+	if tag==1: return EaDrawFailure(tag: EaFailureTag.Drawer, text:)
+	if tag==2: return EaDrawFailure(tag: EaFailureTag.Unavailable, text:)
+	return EaDrawFailure(tag: EaFailureTag.Full, text: EaRange(start: 0, count: 0))
+
+fn ea_failure_index(f: EaDrawFailure) -> u32:
+	facets no_gc
+	match f.tag:
+		EaFailureTag.UnknownSurface: return 0
+		EaFailureTag.Drawer: return 1
+		EaFailureTag.Unavailable: return 2
+		EaFailureTag.Full: return 3
+
+@export_abi
+pub fn ea_failure_shape(tag: u32, bytes: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if tag>3 or (tag==3 and bytes.len!=0): return 255
+	if base_validate(bytes)!=as_u64(bytes.len): return 255
+	return ea_failure_index(ea_draw_failure(tag:, text: ea_range(bytes)))
+
+@export_abi
+pub fn ea_failure_wire(tag: u32, bytes: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let field=ea_failure_shape(tag:, bytes:)
+	if field==255: return -2
+	if field==3: return ea_copy(src: b"\x22Full\x22", edit dst:)
+	if dst.len<6: return -1
+	let key=ea_field_name(schema: EA_FAILURE_SCHEMA, field:, edit dst: dst.tail_mut(2))
+	if key<0: return -1
+	let n=as_u32(key)+2
+	if dst.len-n<5: return -1
+	dst[0]=123
+	dst[1]=34
+	dst[n]=34
+	dst[n+1]=58
+	let len=base_quote(s: bytes, edit dst: dst.tail_mut(n+2))
+	if len<0: return len
+	let end=n+2+as_u32(len)
+	if end>=dst.len: return -1
+	dst[end]=125
+	return as_i64(end)+1
+
+@export_abi
+pub fn ea_failure_read(s: Slice[u8], edit text: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not base_accept(s): return -2
+	let start=base_space(s:, start: 0)
+	if s[start]==34:
+		var key: FixedArray[u8,16]=fixed_new()
+		let n=ea_unquote(s: s.take(ea_json_end(s:, start:)).tail(start), edit dst: key.as_mut_slice())
+		if n!=4 or ea_field_index(schema: 3, name: key.as_slice().take(4))!=3: return -2
+		return 3
+	var ranges: FixedArray[u32,8]=fixed_new()
+	if not ea_json_fields(schema: 3, s:, edit ranges: ranges.as_mut_slice()): return -2
+	for i in 0..<4:
+		if ranges[2*i]==0: continue
+		let v=s.take(ranges[2*i+1]).tail(ranges[2*i])
+		if i==3:
+			if base_compare(a: v, b: b"null")==0: return 3
+			return -2
+		let n=ea_unquote(s: v, edit dst: text)
+		if n<0: return n
+		return n*4+as_i64(i)
+	return -2
+
+@export_abi
+pub fn ea_box_wire(words: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if words.len!=4: return -2
+	var n: u32=0
+	for i in 0..<4:
+		if dst.len-n<5: return -1
+		dst[n]=44
+		if i==0: dst[n]=123
+		dst[n+1]=34
+		let size=ea_field_name(schema: 1, field: i, edit dst: dst.tail_mut(n+2))
+		if size<0: return -1
+		n+=as_u32(size)+2
+		if dst.len-n<3: return -1
+		dst[n]=34
+		dst[n+1]=58
+		let wrote=ea_image_dimension(v: f32_from_bits(words[i]), edit dst: dst.tail_mut(n+2))
+		if wrote<0: return -1
+		n+=as_u32(wrote)+2
+	if n>=dst.len: return -1
+	dst[n]=125
+	return as_i64(n)+1
+
+@export_abi
+pub fn ea_box_read(s: Slice[u8], edit words: Slice[u32], edit stack: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var ranges: FixedArray[u32,8]=fixed_new()
+	if words.len!=4 or not ea_fields_in(schema: 1, s:, edit ranges: ranges.as_mut_slice(), edit stack:): return false
+	var tmp: FixedArray[u64,4]=fixed_new()
+	for i in 0..<4:
+		let v=s.take(ranges[2*i+1]).tail(ranges[2*i])
+		if ea_json_float(s: v, single: true, edit dst: tmp.as_mut_slice().tail_mut(i))!=0: return false
+	for i in 0..<4: words[i]=as_u32(tmp[i])
+	return true
+
+// Each list ends at the corresponding cumulative offset in the byte store.
+@export_abi
+pub fn ea_list_wire(ends: Slice[u32], bytes: Slice[u8], frame: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var n=gm_add(edit dst:, at: 0, text: b"{\x22lists\x22:[")
+	var j: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<j or end>bytes.len: return -2
+		if i!=0: n=gm_put(edit dst:, at: n, v: 44, n: 1)
+		n=gm_put(edit dst:, at: n, v: 91, n: 1)
+		let first=j
+		while j<end:
+			if j>first: n=gm_put(edit dst:, at: n, v: 44, n: 1)
+			if n==GM_NONE: return -1
+			let size=base_digits(bits: as_u64(bytes[j]), is_signed: false, edit dst: dst.tail_mut(n))
+			if size<0: return -1
+			n+=as_u32(size)
+			j+=1
+		n=gm_put(edit dst:, at: n, v: 93, n: 1)
+	if j!=bytes.len: return -2
+	n=gm_add(edit dst:, at: n, text: b"],\x22wants_frame\x22:")
+	if frame: n=gm_add(edit dst:, at: n, text: b"true}")
+	else: n=gm_add(edit dst:, at: n, text: b"false}")
+	if n==GM_NONE: return -1
+	return as_i64(n)
+
+@export_abi
+pub fn ea_list_read(s: Slice[u8], edit ends: Slice[u32], edit bytes: Slice[u8], edit stack: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var ranges: FixedArray[u32,4]=fixed_new()
+	if not ea_fields_in(schema: 2, s:, edit ranges: ranges.as_mut_slice(), edit stack:): return -2
+	let flag=s.take(ranges[3]).tail(ranges[2])
+	var frame: i64=0
+	if base_compare(a: flag, b: b"true")==0: frame=1
+	else if base_compare(a: flag, b: b"false")!=0: return -2
+	let lists=s.take(ranges[1]).tail(ranges[0])
+	if lists[0]!=91: return -2
+	var at=base_space(s: lists, start: 1)
+	var count: u32=0
+	var n: u32=0
+	var tmp: FixedArray[u64,1]=fixed_new()
+	while at<lists.len and lists[at]!=93:
+		if count>=ends.len: return -1
+		if lists[at]!=91: return -2
+		at=base_space(s: lists, start: at+1)
+		while at<lists.len and lists[at]!=93:
+			let end=ea_json_end(s: lists, start: at)
+			if base_integer(s: lists.take(end).tail(at), is_signed: false, edit dst: tmp.as_mut_slice())!=0 or tmp[0]>255: return -2
+			if n>=bytes.len: return -1
+			bytes[n]=as_u8(tmp[0])
+			n+=1
+			at=base_space(s: lists, start: end)
+			if lists[at]==44: at=base_space(s: lists, start: at+1)
+		ends[count]=n
+		count+=1
+		at=base_space(s: lists, start: at+1)
+		if lists[at]==44: at=base_space(s: lists, start: at+1)
+	return as_i64(count)*2+frame
+
+// Use the same lock protocol as replies. Drawing needs a serial only.
+@export_abi
+pub fn ea_draw_step(session: u64, done: u32, edit words: Slice[u64]) -> u32:
+	facets no_gc
+	if words.len!=2: return 5
+	if done==0: return 1
+	if done==1:
+		let current=ea_draw_stamp(session:, previous: words[0])
+		if current==0: return 4
+		words[0]=current
+		words[1]=current
+		return 3
+	if done==3: return 0
+	return 5
+
+// Project only the selected field. The host lends the borrowed stamp.
+@export_abi
+pub fn ea_draw_field(session, stamp: u64, field: u32) -> u64:
+	facets no_gc
+	let factory=ea_draw_session(session)
+	let current=EaDrawIncarnation(session: factory.session, stamp:)
+	if field==0: return current.session
+	if field==1: return current.stamp
+	return 0
+
+@export_abi
+pub fn ea_ack_words(session, stamp, shown_session, revision: u64, generation: u32, edit w: Slice[u64]) -> bool:
+	facets no_gc
+	if w.len!=4 or stamp==0: return false
+	let current=EaDrawIncarnation(session:, stamp:)
+	let shown=EaAcknowledgement(session: shown_session, revision:, generation:)
+	let ack=ea_canvas_ack(incarnation: current, shown:)
+	w[0]=ack.stamp
+	w[1]=ack.shown.session
+	w[2]=ack.shown.revision
+	w[3]=as_u64(ack.shown.generation)
+	return true

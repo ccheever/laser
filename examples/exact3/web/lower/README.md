@@ -31,7 +31,7 @@ per pass and allocation requirements. Timing has no bearing on the rungs.
 The default check builds and verifies native and Wasm libraries, compares
 the Rust vectors, runs the three-arm replay and seeded faults, and runs
 the Cargo suites with the generated ABI. It then runs stock controls
-and the sampled mutation audit. Integration failures give a nonzero
+and the finite fixture comparison and sampled mutation audit. Integration failures give a nonzero
 exit. All Rust trees used for private tests or adapter edits are scratch
 copies. The Rust pin, compiler pin and pinned toolchain come from
 EXACT3_PIN, K_PIN and RUSTUP_TOOLCHAIN in the environment. Set LASER,
@@ -45,6 +45,7 @@ group. No local Rust checkout is needed for the K-only paths.
 | `./check.sh seeds` | K replay and hand-selected faults |
 | `./check.sh mutations` | Sample each production source with kmutate |
 | `./check.sh stock` | Unmodified routes control |
+| `./check.sh finite` | Compare complete Rust and K-adapted finite-values HTML and verify the mapped input vectors |
 | `./check.sh stock web` | Selected publication digest and size controls |
 | `./check.sh harvest` | Regenerate vectors from the pinned Rust reference |
 
@@ -56,6 +57,13 @@ reuse, and the choice evidence calculation. The Rust interface retains
 enum and iterator definitions, plan storage and immutable string caches.
 The remaining expression and witness graphs run in standalone replay.
 The complete publication and its test control logic are still Rust.
+
+A separate adapter for the finite-values test retains the expression
+reader and style map. It replaces the Rust visitor with the K finite
+tree renderer. It rejects unsupported lazy or preselected values. Every
+mapped input goes to K, including static styles that later disappear.
+Each conditional must occur in the stock publication. The check also
+compares the whole HTML and replays every distinct input in laser test.
 
 ## Tables and failure
 
@@ -135,15 +143,14 @@ draft. An unreadable body becomes an unknown entry. The supported
 expression subset is the one in `lowering.lsrk`. Folded calls and
 arbitrary parameter expressions still need the expression owner.
 
-`./check.sh joined` also checks the lead's embed and facts groups with
-lower in the shared build. The parent and standalone joiners normalize
+`./check.sh joined` also checks embed, sanitize, facts, lower and expressions in the shared build. The parent and standalone joiners normalize
 indentation while leaving the upstream sources unchanged.
 
 
 ## Scaffolding
 
-Outside the adapter, oracle has 302 lines of Rust, 676 of Python, 16
-of Node and 571 of K tests and fixtures. The adapter adds 106 lines of
+Outside the adapter, oracle has 302 lines of Rust, 771 of Python, 16
+of Node and 571 of K tests and fixtures. The adapter adds 152 lines of
 Rust and 12 lines of Python. The Python integration driver includes
 the source substitution snippets for capture, reuse and choice evidence.
 Counts exclude generated bindings, data, recorded logs and dependencies.

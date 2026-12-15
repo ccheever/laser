@@ -1,0 +1,46 @@
+// Dynamic endpoints join their islands, including sweeps without a
+// contact row. Lower slot wins. Each lookup halves the remaining path.
+fn p3_find_root(edit roots: Slice[u32], index: u32) -> u32:
+	facets fuel
+	var i=index
+	for visit in 0..<roots.len:
+		let parent=roots[i]
+		if i==parent: return i
+		let next=roots[parent]
+		roots[i]=next
+		i=next
+	return i
+
+@export_abi
+fn p3_islands(dynamic, pairs: Slice[u32], edit roots: Slice[u32]) -> bool:
+	facets fuel
+	if roots.len<dynamic.len or pairs.len%2!=0: return false
+	for i in 0..<dynamic.len: roots[i]=i
+	for j in 0..<(pairs.len/2):
+		let a=pairs[2*j]
+		let b=pairs[2*j+1]
+		if a>=dynamic.len or b>=dynamic.len: return false
+		if dynamic[a]!=0 and dynamic[b]!=0:
+			let x=p3_find_root(edit roots:, index: a)
+			let y=p3_find_root(edit roots:, index: b)
+			if x>y: roots[x]=y
+			else: roots[y]=x
+	for i in 0..<dynamic.len:
+		let leader=p3_find_root(edit roots:, index: i)
+		roots[i]=leader
+	return true
+
+@export_abi
+fn p3_wide_bytes(rows, bodies: u64) -> u64:
+	let group: u64=40
+	let pack: u64=2976
+	let aux: u64=704
+	return rows*(16+group+(pack+aux)/2)+bodies*64+16
+
+@export_abi
+fn p3_wide(rows, bodies, room: u64, forced: bool, rolls: Slice[f32]) -> bool:
+	facets fuel
+	if forced or rows==0 or p3_wide_bytes(rows:, bodies:)>room: return false
+	for j in 0..<rolls.len:
+		if rolls[j]>0.0: return false
+	return true

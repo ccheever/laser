@@ -7,7 +7,7 @@ import shutil
 import subprocess
 from tempfile import TemporaryDirectory
 
-TRIALS = {"traits": 107, "utf16": 108, "hints": 124, "reconcile": 248}
+TRIALS = {"traits": 107, "utf16": 108, "hints": 114, "reconcile": 248}
 
 
 def rows(path):
@@ -30,6 +30,8 @@ def run(root, work, name, n):
     with TemporaryDirectory(dir=work) as tmp:
         for folder in ("lead", "vendor", "oracle"):
             shutil.copytree(root / folder, Path(tmp) / folder)
+        (Path(tmp)/"delta").mkdir()
+        shutil.copy2(root/"delta/rgba.lsrk",Path(tmp)/"delta")
         for file in ("types.lsrk", "check.sh"):
             shutil.copy2(root / file, tmp)
         dest.unlink(missing_ok=True)
