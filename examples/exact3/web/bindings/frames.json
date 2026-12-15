@@ -6,16 +6,16 @@
     "$LASER build $TMPDIR/frames/framejoin.lsrk --release --lean --target=wasm32 -o $TMPDIR/frames/framejoin.wasm",
     "node oracle/frames.mjs $TMPDIR/frames/framejoin.wasm"
   ],
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "provider": "../expressions/frames.lsrk",
-  "sha256": "6d2dfbb3e84b5b65240a512ade0fb97e9a4e86dd0de576365b0c751ad9d7c629",
+  "sha256": "595ea1ea0d1974ba9f3d93f081d1ee3d14dbb61053324d2c786f36d5e3e519b2",
   "native64": {
-    "approved": 3636,
-    "residual": 2082
+    "approved": 3933,
+    "residual": 2185
   },
   "wasm32": {
-    "approved": 3636,
-    "residual": 2082
+    "approved": 3933,
+    "residual": 2185
   },
   "wasm": {
     "pairs": 296,

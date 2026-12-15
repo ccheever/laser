@@ -168,6 +168,70 @@
     "result": "SURVIVED"
   },
   {
+    "file": "exclusions.lsrk",
+    "line": 16,
+    "column": 11,
+    "was": "<",
+    "became": "<=",
+    "result": "SURVIVED"
+  },
+  {
+    "file": "exclusions.lsrk",
+    "line": 26,
+    "column": 5,
+    "was": "dst.len<2",
+    "became": "false",
+    "result": "refused"
+  },
+  {
+    "file": "exclusions.lsrk",
+    "line": 78,
+    "column": 12,
+    "was": "<",
+    "became": "<=",
+    "result": "SURVIVED"
+  },
+  {
+    "file": "membership.lsrk",
+    "line": 20,
+    "column": 101,
+    "was": "false",
+    "became": "true",
+    "result": "refused"
+  },
+  {
+    "file": "membership.lsrk",
+    "line": 37,
+    "column": 85,
+    "was": "false",
+    "became": "true",
+    "result": "refused"
+  },
+  {
+    "file": "membership.lsrk",
+    "line": 50,
+    "column": 67,
+    "was": "false",
+    "became": "true",
+    "result": "refused"
+  },
+  {
+    "file": "membership.lsrk",
+    "line": 55,
+    "column": 53,
+    "was": "false",
+    "became": "true",
+    "result": "refused"
+  },
+  {
+    "file": "parts.lsrk",
+    "line": 15,
+    "column": 10,
+    "was": "<",
+    "became": "<=",
+    "result": "SURVIVED"
+  },
+  {
     "file": "print.lsrk",
     "line": 13,
     "column": 6,
@@ -189,6 +253,14 @@
     "column": 57,
     "was": "false",
     "became": "true",
+    "result": "refused"
+  },
+  {
+    "file": "rowplan.lsrk",
+    "line": 33,
+    "column": 22,
+    "was": "or",
+    "became": "and",
     "result": "refused"
   },
   {
@@ -285,6 +357,54 @@
     "column": 6,
     "was": "plan_sticky_failed(r)",
     "became": "false",
+    "result": "refused"
+  },
+  {
+    "file": "writers.lsrk",
+    "line": 23,
+    "column": 8,
+    "was": ">=",
+    "became": ">",
+    "result": "refused"
+  },
+  {
+    "file": "writers.lsrk",
+    "line": 47,
+    "column": 8,
+    "was": ">",
+    "became": ">=",
+    "result": "refused"
+  },
+  {
+    "file": "writers.lsrk",
+    "line": 47,
+    "column": 25,
+    "was": ">",
+    "became": ">=",
+    "result": "refused"
+  },
+  {
+    "file": "writers.lsrk",
+    "line": 78,
+    "column": 5,
+    "was": "start!=writes.len",
+    "became": "false",
+    "result": "refused"
+  },
+  {
+    "file": "writers.lsrk",
+    "line": 90,
+    "column": 9,
+    "was": "<=",
+    "became": "<",
+    "result": "refused"
+  },
+  {
+    "file": "writers.lsrk",
+    "line": 134,
+    "column": 10,
+    "was": ">",
+    "became": ">=",
     "result": "refused"
   }
 ]

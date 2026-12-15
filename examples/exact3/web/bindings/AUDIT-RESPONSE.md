@@ -1,5 +1,7 @@
 # Response to the independent bindings audit
 
+## Earlier findings on Update 6
+
 The audit confirmed the evaluator against Rust. Three faulty versions
 also passed. On the refreshed evaluator I reproduced M1, M3 and M7
 against the original Wasm suite. Each passed all 4,954 calls.
@@ -37,7 +39,7 @@ to 984 tests, 244 byte results and 3,251 query rows. All 14 audit faults,
 set. The full bindings source stays partial because Rust still discovers
 dependencies and publishes first-use definitions and retained views.
 
-## Mutation sweeps
+## Initial 14 mutation sweeps
 
 Each of the 14 implementation files has [40 seeded edits](oracle/audits).
 The 11 updated sweeps used 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039.
@@ -55,7 +57,40 @@ Splitting repeated operators on a line and deduplicating edits gave
 36 [rechecks](oracle/recheck.json) from the 33 surviving rows. On
 Update 6, 24 failed and the 12 accepted positions match the
 [equivalence ledger](mutation-survivors.tsv) exactly. No timeout or
-build failure counted as an explanation. The [final replay](replay.json)
+build failure counted as an explanation. The replay at 22cbb8c2f4
 passed with RUST_TREE and LANE_ROOT unset. It includes these last row
 checks, also run by [the separate limits suite](limits.json). The
 production source hash is unchanged from the full linked run.
+
+## Five additional implementations
+
+The retained [sweeps](oracle/audits) include exclusions, rowplan,
+writers, membership and parts. Each used 40 edits, one job and the
+Update 6 compiler 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039.
+Together these five had 185 refusals, 14 survivors and one timeout.
+Disabling the sticky decoder error on writers.lsrk line 20 can leave
+a truncated instruction without forward progress. The process reached
+120 seconds. The timeout stays separate from a detected fault.
+
+Across all 19 files, 712 of 760 edits were refused and 47 survived
+the original sweeps. The current [recheck](oracle/recheck.json)
+resolves ambiguous operator locations. An empty range at the end
+of the buffer is valid. The raw writer test distinguishes it from
+an offset past the end. [Append refusal tests](oracle/allocation.py)
+copy the frame helpers and change only their append providers. This
+makes all four missed refusal paths deterministic without exhausting
+the allocator. The ordinary suite still exercises the original helpers.
+
+The Update 7 [replay](replay.json) and [boundary run](limits.json)
+require a complete version 2 report, exact test names including private
+ones, zero entry errors, successful exit and successful test outcomes.
+The deliberate M1, M3 and M7 faults require a completed entry with
+actual failed tests. A compiler rejection or timeout cannot pass that
+check. The [proof reader](proof-bits.json) also compares every accepted
+payload bit across a million inputs per entry point.
+
+On 3214567e the recheck refused 36 of 51 distinct edits. The 15
+survivors match the ledger. Three additions cover the early return on
+an equal route name and the minimum lengths of two quoted strings.
+The [initial sweeps](oracle/audits) stay pinned to their original
+compilers under the exception for unchanged files.

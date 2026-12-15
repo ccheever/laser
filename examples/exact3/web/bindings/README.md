@@ -22,16 +22,16 @@ successful deltas. No pointer or slice survives that generation.
 | selection, selection_by, graph_controls, scoped | selection | Binding graph selector over control, route, derive and region facts |
 | EQUALITY, RUNTIME, data_attr_step, data_resource_patch | WEB_BINDINGS_EQUALITY, WEB_BINDINGS_RUNTIME, data_attr_step, data_resource_patch | Immutable embedded JS and private patch buffer |
 | runtime_id, value, keep, options | runtime_id, value, keep, options | Skipped indices and wrapper bytes, census owns callbacks |
-| inputs, subtree_inputs, version_inputs, codes, row_plan, hidden | versions | K owns the ordered dependency set and navigation insertion. Rust traverses the dependency graph and emits retained views |
+| inputs, subtree_inputs, version_inputs, codes, row_plan, hidden | versions, exclusions | K owns the ordered dependency set, navigation insertion and per-visit exclusions. Rust traverses the dependency graph and emits retained views |
 | rollback, cache_turn, cache_declarations, cache_runtime, dom | web_bindings_emit, dom | Ordered, counted hook substitutions and diagnostic bytes |
 | runtime, region_store, scope_runtime, scope_wire | web_bindings_emit, scope_runtime | JS selection and scope lifecycle patches |
 | constants evaluate | constant, pure | Cycle guard and private slot and derive values, core evaluator owns execution |
-| members Membership {codes, collection, visit, arms, omit_empty, deeper}, visit, visit_codes, tree | web_binding_members_read, name_guard, visit_name, visit_answer, planned tree | Membership owns per-visit code groups, ordered rows, empty-arm policy and flags |
-| stops Stops, collect, for_binding, binds_numeric_state, direct_read, print | web_binding_stops_read, stop_next, stop_filter, stop_message, stop_request, direct_read, print | Slot proof table owns ordered f64 bits or first refusal, printer owns branch bytes |
+| members Membership {codes, collection, visit, arms, omit_empty, deeper}, visit, visit_codes, tree | web_binding_members_read, name_guard, visit_name, visit_answer, arms, member_region, planned tree | Membership owns per-visit code groups, ordered rows, empty-arm policy and flags |
+| stops Stops, collect, for_binding, binds_numeric_state, direct_read, print | writers, stop_lookup, web_binding_stops_read, stop_next, stop_filter, stop_message, stop_request, direct_read, print | Slot proof table owns ordered f64 bits or first refusal, printer owns branch bytes |
 | styles live_choice, numeric | style | Immutable style categories |
-| styles Parts {static_css, live_css, declared, tokens, link_ink, paint_parts} | style_parts | Per-node declarations, tokens, ink and paint offsets transfer to projection |
+| styles Parts {static_css, live_css, declared, tokens, link_ink, paint_parts} | style_parts, style_text | Per-node declarations, tokens, ink and paint offsets transfer to projection |
 | styles Site {scope, tuples, tag, ink, demand, node_site, shaped, declares_defaults, omitted_color, root_background, document_root}, binding | style_action, css, planned style_binding | Site borrows mode and node facts, appends to parts and emits census deltas |
-| binding_elide RowPlan {deps, fast, key, dominated}, new, enter_row, row_with | row_action, row | Row owns dependencies, fast slots and optional enclosing key, caller owns scope |
+| binding_elide RowPlan {deps, fast, key, dominated}, new, enter_row, row_with | plan_row, row_action, row | Row owns dependencies, fast slots and optional enclosing key, caller owns scope |
 | elide_value_binding, is_proven_o1_scalar_leaf, passive_lists | row_action, scalar_leaf, passive | Bounded abstract machine owns stack, locals, saved branches and joins |
 
 ## Checks
@@ -49,9 +49,10 @@ caches, staged sources and logs stay under the assigned scratch tree.
 | `./check.sh harvest` | Refresh the Rust fixtures when adding inputs and run the differential checks. |
 | `./check.sh frames` | Resolve region handles using the actual expressions frame provider and compare the guards with 296 Rust pairs. |
 | `./check.sh combined` | Exercise the lead join order and preserve the full join error even if the smaller builds pass. |
-| `./check.sh bench` | Measure ordered version inputs, DOM and rollback against optimized Rust. |
+| `./check.sh bench` | Measure membership frames, ordered version inputs, DOM and rollback against optimized Rust. |
+| `./check.sh proof-bits` | Replay a million proof inputs on both K entry points against the original Rust accumulation loop. Compare raw bits for all three number positions. |
 | `./check.sh constant-bench` | Build both evaluators inside a release test crate, run the same three code ranges and check paired results. |
-| `python3 -B repro/check.py` | Check missing provider declarations and reproduce the five consumer diagnostics. |
+| `python3 -B repro/check.py` | Check missing provider declarations and reproduce the five consumer diagnostics and test the missing historical digest boundary. |
 | `./check.sh limits` | Verify the separate internal boundary suite under all three laser test arms and through Wasm. |
 | `./oracle/audit.sh` | Run kmutate on each implementation, up to 40 seeds per file, one job. |
 | `TMPDIR="$CARGO_TARGET_DIR/webbindings" python3 -B oracle/recheck.py` | Retry each prior survivor, including ambiguous operators, on the current tests. |
@@ -71,17 +72,18 @@ integration and benchmark count as scaffolding. The original Rust oracle tree st
 
 ### Line counts
 
-The 14 top-level K implementation files total 1,233 lines. This
-excludes vendors. Scaffolding comprises 3,644 lines of top-level
-oracle sources, 739 lines in oracle/adapter and 9 in check.sh.
-The repro directory adds 48 lines of diagnostic code. These are
+The 19 top-level K implementation files total 1,694 lines. The 69 lines
+of linked/inline.lsrk come from the sanitize group. Vendor files are
+counted separately. Scaffolding comprises 4,840 lines of top-level
+oracle sources, 1,054 lines in oracle/adapter and 9 in check.sh.
+The repro directory adds 86 lines of diagnostic code. These are
 physical lines including comments, excluding inputs, logs, generated
 bindings and other evidence files.
 
 ### Implemented calls
 
 The assembly sequence is in `order`. Base files must match snapshot
-006 byte for byte. [The manifest](oracle/vendor.json) pins the remaining
+007 byte for byte. [The manifest](oracle/vendor.json) pins the remaining
 29 copies to the Exact3 K sources at b6a8643bd. Check each hash against
 the corresponding path under examples/exact3 at that revision, removing
 the vendor/ prefix. Call web_bindings_emit with a u32
@@ -160,8 +162,10 @@ list admission and callback requests. `web_bindings_passive` follows
 biased parent and arm ids across the borrowed node and region tables.
 It calls the unmodified core-regions functions for resource reads and
 key ownership. The renderer writes either a structural kept row or a
-leaf with its ordered slot list. The host retains the inter-call
-RowPlan and the view-function census. The seven-group join independently
+leaf with its ordered slot list. The host lends storage for the inter-call
+WebRowPlanDeps fields and fast ids. K writes a normalized byte string,
+aliases the optional key to it and decides domination. The host still
+supplies the scope's environment and owns the view-function census. The seven-group join independently
 passes the shapes module's normalized bytes into K for comparison.
 
 `web_bindings_selection` returns derive, graph, graph-controls and
@@ -185,12 +189,36 @@ router participates, id zero precedes the first string at or after
 input plus one when navigation is enabled. A short destination returns
 -1 and malformed spans return -2 before any output is published.
 
+### Visit, proof and style loans
+
+* `web_bindings_exclusions` takes a table of UTF-8 spans. Each active
+  set starts with its visit name. K performs a binary search on resource
+  bytes and writes the replacement dependencies and a single publication
+  flag. The linked sanitizer is the original inline-script closure from
+  [sanitize](../sanitize/sanitize.lsrk). K passes each JSON scalar
+  through it with the preceding dash state.
+* `web_bindings_arms` sorts references in an arena. Equal keys preserve
+  discovery order. Each returned group contains the first name span,
+  the payload word count and offset/length pairs. `member_region`
+  renders When, Match and Each from already lowered expressions. The
+  membership walk still needs scope construction and lazy-window facts.
+* `web_bindings_writers` takes binding and action code ranges, write
+  ranges and slot facts. K groups instruction positions by candidate
+  slot. Rust resolves the source callbacks in request order. K searches
+  the saved proof rows and filters refusals with `stop_lookup`.
+* `web_bindings_style_text` writes a CSS string, routed link fallback,
+  SVG attribute or the first mode disagreement. `style_parts` selects
+  the static or live output, declaration, shadow and paint updates.
+  Rust commits the indicated writes to its shared census.
+
 ### Evidence and limits
 
 [The audit response](AUDIT-RESPONSE.md) maps the independent faults to
-tests. The generated comparison treats two NaN results as equal by
-class and compares other numeric results bit for bit, including signed
-zeros.
+tests. The constant comparison checks the encoded bytes of every result,
+including the signs and payloads of NaNs. The supplemental proof reader
+also checks the bits of each accepted value. Initializer and writer-arm
+positions include -0.0, positive and negative infinity, NaN and the
+smallest positive subnormal.
 
 The actual build, current differential and full suite results are in
 [evidence.json](evidence.json). The earlier focused run, standalone

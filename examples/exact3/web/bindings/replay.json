@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "failures": [],
   "rung1": {
@@ -30,33 +30,40 @@
         "vendor/base/007/radix.lsrk": "007",
         "vendor/base/007/text.lsrk": "007"
       },
-      "declarations": 946,
+      "declarations": 962,
       "duplicates": [],
       "fields_sha256": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581"
     },
-    "sha256": "972468de1546633f3c8b6783390c4804fa5e653eba493859c8ab79205dd00bdf",
+    "sha256": "7450ae954152d05fa6897ec78eb5f2406346263301e85527cbb03e44c6604d5b",
     "native64": {
-      "approved": 3668,
-      "residual": 2100
+      "approved": 3899,
+      "residual": 2162
     },
     "wasm32": {
-      "approved": 3668,
-      "residual": 2100
+      "approved": 3899,
+      "residual": 2162
     }
   },
   "replay": {
     "commands": [
-      "$LASER test $TMPDIR/replay.lsrk --json --pilot-fuel 200000000",
+      "$LASER test $TMPDIR/replay.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
       "node oracle/wasm.mjs $TMPDIR/webbindings.wasm"
     ],
-    "passed": 995,
+    "entry": {
+      "version": 2,
+      "source": "replay.lsrk",
+      "status": "complete",
+      "selected": 1472,
+      "entry_errors": 0
+    },
+    "passed": 1472,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
     "vectors": 244,
-    "sha256": "61c901628acf134a0d123bb2acb4844f6a50fd6111f732b39afa67bafc570c26",
-    "wasm_calls": 5067
+    "sha256": "fdeac328d3352aa74a522518959731d8323bafd3999ccf00b50b70ab33a215d5",
+    "wasm_calls": 6291
   }
 }
