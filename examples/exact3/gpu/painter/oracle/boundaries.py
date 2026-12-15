@@ -21,6 +21,13 @@ def extra(name):
             body=src[src.index('fn gp_rasterize('):src.index('fn gp_mask(')]
             tests+='\n'+body.replace('gp_rasterize','gp_fail_strip').replace(
                 'var strip: Arena[gp_Edge]=arena_new(0)','var strip: Arena[gp_Edge]=arena_new(1)')
+            tests+='\n'+body.replace('gp_rasterize','gp_two_edges').replace(
+                'var strip: Arena[gp_Edge]=arena_new(0)','var strip: Arena[gp_Edge]=arena_new(40)')
+    if name=='path':
+        src=m.read(name)
+        body=src[src.index('fn gp_subdivide('):src.index('fn gp_arc(')]
+        tests+='\n'+body.replace('gp_subdivide','gp_one_curve').replace(
+            'var pending: Arena[gp_Curve]=arena_new(0)','var pending: Arena[gp_Curve]=arena_new(36)')
     return '\n'+tests
 
 def library(name):
