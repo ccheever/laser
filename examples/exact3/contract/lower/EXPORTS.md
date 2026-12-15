@@ -562,3 +562,32 @@ uses those same declarations directly.
   style_results reply tags, in order, for a string gap row.
 * Phase 2 accepts and phase 3 stops at the first rejection. Preserve the
   span on that check. A false reply return rejects an out-of-order call.
+
+## Checked scope walk
+
+Stage [lexical.lsrk](vendor/contract/types/shared/lexical.lsrk) from
+contract-types unchanged beside occurrences.lsrk and scope_walk.lsrk.
+The checked generation is a non-reserved u32, widened to u64 in
+lowering. Never truncate a larger job ID. Use a single spelling and
+type owner for the lifetime of the walk.
+
+1. Use ct_scope_create with 3 + 4 words per frame (including the root)
+   and 4 words per binding. Keep frame zero empty. The checked provider
+   populates a component child via ct_scope_child and ct_scope_edit.
+   Call cl_walk_open with that ID and start an empty ClWalkFrame arena.
+2. Feed cl_walk_step the operations from cl_warnings_count_plan.
+   Supply pairs of spelling and type IDs at entry. Ops 0 and 1 require
+   an empty stack, 2 pops, 3 finishes the action exit and 4 pushes an
+   empty region. Each takes an empty input. For node let (58), expression
+   let (59) and statement let (60), enter after visiting the initializer.
+   For each (61) pass the item and optional numeric index. For a some arm
+   (62 or 63) pass the unwrapped type. Pass arrow parameters (65),
+   file function parameters (66) and action parameters (67) in order.
+   Filter wildcard names before passing match arm locals (68).
+   The inference provider supplies the Unknown ID where Rust falls back.
+3. At a hole (54), call the type provider in walk.scope with walk.action.
+   For a name, cl_walk_resolve records the actual CtResolution in a
+   fresh occurrence. The lookup excludes frame changes in siblings.
+   A false step refuses the projection. Restart with larger loans if
+   needed. Treat op 2 on an action and the following op 3 as one exit.
+   Use ct_scope_resolve directly for a lookup without publication.

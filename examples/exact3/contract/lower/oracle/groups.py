@@ -5,7 +5,7 @@ import csv,fcntl,hashlib,json,os,re,shutil
 from parity_report import parity_report
 from join import import_records,joined,parts,src,syntax_parts
 from records import portable,probe
-from shared import PLAN_ROWS, shared_checks
+from shared import PLAN_ROWS, CHECKED_MODULES, shared_checks
 
 def entries(root, name):
     manifest=root/name
@@ -75,7 +75,7 @@ def assemble():
         aliases={Path(row['group_copy']):row for row in csv.DictReader(manifest,delimiter='\t')}
     base=['fields.lsrk','text.lsrk','checksum.lsrk','radix.lsrk','cursor.lsrk']
     group_paths={}
-    deps=list(PLAN_ROWS)
+    deps=[*PLAN_ROWS,*CHECKED_MODULES]
     for folder in groups():
         for module in vendor_deps.get(folder.name,[]):
             if module not in deps:

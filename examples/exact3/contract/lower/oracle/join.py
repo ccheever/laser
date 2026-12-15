@@ -16,6 +16,8 @@ def joined(path):
         # scan helpers from the shared design generation operations.
         for name in ('reuse','publish'):
             body=body.replace(f'cl_design_{name}(', f'cl_retained_design_{name}(')
+    if path.parent == src/'vendor/contract/types/shared':
+        return body.replace('pub fn ct_', 'fn ct_')
     if path.parent == src/'shared':
         return body.replace('pub fn cl_', 'fn cl_')
     return body

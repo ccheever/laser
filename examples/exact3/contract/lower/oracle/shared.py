@@ -52,7 +52,13 @@ def stage_style_check(src, work):
     (work/'style_ops.lsrk').write_text(reachable(import_records(text),ops))
 
 
+CHECKED_MODULES = ['contract/types/shared/lexical']
+
+
 def shared_checks(run, src, work, laser):
+    for key in CHECKED_MODULES:
+        module=src/'vendor'/(key+'.lsrk')
+        shutil.copyfile(module,work/module.name)
     stage_expressions(src,work)
     stage_inherit(src,work)
     stage_scan(src,work)

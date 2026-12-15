@@ -1622,3 +1622,50 @@ part attribute. Keep the token diagnostic from the value provider.
 For theme/rows.rs keep the current design context through mode pin
 and measure requests. The callback orders gap results. The design
 provider must still resolve the requested pins and measure rows.
+
+## Checked scope walk
+
+Import CtResolution and ct_scope_create, ct_scope_child, ct_scope_edit
+and ct_scope_resolve from the unchanged [types module](vendor/contract/types/shared/lexical.lsrk).
+Import ClScopeWalk, ClWalkFrame, cl_walk_open, cl_walk_step and
+cl_walk_resolve from [shared/scope_walk.lsrk](shared/scope_walk.lsrk).
+See the [binding order](EXPORTS.md#checked-scope-walk).
+
+### warnings_content
+
+Replay count_plan operations 0–4 and 58–67 in cl_walk_step in place
+of the native Scope mutation in count_driver.inc. For 54 use the
+current frame ID. The component constructor and inference are still
+needed. Unknown is an actual type ID.
+
+### expressions
+
+Use the frame ID for expr.rs lookups and cl_walk_resolve for an
+identifier occurrence. Keep cl_locals_push for VM slot allocation.
+Action parameters and a file function have different parents.
+
+### attributes
+
+In match_view.rs preserve each arm's frame until its body is done.
+Op 68 takes just named locals. Use the same lexical lookup for
+attrs.rs, handlers.rs and routes.rs. Retain the action flag for
+geometry checks and leave the action after popping its frame.
+
+### components
+
+Use ct_scope_resolve for both scopes in sharing.rs. Keep the existing
+bound-name exclusion and region cut. Pass the checked component
+child to cl_walk_open when entering components.rs.
+
+### collections and vocabulary
+
+Use cl_walk_resolve with the occurrence's active scope for collection
+and origin reads, dataset arguments and part colors. Save the list
+expression's scope before op 61 introduces its item and index.
+
+### styles, design and design_rows
+
+For atoms, shorthands, states, decorations, type tokens, theme/scan
+and theme/rows use the frame ID in ClTyping.scope. Keep the checked
+shape store and frame directory on the same generation. Rebind the
+before snapshot to its own directory.
