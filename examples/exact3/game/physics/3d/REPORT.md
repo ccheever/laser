@@ -444,3 +444,11 @@ does not complete another file. The enclosing transactions and the
 remaining sweep and shape state still have Rust clients. The initial
 two interrupted mutation runs and the geometry fixture failure are
 described in research.md.
+
+The direct scratch check then grew to four tests. Separate one-byte
+budgets force the polygon, alternate and witness fills to fail. All
+three edits that reported success on refusal were rejected. This gives
+82 of 86 automatic scratch mutations caught, four equivalent threshold
+changes and zero timeouts. The direct graph now approves 22 sites and
+retains 13 per target. The refreshed terrain replay also passed all
+837 three-arm checks.

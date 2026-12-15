@@ -52,5 +52,14 @@
       "was": "false",
       "became": "true"
     }
-  ]
+  ],
+  "rechecked": {
+    "script": "./shared/check.sh",
+    "refused_allocations": [
+      "poly",
+      "buffer",
+      "hits"
+    ],
+    "equivalent": "shared/mutation-survivors.tsv"
+  }
 }
