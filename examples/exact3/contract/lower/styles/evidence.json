@@ -4441,7 +4441,10 @@
     "commands": [
       "laser verify styles.lsrk --lean",
       "laser build styles.lsrk --release --lean --static-lib libstyles.a --emit-abi abi",
-      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)"
+      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)",
+      "laser test suite.lsrk",
+      "laser build portable.lsrk --target=wasm32 --release --lean -o suite.wasm --wasm-export laser_test_* (each test)",
+      "node oracle/wasm.js 1665"
     ],
     "source_sha256": "a3fa2fc3fcd0106829602f1ebb9e0fce76fe68da7e79c7132f12bef7a064836e",
     "vectors_sha256": "8f86f35bd320977c1b4f1f93f2a398b3a2d97aa626a662e0ca7e3ff9aa6615fd",
@@ -4450,7 +4453,12 @@
     "tests": 50,
     "vectors": {
       "atom_scope": 160
-    }
+    },
+    "full_tests": 1665,
+    "full_vectors": 25556,
+    "wasm_tests": 1665,
+    "wasm_approved": 30418,
+    "wasm_residual": 2900
   },
   "dr": {
     "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
@@ -4458,7 +4466,10 @@
     "commands": [
       "laser verify styles.lsrk --lean",
       "laser build styles.lsrk --release --lean --static-lib libstyles.a --emit-abi abi",
-      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)"
+      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)",
+      "laser test suite.lsrk",
+      "laser build portable.lsrk --target=wasm32 --release --lean -o suite.wasm --wasm-export laser_test_* (each test)",
+      "node oracle/wasm.js 1668"
     ],
     "source_sha256": "90e03c45536e2385778c3709e6d0f2cc1fb2e9d33dd9479a9921e41291f2e8da",
     "vectors_sha256": "059f324b0f7c947b9fc83fc574330dec23a94003a8fcd72aa7d6553f26398552",
@@ -4467,6 +4478,58 @@
     "tests": 43,
     "vectors": {
       "decor_registry": 25
+    },
+    "full_tests": 1668,
+    "full_vectors": 25581,
+    "wasm_tests": 1668,
+    "wasm_approved": 30500,
+    "wasm_residual": 2963,
+    "mutation_replay": {
+      "command": "oracle/faults.py exercise with mutations.py seeds[552:562], numbered locally from 0, laser test mutant.lsrk",
+      "mutations_refused": 10,
+      "first_seed": 552,
+      "mutation_witnesses": [
+        {
+          "test": "test_cl_styles_seed0_decor_registry_capacity",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed1_decor_registry_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed2_decor_registry_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed3_decor_registry_capacity",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed4_decor_registry_capacity",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed5_decor_registry_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed6_decor_registry_capacity",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed7_decor_registry_capacity",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed8_decor_registry_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed9_decor_registry_capacity",
+          "first_input": 0
+        }
+      ]
     }
   }
 }

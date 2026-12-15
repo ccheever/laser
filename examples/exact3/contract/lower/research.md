@@ -747,3 +747,7 @@ probe separate from the stock suites.
 Decoration names, ordered insertion, duplicate replacement and
 gathering now run in K. The new checkpoint has 25,581 answers with
 43 focused tests passed. Integration and mutation checks are pending.
+The 15:48 UTC sync kept 49a000de2. Lean approved 11,486 of 19,326
+sites in the 215-file build. The visibility checkpoint passed 1,665
+native and Wasm tests and the decoration registry passed 1,668 of
+each. All ten new decoration registry faults were caught.

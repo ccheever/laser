@@ -921,3 +921,7 @@ focused tests passed. Capacity probing initially took an immutable
 prefix and retained a read borrow while reusing its array. The probes
 now use take_mut and distinct arrays. The suite also includes all
 scope and registry capacity cases.
+The separate visibility checkpoint passed 1,665 tests on both
+backends. The decoration checkpoint passed 1,668 native three-arm
+and 1,668 Wasm tests on 25,581 answers. All ten decoration registry
+faults failed named tests. The joined library now builds 215 files.
