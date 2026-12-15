@@ -60,3 +60,11 @@ outstanding type requests. I took transport in commit 9513ec4cb before
 working on it. Its ledger is transport/coverage.csv. The first slice
 imports the existing URL policy from trust. The frozen records and
 the dependency order are unchanged.
+
+## archive
+
+The transport verifier uses a temporary parts_for policy table at
+transport/archives.lsrk in xtc_release_wants. It uses the frozen
+API ordinals and reserves 7 for no filter. When you have the K
+parts_for interface, name it in NOTES.md so the joint build can
+replace that table. No shared layout change is needed.

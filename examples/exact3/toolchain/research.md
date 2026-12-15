@@ -576,3 +576,10 @@ are still xtc_admit_step and xtc_release_read_reason. The loopback
 test alone made 92 calls, including 10 to choose and finish its five
 requests and five CA decisions. The compiled negative controls detected
 all 55 single omissions and one complete omission.
+
+With routing linked, Lean approved 2,323 sites and left 1,198
+checks in the transport library. Nine million generated inputs
+matched and the 107 targeted edits all failed. Of the 54 sampled
+changes, 52 failed. The two equivalent edits are in
+mutation-survivors.tsv. The original CLI still reports the single
+push.evolution-refused fixture failure with 166 passes.
