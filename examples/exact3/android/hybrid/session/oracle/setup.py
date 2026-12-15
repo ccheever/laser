@@ -192,3 +192,24 @@ OP_BYPASSES={
     "ah_session_route@5":("0","session","a_box_with_a_press_handler"),
     "ah_session_route@6":("0","session","a_box_with_a_press_handler"),
 }
+
+CHANGES=[
+    ("if s.len>dst.len: return AH_SE_SHORT","if s.len>=dst.len: return AH_SE_SHORT"),
+    ("x[0]==0 and x[2]!=0","x[0]!=0 and x[2]!=0"),
+    ("cl_plan_uses_accent_color(bindings:) or","cl_plan_uses_accent_color(bindings:) and"),
+    ("if x[2]==2: return AH_SE_OPEN","if x[2]==2: return 0"),
+    ("empty app.ibc bytecode","empty app.ibx bytecode"),
+    ("if (missing&1)!=0","if (missing&1)==0"),
+    ("if x[6]==0: return false","if x[6]!=0: return false"),
+    ("if x[3]==0 or x[4]!=0","if x[3]==0 and x[4]!=0"),
+    ("return x[7]==0 or","return x[7]!=0 or"),
+    ("if x[3]!=0 or x[0]==x[4]","if x[3]!=0 and x[0]==x[4]"),
+    ("if x[1]==2: return x[0]|256","if x[1]!=2: return x[0]|256"),
+    ("if x[1]!=1: return 0","if x[1]==1: return 0"),
+    ("if local!=0 and (kind==1 or kind==3)","if local!=0 and (kind==1 or kind==2)"),
+    ("if v==4 and kind==5","if v==4 and kind==4"),
+    ("if v==1 and kind==9","if v==0 and kind==9"),
+    ("if x[2]!=0 and x[3]!=0: action=action|2","if x[2]!=0 or x[3]!=0: action=action|2"),
+    ("if x[1]>x[0]: return x[1]","if x[1]<x[0]: return x[1]"),
+    ("if x[1]!=0: installs=installs|8","if x[1]!=0: installs=installs|4"),
+]

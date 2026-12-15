@@ -1,0 +1,164 @@
+fn ah_se_match(tag: u32,x,want: Slice[u8]) -> bool:
+	facets fuel
+	var f: FixedArray[u32,2048]=fixed_new()
+	var dst: FixedArray[u8,160]=fixed_new()
+	let n=x.len/4
+	if n>2048: return false
+	for i in 0..<n: f[i]=x.read_u32_le(4*i)
+	let m=ah_session_admit(tag:,x:f.as_slice().take(n),edit dst:dst.as_mut_slice())
+	if m==0: return want.len==1 and want[0]==0
+	if m==AH_SE_OPEN: return want.len==1 and want[0]==1
+	if m!=want.len: return false
+	for i in 0..<m:
+		if dst[i]!=want[i]: return false
+	return true
+
+fn ah_session_case(tag: u32,x,want: Slice[u8],edit st: Slice[u64],edit store: Slice[u8]) -> bool:
+	facets fuel
+	if tag<=2: return ah_se_match(tag:,x:,want:)
+	if tag==3:
+		var rows: FixedArray[u32,16]=fixed_new()
+		for i in 0..<16: rows[i]=x.read_u32_le(4*i)
+		for j in 0..<9: st[j]=scene_wide(b:x,i:64+8*j)
+		return ah_session_target(rows:rows.as_slice(),x:st)==(want[0]!=0)
+	for i in 0..<5: st[i]=scene_wide(b:x,i:8*i)
+	return ah_session_route(op:tag-10,x:st)==scene_wide(b:want,i:0)
+
+@export_abi
+pub fn test_ah_session_disabled_features() -> bool:
+	facets fuel
+	var f: FixedArray[u32,3]=fixed_new()
+	var dst: FixedArray[u8,160]=fixed_new()
+	for i in 0..<9:
+		f[1]=1<<i
+		f[0]=0
+		let n=ah_session_admit(tag:3,x:f.as_slice(),edit dst:dst.as_mut_slice())
+		if n==0 or n>160: return false
+		f[0]=f[1]
+		if ah_session_admit(tag:3,x:f.as_slice(),edit dst:dst.as_mut_slice())!=0: return false
+	f[0]=0
+	f[1]=511
+	let first=ah_session_admit(tag:3,x:f.as_slice(),edit dst:dst.as_mut_slice())
+	if first!=80: return false
+	return dst.as_slice().eq_at(0,b"plan uses node.Image, which requires --cfg exact_canvas_images on android/hybrid")
+
+@export_abi
+pub fn test_ah_session_carrier_space() -> bool:
+	var x: FixedArray[u32,3]=fixed_new()
+	var d: FixedArray[u8,160]=fixed_new()
+	var short: FixedArray[u8,36]=fixed_new()
+	var fit: FixedArray[u8,37]=fixed_new()
+	x[1]=1
+	if ah_session_admit(tag:2,x:x.as_slice(),edit dst:d.as_mut_slice())==0: return false
+	if not d.as_slice().eq_at(0,b"plan declares app sources and requires"): return false
+	x[2]=1
+	if ah_session_admit(tag:2,x:x.as_slice(),edit dst:d.as_mut_slice())==0: return false
+	if not d.as_slice().eq_at(0,b"app.ibc requires"): return false
+	x[0]=1
+	if ah_session_admit(tag:2,x:x.as_slice().take(2),edit dst:d.as_mut_slice())!=AH_SE_SHORT: return false
+	if ah_session_admit(tag:2,x:x.as_slice(),edit dst:short.as_mut_slice())!=AH_SE_SHORT: return false
+	return ah_session_admit(tag:2,x:x.as_slice(),edit dst:fit.as_mut_slice())==37 and fit.as_slice().eq_at(0,b"empty app.ibc bytecode is not allowed")
+
+@export_abi
+pub fn test_ah_session_routing() -> bool:
+	var f: FixedArray[u64,5]=fixed_new()
+	if ah_session_route(op:10,x:f.as_slice().take(4))!=0: return false
+	if ah_session_route(op:10,x:f.as_slice())!=3: return false
+	for i in 0..<5: f[i]=1
+	if ah_session_route(op:10,x:f.as_slice())!=63: return false
+	if ah_session_route(op:8,x:f.as_slice())!=3: return false
+	f[3]=0
+	if ah_session_route(op:8,x:f.as_slice())!=1: return false
+	f[0]=8
+	f[1]=0
+	if ah_session_route(op:6,x:f.as_slice())!=1: return false
+	f[0]=9
+	f[1]=1
+	if ah_session_route(op:6,x:f.as_slice())!=3: return false
+	f[0]=5
+	f[1]=4
+	if ah_session_route(op:6,x:f.as_slice())!=3: return false
+	f[0]=3
+	f[1]=2
+	if ah_session_route(op:6,x:f.as_slice())!=4: return false
+	f[0]=4
+	if ah_session_route(op:6,x:f.as_slice())!=3: return false
+	f[0]=1
+	if ah_session_route(op:6,x:f.as_slice())!=5: return false
+	f[2]=0
+	if ah_session_route(op:6,x:f.as_slice())!=3: return false
+	f[0]=0xffffffffffffffff
+	return ah_session_route(op:9,x:f.as_slice())==0xffffffffffffffff
+
+@export_abi
+pub fn test_ah_session_target_exceptions() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,16]=fixed_new()
+	var x: FixedArray[u64,9]=fixed_new()
+	rows[5]=1
+	rows[10]=1
+	x[3]=1
+	if not ah_session_target(rows:rows.as_slice(),x:x.as_slice()): return false
+	x[3]=0
+	if ah_session_target(rows:rows.as_slice(),x:x.as_slice()): return false
+	x[3]=1
+	x[4]=1
+	if ah_session_target(rows:rows.as_slice(),x:x.as_slice()): return false
+	x[5]=1
+	if ah_session_target(rows:rows.as_slice(),x:x.as_slice()): return false
+	x[6]=1
+	if not ah_session_target(rows:rows.as_slice(),x:x.as_slice()): return false
+	x[7]=1
+	x[8]=8
+	if ah_session_target(rows:rows.as_slice(),x:x.as_slice()): return false
+	rows[10]=9
+	if ah_session_target(rows:rows.as_slice().take(15),x:x.as_slice()): return false
+	if ah_session_target(rows:rows.as_slice(),x:x.as_slice().take(8)): return false
+	return ah_session_target(rows:rows.as_slice(),x:x.as_slice())
+
+@export_abi
+pub fn test_ah_session_identity() -> bool:
+	var w: FixedArray[u64,5]=fixed_new()
+	w[0]=1
+	w[1]=1
+	w[3]=0x100000077
+	w[4]=0x100000077
+	if ah_session_route(op:4,x:w.as_slice())!=0: return false
+	w[2]=1
+	if ah_session_route(op:4,x:w.as_slice())!=1: return false
+	w[4]=0x77
+	if ah_session_route(op:4,x:w.as_slice())!=0: return false
+	w[1]=0
+	if ah_session_route(op:4,x:w.as_slice())!=1: return false
+	if ah_session_route(op:7,x:w.as_slice())!=0: return false
+	w[1]=1
+	if ah_session_route(op:7,x:w.as_slice())!=1: return false
+	w[0]=5
+	if ah_session_route(op:5,x:w.as_slice())!=1: return false
+	w[1]=0
+	if ah_session_route(op:5,x:w.as_slice())!=0: return false
+	w[0]=0
+	w[2]=0
+	if ah_session_route(op:3,x:w.as_slice())!=1: return false
+	for i in 0..<3:
+		w[i]=1
+		if ah_session_route(op:3,x:w.as_slice())!=0: return false
+		w[i]=0
+	return true
+
+@export_abi
+pub fn test_ah_session_dark_state() -> bool:
+	var f: FixedArray[u64,5]=fixed_new()
+	f[4]=1
+	if ah_session_route(op:1,x:f.as_slice())!=5: return false
+	f[1]=1
+	if ah_session_route(op:1,x:f.as_slice())!=7: return false
+	f[0]=1
+	if ah_session_route(op:1,x:f.as_slice())!=3: return false
+	f[4]=0
+	f[3]=1
+	if ah_session_route(op:1,x:f.as_slice())!=3: return false
+	f[3]=0
+	f[1]=0
+	f[2]=1
+	return ah_session_route(op:1,x:f.as_slice())==6

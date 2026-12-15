@@ -38,13 +38,16 @@ fn ah_generated() {
         let (a, b) = session_loan::owner(s, r, id, g, false);
         let mut out = String::new();
         for i in 0..10 {
-            for j in 0..2 {
-                let rust = (i + j) % 2 == 0;
+            for j in 0..3 {
+                let arm = ["rust", "abi", "adapter"][(i + j) % 3];
                 let start = std::time::Instant::now();
                 let mut hits = 0;
                 for _ in 0..200000 {
-                    let ok = if rust {
+                    let ok = if arm == "rust" {
                         s.accepts_target(black_box(&t))
+                    } else if arm == "adapter" {
+                        let (rows, meta) = session_loan::owner(black_box(s), r, id, g, false);
+                        k::ah_session_target(&rows, &meta).unwrap()
                     } else {
                         k::ah_session_target(black_box(&a), black_box(&b)).unwrap()
                     };
@@ -53,7 +56,7 @@ fn ah_generated() {
                 let ns = start.elapsed().as_nanos();
                 assert_eq!(hits, 200000);
                 if i != 0 {
-                    out += &format!("{i} {} {ns} {hits}\n", if rust { "rust" } else { "k" });
+                    out += &format!("{i} {} {ns} {hits}\n", arm);
                 }
             }
         }
