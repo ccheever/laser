@@ -26,8 +26,8 @@ Run `./check.sh` for evidence or `./check.sh bench` for paired samples.
 Oracle scaffolding and adapter are excluded from coverage.
 
 The default check first verifies fresh Rust answers byte for byte,
-replays them with K and tests source mutations. It then runs stock and
-adapted tests in separate trees. The default returns nonzero on any
+replays them with K and builds the persistent library. It tests mutated
+source copies and runs stock and adapted tests in separate trees. The default returns nonzero on any
 failure, including the stock census discrepancy documented in research.
 Use `./check.sh differential` for rungs 1 and 2 only. The last run writes
 evidence.json. Failures retain logs under the printed build directory.
@@ -69,13 +69,14 @@ disarm or rollback. The caller rolls back an armed turn on refusal.
 
 The window shorthand supplies the viewport as both leads to operation
 33. The index stores a canonical position map, rebuilt internally on
-replace. Call 11 for each nonempty pin before a window. An anchor uses
+replace. Call 11 for each present pin before a window. An anchor uses
 the six CpAnchor fields in declaration order. Pass the caller's survivor
 index in word 6 for retarget, or the viewport and resolved position in
 words 6 and 7 for restore. Missing positions use the sentinel. For full
-wire examples see [traces.rs](oracle/traces.rs).
+wire examples see [traces.rs](oracle/traces.rs). The [index call table](index/README.md)
+lists the exact arguments and answers.
 
-The Rust adapter retains a presentation cache for borrowed key strings,
+The Rust adapter retains a cache for borrowed key strings,
 converts statuses, invokes caller-supplied resolvers and aggregates
 test-only counters per thread. Fingerprints format K projections in Rust.
 It exposes the subset used by this workspace's tests. The stock crate
@@ -437,29 +438,29 @@ The shell launcher adds 4. Generated bindings stay in the build tree.
 | `SizeIndex` | `CpSizeIndex` | index |
 | `SizeIndex::new` | `cp_size_index_new` | index |
 | `SizeIndex::replace_keys` | `cp_size_index_replace_keys` | index |
-| `SizeIndex::push_back` | `cp_size_index_push_back` | index |
-| `SizeIndex::push_front` | `cp_size_index_push_front` | index |
-| `SizeIndex::pop_back` | `cp_size_index_pop_back` | index |
-| `SizeIndex::pop_front` | `cp_size_index_pop_front` | index |
-| `SizeIndex::len` | `cp_size_index_len` | index |
+| `SizeIndex::push_back` | `CpSizeIndex.send` 5 | index |
+| `SizeIndex::push_front` | `CpSizeIndex.send` 6 | index |
+| `SizeIndex::pop_back` | `CpSizeIndex.send` 7 | index |
+| `SizeIndex::pop_front` | `CpSizeIndex.send` 8 | index |
+| `SizeIndex::len` | `CpSizeIndex.send` 10 | index |
 | `SizeIndex::key` | `cp_size_index_key` | index |
-| `SizeIndex::position` | `cp_size_index_position` | index |
-| `SizeIndex::height` | `cp_size_index_height` | index |
+| `SizeIndex::position` | `CpSizeIndex.send` 11 | index |
+| `SizeIndex::height` | `CpSizeIndex.send` 12 | index |
 | `SizeIndex::prefix` | `cp_size_index_prefix` | index |
 | `SizeIndex::total_height` | `cp_size_index_total_height` | index |
-| `SizeIndex::measurement_token_at` | `cp_size_index_measurement_token_at` | index |
-| `SizeIndex::is_measured_at` | `cp_size_index_is_measured_at` | index |
-| `SizeIndex::range_measured` | `cp_size_index_range_measured` | index |
-| `SizeIndex::invalidate_all` | `cp_size_index_invalidate_all` | index |
+| `SizeIndex::measurement_token_at` | `CpSizeIndex.send` 12 | index |
+| `SizeIndex::is_measured_at` | `CpSizeIndex.send` 12 | index |
+| `SizeIndex::range_measured` | `CpSizeIndex.send` 15 | index |
+| `SizeIndex::invalidate_all` | `CpSizeIndex.send` 21 | index |
 | `SizeIndex::invalidate_row` | `cp_size_index_invalidate_row` | index |
-| `SizeIndex::set_measured_height_at` | `cp_size_index_set_measured_height_at` | index |
-| `SizeIndex::window` | `cp_size_index_window` | index |
+| `SizeIndex::set_measured_height_at` | `CpSizeIndex.send` 20 | index |
+| `SizeIndex::window` | `CpSizeIndex.send` 33 with viewport leads | index |
 | `SizeIndex::window_led` | `cp_size_index_window_led` | index |
 | `SizeIndex::capture_anchor` | `cp_size_index_capture_anchor` | index |
 | `SizeIndex::restore_anchor` | `cp_size_index_restore_anchor` | index |
-| `SizeIndex::arm` | `cp_size_index_arm` | index |
-| `SizeIndex::disarm` | `cp_size_index_disarm` | index |
-| `SizeIndex::rollback` | `cp_size_index_rollback` | index |
+| `SizeIndex::arm` | `CpSizeIndex.send` 1 | index |
+| `SizeIndex::disarm` | `CpSizeIndex.send` 2 | index |
+| `SizeIndex::rollback` | `CpSizeIndex.send` 3 | index |
 
 ### `src/lists/index/sum_tree.rs`
 

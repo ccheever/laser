@@ -5,18 +5,20 @@
 The pin's geometry module is private. The harness links exact-core-plan
 and includes the unchanged index source to observe private answers.
 It harvests the estimate, key strings and push order from the original
-membership test. The first replay only checks the corresponding split
-and scalar cases. It does not establish membership or rollback yet.
+membership test. The first replay checked the corresponding split and scalar cases.
+The stateful replay below adds membership and rollback.
 The two-module units build imports CpMeasurementToken directly. Standalone
 tests and wasm join types once because target builds cannot import.
 The predicate rejects negative, infinite and NaN heights while keeping
 signed zero. An empty right subtree returns its parent's rounded end.
 
-The baseline workload will time alternating Rust and K prefix queries
-over identical prebuilt nonuniform positive and zero heights. Use the same
-deterministic index sequence and compare the checksum of all f64 bits.
-Record raw elapsed ns, reverse arm order each round and collect peak RSS
-of separate processes. Include adapter costs. Do not infer parity.
+The prefix workload times alternating Rust and K queries over 16,384
+prebuilt nonuniform positive and zero heights. Compare the checksum of
+all f64 bits for the same deterministic sequence of 200,000 queries.
+Each pair reverses arm order. Record elapsed ns including adapter calls
+and process peak RSS separately. The optimized Rust and K arms share the
+same loop and use rustc -Copt-level=3 and Laser --release --lean.
+The experiment does not establish performance parity.
 
 Dependency snapshots are byte copies of available production K from
 engine/core, engine/core-eval, motion, num, plan, kernel/schema and scene
@@ -33,7 +35,7 @@ The new stateful replay adds complete push and rollback commands for
 both branches of the growing-either-end test. The private oracle includes
 the pinned geometry source as Rust, which also includes sum_tree. No
 generated K depends on Rust. The K join takes the unmodified UTF-8 scalar
-and validation routines from base 002. Native record imports remove the
+and validation routines, initially from base 002 and now from 003. Native record imports remove the
 need to concatenate declarations for the scalar library. A record argument
 still cannot cross this module boundary. For the owner, join once.
 
@@ -58,7 +60,8 @@ integration cannot see allocations in the K runtime.
 
 Stock and adapted plan each produced 457 passed, 1 failed. Both ledgers
 were byte-identical. The unmodified ledger expected 81 apps and 101 plans
-and both executions saw 83 and 103. The apple-appearance row changed too.
+and both executions saw 83 and 103. The extra rows were frame and web-fixture/routes/appearance.
+The apple-appearance row changed too.
 The census test reports at tests/census.rs:344
 `census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger`.
 The real dependent exact-core-cost passed 25, ignored 6. Do not waive the
@@ -68,7 +71,7 @@ plan failure or claim rung 3. Other baseline probes failed as follows.
   `65544-byte allocations` with left 2 and right 3. turns/census.rs:311
   reported `LayoutJob::txn_set_text_style is a public call with no place in engine/core-layout/tests/turns/census.rs`.
 * exact-core-link and exact-core-engine reported
-  `error[E0063]: missing field `clipboard` in initializer of `Links``
+  ``error[E0063]: missing field `clipboard` in initializer of `Links` ``
   in core-link tests/fixtures including products/source.expr, flex.expr,
   unread.expr and body.expr. The --lib --tests probe failed too.
 
@@ -78,7 +81,12 @@ Refreshed direct dependency sources including core-data and core-regions
 and upgraded the base snapshot from 002 to 003. These are unchanged
 production K files without nested vendor trees, harnesses or the separate
 plan/observe crate. The index consumes base_scalar and base_validate
-directly from the new snapshot. No missing Exact3 helper stand-in.
+directly from the new snapshot. No missing Exact3 helper stand-in. This group uses no libm calls.
+Its K hash and byte-equality loops replace Rust HashMap access. The
+base map requires a separate slice of slots and one contiguous text
+slice. The index searches embedded bucket heads and reads key spans
+from its own arena. Creating temporary map and text copies per lookup
+would change ownership and cost.
 
 ## Splices, previews, work and diagnostics
 
