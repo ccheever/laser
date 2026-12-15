@@ -387,3 +387,31 @@ b6a8643bd. Read COMPILER.md again. Pin 335a4d45 and base 006
 remain current. Started the full root run from that commit.
 No driver directory arrived. All dependencies are done. The lead
 takes the final group, driver, including both unchanged test files.
+
+## 14:02 Pacific, shared storage review
+
+At fcaa915f5 the local merge was current at b6a8643bd. Read Update
+6 at 335a4d45. The twelve group directories and the lead have 67
+distinct Rust paths. The crate has one BLOCKERS.md and there are no
+group NOTES.md files. The only preexisting partial row was lib.rs.
+scope_tests.rs and tests/pages.rs are awaiting replay. Neither test
+declares a shared owner.
+
+[observed] The previous lead checks proved ordered operations over
+loans. Three Rust fields still hold live state between operations.
+Frame.names contains the values that callers read and retype.
+SurfaceArguments.payloads retains the original arguments separately
+from the K index. Sink.errors and Sink.holes carry state across
+passes. I am reopening those three ownership claims while retaining
+their recorded integration results. The previous checks did not
+establish sole K ownership of those stores. Other groups only borrow
+those stores. Replacing the stores belongs here.
+
+[SEAMS.tsv](SEAMS.tsv) counts pinned Rust lines once per waiting
+file within a seam. Counts overlap across seams. A type handle in
+a borrowed argument alone does not add another waiting file.
+Shapes includes the declaration sets, route metadata, shadow map,
+depths and observation handles. Its separate map rows have ordered
+field, variant and signature payloads. The driver also needs the
+component slot store, source signatures, expression memo, checker
+state and success publication. Syntax owns the input and expansion.
