@@ -1,15 +1,15 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/playtest/src/actionability.rs,126,src,complete,3,actionability.lsrk types.lsrk,All resolver and grouping bodies bypassed
-game/playtest/src/gestures.rs,349,src,complete,3,gestures.lsrk input.lsrk,Timed transaction including refusal and lease commit. Host binds look and admission requests
+game/playtest/src/actionability.rs,126,src,complete,3,actionability.lsrk types.lsrk,Resolver and grouping in K. Host packs snapshots and maps indices back to typed owners
+game/playtest/src/gestures.rs,349,src,complete,3,gestures.lsrk input.lsrk,Timed transaction and lease commit. Host binds look and admission requests and restores capacity panic. Plans must fit a u32 slice
 game/playtest/src/json.rs,551,src,complete,3,json.lsrk request.lsrk reply.lsrk diagnostic.lsrk,K chooses typed readers commands nested batch continuations and all response formatting. Host binds session services
 game/playtest/src/json/encode.rs,295,src,complete,3,encode.lsrk render.lsrk vendor/base/codec.lsrk,All JSON encoders. Host supplies typed observations
 game/playtest/src/json/parse.rs,512,src,complete,3,parse.lsrk fields.lsrk diagnostic.lsrk request.lsrk,Grammar tape and typed readers plus defaults and diagnostics. Host binds Rust StopOn
 game/playtest/src/lib.rs,32,src,untouched,0,,Interface only
 game/playtest/src/session.rs,468,src,partial,3,session.lsrk observe.lsrk directory.lsrk,Clock admission provider state and checkpoint directory. Rust retains generic Sim and Rc payloads plus Data drive codec
 game/playtest/src/session/input.rs,675,src,partial,3,gestures.lsrk input.lsrk,Lease and pointer tables plus owner lookup drag and admission. Rust supplies Sim and G::Args Data encoding
-game/playtest/src/session/observe.rs,233,src,complete,3,observe.lsrk session.lsrk,Stop evaluation ring and baseline bytes plus ordered projections. Host supplies typed channels
+game/playtest/src/session/observe.rs,233,src,complete,3,observe.lsrk session.lsrk,Channel selection and draining plus baseline changes and ordered projections. Host binds provider callbacks and typed values
 game/playtest/src/session_tests.rs,554,test,replayed,3,oracle/adapter,Unmodified cases run against the mixed session with runtime K calls
-game/playtest/src/stdio.rs,534,src,partial,3,stdio.lsrk interop.lsrk vendor/base/codec.lsrk vendor/id-pass vendor/replay/search.lsrk vendor/core/saves/head.lsrk,Framing IO requests save identity search ID raster replay and reload. Rust performs reads writes Sim and Capsule effects plus Debug
-game/playtest/src/types.rs,497,src,partial,3,types.lsrk session.lsrk request.lsrk,Validation errors names phases masks and probe slots. Rust const API and callbacks plus Data for RecordedDrive RecordedPin RecordedInput
+game/playtest/src/stdio.rs,534,src,partial,3,stdio.lsrk interop.lsrk vendor/base/codec.lsrk vendor/id-pass vendor/replay/search.lsrk vendor/core/saves/head.lsrk,Framing and IO requests plus base64 windows save identity search ID raster replay and reload. Rust performs reads writes Sim and Capsule effects plus Debug
+game/playtest/src/types.rs,497,src,partial,3,types.lsrk session.lsrk request.lsrk,Validation errors names phases runtime masks and probe slots. Rust const API and callbacks plus Data for RecordedDrive RecordedPin RecordedInput
 game/playtest/tests/playtest.rs,597,test,replayed,3,oracle/adapter,Unmodified cases run against the mixed session with runtime K calls
 game/playtest/tests/stdio_and_interop.rs,446,test,replayed,3,oracle/adapter,Unmodified cases run against the mixed session with runtime K calls
