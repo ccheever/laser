@@ -3,3 +3,4 @@ properties	Property including Template payloads	Replace Node::set and kind looku
 nodes	document::Node children and text	Reserve child slots, link preorder IDs and edit text spans. Discard the draft on failed allocation.
 cases	Vec<(String, Node)>	Append names and root IDs in order, find the first matching name and rebind its root. Discard a failed draft.
 frames	Frame and interval lists	Store optional frame rows and edit ordered text, piece or fragment spans. Channel flags 4, 8 and 16 preserve present empty lists.
+readings	Reading, Emitted and Seeds	Collect Reading variants, retain refusal bytes separately from traps and apply seed shifts before publishing a frame.

@@ -43,3 +43,13 @@ The [waiting list](SEAMS.tsv) counts each partial file once per applicable seam.
 * `pub fn lc_frame_new(present: bool) -> LcFrame`
 * `pub fn lc_frame_rect(edit frame: LcFrame, rect: Slice[i32], port: bool) -> bool`
 * `pub fn lc_frame_lists(edit rows: Arena[LcFrame], id, channel, first, n, limit: u32) -> bool`
+
+## Reading, Emitted and Seeds
+
+[shared/readings.lsrk](shared/readings.lsrk) Collect Reading variants, retain refusal bytes separately from traps and apply seed shifts before publishing a frame.
+
+* `from "shared.lsrk" import LcReading, LcSeeds, LcFrame`
+* `pub fn lc_reading_add(edit rows: Arena[LcReading], tag, first, count, limit: u32) -> bool`
+* `pub fn lc_reading_first(edit rows: Arena[LcReading], tag: u32) -> u32`
+* `pub fn lc_seed_default() -> LcSeeds`
+* `pub fn lc_seed_origin(edit f: LcFrame, seed: LcSeeds) -> bool`
