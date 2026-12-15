@@ -131,6 +131,13 @@ The caller discards all unpublished output on a trap.
   parse result, three zeroed state words and an order slot per ID.
   Actions select pass-through, parse, normal or terminal install, or
   refusal. Indices refer to the original loan even after replacement.
+  `cl_template_append` takes canonical CSS and its requested index.
+  Lend an initially empty word buffer and one more zeroed offset than
+  template IDs. K appends five words per track and publishes the next
+  end only on success (0). Grow to the returned capacity and retry on
+  a short loan. UINT32_MAX refuses the template. Only the prefix through
+  the last published offset is valid. The typed map is built from the
+  selected slices for driver installation.
 * For `cl_body_links`, lend offset and length pairs, the raw code pool,
   an order slot per pair and two step words per byte of the longest
   body. Status 2 means grow the output and retry before publication.
