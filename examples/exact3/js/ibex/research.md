@@ -297,3 +297,17 @@ again gave one pass and one failure. The retirement case reported
 `the pump waited 380.833µs for the retired runtime's call to end; the retired runtime woke the host 1 times`.
 The blocked-wake failure from the initial default-feature overlay did
 not reproduce on stock in either run. Its cause remains unresolved.
+
+## Audit after the steering update
+
+[observed] The silent-error audit found two literal eq_at needles, no
+missing calls, no duplicate definitions, no f32 arithmetic, no Slice[i64]
+and no arenas in the joined implementation. The largest library function
+used 704 bytes of explicit local arrays. The exhaustive text fixture does
+exceed 64 KiB. The test build now requests a 1 MiB Wasm stack at link
+time and checks it at runtime. A new regression writes at offsets 0,
+65536 and 131073, verifies the high-byte expansion, and checks the guards.
+The old Node workaround that moved the stack by hand is gone.
+oracle/audit.py checks every joined module, including replay-only helpers.
+Its six negative examples must fail. K-only builds and replay can run
+without the Rust tree. Full comparisons take RUST_TREE explicitly.
