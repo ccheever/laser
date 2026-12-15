@@ -3,11 +3,6 @@
 const cv_MAX: u64=9007199254740991
 const cv_SIGN: u64=9223372036854775808
 
-record cv_Wide:
-	hi: u64
-	lo: u64
-	bad: bool
-
 fn cv_small(n: u64) -> cv_Wide:
 	facets no_gc, fuel
 	return cv_Wide(hi: 0, lo: n, bad: false)

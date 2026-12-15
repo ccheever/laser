@@ -30,11 +30,11 @@
         }
       ],
       "native64": {
-        "approved": 638,
+        "approved": 639,
         "residual": 549
       },
       "wasm32": {
-        "approved": 638,
+        "approved": 639,
         "residual": 549
       }
     },
@@ -82,7 +82,7 @@
           "status": 0
         },
         {
-          "command": "python3 replays.py cv 150",
+          "command": "python3 replays.py cv 155",
           "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/cv",
           "status": 0
         },
@@ -91,19 +91,69 @@
           "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/cv",
           "status": 0,
           "output": "test.log"
+        },
+        {
+          "command": "python3 mutations.py",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/cv",
+          "status": 0,
+          "output": "mutation-results.log"
         }
       ],
       "original_tests": 0,
-      "native64": 150,
-      "wasm32": 150,
-      "three_arm_vectors": 150,
-      "private_tests": 1
+      "native64": 155,
+      "wasm32": 155,
+      "three_arm_vectors": 155,
+      "private_tests": 1,
+      "mutations_refused": 24
     },
     "3": {
-      "commands": []
+      "commands": [
+        {
+          "command": "python3 /home/ccheever/k-port/lanes/api-small/laser/examples/exact3/contract/certify-validator/oracle/adapter/run.py",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/cv",
+          "status": 0,
+          "output": "integration.log",
+          "suites": [
+            {
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "passed": 3,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0
+            }
+          ],
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "cargo_commands": [
+            "cargo test --no-fail-fast --offline --locked -p contract-certify-validator",
+            "cargo test --no-fail-fast --offline --locked -p contract-certify"
+          ],
+          "failures": []
+        }
+      ],
+      "passed": 3
     }
   },
-  "source_sha256": "b42fe7916fbcab4aa7be27a94f0b145090beaabf50ed27adbf95559a286acfd7",
-  "cases.jsonl": "d9fef13a7d45cfc03274dfea2a727fed2977ab46fbae89ee25b508fa40a21e69",
-  "answers.jsonl": "2d35f3b0f9be13d033d1e129721b2c29865eb35760d525c81837decc1fbdba0b"
+  "source_sha256": "ce98e626e1c32b6a6a6f5a753ad781ae37be9f15bbae80c7c472a5e8f711af04",
+  "cases.jsonl": "ae39a0af16a219752d1493db663aeec61e355fd7daeacf6e0ea3d422f0676f0b",
+  "answers.jsonl": "476e43adbb6c1e38b53481318f545b4de8e2263f1029e7f565c0b95376fe6e5b"
 }

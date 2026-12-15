@@ -80,3 +80,9 @@ for ty,v in [
     ('SafeArithCheck',check()),('VarDomain',domain('n')),('CertNode',dict(Farkas=[[0,2**128]])),
     ('VarDomain',{}),('ArithOp',dict(MulConst=max128+1))]:
     print(json.dumps(dict(wire=ty,value=v),separators=(',',':')))
+# The high limb decides both which bit to subtract and the final bound.
+arith(check(),domains=[domain('a',[1,10]),domain('b')],base_ineqs=[iq(4*2**65,('a',2**65))])
+arith(check(),domains=[domain('a',[1,10]),domain('b')],base_ineqs=[iq(3*2**65,('a',2**65))])
+farkas([[0,1],[1,1]],[iq(-1,('a',-2**64)),iq(0,('a',2**64))])
+farkas([[0,1]],[iq(2**90+234567)])
+arith(check(dict(MulConst=max128),lhs=[2,3]))

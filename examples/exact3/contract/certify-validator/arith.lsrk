@@ -67,7 +67,8 @@ fn cv_proven(edit d: Slice[u8], edit w: cv_Writer, s: Slice[u32], name, pair: u3
 				let diff=cv_add(l: cv_neg(value), r: cv_neg(coeff))
 				let sub=cv_add(l: diff, r: cv_neg(cv_small(1)))
 				let raw=cv_Wide(hi: sub.hi, lo: sub.lo, bad: false)
-				let bound=cv_floor(x: raw, divisor: cv_neg(coeff))
+				var bound=cv_floor(x: raw, divisor: cv_neg(coeff))
+				if coeff.hi==cv_SIGN and coeff.lo==0: bound=cv_neg(bound)
 				if not lower or cv_less(l: lo, r: bound): lo=bound
 				lower=true
 			else:

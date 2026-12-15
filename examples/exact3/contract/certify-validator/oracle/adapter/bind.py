@@ -9,4 +9,3 @@ pub fn validate(cert: &Certificate) -> Result<Validated,ValidationError> {
         .map_err(|_|ValidationError(output))
 }
 """
-bridge=bridge[:bridge.index('fn forward')].replace('use serde_json::{Value as Json, json};','')
