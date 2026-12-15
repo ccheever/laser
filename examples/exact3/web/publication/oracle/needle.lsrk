@@ -1,0 +1,18 @@
+
+pub fn test_web_publication_dynamic_needles() -> bool:
+	if web_publication_equal(a: b"font-fade", b: b"font-face"): return false
+	if not web_publication_equal(a: b"font-face", b: b"font-face"): return false
+	if web_publication_equal(a: b"fo", b: b"foo"): return false
+	if web_publication_strip(s: b"aaZ", prefix: false, token: b"aZ")!=2: return false
+	if web_publication_strip(s: b"aaZ", prefix: true, token: b"aZ")!=0: return false
+	if web_publication_strip(s: b"Z", prefix: false, token: b"aZ")!=0: return false
+	var replaced: Arena[u8]=arena_new(0)
+	if not web_publication_replace(src: b"abaabbab", needle: b"ab", replacement: b"x", edit dst: replaced): return false
+	if replaced.len!=5 or not replaced.as_slice().eq_at(0,b"xaxbx"): return false
+	var shaped: Arena[u8]=arena_new(0)
+	let pattern=b"const shapeData=document.currentScript.previousElementSibling,shapeSites=JSON.parse(shapeData.textContent);shapeData.remove();"
+	if not web_publication_shape(src: pattern, shape: b"<x>1</scripX>", edit dst: shaped): return false
+	if not web_publication_equal(a: shaped.as_slice(), b: pattern): return false
+	var empty: Arena[u8]=arena_new(0)
+	if not web_publication_shape(src: pattern, shape: b"<x></script>", edit dst: empty): return false
+	return web_publication_equal(a: empty.as_slice(), b: b"const shapeSites=;")

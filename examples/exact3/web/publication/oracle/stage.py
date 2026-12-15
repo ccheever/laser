@@ -1,5 +1,5 @@
 from pathlib import Path
-import os, shutil, re
+import os, shutil, re, collections
 
 def prepare(work):
     web=Path(os.environ.get("PUBLICATION_WEB", "..")).resolve()
@@ -30,6 +30,11 @@ def prepare(work):
                 imports.setdefault(match[1],set()).update(match[2].split(', '))
             else:
                 body.append(line)
+    symbols=re.findall(r'(?m)^(?:pub )?(?:fn|const|record|sum|owner) +([A-Za-z_]\w*)', '\n'.join(body))
+    collisions=[n for n,k in collections.Counter(symbols).items() if k>1]
+    if collisions:
+        raise ValueError('duplicate publication declarations '+str(collisions))
+    print('unique publication declarations',len(symbols),flush=True)
     return '\n'.join([f'from "{file}" import '+', '.join(sorted(names)) for file,names in imports.items()]+body)+'\n'
 
 if __name__=='__main__':

@@ -93,7 +93,7 @@ def main():
     body=prepare(work)
     src.write_text(body)
     if mode=='mutation':
-        replay(body+tests()+vectors.tests(stage)+vectors.bundle_tests(stage)+Path('oracle/policy.lsrk').read_text()+vectors.entries(stage)+policy.tests(stage)+identity.tests(stage)+Path('oracle/identity_bad.lsrk').read_text())
+        replay(body+tests()+vectors.tests(stage)+vectors.bundle_tests(stage)+Path('oracle/policy.lsrk').read_text()+vectors.entries(stage)+policy.tests(stage)+identity.tests(stage)+Path('oracle/identity_bad.lsrk').read_text()+Path('oracle/needle.lsrk').read_text())
         return
     report['rustc']=run('rustc','--version').strip()
     for target in ['native64','wasm32']:
@@ -142,7 +142,7 @@ def main():
         run('rustc',skip/'compare.rs','--edition=2021','-O','-o',skip/'compare')
         run(skip/'compare',reject=True)
         stage['tag_bypass_refused']=True
-    cases=tests()+vectors.tests(stage)+vectors.bundle_tests(stage)+Path('oracle/policy.lsrk').read_text()+vectors.entries(stage)+policy.tests(stage)+identity.tests(stage)+Path('oracle/identity_bad.lsrk').read_text()
+    cases=tests()+vectors.tests(stage)+vectors.bundle_tests(stage)+Path('oracle/policy.lsrk').read_text()+vectors.entries(stage)+policy.tests(stage)+identity.tests(stage)+Path('oracle/identity_bad.lsrk').read_text()+Path('oracle/needle.lsrk').read_text()
     replay(body+cases)
     if mode=='k': return
     faults=[
