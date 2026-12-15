@@ -50,8 +50,8 @@ fn bt_compare(data: Slice[u8], start, used: u32, e: Slice[u32], text: Slice[u8],
 @export_abi
 pub fn bt_replay(data: Slice[u8]) -> u32:
 	facets fuel
-	var events: FixedArray[u32, 2560]=fixed_new()
-	var text: FixedArray[u8, 1280]=fixed_new()
+	var events: FixedArray[u32, 4816]=fixed_new()
+	var text: FixedArray[u8, 2560]=fixed_new()
 	var i: u32=0
 	var sample: u32=0
 	var report: FixedArray[u8, 4096]=fixed_new()
