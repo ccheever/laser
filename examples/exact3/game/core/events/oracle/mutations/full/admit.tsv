@@ -1,0 +1,444 @@
+file	line	class	was	became	result	seconds	source
+events/admit.lsrk	12	1	pos>=dst.len	true	refused	2	if pos>=dst.len: return GC_EVENTS_BAD
+events/admit.lsrk	12	1	>=	>	refused	2	if pos>=dst.len: return GC_EVENTS_BAD
+events/admit.lsrk	12	1	pos>=dst.len	false	refused	3	if pos>=dst.len: return GC_EVENTS_BAD
+events/admit.lsrk	14	2	+	-	refused	2	return pos+1
+events/admit.lsrk	14	3	1	2	refused	3	return pos+1
+events/admit.lsrk	14	3	1	0	refused	3	return pos+1
+events/admit.lsrk	17	3	4	3	refused	3	var pos: u32=4
+events/admit.lsrk	17	3	4	5	refused	3	var pos: u32=4
+events/admit.lsrk	18	3	0	1	refused	2	var i: u32=0
+events/admit.lsrk	19	3	0	1	refused	2	var players: u32=0
+events/admit.lsrk	20	1	<	<=	refused	3	while i<used and rows[i]==GC_EVENTS_PLAYER:
+events/admit.lsrk	20	1	and	or	refused	3	while i<used and rows[i]==GC_EVENTS_PLAYER:
+events/admit.lsrk	20	1	==	!=	refused	2	while i<used and rows[i]==GC_EVENTS_PLAYER:
+events/admit.lsrk	20	1	i<used and rows[i]==GC_EVENTS_PLAYER	false	refused	3	while i<used and rows[i]==GC_EVENTS_PLAYER:
+events/admit.lsrk	21	2	+	-	refused	3	pos=gc_events_byte(edit dst:, pos:, value: rows[i+1])
+events/admit.lsrk	21	3	1	0	refused	2	pos=gc_events_byte(edit dst:, pos:, value: rows[i+1])
+events/admit.lsrk	21	3	1	2	refused	2	pos=gc_events_byte(edit dst:, pos:, value: rows[i+1])
+events/admit.lsrk	22	3	1	2	refused	2	players+=1
+events/admit.lsrk	22	3	1	0	refused	2	players+=1
+events/admit.lsrk	23	3	5	4	refused	3	i+=5
+events/admit.lsrk	23	3	5	6	refused	2	i+=5
+events/admit.lsrk	24	1	<	<=	refused	0	for k in 1..<3:
+events/admit.lsrk	24	3	3	4	refused	2	for k in 1..<3:
+events/admit.lsrk	24	3	3	2	refused	3	for k in 1..<3:
+events/admit.lsrk	26	3	0	1	SURVIVED	3	pos=gc_events_word(edit dst:, at: pos, value: 0)
+events/admit.lsrk	27	3	0	1	refused	2	var n: u32=0
+events/admit.lsrk	28	1	and	or	refused	2	while i<used and rows[i]==k:
+events/admit.lsrk	28	1	i<used and rows[i]==k	false	refused	2	while i<used and rows[i]==k:
+events/admit.lsrk	28	1	==	!=	refused	2	while i<used and rows[i]==k:
+events/admit.lsrk	28	1	<	<=	refused	3	while i<used and rows[i]==k:
+events/admit.lsrk	29	2	+	-	refused	2	let p=rows[i+2]
+events/admit.lsrk	29	3	2	1	refused	3	let p=rows[i+2]
+events/admit.lsrk	29	3	2	3	refused	2	let p=rows[i+2]
+events/admit.lsrk	30	2	&	|	refused	3	let keep=rows[i+4]&1
+events/admit.lsrk	30	2	+	-	refused	2	let keep=rows[i+4]&1
+events/admit.lsrk	30	3	4	3	refused	2	let keep=rows[i+4]&1
+events/admit.lsrk	30	3	1	2	refused	3	let keep=rows[i+4]&1
+events/admit.lsrk	30	3	4	5	refused	2	let keep=rows[i+4]&1
+events/admit.lsrk	30	3	1	0	refused	3	let keep=rows[i+4]&1
+events/admit.lsrk	31	3	5	6	refused	2	i+=5
+events/admit.lsrk	31	3	5	4	refused	2	i+=5
+events/admit.lsrk	32	1	keep==0	false	refused	2	if keep==0: continue
+events/admit.lsrk	32	1	keep==0	true	refused	2	if keep==0: continue
+events/admit.lsrk	32	1	==	!=	refused	3	if keep==0: continue
+events/admit.lsrk	32	3	0	1	refused	2	if keep==0: continue
+events/admit.lsrk	33	2	+	-	refused	2	var size=src.read_u32_le(p)+4
+events/admit.lsrk	33	3	4	5	refused	2	var size=src.read_u32_le(p)+4
+events/admit.lsrk	33	3	4	3	refused	3	var size=src.read_u32_le(p)+4
+events/admit.lsrk	34	1	==	!=	refused	3	if k==2: size+=8
+events/admit.lsrk	34	1	k==2	true	refused	2	if k==2: size+=8
+events/admit.lsrk	34	1	k==2	false	refused	3	if k==2: size+=8
+events/admit.lsrk	34	3	2	3	refused	2	if k==2: size+=8
+events/admit.lsrk	34	3	8	7	refused	2	if k==2: size+=8
+events/admit.lsrk	34	3	2	1	refused	2	if k==2: size+=8
+events/admit.lsrk	34	3	8	9	refused	3	if k==2: size+=8
+events/admit.lsrk	36	3	1	0	refused	3	n+=1
+events/admit.lsrk	36	3	1	2	refused	2	n+=1
+events/admit.lsrk	38	3	0	1	refused	2	let _=gc_events_word(edit dst:, at: 0, value: players)
+events/admit.lsrk	45	1	!=	==	refused	2	if k!=GC_EVENTS_MESSAGE: pos=gc_events_byte(edit dst:, pos:, value: v.pl)
+events/admit.lsrk	45	1	k!=GC_EVENTS_MESSAGE	true	refused	2	if k!=GC_EVENTS_MESSAGE: pos=gc_events_byte(edit dst:, pos:, value: v.pl)
+events/admit.lsrk	45	1	k!=GC_EVENTS_MESSAGE	false	refused	2	if k!=GC_EVENTS_MESSAGE: pos=gc_events_byte(edit dst:, pos:, value: v.pl)
+events/admit.lsrk	46	1	or	and	refused	2	if k==GC_EVENTS_PRESS or k==GC_EVENTS_DOWN or k==GC_EVENTS_UP:
+events/admit.lsrk	46	1	k==GC_EVENTS_PRESS or k==GC_EVENTS_DOWN or k==GC_EVENTS_UP	true	refused	3	if k==GC_EVENTS_PRESS or k==GC_EVENTS_DOWN or k==GC_EVENTS_UP:
+events/admit.lsrk	46	1	==	!=	refused	2	if k==GC_EVENTS_PRESS or k==GC_EVENTS_DOWN or k==GC_EVENTS_UP:
+events/admit.lsrk	46	1	or	and	refused	2	if k==GC_EVENTS_PRESS or k==GC_EVENTS_DOWN or k==GC_EVENTS_UP:
+events/admit.lsrk	46	1	==	!=	refused	3	if k==GC_EVENTS_PRESS or k==GC_EVENTS_DOWN or k==GC_EVENTS_UP:
+events/admit.lsrk	46	1	==	!=	refused	2	if k==GC_EVENTS_PRESS or k==GC_EVENTS_DOWN or k==GC_EVENTS_UP:
+events/admit.lsrk	46	1	k==GC_EVENTS_PRESS or k==GC_EVENTS_DOWN or k==GC_EVENTS_UP	false	refused	3	if k==GC_EVENTS_PRESS or k==GC_EVENTS_DOWN or k==GC_EVENTS_UP:
+events/admit.lsrk	47	2	+	-	refused	3	pos=gc_events_copy(edit dst:, at: pos, src:, first: p, n: src.read_u32_le(p)+4)
+events/admit.lsrk	47	3	4	3	refused	2	pos=gc_events_copy(edit dst:, at: pos, src:, first: p, n: src.read_u32_le(p)+4)
+events/admit.lsrk	47	3	4	5	refused	2	pos=gc_events_copy(edit dst:, at: pos, src:, first: p, n: src.read_u32_le(p)+4)
+events/admit.lsrk	48	1	!=	==	refused	3	if k!=GC_EVENTS_PRESS: return pos
+events/admit.lsrk	48	1	k!=GC_EVENTS_PRESS	true	refused	2	if k!=GC_EVENTS_PRESS: return pos
+events/admit.lsrk	48	1	k!=GC_EVENTS_PRESS	false	refused	3	if k!=GC_EVENTS_PRESS: return pos
+events/admit.lsrk	49	1	v.aux==0	true	refused	2	if v.aux==0: return gc_events_tick(edit dst:, at: pos, tick:)
+events/admit.lsrk	49	1	v.aux==0	false	refused	3	if v.aux==0: return gc_events_tick(edit dst:, at: pos, tick:)
+events/admit.lsrk	49	1	==	!=	refused	3	if v.aux==0: return gc_events_tick(edit dst:, at: pos, tick:)
+events/admit.lsrk	49	3	0	1	refused	3	if v.aux==0: return gc_events_tick(edit dst:, at: pos, tick:)
+events/admit.lsrk	50	3	8	7	refused	2	return gc_events_copy(edit dst:, at: pos, src:, first: v.aux, n: 8)
+events/admit.lsrk	50	3	8	9	refused	2	return gc_events_copy(edit dst:, at: pos, src:, first: v.aux, n: 8)
+events/admit.lsrk	51	1	or	and	refused	2	if k==GC_EVENTS_PRIMARY or k==GC_EVENTS_ANCHOR:
+events/admit.lsrk	51	1	==	!=	refused	2	if k==GC_EVENTS_PRIMARY or k==GC_EVENTS_ANCHOR:
+events/admit.lsrk	51	1	k==GC_EVENTS_PRIMARY or k==GC_EVENTS_ANCHOR	false	refused	2	if k==GC_EVENTS_PRIMARY or k==GC_EVENTS_ANCHOR:
+events/admit.lsrk	51	1	==	!=	refused	3	if k==GC_EVENTS_PRIMARY or k==GC_EVENTS_ANCHOR:
+events/admit.lsrk	51	1	k==GC_EVENTS_PRIMARY or k==GC_EVENTS_ANCHOR	true	refused	2	if k==GC_EVENTS_PRIMARY or k==GC_EVENTS_ANCHOR:
+events/admit.lsrk	52	3	4	5	refused	2	pos=gc_events_copy(edit dst:, at: pos, src:, first: p, n: 4)
+events/admit.lsrk	52	3	4	3	refused	3	pos=gc_events_copy(edit dst:, at: pos, src:, first: p, n: 4)
+events/admit.lsrk	53	1	==	!=	refused	3	if k==GC_EVENTS_PRIMARY: return gc_events_byte(edit dst:, pos:, value: v.flags)
+events/admit.lsrk	53	1	k==GC_EVENTS_PRIMARY	true	refused	3	if k==GC_EVENTS_PRIMARY: return gc_events_byte(edit dst:, pos:, value: v.flags)
+events/admit.lsrk	53	1	k==GC_EVENTS_PRIMARY	false	refused	2	if k==GC_EVENTS_PRIMARY: return gc_events_byte(edit dst:, pos:, value: v.flags)
+events/admit.lsrk	54	3	8	9	refused	2	return gc_events_copy(edit dst:, at: pos, src:, first: v.aux, n: 8)
+events/admit.lsrk	54	3	8	7	refused	3	return gc_events_copy(edit dst:, at: pos, src:, first: v.aux, n: 8)
+events/admit.lsrk	55	1	k==GC_EVENTS_SAMPLE	false	refused	2	if k==GC_EVENTS_SAMPLE:
+events/admit.lsrk	55	1	==	!=	refused	2	if k==GC_EVENTS_SAMPLE:
+events/admit.lsrk	55	1	k==GC_EVENTS_SAMPLE	true	refused	3	if k==GC_EVENTS_SAMPLE:
+events/admit.lsrk	57	1	==	!=	refused	2	if k==GC_EVENTS_SLOT or k==GC_EVENTS_CONTACT:
+events/admit.lsrk	57	1	==	!=	refused	3	if k==GC_EVENTS_SLOT or k==GC_EVENTS_CONTACT:
+events/admit.lsrk	57	1	or	and	refused	3	if k==GC_EVENTS_SLOT or k==GC_EVENTS_CONTACT:
+events/admit.lsrk	57	1	k==GC_EVENTS_SLOT or k==GC_EVENTS_CONTACT	false	refused	2	if k==GC_EVENTS_SLOT or k==GC_EVENTS_CONTACT:
+events/admit.lsrk	57	1	k==GC_EVENTS_SLOT or k==GC_EVENTS_CONTACT	true	refused	3	if k==GC_EVENTS_SLOT or k==GC_EVENTS_CONTACT:
+events/admit.lsrk	58	2	+	-	refused	2	let size=gc_events_pointer_size(src:, p: p+4)
+events/admit.lsrk	58	3	4	3	refused	3	let size=gc_events_pointer_size(src:, p: p+4)
+events/admit.lsrk	58	3	4	5	refused	3	let size=gc_events_pointer_size(src:, p: p+4)
+events/admit.lsrk	59	2	+	-	refused	3	pos=gc_events_copy(edit dst:, at: pos, src:, first: p, n: size+4)
+events/admit.lsrk	59	3	4	5	refused	3	pos=gc_events_copy(edit dst:, at: pos, src:, first: p, n: size+4)
+events/admit.lsrk	59	3	4	3	refused	3	pos=gc_events_copy(edit dst:, at: pos, src:, first: p, n: size+4)
+events/admit.lsrk	60	1	==	!=	refused	3	if k==GC_EVENTS_CONTACT: return pos
+events/admit.lsrk	60	1	k==GC_EVENTS_CONTACT	true	refused	2	if k==GC_EVENTS_CONTACT: return pos
+events/admit.lsrk	60	1	k==GC_EVENTS_CONTACT	false	refused	3	if k==GC_EVENTS_CONTACT: return pos
+events/admit.lsrk	61	3	8	9	refused	3	pos=gc_events_copy(edit dst:, at: pos, src:, first: v.aux, n: 8)
+events/admit.lsrk	61	3	8	7	refused	3	pos=gc_events_copy(edit dst:, at: pos, src:, first: v.aux, n: 8)
+events/admit.lsrk	63	2	-	+	refused	3	return gc_events_copy(edit dst:, at: pos, src:, first: p, n: v.aux-p)
+events/admit.lsrk	66	3	0	1	SURVIVED	4	var pos=gc_events_word(edit dst:, at: start, value: 0)
+events/admit.lsrk	67	3	0	1	refused	2	var n: u32=0
+events/admit.lsrk	68	3	5	4	refused	2	let limit=state.used/5
+events/admit.lsrk	68	3	5	6	refused	2	let limit=state.used/5
+events/admit.lsrk	69	1	<	<=	refused	0	for j in 0..<limit:
+events/admit.lsrk	70	3	5	6	refused	3	let i=j*5
+events/admit.lsrk	70	3	5	4	refused	3	let i=j*5
+events/admit.lsrk	71	1	!=	==	refused	3	if rows[i]!=kind:
+events/admit.lsrk	71	1	rows[i]!=kind	true	refused	3	if rows[i]!=kind:
+events/admit.lsrk	71	1	rows[i]!=kind	false	refused	2	if rows[i]!=kind:
+events/admit.lsrk	72	1	or	and	refused	3	if not state.fold or kind!=GC_EVENTS_UP or rows[i]!=GC_EVENTS_ACTION or rows[i+4]!=2: continue
+events/admit.lsrk	72	1	or	and	refused	2	if not state.fold or kind!=GC_EVENTS_UP or rows[i]!=GC_EVENTS_ACTION or rows[i+4]!=2: continue
+events/admit.lsrk	72	1	!=	==	refused	2	if not state.fold or kind!=GC_EVENTS_UP or rows[i]!=GC_EVENTS_ACTION or rows[i+4]!=2: continue
+events/admit.lsrk	72	1	not	(removed)	refused	2	if not state.fold or kind!=GC_EVENTS_UP or rows[i]!=GC_EVENTS_ACTION or rows[i+4]!=2: continue
+events/admit.lsrk	72	1	!=	==	refused	3	if not state.fold or kind!=GC_EVENTS_UP or rows[i]!=GC_EVENTS_ACTION or rows[i+4]!=2: continue
+events/admit.lsrk	72	1	!=	==	refused	2	if not state.fold or kind!=GC_EVENTS_UP or rows[i]!=GC_EVENTS_ACTION or rows[i+4]!=2: continue
+events/admit.lsrk	72	1	or	and	refused	2	if not state.fold or kind!=GC_EVENTS_UP or rows[i]!=GC_EVENTS_ACTION or rows[i+4]!=2: continue
+events/admit.lsrk	72	1	not state.fold or kind!=GC_EVENTS_UP or rows[i]!=GC_EVENTS_ACTION or rows[i+4]!=2	false	refused	2	if not state.fold or kind!=GC_EVENTS_UP or rows[i]!=GC_EVENTS_ACTION or rows[i+4]!=2: continue
+events/admit.lsrk	72	1	not state.fold or kind!=GC_EVENTS_UP or rows[i]!=GC_EVENTS_ACTION or rows[i+4]!=2	true	refused	2	if not state.fold or kind!=GC_EVENTS_UP or rows[i]!=GC_EVENTS_ACTION or rows[i+4]!=2: continue
+events/admit.lsrk	72	2	+	-	refused	3	if not state.fold or kind!=GC_EVENTS_UP or rows[i]!=GC_EVENTS_ACTION or rows[i+4]!=2: continue
+events/admit.lsrk	72	3	4	3	refused	2	if not state.fold or kind!=GC_EVENTS_UP or rows[i]!=GC_EVENTS_ACTION or rows[i+4]!=2: continue
+events/admit.lsrk	72	3	4	5	refused	2	if not state.fold or kind!=GC_EVENTS_UP or rows[i]!=GC_EVENTS_ACTION or rows[i+4]!=2: continue
+events/admit.lsrk	72	3	2	3	refused	2	if not state.fold or kind!=GC_EVENTS_UP or rows[i]!=GC_EVENTS_ACTION or rows[i+4]!=2: continue
+events/admit.lsrk	72	3	2	1	refused	2	if not state.fold or kind!=GC_EVENTS_UP or rows[i]!=GC_EVENTS_ACTION or rows[i+4]!=2: continue
+events/admit.lsrk	76	3	1	2	refused	2	n+=1
+events/admit.lsrk	76	3	1	0	refused	2	n+=1
+events/admit.lsrk	82	1	<	<=	refused	0	for k in 3..<12:
+events/admit.lsrk	82	3	12	13	refused	2	for k in 3..<12:
+events/admit.lsrk	82	3	12	11	refused	2	for k in 3..<12:
+events/admit.lsrk	84	1	k==5	true	refused	2	if k==5: kind=GC_EVENTS_ANCHOR
+events/admit.lsrk	84	1	==	!=	refused	2	if k==5: kind=GC_EVENTS_ANCHOR
+events/admit.lsrk	84	1	k==5	false	refused	2	if k==5: kind=GC_EVENTS_ANCHOR
+events/admit.lsrk	84	3	5	4	refused	3	if k==5: kind=GC_EVENTS_ANCHOR
+events/admit.lsrk	84	3	5	6	refused	2	if k==5: kind=GC_EVENTS_ANCHOR
+events/admit.lsrk	85	1	k==6	false	refused	3	if k==6: kind=GC_EVENTS_SLOT
+events/admit.lsrk	85	1	==	!=	refused	3	if k==6: kind=GC_EVENTS_SLOT
+events/admit.lsrk	85	1	k==6	true	refused	3	if k==6: kind=GC_EVENTS_SLOT
+events/admit.lsrk	85	3	6	5	refused	2	if k==6: kind=GC_EVENTS_SLOT
+events/admit.lsrk	85	3	6	7	refused	2	if k==6: kind=GC_EVENTS_SLOT
+events/admit.lsrk	88	2	-	+	refused	3	return gc_events_copy(edit dst:, at: pos, src:, first: tail, n: src.len-tail)
+events/admit.lsrk	97	2	+	-	refused	2	let tag=src.read_u32_le(at+9)
+events/admit.lsrk	97	3	9	10	refused	2	let tag=src.read_u32_le(at+9)
+events/admit.lsrk	97	3	9	8	refused	2	let tag=src.read_u32_le(at+9)
+events/admit.lsrk	98	2	+	-	refused	3	let p=at+13
+events/admit.lsrk	98	3	13	14	refused	2	let p=at+13
+events/admit.lsrk	98	3	13	12	refused	2	let p=at+13
+events/admit.lsrk	99	2	+	-	refused	2	var key=GcEventsStream(pl: as_u32(src[at+8]), name: GC_EVENTS_BAD, kind: 0, view: 0)
+events/admit.lsrk	99	3	8	9	refused	2	var key=GcEventsStream(pl: as_u32(src[at+8]), name: GC_EVENTS_BAD, kind: 0, view: 0)
+events/admit.lsrk	99	3	0	1	refused	3	var key=GcEventsStream(pl: as_u32(src[at+8]), name: GC_EVENTS_BAD, kind: 0, view: 0)
+events/admit.lsrk	99	3	0	1	SURVIVED	3	var key=GcEventsStream(pl: as_u32(src[at+8]), name: GC_EVENTS_BAD, kind: 0, view: 0)
+events/admit.lsrk	99	3	8	7	refused	3	var key=GcEventsStream(pl: as_u32(src[at+8]), name: GC_EVENTS_BAD, kind: 0, view: 0)
+events/admit.lsrk	100	1	tag<=2	true	refused	3	if tag<=2:
+events/admit.lsrk	100	1	tag<=2	false	refused	2	if tag<=2:
+events/admit.lsrk	100	1	<=	<	refused	3	if tag<=2:
+events/admit.lsrk	100	3	2	1	refused	3	if tag<=2:
+events/admit.lsrk	100	3	2	3	refused	3	if tag<=2:
+events/admit.lsrk	101	1	src.read_u32_le(p)!=0	true	SURVIVED	3	if src.read_u32_le(p)!=0: key.name=p
+events/admit.lsrk	101	1	!=	==	refused	2	if src.read_u32_le(p)!=0: key.name=p
+events/admit.lsrk	101	1	src.read_u32_le(p)!=0	false	refused	2	if src.read_u32_le(p)!=0: key.name=p
+events/admit.lsrk	101	3	0	1	refused	2	if src.read_u32_le(p)!=0: key.name=p
+events/admit.lsrk	102	1	==	!=	refused	3	if tag==2: key.kind=1
+events/admit.lsrk	102	1	tag==2	false	refused	3	if tag==2: key.kind=1
+events/admit.lsrk	102	1	tag==2	true	refused	3	if tag==2: key.kind=1
+events/admit.lsrk	102	3	1	2	SURVIVED	3	if tag==2: key.kind=1
+events/admit.lsrk	102	3	2	1	refused	4	if tag==2: key.kind=1
+events/admit.lsrk	102	3	1	0	refused	3	if tag==2: key.kind=1
+events/admit.lsrk	102	3	2	3	refused	3	if tag==2: key.kind=1
+events/admit.lsrk	104	1	==	!=	refused	3	if tag==3:
+events/admit.lsrk	104	1	tag==3	false	refused	2	if tag==3:
+events/admit.lsrk	104	1	tag==3	true	refused	2	if tag==3:
+events/admit.lsrk	104	3	3	4	refused	3	if tag==3:
+events/admit.lsrk	104	3	3	2	refused	3	if tag==3:
+events/admit.lsrk	105	3	2	3	SURVIVED	3	key.kind=2
+events/admit.lsrk	105	3	2	1	SURVIVED	3	key.kind=2
+events/admit.lsrk	106	2	+	-	refused	3	key.view=src.read_u32_le(p+16)
+events/admit.lsrk	106	3	16	15	refused	3	key.view=src.read_u32_le(p+16)
+events/admit.lsrk	106	3	16	17	refused	3	key.view=src.read_u32_le(p+16)
+events/admit.lsrk	108	1	==	!=	refused	2	if tag==7:
+events/admit.lsrk	108	1	tag==7	false	refused	3	if tag==7:
+events/admit.lsrk	108	1	tag==7	true	refused	3	if tag==7:
+events/admit.lsrk	108	3	7	6	refused	3	if tag==7:
+events/admit.lsrk	108	3	7	8	refused	3	if tag==7:
+events/admit.lsrk	109	2	+	-	refused	3	key.kind=6+src.read_u32_le(p)
+events/admit.lsrk	109	3	6	7	SURVIVED	3	key.kind=6+src.read_u32_le(p)
+events/admit.lsrk	109	3	6	5	SURVIVED	3	key.kind=6+src.read_u32_le(p)
+events/admit.lsrk	110	2	+	-	refused	3	key.view=src.read_u32_le(p+20)
+events/admit.lsrk	110	3	20	19	refused	2	key.view=src.read_u32_le(p+20)
+events/admit.lsrk	110	3	20	21	refused	3	key.view=src.read_u32_le(p+20)
+events/admit.lsrk	112	3	0	1	SURVIVED	3	key.pl=0
+events/admit.lsrk	114	1	==	!=	SURVIVED	3	if tag==5: key.kind=3
+events/admit.lsrk	114	1	tag==5	true	SURVIVED	3	if tag==5: key.kind=3
+events/admit.lsrk	114	1	tag==5	false	SURVIVED	3	if tag==5: key.kind=3
+events/admit.lsrk	114	3	5	4	SURVIVED	4	if tag==5: key.kind=3
+events/admit.lsrk	114	3	5	6	SURVIVED	3	if tag==5: key.kind=3
+events/admit.lsrk	114	3	3	2	SURVIVED	3	if tag==5: key.kind=3
+events/admit.lsrk	114	3	3	4	SURVIVED	3	if tag==5: key.kind=3
+events/admit.lsrk	115	1	==	!=	refused	3	if tag==6: key.kind=5
+events/admit.lsrk	115	1	tag==6	true	SURVIVED	3	if tag==6: key.kind=5
+events/admit.lsrk	115	1	tag==6	false	refused	3	if tag==6: key.kind=5
+events/admit.lsrk	115	3	5	6	refused	3	if tag==6: key.kind=5
+events/admit.lsrk	115	3	6	5	refused	3	if tag==6: key.kind=5
+events/admit.lsrk	115	3	5	4	refused	3	if tag==6: key.kind=5
+events/admit.lsrk	115	3	6	7	refused	3	if tag==6: key.kind=5
+events/admit.lsrk	121	1	<	<=	SURVIVED	3	if a.pl!=b.pl: return a.pl<b.pl
+events/admit.lsrk	121	1	!=	==	refused	3	if a.pl!=b.pl: return a.pl<b.pl
+events/admit.lsrk	121	1	a.pl!=b.pl	false	refused	2	if a.pl!=b.pl: return a.pl<b.pl
+events/admit.lsrk	121	1	a.pl!=b.pl	true	refused	2	if a.pl!=b.pl: return a.pl<b.pl
+events/admit.lsrk	122	1	a.name!=b.name	true	refused	2	if a.name!=b.name:
+events/admit.lsrk	122	1	!=	==	refused	2	if a.name!=b.name:
+events/admit.lsrk	122	1	a.name!=b.name	false	refused	2	if a.name!=b.name:
+events/admit.lsrk	123	1	a.name==GC_EVENTS_BAD	true	refused	2	if a.name==GC_EVENTS_BAD: return true
+events/admit.lsrk	123	1	==	!=	refused	2	if a.name==GC_EVENTS_BAD: return true
+events/admit.lsrk	123	1	true	false	refused	3	if a.name==GC_EVENTS_BAD: return true
+events/admit.lsrk	123	1	a.name==GC_EVENTS_BAD	false	refused	2	if a.name==GC_EVENTS_BAD: return true
+events/admit.lsrk	124	1	b.name==GC_EVENTS_BAD	true	refused	2	if b.name==GC_EVENTS_BAD: return false
+events/admit.lsrk	124	1	==	!=	refused	2	if b.name==GC_EVENTS_BAD: return false
+events/admit.lsrk	124	1	false	true	refused	2	if b.name==GC_EVENTS_BAD: return false
+events/admit.lsrk	124	1	b.name==GC_EVENTS_BAD	false	refused	3	if b.name==GC_EVENTS_BAD: return false
+events/admit.lsrk	126	1	cmp!=1	true	refused	3	if cmp!=1: return cmp==0
+events/admit.lsrk	126	1	cmp!=1	false	refused	2	if cmp!=1: return cmp==0
+events/admit.lsrk	126	1	!=	==	refused	2	if cmp!=1: return cmp==0
+events/admit.lsrk	126	1	==	!=	refused	2	if cmp!=1: return cmp==0
+events/admit.lsrk	126	3	1	0	refused	3	if cmp!=1: return cmp==0
+events/admit.lsrk	126	3	0	1	refused	2	if cmp!=1: return cmp==0
+events/admit.lsrk	126	3	1	2	refused	3	if cmp!=1: return cmp==0
+events/admit.lsrk	127	1	a.kind!=b.kind	false	refused	3	if a.kind!=b.kind: return a.kind<b.kind
+events/admit.lsrk	127	1	a.kind!=b.kind	true	refused	3	if a.kind!=b.kind: return a.kind<b.kind
+events/admit.lsrk	127	1	<	<=	SURVIVED	3	if a.kind!=b.kind: return a.kind<b.kind
+events/admit.lsrk	127	1	!=	==	refused	3	if a.kind!=b.kind: return a.kind<b.kind
+events/admit.lsrk	128	1	<	<=	refused	2	return a.view<b.view
+events/admit.lsrk	132	1	state.fault==12	false	refused	2	if state.fault==12:
+events/admit.lsrk	132	1	==	!=	refused	2	if state.fault==12:
+events/admit.lsrk	132	1	state.fault==12	true	refused	3	if state.fault==12:
+events/admit.lsrk	132	3	12	11	refused	3	if state.fault==12:
+events/admit.lsrk	132	3	12	13	refused	2	if state.fault==12:
+events/admit.lsrk	133	3	2	3	refused	2	let pairs=n/2
+events/admit.lsrk	133	3	2	1	refused	3	let pairs=n/2
+events/admit.lsrk	134	1	<	<=	refused	0	for i in 0..<pairs:
+events/admit.lsrk	136	2	-	+	refused	3	order[i]=order[n-i-1]
+events/admit.lsrk	136	2	-	+	refused	2	order[i]=order[n-i-1]
+events/admit.lsrk	136	3	1	2	refused	2	order[i]=order[n-i-1]
+events/admit.lsrk	136	3	1	0	refused	2	order[i]=order[n-i-1]
+events/admit.lsrk	137	2	-	+	refused	2	order[n-i-1]=tmp
+events/admit.lsrk	137	2	-	+	refused	2	order[n-i-1]=tmp
+events/admit.lsrk	137	3	1	2	refused	3	order[n-i-1]=tmp
+events/admit.lsrk	137	3	1	0	refused	2	order[n-i-1]=tmp
+events/admit.lsrk	138	1	not state.fold or state.fault==10	false	refused	3	if not state.fold or state.fault==10: return true
+events/admit.lsrk	138	1	true	false	refused	2	if not state.fold or state.fault==10: return true
+events/admit.lsrk	138	1	or	and	refused	2	if not state.fold or state.fault==10: return true
+events/admit.lsrk	138	1	not state.fold or state.fault==10	true	refused	3	if not state.fold or state.fault==10: return true
+events/admit.lsrk	138	1	==	!=	refused	2	if not state.fold or state.fault==10: return true
+events/admit.lsrk	138	1	not	(removed)	refused	2	if not state.fold or state.fault==10: return true
+events/admit.lsrk	138	3	10	9	refused	2	if not state.fold or state.fault==10: return true
+events/admit.lsrk	138	3	10	11	refused	2	if not state.fold or state.fault==10: return true
+events/admit.lsrk	139	1	n>order.len/2	true	refused	3	if n>order.len/2: return false
+events/admit.lsrk	139	1	>	>=	refused	3	if n>order.len/2: return false
+events/admit.lsrk	139	1	false	true	refused	2	if n>order.len/2: return false
+events/admit.lsrk	139	1	n>order.len/2	false	refused	2	if n>order.len/2: return false
+events/admit.lsrk	139	3	2	1	refused	2	if n>order.len/2: return false
+events/admit.lsrk	139	3	2	3	refused	2	if n>order.len/2: return false
+events/admit.lsrk	140	3	1	2	refused	2	var width: u32=1
+events/admit.lsrk	140	3	1	0	timeout	600	var width: u32=1
+events/admit.lsrk	141	1	width<n	false	refused	2	while width<n:
+events/admit.lsrk	141	1	<	<=	SURVIVED	3	while width<n:
+events/admit.lsrk	142	3	0	1	refused	2	var low: u32=0
+events/admit.lsrk	143	1	low<n	false	refused	3	while low<n:
+events/admit.lsrk	143	1	<	<=	timeout	600	while low<n:
+events/admit.lsrk	144	2	+	-	refused	3	var mid=low+width
+events/admit.lsrk	145	1	>	>=	SURVIVED	3	if mid>n: mid=n
+events/admit.lsrk	145	1	mid>n	true	refused	2	if mid>n: mid=n
+events/admit.lsrk	145	1	mid>n	false	SURVIVED	3	if mid>n: mid=n
+events/admit.lsrk	146	2	+	-	timeout	600	var high=mid+width
+events/admit.lsrk	147	1	>	>=	SURVIVED	3	if high>n: high=n
+events/admit.lsrk	147	1	high>n	true	refused	2	if high>n: high=n
+events/admit.lsrk	147	1	high>n	false	refused	3	if high>n: high=n
+events/admit.lsrk	151	1	<	<=	refused	2	while w<high:
+events/admit.lsrk	151	1	w<high	false	refused	3	while w<high:
+events/admit.lsrk	152	1	and	or	refused	3	if a<mid and b<high: state.visits+=1
+events/admit.lsrk	152	1	<	<=	refused	3	if a<mid and b<high: state.visits+=1
+events/admit.lsrk	152	1	a<mid and b<high	true	refused	3	if a<mid and b<high: state.visits+=1
+events/admit.lsrk	152	1	a<mid and b<high	false	refused	3	if a<mid and b<high: state.visits+=1
+events/admit.lsrk	152	1	<	<=	refused	3	if a<mid and b<high: state.visits+=1
+events/admit.lsrk	152	3	1	2	refused	3	if a<mid and b<high: state.visits+=1
+events/admit.lsrk	152	3	1	0	refused	3	if a<mid and b<high: state.visits+=1
+events/admit.lsrk	153	1	a==mid or (b<high and gc_events_less(src:, left: order[b], right: order[a]))	false	refused	3	if a==mid or (b<high and gc_events_less(src:, left: order[b], right: order[a])):
+events/admit.lsrk	153	1	a==mid or (b<high and gc_events_less(src:, left: order[b], right: order[a]))	true	refused	3	if a==mid or (b<high and gc_events_less(src:, left: order[b], right: order[a])):
+events/admit.lsrk	153	1	and	or	refused	3	if a==mid or (b<high and gc_events_less(src:, left: order[b], right: order[a])):
+events/admit.lsrk	153	1	<	<=	refused	2	if a==mid or (b<high and gc_events_less(src:, left: order[b], right: order[a])):
+events/admit.lsrk	153	1	==	!=	refused	2	if a==mid or (b<high and gc_events_less(src:, left: order[b], right: order[a])):
+events/admit.lsrk	153	1	or	and	refused	3	if a==mid or (b<high and gc_events_less(src:, left: order[b], right: order[a])):
+events/admit.lsrk	154	2	+	-	refused	3	order[n+w]=order[b]
+events/admit.lsrk	155	3	1	2	refused	2	b+=1
+events/admit.lsrk	155	3	1	0	refused	3	b+=1
+events/admit.lsrk	157	2	+	-	refused	2	order[n+w]=order[a]
+events/admit.lsrk	158	3	1	2	refused	2	a+=1
+events/admit.lsrk	158	3	1	0	refused	2	a+=1
+events/admit.lsrk	159	3	1	0	refused	2	w+=1
+events/admit.lsrk	159	3	1	2	refused	3	w+=1
+events/admit.lsrk	161	1	<	<=	refused	0	for i in 0..<n: order[i]=order[n+i]
+events/admit.lsrk	161	2	+	-	refused	2	for i in 0..<n: order[i]=order[n+i]
+events/admit.lsrk	162	3	2	1	timeout	600	width=width*2
+events/admit.lsrk	162	3	2	3	refused	3	width=width*2
+events/admit.lsrk	163	1	true	false	refused	3	return true
+events/admit.lsrk	166	2	+	-	refused	3	let pl=as_u32(src[at+8])
+events/admit.lsrk	166	3	8	9	refused	3	let pl=as_u32(src[at+8])
+events/admit.lsrk	166	3	8	7	refused	2	let pl=as_u32(src[at+8])
+events/admit.lsrk	167	2	+	-	refused	3	let tag=src.read_u32_le(at+9)
+events/admit.lsrk	167	3	9	8	refused	3	let tag=src.read_u32_le(at+9)
+events/admit.lsrk	167	3	9	10	refused	2	let tag=src.read_u32_le(at+9)
+events/admit.lsrk	168	2	+	-	refused	3	let p=at+13
+events/admit.lsrk	168	3	13	14	refused	2	let p=at+13
+events/admit.lsrk	168	3	13	12	refused	3	let p=at+13
+events/admit.lsrk	169	3	1	0	refused	3	state.visits+=1
+events/admit.lsrk	169	3	1	2	refused	3	state.visits+=1
+events/admit.lsrk	170	1	tag<=2	true	refused	3	if tag<=2: return gc_events_apply_action(src:, edit rows:, edit state:, tag:, pl:, p:)
+events/admit.lsrk	170	1	tag<=2	false	refused	2	if tag<=2: return gc_events_apply_action(src:, edit rows:, edit state:, tag:, pl:, p:)
+events/admit.lsrk	170	1	<=	<	refused	3	if tag<=2: return gc_events_apply_action(src:, edit rows:, edit state:, tag:, pl:, p:)
+events/admit.lsrk	170	3	2	3	refused	3	if tag<=2: return gc_events_apply_action(src:, edit rows:, edit state:, tag:, pl:, p:)
+events/admit.lsrk	170	3	2	1	refused	2	if tag<=2: return gc_events_apply_action(src:, edit rows:, edit state:, tag:, pl:, p:)
+events/admit.lsrk	171	1	==	!=	refused	2	if tag==3 or tag==7: return gc_events_apply_pointer(src:, edit rows:, edit state:, pl:, p:, slot: tag==7)
+events/admit.lsrk	171	1	or	and	refused	3	if tag==3 or tag==7: return gc_events_apply_pointer(src:, edit rows:, edit state:, pl:, p:, slot: tag==7)
+events/admit.lsrk	171	1	tag==3 or tag==7	true	refused	3	if tag==3 or tag==7: return gc_events_apply_pointer(src:, edit rows:, edit state:, pl:, p:, slot: tag==7)
+events/admit.lsrk	171	1	tag==3 or tag==7	false	refused	3	if tag==3 or tag==7: return gc_events_apply_pointer(src:, edit rows:, edit state:, pl:, p:, slot: tag==7)
+events/admit.lsrk	171	1	==	!=	refused	2	if tag==3 or tag==7: return gc_events_apply_pointer(src:, edit rows:, edit state:, pl:, p:, slot: tag==7)
+events/admit.lsrk	171	1	==	!=	refused	2	if tag==3 or tag==7: return gc_events_apply_pointer(src:, edit rows:, edit state:, pl:, p:, slot: tag==7)
+events/admit.lsrk	171	3	3	2	refused	2	if tag==3 or tag==7: return gc_events_apply_pointer(src:, edit rows:, edit state:, pl:, p:, slot: tag==7)
+events/admit.lsrk	171	3	7	6	refused	2	if tag==3 or tag==7: return gc_events_apply_pointer(src:, edit rows:, edit state:, pl:, p:, slot: tag==7)
+events/admit.lsrk	171	3	3	4	refused	3	if tag==3 or tag==7: return gc_events_apply_pointer(src:, edit rows:, edit state:, pl:, p:, slot: tag==7)
+events/admit.lsrk	171	3	7	8	refused	3	if tag==3 or tag==7: return gc_events_apply_pointer(src:, edit rows:, edit state:, pl:, p:, slot: tag==7)
+events/admit.lsrk	171	3	7	8	refused	3	if tag==3 or tag==7: return gc_events_apply_pointer(src:, edit rows:, edit state:, pl:, p:, slot: tag==7)
+events/admit.lsrk	171	3	7	6	refused	3	if tag==3 or tag==7: return gc_events_apply_pointer(src:, edit rows:, edit state:, pl:, p:, slot: tag==7)
+events/admit.lsrk	172	1	==	!=	refused	2	if tag==4: state.args+=1
+events/admit.lsrk	172	1	tag==4	true	refused	3	if tag==4: state.args+=1
+events/admit.lsrk	172	1	tag==4	false	refused	3	if tag==4: state.args+=1
+events/admit.lsrk	172	3	1	2	refused	2	if tag==4: state.args+=1
+events/admit.lsrk	172	3	4	5	refused	2	if tag==4: state.args+=1
+events/admit.lsrk	172	3	1	0	refused	2	if tag==4: state.args+=1
+events/admit.lsrk	172	3	4	3	refused	3	if tag==4: state.args+=1
+events/admit.lsrk	173	1	tag==5	false	refused	3	if tag==5:
+events/admit.lsrk	173	1	==	!=	refused	2	if tag==5:
+events/admit.lsrk	173	1	tag==5	true	refused	3	if tag==5:
+events/admit.lsrk	173	3	5	4	refused	2	if tag==5:
+events/admit.lsrk	173	3	5	6	refused	3	if tag==5:
+events/admit.lsrk	175	2	+	-	refused	3	let payload=p+4+src.read_u32_le(p)
+events/admit.lsrk	175	2	+	-	refused	2	let payload=p+4+src.read_u32_le(p)
+events/admit.lsrk	175	3	4	5	refused	3	let payload=p+4+src.read_u32_le(p)
+events/admit.lsrk	175	3	4	3	refused	2	let payload=p+4+src.read_u32_le(p)
+events/admit.lsrk	176	2	+	-	refused	2	msg.aux=payload+4+src.read_u32_le(payload)
+events/admit.lsrk	176	2	+	-	refused	2	msg.aux=payload+4+src.read_u32_le(payload)
+events/admit.lsrk	176	3	4	5	refused	2	msg.aux=payload+4+src.read_u32_le(payload)
+events/admit.lsrk	176	3	4	3	refused	2	msg.aux=payload+4+src.read_u32_le(payload)
+events/admit.lsrk	178	1	true	false	refused	2	return true
+events/admit.lsrk	183	1	status==0	false	refused	2	if status==0:
+events/admit.lsrk	183	1	==	!=	refused	2	if status==0:
+events/admit.lsrk	183	1	status==0	true	refused	3	if status==0:
+events/admit.lsrk	183	3	0	1	refused	2	if status==0:
+events/admit.lsrk	184	3	9	8	refused	2	status=9
+events/admit.lsrk	184	3	9	10	refused	2	status=9
+events/admit.lsrk	186	3	0	1	refused	3	return GcEventsAdmission(status:, at:, length: 0, arguments: 0, visits: state.visits)
+events/admit.lsrk	186	3	0	1	refused	2	return GcEventsAdmission(status:, at:, length: 0, arguments: 0, visits: state.visits)
+events/admit.lsrk	192	3	0	1	refused	2	var state=GcInput(used: 0, visits: cleared, tick:, fold:, fault:, args: 0)
+events/admit.lsrk	192	3	0	1	refused	2	var state=GcInput(used: 0, visits: cleared, tick:, fold:, fault:, args: 0)
+events/admit.lsrk	194	1	not gc_events_held(src:, edit r:, edit rows:, edit state:)	true	refused	2	if not gc_events_held(src:, edit r:, edit rows:, edit state:): return gc_events_refuse(r:, state:)
+events/admit.lsrk	194	1	not	(removed)	refused	2	if not gc_events_held(src:, edit r:, edit rows:, edit state:): return gc_events_refuse(r:, state:)
+events/admit.lsrk	194	1	not gc_events_held(src:, edit r:, edit rows:, edit state:)	false	refused	2	if not gc_events_held(src:, edit r:, edit rows:, edit state:): return gc_events_refuse(r:, state:)
+events/admit.lsrk	195	1	not	(removed)	refused	2	if not gc_events_presses(src:, edit r:, edit rows:, edit state:): return gc_events_refuse(r:, state:)
+events/admit.lsrk	195	1	not gc_events_presses(src:, edit r:, edit rows:, edit state:)	true	refused	2	if not gc_events_presses(src:, edit r:, edit rows:, edit state:): return gc_events_refuse(r:, state:)
+events/admit.lsrk	195	1	not gc_events_presses(src:, edit r:, edit rows:, edit state:)	false	refused	2	if not gc_events_presses(src:, edit r:, edit rows:, edit state:): return gc_events_refuse(r:, state:)
+events/admit.lsrk	196	1	not	(removed)	refused	3	if not gc_events_active(src:, edit r:, edit rows:, edit state:): return gc_events_refuse(r:, state:)
+events/admit.lsrk	196	1	not gc_events_active(src:, edit r:, edit rows:, edit state:)	true	refused	3	if not gc_events_active(src:, edit r:, edit rows:, edit state:): return gc_events_refuse(r:, state:)
+events/admit.lsrk	196	1	not gc_events_active(src:, edit r:, edit rows:, edit state:)	false	refused	2	if not gc_events_active(src:, edit r:, edit rows:, edit state:): return gc_events_refuse(r:, state:)
+events/admit.lsrk	198	3	0	1	refused	3	var due: u32=0
+events/admit.lsrk	200	1	<	<=	refused	0	for i in 0..<n:
+events/admit.lsrk	202	1	not	(removed)	refused	2	if not gc_events_event(src:, edit r:, slots: true): return gc_events_refuse(r:, state:)
+events/admit.lsrk	202	1	not gc_events_event(src:, edit r:, slots: true)	false	refused	3	if not gc_events_event(src:, edit r:, slots: true): return gc_events_refuse(r:, state:)
+events/admit.lsrk	202	1	not gc_events_event(src:, edit r:, slots: true)	true	refused	3	if not gc_events_event(src:, edit r:, slots: true): return gc_events_refuse(r:, state:)
+events/admit.lsrk	202	1	true	false	refused	3	if not gc_events_event(src:, edit r:, slots: true): return gc_events_refuse(r:, state:)
+events/admit.lsrk	203	1	i==due and src.read_u64_le(at)<=tick	true	refused	2	if i==due and src.read_u64_le(at)<=tick:
+events/admit.lsrk	203	1	i==due and src.read_u64_le(at)<=tick	false	refused	3	if i==due and src.read_u64_le(at)<=tick:
+events/admit.lsrk	203	1	and	or	refused	2	if i==due and src.read_u64_le(at)<=tick:
+events/admit.lsrk	203	1	<=	<	refused	2	if i==due and src.read_u64_le(at)<=tick:
+events/admit.lsrk	203	1	==	!=	refused	3	if i==due and src.read_u64_le(at)<=tick:
+events/admit.lsrk	204	1	due>=order.len	true	refused	2	if due>=order.len: return gc_events_refuse(r:, state:)
+events/admit.lsrk	204	1	>=	>	refused	3	if due>=order.len: return gc_events_refuse(r:, state:)
+events/admit.lsrk	204	1	due>=order.len	false	refused	2	if due>=order.len: return gc_events_refuse(r:, state:)
+events/admit.lsrk	206	3	1	2	refused	2	due+=1
+events/admit.lsrk	206	3	1	0	refused	2	due+=1
+events/admit.lsrk	208	1	r.error!=0 or r.pos!=src.len	false	refused	3	if r.error!=0 or r.pos!=src.len:
+events/admit.lsrk	208	1	!=	==	refused	3	if r.error!=0 or r.pos!=src.len:
+events/admit.lsrk	208	1	r.error!=0 or r.pos!=src.len	true	refused	2	if r.error!=0 or r.pos!=src.len:
+events/admit.lsrk	208	1	!=	==	refused	2	if r.error!=0 or r.pos!=src.len:
+events/admit.lsrk	208	1	or	and	refused	2	if r.error!=0 or r.pos!=src.len:
+events/admit.lsrk	208	3	0	1	refused	3	if r.error!=0 or r.pos!=src.len:
+events/admit.lsrk	209	3	8	9	refused	3	let _=gc_events_fail(edit r:, code: 8, at: tail)
+events/admit.lsrk	209	3	8	7	refused	3	let _=gc_events_fail(edit r:, code: 8, at: tail)
+events/admit.lsrk	211	1	due>0	true	refused	3	if due>0: state.visits+=as_u64(n)
+events/admit.lsrk	211	1	due>0	false	refused	3	if due>0: state.visits+=as_u64(n)
+events/admit.lsrk	211	1	>	>=	refused	3	if due>0: state.visits+=as_u64(n)
+events/admit.lsrk	211	3	0	1	refused	3	if due>0: state.visits+=as_u64(n)
+events/admit.lsrk	212	1	==	!=	refused	3	if fold and fault==6: state.visits+=as_u64(due)*%as_u64(n)
+events/admit.lsrk	212	1	and	or	refused	3	if fold and fault==6: state.visits+=as_u64(due)*%as_u64(n)
+events/admit.lsrk	212	1	fold and fault==6	false	refused	3	if fold and fault==6: state.visits+=as_u64(due)*%as_u64(n)
+events/admit.lsrk	212	1	fold and fault==6	true	refused	4	if fold and fault==6: state.visits+=as_u64(due)*%as_u64(n)
+events/admit.lsrk	212	3	6	5	refused	3	if fold and fault==6: state.visits+=as_u64(due)*%as_u64(n)
+events/admit.lsrk	212	3	6	7	refused	3	if fold and fault==6: state.visits+=as_u64(due)*%as_u64(n)
+events/admit.lsrk	213	1	not	(removed)	refused	2	if not gc_events_order(src:, edit order:, n: due, edit state:): return gc_events_refuse(r:, state:)
+events/admit.lsrk	213	1	not gc_events_order(src:, edit order:, n: due, edit state:)	false	refused	2	if not gc_events_order(src:, edit order:, n: due, edit state:): return gc_events_refuse(r:, state:)
+events/admit.lsrk	213	1	not gc_events_order(src:, edit order:, n: due, edit state:)	true	refused	3	if not gc_events_order(src:, edit order:, n: due, edit state:): return gc_events_refuse(r:, state:)
+events/admit.lsrk	215	1	<	<=	refused	0	for i in 0..<count:
+events/admit.lsrk	216	1	not gc_events_apply(src:, at: order[i], edit rows:, edit state:)	true	refused	3	if not gc_events_apply(src:, at: order[i], edit rows:, edit state:): return gc_events_refuse(r:, state:)
+events/admit.lsrk	216	1	not	(removed)	refused	3	if not gc_events_apply(src:, at: order[i], edit rows:, edit state:): return gc_events_refuse(r:, state:)
+events/admit.lsrk	216	1	not gc_events_apply(src:, at: order[i], edit rows:, edit state:)	false	refused	2	if not gc_events_apply(src:, at: order[i], edit rows:, edit state:): return gc_events_refuse(r:, state:)
+events/admit.lsrk	217	1	>	>=	SURVIVED	3	if state.args>queued: state.args=queued
+events/admit.lsrk	217	1	state.args>queued	false	refused	3	if state.args>queued: state.args=queued
+events/admit.lsrk	217	1	state.args>queued	true	refused	2	if state.args>queued: state.args=queued
+events/admit.lsrk	218	1	>	>=	refused	3	if state.args>0:
+events/admit.lsrk	218	1	state.args>0	true	refused	3	if state.args>0:
+events/admit.lsrk	218	1	state.args>0	false	refused	3	if state.args>0:
+events/admit.lsrk	218	3	0	1	refused	3	if state.args>0:
+events/admit.lsrk	219	1	==	!=	refused	3	if fault==15:
+events/admit.lsrk	219	1	fault==15	true	refused	3	if fault==15:
+events/admit.lsrk	219	1	fault==15	false	refused	3	if fault==15:
+events/admit.lsrk	219	3	15	14	refused	3	if fault==15:
+events/admit.lsrk	219	3	15	16	refused	3	if fault==15:
+events/admit.lsrk	221	1	<	<=	refused	0	for i in 0..<taken: state.visits+=as_u64(queued-i)
+events/admit.lsrk	221	2	-	+	refused	3	for i in 0..<taken: state.visits+=as_u64(queued-i)
+events/admit.lsrk	224	2	-	+	refused	2	let size=gc_events_emit(src:, edit rows:, state:, future: n-due, tail:, edit dst:)
+events/admit.lsrk	225	1	==	!=	refused	2	if size==GC_EVENTS_BAD: return gc_events_refuse(r:, state:)
+events/admit.lsrk	225	1	size==GC_EVENTS_BAD	true	refused	2	if size==GC_EVENTS_BAD: return gc_events_refuse(r:, state:)
+events/admit.lsrk	225	1	size==GC_EVENTS_BAD	false	refused	2	if size==GC_EVENTS_BAD: return gc_events_refuse(r:, state:)
+events/admit.lsrk	226	3	0	1	refused	3	return GcEventsAdmission(status: 0, at: r.pos, length: size, arguments: state.args, visits: state.visits)

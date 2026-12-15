@@ -1,0 +1,105 @@
+// Each guard of the player queries on both sides.
+pub fn test_gc_events_player_consume_bounds() -> bool:
+	var dst: FixedArray[u8, 40]=fixed_new()
+	let edge=b"\x01\x00\x00\x00P\x01\x00\x00\x00a"
+	// An edge already consumed copies the list unchanged from offset 0.
+	if gc_player_input_consume(edges: edge, player: 80, name: b"a", edit dst: dst.as_mut_slice())!=10: return false
+	if not gd_match(src: dst.as_slice(), pat: edge, at: 0): return false
+	// A new edge needs the list, a player byte, a length and the name.
+	let fit=gc_player_input_consume(edges: edge, player: 81, name: b"bc", edit dst: dst.as_mut_slice().take_mut(17))
+	if fit!=17 or dst[0]!=2 or dst[10]!=81 or dst[11]!=2 or dst[15]!=98 or dst[16]!=99: return false
+	if gc_player_input_consume(edges: edge, player: 81, name: b"bc", edit dst: dst.as_mut_slice().take_mut(16))!=GC_EVENTS_BAD: return false
+	if gc_player_input_consume(edges: edge, player: 81, name: b"", edit dst: dst.as_mut_slice().take_mut(15))!=15: return false
+	if gc_player_input_consume(edges: edge, player: 81, name: b"", edit dst: dst.as_mut_slice().take_mut(14))!=GC_EVENTS_BAD: return false
+	if gc_player_input_consume(edges: edge, player: 81, name: b"", edit dst: dst.as_mut_slice().take_mut(9))!=GC_EVENTS_BAD: return false
+	if gc_player_input_consume(edges: b"\x00\x00\x00", player: 81, name: b"", edit dst: dst.as_mut_slice())!=GC_EVENTS_BAD: return false
+	if gc_player_input_consume(edges: b"\x00\x00\x00\x00", player: 81, name: b"", edit dst: dst.as_mut_slice())!=9: return false
+	// A count beyond the list's bytes is refused; one within it is kept.
+	if gc_player_input_consume(edges: b"\x02\x00\x00\x00X", player: 81, name: b"", edit dst: dst.as_mut_slice())!=GC_EVENTS_BAD: return false
+	if gc_player_input_consume(edges: b"\x01\x00\x00\x00X", player: 81, name: b"", edit dst: dst.as_mut_slice())!=10: return false
+	if dst[0]!=2 or dst[5]!=81: return false
+	// A name that is not UTF-8 is refused even when it would fit.
+	if gc_player_input_consume(edges: edge, player: 81, name: b"\xff", edit dst: dst.as_mut_slice())!=GC_EVENTS_BAD: return false
+	// A refusal writes nothing: one byte short at each part of the new row.
+	for short in 10..<17:
+		for i in 0..<40: dst[i]=170
+		if gc_player_input_consume(edges: edge, player: 81, name: b"bc", edit dst: dst.as_mut_slice().take_mut(short))!=GC_EVENTS_BAD: return false
+		for i in 0..<40:
+			if dst[i]!=170: return false
+	return true
+
+pub fn test_gc_events_player_window_bounds() -> bool:
+	let none=b"\x00\x00\x00\x00"
+	// Player 80 pressed "a" at tick 100.
+	let presses=b"\x01\x00\x00\x00P\x01\x00\x00\x00a\x64\x00\x00\x00\x00\x00\x00\x00"
+	if gc_player_input_pressed_within(presses:, consumed: none, player: 80, name: b"a", now: 100, ticks: 0)!=1: return false
+	if gc_player_input_pressed_within(presses:, consumed: none, player: 80, name: b"a", now: 99, ticks: 60)!=0: return false
+	if gc_player_input_pressed_within(presses:, consumed: none, player: 80, name: b"a", now: 160, ticks: 60)!=1: return false
+	if gc_player_input_pressed_within(presses:, consumed: none, player: 80, name: b"a", now: 161, ticks: 60)!=0: return false
+	if gc_player_input_pressed_within(presses:, consumed: none, player: 80, name: b"a", now: 105, ticks: 5)!=1: return false
+	if gc_player_input_pressed_within(presses:, consumed: none, player: 80, name: b"a", now: 106, ticks: 5)!=0: return false
+	if gc_player_input_pressed_within(presses:, consumed: none, player: 81, name: b"a", now: 100, ticks: 1)!=0: return false
+	if gc_player_input_pressed_within(presses:, consumed: none, player: 80, name: b"b", now: 100, ticks: 1)!=0: return false
+	if gc_player_input_pressed_within(presses:, consumed: none, player: 80, name: b"a", now: 100, ticks: 60)!=1: return false
+	if gc_player_input_pressed_within(presses:, consumed: none, player: 80, name: b"a", now: 100, ticks: 61)!=2: return false
+	let used=b"\x01\x00\x00\x00P\x01\x00\x00\x00a"
+	if gc_player_input_pressed_within(presses:, consumed: used, player: 80, name: b"a", now: 100, ticks: 1)!=0: return false
+	// Malformed storage at each read, and after the last row.
+	if gc_player_input_pressed_within(presses: presses.take(4), consumed: none, player: 80, name: b"a", now: 100, ticks: 1)!=3: return false
+	if gc_player_input_pressed_within(presses: presses.take(7), consumed: none, player: 80, name: b"a", now: 100, ticks: 1)!=3: return false
+	if gc_player_input_pressed_within(presses: b"\x02\x00\x00\x00P\x01\x00\x00\x00a\x64\x00\x00\x00\x00\x00\x00\x00", consumed: none, player: 81, name: b"a", now: 100, ticks: 1)!=3: return false
+	if gc_player_input_pressed_within(presses: presses.take(12), consumed: none, player: 80, name: b"a", now: 100, ticks: 1)!=3: return false
+	if gc_player_input_pressed_within(presses: b"\x01\x00\x00\x00P\x01\x00\x00\x00\xff\x64\x00\x00\x00\x00\x00\x00\x00", consumed: none, player: 80, name: b"a", now: 100, ticks: 1)!=3: return false
+	if gc_player_input_pressed_within(presses: b"\x01\x00\x00\x00P\x01\x00\x00\x00a\x64\x00\x00\x00\x00\x00\x00\x00!", consumed: none, player: 81, name: b"a", now: 100, ticks: 1)!=3: return false
+	return gc_player_input_pressed_within(presses: b"\x01\x00\x00\x00P\x01\x00\x00\x00a\x64\x00\x00\x00\x00\x00\x00\x00", consumed: none, player: 81, name: b"a", now: 100, ticks: 1)==0
+
+pub fn test_gc_events_player_finish_bounds() -> bool:
+	var dst: FixedArray[u8, 64]=fixed_new()
+	let none=b"\x00\x00\x00\x00"
+	if gc_input_finish_tick(presses: none, consumed: none, edit dst: dst.as_mut_slice().take_mut(4))!=4: return false
+	// Two presses, the first consumed: one row is kept and counted.
+	let two=b"\x02\x00\x00\x00P\x01\x00\x00\x00a\x01\x00\x00\x00\x00\x00\x00\x00Q\x01\x00\x00\x00b\x02\x00\x00\x00\x00\x00\x00\x00"
+	let used=b"\x01\x00\x00\x00P\x01\x00\x00\x00a"
+	if gc_input_finish_tick(presses: two, consumed: used, edit dst: dst.as_mut_slice())!=18: return false
+	if dst.read_u32_le(0)!=1 or dst[4]!=81 or dst[9]!=98 or dst[10]!=2: return false
+	if gc_input_finish_tick(presses: two, consumed: none, edit dst: dst.as_mut_slice())!=32: return false
+	if dst.read_u32_le(0)!=2 or dst[18]!=81: return false
+	// A name that is not UTF-8 and a trailing byte are refused.
+	if gc_input_finish_tick(presses: b"\x01\x00\x00\x00P\x01\x00\x00\x00\xff\x01\x00\x00\x00\x00\x00\x00\x00", consumed: none, edit dst: dst.as_mut_slice())!=GC_EVENTS_BAD: return false
+	return gc_input_finish_tick(presses: b"\x00\x00\x00\x00!", consumed: none, edit dst: dst.as_mut_slice())==GC_EVENTS_BAD
+
+pub fn test_gc_events_player_held_bounds() -> bool:
+	// Two players: 80 holds "a" with axis "b"=7 and "c"=9; 81 holds "d".
+	let src=b"\x02\x00\x00\x00P\x01\x00\x00\x00\x01\x00\x00\x00a\x02\x00\x00\x00\x01\x00\x00\x00b\x07\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00c\x09\x00\x00\x00\x00\x00\x00\x00Q\x01\x00\x00\x00\x01\x00\x00\x00d\x00\x00\x00\x00"
+	if not gc_player_input_held(src:, player: 80, name: b"a"): return false
+	if not gc_player_input_held(src:, player: 81, name: b"d"): return false
+	if gc_player_input_held(src:, player: 80, name: b"d"): return false
+	if gc_player_input_held(src:, player: 80, name: b"b"): return false
+	if gc_player_input_axis(src:, player: 80, name: b"b")!=7: return false
+	if gc_player_input_axis(src:, player: 80, name: b"c")!=9: return false
+	if gc_player_input_axis(src:, player: 81, name: b"c")!=0: return false
+	if gc_player_input_axis(src:, player: 80, name: b"a")!=0: return false
+	// Truncated in an axis value, and a name that is not UTF-8.
+	if gc_player_input_axis(src: src.take(30), player: 80, name: b"c")!=0: return false
+	if gc_player_input_held(src: b"\x01\x00\x00\x00P\x01\x00\x00\x00\x01\x00\x00\x00\xff\x00\x00\x00\x00", player: 80, name: b"\xff"): return false
+	return true
+
+pub fn test_gc_events_player_flags() -> bool:
+	if gc_sim_input_waits(queued: 0, moves: 0): return false
+	if not gc_sim_input_waits(queued: 1, moves: 0): return false
+	if not gc_sim_input_waits(queued: 0, moves: 1): return false
+	if not gc_sim_input_waits(queued: 2, moves: 2): return false
+	if gc_input_messages(count: 2, i: 2): return false
+	if not gc_input_messages(count: 2, i: 1): return false
+	if gc_input_messages(count: 0, i: 0): return false
+	var dst: FixedArray[u8, 4]=fixed_new()
+	if gc_inbound_value(src: b"\x01\x00\x00\x00m\x02\x00\x00\x00ab!", edit dst: dst.as_mut_slice())!=GC_EVENTS_BAD: return false
+	if gc_inbound_value(src: b"\x01\x00\x00\x00m\x03\x00\x00\x00ab", edit dst: dst.as_mut_slice())!=GC_EVENTS_BAD: return false
+	if gc_inbound_value(src: b"\x01\x00\x00\x00m\x05\x00\x00\x00", edit dst: dst.as_mut_slice())!=GC_EVENTS_BAD: return false
+	return gc_inbound_value(src: b"\x00\x00\x00\x00\x00\x00\x00\x00", edit dst: dst.as_mut_slice())==0
+
+// An inbound payload is bytes, not text: invalid UTF-8 is extracted whole.
+pub fn test_gc_events_player_binary_payload() -> bool:
+	var dst: FixedArray[u8, 4]=fixed_new()
+	if gc_inbound_value(src: b"\x01\x00\x00\x00m\x02\x00\x00\x00\xff\x80", edit dst: dst.as_mut_slice())!=2: return false
+	return dst[0]==255 and dst[1]==128

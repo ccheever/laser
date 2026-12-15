@@ -197,8 +197,14 @@ fn gc_events_apply_action(src: Slice[u8], edit rows: Slice[u32], edit state: GcI
 		v.kind=GC_EVENTS_PRESS
 		let buffered=gc_events_find(src:, edit rows:, edit state:, v:)
 		if state.fault==3:
-			if buffered.found:
-				let _=gc_events_remove(edit rows:, edit state:, i: buffered.i)
+			// Arrival order leaves the press rows unsorted, so the search above
+			// cannot find an earlier press: look at each row, as Rust's retain does.
+			var k: u32=0
+			while k<state.used:
+				if rows[k]==GC_EVENTS_PRESS and rows[k+1]==pl and gc_events_names(src:, a: rows[k+2], b: p)==1:
+					let _=gc_events_remove(edit rows:, edit state:, i: k)
+					break
+				k+=5
 			var pos: u32=0
 			while pos<state.used and rows[pos]<=GC_EVENTS_PRESS: pos+=5
 			if not gc_events_insert(edit rows:, edit state:, i: pos, v:): return false
