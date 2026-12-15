@@ -370,3 +370,15 @@ project, which the parser rejected with LSR0002. With action as the
 local identifier, the standalone case and all 16 engine tests passed
 the three-arm replay. Delta generation and scene publication still
 require the publisher.
+
+The 53-input join built for both targets with the same Lean totals.
+Running oracle/exercise.py --test multi_window_1212 --features development
+passed all eight unmodified cases. This verifies that the test lanes can
+use the partial runtime. Their per-file claims still require inspection
+of the exercised K bodies. The sampled revision audit rejected all 40
+faults. The stacking and visitor sampling command hit a shell parse
+error after writing both reports because the running script was replaced
+during the revision update. Auditing stacking separately confirmed
+39 rejections and the documented equivalent empty-string change. Both
+visitor survivors were reproduced with targeted mutations. The updated
+suite passed 32 cases and rejected both and the two short-buffer faults.

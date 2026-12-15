@@ -1,9 +1,9 @@
 # Core engine lead report
 
 This is a partial experimental port. The lead owns paint and engine.
-The fixed manifest covers all 116 paths once. Fourteen open groups can
-start against the frozen interface. Contracts, geometry, scroll and
-traces still need an executable engine with the other owners joined.
+The fixed manifest covers all 116 paths once. All eighteen open groups
+can start. The four test-only groups can use oracle/exercise.py to run
+one suite at a time through the partial engine.
 Merge 95645d51d brought state, windows, fields, native and snapshot.
 The requests in NOTES.md need no changes to the shared declarations. Neither lead group is marked done.
 
@@ -29,8 +29,11 @@ storage in Rust. See coverage.csv and BLOCKERS.md.
 
 The 52-input K graph passed laser check and built a native archive with
 2,280 sites approved and 1,577 residual. The expanded Rust adapter installs
-code from each group against that single archive. Group checks, expanded
-adapter tests and the full combined replay are in progress.
+code from each group against that single archive. The development library
+passed 94 with four ignored. The revision controller brings the join to
+53 inputs. Both targets built with the same Lean totals. The multi-window
+suite passed eight cases through the new combined adapter. The full
+combined replay is in progress.
 
 ## Verification before 95645d51d
 

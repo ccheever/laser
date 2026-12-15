@@ -64,3 +64,19 @@ from an unknown feature. No native or shared declaration change.
 
 Keep the group's line counts. As for fields, the aggregate uses one row
 per Rust path with the lead inventory counts. No shared declaration change.
+
+## contracts, geometry, scroll and traces
+
+You can start with the executable slice. From the crate root run
+`python3 -B oracle/exercise.py --test multi_window_1212 --features development`
+or substitute your own test selector. For library cases use
+`python3 -B oracle/exercise.py --lib fuzz_tests`. This builds both targets
+and installs the partial adapter in CARGO_TARGET_DIR/ce-exercise/integrated.
+The check skips no tests in the selected suite. Eight multi-window tests
+passed on this slice. The pinned contract target still fails E0063 on
+core-link/tests/fixtures/body.expr. Keep that error visible.
+
+The helper does not run group checks recursively or write your evidence.
+Look at the adapter to see what actually calls K. Rust still supplies
+publication, layout and other unported subjects. Claim replay only after
+every case in your file exercises the behavior in K.
