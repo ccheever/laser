@@ -134,3 +134,36 @@ pub fn test_web_surfaces_attr_capacity() -> bool:
 	var pos: u32=0
 	if not web_surfaces_attr(s: b"&\"x", edit dst: dst.as_mut_slice(), edit at: pos): return false
 	return pos==12 and dst.as_slice().eq_at(0,b"&amp;&quot;x")
+
+pub fn test_web_surfaces_equal_length_needles() -> bool:
+	if web_surfaces_equal(a: b"range", b: b"other"): return false
+	if not web_surfaces_equal(a: b"range", b: b"range"): return false
+	if web_surfaces_equal(a: b"ran", b: b"range"): return false
+	var dst: FixedArray[u8,128]=fixed_new()
+	let near=b"if(fresh||node.getAttribute(name)!==String(value))node.setAttribute(name,value)!"
+	let plain=b"if(node.getAttribute(name)!==String(value))node.setAttribute(name,value)!"
+	if web_rewrite_dynamic_styles_to_cssom(source: near, edit dst: dst.as_mut_slice())!=as_i64(near.len): return false
+	if not dst.as_slice().eq_at(0,near): return false
+	if web_rewrite_dynamic_styles_to_cssom(source: plain, edit dst: dst.as_mut_slice())!=as_i64(plain.len): return false
+	return dst.as_slice().eq_at(0,plain)
+
+pub fn test_web_surfaces_same_size_rules() -> bool:
+	var sheet: FixedArray[u8,22]=fixed_new()
+	var spans: FixedArray[u32,4]=fixed_new()
+	var rules=WebSurfacesRules(count: 0, n: 0)
+	if web_surfaces_rule(decl: b"a:b", edit sheet: sheet.as_mut_slice(), edit spans: spans.as_mut_slice(), edit rules:)!=0: return false
+	if web_surfaces_rule(decl: b"a:c", edit sheet: sheet.as_mut_slice(), edit spans: spans.as_mut_slice(), edit rules:)!=1: return false
+	if web_surfaces_rule(decl: b"a:b", edit sheet: sheet.as_mut_slice(), edit spans: spans.as_mut_slice(), edit rules:)!=0: return false
+	if web_surfaces_rule(decl: b"x:y", edit sheet: sheet.as_mut_slice(), edit spans: spans.as_mut_slice(), edit rules:)!=-1: return false
+	return sheet.as_slice().eq_at(0,b".x3s-0{a:b}.x3s-1{a:c}")
+
+pub fn test_web_surfaces_hash_capacity() -> bool:
+	var hashes: FixedArray[u8,88]=fixed_new()
+	var spans: FixedArray[u32,4]=fixed_new()
+	var n: u32=0
+	if web_surfaces_add_hash(body: b"a", script: true, edit hashes: hashes.as_mut_slice().take_mut(43), edit spans: spans.as_mut_slice(), edit count: n): return false
+	if not web_surfaces_add_hash(body: b"a", script: true, edit hashes: hashes.as_mut_slice(), edit spans: spans.as_mut_slice(), edit count: n): return false
+	if not web_surfaces_add_hash(body: b"b", script: true, edit hashes: hashes.as_mut_slice(), edit spans: spans.as_mut_slice(), edit count: n): return false
+	if n!=2: return false
+	if not web_surfaces_add_hash(body: b"b", script: true, edit hashes: hashes.as_mut_slice(), edit spans: spans.as_mut_slice(), edit count: n): return false
+	return not web_surfaces_add_hash(body: b"b", script: false, edit hashes: hashes.as_mut_slice(), edit spans: spans.as_mut_slice(), edit count: n)
