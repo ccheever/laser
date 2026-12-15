@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/lower/src/formats.rs,176,src,untouched,0,,locales
-contract/lower/src/frames.rs,208,src,untouched,0,,locales
+contract/lower/src/frames.rs,208,src,complete,2,locales/frames.lsrk locales/unicode.lsrk locales/projection.lsrk,Source preorder and first refusal
 contract/lower/src/intersect.rs,39,src,complete,2,locales/intersect.lsrk,89 CSS and 27 margin vectors
 contract/lower/src/live_time.rs,82,src,complete,2,locales/live_time.lsrk locales/projection.lsrk,First literal and ordered refusals
-contract/lower/src/media.rs,267,src,untouched,0,,locales
+contract/lower/src/media.rs,267,src,complete,2,locales/media.lsrk locales/projection.lsrk,Typed code and expression requests forwarded to producer
 contract/lower/src/strings.rs,137,src,untouched,0,,locales

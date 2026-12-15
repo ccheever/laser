@@ -125,8 +125,8 @@ fn frame_input(
         .and_then(|p| p.unsupported_measurement(text, style.writing));
     w[0] = 8;
     w[1] = intrinsic as u64;
-    w[2] = tree.children(node).len() as u64;
-    w[3] = tree.text(node).len() as u64;
+    w[2] = u64::from(!tree.children(node).is_empty());
+    w[3] = u64::from(!tree.text(node).is_empty());
     w[4] = unsupported.is_some() as u64;
     w[5..9].copy_from_slice(&sizing(style.leaf_sizing));
     w[9] = style.writing.mode as u64;
@@ -174,6 +174,7 @@ fn frame_input(
         // edge floor when converting this margin-adjusted offer to content.
         w[base + 12] = resolved(resolve_stretch(style, a, basis[a], basis[0], U::MIN, calc));
     }
+    w[51] = u64::from(ctx.key.is_none());
     w[70] = resolved(resolve_length(style.min_size[0], Some(U::ZERO), calc));
     w[71] = basis[0].is_some() as u64;
     w[72] = space.new_formatting_context as u64;

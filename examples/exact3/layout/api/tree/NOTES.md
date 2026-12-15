@@ -57,3 +57,14 @@ Return drained=true at that point. All loans can then be released.
 The combined build already receives base 002 text from the text group.
 Keep that source ahead of tree and include it once. No new shared
 records are requested.
+
+## Integrated test handoff
+
+The standalone gate now uses the leaf undo loan on every edit and tests
+a failed save followed by retry. It also joins the graph lifetime and
+transaction journal services for a text edit and one-credit restore
+during an interrupted scan. See oracle/limits.py for the source list.
+The stock Rust suites still need the same session owner to service both
+the high-level job writes and the rollback path. The current Rust adapter
+lends slots for reads and order edits and provides nested Debug values.
+See BLOCKERS.md for the lifetime and formatting constraints.

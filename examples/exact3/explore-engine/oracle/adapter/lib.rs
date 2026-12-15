@@ -6,6 +6,7 @@ mod host;
 mod pack;
 mod prepared;
 mod storage;
+mod session;
 #[cfg(test)]
 mod tests;
 
@@ -39,7 +40,7 @@ pub struct Subject<'a, E: Boundary = Shipping> {
     harness: &'a Harness,
     build: fn(&[u8], u64) -> E,
     post_activity: Option<fn(&mut E, exact_engine_api::SessionActivity) -> Verdict>,
-    model: Model<Fixture>,
+    model: session::Session,
     press: PressMode,
     observed: Observation,
     host: Option<Host<E>>,
@@ -61,7 +62,7 @@ impl<'a, E: Boundary> Subject<'a, E> {
         build: fn(&[u8], u64) -> E,
         post_activity: Option<fn(&mut E, exact_engine_api::SessionActivity) -> Verdict>,
     ) -> Self {
-        let model = Model::new(harness.app, 100, mode);
+        let model = session::Session::new(harness.app, mode);
         let observed = model.observe();
         let host = Host::new(
             build(&harness.plan, observed.session),

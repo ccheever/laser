@@ -178,3 +178,44 @@ d45a2a5d3 join. Native64 and Wasm verification and release builds
 passed with 4,213 of 7,831 sites approved per target. This isolates
 the production build failure. The committed Tree sources still need
 the two changes and the group replay.
+
+## Merge 57ddbe47c
+
+### tree and pose
+
+The 118-source join still fails verification on 378c10b8.
+
+```text
+tree/batch.lsrk:114:4 (joined.lsrk:11624) LSR0105 type mismatch: expected `u64`, found `GcPoseCount`
+```
+
+The two required Tree edits from [the previous failure](#build-failure-at-d45a2a5d3)
+still apply. Check overflow before charging the batch and use the count
+field for the single frame at tree/frames.lsrk:57. Keep Pose's checked
+return type. Delivery and Pages reproduced the same error independently.
+
+### delivery
+
+Keep GDSeq and fixed.lsrk in Delivery's standalone manifest. No
+second production definition landed. The combined join includes
+these once and keeps base/data.join in its existing position. Use
+the caps loan after the payload in value calls. The aggregate counts
+each of the six paths once, retaining the original three base claims.
+
+### pages
+
+The aggregate now takes all 13 rows from the new rung 2 receipt. The
+root script selects the installed Bun 1.4.5 for the registration test.
+Keep reporting the release failure and propagating the failed exit
+status. The receipt gives the following assertion on the adapter,
+also reported on the stock build by Pages.
+
+```text
+core/tests/cow_paging_020.rs:101:5:
+assertion `left == right` failed
+  left: 0
+ right: 16
+```
+
+The 16 comes from the development copy audit. Keep this failure
+separate from the two Tree callers. Neither requires a shared type edit.

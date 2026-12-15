@@ -86,3 +86,31 @@ K listings with the registered games' metadata would remove this boundary.
 Sharing plain records across native files cannot express these operations
 or transport the slice-backed session roots. The joined build uses the
 lead's types once.
+
+## Export-only edits and the native cache
+
+Resolved with WORKAROUNDS.md item 32. In content.lsrk I changed
+`fn gc_registration_computed` and `fn gc_registration_supplied` to
+exported functions with identical bodies. The adapter needs their
+symbols to construct the initializers in game/core/src/content.rs.
+A small version of the same edit starts with
+
+```
+fn gc_content_slot(id: u64) -> u64:
+	return id
+```
+
+Build with `laser build content.lsrk --lean --target=native64 --release
+--emit-abi abi --static-lib libcontent.a`. Prefix the function with
+`@export_abi` and change `fn` to `pub fn`, then repeat with the same cache.
+On the actual content join the second build and subsequent link reported
+
+```
+built content (-O3, CAS HIT, 6595.00 ms, elided=952, emitted=1518, cache=31294 KiB)
+rust-lld: error: undefined symbol: laser_gc_registration_computed
+```
+
+The generated bindings included both functions. nm showed neither in
+the archive. I wanted export changes included in the object cache key.
+Building with an empty cache produced both global symbols and identical
+Rust declarations. check.sh now makes a fresh cache directory per run.

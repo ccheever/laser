@@ -5,8 +5,10 @@ in the order below. K sibling imports support flat integer records. The shared r
 use nested records and sum tags, so the join is still necessary.
 The lead alone writes the frozen `shared.lsrk`, plus the root README, coverage table and research. Each group
 has one writer under its own named directory, including its own tests,
-oracle cases, evidence and proposed coverage rows. The coordinator can
-merge these rows without parallel edits to the root table. Start groups
+oracle cases, evidence and coverage rows. Per R6 the root coverage.csv
+holds only lex and cursor. The other writers publish their own coverage.csv
+in their group. The root check generates the full inventory in scratch,
+including untouched entries for groups whose ledgers have yet to land. Start groups
 against constructed rows before all producers land. Within the parser
 the order is interface availability, with mutually recursive productions
 resolved in the final join. Use work stacks for recursive descent where

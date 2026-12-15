@@ -1,0 +1,96 @@
+fn cl_term_string(p: Slice[u32], text: Slice[u8], id: u32, word: Slice[u8]) -> bool:
+  let at=cl_term_row(p:, table: 26, i: id)
+  return p[at+1]==word.len and text.eq_at(p[at], word)
+
+fn cl_term_panel(p: Slice[u32], text: Slice[u8], code: Slice[u8], expr: u32) -> bool:
+  facets fuel
+  var at=expr
+  for i in 0..<64:
+    let pc=p[at]
+    if p[at+1]!=6 or code[pc]!=7 or code[pc+5]!=40: break
+    let d=cl_term_row(p:, table: 1, i: code.read_u32_le(pc+1))
+    if p[d+3]==0: break
+    at=d
+  let pc=p[at]
+  if p[at+1]!=6 or code[pc]!=2 or code[pc+5]!=40: return false
+  return cl_term_string(p:, text:, id: code.read_u32_le(pc+1), word: b"tabpanel")
+
+fn cl_term_region(p: Slice[u32], arm: u32) -> u32:
+  return p[cl_term_row(p:, table: 14, i: arm)]
+
+fn cl_term_parent(p: Slice[u32], parent: u32, arm: u32) -> u32:
+  if parent!=CL_TERM_NONE: return parent
+  if arm==CL_TERM_NONE: return CL_TERM_NONE
+  return cl_term_count(p:, table: 13)+cl_term_region(p:, arm:)
+
+fn cl_term_navigation(edit m: Slice[u64], p: Slice[u32], nodes: u32, node: u32) -> bool:
+  facets fuel
+  var at=node
+  let first=cl_term_count(p:, table: 13)
+  let limit=first+cl_term_count(p:, table: 3)
+  for i in 0..<limit:
+    m[22]+=1
+    var row: u32=0
+    if at<first: row=cl_term_row(p:, table: 13, i: at)
+    else: row=cl_term_row(p:, table: 3, i: at-first)
+    at=cl_term_parent(p:, parent: p[row], arm: p[row+1])
+    if at==CL_TERM_NONE: return false
+    if at<first:
+      let flags=m[nodes+at*2]
+      if (flags&4)!=0: return (flags&8)!=0
+  return false
+
+fn cl_term_panels(edit m: Slice[u64], p: Slice[u32], text: Slice[u8], code: Slice[u8]) -> u32:
+  facets fuel
+  let count=cl_term_count(p:, table: 13)
+  let regions=cl_term_count(p:, table: 3)
+  let nodes=cl_term_alloc(edit m:, n: count*2)
+  let carried=cl_term_alloc(edit m:, n: cl_term_count(p:, table: 14))
+  if m[21]!=0: return 0
+  for i in 0..<count:
+    m[22]+=1
+    let row=cl_term_row(p:, table: 13, i:)
+    let n=p[row+3]
+    var flags: u64=0
+    for j in 0..<n:
+      m[22]+=1
+      let at=cl_term_row(p:, table: 2, i: p[row+2]+j)
+      if p[at+2]!=0: continue
+      let id=p[at+3]
+      if id==44: flags=flags|1
+      if id==21:
+        m[22]+=64
+        if cl_term_panel(p:, text:, code:, expr: at): flags=flags|2
+      if id==51: flags=flags|4
+      if id==52: flags=flags|8
+    m[nodes+i*2]=flags
+  let total=count+regions
+  for i in 0..<total:
+    m[22]+=1
+    var row: u32=0
+    if i<count: row=cl_term_row(p:, table: 13, i:)
+    else: row=cl_term_row(p:, table: 3, i: i-count)
+    let parent=p[row]
+    if parent!=CL_TERM_NONE and p[cl_term_row(p:, table: 13, i: parent)+1]==p[row+1]:
+      m[nodes+parent*2+1]+=1
+  for i in 0..<regions:
+    m[22]+=1
+    let r=cl_term_row(p:, table: 3, i:)
+    let parent=p[r]
+    if parent==CL_TERM_NONE or p[r+2]!=0: continue
+    let at=nodes+parent*2
+    if (m[at]&3)!=3 or m[at+1]!=1: continue
+    if p[cl_term_row(p:, table: 13, i: parent)+1]!=p[r+1]: continue
+    if cl_term_navigation(edit m:, p:, nodes:, node: parent) and p[r+8]>0: m[carried+p[r+7]]=1
+  return carried
+
+fn cl_term_external(m: Slice[u64], p: Slice[u32], text: Slice[u8], carried: u32, id: u32, row: u32) -> u64:
+  if p[57]==id: return cl_term_input(tag: 9, id: 0)
+  if p[58]==id or p[59]==id: return cl_term_input(tag: 7, id:)
+  if p[cl_term_row(p:, table: 26, i: p[56])+1]!=0:
+    let name=p[row]
+    if cl_term_string(p:, text:, id: name, word: b"snapshot_props") or cl_term_string(p:, text:, id: name, word: b"snapshot_state") or cl_term_string(p:, text:, id: name, word: b"snapshot_configuration"): return cl_term_input(tag: 3, id:)
+  if p[row+5]!=0: return cl_term_input(tag: 4, id:)
+  if p[row+6]!=0: return cl_term_input(tag: 6, id:)
+  if p[row+4]==CL_TERM_NONE or m[carried+p[row+4]]!=0: return cl_term_input(tag: 5, id:)
+  return 0

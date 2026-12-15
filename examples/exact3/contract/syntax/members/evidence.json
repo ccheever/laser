@@ -20,8 +20,8 @@
   "replay": {
     "rung": 2,
     "command": "./check.sh (laser test cases.lsrk, node oracle/wasm.js)",
-    "tests": 555,
-    "wasm32": 555,
+    "tests": 567,
+    "wasm32": 567,
     "vectors": 2017,
     "rust_test_inputs": 1394,
     "capture_calls": 137307,
@@ -30,8 +30,8 @@
   },
   "mutations": {
     "command": "./check.sh (laser test negative.lsrk)",
-    "targeted_refused": 31,
-    "negative_tests": 46,
+    "targeted_refused": 38,
+    "negative_tests": 65,
     "sweep_command": "./check.sh sweep (kmutate --max 12 --seed 41)",
     "sweep_refused": {
       "tool.lsrk": 12,
@@ -47,6 +47,9 @@
   "integrated": {
     "rung": 3,
     "command": "./check.sh (cargo test --offline --locked -p contract-syntax -p contract-validate)",
+    "layouts": 91,
+    "step_kinds": 47,
+    "panic_checks": 3,
     "contract_syntax": 167,
     "contract_validate": 1,
     "adapter_driver": "./adapted > adapted.tsv && cmp answers.tsv adapted.tsv",

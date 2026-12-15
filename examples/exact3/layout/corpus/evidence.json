@@ -1,0 +1,42 @@
+{
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "commands": [
+    "laser build $TMPDIR/corpus.lsrk --release --lean --static-lib $TMPDIR/libcorpus.a --emit-abi $TMPDIR --json",
+    "laser test $TMPDIR/replay.lsrk --json",
+    "rustc --edition=2021 --test -O oracle/geometry.rs -o $TMPDIR/geometry",
+    "$TMPDIR/geometry --test-threads=1",
+    "laser test $TMPDIR/replay.lsrk --json",
+    "rustc --version"
+  ],
+  "rung1": {
+    "approved": 18,
+    "total": 37,
+    "residual": 19
+  },
+  "rung2": {
+    "tests": {
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 51,
+      "failed": 0
+    },
+    "mutant": {
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 32,
+      "failed": 19
+    },
+    "records": 60,
+    "sha256": "bdd7f4de94e19981822331b907b0b7fa81e57485de6f47cfd3c725af50a5d5f6"
+  },
+  "rung3": "pending"
+}
