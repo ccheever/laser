@@ -92,11 +92,22 @@ No install or toolchain download is part of this check.
 - `./check.sh` verifies and builds native and wasm32, regenerates Rust
   answers and compares them to the committed text, runs native stress,
   replays with all three arms, seeds individual faults and links the
-  pinned crate. It then runs the native and native-sound Rust tests
+  pinned crate. It then runs the native, native-sound and guide Rust tests
   through a private overlay and writes evidence.json. Cargo runs offline
   with the lockfile. In the private workspace only the native package's
   test profile uses opt-level 0 and debug 0. Assertions, overflow checks
-  and dependency profiles are unchanged. The two package logs stay in CARGO_TARGET_DIR.
+  and dependency profiles are unchanged. Tests run serially within
+  each package. All three logs stay in CARGO_TARGET_DIR. The runner
+  returns failure if any package fails, including native-sound.
+- [Runtime scope](oracle/scope.tsv) lists the entry points required
+  for each partially integrated source or example. The result for
+  native and the guide determines eligibility for those rows. The
+  guide must reach gn_capture inside its end-to-end test. See
+  [observed entries](oracle/cases.tsv) for each named thread.
+  oracle/children.py reruns individual tests with their own trace
+  directory to separate subprocess and worker calls. The audit checks
+  every named test in each replayed file. A call proves entry only,
+  leaving the ownership limits in coverage.csv in force.
 - `./check.sh replay script store` selects committed vector groups.
   Omit the names for all groups. This requires no Rust source.
 - `./check.sh build` verifies and builds the joined library. RUST_TREE
@@ -114,8 +125,8 @@ vendored K and ported code. Physical counts are listed below.
 | Scaffolding | Lines |
 | --- | ---: |
 | Rust oracle and benchmark | 1,163 |
-| Python runner and oracle | 832 |
+| Python runner and oracle | 868 |
 | Private K tests | 404 |
 | Rust adapter | 900 |
 | Python adapter including inline Rust | 352 |
-| Shell runners | 24 |
+| Shell runners | 23 |

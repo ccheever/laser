@@ -1,5 +1,8 @@
 import re, subprocess
 edits=[
+    (2,'padding_count','for k in 0..<5:', 'for k in 0..<4:'),
+    (16,'drag_order','i: direct, skip: true', 'i: direct, skip: false'),
+    (12,'drag_stream','var stream=cl_wl_sub(d:, i:, kind: 76)','var stream=cl_wl_sub(d:, i:, kind: 75)'),
     (1,'line_height','>=CL_WL_IMPLAUSIBLE','>CL_WL_IMPLAUSIBLE'),
     (2,'width','==100.0 and cl_wl_inset','!=100.0 and cl_wl_inset'),
     (3,'container','if grid:', 'if not grid:'),
@@ -10,7 +13,7 @@ edits=[
     (8,'own_list','if cl_wl_walk(d:, i: i): return arg==0', 'if cl_wl_walk(d:, i: i): return arg!=0'),
     (8,'rows','if cl_wl_kind(d:, i: i)!=4: continue', 'if cl_wl_kind(d:, i: i)==4: continue'),
     (13,'axis','if v==2: v=cl_wl_axis_word','if v==1: v=cl_wl_axis_word'),
-    (11,'transform','if not competing or cl_wl_seen','if competing or cl_wl_seen'),
+    (11,'transform','if not competing: continue','if competing: continue'),
     (12,'drag','if not plain:', 'if plain:'),
     (14,'refs','o[0]=as_u8(known)','o[0]=as_u8(1-known)'),
     (15,'last','if a==0: return 0\n    return cl_wl_word', 'if a!=0: return 0\n    return cl_wl_word'),

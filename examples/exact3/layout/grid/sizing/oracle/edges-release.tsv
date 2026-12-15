@@ -1,0 +1,87 @@
+F02	100	[(10, 0, false, false), (0, 45, false, true), (20, 80, false, false)]
+F03	10	[(-100, 0, false, false)]
+mixed	10	[(-100, 0, false, false), (20, -100, false, false)]
+negative-freeze	10	[(5, 0, true, false), (5, 5, false, false)]
+zero	10	[(-100, 0, false, false)]
+wide	35	[(35, 0, false, false), (0, 35, false, false)]
+empty	100	[]
+collapsed	8	[(0, 0, false, true), (2, 3, false, false), (0, 8, false, true)]
+inverted	100	[(2, 0, false, false)]
+empty	100	[]
+collapsed	8	[(0, 0, false, true), (2, 3, false, false), (0, 8, false, true)]
+inverted	100	[(2, 98, false, false)]
+empty	100	[]
+collapsed	8	[(0, 0, false, true), (2, 3, false, false), (0, 8, false, true)]
+inverted	100	[(2, 49, false, false)]
+empty	100	[]
+collapsed	8	[(0, 0, false, true), (2, 3, false, false), (0, 8, false, true)]
+inverted	100	[(2, 0, false, false)]
+empty	100	[]
+collapsed	8	[(0, 0, false, true), (2, 3, false, false), (0, 8, false, true)]
+inverted	100	[(2, 49, false, false)]
+empty	100	[]
+collapsed	8	[(0, 0, false, true), (2, 3, false, false), (0, 8, false, true)]
+inverted	100	[(2, 49, false, false)]
+empty	100	[]
+collapsed	8	[(0, 0, false, true), (2, 3, false, false), (0, 8, false, true)]
+inverted	100	[(2, 0, false, false)]
+collect	0	Full	true
+axis	10	3	20	(0, LayoutUnit(3))	Some([0, 3])	false	100
+edge	10	-9223372036854775808	false	none
+edge	10	-9223372036854775808	true	3
+edge	10	-9223372036854775799	false	none
+edge	10	-9223372036854775799	true	3
+edge	10	-9223372036854775798	false	none
+edge	10	-9223372036854775798	true	none
+edge	10	9	false	none
+edge	10	9	true	none
+edge	10	10	false	0
+edge	10	10	true	0
+edge	10	11	false	0
+edge	10	11	true	3
+edge	10	12	false	3
+edge	10	12	true	3
+edge	10	13	false	none
+edge	10	13	true	3
+edge	10	9223372036854775807	false	none
+edge	10	9223372036854775807	true	3
+collect	0	Full	true
+axis	10	44	20	(0, LayoutUnit(44))	Some([0, 44])	false	100
+edge	10	-9223372036854775808	false	none
+edge	10	-9223372036854775808	true	44
+edge	10	-9223372036854775799	false	none
+edge	10	-9223372036854775799	true	44
+edge	10	-9223372036854775798	false	none
+edge	10	-9223372036854775798	true	none
+edge	10	9	false	none
+edge	10	9	true	none
+edge	10	10	false	0
+edge	10	10	true	0
+edge	10	11	false	0
+edge	10	11	true	44
+edge	10	12	false	44
+edge	10	12	true	44
+edge	10	13	false	none
+edge	10	13	true	44
+edge	10	9223372036854775807	false	none
+edge	10	9223372036854775807	true	44
+collect	0	Full	true
+axis	-10	3	20	(0, LayoutUnit(3))	Some([0, 3])	false	100
+edge	-10	-9223372036854775808	false	none
+edge	-10	-9223372036854775808	true	none
+edge	-10	-9223372036854775799	false	none
+edge	-10	-9223372036854775799	true	none
+edge	-10	-9223372036854775798	false	none
+edge	-10	-9223372036854775798	true	none
+edge	-10	-11	false	none
+edge	-10	-11	true	none
+edge	-10	-10	false	0
+edge	-10	-10	true	0
+edge	-10	-9	false	0
+edge	-10	-9	true	3
+edge	-10	-8	false	3
+edge	-10	-8	true	3
+edge	-10	-7	false	none
+edge	-10	-7	true	3
+edge	-10	9223372036854775807	false	none
+edge	-10	9223372036854775807	true	none

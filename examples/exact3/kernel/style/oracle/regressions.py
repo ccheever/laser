@@ -34,3 +34,28 @@ def audit(cargo,run,work,env):
         results[name]={'bindings':sorted(seen),'skip_refused':skip}
     assert results.keys()==required.keys()
     return results
+
+
+def dependent(cargo,run,work,env):
+    """Check that the unchanged dependent needs both parsing and row work."""
+    log=cargo("integrated","test","--no-run","-p","exact-svg-file",
+              "--lib","--message-format=json",env=env)
+    events=[json.loads(line) for line in log.splitlines() if line.startswith('{')]
+    exe,=[e["executable"] for e in events if e.get("executable")
+          and e["target"]["name"]=="exact_svg_file"]
+    trace=work/"trace_dependent"
+    trace.write_text("")
+    positive=run(exe,env={"KS_TRACE_PATH":str(trace)})
+    seen=set(trace.read_text().splitlines())
+    assert "test result: ok." in positive and "0 failed" in positive
+    skipped={}
+    for key in ("ks_svg_paint","ks_svg_filter","ks_color_parse",
+                "ks_style_props_apply_patch","ks_style_props_copy_rows"):
+        assert key in seen,(key,seen)
+        trace.write_text("")
+        log=run(exe,env={"KS_TRACE_PATH":str(trace),"KS_SKIP_K":key},rejected=True)
+        assert key in trace.read_text().splitlines() and "test result: FAILED." in log
+        failures=[line.strip() for line in log.splitlines() if line.endswith(" ... FAILED")]
+        assert failures,(key,log[-500:])
+        skipped[key]=failures
+    return {"bindings":sorted(seen),"failed_without":skipped}

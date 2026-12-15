@@ -147,6 +147,7 @@ fn cl_wl_text_node(d: Slice[u8], i: u32, parent: ClWlText, r: Arena[u32], layout
 // The reverse sweep would invert sibling diagnostics.
 fn cl_warnings_text_px_width(d: Slice[u8], edit o: Slice[u8]) -> u32:
   facets no_gc, fuel
+  var seen: Arena[ClWlKey]=arena_new(0)
   var states: Arena[ClWlText]=arena_new(0)
   var r: Arena[u32]=arena_new(0)
   var layout: Arena[u32]=arena_new(0)
@@ -179,16 +180,19 @@ fn cl_warnings_text_px_width(d: Slice[u8], edit o: Slice[u8]) -> u32:
       let up=cl_wl_up(d:, i: j)
       if done.scales:
         let bound=done.bound
-        if bound!=0 and not cl_wl_seen(d:, i: j, code: 7, o:, p:):
-          let at=p
-          p=cl_wl_begin(d:, i: j, code: 7, edit o:, p:)
-          p=cl_wl_put(edit o:, p:, s: b"this box's absolute `")
-          p=cl_wl_name(d:, i: bound, edit o:, p:)
-          p=cl_wl_put(edit o:, p:, s: b"` keeps its width bounded while its text can grow at accessibility sizes and may overrun it: express the width and its bounds in `rem` (for example, `")
-          p=cl_wl_name(d:, i: bound, edit o:, p:)
-          p=cl_wl_put(edit o:, p:, s: b"=\x223rem\x22`) so they follow the root font, or let the content determine the width. Native Apple controls use the Apple control font, which can scale with Dynamic Type; web controls inherit, and Linux control defaults are fixed")
-          p=cl_wl_finish(edit o:, at:, p:)
-          if p==CL_NONE: return p
+        if bound!=0:
+          let duplicate=cl_wl_mark(d:, i: j, name: 0, code: 7, edit seen:)
+          if duplicate==CL_NONE: return CL_NONE
+          if duplicate==0:
+            let at=p
+            p=cl_wl_begin(d:, i: j, code: 7, edit o:, p:)
+            p=cl_wl_put(edit o:, p:, s: b"this box's absolute `")
+            p=cl_wl_name(d:, i: bound, edit o:, p:)
+            p=cl_wl_put(edit o:, p:, s: b"` keeps its width bounded while its text can grow at accessibility sizes and may overrun it: express the width and its bounds in `rem` (for example, `")
+            p=cl_wl_name(d:, i: bound, edit o:, p:)
+            p=cl_wl_put(edit o:, p:, s: b"=\x223rem\x22`) so they follow the root font, or let the content determine the width. Native Apple controls use the Apple control font, which can scale with Dynamic Type; web controls inherit, and Linux control defaults are fixed")
+            p=cl_wl_finish(edit o:, at:, p:)
+            if p==CL_NONE: return p
         var prev=states.at(up)
         if done.propagate and not prev.content:
           prev.scales=true

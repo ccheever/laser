@@ -1,0 +1,21 @@
+file	line	class	was	became	result	seconds	source
+delta/revision.lsrk	6	1	==	!=	refused	8	if table==t[1] or table==t[2]: return 2
+delta/revision.lsrk	8	1	table==t[i]	false	refused	6	if table==t[i]: return 4
+delta/revision.lsrk	10	1	==	!=	refused	5	if table==t[10]: return 8
+delta/revision.lsrk	11	1	table==t[11]	false	refused	9	if table==t[11]: return 64
+delta/revision.lsrk	12	1	table==t[12] or table==t[13]	false	refused	6	if table==t[12] or table==t[13]: return 128
+delta/revision.lsrk	12	1	or	and	refused	7	if table==t[12] or table==t[13]: return 128
+delta/revision.lsrk	13	1	==	!=	refused	6	if table==t[14]: return 132
+delta/revision.lsrk	13	1	table==t[14]	true	refused	9	if table==t[14]: return 132
+delta/revision.lsrk	13	1	table==t[14]	false	refused	7	if table==t[14]: return 132
+delta/revision.lsrk	18	1	or	and	refused	8	if x.len<5 or dst.len<2: return AH_DL_SHORT
+delta/revision.lsrk	18	1	x.len<5 or dst.len<2	true	refused	7	if x.len<5 or dst.len<2: return AH_DL_SHORT
+delta/revision.lsrk	20	1	x[0]!=0 or x[1]!=0	false	refused	8	if x[0]!=0 or x[1]!=0: dst[0]=1
+delta/revision.lsrk	20	1	or	and	refused	6	if x[0]!=0 or x[1]!=0: dst[0]=1
+delta/revision.lsrk	24	1	<	<=	refused	1	for i in 0..<(x.len-5)/2:
+delta/revision.lsrk	26	1	t==x[3]	true	refused	6	if t==x[3]: dst[1]=1
+delta/revision.lsrk	26	1	t==x[3]	false	refused	7	if t==x[3]: dst[1]=1
+delta/revision.lsrk	27	1	t!=x[4]	false	refused	5	if t!=x[4]: continue
+delta/revision.lsrk	27	1	!=	==	refused	6	if t!=x[4]: continue
+delta/revision.lsrk	28	1	==	!=	refused	7	if n==dst.len: return AH_DL_SHORT
+delta/revision.lsrk	28	1	n==dst.len	false	refused	8	if n==dst.len: return AH_DL_SHORT

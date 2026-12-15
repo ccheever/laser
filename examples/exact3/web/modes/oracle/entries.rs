@@ -5,15 +5,17 @@ use exact_kernel_style::StyleId;
 use exact_plan::{NodesId, Value};
 use std::fmt::Write;
 
-fn calls() -> Option<u64> {
+// The linked test substitutes the instrumented ABI hooks here.
+fn calls(_export: &str) -> Option<usize> {
     None
 }
+fn incidental() {}
 
-fn observed<T>(f: impl FnOnce() -> T) -> Result<T, &'static str> {
-    let before = calls();
+fn observed<T>(export: &str, f: impl FnOnce() -> T) -> Result<T, &'static str> {
+    let before = calls(export);
     let answer = f();
-    if before.is_some() && calls() == before {
-        return Err("no K call");
+    if before.is_some() && calls(export) == before {
+        return Err("missing expected K export");
     }
     Ok(answer)
 }
@@ -32,33 +34,55 @@ fn entry_points() {
     let p = &Plan::new(&raw);
     let mut report = String::new();
     macro_rules! entry {
-        ($name:ident,$call:expr) => {{
-            let answer = observed(|| $call).expect(stringify!($name));
+        ($name:ident,$export:ident,$call:expr) => {{
+            let export = stringify!($export);
+            let answer = observed(export, || $call).expect(stringify!($name));
             writeln!(report, "{}\t{:?}", stringify!($name), answer).unwrap();
-            // A perfect memoized answer still has to be rejected when it
-            // bypasses the adapter. Use the same guard as the live call.
-            if calls().is_some() {
-                assert_eq!(observed(|| answer).err(), Some("no K call"));
+            if calls(export).is_some() {
+                // Both a pure bypass and a real but unrelated K call must
+                // fail, even when returning the exact answer just observed.
+                let missing = Some("missing expected K export");
+                assert_eq!(observed(export, || &answer).err(), missing);
                 println!("skip refused {}", stringify!($name));
+                let before = calls("web_modes_any").unwrap();
+                assert_eq!(
+                    observed(export, || {
+                        incidental();
+                        &answer
+                    })
+                    .err(),
+                    missing
+                );
+                assert_eq!(calls("web_modes_any"), Some(before + 1));
+                println!("incidental refused {}", stringify!($name));
             }
         }};
     }
-    entry!(changing, m::changing(p));
-    entry!(managed_pins, w::managed_pins(p));
-    entry!(enabled, w::enabled(p));
-    entry!(argument, w::argument(p));
-    entry!(initial, w::initial(p, &runner));
-    entry!(attribute, w::attribute("a=&<>\"'"));
-    entry!(floating_pins, w::floating_pins(p));
-    entry!(varies, w::varies::<u32>(p, &[]));
-    entry!(setter, w::setter(p, "\"density\"", "\"roomy\""));
+    entry!(changing, web_modes_changing, m::changing(p));
+    entry!(managed_pins, web_modes_managed, w::managed_pins(p));
+    entry!(enabled, web_modes_enabled, w::enabled(p));
+    entry!(argument, web_modes_argument, w::argument(p));
+    entry!(initial, web_modes_initial, w::initial(p, &runner));
+    entry!(attribute, web_modes_attribute, w::attribute("a=&<>\"'"));
+    entry!(floating_pins, web_modes_floating, w::floating_pins(p));
+    entry!(varies, web_modes_varies, w::varies::<u32>(p, &[]));
+    entry!(
+        setter,
+        web_modes_setter,
+        w::setter(p, "\"density\"", "\"roomy\"")
+    );
     entry!(
         runtime,
+        web_window_mode_emit,
         w::runtime(p, "density=compact", &Census::default(), true)
     );
-    entry!(turn,w::turn(p,"/*mode.begin*//*mode.body*//*mode.publish*//*mode.accept*//*mode.restore*//*mode.refuse*/".into(),true));
-    entry!(bare, w::bare(p));
-    entry!(bare_script, w::bare_script(p, 1, "density=compact"));
+    entry!(turn, web_modes_turn,w::turn(p,"/*mode.begin*//*mode.body*//*mode.publish*//*mode.accept*//*mode.restore*//*mode.refuse*/".into(),true));
+    entry!(bare, web_modes_candidate, w::bare(p));
+    entry!(
+        bare_script,
+        web_modes_bare_script,
+        w::bare_script(p, 1, "density=compact")
+    );
     let id = NodesId(
         p.nodes
             .iter()
@@ -76,24 +100,27 @@ fn entry_points() {
             .find(|&i| p.binding(i).id == StyleId::Mode as u16)
             .unwrap(),
     );
-    entry!(pin, m::pin(&b));
-    entry!(retained, m::retained(p));
-    entry!(parent, m::parent(p, &node).map(|n| n.0));
+    entry!(pin, web_modes_pin, m::pin(&b));
+    entry!(retained, web_modes_retained, m::retained(p));
+    entry!(parent, web_modes_parent, m::parent(p, &node).map(|n| n.0));
     entry!(
         style_binding,
+        web_modes_style_binding,
         m::style_binding(p, &node, StyleId::Mode).map(|i| i.0)
     );
     entry!(
         style,
+        web_modes_style_binding,
         m::style(p, &node, StyleId::Mode).map(|b| (b.id, b.expr.offset, b.expr.len))
     );
-    entry!(has_pin, m::has_pin(p, id));
-    entry!(fixed_pin, m::fixed_pin(p, id));
-    entry!(folded, m::folded(p, id));
-    entry!(control_tuples, m::control_tuples(p, id));
-    entry!(attached, m::attached(p, id));
+    entry!(has_pin, web_modes_style_binding, m::has_pin(p, id));
+    entry!(fixed_pin, web_modes_fixed, m::fixed_pin(p, id));
+    entry!(folded, web_modes_folded, m::folded(p, id));
+    entry!(control_tuples, web_modes_control, m::control_tuples(p, id));
+    entry!(attached, web_modes_attached, m::attached(p, id));
     entry!(
         attached_children,
+        web_modes_children,
         m::attached_children(p, id)
             .into_iter()
             .map(|n| n.0)
@@ -101,15 +128,24 @@ fn entry_points() {
     );
     entry!(
         inputs,
+        web_modes_inputs,
         m::inputs(p, id)
             .into_iter()
             .map(|c| (c.offset, c.len))
             .collect::<Vec<_>>()
     );
-    entry!(paint, m::paint("a", "v", ""));
-    entry!(child_runtime, m::child_runtime(true));
-    entry!(words, m::words(p, 1));
-    entry!(compose, m::compose(p, id, &Scope::default()));
+    entry!(paint, web_modes_paint, m::paint("a", "v", ""));
+    entry!(
+        child_runtime,
+        web_modes_child_runtime,
+        m::child_runtime(true)
+    );
+    entry!(words, web_modes_words, m::words(p, 1));
+    entry!(
+        compose,
+        web_modes_compose,
+        m::compose(p, id, &Scope::default())
+    );
     let ink = exact_plan::BindingsRow {
         id: StyleId::TextColor as u16,
         ..b
@@ -117,6 +153,7 @@ fn entry_points() {
     let value = Value::str("ink");
     entry!(
         read,
+        web_mode_read,
         m::read(p, &ink, &value, 1).map(|(s, names)| (
             crate::projection::styles::declaration(&s, StyleId::TextColor, p),
             names
@@ -124,6 +161,7 @@ fn entry_points() {
     );
     entry!(
         ink_reach,
+        web_modes_ink_reach,
         m::ink_reach(p).map(|v| v
             .into_iter()
             .map(|i| (i.reads, i.pin, i.carries, i.resets, i.slots))
@@ -137,15 +175,18 @@ fn entry_points() {
     };
     entry!(
         color,
+        web_modes_color,
         owner.color(p, "--ink", "color:blue;".into(), Some((&ink, &value)))
     );
     let mut c = Census::default();
     entry!(
         boundary_ink,
+        web_modes_boundary,
         m::boundary_ink(p, &tuples, "--ink", "inherit", &mut c)
     );
     entry!(
         leaf,
+        web_modes_leaf,
         m::leaf(p, &ink, &value, &tuples, &mut c).map(|(d, read)| (
             d.text,
             d.root_height,

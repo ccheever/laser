@@ -30,7 +30,7 @@ def units(tree,work,run,output):
         for key in extern.split():
             call+=['--extern',key+'='+libs[key]]
         run(*call)
-    base='sw_abi contract contract_syntax exact_session exact_diag exact_session_host exact_static_web serde_json'
+    base='sw_abi contract_lower contract contract_syntax exact_session exact_diag exact_session_host exact_static_web serde_json'
     compile_file('exact_session_web',src/'lib.rs','libexact_session_web.rlib',base,False)
     libs['exact_session_web']=str(work/'libexact_session_web.rlib')
     compile_file('web_units',src/'lib.rs','web_units',base+' exact_session_host_engine exact_session_host_conformance tempfile',True)
