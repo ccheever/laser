@@ -27,3 +27,14 @@ and restore flags. The view vector checks sequences, order, payload IDs,
 reload, retirement and late records. Freezing after two staged writes
 distinguishes publication from staging. The output rows currently retire
 logically and occupy arena space up to owner destruction.
+
+## Leases
+
+The store owns policy lookup, holder pairs, proposal edges, depth, waiter
+order, epochs, cancellation and release. A drain scans all queued
+proposals in admission order. Later independent calls may pass a blocked
+waiter. The Rust vector includes simultaneous wakes, an expansion along
+an explicitly allowed edge, stale release and epoch invalidation. Numeric
+key projections still assume an ordered input set. Changing inherited
+depth, skipping epoch advancement and conflating coordinator policies
+all failed differential checks.

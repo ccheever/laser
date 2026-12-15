@@ -15,6 +15,8 @@ fn door_step(edit r: Arena[DoorRow], op: u32, x: Slice[u64]) -> u64:
 	if op>=40 and op<=46: return door_view(edit r:,op:,x:)
 	if op>=47 and op<=49: return door_snapshot(edit r:,op:,x:)
 	if op==5: return door_field(v: r.at(door_nth(r:,t: as_u32(x[0]),n: as_u32(x[1]))),col: x[2])
+	if op>=50 and op<=57: return door_coordinator(edit r:,op:,x:)
+	if op>=60 and op<=70: return door_lease(edit r:,op:,x:)
 	return 18446744073709551615
 
 owner DoorStore:

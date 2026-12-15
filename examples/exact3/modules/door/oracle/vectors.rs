@@ -1,6 +1,8 @@
+include!("lease.rs");
 include!("origins.rs");
 
 fn main() {
+    leases();
     views();
     handles();
     latest();

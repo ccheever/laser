@@ -2,7 +2,7 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 modules/door/src/bytes.rs,74,src,untouched,0,,Rust reference
 modules/door/src/bytes_tests.rs,170,test,untouched,0,,Rust reference
 modules/door/src/handles.rs,162,src,partial,2,types.lsrk handles.lsrk,Handle records and reference transitions. Rust error text and borrowed projections
-modules/door/src/lease.rs,450,src,untouched,0,,Rust reference
+modules/door/src/lease.rs,450,src,partial,2,lease.lsrk,Lease and coordinator state. Host key projection and formatting
 modules/door/src/lib.rs,1376,src,partial,2,lib.lsrk,Interactive origin only
 modules/door/src/reply.rs,135,src,untouched,0,,Rust reference
 modules/door/src/streams.rs,310,src,partial,2,types.lsrk streams.lsrk,Queue and timing state. Generic payload storage and callbacks need a host

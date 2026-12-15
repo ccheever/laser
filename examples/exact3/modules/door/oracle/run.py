@@ -72,6 +72,7 @@ assert proof['ok'] and proof['lean_certify_ok']
 stage['store'] = dict(approved=proof['lean_approved_sites'],residual=proof['lean_total_sites']-proof['lean_approved_sites'])
 stage = report['rung2'] = dict(commands=[])
 shutil.copyfile('oracle/vectors.rs',examples/'vectors.rs')
+shutil.copyfile('oracle/lease.rs',examples/'lease.rs')
 raw = cargo('run','-q','--example','vectors')
 Path('oracle/vectors.txt').write_text(raw)
 tests = {}
