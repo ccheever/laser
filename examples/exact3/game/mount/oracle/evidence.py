@@ -1,11 +1,10 @@
 """Only summarize completed checks. A missing log, callback or seed is fatal."""
-import csv,hashlib,json,os,platform,re,subprocess as sp
+import hashlib,json,os,platform,re,subprocess as sp
 from pathlib import Path
-import build,native,suite
+import build,native,suite,seeds
 
 def pin(name):
-    path=Path(os.environ.get("KPORT","."))/(name+"-pin")
-    ref=path.read_text().strip() if path.is_file() else os.environ[name.upper()+"_PIN"]
+    ref=os.environ["EXACT3_PIN"] if name=="exact3" else (os.environ.get("K_PIN") or os.environ["LASER_PIN"])
     assert re.fullmatch("[0-9a-f]{40}",ref)
     return ref
 
@@ -23,14 +22,15 @@ def record(api,tests,mutations,integration,oracle,tools):
     residual=total-approved
     parity=json.loads((tests/'suite.json').read_text())
     refused=[]
+    equivalent=[]
     for name in Path("order").read_text().splitlines():
         if name.startswith("vendor/"): continue
-        tsv=mutations/(name+'.tsv')
-        with tsv.open() as f: rows=list(csv.DictReader(f,delimiter='\t'))
-        assert rows and all(r["result"]=="refused" for r in rows),rows
-        for r in rows:
-            assert Path(r["file"]).read_text().splitlines()[int(r["line"])-1].strip()==r["source"]
-            refused.append({k:r[k] for k in ("file","line","was","became")})
+        for r in seeds.results(mutations,name):
+            item={k:r[k] for k in ("file","line","was","became")}
+            if r["result"]=="refused":
+                refused.append(item)
+            else:
+                equivalent.append(dict(**item,reason=r["reason"]))
     exact=native.summary(integration)
     assert '1 failed' in (integration/'no-k/result').read_text()
     probes={}
@@ -46,11 +46,14 @@ def record(api,tests,mutations,integration,oracle,tools):
                    "rustc --edition=2021 -O oracle/{forecast,endpoints,ledger}.rs with Cargo artifacts",
                    "laser verify suite.lsrk --lean --json","laser test suite.lsrk",
                    "laser build suite.lsrk --target=wasm32 --release --lean with test exports, node oracle/run.mjs",
-                   "kmutate FILE.lsrk --root . --max 1 --seed 1 --run 'python3 -B oracle/seeds.py MODULE'"],
-                   stock_vectors=probes,**parity,seeded=len(refused),refused=refused),
+                   "kmutate FILE.lsrk --root . --max 40 --seed 1 --run 'mutation-pilot SOURCES CASES' (oracle/seeds.py)"],
+                   stock_vectors=probes,**parity,seeded=len(refused)+len(equivalent),refused=len(refused),equivalent=equivalent,
+                   refused_by_file={name:sum(r["file"]==name for r in refused) for name in sorted({r["file"] for r in refused})},
+                   mutations_sha256=hashlib.sha256(json.dumps(refused,sort_keys=True).encode()).hexdigest()),
         rung3=dict(commands=["cargo test --offline --locked -p exact-game-mount",
                    "cargo test --offline --locked -p exact-game-hosted",
                    "cargo test --offline --locked -p exact-game-mount --test mutations the_holder_returns -- --ignored",
+                   "rustc oracle/limits.rs with stock and adapter, comparing stdout",
                    "rustc --test drive.rs with instrumented script (separate driver)",
                    "rustc --cfg exact_game_two_contacts --test drive.rs with matching library",
                    "rustc --test drive.rs with gm_step bypassed"],
@@ -58,4 +61,5 @@ def record(api,tests,mutations,integration,oracle,tools):
                    fixture="Greybox without native-window or Apple exports in both workspaces",
                    excluded="ignored production_mutations_are_refused rewrites stock Rust bodies"))
     print(json.dumps(result,indent=2))
-    Path('evidence.json').write_text(json.dumps(result,indent=2)+'\n')
+    print("evidence",api/"evidence.json")
+    (api/'evidence.json').write_text(json.dumps(result,indent=2)+'\n')

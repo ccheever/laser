@@ -1,0 +1,5 @@
+file	line	was	became	source	reason
+forecast.lsrk	26	>	>=	if minimum>period: period=minimum	At equality the assignment writes the unchanged period.
+forecast.lsrk	28	<	<=	if bound<delay: delay=bound	At equality the assignment writes the unchanged delay.
+forecast.lsrk	36	<	<=	if timed and deadline<due: due=deadline	At equality the assignment writes the unchanged deadline.
+host.lsrk	234	<	<=	if id<first: first=id	At equality the submission id stays the same.

@@ -99,3 +99,59 @@ pub fn test_gm_receipts() -> bool:
 	if gm_step(edit s: s.as_mut_slice(), edit runs: runs.as_mut_slice(), edit batch: b.as_mut_slice(), action: 0)!=GM_KEEP_ERROR_OP: return false
 	if gm_step(edit s: s.as_mut_slice(), edit runs: runs.as_mut_slice(), edit batch: b.as_mut_slice(), action: 0)!=GM_ABORT_OP: return false
 	return gm_step(edit s: s.as_mut_slice(), edit runs: runs.as_mut_slice(), edit batch: b.as_mut_slice(), action: 0)==GM_REFUSE_OP
+
+pub fn test_gm_transport() -> bool:
+	facets fuel
+	var s: FixedArray[u64, 1728]=fixed_new()
+	var r: FixedArray[u64, 2]=fixed_new()
+	if not gm_batch_fits(858993459) or gm_batch_fits(858993460): return false
+	if not gm_runs_fit(pairs: 2147483646, extend: true): return false
+	if not gm_runs_fit(pairs: 2147483647, extend: false): return false
+	if gm_runs_fit(pairs: 2147483647, extend: true) or gm_runs_fit(pairs: 2147483648, extend: false): return false
+	s[GM_PICTURE_F]=1
+	s[GM_FITS_F]=1
+	s[GM_V_F]=4294967295
+	if gm_mount(edit s: s.as_mut_slice(), edit runs: r.as_mut_slice(), pc: 41)!=GM_PRESENT_OP or s[GM_COMMAND_F]!=4294967296: return false
+	s[GM_V_F]+=1
+	if gm_mount(edit s: s.as_mut_slice(), edit runs: r.as_mut_slice(), pc: 41)!=0 or s[GM_FAILED_F]!=9: return false
+	s[GM_FAILED_F]=0
+	s[GM_V_F]=1
+	s[GM_SERIAL_F]=18446744073709551614
+	if gm_mount(edit s: s.as_mut_slice(), edit runs: r.as_mut_slice(), pc: 42)!=GM_SUBMIT_OP: return false
+	if gm_mount(edit s: s.as_mut_slice(), edit runs: r.as_mut_slice(), pc: 42)!=GM_SERIAL_PANIC_OP: return false
+	if gm_observe(s: s.as_slice(), field: 7)!=0: return false
+	s[GM_PICS]=2
+	s[GM_FIRST]=7
+	s[GM_FIRST+16]=3
+	s[GM_LIVE]=31
+	s[GM_INDEXED_F]=4
+	for i in 0..<4:
+		s[GM_SHOWN+i]=as_u64(i+9)
+		if gm_observe(s: s.as_slice(), field: i)!=as_u64(i+9): return false
+	if gm_observe(s: s.as_slice(), field: 4)!=31 or gm_observe(s: s.as_slice(), field: 5)!=4: return false
+	return gm_observe(s: s.as_slice(), field: 6)==2 and gm_observe(s: s.as_slice(), field: 7)==3
+
+pub fn test_gm_setup_limits() -> bool:
+	facets fuel
+	var s: FixedArray[u64, 1728]=fixed_new()
+	var r: FixedArray[u64, 2]=fixed_new()
+	s[GM_V_F]=1
+	s[GM_ENTRIES_F]=66
+	if gm_mount(edit s: s.as_mut_slice(), edit runs: r.as_mut_slice(), pc: 4)!=0 or s[GM_FAILED_F]!=2: return false
+	s[GM_FAILED_F]=0
+	s[GM_X_F]=1
+	if gm_mount(edit s: s.as_mut_slice(), edit runs: r.as_mut_slice(), pc: 4)!=GM_ASIDE_OP: return false
+	if gm_mount(edit s: s.as_mut_slice(), edit runs: r.as_mut_slice(), pc: 5)!=0 or s[GM_FAILED_F]!=3: return false
+	s[GM_FAILED_F]=0
+	var other: FixedArray[u64, 5]=fixed_new()
+	s[GM_GEN_F]=4294967294
+	if gm_replies(edit s: s.as_mut_slice(), runs: r.as_slice(), edit b: other.as_mut_slice(), pc: 250)!=GM_RECOVER_OP: return false
+	return s[GM_V_F]==4294967295 and s[GM_FAILED_F]==0
+
+pub fn test_gm_first_submission() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64, 1728]=fixed_new()
+	s[GM_PICS]=2
+	s[GM_FIRST]=1
+	s[GM_FIRST+16]=2
+	return gm_observe(s: s.as_slice(), field: 7)==1
