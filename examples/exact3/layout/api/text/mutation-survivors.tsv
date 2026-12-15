@@ -4,3 +4,4 @@ index.lsrk	68	>	>=	When p equals tree.len, tree.len-p is zero and the second dis
 paragraph.lsrk	135	n>store.len	n>=store.len	At equality the scalar encoding needs at least one byte, so add exceeds the zero remaining bytes. The other comparison on that line has an exact-fit test.
 lines.lsrk	111	>	>=	When count equals left, assigning left to count preserves its value and has no other effect.
 paragraph.lsrk	68	free+1<n	free+1<=n	The only extra writes occur when free is the last slot. Its offset and capacity are both overwritten immediately by the allocation. Slot count is at most u32::MAX / 3 so neither addition can overflow.
+oracle/owner.lsrk	22	goal==0	false	After the checked header, zero means the append would overflow. Skipping the early return grows nothing and retries the same failed offer. Its first scan already coalesced every free run and rewound a free tail. A second scan cannot make space or change the store further.

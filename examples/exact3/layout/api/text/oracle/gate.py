@@ -190,7 +190,9 @@ def main():
         "laser test replay.lsrk --json","laser test mutation.lsrk"],
         cases=len(data.splitlines()),test=test(source+suite))
     e["rung2"]["commands"].append("laser test replay.lsrk --json (retained line table and paragraph)")
-    e["rung2"]["owner"]=test(owner.source()+Path("oracle/owner_tests.lsrk").read_text())
+    e["rung2"]["owner"]=test(owner.tests())
+    e["rung2"]["commands"].append("oracle/owner.py replays owner mutations on Wasm")
+    e["rung2"]["owner_witnesses_rejected"]=owner.witnesses()
     e["rung2"]["generated"]=generated()
     e["rung2"]["commands"].append("rustc -Copt-level=3 oracle/generated.rs with stock exact_layout and text_k")
     from seeds import mutate

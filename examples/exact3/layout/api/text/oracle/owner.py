@@ -39,3 +39,64 @@ def build():
     run(LASER, "build", path, "--owner", "LaTextStorage", "--release", "--lean",
         "--emit-abi", OUT, "--static-lib", OUT/"libowned.a")
     return sha256(code.encode()).hexdigest()
+
+
+def tests():
+    code = source()
+    cases = Path("oracle/owner_tests.lsrk").read_text()
+    # Exercise refusal without exhausting the host allocator. The copy
+    # changes only the store's initial allocation budget.
+    limited = code[code.index("owner LaTextStorage:"):].replace(
+        "LaTextStorage", "LaTextLimited").replace("store: Arena[u32]=arena_new(0)",
+                                                  "store: Arena[u32]=arena_new(1)")
+    return code+cases+"\n"+limited+"""
+pub fn test_la_text_owned_exhaustion() -> bool:
+	var a: LaTextLimited=LaTextLimited()
+	var data: FixedArray[u32, 19]=fixed_new()
+	var s: FixedArray[u32, 22]=fixed_new()
+	let accepted=a.offer(data: data.as_slice(), count: 1, hash: 0, supplied: false, edit s: s.as_mut_slice())
+	return not accepted
+"""
+
+
+def witnesses():
+    """Copy just the tested owner and change one expression per copy."""
+    from gate import OUT, LASER, run
+    import json
+    import re
+    code = tests()
+    changes = [
+        (15, "true", "false", "reuse"),
+        (15, "la_text_offer(edit store:, data:, n: count, hash:, supplied:, edit s:)", "false", "reuse"),
+        (16, "not la_line_valid(data:, count:)", "false", "limits"),
+        (20, "header==0", "false", "limits"),
+        (23, "<", "<=", "reuse"),
+        (24, "false", "true", "exhaustion"),
+        (33, "goal==0", "false", "limits"),
+        (34, "<", "<=", "reuse"),
+        (65, "start>", "start>=", "limits"),
+        (65, "dst.len>", "dst.len>=", "paragraph"),
+    ]
+    names = []
+    copies = []
+    lines = Path("oracle/owner.lsrk").read_text().splitlines()
+    for i, (n, before, after, suffix) in enumerate(changes):
+        name = "test_la_text_owned_"+suffix
+        names.append(name)
+        kind = "LaTextLimited" if suffix=="exhaustion" else "LaTextStorage"
+        owner = code.split("owner "+kind+":", 1)[1].split("pub fn test_", 1)[0]
+        body = re.search(r"pub fn "+name+r"\(.*(?:\n\t.*)*", code)[0]
+        old = lines[n-1]
+        assert owner.count(old)==old.count(before)==1
+        trial = "owner "+kind+":"+owner.replace(old,old.replace(before,after))+"\n"+body
+        copies.append(trial.replace(kind, "LaTextTrial"+str(i)).replace(name, "test_fault_"+str(i)))
+    path = OUT/"owner_faults.lsrk"
+    module = path.with_suffix(".wasm")
+    path.write_text((code+"\n"+"\n".join(copies)+"\n").replace(
+        "pub fn test_", "@export_abi\npub fn test_"))
+    run(LASER, "build", path, "--target=wasm32", "--dev", "--force-all-checks",
+        "--wasm-ld-arg", "-z", "--wasm-ld-arg", "stack-size=1048576", "-o", module)
+    survived = json.loads(run("node", "oracle/witness.mjs", module, *names))
+    assert not survived, [changes[i] for i in survived]
+    print("Owner witnesses rejected", len(changes), "mutations")
+    return len(changes)

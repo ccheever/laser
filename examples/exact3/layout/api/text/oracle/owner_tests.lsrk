@@ -1,3 +1,14 @@
+	// These methods are appended only to the private test owner.
+	fn words() -> u32:
+		return store.len
+	fn nodes() -> u32:
+		return tree.len
+	fn synthetic_offsets(high, next: u32) -> bool:
+		if not store.push(high): return false
+		for i in 0..<4:
+			if not tree.push(0): return false
+		return tree.push(next)
+
 pub fn test_la_text_owned_paragraph() -> bool:
 	var a: LaTextStorage=LaTextStorage()
 	var b: LaTextStorage=LaTextStorage()
@@ -47,3 +58,42 @@ pub fn test_la_text_owned_table() -> bool:
 		let slot=table.records(id: i)
 		if slot!=0 or freed!=0: return false
 	return true
+
+pub fn test_la_text_owned_limits() -> bool:
+	var a: LaTextStorage=LaTextStorage()
+	var data: FixedArray[u32, 19]=fixed_new()
+	var s: FixedArray[u32, 22]=fixed_new()
+	let invalid=a.offer(data: data.as_slice(), count: 2, hash: 0, supplied: false, edit s: s.as_mut_slice())
+	let empty=a.words()
+	if invalid or empty!=0: return false
+	var short: FixedArray[u8, 1]=fixed_new()
+	let count=a.load(text: b"x", limit: 4)
+	let length=a.copy(start: 1, edit dst: short.as_mut_slice().tail_mut(1))
+	if count!=1 or length!=1: return false
+	var huge: LaTextStorage=LaTextStorage()
+	let init=huge.synthetic_offsets(high: 0xfffffff9, next: 0xffffffee)
+	if not init: return false
+	let failed=huge.offer(data: data.as_slice(), count: 1, hash: 0, supplied: false, edit s: s.as_mut_slice())
+	let n=huge.words()
+	if failed or n!=1: return false
+	let overflow=huge.poll(edit s: s.as_mut_slice(), arena: 1)
+	return overflow==5
+
+pub fn test_la_text_owned_reuse() -> bool:
+	var a: LaTextStorage=LaTextStorage()
+	var data: FixedArray[u32, 19]=fixed_new()
+	var s: FixedArray[u32, 22]=fixed_new()
+	for i in 0..<2:
+		data[0]=i
+		let ok=a.offer(data: data.as_slice(), count: 1, hash: 0, supplied: false, edit s: s.as_mut_slice())
+		let size=a.words()
+		if not ok or size!=27+26*i: return false
+		s[19]=1
+		let done=a.poll(edit s: s.as_mut_slice(), arena: 5)
+		let nodes=a.nodes()
+		if done!=1 or nodes!=23+6*i: return false
+	let p=a.line_op(op: 3, id: 0, edit s: s.as_mut_slice())
+	if p!=0: return false
+	let reused=a.offer(data: data.as_slice(), count: 1, hash: 0, supplied: false, edit s: s.as_mut_slice())
+	let size=a.words()
+	return reused and s[0]==1 and size==53
