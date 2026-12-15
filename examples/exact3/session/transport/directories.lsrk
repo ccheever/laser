@@ -1,3 +1,4 @@
+from "types.lsrk" import SesRequest, SesCompletion, SesSpan
 from "checksum.lsrk" import base_fnv64
 from "radix.lsrk" import base_padded
 
@@ -34,3 +35,132 @@ pub fn ses_default_dir(app, resolved: Slice[u8], edit dst: Slice[u8]) -> i64:
 	if start<0: return -1
 	if ses_id(path: resolved, edit dst: dst.tail_mut(as_u32(start)))<0: return -1
 	return start+8
+
+// Requests are local to one invocation. Rejected completions leave the
+// outstanding operation intact. A terminal request has op zero.
+fn ses_transport_delivered(q: SesRequest, c: SesCompletion) -> bool:
+	return q.op!=0 and q.session==c.session and q.epoch==c.epoch and q.serial==c.serial and q.resource==c.resource and c.count<=q.capacity
+
+@export_abi
+pub fn ses_directory(session, epoch: u64, op: u32) -> SesRequest:
+	if op<1 or op>6 or op==5: return SesRequest(session:,epoch:,serial: 0,op: 0,resource: 0,payload: 0,capacity: 0)
+	return SesRequest(session:,epoch:,serial: 1,op:,resource: 1,payload: 0,capacity: 0)
+
+// Preserve root and leading current-directory components. Interior
+// dots and redundant separators do not affect Path::starts_with.
+fn ses_transport_component(s: Slice[u8], pos: u32) -> SesSpan:
+	facets fuel
+	var i=pos
+	while i<s.len:
+		let start=i
+		if s[i]==47:
+			if i==0: return SesSpan(first: 0,count: 1)
+			i+=1
+			continue
+		while i<s.len and s[i]!=47: i+=1
+		if start==0 or i-start!=1 or s[start]!=46:
+			return SesSpan(first: start,count: i-start)
+	return SesSpan(first: s.len,count: 0)
+
+@export_abi
+pub fn ses_under_root(root, dir: Slice[u8]) -> bool:
+	facets fuel
+	var a: u32=0
+	var b: u32=0
+	while a<root.len:
+		let p=ses_transport_component(s: root,pos: a)
+		if p.count==0: break
+		let d=ses_transport_component(s: dir,pos: b)
+		if d.count!=p.count: return false
+		if not dir.eq_at(d.first,root.tail(p.first).take(p.count)): return false
+		a=p.first+p.count
+		b=d.first+d.count
+	return true
+
+@export_abi
+pub fn ses_root(app: Slice[u8], edit dst: Slice[u8]) -> i64:
+	return ses_transport_join(path: app,leaf: b".exact",edit dst:)
+
+@export_abi
+pub fn ses_ignore(root: Slice[u8], edit dst: Slice[u8]) -> i64:
+	return ses_transport_join(path: root,leaf: b".gitignore",edit dst:)
+
+@export_abi
+pub fn ses_ignore_body(edit dst: Slice[u8]) -> bool:
+	if dst.len<2: return false
+	dst[0]=42
+	dst[1]=10
+	return true
+
+// Absolute paths returned by the host have normalized dot components.
+// Scan from the end without interpreting '..' until a prefix resolves.
+fn ses_transport_parent(path: Slice[u8], end: u32) -> u32:
+	facets fuel
+	var i=end
+	while i>1 and path[i-1]==47: i-=1
+	if i<=1: return 0
+	while i>1 and path[i-1]!=47: i-=1
+	while i>1 and path[i-1]==47: i-=1
+	return i
+
+// Terminal result 0 publishes the host value, 1 uses the original
+// socket path, 2 reports the host error, 3 requests another operation,
+// 4 rejects a stale completion, 5 means an existing ignore file.
+@export_abi
+pub fn ses_directory_done(edit q: SesRequest, c: SesCompletion, absolute: Slice[u8]) -> u32:
+	if not ses_transport_delivered(q:,c:) or q.op>8: return 4
+	let op=q.op
+	q.op=0
+	q.serial+=1
+	if op==8:
+		if q.payload!=0: return 2
+		return 0
+	if op==7:
+		q.payload=c.status
+		q.op=8
+		q.capacity=0
+		return 3
+	if c.status!=0:
+		if op==2: return 1
+		if op==6 and c.status==2: return 5
+		if op==5 and c.status==1:
+			let parent=ses_transport_parent(path: absolute,end: q.payload)
+			if parent!=0:
+				q.payload=parent
+				q.op=5
+				return 3
+		return 2
+	if op==4:
+		q.payload=absolute.len
+		q.op=5
+		return 3
+	if op==6:
+		q.resource=2
+		q.op=7
+		q.capacity=2
+		return 3
+	return 0
+
+@export_abi
+pub fn ses_destination(absolute: Slice[u8], prefix: u32, resolved: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if prefix>absolute.len or resolved.len==0 or resolved[0]!=47: return -2
+	if resolved.len>dst.len: return -1
+	for i in 0..<resolved.len: dst[i]=resolved[i]
+	var n=resolved.len
+	var cursor=prefix
+	while cursor<absolute.len:
+		let span=ses_transport_component(s: absolute,pos: cursor)
+		if span.count==0: break
+		cursor=span.first+span.count
+		if span.count==2 and absolute.eq_at(span.first,b".."):
+			if n>1: n=ses_transport_parent(path: dst,end: n)
+			continue
+		if n>1:
+			if n==dst.len: return -1
+			dst[n]=47
+			n+=1
+		if span.count>dst.len-n: return -1
+		for j in 0..<span.count: dst[n+j]=absolute[span.first+j]
+		n+=span.count
+	return as_i64(n)

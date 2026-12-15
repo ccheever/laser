@@ -1,0 +1,3 @@
+file	line	change	reason
+directories.lsrk	29	start < 0 to start <= 0	The only nonnegative result of joining the socket leaf is at least 11.
+directories.lsrk	70	a < root.len to a <= root.len	At equality the component lookup returns count zero and immediately breaks without a read.

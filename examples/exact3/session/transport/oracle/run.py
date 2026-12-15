@@ -14,10 +14,12 @@ from render import replay
 root=Path.cwd()
 target=Path(os.environ["CARGO_TARGET_DIR"]).resolve()
 dest=target/"transport_k"
+if "replay" in sys.argv: dest=target/os.environ.get("SES_REPLAY_DEST","transport_mutation")
 dest.mkdir(exist_ok=True)
 laser=os.environ["LASER"]
 tree=Path(os.environ["RUST_TREE"]).resolve()
 mode=sys.argv[1] if len(sys.argv)>1 else "all"
+os.environ.update(CARGO_PROFILE_DEV_DEBUG="0",CARGO_PROFILE_TEST_DEBUG="0",CARGO_NET_OFFLINE="true")
 report={"host":platform.platform(),"rust_pin":os.environ["EXACT3_PIN"],
         "rustc":subprocess.check_output(["rustc","--version"],text=True).strip(),
         "compiler":subprocess.check_output([laser,"--version"],text=True).strip()}
@@ -44,6 +46,8 @@ def reference():
     shutil.copyfile(src/"directories.rs",dest/"directories.rs")
     lib=dest/"reference.rs"
     lib.write_text("mod directories; pub use directories::*;\npub(crate) fn digest("+digest+"\n}\n")
+    with lib.open("a") as out:
+        out.write('pub fn root_and_digest(app:&std::path::Path,bytes:&[u8])->std::path::PathBuf {app.join(".exact").join(format!("{:08x}",digest(0,bytes) as u32))}\n')
     run("rustc","--edition=2021","-O","--crate-type=rlib","--crate-name=exact_session",lib,
         "-o",dest/"libreference.rlib")
     run("rustc","--edition=2021","oracle/paths.rs","--extern",f"exact_session={dest}/libreference.rlib",
@@ -57,8 +61,10 @@ def reference():
 
 def stage():
     imports=[]
+    shutil.copyfile(Path(os.environ.get("SES_TYPES","../types.lsrk")),dest/"types.lsrk")
     bodies=[]
     for f in Path("sources.order").read_text().splitlines():
+        if f.startswith("vendor/"): continue
         for line in Path(f).read_text().splitlines():
             (imports if line.startswith("from ") else bodies).append(line)
     for f in Path("vendor/base").glob("*.lsrk"):
@@ -85,6 +91,14 @@ def main():
         run(laser,"build",impl,"--lean","--release","--target=wasm32","-o",dest/"transport.wasm")
     phase="rung2"
     if mode not in ("replay","k-only"): reference()
+    if mode not in ("replay","k-only"):
+        from measure import measure
+        if mode=="bench":
+            phase="bench"
+            report.setdefault(phase,{}).update(measure(run,dest,True))
+            Path("bench.json").write_text(json.dumps(report,indent=2)+"\n")
+            return
+        report[phase].update(measure(run,dest,False))
     tests=replay()
     suite=dest/"suite.lsrk"
     suite.write_text(source+tests)
@@ -108,8 +122,32 @@ def main():
         assert p.returncode and json.loads(p.stdout)["failed"],(seed,p.stdout[-200:],p.stderr[-300:])
         rejected.append(seed)
     report[phase]["rejected"]=rejected
-    if mode!="k-only":
-        Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+    if mode=="k-only": return
+    if mode=="differential":
+        store(dest/"portable.json")
+        return
+    work=integrate()
+    store(Path("evidence.json"))
+    if not work: raise SystemExit(1)
+
+
+def store(path):
+    path.write_text(json.dumps(report,indent=2)+"\n")
+
+
+def integrate():
+    global phase
+    from integration import prepare, integration, compare, configure
+    work=prepare(tree,target)
+    with tempfile.TemporaryDirectory(prefix="",dir=target.parent) as tmp:
+        os.environ["TMPDIR"]=tmp
+        configure(os.environ,Path(tmp))
+        for phase in ("stock","rung3"):
+            section=report.setdefault(phase,{})
+            integration(run,work,dest,section,phase=="rung3")
+            store(dest/"integration.json")
+    return compare(report)
+
 
 
 if __name__=="__main__":

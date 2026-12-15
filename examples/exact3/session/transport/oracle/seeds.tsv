@@ -2,3 +2,29 @@
 exact-sock-	exact-sick-
 .exact/	.exact.
 width: 8	width: 9
+if op==2: return 1	if op==2: return 2
+if op==6 and c.status==2	if op==6 and c.status==1
+dst[0]=42	dst[0]=41
+if op==5 and c.status==1	if op==5 and c.status==2
+span.count==2	span.count==3
+if d.count!=p.count	if d.count==p.count
+q.serial+=1	q.serial+=2
+if op!=11: return 2	if op!=10: return 2
+line.seq+=1	line.seq+=2
+if seq!=line.seq	if seq==line.seq
+c.status==1 or seq==line.seq	c.status==0 or seq==line.seq
+line.checkpoint=checkpoint.len	line.checkpoint=0
+rows[i+1]=first	rows[i+1]=0
+if op==7: return 2	if op==7: return 1
+op==8 and answer==16	op==8 and answer==17
+if answer==19	if answer==20
+if answer==20	if answer==21
+if answer==17	if answer==18
+if answer==18	if answer==19
+if answer==21	if answer==22
+if answer==23	if answer==24
+another answer:	another answer!
+the session refused	the session refused!
+Start the session	Start a session
+op==5 and c.status==1	op==5 or c.status==1
+op<1 or op>6	op<1 and op>6

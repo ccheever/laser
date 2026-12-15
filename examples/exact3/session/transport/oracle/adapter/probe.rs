@@ -1,0 +1,28 @@
+pub use exact_session::api;
+mod client;
+mod directories;
+mod ses_bindings;
+pub use directories::socket;
+mod lines;
+use exact_engine_api::{CapabilityInfo,Engine,Kind};
+
+fn main() {
+    let dir=tempfile::tempdir().unwrap();
+    let app=dir.path();
+    // Assert the externally observed values even when a host call would
+    // accidentally clean up the remaining descriptor at the end of scope.
+    assert_eq!(directories::id(app).unwrap(),exact_session::id(app).unwrap());
+    assert_eq!(directories::default_dir(app).unwrap(),exact_session::default_dir(app).unwrap());
+    let root=app.join(".exact");
+    let child=root.join("s");
+    assert_eq!(socket(&child),exact_session::socket(&child));
+    assert!(directories::under_session_root(app,&child));
+    assert!(!directories::under_session_root(app,&app.join("other")));
+    assert_eq!(directories::canonical_destination(&child).unwrap(),app.canonicalize().unwrap().join(".exact/s"));
+    std::fs::create_dir(&root).unwrap();
+    directories::ignore_session_root(&root).unwrap();
+    assert_eq!(std::fs::read(root.join(".gitignore")).unwrap(),b"*\n");
+    let c=CapabilityInfo{session:2,ticket:1,generation:3,owner:7,kind:Kind::Subscription};
+    assert_eq!(client::Client::info(&c),c);
+    lines::main();
+}

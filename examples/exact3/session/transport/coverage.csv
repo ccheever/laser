@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-session/src/client.rs,180,src,untouched,0,,Interface only
-session/src/directories.rs,72,src,partial,1,directories.lsrk,Hashing and path rendering only. Pending full linked reference
+session/src/client.rs,180,src,partial,1,client.lsrk,K line state and answer/refusal selection. Pending linked replay
+session/src/directories.rs,72,src,partial,1,directories.lsrk,K path bytes and host protocol. Pending linked tests
 session/tests/descriptors.rs,33,test,untouched,0,,Interface only
 session/tests/engine_client.rs,1194,test,untouched,0,,Interface only
 session/tests/isolation.rs,147,test,untouched,0,,Interface only
