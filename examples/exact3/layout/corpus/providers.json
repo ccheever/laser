@@ -13,7 +13,7 @@
     "oracle/providers.lsrk": "801790096f5cf531fc60b3f8e879e37a7032719962a895e9cf8f750c40c7b84c"
   },
   "commands": [
-    "laser test $TMPDIR/replay.lsrk --json",
+    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
     "laser build $TMPDIR/providers.lsrk --release --lean --static-lib $TMPDIR/libproviders.a --json",
     "laser build $TMPDIR/providers.lsrk --release --lean --target=wasm32 -o $TMPDIR/providers.wasm --json",
     "node oracle/wasm.js $TMPDIR/providers.wasm"

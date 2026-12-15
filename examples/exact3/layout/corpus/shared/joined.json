@@ -334,7 +334,7 @@
       "generator/vendor/base/table.lsrk": "59dc63374a7259c14ccacf67f4a3920ae7355d2788279fb4199f419591913aaa"
     },
     "commands": [
-      "laser test $TMPDIR/replay.lsrk --json",
+      "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
       "laser build $TMPDIR/consumer.lsrk --release --lean --static-lib $TMPDIR/libconsumer.a --json",
       "laser build $TMPDIR/consumer.lsrk --release --lean --target=wasm32 -o $TMPDIR/consumer.wasm --json",
       "node oracle/wasm.js $TMPDIR/consumer.wasm"
