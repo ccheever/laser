@@ -91,3 +91,38 @@ exercise the original generated wide programs. The first refusal belongs
 to the type checker, the second to the expression operand check and the
 last to foundation's local cursor. They share a single sequential run.
 None of their Rust test bodies is translated or edited.
+
+## Misses found while widening
+
+* The first adapter that reached width tests gave only a shape trace.
+  Substitution now reaches ct_collections_shape, cl_expr_field_operand
+  and cl_next_local. A later run failed its trace assertion because the
+  binding instrumentation matched only the cl_ prefix. The collector now
+  also recognizes that explicit type-checker entry.
+* An in-flight fixture update produced `AssertionError: adapted harvest differs`.
+  Both files for that run were identical. The adapter now compares with
+  the stock harvest from the same invocation, after it matches the
+  committed vectors. A subsequent unmatched adapter revision gave
+  `AssertionError: {'cl_expr_code'}`. The closed evaluator now directly
+  consumes the assembled bytes. The Plan projection initially failed
+  with `error: missing documentation for a method`. The adapter documents
+  the byte interning method.
+* Early mutation output included `SURVIVED static_data.lsrk:63
+  ops.len-pos<2 -> false`. An empty record with one spare word now tests
+  that boundary. Other misses included an invalid shape range, inactive
+  ID payloads, assignment, a missing derive load, the cross-carrier
+  conversion, let cleanup and the first statement tag. The last one was
+  `SURVIVED stmts.lsrk:34 < -> <=`. Exercise both a standalone let
+  and a block that releases it. The latest checks include this mutation
+  as a separate targeted fault as well as the deterministic sample.
+* An assertion retry test initially failed to build with
+  `[LSR0002] expected binding name; found \`out\``. The local now uses
+  the name items. The test retries a short result buffer, commits the
+  same pending left code and rejects duplicate completion.
+
+The mutation sample is four faults per implementation file. This is not
+an exhaustive search. A compiler refusal, a trap or a parity failure can
+reject a kmutate sample. The additional targeted replacements require
+a reported failing K test. An accepted mutation is never silently counted
+as a refusal. See BLOCKERS.md for the build issues and remaining ownership
+gaps.
