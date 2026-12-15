@@ -50,7 +50,7 @@ fallback_edits = [line.split()[1] for line in Path('fallback/mutations.log').rea
                   if line.startswith('rejected ')]
 assert len(set(fallback_edits)) == len(fallback_edits) == 16
 assert '1 passed; 0 failed' in Path('transform_guard/rust.log').read_text()
-assert '2/2 passed' in Path('transform_guard/tests.log').read_text()
+assert '3/3 passed' in Path('transform_guard/tests.log').read_text()
 assert 'Transform replay result 0' in Path('transform_guard/wasm.log').read_text()
 assert digest('transform_guard/changes.bin') == (root/'oracle/transform_guard/changes.sha256').read_text().split()[0]
 change_rows = Path('transform_guard/changes.bin').stat().st_size // 96

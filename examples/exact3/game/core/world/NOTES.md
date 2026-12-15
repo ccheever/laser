@@ -590,3 +590,14 @@ mutations built and failed a comparison. The first row in this game
 has zero Count and Step. The checkpoint comparison alone cannot
 show where its write occurred, so the control watches that first
 write as well as checking refusal of subsequent ticks and reads.
+
+[observed] The automatic Transform guard sweep exited 1. Of 124
+edits, 104 were refused and 20 survived. The new refusal case
+holds the second slot after releasing the first, checks a zero-row
+reservation and an absent read, tries a zero-length marks slice,
+and tests four invalid metadata states on a copy. All three native
+three-arm controls passed. A second sweep is in progress.
+
+[observed] The unchanged dense digest control at bd6fc9283 passed
+16 three-arm tests, 21 initial worlds, 1,912 steps and six digests
+on native and Wasm. Its 27 compiled mutations were refused.
