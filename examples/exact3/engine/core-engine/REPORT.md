@@ -28,7 +28,7 @@ remain absent.
 ## Latest integration at aa1a78cb3
 
 The only incoming change affected fields reporting and its mutation
-results. No layout or ledger changed. The 99-input build before the new
+results. No layout or ledger changed. The 98-input build before the new
 launch continuation had 6,683 approved sites and 7,377 residual sites
 per target. The older 123-input adapter reproduced 302 engine
 observations, passed all 41 worker tests and 89 library tests with
@@ -44,7 +44,10 @@ See engine/oracle/launch-comparison.json and reads-comparison.json.
 
 The joined graph now includes core-route declaration resolution and a
 native measurement gate. The URL and measurement fixtures have 24
-and 634 stock cases. Their runtime checks are pending. The measurement
+and 634 stock cases. The native and fields subsets at 0ff3ea538
+passed laser check. All 22 engine cases passed the three native arms,
+including the 634 measurement observations. The adapted fixture and
+URL comparison are pending. The measurement
 fixture provides synthetic displayed-target, scene and layout peers.
 It does not exercise the whole native application product.
 
@@ -89,9 +92,13 @@ passed on three arms and Wasm. Four new binding faults were refused.
 See oracle/catalogue-comparison.json and oracle/expression-comparison.json.
 Both files describe isolated comparisons.
 
-npm run check passed, including 22 budget tests. A fresh differential
-check is running. The older sampled mutation audit covers different
-sources. It needs refreshing for the new files. The worker timeout
+npm run check passed, including 22 budget tests. The differential run
+at 0f769863c passed all 177 tests per native arm and Wasm, rejected
+99 targeted faults and repeated both million-input comparisons. The
+source changed during the run, so check.sh exited 1. Its recorded
+snapshot hash matches git archive of 0f769863c. The snapshot results
+are in oracle/differential-0f769863c.json. The older sampled audit is
+being refreshed. The worker timeout
 and the earlier stock contract failure remain in the history. No
 full integrated pass or independent review is claimed.
 
