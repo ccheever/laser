@@ -122,7 +122,7 @@ retries erase the failed target. See research.md for evidence limits.
 
 ## Scaffolding
 
-At this checkpoint the oracle has 1,494 physical source lines outside
+At this checkpoint the oracle has 1,617 physical source lines outside
 oracle/adapter, which has 252. check.sh is an additional 10 lines.
 These figures include the K-only boundary tests and timing analysis,
 exclude vectors and generated bindings and contribute zero Rust coverage.

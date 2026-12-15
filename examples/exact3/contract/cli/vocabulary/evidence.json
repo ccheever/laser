@@ -1,7 +1,7 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rungs": {
     "1": [
@@ -26,6 +26,18 @@
         "exit": 0,
         "approved": 789,
         "residual": 418
+      },
+      {
+        "command": "$LASER build tryout.lsrk --release --lean --static-lib libtryout.a --emit-abi tryabi",
+        "exit": 0,
+        "approved": 2070,
+        "residual": 1052
+      },
+      {
+        "command": "$LASER build tryout.lsrk --release --lean --target=wasm32 --wasm-export laser_cli_vocab_run -o vocab.wasm",
+        "exit": 0,
+        "approved": 2070,
+        "residual": 1052
       }
     ],
     "2": [
@@ -134,13 +146,196 @@
       {
         "command": "$LASER test fm.lsrk --pilot-fuel 200000000",
         "exit": 1,
+        "passed": 6,
+        "tests": 8,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fm.lsrk --pilot-fuel 200000000",
+        "exit": 1,
         "passed": 7,
         "tests": 8,
+        "refused": true
+      },
+      {
+        "command": "rustc --edition=2021 -Cpanic=abort -O h/cli/src/commands.rs --cfg k -L . -lstatic=tryout @commands.args",
+        "exit": 0
+      },
+      {
+        "command": "./commands",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 -Cpanic=abort -O sections/cli/src/sections.rs -Adead_code @commands.args -o read_sections",
+        "exit": 0
+      },
+      {
+        "command": "./read_sections",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 -Cpanic=abort -O h/cli/src/commands.rs --cfg k --cfg generated -Aunreachable_code -L . -lstatic=tryout @commands.args -o generated",
+        "exit": 0
+      },
+      {
+        "command": "./generated",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test vtest.lsrk --pilot-fuel 500000000",
+        "exit": 0,
+        "passed": 3247,
+        "tests": 3247
+      },
+      {
+        "command": "node $GROUP/oracle/wasm.js vocab.wasm $GROUP/oracle/commands.jsonl.gz",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 -Cpanic=abort -O h/cli/src/commands.rs --cfg k -L . -lstatic=tryout @commands.args -o bypass",
+        "exit": 0
+      },
+      {
+        "command": "./bypass",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault_streams.lsrk --pilot-fuel 500000000",
+        "exit": 1,
+        "passed": 12,
+        "tests": 13,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault_status.lsrk --pilot-fuel 500000000",
+        "exit": 1,
+        "passed": 10,
+        "tests": 13,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault_json.lsrk --pilot-fuel 500000000",
+        "exit": 1,
+        "passed": 12,
+        "tests": 13,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault_recipe.lsrk --pilot-fuel 500000000",
+        "exit": 1,
+        "passed": 10,
+        "tests": 13,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault_concept.lsrk --pilot-fuel 500000000",
+        "exit": 1,
+        "passed": 11,
+        "tests": 13,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault_overflow.lsrk --pilot-fuel 500000000",
+        "exit": 1,
+        "passed": 12,
+        "tests": 13,
+        "refused": true
+      },
+      {
+        "command": "rustc --edition=2021 -Adead_code -Aunused_imports -Cpanic=abort -O sections/cli/src/bypass.rs -L . -lstatic=tryout @commands.args -o private_bypass",
+        "exit": 0
+      },
+      {
+        "command": "./private_bypass",
+        "exit": 0
+      },
+      {
+        "command": "./private_bypass signature",
+        "exit": 8,
+        "refused": true
+      },
+      {
+        "command": "./private_bypass function",
+        "exit": 8,
+        "refused": true
+      },
+      {
+        "command": "./private_bypass functions",
+        "exit": 8,
+        "refused": true
+      },
+      {
+        "command": "./private_bypass names",
+        "exit": 8,
+        "refused": true
+      },
+      {
+        "command": "./private_bypass section",
+        "exit": 8,
+        "refused": true
+      },
+      {
+        "command": "./private_bypass overrides",
+        "exit": 8,
+        "refused": true
+      },
+      {
+        "command": "./private_bypass function_lines",
+        "exit": 8,
+        "refused": true
+      },
+      {
+        "command": "./private_bypass tag_lines",
+        "exit": 8,
+        "refused": true
+      },
+      {
+        "command": "./private_bypass steps",
+        "exit": 8,
+        "refused": true
+      },
+      {
+        "command": "./private_bypass operations",
+        "exit": 8,
+        "refused": true
+      },
+      {
+        "command": "./private_bypass part_calls",
+        "exit": 8,
+        "refused": true
+      },
+      {
+        "command": "./private_bypass hows",
+        "exit": 8,
+        "refused": true
+      },
+      {
+        "command": "./private_bypass card",
+        "exit": 8,
+        "refused": true
+      },
+      {
+        "command": "./private_bypass concepts",
+        "exit": 8,
+        "refused": true
+      },
+      {
+        "command": "./private_bypass contract",
+        "exit": 8,
         "refused": true
       }
     ],
     "3": []
   },
   "frames": 156,
-  "guides": 819
+  "guides": 819,
+  "commands": 3233,
+  "captured": 307,
+  "distinct_captured": 278,
+  "random_and_boundary": 486,
+  "sections": 8,
+  "generated": "generated 1000000 per reader, 12 readers, plus 128 invalid single bytes each",
+  "wasm_commands": 3233,
+  "private_bypasses": 15
 }

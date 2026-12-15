@@ -1,5 +1,5 @@
 from pathlib import Path
-import replay, stage, command_replay, integration, csv
+import replay, stage, command_replay, integration, csv, bypass as probes
 import json, os, platform, random, re, shlex, shutil, subprocess, sys
 
 root = Path.cwd()
@@ -18,7 +18,7 @@ report = dict(host=platform.platform(), rustc_version=subprocess.check_output(['
               compiler_pin=pin('LASER_PIN','compiler-pin',Path(laser).parent),
               exact3_pin=pin('EXACT3_PIN','exact3-pin',rust),rungs={'1':[], '2':[], '3':[]})
 
-def run(rung, *cmd, mutant=False, bypass=False):
+def run(rung, *cmd, mutant=False, bypass=False, early=False):
     command = shlex.join([str(x) for x in cmd]).replace(laser,'$LASER').replace(str(root),'$GROUP').replace(str(rust),'$RUST_TREE')
     command=command.replace(str(work.parent),'$CARGO_TARGET_DIR')
     print(command,flush=True)
@@ -32,6 +32,9 @@ def run(rung, *cmd, mutant=False, bypass=False):
         row.update(passed=int(m[1]), tests=int(m[2]))
     if mutant:
         row['refused'] = r.returncode != 0 and 'FAIL test_cli_' in log and 'tests' in row
+    if early:
+        row['refused']=r.returncode==8 and 'assertion' in log and 'failed' in log
+        mutant=True
     if bypass:
         row['refused']=r.returncode==7 and log.count('mismatch ')==2
         mutant=True
@@ -122,6 +125,7 @@ def check():
     stage.functions(root,work,rust,run,lit,'capture' in sys.argv)
     command_replay.cli(root,work,rust,run,report)
     command_replay.failures(root,work,run)
+    probes.check(root,work,rust,run,report)
 
 def mutation_results():
     rows=[]
@@ -133,7 +137,7 @@ def mutation_results():
             rows+=items
     for row in rows:row['source']=row['source'][:160]
     report['kmutate']=rows
-    report['seeded_faults']=sum(r.get('refused',False) and './bypass'!=r['command'] for r in report['rungs']['2'])
+    report['seeded_faults']=sum(r.get('refused',False) and r['command'].startswith('$LASER test') for r in report['rungs']['2'])
     report['kmutate_command']='python3 oracle/mutate.py (kmutate --max 1 on each K file)'
     equivalent=list(csv.DictReader((root/'mutation-survivors.tsv').open(),delimiter='\t'))
     for r in rows:
@@ -142,15 +146,18 @@ def mutation_results():
 def main():
     global report
     options=sys.argv[1:]
-    if options and options[0] not in ('differential','bench','mutate','faults','capture','integrate','collect'):
+    if options and options[0] not in ('differential','bench','mutate','private','faults','capture','integrate','collect'):
         sys.exit('use ./check.sh [differential|bench|mutate|integrate]')
-    if options and options[0] in ('integrate','collect','mutate','faults'):
+    if options and options[0] in ('integrate','collect','mutate','private','faults'):
         old=json.loads((root/'evidence.json').read_text())
         for key in ('compiler_pin','exact3_pin','rustc_version','host'):assert report[key]==old[key]
         report=old
     else:
         check()
         if options:return
+    if options==['private']:
+        probes.check(root,work,rust,run,report)
+        return
     if options==['faults']:
         command_replay.failures(root,work,run)
         return

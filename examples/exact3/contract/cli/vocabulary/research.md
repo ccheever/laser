@@ -22,7 +22,9 @@ alternating pairs and their range as an exploratory baseline only.
 A repeat that crosses parity cannot justify adoption.
 
 The lane prohibits independent review. Astra 6.3, Fable and Neon seats
-remain open. This assessment is the author's. No syntax change proposed.
+remain open. This assessment is the author's. No syntax change proposed. The cross-file edit support in compiler
+update 6 does not require widening private writer invariants. Keeping the
+join also preserves local certification for the vendored validators.
 
 [observed] [Raw pairs](oracle/frames-bench.txt) show a regression in
 all six pairs. Both sides wrote 4,339,000 bytes per batch. This loop
@@ -103,7 +105,9 @@ helper body there too. See BLOCKERS.md for the reduced case.
 the command and its helpers, 819 guide cases, 144 function and card
 cases, and 158 frame tests. Native also compares interleaving against
 the original print order. A redirected adapter returning success
-without K was refused on two probes. Wasm passes all command vectors.
+without K was refused on two probes. The harness also rejected all
+15 single-entry bypasses of the function and private card and concept
+adapters. The unmodified probes compare against the original modules. Wasm passes all command vectors.
 Both full builds record 2,070 approvals and 1,052 residual checks.
 
 The generated run supplies one million inputs to each of twelve byte
