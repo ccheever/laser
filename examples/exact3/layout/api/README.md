@@ -1181,7 +1181,10 @@ check rejects any runtime imports. Run from this directory.
 Use `./check.sh build` for the joined build with no Rust tree.
 `./check.sh joined` also runs the all-group three-arm tests from the
 checked-in stock inputs. Its combined.json records groups_checked as
-false. Use the full check for group suites and current Rust outputs.
+false. A successful quick run sets joined_passed. Only the full
+check can set passed. It runs the group suites against current Rust
+outputs and checkpoints the status after each group. Both commands
+verify that the pin has stayed current.
 The full check also runs each landed group's check in GROUPS.tsv order
 and tests the lead slice in isolation. The joined replay resolves all 1,024
 host style inputs through la_lengths_host_root without supplied answers.
@@ -1274,8 +1277,8 @@ paired samples and writes CARGO_TARGET_DIR/layout-api/samples.csv. See [research
 |---|---:|
 | check.sh, oracle/wasm-cc.sh | 35 |
 | oracle/check.rs, style.rs, values.rs, trace.rs, read.rs, roots.rs | 1164 |
-| oracle/*.py excluding bench.py | 1332 |
-| oracle/probe.lsrk, replay.lsrk, peers.lsrk, roots.lsrk, check.mjs, roots.mjs, boundary.lsrk, projection.lsrk, session.mjs | 1069 |
+| oracle/*.py excluding bench.py | 1368 |
+| oracle/probe.lsrk, replay.lsrk, peers.lsrk, roots.lsrk, check.mjs, roots.mjs, boundary.lsrk, projection.lsrk, session.mjs | 1241 |
 | oracle/adapter sources | 1305 |
 | oracle/bench.rs, bench.py, bench.lsrk | 172 |
 | oracle/storage sources | 1433 |

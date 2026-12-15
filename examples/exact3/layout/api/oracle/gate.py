@@ -11,11 +11,9 @@ from adapter.integrate import build_adapter, integrated
 import roots
 from mutate import mutations, reader
 from replay import WIDTH, tests
-from run import API, LASER, OUT, SOURCES, build, generate, join, run, rust, verify
+from run import API, LASER, OUT, SOURCES, build, check_pin, generate, join, provenance, run, rust, verify
 from workspace import RUST, harvest, suite
 
-PIN = (Path(os.environ["KPORT"]) / "compiler-pin" if "KPORT" in os.environ
-       else API / "oracle/compiler-pin")
 CLAIMS = {
     "types": [2,3,4,5,8,9,10,11,13], "ratio":[7],
     "host":[1,12], "job":[6], "leaf":[1,16,17],
@@ -47,10 +45,15 @@ def scope():
     return h.hexdigest()
 
 
+def checkpoint(e):
+    # Until every requested stage succeeds this file reports passed=false.
+    Path("evidence.json").write_text(json.dumps(e,indent=2)+"\n")
+
+
 def main(e):
     from groups import combined
     from imports import probe
-    combined(e)
+    combined(e,checkpoint=checkpoint)
     e["imports"]=probe()
     if "RUST_TREE" not in os.environ:
         raise RuntimeError("set RUST_TREE for the differential and integrated tests")
@@ -195,7 +198,7 @@ def main(e):
         "rustc --edition=2021 --cfg test on a scratch adapter with test projections and an instrumented layout_k binding",
         "rustc --edition=2024 --cfg bypass on the same driver against this adapter",
         "compare the control with stock, then set LA_SKIP_K once per generated binding call"])
-    assert PIN.read_text().strip()==e["compiler_pin"],"compiler changed during gate"
+    check_pin(e)
     e["core_passed"]=True
     failures=e["combined"]["failed_groups"]
     if failures:
@@ -204,13 +207,11 @@ def main(e):
 
 
 if __name__=="__main__":
-    current=os.environ.get("K_PIN") or os.environ.get("LASER_PIN") or PIN.read_text().strip()
-    evidence={"exact3_pin":os.environ.get("EXACT3_PIN","fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"),
-              "compiler_pin":current,"passed":False}
+    evidence=provenance()
     try:
-        assert current==PIN.read_text().strip(),"reload the current compiler environment"
-        assert current==(API/"oracle/compiler-pin").read_text().strip(),"update the recorded compiler pin"
+        check_pin(evidence)
+        checkpoint(evidence)
         main(evidence)
     finally:
-        Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+        checkpoint(evidence)
     print("layout/api core passed")
