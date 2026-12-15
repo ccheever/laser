@@ -388,8 +388,8 @@ verbatim declaration before the private function excerpts.
 
 ## Tier 2 text and SVG subtrees
 
-The vector provider still leaves lower_plan in Rust. The adapter borrows
-its accepted roots, distinct from all authored SVG roots used in admission.
+The first version borrowed accepted roots from Rust. The SVG pass below
+now selects them in K. Admission still uses all authored SVG roots.
 No Rust walk or style decision supplies the K answers. K invokes stamp's
 ordered propagation. A boundary or forward edge triggers core-plan's
 ancestor traversal against the initial propagated mask. K then writes
@@ -1078,3 +1078,31 @@ The 48 new table comparisons include 36 ordinary plans, 12 collections,
 12 true account decisions and clock bytes 0, 1, 2, 3, 6 and 7. In
 addition to the four existing test filters, the joined check now runs
 six original origin_tests cases using the actual adapter. All six passed.
+
+## Accepted SVG roots for vector_sites
+
+The upstream vector group provides geometry and paint primitives. Its
+full plan traversal was missing, so svg_roots.lsrk, svg_paint.lsrk and
+svg_geometry.lsrk implement the acceptance path of lower_plan(plan,
+None). Selection consumes only the root IDs. No drawing output or
+general-purpose vector lowerer is claimed. Replace this local traversal
+when the vector provider publishes its complete plan entry.
+
+The K walk indexes the parent edges, rejects regions under a candidate,
+and tracks inherited paint and dash limits per branch. Visiting bindings
+in reverse gives the last occurrence of each property or style its value.
+The original lowerer supplies the differential answers in the oracle
+only. Tests vary literal types, repeated keys, multiple roots, malformed
+paths, transforms, colour forms, stroke budgets and unsupported nodes.
+The first comparison disagreed on 120 of 265. I read binding start and
+length at bytes 17 and 21. They begin at bytes 13 and 17 of the 33-byte
+row. Correcting that offset left 135 accepted cases and 130 empty
+answers with no differences. The C comparison checks every fixed
+scratch loan one word short and retries variable storage from zero.
+
+The pre-split export failed Lean's cutpoint check. Moving the edge index
+and the region flags into separate helpers restored the certificate.
+The first combined build reported unknown SvgEllipse and SvgAffine.
+Kernel style and vector use identical SVG sources with different
+projections. The joiner now resolves their union in provider order.
+If one consumer needs a complete source, that source wins.

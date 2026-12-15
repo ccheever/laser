@@ -11,6 +11,7 @@ import wake_tests
 import wire_tests
 import kind_tests
 import tier_tests
+import svg_tests
 import hint_tests
 import ruling_tests
 import handle_tests
@@ -175,6 +176,9 @@ fn at_test_words(raw: Slice[u8], edit words: Slice[u32]) -> bool:
             continue
         if "wire" in row:
             parts.append(wire_tests.test_lines(i, row, byte_literal))
+            continue
+        if "svg_roots" in row:
+            parts.append(svg_tests.test_lines(i,row,byte_literal))
             continue
         if "typed_rows" in row or "wake_rows" in row:
             parts.append(wake_tests.test_lines(i, row, byte_literal))

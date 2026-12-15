@@ -11,6 +11,7 @@ import wake_tests
 import wire_tests
 import kind_tests
 import tier_tests
+import svg_tests
 import hint_tests
 import ruling_tests
 import handle_tests
@@ -117,6 +118,9 @@ def checker():
             continue
         if "wire" in r:
             lines.extend(wire_tests.comparison(r))
+            continue
+        if "svg_roots" in r:
+            lines.extend(svg_tests.comparison(r))
             continue
         if "typed_rows" in r or "wake_rows" in r:
             lines.extend(wake_tests.comparison(r))

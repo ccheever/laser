@@ -163,12 +163,6 @@ pub fn vector_edges(plan: &Plan) -> (Vec<u32>, Vec<u32>) {
     (parents, edges)
 }
 
-// The upstream vector port does not yet expose the complete lowerer.
-// Only its accepted root column crosses this interface.
-pub fn lowered(plan: &Plan) -> Vec<u32> {
-    exact_vector::lower::lower_plan(plan, None).0.into_iter().map(|r| r.site).collect()
-}
-
 pub fn theme_rows(p:&Plan)->Vec<u32> {
     p.theme.iter().flat_map(|r|[r.name.0,r.value.0,r.role.0,r.kind as u32,r.slices.len]).collect()
 }

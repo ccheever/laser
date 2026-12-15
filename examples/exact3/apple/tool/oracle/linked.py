@@ -40,7 +40,7 @@ def install_selection(tool):
             ]:
                 assert source.count(before)==1
                 source=source.replace(before,after)
-            for unit in ("conflicts", "glyph", "handles", "blur", "typed"):
+            for unit in ("conflicts", "glyph", "handles", "blur", "typed", "svg"):
                 source += "\n" + (adapter / (unit + ".rs")).read_text()
             a = source.index("pub(crate) fn style_refusals_for_product(")
             b = source.index("\n}",a)+2

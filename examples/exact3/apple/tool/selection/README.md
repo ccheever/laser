@@ -272,7 +272,16 @@ sticky. A nonliteral semantic tag cannot establish a section header.
 
 ## Vector sites and Tier 2 text
 
-Supply accepted root IDs from the SVG lowerer, the ancestor table and
+at_selection_svg_roots takes the node and binding bytes, derive ranges,
+code, strings, theme rows and optional region parents. For n nodes lend
+3n edge words, n+1 offsets and n words each for children, roots and
+scratch. Lend three further work slices for geometry, all the same
+length. On PLAN_NONE-1 enlarge all three and retry from the beginning.
+PLAN_NONE indicates an invalid projection or insufficient fixed loans.
+Only a successful count publishes that many root IDs, in plan order.
+K owns a private stack of inherited paint and traversal state.
+
+Supply the resulting IDs, the ancestor table and
 the parent columns of nodes and of regions, component uses and slots.
 Keep absent edges as PLAN_NONE. at_selection_vector_sites uses a private
 mark byte per node, a separate output byte per node and the core-plan

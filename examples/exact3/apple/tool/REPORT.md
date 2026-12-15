@@ -256,13 +256,13 @@ The enlarged native C comparison exceeded the Mac stack and exited
 default stack size. The full replays then passed on native and Wasm.
 
 * All 97 shared declarations and their 646 fields passed across modules
-  on three native arms and Wasm. The 204-file joined archive had 7,312
-  approved and 4,493 residual Lean sites. In that overlay, 125
+  on three native arms and Wasm. The 235-file joined archive had 8,191
+  approved and 4,907 residual Lean sites. In that overlay, 125
   Apple tool tests passed with 6 ignored and 13 macOS library tests
   passed with 1 ignored. The filters cover selection and Swift hooks.
-* Selection passed 4,106 differential vectors and five private checks
-  on each native arm and Wasm. Lean approved 5222 with 3495 residual in the
-  library and 75,664 with 17,760 residual in the Wasm tests. All 103 adapter
+* Selection passed 4,371 differential vectors and five private checks
+  on each native arm and Wasm. Lean approved 6102 with 3910 residual in the
+  library and 79,065 with 19,765 residual in the Wasm tests. All 104 adapter
   bypasses were rejected. Four role queries agreed on a million generated
   expressions. The 378 style cases each exercise eleven queries. The standalone
   style sweep rejected all 271 changes. The grid sweep rejected 45 of 48
@@ -346,8 +346,8 @@ the complete sweep in selection/evidence.json.
   files depend on simulator XCTest or Swift with a live device.
 * K dispatches both Canvas entry paths. The carrier build is an upstream operation. No live worker build is claimed. The scene
   catalogue uses a documented local K mapping pending its upstream port.
-  SVG lowering still supplies accepted roots from Rust. K computes their
-  descendants and excludes them from text promotion.
+  K selects accepted SVG roots, marks their descendants and excludes
+  them from text promotion. Rust still provides typed collection facts.
   The coordinator can staff the remaining writers from GROUPS.tsv.
   No crate-wide rung 3 or independent review is claimed.
 
@@ -443,3 +443,20 @@ refused 103 bypasses. The five unchanged Rust filters passed 125,
 13, 13, one and six cases. The six additions include write arguments,
 wakes, product order and account registration. Classification uses
 fresh table loans without copying the upstream memoization state.
+
+The 201-source combined retry in merge-collection-update5.json passed
+the four original joined filters and 4,039 selection checks on each
+target. The physical group directory fixed the Swift module-cache
+conflict. The unchanged ratchet still reported “Swift has 23066 lines,
+ceiling 23000; reduce its source” on stock Rust and the overlay.
+The symbols group still reported “stale evidence mutations.json”.
+
+The first SVG comparison disagreed on 120 of 265 cases. Fixing the
+binding range offset removed all differences. The combined archive
+initially failed with unknown SvgEllipse and SvgAffine. Joining the
+two providers' declarations by union fixed both errors. The 235-source
+archive approved 8,191 of 13,098 Lean sites. All 4,376 checks passed
+on the three native arms and Wasm.
+All 104 bypasses were rejected. The original filters again passed 125,
+13, 13, one and six cases. These are targeted comparisons. The last
+full mutation counts refer to the earlier snapshot identified above.

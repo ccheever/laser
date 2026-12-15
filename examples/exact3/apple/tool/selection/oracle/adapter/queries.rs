@@ -607,7 +607,7 @@ pub fn pinned_headers(plan: &exact_plan::Plan) -> bool {
 
 pub fn vector_sites(plan: &exact_plan::Plan) -> std::collections::BTreeSet<u32> {
     let sites = at_views::sites(plan);
-    let roots = at_views::lowered(plan);
+    let roots = svg_roots(plan);
     let (parents, boundaries) = at_views::vector_edges(plan);
     let mut walked = vec![0; parents.len()];
     let mut marked = vec![0; parents.len()];

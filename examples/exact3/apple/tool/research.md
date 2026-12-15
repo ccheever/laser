@@ -415,4 +415,14 @@ The collection reader now imports the plan provider's declaration,
 admission and notebook checks. The local account frame and validation
 helpers in selection/wire_origin.lsrk cover the missing decode_with_account
 path in plan/src/collection/account.rs. See selection/research.md for
-the replacement boundary and the 35 whole-envelope comparisons.
+the replacement boundary and the 44 whole-envelope comparisons.
+
+### SVG root selection
+
+The lead copied 32 vector and SVG provider files byte for byte. The
+selection build projects 243 declarations from them. The local root
+walk is a stand-in for the unpublished vector plan traversal. Its
+replacement contract is in selection/research.md. Identical vendor files
+can have different projections. The combined graph now takes the union
+of intact declarations before deduplication, preserving the full base
+JSON source requested by diagnostics.
