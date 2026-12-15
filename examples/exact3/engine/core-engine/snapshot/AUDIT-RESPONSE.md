@@ -45,3 +45,32 @@ release native ABI.
   root overrides. K now selects the derive cache and fallback program,
   and lowers programs for foreign plans too. Rust still performs expression evaluation, route
   launch, initializers, property conversion and tree updates.
+
+## Results on compiler 335a4d45
+
+All 140 stock vectors and 53 private tests passed in the final replays.
+All 193 ran through native, sanitizer, Pilot and Wasm, including the
+13 index cases and 66 bytecode cases. The replays
+rejected all 51 targeted changes, including the six independent audit
+faults and the seven skip controls.
+
+The sampled campaign tried 40 changes in each implementation. In the
+first pass five index mutations and seven code mutations survived.
+New tests distinguish the parent and arm bounds, the offset sentinel,
+exact key-step space, a short program result, an empty pair directory,
+an empty symbol table, the last symbol, malformed span counts and the
+capacity diagnostic. The final campaign refused 276 of 280 changes
+with no timeouts. The four rows in [mutation-survivors.tsv](mutation-survivors.tsv)
+describe one redundant key-length check and three changes to the
+sorting crossover that preserve the output permutation. Forcing
+insertion sort would lose the performance improvement. The large
+descending input is measured separately from correctness.
+The [transcript](oracle/mutation-results.tsv) records every sampled
+fault. The copied implementations used Lean-checked Wasm replay of
+the same test bodies.
+
+The generated readers accepted 636,097 addresses and 541,214 serialized
+values. Lowering succeeded 386,369 times and find detection succeeded
+171,652 times. All other cases matched the reference refusals. In the
+full run sorting, chain analysis and unique insertion took 18,050,
+165 and 1,528 microseconds respectively. These timings vary with load.

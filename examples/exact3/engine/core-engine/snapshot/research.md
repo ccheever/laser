@@ -144,8 +144,6 @@ evaluation order before the second pass, authored versus fallback token
 text and implicit TextColor resets. Private traces test operation order.
 They do not supply proof of a working theme parser or the computed tree.
 
-## Results and limitations
-
 ## Audit rerun
 
 The bytecode directory uses six u32 words per admitted program.
@@ -189,12 +187,20 @@ Lake. A separate stock oracle run passed 10 and failed those same four
 tests. The prebuilt Laser Lean checker ran successfully throughout.
 The full driver returned 1. No row claims rung 3.
 
-After the full run the supplemental binaries were rerun to retain
-portable diagnostics and add the stock oracle comparison. The totals
-were unchanged. The final code and snapshot replay checks include
-additional refusal assertions for malformed bytecode, invalid handles
-and short output buffers. Separate runs of both parts verified these
-assertions under all arms and wasm. An isolated build with RUST_TREE
-set to an absent path verified all seven sources and their join on both
-targets. The repository check passed 22 budget tests, issue formatting
-and 1,522 references across 271 LLP documents.
+The 91ed8193 run tested 190 cases. A subsequent replay of the two
+changed test suites added one index test and two bytecode tests.
+Compiler 335a4d45 ran all 193 cases and 51 targeted mutations in the
+default check. The set of 140 Rust vectors stayed byte-identical. Both
+targets approved 1,099 sites and kept 696 runtime checks. A clean export
+of the group, shared type file and base snapshot 006 verified all seven
+sources and their join on both targets. The build used an empty cache,
+an absent RUST_TREE and no LANE_ROOT. The full check uses the same
+source join because the lead assembles these declarations with siblings.
+Shared numeric records cannot perform binding conversion or supply a
+computed style tree. The two probes still report LSR0102.
+
+After the integration merge, the repository check hit its 60-second
+budget during reference validation. The separate check found no errors
+or unchecked references. The unchanged full gate passed on retry in
+6.47 seconds, including all 22 budget tests and 2,169 references in 328
+LLP documents.
