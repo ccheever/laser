@@ -93,13 +93,21 @@ The regular toolchain SDK still applies to the Rust test workspace.
 
 | Command | Scope |
 | --- | --- |
-| `./check.sh` | Regenerate Rust answers in scratch, compare committed vectors and the Unicode table, run native and Wasm replays, generated differential cases, adapter bypasses and directed mutations. Write evidence.json with matching separate audit summaries. |
+| `./check.sh` | Regenerate Rust answers in scratch, compare committed vectors and the Unicode table, run native and Wasm replays, generated differential cases, adapter bypasses and directed mutations. Write evidence.json with matching separate audit summaries labeled by ran_in_invocation. |
 | `./check.sh replay` | Replay committed vectors in the three test arms without the Rust tree. |
 | `./check.sh mutate` | Run kmutate per production file, check each survivor against mutation-survivors.tsv and write mutations.json. |
 | `./check.sh join` | Assemble the current groups in lead order, normalize indentation only in scratch and verify the library with Lean. |
 | `./check.sh integrate` | Run the wider library baseline, install the adapter only in scratch, rerun the ledger, four integration targets and the library, then run a real dependent. Writes integration.json and propagates failures. |
 | `./check.sh all` | Run the default, joined, automatic mutation and integration checks together. The known Swift ceiling failure yields a nonzero exit. |
 | `./check.sh bench` | Time seven alternating process pairs for the 54-name corpus and record wall time and peak process RSS in bench.json. |
+
+The Rust vector build uses Cargo package overrides for exact-apple-tool
+to select optimization level 3 and release overflow semantics. The
+workspace and integration tests retain their original profiles. The
+reference gives wrapping u64 totals when charging linked bytes, grouping
+Swift rows and accumulating report columns. Each such addition has its
+own directed mutation. Public table inputs also include multibyte names
+whose scalar count differs from their UTF-8 length.
 
 The generated comparison counts each successful match separately and
 requires at least a million for every listed operation. This includes
@@ -116,8 +124,8 @@ and benchmark also compile the original ledger sources with optimization.
 The adapter replaces ledger.rs only in a disposable workspace, leaving
 ledger_tests.rs intact and removing the Rust v0 call path.
 
-Counted separately from the port, oracle/ contains 1,036 Rust lines, 446
-Python lines, 14 shell lines, 11 JavaScript lines and 149 K test lines
+Counted separately from the port, oracle/ contains 1,147 Rust lines, 501
+Python lines, 14 shell lines, 11 JavaScript lines and 222 K test lines
 outside adapter/. The adapter has 291 Rust lines plus 34 lines for
 constant emission and linking and 61 lines of integration probes.
 Compiler bindings are scratch output. No scaffolding is credited in

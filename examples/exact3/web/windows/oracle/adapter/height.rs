@@ -52,7 +52,6 @@ fn shape(plan: &Plan) -> Checked {
             continue;
         }
         let target = NodesId(entry[1] - 1);
-        drags.handles.insert(site as u32, target.0);
         if let std::collections::btree_map::Entry::Vacant(slot) = drags.targets.entry(target.0) {
             let node = plan.node(target);
             let choices = match crate::mode::style(plan, &node, StyleId::Transition) {
@@ -64,6 +63,7 @@ fn shape(plan: &Plan) -> Checked {
         }
     }
     assert!(status == 0 || status == 1);
+    drags.table=table;
     Ok(drags)
 }
 

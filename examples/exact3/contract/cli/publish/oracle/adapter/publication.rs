@@ -3,7 +3,6 @@ use exact_filesystem::Directory;
 use serde::Deserialize;
 use std::os::unix::ffi::OsStringExt;
 use std::{
-    collections::BTreeSet,
     ffi::OsString,
     fs::{self, File, OpenOptions},
     hash::BuildHasher,
@@ -40,11 +39,10 @@ pub fn publish_plan_output<'a>(
     let mut job = Transaction {
         stage: PathBuf::new(),
     };
-    let mut seen = BTreeSet::new();
+    let mut seen = Locks::default();
     let mut locks = Vec::new();
     let mut artifacts = Vec::new();
     let mut names = Vec::new();
-    let mut order = Vec::new();
     let mut id = String::new();
     let mut primary = PathBuf::new();
     let mut rows = vec![0; cursor[5] as usize];
@@ -55,7 +53,7 @@ pub fn publish_plan_output<'a>(
         let status = cli_k::cli_publish_plan_output(
             &mut cursor,
             &rows,
-            order.len().try_into().unwrap(),
+            seen.paths.len().try_into().unwrap(),
             &completion,
             &mut request,
         )
@@ -89,11 +87,12 @@ pub fn publish_plan_output<'a>(
                     id = job.id();
                     seen.insert(primary.clone());
                     if let Some((_, prior)) = job.read_journal().map_err(err)? {
-                        seen.extend(prior.into_iter().map(|r| r.path));
+                        for a in prior {
+                            seen.insert(a.path);
+                        }
                     }
-                    order.extend(seen.iter().cloned());
                 }
-                24 => locks.push(lock_output(&order[i])?),
+                24 => locks.push(lock_output(&seen.paths[i])?),
                 25 | 41 => job.recover(&seen).map_err(err)?,
                 26 => {
                     let (path, bytes) = given(i);
@@ -290,6 +289,152 @@ impl Transaction {
                         .unlink([JOURNAL_PENDING, "journal", OWNER][k as usize - 8]),
                 )?,
                 11 => return stage.remove(),
+                _ => unreachable!(),
+            }
+        }
+    }
+}
+
+#[derive(Default)]
+struct Locks {
+    paths: Vec<PathBuf>,
+    bytes: Vec<u8>,
+    rows: Vec<u32>,
+}
+impl Locks {
+    fn index(&self, path: &Path) -> i64 {
+        let key: PathBuf = path.components().collect();
+        let index = cli_k::cli_publish_lock_index(
+            &self.bytes,
+            &self.rows,
+            key.as_os_str().as_encoded_bytes(),
+        )
+        .unwrap();
+        assert_ne!(index, 0);
+        index
+    }
+    fn contains(&self, path: &Path) -> bool {
+        self.index(path) < 0
+    }
+    fn insert(&mut self, path: PathBuf) -> bool {
+        let index = self.index(&path);
+        if index < 0 {
+            return false;
+        }
+        let at = (index - 1) as usize;
+        let key: PathBuf = path.components().collect();
+        let bytes = key.as_os_str().as_encoded_bytes();
+        self.rows.splice(
+            2 * at..2 * at,
+            [
+                u32::try_from(self.bytes.len()).unwrap(),
+                u32::try_from(bytes.len()).unwrap(),
+            ],
+        );
+        self.bytes.extend_from_slice(bytes);
+        self.paths.insert(at, path);
+        true
+    }
+}
+
+fn decode(mut file: File) -> io::Result<Vec<Artifact>> {
+    let mut data = Vec::new();
+    file.read_to_end(&mut data)?;
+    let mut rows = vec![0; data.len().max(5)];
+    let mut dst = vec![0; data.len()];
+    let mut scratch = vec![0; data.len()];
+    loop {
+        match cli_k::cli_publish_decode(&data, &mut rows, &mut dst, &mut scratch).unwrap() {
+            -1 => rows.resize(rows.len() * 2, 0),
+            -2 => {
+                // Only for serde's typed diagnostic. Never publish a Rust answer.
+                let e = serde_json::from_reader::<_, Vec<Artifact>>(data.as_slice())
+                    .err()
+                    .ok_or_else(|| io::Error::other("K rejected a valid publication journal"))?;
+                return Err(e.into());
+            }
+            n => {
+                return Ok(rows[..n as usize]
+                    .chunks_exact(5)
+                    .map(|row| {
+                        let text = |i: usize| {
+                            let start = row[i] as usize;
+                            String::from_utf8(dst[start..start + row[i + 1] as usize].to_vec())
+                                .unwrap()
+                        };
+                        Artifact {
+                            path: text(1).into(),
+                            had_file: row[0] & 1 != 0,
+                            replace: row[0] & 2 != 0,
+                            slot: (row[0] & 4 != 0).then(|| text(3)),
+                        }
+                    })
+                    .collect());
+            }
+        }
+    }
+}
+
+impl Transaction {
+    fn rollback(
+        &self,
+        stage: &Slot,
+        journal: &[Artifact],
+        slots: &[Option<Slot>],
+    ) -> io::Result<()> {
+        let ready = identity(&stage.directory, "ready")?.is_some();
+        let mut actions = vec![0; journal.len()];
+        let mut parents = Vec::new();
+        let mut state = [0; 2];
+        loop {
+            let next = cli_k::cli_publish_recovery(&mut state, &actions, ready).unwrap();
+            let i = (next >> 32) as usize;
+            match next as u32 {
+                0 => return Ok(()),
+                1 => {
+                    let artifact = &journal[i];
+                    let slot = slots[i].as_ref().ok_or_else(|| {
+                        io::Error::other("publication recovery is missing a slot")
+                    })?;
+                    let (parent, name) = parent_and_name(&artifact.path)?;
+                    let required = |name| {
+                        identity(&slot.directory, name)?.ok_or_else(|| {
+                            io::Error::other(format!(
+                                "publication recovery is missing `{name}` in {}",
+                                slot.path.display()
+                            ))
+                        })
+                    };
+                    let before = artifact.had_file.then(|| required("old")).transpose()?;
+                    let after = artifact.replace.then(|| required("new")).transpose()?;
+                    let current = identity(&parent, name)?;
+                    let mut ids = [0; 9];
+                    for (j, id) in [before, after, current].into_iter().enumerate() {
+                        if let Some((dev, ino)) = id {
+                            ids[j * 3..j * 3 + 3].copy_from_slice(&[1, dev, ino]);
+                        }
+                    }
+                    actions[i] = cli_k::cli_publish_restore(flags(artifact), &ids).unwrap();
+                    if actions[i] == 5 {
+                        return Err(io::Error::other(format!(
+                            "{} changed after publication started; restore the recorded output before retrying",
+                            artifact.path.display()
+                        )));
+                    }
+                    parents.push((parent, name));
+                }
+                2 => slots[i].as_ref().unwrap().restore(
+                    &parents[i].0,
+                    parents[i].1,
+                    &journal[i].path,
+                )?,
+                3 => missing_ok(parents[i].0.unlink(parents[i].1))?,
+                4 => {
+                    return Err(io::Error::other(
+                        "publication recovery is missing its journal",
+                    ));
+                }
+                5 => return stage.directory.unlink("ready"),
                 _ => unreachable!(),
             }
         }

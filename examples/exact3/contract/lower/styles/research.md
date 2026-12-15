@@ -1049,3 +1049,52 @@ separately. The adapter still calls the expression compiler, source
 selection and disabled-look services and materializes syntax nodes.
 Both full replays passed 1,965 tests with 30,125 captured answers.
 Wasm approved 35,534 of 38,849 sites and retained the other checks.
+The mutation driver caught all 52 new changes in named tests.
+These included 14 condition changes, 17 ordering changes, 15
+changes to writes, expression selection and source attribution,
+and six direct class filters. The cumulative total through this
+checkpoint is 686. The last three surviving the 240-case prefix
+failed in the remaining input range.
+
+## Components, border and shorthand publication
+
+The pinned Rust capture produced 1,312 border, 1,222 component,
+1,960 style value and 960 binding results. The four families and
+private probes passed 396 tests under Native, ASan/UBSan and Pilot.
+Lean approved 4,758 of 7,557 production sites. The remaining sites
+keep their checks. These fixtures include binary64 widths, nested
+expressions, role suggestions, typed service refusals and the
+publication prefix. See README.md for service inputs and ownership.
+The component fixture substitutes distinguishable leaf services to
+compare traversal and reconstruction independently of each grammar.
+The integrated adapter calls the actual leaf services.
+The complete suite passed 2,311 three-arm cases and the same 2,311
+in Wasm. There are 35,579 Rust results. The portable build approved
+41,304 of 44,783 sites. The adapter now cross-checks each literal
+font binding plan against the separate K clear-keyword entry. It also
+checks scroll coverage, mixed padding declarations and each budget
+diagnostic after the original suites.
+
+## Palette function names
+
+The direct constant entry used Rust's first exact match over the
+borrowed function declarations. It now packs the declaration names
+lazily in order and uses the existing cl_styles_class_find entry to
+obtain the first index. Names are counted UTF-8 bytes for both uses.
+The graph serializer still interns repeated graph references, including
+cycles. The other three fold modes accept the caller's lookup service
+as their Rust signatures require. The new probe duplicates a declaration
+name with a different value and checks missing and case-distinct names.
+
+## The 240-file integration
+
+The unmodified lower and origin suites passed 205 and 177 tests.
+The three full-width cases, two session cases and six supplemental
+probes passed separately. The state probe reached the K route, base,
+parts, press, branch selection, placement, conditions, ordering,
+write, lower-layer lookup and source calls. The lower and origin
+tests both reached token selection and bindings. The lower tests
+also reached stack publication. These two rows are partial at rung 3.
+The adapter still supplies syntax and type projections, theme values,
+expression compilation and storage of materialized selections.
+See join_co in the parent evidence for the per-suite traces.

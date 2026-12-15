@@ -192,6 +192,7 @@ component App:
             flags.extend(split::width(plan,i).unwrap_or(0.).to_le_bytes());
             Input::split_site(plan,i).record("split_site",&flags);
         }
+        let policy=split::history_split_probes(plan);
         kept::sample_kept(plan);
         route_instances::sample_depths(plan);
         sample_tabs(plan);
@@ -210,7 +211,7 @@ component App:
         args.record("window_enabled",&[w::has_link_window(plan) as u8,w::enabled(plan) as u8]);
         for (dev,controls,embed) in [(true,false,true),(false,true,false)] {
             Input::style(plan,embed).record("split_style",split::style_for(plan,embed).as_bytes());
-            Input::split(plan,dev,controls,embed,None).record("route_split_emit",split::runtime_for(plan,dev,controls,embed,None).as_bytes());
+            Input::split(plan,dev,controls,embed,None,&policy).record("route_split_emit",split::runtime_for(plan,dev,controls,embed,None).as_bytes());
         }
         if split::selected(plan) || scroll::private_paths(plan) || plan.router.is_none() {
             for bits in [0,1,3,7,15] {

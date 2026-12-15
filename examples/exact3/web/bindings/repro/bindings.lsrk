@@ -1,0 +1,3 @@
+// version_inputs needs the scoped invocation for a validating derive.
+fn need_call(plan, id, scope: u32, edit dst: Slice[u8]) -> i64:
+	return web_derives_call(plan:, id:, scope:, edit dst:)

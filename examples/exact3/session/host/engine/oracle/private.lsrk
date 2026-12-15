@@ -311,3 +311,53 @@ pub fn test_se_note_6() -> bool:
 	var dst: FixedArray[u8, 73]=fixed_new()
 	if se_note(code: 6, a: b"/app", b: b"", edit dst: dst.as_mut_slice())!=73: return false
 	return dst.as_slice().eq_at(0, b"the captured app changed since its last edit; restore it before reopening")
+
+pub fn test_first_secure_survives_later_input() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[1]=SE_NONE
+	if se_finish(edit state: state.as_mut_slice(), tag: 5, verdict: 99, disposition: 2, moved: true, opened: true, ok: true)!=4: return false
+	if state[1]!=0: return false
+	if se_finish(edit state: state.as_mut_slice(), tag: 4, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)!=5: return false
+	if se_finish(edit state: state.as_mut_slice(), tag: 5, verdict: 99, disposition: 2, moved: true, opened: true, ok: true)!=4: return false
+	return state[0]==1 and state[1]==0
+
+pub fn test_no_recorded_verdict() -> bool:
+	if se_replay(tag: 13, expected: 99, actual: 5, after: true)!=3: return false
+	if se_replay(tag: 13, expected: 4, actual: 5, after: true)!=4: return false
+	if se_find(count: 1, previous: 0, matched: true)!=1: return false
+	return se_find(count: 0, previous: 0, matched: true)==SE_INVALID
+
+pub fn test_foreign_slot_limit() -> bool:
+	var rows: FixedArray[u64, 9]=fixed_new()
+	var data: FixedArray[u8, 1]=fixed_new()
+	rows[2]=4294967294
+	if se_append(edit rows: rows.as_mut_slice(), edit data: data.as_mut_slice(), tag: 7, verdict: 99, scalar: 0, a: b"x", b: b"", c: b"")!=SE_INVALID: return false
+	if rows[0]!=0 or rows[1]!=0 or rows[2]!=4294967294 or rows[3]!=0 or data[0]!=0: return false
+	rows[2]=4294967293
+	if se_append(edit rows: rows.as_mut_slice(), edit data: data.as_mut_slice(), tag: 7, verdict: 99, scalar: 0, a: b"x", b: b"", c: b"")!=4294967294: return false
+	return rows[0]==1 and rows[2]==4294967294 and rows[5]==4294967293
+
+pub fn test_walk_tag_and_row_limits() -> bool:
+	var rows: FixedArray[u64, 9]=fixed_new()
+	rows[0]=715827880
+	if se_needs(rows: rows.as_slice(), a: 0, b: 0, c: 0)==SE_NONE: return false
+	rows[0]=715827881
+	if se_needs(rows: rows.as_slice(), a: 0, b: 0, c: 0)!=SE_NONE: return false
+	rows[0]=715827882
+	if se_needs(rows: rows.as_slice(), a: 0, b: 0, c: 0)!=SE_NONE: return false
+	rows[0]=1
+	rows[3]=26
+	rows[4]=99
+	if se_walk(rows: rows.as_slice(), previous: 0, actual: 5)!=1: return false
+	if se_walk(rows: rows.as_slice(), previous: 1, actual: 5)!=3: return false
+	rows[3]=27
+	if se_walk(rows: rows.as_slice(), previous: 0, actual: 5)!=SE_NONE: return false
+	return se_walk(rows: rows.as_slice(), previous: 1, actual: 5)==SE_NONE
+
+pub fn test_present_and_style_entry() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[1]=SE_NONE
+	if se_present(edit state: state.as_mut_slice(), step: 0, revision: 1, ok: true)!=1: return false
+	if se_present(edit state: state.as_mut_slice(), step: 1, revision: 1, ok: true)!=2: return false
+	if se_style(edit state: state.as_mut_slice(), step: 0, staged: false, ok: true)!=2: return false
+	return se_style(edit state: state.as_mut_slice(), step: 0, staged: true, ok: true)==1
