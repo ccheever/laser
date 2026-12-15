@@ -3,7 +3,7 @@ fn vim_case(s: Slice[u8], op: u32, expected,reg: Slice[u8], dirty: bool) -> bool
 	var d: FixedArray[u8,128]=fixed_new()
 	var h: FixedArray[u8,128]=fixed_new()
 	var tmp: FixedArray[u8,128]=fixed_new()
-	var m: FixedArray[u32,1808]=fixed_new()
+	var m: FixedArray[u32,2576]=fixed_new()
 	if not vim_load(s:,edit m: m.as_mut_slice(),edit d: d.as_mut_slice()): return false
 	for i in 0..<3:
 		var action=op
@@ -21,7 +21,7 @@ fn vim_view(s: Slice[u8], cols,rows,expected: u32) -> bool:
 	facets no_gc, fuel
 	var d: FixedArray[u8,128]=fixed_new()
 	var b: FixedArray[u8,4096]=fixed_new()
-	var m: FixedArray[u32,1808]=fixed_new()
+	var m: FixedArray[u32,2576]=fixed_new()
 	var v: FixedArray[u32,10]=fixed_new()
 	if not vim_load(s:,edit m: m.as_mut_slice(),edit d: d.as_mut_slice()): return false
 	v[6]=cols
@@ -62,7 +62,7 @@ fn vim_excase(cmd: Slice[u8],dirty: bool,row: u32,quit: bool,expected: Slice[u8]
 pub fn test_vim_small_loan() -> bool:
 	var b: FixedArray[u8,2]=fixed_new()
 	if vim_message(code: 3,s: b"",i: 0,n: 0,edit b: b.as_mut_slice())!=0xffffffff: return false
-	var m: FixedArray[u32,1808]=fixed_new()
+	var m: FixedArray[u32,2576]=fixed_new()
 	if vim_load(s: b"aa",edit m: m.as_mut_slice(),edit d: b.as_mut_slice()): return false
 	return not vim_load(s: b"\xff",edit m: m.as_mut_slice(),edit d: b.as_mut_slice())
 
@@ -72,7 +72,7 @@ fn vim_historycase(undo: u32,remaining: Slice[u8],dirty: bool) -> bool:
 	var d: FixedArray[u8,8]=fixed_new()
 	var h: FixedArray[u8,300]=fixed_new()
 	var tmp: FixedArray[u8,8]=fixed_new()
-	var m: FixedArray[u32,1808]=fixed_new()
+	var m: FixedArray[u32,2576]=fixed_new()
 	if not vim_load(s: b"x",edit m: m.as_mut_slice(),edit d: d.as_mut_slice()): return false
 	for i in 0..<257:
 		if not vim_edit(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: tmp.as_mut_slice(),op: 5,row: 0,col: 0,er: 0,ec: 0,flags: 0,text: VIM_PAIRS.tail(i%2).take(1)): return false
@@ -81,3 +81,81 @@ fn vim_historycase(undo: u32,remaining: Slice[u8],dirty: bool) -> bool:
 		if not vim_edit(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: tmp.as_mut_slice(),op: 11,row: 0,col: 0,er: 0,ec: 0,flags: 0,text: b""): return false
 	if m[6]!=0 or dirty!=(m[2]!=m[3]): return false
 	return vim_equal(s: d.as_slice().take(m[0]-1),t: remaining)
+
+fn vim_errorcase(write: bool,reason,expected: Slice[u8]) -> bool:
+	var m: FixedArray[u32,4]=fixed_new()
+	m[2]=9
+	var b: FixedArray[u8,128]=fixed_new()
+	let n=vim_complete(edit m: m.as_mut_slice(),write:,ok: false,cancel: false,path: b"not-a-file",why: reason,edit b: b.as_mut_slice())
+	return m[3]==0 and vim_equal(s: b.as_slice().take(n),t: expected)
+
+fn vim_importcase(expected: Slice[u8]) -> bool:
+	var ends: FixedArray[u32,2]=fixed_new()
+	ends[0]=3
+	ends[1]=5
+	var d: FixedArray[u8,16]=fixed_new()
+	let n=vim_import(data: b"a\nb\xce\xbb",ends: ends.as_slice(),edit d: d.as_mut_slice())
+	if n!=7: return false
+	var m: FixedArray[u32,2576]=fixed_new()
+	m[0]=n
+	m[1]=2
+	var h: FixedArray[u8,16]=fixed_new()
+	var b: FixedArray[u8,16]=fixed_new()
+	if not vim_edit(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: b.as_mut_slice(),op: 1,row: 1,col: 1,er: 0,ec: 0,flags: 0,text: b"!"): return false
+	let used=vim_save(d: d.as_slice(),n: m[0],newline: false,edit b: b.as_mut_slice())
+	return vim_equal(s: b.as_slice().take(used),t: expected)
+
+fn vim_pastecase(flags: u32,s,expected: Slice[u8],r,c: u32,dirty: bool) -> bool:
+	var d: FixedArray[u8,32]=fixed_new()
+	var h: FixedArray[u8,32]=fixed_new()
+	var b: FixedArray[u8,32]=fixed_new()
+	var m: FixedArray[u32,2576]=fixed_new()
+	if not vim_load(s: b"old\nnext",edit m: m.as_mut_slice(),edit d: d.as_mut_slice()): return false
+	if not vim_edit(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: b.as_mut_slice(),op: 10,row: 0,col: 1,er: 0,ec: 0,flags:,text: s): return false
+	if m[8]!=r or m[9]!=c or dirty!=(m[2]!=m[3]): return false
+	let used=vim_save(d: d.as_slice(),n: m[0],newline: false,edit b: b.as_mut_slice())
+	return vim_equal(s: b.as_slice().take(used),t: expected)
+
+fn vim_backcase(r,c: u32,expected: Slice[u8],row,col: u32) -> bool:
+	var d: FixedArray[u8,32]=fixed_new()
+	var h: FixedArray[u8,32]=fixed_new()
+	var b: FixedArray[u8,32]=fixed_new()
+	var m: FixedArray[u32,2576]=fixed_new()
+	if not vim_load(s: b"a\xce\xbb\nb",edit m: m.as_mut_slice(),edit d: d.as_mut_slice()): return false
+	if not vim_edit(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: b.as_mut_slice(),op: 3,row: r,col: c,er: 0,ec: 0,flags: 0,text: b""): return false
+	if m[8]!=row or m[9]!=col: return false
+	let used=vim_save(d: d.as_slice(),n: m[0],newline: false,edit b: b.as_mut_slice())
+	return vim_equal(s: b.as_slice().take(used),t: expected)
+
+pub fn test_vim_io() -> bool:
+	var m: FixedArray[u32,4]=fixed_new()
+	var tiny: FixedArray[u32,1]=fixed_new()
+	var b: FixedArray[u8,2]=fixed_new()
+	m[2]=9
+	if vim_file(write: true,target: false,current: true)!=2: return false
+	if vim_file(write: false,target: false,current: false)!=3: return false
+	if vim_file(write: true,target: true,current: true)!=1: return false
+	if vim_complete(edit m: m.as_mut_slice(),write: true,ok: true,cancel: true,path: b"",why: b"",edit b: b.as_mut_slice())!=0 or m[3]!=0: return false
+	if vim_complete(edit m: tiny.as_mut_slice(),write: true,ok: true,cancel: false,path: b"",why: b"",edit b: b.as_mut_slice())!=0: return false
+	if vim_complete(edit m: tiny.as_mut_slice(),write: false,ok: true,cancel: false,path: b"",why: b"",edit b: b.as_mut_slice())!=1: return false
+	if vim_complete(edit m: m.as_mut_slice(),write: true,ok: true,cancel: false,path: b"",why: b"",edit b: b.as_mut_slice())!=1 or m[3]!=9: return false
+	tiny[0]=1
+	if vim_import(data: b"\xff",ends: tiny.as_slice(),edit d: b.as_mut_slice())!=0xffffffff: return false
+	if vim_import(data: b"ab",ends: tiny.as_slice(),edit d: b.as_mut_slice())!=0xffffffff: return false
+	if vim_search(d: b"abc",n: 3,q: b"a",edit hits: tiny.as_mut_slice())!=0xffffffffffffffff: return false
+	return vim_import(data: b"a",ends: tiny.as_slice(),edit d: b.as_mut_slice())==2
+
+pub fn test_vim_reducer() -> bool:
+	if vim_reducer(step: 0,fields: 0,ok: true,cancel: false)!=1: return false
+	if vim_reducer(step: 1,fields: 3,ok: true,cancel: false)!=2: return false
+	if vim_reducer(step: 1,fields: 2,ok: true,cancel: false)!=3: return false
+	if vim_reducer(step: 1,fields: 3,ok: false,cancel: false)!=4: return false
+	if vim_reducer(step: 1,fields: 3,ok: true,cancel: true)!=6: return false
+	if vim_intent(kind: b"backspace",fields: 9)!=0: return false
+	if vim_intent(kind: b"backspace",fields: 10)!=3: return false
+	if vim_position(op: 3,r: 4,c: 1,mr: 2,mc: 3)!=0x200000003: return false
+	if vim_position(op: 2,r: 4,c: 1,mr: 2,mc: 3)!=0x500000000: return false
+	if not vim_dispatch(src: b"frame") or vim_dispatch(src: b""): return false
+	var b: FixedArray[u8,64]=fixed_new()
+	let n=vim_fault(status: 4,prefix: b"js",reason: b"test",edit b: b.as_mut_slice())
+	return vim_equal(s: b.as_slice().take(n),t: b"js reducer fault: test (buffer preserved)")

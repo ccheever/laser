@@ -10,7 +10,7 @@ work = target / ('app-' + pkg)
 work.mkdir(exist_ok=True)
 laser = os.environ['LASER']
 bench = 'bench' in sys.argv
-e = dict(compiler='dc92ac9bdf9c69cb80b57c2959c232341494323a',
+e = dict(compiler=None,
          exact3='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
          host=platform.platform(),rungs={'1':[], '2':[], '3':[]})
 def save():
@@ -32,9 +32,21 @@ def run(level,*cmd,cwd=work,refuse=False):
     if not ok: raise SystemExit(log[-3000:])
     return p.stdout
 
+def audit(s):
+    names=re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) +([A-Za-z_][A-Za-z_0-9]*)',s,re.M)
+    duplicates={name for name in names if names.count(name)>1}
+    if duplicates: raise SystemExit(f'duplicate declarations: {duplicates}')
+    return len(names)
+
+if not build_only:
+    e['compiler']=subprocess.check_output(['git','-C',Path(laser).resolve().parent,'rev-parse','HEAD'],text=True).strip()
+    e['compiler_command']='git -C $(dirname $(realpath "$LASER")) rev-parse HEAD'
+    e['rustc']=run(2,'rustc','--version',cwd=rust).strip()
+    if not e['rustc'].startswith('rustc 1.100.1 '): raise SystemExit(e['rustc'])
 base=Path('vendor/base/003/text.lsrk').read_text()
 body='\n'.join(Path(x+'.lsrk').read_text() for x in Path('order').read_text().split())
 src=base+'\n'+body
+e['declarations']=audit(src)
 (work/'app.lsrk').write_text(src)
 v=json.loads(run(1,laser,'verify','app.lsrk','--lean','--json'))
 e['lean']=dict(approved=v['lean_approved_sites'],residual=v['lean_total_sites']-v['lean_approved_sites'],functions=v['verified_fns'])
@@ -80,10 +92,11 @@ for i,line in enumerate(vectors.splitlines()):
 test=test.replace('\n\npub fn test_case_2()', '\n\treturn true\n\npub fn test_case_2()')
 e['vectors']=len(vectors.splitlines())
 if Path('oracle/test.lsrk').exists(): test+=Path('oracle/test.lsrk').read_text()
+audit(src+test)
 (work/'tests.lsrk').write_text(src+test)
 result=run(2,laser,'test','tests.lsrk')
 e['parity_tests']=int(re.search(r'(\d+)/\d+ passed',result).group(1))
-run(2,laser,'build','tests.lsrk','--release','--lean','--target=wasm32')
+run(2,laser,'build','tests.lsrk','--release','--lean','--target=wasm32','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576')
 wasm=run(2,'node',root/'oracle/wasm.js')
 if 'matched '+str(e['parity_tests'])+' Wasm tests' not in wasm: raise SystemExit(wasm)
 for line in Path('oracle/mutations').read_text().splitlines():
