@@ -30,16 +30,16 @@ def repository(repo, s, env, build, evidence):
           if row["reason"]=="compiler-artifact" and row["filenames"][0].endswith((".rlib",".so"))]
     crate=next(path for path in libs if Path(path).name.startswith("libexact_governs"))
     program=s/"repository"
-    flags=["-L",s/"target/debug/deps","-L",s]
+    flags=["-L",s]
     for path in sorted({Path(x).parent for x in libs}): flags.extend(["-L",path])
     cmd=["rustc","--edition=2021",Path("oracle/repository.rs").resolve(),*flags,
          "--extern","exact_governs="+crate,"-o",program]
     subprocess.run(cmd,cwd=repo,env=env,check=True)
-    evidence["commands"].append(dict(cmd="rustc --edition=2021 oracle/repository.rs -L <cargo artifact dirs> --extern exact_governs=<rlib> -o $LANE_ROOT/scratch/repository",build=build,exit=0))
+    evidence["commands"].append(dict(cmd="rustc --edition=2021 oracle/repository.rs -L <cargo artifact dirs> --extern exact_governs=<rlib> -o $WORK_DIR/repository",build=build,exit=0))
     path=s/f"{build}-repository.txt"
     with path.open("wb") as stream:
         subprocess.run([program],cwd=repo,env=env,stdout=stream,check=True)
-    evidence["commands"].append(dict(cmd="$LANE_ROOT/scratch/repository",build=build,exit=0))
+    evidence["commands"].append(dict(cmd="$WORK_DIR/repository",build=build,exit=0))
     with path.open() as stream:
         counts=collections.Counter(line.split(" ",1)[0] for line in stream)
     return dict(rows=dict(counts),sha256=hashlib.file_digest(path.open("rb"),"sha256").hexdigest())
@@ -89,7 +89,7 @@ def integrated(s, rust, evidence):
             info[build][package]=report
             print(build,package,report,flush=True)
             text="\n\n".join(f"---- {name} stdout ----\n{errors[name]}" for name in sorted(errors))
-            (output/f"{build}-{package}.txt").write_text(text.replace(str(s),"$LANE_ROOT/scratch")+"\n")
+            (output/f"{build}-{package}.txt").write_text(text.replace(str(s),"$WORK_DIR")+"\n")
         info[build]["repository"]=repository(repo,s,env,build,evidence)
         print(build,info[build]["repository"],flush=True)
     info["same_repository_output"]=info["stock"]["repository"]==info["adapter"]["repository"]

@@ -59,6 +59,12 @@ fn model_escape(edit m: Slice[u64]) -> u32:
 
 fn model_string(edit m: Slice[u64]) -> u64:
 	facets no_gc, fuel
+	return model_scan_string(edit m:, ignored: false)
+
+// serde_json's ignored strings require four hex digits for each escape,
+// but never combine code units into scalars. Known strings remain strict.
+fn model_scan_string(edit m: Slice[u64], ignored: bool) -> u64:
+	facets no_gc, fuel
 	if model_expect(edit m:, c: 34)==0: return 0
 	let start=as_u32(m[0])
 	while m[2]<m[3] and m[1]==0:
@@ -71,9 +77,13 @@ fn model_string(edit m: Slice[u64]) -> u64:
 			var e=m[as_u32(m[2])]
 			m[2]+=1
 			if e==117:
-				let wrote63=model_escape(edit m:)
+				if ignored:
+					let unit=model_unit16(edit m:)
+				else:
+					let wrote63=model_escape(edit m:)
 			else:
 				if e!=34 and e!=92 and e!=47 and e!=98 and e!=102 and e!=110 and e!=114 and e!=116: return as_u64(model_error(edit m:, code: 48))
+				if ignored: continue
 				if e==98: e=8
 				if e==102: e=12
 				if e==110: e=10
@@ -81,6 +91,7 @@ fn model_string(edit m: Slice[u64]) -> u64:
 				if e==116: e=9
 				let wrote71=model_put(edit m:, c: e)
 		else:
+			if ignored: continue
 			let wrote73=model_put(edit m:, c:)
 	return as_u64(model_error(edit m:, code: 48))
 
@@ -193,7 +204,7 @@ fn model_skip_value(edit m: Slice[u64]) -> u32:
 			if model_expect(edit m:, c: 44)==0: return 0
 			value=true
 		if top!=0 and m[top+1]==125:
-			let field=model_string(edit m:)
+			let field=model_scan_string(edit m:, ignored: true)
 			if model_expect(edit m:, c: 58)==0: return 0
 		c=model_peek(edit m:)
 		value=false
@@ -210,7 +221,7 @@ fn model_skip_value(edit m: Slice[u64]) -> u32:
 			value=true
 			continue
 		if c==34:
-			let quoted=model_string(edit m:)
+			let quoted=model_scan_string(edit m:, ignored: true)
 			continue
 		if c==110:
 			let nullvalue=model_literal(edit m:, t: b"null")

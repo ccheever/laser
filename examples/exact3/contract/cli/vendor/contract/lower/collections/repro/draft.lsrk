@@ -1,0 +1,24 @@
+@export_abi
+pub fn cl_col_draft(numbers: Slice[u32], next: u32, edit cache: Slice[u32]) -> u64:
+  facets no_gc, fuel
+  if cache.len==0 or numbers.len==0: return 0xffffffffffffffff
+  let used=cache[0]
+  if used>=cache.len: return 0xffffffffffffffff
+  var p: u32=1
+  while true:
+    if p>used: break
+    let n=cache[p]
+    if p==used or n>used-p-1: return 0xffffffffffffffff
+    if n==numbers.len:
+      var same=true
+      for i in 0..<n:
+        if numbers[i]!=cache[p+2+i]: same=false
+      if same: return as_u64(cache[p+1])
+    p+=2+n
+  if cache.len-p<2 or numbers.len>cache.len-p-2: return 0xffffffffffffffff
+  cache[p]=numbers.len
+  cache[p+1]=next
+  for i in 0..<numbers.len:
+    cache[p+2+i]=numbers[i]
+  cache[0]=used+2+numbers.len
+  return 0x100000000|as_u64(next)

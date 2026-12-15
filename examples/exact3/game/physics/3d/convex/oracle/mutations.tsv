@@ -5,7 +5,7 @@ projection	if t>1.0: return 1.0	if t>1.0: return 0.0
 segments	den>1.0e-8*aa*cc	den<1.0e-8*aa*cc
 previous	return last	return gm_v3_x()
 paired	hi-lo>1.0e-5	hi-lo<1.0e-5
-feature	0x40000000|end	0x40000000
+feature	feature: 0x40000000|end	feature: 0x40000000
 crossing	(now<0.0)!=(before<0.0)	(now<0.0)==(before<0.0)
 edge	now>=0.0	now>0.0
 normal_bit	1<<(face/2)	2<<(face/2)
@@ -22,3 +22,35 @@ winding	gm_v3_dot(a: turn, b: n)>0.0	gm_v3_dot(a: turn, b: n)>=0.0
 plane	gm_v3_dot(a: n, b: d)<=eps	gm_v3_dot(a: n, b: d)>=eps
 incidence	tmp[i+2]==tmp[i+6]	tmp[i+2]!=tmp[i+6]
 radius	distance<radius	distance>radius
+z_bottom	vertices=0x1320	vertices=0x2310
+z_top	vertices=0x6754	vertices=0x7654
+projection_tie	if d.x>0.0: id=1	if d.x<0.0: id=1
+incident	if key<best:	if key>best:
+sat_axis	if score>best.score:	if score<best.score:
+sat_edge	if gap>0.0 and not handicap: return gap	if gap>0.0 and not handicap: return -gap
+edge_normal	if len2<=1.0e-12: continue	if len2>1.0e-12: continue
+manifold	p3_convex_flip(contact.patch)	contact.patch
+affine	if n==2:	if n!=2:
+simplex	if (mask&(1<<i))!=0:	if (mask&(1<<i))==0:
+separation	patch.lower=lower-r	patch.lower=lower+r
+limit	for step in 0..<cap:	for step in 0..<0:
+degradation	result.degraded=hull	result.degraded=not hull
+near	if gm_v3_eq(a: near, b: v):	if not gm_v3_eq(a: near, b: v):
+round_edge	if separation>best and	if separation<best and
+round_feature	i: 0x40000000|end, j: p3_clip_feature	i: end, j: p3_clip_feature
+schema	exact.physics.convex_hull_3d	exact.physics.convex_hull_3x
+face_list	at: d, kind: 12, id: 0	at: d, kind: 13, id: 0
+position	r.pos=at	r.pos=0
+vertices	packed[0]=n	packed[0]=n+1
+corner	packed[pos]=as_u32(index)	packed[pos]=0
+inner	packed[offsets+i+1]=corners	packed[offsets+i+1]=0
+bad_topology	why: 0x5033	why: 0x5034
+emit_count	bits: as_u64(b-a)	bits: as_u64(b)
+emit_room	4*words>as_u64(dst.len)	4*words>=as_u64(dst.len)
+facet_room	if s.len<65:	if s.len<=65:
+facet_winding	s[29+k]=2-k	s[29+k]=k
+facet_normal	gm_cross(a: d, b: normal))	gm_cross(a: normal, b: d))
+facet_plane	s[56+4*k]=1	s[56+4*k]=0
+terrain_line	if tag!=2: return P3ConvexMaterial	if tag==2: return P3ConvexMaterial
+terrain_width	half.x<=0.0 or half.y<=0.0 or half.z<=0.0	half.x<0.0 or half.y<0.0 or half.z<0.0
+terrain_centre	if not gm_finite3(centre):	if gm_finite3(centre):

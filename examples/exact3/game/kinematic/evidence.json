@@ -1,5 +1,5 @@
 {
-  "compiler_sha256": "4bd3d621cac88c05863048f557ace12b06827a60294c50681a8778b4bc0e0075",
+  "compiler_sha256": "79921ce49b5c4f49e1c34d1657cb51aab43f911d1ba3a3fa7d0744c29be13b6e",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
     {
@@ -187,10 +187,31 @@
       "exit": 1
     },
     {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
       "command": "python3 oracle/adapter/run.py",
       "exit": 0
     }
   ],
+  "base_snapshots": {
+    "vendor/base/order.lsrk": [
+      "002",
+      "003",
+      "004",
+      "005",
+      "006"
+    ]
+  },
   "audit": {
     "declarations": 431,
     "unresolved": [],
@@ -199,7 +220,7 @@
     "wasm_stack_bytes": 1048576
   },
   "source_sha256": "1200b8ddafed500f9dc7e814c1cc9b3669690a4823c9cd19bb417819364ac6e8",
-  "laser": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "laser": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "native64": {
@@ -246,10 +267,12 @@
     "audit_track_clock",
     "audit_track_values",
     "audit_math_text",
-    "audit_refusal_precedence"
+    "audit_refusal_precedence",
+    "audit_seed_bits",
+    "audit_step_snap_zero"
   ],
   "replay_audit": {
-    "declarations": 589,
+    "declarations": 593,
     "unresolved": [],
     "duplicates": [],
     "largest_fixed_locals_bytes": 8192,
@@ -260,8 +283,8 @@
     "native-asan-ubsan",
     "pilot"
   ],
-  "three_arm_passed": 111,
-  "wasm_passed": 111,
+  "three_arm_passed": 113,
+  "wasm_passed": 113,
   "mutations": [
     [
       "a<b",
@@ -326,7 +349,7 @@
     [
       "c.height<c.radius+c.radius",
       "c.height<=c.radius+c.radius",
-      3
+      4
     ],
     [
       "GMPose(t: translation, q: gm_identity()",
@@ -427,6 +450,21 @@
       "a==low and b<high",
       "a==low and b<=high",
       2
+    ],
+    [
+      "seeds|(as_u64(1)<<seed)",
+      "seeds|(as_u64(1)<<(seed+1))",
+      1
+    ],
+    [
+      "c.step<v_kin_zero",
+      "c.step<=v_kin_zero",
+      1
+    ],
+    [
+      "c.snap<v_kin_zero",
+      "c.snap<=v_kin_zero",
+      1
     ]
   ],
   "integration": {
@@ -635,7 +673,7 @@
         "walking::walks_a_flat_floor_at_its_speed",
         "walking::walks_down_stairs_and_a_ramp_without_leaving_the_ground"
       ],
-      "command": "cargo test --offline --locked -p exact-game-physics-kinematic -- --nocapture",
+      "command": "cargo test --offline --locked -p exact-game-physics-kinematic -- --nocapture --test-threads=1",
       "passed": 116,
       "ignored": 0
     },
@@ -666,7 +704,7 @@
       "k_threads": [
         "triggers_continue_after_an_edit_save_and_load"
       ],
-      "command": "cargo test --offline --locked -p exact-game-physics-core -- --nocapture",
+      "command": "cargo test --offline --locked -p exact-game-physics-core -- --nocapture --test-threads=1",
       "passed": 37,
       "ignored": 0
     },
@@ -732,6 +770,17 @@
         "unobserved": []
       }
     },
+    "result_controls": {
+      "kin_walkable": {
+        "command": "cargo test --offline --locked -p exact-game-physics-kinematic --test kinematic -- walking::walks_down_stairs_and_a_ramp_without_leaving_the_ground --exact --nocapture",
+        "exit": 101
+      },
+      "kin_sentence": {
+        "command": "cargo test --offline --locked -p exact-game-physics-kinematic --test kinematic -- triggers::a_sensor_touching_past_its_bound_is_refused_by_name --exact --nocapture",
+        "exit": 101
+      }
+    },
+    "required_calls": 2858,
     "examples": {
       "kinematic_digest": {
         "command": "cargo run --offline --locked -p exact-game-physics-kinematic --example kinematic_digest",

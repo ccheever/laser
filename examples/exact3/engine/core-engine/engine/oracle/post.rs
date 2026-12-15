@@ -31,9 +31,10 @@ struct Probe {
 }
 
 impl Probe {
-    fn sync_auth_fence(&mut self) {
+    fn sync_auth_fence(&mut self) -> bool {
         self.order = 8 * self.order + 1;
         self.receiver.captured = self.bits & 1 != 0;
+        self.receiver.captured
     }
     fn refuses_raw_clock(&mut self, _: &Event) -> bool {
         self.order = 8 * self.order + 2;

@@ -1,18 +1,27 @@
 // Mechanical projection of typed rows into the portable slice ABI.
 #[derive(Default)]
-struct Fields {
+struct Fields<'a> {
+    strings: Vec<(usize, &'a [u8])>,
+    wide: bool,
     rows: Vec<u64>,
     text: Vec<u8>,
 }
 
-impl Fields {
-    fn string(&mut self, s: &str) {
-        let offset = u32::try_from(self.text.len()).unwrap();
-        self.text.extend_from_slice(s.as_bytes());
-        self.rows.push((s.len() as u64) << 32 | offset as u64);
+impl<'a> Fields<'a> {
+    fn string(&mut self, s: &'a str) {
+        self.strings.push((self.rows.len(), s.as_bytes()));
+        let offset = self.text.len();
+        if !self.wide && s.len() <= u32::MAX as usize - offset {
+            self.text.extend_from_slice(s.as_bytes());
+            self.rows.push((s.len() as u64) << 32 | offset as u64);
+        } else {
+            self.text = Vec::new();
+            self.wide = true;
+            self.rows.push(s.len() as u64);
+        }
     }
 
-    fn plan(p: &Plan) -> Self {
+    fn plan(p: &'a Plan) -> Self {
         let mut f = Self::default();
         f.rows.extend([
             p.routes.len() as u64,
@@ -46,7 +55,7 @@ impl Fields {
         f
     }
 
-    fn snapshot(nav: &NavSnapshot) -> Self {
+    fn snapshot(nav: &'a NavSnapshot) -> Self {
         let mut f = Self::default();
         f.rows.extend([
             nav.schema_version as u64,

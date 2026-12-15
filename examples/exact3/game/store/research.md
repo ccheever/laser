@@ -280,3 +280,33 @@ The first watch fixture passed keys.as_mut_slice().take(used) and failed with �
 ## Base 006
 
 The merge check noticed the new R13 guidance even though this group was absent from STALE-BASE.tsv. The number module differed from 006 at line 317. Refreshed fields, number and text from the published 006 tree. The store selects base_digits from number and does not use the changed hexadecimal reader. Root and clean builds compare the raw bytes of every copy and record each matching snapshot before running. A mismatch with the latest snapshot is fatal.
+
+The marks sample rejected 30 of 30 watch edits, 29 of 29 derivation edits and 38 of 40 page edits. The remaining page changes relax an input precondition outside the domain of word offsets or temporarily set the start of a run that contains no rows. Both are explained in mutation-survivors.tsv.
+
+## Query
+
+The dense scans now visit at most one word per iteration and at most the number of words provided. The former mutations changed advancement across a word boundary to a backwards step and could hang. The lending fixture checks current-row refusal, optional absence, stale generations and a reused index against an iterator that reads earlier copy-on-write changes. The plan oracle separately exercises empty shapes, optional reads and the filter limit.
+
+A deliberate byte edit to a scratch copy of vendor/base/006/number.lsrk was rejected by the clean-checkout path with “differs from published base 006” before the audit ran.
+
+With the dense word loops bounded, the first explicit backward-step mutant still made the caller in gs_run_hash loop. It accepted a start earlier than requested and visited the same run again. I stopped that mutant by PID. The replay now rejects reversed or oversized results before advancing. The unchanged subset passed both entries. Each of the two original faults then failed both entries within two seconds. Both mutations are permanent controls.
+
+The first sample accepted a lending edit that returned the direct refusal inside iteration. The output check treated every non-copy result as absent. It now requires an iterator status of 0 or 1. Two plan edits selected the wrong filter without changing the refusal category. The added case checks the exact fourth-filter offset with the sixth writer, then removes the match entirely.
+
+## Paged storage
+
+The repeated query samples rejected all 27 lending and 40 plan edits. Of 40 dense changes, only a relaxed precondition and an equivalent clip at the endpoint survived. Neither backward step timed out after adding the progress assertion.
+
+The paged fixture compares shared roots, independent equal vectors, last-row edits and growth over partial and full leaves. It records the number of row probes, differing indexes and the enclosing field path. Floating-point inputs come from the original canonical encoder and include distinct NaN payloads, infinity, subnormal values and both zeros. The generated comparison compiles the row predicate from the pinned Walk over fresh Writer buffers. Mutations affect presence, length and the first or last byte. The adapter compares successive loans without imposing a fixed row-size limit.
+
+Of 40 seeded changes, 37 failed and three changed only the equality branch of a minimum, maximum or saturating subtraction. The targeted edits failed. Across one million additional pairs, K matched 599,746 differences and 400,254 equal results. These counts describe the observed run, not an acceptance threshold.
+
+The first joined run with the paged changes stopped in portable_mutations at `assert len({name for name, _ in cases}) == len(cases)` with AssertionError. The page byte length edit and the previous identity length edit both used paged_length. Both compiled in separate group checks. I renamed the byte comparison case to paged_byte_length and checked the complete name set before rerunning. The edits and their expected failures are unchanged.
+
+## Final integrated run
+
+On 2f0700f0 the full check joined all eight groups and reproduced 7,000,000 generated comparisons. These comprise a million inputs each for row hashing, paged equality, advice, receipts, entity decoding, table decoding and UTF-8 key acceptance. The run caught 123 individual skipped K bindings and 277 targeted mutations. The release check passed, followed by 370 passing store tests and 887 passing core tests. The four dynamic Wasm builds still failed on LaserArena. Bounded exports passed in Node.
+
+The [final benchmark](bench.json) has the same portable source digest as [the integrated run](evidence.json). It measures a single rounded-key operation. It gives no estimate of end-to-end allocation or callback costs. The [group ledgers](REPORT.md#results-by-group) record where K took over an operation while Rust retained typed state or delivery. Full replacement remains blocked as detailed in [BLOCKERS.md](BLOCKERS.md).
+
+The final attribution check found that the slab and hold stack each export gs_release. Matching only the function name listed both probes under both groups. The section check now matches the binding module too. I reran all eight section checks on the integrated results and verified that their disjoint call lists cover the 123 root probes exactly once. The shared allocator family still appears in both store and save by design.

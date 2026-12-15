@@ -1,0 +1,139 @@
+// Six bitmaps, one for each set in TableAcc. The caller lends storage
+// for the entire u16 domain. Words 6144..6146 carry flags, space, hyphen.
+// Flags 1 = barrier proof valid, 2 = hyphen proof valid, 4 = published.
+// A coverage probe uses bit 8 until the class pair subtable consumes it.
+const CT_ABSENT: u32=65536
+const CT_SLOTS: u32=6147
+
+fn ct_mark(edit a: Slice[u64], mask, first, last: u32) -> bool:
+	facets fuel
+	if first>last: return true
+	if last>=CT_ABSENT: return false
+	let lo=first>>6
+	let hi=last>>6
+	for w in lo..<hi+1:
+		var bits: u64=0xffffffffffffffff
+		if w==lo: bits=bits<<(first&63)
+		let full: u64=0xffffffffffffffff
+		let shift: u32=63-(last&63)
+		if w==hi: bits=bits&(full>>shift)
+		for bank in 0..<6:
+			if (mask&(1<<bank))!=0:
+				let idx=(bank<<10)+w
+				a[idx]=a[idx]|bits
+	if (mask&64)!=0 and as_u64(first)<=a[6146] and a[6146]<=as_u64(last): a[6144]=a[6144]|8
+	return true
+
+fn ct_bit(a: Slice[u64], bank, gid: u32) -> bool:
+	if gid>=65536: return false
+	return (a[(bank<<10)+(gid>>6)]&(as_u64(1)<<(gid&63)))!=0
+
+fn ct_pair(edit a: Slice[u64], left, right: u32) -> bool:
+	facets fuel
+	let sp=as_u32(a[6145])
+	let hy=as_u32(a[6146])
+	var l: u32=4
+	var r: u32=4
+	if left==hy: r=r|8
+	if left==sp: r=r|32
+	else if right==sp: l=l|16
+	else:
+		l=l|1
+		r=r|1
+	if not ct_mark(edit a:, mask: l, first: left, last: left): return false
+	return ct_mark(edit a:, mask: r, first: right, last: right)
+
+// A failed parse leaves an unpublished work buffer. A retry clears it.
+@export_abi
+pub fn ct_analyze(sp, hy, present: u32, kern, gpos, gsub: Slice[u8], edit a: Slice[u64]) -> bool:
+	facets fuel
+	if a.len<CT_SLOTS: return false
+	for i in 0..<6144: a[i]=0
+	a[6144]=3
+	a[6145]=as_u64(sp)
+	a[6146]=as_u64(hy)
+	if (present&1)!=0 and not ct_kern(d: kern, edit a:): return false
+	if (present&2)!=0 and not ct_layout(d: gpos, pos: true, edit a:): return false
+	if (present&4)!=0 and not ct_layout(d: gsub, pos: false, edit a:): return false
+	if hy>=65536 or ct_bit(a:, bank: 1, gid: hy): a[6144]=a[6144]&1
+	a[6144]=(a[6144]&3)|4
+	return true
+
+// 0 untouched, 1 safe before space, 2 safe after space, 3 safe
+// after hyphen, 4 clean barrier, 5 safe space id (65536 if absent).
+@export_abi
+pub fn ct_proof(a: Slice[u64], op, prev, cur: u32) -> u32:
+	var no: u32=0
+	if op==5: no=65536
+	if a.len<CT_SLOTS or (a[6144]&4)==0: return no
+	let sp=as_u32(a[6145])
+	if op==0: return ct_yes(not ct_bit(a:, bank: 0, gid: cur))
+	if op==3: return ct_yes((a[6144]&2)!=0 and a[6146]==as_u64(prev) and not ct_bit(a:, bank: 3, gid: cur))
+	if op==4: return ct_yes((a[6144]&1)!=0 and not ct_bit(a:, bank: 2, gid: cur))
+	if sp>=65536 or ct_bit(a:, bank: 0, gid: sp): return no
+	if op==5: return sp
+	if op==1: return ct_yes(cur==sp and not ct_bit(a:, bank: 4, gid: prev))
+	return ct_yes(prev==sp and not ct_bit(a:, bank: 5, gid: cur))
+
+fn ct_yes(b: bool) -> u32:
+	if b: return 1
+	return 0
+
+@export_abi
+pub fn ct_overhang(x: f64) -> u8:
+	if x< -0.001: return 2
+	return 1
+
+@export_abi
+pub fn ct_cjk(x: u32) -> bool:
+	return (x>=0x3041 and x<=0x3096) or (x>=0x30a1 and x<=0x30fa) or x==0x30fc or ct_han(x)
+
+fn ct_han(x: u32) -> bool:
+	return (x>=0x3400 and x<=0x4dbf) or (x>=0x4e00 and x<=0x9fff) or (x>=0xac00 and x<=0xd7a3)
+
+@export_abi
+pub fn ct_thai(x: u32) -> bool:
+	return (x>=0xe01 and x<=0xe2e) or x==0xe30 or x==0xe32 or (x>=0xe40 and x<=0xe45)
+
+@export_abi
+pub fn ct_neighbor(x: u32) -> bool:
+	return (x>=32 and x<=126) or (x>=192 and x<=214) or (x>=216 and x<=246) or (x>=248 and x<=0x24f) or (x>=0x370 and x<=0x482) or (x>=0x48a and x<=0x4ff) or (x>=0x2010 and x<=0x2027) or ct_han(x)
+
+// Host requests 1..3 query AAT tags, 4..7 copy cmap/kern/GPOS/GSUB.
+// A positive AAT reply or cancellation releases the pending table loans.
+@export_abi
+pub fn ct_face_request(done: u32, found, cancel: bool) -> u32:
+	if cancel or (done>0 and done<=3 and found): return 0
+	if done>=7: return 8
+	return done+1
+
+@export_abi
+pub fn ct_face_slots() -> u32:
+	return CT_SLOTS
+
+@export_abi
+pub fn ct_bounds_size(ids: Slice[u32]) -> u32:
+	facets fuel
+	var size: u32=0
+	for i in 0..<ids.len:
+		if ids[i]>=65536: return 0
+		if ids[i]>=size: size=ids[i]+1
+	return size
+
+@export_abi
+pub fn ct_bounds_commit(ids: Slice[u32], xs: Slice[u64], edit flags: Slice[u8]) -> bool:
+	facets fuel
+	let n=ct_bounds_size(ids)
+	if n==0 or n>flags.len or ids.len!=xs.len: return false
+	for i in 0..<ids.len: flags[ids[i]]=ct_overhang(f64_from_bits(xs[i]))
+	return true
+
+@export_abi
+pub fn ct_bounds_query(flags: Slice[u8], gid: u32) -> u8:
+	if gid>=flags.len: return 0
+	return flags[gid]
+
+@export_abi
+pub fn ct_member(a: Slice[u64], bank, gid: u32) -> bool:
+	if bank>=6 or a.len<CT_SLOTS or (a[6144]&4)==0: return false
+	return ct_bit(a:, bank:, gid:)

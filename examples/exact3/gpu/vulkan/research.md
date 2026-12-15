@@ -225,3 +225,39 @@ median of 21.01 ms in K and 13.39 ms in Rust for 6,291,456 conversions,
 with checksum 323158016 in every run. Peak RSS was 2,277,376 bytes for K
 and 2,293,760 for Rust. These results on a shared Darwin arm64 host measure
 the conversion loop, with no GPU work and no claim about frame time.
+
+## Typed comparisons after the group reassignment
+
+The additional groups use one shared comparison harness. The pinned
+Rust sources are copied to scratch. A group selects original functions
+and supplies snapshots or records effects where an actual device is
+unavailable. The host compares the entire input loan after the call,
+including status and all words retained on failure. A native bypass
+switch lives only in a second copy of the generated bindings. The
+separate archive test uses untouched generated bindings.
+
+Each native case emits its thread name. This distinguishes the Rust
+control tests that Cargo placed in the same executable. All seven direct
+presentation tests entered K, including the closed diagnostic child
+and the expected panic. Six processor tests used K statistics. The three
+others, including the CPU identity parser, do not contribute to coverage.
+The numeric processor helper is also used by the reading executable.
+Its test-support file is partial. The generated command frames exercise
+classification without shader compilation, validation or pixels.
+
+The late presentation control was important. Returning zero originally
+passed the sample's extent checks because every size was legal. The new
+acceptance result is one for positive dimensions, zero for a rejected
+size. A forced early return now fails the original blocking sample.
+The classifier fault also exposed a hazard in the harness. Unwinding
+while a fence was outstanding caused a second panic. The fault-injection
+child now exits at the first observed result mismatch. The parent checks
+the exact entry and exit status. A crash alone cannot satisfy that test.
+
+See the local research files for the zero alignment case, rounding at
+timestamp and display boundaries, cache eviction order, heap selection,
+presentation fences and retained failures. Typed comparison is weaker
+than a complete backend replacement. In particular a matched refusal tag
+does not qualify a diagnostic string that is still formatted in Rust.
+All new serialized grammars remain outside the claims. The worker cache
+is the byte parser with a million generated comparisons.

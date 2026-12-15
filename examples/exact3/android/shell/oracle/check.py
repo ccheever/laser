@@ -1,13 +1,13 @@
 from audit import sampled
 from adapter.overlay import integrate, patch_motion
-import re, json, os, platform, subprocess, sys, tempfile
+import csv, re, json, os, platform, subprocess, sys, tempfile
 from pathlib import Path
 
 env = os.environ
 laser = env['LASER']
 work = Path(tempfile.mkdtemp(dir=env['TMPDIR']))
 mode = (sys.argv[1:] or ['check'])[0]
-modules = ['platform','vendor/base/roots','clock','view','post','input','lifecycle','events','boundary','windows','publication','crossing','moves','contacts','planning']
+modules = ['platform','vendor/base/roots','clock','view','post','input','lifecycle','events','boundary','worker','coordination','deferred','handlers','queue','windows','publication','crossing','moves','contacts','planning']
 vectors = [Path('oracle/vectors.txt'),Path('oracle/state-vectors.txt')]
 records = []
 
@@ -42,9 +42,9 @@ def selected(program,module):
     # always runs every test, including the wasm replay.
     if module!='platform':
         program=program[program.index('// rust-lang/libm 0.2.16 hypot.rs'):]
-    groups = dict(publication='writer offer exchange',planning='planning',contacts='contacts tokens capacity',platform='message diagnostic thermal backoff',moves='links pointer_cases',windows='windows stage handoff',crossing='deadlines exchange',clock='clock requests', view='view view_loans density', post='post post_misuse haptic inbox_io post_growth',
-        input='distance pad input_private pad_exact_loan', lifecycle='focus lifecycle lifecycle_private seed_loss history history_limits',
-        events='events motion_requests', boundary='boundary routes registration extents motion_requests')
+    groups = dict(worker='worker',coordination='coordination',deferred='deferred latch',handlers='created report',queue='settled',publication='writer offer exchange',planning='planning',contacts='contacts tokens capacity',platform='message diagnostic thermal backoff',moves='links pointer_cases tail',windows='windows stage handoff',crossing='deadlines exchange frame',clock='clock requests', view='view view_loans density', post='post post_misuse haptic inbox_io post_growth',
+        input='distance pad input_limits input_private pad_exact_loan', lifecycle='focus lifecycle lifecycle_private seed_loss history history_limits',
+        events='events motion_requests moments', boundary='boundary routes registration extents motion_requests')
     wanted = set(groups[module].split())
     # Compile only the transitive callees of these replay groups for
     # each mutation. Keep definitions byte-identical and in source order.
@@ -109,6 +109,41 @@ def faults():
             raise ValueError('surviving fault '+row)
     return tested
 
+def replay_all():
+    result = test()
+    wasm = json.loads(run(laser,'build',join(True),'--target=wasm32','--release','--lean',
+                          '-o',work/'shell.wasm','--json'))
+    assert wasm['ok']
+    count = int(run('node','oracle/wasm.js',work/'shell.wasm'))
+    assert count == result['passed']
+    return result, count
+
+def verify_base():
+    snapshots=Path('../../base/snapshot')
+    newest=max(p for p in snapshots.iterdir() if p.is_dir() and p.name.isdigit())
+    checked={}
+    for path in sorted(Path('vendor/base').rglob('*')):
+        if path.is_file():
+            matches=[p for p in newest.rglob(path.name) if p.read_bytes()==path.read_bytes()]
+            assert len(matches)==1, f'{path} differs from base {newest.name}'
+            checked[str(path)]=newest.name
+            print(path, 'matches snapshot', newest.name, flush=True)
+    assert checked
+    return checked
+
+def verify_coverage():
+    tree=Path(env['RUST_TREE'])
+    files={str(p.relative_to(tree)):p for p in (tree/'android/shell').rglob('*.rs')}
+    with Path('coverage.csv').open() as table:
+        rows=list(csv.DictReader(table))
+    assert len(rows)==len(files) and {r['rust_path'] for r in rows}==files.keys()
+    for row in rows:
+        path=files[row['rust_path']]
+        assert path.read_bytes().count(b'\n')==int(row['rust_lines']), path
+        test='tests' in path.relative_to(tree/'android/shell').parts or path.name=='tests.rs'
+        assert (row['kind']=='test')==test and (not test or row['status']!='complete'),path
+    return sum(row['kind']=='test' for row in rows)
+
 def main():
     if mode=='replay':
         print(test())
@@ -116,8 +151,14 @@ def main():
     if mode=='sample':
         print(sampled(modules,work,run,False))
         return
-    args = stock()
+    snapshots = verify_base()
     lean = build()
+    if mode=='k':
+        result,count=replay_all()
+        print(lean, result, 'wasm', count)
+        return
+    verified = verify_coverage()
+    args = stock()
     if mode=='integrate':
         print(integrate(work,run))
         return
@@ -169,26 +210,27 @@ def main():
     answer += run(work/'publication')
     if mode=='capture':
         cut = answer.index('pub fn test_ash_windows()')
-        vectors[0].write_text(answer[:cut])
-        vectors[1].write_text(answer[cut:])
+        (work/vectors[0].name).write_text(answer[:cut])
+        (work/vectors[1].name).write_text(answer[cut:])
+        print('Captured Rust vectors in', work)
         return
     assert answer == ''.join(f.read_text() for f in vectors), "stock vectors changed"
-    result = test()
-    wasm = json.loads(run(laser,'build',join(True),'--target=wasm32','--release','--lean',
-                          '-o',work/'shell.wasm','--json'))
-    assert wasm['ok']
-    count = int(run('node','oracle/wasm.js',work/'shell.wasm'))
-    assert count == result['passed']
+    result, count = replay_all()
     if mode=='wasm':
         print(result, lean, count)
         return
     sample = sampled(modules,work,run,mode=='audit')
     refused = faults()
     mixed = integrate(work,run)
-    evidence = dict(generated=generated,kmutate_sample=sample,crate_rung3=False,vector_groups=answer.count('pub fn test_ash_'),hypot=(work/'abi/math.txt').read_text(),mixed_integration=mixed,mutations_refused=refused,exact3=env['EXACT3_PIN'], compiler=env['LASER_PIN'], host=platform.platform(),
+    evidence = dict(generated=generated,kmutate_sample=sample,crate_rung3=False,vector_groups=answer.count('pub fn test_ash_'),hypot=(work/'abi/math.txt').read_text(),mixed_integration=mixed,mutations_refused=refused,exact3=env['EXACT3_PIN'], compiler=env.get('K_PIN') or env['LASER_PIN'], host=platform.platform(),
                     rustc=run('rustc','--version').strip(), rung1=lean, rung2=result, wasm=count,
                     commands=records)
     print({k:v for k,v in evidence.items() if k!='commands'})
-    Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    evidence['post_contract']=['debug assertions enabled','debug assertions disabled']
+    evidence['test_files_verified']=verified
+    evidence['base_snapshots']=snapshots
+    output=work/'evidence.json'
+    output.write_text(json.dumps(evidence,indent=2)+'\n')
+    print('Evidence written to',output)
 
 if __name__=='__main__': main()

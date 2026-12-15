@@ -4,6 +4,11 @@ import os, re, subprocess
 d=Path(os.environ['S'])
 src=(d/'suite.lsrk').read_text()
 mutations=[
+('N03','manual','border*2>as_u64(w)','border*2>=as_u64(w)'),
+('N04','wire_160','a>256','a>257'),
+('N05','wire_160','n>65535','n>65536'),
+('N07','model_384',' or occ<zero_float',''),
+('N09','motion_30',' or (interp<2 and j>=4)',''),
 ('M02','wire','>GA_PICTURE_BYTES/4','>=GA_PICTURE_BYTES/4'),
 ('M06','wire','keep>8','keep>9'),
 ('M08','manual',' or y>4294967295',''),

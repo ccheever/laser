@@ -7,17 +7,22 @@ fn gc_pose_decode(data: Slice[u8]) -> GcPose:
 	let s=GcVec3(x: gc_pose_float(data:, i: 28), y: gc_pose_float(data:, i: 32), z: gc_pose_float(data:, i: 36))
 	return GcPose(translation: t, rotation: q, scale: s)
 
+// Arithmetic NaNs compare by class. Keep signs of zero and every non-NaN
+// bit. Data below compares raw payloads before canonical encoding.
+fn gc_pose_result_bits(x: f32) -> u32:
+	return gc_pose_data_canonical32(f32_to_bits(x))
+
 fn gc_pose_words_equal(a, b: GcPose) -> bool:
 	let r=a.rotation
 	let q=b.rotation
-	if f32_to_bits(r.x)!=f32_to_bits(q.x) or f32_to_bits(r.y)!=f32_to_bits(q.y): return false
-	if f32_to_bits(r.z)!=f32_to_bits(q.z) or f32_to_bits(r.w)!=f32_to_bits(q.w): return false
+	if gc_pose_result_bits(r.x)!=gc_pose_result_bits(q.x) or gc_pose_result_bits(r.y)!=gc_pose_result_bits(q.y): return false
+	if gc_pose_result_bits(r.z)!=gc_pose_result_bits(q.z) or gc_pose_result_bits(r.w)!=gc_pose_result_bits(q.w): return false
 	let t=a.translation
 	let u=b.translation
-	if f32_to_bits(t.x)!=f32_to_bits(u.x) or f32_to_bits(t.y)!=f32_to_bits(u.y) or f32_to_bits(t.z)!=f32_to_bits(u.z): return false
+	if gc_pose_result_bits(t.x)!=gc_pose_result_bits(u.x) or gc_pose_result_bits(t.y)!=gc_pose_result_bits(u.y) or gc_pose_result_bits(t.z)!=gc_pose_result_bits(u.z): return false
 	let s=a.scale
 	let v=b.scale
-	return f32_to_bits(s.x)==f32_to_bits(v.x) and f32_to_bits(s.y)==f32_to_bits(v.y) and f32_to_bits(s.z)==f32_to_bits(v.z)
+	return gc_pose_result_bits(s.x)==gc_pose_result_bits(v.x) and gc_pose_result_bits(s.y)==gc_pose_result_bits(v.y) and gc_pose_result_bits(s.z)==gc_pose_result_bits(v.z)
 
 @export_abi
 fn gc_pose_roots(data: Slice[u8]) -> u32:
@@ -39,7 +44,7 @@ fn gc_pose_flag(b: bool) -> u32:
 
 fn gc_pose_compare(want: Slice[u8], dst: Slice[f32]) -> u32:
 	for i in 0..<26:
-		if f32_to_bits(dst[i])!=want.read_u32_le(i*4): return i+2
+		if gc_pose_result_bits(dst[i])!=want.read_u32_le(i*4): return i+2
 	return 0
 
 fn gc_pose_packet(d: Slice[u8]) -> u32:

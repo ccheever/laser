@@ -11,10 +11,18 @@ type ProtocolObject<T> = T;
 trait MTLResource {
     fn allocatedSize(&self) -> usize;
 }
-struct Allocation(u64);
+// A different value on the second call makes swapped or omitted size
+// observations visible even if the resource has the same native identity.
+struct Allocation(u64, std::cell::RefCell<Vec<u64>>);
+fn allocation(bytes: u64) -> Allocation {
+    Allocation(bytes, Default::default())
+}
 impl MTLResource for Allocation {
     fn allocatedSize(&self) -> usize {
-        self.0 as usize
+        let mut log = self.1.borrow_mut();
+        let value = self.0 + log.len() as u64;
+        log.push(value);
+        value as usize
     }
 }
 impl Allocation {
@@ -55,9 +63,9 @@ struct MetalDevice {
 
 fn object(kind: u32, bytes: u64) -> Object {
     match kind {
-        0 => Object::Buffer(Box::new(Allocation(bytes))),
+        0 => Object::Buffer(Box::new(allocation(bytes))),
         1 => Object::Texture(TextureData {
-            raw: Box::new(Allocation(bytes)),
+            raw: Box::new(allocation(bytes)),
         }),
         _ => Object::View,
     }
@@ -75,14 +83,14 @@ fn memory() {
             (7, 0, u64::MAX),
         ];
         let mut d = MetalDevice {
-            raw: Allocation(rows[0].2),
+            raw: allocation(rows[0].2),
             resources: BTreeMap::new(),
-            belt: Allocation(rows[1].2),
-            indirect: Allocation(rows[2].2),
+            belt: allocation(rows[1].2),
+            indirect: allocation(rows[2].2),
             flight: Vec::new(),
             retired: Vec::new(),
             layers: BTreeMap::new(),
-            zeros: Box::new(Allocation(rows[3].2)),
+            zeros: Box::new(allocation(rows[3].2)),
         };
         for i in 0..n {
             let k = i % 4;
@@ -90,9 +98,9 @@ fn memory() {
             d.resources.insert(i, object(k, a));
             d.retired.push((i.into(), object(k, b)));
             d.flight.push(Flight {
-                transfers: Allocation(c),
+                transfers: allocation(c),
             });
-            let snap = (i % 2 == 0).then(|| Box::new(Allocation(e)));
+            let snap = (i % 2 == 0).then(|| Box::new(allocation(e)));
             d.layers.insert(i, Layer { snapshot: snap });
             rows.extend([(1, k, a), (5, k, b), (4, 0, c)]);
             rows.push((6, if i % 2 == 0 { 1 } else { 2 }, e));
@@ -109,9 +117,22 @@ fn memory() {
             m.zeros,
         ];
         for table in [1, 0, 2, 3, 4, 5, 6, 7] {
+            let mut retired = d.retired.iter();
             for &(source, kind, bytes) in &rows {
                 if source == table {
                     values.extend([source as u64, 1, kind as u64, bytes]);
+                    if table == 5 {
+                        let (_, object) = retired.next().unwrap();
+                        let allocation = match object {
+                            Object::Buffer(b) => b,
+                            Object::Texture(t) => &t.raw,
+                            Object::View => continue,
+                        };
+                        let log = allocation.1.borrow();
+                        assert_eq!(log.len(), 2);
+                        assert_eq!(log[0], bytes);
+                        values.extend([10 + kind as u64, 1, kind as u64, log[1]]);
+                    }
                 }
             }
             if matches!(table, 1 | 4 | 5 | 6) {

@@ -1,0 +1,23 @@
+// Order is part of the archive selection interface. The row selector is
+// shared with the Apple tool. A blank return marks an unknown ordinal.
+@export_abi
+pub fn apple_link_name(index: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if index==0: return apple_links_copy(s: b"requests", edit dst:)
+	if index==1: return apple_links_copy(s: b"requests_account", edit dst:)
+	if index==2: return apple_links_copy(s: b"transport", edit dst:)
+	if index==3: return apple_links_copy(s: b"router", edit dst:)
+	if index==4: return apple_links_copy(s: b"settings", edit dst:)
+	if index==5: return apple_links_copy(s: b"lists", edit dst:)
+	if index==6: return apple_links_copy(s: b"list_seek", edit dst:)
+	if index==7: return apple_links_copy(s: b"canvas", edit dst:)
+	if index==8: return apple_links_copy(s: b"format", edit dst:)
+	if index==9: return apple_links_copy(s: b"geometry", edit dst:)
+	if index==10: return apple_links_copy(s: b"surface", edit dst:)
+	if index==11: return apple_links_copy(s: b"keyframes", edit dst:)
+	if index==12: return apple_links_copy(s: b"components", edit dst:)
+	return 0
+
+@export_abi
+pub fn apple_link_presenter(index: u32) -> bool:
+	return index>=3 and index<13

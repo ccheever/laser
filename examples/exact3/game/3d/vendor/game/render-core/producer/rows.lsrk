@@ -1,0 +1,23 @@
+// Route a known key after the changed row with the same key.
+// Bits 1..2 select no value, the supplied value, or a seeded lookup.
+@export_abi
+pub fn rc_look_row(known,search: bool) -> u32:
+	if known: return 1
+	if search: return 4
+	return 2
+
+@export_abi
+pub fn rc_row_extent(mapped: bool, producer: u32, held: u64) -> u64:
+	if not mapped: return 0
+	let need=as_u64(producer)+1
+	if held>need: return held
+	return need
+
+@export_abi
+pub fn rc_pose_source(entity,alive,stale,cached,used,gone: bool) -> u32:
+	if entity:
+		if not stale and not alive: return 0
+		if cached or used: return 1
+		return 2
+	if gone: return 0
+	return 3

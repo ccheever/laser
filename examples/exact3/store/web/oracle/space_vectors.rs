@@ -23,6 +23,8 @@ pub(crate) fn case(suite: &str, i: usize) {
 
 #[derive(Clone, Default)]
 pub(crate) struct Fixture {
+    kept: Rc<Cell<u32>>,
+    queries: Rc<RefCell<Vec<u32>>>,
     pub(crate) advice: Rc<RefCell<Vec<usize>>>,
     ops: Rc<RefCell<Vec<u8>>>,
     events: Rc<RefCell<Vec<u8>>>,
@@ -96,6 +98,10 @@ impl FileLayer for Fixture {
     }
 }
 impl FileInventory for Fixture {
+    fn kept(&self, file: u32) -> bool {
+        self.queries.borrow_mut().push(file);
+        file < 32 && (1 << file) & self.kept.get() != 0
+    }
     fn present(&self) -> Vec<u32> {
         self.bytes.borrow().keys().copied().rev().collect()
     }

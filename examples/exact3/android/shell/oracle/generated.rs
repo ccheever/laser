@@ -92,7 +92,9 @@ mod events {
             };
             assert_eq!(
                 (accepted, claimed, submitted),
-                candidate::check(k, world, connected, bits)
+                candidate::check(k, world, connected, bits),
+                "world={world} source={source} bits={bits} action={} device={} key={} scan={} repeat={} time={} flags={}",
+                k.action,k.device_id,k.key_code,k.scan_code,k.repeat_count,k.event_time,k.flags
             );
         }
         let values: [u32; 24] = std::array::from_fn(|_| match next() % 9 {
@@ -124,7 +126,8 @@ mod events {
                 (accepted, reads, out)
             }};
         }
-        assert_eq!(axes!(decode_pad_axes), axes!(candidate::decode_pad_axes));
+        assert_eq!(axes!(decode_pad_axes), axes!(candidate::decode_pad_axes),
+                   "source={source} bits={bits} device={} time={} values={values:?}",k.device_id,k.event_time);
         let kind = (next() % 10) as i32 - 1;
         let index = if bits & 1024 != 0 {
             next() as usize
@@ -153,7 +156,9 @@ mod events {
                 (ok, posted)
             }};
         }
-        assert_eq!(motion!(original), motion!(candidate));
+        assert_eq!(motion!(original), motion!(candidate),
+                   "kind={kind} index={index} n={n} bits={bits} device={} scan={} flags={} time={}",
+                   k.device_id,k.scan_code,k.flags,k.event_time);
     }
 }
 fn main() {
@@ -199,7 +204,7 @@ fn main() {
             &mut out,
         )
         .unwrap();
-        assert_eq!(expected, ok.then_some(out));
+        assert_eq!(expected, ok.then_some(out), "view={raw:?}");
     }
     println!(r#"{{"keyboard":{n},"world_key":{n},"joystick":{n},"motion":{n},"view":{n}}}"#);
 }

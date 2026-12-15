@@ -65,6 +65,8 @@ def generate(root):
     utf8=(root/'vendor/data/text.lsrk').read_text()
     utf8=utf8[utf8.index('pub fn gd_utf8'):utf8.index('fn gd_digits')]
     units=[match,utf8]+[(root/(name+'.lsrk')).read_text().split('// Runtime only')[0] for name in ['minify','frames','effect','builders']]
+    # Emit and Trail declarations are exclusively runtime ABI callers.
+    units[-1]=units[-1][:units[-1].index('pub fn fx_emit')]+units[-1][units[-1].index('pub fn fx_style_edit'):]
     return '''#![allow(dead_code,unused_parens)]
 const fn as_u8(x:u32)->u8 {x as u8}
 const fn as_u64(x:u32)->u64 {x as u64}

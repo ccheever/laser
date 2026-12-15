@@ -1,0 +1,72 @@
+@export_abi
+pub fn aw_period(hz: u32) -> u64:
+	if hz==0: return 0
+	return 1+999999999/as_u64(hz)
+
+// Reevaluate after each native park. A deadline wins ties against
+// updates. Interrupted wake wins even if the deadline has elapsed.
+@export_abi
+pub fn aw_wait(start, now, minimum, bound, deadline: u64, timed, asking, interrupted: bool) -> AwWait:
+	var period=minimum
+	if period<1000000: period=1000000
+	var limit=period
+	if limit>bound: limit=bound
+	let target=aw_add(a: start, b: limit)
+	var w=AwWait(action: 0, target:, period:, delay: 0)
+	if interrupted:
+		w.action=1
+		return w
+	if timed and deadline<=now:
+		w.action=2
+		return w
+	if asking and target<=now:
+		w.action=3
+		if period>bound: w.action=4
+		return w
+	if timed or asking:
+		var due=target
+		if timed and (not asking or deadline<target): due=deadline
+		w.action=5
+		w.delay=due-now
+	return w
+
+@export_abi
+pub fn aw_room(count: u64) -> bool:
+	return count<8
+
+@export_abi
+pub fn aw_output(tag: u32, skipped: bool) -> AwOutput:
+	return AwOutput(picture: tag==2, frame: tag==2 and not skipped, refuse: tag==3, wake: tag==1 or tag==3)
+
+@export_abi
+pub fn aw_submit(picture: bool) -> u32:
+	if picture: return 2
+	return 1
+
+@export_abi
+pub fn aw_sized(width, height: u32) -> bool:
+	return width!=0 and height!=0
+
+@export_abi
+pub fn aw_caps(simulator, optional: bool, base, astc, indirect: u32) -> u32:
+	if optional:
+		if simulator: return astc
+		return astc|indirect
+	if simulator: return 0
+	return base
+
+// Return a one-based payload slot, or zero on a full push or empty pop.
+// The caller holds the same lock over the cursor and all eight slots.
+@export_abi
+pub fn aw_fifo(edit q: AwFifo, push: bool) -> u32:
+	if q.head>=8 or q.count>8: return 0
+	if push:
+		if not aw_room(as_u64(q.count)): return 0
+		let slot=(q.head+q.count)%8
+		q.count=q.count+1
+		return slot+1
+	if q.count==0: return 0
+	let slot=q.head
+	q.head=(q.head+1)%8
+	q.count=q.count-1
+	return slot+1

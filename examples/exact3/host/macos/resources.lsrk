@@ -1,0 +1,65 @@
+// Component spelling is checked before the host's ICU NFD case-fold.
+// Interior ordinary spaces are legal. Empty components are not.
+@export_abi
+pub fn mac_component(name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if name.len==0 or name[0]==126 or name[name.len-1]==46: return false
+	var at: u32=0
+	while at<name.len:
+		let unit=base_scalar(s:name,at:)
+		let c=as_u32(unit)
+		let next=as_u32(unit>>32)
+		if c==0xffffffff or c==92 or c==58 or base_control(c): return false
+		if (at==0 or next==name.len) and base_whitespace(c): return false
+		at=next
+	return true
+
+fn mac_suffix(s, tail: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return s.len>=tail.len and s.eq_at(s.len-tail.len,tail)
+
+@export_abi
+pub fn mac_private(key: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if base_validate(key)!=as_u64(key.len): return true
+	if base_compare(a:key,b:b".exact")==0: return true
+	if base_compare(a:key,b:b".git")==0: return true
+	if base_compare(a:key,b:b".git-credentials")==0: return true
+	if base_compare(a:key,b:b".ssh")==0: return true
+	if base_compare(a:key,b:b".aws")==0: return true
+	if base_compare(a:key,b:b".netrc")==0: return true
+	if base_compare(a:key,b:b".npmrc")==0: return true
+	if base_compare(a:key,b:b".env")==0: return true
+	if base_compare(a:key,b:b".secrets")==0: return true
+	if base_compare(a:key,b:b"secrets")==0: return true
+	if base_compare(a:key,b:b"secrets.json")==0: return true
+	if base_compare(a:key,b:b"secrets.slot0.json")==0: return true
+	if base_compare(a:key,b:b"secrets.slot1.json")==0: return true
+	if base_compare(a:key,b:b"credentials.json")==0: return true
+	if base_compare(a:key,b:b"app.json")==0: return true
+	if key.eq_at(0,b".env.") or key.eq_at(0,b".secrets."): return true
+	if mac_suffix(s:key,tail:b".key"): return true
+	if mac_suffix(s:key,tail:b".pem"): return true
+	if mac_suffix(s:key,tail:b".p8"): return true
+	if mac_suffix(s:key,tail:b".p12"): return true
+	if mac_suffix(s:key,tail:b".pfx"): return true
+	return false
+
+@export_abi
+pub fn mac_reserved(key: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if base_validate(key)!=as_u64(key.len): return true
+	if base_compare(a:key,b:b"plan.bin")==0: return true
+	if base_compare(a:key,b:b"origin.plan")==0: return true
+	if base_compare(a:key,b:b"app.ibc")==0: return true
+	if base_compare(a:key,b:b"vectors.bin")==0: return true
+	if base_compare(a:key,b:b"font-stacks.json")==0: return true
+	if base_compare(a:key,b:b"assets")==0: return true
+	if base_compare(a:key,b:b"webviews")==0: return true
+	if base_compare(a:key,b:b"delivery.json")==0: return true
+	if base_compare(a:key,b:b"delivery-assets.json")==0: return true
+	if base_compare(a:key,b:b"info.plist")==0: return true
+	if base_compare(a:key,b:b"infoplist.strings")==0: return true
+	if base_compare(a:key,b:b"coderesources")==0: return true
+	if base_compare(a:key,b:b"_codesignature")==0: return true
+	return mac_suffix(s:key,tail:b".lproj")

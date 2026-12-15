@@ -8,43 +8,51 @@ if os.environ.get("KMUTATE_ROOT"):
 else:
     os.environ["TXN_AUDIT_OUT"]=str(out)
 
-def focus(replay,file):
-    # Keep declarations verbatim. Select the test roots for the affected
-    # behavior, plus one committed turn and one ordered-root vector.
+def focus(replay,before,after):
+    # Build the reverse call graph before mutation. Keep EVERY test that
+    # can reach the altered declaration, then close over its dependencies.
+    # A mutated guard can remove a call, so selecting from the mutant
+    # alone would be unsound. Unchanged copies run all users of the file.
     pattern=r"(?m)^(?:@export_abi\n)?(?:pub )?(?:fn|const|record|sum) (\w+)"
     matches=list(re.finditer(pattern,replay))
     decl={m[1]:replay[m.start():(matches[i+1].start() if i+1<len(matches) else len(replay))]
           for i,m in enumerate(matches)}
     assert len(decl)==len(matches)
-    def selected(name):
-        if not name.startswith("test_la_txn_"): return False
-        if "_private_fields" in name: return file=="fields.lsrk"
-        if "_private_value" in name: return file=="incremental.lsrk"
-        if "_restore_guard" in name: return file=="restore.lsrk"
-        if "_control_" in name: return file=="control.lsrk"
-        if "_review_" in name: return file=="publication.lsrk"
-        if "_undo_" in name: return file=="undo.lsrk"
-        if "_common_" in name: return file=="common.lsrk"
-        if file=="common.lsrk": return False
-        if "_product_" in name: return file=="products.lsrk"
-        if "_retirement" in name: return file=="retirement.lsrk"
-        if "_holds" in name: return file=="holds.lsrk"
-        if "_snapshot" in name: return file=="snapshot.lsrk"
-        if "_isolated" in name or "_frame_policy" in name or "_borrowed_answer" in name: return file=="isolated.lsrk"
-        if "_validate_retry" in name: return file=="validate.lsrk"
-        if "_turn_" in name: return name.endswith("_8") or file=="rollback.lsrk"
-        if "_roots_" in name: return name.endswith("_4") or file in ("revalidate.lsrk","validate.lsrk")
-        if name in ("test_la_txn_move","test_la_txn_reuse","test_la_txn_commit"):
-            return file in ("rollback.lsrk","incremental.lsrk","fields.lsrk","restore.lsrk")
-        return True
-    queue=[k for k in decl if selected(k)]
-    seen=set(queue)
-    while queue:
-        for word in re.findall(r"\w+",decl[queue.pop()]):
-            if word in decl and word not in seen:
-                seen.add(word)
-                queue.append(word)
-    return "\n".join(v for k,v in decl.items() if k in seen)
+    changed=set(re.findall(pattern,before))
+    if before!=after:
+        difference=next(i for i,(x,y) in enumerate(zip(before,after)) if x!=y)
+        changed={list(re.finditer(pattern,before[:difference]))[-1][1]}
+    users={}
+    refs={}
+    for name,body in decl.items():
+        refs[name]=set(re.findall(r"\w+",body)) & decl.keys()
+        for word in refs[name]: users.setdefault(word,set()).add(name)
+    def closure(seed,edges):
+        todo=list(seed)
+        seen=set(todo)
+        while todo:
+            for word in edges.get(todo.pop(),()):
+                if word not in seen:
+                    seen.add(word)
+                    todo.append(word)
+        return seen
+    tests=[k for k in closure(changed,users) if k.startswith("test_la_txn_")]
+    assert tests,changed
+    keep=closure(tests,refs)
+    mutant=replay.replace(before,after)
+    starts=list(re.finditer(pattern,mutant))
+    assert [m[1] for m in starts]==list(decl)
+    def emit(names):
+        return "\n".join(mutant[m.start():(starts[i+1].start() if i+1<len(starts) else len(mutant))]
+                         for i,m in enumerate(starts) if m[1] in names)
+    # Try the small direct fixtures first. A survivor still has to pass
+    # the full reachable set, including generated turn and root vectors.
+    if before!=after and len(keep)>100:
+        direct=[k for k in tests if refs[k]&changed]
+        small=[k for k in direct if len(closure([k],refs))<100]
+        if small:
+            yield emit(closure(small,refs))
+    yield emit(keep)
 
 if os.environ.get("KMUTATE_ROOT"):
     with tempfile.TemporaryDirectory(dir=out) as d:
@@ -54,14 +62,28 @@ if os.environ.get("KMUTATE_ROOT"):
         replay=(out/"audit.lsrk").read_text()
         before=(original/path).read_text()
         assert replay.count(before)==1,path
-        test.write_text(focus(replay.replace(before,path.read_text()),str(path)))
-        p=subprocess.Popen([os.environ["LASER"],"test",test,"--json"],start_new_session=True)
-        try: sys.exit(p.wait(timeout=120))
-        except subprocess.TimeoutExpired:
-            os.killpg(p.pid,signal.SIGKILL)
-            p.wait()
-            (out/"timeout.txt").write_text(str(path))
-            sys.exit(124)
+        try:
+            stages=list(focus(replay,before,path.read_text()))
+        except Exception:
+            (out/"selection-error.txt").write_text(str(path))
+            raise
+        for i,source in enumerate(stages):
+            test.write_text(source)
+            p=subprocess.Popen([os.environ["LASER"],"test",test,"--json"],
+                               stdout=subprocess.PIPE,start_new_session=True)
+            try:
+                stdout,_=p.communicate(timeout=120)
+            except subprocess.TimeoutExpired:
+                os.killpg(p.pid,signal.SIGKILL)
+                p.wait()
+                (out/"timeout.txt").write_text(str(path))
+                sys.exit(124)
+            if i+1==len(stages):
+                sys.stdout.buffer.write(stdout)
+                sys.exit(p.returncode)
+            # Compile errors in a smaller join are not test failures.
+            if p.returncode and stdout.startswith(b'{"ok":false,"passed"') and json.loads(stdout)["failed"]:
+                sys.exit(1)
 
 os.environ["TXN_ORIGINAL"]=str(here)
 os.environ["TMPDIR"]=str(out)
@@ -72,6 +94,7 @@ def accepted(row):
     if row["result"]=="refused": return True
     return row["result"]=="SURVIVED" and any(all(row[k]==entry[k] for k in ["file","line","was","became"]) for entry in exceptions)
 (out/"timeout.txt").unlink(missing_ok=True)
+(out/"selection-error.txt").unlink(missing_ok=True)
 report={}
 ok=True
 files=Path("SOURCES").read_text().split()
@@ -89,4 +112,5 @@ for file in sys.argv[1:] or sorted(files,key=lambda f:f not in ("snapshot.lsrk",
     ok=ok and len(rows)==limit and all(accepted(row) for row in rows)
 (out/"mutation.json").write_text(json.dumps(report,indent=2))
 assert not (out/"timeout.txt").exists(), "nonterminating mutation"
+assert not (out/"selection-error.txt").exists(), "test selection failed"
 sys.exit(0 if ok else 1)

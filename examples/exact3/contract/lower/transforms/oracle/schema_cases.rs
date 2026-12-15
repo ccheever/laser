@@ -167,6 +167,40 @@ fn binding_cases(v:&mut String) {
         };
         writeln!(v,"bindings\t{}\t{}\t{}\t{}\t{supplied}\t{}\t{written}\t{}",hex(&data),words(&rows),words(&input),words(&required),words(&order),hex(err.as_bytes())).unwrap();
     }
+    // The full Rust binding result distinguishes type refusal, publication
+    // refusal, and success. Keep the compiler result as a separate input.
+    let text = || Expr::Str("red".into(),sp);
+    let list = || Expr::List(vec![text()],sp);
+    for (decl,value) in [
+        ("",text()), ("",list()), ("string",text()), ("number",text()),
+        ("enum<red|blue>",text()), ("enum<green|blue>",text()),
+        ("string[]",list()), ("number[]",list()),
+        ("",Expr::Some(Box::new(text()),sp)),
+        ("",Expr::Some(Box::new(list()),sp)),
+    ] {
+        l.cx.declared_views.remove("a-b");
+        if !decl.is_empty() {
+            let view=DeclaredView{props:[("a".into(),decl.into())].into(),..Default::default()};
+            l.cx.declared_views.insert("a-b".into(),view);
+        }
+        let a=Attr{name:"a".into(),value,span:sp,written:true};
+        let scope=Scope::default();
+        let inferred=contract_types::infer(&a.value,&scope,&l.types.shapes).unwrap();
+        let literal=match &a.value {Expr::Str(s,_)=>s.as_str(), _=>""};
+        let mut bindings=vec![];
+        let answer=l.native_bindings("a-b",&[&a],&scope,0,&mut bindings,&mut vec![]);
+        let (code,message)=match answer {
+            Ok(())=>{assert_eq!(bindings.len(),2);(0,"-".to_owned())},
+            Err(e)=>{assert_eq!(e.span,sp); (match e.id {
+                "contract-view-prop"=>1, "lower-native-prop"=>3, _=>panic!("{e:?}"),
+            },hex(e.message.as_bytes()))}
+        };
+        let compiled=crate::expr::compile(&mut l,&mut Asm::new(),&a.value,&scope,&mut 0).unwrap();
+        let schema=code==0 && !decl.is_empty() && matches!(a.value,Expr::List(..));
+        writeln!(v,"admission\t{}\t{}\t{}\t{}\t{}\t{schema}\t{code}\t{message}",
+            hex(decl.as_bytes()),hex(&wire::ty_bytes(&inferred)),hex(&wire::ty_bytes(&compiled)),
+            hex(literal.as_bytes()),hex(inferred.to_string().as_bytes())).unwrap();
+    }
 }
 
 fn partition_cases(v:&mut String) {

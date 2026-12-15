@@ -21,14 +21,35 @@ def harvest(work, root):
     end = source.index(".unwrap();", begin) + len(".unwrap()")
     (examples / "at_password.in").write_text(source[begin:end])
     selection = (app / "src/selection.rs").read_text()
-    excerpts = []
-    for name in ["fn required_rows(", "pub(crate) fn opener(", "fn scan_required_links(", "pub(crate) fn native_property(", "fn ancestor_nodes(",
+    excerpts = ["use exact_apple_stamp::classify::container_nodes;"]
+    shutil.copyfile("oracle/wake.rs", examples / "at_wake.in")
+    shutil.copyfile("oracle/viewport.rs", examples / "at_viewport.in")
+    shutil.copyfile("oracle/parents.rs", examples / "at_parents.in")
+    for name in ["fn required_rows(", "pub(crate) fn opener(", "fn scan_required_links(", "pub(crate) fn native_property(", "fn ancestor_nodes(", "pub(crate) fn accessibility_hidden(",
+                 "pub(crate) fn prompt_fields(", "pub(crate) fn header_search(",
+                 "pub(crate) fn sdui(", "pub(crate) fn style_reads(", "pub(crate) fn app_sources(", "pub(crate) fn press_haptics(",
                  "pub(crate) fn image_control_hit(", "fn control_kind(",
                  "pub(crate) fn select_control(", "pub(crate) fn slider(",
                  "pub(crate) fn switch_control(", "pub(crate) fn date_picker("]:
         start = selection.index(name)
         end = selection.index("\n}", start) + 2
         excerpts.append(selection[start:end])
+    for name in ["fn registry(", "pub(crate) fn link_border_grid(", "fn emit_registry("]:
+        start = selection.index(name)
+        end = selection.index("\n}", start) + 2
+        excerpts.append(selection[start:end])
+    shutil.copyfile("oracle/registry.rs", examples / "at_registry.in")
+    for name in ["fn accessibility_rows(", "fn names_role(", "pub(crate) fn separator_keys(",
+                 "pub(crate) fn status_announcements("]:
+        start = selection.index(name)
+        end = selection.index("\n}", start) + 2
+        excerpts.append(selection[start:end])
+    shutil.copyfile("oracle/access.rs", examples / "at_access_cases.in")
+    for name in ["fn authored_native_hints(", "pub(crate) fn emits_paint(", "fn selects_style("]:
+        start = selection.index(name)
+        end = selection.index("\n}", start) + 2
+        excerpts.append(selection[start:end])
+    shutil.copyfile("oracle/styles.rs", examples / "at_styles.in")
     canvas = (app / "src/selection/canvas.rs").read_text()
     for name in ["pub(crate) fn app_drawers_requested(", "fn check_canvas_colour("]:
         start = canvas.index(name)
@@ -39,6 +60,7 @@ def harvest(work, root):
     shutil.copyfile("oracle/adapter/views.rs", examples / "at_views.in")
     shutil.copyfile("oracle/links.rs", examples / "at_links.in")
     (examples / "at_link_words.in").write_text(Path("oracle/links.rs").read_text().split("fn link_record(")[0])
+    shutil.copyfile("oracle/generated_access.rs", examples / "at_generated_access.in")
     shutil.copyfile("oracle/generated_links.rs", examples / "at_generated_links.in")
     shutil.copyfile("oracle/reference.rs", examples / "at_selection.rs")
     cmd = ["cargo", "run", "--offline", "--locked", "-p", "exact-apple-tool", "--example", "at_selection"]

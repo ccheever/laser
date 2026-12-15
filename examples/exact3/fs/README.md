@@ -1,6 +1,7 @@
 # exact-fs in Laser K
 
-Experimental port at Exact3 fa6a2bcc. No production replacement. The table
+Experimental port at Exact3 fa6a2bcc with Laser 2f0700f0 and Rust 1.100.1.
+See [the audit response](AUDIT-RESPONSE.md) for regressions and limits. The table
 is the interface plan for the public modules app_fs, documents, fs, fs_more,
 fs_roots and their lib reexports. Coverage records delivered portions.
 All K names in the table have prefix `efs_`. Variants follow Rust order
@@ -26,13 +27,13 @@ file sizes and identities use u64.
 | resolve_sqlite, app_fs::validate_sqlite_location (Windows) | sqlite and single, Windows pending | K checks grant, parent identity and file kind, host reads identities |
 | DOCUMENT_PREFIX, DocumentAccess {Read,Write}, Documents, DocumentGuard | DOCUMENT_PREFIX, required, lease request and guard slot | host invokes provider and retains guard until release |
 | DocumentLease, root, directory, selected_file, selected_file_named | lease, lease_request | K validates target and guest name, host owns retained descriptor |
-| DocumentErrorKind {NotFound, PermissionDenied, InvalidPath, Unsupported, IsDirectory, NotDirectory, DirectoryNotEmpty, AlreadyExists, ResultLimit, Io}, DocumentError.kind, new, From, Display, Error | document_error, document_display, guest, located | K discards host path, publishes only guest diagnostics |
-| run_document, copy_document | document, copy | K checks both grants before copy and retains lease through transfer |
-| fs_more::digest | stream, digest | K streaming SHA-256/384/512, block, count, final hex |
+| DocumentErrorKind {NotFound, PermissionDenied, InvalidPath, Unsupported, IsDirectory, NotDirectory, DirectoryNotEmpty, AlreadyExists, ResultLimit, Io}, DocumentError.kind, new, From, Display, Error | document_error, document_display, guest, located, win_extent, win_decode, win_name, win_located | K discards host path, publishes only guest diagnostics |
+| run_document, copy_document | dispatch with direct set, provider, lease_request, doc_platform | K checks both grants before copy and retains lease through transfer |
+| fs_more::digest | argument, trim_span, stream, digest | K streaming SHA-256/384/512, block, count, final hex |
 | LockTable, new, Default, len, is_empty, lock, take, unlock, Drop | locks commands 0..2, acquire, capacity, timeout, handle | K owns session IDs, slots, timeout and release, host attempts flock and keeps files alive |
 | FsRoots {home,bundle,known_folder}, Default, guard_known_folders, resolve_known_folder | namespace, protect, resolve | session retains paths and resolver, K owns read-only policy and protected entries |
 | KnownFolderResolver, KnownFolder {path,directory}, From path or pair | resolve request and completion | host resolves on each use, K verifies root |
-| KnownFolderGuard::protect, is_known_folder, copy_io_error | guard_insert, guard_check, guard_lookup, known, copy_error | K accumulates refusals and chooses errno or text |
+| KnownFolderGuard::protect, is_known_folder, copy_io_error | guard_insert, guard_check, guard_lookup, native_prefix, known, copy_error | K accumulates refusals and chooses errno or text |
 | Private Windows modules including NativePath, WindowsAgentFolders, Directory, Kind, Target | windows_path, validate_name, open_known, windows_prefix, grant_components | K lexical checks and recall request, four NT modules untouched |
 
 A pending operation retains no borrowed pointer across calls. Host requests
@@ -50,17 +51,21 @@ rustc 1.100.1, its installed wasm32 compiler builtins, Node and kmutate.
 The environment also supplies EXACT3_PIN and LASER_PIN (or K_PIN).
 LASER points to the built executable inside its Git checkout. The runner
 checks HEAD against the compiler pin and records the output of
-`rustc --version` in RUST_TREE. On other hosts it records the Linux
-adapter step as skipped. The RSS benchmark needs Linux procfs.
+`rustc --version` in RUST_TREE. On Linux and macOS the same
+integration and bypass checks run with Cargo release LTO disabled for
+the archive link. The benchmark uses getrusage and reports KiB. If
+wasm-ld is missing on macOS, the runner records the skipped Wasm
+link and execution. Both Lean targets are still required. Each
+vendored base file must match a published snapshot byte for byte.
 Build output stays under the configured target and cache directories.
 The full run regenerates vectors, oracle/kmutate.tsv and evidence.json.
 
 * `./check.sh k` audits the join and builds the native library with Lean.
   This mode works with the Rust tree absent.
 * `./check.sh adapter` compares the bridge with existing vectors and
-  runs the Linux bypass check.
+  runs the native bypass checks.
 * `./check.sh generated` runs the seeded native differential and the
-  Linux bypass check. The full command includes both.
+  archive-free bypass check. The full command includes both.
 * `./check.sh quick` also harvests and replays all three K test arms.
   Only the full invocation adds mutation testing and Wasm verification
   and replaces the evidence file.
@@ -87,15 +92,24 @@ mode, access, timeout, lock number parsing and SHA digests. Its
 grammar includes repeated separators, long and empty components,
 nested paths, device spellings, control characters, UTF-16 limits,
 whitespace, integer limits and every possible byte in numeric input.
+oracle/grammar.rs also compares publication parents and leaf spans,
+both forms of protected prefix, replaceable links, lossy arguments
+and strict UTF-16 decoding against Rust. The growth run checks lock
+IDs, bucket links, reuse, removal, drain and AVL heights at four sizes.
 Malformed UTF-8 is exercised on byte APIs. Rust string inputs are
 valid UTF-8. These comparisons do not run the OS effect sequences.
 
-The negative control compiles a separate Linux adapter. Every generated
-K binding returns a default result immediately. The test binary links
-without the K archive. The check requires the unchanged two-session
-isolation case to fail on that binary and pass on the real adapter.
-This detects wholesale bypass of K. It does not establish coverage
-of each wrapper taken individually.
+The first negative control omits the native K archive and makes all
+bindings return defaults. Session isolation and all three Windows
+path tests must fail. The next control traces the normal calls in
+five Rust test programs. For each binding called by the adapter it
+returns an FFI error on that binding's first call in a fresh process.
+The harness checks the specific error, the process failure and the
+set of bindings against the call sites in oracle/adapter. The full run
+also replaces each public K body separately with a zero or false
+return. The Pilot replay must fail a test for every substitution,
+including helpers called only from K. evidence.json names the failing
+suite or case for each entry.
 
 ## Mutation checks
 
@@ -124,11 +138,13 @@ The order file joins the checked-in K sources in scratch. The Rust
 test library exposes the public layouts in oracle/adapter/types.rs.
 The harness checks them against the pin and links the bridge without
 the stock exact-fs library. Session inputs include exact-grants values,
-roots and callbacks. The Linux bridge translates those values and
+roots and callbacks. The Unix bridge translates those values and
 native status codes, calls the OS or provider, lends initialized storage
 and keeps the owning Rust handles, guard objects and mutexes live.
-The interface uses scalar tags, offsets and bounded slices. Linux libc
-and procfs are required. Terminal operating-system failures can unwind
+The interface uses scalar tags, offsets and bounded slices. Linux uses procfs
+for descriptor paths. Darwin uses F_GETPATH and renameatx_np with
+RENAME_EXCL. Only Linux was available for this run. Terminal
+operating-system failures can unwind
 the host loop directly. K handles stateful recovery and cleanup.
 
 | State | K owner | Host responsibility |
@@ -146,7 +162,7 @@ this pin prevents end-to-end admission of create-only calls. Separate
 probes cover the resolver, guard and private create_below path.
 
 The four Windows host modules and validate_sqlite_location remain at
-the pin. The portable Windows path tests run on Linux. The source
+the pin. The portable Windows path tests run on Unix. The source
 contract reads ten inputs across seven files. A separate replay uses a
 temporary mirror checked byte for byte after K-directed reads. Its text
 assertions still inspect the pinned Rust. No dependent of exact-fs exists
@@ -154,12 +170,13 @@ at the pin. The seven unchanged crate tests alone cannot establish rung 3.
 
 ## Accounting
 
-The local port has 1,851 K lines plus 2,310 vendored lines. Only the
-integer API of base 002 number.lsrk enters the join. Scaffolding is
-excluded. The oracle has 2,292 Rust lines outside adapter/ and 2,800
-inside, including 97 checked-in declaration lines. It also has 519 K
-trace and boundary test lines, 529 Python lines, 11 JavaScript lines,
-10 shell lines, 93 focused mutation rows, 400 sweep rows and 2,644
+The local port has 2,084 K lines plus 2,362 vendored lines. The two
+base files match snapshot 006. Only the integer API from number.lsrk
+enters the join. Scaffolding is excluded.
+The oracle has 2,713 Rust lines outside adapter/ and 2,839
+inside, including 97 checked-in declaration lines. It also has 745 K
+trace and boundary test lines, 654 Python lines, 11 JavaScript lines,
+24 shell lines, 104 focused mutation rows, 400 sweep rows and 2,954
 generated vector lines. The six-line host probe in repro/ is separate.
 Generated bindings stay in scratch.
 Coverage totals count the original Rust rows using the brief's line

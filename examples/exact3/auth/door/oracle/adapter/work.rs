@@ -148,7 +148,7 @@ impl<B: LeasedBackend + 'static, D: StoreDirectory + 'static> AccountDoor<'_, B,
         }
         let oauth = self.config.auth.access_secret.as_str();
         let (grants, controller, backend) = (&self.config.grants, &self.controller, self.backend);
-        let (opened, committed) = (self.opened, &self.committed);
+        let (opened, committed) = (self.stamp[2], &self.committed);
         let Some(engine) = crate::door::current(&mut self.stage) else {
             return Err(Verdict::StaleGeneration);
         };

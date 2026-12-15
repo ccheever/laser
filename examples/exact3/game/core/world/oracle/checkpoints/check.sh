@@ -21,3 +21,5 @@ cd "$d"
 ./run | tee native-replay.log
 node "$here/wasm.mjs" | tee wasm.log
 python3 "$here/mutate.py" | tee mutations.log
+bash "$here/wire.sh"
+bash "$here/load.sh" "$out"

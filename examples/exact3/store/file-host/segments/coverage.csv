@@ -1,0 +1,7 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+store/file-host/src/native/cuts_tests.rs,1469,test,untouched,0,,No complete replay claim while integration runs.
+store/file-host/src/native/explore_tests/images_tests.rs,1409,test,untouched,0,,No complete replay claim while integration runs.
+store/file-host/src/native/explore_tests/images_tests/runs_tests.rs,277,test,untouched,0,,No complete replay claim while integration runs.
+store/file-host/src/native/explore_tests/images_tests/values_tests.rs,107,test,untouched,0,,No complete replay claim while integration runs.
+store/file-host/src/native/segments.rs,537,src,partial,2,segments.lsrk,"K validates extents, counts and coverage, decides replacement, barrier, allocation, idle and flush behavior. Rust owns identity comparisons, maps, image buffers, replay, root publication, file effects and error text."
+store/file-host/tests/native/apart.rs,444,test,untouched,0,,No complete replay claim while integration runs.

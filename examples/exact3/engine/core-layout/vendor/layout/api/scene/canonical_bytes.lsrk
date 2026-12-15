@@ -1,5 +1,7 @@
 // An empty loan measures. A short loan receives only whole fields. The
 // returned byte count is always the required size, including backpatches.
+const LA_SCENE_BAD_SIZE: u64=18446744073709551615
+
 record LaSceneWriter:
 	pos: u64
 
@@ -46,6 +48,7 @@ fn la_scene_geo_bytes(edit w: LaSceneWriter, edit dst: Slice[u8], data: Slice[u6
 fn la_layout_receipt_to_bytes(base: u64, root: u32, ops: Slice[u64], edit dst: Slice[u8]) -> u64:
 	facets fuel
 	var w=LaSceneWriter(pos: 0)
+	if ops.len%LA_SCENE_ROW!=0: return LA_SCENE_BAD_SIZE
 	let _=la_scene_opt(edit w:, edit dst:, v: base)
 	let _=la_scene_put(edit w:, edit dst:, v: as_u64(root), n: 4)
 	let count=ops.len/LA_SCENE_ROW
@@ -71,6 +74,23 @@ fn la_layout_receipt_to_bytes(base: u64, root: u32, ops: Slice[u64], edit dst: S
 
 // A line header stores counts and independent option presence. The payload
 // follows in glyph, atomic, text-range order. Glyph float bits never enter FP.
+// Check each count against the remaining loan before conversion or multiplication.
+fn la_scene_line_fits(data: Slice[u64], at: u32) -> bool:
+	if at>data.len or data.len-at<17: return false
+	var left=data.len-at-17
+	if data[at+9]>as_u64(left/9): return false
+	left-=as_u32(data[at+9])*9
+	if data[at+16]>as_u64(left/5): return false
+	left-=as_u32(data[at+16])*5
+	return data[at+10]<=as_u64(left/5)
+
+fn la_scene_fragment_fits(data: Slice[u64], at, size: u32) -> bool:
+	if size<26: return false
+	let left=size-26
+	if data[at+4]>as_u64(left/2): return false
+	let rest=left-as_u32(data[at+4])*2
+	return data[at+23]<=as_u64(rest/13)
+
 fn la_scene_line(edit w: LaSceneWriter, edit dst: Slice[u8], data: Slice[u64], at: u32) -> u32:
 	facets fuel
 	for i in 0..<4:
@@ -121,7 +141,9 @@ fn la_scene_line(edit w: LaSceneWriter, edit dst: Slice[u8], data: Slice[u64], a
 fn la_line_record_encode_into(data: Slice[u64], edit dst: Slice[u8]) -> u64:
 	facets fuel
 	var w=LaSceneWriter(pos: 0)
-	let _=la_scene_line(edit w:, edit dst:, data:, at: 0)
+	if not la_scene_line_fits(data:, at: 0): return LA_SCENE_BAD_SIZE
+	let end=la_scene_line(edit w:, edit dst:, data:, at: 0)
+	if end!=data.len: return LA_SCENE_BAD_SIZE
 	return w.pos
 
 fn la_scene_flow_bytes(edit w: LaSceneWriter, edit dst: Slice[u8], data: Slice[u64], p: u32) -> void:
@@ -225,25 +247,31 @@ fn la_scene_space_bytes(edit w: LaSceneWriter, edit dst: Slice[u8], data: Slice[
 fn la_canonical_tree_to_bytes(data: Slice[u64], edit dst: Slice[u8]) -> u64:
 	facets fuel
 	var w=LaSceneWriter(pos: 0)
+	if data.len<6: return LA_SCENE_BAD_SIZE
 	let _=la_scene_put(edit w:, edit dst:, v: data[0], n: 4)
 	var p: u32=1
 	for domain in 0..<5:
+		if p>=data.len or data[p]>as_u64(data.len-p-1): return LA_SCENE_BAD_SIZE
 		let count=as_u32(data[p])
 		let _=la_scene_put(edit w:, edit dst:, v: data[p], n: 8)
 		p+=1
 		for i in 0..<count:
 			if domain==0:
+				if not la_scene_fragment_fits(data:, at: p, size: data.len-p): return LA_SCENE_BAD_SIZE
 				p=la_scene_fragment_bytes(edit w:, edit dst:, data:, at: p)
 				continue
 			if domain==1:
+				if data.len-p<37: return LA_SCENE_BAD_SIZE
 				let _=la_scene_space_bytes(edit w:, edit dst:, data:, at: p)
 				p+=37
 				continue
+			if p>=data.len or data[p]>as_u64(data.len-p-1): return LA_SCENE_BAD_SIZE
 			let n=as_u32(data[p])
 			let length=w.pos
 			let _=la_scene_put(edit w:, edit dst:, v: data[p], n: 8)
 			p+=1
 			if domain==2:
+				if n>(data.len-p)/3: return LA_SCENE_BAD_SIZE
 				for j in 0..<n:
 					let _=la_scene_xy(edit w:, edit dst:, v: data[p])
 					let _=la_scene_xy(edit w:, edit dst:, v: data[p+1])
@@ -251,6 +279,7 @@ fn la_canonical_tree_to_bytes(data: Slice[u64], edit dst: Slice[u8]) -> u64:
 					p+=3
 			if domain==3:
 				for j in 0..<n:
+					if not la_scene_line_fits(data:, at: p): return LA_SCENE_BAD_SIZE
 					p=la_scene_line(edit w:, edit dst:, data:, at: p)
 				var patch=LaSceneWriter(pos: length)
 				let _=la_scene_put(edit w: patch, edit dst:, v: w.pos-length-8, n: 8)
@@ -258,4 +287,5 @@ fn la_canonical_tree_to_bytes(data: Slice[u64], edit dst: Slice[u8]) -> u64:
 				for j in 0..<n:
 					let _=la_scene_put(edit w:, edit dst:, v: data[p], n: 1)
 					p+=1
+	if p!=data.len: return LA_SCENE_BAD_SIZE
 	return w.pos

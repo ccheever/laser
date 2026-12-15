@@ -1,0 +1,93 @@
+fn core_protocol_scratch(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var batches: Arena[u32]=arena_new(0)
+	for budget in 0..<28:
+		var j=core_journal_new(42)
+		var e=core_scratch_empty()
+		e.splices=1
+		e.splice_edits=1
+		e.document=CoreOptionalSlot(present: true, id: core_slot_id_initial(7))
+		e.records=1
+		let w=core_scratch_mark(edit j:, extent: e)
+		e.document=CoreOptionalSlot(present: false, id: core_slot_id_initial(0))
+		e.records=3
+		e.layout_rows=2
+		e.writes=2
+		e.touched=2
+		e.effects=2
+		e.splices=4
+		e.splice_edits=5
+		if not batches.push(2) or not batches.push(3) or not batches.push(0) or not batches.push(5): return false
+		let done=core_scratch_step(edit j:, edit e:, edit batches:, w:, limit: budget)
+		let p=budget*10
+		if done!=(data[p]!=0) or j.stamp.watermark!=as_u32(data[p+1]) or e.document.present!=(data[p+2]!=0): return false
+		if e.records!=as_u32(data[p+3]) or e.layout_rows!=as_u32(data[p+4]) or e.writes!=as_u32(data[p+5]): return false
+		if e.touched!=as_u32(data[p+6]) or e.effects!=as_u32(data[p+7]) or e.splices!=as_u32(data[p+8]) or e.splice_edits!=as_u32(data[p+9]): return false
+		if e.splices!=batches.len or batches.at(batches.len-1)!=e.splice_edits: return false
+		let clear=core_scratch_reset(edit j:, edit e:, edit batches:, w:)
+		if batches.len!=1 or batches.at(0)!=1 or e.records!=1 or e.effects!=0 or not e.document.present: return false
+		while batches.len>0:
+			batches.pop()
+	return true
+
+@export_abi
+pub fn test_core_protocol_steps() -> bool:
+	facets no_gc, fuel
+	if core_journal_work(length: 5, start: 6, budget: 1)!=18446744073709551615: return false
+	for i in 0..<6:
+		let n=core_journal_work(length: 5, start: 2, budget: as_u64(i))
+		if i<3 and n!=as_u64(i): return false
+		if i>=3 and n!=3: return false
+	if core_scratch_trim(width: 816, length: 0, capacity: 10000)!=80: return false
+	if core_scratch_trim(width: 816, length: 1, capacity: 10000)!=10000: return false
+	if core_scratch_trim(width: 0, length: 0, capacity: 4294967295)!=65536: return false
+	return core_scratch_trim(width: 816, length: 0, capacity: 65)==65
+
+pub fn test_core_protocol_inverses() -> bool:
+	facets no_gc, fuel
+	var records: Arena[CoreUndo]=arena_new(0)
+	var marks: Arena[CoreTouchStamp]=arena_new(0)
+	var cells: Arena[u32]=arena_new(0)
+	var rows: Arena[CoreJournalRow]=arena_new(0)
+	var layouts: Arena[u32]=arena_new(0)
+	var j=core_journal_new(99)
+	let id=core_slot_id_initial(7)
+	var inverse=core_undo(tag: 0, key: 0, image: 0)
+	j.limit=1
+	if core_journal_before(j:, edit records:, edit marks:, edit rows:, edit layouts:, tag: CORE_UNDO_NODE, id:, page: true, stood: false, image: 40)!=11 or records.len!=0: return false
+	j.limit=32
+	for i in 0..<2:
+		if core_journal_single(edit j:, edit records:, tag: CORE_UNDO_HEADS, image: 1)!=0: return false
+		if core_journal_single(edit j:, edit records:, tag: CORE_UNDO_KEYED, image: 2+i)!=0: return false
+		if core_journal_before(j:, edit records:, edit marks:, edit rows:, edit layouts:, tag: CORE_UNDO_NODE, id:, page: true, stood: false, image: 40)!=0: return false
+	if records.len!=4 or core_journal_original(records)!=2: return false
+	var extent=core_scratch_empty()
+	extent.records=records.len
+	let w=core_scratch_mark(edit j:, extent:)
+	for attempt in 0..<2:
+		if core_journal_before(j:, edit records:, edit marks:, edit rows:, edit layouts:, tag: CORE_UNDO_NODE, id:, page: false, stood: true, image: 41)!=0: return false
+		if core_journal_single(edit j:, edit records:, tag: CORE_UNDO_KEYED, image: 3)!=0: return false
+		if core_journal_cell(j:, edit records:, edit cells:, id: 8, image: 33, previous: j.stamp)!=0: return false
+		for i in 0..<2:
+			if core_journal_before(j:, edit records:, edit marks:, edit rows:, edit layouts:, tag: CORE_UNDO_LAYOUT, id: core_slot_id_initial(41+i), page: i==0, stood: i==1, image: 51+i)!=0: return false
+		if records.len!=10 or cells.len!=1 or layouts.len!=1 or rows.len!=2 or core_journal_original(records)!=2: return false
+		for i in 0..<6:
+			if core_journal_replay(edit j:, edit records:, edit marks:, edit cells:, edit rows:, edit layouts:, edit inverse:)!=0: return false
+			if i==0 and (inverse.tag!=4 or inverse.image!=52 or rows.len!=1 or layouts.len!=0): return false
+			if i==1 and (inverse.tag!=4 or inverse.image!=4294967295 or rows.len!=0): return false
+			if i==2 and (inverse.tag!=5 or inverse.key!=41): return false
+			if i==3 and (inverse.tag!=3 or inverse.image!=33 or cells.len!=0): return false
+			if i==4 and (inverse.tag!=1 or inverse.image!=3): return false
+			if i==5 and (inverse.tag!=17 or inverse.image!=41): return false
+		if records.len!=w.records or core_journal_fresh(a: marks.at(7), b: j.keyed_mark): return false
+	j.stamp=core_journal_stamp(turn: 99, watermark: w.previous_scope)
+	if core_journal_before(j:, edit records:, edit marks:, edit rows:, edit layouts:, tag: CORE_UNDO_NODE, id:, page: false, stood: true, image: 42)!=0 or records.len!=4: return false
+	for i in 0..<4:
+		if core_journal_replay(edit j:, edit records:, edit marks:, edit cells:, edit rows:, edit layouts:, edit inverse:)!=0: return false
+		if i==1 and (inverse.tag!=16 or inverse.key!=7): return false
+	if core_journal_original(records)!=4294967295 or j.head_mark.turn.value!=0 or j.keyed_mark.turn.value!=0: return false
+	for i in 0..<2:
+		let row=core_undo(tag: 3+i, key: 0, image: 0)
+		if not records.push(row): return false
+		if core_journal_replay(edit j:, edit records:, edit marks:, edit cells:, edit rows:, edit layouts:, edit inverse:)!=13: return false
+	return core_journal_replay(edit j:, edit records:, edit marks:, edit cells:, edit rows:, edit layouts:, edit inverse:)==10
