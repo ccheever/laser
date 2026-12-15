@@ -540,3 +540,24 @@ declaration transcripts cover membership, invalid locations and
 non-string versions. A separate loan test checks retry before mutation.
 The revised package suite passed 282 cases and the million-input
 resolver run still agreed, including 934337 refusals.
+
+### Tool effect and manifest checks
+
+The initial 22 complete manifests matched with the sends fact from
+exact_plan_analysis. This boundary was removed. The compiler refused
+a duplicated base_compare export when pa_scans and base/text were
+joined separately. Merely importing base_validate failed the no_alloc
+certificate on plan_utf8 and plan_reader_str. Keeping the unchanged
+text source with the plan-analysis scans join, staged as text.lsrk in
+scratch, passed the Lean gate. This arrangement shares both the symbols
+and the certificate. The vendored plan/code decoder is the upstream
+plan version, with the additional error fields and iterator.
+
+The new adapter passes through four columns of the original plan.
+The K scan matched a million bodies, including 129016 positive cases.
+The compositional replay still passed 22/22 with the real code pool
+and derive indirection. The JSON reader matched 1000000 cases, including
+490066 refusals and 92697 invalid encodings. Bypasses for the manifest
+entry and the five individual to_json methods produced mismatches. The
+five methods were checked as free functions with the same bodies in the
+probe because Rust forbids adding inherent methods to external types.
