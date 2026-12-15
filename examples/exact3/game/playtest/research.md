@@ -20,3 +20,17 @@ process peak or adoption claim. The machine is shared.
 The core types, game/data modules and available replay kernels are
 vendored unchanged. Their presence does not provide generic Game, Sim,
 checkpoint, Recorder or Replay implementations. No ID-pass K is present.
+
+## Owner actionability
+
+The K ABI receives typed provider rows flattened into one borrowed
+buffer. K computes the groups, union, clipped fallback, first visible
+selection and order of occluder indices. The caller marshals keys and
+reconstitutes returned Rust objects. Scratch capacity is nine u32 words
+per look, one per occluder and one truncation word. A short loan returns
+zero before publication. The 42 vectors include the private multi-owner
+fixture and target-specific variants. A mutation ignoring point presence
+initially passed because the visible point equaled the center. A distinct
+point and an infinite rectangle close that hole. K retains a quadratic
+scan, with extra byte packing absent in Rust. This is a correctness
+experiment. No actionability speed claim.

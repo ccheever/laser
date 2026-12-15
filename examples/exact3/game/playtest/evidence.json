@@ -25,7 +25,7 @@
       "status": 0
     },
     {
-      "cmd": "rustc --edition=2021 -O -Coverflow-checks=yes -L dependency=$TARGET/release/deps -L dependency=$TARGET/release/build/exact-game-core/be4168bff084edc2/out -L dependency=$TARGET/release/build/exact-game-data/f2db60bfece9a6d6/out -L dependency=$TARGET/release/build/exact-game-derive/f5fe603a48ae4b5c/out -L dependency=$TARGET/release/build/exact-game-durable/af9250810a56b0ad/out -L dependency=$TARGET/release/build/exact-game-id-pass/f9330bb9194deb71/out -L dependency=$TARGET/release/build/exact-game-math/299de0bba875dafc/out -L dependency=$TARGET/release/build/exact-game-playtest/c0d2ae1b2da5a6bf/out -L dependency=$TARGET/release/build/exact-game-render-core/e64612e4c8c42e20/out -L dependency=$TARGET/release/build/exact-game-replay/f6f0d04f46240e43/out -L dependency=$TARGET/release/build/exact-game-store/7bb1ca55dc853be3/out -L dependency=$TARGET/release/build/exact-gpu-device/988fcc234201af4d/out -L dependency=$TARGET/release/build/exact-gpu-manifest/bfa338d28bd47496/out -L dependency=$TARGET/release/build/libm/0078e2abedd38b67/out -L dependency=$TARGET/release/build/libm/be5a1f05895fdc6c/out -L dependency=$TARGET/release/build/libm/fe49fdf7c51404c2/out -L dependency=$TARGET/release/build/proc-macro2/4cd1256065c7b4b9/out -L dependency=$TARGET/release/build/proc-macro2/ab798f2cc748203c/out -L dependency=$TARGET/release/build/proc-macro2/cb25086ab9e495a3/out -L dependency=$TARGET/release/build/quote/00ba0ff52fcc8329/out -L dependency=$TARGET/release/build/quote/4146f756fc7637a3/out -L dependency=$TARGET/release/build/quote/589b08f875f96250/out -L dependency=$TARGET/release/build/syn/ce92d23f57dcfec4/out -L dependency=$TARGET/release/build/unicode-ident/6affb9eeac3d63f9/out --extern exact_game_playtest=$TARGET/release/libexact_game_playtest.rlib --extern exact_game_core=$TARGET/release/libexact_game_core.rlib --extern exact_game_data=$TARGET/release/libexact_game_data.rlib $PORT/oracle/stock.rs -o $WORK/stock",
+      "cmd": "rustc --edition=2021 -O -Coverflow-checks=yes -L dependency=$TARGET/release/deps -L dependency=$TARGET/release/build/exact-game-core/be4168bff084edc2/out -L dependency=$TARGET/release/build/exact-game-data/f2db60bfece9a6d6/out -L dependency=$TARGET/release/build/exact-game-derive/f5fe603a48ae4b5c/out -L dependency=$TARGET/release/build/exact-game-durable/af9250810a56b0ad/out -L dependency=$TARGET/release/build/exact-game-id-pass/f9330bb9194deb71/out -L dependency=$TARGET/release/build/exact-game-math/299de0bba875dafc/out -L dependency=$TARGET/release/build/exact-game-playtest/c0d2ae1b2da5a6bf/out -L dependency=$TARGET/release/build/exact-game-render-core/e64612e4c8c42e20/out -L dependency=$TARGET/release/build/exact-game-replay/f6f0d04f46240e43/out -L dependency=$TARGET/release/build/exact-game-store/7bb1ca55dc853be3/out -L dependency=$TARGET/release/build/exact-gpu-device/988fcc234201af4d/out -L dependency=$TARGET/release/build/exact-gpu-manifest/bfa338d28bd47496/out -L dependency=$TARGET/release/build/libm/0078e2abedd38b67/out -L dependency=$TARGET/release/build/libm/be5a1f05895fdc6c/out -L dependency=$TARGET/release/build/libm/fe49fdf7c51404c2/out -L dependency=$TARGET/release/build/proc-macro2/4cd1256065c7b4b9/out -L dependency=$TARGET/release/build/proc-macro2/ab798f2cc748203c/out -L dependency=$TARGET/release/build/proc-macro2/cb25086ab9e495a3/out -L dependency=$TARGET/release/build/quote/00ba0ff52fcc8329/out -L dependency=$TARGET/release/build/quote/4146f756fc7637a3/out -L dependency=$TARGET/release/build/quote/589b08f875f96250/out -L dependency=$TARGET/release/build/syn/ce92d23f57dcfec4/out -L dependency=$TARGET/release/build/unicode-ident/6affb9eeac3d63f9/out --extern exact_game_playtest=$TARGET/release/libexact_game_playtest.rlib --extern exact_game_core=$TARGET/release/libexact_game_core.rlib --extern exact_game_data=$TARGET/release/libexact_game_data.rlib --cfg stock $PORT/oracle/stock.rs -o $WORK/stock",
       "cwd": "$RUST_TREE/game",
       "status": 0
     },
@@ -73,35 +73,124 @@
       "cmd": "$LASER test $WORK/mutant.lsrk",
       "cwd": "$PORT",
       "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "diff -r $RUST_TREE/game/playtest/tests $WORK/overlay/game/playtest/tests",
+      "cwd": "$PORT",
+      "status": 0
+    },
+    {
+      "cmd": "diff -r $RUST_TREE/game/playtest/src/session_tests.rs $WORK/overlay/game/playtest/src/session_tests.rs",
+      "cwd": "$PORT",
+      "status": 0
+    },
+    {
+      "cmd": "diff -r $RUST_TREE/game/fixtures/drift $WORK/overlay/game/fixtures/drift",
+      "cwd": "$PORT",
+      "status": 0
+    },
+    {
+      "cmd": "rustc --crate-type=rlib --edition=2021 --crate-name=pt -O $WORK/abi/pt.rs -L native=$WORK -lstatic=pt -o $WORK/libpt.rlib",
+      "cwd": "$RUST_TREE/game",
+      "status": 0
+    },
+    {
+      "cmd": "cargo test --offline --locked -p exact-game-playtest",
+      "cwd": "$WORK/overlay/game",
+      "status": 0
+    },
+    {
+      "cmd": "cargo test --offline --locked -p exact-game-drift",
+      "cwd": "$WORK/overlay/game",
+      "status": 0
     }
   ],
   "rungs": {
     "1": {
       "native64": {
-        "approved": 79,
-        "residual": 45
+        "approved": 130,
+        "residual": 95
       },
       "wasm32": {
-        "approved": 79,
-        "residual": 45
+        "approved": 130,
+        "residual": 95
       }
     },
     "2": {
-      "tests": 5,
-      "wasm": "5 wasm tests passed",
-      "vectors": 80,
+      "tests": 8,
+      "wasm": "8 wasm tests passed",
+      "vectors": 122,
       "mutations": [
         "codec\tsize%4!=0\tsize%4==0",
         "codec\tif quad[3]!=61: return -4\tif quad[3]!=61: return -3",
         "codec\tif a>=64 or b>=64: return -3\tif a>=64 or b>=64: return -4",
         "codec\tdst[n]=as_u8((c<<6)|d)\tdst[n]=as_u8((c<<5)|d)",
-        "codec\tBASE_B64[v>>18]\tBASE_B64[v>>19]"
+        "codec\tBASE_B64[v>>18]\tBASE_B64[v>>19]",
+        "owners\tif x<0.0: return 0.0\tif x<0.0: return x",
+        "owners\tif x>bound: return bound\tif x>bound: return x",
+        "owners\tgroups>=cap\tgroups>cap",
+        "owners\tverdict=6\tverdict=2",
+        "owners\tr.right>rect.right\tr.right<rect.right",
+        "owners\tif duplicate: continue\tif not duplicate: continue",
+        "owners\t(flags&4)!=0\t(flags&4)==0",
+        "owners\tdst[at+9+count]=cursor+j\tdst[at+9+count]=j",
+        "owners\tif not pt_valid(rect): return empty\tif pt_valid(rect): return empty"
       ]
     }
   },
   "passed": true,
   "vectors": {
+    "owners": 42,
     "codec": 80
   },
-  "vectors_sha256": "0429ad6220001d513276ab7a6c17cf89bb44d38da7e9d343fb0fdd4365331b45"
+  "vectors_sha256": "cdeebe2ac747387135b9e19c890c86d8c281480cb5add0a04880c85edd757069",
+  "integration": {
+    "exact-game-playtest": 19,
+    "exact-game-drift": 16
+  }
 }

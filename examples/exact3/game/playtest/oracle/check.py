@@ -45,6 +45,11 @@ def rust():
     for c in crates:
         args+=['--extern',f'exact_game_{c}={d}/libexact_game_{c}.rlib']
     os.environ['PLAYTEST']=str(game/'playtest')
+    src=game/"playtest/src"
+    snap=(src/"session_tests.rs").read_text().split("fn seeded_looks_actionability")[1].split("{",1)[1].split("let mut s = new_session()")[0]
+    (work/"snapshot.rs").write_text("{"+snap+"snap}")
+    (work/"actionability.rs").write_text((src/"actionability.rs").read_text().split("\n",1)[1])
+    args+=["--cfg","stock"]
     os.environ['CARGO_PKG_NAME']='exact-game-playtest'
     if bench:
         args+=['-L',work,'-lstatic=pt']
@@ -78,6 +83,32 @@ pub fn test_pt_{name}_{i}() -> bool:
 	return p==v.len
 '''
     return result
+
+def integrated():
+    from adapter.overlay import overlay
+    tree=work/'overlay'
+    tree.mkdir()
+    for path in root.iterdir():
+        if path.name=='game':
+            shutil.copytree(path,tree/'game',symlinks=True,ignore=shutil.ignore_patterns('target'))
+        else:
+            (tree/path.name).symlink_to(path)
+    copy=tree/'game'
+    overlay(copy/'playtest/src')
+    for path in ['playtest/tests','playtest/src/session_tests.rs','fixtures/drift']:
+        run('diff','-r',game/path,copy/path)
+    run('rustc','--crate-type=rlib','--edition=2021','--crate-name=pt','-O',
+        work/'abi/pt.rs','-L',f'native={work}','-lstatic=pt','-o',work/'libpt.rlib',cwd=game)
+    flags=f'-Ldependency={work} --extern pt={work}/libpt.rlib'
+    env=dict(os.environ,CARGO_TARGET_DIR=str(work/'target'),RUSTFLAGS=flags,RUSTDOCFLAGS=flags)
+    counts={}
+    for crate in ['exact-game-playtest','exact-game-drift']:
+        result=run('cargo','test','--offline','--locked','-p',crate,cwd=copy,env=env)
+        (work/(crate+'.log')).write_text(result)
+        counts[crate]=sum(map(int,re.findall(r'test result: ok. (\d+) passed',result)))
+        print(crate, counts[crate],flush=True)
+        assert counts[crate]>0
+    report['integration']=counts
 
 def main():
     body='\n'.join(Path(f).read_text() for f in Path('modules').read_text().split())
@@ -121,6 +152,7 @@ def main():
     report['rungs'][2]=dict(tests=suite.read_text().count('pub fn test_'),wasm=wasm.strip(),
                             vectors=sum(report['vectors'].values()),mutations=killed)
     print('mutations refused',len(killed),flush=True)
+    integrated()
 
 try:
     main()

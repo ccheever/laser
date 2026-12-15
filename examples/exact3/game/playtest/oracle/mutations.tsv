@@ -3,3 +3,12 @@ codec	if quad[3]!=61: return -4	if quad[3]!=61: return -3
 codec	if a>=64 or b>=64: return -3	if a>=64 or b>=64: return -4
 codec	dst[n]=as_u8((c<<6)|d)	dst[n]=as_u8((c<<5)|d)
 codec	BASE_B64[v>>18]	BASE_B64[v>>19]
+owners	if x<0.0: return 0.0	if x<0.0: return x
+owners	if x>bound: return bound	if x>bound: return x
+owners	groups>=cap	groups>cap
+owners	verdict=6	verdict=2
+owners	r.right>rect.right	r.right<rect.right
+owners	if duplicate: continue	if not duplicate: continue
+owners	(flags&4)!=0	(flags&4)==0
+owners	dst[at+9+count]=cursor+j	dst[at+9+count]=j
+owners	if not pt_valid(rect): return empty	if pt_valid(rect): return empty
