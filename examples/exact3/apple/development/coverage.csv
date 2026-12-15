@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 apple/development/src/calls.rs,345,src,untouched,0,,
 apple/development/src/calls_wire.rs,109,src,untouched,0,,
-apple/development/src/lib.rs,666,src,untouched,0,,
-apple/development/src/reply_tests.rs,826,test,untouched,0,,
+apple/development/src/lib.rs,666,src,partial,1,listener.lsrk selections.lsrk,K flags and ticket decisions with design ordering. Rust owns listener and Record serde plus remaining actions.
+apple/development/src/reply_tests.rs,826,test,partial,1,listener.lsrk selections.lsrk,Default cases run through mixed host. Native alert cfg pending.
 apple/development/src/selections.rs,89,src,complete,2,selections.lsrk,Unmodified private tests run through K. No Cargo dependent identified.

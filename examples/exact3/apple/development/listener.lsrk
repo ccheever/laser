@@ -1,0 +1,81 @@
+// Bit zero through five follow the public Apple development constants.
+// Binding returns 64 or 128 to request a code scan for the two role kinds.
+@export_abi
+pub fn dev_flags(dialog,back: bool) -> u32:
+  var flags: u32=0
+  if dialog: flags=1
+  if back: flags=flags|2
+  return flags
+
+@export_abi
+pub fn dev_binding(prop: bool,id: u32) -> u32:
+  if not prop: return 0
+  if id==20: return 8
+  if id==11: return 16
+  if id==69 or id==46 or id==45: return 4
+  if id==33: return 64
+  if id==21: return 128
+  return 0
+
+@export_abi
+pub fn dev_submit(node: u32,submit: bool) -> u32:
+  if node==5 and submit: return 32
+  return 0
+
+fn dev_space(c: u8) -> bool:
+  return c==32 or c==9 or c==10 or c==12 or c==13
+
+@export_abi
+pub fn dev_role(s: Slice[u8],role: u32) -> bool:
+  facets no_gc, fuel
+  var start: u32=0
+  while start<s.len:
+    if dev_space(s[start]):
+      start+=1
+      continue
+    var end=start
+    while end<s.len and not dev_space(s[end]):
+      end+=1
+    let word=s.tail(start).take(end-start)
+    if role==64 and base_ascii_eq(a: word,b: b"dialog"): return true
+    if role==128 and base_ascii_eq(a: word,b: b"alertdialog"): return true
+    start=end
+  return false
+
+// Tuple order is ticket, session, generation, owner and kind. A legacy
+// request can explain a refusal but never authorizes a delivery.
+// Return 0 for unknown, 1 for an unspent legacy match, 2 for exact.
+@export_abi
+pub fn dev_candidate(previous: u32, wanted, issued: Slice[u64]) -> u32:
+  if wanted[0]!=issued[0] or wanted[1]!=issued[1] or wanted[4]!=issued[4]: return previous
+  if wanted[2]==issued[2] and wanted[3]==issued[3]: return 2
+  if wanted[3]==0: return 1
+  return previous
+
+@export_abi
+pub fn dev_missing(legacy: bool,ticket: u64,ended: Slice[u64]) -> u64:
+  facets no_gc, fuel
+  if not legacy: return 0
+  for i in 0..<ended.len:
+    if ended[i]==ticket: return (as_u64(i)+1)<<1
+  return (as_u64(ended.len)<<1)|1
+
+// Classification controls both retirement and the single lookup of the
+// refusing turn. The other verdicts do not spend the ticket.
+@export_abi
+pub fn dev_disposition(accepted,commit,reply: bool) -> u32:
+  if accepted: return 1
+  if commit: return 2
+  if reply: return 3
+  return 0
+
+// 1 rebind, 2 drain, 3 replace, 4 publish. Failed steps leave prior
+// selections visible and do not mark the edit as kept.
+@export_abi
+pub fn dev_design(done: u32,ok,publication,drain: bool) -> u32:
+  if not ok: return 0
+  if done==0 and publication: return 1
+  if done==1 and drain: return 2
+  if done==1 or done==2: return 3
+  if done==3: return 4
+  return 0

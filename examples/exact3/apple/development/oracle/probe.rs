@@ -50,6 +50,14 @@ fn main() {
     let old = [1; 256];
     let new = [2; 256];
     if mode == "control" {
+        assert_eq!(dev_flags(true,true).unwrap(),3);
+        assert_eq!(dev_candidate(0,&[1;5],&[1;5]).unwrap(),2);
+        assert_eq!(dev_missing(true,123,&[]).unwrap(),1);
+        assert!(dev_role(b"x DIALOG",64).unwrap());
+        assert_eq!(dev_disposition(false,true,false).unwrap(),2);
+        assert_eq!(dev_submit(5,true).unwrap(),32);
+        assert_eq!(dev_design(1,true,true,true).unwrap(),2);
+        assert_eq!(dev_binding(true,69).unwrap(),4);
         compare(&table(1, b"x", b""), b"x", b"y", false, false);
         return;
     }
@@ -100,8 +108,14 @@ fn main() {
                 seed & 2 != 0,
                 false,
             );
+            let sep=char::from(data[0]);
+            let text=format!("{sep}{}{}{}{}",if i%2==0 {"DIALOG"} else {"alertDialog"},sep,if i%3==0{" "}else{"a"},sep);
+            for (role,id) in [("dialog",64),("alertdialog",128)] {
+                let want=text.split_ascii_whitespace().any(|t|t.eq_ignore_ascii_case(role));
+                assert_eq!(dev_role(text.as_bytes(),id).unwrap(),want,"{text:?}");
+            }
             count += 1;
         }
-        println!("bind {count}");
+        println!("bind and role inputs each {count}");
     }
 }

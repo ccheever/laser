@@ -142,10 +142,12 @@ def save():
     (root/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 artifacts('exact-apple-development',('--features','app-calls'))
 probe('sha2')
-controls(['dev_bind'],'sha2')
+controls('dev_bind dev_flags dev_candidate dev_missing dev_role dev_disposition dev_submit dev_design dev_binding'.split(),'sha2')
 src=work/'mixed'
 if src.exists(): shutil.rmtree(src)
 shutil.copytree(crate/'src',src)
+import adapter.overlay
+adapter.overlay.install(src,root/'oracle/adapter')
 original=(src/'selections.rs').read_text()
 (src/'selections.rs').write_text((root/'oracle/adapter/selections.rs').read_text()+'\n#[cfg(test)]\nuse sha2::{Digest,Sha256};\n'+original[original.index('#[cfg(test)]'):])
 with (src/'lib.rs').open('a') as f: print('\ninclude!(env!("BINDINGS"));',file=f)

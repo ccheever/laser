@@ -40,6 +40,22 @@
       "status": 1
     },
     {
+      "command": "$LASER build fault.lsrk --target=wasm32 --lean --release -o replay.wasm",
+      "status": 0
+    },
+    {
+      "command": "node $PORT/oracle/wasm.js",
+      "status": 1
+    },
+    {
+      "command": "$LASER build fault.lsrk --target=wasm32 --lean --release -o replay.wasm",
+      "status": 0
+    },
+    {
+      "command": "node $PORT/oracle/wasm.js",
+      "status": 1
+    },
+    {
       "command": "cargo test --release --offline --locked --no-run --message-format=json -p exact-apple-development --features app-calls",
       "status": 0
     },
@@ -76,6 +92,38 @@
       "status": 101
     },
     {
+      "command": "OMIT=dev_flags ./skip control",
+      "status": 101
+    },
+    {
+      "command": "OMIT=dev_candidate ./skip control",
+      "status": 101
+    },
+    {
+      "command": "OMIT=dev_missing ./skip control",
+      "status": 101
+    },
+    {
+      "command": "OMIT=dev_role ./skip control",
+      "status": 101
+    },
+    {
+      "command": "OMIT=dev_disposition ./skip control",
+      "status": 101
+    },
+    {
+      "command": "OMIT=dev_submit ./skip control",
+      "status": 101
+    },
+    {
+      "command": "OMIT=dev_design ./skip control",
+      "status": 101
+    },
+    {
+      "command": "OMIT=dev_binding ./skip control",
+      "status": 101
+    },
+    {
       "command": "rustc --edition=2021 -O lib.rs --test --extern [exact_apple_session exact_apple_images exact_engine_api exact_loader exact_schema exact_session_host exact_style exact_plan exact_core_engine exact_scene serde_json sha2] -lstatic=port",
       "status": 0
     },
@@ -85,20 +133,23 @@
     }
   ],
   "sources": {
+    "vendor/base/ascii.lsrk": "b3c8c1fc295fdc45df15a74e0f756f2efa09279d63547c49d411dedd2ca1261f",
     "vendor/base/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+    "vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+    "listener.lsrk": "f26585f2809a63bb8b7ba15e86687abc3a3be91c221555aff3f10f9b9dd27ab6",
     "selections.lsrk": "28c95bdd63b3998ad2c2cd89325046f2b55b34bc8f6a4e266d380b52403fbb1f"
   },
   "base": "006",
   "vectors": 18,
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "lean": "167/190 CheckIr sites approved by Lean, 23 residual",
+  "lean": "232/291 CheckIr sites approved by Lean, 59 residual",
   "wasm": {
-    "tests": 20,
-    "lean": "199/223"
+    "tests": 24,
+    "lean": "304/364"
   },
   "laser_test": {
     "ok": true,
-    "passed": 20,
+    "passed": 24,
     "failed": 0,
     "pilot_fuel": 200000000,
     "fuel_exhausted": 0,
@@ -108,7 +159,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 1294.799
+    "elapsed_ms": 884.824
   },
   "stock": [
     "reply_tests::abort_preserves_the_reply_for_retry",
@@ -125,7 +176,7 @@
     "reply_tests::the_wire_record_must_match_session_and_owner",
     "selections::tests::checked_metadata_rebinding_has_a_counted_bound_and_refuses_excess_work"
   ],
-  "generated": "bind 1000000",
+  "generated": "bind and role inputs each 1000000",
   "timing": {
     "columns": [
       "rust_ns",
@@ -134,89 +185,97 @@
     ],
     "pairs": [
       [
-        7709541,
-        14371708,
-        6994417
+        3463208,
+        10902500,
+        4022667
       ],
       [
-        2239584,
-        3583916,
-        2246458
+        3992125,
+        6126958,
+        3977042
       ],
       [
-        2935625,
-        4412917,
-        3464208
+        2958458,
+        4292917,
+        2985375
       ],
       [
-        2957167,
-        4402875,
-        2951125
+        3120042,
+        6244458,
+        2399833
       ],
       [
-        2931875,
-        4384042,
-        2927791
+        3233459,
+        6379625,
+        2802500
       ],
       [
-        2927958,
-        4119000,
-        2932750
+        2941917,
+        4280083,
+        3866417
       ],
       [
-        2247000,
-        3381500,
-        3149625
+        2962250,
+        4287583,
+        2953958
       ],
       [
-        3476000,
-        4385583,
-        2940417
+        2947875,
+        4285375,
+        2960209
       ],
       [
-        2924542,
-        14055625,
-        2929875
+        2235292,
+        3398417,
+        2805250
       ],
       [
-        5147417,
-        4423708,
-        2455000
+        2237625,
+        3393375,
+        2239833
       ],
       [
-        2235708,
-        3387875,
-        2234500
+        3598375,
+        3389375,
+        2234792
       ],
       [
-        7792292,
-        4372000,
-        8696500
+        2930917,
+        4266750,
+        2931625
       ],
       [
-        3324000,
-        4369750,
-        2929667
+        2440208,
+        3395042,
+        2242417
       ],
       [
-        2927166,
-        4376333,
-        2933792
+        2931167,
+        3879417,
+        2921708
       ],
       [
-        2972125,
-        4415833,
-        2950875
+        2931250,
+        4256875,
+        2930625
       ]
     ],
-    "median_ratio": 1.4950750999430849,
+    "median_ratio": 1.4548619148670747,
     "range": [
-      0.5610672700663681,
-      4.806094424357728
+      0.9419182269774551,
+      3.1480927509984964
     ]
   },
   "skips_refused": [
-    "dev_bind"
+    "dev_bind",
+    "dev_flags",
+    "dev_candidate",
+    "dev_missing",
+    "dev_role",
+    "dev_disposition",
+    "dev_submit",
+    "dev_design",
+    "dev_binding"
   ],
   "integrated": [
     "reply_tests::abort_preserves_the_reply_for_retry",
@@ -235,12 +294,18 @@
   ],
   "lines": {
     "check.sh": 6,
+    "listener.lsrk": 81,
+    "oracle/adapter/flags.rs": 27,
+    "oracle/adapter/lookup.rs": 12,
+    "oracle/adapter/overlay.py": 29,
     "oracle/adapter/selections.rs": 28,
-    "oracle/check.py": 157,
-    "oracle/probe.rs": 107,
-    "oracle/tests.lsrk": 29,
+    "oracle/check.py": 159,
+    "oracle/probe.rs": 121,
+    "oracle/tests.lsrk": 74,
     "oracle/wasm.js": 14,
     "selections.lsrk": 39,
-    "vendor/base/digest.lsrk": 261
+    "vendor/base/ascii.lsrk": 63,
+    "vendor/base/digest.lsrk": 261,
+    "vendor/base/radix.lsrk": 58
   }
 }

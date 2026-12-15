@@ -27,3 +27,48 @@ pub fn test_dev_binding_independent_of_checksum() -> bool:
   let wrong=dev_bind(table: DEV_CAPACITY,old: b"z",fresh: b"b",excess: false,edit dst: d.as_mut_slice(),edit costs: c.as_mut_slice())
   if wrong!=1 or d[0]!=0 or c[0]!=0: return false
   return dev_bind(table: DEV_CAPACITY,old: b"a",fresh: b"b",excess: false,edit dst: d.as_mut_slice(),edit costs: c.as_mut_slice())==0
+
+pub fn test_dev_plans() -> bool:
+  facets no_gc, fuel
+  if dev_flags(dialog: true,back: false)!=1 or dev_flags(dialog: false,back: true)!=2: return false
+  if dev_binding(prop: false,id: 11)!=0 or dev_binding(prop: true,id: 11)!=16 or dev_binding(prop: true,id: 20)!=8: return false
+  if dev_binding(prop: true,id: 45)!=4 or dev_binding(prop: true,id: 46)!=4 or dev_binding(prop: true,id: 69)!=4: return false
+  if dev_submit(node: 4,submit: true)!=0 or dev_submit(node: 5,submit: true)!=32 or dev_submit(node: 5,submit: false)!=0: return false
+  if dev_binding(prop: true,id: 21)!=128 or dev_binding(prop: true,id: 33)!=64 or dev_binding(prop: true,id: 12)!=0: return false
+  if dev_role(s: b"dialogue",role: 64) or dev_role(s: b"dialog",role: 128) or dev_role(s: b"alertdialog",role: 64): return false
+  if dev_role(s: b"dialog\x0b",role: 64): return false
+  return dev_role(s: b" a\x0aDiALOG\x09b",role: 64) and dev_role(s: b"\x0c\x0dalertDIALOG",role: 128)
+
+pub fn test_dev_reply() -> bool:
+  facets no_gc, fuel
+  var a: FixedArray[u64,5]=fixed_new()
+  var b: FixedArray[u64,5]=fixed_new()
+  for i in 0..<5:
+    b[i]=1
+    let r=dev_candidate(previous: 0,wanted: a.as_slice(),issued: b.as_slice())
+    if i==2 or i==3:
+      if r!=1: return false
+    else:
+      if r!=0: return false
+    b[i]=0
+  if dev_candidate(previous: 1,wanted: a.as_slice(),issued: b.as_slice())!=2: return false
+  a[3]=9
+  if dev_candidate(previous: 0,wanted: a.as_slice(),issued: b.as_slice())!=0: return false
+  if dev_missing(legacy: false,ticket: 9,ended: a.as_slice())!=0: return false
+  if dev_missing(legacy: true,ticket: 9,ended: a.as_slice())!=8: return false
+  return dev_missing(legacy: true,ticket: 1,ended: a.as_slice())==11
+
+pub fn test_dev_design() -> bool:
+  if dev_design(done: 0,ok: true,publication: false,drain: true)!=0: return false
+  if dev_design(done: 0,ok: true,publication: true,drain: true)!=1: return false
+  if dev_design(done: 1,ok: true,publication: true,drain: true)!=2: return false
+  if dev_design(done: 1,ok: true,publication: true,drain: false)!=3: return false
+  if dev_design(done: 2,ok: true,publication: true,drain: true)!=3: return false
+  if dev_design(done: 3,ok: false,publication: true,drain: true)!=0: return false
+  return dev_design(done: 3,ok: true,publication: true,drain: true)==4
+
+pub fn test_dev_disposition() -> bool:
+  if dev_disposition(accepted: false,commit: false,reply: false)!=0: return false
+  if dev_disposition(accepted: true,commit: false,reply: false)!=1: return false
+  if dev_disposition(accepted: false,commit: true,reply: false)!=2: return false
+  return dev_disposition(accepted: false,commit: false,reply: true)==3
