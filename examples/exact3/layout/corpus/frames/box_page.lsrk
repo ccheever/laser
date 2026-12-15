@@ -1,0 +1,57 @@
+from "cursor.lsrk" import base_append
+from "text.lsrk" import base_validate
+from "pull.lsrk" import base_pull
+
+const LC_BOX_HEAD: Slice[u8]=b"<!doctype html><meta charset=utf-8><style>body{margin:0}</style><body>"
+const LC_BOX_SCRIPT: Slice[u8]=b"<script>\nconst script = document.currentScript;\nscript.remove();\nif (document.body.textContent.length) throw Error(\"expected empty boxes\");\n"
+const LC_BOX_READ: Slice[u8]=b"\nconst rows = Array.from(document.querySelectorAll(\"[data-box]\"), (box, i) => {\n    if (+box.dataset.box !== i || box.getClientRects().length !== 1) throw Error(\"expected one rectangle per box in order\");\n    const r = box.getBoundingClientRect();\n    const units = [r.x, r.y, r.width, r.height].map(v => v * 64);\n    if (!units.every(Number.isSafeInteger)) throw Error(\"expected layout units\");\n    return [...units, box.scrollWidth, box.scrollHeight];\n});\nconst output = document.createElement(\"pre\");\noutput.id = \"readings\";\noutput.textContent = JSON.stringify(rows);\ndocument.body.replaceChildren(output);\n</script>"
+
+@export_abi
+pub fn lc_box_page_size(markup, before: u32) -> u64:
+	return as_u64(markup)+as_u64(before)+as_u64(LC_BOX_HEAD.len)+as_u64(LC_BOX_SCRIPT.len)+as_u64(LC_BOX_READ.len)
+
+@export_abi
+pub fn lc_box_page_page(markup, before: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(markup)!=as_u64(markup.len) or base_validate(before)!=as_u64(before.len): return -2
+	if lc_box_page_size(markup: markup.len, before: before.len)>as_u64(dst.len): return -1
+	var pos: FixedArray[u32, 2]=fixed_new()
+	let _=base_append(s: LC_BOX_HEAD, edit dst:, edit state: pos.as_mut_slice())
+	let _=base_append(s: markup, edit dst:, edit state: pos.as_mut_slice())
+	let _=base_append(s: LC_BOX_SCRIPT, edit dst:, edit state: pos.as_mut_slice())
+	let _=base_append(s: before, edit dst:, edit state: pos.as_mut_slice())
+	let _=base_append(s: LC_BOX_READ, edit dst:, edit state: pos.as_mut_slice())
+	return as_i64(pos[0])
+
+// Host actions 0 spawn, 1 write and close input, 2 wait/read, 3 decode,
+// 4 reap after a failed write, 5 failed. No retained host pointers.
+@export_abi
+pub fn lc_box_page_next(action: u32, success: bool) -> u32:
+	if action==1 and not success: return 4
+	if action>2 or not success: return 5
+	return action+1
+
+// A partial row stays in the unpublished output buffer. Only completed
+// roots, including the trailing whitespace check, publish a row count.
+@export_abi
+pub fn lc_box_page_read(data: Slice[u8], edit dst: Slice[i32]) -> i64:
+	facets fuel
+	var state: FixedArray[u32, 135]=fixed_new()
+	if base_pull(s: data, edit state: state.as_mut_slice())!=1: return -2
+	var used: u32=0
+	while true:
+		let next=base_pull(s: data, edit state: state.as_mut_slice())
+		if next==2: break
+		if next!=1: return -2
+		for i in 0..<6:
+			let event=base_pull(s: data, edit state: state.as_mut_slice())
+			if event==9:
+				if state[6]!=0 or state[5]>2147483647: return -2
+			else:
+				if event!=10 or state[6]!=0xffffffff or state[5]<2147483648: return -2
+			if used>=dst.len: return -1
+			dst[used]=as_i32(state[5])
+			used+=1
+		if base_pull(s: data, edit state: state.as_mut_slice())!=2: return -2
+	if base_pull(s: data, edit state: state.as_mut_slice())!=0: return -2
+	return as_i64(used/6)

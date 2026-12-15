@@ -1,0 +1,109 @@
+from "pull.lsrk" import base_pull
+
+// Local projection of document::computed until the full styles group
+// lands. The row is element, overflow, overflow-x, overflow-y, child start
+// and child count. Absent properties use 0xffffffff. Children are contiguous
+// in breadth-first storage. Only K decides the preorder and axis defaults.
+@export_abi
+pub fn lc_scroll_hosts_policies(nodes: Slice[u32], edit stack: Slice[u32], edit dst: Slice[u32]) -> i64:
+	facets fuel
+	let count=nodes.len/6
+	if count==0 or nodes.len%6!=0: return -2
+	if stack.len<count or dst.len<count: return -1
+	var child: u32=1
+	for i in 0..<count:
+		let p=i*6
+		if nodes[p]>5 or i>=child: return -2
+		if nodes[p+4]!=child or nodes[p+5]>count-child: return -2
+		child+=nodes[p+5]
+		for j in 1..<4:
+			let v=nodes[p+j]
+			if v!=0xffffffff and v>LA_OVERFLOW_AUTO: return -2
+	if child!=count: return -2
+	stack[0]=0
+	var top: u32=1
+	for i in 0..<count:
+		top-=1
+		let p=stack[top]*6
+		var both=LA_OVERFLOW_VISIBLE
+		if nodes[p]==3: both=LA_OVERFLOW_CLIP
+		if nodes[p]==4: both=LA_OVERFLOW_HIDDEN
+		if nodes[p+1]!=0xffffffff: both=nodes[p+1]
+		var x=both
+		var y=both
+		if nodes[p+2]!=0xffffffff: x=nodes[p+2]
+		if nodes[p+3]!=0xffffffff: y=nodes[p+3]
+		let pair=la_overflow_computed_pair(LaIndexPair(first: x, second: y))
+		dst[i]=pair.first|(pair.second<<8)
+		let n=nodes[p+5]
+		for j in 0..<n:
+			stack[top]=nodes[p+4]+n-1-j
+			top+=1
+	return as_i64(count)
+
+@export_abi
+pub fn lc_scroll_hosts_initial(policies: Slice[u32], current: bool, edit bars: Slice[u32]) -> bool:
+	facets fuel
+	if bars.len<policies.len: return false
+	for i in 0..<policies.len:
+		let v=policies[i]
+		var b: u32=0
+		if current and (v>>8)==LA_OVERFLOW_SCROLL: b=1
+		if current and (v&255)==LA_OVERFLOW_SCROLL: b=b|2
+		bars[i]=b
+	return true
+
+// Euclidean division by 64. Bias both signed words by 2^31 before
+// dividing. The common multiple of 64 cancels in the comparison.
+@export_abi
+pub fn lc_scroll_hosts_overflows(extent, port: i32) -> bool:
+	let a=as_u32(extent+%32)^0x80000000
+	let b=as_u32(port+%32)^0x80000000
+	return (a>>6)>(b>>6)
+
+@export_abi
+pub fn lc_scroll_hosts_activate(policies, bars: Slice[u32], edit frozen: Slice[u32], published: Slice[i32], edit next: Slice[u32]) -> bool:
+	facets fuel
+	let n=bars.len
+	if policies.len!=n or frozen.len!=n or next.len<n or published.len%6!=0: return false
+	let count=published.len/6
+	// Check every ID before changing even one frozen flag.
+	for j in 0..<count:
+		if as_u32(published[j*6])>=n or as_u32(published[j*6+5])>1: return false
+	for i in 0..<n: next[i]=bars[i]
+	for j in 0..<count:
+		let p=j*6
+		let i=as_u32(published[p])
+		let measured=published[p+5]!=0
+		if frozen[i]!=0 and measured: continue
+		let v=policies[i]
+		if (v>>8)==LA_OVERFLOW_AUTO and lc_scroll_hosts_overflows(extent: published[p+2], port: published[p+4]):
+			next[i]=next[i]|1
+		if (v&255)==LA_OVERFLOW_AUTO and lc_scroll_hosts_overflows(extent: published[p+1], port: published[p+3]):
+			next[i]=next[i]|2
+		frozen[i]=0
+		if measured and next[i]!=bars[i]: frozen[i]=1
+	return true
+
+@export_abi
+pub fn lc_scroll_hosts_gutters(bits, direction, vertical, horizontal: u32, edit sides: Slice[i32]) -> bool:
+	if bits>3 or direction>1 or vertical>65535 or horizontal>65535 or sides.len<4: return false
+	for i in 0..<4: sides[i]=0
+	if (bits&1)!=0: sides[1-direction]=as_i32(vertical*64)
+	if (bits&2)!=0: sides[3]=as_i32(horizontal*64)
+	return true
+
+const LC_SCROLL_HOSTS_OBSERVATION: Slice[u8]=b"[13,11]\n"
+
+@export_abi
+pub fn lc_scroll_hosts_measured_gutters(edit pixels: Slice[u32]) -> bool:
+	facets fuel
+	if pixels.len<2: return false
+	var s: FixedArray[u32, 135]=fixed_new()
+	if base_pull(s: LC_SCROLL_HOSTS_OBSERVATION, edit state: s.as_mut_slice())!=1: return false
+	for i in 0..<2:
+		if base_pull(s: LC_SCROLL_HOSTS_OBSERVATION, edit state: s.as_mut_slice())!=9: return false
+		if s[6]!=0 or s[5]>65535: return false
+		pixels[i]=s[5]
+	if base_pull(s: LC_SCROLL_HOSTS_OBSERVATION, edit state: s.as_mut_slice())!=2: return false
+	return base_pull(s: LC_SCROLL_HOSTS_OBSERVATION, edit state: s.as_mut_slice())==0

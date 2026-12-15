@@ -24,7 +24,9 @@ fn main() {
         tape.extend(rect);
         tape.extend([(1 + N * 17 + i * 8) as i32, 2, 0, 0, 0, 0]);
     }
-    for _ in 0..N * 2 { tape.extend(line); }
+    for _ in 0..N * 2 {
+        tape.extend(line);
+    }
     let second = tape.clone();
     let mut result = [0; 8];
     let mode = std::env::args().nth(1).unwrap();
@@ -33,10 +35,15 @@ fn main() {
             let r = stock::compare_all(black_box(&frames), black_box(&other));
             return u64::from(r.difference.is_none()) + r.unpublished as u64;
         }
-        assert_eq!(k::lc_geometry_compare_all(black_box(&tape), black_box(&second), &mut result), Ok(0));
+        assert_eq!(
+            k::lc_geometry_compare_all(black_box(&tape), black_box(&second), &mut result),
+            Ok(0)
+        );
         u64::from(result[1] == 0) + result[5] as u64
     };
-    for _ in 0..1000 { assert_eq!(sample(), 1); }
+    for _ in 0..1000 {
+        assert_eq!(sample(), 1);
+    }
     let start = Instant::now();
     let checksum: u64 = (0..ROUNDS).map(|_| sample()).sum();
     let ns = start.elapsed().as_nanos();

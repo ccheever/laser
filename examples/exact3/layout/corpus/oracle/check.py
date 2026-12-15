@@ -29,7 +29,7 @@ os.execv(cc, [cc]+[a for a in sys.argv[1:] if a != '-fuse-ld=lld'])
     cc.chmod(0o755)
     os.environ['PATH']=str(tools)+os.pathsep+os.environ['PATH']
 COMMANDS = []
-SOURCES = ['vendor/base/fields.lsrk','vendor/base/cursor.lsrk','vendor/base/number.lsrk','shared.lsrk','frames/geometry.lsrk']
+SOURCES = ['vendor/base/fields.lsrk','vendor/base/cursor.lsrk','vendor/base/number.lsrk','shared.lsrk','frames/geometry.lsrk','vendor/base/text.lsrk','vendor/base/radix.lsrk','vendor/base/pull.lsrk','frames/ranges.lsrk','frames/box_page.lsrk','frames/scroll_hosts.lsrk']
 
 
 def run(*args, env=None, cwd=None, failure=False):
@@ -49,6 +49,15 @@ def join(paths):
     return '\n'.join(re.sub('^from .*$', '', Path(p).read_text(), flags=re.M) for p in paths)
 
 
+def layout():
+    # Select the two existing layout/api functions and their exact declarations.
+    shared=Path("vendor/layout/api/shared.lsrk").read_text()
+    constants=re.findall(r"^const LA_(?:OVERFLOW|DISPLAY)_.*$",shared,re.M)
+    pair=shared.split('record LaIndexPair:',1)[1].split('\n\n',1)[0]
+    scroll=Path("vendor/layout/api/views/scroll.lsrk").read_text().split('record LaScrollStyle:',1)[0]
+    return 'record LaIndexPair:'+pair+'\n'+'\n'.join(constants)+'\n'+scroll
+
+
 def harvest():
     src = SRC/'geometry.rs'
     test = OUT/'fixture.rs'
@@ -63,12 +72,7 @@ def harvest():
     return vectors.read_bytes()
 
 
-def raw(s):
-    return 'b"'+''.join('\\x%02x'%b for b in s)+'"'
-
-
-def words(arr):
-    return raw(struct.pack('<%di'%len(arr), *arr))
+from vectors import raw, words, generate, stored
 
 
 def replay(data):
@@ -98,7 +102,7 @@ def test(source, count, bad=False):
 
 
 def main():
-    lib=join(SOURCES)
+    lib=layout()+join(SOURCES)
     path=OUT/'corpus.lsrk'
     path.write_text(lib)
     build=json.loads(run(LASER,'build',path,'--release','--lean','--static-lib',OUT/'libcorpus.a',
@@ -113,10 +117,15 @@ def main():
         vec.write_bytes(lzma.compress(harvest()))
     data=lzma.decompress(vec.read_bytes())
     checks,count=replay(data)
+    checks+='\n'+generate('ranges')+'\n'+generate('pages')
+    count=checks.count('pub fn test_')
     source=lib+'\n'+checks
     tests=test(source,count)
     if 'replay' in sys.argv: return
     assert harvest()==data
+    from workspace import cases
+    recorded=cases(run)
+    for key,value in recorded.items(): assert value==stored(key), key
     old='want[p+14]==0'
     assert lib.count(old)==1
     mutation=test(source.replace(old,'want[p+14]!=0'),count,True)

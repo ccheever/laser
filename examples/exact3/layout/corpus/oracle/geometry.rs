@@ -27,7 +27,10 @@ mod harvest {
                 words[p] |= 2;
                 words[p + 7..p + 11].copy_from_slice(&port);
             }
-            for (i, list) in [&frame.text, &frame.pieces, &frame.fragments].iter().enumerate() {
+            for (i, list) in [&frame.text, &frame.pieces, &frame.fragments]
+                .iter()
+                .enumerate()
+            {
                 if let Some(rects) = list {
                     words[p] |= 4 << i;
                     words[p + 11 + i * 2] = words.len() as i32;
@@ -45,10 +48,22 @@ mod harvest {
         let (result, work) = stock::observe(want, got);
         let missing = stock::unpublished_in(want, got);
         let mut file = std::fs::OpenOptions::new()
-            .create(true).append(true).open(std::env::var("LC_VECTORS").unwrap()).unwrap();
+            .create(true)
+            .append(true)
+            .open(std::env::var("LC_VECTORS").unwrap())
+            .unwrap();
         let formatted = result.difference.map(|d| d.to_string()).unwrap_or_default();
-        writeln!(file, "{:?}\t{:?}\t{:?}\t{}\t{}\t{}",
-                 tape(want), tape(got), missing, result.unpublished, work, formatted).unwrap();
+        writeln!(
+            file,
+            "{:?}\t{:?}\t{:?}\t{}\t{}\t{}",
+            tape(want),
+            tape(got),
+            missing,
+            result.unpublished,
+            work,
+            formatted
+        )
+        .unwrap();
         result
     }
 
@@ -62,7 +77,9 @@ mod harvest {
 
     fn compare_with(want: &Frames, got: &Frames, mut tick: impl FnMut()) -> Comparison {
         let (_, work) = stock::observe(want, got);
-        for _ in 0..work { tick(); }
+        for _ in 0..work {
+            tick();
+        }
         record(want, got)
     }
 
@@ -80,8 +97,12 @@ mod harvest {
         block.text = Some(vec![r]);
         for kind in 0..5 {
             let mut row = block.clone();
-            if kind == 1 { row.pieces = Some(vec![r]); }
-            if kind == 2 { row.fragments = Some(vec![r]); }
+            if kind == 1 {
+                row.pieces = Some(vec![r]);
+            }
+            if kind == 2 {
+                row.fragments = Some(vec![r]);
+            }
             let reference = vec![Some(row.clone())];
             for i in 0..4 {
                 let mut changed = row.clone();

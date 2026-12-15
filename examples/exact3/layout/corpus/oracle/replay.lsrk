@@ -18,6 +18,9 @@ fn lc_check_frames(a, b, missing, answer, text: Slice[u8]) -> bool:
 	if count!=as_i64(m): return false
 	for i in 0..<m:
 		if ids[i]!=missing.read_u32_le(i*4): return false
+	if lc_geometry_unpublished_in(want:, got:, edit nodes: ids.as_mut_slice().take_mut(m))!=count: return false
+	if m>0:
+		if lc_geometry_unpublished_in(want:, got:, edit nodes: ids.as_mut_slice().take_mut(m-1))!= -1: return false
 	var result: FixedArray[i32, 8]=fixed_new()
 	if lc_geometry_compare_all(want:, got:, edit result: result.as_mut_slice())!=0: return false
 	for i in 0..<8:
@@ -30,7 +33,9 @@ fn lc_check_frames(a, b, missing, answer, text: Slice[u8]) -> bool:
 	var buf: FixedArray[u8, 64]=fixed_new()
 	let used=lc_geometry_format(difference: d.as_slice(), edit dst: buf.as_mut_slice().take_mut(text.len))
 	if used!=as_i64(text.len) or not buf.as_slice().eq_at(0, text): return false
-	return lc_geometry_format(difference: d.as_slice(), edit dst: buf.as_mut_slice().take_mut(text.len-1))== -1
+	for i in 0..<text.len:
+		if lc_geometry_format(difference: d.as_slice(), edit dst: buf.as_mut_slice().take_mut(i))!= -1: return false
+	return true
 
 pub fn test_lc_frame_boundary() -> bool:
 	facets fuel
@@ -80,4 +85,16 @@ pub fn test_lc_frame_boundary() -> bool:
 	if lc_geometry_compare(want: empty.as_slice(), got: row.as_slice(), edit difference: result.as_mut_slice())!=1: return false
 	var nodes: FixedArray[u32, 1]=fixed_new()
 	if lc_geometry_unpublished_in(want: row.as_slice(), got: empty.as_slice(), edit nodes: nodes.as_mut_slice())!=0: return false
-	return lc_geometry_unpublished_in(want: rect, got: row.as_slice(), edit nodes: nodes.as_mut_slice())== -2
+	if lc_geometry_unpublished_in(want: rect, got: row.as_slice(), edit nodes: nodes.as_mut_slice())!= -2: return false
+	if lc_geometry_unpublished_in(want: row.as_slice(), got: rect, edit nodes: nodes.as_mut_slice())!= -2: return false
+	if lc_geometry_compare_all(want: rect, got: row.as_slice(), edit result: result.as_mut_slice())!=2: return false
+	var buf: FixedArray[u8, 64]=fixed_new()
+	result[1]=0
+	if lc_geometry_format(difference: result.as_slice(), edit dst: buf.as_mut_slice())!= -2: return false
+	result[1]=24
+	if lc_geometry_format(difference: result.as_slice(), edit dst: buf.as_mut_slice())!= -2: return false
+	result[1]=23
+	result[2]=4
+	if lc_geometry_format(difference: result.as_slice(), edit dst: buf.as_mut_slice())!= -2: return false
+	result[2]=3
+	return lc_geometry_format(difference: result.as_slice().take(4), edit dst: buf.as_mut_slice())== -2
