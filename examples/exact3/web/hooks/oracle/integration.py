@@ -5,7 +5,7 @@ from pathlib import Path
 import json, re
 from suites import work,src,rust,checkout,assigned,runtime,suite
 from adapter.install import install
-import browser, capture, full
+import browser, capture, full, probe
 
 def adapter():
     checkout()
@@ -16,6 +16,7 @@ def adapter():
     env['HOOK_CALLS']=str(calls)
     data=assigned('adapter',env)
     (work/'adapter.json').write_text(json.dumps(data,indent=2))
+    probe.probe()
     browser.browser()
     full.check('adapter-full')
 
@@ -40,7 +41,7 @@ def results():
                 for test,at,message in problems]
     a,b=files('stock'),files('adapter')
     changed=sorted(k for k in a.keys()|b.keys() if a.get(k)!=b.get(k))
-    out=dict(browser=load('browser'),stock=load('stock'),adapter=load('adapter'),dependent=load('adapter-full-dependent'),
+    out=dict(probe=load('probe'),probe_trace=trace(work/'probe.calls'),browser=load('browser'),stock=load('stock'),adapter=load('adapter'),dependent=load('adapter-full-dependent'),
         dependent_stock=load('stock-full-dependent'),web=load('adapter-full-web'),
         assigned_trace=trace(work/'adapter.calls'),full_trace=trace(work/'adapter-full.calls'),
         outputs=dict(stock=len(a),adapter=len(b),differences=len(changed),examples=changed[:10],
@@ -62,11 +63,13 @@ def results():
     assert len(a)>0 and len(b)>0
     out['same_form_failures']=sorted(out['diagnostics']['stock-form'])==sorted(out['diagnostics']['adapter-form'])
     from adapter.trace import check,skip_mutations
-    calls=set(out['assigned_trace']['calls'])|set(out['full_trace']['calls'])
+    calls=set(out['assigned_trace']['calls'])|set(out['full_trace']['calls'])|set(out['probe_trace']['calls'])
     missing=check(calls)
     out['unseen']=missing
     out['trace_omissions_detected']=skip_mutations(calls)
-    out['ok']=not out['browser']['exit'] and not changed and not missing and not out['web']['exit'] and not out['dependent']['exit'] and not out['dependent_stock']['exit'] and all(
+    probes=out['probe']['cases']
+    out['probe_ok']=all(v['bytes'] and not v['exit'] for v in probes) and len({v['sha256'] for v in probes})==2
+    out['ok']=out['probe_ok'] and not out['browser']['exit'] and not changed and not missing and not out['web']['exit'] and not out['dependent']['exit'] and not out['dependent_stock']['exit'] and all(
         out[label].get(n,{}).get('exit')==0 for label in ['stock','adapter'] for n in ['hooks','form','submit','exchange'])
     return out
 

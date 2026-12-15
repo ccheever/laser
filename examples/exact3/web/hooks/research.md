@@ -147,3 +147,16 @@ repeat.txt. The median visit change reversed to −7.3% (−11.1% to
 +12.2%). Writers measured −64.1% (−69.3% to −58.6%), against a repeat
 Rust change of +1.6% (−4.9% to +10.0%). Combined RSS was 4,603,904
 bytes. Retaining both runs makes the reversal visible.
+
+## Runtime coverage
+
+[observed] The assigned test runs reached 25 of the 27 public K calls.
+The keyed range from list-maximum-browser.test.mjs exercises slider fill.
+The same fixture with retainFocus=true exercises the focus predicate.
+Both went through the unmodified route_loading_publication test in
+form.rs. The first setup omitted app.json, then omitted the required
+app member. Copying the manifest from the upstream harness fixed both.
+The adapter published 19,278 and 19,700 HTML bytes respectively. These
+are two extra execution probes, separate from the stock comparison.
+The scratch Rust harness still returns owned Cow text even when stock
+can lend a string. The extra allocation matters for timing.

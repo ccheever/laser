@@ -97,7 +97,7 @@ Rust toolchain. The check uses scratch below CARGO_TARGET_DIR.
 
 The seven production files contain 1,676 K lines. Separately, the
 handwritten adapter in oracle/adapter has 561 lines, the test harness
-has 1,247 lines including the private K tests, and check.sh has 10.
+has 1,289 lines including the private K tests, and check.sh has 10.
 The two TSVs hold 3,201 data rows. Generated bindings and vendored base
 code are excluded. The Rust adapter materializes audit text as an owned
 String even for the borrowed case. These measurements cover the UTF-8
