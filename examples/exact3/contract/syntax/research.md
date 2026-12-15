@@ -1889,3 +1889,32 @@ on failure. The Rust projection combines the two match variants.
 This comparison does not reconstruct the complete nested Rust AST
 or test collection writes. It adds no coverage claim for a Rust test
 file. See oracle/nested.rs for the grammar and seed.
+
+## The syntax lease on compiler 335a4d45
+
+The document check imports one sibling, exercises the complete File
+layout and drives edit publication without crossing an ABI with an
+arena. The separate oracle/inspection.py runs all shorter output loans
+on a tree with a function, two statements and an attribute. It checks
+the entire projection, including the two occurrences of the same
+expression. Five seeded faults per file were refused in each of
+document.lsrk and cursor/inspection.lsrk. The first document run missed
+end-of-diagnostics reads and an exact-capacity row guard. A longer edge
+prefix and a file with no room for its header now exercise them.
+
+The initial aggregate proof count in b342c8a40b stopped at
+`AssertionError: (11914, 11892, 16)`. Six additional calls take
+constrained arena parameters. The local checker creates a precondition
+site for an arena length even where no explicit requires clause
+appears. Count each call once if it has either constraint. On
+1198a7ef0b, the sibling graph certified 7,431 of 11,892 and the
+standalone join certified 7,443 of 11,914. All 10 extra residuals
+are caller preconditions. Residual runtime guards remain enabled.
+
+The linked parser produced 120 trees in 293 statement traces. Native
+and Wasm agreed on 279 statements and 256 expressions, including
+the lists of direct children. A separate standalone native run
+accepted 333,692 nested trees and matched 666,308 Rust refusals.
+The installed occurrence table matched one million sessions and
+one million CST and partial-parse comparisons. No source-to-File
+coverage is inferred for open child grammar requests.
