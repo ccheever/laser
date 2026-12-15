@@ -121,3 +121,12 @@ requires the original expiry and missing-parent texts. A repeat of
 `bash check.sh bypass` refused all 23 entries with ordinary test
 failures. The gate still requires the selected skip marker and a failed
 test. Aborts do not count.
+
+The full rerun at ede97c054 recorded 399 fixed Rust results, 278 Wasm
+comparisons, 60 tests per arm, all 27 refused faults, 15 million
+generated comparisons and 23 refused bypasses. The selected original
+tests passed 12/13 in both the stock and adapter builds. Both failed
+at process_tests.rs:314 on Darwin. The full command exits 1. The port
+retains the three test rows and both partial rows. The lease row has
+three-arm differential and mutation evidence again. No dependent was
+found by Cargo metadata, so there is no rung 3 claim.
