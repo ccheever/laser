@@ -10,9 +10,9 @@ Each Rust file appears in one assignment.
 
 | Highest rung reached | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| Awaiting evidence | 120 | 32,520 | 32 sources, 80 tests and eight examples |
+| Awaiting evidence | 119 | 32,266 | 31 sources, 80 tests and eight examples |
 | 1 only | 1 | 422 | Lamp owner and callbacks pending full gate |
-| 2 only | 0 | 0 | |
+| 2 only | 1 | 254 | Glow track arithmetic and packing |
 | 3, integrated | 21 | 4,431 | Eight complete sources (1,820) and 13 replayed test files (2,611) |
 | 4 | 0 | 0 | Reserved for the coordinator |
 
@@ -23,7 +23,7 @@ evidence.json. All build output is in scratch. No reference source,
 shipping code or compiler was edited.
 
 * The 142 paths, file counts, 13 groups, dependency order, single-writer
-  rule, three coverage ledgers, 310 vendor checksums and frozen schema passed
+  rule, three initial coverage ledgers, 310 vendor checksums and frozen schema passed
   validation. The 91 record tests read all 502 fields on native optimized,
   sanitizer and Pilot builds. The independent multi-file test also passed
   on all three builds and Wasm. A separate build with RUST_TREE set
@@ -189,10 +189,23 @@ All seven budget categories and 22 cap tests passed. Issue format
 passed and the reference checker found 1,707 links in 32,214 files
 across 271 documents with zero errors and zero unchecked references.
 
+## Glow tracks
+
+The first effects gate adds a fourth ledger. Seven tracks, 190 tick
+readings, 48,640 displayed phases and 17 extra samples matched on all
+three arms and Wasm. Each tick checks both edge phases and a rolling
+64-bit digest over every RGB word. All 12 targeted edits were refused.
+Lean approved 193 sites per target with 72 residual checks in the
+values and glow library. The first combined boundary test produced
+`suite.test_g3_glow_boundaries ... Lean cutpoint check failed`.
+Splitting admission, short loans and sample comparisons into three
+tests retained all assertions. This receipt is effects/evidence.json.
+Producer state and text remain in Rust in this first slice.
+
 ## Remaining work
 
-Ten ready groups remain open. The lead is verifying local lights
-and the browser example's frame stream and CPU loop. The other groups’ path lists, owners,
+Nine ready groups remain open. The lead is verifying local lights
+and porting effects, glow and particle emitters (six paths, 3,017 lines). The other groups’ path lists, owners,
 prerequisites and K entry points are in GROUPS.tsv, PLAN.md and README.md.
 Their code and test adapters have not landed here. Integrate them in
 provider order before claiming any whole-crate rung. The separate
