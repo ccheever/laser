@@ -73,3 +73,12 @@ variables unset matched the joined production source, the
 module byte for byte. All seven direct wire binding skips
 appear in the final audit. The schema digest test passed
 with the original codec source unchanged.
+
+[observed] The wire group check on 335a4d45 compared
+38,111 fixed records and 135,000,000 generated inputs across entries.
+All 1609 tests passed on native O3, forced ASan with UBSan,
+Pilot and Node Wasm. The check rejected 74 seeded changes
+and distinguished all 251 skipped binding calls.
+The stock and integrated builds each passed 153 style tests
+and 30 SVG tests. Native had 5,666 approved and 2,538 residual
+sites. Wasm had 5,666 approved and 2,538 residual sites.
