@@ -1,5 +1,5 @@
 """Reproduce the lead rows in one scratch directory. Keep failures visible."""
-import shutil, csv, hashlib, json, os, platform, re, shlex, subprocess, sys, tempfile
+import fcntl, shutil, csv, hashlib, json, os, platform, re, shlex, subprocess, sys, tempfile
 from pathlib import Path
 from collections import Counter
 
@@ -266,13 +266,21 @@ def inventory():
     print(evidence["coverage"])
     assert evidence["compiler_pin"]==pin(),"compiler changed during this run"
 
-for phase in [combined,harvest,schema,landed,builds,contracts,parity,integration,baseline,inventory]:
-    try:
-        phase()
-    except Exception as e:
-        print(phase.__name__,repr(e),flush=True)
-        evidence["failures"].append(phase.__name__+": "+clean(str(e)))
-    record()
-record(final=True)
+def phases(*checks):
+    for phase in checks:
+        try:
+            phase()
+        except Exception as e:
+            print(phase.__name__,repr(e),flush=True)
+            evidence["failures"].append(phase.__name__+": "+clean(str(e)))
+        record()
+
+phases(combined,harvest,schema,landed,builds,contracts,parity)
+# A later merge may finish K replay while this run is still using the
+# same Cargo target. Keep adapter builds and their stock controls together.
+with (out.parent/"adapter.lock").open("a") as lock:
+    fcntl.flock(lock,fcntl.LOCK_EX)
+    phases(integration,baseline,inventory)
+    record(final=True)
 print("Failures",evidence["failures"],flush=True)
 sys.exit(int(bool(evidence["failures"])))

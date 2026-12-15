@@ -19,8 +19,11 @@ The gate snapshots the crate under the Cargo target, builds
 the original crate offline and locked, and generates vectors. It checks
 imports, runs each landed group's check in a scratch copy, builds the
 joined crate and runs replay, mutations, native and Wasm bindings,
-the adapter suites and stock Rust controls. It saves intermediate reports in the printed scratch
-directory and replaces [evidence.json](evidence.json) after all phases. Any failing suite makes the overall command nonzero,
+the adapter suites and stock Rust controls. Runs sharing the same
+Cargo target serialize their adapter and stock phases. The check saves
+intermediate reports in the printed scratch directory and replaces
+[evidence.json](evidence.json) after all phases. Any failing suite makes
+the overall command nonzero,
 including a failing stock control. See [research.md](research.md) for
 the observed failures. Run `./check.sh bench` separately to print one
 sticky-window workload, its paired samples and a heap probe.
@@ -31,6 +34,7 @@ assignments. To rerun one file use `./check.sh mutate lead/slot.lsrk`.
 The driver prints its output directory first. It generates Rust vectors
 once and runs a matching subset of the replay tests on each changed
 copy. Scores count the default sample of up to 40 faults per file.
+Each has a 120-second timeout. A timeout earns no rejection credit.
 The full gate retains its named mutations and longer traces.
 
 [GROUPS.tsv](GROUPS.tsv) assigns the 94 paths to 15 groups and gives
@@ -114,7 +118,7 @@ runner also checks five additional dependents and compares failing
 cases to stock Rust. LLVM profile counts from generated C distinguish
 calls from mere linkage. The shipping reference is never edited. Generated joins, Rust
 bindings, profiles, native objects and replay bytes live in scratch.
-`oracle/` and `check.sh` contain 2,285 lines of harness and measurement
+`oracle/` and `check.sh` contain 2,293 lines of harness and measurement
 code outside `oracle/adapter/`, which has 1,068 lines of adapter scaffolding.
 The storage check and its oracle contribute another 1,818 lines.
 These counts exclude generated code. All scaffolding is excluded from ported source.
