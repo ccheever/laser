@@ -82,3 +82,25 @@ pub fn test_loader_header_key() -> bool:
 	if not loader_key_example(method: b"HEAD", body: b"", cacheable: false, expect: 0): return false
 	if not loader_key_example(method: b"TRACE", body: b"", cacheable: false, expect: 0): return false
 	return loader_key_example(method: b"OPTIONS", body: b"", cacheable: false, expect: 0)
+
+pub fn test_loader_header_selectors() -> bool:
+	facets no_gc, fuel
+	var f: FixedArray[u32, 4]=fixed_new()
+	var d: FixedArray[u64, 9]=fixed_new()
+	var meta: FixedArray[u32, 1]=fixed_new()
+	var order: FixedArray[u32, 1]=fixed_new()
+	var dst: FixedArray[u8, 76]=fixed_new()
+	f[1]=1
+	f[2]=1
+	f[3]=9
+	if not loader_headers(s: b"xno-store", fields: f.as_slice(), edit d: d.as_mut_slice()) or d[0]!=0: return false
+	if not loader_keep_header(name: b"y", s: b"x", fields: f.as_slice(), stale_age: false): return false
+	if loader_keep_header(name: b"X", s: b"x", fields: f.as_slice(), stale_age: false): return false
+	if loader_keep_header(name: b"Age", s: b"x", fields: f.as_slice(), stale_age: false): return false
+	f[1]=13
+	f[2]=13
+	f[3]=14
+	let s=b"If-None-Matcha"
+	if loader_key(method: b"GET", url: b"\xff", s:, body: b"", fields: f.as_slice(), cacheable: false, seed: 0, edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice(), edit meta: meta.as_mut_slice())!=0: return false
+	let n=loader_key(method: b"GET", url: b"u", s:, body: b"", fields: f.as_slice(), cacheable: false, seed: 0, edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice(), edit meta: meta.as_mut_slice())
+	return n==13 and meta[0]==9
