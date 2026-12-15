@@ -44,6 +44,8 @@ pub fn capture(){
         check(blob(&[rule(1,0,0,&v)],&[]));
     }
     let one=|o|rule(1,0,o,&[3]);
+    check(blob(&[],&[]));
+    let mut short=one(0); short[0]-=1; check(blob(&[short],&[]));
     check(blob(&[one(2),one(1)],&[]));
     check(blob(&[one(1),one(2)],&[]));
     for f in [0,1,2,4,8,15,16,128] {

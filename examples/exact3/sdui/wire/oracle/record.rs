@@ -412,6 +412,8 @@ fn main() {
     edges::deep();
     edges::names();
     sir::capture();
+    edges::events();
+    edges::frames();
     let mut x = 0x5d01u64;
     for i in 0..32 {
         x ^= x << 13;
