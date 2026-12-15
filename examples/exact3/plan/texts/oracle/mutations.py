@@ -54,3 +54,8 @@ changes += [
     ('field_end','pc==count*2+3: return 3','pc==count*2+3: return 0'),
 ]
 changes += [('count_guard', 'count>0x7ffffffffffffffd','count>=0x7ffffffffffffffd')]
+changes += [
+    ('lookup_equal','y: key)<=0: base=mid','y: key)<0: base=mid'),
+    ('lookup_early','if plan_texts_cmp(data:, x: row.key, y: key)<=0: base=mid',
+     'if plan_texts_cmp(data:, x: row.key, y: key)==0: return mid\n\t\tif plan_texts_cmp(data:, x: row.key, y: key)<0: base=mid'),
+]
