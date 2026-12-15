@@ -27,7 +27,7 @@ def scope(root, tree):
     by_path={row['rust_path']:row for row in rows}
     levels={str(i):dict(files=0,lines=0) for i in range(5)}
     claims={}
-    lead={'payload','storage'}
+    lead={'storage'}
     for owner in ['.']+sorted(set(groups)-lead):
         file=root/owner/'coverage.csv'
         if not file.exists() and owner!='.': continue

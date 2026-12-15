@@ -79,9 +79,6 @@ def main():
         except (OSError,ValueError) as exc:
             item['recipe_error']=str(exc)
             out['failures'].append(name+' build order')
-        if name=='payload':
-            item['check']='included in linked payload gate'
-            continue
         if not (group/'check.sh').is_file():
             out['failures'].append(name+' missing check.sh')
             continue
