@@ -33,23 +33,43 @@
     "$LASER test $WORK/mutant.lsrk --json",
     "$LASER test $WORK/mutant.lsrk --json",
     "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
     "$LASER test $WORK/mutant.lsrk --json"
   ],
   "rung3": "See ../evidence.json for integrated bypasses",
   "rung1": {
-    "approved": 342,
-    "residual": 51,
-    "source_sha256": "629316ba55abd4c2445ad6b9621625a6131f4bd01276baf7929dacc5a246c53d"
+    "approved": 672,
+    "residual": 126,
+    "source_sha256": "fa9271f6cdc434475cbe083cacd751d5d19d823eb8da4e3959a054449abcfd51"
   },
   "rung2": {
-    "vectors": 8437,
+    "vectors": 9901,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "tests": 17,
-    "wasm": 8437,
+    "tests": 20,
+    "wasm": 9901,
     "rejected": [
       "as_self\tvalue==LA_ALIGN_ITEMS_FLEX_START\tvalue==LA_ALIGN_ITEMS_FLEX_END",
       "justify_content\tvalue==LA_JUSTIFY_CONTENT_FLEX_END\tvalue==LA_JUSTIFY_CONTENT_CENTER",
@@ -72,10 +92,30 @@
       "overflow_bits\toverflow.first>LA_OVERFLOW_CLIP\toverflow.first>=LA_OVERFLOW_CLIP",
       "row_bits\tleaf!=LA_LEAF_SIZING_REPLACED\tleaf==LA_LEAF_SIZING_REPLACED",
       "cyclic_bits\tif line.present: return false\tif not line.present: return false",
-      "box_bits\tb: p.second)\tb: p.first)",
+      "box_bits\ta: extent, b: p.first), b: p.second)\ta: extent, b: p.first), b: p.first)",
       "fit_bits\tlet padding_border=lu_sub(a: edges, b: gutter)\tlet padding_border=edges",
-      "fit_bits\tvalue: size, low: low.value.raw, high: high.value.raw\tvalue: size, low: 0, high: high.value.raw"
+      "fit_bits\tvalue: size, low: low.value.raw, high: high.value.raw\tvalue: size, low: 0, high: high.value.raw",
+      "container_bits\tlet width=(to_axis==0)==\tlet width=(to_axis==1)==",
+      "container_bits\tif bound_keyword and not fixed_inline:\tif not bound_keyword and not fixed_inline:",
+      "container_bits\tspace.ignore_own_size=LaAxes(x: true\tspace.ignore_own_size=LaAxes(x: false",
+      "container_bits\tif code==LU_SATURATED: return LA_UNIT_DIAGNOSTIC_SATURATED\tif code==LU_SATURATED: return LA_UNIT_DIAGNOSTIC_ZERO_DENOMINATOR",
+      "container_bits\tdraft.start_inline=i.first\tdraft.start_inline=i.second",
+      "container_bits\tif sizing==LA_BOX_SIZING_BORDER_BOX and not content_box: return edges\tif sizing==LA_BOX_SIZING_CONTENT_BOX and not content_box: return edges",
+      "container_bits\tpx=lu_percent(basis: basis.raw\tpx=lu_percent(basis: 0",
+      "child_bits\tif orthogonal: return LaBasis(first: b\tif not orthogonal: return LaBasis(first: b",
+      "child_bits\t(not replaced or measured)\t(not replaced and measured)",
+      "child_bits\tif measure: count=1\tif not measure: count=1",
+      "child_bits\tfixed_block=LaFixed(present: false, raw: 0, definite: false)\tfixed_block=LaFixed(present: true, raw: 0, definite: false)",
+      "child_bits\tspace.fixed_inline.present or space.available.second.tag\tspace.fixed_block.present or space.available.second.tag",
+      "child_bits\tresult=gd_smaller(a: result, b: gd_transfer_to_inline\tresult=gd_larger(a: result, b: gd_transfer_to_inline",
+      "child_bits\tif reply.value.present: return 1\tif not reply.value.present: return 1",
+      "natural\tif tag==LA_GRID_TRACK_SIZE_FR: return false\tif tag==LA_GRID_TRACK_SIZE_FR: return true",
+      "natural\tif children>left: return left<<1\tif children>=left: return left<<1",
+      "natural\tif level==0 or (display!=LA_DISPLAY_BLOCK\tif level==1 or (display!=LA_DISPLAY_BLOCK",
+      "natural\tif (parent&2)==0 or not independent\tif (parent&2)!=0 or not independent",
+      "natural\tif final_leaf: return (left<<1)|1\tif not final_leaf: return (left<<1)|1",
+      "natural\tif column and nodes[base+28]\tif not column and nodes[base+28]"
     ],
-    "vector_sha256": "c9cec1749eb9b2f32a7617b03b14eca34ec69e3eaf1e8c162c7df1e58f3c6c00"
+    "vector_sha256": "10b914353ee7b4fc287590e074c0612f94918a135eed663b943f12f3b783f15e"
   }
 }

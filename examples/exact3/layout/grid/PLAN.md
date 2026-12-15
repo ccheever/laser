@@ -9,12 +9,13 @@ it when linking. Exercise both refusal and successful handoffs.
 
 [GROUPS.tsv](GROUPS.tsv) gives the coordinator the same assignments by
 full Rust path. Needs lists production dependencies. The lead's test
-also consumes the repeat count from tracks. Each directory keeps its
+also consumes the repeat count from place. Each directory keeps its
 own check.sh, oracle, evidence and coverage for the assigned rows.
 The lead runs the names group from the crate root. Its production work
-is done. The repeat-count assertion in repeated_lines.rs still needs the
-tracks implementation. Geometry has the largest number of direct consumers
-and is the lead's active group.
+is done. The repeat-count assertion in repeated_lines.rs uses the
+place implementation in the root overlay. The first published file assignments are fixed.
+The lead owns geometry and the handoff for place. Tracks and sizing have
+active writers. A new writer needs a state change before starting work.
 
 ## Frozen values and linking
 
@@ -67,18 +68,20 @@ Use LaRefusal for solver errors. The table names the exchange values.
 
 | Writer | Files | Needs | K interface to other groups |
 |---|---|---|---|
-| names | named_lines, tests/grid_solver/repeated_lines.rs | tracks for the test's repeat count | GdNames owns UTF-8 names, occurrences and extracted sizes. gd_valid_name, split, from_areas, merge, resolve calls return GdLine or GdPair. |
+| names | named_lines, tests/grid_solver/repeated_lines.rs | place for the test's repeat count | GdNames owns UTF-8 names, occurrences and extracted sizes. gd_valid_name, split, from_areas, merge, resolve calls return GdLine or GdPair. |
 | geometry (lead) | style, geometry | API core and lengths | gd_as_self, gd_resolve_alignment and gd_item_alignment return alignment tags or GdAlignment. gd_box_geometry_new and gd_item_geometry_new build GdBoxGeometry and GdItemGeometry. Supply physical/logical conversion, union, edges, ratio, baseline, natural sizing, stretch and keyword helpers. |
-| tracks | tracks, repeat, placement | geometry | gd_counting_breadth, gd_unit, gd_share, gd_add_fr_weight, gd_fr_remainder_expand, GdBreadth and GdTrack constructors, GdContribution, intrinsic stage methods, GdPlannedTracks and GdSpread step over track arenas. GD_MAX_GRID_TRACKS=4096. gd_auto_repeat_count, GdRepeatPlan step/count/fit_range/track returning GdTrackIndex. GdPlacement new/step/retire, gd_item_range, positioned_lines. Publish bounds, GdItem order, OOF keys and coverage. |
-| sizing | sizing, tests/grid_solver/fractional_tracks.rs | tracks, geometry | GdAxisSizing new/step returns GdProgress, contribution_need (None, MinOnly, Full), contribution, area returning GdArea, track_span, positioned_edge, definite-pass checks and gd_finalize_simple_tracks. |
-| lanes | lanes, tests/grid_lanes.rs | geometry, tracks | GdLanesFrame new/step/can_bookmark. Supply gd_pick_lane returning GdLanePick, tolerance, span, cursor, bitset, extent, geometry, child_solver and definite tracks helpers to lane_updates. Test incremental paths when linked. |
+| tracks | tracks | API lengths and unit | gd_counting_breadth, gd_unit, gd_share, gd_add_fr_weight, gd_fr_remainder_expand, GdBreadth and GdTrack constructors, GdContribution, intrinsic stage methods, GdPlannedTracks and GdSpread step over track arenas. |
+| place (lead) | repeat, placement | geometry, tracks | GD_MAX_GRID_TRACKS=4096. gd_auto_repeat_count, GdRepeatPlan step/count/fit_range/track returning GdTrackIndex. GdPlacement new/step/retire, gd_item_range, positioned_lines. Publish bounds, GdItem order, OOF keys and coverage. |
+| sizing | sizing, tests/grid_solver/fractional_tracks.rs | tracks, place, geometry | GdAxisSizing new/step returns GdProgress, contribution_need (None, MinOnly, Full), contribution, area returning GdArea, track_span, positioned_edge, definite-pass checks and gd_finalize_simple_tracks. |
+| position | position | geometry | GdPositioned new, needs_intrinsic, shrink, static_entry returning LaOutOfFlow, offset returning LaLayoutPoint. |
+| lanes | lanes, tests/grid_lanes.rs | geometry, tracks, place | GdLanesFrame new/step/can_bookmark. Supply gd_pick_lane returning GdLanePick, tolerance, span, cursor, bitset, extent, geometry, child_solver and definite tracks helpers to lane_updates. Test incremental paths when linked. |
 | support | simple_inline/support, tests/grid_solver/empty_baseline.rs | geometry | GdPrebuilt and GdChildFragments guard operations, GdColPlace parsing, GdPlacedGridItem, edge/min/intrinsic helpers, empty and leaf solve, pool reset on GdFrame. |
 | lane_updates | lanes/incremental | lanes, support | gd_try_answer_cold_grid_lanes returns GdColdResult. Read LaLanesRecord, stage checkpoints, observations and child replacements, publish after a complete append, patch or cold solve. |
 | patch | simple_inline/patch_env, simple_inline/patch, tests/grid_solver/incremental_patch.rs | geometry, tracks, sizing, support | GdCell placement, gd_try_patch_prev_grid returns GdColdResult. Own validation, dense/sparse patch and rollback. |
 | simple | simple_inline | support, sizing, lane_updates, patch | gd_try_answer_cold_grid takes question, context, cold state and edited LaBudget. Return GdColdResult with observation rollback on decline/refusal. |
-| frame | position, lib, oof, tests/grid_solver.rs | all solver groups | GdFrame, gd_register_grid, gd_register_measured_grid, gd_frame_new, step returning LaStepResult, finished_children, pooling, release and cold hooks. Own OOF queue, position_next, ask_positioned, place_child and publish. GdPositioned new, needs_intrinsic, shrink, static_entry returning LaOutOfFlow, offset returning LaLayoutPoint. |
+| frame | lib, oof, tests/grid_solver.rs | all solver groups | GdFrame, gd_register_grid, gd_register_measured_grid, gd_frame_new, step returning LaStepResult, finished_children, pooling, release and cold hooks. Own OOF queue, position_next, ask_positioned, place_child and publish. |
 
-The repeat count case consumes tracks but no solver depends on names. The
+The repeat count case consumes place but no solver depends on names. The
 support writer implements reset against the shared frame slot. Frame exposes
 a reset action for its private fields. Avoid linking a second solver to test
 a leaf. Supply concrete traces in each directory for combined tests.

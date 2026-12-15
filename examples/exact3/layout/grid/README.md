@@ -34,7 +34,9 @@ offline Cargo cache.
 Run `./geometry/check.sh` for the geometry differential, or add `bench`
 to measure the alignment call and the integrated grid solve. The geometry
 oracle copies the pinned crate sources to scratch and adds a main function
-to call the private routines. The solver benchmark builds an additional
+and one visibility wrapper to call the private routines. It compares
+container and item geometry and the bounded natural-height walk on
+borrowed API facts. See [geometry evidence](geometry/evidence.json). The solver benchmark builds an additional
 optimized copy with only the geometry group changed.
 
 The main check verifies the signatures of two known compiler failures
@@ -54,8 +56,8 @@ The two shell launchers add 21 lines. No scaffolding counts as ported code.
 
 | Directory | Rust harness | Python | K harness | JS | Rust adapters |
 |---|---|---|---|---|---|
-| oracle | 728 | 470 | 57 | 21 | 217 |
-| geometry/oracle | 229 | 156 | 77 | 27 | 139 |
+| oracle | 728 | 492 | 57 | 21 | 217 |
+| geometry/oracle | 565 | 172 | 227 | 33 | 139 |
 
 ## Public interface
 

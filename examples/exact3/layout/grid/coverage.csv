@@ -1,13 +1,13 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-layout/grid/src/geometry.rs,993,src,partial,2,shared.lsrk geometry/axes.lsrk geometry/limits.lsrk geometry/style.lsrk vendor/layout/api/core/types.lsrk vendor/layout/unit/lib.lsrk,Axes and item offsets integrated. Limits and keyword decisions replayed. Rust retains resolution and tree traversal.
+layout/grid/src/geometry.rs,993,src,partial,2,shared.lsrk geometry/axes.lsrk geometry/limits.lsrk geometry/box.lsrk geometry/item.lsrk geometry/natural.lsrk geometry/style.lsrk vendor/layout/api/core/types.lsrk vendor/layout/unit/lib.lsrk,Axes and item offsets integrated. Container and item sizing plus bounded tree walk replayed. Rust provides API facts and retains integrated sizing and traversal.
 layout/grid/src/lanes.rs,1233,src,untouched,0,,lanes group. Rust owns all behavior.
 layout/grid/src/lanes/incremental.rs,1296,src,untouched,0,,lane_updates group. Rust owns all behavior.
 layout/grid/src/lib.rs,1424,src,untouched,0,,frame group. Rust owns all behavior.
 layout/grid/src/named_lines.rs,717,src,complete,3,shared.lsrk names/area.lsrk names/debug.lsrk names/edge.lsrk names/identifier.lsrk names/owner.lsrk names/query.lsrk names/resolve.lsrk names/table.lsrk names/template.lsrk vendor/base/002/text.lsrk vendor/base/002/number.lsrk,Native owner. Full name logic bypassed in grid and block. See research.md for target and adapter limits.
 layout/grid/src/oof.rs,258,src,untouched,0,,frame group. Rust owns all behavior.
-layout/grid/src/placement.rs,577,src,untouched,0,,tracks group. Rust owns all behavior.
-layout/grid/src/position.rs,372,src,untouched,0,,frame group. Rust owns all behavior.
-layout/grid/src/repeat.rs,121,src,untouched,0,,tracks group. Rust owns all behavior.
+layout/grid/src/placement.rs,577,src,untouched,0,,place group. Rust owns all behavior.
+layout/grid/src/position.rs,372,src,untouched,0,,position group. Rust owns all behavior.
+layout/grid/src/repeat.rs,121,src,untouched,0,,place group. Rust owns all behavior.
 layout/grid/src/simple_inline.rs,1069,src,untouched,0,,simple group. Rust owns all behavior.
 layout/grid/src/simple_inline/patch.rs,1369,src,untouched,0,,patch group. Rust owns all behavior.
 layout/grid/src/simple_inline/patch_env.rs,638,src,untouched,0,,patch group. Rust owns all behavior.
