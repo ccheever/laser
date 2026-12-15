@@ -44,4 +44,7 @@ if __name__=='__main__':
     actual=run(w/'isolated')
     assert actual==Path('oracle/jobs.tsv').read_text()
     report=dict(compiler=os.environ['K_PIN'],rust=os.environ['EXACT3_PIN'],rustc=run('rustc','--version').strip(),host=platform.platform(),lean=build(),replay=dict(command='laser test replay.lsrk',passed=suite()))
+    run("rustc","--edition=2021","--cfg","compare","-O",root/"oracle/isolated.rs","-L",w,"-lstatic=catalogue","-o","compare")
+    report["generated_jobs"]=int(run(w/"compare"))
+    if "bench" in sys.argv: subprocess.run([sys.executable,"-B","oracle/bench.py"],check=True)
     Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
