@@ -2,6 +2,12 @@
 fn supplemental_wire_cases() {
     let mut s = new_session();
     for line in [
+        r#"{"op":"checkpoint","name":"\uDBFF\uDFFF"}"#,
+        r#"{"op":"checkpoint","name":"\uDBFF\uE000"}"#,
+        r#"{"op":"checkpoint","name":"\ud800\nDC00"}"#,
+        r#"{"op":"checkpoint","name":"\ud800\uDC00"}"#,
+        r#"{"op":"checkpoint","name":"\ud800\n"}"#,
+        r#"{"op":"checkpoint","name":"\ud800\\u0041"}"#,
         r#"{"op":"input","kind":"message","topic":"event","payload_hex":"20ff"}"#,
         r#"{"op":"input","kind":"message","topic":"event","payload_hex":"é"}"#,
         r#"{"op":"input","kind":"flick","from":[0,0]}"#,

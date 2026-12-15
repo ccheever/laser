@@ -168,7 +168,7 @@ pub fn run() {
         r#""\ud800\\u0041""#,
         r#"{"op":"checkpoint","name":"\uDBFF\uE000"}"#,
         r#"{"op":"checkpoint","name":"\ud800\nDC00"}"#,
-        r#"{"op":"checkpoint","name":"\ud800\uDC00"}"#,
+        r#"{"name":"\ud800\uDC00","op":"checkpoint"}"#,
         r#""\x""#,
         r#""\u00"#,
         r#""\u000雪""#,
