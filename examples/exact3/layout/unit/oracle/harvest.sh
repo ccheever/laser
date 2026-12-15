@@ -1,17 +1,15 @@
-source /Users/ccheever/k-port/lanes/layout-unit/lane-env.sh
 set -eu
-export TMPDIR="$LANE_ROOT/scratch"
-d="$TMPDIR/u"
+d="$OUT_DIR"
 export VECTORS="$d/arithmetic.bin"
 : >"$VECTORS"
 r="$CARGO_TARGET_DIR/release/libexact_layout_unit.rlib"
 rustc -O --edition 2021 --extern r="$r" --crate-name record --crate-type rlib oracle/record.rs -o "$d/librecord.rlib"
-rustc -O --edition 2021 --test "$LANE_ROOT/rust/layout/unit/tests/arithmetic.rs" --extern exact_layout_unit="$d/librecord.rlib" -L dependency="$CARGO_TARGET_DIR/release/deps" -o "$d/trace"
+rustc -O --edition 2021 --test "$RUST_TREE/layout/unit/tests/arithmetic.rs" --extern exact_layout_unit="$d/librecord.rlib" -L dependency="$CARGO_TARGET_DIR/release/deps" -o "$d/trace"
 "$d/trace" --test-threads=1
 rustc -O --edition 2021 --test oracle/record.rs --extern r="$r" -o "$d/extra"
 "$d/extra"
 # Record the actual example inputs and outputs, including the nested calls.
-cat "$LANE_ROOT/rust/layout/unit/examples/seeded_float_sum.rs" >"$d/seed.rs"
+cat "$RUST_TREE/layout/unit/examples/seeded_float_sum.rs" >"$d/seed.rs"
 python3 - "$d/seed.rs" <<'PY'
 import sys
 p=sys.argv[1]

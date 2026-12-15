@@ -5,9 +5,8 @@ import os
 import re
 import difflib
 
-root=Path(os.environ["LANE_ROOT"])
-u=root/"scratch/u"
-src=root/"rust"
+u=Path(os.environ["OUT_DIR"])
+src=Path(os.environ["RUST_TREE"])
 unit=src/"layout/unit"
 solvers=["unit","api","block","flex","grid","columns","shapes"]
 table=(unit/"floats.toml").read_bytes()

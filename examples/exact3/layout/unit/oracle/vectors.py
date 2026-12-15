@@ -1,7 +1,7 @@
 """Coalesce identical pure calls. Keep all columns, answers, orders and diagnostics."""
 from pathlib import Path
 import os, struct, json
-d=Path(os.environ["LANE_ROOT"])/"scratch/u"
+d=Path(os.environ["OUT_DIR"])
 data=(d/"arithmetic.bin").read_bytes()
 rows={}
 p=0

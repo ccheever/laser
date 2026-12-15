@@ -1,6 +1,6 @@
 from pathlib import Path
 import os,struct,subprocess,collections
-d=Path(os.environ["LANE_ROOT"])/"scratch/u"
+d=Path(os.environ["OUT_DIR"])
 ref=d/"ref/layout/unit"
 original=(ref/"tests/unit_throughout.rs").read_text()
 for name in ("declared","gate_tests_reading_the_workspace","table","verdict","typed_sites","mentions_float"):
