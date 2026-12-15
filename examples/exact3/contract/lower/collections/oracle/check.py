@@ -219,6 +219,9 @@ print(run('node',oracle/'wasm.js',str(total),label='wasm_run'),flush=True)
 if mode==['kernels']: sys.exit(0)
 print(hosted.result(),flush=True)
 executor.shutdown()
+from adapter.audit import audit
+if audit(work)!=(oracle/'reach.tsv').read_text():
+    sys.exit('per-case K call coverage changed, inspect the traces in '+str(work/'reach'))
 assert started==compiler(), "compiler changed during this run"
 integrated=json.loads((work/'integration.json').read_text())
 for name,item in integrated.items():
