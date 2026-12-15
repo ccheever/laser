@@ -93,6 +93,10 @@ def replace_bodies(stem):
 def extra_harvest(names):
     for name in names:
         extra = Path('oracle',name+'.rs').read_text()
+        if name=='payloads':
+            with (src/'carrier/local.rs').open('a') as f:
+                print('#[cfg(test)] mod payload_harvest {',extra,'}',file=f)
+            continue
         if name=='methods':
             with (src/'capsec_carriers.rs').open('a') as f:
                 print('#[cfg(test)] mod methods_harvest {',extra,'}',file=f)
@@ -268,6 +272,7 @@ def dispatch():
         '''if !crate::k::ibx_app_source(name.as_bytes(),plan.module_named(name).is_some(),
                 plan.fetch_named(name).is_some()).unwrap()''')])
     change('carrier/local', [
+        ('format!("{package}#{operation}")','ibx_request_key(package,operation)'),
         ('''!package.starts_with("local/") || !row.send || operation.contains('.')''',
          '''!crate::k::ibx_local_allowed(package.as_bytes(),operation.as_bytes(),row.send).unwrap()'''),
         ('''        if op == "poll" {
@@ -296,7 +301,8 @@ def dispatch():
             _ => unreachable!(),
         };
         let (_,result)=spec.unwrap();
-        let (package,operation)=op.split_once('#').unwrap();''')])
+        let next=crate::k::ibx_parts(op.as_bytes()).unwrap() as usize;
+        let (package,operation)=(&op[..next-1],&op[next..]);''')])
     change('intl',[
         ('!(code.len() == 3 && code.bytes().all(|b| b.is_ascii_alphabetic()))',
          '!crate::k::ibx_currency(code.as_bytes()).unwrap()'),

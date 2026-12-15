@@ -153,3 +153,7 @@ methods	token.len>7	token.len>=7
 methods	return gr_method(token)	return 1
 bindings	getRandomValues	getRandomValueX
 bindings	randomUUID	randomUUId
+payloads	total>as_u64(dst.len)	total>=as_u64(dst.len)
+payloads	b"#"	b":"
+payloads	key[j]==35	key[j]==34
+payloads	return j+1	return j

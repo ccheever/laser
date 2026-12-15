@@ -253,7 +253,7 @@ def integration():
 body = Path("strings.lsrk").read_text()
 combined = Path("vendor/base/text.lsrk").read_text()+body+Path("wire.lsrk").read_text()
 core=combined
-extra=["actor","lib","host","capsec","capsec_carriers","turn_host","runtime","carrier","local","intl","web_events","typed","response","origins","names","reader","telemetry","bindings","methods"]
+extra=["actor","lib","host","capsec","capsec_carriers","turn_host","runtime","carrier","local","intl","web_events","typed","response","origins","names","reader","telemetry","bindings","methods","payloads"]
 components = {name:Path(name+".lsrk").read_text() for name in extra}
 components["host"] = deps.crypto()+components["host"]
 components["origins"]=deps.origins()+components["origins"]

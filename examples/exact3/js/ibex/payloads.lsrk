@@ -1,0 +1,28 @@
+// Length check precedes any writes. A refusal leaves the output untouched.
+fn ibx_join_bytes(a, b, c, d: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let total=as_u64(a.len)+as_u64(b.len)+as_u64(c.len)+as_u64(d.len)
+	if total>as_u64(dst.len): return 0
+	for j in 0..<a.len:
+		dst[j]=a[j]
+	let ab=a.len+b.len
+	for j in 0..<b.len:
+		dst[a.len+j]=b[j]
+	let abc=ab+c.len
+	for j in 0..<c.len:
+		dst[ab+j]=c[j]
+	for j in 0..<d.len:
+		dst[abc+j]=d[j]
+	return as_u32(total)
+
+@export_abi
+pub fn ibx_local_key(package, operation: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	return ibx_join_bytes(a: package,b: b"#",c: operation,d: b"",edit dst:)
+
+@export_abi
+pub fn ibx_parts(key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for j in 0..<key.len:
+		if key[j]==35: return j+1
+	return 0
