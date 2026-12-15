@@ -4,7 +4,8 @@ const {instance:{exports:k}} = await WebAssembly.instantiate(readFileSync(proces
 const base = Number(k.__heap_base.value)
 let calls=0
 for (const line of readFileSync("oracle/vectors.tsv","utf8").replace(/\n$/,"").split("\n")) {
-    const [op,a,e,t,want]=line.split("\t")
+    const [op,a,e,t,want,length]=line.split("\t")
+    assert.equal(+length,want.length/2)
     check(op,a,e,t,want)
     if (want.length) check(op,a,e,t,want.slice(2),-1)
     calls++
@@ -13,6 +14,7 @@ for (const line of readFileSync("oracle/refusals.tsv","utf8").trim().split("\n")
     const [op,a,e,code,t]=line.split("\t")
     check(op,a,e,t??"","",+code)
 }
+check(42,"1,0,0,0,0,1,4,0,0","0,0,0","",Buffer.from("Elist is not a direct resource field path").toString("hex"))
 function check(op,a,e,t,want,code) {
     const words = s => s ? Uint32Array.from(s.split(","),Number) : new Uint32Array()
     const data = [words(a),words(e),Buffer.from(t,"hex"),Buffer.from(want,"hex")]

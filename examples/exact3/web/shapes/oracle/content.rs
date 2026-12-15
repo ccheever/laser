@@ -20,3 +20,16 @@ fn shapes_extra_content_vectors() {
         parse(s).unwrap();
     }
 }
+
+// Keep these synthetic attribute inputs below URL resolution. They exercise
+// escaping of control characters and schemes at the presentation boundary.
+#[test]
+fn shapes_extra_attributes() {
+    for href in ["httpx:local","httpsX","http","a\r\nb","x\u{0008}\u{000c}"] {
+        let mut node=Node::new("a");
+        node.attrs.insert("href".into(),href.to_owned());
+        node.text=Some("-->".into());
+        let content=Content{nodes:vec![node]};
+        crate::observe::record(30,&[2,4,8,0],&["-->",href,"",""],&content.rows(4));
+    }
+}

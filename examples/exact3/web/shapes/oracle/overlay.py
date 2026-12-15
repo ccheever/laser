@@ -2,6 +2,7 @@
 import os, shutil, re, subprocess
 from pathlib import Path
 from collections import Counter
+from results import environment,runner,totals,clean
 
 def install(src, capture):
     path=src/'shapes.rs'
@@ -29,7 +30,7 @@ def install(src, capture):
     path.write_text(s[:at]+replacement+s[end:])
 
 def prepare(work, capture, run):
-    tree=work/'workspace'
+    tree=work/("stock-tree" if capture else "workspace")
     rust=Path(os.environ['RUST_TREE'])
     if not tree.exists():
         shutil.copytree(rust,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
@@ -61,13 +62,14 @@ def prepare(work, capture, run):
     bindings(web/"src",capture)
     if capture:
         with (web/'src/view-arms.rs').open('a') as f: f.write(Path('oracle/arm_cases.rs').read_text())
-    path=web/"src/shapes.rs" 
+        with (web/"src/markup-row.rs").open("a") as f: f.write(Path("oracle/row_cases.rs").read_text())
+    path=web/"src/shapes.rs"
     path.write_text(path.read_text().replace("    bodies: Vec<String>,","    pub(crate) bodies: Vec<String>,"))
     return tree
 
 def suites(work, capture, run, full=False):
     tree=prepare(work,capture,run)
-    env=dict(os.environ, RUST_TEST_THREADS='2',NODE_OPTIONS='--require='+str(Path('../oracle/tempdir.cjs').resolve()))
+    env=environment()
     name='stock' if capture else 'adapter'
     if capture:
         trace=work/'trace.tsv'
@@ -79,21 +81,16 @@ def suites(work, capture, run, full=False):
     if full: jobs=[[],['-p','exact-web-routes-check']]
     results={}
     for i,job in enumerate(jobs):
-        args=(cmd[:-2] if full and i else cmd)+job
+        args=runner()+(cmd[:-2] if full and i else cmd)+job
         log=work/f'{name}{i}.log'
         print(' '.join(args),flush=True)
         with log.open('w') as f:
             rc=subprocess.run(args,env=env,stdout=f,stderr=subprocess.STDOUT).returncode
         data=log.read_text()
-        counts=Counter()
-        for part in re.split(r'(?m)(?=^ +(?:Running [^\n]+\.rs \(|Doc-tests ))',data)[1:]:
-            hits=re.findall(r'(?m)^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',part)
-            if hits:
-                p,b,j=map(int,hits[-1])
-                counts.update(passed=p,failed=b,ignored=j)
-        results[str(i)]=dict(counts,exit=rc,cmd=' '.join(args).replace(str(work),'$TMPDIR'))
+        counts=totals(data)
+        results[str(i)]=dict(counts,exit=rc,cmd=clean(' '.join(args)))
         print(results[str(i)],flush=True)
-        if rc or not counts['passed']:
+        if rc or not counts.get('passed'):
             print(data[-2200:],flush=True)
     return results
 
@@ -156,3 +153,23 @@ def arms(src,capture):
         }
         Ok(rest.into())"""
     path.write_text(prefix+'\n'+sig+'\n'+body.replace('// OBSERVE',call).replace('// RESULT',end)+'}\n')
+
+def edges(work,run):
+    rust=Path(os.environ['RUST_TREE'])/'web/src'
+    for file in ['edges.rs','observe.rs']:
+        shutil.copy(Path('oracle')/file,work)
+    shutil.copy(rust/'view-arms.rs',work)
+    arms(work,True)
+    code=(rust/'component_factories.rs').read_text()
+    body=code[code.index('match printer {'):code.index(';\n    Ok(Some(expr))')]
+    (work/'style.rs').write_text(body)
+    slot=code[code.index('if has_slot {\n        let slot_expr'):code.index('\n}',code.index('let slot_expr'))]
+    (work/'slot.rs').write_text('{'+slot+'}')
+    curry=code[code.index('let remaining ='):code.index('let mut curried_vals')]
+    curry+=code[code.index('let mut inner ='):code.index('\n}',code.index('let mut inner ='))]
+    (work/'curry.rs').write_text('{'+curry+'}')
+    run('rustc','--edition=2021','-O',work/'edges.rs','-o',work/'edges')
+    trace=work/'extra.tsv'
+    trace.write_text('')
+    run(work/'edges',env=dict(os.environ,WEB_SHAPES_TRACE=str(trace)))
+    return ''.join(s+'\n' for s in sorted(set(line.split('\t',1)[1] for line in trace.read_text().splitlines())))

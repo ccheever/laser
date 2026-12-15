@@ -237,6 +237,8 @@ def shapes(src,capture):
         out"""
     s=section(s,'let mut out = Self::default();','\n    }',groups)
     for name in ['data','runtime']:
+        # The source lint requires the publication guard at the HTML sink.
+        if name=='data' and not capture: continue
         def runtime(body):
             tag=name=='runtime'
             pre="""let raw=if self.groups.is_empty(){String::new()}else{self.group_data()};

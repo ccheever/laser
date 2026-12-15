@@ -1,6 +1,8 @@
 import sys, os, struct, re, subprocess, json, shutil, platform
 from pathlib import Path
 from collections import Counter
+from results import clean,report
+from seeds import mutants,bypass
 
 work=Path(os.environ['TMPDIR'])
 laser=os.environ['LASER']
@@ -9,7 +11,7 @@ vectors=Path('oracle/vectors.tsv')
 src=work/'shapes.lsrk'
 log={'commands':[]}
 def run(*cmd, reject=False, **kw):
-    log['commands'].append(' '.join(map(str,cmd)).replace(str(work),'$TMPDIR').replace(laser,'$LASER'))
+    log['commands'].append(clean(' '.join(map(str,cmd))))
     r=subprocess.run(cmd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,**kw)
     if bool(r.returncode)!=reject:
         print(r.stdout[-3500:])
@@ -43,7 +45,8 @@ def replay():
     body=[src.read_text(), Path('oracle/replay.lsrk').read_text()]
     counts=Counter()
     for i,line in enumerate(vectors.read_text().splitlines()):
-        op,a,e,t,w=line.split('\t')
+        op,a,e,t,w,length=line.split('\t')
+        assert len(bytes.fromhex(w))==int(length)
         counts[op]+=1
         body.append(f'pub fn test_web_shapes_{i}() -> bool:\n\tfacets fuel\n\treturn web_shapes_case(op: {op}, nums: {words(a)}, ends: {words(e)}, text: {literal(bytes.fromhex(t))}, want: {literal(bytes.fromhex(w))})\n')
     out.write_text('\n'.join(body))
@@ -62,18 +65,6 @@ def build():
         log[target]=dict(approved=a,residual=b-a)
     log['wasm_vectors']=int(run('node','oracle/wasm.mjs',work/'shapes.wasm'))
 
-def mutants(out):
-    log['refused']=[]
-    for before,after in [('b"\\nfunction j"','b"\\nfunction k"'), ('rest%10','rest%9'),('b"...each("','b"...wrong("'),('b"...("','b"...!"')]:
-        s=out.read_text()
-        assert before in s
-        f=work/'seed.lsrk'
-        f.write_text(s.replace(before,after,1))
-        failure=run(laser,'test',f,'--json',reject=True)
-        print(failure[:240])
-        assert 'failed' in failure
-        log['refused'].append(before)
-
 assemble()
 if mode=='replay':
     replay()
@@ -88,16 +79,35 @@ if mode=='bench':
     from bench import benchmark
     benchmark(work/'bench',dict(compiler_pin=log['compiler'],rust_pin=log['exact3'],rustc=log['rustc']))
     sys.exit()
-from overlay import suites,harvest
-if mode not in ['fast','bench','stage','quick']:
+from overlay import suites,harvest,edges
+if mode not in ('capture','check','differential','resume'):
+    raise SystemExit('Use check, differential, replay, capture or bench')
+if mode=='resume':
+    log['oracle']=json.loads((work/'capture.json').read_text())
+else:
     log['oracle']=suites(work,True,run)
-    assert all(not x['exit'] and x['passed'] for x in log['oracle'].values())
+    (work/'capture.json').write_text(json.dumps(log['oracle']))
+assert all(not x['exit'] and x['passed'] for x in log['oracle'].values())
 rows,log['observed']=harvest(work)
-actual=declare()+rows
-if mode in ['capture','stage','quick']: vectors.write_text(actual)
+data=declare()+rows+edges(work,run)
+actual=''.join(line+'\t'+str(len(bytes.fromhex(line.split('\t')[-1])))+'\n' for line in data.splitlines())
+if mode=='capture': vectors.write_text(actual)
 assert actual==vectors.read_text()
 build()
-out=replay()
-if mode=='quick': sys.exit()
-mutants(out)
-Path('evidence.json').write_text(json.dumps(log,indent=2)+'\n')
+replay()
+log['wasm_refusals']=len(Path('oracle/refusals.tsv').read_text().splitlines())+1
+log['bypass_refused_ops']=bypass(work,run)
+log['mutant_refused_ops']=mutants(work,run,src,log['vectors'])
+assert log['bypass_refused_ops']==len(log['vectors'])
+log['differential']=True
+def save():
+    Path('evidence.json').write_text(json.dumps(log,indent=2)+'\n')
+save()
+if mode=='check':
+    linked=suites(work,False,run,True)
+    log['integration']=linked
+    save()
+    log['integration']=report(work,linked)
+    save()
+    if any(r['exit'] or not r.get('passed') for r in linked.values()):
+        sys.exit('Integration failed. See evidence.json and oracle/failures.')

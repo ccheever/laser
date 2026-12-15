@@ -34,3 +34,15 @@ pub fn test_web_shapes_invalid() -> bool:
 	if web_shapes_emit(op: 1, a: v.as_slice(), e: v.as_slice(), t: b"xx", edit d: dst.as_mut_slice())!= -3: return false
 	v[0]=1
 	return web_shapes_emit(op: 1, a: v.as_slice(), e: v.as_slice(), t: b"", edit d: dst.as_mut_slice())== -3
+
+pub fn test_web_shapes_missing_resource_projection() -> bool:
+	facets fuel
+	var facts: FixedArray[u32, 9]=fixed_new()
+	var ends: FixedArray[u32, 3]=fixed_new()
+	var dst: FixedArray[u8, 60]=fixed_new()
+	facts[0]=1
+	facts[5]=1
+	facts[6]=4
+	let got=web_shapes_emit(op: 42, a: facts.as_slice(), e: ends.as_slice(), t: b"", edit d: dst.as_mut_slice())
+	let expected=b"Elist is not a direct resource field path"
+	return got==as_i64(expected.len) and dst.as_slice().eq_at(0, expected)
