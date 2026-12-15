@@ -288,6 +288,7 @@ fn repeated_target() -> Plan {
 mod cases;
 mod generated;
 mod vectors;
+mod contracts;
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     match args.get(1).map(String::as_str) {
@@ -337,6 +338,9 @@ fn main() {
     }
     for (n, uses) in [(8, 1), (384, 1), (5632, 1), (2048, 1), (512, 128)] {
         record(&format!("work{n}"), &work_size(n, uses).0, None, true);
+    }
+    for (name, src) in contracts::CONTRACTS {
+        mapped(name, src);
     }
     apps();
     corpus();
