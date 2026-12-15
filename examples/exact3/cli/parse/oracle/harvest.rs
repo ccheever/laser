@@ -117,7 +117,17 @@ fn main() {
     };
     let edge = Grammar {
         ops: Box::leak(Box::new([
-            help(),
+            OpSpec {
+                args: &[ArgSpec {
+                    name: "topic",
+                    kind: ArgKind::String,
+                    positional: false,
+                    required: false,
+                    help: "",
+                    range: None,
+                }],
+                ..help()
+            },
             OpSpec {
                 flags: &[
                     FlagSpec {
@@ -280,6 +290,9 @@ fn main() {
                 "row -h",
                 "row -hello",
                 "row -x",
+                "row --help",
+                "help --topic=down",
+                "help --topic",
                 "row -",
                 "--help -i",
             ],

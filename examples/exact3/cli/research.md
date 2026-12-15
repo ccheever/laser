@@ -235,3 +235,18 @@ constitute a non-Unix system test.
 exist. Stock and K still agreed but the count of accepted commands rose
 by 78. The probe now uses an empty private directory. The counts returned
 to 86,014 requests and 913,986 refusals with the same seed.
+
+## Process comparison design
+
+[proposed] Use the unmodified release binary and an isolated copy with
+the joined parser and manual, both with the workspace release profile
+including ThinLTO. Run help, help build, --version and the misspelling
+hepl in JSON mode from an empty directory. Keep exit status, stderr and
+the full stdout except for the clock value in receipt.elapsed_ms.
+Check each result before accepting a time. Start a new process per
+observation with warm filesystem caches, so grammar initialization,
+dispatch, rendering, process startup and teardown are charged. Use
+15 alternating rounds with a second Rust control, process peak RSS
+and the original paired interval rule. This is a whole-program cost
+comparison for the two sections. Other operations still require
+separate coverage and measurement.

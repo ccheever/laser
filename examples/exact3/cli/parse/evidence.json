@@ -12,11 +12,35 @@
       "exit": 0
     },
     {
+      "cmd": "rustc ./oracle/../parse/oracle/ops.rs @flags -o ops",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/ops",
+      "exit": 0
+    },
+    {
+      "cmd": "cargo build --offline --locked --release -p exact-cli --lib --message-format=json",
+      "exit": 0
+    },
+    {
       "cmd": "rustc ./oracle/../parse/oracle/line.rs @flags -o line",
       "exit": 0
     },
     {
       "cmd": "$WORK/line",
+      "exit": 0
+    },
+    {
+      "cmd": "cargo build --offline --locked --release -p exact-cli --lib --message-format=json",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc ./oracle/../parse/oracle/harvest.rs @flags -o harvest",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/harvest",
       "exit": 0
     },
     {
@@ -26,12 +50,144 @@
     {
       "cmd": "$LASER build manual.lsrk --release --lean --emit-abi abi --static-lib libmanual.a --json",
       "exit": 0
+    },
+    {
+      "cmd": "$LASER build manual.lsrk --release --lean --target=wasm32 --wasm-export laser_xcli_start_probe --wasm-export laser_xcli_line --wasm-export laser_xcli_target_at --wasm-export laser_xcli_edit_line --wasm-export laser_xcli_span --wasm-export laser_xcli_nearest --wasm-export laser_xcli_parse --wasm-export laser_xcli_unknown_verb --wasm-export laser_xcli_session_unavailable --wasm-export laser_xcli_refusal --wasm-export laser_xcli_help_fix --json",
+      "exit": 0
+    },
+    {
+      "cmd": "node ./parse/oracle/wasm.mjs",
+      "exit": 0
+    },
+    {
+      "cmd": "cargo build --offline --locked --release -p exact-cli --lib --message-format=json",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc ./oracle/../parse/oracle/bypass.rs @flags -L . -lstatic=manual -o skip",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/skip",
+      "exit": 0
+    },
+    {
+      "cmd": "cargo build --offline --locked --release -p exact-cli --lib --message-format=json",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc ./oracle/../parse/oracle/probe.rs @flags -L . -lstatic=manual -o pg",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/pg 1000000",
+      "exit": 0
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
     }
   ],
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "tests": {
     "ok": true,
-    "passed": 21,
+    "passed": 248,
     "failed": 0,
     "pilot_fuel": 200000000,
     "fuel_exhausted": 0,
@@ -41,11 +197,125 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 4857.687
+    "elapsed_ms": 14036.094
   },
   "lean": {
-    "approved": 927,
-    "residual": 641,
+    "approved": 1300,
+    "residual": 865,
     "modules": 8
-  }
+  },
+  "wasm32": {
+    "approved": 1301,
+    "residual": 865,
+    "calls": 1052
+  },
+  "adapter_skips_refused": 10,
+  "generated": {
+    "accepted": 86014,
+    "cases": 1000000,
+    "refused": 913986,
+    "seed": "2526693350365167961"
+  },
+  "mutations": [
+    {
+      "fault": "starts",
+      "case": "line_0"
+    },
+    {
+      "fault": "span",
+      "case": "line_6"
+    },
+    {
+      "fault": "omission",
+      "case": "line_0"
+    },
+    {
+      "fault": "replacement",
+      "case": "line_1"
+    },
+    {
+      "fault": "last target",
+      "case": "target_0"
+    },
+    {
+      "fault": "missing target",
+      "case": "target_2"
+    },
+    {
+      "fault": "platform refusal",
+      "case": "unavailable_1"
+    },
+    {
+      "fault": "diagnostic",
+      "case": "refusal"
+    },
+    {
+      "fault": "help",
+      "case": "fix_0"
+    },
+    {
+      "fault": "distance",
+      "case": "nearest_2"
+    },
+    {
+      "fault": "unknown",
+      "case": "parse_42"
+    },
+    {
+      "fault": "absent verb",
+      "case": "parse_32"
+    },
+    {
+      "fault": "option",
+      "case": "parse_45"
+    },
+    {
+      "fault": "inline",
+      "case": "parse_49"
+    },
+    {
+      "fault": "file",
+      "case": "parse_21"
+    },
+    {
+      "fault": "malformed",
+      "case": "parse_22"
+    },
+    {
+      "fault": "lower",
+      "case": "parse_67"
+    },
+    {
+      "fault": "upper",
+      "case": "parse_68"
+    },
+    {
+      "fault": "duplicate",
+      "case": "parse_70"
+    },
+    {
+      "fault": "engine",
+      "case": "parse_16"
+    },
+    {
+      "fault": "extra",
+      "case": "parse_8"
+    },
+    {
+      "fault": "suggestion",
+      "case": "parse_44"
+    },
+    {
+      "fault": "version",
+      "case": "parse_6"
+    },
+    {
+      "fault": "redirect",
+      "case": "parse_5"
+    },
+    {
+      "fault": "position",
+      "case": "parse_24"
+    }
+  ]
 }
