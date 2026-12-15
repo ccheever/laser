@@ -11,12 +11,12 @@ origin/labels.lsrk	4	1	>	>=	refused	3	if kind>2 or dst.len<48: return 0
 origin/labels.lsrk	6	1	kind==0	false	refused	3	if kind==0: n=xtc_origin_put(edit dst:,off: 0,text: b".trust-active.")
 origin/labels.lsrk	6	1	kind==0	true	refused	4	if kind==0: n=xtc_origin_put(edit dst:,off: 0,text: b".trust-active.")
 origin/labels.lsrk	7	1	kind==1	false	refused	4	else if kind==1: n=xtc_origin_put(edit dst:,off: 0,text: b".trust-prev-targets.")
-origin/stage.lsrk	17	1	(flags&1)==0	true	refused	3	if (flags&1)==0: return xtc_origin_next(edit job:,op: 1)
-origin/stage.lsrk	18	1	==	!=	refused	3	if (flags&2)==0: return xtc_origin_next(edit job:,op: 3)
-origin/stage.lsrk	21	1	or	and	refused	4	if op==0 or op>7 or job[3]!=as_u64(flags) or ticket!=job[1]: return 255
-origin/stage.lsrk	31	1	==	!=	refused	3	if op==1: return xtc_origin_next(edit job:,op: 2)
-origin/stage.lsrk	41	1	==	!=	refused	4	if (flags&4)==0: return xtc_origin_next(edit job:,op: 6)
-origin/stage.lsrk	46	1	op==6	false	refused	3	if op==6: return xtc_origin_next(edit job:,op: 7)
+origin/stage.lsrk	17	1	!=	==	refused	3	if job[0]!=0 or job[1]!=0 or job[2]!=0: return 255
+origin/stage.lsrk	17	1	!=	==	refused	3	if job[0]!=0 or job[1]!=0 or job[2]!=0: return 255
+origin/stage.lsrk	17	1	job[0]!=0 or job[1]!=0 or job[2]!=0	false	refused	3	if job[0]!=0 or job[1]!=0 or job[2]!=0: return 255
+origin/stage.lsrk	21	1	==	!=	refused	3	if (flags&2)==0: return xtc_origin_next(edit job:,op: 3)
+origin/stage.lsrk	24	1	>	>=	refused	3	if op==0 or op>7 or job[3]!=as_u64(flags) or ticket!=job[1]: return 255
+origin/stage.lsrk	48	1	op==4	false	refused	3	if op==4:
 origin/scan.lsrk	10	1	not	(removed)	refused	3	if name.len<10 or not name.eq_at(0,b"root.") or not name.eq_at(name.len-4,b".txt"): return 0
 origin/scan.lsrk	29	1	not	(removed)	refused	4	if not xtc_origin_prefix(s: name,p: b".trust-active."): return 0
 origin/scan.lsrk	74	1	==	!=	refused	4	if op==2 and status!=0:
@@ -29,9 +29,9 @@ origin/guard.lsrk	67	1	>	>=	refused	4	if values[2]>values[3]:
 origin/guard.lsrk	72	1	values[2]==values[3] and not xtc_guard_same(left: expected,right: actual)	false	refused	4	if values[2]==values[3] and not xtc_guard_same(left: expected,right: actual):
 origin/guard.lsrk	72	1	values[2]==values[3] and not xtc_guard_same(left: expected,right: actual)	true	refused	4	if values[2]==values[3] and not xtc_guard_same(left: expected,right: actual):
 origin/guard.lsrk	75	1	values[4]>values[5]	false	refused	4	if values[4]>values[5]:
-origin/finish.lsrk	26	1	>	>=	refused	4	if job.len!=6 or flags>31 or kind>3: return 255
-origin/finish.lsrk	40	1	==	!=	refused	2	if (flags&1)==0: return 255
-origin/finish.lsrk	44	1	op==0 or op>12 or ticket!=job[1] or job[4]!=as_u64(kind)	false	refused	4	if op==0 or op>12 or ticket!=job[1] or job[4]!=as_u64(kind): return 255
-origin/finish.lsrk	44	1	or	and	refused	3	if op==0 or op>12 or ticket!=job[1] or job[4]!=as_u64(kind): return 255
-origin/finish.lsrk	67	1	>	>=	refused	4	if ends.len!=4 or release.len!=1 or present>15: return 0
-origin/finish.lsrk	102	1	present==0	false	refused	4	if present==0: n=xtc_origin_put(edit dst:,off: n,text: b" to complete forward recovery")
+origin/finish.lsrk	15	1	(job[3]&1)!=0	false	refused	3	if (job[3]&1)!=0:
+origin/finish.lsrk	33	1	job[i]!=0	false	refused	2	if job[i]!=0: return 255
+origin/finish.lsrk	43	1	==	!=	refused	2	if (flags&1)==0: return 255
+origin/finish.lsrk	70	1	ends.len!=4 or release.len!=1 or present>15	false	refused	3	if ends.len!=4 or release.len!=1 or present>15: return 0
+origin/finish.lsrk	72	1	<	<=	refused	0	for i in 0..<4:
+origin/finish.lsrk	105	1	present==0	false	refused	3	if present==0: n=xtc_origin_put(edit dst:,off: n,text: b" to complete forward recovery")

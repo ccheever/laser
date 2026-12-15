@@ -61,3 +61,20 @@ Use the existing `XtcCheckpoint` declaration from the crate's
 The caller retains the byte loan and the domain and channel name table.
 Keep the row with those loans. Check for the absence sentinel before a
 slice access. Run `./shared/checkpoint/check.sh` for both targets.
+
+## shared/prepared/xtc_prepared.lsrk
+
+Import the existing `XtcPrepared` from `types.lsrk`. This interface
+manages the lease fields during staging and disposal. The caller keeps
+the backing files and byte blocks for the lifetime of the job.
+
+| Operation | Caller contract and result |
+|---|---|
+| `xtc_prepared_open(flags, held)` | Require flags below 8 and a held mask below 16. Flags encode an already open directory, an existing root and a supplied timestamp. The held mask is authoritative for live slots. Other metadata starts at zero. |
+| `xtc_prepared_held(row)` | Return the directory, root, targets and timestamp ownership bits in that order, starting at bit zero. |
+| `xtc_prepared_take(edit row, op)` | Require op 2 through 5 for the directory, root, targets or timestamp. Return the new mask. Return 255 without changing the row on an unavailable or duplicate acquisition. |
+| `xtc_prepared_discard(edit row)` | Remove the next stage held under a directory. Return 1 for root, 2 for targets, 3 for timestamp or 0 for no work. |
+
+Keep observer state outside the four bits. Do not initialize a new row
+over retained metadata. Run `./shared/prepared/check.sh` for the native
+and Wasm checks.

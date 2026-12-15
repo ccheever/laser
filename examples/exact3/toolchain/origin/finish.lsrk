@@ -1,3 +1,6 @@
+from "types.lsrk" import XtcPrepared
+from "xtc_prepared.lsrk" import xtc_prepared_open, xtc_prepared_discard, xtc_prepared_held
+
 // Job words: pending request, ticket, first error, owned descriptors
 // and stages, operation kind, failed rename handed to recovery.
 // Flags: 1 directory, 2 root, 4 targets, 8 timestamp, 16 observer.
@@ -10,11 +13,11 @@ fn xtc_finish_issue(edit job: Slice[u64],op: u32) -> u32:
 fn xtc_finish_discard(edit job: Slice[u64]) -> u32:
 	facets no_gc, fuel
 	if (job[3]&1)!=0:
-		for i in 0..<3:
-			let bit=as_u64(2)<<i
-			if (job[3]&bit)!=0:
-				job[3]-=bit
-				return xtc_finish_issue(edit job:,op: 10+i)
+		var owned=xtc_prepared_open(flags: 0,held: as_u32(job[3]&15))
+		let slot=xtc_prepared_discard(edit row: owned)
+		if slot!=0:
+			job[3]=(job[3]&16)|as_u64(xtc_prepared_held(owned))
+			return xtc_finish_issue(edit job:,op: 9+slot)
 	job[0]=0
 	return 0
 

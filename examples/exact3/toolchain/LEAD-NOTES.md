@@ -363,3 +363,31 @@ src/trust_ledger.rs uses the typed row through xtc_publish_floor for
 monotonicity and equal-version conflicts. Apply the same operations
 to the checkpoint retained across src/publish.rs retries. Durable
 append and signature production are still separate operations.
+
+## Prepared trust publication
+
+Import XtcPrepared from types.lsrk and xtc_prepared_open,
+xtc_prepared_take, xtc_prepared_held and xtc_prepared_discard from
+shared/prepared/xtc_prepared.lsrk. Use one set of backing blocks and
+name slots per job.
+
+### origin
+
+In src/trust_publish_install.rs the stage and Drop drivers now
+use the typed operations for ownership transfer and ordered cleanup.
+Keep acquired names after a failed sync. In src/trust_publish_origin.rs
+initialize the lease fields before populating metadata and keep the
+root and timestamp presence flags with the job. The immutable root,
+witness and authenticated chain still require their own transitions.
+
+### signing
+
+Use the held mask in src/trust_publish.rs to transfer the pending
+stages to installation. Keep the source byte loans until installation
+or recovery has consumed them. Signatures are still separate work.
+
+### publish
+
+Use the same row in src/publish.rs across the ledger append and
+installation. Only discard stages after ownership returns to the
+publisher. Preserve the forward recovery handoff on failure.

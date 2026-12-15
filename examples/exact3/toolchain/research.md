@@ -1774,3 +1774,25 @@ The full publisher check passed 1,282 fixed cases, 18 million generated
 comparisons, 16 live pairs, six altered or omitted calls and 284 edits.
 These checks cover the representation and conflict decisions. Durable
 storage and signing still keep the enclosing Rust files partial.
+
+### PreparedOriginTrust
+
+The frozen XtcPrepared supplies typed ownership of the directory
+and three optional stage names. The ABI still stores four mask bits
+between requests. Acquisition now validates presence and rejects
+duplicates before writing the mask. Drop removes the next name before
+issuing the host request. The observer bit survives each removal.
+
+Two standalone three-arm tests and the Wasm probe cover all 128
+combinations of flags and held slots, plus acquisition sequences.
+All eight invalid calls preserved the output sentinel. All 18 edits
+to the prepared module and the stage and finish drivers were refused.
+The joined native build reported 6,236 approved and 2,984 residual
+checks. Wasm replay and 1,528 fixed origin comparisons passed.
+
+The first full run stopped when edit 158 dropped the only use of an
+import. A compiler error is insufficient evidence. The revised edit
+calls discard and changes its result. The revised mask edit also keeps
+its import. The same replay assertion 478 rejected all four changes
+158 through 161. The full rerun passed 10 million generated comparisons
+and refused all 219 targeted edits.
