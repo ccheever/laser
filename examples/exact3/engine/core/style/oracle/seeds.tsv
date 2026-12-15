@@ -110,3 +110,9 @@ token_budget	while pos<inherited:	while false:
 token_bridge	src.len%7!=0 or parent.len%5!=0	src.len%7!=0 and parent.len%5!=0
 token_bridge	parent.len%5!=0 or steps.len==0	parent.len%5!=0 and steps.len==0
 token_bridge	src[at]>=32768	src[at]>32768
+abi_errors	src.len%11!=0	false
+abi_errors	needed>as_u64(dst.len)	false
+abi_errors	inverse.len%2!=0	false
+abi_errors	if wrote==0: return core_sir_abi_result(CORE_ALLOCATION_REFUSED)	if false: return core_sir_abi_result(CORE_ALLOCATION_REFUSED)
+abi_errors	v.tag!=tag or not core_style_tag_valid(tag:, a: v.a)	false
+abi_errors	not core_style_tag_valid(tag:, a:) or dst.len<=core_sir_width(tag)	false
