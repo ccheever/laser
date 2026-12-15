@@ -44,6 +44,7 @@ The following interfaces are in the joined production build.
   entry.lsrk walks bytecode and selects fixed entries. evaluate.lsrk
   builds the request, maintains the serialized-key cache and checks
   record orders. fold.lsrk maps retained indices and rewrites reads.
+  The facts join handles baked guard edits and list-limit diagnostics.
   The adapter still owns the plan view, selected name set, typed values,
   settlement calls and builder. The three entry operations consume
   different projections. They do not yet form a complete entry owner.
@@ -89,8 +90,21 @@ The full check requires the pinned browser and TypeScript tools and
 the Rust wasm target. The captured failures are under oracle/failures.
 A failing test is never treated as an expected pass.
 
-The Rust adapter fragments under oracle/adapter total 390 lines.
-The other Rust harness files total 204 lines. The wasm runner is 14
-lines. The Python scripts stage inputs, install the adapter, construct
+The Rust adapter fragments under oracle/adapter total 425 lines.
+The other Rust harness files total 240 lines. The wasm runner is 14
+lines. The 790 lines of Python stage inputs, install the adapter, construct
 test cases, invoke the tools and collect results. All are scaffolding.
 The generated Rust bindings stay in the target directory.
+
+For separate phases, run python3 -B oracle/harvest.py, ./check.sh vectors,
+python3 -B oracle/limits.py,
+./check.sh mutations and python3 -B oracle/suite.py in that order. Run
+python3 -B oracle/reference.py for the stock authored-data comparison.
+./check.sh collect combines the scratch phase reports into evidence.json.
+Use one unchanged checkout and one target directory for those phases.
+The --scope option on suite.py runs the lane, library and dependent
+tests. It always leaves full integration incomplete. The --resume option
+continues the remaining batches from an existing scratch suite.
+
+check.sh adds 17 shell lines. The private K tests currently have 329
+lines. None of those files count toward source ownership.
