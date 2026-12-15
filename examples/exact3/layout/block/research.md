@@ -682,3 +682,35 @@ survived. The expanded cases caught five. The four equivalent changes
 are in position/mutation-survivors.tsv. The fixed input array used by
 the three-arm replay is sized to the largest actual record in the
 fixture. Production calls receive the caller's slice directly.
+
+## Shaping and prepared cores
+
+The immutable core crosses the adapter as a retained handle. K owns
+the index, dense swap removals, link repair, recency, byte budget and
+the sequence of releases. The native test checks pointer identity after
+ten thousand hot hits. Histories repeat the actual operations, including
+duplicate reads, while encoding repetitions once. The cache trace
+compares an event digest and the final instruction count. A digest
+collision would be a miss. The native suite also observes payloads
+directly. Counting every word in the loan as a separate retirement
+would change how much work a release requires. The adapter limits index
+retirement to the resident slot count and zips the request index with
+its handles when retiring the ready directory.
+
+Batch lookup uses a dense directory with 257 buckets and a byte equality
+callback on paragraph hash matches. A long chain can cost a linear scan.
+The original ready store used an ordered map. Each poll compares at
+most 65,536 bytes, handles up to 32 incoming answers, or advances up to
+4,096 glyphs or fallback bytes. The count pass and two directions
+of UTF-8 reconstruction call the vendored layout and base text code.
+The native failed-run test directly compares every glyph and flag. The
+portable test compares the digest for each poll, with raw advance bits.
+
+The first fault sweep on four source files tried 160 edits, refused 119
+and timed out on one. Forcing the cache chain search to skip a bucket
+walk left a cyclic chain and the mutated Wasm run exceeded 90 seconds.
+The 40 survivors prompted short-store, saturation, default budget,
+zero-width, malformed reply, field collision and growth cases. In the
+second run the malformed-link case still missed a link to a newer
+resident slot. The new chain-order check exercises that specific
+case. Six equivalent changes are in shaping/mutation-survivors.tsv.

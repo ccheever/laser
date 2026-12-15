@@ -1,6 +1,6 @@
 from run import *
 def source():
-    return join(["shared.lsrk"]+["shaping/"+f for f in Path("shaping/SOURCES").read_text().splitlines()])
+    return join(["vendor/layout/api/shared.lsrk",*units,"vendor/base/003/text.lsrk","vendor/layout/api/text/paragraph.lsrk","vendor/layout/api/text/shaper.lsrk","shared.lsrk"]+["shaping/"+f for f in Path("shaping/SOURCES").read_text().splitlines()])
 if __name__=="__main__":
     path=tmp/"shape.lsrk"
     path.write_text(source())

@@ -10,13 +10,15 @@ The [flow group](flow/README.md) implements block justification, child
 state transitions and float placement. It also routes relative offsets
 through the vendored layout API. The [position group](position/README.md)
 handles out-of-flow boxes, solver requests, forwarding and publication.
+The [shaping group](shaping/README.md) maintains prepared-core recency,
+batch requests, replies, failed-run reconstruction and metric lookup.
 Shipping Rust remains in place. A name in this index alone earns no coverage.
 
 **Current scope.** The bands group implements the entire private exclusion
 index. K allocates and drops the small list and sparse tree. The generated
 native session bridges Rust lifetimes. The handwritten adapter forwards
 operations and converts units, options and the one-segment Vec. Block frame
-scheduling, text, styles, the graph and other file groups still run in Rust.
+scheduling, inline orchestration, styles, the graph and other file groups still run in Rust.
 The native bridge also drives the K margin-trim resolver. The [geometry group](geometry/README.md)
 now also owns 21 pure operations across geometry.rs and logical.rs,
 including the child constraint transform, margin and style predicates,
@@ -120,7 +122,7 @@ Rust, Clang, ar and Node. The native measurements use /usr/bin/time and report R
 | `./check.sh paragraph` | Reproduce two known paragraph corpus failures on both implementations. Returns nonzero. |
 | `./check.sh corpus` | Run the additional full corpus comparison, including the same failures. Returns nonzero. |
 
-The differential, build and measurement harness under oracle has 1,794 source lines
+The differential, build and measurement harness under oracle has 1,795 source lines
 excluding data and generated bindings. The forwarding adapter has 89.
 None count as K ownership. See [research](research.md) for the results,
 limits and the separate corpus failure.

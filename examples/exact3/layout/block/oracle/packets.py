@@ -89,7 +89,7 @@ fn lb_{name}_replay(data: Slice[u8]) -> bool:
             prior[:len(row)]=row
             reply=answer
         tests.append(generate(raw,len(raw),"lb_"+name+"_replay").replace("test_lb_g_0","test_lb_g_"+str(i)))
-    return execute(name+"-replay",program+body+"".join(tests),len(tests)+program.count("pub fn test_"))
+    return execute(name+"_replay",program+body+"".join(tests),len(tests)+program.count("pub fn test_"))
 
 def record(name,extra=True):
     import runpy
