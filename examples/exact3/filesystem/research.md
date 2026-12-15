@@ -298,3 +298,21 @@ is named target or node_modules. It reached a package-lookup refusal
 instead of the expected destination check. Both variants now use the
 same separate temporary directory under LASER_CACHE_DIR. Bindings
 and archives use FS_BUILD_DIR irrespective of the test temporary path.
+
+
+## Final integrated comparison
+
+[observed] The branch merge d25442609 contains the Update 5 compiler.
+The crates tree matches the pin and the merge left the filesystem
+sources and base 006 unchanged. The rerun rejected 119 of 120
+isolated edits with zero timeouts. The sole equivalent change is
+documented in mutation-survivors.tsv. The adapter passed all original
+filesystem tests and the public trace. All 22 bypasses were detected.
+The gallery fixture passed on both backends.
+In the full contract package, each backend passed 2,274 tests,
+failed 117 and ignored four. The sets of failing test names matched
+exactly. The 10 ms write test measured 13.149619 ms with K and
+10.796689 ms with stock Rust.
+The 110 dependent library tests passed on each backend. The failure
+names and commands are in evidence.json. Rung 3 requires the whole
+dependent package to pass. The evidence stops at rung 2.
