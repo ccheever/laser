@@ -12,6 +12,10 @@ import sys
 
 CAP_TEST = 'save_loading::an_earlier_capability_registration_order_still_loads'
 RESULT_FAULTS = {
+    'gc_saves_words': ('closed', 'if dst.len()==10 { dst[0]^=1; }'),
+    'gc_saves_queue': ('closed', 'if values.len()==10 { values[5]^=1; }'),
+    'gc_saves_value': ('closed', 'if dst.len()==8 { dst[7]^=1; }'),
+    'gc_saves_unpack': ('closed', 'if dst.len()==8 { dst[7]^=1; }'),
     'gc_saves_description': (None, 'static FIRST: std::sync::atomic::AtomicBool=std::sync::atomic::AtomicBool::new(true); if FIRST.swap(false,std::sync::atomic::Ordering::Relaxed) { dst[0]^=1; }'),
     'gc_saves_label': (None, 'dst[..9].copy_from_slice(b"restarted"); out_ret=9;'),
     'gc_saves_arrange': (CAP_TEST, 'out_ret.ok=false;'),
@@ -100,6 +104,7 @@ def check(out):
     log=(out/'exact-game-core.log').read_text()
     bins = {name:Path(path) for name,path in re.findall(r'Running (?:unittests |tests/)(\S+) \((.+)\)',log)}
     tests = [
+        (out/'closed_integrated',None),
         (out/'messages_integrated',None),
         (out/'probe_integrated',None),
         (out/'integrated-target/debug/examples/saves_adoption',None),
@@ -111,6 +116,15 @@ def check(out):
     tests.extend((p,[]) for p in sorted(out.glob('extra_*')) if p.is_file() and os.access(p,os.X_OK))
     rejected=[]
     for name,(case,_) in RESULT_FAULTS.items():
+        if case=='closed':
+            args=[str(out/'closed_integrated')]
+            original=(out/'closed_stock.tsv').read_bytes().splitlines()
+            assert len(original)==3 and subprocess.check_output(args).splitlines()==original
+            changed=subprocess.check_output(args,env=dict(os.environ,GC_SAVES_FAULT='result_'+name)).splitlines()
+            first={'gc_saves_value':0,'gc_saves_words':0,'gc_saves_queue':2,'gc_saves_unpack':1}[name]
+            assert len(changed)==3 and changed[:first]==original[:first] and changed[first]!=original[first],name
+            rejected.append(name)
+            continue
         if case is None:
             args=[str(out/'probe_integrated')]
             original=(out/'probe_stock.tsv').read_bytes()
@@ -136,7 +150,7 @@ def check(out):
             command+=['--test-threads=1','--nocapture',*filters]
         positive=subprocess.run(command,env=dict(os.environ,GC_SAVES_FAULT='trace'),capture_output=True,check=True)
         if filters is None:
-            reference={'messages_integrated':'messages.tsv',
+            reference={'closed_integrated':'closed_stock.tsv','messages_integrated':'messages.tsv',
                        'probe_integrated':'probe_stock.tsv','saves_adoption':'routes.tsv'}[binary.name]
             assert positive.stdout==(out/reference).read_bytes()
         for name,case in re.findall(r'SAVE_ENTRY (\w+) (\S+)',positive.stderr.decode()):

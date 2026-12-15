@@ -20,6 +20,8 @@ publish the candidate and release the old capture.
 | LoadError, From DecodeError, Display, Error | GcSavesParsed status, position, reason and detail | message formats wire errors and save-specific payloads. Other errors delegate to the registration, content and Data providers. |
 | Entry, shape, Parsed, read, read_registered | parse | For a single-slice input K owns wire order, tags, ranges, compact validation, work and refusal. Rust materializes typed Shape and Cow values and reads larger frames as described below. |
 | SaveHeader (identity, content, description, tick, seed, arguments) | GcSavesParsed and entry table | K returns ranges. Rust projects the public header and typed description. |
+| Current and setup Args, pending arguments | words, queue | K owns little-endian words, ordered insertion, pause extraction and the live queue prefix for fixed layouts through eight bytes. Rust materializes game values and handles wider or evolving layouts. |
+| Packed ordinary resources | value, unpack | K stages owned bytes, presence and sequence length. Rust lends fixed record or byte sequence data, materializes typed values and installs the detached world. Content still follows its separate digest path. |
 | Sim::identity_of | head | K reads only the first 28 bytes. |
 | Sim::inspect, inspect_capsule | inspect, parse, input | K selects sections and validates input policy via Events. The public inspector consumes K error details directly. Typed loads still materialize Pending through Rust. |
 | Sim::hash, hash_uncached | digest | K folds roots, pending bytes, held moves and capabilities in canonical order. Store and resources still provide cached or uncached roots. |
