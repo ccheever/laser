@@ -34,3 +34,17 @@ Status 1 requests more workspace (low word gives the minimum for the failed
 reservation), 2 rejects malformed input, 3 means a u32 limit was exceeded.
 Discard scratch on any failure or trap and restart the entire query with a
 fresh loan. An empty success is distinct from refusal.
+
+## Rebuild
+
+Run in Bash in this directory with LANE_ROOT set to the lane directory.
+
+```bash
+source "$LANE_ROOT/lane-env.sh"
+export TMPDIR="$LANE_ROOT/scratch"
+python3 oracle/reference.py
+bash oracle/check.sh
+```
+
+The Rust comparison program in `oracle/compare.rs` is test scaffolding.
+Generated bindings and build outputs live in scratch.

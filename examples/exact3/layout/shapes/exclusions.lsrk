@@ -1,0 +1,24 @@
+fn sh_px(n: i32) -> i32:
+	facets no_gc
+	return n*64
+
+fn sh_pair(a,b: i32) -> u64:
+	facets no_gc
+	return (as_u64(as_u32(a))<<32)|as_u64(as_u32(b))
+
+@export_abi
+fn test_sh_shape_margin_expands_the_circle() -> bool:
+	facets no_gc, fuel
+	var row: FixedArray[i32,17]=fixed_new()
+	var work: FixedArray[u64,4]=fixed_new()
+	row[0]=1
+	row[5]=sh_px(20)
+	row[6]=sh_px(20)
+	row[7]=sh_px(5)
+	for i in 0..<2:
+		row[3]=sh_px(3)
+		if i==1: row[3]=0
+		let n=sh_free_inline_segments(width: sh_px(40),top: sh_px(20),bottom: sh_px(21),shapes: row.as_slice(),points: row.as_slice(),data: b"",edit work: work.as_mut_slice())
+		let same=n==2 and work[0]==sh_pair(a: 0,b: sh_px(12)) and work[1]==sh_pair(a: sh_px(28),b: sh_px(40))
+		if same!=(i==0): return false
+	return true

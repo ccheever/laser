@@ -1,0 +1,37 @@
+// Packed endpoints sort lexicographically. Each iteration reads an
+// exclusion before it writes a gap. The last gap needs one extra slot.
+fn sh_gaps(width,n: u32,edit spans: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	if n>=spans.len: return 0xffffffff
+	var cursor=0
+	var out_count=0
+	for i in 0..<n:
+		let item=spans[i]
+		let a=as_u32(item>>32)
+		let b=as_u32(item&SH_MAX_WORD)
+		if cursor<a:
+			if out_count>=spans.len: return 0xffffffff
+			spans[out_count]=(as_u64(cursor)<<32)|as_u64(a)
+			out_count+=1
+		if b>cursor: cursor=b
+	if cursor<width:
+		if out_count>=spans.len: return 0xffffffff
+		spans[out_count]=(as_u64(cursor)<<32)|as_u64(width)
+		out_count+=1
+	return out_count
+
+@export_abi
+fn sh_free_inline_segments(width,top,bottom: i32,shapes,points: Slice[i32],data: Slice[u8],edit work: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	if width<=0 or bottom<=top: return 0
+	if shapes.len!=17 or shapes[0]!=1: return 8589934592
+	if work.len<2: return 4294967298
+	let base=sh_raw(shapes[2])
+	let r=sh_raw(shapes[7])
+	let span=sh_curved(cx: sh_raw(shapes[5]),cy: sh_raw(shapes[6]),rx: r,ry: r,top: sh_raw(top)-base,bottom: sh_raw(bottom)-base,margin: sh_greater(a: 0.0,b: sh_raw(shapes[3])),x: sh_raw(shapes[1]),width: sh_raw(width),wrap: as_u32(shapes[4]),circle: true)
+	var n=0
+	if span!=0:
+		work[0]=span
+		n=1
+	return as_u64(sh_gaps(width: as_u32(width),n:,edit spans: work))
