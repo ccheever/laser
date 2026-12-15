@@ -111,6 +111,6 @@ The harness disables Cargo release LTO so rustc can link the archives.
 [Research notes](research.md) give the measurement limits.
 
 The adapter has 2,306 physical Rust and Python lines. The rest of the
-harness has 5,911 source lines in oracle and check.sh including the K
+harness has 5,923 source lines in oracle and check.sh including the K
 boundary cases, benchmark launcher and math reference. The harness,
 generated bindings, shared snapshots and vector data earn no port credit.

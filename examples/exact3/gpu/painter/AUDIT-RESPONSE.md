@@ -67,7 +67,10 @@ and the generated adapter. A cache hit and a populated raster cache in
 [the probe](oracle/bypass.rs) cover two previously unobserved glyph
 sites. Restoring five Rust modules removes 12 required bindings.
 The test also requires the gpu_blur.rs call of gp_ink to disappear
-while the glyph.rs call survives. The stock probe still checks values.
+while the glyph.rs call survives. A separate control restores only
+premul_color from stock Rust. It requires identical answers, all 49
+original probe bindings and exactly one missing call site. The stock
+probe still checks values.
 
 ### G6. Unused device snapshots
 

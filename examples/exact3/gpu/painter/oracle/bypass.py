@@ -1,5 +1,5 @@
 """Require successful FFI calls even when the Rust fallback answers correctly."""
-import artifacts, re, shutil
+import adapter, artifacts, re, shutil
 from pathlib import Path
 
 def verify(s,r,run,e):
@@ -41,10 +41,17 @@ def verify(s,r,run,e):
     def sites(output):
         return set(re.findall(r'called (gp_\w+ [\w.]+:\d+:\d+)',output))
 
-    for fallback in (False,True):
+    for variant in ('adapted','single','five'):
         src=work/'src'
         shutil.copytree(s/'adapted/gpu/painter/src',src,dirs_exist_ok=True)
-        if fallback:
+        if variant=='single':
+            # Restore just one caller of gp_ink. Preserve line numbering for
+            # every subsequent site so the set difference is unambiguous.
+            original=(r/'src/gpu_blur.rs').read_text()
+            start=original.index('{',original.index('fn premul_color('))+1
+            body=original[start:original.index('\n}',start)]
+            adapter.replace(src/'gpu_blur.rs','fn premul_color(',' '.join(body.split())+'\n\n')
+        if variant=='five':
             for name in ['blur','clip','stroke','gpu_blur','raster']:
                 shutil.copyfile(r/'src'/(name+'.rs'),src/(name+'.rs'))
         with (src/'lib.rs').open('a') as f:
@@ -56,7 +63,12 @@ def verify(s,r,run,e):
         found=sites(run(exe))
         calls={item.split()[0] for item in found}
         missing=expected-calls
-        if fallback:
+        if variant=='single':
+            lost=probe-found
+            assert calls==set(e['bypass']['called']) and not found-probe
+            assert len(lost)==1 and next(iter(lost)).startswith('gp_ink gpu_blur.rs:'),lost
+            e['bypass']['single_reversion']=dict(called=sorted(calls),lost=sorted(lost))
+        elif variant=='five':
             lost=probe-found
             assert 'gp_ink' in calls and any(x.startswith('gp_ink gpu_blur.rs:') for x in lost)
             e['bypass']['rust_reversion_lost_sites']=sorted(lost)
@@ -66,7 +78,7 @@ def verify(s,r,run,e):
             probe=found
             assert not missing,('Adapter skipped K',missing)
             e['bypass']=dict(called=sorted(calls),required=sorted(expected))
-        print('Rust fallback' if fallback else 'Adapted',len(calls),'distinct K calls, missing',sorted(missing))
+        print(variant,len(calls),'distinct K calls, missing',sorted(missing))
 
     # Exercise the unchanged internal tests with the same instrumented
     # bindings. A Rust body can return the right answer without using K.
