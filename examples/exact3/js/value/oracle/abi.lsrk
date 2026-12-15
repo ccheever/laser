@@ -1,0 +1,56 @@
+// These probes observe private publication and retry protocols. Public
+// return values alone cannot distinguish a reallocation from a hit.
+@export_abi
+fn test_jv_handles() -> bool:
+	let spec=b"\x03\x05\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00a\x04\x01\x00\x00\x00"
+	let ids=b"000000001111111122222222"
+	let s=b"{\x22value\x22:[{\x22a\x22:\x221234567890123456789012345678901234567890123456789012345678901234\x22}]}"
+	var first: FixedArray[u8, 256]=fixed_new()
+	var next: FixedArray[u8, 256]=fixed_new()
+	let n=jv_session(spec:, ids:, s:, state: b"", collide: false, edit dst: first.as_mut_slice())
+	if n>=256 or n<110 or first[2]!=2 or first[3]!=1: return false
+	// 3 status bytes, new count, record, string, kept count and index.
+	let image=first.as_slice().tail(93).take(96)
+	if jv_held(image)!=1: return false
+	let m=jv_session(spec:, ids:, s:, state: image, collide: false, edit dst: next.as_mut_slice())
+	if m+74!=n or next[3]!=0 or next[7]!=1 or next[11]!=0: return false
+	if next[m-5]!=8 or next[m-4]!=0: return false
+	let changed=b"000000003333333322222222"
+	let other=jv_session(spec:, ids: changed, s:, state: image, collide: false, edit dst: next.as_mut_slice())
+	if other!=n or next[3]!=1 or next[other-4]!=1: return false
+	let meta=jv_session(spec:, ids:, s: b"{}", state: image, collide: false, edit dst: next.as_mut_slice())
+	if meta>=256 or next[2]!=1: return false
+	let bad=jv_session(spec:, ids:, s: b"{", state: image, collide: false, edit dst: next.as_mut_slice())
+	return bad==19 and next[1]!=0 and next[18]==0
+
+@export_abi
+fn test_jv_memo() -> bool:
+	let spec=b"\x02\x04\x00\x00\x00\x00\x08\x01\x00\x00\x00"
+	var a: FixedArray[u8, 64]=fixed_new()
+	var b: FixedArray[u8, 64]=fixed_new()
+	var retry: FixedArray[u8, 64]=fixed_new()
+	if jv_shapes(spec:, memo: b"", root: 1, edit dst: a.as_mut_slice())!=30: return false
+	if a[1]!=2 or a[9]!=0 or a[10]!=1 or a[11]!=255: return false
+	let memo=a.as_slice().tail(9).take(3)
+	if jv_shapes(spec:, memo:, root: 2, edit dst: b.as_mut_slice())!=25: return false
+	if b[1]!=3 or b[11]!=2 or b[12]!=1 or b[16]!=2: return false
+	let done=b.as_slice().tail(9).take(3)
+	if jv_shapes(spec:, memo: done, root: 1, edit dst: retry.as_mut_slice())!=16: return false
+	if retry[12]!=0: return false
+	return jv_same_shape(spec:, a: 1, b: 2)==0 and jv_same_shape(spec:, a: 2, b: 2)==1
+
+@export_abi
+fn test_jv_slots() -> bool:
+	let keys=b"\x01\x00\x00\x00a\x02\x00\x00\x00aa\x01\x00\x00\x00c"
+	if jv_member(op: 0, names: keys, key: b"aa")!=0x100000001: return false
+	if jv_member(op: 1, names: keys, key: b"b")!=0x200000002: return false
+	if jv_member(op: 1, names: keys, key: b"c")!=0x300000002: return false
+	if jv_member(op: 2, names: keys, key: b"a")!=0x400000000: return false
+	if jv_member(op: 2, names: keys, key: b"z")!=3: return false
+	if jv_member(op: 3, names: keys, key: b"")!=0x200000000: return false
+	if jv_payload(tag: 0, bits: 0, request: 9)!=5: return false
+	if jv_payload(tag: 7, bits: 0x8000000000000000, request: 8)!=7: return false
+	if jv_accessible(tag: 6, bits: 0x8000000000000000, request: 7): return false
+	if not jv_accessible(tag: 6, bits: 0x7fffffffffffffff, request: 7): return false
+	if jv_borrow(count: 1, index: 1) or not jv_borrow(count: 1, index: 0): return false
+	return jv_strings(a: b"abc", b: b"abc") and not jv_strings(a: b"abc", b: b"abd")

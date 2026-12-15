@@ -15,7 +15,7 @@ fn es_record(s: Slice[u8], key: u64, expect: u32, visits: u64) -> bool:
 	let v=es_omitted(index: index.as_slice(), key:, scan: 0, edit visits: cost.as_mut_slice())
 	if visits!=cost[0]: return false
 	if v==0: return expect==6
-	if as_u32(v)>3: return expect==4
+	if as_u32(v)>32: return expect==20
 	return expect==as_u32(v)
 
 // Private evaluator continuation and cursor boundaries.
@@ -59,7 +59,7 @@ pub fn test_es_eval_requests() -> bool:
 	var dst: FixedArray[u8, 4]=fixed_new()
 	if es_parse(s:, edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())==0: return false
 	if es_program(b: b.as_slice(), t: t.as_slice(), edit bytes: dst.as_mut_slice())!=2 or dst[1]!=255: return false
-	var st: FixedArray[u32, 8]=fixed_new()
+	var st: FixedArray[u32, 9]=fixed_new()
 	if es_select(b: b.as_slice(), t: t.as_slice(), key: 0, edit state: st.as_mut_slice(), event: 10, number: 0.0)!=10: return false
 	if es_select(b: b.as_slice(), t: t.as_slice(), key: 7, edit state: st.as_mut_slice(), event: 10, number: 0.0)!=11: return false
 	if es_select(b: b.as_slice(), t: t.as_slice(), key: 7, edit state: st.as_mut_slice(), event: 11, number: 0.0)!=12: return false
@@ -68,7 +68,10 @@ pub fn test_es_eval_requests() -> bool:
 	if st[5]!=30 or st[6]!=4: return false
 	if es_select(b: b.as_slice(), t: t.as_slice(), key: 7, edit state: st.as_mut_slice(), event: 3, number: 0.0)!=2: return false
 	if st[5]!=60 or st[6]!=8 or st[7]==0: return false
-	return es_select(b: b.as_slice(), t: t.as_slice(), key: 7, edit state: st.as_mut_slice(), event: 4, number: 0.0)==8
+	if es_select(b: b.as_slice(), t: t.as_slice(), key: 7, edit state: st.as_mut_slice(), event: 4, number: 0.0)!=8: return false
+	if es_select(b: b.as_slice(), t: t.as_slice(), key: 7, edit state: st.as_mut_slice(), event: 2, number: 0.0)!=15: return false
+	if st[5]!=60 or st[7]==0: return false
+	return es_select(b: b.as_slice(), t: t.as_slice(), key: 7, edit state: st.as_mut_slice(), event: 13, number: 0.0)==0
 
 pub fn test_es_declarations() -> bool:
 	if es_trace(source: 1, node: 1, sites: 0, known: true, mapped: true, platform: false)!=8: return false
@@ -97,3 +100,12 @@ pub fn test_es_bytecode() -> bool:
 	cursor[0]=0
 	if es_walk(code: b"\x06\x01", edit cursor: cursor.as_mut_slice(), edit seen: seen.as_mut_slice(), edit stack: stack.as_mut_slice())!=5: return false
 	return cursor[0]==0
+
+pub fn test_es_escaped_paths() -> bool:
+	let s=b"[\"a/b\",\"\\u0061\\/b\",\"a/c\",\"a/\"]"
+	var b: FixedArray[u8, 64]=fixed_new()
+	var t: FixedArray[u32, 32]=fixed_new()
+	if es_parse(s:, edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())==0: return false
+	if not es_same_file(b: b.as_slice(), t: t.as_slice(), a: 8, c: 12): return false
+	if es_same_file(b: b.as_slice(), t: t.as_slice(), a: 8, c: 16): return false
+	return not es_same_file(b: b.as_slice(), t: t.as_slice(), a: 8, c: 20)

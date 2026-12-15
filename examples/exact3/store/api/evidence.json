@@ -3,25 +3,26 @@
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": "Darwin 27.0.0 arm64",
-  "joined_sha256": "1be9ecb057dd12449313420260c1896eea2455adc979d466ebcfa724f29d77bb",
+  "joined_sha256": "c90c81d15456bda5fdf51a2319cdaefc675fa5e68c3c95694f5e081e42477a5c",
   "command": "./check.sh",
   "rung": 3,
   "rungs": {
     "1": {
       "commands": [
         "laser verify sa.lsrk --target=$target --lean --json",
-        "laser build sa.lsrk --target=$target --release --lean (see store/api/oracle/run.sh)"
+        "laser build sa.lsrk --target=$target --release --lean (see store/api/oracle/run.sh)",
+        "laser build store/api/native/backing.lsrk --release --lean --owner SaBacking --emit-abi backing"
       ],
       "targets": {
         "native64": {
-          "approved": 121,
-          "residual": 108,
-          "total": 229
+          "approved": 148,
+          "residual": 135,
+          "total": 283
         },
         "wasm32": {
-          "approved": 121,
-          "residual": 108,
-          "total": 229
+          "approved": 148,
+          "residual": 135,
+          "total": 283
         }
       }
     },
@@ -38,12 +39,12 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "tests": 5,
+      "tests": 9,
       "rust_vectors": {
         "commands": 2140,
         "output_bytes": 20310
       },
-      "native_and_wasm": {
+      "native": {
         "debug": {
           "commands": 2140,
           "output_bytes": 4214607
@@ -53,7 +54,17 @@
           "output_bytes": 4214607
         }
       },
-      "refused": 11,
+      "wasm32": {
+        "debug": {
+          "commands": 2140,
+          "output_bytes": 4214607
+        },
+        "release": {
+          "commands": 2140,
+          "output_bytes": 4214607
+        }
+      },
+      "refused": 20,
       "mutations": [
         "key",
         "reserved",
@@ -65,7 +76,16 @@
         "empty",
         "kind",
         "display",
-        "capacity"
+        "capacity",
+        "utf8-surrogate",
+        "utf8-max",
+        "utf8-overlong3",
+        "utf8-overlong4",
+        "projection",
+        "admission",
+        "owner-cap",
+        "owner-value",
+        "large-copy"
       ]
     },
     "3": {
@@ -73,12 +93,18 @@
         "cargo generate-lockfile --offline",
         "cargo test --offline --locked -p exact-store-api -p exact-store-memory --tests"
       ],
-      "passed": 6,
+      "passed": 7,
       "ignored": 0,
       "suites": [
         {
           "suite": "unittests src/lib.rs",
           "passed": 0,
+          "ignored": 0,
+          "filtered": 0
+        },
+        {
+          "suite": "tests/adapter_trace.rs",
+          "passed": 1,
           "ignored": 0,
           "filtered": 0
         },
@@ -96,5 +122,6 @@
         }
       ]
     }
-  }
+  },
+  "owner_sha256": "c39ae0f37cc53afb4985ccd7a658c4877f2a1e1a290a60beb1ccf812ca55f8c0"
 }

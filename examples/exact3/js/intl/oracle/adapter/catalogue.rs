@@ -86,16 +86,26 @@ fn locale_error(tag: &str) -> String {
     };
     format!("invalid BCP 47 locale `{tag}`: {reason}")
 }
+fn marker_error(context: &str, id: u32, missing: bool) -> String {
+    let [a, b, c, d] = id.to_be_bytes();
+    let marker = format!("DataMarkerId {{ hash: [116, 100, 109, 104, {a}, {b}, {c}, {d}] }}");
+    if missing {
+        format!("{context}: ICU4X data error: Missing data for marker (marker: {marker})")
+    } else {
+        format!("{context}: ICU4X data error: Deserialize (marker: {marker}): postcard")
+    }
+}
+
 fn status(n: i64, tag: &str, code: &[u8], value: f64) -> Result<usize, String> {
     if n <= -4294967296 {
         let id = (-4294967296 - n) as u32;
-        let [a, b, c, d] = id.to_be_bytes();
-        let marker = format!("DataMarkerId {{ hash: [116, 100, 109, 104, {a}, {b}, {c}, {d}] }}");
-        return if id == 2571620857 {
-            Err(format!("DecimalFormatter({tag}): ICU4X data error: Deserialize (marker: {marker}): postcard"))
-        } else {
-            Err(format!("DateTimeFormatter({tag}): ICU4X data error: Missing data for marker (marker: {marker})"))
+        let (name, missing) = match id {
+            2571620857 => ("DecimalFormatter", false),
+            2386016972 | 2297405112 | 3113940182 => ("ListFormatter", false),
+            2122857371 | 780269635 => ("PluralRules", false),
+            _ => ("DateTimeFormatter", true),
         };
+        return Err(marker_error(&format!("{name}({tag})"), id, missing));
     }
     match n {
         -2 => return Err(locale_error(tag)),
@@ -123,8 +133,23 @@ impl IntlCatalogue {
         let provider = crate::PostcardBlobProvider::from_bytes(bytes)?;
         let mut state = vec![0; 5128];
         let rc = intl_open(&provider.bytes, &provider.index, &mut state).unwrap();
-        if rc != 0 {
-            return Err(format!("Intl open status {rc}"));
+        match rc {
+            0 => {}
+            1 | 4 => {
+                return Err(marker_error(
+                    "load IanaParser from icu.postcard",
+                    3297959133,
+                    rc == 4,
+                ))
+            }
+            2 | 5 => {
+                return Err(marker_error(
+                    "load CaseMapper from icu.postcard",
+                    4057191413,
+                    rc == 5,
+                ))
+            }
+            _ => return Err(format!("Intl open status {rc}")),
         }
         Ok(Self {
             provider,

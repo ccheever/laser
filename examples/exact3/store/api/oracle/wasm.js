@@ -14,4 +14,9 @@ input.copy(bytes,p)
 const status = e["laser_" + id + "_replay"](base,base+8,base+16,base+24)
 const n = bytes.readUInt32LE(base+24)
 if (status || !expected.equals(bytes.subarray(q,q+n))) throw Error(id + " status " + status + " length " + n)
-console.log(id, "wasm bytes matched", n)
+let count = 0
+for (let i = 0; i < input.length; ++count) {
+    i += 20 + input.readUInt32LE(i+12) + input.readUInt32LE(i+16)
+    if (i > input.length) throw Error("truncated frame")
+}
+console.log(id, count, "frames", n, "output bytes matched on wasm32")

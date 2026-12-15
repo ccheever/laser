@@ -8,7 +8,7 @@ use std::process;
 use std::time::Instant;
 
 use crate::target::{self, Target};
-use laser_ir::{elaborate_for_width, load_program_from_disk_with_std, IrModule};
+use laser_ir::{load_program_from_disk_with_std, IrModule};
 use laser_pilot::falsify_scalar_fn;
 use laser_verify::{
     ClauseVerdict, apply_lean_mask_fail_closed, audit_spec_vacuity, LeanCheckMask, LeanResidualDiag, VerifyReport,
@@ -104,7 +104,7 @@ fn load_target_graph(path: &str, std_dir: Option<&Path>, target: Target) -> Resu
         })
     } else {
         let (name, src, map) = crate::mapped_input(path)?;
-        Ok(Graph { entry: elaborate_for_width(&name, &src, target.width()), deps: vec![], errors: vec![], map, dep_maps: Default::default() })
+        Ok(Graph { entry: crate::elaborate_input(path, &name, &src, target), deps: vec![], errors: vec![], map, dep_maps: Default::default() })
     }
 }
 

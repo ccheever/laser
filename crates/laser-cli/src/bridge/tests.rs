@@ -670,3 +670,19 @@ fn only_kernels_accept_multiple_byte_views() {
     assert!(kernel_module(&eight.replace("g, h:", "g, h, i:")).is_err());
     assert!(kernel_module(&pair.replace("b: Slice", "edit b: Slice")).is_err());
 }
+
+// @ref LLP 0041.005#closed-calls — selecting an entry or importing a script
+// must never re-enable implicit Beam providers.
+#[test]
+fn k_roots_reject_an_implicit_provider() {
+    let bad = "pub fn f(x: u32) -> u32:\n  return absent(x)\n";
+    let api = scripts(API).unwrap();
+    for err in [
+        signatures::standalone(bad, "f").err(),
+        kernel_module(bad).err(),
+        app_module(&APP.replace("width()", "absent()"), &api, Some("observe")).err(),
+    ] {
+        let text = err.unwrap().to_string();
+        assert!(text.contains("LSR0102") && text.contains("absent"), "{text}");
+    }
+}

@@ -127,3 +127,28 @@ pub fn st_distance(points: Slice[u32]) -> u64:
 pub fn st_school_check(movers,results: u64) -> u32:
 	if movers!=results: return 356
 	return 0
+
+// One decision before borrowing either column. The five slots follow
+// SchoolRule declaration order. The returned sizes refer to host leases.
+@export_abi
+pub fn st_school_plan(movers,results,limit,retained: u64,all: bool,fault: u32,values: Slice[u32]) -> StSchoolPlan:
+	var code=st_school_check(movers:,results:)
+	if values.len!=5: code=99
+	if code==0:
+		for i in 0..<5:
+			if st_scalar(values[i])!=0:
+				code=i+1
+				break
+	var plan=StSchoolPlan(code:,exclude: 0,k: st_school_k(limit:,excludes: all or fault==6),lists: retained,reset: 0,keep: 0,scan: 0,check_all: 0,in_order: 0)
+	if fault==6 or all: plan.exclude=1
+	if movers>retained or fault==22: plan.lists=movers
+	if fault==20: plan.reset=1
+	if fault==23: plan.keep=1
+	if fault==4: plan.scan=1
+	if fault==21: plan.check_all=1
+	if fault==5: plan.in_order=1
+	return plan
+
+@export_abi
+pub fn st_slot(present: bool,stored,required: u32) -> bool:
+	return present and stored==required

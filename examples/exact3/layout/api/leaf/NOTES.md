@@ -1,6 +1,36 @@
 # Leaf integration
 
+Join SOURCES in order. The lead build found no unresolved or duplicate
+symbols. The group uses core/host, core/ratio, core page operations, the
+vendored layout unit and graph/values. It takes projections of other
+groups' services. No copies of their declarations are needed.
+
 ## For the lead
 
-No shared changes requested. This group uses core/host.lsrk and
-graph/values.lsrk for the shared metric and memo operations.
+No shared changes requested. Jobs should supply the immutable source
+and borrow the node memo for la_leaf_answer_inline. The uncached
+la_leaf_frame_step suppresses memo reads and writes. The frame consumes
+LaLeafAxis projections of size, minimum, maximum, fixed size, availability
+and ignore flags. A stretch projection supplies the margin-adjusted offer
+before the edge floor. Padding, border and gutter use physical TRBL order.
+The special zero-basis minimum is independent of the regular minimum.
+
+Start LaLeafReads with count and used at zero, no pending request and
+the initial memo. LA_LEAF_ASK returns a known pair. Append one immutable
+reply and replay the same frame and initial memo with used and status
+reset. Keep at most three replies. Publish a dirty memo on a terminal
+return, including a refusal after a successful read. LA_LEAF_INSTALL
+returns the physical size, baseline, proof, BFC offset, exclusions and
+scroll request. Insert with the original node and key, zero-origin
+overflow of the same size, both baselines equal and the frame's padding
+and authored border. LA_LEAF_INTRINSIC returns min and max in size order
+and two debug counters. LA_LEAF_UNLINKED carries the borrowed property's
+name through the requesting service. The other failures carry detail.
+The frame spends no additional work credit.
+
+Tree supplies zeroed meta, pool, links and undo loans. Extend on the
+returned growth code and retry with contents intact. Table results use
+a presence tag above an unsigned slot index. Lookup tag 2 means awaiting.
+Save clones the callback to the undo index when posted. Retire drops the
+returned undo slot. Restore transfers it to the returned live slot.
+The bridge demonstrates all transfers including the no-source cases.

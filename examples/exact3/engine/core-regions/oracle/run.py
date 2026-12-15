@@ -1,4 +1,5 @@
 """Use a disposable workspace so the pinned Rust reference stays pristine."""
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import os
@@ -113,17 +114,31 @@ verdict=json.loads(run(laser,"test",test,"--json"))
 assert verdict["ok"] and verdict["passed"]==suite.count("pub fn test_")>0
 assert set(verdict["arms"])=={"native-o3","native-asan-ubsan","pilot"}
 section.update(tests=verdict["passed"],arms=verdict["arms"],rejected=[])
-for line in Path("oracle/mutations.tsv").read_text().splitlines():
+def reject_mutant(pair):
+    index,line=pair
     case,old,new=line.split("\t")
     assert old in raw,old
-    mutant=work/f"mutant{len(section['rejected'])}.lsrk"
+    mutant=work/f"mutant{index}.lsrk"
     chunks = re.split(r"(?m)(?=^(?:pub )?fn )",suite)
     subset="".join(f for f in chunks if not f.startswith("pub fn test_") or f.startswith("pub fn test_cr_"+case+"("))
     assert subset.count("pub fn test_")==1
     mutant.write_text(raw.replace(old,new,1)+subset)
-    result=json.loads(run(laser,"test",mutant,"--json",reject=True))
-    assert result["failed"]
-    section["rejected"].append([case,old,new,result["failed"]])
+    args=[laser,"test",str(mutant),"--json"]
+    command=shlex.join(args).replace(str(lane),"$LANE_ROOT").replace(laser,"$LASER")
+    print(command,flush=True)
+    p=subprocess.run(args,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    mutant.with_suffix(".log").write_text(p.stdout)
+    assert p.returncode, (line,p.stdout[-500:])
+    result=json.loads(p.stdout)
+    assert result["failed"] and set(result["arms"])==set(verdict["arms"]),line
+    return command,[case,old,new,result["failed"]]
+
+# Separate input files and result logs. Only the main thread writes evidence.
+seeds=Path("oracle/mutations.tsv").read_text().splitlines()
+with ThreadPoolExecutor(max_workers=2) as pool:
+    for cmd,rejected in pool.map(reject_mutant,enumerate(seeds)):
+        section["commands"].append(cmd)
+        section["rejected"].append(rejected)
 section=report["rung1"]={}
 proof=json.loads(run(laser,"verify",src,"--lean","--json"))
 assert proof["ok"] and proof["lean_certify_ok"]

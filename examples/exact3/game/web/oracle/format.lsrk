@@ -1,0 +1,43 @@
+// The float fixture exercises Rust formatting independently of Session.
+// Convert base 003's shortest Display digits to the Debug spelling.
+@export_abi
+pub fn gw_debug(bits: u64, single: bool, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if dst.len<350: return 0
+	var text: FixedArray[u8, 350]=fixed_new()
+	let n=as_u32(base_display(bits:, single:, json: false, edit dst: text.as_mut_slice()))
+	var start: u32=0
+	if text[0]==45: start=1
+	var point=n
+	var first=n
+	var end: u32=0
+	for i in 0..<n:
+		let c=text[i]
+		dst[i]=c
+		if c==46: point=i
+		if c>=49 and c<=57:
+			if first==n: first=i
+			end=i+1
+	if text[start]>57: return n
+	var k=as_i32(point)-as_i32(first)
+	if first<point: k=k-1
+	if first==n or (k>=-4 and k<16):
+		if point!=n: return n
+		dst[n]=46
+		dst[n+1]=48
+		return n+2
+	var p=start
+	for j in first..<end:
+		if text[j]==46: continue
+		if p==start+1:
+			dst[p]=46
+			p=p+1
+		dst[p]=text[j]
+		p=p+1
+	dst[p]=101
+	p=p+1
+	if k<0:
+		dst[p]=45
+		p=p+1
+		k=0-k
+	return p+as_u32(base_digits(bits: as_u64(k), is_signed: false, edit dst: dst.tail_mut(p)))

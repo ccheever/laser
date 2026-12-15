@@ -24,3 +24,11 @@ fn gc_tree_replay_validation(v: Slice[u8]) -> bool:
 	let data=rows.as_slice()
 	let r=gc_tree_check(rows: data.take(n), edit seen: seen.as_mut_slice(), faults: 0, pages: 0)
 	return r.entity==v.read_u64_le(0) and as_u64(r.rule)==v.read_u64_le(8) and r.dead==v.read_u64_le(16)
+
+fn gc_tree_text(code: u32, child, parent: u64, expected: Slice[u8]) -> bool:
+	var dst: FixedArray[u8, 256]=fixed_new()
+	let n=gc_tree_message(code:, child:, parent:, edit dst: dst.as_mut_slice())
+	if n!=expected.len: return false
+	for i in 0..<n:
+		if dst[i]!=expected[i]: return false
+	return true
