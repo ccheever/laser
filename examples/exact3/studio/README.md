@@ -158,9 +158,11 @@ leaves room for the session's temporary Unix socket suffix.
 
 ## Evidence at this pin
 
-The library and board tests reached rung 3. The canvas row is rung 2.
-The [study](research.md) describes the earlier socket and browser
-failures, separate reruns, mutation sampling and timing limitations.
-The [evidence snapshot](evidence.json) combines those runs. On the
-corrected socket path, the adapter passed all nine original board
-tests together. All five dependent server tests passed.
+The [evidence snapshot](evidence.json) comes from a single full run
+in a Git archive on macOS arm64. The board library and board tests
+reached rung 3. The seven independent canvas fixtures are rung 2.
+Rust and K each passed 9 board tests. The dependent server passed
+5 tests. Each of the three Laser arms and WebAssembly ran
+193 saved tests. The [study](research.md) gives the scope of the
+live traces, earlier browser timeouts and separate benchmark and
+[mutation sample](oracle/kmutate.tsv). Linux was not run here.
