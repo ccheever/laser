@@ -1,0 +1,8 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/render-core/src/arrival.rs,502,src,untouched,0,,Pending differential
+game/render-core/tests/shelf_model/constructors.rs,134,test,untouched,0,,Pending differential
+game/render-core/tests/shelf_model/mod.rs,714,test,untouched,0,,Pending differential
+game/render-core/tests/shelf_model/pictures.rs,624,test,untouched,0,,Pending differential
+game/render-core/tests/shelf_model/reference.rs,111,test,untouched,0,,Pending differential
+game/render-core/tests/shelf_ready.rs,335,test,untouched,0,,Pending differential
+game/render-core/tests/shelf_waits.rs,89,test,untouched,0,,Pending differential
