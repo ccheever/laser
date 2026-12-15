@@ -326,3 +326,17 @@ The 40-word payload is compared byte for byte even when a field would
 cause validation to reject an upload. Placement uses two camera families.
 Only the original projection code chooses the visible corners in the
 reference. In K the unchanged render core projection handles each point.
+
+## Vertex and primitive geometry
+
+The observer reads the five constructors from the original primitive
+test and adds the cone, ring and torus inputs from the effects suite.
+The rest of the 56 meshes exercise small, odd and even counts. The
+oracle compares each ordered stream using a 64-bit rolling digest of
+all seven words of each vertex followed by every index. Counts, all
+six extrema and a separate 28-byte coloured vertex are compared directly.
+The digest is weaker than a byte comparison. The renderer overlay also
+runs the original seam and winding checks. Exact quarter turns retain
+the axis-aligned zeros. The general path uses the unchanged game-math
+sin_cos implementation. The original negative cap normals distinguish
+a negated axis with negative zero components from a literal down vector.

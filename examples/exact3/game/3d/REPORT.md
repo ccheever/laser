@@ -8,9 +8,9 @@ integrated glow and surface effects. Particle integration is in progress.
 
 | Highest rung reached | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| Awaiting evidence | 103 | 29,340 | 29 sources, 67 tests and seven examples |
+| Awaiting evidence | 102 | 28,953 | 28 sources, 67 tests and seven examples |
 | 1 only | 0 | 0 | No rows |
-| 2 only | 2 | 767 | Particles and standalone cluster slack calculations |
+| 2 only | 3 | 1,154 | Primitive shapes, particles and standalone cluster slack calculations |
 | 3, integrated | 37 | 7,266 | Eleven sources (2,992), 25 test files (4,235) and one example (39) |
 | 4 | 0 | 0 | Reserved for the coordinator |
 
@@ -362,3 +362,10 @@ no timeouts. The eight local light implementation files have now all
 had an independent sweep. Every surviving non-equivalent edit has a
 test. The 22 rows are covered, with the standalone slack file retained
 at rung 2. The cluster group is marked done.
+
+The first primitive probe failed on `[LSR0002] expected binding name;
+found out`. A local name change exposed `[LSR0107] parameter mode
+mismatch for ix` because edit applied only to the first of two
+parameters. Both mutable loans now carry their own mode. The geometry
+gate then passed ten batches on all four arms, 325 Lean approvals and
+131 residuals per target. All 39 directed mutations were refused.

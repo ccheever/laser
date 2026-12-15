@@ -1,0 +1,832 @@
+{
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "commands": [
+    {
+      "command": "rustc --version",
+      "exit": 0
+    },
+    {
+      "command": "cargo build --offline --locked --release -p exact-game-3d --message-format=json",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O -C overflow-checks=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips-indexed/bc892f595dd96a93/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips/5540b85b2d4394fd/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/68c6ec8a3059f6da/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_3d=$CARGO_TARGET_DIR/release/libexact_game_3d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern exact_gpu_device=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out/libexact_gpu_device-df963b1e2e4bca84.rlib --extern exact_game_asset=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out/libexact_game_asset-0796f78c94148fdb.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out/libexact_game_render_core-25cbd760ef4c5fb0.rlib shapes.rs -o shapes",
+      "exit": 0
+    },
+    {
+      "command": "./shapes",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify g3.lsrk --lean --target=native64 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify g3.lsrk --lean --target=wasm32 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build g3.lsrk --release --lean --emit-abi abi --static-lib libg3.a",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build g3.lsrk --release --lean --target=wasm32 -o g3.wasm",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test suite.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=1048576",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_vertices laser_test_g3_shape_limits laser_test_g3_primitive_0 laser_test_g3_primitive_1 laser_test_g3_primitive_2 laser_test_g3_primitive_3 laser_test_g3_primitive_4 laser_test_g3_primitive_5 laser_test_g3_primitive_6 laser_test_g3_primitive_7",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test faults_0.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_0",
+          "target": "g3_vertex_layout",
+          "mutation": [
+            "if i<2: return 0x0304",
+            "if i<1: return 0x0304"
+          ],
+          "cases": [
+            "test_g3_vertices"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_1",
+          "target": "g3_vertex_new",
+          "mutation": [
+            "rgba: 0xffffffff)",
+            "rgba: 0xffffff00)"
+          ],
+          "cases": [
+            "test_g3_vertices"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_2",
+          "target": "g3_vertex_colour",
+          "mutation": [
+            "value.rgba=rgba",
+            "value.rgba=0"
+          ],
+          "cases": [
+            "test_g3_vertices"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_3",
+          "target": "g3_shape_positive",
+          "mutation": [
+            "x!=0 and x<0x7f800000",
+            "x!=0 and x<=0x7f800000"
+          ],
+          "cases": [
+            "test_g3_primitive_0",
+            "test_g3_primitive_1",
+            "test_g3_primitive_2",
+            "test_g3_primitive_3",
+            "test_g3_primitive_4",
+            "test_g3_primitive_5",
+            "test_g3_primitive_6",
+            "test_g3_primitive_7",
+            "test_g3_shape_limits",
+            "test_g3_vertices"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_4",
+          "target": "g3_shape_sizes",
+          "mutation": [
+            "if not g3_shape_positive(values[i])",
+            "if g3_shape_positive(values[i])"
+          ],
+          "cases": [
+            "test_g3_vertices"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_5",
+          "target": "g3_shape_push",
+          "mutation": [
+            "v[at+5]=f32_to_bits(n.z)",
+            "v[at+5]=f32_to_bits(n.y)"
+          ],
+          "cases": [
+            "test_g3_primitive_0",
+            "test_g3_primitive_1",
+            "test_g3_primitive_2",
+            "test_g3_primitive_3",
+            "test_g3_primitive_4",
+            "test_g3_primitive_5",
+            "test_g3_primitive_6",
+            "test_g3_primitive_7"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_6",
+          "target": "g3_shape_tri",
+          "mutation": [
+            "ix[at+2]=c",
+            "ix[at+2]=b"
+          ],
+          "cases": [
+            "test_g3_primitive_0",
+            "test_g3_primitive_1",
+            "test_g3_primitive_2",
+            "test_g3_primitive_3",
+            "test_g3_primitive_4",
+            "test_g3_primitive_5",
+            "test_g3_primitive_6",
+            "test_g3_primitive_7"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_7",
+          "target": "g3_shape_faces",
+          "mutation": [
+            "a:, b: c, c: d, edit ix:",
+            "a:, b: d, c: c, edit ix:"
+          ],
+          "cases": [
+            "test_g3_primitive_0",
+            "test_g3_primitive_1",
+            "test_g3_primitive_2",
+            "test_g3_primitive_3",
+            "test_g3_primitive_4",
+            "test_g3_primitive_5",
+            "test_g3_primitive_6",
+            "test_g3_primitive_7"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_8",
+          "target": "g3_shape_bounds",
+          "mutation": [
+            "x0=gm_min(a: x0, b: p.x)",
+            "x0=gm_min(a: x0, b: p.z)"
+          ],
+          "cases": [
+            "test_g3_primitive_0",
+            "test_g3_primitive_1",
+            "test_g3_primitive_2",
+            "test_g3_primitive_3",
+            "test_g3_primitive_4",
+            "test_g3_primitive_5",
+            "test_g3_primitive_6",
+            "test_g3_primitive_7",
+            "test_g3_vertices"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_9",
+          "target": "g3_shape_bounds",
+          "mutation": [
+            "z1=gm_max(a: z1, b: p.z)",
+            "z1=gm_max(a: z1, b: p.y)"
+          ],
+          "cases": [
+            "test_g3_primitive_0",
+            "test_g3_primitive_1",
+            "test_g3_primitive_2",
+            "test_g3_primitive_3",
+            "test_g3_primitive_4",
+            "test_g3_primitive_5",
+            "test_g3_primitive_6",
+            "test_g3_primitive_7",
+            "test_g3_vertices"
+          ]
+        }
+      ],
+      "passed": 20,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "$LASER test faults_10.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_10",
+          "target": "g3_shape_bytes",
+          "mutation": [
+            "if v.len%7!=0",
+            "if v.len%7==0"
+          ],
+          "cases": [
+            "test_g3_vertices"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_11",
+          "target": "g3_shape_bytes",
+          "mutation": [
+            "dst[4*i+j]=as_u8(word>>(j*8))",
+            "dst[4*i+j]=as_u8(word>>(j*7))"
+          ],
+          "cases": [
+            "test_g3_vertices"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_12",
+          "target": "g3_shape_fits",
+          "mutation": [
+            "size.completed<=as_u64(v/7)",
+            "size.completed<as_u64(v/7)"
+          ],
+          "cases": [
+            "test_g3_primitive_0",
+            "test_g3_primitive_1",
+            "test_g3_primitive_2",
+            "test_g3_primitive_3",
+            "test_g3_primitive_4",
+            "test_g3_primitive_5",
+            "test_g3_primitive_6",
+            "test_g3_primitive_7"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_13",
+          "target": "g3_shape_fits",
+          "mutation": [
+            "size.remaining<=as_u64(ix)",
+            "size.remaining<as_u64(ix)"
+          ],
+          "cases": [
+            "test_g3_primitive_0",
+            "test_g3_primitive_1",
+            "test_g3_primitive_2",
+            "test_g3_primitive_3",
+            "test_g3_primitive_4",
+            "test_g3_primitive_5",
+            "test_g3_primitive_6",
+            "test_g3_primitive_7"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_14",
+          "target": "g3_shape_plan",
+          "mutation": [
+            "if kind>7: return g3_shape_fail",
+            "if kind>=7: return g3_shape_fail"
+          ],
+          "cases": [
+            "test_g3_primitive_0",
+            "test_g3_primitive_1",
+            "test_g3_primitive_2",
+            "test_g3_primitive_3",
+            "test_g3_primitive_4",
+            "test_g3_primitive_5",
+            "test_g3_primitive_6",
+            "test_g3_primitive_7",
+            "test_g3_shape_limits"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_15",
+          "target": "g3_shape_plan",
+          "mutation": [
+            "kind==6 and x>=y",
+            "kind==6 and x>y"
+          ],
+          "cases": [
+            "test_g3_primitive_0",
+            "test_g3_primitive_1",
+            "test_g3_primitive_2",
+            "test_g3_primitive_3",
+            "test_g3_primitive_4",
+            "test_g3_primitive_5",
+            "test_g3_primitive_6",
+            "test_g3_primitive_7",
+            "test_g3_shape_limits"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_16",
+          "target": "g3_shape_plan",
+          "mutation": [
+            "or m<3 or m>256",
+            "or m<=3 or m>256"
+          ],
+          "cases": [
+            "test_g3_primitive_0",
+            "test_g3_primitive_1",
+            "test_g3_primitive_2",
+            "test_g3_primitive_3",
+            "test_g3_primitive_4",
+            "test_g3_primitive_5",
+            "test_g3_primitive_6",
+            "test_g3_primitive_7",
+            "test_g3_shape_limits"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_17",
+          "target": "g3_shape_plan",
+          "mutation": [
+            "if n<3 or n>256: return g3_shape_fail",
+            "if n<3 or n>=256: return g3_shape_fail"
+          ],
+          "cases": [
+            "test_g3_primitive_0",
+            "test_g3_primitive_1",
+            "test_g3_primitive_2",
+            "test_g3_primitive_3",
+            "test_g3_primitive_4",
+            "test_g3_primitive_5",
+            "test_g3_primitive_6",
+            "test_g3_primitive_7",
+            "test_g3_shape_limits"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_18",
+          "target": "g3_shape_plan",
+          "mutation": [
+            "indices: (bands-1)*6*n",
+            "indices: (bands-1)*5*n"
+          ],
+          "cases": [
+            "test_g3_primitive_0",
+            "test_g3_primitive_1",
+            "test_g3_primitive_2",
+            "test_g3_primitive_3",
+            "test_g3_primitive_4",
+            "test_g3_primitive_5",
+            "test_g3_primitive_6",
+            "test_g3_primitive_7",
+            "test_g3_shape_limits"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_19",
+          "target": "g3_shape_plan",
+          "mutation": [
+            "vertices: 4*n+6",
+            "vertices: 4*n+5"
+          ],
+          "cases": [
+            "test_g3_primitive_0",
+            "test_g3_primitive_1",
+            "test_g3_primitive_2",
+            "test_g3_primitive_3",
+            "test_g3_primitive_4",
+            "test_g3_primitive_5",
+            "test_g3_primitive_6",
+            "test_g3_primitive_7",
+            "test_g3_shape_limits"
+          ]
+        }
+      ],
+      "passed": 20,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "$LASER test faults_20.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_20",
+          "target": "g3_shape_plan",
+          "mutation": [
+            "indices: 12*q*n",
+            "indices: 11*q*n"
+          ],
+          "cases": [
+            "test_g3_primitive_0",
+            "test_g3_primitive_1",
+            "test_g3_primitive_2",
+            "test_g3_primitive_3",
+            "test_g3_primitive_4",
+            "test_g3_primitive_5",
+            "test_g3_primitive_6",
+            "test_g3_primitive_7",
+            "test_g3_shape_limits"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_21",
+          "target": "g3_shape_plan",
+          "mutation": [
+            "vertices: 4*n+2",
+            "vertices: 4*n+1"
+          ],
+          "cases": [
+            "test_g3_primitive_0",
+            "test_g3_primitive_1",
+            "test_g3_primitive_2",
+            "test_g3_primitive_3",
+            "test_g3_primitive_4",
+            "test_g3_primitive_5",
+            "test_g3_primitive_6",
+            "test_g3_primitive_7",
+            "test_g3_shape_limits"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_22",
+          "target": "g3_shape_plan",
+          "mutation": [
+            "vertices: 2*n+2",
+            "vertices: 2*n+1"
+          ],
+          "cases": [
+            "test_g3_primitive_0",
+            "test_g3_primitive_1",
+            "test_g3_primitive_2",
+            "test_g3_primitive_3",
+            "test_g3_primitive_4",
+            "test_g3_primitive_5",
+            "test_g3_primitive_6",
+            "test_g3_primitive_7",
+            "test_g3_shape_limits"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_23",
+          "target": "g3_shape_plan",
+          "mutation": [
+            "indices: 6*n*m",
+            "indices: 5*n*m"
+          ],
+          "cases": [
+            "test_g3_primitive_0",
+            "test_g3_primitive_1",
+            "test_g3_primitive_2",
+            "test_g3_primitive_3",
+            "test_g3_primitive_4",
+            "test_g3_primitive_5",
+            "test_g3_primitive_6",
+            "test_g3_primitive_7",
+            "test_g3_shape_limits"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_24",
+          "target": "g3_shape_quad",
+          "mutation": [
+            "if j==1 or j==2: s=1.0",
+            "if j==1 or j==3: s=1.0"
+          ],
+          "cases": [
+            "test_g3_primitive_0",
+            "test_g3_primitive_1",
+            "test_g3_primitive_2",
+            "test_g3_primitive_3",
+            "test_g3_primitive_4",
+            "test_g3_primitive_5",
+            "test_g3_primitive_6",
+            "test_g3_primitive_7"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_25",
+          "target": "g3_shape_cuboid",
+          "mutation": [
+            "let a=(i+1)%3",
+            "let a=(i+2)%3"
+          ],
+          "cases": [
+            "test_g3_primitive_0",
+            "test_g3_primitive_1",
+            "test_g3_primitive_2",
+            "test_g3_primitive_3",
+            "test_g3_primitive_4",
+            "test_g3_primitive_5",
+            "test_g3_primitive_6",
+            "test_g3_primitive_7"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_26",
+          "target": "g3_shape_cuboid",
+          "mutation": [
+            "face: 2*i+1, center: gm_v3_scale(a: normal, k: -extent)",
+            "face: 2*i+1, center: gm_v3_scale(a: normal, k: extent)"
+          ],
+          "cases": [
+            "test_g3_primitive_0",
+            "test_g3_primitive_1",
+            "test_g3_primitive_2",
+            "test_g3_primitive_3",
+            "test_g3_primitive_4",
+            "test_g3_primitive_5",
+            "test_g3_primitive_6",
+            "test_g3_primitive_7"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_27",
+          "target": "g3_shape_plane",
+          "mutation": [
+            "w=gm_v3_scale(a: g3_shape_axis(0), k: f32_from_bits(x))",
+            "w=gm_v3_scale(a: g3_shape_axis(2), k: f32_from_bits(x))"
+          ],
+          "cases": [
+            "test_g3_primitive_0",
+            "test_g3_primitive_1",
+            "test_g3_primitive_2",
+            "test_g3_primitive_3",
+            "test_g3_primitive_4",
+            "test_g3_primitive_5",
+            "test_g3_primitive_6",
+            "test_g3_primitive_7"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_28",
+          "target": "g3_shape_turn",
+          "mutation": [
+            "0x40490fdb",
+            "0x40490fda"
+          ],
+          "cases": [
+            "test_g3_primitive_0",
+            "test_g3_primitive_1",
+            "test_g3_primitive_2",
+            "test_g3_primitive_3",
+            "test_g3_primitive_4",
+            "test_g3_primitive_5",
+            "test_g3_primitive_6",
+            "test_g3_primitive_7"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_29",
+          "target": "g3_shape_turn",
+          "mutation": [
+            "if q==2: return GMTurn",
+            "if q==3: return GMTurn"
+          ],
+          "cases": [
+            "test_g3_primitive_0",
+            "test_g3_primitive_1",
+            "test_g3_primitive_2",
+            "test_g3_primitive_3",
+            "test_g3_primitive_4",
+            "test_g3_primitive_5",
+            "test_g3_primitive_6",
+            "test_g3_primitive_7"
+          ]
+        }
+      ],
+      "passed": 20,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "$LASER test faults_30.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_30",
+          "target": "g3_shape_cap",
+          "mutation": [
+            "a: base, b: s+1, c: s",
+            "a: base, b: s, c: s+1"
+          ],
+          "cases": [
+            "test_g3_primitive_0",
+            "test_g3_primitive_1",
+            "test_g3_primitive_2",
+            "test_g3_primitive_3",
+            "test_g3_primitive_4",
+            "test_g3_primitive_5",
+            "test_g3_primitive_6",
+            "test_g3_primitive_7"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_31",
+          "target": "g3_shape_turned",
+          "mutation": [
+            "if r>bands/2:",
+            "if r>=bands/2:"
+          ],
+          "cases": [
+            "test_g3_primitive_0",
+            "test_g3_primitive_1",
+            "test_g3_primitive_2",
+            "test_g3_primitive_3",
+            "test_g3_primitive_4",
+            "test_g3_primitive_5",
+            "test_g3_primitive_6",
+            "test_g3_primitive_7"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_32",
+          "target": "g3_shape_turned",
+          "mutation": [
+            "if r==1: lift=-h",
+            "if r==1: lift=h"
+          ],
+          "cases": [
+            "test_g3_primitive_0",
+            "test_g3_primitive_1",
+            "test_g3_primitive_2",
+            "test_g3_primitive_3",
+            "test_g3_primitive_4",
+            "test_g3_primitive_5",
+            "test_g3_primitive_6",
+            "test_g3_primitive_7"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_33",
+          "target": "g3_shape_turned",
+          "mutation": [
+            "turn.sine*a.sine",
+            "turn.sine*a.cosine"
+          ],
+          "cases": [
+            "test_g3_primitive_0",
+            "test_g3_primitive_1",
+            "test_g3_primitive_2",
+            "test_g3_primitive_3",
+            "test_g3_primitive_4",
+            "test_g3_primitive_5",
+            "test_g3_primitive_6",
+            "test_g3_primitive_7"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_34",
+          "target": "g3_shape_cone",
+          "mutation": [
+            "let ny=r/slant",
+            "let ny=height/slant"
+          ],
+          "cases": [
+            "test_g3_primitive_0",
+            "test_g3_primitive_1",
+            "test_g3_primitive_2",
+            "test_g3_primitive_3",
+            "test_g3_primitive_4",
+            "test_g3_primitive_5",
+            "test_g3_primitive_6",
+            "test_g3_primitive_7"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_35",
+          "target": "g3_shape_cone",
+          "mutation": [
+            "a: apex, b: apex+2, c: apex+1",
+            "a: apex, b: apex+1, c: apex+2"
+          ],
+          "cases": [
+            "test_g3_primitive_0",
+            "test_g3_primitive_1",
+            "test_g3_primitive_2",
+            "test_g3_primitive_3",
+            "test_g3_primitive_4",
+            "test_g3_primitive_5",
+            "test_g3_primitive_6",
+            "test_g3_primitive_7"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_36",
+          "target": "g3_shape_ring",
+          "mutation": [
+            "if j==1: r=f32_from_bits(outer)",
+            "if j==0: r=f32_from_bits(outer)"
+          ],
+          "cases": [
+            "test_g3_primitive_0",
+            "test_g3_primitive_1",
+            "test_g3_primitive_2",
+            "test_g3_primitive_3",
+            "test_g3_primitive_4",
+            "test_g3_primitive_5",
+            "test_g3_primitive_6",
+            "test_g3_primitive_7"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_37",
+          "target": "g3_shape_torus",
+          "mutation": [
+            "let r=big+small*w.cosine",
+            "let r=big+small*w.sine"
+          ],
+          "cases": [
+            "test_g3_primitive_0",
+            "test_g3_primitive_1",
+            "test_g3_primitive_2",
+            "test_g3_primitive_3",
+            "test_g3_primitive_4",
+            "test_g3_primitive_5",
+            "test_g3_primitive_6",
+            "test_g3_primitive_7"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_38",
+          "target": "g3_shape_torus",
+          "mutation": [
+            "c: a+row+1, d: a+row",
+            "c: a+row, d: a+row+1"
+          ],
+          "cases": [
+            "test_g3_primitive_0",
+            "test_g3_primitive_1",
+            "test_g3_primitive_2",
+            "test_g3_primitive_3",
+            "test_g3_primitive_4",
+            "test_g3_primitive_5",
+            "test_g3_primitive_6",
+            "test_g3_primitive_7"
+          ]
+        }
+      ],
+      "passed": 19,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    }
+  ],
+  "rungs": {
+    "1": {
+      "native64": {
+        "approved": 325,
+        "residual": 131
+      },
+      "wasm32": {
+        "approved": 325,
+        "residual": 131
+      }
+    },
+    "2": {
+      "test": {
+        "ok": true,
+        "passed": 10,
+        "failed": 0,
+        "pilot_fuel": 5000000,
+        "fuel_exhausted": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "failures": [],
+        "wasm": 10
+      },
+      "mutations_refused": 39
+    }
+  },
+  "base_snapshots": {
+    "vendor/base/006/checksum.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006"
+    ],
+    "vendor/base/006/number.lsrk": [
+      "006"
+    ],
+    "vendor/base/006/text.lsrk": [
+      "005",
+      "006"
+    ]
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "joined": {
+    "groups": [
+      "values",
+      "geometry"
+    ],
+    "sources": [
+      "geometry/vertices.lsrk",
+      "geometry/shapes.lsrk"
+    ]
+  },
+  "vectors": {
+    "vertex": 1,
+    "shapes": 56
+  }
+}

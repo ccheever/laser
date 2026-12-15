@@ -25,3 +25,14 @@ normal accumulators belong to the current builder. No pointer is kept
 between calls. The adapter translates the public Rust types, supplies
 storage on request and returns typed buffers or the selected error.
 See coverage.csv for what has actually run.
+
+## Primitive publication
+
+Use g3_shape_plan with kind 0 through 7 for cuboid, plane, sphere,
+cylinder, capsule, cone, ring and torus. In order, supply the float
+argument words, padded with zeros to three, then the segment counts
+padded to two. Success returns vertex count in completed and index
+count in remaining. Status 1 refuses a size, 2 the radius ordering,
+3 the turn count, 4 the torus counts and 5 an unknown type. Supply the
+two sized loans to the corresponding builder. An invalid or short call
+returns an empty shape without publishing a partial mesh.
