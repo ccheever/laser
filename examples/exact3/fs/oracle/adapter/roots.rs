@@ -143,8 +143,14 @@ impl FsRoots {
                     ids.extend([m.dev(), m.ino()])
                 }
             }
-            let (mut file, mut at, tail) = native::reach(&folder.path, &ids, Some(&entries))
-                .map_err(|e| io::Error::other(e.to_string()))?;
+            let (mut file, mut at, tail) = native::reach(
+                &folder.path,
+                &ids,
+                Some(&entries),
+                &folder.path.to_string_lossy(),
+                1,
+            )
+            .map_err(|e| io::Error::other(e.to_string()))?;
             for component in tail.split('/').filter(|part| !part.is_empty()) {
                 file = host::at(&file, component, libc::O_DIRECTORY, 0)?;
                 at.push(component);

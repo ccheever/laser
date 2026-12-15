@@ -235,13 +235,26 @@ def check():
         suite, label, old, new = row.split("\t")
         assert old in body, label
         mutant = s/("mutant"+str(rows.index(row))+".lsrk")
-        cases = [case for case in re.split(r"(?=^pub fn test_efs_)", vectors, flags=re.M)
+        tests = helpers if suite.startswith("private_") else vectors
+        cases = [case for case in re.split(r"(?=^pub fn test_efs_)", tests, flags=re.M)
                  if case.startswith("pub fn test_efs_"+suite)]
         assert cases, suite
         selected = "".join(cases).expandtabs(2)
         if label=="publish before sync":
-            selected+=re.search(r"(?m)^pub fn test_efs_private.*\n(?:  .*\n)+",helpers)[0]
-        mutant.write_text(focused(body.replace(old,new,1),selected))
+            selected+=re.search(r"(?m)^pub fn test_efs_private_cleanup.*\n(?:  .*\n)+",helpers)[0]
+        # Pin the function when several declarations contain a snippet.
+        scope = {"publish before sync":"efs_atomic","atomic rollback":"efs_atomic",
+                 "regular source":"efs_create_step","guest redaction":"efs_guest",
+                 "IO context":"efs_from_io","extension":"efs_extend","grant diagnostic":"efs_line_error"}
+        if label in scope:
+            start = body.index("fn "+scope[label]+"(")
+            end = body.index("\n\n",start)
+            assert old in body[start:end], label
+            changed = body[:start]+body[start:end].replace(old,new,1)+body[end:]
+        else:
+            assert body.count(old)==1,label
+            changed = body.replace(old,new,1)
+        mutant.write_text(focused(changed,selected))
         result = json.loads(run(laser,"test",mutant,"--json",reject=True))
         assert result["failed"], label
         return label

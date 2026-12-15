@@ -266,7 +266,7 @@ pub(crate) fn execute(
     let mut meta = None;
     let mut target = None;
     let mut result = FsResult::Done;
-    let limit = ctx.limits.bytes as u64;
+    let limit = budget();
     match efs_leaf_check(op, doc, !source.1.is_empty(), ctx.locks.is_some(), data).unwrap() {
         0 => {}
         1 => {
@@ -616,7 +616,7 @@ pub fn perform(
                 .custom_flags(libc::O_NONBLOCK | libc::O_NOFOLLOW)
                 .open(path)
                 .map_err(failed)?;
-            return read_bounded_file(f, READ_BYTES as u64, &|| false)
+            return read_bounded_file(f, efs_limit(budget()).unwrap(), &|| false)
                 .map(FsResult::Bytes)
                 .map_err(failed);
         }
@@ -671,7 +671,7 @@ pub fn perform(
         16 => {
             disk::copy(path, destination.unwrap()).map_err(failed)?;
         }
-        17 => return collect_names(disk::read_dir(path).map_err(failed)?, RESULT_BYTES as u64),
+        17 => return collect_names(disk::read_dir(path).map_err(failed)?, budget()),
         18 => disk::create_dir_all(path).map_err(failed)?,
         19 => {
             let dir = match File::open(parent.unwrap()) {

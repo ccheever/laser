@@ -63,6 +63,8 @@ fn main() {
     policy::lease_table();
     paths::guard_rows();
     paths::unix_cases();
+    paths::native_cases();
+    paths::routing();
 }
 
 #[cfg(not(bench))]

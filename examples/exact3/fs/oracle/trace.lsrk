@@ -215,3 +215,22 @@ pub fn test_efs_private_entropy() -> bool:
 	if efs_entropy(complete: false,failed: false,length: 16)!=16: return false
 	if efs_entropy(complete: true,failed: true,length: 16)!=gr_NONE: return false
 	return efs_entropy(complete: true,failed: false,length: 16)==0
+
+pub fn test_efs_private_restore() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64,3]=fixed_new()
+	if efs_budget(edit stack: state.as_mut_slice(),event: 1,limit: 15)!=efs_MAX: return false
+	if efs_budget(edit stack: state.as_mut_slice(),event: 1,limit: 17)!=17: return false
+	if efs_budget(edit stack: state.as_mut_slice(),event: 1,limit: 64)!=64: return false
+	if efs_budget(edit stack: state.as_mut_slice(),event: 2,limit: 0)!=17: return false
+	return efs_budget(edit stack: state.as_mut_slice(),event: 2,limit: 0)==efs_RESULT_BYTES
+
+pub fn test_efs_private_link() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u32,2]=fixed_new()
+	for i in 0..<40:
+		if efs_link_step(edit state: state.as_mut_slice(),target: b"/x",rest: b"/y",notdir: false,regular: false,refused: false)!=1: return false
+	if efs_link_step(edit state: state.as_mut_slice(),target: b"y",rest: b"",notdir: false,regular: false,refused: false)!=7: return false
+	state[0]=0
+	if efs_link_step(edit state: state.as_mut_slice(),target: b"y",rest: b"",notdir: false,regular: false,refused: false)!=2: return false
+	return efs_link_step(edit state: state.as_mut_slice(),target: b"",rest: b"",notdir: true,regular: true,refused: false)==5
