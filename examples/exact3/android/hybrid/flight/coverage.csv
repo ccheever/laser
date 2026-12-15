@@ -1,0 +1,5 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+android/hybrid/src/flight.rs,383,src,untouched,0,,Pending group check.
+android/hybrid/tests/flight_1247.rs,555,test,untouched,0,,Pending group check.
+android/hybrid/tests/defect_inactive_route_paint_through.rs,790,test,untouched,0,,Pending group check.
+android/hybrid/tests/defect_assistive_tree.rs,954,test,untouched,0,,Pending group check.
