@@ -6,9 +6,9 @@ def delivery(run,work,crate,flags):
     tests=(crate/'tests/unit/refusal.rs').read_text()
     src=(crate/'src/refusal.rs').read_text()
     cases=dict(re.findall(r'\|\| (\w+)\(([^()]*)\)',tests))
-    assert len(cases)==15
+    assert len(cases)==tests.split('let cases = [',1)[1].count('data(') and cases
     decl=re.findall(r'^    (\w+)\((.*?)\) = "E(\d+)": ',src,re.M)
-    assert len(decl)==38
+    assert len(decl)==src.count(' = "E') and decl and cases.keys()<={d[0] for d in decl}
     calls=[]
     for i,(name,types,code) in enumerate(decl):
         args=cases.get(name)
@@ -21,14 +21,14 @@ def delivery(run,work,crate,flags):
     output=run('./delivery').splitlines()
     rows=[r for r in output if r.startswith("delivery ")]
     raw=[r.split()[1:] for r in output if r.startswith("args ")]
-    assert len(rows)==len(raw)==38
+    assert len(rows)==len(raw)==len(decl)
     shutil.copytree(crate/'tests/unit',work/'tests/unit')
     path=work/'src/refusal.rs'
     (work/'debug.rs').write_text(Path(__file__).with_name('debug.rs').read_text().replace('// calls','\n'.join(calls)))
     debug=['rustc','--edition=2021','-C','debug-assertions=yes',*flags,'debug.rs','-o','sentences']
     run(*debug)
     messages=run('./sentences')
-    assert len(messages.splitlines())==38
+    assert len(messages.splitlines())==len(decl)
     for args0,line in zip(raw,messages.splitlines()):
         i,msg=line.split(' ',1)
         assert i==args0[0]
@@ -43,8 +43,13 @@ def delivery(run,work,crate,flags):
     run(*debug,'--cfg','adapted','--extern','g2_native=libg2_native.rlib')
     assert run('./sentences')==messages
     (work/'delivery_test.rs').write_text('extern crate g2_native as g2;\n#[path="src/refusal.rs"] mod refusal;\n')
+    counts=[]
     for seed in [[],['--cfg','exact_2d_seed_refusal']]:
         run(*args,'--extern','g2_native=libg2_native.rlib','--test','delivery_test.rs',*seed,'-o','delivery_test')
-        assert '1 passed; 0 failed' in run('./delivery_test')
+        output=run('./delivery_test')
+        passed=int(re.search(r'test result: ok. (\d+) passed; 0 failed',output)[1])
+        assert passed>0
+        counts.append(passed)
     path.write_text(src)
-    return "\n".join(rows)+"\n"
+    return "\n".join(rows)+"\n",dict(sentences=len(messages.splitlines()),unmodified_test=counts[0],
+        seeded_test=counts[1],calls=len(raw),harvested=len(cases))

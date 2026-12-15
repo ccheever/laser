@@ -2,12 +2,12 @@ from pathlib import Path
 import os, re, subprocess
 from publications import literal
 here=Path(__file__).parent.resolve()
-def diagnostics(game,work,target,deps):
+def diagnostics(game,work,rlib,deps):
     source=(game/'core/tests/publications.rs').read_text()
     # Invoke the absent-reader case, keeping the actual test body intact.
     (work/'messages.rs').write_text(source.replace('#[test]','')+(here/'diagnostics.rs').read_text())
     subprocess.run(['rustc','--edition=2021',work/'messages.rs','--extern',
-        f'exact_game_core={target}/debug/libexact_game_core.rlib',*deps,'-o',work/'messages'],
+        f'exact_game_core={rlib}',*deps,'-o',work/'messages'],
         cwd=game,check=True)
     return subprocess.check_output([work/'messages'],text=True)
 
@@ -27,10 +27,14 @@ def cases(messages,records):
         yield f'pub fn test_gc_looks_mismatch_{i}() -> bool:'
         yield f'\treturn gc_looks_test_error(requested: b"{shape}", expected: {literal(msg.encode())})'
 
-def check(lib,game,work,target,deps,records,laser):
-    messages=diagnostics(game,work,target,deps)
+def check(lib,game,work,rlib,deps,records,laser):
+    messages=diagnostics(game,work,rlib,deps)
     assert messages==(here/'messages.txt').read_text()
     fixture=(here/'retirement.lsrk').read_text()+(here/'fixtures.lsrk').read_text()+'\n'.join(cases(messages,records))+'\n'
+    import spare
+    trace=spare.harvest(game,work,rlib,deps)
+    assert trace==(here/'spare.txt').read_text()
+    fixture+='\n'.join(spare.replay(trace))+'\n'
     edges=sorted(here.glob('edges_*.lsrk'))
     fixture+=''.join(p.read_text()+'\n' for p in edges)
     path=work/'fixture.lsrk'
@@ -45,10 +49,11 @@ def check(lib,game,work,target,deps,records,laser):
            ('count: s.free_count)', 'count: 0)'),('rows[dest+8]=rows[dest+7]','rows[dest+8]=edits[at+8]'),
            ('if pos==GC_LOOKS_NONE: return GcLooksRead(status: 0','if pos==GC_LOOKS_NONE: return GcLooksRead(status: 2'),
            ('part: b", requested "','part: b", wanted "')]
+    edits.append(('while peak>4*after:', 'while peak>5*after:'))
     for old,new in edits:
-        assert old in lib
-        path.write_text(lib.replace(old,new)+fixture)
+        assert old in lib+fixture
+        path.write_text((lib+fixture).replace(old,new))
         p=subprocess.run([laser,'test',path.name],cwd=work,capture_output=True,text=True)
         assert p.returncode and 'FAIL test_gc_looks_' in p.stdout+p.stderr,(old,p.stderr)
-    return dict(cases=count,wasm=count,boundaries=[p.name for p in edges],mutations=edits,commands=['rustc messages.rs (see fixtures.py)','./messages','laser test fixture.lsrk',
+    return dict(cases=count,spare_records=len(trace.splitlines()),wasm=count,boundaries=[p.name for p in edges],mutations=edits,commands=['rustc messages.rs (see fixtures.py)','./messages','rustc spare.rs (see spare.py)','./spare','laser test fixture.lsrk',
         'laser build fixture.lsrk --target=wasm32 --release --lean -o replay.wasm','node oracle/wasm.mjs','laser test fixture.lsrk for each mutation'])

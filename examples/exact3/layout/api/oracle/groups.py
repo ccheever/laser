@@ -2,13 +2,18 @@
 import csv
 import hashlib
 import json
+import lzma
 import os
 from pathlib import Path
 import re
 import subprocess
 import shutil
+import sys
 import tempfile
-from run import API, OUT, SOURCES, build, verify
+from run import API, OUT, SOURCES, build, check_pin, provenance, verify
+
+
+SESSION = ("projection.lsrk","boundary.lsrk","observation.lsrk","work.lsrk")
 
 
 def inventory():
@@ -171,12 +176,12 @@ def check_group(tree,group,entry):
     return proc.returncode
 
 
-def combined(evidence, check_groups=True):
+def combined(evidence, check_groups=True, checkpoint=None):
     groups = assignments()
     sources = list(SOURCES)
     result = evidence["combined"] = {"groups":{}, "sources":sources, "targets":{}}
     result["reported_coverage"]=coverage_summary()
-    failures = []
+    failures = result["failed_groups"] = []
     for group in groups:
         if group == "core":
             continue
@@ -203,9 +208,12 @@ def combined(evidence, check_groups=True):
                         failures.append(group)
             else:
                 entry["status"]="no group check yet"
+            if checkpoint:
+                checkpoint(evidence)
+                check_pin(evidence)
     # Session operations consume the four service interfaces after
     # every group's production definitions have been joined.
-    sources.extend(("projection.lsrk","boundary.lsrk","observation.lsrk"))
+    sources.extend(SESSION)
     assert len(set(sources))==len(sources)
     result["symbols"]=names(sources)
     joined=OUT/"combined.lsrk"
@@ -228,10 +236,24 @@ console.log(WebAssembly.Module.exports(mod).length)"""
     result["commands"].append("inspect combined.wasm with WebAssembly.Module.imports and exports in Node")
     result["wasm"]={"exports":exports,"imports":0,"bytes":module.stat().st_size,
                     "clang_flags":["-mbulk-memory"] if os.environ.get("LA_WASM_CLANG") else []}
-    result["failed_groups"]=failures
+    if checkpoint:
+        checkpoint(evidence)
 
 
 if __name__=="__main__":
-    report={}
+    replay=sys.argv[1:]==["--replay"]
+    assert replay or len(sys.argv)==1
+    report={**provenance(),"groups_checked":False,"replay":replay}
+    check_pin(report)
     combined(report,check_groups=False)
+    if replay:
+        from peers import check
+        # The fast join works without the Rust checkout. The full
+        # gate separately regenerates and compares this exact stream.
+        wire=OUT/"combined-cases.bin"
+        with lzma.open("oracle/vectors.xz","rb") as source,wire.open("wb") as target:
+            shutil.copyfileobj(source,target)
+        check(wire,report["combined"])
+    check_pin(report)
+    report["joined_passed"]=True
     (OUT/"combined.json").write_text(json.dumps(report,indent=2)+"\n")

@@ -31,7 +31,7 @@ def check(wire, combined):
     files=[OUT/"combined.lsrk",Path("oracle/probe.lsrk"),Path("oracle/adapter/root.lsrk"),Path("oracle/peers.lsrk"),Path("oracle/projection.lsrk"),Path("oracle/boundary.lsrk")]
     source=[p.read_text() for p in files]
     private=source[-1].count("fn test_la_session_")
-    assert private>=7
+    assert private>=20
     pairs,projection_batches,projection_tests=projections()
     source.append(projection_tests)
     batches=0

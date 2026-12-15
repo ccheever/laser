@@ -22,3 +22,9 @@ record.lsrk
 wire.lsrk
 handles.lsrk
 schema.lsrk
+vendor/studio/board.lsrk
+vendor/engine/types.lsrk
+vendor/engine/wire.lsrk
+vendor/engine/arrival.lsrk
+vendor/engine/codec.lsrk
+nested.lsrk

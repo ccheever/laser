@@ -1,0 +1,11 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/render-core/src/clip.rs,329,src,untouched,0,,Pending differential
+game/render-core/src/counted.rs,263,src,untouched,0,,Pending differential
+game/render-core/src/records.rs,909,src,untouched,0,,Pending differential
+game/render-core/src/records/seams.rs,165,src,untouched,0,,Pending differential
+game/render-core/tests/counted.rs,318,test,untouched,0,,Pending differential
+game/render-core/tests/lifetimes.rs,382,test,untouched,0,,Pending differential
+game/render-core/tests/order_pose.rs,292,test,untouched,0,,Pending differential
+game/render-core/tests/scopes3.rs,614,test,untouched,0,,Pending differential
+game/render-core/tests/unit/counted_membership.rs,30,test,untouched,0,,Pending differential
+game/render-core/tests/unit/reaches.rs,235,test,untouched,0,,Pending differential

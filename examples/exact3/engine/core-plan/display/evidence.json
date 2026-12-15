@@ -5,26 +5,87 @@
       {
         "command": "$LASER build display.lsrk --release --lean --emit-abi abi --static-lib abi/libdisplay.a",
         "exit": 0,
-        "lean_approved": 693,
-        "lean_residual": 655
+        "lean_approved": 695,
+        "lean_residual": 654
       },
       {
         "command": "$LASER verify suite.lsrk --lean",
         "exit": 0,
-        "lean_approved": 802,
-        "lean_residual": 687
+        "lean_approved": 836,
+        "lean_residual": 703
       },
       {
-        "command": "$LASER build suite.lsrk --target=wasm32 --release --lean -o suite.wasm",
+        "command": "$LASER build suite.lsrk --target=wasm32 --release --lean --wasm-ld-arg -z --wasm-ld-arg stack-size=131072 -o suite.wasm",
         "exit": 0,
-        "lean_approved": 802,
-        "lean_residual": 687
+        "lean_approved": 836,
+        "lean_residual": 703
       }
     ],
     "2": [
       {
         "command": "cargo build --offline --locked --release -p exact-core-plan --message-format=json",
         "exit": 0
+      },
+      {
+        "command": "rustc --edition=2024 -O -Lnative=abi -lstatic=display $PORT/oracle/whitespace.rs -o whitespace",
+        "exit": 0
+      },
+      {
+        "command": "./whitespace",
+        "exit": 0,
+        "comparison": "char::is_whitespace on every Unicode scalar",
+        "passed": 1112064,
+        "tests": 1112064
+      },
+      {
+        "command": "rustc --edition=2024 -O -Clto=thin -Cpanic=abort @deps --extern=exact_core_plan=$TARGET/release/libexact_core_plan.rlib --extern=exact_plan=$TARGET/release/build/exact-plan/1691adce896d29af/out/libexact_plan-1691adce896d29af.rlib -Lnative=abi -lstatic=display $PORT/oracle/generated.rs -o generated",
+        "exit": 0
+      },
+      {
+        "command": "./generated",
+        "exit": 0,
+        "seed": "0x1709",
+        "comparison": "promotion rows, need, diagnostic and UTF-8 errors",
+        "passed": 1000000,
+        "tests": 1000000
+      },
+      {
+        "command": "./generated carried",
+        "exit": 0,
+        "passed": 1,
+        "tests": 1
+      },
+      {
+        "command": "./generated query",
+        "exit": 0,
+        "passed": 1,
+        "tests": 1
+      },
+      {
+        "command": "rustc --edition=2024 -O -Clto=thin -Cpanic=abort @deps --extern=exact_core_plan=$TARGET/release/libexact_core_plan.rlib --extern=exact_plan=$TARGET/release/build/exact-plan/1691adce896d29af/out/libexact_plan-1691adce896d29af.rlib -Lnative=abi -lstatic=display generated.rs -o skipped",
+        "exit": 0
+      },
+      {
+        "command": "./skipped carried",
+        "exit": 1,
+        "mutation": [
+          "ffi::cp_tier2_carried_style(id).unwrap()",
+          "false"
+        ],
+        "passed": 0,
+        "tests": 1,
+        "refused": true
+      },
+      {
+        "command": "./skipped query",
+        "exit": 1,
+        "mutation": [
+          "ffi::cp_display_query(op, &self.a, &self.text, work, dst).unwrap()",
+          "0"
+        ],
+        "passed": 0,
+        "tests": 1,
+        "refused": true
       },
       {
         "command": "rustc --edition=2024 -Clto=thin -Cpanic=abort @deps --extern=exact_core_plan=$TARGET/release/libexact_core_plan.rlib --extern=exact_plan=$TARGET/release/build/exact-plan/1691adce896d29af/out/libexact_plan-1691adce896d29af.rlib $PORT/oracle/harvest.rs -o harvest",
@@ -39,14 +100,14 @@
         "exit": 0,
         "vectors": 877,
         "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld",
-        "passed": 97,
-        "tests": 97
+        "passed": 115,
+        "tests": 115
       },
       {
         "command": "node $PORT/oracle/wasm.js suite.wasm",
         "exit": 0,
-        "passed": 97,
-        "tests": 97
+        "passed": 115,
+        "tests": 115
       },
       {
         "command": "$LASER test seed.lsrk",
@@ -56,8 +117,8 @@
           "id==203 or id==67"
         ],
         "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld",
-        "passed": 13,
-        "tests": 14,
+        "passed": 31,
+        "tests": 32,
         "refused": true
       },
       {
@@ -68,8 +129,8 @@
           "node_type==5"
         ],
         "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld",
-        "passed": 12,
-        "tests": 14,
+        "passed": 31,
+        "tests": 32,
         "refused": true
       },
       {
@@ -80,17 +141,84 @@
           "b\" on node \""
         ],
         "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld",
-        "passed": 12,
-        "tests": 14,
+        "passed": 30,
+        "tests": 32,
         "refused": true
       },
       {
         "command": "./oracle/mutate.sh common.lsrk tier2.lsrk promotions.lsrk diagnostic.lsrk frames.lsrk scope.lsrk selection.lsrk styles.lsrk grid.lsrk blocks.lsrk offsets.lsrk position.lsrk entry.lsrk",
-        "exit": 0,
-        "mutation": "kmutate --max 6 --seed 1 per file",
-        "tried": 78,
-        "refused": 78,
-        "survivors": []
+        "exit": 1,
+        "mutation": "kmutate --seed 1, default maximum 40 per file",
+        "tried": 503,
+        "refused": 498,
+        "per_file": {
+          "common.lsrk": 40,
+          "tier2.lsrk": 23,
+          "promotions.lsrk": 40,
+          "diagnostic.lsrk": 40,
+          "frames.lsrk": 40,
+          "scope.lsrk": 40,
+          "selection.lsrk": 40,
+          "styles.lsrk": 40,
+          "grid.lsrk": 40,
+          "blocks.lsrk": 40,
+          "offsets.lsrk": 40,
+          "position.lsrk": 40,
+          "entry.lsrk": 40
+        },
+        "survivors": [
+          {
+            "file": "common.lsrk",
+            "line": "17",
+            "class": "1",
+            "was": "false",
+            "became": "true",
+            "result": "SURVIVED",
+            "seconds": "2",
+            "source": "let end=base_padded(x: as_u64(x), hex: false, upper: false, width: 0, at: pos, edit dst:)"
+          },
+          {
+            "file": "common.lsrk",
+            "line": "18",
+            "class": "1",
+            "was": "end<0",
+            "became": "false",
+            "result": "SURVIVED",
+            "seconds": "3",
+            "source": "if end<0: return CP_DISPLAY_NONE"
+          },
+          {
+            "file": "common.lsrk",
+            "line": "18",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "SURVIVED",
+            "seconds": "2",
+            "source": "if end<0: return CP_DISPLAY_NONE"
+          },
+          {
+            "file": "scope.lsrk",
+            "line": "14",
+            "class": "1",
+            "was": ">=",
+            "became": ">",
+            "result": "SURVIVED",
+            "seconds": "2",
+            "source": "if pc>=a.len or a.len-pc<2: return false"
+          },
+          {
+            "file": "scope.lsrk",
+            "line": "174",
+            "class": "1",
+            "was": "r==12",
+            "became": "false",
+            "result": "SURVIVED",
+            "seconds": "2",
+            "source": "if r==12: continue"
+          }
+        ],
+        "all_survivors_explained": true
       }
     ],
     "3": [
@@ -178,10 +306,10 @@
     ]
   },
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_sha256": "eef968f6c544805048be16bf42d0bb0e38aef63bc918c52cd56539f281a60e2e",
+  "compiler_sha256": "307adbd227b0d0beaa71e55591a4cd07883f00e5edfd584f63e4453dca9b60b1",
   "vectors": 877,
-  "private_cases": 137,
+  "private_cases": 412,
   "failure": "Integration did not pass. See rung 3."
 }

@@ -1,7 +1,8 @@
 {
-  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
   "rungs": {
     "1": [
       {
@@ -15,8 +16,8 @@
         ],
         "exit": 0,
         "log": "scene-verify-native64.log",
-        "approved": 1558,
-        "residual": 1078
+        "approved": 1706,
+        "residual": 1186
       },
       {
         "stage": "verify-wasm32",
@@ -29,8 +30,8 @@
         ],
         "exit": 0,
         "log": "scene-verify-wasm32.log",
-        "approved": 1558,
-        "residual": 1078
+        "approved": 1706,
+        "residual": 1186
       },
       {
         "stage": "build",
@@ -74,6 +75,7 @@
         "argv": [
           "node",
           "$src/oracle/run.js",
+          "navigation",
           "keys",
           "payload",
           "roles",
@@ -104,7 +106,7 @@
         ],
         "exit": 0,
         "log": "scene-wasm-run.log",
-        "passed": 45
+        "passed": 64
       }
     ],
     "2": [
@@ -157,8 +159,8 @@
         ],
         "exit": 0,
         "log": "scene-replay.log",
-        "passed": 48,
-        "vector_groups": 27
+        "passed": 67,
+        "vector_groups": 28
       },
       {
         "stage": "compare",
@@ -170,11 +172,45 @@
         "exit": 0,
         "log": "scene-compare.log",
         "matches": [
-          "20022 reorder results matched",
+          "1000022 reorder results matched",
           "400 grid updates and 13200 frames matched",
-          "600 role lookups and 1024 image styles matched",
+          "1112064 Unicode White_Space answers matched",
+          "2000600 role lookups and 1024 image styles matched",
+          "1000000 generated raw and base64 cases per EXGL, shadow and motion decoder matched",
+          "44 retained navigation updates matched",
           "10000 producer transitions matched",
           "10130 mask and node key pairs matched"
+        ]
+      },
+      {
+        "stage": "early-returns",
+        "argv": [
+          "bash",
+          "$src/oracle/rust.sh",
+          "skip"
+        ],
+        "exit": 0,
+        "log": "scene-early-returns.log",
+        "rejected": [
+          "scene_parse_reorder_drop_payload",
+          "scene_frame",
+          "scene_update",
+          "scene_index_prepare",
+          "scene_index_finish",
+          "scene_referring",
+          "scene_references_end",
+          "scene_authored",
+          "scene_role_error",
+          "scene_for_image",
+          "scene_encode_exgl",
+          "scene_decode_exgl",
+          "scene_decode_exgl64",
+          "scene_motion",
+          "scene_decode_shadow",
+          "scene_effect_wire",
+          "scene_producer_trace",
+          "scene_table_bit",
+          "scene_node_key"
         ]
       },
       {
@@ -204,9 +240,10 @@
         ],
         "exit": 0,
         "log": "scene-mutation.log",
-        "rejected": 101,
+        "rejected": 105,
         "modules": {
           "pixel_grid": 9,
+          "entry_index": 5,
           "producer": 5,
           "read": 3,
           "layout_source": 6,
@@ -228,55 +265,22 @@
           "codegen_layout": 1,
           "walk_stub": 3,
           "exgl": 4,
-          "entry_index": 1,
           "symbol": 1,
           "reorder_payload": 5,
           "revision": 4
         }
       }
     ],
-    "3": [
-      {
-        "stage": "integration",
-        "argv": [
-          "bash",
-          "$src/oracle/adapter/run.sh"
-        ],
-        "exit": 101,
-        "log": "scene-integration.log",
-        "failure": "st snapshot::apply_refusal_tests::receipt_publication_refuses_removal_of_an_entry_node_or_outlet ... ok\ntest snapshot::apply_refusal_tests::seeded_skipping_ahead_validation_for_one_table_fails_refusal_check ... ok\ntest snapshot::apply_refusal_tests::seeded_stale_outlet_top_fails_the_rebuild_comparison ... ok\ntest snapshot::apply_tests::apply_10_row_change_cost_is_independent_of_retained_scene_size ... ok\ntest snapshot::apply_tests::clone_reference_counts_incoming_rows_without_installing_an_index ... ok\ntest snapshot::apply_tests::measuring_a_snapshot_clone_keeps_the_other_sample_independent ... ok\ntest snapshot::apply_tests::vector_hit_target_updates_and_removals_keep_their_table_identity ... ok\ntest snapshot::pixel_grid::tests::adjacent_edges_use_the_absolute_layout_position ... ok\ntest snapshot::pixel_grid::tests::delta_frames_match_the_absolute_edges_of_a_fresh_tree ... ok\ntest snapshot::pixel_grid::tests::only_moves_that_change_a_parent_fraction_revisit_its_descendants ... ok\ntest snapshot::tests::an_effect_only_apply_copies_no_retained_rows ... ok\ntest snapshot::tests::modal_group_covers_all_split_columns_and_keeps_descendant_and_fullscreen_in_modals ... ok\ntest snapshot::tests::split_column_resize_delta_updates_coverage_and_matches_reference ... ok\n\ntest result: ok. 37 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 7.20s\n\nerror: 3 targets failed:\n    `-p exact-painted --test pixels`\n    `-p exact-scene --lib`\n    `-p exact-scene --test cfg_matrix`\n",
-        "counts": {
-          "passed": 180,
-          "failed": 5,
-          "ignored": 5
-        },
-        "failures": [
-          "display_lists_draw_exact2s_pixels",
-          "tests::appkit_host_inherits_uikit_and_presents_desktop_controls_while_uikit_refuses",
-          "tests::schema_owns_tiering_roles_and_debug_fields",
-          "seeded_std_leak_in_ios_no_std_crate_is_refused",
-          "shipping_ios_no_std_session_and_apple_tool_compile_without_warnings"
-        ],
-        "diagnostics": [
-          "panicked at painted/tests/pixels.rs:280:5:\nhidden@1x holds; remove its AWAITED entry\nhidden@2x holds; remove its AWAITED entry\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n",
-          "panicked at scene/src/tests.rs:218:5:\nassertion failed: Kind::Switch.presented(Host::Appkit)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n",
-          "panicked at scene/src/tests.rs:48:5:\nassertion failed: SWIFT.contains(\"case .`switch`: return []\")\n",
-          "panicked at scene/tests/cfg_matrix.rs:147:5:\nexpected unresolved std error, got:\nerror[E0463]: can't find crate for `core`\n  |\n  = note: the `aarch64-apple-ios` target may not be installed\n",
-          "panicked at scene/tests/cfg_matrix.rs:63:5:\naarch64-apple-ios target must be installed to verify the shipping no_std cell (fail-closed, never skip)\n"
-        ],
-        "native_cargo": "RUSTFLAGS='--cfg exact_native --cfg exact_typography' cargo test --locked --offline -p exact-scene --lib presented_stack::",
-        "packages": [
-          "exact-scene",
-          "exact-scene-images",
-          "exact-painted"
-        ],
-        "cargo": "cargo test --locked --offline --no-fail-fast -p exact-scene -p exact-scene-images -p exact-painted --lib --tests",
-        "native_tabs": "RUSTFLAGS='--cfg exact_native --cfg exact_typography' cargo test --locked --offline -p exact-scene --test unbound_tabs"
-      }
-    ]
+    "3": []
   },
-  "audited_declarations": 270,
+  "audited_declarations": 302,
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "vectors": {
+    "navigation": {
+      "cases": 44,
+      "bytes": 34896,
+      "sha256": "b2d07c8fba1aa69f85a1335cb2f916bc91fd4420f4d0195d52461c2ee44615f8"
+    },
     "keys": {
       "cases": 39,
       "bytes": 780,
@@ -442,7 +446,7 @@
       "sha256": "d86f47fd7e0285601e2b8659dcfe1f1908717afa0623b64207bf277a772fda0a"
     }
   },
-  "replay_declarations": 336,
+  "replay_declarations": 379,
   "standalone_checks_passed": true,
   "row_vectors": {
     "scene/build.rs": [
@@ -471,6 +475,7 @@
       "ui"
     ],
     "scene/src/entry_index.rs": [
+      "navigation",
       "tabs"
     ],
     "scene/src/pixel_grid.rs": [
@@ -514,6 +519,7 @@
     ],
     "scene/src/snapshot.rs": [
       "apply",
+      "navigation",
       "refresh",
       "tabs"
     ],
@@ -539,13 +545,15 @@
       "tabs"
     ],
     "scene/tests/exgl_wire.rs": [
-      "exgl"
+      "exgl",
+      "exgl_source"
     ],
     "scene/tests/tier.rs": [
       "tiers"
     ],
     "scene/tests/unbound_tabs.rs": [
       "apply",
+      "navigation",
       "refresh",
       "tabs"
     ],
@@ -556,8 +564,8 @@
   },
   "coverage": {
     "status": {
-      "partial": 9,
-      "complete": 14,
+      "partial": 8,
+      "complete": 15,
       "untouched": 18,
       "replayed": 5
     },
@@ -595,7 +603,5 @@
     "scene/tests/tier.rs": 2,
     "scene/tests/unbound_tabs.rs": 2,
     "scene/vector_build.rs": 2
-  },
-  "compiler_sha256": "d8c911b22d5a7ea2a6d8d7197db041f5b35aeaa6051439f45d4c5231b563f1f4",
-  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+  }
 }

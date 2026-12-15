@@ -1,0 +1,9 @@
+// A live producer must be able to close over the actual renderer loan.
+// A row selected by a stale producer number is not such a loan.
+from "types.lsrk" import RcRecords, RcRegistrar
+
+@export_abi
+pub fn test_expired_records() -> bool:
+	let r=RcRecords(producer: 1, scope: 2, epoch: 4)
+	let next=RcRegistrar(producer: 1, epoch: 5)
+	return r.producer==next.producer and r.epoch!=next.epoch

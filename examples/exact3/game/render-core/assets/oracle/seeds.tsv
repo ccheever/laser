@@ -1,0 +1,26 @@
+attribute	as_u64(tag+1)*4	as_u64(tag+1)*8
+stride	bytes%stride!=0	bytes%stride==0
+range	values.len>elements-first	values.len>=elements-first
+index	high>=count	high>count
+short	high>65535	high>=65535
+aligned	end+(end&1)	end
+padding	(size+3)&	(size+1)&
+decode	as_u32(data[at+1])<<8	as_u32(data[at+1])<<7
+reach	if x>hi: hi=x	if x<hi: hi=x
+widen	dst[j*4+1]=old[j*2+1]	dst[j*4+1]=0
+narrow	dst[at]=as_u8(v&255)	dst[at]=as_u8(v&254)
+high	dst[at+2]=as_u8((v>>16)&255)	dst[at+2]=0
+sampler	if kind!=2: n=1	if kind!=1: n=1
+compare	if kind==3: compare=1	if kind==3: compare=0
+clamp	(n<<16)	(n<<15)
+mip	(m<<11)	(m<<10)
+widest	if whole: return 0xffffffff	if whole: return 1
+bound	cols)<=as_u64(bound)	cols)<as_u64(bound)
+level	w.mip>=levels	w.mip>levels
+edge	w.y+w.height!=rows	w.y+w.height==rows
+pitch	pitch<=as_u64(bound)	pitch<as_u64(bound)
+room	n>room/pitch	n<room/pitch
+progress	plan[6]=w.row+n	plan[6]=w.row
+done	plan[7]=1	plan[7]=0
+copy	dst[at+j]=src[offset+j]	dst[at+j]=0
+upload	dst[offset+j]=src[at+j]	dst[offset+j]=0

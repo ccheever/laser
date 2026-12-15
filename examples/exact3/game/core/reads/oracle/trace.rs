@@ -57,6 +57,7 @@ mod trace {
             generation: 1,
             ..owner
         };
+        super::boundary(&sim.world(), owner, target, stale);
         let world = &sim.world;
         let slot = world.store.slot::<Value>() as u64;
         let filter = world.store.slot::<Filter>() as u64;

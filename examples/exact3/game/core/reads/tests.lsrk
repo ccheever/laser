@@ -140,3 +140,59 @@ pub fn test_gc_read_tree_provider() -> bool:
 	let unknown=gc_read_tree_effect(context:, op: 6, bit: 5, links: 72, pose: 17, entity:)
 	let invalid=gc_read_tree_effect(context:, op: 0, bit: 32, links: 72, pose: 17, entity:)
 	return unknown.target==0 and invalid.target==0
+
+pub fn test_gc_read_widths() -> bool:
+	let last: u64=4294967295
+	let past: u64=4294967296
+	let all: u64=18446744073709551615
+	for op in 0..<18:
+		if op==16: continue
+		if not gc_read_fits(op:, x: last, y: last, z: last): return false
+		let narrow=op<=4 or op==7 or (op>=11 and op<=15) or op==17
+		if gc_read_fits(op:, x: past, y: 0, z: 0)==narrow: return false
+		let triple=op<=2 or op==17 or op==15
+		if gc_read_fits(op:, x: 0, y: past, z: 0)==triple: return false
+		if gc_read_fits(op:, x: 0, y: 0, z: past)==triple: return false
+	for i in 0..<11:
+		let tag=as_u64(i)
+		if not gc_read_fits(op: 16, x: tag, y: last, z: last): return false
+		if gc_read_fits(op: 16, x: tag, y: all, z: 0)==(i==4 or i==6): return false
+		if gc_read_fits(op: 16, x: tag, y: 0, z: past)==(i==0): return false
+		if gc_read_has_column(i)!=(i<2): return false
+	if gc_read_fits(op: 16, x: 11, y: 0, z: 0) or gc_read_fits(op: 18, x: 0, y: 0, z: 0): return false
+	if gc_read_column(tag: 0, a: all)!=all: return false
+	let wide=gc_read_observe(recording: true, active: true, owned: true, owner: 0, generation: 0, faults: 0, op: 0, x: past, y: 0, z: 0, step: 0)
+	let invalid=gc_read_observe(recording: false, active: false, owned: false, owner: 0, generation: 0, faults: 0, op: 15, x: 0, y: 0, z: 0, step: 4)
+	return wide.target==GC_READ_FULL and invalid.target==GC_READ_FULL
+
+pub fn test_gc_read_precedence() -> bool:
+	var r=gc_read_begin(recording: false, wake: true, faults: 0)
+	let owner=GcEntity(index: 1, generation: 0)
+	if gc_read_enter(edit recorder: r, owned: true, owner:): return false
+	var spill: FixedArray[u64, 1]=fixed_new()
+	var bank: FixedArray[u64, 3]=fixed_new()
+	var ext: FixedArray[u64, 3]=fixed_new()
+	let end=gc_read_acquire(edit recorder: r, edit spill: spill.as_mut_slice(), edit active: bank.as_mut_slice(), edit outside: ext.as_mut_slice(), op: 15, x: 1, y: 2, z: 3, cursor: 4)
+	if gc_read_test_status(end)!=0 or end.completed!=4 or end.remaining!=0 or not r.wake: return false
+	if gc_read_leave(edit recorder: r, panicking: true): return false
+	let bad=gc_read_acquire(edit recorder: r, edit spill: spill.as_mut_slice(), edit active: bank.as_mut_slice(), edit outside: ext.as_mut_slice(), op: 15, x: 1, y: 2, z: 4294967296, cursor: 2)
+	if gc_read_test_status(bad)!=1 or bad.completed!=0 or bad.remaining!=4: return false
+	let cancelled=gc_read_acquire(edit recorder: r, edit spill: spill.as_mut_slice(), edit active: bank.as_mut_slice(), edit outside: ext.as_mut_slice(), op: 15, x: 1, y: 2, z: 3, cursor: 1)
+	if gc_read_test_status(cancelled)!=3 or cancelled.completed!=1 or cancelled.remaining!=3: return false
+	var s=gc_read_clear()
+	let refused=GcReadEffect(target: GC_READ_FULL, tag: 1, a: 1, b: 0)
+	if gc_read_apply(edit bank: s, edit spill: spill.as_mut_slice(), edit entries: bank.as_mut_slice(), effect: refused, earliest: false): return false
+	return bank[0]==0 and ext[0]==0 and s.count==0
+
+pub fn test_gc_read_required() -> bool:
+	if gc_read_required(present: true, alive: true)!=0: return false
+	if gc_read_required(present: true, alive: false)!=0: return false
+	if gc_read_required(present: false, alive: true)!=1: return false
+	return gc_read_required(present: false, alive: false)==2
+
+fn gc_read_test_debug_name(tag: u32, expected: Slice[u8]) -> bool:
+	var dst: FixedArray[u8, 16]=fixed_new()
+	if gc_read_dependency_name(tag:, edit dst: dst.as_mut_slice().take_mut(expected.len-1))!=0: return false
+	if dst[0]!=0: return false
+	if gc_read_dependency_name(tag:, edit dst: dst.as_mut_slice().take_mut(expected.len))!=expected.len: return false
+	return dst.as_slice().eq_at(0, expected)
