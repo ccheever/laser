@@ -143,13 +143,17 @@ def make_suite(rows):
     suite+="\n@export_abi\npub fn pc_replay() -> u32:\n\tfacets no_gc, fuel\n"
     for i in range(len(rows)):suite+=f"\tif not test_pc_{i}(): return {i+1}\n"
     return suite+"\treturn 0\n"
+from record import completed,record
 def test(code,rows,negative=False):
     program=code+"\n"+make_suite(rows)
     if negative: program=reachable(program,["test_pc_"+str(i)+"()" for i in range(len(rows))])
     (s/"suite.lsrk").write_text(program)
     r=run(laser,"test","suite.lsrk","--target=native64","--json",negative=negative)
-    try:return json.loads(r)
+    try:result=json.loads(r)
     except ValueError:print(r[:800]);raise
+    assert e['commands'][-1]['exit']==int(negative)
+    completed(result,'suite.lsrk',len(rows),negative)
+    return result
 r=test(body,vectors)
 assert r["passed"]==len(vectors),r
 e["three_arm_passed"]=r["passed"]
@@ -187,7 +191,6 @@ subprocess.run(["python3",here/"oracle/observed.py"],check=True)
 from combined import runtime
 runtime(e)
 subprocess.run(["python3",here/"oracle/audit.py"],check=True)
-from record import record
 record(e)
 assert e["laser"]==compiler_pin()
 Path("evidence.json").write_text(json.dumps(e,indent=2)+"\n")
