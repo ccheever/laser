@@ -125,3 +125,10 @@ elements. The crate already uses local variables or writable slices.
 The existing source join preserves the original vendored files, their
 private helper names and the single ABI used by the adapter.
 The Wasm replay now uses a single linker argument for the 2 MiB stack.
+
+The full run on 2f0700f0 passed 329 replays on the three native arms
+and Wasm, a separate native guard case, 66 explicit mutation checks,
+14 integrated defect and model traces, 32 crate cases, 8 memory fixture
+cases and 1,007 enabled file-host tests. Nine additional paired samples
+are in oracle/paired-2f0700f0.csv. The generation medians were 22.735 ms
+Rust and 15.395 ms K. The allocation counts matched the first samples.
