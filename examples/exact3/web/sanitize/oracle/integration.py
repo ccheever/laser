@@ -69,12 +69,13 @@ def integrate(stage, clean):
         seen = Counter()
         requests = set()
         all_rows = set(Path('oracle/inputs.tsv').read_text().splitlines())
-        group = sum(cases(),[])
-        for row in trace.read_text().splitlines():
-            case,request = row.split('\t',1)
-            seen[case] += 1
-            if case in group:
-                requests.add(request)
+        group = set(sum(cases(),[]))
+        with trace.open() as stream:
+            for row in stream:
+                case,request = row.rstrip('\n').split('\t',1)
+                seen[case] += 1
+                if case in group:
+                    requests.add(request)
         result.update(calls=sum(seen.values()),tests_with_calls=len(seen))
         print(pkg,result,flush=True)
         if pkg=='exact-static-web':
@@ -89,6 +90,8 @@ def integrate(stage, clean):
             result['distinct_inputs'] = len(requests)
             diff = requests-all_rows
             result['unexpected_inputs'] = len(diff)
+            result['assigned_calls'] = sum(seen[name] for name in group)
+            result['assigned_with_calls'] = sum(seen[name]>0 for name in group)
             (w/'unexpected.tsv').write_text(''.join(row+'\n' for row in sorted(diff)))
     stage['complete'] = all(stage[p]['exit']==0 and stage[p]['calls']>0 and stage[p].get('passed')
                             for p in ['exact-static-web','exact-session-web']) and not stage['exact-static-web']['unexpected_inputs']
