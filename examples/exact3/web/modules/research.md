@@ -146,3 +146,21 @@ are limited to production bodies and traced results, and the legacy
 source assertions provide no assurance about K. See REPORT.md for
 the two runs and external blockers. No sub-RFC was opened because this
 study makes no proposal to change K.
+
+## URL comparison beyond the passing cases
+
+[observed] The separately linked origin comparison in oracle/origins.tsv
+used the original url_origin function and the verified K library. Rust
+normalized the Unicode names, percent-encoded UTF-8 and ideographic full
+stop. K rejected those four. Rust rejected the empty and invalid encoded
+labels that K accepted. Both agreed on a canonical encoded name and an
+empty interior label. Keep preview.rs at rung 1. Treat the two overbroad
+admissions as correctness defects. The accepted ASCII syntax by itself
+is insufficient to validate an encoded internationalized name.
+
+[inferred] The dependency is the Unicode mapping and validity data as
+well as the encoding algorithm. Adding a blacklist for the observed
+spellings would fail to provide the original guarantee. There is no
+IDNA implementation in the shared base snapshot. Keep the pinned url
+parser in the shipping path. No language change is needed to express
+this work.

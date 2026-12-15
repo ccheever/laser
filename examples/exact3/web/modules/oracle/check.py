@@ -51,7 +51,20 @@ def replay():
             yield '\tif '+call.replace(f'take_mut({count})', f'take_mut({count-1})').replace('as_mut_slice())',f'as_mut_slice().take_mut({count-1}))')+'!= -1: return false'
         yield f'\tif {call}!={count}: return false\n\treturn buf.as_slice().eq_at(0,{lit(data)})\n'
 
+def origin_comparison():
+    cmd=['python3','-B','oracle/origins.py']
+    result=subprocess.run(cmd)
+    if result.returncode not in (0,1): result.check_returncode()
+    path=P('oracle/origins.tsv')
+    rows=[line.split('\t') for line in path.read_text().splitlines()[1:]]
+    different=sum(rust!=k for _,rust,k in rows)
+    assert len(rows)==8 and bool(result.returncode)==bool(different)
+    return dict(command=' '.join(cmd),exit=result.returncode,cases=len(rows),
+                different=different,output=str(path))
+
 def main():
+    if mode not in ('check','isolated','bench','test','k','evidence','harvest'):
+        raise SystemExit(f'unknown check mode {mode}')
     for p in P('vendor/base').glob('*/*.lsrk'):
         latest=P('../../base/snapshot')/p.parent.name
         assert p.read_bytes()==(latest/p.name).read_bytes()
@@ -113,10 +126,12 @@ def main():
         stats['rung2']['kmutate']=summarize(tmp)
         record()
         if mode=='isolated': return
+        stats['origins']=origin_comparison()
+        record()
         from integration import integrate
         stats['rung3']=integrate(tmp,True)
         record()
-        if any(t['exit'] for t in stats['rung3']['targets'].values()): sys.exit(1)
+        if stats['origins']['exit'] or any(t['exit'] for t in stats['rung3']['targets'].values()): sys.exit(1)
     elif mode in ('harvest','evidence'):
         stats['rung2']['kmutate']=summarize(tmp)
         record()

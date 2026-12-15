@@ -82,6 +82,10 @@ another stage in that publication. See coverage.csv for each boundary.
   files, grant subset, export decisions, pin, call text and script bytes.
 - The preview code accepts ASCII URL hosts and normalized numeric IPv4.
   IDNA and source diagnostic ranges are outside this implementation.
+  The reader admits malformed A-labels such as `xn--a.example`.
+  Keep Rust admission in place. Run `python3 -B oracle/origins.py`
+  after the isolated check to see all eight comparison rows. It exits
+  nonzero for the six mismatches. The default check includes this probe.
 - K projects inbound messages from immutable name, type and bridge tables.
   The adapter serializes the already admitted topic map for the ABI.
   The accepted domain is compact serde JSON from the pinned bridge owner.
@@ -119,7 +123,7 @@ sanitize. The pinned Rust checkout is only needed for oracle work.
 | ./check.sh bench | Run the optimized enabled pagehide wiring workload and write raw pairs to baseline.csv. |
 
 Keep the oracle and adapter outside the production join. Scaffolding
-consists of 981 handwritten Rust lines in oracle/adapter and 1,437 lines
+consists of 981 handwritten Rust lines in oracle/adapter and 1,502 lines
 across check.sh, the Python drivers, Rust harnesses, Wasm runner and
 private K checks. Generated Rust bindings, replay source, logs and vector
 data are excluded. The 1,984 top-level K lines include the script bytes.

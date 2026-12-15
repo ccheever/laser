@@ -1,0 +1,9 @@
+source	rust	k
+https://bücher.example	Some("https://xn--bcher-kva.example")	None
+https://b%C3%BCcher.example	Some("https://xn--bcher-kva.example")	None
+https://東京.example	Some("https://xn--1lqs71d.example")	None
+https://a。example	Some("https://a.example")	None
+https://xn--bcher-kva.example	Some("https://xn--bcher-kva.example")	Some("https://xn--bcher-kva.example")
+https://xn--	None	Some("https://xn--")
+https://xn--a.example	None	Some("https://xn--a.example")
+https://a..example	None	None
