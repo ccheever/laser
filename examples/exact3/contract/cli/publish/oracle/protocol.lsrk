@@ -474,3 +474,20 @@ pub fn test_cli_publish_bad_tag_and_extents() -> bool:
 	// A scalar is refused before the decoder asks for an artifact row.
 	if cli_publish_decode(s: b"[null]",edit rows: rows.as_mut_slice().take_mut(0),edit dst: dst.as_mut_slice(),edit scratch: tmp.as_mut_slice())!=-2: return false
 	return cli_publish_decode(s: b"[{}]",edit rows: rows.as_mut_slice().take_mut(0),edit dst: dst.as_mut_slice(),edit scratch: tmp.as_mut_slice())==-1
+
+pub fn test_cli_publish_empty_catalog_and_door_tags() -> bool:
+	var tmp: FixedArray[u8, 64]=fixed_new()
+	var dst: FixedArray[u8, 256]=fixed_new()
+	var tape: FixedArray[u32, 64]=fixed_new()
+	let n=cli_reach_substitute(kind: 3,doc: b"{}",value: b"[]",edit tmp: tmp.as_mut_slice(),edit tape: tape.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if n!=14 or not dst.as_slice().eq_at(0,b"{\"catalog\":[]}"): return false
+	if cli_reach_doors(doc: b"[]",edit tags: tape.as_mut_slice())!=0: return false
+	if cli_reach_doors(doc: b"[\"apple\",\"web\",\"android\"]",edit tags: tape.as_mut_slice().take_mut(3))!=3: return false
+	if tape[0]!=1 or tape[1]!=3 or tape[2]!=2: return false
+	if cli_reach_doors(doc: b"[\"web\"]",edit tags: tape.as_mut_slice().take_mut(0))!=0xffffffff: return false
+	if cli_reach_doors(doc: b"[\"bogus\"]",edit tags: tape.as_mut_slice())!=0xffffffff: return false
+	tape[0]=0
+	let m=cli_reach_error(code: -13,name: b"t",sig: b"\"array\"",face: b"\"p\"",info: tape.as_slice(),edit dst: dst.as_mut_slice())
+	if m==0xffffffff or not dst.as_slice().eq_at(0,b"intents-face-type: tool `t` returns array"): return false
+	let k=cli_reach_error(code: -12,name: b"t",sig: b"\"array\"",face: b"\"p\"",info: tape.as_slice(),edit dst: dst.as_mut_slice())
+	return k!=0xffffffff and dst.as_slice().eq_at(0,b"intents-face-type: tool `t`'s face names parameter `p`")
