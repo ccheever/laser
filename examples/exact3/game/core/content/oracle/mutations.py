@@ -88,3 +88,10 @@ faults.extend([
     (['gc_content_check_bytes','gc_content_limit_case'],'size>GC_CONTENT_LIMIT-used','size>=GC_CONTENT_LIMIT-used',401),
     (['gc_content_install','gc_content_add_seeded'],'r.code=499','r.code=0',402),
 ])
+writer='gc_authoring_description_unchecked'
+faults.extend([
+    (['gc_authoring_description_export'],'digest>>(i*8)','digest>>0',403),
+    (['gc_content_node',writer],'gc_content_float(node[4])','gc_content_float(node[3])',403),
+    (['gc_authoring_description_declare',writer],'assets[j+6]','assets[j+2]',404),
+    ([writer],'span: tools[j+2], raw: false, name: true','span: tools[j+2], raw: false, name: false',404),
+])

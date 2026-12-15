@@ -5,18 +5,18 @@
   "rung1": {
     "command": "laser verify --lean and laser build --lean --release",
     "native64": {
-      "approved": 520,
-      "residual": 406
+      "approved": 637,
+      "residual": 454
     },
     "wasm32": {
-      "approved": 520,
-      "residual": 406
+      "approved": 637,
+      "residual": 454
     }
   },
   "rung2": {
     "command": "cargo build --offline --locked -p exact-game-core, rustc oracle/reference.rs, laser test cases.lsrk and mutant.lsrk",
-    "passed": 403,
+    "passed": 405,
     "wasm_calls": 105,
-    "mutations": 48
+    "mutations": 52
   }
 }

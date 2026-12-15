@@ -21,6 +21,8 @@ library, private=(group/"oracle/lifecycle.lsrk").read_text().split("pub fn test_
 helper+=library
 tests+=lifecycle.replay(vectors.splitlines())
 tests.append("pub fn test_gc_content_private_retry"+private)
+import descriptions
+tests+=descriptions.replay(vectors.splitlines(),literal)
 code = src + helper + ''.join(tests)
 def run(name, code):
     Path(name+'.lsrk').write_text(code)

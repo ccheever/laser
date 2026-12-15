@@ -14,6 +14,7 @@ pub fn harvest() {
     let b=Finalized::bake().unwrap().description();
     let base=authoring::describe::<Undeclared,()>().unwrap();
     let finalized=authoring::describe::<AssetGame,Finalized>().unwrap();
+    super::describe(&finalized);
     println!("asset {b} {} {} {}",finalized.digest(),base.digest(),super::hex(&finalized.export()));
     let mut sim=Sim::new::<Undeclared>((),1,Identity::default()).unwrap();
     let mut rows=LookRows::default();

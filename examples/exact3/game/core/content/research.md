@@ -64,3 +64,14 @@ integration still calls arbitrary registered maker and resolver functions
 and retains the Rust world, session capture, fault hooks and Rc roots.
 The 256 MiB threshold case uses directory lengths in Pilot. The original
 Rust integration tests exercise the actual payloads.
+
+## Description writer
+
+[Observed] 405 cases and 52 mutations. The K writer produces the complete
+tool export from separate word arrays and a text pool, including both
+name modes. It matched the Rust asset game's 2857 bytes and the synthetic
+command graph. Names are spans, including a separate array for vectors of
+names and facts. It keeps enum tags in declaration order and normalizes
+NaNs while retaining negative zero. A zero return discards the entire
+scratch buffer. The development adapter has to project the generic Rust
+description into words. This is extra copying outside the benchmark.

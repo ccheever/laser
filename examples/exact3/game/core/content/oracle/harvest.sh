@@ -1,7 +1,7 @@
 # The test modules stay at the pin. Append accessors only to scratch copies.
 cp "$GROUP/oracle/"{reference,parts}.rs "$TMPDIR/"
 mkdir -p "$TMPDIR/adapter"
-cp "$GROUP/oracle/adapter/pack.rs" "$TMPDIR/adapter/"
+cp "$GROUP/oracle/adapter/"{pack,description}.rs "$TMPDIR/adapter/"
 for name in look_rows look_bake content_initialisers content; do
     cat "core/tests/$name.rs" "$GROUP/oracle/$name.rs" > "$TMPDIR/$name.rs"
 done
