@@ -17,6 +17,7 @@ def run(args,name,allowed=(0,),env=None):
     (S/(name+".log")).write_text(p.stdout+"\n"+p.stderr)
     cmd=" ".join(map(str,args)).replace(str(S),"$S").replace(laser,"$LASER")
     cmd=cmd.replace(str(rust),"$RUST_TREE").replace(os.environ["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR")
+    if env: cmd=" ".join(k+"="+v.replace(str(S),"$S") for k,v in env.items())+" "+cmd
     commands.append(dict(command=cmd,exit=p.returncode))
     if p.returncode not in allowed:
         print((p.stdout+"\n"+p.stderr)[-2200:],file=sys.stderr)
@@ -24,7 +25,9 @@ def run(args,name,allowed=(0,),env=None):
     return p.stdout
 
 def build():
-    src=Path(group+".lsrk").read_text()
+    prefix=Path("../vendor/device/types.lsrk").read_text()+"\n" if group=="admission" else ""
+    (S/"prefix").write_text(prefix)
+    src=prefix+Path(group+".lsrk").read_text()
     (S/"unit.lsrk").write_text(src)
     out=run([laser,"build",S/"unit.lsrk","--release","--lean","--emit-abi",S/"abi","--static-lib",S/"libunit.a"],"lean")
     yes,total=map(int,re.search(r"(\d+)/(\d+) CheckIr sites approved by Lean",out).groups())
@@ -98,7 +101,7 @@ def replay(entries):
     return dict(vectors=len(rows),tests=result["passed"],arms=result["arms"])
 
 def mutate():
-    command=('if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; cat '+group+'.lsrk "$S/tests" > mutated.lsrk && "$LASER" test mutated.lsrk --json')
+    command=('if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; cat "$S/prefix" '+group+'.lsrk "$S/tests" > mutated.lsrk && "$LASER" test mutated.lsrk --json')
     table=S/"mutations.tsv"
     run(["kmutate",group+".lsrk","--root",".","--jobs","2","--timeout","60","--run",command,"--out",table],"mutations",(0,1))
     with table.open() as f: rows=list(csv.DictReader(f,delimiter="\t"))

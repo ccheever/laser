@@ -47,6 +47,8 @@ def providers(group):
         at = table.index("pub fn gd_has(")
         yield "base/006/radix",Path("vendor/base/006/radix.lsrk").read_text()
         yield "device/gd_has",table[at:table.index("\n\n",at)]
+    if group=="admission":
+        yield "device/types",Path("vendor/device/types.lsrk").read_text()
     if group=="workers":
         names = Path("vendor/manifest/bytes.lsrk").read_text().splitlines()
         yield "manifest/space",next(line for line in names if line.startswith("const GM_SPACE:"))
