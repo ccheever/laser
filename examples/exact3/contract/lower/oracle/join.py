@@ -12,7 +12,7 @@ def joined(path):
     # Shared arena loans stay inside the module. In the flattened build
     # a public K helper would otherwise become a Wasm host entry.
     if path.parent == src/'shared':
-        return body.replace('pub fn cl_occ_', 'fn cl_occ_')
+        return body.replace('pub fn cl_', 'fn cl_')
     return body
 
 

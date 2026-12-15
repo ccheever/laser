@@ -903,3 +903,68 @@ or publishing a binding. In `shorthands.rs` (1,190) and `states.rs`
 arms with the same span. In `type_tokens.rs` (322), use a visit for
 each replacement family and link it to the original token. Retain the
 source and builder generations until the last binding is published.
+
+## Typed expression service on 335a4d45
+
+Stage `shared/typed.lsrk` beside `shared/occurrences.lsrk` and the
+production expressions join as in `oracle/shared.py`. Import
+`ClTypedBody, cl_typed_emit, cl_typed_find, cl_typed_commit` from
+`typed.lsrk` and the occurrence API from `occurrences.lsrk`. Keep
+`Arena[ClTypedBody]` and `Arena[u8]` on the job. See [the exact calls
+for a typed load and a fragment](shared/typed_test.lsrk). A checked
+type is required before publication. On an absent result discard the
+private attempt. Never retry by substituting a Rust answer.
+
+### expressions
+
+For `expr.rs` (1,352), project the checked row at `visit.node` in the
+same postorder as `cl_expr_code`. At the closed body call in
+`oracle/adapter/literals.rs`, replace `pending[0]` as a raw root
+with `cl_occ_add(node: pending[0], parent: CL_NONE, ...)`. Pass the
+resulting occurrence, lexical scope and checked type to
+`cl_typed_emit(fragment: false, ...)`. On success find the body,
+lend its byte range to `expressions_body` and use the admitted ID in
+`cl_typed_commit`. Unwrap the pair only after commit. For an existing
+assembler, `fragment: true` emits one operation, with its operands
+already on the stack. Preserve the group's branch and patch helpers.
+The generic checked visitor and nested inference producer remain open.
+
+### collections
+
+For `collection.rs` (912) line 347 and `origin.rs` (781) line 442,
+replace `self.typed_code` with the body path above, using the active
+host's scope and locals. Feed its checked type into the margin or
+subject decision. For `origin.rs` lines 601 and 680 retain the live
+assembler and append each emitted fragment in field order before the
+carrier comparison. Do not intern an instruction fragment.
+
+### styles
+
+For `atoms.rs` (265) lines 238 and 252, `decorations.rs` (161) lines
+106 and 134, `shorthands.rs` (1,190) lines 607 and 630, and
+`type_tokens.rs` (322) lines 111 and 145, answer each binding request
+with a committed whole body. For literal strings, put the active
+builder's string ID in the payload of tag 1. Keep generated and
+authored occurrences separate. For `states.rs` (807) line 605, append
+instruction fragments to the active expression and preserve the
+source occurrence for its type check. The checked type producer and
+builder requests in NEEDS are still required.
+
+### Adoption results
+
+The joined 290-file library passed 534 stock tests including the
+five separately selected cases. All 25 probes also passed. Lower
+reached fold_next, fold, fold_find, fold_grow, fold_link, fold_reuse
+and keyframe_tokens. The limit probe also reached fold_diagnostic.
+The 291-file join with typed emission approved 16,024 of 25,514
+sites on both targets and passed the Wasm callback probe. All 94
+private keyframe comparisons passed again with that library and all
+14 skip and replacement seeds failed as expected.
+
+The styles ledger now marks `keyframes.rs` complete at rung 3.
+Only current partials contribute to `lines waiting`. Adoption means
+at least one row uses the published service through the joined check.
+Fourteen rows with 10,532 group lines still need occurrence integration.
+The typed emission service is published for eight rows with 5,790
+group lines. That total overlaps the occurrence count. The broader
+all-group check remains a separate gate.

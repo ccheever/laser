@@ -1300,3 +1300,42 @@ budget check, taking 12.718733 ms. Running the two stock binaries with
 those tests selected individually passed growth but took 12.243499 ms
 on the breaking write. The original failures remain in params_cli_b6a
 in [evidence](evidence.json).
+
+## Checked shared services on 335a4d45
+
+The 143 frozen projections remain unchanged. The additional exported
+records and lifetimes are in [EXPORTS.md](EXPORTS.md). A direct import
+test borrows each arena across sibling calls. Flattening the functions
+verbatim made their loans public Wasm host entries and the compiler
+refused cl_occ_add. The join now keeps the shared helpers internal
+while the sibling checks compile their unmodified public definitions.
+
+The first cross-file occurrence replay passed four three-arm and four
+Wasm cases (14 of 28 Wasm sites approved). Keyframe scheduling uses
+the store in the joined lowering path. The 290-file library approved
+15,877 of 25,475 sites for both targets and the joined Wasm check
+requested a name, accepted the returned function body and folded the
+call to the expected bytes. The new typed-body replay imports the
+expressions group's actual assembler and uses named operations for
+whole bodies and single instructions. Four three-arm and four Wasm
+tests passed with 2,041 of 3,017 Wasm sites approved. A test with a
+short scratch buffer observed no published body or bytes.
+
+The initial kmutate sweeps of the shared files exposed under-tested
+preconditions and arena error returns. New probes call those entries
+with reserved handles and check Wasm status 4. In isolated copies
+[service_faults.py](oracle/service_faults.py) also substitutes the
+reported arena length or a failed push at a precise point. The tests
+inspect the production return value and the remaining stored rows
+and bytes. They do not allocate four billion entries or claim to
+exhaust native memory. These tests run inside the combined check.
+
+| Source | Tried | Refused by parity tests | Additional refusals from fault probes | Equivalent |
+|---|---:|---:|---:|---:|
+| shared/occurrences.lsrk | 134 | 120 | 12 | 2 |
+| shared/typed.lsrk | 40 | 33 | 4 | 3 |
+
+The probes replayed each surviving change to a precondition or
+capacity branch individually. The other typed survivor removes a
+second copy of an index bound already enforced by the caller.
+[The equivalence ledger](mutation-survivors.tsv) records those cases.

@@ -1,0 +1,41 @@
+from "typed.lsrk" import ClTypedBody, cl_typed_emit, cl_typed_find, cl_typed_commit
+from "occurrences.lsrk" import ClOccurrence, cl_occ_add
+
+@export_abi
+pub fn cl_typed_guard(op, value: u32) -> bool:
+  facets fuel
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  var bodies: Arena[ClTypedBody]=arena_new(0)
+  var bytes: Arena[u8]=arena_new(0)
+  if op==0: return cl_typed_find(bodies:, generation: 0, scope: value, id: 0, body: 0)==4294967295
+  if op==1: return not cl_typed_commit(edit bodies:, generation: 0, scope: value, id: 0, body: 0, code_id: 0)
+  if op==2: return not cl_typed_commit(edit bodies:, generation: 0, scope: 0, id: 0, body: 0, code_id: value)
+  var scratch: FixedArray[u8,16]=fixed_new()
+  var rows: FixedArray[u32,5]=fixed_new()
+  rows[0]=3
+  let id=cl_occ_add(edit rows: visits, generation: 1, node: 0, parent: 4294967295, scope: 0)
+  var scope: u32=0
+  var kind: u32=0
+  var locals: u32=0
+  if op==3: scope=value
+  if op==4: kind=value
+  if op==5: locals=value
+  return cl_typed_emit(visits:, generation: 1, scope:, id:, type_id: kind, locals:, fragment: false, rows: rows.as_slice(), edges: rows.as_slice().take(0), edit scratch: scratch.as_mut_slice(), edit bodies:, edit bytes:)==0
+
+@export_abi
+pub fn cl_typed_capacity() -> bool:
+  facets fuel
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  var bodies: Arena[ClTypedBody]=arena_new(0)
+  var bytes: Arena[u8]=arena_new(0)
+  var scratch: FixedArray[u8,16]=fixed_new()
+  var rows: FixedArray[u32,5]=fixed_new()
+  rows[0]=3
+  let id=cl_occ_add(edit rows: visits, generation: 1, node: 0, parent: 4294967295, scope: 0)
+  for kind in 40..<43:
+    let got=cl_typed_emit(visits:, generation: 1, scope: 0, id:, type_id: kind, locals: 0, fragment: false, rows: rows.as_slice(), edges: rows.as_slice().take(0), edit scratch: scratch.as_mut_slice(), edit bodies:, edit bytes:)
+    if kind==40:
+      if got!=0: return false
+    else if got!=4294967295: return false
+    if bytes.len!=3 or bodies.len!=1 or bytes.at(2)!=40: return false
+  return bodies.at(0).type_id==40

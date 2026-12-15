@@ -29,3 +29,36 @@ Node, scope, reference kind and reference target must be present. The
 arena and chain have a single writer. Pass the same memo to nested
 visits. Do not retain an arena loan across a host request. The
 [sibling tests](shared/occurrences_test.lsrk) show the direct imports.
+
+## Checked expression bodies
+
+Vendor [shared/typed.lsrk](shared/typed.lsrk) with `occurrences.lsrk`,
+`types.lsrk` and the expressions group's production join. The helper
+`stage_expressions` in [oracle/shared.py](oracle/shared.py) stages this
+join as `expressions.lsrk`. It uses the group's manifests and the
+original Plan assembler. See [the consumer](shared/typed_test.lsrk).
+
+`ClTypedBody` holds `generation: u64`, then `scope, occurrence, type_id,
+start, length, fragment, code_id: u32` in that order. The job owns the
+body arena and the parallel byte arena. Use one pair per generation.
+Only expose verified results to the builder.
+
+* `cl_typed_emit` takes the visit arena, generation, scope, occurrence,
+  checked type ID, first free local, fragment flag, five-word postorder
+  rows and child edges. The visit's node is the row index in this
+  projection. Pass mutable scratch, body arena and byte arena. A name
+  must match the resolved reference and type. Scope and type must be
+  present and locals must fit u16. False selects an entire body with
+  Return. True emits one instruction after any operands have been
+  emitted by the caller. A successful result indexes the body arena.
+  Failure returns the absent handle and publishes no range.
+* `cl_typed_find` checks generation, scope, occurrence and body ID.
+  Use the returned handle only on a hit. The range identifies exactly
+  the new bytes even when another occurrence already emitted code.
+* `cl_typed_commit` takes the same keys, mutable bodies and the
+  admitted builder code ID. It refuses a fragment, a missing body,
+  a stale key or a second commit. The ID must be present.
+
+This service accepts resolved operations supported by `cl_expr_code`
+or `cl_expr_fragment`. It depends on the checked producer for type,
+string and reference IDs and on the live builder for admission.

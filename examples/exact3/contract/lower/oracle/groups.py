@@ -72,7 +72,7 @@ def assemble():
     paths=list(dict.fromkeys(paths))
     shared={p.relative_to(src/'vendor'):p for p in paths}
     paths.append(src/'types.lsrk')
-    paths.append(src/'shared/occurrences.lsrk')
+    paths.extend(sorted(p for p in (src/'shared').glob('*.lsrk') if not p.stem.endswith('_test')))
     for group,files in group_paths.items():
         for path in files:
             root=src/group/'vendor'

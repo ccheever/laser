@@ -2,9 +2,21 @@
 import hashlib
 import re
 import shutil
+from join import import_records, joined, library
+
+
+def stage_expressions(src, work):
+    """Use exactly the expressions group's recipe for the imported assembler."""
+    group=src/'expressions'
+    prefix=library(extra=(group/'base.txt').read_text().splitlines())+'\n'
+    parts=(group/'sources.txt').read_text().splitlines()
+    body='\n'.join(joined(group/p).expandtabs(2) for p in parts)
+    shutil.copyfile(src/'types.lsrk',work/'types.lsrk')
+    (work/'expressions.lsrk').write_text(import_records(prefix+body))
 
 
 def shared_checks(run, src, work, laser):
+    stage_expressions(src,work)
     folder=src/'shared'
     for path in folder.glob('*.lsrk'):
         shutil.copyfile(path,work/path.name)
@@ -23,7 +35,9 @@ def shared_checks(run, src, work, laser):
         approved,total=map(int,re.search(r'LEAN (\d+)/(\d+)',build).groups())
         output=run('node',src/'styles/oracle/wasm.js',str(len(names)),log=name+'_wasm').stdout
         print(name,output.strip(),flush=True)
-        results[name]=dict(tests=names,wasm_approved=approved,wasm_residual=total-approved,
+        faults=run('python3','-B',src/'oracle/service_faults.py',name,log=name+'_faults').stdout.splitlines()[-1]
+        print(faults,flush=True)
+        results[name]=dict(tests=names,faults=faults,wasm_approved=approved,wasm_residual=total-approved,
                            sha256=hashlib.sha256((work/(name+'.lsrk')).read_bytes()).hexdigest(),
                            tests_sha256=hashlib.sha256(text.encode()).hexdigest())
     assert results
