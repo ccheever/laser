@@ -196,41 +196,90 @@ seed over all twelve top-level implementation files. It sampled 40 edits
 per file except schema.lsrk, which offered two. Each run checked an
 unchanged copy first. The per-edit runner joins the copy, builds a native
 archive and invokes the generated ABI. It checks the frozen Rust outputs,
-all 94 numeric cases and 33 malformed or display cases, the K tests and
+all 94 numeric cases, 33 malformed or display cases, 67 additional
+Rust refusal and precedence cases, the K tests and
 the sequence of 1,805 packets. The latter is a regression trace from a
 previous K run, including intermediate host requests. Only the Rust
 outputs and reference state supply independent differential evidence.
 The full gate checks the live trace again.
 
-Of 442 edits, 374 were refused on the first pass. The 68 accepted edits
-led to tests for exact report fits, holes and Unicode truncation, probe
-and registration errors, unknown operation tags, initialization and
-history bounds, budget quantities and query packing. One draft expected
-an unchanged operation to omit the configured handoff URL. The original
-reply included it, and the test now uses that URL. A short state test
-needed its own 11-word array since take returned an immutable slice.
-The initial replay script changed the 32 in u32 as well as the numeric
+The earlier sweep at 44515fd31 exposed missing tests for exact report
+fits, holes, Unicode truncation, registration errors, history bounds,
+budget quantities and query packing. One draft expected an unchanged
+operation to omit its configured handoff URL. The original reply
+included it. The test now uses that URL. A short state test needed
+its own 11-word array since take returned an immutable slice. The
+initial replay script changed the 32 in u32 as well as the numeric
 literal. It now skips type suffixes and checks ambiguous operator
 positions separately.
 
-The tools rerun refused all 40 edits. Across the sample, 60 previously
-accepted edits were refused after the test additions. Eight are
-[equivalent](mutation-survivors.tsv) under this pin's invariants. Two
-depend on both history capacities being 128 and must be revisited if
-they diverge. A kmutate refusal can include a build failure or trap.
-The separate 36 seeded negative checks require explicit test failures.
-Neither sample establishes exhaustive mutation coverage.
+The fresh sample includes a new draw for session.lsrk after the overflow
+fix. Of 442 edits, 421 were refused immediately. Of the remaining 21,
+13 were refused after adding tests. These exercise token boundaries,
+escapes, absent fields, an exhausted output loan, initialization, commit
+epoch saturation, invalid JSON-RPC IDs and invalid UTF-8. The operator
+in the ID guard was checked at each of three positions. Eight edits are
+[equivalent](mutation-survivors.tsv) at this pin. The table also retains
+previously sampled equivalents, updated to the new line numbers.
+Revisit the capacity cases if the general and commit rings diverge.
+A kmutate refusal can include a build failure or trap. The separate
+36 seeded negative checks require explicit test failures. The sample
+does not establish exhaustive mutation coverage.
+
+## Clean-checkout audit
+
+The runner takes the compiler revision from K_PIN or LASER_PIN, plus
+EXACT3_PIN and the output of rustc --version. It checks the latter
+against the workspace toolchain file. Cargo's compiler-artifact messages
+supply both library and executable paths. The reference and overlay runs
+resolve their CLI executables separately. All generated files and run
+evidence go to scratch. The checked-in evidence is copied separately.
+
+The Linux x86-64 run extracted git archive d7a5f503c. It first built K
+with RUST_TREE and EXACT3_BASE unset. The full check used the pinned
+Rust tree, the existing offline Cargo cache and a fresh harness output
+directory. Both runs had the lane variables unset. Paths, file hashes,
+symlink targets and modification times for 22,112 archive entries
+matched before and after. No macOS arm64 host was available for this
+run. The temporary workspace path in frozen JSON is a normalization
+marker for the original escape test. It is never opened by the runner.
+
+The initial diagnostic build reached 101 of 102 MCP functions in the
+mutation runner. Only the live adapter had exercised mcp_entry. Added a
+byte-for-byte audit row test. A separate native run now adds entry
+markers in a scratch copy of generated C and requires all 102 MCP
+functions to execute. This measures reachability on the combined
+fixtures. The normal native, sanitizer, Pilot, Wasm and integrated
+builds run without the markers.
+
+The previous wire integer loop used wrapping arithmetic. Use the shared
+checked base_integer parser even on direct calls outside a canonicalized
+packet. The adapter bounds ingress before the slice ABI and checks audit
+counts and typed identifiers before conversion. A sequence increment
+that exceeds u64 used to wrap in K. The pinned Rust test build panics on
+addition overflow. mcp_log and mcp_publish now refuse before writing.
+The adapter reproduces the panic, including its message. This agrees
+with Rust's checked profile. The release profile with overflow checks
+disabled would wrap on that unreachable-in-practice increment.
+
+The 67 new Rust results cover competing refusal reasons, valid requests
+at a limit, negative and fractional counts, numbers beyond u32, multibyte
+cursor and source bounds, missing operations and receipt lengths. They
+run from initialized sessions before any external effect. The separate
+public-view test checks registration order, policy borrowing, schema,
+workspace and cache accessors, and budget round trips on both APIs.
 
 ## Result on the pinned tree
 
-[Evidence](evidence.json) records native and wasm32 builds and 2,271
-Lean-approved sites out of 2,859 in the joined MCP source. The other
-588 remain residual. Of 174 functions, 76 are fully verified. This
+[Evidence](evidence.json) records native and wasm32 builds and 2,274
+Lean-approved sites out of 2,866 in the joined MCP source. The other
+592 remain residual. Of 174 functions, 75 are fully verified. This
 includes vendored helpers used in the join.
 
-All 884 tests passed on Native -O3, ASan/UBSan, Pilot and Wasm. The
+All 959 tests passed on Native -O3, ASan/UBSan, Pilot and Wasm. The
 count comprises 750 session outputs, 21 malformed inputs, 12 error
-displays, 100 private and boundary checks and one grouped comparison over 94
+displays, 67 refusal and precedence cases, 108 private and boundary
+checks and one grouped comparison over 94
 boundaries and seeded values. Four separate limit mutants and 32
 independent variants were refused. The batch reports 5/37 passed,
 meaning the five unmodified controls succeeded and all 32 variants
@@ -238,7 +287,8 @@ returned false on each arm. The gate requires the exact failed names
 and outcomes. It returned success.
 
 The native overlay ran 19 original tests (8 development, 1 evaluation,
-6 hardening and reads, 4 MCP), one supplemental test, 21 process
+6 hardening and reads, 4 MCP), two supplemental tests, one adapter
+overflow test, 21 process
 comparisons and both exact-cli delegation tests. Live replay matched
 750 terminal responses across 1,805 steps. The unmodified source files
 and test links were checked against the selected Rust tree. All ten
