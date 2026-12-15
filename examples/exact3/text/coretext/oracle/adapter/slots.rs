@@ -133,3 +133,15 @@ impl<T> Named<T> {
         }
     }
 }
+impl Key for Lang {
+    fn raw_key(&self) -> [u64; 3] {
+        [self.0.into(), 0, 0]
+    }
+}
+impl<K: Key, T> Slots<K, T> {
+    pub(crate) fn get_mut(&mut self, key: &K) -> Option<&mut T> {
+        let [a,b,c]=key.raw_key();
+        let slot=k::ct_find_slot(&self.index,a,b,c).unwrap().checked_sub(1)?;
+        self.values.get_mut(slot as usize)
+    }
+}

@@ -556,3 +556,14 @@ pub fn test_ct_resource_steps() -> bool:
 	if ct_bundle(done: 1,ok: true,source: b"\xff",named: false)!=0: return false
 	if ct_bundle(done: 4,ok: true,source: b"x",named: false)!=6: return false
 	return ct_bundle(done: 4,ok: true,source: b"x",named: true)==5
+
+pub fn test_ct_session_slots() -> bool:
+	facets fuel
+	if ct_reset_step(6)!=7 or ct_reset_step(7)!=0: return false
+	if ct_option_slot(256)!=0 or ct_option_slot(0)!=1 or ct_option_slot(1)!=2 or ct_option_slot(2)!=3: return false
+	if ct_route(flags: 1,text: b"x",same: true,clean: true)!=0: return false
+	if ct_route(flags: 523,text: b" ",same: true,clean: true)!=0: return false
+	if ct_route(flags: 3,text: b"a b",same: true,clean: true)!=23: return false
+	if ct_route(flags: 3,text: b"a b",same: true,clean: false)!=7: return false
+	if ct_route(flags: 7,text: b"ab",same: true,clean: false)!=11: return false
+	return ct_route(flags: 7,text: b"ab",same: false,clean: true)==3

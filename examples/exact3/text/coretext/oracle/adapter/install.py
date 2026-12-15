@@ -49,7 +49,6 @@ shape('        if req.target.is_empty()', '        if let Some(ch) = single_char
         let Ok([a,b,c,d])= <[u32;4]>::try_from([req.target.start,req.target.end,req.context.start,req.context.end].map(u32::try_from).into_iter().collect::<Result<Vec<_>,_>>().unwrap_or_default()) else {return empty(req.font);};
         let flags=k::ct_shape(req.paragraph.as_bytes(),a,b,c,d,req.font.size().to_bits(),req.level.0.into()).unwrap();
         if flags==0{return empty(req.font);}
-        let is_isolated=flags&2!=0;
         let single_char=(flags&8!=0).then(||char::from_u32(flags>>4).unwrap());
 ''')
 shape('        let rtl = req.level.0 & 1 == 1;', '        if is_isolated && single_char', '        let rtl=flags&4!=0;')
@@ -480,3 +479,49 @@ fonts('        self.sized.clear();','    /// Resolves a generic or custom-stack'
         }
     }
 ''')
+swap('shaper.rs','collections::{HashMap, VecDeque}','collections::VecDeque')
+swap('shaper.rs','extra_opts: HashMap<u8,','extra_opts: Slots<u16,')
+swap('shaper.rs','tokenizers: HashMap<Lang,','tokenizers: Slots<Lang,')
+shape('        self.single_char_cache.clear();','    /// Attempts to serve an isolated','''
+        let mut done=0;
+        loop {
+            done=k::ct_reset_step(done).unwrap();
+            match done {
+                0=>break,
+                1=>self.single_char_cache.clear(),
+                2=>self.word_cache.clear(),
+                3=>self.fallback_windows.clear(),
+                4=>self.cascade_chars.clear(),
+                5=>self.cascade_scripts.clear(),
+                6=>self.tokenizers.clear(),
+                7=>self.fonts.clear_environment_caches(),
+                _=>unreachable!()
+            }
+        }
+    }
+    fn options_for(&mut self,level:Option<u8>)->&CfDictionary {
+        let slot=k::ct_option_slot(level.map_or(256,u32::from)).unwrap();
+        if slot<3{return self.typesetter_opts[slot as usize].get_or_insert_with(||CtTypesetter::options(level));}
+        let key=u16::from(level.unwrap());
+        if !self.extra_opts.contains_key(&key){self.extra_opts.insert(key,CtTypesetter::options(level));}
+        &self.extra_opts[&key]
+    }
+''')
+shape('        let tokenizer = self.tokenizers.entry','        let tokens = tokenizer.words','''
+        if !self.tokenizers.contains_key(&lang){
+            let locale=self.fonts.lang_tag(lang).and_then(CfLocale::new);
+            self.tokenizers.insert(lang,CfTokenizer::new(empty,locale.as_ref()));
+        }
+        let tokenizer=self.tokenizers.get_mut(&lang)?.as_mut()?;
+''')
+swap('shaper.rs',"if is_isolated && single_char != Some(' ') {",'''let slice=&req.paragraph[req.target.clone()];
+        let route=k::ct_route(flags,slice.as_bytes(),false,false).unwrap();
+        if route&1!=0 {''')
+swap('shaper.rs','if is_isolated && single_char.is_none() {','if route&2!=0 {')
+swap('shaper.rs','if !rtl {\n                if let Some(assembled) = self.try_shape_ltr_words(req)', 'if route&4!=0 {\n                if let Some(assembled) = self.try_shape_ltr_words(req)')
+shape('        } else if is_isolated && resolved_font == req.font {','                let sp_gid = self','''
+        } else {
+            let store=k::ct_route(flags,slice.as_bytes(),resolved_font==req.font,single_clean_run).unwrap();
+            if store&16!=0 {
+''')
+swap('shaper.rs',"} else if !slice.as_bytes().contains(&b' ') {","} else if store&8!=0 {")

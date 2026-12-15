@@ -379,3 +379,35 @@ pub fn ct_train(text: Slice[u8], ranges: Slice[u64], requested: u64) -> bool:
 		if (ct_char(as_u32(cp))&128)!=0: return false
 		pos=as_u32(cp>>32)
 	return true
+
+// Session reset clears all seven caches, retaining immutable option
+// dictionaries. Level 256 is natural direction. Other levels address
+// two fast slots or a K-indexed extension table.
+@export_abi
+pub fn ct_reset_step(done: u32) -> u32:
+	if done>=7: return 0
+	return done+1
+
+@export_abi
+pub fn ct_option_slot(level: u32) -> u32:
+	if level==256: return 0
+	if level<2: return level+1
+	return 3
+
+// Bits 1,2,4 select fallback reuse, isolated and joint word lookups.
+// Bits 8,16 decide word or batch publication after shaping.
+@export_abi
+pub fn ct_route(flags: u32, text: Slice[u8], same, clean: bool) -> u32:
+	facets fuel
+	if (flags&2)==0: return 0
+	if (flags&8)!=0:
+		if (flags>>4)==32: return 0
+		return 1
+	var route: u32=3
+	if (flags&4)==0: route=7
+	if not same: return route
+	for i in 0..<text.len:
+		if text[i]==32:
+			if clean and (flags&4)==0: return route|16
+			return route
+	return route|8
