@@ -7,7 +7,7 @@ pub(crate) struct Origin<'a> {
     head_key: Vec<u8>,
     keys: [u8; 21],
     catalog: Vec<u8>,
-    h: RefCell<Vec<u64>>,
+    pub(crate) h: RefCell<Vec<u64>>,
 }
 
 fn why(code: u32, h: &[u64], name: &str) -> OriginRefusal {

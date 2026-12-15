@@ -22,3 +22,25 @@ pub fn test_col_origin_tx() -> bool:
 			if kind==3 and done==14: continue
 			if col_origin_tx(kind:,completed: done,failure: 0)!=308: return false
 	return true
+
+@export_abi
+pub fn test_col_project_next() -> bool:
+	var h: FixedArray[u32,9]=fixed_new()
+	var cur: FixedArray[u32,3]=fixed_new()
+	h[0]=1
+	h[8]=5
+	if col_project_next(h: h.as_slice().take(8),edit cursor: cur.as_mut_slice(),completed: 3,ok: true)!=17: return false
+	if col_project_next(h: h.as_slice(),edit cursor: cur.as_mut_slice().take_mut(2),completed: 3,ok: true)!=17: return false
+	if col_project_next(h: h.as_slice(),edit cursor: cur.as_mut_slice(),completed: 3,ok: true)!=6: return false
+	if cur[1]!=0 or cur[2]!=5: return false
+	if col_project_next(h: h.as_slice(),edit cursor: cur.as_mut_slice(),completed: 6,ok: true)!=12: return false
+	if col_project_next(h: h.as_slice(),edit cursor: cur.as_mut_slice(),completed: 9,ok: true)!=17: return false
+	if col_project_next(h: h.as_slice(),edit cursor: cur.as_mut_slice(),completed: 4,ok: true)!=9: return false
+	if col_project_next(h: h.as_slice(),edit cursor: cur.as_mut_slice(),completed: 9,ok: false)!=17: return false
+	if col_project_next(h: h.as_slice(),edit cursor: cur.as_mut_slice(),completed: 9,ok: true)!=10: return false
+	if col_project_next(h: h.as_slice(),edit cursor: cur.as_mut_slice(),completed: 10,ok: true)!=11: return false
+	if col_project_next(h: h.as_slice(),edit cursor: cur.as_mut_slice(),completed: 11,ok: true)!=5: return false
+	cur[0]=2
+	for i in 3..<10:
+		if col_project_next(h: h.as_slice(),edit cursor: cur.as_mut_slice(),completed: i,ok: true)!=17: return false
+	return true
