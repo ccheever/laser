@@ -100,6 +100,18 @@ which named test threads returned from K. A passing binary alone cannot
 establish that every case reached a CSS function.
 
 Scaffolding includes 594 lines of Rust adapter, 404 of Rust fixtures and
-drivers, 750 of Python, 91 of JavaScript and 278 of K test helpers.
+drivers, 815 of Python, 91 of JavaScript and 278 of K test helpers.
 Generated bindings, these counts, vectors and unchanged vendor providers
 are excluded from ported source coverage.
+
+## Publication comparison
+
+The checkout's archive check runs unchanged on both builds. At the pin
+it reports absent and stale rows. A separate invocation of the stock
+omitted test exports the observed release records into scratch using
+its built-in recorder. The linked executable compares against those
+records with recording disabled. The check compares every file path,
+byte length and SHA-256 as well as the app input hash. The comparison
+does not count as passing the original archive test. Its output never
+replaces a record under web/tests. Reference and adapter failures remain
+separate in the evidence and the oracle logs.

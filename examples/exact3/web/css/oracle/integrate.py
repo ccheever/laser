@@ -1,6 +1,7 @@
 from pathlib import Path as P
 import json, os, re, subprocess
 from workspace import prepare
+import paired
 
 
 def install(work, run):
@@ -93,6 +94,8 @@ def stock(work,stage):
     tree=prepare(work)
     for label,args in [("reference-scoped",SCOPED),("reference-modules",MODULES)]:
         suite(work,tree,stage,label,"exact-static-web",args)
+        if label=="reference-scoped" and "release_publications_keep_every_byte" in stage[label]["failures"]:
+            paired.publication(work,True)
 
 
 def exercise(work,stage,run,full):
@@ -100,6 +103,9 @@ def exercise(work,stage,run,full):
     package="exact-static-web"
     scoped=suite(work,tree,stage,"scoped",package,SCOPED)
     if not scoped and "could not compile" in (work/"scoped.log").read_text():return False
+    matched=True
+    if "release_publications_keep_every_byte" in stage.get("reference-scoped",{}).get("failures",[]):
+        matched=paired.compare(work,stage)
     units=suite(work,tree,stage,"modules",package,MODULES)
     dependent=suite(work,tree,stage,"dependent","exact-web-routes-check",[])
     if "reference-scoped" in stage:
@@ -109,4 +115,4 @@ def exercise(work,stage,run,full):
             stage[key]["new_failures"]=sorted(after-before)
             stage[key]["reference_only"]=sorted(before-after)
     all_web=not full or suite(work,tree,stage,"web",package,[])
-    return scoped and units and dependent and all_web
+    return matched and scoped and units and dependent and all_web
