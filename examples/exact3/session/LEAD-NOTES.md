@@ -420,3 +420,11 @@ with ses_style_named, ses_style_select and ses_style_current from
 shared/style_target.lsrk. Import SesStyleTarget and SesSite directly.
 Hold the same snapshot with every reference through locate_in_with.
 Use zero only for an absent option, including the expectation.
+
+## editing
+
+For Targets::only in edit.rs call ses_name_display on raw path bytes
+in apply and ses_name_public on the captured name in locate_in_with.
+Both come from shared/target_name.lsrk. Format each at-location in
+the order obtained from ses_targets_next. The graph spelling is required
+for the capture variant.

@@ -151,3 +151,10 @@ from `shared/style_target.lsrk` and SesSite from `types.lsrk`. Use
 ses_style_named for an interned test ID, ses_style_select to attach
 a snapshot site and ses_style_current to guard a place with a revision.
 A missing observed revision does not satisfy a specified revision.
+
+## Location names
+
+Import ses_name_display and ses_name_public from
+`shared/target_name.lsrk`. The two named operations write a Unix path
+with UTF-8 replacement or the validated public source name. Both
+return a byte count or -1 on short output. Discard partial output.
