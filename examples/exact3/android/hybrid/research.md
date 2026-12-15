@@ -557,3 +557,9 @@ The inactive Rust enum stores no payload. A private test dirties
 the hidden sequence word to catch a read after retirement. The
 single exported ABI can also be disabled for individual operations
 by the test package. The normal joined package has no such switch.
+
+The sequence lookup baseline alternates native Rust and the K ABI.
+Nine batches of one million queries after warmup measured medians
+of 5.37 and 13.46 ns per call respectively. K borrowed the same
+two 104-byte arrays every time. Neither side allocates per call.
+The checksums and paired times are in `flight/oracle/bench.tsv`.
