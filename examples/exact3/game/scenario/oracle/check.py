@@ -40,6 +40,8 @@ def rust():
         print(result)
         return
     raw=run(s/'stock')
+    from workspace import harvest
+    raw+=harvest(s,r,run,ev)
     Path('oracle/vectors.txt').write_text(raw)
     ev['vectors_sha256']=hashlib.sha256(raw.encode()).hexdigest()
     groups=collections.defaultdict(list)

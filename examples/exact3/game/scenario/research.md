@@ -24,3 +24,12 @@ Reusing gd_utf8 and base_compare avoids local Unicode and ordering helpers.
 The core snapshot lacks simulation and checkpoint operations. Render core
 has the frozen schema. Replay has envelope and digest work, no live recorder.
 No competing definition of any dependency record is maintained here.
+
+## Reports
+
+In a scratch workspace the test call observer invokes the unchanged rlib,
+then serializes public fields separately from Display. 93 reports yielded
+identical bytes, verdicts and counts, including preflight details, UTF-8
+punctuation and the failed line appearing first. None of this proves the
+simulation that produced those fields. The observer changes call sites
+only when harvesting. Integration uses the untouched tests.

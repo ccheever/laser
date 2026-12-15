@@ -36,6 +36,10 @@
       "status": 0
     },
     {
+      "command": "cargo test --offline --locked -p exact-game-scenario --tests -- --nocapture --test-threads=1",
+      "status": 0
+    },
+    {
       "command": "$LASER test $S/suite.lsrk",
       "status": 0
     },
@@ -50,31 +54,51 @@
     {
       "command": "$LASER test $S/mutant.lsrk",
       "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
     }
   ],
   "rungs": {
     "1": {
       "native64": {
-        "approved": 80,
-        "residual": 44
+        "approved": 159,
+        "residual": 69
       },
       "wasm32": {
-        "approved": 80,
-        "residual": 44
+        "approved": 159,
+        "residual": 69
       }
     },
     "2": {
-      "vectors": 41,
+      "vectors": 134,
       "mutations": [
-        "history\tword,b: b\"loaded\"\tword,b: b\"load\""
+        "history\tword,b: b\"loaded\"\tword,b: b\"load\"",
+        "report\tfirst==SC_NONE\tfirst!=SC_NONE",
+        "report\tfailed==0 and refused==0\tfailed!=0 and refused==0",
+        "report\tcounts[status]+1\tcounts[status]+2"
       ],
-      "tests_per_arm": 2,
-      "wasm": "2 wasm tests passed"
+      "tests_per_arm": 5,
+      "wasm": "5 wasm tests passed"
     }
   },
   "passed": true,
-  "vectors_sha256": "6cb3a705d9624aaf65ccbfe4b57cc60a8428c7f036fca52691bfe9955e1df7c7",
+  "harvest": {
+    "tests": 67,
+    "reports": 93
+  },
+  "vectors_sha256": "d4822f1fa765b0db158d95585480b9b0feb6ded428603b8a427631d2a3f83c48",
   "vectors": {
-    "history": 41
+    "history": 41,
+    "report": 93
   }
 }

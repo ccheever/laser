@@ -9,3 +9,24 @@ fn sc_check_history(row: Slice[u8]) -> bool:
 	for i in 0..<n:
 		if dst[i]!=word[i]: return false
 	return true
+
+fn sc_check_report(row: Slice[u8]) -> bool:
+	let len=row.read_u32_le(1)
+	let tail=row.tail(5)
+	let data=tail.take(len)
+	let expected=tail.tail(len)
+	if sc_passed(opened: data[56]==0,failed: data.read_u64_le(32),refused: data.read_u64_le(40))!=(row[0]==1): return false
+	var counts: FixedArray[u64,4]=fixed_new()
+	let lines=sc_end(data,sc_end(data,57))
+	var at=lines+4
+	let n=data.read_u32_le(lines)
+	for i in 0..<n:
+		if not sc_count(edit counts: counts.as_mut_slice(),status: as_u32(data[at])): return false
+		at=sc_end(data,sc_end(data,at+9))
+	for i in 0..<4:
+		if counts[i]!=data.read_u64_le(24+i*8): return false
+	var dst: FixedArray[u8,2048]=fixed_new()
+	if sc_format(data:,edit dst: dst.as_mut_slice())!=expected.len: return false
+	for i in 0..<expected.len:
+		if dst[i]!=expected[i]: return false
+	return true

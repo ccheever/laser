@@ -1,1 +1,4 @@
 history	word,b: b"loaded"	word,b: b"load"
+report	first==SC_NONE	first!=SC_NONE
+report	failed==0 and refused==0	failed!=0 and refused==0
+report	counts[status]+1	counts[status]+2
