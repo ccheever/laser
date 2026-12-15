@@ -1186,3 +1186,22 @@ The first automatic run on svg_roots.lsrk rejected 186 of 241 changes,
 with 55 survivors and no timeouts. This is an open test gap. The
 initial UIKit stamp run likewise left 150 of 432 changes undetected.
 See targeted_partition in evidence.json for the per-file trial sizes.
+
+## Label context and clock inputs
+
+The 172 additional UIKit cases cover selection and trimming through a
+parent, a grandparent, a child, a region, a component use or a slot.
+Separate cases exercise heading-only styles, visibility, row defaults,
+passive labels, gesture exclusions and scale origin. They add 352
+style decisions. The ABI runner rejects an out-of-range site, an
+out-of-range binding and a loan one element short of the largest
+requested node. It also reuses nonzero work buffers.
+
+The clock harness reads the three literal manifests and contracts
+directly from tests/clock_selection.rs, with apple-vectors as the
+fourth input. It compiles the files with the original path compiler.
+Both the typed calls and encoded plan queries run in K. Clock was
+false for apple-vectors and the image list and true for the mutation
+continuation and the elapsed-time label. No listener was opened.
+Archive membership and the two simulator observations are outside
+this replay.

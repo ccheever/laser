@@ -59,6 +59,21 @@ def scene_inputs(app, examples):
         kinds+="\n"+selection[start:end]
     (examples / "at_registry_types.in").write_text(kinds+"\n")
     import re
+    # Use the exact manifests and application sources from all three
+    # ignored clock tests. Never start the listener or a simulator here.
+    import json
+    clocks = (app / "tests/clock_selection.rs").read_text()
+    manifests = re.findall(r'        r#"(.*?)"#,', clocks, re.S)
+    if len(manifests)!=6 or 'root.join("apps/apple-vectors/app.contract")' not in clocks:
+        raise ValueError("clock selection fixtures changed")
+    paths = [app.parents[1] / "apps/apple-vectors/app.contract"]
+    for i in range(0,6,2):
+        parent = examples / f"at_clock_{i//2}"
+        parent.mkdir(exist_ok=True)
+        (parent / "app.json").write_text(manifests[i])
+        paths.append(parent / "app.contract")
+        paths[-1].write_text(manifests[i+1])
+    (examples / "at_clocks.in").write_text(json.dumps([str(p) for p in paths],ensure_ascii=False)+"\n")
     registry = (app / "src/registry_selection_tests.rs").read_text()
     samples = []
     for group, access in re.findall(r"emit\(\s*&\[([^\]]*)\],\s*(true|false|accessible),?\s*\)", registry):

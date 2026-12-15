@@ -44,6 +44,7 @@ fn ruling_record(p:&Plan) {
 fn ruling_cases(bound:&Plan) {
     use exact_plan::{BindingsRow,Code};
     include!("at_ruling_inputs.in");
+    label_cases(bound);
     let mut p=bound.clone();
     let mut n=p.nodes.get(0).unwrap();
     n.parent=None;
@@ -177,6 +178,104 @@ fn ruling_cases(bound:&Plan) {
     ruling_record(&p);
     theme_cases(&mut p);
 }
+
+// Exercise UIKit predicates that the ordinary product fixtures mask.
+// Keep the upstream classifier as the sole source of expected answers.
+fn label_cases(bound:&Plan) {
+    use exact_plan::{BindingsRow,Code,NodesId,ComponentUsesRow,ComponentSlotsRow,ComponentDefsId,ArgsRange};
+    let mut p=bound.clone();
+    let mut label=p.nodes.get(0).unwrap();
+    label.node_type=NodeType::Text as u8;
+    label.handlers.len=0;
+    label.bindings.start=0;
+    label.parent=None;
+    label.arm=None;
+    let b=p.bindings.get(0).unwrap();
+    let mut code=Vec::new();
+    for name in ["text","none","auto","plain","break-word","hidden","visible","-exact-grouped-section-width"] {
+        let key=p.strings.len() as u32;
+        p.strings.push(name);
+        let offset=p.code.len() as u32;
+        p.code.to_mut().push(2);
+        p.code.to_mut().extend(key.to_le_bytes());
+        p.code.to_mut().push(40);
+        code.push(Code{offset,len:6});
+    }
+    let style=|id,k:usize,written|BindingsRow{kind:BindingKind::Style,id,expr:code[k],written,..b};
+    let prop=|id|BindingsRow{kind:BindingKind::Prop,id,expr:code[3],..b};
+    let trim=style(201,3,true);
+    let select=style(174,0,true);
+    p.regions.clear();
+    p.component_uses.clear();
+    p.component_slots.clear();
+    // Separate positive and negative cases for every context-sensitive row.
+    for rows in [
+        vec![trim],
+        vec![trim,select],vec![select,trim,prop(10)],
+        vec![style(174,1,true),style(203,1,true)],
+        vec![style(174,1,true),style(203,1,true),prop(13)],
+        vec![style(87,4,true),style(178,1,true),style(178,2,false),style(87,4,false)],
+        vec![style(87,4,false),style(178,1,false),style(178,2,true),style(153,7,false)],
+        vec![style(64,3,true),prop(30),style(65,3,true),style(69,3,true)],
+        vec![style(64,3,true),prop(31),style(65,3,true),style(69,3,true)],
+        vec![style(117,3,true)],vec![style(117,3,true),style(60,3,true)],
+        vec![prop(0),style(120,5,true)],vec![prop(0),style(120,6,true)],
+        vec![prop(0),style(120,5,true),style(120,5,true)],
+    ] {
+        label.bindings.len=rows.len() as u32;
+        *p.bindings.to_mut()=rows;
+        for node_type in [1,0] {
+            *p.nodes.to_mut()=vec![exact_plan::NodesRow{node_type,..label}];
+            ruling_record(&p);
+        }
+    }
+    // A selectable ancestor, a grandparent or a child changes trim.
+    // Include two edges in each table so stride and offset matter.
+    let mut parent=label;
+    parent.node_type=0;
+    parent.bindings.len=2;
+    label.bindings.start=2;
+    label.bindings.len=1;
+    label.parent=Some(NodesId(0));
+    let mut other=label;
+    other.node_type=0;
+    other.bindings.len=0;
+    for kind in [0,1,5,8,2,4,6,7,9] {
+        parent.node_type=kind;
+        *p.nodes.to_mut()=vec![parent,label,other];
+        *p.bindings.to_mut()=vec![prop(0),style(174,1,true),trim];
+        ruling_record(&p);
+    }
+    parent.node_type=0;
+    *p.bindings.to_mut()=vec![prop(0),select,trim];
+    *p.nodes.to_mut()=vec![parent,label,other];
+    ruling_record(&p);
+    label.parent=Some(NodesId(1));
+    *p.nodes.to_mut()=vec![parent,other,label];
+    ruling_record(&p);
+    *p.bindings.to_mut()=vec![prop(0),style(174,1,true),trim];
+    label.parent=Some(NodesId(0));
+    other.parent=Some(NodesId(1));
+    *p.nodes.to_mut()=vec![parent,label,other];
+    ruling_record(&p);
+    *p.nodes.to_mut()=vec![parent,label];
+    for which in 0..3 {
+        for parent in [None,Some(NodesId(1))] {
+            match which {
+                0=>p.regions.push(exact_plan::RegionsRow{parent,kind:exact_plan::RegionKind::When,
+                    arm:None,order:0,subject:b.expr,key:b.expr,arms:exact_plan::ArmsRange{start:0,len:0}}),
+                1=>p.component_uses.push(ComponentUsesRow{def:ComponentDefsId(0),parent,arm:None,
+                    order:0,args:ArgsRange{start:0,len:0}}),
+                _=>p.component_slots.push(ComponentSlotsRow{def:ComponentDefsId(0),parent,arm:None,order:0}),
+            };
+        }
+        ruling_record(&p);
+        p.regions.clear();
+        p.component_uses.clear();
+        p.component_slots.clear();
+    }
+}
+
 
 fn theme_cases(p:&mut Plan) {
     use exact_plan::{StrId,ThemeRow,ThemeSlicesRange};

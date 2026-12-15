@@ -133,7 +133,7 @@ apple/tool/tests/carrier/launch_link.rs,227,test,untouched,0,,publication pendin
 apple/tool/tests/carrier/schedules.rs,230,test,untouched,0,,publication pending
 apple/tool/tests/carrier/server.rs,152,test,untouched,0,,publication pending
 apple/tool/tests/clipboard.rs,53,test,untouched,0,,capture pending
-apple/tool/tests/clock_selection.rs,326,test,untouched,0,,One ignored release catalogue build and two live simulator cases. No whole-file replay.
+apple/tool/tests/clock_selection.rs,326,test,untouched,0,,Four exact plan inputs from the three ignored tests matched in K. No catalogue link map or live simulator checks. No whole-file replay.
 apple/tool/tests/compile_products.rs,359,test,untouched,0,,core pending
 apple/tool/tests/core_decoupling.rs,146,test,untouched,0,,Cargo graph and schema inputs
 apple/tool/tests/coretext_measure_parity.rs,412,test,untouched,0,,appearance pending

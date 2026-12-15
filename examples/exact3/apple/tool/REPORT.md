@@ -514,3 +514,9 @@ is incomplete. The first svg_roots sweep rejected 186 of 241 changes.
 The first stamp sweep rejected 282 of 432. Neither run timed out.
 The post-provider npm run check passed 22 tests, issue checks and
 2,123 references across 310 LLP documents.
+
+The label and clock extension matched 4,599 Rust vectors and five
+private checks on each native arm and Wasm. The 640 UIKit cases
+cover 6,880 requests. All four clock-selection plans agreed with Rust.
+The catalogue, link map and two simulator assertions remain outside
+the check. See targeted_labels for hashes and Lean totals.

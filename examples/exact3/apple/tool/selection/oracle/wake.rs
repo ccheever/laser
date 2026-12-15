@@ -58,6 +58,11 @@ fn wake_cases(bound:&Plan) {
         let path=exact_apple_tool::root().join(format!("apps/{app}/app.contract"));
         wake_record(&contract::compile_path(&path).unwrap(),true);
     }
+    for (path,clock) in include!("at_clocks.in").into_iter().zip([false,false,true,true]) {
+        let plan=contract::compile_path(std::path::Path::new(path)).unwrap();
+        assert_eq!(selection::clock(&plan),clock,"{path}");
+        wake_record(&plan,true);
+    }
     for bytes in include!("at_link_plans.in") {
         wake_record(&Plan::decode(&bytes).unwrap(),true);
     }

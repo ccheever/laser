@@ -143,6 +143,16 @@ def comparison(r):
         if text:lines.append(policy(ts=text-1))
     lines.extend([policy(n//3),f"if(policies[{n//3}]!=78||memcmp(policies,providers.ptr,{n//3}))return 1;"])
     if n:
+        # A slice may fit the first node but be too short for a later
+        # one. Use the exact largest requested row, not all bindings.
+        nodes=bytes.fromhex(r["nodes"])
+        largest=max(int.from_bytes(nodes[33*i+17:33*i+21],"little") for i in r["jobs"][::3])
+        assert 0<largest<=b
+        lines.extend(["uint32_t site0=req[0];req[0]=sites[0];"+verdict()+"req[0]=site0;",
+                      "uint32_t at0=req[1];req[1]=bindings.len/12;"+verdict()+"req[1]=at0;",
+                      verdict(view=8+4*largest-1),verdict(packed=largest-1),
+                      verdict(n//3,view=8+4*largest,packed=largest),
+                      f"if(memcmp(verdict,answers.ptr,{n//3}))return 1;"])
         lines.extend([verdict(cap=n//3-1),verdict(jobs=n-1),verdict(facts=sl-1),
                       verdict(facts=sl+15*b-1),verdict(view=7),verdict(packed=0),
                       "providers.len--;"+verdict()+"providers.len++;"])
@@ -151,7 +161,11 @@ def comparison(r):
         if any((q&2)==0 and int.from_bytes(bytes.fromhex(r["bindings"])[j*12+1:j*12+3],"little")==201
                for j,q in zip(r["jobs"][1::3],r["jobs"][2::3])):
             lines.append(verdict(walk=0))
-    lines.extend([verdict(n//3),f"if(verdict[{n//3}]!=86||memcmp(verdict,answers.ptr,{n//3}))return 1;"])
+    # These are caller-owned, reusable loans. Results cannot depend
+    # on zeroed memory or the order of the preceding rejection probes.
+    lines.extend(["memset(facts,0x5a,sizeof facts);memset(view,0x5a,sizeof view);"
+                  "memset(packed,0x5a,sizeof packed);memset(walk,0x5a,sizeof walk);",
+                  verdict(n//3),f"if(verdict[{n//3}]!=86||memcmp(verdict,answers.ptr,{n//3}))return 1;"])
     if r["scope"]:
         for k in ["scope","pan"]:
             lines.append(k+".len--;"+jobs()+call()+k+".len++;")
