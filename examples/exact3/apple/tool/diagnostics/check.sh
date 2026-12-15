@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
+# Runs from any checkout. Tools and trees come from the environment:
+# LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN, RUST_TREE (the Exact3 tree
+# at EXACT3_PIN), CARGO_TARGET_DIR and LASER_CACHE_DIR.
 set -euo pipefail
-if [[ -n ${LANE_ROOT:-} && -f "$LANE_ROOT/lane-env.sh" ]]; then
-    # The lead gives each cloned group its own Cargo target directory.
-    caller_target=${CARGO_TARGET_DIR:-}
-    source "$LANE_ROOT/lane-env.sh"
-    export CARGO_TARGET_DIR="${caller_target:-$CARGO_TARGET_DIR}"
-fi
+: "${LASER:?set LASER}" "${K_PIN:?set K_PIN}" "${EXACT3_PIN:?set EXACT3_PIN}"
+: "${RUST_TREE:?set RUST_TREE to the Exact3 tree at EXACT3_PIN}" "${CARGO_TARGET_DIR:?set CARGO_TARGET_DIR}"
 cd "$(dirname "$0")"
-export RUST_TREE="${RUST_TREE:-${LANE_ROOT:-}/rust}"
+# Unix sockets in the integration tests need a short directory.
+export DIAG_SHORT_TMPDIR="${DIAG_SHORT_TMPDIR:-${TMPDIR:-/tmp}}"
 export TMPDIR="$CARGO_TARGET_DIR/diagnostics"
 export CARGO_NET_OFFLINE=true CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0
+export CARGO_PROFILE_RELEASE_LTO=false
 mkdir -p "$TMPDIR"
 # Older native test linkers cannot parse the macOS 27 SDK stubs.
 if [[ $(uname) == Darwin ]]; then

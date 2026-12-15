@@ -1,0 +1,18 @@
+@export_abi
+pub fn rc_post_variant(id,variant: u32, pair,encoded_only,linear: bool) -> u64:
+	if pair:
+		if encoded_only: return 0x100000000
+		if linear: return as_u64(variant)
+	return as_u64(id)
+
+@export_abi
+pub fn rc_post_inspect(removed,ordered,registered: bool) -> bool:
+	return not removed and ordered and not registered
+
+@export_abi
+pub fn rc_post_retire(named,still_named,post,empty,multi,missing: bool) -> bool:
+	return (named and not still_named) or (post and (empty or (multi and missing)))
+
+@export_abi
+pub fn rc_post_sweep(sweep,default_passes,targets,has_post: bool) -> bool:
+	return (sweep and default_passes) or (targets and has_post)

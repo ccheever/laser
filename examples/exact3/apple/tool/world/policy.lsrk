@@ -1,0 +1,92 @@
+// The text and event tapes belong to the caller's staging area. A parse
+// error invalidates both, leaving only the diagnostic words live.
+fn at_world_get(e: Slice[u32], t: Slice[u8], parent: u32, key: Slice[u8]) -> u32:
+	facets fuel
+	return base_toml_get(events: e, text: t, parent:, key:)
+
+fn at_world_child(e: Slice[u32], t: Slice[u8], parent: u32, key: Slice[u8]) -> u32:
+	facets fuel
+	if parent==0: return 0
+	return at_world_get(e:, t:, parent:, key:)
+
+fn at_world_is(e: Slice[u32], t: Slice[u8], row: u32, s: Slice[u8]) -> bool:
+	return e[row]==14 and e[row+7]==s.len and t.eq_at(e[row+5],s)
+
+fn at_world_world(e: Slice[u32], t: Slice[u8]) -> u32:
+	facets fuel
+	let pkg=at_world_get(e:,t:,parent: 0,key: b"package")
+	let meta=at_world_child(e:,t:,parent: pkg,key: b"metadata")
+	let exact=at_world_child(e:,t:,parent: meta,key: b"exact")
+	return at_world_child(e:,t:,parent: exact,key: b"world")
+
+fn at_world_writes_error(edit d: Slice[u8], package: Slice[u8], reason: Slice[u8]) -> u32:
+	facets fuel
+	var n: u32=0
+	at_world_put(edit d:, edit n:, s: b"world ")
+	at_world_put(edit d:, edit n:, s: package)
+	at_world_put(edit d:, edit n:, s: reason)
+	return n
+
+fn at_world_policy(e: Slice[u32], t, package: Slice[u8], example, assets: bool, edit d: Slice[u8]) -> i64:
+	facets fuel
+	let world=at_world_world(e:, t:)
+	var n: u32=0
+	if assets:
+		let row=at_world_child(e:,t:,parent: world,key: b"assets")
+		if row==0 or e[row]==9:
+			if row!=0 and e[row+8]!=0: at_world_byte(edit d:, edit n:, v: 1)
+			else: at_world_byte(edit d:, edit n:, v: 0)
+			return at_world_done(n:, limit: d.len, bad: false)
+		n=at_world_writes_error(edit d:, package:, reason: b" has invalid [package.metadata.exact.world].assets = ")
+		n=bw_value(edit dst: d, at: n, e:, t:, root: row)
+		at_world_put(edit d:, edit n:, s: b"; expected boolean")
+		return at_world_done(n:, limit: d.len, bad: true)
+	let deps=at_world_get(e:,t:,parent: 0,key: b"dependencies")
+	let linked=at_world_child(e:,t:,parent: deps,key: b"exact-game-render-core")!=0 or at_world_child(e:,t:,parent: deps,key: b"exact-game-hosted")!=0
+	var found=example
+	let examples=at_world_get(e:,t:,parent: 0,key: b"example")
+	if e[examples]==5 or e[examples]==6:
+		var i=e[examples+10]
+		while i!=0:
+			let name=at_world_get(e:,t:,parent: i,key: b"name")
+			if at_world_is(e:,t:,row: name,s: b"bake_shaders"): found=true
+			i=e[i+11]
+	let row=at_world_child(e:,t:,parent: world,key: b"renderer")
+	var baked=found
+	if at_world_is(e:,t:,row:,s: b"baked"):
+		if not found:
+			n=at_world_writes_error(edit d:, package:, reason: b" declares renderer = \"baked\" but has no examples/bake_shaders.rs; fix: add a bake_shaders example using exact-game-bake")
+	else if at_world_is(e:,t:,row:,s: b"none"):
+		baked=false
+		if linked:
+			n=at_world_writes_error(edit d:, package:, reason: b" declares renderer = \"none\" but links exact-game-render-core/exact-game-hosted; fix: declare renderer = \"baked\" and provide bake_shaders")
+	else if e[row]==14:
+		n=at_world_writes_error(edit d:, package:, reason: b" has unknown [package.metadata.exact.world].renderer = ")
+		at_world_debug(edit d:, edit n:, s: t.tail(e[row+5]).take(e[row+7]))
+		at_world_put(edit d:, edit n:, s: b"; expected \"baked\" or \"none\"")
+	else if linked and not found:
+		n=at_world_writes_error(edit d:, package:, reason: b" links rendered graphics crates without a shader bake specification; fix: add [package.metadata.exact.world] renderer = \"baked\" and examples/bake_shaders.rs")
+	if n!=0: return at_world_done(n:, limit: d.len, bad: true)
+	if baked: at_world_byte(edit d:, edit n:, v: 0)
+	else: at_world_byte(edit d:, edit n:, v: 1)
+	return at_world_done(n:, limit: d.len, bad: false)
+
+@export_abi
+pub fn at_world_renderer(s, package, path: Slice[u8], example, assets, failed: bool, edit e: Slice[u32], edit t: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	var len: i64=0
+	if not failed: len=base_toml(s:, edit events: e, edit text: t)
+	if len== -4294967297: return -4294967296
+	if len>0: return at_world_policy(e: e.take(as_u32(len)), t:, package:, example:, assets:, edit d:)
+	var n: u32=0
+	if failed: at_world_put(edit d:, edit n:, s: b"cannot read world manifest ")
+	else: at_world_put(edit d:, edit n:, s: b"cannot parse world manifest ")
+	at_world_put(edit d:, edit n:, s: path)
+	at_world_put(edit d:, edit n:, s: b" for ")
+	at_world_put(edit d:, edit n:, s: package)
+	at_world_put(edit d:, edit n:, s: b": ")
+	if failed: at_world_put(edit d:, edit n:, s:)
+	else:
+		if n>d.len: return -as_i64(n)
+		n+=base_toml_diagnostic(s:, events: e, full: true, edit dst: d.tail_mut(n))
+	return at_world_done(n:, limit: d.len, bad: true)

@@ -2,8 +2,8 @@
 let mut detail=[0];
 write_k(|dst|regions_k::web_regions_loader_from(source.as_bytes(),kernel.as_bytes(),data.as_bytes(),
     hints.as_bytes(),source_row.unwrap_or_default().as_bytes(),source_row.is_some(),redirects,dst,&mut detail))
-    .map_err(|err| match detail[0] {
-        n @ 1..=5 => write_k(|dst|regions_k::web_regions_loader_error(n,dst)).unwrap(),
+    .map_err(|err| match (err.as_str(),detail[0]) {
+        ("K region error -3",n @ 1..=5) => write_k(|dst|regions_k::web_regions_loader_error(n,dst)).unwrap(),
         _=>err
     })
 // regions/loader.rs loader_template

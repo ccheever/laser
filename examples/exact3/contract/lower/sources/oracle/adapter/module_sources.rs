@@ -64,7 +64,11 @@ impl Lowerer<'_> {
                 let r = p.text(s);
                 p.rows.extend(r)
             }
-            let options = format!("{}__options", m.name);
+            let mut options = vec![0; m.name.len() + 16];
+            let n = cl_ffi::cl_sources_options(m.name.as_bytes(), &mut options).unwrap();
+            assert_ne!(n, u32::MAX);
+            options.truncate(n as usize);
+            let options = String::from_utf8(options).unwrap();
             let answer = m
                 .answers
                 .as_ref()
@@ -195,17 +199,33 @@ pub(crate) fn mark_compiled_effects(
         let m = &plan.modules[i];
         let name = plan.str(plan.sources[m.source.0 as usize].name);
         let s = plan.str(m.substitute);
-        let mut dst = vec![0; 6 * s.len() + 128];
-        let mut scratch = vec![0; s.len() + 64];
+        let used = crate::pack::index(sources.keys().map(String::as_str), name).is_some();
+        // Scratch and tape fit the input plus the inserted member. The
+        // serialized form can grow again when numbers are normalized.
+        let mut scratch = vec![0; s.len().checked_add(64).unwrap()];
         let mut tape = vec![0; scratch.len()];
-        let n = cl_ffi::cl_mark_compiled_effects(
-            s.as_bytes(),
-            crate::pack::index(sources.keys().map(String::as_str), name).is_some(),
-            &mut tape,
-            &mut scratch,
-            &mut dst,
-        )
-        .unwrap();
+        let mut dst = vec![0; s.len()];
+        let n = loop {
+            let count = cl_ffi::cl_mark_compiled_effects(
+                s.as_bytes(),
+                used,
+                &mut tape,
+                &mut scratch,
+                &mut dst,
+            )
+            .unwrap();
+            if count != u32::MAX {
+                break count;
+            }
+            let cap = dst
+                .len()
+                .max(64)
+                .checked_mul(2)
+                .unwrap()
+                .min(u32::MAX as usize - 1);
+            assert!(cap > dst.len(), "module substitute exceeds ABI length");
+            dst.resize(cap, 0);
+        };
         if n > 0 {
             plan.set_module_substitute(i, std::str::from_utf8(&dst[..n as usize]).unwrap());
         }

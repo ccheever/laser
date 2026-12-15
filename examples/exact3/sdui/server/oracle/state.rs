@@ -1,6 +1,23 @@
 use exact_sdui_server::{demo, PushHub, ScreenBuilder, ScreenSession, ScreenTemplate, StyleSpec};
 use exact_sdui_wire::{encode_stream, encode_stream_frame, ScalarValue};
 fn state_cases() {
+    for (i, fix) in [None, Some(""), Some("try λ")].into_iter().enumerate() {
+        let e = exact_sdui_server::TemplateError {
+            code: "UNKNOWN_STYLE",
+            message: "style β".into(),
+            fix: fix.map(String::from),
+        };
+        test(
+            "preset",
+            i + 3,
+            format!(
+                "ss_check_display_error(fix: {}, present: {}, expected: {})",
+                lit(fix.unwrap_or("")),
+                fix.is_some(),
+                lit(&e.to_string())
+            ),
+        );
+    }
     for (i, (s, r, c)) in [
         ("overview", 1, 0),
         ("finance", 13, 2),
@@ -76,6 +93,14 @@ fn state_cases() {
         0,
         format!("ss_check_init(want: {})", bytes(&compiled.init_bytes)),
     );
+    let delta = ScreenBuilder::encode_slot_delta(id, 1, vec![]);
+    for (i, last) in [u64::MAX, 0].into_iter().enumerate() {
+        let (_, stream) = hub
+            .snapshot_stream_for_channel("main", Some(epoch), Some(id), Some(last), Some(&delta))
+            .unwrap();
+        let short = stream == compiled.encode_delta_stream(&delta);
+        test("snapshot", 7+i, format!("ss_push_shortcut(epoch: {epoch},id: {id},latest: 0,client_epoch: {epoch},client_id: {id},last: {last},present: 15)=={short}"));
+    }
     let mut pool = String::from("slot_aslot_bA0B0");
     let mut trace = vec![];
     for updates in [
@@ -98,6 +123,20 @@ fn state_cases() {
         }
         let delta = session.diff(&u);
         let published = hub.update_session("main", &u);
+        if session.seq() == 1 && delta.as_ref().is_ok_and(Option::is_some) {
+            let (_, stream) = hub
+                .snapshot_stream_for_channel(
+                    "main",
+                    Some(epoch),
+                    Some(id),
+                    Some(0),
+                    delta.as_ref().unwrap().as_deref(),
+                )
+                .unwrap();
+            let short =
+                stream == compiled.encode_delta_stream(delta.as_ref().unwrap().as_ref().unwrap());
+            test("snapshot", 9, format!("ss_push_shortcut(epoch: {epoch},id: {id},latest: 1,client_epoch: {epoch},client_id: {id},last: 0,present: 15)=={short}"));
+        }
         match delta {
             Ok(d) => {
                 let (_, got) = published.unwrap();

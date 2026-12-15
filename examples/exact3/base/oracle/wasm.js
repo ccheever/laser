@@ -4,9 +4,10 @@ const tests = Object.keys(w).filter(name => name.startsWith("laser_test_base_"))
 if (!tests.length) throw Error("missing Wasm tests")
 const p = w.memory.grow(1) * 65536
 for (const name of tests) {
-  const result = new Uint8Array(w.memory.buffer)
-  result[p] = 0
-  if (w[name](p) || result[p] !== 1) throw Error(name)
+  // Arena growth can detach every view created before the call.
+  new Uint8Array(w.memory.buffer)[p] = 0
+  const status = w[name](p)
+  if (status || new Uint8Array(w.memory.buffer)[p] !== 1) throw Error(name)
   if (process.argv[3] === "--heap" && !w.base_heap_ok()) throw Error("unreleased Arena in " + name)
 }
 if (process.argv[3] === "--heap" && !w.base_heap_grew()) throw Error("Arena never grew")

@@ -7,6 +7,7 @@
     "pages",
     "regions"
   ],
+  "identical_vendor_declarations": 0,
   "sources": [
     "chunks/vendor/base/codec.lsrk",
     "sanitize/vendor/contract/shared.lsrk",
@@ -63,26 +64,26 @@
     "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
     "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
     "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
-    "webjoined.lsrk": "2386afefdfeea78c70be83df32deadf21c7fbd724faaff00d33ce0ac528181d5"
+    "webjoined.lsrk": "54e83943d4429105272eb0da6e6480ea526d3326f0216fb1a4dab19d4c8cc3ae"
   },
   "native64": {
-    "approved": 3646,
-    "residual": 1735
+    "approved": 3745,
+    "residual": 1765
   },
   "wasm32": {
-    "approved": 3646,
-    "residual": 1735
+    "approved": 3745,
+    "residual": 1765
   },
   "public_functions": {
     "embed": 10,
     "chunks": 13,
     "sanitize": 16,
     "routing": 53,
-    "pages": 38,
-    "regions": 66
+    "pages": 40,
+    "regions": 68
   },
   "embed": {
     "calls": 189,
-    "bytes": 461404
+    "bytes": 472133
   }
 }

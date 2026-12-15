@@ -119,6 +119,8 @@ def faults(run,laser,path):
         'count': ('count!=1', 'count!=2'),
         'join': ('dst[root.len]=47','dst[root.len]=46'),
         'resolved': ('not resolved.eq_at(prefix,path)', 'resolved.eq_at(prefix,path)'),
+        'too_long': ('if n>path.len-used: return false','if n>path.len-used: return true'),
+        'suffix': ('if n>path.len-used: return false','if n>path.len: return false'),
         'component': ('member[start]!=46', 'member[start]!=45'),
         'package': ('if not found: return false','if found: return false'),
         'workspace': ('member: directory, path:', 'member: directory, path: b""'),

@@ -1,17 +1,17 @@
 {
   "reference": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_sha256": "9e21113d8a883303b0af5120ce55ecf7e53561ade28538378c91621f38dc7ff4",
+  "compiler_sha256": "8fbe5b55a357696f495f4e19d5d131e63606f4c5c71d4e1bc829f4c03020726c",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rung1": {
     "native64": {
-      "approved": 1043,
-      "residual": 708
+      "approved": 1044,
+      "residual": 707
     },
     "wasm32": {
-      "approved": 1043,
-      "residual": 708
+      "approved": 1044,
+      "residual": 707
     }
   },
   "rung2": {
@@ -143,13 +143,16 @@
       "failed": 4,
       "ignored": 10,
       "errors": [
-        "thread 'observe_tests::a_module_read_is_a_host_fact_and_its_source_a_module' (1016603057) panicked at semantics/difftest/src/observe_tests.rs:351:10:",
-        "thread 'observe_tests::a_polled_module_answer_that_moves_is_outside' (1016603059) panicked at semantics/difftest/src/observe_tests.rs:470:10:",
-        "thread 'observe_tests::an_unanswered_module_read_is_no_fact' (1016603300) panicked at semantics/difftest/src/observe_tests.rs:445:10:",
-        "thread '<unnamed>' (1016605599) panicked at semantics/difftest/src/suggest_tests.rs:211:25:",
-        "thread 'suggest::precision_tests::caltrain_suggestions_survive_without_existing_property_suppression' (1016605595) panicked at semantics/difftest/src/suggest_tests.rs:222:43:",
+        "thread 'observe_tests::a_module_read_is_a_host_fact_and_its_source_a_module' (1029287951) panicked at semantics/difftest/src/observe_tests.rs:351:10:",
+        "thread 'observe_tests::a_polled_module_answer_that_moves_is_outside' (1029287994) panicked at semantics/difftest/src/observe_tests.rs:470:10:",
+        "thread 'observe_tests::an_unanswered_module_read_is_no_fact' (1029288102) panicked at semantics/difftest/src/observe_tests.rs:445:10:",
+        "thread '<unnamed>' (1029290330) panicked at semantics/difftest/src/suggest_tests.rs:211:25:",
+        "thread 'suggest::precision_tests::caltrain_suggestions_survive_without_existing_property_suppression' (1029290329) panicked at semantics/difftest/src/suggest_tests.rs:222:43:",
         "error: test failed, to rerun pass `-p contract-difftest --lib`",
-        "error: 1 target failed:"
+        "error[E0463]: can't find crate for `contract`",
+        "error: aborting due to 1 previous error",
+        "error: doctest failed, to rerun pass `-p contract-difftest --doc`",
+        "error: 2 targets failed:"
       ]
     }
   },

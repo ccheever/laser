@@ -52,7 +52,7 @@ RSS. K allocates no internal heap for this writer. The much slower K samples
 do not support replacement. They include scalar UTF-8 validation, scans,
 copying, checks and the ABI. The host was running concurrent builds.
 
-The paired medians were 4.91 ms for Rust and 75.30 ms for K per 2,000
+The paired medians were 3.22 ms for Rust and 62.16 ms for K per 2,000
 outputs. The run measures one hook in an existing runtime. It says little
 about whole-page cost, maximum clock arena size or browser scheduling.
 
@@ -178,8 +178,7 @@ the benchmark and all 383 vectors in all four execution modes. The
 native archive and Wasm module were byte-identical under the two
 compilers. The generated Rust bindings differed only in the initial
 checkout comment. Lean approved and residual counts were unchanged
-for both the group and its dependency graph. The byte comparison
-allows the running package tests to finish against the same K code.
+for both the group and its dependency graph. I let that package run finish against the same K code.
 
 ## Earlier package results
 
@@ -190,9 +189,8 @@ six so completed binaries can be discarded on a shared filesystem.
 For this recorded run I ran the later batches alongside the long
 mechanism matrix and stopped the original driver before it could start
 the same batches again. All 88 web targets returned libtest summaries.
-The [evidence](evidence.json) combines the stage logs. The aggregate
-exit is Cargo's failure status. No single successful end-to-end invocation
-is claimed. The default check runs all stages in sequence.
+That earlier evidence combined stage logs. The fresh audit below reruns
+the whole check with the updated compiler and bounded comparator.
 
 The [web package](oracle/failures/exact-static-web.txt) passed 1,033
 tests, failed 51 and ignored 250. The separately reported assigned 11
@@ -224,7 +222,7 @@ repeated with the same counts. The rebuilt Rust binding archive differed
 in lib.rmeta only. Comparing all seven members with ar found identical
 bytes for the six other members, including the native object files.
 
-The final repository gate hit its 60-second limit (60.05 seconds).
+The earlier repository gate hit its 60-second limit (60.05 seconds).
 The same subcommands run separately passed the seven budget categories,
 22 cap tests, issue format and the reference check (310 LLPs, 2,089
 references in 47,007 files, zero errors and zero unchecked).
@@ -248,3 +246,48 @@ arithmetic or unknown callee appeared. All three unchanged base modules
 matched snapshot 006. The Rust harvest removes its previous answers before
 execution. The bypass check counts actual adapter declarations and
 requires a distinct early-return probe for each.
+
+A second build used a fresh archive of the timers directory, shared types,
+the lead's integration helper and the base refresh script with its three
+snapshot files. I cleared RUST_TREE, EXACT3_BASE, LANE_ROOT and both
+cache paths. The K-only check matched all 390 answers again. Both the
+native archive and Wasm bytes matched the main build exactly.
+
+The fresh comparison completed a million iterations, including 62,500
+malformed strings. All 15 bypass probes failed as required. The 28
+targeted edits were detected, including the former variable-needle
+failure. The kmutate sample refused 30 of 30 turn edits, 40 of 40
+clock edits (644 available), 40 of 40 wall edits and 36 of 40 writer
+edits. All four surviving changes matched the reviewed writer lines.
+
+The full run on 91ed8193 produced 88 distinct web summaries, with
+1,033 passes, 51 failures and 250 ignored tests. The routes dependent
+again had 85 passes, six failures and 21 ignored. The compiler pin
+changed to 335a4d45 during the last integration batch. I merged the
+compiler and started the entire check again. The rebuilt native and
+Wasm artifacts had identical SHA-256 digests across the two pins. Both
+Lean counts were unchanged. No row was partial for lack of typed storage,
+and the timer emitters keep their transient storage within each call.
+
+## Full check on 335a4d45
+
+`TIMER_PRUNE=1 TIMER_JOBS=1 ./check.sh` ran end to end on rustc 1.100.1.
+The clean K-only replay, fresh harvest, generated comparisons, bypass
+probes and mutation audit all repeated the counts above. The original
+11 assigned tests passed through K, as did the five in-module cases.
+The web log had 88 distinct final summaries, covering the library, all
+86 integration targets and the doctest. All ten mechanism tests passed,
+including the 2,701-case publication matrix. The 11 assigned tests are
+part of the web package total.
+
+| Package | Passed | Failed | Ignored | Cargo exit |
+|---|---:|---:|---:|---:|
+| [exact-static-web](oracle/failures/exact-static-web.txt) | 1,033 | 51 | 250 | 101 |
+| [exact-web-routes-check](oracle/failures/exact-web-routes-check.txt) | 85 | 6 | 21 | 101 |
+
+The failing names again matched all 50 web and six routes failures on
+the lead's stock lists, plus the browser parser failure reproduced in
+[the separate stock run](oracle/failures/stock-browser.txt). The check
+returned 1 and saved [the evidence](evidence.json). All three assigned
+sources and root-repeat stay at rung 2. The mixed clock test file stays
+at zero. No compiler capability blocks a partial implementation.

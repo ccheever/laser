@@ -60,7 +60,7 @@ only to the named operations.
 | inspect | st_visit directs nested visits. st_canonical, st_field_start, st_subpath and st_projection write tuning paths and JSON. st_same compares checked values including hole and field projections. | Traverse typed rows, perform lookups, invoke value and member visitors and project checked data including failure state. |
 | lib | st_diagnostic, st_fault_text and st_report write faults, fixes and ordered reports. Numeric limits are in types.lsrk. | Typed Fault, Work and Verdict, public check entry and field storage. |
 | command | st_args admits options. st_publish, st_lease and st_files request lock, staging, callback, cleanup and publication steps. | Discover inputs, prepare assets, hold guards, perform filesystem calls and map errors. |
-| resident | st_session drives header, request, write and flush transitions. st_header, st_payload, st_end_mark, st_inline, st_refresh and st_quote implement framing, inline descriptions, cache choice and escaping. st_verb routes operations and st_response writes checked, baked and refused replies. | Own the description cache, issue calls to the mixed checker and build edit replies and diagnostic arrays. |
+| resident | st_session drives header, request, write and flush transitions. st_header, st_payload, st_end_mark, st_inline, st_refresh and st_quote implement framing, inline descriptions, cache choice and escaping. st_verb routes operations, st_diagnostics emits diagnostic arrays, st_baked_fields encodes part bytes and digests, and st_response writes checked, baked and refused replies. | Own the description cache, issue calls to the mixed checker, select the bake operation and build edit replies. |
 
 A parser row is five u32 words. A value has a tag, first token, exclusive
 token end, optional field token and exclusive subtree end. An absent token
@@ -77,8 +77,11 @@ tree is the directory containing game, and both tool pins must refer to
 the checked out versions. Cargo is offline and locked. The default run
 prints the new scratch directory under CARGO_TARGET_DIR on the first
 line. All outputs stay there, including command logs, failures and negative
-controls. Review new receipts before copying them to the checkout. Node runs the Wasm path
-comparison. The Darwin compiler driver uses the SDK linker.
+controls. Review new receipts before copying them to the checkout.
+Node runs the Wasm path comparison. The binary size and artifact hash can
+vary with the toolchain and host. Compare wasm_artifact.paths_sha256 across machines. It covers
+the actual lengths and bytes returned for the committed inputs.
+The Darwin compiler driver uses the SDK linker.
 
 * `./check.sh k` checks the vendor copies and builds Lean native and Wasm
   without the Rust tree.
@@ -89,8 +92,9 @@ comparison. The Darwin compiler driver uses the SDK linker.
 * `./check.sh measurements` runs the two explicitly ignored release tests
   separately. A successful run writes measurements.json in scratch.
 * `./check.sh` adds a fresh scratch integration of scene-text and Lantern
-  Isle, checks binding bypasses and runs both release measurements. It
-  writes evidence.json and measurements.json in the scratch directory.
+  Isle, tests blocked calls and replaced answers, and runs both release
+  measurements. It writes evidence.json and measurements.json in the
+  scratch directory.
 * `./check.sh bench` prints seven optimized Rust/K pairs for the path workload.
 
 The directed mutation step is serial by default. ST_MUTATION_JOBS
@@ -115,16 +119,20 @@ own refusal. The quaternion computation in Rust is outside this claim.
 
 The full check validates the inventory against the source bytes and
 requires runtime traces for the replay counts. It also blocks each
-observed binding in turn and requires a test failure. The checked-in
-required.txt prevents silent loss of entries. st_is_ident, st_candidate
+observed binding in turn and requires a test failure. A second control
+changes the answer after a successful call and requires a named test to
+fail. For example, the acceptance suite must fail when the lexer returns
+K's valid stream for empty input. See [the audit response](AUDIT-RESPONSE.md)
+for the dropped-answer reproduction and scope of these controls.
+The checked-in required.txt prevents silent loss of entries. st_is_ident, st_candidate
 and st_field_start run inside other K calls in the integrated suite.
 st_default has standalone replay coverage only.
 
-The 4,080 lines of differential and build scaffolding include check.sh,
+The 4,463 lines of differential and build scaffolding include check.sh,
 the top-level Rust, Python, K and Node files under oracle. Integration
-adds 2,129 lines in oracle/adapter including the required binding list and 157 lines of vendored core adapter
-source. These counts exclude generated bindings, vectors, logs, provider
-implementations and documents. None is credited as ported Rust.
+adds 2,211 lines in oracle/adapter including the required binding
+list and 157 lines of vendored core adapter source. These counts exclude
+generated bindings, vectors, logs, provider implementations and documents. None is credited as ported Rust.
 
 ## Development switches
 

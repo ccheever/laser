@@ -1,0 +1,52 @@
+seam	kind	rows waiting	lines waiting	state
+Lowerer expression occurrences	storage	contract/lower/src/atoms.rs,contract/lower/src/atoms/style.rs,contract/lower/src/class.rs,contract/lower/src/collection.rs,contract/lower/src/decorations.rs,contract/lower/src/expr.rs,contract/lower/src/keyframes.rs,contract/lower/src/motion.rs,contract/lower/src/origin.rs,contract/lower/src/params/rewrite.rs,contract/lower/src/shorthands.rs,contract/lower/src/states.rs,contract/lower/src/svg.rs,contract/lower/src/type_tokens.rs,contract/lower/src/var_tokens.rs	11064	open
+Expr	payload	contract/lower/src/atoms.rs,contract/lower/src/atoms/style.rs,contract/lower/src/class.rs,contract/lower/src/collection.rs,contract/lower/src/decorations.rs,contract/lower/src/expr.rs,contract/lower/src/keyframes.rs,contract/lower/src/motion.rs,contract/lower/src/origin.rs,contract/lower/src/params/rewrite.rs,contract/lower/src/shorthands.rs,contract/lower/src/states.rs,contract/lower/src/svg.rs,contract/lower/src/type_tokens.rs,contract/lower/src/var_tokens.rs	11064	open
+Attr	payload	contract/lower/src/atoms.rs,contract/lower/src/atoms/style.rs,contract/lower/src/class.rs,contract/lower/src/collection.rs,contract/lower/src/decorations.rs,contract/lower/src/motion.rs,contract/lower/src/origin.rs,contract/lower/src/params/rewrite.rs,contract/lower/src/shorthands.rs,contract/lower/src/states.rs,contract/lower/src/svg.rs,contract/lower/src/type_tokens.rs,contract/lower/src/var_tokens.rs	9180	open
+File	object	contract/lower/src/atoms.rs,contract/lower/src/class.rs,contract/lower/src/collection.rs,contract/lower/src/decorations.rs,contract/lower/src/expr.rs,contract/lower/src/motion.rs,contract/lower/src/origin.rs,contract/lower/src/params.rs,contract/lower/src/params/rewrite.rs,contract/lower/src/svg.rs,contract/lower/src/var_tokens.rs	8910	open
+Lowerer::typed_code and expr::compile	callback	contract/lower/src/atoms.rs,contract/lower/src/collection.rs,contract/lower/src/decorations.rs,contract/lower/src/expr.rs,contract/lower/src/origin.rs,contract/lower/src/shorthands.rs,contract/lower/src/states.rs,contract/lower/src/type_tokens.rs	5790	open
+Asm and Code	payload	contract/lower/src/atoms.rs,contract/lower/src/collection.rs,contract/lower/src/decorations.rs,contract/lower/src/expr.rs,contract/lower/src/origin.rs,contract/lower/src/shorthands.rs,contract/lower/src/states.rs,contract/lower/src/type_tokens.rs	5790	open
+Scope	object	contract/lower/src/atoms.rs,contract/lower/src/collection.rs,contract/lower/src/decorations.rs,contract/lower/src/expr.rs,contract/lower/src/origin.rs,contract/lower/src/shorthands.rs,contract/lower/src/states.rs,contract/lower/src/type_tokens.rs	5790	open
+Ty	payload	contract/lower/src/atoms.rs,contract/lower/src/collection.rs,contract/lower/src/decorations.rs,contract/lower/src/expr.rs,contract/lower/src/origin.rs,contract/lower/src/shorthands.rs,contract/lower/src/states.rs,contract/lower/src/type_tokens.rs	5790	open
+Lowerer.fns and expression body lookup	map	contract/lower/src/collection.rs,contract/lower/src/expr.rs,contract/lower/src/keyframes.rs,contract/lower/src/states.rs,contract/lower/src/svg.rs	5093	open
+StyleValue	payload	contract/lower/src/atoms/style.rs,contract/lower/src/collection.rs,contract/lower/src/decorations.rs,contract/lower/src/shorthands.rs,contract/lower/src/svg.rs	4099	open
+Lowerer.theme and tuple values	storage	contract/lower/src/collection.rs,contract/lower/src/keyframes.rs,contract/lower/src/svg.rs,contract/lower/src/type_tokens.rs	3256	open
+Checked	object	contract/lower/src/expr.rs,contract/lower/src/origin.rs,contract/lower/src/var_tokens.rs	3146	open
+Lowerer binding publication	payload	contract/lower/src/atoms.rs,contract/lower/src/collection.rs,contract/lower/src/decorations.rs,contract/lower/src/shorthands.rs,contract/lower/src/type_tokens.rs	2850	open
+BindingsRow	payload	contract/lower/src/atoms.rs,contract/lower/src/collection.rs,contract/lower/src/decorations.rs,contract/lower/src/shorthands.rs,contract/lower/src/type_tokens.rs	2850	open
+LowerCx merged design and token sources	object	contract/lower/src/motion.rs,contract/lower/src/params.rs,contract/lower/src/var_tokens.rs	2562	open
+Design	object	contract/lower/src/motion.rs,contract/lower/src/params.rs,contract/lower/src/var_tokens.rs	2562	open
+Folding	object	contract/lower/src/motion.rs,contract/lower/src/params.rs,contract/lower/src/var_tokens.rs	2562	open
+Lowerer.styles and class expansion	map	contract/lower/src/class.rs,contract/lower/src/collection.rs,contract/lower/src/params/rewrite.rs	2299	open
+Lowerer keyframes and motion names	map	contract/lower/src/motion.rs,contract/lower/src/svg.rs	1996	open
+Component expansion and original literal owners	map	contract/lower/src/params/rewrite.rs,contract/lower/src/var_tokens.rs	1963	open
+Lowerer::check_style and values::check_style_value	callback	contract/lower/src/atoms/style.rs,contract/lower/src/decorations.rs,contract/lower/src/shorthands.rs	1697	open
+Lowerer::check_animation_names and check_timeline_rows	callback	contract/lower/src/svg.rs	1490	open
+svg::check_svg_with animation	callback	contract/lower/src/svg.rs	1490	open
+svg::constant_children decide	callback	contract/lower/src/svg.rs	1490	open
+svg::each_literal visitor	callback	contract/lower/src/svg.rs	1490	open
+FnBudget.ternary_types	map	contract/lower/src/expr.rs	1352	open
+LocalScope and ValueScope resolution	object	contract/lower/src/expr.rs	1352	open
+infer_recording_ternaries	callback	contract/lower/src/expr.rs	1352	open
+Column and scale::evaluate	callback	contract/lower/src/collection.rs,contract/lower/src/scale.rs	1121	open
+Check::warnings emit	callback	contract/lower/src/termination.rs	1106	open
+ParamToken metadata and written ranges	payload	contract/lower/src/params.rs	1043	open
+params::Folded override probes	object	contract/lower/src/params.rs	1043	open
+FileTokens.parsed and own literals	map	contract/lower/src/var_tokens.rs	1013	open
+Tokens.names and row kind candidates	map	contract/lower/src/var_tokens.rs	1013	open
+var_tokens::rewrite_element_attrs writer	callback	contract/lower/src/var_tokens.rs	1013	open
+params::rewrite::Visit and source_parts	callback	contract/lower/src/params/rewrite.rs	950	open
+params::rewrite_component scoped naming	callback	contract/lower/src/params/rewrite.rs	950	open
+collection diagnostic arguments	payload	contract/lower/src/collection.rs	912	open
+Folded state source choices	storage	contract/lower/src/states.rs	807	open
+FinalizeAccount	callback	contract/lower/src/origin.rs	781	open
+OriginState reads writes and draft type cache	storage	contract/lower/src/origin.rs	781	open
+origin::write_bound named	callback	contract/lower/src/origin.rs	781	open
+CollectionPlan	payload	contract/lower/src/origin.rs	781	open
+Plan	object	contract/lower/src/origin.rs	781	open
+motion token substitution visitor	callback	contract/lower/src/motion.rs	506	open
+motion::Site publication	payload	contract/lower/src/motion.rs	506	open
+class declaration diagnostic hints	callback	contract/lower/src/class.rs	437	open
+AtomStyle paint and measure rows	storage	contract/lower/src/atoms/style.rs	346	open
+LowerCx.measures and declared font stacks	storage	contract/lower/src/type_tokens.rs	322	open
+LowerCx.scale_declared and by_column	storage	contract/lower/src/scale.rs	209	open
+BoxShadows and TextShadow	payload	contract/lower/src/scale.rs	209	open

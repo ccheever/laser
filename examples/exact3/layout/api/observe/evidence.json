@@ -1,11 +1,11 @@
 {
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "exact3_sha256": "7ff02d44a8b0b5928abf4b962bf3af9b4590a4358d795a468731b01a4b53f8dc",
-  "compiler_sha256": "79921ce49b5c4f49e1c34d1657cb51aab43f911d1ba3a3fa7d0744c29be13b6e",
+  "compiler_sha256": "cf78cd1676c602a8fb3781061496a2d77029328f7ef0bbd4bd6c061c77e8ad73",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "abc8c64d02fa2092f9f90a8743e7292f03c6f178fd7f12586a052aaf320c95b4",
+  "source_sha256": "6341f3c2bbf59a1fc4fb162532214ac5537c1249775af8a752caa57ea254f5b3",
   "rung1": {
     "commands": [
       "laser verify observe.lsrk --target={native64,wasm32} --lean --json",
@@ -13,14 +13,14 @@
     ],
     "targets": {
       "native64": {
-        "approved": 556,
-        "total": 971,
-        "residual": 415
+        "approved": 575,
+        "total": 1006,
+        "residual": 431
       },
       "wasm32": {
-        "approved": 556,
-        "total": 971,
-        "residual": 415
+        "approved": 575,
+        "total": 1006,
+        "residual": 431
       }
     }
   },
@@ -46,13 +46,13 @@
     },
     "harvest": {
       "command": "cargo test --offline --locked -p exact-layout -- --include-ignored --test-threads=1",
-      "passed": 121,
+      "passed": 123,
       "ignored": 0,
       "failed": 0,
       "state_vectors": 3,
-      "transition_vectors": 387,
-      "effect_sequences": 155,
-      "arena_actions": 186,
+      "transition_vectors": 407,
+      "effect_sequences": 175,
+      "arena_actions": 225,
       "distinct_entries": 6,
       "fixtures": 53
     },
@@ -60,32 +60,42 @@
     "command": "laser test replay.lsrk --json",
     "tests": {
       "ok": true,
-      "passed": 52,
+      "passed": 57,
       "failed": 0,
+      "pilot_fuel": 5000000,
+      "fuel_exhausted": 0,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "elapsed_ms": 13157.576
+      "failures": [],
+      "elapsed_ms": 7668.689
     },
     "exercised": {
       "command": "python3 oracle/exercised.py",
-      "functions": 94,
+      "functions": 96,
       "by_file": {
         "unfinished.lsrk": 3,
         "observe.lsrk": 23,
         "summary.lsrk": 1,
         "index.lsrk": 12,
-        "children.lsrk": 31,
+        "children.lsrk": 32,
         "compare.lsrk": 3,
-        "state.lsrk": 21
+        "state.lsrk": 22
       }
     },
-    "wasm_passed": 52,
-    "wasm_command": "laser build wasm.lsrk --target=wasm32 --release --lean -o replay.wasm --wasm-ld-arg -zstack-size=1048576 && node oracle/wasm.mjs replay.wasm 52",
+    "wasm_passed": 57,
+    "wasm_command": "laser build wasm.lsrk --target=wasm32 --release --lean -o replay.wasm --wasm-ld-arg -zstack-size=1048576 && node oracle/wasm.mjs replay.wasm 57",
     "mutation_command": "laser test fault.lsrk --json",
     "mutants_refused": [
+      "ordered overlay view",
+      "wide literal offset",
+      "left window edge",
+      "accepted layout identity",
+      "pending standing clamp",
+      "intrinsic flags",
+      "idle without exceptions",
       "radix prefix",
       "parent wrapper",
       "intrinsic wrapper",
@@ -135,7 +145,7 @@
       "allowed set",
       "turn guard"
     ],
-    "mutations_refused": 48
+    "mutations_refused": 55
   },
   "producers": {
     "command": "python3 oracle/join.py",
@@ -143,12 +153,16 @@
       "ok": true,
       "passed": 1,
       "failed": 0,
+      "pilot_fuel": 5000000,
+      "fuel_exhausted": 0,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "elapsed_ms": 28020.714
+      "failures": [],
+      "elapsed_ms": 22699.269,
+      "base_table_snapshot": "006"
     }
   },
   "rung3": {
@@ -169,7 +183,6 @@
       "la_layout_job_isolates",
       "la_layout_job_record_observation",
       "la_layout_job_record_observation_inner",
-      "la_layout_job_state_text",
       "la_layout_job_unfinished",
       "la_obs_begin",
       "la_obs_child_range",
@@ -180,10 +193,11 @@
       "la_obs_find",
       "la_obs_frame_refusal",
       "la_obs_lifetime",
-      "la_obs_lower_leaf",
+      "la_obs_overlay_view",
       "la_obs_poll",
       "la_obs_put",
       "la_obs_range",
+      "la_obs_state_plan",
       "la_parent_summary_eq",
       "la_saved_children_resolve",
       "la_step_context_previous_child"
@@ -203,10 +217,10 @@
       },
       {
         "command": "cargo test --offline --locked -p exact-layout --lib vectors -- --include-ignored --test-threads=1",
-        "passed": 6,
+        "passed": 8,
         "ignored": 0,
         "failed": 0,
-        "matched_vectors": 387
+        "matched_vectors": 407
       }
     ]
   }
