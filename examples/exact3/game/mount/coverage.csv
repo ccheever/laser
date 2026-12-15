@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/mount/src/channel.rs,509,src,untouched,0,,Pending
-game/mount/src/forecast.rs,184,src,untouched,0,,Pending
+game/mount/src/forecast.rs,184,src,partial,1,forecast.lsrk,Clock arithmetic and wait policy only
 game/mount/src/host.rs,55,src,untouched,0,,Pending
 game/mount/src/ledger.rs,319,src,untouched,0,,Pending
 game/mount/src/lib.rs,751,src,untouched,0,,Pending

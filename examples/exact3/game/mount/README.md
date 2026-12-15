@@ -29,3 +29,6 @@ LASER, LASER_LEAN_CHECK, CARGO_TARGET_DIR and LASER_CACHE_DIR exported.
 The named benchmark is forecast deadline selection with deterministic clocks,
 alternating optimized implementations and retaining all elapsed samples. No
 shipping decision follows from this baseline.
+
+Scaffolding in this slice consists of the Rust clock oracle and benchmark
+(see `wc -l oracle/*.rs`) and the Python runner and overlay builder.

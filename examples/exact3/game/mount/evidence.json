@@ -1,0 +1,15 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "lean": {
+    "command": "laser verify suite.lsrk --lean --json",
+    "approved": 277,
+    "residual": 8
+  },
+  "differential": {
+    "command": "cargo build --offline --locked --release -p exact-game-mount + rustc oracle/forecast.rs + laser test suite.lsrk",
+    "tests": 55
+  }
+}
