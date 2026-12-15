@@ -107,7 +107,7 @@ fn plan_env_platform(s: Slice[u8], array: u32, name, kind: Slice[u8]) -> u32:
 
 fn plan_env_body(edit dst: Arena[u8], s, kernel: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	if not base_accept(s) or not base_accept(kernel): return false
+	if not base_accept(s): return false
 	let root=base_space(s:, start: 0)
 	let header=plan_env_find(s:, pos: root, key: b"header")
 	if not plan_env_header(edit dst:, s:, header:): return false
@@ -131,6 +131,13 @@ fn plan_env_body(edit dst: Arena[u8], s, kernel: Slice[u8]) -> bool:
 	if not plan_env_offset(edit dst:, s:, fields: at_regions, name: b"parent", codec: b"opt:nodes", label: b"REGIONS_PARENT: usize = "): return false
 	let at_nodes=plan_env_table(edit dst:, s:, tables:, name: b"nodes", label: b"NODES: usize = ")
 	if not plan_env_offset(edit dst:, s:, fields: at_nodes, name: b"node_type", codec: b"u8", label: b"NODES_NODE_TYPE: usize = "): return false
+	return plan_env_kernel(edit dst:, kernel:)
+
+// Keep this suffix in the unpublished generator arena until every
+// ordinal and kind in the kernel projection has passed.
+fn plan_env_kernel(edit dst: Arena[u8], kernel: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not base_accept(kernel): return false
 	let k=base_space(s: kernel, start: 0)
 	let nodes=plan_env_find(s: kernel, pos: k, key: b"nodeTypes")
 	let list_id=plan_env_platform(s: kernel, array: nodes, name: b"List", kind: b"")

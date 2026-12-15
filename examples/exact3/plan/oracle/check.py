@@ -165,11 +165,28 @@ def combined():
 def fixtures():
     run(0,'python3',oracle/'format_inputs.py',output='format-inputs.log')
     rows=json.loads((work/'format-inputs/report.json').read_text())
-    for name,accepted,refused in [('query',3,9),('list_maxima',5,3),('format',32,1900)]:
+    for name,accepted,refused in [('query',3,9),('list_maxima',5,3),('format',32,1900),
+                                  ('collection',328,574),('served_extended',10,9),
+                                  ('collection_add_id',6,9),('collection_allocation',1,3)]:
         counts=rows[name]['counts']
         assert counts['accepted']==accepted and counts['refused']==refused, (name,counts)
     assert rows['launch_set']['counts']==dict(tests_with_calls=20,launch=116,readonly=8)
+    extra=rows['format']['counts']
+    assert extra['tests_with_calls']==32 and extra['extra_errors']==3127
+    assert sum(extra[k] for k in ('finish','structure','validate','value','read_value',
+                                  'conforms','jump','count','digest'))==3430
     evidence['fixture_harvest']=rows
+    report=run(2,'python3',oracle/'collection_blocks.py',output='blocks.json')
+    blocks=json.loads(report)
+    assert blocks['total']==251 and blocks['distinct']==32
+    assert blocks['counts']==dict(DIGEST=235,ORIGIN_ORDER_DIGEST=3,SERVED_DIGEST=9,SERVED_EXTENDED_DIGEST=4)
+    evidence['declaration_blocks']=blocks
+    assert hashlib.sha256((work/'blocks.bin').read_bytes()).hexdigest()==blocks['sha256']
+    build('blocks')
+    driver('blocks','blocks',2)
+    assert 'declarations matched 251' in run(2,'./blocks')
+    run(2,laser,'test','declarations.lsrk','--target=native64','--json',output='blocks-test.json')
+    assert evidence['rungs']['2'][-1]['passed']==blocks['distinct']
 
 def main():
     results=combined()

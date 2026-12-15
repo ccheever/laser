@@ -44,6 +44,25 @@ def run(rung,*args,refusal=None):
             receipt.update(approved=r['lean_approved_sites'],sites=r['lean_total_sites'],residual=len(r['lean_residuals']))
     return p.stdout
 
+def kernels(code):
+    stream=(work/'kernels.json').read_bytes()
+    rows=json.loads(stream)
+    proof['kernels']=dict(total=len(rows),accepted=sum(r['ok'] for r in rows),sha256=hashlib.sha256(stream).hexdigest())
+    replay=code+'\n'+run(2,'python3',src/'oracle/kernel.py')
+    (work/'kernel.lsrk').write_text(replay)
+    run(2,laser,'test','kernel.lsrk','--target=native64','--json')
+    assert proof['rungs']['2'][-1]['passed']==len(rows)==26
+    for name,old,new,test in [
+        ('node_high','if list_id>255','if list_id>=255',2),
+        ('prop_high','if word[0]>65535','if word[0]>=65535',9),
+        ('prop_kind','if kind.len>0:', 'if kind.len>20:',15),
+        ('estimate','HEIGHT_PROP: u16 = ", value: height','HEIGHT_PROP: u16 = ", value: flag',0),
+    ]:
+        assert replay.count(old)==1, name
+        path=name+'.lsrk'
+        (work/path).write_text(replay.replace(old,new))
+        run(2,laser,'test',path,'--target=native64',refusal=f'kernel_{test}')
+
 def loans():
     parts=['vendor/base/text','types','reader','writer','envelopes/fields','envelopes/oracle/loans']
     code='\n'.join((src.parent/(name+'.lsrk')).read_text() for name in parts)
@@ -76,6 +95,7 @@ def main():
     paths=[src.parent/(n+'.lsrk') for n in parts]+[src/n for n in (src/'order').read_text().split()]
     code='\n'.join(re.sub('(?m)^from .* import .*\n','',p.read_text()) for p in paths)
     (work/'env.lsrk').write_text(code)
+    kernels(code)
     replay=run(2,'python3',src/'oracle/embed.py')
     (work/'replay.lsrk').write_text(code+'\n'+replay)
     run(2,laser,'test','replay.lsrk','--target=native64','--json')

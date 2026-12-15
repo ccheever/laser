@@ -85,3 +85,10 @@ a borrowed field, off-end ranges, operation 4, missing arena rows and
 a 256-byte order. They exercise success at 255 bytes and rollback
 with a nonempty prefix. The gate mutates each of the loan, operation,
 page, text prefix, order and declaration rollback decisions separately.
+
+The separate kernel projection gate uses 26 inputs. It compares the
+entire suffix beginning at LIST_NODE or expects refusal. The unmodified
+build script accepts seven projections and rejects 19. The projected
+nominal input must reproduce the whole stock file. Boundary cases
+include zero, 255, 256, 65,535 and 65,536, missing rows, wrong kinds
+and invalid JSON.

@@ -54,7 +54,17 @@ for group in ('collection','served_extended','collection_add_id','collection_all
         text = text.replace(mark,mark+' capture::record_launch(plan, &set);')
         text = text.replace('use exact_plan::launch_set::is_readonly_graphql_document as readonly;',
                             'use capture::readonly;')
-    text += '\n'+(tools/'format_inputs.rs').read_text()+'\nfn main(){\n'
+    capture=(tools/'format_inputs.rs').read_text()
+    if group=='format':
+        text=text.replace('use exact_plan::asm::Asm;', 'use capture::{PlanProbe,Finish,Shape};\nuse exact_plan::asm::Asm;',1)
+        text=text.replace('asm.finish()', 'capture::jump(asm)')
+        for key in ('validate','structure','finish','conforms'):
+            text=text.replace('.'+key+'(','.tap_'+key+'(')
+        text=text.replace('Value::from_bytes(', 'capture::value(').replace('Value::decode(', 'capture::read_value(')
+        text=text.replace('Reader::new(&bytes).count()', 'capture::count(&bytes)')
+        text=text.replace('FORMAT_DIGEST, 0x9b9df4f7f2bff7fe', 'capture::digest(), 0x9b9df4f7f2bff7fe')
+        capture=capture.rstrip()[:-1]+(tools/'format_probes.rs').read_text()+'}\n'
+    text += '\n'+capture+'\nfn main(){\n'
     for name in names:
         text += f'capture::start("{name}"); {name}();\n'
     work = out/group
@@ -68,7 +78,8 @@ for group in ('collection','served_extended','collection_add_id','collection_all
     subprocess.run(cmd,cwd=work,check=True)
     subprocess.run(['./run'],cwd=work,check=True)
     types = ['owned','lent','admitted','terminal','check_code','launch','readonly',
-             'selected','extended','flat','encode','snapshot']
+             'selected','extended','flat','encode','snapshot','validate','structure','finish',
+             'conforms','value','read_value','count','jump','digest']
     counts = Counter()
     digest = hashlib.sha256()
     for name in names:
@@ -83,7 +94,9 @@ for group in ('collection','served_extended','collection_add_id','collection_all
                 n=int.from_bytes(data[pos:pos+4],'little')
                 pos+=4+n
                 assert pos<=len(data)
-            if kind not in (5,6):
+            if kind>=12:
+                counts['extra_errors']+=bool(n)
+            elif kind not in (5,6):
                 counts['refused' if n else 'accepted']+=1
         counts['tests_with_calls']+=bool(data)
     report[group] = dict(tests=len(names),counts=counts,sha256=digest.hexdigest())

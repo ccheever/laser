@@ -191,3 +191,19 @@ declarations. See README for the wire layout. The allocation driver
 measures the original call before saving its bytes. The field group
 owns block replay. The collection and test groups still own admission,
 body, linkage, allocation behavior and complete case replay.
+
+### code follow-up on base_validate
+
+An isolated client that called the missing base_validate passed check,
+verify and build. A test of the single byte x returned false on both
+native arms and Pilot trapped with "binary operand type mismatch".
+Prepending vendor/base/text.lsrk made all three pass. Even a passing
+build-only check needs that definition. Use one copy per module.
+
+### Additional format inputs
+
+All 32 format tests now provide observations. Modes 12 through 20 add
+3,430 calls including 40 validations, 92 builder finalizations and
+3,073 value reads. The earlier thirteen tests without decoder calls
+now have other observations. Assembler and digest outputs alone do
+not replace their fixture setup.
