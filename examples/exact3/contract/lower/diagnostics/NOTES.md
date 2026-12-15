@@ -23,3 +23,26 @@ To share the parent installer, keep only the diagnostics portion of
 install when these other modules are already installed. No warning
 visitor fixtures remain in the integrated build. The termination pass
 has no direct call site in either parent module.
+
+## Parent assembly experiment
+
+After the first colour mismatch I used a private scratch copy of the
+parent. For a common colour revision I used the lead's common module
+in warnings_content and the lead's common, conversions, format, math,
+metadata, parse, syntax, transfer and trig modules in graphics.
+The next conflicts were duplicate motion declarations including
+MOTION_VELOCITY_WINDOW, MOTION_MATH_LIBM_PINNED_VERSION and
+MOTION_SPRING_REST_THRESHOLD. Please select a single motion revision
+in the parent as well.
+
+For a compile check only, I omitted the following vendor/motion paths
+from the scratch manifests, leaving one provider of each declaration.
+
+* In graphics I omitted foundation/velocity, foundation/word and foundation/easing.
+* In groups I omitted animation, animation_parse, color, color_css, math,
+  parse, property, spring and transition.
+
+The resulting parent built with `laser build parent.lsrk --lean --dev`
+and Lean approved 25,665 of 40,836 sites. This verifies symbol compatibility
+only. No shared source or manifest changed in the checkout. The lead
+should check behaviour when choosing between the revisions.

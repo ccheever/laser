@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/lower/src/lint.rs,966,src,complete,1,diagnostics/lint.lsrk diagnostics/hints.lsrk diagnostics/dispatch.lsrk diagnostics/vocabulary.lsrk diagnostics/style.lsrk,K schedules all lint modes and selects repairs. Expanded joint verification running
-contract/lower/src/warnings.rs,1409,src,complete,1,diagnostics/warnings.lsrk diagnostics/clock.lsrk diagnostics/colour.lsrk diagnostics/sites.lsrk diagnostics/render.lsrk diagnostics/dispatch.lsrk,K owns scheduling ranking clock and colour sites. Expanded joint verification running
-contract/lower/tests/authoring_diagnostics.rs,193,test,replayed,1,diagnostics/oracle/harvest.rs,All six case families projected to K lint. Original integration target also runs unchanged
+contract/lower/src/lint.rs,966,src,complete,3,diagnostics/lint.lsrk diagnostics/hints.lsrk diagnostics/dispatch.lsrk diagnostics/vocabulary.lsrk diagnostics/style.lsrk,K schedules all lint modes and selects repairs and filtered results. Typed sibling calls use adapter projections
+contract/lower/src/warnings.rs,1409,src,complete,3,diagnostics/warnings.lsrk diagnostics/clock.lsrk diagnostics/colour.lsrk diagnostics/sites.lsrk diagnostics/render.lsrk diagnostics/dispatch.lsrk,K owns scheduling ranking clock and colour sites. Integrated with all three K warning visitors
+contract/lower/tests/authoring_diagnostics.rs,193,test,replayed,3,diagnostics/oracle/harvest.rs,All six case families projected to K lint. Original integration target also runs unchanged

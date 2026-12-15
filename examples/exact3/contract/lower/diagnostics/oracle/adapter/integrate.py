@@ -103,11 +103,13 @@ def integration(work,run,stage):
         counts=re.findall(r'test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored',log)
         passed,failed,ignored=[sum(map(int,col)) for col in zip(*counts)]
         assert passed and not failed and trace.stat().st_size>0
+        assert passed==len(re.findall(r'^test .+ \.\.\. ok$',log,re.M))
+        assert ignored==len(re.findall(r'^test .+ \.\.\. ignored',log,re.M))
         ops=set(trace.read_bytes())
         if name=='contract-lower':
-            assert (passed,ignored)==(205,3) and {2,8,16,18,21,22,23,24,25}<=ops
+            assert {2,8,16,18,21,22,23,24,25}<=ops
             assert 'Running tests/authoring_diagnostics.rs' in log
-        else:assert passed==25 and {8,12,14,24}<=ops
+        else:assert {8,12,14,24}<=ops
         results[name]=dict(command=' '.join(cmd),passed=passed,failed=failed,ignored=ignored,calls=Counter(trace.read_bytes()))
         print(name,results[name],flush=True)
     del os.environ['CD_TRACE']

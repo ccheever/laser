@@ -103,7 +103,7 @@ faults and runs the unmodified lowerer and evaluation suites. The
 Use `./check.sh k` for K-only replay, `./check.sh record` to refresh
 vectors intentionally, `./check.sh mutate` to regenerate the separate
 kmutate sweep, and `./check.sh bench` to repeat the paired baseline.
-The differential harness, tests and benchmark total 1,443 lines. The
-adapter and its staging script total 1,248 lines. Both counts exclude
+The differential harness, tests and benchmark total 1,445 lines. The
+adapter and its staging script total 1,250 lines. Both counts exclude
 generated bindings, sibling scaffolding, logs and data files. No
 scaffolding counts toward port coverage.

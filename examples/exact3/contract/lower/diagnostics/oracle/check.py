@@ -149,6 +149,8 @@ def library(combined=False):
                 if rel.startswith('vendor/'):
                     if rel[7:] in seen:continue
                     seen.add(rel[7:])
+                if rel.startswith('vendor/base/'):
+                    assert (directory/rel).read_bytes()==(newest/rel[12:]).read_bytes(),rel
                 text=join.joined(directory/rel).expandtabs(2)
                 if name=='warnings_content' and not rel.startswith('vendor/'):
                     text=re.sub(r'(?m)^(?<!@export_abi\n)pub fn cl_warnings_', '@export_abi\npub fn cl_warnings_',text)
