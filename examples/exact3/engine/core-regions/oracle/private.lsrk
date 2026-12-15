@@ -806,3 +806,38 @@ fn cr_nested_leaf(code: Slice[u8]) -> bool:
 	edges[3]=2
 	edges[5]=1
 	return cr_contains(offsets: offsets.as_slice(), edges: edges.as_slice().take(8), root: 0, target: 1, edit work: work.as_mut_slice())
+
+pub fn test_cr_cut_max() -> bool:
+	return cr_cut(region: 4294967295, wanted: 4294967295, outer: 1)==0
+
+// The ABI accepts caller-owned resumptions. Exercise an invalid cursor
+// one past the final field, with a valid unrelated field still in bounds.
+pub fn test_cr_cursor() -> bool:
+	var stack: FixedArray[u32, 9]=fixed_new()
+	var types: FixedArray[u32, 8]=fixed_new()
+	var fields: FixedArray[u32, 6]=fixed_new()
+	var data: FixedArray[u64, 1]=fixed_new()
+	var buf: FixedArray[u8, 8]=fixed_new()
+	types[0]=7
+	types[4]=4
+	fields[3]=1
+	fields[5]=1
+	stack[0]=1
+	if cr_argument(s: b"{}", types: types.as_slice(), fields: fields.as_slice(), names: b"x", edit stack: stack.as_mut_slice(), edit payload: data.as_mut_slice(), edit text: buf.as_mut_slice())!=8: return false
+	stack[0]=1
+	stack[4]=1
+	return cr_argument(s: b"{\"x\":null}", types: types.as_slice(), fields: fields.as_slice(), names: b"x", edit stack: stack.as_mut_slice(), edit payload: data.as_mut_slice(), edit text: buf.as_mut_slice())==0 and stack[4]==1
+
+pub fn test_cr_release_keys() -> bool:
+	var slots: FixedArray[u64, 20]=fixed_new()
+	var buf: FixedArray[u8, 32]=fixed_new()
+	if cr_numbered(data: b"d99999999999999999999999:", offset: 0, kept: true, edit slots: slots.as_mut_slice(), edit dst: buf.as_mut_slice())!=0: return false
+	if cr_numbered(data: b"d99999999999999999999999:d1 s:a", offset: 25, kept: true, edit slots: slots.as_mut_slice(), edit dst: buf.as_mut_slice())!=0: return false
+	if cr_numbered(data: b"d99999999999999999999999:d1 s:ad0", offset: 31, kept: true, edit slots: slots.as_mut_slice(), edit dst: buf.as_mut_slice())!=0: return false
+	if cr_numbered(data: b"d99999999999999999999999:d1 s:ad0d18446744073709551616x", offset: 33, kept: true, edit slots: slots.as_mut_slice(), edit dst: buf.as_mut_slice())!=0: return false
+	if cr_numbered(data: b"d99999999999999999999999:d1 s:ad0d18446744073709551616xd18446744073709551615:", offset: 55, kept: true, edit slots: slots.as_mut_slice(), edit dst: buf.as_mut_slice())!=0: return false
+	if cr_numbered(data: b"d99999999999999999999999:d1 s:ad0d18446744073709551616xd18446744073709551615:d", offset: 77, kept: false, edit slots: slots.as_mut_slice(), edit dst: buf.as_mut_slice())!=1: return false
+	if buf[0]!=100: return false
+	if cr_numbered(data: b"d99999999999999999999999:d1 s:ad0d18446744073709551616xd18446744073709551615:dx", offset: 78, kept: false, edit slots: slots.as_mut_slice(), edit dst: buf.as_mut_slice())!=1: return false
+	if buf[0]!=120: return false
+	return true
