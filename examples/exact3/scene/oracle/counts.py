@@ -86,7 +86,12 @@ def counts(name,data):
             span()
             advance(4)
         elif name=="tiers":
-            if word()==0:
+            tag=word()
+            if tag==2:
+                result["swift"]+=1
+                span()
+                advance(4)
+            elif tag==0:
                 advance(36)
             else:
                 result["scopes"]+=1

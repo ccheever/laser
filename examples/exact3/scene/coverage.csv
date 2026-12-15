@@ -42,6 +42,6 @@ scene/tests/kotlin_layout/drift.rs,305,test,untouched,0,,Platform source generat
 scene/tests/kotlin_layout/jvm.rs,386,test,untouched,0,,Platform source generation or platform test orchestration remains Rust
 scene/tests/kotlin_layout/review.rs,98,test,untouched,0,,Platform source generation or platform test orchestration remains Rust
 scene/tests/kotlin_layout/tiers.rs,81,test,untouched,0,,Platform source generation or platform test orchestration remains Rust
-scene/tests/tier.rs,267,test,partial,2,tier.lsrk,Tier and scope inputs from all seven fixtures. Swift source assertions remain Rust
+scene/tests/tier.rs,267,test,replayed,2,tier.lsrk,All seven fixtures including the generated Swift source and six diagnostic controls
 scene/tests/unbound_tabs.rs,38,test,replayed,2,entry_index.lsrk read.lsrk snapshot.lsrk,Both original trees and native entry fixtures through apply and inert
 scene/vector_build.rs,54,src,complete,2,vector_build.lsrk,Selection and headers over an immutable schema with nullable u64 version triples and indexed row overrides

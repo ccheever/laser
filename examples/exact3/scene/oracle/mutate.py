@@ -14,6 +14,10 @@ sparse = [
     ("links[c*3+2]=links[p*3+1]","links[c*3+2]=0"),
 ]
 seeds = sparse+[
+    ('needle: b"stacking.map { $0.node }"','needle: b"stacking.map { $0.id }"'),
+    ('needle: b"SceneTable.paintorder.rawValue"','needle: b"SceneTable.paintOrder.raw"'),
+    ('&& has(.paintorder)','&& has(.clip)'),
+    ('let line=rest.take(end)','let line=rest'),
     ("if not scene_motion_spec(spec):", "if scene_motion_spec(spec):"),
     ("return scene_wire_source(spec:, family: 2, fmt: SCENE_MOTION_0", "return scene_wire_source(spec:, family: 2, fmt: SCENE_MOTION_1"),
     ("if not scene_shadow_spec(spec):", "if scene_shadow_spec(spec):"),
