@@ -1,4 +1,74 @@
 {
+  "rung3": {
+    "contract-lower": {
+      "command": "cargo test --offline --locked --no-fail-fast -p contract-lower",
+      "passed": 205,
+      "ignored": 3,
+      "reached": [
+        "cl_components_candidate",
+        "cl_components_children",
+        "cl_components_counts",
+        "cl_components_def_name",
+        "cl_components_derives",
+        "cl_components_family",
+        "cl_components_frames",
+        "cl_components_lifted",
+        "cl_components_prepare_with_expanded_tier",
+        "cl_components_prune",
+        "cl_components_reads",
+        "cl_components_results",
+        "cl_components_select",
+        "cl_components_style_reads",
+        "cl_components_targets",
+        "cl_sharing",
+        "cl_sharing_body",
+        "cl_sharing_new",
+        "cl_sharing_nodes",
+        "cl_sharing_reads"
+      ]
+    },
+    "exact-core-eval": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-core-eval",
+      "passed": 25,
+      "ignored": 0,
+      "reached": [
+        "cl_sharing_nodes"
+      ]
+    },
+    "width": {
+      "command": "cargo test --offline --locked -p contract-lower --test operand_limits -- --ignored --test-threads=1",
+      "passed": 3
+    },
+    "bypasses_rejected": [
+      "cl_components_base",
+      "cl_components_candidate",
+      "cl_components_children",
+      "cl_components_counts",
+      "cl_components_def_name",
+      "cl_components_derives",
+      "cl_components_family",
+      "cl_components_frames",
+      "cl_components_instances",
+      "cl_components_lifted",
+      "cl_components_numeric",
+      "cl_components_prepare_with_expanded_tier",
+      "cl_components_project",
+      "cl_components_prune",
+      "cl_components_pure",
+      "cl_components_reads",
+      "cl_components_results",
+      "cl_components_select",
+      "cl_components_split_action",
+      "cl_components_style_reads",
+      "cl_components_symbol",
+      "cl_components_targets",
+      "cl_sharing",
+      "cl_sharing_body",
+      "cl_sharing_new",
+      "cl_sharing_nodes",
+      "cl_sharing_reads"
+    ]
+  },
   "compiler_version": "laser 0.1.0 git=335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 source=ebb8e4ca28e6544d9f82cd30f08b3859b56a31b3ef912166036e8625d1179a94",
   "pins": {
     "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
@@ -7,34 +77,73 @@
   "compiler_sha256": "883ad10007dbf06a2205c3e944dd2106abc980d97acee9a5217df9f855ca2cca",
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "joined_sha256": "9ad8b54bec6b428cd6785bc842707ab2a3a8fb9ba34bac3f3bc530ac5b00b7ac",
-  "vectors_sha256": "006d74ea11765a0caaf439704562e75d07d1c04f710f1df99a26880ccf365cf5",
+  "joined_sha256": "0497cb8fd947a47ca427f58a991443857f63d5ffb2c6a9913a8bf85948b7b007",
+  "vectors_sha256": "03ada368ed58813baec7d1aa61724b5aca698ccacb45adcf85a5ca189d4bdb59",
   "rung1": {
     "commands": [
       "laser build components.lsrk --release --lean --static-lib libcomponents.a --emit-abi abi",
       "laser build wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cl_components_*"
     ],
     "native": {
-      "approved": 309,
-      "residual": 153
+      "approved": 630,
+      "residual": 381
     },
     "wasm": {
-      "approved": 330,
-      "residual": 155
+      "approved": 1522,
+      "residual": 461
     }
   },
   "rung2": {
     "commands": [
       "cargo test --offline --locked -p contract-lower --lib components_oracle",
       "laser test suite.lsrk",
-      "node oracle/wasm.js 3",
+      "node oracle/wasm.js 83",
       "laser test mutant.lsrk"
     ],
-    "passed": 3,
-    "wasm": 3,
+    "passed": 83,
+    "wasm": 83,
     "cases": {
-      "name": 16
+      "derive": 54,
+      "counts": 19,
+      "prune": 19,
+      "view": 178,
+      "style": 48,
+      "name": 16,
+      "admit": 14,
+      "reads": 120,
+      "buckets": 5,
+      "instances": 18,
+      "base": 14
     },
-    "mutations_refused": 1
+    "mutations_refused": 27,
+    "refused": [
+      "def_name",
+      "derives",
+      "counts",
+      "prune",
+      "candidate",
+      "prepare_with_expanded_tier",
+      "select",
+      "frames",
+      "targets",
+      "children",
+      "split_action",
+      "base",
+      "instances",
+      "project",
+      "lifted",
+      "sharing_new",
+      "sharing",
+      "sharing_reads",
+      "sharing_body",
+      "sharing_nodes",
+      "results",
+      "style_reads",
+      "symbol",
+      "numeric",
+      "family",
+      "reads",
+      "pure"
+    ]
   }
 }
