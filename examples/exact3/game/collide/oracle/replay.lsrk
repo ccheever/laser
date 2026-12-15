@@ -485,3 +485,29 @@ pub fn test_co_wire_edges() -> bool:
 	if co_diagnostic(slot: 0,arity: 99)!=0 or co_diagnostic(slot: 99,arity: 0)!=0: return false
 	if co_payload(kind: 1,got: b"xx",want: b"x")!=3: return false
 	return co_payload(kind: 1,got: b"xy",want: b"xx")==3
+
+pub fn test_co_seeded_extent() -> bool:
+	var row: FixedArray[u64,17]=fixed_new()
+	var xyz: FixedArray[u32,3]=fixed_new()
+	var pose: FixedArray[u32,10]=fixed_new()
+	var bounds: FixedArray[u64,6]=fixed_new()
+	var text: FixedArray[u8,256]=fixed_new()
+	if co_unplaced(tag: 0,value: b"",scale: b"",edit dst: text.as_mut_slice())!=GD_NONE: return false
+	if co_limits(row: row.as_slice().take(16),edit dst: bounds.as_mut_slice()): return false
+	if co_extent(row: row.as_slice(),pose: pose.as_slice().take(9),seeds: 0,edit dst: xyz.as_mut_slice()): return false
+	if co_extent(row: row.as_slice().take(16),pose: pose.as_slice(),seeds: 0,edit dst: xyz.as_mut_slice()): return false
+	for i in 0..<4: pose[6+i]=0x3f800000
+	row[0]=3
+	row[8]=f64_to_bits(7.0)
+	if not co_limits(row: row.as_slice(),edit dst: bounds.as_mut_slice()) or bounds[3]!=f64_to_bits(7.0): return false
+	row[0]=1
+	row[2]=f64_to_bits(-2.0)
+	row[5]=f64_to_bits(2.0)
+	if not co_extent(row: row.as_slice(),pose: pose.as_slice(),seeds: 0,edit dst: xyz.as_mut_slice()): return false
+	if xyz[0]<=xyz[1]: return false
+	if not co_extent(row: row.as_slice(),pose: pose.as_slice(),seeds: 2,edit dst: xyz.as_mut_slice()): return false
+	if xyz[0]>=xyz[1]: return false
+	if not co_shape(i: 2,x: 0,edit row: row.as_mut_slice()): return false
+	row[14]=f64_to_bits(3.0)
+	if not co_extent(row: row.as_slice(),pose: pose.as_slice(),seeds: 2,edit dst: xyz.as_mut_slice()): return false
+	return xyz[0]>xyz[1] and xyz[1]==xyz[2]
