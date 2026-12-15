@@ -28,3 +28,12 @@ three, failed one at its loopback bind after the signed builds, and ignored
 two browser tests. The mixed suite is still running. Fifteen of the first
 failures also reproduce on unmodified Rust, including provenance and
 counter bytes. See BLOCKERS.md for the remaining ownership gaps.
+
+## First complete suite run
+
+At compiler 91ed8193 the unmodified web targets recorded 1035 passes,
+48 failures and 250 ignores across 87 test binaries. The doc-test step
+could not find several compiled dependencies. The routes dependent recorded
+85 passes, 6 failures and 21 ignores. Both runs reached K and returned
+101. See oracle/91ed/evidence.json. A fresh run on 335a4d45 adds the K
+publication index and is tracked separately.

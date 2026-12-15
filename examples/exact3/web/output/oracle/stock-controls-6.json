@@ -1,0 +1,35 @@
+{
+  "passed": 0,
+  "failed": 3,
+  "ignored": 0,
+  "targets": 3,
+  "exit": 101,
+  "command": [
+    "cargo",
+    "test",
+    "--offline",
+    "--locked",
+    "--no-fail-fast",
+    "-p",
+    "exact-static-web",
+    "--test",
+    "token_edits",
+    "--test",
+    "turn-correctness",
+    "--test",
+    "viewport",
+    "--",
+    "--test-threads=1",
+    "--exact",
+    "covered_members_fixture_publishes",
+    "resident_publications_select_optional_paint_helpers",
+    "viewport_bytes_and_seeded_growth"
+  ],
+  "same": [
+    "token_edits/resident_publications_select_optional_paint_helpers",
+    "turn-correctness/covered_members_fixture_publishes",
+    "viewport/viewport_bytes_and_seeded_growth"
+  ],
+  "different": [],
+  "missing": []
+}

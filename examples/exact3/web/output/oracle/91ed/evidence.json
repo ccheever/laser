@@ -68,6 +68,8 @@
     "oracle/stock-controls-4.txt",
     "oracle/stock-controls-5.json",
     "oracle/stock-controls-5.txt",
+    "oracle/stock-controls-6.json",
+    "oracle/stock-controls-6.txt",
     "oracle/stock-controls.json",
     "oracle/stock-controls.txt",
     "oracle/stock-counter.txt"
@@ -410,5 +412,10 @@
     }
   },
   "network": "IP sockets denied",
-  "rung3": false
+  "rung3": false,
+  "normalized_controls": "oracle/91ed/control-comparison.json",
+  "shadow_retries": [
+    "oracle/shadow-both.txt",
+    "oracle/shadow-retries.txt"
+  ]
 }

@@ -235,3 +235,16 @@ order statistics were 2.86 and 4.43. Median peak RSS was 3,293,184 bytes
 for K and 2,998,272 bytes for Rust. The control median ratio was 1.03.
 See baseline.json. This workload omits inventory construction. No
 speedup can be attributed to the index change.
+
+## First whole-workspace check
+
+[observed] In the first web run, 39 of 48 failures had the same diagnostic
+on stock. oracle/91ed/control-comparison.json lists them. Only thread IDs,
+backtrace hints, workspace roots and scratch-directory suffixes are removed
+for this comparison. Seven other cases needed local servers or a browser
+fixture, including a Bun hook that timed out. The two remaining failures
+were the source lint and the shadow case described above. Rustdoc reported
+E0463 for dependencies while the workspace builds overlapped in one Cargo
+target directory. This was an additional failure outside libtest's counts.
+The first suite predates the indexed publisher. Its archive also preserves
+the original 27 mutations and timing samples.
