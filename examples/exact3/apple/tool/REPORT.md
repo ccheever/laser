@@ -40,7 +40,7 @@ and the six border inputs ran through K in the joined archive.
   changes. The other three encode the same fixed
   length. See selection/mutation-survivors.tsv.
   The generated comparison passed one million
-  typed plans. The base 006 refresh is in progress. The corrected
+  typed plans. The base 006 registry refresh passed. The corrected
   generator also checked one million symbol lists and one million
   Canvas manifest and colour queries. A separate million generated
   link scans matched every output and 864,472 account consultations.
@@ -80,7 +80,11 @@ had 12 passes, 1 failure and 1 ignore. With a shorter temporary path
 each rerun passed 13 and ignored 1. The original failure is preserved
 in research.md. The later 40-source combined check on base 005 passed
 with 37 selection bypasses rejected, 374 replays on each arm and the
-same 125 and 13 library passes. See joined.json and selection/evidence.json.
+same 125 and 13 library passes. The base 006 registry check then passed
+on 41 sources and 493 replays per arm. It rejected 38 bypasses, nine
+directed changes and 1,328 of 1,337 automatic selection mutations.
+All nine equivalents are documented. Newer targeted results appear
+alongside the complete sweep in selection/evidence.json.
 
 ## Blockers and remaining coverage
 

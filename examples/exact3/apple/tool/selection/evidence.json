@@ -6,13 +6,13 @@
   "rung1": {
     "library": {
       "command": "laser build selection.lsrk --release --lean --static-lib libselection.a --emit-abi abi",
-      "approved": 340,
-      "residual": 249
+      "approved": 405,
+      "residual": 265
     },
     "wasm_tests": {
       "command": "laser build selection_wasm.lsrk --release --lean --target=wasm32 -o selection.wasm",
-      "approved": 18566,
-      "residual": 2128
+      "approved": 20804,
+      "residual": 2144
     }
   },
   "rung2": {
@@ -20,14 +20,14 @@
       "cargo run --offline --locked -p exact-apple-tool --example at_selection",
       "cmp actual.jsonl oracle/vectors.jsonl",
       "laser test selection_test.lsrk",
-      "node ../oracle/wasm.js selection.wasm 374",
+      "node ../oracle/wasm.js selection.wasm 493",
       "laser test seed.lsrk",
       "python3 -B oracle/matrix.py"
     ],
-    "vectors": 370,
+    "vectors": 489,
     "private_checks": 4,
-    "native": 374,
-    "wasm": 374,
+    "native": 493,
+    "wasm": 493,
     "refused": {
       "timer": 261,
       "list": 2,
@@ -99,6 +99,11 @@
         "attempted": 52,
         "refused": 52,
         "equivalent": 0
+      },
+      "registry.lsrk": {
+        "attempted": 242,
+        "refused": 237,
+        "equivalent": 5
       }
     },
     "generated": {
@@ -110,6 +115,8 @@
       "link_plans": 1000000,
       "literals": 403435,
       "plans": 1000000,
+      "registries": 703496,
+      "registry_errors": 296504,
       "row_sets": 4608
     }
   },

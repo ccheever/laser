@@ -1,4 +1,11 @@
 {
+  "base": {
+    "vendor/base/ascii.lsrk": "006",
+    "vendor/base/cursor.lsrk": "006",
+    "vendor/base/fields.lsrk": "006",
+    "vendor/base/radix.lsrk": "006",
+    "vendor/base/text.lsrk": "006"
+  },
   "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "records": {
@@ -57,12 +64,13 @@
       "vendor/engine/core_link/fonts.lsrk",
       "selection/widgets.lsrk",
       "selection/links.lsrk",
-      "selection/rows.lsrk"
+      "selection/rows.lsrk",
+      "selection/registry.lsrk"
     ],
     "command": "laser build apple_join.lsrk --release --lean --static-lib libat.a --emit-abi abi",
-    "sha256": "6db789d93d7bb971c2a91deb6ee2deda7bf72fb632c989b0f2ea0ff1b382fc9e",
-    "approved": 1507,
-    "residual": 382
+    "sha256": "d544c1fe2fc7ae9b450806dc89882b2fe45d40a902fbeeb4b2287f17ea730398",
+    "approved": 1572,
+    "residual": 398
   },
   "linked": [
     {
@@ -124,10 +132,11 @@
       "selection_scan_required_links": 126,
       "selection_required_rows": 94,
       "selection_opener": 8,
+      "selection_emit_registry": 238,
       "selection_app_drawers_requested": 66,
       "selection_check_canvas_colour": 60
     },
-    "bypasses_refused": 37
+    "bypasses_refused": 38
   },
   "checks": {
     "controls": {
