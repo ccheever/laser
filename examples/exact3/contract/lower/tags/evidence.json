@@ -1,11 +1,11 @@
 {
   "pins": {
-    "laser": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+    "laser": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
     "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
   },
   "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-  "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+  "compiler_sha256": "f6fc6201a7929e4bb081d61aedc31f8ed9d14e48a2cbc25bdbbf844c15048cb4",
   "source_sha256": "51bf409f943ce4bf0a22c62a2ddb608034e50ca58130067d44ca976c2e6f1cc2",
   "vectors_sha256": "68c7698e4c8b94541ed604c207b35f4a5df40c8036d6c709bdd51f33dfa7f85c",
   "rung1": {
@@ -14,8 +14,8 @@
       "laser build catalog.lsrk --release --lean --static-lib libcatalog.a",
       "laser build suite.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cl_tags_* (each test)"
     ],
-    "approved": 877,
-    "residual": 630
+    "approved": 881,
+    "residual": 626
   },
   "rung2": {
     "commands": [

@@ -1,0 +1,6 @@
+// The engine phase writes two separate growable outputs.
+@export_abi
+pub fn paragraph_start(edit cells: Arena[u32], edit edges: Arena[u32], first: u32) -> bool:
+	facets fuel
+	if not cells.push(first): return false
+	return edges.push(first)

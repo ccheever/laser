@@ -169,3 +169,28 @@ pub fn col_probe_call(offset,i: u64,edit pair: Slice[u64]) -> bool:
 	pair[0]=i+1
 	pair[1]=offset+pair[0]
 	return true
+
+// Acknowledged output requests. Cursor words hold the next between-event,
+// reply and percentile, respectively. Only advance after a successful write.
+@export_abi
+pub fn col_probe_lines(edit cursor: Slice[u64],completed: u32,ok: bool,replies: u64,due: bool) -> u32:
+	if not ok or cursor.len<3 or replies==0 or completed>6: return 7
+	if completed==0:
+		for i in 0..<3: cursor[i]=0
+		return 1
+	if completed==2:
+		if cursor[0]==18446744073709551615: return 7
+		cursor[0]+=1
+	if completed==3: return 4
+	if completed==4:
+		if cursor[1]>=replies: return 7
+		cursor[1]+=1
+	if completed==5:
+		if cursor[2]>=4: return 7
+		cursor[2]+=1
+		if cursor[2]==4: return 6
+		return 5
+	if completed==6: return 0
+	if cursor[1]==replies: return 5
+	if due: return 2
+	return 3

@@ -10,11 +10,11 @@ import sys
 from replay import Slice
 
 prefix = sys.argv[1]
-src = '\n'.join(Path(f+'.lsrk').read_text().expandtabs(2)
+src = '\n'.join(Path(f+'.lsrk').read_text().replace('from "fields.lsrk" import base_Decimal, base_Width\n','').expandtabs(2)
                 for f in Path('sources.txt').read_text().split())
 private = Path('oracle/private.lsrk')
 if private.exists():
-    src += '\n'+private.read_text().expandtabs(2)
+    src += "\n"+private.read_text().expandtabs(2)
 Path('audit.lsrk').write_text(src)
 subprocess.run([os.environ['LASER'], 'build', 'audit.lsrk', '--dev', '--lean',
                 '--force-all-checks', '--target=native64', '--emit-abi', '.'],

@@ -1,0 +1,86 @@
+// Divide the exact capped binary integer into decimal digits. The cap
+// is binary64 1000000000000000000000000000000.0 and needs 100 bits, including the low rounding error.
+fn sw_digits(edit d: FixedArray[u32, 32], x: f64) -> u32:
+	let bits=f64_to_bits(x)
+	let e=as_u32(bits>>52)
+	if e<1023:
+		d[0]=0
+		return 1
+	let m=(bits&0xfffffffffffff)|0x10000000000000
+	var n: u32=1
+	let count=e-1022
+	for j in 0..<count:
+		var carry: u32=0
+		if j<=52: carry=as_u32((m>>as_u64(52-j))&1)
+		let old=n
+		for i in 0..<old:
+			let digit=d[i]*2+carry
+			d[i]=digit%10
+			carry=digit/10
+		if carry>0:
+			d[n]=carry
+			n+=1
+	return n
+
+fn sw_fixed(edit b: Slice[u8], edit c: SwIO, x: f64, dec: u32, usd, trim: bool) -> u32:
+	if not sw_finite(x): return sw_text(edit b:, edit c:, t: b"\xe2\x80\x94")
+	var scale: f64=1.0
+	if dec==1: scale=10.0
+	if dec==2: scale=100.0
+	var v=sw_abs(x)*scale+0.5+0.000000000001
+	if v>=1000000000000000000000000000000.0: v=1000000000000000000000000000000.0
+	var d: FixedArray[u32, 32]=fixed_new()
+	let n=sw_digits(edit d:, x: v)
+	if x<0.0 and v>=1.0:
+		let _=sw_byte(edit b:, edit c:, v: 45)
+	if usd:
+		let _=sw_byte(edit b:, edit c:, v: 36)
+	var size=n
+	if size<=dec: size=dec+1
+	for j in dec..<size:
+		let i=size-1-j+dec
+		if usd and j>dec and (i+1-dec)%3==0:
+			let _=sw_byte(edit b:, edit c:, v: 44)
+		let _=sw_byte(edit b:, edit c:, v: 48+d[i])
+	if dec>0 and not (trim and d[0]==0 and d[1]==0):
+		let _=sw_byte(edit b:, edit c:, v: 46)
+		for j in 0..<dec:
+			if trim and j==1 and d[0]==0: break
+			let _=sw_byte(edit b:, edit c:, v: 48+d[dec-1-j])
+	return c.err
+
+fn sw_format(edit b: Slice[u8], edit c: SwIO, x: f64, fmt: u32) -> u32:
+	if fmt>9: return sw_error(edit c:, code: 4)
+	if not sw_finite(x): return sw_text(edit b:, edit c:, t: b"\xe2\x80\x94")
+	if fmt==0:
+		let a=sw_abs(x)
+		var dec: u32=2
+		if a<1000000000000000.0 and a-sw_floor(a)<0.000000000001: dec=0
+		return sw_fixed(edit b:, edit c:, x:, dec:, usd: false, trim: dec==2)
+	if fmt<6:
+		var dec: u32=0
+		if fmt==2: dec=1
+		if fmt==3 or fmt==4: dec=2
+		return sw_fixed(edit b:, edit c:, x:, dec:, usd: fmt>=4, trim: false)
+	if fmt<9:
+		let _=sw_fixed(edit b:, edit c:, x: x*100.0, dec: fmt-6, usd: false, trim: false)
+		return sw_byte(edit b:, edit c:, v: 37)
+	let a=sw_abs(x)
+	if a<1000.0: return sw_fixed(edit b:, edit c:, x:, dec: 0, usd: false, trim: false)
+	var factor: f64=1000.0
+	var suffix: u32=75
+	if a>=1000000.0:
+		factor=1000000.0
+		suffix=77
+	if a>=1000000000.0:
+		factor=1000000000.0
+		suffix=66
+	let _=sw_fixed(edit b:, edit c:, x: x/factor, dec: 1, usd: false, trim: false)
+	return sw_byte(edit b:, edit c:, v: suffix)
+
+@export_abi
+pub fn sw_print(bits: u64, fmt: u32, edit b: Slice[u8]) -> u32:
+	var c=sw_io()
+	let _=sw_format(edit b:, edit c:, x: f64_from_bits(bits), fmt:)
+	if c.err!=0: return 0
+	return c.p

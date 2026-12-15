@@ -91,6 +91,7 @@ fn main() {
         let text = std::str::from_utf8(&word).ok();
         invalid += text.is_none() as usize;
         let mut pool = [0; 64];
+        let mut index = [0; 6];
         let field = text.map_or(u32::MAX, pinned::code);
         assert_eq!(k::cp_field(&word).unwrap(), field, "{i} {word:?}");
         let clear = exact_core_plan::baked::scalar_clear(plan.plan(), text);
@@ -100,7 +101,7 @@ fn main() {
             "{i} {word:?}"
         );
         assert_eq!(
-            k::cp_paint_text(&mut pool, &word, true).unwrap(),
+            k::cp_paint_text(&mut pool, &mut index, &word, true).unwrap(),
             if text.is_some() { 4 } else { u32::MAX },
             "{i} {word:?}"
         );
@@ -114,7 +115,7 @@ fn main() {
             press_opacity_active(f32::from_bits(random)),
             "{i} {random}"
         );
-        let id = k::cp_paint_text_find(&pool, &word).unwrap();
+        let id = k::cp_paint_text_find(&pool, &index, &word).unwrap();
         assert_eq!(
             id,
             if text.is_some() { 4 } else { u32::MAX },
@@ -127,7 +128,7 @@ fn main() {
             changed.push(0);
         }
         assert_eq!(
-            k::cp_paint_text_find(&pool, &changed).unwrap(),
+            k::cp_paint_text_find(&pool, &index, &changed).unwrap(),
             u32::MAX,
             "{i} {word:?}"
         );

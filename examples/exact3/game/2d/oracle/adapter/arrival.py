@@ -1,4 +1,4 @@
-"""Run the unmodified arrival example in a native test driver for both cfg values."""
+"""Run the overlaid examples and the original picture arrival example in a native test driver for both cfg values."""
 import json,os
 from pathlib import Path
 
@@ -53,13 +53,16 @@ fn hash_export() {
     assert_eq!(exported::text_layout_hash(),DIGEST);
 }
 ''')
-    pages=Path(__file__).with_name('pages.rs').read_text()
-    with probe.open('a') as f: f.write('#[path="."] mod pages {\n'+pages+'\n}\n')
+    from .examples import pages,console
+    output_line=console(run,work,game,digest)
+    with probe.open('a') as f:
+        for stem in pages: f.write(f'#[path="../examples/{stem}.rs"] mod {stem};\n')
     with probe.open('a') as f: f.write('mod picture {\n'+Path(__file__).with_name('picture.rs').read_text()+'\n}\n')
     import re
     results={}
     totals={}
-    probe_tests=probe.read_text().count('#[test]')
+    probe_tests=probe.read_text().count('#[test]')+sum(
+        (game/'2d/examples'/(stem+'.rs')).read_text().count('#[test]') for stem in pages)
     try:
         for waiting in [False,True]:
             name='waiting' if waiting else 'ready'
@@ -67,7 +70,7 @@ fn hash_export() {
             trace.mkdir()
             os.environ['G2_VISITS']=str(trace)
             args=['--','--cfg','exact_particles_small']
-            if waiting: args+=['--cfg','exact_picture_wait','--cfg','exact_particles_report']
+            if waiting: args+=['--cfg','exact_picture_wait','--cfg','exact_particles_report','--cfg','exact_particles_arrival']
             report=run('cargo','rustc','--offline','--locked','--message-format=json','-p',
                        'exact-game-2d','--test','g2_arrival',*args,cwd=game)
             artifacts=[json.loads(row) for row in report.splitlines() if row.startswith('{')]
@@ -75,7 +78,16 @@ fn hash_export() {
             output=run(exe)
             totals[name]=int(re.search(r'test result: ok. (\d+) passed; 0 failed',output)[1])
             assert totals[name]==probe_tests
-            visited=sorted({row.split('\t')[2] for path in trace.iterdir() for row in path.read_text().splitlines()})
+            by_test={}
+            for path in trace.iterdir():
+                for line in path.read_text().splitlines():
+                    _,test,entry,*_=line.split('\t')
+                    by_test.setdefault(test,set()).add(entry)
+            for test,entry in [('lantern_sparks_wasm::lantern_page','g2_lantern'),
+                               ('layered_wasm::layered_page','g2_layered'),
+                               ('particles_wasm::particle_page','g2_particle_page')]:
+                assert {entry,'g2_packet_size','g2_frame_packet'}<=by_test[test],test
+            visited=sorted(set.union(*by_test.values()))
             assert {'g2_hud_base','g2_dimensions','g2_colour','g2_sprite'}<=set(visited)
             assert visited and ('g2_wait' in visited)==waiting and ('g2_arrived' in visited)==waiting,visited
             assert {'g2_picture_page','g2_picture_next','g2_picture_result','g2_hash_line','g2_text_layout_hash','g2_text_layout_digest'} <= set(visited)
@@ -84,4 +96,4 @@ fn hash_export() {
     finally:
         probe.unlink()
         os.environ['G2_VISITS']=str(work/'visits')
-    return results,totals
+    return results,totals,output_line

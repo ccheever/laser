@@ -31,3 +31,15 @@ fn sat_preferring(
     assert_eq!(p.status, 0);
     patch(p.patch)
 }
+
+pub(super) fn probe_screen(g:f32,e:f32,l:f32,best:f32,tol:f32,screen:f32)->bool{
+    k::p3_sat_screen(g,e,l,best,tol,screen).unwrap()
+}
+pub(super) fn probe_lookup(g:&Geometry,id:usize,n:V,p:V)->[u32;9]{
+    let r=k::p3_convex_lookup(&frame(g),store(g),id as _,kv(n),kv(p)).unwrap();
+    [r.edge.a,r.edge.b,r.edge.u,r.edge.v,r.admitted as u32,r.incident,r.extent.to_bits(),r.feature,r.support]
+}
+pub(super) fn probe_reach(g:&Geometry)->f32{k::p3_convex_reach(&frame(g),store(g)).unwrap()}
+pub(super) fn probe_axis(l:f32,axis:V,i:usize,gap:f32,tol:f32)->(bool,V,f32){
+    (k::p3_sat_skip(l).unwrap(),rv(k::p3_sat_direction(kv(axis),i as _).unwrap()),k::p3_sat_edge_score(gap,tol,false).unwrap())
+}

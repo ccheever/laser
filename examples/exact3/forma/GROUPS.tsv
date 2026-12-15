@@ -2,8 +2,8 @@ group	paths	needs	ready	state
 core	forma/src/lex.rs,forma/src/selectors.rs,forma/src/budget.rs,forma/src/syntax.rs,forma/src/component.rs,forma/src/fmt.rs,forma/tests/it/fmt.rs	-	yes	done
 values	forma/src/css.rs,forma/src/residual.rs,forma/src/measure.rs,forma/src/motion.rs,forma/src/shadow.rs,forma/src/typeface.rs,forma/src/tokens.rs,forma/tests/it/parity.rs	core	yes	done
 color	forma/src/color_fn.rs,forma/src/fold.rs,forma/src/params.rs,forma/src/icon.rs	core,values	yes	done
-check	forma/src/bound.rs,forma/src/check.rs,forma/src/check/fold_tokens.rs,forma/src/check/inherit.rs,forma/src/check/pairs.rs,forma/src/check/scope.rs,forma/src/checked.rs,forma/src/trace.rs,forma/src/check/influence_tests.rs,forma/tests/inherited.rs,forma/tests/it/limits.rs,forma/tests/it/limits_counts.rs,forma/tests/it/limits_walks.rs	core,values,color	yes	lead
-folding	forma/src/lib.rs,forma/src/ir.rs,forma/tests/it/common.rs,forma/tests/it/corpus.rs,forma/tests/it/expected.rs,forma/tests/it/pair.rs,forma/tests/it/main.rs	check	yes	open
+check	forma/src/bound.rs,forma/src/check.rs,forma/src/check/fold_tokens.rs,forma/src/check/inherit.rs,forma/src/check/pairs.rs,forma/src/check/scope.rs,forma/src/checked.rs,forma/src/trace.rs,forma/src/check/influence_tests.rs,forma/tests/inherited.rs,forma/tests/it/limits.rs,forma/tests/it/limits_counts.rs,forma/tests/it/limits_walks.rs	core,values,color	yes	done
+folding	forma/src/lib.rs,forma/src/ir.rs,forma/tests/it/common.rs,forma/tests/it/corpus.rs,forma/tests/it/expected.rs,forma/tests/it/pair.rs,forma/tests/it/main.rs	check	yes	lead
 edit	forma/src/edit.rs,forma/src/edit/batch.rs,forma/src/edit/declarations.rs,forma/src/edit/params.rs,forma/tests/it/edit.rs,forma/tests/it/edit_params.rs,forma/tests/it/limits_sweep.rs	folding	yes	open
 transactions	forma/src/session.rs,forma/src/history.rs,forma/src/file.rs,forma/tests/file.rs	edit	yes	open
 exchange	forma/src/import/mod.rs,forma/src/import/engine.rs,forma/src/import/kinds.rs,forma/src/import/landing.rs,forma/src/import/reach.rs,forma/tests/it/import_kinds.rs	edit	yes	open

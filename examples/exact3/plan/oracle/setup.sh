@@ -4,6 +4,8 @@ if [[ -n "${LANE_ROOT:-}" && -f "$LANE_ROOT/lane-env.sh" ]]; then
 fi
 set -euo pipefail
 export PYTHONDONTWRITEBYTECODE=1
+# The raw rustc oracles need ordinary rlibs, including on macOS.
+export CARGO_PROFILE_RELEASE_LTO=false
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${CARGO_TARGET_DIR:?}" "${LASER_CACHE_DIR:?}"
 export RUST_TREE="${RUST_TREE:-${LANE_ROOT:?set RUST_TREE}/rust}"
 export TMPDIR="$(dirname "$CARGO_TARGET_DIR")"

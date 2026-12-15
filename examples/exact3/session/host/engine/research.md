@@ -28,7 +28,7 @@ explicit lexical blocks before reusing a test buffer. The lane blockers
 file has both reproducers. All persistent K state uses fixed-width words.
 There are no shared plain record declarations to import. Joined private
 helpers reuse the engine API verdict table, host revision hash, diagnostic
-SHA implementation and base 004 UTF-8 code unchanged. The hash used by
+SHA implementation and base 006 UTF-8 code unchanged. The hash used by
 se_preimage is host_revision. Its source file also declares host_apply,
 which needs the host build file for host_boundary. Both are joined to
 avoid unresolved calls even outside the paths used by this port.
@@ -40,7 +40,7 @@ whose own name ends in .forma. The revision path uses host_design,
 host_revision_request, host_read_failure and host_revision at run time.
 The carrier performs the OS reads and holds open handles. The host
 stage file and diagnostic SHA implementation are unchanged files from
-e1c90be60. The other 11 joined vendor files match 57ddbe47c. The
+e1c90be60. The other five non-base files match 57ddbe47c. The
 newer stage code in 57ddbe47c
 calls base_json_number from base 003, absent in 004. The earlier file
 provides the same manifest helpers against this join. Its stage-file
@@ -51,13 +51,13 @@ That was also a possible f64 payload. The presence span is now separate
 from the bits. A private test replays the all-ones value and a missing
 clock event consecutively, checking both the scalar and span length.
 
-The 174 tests comprise 44 verdict checks, 16 seeded source hashes, 92
-observations and 22 private checks. The public cases are committed as
+The 180 tests comprise 44 verdict checks, 16 seeded source hashes, 92
+observations and 28 private checks. The public cases are committed as
 oracle/vectors.lsrk and checked against fresh answers before each run.
 Both integrated suites passed, with 14 and 36 cases. See evidence.json
 for verification, replay commands and mutation failures. Each of the
-41 directed mutations failed at least one test. Wasm ran all 174 tests.
-Lean approved 1,027 sites and retained 559 runtime checks.
+46 directed mutations failed at least one test. Wasm ran all 180 tests.
+Lean approved 1,050 sites and retained 584 runtime checks.
 
 The observer compares journal length, first secure index, applied and
 presented watermarks after successful actions. It supplies outcome facts,
@@ -110,9 +110,10 @@ deterministic checkpoint predicate one million times per arm. The two
 arms include the Rust host predicate and the generated K boundary
 respectively. The relevant Rust crates and the caller use opt-level 3.
 Each pair checks the admitted count (90,907). Nine pairs alternate order.
-The median took 4.772 ms in Rust and 9.928 ms in K. The median paired
-change was +101.8%, ranging from +16.1% to +296.2%.
-Separate single-arm processes both peaked at 1,536 KiB RSS. Each call
+The median took
+2.424 ms in Rust and 4.708 ms in K. The median paired change was
++94.3%, ranging from +63.6% to +120.2%.
+Peak RSS was 2,304 KiB in Rust and 2,304 KiB in K. Each call
 uses scalar storage. This measures a very small predicate across an ABI
 and says little about full replay cost. No end-to-end speed or heap parity
 claim follows. See oracle/bench.csv for the raw samples.
@@ -163,3 +164,19 @@ rerun and in the directed suite. The initial runs, follow-up trials
 and exact reruns are in oracle/audit97.tsv, oracle/additional97.tsv
 and oracle/replay97.tsv respectively. All six surviving fault cases
 have regression tests. No seed 97 trial timed out.
+
+## Independent audit follow-up
+
+AUDIT-RESPONSE.md describes the regressions, remaining partial scope
+and replay commands. oracle/review237.tsv records the last sample for
+each implementation file. oracle/initial237.tsv preserves superseded
+samples, including the faults that led to new checks. A refusal in a
+kmutate sample can include a compile error. Each directed mutation in
+oracle/mutations.tsv must produce a positive failed-test count.
+
+## Compiler update 4
+
+On the same joined source, 9d7587d8 retains two more runtime arithmetic
+checks than 2f0700f0. Both are in base_exact at the two significant bit
+counts. I compared the residuals by function, span and kind. The shared
+number converter remains identical to snapshot 006.

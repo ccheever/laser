@@ -1,0 +1,2 @@
+file	line	was	became	equivalence
+store/store.lsrk	55	>=	>	At equality limit minus used is zero, the same value as the saturated return.

@@ -1,0 +1,20 @@
+// The first typed expression and the serialized table are compiled in
+// order. If the second compilation fails the field row stays published.
+@export_abi
+pub fn cl_styles_decor_bind(tag, record_name: Slice[u8], written: bool, reply, offset, length: u32, edit row: Slice[u32], edit message: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if not cl_text(tag) or not cl_text(record_name): return CL_TAGS_BAD
+  if reply==0:
+    if cl_same(a: tag, b: b"textarea"): return cl_tags_failure(p: 1, size: 0)
+    let size=cl_put(edit dst: message, pos: 0, part: b"lower-decoration-field\x00`decorations` paints a plain `textarea`")
+    return cl_tags_failure(p: 5, size:)
+  if reply==3: return cl_tags_failure(p: 4, size: 0)
+  if reply==1:
+    if not cl_same(a: record_name, b: b"TextDecorations"):
+      let size=cl_put(edit dst: message, pos: 0, part: b"lower-attr-type\x00`decorations` takes a `TextDecorations` record")
+      return cl_tags_failure(p: 5, size:)
+    if not cl_type_publish(index: 0, binding: 0, id: 277, offset:, length:, written:, edit dst: row): return CL_TAGS_BAD
+    return cl_tags_failure(p: 2, size: 1)
+  if reply!=2: return CL_TAGS_BAD
+  if not cl_type_publish(index: 0, binding: 0, id: 278, offset:, length:, written: false, edit dst: row): return CL_TAGS_BAD
+  return cl_tags_failure(p: 3, size: 1)
