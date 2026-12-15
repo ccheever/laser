@@ -90,10 +90,10 @@ The three [base snapshot 002](vendor/base/) files are copied unchanged.
 
 ## Line accounting
 
-The port contains 3,171 local K lines and 804 vendored K lines. Scaffolding
+The port contains 3,170 local K lines and 804 vendored K lines. Scaffolding
 is separate. Rust oracle programs including the benchmark total 1,784 lines.
 The Rust adapter and ABI bridge total 630 lines plus 37 Python preparation
-lines. The runner and zone projection use 259 Python lines, the Wasm driver
+lines. The runner and zone projection use 263 Python lines, the Wasm driver
 11 JavaScript lines and the entry script 12 shell lines. Total scaffolding
-is 2,733 lines, excluding manifests, locks, generated bindings, vectors and
+is 2,737 lines, excluding manifests, locks, generated bindings, vectors and
 mutation data.
