@@ -116,6 +116,23 @@ def skip_entries(log, required, command, cwd):
 
 
 def result_controls(game):
+    # This one example needs private observations. Restore the exact
+    # adapter surface before Cargo checks the core public API inventory.
+    here = Path(__file__).resolve().parent
+    lib = game / "core/src/lib.rs"
+    example = game / "core/examples/schema_effects.rs"
+    original = lib.read_bytes()
+    with example.open("xb") as out:
+        out.write((here.parent / "effects.rs").read_bytes())
+    try:
+        lib.write_bytes(original + (here / "observe.rs").read_bytes())
+        return compare_effects(game)
+    finally:
+        lib.write_bytes(original)
+        example.unlink()
+
+
+def compare_effects(game):
     command = ["cargo", "run", "--offline", "--locked", "-p", "exact-game-core", "--example", "schema_effects"]
     stock = Path("effects-stock.log").read_text()
 

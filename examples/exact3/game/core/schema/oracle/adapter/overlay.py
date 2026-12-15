@@ -11,9 +11,7 @@ shutil.copytree(reference, copy, symlinks=True, ignore=shutil.ignore_patterns('.
 src = copy/'game/core/src'
 shutil.copyfile(here.parent/'limits.rs',src.parent/'examples/schema_limits.rs')
 
-shutil.copyfile(here.parent/'effects.rs',src.parent/'examples/schema_effects.rs')
 with (src/'lib.rs').open('a') as f:
-    f.write((here/'observe.rs').read_text())
     f.write("""
 #[allow(unsafe_code, unused_imports, dead_code)]
 mod gc {
