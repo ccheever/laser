@@ -19,6 +19,7 @@ if env.get("AT_SDKROOT"):
     env["SDKROOT"]=env["AT_SDKROOT"]
 modules={"store":["store_rows"], "recipe":["recipe_rows"],
          "set":["recipe_set","recipe_rows"], "input":["input_rows"],
+         "execute":["execute"],
          "entry":["entry","recipe_rows"],
          "world_stage":["world_stage"],
          "world_lock":["world_lock"],

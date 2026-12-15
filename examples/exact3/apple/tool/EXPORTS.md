@@ -138,3 +138,7 @@ result, including after a successful rename.
 ## Catalogue entry
 
 `shared/entry.lsrk` publishes `AtCatalogueEntry(recipe, archive, key)` and `AtRecipeDirectory(argument, name)`. Append an existing recipe range and two interned handles using `at_entry_append`. Find the first matching archive with `at_entry_find`. `at_entry_directory` returns the local argument index and a name span into the recipe byte arena. The missing argument is u32::MAX. A present argument with a zero-length name has no final file name.
+
+## Recipe execution
+
+`shared/execute.lsrk` exports `AtRecipeExecution(request, status, payload)`, `at_recipe_execute_begin`, `at_recipe_execute_find`, `at_recipe_execute_complete` and `at_recipe_execute_take`. Operation 19 carries the zero-based recipe, worker and u64 job share. Only matching completions consume the request. Taking the result twice yields u32::MAX. The queue remains with the catalogue inputs scheduler.

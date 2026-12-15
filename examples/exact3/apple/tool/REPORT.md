@@ -1001,3 +1001,14 @@ is excluded. The bounded forward scan rejected 77 of 78 mutations. The
 remaining one weakens a constructor precondition. The 345-file target
 check recorded 13,518 approvals, 7,580 residuals and five Wasm calls.
 See joined-catalogue-entry.json. Neither waiting row has been promoted.
+
+## Recipe execution
+
+Published the callback for catalogue.rs and catalogue_recipe_runner.rs
+(1,545 overlapping lines). Two native and Wasm cases cover serial and
+worker failures, bad identities, duplicate completions and wide job shares.
+The shared import rejects a u64 precondition. The constructor now rejects
+a zero share with status 4. The suite rejected 79 of 81 changes. The other
+two relax preconditions. The 346-source target graph passed with 13,524
+approvals, 7,580 residuals and five Wasm calls. See joined-recipe-execute.json.
+The host worker and publication caller still need adoption.

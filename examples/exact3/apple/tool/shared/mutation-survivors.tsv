@@ -22,3 +22,5 @@ shared/world_stage.lsrk	11	and	or	Only relaxes the directory and manifest validi
 shared/world_stage.lsrk	11	and	or	Only relaxes the source path requirement. All three paths exist in the job table before construction.
 shared/world_stage.lsrk	43	start!=as_i64(base.len)	true	All seven suffixes are nonempty. If a separator is unnecessary the first byte of the suffix overwrites that byte immediately. The destination capacity check precedes both writes.
 shared/entry.lsrk	17	and	or	Only weakens the append precondition. Every valid recipe already has a path handle and a key handle, so every published row is identical.
+shared/execute.lsrk	30	and	or	Only weakens the identity precondition. All admitted requests supply both a worker slot and an entry slot.
+shared/execute.lsrk	52	1	2	Only weakens the mode precondition. The constructor sets flags to zero or one and completion never alters this field.
