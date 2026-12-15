@@ -317,3 +317,21 @@ Every arena in production uses zero for the unlimited budget. There are
 no signed i64 slice arguments. The Wasm linker gets an explicit 1 MiB
 stack for local fixture arrays. The 32,768-word geometry destination
 runs on native targets. Base snapshot 004 supplies the UTF-8 validator.
+
+## Compiler 378c10b8
+
+The native import subset still excludes the floating point records and
+slice functions exchanged by these modules. The harness joins declarations
+and rejects duplicate names before compiling. Three new Rust vectors cover
+intermediate f32 rounding in the strip ramp, signed area and miter. The
+caller supplies the Rust tree, compiler and cache paths. Wasm receives a
+1 MiB stack.
+
+### Command publication
+
+All five public list methods publish through the K record stream and
+translate the result back to the required public tuple field. Clients can
+also initialize that field directly. Replay imports it once, then gp_visit
+advances both the word cursor and opaque loan index, refusing inconsistent
+final counts without publishing either. A Rust iterator no longer selects
+the command alongside it.

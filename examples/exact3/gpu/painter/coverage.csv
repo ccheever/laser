@@ -9,7 +9,7 @@ gpu/painter/src/glyph.rs,1145,src,partial,2,glyph.lsrk atlas.lsrk color.lsrk pos
 gpu/painter/src/gpu.rs,1308,src,partial,2,gpu.lsrk list.lsrk driver.lsrk color.lsrk,Flight and replies and turn requests and command admission. Rust builds replay batches and retains dynamic objects
 gpu/painter/src/gpu_blur.rs,827,src,complete,2,color.lsrk gpu_blur.lsrk clip.lsrk raster.lsrk,Weights tile planner tint and uniforms
 gpu/painter/src/gpu_tests.rs,1495,test,replayed,2,gpu.lsrk list.lsrk passes.lsrk oracle/adapter,All 25 incl hourly cases on native adapter. Embedded seeded controls retained
-gpu/painter/src/lib.rs,215,src,partial,2,lib.lsrk list.lsrk driver.lsrk,K owns command records and admission. Public Rust Vec and dynamic shader handles retained
+gpu/painter/src/lib.rs,215,src,complete,2,lib.lsrk list.lsrk driver.lsrk,K publishes records and selects indexed loans. Public Vec is translated on entry
 gpu/painter/src/path.rs,419,src,complete,2,types.lsrk path.lsrk turn.lsrk builders.lsrk,Path construction and transforms plus charged flattening and clipping
 gpu/painter/src/path_tests.rs,95,test,replayed,2,path.lsrk raster.lsrk oracle/geometry.rs,Coordinate and antipodal cases plus both allowance sizes. Rust retains deliberately broken controls
 gpu/painter/src/raster.rs,275,src,complete,2,types.lsrk raster.lsrk path.lsrk,Stable strip sweep and mask storage. Adapter replaces raster_contours

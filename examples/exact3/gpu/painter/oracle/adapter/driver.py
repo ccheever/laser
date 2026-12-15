@@ -3,6 +3,12 @@ from .engine import splice
 here=Path(__file__).parent
 
 def install(src,replace):
+    lib=src/'lib.rs'
+    code=lib.read_text()
+    assert code.count("self.0.push(PainterCommand::")==5
+    lib.write_text(code.replace("self.0.push(PainterCommand::","gpu::publish(&mut self.0,PainterCommand::"))
+    with (src/'path.rs').open('a') as f:
+        f.write("\npub(crate) fn unpack_path(p:&[u32])->Path {Path(p.chunks_exact(7).map(crate::builders::unpack).collect())}\n")
     file=src/'gpu.rs'
     with file.open('a') as f:
         f.write((here/'turn.rs').read_text())
@@ -76,13 +82,12 @@ impl<T> BatchQueue<T>{
             records.resize(records.len()+2+v.len(),0);
             assert!(gp_engine::gp_append(&mut records,tag,&v).unwrap());
         }
-        let mut cursor=2;
-        let mut commands=list.0.iter();
-        while cursor<records[0] {
-            let from=cursor;
-            cursor=gp_engine::gp_list_next(&records,from).unwrap();
-            assert!(cursor>from);
-            let cmd=commands.next().unwrap();''')
+        let mut position=[2,0];
+        while position[0]<records[0] {
+            let from=position[0];
+            let slot=gp_engine::gp_visit(&records,&mut position).unwrap();
+            let cursor=position[0];
+            let cmd=&list.0[slot as usize];''')
     splice(file,'            let (shape, ink, op) = match cmd {','                PainterCommand::Save if !OVERLAY', '''            let mut args=[0;5];
             assert!(gp_driver::gp_request(&records[from as usize..cursor as usize],
                 scissor.width==0 || scissor.height==0,&mut args).unwrap());

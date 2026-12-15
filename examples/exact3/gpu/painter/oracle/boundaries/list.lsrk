@@ -1,0 +1,14 @@
+pub fn test_gp_visit() -> bool:
+	facets no_gc, fuel
+	var list: FixedArray[u32,6]=fixed_new()
+	var pos: FixedArray[u32,2]=fixed_new()
+	pos[0]=2
+	if not gp_list_init(edit list: list.as_mut_slice()): return false
+	if not gp_append(edit list: list.as_mut_slice(),tag: 0,payload: pos.as_slice().take(0)): return false
+	if not gp_append(edit list: list.as_mut_slice(),tag: 1,payload: pos.as_slice().take(0)): return false
+	if gp_visit(list: list.as_slice(),edit cursor: pos.as_mut_slice())!=0: return false
+	list[1]=3
+	if gp_visit(list: list.as_slice(),edit cursor: pos.as_mut_slice())!=4294967295: return false
+	list[1]=2
+	if gp_visit(list: list.as_slice(),edit cursor: pos.as_mut_slice())!=1: return false
+	return gp_visit(list: list.as_slice(),edit cursor: pos.as_mut_slice())==4294967295 and pos[0]==6 and pos[1]==2
