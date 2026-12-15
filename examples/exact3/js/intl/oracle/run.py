@@ -32,6 +32,9 @@ def run(*args, mutant=False, **kw):
         raise RuntimeError(cmd+'\n'+p.stdout+p.stderr)
     return p.stdout
 
+evidence['rustc'] = run('rustc','-V').strip()
+evidence['laser_sha256'] = hashlib.sha256(Path(laser).read_bytes()).hexdigest()
+
 def stage(path):
     path.mkdir(exist_ok=True)
     for item in ['Cargo.toml','Cargo.lock']:
@@ -230,4 +233,5 @@ for label,path in [('reference',ref),('integrated',integrated)]:
     print(label,len(dates.splitlines()),'calendar results')
 assert evidence['reference']==evidence['integrated']
 assert evidence['compiler_pin']==(pins/'compiler-pin').read_text().strip()
+assert evidence['laser_sha256']==hashlib.sha256(Path(laser).read_bytes()).hexdigest()
 Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

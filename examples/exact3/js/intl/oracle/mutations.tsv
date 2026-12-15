@@ -84,3 +84,7 @@ format	if stamp>day: break	if stamp>=day: break
 format	if code==21 and value==1	if code==21 and value==2
 format	if code==19 and value>0	if code==19 and value>20
 format	if duplicate and not unicode:	if duplicate and unicode:
+format	hash: 3297959133)==INTL_NONE: return 4	hash: 3297959133)==INTL_NONE: return 5
+format	if intl_category(data: rules, digits: b"0")==6:	if intl_category(data: rules, digits: b"0")==7:
+format	ends: ends.as_slice().take(0), edit dst: dst.as_mut_slice())<0:	ends: ends.as_slice().take(0), edit dst: dst.as_mut_slice())>0:
+format	if code==20 and value<5000:	if code==20 and value<4000:
