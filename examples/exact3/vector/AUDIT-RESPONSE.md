@@ -73,6 +73,14 @@ It captures plan and bake results as well as the region choices.
 The loop and when mutations must fail replay. Rust still supplies
 operands and walks the plan.
 
+## Current mutation sample
+
+The [file-by-file sampler](oracle/kmutate.tsv) tried 140 faults across
+14 files. It refused 135 with zero timeouts. The 5 surviving changes
+have [equivalence explanations](mutation-survivors.tsv). The sample
+spanned compiler updates 4 and 5. The full check, including the named
+faults and Rust comparison, ran on update 5.
+
 # Earlier audit
 
 The following describes the earlier fixes and measurements.

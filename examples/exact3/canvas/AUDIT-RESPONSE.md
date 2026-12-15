@@ -62,6 +62,14 @@ establish the signed-zero behavior of the macOS Rust implementation.
 Replay checks short and exact buffers. The overlay checks public errors.
 The two named path-error mutations change the radius slot and the count.
 
+## Current mutation sample
+
+The [file-by-file sampler](oracle/kmutate.tsv) tried 248 faults across
+25 files. It refused 240 with zero timeouts. The 8 surviving changes
+have [equivalence explanations](mutation-survivors.tsv). The sample
+spanned compiler updates 4 and 5. The full check, including the named
+faults and Rust comparison, ran on update 5.
+
 # Earlier audit
 
 The following describes the earlier fixes and measurements.

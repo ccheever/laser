@@ -379,3 +379,7 @@ All 95 named changes produced a failing test. A fresh scratch tree
 uses independent copies. On repeat runs the harness deletes stale
 entries, restores symlinks and reuses only byte-identical regular files
 with matching size, timestamp and mode and a single link.
+
+For 100,000 text scans, Rust took 17,933,055 ns and K took
+9,170,851 ns. Peak process RSS was 11,876 KiB for Rust and 12,044
+KiB for K. This is a single shared-host sample.

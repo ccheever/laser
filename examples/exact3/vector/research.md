@@ -264,3 +264,7 @@ The 51 named mutations each produced an actual failed test.
 The repeated workspace comparison uses independent files and verifies
 old bytes before reuse. The dev libraries and release artifacts still
 come from Cargo messages.
+
+For 100,000 dashed-path checks, Rust took 21,239,765 ns and K took
+11,156,226 ns. Peak process RSS was 11,952 KiB for Rust and 11,816
+KiB for K. This is a single shared-host sample.
