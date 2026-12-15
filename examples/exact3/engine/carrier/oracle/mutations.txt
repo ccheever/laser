@@ -38,3 +38,10 @@ if event==4 and error: return 2 => if event==4 or error: return 2
 if event==4 and error: return 2 => if true: return 2
 if end<at or end>names.len => if end<at and end>names.len
 if ids.len==0 or ids[0]>= => if ids.len==0 and ids[0]>=
+if x==8: p=style_write => if true: p=style_write
+if render: p=style_write(edit dst:, p:, s: b"null") => if true: p=style_write(edit dst:, p:, s: b"null")
+if depth==0 and tag==6: meta[1]=count => if true: meta[1]=count
+if depth==0 and tag==6: meta[1]=count => if depth!=0 and tag==6: meta[1]=count
+if depth==0 and tag==6: meta[1]=count => if depth==0 and tag!=6: meta[1]=count
+while depth>0 and left[depth]==0: => while false:
+while depth>0 and left[depth]==0:\n\t\t\tif render and bracket[depth]!=0 => while depth>0 and left[depth]==0:\n\t\t\tif true

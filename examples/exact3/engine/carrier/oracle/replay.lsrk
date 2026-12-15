@@ -232,3 +232,16 @@ pub fn test_ec_stream_terminals() -> bool:
 	var dst: FixedArray[u8, 128]=fixed_new()
 	let n=ec_io_error(tag: 2, why: b"broken", edit dst: dst.as_mut_slice())
 	return base_compare(a: dst.as_slice().take(n), b: b"the carrier does not read: broken")==0
+
+pub fn test_ec_container_tags() -> bool:
+	var dst: FixedArray[u8, 32]=fixed_new()
+	var m: FixedArray[u32, 4]=fixed_new()
+	if ec_args(s: b"\x06\x02\x00\x00\x00\x06\x00\x00\x00\x00\x05\x03", render: true, edit dst: dst.as_mut_slice(), edit meta: m.as_mut_slice())!=0: return false
+	if m[1]!=2 or base_compare(a: dst.as_slice().take(m[0]), b: b"[[],null]")!=0: return false
+	if ec_args(s: b"\x07\x01\x00\x00\x00\x03", render: false, edit dst: dst.as_mut_slice().tail_mut(32), edit meta: m.as_mut_slice())!=0: return false
+	if m[1]!=STYLE_BAD or m[0]!=0: return false
+	if ec_args(s: b"\x06\x00\x00\x00\x00", render: false, edit dst: dst.as_mut_slice().tail_mut(32), edit meta: m.as_mut_slice())!=0: return false
+	if m[1]!=0 or m[0]!=0: return false
+	if ec_args(s: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00", render: true, edit dst: dst.as_mut_slice().tail_mut(32), edit meta: m.as_mut_slice())!=9: return false
+	if ec_digits(n: 5, edit dst: dst.as_mut_slice(), p: 32)!=STYLE_BAD: return false
+	return ec_render(s: b"\x02\x01\x00\x00\x00\x0c", expected: b"\"\\u000c\"")
