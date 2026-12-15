@@ -87,3 +87,12 @@ fn test_scene_boundary_native_source() -> bool:
 	var slots: FixedArray[u32, 4]=fixed_new()
 	let duplicate=b"\x02\x00\x00\x00\x03\x00\x00\x00\x01\x00\x00\x00a\x03\x00\x00\x00\x01\x00\x00\x00b"
 	return scene_ui_group(b: duplicate, edit slots: slots.as_mut_slice(), at: 0, used: 0, numbered: true)==0
+
+@export_abi
+fn test_scene_boundary_vector_build() -> bool:
+	facets no_gc, fuel
+	var tags: FixedArray[u32, 2]=fixed_new()
+	var kept: FixedArray[u32, 1]=fixed_new()
+	tags[1]=1
+	if scene_feature_tables(tags: tags.as_slice(), mask: 0, refresh: true, edit kept: kept.as_mut_slice())!=1: return false
+	return scene_feature_tables(tags: tags.as_slice(), mask: 1, refresh: true, edit kept: kept.as_mut_slice())==-1
