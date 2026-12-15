@@ -18,8 +18,11 @@ if not (dest/'term.wasm').exists():
             '--wasm-export','laser_cl_termination_site_bound_holds_for_all_admitted_values'],
             stdout=log,stderr=subprocess.STDOUT,check=True,cwd=dest)
 with (dest/'result.log').open('w') as log:
-    result = subprocess.call(['node',src/'oracle/wasm.js','term.wasm',src/'oracle/limits.txt'],
+    # Node 26 can hang shutting down after an assertion during tier-up.
+    # Keep all vector assertions and require a normal exit from the runner.
+    result = subprocess.call(['node','--no-wasm-tier-up',src/'oracle/wasm.js','term.wasm',src/'oracle/limits.txt'],
                              cwd=dest,stdout=log,stderr=subprocess.STDOUT)
+(dest/'node-status').write_text(str(result))
 if result:
     sys.exit(result)
 tests = code+(src/'oracle/private.lsrk').read_text()

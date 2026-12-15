@@ -26,6 +26,7 @@ fn fetch_rel(s: Slice[u8]) -> bool:
 	return fetch_ci(s: s.tail(start), pat: b"next")
 
 fn fetch_origin(s: Slice[u8]) -> u32:
+	if s.len==4 and s.eq_at(0,b"null"): return 4
 	let colon=fetch_delim(s:, start: 0, chars: b":")
 	if s.len-colon<3: return 0
 	return fetch_delim(s:, start: colon+3, chars: b"/?#")

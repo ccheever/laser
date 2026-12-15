@@ -23,7 +23,7 @@ impl Names {
             .unwrap()
             {
                 0 => return None,
-                1 => return Some(self.words[5] as usize),
+                1 => return Some(self.words[5].try_into().unwrap()),
                 2 => {
                     let n = ffi::gc_publish_names_reserve(
                         self.words[0].try_into().unwrap(),
@@ -33,8 +33,15 @@ impl Names {
                     .unwrap();
                     assert_ne!(n, 0);
                     self.words.resize(self.words.len().max(n as usize), 0);
-                    self.bytes
-                        .resize(self.bytes.len().max(self.words[1] as usize + name.len()), 0);
+                    self.bytes.resize(
+                        self.bytes.len().max(
+                            usize::try_from(self.words[1])
+                                .unwrap()
+                                .checked_add(name.len())
+                                .unwrap(),
+                        ),
+                        0,
+                    );
                 }
                 _ => panic!("publication table rejected a trusted name"),
             }
@@ -186,6 +193,9 @@ impl PublicationReader {
     #[cfg(debug_assertions)]
     pub fn retained(&self) -> (usize, usize) {
         let sizes: Vec<u64> = self.values.iter().map(|p| p.bytes().len() as u64).collect();
-        (sizes.len(), ffi::gs_retained(&sizes).unwrap() as usize)
+        (
+            sizes.len(),
+            ffi::gs_retained(&sizes).unwrap().try_into().unwrap(),
+        )
     }
 }

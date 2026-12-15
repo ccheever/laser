@@ -1,37 +1,49 @@
-"""Replay the checked TOML vectors using the current base dependency graph."""
-import os, json, re, sys, shutil, hashlib, tempfile
-from pathlib import Path as P
-import subprocess as sp
-work = P(sys.argv[1])
-d = P(tempfile.mkdtemp(dir=os.environ['CARGO_TARGET_DIR'],prefix='toml-snapshot-'))
-laser = os.environ['LASER']
-bodies=[]
-for f in ['fields','text','number','toml/position','toml/reader']:
-    p = P(f+'.lsrk')
-    shutil.copy(p,d/p.name)
-    bodies.append(re.sub(r'(?m)^from .*\n','',p.read_text()).replace('pub record ','record '))
-source = (work/'reader.lsrk').read_text()
-replay = (work/'replay.lsrk').read_text()
-assert replay.startswith(source)
-tests = replay[len(source):]+'\n'+P('oracle/toml_edges.lsrk').read_text()
-consumer = d/'consumer.lsrk'
-consumer.write_text(P('toml/oracle/imports.lsrk').read_text()+P('toml/oracle/contracts.lsrk').read_text()+'\n'+P('oracle/toml_edges.lsrk').read_text())
-def run(*args):
-    return sp.check_output(args,text=True)
-out = {'imports': json.loads(run(laser,'test',consumer,'--json'))}
-print(out,flush=True)
-assert out['imports']['passed']==2
-src = d/'replay.lsrk'
-src.write_text('\n'.join(bodies)+'\n'+tests)
-out['source_sha256']=hashlib.sha256(src.read_bytes()).hexdigest()
-out['replay']=json.loads(run(laser,'test',src,'--json'))
-print(out['replay'],flush=True)
-assert out['replay']['passed']==189
-for t in ['native64','wasm32']:
-    v=json.loads(run(laser,'verify',src,'--target='+t,'--lean','--json'))
-    assert v['ok'] and v['lean_certify_ok']
-    out[t]=[v['lean_approved_sites'],v['lean_total_sites']-v['lean_approved_sites']]
-run(laser,'build',src,'--target=wasm32','--lean','--release','-o',d/'test.wasm')
-out['wasm_tests']=int(run('node','toml/oracle/wasm.js',d/'test.wasm'))
-assert out['wasm_tests']==189
-print(json.dumps(out))
+"""Run the TOML owner's full oracle on snapshot 006 in an isolated copy."""
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import tempfile
+
+target = Path(os.environ["CARGO_TARGET_DIR"]).resolve()
+target.mkdir(parents=True, exist_ok=True)
+d = Path(tempfile.mkdtemp(dir=target.parent, prefix="config_source_"))
+print(d,flush=True)
+shutil.copytree("toml",d,dirs_exist_ok=True)
+for name in ("position.lsrk", "reader.lsrk"):
+    shutil.copyfile(Path("snapshot/006/toml")/name,d/name)
+vendor=d/"vendor/base"
+shutil.copyfile("text.lsrk",vendor/"text.lsrk")
+# The owner's join expects a single number module. Include the actual
+# record definitions, as in the base standalone check.
+fields=Path("fields.lsrk").read_text().replace("pub record ","record ")
+number=re.sub(r"(?m)^from .*\n","",Path("number.lsrk").read_text())
+(vendor/"number.lsrk").write_text(fields+"\n"+number)
+contracts=d/"oracle/contracts.lsrk"
+contracts.write_text(contracts.read_text()+"\n"+Path("oracle/toml_edges.lsrk").read_text().replace("pub fn test_base_toml_edges","fn bt_edges"))
+# The original contract is the single import test. Invoke the extra
+# checks from it so the import and joined runs both evaluate them.
+contracts.write_text(contracts.read_text().replace("pub fn test_bt_retry() -> bool:\n\tfacets no_gc, fuel\n",
+    "pub fn test_bt_retry() -> bool:\n\tfacets no_gc, fuel\n\tif not bt_edges(): return false\n"))
+assert "if not bt_edges()" in contracts.read_text()
+# Both publication modes link arrays, now at separate sites.
+rules=d/"oracle/mutations.tsv"
+rules.write_text(rules.read_text().replace("array-order\te[tail+11]=n\te[tail+11]=0",
+    "array-order\tif tail!=0: e[tail+11]=n\tif tail!=0: e[tail+11]=0\n"
+    "document-order\telse: e[tail+11]=n\telse: e[tail+11]=0"))
+# Test the shortened initialization loop on deliberately reused storage
+# first. A stale link can cycle inside the full mutated reader. Keep all
+# other mutants and the unchanged control on the complete replay.
+focused=Path("oracle/toml_faults.lsrk").read_text()
+(d/"oracle/first.lsrk").write_text(focused)
+replay=d/"oracle/replay.lsrk"
+replay.write_text(focused+"\n"+replay.read_text())
+mutator=d/"oracle/mutate.py"
+body=mutator.read_text()
+before="source.write_text(code.replace(before,after)+tests)"
+assert body.count(before)==1
+mutator.write_text(body.replace(before,
+    'probe=Path("oracle/first.lsrk").read_text() if name=="zero-loop" else tests\n'
+    '        source.write_text(code.replace(before,after)+"\\n"+probe)'))
+subprocess.run([d/"check.sh"],check=True)

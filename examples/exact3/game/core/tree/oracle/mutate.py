@@ -48,22 +48,29 @@ def survivors(here):
     with (here.parent/"mutation-survivors.tsv").open() as stream:
         same={(r["file"], r["line"], r["was"], r["became"])
               for r in csv.DictReader(stream,delimiter="\t")}
-    with (here/"sample.tsv").open() as stream:
-        for i,row in enumerate(csv.DictReader(stream,delimiter="\t")):
-            if row["result"]!="SURVIVED":
-                continue
-            lines=(here.parent/row["file"]).read_text().splitlines()
-            at=int(row["line"])-1
-            header=next(line for line in reversed(lines[:at]) if re.match(r"^(?:pub )?fn ",line))
-            target=header.split("fn ")[1].split("(")[0]
-            original=lines[at]
-            assert original.strip()==row["source"]
-            old=row["was"]
-            new=row["became"].replace("(removed)","")
-            assert old in original
-            key=(row["file"],row["line"],old,new)
-            if key in same:
-                same.remove(key)
-                continue
-            yield ("sample"+str(i),original,original.replace(old,new,1),target)
-    assert not same, same
+    samples=[]
+    for path in ["sample.tsv","sample3.tsv"]:
+        with (here/path).open() as stream:
+            samples.extend(csv.DictReader(stream,delimiter="\t"))
+    equivalent=set()
+    for i,row in enumerate(samples):
+        if row["result"]!="SURVIVED":
+            continue
+        lines=(here.parent/row["file"]).read_text().splitlines()
+        at=int(row["line"])-1
+        # A later edit may move an unchanged sampled line.
+        if lines[at].strip()!=row["source"]:
+            at,=[j for j,line in enumerate(lines) if line.strip()==row["source"]]
+        header=next(line for line in reversed(lines[:at]) if re.match(r"^(?:pub )?fn ",line))
+        target=header.split("fn ")[1].split("(")[0]
+        original=lines[at]
+        assert original.strip()==row["source"]
+        old=row["was"]
+        new=row["became"].replace("(removed)","")
+        assert old in original
+        key=(row["file"],row["line"],old,new)
+        if key in same:
+            equivalent.add(key)
+            continue
+        yield ("sample"+str(i),original,original.replace(old,new,1),target)
+    assert same==equivalent, same-equivalent

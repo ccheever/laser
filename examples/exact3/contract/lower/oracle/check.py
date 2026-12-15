@@ -1,7 +1,7 @@
 """Rebuild in scratch. Prior evidence is never read by the checks."""
 from pathlib import Path
 from inventory import audit
-from join import library
+from join import import_records, library
 import hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile
 
 src = Path(__file__).resolve().parent.parent
@@ -59,9 +59,9 @@ for name in ['contract_lower', 'contract_syntax', 'exact_kernel_style']:
 
 shutil.copyfile(src/'foundation/operand.lsrk', work/'operand.lsrk')
 shutil.copyfile(src/'types.lsrk', work/'types.lsrk')
-# Native record import is checked independently of the single-module wasm build.
+# Also compile the production operand module unchanged against its sibling.
 run(laser, 'build', 'operand.lsrk', '--release', '--lean', '--static-lib', 'liboperand.a', log='import')
-source = library()
+source = import_records(library())
 (work/'lower.lsrk').write_text(source)
 verify = run(laser,'verify','lower.lsrk','--lean',log='lean').stdout
 approved, sites = map(int, re.search(r'(\d+)/(\d+) sites Lean-certified',verify).groups())

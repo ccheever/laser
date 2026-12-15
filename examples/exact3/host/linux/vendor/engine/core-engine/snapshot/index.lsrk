@@ -1,0 +1,68 @@
+// Children follow plan order across nodes, regions, uses, component slots,
+// then lexical slots. A row has tag, id, parent+1, arm+1, order, flags.
+// Region bits 0 and 1 mean carrier and Each. Slot bit 0 means initialized.
+// Directory holds root, parent, arm and owned-slot offsets, then the end.
+// First-Each IDs are biased by one. The grouped permutation addresses rows.
+fn ce_snapshot_bucket(rows: Slice[u32], at, nodes, arms: u32) -> u32:
+	let tag=rows[at]
+	let parent=rows[at+2]
+	let arm=rows[at+3]
+	let flags=rows[at+5]
+	if tag>4 or parent>nodes or arm>arms: return 4294967295
+	if tag==4:
+		if arm==0 or (flags&1)==0: return 4294967294
+		return nodes+arms+arm
+	if tag==1 and (flags&1)!=0: return 4294967294
+	if parent!=0: return parent
+	if arm!=0: return nodes+arm
+	return 0
+
+@export_abi
+pub fn ce_plan_index_new(rows: Slice[u32], nodes, arms: u32, edit offsets: Slice[u32], edit each: Slice[u32], edit ids: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if rows.len%6!=0: return 2
+	if as_u64(nodes)+as_u64(arms)*2+2>4294967294: return 2
+	let end=nodes+arms*2+1
+	let count=rows.len/6
+	if offsets.len<=end or each.len<nodes or ids.len<count: return 1
+	for i in 0..<offsets.len: offsets[i]=0
+	for i in 0..<nodes: each[i]=0
+	for i in 0..<count:
+		let at=i*6
+		let b=ce_snapshot_bucket(rows:, at:, nodes:, arms:)
+		if b==4294967295: return 2
+		if b==4294967294: continue
+		offsets[b+1]=offsets[b+1]+1
+		let parent=rows[at+2]
+		if rows[at]==1 and parent!=0 and (rows[at+5]&2)!=0:
+			let id=rows[at+1]
+			if id==4294967295: return 2
+			if each[parent-1]==0: each[parent-1]=id+1
+	for b in 0..<end: offsets[b+1]=offsets[b+1]+offsets[b]
+	let total=offsets[end]
+	// Reverse scatter keeps ties stable and converts ends into starts.
+	var left=count
+	while left>0:
+		left=left-1
+		let bucket=ce_snapshot_bucket(rows:, at: left*6, nodes:, arms:)
+		if bucket>=end: continue
+		let pos=offsets[bucket+1]-1
+		offsets[bucket+1]=pos
+		ids[pos]=left
+	for b in 0..<end: offsets[b]=offsets[b+1]
+	offsets[end]=total
+	let limit=nodes+arms+1
+	for b in 0..<limit:
+		let lo=offsets[b]
+		let hi=offsets[b+1]
+		for i in lo..<hi:
+			let id=ids[i]
+			let order=rows[id*6+4]
+			var j=i
+			while j>lo:
+				let prev=ids[j-1]
+				if rows[prev*6+4]<=order: break
+				ids[j]=prev
+				j=j-1
+			ids[j]=id
+	return 0

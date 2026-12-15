@@ -1,0 +1,183 @@
+// Feature words follow GvFeatures. Probe answers are in call order.
+// Replay a prefix to ask for just the next extension, including repeated
+// requests for renderpass2. Never publish a profile before the final answer.
+const GV_API12: u32=4202496
+const GV_API13: u32=4206592
+
+fn gv_core_bit(flag: bool) -> u32:
+	if flag: return 1
+	return 0
+
+fn gv_core_probe(edit cursor: GvResult, answers: Slice[u32], tag: u32) -> bool:
+	let at=cursor.progress
+	if at>=answers.len:
+		if cursor.detail==0: cursor.detail=tag+1
+		return false
+	cursor.progress=at+1
+	return answers[at]!=0
+
+fn gv_core_path(core, listed, enabled: bool) -> u32:
+	if not enabled: return 0
+	if core: return 1
+	if listed: return 2
+	return 0
+
+// With the positive finite binary32 payload in [1,16), the unbiased
+// exponent is 0..3. Drop fractional mantissa bits to truncate exactly.
+fn gv_core_anisotropy(bits: u32) -> u32:
+	if bits<0x3f800000 or bits>=0x7f800000: return 1
+	if bits>=0x41800000: return 16
+	let shift=150-(bits>>23)
+	return ((bits&0x7fffff)|0x800000)>>shift
+
+@export_abi
+pub fn gv_profile_select(inputs, answers: Slice[u32], edit p: Slice[u32]) -> u32:
+	facets fuel
+	if inputs.len<10 or p.len<25: return 16
+	let api=inputs[0]
+	let f=inputs[1]
+	if (f&1)==0: return 15
+	let core12=api>=GV_API12
+	let core13=api>=GV_API13
+	var r=GvResult(status: 0, progress: 0, remaining: 0, detail: 0)
+	var deps=core12
+	if not core12:
+		if gv_core_probe(edit cursor: r, answers:, tag: 2):
+			deps=gv_core_probe(edit cursor: r, answers:, tag: 1)
+	let dynamic=gv_core_probe(edit cursor: r, answers:, tag: 0)
+	let rendering=gv_core_path(core: core13, listed: dynamic and deps, enabled: (f&2)!=0)
+	let pass2=gv_core_probe(edit cursor: r, answers:, tag: 1)
+	let sync=gv_core_probe(edit cursor: r, answers:, tag: 3)
+	let copies=gv_core_probe(edit cursor: r, answers:, tag: 4)
+	let timeline=gv_core_probe(edit cursor: r, answers:, tag: 5)
+	let vertices=gv_core_probe(edit cursor: r, answers:, tag: 6)
+	let feedback=gv_core_probe(edit cursor: r, answers:, tag: 7)
+	var maintenance=false
+	if (f&32)!=0: maintenance=gv_core_probe(edit cursor: r, answers:, tag: 8)
+	let robust=gv_core_probe(edit cursor: r, answers:, tag: 9)
+	var display=false
+	if inputs[4]!=0 and inputs[3]==4:
+		if gv_core_probe(edit cursor: r, answers:, tag: 10):
+			display=gv_core_probe(edit cursor: r, answers:, tag: 11)
+	var half=core12
+	if not core12:
+		if gv_core_probe(edit cursor: r, answers:, tag: 12):
+			half=gv_core_probe(edit cursor: r, answers:, tag: 13)
+	if r.detail!=0: return r.detail
+	p[0]=api
+	p[1]=rendering
+	p[2]=gv_core_path(core: core12, listed: pass2, enabled: true)
+	p[3]=gv_core_path(core: core13, listed: sync, enabled: (f&4)!=0)
+	p[4]=gv_core_path(core: core13, listed: copies, enabled: true)
+	p[5]=gv_core_path(core: core12, listed: timeline, enabled: (f&8)!=0)
+	p[6]=gv_core_path(core: core13, listed: vertices and (f&16)!=0, enabled: true)
+	p[7]=gv_core_path(core: core13, listed: feedback, enabled: true)
+	p[8]=gv_core_bit(maintenance and (core13 or rendering==2))
+	p[9]=gv_core_bit(robust and (f&64)!=0)
+	p[10]=gv_core_bit(display)
+	p[11]=(f>>7)&1
+	p[12]=(f>>8)&1
+	p[13]=(f>>9)&1
+	p[14]=1
+	if p[13]!=0: p[14]=gv_core_anisotropy(inputs[5])
+	p[15]=gv_core_bit((inputs[6]&inputs[7]&2)!=0)
+	p[16]=(f>>11)&1
+	p[17]=(f>>10)&1
+	p[18]=p[16]
+	p[19]=(f>>12)&1
+	p[20]=(f>>13)&1
+	p[21]=gv_core_bit(half and (f&0x1c000)==0x1c000)
+	let period=inputs[8]
+	p[22]=gv_core_bit(inputs[9]!=0 and period>0 and period<0x7f800000)
+	p[23]=inputs[9]
+	p[24]=(f>>17)&1
+	return 0
+
+// Extension ids 0..10 are already in enable order. Swapchain and the
+// two half-precision probes are never in this list.
+@export_abi
+pub fn gv_profile_names(p: Slice[u32], paced: u32, edit names: Slice[u32]) -> u32:
+	facets fuel
+	if p.len<25 or names.len<11: return 4294967295
+	var n: u32=0
+	for i in 0..<11:
+		var enabled=false
+		if i<2: enabled=p[i+1]==2
+		if i==2: enabled=p[1]==2 and p[0]<GV_API12
+		if i>=3 and i<8: enabled=p[i]==2
+		if i>=8 and i<10: enabled=p[i]!=0
+		if i==10: enabled=paced!=0 and p[10]!=0
+		if enabled:
+			names[n]=i
+			n+=1
+	return n
+
+@export_abi
+pub fn gv_clamp_anisotropy(enabled, limit, requested: u32) -> u32:
+	if enabled==0 or requested==0 or limit==0: return 1
+	if requested<limit: return requested
+	return limit
+
+@export_abi
+pub fn gv_supported_capabilities(p: Slice[u32]) -> u32:
+	if p.len<25: return 0
+	var caps: u32=1024
+	if p[12]!=0 and p[8]!=0 and p[9]!=0: caps=caps|1
+	if p[24]!=0: caps=caps|8
+	if p[21]!=0: caps=caps|16
+	if p[18]!=0: caps=caps|32
+	if p[19]!=0: caps=caps|64
+	if p[20]!=0: caps=caps|128
+	if p[22]!=0: caps=caps|256
+	if p[15]!=0: caps=caps|2048
+	return caps
+
+fn gv_core_append(edit dst: Slice[u8], pos: u32, s: Slice[u8]) -> u32:
+	facets fuel
+	for i in 0..<s.len:
+		dst[pos+i]=s[i]
+	return pos+s.len
+
+fn gv_core_missing(edit dst: Slice[u8], pos, i: u32) -> u32:
+	facets fuel
+	if i==0: return gv_core_append(edit dst:, pos:, s: b"IndirectFirstInstance")
+	if i==1: return gv_core_append(edit dst:, pos:, s: b"MultiDrawIndirect")
+	if i==2: return gv_core_append(edit dst:, pos:, s: b"MultiDrawIndirectCount")
+	if i==3: return gv_core_append(edit dst:, pos:, s: b"TransientAttachments")
+	if i==4: return gv_core_append(edit dst:, pos:, s: b"ShaderF16")
+	if i==5: return gv_core_append(edit dst:, pos:, s: b"TextureCompressionAstc")
+	if i==6: return gv_core_append(edit dst:, pos:, s: b"TextureCompressionBc")
+	if i==7: return gv_core_append(edit dst:, pos:, s: b"TextureCompressionEtc2")
+	if i==8: return gv_core_append(edit dst:, pos:, s: b"TimestampQueries")
+	if i==9: return gv_core_append(edit dst:, pos:, s: b"FramebufferFetch")
+	return gv_core_append(edit dst:, pos:, s: b"SampleCountTwo")
+
+@export_abi
+pub fn gv_profile_refusal(edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let msg=b"Vulkan robustBufferAccess required; fix: provide a device with robust buffer access"
+	if dst.len<msg.len: return 4294967295
+	return gv_core_append(edit dst:, pos: 0, s: msg)
+
+// Require a complete diagnostic buffer before writing anything. Even a
+// full u32 request with no optional features fits this 384-byte loan.
+@export_abi
+pub fn gv_grant(p: Slice[u32], requested: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if p.len<25: return 4294967295
+	let missing=requested&(~gv_supported_capabilities(p))
+	if missing==0: return 0
+	if dst.len<384: return 4294967295
+	var n=gv_core_append(edit dst:, pos: 0, s: b"ungranted Vulkan capabilities ")
+	let begin=n
+	for i in 0..<12:
+		if gd_has(bits: missing, cap: i):
+			if n!=begin: n=gv_core_append(edit dst:, pos: n, s: b", ")
+			n=gv_core_missing(edit dst:, pos: n, i:)
+	let unknown=missing&0xfffff000
+	if unknown!=0:
+		if n!=begin: n=gv_core_append(edit dst:, pos: n, s: b", ")
+		n=gv_core_append(edit dst:, pos: n, s: b"unknown capability bits 0x")
+		let end=base_padded(x: as_u64(unknown), hex: true, upper: false, width: 0, at: n, edit dst:)
+		n=as_u32(end)
+	return gv_core_append(edit dst:, pos: n, s: b"; fix: lower requirements")

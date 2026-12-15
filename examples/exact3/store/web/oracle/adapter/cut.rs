@@ -17,7 +17,8 @@ pub struct Cut {
     units: Vec<[u64; 6]>,
     sources: Vec<[u64; 2]>,
     kept: Vec<u64>,
-    out: VecDeque<Out>,
+    queue: [u32; 2],
+    tape: Vec<u64>,
     #[cfg(any(test, feature = "observe"))]
     seed: Seed,
 }
@@ -56,16 +57,19 @@ impl<'a> Cutter<'a> {
                 units: Vec::new(),
                 sources: Vec::new(),
                 kept: Vec::new(),
-                out: VecDeque::new(),
+                queue: [0; 2],
+                tape: Vec::new(),
                 #[cfg(any(test, feature = "observe"))]
                 seed: Seed::None,
             },
         )
     }
     pub fn resume(&mut self, last: &[u8], kept: &[usize]) {
-        self.storage.last = last.to_vec();
-        self.storage.kept = kept.iter().map(|n| *n as u64).collect();
-        self.storage.state[5] = kept.len() as u64;
+        let t = &mut self.storage;
+        let words: Vec<_> = kept.iter().map(|&n| n as u64).collect();
+        t.last.resize(last.len(), 0);
+        t.kept.resize(words.len(), 0);
+        assert!(k::sw_cut_resume(&mut t.state, &mut t.last, &mut t.kept, last, &words).unwrap());
     }
     pub fn kept(&self) -> Vec<usize> {
         self.storage.kept[..self.storage.state[5] as usize]
@@ -90,7 +94,30 @@ impl<'a> Cutter<'a> {
         self.feed(&[], &[], 0, 0, 0, true);
     }
     pub fn take(&mut self) -> Option<Out> {
-        self.storage.out.pop_front()
+        let t = &mut self.storage;
+        let pos = k::sw_cut_take(&mut t.queue, &t.tape).unwrap();
+        if pos == u32::MAX {
+            return None;
+        }
+        let h = &t.tape[pos as usize..];
+        Some(match h[0] {
+            1 => Out::Move(h[4] as usize, h[5] as usize),
+            2 => Out::Write {
+                split: (h[2] != 0).then_some(h[3]),
+                from: h[4..]
+                    .chunks_exact(2)
+                    .take(h[1] as usize)
+                    .map(|p| {
+                        if p[0] == u32::MAX as u64 {
+                            Source::Rows(p[1] as usize)
+                        } else {
+                            Source::Part(p[0] as usize, p[1] as usize)
+                        }
+                    })
+                    .collect(),
+            },
+            _ => unreachable!(),
+        })
     }
     fn feed(&mut self, first: &[u8], last: &[u8], bytes: u64, input: u64, index: u64, done: bool) {
         let t = &mut self.storage;
@@ -108,8 +135,8 @@ impl<'a> Cutter<'a> {
                 let p = &self.lower[s[12] as usize][s[13] as usize];
                 (a, b) = (&p.first, &p.last);
             }
-            t.last.clear();
-            t.last.extend_from_slice(last);
+            t.last.resize(last.len(), 0);
+            assert!(k::sw_cut_key(&mut t.last, last).unwrap());
         }
         #[cfg(any(test, feature = "observe"))]
         {
@@ -144,29 +171,29 @@ impl<'a> Cutter<'a> {
                 done,
             )
             .unwrap();
-            let out = match op {
+            match op {
                 0 => return,
-                1 => Out::Move(t.sources[0][0] as usize, t.sources[0][1] as usize),
-                2 => Out::Write {
-                    split: (s[9] != 0).then_some(s[10]),
-                    from: t.sources[..s[8] as usize]
-                        .iter()
-                        .map(|&[a, b]| {
-                            if a == u32::MAX as u64 {
-                                Source::Rows(b as usize)
-                            } else {
-                                Source::Part(a as usize, b as usize)
-                            }
-                        })
-                        .collect(),
+                1 | 2 => loop {
+                    let need = k::sw_cut_enqueue(
+                        &mut t.queue,
+                        &mut t.tape,
+                        op,
+                        s,
+                        t.sources.as_flattened(),
+                    )
+                    .unwrap();
+                    if need == 0 {
+                        break;
+                    }
+                    assert_ne!(need, u32::MAX);
+                    t.tape.resize(need as usize, 0);
                 },
                 3 => {
                     t.kept.push(0);
                     continue;
                 }
                 _ => unreachable!(),
-            };
-            t.out.push_back(out);
+            }
             assert!(
                 k::sw_cut_release(s, t.units.as_flattened_mut(), t.sources.as_flattened_mut())
                     .unwrap()

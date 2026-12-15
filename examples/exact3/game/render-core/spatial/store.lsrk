@@ -1,0 +1,46 @@
+// Preserve the material sort above the entire old Morton code (including spill).
+@export_abi
+pub fn rc_spatial_sort(sort: u64, code: u32) -> u64:
+	return (sort&0xffffffff00000000)|as_u64(code)
+
+@export_abi
+pub fn rc_band_key(sort: u64) -> u64:
+	return sort>>31
+
+// Each pending row holds the changed bit and two settle bits. Return the
+// complete replacement state. Growing an index queue is a zero-to-one edge.
+@export_abi
+pub fn rc_pending(bits,slot: u32, set: bool) -> u32:
+	let flag: u32=1<<slot
+	if set: return bits|flag
+	return bits&(flag^0xffffffff)
+
+@export_abi
+pub fn rc_rebind(old,id: u32) -> u32:
+	if old==id: return 0
+	if old==0xffffffff: return 3
+	if id==0xffffffff: return 2
+	return 1
+
+@export_abi
+pub fn rc_arrived(id: u32, flags: Slice[u8]) -> bool:
+	return id<flags.len and flags[id]!=0
+
+@export_abi
+pub fn rc_width(width: u32) -> bool:
+	let x=f32_from_bits(width)
+	return gm_finite(x) and x>0.0
+
+// Upper half is the open run (zero for none, start+1 otherwise).
+// Low half asks the caller to emit the previous open run up to lo.
+@export_abi
+pub fn rc_span_step(open: u64, lo,hi: u32, visible: bool) -> u64:
+	if lo>=hi: return open<<32
+	if not visible: return open
+	if open!=0: return open<<32
+	return (as_u64(lo)+1)<<32
+
+// No bound means keep the draw, no settle, no fitted box or cell.
+@export_abi
+pub fn rc_kept() -> u64:
+	return as_u64(0x80000000)

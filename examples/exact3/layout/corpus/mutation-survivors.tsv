@@ -1,0 +1,3 @@
+file	line	was	became	reason
+frames/geometry.lsrk	110	true	false	The only caller of lc_geometry_first ignores its Boolean. Both branches return immediately after lc_geometry_rects writes the difference and increments work. The published LcComparison is identical.
+frames/ranges.lsrk	60	index>=9500	index>9500	Only index 9500 can differ. The alternative computes i=6500 and asks for corpus 14. That invalid corpus returns u64::MAX and the added remainder is zero, preserving the end sentinel.

@@ -91,10 +91,16 @@ fn sc_public(edit w: Slice[u32],key: Slice[u8]) -> bool:
   if key.len==65:
     if key[0]!=4 or not sc_field(edit w:,a: 112,bytes: key.tail(33)): return false
   else:
-    if key[0]!=2 and key[0]!=3: return false
+    if key[0]!=2 and key[0]!=3 and key[0]!=5: return false
     let _=sc_power(edit w:,n: 8,d: 112,a: 120,exponent: SC_ROOT)
     let _=sc_mont(edit w:,n: 8,d: 128,a: 112,b: 16)
-    if (w[128]&1)!=(as_u32(key[0])&1):
+    // SEC1 compact uses the smaller ordinary field representative of y
+    // and -y. Compare after removing the Montgomery factor.
+    var negate=(w[128]&1)!=(as_u32(key[0])&1)
+    if key[0]==5:
+      let _=sc_minus(edit w:,n: 8,d: 136,a: 0,b: 128)
+      negate=sc_ge(w:,n: 8,a: 128,b: 136)
+    if negate:
       let _=sc_minus(edit w:,n: 8,d: 112,a: 0,b: 112)
   let _=sc_mont(edit w:,n: 8,d: 128,a: 112,b: 112)
   let _=sc_sub(edit w:,n: 8,d: 128,a: 128,b: 120)

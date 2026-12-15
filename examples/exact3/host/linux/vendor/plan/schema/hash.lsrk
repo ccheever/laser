@@ -1,0 +1,7 @@
+// The domain includes its trailing zero. Digest bytes are little endian.
+@export_abi
+pub fn plan_schema_hash(message: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var hash: FixedArray[u8, 32]=fixed_new()
+	let n=base_sha256(s: message, edit dst: hash.as_mut_slice())
+	return as_u64(hash.read_u32_le(0))|(as_u64(hash.read_u32_le(4))<<32)

@@ -1,0 +1,3 @@
+file	line	original	replacement	equivalence
+branch.lsrk	38	while as_u64(i)<dst[0]:	while as_u64(i)<=dst[0]:	The value window contains complete tag and payload pairs. Its length is even at each call. A failed append exits the walk immediately. The cursor starts at 1 and advances by 2, so equality cannot occur.
+domains.lsrk	203	strict: false	strict: true	The second scan runs only after the ordinary writer scan failed. It can succeed only by recognizing a display toggle. That path rejects every external slot, including every host-supplied slot the strict flag would exclude. Other slots have identical results under either flag.

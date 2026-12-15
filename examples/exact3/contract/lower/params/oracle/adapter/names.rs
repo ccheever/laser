@@ -168,3 +168,31 @@ pub fn tokens(file: &File) -> Vec<ParamToken> {
     );
     result
 }
+
+pub fn folds(
+    params: &[ParamToken],
+    components: &[String],
+    file: Option<&str>,
+) -> exact_forma::params::Params {
+    exact_forma::params::Params {
+        list: params
+            .iter()
+            .map(|p| exact_forma::params::Param {
+                token: p.token.clone(),
+                full: p.full.clone(),
+                kind: p.param.kind.clone(),
+                default: p.param.default.clone(),
+                from_design: cl_ffi::cl_params_folds(
+                    p.identity.as_bytes(),
+                    file.unwrap_or_default().as_bytes(),
+                    p.package.is_some(),
+                    file.is_some(),
+                )
+                .unwrap(),
+            })
+            .collect(),
+        components: components.to_vec(),
+        joined: Vec::new(),
+        joined_icons: Vec::new(),
+    }
+}

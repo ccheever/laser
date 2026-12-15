@@ -22,15 +22,30 @@ fn laser(d: &TextureDesc, present: bool) -> u32 {
 }
 
 fn main() {
-    let f = if std::env::args().nth(1).unwrap() == "K" { laser } else { rust };
+    let f = if std::env::args().nth(1).unwrap() == "K" {
+        laser
+    } else {
+        rust
+    };
     let mut rows = Vec::new();
-    for format in [Format::Rgba8Unorm, Format::Depth32Float, Format::Bgra8Unorm, Format::R32Uint] {
+    for format in [
+        Format::Rgba8Unorm,
+        Format::Depth32Float,
+        Format::Bgra8Unorm,
+        Format::R32Uint,
+    ] {
         for samples in [SampleCount::One, SampleCount::Two, SampleCount::Four] {
             for usage in 0..64 {
                 for present in [false, true] {
                     let d = TextureDesc {
-                        format: format.clone(), samples: samples.clone(), usage: TextureUsage(usage),
-                        size: Size { width: 3, height: 2 }, layers: 0,
+                        format: format.clone(),
+                        samples: samples.clone(),
+                        usage: TextureUsage(usage),
+                        size: Size {
+                            width: 3,
+                            height: 2,
+                        },
+                        layers: 0,
                     };
                     rows.push((d, present));
                 }
@@ -44,5 +59,10 @@ fn main() {
             sum += black_box(f(d, *present)) as u64;
         }
     }
-    println!("{} {} {}", rows.len() * 4096, sum, start.elapsed().as_nanos());
+    println!(
+        "{} {} {}",
+        rows.len() * 4096,
+        sum,
+        start.elapsed().as_nanos()
+    );
 }

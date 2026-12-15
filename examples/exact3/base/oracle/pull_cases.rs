@@ -165,6 +165,9 @@ fn syntax_cases() -> Vec<Vec<u8>> {
         b" \r\n ",
         b"[",
         b"{",
+        br#""\u+000""#,
+        br#""\udfff""#,
+        br#""\ue000""#,
         b"[1,",
         b"{\"a\":1,",
         b"{\"a\"",
@@ -289,7 +292,7 @@ fn documents(mut check: impl FnMut(&[u8])) {
         check(format!("{}0{}", "{\"x\":".repeat(n), "}".repeat(n)).as_bytes());
     }
     let mut g = Seed(7631);
-    for i in 0..200_000 {
+    for i in 0..1_000_000 {
         let x = g.next();
         let f = f64::from_bits(g.next());
         let s = match i % 5 {

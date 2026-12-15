@@ -43,5 +43,11 @@ fn labi_select(edit slots: Arena[LabiSlot], canvas: u64, generation: u32, retire
 		slots[i]=fresh
 		return i*4+2
 	if retire: return 4294967295
-	if n>=1073741823 or not slots.push(fresh): return 4294967294
+	if labi_slots_full(n) or not slots.push(fresh): return 4294967294
 	return n*4+1
+
+// Reserve the top action word for a missing canvas and the preceding
+// word for allocation failure. No live slot can overlap either code.
+fn labi_slots_full(n: u32) -> bool:
+	facets no_gc
+	return n>=1073741823

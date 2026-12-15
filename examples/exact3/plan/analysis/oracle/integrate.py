@@ -134,6 +134,11 @@ def integrate(root,src,work,libs,flags,run,evidence,rustc):
     adapted.mkdir(exist_ok=True)
     run(3,rustc,'--edition=2021',src/'oracle/main.rs','-L.',*flags(libs,deps+' exact_plan_analysis'),'-o','bridge')
     run(3,work/'bridge',cwd=adapted)
+    run(3,rustc,'--edition=2021',src/'oracle/panics.rs','-L.',*flags(libs,'exact_plan exact_plan_analysis'),'-o','adapted_panics')
+    run(3,work/'adapted_panics',cwd=adapted)
+    for expected in sorted((src/'oracle').glob('*.panic')):
+        assert (adapted/expected.name).read_bytes()==expected.read_bytes(),expected
+        evidence.setdefault('panic_replay',[]).append(expected.stem)
     for expected in sorted((src/'oracle').glob('*.bin')):
         got=adapted/expected.name
         assert got.read_bytes()==expected.read_bytes(),expected

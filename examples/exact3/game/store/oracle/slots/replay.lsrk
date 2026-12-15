@@ -1,0 +1,58 @@
+fn gs_test_directory(data: Slice[u8]) -> bool:
+	var cells: Arena[u32]=arena_new(0)
+	var mirror: FixedArray[u32, 129]=fixed_new()
+	let count=data.len/32
+	for i in 0..<count:
+		let at=i*32
+		let size=data.read_u32_le(at+4)
+		let page=data.read_u32_le(at+8)
+		let id=data.read_u32_le(at+12)
+		if i%5==0:
+			if gs_slots_at(cells:, page:)!=data.read_u32_le(at+28): return false
+			if not gs_slots_resize(edit cells:, size:, limit: GS_TABLE_LIMIT): return false
+			if not gs_slots_put(edit cells:, page:, id:): return false
+			if not gs_slots_copy(cells:, edit dst: mirror.as_mut_slice().take_mut(size)): return false
+		if gs_slots_present(cells:)!=data.read_u32_le(at+16): return false
+		let probe=data.read_u32_le(at+20)
+		let want=data.read_u32_le(at+24)
+		if gs_slots_at(cells:, page: probe)!=want: return false
+		if probe<size and mirror.at(probe)!=want: return false
+	return true
+
+pub fn test_gs_directory_edges() -> bool:
+	var cells: Arena[u32]=arena_new(32)
+	if GS_TABLE_LIMIT!=67108864: return false
+	var ids: FixedArray[u32, 4]=fixed_new()
+	ids[0]=17
+	ids[1]=GS_NONE
+	ids[2]=9
+	ids[3]=GS_NONE
+	if not gs_slots_install(edit cells:, ids: ids.as_slice()): return false
+	if gs_slots_install(edit cells:, ids: ids.as_slice()): return false
+	if gs_slots_resize(edit cells:, size: 5, limit: 4): return false
+	if not gs_slots_resize(edit cells:, size: 4, limit: 4): return false
+	if gs_slots_resize(edit cells:, size: 2, limit: GS_TABLE_LIMIT): return false
+	if gs_slots_at(cells:, page: 2)!=9: return false
+	if gs_slots_at(cells:, page: 0)!=17: return false
+	if gs_slots_put(edit cells:, page: 0, id: GS_NONE): return false
+	if gs_slots_put(edit cells:, page: 4, id: 8): return false
+	if gs_slots_copy(cells:, edit dst: ids.as_mut_slice().take_mut(3)): return false
+	if not gs_slots_resize(edit cells:, size: 3, limit: GS_TABLE_LIMIT): return false
+	if gs_slots_copy(cells:, edit dst: ids.as_mut_slice()): return false
+	if gs_slots_put(edit cells:, page: 3, id: 8): return false
+	if not gs_slots_resize(edit cells:, size: 7, limit: GS_TABLE_LIMIT): return false
+	if not gs_slots_resize(edit cells:, size: 3, limit: GS_TABLE_LIMIT): return false
+	return gs_slots_present(cells:)==2 and gs_slots_at(cells:, page: 2)==9
+
+pub fn test_gs_directory_refusal() -> bool:
+	var cells: Arena[u32]=arena_new(8)
+	var ids: FixedArray[u32, 3]=fixed_new()
+	if gs_slots_install(edit cells:, ids: ids.as_slice()): return false
+	if gs_slots_put(edit cells:, page: 0, id: 1): return false
+	if not gs_slots_resize(edit cells:, size: 1, limit: GS_TABLE_LIMIT): return false
+	if not gs_slots_put(edit cells:, page: 0, id: 7): return false
+	if gs_slots_resize(edit cells:, size: 3, limit: GS_TABLE_LIMIT): return false
+	if gs_slots_put(edit cells:, page: 1, id: 9): return false
+	if gs_slots_at(cells:, page: 0)!=7: return false
+	if not gs_slots_resize(edit cells:, size: 2, limit: GS_TABLE_LIMIT): return false
+	return gs_slots_present(cells:)==1 and gs_slots_at(cells:, page: 1)==GS_NONE

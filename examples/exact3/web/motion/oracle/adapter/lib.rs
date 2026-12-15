@@ -9,6 +9,9 @@ pub mod codec;
 #[cfg(harvest)]
 pub use exact_web_motion::codec;
 mod events;
+mod program;
+#[cfg(test)]
+include!("../programs.rs");
 #[cfg(harvest)]
 #[path = "../harvest.rs"]
 mod harvest;
@@ -243,43 +246,11 @@ impl Motion {
         &mut self,
         program: GestureProgram,
     ) -> Result<ProgramId, GestureError> {
-        let mut a = vec![30, program.node(), 0];
-        match program {
-            GestureProgram::Single(p) => {
-                let resistance = match p.bounds {
-                    TransferBounds::RubberBand { resistance, .. } => resistance,
-                    _ => 1.,
-                };
-                match p.release {
-                    ReleaseRule::SnapDetents { detents, .. } => {
-                        a.extend([1, p.property as _, resistance.to_bits(), detents.len() as _]);
-                        a.extend(detents.iter().map(|x| x.to_bits()));
-                    }
-                    ReleaseRule::CommitThreshold {
-                        threshold,
-                        direction,
-                        committed_target,
-                        ..
-                    } => a.extend([
-                        2,
-                        direction as _,
-                        resistance.to_bits(),
-                        threshold.to_bits(),
-                        committed_target.is_some() as _,
-                        committed_target.unwrap_or(0.).to_bits(),
-                    ]),
-                    _ => a.push(0),
-                }
-            }
-            GestureProgram::TransformPair(p) => a.extend([
-                3,
-                p.center[0].to_bits(),
-                p.center[1].to_bits(),
-                p.min_scale.to_bits(),
-                p.max_scale.to_bits(),
-            ]),
-        }
+        let a = program::pack(&program);
+        #[cfg(not(harvest))]
         let r = self.req(&a);
+        #[cfg(harvest)]
+        let r = self.engine.0.borrow_mut().register(&a, program);
         gesture_ok(&r)?;
         Ok(ProgramId(r[1] as _))
     }
@@ -328,16 +299,35 @@ impl Motion {
         unpack(&self.req(&[37, node])).unwrap()
     }
 }
+// The Rust type borrows static strings. Intern each member of the finite
+// K diagnostic table once, retaining the exact bytes K returned.
+fn reason(r: &[u64]) -> &'static str {
+    static TABLE: std::sync::Mutex<Vec<&'static str>> = std::sync::Mutex::new(Vec::new());
+    let bytes = r[1..].iter().map(|x| *x as u8).collect();
+    let message = String::from_utf8(bytes).unwrap();
+    let mut table = TABLE.lock().unwrap();
+    if let Some(&known) = table.iter().find(|&&x| x == message) {
+        return known;
+    }
+    let entry = message.leak();
+    table.push(entry);
+    entry
+}
 fn gesture_ok(r: &[u64]) -> Result<(), GestureError> {
     match r[0] {
         1 => Ok(()),
-        2 => Err(GestureError::InvalidSample("sample")),
+        2 => Err(GestureError::InvalidSample(reason(r))),
         3 => Err(GestureError::UnobservedSlot {
             node: r[1],
             property: codec::property_from_u32(r[2] as _).unwrap(),
         }),
         4 => Err(GestureError::RecognizerLimitExceeded),
-        _ => Err(GestureError::InvalidSpec("program")),
+        5 => Err(GestureError::ContactLimitExceeded),
+        6 => Err(GestureError::ConflictingRelation(reason(r))),
+        7 => Err(GestureError::CyclicRelation),
+        8 => Err(GestureError::DepthExceeded),
+        0 => Err(GestureError::InvalidSpec(reason(r))),
+        _ => panic!("invalid gesture reply"),
     }
 }
 fn unpack(r: &[u64]) -> Result<Vec<GestureProgramEvent>, GestureError> {

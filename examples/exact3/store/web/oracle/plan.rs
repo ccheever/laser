@@ -141,3 +141,53 @@ pub fn tests() {
         run(7 + i, log, vec![12, 35, 80], parts, vec![1, 2, 3, 12]);
     }
 }
+
+pub fn stored() {
+    let families: Vec<Vec<Vec<u8>>> = vec![
+        vec![],
+        vec![vec![]],
+        vec![vec![0], vec![0, 0], vec![1], vec![255]],
+        ["C7/01", "C7/02", "C7/03", "C7/06", "S3", "S4"]
+            .into_iter()
+            .map(|x| x.as_bytes().to_vec())
+            .collect(),
+    ];
+    for (i, starts) in families.into_iter().enumerate() {
+        let family = Families::new(starts.clone());
+        codecs::case("stored", i);
+        println!(
+            "\tvar ends: FixedArray[u32, 6]=fixed_new()\n\tvar all: FixedArray[u8, 24]=fixed_new()"
+        );
+        let n = starts.len();
+        let mut pos = 0;
+        for (j, key) in starts.iter().enumerate() {
+            let size = key.len();
+            println!(
+                "\tif sw_family_end(before: {pos}, bytes: {size})!={}: return false",
+                pos + size
+            );
+            pos += size;
+            println!("\tif not sw_family_store(edit ends: ends.as_mut_slice(), edit all: all.as_mut_slice(), i: {j}, key: {}, check: true) or ends[{j}]!={pos}: return false",literal(key));
+            if j < 5 {
+                println!("\tif sw_family_store(edit ends: ends.as_mut_slice(), edit all: all.as_mut_slice(), i: {}, key: {}, check: true): return false",j+1,literal(key));
+            }
+        }
+        let bytes = starts.concat();
+        println!(
+            "\tif sa_compare(a: all.as_slice().take({pos}), b: {})!=0: return false",
+            literal(&bytes)
+        );
+        for key in starts.iter().map(Vec::as_slice).chain([
+            &b""[..],
+            b"C7/04",
+            b"S3/",
+            b"S4",
+            b"S5",
+            b"\x00\x01",
+            b"\xff",
+        ]) {
+            println!("\tif sw_family_of(ends: ends.as_slice().take({n}), all: all.as_slice().take({pos}), key: {})!={}: return false",literal(key),family.of(key));
+        }
+        println!("\treturn true");
+    }
+}

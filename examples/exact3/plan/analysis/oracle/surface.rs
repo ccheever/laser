@@ -12,6 +12,15 @@ pub fn harvest() {
     let mut p = values::sample();
     let mut cases = vec![
         "",
+        r#"{"quality":"\ud800\udc00\udbff\udfff\u0800 \u007f\u0080"}"#,
+        r#"{"quality":"\ud800"#,
+        r#"{"quality":"\ud800\"#,
+        r#"{"quality":"\u+042"}"#,
+        r#"{"quality":"\uFFFF\uDBFF\uDFFF"}"#,
+        r#"{"quality":"\u0000\u00ff\u07ff\u0800\uabcd"}"#,
+        r#"{"\q":9}"#,
+        r#"{"fps":9}"#,
+        r#"{"fps":01}"#,
         "[]",
         "null",
         "1",
@@ -97,6 +106,11 @@ pub fn harvest() {
         let mut b = wire::pack(&p, 6);
         b.extend(t.as_bytes());
         f.case(1, b, result(decode(&p, TypesId(6), Some(&t))));
+    }
+    for t in [r#"{"items":[]}"#, r#"{"items":[0]}"#] {
+        let mut b = wire::pack(&p, 6);
+        b.extend(t.as_bytes());
+        f.case(1, b, result(decode(&p, TypesId(6), Some(t))));
     }
     p.fields[0].ty = TypesId(6);
     f.case(0, wire::pack(&p, 6), result(decode(&p, TypesId(6), None)));
