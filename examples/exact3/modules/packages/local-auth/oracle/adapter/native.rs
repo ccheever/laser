@@ -44,7 +44,10 @@ pub struct LocalAuthNativeHost<E: LocalAuthEdge> {
 impl<E: LocalAuthEdge> LocalAuthNativeHost<E> {
     pub fn new(edge: E) -> Self {
         let mut count = [0];
-        k::la_native(&mut count, 0, false, false, &[], 0).unwrap();
+        assert_eq!(
+            k::la_native(&mut count, 0, false, false, &[], 0).unwrap(),
+            0
+        );
         Self { edge, count }
     }
     pub fn is_destroyed(&self) -> bool {

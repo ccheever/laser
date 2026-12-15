@@ -43,15 +43,15 @@ File | Lines
 check.sh | 8
 oracle/main.rs | 292
 oracle/adapter/lib.rs | 259
-oracle/adapter/native.rs | 190
+oracle/adapter/native.rs | 193
 oracle/generate.rs | 151
 oracle/audit.rs | 10
 oracle/run.py | 320
 oracle/wasm.cjs | 11
 oracle/bench.rs | 31
-oracle/private.lsrk | 178
+oracle/private.lsrk | 181
 oracle/vectors.txt | 68
-oracle/mutations.txt | 20
+oracle/mutations.txt | 21
 repro/serde.lsrk | 4
 
 These counts are excluded from the port. Generated bindings, binaries and the scratch workspace stay outside source control.

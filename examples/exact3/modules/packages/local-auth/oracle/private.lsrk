@@ -28,6 +28,9 @@ pub fn test_la_protocol() -> bool:
 	facets no_gc, fuel
 	var s: FixedArray[u64,1]=fixed_new()
 	s[0]=9
+	if la_native(edit count: s.as_mut_slice(),phase: 0,auth: false,queued: false,reason: b"",outcome: 0)!=0: return false
+	if s[0]!=0: return false
+	s[0]=9
 	if la_native(edit count: s.as_mut_slice(),phase: 1,auth: true,queued: true,reason: b"",outcome: 0)!=10: return false
 	if la_native(edit count: s.as_mut_slice(),phase: 1,auth: false,queued: false,reason: b"",outcome: 0)!=11: return false
 	if la_native(edit count: s.as_mut_slice(),phase: 3,auth: false,queued: false,reason: b"",outcome: 0)!=14 or s[0]!=0: return false
