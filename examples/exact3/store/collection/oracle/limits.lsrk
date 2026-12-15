@@ -1083,7 +1083,7 @@ pub fn test_col_mark_inputs() -> bool:
 	return not col_mark_edit(edit h: h.as_mut_slice(),p: 1,lo: b"a",hi: b"z",cut: b"b",version: 1,current: 2,covered: false)
 
 @export_abi
-pub fn test_col_page_inputs() -> bool:
+pub fn test_col_replacement_cursor_inputs() -> bool:
 	var h: FixedArray[u64,8]=fixed_new()
 	var spec: FixedArray[u32,1]=fixed_new()
 	if col_seen(edit h: h.as_mut_slice(),key: b"a",insert: true)!=3: return false
