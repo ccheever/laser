@@ -95,3 +95,10 @@ text	lead==240 and b<144	lead==240 and b<143
 text	lead==224 and b<160	lead==224 and b<159
 text	lead>244	lead>245
 text	lead<194	lead<193
+merge	order>=2	order>2
+merge	(order&1)!=0	(order&1)==0
+merge	(a^sign)<(b^sign)	(a^sign)<=(b^sign)
+merge	p.len<n or work.len<n	p.len<n and work.len<n
+merge	width<n-lo	width+1<n-lo
+merge	lo=mid+1	lo=hi
+merge	return -1-as_i64(lo)	return -2-as_i64(lo)

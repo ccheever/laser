@@ -32,7 +32,7 @@ pin = os.environ.get("COMPILER_PIN") or sp.check_output(
 rustc = sp.check_output(["rustc", "--version"], text=True).strip()
 assert rustc.startswith("rustc 1.100.1 "), rustc
 commands = []
-modules = ["text", "vector", "number", "order", "table", "codec", "json", "digest", "radix", "cursor", "checksum", "pull", "ignore"]
+modules = ["text", "vector", "number", "order", "table", "codec", "json", "digest", "radix", "cursor", "checksum", "pull", "ignore", "merge"]
 report = {
     "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
     "compiler_pin": pin, "compiler_sha256": hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest(),
@@ -237,11 +237,12 @@ def bulk(group="bulk"):
     print(group, "passed", info["tests"], flush=True)
 
 
-if sys.argv[1:] == ["bench"]:
+if sys.argv[1:] in (["bench"], ["bench-merge"]):
     d = scratch / "bench"
     d.mkdir(exist_ok=True)
-    native(Path("text.lsrk"), d)
-    differential("text", d, True)
+    name = "merge" if sys.argv[1]=="bench-merge" else "text"
+    native(Path(name+".lsrk"), d)
+    differential(name, d, True)
 else:
     requested = sys.argv[1:] or modules
     full = requested == modules

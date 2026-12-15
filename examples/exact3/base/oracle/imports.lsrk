@@ -1,3 +1,4 @@
+from "merge.lsrk" import base_merge, base_binary_search
 from "ignore.lsrk" import base_ignore, base_skip_field
 from "pull.lsrk" import base_pull, base_read_number
 from "checksum.lsrk" import base_fnv64, base_crc32
@@ -68,6 +69,9 @@ pub fn test_base_imports() -> bool:
 	if base_records(src: bits.as_slice(), ops: ops.as_slice(), edit dst: slots.as_mut_slice(), edit trace: trace.as_mut_slice())!=1: return false
 	if slots[0]!=42: return false
 	slots[0]=0
+	var work: FixedArray[u32, 8]=fixed_new()
+	if not base_merge(keys: bits.as_slice(), order: 0, edit p: p.as_mut_slice(), edit work: work.as_mut_slice()): return false
+	if base_binary_search(keys: bits.as_slice(), p: p.as_slice(), key: 42, order: 0)!=7: return false
 	if not base_sort32(keys: words.as_slice(), edit p: p.as_mut_slice()): return false
 	if base_lower32(keys: words.as_slice(), p: p.as_slice(), key: 1)!=6: return false
 	if not base_sort64(keys: bits.as_slice(), edit p: p.as_mut_slice()): return false
