@@ -55,6 +55,7 @@ Import `shared/strings.lsrk` for `gen/action.rs`, `gen/expr.rs`, `gen/mod.rs`, `
 * For `gen/mod.rs`, `gen/root.rs`, `gen/view.rs`, replace `gen::Root` with `DtGenRoot` via `shared/generator.lsrk`. Use `dt_gen_root_` with add, find, set. Keep each scope distinct when composing state, resource and view declarations.
 * For `gen/mod.rs`, `gen/root.rs`, `gen/view.rs`, replace `gen::Targets` with `DtGenTargets` via `shared/generator.lsrk`. Use `dt_gen_targets_` with add, find, set. Separate press, input and inert IDs and the timer flag.
 * For `gen/action.rs`, `gen/root.rs`, `gen/view.rs`, replace `gen::Writes` with `DtGenWrites` via `shared/generator.lsrk`. Use `dt_gen_writes_` with add, find, set. Borrow a slot list with independent send and navigation permissions.
+* For `gen/action.rs`, `gen/mod.rs`, `gen/root.rs`, replace `Gen.sends` with `DtGenSends` via `shared/generator.lsrk`. Use `dt_gen_sends_` with add, find, set. Retain each action’s ordered mutation list by declaration index.
 
 ### driver
 

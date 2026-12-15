@@ -308,3 +308,28 @@ pub fn dt_gen_writes_set(edit rows: Arena[DtGenWrites], id: u32, value: DtGenWri
 	if value.send>1 or value.nav>1: return false
 	rows[id]=value
 	return true
+
+// Gen.sends. Retain each action’s ordered mutation list by declaration index.
+pub record DtGenSends:
+	action_id: u32
+	mutations: u32
+
+pub fn dt_gen_sends_find(rows: Arena[DtGenSends], action_id: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.action_id==action_id: return i
+	return 0xffffffff
+
+pub fn dt_gen_sends_add(edit rows: Arena[DtGenSends], value: DtGenSends, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_gen_sends_set(edit rows: Arena[DtGenSends], id: u32, value: DtGenSends) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true
