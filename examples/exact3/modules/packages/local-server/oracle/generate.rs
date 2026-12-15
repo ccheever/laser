@@ -82,6 +82,18 @@ fn main() {
     let mut fields = [0; 3];
     let mut count = 0;
     for i in 0..1_000_000 {
+        // Match the numeric value a permissive parser could compute.
+        if i % 7 == 0 {
+            let prefix = i % 6553;
+            let name = ["localhost", "127.0.0.1", "[::1]"][i % 3];
+            let malformed = format!("{name}:{prefix}:");
+            let candidate = u16::try_from(prefix * 10 + 10).unwrap();
+            assert_eq!(
+                k::ls_authority(malformed.as_bytes(), candidate.into()).unwrap(),
+                cb::host_is_loopback(&malformed, candidate),
+                "{malformed:?} {candidate}"
+            );
+        }
         let port = rng.draw() as u16;
         let digit = rng.pick(&[
             "", "0", "000", "+", ":", "-", "١", "\r", "\0", "65536", "\u{2000}",

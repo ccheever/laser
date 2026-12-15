@@ -250,6 +250,12 @@ ls_authority(s: b"[::1]!", port: 1)==false
 ls_authority(s: b"[::1]0", port: 1)==false
 ls_authority(s: b"[::1]:", port: 1)==false
 ls_authority(s: b"[::1]x1", port: 1)==false
+ls_authority(s: b"localhost::", port: 10)==false
+ls_authority(s: b"127.0.0.1:8:", port: 90)==false
+ls_authority(s: b"[::1]:1:", port: 20)==false
+ls_authority(s: b"localhost:09", port: 9)==true
+ls_authority(s: b"127.0.0.1:89", port: 89)==true
+ls_authority(s: b"[::1]:19", port: 19)==true
 ls_authority(s: b"localhost:18781", port: 18780)==false
 ls_authority(s: b"localhost:21771", port: 21771)==true
 ls_authority(s: b"localhost:42735", port: 42734)==false
