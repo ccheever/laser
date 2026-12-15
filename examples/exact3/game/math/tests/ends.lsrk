@@ -1,0 +1,80 @@
+// game/math/tests/ends.rs, in the original pair order.
+fn gm_pair(i: u32) -> f32:
+	facets no_gc
+	if i==0 or i==3: return 1.0e8
+	if i==1 or i==2: return 1.0
+	if i==4 or i==7: return f32_from_bits(0xff7fffff)
+	if i<10: return f32_from_bits(0x7f7fffff)
+	if i==10: return f32_from_bits(1)
+	if i<=12: return f32_from_bits(2)
+	if i==13: return -1.0e-38
+	if i==14: return 0.1
+	if i==15: return 0.7
+	if i==16: return f32_from_bits(0x80000000)
+	return 5.0
+
+pub fn test_gm_mix_ends() -> bool:
+	facets no_gc
+	let zero: f32=0.0
+	let one: f32=1.0
+	let half: f32=0.5
+	for i in 0..<9:
+		let a=gm_pair(i: i*%2)
+		let b=gm_pair(i: i*%2+%1)
+		if f32_to_bits(gm_lerp(a:, b:, t: zero))!=f32_to_bits(a): return false
+		if f32_to_bits(gm_lerp(a:, b:, t: one))!=f32_to_bits(b): return false
+		for j in 0..<4:
+			var t=f64_to_f32(u32_to_f64(j+%1)*0.25)
+			if j==3: t=f32_from_bits(0x3f7fffff)
+			let m=gm_lerp(a:, b:, t:)
+			if not ((a<=m and m<=b) or (b<=m and m<=a)): return false
+	return gm_lerp(a: gm_pair(i: 4), b: gm_pair(i: 5), t: half)==zero
+
+pub fn test_gm_lost_end_refused() -> bool:
+	let a=gm_pair(i: 0)
+	let b=gm_pair(i: 1)
+	let zero: f32=0.0
+	let one: f32=1.0
+	return a+(b-a)*zero==a and a+(b-a)*one==zero and b==one
+
+fn gm_random(state: u64) -> u64:
+	return state*%6364136223846793005+%1442695040888963407
+
+fn gm_number(state: u64, moderate: bool) -> f32:
+	let bits=as_u32(state>>32)
+	var e=(bits>>23)%255
+	if moderate: e=as_u32(87)+%((bits>>23)%80)
+	return f32_from_bits((bits&0x807fffff)|(e<<23))
+
+fn gm_mix_block(start: u64) -> bool:
+	var state: u64=start
+	for n in 0..<100000:
+		let moderate=(n&1)==0
+		state=gm_random(state)
+		let a=gm_number(state:, moderate:)
+		state=gm_random(state)
+		let b=gm_number(state:, moderate:)
+		state=gm_random(state)
+		var fraction=as_u32(state>>40)
+		if fraction==0: fraction=1
+		let t=f64_to_f32(u32_to_f64(fraction)/16777216.0)
+		if gm_finite(b-a):
+			if f32_to_bits(gm_lerp(a:, b:, t:))!=f32_to_bits(a+(b-a)*t): return false
+	return true
+
+pub fn test_gm_next_tick() -> bool:
+	let a=GMPose(t: GMV3(x: 1.0e8, y: 0.0, z: 0.0), q: gm_identity(), s: gm_v3_one())
+	let b=GMPose(t: gm_v3_x(), q: gm_identity(), s: gm_v3_one())
+	let t: f32=1.0
+	let drawn=gm_between(a:, b:, phase: t, changed: false)
+	let mixed=gm_pose_lerp(a:, b:, phase: t)
+	if drawn.t.x!=t or mixed.t.x!=t: return false
+	if not gm_v3_eq(a: gm_v3_lerp(a: gm_v3_splat(a.t.x), b: gm_v3_one(), t:), b: gm_v3_one()): return false
+	var x: FixedArray[f32, 2]=fixed_new()
+	var y: FixedArray[f32, 2]=fixed_new()
+	x[0]=a.t.x
+	x[1]=-a.t.x
+	y[0]=t
+	y[1]=t+t
+	if not gm_array_f32(edit a: x.as_mut_slice(), b: y.as_slice(), t:): return false
+	return x[0]==y[0] and x[1]==y[1]

@@ -1,0 +1,31 @@
+// host.rs, including the double-read seed at both sizes.
+fn la_check_host(n: u32, seed: bool) -> bool:
+	facets no_gc, fuel
+	let axes=LaIndexPair(first: LA_HOST_AXIS_DEFINITE, second: LA_HOST_AXIS_MAXIMUM)
+	let metrics=la_leaf_metrics_fixed(LaUnitPair(first: 128, second: 128))
+	var source=LaHostSource(ok: true, failure: 0, metrics:, reads: 0)
+	let rect=LaLayoutRect(x: 0, y: 0, width: 0, height: 0)
+	for i in 0..<n:
+		if seed:
+			let extra=la_host_block_measure(edit source:, axes:)
+			if not extra.ok: return false
+		let result=la_host_block_measure(edit source:, axes:)
+		if not result.ok: return false
+		let used=la_host_block_used(block: result.block, rect:, end_margin: LaUnitPair(first: 0, second: 0))
+		if used.first!=128 or used.second!=0: return false
+	if (source.reads==as_u64(n))==seed: return false
+	source.ok=false
+	source.failure=LA_LEAF_FAILURE_UNAVAILABLE
+	let absent=la_host_block_measure(edit source:, axes:)
+	if absent.ok or absent.failure!=LA_LEAF_FAILURE_UNAVAILABLE: return false
+	source.ok=true
+	source.metrics=la_leaf_metrics_fixed(LaUnitPair(first: -1, second: -1))
+	let invalid=la_host_block_measure(edit source:, axes:)
+	return not invalid.ok and invalid.failure==LA_LEAF_FAILURE_INVALID_REPLY
+
+fn test_la_each_host_offer_reads_one_immutable_measurement() -> bool:
+	facets no_gc, fuel
+	if not la_check_host(n: 16, seed: false): return false
+	if not la_check_host(n: 16, seed: true): return false
+	if not la_check_host(n: 128, seed: false): return false
+	return la_check_host(n: 128, seed: true)

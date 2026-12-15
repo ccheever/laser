@@ -1,0 +1,19 @@
+const vector_RUNTIME_MAX_COMPUTED_DASHES: u32=1000
+const vector_RUNTIME_MIN_DASH_PERIOD: f32=0.25
+
+fn vector_finite(v: f32) -> bool:
+	return (f32_to_bits(v)&0x7fffffff)<0x7f800000
+
+@export_abi
+fn vector_check_dash_budget(length: f32, dashes: Slice[f32]) -> u32:
+	facets no_gc, fuel
+	if dashes.len==0: return 0
+	var period: f32=0.0
+	for i in 0..<dashes.len:
+		let d=dashes[i]
+		if not vector_finite(d) or d<0.0: return 1
+		period+=d
+	if not vector_finite(period): return 2
+	if period<vector_RUNTIME_MIN_DASH_PERIOD: return 3
+	if not vector_finite(length) or length/period*f64_to_f32(u32_to_f64(dashes.len))>f64_to_f32(u32_to_f64(vector_RUNTIME_MAX_COMPUTED_DASHES)): return 4
+	return 0

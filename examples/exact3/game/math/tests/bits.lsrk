@@ -1,0 +1,191 @@
+// bits.rs. NaNs compare by class for sqrt. Normalization requires every
+// component bit, including the sign of zero. See oracle/exhaustive.rs for
+// the separate all-words run against forced software libm.
+fn gm_edge(i: u32) -> u32:
+	if i==0: return 0
+	if i==1: return 0x80000000
+	if i==2: return 1
+	if i==3: return 0x80000001
+	if i==4: return 0x007fffff
+	if i==5: return 0x00800000
+	if i==6: return 0x3f7fffff
+	if i==7: return 0x3f800000
+	if i==8: return 0x3f800001
+	if i==9: return 0x40000000
+	if i==10: return 0x7f7fffff
+	if i==11: return 0xff7fffff
+	if i==12: return 0x7f800000
+	if i==13: return 0xff800000
+	if i==14: return 0x7fc00000
+	if i==15: return 0xffc00001
+	if i==16: return 0x7f800001
+	return 0xff800001
+
+fn gm_next(seed: u32) -> u32:
+	return seed*%1664525+%1013904223
+
+fn gm_reference_sqrt(x: f32) -> f32:
+	return f64_to_f32(f64_sqrt(f32_to_f64(x)))
+
+fn gm_same_sqrt(bits: u32) -> bool:
+	let x=f32_from_bits(bits)
+	return f32_to_bits(gm_sqrt(x))==f32_to_bits(gm_reference_sqrt(x))
+
+fn gm_sqrt_block(start: u32) -> bool:
+	for i in 0..<18:
+		if not gm_same_sqrt(gm_edge(i)): return false
+	var seed: u32=start
+	for j in 0..<100000:
+		seed=gm_next(seed)
+		if not gm_same_sqrt(seed): return false
+	for k in 0..<2:
+		let z=f32_from_bits(k<<31)
+		let neg=f32_from_bits(0xff800000)
+		let x: f32=-1.0
+		if f32_to_bits(gm_sqrt(z))!=(k<<31) or f32_to_bits(gm_reference_sqrt(z))!=(k<<31): return false
+		if gm_mag(gm_sqrt(x))<=0x7f800000 or gm_mag(gm_reference_sqrt(x))<=0x7f800000: return false
+		if gm_mag(gm_sqrt(neg))<=0x7f800000 or gm_mag(gm_reference_sqrt(neg))<=0x7f800000: return false
+	return true
+
+pub fn test_gm_seeded_sqrt() -> bool:
+	let two: f32=2.0
+	let z=f32_from_bits(0x80000000)
+	let neg: f32=-1.0
+	if (f32_to_bits(gm_sqrt(two))^1)==f32_to_bits(gm_reference_sqrt(two)): return false
+	if f32_to_bits(gm_abs(gm_sqrt(z)))==f32_to_bits(gm_reference_sqrt(z)): return false
+	return f32_to_bits(gm_sqrt(gm_abs(neg)))!=f32_to_bits(gm_reference_sqrt(neg))
+
+fn gm_equal_bits(a, b: f32) -> bool:
+	return f32_to_bits(a)==f32_to_bits(b)
+
+fn gm_q_bits(a, b: GMQuat) -> bool:
+	return gm_equal_bits(a: a.x, b: b.x) and gm_equal_bits(a: a.y, b: b.y) and gm_equal_bits(a: a.z, b: b.z) and gm_equal_bits(a: a.w, b: b.w)
+
+fn gm_old_q(q: GMQuat) -> GMQuat:
+	let zero: f32=0.0
+	let one: f32=1.0
+	let l=gm_reference_sqrt(q.x*q.x+q.y*q.y+q.z*q.z+q.w*q.w)
+	if l>zero and gm_mag(l)<0x7f800000:
+		let k=one/l
+		return GMQuat(x: q.x*k, y: q.y*k, z: q.z*k, w: q.w*k)
+	return gm_identity()
+
+// Bits 0, 1 and 2 indicate a rejected quaternion, Vec2 or Vec3.
+fn gm_mismatch(q: GMQuat, fault: u32) -> u32:
+	let zero: f32=0.0
+	let one: f32=1.0
+	let a=GMV2(x: q.x, y: q.y)
+	let b=GMV3(x: q.x, y: q.y, z: q.z)
+	let l2=gm_reference_sqrt(zero+q.x*q.x+q.y*q.y)
+	let l3=gm_reference_sqrt(zero+q.x*q.x+q.y*q.y+q.z*q.z)
+	var v=gm_v2_zero()
+	var w=gm_v3_zero()
+	if l2>zero and gm_mag(l2)<0x7f800000: v=GMV2(x: a.x/l2, y: a.y/l2)
+	if l3>zero and gm_mag(l3)<0x7f800000: w=GMV3(x: b.x/l3, y: b.y/l3, z: b.z/l3)
+	var u=gm_q_normalize(q)
+	var g=gm_v2_unit(a)
+	var h=gm_v3_unit(b)
+	if fault==1:
+		u=gm_q_default()
+		g=gm_v2_one()
+		h=gm_v3_one()
+	if fault==2:
+		let l=gm_q_length(q)
+		if gm_valid_length(l): u=GMQuat(x: q.x/l, y: q.y/l, z: q.z/l, w: q.w/l)
+		if gm_valid_length(l2): g=gm_v2_scale(a:, k: one/l2)
+		if gm_valid_length(l3): h=gm_v3_scale(a: b, k: one/l3)
+	var mask: u32=0
+	if not gm_q_bits(a: u, b: gm_old_q(q)): mask=1
+	if not (gm_equal_bits(a: g.x, b: v.x) and gm_equal_bits(a: g.y, b: v.y)): mask=mask|2
+	if not (gm_equal_bits(a: h.x, b: w.x) and gm_equal_bits(a: h.y, b: w.y) and gm_equal_bits(a: h.z, b: w.z)): mask=mask|4
+	return mask
+
+fn gm_sample(x: u32, scaled: bool) -> f32:
+	if scaled: return f64_to_f32(i32_to_f64(as_i32(x))/268435456.0)
+	return f32_from_bits(x)
+
+fn gm_normal_cases(fault, start: u32) -> u32:
+	var mask: u32=0
+	for i in 0..<18:
+		let a=f32_from_bits(gm_edge(i))
+		mask=mask|gm_mismatch(q: GMQuat(x: a, y: a, z: a, w: a), fault:)
+		for j in 0..<18:
+			let b=f32_from_bits(gm_edge(j))
+			for k in 0..<4:
+				var q=GMQuat(x: b, y: b, z: b, w: b)
+				if k==0: q.x=a
+				if k==1: q.y=a
+				if k==2: q.z=a
+				if k==3: q.w=a
+				mask=mask|gm_mismatch(q:, fault:)
+	var seed: u32=start
+	for n in 0..<25000:
+		let scaled=(n&1)!=0
+		seed=gm_next(seed)
+		let x=gm_sample(x: seed, scaled:)
+		seed=gm_next(seed)
+		let y=gm_sample(x: seed, scaled:)
+		seed=gm_next(seed)
+		let z=gm_sample(x: seed, scaled:)
+		seed=gm_next(seed)
+		let w=gm_sample(x: seed, scaled:)
+		mask=mask|gm_mismatch(q: GMQuat(x:, y:, z:, w:), fault:)
+	return mask
+
+pub fn test_gm_seeded_fallbacks() -> bool:
+	for i in 0..<3:
+		var a: f32=0.0
+		if i==1: a=f32_from_bits(0x7f800000)
+		if i==2: a=gm_nan()
+		if gm_mismatch(q: GMQuat(x: a, y: a, z: a, w: a), fault: 1)!=7: return false
+	return true
+
+fn gm_tiny(normalize: bool) -> u32:
+	let edge=f32_to_bits(gm_sqrt(GM_MIN_UNIT_SQUARED))
+	for i in 0..<4:
+		var bits=edge+%i-%2
+		if i==0: bits=57<<23
+		let q=GMQuat(x: f32_from_bits(bits), y: 0.0, z: 0.0, w: 0.0)
+		var expected=gm_identity()
+		if i>=2: expected=GMQuat(x: 1.0, y: 0.0, z: 0.0, w: 0.0)
+		var got=gm_q_unit(q)
+		if normalize: got=gm_q_normalize(q)
+		if not gm_q_eq(a: got, b: expected): return f32_to_bits(gm_q_dot(a: q, b: q))
+	return 0
+
+pub fn test_gm_tiny() -> bool:
+	return gm_tiny(false)==0
+
+pub fn test_gm_seeded_tiny() -> bool:
+	return gm_tiny(true)==0x200
+
+pub fn test_gm_boundaries() -> bool:
+	for i in 0..<4:
+		var z: f32=0.0
+		var w: f32=1.0
+		if i==0:
+			z=0.000244140625
+			w=f32_from_bits(0x3f7fffff)
+		if i==2: z=0.00035
+		if i==3: z=0.00048828125
+		let q=GMQuat(x: -0.0, y: 0.0, z:, w:)
+		if f32_to_bits(gm_q_dot(a: q, b: q))!=i+%0x3f7fffff: return false
+		let expected=gm_old_q(q)
+		if not gm_q_bits(a: gm_q_normalize(q), b: expected): return false
+		if gm_q_bits(a: q, b: expected)!=(i==1 or i==2): return false
+	return true
+
+fn gm_table_law(seed: bool) -> u32:
+	let one: f32=1.0
+	for i in 0..<18:
+		let bits=i+%0x3f7ffff7
+		let square=f32_from_bits(bits)
+		var expected: f32=0.0
+		if i>=1 and i<=16: expected=one/gm_reference_sqrt(square)
+		var got=gm_near_scale(square)
+		if seed and f32_to_bits(got)!=0: got=one
+		if got!=expected: return bits
+	return 0
+
+pub fn test_gm_near_table() -> bool:
+	return gm_table_law(false)==0 and gm_table_law(true)==0x3f7ffff8
