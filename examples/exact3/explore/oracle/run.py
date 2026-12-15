@@ -43,10 +43,33 @@ def wasm(tests):
     run(laser,'build',tests,'--target=wasm32','--release','--lean','--wasm-ld-arg','-zstack-size=4194304','-o',work/'vectors.wasm')
     return int(run('node',Path(__file__).with_name('wasm.js'),work/'vectors.wasm'))
 
+def vendored():
+    # Every vendored file is a byte copy of the published port in this
+    # checkout, or of a published base snapshot (R13); otherwise fail.
+    exact3=Path(__file__).resolve().parents[2]
+    homes={'model':exact3/'model','wire':exact3/'engine'/'wire'}
+    found={}
+    for f in sorted(Path('vendor').rglob('*.lsrk')):
+        kind=f.parent.name
+        if kind=='base':
+            snaps=sorted(s.parent.name for s in (exact3/'base'/'snapshot').glob('*/'+f.name) if s.read_bytes()==f.read_bytes())
+            newest=sorted(d.name for d in (exact3/'base'/'snapshot').iterdir() if d.is_dir())[-1]
+            if newest not in snaps:
+                raise SystemExit(f'{f} is not the newest base snapshot {newest}: matches {snaps}')
+            found[str(f)]='base snapshot '+','.join(snaps)
+        else:
+            published=homes[kind]/f.name
+            if not published.exists() or published.read_bytes()!=f.read_bytes():
+                raise SystemExit(f'{f} differs from the published {display(str(published))}')
+            found[str(f)]='published '+str(published.relative_to(exact3))
+    return found
+
 def main():
     group('oracle')
     if mode in ('check','record'):
         (work/'evidence.json').unlink(missing_ok=True)
+    results['vendor']=vendored()
+    print('vendor',results['vendor'],flush=True)
     raw=source()
     src=work/(name+'.lsrk')
     src.write_text(raw)
