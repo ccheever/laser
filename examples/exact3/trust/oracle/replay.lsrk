@@ -41,7 +41,10 @@ fn trust_replay_doc(role,err: u32,s: Slice[u8]) -> bool:
   let code=trust_parse(s:,role:,limit: 16384,edit meta: m.as_mut_slice(),edit bytes: bin.as_mut_slice())
   if code!=err: return false
   if code!=0:
-    if trust_parse(s:,role: 0,limit: 16384,edit meta: m.as_mut_slice(),edit bytes: bin.as_mut_slice())!=0: return false
+    // A refusal of the envelope itself (too many signatures) is the same
+    // refusal as an envelope; a payload refusal leaves an envelope to encode.
+    let envelope=trust_parse(s:,role: 0,limit: 16384,edit meta: m.as_mut_slice(),edit bytes: bin.as_mut_slice())
+    if envelope!=0: return envelope==err
   else:
     var n: u32=0
     if role==1:

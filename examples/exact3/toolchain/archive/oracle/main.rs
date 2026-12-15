@@ -11,8 +11,17 @@ use std::{
     os::unix::{ffi::OsStrExt, fs::PermissionsExt},
     path::Path,
 };
+mod bootstrap;
 mod driver;
 mod generated;
+mod manifest;
+mod pin;
+use exact_toolchain::{parts_for, Installed, AIRGAPPED_ORIGIN};
+use std::path::PathBuf;
+mod transaction;
+use transaction::{cache, install_as, manifest_for};
+mod participants;
+use exact_toolchain::component_entry;
 #[allow(dead_code, unused_imports)]
 mod xtc;
 include!("reference.rs");
@@ -228,6 +237,11 @@ fn fixed() {
         println!("{}", json!(["parts", u as u32, ids]));
     }
     directories();
+    windows_fixed();
+    manifest::fixed();
+    transaction::fixed();
+    bootstrap::fixed();
+    pin::fixed();
     for c in std::iter::once(Component::Core).chain(
         ALLOWED_PARTS
             .iter()
@@ -355,5 +369,145 @@ fn main() {
         generated::run()
     } else {
         fixed()
+    }
+}
+
+fn manifest_files(names: &[&str]) -> Manifest {
+    let mut m = Manifest {
+        component: Component::Core,
+        version: 2,
+        commit: "a".repeat(40),
+        target: Target::WindowsX64.tag().into(),
+        files: BTreeMap::new(),
+        parts: BTreeMap::new(),
+    };
+    for key in names {
+        m.files.insert(
+            (*key).to_owned(),
+            exact_toolchain::File {
+                sha256: String::new(),
+                bytes: 0,
+                executable: false,
+            },
+        );
+    }
+    m
+}
+fn windows_case(names: &[&str], emit: bool) -> bool {
+    let m = manifest_files(names);
+    let expected = validate_windows_files(&m)
+        .err()
+        .map(|e| (e.code, e.reason, e.remedy));
+    assert_eq!(
+        driver::windows(&m)
+            .err()
+            .map(|e| (e.code, e.reason, e.remedy)),
+        expected,
+        "{names:?}"
+    );
+    if let Some((code, _, remedy)) = &expected {
+        assert_eq!(*code, "toolchain.unsafe-path");
+        assert!(remedy.is_none());
+    }
+    if emit {
+        println!(
+            "{}",
+            json!([
+                "windows",
+                m.files.keys().collect::<Vec<_>>(),
+                expected.as_ref().map(|e| &e.1)
+            ])
+        );
+    }
+    expected.is_none()
+}
+fn windows_fixed() {
+    for names in [
+        &[][..],
+        &[""],
+        &["bin/exact.exe"],
+        &["A", "a"],
+        &["a", "A/b"],
+        &["z", "Z/a", "B", "b/b"],
+        &["A", "a/b", "z", "Z/b"],
+        &["b", "b/ß", "B/z"],
+        &["x/y", "x/y/z", "0", "z/con"],
+        &["ß", "ss"],
+        &["ß", "SS/f"],
+        &["a/ß/b", "a/SS"],
+        &["ı", "I"],
+        &["ﬃ", "Ffi"],
+        &["é", "e\u{301}"],
+        &[".complete.json"],
+        &[".complete.JSON/x"],
+        &["manifest.json"],
+        &["MaNifest.json/foo"],
+        &["manifest.jsonx"],
+        &[".complete.jsonx"],
+        &["manifest.JSON/./v"],
+        &["bin/eXaCt-"],
+        &["BIN/EXACT-foo.exe"],
+        &["bin/exact"],
+        &["bin/exacta-"],
+        &["BIn", "BiN/x", "bIN/EXACT-p"],
+        &["a/manifest.json"],
+        &["bin/exact.exe", "bin/x"],
+        &["文件/内容", "ação", "☘"],
+        &["a", "aa/b"],
+        &["b/c/d", "b", "b/c"],
+        &["z/a", "Z", "A/b", "a"],
+        &["ẞ", "ß"],
+    ] {
+        windows_case(names, true);
+    }
+    for s in [
+        "CON",
+        "PRN",
+        "nul",
+        "COM1.ext",
+        "lpt¹",
+        "COM².bin",
+        "LPT³",
+        "COM0",
+        "COM10",
+        "conin$",
+        "CLOCK$",
+        "AUX",
+        "a ",
+        "a.",
+        ".",
+        "..",
+        "a/b",
+        "/a",
+        "a/",
+        "a//b",
+        "a:b",
+        "a\0b",
+        "\x7f",
+        "\u{80}",
+        "a\\b",
+        "*",
+        "?",
+        "\"",
+        "|",
+        "<",
+        ">",
+        "😀",
+        "COM⁴",
+        "ok",
+    ] {
+        windows_case(&[s], true);
+        windows_case(&[&format!("nested/{s}/ok")], true);
+    }
+    for (unit, n) in [
+        ("a", 255),
+        ("a", 256),
+        ("é", 255),
+        ("é", 256),
+        ("😀", 127),
+        ("😀", 128),
+    ] {
+        windows_case(&[&unit.repeat(n)], true);
+        windows_case(&[&format!("{}x", unit.repeat(n))], true);
     }
 }

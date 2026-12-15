@@ -7,10 +7,10 @@ laser = env['LASER']
 report = dict(host=platform.platform(), rust_pin=env['EXACT3_PIN'], compiler_pin=env['K_PIN'],
               rung1={}, rung2={}, rung3={}, commands=[])
 mode = sys.argv[1] if len(sys.argv)>1 else 'check'
-if mode=='proof':
-    work=work/'proof'
+if mode in ('proof','bench','page'):
+    work=work/(mode+"-work")
     work.mkdir(exist_ok=True)
-if mode not in ('prepare','test','proof','bench','harvest','check','quick','linked','integration','report','mutations','differential','controls','census'):
+if mode not in ('prepare','test','proof','bench','page','harvest','check','quick','linked','integration','report','mutations','differential','controls','census','direct','repro'):
     sys.exit('unknown check '+mode)
 
 def fingerprint():
@@ -84,6 +84,11 @@ def cases(rows):
             elif isinstance(value,str): val=literal(value)
             else: val=str(value)
             actual.append(name+': '+val)
+        if op=='patch':
+            size=max(len(args[-1].encode()),len(expected.encode()))+256
+            for buf in ('scratch','value'):
+                tests+=f'\tvar {buf}: FixedArray[u8, {size}]=fixed_new()\n'
+                actual.append(f'edit {buf}: {buf}.as_mut_slice()')
         if op=='chords':
             tests+=f'\tvar scratch: FixedArray[u8, {len(args[0].encode())}]=fixed_new()\n'
             tests+=f'\tvar ends: FixedArray[u32, {len(args[1]["words"])//5}]=fixed_new()\n'
@@ -104,7 +109,7 @@ def cases(rows):
         else:
             assert len(actual)+1==len(labels) and labels[-1]=='dst', (fn,labels)
             n=len(expected.encode()) if isinstance(expected,str) else 0
-            tests+=f'\tvar dst: FixedArray[u8, {max(n,1)}]=fixed_new()\n'
+            tests+=f'\tvar dst: FixedArray[u8, {size if op=="patch" else max(n,1)}]=fixed_new()\n'
             call+=(', ' if actual else '')+'edit dst: dst.as_mut_slice()'
             if n:
                 tests+=f'\tif {call}.take_mut({n-1}))!=-1: return false\n'
@@ -126,6 +131,15 @@ def stage():
 def check():
     report['rustc']=run('rustc','--version').strip()
     root=P(env['RUST_TREE']) if 'RUST_TREE' in env else None
+    if mode=='repro':
+        from repro import examples
+        report['rung2']['provider_examples']=examples(work,stage(),run)
+        return
+    if mode=='direct':
+        from direct import direct
+        assert (work/'webevents.lsrk').read_text()==stage()
+        report['rung2']['direct']=direct(root,work,run)
+        return
     if mode in ('quick','integration','linked'):
         if mode=='linked': assert (work/'webevents.lsrk').read_text()==stage()
         from integrate import integration
@@ -136,14 +150,18 @@ def check():
         return compare_runs(work,root,report,clean)
     if mode in ('report','differential'):
         parts=['proof','harvest','census']
-        if mode=='report':parts.append('integration')
+        if mode=='report':parts=['integration']+parts+['direct','repro']
         for name in parts:
             part=json.loads(P(name+'.json').read_text())
             for key in ('host','rust_pin','compiler_pin','source_sha256','rustc'): assert part[key]==report[key],key
-            report['commands']+=part['commands']
+            assert 'error' not in part,(name,part.get('error'))
+            report['commands']+=[cmd for cmd in part['commands'] if cmd not in report['commands']]
             for key in ('rung1','rung2','rung3'):report[key].update(part[key])
             for key in ('controls','calls'):
                 if key in part:report[key]=part[key]
+        if mode=='report':
+            assert report['rung3'] and report['rung2']['direct']['rejected']
+            assert report['rung2']['provider_examples']['trace']
         return conclude()
     if mode=='harvest':
         harvest()
@@ -169,11 +187,19 @@ def check():
         from census import consumer
         report['rung2']['census']=consumer(work,run,body)
         if mode=='census':return
-    if mode=='bench':
+    if mode in ('bench','page'):
         from bench import bench
         src=work/'webevents.lsrk'
         src.write_text(body)
         run(laser,'build',src,'--lean','--release','--emit-abi',work,'--static-lib',work/'libwebevents.a')
+        if mode=='page':
+            from direct import direct
+            env['BINDINGS']=str(work/'webevents.rs')
+            run('rustc','--edition=2021','--crate-type=rlib','--crate-name','event_bindings','-O',
+                'oracle/adapter/lib.rs','-L',work,'-lstatic=webevents','-o',work/'libevent_bindings.rlib')
+            report['benchmark']=direct(root,work,run,measure=True)
+            P('page-baseline.json').write_text(json.dumps(report,indent=2)+'\n')
+            return
         return bench(work,P(env['RUST_TREE']),run)
     rows=list(map(json.loads,vectors.read_text().strip().split("\n")))
     tests=cases(rows)
@@ -184,6 +210,8 @@ def check():
     replay=work/'replay.lsrk'
     src.write_text(body)
     replay.write_text(body+tests)
+    from silent import audit
+    report['rung1']['source_audit']=audit(body,body+tests)
     args=[laser,'test',replay,'--json','--pilot-fuel','200000000']
     result=json.loads(run(*args))
     assert result['ok'] and result['passed']==tests.count('pub fn test_web_')
@@ -210,15 +238,20 @@ def check():
     from generated import generated
     report['rung2']['generated']=generated(root,work,run)
     if mode=='check':
-        run('oracle/audit.sh')
         from integrate import integration
+        # One mutation build at a time alongside the two-job Cargo run.
+        # The mutation copy lives in its own directory.
+        report['commands'].append('oracle/audit.sh')
+        audit=subprocess.Popen(['oracle/audit.sh'],stdout=(work/'audit.log').open('w'),stderr=subprocess.STDOUT)
         try:
             integration(work,root,run,report,clean,mode)
         finally:
+            if audit.wait():raise RuntimeError(clean((work/'audit.log').read_text()[-2000:]))
             conclude()
 
 def conclude():
-    from status import mutations
+    from status import mutations,assigned_messages
+    assigned_messages(report)
     summary=mutations()
     report['rung2']['mutations']=summary
     report['rung2']['audit']='oracle/audit.sh'
@@ -234,6 +267,6 @@ except Exception as e:
     report['error']=clean(str(e) or repr(e))
     raise
 finally:
-    if mode in ('proof','harvest','report','check','differential','census'):
-        out=mode if mode in ('proof','harvest','census') else 'evidence'
+    if mode in ('proof','harvest','report','check','differential','census','direct','repro'):
+        out=mode if mode in ('proof','harvest','census','direct','repro') else 'evidence'
         P(out+'.json').write_text(json.dumps(report,indent=2)+'\n')

@@ -9,8 +9,8 @@ fn jv_power(k: u32) -> f64:
 		return x
 	var a: FixedArray[u32, 120]=fixed_new()
 	a[0]=1
-	let f=jv_format_width(false)
-	return f64_from_bits(jv_exact(edit a:, used: 1, scale: as_i64(k), tail: false, f:))
+	let f=base_format_width(false)
+	return f64_from_bits(base_exact(edit a:, used: 1, scale: as_i64(k), tail: false, f:))
 
 fn jv_native_bits(s: Slice[u8]) -> u64:
 	var n: u64=0

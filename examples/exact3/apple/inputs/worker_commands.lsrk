@@ -18,9 +18,9 @@ pub fn ai_callback(dropping, has_wake, has_drop: bool) -> u32:
 	return 0
 
 @export_abi
-pub fn ai_queue_size(closed: bool, count, extra: u32) -> u64:
-	if closed or extra==0: return as_u64(count)
-	return as_u64(count)+as_u64(extra)
+pub fn ai_queue_size(closed: bool, count, extra: u64) -> u64:
+	if closed or extra==0: return count
+	return count+extra
 
 @export_abi
 pub fn ai_take(session, receiver: bool, count: u64) -> u64:
@@ -30,3 +30,15 @@ pub fn ai_take(session, receiver: bool, count: u64) -> u64:
 @export_abi
 pub fn ai_notify(ready, closed: bool) -> bool:
 	return ready and not closed
+
+// Low four bits remember completed producers. Bit 4 remembers the wake
+// across subsequent completions. Only the terminal request can wake.
+@export_abi
+pub fn ai_progress(state, producer: u32, wake: bool) -> u32:
+	let done=state|producer
+	if wake: return done|16
+	return done
+
+@export_abi
+pub fn ai_woken(state: u32) -> bool:
+	return (state&16)!=0

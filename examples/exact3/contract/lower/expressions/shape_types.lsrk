@@ -22,7 +22,7 @@ fn cl_expressions_module_call(name, text: Slice[u8], modules, platforms: Slice[u
     let count=modules[j+5]
     if modules[j]!=0 or (modules[j+1]==0 and count==0): continue
     if size>name.len or name.len-size<2: continue
-    if not name.eq_at(0,text.tail(modules[j+2]).take(size)) or not name.eq_at(size,b"__"): continue
+    if not cl_same(a: name.take(size), b: text.tail(modules[j+2]).take(size)) or not name.eq_at(size,b"__"): continue
     let suffix=name.tail(size+2)
     if cl_same(a: suffix, b: b"options"): return true
     for k in 0..<count:

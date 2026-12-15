@@ -1,0 +1,22 @@
+fn at_diagnostics_decode_case(raw: Slice[u8], ok: bool, want: Slice[u8]) -> bool:
+	facets fuel
+	var doc: FixedArray[u8,1024]=fixed_new()
+	var b: FixedArray[u8,1024]=fixed_new()
+	var error: FixedArray[u8,512]=fixed_new()
+	var tape: FixedArray[u32,4100]=fixed_new()
+	let n=at_qualification_decode(raw:, edit doc: doc.as_mut_slice(), edit b: b.as_mut_slice(), edit t: tape.as_mut_slice(), edit error: error.as_mut_slice())
+	if ok: return n==as_i64(want.len) and doc.as_slice().eq_at(0,want)
+	return n==-as_i64(want.len) and error.as_slice().eq_at(0,want)
+
+pub fn test_at_decode_credit() -> bool:
+	facets fuel
+	var doc: FixedArray[u8,15]=fixed_new()
+	var b: FixedArray[u8,15]=fixed_new()
+	var error: FixedArray[u8,18]=fixed_new()
+	var t: FixedArray[u32,64]=fixed_new()
+	let s=b"{\"findings\":[]}"
+	if at_qualification_decode(raw: s, edit doc: doc.as_mut_slice().take_mut(14), edit b: b.as_mut_slice(), edit t: t.as_mut_slice(), edit error: error.as_mut_slice())!=0: return false
+	if at_qualification_decode(raw: s, edit doc: doc.as_mut_slice(), edit b: b.as_mut_slice().take_mut(14), edit t: t.as_mut_slice(), edit error: error.as_mut_slice())!=0: return false
+	if at_qualification_decode(raw: s, edit doc: doc.as_mut_slice(), edit b: b.as_mut_slice(), edit t: t.as_mut_slice().take_mut(63), edit error: error.as_mut_slice())!=0: return false
+	if at_qualification_decode(raw: b"[", edit doc: doc.as_mut_slice(), edit b: b.as_mut_slice(), edit t: t.as_mut_slice(), edit error: error.as_mut_slice())!=0: return false
+	return at_qualification_decode(raw: s, edit doc: doc.as_mut_slice(), edit b: b.as_mut_slice(), edit t: t.as_mut_slice(), edit error: error.as_mut_slice())==15

@@ -5,6 +5,49 @@ import re
 import shutil
 import subprocess
 
+def wire_observer(name):
+    """Instrument the generated binding after the native call succeeds."""
+    if name not in ("sa_encode", "sa_send"):
+        return ""
+    # Only the isolated writer probes set these variables. Capture the
+    # actual bytes being returned to the adapter, including any challenge.
+    return '''
+    if st == 0 && out_ret > 0 {
+        if let Some(dir) = std::env::var_os("SESSION_WIRE") {
+            let bytes = &mut BUFFER[..out_ret as usize];
+            if std::env::var("SESSION_CHANGE").as_deref() == Ok("NAME") {
+                let at = bytes.iter().position(|&b| b == b'1').unwrap();
+                bytes[at] = b'7';
+            }
+            std::fs::write(std::path::Path::new(&dir).join("NAME"), bytes).unwrap();
+        }
+    }'''.replace("NAME", name).replace("BUFFER", "dst" if name == "sa_encode" else "line")
+
+
+def wire_checks(exe, label, work, expected, section):
+    # Compare exactly what the Write implementation received. When K
+    # and Rust agree, discarding the native result is indistinguishable
+    # unless one return value changes while all calls still succeed.
+    baseline = expected.encode()
+    assert baseline.endswith(b"\n") and b"1" in baseline
+    verified = []
+    for change in ("original", "sa_encode", "sa_send"):
+        path = work/"calls"/(label+"-wire-"+change)
+        path.mkdir()
+        env = dict(os.environ, SESSION_WIRE=str(path), SESSION_CHANGE=change)
+        stream = subprocess.check_output([exe, label], env=env, timeout=60)
+        payload = (path/"sa_encode").read_bytes()
+        line = (path/"sa_send").read_bytes()
+        (path/"writer").write_bytes(stream)
+        changed = baseline.replace(b"1", b"7", 1)
+        assert payload + b"\n" == (changed if change=="sa_encode" else baseline)
+        assert line == (baseline if change=="original" else changed), ("K payload discarded", label, change)
+        assert stream == line, ("K line discarded", label, change)
+        verified.append(change)
+    section.setdefault("wire_bytes_verified", {})[label] = verified
+    print("Verified wire bytes", label, verified, flush=True)
+
+
 def observe(abi, crate, work):
     src = crate / "src/lib.rs"
     assert '"/port.rs"' in src.read_text()
@@ -16,7 +59,7 @@ def observe(abi, crate, work):
         std::fs::write(std::env::var_os("SESSION_SKIPPED").unwrap(), "NAME").unwrap();
         return Err(LaserError::ContractViolation);
     }
-'''.replace("NAME", name) + m[0] + '''
+'''.replace("NAME", name) + m[0] + wire_observer(name) + '''
     if st == 0 {
         if let Some(dir) = std::env::var_os("SESSION_HITS") {
             std::fs::write(std::path::Path::new(&dir).join("NAME"), b"").unwrap();
@@ -26,6 +69,8 @@ def observe(abi, crate, work):
     assert n > 0
     (abi/"observed.rs").write_text(code)
     os.environ.pop("SESSION_SKIP_K", None)
+    os.environ.pop("SESSION_WIRE", None)
+    os.environ.pop("SESSION_CHANGE", None)
     root = work/"calls"
     if root.exists():
         shutil.rmtree(root)
@@ -76,6 +121,8 @@ def entry_checks(exe, installed, work, run, section):
     entries = {"receive": receive, "receive_handle": receive, "receive_deep": receive, "receive_record": receive,
                "send": ("sa_encode", "sa_send", "sa_write"),
                "display": ("sa_encode", "sa_render")}
+    for label in ("send_deep", "send_value", "send_record"):
+        entries[label] = entries["send"]
     results = {}
     if installed:
         section["entry_skip_rejected"] = {}
@@ -90,6 +137,8 @@ def entry_checks(exe, installed, work, run, section):
         missing = set(required)-hits
         assert not missing, ("K binding skipped", label, sorted(missing))
         os.environ.pop("SESSION_HITS", None)
+        if label.startswith("send"):
+            wire_checks(exe, label, work, results[label], section)
         rejected = []
         for name in required:
             marker = work/"calls"/"skipped"

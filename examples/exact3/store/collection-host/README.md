@@ -160,6 +160,6 @@ harness still invokes rustc and Cargo on Rust text.
 
 The Rust harness has 1,564 lines outside the adapter. The Rust adapter
 directory contains 695 lines including a 155-line schedule driver. Other
-test and build scaffolding in oracle/ comprises 1,260 Python lines, 306
+test and build scaffolding in oracle/ comprises 1,259 Python lines, 306
 JavaScript lines and 684 K test lines. All are excluded from port totals.
 The generated Rust bindings and original Rust tests are excluded too.
