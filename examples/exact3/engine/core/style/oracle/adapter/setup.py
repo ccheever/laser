@@ -62,3 +62,14 @@ s = body(s,"pub fn border_paint(&self)",'''        let mut paint=BorderPaint::de
         }
         paint''')
 p.write_text(s)
+shutil.copyfile(here/"compute.rs",folder/"k_compute.rs")
+p.write_text(s+"\nmod k_compute;\n")
+c.write_text(body(c.read_text(),"pub(crate) fn compute(",'''        super::k_compute::draft(self,state,inline,parent,column,kind,body,work,
+            environment,borders.map_or(0, |g|g.scale.to_bits()))'''))
+named=folder/"named.rs"
+s=named.read_text().replace("pub struct Named {","pub struct Named {\n    pub(super) k_link: u32,")
+for name,link in [("BODY_READERS",4),("NAMED_STYLES",5),("LENGTHS_ONLY",6),("WITH_LENGTHS",7)]:
+    signature=f"pub const {name}: NamedStyles = &Named {{"
+    assert s.count(signature)==1
+    s=s.replace(signature,signature+f"\n    k_link: {link},")
+named.write_text(s+"\nimpl FontColumn {pub(super) fn k_link(self)->u32{self.1.map_or(0,|v| v.k_link)}}\n")

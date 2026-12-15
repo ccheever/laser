@@ -101,15 +101,17 @@ if mode=="mutate":
     sys.exit(int(failed))
 evidence["mutations"]=[]
 with (oracle/"seeds.tsv").open() as f:
-    baselines=set()
+    baselines={}
     survivors=[]
     for key,before,after in csv.reader(f,delimiter="\t"):
-        focused=focus(source+tests,["test_core_"+name+"_"+key])
         if key not in baselines:
+            focused=focus(source+tests,["test_core_"+name+"_"+key])
             Path("focused.lsrk").write_text(focused)
             result=json.loads(run(laser,"test","focused.lsrk","--target=native64","--json"))
             assert result["ok"] and result["passed"]==1
-            baselines.add(key)
+            baselines[key]=focused
+        else:
+            focused=baselines[key]
         assert focused.count(before)==1,before
         Path("fault.lsrk").write_text(focused.replace(before,after))
         result=subprocess.run([laser,"test","fault.lsrk","--target=native64"],text=True,capture_output=True)

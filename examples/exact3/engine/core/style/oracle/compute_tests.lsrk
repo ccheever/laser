@@ -66,3 +66,28 @@ fn core_style_computed(data: Slice[u8]) -> bool:
 fn core_style_sample_styles(data: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	return core_style_cases(data:, count: 22)
+
+pub fn test_core_style_draft() -> bool:
+	facets no_gc, fuel
+	var input: FixedArray[u32, 11]=fixed_new()
+	input[2]=4
+	input[7]=25
+	input[8]=251
+	var env: FixedArray[u32, 15]=fixed_new()
+	env[2]=1024
+	env[6]=2
+	var fields: FixedArray[u32, 232]=fixed_new()
+	var dst: FixedArray[u32, 5]=fixed_new()
+	var steps: FixedArray[u64, 1]=fixed_new()
+	var base: FixedArray[u32, 5]=fixed_new()
+	base[0]=13
+	base[1]=1
+	base[2]=9
+	let blank=base.as_slice().take(0)
+	let code=core_style_compute(input: input.as_slice(), declarations: blank, flags: 0, attributes: blank, env: env.as_slice().take(12), parent: blank, base: base.as_slice(), edit fields: fields.as_mut_slice(), edit dst: dst.as_mut_slice(), edit steps: steps.as_mut_slice())
+	if code!=(as_u64(35)<<32) or fields[22]!=251 or fields[23]!=0x41800000: return false
+	env[12]=251
+	env[13]=0x41000000
+	env[14]=1
+	let done=core_style_compute(input: input.as_slice(), declarations: blank, flags: 0, attributes: blank, env: env.as_slice(), parent: blank, base: base.as_slice(), edit fields: fields.as_mut_slice(), edit dst: dst.as_mut_slice(), edit steps: steps.as_mut_slice())
+	return done==5 and fields[0]==512 and (fields[2]&2)!=0 and dst[0]==13 and dst[1]==1 and dst[2]==9

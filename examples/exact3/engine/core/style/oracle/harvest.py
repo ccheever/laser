@@ -62,3 +62,8 @@ focus_keys["selector"]=["selectors","inline","edit_budget"]
 native_cases+=["computed","sample_styles"]
 focus_keys["cascade"]=["sample_styles"]
 focus_keys["computed"]=["sample_styles"]
+native_cases.append("draft")
+focus_keys["draft"]=["draft"]
+focus_keys["cascade"].append("draft")
+required.remove("core_style_tokens_export")
+required.append("core_style_compute")

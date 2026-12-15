@@ -74,3 +74,6 @@ sample_styles	if (high&0x100000)!=0:	if (high&0x100000)==0:
 sample_styles	if p==58 and v.tag==17:	if p==58 and v.tag!=17:
 sample_styles	if p>=19 and p<=22 and v.tag==1 and v.a==0x80000000	if p>19 and p<=22 and v.tag==1 and v.a==0x80000000
 sample_styles	fields[17]=as_u32(f64_to_i32_sat	fields[16]=as_u32(f64_to_i32_sat
+draft	fields[22]=v.a	fields[22]=v.a+1
+draft	if n>dst.len/5:	if n>=dst.len/5:
+draft	if (env[at+2]&1)!=0:	if (env[at+2]&1)==0:

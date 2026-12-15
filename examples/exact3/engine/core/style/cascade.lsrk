@@ -68,7 +68,11 @@ fn core_cascade_apply(p: u32, value: CoreStyleValue, base, body: u32, env: Slice
 		return CORE_OK
 	if v.tag==25 and (p==4 or p==53):
 		let at=core_style_math(env:, id: v.a)
-		if at==0: return CORE_MALFORMED_STYLE
+		if at==0:
+			if env[6]!=2: return CORE_MALFORMED_STYLE
+			fields[22]=v.a
+			fields[23]=base
+			return CORE_NEED_FONT
 		state.reads=state.reads|(env[at+2]&48)
 		v=core_style_word(tag: 17, a: env[at+1])
 		if p==4:
