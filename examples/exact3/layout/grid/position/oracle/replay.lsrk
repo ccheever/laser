@@ -5,15 +5,109 @@ fn gd_position_replay(bytes: Slice[u8]) -> u32:
 	let op=bytes.read_u32_le(0)
 	let n=bytes.read_u32_le(8)
 	let m=bytes.read_u32_le(16)
-	if n>128 or m>64 or bytes.len!=24+8*(n+m): return 0
+	if n>128 or m>48 or bytes.len!=24+8*(n+m): return 0
 	var input: FixedArray[i64,128]=fixed_new()
-	var result: FixedArray[i64,64]=fixed_new()
+	var result: FixedArray[i64,48]=fixed_new()
 	for i in 0..<n: input[i]=as_i64(bytes.read_u64_le(24+8*i))
+	if op==5: input[34]=input[32]
 	let a=input.as_slice().take(n)
 	if op==1:
 		result[0]=as_i64(gd_position_room(a:,p: 0))
 		result[1]=as_i64(gd_position_shift(a:,p: 0,axis: as_u32(a[10]),extent: as_i32(a[11])))
+	else if op==2:
+		if gd_position_box(a: a.take(32),edit s: result.as_mut_slice())!=1: return 0
+		var edges: FixedArray[i64,12]=fixed_new()
+		for j in 0..<12: edges[j]=a[32+j]
+		if gd_position_axes(a: edges.as_slice(),edit s: result.as_mut_slice())!=1: return 0
+	else if op==3:
+		if gd_position_static(s: a,edit dst: result.as_mut_slice())!=1: return 0
+	else if op==4:
+		if gd_position_offset(s: a,width: as_i32(a[30]),height: as_i32(a[31]),edit dst: result.as_mut_slice())!=1: return 0
+		if result[2]!=0: result[0]=0
+		if result[3]!=0: result[1]=0
+	else if op==5:
+		result[0]=as_i64(gd_position_intrinsic(s: input.as_slice(),auto_size: as_u32(input[30]),replaced: as_u32(input[31])))
+	else if op==6:
+		result[0]=as_i64(gd_position_shrink(offer: as_i32(a[0]),min: as_i32(a[1]),max: as_i32(a[2])))
+	else if op==7:
+		var offer: FixedArray[i64,10]=fixed_new()
+		for j in 0..<30: result[j]=a[j]
+		let axis=as_u32(a[30])
+		result[34+axis]=a[31]
+		result[40]=a[32]
+		for j in 0..<10: offer[j]=a[33+j]
+		let action=gd_position_offer(axis:,a: offer.as_slice(),edit s: result.as_mut_slice())
+		result[0]=result[36+axis]
+		result[1]=as_i64(action)
 	else: return 0
 	for i in 0..<m:
 		if result[i]!=as_i64(bytes.read_u64_le(24+8*(n+i))): return 0
 	return 1
+
+pub fn test_gd_position_requests() -> bool:
+	facets fuel
+	var s: FixedArray[i64,48]=fixed_new()
+	var a: FixedArray[i64,10]=fixed_new()
+	s[10]=100
+	s[18]=as_i64(LA_ALIGN_SELF_NORMAL)
+	s[22]=GD_POS_AUTO
+	s[23]=GD_POS_AUTO
+	s[35]=1
+	s[28]=as_i64(LA_ALIGN_SELF_NORMAL)
+	a[0]=1
+	a[3]=1
+	a[5]=1
+	a[9]=GD_POS_AUTO
+	if gd_position_offer(axis: 0,a: a.as_slice(),edit s: s.as_mut_slice())!=3: return false
+	a[8]=2
+	if gd_position_offer(axis: 0,a: a.as_slice(),edit s: s.as_mut_slice())!=5: return false
+	// Each missing opposite inset alone permits ratio transfer.
+	s[22]=0
+	if gd_position_offer(axis: 0,a: a.as_slice(),edit s: s.as_mut_slice())!=5: return false
+	s[22]=GD_POS_AUTO
+	s[23]=0
+	if gd_position_offer(axis: 0,a: a.as_slice(),edit s: s.as_mut_slice())!=5: return false
+	s[22]=0
+	if gd_position_offer(axis: 0,a: a.as_slice(),edit s: s.as_mut_slice())!=4: return false
+	s[22]=GD_POS_AUTO
+	s[23]=GD_POS_AUTO
+	a[9]=80
+	if gd_position_offer(axis: 0,a: a.as_slice(),edit s: s.as_mut_slice())!=4 or s[36]!=80: return false
+	a[9]=120
+	if gd_position_offer(axis: 0,a: a.as_slice(),edit s: s.as_mut_slice())!=4 or s[36]!=100: return false
+	s[40]=1
+	if gd_position_offer(axis: 1,a: a.as_slice(),edit s: s.as_mut_slice())!=1: return false
+	a[6]=1
+	a[7]=63
+	s[24]=4
+	if gd_position_offer(axis: 1,a: a.as_slice(),edit s: s.as_mut_slice())!=4 or s[37]!=59: return false
+	s[22]=0
+	s[23]=0
+	a[4]=1
+	if gd_position_offer(axis: 1,a: a.as_slice(),edit s: s.as_mut_slice())!=4: return false
+	a[1]=1
+	if gd_position_offer(axis: 1,a: a.as_slice(),edit s: s.as_mut_slice())!=2: return false
+	a[1]=0
+	a[4]=0
+	a[2]=1
+	if gd_position_offer(axis: 1,a: a.as_slice(),edit s: s.as_mut_slice())!=4: return false
+	return gd_position_offer(axis: 2,a: a.as_slice(),edit s: s.as_mut_slice())==0
+
+pub fn test_gd_position_vertical() -> bool:
+	facets fuel
+	var a: FixedArray[i64,32]=fixed_new()
+	var s: FixedArray[i64,48]=fixed_new()
+	a[0]=as_i64(LA_WRITING_MODE_VERTICAL_LR)
+	if gd_position_box(a: a.as_slice(),edit s: s.as_mut_slice())!=1: return false
+	if s[34]!=1 or s[35]!=0 or s[46]!=0 or s[47]!=1: return false
+	a[31]=a[0]
+	if gd_position_box(a: a.as_slice(),edit s: s.as_mut_slice())!=1: return false
+	if s[34]!=0 or s[35]!=1 or s[46]!=1 or s[47]!=0: return false
+	if gd_position_box(a: a.as_slice().take(31),edit s: s.as_mut_slice())!=0: return false
+	if gd_pos_static_align(value: LA_ALIGN_SELF_CENTER,safe: true,rev: false)!=LA_STATIC_ALIGNMENT_SAFE_SPACE_CENTER: return false
+	if gd_pos_static_align(value: LA_ALIGN_SELF_END,safe: true,rev: false)!=LA_STATIC_ALIGNMENT_SAFE_SPACE_END: return false
+	if gd_pos_static_align(value: LA_ALIGN_SELF_START,safe: true,rev: true)!=LA_STATIC_ALIGNMENT_SAFE_SPACE_START: return false
+	if gd_pos_static_align(value: LA_ALIGN_SELF_FLEX_START,safe: true,rev: true)!=LA_STATIC_ALIGNMENT_SAFE_SPACE_START: return false
+	if gd_pos_static_align(value: LA_ALIGN_SELF_NORMAL,safe: true,rev: true)!=LA_STATIC_ALIGNMENT_FAR: return false
+	if gd_position_shrink(offer: -4,min: 5,max: 10)!=5: return false
+	return gd_position_shrink(offer: 50,min: 5,max: 10)==10

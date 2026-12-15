@@ -54,7 +54,7 @@ def ffi(s):
     return s
 
 def apply(src):
-    for file,patch in [('lib',lambda s:launch(session(s))),('ffi',lambda s:guards(ffi(s))),('host',lambda s:body(host(s),'envelope',Path('oracle/adapter/envelope.inc').read_text())),('rendered',rendered),('hosted',lambda s:scene(hosted(s)))]:
+    for file,patch in [('lib',lambda s:controls(launch(session(s)))),('ffi',lambda s:guards(ffi(s))),('host',lambda s:body(host(s),'envelope',Path('oracle/adapter/envelope.inc').read_text())),('rendered',rendered),('hosted',lambda s:scene(hosted(s)))]:
         path=src/(file+'.rs')
         path.write_text(patch(path.read_text()))
 
@@ -211,6 +211,25 @@ def hosted(s):
     return s
 
 def scene(s):
+    s=change(s,"self.held.retain(|held| held != name);","self.held.retain(|held| crate::k::aw_keep_key(held.as_bytes(),name.as_bytes()).unwrap());")
+    s=change(s,"match kept.map(|bytes| Envelope::read::<G>(bytes, identity, any_identity)) {","""let result=kept.map(|bytes| Envelope::read::<G>(bytes, identity, any_identity));
+        match crate::k::aw_restore(result.is_some(),matches!(result,Some(Ok(_)))).unwrap() {""")
+    s=change(s,"None => Ok(Made::Ready {","0 => Ok(Made::Ready {")
+    s=change(s,"Some(Ok(saved)) => {","""1 => {
+                let Some(Ok(saved))=result else {unreachable!()};""")
+    s=change(s,"Some(Err(why)) => Ok(Made::SetAside {","""2 => Ok(Made::SetAside {""")
+    s=change(s,"""                why,
+            }),
+        }
+    }
+
+    fn assemble""","""                why: result.unwrap().err().unwrap(),
+            }),
+            _=>unreachable!(),
+        }
+    }
+
+    fn assemble""")
     s=region(s,'    generation: u32,\n    pixels:','    /// The surface','''    scene: crate::k::AwScene,
     view_points: [f64; 2],
 ''')
@@ -358,3 +377,30 @@ def guards(s):
     s=change(s,'        // SAFETY: `WorldView.swift` passes','        let main=marker.unwrap();\n        // SAFETY: `WorldView.swift` passes')
     s=change(s,'        if layer.set_pixel_size(pixels, main).is_err() {','        let main=marker.unwrap();\n        if layer.set_pixel_size(pixels, main).is_err() {')
     return s
+
+def controls(s):
+    s=change(s,'view_state: Mutex<([u32; 2], f32, [f32; 4])>', 'view_state: Mutex<k::AwView>')
+    s=change(s,'stashed_record: Mutex<Option<String>>','stashed_record: Mutex<(k::AwInbox,Option<String>)>')
+    s=change(s,'stashed_record: Mutex::new(None)','stashed_record: Mutex::default()')
+    s=change(s,'let initial_view_state = (initial_pixels, facts.scale, sanitize_safe_area(facts.safe));',"""let mut initial_view_state=k::AwView::default();
+        assert!(k::aw_observe_view(&mut initial_view_state,&aw_facts(facts)).unwrap());""")
+    s=body(s,'resize',"""        let facts={
+            let mut view=self.view_state.lock().unwrap_or_else(|e|e.into_inner());
+            aw_rust(k::aw_resize(&mut view,pixels[0],pixels[1],scale).unwrap())
+        };
+        self.handle().size(self.window_id,facts).is_ok()""")
+    s=body(s,'resize_facts',"""        {
+            let mut view=self.view_state.lock().unwrap_or_else(|e|e.into_inner());
+            k::aw_observe_view(&mut view,&aw_facts(facts)).unwrap();
+        }
+        self.handle().size(self.window_id,facts).is_ok()""")
+    s=body(s,'set_safe_area',"""        let facts={
+            let mut view=self.view_state.lock().unwrap_or_else(|e|e.into_inner());
+            aw_rust(k::aw_insets(&mut view,safe[0],safe[1],safe[2],safe[3]).unwrap())
+        };
+        self.handle().size(self.window_id,facts).is_ok()""")
+    s=body(s,'safe_area',"""        let v=self.view_state.lock().unwrap_or_else(|e|e.into_inner());
+        [v.top,v.right,v.bottom,v.left]""")
+    s=body(s,'take_record','        self.aw_take(None)')
+    s=body(s,'take_record_fit','        self.aw_take(Some(out_cap))')
+    return s+'\n'+Path('oracle/adapter/controls.inc').read_text()

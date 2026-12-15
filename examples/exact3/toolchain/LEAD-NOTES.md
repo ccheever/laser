@@ -33,3 +33,12 @@ and restamping. Their sources are in storage/order. No record names or
 layouts changed. The archive Manifest decoder and validation are still
 required from the archive group. No group requests were present at
 f871cbfb9.
+
+## archive
+
+The storage job xtc_admit_step requests the Manifest decoder and
+validate_manifest at op 4. It supplies immutable JSON and the host target.
+The completed Manifest must retain its target, ordered file names, sizes,
+executable flags and SHA-256 digests through op 5 and the per-file reads.
+Return the original first refusal if validation fails. The interface
+uses existing records. No layout change is needed.

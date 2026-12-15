@@ -1,0 +1,25 @@
+pub fn test_loader_readonly_documents() -> bool:
+	facets no_gc, fuel
+	if loader_readonly(b"") or loader_readonly(b"quer") or loader_readonly(b"query0"): return false
+	if not loader_readonly(b"\xef\xbb\xbfquery") or not loader_readonly(b"{}"): return false
+	if loader_readonly(b"_query") or loader_readonly(b"aquery") or loader_readonly(b"query_"): return false
+	if loader_readonly(b"query {a} mutation {b}") or loader_readonly(b"subscription {}"): return false
+	if not loader_readonly(b"query Q($x: [String]) {mutation(subscription: 1)}"): return false
+	if not loader_readonly(b"query # mutation\n #subscription\r{}"): return false
+	if loader_readonly(b"query #\nmutation") or loader_readonly(b"query #\rsubscription"): return false
+	if not loader_readonly(b"query \"mutation\"") or not loader_readonly(b"query \"\\\"subscription\""): return false
+	if loader_readonly(b"query \"") or loader_readonly(b"query \"\\"): return false
+	if loader_readonly(b"query \"\"\"mutation") or not loader_readonly(b"query \"\"\"\\\"\"\"mutation\"\"\""): return false
+	if loader_readonly(b"query \"\"\"\\\"\"\"") or loader_readonly(b"query \"\"\"ok\"\"\"mutation"): return false
+	if loader_readonly(b"query }") or loader_readonly(b"query )") or loader_readonly(b"query ]"): return false
+	if loader_readonly(b"query {") or loader_readonly(b"query (") or loader_readonly(b"query ["): return false
+	if loader_readonly(b"({})") or loader_readonly(b"[{}]") or loader_readonly(b"((query))"): return false
+	if not loader_readonly(b"[mutation]{}") or not loader_readonly(b"(mutation){}"): return false
+	if loader_readonly(b"{a}subscription") or loader_readonly(b"mutatioN"): return false
+	if not loader_readonly(b"query2 query") or not loader_readonly(b"QUERY {}"): return false
+	if loader_readonly(b"\"query\"") or loader_readonly(b"#query") or loader_readonly(b"\"\"\"query\"\"\""): return false
+	if not loader_readonly(b"query \"\"") or loader_readonly(b"query \"\"\"\""): return false
+	if not loader_readonly(b"query \"\"\"a\"b\"\"\""): return false
+	if loader_readonly(b"query \"\"\"") or not loader_readonly(b"query \"\"\"\"\"\""): return false
+	if not loader_readonly(b"query \"\\\\\"") or loader_readonly(b"query \"\\\\"): return false
+	return loader_readonly(b"query(){id}") and not loader_readonly(b"{} mutation")

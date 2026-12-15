@@ -33,6 +33,28 @@ is the dependent for integration.
 Portable indices are u32 and byte counts u64. Float payloads travel as raw
 words. A trap discards unpublished work. The boundary never retries a trap.
 
+## Runtime coverage
+
+Three source rows are partial. The stable Rust toolchain cannot call
+the native K exports from a const fn. The compiler reproduction and
+audit disposition are in AUDIT-RESPONSE.md.
+
+* Effect and TrailEffect builders, Constants::new and Named::checked
+  use generated Rust expressions even if called at run time. Dynamic
+  table materialization, reach and payload call compiled K. The last
+  two methods lose const qualification.
+* Emit builders and Trail::of call compiled K. The adapter exposes
+  these 16 public methods as runtime functions only.
+* Public minify::compact and minify::text use generated Rust expressions
+  so game/2d can compile static shaders. The standalone inclusion and
+  runtime_text call native K. The public module has differential credit.
+
+The admission permutation follows the pinned Rust unstable sort for
+Candidate. Tied costs can change the accepted prefix. The check compares
+every output index with Rust across 2,680 seeded lists. Shader assembly
+uses caller storage and a twelve-byte identifier prefix. Longer words
+stream directly to the destination.
+
 ## Reproduction
 
 Use the pinned compiler, Lean checker, Python 3, Node, Clang and ar.
@@ -65,9 +87,12 @@ reads three math fragments from the same work directory and writes
 the reports under `$CARGO_TARGET_DIR/fx-mutations/reports/`. To recheck
 a fresh report, pass its path to `python3 oracle/recheck.py`.
 
-The default check generates a million shader and prefix inputs per
-entry point. A second Cargo pass replaces runtime K calls with neutral
-results in scratch. It must produce failing test assertions and restores
+The default check compares every Unicode scalar in both cases against
+Rust, checks all vendored base files against the newest snapshot,
+generates a million shader and prefix inputs per entry point and
+attempts another 50,000 malformed UTF-8 compact calls. A second Cargo pass replaces runtime K calls with neutral
+results in scratch. It requires a verdict for every FX test and a
+failure in the emitter history test. It restores
 the generated files afterwards. Cargo compilation errors cannot satisfy
 that check. Counts come from each test runner's output.
 
@@ -117,8 +142,8 @@ four fragments produced by the vendored K shader expander.
   nonfinite values are checked by refusal or transported as raw bits.
   No test depends on the payload of an arithmetic NaN.
 
-The differential harness has 2,281 source lines under oracle/ outside
-adapter (Rust, Python, K, JS and shell). The adapter has 1,599 lines including
-1,518 Rust lines of declarations, macros, conversions, views and forwarding
-and 81 Python lines of const lowering. Counts exclude data, generated
+The differential harness has 2,694 source lines under oracle/ outside
+adapter (Rust, Python, K, JS and shell). The adapter has 1,609 lines including
+1,526 Rust lines of declarations, macros, conversions, views and forwarding
+and 83 Python lines of const lowering. Counts exclude data, generated
 bindings and the two example hosts. None of these counts is port credit.

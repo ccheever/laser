@@ -349,3 +349,143 @@ fn misplaced_and_ill_typed_clauses_are_diagnosed() {
         assert!(log.contains(reason), "{clause}: {log}");
     }
 }
+
+// @ref LLP 0043.002#revision — keep one slot for the guarded index.
+// Reading a descriptor in another alias, or only in a clause, still counts.
+#[test]
+fn proof_slots_ignore_only_unread_descriptors() {
+    let t = Trial::new("proof-slots");
+    let mut prefix =
+        String::from("pub fn pick(s:Slice[u8],x:u32) -> u8:\n  facets no_gc, fuel\n  certify no_trap\n");
+    for i in 0..33 {
+        prefix.push_str(&format!("  let d{i}=s\n"));
+    }
+    let check = |body: &str, ok: bool| {
+        t.write("guard.lsrk", &format!("{prefix}{body}"));
+        t.run(LASER, &["verify", "guard.lsrk", "--lean", "--json"], ok)
+    };
+    let good = "  let i=x\n  if i>=s.len: return 0\n  return s[i]\n";
+    for op in ["i>=s.len", "s.len<=i"] {
+        let log = check(&good.replace("i>=s.len", op), true);
+        assert!(log.contains("\"lean_approved_sites\":1"), "{log}");
+    }
+    check(&good.replace("i>=", "i>"), false);
+    check(
+        "  var i=x\n  if i>=s.len: return 0\n  i=s.len\n  return s[i]\n",
+        false,
+    );
+    let mut live = String::new();
+    for i in 0..31 {
+        live.push_str(&format!("  let keep{i}=d{i}\n"));
+    }
+    let log = check(&format!("{live}{good}"), false);
+    assert!(log.contains("32-variable limit"), "{log}");
+
+    let src = format!(
+        "{prefix}  let q=d3\n  while false:\n    invariant d4.len==s.len\n    break\n{good}"
+    );
+    let beam = laser_syntax::compact::lower(&src).unwrap();
+    let m = laser_ir::elaborate_k("guard", &beam, &[], None).0;
+    assert!(!m.has_errors(), "{:?}", m.diagnostics);
+    let f = &m.functions[0];
+    let slots = laser_verify::build_module_trace_schedules(&m);
+    let tracked = &slots[&f.id].tracked_lens;
+    let names: Vec<_> = tracked
+        .iter()
+        .map(|id| f.locals[id.0 as usize].name.as_str())
+        .collect();
+    assert_eq!(names, ["s", "d3", "d4"]);
+}
+
+// @ref LLP 0043#break-in-a-match-arm — an explicit source break exits
+// the nearest loop. The implicit C case ending exits only its switch.
+#[test]
+fn breaks_cross_switches_but_stop_at_the_inner_loop() {
+    let t = Trial::new("match-loop");
+    let k = r#"sum Step:
+  Stop
+  Go
+@export_abi
+pub fn test_stop() -> bool:
+  var count:u32=0
+  for i in 0..<4:
+    count+=1
+    let x=Step.Stop
+    match x:
+      Step.Stop: break
+      Step.Go: continue
+    count+=10
+  return count==1
+
+@export_abi
+pub fn test_nested() -> bool:
+  var n:u32=0
+  var passes:u32=0
+  while passes<4:
+    passes+=1
+    match Step.Go:
+      Step.Stop: break
+      Step.Go:
+        for i in 0..<4:
+          n+=1
+          match Step.Go:
+            Step.Stop: return false
+            Step.Go:
+              if i==0: continue
+              break
+          n+=10
+        if passes==1: continue
+        match Step.Stop:
+          Step.Stop: break
+          Step.Go: return false
+    n+=100
+  return passes==2 and n==4
+"#;
+    t.write("control.lsrk", k);
+    t.run(LASER, &["test", "control.lsrk"], true);
+    t.run(
+        LASER,
+        &[
+            "build",
+            "control.lsrk",
+            "--release",
+            "--lean",
+            "--target=wasm32",
+            "-o",
+            "stop.wasm",
+        ],
+        true,
+    );
+    t.run(
+        "node",
+        &[
+            "-e",
+            r#"
+const bin = require("fs").readFileSync("stop.wasm")
+const e = new WebAssembly.Instance(new WebAssembly.Module(bin)).exports
+const p = e.memory.grow(1)*65536
+for(const f of [e.laser_test_stop,e.laser_test_nested]){
+    const mem=new Uint8Array(e.memory.buffer)
+    mem[p]=0
+    if(f(p)!==0 || mem[p]!==1) process.exit(1)
+}
+"#,
+        ],
+        true,
+    );
+    let beam = r#"pub fn test_integer() -> bool {
+    var n:u32 = 0
+    for i in 0..4 {
+        n = n + 1
+        match i {
+            0 => { continue }
+            _ => { break }
+        }
+        n = n + 9
+    }
+    return n == 2
+}
+"#;
+    t.write("integer.lsr", beam);
+    t.run(LASER, &["test", "integer.lsr"], true);
+}

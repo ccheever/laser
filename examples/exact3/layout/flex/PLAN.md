@@ -32,7 +32,7 @@ Include each dependency once, in order
 
 1. vendor/base/libm/integral.lsrk, vendor/layout/api/shared.lsrk, vendor/layout/unit/{types,lib,distribution}.lsrk
    as needed, then API core in its PLAN order and required API or block services.
-   Omit unused functions. Use base snapshot 002 where needed.
+   Omit unused functions. Use the latest base snapshot named in vendor/SNAPSHOT.
 2. shared.lsrk once, then groups in the table order. Strip only imports
    satisfied by the join. Keep private helper types local. Stage separate
    owner entry points independently. No process-global stores.
