@@ -34,7 +34,9 @@ compile_oracle() {
 }
 if [[ ${1:-check} == bench ]]; then
     compile_oracle -Lnative="$TMPDIR" -lstatic=events "$E/oracle/bench.rs" -o "$TMPDIR/bench"
-    exec "$TMPDIR/bench"
+    "$TMPDIR/bench"
+    source "$E/oracle/paired.sh"
+    exit 0
 fi
 cp "$E/oracle/topics.rs" "$TMPDIR"
 sed 's@^//!@//@' core/tests/development_delivery.rs >"$TMPDIR/delivery.rs"
@@ -48,6 +50,13 @@ bash "$E/oracle/queries.sh" "$TMPDIR/harvest-target"
 ( cd "$RUST_TREE/game"; compile_oracle -Lnative="$TMPDIR" -lstatic=events "$E/oracle/trace.rs" -o "$TMPDIR/trace" )
 ./trace | tee native.log
 node "$E/oracle/wasm.mjs" | tee wasm.log
-python3 "$E/oracle/check.py"
-bash "$E/oracle/adapter/test.sh"
+bash "$E/oracle/private.sh"
+# Cargo has two workers in this lane. Run the independent three-arm
+# mutation checks alongside the adapter, and require both exit codes.
+bash "$E/oracle/adapter/test.sh" &
+adapter=$!
+replay_status=0
+python3 -u "$E/oracle/check.py" || replay_status=$?
+wait "$adapter"
+if (( replay_status )); then exit "$replay_status"; fi
 python3 "$E/oracle/evidence.py"

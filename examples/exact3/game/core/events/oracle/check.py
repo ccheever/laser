@@ -24,12 +24,16 @@ def lit(x):
     return literal(bytes.fromhex(x))
 
 
-rows = re.findall(r'(SLOT|KIND|ANCHOR) (.*)', Path('topics.log').read_text())
-assert len(rows) == 27
+rows = re.findall(r'(SLOT|KIND|ANCHOR|TRIM) (.*)', Path('topics.log').read_text())
+assert len(rows) == 28
 for i, (kind, args) in enumerate(rows):
     if kind == 'KIND':
-        a,b = args.split(' ')
-        call = f'kind(src: {lit(a)}, cancel: {lit(b)})'
+        name,a,b = args.split(' ')
+        call = (f'kind(src: {lit(a)}, cancel: {lit(b)}) and '
+                f'gc_events_test_tag(src: {lit(a)}, name: {literal(name.encode())})')
+    elif kind == 'TRIM':
+        a,b = args.split()
+        call = f'trim(src: {lit(a)}, want: {lit(b)})'
     elif kind == 'SLOT':
         a,b,c,d,e,f,g,h,j,k = args.split(' ')
         call = f'slot(src: {lit(a)}, sample: {lit(b)}, player: {c}, slot: {d}, owned: {e}, seen: {f}, want: {lit(g)}, view: {h}, present: {j}, x: {k})'
@@ -55,7 +59,7 @@ admissions=list(examples(literal))
 smoke = tests.copy()
 tests.extend(admissions)
 source_tests = (root/'oracle/replay.lsrk').read_text()
-program = source + source_tests + '\n'.join(tests) + '\n'
+program = source + source_tests + (root/'oracle/large.lsrk').read_text() + '\n'.join(tests) + '\n'
 Path('replay.lsrk').write_text(program)
 cmd = [laser, 'test', 'replay.lsrk', '--target=native64']
 log = subprocess.check_output(cmd, text=True)
@@ -70,6 +74,9 @@ edits += [('phase', 'if phase==1: return 2', 'if phase==1: return 0'),
           ('cancel', 'dst[p+20]=3', 'dst[p+20]=2'),
           ('kind', 'if tag==4: return gc_events_blob', 'if tag==8: return gc_events_blob')]
 edits += [
+    ('empty_slots', 'if m==0: return a', 'if m==4294967295: return a'),
+    ('tag_write', 'pat: b"Axis", at: 0): return 2', 'pat: b"Axis", at: 0): return 3'),
+    ('tag_read', 'return tag<=7 and gc_events_kind_write', 'return tag<7 and gc_events_kind_write'),
     ('capsule', 'if delivery: return 760', 'if delivery: return 761'),
     ('recording', 'return 761', 'return 760'),
     ('command', 'dst[8]=0', 'dst[8]=1'),
@@ -100,8 +107,6 @@ for name, original, changed in edits:
     Path(name+'.log').write_text(trial.stdout)
     assert trial.returncode and 'FAIL test_gc_' in trial.stdout, name
     print('rejected',name,flush=True)
-
-
 
 summary = dict(topics=len(topics),kinds_and_anchors=len(rows), query_cases=len(cases),
                admissions_per_arm=len(admissions), tests=int(count), refused=[e[0] for e in edits])

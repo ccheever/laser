@@ -122,3 +122,24 @@ replace('        let same = |a: &Edge', '\n    }', '''        let mut w=Writer::
             (*pl,name.clone(),site.unwrap())
         }).collect()''')
 p.write_text(s)
+
+# The tag test calls derived Data directly. Replace only InputKind's
+# runtime tag operations in the scratch expansion. Retain the application's
+# field codecs and static metadata, including the saved variant ids.
+derive = root/'game/derive/src/data.rs'
+tokens = derive.read_text()
+assert tokens.count('w.u32(#tag);') == 1
+start = tokens.index('        encodes.push(quote! {', tokens.index('fn choice('))
+end = tokens.index('        alts.push(quote! {', start)
+arms = tokens[start:end].replace('w.u32(#tag);', 'w.u32(#write_tag);').replace('#tag =>', '#read_tag =>')
+assert arms.count('#read_tag =>') == 2
+derive.write_text(tokens[:start] + '''
+        let (write_tag, read_tag) = if ty == "InputKind" {
+            (quote!(crate::events::gc_events_kind_write(
+                #name.as_bytes(), cfg!(exact_game_two_contacts)).unwrap()),
+             quote!(wire if crate::events::gc_events_kind_is(
+                wire, #name.as_bytes(), cfg!(exact_game_two_contacts)).unwrap()))
+        } else {
+            (quote!(#tag), quote!(#tag))
+        };
+''' + arms + tokens[end:])

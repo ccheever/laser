@@ -14,19 +14,30 @@ def harvest():
 
 
 def examples(literal):
-    seen = set()
-    for t,f,x,q,c,a,b,d in harvest():
-        if len(b)>500 or len(d)>1024:
+    # Identical frames at different ticks can share a literal. Each
+    # observation still has a separate test, in the harvested order.
+    large = {}
+    for i, row in enumerate(harvest()):
+        if len(row[-2])<=500 and len(row[-1])<=1024:
+            yield emit(i, row, literal)
             continue
-        key = (t,f,x,q,c,a,b,d)
-        if key in seen:
-            continue
-        seen.add(key)
-        yield emit(len(seen),key,literal)
+        tick, *fields = row
+        key = tuple(fields)
+        first = key not in large
+        fn = large.setdefault(key, f'gc_events_large{i}')
+        body = ''
+        if first:
+            expr = call('large', ('tick', *fields), literal)
+            body = f'fn {fn}(tick: u64) -> bool:\n\treturn {expr}\n'
+        yield body + f'pub fn test_gc_events_admit{i}() -> bool:\n\treturn {fn}(tick: {tick})\n'
 
 
-def emit(index,key,literal):
-        t,f,x,q,c,a,b,d=key
-        return (f'pub fn test_gc_events_admit{index}() -> bool:\n'
-               f'\treturn gc_events_test_admit(src: {literal(b)}, tick: {t}, fold: {str(bool(f)).lower()}, '
-               f'fault: {x}, queued: {q}, cleared: {c}, args: {a}, want: {literal(d)})\n')
+def call(size, row, literal):
+    t, f, x, q, c, a, b, d = row
+    return (f'gc_events_test_{size}(src: {literal(b)}, tick: {t}, fold: {str(bool(f)).lower()}, '
+            f'fault: {x}, queued: {q}, cleared: {c}, args: {a}, want: {literal(d)})')
+
+
+def emit(index, row, literal):
+    expr = call('admit', row, literal)
+    return f'pub fn test_gc_events_admit{index}() -> bool:\n\treturn {expr}\n'
