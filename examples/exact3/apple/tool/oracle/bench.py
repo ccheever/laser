@@ -1,6 +1,8 @@
 import csv
 import statistics
-from check import work, tree, run, laser, shutil, os, sys
+import shutil
+import sys
+from check import work, tree, run
 
 def bench():
     run([sys.executable, "-B", "oracle/workspace.py"])
@@ -9,7 +11,7 @@ def bench():
                "--example", "at_bench", "--", "-C", "opt-level=3", "-C", "debug-assertions=no",
                "-C", "overflow-checks=no", "-L", f"native={work}", "-l", "static=at"]
     run(command, cwd=tree, log="bench-build.log")
-    binary = work.parent / "debug/examples/at_bench"
+    binary = work / "cargo" / "debug/examples/at_bench"
     data = run([str(binary)])
     print(data, end='')
     rows = list(csv.DictReader(data.splitlines()))

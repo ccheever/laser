@@ -33,15 +33,17 @@ and carry no authority to transfer a handle.
   and value rows where Rust used BTreeMap. Preserve original insertion
   order elsewhere when observed. A range must fit by subtraction before
   indexing. Indices and lengths are u32, byte charges and offsets u64.
-* Native imports can share these declarations by name. Use scalar and
-  slice signatures across files. For example a hook writer takes flags
+* Native and Wasm modules import these declarations by name. Functions
+  can take an imported plain record across modules. Use scalar and slice
+  signatures at the C boundary. For example a hook writer takes flags
   and an exclusive byte window, returns i64 written or negative required
   capacity, and never publishes on refusal. Job functions use the fields
   of AtJob, AtRequest and AtCompletion in declaration order as u64 cells,
   sign-extended for signed values. Status 0 means success. Other statuses
   name a refusal, with progress and credit preserved in AtResult.
-* Join code that passes a record, arena, sum or owner between functions,
-  including plan row readers and their private constructors. In scratch,
+* Join code that needs a dependency’s private definitions, including
+  plan row readers and their private constructors. A plain shared record
+  no longer needs a join. In scratch,
   place imports first, then one copy of each dependency's types and
   functions in its declared order, then these types if used directly,
   then group bodies in the order below, then tests. Omit an import only

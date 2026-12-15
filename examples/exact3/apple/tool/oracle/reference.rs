@@ -2,6 +2,18 @@
 // include their exact sources alongside the unmodified public library.
 #[path = "../src/build/gesture_hooks.rs"]
 mod gesture_hooks;
+#[path = "../src/build/control_hooks.rs"]
+mod control_hooks;
+
+// Input fields borrowed by the original private impl. No rendering or policy.
+#[derive(Default)]
+struct SwiftHooks {
+    growing_textarea: bool,
+    select_control: bool,
+    captured_shown: bool,
+    canvas_field_events: bool,
+    date_picker: bool,
+}
 
 use exact_apple_tool::build::CapturedInputs;
 use exact_plan::{EventKind, Plan};
@@ -31,7 +43,32 @@ fn record_plan(name: &str, plan: &Plan) {
     }));
 }
 
+fn fragments() {
+    println!("{}", json!({"writer":"header", "bytes":gesture_hooks::GESTURE_BRIDGE_C_HEADER}));
+    // Both values occur in pan_tests and the growing editor unit test.
+    for enabled in [false, true] {
+        let mut text = String::new();
+        gesture_hooks::emit_pan(&mut text, enabled);
+        println!("{}", json!({"writer":"pan", "flags":[enabled], "bytes":text}));
+        text.clear();
+        SwiftHooks { growing_textarea: enabled, ..Default::default() }.emit_textarea_type(&mut text);
+        println!("{}", json!({"writer":"editor", "flags":[enabled], "bytes":text}));
+    }
+    for mask in 0..16 {
+        let flags = [1, 2, 4, 8].map(|bit| mask & bit != 0);
+        let [select_control, captured_shown, canvas_field_events, date_picker] = flags;
+        let inputs = SwiftHooks {
+            select_control, captured_shown, canvas_field_events, date_picker,
+            ..Default::default()
+        };
+        let mut text = String::new();
+        inputs.emit_control_hooks(&mut text);
+        println!("{}", json!({"writer":"control", "flags":flags, "bytes":text}));
+    }
+}
+
 fn main() {
+    fragments();
     let [mut plan, double] = pan_plans();
     record_plan("pan", &plan);
     record_plan("moving-box", &double);
