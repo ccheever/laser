@@ -1,6 +1,6 @@
 #!/bin/bash
 set -eu
-if [[ "$*" == *"--crate-name build_script_build "* && ( "$CARGO_PKG_NAME" = exact-scene || "$CARGO_PKG_NAME" = exact-scene-images ) ]]; then
+if [[ "$*" == *"--crate-name build_script_build "* && ( "$CARGO_PKG_NAME" = exact-scene || "$CARGO_PKG_NAME" = exact-scene-images || "$CARGO_PKG_NAME" = exact-core-plan ) ]]; then
     exec "$@" -L "dependency=$TMPDIR" --extern "scene_k=$TMPDIR/libscene_k.rlib"
 fi
 case " $* " in
