@@ -96,3 +96,11 @@ Vendor [shared/core/fetch.lsrk](shared/core/fetch.lsrk) with [shared/core/versio
 * gs_fetch_close releases a scope in stack order. For a read visitor that can unwind, use gs_fetch_collect. It copies the selected typed values in row then term order, releases before calling out, and rolls back the result on failure. For a live mutable host visitor, attach gs_fetch_close to the host's scope guard before invoking user code. Never expose mutable references across a reallocation or allow a writer outside this hold stack.
 
 K cannot catch a foreign panic. The detached read path needs no foreign cleanup. Projection into caller-defined references and the guard for a live foreign callback belong to the host.
+
+## Marks and ChangedPages for game/core
+
+Vendor [shared/core/effective.lsrk](shared/core/effective.lsrk). The [client](shared/core/effective_test.lsrk) shows how to combine a sparse member list and two source columns. GsMarkWindow holds the two recent masks, start and prior cutoffs, restore floor and presence. Use gs_window_empty and fill the fields from the side for this word.
+
+* Call gs_visits_new once per scan. gs_marks_page charges GsMarkVisits.pages once per side examined when the column has newer marks, twice with ExcessMarkScan. For a qualifying side, call gs_marks_probe for each 64-row stamp loan. ProbeEveryMark forces the full scan. A newer restore floor returns the whole word without charging any row probes. The remaining cases charge the actual sparse or dense reads, following marks/words.lsrk.
+* gs_marks_sparse advances a one-word cursor over sorted absolute ids, counting each consumed id once. Use consecutive aligned word bases. gs_marks_merge unions primary and fallback changes and their current presence. Supply the current presence of both sides even when one side had no changes. GsEffectiveWord.changed includes removals, present holds the effective live subset and selected intersects with the membership word.
+* gs_marks_next consumes the selected bits in order. Set present_only for the live subset. The sentinel is 64. Each returned row increments hits. Add the word base to get the absolute index. Use the scan's page and row totals once in gs_meter_pass when metering a presentation.
