@@ -1,5 +1,6 @@
 """Compare the original private helpers and the native, checked, Pilot and Wasm builds."""
 from pathlib import Path
+import library
 import os, sys, json, platform, re, shutil, subprocess, hashlib
 
 oracle = Path(__file__).resolve().parent
@@ -82,8 +83,10 @@ def parity(source, tests, name="suite", failure=False):
 
 def main():
     vectors=oracle/"vectors.tsv"
-    source="\n".join((root/p).read_text() for p in (root/"sources.txt").read_text().splitlines())
+    source=library.join(work)
     if mode=="bench":
+        (work/"content.lsrk").write_text(source)
+        run([laser,"build","content.lsrk","--release","--lean","--static-lib","libcontent.a","--emit-abi","abi"])
         print(harvest(),end="")
         return
     if mode not in ("k","replay"):
@@ -92,7 +95,8 @@ def main():
             vectors.write_text(live)
         assert live==vectors.read_text(), "oracle drift"
     rows=vectors.read_text().splitlines()
-    tests=replay(rows)
+    extra=(oracle/"visitors.tsv").read_text().splitlines()
+    tests=replay(rows)+library.tests(extra,literal)
     total=parity(source,tests)
     if mode=="replay": return
     (work/"content.lsrk").write_text(source)
@@ -111,7 +115,7 @@ def main():
         host=platform.platform(),source_sha256=hashlib.sha256(source.encode()).hexdigest(),
         vectors_sha256=hashlib.sha256(vectors.read_bytes()).hexdigest(),
         rung1=dict(approved=approved,residual=sites-approved),
-        rung2=dict(vectors=len(rows),passed=total,wasm=total,mutations_refused=1),commands=commands)
+        rung2=dict(vectors=len(rows)+len(extra),passed=total,wasm=total,mutations_refused=1),commands=commands)
     (root/"evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
 
 if __name__=="__main__":

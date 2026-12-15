@@ -1,0 +1,19 @@
+fn cl_wc_replay(op:u32,t,want:Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var outbuf:FixedArray[u8,16384]=fixed_new()
+  let n=cl_warnings_content(op:,t:,edit dst:outbuf.as_mut_slice())
+  if n!=want.len: return false
+  let data=outbuf.as_slice()
+  var i:u32=0
+  while i<n:
+    let end=data.read_u32_le(i)
+    let p=data.read_u32_le(i+4)
+    if end<=i or end!=want.read_u32_le(i) or t.read_u32_le(p+8)!=want.read_u32_le(i+4): return false
+    if not data.eq_at(i+8,want.tail(i+8).take(end-i-8)): return false
+    i=end
+  return true
+
+pub fn test_cl_wc_invalid() -> bool:
+  var d:FixedArray[u8,32]=fixed_new()
+  if cl_warnings_content(op:1,t:b"",edit dst:d.as_mut_slice())!=CL_WC_BAD: return false
+  return cl_warnings_content(op:0,t:b"",edit dst:d.as_mut_slice())==CL_WC_BAD

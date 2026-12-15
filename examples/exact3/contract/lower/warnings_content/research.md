@@ -36,3 +36,19 @@ or separate noise control supports an adoption decision.
 [inferred] Keep the current syntax. Explicit chunk bounds make the
 suffix overlap check visible. Revisit after the complete visitor.
 Astra 6.3, Fable and Neon seats remain open under the lane brief.
+
+## Ordered tree diagnostics
+
+[observed] The first 197 constructed visitors and 172 path inputs passed
+three arms and Wasm. The staged library approved 694 of 1,253 sites.
+The syntax helpers are copied from the lead's contract/syntax snapshot.
+Base 006 supplies UTF-8 decoding, whitespace, radix and integer formatting.
+K uses parent and end offsets instead of recursive walks. The coordinate
+class is the source Span equality relation. A private output cursor advances
+after a capacity check. A failed call publishes nothing.
+
+[inferred] The projection repeats text when a dispatcher asks separate
+questions about the same element. Retaining one generation would reduce
+copying. The extra Rust projection and shared machine load make standalone
+matcher timings insufficient. The current K forms express the visits
+without a language change. Revisit the reverse sibling scan on wide lists.

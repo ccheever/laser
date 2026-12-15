@@ -1,1 +1,14 @@
+vendor/contract/syntax/shared.lsrk
+vendor/contract/syntax/lex/lib.lsrk
+vendor/contract/syntax/lex/text.lsrk
+vendor/contract/syntax/lex/grammar_table.lsrk
+vendor/contract/syntax/tree/state.lsrk
 sounds.lsrk
+tree.lsrk
+states.lsrk
+svg.lsrk
+parts.lsrk
+roles.lsrk
+names.lsrk
+sound_walk.lsrk
+dispatch.lsrk
