@@ -256,7 +256,7 @@ graph.
 ## Coordination and inputs
 
 The published ledger fixes nine groups. The lead owns core and flow.
-At ff3c572c6 the other seven had no implementation in the tree.
+At 95645d51d the other seven had no implementation in the tree.
 This blocks linking lib.rs and replacing the remaining typed
 values in work.rs. The list below accounts for every assigned source
 and test outside core. See PLAN.md for the exact paths.
@@ -314,7 +314,7 @@ transfers normalized bytes to the unmodified layout/api/text paragraph
 implementation. The integrated result still uses Rust ShapeParagraph
 and typed payloads. K selects the optional side tables and returns
 their data along with the shape indices. No group requests were open at
-ff3c572c6.
+95645d51d.
 
 The first flow test run let the leading-only collapse mutation pass. A
 supplementary-width mutation also survived when the scalar ended the

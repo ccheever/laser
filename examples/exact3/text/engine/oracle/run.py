@@ -23,9 +23,10 @@ assert os.environ.get("EXACT3_PIN", rust_pin) == rust_pin
 
 
 def compiler_pin():
+    pin = os.environ.get("K_PIN") or os.environ["LASER_PIN"]
     if "KPORT" in os.environ:
-        return (Path(os.environ["KPORT"]) / "compiler-pin").read_text().strip()
-    return os.environ["LASER_PIN"]
+        assert pin == (Path(os.environ["KPORT"]) / "compiler-pin").read_text().strip()
+    return pin
 
 
 pin = compiler_pin()

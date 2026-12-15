@@ -44,4 +44,3 @@
         assert_eq!(!flow.indices.is_empty(), flags & 16 != 0);
         flow
     }
-

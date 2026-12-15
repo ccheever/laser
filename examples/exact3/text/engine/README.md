@@ -1,7 +1,9 @@
 # exact-text in Laser K
 
 This is the interface index for the experimental engine at Exact3 fa6a2bcc.
-[Coverage](coverage.csv) records the implementation status of each file.
+The [aggregate report](REPORT.md#files) covers every Rust file.
+The [core ledger](coverage.csv) and [flow ledger](flow/coverage.csv)
+record each lead-owned path once.
 An entry below reserves a name and assigns ownership. A type declaration
 alone earns no coverage. Shipping Rust stays in place.
 
@@ -15,8 +17,8 @@ Only the owner holds durable references. There are no process globals.
 ## Integrated scope
 
 K handles both Unicode scans, selected work-list operations and the
-flow group's run splitting, UTF-16 mapping, whitespace transformations
-and cell predicates, style and byte lookup, and cell publication. See [root evidence](evidence.json) and
+flow group's run splitting, UTF-16 mapping, whitespace transformations,
+cell predicates, style and byte lookup, and cell publication. See [root evidence](evidence.json) and
 [flow evidence](flow/evidence.json). The Rust adapter still maintains
 public typed views and generic payloads. Seven groups are assigned
 elsewhere under [GROUPS.tsv](GROUPS.tsv). The combined check runs
@@ -316,9 +318,9 @@ Each stateful owner builds in a separate closed unit. The full check records the
 digests, both pins and the tiny-arena regression probe in evidence.json.
 
 Scaffolding counts exclude generated bindings, locks and copied tests.
-The two oracle directories have 1,368 lines of Rust recording and owner
-tests, 539 of Rust timing and allocation measurement, and 622 in the
-Rust adapter. There are 1,601 Python lines, 1,106 K replay and probe
+The two oracle directories have 1,369 lines of Rust recording and owner
+tests, 539 of Rust timing and allocation measurement, and 621 in the
+Rust adapter. There are 1,612 Python lines, 1,106 K replay and probe
 lines, 38 C header lines and 17 JavaScript lines. The two check scripts
 have 38 lines. Each run records fresh little-endian
 vectors in scratch from the pin, with their digests in evidence.json.
