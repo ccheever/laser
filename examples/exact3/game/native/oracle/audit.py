@@ -61,7 +61,7 @@ if 'isolated' not in sys.argv and any(int(r['rung'])>=3 for r in rows):
     for sample in samples.values(): calls.update(sample['entries'])
     skipped=set()
     if sys.platform!='darwin':
-        skipped.update(('gn_metal_admit','gn_metal_restart','gn_editor'))
+        skipped.update(('gn_metal_admit','gn_metal_restart','gn_metal_notice','gn_editor'))
     assert not (missing(calls)-skipped),missing(calls)
     for name in ('drift','wharf','lantern-field'):
         assert {'gn_fixture','gn_fixture_next','gn_register'}<=set(samples[name]['entries'])

@@ -167,11 +167,24 @@ def install(src):
     from .examples import install_examples
     install_examples(src.parent/'examples')
     body('metal.rs','    fn prepare(', '\n}\n\nfn presents_window',P('oracle/adapter/prepare.rs').read_text())
+    body('metal.rs','    match apple_gpu {', '/// Why the Metal screen', '''    if gn::gn_metal_admit(true,apple_gpu).unwrap()==0 {Ok(())} else {Err(gn_notice(0,""))}
+}
+fn gn_notice(kind:u32,text:&str)->String{
+    let emit=|dst:&mut [u8]|gn::gn_metal_notice(kind,cfg!(feature="wgpu"),text.as_bytes(),dst).unwrap();
+    let mut bytes=vec![0;emit(&mut []) as usize];
+    emit(&mut bytes);
+    String::from_utf8(bytes).unwrap()
+}
+''')
     body('metal.rs','    match gpu {\n        Ok((true, _))', '\n}', '''    match gn::gn_metal_admit(gpu.is_ok(),gpu.as_ref().is_ok_and(|(apple,_)|*apple)).unwrap(){
         0=>None,
-        1=>Some(format!("this Mac's GPU ({}) is not Apple's, and the Metal executor is admitted on Apple GPUs",gpu.as_ref().unwrap().1)),
-        _=>Some(format!("the Metal executor refuses this system ({})",gpu.as_ref().unwrap_err())),
+        1=>Some(gn_notice(1,&gpu.as_ref().unwrap().1)),
+        _=>Some(gn_notice(2,gpu.as_ref().unwrap_err())),
     }''')
+    body('metal.rs','    let fixed = |cause: String|','    match admitted(mac)', '''    let fixed=|cause:String|gn_notice(4,&cause);''')
+    body('metal.rs','    let hash = exact_game_core::data::fnv1a(manifest);','\n}', '''    let mut file=[0;25];
+    assert!(gn::gn_archive(manifest,&mut file).unwrap());
+    Some(base.join(std::str::from_utf8(&file).unwrap()))''')
     body('vulkan.rs','    let measured = driver.is_some_and','    let driver = driver.map_or_else', '''    let encode=|r:PopulationRow,d:DriverId|[r.0,r.1,r.2.as_raw() as u32,d.as_raw() as u32];
     let population=system.population().iter().flat_map(|&(r,d)|encode(r,d)).collect::<Vec<_>>();
     let candidate=driver.map(|d|encode(row,d)).unwrap_or_default();
