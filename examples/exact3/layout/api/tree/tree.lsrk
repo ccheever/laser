@@ -11,9 +11,13 @@ fn la_layout_tree_has_unread_keywords(m: Slice[u64], node: LaNodeKey) -> bool:
 fn la_layout_tree_check_subtree(m, h: Slice[u64], node: LaNodeKey) -> u32:
 	facets fuel
 	if not la_simple_tree_contains(m:, key: node): return 12
-	let refusal=la_tree_subtree_refusal(m:, h:, key: node)
-	if refusal!=0: return refusal
-	if not la_node_key_is_anonymous_text(node) and m[la_tree_row(node.index)+37]!=0: return 2
+	let r=la_tree_row(node.index)
+	let request=la_tree_check_request(generation: node.generation, unsupported: as_u32(m[r+16]), nan: m[r+37])
+	if request==0: return 0
+	if request==1:
+		let refusal=la_tree_subtree_refusal(m:, h:, key: node)
+		if refusal!=0: return refusal
+	if not la_node_key_is_anonymous_text(node) and m[r+37]!=0: return 2
 	return 0
 
 fn la_layout_tree_has_leaf_storage(m: Slice[u64]) -> bool:
@@ -96,7 +100,7 @@ fn la_layout_tree_hints(m: Slice[u64], node: LaNodeKey) -> LaSubtreeHints:
 	if la_node_key_is_anonymous_text(node): return la_subtree_hints_unproven()
 	return la_tree_read_subtree_hints(m:, at: la_tree_row(node.index)+38)
 
-fn la_layout_tree_calc_table(m: Slice[u64]) -> LaSpan:
+fn la_tree_calc_span(m: Slice[u64]) -> LaSpan:
 	return LaSpan(start: as_u32(m[15]), count: as_u32(m[14]))
 
 // Style handle in a node-info projection is the node index plus the
@@ -121,3 +125,36 @@ fn la_layout_tree_retire_slot(edit m: Slice[u64], edit h: Slice[u64]) -> bool:
 		let _=la_tree_drop(edit h:, id: as_u32(m[r+17]))
 		m[r+1]=0
 	return true
+
+// Closing is a request protocol. The owner releases the indicated
+// source before advancing the slot. After the last slot it drains one
+// saved source per call and reports completion with drained=true.
+const LA_TREE_CLOSE_DONE: u32=0
+const LA_TREE_CLOSE_SLOT: u32=1
+const LA_TREE_CLOSE_SOURCE: u32=2
+const LA_TREE_CLOSE_SAVED: u32=3
+
+@export_abi
+pub fn la_tree_close_action(count: u32, occupied, storage, drained: bool) -> u32:
+	if count!=0:
+		if occupied and storage: return LA_TREE_CLOSE_SOURCE
+		return LA_TREE_CLOSE_SLOT
+	if storage and not drained: return LA_TREE_CLOSE_SAVED
+	return LA_TREE_CLOSE_DONE
+
+fn la_layout_tree_retire_request(m: Slice[u64], drained: bool) -> u32:
+	let n=as_u32(m[1])
+	var occupied=false
+	if n!=0: occupied=m[la_tree_row(n-1)+1]!=0
+	return la_tree_close_action(count: n, occupied:, storage: la_layout_tree_has_leaf_storage(m), drained:)
+
+// The slow path asks for the first refusing descendant before reporting
+// an invalid length. Anonymous boxes have an independent admission.
+@export_abi
+pub fn la_tree_check_request(generation, unsupported: u32, nan: u64) -> u32:
+	if (generation&LA_NODE_KEY_ANONYMOUS_TEXT)!=0 or unsupported!=0: return 1
+	if nan!=0: return 2
+	return 0
+
+fn la_layout_tree_calc_table(m: Slice[u64]) -> LaCalcTable:
+	return LaCalcTable(count: as_u32(m[14]), compare: m[17]!=0)

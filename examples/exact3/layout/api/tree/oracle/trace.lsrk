@@ -89,5 +89,6 @@ fn la_tree_trace(edit m: Slice[u64], edit h: Slice[u64], edit crossed: Slice[u64
 	if not la_simple_tree_remove(edit m:, edit h:, key: last.node, edit pending: crossed, edit removed: journal.as_mut_slice()): return 6
 	let fresh=la_simple_tree_insert(edit m:, edit h:, parent: root, style: la_box_style_default(), edit crossed:, local: false)
 	if fresh.node.index!=last.node.index or m[7]!=1 or journal[0]!=la_tree_pack(last.node): return 7
+	if la_layout_tree_check_subtree(m:, h:, node: last.node)!=12: return 8
 	seen[10]=la_tree_record(m:, h:, root: root.node, k:)
 	return 0

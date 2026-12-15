@@ -87,3 +87,57 @@ pub fn rollback() {
         println!();
     }
 }
+
+pub fn state() {
+    fn digest(text:&str)->(u64,u64) {
+        text.bytes().fold((1u64,0u64),|(p,h),b|(p.wrapping_mul(65599),h.wrapping_mul(65599).wrapping_add(b.into())))
+    }
+    let mut t=SimpleTree::default();
+    let root=t.insert(None,BoxStyle::default());
+    t.set_text(root,"one\n\"two\"".into());
+    let child=t.insert(Some(root),BoxStyle::default());
+    t.remove(child);
+    let mut out=String::new();
+    t.state_text(&mut out);
+    print!("state {}",digest(&out).1);
+    // Save the contribution of the derived Debug for each borrowed value
+    // separately so K must emit its own labels and request the right order.
+    let mut rest=out.strip_prefix("slot 0 generation 0 parent ").unwrap();
+    for delim in [" ordinal "," children "," epoch "," style_epoch "," deps "," keywords ",
+                  " unsupported 0 refusal "," refusing children 0 "," leaf "," text "," limit ",
+                  "\n  ","\n  ","\nslot 1 generation 1 free\nfree list ","\n"] {
+        let (field,next)=rest.split_once(delim).unwrap();
+        let (p,v)=digest(field);
+        print!(" {p} {v}");
+        rest=next;
+    }
+    assert!(rest.is_empty());
+    println!();
+}
+
+pub fn admission() {
+    let keywords=[SizeKeyword::MinContent,SizeKeyword::MaxContent,SizeKeyword::FitContent,
+                  SizeKeyword::Stretch,SizeKeyword::Content];
+    print!("admission");
+    for display in [Display::None,Display::Block,Display::Contents] {
+        for field in 0..7 {
+            for keyword in keywords {
+                let mut s=BoxStyle{display,..Default::default()};
+                let v=LengthValue::Keyword(keyword);
+                match field {
+                    0|1=>s.size[field]=v,
+                    2|3=>s.min_size[field-2]=v,
+                    4|5=>s.max_size[field-4]=v,
+                    _=>s.flex_basis=v,
+                }
+                let code=match s.layout_refusal("",&TextStyle::default()){
+                    Some(LayoutRefusal::UnlinkedSolver(name))=>7+keywords.iter().position(|k|k.name()==name).unwrap(),
+                    None=>0,
+                    other=>panic!("{other:?}"),
+                };
+                print!(" {code}");
+            }
+        }
+    }
+    println!();
+}

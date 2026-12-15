@@ -69,3 +69,53 @@ def undo(line):
     for i,x in enumerate(values):
         s+=f"\tif seen[{i}]!={x}: return {i+10}\n"
     return s+"\treturn 0\n"
+
+def state(line):
+    _,answer,*values=line.split()
+    assert len(values)==30
+    s="""pub fn test_la_tree_debug_text() -> bool:
+	facets fuel
+	var fields: FixedArray[u64, 30]=fixed_new()
+	var cursor: FixedArray[u32, 2]=fixed_new()
+	var buf: FixedArray[u8, 80]=fixed_new()
+	var tiny: FixedArray[u8, 8]=fixed_new()
+	if la_tree_state_step(edit cursor: cursor.as_mut_slice(), edit dst: tiny.as_mut_slice(), count: 2, generation: 0, live: true, unsupported: 0, refusing: 0)!=255: return false
+"""
+    for i,x in enumerate(values):
+        s+=f"\tfields[{i}]={x}\n"
+    return s+"""	var hash: u64=0
+	for k in 0..<18:
+		let index=cursor[0]
+		let op=la_tree_state_step(edit cursor: cursor.as_mut_slice(), edit dst: buf.as_mut_slice(), count: 2, generation: index, live: index==0, unsupported: 0, refusing: 0)
+		let n=op>>8
+		for i in 0..<n:
+			hash=(hash*%65599)+%as_u64(buf[i])
+		let tag=op&255
+		if tag>16: return false
+		if tag>=2:
+			let at=(tag-2)*2
+			hash=(hash*%fields[at])+%fields[at+1]
+"""+f"\treturn hash=={answer}\n"
+
+def admission(line):
+    values=line.split()[1:]
+    assert len(values)==105
+    s="""pub fn test_la_tree_admission() -> u32:
+	facets fuel
+	var data: FixedArray[u32, 27]=fixed_new()
+	var answers: FixedArray[u32, 105]=fixed_new()
+"""
+    for i,x in enumerate(values):
+        if x!='0':
+            s+=f"\tanswers[{i}]={x}\n"
+    return s+"""	for d in 0..<3:
+		data[0]=1+d
+		if d==2: data[0]=14
+		for i in 0..<7:
+			for j in 0..<5:
+				let at=d*35+i*5+j
+				data[5+i]=j+1
+				if la_tree_project_admission(data.as_slice())!=answers[at]: return 1+at
+			data[5+i]=0
+	return 0
+"""

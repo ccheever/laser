@@ -60,3 +60,88 @@ fn la_simple_tree_state_text(m, h: Slice[u64], edit dst: Slice[u8]) -> u64:
 		let _=la_tree_emit_word(edit dst:, edit pos:, value: as_u64(free-1))
 		free=as_u32(m[la_tree_row(free-1)+2])
 	return pos
+
+// The exact Debug writer requests the nested values' own Debug output.
+// K chooses every field, the slot and the order, writes the labels and
+// numbers, and terminates the rows. The cursor starts at [0, 0].
+fn la_tree_debug_bytes(edit dst: Slice[u8], edit pos: u32, text: Slice[u8]) -> void:
+	facets fuel
+	for i in 0..<text.len:
+		dst[pos]=text[i]
+		pos=pos+1
+
+fn la_tree_debug_decimal(edit dst: Slice[u8], edit pos: u32, value: u32) -> void:
+	facets fuel
+	var scale: u32=1
+	while value/scale>=10:
+		scale=scale*10
+	while scale!=0:
+		dst[pos]=48+as_u8((value/scale)%10)
+		pos=pos+1
+		scale=scale/10
+
+// Low 8 bits hold the request, high bits the written byte count.
+// 0 is done, 1 advances the cursor, 2..16 borrow a Debug value.
+// 255 retries on a short buffer without advancing the cursor.
+@export_abi
+pub fn la_tree_state_step(edit cursor: Slice[u32], edit dst: Slice[u8], count, generation: u32, live: bool, unsupported, refusing: u32) -> u32:
+	facets fuel
+	if cursor.len<2 or dst.len<80: return 255
+	let i=cursor[0]
+	let stage=cursor[1]
+	var n: u32=0
+	if i>=count:
+		if stage==0:
+			let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b"free list ")
+			cursor[1]=1
+			return (n<<8)|16
+		if stage==1:
+			dst[0]=10
+			cursor[1]=2
+			return 256
+		return 0
+	if stage==0:
+		let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b"slot ")
+		let _=la_tree_debug_decimal(edit dst:, edit pos: n, value: i)
+		let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b" generation ")
+		let _=la_tree_debug_decimal(edit dst:, edit pos: n, value: generation)
+		if not live:
+			let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b" free\x0a")
+			cursor[0]=i+1
+			return (n<<8)|1
+		let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b" parent ")
+	if stage==1:
+		let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b" ordinal ")
+	if stage==2:
+		let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b" children ")
+	if stage==3:
+		let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b" epoch ")
+	if stage==4:
+		let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b" style_epoch ")
+	if stage==5:
+		let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b" deps ")
+	if stage==6:
+		let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b" keywords ")
+	if stage==7:
+		let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b" unsupported ")
+		let _=la_tree_debug_decimal(edit dst:, edit pos: n, value: unsupported)
+		let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b" refusal ")
+	if stage==8:
+		let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b" refusing children ")
+		let _=la_tree_debug_decimal(edit dst:, edit pos: n, value: refusing)
+		let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b" ")
+	if stage==9:
+		let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b" leaf ")
+	if stage==10:
+		let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b" text ")
+	if stage==11:
+		let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b" limit ")
+	if stage==12 or stage==13:
+		let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b"\x0a  ")
+	if stage==14:
+		dst[0]=10
+		cursor[0]=i+1
+		cursor[1]=0
+		return 257
+	cursor[1]=stage+1
+	return (n<<8)|(stage+2)

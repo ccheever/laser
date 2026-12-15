@@ -47,7 +47,7 @@ fn la_tree_share_style(edit m: Slice[u64], edit h: Slice[u64], style: LaBoxStyle
 	if s.columns.present and la_box_style_column_style(s:, h:).count>65535: return 0
 	let id=la_tree_alloc(edit h:, words: LA_TREE_BOX_STYLE_WORDS+8)
 	if id==0: return 0
-	let d=la_box_style_dependencies(s:, h:, table: la_layout_tree_calc_table(m))
+	let d=la_box_style_dependencies(s:, h:, table: la_tree_calc_span(m))
 	let _=la_tree_write_box_style(edit m: h, at: id, v: s)
 	let _=la_tree_write_subtree_deps(edit m: h, at: id+LA_TREE_BOX_STYLE_WORDS, v: d)
 	m[16]=m[16]+%1
