@@ -1,0 +1,12 @@
+cap=remaining*64 => cap=remaining*63
+field==4 and remaining<cap => field==4 and remaining>cap
+depth: 64 => depth: 65
+text: 4096 => text: 4097
+bytes: 16777216 => bytes: 16777217
+t.alloc=total => t.alloc=n
+cap=65536 => cap=65537
+t.depth-=1 => t.depth-=0
+t.items=total => t.items=n
+t.bytes=next => t.bytes=0
+return 0xffffffffffffffff => return 0
+remaining*64<cap => remaining*63<cap
