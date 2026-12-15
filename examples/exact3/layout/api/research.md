@@ -1156,3 +1156,23 @@ match 006 byte for byte. The changed case tables are outside that
 call set. This comparison does not replace the required refresh and
 group replay. A scratch check accepted the published table, rejected
 the old 002 table and rejected an unrecognized file.
+
+### Session bookmarks at native width
+
+The first directory kept a compact u32 child set and scanned the
+bookmark keys. A solver may address a child above u32::MAX. Reuse
+the observation radix index for both node lookups and each borrowed
+ordered overlay set. A leaf holds the one-based dense position. Check
+the last key before erasing a row, then redirect that leaf to the
+hole. A failed transfer leaves the old index with its original owner.
+The six-word payload preserves the dirty range and overlay index
+independently of the pending completion flag.
+
+The 35 private session cases passed in all three arms and separately
+in Wasm. They cover positions above u32::MAX, both ends of a range,
+yielded prefix and suffix scans, index growth, zero and all-ones keys,
+a failed move and reuse after removal. Keep the provider's borrowed
+cold projection and the outstanding Rust rows separate from this
+result.
+Each of 18 substitutions to index limits, ownership, movement and
+width led to at least one failing three-arm case.

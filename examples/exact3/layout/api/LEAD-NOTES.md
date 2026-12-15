@@ -606,3 +606,11 @@ la_child_forget or the directory transfer. The aggregate now records
 the partial status of all three lists rows and incremental/children.rs.
 The prior count corrections stand. For tree the root collector will
 also recognize fresh layout-tree/evidence.json output.
+
+### Observe and jobs follow-up
+
+The lead session now uses la_obs_put and la_obs_erase for bookmarks
+and la_obs_put for overlays. Pass the full directory to begin. See
+the README for loans, retry, cursor and retirement. The private
+LaSessionBookmark preserves the u64 range. LaBookmark remains the
+completion flag. No change to a shared type or the group manifests.

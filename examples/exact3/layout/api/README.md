@@ -140,8 +140,8 @@ transfer is allowed.
 
 [work.lsrk](work.lsrk) combines the jobs frame stack and txn cursor.
 Start an active job with an empty stack. A call to la_session_begin
-takes the work slot, root question handle, full node key, live bookmark
-keys and grid-lane status. The session lends one u64 sequence to all
+takes the work slot, root question handle, full node key, bookmark
+index and grid-lane status. The session lends one u64 sequence to all
 its polls. Keep it across slot reuse. The provider keeps the typed
 solver objects and supplies the same tree, arena and stack on resume.
 
@@ -164,17 +164,32 @@ and provisional revision. It propagates the revision to a parent and
 retains a dirty memo even on a refusal. A nonzero run serial permits
 the finished_children callback for a completed box. Pass keep=true only
 when that solver calls CompletedChildren::keep. The default callback
-keeps nothing. Lend one key and four payload words per slot,
-including the overlay span. Initialize used to zero and pass only the
-live key prefix to begin. On replacement supply an empty retired
-bookmark, then retire its displaced overlays. If the table is full,
-grow the loans and retry publication with the same ticket.
+keeps nothing. The compact bookmark in the completion flags carries
+only the new fragment and serial into publication.
 
-la_session_overlay adds a child to the sorted set at the directory
-offset. Lend only this set's storage, including any free capacity.
-la_session_forget moves the last live key and all four payload words
-together. Transfer the returned overlays to retirement before reusing
-the output slot. Bookmarks borrow fragments and never acquire a hold.
+Start with zero used slots and a zeroed observation index. Lend eight
+u64 index words and six u64 data words per slot. Pass the whole index
+to begin, retaining the high-water extent across removals. Each leaf
+holds a one-based position in the dense data. Each row stores the full
+node key, borrowed fragment, serial, dirty start, dirty end and packed
+overlay offset and count. On a short loan, grow it and retry publication
+with the same ticket. Replacement still works in a full directory.
+
+Initialize retired with la_session_new_mark(fragment: 0, serial: 0).
+Replacement and la_session_forget transfer the displaced overlay index
+to this record. Retire its storage and clear the record before the next
+transfer. Removal moves the last row and repairs its directory position.
+Bookmarks borrow fragments and never acquire a hold.
+
+For la_session_overlay lend a separate zeroed observation index for
+each set. Pass its starting word offset and only that set's storage,
+including any free capacity. Reserve eight u64 words per child. Children
+and both endpoints passed to la_session_dirty use all 64 bits.
+la_session_placements checks the accepted fragment, run and space and
+starts a nine-word cursor. Pass it and the same set to la_obs_poll.
+On 2, resolve child cursor[5] minus one. On 1, yield and retain all
+nine words. Zero ends the scan and 3 reports a short cursor. Discard
+the unfinished list if resolution refuses.
 
 The private tests use real K cursors and supplied solver replies. The
 Rust provider still owns recursive solver calls, typed shaping data,
@@ -1430,8 +1445,8 @@ paired samples and writes CARGO_TARGET_DIR/layout-api/samples.csv. See [research
 |---|---:|
 | check.sh, oracle/wasm-cc.sh | 35 |
 | oracle/*.rs excluding bench.rs | 1266 |
-| oracle/*.py excluding bench.py | 1604 |
-| oracle/*.lsrk and oracle/*.mjs excluding bench.lsrk | 1793 |
+| oracle/*.py excluding bench.py | 1610 |
+| oracle/*.lsrk and oracle/*.mjs excluding bench.lsrk | 1862 |
 | oracle/adapter sources | 1305 |
 | oracle/bench.rs, bench.py, bench.lsrk | 172 |
 | oracle/storage sources | 1596 |
