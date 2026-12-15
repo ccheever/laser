@@ -5,7 +5,8 @@ base=Path(__file__).resolve().parents[1]
 root=Path.cwd()
 os.chdir(base)
 src=join()
-for p in root.glob('*.lsrk'):
+for p in root.glob("*.lsrk"):
+    if p.name=="mutant.lsrk": continue
     src=src.replace(Path(p.name).read_text(),p.read_text())
 deps=[
     defs('../types.lsrk','WebSpan'),

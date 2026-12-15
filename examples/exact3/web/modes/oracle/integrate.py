@@ -13,6 +13,7 @@ def install(original):
     line='mod mode_facts;\n'
     shutil.copyfile('oracle/adapter/facts.rs',src/'mode_facts.rs')
     if original:
+        shutil.copy(root/"web/build.rs",tree/"web/build.rs")
         line+='''#[path="mode.rs"] mod stock_mode;
 #[path="window_mode.rs"] mod stock_window;
 mod observe;

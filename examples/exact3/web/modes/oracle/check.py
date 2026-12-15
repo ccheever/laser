@@ -54,26 +54,80 @@ def main():
         evidence['rung1'][target]=dict(approved=a,residual=t-a)
     evidence['rung1']['commands']=commands.copy()
     commands.clear()
-    if mode!='k':
+    from stage import closure
+    assert Path('vendor/modes_join.lsrk').read_text()==closure()
+    if mode not in ('k','dev'):
         evidence['rustc']=run('rustc','--version').strip()
         harvest()
-        from measure import driver,bench
-        if mode=="bench": return bench(run,work)
-        if mode=="generate": return print(driver(run,work,True))
-    path=Path('oracle/fixtures.tsv')
-    if mode=='harvest': path.write_text(captured(work))
-    rows=(Path('oracle/vectors.tsv').read_text()+path.read_text()).splitlines()
-    cases = work/'cases.lsrk'
-    program = replay(src.read_text(),rows)
+        from measure import bench,driver
+        if mode=='bench':
+            return bench(run,work)
+    if mode=='harvest':
+        from integrate import install,suite
+        install(True)
+        for label,args in suites:
+            suite(label,args)
+        from extra import probes
+        Path('oracle/probes.tsv').write_text(probes())
+        Path('oracle/fixtures.tsv').write_text(captured(work))
+        return
+    files=['oracle/'+name+'.tsv' for name in ['vectors','fixtures','probes']]
+    vectors={file:Path(file).read_text().splitlines() for file in files}
+    rows=sum(vectors.values(),[])
+    cases=work/'cases.lsrk'
+    private=Path('oracle/private.lsrk').read_text()
+    program=replay(src.read_text(),rows)+'\n'+private
     cases.write_text(program)
-    result=json.loads(run(laser,'test',cases,'--json','--pilot-fuel','100000000'))
-    print(result)
-    assert result['ok'] and result['passed']==len(rows)
+    sdk=dict(env)
+    if env.get('MODES_SDK'): sdk['SDKROOT']=env['MODES_SDK']
+    result=json.loads(run(laser,'test',cases,'--json','--pilot-fuel','100000000',env=sdk))
+    print(result,flush=True)
+    assert result['ok'] and result['passed']==len(rows)+private.count('pub fn test_web_')
     assert result['arms']==['native-o3','native-asan-ubsan','pilot']
+    wasm=json.loads(run('node','oracle/wasm.mjs',work/'modes.wasm',*files))
+    evidence['rung2']=dict(commands=commands,passed=result['passed'],arms=result['arms'],
+        vectors={file:len(v) for file,v in vectors.items()},private_tests=result['passed']-len(rows),wasm=wasm)
     if mode=='dev': return
-    cases.write_text(program.replace('b"&amp;"','b"&amp"'))
-    assert json.loads(run(laser,'test',cases,'--json','--pilot-fuel','100000000',reject=True))['failed']
-    evidence['rung2']=dict(commands=commands,passed=result['passed'],arms=result['arms'],mutations=1)
-    if mode!='k': Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    from seeds import seeds
+    evidence['rung2']['script_faults']=seeds(work)
+    if mode=='k':
+        print(evidence)
+        return
+    evidence['rung2']['generated']=driver(run,work,True)
+    from results import integration,audit,packages
+    status=0
+    if mode=='check':
+        from integrate import install,suite,tree
+        from extra import probes
+        from packages import prepare,run_package
+        # Always take the supplied source tree for a fresh integrated run.
+        if tree.exists(): shutil.rmtree(tree)
+        install(True)
+        for label,args in suites: status|=suite(label,args)
+        raw=probes()
+        (work/'probes.tsv').write_text(raw)
+        install(False)
+        for label,args in suites:
+            status|=suite({'capture':'linked','census':'linked-census'}[label],args)
+        prepare()
+        for package in packages: status|=run_package(package)
+        subprocess.run([sys.executable,'-B','oracle/audit.py'],check=True)
+    report=integration()
+    report['capture_equal']=captured(work)==Path(files[1]).read_text()
+    report['probes_equal']=(work/'probes.tsv').read_text()==Path(files[2]).read_text()
+    report['fresh_run']=mode=='check'
+    evidence['rung2']['mutation']=audit()
+    evidence['rung3']=report
+    Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    print(json.dumps(report,indent=2))
+    failed=any(s.get('failed') or s.get('incomplete') for s in report['suites'].values())
+    different=any(report[key]['after_temp_normalization'] or report[key]['different_cases'] for key in ('pins','census'))
+    if status or failed or different or not report['capture_equal'] or not report['probes_equal']:
+        raise SystemExit('Integration or capture failed. See evidence.json and oracle/failures.')
 
-if __name__=='__main__': main()
+suites=[('capture',['--test','mode_pins','--','--include-ignored','--test-threads=1']),
+        ('census',['--lib','mode_census_tests','--','--nocapture'])]
+if __name__=='__main__':
+    if mode not in ['check','k','dev','bench','report','harvest']:
+        raise SystemExit('usage: ./check.sh [check|k|dev|bench|report|harvest]')
+    main()

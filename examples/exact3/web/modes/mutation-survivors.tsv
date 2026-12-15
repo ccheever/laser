@@ -1,0 +1,11 @@
+file	line	class	was	became	reason
+bytes.lsrk	45	1	false	true	The u32 is zero extended to u64 and its sign bit is always clear.
+bytes.lsrk	46	1	<	<=	base_digits either fails or prints at least the digit zero.
+compose.lsrk	41	1	<	<=	The cursor starts after at least one membership byte. Writes advance or fail.
+mode.lsrk	80	1	<	<=	A nonempty header precedes the cursor check.
+mode.lsrk	85	1	<	<=	The child paint script always has literal bytes on success.
+turn.lsrk	67	1	>	>=	At the boundary adding 512 already yields u32 MAX.
+turn.lsrk	96	1	<	<=	The enabled first hook inserts bytes. Disabled splices on empty input remain empty.
+window_mode.lsrk	78	1	<	<=	An empty decoded name cannot equal a declared axis name.
+window_mode.lsrk	82	1	<	<=	An empty decoded value cannot name a declared mode.
+window_mode.lsrk	116	1	p<0	false	The cursor is sticky on failure and the remaining tuple loop has no other side effects.

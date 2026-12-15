@@ -214,8 +214,14 @@ pub fn test_web_modes_stack() -> bool:
 	if not dst.as_slice().eq_at(0,both): return false
 	frames[1]=8
 	if web_modes_compose(plan:WEB_TEST_AXIS,enabled:1,frames:frames.as_slice(),pool:,values:values.as_slice(),edit digits:digits.as_mut_slice(),edit dst:dst.as_mut_slice())!=-3: return false
+	if web_modes_compose(plan:WEB_TEST_AXIS,enabled:1,frames:frames.as_slice(),pool:,values:values.as_slice(),edit digits:digits.as_mut_slice(),edit dst:dst.as_mut_slice().take_mut(2))!=-3: return false
+	frames[1]=9
+	frames[4]=8
+	if web_modes_compose(plan:WEB_TEST_AXIS,enabled:1,frames:frames.as_slice(),pool:,values:values.as_slice(),edit digits:digits.as_mut_slice(),edit dst:dst.as_mut_slice().take_mut(2))!=-1: return false
+	frames[4]=9
 	frames[1]=9
 	if web_modes_compose(plan:WEB_TEST_AXIS,enabled:1,frames:frames.as_slice(),pool:b"a=y\x000000000g",values:values.as_slice(),edit digits:digits.as_mut_slice(),edit dst:dst.as_mut_slice())!=-3: return false
+	if web_modes_compose(plan:WEB_TEST_AXIS,enabled:1,frames:frames.as_slice(),pool:b"a=y\x00g0000000a=x\x0000000001",values:values.as_slice(),edit digits:digits.as_mut_slice(),edit dst:dst.as_mut_slice())!=-3: return false
 	if web_modes_compose(plan:WEB_TEST_AXIS,enabled:1,frames:frames.as_slice(),pool:,values:values.as_slice().take(2),edit digits:digits.as_mut_slice(),edit dst:dst.as_mut_slice())!=-3: return false
 	values[1]=KH_NO
 	if web_modes_compose(plan:WEB_TEST_AXIS,enabled:1,frames:frames.as_slice(),pool:,values:values.as_slice(),edit digits:digits.as_mut_slice(),edit dst:dst.as_mut_slice())!=-4: return false
@@ -322,3 +328,68 @@ pub fn test_web_modes_literal_refusal() -> bool:
 	if web_modes_bare(plan:WEB_TEST_AXIS,command:b"setMode",axis:b"b",value:b"y",ink:0)!=KH_NO: return false
 	if web_modes_bare(plan:WEB_TEST_AXIS,command:b"set",axis:b"a",value:b"y",ink:0)!=KH_NO: return false
 	return web_modes_bare_script(plan:WEB_TEST_AXIS,tuple:0,initial:b"a=x",outside:1,edit dst:buf.as_mut_slice())==0
+
+@export_abi
+pub fn test_web_modes_simple_validator() -> bool:
+	facets fuel
+	var buf: FixedArray[u8,2048]=fixed_new()
+	let n=web_window_mode_emit(plan:WEB_TEST_AXIS,enabled:1,simple:1,validate:1,pins:0,fragment:0,development:1,initial:b"a=x",edit dst:buf.as_mut_slice())
+	if n<=0: return false
+	let marker=b"if(modeWords.includes(word)){mode.word=word;return;}"
+	return base_find(s:buf.as_slice().take(as_u32(n)),needle:marker,start:0)>=0
+
+@export_abi
+pub fn test_web_modes_malformed_leaf() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	if web_modes_leaf(plan:WEB_TEST_AXIS,property:b"\xff",namespace:b"",values:b"",arms:b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00\x70\x3a\x31\x3b",token:KH_NO,literal:0,fragment:0,enabled:0,edit dst:dst.as_mut_slice().take_mut(128))!=-2: return false
+	if web_modes_leaf(plan:WEB_TEST_AXIS,property:b"\x70",namespace:b"\xff",values:b"",arms:b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00\x70\x3a\x31\x3b",token:KH_NO,literal:0,fragment:0,enabled:0,edit dst:dst.as_mut_slice().take_mut(128))!=-2: return false
+	if web_modes_leaf(plan:WEB_TEST_AXIS,property:b"\x70",namespace:b"",values:b"\x61\x62\x63",arms:b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00\x70\x3a\x31\x3b",token:KH_NO,literal:0,fragment:0,enabled:0,edit dst:dst.as_mut_slice().take_mut(128))!=-3: return false
+	if web_modes_leaf(plan:WEB_TEST_AXIS,property:b"\x70",namespace:b"",values:b"\x61\x62\x63\x64",arms:b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00\x70\x3a\x31\x3b",token:KH_NO,literal:0,fragment:0,enabled:0,edit dst:dst.as_mut_slice().take_mut(128))!=-3: return false
+	if web_modes_leaf(plan:WEB_TEST_AXIS,property:b"\x70",namespace:b"",values:b"",arms:b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00",token:KH_NO,literal:0,fragment:0,enabled:0,edit dst:dst.as_mut_slice().take_mut(128))!=-3: return false
+	if web_modes_leaf(plan:WEB_TEST_AXIS,property:b"\x70",namespace:b"",values:b"",arms:b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00\x70\x3a\x31",token:KH_NO,literal:0,fragment:0,enabled:0,edit dst:dst.as_mut_slice().take_mut(128))!=-3: return false
+	if web_modes_leaf(plan:WEB_TEST_AXIS,property:b"\x70",namespace:b"",values:b"",arms:b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00\x70\x3a\x31\x3b\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00",token:KH_NO,literal:0,fragment:0,enabled:0,edit dst:dst.as_mut_slice().take_mut(128))!=-3: return false
+	if web_modes_leaf(plan:WEB_TEST_AXIS,property:b"\x70",namespace:b"",values:b"",arms:b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00\x70\x3a\x31\x3b\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00\x70\x3a\x31",token:KH_NO,literal:0,fragment:0,enabled:0,edit dst:dst.as_mut_slice().take_mut(128))!=-3: return false
+	if web_modes_leaf(plan:WEB_TEST_AXIS,property:b"\x70",namespace:b"",values:b"",arms:b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00\x70\x3a\x31\x3b\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00\x70\x3a\x31\x3b",token:KH_NO,literal:0,fragment:0,enabled:0,edit dst:dst.as_mut_slice().take_mut(128))!=-4: return false
+	if web_modes_leaf(plan:WEB_TEST_AXIS,property:b"\x70",namespace:b"",values:b"",arms:b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00\x70\x3a\x31\x3b\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00\x70\x3a\x31\x3b",token:KH_NO,literal:0,fragment:0,enabled:0,edit dst:dst.as_mut_slice().take_mut(128))!=-4: return false
+	if web_modes_leaf(plan:WEB_TEST_AXIS,property:b"\x70",namespace:b"",values:b"",arms:b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00\x70\x3a\x31\x3b\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x04\x00\x00\x00\x70\x3a\x31\x3b",token:KH_NO,literal:0,fragment:0,enabled:0,edit dst:dst.as_mut_slice().take_mut(128))!=-4: return false
+	if web_modes_leaf(plan:WEB_TEST_AXIS,property:b"\x70",namespace:b"",values:b"",arms:b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00\x70\x3a\x31\x3b\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\xff",token:KH_NO,literal:0,fragment:0,enabled:0,edit dst:dst.as_mut_slice().take_mut(128))!=-2: return false
+	if web_modes_leaf(plan:WEB_TEST_AXIS,property:b"\x70",namespace:b"",values:b"",arms:b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00\x70\x3a\x31\x3b\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00\x70\x3a\x32\x3b",token:KH_NO,literal:0,fragment:0,enabled:0,edit dst:dst.as_mut_slice().take_mut(128))!=-4: return false
+	if web_modes_leaf(plan:WEB_TEST_AXIS,property:b"\x70",namespace:b"",values:b"",arms:b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00\x70\x3a\x31\x3b",token:KH_NO,literal:0,fragment:0,enabled:0,edit dst:dst.as_mut_slice().take_mut(0))!=-1: return false
+	if web_modes_leaf(plan:WEB_TEST_AXIS,property:b"\x70",namespace:b"",values:b"",arms:b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00\x70\x3a\x31\x3b\x00\x00\x00\x00\x04\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00\x70\x3a\x31\x3b",token:KH_NO,literal:0,fragment:0,enabled:0,edit dst:dst.as_mut_slice().take_mut(5))!=5: return false
+	return dst[0]==4 and dst.as_slice().eq_at(1,b"p:1;")
+
+@export_abi
+pub fn test_web_modes_ancestors() -> bool:
+	facets fuel
+	var parents: FixedArray[u32,4]=fixed_new()
+	parents[0]=KH_NO
+	parents[2]=1
+	parents[3]=2
+	let path=parents.as_slice()
+	if web_modes_pending(site:3,pin:1,scheme:0,included:1,parents:path,colors:b"\xff\xff\xff\xff")!=2: return false
+	if web_modes_pending(site:3,pin:0,scheme:1,included:1,parents:path,colors:b"\xff\xfe\x00\xff")!=0: return false
+	if web_modes_pending(site:3,pin:0,scheme:0,included:1,parents:path,colors:b"\xff\xff\xff\xff")!=KH_NO: return false
+	if web_modes_pending(site:3,pin:1,scheme:1,included:0,parents:path,colors:b"\xff\xff\xff\xff")!=KH_NO: return false
+	if web_modes_pending(site:3,pin:1,scheme:1,included:1,parents:path,colors:b"\x01\x02\x03\xff")!=KH_NO: return false
+	var a: FixedArray[u32,3]=fixed_new()
+	var b: FixedArray[u32,3]=fixed_new()
+	a[1]=1
+	a[2]=3
+	b[0]=1
+	b[1]=2
+	b[2]=4
+	var merged: FixedArray[u32,6]=fixed_new()
+	if web_modes_union(old:a.as_slice(),fresh:b.as_slice(),edit dst:merged.as_mut_slice().take_mut(4))!=-1: return false
+	if web_modes_union(old:a.as_slice(),fresh:b.as_slice(),edit dst:merged.as_mut_slice().take_mut(5))!=5: return false
+	for i in 0..<5:
+		if merged[i]!=i: return false
+	if web_modes_union(old:b.as_slice(),fresh:a.as_slice(),edit dst:merged.as_mut_slice())!=5: return false
+	for i in 0..<5:
+		if merged[i]!=i: return false
+	if web_modes_union(old:b.as_slice(),fresh:b.as_slice(),edit dst:merged.as_mut_slice())!=3: return false
+	if merged[0]!=1 or merged[1]!=2 or merged[2]!=4: return false
+	if web_modes_union(old:b.as_slice().take(0),fresh:a.as_slice().take(0),edit dst:merged.as_mut_slice().take_mut(0))!=0: return false
+	var buf: FixedArray[u8,32]=fixed_new()
+	if web_modes_color_error(edit dst:buf.as_mut_slice().take_mut(28))!=-1: return false
+	return web_modes_color_error(edit dst:buf.as_mut_slice())==29 and buf.as_slice().eq_at(0,b"expected a colour declaration")

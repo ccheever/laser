@@ -2,7 +2,6 @@ from integrate import install,suite,work,src,tree,root
 import shutil
 def probes():
     install(True)
-    shutil.copy(root/'web/build.rs',tree/'web/build.rs')
     shutil.copy('oracle/probes.rs',src)
     with (src/'observe.rs').open('a') as f:
         f.write('\n#[cfg(test)] #[path="probes.rs"] mod probes;\n')

@@ -488,27 +488,40 @@ pub(crate) mod mode {
             .iter()
             .map(|node| parent(p, &node).map_or(u32::MAX, |i| i.0))
             .collect();
-        let mut colors = vec![0; n];
-        for (i, node) in p.nodes.iter().enumerate() {
-            if let Some(b) = style(p, &node, StyleId::TextColor) {
-                colors[i] = 1;
-                let _ = finite(p, b.expr, &scope(node.arm), &mut |v| {
-                    for name in read(p, &b, v, 0)?.1 {
-                        let token = k::web_modes_token(&table, name.as_bytes()).unwrap();
-                        let slices = p.theme.get(token as usize).map_or(0, |r| r.slices.len);
-                        colors[i] =
-                            k::web_modes_ink_token(colors[i].into(), token, slices).unwrap() as u8;
-                    }
-                    Ok(String::new())
-                });
-            }
-        }
+        let mut colors = vec![255; n];
         let mut flags = vec![0; n];
         let mut sites = vec![0; n];
         for (i, node) in p.nodes.iter().enumerate() {
             let pin = style(p, &node, StyleId::Mode).is_some();
             let scheme = style(p, &node, StyleId::ColorScheme).is_some();
             let included = crate::regions::included(p, node.parent, node.arm);
+            while let Some(next) = existing(
+                k::web_modes_pending(
+                    i as u32,
+                    pin as u32,
+                    scheme as u32,
+                    included as u32,
+                    &parents,
+                    &colors,
+                )
+                .unwrap(),
+            ) {
+                let j = next as usize;
+                colors[j] = 0;
+                let ancestor = p.node(NodesId(next));
+                if let Some(b) = style(p, &ancestor, StyleId::TextColor) {
+                    colors[j] = 1;
+                    let _ = finite(p, b.expr, &scope(ancestor.arm), &mut |v| {
+                        for name in read(p, &b, v, 0)?.1 {
+                            let token = k::web_modes_token(&table, name.as_bytes()).unwrap();
+                            let slices = p.theme.get(token as usize).map_or(0, |r| r.slices.len);
+                            colors[j] = k::web_modes_ink_token(colors[j].into(), token, slices)
+                                .unwrap() as u8;
+                        }
+                        Ok(String::new())
+                    });
+                }
+            }
             let count = k::web_modes_ink_reach(
                 i as u32,
                 pin as u32,
@@ -522,8 +535,13 @@ pub(crate) mod mode {
             .unwrap();
             if flags[i] & 2 != 0 {
                 let (_, slots) = compose(p, NodesId(i as u32), &scope(node.arm))?;
+                let fresh: Vec<_> = slots.into_iter().collect();
                 for &id in &sites[..count as usize] {
-                    result[id as usize].slots.extend(&slots);
+                    let current = &mut result[id as usize].slots;
+                    let old: Vec<_> = current.iter().copied().collect();
+                    let mut merged = vec![0; old.len() + fresh.len()];
+                    let used = k::web_modes_union(&old, &fresh, &mut merged).unwrap();
+                    *current = merged[..used as usize].iter().copied().collect();
                 }
             }
         }
@@ -574,7 +592,7 @@ pub(crate) mod mode {
             .map(string)
             .map_err(|e| {
                 assert_eq!(e, -4);
-                "expected a colour declaration".to_string()
+                text(k::web_modes_color_error)
             })
         }
     }
