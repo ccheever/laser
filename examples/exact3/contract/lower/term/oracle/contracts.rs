@@ -109,4 +109,182 @@ component App:
     text feed.length.toString()
 "#,
     ),
+    // A reload carries the slots of a lone when arm under a named tab
+    // panel whose nearest navigation root has a back target.
+    (
+        "tabs_carried",
+        r#"component App:
+  state selected = "a"
+  state on = true
+  state shown = true
+  view:
+    main navigationKey=selected navigationBack="back":
+      column role="tabpanel" id="panel-a":
+        if on:
+          Counter()
+      column role="tabpanel" id="panel-b":
+        text "two children"
+        if on:
+          Counter()
+      column role="tabpanel":
+        if on:
+          Counter()
+      column id="panel-d":
+        if on:
+          Counter()
+      if on:
+        column role="tabpanel" id="panel-e":
+          if shown:
+            Counter()
+
+component Counter:
+  state items: number[] = [1, 2]
+  action add:
+    items = items.concat([3])
+  view:
+    column:
+      button "add" press=add
+      for i in items key=i:
+        text `${i}`
+"#,
+    ),
+    (
+        "tabs_no_back",
+        r#"component App:
+  state selected = "a"
+  state on = true
+  state shown = true
+  view:
+    main navigationKey=selected:
+      column role="tabpanel" id="panel-a":
+        if on:
+          Counter()
+      column role="tabpanel" id="panel-b":
+        text "two children"
+        if on:
+          Counter()
+      column role="tabpanel":
+        if on:
+          Counter()
+      column id="panel-d":
+        if on:
+          Counter()
+      if on:
+        column role="tabpanel" id="panel-e":
+          if shown:
+            Counter()
+
+component Counter:
+  state items: number[] = [1, 2]
+  action add:
+    items = items.concat([3])
+  view:
+    column:
+      button "add" press=add
+      for i in items key=i:
+        text `${i}`
+"#,
+    ),
+    (
+        "tabs_no_root",
+        r#"component App:
+  state selected = "a"
+  state on = true
+  state shown = true
+  view:
+    main:
+      column role="tabpanel" id="panel-a":
+        if on:
+          Counter()
+      column role="tabpanel" id="panel-b":
+        text "two children"
+        if on:
+          Counter()
+      column role="tabpanel":
+        if on:
+          Counter()
+      column id="panel-d":
+        if on:
+          Counter()
+      if on:
+        column role="tabpanel" id="panel-e":
+          if shown:
+            Counter()
+
+component Counter:
+  state items: number[] = [1, 2]
+  action add:
+    items = items.concat([3])
+  view:
+    column:
+      button "add" press=add
+      for i in items key=i:
+        text `${i}`
+"#,
+    ),
+    // The walk to the nearest navigation root passes through regions,
+    // and the first region holds the panel. A nested key without a back
+    // target is the nearest root and carries nothing.
+    (
+        "tabs_nested",
+        r#"component App:
+  state selected = "a"
+  state on = true
+  state shown = true
+  view:
+    main navigationKey=selected navigationBack="back":
+      column navigationKey="inner":
+        if on:
+          column:
+            column role="tabpanel" id="panel-e":
+              if shown:
+                Counter()
+        if shown:
+          text "after"
+      column role="tabpanel" id="panel-f":
+        if on:
+          Counter()
+
+component Counter:
+  state items: number[] = [1, 2]
+  action add:
+    items = items.concat([3])
+  view:
+    column:
+      button "add" press=add
+      for i in items key=i:
+        text `${i}`
+"#,
+    ),
+    (
+        "tabs_nested_no_root",
+        r#"component App:
+  state selected = "a"
+  state on = true
+  state shown = true
+  view:
+    main:
+      column:
+        if on:
+          column:
+            column role="tabpanel" id="panel-e":
+              if shown:
+                Counter()
+        if shown:
+          text "after"
+      column role="tabpanel" id="panel-f":
+        if on:
+          Counter()
+
+component Counter:
+  state items: number[] = [1, 2]
+  action add:
+    items = items.concat([3])
+  view:
+    column:
+      button "add" press=add
+      for i in items key=i:
+        text `${i}`
+"#,
+    ),
 ];

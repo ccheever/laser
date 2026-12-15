@@ -551,3 +551,31 @@ pub fn test_cl_term_zero_product() -> bool:
   if m[a+5]!=0 or m[a+6]!=0 or m[b+5]!=0 or m[b+6]!=0: return false
   if m[c+5]!=0 or m[c+6]!=0 or m[d+5]!=0 or m[d+6]!=0: return false
   return m[e+6]!=0
+
+// inputs.rs has_navigation_root: an arm root climbs through its region to
+// the region's parent; regions never consult node flags. The words after
+// the node table are a decoy row that would end the walk.
+pub fn test_cl_term_navigation_regions() -> bool:
+  var p: FixedArray[u32,110]=fixed_new()
+  var m: FixedArray[u64,300]=fixed_new()
+  p[26]=60
+  p[27]=2
+  p[6]=90
+  p[7]=1
+  p[28]=100
+  p[29]=1
+  for i in 60..<67: p[i]=CL_TERM_NONE
+  p[67]=CL_TERM_NONE
+  p[68]=0
+  p[74]=CL_TERM_NONE
+  p[75]=CL_TERM_NONE
+  p[90]=0
+  p[91]=CL_TERM_NONE
+  p[100]=0
+  m[200]=12
+  m[204]=4
+  if not cl_term_navigation(edit m: m.as_mut_slice(), p: p.as_slice(), nodes: 200, node: 1): return false
+  m[200]=4
+  if cl_term_navigation(edit m: m.as_mut_slice(), p: p.as_slice(), nodes: 200, node: 1): return false
+  m[200]=0
+  return not cl_term_navigation(edit m: m.as_mut_slice(), p: p.as_slice(), nodes: 200, node: 1)
