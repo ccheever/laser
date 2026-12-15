@@ -3,12 +3,12 @@ game/steer/examples/steer_digest.rs,10,example,untouched,0,,Native entry passed 
 game/steer/examples/steer_digest_wasm.rs,11,example,untouched,0,,Wasm entry still requires the Rust 600-tick game
 game/steer/src/behaviours.rs,434,src,partial,3,behaviours.lsrk dispatch.lsrk blend.lsrk,"All motion and selection kernels. Rust iterates slices, calls random and publishes result or panic"
 game/steer/src/lib.rs,234,src,partial,3,lib.lsrk,Limits validation and tick duration. Rust retains value types and builders
-game/steer/src/motion.rs,347,src,partial,3,motion.lsrk,Turn motion projection and guards. Rust helpers remain for validation and batches
-game/steer/src/refusal.rs,78,src,partial,3,refusal.lsrk blend.lsrk,"K returns argument statuses. Rust owns typed fragments, panic and rendering"
-game/steer/src/school.rs,403,src,partial,3,school.lsrk,"K handles reductions, heading, coincidence and search limit. Rust owns projection storage and spatial requests"
+game/steer/src/motion.rs,347,src,partial,3,motion.lsrk refusal.lsrk blend.lsrk,"K performs all motion, projection and validation predicates. Rust orders typed diagnostic calls"
+game/steer/src/refusal.rs,78,src,partial,3,refusal.lsrk blend.lsrk,Integrated argument statuses. Direct receipt writer at rung 2. Rust retains typed panic and debug text
+game/steer/src/school.rs,403,src,partial,3,school.lsrk vendor/base/002/order.lsrk,"K selects and orders neighbours and reduces movement. Rust retains scratch, spatial query and pose leases"
 game/steer/tests/allocations.rs,187,test,replayed,3,school.lsrk,Original warmed school calls cross K
 game/steer/tests/common/script.rs,254,test,replayed,3,dispatch.lsrk school.lsrk,Native pinned digest script reaches K movement each tick
-game/steer/tests/delivery_refusals.rs,217,test,replayed,3,refusal.lsrk,Separate delivery configuration runs all four refusal cases
+game/steer/tests/delivery_refusals.rs,217,test,partial,3,refusal.lsrk oracle/adapter,Four gated tests and eleven wire vectors. Any downcast controls stay Rust
 game/steer/tests/edges.rs,795,test,replayed,3,oracle/adapter,Edge cases run original calls against K
 game/steer/tests/laws.rs,1313,test,replayed,3,oracle/adapter,All laws and fault injections run across K
 game/steer/tests/scratch_correctness.rs,483,test,replayed,3,school.lsrk,School scratch trials use K reductions in the overlay

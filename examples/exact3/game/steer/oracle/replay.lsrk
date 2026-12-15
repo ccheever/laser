@@ -82,3 +82,28 @@ fn st_path_case(r,expected: u32) -> bool:
 		if i==3: a[5]=0x3f800000
 		if st_follow(points: a.as_slice(),p: 1,r:,last: i==3,stuck: false)==0: return i==expected
 	return false
+
+// Private permutation state, including the debug bypass and a stale generation.
+pub fn test_school_selection() -> bool:
+	for seed in 0..<2:
+		var keys: FixedArray[u64,5]=fixed_new()
+		var order: FixedArray[u32,5]=fixed_new()
+		keys[0]=0x300000002
+		keys[1]=0x900000001
+		keys[2]=0x300000001
+		keys[3]=0x500000000
+		keys[4]=0x100000001
+		if st_selection(me: 0x300000002,limit: 3,keep_order: seed!=0,edit keys: keys.as_mut_slice(),edit order: order.as_mut_slice())!=3: return false
+		if seed==0 and (order[0]!=2 or order[1]!=3 or order[2]!=1): return false
+		if seed!=0 and (order[0]!=1 or order[1]!=2 or order[2]!=3): return false
+	return true
+
+fn st_wire_case(args,wire: Slice[u8],expected: u32) -> bool:
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=st_receipt(args:,edit dst: dst.as_mut_slice())
+	if n==GD_NONE: return false
+	if wire.len==0: return expected==1
+	if wire.len!=n: return expected==2
+	for i in 0..<n:
+		if dst[i]!=wire[i]: return expected==2
+	return expected==0

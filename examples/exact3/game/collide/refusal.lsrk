@@ -10,3 +10,35 @@ pub fn co_ray_check(x,y,z,max: u32,unit: bool) -> u32:
 	if not co_finite(f32_from_bits(max)) or f32_from_bits(max)<zero: return 309
 	if not unit: return 310
 	return 0
+
+// Receipt arguments arrive in preorder, with eight-byte numeric slots
+// and length-prefixed byte spans. The caller retains the raw float payloads.
+@export_abi
+pub fn co_receipt(args: Slice[u8],edit dst: MutSlice[u8]) -> u32:
+	facets no_gc, fuel
+	var i: u32=0
+	var p: u32=0
+	while i<args.len:
+		let tag=as_u32(args[i])
+		i+=1
+		if tag==5 or tag==0:
+			if (tag==0)!=(i==1) or args.len-i<5 or args[i]!=69: return GD_NONE
+			for k in 1..<5:
+				if args[i+k]<48 or args[i+k]>57: return GD_NONE
+			let code=args.tail(i)
+			p=gd_refusal(edit dst:,pos: p,code: code.take(5),nested: tag==5)
+			i+=5
+		else:
+			if i==1 or args.len-i<8: return GD_NONE
+			let bits=args.read_u64_le(i)
+			i+=8
+			if tag==3 or tag==6:
+				if bits>as_u64(args.len-i): return GD_NONE
+				let data=args.tail(i)
+				p=gd_argument(edit dst:,pos: p,tag:,bits: 0,data: data.take(as_u32(bits)))
+				i+=as_u32(bits)
+			else:
+				p=gd_argument(edit dst:,pos: p,tag:,bits:,data: b"")
+		if p==GD_NONE: return GD_NONE
+	if p==0: return GD_NONE
+	return p

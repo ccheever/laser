@@ -70,3 +70,46 @@ p.write_text(t[:a]+'''    let n=path.len();
         346=>refusal::follow_empty(),347=>refusal::follow_idx(idx,n),_=>{}
     }
 '''+t[b:])
+p=src/'school.rs'
+t=p.read_text()
+t=t[:t.index('use crate::motion::')]+'''use crate::motion::{check_ge0,check_pose,forward_of,motion};
+'''+t[t.index('use crate::{is_fault, Plane, Steer};'):]
+t=t.replace('    sort: SortScratch,','    keys:Vec<u64>,\n    order:Vec<u32>,\n    selected:Vec<Near>,')
+t=t[:t.index('fn order_near(')]+t[t.index('/// Rules for'): ]
+t=t[:t.index('fn coincident_dir(')]+t[t.index('fn steer_one('):]
+t=t.replace('    use crate::motion::{w_dot, wide};','').replace('let fw = wide(from.translation);','let fw = from.translation;')
+t=t.replace('let d = w_sub(wide(op.translation), fw);\n                let d2 = w_dot(d, d);','''let v=op.translation;
+                let d2=f64::from_bits(port_ffi::st_distance(&[v.x,v.y,v.z,fw.x,fw.y,fw.z].map(f32::to_bits)).unwrap());''')
+t=t.replace('if ml != ol {','if port_ffi::st_school_check(ml as u64,ol as u64).unwrap()!=0 {')
+a=t.index('        let mut keep = 0;')
+b=t.index('        if cfg!(debug_assertions)',a)
+t=t[:a]+'''        let key=|e:Entity|((e.index as u64)<<32)|e.generation as u64;
+        scratch.keys.clear();
+        scratch.keys.extend(found.iter().map(|v|key(v.entity)));
+        scratch.order.resize(found.len(),0);
+        let n=port_ffi::st_selection(key(e),r.max_neighbours as u64,idx_order,&mut scratch.keys,&mut scratch.order).unwrap() as usize;
+        scratch.selected.clear();
+        scratch.selected.extend(scratch.order[..n].iter().map(|&j|found[j as usize]));
+        found.clear();
+        found.extend_from_slice(&scratch.selected);
+'''+t[b:]
+p.write_text(t)
+# Keep only transport, const declarations and validation dispatch in motion.
+p=src/'motion.rs'
+t=p.read_text()
+def item(t,signature):
+    a=t.index(signature)
+    i=t.index('{',a)+1
+    depth=1
+    while depth:
+        depth+=(t[i]=='{')-(t[i]=='}')
+        i+=1
+    return t[a:i]+'\n'
+p.write_text(t[:t.index('/// Vector widened')]+t[t.index('pub(crate) fn is_finite_v'):t.index('pub(crate) fn turns_from')]+item(t,'pub(crate) fn forward_of(')+item(t,'pub(crate) fn motion('))
+p=src/'behaviours.rs'
+t=p.read_text()
+t=t[:t.index('use crate::motion::')]+'''use crate::motion::{check_ge0,check_pose,check_v,is_finite_v,is_unit_q};
+'''+t[t.index('use crate::refusal;'):]
+for sig in ['fn clamp_lead_finite(','fn unit_roll(','fn check_wp(']:
+    t=t.replace(item(t,sig),'')
+p.write_text(t)

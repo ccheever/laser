@@ -46,13 +46,7 @@ pub fn fs_admit(samples,pages,before,now,max_samples,max_pages: u64,parallel,aft
 pub fn fs_schedule(offsets: Slice[u32],edit order: MutSlice[u32]) -> bool:
 	facets no_gc, fuel
 	if offsets.len!=order.len: return false
-	for i in 0..<offsets.len:
-		var j=i
-		while j>0 and offsets[order[j-1]]>offsets[i]:
-			order[j]=order[j-1]
-			j=j-1
-		order[j]=i
-	return true
+	return base_sort32(keys: offsets,edit p: order)
 
 @export_abi
 pub fn fs_due(offsets,order: Slice[u32],start,step: u32) -> u32:
