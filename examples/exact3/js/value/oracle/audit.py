@@ -8,7 +8,7 @@ modules = [Path(f).read_text() for f in sys.argv[1:]]
 # Deliberate capacity faults are confined to the private probes.
 assert not re.search(r'arena_new\((?!0\))', modules[0])
 for probes in modules[1:]:
-    assert not re.search(r'arena_new\((?!(?:0|1|cap)\))', probes)
+    assert not re.search(r'arena_new\((?!(?:0|1|3|5|32|cap)\))', probes)
 text = '\n'.join(modules)
 src = re.sub(r'b"(?:[^"\\]|\\.)*"|//[^\n]*', '', text)
 names = collections.Counter(re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) (\w+)', src, re.M))

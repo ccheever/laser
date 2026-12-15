@@ -268,3 +268,250 @@ fn test_jv_exact_capacity() -> bool:
 	let s=b"{\x22extra\x22:false}"
 	let n=jv_from_text(spec:, s:, edit dst: large.as_mut_slice())
 	return n<128 and n>1 and large[0]==1
+
+fn jv_limited_send(cap: u32) -> bool:
+	var buf: Arena[u8]=arena_new(cap)
+	var t: Arena[JvNode]=arena_new(0)
+	var pool: Arena[u8]=arena_new(0)
+	if jv_send(t:, pool:, edit b: buf): return false
+	if not jv_import(s: b"\x00\x00\x00\x00\x03\x01\x00\x00\x00x", edit t:, edit pool:): return false
+	return not jv_send(t:, pool:, edit b: buf)
+
+@export_abi
+fn test_jv_failed_transfer() -> bool:
+	if not jv_limited_send(1) or not jv_limited_send(5): return false
+	var b: FixedArray[u8, 2]=fixed_new()
+	b[0]=10
+	if jv_transfer(op: 0, s: b"true", spec: b"", edit dst: b.as_mut_slice())!=10 or b[0]!=10: return false
+	if jv_transfer(op: 1, s: b"{\x22value\x22:0}", spec: b"", edit dst: b.as_mut_slice())!=JV_END: return false
+	var buf: Arena[u8]=arena_new(1)
+	if not buf.push(4): return false
+	let c=JvCursor(native: false, at: 0, back: 0)
+	return not jv_location(s: b"", e: 0, c:, edit buf:)
+
+@export_abi
+fn test_jv_bad_state() -> bool:
+	let spec=b"\x01"
+	let ids=b"01234567"
+	var b: FixedArray[u8, 32]=fixed_new()
+	let state=b"\x01\x00\x00\x00abcdefgh01234567\x40\x00\x00\x00abcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefgh"
+	for i in 1..<state.len:
+		if jv_session(spec:, ids:, s: b"{}", state: state.take(i), collide: false, edit dst: b.as_mut_slice())!=JV_END: return false
+	if jv_session(spec:, ids:, s: b"{}", state:, collide: false, edit dst: b.as_mut_slice())==JV_END: return false
+	if jv_session(spec:, ids:, s: b"{}", state: b"\x01\x00\x00\x00abcdefgh01234567\x00\x00\x00\x00", collide: false, edit dst: b.as_mut_slice())!=JV_END: return false
+	if jv_session(spec:, ids:, s: b"{}", state: b"\x00\x00\x00\x00X", collide: false, edit dst: b.as_mut_slice())!=JV_END: return false
+	return jv_held(state.take(4))==1 and jv_held(state.take(3))==0
+
+@export_abi
+fn test_jv_tokens() -> bool:
+	let tree=b"\x00\x00\x00\x00\x05\x01\x00\x00\x00\x03\x00\x00\x00~/~\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	if jv_lookup(tree:, path: b"/~0~1~")!=1: return false
+	if jv_lookup(tree:, path: b"/~0~1~0")!=1: return false
+	if jv_lookup(tree:, path: b"/~0~1~0x")!=JV_END: return false
+	if jv_lookup(tree:, path: b"x~0~1~")!=JV_END: return false
+	let node=b"\x00\x00\x00\x00\x03\x01\x00\x00\x00x"
+	if jv_lookup(tree: node, path: b"/x")!=JV_END: return false
+	var t: Arena[JvNode]=arena_new(0)
+	var pool: Arena[u8]=arena_new(0)
+	var code: Arena[u8]=arena_new(1)
+	var message: Arena[u8]=arena_new(0)
+	var c=JvCursor(native: false, at: 0, back: 0)
+	let s=b"{\x22errors\x22:[{\x22extensions\x22:{\x22code\x22:\x22no\x22}}]}"
+	if jv_parse(s:, edit t:, edit pool:, edit c:)!=0: return false
+	return not jv_graphql_error(t:, pool:, edit message:, edit code:)
+
+fn jv_short_generation(cap: u32) -> bool:
+	var buf: Arena[u8]=arena_new(cap)
+	var image: Arena[u8]=arena_new(cap)
+	var rows: Arena[JvRow]=arena_new(0)
+	var data: Arena[u8]=arena_new(0)
+	if not data.fill(68, 1): return false
+	if not rows.push(JvRow(hash: 42, ty: 0, at: 0, size: 64, count: 4, live: true)): return false
+	return not jv_save(ids: b"00000000", rows:, data:, old: 0, edit buf:, edit state: image)
+
+fn jv_short_shapes(cap: u32) -> bool:
+	var buf: Arena[u8]=arena_new(cap)
+	let spec=b"\x01\x04\x00\x00\x00\x00\x05\x01\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00x"
+	return jv_updates(spec:, memo: b"", root: 2, edit buf:)
+
+@export_abi
+fn test_jv_publication() -> bool:
+	for cap in 1..<89:
+		if not jv_short_generation(cap): return false
+	for cap in 1..<47:
+		if jv_short_shapes(cap): return false
+	if not jv_short_shapes(47): return false
+	var b: FixedArray[u8, 64]=fixed_new()
+	let ids=b"01234567"
+	let state=b"\x01\x00\x00\x00abcdefgh01234567\x40\x00\x00\x00abcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefgh"
+	let text=b"{\x22value\x22:true}"
+	if jv_session(spec: b"\x01", ids:, s: text, state:, collide: false, edit dst: b.as_mut_slice())!=27: return false
+	if b[3]!=0 or b[7]!=0 or b[11]!=4 or b[15]!=0 or b[19]!=5 or b[26]!=1: return false
+	if jv_session(spec: b"\x04\x00\x00\x00\x00", ids:, s: b"{}", state: b"", collide: false, edit dst: b.as_mut_slice())!=JV_END: return false
+	if jv_same_shape(spec: b"\x01", a: 1, b: 1)!=0: return false
+	if jv_same_shape(spec: b"\x01", a: 0, b: 1)!=0: return false
+	return jv_same_shape(spec: b"\x01", a: 1, b: 0)==0
+
+@export_abi
+fn test_jv_bulk() -> bool:
+	let input=b"\x00\x00\x00\x00\x05\x02\x00\x00\x00\x01\x00\x00\x00b\x04\x00\x00\x00\x00\x01\x00\x00\x00a\x04\x00\x00\x00\x00"
+	var b: FixedArray[u8, 64]=fixed_new()
+	if jv_copy_tree(op: 2, s: input, edit dst: b.as_mut_slice())!=26: return false
+	if b[11]!=97 or b[21]!=98: return false
+	if jv_equal_tree(x: b"", y: input): return false
+	if jv_member(op: 1, names: b"", key: b"")!=0x200000000: return false
+	return jv_payload(tag: JV_POS, bits: 1, request: JV_FLOAT)==0x3ff0000000000000
+
+@export_abi
+fn test_jv_extra_tree() -> bool:
+	var t: Arena[JvNode]=arena_new(0)
+	var pool: Arena[u8]=arena_new(0)
+	var dst: Arena[JvNode]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	if not dst.push(jv_node(JV_NULL)): return false
+	if jv_clone(t:, pool:, native: false, edit nodes: dst, edit bytes:): return false
+	let empty=b"\x00\x00\x00\x00\x04\x00\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00\x00"
+	if jv_import(s: empty, edit t:, edit pool:): return false
+	let bad=b"\x00\x00\x00\x00\x08\x00\x00\x00\x00\x00\x00\x00\x00"
+	if jv_lookup(tree: bad, path: b"")!=JV_END: return false
+	let spec=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01"
+	var b: FixedArray[u8, 3]=fixed_new()
+	if jv_project_source(spec:, body: b"true", edit dst: b.as_mut_slice())!=3: return false
+	if b[0]!=0 or b[1]!=1 or b[2]!=1: return false
+	let required=jv_project_source(spec:, body: b"[]", edit dst: b.as_mut_slice())
+	if required<=3 or required==JV_END: return false
+	return b[0]==0 and b[1]==1 and b[2]==1
+
+@export_abi
+fn test_jv_widths() -> bool:
+	if jv_width(x: 240, y: 143)!=0 or jv_width(x: 244, y: 144)!=0: return false
+	if jv_width(x: 240, y: 144)!=4 or jv_width(x: 244, y: 143)!=4: return false
+	if jv_native_bits(b"-1e2")!=0xc059000000000000: return false
+	return jv_native_bits(b"18446744073709551610e-7")==f64_to_bits(1844674407370.955)
+
+fn jv_short_pairs(spec: Slice[u8]) -> bool:
+	var pending: Arena[JvFrame]=arena_new(32)
+	var types: Arena[JvType]=arena_new(0)
+	var fields: Arena[JvField]=arena_new(0)
+	if not jv_types(ordered: true, s: spec, edit types:, edit fields:): return false
+	if jv_compare_shapes(s: spec, types:, fields:, a: 1, b: 2, edit pending:): return false
+	return pending.len==1
+
+@export_abi
+fn test_jv_heights() -> bool:
+	let lists=b"\x01\x04\x00\x00\x00\x00\x04\x00\x00\x00\x00"
+	let records=b"\x01\x05\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00a\x05\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00a"
+	let other=b"\x01\x05\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00a\x05\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00b"
+	if not jv_short_pairs(records) or not jv_short_pairs(lists): return false
+	if jv_same_shape(spec: records, a: 1, b: 2)!=1 or jv_same_shape(spec: lists, a: 1, b: 2)!=1: return false
+	if jv_same_shape(spec: other, a: 1, b: 2)!=0: return false
+	var types: Arena[JvType]=arena_new(0)
+	var fields: Arena[JvField]=arena_new(0)
+	if jv_types(ordered: true, s: b"\x04\x00\x00\x00\x00", edit types:, edit fields:): return false
+	var buf: Arena[u8]=arena_new(1)
+	if not buf.push(0): return false
+	if jv_plan(s: b"\x01", query: b"\x00\x00\x00\x00", edit buf:): return false
+	let spec=b"\x01\x04\x00\x00\x00\x00\x05\x02\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00a\x00\x00\x00\x00\x01\x00\x00\x00b"
+	var b: FixedArray[u8, 64]=fixed_new()
+	if jv_shapes(spec:, memo: b"", root: 2, edit dst: b.as_mut_slice())!=57: return false
+	return b[9]==0 and b[10]==1 and b[11]==2
+
+@export_abi
+fn test_jv_failed_projection() -> bool:
+	var b: FixedArray[u8, 128]=fixed_new()
+	let prefix=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xff"
+	for i in 0..<20:
+		if jv_project_source(spec: prefix.take(i), body: b"true", edit dst: b.as_mut_slice())!=JV_END: return false
+	if jv_project_source(spec: prefix, body: b"true", edit dst: b.as_mut_slice())!=JV_END: return false
+	if jv_project_source(spec: prefix.take(20), body: b"true", edit dst: b.as_mut_slice())!=14 or b[0]!=3: return false
+	var tiny: Arena[u8]=arena_new(1)
+	if jv_bounds(s: b"\xfe\x01\x00\x00\x00\x02\x00\x00\x00", edit dst: tiny): return false
+	if jv_prefix(edit dst: tiny, source: b"x"): return false
+	var missing: Arena[u8]=arena_new(3)
+	if jv_project(spec: b"", name: b"", source: b"", path: b"/x", mode: b"", body: b"{}", ty: 0, edit dst: missing): return false
+	var short: Arena[u8]=arena_new(5)
+	if jv_project(spec: b"", name: b"", source: b"x", path: b"", mode: b"graphql", body: b"{\x22errors\x22:[{}]}", ty: 0, edit dst: short): return false
+	let spec=b"\x0d\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00a\x08\x00\x00\x00\x00\x04\x01\x00\x00\x00"
+	var result: Arena[u8]=arena_new(0)
+	if not jv_project(spec:, name: b"Enum", source: b"x", path: b"", mode: b"", body: b"[\x22a\x22,\x22b\x22]", ty: 2, edit dst: result): return false
+	return jv_bytes(pool: result, at: 0, n: result.len, s: b"\x01x: Enum[1]: a String was declared, and \x22b\x22 answered")
+
+@export_abi
+fn test_jv_failed_decode() -> bool:
+	var b: FixedArray[u8, 64]=fixed_new()
+	let spec=b"\x02\x05\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00x"
+	let input=b"\x00\x00\x00\x00\x05\x01\x00\x00\x00\x01\x00\x00\x00x\x02\x00\x00\x00\x00\x00\x00\xf0\x7f"
+	let n=jv_transfer(op: 3, s: input, spec:, edit dst: b.as_mut_slice())
+	if not jv_has_reason(got: b.as_slice(), n:, want: b"field `x`: a non-finite number"): return false
+	let m=jv_transfer(op: 4, s: b"\x00\x00\x00\x00\x05\x00\x00\x00\x00", spec:, edit dst: b.as_mut_slice())
+	if not jv_has_reason(got: b.as_slice(), n: m, want: b"field `x` is missing"): return false
+	var tiny: Arena[u8]=arena_new(1)
+	if not tiny.push(1): return false
+	var pool: Arena[u8]=arena_new(0)
+	var t: Arena[JvNode]=arena_new(0)
+	var types: Arena[JvType]=arena_new(0)
+	var fields: Arena[JvField]=arena_new(0)
+	var why: Arena[u8]=arena_new(0)
+	let opt=b"\x01\x08\x00\x00\x00\x00"
+	if not jv_types(ordered: true, s: opt, edit types:, edit fields:): return false
+	if not t.push(jv_node(JV_NULL)): return false
+	return not jv_decode(spec: opt, types:, fields:, ty: 1, t:, pool:, root: 0, projection: false, edit buf: tiny, edit why:)
+
+fn jv_debug_short(cap: u32) -> bool:
+	var buf: Arena[u8]=arena_new(cap)
+	var pool: Arena[u8]=arena_new(0)
+	if not pool.fill(41, 65): return false
+	return jv_debug_string(edit buf:, pool:, off: 0, n: 41)
+
+@export_abi
+fn test_jv_debug_boundaries() -> bool:
+	if jv_interval(cp: 15, s: b"\x0a\x00\x00\x00\x0f\x00\x00\x00"): return false
+	var b: Arena[u8]=arena_new(0)
+	if not jv_debug_char(edit buf: b, cp: 32) or not jv_debug_char(edit buf: b, cp: 126): return false
+	if not jv_bytes(pool: b, at: 0, n: b.len, s: b" ~"): return false
+	var tiny: Arena[u8]=arena_new(1)
+	if jv_debug_char(edit buf: tiny, cp: 11): return false
+	var three: Arena[u8]=arena_new(3)
+	if jv_debug_char(edit buf: three, cp: 11): return false
+	return not jv_debug_short(1) and not jv_debug_short(41)
+
+fn jv_short_encode(spec, s: Slice[u8], cap: u32) -> bool:
+	var t: Arena[JvNode]=arena_new(cap)
+	var pool: Arena[u8]=arena_new(cap)
+	var buf: Arena[u8]=arena_new(cap)
+	return jv_encode_tree(spec:, s:, edit t:, edit pool:, edit buf:)
+
+@export_abi
+fn test_jv_failed_encode() -> bool:
+	let record=b"\x01\x05\x01\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00ab"
+	if jv_short_encode(spec: b"\x01", s: b"", cap: 1): return false
+	if jv_short_encode(spec: b"\x02", s: b"\x00", cap: 1): return false
+	if jv_short_encode(spec: b"\x03", s: b"\x02", cap: 1): return false
+	if jv_short_encode(spec: b"\x03", s: b"\x02\x02\x00\x00\x00a", cap: 1): return false
+	if jv_short_encode(spec: b"\x01", s: b"\x01\x00", cap: 1): return false
+	if jv_short_encode(spec: record, s: b"\x07\x00\x00\x00\x00", cap: 32): return false
+	var t: Arena[JvNode]=arena_new(0)
+	var pool: Arena[u8]=arena_new(1)
+	var buf: Arena[u8]=arena_new(0)
+	if jv_encode_tree(spec: record, s: b"\x07\x01\x00\x00\x00\x01\x01", edit t:, edit pool:, edit buf:): return false
+	if jv_encode_error(edit buf: pool, message: b""): return false
+	return not jv_encode(spec: b"\x01", s: b"", edit buf:)
+
+@export_abi
+fn test_jv_insert_parent() -> bool:
+	var pool: Arena[u8]=arena_new(0)
+	if not pool.push(34): return false
+	var tiny: Arena[u8]=arena_new(1)
+	if jv_quote(edit buf: tiny, pool:, off: 0, n: 1): return false
+	var t: Arena[JvNode]=arena_new(0)
+	if not t.push(jv_node(JV_OBJECT)): return false
+	var small: Arena[u8]=arena_new(1)
+	if jv_write(edit buf: small, t:, pool:, root: 0): return false
+	if not t.push(jv_node(JV_NULL)): return false
+	var a=jv_node(JV_ARRAY)
+	a.first=1
+	a.last=1
+	a.count=1
+	var old=JV_END
+	let id=jv_insert(edit t:, edit pool:, root: 0, key: b"a", v: a, edit old:)
+	return id==2 and t[1].parent==2 and old==JV_END
