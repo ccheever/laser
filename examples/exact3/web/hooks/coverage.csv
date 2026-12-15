@@ -3,5 +3,5 @@ web/src/control.rs,1445,src,complete,2,hooks.lsrk cold.lsrk shared.lsrk restore.
 web/src/control/emission.rs,219,src,complete,2,emission.lsrk,K owns literal bytes and defaults and ordered expansion and diagnostics. Rust materializes the legacy view
 web/src/control_hooks_tests.rs,1032,test,replayed,2,oracle/observed.tsv oracle/vectors.tsv,13 of 13 including ignored cases through adapter
 web/tests/control_differential.rs,365,test,partial,2,oracle/observed.tsv oracle/fixtures.mjs,All 172 fixture sources in two modes match. Browser traces and settled rebuilds unavailable offline
-web/tests/form.rs,589,test,partial,2,oracle/observed.tsv oracle/browser.py,Five pass. Byte bound stops two publications and browser preflight
+web/tests/form.rs,589,test,partial,2,oracle/observed.tsv oracle/browser.py oracle/form_inputs.rs,Five pass. Stock byte cap prevents two builds and Chromium preflight. Independent downstream probe also finds stale retained_source prefix
 web/tests/root-submit.rs,110,test,replayed,2,oracle/observed.tsv,One of one through adapter

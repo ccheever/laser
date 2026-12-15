@@ -5,7 +5,7 @@ from pathlib import Path
 import json, re, os
 from suites import work,src,rust,checkout,assigned,runtime,suite
 from adapter.install import install
-import browser, capture, full, probe
+import browser, capture, full, probe, form_inputs
 from cargo_results import update
 
 def adapter():
@@ -20,6 +20,7 @@ def adapter():
     (work/'adapter.json').write_text(json.dumps(data,indent=2))
     probe.probe()
     browser.browser()
+    form_inputs.collect('adapter')
     full.check('adapter-full')
 
 def files(label):
@@ -85,7 +86,8 @@ def results():
     out['trace_omissions_detected']=skip_mutations(calls)
     probes=out['probe']['cases']
     out['probe_ok']=all(v['bytes'] and not v['exit'] for v in probes) and len({v['sha256'] for v in probes})==2
-    out['ok']=out['probe_ok'] and not out['browser']['exit'] and not changed and not missing and not out['web']['exit'] and not out['dependent']['exit'] and not out['dependent_stock']['exit'] and all(
+    out['downstream_form']=form_inputs.results()
+    out['ok']=out['downstream_form']['ok'] and out['probe_ok'] and not out['browser']['exit'] and not changed and not missing and not out['web']['exit'] and not out['dependent']['exit'] and not out['dependent_stock']['exit'] and all(
         out[label].get(n,{}).get('exit')==0 for label in ['stock','adapter'] for n in ['hooks','form','submit','exchange'])
     return out
 
@@ -95,6 +97,7 @@ def before():
     data=assigned('stock',env)
     (work/'stock.json').write_text(json.dumps(data,indent=2))
     suite('stock-full-dependent','',env,'exact-web-routes-check')
+    form_inputs.collect('stock')
     capture.capture()
 
 if __name__=='__main__':
