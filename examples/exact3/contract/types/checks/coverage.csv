@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/types/src/checks.rs,1500,src,untouched,0,,Original Rust body remains.
-contract/types/src/checks/list_maximum_tests.rs,29,test,untouched,0,,Original Rust body remains.
-contract/types/src/checks/midi.rs,146,src,untouched,0,,Original Rust body remains.
+contract/types/src/checks.rs,1500,src,partial,1,checks/accept.lsrk checks/arity.lsrk checks/option.lsrk checks/unknown.lsrk,Rust still owns cycles and scope and view checks plus command dispatch.
+contract/types/src/checks/list_maximum_tests.rs,29,test,replayed,1,checks/accept.lsrk,All 18 directional comparisons ran through K.
+contract/types/src/checks/midi.rs,146,src,partial,1,checks/args.lsrk checks/terms.lsrk checks/midi.lsrk,Wasm matches 1057 observations. Integration pending.
 contract/types/src/checks/observe.rs,49,src,untouched,0,,Original Rust body remains.
 contract/types/src/checks/open_url.rs,25,src,untouched,0,,Original Rust body remains.
 contract/types/src/checks/permission.rs,31,src,untouched,0,,Original Rust body remains.

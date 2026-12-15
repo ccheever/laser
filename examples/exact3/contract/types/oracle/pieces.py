@@ -26,13 +26,13 @@ SPELLING=SYNTAX/"tree/spelling.lsrk"
 ACCOUNT=[(Path("vendor/plan/types.lsrk"),["PLAN_NONE"]),(Path("vendor/plan/semantics/sources.lsrk"),["plan_semantics_words","plan_account_field"])]
 
 def inputs():
-    return [*PLAN,SCHEMA,*LITERAL,SPELLING,ACCOUNT[1][0],*ROUTE_INPUTS,*[p for p,_ in DATA_JSON+DATA_VALUES]]
+    return [*PLAN,SCHEMA,*LITERAL,SPELLING,ACCOUNT[1][0],*ROUTE_INPUTS,*[p for p,_ in DATA_JSON+DATA_VALUES+CHECK_NUM]]
 
 def select(names_by_file):
     units=[]
     for p,names in names_by_file:
         for name in names:
-            match=re.search(r"(?m)^(?:pub )?(?:fn|record|const) "+name+r"\b.*\n(?:[ \t].*\n)*",p.read_text())
+            match=re.search(r"(?m)^(?:pub )?(?:fn|record|const) "+name+r"\b.*\n(?:\n*[ \t].*\n)*",p.read_text())
             assert match,(p,name)
             # K requires one indentation style throughout a joined file.
             units.append(re.sub(r"(?m)^(?:  )+",lambda m:"\t"*(len(m[0])//2),match[0]))
@@ -58,7 +58,16 @@ DATA_VALUES=[
     (Path("vendor/plan/values/encode.lsrk"),["plan_values_wire_tag"]),
 ]
 
+NUM_DECIMAL=Path("vendor/num/decimal.lsrk")
+CHECK_NUM=[
+    (Path("vendor/num/records.lsrk"),["NumDecimal","NumWidth"]),
+    (NUM_DECIMAL,re.findall(r"(?m)^fn (num_\w+)\(",NUM_DECIMAL.read_text())),
+    (Path("vendor/num/lib.lsrk"),["num_is_css_number","num_css","num_css_f64","num_css_percent"]),
+]
+
 def source(path):
+    if path==Path("checks/command.lsrk"):
+        return select(CHECK_NUM)+"\n"+path.read_text()
     if path==Path("data/value.lsrk"):
         return select(DATA_VALUES)+"\n"+path.read_text()
     if path==Path("data/json_text.lsrk"):

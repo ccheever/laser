@@ -581,3 +581,20 @@ The original and adapted suites matched for 78 type tests and
 2 analyzer tests. The K-only release build passed.
 Native proof approved 861 sites and retained 831 checks.
 See [the results](data/evidence.json) and [the study](data/research.md).
+
+## Checks in progress
+
+The first harness tried `File.root` (E0609). Its fixture now uses
+`components[0]`. `ct_ck_hint` failed the Lean cutpoint check at
+394 of 872 approved sites. A helper scans one spelling pass at a time.
+Wasm roster case 933 failed `1 !== 0` when a three-byte spec passed
+a prefix test. The length check now precedes that test. All 1,352
+observations then matched, including the 18 bounded list comparisons.
+Suppressing each of five exports changed the running adapter's answers.
+
+The MIDI generator overflowed a u8 endpoint (`0..256`), now inclusive
+through 255. First build reported an invalid Slice[u8] constant and
+then LSR0105 (value function can fall through). Use byte escapes for
+non-ASCII constants and retain blank lines internal to a borrowed
+function. The selector had truncated num_inverse before its final
+return. Wasm now matches Rust on all 1,057 MIDI observations.
