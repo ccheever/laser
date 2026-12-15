@@ -23,7 +23,7 @@ game/native/src/lib.rs,556,src,partial,3,command.lsrk display.lsrk events.lsrk t
 game/native/src/metal.rs,712,src,partial,3,screen.lsrk pacing.lsrk notices.lsrk,K controls admission and remedies and restart timing. Archive naming and acquire requests have isolated tests. Rust retains MetalDevice and WindowLayer and environment paths.
 game/native/src/reload.rs,449,src,partial,3,names.lsrk reload.lsrk actions.lsrk,"K parses and formats held actions and selects operations, held status, hex, line limit and field grammar. Rust retains Session transactions and outer reply formatting."
 game/native/src/screens.rs,35,src,untouched,0,,Conditional platform aliases and executor event types stay with Rust.
-game/native/src/shelf.rs,74,src,partial,1,shelf.lsrk,"K sequences lookup, constructs origin and paths, matches refusals and transforms pixels. Rust owns game argument encoding and session."
+game/native/src/shelf.rs,74,src,partial,1,shelf.lsrk assets.lsrk,"K sequences lookup, constructs origin and paths, matches and renders asset refusals and transforms pixels. Rust retains game argument encoding and Session."
 game/native/src/start.rs,280,src,partial,3,restore.lsrk names.lsrk malformed.lsrk,"K selects the store root, sequences restoration and constructs the coded refusal. Rust supplies typed Origin, Session, game configuration and callbacks."
 game/native/src/start/tests.rs,53,test,replayed,3,restore.lsrk store.lsrk events.lsrk,"Live start, stored travel and controls. The case entered K through the mixed host."
 game/native/src/vulkan.rs,271,src,partial,1,screen.lsrk refusal.lsrk,"K checks measured device membership and renders executor refusals. Rust holds VulkanDevice, winit and driver descriptions. Linux build untested."

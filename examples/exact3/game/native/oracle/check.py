@@ -142,6 +142,7 @@ else:
     passed,total=map(int,re.search(r'(\d+)/(\d+) passed',report).groups())
     assert passed==total and total>=sum(counts.values())
     mutations=[
+     ('assets', 'b" (assets/"', 'b" (asset/"'),
      ('preview', 'if plan<3', 'if plan<=3'),
      ('animation', 'and not checked', 'and checked'),
      ('finish', 'if refused:', 'if not refused:'),
