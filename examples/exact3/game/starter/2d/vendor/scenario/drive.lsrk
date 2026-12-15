@@ -21,13 +21,22 @@ pub fn sc_history_name(tag: u32, edit dst: Slice[u8]) -> u32:
 // resumes the state. On host refusal drop the state and unpublished hashes.
 @export_abi
 pub fn sc_drive(edit state: Slice[u32], pins, inputs: Slice[u64], tick: u64, paused, loaded: bool) -> u32:
-	if state.len!=3 or pins.len%2!=0: return 15
-	let n=pins.len/2
+	if pins.len%2!=0: return 15
+	return sc_drive_rows(edit state:,pins:,cursors: pins,packed: true,inputs:,tick:,paused:,loaded:)
+
+// Separate columns avoid a two-word loan whose length would overflow
+// for a legal wire count above 2^31-1. Packed replay uses the same machine.
+@export_abi
+pub fn sc_drive_rows(edit state: Slice[u32], pins,cursors: Slice[u64], packed: bool, inputs: Slice[u64], tick: u64, paused,loaded: bool) -> u32:
+	if state.len!=3 or pins.len!=cursors.len: return 15
+	var stride: u32=1
+	if packed: stride=2
+	let n=pins.len/stride
 	let phase=state[0]
 	if phase==0:
 		if n==0 or pins[0]<tick: return 10
 		for j in 1..<n:
-			if pins[j*2-2]>=pins[j*2]: return 10
+			if pins[(j-1)*stride]>=pins[j*stride]: return 10
 		for j in 1..<inputs.len:
 			if inputs[j-1]>inputs[j]: return 11
 		state[1]=0
@@ -37,8 +46,8 @@ pub fn sc_drive(edit state: Slice[u32], pins, inputs: Slice[u64], tick: u64, pau
 	let index=state[2]
 	if index==n: return 0
 	if index>n or phase>4: return 15
-	let goal=pins[2*index]
-	let cursor=pins[2*index+1]
+	let goal=pins[stride*index]
+	let cursor=cursors[stride*index+(stride-1)]
 	if phase==2 and tick<=goal and paused: return 14
 	if phase==3:
 		state[1]=state[1]+1
@@ -84,7 +93,7 @@ pub fn sc_encode(args: Slice[u8], seed,logic,content: u64, inputs: Slice[u8], pi
 		size+=8+as_u64(n)
 		count+=1
 		at+=12+n
-	if size>=as_u64(SC_NONE): return SC_NONE
+	if not sc_contiguous(size): return SC_NONE
 	if size>as_u64(dst.len): return as_u32(size)
 	var st: FixedArray[u32,2]=fixed_new()
 	let _=base_write_le(edit dst:,edit state: st.as_mut_slice(),x: as_u64(args.len),n: 4)
@@ -152,55 +161,89 @@ pub fn sc_view_index(ids: Slice[u32], id: u32) -> u32:
 // event count and current pin offset. Values hold seed, logic, content,
 // enqueue tick. Request 1 lends the next InputEvent to core Data. Resume
 // at the end returned by that reader, using absolute refusal offsets.
+// A single window is at state[1]. Request 6 asks for another window,
+// at most 28 bytes. Event decoding still borrows the original Rust
+// reader so errors within an event keep their absolute offset.
 @export_abi
-pub fn sc_decode(edit state: Slice[u32], edit values: Slice[u64], src: Slice[u8], end: u32, ok: bool) -> u32:
+pub fn sc_decode_window(edit state: Slice[u64], edit values: Slice[u64], src: Slice[u8], size,end: u64, ok: bool) -> u32:
 	if state.len!=5 or values.len!=4: return SC_NONE
 	let phase=state[0]
+	let at=state[1]
+	if at>size: return SC_NONE
+	let available=size-at
 	if phase==0:
-		if src.len<4: return 2
-		let size=src.read_u32_le(0)
-		state[1]=0
-		if size>src.len-4: return 3
-		let start=size+4
-		state[2]=start
-		if src.len-start<28: return 2
-		values[0]=src.read_u64_le(start)
-		values[1]=src.read_u64_le(start+8)
-		values[2]=src.read_u64_le(start+16)
-		state[1]=start+24
-		let n=src.read_u32_le(start+24)
-		if n>src.len-start-28: return 3
+		if at!=0: return SC_NONE
+		if size<4: return 2
+		if src.len<4: return SC_NONE
+		let args=as_u64(src.read_u32_le(0))
+		if args>size-4: return 3
+		state[2]=4+args
+		state[1]=state[2]
+		state[0] = 6
+		return 6
+	if phase==6:
+		if available<28: return 2
+		if src.len<28: return SC_NONE
+		values[0]=src.read_u64_le(0)
+		values[1]=src.read_u64_le(8)
+		values[2]=src.read_u64_le(16)
+		state[1]=at+24
+		let n=as_u64(src.read_u32_le(24))
+		if n>available-28: return 3
 		state[3]=n
-		state[1]=start+28
-	else if phase==1:
+		state[1]=at+28
+		state[0]=7
+		return 6
+	if phase==1:
 		if not ok: return 5
-		if end<=state[1] or end>src.len or state[3]==0: return SC_NONE
+		if end<=state[1] or end>size or state[3]==0: return SC_NONE
 		state[1]=end
 		state[3]=state[3]-1
-	else: return SC_NONE
-	let at=state[1]
+		state[0]=7
+		return 6
+	if phase!=7: return SC_NONE
 	if state[3]!=0:
-		if src.len-at<8: return 2
-		values[3]=src.read_u64_le(at)
+		if available<8: return 2
+		if src.len<8: return SC_NONE
+		values[3]=src.read_u64_le(0)
 		state[1]=at+8
 		state[0]=1
 		return 1
-	if src.len-at<4: return 2
-	let count=src.read_u32_le(at)
-	let left=src.len-at-4
+	if available<4: return 2
+	if src.len<4: return SC_NONE
+	let count=as_u64(src.read_u32_le(0))
+	let left=available-4
 	if count>left: return 3
 	if count>left/16: return 2
 	state[4]=at+4
 	state[1]=at+4+16*count
-	if state[1]!=src.len: return 4
+	if state[1]!=size: return 4
 	state[0]=2
 	return 0
 
+// Convenience entry for one contiguous K loan. Both interfaces share
+// the same decoder, including all ordering and diagnostic decisions.
 @export_abi
-pub fn sc_decode_error(code,at,size: u32, edit dst: Slice[u8]) -> u32:
-	if code==2: return sc_expand(pattern: b"the bytes end at offset \x01, inside a value",a: as_u64(size),b: 0,key: b"",detail: b"",scope: b"",edit dst:)
-	if code==3: return sc_expand(pattern: b"offset \x01 does not hold a count within the bytes",a: as_u64(at),b: 0,key: b"",detail: b"",scope: b"",edit dst:)
-	if code==4: return sc_expand(pattern: b"offset \x01 does not hold the end of the value",a: as_u64(at),b: 0,key: b"",detail: b"",scope: b"",edit dst:)
+pub fn sc_decode(edit state: Slice[u32], edit values: Slice[u64], src: Slice[u8], end: u32, ok: bool) -> u32:
+	if state.len!=5 or state[0]>1: return SC_NONE
+	var wide: FixedArray[u64,5]=fixed_new()
+	for i in 0..<5:
+		wide[i]=as_u64(state[i])
+	for step in 0..<3:
+		if wide[1]>as_u64(src.len): return SC_NONE
+		let pos=as_u32(wide[1])
+		let op=sc_decode_window(edit state: wide.as_mut_slice(),edit values:,src: src.tail(pos),size: as_u64(src.len),end: as_u64(end),ok:)
+		if op!=6:
+			for i in 0..<5:
+				state[i]=as_u32(wide[i])
+			return op
+	return SC_NONE
+
+@export_abi
+pub fn sc_decode_error(code: u32, at,size: u64, edit dst: Slice[u8]) -> u32:
+	if code==2: return sc_expand(pattern: b"the bytes end at offset \x01, inside a value",a: size,b: 0,key: b"",detail: b"",scope: b"",edit dst:)
+	if code==3: return sc_expand(pattern: b"offset \x01 does not hold a count within the bytes",a: at,b: 0,key: b"",detail: b"",scope: b"",edit dst:)
+	if code==4: return sc_expand(pattern: b"offset \x01 does not hold the end of the value",a: at,b: 0,key: b"",detail: b"",scope: b"",edit dst:)
 	return SC_NONE
 
 @export_abi
@@ -209,3 +252,52 @@ pub fn sc_read_pin(src: Slice[u8], at: u32, edit pin: Slice[u64]) -> bool:
 	pin[0]=src.read_u64_le(at)
 	pin[1]=src.read_u64_le(at+8)
 	return true
+
+// The compact encoder reserves SC_NONE for a refused loan. The general
+// writer below never needs a contiguous K loan of the whole publication.
+fn sc_contiguous(size: u64) -> bool:
+	return size<as_u64(SC_NONE)
+
+// Phase, ordinal and number of header bytes. The host supplies opaque
+// arguments, core event bytes and storage after each successful request.
+// The wire bounds each individual count, not the sum of the byte lengths.
+@export_abi
+pub fn sc_emit(edit st: Slice[u64], counts,values: Slice[u64], edit dst: Slice[u8]) -> u32:
+	if st.len!=3 or counts.len!=3 or values.len!=6 or dst.len<28: return SC_NONE
+	var w: FixedArray[u32,2]=fixed_new()
+	let phase=st[0]
+	if phase==0:
+		if counts[0]>4294967295: return 6
+		let _=base_write_le(edit dst:,edit state: w.as_mut_slice(),x: counts[0],n: 4)
+		st[0]=1
+		st[1]=0
+		st[2]=4
+		return 1
+	if phase==1:
+		if counts[1]>4294967295: return 6
+		for i in 0..<3:
+			let _=base_write_le(edit dst:,edit state: w.as_mut_slice(),x: values[i],n: 8)
+		let _=base_write_le(edit dst:,edit state: w.as_mut_slice(),x: counts[1],n: 4)
+		st[0]=2
+		st[2]=28
+		return 2
+	if phase==2:
+		if st[1]<counts[1]:
+			let _=base_write_le(edit dst:,edit state: w.as_mut_slice(),x: values[3],n: 8)
+			st[1]=st[1]+1
+			st[2]=8
+			return 3
+		if counts[2]>4294967295: return 6
+		let _=base_write_le(edit dst:,edit state: w.as_mut_slice(),x: counts[2],n: 4)
+		st[0]=3
+		st[1]=0
+		st[2]=4
+		return 4
+	if phase!=3: return SC_NONE
+	if st[1]==counts[2]: return 0
+	if st[1]>counts[2]: return SC_NONE
+	let _=base_write_le(edit dst:,edit state: w.as_mut_slice(),x: values[4],n: 8)
+	let _=base_write_le(edit dst:,edit state: w.as_mut_slice(),x: values[5],n: 8)
+	st[1]=st[1]+1
+	st[2]=16
+	return 5
