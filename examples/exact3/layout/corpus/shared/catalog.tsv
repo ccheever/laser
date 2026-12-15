@@ -1,3 +1,4 @@
 module	seam	use
 properties	Property including Template payloads	Replace Node::set and kind lookup with sorted insert, replacement and checked payload publication.
 nodes	document::Node children and text	Reserve child slots, link preorder IDs and edit text spans. Discard the draft on failed allocation.
+cases	Vec<(String, Node)>	Append names and root IDs in order, find the first matching name and rebind its root. Discard a failed draft.

@@ -25,3 +25,12 @@ The [waiting list](SEAMS.tsv) counts each partial file once per applicable seam.
 * `pub fn lc_node_append(edit rows: Arena[LcNode], edit edges: Arena[u32], value: LcNode, children: u32) -> u32`
 * `pub fn lc_node_find(edit rows: Arena[LcNode], id: u32) -> u32`
 * `pub fn lc_node_link(edit rows: Arena[LcNode], edit edges: Arena[u32], parent, slot, child: u32) -> bool`
+
+## Vec<(String, Node)>
+
+[shared/cases.lsrk](shared/cases.lsrk) Append names and root IDs in order, find the first matching name and rebind its root. Discard a failed draft.
+
+* `from "shared.lsrk" import LcCase`
+* `pub fn lc_case_append(edit rows: Arena[LcCase], edit names: Arena[u8], name: Slice[u8], root, nodes: u32) -> bool`
+* `pub fn lc_case_find(edit rows: Arena[LcCase], edit names: Arena[u8], key: Slice[u8]) -> u32`
+* `pub fn lc_case_root(edit rows: Arena[LcCase], index, root, nodes: u32) -> bool`
