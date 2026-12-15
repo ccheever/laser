@@ -11,18 +11,31 @@
     "laser build $WORK/replay.lsrk --target=wasm32 --release --lean -o replay.wasm",
     "node ./oracle/wasm.cjs",
     "laser build seed.lsrk --target=wasm32 --release --lean -o seed.wasm",
-    "node ./oracle/wasm.cjs seed.wasm"
+    "node ./oracle/wasm.cjs seed.wasm",
+    "cargo run --quiet --offline --locked -p exact-pkg-auth-session --example harvest",
+    "cargo test --offline --locked -p exact-pkg-auth-session",
+    "cargo test --offline --locked -p exact-module-registry"
   ],
   "rung1": {
-    "approved": 69,
-    "residual": 37
+    "approved": 209,
+    "residual": 123
   },
   "rung2": {
-    "vectors": 33,
-    "parity": "33/33 passed (Native -O3 == ASan/UBSan == Pilot)",
-    "wasm": 33,
+    "vectors": 114,
+    "parity": "114/114 passed (Native -O3 == ASan/UBSan == Pilot)",
+    "wasm": 114,
     "refused": [
       "port>65535 => port>=65535"
     ]
+  },
+  "rung3": {
+    "exact-pkg-auth-session": {
+      "passed": 8,
+      "ignored": 0
+    },
+    "exact-module-registry": {
+      "passed": 41,
+      "ignored": 23
+    }
   }
 }

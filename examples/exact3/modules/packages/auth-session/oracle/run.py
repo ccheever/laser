@@ -14,15 +14,15 @@ package = 'exact-pkg-' + name
 commands = []
 def run(*args, cwd=work, reject=False):
     args = list(map(str,args))
-    res = subprocess.run(args,cwd=cwd,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+    res = subprocess.run(args,cwd=cwd,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
     log = res.stdout
     pretty = ' '.join(args).replace(laser,'laser').replace(str(root),'.').replace(str(work),'$WORK').replace(str(tree),'$RUST_TREE')
     if args[0]=='rustc': pretty = 'rustc oracle/main.rs with Cargo artifacts'
     commands.append(pretty)
     if (res.returncode != 0) != reject:
-        print(pretty,log[-4000:])
+        print(pretty,log[-1800:],res.stderr[-3500:])
         sys.exit('unexpected command status')
-    return log
+    return log + res.stderr if reject or args[0]==laser else log
 
 if not shutil.which("wasm-ld"):
     ld = next(Path(run("rustc","--print","sysroot").strip()).glob("lib/rustlib/*/bin/gcc-ld/wasm-ld"))
@@ -58,6 +58,53 @@ for f in ('lib.rs','native.rs'):
 (pkg/'build.rs').unlink(missing_ok=True)
 (pkg/'examples').mkdir(exist_ok=True)
 shutil.copyfile(root/'oracle/main.rs',pkg/'examples/harvest.rs')
+def install():
+    for file in ('lib.rs','native.rs'):
+        shutil.copyfile(root/'oracle/adapter'/file,pkg/'src'/file)
+    (pkg/'build.rs').write_text(f'''fn main() {{
+        println!("cargo:rustc-link-search=native={work}");
+        println!("cargo:rustc-link-lib=static=pkg");
+        println!("cargo:rustc-env=K_BINDINGS={work}/abi/package.rs");
+        println!("cargo:rerun-if-changed={work}/libpkg.a");
+    }}''')
+def restore():
+    for file in ('lib.rs','native.rs'):
+        shutil.copyfile(original/'src'/file,pkg/'src'/file)
+    (pkg/'build.rs').unlink(missing_ok=True)
+if sys.argv[1:]==['bench']:
+    import resource
+    import time
+    def build(side):
+        shutil.copyfile(root/'oracle/bench.rs',pkg/'examples/paired.rs')
+        log=run('cargo','build','--profile','host-dev','--offline','--locked','-p',package,'--example','paired','--message-format=json',cwd=mirror)
+        artifacts=[json.loads(line) for line in log.splitlines() if line.startswith('{')]
+        exe=next(o['executable'] for o in artifacts if o.get('executable') and o['target']['name']=='paired')
+        shutil.copy2(exe,work/side)
+    build('rust')
+    try:
+        install()
+        build('native')
+    finally:
+        restore()
+    def measure(side):
+        pid=os.fork()
+        if pid==0:
+            with open(work/'sample','w') as output:
+                os.dup2(output.fileno(),1)
+                os.execl(str(work/side),side)
+        _,status,usage=os.wait4(pid,0)
+        assert status==0
+        elapsed,checksum=map(int,(work/'sample').read_text().split())
+        return dict(ns=elapsed,checksum=checksum,maxrss=usage.ru_maxrss)
+    samples=[]
+    for i in range(8):
+        row={s:measure(s) for s in (['rust','native'] if i%2 else ['native','rust'])}
+        assert row['native']['checksum']==row['rust']['checksum']
+        if i:
+            samples.append(row)
+            print(name,row,flush=True)
+    (root/'baseline.json').write_text(json.dumps(dict(host=platform.platform(),samples=samples),indent=2)+'\n')
+    sys.exit()
 vectors=run('cargo','run','--quiet','--offline','--locked','-p',package,'--example','harvest',cwd=mirror)
 path=root/'oracle/vectors.txt'
 if path.exists() and path.read_text()!=vectors: sys.exit('reference vectors changed')
@@ -91,19 +138,6 @@ for row in (root/'oracle/mutations.txt').read_text().splitlines():
     killed.append(row)
 evidence['rung2']['refused']=killed
 print("mutations refused",len(killed),flush=True)
-def install():
-    for file in ('lib.rs','native.rs'):
-        shutil.copyfile(root/'oracle/adapter'/file,pkg/'src'/file)
-    (pkg/'build.rs').write_text(f'''fn main() {{
-        println!("cargo:rustc-link-search=native={work}");
-        println!("cargo:rustc-link-lib=static=pkg");
-        println!("cargo:rustc-env=K_BINDINGS={work}/abi/package.rs");
-        println!("cargo:rerun-if-changed={work}/libpkg.a");
-    }}''')
-def restore():
-    for file in ('lib.rs','native.rs'):
-        shutil.copyfile(original/'src'/file,pkg/'src'/file)
-    (pkg/'build.rs').unlink(missing_ok=True)
 if (root/'oracle/adapter/native.rs').exists():
     try:
         install()
