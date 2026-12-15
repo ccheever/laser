@@ -35,7 +35,11 @@ def run(*args,fail=False,structured=False,**kw):
     # Cargo lock notices and compiler diagnostics must never enter JSON.
     p=sp.run(args,text=True,stdout=sp.PIPE,stderr=sp.PIPE if structured else sp.STDOUT,**kw)
     if p.stderr:
-        print(p.stderr,end='',file=sys.stderr)
+        # Full runs combine both streams in a machine-readable volume log.
+        with (work/'diagnostics.log').open('a') as log:
+            print(commands[-1],p.stderr,sep='\n',file=log)
+        if p.returncode:
+            print(p.stderr,end='',file=sys.stderr)
     if bool(p.returncode)!=fail:
         print(p.stdout[:1000],p.stdout[-3000:],file=sys.stderr)
         raise RuntimeError(commands[-1])
@@ -163,13 +167,23 @@ def integration():
     global commands
     commands=[]
     dest=overlay.overlay(run,work,rows,names,signature,False)
-    tests=overlay.test(run,dest,False)
-    public=overlay.public_calls(run,dest,work,names,rows,signature)
+    tests,docs=overlay.test(run,dest,False)
+    public=overlay.public_calls(run,dest,work,names,rows,signature,laser,source)
     color=overlay.dependent(run,work,tree)
     game=overlay.game(run,work,tree)
     exhaustive=overlay.exhaustive_sqrt(run,work)
-    assert tests==evidence["harvest"]["tests"] and tests>=115 and color>=22 and game>=18
-    evidence['rung3']=dict(commands=commands,libm=tests,libm_doctests=1,exact_color=color,exact_game_math=game,game_sqrt_patterns=exhaustive,public_adapter=public)
+    assert tests==evidence["harvest"]["tests"]
+    assert docs==evidence["harvest"]["doctests"]
+    # Use the locally enabled suites as controls for host-gated tests.
+    control=work/'control'
+    control.mkdir()
+    shutil.copytree(work/'bypass',control/'adapter')
+    reference_color=overlay.dependent(run,control,tree)
+    reference_game=overlay.game(run,control,tree)
+    assert (color,game)==(reference_color,reference_game)
+    evidence['rung3']=dict(commands=commands,libm=tests,libm_doctests=docs,
+        exact_color=color,exact_game_math=game,game_sqrt_patterns=exhaustive,
+        public_adapter=public,reference_color=reference_color,reference_game_math=reference_game)
     print(evidence['rung3'],flush=True)
 
 if mode=='integrate':

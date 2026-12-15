@@ -1,4 +1,4 @@
-"""Replay formerly accepted kmutate substitutions in a temporary crate."""
+"""Replay sampled faults and independent audit substitutions in a temporary crate."""
 import csv
 from pathlib import Path
 import re
@@ -9,7 +9,7 @@ import tempfile
 
 
 def mutations():
-    for path in ('oracle/recheck.tsv', 'oracle/intermediates.tsv'):
+    for path in ('oracle/recheck.tsv', 'oracle/intermediates.tsv', 'oracle/round2.tsv'):
         with open(path) as table:
             yield from csv.DictReader(table, delimiter='\t')
 
