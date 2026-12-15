@@ -24,5 +24,34 @@
       "path selection"
     ],
     "wasm_tests": 25
+  },
+  "generated": {
+    "lead_revision": "0ff3ea538",
+    "harness_sha256": "4f72ba462dc878d32d56806832eabd227c98a4230bf981b98cf127f7788e2a92",
+    "archive_source_sha256": "45dd7008517c67100f2b8099ad79f4a8afc6119cfc67ca829c45ff93d0b1977c",
+    "command": "rustc -O --cfg generated oracle/urls.rs against stock artifacts and joined libcombined.a as liblifecycle.a then urls",
+    "seed": "71d89b55",
+    "accepted": 53659,
+    "refusals": [
+      0,
+      532757,
+      154389,
+      114532,
+      95387,
+      20598,
+      25916,
+      0,
+      2762,
+      0,
+      0
+    ],
+    "admission": [
+      329201,
+      489182,
+      6866,
+      7065,
+      83838,
+      83848
+    ]
   }
 }

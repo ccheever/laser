@@ -830,3 +830,17 @@ from the following binding without another lookup of the previous string.
 The bridge retains the typed vector and maps the CSS property tags.
 The cursor cases exercise empty nodes, a shared range, two warnings in
 one node, a skipped non-style binding and a nonmatching word.
+
+## Generated route comparison
+
+[observed] With seed 71d89b55 the 100-input joined archive matched the
+stock declaration resolver on 53,659 accepted and 946,341 refused URLs.
+Each refusal compared the reason, detail and suggested fix. No table,
+missing parameter, placement or limit errors occurred for this plan.
+The independent admission check uses the same stream with byte inserts,
+truncation, suffixes and all eight route, router and opened combinations.
+Its six counts include 329,201 invalid byte strings. The first attempt
+failed before execution due to a stale rlib. Refreshing the list with
+Cargo and relinking the identical K archive allowed both million-case
+checks to finish. The embedded Rust policy in the admission harness
+takes the conditions from lib.rs. It does not construct an engine.

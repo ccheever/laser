@@ -60,6 +60,11 @@ of canonical URLs and complete refusals. Three targeted changes failed.
 The larger generated URL harness initially hit E0460 while reusing
 a Rust artifact list. An independent capture failed at rust-lld when
 two archives disappeared. The new stock target isolates those builds.
+A retry after refreshing Cargo's list against the 100-input archive
+matched 1,000,000 canonical resolutions including 53,659 accepted and
+946,341 refused. The same run matched 1,000,000 byte admissions with
+329,201 invalid UTF-8 inputs. See oracle/url-comparison.json for the
+seed, counts and source identities.
 
 At 33edb4707 the native measurement fixture matched 634 observations
 through the adapted method with synthetic displayed-target, scene and
