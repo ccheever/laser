@@ -21,7 +21,7 @@ million are native only. The Wasm runner checks all committed headers.
 
 The five alternating pairs in [baseline.json](baseline.json) each processed
 2,170,000 headers in the same order with matching checksums. Median elapsed
-time was 91.9 ms for Rust and 367.2 ms for K including its generated ABI.
+time was 97.8 ms for Rust and 339.1 ms for K including its generated ABI.
 K was slower in every pair. Median peak child RSS was 10,752 KiB on both
 sides. This includes process startup, and the shared machine was busy.
 There is no isolated allocator or stack measurement and no integrated
@@ -153,7 +153,7 @@ fuel. Native generation returned 176,288 dimension pairs, 823,689 absent
 results and 23 panic sentinels. Wasm replayed all 1,085 headers. The
 native and Wasm image builds each reported 1,287 approved sites and
 706 residual checks across their dependency graph. Each plan build
-reported 509 and 183 respectively.
+reported 510 and 182 respectively on compiler 91ed8193.
 
 The additional seeded native run compared a million examples per
 family. For literals 493,769 succeeded and 506,231 were refused. For
@@ -279,9 +279,31 @@ Missing esbuild, unavailable loopback, stale digests, byte ceilings,
 fixture anchors, missing route records and retired syntax remain visible.
 Neither suite meets the integration gate.
 
-The first check.sh invocation on this revision continued the package
+The first 9d7587d8 check.sh invocation continued the package
 suites after its mutation job stopped at the unchanged control. After
 the test split, I reran the remaining nine mutation files, the 44 named
 seeds and the vectors stage, then combined these with the full run
 using check.sh evidence. The K sources did not change between stages.
 See NOTES.md for the separate lead join and its sibling collisions.
+
+
+## Compiler change during the audit
+
+The compiler changed during the last four mutation files. The first
+unchanged flow control during installation reported a Lean failure
+in base number. It failed before any mutations ran.
+
+    Lean certify gate failed on `number` (237 residual site(s)): base_scale10 (function 2) failed Lean cutpoint check, base_exact (function 7) failed Lean cutpoint check, base_decimal_slow (function 8) failed Lean cutpoint check, base_read_decimal (function 14) failed Lean cutpoint check, base_float (function 15) failed Lean cutpoint check, base_shortest (function 19) failed Lean cutpoint check, base_render (function 20) failed Lean cutpoint check, base_display (function 21) failed Lean cutpoint check
+
+I repeated the affected files and the differential stage using the
+archived 9d7587d8 and its matching checker. Commit f73e55d70 records
+the Update 4 evidence, including 1,287 approved and 706 residual sites
+for images and 509 approved and 183 residual sites for the plan helper
+on both targets. The mutation harness now passes the caller's compiler
+and Lean checker selection through to each child.
+
+After the new checker was installed, the unchanged release builds and
+the Rust-free replay passed on 91ed8193. I restarted the full check on
+that pair, including the stock Rust harvest and both unmodified suites.
+The two single-worker mutation queues use disjoint scratch directories
+and leave two build slots for Cargo.
