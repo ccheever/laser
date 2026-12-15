@@ -34,7 +34,9 @@ fn sh_compiler_edges(url,candidate: Slice[u8]) -> bool:
 	if sh_prj_decode(b: b"PRJ2abcdefghijklmnopqrstu",edit t: buf.as_mut_slice())!=4: return false
 	// Check the same f32 literals used for bar width and pie labels.
 	let x=f32_from_bits(0x3f800000)
-	return f32_to_bits(x*0.72)==0x3f3851ec and f32_to_bits(x*0.65)==0x3f266666 and f32_to_bits(sh_offset(0x3f800000))==0x41100000
+	let bar: f32=0.72
+	let pie: f32=0.65
+	return f32_to_bits(x*bar)==0x3f3851ec and f32_to_bits(x*pie)==0x3f266666 and f32_to_bits(sh_offset(0x3f800000))==0x41100000
 
 pub fn test_sh_private_boundaries() -> bool:
 	if not sh_json_leading(): return false
