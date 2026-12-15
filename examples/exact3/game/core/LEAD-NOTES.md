@@ -487,3 +487,23 @@ the typed checkpoint limitation in its coverage notes.
 The projection build in this merge still lacks the symbol prefix
 requested above. Both debug and release failed on the 12:18 copy.
 The eight collisions and tested change remain the same.
+
+### Pose
+
+The 11:38 joined run on 2f0700f0 failed in pose/oracle/mutate.py
+using the older 42595c5d3 replay. The admission-overflow,
+composition-overflow and debug builds all gave the same error
+at pose/oracle/wasm.mjs line 13.
+
+```text
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+2 !== 0
+```
+
+The check requires a Rust comparison failure. Keep the 510685a0f
+ordering that landed by the 12:18 merge. Check the last successful
+increment and the ordinary release case before the checked overflow.
+Keep the maximum-value refusal tests. No further source change is
+requested unless the updated replay also fails. The 11:58 copy
+still contains the older order.
