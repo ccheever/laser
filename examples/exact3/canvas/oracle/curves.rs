@@ -80,7 +80,7 @@ fn curves() {
     // Move the argument reduction window across all significant limbs.
     for i in 0..=32 {
         let x=f64::from_bits(((2046-i*31) as u64)<<52);
-        let (s,c)=x.sin_cos();
+        let (s,c)=port_math_oracle::Angles::port_sin_cos(x);
         emit("trig",&x.to_le_bytes(),&doubles(&[s,c]));
     }
     let mut seed = 789u32;
