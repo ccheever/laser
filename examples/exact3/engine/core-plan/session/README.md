@@ -848,3 +848,16 @@ nonzero bits. Op 117 writes the count and two words per slot,
 first the kind above the slot id and then the raw value. A short
 destination fails with status 8 before any word is written.
 Op 32 clears the prefix on publication. Op 41 clears sites only.
+
+Ops 118 and 119 retain variable-width direct values. Op 118
+takes the slot in word zero and the canonical plan bytes in key.
+The result is the stable view index. A decoder refusal returns
+12 and leaves the previous value live. Op 117 reports kind five
+and zero instead of a private pool handle. Op 119 takes the slot
+and returns byte length followed by little-endian words. A short
+loan returns just the length. Replacing a pending slot and clearing
+the prefix release the corresponding references.
+
+The adapter lends at most 65,536 bytes and 32 levels per call.
+Unrepresentable values, including nonfinite children, keep an opaque
+loan. The host still needs a borrowed public view for slot().

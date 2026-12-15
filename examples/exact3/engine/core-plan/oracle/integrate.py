@@ -132,6 +132,7 @@ def adapted_session(work, dest, env, records):
     item["direct_writes"] = [[int(slot), int(pos)] for slot, pos in writes]
     pending = [[0, 0], [0, 0], [1, 1], [0, 0], [2, 0], [1, 1], [0, 2], [2, 0], [0, 2]]
     pending.extend([[2,0],[0,1],[1,2],[3,3],[1,2],[0,1]])
+    pending.extend([[0,0]]*8)
     pending.extend([9-i,i] for i in range(10))
     pending.append([9,0])
     prefixes = re.findall(r"^K prefix \[([0-9, ]+)\]$", (work / "adapted-session.log").read_text(), re.M)
@@ -140,7 +141,13 @@ def adapted_session(work, dest, env, records):
                        if row.startswith("pending_prefix\t117\t")]
     if not expected_prefix or [row for row in observed if row[0]==4] != [expected_prefix[3],expected_prefix[-2]]:
         raise RuntimeError(f"mismatched pending prefix on retry {observed}")
-    item.update(direct_batches=len(prefixes))
+    import json
+    payloads=[(int(i),bytes(json.loads(data))) for i,data in re.findall(
+        r"^K payload (\d+) (\[.*?\])$", (work / "adapted-session.log").read_text(), re.M)]
+    pooled=[bytes.fromhex(line.split("\t")[2]) for line in expected.splitlines() if "\t118\t" in line]
+    if len(pooled)!=9 or payloads!=[(3,pooled[0]),(3,pooled[0]),(0,pooled[-1])]:
+        raise RuntimeError(f"mismatched published direct values {payloads}")
+    item.update(direct_batches=len(prefixes), pooled_reads=len(payloads))
     if item["direct_writes"] != pending:
         raise RuntimeError(f"unexpected K direct positions {item['direct_writes']}")
     names = re.findall(r"^K name (\d+) result (\d+)$", (work / "adapted-session.log").read_text(), re.M)

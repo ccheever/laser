@@ -69,8 +69,13 @@ def main():
     (WORK / "session.lsrk").write_text(imported_owner(source, Path("../types.lsrk")) + Path("owner.lsrk").read_text())
     run(1, LASER, "build", "session.lsrk", "--release", "--lean", "--owner", "CpSession",
         "--emit-abi", "abi", "--static-lib", "abi/libsession.a")
-    (prefix_steps, clears, replacements, submitted, prefixes, rows_seen, active_steps, starts, ends, sites, stores, untracked, record_bodies, constructed, record_bytes, value_bodies, value_pairs, emitted_bytes, regions, hits, loans, repeated_clock, skipped_outer, retained_rows, whole, requests, popped, duplicates, deferred, preparations, gates, books, probes, styles, effects, answers, paginated, owed, delivered, paged, members, url_valid, normalized, redirects, keep_cmd, resolve_cmd, refuse_cmd, discard_cmd, same, different, private_cells, long_lists, *forward, parents, windowed, pairs, equal_pairs, page_cases, multi_page, mixed_pages, dimensions, rejected, partitions, mixed, held, resized, retained, callbacks, combined, batches, routed, writes, derives, replies, inspected, refresh, keep, reads, ignored, selected, skipped,
+    (pool_steps, pool_clears, pool_rejections, pool_updates, pool_inserts, pool_retries, pool_bytes, prefix_steps, clears, replacements, submitted, prefixes, rows_seen, active_steps, starts, ends, sites, stores, untracked, record_bodies, constructed, record_bytes, value_bodies, value_pairs, emitted_bytes, regions, hits, loans, repeated_clock, skipped_outer, retained_rows, whole, requests, popped, duplicates, deferred, preparations, gates, books, probes, styles, effects, answers, paginated, owed, delivered, paged, members, url_valid, normalized, redirects, keep_cmd, resolve_cmd, refuse_cmd, discard_cmd, same, different, private_cells, long_lists, *forward, parents, windowed, pairs, equal_pairs, page_cases, multi_page, mixed_pages, dimensions, rejected, partitions, mixed, held, resized, retained, callbacks, combined, batches, routed, writes, derives, replies, inspected, refresh, keep, reads, ignored, selected, skipped,
      literals, expressions, total, valid, mismatch, nonfinite, invalid) = generated(run, RUST, WORK)
+    if pool_steps!=1_000_000 or min(pool_clears,pool_rejections,pool_updates,pool_inserts,pool_retries,pool_bytes)<=0:
+        raise ValueError("incomplete pooled value comparison")
+    evidence["rungs"]["2"][-1].update(pool_steps=pool_steps, pool_clears=pool_clears, pool_rejections=pool_rejections,
+        pool_updates=pool_updates, pool_inserts=pool_inserts, pool_retries=pool_retries, pool_bytes=pool_bytes,
+        pool_seed="da7a55c01503")
     if prefix_steps!=1_000_000 or min(clears,replacements,submitted,prefixes,rows_seen)<=0:
         raise ValueError("incomplete pending prefix comparison")
     evidence["rungs"]["2"][-1].update(prefix_steps=prefix_steps, cleared=clears, replaced=replacements,

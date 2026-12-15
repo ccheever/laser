@@ -1495,3 +1495,8 @@ the vendored evaluator. It requests a type width before consuming
 children on the stack. The width is an integer reply and consumes
 no value bytes. An input read following construction therefore
 resumes at the previous byte offset.
+
+CpSession now retains plan value slots and cells for direct writes.
+The reader, writer and release operations come from unchanged
+vendor/plan definitions. Aggregate values outside the wire and
+depth bounds still require opaque loans. K owns the loan indices.

@@ -173,6 +173,7 @@ def implementation():
     chunks.extend(code for _, code in frame_declarations())
     chunks.extend(code for _, code in location_declarations())
     chunks.extend(code for _, code in data_declarations())
+    chunks.extend(code for _, code in value_declarations())
     chunks.append((root / "../bytecode/scan.lsrk").read_text())
     chunks.extend(code for _, code in region_declarations())
     chunks.append(clock_helpers(root))
@@ -269,3 +270,30 @@ def portable(data):
             continue
         count += 1
     return source + "\n" + "\n".join(lines) + "\n\treturn true\n", count
+
+
+def value_declarations():
+    """Take the plan reader, value pool, writer and release path verbatim."""
+    import re
+    vendor = Path(__file__).resolve().parents[2] / "vendor"
+    names = {}
+    modules = ("types", "reader", "writer", "values/slots", "values/scalar",
+               "values/shared", "values/text", "values/value", "values/encode")
+    for module in modules:
+        path = Path("plan") / (module + ".lsrk")
+        source = (vendor / path).read_text()
+        for match in re.finditer(r"^(?:pub )?(?:fn|const|record) (\w+)[^\n]*(?:\n+[\t ]+[^\n]*)*",source,re.M):
+            assert match[1] not in names
+            names[match[1]] = (str(Path("vendor") / path), match[0])
+    pending = ["plan_value_from_bytes", "plan_value_to_bytes", "plan_value_release"]
+    chosen = {"PLAN_NONE", "plan_utf8", "PlanBytes", "PlanRange"}
+    while pending:
+        name = pending.pop()
+        if name in chosen:
+            continue
+        chosen.add(name)
+        path, code = names[name]
+        for word in re.findall(r"\b(?:plan_\w+|Plan[A-Z]\w+|PLAN_\w+)\b", re.sub("//.*", "", code)):
+            if word not in chosen:
+                pending.append(word)
+        yield path, code

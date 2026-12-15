@@ -172,6 +172,7 @@ fn main() {
     committed_effects();
     direct_turns();
     pending_prefix_turn();
+    pending_values_turn();
     marked_turns();
     forward_cases();
     changed_slots();

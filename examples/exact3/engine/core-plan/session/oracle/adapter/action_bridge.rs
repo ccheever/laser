@@ -84,7 +84,7 @@ pub(super) fn scalar_action(
     true
 }
 
-// K retains primitive payloads and controls the position and lifetime
+// K retains primitives and bounded plan values. It controls the position and lifetime
 // of each loan in the public view.
 #[cfg(not(exact_core_no_std))]
 impl Port {
@@ -99,14 +99,46 @@ impl Port {
         };
         let mut msg = [0; 10];
         msg[..3].copy_from_slice(&[slot.0.into(), bits, kind]);
-        assert_eq!(self.call(116, &mut msg), 0);
+        let mut bytes=65536;
+        let mut pooled=false;
+        if kind==0 && fits_loan(value, &mut bytes, 32) {
+            let code=self.0.borrow_mut().send(0,118,&value.to_bytes(),&[],&mut msg).unwrap();
+            match code {
+                0=>pooled=true,
+                12=>(), // The persisted plan format refuses nonfinite children.
+                _=>panic!("pending payload status {code}"),
+            }
+        }
+        if !pooled {
+            msg[..3].copy_from_slice(&[slot.0.into(), bits, kind]);
+            assert_eq!(self.call(116, &mut msg), 0);
+        }
         if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
             std::eprintln!("K direct {} at {}", slot.0, msg[0]);
         }
         msg[0] as usize
     }
 
-    // Only the arbitrary value loans use the borrowed view here. K
+    fn payload(&self, id: u32) -> super::Value {
+        let mut words=vec![0u64;10];
+        loop {
+            words[0]=id.into();
+            assert_eq!(self.0.borrow_mut().send(0,119,&[],&[],&mut words).unwrap(),0);
+            let len=words[0] as usize;
+            assert!(len>0 && len<=65536);
+            if len>(words.len()-1)*8 {
+                words.resize(1+len.div_ceil(8),0);
+                continue;
+            }
+            let bytes=words[1..].iter().flat_map(|x|x.to_le_bytes()).take(len).collect::<Vec<_>>();
+            if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+                std::eprintln!("K payload {id} {bytes:?}");
+            }
+            return super::Value::from_bytes(&bytes).unwrap();
+        }
+    }
+
+    // Only exceptional loans use the borrowed view here. K
     // returns primitives with their exact bits, including signed zero.
     pub(super) fn prepend_direct(
         &self, view: &[super::Value], writes: &mut Vec<(super::SlotsId, super::Value)>,
@@ -127,6 +159,7 @@ impl Port {
                 2 => Value::Bool(row[1] != 0),
                 3 => Value::Unit,
                 4 => Value::Option(None),
+                5 => self.payload(row[0] as u32),
                 _ => unreachable!(),
             };
             merged.push((SlotsId(row[0] as u32), v));

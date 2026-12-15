@@ -159,6 +159,8 @@ def joined(landed):
         from session.oracle.source import region_declarations, data_declarations, frame_declarations, location_declarations
         fragments.extend(region_declarations())
         fragments.extend(data_declarations())
+        from session.oracle.source import value_declarations
+        fragments.extend(value_declarations())
         fragments.extend(frame_declarations())
         fragments.extend(location_declarations())
         fragments.append(provider("base/order", "base_less32 base_sift32 base_sort32"))

@@ -1102,7 +1102,7 @@ fn pending_prefix_turn() {
         Value::Bool(v) => (2, u64::from(*v)),
         Value::Unit => (3, 0),
         Value::Option(None) => (4, 0),
-        _ => (0, 0),
+        _ => (5, 0),
     };
     let mut order = Vec::new();
     let read = |s:&Session, order:&[u32]| {
@@ -1121,7 +1121,13 @@ fn pending_prefix_turn() {
         s.set_slots_direct(&[(SlotsId(id),value)]);
         if !order.contains(&id) { order.push(id); }
         let index = order.iter().position(|&i| i==id).unwrap();
-        record(trace,116,"",&[],&[id.into(),bits,kind],0,&[index as u64]);
+        if kind==5 {
+            let wire=s.slot(SlotsId(id)).unwrap().to_bytes();
+            record_bytes(trace,118,&wire,&[],&[id.into()],0,&[index as u64]);
+            direct_bytes(trace,id,&wire);
+        } else {
+            record(trace,116,"",&[],&[id.into(),bits,kind],0,&[index as u64]);
+        }
         read(&s,&order);
         if id==3 {
             assert!(s.write_slots(Vec::new(),Vec::new()).is_err());
@@ -1134,4 +1140,41 @@ fn pending_prefix_turn() {
     assert_eq!(s.slot(SlotsId(3)).unwrap().as_str(),Some("extended string loan 🪴"));
     record(trace,32,"",&[],&[],0,&[]);
     read(&s,&[]);
+}
+
+fn direct_bytes(trace:&str,id:u32,wire:&[u8]) {
+    let mut result=vec![wire.len() as u64];
+    if wire.len()<=72 {
+        for chunk in wire.chunks(8) {
+            let mut word=[0;8];
+            word[..chunk.len()].copy_from_slice(chunk);
+            result.push(u64::from_le_bytes(word));
+        }
+    }
+    record(trace,119,"",&[],&[id.into()],0,&result);
+}
+
+fn pending_values_turn() {
+    let p=contract::compile("component App\n  state a = \"a\"\n  view\n    text a\n").unwrap();
+    let trace="pending_values";
+    let mut s=launch(trace,&p,0.,true).unwrap();
+    let long="zone 😀".repeat(12);
+    for value in [
+        Value::str(""),Value::str("é\0字"),Value::str("12345678901234"),Value::str("123456789012345"),
+        Value::some(Value::list(vec![Value::NONE,Value::str("hello")])),
+        Value::record(vec![Value::Number(-0.),Value::Bool(true),Value::some(Value::Unit)]),
+        Value::list(vec![Value::str("repeated long string"), Value::str("repeated long string")]),
+        Value::str(&long),
+    ] {
+        let input=value.to_bytes();
+        s.set_slots_direct(&[(SlotsId(0),value)]);
+        record_bytes(trace,118,&input,&[],&[0],0,&[0]);
+        let observed=s.slot(SlotsId(0)).unwrap().to_bytes();
+        assert_eq!(input,observed);
+        direct_bytes(trace,0,&observed);
+    }
+    s.write_slots(Vec::new(),Vec::new()).unwrap();
+    assert_eq!(s.slot(SlotsId(0)).unwrap().as_str(),Some(long.as_str()));
+    record(trace,32,"",&[],&[],0,&[]);
+    direct_bytes(trace,0,&[]);
 }

@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,770 and 2,858 production K lines respectively. All twenty
+and session, 1,770 and 2,950 production K lines respectively. All twenty
 other groups can start from the published interfaces and linked slices.
 Nine collaborator directories have landed through b6a8643bd7. The
 lead answered their notes without changing the shared layout. All
@@ -55,11 +55,11 @@ and clock faults ran before both compiler changes.
 | Session owner | 334/334 native and wasm32 | 8,209 operations in 272 traces, 61 private tests and one provider test |
 | Session portable subset | Node passed | 249 launch and modal cases |
 | Native session adapter | 7,712/7,712 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
-| Joined graph | 13/13 | Eleven groups through op 115 on base 006 with the upstream static site archive |
+| Joined graph | 13/13 | Eleven groups through op 119 on base 006 with the upstream static site archive |
 | Repository gate | Passed | 22/22 budget tests, issue checks and 2,169 references in 328 LLP documents |
 
 Lean certified 672/1,344 sites on the index trace, 4,838/7,777 on the
-session trace and 7,589/14,908 on the joined helpers. Focused replay evidence is separate from the
+session trace and 7,764/15,271 on the joined helpers. Focused replay evidence is separate from the
 older full evidence. Seven targeted mutations for replacement and
 splice work and four more for the end buffers and resize failed as expected. All ten preview mutations and eight measurement and splice mutations were detected. All eleven
 targeted end, rollback and visit mutations were detected. All five error formatting mutations, seven resource visibility changes, six page failure changes and two journal rollback changes were caught. The earlier 1,059-call command slice
@@ -795,3 +795,22 @@ at one row and 81,677,684 at 10,000 rows. The stock plan census
 still hashes to 7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904.
 I released this run's finished stock Cargo profile once the
 overlay build started. Shared free space was then below 2 GB.
+
+The 20:27 UTC merge was current at b6a8643bd7. Ops 118 and 119
+use the plan value pool. The 8,286 operations passed 345/345
+native and wasm32 with 5,101/8,238 certified sites on wasm32.
+All 13 joined steps passed and the five new record faults were
+caught. The first joined source duplicated PlanBytes and PlanRange.
+The first pool build also truncated two functions, causing LSR0105.
+Both projection issues are fixed. The million-case value pool run
+matched the Rust decoder and slot model, including 51,663 refusals.
+I reclaimed another 2,198,413,048 bytes from obsolete harvest programs.
+
+The frozen full overlay through op 112 reached 456 passes and
+two failures. Its census is byte-identical to stock. The other
+failure is state::list::work_tests::a_replacement_in_the_kept_order_changes_its_rows_in_place
+at state/list/work_tests.rs:577. The exact assertion was
+"after.keys_compared - before.keys_compared <= 8". The value
+action adapter decoded a directly stored parameter, losing its
+row sharing. I am testing a repair with K reporting the source
+of each unchanged loan.

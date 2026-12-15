@@ -1345,3 +1345,21 @@ embedded zero and multibyte text. Seed da7a55c01502 compared
 1,000,000 bodies with exact_core_eval::run, 1,500,000 constructors
 and 20,383,789 canonical bytes. The earlier eight-shape sample
 still emitted 10,374,421 bytes across a million bodies.
+
+## Owned values
+
+The PlanValue reader, writer and release path come from the plan
+provider. The first projection cut two functions at internal blank
+lines, causing LSR0105. The selector now preserves interior blanks.
+PlanBytes and PlanRange already enter the join through frame readers.
+Two more session arenas store the reference counts and value cells.
+Sparse roots retain the plan words. A new root is decoded privately.
+If the root table refuses it, the temporary handle is released. On
+replacement the old handle is released after the new root is live.
+A repeated 15-byte string exercises both generation and slot reuse.
+
+Seed da7a55c01503 checked one million changes and the corresponding
+reads, with 41,786 clears, 51,663 refused imports, 520,080 overwrites,
+386,471 insertions, 48,604 reads needing more than nine data words
+and 23,949,600 canonical bytes. The view still carries exceptional
+loans and supplies borrowed references to the public reader.

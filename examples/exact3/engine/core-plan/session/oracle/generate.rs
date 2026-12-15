@@ -69,6 +69,7 @@ impl Seed {
 }
 
 fn main() {
+    differential_pool();
     differential_prefix();
     differential_active();
     differential_values();
@@ -1272,6 +1273,79 @@ fn differential_prefix() {
             }
             _=>(),
         }
+    }
+    print!("1000000 ");
+    for n in seen { print!("{n} "); }
+}
+
+fn differential_pool() {
+    // Read after every write, including a failed canonical import.
+    // The failed import must not replace the previous handle.
+    let mut rng=Seed(0xda7a55c01503);
+    let mut k=host::Session::new(1).unwrap();
+    k.create(0).unwrap();
+    assert_eq!(k.send(0,0,&[],&[],&mut [0,1,1,u32::MAX as u64,0,0,0,0,0,0]).unwrap(),0);
+    let mut view=Vec::<(u64,Vec<u8>)>::new();
+    let mut seen=[0u64;6];
+    for step in 0..1_000_000 {
+        let id=rng.next()%16;
+        let mut msg=[0u64;10];
+        msg[0]=id;
+        let choice=rng.next()%24;
+        if choice==0 {
+            assert_eq!(k.send(0,32,&[],&[],&mut msg).unwrap(),0);
+            view.clear();
+            seen[0]+=1;
+        } else {
+            let item=match choice {
+                1=>Value::Unit,
+                2..=4=>rng.text(),
+                5=>Value::str(&"long text ⏰".repeat(12)),
+                6..=11=>Value::some(rng.value(3)),
+                12..=17=>Value::list(vec![rng.value(3),rng.value(2)]),
+                _=>Value::record(vec![rng.value(2),rng.text(),rng.value(2)]),
+            };
+            let mut raw=item.to_bytes();
+            let op=if choice==1 { raw.clear(); msg[2]=3; 116 } else { 118 };
+            let status=k.send(0,op,&raw,&[],&mut msg).unwrap();
+            if op==118 && Value::from_bytes(&raw).is_err() {
+                assert_eq!(status,12,"pool refusal {step}");
+                seen[1]+=1;
+            } else {
+                assert_eq!(status,0,"pool step {step}");
+                let pos=if let Some(i)=view.iter().position(|row|row.0==id) {
+                    seen[2]+=1;
+                    view[i].1=raw;
+                    i
+                } else {
+                    seen[3]+=1;
+                    view.push((id,raw));
+                    view.len()-1
+                };
+                assert_eq!(msg[0],pos as u64);
+            }
+        }
+        let bytes=view.iter().find(|row|row.0==id).map_or(&[][..],|row|row.1.as_slice());
+        msg.fill(u64::MAX);
+        msg[0]=id;
+        assert_eq!(k.send(0,119,&[],&[],&mut msg).unwrap(),0);
+        assert_eq!(msg[0],bytes.len() as u64,"pool read {step}");
+        let mut larger=Vec::new();
+        let data=if bytes.len()>72 {
+            assert_eq!(msg[1],u64::MAX);
+            seen[4]+=1;
+            larger.resize(1+bytes.len().div_ceil(8),0);
+            larger[0]=id;
+            assert_eq!(k.send(0,119,&[],&[],&mut larger).unwrap(),0);
+            assert_eq!(larger[0],bytes.len() as u64);
+            &larger[1..]
+        } else { &msg[1..] };
+        for (i,word) in bytes.chunks(8).enumerate() {
+            let mut padded=[0;8];
+            padded[..word.len()].copy_from_slice(word);
+            assert_eq!(data[i],u64::from_le_bytes(padded),"pool {step} word {i}");
+        }
+        seen[5]+=bytes.len() as u64;
     }
     print!("1000000 ");
     for n in seen { print!("{n} "); }

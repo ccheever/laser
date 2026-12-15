@@ -133,6 +133,7 @@ fn cp_session_direct(edit roots: Arena[CpSessionNumber], op: u32, edit msg: Slic
 		if pos<n and roots.at(pos).has_pending:
 			msg[0]=1
 			msg[1]=roots.at(pos).pending
+			if cp_session_owned(roots.at(pos)): msg[1]=0
 			msg[2]=roots.at(pos).candidate
 		return 0
 	if op==40:
@@ -327,6 +328,10 @@ fn cp_session_prefix(roots: Arena[CpSessionNumber], edit msg: Slice[u64]) -> u32
 		let row=roots.at(i)
 		if not row.has_pending: continue
 		let at=1+2*as_u32(row.candidate)
+		if cp_session_owned(row):
+			msg[at]=0x500000000|as_u64(row.id)
+			msg[at+1]=0
+			continue
 		msg[at]=(row.value<<32)|as_u64(row.id)
 		msg[at+1]=row.pending
 	msg[0]=count
