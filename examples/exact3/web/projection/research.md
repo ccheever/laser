@@ -171,3 +171,20 @@ rustc --test --edition=2021 "$RUST_TREE/web/tests/scope_publications.rs" \
   --extern "tempfile=$1" -o "$TMPDIR/scope_stock"
 RUST_TEST_THREADS=1 "$TMPDIR/scope_stock"
 ```
+
+The real dependent exact-web-routes-check passed 86 tests, failed 5
+and ignored 21 in the mixed build. I ran the same five failures with
+the stock publisher and the unmodified routes/check.rs test driver.
+The stock binary used rustc --edition=2021 --test in a clean scratch
+copy, the stock library search paths and direct dependencies, and the
+Cargo test build's syn and proc_macro2 with span locations. Only those
+five names were selected with --exact on the stock run. The failure
+blocks agreed after removing thread IDs and the test source directory
+prefix. See oracle/routes-stock.txt for exact output.
+
+Two cases hit the same recorded region names and byte ceilings in
+awaited.rs. The split test reports a changed release delta. The keyboard
+seed cannot find its expected button fragment. The tabs test reports a
+routes source line ceiling violation. No records or test inputs changed.
+The tests through this adapter exercise two writers. Settlement, route
+movement, helper selection, admission and publication are still Rust.
