@@ -6,7 +6,8 @@
         let mut any=false;
         let space=pack(std::slice::from_ref(&sp_glyph),1,&[]);
         for part in plan[..len as usize].chunks_exact(2){
-            let packet=if part[0]==0{&space}else{&self.word_cache.payload[part[0] as usize-1]};
+            let saved;
+            let packet=if part[0]==0{&space}else{saved=self.word_cache.payload.read(&(part[0] as usize),None)?;&saved};
             any|=emit_packet(packet,part[1],true,&mut glyphs,&mut flags)?;
         }
         let safety_bits=k::ct_publish_flags(flags.len() as u32,any).unwrap().then(||flags.into_iter().map(|x|x!=0).collect::<Vec<_>>());

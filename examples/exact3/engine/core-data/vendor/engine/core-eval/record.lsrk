@@ -32,12 +32,12 @@ fn ce_atom(edit dst: Slice[u8], edit w: CeWriter, s: Slice[u8], p: u32, js: bool
 	if t==2: return ce_quote(edit dst:, edit w:, s:, a: p+5, z: p+5+s.read_u32_le(p+1))
 	return ce_put(edit dst:, edit w:, s: b"null")
 
-pub fn ce_untyped(s, prefix: Slice[u8], edit dst: Slice[u8]) -> u32:
+pub fn ce_untyped(s, prefix: Slice[u8], edit left: Slice[u32], edit dst: Slice[u8]) -> u32:
 	facets fuel
 	if not ce_valid_value(s) or not ce_valid(prefix): return CE_BAD
 	var w=ce_writer(4294967295)
 	if not ce_put(edit dst:, edit w:, s: prefix): return w.err
-	var left: FixedArray[u32, 65]=fixed_new()
+	if left.len==0: return CE_WORDS
 	var depth: u32=0
 	var p: u32=0
 	left[0]=1
@@ -52,7 +52,7 @@ pub fn ce_untyped(s, prefix: Slice[u8], edit dst: Slice[u8]) -> u32:
 		while s[p]==5:
 			p+=1
 		if s[p]==13 or s[p]==14:
-			if depth==64: return CE_BAD
+			if depth+1>=left.len: return CE_WORDS
 			if not ce_byte(edit dst:, edit w:, b: 91): return w.err
 			depth+=1
 			left[depth]=s.read_u32_le(p+1)

@@ -27,14 +27,17 @@
     let mut nodes = vec![0; rows.len() * 8];
     let r = grbindings::ffi::gd_shape_decode(wire.as_bytes(), &mut nodes).unwrap();
     assert_eq!(r.code, 0);
-    let mut ids = Vec::new();
+    let mut index = vec![0; rows.len() * 6];
+    let mut seen = grbindings::ffi::gd_tree(grbindings::width(rows.len())).unwrap();
     let mut enums = Vec::new();
     let mut start = 0;
     loop {
-        let p = grbindings::ffi::gr_enum_next(&nodes, &ids, start).unwrap();
-        if p == u32::MAX {
+        seen = grbindings::ffi::gr_enum_next(&nodes, &seen, &mut index, start).unwrap();
+        assert_eq!(seen.code, 0);
+        if !seen.found {
             break;
         }
+        let p = u32::try_from(seen.old).unwrap();
         let id = nodes[p as usize + 1];
         let variants = rows[p as usize / 8].unwrap();
         let declared = variants.iter().map(|v| Declared {
@@ -43,6 +46,5 @@
             name: name(v.name).to_owned(),
         });
         enums.push((id, declared.collect()));
-        ids.push(id);
         start = p + 8;
     }

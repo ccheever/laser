@@ -1,0 +1,10 @@
+---- words_beside_live_fixture_reports_resource_reason_and_keeps_bytes stdout ----
+
+thread 'words_beside_live_fixture_reports_resource_reason_and_keeps_bytes' (thread) panicked at web/tests/root-static.rs:251:13:
+index.html.brotli=3055/3054
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+
+error: test failed, to rerun pass `-p exact-static-web --test root-static`
+error: 1 target failed:

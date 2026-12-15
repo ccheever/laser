@@ -4,7 +4,11 @@ def install(pkg,oracle):
     load=lambda n:(oracle/"adapter"/(n+".rs")).read_text()
     p=pkg/"src/material.rs"
     s=p.read_text()
-    p.write_text(s[:s.index("/// Snapshot one node")]+"use crate::ah_k as k;\n"+load("material"))
+    p.write_text(s[:s.index("/// Snapshot one node")]+"use crate::ah_k as k;\n"+load("store")+load("material"))
+    lib=pkg/"src/lib.rs"
+    s=lib.read_text()
+    assert "sent_scopes: HashMap<u32, material::ScopeKey>" in s
+    lib.write_text(s.replace("sent_scopes: HashMap<u32, material::ScopeKey>","sent_scopes: material::ScopeStore").replace("sent_scopes: HashMap::new()", "sent_scopes: material::ScopeStore::new()"))
     p=pkg/"src/dynamic_colours.rs"
     s=p.read_text()
     s=(s[:s.index("impl Session {")]+load("palette")
@@ -19,6 +23,7 @@ FAULTS={key:(val,target,test) for key,val,target,test in [
     ("ah_material_background_rgba","0","exact_android","ah_material_entries"),
     ("ah_material_fallback","false","material","liquid_glass_materials"),
     ("ah_effective_scope","0","material","color_scheme_scope"),
+    ("ah_scope_store","0","material","color_scheme_scope"),
     ("ah_scope_delta","0","material","color_scheme_scope"),
     ("ah_scope_visit","0","material","color_scheme_scope"),
     ("ah_dynamic_colours_from_words","false","exact_android","unpainted_inner_accent_scope"),
@@ -52,7 +57,7 @@ def prepare(pkg,oracle):
     helpers=(oracle/"adapter/material.rs").read_text()
     s+="\nuse crate::dynamic_colours::capture;\n"+helpers[:helpers.index("pub(crate) fn effective_dark")]
     s+=helpers[helpers.index("pub(crate) fn mat("):helpers.index("pub(crate) fn material_background_rgba")]
-    p.write_text(s+(oracle/"material.rs").read_text())
+    p.write_text(s+(oracle/"material.rs").read_text()+"\n"+(oracle/"store.rs").read_text())
     p=pkg/"src/dynamic_colours.rs"
     s=p.read_text().replace("fn resolve_role_argb(","fn rust_resolve(").replace("fn resolve_effective_accent_surface_argb(","fn rust_surface(")
     helpers=(oracle/"adapter/convert.rs").read_text()
@@ -72,6 +77,13 @@ def trace_counts(work):
     return dict(observed=len(rows),unique=len(unique))
 
 CHANGES=[
+    ("bank[p+4]=row.light","bank[p+4]=row.dark"),
+    ("if (id&mask)!=0: return 2","if (id&mask)!=0: return 1"),
+    ("if op==4: return bank[0]","if op==4: return 0"),
+    ("bank[parent]=bank[other]","bank[parent]=0"),
+    ("bank[2]=fork","bank[2]=0"),
+    ("(bank.len-4)/6<=2*bank[0]","(bank.len-4)/6<2*bank[0]"),
+
     ("if n==7: rgba=","if n==8: rgba="),
     ("button<9 or button>12","button<10 or button>12"),
     ("paint[i]=0x3f000000","paint[i]=0x3f800000"),

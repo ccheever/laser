@@ -1,9 +1,9 @@
 {
-  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "crate": "exact-engine-slice",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "setup": {
     "commands": [
       "python3 $EXACT3/base/refresh.py vendor/base/006"
@@ -37,29 +37,29 @@
       "time -l $CARGO_TARGET_DIR/release/examples/lane_bench paired"
     ],
     "rust": {
-      "max_rss_bytes": 1982464,
+      "max_rss_bytes": 1966080,
       "samples": [
-        "435916"
+        "459292"
       ]
     },
     "k": {
       "max_rss_bytes": 1982464,
       "samples": [
-        "2652291"
+        "3150458"
       ]
     },
     "paired": {
-      "max_rss_bytes": 1982464,
+      "max_rss_bytes": 1998848,
       "samples": [
-        "323041 2684083",
-        "7320500 3014916",
-        "2640708 12524125",
-        "361375 2750750",
-        "361250 2792375",
-        "361208 2799458",
-        "361208 2798583",
-        "361208 2781958",
-        "361292 7847708"
+        "347500 2640750",
+        "346416 2670292",
+        "346166 32454250",
+        "486167 2262750",
+        "486167 2346458",
+        "486125 2327875",
+        "486250 7306334",
+        "1459333 3876833",
+        "361250 7680875"
       ]
     }
   }

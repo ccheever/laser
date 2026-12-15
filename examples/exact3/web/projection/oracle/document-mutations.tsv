@@ -1,0 +1,3 @@
+file	line	class	was	became	result	seconds	source
+document.lsrk	43	1	tree.len%3!=0	true	refused	500	if tree.len%3!=0: return -3
+document.lsrk	80	1	>=	>	refused	474	if arm!=WEB_PROJECTION_NONE and (arm>=active.len or active[arm]==0): return 0

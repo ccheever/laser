@@ -1,8 +1,8 @@
 ## For the lead
 
 The single-writer ledger change landed. No shared declaration change is
-needed. The lead's work.lsrk still calls the compact bookmark helpers.
-For full-width job integration, lend one zeroed u64 index per directory
+needed. The lead now uses the full-width directory and overlay indexes.
+Lend one zeroed u64 index per directory
 and per overlay set. Use la_obs_find, la_obs_put and la_obs_erase for
 the directory with one-based dense payloads. After a swap removal,
 update the moved key's slot with la_obs_put. Reserve eight words per
@@ -10,9 +10,8 @@ leaf and keep the loan at its high-water length across erasures. A new
 key returns 1, an update 2 and a storage refusal 0. Keep the four header
 words and internal links private to K. Keys may use all 64 bits.
 
-Use la_obs_put with value 1 for overlays and la_obs_lower_leaf for the
-cold ordered view. A zero leaf offset ends the view. Read the index at
-offset + 1. Keep raw dirty endpoints in two u64 words, initialized to
+Use la_obs_put with value 1 for overlays and la_obs_overlay_view
+for the cold ordered view. Lend exactly one u64 per live key. Keep raw dirty endpoints in two u64 words, initialized to
 (u64::MAX, 0). Use la_obs_range for union, la_obs_begin for the nine-word
 u64 cursor, then la_obs_poll. Results 0, 1, 2 and 3 mean done, yield,
 resolve child cursor[5] - 1 and short cursor. Discard an unfinished
@@ -66,7 +65,7 @@ planes documented in summary.lsrk, including all outgoing placements.
 
 ### Saved runs
 
-The existing compact session directory is a live prefix of keys with parallel payloads. Reserve
+The compatibility directory is a live prefix of keys with parallel payloads. Reserve
 one spare element before keep and swap-remove the payload returned by
 remove. An overwrite or remove transfers the old overlays to graph.
 Use a sorted u32 overlay loan per mark. The spare element for insertion
@@ -74,7 +73,7 @@ is also required here. No bookmark owns a fragment. Transfer clear to
 the release queue with a zeroed pair and the per-mark overlay counts.
 A return of 1 retires a mark and 2 an overlay. Stop on zero.
 
-An eight-word cursor survives a placements yield. Validate the observed
+The compatibility cursor uses eight words. The active session retains nine u64 words on yield. Validate the observed
 ID and serial before borrowing the old list. Begin selects a full clone
 when lengths match or a prefix of cursor[2] otherwise. On a requested
 index call resolve with the tree and placed keys and any live patch.
@@ -96,6 +95,16 @@ The order buffer needs one u32 per table row. Owners needs one u32 per
 row, question and external hold plus one. Retry a short destination.
 The adapter's Dump::input documents the planes.
 
+For the native dump, pass one-based foreign string handles in place
+of packed spans. la_obs_state_plan takes a plan with two header words
+and one pair per leaf. Set word zero to the starting literal byte
+offset. K returns the total literal length and stores the number of
+pairs in word one. Each pair gives a literal offset and the handle
+to copy there. Concatenate literal windows, then insert leaves in the
+returned order. This keeps both the total output and foreign strings
+independent of a single u32 byte loan. The standalone replay still
+checks packed spans against the committed Rust bytes.
+
 The comparison cursor returns 2 for mismatch and 3 for refusal.
 la_obs_comparison_message takes that status plus the solver, recorded
 answer and actual Debug bytes. Pass only the actual (refusal) bytes
@@ -106,7 +115,7 @@ unrecognized status. As with state_text, read UTF-8 only on a full write.
 
 The native path passes full-width endpoints and child keys. It refuses
 a missing child or a successor of u64::MAX before changing a mark.
-The compact session still reserves u32::MAX as its unchanged sentinel.
+The compatibility cursor still reserves u32::MAX as its unchanged sentinel.
 
 Use la_obs_frame_refusal before taking a frame or downcasting its saved
 payload. Codes 1, 2 and 3 mean no entering frame, no waiting frame and

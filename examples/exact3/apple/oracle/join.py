@@ -34,8 +34,13 @@ def portable():
     return '\n'.join([providers(),read('accessibility'),read('revision'),read('identifier_io'),
                      read('links').split('\n',1)[1],read('seek'),read('link_table')])
 
+def shared(registry=True,cursor=True):
+    types=(['AppleRegistry'] if registry else [])+(['AppleIdentifier','AppleCursor'] if cursor else [])
+    return 'from "types.lsrk" import '+', '.join(types)
+
 def names():
-    return read('types')+'\n'+read('identifiers')+'\n'+read('cursor')
+    # An owner may import declarations, but its routines must be local.
+    return shared(registry=False)+'\n'+read('identifiers')+'\n'+read('cursor')
 
 def admission():
     deps = []

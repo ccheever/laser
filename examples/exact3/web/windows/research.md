@@ -111,9 +111,8 @@ This is sampled evidence. It does not cover every branch or topology.
 
 [observed] Shared WebWindow and WebWindowSelection import unchanged.
 The remaining flags travel in K masks and separate raw floats. A join
-of embed, facts and windows checked as five modules. The full join with
-the other available groups stops on duplicate NumWidth definitions even
-with windows excluded. See NOTES.md. The only local dependency
+of embed, facts and windows checked as five modules. An earlier join stopped on duplicate NumWidth definitions
+even with windows excluded. The new resolver coalesces those copies. See NOTES.md. The only local dependency
 substitutes are wire-level projections of kernel style metrics and plan
 opcode and binding IDs. The schema checks and linked products constrain
 these. CSS dimension parsing, scoped expression evaluation, node
@@ -123,11 +122,11 @@ claimed for those operations. The median cold-count observations were
 peak RSS. They are host observations from one run.
 
 [observed] The repository aggregate hit its 60-second cap. Its four
-components passed separately, including 22 caps cases and 2,028 references
-in 299 LLP documents. The instructions for this fallback are in the
+components passed separately, including 22 caps cases and 2,167 references
+in 328 LLP documents. The instructions for this fallback are in the
 compiler notes. A shell already reading check.sh reported an unmatched
 quote when I edited the script during that run. The unchanged final
-file passed bash -n and a fresh check.sh k run including 250 test cases.
+file passed bash -n and a fresh check.sh k run including 251 test cases.
 The whole-package Cargo command was restarted in batches when linking
 the entire inventory at once would have exceeded free space. Cargo
 metadata enumerates 86 integration targets, plus library and docs.
@@ -163,11 +162,11 @@ thresholds runs in the oracle only. Node measured 937 raw bytes and 452
 Brotli bytes on the wasm helper, within the 952 and 453 byte limits.
 The original fixture cost remains a Rust test.
 
-[observed] On 91ed8193 the native and wasm builds each verified 4,441
+[observed] Before updating color, 91ed8193 verified 4,441
 of 5,754 sites. The 1,313 residual sites keep their checks. The previous
 build on 9d7587d8 included fewer selection fields, so those totals are
-not a controlled compiler comparison. The mutation sample archived in
-oracle/kmutate.tsv ran under 9d7587d8, except for selection on 91ed8193. The named seeds and bypasses
+not a controlled compiler comparison. The earlier mutation sample in
+oracle/kmutate.tsv ran again under 91ed8193. The named seeds and bypasses
 ran again on 91ed8193. The unchanged motion dependency supplied the
 numeric files. The shared NumSegment declaration in num/records.lsrk
 was refreshed from num to agree with expressions. Rebuilding produced identical native
@@ -197,5 +196,100 @@ its failure text. The inventory now takes only the outer status lines
 for names, just as it takes the final per-target summary for counts.
 The nested output is preserved in the failure log. The separate missing
 parser import reproduces under Bun from the unmodified stock web
-directory. This is an import control only, not a repeat of every
-fixture publication on stock.
+directory. The complete stock authored-data browser
+parser case subsequently failed at the same import. All three long-list
+failures also reproduced on stock. The four errors agree after normalizing
+the checkout paths and process IDs. See oracle/failures/stock-list-browser.txt.
+The full mechanism matrix target passed all ten tests, including the
+73 mechanisms and 2,628 distinct pairs. Expected refusals remain part
+of that test.
+
+
+[observed] The full per-file mutation rerun on 91ed8193 caught 17
+faults at first. The surviving fault in height_drag.lsrk removed
+the skip over an easing's unused spring slots. The test now places
+the too-stiff spring from the Rust refusal case in a timing slot, then
+changes the tag to easing while leaving that data in place. The same
+fault is refused. See oracle/failures/height-mutant.txt for the first
+pass. The rerun refused all 18 faults on that pin.
+
+
+## Upstream color refresh
+
+[observed] The earlier motion copy used a color module that still
+declared ColorTriple in common.lsrk. Refreshing only the three files
+named by the lead left missing color declarations and an old color_utf8
+call (oracle/failures/vendor-refresh.txt). The upstream color join now
+places those records in types.lsrk, shares the numeric parser, and calls
+num_js for formatting. The replacement removed the old private color
+decimal parser. Every vendored color and num K source now compares
+equal to the same-named upstream source. The joint graph uses the
+default color/platform.lsrk like edits. This group exercises no
+standalone color extrema and claims no platform color comparison.
+
+[observed] Native and wasm builds after this change approved 4,347
+of 5,562 sites apiece. The 1,215 residual checks remain active.
+All 251 replay tests passed. The 39-group unit containing windows
+assembled with 497 source entries. Both targets passed laser verify
+with Lean. The three omissions and reason for each are in NOTES.md.
+
+## Integration results
+
+[observed] At b6a8643bd7 the 39-group check described above passed
+again with Lean on both targets. Compiler 335a4d45 produced the same
+native archive and wasm bytes as the 91ed8193 builds used by the
+focused overlay at 85f0fd5757. The two SHA-256 sums are in evidence.json.
+The 251 tests passed on native-o3, ASan/UBSan and Pilot. All 125 wasm
+checks passed. The native harness compared four sets of one million
+inputs, including 79,346 accepted transitions in the transition set.
+It also rejected 63 binding bypasses. The K tests caught 22 named
+mutations. The host kept all residual checks.
+
+[observed] The complete Cargo inventory ran separately at ed326df46
+with 9d7587d8. That overlay predates the facts child index, grouped
+body table, drag selection and companion rows. It ran the library, 86
+integration targets and doctests. Of those tests 1,033 passed, 51
+failed and 250 were ignored. The enclosing result lines exclude a
+second libtest transcript printed by a failing browser test. The 21
+focused passes and the separate publisher run overlap this inventory.
+
+[observed] Fifty failures matched the name and panic location in
+the lead's stock web log. This comparison cannot establish equal
+causes. The remaining authored-data parser failure also reproduced
+locally on stock. The failures include missing esbuild and
+rolldown/parseAst, blocked Internet sockets, two git ls-files calls
+in a source snapshot without .git, browser and hostless comparisons,
+publication hash and byte limits, missing fixture anchors, legacy
+syntax, diagnostics and style expectations. The exact outputs are in
+oracle/failures/crate.txt. No recorded product or limit was updated
+to clear a failure.
+
+[observed] The route dependent through K passed 85 tests, failed six
+and ignored 21. Five panic locations matched stock. The shared stock
+split test reached a release byte delta assertion on line 92. The
+linked test stopped earlier at line 114 during the Bun import. Two
+other failures report missing and stale region records. The remaining
+three involve a keyboard seed, a refused server socket and a source
+line ceiling. Painted passed 53 tests, failed one and ignored one.
+Both stock and linked runs report that the hidden pixel cases at
+both resolutions now pass despite their AWAITED entries. Neither
+dependent satisfies rung 3.
+
+[observed] Running declared_split::declared_split_byte_record from
+the unmodified Rust tree with Bun 1.3.12 produced the same missing
+rolldown/parseAst diagnostic at line 114 as the overlay. That explains
+the local stop. The later release comparison remains untested here.
+See oracle/failures/stock-routes.txt.
+
+[observed] The seven local controls in oracle/batches.py match the
+linked failure bodies. They cover the three list declarations, authored
+data, route split, keyed stack and pixels. The comparison removes the
+thread ID and optional Rust backtrace hint, replaces the linked path
+by the stock checkout placeholder and trims outer whitespace. The
+reported failure output remains in oracle/failures. The comparison
+does not change the integration exit status.
+
+[observed] On 335a4d45 all 18 implementation files passed their
+unchanged replay. Each sampled change was refused with no timeouts
+or survivors. The recorded rows in oracle/kmutate.tsv cover one
+change per file. This sampling does not establish branch coverage.

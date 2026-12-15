@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-shadow.lsrk	6	1	>=	>	SURVIVED	10	if end>=2 and motion_equal_ascii(a: token.tail(end-2), b: b"px"): end-=2
-shadow.lsrk	6	1	end>=2 and motion_equal_ascii(a: token.tail(end-2), b: b"px")	true	refused	8	if end>=2 and motion_equal_ascii(a: token.tail(end-2), b: b"px"): end-=2
-shadow.lsrk	10	1	<	<=	refused	0	for i in 0..<end:
-shadow.lsrk	12	1	or	and	refused	5	if c==69 or c==101: break
-shadow.lsrk	12	1	c==69 or c==101	false	refused	7	if c==69 or c==101: break
-shadow.lsrk	13	1	and	or	refused	7	if c>=49 and c<=57: return 0
-shadow.lsrk	28	1	true	false	refused	6	while true:
-shadow.lsrk	29	1	i==s.len or (depth==0 and color_space_byte(as_u32(s[i])))	true	refused	9	if i==s.len or (depth==0 and color_space_byte(as_u32(s[i]))):
-shadow.lsrk	29	1	==	!=	refused	8	if i==s.len or (depth==0 and color_space_byte(as_u32(s[i]))):
-shadow.lsrk	29	1	and	or	refused	6	if i==s.len or (depth==0 and color_space_byte(as_u32(s[i]))):
-shadow.lsrk	32	1	motion_equal_ascii(a: token, b: b"inset")	true	refused	8	if motion_equal_ascii(a: token, b: b"inset"):
-shadow.lsrk	33	1	inset	false	refused	7	if inset: return false
-shadow.lsrk	33	1	inset	true	refused	6	if inset: return false
-shadow.lsrk	38	1	kind!=0	true	refused	5	if kind!=0:
-shadow.lsrk	39	1	==	!=	refused	8	if closed or lengths==4 or (lengths==2 and kind==2): return false
-shadow.lsrk	39	1	false	true	refused	6	if closed or lengths==4 or (lengths==2 and kind==2): return false
-shadow.lsrk	39	1	==	!=	refused	7	if closed or lengths==4 or (lengths==2 and kind==2): return false
-shadow.lsrk	44	1	>	>=	refused	6	closed=lengths>0
-shadow.lsrk	45	1	not web_paint_literal_color(token)	true	refused	5	if not web_paint_literal_color(token):
-shadow.lsrk	47	1	i==s.len	false	refused	7	if i==s.len: break
-shadow.lsrk	49	1	s[i]==40	true	refused	8	else if s[i]==40: depth+=1
-shadow.lsrk	49	1	==	!=	refused	7	else if s[i]==40: depth+=1
+shadow.lsrk	6	1	>=	>	SURVIVED	7	if end>=2 and motion_equal_ascii(a: token.tail(end-2), b: b"px"): end-=2
+shadow.lsrk	6	1	end>=2 and motion_equal_ascii(a: token.tail(end-2), b: b"px")	true	refused	7	if end>=2 and motion_equal_ascii(a: token.tail(end-2), b: b"px"): end-=2
+shadow.lsrk	10	1	<	<=	refused	1	for i in 0..<end:
+shadow.lsrk	12	1	or	and	refused	8	if c==69 or c==101: break
+shadow.lsrk	12	1	c==69 or c==101	false	refused	9	if c==69 or c==101: break
+shadow.lsrk	13	1	and	or	refused	9	if c>=49 and c<=57: return 0
+shadow.lsrk	28	1	true	false	refused	8	while true:
+shadow.lsrk	29	1	i==s.len or (depth==0 and color_space_byte(as_u32(s[i])))	true	refused	7	if i==s.len or (depth==0 and color_space_byte(as_u32(s[i]))):
+shadow.lsrk	29	1	==	!=	refused	11	if i==s.len or (depth==0 and color_space_byte(as_u32(s[i]))):
+shadow.lsrk	29	1	and	or	refused	9	if i==s.len or (depth==0 and color_space_byte(as_u32(s[i]))):
+shadow.lsrk	32	1	motion_equal_ascii(a: token, b: b"inset")	true	refused	7	if motion_equal_ascii(a: token, b: b"inset"):
+shadow.lsrk	33	1	inset	false	refused	8	if inset: return false
+shadow.lsrk	33	1	inset	true	refused	9	if inset: return false
+shadow.lsrk	38	1	kind!=0	true	refused	9	if kind!=0:
+shadow.lsrk	39	1	==	!=	refused	10	if closed or lengths==4 or (lengths==2 and kind==2): return false
+shadow.lsrk	39	1	false	true	refused	12	if closed or lengths==4 or (lengths==2 and kind==2): return false
+shadow.lsrk	39	1	==	!=	refused	10	if closed or lengths==4 or (lengths==2 and kind==2): return false
+shadow.lsrk	44	1	>	>=	refused	7	closed=lengths>0
+shadow.lsrk	45	1	not web_paint_literal_color(token)	true	refused	6	if not web_paint_literal_color(token):
+shadow.lsrk	47	1	i==s.len	false	refused	8	if i==s.len: break
+shadow.lsrk	49	1	s[i]==40	true	refused	7	else if s[i]==40: depth+=1
+shadow.lsrk	49	1	==	!=	refused	8	else if s[i]==40: depth+=1
 shadow.lsrk	50	1	==	!=	refused	8	else if s[i]==41 and depth>0: depth-=1
-shadow.lsrk	50	1	s[i]==41 and depth>0	true	refused	7	else if s[i]==41 and depth>0: depth-=1
-shadow.lsrk	50	1	and	or	refused	6	else if s[i]==41 and depth>0: depth-=1
-shadow.lsrk	50	1	s[i]==41 and depth>0	false	refused	6	else if s[i]==41 and depth>0: depth-=1
-shadow.lsrk	52	1	and	or	refused	7	return painted and lengths>=2
-shadow.lsrk	52	1	>=	>	refused	7	return painted and lengths>=2
-shadow.lsrk	60	1	motion_equal_ascii(a: value.tail(all.start).take(all.count), b: b"none")	false	refused	6	if motion_equal_ascii(a: value.tail(all.start).take(all.count), b: b"none"): return 0
-shadow.lsrk	67	1	i==value.len or (depth==0 and value[i]==44)	true	refused	6	if i==value.len or (depth==0 and value[i]==44):
-shadow.lsrk	68	1	>=	>	refused	7	if count>=8: return -3
-shadow.lsrk	73	1	color.count>0	true	refused	7	if color.count>0:
+shadow.lsrk	50	1	s[i]==41 and depth>0	true	refused	8	else if s[i]==41 and depth>0: depth-=1
+shadow.lsrk	50	1	and	or	refused	9	else if s[i]==41 and depth>0: depth-=1
+shadow.lsrk	50	1	s[i]==41 and depth>0	false	refused	8	else if s[i]==41 and depth>0: depth-=1
+shadow.lsrk	52	1	and	or	refused	9	return painted and lengths>=2
+shadow.lsrk	52	1	>=	>	refused	8	return painted and lengths>=2
+shadow.lsrk	60	1	motion_equal_ascii(a: value.tail(all.start).take(all.count), b: b"none")	false	refused	9	if motion_equal_ascii(a: value.tail(all.start).take(all.count), b: b"none"): return 0
+shadow.lsrk	67	1	i==value.len or (depth==0 and value[i]==44)	true	refused	7	if i==value.len or (depth==0 and value[i]==44):
+shadow.lsrk	68	1	>=	>	refused	10	if count>=8: return -3
+shadow.lsrk	73	1	color.count>0	true	refused	10	if color.count>0:
 shadow.lsrk	74	1	spans.len-used<2	true	refused	7	if spans.len-used<2: return -1
-shadow.lsrk	79	1	==	!=	refused	7	if i==value.len: break
-shadow.lsrk	79	1	i==value.len	true	refused	6	if i==value.len: break
+shadow.lsrk	79	1	==	!=	refused	8	if i==value.len: break
+shadow.lsrk	79	1	i==value.len	true	refused	9	if i==value.len: break
 shadow.lsrk	82	1	value[i]==41 and depth>0	false	refused	8	else if value[i]==41 and depth>0: depth-=1
-shadow.lsrk	82	1	>	>=	refused	7	else if value[i]==41 and depth>0: depth-=1
-shadow.lsrk	82	1	value[i]==41 and depth>0	true	refused	6	else if value[i]==41 and depth>0: depth-=1
-shadow.lsrk	82	1	and	or	refused	6	else if value[i]==41 and depth>0: depth-=1
-shadow.lsrk	82	1	==	!=	refused	9	else if value[i]==41 and depth>0: depth-=1
+shadow.lsrk	82	1	>	>=	refused	8	else if value[i]==41 and depth>0: depth-=1
+shadow.lsrk	82	1	value[i]==41 and depth>0	true	refused	9	else if value[i]==41 and depth>0: depth-=1
+shadow.lsrk	82	1	and	or	refused	9	else if value[i]==41 and depth>0: depth-=1
+shadow.lsrk	82	1	==	!=	refused	8	else if value[i]==41 and depth>0: depth-=1

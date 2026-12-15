@@ -1,4 +1,133 @@
-# Response to the independent scenario audit
+# Second audit response
+
+The review of 513a16a27 on Linux x86-64 confirmed the earlier five
+repairs. This response covers the new findings. The implementation and
+test changes use compiler Update 5 on macOS arm64. The independent
+third check belongs to the coordinator.
+
+## F1. Public FeedbackCoverage Debug
+
+I added the reviewer's event and AudioCue at tick zero to
+[the public API probe](oracle/feedback_probe.rs). Before changing the
+implementation, equality failed with the following output.
+
+```text
+stock   FeedbackCoverage { events: [(1, Tick(0), "jump")], responses: {1: [(Tick(0), AudioCue)]} }
+overlay FeedbackCoverage { events: [(1, Tick(0), "jump")], causes: [1], rows: [0, 0, 9223372036854775808, 0, 0, 0], used: 2 }
+```
+
+I removed the derived Debug from the private overlay. K supplies the
+original type and field names and walks response keys in order. The
+adapter passes those keys and each bucket's original response sequence
+to Rust's formatter. This preserves caller-defined Debug implementations,
+escaping, indentation, duplicate responses and the absence of unanswered
+keys from the response map. An empty log and an event with no responses
+do not acquire synthetic response keys.
+
+The default check builds the probe against both crates and compares
+complete stdout. It includes compact and pretty Debug, a cloned report,
+a key with repeated responses, a response without an event, out-of-order
+keys, control characters and Unicode. It requires runtime calls to K
+and rejects a separate skipped call for each observed binding. The
+private K tests also mutate the field labels and the ordered indices.
+
+## F2. Feedback recording and report cost
+
+The old implementation compared every key for each insertion and scanned
+the entire response log for every event. [The K implementation](feedback.lsrk)
+now maintains an AVL tree with stable response bucket numbers. K requests
+the next opaque Ord comparison, attaches the new leaf, updates heights and
+rotates nodes. Each event lookup visits one search path and reads only
+the corresponding bucket. The host lends the backing vectors and typed
+values. No Rust sort or auxiliary Rust map maintains the response index.
+
+[The scale check](oracle/scale.py) compiles the same feedback module
+used for integration with the stock optimization level. It inserts one
+event and one response per distinct key, in increasing order, then
+calls report(0). Every cause, event, tick and channel is checked. The
+test counts Ord comparisons and fails above a logarithmic bound per
+item. It does not assert wall time on a shared machine.
+
+| Distinct keys | Correct rows per arm | Rust comparisons | K comparisons |
+|---:|---:|---:|---:|
+| 16,000 | 16,000 | 827,380 | 415,248 |
+| 64,000 | 64,000 | 3,880,834 | 1,916,946 |
+
+At 64,000 distinct keys the optimized run took 29.37 ms recording and
+8.85 ms reporting in the K path. Stock Rust took 12.70 and 7.86 ms.
+These are individual shared-host samples. The integrated probe compared
+the public output byte for byte and rejected all 13 binding bypasses.
+
+The K tests exercise all four rotation shapes, root and non-root changes,
+parent links, stored heights, rejected insertions and sorted traversal.
+As in Rust, many events sharing a large bucket may scan that group many
+times. The policy check also scans its separate frame of policy rows.
+
+## F3. Wrapped rollback offset (M2)
+
+[The regression](oracle/regressions.lsrk) starts at u64::MAX with tag 9,
+duration 2 and offset 1. The returned row must be [12, 0, 0], the next
+tick 1 and the input cursor 1. A second call checks three adjacent
+offsets around wrap. The clean audit group passed 5/5. Substituting
+checked addition produced `FAIL test_sc_audit_rollback_wrap` and
+`integer overflow: 18446744073709551616 outside Scalar(U64)`, 4/5.
+The [manual mutation list](oracle/mutations.tsv) now contains this exact
+fault. The public probe also advances the Rust scenario by u64::MAX and
+requires the integrated rollback drive to match stock's enqueue tick [0].
+
+## G1. Public Data implementations
+
+I lowered [drive.rs](coverage.csv) to partial at rung 2. K owns
+Drive::encode, the two decode sites inside scenario, plan expansion,
+history and command progress. Generic callers of data::encode and
+data::decode still use the original Rust Data implementations of Drive,
+DriveInput, DrivePin and DriveHash. Those include nested readers, skip,
+schema information and evolution through the core Cursor. A whole-drive
+reader checking for trailing bytes cannot replace a field reader within
+a larger record. The one-million-input differential establishes the
+scenario wire results. It gives no credit for those public Rust traits.
+
+## G2. Lean and compiler pin
+
+The previous check skipped the residual comparison on a different
+compiler. [The new gate](oracle/check.py) requires the compiler to match
+[the reviewed baseline](lean-baseline.json) and checks both target counts
+on the source-only, default and benchmark paths. Update 5 measured 1,396
+approved and 649 residual checks on each target including the new AVL
+and traversal code. The runtime wrap regression applies independently.
+
+I tested the source-only build twice on a separate archive. With M2
+the gate refused 650 residuals against 649 on native64. Restoring the
+source and substituting a different baseline pin failed with
+`review the Lean baseline for this compiler`. The [study](research.md)
+breaks down the increase from 548 to 649 by function and records both
+negative results.
+
+## R13. Shared snapshots
+
+I replaced 004 with 006 and checked the five published sources, including
+text and number. [The snapshot check](oracle/base.py) prints every
+matching version for every vendored base source and requires the newest.
+In a scratch checkout it rejected 004 text in the 006 directory, then an
+edited file that matched no snapshot. The restored text matched 005 and
+006. The other vendored game sources were refreshed from the merge.
+
+## Verification on Update 5
+
+The [clean run](evidence.json) passed 109 tests on each of four paths
+and rejected all 178 manual mutations. The stock and overlaid scenario
+suites each passed 68 checks. The dependent playtest suite passed 19.
+The first automated sweep found missing refusal cases for an invalid
+parent and a mask of 16. I added both and reran the two affected joins.
+The [final results](mutation-evidence.json) cover all 17 implementation
+files. Of 627 changes, 611 were refused and [16 were equivalent](mutation-survivors.tsv).
+No change timed out. The combined unmodified suite passed all 122 cases
+on all four paths. [The report](REPORT.md) lists remaining ownership
+and the distinction between replayed tests and complete source files.
+
+---
+
+# First audit response (historical, compiler Update 3)
 
 The audit refuted the previous submission (57ddbe47c, Linux x86-64).
 I marked drive, run/observe, sweep and why partial while repairing the
@@ -110,14 +239,3 @@ passed. All 173 substitutions failed a named test. Across 17 files, kmutate refu
 [The remaining 15 changes](mutation-survivors.tsv) are equivalent.
 After adding tests I repeated the changed drive join and checked the
 combined [sweep evidence](mutation-evidence.json) with a 118-test control.
-
-## Scope and remaining costs
-
-The original public Data traits are still available to external Rust
-callers. The overlay replaces Drive::encode and both scenario decode
-sites. It leaves the core event and caller-defined argument schemas in
-their defining crates. Rust owns physical loans and engine effects. The
-feedback lookup and report scans can still take quadratic time in the
-number of distinct causes or rows. This is a performance limitation
-compared with the reference BTreeMap. The four partial source rows and
-the untouched facade remain listed in [coverage.csv](coverage.csv).

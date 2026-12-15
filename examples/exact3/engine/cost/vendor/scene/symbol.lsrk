@@ -31,6 +31,8 @@ fn test_scene_tint_and_palette() -> bool:
 	var row: FixedArray[u32, 18]=fixed_new()
 	var colours: FixedArray[u32, 12]=fixed_new()
 	var tint: FixedArray[u32, 2]=fixed_new()
+	var short: FixedArray[u32, 1]=fixed_new()
+	if scene_for_image(node: 3, fit: 0, extend: 0, tint: short.as_slice(), symbol_ink: 0, rendering: 0, palette: colours.as_slice(), edit row: row.as_mut_slice())!=2: return false
 	tint[0]=42
 	tint[1]=17
 	for j in 0..<12:

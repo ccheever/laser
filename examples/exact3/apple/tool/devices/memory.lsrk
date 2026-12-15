@@ -1,0 +1,49 @@
+@export_abi
+pub fn at_read_remembered(raw: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets fuel
+	if base_validate(raw)!=as_u64(raw.len): return 0
+	let span=at_devices_trim(raw)
+	return at_devices_put(edit d:, p: 0, s: raw.take(span.hi).tail(span.lo))
+
+@export_abi
+pub fn at_write_remembered(udid: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets fuel
+	if udid.len>=d.len or base_validate(udid)!=as_u64(udid.len): return at_devices_bad
+	let n=at_devices_put(edit d:, p: 0, s: udid)
+	d[n]=10
+	return n+1
+
+@export_abi
+pub fn at_remembered_path(kind, pid: u32, edit d: Slice[u8]) -> u32:
+	facets fuel
+	var n=at_devices_put(edit d:, p: 0, s: b".exact")
+	if kind==0: return n
+	if kind==1:
+		n=at_devices_put(edit d:, p: n, s: b"/.simulator.tmp.")
+		return at_devices_decimal(edit d:, p: n, x: as_u64(pid))
+	return at_devices_put(edit d:, p: n, s: b"/simulator")
+
+// The destination becomes visible only at the rename completion.
+// Argument handles 0, 1 and 2 designate directory, private file, destination.
+@export_abi
+pub fn at_remembered_step(edit job: Slice[u64], done: Slice[u64]) -> u32:
+	if job.len<17: return 1
+	if job[8]!=0: return 2
+	if not at_devices_ack(edit job:, done:): return 3
+	let phase=job[2]
+	if phase!=0 and done[5]!=0:
+		job[4]=done[5]
+		job[8]=1
+		return 0
+	if phase==3:
+		job[8]=1
+		return 0
+	if job[5]!=0:
+		job[8]=1
+		return 4
+	var op: u64=10
+	if phase==1: op=8
+	if phase==2: op=11
+	let status=at_devices_request(edit job:, phase: phase+1, op:, count: 0)
+	job[13]=phase
+	return status

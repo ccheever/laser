@@ -54,7 +54,7 @@ pub fn cl_styles_decor_keys(index: Slice[u64], data: Slice[u8], edit dst: Slice[
     if n==CL_NONE: return CL_NONE
   return n
 
-fn cl_decor_gather(keys: Slice[u8], plan: Slice[u32], index: Slice[u64], data: Slice[u8], edit selected: Slice[u8]) -> u64:
+fn cl_decor_gather(measure: bool, keys: Slice[u8], plan: Slice[u32], index: Slice[u64], data: Slice[u8], edit selected: Slice[u8]) -> u64:
   facets no_gc, fuel
   if not cl_atom_bounds(index:, capacity: data.len) or plan.len%2!=0: return CL_TAGS_BAD
   var n: u32=0
@@ -66,15 +66,31 @@ fn cl_decor_gather(keys: Slice[u8], plan: Slice[u32], index: Slice[u64], data: S
     let locator=index[2+ordinal]
     let packed=data.tail(as_u32(locator)).take(as_u32(locator>>32))
     if not cl_decor_valid(packed:): return CL_TAGS_BAD
+    if measure:
+      let tail=packed.len-4-packed.read_u32_le(0)
+      let next=as_u64(n)+as_u64(end-offset)+as_u64(tail)
+      if next>=as_u64(CL_NONE): return CL_TAGS_BAD
+      n=as_u32(next)
+      continue
     n=cl_put(edit dst: selected, pos: n, part: keys.tail(offset).take(end-offset))
     n=cl_put(edit dst: selected, pos: n, part: packed.tail(4+packed.read_u32_le(0)))
     if n==CL_NONE: return as_u64(CL_NONE)
   return as_u64(n)
 
-@export_abi
-pub fn cl_styles_decor_select(keys, aliases: Slice[u8], scopes, source: u32, index: Slice[u64], data: Slice[u8], edit plan: Slice[u32], edit selected: Slice[u8]) -> u64:
+fn cl_decor_visible(measure: bool, keys, aliases: Slice[u8], scopes, source: u32, index: Slice[u64], data: Slice[u8], edit plan: Slice[u32], edit selected: Slice[u8]) -> u64:
   facets no_gc, fuel
   let used=cl_styles_decor_table(names: keys, aliases:, scoped: scopes!=0, source:, edit plan:)
   if used==CL_NONE: return CL_TAGS_BAD
-  if scopes==0: return cl_decor_gather(keys:, plan: plan.take(used), index:, data:, edit selected:)
-  return cl_decor_gather(keys: aliases, plan: plan.take(used), index:, data:, edit selected:)
+  if scopes==0: return cl_decor_gather(measure:, keys:, plan: plan.take(used), index:, data:, edit selected:)
+  return cl_decor_gather(measure:, keys: aliases, plan: plan.take(used), index:, data:, edit selected:)
+
+@export_abi
+pub fn cl_styles_decor_size(keys, aliases: Slice[u8], scopes, source: u32, index: Slice[u64], data: Slice[u8], edit plan: Slice[u32]) -> u64:
+  facets no_gc, fuel
+  var scratch: FixedArray[u8,1]=fixed_new()
+  return cl_decor_visible(measure: true, keys:, aliases:, scopes:, source:, index:, data:, edit plan:, edit selected: scratch.as_mut_slice())
+
+@export_abi
+pub fn cl_styles_decor_select(keys, aliases: Slice[u8], scopes, source: u32, index: Slice[u64], data: Slice[u8], edit plan: Slice[u32], edit selected: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  return cl_decor_visible(measure: false, keys:, aliases:, scopes:, source:, index:, data:, edit plan:, edit selected:)

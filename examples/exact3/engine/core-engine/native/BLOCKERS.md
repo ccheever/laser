@@ -147,7 +147,7 @@ failures:
     oracle::seeded_observation
     oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns
 
-test result: FAILED. 10 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.90s
+test result: FAILED. 10 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.47s
 ```
 
 ## Combined source

@@ -3,6 +3,9 @@ set -euo pipefail
 cd "$(dirname "$0")"
 export S="${CARGO_TARGET_DIR:?}/game-audio"
 export TMPDIR="$S" K_BINDINGS="$S/abi/audio.rs" PYTHONDONTWRITEBYTECODE=1
+export CARGO_PROFILE_RELEASE_LTO=false
+mkdir -p "$S"
+python3 oracle/base.py | tee "$S/base.log"
 source oracle/toolchain.sh
 source oracle/prepare.sh
 cat "$S/expand.lsrk" "$S/definitions.lsrk" $(cat modules) oracle/replay.lsrk oracle/fixtures.lsrk oracle/digest.lsrk >"$S/audio.lsrk"
@@ -57,6 +60,7 @@ node oracle/wasm.mjs | tee "$S/wasm.log"
 bash oracle/adapter/run.sh
 bash oracle/harvest.sh
 bash oracle/profile.sh
+bash oracle/round3.sh
 bash oracle/bypass.sh
 bash oracle/generated.sh
 python3 oracle/check.py

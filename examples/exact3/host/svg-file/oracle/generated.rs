@@ -26,6 +26,24 @@ fn compare(text: &str, raw: &[u8], attrs: &[(String,String)], entity: &str, line
 }
 
 fn main() {
+    for entity in ["&#1114111;", "&#1114112;", "&#4294967361;", "&#x100000041;"] {
+        let text = format!("<svg>{entity}</svg>");
+        compare(&text, text.as_bytes(), &[], entity, 1);
+    }
+    for count in [63, 64, 65] {
+        let classes: Vec<_> = (0..count).map(|i| format!("c{i}")).collect();
+        let text = format!("<svg><style>.{}{{fill:red}}</style><rect class='{}'/></svg>",
+                           classes.join("."), classes.join(" "));
+        compare(&text, text.as_bytes(), &[], "", 1);
+    }
+    for text in [
+        "<svg><style>rect.a_b.c-d{fill:red}</style><rect class='a_b c-d'/></svg>",
+        "<svg><style>#i_j{fill:red}</style><rect id='i_j'/></svg>",
+        "<svg viewBox='0 0 10 20' viewBox='0 0 30 40'/>",
+    ] {
+        compare(text, text.as_bytes(), &[("viewBox".into(),"0 0 10 20".into()),
+                                         ("viewBox".into(),"0 0 30 40".into())], "", 1);
+    }
     for x in [0.0, -0.0, f32::NAN, f32::INFINITY, f32::from_bits(1)] {
         let view_box = Some([0.0, 0.0, x, 0.0]);
         let a = Natural {width: Some(x), height: None, view_box};

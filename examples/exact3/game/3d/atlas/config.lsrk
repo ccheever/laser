@@ -1,0 +1,92 @@
+from "types.lsrk" import G3LocalShadows, G3Request, G3LocalShadowFault, G3LocalShadowWork
+
+const G3_MAX_SPOT_OUTER: u32=0x3fb2b8c2
+
+@export_abi
+pub fn g3_local_shadow_list(i: u32) -> u64:
+	if i==0: return gd_fnv1a(b"exact-game-3d::exact_game_3d::local_shadows")
+	if i==1: return gd_fnv1a(b"LampShadow")
+	return 0
+
+@export_abi
+pub fn g3_atlas_name(i: u32, edit dst: Slice[u8]) -> u32:
+	if i==0: return g3_values_name(name: b"exact-game-3d::exact_game_3d::local_shadows", edit dst:)
+	if i==1: return g3_values_name(name: b"LampShadow", edit dst:)
+	if i==2: return g3_values_name(name: b"local.atlas", edit dst:)
+	return 0
+
+@export_abi
+pub fn g3_atlas_config() -> G3LocalShadows:
+	return G3LocalShadows(atlas_size: 1024, tile_size: 256, max_tiles: 16, bias: 0x3ac49ba6, normal_bias: 0x3cf5c28f)
+
+@export_abi
+pub fn g3_atlas_set(c: G3LocalShadows, field, word: u32) -> G3LocalShadows:
+	var x=c
+	if field==0: x.atlas_size=word
+	if field==1: x.tile_size=word
+	if field==2: x.max_tiles=word
+	if field==3: x.bias=word
+	if field==4: x.normal_bias=word
+	return x
+
+fn g3_atlas_power(n, limit: u32) -> bool:
+	return n>=8 and n<=limit and (n&(n-1))==0
+
+@export_abi
+pub fn g3_atlas_validate(c: G3LocalShadows, lamps: bool) -> u32:
+	if not lamps: return 5
+	if not g3_atlas_power(n: c.tile_size, limit: 2048): return 1
+	if not g3_atlas_power(n: c.atlas_size, limit: 8192) or c.atlas_size<c.tile_size: return 2
+	let grid=c.atlas_size/c.tile_size
+	if c.max_tiles<1 or c.max_tiles>64 or c.max_tiles>grid*grid: return 3
+	if not g3_values_finite(c.bias) or f32_from_bits(c.bias)<0.0: return 4
+	if not g3_values_finite(c.normal_bias) or f32_from_bits(c.normal_bias)<0.0: return 4
+	return 0
+
+// One request for each depth target. The last is the local atlas.
+// generation is the common buffer binding, count its capacity in bytes.
+@export_abi
+pub fn g3_atlas_register(c: G3LocalShadows, count, sun, index: u32) -> G3Request:
+	var q=G3Request(serial: 0, generation: 16, op: 0, target: index, offset: as_u64(sun), first: 0, count: 0)
+	if count>3 or index>count or g3_atlas_validate(c:, lamps: true)!=0: return q
+	q.op=19
+	q.count=c.max_tiles*96
+	if index==count:
+		q.offset=as_u64(c.atlas_size)
+		q.first=1
+	if count==0: q.serial=1
+	return q
+
+@export_abi
+pub fn g3_atlas_text(src, shader: Slice[u8], cascades, seed: u32, edit dst: Slice[u8], edit work: Slice[u8]) -> u32:
+	facets fuel
+	if cascades>3 or seed>2: return GD_NONE
+	var n=gd_copy(edit dst:, at: 0, src:)
+	if cascades==0:
+		n=gd_copy(edit dst:, at: n, src: b"@group(1) @binding(1) var lit_compare: sampler_comparison;\n")
+	n=gd_copy(edit dst:, at: n, src: b"@group(2) @binding(")
+	var digits: FixedArray[u8,12]=fixed_new()
+	let size=gd_decimal(edit dst: digits.as_mut_slice(), n: as_u64(cascades))
+	n=gd_copy(edit dst:, at: n, src: digits.as_slice().take(size))
+	n=gd_copy(edit dst:, at: n, src: b") var lit_local_atlas: texture_depth_2d;\n")
+	n=gd_copy(edit dst:, at: n, src: shader)
+	if n==GD_NONE: return GD_NONE
+	n=gd_replace(edit dst: work, src: dst.take(n), pat: b"weight, base, metallic, alpha);", to: b"weight * lit_local_shadow(l, in.world, n, in.material), base, metallic, alpha);")
+	if n==GD_NONE: return GD_NONE
+	if seed==1: return gd_replace(edit dst:, src: work.take(n), pat: b"lit_local_shadow(l, in.world, n, in.material)", to: b"1.0")
+	if seed==2: return gd_replace(edit dst:, src: work.take(n), pat: b"clamp(uv, vec2f(1.5 * t), vec2f(1.0 - 1.5 * t))", to: b"uv")
+	return gd_copy(edit dst:, at: 0, src: work.take(n))
+
+@export_abi
+pub fn g3_atlas_limit() -> u32:
+	return G3_MAX_SPOT_OUTER
+
+@export_abi
+pub fn g3_atlas_seed(enabled: bool, tag: u32) -> G3LocalShadowFault:
+	if not enabled or tag>1: return G3LocalShadowFault(tag: 0)
+	return G3LocalShadowFault(tag: tag+1)
+
+@export_abi
+pub fn g3_atlas_work(enabled: bool, current: G3LocalShadowWork) -> G3LocalShadowWork:
+	if enabled: return current
+	return G3LocalShadowWork(tiles_allocated: 0, dropped_shadowed_lights: 0)

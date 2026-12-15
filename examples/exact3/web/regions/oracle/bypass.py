@@ -75,7 +75,8 @@ pub static HIT:std::sync::atomic::AtomicBool=std::sync::atomic::AtomicBool::new(
         used=set()
         for file in [*root.glob("*.rs"),*(root/"regions").glob("*.rs")]:
             used.update(re.findall(r"regions_k::(web_\w+)\(",file.read_text()))
-        assert used and used.issubset(names)
+        api.check_bindings(used)
+        assert used.issubset(names)
         probe=(Path("oracle/harvest.rs").read_text().replace("#[test]","")+"""
 #[test]
 fn region_bypass_probe(){
@@ -132,7 +133,7 @@ fn region_bypass_probe(){
                 return "unchanged"
             assert compare(0)=="unchanged"
             cmd=[binary,"regions::","--skip","region_bypass_probe","--skip","web_regions_extra","--skip","web_regions_value_stream",
-                 "--test-threads=2","--nocapture"]
+                 "--test-threads=1","--nocapture"]
             def scoped(seed):
                 return subprocess.run(cmd,cwd=api.tree/"web",env=dict(os.environ,REGION_SKIP=str(seed)),
                                       text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)

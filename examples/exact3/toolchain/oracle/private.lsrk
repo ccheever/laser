@@ -94,6 +94,13 @@ fn xtc_capacity(cancel: bool) -> bool:
 @export_abi
 pub fn xtc_private() -> bool:
 	facets no_gc, fuel
+	// The longest API spelling must round-trip through the private writer.
+	var part: FixedArray[u8,14]=fixed_new()
+	part[13]=243
+	if xtc_component_wire(component: 11,edit dst: part.as_mut_slice().take_mut(13))!=13: return false
+	if part[13]!=243 or not part.as_slice().eq_at(0,b"debug-symbols"): return false
+	if xtc_component_id(part.as_slice().take(13))!=11 or xtc_component_id(part.as_slice())!=12: return false
+	if xtc_component_wire(component: 12,edit dst: part.as_mut_slice())!=0: return false
 	var badname: FixedArray[u64, 32]=fixed_new()
 	if xtc_stat_entry(edit job: badname.as_mut_slice(), name: b"bad-\xff", flags: 0x8000)!=0: return false
 	if badname[15]!=74 or badname[10]!=1 or badname[12]!=0: return false

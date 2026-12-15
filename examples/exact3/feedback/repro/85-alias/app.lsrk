@@ -1,0 +1,4 @@
+from "literal.lsrk" import press_targets
+from "draft.lsrk" import press_targets as draft_press_targets
+pub fn run() -> u32:
+	return press_targets()+draft_press_targets()

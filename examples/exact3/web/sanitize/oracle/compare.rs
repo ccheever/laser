@@ -139,11 +139,31 @@ fn invalid(i: u32, rng: &mut Samples) {
     }
 }
 
+include!(env!("WIDE_RS"));
+
+// Every K call fails while the poisoned bindings are set, so each adapter
+// entry must panic: an entry that still answers did not ask K.
+fn quietly<T>(f: impl FnOnce() -> T) -> std::thread::Result<T> {
+    use web_sanitize_k::POISON;
+    use std::sync::atomic::Ordering::Relaxed;
+    let hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(|_| {}));
+    POISON.store(true, Relaxed);
+    let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(f));
+    POISON.store(false, Relaxed);
+    std::panic::set_hook(hook);
+    outcome
+}
+
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("wide") {
+        return wide();
+    }
     use rust::UrlSink::*;
     let mut rng = Samples(0x1191_1210_1184);
     let total = std::env::args().nth(1).unwrap().parse::<u32>().unwrap();
     let mut bad = 0;
+    let mut poisoned = 0;
     for i in 0..total {
         let text = rng.text();
         let s = text.as_str();
@@ -197,6 +217,20 @@ fn main() {
                     "{} #{i}: {s:?} {id} {name:?} {tag:?}",stringify!($f))
             }
         }
+        // The parts the adapter lends at 2^28 bytes, at the smallest sizes K takes.
+        let part = [32, 33, 38, 47, 64][i as usize % 5];
+        macro_rules! parted {
+            ($f:ident, $g:ident($($x:expr),*)) => {
+                assert_eq!(adapter::$f($($x),*, part).map_err(|e| e as u32),
+                    rust::$g($($x),*).map_err(|e| e as u32),
+                    "{} #{i} part {part}: {s:?} {name:?}", stringify!($f))
+            }
+        }
+        assert_eq!(adapter::escape_inline_script_in(s, part), rust::escape_inline_script(s),
+                   "script #{i} part {part}: {s:?}");
+        assert_eq!(adapter::escape_inline_style_in(s, part), rust::escape_inline_style(s),
+                   "style #{i} part {part}: {s:?}");
+        parted!(admit_dynamic_svg_attr_in, admit_dynamic_svg_attr(name, s));
         same!(escape_inline_script(s));
         same!(escape_inline_style(s));
         same!(href_runtime_js(custom));
@@ -216,6 +250,11 @@ fn main() {
             wrap_fragment_href(&hook),
             "{hook:?}"
         );
+        assert_eq!(
+            adapter::wrap_fragment_href_in(&hook, part),
+            wrap_fragment_href(&hook),
+            "part {part}: {hook:?}"
+        );
         dynamic!(admit_dynamic_svg_tag(
             tag,
             if i % 2 == 0 { 0 } else { id as usize }
@@ -228,6 +267,34 @@ fn main() {
         if i % 64 == 0 {
             invalid(i, &mut rng);
             bad += 1;
+        }
+        if i % 16 == 0 {
+            let depth = if i % 2 == 0 { 0 } else { id as usize };
+            macro_rules! poisoned {
+                ($f:expr) => {
+                    assert_eq!(quietly(|| $f).is_err(), true,
+                        "{} answered while every K call failed: #{i} {s:?}", stringify!($f))
+                }
+            }
+            poisoned!(adapter::escape_inline_script(s));
+            poisoned!(adapter::escape_inline_style(s));
+            poisoned!(adapter::image_runtime_js());
+            poisoned!(adapter::media_runtime_js());
+            poisoned!(adapter::href_runtime_js(custom));
+            poisoned!(adapter::route_href_runtime_js(custom));
+            poisoned!(adapter::fragment_href_runtime_js(custom));
+            poisoned!(adapter::wrap_fragment_href(&hook));
+            poisoned!(adapter::admit_dynamic_svg_tag(tag, depth));
+            poisoned!(adapter::namespace_svg_def_id(id, s));
+            poisoned!(adapter::svg_local_ref(id, s));
+            poisoned!(adapter::admit_dynamic_svg_attr(name, s));
+            poisoned!(adapter::admit_dynamic_css_value(s));
+            poisoned!(adapter::admit_mathml_tag_and_attr(tag, attr));
+            poisoned!(adapter::admit_url_scheme(s, sink, custom));
+            poisoned!(adapter::allowed_schemes(sink, custom));
+            poisoned!(adapter::allowed_schemes_pattern(sink, custom));
+            poisoned!(adapter::runtime_safe_href_js(custom));
+            poisoned += 18;
         }
     }
     assert_eq!(adapter::DYNAMIC_SVG_CORE_TAGS, rust::DYNAMIC_SVG_CORE_TAGS);
@@ -242,5 +309,5 @@ fn main() {
     );
     assert_eq!(adapter::image_runtime_js(), rust::image_runtime_js());
     assert_eq!(adapter::media_runtime_js(), rust::media_runtime_js());
-    println!("{total} {bad} {}", check_unicode());
+    println!("{total} {bad} {} {poisoned}", check_unicode());
 }

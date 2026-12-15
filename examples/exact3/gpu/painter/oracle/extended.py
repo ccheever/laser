@@ -11,6 +11,10 @@ def check(s,r,target,run,test,e,laser,math_deps):
         totals[name]=e['runs'][-1]['passed']
     e['boundaries']=totals
     for index,(name,before,after) in enumerate([
+                              ('cache','if resident: return 0','if false: return 0'),
+                              ('cache','let charge=gp_staging(w: g.w,h: g.h','let charge=gp_staging(w: g.w,h: g.w'),
+                              ('inbox','q.count=index+1','q.count=index'),
+                              ('inbox','row=next','row=rows[0]'),
                               ('driver','used=used+data.len','used=data.len'),
                               ('driver','phase=action+1','phase=action'),
                               ('driver','slot*dim*dim/2','slot*dim*dim/4'),

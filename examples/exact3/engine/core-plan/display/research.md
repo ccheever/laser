@@ -67,9 +67,9 @@ The manifest supplies layout and radix in the new graph. The lead
 supplies base text and the common schema once.
 
 [Observed] The release library has 719 Lean-approved and 666 residual
-sites. The replay and wasm32 build each have 872 approved and 720 residual
-sites. Residual checks stay enabled. The Rust differential covers 671
-distinct answers from the public harness and 206 scope traces. An observer
+sites. The replay and wasm32 build each have 877 approved and 720 residual
+sites. Residual checks stay enabled. The Rust differential covers 682
+distinct harvested answers and 206 scope traces. An observer
 renames the reference scope entry in a disposable copy and records its
 inputs and answer without changing its body or any test. The independent
 adapter run replaces all three modules. Integration tests exercise cache
@@ -89,14 +89,14 @@ operation. There are no assigned Rust test files.
 
 [Observed] A git archive of display and the shared schema built from
 an empty cache, with no Rust tree or lane variables. The three Laser
-arms and Node ran 122 test functions over 877 Rust answers and 479 private
+arms and Node ran 127 test functions over 888 Rust answers and 479 private
 cases. Three explicit faults changed a carried ID, the TextInput branch
 and a diagnostic string. Each failed its Laser test subset. The
 per-file sample now uses the default kmutate maximum, seed 1 and
 the native development build with the same committed packet corpus.
 The shared compiler changed during an earlier run. The new check
-compares the SHA-256 of the executable at entry and exit. The steering
-evidence uses Update 3 with the Rust 1.100.1 reference.
+compares the SHA-256 of the executable at entry and exit. The current
+evidence uses Update 5 with the Rust 1.100.1 reference.
 
 [Observed] The steering audit used the active compiler pin from the
 environment. The shared scan attributed seven false alarms and zero
@@ -244,3 +244,40 @@ implementation found six hits per scan of 65,536 IDs. The median of
 11 paired differences was 33,291 ns. The separate medians were
 34,500 ns for Rust and 67,792 ns for K including FFI. Combined peak
 RSS was 2,031,616 bytes. This does not measure scope mode changes.
+
+## Final audit and Update 5
+
+[Observed] The [fixed-vector harvest](oracle/audit.rs) now exercises a
+validated Text node with two display declarations. The order changes
+which declaration appears last. The edge promotion appears whenever
+either declaration pushes inline. The original 1,356-packet replay
+accepted the last-value mutation Y4. Packet 691 now refuses it.
+
+[Observed] Two paths reach the same fill caller at equal frame depth
+after different numbers of visits. With 254 parent edges the shorter
+route reaches its terminal arm on visit 257 and the longer route needs
+visit 258. Dropping steps from the coalescing key previously passed the
+replay. Packet 705 now distinguishes Y2. These cases use a supplied
+caller table and the original private guard. The three frame answers
+and eight display answers are [committed](oracle/vectors.tsv).
+
+[Observed] The old quick check exited 0 on an adapter that called
+operation 32, discarded its reply and computed the same mask in Rust.
+The new quick check rejected the identical edit. Changing a reply after
+K succeeds and checking for an observable difference is complementary
+to skipping the call. [The test](oracle/entries.rs) targets one
+successful reply per entry. This establishes dependence on that reply
+for the selected input. It does not establish dependence on every
+field of every reply or on all branches.
+
+[Observed] Under Update 5 the production library retained 719 approved
+and 666 residual sites. The expanded suite has five additional approvals
+and the same residual count as the previous suite. All 503 sampled
+substitutions gave the same outcomes. Both files listed by the earlier
+stale-base scan still equal snapshot 006 byte for byte.
+
+[Observed] The [Update 5 predicate scan](baseline.update5.txt) found
+six hits in each of 11 pairs over 65,536 IDs. Median times were 24,375 ns
+for Rust and 69,833 ns for K including FFI. The median paired difference
+was 45,499 ns. Combined peak RSS was 2,031,616 bytes. These figures
+describe a single predicate on a shared host.

@@ -148,3 +148,74 @@ fn tokens_and_exports() {
     typescript(&p).unwrap();
     typescript_exporting(&p, Some(&["accent".into(),"Secondary-Label".into()]), &[]).unwrap();
 }
+
+// Regression inputs from the independent audit. Use stock answers for the
+// whole declaration or refusal, including the order of competing errors.
+#[test]
+fn audit_inputs() {
+    use exact_plan::{TypeKind, builder::PlanBuilder};
+    let base = compile("component App\n  view\n    text \"test\"\n").unwrap();
+    let emit = |p: &Plan, flags: u32| {
+        p.redecode().unwrap();
+        rust_with_options(p, &Default::default(), &RustOptions {
+            value_crate: if flags & 1 == 0 { ValueCrate::DataSeam } else { ValueCrate::Plan },
+            emit_value: flags & 2 != 0,
+            emit_sources: flags & 4 != 0,
+            emit_json: flags & 8 != 0,
+        })
+    };
+    for case in 0..5 {
+        let mut b = PlanBuilder::from_plan(base.clone());
+        let number = b.primitive(TypeKind::Number);
+        let string = b.primitive(TypeKind::String);
+        let ret = b.record("", &[("x", number)]);
+        let param = b.record("", &[("y", string)]);
+        let nested = b.option(ret);
+        match case {
+            0 => b.source("load", &[param], ret),
+            1 => b.source("load", &[], ret),
+            2 => b.source("load", &[param], nested),
+            3 => b.source("load", &[number, param], string),
+            _ => b.source("exactTime", &[param], ret),
+        };
+        let p = b.finish().unwrap();
+        if case == 4 {
+            emit(&p, 6).unwrap();
+        } else {
+            for flags in [6, 7, 14, 15] {
+                let error = emit(&p, flags).unwrap_err();
+                let bad = if case == 3 {param} else {ret};
+                assert_eq!(error, format!("type {} is a record with no shape name", bad.0));
+            }
+        }
+    }
+    for (shape, flags) in [("ContractJson", 8), ("dispatch_source", 6), ("Sources", 6), ("ContractValue", 2)] {
+        let mut b = PlanBuilder::from_plan(base.clone());
+        let n = b.primitive(TypeKind::Number);
+        b.record(shape, &[("field", n)]);
+        b.source("read", &[], n);
+        let p = b.finish().unwrap();
+        assert!(emit(&p, flags).unwrap_err().contains(shape));
+        emit(&p, 0).unwrap();
+    }
+    let mut b = PlanBuilder::from_plan(base);
+    let n = b.primitive(TypeKind::Number);
+    for name in ["Zulu", "Dup", "Alpha", "Dup", "T0", "T", "T9a", "__internal", "a__b"] {
+        b.record(name, &[("v", n)]);
+    }
+    b.source("getX", &[], n);
+    b.source("get_x", &[], n);
+    for name in ["param", "param.", "param.X", "accent", "accent", "mix(a,b)"] {
+        b.theme_entry(name, "", "#ffffff");
+    }
+    b.theme_entry("one", "-exact-label", "#ffffff");
+    b.theme_entry("two", "-exact-label", "#111111");
+    let p = b.finish().unwrap();
+    emit(&p, 0).unwrap();
+    emit(&p, 6).unwrap_err();
+    typescript(&p).unwrap();
+    typescript_exporting(&p, Some(&["accent".into(), "label".into()]), &[]).unwrap();
+    let p = compile("type ResultRow = {\n  value: number,\n}\ncomponent App\n  mutation outcome as shape ResultRow\n  action run\n    send outcome = write(0.25, true)\n  view\n    text \"hi\"\n").unwrap();
+    let text = typescript(&p).unwrap();
+    assert!(text.contains("export type MutationSource = \"write\";"));
+}

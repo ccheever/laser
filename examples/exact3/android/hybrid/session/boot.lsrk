@@ -1,0 +1,47 @@
+const AH_SE_OPEN: u32=0x80000000
+const AH_SE_SHORT: u32=0xffffffff
+
+fn ah_se_error(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if s.len>dst.len: return AH_SE_SHORT
+	for i in 0..<s.len: dst[i]=s[i]
+	return s.len
+
+fn ah_core_engine_check_colour_boot_admission(x: Slice[u32],edit dst: Slice[u8]) -> u32:
+	if x[0]==0 and x[2]!=0:
+		return ah_se_error(s:b"plan uses semantic colour roles or accent-color, which requires --cfg exact_dynamic_colours on android/hybrid",edit dst:)
+	if x[1]==0:
+		let bindings=x.tail(3)
+		if cl_plan_uses_accent_color(bindings:) or cl_plan_uses_color_scheme(bindings:):
+			return ah_se_error(s:b"plan uses accent-color or color-scheme scopes, which requires --cfg exact_native --cfg exact_scene_admission on android/hybrid",edit dst:)
+	return 0
+
+fn ah_se_carrier(x: Slice[u32],edit dst: Slice[u8]) -> u32:
+	if x[0]==0:
+		if x[2]!=0:
+			return ah_se_error(s:b"app.ibc requires exact-android built with --features ibex-carrier",edit dst:)
+		if x[1]!=0:
+			return ah_se_error(s:b"plan declares app sources and requires exact-android built with --features ibex-carrier",edit dst:)
+		return 0
+	if x[2]==1:
+		return ah_se_error(s:b"empty app.ibc bytecode is not allowed",edit dst:)
+	if x[2]==2: return AH_SE_OPEN
+	if x[1]!=0:
+		return ah_se_error(s:b"plan declares app sources but app.ibc bytecode was not provided",edit dst:)
+	return 0
+
+@export_abi
+pub fn ah_session_admit(tag: u32,x: Slice[u32],edit dst: Slice[u8]) -> u32:
+	if x.len<3: return AH_SE_SHORT
+	if tag==1: return ah_core_engine_check_colour_boot_admission(x:,edit dst:)
+	if tag==2: return ah_se_carrier(x:,edit dst:)
+	let missing=x[1]&(x[0]^0xffffffff)
+	if (missing&1)!=0: return ah_se_error(s:b"plan uses node.Image, which requires --cfg exact_canvas_images on android/hybrid",edit dst:)
+	if (missing&2)!=0: return ah_se_error(s:b"plan uses node.Video, which requires --cfg exact_video on android/hybrid",edit dst:)
+	if (missing&4)!=0: return ah_se_error(s:b"plan uses native dialogs, which requires --cfg exact_native --cfg exact_dialogs on android/hybrid",edit dst:)
+	if (missing&8)!=0: return ah_se_error(s:b"inline SVG requires --cfg exact_vectors on Android",edit dst:)
+	if (missing&16)!=0: return ah_se_error(s:b"Android layout transitions require the layout motion presenter",edit dst:)
+	if (missing&32)!=0: return ah_se_error(s:b"Android transforms require --cfg exact_native --cfg exact_transforms",edit dst:)
+	if (missing&64)!=0: return ah_se_error(s:b"Android external links require --cfg exact_native --cfg exact_hrefs",edit dst:)
+	if (missing&128)!=0: return ah_se_error(s:b"plan uses node.NativeView, which requires --cfg exact_native --cfg exact_native_views on android/hybrid",edit dst:)
+	if (missing&256)!=0: return ah_se_error(s:b"Android app-owned operations require exact_local_calls",edit dst:)
+	return 0

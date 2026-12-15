@@ -1,0 +1,3 @@
+file	line	was	became	reason
+publish/legs.lsrk	25	cmp==0	false	Sifting equal keys may continue instead of rejecting immediately. The final comparison still rejects equal adjacent maxima on extraction. No order is published on failure.
+publish/legs.lsrk	26	>	>=	A zero comparison returned false on the preceding line. The only reachable outcomes here are positive and negative.

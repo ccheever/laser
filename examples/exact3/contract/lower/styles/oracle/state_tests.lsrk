@@ -149,6 +149,32 @@ fn cl_styles_test_state_tree(nodes, work, plan: Slice[u32], expected: Slice[u8])
       p+=4
   return p==expected.len
 
+fn cl_styles_test_state_output(nodes: Slice[u32], text, reads: Slice[u8], empty: bool, action: u64, plan: Slice[u32], message: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var records: FixedArray[u32,1]=fixed_new()
+  var dst: FixedArray[u32,256]=fixed_new()
+  var diagnostic: FixedArray[u8,256]=fixed_new()
+  let n=as_u32(action)
+  if (action>>32)==1:
+    if n==0 or n>256: return false
+    let need=cl_styles_state_choose(nodes:, text:, reads:, empty:, snapshot: false, edit work: records.as_mut_slice().take_mut(0), edit plan: dst.as_mut_slice().take_mut(n-1), edit message: diagnostic.as_mut_slice())
+    if need!=cl_tags_failure(p: 3, size: n): return false
+    for i in 0..<n:
+      if dst[i]!=0: return false
+  let result=cl_styles_state_choose(nodes:, text:, reads:, empty:, snapshot: false, edit work: records.as_mut_slice().take_mut(0), edit plan: dst.as_mut_slice().take_mut(n), edit message: diagnostic.as_mut_slice())
+  if result!=action or not cl_same(a: message, b: diagnostic.as_slice()): return false
+  if (result>>32)==1:
+    for i in 0..<n:
+      if dst[i]!=plan[i]: return false
+  return true
+
+fn cl_styles_test_state_load(input: Slice[u8], edit nodes: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  if input.len<9 or nodes.len>(input.len-9)/4: return false
+  for i in 0..<nodes.len:
+    nodes[i]=input.read_u32_le(9+4*i)
+  return true
+
 fn cl_styles_test_state_choose(input, expected: Slice[u8], status: u64) -> bool:
   facets no_gc, fuel
   var nodes: FixedArray[u32,96]=fixed_new()
@@ -158,13 +184,17 @@ fn cl_styles_test_state_choose(input, expected: Slice[u8], status: u64) -> bool:
   let words=input.read_u32_le(1)
   let length=input.read_u32_le(5)
   if words>96: return false
-  for i in 0..<words:
-    nodes[i]=input.read_u32_le(9+4*i)
+  if not cl_styles_test_state_load(input:, edit nodes: nodes.as_mut_slice().take_mut(words)): return false
   let tail=input.tail(9+4*words)
-  let action=cl_styles_state_choose(nodes: nodes.as_slice().take(words), text: tail.take(length), reads: tail.tail(length), empty: input[0]==1, edit work: work.as_mut_slice(), edit plan: plan.as_mut_slice(), edit message: message.as_mut_slice())
+  let action=cl_styles_state_choose(nodes: nodes.as_slice().take(words), text: tail.take(length), reads: tail.tail(length), empty: input[0]==1, snapshot: true, edit work: work.as_mut_slice(), edit plan: plan.as_mut_slice(), edit message: message.as_mut_slice())
+  if action==CL_TAGS_BAD or as_u32(action)>256: return false
+  if not cl_styles_test_state_output(nodes: nodes.as_slice().take(words), text: tail.take(length), reads: tail.tail(length), empty: input[0]==1, action:, plan: plan.as_slice(), message: message.as_slice()): return false
   if (action>>32)!=status: return false
   if status==2: return as_u32(action)==expected.len and message.as_slice().eq_at(0,expected)
   if not (input[0]==1 and work[1]!=0) and not message.as_slice().eq_at(0,b"$state-base\x00"): return false
+  var slots: FixedArray[u32,256]=fixed_new()
+  let peak=cl_styles_state_slots(plan: plan.as_slice().take(as_u32(action)), sources: words/3, edit slots: slots.as_mut_slice())
+  if peak==0 or slots[0]!=0: return false
   return cl_styles_test_state_tree(nodes: nodes.as_slice().take(words), work: work.as_slice(), plan: plan.as_slice().take(as_u32(action)), expected:)
 
 pub fn test_cl_styles_state_choose_capacity() -> bool:
@@ -175,14 +205,14 @@ pub fn test_cl_styles_state_choose_capacity() -> bool:
   var msg: FixedArray[u8,32]=fixed_new()
   nodes[0]=2
   nodes[3]=1
-  if cl_styles_state_choose(nodes: nodes.as_slice().take(6), text: b"", reads: b"", empty: true, edit work: work.as_mut_slice(), edit plan: plan.as_mut_slice(), edit message: msg.as_mut_slice())!=CL_TAGS_BAD: return false
-  if cl_styles_state_choose(nodes: nodes.as_slice(), text: b"", reads: b"", empty: true, edit work: work.as_mut_slice().take_mut(11), edit plan: plan.as_mut_slice(), edit message: msg.as_mut_slice())!=CL_TAGS_BAD: return false
-  if cl_styles_state_choose(nodes: nodes.as_slice(), text: b"", reads: b"", empty: true, edit work: work.as_mut_slice(), edit plan: plan.as_mut_slice().take_mut(6), edit message: msg.as_mut_slice())!=as_u64(CL_NONE): return false
-  if cl_styles_state_choose(nodes: nodes.as_slice(), text: b"", reads: b"", empty: true, edit work: work.as_mut_slice(), edit plan: plan.as_mut_slice().take_mut(7), edit message: msg.as_mut_slice())!=cl_tags_failure(p: 1, size: 7): return false
+  if cl_styles_state_choose(nodes: nodes.as_slice().take(6), text: b"", reads: b"", empty: true, snapshot: true, edit work: work.as_mut_slice(), edit plan: plan.as_mut_slice(), edit message: msg.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_styles_state_choose(nodes: nodes.as_slice(), text: b"", reads: b"", empty: true, snapshot: true, edit work: work.as_mut_slice().take_mut(11), edit plan: plan.as_mut_slice(), edit message: msg.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_styles_state_choose(nodes: nodes.as_slice(), text: b"", reads: b"", empty: true, snapshot: true, edit work: work.as_mut_slice(), edit plan: plan.as_mut_slice().take_mut(6), edit message: msg.as_mut_slice())!=as_u64(CL_NONE): return false
+  if cl_styles_state_choose(nodes: nodes.as_slice(), text: b"", reads: b"", empty: true, snapshot: true, edit work: work.as_mut_slice(), edit plan: plan.as_mut_slice().take_mut(7), edit message: msg.as_mut_slice())!=cl_tags_failure(p: 1, size: 7): return false
   nodes[0]=3
   nodes[2]=1
-  if cl_styles_state_choose(nodes: nodes.as_slice(), text: b"", reads: b"", empty: false, edit work: work.as_mut_slice(), edit plan: plan.as_mut_slice(), edit message: msg.as_mut_slice())!=CL_TAGS_BAD: return false
-  return cl_styles_state_choose(nodes: nodes.as_slice(), text: b"x", reads: b"bad", empty: false, edit work: work.as_mut_slice(), edit plan: plan.as_mut_slice(), edit message: msg.as_mut_slice())==CL_TAGS_BAD
+  if cl_styles_state_choose(nodes: nodes.as_slice(), text: b"", reads: b"", empty: false, snapshot: true, edit work: work.as_mut_slice(), edit plan: plan.as_mut_slice(), edit message: msg.as_mut_slice())!=CL_TAGS_BAD: return false
+  return cl_styles_state_choose(nodes: nodes.as_slice(), text: b"x", reads: b"bad", empty: false, snapshot: true, edit work: work.as_mut_slice(), edit plan: plan.as_mut_slice(), edit message: msg.as_mut_slice())==CL_TAGS_BAD
 
 fn cl_styles_test_state_route(input, expected: Slice[u8], status: u64) -> bool:
   facets no_gc, fuel
@@ -251,6 +281,23 @@ fn cl_styles_test_press_slots(plan: Slice[u32], expected: Slice[u8], count, fold
     if not cl_styles_test_press_entry(plan:, expected:, i:, edit cursor: cursor.as_mut_slice()): return false
   return cursor[2]+folds==size and cursor[1]==expected.len and cursor[0]==trace
 
+fn cl_styles_test_state_origins(plan: Slice[u32], expected: Slice[u8], folds: u32) -> bool:
+  facets no_gc, fuel
+  var input: FixedArray[u8,32]=fixed_new()
+  var flags: FixedArray[u8,32]=fixed_new()
+  var early: FixedArray[u32,32]=fixed_new()
+  // The Rust fixture gives the first folded row class provenance.
+  input[0]=1
+  let used=cl_styles_state_finish(plan:, folded: input.as_slice().take(folds), edit early: early.as_mut_slice(), edit classes: flags.as_mut_slice())
+  if used!=as_u32(expected[5]): return false
+  let count=plan[0]-plan[2]
+  let start=7+plan[0]
+  for i in 0..<count:
+    if flags[i]!=expected[start+i]: return false
+  for i in 0..<used:
+    if early[i]!=as_u32(expected[start+count+i]): return false
+  return true
+
 fn cl_styles_test_state_place(input, expected: Slice[u8]) -> bool:
   facets no_gc, fuel
   var plan: FixedArray[u32,50]=fixed_new()
@@ -262,7 +309,8 @@ fn cl_styles_test_state_place(input, expected: Slice[u8]) -> bool:
   if as_u32(expected[2])!=plan[2]: return false
   if as_u32(expected[3])!=plan[3]: return false
   if as_u32(expected[4])!=plan[4]: return false
-  return cl_styles_test_press_slots(plan: plan.as_slice(), expected:, count:, folds:)
+  if not cl_styles_test_press_slots(plan: plan.as_slice(), expected:, count:, folds:): return false
+  return cl_styles_test_state_origins(plan: plan.as_slice().take(5+3*count), expected:, folds:)
 
 pub fn test_cl_styles_state_place_capacity() -> bool:
   facets no_gc, fuel
@@ -272,6 +320,36 @@ pub fn test_cl_styles_state_place_capacity() -> bool:
   if cl_styles_state_place(names:, inherited: 0, folded: CL_NONE, styled: false, edit plan: plan.as_mut_slice())!=CL_NONE: return false
   if cl_styles_state_place(names:, inherited: 1, folded: 0, styled: true, edit plan: plan.as_mut_slice())!=1: return false
   return plan[0]==1 and plan[1]==1 and plan[2]==1 and plan[3]==1 and plan[4]==1
+
+pub fn test_cl_styles_state_finish_bounds() -> bool:
+  facets no_gc, fuel
+  var plan: FixedArray[u32,8]=fixed_new()
+  var flags: FixedArray[u8,1]=fixed_new()
+  var early: FixedArray[u32,1]=fixed_new()
+  if cl_styles_state_finish(plan: plan.as_slice().take(4), folded: b"", edit early: early.as_mut_slice(), edit classes: flags.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_state_finish(plan: plan.as_slice().take(7), folded: b"", edit early: early.as_mut_slice(), edit classes: flags.as_mut_slice())!=CL_NONE: return false
+  plan[0]=1
+  plan[2]=1
+  plan[3]=1
+  plan[6]=4
+  if cl_styles_state_finish(plan: plan.as_slice(), folded: b"", edit early: early.as_mut_slice().take_mut(0), edit classes: flags.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_state_finish(plan: plan.as_slice(), folded: b"", edit early: early.as_mut_slice(), edit classes: flags.as_mut_slice().take_mut(0))!=1: return false
+  plan[1]=1
+  if cl_styles_state_finish(plan: plan.as_slice(), folded: b"", edit early: early.as_mut_slice(), edit classes: flags.as_mut_slice())!=CL_NONE: return false
+  plan[1]=0
+  plan[2]=0
+  plan[6]=0
+  plan[7]=CL_NONE
+  if cl_styles_state_finish(plan: plan.as_slice(), folded: b"\x02", edit early: early.as_mut_slice(), edit classes: flags.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_state_finish(plan: plan.as_slice(), folded: b"", edit early: early.as_mut_slice(), edit classes: flags.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_state_finish(plan: plan.as_slice(), folded: b"\x01", edit early: early.as_mut_slice(), edit classes: flags.as_mut_slice())!=0 or flags[0]!=1: return false
+  plan[3]=0
+  plan[6]=2
+  plan[7]=0
+  if cl_styles_state_finish(plan: plan.as_slice(), folded: b"", edit early: early.as_mut_slice(), edit classes: flags.as_mut_slice())!=0 or flags[0]!=0: return false
+  if cl_styles_state_finish(plan: plan.as_slice(), folded: b"", edit early: early.as_mut_slice(), edit classes: flags.as_mut_slice().take_mut(0))!=CL_NONE: return false
+  plan[6]=6
+  return cl_styles_state_finish(plan: plan.as_slice(), folded: b"", edit early: early.as_mut_slice(), edit classes: flags.as_mut_slice())==CL_NONE
 
 fn cl_styles_test_state_conditions(input, expected: Slice[u8], request: u32) -> bool:
   facets no_gc, fuel
@@ -401,3 +479,58 @@ pub fn test_cl_styles_state_fold_errors() -> bool:
   if cl_styles_state_under(key: b"x", implied: b"bad", previous: 0, found: 0)!=CL_TAGS_BAD: return false
   if cl_styles_state_source(row: b"x", phase: 1, flags: 40, reply: 0, edit label: label.as_mut_slice())!=CL_TAGS_BAD: return false
   return cl_styles_state_source(row: b"", phase: 0, flags: 0, reply: 0, edit label: label.as_mut_slice())==CL_TAGS_BAD
+
+pub fn test_cl_styles_state_slots() -> bool:
+  facets no_gc, fuel
+  // Generated ternary with conjunction, captured match and old ternary.
+  var plan: FixedArray[u32,13]=fixed_new()
+  var slots: FixedArray[u32,13]=fixed_new()
+  let words=b"\x08\x09\x02\x0a\x1b\x07\x03\x05\x06\x01\x04\x01\x01"
+  let expected=b"\x00\x02\x03\x02\x02\x01\x02\x01\x02\x01\x00\x01\x00"
+  for i in 0..<13:
+    plan[i]=as_u32(words[i])
+  if cl_styles_state_slots(plan: plan.as_slice(), sources: 2, edit slots: slots.as_mut_slice())!=4: return false
+  for i in 0..<13:
+    if slots[i]!=as_u32(expected[i]): return false
+  return true
+
+pub fn test_cl_styles_state_slot_bounds() -> bool:
+  facets no_gc, fuel
+  var plan: FixedArray[u32,2]=fixed_new()
+  var slots: FixedArray[u32,2]=fixed_new()
+  if cl_styles_state_slots(plan: plan.as_slice().take(0), sources: 1, edit slots: slots.as_mut_slice())!=0: return false
+  if cl_styles_state_slots(plan: plan.as_slice().take(1), sources: 1, edit slots: slots.as_mut_slice())!=0: return false
+  plan[0]=12
+  if cl_styles_state_slots(plan: plan.as_slice().take(1), sources: 1, edit slots: slots.as_mut_slice())!=0: return false
+  plan[0]=17
+  if cl_styles_state_slots(plan: plan.as_slice().take(1), sources: 1, edit slots: slots.as_mut_slice())!=0: return false
+  plan[0]=1
+  plan[1]=1
+  if cl_styles_state_slots(plan: plan.as_slice(), sources: 1, edit slots: slots.as_mut_slice())!=0: return false
+  plan[0]=4
+  if cl_styles_state_slots(plan: plan.as_slice(), sources: 1, edit slots: slots.as_mut_slice())!=0: return false
+  plan[0]=10
+  if cl_styles_state_slots(plan: plan.as_slice(), sources: 1, edit slots: slots.as_mut_slice().take_mut(1))!=0: return false
+  return cl_styles_state_slots(plan: plan.as_slice(), sources: 1, edit slots: slots.as_mut_slice())==1
+
+pub fn test_cl_styles_state_exchange() -> bool:
+  facets no_gc, fuel
+  var nodes: FixedArray[u32,9]=fixed_new()
+  var work: FixedArray[u32,1]=fixed_new()
+  var plan: FixedArray[u32,7]=fixed_new()
+  var msg: FixedArray[u8,32]=fixed_new()
+  nodes[0]=2
+  nodes[3]=1
+  for i in 0..<7:
+    plan[i]=99
+  if cl_styles_state_choose(nodes: nodes.as_slice(), text: b"", reads: b"", empty: true, snapshot: false, edit work: work.as_mut_slice(), edit plan: plan.as_mut_slice(), edit message: msg.as_mut_slice())!=CL_TAGS_BAD: return false
+  let short=cl_styles_state_choose(nodes: nodes.as_slice(), text: b"", reads: b"", empty: true, snapshot: false, edit work: work.as_mut_slice().take_mut(0), edit plan: plan.as_mut_slice().take_mut(6), edit message: msg.as_mut_slice())
+  if short!=cl_tags_failure(p: 3, size: 7): return false
+  for i in 0..<7:
+    if plan[i]!=99: return false
+  let full=cl_styles_state_choose(nodes: nodes.as_slice(), text: b"", reads: b"", empty: true, snapshot: false, edit work: work.as_mut_slice().take_mut(0), edit plan: plan.as_mut_slice(), edit message: msg.as_mut_slice())
+  if full!=cl_tags_failure(p: 1, size: 7): return false
+  let expected=b"\x08\x09\x02\x0a\x0b\x21\x03"
+  for i in 0..<7:
+    if plan[i]!=as_u32(expected[i]): return false
+  return true
