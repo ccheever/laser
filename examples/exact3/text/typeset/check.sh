@@ -17,6 +17,7 @@ else
     bash oracle/prepare.sh
     cd "$d"
     gzip -dc "$src/oracle/vectors.bin.gz" | cmp - vectors.bin
+    gzip -dc "$src/oracle/objects.txt.gz" | cmp - objects.txt
     "$LASER" test replay.lsrk --target=native64 --json | tee replay.log
     for target in native64 wasm32; do
         "$LASER" verify typeset.lsrk --target="$target" --lean > "$target.verify"

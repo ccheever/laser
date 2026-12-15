@@ -52,8 +52,9 @@ bash check.sh bench
 The script uses a reduced offline Cargo workspace, byte-compares its
 inputs, regenerates [vectors](oracle/vectors.bin.gz), and writes
 [evidence.json](evidence.json). The recorder runs all 12 fixture bodies.
-Opaque line IDs are interned by full Line equality. The scratch file
-objects.txt retains their values and preparation inputs. A separate
+Opaque line IDs are interned by full Line equality. The [object log](oracle/objects.txt.gz)
+retains their values and preparation inputs. The script compares both
+archives with the regenerated files byte for byte. A separate
 native comparator checks complete returned objects and callback traces.
 The integration workspace replaces only the typeset source and runs the
 unchanged boundary tests and Core Text adapter and law suites.
