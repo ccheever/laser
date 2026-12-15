@@ -21,10 +21,11 @@ def evaluation():
         for name in names.split()))
 
 def state():
-    return text()+evaluation()+join('types heap fold lib window paged answers messages capture turn bridge owner')
+    return text()+evaluation()+join('types heap fold lib window paged answers messages capture turn bridge collector owner')
 
 def time_src():
-    return text()+join('vendor/num/records vendor/num/decimal types time')
+    prefix = next(line for line in join('messages').splitlines() if line.startswith('const OS_MSG_52:'))
+    return text()+prefix+'\n'+join('vendor/num/records vendor/num/decimal types debug_data debug time')
 
 def wasm_state():
     alloc,exports=join('wasm').split('@export_abi',1)
