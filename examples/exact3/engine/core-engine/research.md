@@ -903,3 +903,28 @@ agree on the call order, the returned publisher result and the spent
 owners, including zero and u64 maximum. The fixture uses synthetic
 engine and publisher peers. The K table remains the sorted key store
 from paint/index.lsrk. The adapter holds the borrow while K indexes it.
+
+## Storage boundary mutations after the snapshot refresh
+
+A 40-site sample on the old stacking index timed out after 600 seconds
+when lower_bound used <= on an empty interval. The suite now starts
+with a loan containing only the count word. Six changes survived.
+They affected invalid storage, count growth or equality. The capacity
+function now has direct tests at the last usable count and the doubling
+cutoff. At 1,073,741,821 entries the doubled size plus nine is exactly
+4,294,967,293, the clamped size. Equality cases now include the same
+count with different values and the same count with different keys.
+The earlier sample is not a pass.
+
+The stacking sample left eleven changes including four eligibility
+comparisons. The new tests exercise every style ID in the list,
+malformed UTF-8 in each field, node metadata, invalid and decreasing
+spans, truncated scratch and a missing child with an existing parent.
+Field 65536 has ID zero under both tags and neither accepts it.
+All 72 stacking tests passed on the three native arms.
+
+The border sample missed two loan checks and an early parent refusal.
+The 20 border checks on native and Wasm include all 256 role bytes,
+with three targeted changes refused. The lifecycle sample also missed
+a truncated queue and an empty progress token. The added assignment at
+the outstanding count tie has no effect. Seeded reruns are pending.

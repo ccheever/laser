@@ -546,3 +546,14 @@ fn test_ce_session_limits() -> bool:
 	if ce_session_next(log:log.as_slice(),cursor:0,edit row:row.as_mut_slice())!=SC_NONE: return false
 	log[2]=4294967296
 	return ce_session_next(log:log.as_slice(),cursor:0,edit row:row.as_mut_slice())==SC_NONE
+
+@export_abi
+fn test_ce_advance_validation() -> bool:
+	facets fuel
+	var q: FixedArray[u32,68]=fixed_new()
+	if ce_lifecycle_after(edit q:q.as_mut_slice().take_mut(67),before:0,after:0): return false
+	if ce_lifecycle_advanced(q:q.as_slice().take(67),prior:1,pending:0): return false
+	if not ce_lifecycle_select(edit q:q.as_mut_slice()): return false
+	q[2]=1
+	if ce_lifecycle_advanced(q:q.as_slice(),prior:0,pending:0): return false
+	return ce_lifecycle_advanced(q:q.as_slice(),prior:2,pending:0)
