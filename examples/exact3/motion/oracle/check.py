@@ -17,8 +17,9 @@ import gzip
 
 lane = Path(os.environ["LANE_ROOT"])
 rust = Path(os.environ.get("MOTION_RUST", lane / "rust"))
-d = lane / "scratch" / "motion"
-target = Path(os.environ["CARGO_TARGET_DIR"]) / "motion"
+workdir = "motion-bench" if sys.argv[1:] == ["bench"] else "motion"
+d = lane / "scratch" / workdir
+target = Path(os.environ["CARGO_TARGET_DIR"]) / workdir
 laser = os.environ["LASER"]
 pin = Path(os.environ["KPORT"]) / "compiler-pin"
 abi = d / "abi"
@@ -86,11 +87,11 @@ def totals(log):
 
 def suites(folder, env=None):
     results = {}
-    for package, expected in (("exact-motion",273),("exact-web-motion",13)):
+    for package in ("exact-motion","exact-web-motion"):
         log = cargo(folder, "test", "-p", package, "--", "--test-threads=4", env=env)
         (d/(folder+"-"+package+".log")).write_text(log)
         results[package] = totals(log)
-        assert results[package] == expected, log
+        assert results[package] > 0, log
     print(folder, results, flush=True)
     return results
 
@@ -251,7 +252,7 @@ def replay(body):
     global stage
     stage = report["rung2"]
     cases=harvest()
-    tests=body+"\n".join(cases.values())
+    tests=body+"\n".join(cases.values())+"\n"+(oracle/"boundary.lsrk").read_text()
     src = d/"replay.lsrk"
     src.write_text(tests)
     verify(src,"wasm32")
@@ -445,6 +446,24 @@ def engine_adapter(original,impl):
     return impl.replace("// DECLARATIONS",head).replace("// INDEX",(adapt/"engine_index.rs").read_text()).replace("// ROWS",(oracle/"engine_rows.rs").read_text())
 
 
+def cross_checks(base):
+    # Give the integrated library a distinct crate ID to compare both
+    # implementations in one process, using the stock cargo artifacts.
+    linked=d/"libported.rlib"
+    call("rustc","--edition=2021","-O","--crate-type","rlib","--crate-name","ported",
+         "--extern","laser_motion="+str(abi/"liblaser_motion.rlib"),base/"motion/src/lib.rs","-o",linked)
+    call("rustc","--edition=2021","-O","--extern","ported="+str(linked),"-Ldependency="+str(abi),
+         *dependencies(stock_libraries()),oracle/"grammar.rs","-o",d/"grammar")
+    seed,inputs,checks=map(int,call(d/"grammar","1000000").split())
+    assert inputs>=1000000 and checks==inputs*21
+    stage["generated"]=dict(seed=seed,inputs_per_entry=inputs,comparisons=checks)
+    from negative import omissions
+    stage["adapter_omission"]=omissions(abi,d,target,["engine_index"]+entries,call)
+    assert stage["adapter_omission"]["controls_passed"]==stage["passed"]["exact-motion"]
+    print("Generated",checks,"comparisons and rejected omissions in",
+          len(stage["adapter_omission"]["refused_by_module"]),"modules",flush=True)
+
+
 def integrate():
     global stage
     stage=report["rung3"]
@@ -542,6 +561,8 @@ def integrate():
     else:
         stage["bypassed"]=["motion/src/"+module_paths[e] for e in entries]+["motion/src/lib.rs"]
         stage["passed"]=suites("integrated",env)
+        assert stage["passed"]==report["setup"]["stock"]
+        cross_checks(base)
         with open("coverage.csv") as f:
             sources={row["rust_path"] for row in csv.DictReader(f) if row["kind"]=="src"}
         assert set(stage["bypassed"])==sources

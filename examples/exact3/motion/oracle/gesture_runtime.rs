@@ -479,6 +479,7 @@ mod runtime_probe {
                 panic!()
             };
             s.initial_value = None;
+            s.spring = None;
             let pid = rt.register(p).unwrap();
             let id = rt.primary_gesture_id(pid).unwrap();
             assert!(rt

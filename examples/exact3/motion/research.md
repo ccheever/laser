@@ -199,3 +199,9 @@
 ## Root and integration
 
 [observed] The Rust root has module declarations and re-exports only. The ordered [join](join) file brings 64 K sources into one library. The checker compares each top-level module and all 48 alias rows with the Rust root and resolves each mapped symbol in the join. The Rust adapter exposes those same names under the original paths. The root integration fixture remains in Rust. It splits the rules and calls both parsers and resolution through the K adapters.
+
+## Independent checks on the adapter
+
+[observed] One of the 51 [runtime mutations](oracle/runtime-mutants.log) survived its first isolated run. Every valid registration in the trace already had a spring. Clearing the authored spring on the synthetic inputs exercises platform fallback and rejects the same mutation. The oracle still obtains both answers from stock Rust.
+
+[observed] The first attempt to link the stock and integrated crates together [collided on crate identity](oracle/grammar-crate-id.log). Giving the integrated build a separate name lets one seeded [generator](oracle/grammar.rs) compare the two results directly. The development run found no differences in 21,000,000 comparisons. The separate malformed UTF-8 test passed on three arms. The [omission check](oracle/negative.py) intercepted 423 binding functions in 37 modules. With no fault, 273 tests passed. Each of the 37 module faults caused at least one test to fail with the injected error. Private arena steps and reorder helpers are reached through the public modules and mutated separately.
