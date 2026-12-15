@@ -12,12 +12,12 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 3145,
-        "residual": 3135
+        "approved": 3285,
+        "residual": 3250
       },
       "wasm32": {
-        "approved": 3145,
-        "residual": 3135
+        "approved": 3285,
+        "residual": 3250
       }
     }
   },
@@ -25,8 +25,8 @@
   "rustflags": "--cfg exact_native --cfg exact_host_appkit",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "binary_sha256": "9bc384f305194eb9f1ecc2b53f4e74bc13a61d9f880b0e601979dbcca1e622cd",
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "binary_sha256": "883ad10007dbf06a2205c3e944dd2106abc980d97acee9a5217df9f855ca2cca",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "base": {
     "vendor/base/006/ascii.lsrk": "006",
     "vendor/base/006/codec.lsrk": "006",
@@ -37,7 +37,7 @@
     "vendor/base/libm/integral.lsrk": "006",
     "vendor/base/libm/libm-LICENSE.txt": "006"
   },
-  "unique_symbols": 667,
+  "unique_symbols": 687,
   "library": {
     "exit": 0,
     "passed": 81,
@@ -72,6 +72,7 @@
         "range_bounds_from_props",
         "remove_rows",
         "remove_table_key",
+        "render",
         "retained_strings",
         "run_dialog_command_button",
         "sanitize_range_value",
@@ -93,9 +94,9 @@
         "fault",
         "fields_apply",
         "fields_bindings_of",
-        "fields_candidates",
         "fields_declared",
         "fields_section",
+        "fields_sort",
         "header_flags",
         "holds",
         "is_split_placeholder",
@@ -123,6 +124,9 @@
         "ce_fields_bind_step",
         "ce_fields_binding",
         "ce_fields_dialog_target",
+        "ce_fields_index_edit",
+        "ce_fields_index_get",
+        "ce_fields_keyed_find",
         "ce_fields_keyed_patch",
         "ce_fields_keyed_present",
         "ce_fields_motion_document",
@@ -140,6 +144,7 @@
         "ce_journal_lines",
         "ce_keyboard_hints",
         "ce_keyed_holds",
+        "ce_keyed_put",
         "ce_keyframe_anim_row",
         "ce_markdown",
         "ce_markdown_text",
@@ -172,6 +177,9 @@
         "ce_fields_bind_step",
         "ce_fields_binding",
         "ce_fields_dialog_target",
+        "ce_fields_index_edit",
+        "ce_fields_index_get",
+        "ce_fields_keyed_find",
         "ce_fields_keyed_patch",
         "ce_fields_keyed_present",
         "ce_fields_motion_document",
@@ -189,6 +197,7 @@
         "ce_journal_lines",
         "ce_keyboard_hints",
         "ce_keyed_holds",
+        "ce_keyed_put",
         "ce_keyframe_anim_row",
         "ce_markdown",
         "ce_markdown_text",
@@ -211,13 +220,19 @@
         "ce_uses_pointer",
         "ce_uses_reorder"
       ],
+      "discard_rejected": [
+        "ce_editor_flags",
+        "ce_fault",
+        "ce_markdown_text",
+        "ce_sort_removals"
+      ],
       "early_return_failures": [
         "carried::material_tests::auto_glass_spacing_selects_gap_by_display_for_grid_block_and_flex",
-        "carried::material_tests::fields_stock_rows",
+        "carried::material_tests::bound_negative_glass_spacing_treats_only_minus_one_as_auto",
         "carried::video_tests::video_controls_do_not_change_playback_or_source_flags",
-        "publication::helpers::fields_probes::fields_adapter_probe",
+        "carried::material_tests::fields_stock_rows",
         "sites::tests::sha256_matches_standard_vector",
-        "carried::material_tests::bound_negative_glass_spacing_treats_only_minus_one_as_auto"
+        "publication::helpers::fields_probes::fields_adapter_probe"
       ],
       "rust_fallback_missing": [
         "ce_editor_flags",
@@ -228,6 +243,7 @@
     },
     "probe_passed": 1,
     "stock_probe_passed": 1,
+    "navigation_probe_passed": 1,
     "stock_native_rows": 42,
     "stock_probe_required": [
       "ce_fields_dialog_target",

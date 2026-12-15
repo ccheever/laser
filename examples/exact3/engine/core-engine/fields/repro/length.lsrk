@@ -1,0 +1,3 @@
+@export_abi
+pub fn fields_byte_count(s: Slice[u8]) -> u32:
+	return s.len

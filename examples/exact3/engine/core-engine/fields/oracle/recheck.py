@@ -31,6 +31,15 @@ def run(group,output):
         if 'FAIL test_ce_' in log: return 'refused'
         raise RuntimeError(log[-1200:])
     assert test(original)=='accepted'
+    def denied(code):
+        # Simulate the allocator refusing the first temporary row. The
+        # in-place fallback must independently pass the full replay.
+        guard='if not ts.push(0) or not ks.push(0): return false'
+        assert code.count(guard)==1
+        return code.replace(guard, 'if j==0: return false\n\t\t'+guard)
+    if group=='publication':
+        assert test(denied(original))=='accepted'
+
     for trial in csv.DictReader((root/'mutations'/(group+'.tsv')).open(),delimiter='\t'):
         if trial['result']!='SURVIVED': continue
         filename=trial['file']
@@ -46,13 +55,17 @@ def run(group,output):
         assert matches and original.count(source)==1
         for m in matches:
             rows[line]=row[:m.start()]+new+row[m.end():]
-            result=test(original.replace(source,''.join(rows)))
+            changed=original.replace(source,''.join(rows))
+            result=test(changed)
+            if group=='publication' and result=='accepted':
+                result=test(denied(changed))
+                if result=='refused': print('caught under temporary row refusal',line+1,flush=True)
             print(filename,line+1,m.start()+1,old,new,result,sep='\t',file=output,flush=True)
             print(filename,line+1,m.start()+1,result,flush=True)
-            assert (result=='accepted')==((filename,str(line+1)) in equivalents)
+            assert (result=='accepted')==((filename,str(line+1),str(m.start()+1)) in equivalents)
 
 
-equivalents={(r['file'],r['line']) for r in csv.DictReader(open('mutation-survivors.tsv'),delimiter='\t')}
+equivalents={(r['file'],r['line'],r['column']) for r in csv.DictReader(open('mutation-survivors.tsv'),delimiter='\t')}
 for group in sys.argv[1:]:
     with open('oracle/mutations/'+group+'.retest.tsv','w') as output:
         print('file\tline\tcolumn\twas\tbecame\tresult',file=output)

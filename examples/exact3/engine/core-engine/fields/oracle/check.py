@@ -73,8 +73,11 @@ def compile_reference():
     helpers.write_text(h[h.index('pub(super) fn editor_flags'):])
     os.environ['CE_HELPERS']=str(helpers)
     os.environ['CE_MARKDOWN']=str(scratch/'markdown.rs')
-    (scratch/'markdown.rs').write_text('fn adapted(text: &str) -> String {\n'+
-        Path('oracle/adapter/markdown.rs').read_text()+'}\n')
+    md_body=Path('oracle/adapter/markdown.rs').read_text()
+    test_body=md_body.replace('const PAGE: usize = 8 * 1024 * 1024;', 'const PAGE: usize = 64;')
+    assert test_body!=md_body
+    (scratch/'markdown.rs').write_text('fn adapted(text: &str) -> String {\n'+md_body+
+        '}\nfn paged_text(text: &str) -> String {\n'+test_body+'}\n')
     import extract
     carried=scratch/'carried.rs'
     carried.write_text(extract.carried(code))
@@ -97,7 +100,7 @@ def generated():
     count=1_000_000
     report={}
     report['markdown_limits']=int(run(scratch/'reference','limits').strip())
-    assert report['markdown_limits']>0
+    assert report['markdown_limits']==10+34**3
     timing=[]
     for line in run(scratch/'reference','generate',str(count)).splitlines():
         kind,n,*times=line.split()

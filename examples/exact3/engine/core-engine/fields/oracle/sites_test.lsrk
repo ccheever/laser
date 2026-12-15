@@ -65,3 +65,69 @@ pub fn test_ce_fields_site_order_and_limits() -> bool:
 	if ce_site_sources(data:data.as_slice(),files:files.as_slice(),file:0)!=0: return false
 	files[0]=1
 	return ce_site_sources(data:data.as_slice(),files:files.as_slice(),file:0)==55834574849
+
+@export_abi
+pub fn test_ce_fields_xst_wide() -> bool:
+	let h=b"\x00\x03\x00\x00\x00\x00\x00\x00\x00\xff\xff\xff\xff"
+	if ce_fields_xst_frame(header:h,remaining:4294967332)!=4294967332: return false
+	if ce_fields_xst_frame(header:h,remaining:4294967331)!=-1: return false
+	if ce_fields_xst_frame(header:b"\x09",remaining:33)!=0: return false
+	if ce_fields_xst_frame(header:b"\x09",remaining:32)!=-1: return false
+	if ce_fields_xst_frame(header:b"",remaining:1)!=-1 or ce_fields_xst_frame(header:b"",remaining:0)!=0: return false
+	if ce_fields_xst_frame(header:h.take(12),remaining:4294967332)!=-1: return false
+	let head=b"\x00\x03\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00"
+	let tail=b"\x01\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00"
+	var row: FixedArray[u64,5]=fixed_new()
+	if not ce_fields_xst_row(header:head,path:b"x",tail:,offset:4294967332,edit row:row.as_mut_slice()): return false
+	if row[0]!=1 or row[1]!=3 or row[2]!=4294967332 or row[3]!=1 or row[4]!=8589934593: return false
+	if ce_fields_xst_row(header:head,path:b"y",tail:tail.take(23),offset:2,edit row:row.as_mut_slice()): return false
+	if ce_fields_xst_row(header:head,path:b"yy",tail:,offset:2,edit row:row.as_mut_slice()): return false
+	if ce_fields_xst_row(header:head,path:b"/",tail:,offset:2,edit row:row.as_mut_slice()): return false
+	if not ce_fields_xst_same(a:b"yy",b:b"yy") or ce_fields_xst_same(a:b"xy",b:b"x"): return false
+	if ce_fields_xst_same(a:b"yx",b:b"xy"): return false
+	let at=ce_fields_xst_probe(kind:1,id:3,capacity:97,attempt:0)
+	if at>=97 or ce_fields_xst_probe(kind:1,id:3,capacity:97,attempt:1)!=(at+1)%97: return false
+	var slot: FixedArray[u64,5]=fixed_new()
+	if ce_fields_xst_visit(row:row.as_slice(),insert:false,edit slot:slot.as_mut_slice())!=0 or slot[0]!=0: return false
+	if ce_fields_xst_visit(row:row.as_slice(),insert:true,edit slot:slot.as_mut_slice())!=0 or slot[4]!=8589934593: return false
+	if ce_fields_xst_visit(row:row.as_slice(),insert:true,edit slot:slot.as_mut_slice())!=1: return false
+	row[0]=2
+	if ce_fields_xst_visit(row:row.as_slice(),insert:false,edit slot:slot.as_mut_slice())!=2: return false
+	row[0]=1
+	row[1]=2
+	return ce_fields_xst_visit(row:row.as_slice(),insert:false,edit slot:slot.as_mut_slice())==2
+
+@export_abi
+pub fn test_ce_fields_sha_pages() -> bool:
+	var state: FixedArray[u32,8]=fixed_new()
+	let msg=b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	var hash: FixedArray[u8,32]=fixed_new()
+	let _=base_sha256(s:b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab",edit dst:hash.as_mut_slice())
+	if not ce_fields_sha_page(data:msg,total:65,first:true,last:false,expected:b"",edit state:state.as_mut_slice()): return false
+	if not ce_fields_sha_page(data:b"b",total:65,first:false,last:true,expected:hash.as_slice(),edit state:state.as_mut_slice()): return false
+	if ce_fields_sha_page(data:msg,total:63,first:true,last:true,expected:hash.as_slice(),edit state:state.as_mut_slice()): return false
+	if ce_fields_sha_page(data:msg.take(63),total:64,first:true,last:false,expected:b"",edit state:state.as_mut_slice()): return false
+	if ce_fields_sha_page(data:msg,total:64,first:true,last:true,expected:hash.as_slice().tail(1),edit state:state.as_mut_slice()): return false
+	if ce_fields_sha_page(data:msg,total:64,first:true,last:true,expected:hash.as_slice(),edit state:state.as_mut_slice().tail_mut(1)): return false
+	if ce_fields_sha_page(data:msg,total:64,first:true,last:true,expected:hash.as_slice(),edit state:state.as_mut_slice()): return false
+	let magic=b"XST\x0101234567890123456789012345678901"
+	if not ce_fields_xst_header(prefix:magic,total:68): return false
+	if ce_fields_xst_header(prefix:magic,total:67) or ce_fields_xst_header(prefix:magic.take(35),total:68): return false
+	return not ce_fields_xst_header(prefix:msg,total:68)
+
+@export_abi
+pub fn test_ce_fields_frame_limits() -> bool:
+	let top=b"\x08\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00"
+	let above=b"\x09\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00"
+	if ce_fields_xst_frame(header:top,remaining:38)!=38: return false
+	if ce_fields_xst_frame(header:above,remaining:38)!=-1: return false
+	if ce_fields_xst_probe(kind:1,id:1,capacity:0,attempt:0)!=0: return false
+	if ce_fields_xst_probe(kind:1,id:1,capacity:1,attempt:0)!=0: return false
+	var row: FixedArray[u64,5]=fixed_new()
+	var slot: FixedArray[u64,5]=fixed_new()
+	if ce_fields_xst_visit(row:row.as_slice(),insert:true,edit slot:slot.as_mut_slice())!=3: return false
+	row[0]=1
+	if ce_fields_xst_visit(row:row.as_slice().take(4),insert:true,edit slot:slot.as_mut_slice())!=3: return false
+	if ce_fields_xst_visit(row:row.as_slice(),insert:true,edit slot:slot.as_mut_slice().take_mut(4))!=3: return false
+	if slot[0]!=0: return false
+	return ce_fields_xst_visit(row:row.as_slice(),insert:true,edit slot:slot.as_mut_slice())==0 and slot[0]==1

@@ -52,3 +52,42 @@ pub fn test_ce_fields_plain_word() -> bool:
 	if ce_fields_plain_word(s:b"/") or ce_fields_plain_word(s:b":"): return false
 	if ce_markdown_text(text:b"a*b",edit w:w.as_mut_slice(),edit dst:dst.as_mut_slice())!=-1: return false
 	return w[0]>w.len
+
+@export_abi
+pub fn test_ce_fields_markdown_pages() -> bool:
+	if not ce_fields_markdown_literal(page:b"abc09") or ce_fields_markdown_literal(page:b"ab*c"): return false
+	if ce_fields_markdown_edges(first:b"**",last:b"**")!=2: return false
+	if ce_fields_markdown_edges(first:b"*",last:b"**")!=0: return false
+	if ce_fields_markdown_edges(first:b"**",last:b"*")!=0: return false
+	if ce_fields_markdown_edges(first:b"**a",last:b"abc")!=0: return false
+	if ce_fields_markdown_edges(first:b"ab",last:b"**")!=0: return false
+	if ce_fields_markdown_cut(text:b"a\n\nb")!=1 or ce_fields_markdown_cut(text:b"a\n\n")!=0: return false
+	if ce_fields_markdown_cut(text:b"a\n\nb\n\n#")!=4: return false
+	if ce_fields_markdown_cut(text:b"a\n\n**b**\n\n ")!=1: return false
+	if ce_fields_markdown_cut(text:b"a\n\nB [x]\n\nz")!=1: return false
+	if ce_fields_markdown_cut(text:b"~~~\n\nabc")!=0: return false
+	if ce_fields_markdown_cut(text:b"a|b\n\nabc")!=0: return false
+	if ce_fields_markdown_cut(text:b"a \n\nabc")!=0: return false
+	return ce_fields_markdown_cut(text:b"```\n\nabc")==0
+
+@export_abi
+pub fn test_ce_fields_markdown_cut_edges() -> bool:
+	if ce_fields_markdown_cut(text:b"\n\nA")!=0: return false
+	if ce_fields_markdown_cut(text:b"a\nbA")!=0: return false
+	if ce_fields_markdown_cut(text:b"a\n\nA")!=1: return false
+	if ce_fields_markdown_cut(text:b"a\n\nZ")!=1: return false
+	if ce_fields_markdown_cut(text:b"a\n\na")!=1: return false
+	if ce_fields_markdown_cut(text:b"a\n\nz")!=1: return false
+	if ce_fields_markdown_cut(text:b"a\n\n@")!=0: return false
+	if ce_fields_markdown_cut(text:b"a\n\n[")!=0: return false
+	if ce_fields_markdown_cut(text:b"a\n\n`")!=0: return false
+	if ce_fields_markdown_cut(text:b"a\n\n{")!=0: return false
+	if ce_fields_markdown_cut(text:b"a\n\n!")!=0: return false
+	if ce_fields_markdown_cut(text:b"a\n\n\xc2\x80")!=0: return false
+	if ce_fields_markdown_cut(text:b"\xc2\x80\n\na")!=0: return false
+	if ce_fields_markdown_cut(text:b"\x7f\n\na")!=1: return false
+	if ce_fields_markdown_cut(text:b"!\n\na")!=1: return false
+	if ce_fields_markdown_cut(text:b"\t\n\na")!=0: return false
+	if ce_fields_markdown_edges(first:b"**a",last:b"b**")!=2: return false
+	if ce_fields_markdown_edges(first:b"a**",last:b"**b")!=0: return false
+	return ce_fields_markdown_cut(text:b"x\n\nA\n\nB\n\nC")==7
