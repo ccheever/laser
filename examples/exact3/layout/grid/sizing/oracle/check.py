@@ -14,14 +14,25 @@ def version(*cmd):
 def provenance():
     if rust is None:
         raise SystemExit("Set RUST_TREE to the reference checkout")
-    pin = version("git","-C",rust,"rev-parse","HEAD") if (rust/".git").exists() else os.environ["EXACT3_PIN"]
-    evidence.update(rust=pin, rustc=version("rustc","--version"),
-                    compiler=version("git","-C",Path(shutil.which(laser)).resolve().parent,"rev-parse","HEAD"))
+    pin = (version("git","-C",rust,"rev-parse","HEAD") if (rust/".git").exists()
+           else version("printenv","EXACT3_PIN"))
+    binary=Path(shutil.which(laser)).resolve()
+    try:
+        compiler=version("git","-C",binary.parent,"rev-parse","HEAD")
+    except subprocess.CalledProcessError:
+        compiler=version("printenv","LASER_COMMIT")
+    assert all(re.fullmatch("[0-9a-f]{40}",v) for v in (compiler,pin))
+    evidence.update(rust=pin, rustc=version("rustc","--version"),compiler=compiler,
+                    compiler_sha256=hashlib.sha256(binary.read_bytes()).hexdigest())
+
 
 def run(*args, cwd=root, reject=False):
     args = list(map(str, args))
+    # Each generated owner has a distinct symbol hash even with identical package metadata.
+    if args[0]=="cargo" and cwd!=rust:
+        args[2:2]=["--target-dir",str(work/"overlay_target")]
     cmd = shlex.join(args)
-    for path, key in [(work,"WORK"),(laser,"LASER"),(target,"CARGO_TARGET_DIR"),(root,"SIZING"),(rust,"RUST_TREE")]:
+    for path, key in [(work,"WORK"),(laser,"LASER"),(target,"CARGO_TARGET_DIR"),(os.environ["CARGO_TARGET_DIR"],"CARGO_TARGET_DIR"),(root,"SIZING"),(rust,"RUST_TREE")]:
         if path is not None:
             cmd=cmd.replace(str(path),"$"+key)
     evidence["commands"].append(cmd)
@@ -53,21 +64,28 @@ def harness(tree, name, bench=False):
         *["--extern="+n+"="+str(deps[n]) for n in ("exact_layout","exact_layout_grid")],"-o",dest,cwd=tree)
     return dest
 
-def trace():
-    logs=run("cargo","build","--offline","--locked","-p","exact-layout-grid","--message-format=json",cwd=rust)
+def trace(tree=rust):
+    logs=run("cargo","build","--offline","--locked","-p","exact-layout-grid","--message-format=json",cwd=tree)
     deps={}
     for line in logs.splitlines():
         for f in json.loads(line).get("filenames",[]):
             if f.endswith(".rlib"):
                 deps[Path(f).stem[3:].split("-")[0]]=Path(f)
-    src=work/"src"
-    shutil.copytree(rust/"layout/grid/src",src)
+    native=tree!=rust
+    dest=work/("adapter_trace" if native else "trace")
+    src=work/("adapter_src" if native else "src")
+    shutil.copytree(tree/"layout/grid/src",src)
     shutil.copyfile("oracle/trace.rs",src/"trace.rs")
     (src/"driver.rs").write_text((src/"lib.rs").read_text()+"\nmod trace; fn main() { trace::traces(); }\n")
-    run("rustc","--edition=2021","-Cpanic=abort",src/"driver.rs",
+    extra=[]
+    if native:
+        with (src/"sizing.rs").open("a") as out:
+            out.write(Path("oracle/snapshot.rs").read_text())
+        extra=["--cfg","adapter","--extern=gd_sizing="+str(deps["gd_sizing"])]
+    run("rustc","--edition=2021","-Cpanic=abort",src/"driver.rs",*extra,
         *["-Ldependency="+str(d) for d in sorted({p.parent for p in deps.values()})],
-        "--extern=exact_layout="+str(deps["exact_layout"]),"-o",work/"trace",cwd=rust)
-    return run(work/"trace")
+        "--extern=exact_layout="+str(deps["exact_layout"]),"-o",dest,cwd=tree)
+    return run(dest)
 
 def source(grid_only=False):
     first=[] if grid_only else ["../vendor/layout/unit/types.lsrk","../vendor/layout/unit/lib.lsrk"]
@@ -135,7 +153,7 @@ def build():
     files=["../vendor/layout/api/shared.lsrk","../vendor/layout/unit/types.lsrk","../vendor/layout/unit/lib.lsrk"]
     files+=["../vendor/layout/unit/distribution.lsrk"]
     files+=["../vendor/layout/api/core/"+n+".lsrk" for n in ("types","ratio","host","budget")]
-    files+=["../vendor/layout/api/lengths/percentage.lsrk"]
+    files+=["../vendor/layout/api/lengths/core_power.lsrk","../vendor/layout/api/lengths/percentage.lsrk"]
     joined=work/"joined.lsrk"
     text="\n".join(Path(f).read_text() for f in files)+"\n"+source(grid_only=True)
     names=re.findall(r"(?m)^(?:pub )?(?:fn|record|sum|const|owner) +(\w+)",text)
@@ -164,6 +182,16 @@ def targets(axes):
     assert count==len(axes.splitlines())
     return dict(arena_error=error.splitlines()[:2],bounded_axes=count,rows_per_array=32)
 
+def owner_tests(abi):
+    for name in ("owner","owner_vectors"):
+        src=abi/(name+".rs")
+        shutil.copyfile("oracle/"+src.name,src)
+        run("rustc","--edition=2021",src,"-Lnative="+str(abi),"-lstatic=gd","-o",work/name)
+    evidence["owner_cycles"]=int(run(work/"owner"))
+    assert evidence["owner_cycles"]==96
+    run(work/"owner_vectors","oracle/traces.tsv")
+    evidence["owner_traces"]=len(Path("oracle/traces.tsv").read_text().splitlines())
+
 def main():
     from integration import overlay,integrated,extra_tests
     args=sys.argv[1:]
@@ -178,10 +206,7 @@ def main():
         from bench import benchmark
         benchmark(run,harness,rust,overlay(rust,abi,work),work)
         return
-    shutil.copyfile("oracle/owner.rs",abi/"owner.rs")
-    run("rustc","--edition=2021","-O",abi/"owner.rs","-Lnative="+str(abi),"-lstatic=gd","-o",work/"owner",cwd=rust)
-    evidence["owner_cycles"]=int(run(work/"owner"))
-    assert evidence["owner_cycles"]==96
+    owner_tests(abi)
     raw=run(harness(rust,"harvest"))
     axes=trace()
     hashes={}
@@ -196,6 +221,7 @@ def main():
     result=json.loads(run(laser,"test",src,"--json"))
     print(result,flush=True)
     assert result["ok"] and result["passed"]==suite.count("pub fn test_gd_sz_")
+    assert set(result["arms"])=={"native-o3","native-asan-ubsan","pilot"}
     assert len(raw.splitlines())==8 and len(axes.splitlines())==64
     evidence["targets"]=targets(axes)
     evidence["rung2"]=dict(tests=result["passed"],arms=result["arms"],widths=8,axes=64,
@@ -203,6 +229,8 @@ def main():
                             vectors_sha256=hashes,rejected=mutations(prefix,suite))
     dst=overlay(rust,abi,work)
     evidence["rung3"]=integrated(run,dst)
+    assert trace(dst)==axes, "the native Rust adapter differs from the original sizing module"
+    evidence["rung3"]["adapter_traces"]=len(axes.splitlines())
     evidence["supplemental"]=extra_tests(run,rust,dst)
     (work/"evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
     print(evidence["supplemental"])
