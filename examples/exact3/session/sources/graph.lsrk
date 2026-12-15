@@ -41,11 +41,28 @@ pub fn ses_sources_accept(edit t: Slice[u32], edit pool: Slice[u8], name, text: 
 	facets fuel
 	if t.len<2: return -1
 	if base_validate(name)!=as_u64(name.len): return -2
-	if as_u64(t[1])+as_u64(name.len)+as_u64(text.len)+16>as_u64(pool.len): return -1
 	let at=ses_src_lower(t:, pool:, name:)
 	let end=2+t[0]*7
 	let fresh=at==end or ses_src_name(t:, pool:, at:, name:)!=0
 	if fresh and t.len-end<7: return -1
+	var reclaimed: u32=0
+	if not fresh: reclaimed=t[at+1]+t[at+3]+16
+	if as_u64(t[1]-reclaimed)+as_u64(name.len)+as_u64(text.len)+16>as_u64(pool.len): return -1
+	// Nothing visible has changed on a capacity refusal. Remove the old
+	// segment, repair every later offset, then append the replacement.
+	if not fresh:
+		let cut=t[at]
+		let tail=cut+reclaimed
+		let bytes=t[1]-tail
+		for i in 0..<bytes: pool[cut+i]=pool[tail+i]
+		let count=t[0]
+		for i in 0..<count:
+			let row=2+i*7
+			if t[row]>cut:
+				t[row]-=reclaimed
+				t[row+2]-=reclaimed
+				t[row+6]-=reclaimed
+		t[1]-=reclaimed
 	let pos=t[1]
 	let content=ses_src_put(edit dst: pool, pos:, text: name)
 	let rev=ses_src_put(edit dst: pool, pos: content, text:)
@@ -132,3 +149,19 @@ pub fn ses_sources_verify(revision, current, file: Slice[u8], edit dst: Slice[u8
 	pos=ses_src_put(edit dst:, pos:, text: b"; reopen the app before reading its source")
 	if pos==SES_SRC_NIL: return -1
 	return as_i64(pos)
+
+// Zero starts iteration. Yield app.contract first, then the remaining
+// contracts in public name order. Other rows have no contract syntax.
+@export_abi
+pub fn ses_sources_contract(t: Slice[u32],pool: Slice[u8],cursor: u32) -> u32:
+	facets fuel
+	if t.len<2: return 0
+	let app=ses_sources_find(t:,pool:,name: b"app.contract")
+	if cursor==0 and app!=0 and t[app+5]!=0: return app
+	var at: u32=2
+	if cursor!=0 and cursor!=app: at=cursor+7
+	let end=2+t[0]*7
+	while at<end:
+		if at!=app and t[at+5]!=0: return at
+		at+=7
+	return 0

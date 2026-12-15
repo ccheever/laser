@@ -1,7 +1,6 @@
 use crate::{authored as a, provenance as p, ses_bindings::ENTRIES, Ordering, SKIP};
 use contract_syntax::Span;
 use exact_core_engine::CoreEngine;
-use exact_engine_api::Engine;
 use exact_session::{authored as stock, Provenance};
 use exact_session_host::{selection::Place, SourcePosition};
 use std::path::Path;
@@ -15,6 +14,12 @@ fn verify(dir: &Path, engine: &CoreEngine) {
     let mut r = stock::Sources::read(dir).unwrap();
     let mut k = a::Sources::read(dir).unwrap();
     assert_eq!(r.text(file), k.text(file));
+    assert_eq!(
+        r.publication_contract_revision(),
+        k.publication_contract_revision()
+    );
+    assert_eq!(r.local_imports(), k.local_imports());
+    assert_eq!(r.name_at(&path), k.name_at(&path));
     assert_eq!(r.revision(), k.revision());
     assert_eq!(r.verify("x", file), k.verify("x", file));
     let place = Place {
@@ -53,6 +58,50 @@ fn verify(dir: &Path, engine: &CoreEngine) {
     assert_eq!(r.resolve(&id), k.resolve(&id));
     std::fs::remove_file(&path).unwrap();
     assert_eq!(r.check_files_except(None), k.check_files_except(None));
+    let literal = "component App\n  view\n    text \"One\" testId=\"needle\"\n";
+    r.accept(file, literal);
+    k.accept(file, literal);
+    id.anchor = Some(("needle".into(), "text".into()));
+    let rebound = r.resolve(&id).unwrap();
+    assert_eq!(Ok(rebound), k.resolve(&id));
+    let use_text = "component App\n  view\n    Badge()\n";
+    r.accept(file, use_text);
+    k.accept(file, use_text);
+    let at = use_text.find("Badge").unwrap();
+    let mut same = r.identity(id.place.clone(), vec![], None).unwrap();
+    let mut unique = 0;
+    for end in at + 1..=use_text.len() {
+        same.use_id = Some(0);
+        same.call = Some(exact_session_host::selection::SourceIdentity {
+            place: Place {
+                file: file.into(),
+                start: at as u32,
+                end: end as u32,
+            },
+            revision: "old".into(),
+            slice: Some(use_text[at..end].to_owned()),
+        });
+        let result = r.resolve(&same);
+        unique += usize::from(result.is_ok());
+        assert_eq!(result, k.resolve(&same));
+    }
+    assert_eq!(unique, 1);
+    let dep = dir.join("sub");
+    std::fs::create_dir_all(&dep).unwrap();
+    let badge = dep.join("badge.contract");
+    std::fs::write(&badge, "component Badge\n  view\n    text \"Hello\"\n").unwrap();
+    std::fs::write(dep.join("package.json"), br#"{"name":"example"}"#).unwrap();
+    std::fs::write(
+        &path,
+        "use Badge from \"./sub/badge.contract\"\ncomponent App\n  view\n    Badge()\n",
+    )
+    .unwrap();
+    let badge = badge.canonicalize().unwrap();
+    let r = stock::Sources::read(dir).unwrap();
+    let k = a::Sources::read(dir).unwrap();
+    assert_eq!(r.name_at(&badge), Some("example/badge.contract"));
+    assert_eq!(r.name_at(&badge), k.name_at(&badge));
+    assert_eq!(r.revision(), k.revision());
     let mut found = 0;
     for col in [None, Some(0), Some(5), Some(7), Some(10), Some(12)] {
         let q = SourcePosition {
@@ -78,30 +127,7 @@ fn verify(dir: &Path, engine: &CoreEngine) {
 }
 
 pub fn missing_calls() {
-    let app = tempfile::tempdir().unwrap();
-    let entry = app.path().join("app.contract");
-    std::fs::write(
-        &entry,
-        "use WrapA from \"./a.contract\"\nuse WrapB from \"./b.contract\"\ncomponent App\n  view\n    column\n      WrapA()\n      WrapB()\n",
-    )
-    .unwrap();
-    std::fs::write(
-        app.path().join("a.contract"),
-        "use Badge from \"./badge.contract\"\ncomponent WrapA\n  view\n    Badge(id=\"a\")\n",
-    )
-    .unwrap();
-    std::fs::write(
-        app.path().join("b.contract"),
-        "use Badge from \"./badge.contract\"\ncomponent WrapB\n  view\n    Badge(id=\"b\")\n",
-    )
-    .unwrap();
-    std::fs::write(
-        app.path().join("badge.contract"),
-        "component Badge\n  props\n    id: string\n  view\n    text id testId=id\n",
-    )
-    .unwrap();
-    let mut engine = CoreEngine::from_app(&entry, 1).unwrap();
-    engine.open("/").unwrap();
+    let (_app, engine) = crate::fixture::engine();
     let scratch = tempfile::tempdir().unwrap();
     let probe = || verify(scratch.path(), &engine);
     probe();

@@ -1,5 +1,7 @@
 #![allow(dead_code)]
 mod authored;
+mod fixture;
+mod manifest;
 mod provenance;
 mod ses_bindings;
 mod ses_probes;
@@ -63,6 +65,8 @@ fn main() {
         "😀.contract",
     ];
     let mut seed = 0x75b16f0de527a982;
+    let mut manifests = 0;
+    let corpus = manifest::cases();
     let mut iterations = 0;
     let mut stale = 0;
     let mut invalid = 0;
@@ -77,6 +81,40 @@ fn main() {
         s.line = 1 + next(&mut seed) % 12;
         s.col = 1 + next(&mut seed) % 24;
         s.end_col = 1 + next(&mut seed) % 24;
+        let mut doc = match i % 7 {
+            0 => format!(r#"{{"name":{}}}"#, serde_json::to_string(&a).unwrap()).into_bytes(),
+            1 => format!(
+                r#"{{"name":true,"other":[{{"name":"x"}}],"n\u0061me":{}}}"#,
+                serde_json::to_string(&b).unwrap()
+            )
+            .into_bytes(),
+            2 => format!(r#"{{"name":"keep","name":{a}}}"#).into_bytes(),
+            3 => {
+                let n = i % 131;
+                format!(
+                    r#"{{"name":"x","child":{}0{}}}"#,
+                    "[".repeat(n),
+                    "]".repeat(n)
+                )
+                .into_bytes()
+            }
+            4 => format!(r#"{{"name":"{a}","v":1e{}}}"#, i % 310).into_bytes(),
+            _ => corpus[i % corpus.len()].to_vec(),
+        };
+        if i % 7 == 5 {
+            doc.insert(next(&mut seed) as usize % (doc.len() + 1), i as u8);
+        }
+        let mut name_bytes = vec![0; doc.len()];
+        let size = ses_bindings::ses_sources_manifest(&doc, &mut name_bytes).unwrap();
+        let actual = usize::try_from(size)
+            .ok()
+            .map(|n| std::str::from_utf8(&name_bytes[..n]).unwrap());
+        assert_eq!(
+            manifest::expected(&doc).as_deref(),
+            actual,
+            "case {i} {doc:?}"
+        );
+        manifests += usize::from(actual.is_some());
         let name = names[next(&mut seed) as usize % names.len()];
         let rev = original.revision().to_owned();
         original.accept(name, &a);
@@ -151,7 +189,7 @@ fn main() {
     }
     println!(
         "{}",
-        serde_json::json!({"iterations":iterations,"stale":stale,"invalid_utf8":invalid})
+        serde_json::json!({"iterations":iterations,"stale":stale,"invalid_utf8":invalid,"named_manifests":manifests})
     );
     ses_probes::missing_calls();
 }

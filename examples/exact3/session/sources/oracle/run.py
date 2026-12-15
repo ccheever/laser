@@ -41,6 +41,8 @@ def reference():
     shutil.copytree(Path(os.environ["RUST_TREE"]),tree,symlinks=True,ignore=shutil.ignore_patterns(".git","target"))
     examples=tree/"session/examples"
     examples.mkdir(exist_ok=True)
+    shutil.copyfile("oracle/manifest.rs",examples/"manifest.rs")
+    shutil.copyfile("oracle/fixture.rs",examples/"fixture.rs")
     shutil.copyfile("oracle/reference.rs",examples/"ses_sources.rs")
     actual=run("cargo","run","--release","--offline","--locked","--quiet","-p",
                "exact-session","--example","ses_sources",cwd=tree)

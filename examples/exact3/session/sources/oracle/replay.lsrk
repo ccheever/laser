@@ -133,3 +133,77 @@ pub fn test_ses_anchor_resolution() -> bool:
 	if ses_sources_resolve(has_call: false,has_use: false,caller: b"",old_caller: b"",saved: false,unique: 0,revision: b"a",prior: b"b",anchored: true,literal: 2)!=6: return false
 	if ses_sources_resolve(has_call: false,has_use: false,caller: b"",old_caller: b"",saved: false,unique: 0,revision: b"a",prior: b"b",anchored: true,literal: 1)!=7: return false
 	return ses_sources_resolve(has_call: false,has_use: false,caller: b"",old_caller: b"",saved: false,unique: 0,revision: b"a",prior: b"b",anchored: false,literal: 0)==7
+
+pub fn test_ses_compact() -> bool:
+	var t: FixedArray[u32, 32]=fixed_new()
+	var pool: FixedArray[u8, 84]=fixed_new()
+	var dst: FixedArray[u8, 8]=fixed_new()
+	if ses_sources_accept(edit t: t.as_mut_slice(),edit pool: pool.as_mut_slice(),name: b"x",text: b"abc",contract: false)!=2: return false
+	if ses_sources_accept(edit t: t.as_mut_slice(),edit pool: pool.as_mut_slice(),name: b"app.contract",text: b"new",contract: true)!=2: return false
+	if ses_sources_accept(edit t: t.as_mut_slice(),edit pool: pool.as_mut_slice(),name: b"a.contract",text: b"saved",contract: true)!=2: return false
+	if ses_sources_accept(edit t: t.as_mut_slice(),edit pool: pool.as_mut_slice(),name: b"x",text: b"longer",contract: false)!= -1: return false
+	if t[1]!=82: return false
+	if ses_sources_entry(t: t.as_slice(),pool: pool.as_slice(),name: b"x",edit dst: dst.as_mut_slice())!=3 or not dst.as_slice().eq_at(0,b"abc"): return false
+	for i in 0..<10:
+		if ses_sources_accept(edit t: t.as_mut_slice(),edit pool: pool.as_mut_slice(),name: b"x",text: b"fixed",contract: false)!=16: return false
+	if t[1]!=84 or t[0]!=3: return false
+	if ses_sources_entry(t: t.as_slice(),pool: pool.as_slice(),name: b"a.contract",edit dst: dst.as_mut_slice())!=5 or not dst.as_slice().eq_at(0,b"saved"): return false
+	if ses_sources_contract(t: t.as_slice(),pool: pool.as_slice(),cursor: 0)!=9: return false
+	if ses_sources_contract(t: t.as_slice(),pool: pool.as_slice(),cursor: 9)!=2: return false
+	return ses_sources_contract(t: t.as_slice(),pool: pool.as_slice(),cursor: 2)==0
+
+fn ses_checkpoint_case(saved, current, edited: Slice[u8], has_edit: bool, expected: Slice[u8]) -> bool:
+	var t: FixedArray[u32, 9]=fixed_new()
+	var data: FixedArray[u8, 1024]=fixed_new()
+	var dst: FixedArray[u8, 256]=fixed_new()
+	if ses_sources_accept(edit t: t.as_mut_slice(),edit pool: data.as_mut_slice(),name: b"app.contract",text: saved,contract: true)!=2: return false
+	let request=ses_sources_check(t: t.as_slice(),pool: data.as_slice(),name: b"app.contract",edited:,design: b"",has_edit:,has_design: false,forma: false,completed: false,ok: false,result: b"",edit dst: dst.as_mut_slice())
+	if request==0: return expected.len==0
+	if request!= -1: return false
+	let n=ses_sources_check(t: t.as_slice(),pool: data.as_slice(),name: b"app.contract",edited:,design: b"",has_edit:,has_design: false,forma: false,completed: true,ok: true,result: current,edit dst: dst.as_mut_slice())
+	return n==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)
+
+pub fn test_ses_use_identity() -> bool:
+	var uses: FixedArray[u32, 8]=fixed_new()
+	uses[0]=1
+	uses[1]=1
+	uses[2]=1
+	uses[3]=3
+	uses[4]=2
+	uses[5]=1
+	uses[6]=2
+	uses[7]=3
+	if not ses_sources_unique(text: b"aa\nbb", start: 0,end: 2,uses: uses.as_slice()): return false
+	if not ses_sources_unique(text: b"aa\nbb", start: 3,end: 5,uses: uses.as_slice()): return false
+	if ses_sources_unique(text: b"aa\naa", start: 0,end: 2,uses: uses.as_slice()): return false
+	if ses_sources_unique(text: b"aa\naa",start: 3,end: 5,uses: uses.as_slice().take(4)): return false
+	if ses_sources_unique(text: b"aa\nbb", start: 1,end: 2,uses: uses.as_slice()): return false
+	if ses_sources_unique(text: b"aa\nbb", start: 3,end: 6,uses: uses.as_slice()): return false
+	if ses_sources_unique(text: b"aa\nbb", start: 2,end: 2,uses: uses.as_slice()): return false
+	uses[3]=2
+	return not ses_sources_unique(text: b"\xc3\xa9",start: 0,end: 1,uses: uses.as_slice())
+
+pub fn test_ses_anchor_candidate() -> bool:
+	var dst: FixedArray[u32, 3]=fixed_new()
+	if ses_sources_anchor(text: b"x\n text id",wanted: b"ok",value: b"ok",literal: false,previous: true,line: 2,col: 2,tag_end: 6,last: 2,limit: 9,edit dst: dst.as_mut_slice())!=0: return false
+	if ses_sources_anchor(text: b"x\n text id",wanted: b"ok",value: b"no",literal: true,previous: true,line: 2,col: 2,tag_end: 6,last: 2,limit: 9,edit dst: dst.as_mut_slice())!=0: return false
+	if ses_sources_anchor(text: b"x\n text id",wanted: b"ok",value: b"ok",literal: true,previous: true,line: 2,col: 2,tag_end: 6,last: 2,limit: 9,edit dst: dst.as_mut_slice())!= -1: return false
+	if ses_sources_anchor(text: b"x\n text id",wanted: b"ok",value: b"ok",literal: true,previous: false,line: 2,col: 2,tag_end: 6,last: 2,limit: 9,edit dst: dst.as_mut_slice())!=1: return false
+	if dst[0]!=3 or dst[1]!=7 or dst[2]!=10: return false
+	return ses_sources_anchor(text: b"\xc3\xa9",wanted: b"x",value: b"x",literal: true,previous: false,line: 1,col: 1,tag_end: 2,last: 1,limit: 3,edit dst: dst.as_mut_slice())== -1
+
+pub fn test_ses_parent_stops() -> bool:
+	if ses_sources_parent(in_package: false,contains_app: true,root: false)!=0: return false
+	if ses_sources_parent(in_package: true,contains_app: true,root: false)!=1: return false
+	if ses_sources_parent(in_package: true,contains_app: false,root: true)!=2: return false
+	var dst: FixedArray[u8, 12]=fixed_new()
+	if ses_sources_name(package: b"dev",relative: b"a\\b",named: true,edit dst: dst.as_mut_slice())!=7: return false
+	if not dst.as_slice().eq_at(0,b"dev/a/b"): return false
+	return ses_sources_name(package: b"dev",relative: b"a\\b",named: false,edit dst: dst.as_mut_slice().take_mut(2))== -1
+
+pub fn test_ses_manifest_retry() -> bool:
+	var dst: FixedArray[u8, 24]=fixed_new()
+	let input=b"{\"name\":\"a\"}"
+	if ses_sources_manifest(text: input,edit dst: dst.as_mut_slice().take_mut(11))!= -2: return false
+	if ses_sources_manifest(text: input,edit dst: dst.as_mut_slice().take_mut(12))!=1: return false
+	return dst[0]==97

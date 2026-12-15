@@ -136,6 +136,21 @@ fn graphs() {
             snapshot.revision()
         ])
     );
+    for text in [fixture.as_bytes(), b"changed", b"\xff", b""] {
+        std::fs::write(&entry, text).unwrap();
+        for edited in [None, Some("app.contract"), Some("other")] {
+            println!(
+                "{}",
+                json!([
+                    "check",
+                    fixture,
+                    text,
+                    edited,
+                    snapshot.check_files_except(edited).err()
+                ])
+            );
+        }
+    }
     for (name, text) in [
         ("app.forma", "forma palette"),
         ("z.contract", "node"),
@@ -161,7 +176,54 @@ fn graphs() {
         );
     }
 }
+mod fixture;
+mod manifest;
+fn readers() {
+    use exact_session::Provenance;
+    use exact_session_host::SourcePosition;
+    let (_app, engine) = fixture::engine();
+    let mut resolved = 0;
+    for col in [
+        None,
+        Some(0),
+        Some(5),
+        Some(7),
+        Some(10),
+        Some(12),
+        Some(120),
+    ] {
+        let q = SourcePosition {
+            file: "badge.contract".into(),
+            line: 5,
+            col,
+        };
+        let got = Provenance::mounted_at(&engine, &q);
+        let host = engine.mounted_at(&q.file, q.line, col.unwrap_or(5));
+        resolved += usize::from(got.is_some());
+        println!("{}", json!(["mounted", col, host.is_some(), got.is_some()]));
+    }
+    assert!(resolved > 0);
+    let mut callers = 0;
+    for i in 0..8 {
+        let raw = engine.enclosing_callers(i);
+        let result = Provenance::enclosing_callers(&engine, i);
+        if let Some(paths) = raw {
+            let paths: Vec<_> = paths
+                .map(|(path, bounds)| (path.as_os_str().as_encoded_bytes().to_vec(), bounds))
+                .collect();
+            println!("{}", json!(["callers", paths, result]));
+            callers += 1;
+        } else {
+            assert!(result.is_none());
+        }
+    }
+    assert!(callers > 0);
+}
 fn main() {
+    readers();
+    for input in manifest::cases() {
+        println!("{}", json!(["manifest", input, manifest::expected(input)]));
+    }
     movements();
     graphs();
 }

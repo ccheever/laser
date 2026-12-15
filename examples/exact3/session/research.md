@@ -59,8 +59,8 @@ byte against the newest base snapshot, 006 for this run. The syntax
 declarations, lexical helpers, debug ranges, display and failure-line
 provider are copied unchanged from contract/syntax. The check compares
 every scalar alone and after an ASCII letter against the pinned Rust
-debug spelling through the K answer formatter. No substitute Exact3
-dependency function or private Unicode table is in use. Local K code
+debug spelling through the K answer formatter. The checks group uses no substitute Exact3
+dependency function or private Unicode table. Local K code
 covers the session-specific decimal normalization, key order and
 single-byte diagnostic spelling. Engine variants remain typed slots
 at the boundary. See [the interface](checks/README.md) for lifetimes.
@@ -144,9 +144,24 @@ closure is extracted without edits from the vendored session/host launch
 provider. The local ses_src_digest stands in for session/src/lib.rs
 until the launch group publishes digest. It hashes the base revision
 and the little-endian lengths, public names and file revisions of extra
-entries. The adapter still asks the compiler for discovery, package
-names and syntax. Rust mirrors text, paths and revisions for consumers
-that still use File. This costs a second copy of valid text.
+entries. The compiler provides the reached graph and parsed spans.
+The Rust adapter retains a path slot per row. It no longer mirrors
+the text or per-file revisions. A replacement checks free space plus
+the size of the outgoing segment before moving any byte, adjusts
+all later offsets and appends the replacement. Repeated edits use
+storage proportional to the peak live graph. A replacement near the
+front can still move most graph bytes. The one-loan u32 bound remains.
+
+A K cursor yields app.contract before the other contracts in name
+order. The parser supplies spans. The uniqueness test compares only
+parsed uses and requires exactly one match at the saved offset.
+The anchor search refuses a second matching literal across any two
+contracts. A relative name walks ancestors in order. K decides when
+to stop and when to ask for a manifest. The base pull reader and
+unquoter consume the full JSON value and retain the last top-level
+name. They reject invalid trailing bytes even if a string appeared
+earlier. A generation pass compares those names against the same
+serde_json::Value operation on one million documents.
 
 The clipboard oracle reads the real standard-module fixture and requires
 a pinned declaration outside the app root. Another eight edits cover

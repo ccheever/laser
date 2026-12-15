@@ -47,7 +47,38 @@ def replay():
     for i,raw in enumerate(Path("oracle/vectors.jsonl").read_text().splitlines()):
         row=json.loads(raw)
         kind=row[0]
-        if kind=="range":
+        if kind=="manifest":
+            _,text,expected=row
+            code=(f'var dst: FixedArray[u8, {max(1,len(text))}]=fixed_new()\n'
+                  f'\tlet n=ses_sources_manifest(text: {lit(bytes(text))},edit dst: dst.as_mut_slice())\n')
+            if expected is None:
+                code+='\treturn n== -1'
+            else:
+                code+=f'\treturn n=={len(expected.encode())} and dst.as_slice().eq_at(0,{lit(expected)})'
+        elif kind=="mounted":
+            _,col,issued,present=row
+            code=(f'let requested=ses_provenance_request(has_column: {str(col is not None).lower()}, column: {col or 0})\n'
+                  f'\treturn (requested=={col if col is not None else -1}) and ((requested>=0 and {str(issued).lower()})=={str(present).lower()})')
+        elif kind=="callers":
+            _,paths,result=row
+            ends=[]
+            data=bytearray()
+            for j,(path,(start,end)) in enumerate(paths):
+                data+=bytes(path)
+                ends.append(len(data))
+                if result is not None:
+                    assert result[j]==dict(file=bytes(path).decode(),start=start,end=end)
+            if result is not None:
+                assert len(paths)==len(result)
+            code=f'var ends: FixedArray[u32, {max(1,len(ends))}]=fixed_new()\n'
+            for j,off in enumerate(ends):
+                code+=f'\tends[{j}]={off}\n'
+            code+=f'\treturn ses_provenance_callers(paths: {lit(data)},ends: ends.as_slice().take({len(ends)}))=={str(result is not None).lower()}'
+        elif kind=="check":
+            _,saved,content,edited,error=row
+            code=(f'return ses_checkpoint_case(saved: {lit(saved)}, current: {lit(bytes(content))}, edited: {lit(edited or "")}, '
+                  f'has_edit: {str(edited is not None).lower()}, expected: {lit(error or "")})')
+        elif kind=="range":
             _,text,line,col,end,(x,y)=row
             code=('var pair: FixedArray[u32, 2]=fixed_new()\n'
                   f'\tif not ses_shift_range(text: {lit(text)}, line: {line}, col: {col}, end_col: {end}, edit dst: pair.as_mut_slice()): return false\n'

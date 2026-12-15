@@ -10,10 +10,10 @@ Only the [coverage table](coverage.csv) records credit.
 | Shift::apply and revert | ses_shift_apply | A selection owns its place, direct caller and outer callers. A failed movement retains the already advanced prefix. |
 | Shift::with_graph, advance_graph, with_held and held | ses_shift_advance, SesShift.graph and held | Edit retains the optional graph and identity projections. |
 | design_path, Sources::read, read_contracts | ses_sources_read, ses_sources_include | Compiler lends the reached graph. K filters builtins and pins before host reads. |
-| Sources::name_at, text, file_revision, root, app_design, local_imports, contracts | ses_sources_find, ses_sources_entry | Snapshot owns an ordered index and validated text spans. |
+| Sources::name_at, text, file_revision, root, app_design, local_imports, contracts | ses_sources_find, ses_sources_entry, ses_sources_contract | Snapshot owns an ordered index and validated text spans. |
 | Sources::accept, revision, contract_revision, publication_contract_revision | ses_sources_accept, ses_sources_revision | Writer publishes new graph digests only after a successful update. Compiler owns its publication label. |
 | Sources::check_files_except, verify, public_error | ses_sources_check, ses_sources_verify | K chooses files, checks bytes and writes diagnostics. |
-| Sources::identity, mounted_identity, caller, resolve, test_ids | ses_sources_resolve | Selection owns its caller evidence. Syntax provider owns parsed extents. |
+| Sources::identity, mounted_identity, caller, resolve, test_ids | ses_sources_resolve, ses_sources_anchor, ses_sources_unique | Selection owns its caller evidence. Syntax provider owns parsed extents. |
 | Provenance and DevelopmentLocations | ses_provenance_request, ses_provenance_callers | The engine owns its scene and development data. Readers receive projections without mutating a turn. |
 
 ## Build and evidence
@@ -28,14 +28,27 @@ oracle/adapter for unfiltered session and verifier tests.
 A snapshot starts with two zero words and a byte loan. Each live row
 holds the name and contents as two offset-length pairs, then text and
 contract flags and a 16-byte revision offset. A short loan returns -1
-before publication. Grow both loans and retry with the old prefixes.
+before publication. Grow the short loan and retry with the old prefixes.
 The writer invalidates row positions on insertion. Readers never retain
 a row position after returning. Only a read completion can replace a
-pending file check. The host retains path objects and Rust still
-mirrors the names, text and revisions for methods outside this slice.
+pending file check. The Rust shim keeps path objects alongside the K table.
+It loans text, public names and per-file revisions back from the indexed bytes.
+Replacement reclaims its old segment before appending, after checking
+the replacement fits. The graph reader visits app.contract first,
+then the remaining contracts by public name.
+
+For a reached file the path adapter supplies ancestor membership,
+relative path bytes and the result of reading a requested package.json.
+ses_sources_parent chooses the stopping point. ses_sources_manifest
+accepts a string in the last top-level name field of a complete JSON
+value. ses_sources_name formats the relative path with forward slashes.
+Keep the manifest scratch at least as large as the input and discard
+its contents if the result is negative.
 
 The shift loan has seven words per place. The first four select the
 file and revision, the next two are the byte range, and the last marks
 publication. A stale place stops the pass and retains earlier changes.
 A caller slice is invalidated on movement. The contract parser still
-provides use extents and literal anchors. The engine retains the scene.
+provides use and attribute spans. K checks the occurrence count and
+the saved offset, refuses duplicate anchors, and selects byte ranges
+from the declared line and column. The engine retains the scene.

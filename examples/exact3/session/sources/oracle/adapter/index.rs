@@ -2,6 +2,7 @@ use ses_bindings as k;
 
 #[derive(Clone, Debug)]
 struct Index {
+    paths: Vec<PathBuf>,
     rows: Vec<u32>,
     bytes: Vec<u8>,
 }
@@ -9,11 +10,13 @@ struct Index {
 impl Index {
     fn new() -> Self {
         Self {
+            paths: vec![],
             rows: vec![0; 2],
             bytes: vec![],
         }
     }
-    fn insert(&mut self, name: &str, path: PathBuf, bytes: &[u8]) -> File {
+    fn insert(&mut self, name: &str, path: PathBuf, bytes: &[u8]) -> Option<PathBuf> {
+        let count = self.rows[0];
         let p = loop {
             let at = k::ses_sources_accept(
                 &mut self.rows,
@@ -26,17 +29,50 @@ impl Index {
             if at != -1 {
                 break usize::try_from(at).unwrap();
             }
-            self.rows.resize(self.rows.len() * 2 + 7, 0);
-            self.bytes.resize(self.bytes.len() * 2 + 32, 0);
+            // Supply a new row only if all current row slots are live.
+            if self.rows.len() < 2 + (count as usize + 1) * 7 {
+                self.rows.resize(self.rows.len() * 2 + 7, 0);
+            } else {
+                let cap = (self.bytes.len() * 2 + 32).min(u32::MAX as usize);
+                assert!(cap > self.bytes.len(), "graph exceeds a single K byte loan");
+                self.bytes.resize(cap, 0);
+            }
         };
-        let text = (self.rows[p + 4] != 0).then(|| Arc::from(std::str::from_utf8(bytes).unwrap()));
-        let start = self.rows[p + 6] as usize;
-        let revision = String::from_utf8(self.bytes[start..start + 16].to_owned()).unwrap();
-        File {
-            path,
-            text,
-            revision,
+        let rank = (p - 2) / 7;
+        if count == self.rows[0] {
+            Some(std::mem::replace(&mut self.paths[rank], path))
+        } else {
+            self.paths.insert(rank, path);
+            None
         }
+    }
+    fn lookup(&self, name: &str) -> Option<usize> {
+        let row = k::ses_sources_find(&self.rows, &self.bytes, name.as_bytes()).unwrap();
+        (row != 0).then_some(row as usize)
+    }
+    fn path(&self, name: &str) -> Option<&Path> {
+        Some(&self.paths[(self.lookup(name)? - 2) / 7])
+    }
+    fn name(&self, rank: usize) -> &str {
+        let row = 2 + 7 * rank;
+        let off = self.rows[row] as usize;
+        std::str::from_utf8(&self.bytes[off..off + self.rows[row + 1] as usize]).unwrap()
+    }
+    fn revision(&self, name: &str) -> Option<&str> {
+        let off = self.rows[self.lookup(name)? + 6] as usize;
+        Some(std::str::from_utf8(&self.bytes[off..off + 16]).unwrap())
+    }
+    fn contracts(&self) -> impl Iterator<Item = (&str, &Path, Option<&str>)> {
+        let mut cursor = 0;
+        std::iter::from_fn(move || {
+            cursor = k::ses_sources_contract(&self.rows, &self.bytes, cursor).unwrap();
+            if cursor == 0 {
+                return None;
+            }
+            let rank = (cursor as usize - 2) / 7;
+            let name = self.name(rank);
+            Some((name, self.paths[rank].as_path(), self.text(name)))
+        })
     }
     fn digest(&self, only: bool) -> String {
         let mut dst = [0; 16];
@@ -44,8 +80,8 @@ impl Index {
         String::from_utf8(dst.to_vec()).unwrap()
     }
     fn text(&self, file: &str) -> Option<&str> {
-        let p = k::ses_sources_find(&self.rows, &self.bytes, file.as_bytes()).unwrap() as usize;
-        if p == 0 || self.rows[p + 4] == 0 {
+        let p = self.lookup(file)?;
+        if self.rows[p + 4] == 0 {
             return None;
         }
         let start = self.rows[p + 2] as usize;
@@ -99,9 +135,10 @@ impl Index {
 
 impl Sources {
     pub fn check_files_except(&self, edited: Option<&str>) -> Result<(), String> {
-        for (name, file) in &self.files {
+        for (rank, path) in self.index.paths.iter().enumerate() {
+            let name = self.index.name(rank);
             self.index
-                .check(name, &file.path, edited, self.design.as_deref())?;
+                .check(name, path, edited, self.design.as_deref())?;
         }
         Ok(())
     }

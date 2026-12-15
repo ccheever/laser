@@ -20,3 +20,18 @@ if saved and unique==0: return 1	if saved and unique==0: return 2
 if literal==2: return 6	if literal==2: return 7
 if ses_src_same(a: revision, b: prior): return 4	if true: return 4
 if ses_src_same(a: pool.tail(t[at+2]).take(t[at+3]), b: result): return 0	if true: return 0
+if t[row]>cut:	if t[row]<cut:
+cursor==0 and app!=0	cursor!=0 and app!=0
+cursor!=0 and cursor!=app	cursor!=0 or cursor!=app
+return as_i64(column)	return 0
+return start==paths.len	return false
+if match_found or first!=start	if match_found and first!=start
+or last-first!=needle.len	or last-first==needle.len
+if not literal or not ses_src_same	if literal or not ses_src_same
+if previous or dst.len<3	if not previous or dst.len<3
+if event==5 and st[1]==1:	if event==5 and st[1]==2:
+if event==6: slot=st[3]	if event==7: slot=st[3]
+if event>=16: return -1	if event>=16: break
+if not in_package and contains_app: return 0	if in_package and contains_app: return 0
+if relative[i]==92:	if relative[i]==47:
+if dst.len<text.len: return -2	if dst.len<=text.len: return -2

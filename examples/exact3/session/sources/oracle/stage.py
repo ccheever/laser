@@ -5,14 +5,15 @@ import shutil
 
 def stage(dest,mode,report):
     host=Path("vendor/host/launch.lsrk")
-    f=Path("vendor/base/text.lsrk")
     if mode!="replay":
         assert host.read_bytes()==Path("../host/launch.lsrk").read_bytes()
-        snap=sorted(Path("../../base/snapshot").glob("[0-9][0-9][0-9]"))[-1]
-        assert f.read_bytes()==(snap/f.name).read_bytes()
-        report["base"]={f.name:snap.name}
-        print(f.name,"matches base",snap.name,flush=True)
-    shutil.copyfile(f,dest/f.name)
+    for f in sorted(Path("vendor/base").glob("*.lsrk")):
+        if mode!="replay":
+            snap=sorted(Path("../../base/snapshot").glob("[0-9][0-9][0-9]"))[-1]
+            assert f.read_bytes()==(snap/f.name).read_bytes(),f
+            report.setdefault("base",{})[f.name]=snap.name
+            print(f.name,"matches base",snap.name,flush=True)
+        shutil.copyfile(f,dest/f.name)
     shutil.copyfile("../types.lsrk",dest/"types.lsrk")
     # Keep HOST_HEX, host_hash, host_digest and host_revision verbatim.
     src=host.read_text()

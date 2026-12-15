@@ -29,6 +29,8 @@ def compare(run,tree,target,dest):
     assert set(entries)==used and entries
     lib+=f"\npub const ENTRIES:&[&str]=&{json.dumps(entries)};\n"
     (examples/"ses_bindings.rs").write_text(lib)
+    shutil.copyfile("oracle/manifest.rs",examples/"manifest.rs")
+    shutil.copyfile("oracle/fixture.rs",examples/"fixture.rs")
     for name in ("compare","probes"):
         shutil.copyfile(f"oracle/{name}.rs",examples/f"ses_{name}.rs")
     run("cargo","rustc","--release","--offline","--locked","-p","exact-session","--example",
