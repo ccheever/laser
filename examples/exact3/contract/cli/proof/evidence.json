@@ -1,34 +1,71 @@
 {
-  "host": "macOS-27.2.1-arm64-arm-64bit",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "commands": [
     {
+      "rung": 1,
+      "name": "rustc",
       "command": "rustc --version",
-      "code": 0,
-      "output": "rustc 1.100.1 (20ddd0171 2026-11-25)\n"
+      "code": 0
     },
     {
-      "command": "rustc --edition=2024 -O harvest.rs",
-      "code": 0,
-      "output": ""
-    },
-    {
-      "command": "./harvest",
-      "code": 0,
-      "output": "\t2222\n000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f\t225c7830305c7830315c7830325c7830335c7830345c7830355c7830365c7830375c7830385c745c6e5c7830625c7830635c725c7830655c7830665c7831305c7831315c7831325c7831335c7831345c7831355c7831365c7831375c7831385c7831395c7831615c7831625c7831635c7831645c7831655c78316620215c22232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7"
-    },
-    {
+      "rung": 1,
+      "name": "verify",
       "command": "$LASER verify proof.lsrk --lean",
       "code": 0,
-      "output": "verify proof.lsrk: CHECKED (no entry certify claims or postconditions) (14367.63 ms)\n  Tier-1 verified 1/2 fns, score=-0.350\n  Tier-1 fn cli_lean_escape: 0/0 checks deleted, 0 farkas certs, 0 residuals\n  Tier-1 fn cli_string: 5/22 checks deleted, 0 farkas certs, 17 residuals\n  LEAN CHECKED (1188.06 ms, 12/24 sites Lean-certified, fail-closed mask applied)\n    [LEAN_CERT_MISSING] cli_string (line 20:3 (540..561)) site #3 [arith_overflow]: cannot prove `size <= 18446744073709551611` from cutpoint facts: -s.len + i#4 <= 0, -s.len + i#4 <= -1, s.len >= 0, dst.len >= 0, size >= 0, i#4 >= 0\n      hint: Add a `requires:`, `invariant`, or branch guard establishing `size <= 18446744073709551611`.\n   "
+      "approved": 271,
+      "residual": 63
     },
     {
+      "rung": 1,
+      "name": "native",
+      "command": "$LASER build proof.lsrk --release --lean --emit-abi abi --static-lib libproof.a",
+      "code": 0,
+      "approved": 333,
+      "residual": 105
+    },
+    {
+      "rung": 2,
+      "name": "unmodified crate",
+      "command": "CARGO_PROFILE_RELEASE_LTO=false cargo build --offline --locked --release -p contract --lib --message-format=json",
+      "code": 0
+    },
+    {
+      "rung": 2,
+      "name": "link",
+      "command": "rustc --edition=2024 -O -Cpanic=abort <cargo-artifact-paths> harvest.rs",
+      "code": 0
+    },
+    {
+      "rung": 2,
+      "name": "literals",
+      "command": "./harvest",
+      "code": 0
+    },
+    {
+      "rung": 2,
+      "name": "types",
+      "command": "./harvest types",
+      "code": 0
+    },
+    {
+      "rung": 2,
+      "name": "replay",
       "command": "$LASER test replay.lsrk --json",
       "code": 0,
-      "output": "{\"ok\":true,\"passed\":27,\"failed\":0,\"pilot_fuel\":5000000,\"fuel_exhausted\":0,\"arms\":[\"native-o3\",\"native-asan-ubsan\",\"pilot\"],\"failures\":[],\"elapsed_ms\":162256.545}\n"
+      "passed": 59,
+      "failed": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "fuel_exhausted": 0
     }
   ],
-  "tests": 27
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "snapshot": "006",
+  "tests": 59,
+  "finished": true
 }

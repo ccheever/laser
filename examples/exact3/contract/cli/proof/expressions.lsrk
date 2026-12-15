@@ -1,0 +1,149 @@
+// Rows 10..32 follow the expression cases in the syntax tree. A call
+// carries checker facts, omitted roster values and the localization flag.
+fn cli_proof_op(x: u32, edit q: Arena[u64], edit w: CliProof) -> unit:
+	if x==0: cli_proof_bytes(s: b".add", edit q:, edit w:)
+	else if x==1: cli_proof_bytes(s: b".sub", edit q:, edit w:)
+	else if x==2: cli_proof_bytes(s: b".mul", edit q:, edit w:)
+	else if x==3: cli_proof_bytes(s: b".div", edit q:, edit w:)
+	else if x==4: cli_proof_bytes(s: b".rem", edit q:, edit w:)
+	else if x==5: cli_proof_bytes(s: b".eq", edit q:, edit w:)
+	else if x==6: cli_proof_bytes(s: b".ne", edit q:, edit w:)
+	else if x==7: cli_proof_bytes(s: b".lt", edit q:, edit w:)
+	else if x==8: cli_proof_bytes(s: b".le", edit q:, edit w:)
+	else if x==9: cli_proof_bytes(s: b".gt", edit q:, edit w:)
+	else if x==10: cli_proof_bytes(s: b".ge", edit q:, edit w:)
+	else if x==11: cli_proof_bytes(s: b".and", edit q:, edit w:)
+	else if x==12: cli_proof_bytes(s: b".or", edit q:, edit w:)
+	else: w.error=-2
+
+fn cli_proof_record(p: Slice[u8], name, base, args: u32, edit q: Arena[u64], edit w: CliProof) -> unit:
+	if name==0:
+		w.error=-10
+		return
+	cli_proof_bytes(s: b"(.record ", edit q:, edit w:)
+	cli_proof_ref(x: name, edit q:, edit w:)
+	if base==0: cli_proof_bytes(s: b" .none [", edit q:, edit w:)
+	else:
+		cli_proof_bytes(s: b" (.some ", edit q:, edit w:)
+		cli_proof_ref(x: base, edit q:, edit w:)
+		cli_proof_bytes(s: b") [", edit q:, edit w:)
+	var first=true
+	let n=cli_proof_count(p:, id: args)
+	for i in 0..<n:
+		let a=cli_proof_field(p:, id: args, i: i)
+		if cli_proof_tag(p:, id: a)!=21: continue
+		if not first: cli_proof_bytes(s: b", ", edit q:, edit w:)
+		first=false
+		cli_proof_fmt(p:, id: a, f: b"($0, $1)", edit q:, edit w:)
+	cli_proof_bytes(s: b"])", edit q:, edit w:)
+
+fn cli_proof_call(p: Slice[u8], id: u32, edit q: Arena[u64], edit w: CliProof) -> unit:
+	let name=cli_proof_field(p:, id: id, i: 0)
+	let args=cli_proof_field(p:, id: id, i: 1)
+	let n=cli_proof_count(p:, id: args)
+	let first=cli_proof_field(p:, id: args, i: 0)
+	let user=cli_proof_field(p:, id: id, i: 2)
+	let root=w.root
+	if cli_proof_eq(p:, id: name, s: b"formatId") and user==0:
+		cli_proof_bytes(s: b"(.call \"toString\" [", edit q:, edit w:)
+		cli_proof_ref(x: first, edit q:, edit w:)
+		cli_proof_bytes(s: b"])", edit q:, edit w:)
+		return
+	if cli_proof_field(p:, id: id, i: 3)==1:
+		var base: u32=0
+		if n!=0 and cli_proof_tag(p:, id: first)!=21: base=first
+		cli_proof_record(p:, name:, base:, args:, edit q:, edit w:)
+		return
+	if cli_proof_eq(p:, id: name, s: b"t") and cli_proof_field(p:, id: root, i: 3)!=0 and cli_proof_tag(p:, id: first)==11 and user==0:
+		cli_proof_bytes(s: b"(.call \"t\" [(.var \"#locale\"), ", edit q:, edit w:)
+		cli_proof_ref(x: first, edit q:, edit w:)
+		for i in 1..<n:
+			let a=cli_proof_field(p:, id: args, i: i)
+			if cli_proof_tag(p:, id: a)!=21:
+				w.error=-11
+				w.current=a
+				return
+			cli_proof_fmt(p:, id: a, f: b", (.str $0), (.call \"toString\" [$1])", edit q:, edit w:)
+		cli_proof_bytes(s: b"])", edit q:, edit w:)
+		return
+	if n==1 and cli_proof_tag(p:, id: first)==32 and (cli_proof_eq(p:, id: name, s: b"pending") or cli_proof_eq(p:, id: name, s: b"failed") or cli_proof_eq(p:, id: name, s: b"failure") or cli_proof_eq(p:, id: name, s: b"current")):
+		let inner=cli_proof_field(p:, id: first, i: 0)
+		if cli_proof_tag(p:, id: inner)==17:
+			cli_proof_fmt(p:, id: id, f: b"(.call $0 [", edit q:, edit w:)
+			cli_proof_ref(x: inner, edit q:, edit w:)
+			cli_proof_bytes(s: b"])", edit q:, edit w:)
+			return
+	if cli_proof_eq(p:, id: name, s: b"length") and cli_proof_field(p:, id: id, i: 4)==1:
+		cli_proof_bytes(s: b"(.member ", edit q:, edit w:)
+		cli_proof_ref(x: first, edit q:, edit w:)
+		cli_proof_fmt(p:, id: id, f: b" $0)", edit q:, edit w:)
+		return
+	cli_proof_fmt(p:, id: id, f: b"(.call $0 [", edit q:, edit w:)
+	cli_proof_items(p:, id: args, start: 0, sep: b", ", edit q:, edit w:)
+	let defaults=cli_proof_field(p:, id: id, i: 5)
+	if user==0:
+		if cli_proof_count(p:, id: defaults)!=0:
+			if n!=0: cli_proof_bytes(s: b", ", edit q:, edit w:)
+			cli_proof_items(p:, id: defaults, start: 0, sep: b", ", edit q:, edit w:)
+		if cli_proof_field(p:, id: id, i: 6)==1:
+			if n!=0 or cli_proof_count(p:, id: defaults)!=0: cli_proof_bytes(s: b", ", edit q:, edit w:)
+			if cli_proof_field(p:, id: root, i: 4)!=0:
+				w.format_used=true
+				cli_proof_bytes(s: b"(.var \"#format\")", edit q:, edit w:)
+			else: cli_proof_bytes(s: b"(.str \"\")", edit q:, edit w:)
+	cli_proof_bytes(s: b"])", edit q:, edit w:)
+
+fn cli_proof_type(p: Slice[u8], id: u32, edit q: Arena[u64], edit w: CliProof) -> unit:
+	let t=cli_proof_field(p:, id: id, i: 0)
+	if t==3 or (t==1 and cli_proof_field(p:, id: id, i: 2)==1): cli_proof_bytes(s: b".number", edit q:, edit w:)
+	else if t==0 or t==1 or t==4: cli_proof_bytes(s: b".string", edit q:, edit w:)
+	else if t==5: cli_proof_bytes(s: b".bool", edit q:, edit w:)
+	else if t==6: cli_proof_bytes(s: b".unit", edit q:, edit w:)
+	else if t==2 or t==10: cli_proof_fmt(p:, id: id, f: b"(.record $1)", edit q:, edit w:)
+	else if t==7: cli_proof_fmt(p:, id: id, f: b"(.option $1)", edit q:, edit w:)
+	else if t==8: cli_proof_fmt(p:, id: id, f: b"(.list $1)", edit q:, edit w:)
+	else if t==9 or t==11 or t==12: cli_proof_bytes(s: b".unknown", edit q:, edit w:)
+	else: w.error=-2
+
+fn cli_proof_expr(p: Slice[u8], id, t: u32, edit q: Arena[u64], edit w: CliProof) -> unit:
+	let a=cli_proof_field(p:, id: id, i: 0)
+	let b=cli_proof_field(p:, id: id, i: 1)
+	if t==10: cli_proof_bits(lo: a, hi: b, edit q:, edit w:)
+	else if t==11: cli_proof_fmt(p:, id: id, f: b"(.str $0)", edit q:, edit w:)
+	else if t==12: cli_proof_fmt(p:, id: id, f: b"(.template $0)", edit q:, edit w:)
+	else if t==13: cli_proof_fmt(p:, id: id, f: b"(.bool ?0)", edit q:, edit w:)
+	else if t==14: cli_proof_bytes(s: b".none", edit q:, edit w:)
+	else if t==15: cli_proof_fmt(p:, id: id, f: b"(.list $0)", edit q:, edit w:)
+	else if t==16: cli_proof_fmt(p:, id: id, f: b"(.some $0)", edit q:, edit w:)
+	else if t==17: cli_proof_fmt(p:, id: id, f: b"(.var $0)", edit q:, edit w:)
+	else if t==18: cli_proof_fmt(p:, id: id, f: b"(.member $0 $1)", edit q:, edit w:)
+	else if t==19: cli_proof_record(p:, name: a, base: b, args: cli_proof_field(p:, id: id, i: 2), edit q:, edit w:)
+	else if t==20: cli_proof_call(p:, id:, edit q:, edit w:)
+	else if t==21: cli_proof_fmt(p:, id: id, f: b"(.named $0 $1)", edit q:, edit w:)
+	else if t==22:
+		if a==0: cli_proof_fmt(p:, id: id, f: b"(.unary .neg $1)", edit q:, edit w:)
+		else if a==1: cli_proof_fmt(p:, id: id, f: b"(.unary .not $1)", edit q:, edit w:)
+		else: w.error=-2
+	else if t==23:
+		cli_proof_bytes(s: b"(.binary ", edit q:, edit w:)
+		cli_proof_op(x: a, edit q:, edit w:)
+		for i in 1..<3:
+			cli_proof_bytes(s: b" ", edit q:, edit w:)
+			let wrap=cli_proof_field(p:, id: id, i: 3)&(1<<(i-1))
+			if wrap!=0: cli_proof_bytes(s: b"(.call \"toString\" [", edit q:, edit w:)
+			cli_proof_ref(x: cli_proof_field(p:, id: id, i: i), edit q:, edit w:)
+			if wrap!=0: cli_proof_bytes(s: b"])", edit q:, edit w:)
+		cli_proof_bytes(s: b")", edit q:, edit w:)
+	else if t==24: cli_proof_fmt(p:, id: id, f: b"(.ternary $0 $1 $2)", edit q:, edit w:)
+	else if t==25: cli_proof_fmt(p:, id: id, f: b"(.matchOpt $0 $1 $2 $3)", edit q:, edit w:)
+	else if t==26: cli_proof_ref(x: a, edit q:, edit w:)
+	else if t==29: w.error=-12
+	else if t==30: cli_proof_fmt(p:, id: id, f: b"(.arrow $0 $1)", edit q:, edit w:)
+	else if t==31: cli_proof_fmt(p:, id: id, f: b"(.letE $0 $1 $2)", edit q:, edit w:)
+	else if t==32:
+		let ty=cli_proof_field(p:, id: b, i: 0)
+		let tag=cli_proof_tag(p:, id: a)
+		if (tag==10 and ty==3) or (tag==11 and (ty==0 or ty==4)) or (tag==13 and ty==5):
+			cli_proof_ref(x: a, edit q:, edit w:)
+		else: cli_proof_fmt(p:, id: id, f: b"(.typed $0 $1)", edit q:, edit w:)
+	else: w.error=-2

@@ -1,5 +1,5 @@
-use std::{fmt::Write as _, hint::black_box, time::Instant};
-include!("original.rs");
+use std::{hint::black_box, time::Instant};
+use contract::lean::string;
 #[path = "abi/proof.rs"]
 mod k;
 fn main() {

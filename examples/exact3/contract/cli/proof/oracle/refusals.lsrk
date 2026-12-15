@@ -1,0 +1,22 @@
+pub fn test_cli_bad_utf8() -> bool:
+	var buf: FixedArray[u8,8]=fixed_new()
+	return cli_string(s: b"\xff", edit dst: buf.as_mut_slice())==-2 and buf[0]==0
+
+pub fn test_cli_proof_invalid() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	var rows: FixedArray[u32,4]=fixed_new()
+	var names: FixedArray[u32,2]=fixed_new()
+	rows[0]=8
+	if cli_ty(root: 0, types: rows.as_slice(), names: names.as_slice(), text: b"", edit dst: dst.as_mut_slice())!=-2: return false
+	rows[0]=1
+	rows[3]=2
+	if cli_ty(root: 0, types: rows.as_slice(), names: names.as_slice(), text: b"", edit dst: dst.as_mut_slice())!=-2: return false
+	rows[0]=13
+	if cli_ty(root: 0, types: rows.as_slice(), names: names.as_slice(), text: b"", edit dst: dst.as_mut_slice())!=-2: return false
+	rows[0]=10
+	names[1]=1
+	if cli_ty(root: 0, types: rows.as_slice(), names: names.as_slice(), text: b"\xff", edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_ty(root: 0, types: rows.as_slice(), names: names.as_slice(), text: b"", edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_ty(root: 0, types: rows.as_slice().take(3), names: names.as_slice(), text: b"", edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_ty(root: 0, types: rows.as_slice(), names: names.as_slice().take(1), text: b"", edit dst: dst.as_mut_slice())!=-2: return false
+	return cli_ty(root: 1, types: rows.as_slice(), names: names.as_slice(), text: b"", edit dst: dst.as_mut_slice())==-2
