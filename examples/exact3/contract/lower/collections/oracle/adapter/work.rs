@@ -101,6 +101,14 @@ fn admitted(n: u32) -> CollectionPlan {
 fn compile_account_work(input: &str, _: usize) -> Output {
     drive(input, [2, 0, 1, 0, 0]).1.unwrap()
 }
+fn predicate(value: u32) -> bool {
+    match value {
+        0 => false,
+        1 => true,
+        5 => panic!("Work bound overflows u32"),
+        _ => unreachable!(),
+    }
+}
 fn within_descriptor_bound(w: Work, n: u32) -> bool {
     let words = [
         w.declaration,
@@ -113,10 +121,10 @@ fn within_descriptor_bound(w: Work, n: u32) -> bool {
         w.sites,
         w.encodes,
     ];
-    k::cl_col_descriptor_bound(&words.map(u64::from), n).unwrap()
+    predicate(k::cl_col_descriptor_bound(&words.map(u64::from), n).unwrap())
 }
 fn within_admission_bound(visits: u32, n: u32) -> bool {
-    k::cl_col_admission_bound(visits, n).unwrap()
+    predicate(k::cl_col_admission_bound(visits, n).unwrap())
 }
 fn seeded_filter_visits(plan: &CollectionPlan) -> u32 {
     let offsets: Vec<_> = plan

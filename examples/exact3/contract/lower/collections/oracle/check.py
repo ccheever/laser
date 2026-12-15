@@ -45,7 +45,7 @@ def suite(rows):
     code = (oracle/'replay.lsrk').read_text()
     for i,line in enumerate(rows):
         tag,*values = json.loads(line)
-        labels = dict(dimension='bits expected',fixture='n expected',filter='offsets count',held='tag served kind inner expected',axis='name value horizontal id',reach='text status',port='ds a b text expect',actions='events coords table error expected',
+        labels = dict(overflow='n descriptor admission',dimension='bits expected',fixture='n expected',filter='offsets count',held='tag served kind inner expected',axis='name value horizontal id',reach='text status',port='ds a b text expect',actions='events coords table error expected',
             graphql='path ok',paths='text fields expected',write='input expected',
             slot='subject i name init',status='name slots expected',subject='reads expected',
             order='key field served ordered descending account paged result',
@@ -75,7 +75,7 @@ def compiler():
             hashlib.sha256(Path(laser).read_bytes()).hexdigest())
 if not mode: started=compiler()
 def subset(module,raw):
-    tags=dict(port=['port'],work=['bound','fixture','filter'],actions=['actions','held','status','slot','subject'],
+    tags=dict(port=['port'],work=['bound','fixture','filter','overflow'],actions=['actions','held','status','slot','subject'],
         writes=['write','set'],origin=['order'],served=['graphql','paths'],flow=['axis','reach','dimension'])
     return suite([r for r in raw.splitlines() if json.loads(r)[0] in tags[module]])
 
