@@ -1,18 +1,28 @@
 # Contract types coordination
 
 **In progress.** The leader took the records group in 5f3292e7 and
-published all 67 assignments. At e1c90be60 there are no other landed
+published all 67 assignments. At ff3c572c6 there are no other landed
 group sources or layout requests. See GROUPS.tsv for readiness and
 LEAD-NOTES.md for the integration log. The report below the first
 checkpoint heading describes the original three-file slice.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 59 | 25,903 |
+| 0 | 58 | 25,659 |
 | 1 | 0 | 0 |
 | 2 | 0 | 0 |
-| 3 | 8 | 820 |
+| 3 | 9 | 1,064 |
 | 4 | 0 | 0 |
+
+Nine providers passed 1,451 vectors in 180 tests per arm and Wasm.
+All 113 directed mutations were refused. Both joined targets approved
+956 Lean sites and retained 847 residual. The unmodified suites passed
+78 types, 2 analyze and 205 lower tests with three ignored. The
+placeholder workload took 324.32% longer. The integrated checker
+took 36.92% longer and requested 211,012 bytes versus 166,300.
+No adoption. See research.md for mutation audit results and retries.
+
+### Eight-provider checkpoint
 
 Eight providers passed 1,332 vectors across 151 native, sanitizer,
 Pilot and Wasm tests. All 95 targeted mutations failed. Joined builds

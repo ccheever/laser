@@ -444,3 +444,34 @@ empty values at capacity, disagreement on both sides, frame metadata,
 an unreadable key and equal text at different addresses sharing one
 index slot. See mutation-survivors.tsv for each equivalent change.
 Rebuilding an index unnecessarily is equivalent in result only.
+
+## Resource placeholders
+
+[observed] K uses independent iterative stacks for shape expansion
+and override evaluation, separate value and diagnostic words and
+a private text loan. The K projection preserves f64 bits, including
+negation of positive zero. Lists stop on the first bad value. Records
+keep field errors in source order. The caller publishes no value if
+any error was reported. A short loan discards the entire candidate.
+The adapter still obtains tagged-enum field rows and type displays
+from their assigned providers in Rust. Plan value construction in
+Rust is limited to materializing the K result.
+
+[observed] A bare slot-writer call first gave "use an explicit return,
+binding or assignment". The production code now consumes its result.
+The first Wasm replay gave a Lean cutpoint failure at ct_ph_case.
+Separating the error loop into its own function with an explicit count
+fixed that failure. All 119 vectors passed in 26 tests per arm and
+Wasm. The scratch overlay passed the original 285 active tests.
+
+[observed] [Paired samples](oracle/bench-nine.txt) give +324.32%
+[+317.36, +342.15] against the Rust placeholder batch, repeat −0.06%
+[−0.28, +1.14]. Requested bytes rose from 2,703 in 61 allocations to
+27,400 in 151. The integrated checker measured +36.92% [+35.32, +44.33]
+with repeat −0.57% [−1.58, +5.83]. Allocations rose from 1,732 for
+166,300 bytes to 2,039 for 211,012 bytes.
+
+[inferred] Copying the declaration graph and retrying with fresh
+scratch loans are likely expensive. Reuse the generation's existing
+declarations and size the stacks separately during the optimization
+pass. The current experiment retains the whole conversion cost.

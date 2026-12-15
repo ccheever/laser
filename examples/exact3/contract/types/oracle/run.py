@@ -18,8 +18,9 @@ import diagnostic_check
 import literal_check
 import shadow_check
 import string_check
+import ph_check
 
-EXTRA = diagnostic_check.MODULES + literal_check.MODULES + shadow_check.MODULES + string_check.MODULES
+EXTRA = diagnostic_check.MODULES + literal_check.MODULES + shadow_check.MODULES + string_check.MODULES + ph_check.MODULES
 
 root = Path.cwd()
 rust = Path(os.environ.get("RUST_TREE", ".")).resolve()
@@ -178,6 +179,7 @@ def check():
     literal_check.check(ctx)
     shadow_check.check(ctx)
     string_check.check(ctx)
+    ph_check.check(ctx)
     from integrate import integrate
     integration = step("rung3")
     integration["bypassed"]=["src/url.rs","src/frame.rs","src/frames.rs"]+[f"src/{m}.rs" for m in EXTRA]
@@ -226,6 +228,7 @@ def bench():
     literal_check.bench(sys.modules[__name__])
     shadow_check.bench(sys.modules[__name__])
     string_check.bench(sys.modules[__name__])
+    ph_check.bench(sys.modules[__name__])
     integrated_bench()
 
 def integrated_bench():

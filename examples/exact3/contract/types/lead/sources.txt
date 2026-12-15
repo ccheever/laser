@@ -8,3 +8,4 @@ surface_arguments.lsrk
 literals.lsrk
 shadows.lsrk
 strings.lsrk
+placeholder.lsrk

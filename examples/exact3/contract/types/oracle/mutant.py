@@ -2,6 +2,8 @@
 from pathlib import Path
 import csv
 import json
+import os
+import subprocess
 import sys
 import diagnostic_check
 import frame_check
@@ -10,6 +12,7 @@ import replay
 import run
 import shadow_check
 import string_check
+import ph_check
 
 def trace(name):
     with Path("oracle",name+".tsv").open() as f:
@@ -17,6 +20,7 @@ def trace(name):
 
 def main(module):
     suite={
+        "placeholder":("placeholder",ph_check.MODULES,ph_check,("fields","number")),
         "url":("url",["url"],None,()),
         "frame":("frame",["frame","frames"],frame_check,()),
         "frames":("frame",["frame","frames"],frame_check,()),
@@ -34,6 +38,18 @@ def main(module):
     s+=replay.test_code(replay.codes(modules),tests)
     p=run.work/"mutated.lsrk"
     p.write_text(s)
+    if os.environ.get("CT_MUTATE_WASM"):
+        run.run(run.laser,"build",p,"--lean","--target=wasm32","--release","-o","mutated.wasm")
+        try:
+            count=subprocess.check_output(["node",run.root/"oracle/wasm.js",run.work/"mutated.wasm"],
+                                          text=True,timeout=8)
+        except subprocess.TimeoutExpired:
+            log=Path(os.environ["CT_MUTATE_WASM"])
+            with log.open("a") as f:
+                print(module,Path.cwd().name,run.work.name,file=f)
+            raise
+        assert int(count)==tests.count("pub fn test_ct_")
+        return
     result=json.loads(run.run(run.laser,"test",p,"--json"))
     assert result["ok"] and result["passed"]==tests.count("pub fn test_ct_")
     assert set(result["arms"])=={"native-o3","native-asan-ubsan","pilot"}

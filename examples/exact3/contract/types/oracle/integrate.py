@@ -27,10 +27,13 @@ def overlay(run, rust, root, work):
     source = url.read_text()
     public_types = source[source.index("/// The HTML/SVG"):source.index("/// Validates RFC")]
     tests = source[source.index("#[cfg(test)]"):]
-    url.write_text(public_types+run("./constants")+(adapter/"admit.rs").read_text()+
+    constants=run("./constants")
+    placeholder=types/"src/placeholder.rs"
+    placeholder.write_text(run("./constants","empty")+(adapter/"placeholder.rs").read_text())
+    url.write_text(public_types+constants+(adapter/"admit.rs").read_text()+
                    (adapter/"url.rs").read_text()+tests)
     assert url.read_text().endswith(tests)
-    for f in ["frame.rs","frames.rs","sink.rs","surface_arguments.rs","literals.rs","shadows.rs","shadow_wire.rs","string_wire.rs"]:
+    for f in ["frame.rs","frames.rs","sink.rs","surface_arguments.rs","literals.rs","shadows.rs","shadow_wire.rs","string_wire.rs","ph_wire.rs"]:
         shutil.copy(adapter/f,types/"src"/f)
     strings=types/"src/strings.rs"
     source=strings.read_text()
