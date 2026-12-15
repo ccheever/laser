@@ -1,0 +1,12 @@
+file	line	initial_gap	added_coverage
+bytes.lsrk	8	allocation failure returned success	one-byte arena budget
+wasm.lsrk	139	unknown global was consumed as an i32	private initializer with unavailable global
+module.lsrk	56	size subtraction ran for an out-of-memory heap	Rust module with heap 65544 in one page
+assets.lsrk	26	runtime subset did not select templates	run carrier and runtime together
+assets.lsrk	46	carrier subset omitted the line separator	run carrier and runtime together
+assets.lsrk	61	carrier subset omitted URL quoting	run carrier and runtime together
+carrier.lsrk	148	caller supplied unchecked layout	private invalid row at writer set collection
+projection.lsrk	75	absent path accepted	missing file flag and exact diagnostic
+projection.lsrk	81	unrecognized step accepted	invalid request step
+selection.lsrk	14	unrecognized flag accepted	invalid checked-call flag
+effects.lsrk	58	resolve issued before path admission	check no credit or serial spent when path is absent

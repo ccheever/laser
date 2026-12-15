@@ -1,9 +1,18 @@
 file	line	was	became	reason
-format.lsrk	147	r.code!=0	false	The next operation on the reader is gc_archives_tail. Its first gd_blob preserves the sticky reader error and the following guard returns false. Both paths return GC_AR_BAD and discard the unpublished index.
+format.lsrk	173	r.code!=0	false	The next operation on the reader is gc_archives_tail. Its first gd_blob preserves the sticky reader error and the following guard returns false. Both paths return GC_AR_BAD and discard the unpublished index.
 writer.lsrk	20	>	>=	The only changed input has first+count equal to 4294967295. The sum and the early GD_NONE return are that same u32.
 compaction.lsrk	6	>	>=	At size 17 the assigned total is 17 minus 16, exactly the initial value 1.
-format.lsrk	126	r.code!=0	false	A failed span count returns zero and sets a sticky error. The next column shape or group count rejects the candidate with GC_AR_BAD before publication. Group 2 has no span count call.
+format.lsrk	152	r.code!=0	false	A failed span count returns zero and sets a sticky error. The next column shape or group count rejects the candidate with GC_AR_BAD before publication. Group 2 has no span count call.
 session.lsrk	30	>	>=	The additional assignment runs only for an equal attempt, storing the same u64 already in seen.
 assemble.lsrk	21	<	<=	With exactly four bytes left only the size word fits. The following size check always refuses a payload of zero remaining bytes with the same error 1.
 assemble.lsrk	115	false	true	The payload is the single byte zero. It is valid UTF-8 so gd_bytes writes the same length and bytes with either flag, including the same capacity checks.
 tracker.lsrk	125	>=	>	Exactly four bytes hold only a run count. Zero runs add nothing. Every positive count fails the following bound against zero remaining bytes. Spans increment before this guard.
+format.lsrk	40	r.code!=0	false	A failed capability count returns zero and sets a sticky reader error, so the loop does not run and gd_end returns false with the same error.
+format.lsrk	44	r.code!=0	false	A failed capability name returns zero and sets a sticky reader error; subsequent gd_blob, gd_error and gd_end preserve the sticky error and return false.
+format.lsrk	57	r.code!=0	false	A failed capability payload sets a sticky reader error; subsequent loop reads and gd_end preserve that error and return false.
+format.lsrk	84	<	<=	Equal-key heap children contribute to the same attempt bucket whose byte sizes are summed in gc_archives_totals, so picking either child produces the same sorted totals.
+format.lsrk	154	<	<=	A valid root always has at least 53 trailer bytes after the final resource entry, so exactly 24 remaining bytes always fails in the trailer with the same GC_AR_BAD.
+format.lsrk	170	r.code!=0	false	A failed content-args flag read returns zero and sets a sticky reader error, skipping the content-args blob so gc_archives_tail immediately fails with GC_AR_BAD.
+format.lsrk	216	>	>=	When pos equals dst.len, the following dst.len-pos<4 check is already true (0<4) without underflow, returning the same GD_NONE.
+format.lsrk	233	>=	>	When pos equals dst.len (strictly below u32::MAX), pos+1 exceeds dst.len and gc_archives_pack immediately returns the same GD_NONE.
+writer.lsrk	203	cur.root==GD_NONE	false	gc_archives_pages returns GD_NONE for both root and blob on failure; all subsequent writes receive GD_NONE without touching dst or delta and gc_archives_seal returns false, yielding the same gc_archives_short().

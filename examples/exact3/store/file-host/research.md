@@ -946,3 +946,45 @@ The original arena-free replay still passes on 9d7587d8.
 vendor/faults and the arena model on freestanding wasm32. All 107
 previously omitted observations now run. The old unknown LaserArena
 error is resolved on this host. No storage export is accessed by name.
+
+## Rechecking nested Rust test modules
+
+A trace initially credited tests/native_collection.rs for both
+local tests. Its include also loads collection/tests/acceptance.rs.
+The native collection binary ran 302 cases and ignored 23. The
+coverage row is now untouched. checks/trace.py rejects a local-only
+claim for an included suite. The separate include in joined_memory.rs
+supplies measurement helpers, with no tests of its own.
+
+## Final integration on 9d7587d8
+
+All twelve standalone runs used the new compiler and the original
+Rust pin. The build records the compiler digest. The joined root check
+used FH_RESUME=1 after all standalone checks had written local stamps.
+Stamps are outside the checkout. In addition, checks/overlay.py ran
+the replacements together. Its 83 non-core binding markers and 1,013
+passing file-host tests include the powercut guest's own cases. The
+files and descriptors targets with observe passed 63 cases and
+ignored 52. The separate SQLite dependent passed 56.
+
+The independent sweeps over all 16 non-core K implementation files
+refused 559 of 572 changes. Each of the 13 survivors is an equal-value
+branch documented in its group's mutation-survivors.tsv. All results
+repeated on 9d7587d8 for files first checked on update 3. The original
+core sweeps span several revisions. Their non-equivalent survivors
+are guarded by the targeted changes in oracle/mutations.tsv and
+core/oracle/mutations.tsv. Keep those samples separate from the
+510 targeted changes in the twelve default gates.
+
+The full arena replay and the smaller original wasm check pass on
+this Mac. The optimized full core build on 9d7587d8 still gives
+`wasm-ld: error: undefined symbol: __multi3`. The two-line guarded
+product in the lane BLOCKERS.md gives the same result. This limits
+the supplementary release wasm target. The native release, forced
+checks with sanitizers, and Pilot all passed.
+
+All coverage tables preserve the file list from the assignment.
+The 24 replayed rows include the test-only frontiers.rs under
+native/explore_tests. Per-group test traces are available with
+checks/trace.py. Missing platform evidence and remaining owners
+are described in the group notes and the lane BLOCKERS.md.

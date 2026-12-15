@@ -1,0 +1,126 @@
+// The seeded double analysis from counted() first calls the analyser
+// with an empty set. These are real extra calls, tracked independently.
+fn web_chunks_extra(store: Slice[u8], rows: Slice[u32]) -> u32:
+	facets fuel
+	var names: Arena[WebChunksName]=arena_new(0)
+	var points: Arena[WebChunksPoint]=arena_new(0)
+	var detail: FixedArray[u32,2]=fixed_new()
+	var n: u32=0
+	for i in 1..<rows.len/2:
+		if web_chunks_analyse(store:, start: rows[i*2], count: rows[i*2+1], mode: 1, edit names:, edit points:, edit detail: detail.as_mut_slice())!=0: return 0
+		n+=1
+	return n
+
+fn web_chunks_ceiling(s: Slice[u8]) -> bool:
+	facets fuel
+	var lines: u32=0
+	for i in 0..<s.len:
+		if s[i]==10: lines+=1
+	if s.len>0 and s[s.len-1]!=10: lines+=1
+	return lines<=180
+
+pub fn test_web_chunks_invalid_modules() -> bool:
+	var dst: FixedArray[u8,100]=fixed_new()
+	if web_session_names(session: b"\xff", edit dst: dst.as_mut_slice())!=-2: return false
+	if web_session_names(session: b"function f(){", edit dst: dst.as_mut_slice())!=-12: return false
+	if web_session_names(session: b"function f(]{}", edit dst: dst.as_mut_slice())!=-12: return false
+	if web_session_names(session: b"function f(){}/*", edit dst: dst.as_mut_slice())!=-12: return false
+	if web_session_names(session: b"function f(){\"}", edit dst: dst.as_mut_slice())!=-12: return false
+	var rows: FixedArray[u32,2]=fixed_new()
+	var ends: FixedArray[u32,2]=fixed_new()
+	if web_close_templates(store: b"", rows: rows.as_slice().take(1), edit dst: dst.as_mut_slice(), edit ends: ends.as_mut_slice())!=-3: return false
+	if web_close_templates(store: b"", rows: rows.as_slice(), edit dst: dst.as_mut_slice(), edit ends: ends.as_mut_slice().take_mut(0))!=-1: return false
+	if web_missing_session_helpers(store: b"", length: 0, required: rows.as_slice().take(1), edit dst: dst.as_mut_slice())!=-3: return false
+	rows[1]=1
+	if web_close_templates(store: b"", rows: rows.as_slice(), edit dst: dst.as_mut_slice(), edit ends: ends.as_mut_slice())!=-3: return false
+	if web_missing_session_helpers(store: b"", length: 1, required: rows.as_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	if web_missing_session_helpers(store: b"", length: 0, required: rows.as_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	return web_missing_session_helpers(store: b"\xff", length: 0, required: rows.as_slice(), edit dst: dst.as_mut_slice())==-2
+
+pub fn test_web_chunks_lex_positions() -> bool:
+	facets fuel
+	var tokens: Arena[WebChunksToken]=arena_new(0)
+	let code=b"'x\\'y' // ignored\rA// skip\nB === !== <= >= += -= *= /= %= &= |= ^= =="
+	if web_chunks_lex(s: code, offset: 0, edit tokens:)!=0: return false
+	if tokens.len!=18: return false
+	if tokens.at(1).kind!=2 or tokens.at(1).count!=6: return false
+	if tokens.at(2).kind!=1 or tokens.at(3).kind!=1: return false
+	for i in 4..<8:
+		if tokens.at(i).kind!=6: return false
+	for i in 8..<16:
+		if tokens.at(i).kind!=5: return false
+	return tokens.at(16).kind==6
+
+pub fn test_web_chunks_lex_declarations() -> bool:
+	facets fuel
+	var tokens: Arena[WebChunksToken]=arena_new(0)
+	var bindings: Arena[WebChunksBinding]=arena_new(0)
+	let code=b"function f(){let a=[b,c],d=0}"
+	if web_chunks_lex(s: code, offset: 0, edit tokens:)!=0: return false
+	var scope: u32=0
+	if web_chunks_bindings(store: code, tokens:, edit bindings:, edit session: scope)!=0: return false
+	if bindings.len!=3 or scope!=5: return false
+	var dst: FixedArray[u8,64]=fixed_new()
+	if web_session_names(session: b"function f(){let g=({x})=>x}", edit dst: dst.as_mut_slice())!=2: return false
+	return web_session_names(session: b"function f(){let g=({x:1})=>x}", edit dst: dst.as_mut_slice())==-12
+
+pub fn test_web_chunks_close_capacity() -> bool:
+	facets fuel
+	var names: Arena[WebChunksName]=arena_new(0)
+	var points: Arena[WebChunksPoint]=arena_new(0)
+	let store=b"({a,b,z})"
+	for i in 0..<3:
+		var live: u8=0
+		if i==1: live=1
+		if not names.push(WebChunksName(start: 2+2*i, count: 1, live:, used: 1)): return false
+		if not points.push(WebChunksPoint(start: 2+2*i, name: i, shorthand: 1)): return false
+	var dst: FixedArray[u8,100]=fixed_new()
+	var written: u32=0
+	if web_chunks_names(store:, names:, mode: 0, edit dst: dst.as_mut_slice().take_mut(1), edit pos: written): return false
+	let module=b"export default $c=>{const{a,z}=$c;return ({a,b:$c.b,z})}"
+	let context=b"{a,get b(){return b},set b($v){b=$v},z}"
+	for k in 0..<module.len+1:
+		var pos: u32=0
+		let ok=web_chunks_close(store:, start: 0, count: store.len, names:, points:, begin: 0, end: 3, edit dst: dst.as_mut_slice().take_mut(k), edit pos:)
+		if ok!=(k==module.len): return false
+	if base_compare(a: dst.as_slice().take(module.len), b: module)!=0: return false
+	for k in 0..<context.len+1:
+		var pos: u32=0
+		let ok=web_chunks_context(store:, names:, edit dst: dst.as_mut_slice().take_mut(k), edit pos:)
+		if ok!=(k==context.len): return false
+	return base_compare(a: dst.as_slice().take(context.len), b: context)==0
+
+pub fn test_web_chunks_message_capacity() -> bool:
+	var dst: FixedArray[u8,48]=fixed_new()
+	if web_chunks_closure_message(code: -9, name: b"", edit dst: dst.as_mut_slice().take_mut(0))!=-1: return false
+	if web_chunks_closure_message(code: -10, name: b"", edit dst: dst.as_mut_slice().take_mut(0))!=-1: return false
+	if web_chunks_closure_message(code: -11, name: b"x", edit dst: dst.as_mut_slice().take_mut(0))!=-1: return false
+	if web_chunks_closure_message(code: -11, name: b"abcdefghij", edit dst: dst.as_mut_slice())!=-1: return false
+	if web_chunks_closure_message(code: -11, name: b"\xff", edit dst: dst.as_mut_slice())!=-2: return false
+	return web_chunks_closure_message(code: -12, name: b"", edit dst: dst.as_mut_slice())==-3
+
+pub fn test_web_chunks_lex_slashes() -> bool:
+	facets fuel
+	var tokens: Arena[WebChunksToken]=arena_new(0)
+	if web_chunks_lex(s: b"/a\\/b/g", offset: 0, edit tokens:)!=0: return false
+	if tokens.len!=3 or tokens.at(1).kind!=2 or tokens.at(1).count!=7: return false
+	var ops: Arena[WebChunksToken]=arena_new(0)
+	if web_chunks_lex(s: b"n>>>=2 && (x)/", offset: 0, edit tokens: ops)!=0: return false
+	if ops.len!=10 or ops.at(2).kind!=5 or ops.at(2).count!=4: return false
+	if ops.at(4).kind!=38 or ops.at(4).count!=2: return false
+	return ops.at(8).kind==47
+
+pub fn test_web_chunks_arrow_extent() -> bool:
+	facets fuel
+	var tokens: Arena[WebChunksToken]=arena_new(0)
+	var bindings: Arena[WebChunksBinding]=arena_new(0)
+	let store=b"[(a=>a),a,b=>b,b]"
+	if web_chunks_lex(s: store, offset: 0, edit tokens:)!=0: return false
+	var scope: u32=0
+	if web_chunks_bindings(store:, tokens:, edit bindings:, edit session: scope)!=0: return false
+	if bindings.len!=2 or bindings.at(0).end!=6 or bindings.at(1).end!=13: return false
+	if not web_chunks_local(store:, tokens:, bindings:, skip_scope: tokens.len, i: 5): return false
+	if web_chunks_local(store:, tokens:, bindings:, skip_scope: tokens.len, i: 8): return false
+	if web_chunks_local(store:, tokens:, bindings:, skip_scope: tokens.len, i: 14): return false
+	var dst: FixedArray[u8,16]=fixed_new()
+	return web_session_names(session: b"function f(1){}", edit dst: dst.as_mut_slice())==-12

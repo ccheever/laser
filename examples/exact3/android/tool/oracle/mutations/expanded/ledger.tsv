@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+ledger.lsrk	9	1	<	<=	refused	0	for j in 0..<7:
+ledger.lsrk	19	1	i==1	true	refused	10	if i==1: return base_toml_get(events:,text:,parent: 0,key: b"hello_delivery")
+ledger.lsrk	52	1	==	!=	refused	11	if k==0: m[i*7+j]=v

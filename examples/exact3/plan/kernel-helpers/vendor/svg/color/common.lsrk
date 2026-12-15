@@ -94,10 +94,6 @@ fn color_hsl_channel(h,s,l,n: f64) -> f64:
 	let k=color_rem(v: n+h/30.0,period: 12.0)
 	let a=s*color_smaller(a: l,b: 1.0-l)
 	let q=color_clamp(v: color_smaller(a: k-3.0,b: 9.0-k),lo: -1.0,hi: 1.0)
-	if COLOR_RIGHT_TIE and l==l and a!=a and q!=q:
-		// Red and green are packed together. Blue is scalar.
-		if n==4.0: return q
-		return a
 	return l-a*q
 
 fn color_hsl_rgb(hue,s,l: f64) -> ColorTriple:

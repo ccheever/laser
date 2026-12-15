@@ -1,0 +1,44 @@
+// ratio_minimum.rs, minimum box. Fastest axis last.
+@export_abi
+pub fn lc_replaced_minimum_box(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=54 or row.len<6: return false
+	row[0]=as_i32((index/18))
+	row[1]=as_i32((index/9)%2)+2
+	row[2]=as_i32((index/9)%2)*6+1
+	row[3]=0
+	if (index/3)%3==1: row[3]=20
+	if (index/3)%3==2: row[3]=13
+	row[4]=0
+	if (index/3)%3==2: row[4]=3
+	row[5]=as_i32(index%3)
+	return true
+
+fn lcr_auto_min(index: u32, edit dst: Slice[i32]) -> u32:
+	facets fuel
+	var p: FixedArray[i32,6]=fixed_new()
+	if not lc_replaced_minimum_box(index:, edit row: p.as_mut_slice()): return 0
+	var n: u32=0
+	n=lcr_field(edit dst:, n:, key: 5, t: 1, a: 611)
+	if p[0]!=2:
+		n=lcr_field(edit dst:, n:, key: 0, t: 7-2*p[0], a: 0)
+		n=lcr_field(edit dst:, n:, key: 39, t: 2, a: 0)
+	if p[0]==0:
+		n=lcr_field(edit dst:, n:, key: 59, t: 0, a: 0)
+		dst[n-1]=5
+		// One min-content track. All remaining words are zero.
+		dst[n+1]=1
+		n+=5
+	dst[n]= -1
+	n+=1
+	var minimum: i32=100
+	if p[5]==1: minimum=57
+	n=lcr_field(edit dst:, n:, key: 4, t: 1-p[5]/2, a: 0)
+	n=lcr_field(edit dst:, n:, key: 8, t: 1, a: minimum)
+	n=lcr_field(edit dst:, n:, key: 15, t: 1, a: p[3])
+	n=lcr_field(edit dst:, n:, key: 18, t: 1, a: p[3]/2)
+	n=lcr_field(edit dst:, n:, key: 21, t: 0, a: p[4])
+	n=lcr_field(edit dst:, n:, key: -3, t: p[1], a: p[2])
+	if p[0]==2:
+		n=lcr_field(edit dst:, n:, key: -4, t: 1, a: 0)
+	dst[n]= -1
+	return n+1

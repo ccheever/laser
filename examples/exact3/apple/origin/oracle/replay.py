@@ -2,7 +2,26 @@ def octets(hexstr):
     if hexstr=='-': return 'b""'
     return 'b"'+''.join(f'\\x{x:02x}' for x in bytes.fromhex(hexstr))+'"'
 
+def same_float(word,bits):
+    if (int(bits)&0x7fffffffffffffff)>0x7ff0000000000000:
+        return f'(f64_from_bits({word})!=f64_from_bits({word}))'
+    return f'{word}=={bits}'
+
 def case(kind,a):
+    if kind=='path':
+        raw,out=a
+        n=len(out)//2
+        return f'''var dst: FixedArray[u8,{max(n,1)}]=fixed_new()
+\tif ao_path(src: {octets(raw)}, edit dst: dst.as_mut_slice())!={n}: return false
+\treturn dst.as_slice().eq_at(0,{octets(out)})'''
+    if kind=='diagnostic':
+        code,bits,a,b,expected=a
+        n=len(expected)//2
+        return f'''facets fuel
+\tvar dst: FixedArray[u8,{n}]=fixed_new()
+\tif ao_diagnostic(code: {code}, bits: {bits}, first: {octets(a)}, second: {octets(b)}, edit dst: dst.as_mut_slice().take_mut(0))!={n}: return false
+\tif ao_diagnostic(code: {code}, bits: {bits}, first: {octets(a)}, second: {octets(b)}, edit dst: dst.as_mut_slice())!={n}: return false
+\treturn dst.as_slice().eq_at(0,{octets(expected)})'''
     if kind=='admission':
         projected,valid,calls,failure=a
         return f'''var stage: u32=0
@@ -16,6 +35,7 @@ def case(kind,a):
     if kind=='partition':
         prefix=f'ao_partition(app: {octets(a[0])}, name: {octets(a[1])}, upper: '
         return f'return {prefix}false)=={a[2]} and {prefix}true)=={a[3]}'
+    if kind=='binding': return f'return ao_bind(bits: {a[0]}, timer: {a[1]})=={a[2]}'
     if kind=='registry': return f'return ao_registry(flags: {a[0]}, action: {a[1]})=={a[2]}'
     if kind=='start':
         return f'return ao_start(selected: {a[0]}, bound: {a[1]}, expected: {a[2]}, archive: {a[3]})=={a[4]}'
@@ -27,10 +47,10 @@ def case(kind,a):
             x,y=times[2*j:2*j+2]
             check='not ' if j+1<int(calls) else ''
             lines.append(f'if {check}ao_bracket(edit state: state.as_mut_slice(), before: f64_from_bits({x}), after: f64_from_bits({y})): return false')
-        lines.append(f'return state[0]=={calls} and state[1]=={slot} and state[3]=={mid}')
+        lines.append(f'return state[0]=={calls} and state[1]=={slot} and {same_float("state[3]",mid)}')
         return '\n\t'.join(lines)
     if kind=='wall':
-        return f'return f64_to_bits(ao_wall(seconds: f64_from_bits({a[0]}), elapsed: f64_from_bits({a[1]})))=={a[2]}'
+        return 'return '+same_float(f'f64_to_bits(ao_wall(seconds: f64_from_bits({a[0]}), elapsed: f64_from_bits({a[1]})))',a[2])
     if kind=='zone': return f'return f64_to_bits(ao_zone({a[0]}))=={a[1]}'
     if kind=='retry':
         return f'return ao_retry(later: {a[0]}, busy: {a[1]})=={a[2]}'
@@ -65,7 +85,7 @@ def case(kind,a):
         return f'''let base=ao_base(zero: f64_from_bits({a[0]}), offset: f64_from_bits({a[1]}))
 \tlet at=ao_deadline(base:, due: f64_from_bits({a[2]}))
 \tlet tol=ao_leeway(deadline: at, now: f64_from_bits({a[4]}), tolerance: f64_from_bits({a[3]}))
-\treturn f64_to_bits(at)=={a[5]} and f64_to_bits(tol)=={a[6]}'''
+\treturn {same_float("f64_to_bits(at)",a[5])} and {same_float("f64_to_bits(tol)",a[6])}'''
     if kind=='scroll':
         return f'''var header: FixedArray[u64,10]=fixed_new()
 \tvar dst: FixedArray[u8,64]=fixed_new()

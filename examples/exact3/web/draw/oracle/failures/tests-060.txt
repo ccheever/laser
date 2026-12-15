@@ -1,0 +1,61 @@
+Running tests/route_requests.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/6bafa87e9f1ce9cb/out/route_requests-6bafa87e9f1ce9cb)
+
+running 5 tests
+test publish_route_requests ... FAILED
+
+failures:
+
+---- publish_route_requests stdout ----
+
+thread 'publish_route_requests' (3840951) panicked at web/tests/route_requests.rs:292:5:
+$TMPDIR/.tmpKjQibA/site/control/development index.html raw: 52523 exceeds 51231
+$TMPDIR/.tmpKjQibA/site/control/development index.html brotli: 15065 exceeds 14659
+$TMPDIR/.tmpKjQibA/site/control/development protected/index.html raw: 52238 exceeds 50946
+$TMPDIR/.tmpKjQibA/site/control/development protected/index.html brotli: 15003 exceeds 14627
+$TMPDIR/.tmpKjQibA/site/control/development routes/1.html raw: 52456 exceeds 51164
+$TMPDIR/.tmpKjQibA/site/control/development routes/1.html brotli: 15073 exceeds 14661
+$TMPDIR/.tmpKjQibA/site/shared16/development index.html raw: 64060 exceeds 63509
+$TMPDIR/.tmpKjQibA/site/shared16/development routes/1.html raw: 64641 exceeds 64090
+$TMPDIR/.tmpKjQibA/site/controls/development routes/1.html raw: 70980 exceeds 70920
+$TMPDIR/.tmpKjQibA/site/controls/development routes/1.html brotli: 19011 exceeds 18969
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    publish_route_requests
+
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 46.27s
+
+error: test failed, to rerun pass `-p exact-static-web --test route_requests`
+
+     Running tests/scope_publications.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/db933ce5392e4e47/out/scope_publications-db933ce5392e4e47)
+
+running 20 tests
+test cold_and_prunes_only_route_invariant_guards ... FAILED
+test scalar_cold_counter_selects_its_fixed_helper ... FAILED
+
+failures:
+
+---- cold_and_prunes_only_route_invariant_guards stdout ----
+
+thread 'cold_and_prunes_only_route_invariant_guards' (3901139) panicked at web/tests/scope_publications.rs:103:5:
+assertion `left == right` failed: [Diagnostic { id: "web.input-invalid", class: Finding, severity: Error, message: "`and` was retired in Contract Slate v1 (LLP 1248): write `&&`", range: Some(Range { file: "app.contract", start: 577, end: 580, line: 21, column: 36 }), lost: Some("No site is published."), expected: None, actual: None, related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Repair the Contract source at the compiler's range", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
+  left: 1
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- scalar_cold_counter_selects_its_fixed_helper stdout ----
+
+thread 'scalar_cold_counter_selects_its_fixed_helper' (3903934) panicked at web/tests/scope_publications.rs:103:5:
+assertion `left == right` failed: [Diagnostic { id: "web.input-invalid", class: Finding, severity: Error, message: "`and` was retired in Contract Slate v1 (LLP 1248): write `&&`", range: Some(Range { file: "app.contract", start: 577, end: 580, line: 21, column: 36 }), lost: Some("No site is published."), expected: None, actual: None, related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Repair the Contract source at the compiler's range", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
+  left: 1
+ right: 0
+
+
+failures:
+    cold_and_prunes_only_route_invariant_guards
+    scalar_cold_counter_selects_its_fixed_helper
+
+test result: FAILED. 12 passed; 2 failed; 6 ignored; 0 measured; 0 filtered out; finished in 4.27s
+
+error: test failed, to rerun pass `-p exact-static-web --test scope_publications`

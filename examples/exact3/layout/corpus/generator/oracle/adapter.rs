@@ -434,6 +434,12 @@ fn read(row: &[i32], at: &mut usize) -> Node {
         1 => Element::Span,
         2 => Element::Button,
         3 => Element::image(row[*at + 2] as u16, row[*at + 3] as u16),
+        #[cfg(test)]
+        4 if row[*at + 2] == -1 => Element::Svg(None),
+        #[cfg(test)]
+        4 => Element::Svg(Some([row[*at + 2] as u16, row[*at + 3] as u16])),
+        #[cfg(test)]
+        5 => Element::EmptyImage,
         _ => unreachable!(),
     };
     let n = row[*at + 4] as usize;

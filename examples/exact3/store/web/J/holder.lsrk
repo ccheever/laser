@@ -1,0 +1,111 @@
+// One maintenance call. Words are last request, persistent step
+// (append, sync, root), append calls, total bytes written, stall bit
+// and sync cursor. 1 resume build, 2 publish without writes, 3 append,
+// 4 report append counters, 5 enter sync, 6 flush one file, 7 charge
+// sync and yield, 8 publish the root, 0 yield with the holder intact.
+@export_abi
+pub fn sw_holder_drive(edit s: Slice[u64], building, publication, paused, pending: bool, wrote: u64, files: u32) -> u32:
+	facets no_gc, fuel
+	if s.len!=6 or s[1]>2: return SW_NONE
+	let op=s[0]
+	if op==0 and s[1]==0 and building and not paused:
+		s[0]=1
+		return 1
+	if op<=1:
+		if not building and not publication: return 2
+		if s[1]==0:
+			s[0]=3
+			return 3
+	if op==3:
+		if wrote!=0: s[4]=0
+		s[3]+=wrote
+		s[2]+=1
+		s[0]=4
+		return 4
+	if op==4:
+		if pending or building: return 0
+		s[1]=1
+		if wrote!=0: return 0
+	if op<=4:
+		s[0]=5
+		return 5
+	if op==5 and s[1]==1:
+		s[1]=2
+		s[5]=0
+	else if op!=6: return 8
+	if s[5]<as_u64(files):
+		s[5]+=1
+		s[0]=6
+		return 6
+	if files!=0: return 7
+	return 8
+
+@export_abi
+pub fn sw_holder_paused(queued, slice_bytes: u64, stalled, whole: bool) -> bool:
+	return not whole and (queued>=slice_bytes or stalled)
+
+@export_abi
+pub fn sw_holder_abort(failed, live, keep: bool) -> bool:
+	return failed and live and not keep
+
+// The caller lends four pairs of staged numbers and the four open
+// stream handles. A failed job either returns the spare (1), leaves
+// a seeded spare in place (0), or seals every matching stream (2).
+@export_abi
+pub fn sw_holder_discard(staged: Slice[u64], edit streams: Slice[u64], file: u32, keep: bool) -> u32:
+	facets no_gc, fuel
+	if staged.len!=8 or streams.len!=4: return SW_NONE
+	for i in 0..<8:
+		if staged[i]==as_u64(file):
+			if keep: return 0
+			return 1
+	for i in 0..<4:
+		if streams[i]==as_u64(file): streams[i]=SW_LIMIT
+	return 2
+
+// Track the root publication in order. Words are phase, cursor,
+// target slot, written bytes and staging refusal. Requests are
+// 1 flush a discarded file, 2 forget those tails, 3 prepare the
+// manifest, 4 write it, 5 publish layout, 6 late flush, 7 commit,
+// 8 retire cached blocks, 9 transfer finished numbers, 0 done.
+@export_abi
+pub fn sw_holder_root(edit s: Slice[u64], dirty, late, dead: u32, retired: bool) -> u32:
+	facets no_gc, fuel
+	if s.len!=5 or s[2]>1: return SW_NONE
+	let op=s[0]
+	if op<=1:
+		if s[1]<as_u64(dirty):
+			s[0]=1
+			s[1]+=1
+			return 1
+		s[0]=2
+		return 2
+	if op==2:
+		s[0]=3
+		s[2]=1-s[2]
+		return 3
+	if op==3:
+		s[0]=4
+		return 4
+	if op==4:
+		s[0]=5
+		s[1]=0
+		return 5
+	if op<=6:
+		if s[1]<as_u64(late):
+			s[0]=6
+			s[1]+=1
+			return 6
+		s[0]=7
+		s[1]=0
+		s[3]+=4096
+		return 7
+	if op<=8:
+		if s[1]<as_u64(dead):
+			s[0]=8
+			s[1]+=1
+			return 8
+		if retired or dead!=0: s[4]=0
+		s[0]=9
+		return 9
+	return 0

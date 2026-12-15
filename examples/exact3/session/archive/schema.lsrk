@@ -1,0 +1,78 @@
+// Positional u64 tape for typed values. The shared Studio table supplies
+// 1 string, 3 u64, 4 u16, 10..27 records, 30..37 enums, +100 list and
+// +200 optional. 39 is the wire tuple. 80..84 are archive enums.
+fn ses_archive_member(t, i: u32, edit key: Slice[u8]) -> u32:
+	if t<39: return st_member(t:, i:, edit key:)
+	if t==39:
+		if i==0: return st_field(edit key:, name: b"", child: 40)
+		if i==1: return st_field(edit key:, name: b"", child: 241)
+		if i==2: return st_field(edit key:, name: b"", child: 3)
+	if t==40:
+		if i==0: return st_field(edit key:, name: b"ticket", child: 3)
+		if i==1: return st_field(edit key:, name: b"session", child: 3)
+		if i==2: return st_field(edit key:, name: b"generation", child: 3)
+		if i==3: return st_field(edit key:, name: b"owner", child: 3)
+		if i==4: return st_field(edit key:, name: b"kind", child: 80)
+	if t==41:
+		if i==0: return st_field(edit key:, name: b"ticket", child: 3)
+		if i==1: return st_field(edit key:, name: b"issued", child: 42)
+		if i==2: return st_field(edit key:, name: b"handler", child: 83)
+		if i==3: return st_field(edit key:, name: b"from", child: 201)
+		if i==4: return st_field(edit key:, name: b"settled", child: 243)
+	if t==42:
+		if i==0: return st_field(edit key:, name: b"turn", child: 3)
+		if i==1: return st_field(edit key:, name: b"checkpoint", child: 1)
+		if i==2: return st_field(edit key:, name: b"input", child: 82)
+	if t==43:
+		if i==0: return st_field(edit key:, name: b"how", child: 84)
+		if i==1: return st_field(edit key:, name: b"by", child: 42)
+		if i==2: return st_field(edit key:, name: b"because", child: 1)
+	if t==44 or t==47 or t==48 or t==51 or t==54:
+		if i==0: return st_field(edit key:, name: b"target", child: 1)
+		if i==1 and t==44: return st_field(edit key:, name: b"offset", child: 201)
+		if i==1 and t==48: return st_field(edit key:, name: b"text", child: 1)
+		if i==1 and t==51: return st_field(edit key:, name: b"property", child: 1)
+		if i==2 and t==51: return st_field(edit key:, name: b"value", child: 201)
+		if i==1 and t==54: return st_field(edit key:, name: b"at", child: 201)
+	if t==45 and i==0: return st_field(edit key:, name: b"by_ms", child: 201)
+	if t==46 and i==0: return st_field(edit key:, name: b"url", child: 1)
+	if t==49:
+		if i==0: return st_field(edit key:, name: b"ticket", child: 3)
+		if i==1: return st_field(edit key:, name: b"reply", child: 1)
+	if t==50 and i==0: return st_field(edit key:, name: b"token", child: 1)
+	if t==52 and i==0: return st_field(edit key:, name: b"kind", child: 1)
+	if t==53:
+		if i==0: return st_field(edit key:, name: b"name", child: 1)
+		if i==1: return st_field(edit key:, name: b"at", child: 201)
+	if t==80:
+		if i==0: return st_field(edit key:, name: b"OneShot", child: 0)
+		if i==1: return st_field(edit key:, name: b"Subscription", child: 0)
+		if i==2: return st_field(edit key:, name: b"Durable", child: 81)
+	if t==81:
+		if i==0: return st_field(edit key:, name: b"Idempotent", child: 0)
+		if i==1: return st_field(edit key:, name: b"Unknown", child: 0)
+	if t==82:
+		if i==0: return st_field(edit key:, name: b"studio", child: 34)
+		if i==1: return st_field(edit key:, name: b"scroll", child: 44)
+		if i==2: return st_field(edit key:, name: b"clock", child: 45)
+		if i==3: return st_field(edit key:, name: b"open", child: 46)
+		if i==4: return st_field(edit key:, name: b"press", child: 47)
+		if i==5: return st_field(edit key:, name: b"type", child: 48)
+		if i==6: return st_field(edit key:, name: b"back", child: 0)
+		if i==7: return st_field(edit key:, name: b"deliver", child: 49)
+		if i==8: return st_field(edit key:, name: b"edit", child: 50)
+		if i==9: return st_field(edit key:, name: b"style", child: 51)
+		if i==10: return st_field(edit key:, name: b"other", child: 52)
+	if t==83:
+		if i==0: return st_field(edit key:, name: b"action", child: 53)
+		if i==1: return st_field(edit key:, name: b"lands", child: 54)
+		if i==2: return st_field(edit key:, name: b"router", child: 0)
+		if i==3: return st_field(edit key:, name: b"absent", child: 0)
+	if t==84:
+		if i==0: return st_field(edit key:, name: b"completed", child: 0)
+		if i==1: return st_field(edit key:, name: b"cancelled", child: 0)
+		if i==2: return st_field(edit key:, name: b"refused_at_door", child: 0)
+	return 0
+
+fn ses_archive_enum(t: u32) -> bool:
+	return (t>=30 and t<39) or (t>=80 and t<100)

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+seed.lsrk	9	1	slot.len==0	false	refused	1	if slot.len==0: return 0
+seed.lsrk	9	1	==	!=	refused	1	if slot.len==0: return 0
+seed.lsrk	9	1	slot.len==0	true	refused	1	if slot.len==0: return 0
+seed.lsrk	10	1	==	!=	refused	1	if step==0: return 1
+seed.lsrk	10	1	step==0	true	refused	1	if step==0: return 1
+seed.lsrk	10	1	step==0	false	refused	1	if step==0: return 1
+seed.lsrk	11	1	==	!=	refused	1	if step==1:
+seed.lsrk	11	1	step==1	true	refused	1	if step==1:
+seed.lsrk	11	1	step==1	false	refused	1	if step==1:
+seed.lsrk	12	1	count==0	false	refused	1	if count==0: return 3
+seed.lsrk	12	1	count==0	true	refused	1	if count==0: return 3
+seed.lsrk	12	1	==	!=	refused	2	if count==0: return 3
+seed.lsrk	15	1	step!=2	false	refused	1	if step!=2: return 0
+seed.lsrk	15	1	step!=2	true	refused	1	if step!=2: return 0
+seed.lsrk	15	1	!=	==	refused	1	if step!=2: return 0
+seed.lsrk	16	1	not present	false	refused	1	if not present: return 3
+seed.lsrk	16	1	not present	true	refused	1	if not present: return 3
+seed.lsrk	16	1	not	(removed)	refused	1	if not present: return 3
+seed.lsrk	19	1	<	<=	refused	1	if reason.len<needle.len: return 3
+seed.lsrk	19	1	reason.len<needle.len	false	refused	1	if reason.len<needle.len: return 3
+seed.lsrk	19	1	reason.len<needle.len	true	refused	1	if reason.len<needle.len: return 3
+seed.lsrk	20	1	<	<=	refused	0	for pos in 0..<reason.len-needle.len+1:
+seed.lsrk	21	1	reason.eq_at(pos,needle)	true	refused	1	if reason.eq_at(pos,needle):
+seed.lsrk	21	1	reason.eq_at(pos,needle)	false	refused	1	if reason.eq_at(pos,needle):
+seed.lsrk	24	1	size>as_u64(message.len)	true	refused	1	if size>as_u64(message.len): return 5
+seed.lsrk	24	1	size>as_u64(message.len)	false	refused	1	if size>as_u64(message.len): return 5
+seed.lsrk	24	1	>	>=	refused	1	if size>as_u64(message.len): return 5
+seed.lsrk	25	1	<	<=	refused	0	for i in 0..<prefix.len: message[i]=prefix[i]
+seed.lsrk	26	1	<	<=	refused	0	for j in 0..<reason.len: message[prefix.len+j]=reason[j]
+seed.lsrk	35	1	operation==1	true	refused	1	if operation==1: return 1
+seed.lsrk	35	1	operation==1	false	refused	1	if operation==1: return 1
+seed.lsrk	35	1	==	!=	refused	1	if operation==1: return 1
+seed.lsrk	36	1	operation==2	false	refused	2	if operation==2: return 2
+seed.lsrk	36	1	==	!=	refused	1	if operation==2: return 2
+seed.lsrk	36	1	operation==2	true	refused	1	if operation==2: return 2
+seed.lsrk	37	1	operation==3 or operation==4	true	refused	1	if operation==3 or operation==4: return 3
+seed.lsrk	37	1	operation==3 or operation==4	false	refused	1	if operation==3 or operation==4: return 3
+seed.lsrk	37	1	or	and	refused	1	if operation==3 or operation==4: return 3
+seed.lsrk	37	1	==	!=	refused	1	if operation==3 or operation==4: return 3
+seed.lsrk	37	1	==	!=	refused	1	if operation==3 or operation==4: return 3

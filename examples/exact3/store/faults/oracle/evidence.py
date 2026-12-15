@@ -6,21 +6,25 @@ def revision(tree):
  return p.stdout.strip() if p.returncode==0 else None
 
 def compiler():
- # Resolve the installed executable first. A surrounding environment can
- # still advertise an earlier release after an in-place compiler update.
- exe=P(os.environ['LASER']).resolve()
- pin=revision(exe.parent)
- if pin:return pin
- return os.environ.get('LASER_PIN') or os.environ['K_PIN']
+ # WORKAROUNDS R3: the pin the environment names is the compiler that ran.
+ # The checkout the executable sits in is recorded beside it when it is one.
+ return os.environ.get('K_PIN') or os.environ.get('LASER_PIN') or revision(P(os.environ['LASER']).resolve().parent)
+
+def checkout():
+ return revision(P(os.environ['LASER']).resolve().parent)
 
 def rustc():
  return subprocess.check_output(['rustc','--version'],text=True).strip()
 
+def cargo():
+ return subprocess.check_output(['cargo','--version'],text=True).strip()
+
 def portable(s):
  return s.replace(str(root),'$CARGO_TARGET_DIR').replace(os.environ['LASER'],'$LASER')
-path=P(os.environ['S'])/'evidence.json'
+# The committed record is the record of the last run, written as it runs.
+path=P(__file__).resolve().parent.parent/'evidence.json'
 if sys.argv[1]=='start':
- data={'rust':revision(os.environ['RUST_TREE']) or os.environ.get('EXACT3_PIN'), 'rustc':rustc(),'laser':compiler(),
+ data={'rust':revision(os.environ['RUST_TREE']) or os.environ.get('EXACT3_PIN'), 'rustc':rustc(),'cargo':cargo(),'laser':compiler(),'laser_checkout':checkout(),
        'host':platform.platform(),'crate':P.cwd().name,'checks':[],'passed':False}
 else:
  data=json.loads(path.read_text())

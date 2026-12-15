@@ -1,0 +1,15 @@
+@export_abi
+pub fn test_vfy_journal_io() -> bool:
+  if vfy_journal_io(step: 0,ok: true)!=1: return false
+  if vfy_journal_io(step: 0,ok: false)!=1: return false
+  if vfy_journal_io(step: 1,ok: false)!=6: return false
+  if vfy_journal_io(step: 1,ok: true)!=2: return false
+  if vfy_journal_io(step: 2,ok: true)!=3: return false
+  if vfy_journal_io(step: 2,ok: false)!=4: return false
+  for s in 3..<5:
+    if vfy_journal_io(step: s,ok: true)!=5: return false
+    if vfy_journal_io(step: s,ok: false)!=7: return false
+  if vfy_journal_io(step: 5,ok: false)!=7 or vfy_journal_io(step: 5,ok: true)!=6: return false
+  if vfy_journal_io(step: 6,ok: true)!=8 or vfy_journal_io(step: 6,ok: false)!=9: return false
+  if vfy_journal_io(step: 8,ok: false)!=9 or vfy_journal_io(step: 8,ok: true)!=9: return false
+  return vfy_journal_io(step: 7,ok: true)==0 and vfy_journal_io(step: 9,ok: false)==0

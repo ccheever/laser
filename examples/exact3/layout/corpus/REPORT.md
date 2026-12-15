@@ -1,6 +1,6 @@
 # Layout corpus lead report
 
-The lead has taken thirteen groups in dependency order. Three remain open.
+The lead has taken all sixteen groups in dependency order. No group remains open.
 The pinned corpus fails the paragraph checks in stock Rust and with K.
 That failure prevents rung 3. The tables below track the highest passing
 evidence for each file.
@@ -9,20 +9,119 @@ The record declarations were frozen in 5f1f9f83f before the plan in
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 16 | 4,119 |
+| 0 | 1 | 12 |
 | 1 | 0 | 0 |
-| 2 | 86 | 25,823 |
+| 2 | 101 | 29,930 |
 | 3 | 0 | 0 |
 | 4 | 0 | 0 |
 | Total | 102 | 29,942 |
 
-Coverage by status includes 17 complete (3,838 lines), 68 partial (21,698 lines), 1 replayed (287 lines), 16 untouched (4,119 lines).
+Coverage by status includes 17 complete (3,838 lines), 83 partial (25,804 lines), 2 replayed (300 lines).
 
 Each source or test appears in one group only. The root coverage table
 contains frames. Every other table is under the named directory. Rung 2
 on a partial row applies to the described behavior only.
 
 ## Group results
+
+All 16 groups reached differential testing. Integration is blocked
+across the crate. For each partial file the coverage note identifies
+the tested behavior and the part still in Rust. The incomplete named
+solver-removal target stays at rung 0. The other 82 partial files have
+rung 2 for the stated subset. No release change is proposed.
+
+### Final crate check
+
+The full `./check.sh` on 6eb57e0e8 finished at 08:07 Pacific on
+December 15 with exit 3. The checked K files are byte-identical to
+the final tree. The later flex launcher adds a separate named removal
+command. Its ordinary check was rerun successfully. See
+[combined.json](combined.json) for the build and
+[evidence.json](evidence.json) for both sides of the test comparison.
+
+| Suite | Stock passed / failed / ignored | K adapter passed / failed / ignored |
+|---|---:|---:|
+| Release corpus | 304 / 1 / 130 | 304 / 1 / 130 |
+| Release parity consumer | 161 / 0 / 39 | 161 / 0 / 39 |
+| Debug inline controls | 30 / 2 / 13 | 30 / 2 / 13 |
+
+All fifteen group scripts alongside frames returned zero. The 125
+distinct portable sources compiled for native and Wasm. Both targets
+verified 8,326 of 10,996 sites with Lean, retaining 2,670 checks. The
+frozen import probe passed all 159 fields of 28 records on both targets.
+All 24 vendored base files match snapshot 006. The compiler was
+9d7587d8 and the Exact3 oracle was fa6a2bcc with rustc 1.100.1.
+
+The failing tests and diagnostics agree across both columns. The K page
+writer ran 50 times in corpus and three times in parity. The debug
+measurement test passed all twelve work observations. Reproduce the
+counts below with `python3 -B oracle/results.py` after the root check.
+The repository check passed its 22 caps tests, issue validation and
+LLP checks. Earlier in the lane it exceeded its 60-second limit during
+reference validation. See LEAD-NOTES.md for the passing rerun.
+
+### Replay totals
+
+The three K test arms are optimized native, native with sanitizers and
+Pilot. Each runs the same tests. The two private measurement tests use
+a native owner. The targeted fault column counts separate changes
+that each caused at least one test to fail. It excludes sweep and
+skip trials. The supplementary sample covers all 114 production files
+in the group directories. [Seven survivors](mutation-survivors.tsv)
+have equivalent results on the stated domains.
+
+| Group | Per K arm | Wasm | Targeted faults caught | Sample caught | Sample tried |
+|---|---:|---:|---:|---:|---:|
+| frames | 790 | 788 | 26 | 198 | 200 |
+| styles | 556 | 556 | 11 | 31 | 32 |
+| generator | 235 | 235 | 10 | 44 | 45 |
+| engine | 1102 | 1102 | 12 | 20 | 20 |
+| captures | 314 | 314 | 14 | 15 | 16 |
+| computed | 644 | 644 | 11 | 11 | 12 |
+| ledger | 326 | 326 | 13 | 12 | 12 |
+| controls | 541 | 541 | 11 | 14 | 14 |
+| inline | 555 | 555 | 34 | 204 | 204 |
+| blocks | 311 | 311 | 36 | 26 | 26 |
+| columns | 368 | 368 | 10 | 16 | 16 |
+| grid | 490 | 490 | 9 | 15 | 16 |
+| flex | 843 | 843 | 7 | 24 | 24 |
+| position | 1322 | 1322 | 8 | 6 | 6 |
+| replaced | 668 | 668 | 10 | 16 | 16 |
+| equivalence | 635 | 635 | 11 | 8 | 8 |
+| Total | 9,700 | 9,698 | 233 | 660 | 667 |
+
+### Equivalence
+
+All 635 vectors passed on optimized native, sanitizer, Pilot and Wasm.
+The native sweep checked 244 templates and three offline cases. Changing
+the terminal bound failed eleven tests. Bypassing any of eleven selectors,
+four tree builders or four rewrite operations also failed the check.
+The independent rule comparison visited 96,294 nodes in 11,692 documents.
+For 11,577 documents it compared all four solver outcomes, including each
+refusal. The other 115 checked boundary inputs without invoking the solver.
+Malformed maps produced matching panics. Rust retains the typed tree
+construction outside the four builders, rule dispatch and engine reads.
+
+### Replaced elements
+
+The ten families provide 640 complete Node or Control trees. Each
+of the 668 checks passed on optimized native, sanitizer, Pilot and
+Wasm. The standalone native run compared all trees, ran 20 offline
+checks and detected omissions of each of 14 selectors and ten
+constructors. The terminal-bound trial failed all 17 affected tests
+and the gate refused ten additional faults. The shared adapter now
+recognizes test-only SVGs with and without a view box.
+
+### Position controls
+
+The 28,323 recorded rows yield 1,322 passing checks per build and on
+Wasm. The K constructors supply 944 complete trees and the expander
+supplies 138 patterns. One million generated patterns matched Rust in
+six modes. The native differential compared 19,188 ordered entries,
+including repeated family calls, and ran six offline checks. All 29
+stream omissions, three tree omissions and both pattern omissions
+were detected. The gate refused all eight targeted faults and all
+163 tests of mutated stream bounds failed as expected.
 
 ### Flex and drawn paragraphs
 
@@ -33,8 +132,15 @@ were detected. All seven separate faults and all terminal-bound mutations
 were refused. Paragraph generation matched 492,973 successful results,
 289,724 underflows, 132,524 unclosed stacks and 84,779 invalid modes.
 The stored comparison covers 29,125 paragraphs and 19,408 flex draws.
-The ignored solver-removal tests have a separate command in
-[flex/research.md](flex/research.md).
+The [additional removal checks](flex/removals.json) supply a missing
+pinned clamp fixture in the nested workspace. All 12 draw removals
+passed. The other target stops after two matching removals at the
+stale static-baseline rule. Twelve source patterns have no match.
+Run `./flex/check.sh removals` to reproduce the nonzero exit.
+A [separate run by rule name](flex/named.json) reached all 54 controls.
+It reproduced 1,990 edges for 33 flex rules and 56 edges for nine
+grid rules. All twelve other rules failed on the missing source text.
+The original integration test remains red.
 
 ### Grid
 
@@ -188,8 +294,8 @@ failures. The gate now rejects the recorder in either suite. The corrected
 run is the one in evidence.json.
 
 The numbers in the earlier frames and inline section refer to the first
-two-group builds. The newest complete combined result is recorded in
-combined.json. The next full run includes every group at its commit.
+two-group builds. The latest joined build and per-group exit codes are in
+[combined.json](combined.json).
 
 ## Blockers
 
@@ -208,6 +314,13 @@ combined.json. The next full run includes every group at its commit.
    operations and some ledger and observation code. The group tables
    name the residual behavior per file. The lane blocker log gives
    reproducers for the missing dependencies and live tests.
+4. The nested solver-removal workspace omits
+   `layout/parity/replaced-clamp-contexts.tsv`. Supplying that unchanged
+   pin file allows all 12 draw removals to pass. The control test then
+   stops on a stale source pattern. It looks for
+   `AlignItems::Baseline => AlignItems::Start,` in `layout.rs`, where
+   there are no matches. See [the original targets](flex/removals.json)
+   and the reproducer in the lane's BLOCKERS.md.
 
 ## Performance
 

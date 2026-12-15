@@ -157,7 +157,9 @@ fn loc_route(edit a: Slice[u32], fields: u32) -> u32:
   let _=loc_set(edit a: a, p: row, i: 2, v: loc_definitions(edit a: a, s: loc_nth(a: a, xs: fields, n: 2)))
   let _=loc_set(edit a: a, p: row, i: 3, v: loc_fields(edit a: a, s: loc_nth(a: a, xs: fields, n: 3)))
   let _=loc_set(edit a: a, p: row, i: 4, v: loc_fields(edit a: a, s: loc_nth(a: a, xs: fields, n: 4)))
-  let _=loc_set(edit a: a, p: row, i: 5, v: loc_field(edit a: a, s: loc_nth(a: a, xs: fields, n: 5)))
+  let implied=loc_nth(a: a, xs: fields, n: 5)
+  if loc_len(a: a, s: implied)!=0:
+    let _=loc_set(edit a: a, p: row, i: 5, v: loc_field(edit a: a, s: implied))
   let _=loc_set(edit a: a, p: row, i: 6, v: loc_fields(edit a: a, s: loc_nth(a: a, xs: fields, n: 6)))
   let _=loc_set(edit a: a, p: row, i: 7, v: loc_field(edit a: a, s: loc_nth(a: a, xs: fields, n: 7)))
   let _=loc_set(edit a: a, p: row, i: 8, v: as_u32(loc_number(a: a, s: loc_nth(a: a, xs: fields, n: 8))))
@@ -166,7 +168,12 @@ fn loc_route(edit a: Slice[u32], fields: u32) -> u32:
     let pages=loc_list(edit a: a)
     var item=loc_head(a: a, xs: loc_csv(edit a: a, s: loc_sub(edit a: a, s: domain, i: 1, end: loc_len(a: a, s: domain))))
     while item!=0:
-      let slug=loc_decode(edit a: a, s: loc_key(a: a, e: item), plus: false, mode: 0)
+      let raw=loc_key(a: a, e: item)
+      var slug: u32=0
+      if loc_byte(a: a, s: raw, i: 0)==126:
+        slug=loc_field(edit a: a, s: raw)
+      else:
+        slug=loc_decode(edit a: a, s: raw, plus: false, mode: 0)
       let _=loc_page_insert(edit a: a, xs: pages, k: slug)
       item=loc_next(a: a, e: item)
     let _=loc_set(edit a: a, p: row, i: 9, v: pages)
@@ -326,8 +333,9 @@ fn loc_check_row(edit a: Slice[u32], row: u32) -> u32:
     if not loc_has(a: a, xs: loc_places(a: a, row: target), k: loc_lit(edit a: a, b: b"C")): return loc_bad(edit a: a, k: name)
     c=loc_next(a: a, e: c)
   let implied=loc_implied(a: a, row: row)
-  if loc_len(a: a, s: implied)!=0:
-    if not loc_has(a: a, xs: loc_contexts(a: a, row: row), k: implied) or not loc_no_required(a: a, row: loc_row(a: a, name: implied)): return loc_bad(edit a: a, k: name)
+  if implied!=0:
+    let target=loc_row(a: a, name: implied)
+    if not loc_has(a: a, xs: loc_contexts(a: a, row: row), k: implied) or not loc_no_required(a: a, row: target) or (loc_pages(a: a, row: target)!=0 and loc_capture_count(a: a, row: target)!=0): return loc_bad(edit a: a, k: name)
   var cursor=row
   var parent=loc_parent(a: a, row: row)
   let visited=loc_list(edit a: a)

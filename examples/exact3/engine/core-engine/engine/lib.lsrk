@@ -58,3 +58,13 @@ fn ce_back_read(blocked, routed, has_visit: bool) -> bool:
 @export_abi
 fn ce_back_dropped(blocked, routed, has_visit: bool, want, top: u64, has_top: bool) -> bool:
 	return blocked or (ce_back_read(blocked:,routed:,has_visit:) and (not has_top or want!=top))
+
+// Take the open queue once (1). Return that loan (2), transfer the
+// previously closed queue (3), or ask viewport to chain them (4).
+@export_abi
+fn ce_layout_take(prior: u32, session, closed, acquired: bool) -> u32:
+	if prior>1: return 0
+	if prior==0 and session: return 1
+	if not closed: return 2
+	if acquired: return 4
+	return 3

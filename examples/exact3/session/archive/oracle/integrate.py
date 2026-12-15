@@ -1,0 +1,113 @@
+"""Install only the archive adapter in an independent scratch workspace."""
+import os, re, shutil
+from pathlib import Path
+
+def install(ws, work, abi):
+    src=ws/"session/src/abandoned.rs"
+    original=(Path(os.environ["RUST_TREE"])/"session/src/abandoned.rs").read_text()
+    tests=original[original.index("#[cfg(test)]\nmod tests {"):]
+    src.write_text(Path("oracle/adapter/store.rs").read_text()+"\n"+tests)
+    assert src.read_text().endswith(tests)
+    path=src.with_suffix("")
+    path.mkdir(exist_ok=True)
+    shutil.copyfile("oracle/adapter/values.rs",path/"values.rs")
+    # Keep generated unsafe bindings outside the forbid(unsafe_code) session.
+    lib=work/"archive-ffi"
+    lib.mkdir(exist_ok=True)
+    (lib/"Cargo.toml").write_text('[package]\nname="archive-ffi"\nversion="0.1.0"\nedition="2021"\n[lib]\npath="lib.rs"\n')
+    (lib/"build.rs").write_text('fn main(){println!("cargo:rustc-link-search=native={}", std::env::var("ARCHIVE_ABI").unwrap());println!("cargo:rustc-link-lib=static=port");}\n')
+    manifest=ws/"session/Cargo.toml"
+    toml=(Path(os.environ["RUST_TREE"])/"session/Cargo.toml").read_text()
+    manifest.write_text(toml.replace("[dependencies]",'[dependencies]\narchive-ffi = { path = "../../archive-ffi" }'))
+    lock=(Path(os.environ["RUST_TREE"])/"Cargo.lock").read_text()
+    a=lock.index('[[package]]\nname = "exact-session"')
+    b=lock.index("dependencies = [",a)+len("dependencies = [")
+    lock=lock[:b]+'\n "archive-ffi",'+lock[b:]
+    lock+='\n[[package]]\nname = "archive-ffi"\nversion = "0.1.0"\n'
+    (ws/"Cargo.lock").write_text(lock)
+    os.environ["ARCHIVE_ABI"]=str(abi)
+    os.environ["TMPDIR"]=str(work.parent.parent)
+    def hit(m):
+        return ('''    if std::env::var("SES_SKIP").as_deref()==Ok("NAME") && !std::thread::panicking() {
+        std::fs::write(std::env::var_os("SES_SENTINEL").unwrap(),"NAME").unwrap();
+        return Err(LaserError::ContractViolation);
+    }
+''' +m[0]+'''
+    if st==0 {
+        static HIT:std::sync::Once=std::sync::Once::new();
+        HIT.call_once(||if let Some(dir)=std::env::var_os("SES_HITS"){
+            std::fs::write(std::path::Path::new(&dir).join("NAME"),"").unwrap();
+        });
+    }''').replace("NAME",m[1])
+    code,n=re.subn(r"(?m)^    let st = unsafe \{ laser_(ses_archive_\w+)\(.*$",hit,(abi/"port.rs").read_text())
+    assert n>0
+    (lib/"lib.rs").write_text(code)
+
+def summarize(out, code, work):
+    # Captured subprocess runs have filtered tests. Count only complete
+    # targets. A child failure still appears in the parent diagnostic.
+    counts=re.findall(r"^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored; \d+ measured; 0 filtered out;",out,re.M)
+    assert counts and "could not compile" not in out, out[-1500:]
+    passed,failed,ignored=map(sum,zip(*(map(int,row) for row in counts)))
+    results=dict(passed=passed,failed=failed,ignored=ignored,exit=code)
+    diagnostics=re.findall(r"\nfailures:\n.*?test result: FAILED[^\n]*0 filtered out;[^\n]*",out,re.S)
+    stripped=re.sub(r"\nfailures:\n.*?test result: FAILED[^\n]*; 0 filtered out;[^\n]*","",out,flags=re.S)
+    names=sorted(re.findall(r"^test (.*?) \.\.\. FAILED$",stripped,re.M))
+    assert len(names)==failed,(len(names),failed,names)
+    results["failures"]=names
+    results["archive_passed"]=re.findall(r"^test abandoned::tests::(\w+) \.\.\. ok$",out,re.M)
+    if code:
+        text="\n".join(diagnostics) or out[-2500:]
+        for d in [str(work.parent),str(work.parent.resolve()),os.environ["TMPDIR"]]:
+            text=text.replace(d,"$BUILD")
+        results["output"]=text
+    return results
+
+def suite(run,ws,work,report,stock):
+    phase="stock" if stock else "integrated"
+    os.environ.update(CARGO_NET_OFFLINE="true",RUST_TEST_THREADS="2",EXACT_SESSION_TEST_PREBUILT="1",
+                      TMPDIR=str(work.parent.parent))
+    run("cargo","build","--offline","--locked","--bins","-p","exact-cli",cwd=ws)
+    for pkg in ["exact-session","exact-session-host-engine"]:
+        path=work/pkg
+        if not stock:
+            if path.exists(): shutil.rmtree(path)
+            path.mkdir()
+            os.environ["SES_HITS"]=str(path)
+        code,out=run("cargo","test","--offline","--locked","--no-fail-fast","-p",pkg,cwd=ws,fail=None)
+        (work/(phase+"-"+pkg+".log")).write_text(out)
+        result=summarize(out,code,work)
+        if not stock:
+            calls=sorted(x.name for x in path.iterdir())
+            result["bindings"]=calls
+            assert calls, "No archive entry reached"
+        print(phase,pkg,result["passed"],"passed",result["failed"],"failed",flush=True)
+        report[pkg]=result
+    os.environ.pop("SES_HITS",None)
+    report["ok"]=all(report[p]["exit"]==0 for p in ["exact-session","exact-session-host-engine"])
+
+def skip_controls(ws,work,report):
+    import subprocess,tempfile
+    output=(work/"integrated-exact-session.log").read_text()
+    exe=Path(re.search(r"Running unittests src/lib.rs \(([^)]+)\)",output)[1])
+    if not exe.is_absolute(): exe=ws/exe
+    required=set(re.findall(r"k::(ses_archive_\w+)\(",Path("oracle/adapter/store.rs").read_text()))
+    assert required==set(report["exact-session"]["bindings"]),required.symmetric_difference(report["exact-session"]["bindings"])
+    rejected={}
+    for name in sorted(required):
+        case="oversized_newer_generation_does_not_return_older_spilled_generation"
+        if name.endswith(("_defaults","_expired_count","_disk_bytes","_ram_len","_check")):
+            case="ram_cap_and_16mib_disk_ring_enforce_bounds_provenance_expired_and_stale_generation"
+        if name.endswith(("_get_ram","_has_ram_ticket")):
+            case="answer_authorization_counts_held_and_archived_lookups"
+        with tempfile.TemporaryDirectory(dir=work) as tmp:
+            marker=Path(tmp)/"skip"
+            p=subprocess.run([exe,case],cwd=ws/"session",text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
+                env=dict(os.environ,TMPDIR=tmp,SES_SKIP=name,SES_SENTINEL=str(marker)),timeout=60)
+            (work/(name+".log")).write_text(p.stdout)
+            assert marker.is_file() and marker.read_text()==name, (name,p.stdout[-500:])
+            leaked=bool(list(Path(tmp).glob("exact-abandoned-*")))
+            assert p.returncode!=0 or leaked,(name,p.stdout[-500:])
+            rejected[name]=dict(case=case,exit=p.returncode,leak=leaked)
+    report["skip_rejected"]=rejected
+    print(len(rejected),"skipped bindings rejected",flush=True)

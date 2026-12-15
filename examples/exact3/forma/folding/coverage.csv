@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-forma/src/ir.rs,202,src,untouched,0,,folding
-forma/src/lib.rs,586,src,untouched,0,,folding
-forma/tests/it/common.rs,57,test,untouched,0,,folding
-forma/tests/it/corpus.rs,123,test,untouched,0,,folding
-forma/tests/it/expected.rs,213,test,untouched,0,,folding
-forma/tests/it/main.rs,22,test,untouched,0,,folding
-forma/tests/it/pair.rs,174,test,untouched,0,,folding
+forma/src/ir.rs,202,src,complete,3,json.lsrk ir.lsrk publish.lsrk,IR escaping and table order. Mode entries and FNV-1a digest. Default dial text.
+forma/src/lib.rs,586,src,complete,3,public.lsrk pipeline.lsrk ratio.lsrk contrast.lsrk publish.lsrk,Public pipeline and results. Bounds and diagnostics. Schema and queries. Fallbacks and WCAG ratios with base libm.
+forma/tests/it/common.rs,57,test,replayed,3,public.lsrk,Original schema helper exercised through the integration tests.
+forma/tests/it/corpus.rs,123,test,replayed,3,pipeline.lsrk json.lsrk ir.lsrk,Both unchanged tests including the corpus golden comparison.
+forma/tests/it/expected.rs,213,test,replayed,3,pipeline.lsrk public.lsrk publish.lsrk,All six unchanged folding and limit cases.
+forma/tests/it/main.rs,22,test,replayed,3,pipeline.lsrk,Original integration binary with all 225 cases including tests assigned to other groups. No extra test count.
+forma/tests/it/pair.rs,174,test,replayed,3,ratio.lsrk contrast.lsrk publish.lsrk,All eight unchanged tests including the edit round trip through the external edit provider.
