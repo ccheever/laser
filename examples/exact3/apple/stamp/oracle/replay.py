@@ -11,7 +11,8 @@ files = ['vendor/base/'+name for name in ['text','radix','ascii','codec','cursor
 files += ['vendor/plan/kernel-helpers/schema','vendor/plan/semantics/paths']
 files += ['vendor/kernel/schema/'+n for n in ['types','common','symbols']]
 files += ['vendor/plan/kernel-helpers/bridge','vendor/vector/lib']
-files += ['types','lib','manifest_impact','gesture','host_manifest','plist','info','classify','build','fs_confined','publication','stamp','vectors']
+files += ['vendor/toolchain/api/'+n for n in ['types','json','writer','release']]
+files += ['types','lib','manifest_impact','gesture','host_manifest','plist','info','privacy','classify','build','fs_confined','publication','stamp','vectors']
 decls = {}
 selected = set()
 if len(sys.argv)>2:
@@ -22,7 +23,7 @@ if len(sys.argv)>2:
         if not only or group == only:
             groups.setdefault(group,[]).append(check)
             selected.update(re.findall(r'\bast_\w+',check))
-    assert groups
+    assert groups or only
 for file in files:
     src=(root/(file+'.lsrk')).read_text().expandtabs(2)
     # Imports are resolved by inclusion here. Restrict large base ROMs to

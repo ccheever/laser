@@ -52,6 +52,9 @@ pub fn harvest() {
         let mut fallback = m.hosts[0].clone();
         fallback.id = "fallback".into();
         for j in 0..4 {
+            if j == 0 {
+                m.hosts.push(m.hosts[0].clone());
+            }
             if j == 1 {
                 m.hosts.insert(0, fallback.clone());
             }

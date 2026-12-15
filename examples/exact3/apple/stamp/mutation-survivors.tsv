@@ -1,2 +1,3 @@
 file	line	mutation	reason
 manifest_impact.lsrk	24	< to <=	The equal case returns on line 23.
+stamp.lsrk	22	> to >=	At equal size both branches return zero.

@@ -95,6 +95,7 @@ fn main() {
         template_icons::run();
         extra::harvest();
         cases::path_vectors();
+        cases::privacy_vectors();
     }
     if let Some(arm) = std::env::args().nth(1) {
         return bench(&arm);

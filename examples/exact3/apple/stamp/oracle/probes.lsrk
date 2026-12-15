@@ -113,3 +113,121 @@ pub fn test_ast_host_manifest_limits() -> bool:
 @export_abi
 pub fn test_ast_lib_equality() -> bool:
 	return not ast_eq(a: b"apple",b: b"app") and not ast_eq(a: b"abc",b: b"def")
+
+@export_abi
+pub fn test_ast_publication_admission() -> bool:
+	if ast_publish(missing: true,directory: false,empty: false)!=1: return false
+	if ast_publish(missing: false,directory: false,empty: true)!=0: return false
+	if ast_publish(missing: false,directory: true,empty: true)!=2: return false
+	if ast_publish(missing: false,directory: true,empty: false)!=3: return false
+	if ast_prior(bundle: b".app",cohort: true) or ast_prior(bundle: b"a.app",cohort: false): return false
+	if ast_prior(bundle: b".",cohort: true) or ast_prior(bundle: b"a.appx",cohort: true): return false
+	if not ast_prior(bundle: b"a.app",cohort: true): return false
+	if not ast_owned(name: b"a.app",bundle: b"a.app"): return false
+	if not ast_owned(name: b"product.json",bundle: b"a.app"): return false
+	if not ast_owned(name: b"entitlements.plist",bundle: b"a.app"): return false
+	if not ast_owned(name: b"exact-cohort.json",bundle: b"a.app"): return false
+	if not ast_owned(name: b"build-record.json",bundle: b"a.app"): return false
+	return not ast_owned(name: b"other.app",bundle: b"a.app")
+
+@export_abi
+pub fn test_ast_stamp_completion() -> bool:
+	facets fuel
+	for i in 0..<8:
+		if ast_step(state: i,ok: true,signer: true)!=i+1: return false
+		if i<4:
+			if ast_step(state: i,ok: false,signer: false)!=9: return false
+		else:
+			if ast_step(state: i,ok: false,signer: false)!=10: return false
+	if ast_step(state: 4,ok: true,signer: false)!=6 or ast_step(state: 10,ok: true,signer: true)!=9: return false
+	if ast_step(state: 8,ok: false,signer: true)!=8 or ast_step(state: 9,ok: true,signer: false)!=9: return false
+	if ast_step(state: 3,ok: true,signer: false)!=4: return false
+	if ast_vector_mode(needed: true,engine: b"interim")!=2 or ast_vector_mode(needed: false,engine: b"core")!=0: return false
+	if ast_vector_mode(needed: false,engine: b"interim")!=1: return false
+	if ast_charge(has_signer: false,size: 8,host: 4)!=0 or ast_charge(has_signer: true,size: 4,host: 8)!=0: return false
+	if ast_charge(has_signer: true,size: 8,host: 4)!=4 or ast_charge(has_signer: true,size: 4,host: 4)!=0: return false
+	if ast_png(path: b"png") or ast_png(path: b".pngx") or ast_png(path: b"\xff.png"): return false
+	return ast_png(path: b".png") and ast_png(path: b"x.PnG")
+
+@export_abi
+pub fn test_ast_build_schema() -> bool:
+	facets fuel
+	if ast_schema(s: b"{",apple: true)!=1: return false
+	if ast_schema(s: b"{}",apple: false)!=7: return false
+	if ast_schema(s: b"{\"properties\":{\"apple\":{}}}",apple: true)!=0: return false
+	if ast_schema(s: b"{\"properties\":{\"apple\":{}}}",apple: false)!=4: return false
+	if ast_schema(s: b"{\"properties\":{\"apple\":{\"x-ios-impact\":\"native-binary\"}}}",apple: false)!=7: return false
+	if ast_schema(s: b"{\"properties\":{\"apple\":{\"x-ios-impact\":\"scoped\"}}}",apple: false)!=5: return false
+	if ast_schema(s: b"{\"properties\":{\"ghost\":{}}}",apple: false)!=3: return false
+	if ast_schema(s: b"[]",apple: true)!=6: return false
+	if ast_annotation(b"stamp-plist")!=1 or ast_annotation(b"stamp-entitlements")!=2: return false
+	if ast_annotation(b"stamp-payload")!=3 or ast_annotation(b"metadata-only")!=5: return false
+	return ast_annotation(b"x")==0
+
+fn ast_catalogue_matches(sites, pairs, expected: Slice[u8]) -> bool:
+	facets fuel
+	var d: FixedArray[u8,2048]=fixed_new()
+	if ast_catalogue(sites:,pairs:,edit dst: d.as_mut_slice().take_mut(0))!=as_i64(expected.len): return false
+	if ast_catalogue(sites:,pairs:,edit dst: d.as_mut_slice())!=as_i64(expected.len): return false
+	return ast_eq(a: d.as_slice().take(expected.len),b: expected)
+
+@export_abi
+pub fn test_ast_vectors_order() -> bool:
+	facets fuel
+	var r: FixedArray[u32,6]=fixed_new()
+	let keys=b"\x01\x01\x00\x00\x00b\x01\x01\x00\x00\x00c\x01\x01\x00\x00\x00a\x01\x01\x00\x00\x00b"
+	if ast_order(data: keys,edit rows: r.as_mut_slice())!=3: return false
+	if r[0]!=12 or r[1]!=2 or r[2]!=0 or r[3]!=0 or r[4]!=6 or r[5]!=1: return false
+	if ast_order(data: keys,edit rows: r.as_mut_slice().take_mut(5))!=-4294967296: return false
+	if ast_order(data: b"\x01",edit rows: r.as_mut_slice())!=-4294967296: return false
+	if ast_order(data: b"\x01\x00\x00\x00\x00\x01\x00\x00\x00\x00\x02\x00\x00\x00\x00",edit rows: r.as_mut_slice())!=-2: return false
+	var d: FixedArray[u8,16]=fixed_new()
+	if ast_catalogue(sites: b"",pairs: b"\x01",edit dst: d.as_mut_slice())!=-1: return false
+	if ast_catalogue(sites: b"",pairs: b"\x01\x00\x00\x00",edit dst: d.as_mut_slice())!=-1: return false
+	if ast_catalogue(sites: b"",pairs: b"\x00\x00\x00\x00",edit dst: d.as_mut_slice())!=-1: return false
+	if ast_catalogue(sites: b"",pairs: b"\x01\x00\x00\x00\xff\x00\x00\x00\x00",edit dst: d.as_mut_slice())!=-1: return false
+	return ast_needed(nodes: b"\x00",templates: b"\x00\x01")
+
+fn ast_privacy_matches(data, expected: Slice[u8]) -> bool:
+	facets fuel
+	var tmp: FixedArray[u8,512]=fixed_new()
+	var dst: FixedArray[u8,4096]=fixed_new()
+	let n=ast_privacy(data:,edit scratch: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if n!=as_i64(expected.len): return false
+	return ast_eq(a: dst.as_slice().take(as_u32(n)),b: expected)
+
+fn ast_grants_match(data, slots: Slice[u8], c: bool,expected: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=ast_grants(data:,slots:,clipboard: c,edit dst: dst.as_mut_slice())
+	if n!=as_i64(expected.len): return false
+	return ast_eq(a: dst.as_slice().take(as_u32(n)),b: expected)
+
+@export_abi
+pub fn test_ast_privacy_grants() -> bool:
+	facets fuel
+	var tmp: FixedArray[u8,1]=fixed_new()
+	var buf: FixedArray[u8,1]=fixed_new()
+	if ast_privacy(data: b"\x03\x00\x00\x00\x00",edit scratch: tmp.as_mut_slice(),edit dst: buf.as_mut_slice())!=-1: return false
+	if ast_privacy(data: b"\x02\x00\x00\x00\x00",edit scratch: tmp.as_mut_slice(),edit dst: buf.as_mut_slice())!=-2: return false
+	if ast_grants(data: b"\x01",slots: b"",clipboard: false,edit dst: buf.as_mut_slice())!=-1: return false
+	let data=b"\x01\x01\x00\x00\x00z\x02\x01\x00\x00\x00m\x01\x01\x00\x00\x00a\x01\x01\x00\x00\x00a\x02\x00\x00\x00\x00"
+	return ast_grants_match(data:,slots: b"\x00\x01\x01",c: true,expected: b"\x0f\x00\x00\x00clipboard.write\x08\x00\x00\x00module.m\x0b\x00\x00\x00net.fetch a\x0b\x00\x00\x00net.fetch z\x0f\x00\x00\x00storage.persist")
+
+@export_abi
+pub fn test_ast_fs_confined_encoding() -> bool:
+	facets fuel
+	return ast_clean_matches(s: b"\xff",n: -3,expected: b"")
+
+@export_abi
+pub fn test_ast_plist_boundaries() -> bool:
+	facets fuel
+	var d: FixedArray[u8,8]=fixed_new()
+	if ast_xml(s: b"\xff",edit dst: d.as_mut_slice())!=-1: return false
+	if ast_part(s: b"10+5",index: 0)!=0 or ast_part(s: b"+7",index: 0)!=7: return false
+	if ast_minimum(kind: 0,requested: b"",has_floor: true,floor: b"1..2")!=5: return false
+	if ast_minimum(kind: 1,requested: b"19.0",has_floor: true,floor: b"18.1")!=1: return false
+	if ast_fonts(path: b"../x.ttf",discovered: false): return false
+	if ast_fonts(path: b"assets/.x.ttf",discovered: true): return false
+	if not ast_fonts(path: b"assets/x.otF",discovered: true): return false
+	return ast_fonts(path: b"x.ttf",discovered: false)

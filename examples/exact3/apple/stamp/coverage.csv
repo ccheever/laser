@@ -6,9 +6,9 @@ apple/stamp/src/gesture.rs,32,src,complete,1,gesture.lsrk,K owns both decisions.
 apple/stamp/src/host_manifest.rs,436,src,partial,1,host_manifest.lsrk,Admission and validation and selection and SHA. Rust defaults and contract construction and host loading remain.
 apple/stamp/src/lib.rs,146,src,partial,1,lib.lsrk,SDK and label and event decisions. Rust error types and serde and clipboard reexport remain.
 apple/stamp/src/manifest_impact.rs,47,src,partial,1,manifest_impact.lsrk,Four tables and digest and lookups. Rust owns serde derives.
-apple/stamp/src/plist.rs,794,src,partial,1,plist.lsrk info.lsrk,Info and entitlement XML and validation and font filtering. Rust options and grants and privacy remain.
+apple/stamp/src/plist.rs,794,src,partial,1,plist.lsrk info.lsrk privacy.lsrk,XML and grants and validation and font filtering. Rust options and font discovery remain.
 apple/stamp/src/publication.rs,87,src,partial,1,publication.lsrk,Prior admission and allowed entries. Rust owns staging and lock and rename.
-apple/stamp/src/stamp.rs,462,src,partial,1,stamp.lsrk,Vector mode and charge and PNG filtering. Rust controls orchestration and publication.
+apple/stamp/src/stamp.rs,462,src,partial,1,stamp.lsrk,Signing decision and vector mode and charge and PNG filtering. Rust controls orchestration and publication.
 apple/stamp/src/vectors.rs,55,src,partial,1,vectors.lsrk,K selection and ordering and framing. Driver loops and vector lowering remain Rust.
 apple/stamp/tests/stamp_tests.rs,1278,test,partial,1,oracle/fixtures.py oracle/cases.rs,All fixtures harvested. Mixed implementation under test.
 apple/stamp/tests/template_icons.rs,79,test,partial,1,oracle/fixtures.py oracle/cases.rs,Third case exercises only upstream exact-vector.

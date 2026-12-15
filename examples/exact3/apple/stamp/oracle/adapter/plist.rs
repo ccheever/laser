@@ -59,3 +59,23 @@ pub fn minimum_os(
         _ => unreachable!(),
     }
 }
+
+pub fn render_privacy_manifest(grants: &[&str], host: &[RequiredPrivacyApi]) -> String {
+    let data = crate::wire::privacy(grants, host);
+    let mut scratch = vec![0; data.len() + 128];
+    written(|b| crate::ast::ast_privacy(&data, &mut scratch, b).unwrap())
+}
+pub fn derive_plan_grants(plan: &Plan) -> BTreeSet<String> {
+    let (data, slots, clipboard) = crate::wire::grants(plan);
+    let call = |dst: &mut [u8]| crate::ast::ast_grants(&data, &slots, clipboard, dst).unwrap();
+    let mut bytes = vec![0; usize::try_from(call(&mut [])).unwrap()];
+    assert_eq!(call(&mut bytes), bytes.len() as i64);
+    let mut rest = bytes.as_slice();
+    std::iter::from_fn(|| {
+        let n = u32::from_le_bytes(rest.get(..4)?.try_into().unwrap()) as usize;
+        let value = std::str::from_utf8(&rest[4..4 + n]).unwrap().to_owned();
+        rest = &rest[4 + n..];
+        Some(value)
+    })
+    .collect()
+}

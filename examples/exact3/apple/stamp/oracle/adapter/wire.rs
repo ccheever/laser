@@ -124,3 +124,34 @@ pub fn frame(d: &mut Vec<u8>, s: &[u8]) {
     d.extend(u32::try_from(s.len()).unwrap().to_le_bytes());
     d.extend(s);
 }
+
+pub fn privacy(
+    grants: &[&str],
+    host: &[exact_apple_stamp::host_manifest::RequiredPrivacyApi],
+) -> Vec<u8> {
+    let mut d = vec![];
+    for g in grants {
+        field(&mut d, 1, g);
+    }
+    for api in host {
+        field(&mut d, 2, &api.category);
+        for r in &api.reasons {
+            field(&mut d, 3, r);
+        }
+    }
+    d
+}
+pub fn grants(p: &exact_plan::Plan) -> (Vec<u8>, Vec<u8>, bool) {
+    let mut d = vec![];
+    for f in &p.fetches {
+        field(&mut d, 1, p.str(f.origin));
+    }
+    for m in &p.modules {
+        field(&mut d, 2, p.str(m.package));
+    }
+    (
+        d,
+        p.slots.iter().map(|s| s.persist as u8).collect(),
+        exact_core_plan::clipboard_writer_required(p),
+    )
+}

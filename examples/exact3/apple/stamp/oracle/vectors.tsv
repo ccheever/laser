@@ -7,11 +7,25 @@ classify	ast_classify(dev: true, reasons: 1)==false
 gesture	ast_bridge(nodes: b"\x00\x00", events: b"", bindings: b"\x01\x1f\x00\x01\x0e\x00\x00\xdb\x00\x00\x00\x00")==false
 gesture	ast_bridge(nodes: b"\x01\x00", events: b"", bindings: b"\x01\x1f\x00\x01\x0e\x00\x00\xdb\x00\x00\x00\x00")==true
 classify	ast_classify(dev: true, reasons: 0)==true
+stamp	ast_step(state: 4,ok: true,signer: false)==6
+publication	ast_prior(bundle: b"Test.app",cohort: true)
+publication	ast_owned(name: b"Test.app",bundle: b"Test.app")
+publication	ast_owned(name: b"build-record.json",bundle: b"Test.app")
+publication	ast_owned(name: b"entitlements.plist",bundle: b"Test.app")
+publication	ast_owned(name: b"exact-cohort.json",bundle: b"Test.app")
+publication	ast_owned(name: b"product.json",bundle: b"Test.app")
 classify	ast_classify(dev: true, reasons: 1)==false
 classify	ast_classify(dev: true, reasons: 1)==false
 classify	ast_classify(dev: true, reasons: 1)==false
 classify	ast_classify(dev: true, reasons: 1)==false
 classify	ast_classify(dev: true, reasons: 0)==true
+stamp	ast_step(state: 4,ok: true,signer: false)==6
+publication	ast_prior(bundle: b"Test.app",cohort: true)
+publication	ast_owned(name: b"Test.app",bundle: b"Test.app")
+publication	ast_owned(name: b"build-record.json",bundle: b"Test.app")
+publication	ast_owned(name: b"entitlements.plist",bundle: b"Test.app")
+publication	ast_owned(name: b"exact-cohort.json",bundle: b"Test.app")
+publication	ast_owned(name: b"product.json",bundle: b"Test.app")
 classify	ast_classify(dev: true, reasons: 1)==false
 classify	ast_classify(dev: true, reasons: 1)==false
 classify	ast_classify(dev: true, reasons: 1)==false
@@ -28,6 +42,13 @@ classify	ast_classify(dev: true, reasons: 0)==true
 classify	ast_classify(dev: true, reasons: 1)==false
 classify	ast_classify(dev: true, reasons: 0)==true
 classify	ast_classify(dev: false, reasons: 1)==false
+stamp	ast_step(state: 4,ok: true,signer: false)==6
+publication	ast_prior(bundle: b"Hello.app",cohort: true)
+publication	ast_owned(name: b"Hello.app",bundle: b"Hello.app")
+publication	ast_owned(name: b"build-record.json",bundle: b"Hello.app")
+publication	ast_owned(name: b"entitlements.plist",bundle: b"Hello.app")
+publication	ast_owned(name: b"exact-cohort.json",bundle: b"Hello.app")
+publication	ast_owned(name: b"product.json",bundle: b"Hello.app")
 info	ast_info_matches(data: b"\x01\x0f\x00\x00\x00com.example.amp\x02\x05\x00\x00\x00Hello\x03\x15\x00\x00\x00Alder & Spindle <Dev>\x04\x0f\x00\x00\x00Alder & Spindle\x05\x01\x00\x00\x001\x06\x03\x00\x00\x001.0\x09\x04\x00\x00\x0016.0\x0c\x06\x00\x00\x00exact3", family: b"\x01\x02", flags: 0, expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22><dict>\x0a<key>CFBundleIdentifier</key><string>com.example.amp</string>\x0a<key>CFBundleExecutable</key><string>Hello</string>\x0a<key>CFBundleName</key><string>Alder &amp; Spindle &lt;Dev&gt;</string><key>CFBundleDisplayName</key><string>Alder &amp; Spindle</string><key>CFBundlePackageType</key><string>APPL</string>\x0a<key>CFBundleVersion</key><string>1</string><key>CFBundleShortVersionString</key><string>1.0</string>\x0a<key>MinimumOSVersion</key><string>16.0</string><key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>\x0a<key>UILaunchScreen</key><dict/>\x0a<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLSchemes</key><array><string>exact3</string></array></dict></array>\x0a<key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/>\x0a<key>UISceneConfigurations</key><dict><key>UIWindowSceneSessionRoleApplication</key><array><dict>\x0a<key>UISceneConfigurationName</key><string>Exact</string><key>UISceneClassName</key><string>UIWindowScene</string>\x0a<key>UISceneDelegateClassName</key><string>ExactHello.SceneDelegate</string></dict></array></dict></dict>\x0a</dict></plist>\x0a")
 info	ast_info_matches(data: b"\x01\x13\x00\x00\x00com.example.gallery\x02\x05\x00\x00\x00Hello\x03\x07\x00\x00\x00Gallery\x05\x01\x00\x00\x001\x06\x03\x00\x00\x001.0\x09\x04\x00\x00\x0016.0\x0c\x06\x00\x00\x00exact3", family: b"\x01\x02", flags: 0, expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22><dict>\x0a<key>CFBundleIdentifier</key><string>com.example.gallery</string>\x0a<key>CFBundleExecutable</key><string>Hello</string>\x0a<key>CFBundleName</key><string>Gallery</string><key>CFBundlePackageType</key><string>APPL</string>\x0a<key>CFBundleVersion</key><string>1</string><key>CFBundleShortVersionString</key><string>1.0</string>\x0a<key>MinimumOSVersion</key><string>16.0</string><key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>\x0a<key>UILaunchScreen</key><dict/>\x0a<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLSchemes</key><array><string>exact3</string></array></dict></array>\x0a<key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/>\x0a<key>UISceneConfigurations</key><dict><key>UIWindowSceneSessionRoleApplication</key><array><dict>\x0a<key>UISceneConfigurationName</key><string>Exact</string><key>UISceneClassName</key><string>UIWindowScene</string>\x0a<key>UISceneDelegateClassName</key><string>ExactHello.SceneDelegate</string></dict></array></dict></dict>\x0a</dict></plist>\x0a")
 info	ast_info_matches(data: b"\x01\x13\x00\x00\x00com.example.gallery\x02\x05\x00\x00\x00Hello\x03\x07\x00\x00\x00Gallery\x05\x01\x00\x00\x001\x06\x03\x00\x00\x001.0\x09\x04\x00\x00\x0016.0\x0c\x06\x00\x00\x00exact3", family: b"\x01\x02", flags: 1, expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22><dict>\x0a<key>CFBundleIdentifier</key><string>com.example.gallery</string>\x0a<key>CFBundleExecutable</key><string>Hello</string>\x0a<key>CFBundleName</key><string>Gallery</string><key>CFBundlePackageType</key><string>APPL</string>\x0a<key>CFBundleVersion</key><string>1</string><key>CFBundleShortVersionString</key><string>1.0</string>\x0a<key>MinimumOSVersion</key><string>16.0</string><key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>\x0a<key>UILaunchScreen</key><dict/><key>UIStatusBarHidden</key><true/><key>UIViewControllerBasedStatusBarAppearance</key><false/>\x0a<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLSchemes</key><array><string>exact3</string></array></dict></array>\x0a<key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/>\x0a<key>UISceneConfigurations</key><dict><key>UIWindowSceneSessionRoleApplication</key><array><dict>\x0a<key>UISceneConfigurationName</key><string>Exact</string><key>UISceneClassName</key><string>UIWindowScene</string>\x0a<key>UISceneDelegateClassName</key><string>ExactHello.SceneDelegate</string></dict></array></dict></dict>\x0a</dict></plist>\x0a")
@@ -54,6 +75,34 @@ plist	ast_minimum(kind: 0, requested: b"", has_floor: true, floor: b"16.6")==2
 plist	ast_minimum(kind: 1, requested: b"16.10", has_floor: true, floor: b"16.6")==1
 plist	ast_minimum(kind: 1, requested: b"16.10", has_floor: true, floor: b"17.0")==6
 plist	ast_minimum(kind: 2, requested: b"", has_floor: false, floor: b"")==4
+stamp	ast_step(state: 4,ok: true,signer: false)==6
+publication	ast_prior(bundle: b"Test.app",cohort: true)
+publication	ast_owned(name: b"Test.app",bundle: b"Test.app")
+publication	ast_owned(name: b"build-record.json",bundle: b"Test.app")
+publication	ast_owned(name: b"entitlements.plist",bundle: b"Test.app")
+publication	ast_owned(name: b"exact-cohort.json",bundle: b"Test.app")
+publication	ast_owned(name: b"product.json",bundle: b"Test.app")
+stamp	ast_step(state: 4,ok: true,signer: true)==5
+publication	ast_prior(bundle: b"Test.app",cohort: true)
+publication	ast_owned(name: b"Test.app",bundle: b"Test.app")
+publication	ast_owned(name: b"build-record.json",bundle: b"Test.app")
+publication	ast_owned(name: b"entitlements.plist",bundle: b"Test.app")
+publication	ast_owned(name: b"exact-cohort.json",bundle: b"Test.app")
+publication	ast_owned(name: b"product.json",bundle: b"Test.app")
+stamp	ast_step(state: 4,ok: true,signer: false)==6
+publication	ast_prior(bundle: b"AlderSpindle.app",cohort: true)
+publication	ast_owned(name: b"AlderSpindle.app",bundle: b"AlderSpindle.app")
+publication	ast_owned(name: b"build-record.json",bundle: b"AlderSpindle.app")
+publication	ast_owned(name: b"entitlements.plist",bundle: b"AlderSpindle.app")
+publication	ast_owned(name: b"exact-cohort.json",bundle: b"AlderSpindle.app")
+publication	ast_owned(name: b"product.json",bundle: b"AlderSpindle.app")
+stamp	ast_step(state: 4,ok: true,signer: false)==6
+publication	ast_prior(bundle: b"AlderSpindle.app",cohort: true)
+publication	ast_owned(name: b"AlderSpindle.app",bundle: b"AlderSpindle.app")
+publication	ast_owned(name: b"build-record.json",bundle: b"AlderSpindle.app")
+publication	ast_owned(name: b"entitlements.plist",bundle: b"AlderSpindle.app")
+publication	ast_owned(name: b"exact-cohort.json",bundle: b"AlderSpindle.app")
+publication	ast_owned(name: b"product.json",bundle: b"AlderSpindle.app")
 classify	ast_classify(dev: true, reasons: 0)==true
 classify	ast_classify(dev: true, reasons: 0)==true
 classify	ast_classify(dev: true, reasons: 0)==true
@@ -112,6 +161,12 @@ classify	ast_classify(dev: true, reasons: 2)==false
 classify	ast_classify(dev: true, reasons: 2)==false
 classify	ast_classify(dev: true, reasons: 1)==false
 classify	ast_classify(dev: true, reasons: 0)==true
+vectors	ast_icon(sf: b"",svg: b"shape.svg",path: b"evenodd:M0 0h7v6H0ZM1 1h4v4H1Z;M8 0h1v2H8Z")==2
+vectors	ast_needed(nodes: b"\x00\x02\x02",templates: b"\x02")==true
+vectors	ast_catalogue_matches(sites: b"\x00\x00\x00\x00",pairs: b"\x09\x00\x00\x00shape.svg\x93\x00\x00\x00\x01\x05\x02\x00\x00\x00\x00\x00\x00\xc0\x00\x00\x80\xbf\x00\x00@A\x00\x00\x00A\xff\xff\x01\x04\x01\x0a\x00\x00\x01\x01\x01\x03\x00\x01\x01\x01\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xe0@\x00\x00\x00\x00\x00\x00\xe0@\x00\x00\xc0@\x00\x00\x00\x00\x00\x00\xc0@\x00\x00\x80?\x00\x00\x80?\x00\x00\xa0@\x00\x00\x80?\x00\x00\xa0@\x00\x00\xa0@\x00\x00\x80?\x00\x00\xa0@\xff\xff\x01\x04\x01\x05\x00\x00\x01\x01\x01\x03\x00\x00\x00A\x00\x00\x00\x00\x00\x00\x10A\x00\x00\x00\x00\x00\x00\x10A\x00\x00\x00@\x00\x00\x00A\x00\x00\x00@",expected: b"\x00\x00\x00\x00\x01\x00\x00\x00\x09\x00\x00\x00shape.svg\x93\x00\x00\x00\x01\x05\x02\x00\x00\x00\x00\x00\x00\xc0\x00\x00\x80\xbf\x00\x00@A\x00\x00\x00A\xff\xff\x01\x04\x01\x0a\x00\x00\x01\x01\x01\x03\x00\x01\x01\x01\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xe0@\x00\x00\x00\x00\x00\x00\xe0@\x00\x00\xc0@\x00\x00\x00\x00\x00\x00\xc0@\x00\x00\x80?\x00\x00\x80?\x00\x00\xa0@\x00\x00\x80?\x00\x00\xa0@\x00\x00\xa0@\x00\x00\x80?\x00\x00\xa0@\xff\xff\x01\x04\x01\x05\x00\x00\x01\x01\x01\x03\x00\x00\x00A\x00\x00\x00\x00\x00\x00\x10A\x00\x00\x00\x00\x00\x00\x10A\x00\x00\x00@\x00\x00\x00A\x00\x00\x00@")
+vectors	ast_icon(sf: b"heart.fill",svg: b"shape.svg",path: b"evenodd:M0 0h7v6H0ZM1 1h4v4H1Z;M8 0h1v2H8Z")==0
+vectors	ast_needed(nodes: b"\x00\x02\x02",templates: b"\x00")==false
+vectors	ast_catalogue_matches(sites: b"\x00\x00\x00\x00",pairs: b"",expected: b"\x00\x00\x00\x00")
 lib	ast_sdk(b"device")==1
 lib	ast_sdk(b"IPHONEOS")==1
 lib	ast_sdk(b"iOS")==1
@@ -136,11 +191,11 @@ host_manifest	ast_style(b"macos")==0
 lib	ast_bytes_match(op: 5, data: b"", expected: b"device")
 lib	ast_bytes_match(op: 7, data: b"", expected: b"ios-dev-host")
 lib	ast_bytes_match(op: 9, data: b"", expected: b"aarch64-apple-ios")
-host_manifest	ast_select(ids: b"\x0a\x00\x00\x00dev-device",simulator: false)==0
+host_manifest	ast_select(ids: b"\x0a\x00\x00\x00dev-device\x0a\x00\x00\x00dev-device",simulator: false)==0
 host_manifest	ast_target(target: b"aarch64-apple-ios",simulator: false)==true
 host_manifest	ast_target(target: b"aarch64-apple-ios-sim",simulator: false)==false
 host_manifest	ast_target(target: b"unknown",simulator: false)==false
-host_manifest	ast_select(ids: b"\x08\x00\x00\x00fallback\x0a\x00\x00\x00dev-device",simulator: false)==1
+host_manifest	ast_select(ids: b"\x08\x00\x00\x00fallback\x0a\x00\x00\x00dev-device\x0a\x00\x00\x00dev-device",simulator: false)==1
 host_manifest	ast_target(target: b"aarch64-apple-ios",simulator: false)==true
 host_manifest	ast_target(target: b"aarch64-apple-ios-sim",simulator: false)==false
 host_manifest	ast_target(target: b"unknown",simulator: false)==false
@@ -155,11 +210,11 @@ host_manifest	ast_target(target: b"unknown",simulator: false)==false
 lib	ast_bytes_match(op: 6, data: b"", expected: b"simulator")
 lib	ast_bytes_match(op: 8, data: b"", expected: b"ios-sim-host")
 lib	ast_bytes_match(op: 10, data: b"", expected: b"aarch64-apple-ios-sim")
-host_manifest	ast_select(ids: b"\x07\x00\x00\x00dev-sim",simulator: true)==0
+host_manifest	ast_select(ids: b"\x07\x00\x00\x00dev-sim\x07\x00\x00\x00dev-sim",simulator: true)==0
 host_manifest	ast_target(target: b"aarch64-apple-ios",simulator: true)==false
 host_manifest	ast_target(target: b"aarch64-apple-ios-sim",simulator: true)==true
 host_manifest	ast_target(target: b"unknown",simulator: true)==false
-host_manifest	ast_select(ids: b"\x08\x00\x00\x00fallback\x07\x00\x00\x00dev-sim",simulator: true)==1
+host_manifest	ast_select(ids: b"\x08\x00\x00\x00fallback\x07\x00\x00\x00dev-sim\x07\x00\x00\x00dev-sim",simulator: true)==1
 host_manifest	ast_target(target: b"aarch64-apple-ios",simulator: true)==false
 host_manifest	ast_target(target: b"aarch64-apple-ios-sim",simulator: true)==true
 host_manifest	ast_target(target: b"unknown",simulator: true)==false
@@ -475,6 +530,68 @@ info	ast_bytes_match(op: 4, data: b"", expected: b"<?xml version=\x221.0\x22 enc
 info	ast_bytes_match(op: 4, data: b"\x01\x02\x00\x00\x00a<\x01\x02\x00\x00\x00b>", expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22>\x0a<dict>\x0a  <key>get-task-allow</key>\x0a  <true/>\x0a  <key>com.apple.developer.associated-domains</key>\x0a  <array>\x0a    <string>a&lt;</string>\x0a    <string>b&gt;</string>\x0a  </array>\x0a</dict>\x0a</plist>\x0a")
 info	ast_bytes_match(op: 4, data: b"\x02\x01\x00\x00\x00&", expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22>\x0a<dict>\x0a  <key>get-task-allow</key>\x0a  <true/>\x0a  <key>keychain-access-groups</key>\x0a  <array>\x0a    <string>&amp;</string>\x0a  </array>\x0a</dict>\x0a</plist>\x0a")
 info	ast_bytes_match(op: 4, data: b"\x01\x02\x00\x00\x00a<\x01\x02\x00\x00\x00b>\x02\x01\x00\x00\x00&", expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22>\x0a<dict>\x0a  <key>get-task-allow</key>\x0a  <true/>\x0a  <key>com.apple.developer.associated-domains</key>\x0a  <array>\x0a    <string>a&lt;</string>\x0a    <string>b&gt;</string>\x0a  </array>\x0a  <key>keychain-access-groups</key>\x0a  <array>\x0a    <string>&amp;</string>\x0a  </array>\x0a</dict>\x0a</plist>\x0a")
+fs_confined	ast_clean_matches(s: b"",n: -2,expected: b"")
+fs_confined	ast_clean_matches(s: b"/",n: -1,expected: b"")
+fs_confined	ast_clean_matches(s: b"//x",n: -1,expected: b"")
+fs_confined	ast_clean_matches(s: b"./",n: -2,expected: b"")
+fs_confined	ast_clean_matches(s: b"..",n: -1,expected: b"")
+fs_confined	ast_clean_matches(s: b"../a",n: -1,expected: b"")
+fs_confined	ast_clean_matches(s: b"x/../y",n: -1,expected: b"")
+fs_confined	ast_clean_matches(s: b"x/./y",n: 3,expected: b"x/y")
+fs_confined	ast_clean_matches(s: b"x//y",n: 3,expected: b"x/y")
+fs_confined	ast_clean_matches(s: b"assets/fonts",n: 12,expected: b"assets/fonts")
+fs_confined	ast_clean_matches(s: b"assets/fonts/Local.ttf",n: 22,expected: b"assets/fonts/Local.ttf")
+fs_confined	ast_clean_matches(s: b"a//",n: 1,expected: b"a")
+fs_confined	ast_clean_matches(s: b"/...",n: -1,expected: b"")
+fs_confined	ast_clean_matches(s: b"a/..",n: -1,expected: b"")
+fs_confined	ast_clean_matches(s: b"...",n: 3,expected: b"...")
+fs_confined	ast_clean_matches(s: b"a/.",n: 1,expected: b"a")
+fs_confined	ast_clean_matches(s: b"a",n: 1,expected: b"a")
+fs_confined	ast_clean_matches(s: b"abc/def",n: 7,expected: b"abc/def")
+fs_confined	ast_clean_matches(s: b"./foo/./bar",n: 7,expected: b"foo/bar")
+fs_confined	ast_clean_matches(s: b"b\x5cc",n: 3,expected: b"b\x5cc")
+fs_confined	ast_clean_matches(s: b"\xf0\x9f\x9a\x80/\xc3\xa9",n: 7,expected: b"\xf0\x9f\x9a\x80/\xc3\xa9")
+fs_confined	ast_clean_matches(s: b"a\x00b",n: 3,expected: b"a\x00b")
+fs_confined	ast_clean_matches(s: b"A/..x/..a",n: 9,expected: b"A/..x/..a")
+fs_confined	ast_write(link: false,executable: true)==493
+fs_confined	ast_write(link: false,executable: false)==420
+fs_confined	ast_read(link: false,regular: true)==0
+fs_confined	ast_read(link: false,regular: false)==2
+host_manifest	ast_validate(schema: 1,version: 7,expected: 7,contract_ok: true,kernel: b"53d84c4c883593c1",wanted: b"53d84c4c883593c1",empty: false)==0
+host_manifest	ast_validate(schema: 2,version: 7,expected: 7,contract_ok: true,kernel: b"53d84c4c883593c1",wanted: b"53d84c4c883593c1",empty: false)==1
+host_manifest	ast_validate(schema: 1,version: 8,expected: 7,contract_ok: true,kernel: b"53d84c4c883593c1",wanted: b"53d84c4c883593c1",empty: false)==2
+host_manifest	ast_validate(schema: 1,version: 7,expected: 7,contract_ok: false,kernel: b"53d84c4c883593c1",wanted: b"53d84c4c883593c1",empty: false)==3
+host_manifest	ast_validate(schema: 1,version: 7,expected: 7,contract_ok: true,kernel: b"",wanted: b"53d84c4c883593c1",empty: false)==4
+host_manifest	ast_validate(schema: 1,version: 7,expected: 7,contract_ok: true,kernel: b"53d84c4c883593c1",wanted: b"53d84c4c883593c1",empty: true)==5
+host_manifest	ast_template(flavor: b"development",column: b"web",engine: b"core",digest: b"4204034edcae1d25a9ec30d50d06d5f47fc71c646dded35877589eb7068969af")==0
+host_manifest	ast_template(flavor: b"release",column: b"bad",engine: b"core",digest: b"")==1
+host_manifest	ast_template(flavor: b"development",column: b"bad",engine: b"core",digest: b"")==2
+host_manifest	ast_template(flavor: b"development",column: b"ios",engine: b"core",digest: b"")==3
+host_manifest	ast_template(flavor: b"development",column: b"web",engine: b"interim",digest: b"")==0
+host_manifest	ast_admit(mask: b"",low: 1342177328,high: 0)==-2
+host_manifest	ast_admit(mask: b"+",low: 1342177328,high: 0)==-2
+host_manifest	ast_admit(mask: b"f",low: 1342177328,high: 0)==4
+host_manifest	ast_admit(mask: b"0xff",low: 1342177328,high: 0)==-2
+host_manifest	ast_admit(mask: b"z",low: 1342177328,high: 0)==-2
+host_manifest	ast_admit(mask: b"0",low: 1342177328,high: 0)==4
+host_manifest	ast_admit(mask: b"FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF",low: 1342177328,high: 0)==-1
+host_manifest	ast_admit(mask: b"+FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF",low: 1342177328,high: 0)==-1
+host_manifest	ast_admit(mask: b"100000000000000000000000000000000",low: 1342177328,high: 0)==-2
+host_manifest	ast_admit(mask: b"0FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF",low: 1342177328,high: 0)==-1
+host_manifest	ast_admit(mask: b"0000ff",low: 1342177328,high: 0)==28
+host_manifest	ast_admit(mask: b"1",low: 1342177328,high: 0)==4
+host_manifest	ast_admit(mask: b"10",low: 1342177328,high: 0)==5
+privacy	ast_privacy_matches(data: b"",expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22>\x0a<dict>\x0a<key>NSPrivacyTracking</key>\x0a<false/>\x0a<key>NSPrivacyTrackingDomains</key>\x0a<array/>\x0a<key>NSPrivacyCollectedDataTypes</key>\x0a<array/>\x0a<key>NSPrivacyAccessedAPITypes</key>\x0a<array>\x0a  </array>\x0a</dict>\x0a</plist>\x0a")
+privacy	ast_privacy_matches(data: b"\x02\x03\x00\x00\x00Z\x22&\x03\x01\x00\x00\x002\x03\x01\x00\x00\x00<\x03\x01\x00\x00\x001\x03\x01\x00\x00\x00<\x02)\x00\x00\x00NSPrivacyAccessedAPICategoryFileTimestamp\x03\x01\x00\x00\x00X\x03\x06\x00\x00\x00C617.1\x02\x00\x00\x00\x00\x02\x03\x00\x00\x00Z\x22&\x03\x01\x00\x00\x001\x03\x01\x00\x00\x00a\x03\x00\x00\x00\x00",expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22>\x0a<dict>\x0a  <key>NSPrivacyTracking</key>\x0a  <false/>\x0a  <key>NSPrivacyTrackingDomains</key>\x0a  <array/>\x0a  <key>NSPrivacyCollectedDataTypes</key>\x0a  <array/>\x0a  <key>NSPrivacyAccessedAPITypes</key>\x0a  <array>\x0a    <dict>\x0a      <key>NSPrivacyAccessedAPIType</key>\x0a      <string></string>\x0a      <key>NSPrivacyAccessedAPITypeReasons</key>\x0a      <array>\x0a      </array>\x0a    </dict>\x0a    <dict>\x0a      <key>NSPrivacyAccessedAPIType</key>\x0a      <string>NSPrivacyAccessedAPICategoryFileTimestamp</string>\x0a      <key>NSPrivacyAccessedAPITypeReasons</key>\x0a      <array>\x0a        <string>C617.1</string>\x0a        <string>X</string>\x0a      </array>\x0a    </dict>\x0a    <dict>\x0a      <key>NSPrivacyAccessedAPIType</key>\x0a      <string>Z&quot;&amp;</string>\x0a      <key>NSPrivacyAccessedAPITypeReasons</key>\x0a      <array>\x0a        <string></string>\x0a        <string>1</string>\x0a        <string>2</string>\x0a        <string>&lt;</string>\x0a        <string>a</string>\x0a      </array>\x0a    </dict>\x0a  </array>\x0a</dict>\x0a</plist>\x0a")
+privacy	ast_privacy_matches(data: b"\x01\x0f\x00\x00\x00storage.persist",expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22>\x0a<dict>\x0a  <key>NSPrivacyTracking</key>\x0a  <false/>\x0a  <key>NSPrivacyTrackingDomains</key>\x0a  <array/>\x0a  <key>NSPrivacyCollectedDataTypes</key>\x0a  <array/>\x0a  <key>NSPrivacyAccessedAPITypes</key>\x0a  <array>\x0a    <dict>\x0a      <key>NSPrivacyAccessedAPIType</key>\x0a      <string>NSPrivacyAccessedAPICategoryFileTimestamp</string>\x0a      <key>NSPrivacyAccessedAPITypeReasons</key>\x0a      <array>\x0a        <string>C617.1</string>\x0a      </array>\x0a    </dict>\x0a  </array>\x0a</dict>\x0a</plist>\x0a")
+privacy	ast_privacy_matches(data: b"\x01\x0f\x00\x00\x00storage.persist\x02\x03\x00\x00\x00Z\x22&\x03\x01\x00\x00\x002\x03\x01\x00\x00\x00<\x03\x01\x00\x00\x001\x03\x01\x00\x00\x00<\x02)\x00\x00\x00NSPrivacyAccessedAPICategoryFileTimestamp\x03\x01\x00\x00\x00X\x03\x06\x00\x00\x00C617.1\x02\x00\x00\x00\x00\x02\x03\x00\x00\x00Z\x22&\x03\x01\x00\x00\x001\x03\x01\x00\x00\x00a\x03\x00\x00\x00\x00",expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22>\x0a<dict>\x0a  <key>NSPrivacyTracking</key>\x0a  <false/>\x0a  <key>NSPrivacyTrackingDomains</key>\x0a  <array/>\x0a  <key>NSPrivacyCollectedDataTypes</key>\x0a  <array/>\x0a  <key>NSPrivacyAccessedAPITypes</key>\x0a  <array>\x0a    <dict>\x0a      <key>NSPrivacyAccessedAPIType</key>\x0a      <string></string>\x0a      <key>NSPrivacyAccessedAPITypeReasons</key>\x0a      <array>\x0a      </array>\x0a    </dict>\x0a    <dict>\x0a      <key>NSPrivacyAccessedAPIType</key>\x0a      <string>NSPrivacyAccessedAPICategoryFileTimestamp</string>\x0a      <key>NSPrivacyAccessedAPITypeReasons</key>\x0a      <array>\x0a        <string>C617.1</string>\x0a        <string>X</string>\x0a      </array>\x0a    </dict>\x0a    <dict>\x0a      <key>NSPrivacyAccessedAPIType</key>\x0a      <string>Z&quot;&amp;</string>\x0a      <key>NSPrivacyAccessedAPITypeReasons</key>\x0a      <array>\x0a        <string></string>\x0a        <string>1</string>\x0a        <string>2</string>\x0a        <string>&lt;</string>\x0a        <string>a</string>\x0a      </array>\x0a    </dict>\x0a  </array>\x0a</dict>\x0a</plist>\x0a")
+privacy	ast_privacy_matches(data: b"\x01\x05\x00\x00\x00auth.",expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22>\x0a<dict>\x0a  <key>NSPrivacyTracking</key>\x0a  <false/>\x0a  <key>NSPrivacyTrackingDomains</key>\x0a  <array/>\x0a  <key>NSPrivacyCollectedDataTypes</key>\x0a  <array/>\x0a  <key>NSPrivacyAccessedAPITypes</key>\x0a  <array>\x0a    <dict>\x0a      <key>NSPrivacyAccessedAPIType</key>\x0a      <string>NSPrivacyAccessedAPICategoryUserDefaults</string>\x0a      <key>NSPrivacyAccessedAPITypeReasons</key>\x0a      <array>\x0a        <string>CA92.1</string>\x0a      </array>\x0a    </dict>\x0a  </array>\x0a</dict>\x0a</plist>\x0a")
+privacy	ast_privacy_matches(data: b"\x01\x05\x00\x00\x00auth.\x02\x03\x00\x00\x00Z\x22&\x03\x01\x00\x00\x002\x03\x01\x00\x00\x00<\x03\x01\x00\x00\x001\x03\x01\x00\x00\x00<\x02)\x00\x00\x00NSPrivacyAccessedAPICategoryFileTimestamp\x03\x01\x00\x00\x00X\x03\x06\x00\x00\x00C617.1\x02\x00\x00\x00\x00\x02\x03\x00\x00\x00Z\x22&\x03\x01\x00\x00\x001\x03\x01\x00\x00\x00a\x03\x00\x00\x00\x00",expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22>\x0a<dict>\x0a  <key>NSPrivacyTracking</key>\x0a  <false/>\x0a  <key>NSPrivacyTrackingDomains</key>\x0a  <array/>\x0a  <key>NSPrivacyCollectedDataTypes</key>\x0a  <array/>\x0a  <key>NSPrivacyAccessedAPITypes</key>\x0a  <array>\x0a    <dict>\x0a      <key>NSPrivacyAccessedAPIType</key>\x0a      <string></string>\x0a      <key>NSPrivacyAccessedAPITypeReasons</key>\x0a      <array>\x0a      </array>\x0a    </dict>\x0a    <dict>\x0a      <key>NSPrivacyAccessedAPIType</key>\x0a      <string>NSPrivacyAccessedAPICategoryFileTimestamp</string>\x0a      <key>NSPrivacyAccessedAPITypeReasons</key>\x0a      <array>\x0a        <string>C617.1</string>\x0a        <string>X</string>\x0a      </array>\x0a    </dict>\x0a    <dict>\x0a      <key>NSPrivacyAccessedAPIType</key>\x0a      <string>NSPrivacyAccessedAPICategoryUserDefaults</string>\x0a      <key>NSPrivacyAccessedAPITypeReasons</key>\x0a      <array>\x0a        <string>CA92.1</string>\x0a      </array>\x0a    </dict>\x0a    <dict>\x0a      <key>NSPrivacyAccessedAPIType</key>\x0a      <string>Z&quot;&amp;</string>\x0a      <key>NSPrivacyAccessedAPITypeReasons</key>\x0a      <array>\x0a        <string></string>\x0a        <string>1</string>\x0a        <string>2</string>\x0a        <string>&lt;</string>\x0a        <string>a</string>\x0a      </array>\x0a    </dict>\x0a  </array>\x0a</dict>\x0a</plist>\x0a")
+privacy	ast_privacy_matches(data: b"\x01\x0b\x00\x00\x00secret.keep\x01\x04\x00\x00\x00fs.a\x01\x0b\x00\x00\x00secret.keep",expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22>\x0a<dict>\x0a  <key>NSPrivacyTracking</key>\x0a  <false/>\x0a  <key>NSPrivacyTrackingDomains</key>\x0a  <array/>\x0a  <key>NSPrivacyCollectedDataTypes</key>\x0a  <array/>\x0a  <key>NSPrivacyAccessedAPITypes</key>\x0a  <array>\x0a    <dict>\x0a      <key>NSPrivacyAccessedAPIType</key>\x0a      <string>NSPrivacyAccessedAPICategoryFileTimestamp</string>\x0a      <key>NSPrivacyAccessedAPITypeReasons</key>\x0a      <array>\x0a        <string>C617.1</string>\x0a      </array>\x0a    </dict>\x0a    <dict>\x0a      <key>NSPrivacyAccessedAPIType</key>\x0a      <string>NSPrivacyAccessedAPICategoryUserDefaults</string>\x0a      <key>NSPrivacyAccessedAPITypeReasons</key>\x0a      <array>\x0a        <string>CA92.1</string>\x0a      </array>\x0a    </dict>\x0a  </array>\x0a</dict>\x0a</plist>\x0a")
+privacy	ast_privacy_matches(data: b"\x01\x0b\x00\x00\x00secret.keep\x01\x04\x00\x00\x00fs.a\x01\x0b\x00\x00\x00secret.keep\x02\x03\x00\x00\x00Z\x22&\x03\x01\x00\x00\x002\x03\x01\x00\x00\x00<\x03\x01\x00\x00\x001\x03\x01\x00\x00\x00<\x02)\x00\x00\x00NSPrivacyAccessedAPICategoryFileTimestamp\x03\x01\x00\x00\x00X\x03\x06\x00\x00\x00C617.1\x02\x00\x00\x00\x00\x02\x03\x00\x00\x00Z\x22&\x03\x01\x00\x00\x001\x03\x01\x00\x00\x00a\x03\x00\x00\x00\x00",expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22>\x0a<dict>\x0a  <key>NSPrivacyTracking</key>\x0a  <false/>\x0a  <key>NSPrivacyTrackingDomains</key>\x0a  <array/>\x0a  <key>NSPrivacyCollectedDataTypes</key>\x0a  <array/>\x0a  <key>NSPrivacyAccessedAPITypes</key>\x0a  <array>\x0a    <dict>\x0a      <key>NSPrivacyAccessedAPIType</key>\x0a      <string></string>\x0a      <key>NSPrivacyAccessedAPITypeReasons</key>\x0a      <array>\x0a      </array>\x0a    </dict>\x0a    <dict>\x0a      <key>NSPrivacyAccessedAPIType</key>\x0a      <string>NSPrivacyAccessedAPICategoryFileTimestamp</string>\x0a      <key>NSPrivacyAccessedAPITypeReasons</key>\x0a      <array>\x0a        <string>C617.1</string>\x0a        <string>X</string>\x0a      </array>\x0a    </dict>\x0a    <dict>\x0a      <key>NSPrivacyAccessedAPIType</key>\x0a      <string>NSPrivacyAccessedAPICategoryUserDefaults</string>\x0a      <key>NSPrivacyAccessedAPITypeReasons</key>\x0a      <array>\x0a        <string>CA92.1</string>\x0a      </array>\x0a    </dict>\x0a    <dict>\x0a      <key>NSPrivacyAccessedAPIType</key>\x0a      <string>Z&quot;&amp;</string>\x0a      <key>NSPrivacyAccessedAPITypeReasons</key>\x0a      <array>\x0a        <string></string>\x0a        <string>1</string>\x0a        <string>2</string>\x0a        <string>&lt;</string>\x0a        <string>a</string>\x0a      </array>\x0a    </dict>\x0a  </array>\x0a</dict>\x0a</plist>\x0a")
+privacy	ast_privacy_matches(data: b"\x01\x07\x00\x00\x00storage\x01\x0b\x00\x00\x00net.fetch x",expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22>\x0a<dict>\x0a<key>NSPrivacyTracking</key>\x0a<false/>\x0a<key>NSPrivacyTrackingDomains</key>\x0a<array/>\x0a<key>NSPrivacyCollectedDataTypes</key>\x0a<array/>\x0a<key>NSPrivacyAccessedAPITypes</key>\x0a<array>\x0a  </array>\x0a</dict>\x0a</plist>\x0a")
+privacy	ast_privacy_matches(data: b"\x01\x07\x00\x00\x00storage\x01\x0b\x00\x00\x00net.fetch x\x02\x03\x00\x00\x00Z\x22&\x03\x01\x00\x00\x002\x03\x01\x00\x00\x00<\x03\x01\x00\x00\x001\x03\x01\x00\x00\x00<\x02)\x00\x00\x00NSPrivacyAccessedAPICategoryFileTimestamp\x03\x01\x00\x00\x00X\x03\x06\x00\x00\x00C617.1\x02\x00\x00\x00\x00\x02\x03\x00\x00\x00Z\x22&\x03\x01\x00\x00\x001\x03\x01\x00\x00\x00a\x03\x00\x00\x00\x00",expected: b"<?xml version=\x221.0\x22 encoding=\x22UTF-8\x22?>\x0a<!DOCTYPE plist PUBLIC \x22-//Apple//DTD PLIST 1.0//EN\x22 \x22http://www.apple.com/DTDs/PropertyList-1.0.dtd\x22>\x0a<plist version=\x221.0\x22>\x0a<dict>\x0a  <key>NSPrivacyTracking</key>\x0a  <false/>\x0a  <key>NSPrivacyTrackingDomains</key>\x0a  <array/>\x0a  <key>NSPrivacyCollectedDataTypes</key>\x0a  <array/>\x0a  <key>NSPrivacyAccessedAPITypes</key>\x0a  <array>\x0a    <dict>\x0a      <key>NSPrivacyAccessedAPIType</key>\x0a      <string></string>\x0a      <key>NSPrivacyAccessedAPITypeReasons</key>\x0a      <array>\x0a      </array>\x0a    </dict>\x0a    <dict>\x0a      <key>NSPrivacyAccessedAPIType</key>\x0a      <string>NSPrivacyAccessedAPICategoryFileTimestamp</string>\x0a      <key>NSPrivacyAccessedAPITypeReasons</key>\x0a      <array>\x0a        <string>C617.1</string>\x0a        <string>X</string>\x0a      </array>\x0a    </dict>\x0a    <dict>\x0a      <key>NSPrivacyAccessedAPIType</key>\x0a      <string>Z&quot;&amp;</string>\x0a      <key>NSPrivacyAccessedAPITypeReasons</key>\x0a      <array>\x0a        <string></string>\x0a        <string>1</string>\x0a        <string>2</string>\x0a        <string>&lt;</string>\x0a        <string>a</string>\x0a      </array>\x0a    </dict>\x0a  </array>\x0a</dict>\x0a</plist>\x0a")
+privacy	ast_grants_match(data: b"",slots: b"",c: false,expected: b"")
 manifest_impact	ast_table_matches(scope: 0, i: 0, tag: 5, name: b"$schema")
 manifest_impact	ast_table_matches(scope: 0, i: 1, tag: 5, name: b"android")
 manifest_impact	ast_table_matches(scope: 0, i: 2, tag: 6, name: b"app")
