@@ -1,0 +1,11 @@
+@export_abi
+pub fn plan_code_small() -> bool:
+	facets no_gc, fuel
+	var dst: Arena[u8]=arena_new(4)
+	for i in 0..<5:
+		if not dst.push(1): return i==4
+	return false
+
+pub fn test_plan_small() -> bool:
+	facets no_gc, fuel
+	return plan_code_small()

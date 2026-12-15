@@ -1,0 +1,23 @@
+import csv
+import statistics
+from gate import answers, verify
+from workspace import HERE, OUT, RUST, run, rust_flags
+
+verify()
+answers()
+run("clang", "-O3", "-std=c11", "-ffp-contract=off", "-c", "flex.c", "-o", "bench.o")
+run("rustc", *rust_flags(), f"-Clink-arg={OUT / 'bench.o'}", HERE / "oracle/bench.rs",
+    "-o", OUT / "bench", cwd=RUST)
+data = run(OUT / "bench").stdout
+print(data)
+(OUT / "samples.csv").write_text(data)
+rows = list(csv.DictReader(data.splitlines()))
+for name in sorted({r["workload"] for r in rows}):
+    samples = [r for r in rows if r["workload"] == name]
+    assert len(samples) == 20
+    print(name, "median ns", {k: statistics.median(int(r[k]) for r in samples)
+          for k in samples[0] if k.endswith("_ns")})
+    for a, b in [("control","rust"), ("k","rust"), ("k","matched")]:
+        changes = sorted(100*(int(r[a+"_ns"])/int(r[b+"_ns"])-1) for r in samples)
+        print(a, "vs", b, "percent", *(round(x, 2) for x in
+              [changes[5], statistics.median(changes), changes[14]]))

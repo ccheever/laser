@@ -3,3 +3,51 @@ fn gr_check_envelope(row: Slice[u8]) -> bool:
 
 fn gr_check_digest(row: Slice[u8]) -> bool:
 	return gr_digest(row.tail(8))==row.read_u64_le(0)
+
+fn gr_check_chain(row: Slice[u8]) -> bool:
+	let h=gr_chain(previous: row.read_u64_le(0), tick: row.read_u64_le(8), frames: row.tail(40), hashed: true, hash: row.read_u64_le(16), has_emitted: true, emitted: row.read_u64_le(24))
+	return h==row.read_u64_le(32)
+
+fn gr_check_event(row: Slice[u8]) -> bool:
+	var r=gd_reader()
+	let result=gr_event(edit r:, data: row.tail(2), contacts: false)
+	return result==0 and r.pos==row.len-2 and r.tag==row.read_u16_le(0)
+
+fn gr_check_search(row: Slice[u8]) -> bool:
+	var q=gr_search(start: 0, end: row.read_u64_le(0), every: row.read_u64_le(16), version: 1, other_start: 0, other_end: row.read_u64_le(8), other_every: row.read_u64_le(24), other_version: 1)
+	let n=(row.len-80)/32
+	for i in 0..<n:
+		let at=80+(i*32)
+		let kind=row.read_u64_le(at)
+		let t=row.read_u64_le(at+8)
+		let a=row.read_u64_le(at+16)
+		let b=row.read_u64_le(at+24)
+		if kind==1:
+			if q.request==1:
+				if t!=q.tick: return false
+			else if q.request!=6 or t!=q.tick+1:
+				return false
+			q=gr_answer(s: q, a:, b: 0, steps: b, folds: q.folds)
+		else:
+			if t!=q.tick: return false
+			if kind==2:
+				if q.request<2 or q.request>4: return false
+				q=gr_answer(s: q, a:, b:, steps: q.steps, folds: q.folds)
+			else:
+				if q.request!=5: return false
+				q=gr_answer(s: q, a:, b:, steps: q.steps, folds: q.folds+2)
+	if as_u64(q.request)!=row.read_u64_le(32): return false
+	if q.request!=7: return true
+	if q.tick!=row.read_u64_le(40) or q.comparisons!=row.read_u64_le(48): return false
+	if q.steps!=row.read_u64_le(56) or q.folds!=row.read_u64_le(64): return false
+	return as_u64(q.frames)==row.read_u64_le(72)
+
+fn gr_check_structure(row: Slice[u8]) -> bool:
+	return gr_structure(row.tail(4))==row.read_u32_le(0)
+
+fn gr_check_encode(row: Slice[u8]) -> bool:
+	var dst: FixedArray[u8, 4096]=fixed_new()
+	let body=row.tail(8)
+	let n=gr_encode(edit dst: dst.as_mut_slice(), parts: body.take(body.len-15))
+	if n!=row.len: return false
+	return gd_match(src: dst.as_slice(), pat: row, at: 0)

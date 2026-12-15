@@ -1,0 +1,16 @@
+// @ref LLP 0040.001#streaming-music — tick boundaries, Q16 fades,
+// bar transitions and the final single-clamp mix.
+
+// Remove the common whole-sample quotient before multiplying. The
+// remainder and rate are both below 2^32. The host preserves the two
+// panics for a zero clock and tick+1 overflowing in the Rust API.
+@export_abi
+pub fn game_music_tick(tick: u64, rate, hz: u32) -> u32:
+	facets no_gc
+	certify no_alloc, no_trap
+	let d=as_u64(hz)
+	if d==0: return 0
+	let r=as_u64(rate)
+	let remainder=((tick%d)*%r)%d
+	return as_u32((remainder+%r)/d)
+

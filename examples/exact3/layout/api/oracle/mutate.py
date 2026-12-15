@@ -3,7 +3,7 @@ import json
 import os
 import re
 import subprocess
-from run import API, LASER, OUT, ROOT, build, join, run
+from run import API, LASER, OUT, RUST, build, join, run
 
 # Each source span must occur exactly once. A failed build never counts.
 seeds = [
@@ -63,7 +63,7 @@ private = [
 
 def reader(folder):
     run("rustc","--edition=2024","-Copt-level=3",f"-Lnative={folder}","-lstatic=layout",
-        API/"oracle/read.rs","-o",folder/"read",cwd=ROOT/"rust")
+        API/"oracle/read.rs","-o",folder/"read",cwd=RUST)
 
 
 def mutations(wire):

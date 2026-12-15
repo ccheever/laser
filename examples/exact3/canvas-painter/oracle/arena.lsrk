@@ -1,0 +1,4 @@
+@export_abi
+pub fn cp_push(x: u32) -> bool:
+	var a: Arena[u32]=arena_new(0)
+	return a.push(x)

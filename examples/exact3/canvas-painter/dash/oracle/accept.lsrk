@@ -1,0 +1,16 @@
+pub fn test_dash_accept() -> bool:
+	facets no_gc, fuel
+	let data=DASH_CASES
+	var p: u32=0
+	var buf: FixedArray[u64,8]=fixed_new()
+	while p<data.len:
+		let status=as_u32(data[p])
+		let n=as_u32(data[p+1])
+		p+=2
+		for i in 0..<n:
+			buf[i]=data.read_u64_le(p)
+			p+=8
+		let view=buf.as_slice()
+		let items=view.take(n)
+		if dash_status(items)!=status: return false
+	return p==data.len

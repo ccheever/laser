@@ -210,3 +210,44 @@ pub fn efs_remove(kind: u32,doc: bool) -> u32:
 	if kind!=2: return 1
 	if doc: return 2
 	return 3
+
+// Bounded removal frames. K consumes the current batch before requesting
+// another. No progress requires a second enumeration and byte comparison.
+// 1 open child directory, 2 enumerate, 3 descend, 4 rmdir, 5 unlink,
+// 6 compare after no progress, 7 success, 8 missing, 9 no progress.
+pub fn efs_remove_step(edit frame: Slice[u32],event,err,count: u32,changed,same: bool) -> u32:
+	facets no_gc
+	if frame.len<4 or frame[0]!=event: return 10
+	var next: u32=7
+	if event==0:
+		next=1
+	else if event==1:
+		next=2
+		if err!=0: next=5
+		if err==2: next=8
+	else if err!=0:
+		next=100+err
+	else if event==2:
+		if count>256: return 10
+		frame[1]=count
+		frame[2]=0
+		frame[3]=0
+		next=3
+		if count==0: next=4
+	else if event==3:
+		if changed: frame[3]=1
+		frame[2]+=1
+		next=3
+		if frame[2]==frame[1]:
+			next=2
+			if frame[3]==0: next=6
+	else if event==6:
+		next=2
+		if count==0:
+			next=4
+		else if same:
+			next=9
+	else if event!=4 and event!=5:
+		return 10
+	frame[0]=next
+	return next

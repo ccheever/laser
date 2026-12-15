@@ -1,0 +1,77 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "ok": true,
+  "rust_files_sha256": "459c90d8762e9f103c95c6ef7127e6b114541ccea5d8f5337a054215bbcf677c",
+  "source": {
+    "paths": [
+      "core/alignment.lsrk"
+    ],
+    "sha256": "71041bd56664706a3699659a1e56920c53719b805ec5b98776e259947f2519fc"
+  },
+  "rung1": {
+    "commands": [
+      "laser verify flex.lsrk --target=<target> --lean --json",
+      "laser build flex.lsrk --target=<target> --release --lean --json"
+    ],
+    "targets": {
+      "native64": {
+        "approved": 5,
+        "residual": 2,
+        "total": 7
+      },
+      "wasm32": {
+        "approved": 5,
+        "residual": 2,
+        "total": 7
+      }
+    }
+  },
+  "stock": {
+    "command": "cargo test --offline --locked -p exact-layout-flex --release -- --include-ignored",
+    "passed": 67,
+    "ignored": 0,
+    "failed": 0
+  },
+  "observed": {
+    "command": "cargo test --offline --locked -p exact-layout-flex --release -- --include-ignored",
+    "passed": 67,
+    "ignored": 0,
+    "failed": 0,
+    "inputs": 175,
+    "per_test_unique": 175,
+    "tests": [
+      "auto_margins_precede_alignment",
+      "captures::captured_wrap_and_margin_rectangles",
+      "fast_path_equal_600_trees",
+      "flex_distributes_alignment_remainders_in_logical_order",
+      "last_baseline_centers_empty_items_in_a_vertical_column"
+    ]
+  },
+  "rung2": {
+    "commands": [
+      "cargo build --offline --locked --release -p exact-layout-flex --message-format=json",
+      "rustc --edition=2021 -Clto=fat -Copt-level=3 -Cpanic=abort -Ccodegen-units=1 oracle/answers.rs with Cargo artifacts",
+      "./answers",
+      "laser test replay.lsrk --target=native64 --json",
+      "laser test seed.lsrk --target=native64 --json"
+    ],
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "tests": 8,
+    "vectors": 981,
+    "sha256": "9de25c4cacba1ee642e74bccd0e82926f0cf45d54c110afab6178fa5777066a3",
+    "refused": [
+      "reverse"
+    ]
+  },
+  "rung3": {
+    "commands": [],
+    "passed": 0
+  }
+}

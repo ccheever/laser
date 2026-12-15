@@ -3,7 +3,7 @@
   "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "crate": "exact-engine-slice",
-  "sha256": "a848aa4b4fd2c3ceff4114dadd2bb230d45ea681c2c58785f742c72697d7c4a7",
+  "sha256": "8bc1797ba32f5064c2e536d564a4bde5131013391495bb0412bb42f9c3140c28",
   "rung1": {
     "commands": [
       "$LASER verify $LANE_ROOT/scratch/slice/slice.lsrk --lean --target=native64 --json",
@@ -11,12 +11,12 @@
       "$LASER build $LANE_ROOT/scratch/slice/slice.lsrk --lean --release --emit-abi $LANE_ROOT/scratch/slice --static-lib $LANE_ROOT/scratch/slice/libslice.a"
     ],
     "native64": {
-      "approved": 49,
-      "residual": 34
+      "approved": 379,
+      "residual": 271
     },
     "wasm32": {
-      "approved": 49,
-      "residual": 34
+      "approved": 379,
+      "residual": 271
     }
   },
   "rung2": {
@@ -25,10 +25,26 @@
       "$LASER test $LANE_ROOT/scratch/slice/suite.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json"
     ],
-    "vectors": 26,
-    "vectors_sha256": "9c0284e14aee99607ff28ba66f31d26fbc6a3ef28864cc1880137e51c775e8ca",
+    "vectors": 271,
+    "private": 3,
+    "vectors_sha256": "17ebce0afcd4aa329ae9e3ceadca1cc4b26193fe5bab01b63e159e8752165586",
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -46,6 +62,66 @@
       [
         "if holds: return 2",
         "if holds: return 3"
+      ],
+      [
+        "b\"step \"",
+        "b\"step!\""
+      ],
+      [
+        "b\" other than at \"",
+        "b\" expected at \""
+      ],
+      [
+        "code=110",
+        "code=114"
+      ],
+      [
+        "if phase==0 and c==91:",
+        "if phase==0 and c==90:"
+      ],
+      [
+        "if c==123:",
+        "if c==120:"
+      ],
+      [
+        "if c==34 or c==39:",
+        "if c==35 or c==39:"
+      ],
+      [
+        "as_u8(16+field)",
+        "as_u8(15+field)"
+      ],
+      [
+        "if not posted: fields",
+        "if posted: fields"
+      ],
+      [
+        "effective=pending",
+        "effective=raw"
+      ],
+      [
+        "ack or refuse: n",
+        "ack and not refuse: n"
+      ],
+      [
+        "seen.len<want.len",
+        "seen.len>want.len"
+      ],
+      [
+        "generation+offset",
+        "generation-offset"
+      ],
+      [
+        "b: current.take(length))<0",
+        "b: current.take(length))>0"
+      ],
+      [
+        "table[4+3*as_u32(found)]=ticket",
+        "table[4+3*as_u32(found)]=0"
+      ],
+      [
+        "name.len>bytes.len-at: return -1",
+        "name.len>bytes.len-at: return -2"
       ]
     ]
   },
@@ -54,6 +130,16 @@
       "$LASER build $LANE_ROOT/scratch/slice/suite.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/slice/suite.wasm",
       "node oracle/wasm.js $LANE_ROOT/scratch/slice/suite.wasm"
     ],
-    "passed": 26
+    "passed": 274
+  },
+  "integration": {
+    "commands": [
+      "cargo test --offline --locked -p exact-engine-slice --no-fail-fast",
+      "cargo test --offline --locked -p exact-engine-worker --no-fail-fast",
+      "cargo run --offline --locked -q -p exact-engine-slice --example lane_slice"
+    ],
+    "exact-engine-slice": 5,
+    "exact-engine-worker": 41,
+    "overlay_vectors": 271
   }
 }

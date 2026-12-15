@@ -1,3 +1,4 @@
+include!("lower.rs");
 include!("output.rs");
 use exact_vector::{lower::lower_plan, record::*};
 fn words(v: &[u32]) -> Vec<u8> {
@@ -134,6 +135,8 @@ fn plan(p: exact_plan::Plan) {
     emit("bake", &a, &exact_vector::bake(&p).unwrap());
 }
 fn main() {
+    lower_values();
+    numeric();
     overflow();
     for file in [
         "vector/tests/corpus/app.contract",

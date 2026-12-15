@@ -1,0 +1,24 @@
+fn md_case(s: Slice[u8], a, b: u32, pat: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if b-a!=pat.len: return false
+	for i in 0..<pat.len:
+		var c=as_u32(s[a+i])
+		if c>=65 and c<=90: c+=32
+		if c!=as_u32(pat[i]): return false
+	return true
+
+@export_abi
+pub fn md_video(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not md_valid(s:): return 2
+	var a: u32=0
+	var b=s.len
+	for i in 0..<s.len:
+		if s[i]==35 or s[i]==63:
+			b=i
+			break
+		if s[i]==46: a=i+1
+	if a==0: return 0
+	if md_case(s:, a:, b:, pat: b"mp4") or md_case(s:, a:, b:, pat: b"mov"): return 1
+	if md_case(s:, a:, b:, pat: b"m4v") or md_case(s:, a:, b:, pat: b"webm"): return 1
+	return 0

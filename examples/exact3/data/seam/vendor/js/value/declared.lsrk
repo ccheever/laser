@@ -1,0 +1,53 @@
+fn jv_token(pool: Arena[u8], v: JvNode, token: Slice[u8]) -> bool:
+	var n: u32=0
+	var at: u32=0
+	for i in 0..<token.len:
+		if i<at: continue
+		var b=token[i]
+		if b==126 and i+1<token.len:
+			if token[i+1]==48 or token[i+1]==49:
+				at=i+2
+				if token[i+1]==49: b=47
+		if n>=v.size or pool[v.key+n]!=b: return false
+		n+=1
+	return n==v.size
+
+fn jv_step(t: Arena[JvNode], pool: Arena[u8], root: u32, token: Slice[u8]) -> u32:
+	let a=t[root]
+	if a.tag==JV_ARRAY:
+		let x=jv_array_index(token)
+		if not x.ok or x.value>=as_u64(a.count): return JV_END
+		return jv_item(t:, id: root, index: as_u32(x.value))
+	if a.tag!=JV_OBJECT: return JV_END
+	var p=a.first
+	let n=a.count
+	for i in 0..<n:
+		let v=t[p]
+		if jv_token(pool:, v:, token:): return p
+		p=v.next
+	return JV_END
+
+fn jv_pointer(t: Arena[JvNode], pool: Arena[u8], root: u32, path: Slice[u8]) -> u32:
+	if path.len==0: return root
+	if path[0]!=47 or not jv_valid(s: path, start: 0, n: path.len): return JV_END
+	var id=root
+	var at: u32=1
+	for i in 1..<path.len:
+		if path[i]!=47: continue
+		let rest=path.tail(at)
+		let token=rest.take(i-at)
+		id=jv_step(t:, pool:, root: id, token:)
+		if id==JV_END: return JV_END
+		at=i+1
+	let last=path.tail(at)
+	return jv_step(t:, pool:, root: id, token: last)
+
+fn jv_graphql_error(t: Arena[JvNode], pool: Arena[u8], edit message: Arena[u8], edit code: Arena[u8]) -> bool:
+	let errors=jv_get(t:, pool:, id: 0, key: b"errors")
+	let first=jv_item(t:, id: errors, index: 0)
+	if first==JV_END: return true
+	let m=jv_or_null(t:, id: jv_get(t:, pool:, id: first, key: b"message"))
+	let c=jv_or_null(t:, id: jv_pointer(t:, pool:, root: first, path: b"/extensions/code"))
+	if c.tag==JV_STR and not jv_copy(edit buf: code, pool:, at: c.off, n: c.count): return false
+	if m.tag==JV_STR: return jv_copy(edit buf: message, pool:, at: m.off, n: m.count)
+	return jv_append(edit buf: message, s: b"the GraphQL operation failed")

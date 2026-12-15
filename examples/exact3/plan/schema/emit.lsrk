@@ -1,0 +1,90 @@
+// Templates use $n for the declared name, $P for Pascal case, $f for a
+// field, $t/$T for a codec target and $i for an ordinal. Positions refer
+// to JSON string tokens in the canonical build store.
+record PlanSchemaSlot:
+	name: u32
+	field: u32
+	codec: u32
+	i: u32
+
+fn plan_schema_byte(edit dst: Slice[u8], edit w: PlanSchemaCursor, c: u8) -> bool:
+	facets no_gc
+	if w.pos>=dst.len:
+		w.error=1
+		return false
+	dst[w.pos]=c
+	w.pos+=1
+	return true
+
+@export_abi
+pub fn plan_schema_pascal(text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc
+	var up=true
+	var n: u32=0
+	for i in 0..<text.len:
+		var c=text[i]
+		if c==95 or c==45:
+			up=true
+		else:
+			if n>=dst.len: return -1
+			if up and c>=97 and c<=122: c=as_u8(as_u32(c)-32)
+			dst[n]=c
+			n+=1
+			up=false
+	return as_i64(n)
+
+fn plan_schema_emit(s: Slice[u8], ends: Slice[u32], edit dst: Slice[u8], edit w: PlanSchemaCursor, v: PlanSchemaSlot, pattern: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<pattern.len:
+		let c=pattern[i]
+		i+=1
+		if c!=36:
+			if not plan_schema_byte(edit dst:, edit w:, c:): return false
+			continue
+		let key=pattern[i]
+		i+=1
+		if key==105:
+			if not plan_schema_decimal(edit dst:, edit w:, n: as_u64(v.i)): return false
+			continue
+		var p=v.name
+		if key==102 or key==70: p=v.field
+		if key==116 or key==84: p=v.codec
+		var a=p+1
+		var b=ends[p]-1
+		if key==116 or key==84: a=plan_schema_target(s:, ends:, p:)
+		if key==80 or key==84 or key==70:
+			let size=plan_schema_pascal(text: s.tail(a).take(b-a), edit dst: dst.tail_mut(w.pos))
+			if size<0: return false
+			w.pos+=as_u32(size)
+		else if key==85:
+			for j in a..<b:
+				var x=s[j]
+				if x>=97 and x<=122: x=as_u8(as_u32(x)-32)
+				if not plan_schema_byte(edit dst:, edit w:, c: x): return false
+		else if key==115:
+			while b>a and s[b-1]==115:
+				b-=1
+			if not plan_schema_copy(edit dst:, edit w:, s:, a:, b:): return false
+			let word=s.tail(a).take(b-a)
+			if base_compare(a: word, b: b"type")==0 or base_compare(a: word, b: b"match")==0 or base_compare(a: word, b: b"ref")==0 or base_compare(a: word, b: b"fn")==0 or base_compare(a: word, b: b"mod")==0:
+				if not plan_schema_byte(edit dst:, edit w:, c: 95): return false
+		else:
+			if not plan_schema_copy(edit dst:, edit w:, s:, a:, b:): return false
+	return true
+
+fn plan_schema_slot(s: Slice[u8], ends: Slice[u32], name, field, i: u32) -> PlanSchemaSlot:
+	facets no_gc, fuel
+	let f=plan_schema_get(s:, ends:, obj: field, key: b"name")
+	let c=plan_schema_get(s:, ends:, obj: field, key: b"codec")
+	return PlanSchemaSlot(name:, field: f, codec: c, i:)
+
+fn plan_schema_layout(s: Slice[u8], ends: Slice[u32], fields: u32, edit dst: Slice[u8], edit w: PlanSchemaCursor) -> bool:
+	facets no_gc, fuel
+	var p=fields+1
+	while p<ends[fields]-1:
+		let codec=plan_schema_get(s:, ends:, obj: p, key: b"codec")
+		let tag=plan_schema_kind(s:, ends:, p: codec)
+		if not plan_schema_byte(edit dst:, edit w:, c: as_u8(48+plan_schema_width(tag))): return false
+		p=ends[p]+1
+	return true

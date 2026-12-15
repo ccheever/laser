@@ -11,3 +11,7 @@ p.write_text(s[:s.index("const KAPPA")]+s[s.index("/// Runtime ceilings"):s.inde
 p=p.with_name("lib.rs")
 s=p.read_text()
 p.write_text(s[:s.index("pub fn bake(")]+(here/"bake.rs").read_text())
+p=p.with_name("lower.rs")
+s=p.read_text()
+s=s[:s.index("fn view_box(")]+(here/"lower.rs").read_text()+s[s.index("fn num("):]
+p.write_text(s[:s.index("/// A length in user units:")]+s[s.index("fn prop_name("):])

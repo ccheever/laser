@@ -60,6 +60,30 @@ lib = splice(lib,'pub fn scroll_observation(', """
         value_offset:h[8] as u32,value_count:h[9] as u32};
     (record,bytes[..h[9] as usize].to_vec())
 """)
+lib=splice(lib,'pub fn with_observation(',"""
+    let bits=ea_k::ea_observe(self.ingress_bits.get(),observed_ms.to_bits()).unwrap();
+    if bits==0 {return Err("supply a finite reading on the session clock")}
+    self.observed_ms=f64::from_bits(!bits);
+    Ok(self)
+""")
+lib=splice(lib,'fn replay_delivery(',"""
+    match ea_k::ea_default_method(8,arrival.is_some()).unwrap() {
+        7=>self.deliver(capability,reply),
+        u32::MAX=>Verdict::AppRefused,
+        _=>unreachable!()
+    }
+""")
+lib=splice(lib,'fn resize_recorded(',"""
+    match ea_k::ea_default_method(12,recorded.is_some()).unwrap() {
+        11=>(self.resize(viewport),None),
+        u32::MAX=>(Verdict::AppRefused,None),
+        _=>unreachable!()
+    }
+""")
+lib=splice(lib,'fn completions_held(', 'ea_k::ea_default_value(6,0).unwrap()!=0')
+lib=splice(lib,'fn retire_step(', 'ea_k::ea_default_value(21,0).unwrap()!=0')
+lib=splice(lib,'fn next_turn_index(', 'ea_k::ea_default_value(19,self.turns(0).len().try_into().unwrap()).unwrap()')
+lib=splice(lib,'fn post_worker(', 'match ea_k::ea_default_value(3,0).unwrap() {1=>Err(event),_=>unreachable!()}')
 (api/'lib.rs').write_text(lib)
 
 view = (stock/'viewport.rs').read_text()
@@ -126,14 +150,30 @@ auth=splice(auth,'pub fn scene_generation(', """
         n=>Ok(n)
     }
 """)
+auth=splice(auth,'pub fn rotate(', """
+    let mut words=[self.stamp.map_or(0,|s|s.0.get()),self.generation];
+    assert!(ea_k::ea_fence(&mut words).unwrap());
+    self.stamp=NonZeroU64::new(words[0]).map(ReplyStamp);
+    self.generation=words[1];
+""")
 (api/'reply_authority.rs').write_text(auth)
 
 draw=(stock/'drawing.rs').read_text()
+draw=draw.replace('DrawStamp(std::sync::Arc<()>)','DrawStamp(u64)')
+draw=splice(draw,'pub fn advance(', """
+    static SERIAL: std::sync::Mutex<u64>=std::sync::Mutex::new(0);
+    let mut serial=SERIAL.lock().unwrap();
+    let next=ea_k::ea_draw_stamp(self.0,*serial).unwrap();
+    assert_ne!(next,0,"drawing identity space exhausted");
+    *serial=next;
+    DrawIncarnation{session:self.0,stamp:DrawStamp(next)}
+""")
+draw=splice(draw,'fn eq(', 'ea_k::ea_stamp_equal(self.0,other.0).unwrap()')
 draw=splice(draw,'pub fn for_incarnation(', """
     let h=self.shown;
     match ea_k::ea_canvas_check(h.session,h.revision,h.generation,
-        std::sync::Arc::as_ptr(&self.incarnation.0) as u64,incarnation.session(),
-        std::sync::Arc::as_ptr(&incarnation.stamp().0) as u64).unwrap() {
+        self.incarnation.0,incarnation.session(),
+        incarnation.stamp().0).unwrap() {
         0=>Ok(h), 5=>Err(exact_model::Verdict::WrongSession),
         6=>Err(exact_model::Verdict::StaleGeneration), other=>panic!("unexpected canvas code {other}")
     }
