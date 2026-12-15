@@ -1,14 +1,14 @@
 # Spatial physics lead
 
-Rotation, scalar rows and pack execution have rung 2 evidence. The whole crate is
+Rotation, clipping, rounded contacts, scalar rows and pack execution have rung 2 evidence. The whole crate is
 blocked at integration. The lead branch is lane/game-physics-3d-lead.
 The files are under laser/examples/exact3/game/physics/3d.
 
 | Highest evidence in this checkout | Files | Rust lines |
 |---|---:|---:|
-| 2, complete source | 5 | 2,054 |
+| 2, complete source | 7 | 2,638 |
 | 2, replayed tests | 3 | 555 |
-| 1, partial mesh, convex and shadow source | 5 | 2,514 |
+| 1, partial mesh, convex and shadow source | 3 | 1,930 |
 | 3 or 4 | 0 | 0 |
 | 1, replayed seal, face, scalar and pack tests | 5 | 678 |
 | 0, remaining and unclaimed | 93 | 29,685 |
@@ -41,7 +41,7 @@ the tag, owns the solve and carries unrounded momentum across the step.
   elapsed times were 8.71 ms Rust and 8.78 ms K. Median process peak
   memory was 20,979,712 bytes each. The shared host produced wide
   spreads. This is a baseline for one operation.
-* The repository gate passed, including 22 policy tests. The latest full rotation
+* The repository gate passed, including 22 policy tests. The previous full rotation
   run used compiler 2f0700f0 throughout. The complete check returns failure when
   either Cargo suite fails, even for matching failures.
 
@@ -86,13 +86,14 @@ were refused. The generator agreed on 1,000,000 streams, including
 tests and 10 integration cases with four ignored.
 
 Convex sealing, saves, clipping, contact reduction, segment queries,
-SAT, simplex distance and fallback have 618 cases, 56 refused mutations
-and thirteen detected native adapter bypasses. A million generated hull
+SAT, simplex distance and fallback have 901 cases, 127 refused mutations
+and 25 detected native adapter bypasses. A million generated hull
 streams agreed with Rust. The adapter passed eight face-preference tests,
 22 geometry and authoring tests, five corpus tests and four dependent
 tests. The latter two suites respectively ignored 36 and one. The
-broader convex mutation survey found 81 survivors in 371 trials. It
-needs more boundary vectors and an equivalence review.
+broader convex mutation survey found 81 survivors in 371 trials. New
+cases refused 71. The ledger explains the remaining ten. The native
+hull projection calls K for Data and standalone vertex and support queries.
 
 Scalar contact, joint and rolling operations matched 513 cases on all
 three arms, Wasm and native. Lean approved 470 sites with 11 residual
