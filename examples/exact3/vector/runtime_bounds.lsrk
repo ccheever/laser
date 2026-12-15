@@ -1,0 +1,14 @@
+@export_abi
+fn test_vector_dash_expansion() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[f32,2]=fixed_new()
+	d[0]=0.0001
+	d[1]=0.0001
+	if vector_check_dash_budget(length: 1000.0,dashes: d.as_slice())!=3: return false
+	d[0]=0.25
+	d[1]=0.25
+	if vector_check_dash_budget(length: 500.0,dashes: d.as_slice())!=4: return false
+	if vector_check_dash_budget(length: 250.0,dashes: d.as_slice())!=0: return false
+	d[0]=4.0
+	d[1]=4.0
+	return vector_check_dash_budget(length: 100.0,dashes: d.as_slice())==0
