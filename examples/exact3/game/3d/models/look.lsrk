@@ -1,0 +1,146 @@
+from "types.lsrk" import G3ModelLook, G3ModelFx, G3Override, G3GrowTrack, G3Progress
+
+@export_abi
+pub fn g3_model_look_of(model: u64, factors, effects: u32) -> G3ModelLook:
+	return G3ModelLook(model:, material: 0, override_row: factors, has_stand: 0, stand_in: 0, fx: effects)
+
+@export_abi
+pub fn g3_model_look_material(value: G3ModelLook, index: u32) -> G3ModelLook:
+	var v=value
+	v.material=index
+	return v
+
+@export_abi
+pub fn g3_model_look_stand_in(value: G3ModelLook, solid: u32) -> G3ModelLook:
+	var v=value
+	v.has_stand=1
+	v.stand_in=solid
+	return v
+
+// Factor tags are the shared G3Override presence bits.
+@export_abi
+pub fn g3_model_look_factor(value: G3Override, tag,a,b,c,d: u32) -> G3Override:
+	var v=value
+	if tag==1:
+		v.base_r=a
+		v.base_g=b
+		v.base_b=c
+		v.base_a=d
+	if tag==128:
+		v.emissive_r=a
+		v.emissive_g=b
+		v.emissive_b=c
+	if tag==2: v.metallic=a
+	if tag==4: v.roughness=a
+	if tag!=1 and tag!=128 and tag!=2 and tag!=4: return v
+	v.mask=v.mask|tag
+	return v
+
+@export_abi
+pub fn g3_model_look_default() -> G3ModelFx:
+	return G3ModelFx(flags: 0, fx_mode: 0, opacity_u8: 0, clearcoat_u8: 0, rim_u8: 0, fx_strength_u8: 0, translucency_u8: 0, sway_u16: 0, dist_min_u16: 0, dist_max_u16: 0, grow_from_u16: 0, grow_to_u16: 0, grow_dur: 0, grow_start: 0)
+
+// Clamp before the binary32 multiply. The largest scaled value is
+// 65530, so the truncated significand always fits in sixteen bits.
+fn g3_model_fixed(bits: u32, high, scale: f32) -> u32:
+	if bits>0x7f800000: return 0
+	var x=f32_from_bits(bits)
+	if x>high: x=high
+	let scaled=f32_to_bits(x*scale)
+	if scaled<0x3f800000: return 0
+	return ((scaled&0x7fffff)|0x800000)>>(150-(scaled>>23))
+
+@export_abi
+pub fn g3_model_look_grow(value: G3ModelFx, track: G3GrowTrack) -> G3ModelFx:
+	var v=value
+	v.flags=v.flags|1
+	v.grow_start=track.start_tick
+	v.grow_dur=track.duration_ticks
+	v.grow_from_u16=g3_model_fixed(bits: track.from_scale, high: 65.0, scale: 1000.0)
+	v.grow_to_u16=g3_model_fixed(bits: track.to_scale, high: 65.0, scale: 1000.0)
+	return v
+
+// Tags follow ModelFx. Only cast_shadows can remove a flag.
+@export_abi
+pub fn g3_model_look_effect(value: G3ModelFx, tag,a,b: u32) -> G3ModelFx:
+	var v=value
+	if tag==2:
+		v.sway_u16=g3_model_fixed(bits: a, high: 65.0, scale: 1000.0)
+	if tag==4:
+		v.flags=v.flags|128
+		v.fx_mode=as_u8(b)
+		v.fx_strength_u8=as_u8(g3_model_fixed(bits: a, high: 2.0, scale: 127.5))
+	if tag==8: v.opacity_u8=as_u8(g3_model_fixed(bits: a, high: 1.0, scale: 255.0))
+	if tag==16: v.clearcoat_u8=as_u8(g3_model_fixed(bits: a, high: 1.0, scale: 255.0))
+	if tag==32: v.rim_u8=as_u8(g3_model_fixed(bits: a, high: 2.0, scale: 127.5))
+	if tag==64:
+		v.dist_min_u16=g3_model_fixed(bits: a, high: 6553.0, scale: 10.0)
+		v.dist_max_u16=g3_model_fixed(bits: b, high: 6553.0, scale: 10.0)
+	if tag==256:
+		if a!=0:
+			v.flags=v.flags&0xfffffeff
+			return v
+	if tag==512:
+		v.translucency_u8=0
+		if a<0x7f800000: v.translucency_u8=as_u8(g3_model_fixed(bits: a, high: 1.0, scale: 255.0))
+	if tag==0 or tag>512 or (tag&(tag-1))!=0 or tag==1: return v
+	v.flags=v.flags|tag
+	return v
+
+// detail bits: casts, has grow endpoint, animated surface, has effects.
+@export_abi
+pub fn g3_model_look_query(v: G3ModelFx) -> G3Progress:
+	var detail: u32=0
+	var end: u64=0
+	if (v.flags&256)==0: detail=1
+	if (v.flags&1)!=0:
+		detail=detail|2
+		end=0xffffffffffffffff
+		if end-v.grow_start>=as_u64(v.grow_dur): end=v.grow_start+as_u64(v.grow_dur)
+	if (v.flags&4)!=0 and v.fx_mode!=0 and v.fx_strength_u8>0: detail=detail|4
+	if (v.flags&639)!=0: detail=detail|8
+	return G3Progress(status: 0, detail:, completed: end, remaining: 0)
+
+fn g3_model_float(v: u32) -> f32:
+	return f64_to_f32(u32_to_f64(v))
+
+@export_abi
+pub fn g3_model_look_pack(look: G3ModelLook, over: G3Override, v: G3ModelFx, first_row: u32, edit dst: Slice[u32]) -> bool:
+	if dst.len<32: return false
+	for i in 0..<32: dst[i]=0
+	if (over.mask&1)!=0:
+		dst[0]=over.base_r
+		dst[1]=over.base_g
+		dst[2]=over.base_b
+		dst[3]=over.base_a
+	if (over.mask&128)!=0:
+		dst[4]=over.emissive_r
+		dst[5]=over.emissive_g
+		dst[6]=over.emissive_b
+	if (over.mask&2)!=0: dst[7]=over.metallic
+	if (over.mask&4)!=0: dst[8]=over.roughness
+	dst[11]=f32_to_bits(g3_model_float(look.material))
+	if (v.flags&128)!=0: dst[11]=0xbf800000
+	var flags=(over.mask&1)|((over.mask&128)>>6)|((over.mask&6)<<1)|((v.flags&127)<<4)
+	dst[16]=f32_to_bits(g3_model_float(first_row))
+	if (v.flags&1)!=0:
+		dst[20]=as_u32(v.grow_start)
+		dst[21]=as_u32(v.grow_start>>32)
+		dst[22]=f32_to_bits(g3_model_float(v.grow_dur))
+		dst[23]=f32_to_bits(g3_model_float(v.grow_from_u16)*0.001)
+		dst[24]=f32_to_bits(g3_model_float(v.grow_to_u16)*0.001)
+	if (v.flags&2)!=0: dst[17]=f32_to_bits(g3_model_float(v.sway_u16)*0.001)
+	if (v.flags&4)!=0:
+		dst[18]=f32_to_bits(g3_model_float(as_u32(v.fx_mode)))
+		dst[19]=f32_to_bits(g3_model_float(as_u32(v.fx_strength_u8))/127.5)
+	if (v.flags&8)!=0: dst[15]=f32_to_bits(g3_model_float(as_u32(v.opacity_u8))/255.0)
+	if (v.flags&16)!=0: dst[13]=f32_to_bits(g3_model_float(as_u32(v.clearcoat_u8))/255.0)
+	if (v.flags&32)!=0: dst[14]=f32_to_bits(g3_model_float(as_u32(v.rim_u8))/127.5)
+	if (v.flags&64)!=0:
+		dst[25]=f32_to_bits(g3_model_float(v.dist_max_u16)*0.1)
+		dst[26]=f32_to_bits(g3_model_float(v.dist_min_u16)*0.1)
+	if (v.flags&512)!=0:
+		flags=flags|1024
+		dst[27]=f32_to_bits(g3_model_float(as_u32(v.translucency_u8))/255.0)
+	dst[12]=f32_to_bits(g3_model_float(flags))
+	return true

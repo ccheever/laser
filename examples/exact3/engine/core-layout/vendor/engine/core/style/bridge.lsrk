@@ -1,0 +1,79 @@
+// Fixed 11-word ABI rows. Style compilation and decode publish a
+// common representation. Each subscription occupies two final words.
+// Return the number of used words or an error in the high half.
+fn core_sir_abi_result(status: u32) -> u64:
+	return as_u64(status)<<32
+
+fn core_sir_abi_rows(src: Slice[u32], edit rows: Arena[CoreStyleRule]) -> u32:
+	facets no_gc, fuel
+	if src.len%11!=0: return CORE_MALFORMED_STYLE
+	let count=src.len/11
+	for i in 0..<count:
+		let r=core_sir_from_words(src.tail(i*11))
+		if not core_sir_rule_valid(r): return CORE_MALFORMED_STYLE
+	for i in 0..<count:
+		if not rows.push(core_sir_from_words(src.tail(i*11))): return CORE_ALLOCATION_REFUSED
+	return CORE_OK
+
+@export_abi
+pub fn core_style_translate(compile: bool, input: Slice[u32], bytes: Slice[u8], max_bytes, max_rules: u64, edit dst: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	var rows: Arena[CoreStyleRule]=arena_new(0)
+	var subs: Arena[CoreStyleSubscription]=arena_new(0)
+	var ir=core_style_program(rules: rows, subs:)
+	var status: u32=0
+	if compile:
+		var declarations: Arena[CoreStyleRule]=arena_new(0)
+		let code=core_sir_abi_rows(src: input, edit rows: declarations)
+		if code!=0: return core_sir_abi_result(code)
+		status=core_style_compile(input: declarations, edit rules: rows, edit subs:, edit ir:)
+	else:
+		status=core_sir_decode(s: bytes, max_bytes:, max_rules:, edit rules: rows, edit subs:, edit ir:)
+	if status!=0: return core_sir_abi_result(status)
+	let n=ir.rules.count
+	let m=ir.subscriptions.count
+	let needed=as_u64(n)*11+as_u64(m)*2
+	if needed>as_u64(dst.len): return core_sir_abi_result(CORE_ALLOCATION_REFUSED)
+	for i in 0..<n:
+		let put=core_sir_unpack(r: rows.at(i), edit dst:, at: 11*i)
+	for i in 0..<m:
+		let e=subs.at(i)
+		dst[n*11+2*i]=e.code
+		dst[n*11+2*i+1]=e.rule
+	return needed
+
+@export_abi
+pub fn core_style_binary(src: Slice[u32], inverse: Slice[u32], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var rows: Arena[CoreStyleRule]=arena_new(0)
+	var subs: Arena[CoreStyleSubscription]=arena_new(0)
+	let mark=core_style_program(rules: rows, subs:)
+	let code=core_sir_abi_rows(src:, edit rows:)
+	if code!=0: return core_sir_abi_result(code)
+	if inverse.len%2!=0: return core_sir_abi_result(CORE_MALFORMED_STYLE)
+	let count=inverse.len/2
+	for i in 0..<count:
+		if not subs.push(CoreStyleSubscription(code: inverse[i*2], rule: inverse[i*2+1])): return core_sir_abi_result(CORE_ALLOCATION_REFUSED)
+	let ir=core_style_finish(mark:, rules: rows, subs:)
+	let wrote=core_sir_encode(ir:, rules: rows, subs:, edit dst:)
+	if wrote==0: return core_sir_abi_result(CORE_ALLOCATION_REFUSED)
+	return as_u64(wrote)
+
+@export_abi
+pub fn core_sir_parse_value(tag: u32, body: Slice[u8], edit dst: Slice[u32]) -> u32:
+	if dst.len<4 or not core_style_tag_valid(tag:, a: 0): return 0
+	let n=core_sir_width(tag)
+	if body.len<n: return 0
+	let v=core_sir_value(tag:, body: body.take(n))
+	if v.tag!=tag or not core_style_tag_valid(tag:, a: v.a): return 0
+	dst[0]=tag
+	dst[1]=v.a
+	dst[2]=v.b
+	dst[3]=v.c
+	return n+1
+
+@export_abi
+pub fn core_sir_put_value(tag, a, b, c: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not core_style_tag_valid(tag:, a:) or dst.len<=core_sir_width(tag): return 0
+	return core_sir_value_write(v: CoreStyleValue(tag:, a:, b:, c:), edit dst:, pos: 0)

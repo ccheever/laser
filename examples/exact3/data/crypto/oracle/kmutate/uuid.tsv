@@ -1,0 +1,69 @@
+file	line	class	was	became	result	seconds	source
+uuid.lsrk	4	1	or	and	refused	6	if bytes.len!=16 or dst.len<36: return 0
+uuid.lsrk	4	1	bytes.len!=16 or dst.len<36	false	refused	6	if bytes.len!=16 or dst.len<36: return 0
+uuid.lsrk	4	1	!=	==	refused	6	if bytes.len!=16 or dst.len<36: return 0
+uuid.lsrk	4	1	bytes.len!=16 or dst.len<36	true	refused	6	if bytes.len!=16 or dst.len<36: return 0
+uuid.lsrk	4	1	<	<=	refused	7	if bytes.len!=16 or dst.len<36: return 0
+uuid.lsrk	4	3	36	37	refused	6	if bytes.len!=16 or dst.len<36: return 0
+uuid.lsrk	4	3	0	1	refused	7	if bytes.len!=16 or dst.len<36: return 0
+uuid.lsrk	4	3	36	35	refused	7	if bytes.len!=16 or dst.len<36: return 0
+uuid.lsrk	4	3	16	17	refused	7	if bytes.len!=16 or dst.len<36: return 0
+uuid.lsrk	4	3	16	15	refused	5	if bytes.len!=16 or dst.len<36: return 0
+uuid.lsrk	6	3	0	1	refused	7	var cursor: u32=0
+uuid.lsrk	7	1	<	<=	refused	1	for i in 0..<16:
+uuid.lsrk	7	3	16	17	refused	7	for i in 0..<16:
+uuid.lsrk	7	3	16	15	refused	6	for i in 0..<16:
+uuid.lsrk	8	1	or	and	refused	6	if i==4 or i==6 or i==8 or i==10:
+uuid.lsrk	8	1	==	!=	refused	6	if i==4 or i==6 or i==8 or i==10:
+uuid.lsrk	8	1	==	!=	refused	6	if i==4 or i==6 or i==8 or i==10:
+uuid.lsrk	8	1	i==4 or i==6 or i==8 or i==10	false	refused	6	if i==4 or i==6 or i==8 or i==10:
+uuid.lsrk	8	1	or	and	refused	6	if i==4 or i==6 or i==8 or i==10:
+uuid.lsrk	8	1	or	and	refused	7	if i==4 or i==6 or i==8 or i==10:
+uuid.lsrk	8	1	i==4 or i==6 or i==8 or i==10	true	refused	6	if i==4 or i==6 or i==8 or i==10:
+uuid.lsrk	8	1	==	!=	refused	6	if i==4 or i==6 or i==8 or i==10:
+uuid.lsrk	8	1	==	!=	refused	6	if i==4 or i==6 or i==8 or i==10:
+uuid.lsrk	8	3	8	9	refused	7	if i==4 or i==6 or i==8 or i==10:
+uuid.lsrk	8	3	4	5	refused	7	if i==4 or i==6 or i==8 or i==10:
+uuid.lsrk	8	3	6	7	refused	7	if i==4 or i==6 or i==8 or i==10:
+uuid.lsrk	8	3	4	3	refused	7	if i==4 or i==6 or i==8 or i==10:
+uuid.lsrk	8	3	6	5	refused	6	if i==4 or i==6 or i==8 or i==10:
+uuid.lsrk	8	3	10	9	refused	6	if i==4 or i==6 or i==8 or i==10:
+uuid.lsrk	8	3	10	11	refused	7	if i==4 or i==6 or i==8 or i==10:
+uuid.lsrk	8	3	8	7	refused	6	if i==4 or i==6 or i==8 or i==10:
+uuid.lsrk	9	3	45	46	refused	7	dst[cursor]=45
+uuid.lsrk	9	3	45	44	refused	6	dst[cursor]=45
+uuid.lsrk	10	3	1	0	refused	6	cursor+=1
+uuid.lsrk	10	3	1	2	refused	6	cursor+=1
+uuid.lsrk	12	1	i==6	true	refused	7	if i==6: x=(x&15)|64
+uuid.lsrk	12	1	i==6	false	refused	6	if i==6: x=(x&15)|64
+uuid.lsrk	12	1	==	!=	refused	6	if i==6: x=(x&15)|64
+uuid.lsrk	12	2	|	&	refused	6	if i==6: x=(x&15)|64
+uuid.lsrk	12	2	&	|	refused	6	if i==6: x=(x&15)|64
+uuid.lsrk	12	3	15	14	refused	6	if i==6: x=(x&15)|64
+uuid.lsrk	12	3	15	16	refused	6	if i==6: x=(x&15)|64
+uuid.lsrk	12	3	6	7	refused	7	if i==6: x=(x&15)|64
+uuid.lsrk	12	3	64	63	refused	7	if i==6: x=(x&15)|64
+uuid.lsrk	12	3	6	5	refused	6	if i==6: x=(x&15)|64
+uuid.lsrk	12	3	64	65	refused	6	if i==6: x=(x&15)|64
+uuid.lsrk	13	1	i==8	false	refused	6	if i==8: x=(x&63)|128
+uuid.lsrk	13	1	i==8	true	refused	7	if i==8: x=(x&63)|128
+uuid.lsrk	13	1	==	!=	refused	6	if i==8: x=(x&63)|128
+uuid.lsrk	13	2	|	&	refused	6	if i==8: x=(x&63)|128
+uuid.lsrk	13	2	&	|	refused	5	if i==8: x=(x&63)|128
+uuid.lsrk	13	3	63	64	refused	7	if i==8: x=(x&63)|128
+uuid.lsrk	13	3	63	62	refused	6	if i==8: x=(x&63)|128
+uuid.lsrk	13	3	128	129	refused	6	if i==8: x=(x&63)|128
+uuid.lsrk	13	3	8	9	refused	6	if i==8: x=(x&63)|128
+uuid.lsrk	13	3	128	127	refused	6	if i==8: x=(x&63)|128
+uuid.lsrk	13	3	8	7	refused	6	if i==8: x=(x&63)|128
+uuid.lsrk	14	2	>>	<<	refused	6	dst[cursor]=hex[as_u32(x>>4)]
+uuid.lsrk	14	3	4	5	refused	8	dst[cursor]=hex[as_u32(x>>4)]
+uuid.lsrk	14	3	4	3	refused	6	dst[cursor]=hex[as_u32(x>>4)]
+uuid.lsrk	15	2	&	|	refused	6	dst[cursor+1]=hex[as_u32(x&15)]
+uuid.lsrk	15	2	+	-	refused	6	dst[cursor+1]=hex[as_u32(x&15)]
+uuid.lsrk	15	3	15	14	refused	6	dst[cursor+1]=hex[as_u32(x&15)]
+uuid.lsrk	15	3	15	16	refused	6	dst[cursor+1]=hex[as_u32(x&15)]
+uuid.lsrk	15	3	1	0	refused	6	dst[cursor+1]=hex[as_u32(x&15)]
+uuid.lsrk	15	3	1	2	refused	5	dst[cursor+1]=hex[as_u32(x&15)]
+uuid.lsrk	16	3	2	3	refused	5	cursor+=2
+uuid.lsrk	16	3	2	1	refused	5	cursor+=2

@@ -160,7 +160,7 @@ fn errors() {
 }
 
 fn payloads() {
-    for (i, len) in [0u32, 1, 112, 113, 114, 127, 128, 255]
+    for (i, len) in [0u32, 1, 109, 110, 111, 112, 113, 114, 127, 128, 255]
         .into_iter()
         .enumerate()
     {

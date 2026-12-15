@@ -323,7 +323,7 @@ impl<'a> PilotState<'a> {
                         ) {
                             if let PureExpr::Local(lid, _, _) = a {
                                 env[lid.0 as usize] = std::mem::replace(&mut cvals[i], Val::Unit);
-                                Self::sync_view_to_root(*lid, env, aliases);
+                                crate::slice_views::writeback(*lid, f, env, aliases, None)?;
                             }
                         }
                     }
@@ -339,7 +339,7 @@ impl<'a> PilotState<'a> {
                         ) {
                             if let PureExpr::Local(lid, _, _) = a {
                                 env[lid.0 as usize] = std::mem::replace(&mut cvals[i], Val::Unit);
-                                Self::sync_view_to_root(*lid, env, aliases);
+                                crate::slice_views::writeback(*lid, f, env, aliases, None)?;
                             }
                         }
                     }
@@ -496,7 +496,7 @@ impl<'a> PilotState<'a> {
                                 laser_syntax::ParamMode::InOut | laser_syntax::ParamMode::Out
                             ) {
                                 env[lid.0 as usize] = std::mem::replace(&mut cvals[i], Val::Unit);
-                                Self::sync_view_to_root(*lid, env, aliases);
+                                crate::slice_views::writeback(*lid, f, env, aliases, None)?;
                             }
                         }
                     }
@@ -523,7 +523,7 @@ impl<'a> PilotState<'a> {
                     ) {
                         if let PureExpr::Local(lid, _, _) = a {
                             env[lid.0 as usize] = std::mem::replace(&mut cvals[i], Val::Unit);
-                            Self::sync_view_to_root(*lid, env, aliases);
+                            crate::slice_views::writeback(*lid, f, env, aliases, None)?;
                         }
                     }
                 }

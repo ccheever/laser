@@ -5,6 +5,22 @@
   "passed": true,
   "rungs": {
     "1": {
+      "initial": {
+        "commands": [
+          "laser verify initial.lsrk --lean --target=native64 --json",
+          "laser build initial.lsrk --lean --target=native64 --release --emit-abi abi --static-lib abi/libinitial.a",
+          "laser verify initial.lsrk --lean --target=wasm32 --json",
+          "laser build initial.lsrk --lean --target=wasm32 --release -o initial.wasm"
+        ],
+        "native64": {
+          "approved": 145,
+          "residual": 51
+        },
+        "wasm32": {
+          "approved": 145,
+          "residual": 51
+        }
+      },
       "lifecycle": {
         "commands": [
           "laser verify lifecycle.lsrk --lean --target=native64 --json",
@@ -13,16 +29,40 @@
           "laser build lifecycle.lsrk --lean --target=wasm32 --release -o lifecycle.wasm"
         ],
         "native64": {
-          "approved": 265,
-          "residual": 200
+          "approved": 466,
+          "residual": 378
         },
         "wasm32": {
-          "approved": 265,
-          "residual": 200
+          "approved": 466,
+          "residual": 378
         }
       }
     },
     "2": {
+      "initial": {
+        "commands": [
+          "laser test initial_test.lsrk",
+          "repeat for each source mutation",
+          "laser build initial_test.lsrk --lean --target=wasm32 --release -o initial_test.wasm",
+          "node oracle/wasm_test.js initial_test.wasm",
+          "rustc engine/oracle/initial.rs with pinned measurement and control declarations"
+        ],
+        "tests": 4,
+        "arms": [
+          "Native -O3",
+          "forced ASan/UBSan",
+          "Pilot"
+        ],
+        "refused": [
+          "initial stretch",
+          "initial clamp",
+          "unnamed control",
+          "body size"
+        ],
+        "wasm_tests": 4,
+        "cases": 2,
+        "vectors": 4
+      },
       "lifecycle": {
         "commands": [
           "laser test lifecycle_test.lsrk",
@@ -36,19 +76,27 @@
           "rustc engine/oracle/resources.rs with stock open methods and resource predicate then adapter",
           "rustc engine/oracle/turn.rs with stock methods then adapter in eight configurations",
           "rustc engine/oracle/clock.rs with pinned drive then adapter and liblifecycle.a",
+          "rustc viewport/oracle/sample.rs with ce_product and one million extra triples",
+          "rustc engine/oracle/retire.rs with pinned after and stock and K layout transfers",
+          "rustc engine/oracle/direct.rs with stock and adapted methods in two configurations",
+          "rustc engine/oracle/pairs.rs against stock and K row pair collectors",
+          "rustc engine/oracle/enqueue.rs with pinned and adapted bare enqueue with and without native",
           "rustc engine/oracle/post.rs with pinned post then adapter and liblifecycle.a in four cfg combinations",
           "rustc engine/oracle/measure.rs with pinned set_native_intrinsic then ce_measure",
           "rustc same fixture with oracle/adapter/measure.rs and liblifecycle.a then ce_measure_k",
           "cargo test --offline --locked -p exact-core-engine --lib --no-run --message-format=json --target-dir $CARGO_TARGET_DIR/core-engine/stock",
           "rustc --edition=2021 engine/oracle/capture.rs against the reported artifacts"
         ],
-        "tests": 40,
+        "tests": 54,
         "arms": [
           "Native -O3",
           "forced ASan/UBSan",
           "Pilot"
         ],
         "refused": [
+          "reserved detail extent",
+          "missing detail",
+          "session end header",
           "request extent",
           "passive deadline",
           "scoped sample",
@@ -59,6 +107,33 @@
           "suspended arm",
           "suspended reply",
           "hold completions",
+          "release cursor",
+          "unclaimed layout",
+          "retired chain",
+          "layout wait",
+          "layout release",
+          "direct authentication",
+          "delivery choice",
+          "idle resize",
+          "recorded resize",
+          "armed deadline",
+          "post deadline",
+          "skip slot",
+          "reply capacity",
+          "position overflow",
+          "stale phase",
+          "missing parent",
+          "same generation",
+          "candidate role",
+          "incoming row",
+          "departing row",
+          "requested row",
+          "ring boundary",
+          "security read",
+          "schedule read",
+          "sample eligibility",
+          "absent sample",
+          "sample commit",
           "no data links",
           "viewport query",
           "fetch short circuit",
@@ -124,6 +199,8 @@
           "negative zero",
           "dimension before font",
           "last font",
+          "product width",
+          "product font refusal",
           "location",
           "folding",
           "viewport resource",
@@ -214,7 +291,7 @@
           "scheduled",
           "commit refusal"
         ],
-        "wasm_tests": 40,
+        "wasm_tests": 54,
         "public_observations": 551,
         "usage_traces": 1600,
         "dispatches": 110592,
@@ -224,6 +301,12 @@
         "resource_traces": 960,
         "journal_traces": 256,
         "clock_traces": 338,
+        "constructor_samples": 189,
+        "generated_samples": 1000000,
+        "layout_transfers": 128,
+        "direct_calls": 100,
+        "row_pairs": 36,
+        "bare_enqueues": 1536,
         "post_requests": 640,
         "measurements": 634,
         "read_traces": 212,
@@ -250,16 +333,16 @@
   ],
   "coverage": {
     "0": {
-      "files": 90,
-      "lines": 48571
+      "files": 85,
+      "lines": 46580
     },
     "1": {
       "files": 0,
       "lines": 0
     },
     "2": {
-      "files": 26,
-      "lines": 12829
+      "files": 31,
+      "lines": 14820
     },
     "3": {
       "files": 0,

@@ -1,0 +1,103 @@
+fn cli_emit_key(s: Slice[u8]) -> bool:
+	facets fuel
+	if s.len==0 or cli_emit_digit(s[0]): return false
+	for i in 0..<s.len:
+		let c=s[i]
+		if not cli_emit_letter(c) and not cli_emit_digit(c) and c!=95 and c!=36: return false
+	return true
+
+// Rust Debug strings escape control characters and grapheme extenders.
+fn cli_emit_debug(edit w: CliEmitWriter, edit dst: Slice[u8], s: Slice[u8]) -> bool:
+	facets fuel
+	let _=cli_emit_put(edit w:, edit dst:, s: b"\"")
+	var i: u32=0
+	while i<s.len:
+		let unitValue=base_scalar(s:, at: i)
+		let c=as_u32(unitValue)
+		let end=as_u32(unitValue>>32)
+		if c==34 or c==92 or c==0 or c==9 or c==10 or c==13:
+			let _=cli_emit_byte(edit w:, edit dst:, c: 92)
+			var escaped=as_u8(c)
+			if c==0: escaped=48
+			if c==9: escaped=116
+			if c==10: escaped=110
+			if c==13: escaped=114
+			let _=cli_emit_byte(edit w:, edit dst:, c: escaped)
+		else:
+			if cli_emit_nonprint(c):
+				let _=cli_emit_put(edit w:, edit dst:, s: b"\\u{")
+				var shift: u32=20
+				while shift>0 and (c>>shift)==0: shift-=4
+				while true:
+					let _=cli_emit_byte(edit w:, edit dst:, c: base_hex_digit(n: (c>>shift)&15, upper: false))
+					if shift==0: break
+					shift-=4
+				let _=cli_emit_put(edit w:, edit dst:, s: b"}")
+			else:
+				let _=cli_emit_put(edit w:, edit dst:, s: s.tail(i).take(end-i))
+		i=end
+	let _=cli_emit_put(edit w:, edit dst:, s: b"\"")
+	return w.status>=0
+
+fn cli_emit_nonprint(c: u32) -> bool:
+	facets fuel
+	if c==39: return false
+	var lo: u32=0
+	var hi=CLI_EMIT_ESCAPES.len/4
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if CLI_EMIT_ESCAPES.read_u32_le(mid*4)<=c:
+			lo=mid+1
+		else:
+			hi=mid
+	return lo%2==1
+
+fn cli_emit_quote(edit w: CliEmitWriter, edit dst: Slice[u8], s: Slice[u8], lines: bool) -> bool:
+	facets fuel
+	if w.status<0: return false
+	let start=w.pos
+	let n=base_quote(s:, edit dst: dst.tail_mut(start))
+	if n<0:
+		w.status=n
+		return false
+	w.pos+=as_u32(n)
+	if not lines: return true
+	// Line separators end a summary comment. Expand the quoted run backwards.
+	var extra: u32=0
+	for j in start..<w.pos:
+		if dst[j]==226 and w.pos-j>=3 and dst[j+1]==128 and (dst[j+2]==168 or dst[j+2]==169):
+			if dst.len-w.pos-extra<3:
+				w.status=-1
+				return false
+			extra+=3
+	var end=w.pos
+	w.pos+=extra
+	while extra>0 and end>start:
+		if end-start>=3 and dst[end-3]==226 and dst[end-2]==128 and (dst[end-1]==168 or dst[end-1]==169):
+			let x=dst[end-1]
+			end-=3
+			extra-=3
+			let prefix=b"\\u202"
+			for i in 0..<5:
+				dst[end+extra+i]=prefix[i]
+			dst[end+extra+5]=x-112
+		else:
+			end-=1
+			dst[end+extra]=dst[end]
+	return true
+
+fn cli_emit_text(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], id, style: u32) -> bool:
+	facets fuel
+	if w.status<0: return false
+	let span=cli_emit_str(p:, i: id)
+	let s=p.tail(p.read_u32_le(96)+span.offset).take(span.size)
+	if style==0 or (style==4 and cli_emit_key(s)): return cli_emit_put(edit w:, edit dst:, s:)
+	if style==1 or style==2:
+		let n=cli_emit_ident(s:, field: style==1, edit dst: dst.tail_mut(w.pos))
+		if n<0:
+			w.status=n
+			return false
+		w.pos+=as_u32(n)
+		return true
+	if style==6: return cli_emit_debug(edit w:, edit dst:, s:)
+	return cli_emit_quote(edit w:, edit dst:, s:, lines: style==5)

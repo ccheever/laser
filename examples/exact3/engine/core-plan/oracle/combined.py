@@ -146,8 +146,10 @@ def joined(landed):
         from session.oracle.source import evaluator
         fragments.append(("vendor/engine/core-eval", evaluator()))
     if "session" in landed:
-        from session.oracle.source import region_declarations
+        from session.oracle.source import region_declarations, data_declarations
         fragments.extend(region_declarations())
+        fragments.extend(data_declarations())
+        fragments.append(provider("base/order", "base_less32 base_sift32 base_sort32"))
     if "clocks" in landed:
         for rel in ("base/libm/integral", "base/libm/remainder",
                     "num/records", "num/writer", "num/date"):
@@ -240,7 +242,7 @@ def mutation_totals(faults):
         if count != 1 or "tried" in row or "seeded" in row:
             if type(result) is not int:
                 raise ValueError("expected mutation refusal count")
-            batch = {k: row[k] for k in ("mutation", "survivors", "all_survivors_explained") if k in row}
+            batch = {k: row[k] for k in ("mutation", "file", "equivalent", "survivors", "all_survivors_explained") if k in row}
             batches.append(dict(batch, tried=count, refused=result))
         tried += count
         refused += int(result)
@@ -248,6 +250,22 @@ def mutation_totals(faults):
     if batches:
         totals["mutation_batches"] = batches
     return totals
+
+
+def release_group_builds(work, target):
+    """Dispose of Rust profiles built exclusively for a finished group."""
+    if (work.parent != TARGET or not work.name.startswith("cp_combined_")
+            or target.parent != work / "cargo" or target.resolve() != target):
+        raise ValueError("unexpected combined scratch directory")
+    for parent, directories, _ in os.walk(target):
+        for name in ("debug", "release"):
+            if name not in directories:
+                continue
+            profile = Path(parent) / name
+            if (not profile.is_symlink() and (profile / ".cargo-lock").is_file()
+                    and (profile / "build").is_dir()):
+                directories.remove(name)
+                shutil.rmtree(profile)
 
 
 def execute(log, label, command, cwd, **details):
@@ -295,7 +313,7 @@ def execute(log, label, command, cwd, **details):
                 item["vectors"] = data["vectors"]
             item.update(
                 verified=[t for t in rungs.get("1", []) if "lean_approved" in t or "approved" in t],
-                replays=[t for t in positive if any(k in t for k in ("passed", "vectors", "seed"))],
+                replays=[t for t in positive if any(k in t for k in ("passed", "vectors", "seed", "refused_entries", "compared", "iterations_per_key_reader", "mismatches"))],
                 integration=rungs.get("3", []),
             )
             try:
@@ -312,6 +330,10 @@ def execute(log, label, command, cwd, **details):
             print({k: v for k, v in row.items() if k != "steps"}, flush=True)
         if proc.returncode and not item.get("integration"):
             print(output[-1800:], flush=True)
+        else:
+            # No later check uses this target. Retain the logs, ABI,
+            # overlays and evidence, including any red package results.
+            release_group_builds(Path(env["TMPDIR"]), target)
         return
     match = re.search(r"(\d+)/(\d+) (?:sites Lean-certified|CheckIr sites approved by Lean)|LEAN (\d+)/(\d+)", output)
     if match:

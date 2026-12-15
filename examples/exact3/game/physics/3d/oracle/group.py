@@ -23,6 +23,8 @@ def sample(adapter=None,skip=False):
         sys.path.insert(0,str(harness.resolve()))
         from fixtures import fixtures
         observer+="\n"+fixtures(crate)
+    if name=="broad":
+        observer+="\n"+(harness/("projected.rs" if adapter else "stock.rs")).read_text()
     readers=harness/"inputs.tsv"
     if readers.exists():
         for row in readers.read_text().splitlines():
@@ -38,6 +40,28 @@ def sample(adapter=None,skip=False):
     module=(harness/"module").read_text().split("/")[0].split(".")[0]
     with (src/"lib.rs").open("a") as f:
         f.write('\npub fn run_observer() { '+module+'::observe_for_k() }\n')
+    if name=="terrain":
+        with (src/"mesh_windows.rs").open("a") as f:
+            f.write("\n"+(harness/"windows_probe.rs").read_text())
+        for module,child in (("mod","mesh"),("mesh","source_mesh")):
+            with (src/"geometry"/(module+".rs")).open("a") as f:
+                f.write("\npub(crate) fn observe_for_k() {"+child+"::observe_for_k()}\n")
+    if name=="broad":
+        phase=src/"broadphase.rs"
+        source=phase.read_text()
+        for method in ("endpoint_bound","predict"):
+            source=source.replace("    fn "+method+"(", "    pub(super) fn "+method+"(")
+        phase.write_text(source)
+    if name=="broad" and not adapter:
+        # Enable only the tree's own test counters, stale seed and pair
+        # budget. The Cargo suites compile the original cfg(test) paths.
+        original=target.read_text()
+        left,right=original.split("    /// The entries the listing",1)
+        middle,right=right.split("    fn list(",1)
+        right,tests=right.split('#[path = "../tests/unit/overlaps.rs"]',1)
+        target.write_text(left.replace("#[cfg(test)]","")+"    /// The entries the listing"+middle+
+            "    fn list("+right.rstrip().removesuffix("#[cfg(test)]").replace("#[cfg(test)]","")+
+            '#[cfg(test)]\n#[path = "../tests/unit/overlaps.rs"]'+tests)
     if name=="bodies":
         authored=src/"authored.rs"
         authored.write_text(authored.read_text().replace("fn invert(","pub(super) fn invert("))
@@ -114,6 +138,9 @@ def check():
     from collections import Counter
     assert sys.argv[2:] in ([],["audit"],["cases"],["verify"])
     probe=(harness/"replay.lsrk").read_text()
+    if name=="broad":
+        helper=Path("bodies/oracle/replay.lsrk").read_text()
+        probe=helper[:helper.index("fn p3_bt_state")]+helper[helper.index("fn p3_bt_input"):helper.index("fn p3_bt_properties")]+probe
     if name=="packs":
         helper=Path("rows/oracle/replay.lsrk").read_text()
         probe=helper[:helper.index("@export_abi")]+probe

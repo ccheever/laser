@@ -1,0 +1,71 @@
+{
+  "examples/steer_digest.rs": {
+    "calls": [
+      "st_print_digest"
+    ],
+    "sha256": "fd2b43f4e6af2c125e94efdfd759c29ab6d152d3b1f661489048f1fe6dee6192"
+  },
+  "examples/steer_digest_wasm.rs": {
+    "calls": [],
+    "sha256": "d5e16e50f14235e9ae81b65039854e447148cba6e2f0adc1e2ab127a60f4c3aa"
+  },
+  "examples/support/script.rs": {
+    "calls": [
+      "st_digest_tick",
+      "st_demo"
+    ],
+    "sha256": "830d7aee550c7349c74702fdb94a6764ea5d965c124c7cde9eeb76ab33700041"
+  },
+  "src/behaviours.rs": {
+    "calls": [
+      "st_random_request",
+      "st_waypoint",
+      "st_direct",
+      "st_candidate",
+      "st_blend",
+      "st_arguments"
+    ],
+    "sha256": "4f0fdd842479afe86bb78fea1d128d43d60cf827af4baf47739f9781a99379a1"
+  },
+  "src/lib.rs": {
+    "calls": [
+      "st_limits",
+      "st_limits_dt",
+      "st_limits"
+    ],
+    "sha256": "8c32c2fc497472d3a66528478ebe1b1d3f50ba82f409c1992e74a6309904d08a"
+  },
+  "src/motion.rs": {
+    "calls": [
+      "st_vector",
+      "st_rotation",
+      "st_scalar",
+      "st_pose",
+      "st_forward"
+    ],
+    "sha256": "1743a06cafac1e08ecec6b0f3bcf94eee82b82998dd8cff43463013352306914"
+  },
+  "src/refusal.rs": {
+    "calls": [
+      "st_diagnostic",
+      "st_debug_mask",
+      "st_message"
+    ],
+    "sha256": "443d9077299a437853f6b2f6b01ddca9a9a2ee02600ecdff50b2814c61307a89"
+  },
+  "src/school.rs": {
+    "calls": [
+      "st_slot",
+      "st_neighbour",
+      "st_school_direction",
+      "st_distance",
+      "st_scan",
+      "st_work",
+      "st_school_plan",
+      "st_selection",
+      "st_work",
+      "st_slot"
+    ],
+    "sha256": "d3065b46112dddc3a8c80f933203fd50d92691c7fc1a8f38fd69e11f710407cc"
+  }
+}

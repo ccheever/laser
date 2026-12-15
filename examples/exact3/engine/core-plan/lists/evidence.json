@@ -15,13 +15,13 @@
       {
         "command": "$LASER verify suite.lsrk --lean",
         "exit": 0,
-        "approved": 1870,
+        "approved": 1892,
         "residual": 639
       },
       {
         "command": "$LASER build suite.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=2097152 -o suite.wasm",
         "exit": 0,
-        "approved": 1870,
+        "approved": 1892,
         "residual": 639
       }
     ],
@@ -41,7 +41,7 @@
       {
         "command": "./margin generated",
         "exit": 0,
-        "compared": 1000000,
+        "compared": 1000004,
         "rejected": 851257
       },
       {
@@ -60,6 +60,7 @@
       },
       {
         "command": "cargo test --locked --offline --no-run --message-format=json -p exact-core-plan -p exact-core-cost",
+        "exit": 0,
         "purpose": "resolve original Cargo artifacts"
       },
       {
@@ -69,22 +70,24 @@
       {
         "command": "./public",
         "exit": 0,
-        "iterations_per_key_reader": 1000000
+        "iterations_per_key_reader": 1000000,
+        "repair_misses": 899996,
+        "lookup_misses": 900126
       },
       {
         "command": "$LASER test suite.lsrk --pilot-fuel 200000000",
         "exit": 0,
         "plans": 815,
         "replies": 16190,
-        "margin_vectors": 96,
+        "margin_vectors": 100,
         "advice_rows": 41,
-        "passed": 823,
-        "total": 823
+        "passed": 824,
+        "total": 824
       },
       {
         "command": "node $PORT/oracle/wasm.js suite.wasm",
         "exit": 0,
-        "passed": 823
+        "passed": 824
       },
       {
         "command": "rustc --edition=2021 -O replay.rs -L abi -lstatic=cplists",

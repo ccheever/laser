@@ -7,6 +7,7 @@ import platform
 import re
 import runpy
 import struct
+import shutil
 import subprocess
 import sys
 import check as c
@@ -73,16 +74,28 @@ def harvest():
 def replay():
     raw = bytearray()
     tags = Counter()
-    for row in vectors.read_text().splitlines():
+    lines = vectors.read_text().splitlines()
+    body = (oracle/"replay.lsrk").read_text()
+    release = program
+    if mode=="mutant" and len(sys.argv)>3:
+        focus = runpy.run_path(str(oracle/"setup.py"))["focus"]
+        release,body,lines = focus(sys.argv[3],release,body,lines,root)
+        shutil.copyfile(c.ROOT/"vendor/base/text.lsrk",work/"text.lsrk")
+    for row in lines:
         tag,a,b = row.split()
         x,y = c.unhex(a),c.unhex(b)
         raw.extend(struct.pack("<3I",int(tag),len(x),len(y))+x+y)
         tags[tag]+=1
     assert raw
-    body = (oracle/"replay.lsrk").read_text()
     driver = (c.ROOT/"oracle/group.lsrk").read_text().replace("GROUP",name)
-    src = program+c.literal("TRACES",raw)+body+"\n"+driver
+    src = release+"\n"+c.literal("TRACES",raw)+body+"\n"+driver
     (work/"cases.lsrk").write_text(src)
+    if mode=="mutant":
+        # Run every exported test, including the complete captured trace.
+        assert src.count("pub fn test_ah_")==src.count("@export_abi\npub fn test_ah_")
+        c.run([c.LASER,"build","cases.lsrk","--release","--lean","--target=wasm32","--wasm-ld-arg=-zstack-size=524288","-o","cases.wasm"])
+        c.run(["node",str(c.ROOT/"oracle/group.js"),name,"all"])
+        return
     out = c.run([c.LASER,"test","cases.lsrk","--pilot-fuel","200000000"])
     print(out,flush=True)
     passed,total = map(int,re.search(r"(\d+)/(\d+) passed",out).groups())
@@ -91,7 +104,7 @@ def replay():
 
 
 def main():
-    if mode=="replay":
+    if mode in ("replay","mutant"):
         replay()
         return
     lean = build()
@@ -127,12 +140,15 @@ def main():
     c.run([c.LASER,"build","cases.lsrk","--target=wasm32","--release","--lean",*config.get("WASM_TEST_FLAGS",[]),"-o","cases.wasm"])
     c.run(["node",str(c.ROOT/"oracle/group.js"),name])
     adapter=bridge.exercise(c,name,config["TARGETS"]) if "install" in config else {}
+    c.release_workspace()
     faults=review.directed(c,src,config["CHANGES"])
     mechanical=review.audit(c,name,mode=="audit")
     result = dict(adapter=adapter,mechanical=mechanical,faults=faults,compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],
                   rustc=c.run(["rustc","--version"]).strip(),host=platform.platform(),
                   reference=counts,native=native,inputs=inputs,rung1=lean,replay=info,wasm=info["vectors"],
                   commands=c.LOG)
+    if "provider_evidence" in config:
+        result["provider"]=config["provider_evidence"](work)
     (root/"evidence.json").write_text(json.dumps(result,indent=2)+"\n")
 
 

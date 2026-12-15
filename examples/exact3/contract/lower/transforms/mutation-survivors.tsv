@@ -1,4 +1,4 @@
 file	line	change	reason
 native_typed.lsrk	175	at>nodes.len to at>=nodes.len	At equality the next disjunct nodes.len-at<2 holds with zero remaining. Both short-circuit before reading a node.
 native_typed.lsrk	395	remove second arity cursor refusal	CL_NONE is u32::MAX. cl_decimal calls base_padded which refuses a start with no room for even one digit and returns CL_NONE. Every following cl_put preserves that cursor and the same all-ones status is returned.
-native.lsrk	108	r<=202 to r<202	At this pin no style payload from cl_tags_attr contains 202. Among 388 family-1 entries only pointsAtX includes byte 202 and its kind is 1. The foundation fallback contains no byte 202. The family-6 text-box entries are not attribute entries.
+native.lsrk	108	r<=202 to r<202	Historical edit now refused by the full StyleId vector. At this pin no style payload from cl_tags_attr contains 202. Among 388 family-1 entries only pointsAtX includes byte 202 and its kind is 1. The foundation fallback contains no byte 202. The family-6 text-box entries are not attribute entries.

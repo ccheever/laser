@@ -71,9 +71,13 @@ are listed in PLAN.md and GROUPS.tsv.
   authorities, publication, scene and turn log. K chooses the order of navigation, boot, projection and refusal,
   with layout handoff before a refused projection enters the journal.
   The new K scheduler calls
-  the corresponding Rust operations in the scratch overlay. The saved-image
-  state machine leaves decoding and resource conformance to core-plan.
-  The cold and repeated takes in the adapter also require its real store.
+  the corresponding Rust operations in the scratch overlay. BorderGrid
+  carries a private resolver and the root settings store is a plan-owned
+  trait object. These two setters still need typed plan support. K now decodes
+  saved images and checks resource conformance. The Rust boot interface
+  requires typed Value and BTreeMap materialization. A dirty take still
+  uses the Rust image encoder and store. The loan assumes a valid plan
+  whose projected name bytes and table words fit the u32 slice ABI.
 * The row-pair owner now uses the scene matcher. The Rust bridge
   still supplies host numbering and indexes. The scene packet copies
   the held rows before matching. The layout queue transfers are in K

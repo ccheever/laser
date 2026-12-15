@@ -1,0 +1,53 @@
+from stage import *
+import hashlib
+ad=here/'adapter'
+def replace(module,name,code):
+    p=src/('forma_'+module+'.rs')
+    s=p.read_text()
+    start=s.index('fn '+name+'(')
+    start=s.rindex('\n',0,start)+1
+    end=s.index('\n}',start)+2
+    p.write_text(s[:start]+code+s[end:])
+def install():
+    stage()
+    (src/'fe_packet.rs').write_text((ad/'packet.rs').read_text()+(ad/'reader.rs').read_text())
+    shutil.copy(work/'abi/forma_edit.rs',src/'fe.rs')
+    archive=work/'libforma_edit.a'
+    digest=hashlib.sha256(archive.read_bytes()).hexdigest()
+    with (src/'main.rs').open('a') as f:
+        f.write('\nmod fe_packet;\nmod fe;\n// '+digest+'\n')
+    (tree/'contract/cli/build.rs').write_text('fn main(){println!("cargo:rustc-link-search=native={}",env!("FE_LIB"));println!("cargo:rustc-link-lib=static=forma_edit");}\n')
+    for name in ['optional','required','seen_files','files_json']:replace('ops',name,'')
+    with (src/'forma_ops.rs').open('a') as f:f.write((ad/'requests.rs').read_text())
+    replace('history','commented',(ad/'state_projection.rs').read_text().replace('state_projection','history_projection')+(ad/'commented.rs').read_text()+(ad/'comment_query.rs').read_text())
+    replace('history','pairs',(ad/'pairs.rs').read_text())
+    replace('ops','parse_ops',(ad/'ops.rs').read_text())
+    p=src/'forma_ops.rs'
+    s=p.read_text()
+    p.write_text(s[:s.index('    let mut written:')]+(ad/'spelling.rs').read_text()+s[s.index('\n}',s.index('    let mut written:')):])
+    replace('contract','owned_kept',(ad/'owned.rs').read_text())
+    replace('contract','file_of',(ad/'declarations.rs').read_text()+(ad/'file_of.rs').read_text())
+    replace('contract','files',(ad/'files.rs').read_text())
+    replace('contract','state_edit',(ad/'state_projection.rs').read_text()+(ad/'state.rs').read_text())
+    replace('contract','split',(ad/'split.rs').read_text())
+    replace('contract','string_literal',(ad/'literal.rs').read_text())
+    shutil.copy(ad/'params.rs',src/'forma_param_lines.rs')
+    for module,file,names in [('history','history','scan border overlap'),('contract','lines','depth inverse restore file_diff'),('rows','rows','value_range')]:
+        for name in names.split():replace(module,name,'')
+        with (src/('forma_'+module+'.rs')).open('a') as f:f.write((ad/(file+'.rs')).read_text())
+    replace('history','state_edits',(ad/'history_rows.rs').read_text()+(ad/'compare.rs').read_text())
+    p=src/'forma_history.rs'
+    s=p.read_text()
+    p.write_text(s[:s.index('        let now = today')]+(ad/'revert.rs').read_text()+s[s.index('    // The unsets together'):])
+    replace('rows','plain','')
+    replace('rows','attr_at',(ad/'attributes.rs').read_text())
+    p=src/'forma_rows.rs'
+    s=p.read_text().replace('all[r.line as usize - 1].replace_range(from..close, &r.value);','rewrite(&mut all[r.line as usize - 1],from,close,&r.value);').replace('all[a.span.line as usize - 1].replace_range(from..close, value);','rewrite(&mut all[a.span.line as usize - 1],from,close,value);')
+    s=s[:s.index('    // The row, or the shorthand')]+'''    let a=style_attribute(decl,row)
+'''+s[s.index('        .ok_or_else(|| Refusal::at(format!("`style'): ]
+    assert s.count('rewrite(&mut all')==2
+    s=s[:s.index('    if property != row')]+(ad/'row_check.rs').read_text()+s[s.index('\n}',s.index('    if property != row')):]
+    s=s[:s.index('    let digest = contract::plan_digest')]+(ad/'order.rs').read_text()+s[s.index('    let newline = text.ends_with'):]
+    s=s[:s.index('    let mut order: Vec<&&AtRow>')]+s[s.index('    for r in order {'):]
+    p.write_text(s)
+if __name__=='__main__':install()

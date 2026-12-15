@@ -786,3 +786,131 @@ account for 608 mutations. Upstream was unchanged at 16:08 UTC.
 The state routing checkpoint passed 63 focused tests. Its 275 new
 answers use the original fold_states prelude with its pinned row
 checker and a trace around the pinned computed-list checker.
+All 1,827 routing checkpoint tests passed on native and Wasm.
+The 218-file overlay reached the K state base, part, choice and
+press operations in 205 passing lower tests with three ignored.
+The route mutations all failed, bringing the cumulative targeted
+total to 622 across distinct snapshots.
+
+Upstream remained at 49a000de2 at 16:20 UTC. The 3b5476346 run
+passed its 1,484 native and Wasm styles tests and 405 mutations.
+Its foundation passed 111 tests on each backend, three Wasm ABI
+probes, 58 mutations and 19 adapter bypass checks. In the 218-file
+overlay the dependent passed 177 tests with two ignored. Press
+placement added 204 Rust answers and passed 59 focused tests.
+
+The 49a000de2 locales check passed 147 tests on each backend and
+205, 177, three and two stock cases. npm run check passed with 299
+LLPs and 1,889 references. Placement passed 1,841 native tests.
+Wasm rejected the two loops of cl_styles_test_state_place at lines
+15385 and 15398 of the generated portable suite. The first helper
+was retained in scratch with the original failing log.
+
+## Layout warnings at 74a884c05
+
+Merged at 16:30 UTC. Neither compiler nor host guidance changed.
+The only group change was warnings_layout. The ordered manifest
+adds sixteen inputs after coalescing nine identical dependencies.
+Its source, vector and frozen record hashes match the published
+evidence. The group reports 275 native and 275 Wasm tests over
+9,741 distinct calls, 18 refusals, 205 contract-lower and 25
+exact-core-eval cases and five supplemental cases. Marked the group
+done. The combined check remains separate. Before this landing
+the 220-file placement library built with 11,675 of 19,675 sites
+approved, preserving the other checks.
+
+Moving the press slot body to its own helper left both cutpoints
+unproved. With the header checked explicitly and a separate traversal,
+1,841 placement tests passed in Wasm on 28,237 answers. No vector or
+expected result changed.
+Native replay also passed all 1,841 tests with the split traversal.
+The 3b5476346 integration reached 205 lower and 177 dependent passes.
+The five additional ignored cases and probes run separately.
+The placement checkpoint caught all twelve mutations. The separate
+style checkpoints account for 634 changed rules in total.
+
+Upstream remained at 74a884c05 at 16:42 UTC. The 218-file choice
+overlay passed 205 lower, 177 origin, three limit and two session
+cases and all five supplemental probes. Its lower trace includes
+state_base, state_choices, state_choose, state_part, state_press and
+state_refusal. There were no state calls in the other eight traces.
+The evidence header refers to that tested adapter snapshot. The
+newer layout and placement work still needs integration replay.
+
+Upstream stayed at 74a884c05 at 16:42 UTC. npm run check passed
+299 LLP documents and 1,978 references in 43,417 files. The
+236-file library verified and built with 12,918 sites approved
+out of 21,252. The group run includes the placement helper repair.
+The first new class filter fixture could include two class rows
+with the first one unset. The Rust lowerer refused it with
+lower-class-name at line one. The direct-row driver now supplies
+identifiers for every class occurrence. The separate invalid class
+selection vectors still run.
+
+The next state and direct class checkpoint passed 170 focused tests
+using 1,888 additional answers, including 1,024 source selection
+results. The expanded Rust adapter requires the new state calls and
+class_single on the mixed-state probe.
+The state and direct class suite passed all 1,965 tests natively and
+in Wasm with 30,125 captured Rust answers. Upstream was unchanged
+at 16:52 UTC. The older 3b5476346 integration passed its three limit
+and two session cases.
+
+## Completion of the 3b5476346 run
+
+The staged root check finished at 16:58 UTC with three group
+failures. The group statuses and all six adapter suite results
+are in join_3b5.root_check. Term and params lacked linkable bitcode.
+Collections failed a selector mutation and a doctest dependency.
+See the recorded isolated reruns and subsequent group changes above.
+The seven other group drivers passed. The root check retained
+partial.json. It did not replace any published full-run evidence.
+
+The 49a000de2 combined run accepted term's fresh evidence after
+enabling thin LTO for its group. The adapter passed 205 lower, three
+width, 177 origin, 110 CLI library, 12 CLI termination and one extra
+surface test. The invoked_pass flag was true for lower, CLI and the
+extra surface case. It was false for origin and width. Group driver
+success here does not imply a termination call in the dependent.
+
+## Joining 0b618a2e6
+
+The 17:12 UTC merge supplied the expression and values manifests,
+updates to params, transforms and warnings_layout, and initial
+ledgers in anatomy, graphics, warnings_content and warnings_navigation.
+The assembler selected 277 distinct inputs across 38,455 lines. The
+inventory accounts for 186 Rust files and 76,949 lines. Two partial
+values files have no verification rung yet. The initial ledgers do
+not publish production paths. No frozen declaration changes.
+
+Expressions takes the Plan assembly files, the contract types width
+projection and its other dependencies in manifest order. The existing
+base and vendor path checks admitted these copies without changes.
+The live checked occurrence map and shared builder are still required
+for the whole visitor. See LEAD-NOTES.md for the handoff contract.
+
+## Supplemental probe scheduling
+
+The 240-file adapter spent several minutes blocked at Cargo's build
+lock between spelling and decoration checks. After both stock suites
+and the five ignored cases, build all supplemental cases together with
+cargo test --lib --no-run. Select the contract_lower test executable
+from the compiler artifacts and run each exact name in the package
+directory. Each case must still pass alone, with its own trace and the
+same required K calls. This preserves the separation from stock counts.
+
+The 240-file library built on 9d7587d8 passed the 205 and 177 stock
+tests, three width and two session cases, and six probes including
+the mixed-state plans. The per-suite results are in join_co. That
+build predates the new groups and the palette lookup change.
+
+The compiler binary and pin changed at 17:17 UTC to 91ed8193. The
+older 49a000de2 combined run stopped on its provenance check after
+sources. Its group log records 205, 177 and 13 passes and 33 refused
+early returns. Keep these separate from a new-pin group check.
+
+Update 5 changes the Lean checker with the compiler. The runner now
+records checker_sha256 and verifies both binaries and the pin before
+publishing results. The 17:21 UTC merge check still found 0b618a2e6.
+Nested record imports remain unsupported according to the new notes.
+The public shared record declarations are unchanged.

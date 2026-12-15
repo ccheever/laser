@@ -57,12 +57,22 @@ def main():
         shutil.copy(p,tmp/p.name)
     shutil.copy('../types.lsrk',tmp)
     src=tmp/'webmodules.lsrk'
-    body='\n'.join(p.read_text() for p in sorted(P('.').glob('*.lsrk')))
+    from stage import stage
+    body=stage(tmp)
     src.write_text(body)
     stats['sha256']=hashlib.sha256(body.encode()).hexdigest()
     if mode not in ['k','test']:
         stats['rustc']=run('rustc','--version').strip()
         harvest()
+    if mode=='bench':
+        bench=tmp/'bench.rs'
+        bench.write_text(P('oracle/wire.rs').read_text().split('fn hex')[0]+P('oracle/bench.rs').read_text())
+        run('rustc','--edition=2021','-O',bench,'-L',tmp,'-lstatic=webmodules','-o',tmp/'bench',
+            env=dict(env, BINDINGS=str(tmp/'webmodules.rs'), ADAPTER=str(P('oracle/adapter/lib.rs').absolute())))
+        samples=run(tmp/'bench')
+        print(samples)
+        P('baseline.csv').write_text(samples)
+        return
     tests='\n'.join(replay())
     path=tmp/'replay.lsrk'
     path.write_text(body+'\n'+tests)

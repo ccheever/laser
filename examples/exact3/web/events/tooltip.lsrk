@@ -67,3 +67,11 @@ pub fn web_events_tooltip(part, flags, inset, focus, hover, center: u32, edit ds
 	let _=web_events_put(edit dst:, edit pos:, s: b"\x0a  window.addEventListener('scroll', dismiss);\x0a}\x0a")
 	let _=web_events_put(edit dst:, edit pos:, s: b"</script>")
 	return pos
+
+@export_abi
+pub fn web_events_tooltip_part(part: u32, state: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if state.len!=8: return -3
+	if state[0]>1 or state[1]>1 or state[3]>1 or state[7]>1: return -3
+	let flags=state[0]|(state[1]<<1)|(state[3]<<2)|(state[7]<<3)
+	return web_events_tooltip(part:, flags:, inset: state[2], focus: state[4], hover: state[5], center: state[6], edit dst:)

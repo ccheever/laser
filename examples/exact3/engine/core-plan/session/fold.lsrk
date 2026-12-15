@@ -1,0 +1,16 @@
+// Validation runs in submission order. Only after every item passed
+// may the last item per slot survive. Keep its original loan position.
+// The high half returns the one-based router position in the result.
+pub fn cp_session_fold(ids: Slice[u32], router: u64, edit order: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	if router>0x100000000 or not base_sort32(keys: ids, edit p: order): return 0xffffffffffffffff
+	var kept: u32=0
+	var route: u64=0
+	for i in 0..<ids.len:
+		let at=order[i]
+		let id=ids[at]
+		if i+1<ids.len and ids[order[i+1]]==id: continue
+		order[kept]=at
+		kept+=1
+		if as_u64(id)+1==router: route=as_u64(kept)
+	return (route<<32)|as_u64(kept)

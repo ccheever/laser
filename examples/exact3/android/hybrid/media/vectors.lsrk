@@ -1,0 +1,120 @@
+// The snapshot loan is indexed by node. Missing parents and cycles
+// stop at the reference's MAX_SCENE_DEPTH.
+fn ah_media_lookup(x: Slice[u32],id: u32) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=x[6]
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let key=x[12+mid*18]
+		if key==id: return mid
+		if key<id: lo=mid+1
+		else: hi=mid
+	return x[6]
+
+fn ah_svg_ancestor(x: Slice[u32],start: u32,scheme: bool) -> u32:
+	facets fuel
+	var i=start
+	if scheme and x[2]!=0: return x[1]
+	for depth in 0..<256:
+		if i>=x[6]: break
+		let p=12+18*i
+		if scheme:
+			if x[p+4]==1: return 0
+			if x[p+4]==2: return 1
+		else if x[p+1]==x[3]: return i
+		if x[p+2]==0: break
+		i=ah_media_lookup(x:,id:x[p+3])
+	if scheme: return x[1]
+	return x[6]
+
+// Stable site order preserves the last visit for duplicate sites.
+fn ah_svg_sort(x: Slice[u32],edit work: Slice[u32],at,n: u32) -> unit:
+	facets fuel
+	var width: u32=1
+	while width<n:
+		var low: u32=0
+		while low<n:
+			let mid=low+width
+			if mid>=n: break
+			var end=mid+width
+			if end>n: end=n
+			var a=low
+			var b=mid
+			for i in low..<end:
+				if a==mid or (b<end and x[work[at+b]+8]<x[work[at+a]+8]):
+					work[at+n+i]=work[at+b]
+					b+=1
+				else:
+					work[at+n+i]=work[at+a]
+					a+=1
+			for i in low..<end: work[at+i]=work[at+n+i]
+			low=end
+		width=width*2
+
+fn ah_svg_rgba(x: Slice[u32],p,j,dark: u32) -> u32:
+	if x[p+9+j]==0: return 0
+	let v=x[p+12+2*j+dark]
+	return (v>>8)|(v<<24)
+
+fn ah_svg_collect(x: Slice[u32],root,site,n,stack,at,edges: u32,edit work: Slice[u32]) -> u32:
+	facets fuel
+	work[stack]=root
+	var top: u32=1
+	var count: u32=0
+	while top!=0:
+		top-=1
+		let j=work[stack+top]
+		if j==n or work[n+j]==root+1: continue
+		work[n+j]=root+1
+		let p=12+18*j
+		if x[p+7]!=0 and x[p+8]>=site:
+			work[at+count]=p
+			count+=1
+		let offset=x[p+5]
+		let size=x[p+6]
+		if offset>x[11] or size>x[11]-offset or size>x[11]+1-top: return SC_NONE
+		for i in 0..<size:
+			work[stack+top]=ah_media_lookup(x:,id:x[edges+offset+i])
+			top+=1
+	return count
+
+fn ah_svg_parts(x,work: Slice[u32],at,count,site,dark,pos: u32,edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var end=pos+17
+	var sent: u32=0
+	for i in 0..<count:
+		let p=work[at+i]
+		if i+1<count and x[p+8]==x[work[at+i+1]+8]: continue
+		if dst.len-end<17: return SC_SHORT
+		scene_put32(edit dst:,i:end,v:x[p+8]-site)
+		var mask: u32=0
+		for j in 0..<3:
+			if x[p+9+j]!=0: mask=mask|(as_u32(1)<<j)
+			scene_put32(edit dst:,i:end+5+4*j,v:ah_svg_rgba(x:,p:,j:,dark:))
+		dst[end+4]=as_u8(mask)
+		end+=17
+		sent+=1
+	scene_put32(edit dst:,i:pos+13,v:sent)
+	return end
+
+fn ah_svg_write(x: Slice[u32],root,pos: u32,edit work: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let n=x[6]
+	let first=12+18*root
+	let site=x[first+8]
+	let dark=ah_svg_ancestor(x:,start:root,scheme:true)
+	let edges=x.len-x[11]
+	let stack=n*2
+	let at=stack+x[11]+1
+	let count=ah_svg_collect(x:,root:,site:,n:,stack:,at:,edges:,edit work:)
+	if count==SC_NONE: return SC_NONE
+	ah_svg_sort(x:,edit work:,at:,n:count)
+	if dst.len-pos<17: return SC_SHORT
+	scene_put32(edit dst:,i:pos,v:x[first])
+	scene_put32(edit dst:,i:pos+4,v:site)
+	var flags=dark
+	if x[first+11]!=0: flags+=2
+	dst[pos+8]=as_u8(flags)
+	scene_put32(edit dst:,i:pos+9,v:ah_svg_rgba(x:,p:first,j:2,dark:))
+	return ah_svg_parts(x:,work:,at:,count:,site:,dark:,pos:,edit dst:)

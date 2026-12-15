@@ -1,0 +1,104 @@
+// The stored bound may include a moving endpoint even if the body's
+// instantaneous spin and translation both round to zero.
+record P3Prediction:
+	status: u32
+	area: P3Box
+
+record P3Filter:
+	present: bool
+	on: u32
+	touches: u32
+
+@export_abi
+fn p3_allows(a, b: P3Filter) -> bool:
+	return a.present and b.present and (a.on&b.touches)!=0 and (b.on&a.touches)!=0
+
+@export_abi
+fn p3_candidate(a, b: P3Filter, root_a, root_b: u64, left, right: P3Box) -> bool:
+	return root_a!=root_b and p3_mesh_overlaps(a: left, b: right) and p3_allows(a:, b:)
+
+@export_abi
+fn p3_broad_bounds(points: Slice[u32], radius: f32) -> P3Box:
+	facets fuel
+	let inf=gm_v3_splat(f32_from_bits(0x7f800000))
+	var lo=inf
+	var hi=gm_v3_neg(inf)
+	let count=points.len/3
+	for i in 0..<count:
+		let p=p3_mesh_vec(s: points, at: i*3)
+		lo=p3_mesh_min(a: lo, b: p)
+		hi=p3_mesh_max(a: hi, b: p)
+	let pad=gm_v3_splat(radius)
+	return P3Box(lo: gm_v3_sub(a: lo, b: pad), hi: gm_v3_add(a: hi, b: pad))
+
+@export_abi
+fn p3_endpoint_bound(frame: P3ConvexFrame, s: Slice[u32], pose: GMPose, slop: f32) -> P3Box:
+	let placed=p3_place(g: p3_geometry(frame), origin: pose.t, q: pc_orthonormal(pose.q))
+	return p3_bounds(g: placed, s:, margin: slop)
+
+@export_abi
+fn p3_resting_bound(placed: P3ConvexFrame, s: Slice[u32], present: bool, p: GMV3, slop: f32) -> P3Box:
+	if present: return p3_geo_bounds(frame: placed, s:, margin: slop)
+	let zero=gm_v3_zero()
+	let point=p3_canonical_vec(p)
+	return P3Box(lo: gm_v3_sub(a: point, b: zero), hi: gm_v3_add(a: point, b: zero))
+
+@export_abi
+fn p3_endpoint_moves(f: P3BodyFrame, frame, placed: P3ConvexFrame, s: Slice[u32], present: bool) -> bool:
+	let b=p3_body_unwrap(f)
+	if not b.has_target or not present or p3_moving_prescription(b): return false
+	let a=p3_endpoint_bound(frame:, s:, pose: b.target, slop: 0.0)
+	let now=p3_geo_bounds(frame: placed, s:, margin: 0.0)
+	return not gm_v3_eq(a: a.lo, b: now.lo) or not gm_v3_eq(a: a.hi, b: now.hi)
+
+fn p3_travel_box(b: P3Body, g: GMV3, dt: f32, start: P3Box) -> P3Prediction:
+	let zero=gm_v3_zero()
+	var force=zero
+	if p3_dynamic(b):
+		let gravity=gm_v3_scale(a: g, k: b.gravity_scale)
+		force=gm_v3_add(a: gravity, b: gm_v3_scale(a: b.force, k: b.mass.inv_mass))
+	let accel=gm_v3_scale(a: force, k: dt*dt)
+	if not gm_finite3(accel): return P3Prediction(status: 1, area: start)
+	var velocity=b.v
+	if b.has_target: velocity=b.prescribed_linear
+	let v=gm_v3_scale(a: velocity, k: dt)
+	if not gm_finite3(v): return P3Prediction(status: 1, area: start)
+	let i=b.mass.inverse
+	let trace=i.xx+i.yy+i.zz
+	let angle=(p3_speed_bound(b.angular)+gm_v3_length(b.torque)*trace*dt)*dt
+	var offset: f32=0.0
+	if b.has_target: offset=gm_v3_length(b.mass.centre)
+	let d=gm_v3_splat((b.radius+offset)*gm_min(a: angle, b: 2.0))
+	let lo=gm_v3_sub(a: gm_v3_add(a: p3_mesh_min(a: v, b: zero), b: p3_mesh_min(a: accel, b: zero)), b: d)
+	let hi=gm_v3_add(a: gm_v3_add(a: p3_mesh_max(a: v, b: zero), b: p3_mesh_max(a: accel, b: zero)), b: d)
+	let box=P3Box(lo: gm_v3_add(a: start.lo, b: lo), hi: gm_v3_add(a: start.hi, b: hi))
+	return P3Prediction(status: 0, area: box)
+
+@export_abi
+fn p3_predict(f: P3BodyFrame, frame, placed: P3ConvexFrame, s: Slice[u32], present: bool, dt, slop: f32, g: GMV3) -> P3Prediction:
+	let b=p3_body_unwrap(f)
+	var box=p3_resting_bound(placed:, s:, present:, p: b.p, slop:)
+	if b.has_target and b.endpoint_moves and present:
+		let end=p3_endpoint_bound(frame:, s:, pose: b.target, slop:)
+		box=p3_tree_union(a: box, b: end)
+	if p3_awake(b) or b.wake:
+		let travel=p3_travel_box(b:, g:, dt:, start: box)
+		if travel.status!=0: return travel
+		box=travel.area
+	if not gm_finite3(box.lo) or not gm_finite3(box.hi): return P3Prediction(status: 1, area: box)
+	return P3Prediction(status: 0, area: box)
+
+@export_abi
+fn p3_target_held(f: P3BodyFrame, targets: Slice[u32], wake_holds: bool) -> bool:
+	facets fuel
+	if wake_holds: return false
+	let b=p3_body_unwrap(f)
+	if p3_dynamic(b) and p3_awake(b): return false
+	if p3_moving_prescription(b): return false
+	return p3_tree_gone(s: targets, n: targets.len, id: as_u32(b.id&0xffffffff))
+
+@export_abi
+fn p3_cold_bound(f: P3BodyFrame, stored: P3Box, placed: P3ConvexFrame, s: Slice[u32], present: bool, slop: f32) -> P3Box:
+	let b=p3_body_unwrap(f)
+	if p3_awake(b): return stored
+	return p3_resting_bound(placed:, s:, present:, p: b.p, slop:)

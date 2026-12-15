@@ -1,0 +1,68 @@
+from "policy.lsrk" import xtc_component_id
+
+// Zero continues, one requests Windows validation before the structure
+// check. Larger values are the lengths of the reason and remedy.
+@export_abi
+pub fn xtc_archive_plan(component: u32, target, host: Slice[u8], check_host, windows: bool, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if component>=12: return 0xffffffffffffffff
+	let h=xtc_target(host)
+	let t=xtc_target(target)
+	if check_host and h>=4:
+		return xtc_diagnostic(tag: 90,kind: component,target: host,name: b"",full: b"",extra: b"",edit dst:)
+	if t>=8:
+		return xtc_diagnostic(tag: 90,kind: component,target:,name: b"",full: b"",extra: b"",edit dst:)
+	if not xtc_pack_target(component:,target: t):
+		return xtc_diagnostic(tag: 91,kind: component,target:,name: b"",full: b"",extra: b"",edit dst:)
+	if check_host and t<4 and t!=h:
+		var p=xtc_put(edit dst:,at: 0,s: b"archive target ")
+		p=xtc_put(edit dst:,at: p,s: target)
+		p=xtc_put(edit dst:,at: p,s: b" differs from bootstrap target ")
+		let end=xtc_put(edit dst:,at: p,s: host)
+		let total=xtc_put(edit dst:,at: end,s: b"run the bootstrap built for the pack's target or pin a pack built for this host")
+		return ((total-end)<<32)|end
+	if t==3 or windows: return 1
+	return 0
+
+fn xtc_archive_files(component: u32, target, names: Slice[u8], ends: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var entry: FixedArray[u8,32]=fixed_new()
+	let n=as_u32(xtc_archive_entry(component:,target:,edit dst: entry.as_mut_slice()))
+	if n==0 or n>32: return false
+	var found=false
+	var plan=component!=4
+	var start: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<start or end>names.len: return false
+		let name=names.tail(start).take(end-start)
+		if name.len>=10 and name.eq_at(0,b"bin/exact-"): return false
+		if name.len==n and name.eq_at(0,entry.as_slice().take(n)): found=true
+		let rlib=b"lib/wasm32-unknown-unknown/libexact_plan.rlib"
+		if name.len==rlib.len and name.eq_at(0,rlib): plan=true
+		start=end
+	return found and plan and start==names.len
+
+// Each pair of exclusive ends delimits a part name followed by its hash.
+fn xtc_archive_pins(component: u32, pins: Slice[u8], cuts: Slice[u32], sizes: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if (cuts.len&1)!=0 or cuts.len/2!=sizes.len: return false
+	if component!=0 and sizes.len!=0: return false
+	var start: u32=0
+	for i in 0..<sizes.len:
+		let mid=cuts[i*2]
+		let end=cuts[i*2+1]
+		if mid<start or end<mid or end>pins.len: return false
+		let id=xtc_component_id(pins.tail(start).take(mid-start))
+		if id==0 or id>=12: return false
+		if not xtc_archive_hex(s: pins.tail(mid).take(end-mid),n: 64): return false
+		if sizes[i]==0 or sizes[i]>536870912: return false
+		start=end
+	return start==pins.len
+
+@export_abi
+pub fn xtc_archive_manifest(version, component: u32, commit, target, names: Slice[u8], ends: Slice[u32], pins: Slice[u8], cuts: Slice[u32], sizes: Slice[u64], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if version==2 and xtc_archive_hex(s: commit,n: 40):
+		if xtc_archive_files(component:,target:,names:,ends:) and xtc_archive_pins(component:,pins:,cuts:,sizes:): return 0
+	return xtc_archive_put(edit dst:,pos: 0,text: b"invalid component, file set or part pin")
