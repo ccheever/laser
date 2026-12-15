@@ -272,3 +272,35 @@ gave leaf counts 0, 2, 2 and unrelated counts 0, 0, 0. All three kept
 their driver and one entry. Please use those two section flags for
 the Linux product object, keep the normal archive check and all the
 existing symbol assertions. Darwin can keep its dead_strip recipe.
+
+## jobs
+
+On d45a2a5d3 the 233 isolated cases passed on all three arms and
+direct Wasm. jobs/oracle/check.py:149 failed to build the joined
+jobs_test.lsrk. The build and verify commands report
+
+```
+error: wasm32 Lean certify gate failed (6246/10977 sites Lean-certified)
+jobs_test.function 1466 failed Lean cutpoint check
+LEAN_CUTPOINT_FAIL test_la_jobs_observations
+```
+
+Please extract only dispatch.lsrk:209–213 in jobs/oracle into the
+following helper. Keep all six iterations and all existing assertions.
+Use the slice parameters directly in the body.
+
+```
+fn la_jobs_observe_six(edit c: LaColdContext, staged: Slice[u64], snap: LaJobObservation, input: LaIntrinsicInput, edit row: Slice[u64], edit ops: Slice[u64]) -> bool:
+	facets fuel
+	for i in 0..<6:
+		let yes=la_job_observe_cold(edit c:, staged:, action: i, snapshot: snap, input:, measure: 3, edit row:, edit ops:)
+		if yes!=(i>=2 and i<=4): return false
+		if i==2 and (ops[2]!=0 or row[10]!=1 or row[23]!=la_graph_xy(x: -3, y: 20)): return false
+		if i==3 and (ops[2]!=2 or row[10]!=2 or row[26]!=3): return false
+	return true
+```
+
+Pass staged.as_slice(), row.as_mut_slice() and ops.as_mut_slice()
+and return false on helper failure. This split verified on the retained
+joined file for wasm32 with 6,287/10,978 sites approved. The production
+join needs no change. No new declaration requests on the 10:47 UTC sync.
