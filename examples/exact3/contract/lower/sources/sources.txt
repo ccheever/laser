@@ -1,3 +1,4 @@
+vendor/plan/sources.lsrk
 root_names.lsrk
 fetches.lsrk
 pages.lsrk

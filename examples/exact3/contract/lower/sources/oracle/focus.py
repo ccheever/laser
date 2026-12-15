@@ -7,7 +7,7 @@ def focus(code,stem):
     select={'pages':['op: 1,'],'timers':['op: 2,','op: 3,'],'surface_signatures':['op: 4,'],
         'tools':['op: 5,'],'request':['op: 6,'],'request_messages':['op: 6,'],
         'root_names':['replay_roots'],'fetches':['pointer_ok','replay_send','replay_secrets','replay_grant','replay_expr'],
-        'resource_args':['op: 7,','op: 8,','op: 9,'],'module_sources':['op: 10,','op: 11,']}
+        'launch':['op: 8,','op: 9,'],'resource_args':['op: 7,','op: 8,','op: 9,'],'module_sources':['op: 10,','op: 11,']}
     include=select[stem]
     keep=[]
     active=False
@@ -19,7 +19,7 @@ def focus(code,stem):
         keep.append(line)
     code=''.join(keep)
     code=re.sub(r'pub fn test_cl_sources_\d+\(\) -> bool:\n  facets no_gc, fuel\n  return true\n','',code)
-    if stem in ['pages','timers','surface_signatures','tools','request','request_messages','module_sources','resource_args']:
+    if stem in ['pages','timers','surface_signatures','tools','request','request_messages','module_sources','resource_args','launch']:
         codes=[int(x.split()[1][:-1]) for x in include]
         begin=code.index('  if op==6: return cl_sources_replay_request')
         end=code.index('  if not cl_sources_matches(got: dst.as_slice(), count: count',begin) if '  if not cl_sources_matches(got: dst.as_slice(), count: count' in code[begin:] else code.index('  if not cl_sources_matches(got: dst.as_slice(), count:,',begin)

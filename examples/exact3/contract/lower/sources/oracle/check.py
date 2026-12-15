@@ -1,6 +1,7 @@
 from pathlib import Path
 import hashlib, json, os, platform, re, shutil, subprocess, sys
-from join import src, library
+from join import src, library, parts
+from focus import focus
 
 env = os.environ
 tree = Path(env['RUST_TREE']).resolve()
@@ -139,6 +140,13 @@ selection=selection.replace('let views = crate::native_typed::used_extensions(&s
 (work/'module_private.rs').write_text(modules[modules.index('pub(crate) fn mark_compiled_effects'):] +
     "impl Lowerer<'_>{fn selection(&self,file:&File,root_types:&ComponentTypes,views:Vec<String>)->Result<Vec<String>,Vec<LowerError>>{" +selection+"Ok(sources.into_keys().collect())}}")
 shutil.copyfile(oracle/'modules.rs',work/'modules.rs')
+launch=(tree/'contract/lower/src/resource_args.rs').read_text()
+plan=(tree/'plan/tests/launch_set.rs').read_text()
+cases=re.findall(r'readonly\(\s*("(?:[^"\\]|\\.)*")',plan[plan.index('fn graphql_readonly_document'):])
+assert len(cases)>=8
+(work/'launch_private.rs').write_text("fn plan_cases()->Vec<&'static str>{vec!["+','.join(cases)+"]}\nimpl Request<'_>{"+launch[launch.index('    fn keep_identity('):])
+shutil.copyfile(oracle/'adapter/graph.rs',work/'graph.rs')
+shutil.copyfile(oracle/'resources.rs',work/'resources.rs')
 driver('vectors',*deps)
 raw=run('./vectors',log='vectors')
 if sys.argv[1:]==['harvest']:
@@ -150,15 +158,21 @@ result=parity(code+tests)
 print(result[-320:],flush=True)
 n,m=map(int,re.search(r'(\d+)/(\d+) passed',result).groups())
 assert n==m and n and '3-arm parity' in result
-mutations=[('escape!=49','escape!=50'),('position<states','position<=states')]
-for i,(before,after) in enumerate(mutations):
-    assert code.count(before)==1
-    assert 'FAIL test_cl_' in parity(code.replace(before,after)+tests,'fault'+str(i),True)
+(work/'tests.lsrk').write_text(tests)
+mutations=[line.split('\t') for line in (oracle/'seeds.tsv').read_text().splitlines()]
+assert set(parts)=={stem for stem,_,_ in mutations}
+for i,(stem,before,after) in enumerate(mutations):
+    source=(src/(stem+'.lsrk')).read_text()
+    assert source.count(before)==1 and code.count(source)==1,stem
+    mutated=code.replace(source,source.replace(before,after))
+    output=parity(focus(mutated+tests,stem),'fault'+str(i),True)
+    assert 'FAIL test_cl_' in output,output[-500:]
+    print('Refused',stem,flush=True)
 pins={k:(Path(env['KPORT'])/(('compiler' if k=='laser' else k)+'-pin')).read_text().strip() for k in ('laser','exact3')} if 'KPORT' in env else dict(laser=env['LASER_PIN'],exact3=env['EXACT3_PIN'])
 ev=dict(pins=pins,host=platform.platform(),rust=run('rustc','--version',cwd=tree).strip(),
     compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),source_sha256=digest(code),
     rung1=dict(commands=['laser verify sources.lsrk --lean','laser build sources.lsrk --release --lean --static-lib libsources.a --emit-abi abi'],approved=a,residual=t-a),
-    rung2=dict(commands=[' '.join(cargo),'./vectors','laser test suite.lsrk','laser test faultN.lsrk'],vectors=len(raw.splitlines()),sha256=digest(raw),passed=n,mutations=len(mutations)))
+    rung2=dict(commands=[' '.join(cargo),'./vectors','laser test suite.lsrk','laser test faultN.lsrk'],vectors=len(raw.splitlines()),sha256=digest(raw),passed=n,mutations=len(mutations),refused=[row[0] for row in mutations],seeds_sha256=digest((oracle/'seeds.tsv').read_text())))
 wasm=(code+tests).replace('pub fn test_cl_', '@export_abi\npub fn test_cl_')
 (work/'wasm.lsrk').write_text(wasm)
 exports=re.findall(r'^pub fn (test_cl_\w+)\(',wasm,re.M)
@@ -167,4 +181,7 @@ run(laser,'build','wasm.lsrk','--target=wasm32','--release','--lean',
     *[x for f in exports for x in ('--wasm-export','laser_'+f)], log='wasm')
 print(run('node',oracle/'wasm.js',str(n),log='node'),flush=True)
 ev['wasm']=dict(commands=['laser build wasm.lsrk --target=wasm32 --release --lean with all test exports','node oracle/wasm.js '+str(n)],passed=n)
+run(sys.executable,'-B',oracle/'adapter/run.py',log='adapter')
+ev['rung3']=json.loads((work/'integration.json').read_text())
+print(ev['rung3'],flush=True)
 (src/'evidence.json').write_text(json.dumps(ev,indent=2)+'\n')

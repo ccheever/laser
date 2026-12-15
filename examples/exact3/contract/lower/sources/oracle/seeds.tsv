@@ -1,0 +1,11 @@
+root_names	position<states	position<=states
+fetches	escape!=49	escape!=50
+pages	stage==1: return 2	stage==1: return 3
+surface_signatures	position==2: return 8	position==1: return 8
+timers	wait!=0 or opts[p+2]!=1	wait!=0 and opts[p+2]!=1
+tools	if a==CL_NONE:	if false:
+request	if previous!=CL_NONE:	if previous==CL_NONE:
+request_messages	if code==9:	if code==10:
+module_sources	if seeds[i*3+2]!=0: continue	if true: continue
+resource_args	if identity!=CL_NONE:	if false:
+launch	if expand and depth>=8: return 30	if expand and depth>=8: return 31

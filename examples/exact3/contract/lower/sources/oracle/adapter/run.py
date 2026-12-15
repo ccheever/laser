@@ -22,6 +22,7 @@ for f in here.glob('*.rs'):
         code=(s[:s.index("/// Fetch's forbidden")]+s[s.index('/// A declaration, checked'):s.index("/// The parameters")]+
               s[s.index('type Signatures'):s.index('/// Where an action')]+
               code)
+        code=code.replace('SourceForm, ', '').replace('Bare, Number, Quoted','Bare, Quoted').replace('paging_query_collision, paging_query_param_ok, parse_field_pointer, ','')
     if original.exists() and '#[cfg(test)]' in original.read_text():
         s=original.read_text()
         code+='\n'+s[s.index('#[cfg(test)]'):]
@@ -32,8 +33,13 @@ subprocess.run(['rustc','--crate-name','cl_ffi','--crate-type=rlib','--edition=2
 flags=f'-L dependency={work} --extern cl_ffi={ffi}'
 env=dict(os.environ,RUSTFLAGS=flags,RUSTDOCFLAGS=flags,RUST_TEST_THREADS='2')
 results={}
-for package in ['contract-lower','exact-engine-origin']:
+for package in ['contract-lower','exact-engine-origin','sources_adapter']:
     cmd=['cargo','test','--offline','--locked','-p',package]
+    if package=='sources_adapter':
+        pages=(tree/'contract/cli/tests/pages.rs').read_text()
+        feed=pages[pages.index('const FEED:'):pages.index('fn ops(')]
+        (overlay/'contract/lower/tests/sources_adapter.rs').write_text(feed+(here.parent/'probe.rs').read_text())
+        cmd[-1:]=['contract-lower','--test','sources_adapter']
     trace=work/('trace-'+package)
     if trace.exists():shutil.rmtree(trace)
     trace.mkdir()
