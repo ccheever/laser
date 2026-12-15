@@ -80,11 +80,14 @@ pub fn capture() {
     };
     let ident = |c: &str| Box::new(Ident(c.into()));
     sample(
-        Sub {
+        Sup {
             base: ident("m"),
-            sub: ident("i"),
+            sup: Box::new(Sup {
+                base: ident("i"),
+                sup: ident("n"),
+            }),
         },
-        f32::MAX,
+        f32::from_bits(0x418d609a),
         true,
     );
     sample(Text("il1|.,:;()[]mwMW∑∫±×XYZ".into()), 1., true);
@@ -95,7 +98,9 @@ pub fn capture() {
         19.,
         false,
     );
-    for size in [0x418d609a, 0x4149e390, 0x41b08213, 0x424821d2, 0x42c8cf55, 0x7f7fffff] {
+    for size in [
+        0x418d609a, 0x4149e390, 0x41b08213, 0x424821d2, 0x42c8cf55, 0x7f7fffff,
+    ] {
         let size = f32::from_bits(size);
         sample(
             Sub {
