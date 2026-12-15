@@ -19,6 +19,8 @@ def patch(tree,rust):
         'impl Helper {\n'+h[h.index('    pub(crate) const ALL'):h.index('    pub(crate) fn require')]+'}\n'+
         (adapter/'helpers.rs').read_text())
     w=read('witness.rs')
+    w=w[:w.index('fn build_witness_with_digest(')]+(adapter/'publish.rs').read_text()+(adapter/'witness.rs').read_text()+w[w.index('/// Validate a build-time'):]
+    w=w[:w.index('    let actual_artifact =')]+(adapter/'validate_plan.rs').read_text()+(adapter/'validate.rs').read_text()
     (src/'witness.rs').write_text(w[:w.index('/// Deterministic')]+w[w.index('#[derive'):w.index('fn sha256_hex')]+
         (adapter/'files.rs').read_text()+w[w.index('/// Build a Stage 3'):])
     l=read('lowering.rs')

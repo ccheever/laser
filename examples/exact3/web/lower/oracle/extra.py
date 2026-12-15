@@ -43,4 +43,45 @@ def extra_cases(writer,case,literal,flag,array):
             for prop,expected in enumerate([pw,auto]):
                 setup.append(f'if web_lower_field_matches(rows: rows.as_slice(), root: 0, evidence: 0, prop: {prop}, spans: spans.as_slice(), text: {literal(data)})!={expected}: return false')
             case('field_literal',setup+['return true'])
+        elif kind=='publish':
+            value,sid,raw,bad,action,digest,h1,js1,h2,js2,unknown=args
+            value,raw,bad,action,js1,js2,unknown=map(bytes.fromhex,[value,raw,bad,action,js1,js2,unknown])
+            text=b'dbadset'+value+raw+bad+action
+            start=7+len(value)
+            words=[0,1,start,len(raw),0,1,3,start+len(raw),len(bad),0,4,3,start+len(raw)+len(bad),len(action),1]
+            setup=array('rows',words)+array('strings',[0,0]*int(sid)+[7,len(value)])
+            for name,ty,n in [('code',64,64),('graph',64,160),('scratch',32,int(sid)+25),('store',8,256),('spans',32,int(sid)*2+10),('pool',8,160),('tmp',8,64),('kept',8,1),('dst',8,320),('index',32,20)]:
+                setup.append(f'var {name}: FixedArray[u{ty},{n}]=fixed_new()')
+            edits=', '.join(f'edit {k}: {k}.as_mut_slice()' for k in 'code graph scratch store spans pool tmp kept dst index'.split())
+            setup.append(f'let n=web_lower_publish(digest: b"{digest}", recipe: b"recipe", text: {literal(text)}, strings: strings.as_slice(), candidates: rows.as_slice(), derives: 2, slots: {literal(bytes([2,0]))}, routed: false, {edits})')
+            fields=[digest.encode(),b'recipe',b'derive d',h1.encode(),js1,b'action set',h2.encode(),js2,unknown]
+            setup.append(f'if n!={sum(map(len,fields))} or index[4]!=2 or index[5]!=1: return false')
+            for off,v in zip([0,2,6,8,10,12,14,16,18],fields):
+                setup.append(f'if index[{off+1}]!={len(v)} or not dst.as_slice().eq_at(index[{off}],{literal(v)}): return false')
+            case('publish_plan',setup+['return true'])
+        elif kind=='hint':
+            a,b,data=args
+            a,b=(bytes.fromhex(x[:-1]) for x in (a,b))
+            vals=[bytes.fromhex(x[:-1]) for x in data.split(',')]
+            setup=array('rows',[0,0,0,len(a),0,0,len(a),len(b),1,2,0,0])
+            setup+=['var ids: FixedArray[u32,4]=fixed_new()',f'let text: Slice[u8]={literal(a+b)}',
+                    f'if web_lower_hint_values(entries: rows.as_slice(), root: 3, text:, edit hints: ids.as_mut_slice())!={len(vals)}: return false']
+            for i,v in enumerate(vals):
+                setup.append(f'if ids[{i*2+1}]!={len(v)} or not text.eq_at(ids[{i*2}],{literal(v)}): return false')
+            case('hint_literal',setup+['return true'])
+        elif kind=='validation':
+            import hashlib
+            i=int(args[0])
+            expected=bytes.fromhex(args[1][:-1])
+            if i==4:
+                fields=[b'derive d',b'h',b'"a\\b"']
+                text=b''.join(fields)
+                rows=[0,8,8,1,9,5]
+                writer('verify_diff',f'web_lower_verify_bodies(text: {literal(text)}, rows: rows.as_slice(), expected: rows.as_slice().take(0), ',expected,array('rows',rows))
+            else:
+                actual=hashlib.sha256(b'page').hexdigest()
+                artifact='X' if i==1 else actual
+                recipe='Y' if i==2 else 'r'
+                unknown='a\0\nα\u0301'.encode()
+                writer('verify_header',f'web_lower_verify_header(artifact: b"{artifact}", actual: b"{actual}", recipe: b"{recipe}", expected: b"r", closed: {flag(i!=0)}, text: {literal(unknown)}, unknown: rows.as_slice(), ',expected,array('rows',[0,1,1,len(unknown)-1]))
         else: raise ValueError(kind)

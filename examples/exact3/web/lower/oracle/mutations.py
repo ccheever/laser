@@ -31,6 +31,8 @@ def seed(work,stage,run,laser,tests):
         ('finite_visit','s: b"?"','s: b":"',['visit_fixture']),
         ('web_decode','raw=as_u64(lengths[as_u32(arg)])', 'raw=arg', ['decode_bytes']),
         ('alternative_values','b"==="', 'b"=="', ['alt_']),
+        ('witness_check','if code==3:', 'if false:', ['verify_']),
+        ('witness_publish','fold: true','fold: false',['publish_']),
         ('witness_plan','let action=i>=derives', 'let action=i>derives', ['plan_records']),
     ]
     from mutate import groups

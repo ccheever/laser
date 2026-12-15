@@ -13,6 +13,8 @@ include!("adapter/reasons.rs");
 include!("adapter/closure.rs");
 include!("adapter/facts.rs");
 include!("adapter/fields.rs");
+include!("adapter/publish.rs");
+include!("adapter/validate.rs");
 include!("adapter/fold.rs");
 
 fn hex(bytes: &[u8]) -> String {
@@ -120,5 +122,37 @@ fn main() {
     assert_eq!(count2,2);
     assert_eq!(&tape[..4],&[0,1,1,0]);
     assert_eq!(events,[3,0,0,3]);
+    for line in include_str!("vectors.extra").lines().filter(|x|x.starts_with("publish ")) {
+        let args:Vec<_>=line.split(' ').collect();
+        let mut text=b"dbadset".to_vec();
+        let input=decode(args[1]);
+        text.extend(input.bytes());
+        let mut strings=vec![0;2*args[2].parse::<usize>().unwrap()];
+        strings.extend([7,input.len() as u32]);
+        let mut rows=Vec::new();
+        for (i,(name,len)) in [(0,1),(1,3),(4,3)].into_iter().enumerate(){
+            let bytes=args[i+3];
+            rows.extend([name,len,text.len() as u32,(bytes.len()/2) as u32,(i==2) as u32]);
+            text.extend((0..bytes.len()).step_by(2).map(|x|u8::from_str_radix(&bytes[x..x+2],16).unwrap()));
+        }
+        let (data,idx)=publish(args[6],"recipe",&text,&strings,&rows,2,&[2,0],false);
+        assert_eq!(&idx[4..6],&[2,1]);
+        let get=|i:usize|std::str::from_utf8(&data[idx[i] as usize..(idx[i]+idx[i+1]) as usize]).unwrap();
+        assert_eq!([get(0),get(2),get(6),get(8),get(12),get(14)],[args[6],"recipe","derive d",args[7],"action set",args[9]]);
+        for (i,j) in [(10,8),(16,10),(18,11)] {assert_eq!(get(i),decode(args[j]));}
+        count+=1;
+    }
+    for line in include_str!("vectors.extra").lines().filter(|x|x.starts_with("validation ")) {
+        let args:Vec<_>=line.split(' ').collect();
+        let i=args[1];
+        let digest=sha256_hex(b"page");
+        let why=verify_header(if i=="1" {"X"} else {&digest},&digest,if i=="2" {"Y"} else {"r"},"r",
+            i!="0" && i!="4",&["a".into(),"\0\nα\u{301}".into()]).and_then(|_|{
+                if i=="4" {verify_bodies(["derive d","h","\"a\\b\""].into_iter(),std::iter::empty())}
+                else {verify_bodies(std::iter::empty(),std::iter::empty())}
+            });
+        assert_eq!(why.err().unwrap_or_default(),decode(args[2].strip_suffix(".").unwrap()));
+        count+=1;
+    }
     println!("{count}");
 }

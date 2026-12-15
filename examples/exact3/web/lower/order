@@ -33,3 +33,5 @@ lower_walk.lsrk
 finite_keys.lsrk
 vendor/web/derives/visit.lsrk
 alternative_fields.lsrk
+witness_publish.lsrk
+witness_check.lsrk

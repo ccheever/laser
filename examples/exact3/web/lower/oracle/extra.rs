@@ -86,5 +86,54 @@
         writeln!(more,"field {} {} {}",s.eq_ignore_ascii_case("password") as u8,
             crate::visit_writes::oracle_autofill(s) as u8,hex(s)+".").unwrap();
     }
+    for input in ["","🙂 &","\u{feff} α \u{a0}","a\n\"<"] {
+        let mut b=PlanBuilder::new(0,1);
+        let string=b.primitive(TypeKind::String);
+        let id=b.str(input);
+        let mut asm=Asm::new();
+        asm.str(id).call(Stdlib::Trim).call(Stdlib::EscapeHtml);
+        let code=b.code(asm);
+        b.derive("d",string,code);
+        let mut bad=Asm::new();
+        bad.simple(Opcode::Pop);
+        let rejected=b.code(bad);
+        b.derive("bad",string,rejected);
+        let slot=b.slot("a",string,code);
+        let mut write=Asm::new();
+        write.load_param(0).store_slot(slot);
+        let action=b.code(write);
+        b.action("set",&[("v",string)],&[slot],action);
+        let raw=b.finish().unwrap();
+        let w=crate::witness::build_witness(&raw,b"page","recipe");
+        assert_eq!(w.unvalidated,["derive bad"]);
+        assert_eq!(w.bodies.len(),2);
+        let bytes=|code|raw.code(code).iter().map(|b|format!("{b:02x}")).collect::<String>();
+        writeln!(more,"publish {} {} {} {} {} {} {} {} {} {} {}",hex(input),id.0,bytes(code),bytes(rejected),bytes(action),
+            w.artifact_sha256,w.bodies[0].plan_code_sha256,hex(&w.bodies[0].emitted_js),w.bodies[1].plan_code_sha256,
+            hex(&w.bodies[1].emitted_js),hex(&w.unvalidated[0])).unwrap();
+    }
+    for (a,b) in [("a","b"),("z","a"),("a","a"),("é","α"),("","z")] {
+        let literal=|s:&str|Entry{value:Some(Value::str(s)),..Default::default()};
+        let cond=Condition{js:"x".into(),key:None,taken:Some(true)};
+        let entry=Entry{choice:Some(Box::new((cond,literal(a),literal(b)))),..Default::default()};
+        let mut set=std::collections::BTreeSet::new();
+        hint_values(&entry,&mut set);
+        writeln!(more,"hint {}. {}. {}",hex(a),hex(b),set.iter().map(|s|hex(s)+".").collect::<Vec<_>>().join(",")).unwrap();
+    }
+    {
+        let raw=PlanBuilder::new(0,1).finish().unwrap();
+        for variant in 0..6 {
+            let mut w=crate::witness::build_witness(&raw,b"page","r");
+            w.unvalidated=vec!["a".into(),"\0\nα\u{301}".into()];
+            if variant==1 {w.artifact_sha256="X".into();}
+            if variant==2 {w.build_recipe_sha256="Y".into();}
+            if variant>=4 {
+                w.bodies.push(crate::witness::BodyWitness{body:"derive d".into(),plan_code_sha256:"h".into(),emitted_js:"\"a\\b\"".into()});
+            }
+            let closed=matches!(variant,1|2|3|5);
+            let why=crate::witness::validate_witness(&w,&raw,b"page","r",closed).err().unwrap_or_default();
+            writeln!(more,"validation {variant} {}.",hex(&why)).unwrap();
+        }
+    }
     std::fs::write(std::path::PathBuf::from(std::env::var("WEB_VECTORS").unwrap()).with_extension("extra"),more).unwrap();
 }

@@ -13,6 +13,8 @@ def groups(name):
     if name=='lower_walk':
         return list(dict.fromkeys(groups('web_decode')+groups('lower_reasons')+['vendor/web/active/index.lsrk','vendor/web/active/walk.lsrk',src]))
     if name=='lower_reasons': return groups('lower_fold')+['expr_analysis.lsrk','lowering.lsrk',src]
+    if name=='witness_check': return groups('witness')+['expr_helpers.lsrk',src]
+    if name=='witness_publish': return groups('witness_plan')+[src]
     if name=='witness_plan':
         return groups('lower_fold')[2:]+groups('web_decode')+['vendor/base/006/pull.lsrk','vendor/base/006/json.lsrk','lowering.lsrk']+groups('witness_build')+[src]
     if name=='web_decode': return ['vendor/base/006/text.lsrk','vendor/plan/types.lsrk','vendor/plan/reader.lsrk','vendor/plan/code/layout.lsrk','vendor/plan/code/decode.lsrk',src]
@@ -36,6 +38,8 @@ def test_source(target):
         'expr_calls': ['map'],
         'expr_finite': ['facts'],
         'web_decode': ['decode_bytes'],
+        'witness_check': ['verify_'],
+        'witness_publish': ['publish_'],
         'witness_plan': ['plan_records'],
         'alternative_fields': ['field_'],
         'finite_keys': ['intern_'],
