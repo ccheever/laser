@@ -17,14 +17,14 @@ pub(super) fn wire(v: &Delivery) -> Vec<u8> {
         for s in list {
             super::put(&mut items, s)
         }
-        b.extend((items.len() as u32).to_le_bytes());
+        b.extend((u32::try_from(items.len()).unwrap()).to_le_bytes());
         b.extend(items)
     }
     b
 }
 pub(super) fn args(v: &Delivery, s: &str) -> Vec<u8> {
     let state = wire(v);
-    let mut b = (state.len() as u32).to_le_bytes().to_vec();
+    let mut b = (u32::try_from(state.len()).unwrap()).to_le_bytes().to_vec();
     b.extend(state);
     b.extend(s.as_bytes());
     b

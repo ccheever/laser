@@ -1,0 +1,90 @@
+{
+  "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "workload": "camera_digest 600 ticks including process startup",
+  "digest": "0x3855fe3868e4e617",
+  "warmup": {
+    "rust": {
+      "ns": 5575082,
+      "peak_bytes": 2490368
+    },
+    "adapter": {
+      "ns": 28242147,
+      "peak_bytes": 2621440
+    }
+  },
+  "pairs": [
+    {
+      "adapter": {
+        "ns": 21666350,
+        "peak_bytes": 2621440
+      },
+      "rust": {
+        "ns": 11641635,
+        "peak_bytes": 2490368
+      }
+    },
+    {
+      "rust": {
+        "ns": 7637767,
+        "peak_bytes": 2490368
+      },
+      "adapter": {
+        "ns": 35524169,
+        "peak_bytes": 2621440
+      }
+    },
+    {
+      "adapter": {
+        "ns": 48690510,
+        "peak_bytes": 2621440
+      },
+      "rust": {
+        "ns": 11435265,
+        "peak_bytes": 2490368
+      }
+    },
+    {
+      "rust": {
+        "ns": 7565279,
+        "peak_bytes": 2490368
+      },
+      "adapter": {
+        "ns": 36530445,
+        "peak_bytes": 2621440
+      }
+    },
+    {
+      "adapter": {
+        "ns": 24179236,
+        "peak_bytes": 2621440
+      },
+      "rust": {
+        "ns": 13372051,
+        "peak_bytes": 2490368
+      }
+    },
+    {
+      "rust": {
+        "ns": 13770584,
+        "peak_bytes": 2621440
+      },
+      "adapter": {
+        "ns": 30401334,
+        "peak_bytes": 2621440
+      }
+    },
+    {
+      "adapter": {
+        "ns": 21439340,
+        "peak_bytes": 2621440
+      },
+      "rust": {
+        "ns": 13349137,
+        "peak_bytes": 2490368
+      }
+    }
+  ]
+}

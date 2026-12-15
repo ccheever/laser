@@ -4,6 +4,7 @@ cd "$(dirname "$0")"
 : "${CARGO_TARGET_DIR:?}" "${LASER:?}" "${LASER_CACHE_DIR:?}" "${LASER_LEAN_CHECK:?}"
 S="$CARGO_TARGET_DIR/grants-check"
 mkdir -p "$S"
+S=$(cd "$S" && pwd -P)
 export GR_WORK="$S" PYTHONDONTWRITEBYTECODE=1 TMPDIR="$S"
 if [[ $(uname) == Darwin && -z ${SDKROOT:-} ]]; then
     sdk=$(python3 oracle/env.py sdk)
@@ -22,6 +23,9 @@ case ${1:-all} in
         else
             (source oracle/collect.sh) 2>&1 | tee "$S/collect.log"
             python3 oracle/record.py
+            (cd "$RUST_TREE" && cargo run --offline --locked --release \
+                --manifest-path "$S/oracle/Cargo.toml" --bin grants-unicode > "$S/ucd.lsrk")
+            cmp ucd.lsrk "$S/ucd.lsrk"
         fi ;;
     *) echo 'usage: ./check.sh [build|bench|replay]' >&2; exit 2 ;;
 esac

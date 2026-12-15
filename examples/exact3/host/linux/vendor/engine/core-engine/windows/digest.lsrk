@@ -1,0 +1,47 @@
+// Table counts come first, followed by routes, splits, windows and guards.
+// The wire digest deliberately excludes the string lengths.
+fn ce_windows_mix(h: u64, x: u64, n: u32) -> u64:
+	facets no_gc, fuel
+	var v=h
+	for i in 0..<n:
+		v=(v^((x>>(i*8))&255))*%0x100000001b3
+	return v
+
+fn ce_windows_mix_text(h: u64, text: Slice[u8], span: u64) -> u64:
+	facets no_gc, fuel
+	let off=as_u32(span)
+	let n=as_u32(span>>32)
+	return base_fnv64(prior: h, s: text.tail(off).take(n))
+
+@export_abi
+pub fn ce_nav_snapshot_route_table_digest(rows: Slice[u64], text: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var h: u64=0xcbf29ce484222325
+	var at: u32=4
+	for section in 0..<4:
+		let count=as_u32(rows[section])
+		h=ce_windows_mix(h:, x: as_u64(count), n: 4)
+		for i in 0..<count:
+			if section==0:
+				for j in 0..<2:
+					h=ce_windows_mix_text(h:, text:, span: rows[at])
+					h=ce_windows_mix(h:, x: 255, n: 1)
+					at+=1
+				for j in 0..<3:
+					h=ce_windows_mix(h:, x: rows[at], n: 1)
+					at+=1
+				h=ce_windows_mix(h:, x: rows[at], n: 4)
+				at+=1
+			else:
+				var fields: u32=2
+				if section==1: fields=5
+				for j in 0..<fields:
+					h=ce_windows_mix(h:, x: rows[at], n: 4)
+					at+=1
+				if section==3:
+					for j in 0..<2:
+						h=ce_windows_mix_text(h:, text:, span: rows[at])
+						at+=1
+					h=ce_windows_mix(h:, x: rows[at], n: 4)
+					at+=1
+	return h

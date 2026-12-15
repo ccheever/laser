@@ -79,19 +79,20 @@ impl Frame {
         }
     }
     pub(super) fn stored(w: &World, e: Option<Entity>) -> Self {
-        let Some(e) = e else { return ROOT };
-        if links(w, e).parent.is_none() {
-            return local(w, e).map_or(ROOT, |p| {
-                Self {
-                    pose: p,
-                    matrix: None,
-                }
-                .admit(&w.hier)
-            });
-        }
-        Self {
-            pose: w.store.require::<WorldPose>(e).0,
-            matrix: w.store.get::<WorldMatrix>(e).map(|m| Matrix(m.0)),
+        let parented = e.is_some_and(|x| links(w, x).parent.is_some());
+        let present = e.is_some_and(|x| w.store.has::<crate::Transform>(x));
+        match k::gc_tree_stored_source(e.is_some(), parented, present).unwrap() {
+            0 => ROOT,
+            1 => Self {
+                pose: local(w, e.unwrap()).unwrap(),
+                matrix: None,
+            }
+            .admit(&w.hier),
+            2 => Self {
+                pose: w.store.require::<WorldPose>(e.unwrap()).0,
+                matrix: w.store.get::<WorldMatrix>(e.unwrap()).map(|m| Matrix(m.0)),
+            },
+            _ => unreachable!(),
         }
     }
     fn admit(self, h: &Hier) -> Self {

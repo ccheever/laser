@@ -50,12 +50,13 @@ pub fn sanitize_png(data: &[u8]) -> Result<Vec<u8>, SanitizeError> {
     result(clip_png(data, &mut buf).unwrap(), data.len(), buf)
 }
 pub(crate) fn html(data: &[u8]) -> Result<Vec<u8>, crate::ffi::ExactClipboardStatus> {
-    let mut buf = vec![0; data.len()];
-    let mut link = vec![0; data.len()];
+    let cap = clip_reserve(3, data.len() as u64, 0).unwrap() as usize;
+    let mut buf = vec![0; cap];
+    let mut link = vec![0; cap];
     loop {
         let word = clip_html(data, &mut buf, &mut link).unwrap();
         match word >> 32 {
-            11 => buf.resize(2 * buf.len().max(1), 0),
+            11 => buf.resize(crate::grow(buf.len()), 0),
             9 => return Err(crate::ffi::ExactClipboardStatus::InvalidUtf8),
             _ => {
                 return result(word, data.len(), buf)

@@ -1,0 +1,49 @@
+file	line	was	became	initial	recheck
+drive.lsrk	5	!=	==	refused	-
+drive.lsrk	18	state[3]!=sc_takeovers(steps:)	false	SURVIVED	refused
+drive.lsrk	36	not	(removed)	refused	-
+drive.lsrk	37	after	true	refused	-
+drive.lsrk	54	<=	<	SURVIVED	refused
+drive.lsrk	66	<	<=	refused	-
+drive.lsrk	71	false	true	SURVIVED	refused
+drive.lsrk	84	not sa_utf8(text)	true	refused	-
+drive.lsrk	85	<=	<	SURVIVED	refused
+drive.lsrk	104	<	<=	refused	-
+drive.lsrk	110	as_u64(dst.len)<as_u64(operation.len)+as_u64(detail.len)+64	true	refused	-
+drive.lsrk	111	not	(removed)	refused	-
+generate.lsrk	17	false	true	refused	-
+generate.lsrk	35	==	!=	refused	-
+generate.lsrk	42	sc_pick(edit stream:, width: 4)==0	true	refused	-
+generate.lsrk	66	or	and	SURVIVED	refused
+generate.lsrk	67	<	<=	refused	-
+generate.lsrk	67	or	and	refused	-
+generate.lsrk	81	i==278	true	refused	-
+generate.lsrk	96	step%64==63	true	refused	-
+generate.lsrk	124	==	!=	refused	-
+generate.lsrk	139	dst[2+i]!=0	false	refused	-
+generate.lsrk	139	dst[2+i]!=0	true	refused	-
+generate.lsrk	142	sc_pick(edit stream:, width: 4)==0	false	refused	-
+reference.lsrk	6	!=	==	refused	-
+reference.lsrk	22	!=	==	refused	-
+reference.lsrk	22	reg.len!=2 or detail.len!=2	false	SURVIVED	refused
+reference.lsrk	30	>	>=	SURVIVED	equivalent
+reference.lsrk	30	k>packet.len-pos	true	refused	-
+reference.lsrk	36	deleted	false	refused	-
+reference.lsrk	38	>	>=	refused	-
+reference.lsrk	53	or	and	SURVIVED	refused
+reference.lsrk	53	==	!=	refused	-
+reference.lsrk	70	cursor.status!=0	false	refused	-
+reference.lsrk	74	==	!=	refused	-
+reference.lsrk	92	!=	==	SURVIVED	refused
+requests.lsrk	14	tag==1	false	refused	-
+requests.lsrk	41	previous==plan.last	true	refused	-
+requests.lsrk	60	!=	==	refused	-
+requests.lsrk	75	op>=23	true	refused	-
+requests.lsrk	106	command==1	false	refused	-
+requests.lsrk	117	sc_more(success:, seen:, limit:)	false	refused	-
+requests.lsrk	123	op==0	true	refused	-
+requests.lsrk	145	after	false	refused	-
+requests.lsrk	156	false	true	SURVIVED	refused
+requests.lsrk	160	>	>=	refused	-
+requests.lsrk	190	not	(removed)	refused	-
+requests.lsrk	231	or	and	refused	-

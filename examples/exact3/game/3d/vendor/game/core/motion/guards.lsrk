@@ -1,0 +1,19 @@
+// The shader functions have a restricted input domain. Native callers
+// can also pass arbitrary words. Report Rust's two subtraction failures
+// before evaluating the shader body. Earlier exits still win.
+@export_abi
+pub fn gc_sampling_accept_past(tick_hi, start_hi: u32) -> bool:
+	return tick_hi>=start_hi
+
+@export_abi
+pub fn gc_sampling_accept_fraction(tick_lo, tick_hi: u32, phase: f32, start_lo, start_hi, start_phase, ticks: u32) -> bool:
+	if start_phase<=65535 or ticks==0: return true
+	if not gc_sampling_exact_track_started(tick_lo:,tick_hi:,start_lo:,start_hi:): return true
+	if gc_sampling_exact_track_past(tick_lo:,tick_hi:,start_lo:,start_hi:): return true
+	let scale: f32=65536.0
+	let units=gc_sampling_u32(phase*scale)
+	let whole=gc_sampling_exact_track_ticks(tick_lo:,start_lo:)
+	let carry=units>>16
+	if whole>4294967295-carry: return true
+	if whole+carry==0: return true
+	return start_phase<=(units&65535)+65536

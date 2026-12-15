@@ -2,8 +2,10 @@
   "crate": "exact-game-core",
   "group": "pose",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
   "rust_sources": {
     "game/core/src/hier/affine.rs": "37fe6e89fec4828a21da515ab182a67c8217c337afca41261e2cfc0e0cfd787d",
     "game/core/src/pose.rs": "a444c1624106099e6afab198e09ff722cdf20a0cec774d02dcc9f370cf25dd59",
@@ -11,11 +13,11 @@
     "game/core/tests/fallback_contract.rs": "c86b492d06ccb5bae9e8ab2407a8a15051e377f57393f5fdf48b0e971c966472",
     "game/core/tests/hier/compose.rs": "e8bc727fed78377042042d47eb16b9cb4b5c63cbc4ec3cbad22b6b5a3372ec76"
   },
-  "source_sha256": "9ce28919c751dac84c6f3ee14cff613cadb4b95f574db16f5a62eed559efb351",
-  "replay_sha256": "ac0e9103321bbaf55ae50ba0629f4d878d29692a63c06e91b29bc53763dd98f1",
+  "source_sha256": "a6c693804aa052a3f51496f65f0fb5fb0ea55643a55b7e5d199acfd9b5a61daa",
+  "replay_sha256": "df3ef54ecefb7acaca2c6c20fb9ab4e2b0369470b655d8c5d898bd3c3bfdff6e",
   "scaffold_lines": {
-    "harness": 1132,
-    "adapter": 451
+    "harness": 1374,
+    "adapter": 499
   },
   "rung1": {
     "commands": [
@@ -24,16 +26,16 @@
       "laser build pose.lsrk --lean --release --target=wasm32 -o pose.wasm"
     ],
     "native64": {
-      "approved": 380,
-      "residual": 49,
-      "total": 429
+      "approved": 417,
+      "residual": 63,
+      "total": 480
     },
     "wasm32": {
-      "approved": 380,
-      "residual": 49,
-      "total": 429
+      "approved": 417,
+      "residual": 63,
+      "total": 480
     },
-    "wasm_bytes": 47902
+    "wasm_bytes": 55917
   },
   "rung2": {
     "commands": [
@@ -46,6 +48,7 @@
       "rustc -O oracle/complete.rs with libreplay.a, then ./compare",
       "laser build replay.lsrk --lean --release --target=wasm32 -o replay.wasm",
       "node oracle/wasm.mjs",
+      "python3 oracle/probe.py",
       "bash oracle/world.sh",
       "python3 oracle/mutate.py"
     ],
@@ -60,6 +63,7 @@
       "pilot"
     ],
     "joined_world_tests": 1,
+    "private_edges": 1,
     "replay": {
       "cases": {
         "fallback_contract::a_root_reads_its_transform_as_given": 37,
@@ -144,8 +148,28 @@
       "hier__old_step__same__the_step_derives_what_the_step_before_it_derived": 1700868
     },
     "native_full_calls": 1701738,
-    "mutations_rejected": 50,
+    "mutations_rejected": 54,
     "mutation_first_mismatch": {
+      "admission-overflow": [
+        "data_vectors",
+        "0",
+        "20"
+      ],
+      "composition-overflow": [
+        "data_vectors",
+        "0",
+        "20"
+      ],
+      "required": [
+        "data_vectors",
+        "0",
+        "20"
+      ],
+      "missing": [
+        "data_vectors",
+        "0",
+        "20"
+      ],
       "field": [
         "data_vectors",
         "0",
@@ -227,14 +251,14 @@
         "15"
       ],
       "counter": [
-        "roots",
+        "data_vectors",
         "0",
-        "1"
+        "20"
       ],
       "copy": [
-        "roots",
-        "3",
-        "1"
+        "data_vectors",
+        "0",
+        "20"
       ],
       "band": [
         "data_vectors",
@@ -342,9 +366,9 @@
         "2"
       ],
       "charge": [
-        "packets",
-        "5563",
-        "1"
+        "data_vectors",
+        "0",
+        "20"
       ],
       "root": [
         "packets",

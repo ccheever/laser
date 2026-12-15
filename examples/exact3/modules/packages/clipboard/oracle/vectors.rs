@@ -1,3 +1,4 @@
+mod host;
 use exact_pkg_clipboard::*;
 use serde_json::{json, Value};
 
@@ -6,6 +7,21 @@ fn main() {
     images(&fixtures);
     markup(&fixtures);
     writers();
+    reducer(&fixtures);
+    tracker();
+    host::run();
+    for marker in ["one", "two", "three", "x", "p", "r", "A", "B"] {
+        let mut bytes = b"\x89PNG\r\n\x1a\n".to_vec();
+        bytes.extend(chunk(b"IHDR", &[0; 13]));
+        bytes.extend(chunk(b"eXIf", b"PRIVATE"));
+        bytes.extend(chunk(b"IDAT", marker.as_bytes()));
+        bytes.extend(chunk(b"IEND", b""));
+        if marker == "three" {
+            bytes.drain(8..33);
+        }
+        png(&bytes);
+    }
+    png(b"bad");
     println!("{}", json!(["identity", PACKAGE_ID, "writeText"]));
     println!("{}", json!(["limit", MAX_CLIPBOARD_BYTES]));
     println!(
@@ -89,6 +105,11 @@ fn images(fixtures: &Value) {
         png(&v);
     }
     png(&[sig.as_slice(), b"\xff\xff\xff\xffIHDR\0\0\0\0"].concat());
+    for i in 0..sig.len() {
+        let mut wrong = *sig;
+        wrong[i] ^= 1;
+        png(&wrong);
+    }
     let mut image = sig.to_vec();
     for name in ALLOWED_PNG_CHUNKS.iter().filter(|&&n| n != *b"IEND") {
         image.extend(chunk(name, b""))
@@ -133,7 +154,14 @@ fn markup(fixtures: &Value) {
         html(v["input"].as_str().unwrap());
     }
     for s in ["", "<", "</", "a<?xml?>b<!-- ok -->c", "a<a HreF = ' HTTP://a b '/>t", "<a href href=https://abc>hi", "<a href=mailto:>a</a>", "<a href=HTTP://>a", "<a href='\u{7f}https://\tq\n\u{1f} '>", "<b>\0&#0;&#1114111;&#x110000;&#xD800;&#xDFFF;&#xD7FF;&#57344;&#X1F951; &amp;&gt;&lt;&quot;&apos;&#99999999999999;&#X;&#;</b>", "<p>a<br><hr>b</p><p>c</p>", "<title>xxx</titler>a</TITLE />b", "<noscript></noscript", "<a href='oops", "<a href=", "<b>_</b> <p>x\n</p><div>y", "<b>Fish &amp; chips</b>","<p onclick=\"x()\">Safe<script>evil()</script></p>","<b onclick=x>b</b>","<b>old</b>", "<img src=x onerror=alert(1)>","<p onclick=\"x()\">p</p>","<a href=\"java&#x73;cript:x\">x</a>","<a href='javascript:alert(1)'>x</a>"]{html(s)}
-    html(&("<b>".repeat(MAX_DEPTH + 10) + "x"));
+    for entity in ["&apos;", "&amp;", "&lt;", "&gt;", "&quot;", "&apos", "&amp", "&lt", "&gt", "&quot"] { html(entity) }
+    html("<p>a</p>between<b>bold</b>tail");
+    for depth in [MAX_DEPTH - 1, MAX_DEPTH, MAX_DEPTH + 1, MAX_DEPTH + 10] {
+        html(&("<b>".repeat(depth) + "x"));
+    }
+    for raw in ["x<P>y</P>z", "x<span>y</span>z", "x<DIV>y</DIV>z", "<a href='https:/'>x", "<a href='https://'>y", "<a href='http:/'>x", "<a href='mailto'>x", "<a href='hTtP://'>x", "&#x0;&#1;&#x10ffff;&#x110000;", "<script></SCRIPT><p>b</p>"] {
+        html(raw);
+    }
     for tag in ALLOWED_TAGS.iter().chain(DROP_BODY_TAGS) {
         html(&format!("before<{}>body</{tag}>after", tag.to_uppercase()));
     }
@@ -235,4 +263,138 @@ fn writers() {
             ffi::exact_clipboard_buffer_free(&mut buf);
         }
     }
+}
+fn reducer(fixtures: &Value) {
+    use exact_module_doubles::{L1Reducer, ReducerEffect, ReducerInput, StepEnv};
+    use exact_module_schema::Target;
+    let env = StepEnv {
+        now_ms: 0,
+        target: Target::Ios,
+        provider: "default".into(),
+        grants: Default::default(),
+        binding: exact_module_door::Binding::Double,
+    };
+    let mut state = ClipboardReducer.initial_state();
+    println!(
+        "{}",
+        json!(["initial", serde_json::to_string(&state).unwrap()])
+    );
+    let mut id = 0;
+    let mut send = |name: &str, key: &str, arg: Value| {
+        id += 1;
+        let (next, effects) = ClipboardReducer.step(
+            &state,
+            &ReducerInput::Call {
+                request_id: id,
+                operation: name.into(),
+                args: [(key.into(), arg.clone())].into(),
+            },
+            &env,
+        );
+        let tag = match effects.as_slice() {
+            [] => 0,
+            [ReducerEffect::Reply { request_id, result }] => {
+                assert_eq!(*request_id, id);
+                match result {
+                    Err(e) if e == "INVALID_PNG" => 6,
+                    Err(_) => 5,
+                    Ok(Value::Object(_)) => 1,
+                    Ok(Value::String(_)) => 3,
+                    Ok(_) if next.session["text"].is_null() => 4,
+                    Ok(_) => 2,
+                }
+            }
+            _ => unreachable!(),
+        };
+        let vals = arg.as_array().map(|a| {
+            a.iter()
+                .map(|n| n.as_u64().unwrap_or(u64::MAX))
+                .collect::<Vec<_>>()
+        });
+        println!(
+            "{}",
+            json!([
+                "reduce",
+                name,
+                arg.as_str().unwrap_or_default(),
+                vals,
+                tag,
+                next.session["html"],
+                next.session["text"]
+            ])
+        );
+        state = next;
+    };
+    send("readText", "", Value::Null);
+    send("writeText", "text", json!("first"));
+    send("readText", "", Value::Null);
+    send("writeHtml", "html", json!("<b>Fish &amp; chips</b>"));
+    send("readText", "", Value::Null);
+    send("writeHtml", "html", json!("&<br>🤍"));
+    for n in [
+        json!([0]),
+        json!([255]),
+        json!([256]),
+        json!([1, -1]),
+        json!([null]),
+        Value::Null,
+    ] {
+        send("writePng", "png", n)
+    }
+    let mut image = b"\x89PNG\r\n\x1a\n".to_vec();
+    for c in fixtures["png"][0]["chunks"].as_array().unwrap() {
+        image.extend(chunk(
+            c[0].as_str().unwrap().as_bytes(),
+            &hex(c[1].as_str().unwrap()),
+        ));
+    }
+    send("writePng", "png", json!(image));
+    send("readText", "", Value::Null);
+    send("writeText", "text", Value::Null);
+    send("unknown", "", Value::Null);
+}
+fn tracker() {
+    let mut tr = ClipboardTempTracker::default();
+    let dir = std::env::temp_dir().join(format!("clip-oracle-{}", std::process::id()));
+    let paths = |t: &ClipboardTempTracker| {
+        t.paths()
+            .iter()
+            .map(|p| p.file_name().unwrap().to_str().unwrap().to_string())
+            .collect::<Vec<_>>()
+    };
+    let mut events = vec![];
+    for (op, time, key) in [
+        (1, 100, "a"),
+        (1, 500, "b"),
+        (3, 200, ""),
+        (4, 0, ""),
+        (1, 8, "c"),
+        (1, 10, "a"),
+        (1, 7, "a"),
+        (1, 9, "b"),
+        (2, 0, "c"),
+        (2, 0, "c"),
+        (3, 6, ""),
+        (3, 7, ""),
+        (4, 0, ""),
+        (4, 0, ""),
+    ] {
+        let before = paths(&tr);
+        match op {
+            1 => tr.track(dir.join(key), time),
+            2 => {
+                tr.discard(&dir.join(key));
+            }
+            3 => {
+                tr.sweep_expired(time);
+            }
+            _ => {
+                tr.destroy();
+            }
+        }
+        let after = paths(&tr);
+        let removed: Vec<_> = before.iter().filter(|p| !after.contains(p)).collect();
+        events.push(json!([op, time, key, before, after, removed]));
+    }
+    println!("{}", json!(["tracker", events]));
 }

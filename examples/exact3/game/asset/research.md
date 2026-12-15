@@ -5,6 +5,9 @@ and adds small sides and a deterministic LCG. It checks 268 rows, including the
 ASTC block size mutation. See evidence.json. The chain loop has at most 32
 levels. Explicit u64 operands preserve lengths on both targets.
 
+See [the audit response](AUDIT-RESPONSE.md) for the independent review,
+new Rust packets and the distinction between runtime and constant use.
+
 The initial optimized [run](oracle/baseline.txt) alternated Rust and K for
 200,000 chains per sample after warmup. Median elapsed times were 2.184 ms
 and 3.091 ms. Both are scalar with no heap allocation in the loop. Combined
@@ -15,7 +18,7 @@ Keep Rust in production.
 The host's versioned clang linker needs the rustup wasm-ld frontend on PATH
 and compiler_builtins for checked wide multiplication. Both are already
 installed. Cargo builds under the Exact3 root toolchain, with dependencies
-under build/*/*/out.
+located from Cargo compiler-artifact messages.
 
 ## Records and catalogue
 
@@ -79,7 +82,7 @@ library digest and replay digest. The [file inventory](coverage.csv) covers
 6,994 lines measured with wc -l. All 27 files have integration evidence. The 13 source files and the
 example have K counterparts. The 13 test and fixture files stay Rust.
 
-The 2,104 packets include regular and seeded refusals, all 384 truncated
+The 2,212 packets include regular and seeded refusals, all 384 truncated
 triangle lengths, motion count attacks, exact writer bytes, metadata, raw
 matrix bits, palette and PCM outputs, bundle prefixes and sixteen variants
 of the device mask. The small delivery traces use zero, one, two and eight
@@ -89,12 +92,12 @@ row progress, completion, readiness and lookup visibility. K-only checks
 also cover remaining credit and the cancellation release list. The Rust
 owner's drop is implicit. There is no Rust cancellation-event API.
 
-All 133 groups passed optimized native, forced checks with ASan and UBSan,
+All 164 groups passed optimized native, forced checks with ASan and UBSan,
 Pilot and Node wasm32. The Rust wasm example and K returned identical
 hostile and model hashes and three count refusals. Node displays the model
-hash as a signed i64. The 44 independent mutations all yielded false in
-all three native arms. Lean approved 1,222 of 2,808 library sites on each
-target. The remaining 1,586 sites limit the proof. No assembly verification
+hash as a signed i64. The 51 independent mutations all yielded false in
+all three native arms. Lean approved 1,228 of 2,826 library sites on each
+target. The remaining 1,598 sites limit the proof. No assembly verification
 or timing equivalence follows.
 
 For complete case coverage the stock and overlay Cargo runs use the test
@@ -122,14 +125,11 @@ are checked separately, including the 43,808 bytes for the complete
 compressed mip round trip.
 
 The [kmutate results](oracle/mutation-results.tsv) use seed 1 and a
-limit of 40 per file. The last run for each implementation file gave
-516 refusals in 520 attempts, with zero timeouts. The tool found no
-eligible edits in the type declarations or literal example inputs.
-Four changes were equivalent. The [reason table](mutation-survivors.tsv)
-also includes the two equivalent changes from earlier samples in
-bundle.lsrk and model_picture.lsrk. The tool reports those files as
-having no survivors on their current samples. Selection can change
-when refactoring a guard changes the list of possible edits.
+limit of 40 per file. The check regenerates this table and checks the
+[reason table](mutation-survivors.tsv) for both missing and stale
+entries. A source edit can change the sample. The literal inputs and
+type declarations have no eligible edits. The totals and digest in
+evidence.json come from the current sample.
 
 Each run joins the copied implementation and selects packets by file
 before compiling a single entry point. The selection is fixed before
@@ -141,7 +141,7 @@ The example-specific campaign extends a real name pool to put a count
 exactly at the end of the buffer and one byte past the end. The sweep
 omits large motion payloads above 4 KiB in its motion group. The full
 check includes them. A fault that traps counts as refused by kmutate.
-The 44 hand-written cases separately require a normal false result.
+The 51 hand-written cases separately require a normal false result.
 
 Changing the array target to a producer target at first passed the
 selected test. That case already sent a producer write. The replacement
@@ -173,7 +173,7 @@ six record shapes and field tags, name and ownership metadata, skip via
 game/data, and the list id with a single supplied Facts resource. The
 shape test compares every field name and the actual encoded Shape against
 the derived Rust types. The adapter constructs the closed table of typed
-callbacks from K field tags. An extra client compares 196 output lines
+callbacks from K field tags. An extra client compares 271 output lines
 from the two libraries, including short reads, reordered or missing fields,
 shapes, compile-time uses, refusal arguments and supplied ids. The 129
 cursor vectors compare positions and refusals separately in portable K.
@@ -210,8 +210,8 @@ an invalid rectangle or a field that cannot be saved.
 ## Costs and limits
 
 The [final benchmark](oracle/final-bench.txt) again has 11 measured pairs.
-Median Rust time was 6.669 ms, K 10.117 ms and median paired excess 2.297 ms.
-The combined process high water was 2,356 KiB. Both checksums were
+Median Rust time was 7.220 ms, K 7.080 ms and median paired excess 0.045 ms.
+The combined process high water was 2,500 KiB. Both checksums were
 191147861056 in every pair. This scalar measurement includes the binding
 call and ran on a shared host. It says little about whole-game delivery.
 The linear palette lookup, repeated catalogue validation on construction,
@@ -221,6 +221,13 @@ binary search and require no temporary table. Empty slots and staging
 are sized by K and backed by Rust. The owner keeps its original Vec to
 satisfy the zero-copy identity tests. No count here treats the Rust
 scaffolding, vendored dependencies or generated bindings as ported lines.
+
+The paired median and difference of marginal medians can have different
+signs. This run does not establish a speedup. Before timing, 48 optimized
+size probes compared values and the first failing operation. The workspace
+uses checked release arithmetic, so the Rust facade asks K for overflow
+status even with debug assertions disabled. Standalone wrapping results
+are only for unchecked profiles.
 
 The portable ABI has u32 slice lengths. The tests cover the crate's normal
 limits and selected overflows. A host allocation above that ABI range,

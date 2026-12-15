@@ -1,0 +1,46 @@
+fn ast_eq(a, b: Slice[u8]) -> bool:
+	return a.len==b.len and a.eq_at(0,b)
+
+@export_abi
+pub fn ast_sdk(s: Slice[u8]) -> u32:
+	facets fuel
+	if base_ascii_eq(a: s,b: b"device") or base_ascii_eq(a: s,b: b"iphoneos") or base_ascii_eq(a: s,b: b"ios"): return 1
+	if base_ascii_eq(a: s,b: b"simulator") or base_ascii_eq(a: s,b: b"sim") or base_ascii_eq(a: s,b: b"iphonesimulator"): return 2
+	return 0
+
+// Static byte strings cross the const interface at build time only.
+fn ast_copy_text(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if s.len>dst.len: return -1
+	for i in 0..<s.len: dst[i]=s[i]
+	return as_i64(s.len)
+
+@export_abi
+pub fn ast_label(id: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if id==0: return ast_copy_text(s: b"device", edit dst:)
+	if id==1: return ast_copy_text(s: b"simulator", edit dst:)
+	if id==2: return ast_copy_text(s: b"ios-dev-host", edit dst:)
+	if id==3: return ast_copy_text(s: b"ios-sim-host", edit dst:)
+	if id==4: return ast_copy_text(s: b"aarch64-apple-ios", edit dst:)
+	if id==5: return ast_copy_text(s: b"aarch64-apple-ios-sim", edit dst:)
+	if id==6: return ast_copy_text(s: b"development", edit dst:)
+	if id==7: return ast_copy_text(s: b"release", edit dst:)
+	if id==8: return ast_copy_text(s: b"build.step", edit dst:)
+	return -2
+
+@export_abi
+pub fn ast_event(done: bool) -> u32:
+	// phase, status present and elapsed present
+	if done: return 7
+	return 0
+
+@export_abi
+pub fn ast_error(code,message: Slice[u8],edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(code)!=as_u64(code.len) or base_validate(message)!=as_u64(message.len): return -1
+	var w=AstWriter(n: 0)
+	let _=ast_put(edit w:,edit dst:,s: code)
+	let _=ast_put(edit w:,edit dst:,s: b": ")
+	let _=ast_put(edit w:,edit dst:,s: message)
+	return as_i64(w.n)

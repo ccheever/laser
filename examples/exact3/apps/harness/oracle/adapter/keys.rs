@@ -47,7 +47,7 @@ pub(super) fn trim(s: &str) -> &str {
 }
 #[derive(Clone, Default)]
 pub struct Keys {
-    values: Vec<u8>,
+    pub(super) values: Vec<u8>,
     dir: Option<PathBuf>,
 }
 impl std::fmt::Debug for Keys {

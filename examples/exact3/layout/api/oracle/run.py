@@ -14,6 +14,22 @@ os.chdir(API)
 SOURCES = ["shared.lsrk", "vendor/layout/unit/lib.lsrk", "vendor/base/table.lsrk", "core/budget.lsrk", "core/ratio.lsrk", "core/types.lsrk", "core/host.lsrk", "core/lib.lsrk", "core/pages.lsrk", "core/marks.lsrk", "core/radix.lsrk", "core/dense.lsrk", "core/slots.lsrk", "core/retire.lsrk", "core/loans.lsrk", "core/map.lsrk"]
 
 
+PIN = (Path(os.environ["KPORT"]) / "compiler-pin" if "KPORT" in os.environ
+       else API / "oracle/compiler-pin")
+
+
+def provenance():
+    current=os.environ.get("K_PIN") or os.environ.get("LASER_PIN") or PIN.read_text().strip()
+    return {"exact3_pin":os.environ.get("EXACT3_PIN","fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"),
+            "compiler_pin":current,"passed":False}
+
+
+def check_pin(evidence):
+    current=evidence["compiler_pin"]
+    assert current==PIN.read_text().strip(),"compiler changed during gate or stale environment"
+    assert current==(API/"oracle/compiler-pin").read_text().strip(),"update the recorded compiler pin"
+
+
 def run(*args, capture=False, cwd=API, env=None):
     result=subprocess.run(args,cwd=cwd,text=True,env=env,
                           stdout=subprocess.PIPE if capture else None)
@@ -32,13 +48,13 @@ def run(*args, capture=False, cwd=API, env=None):
     return result.stdout
 
 
-def rust(work=RUST, *opts, env=None):
+def rust(work=RUST, *opts, env=None, library='exact_layout', edition=2024):
     artifacts = run("cargo", "build", "--release", "--offline", "--locked",
                     "-p", "exact-layout", "--message-format=json", *opts, cwd=work, capture=True, env=env)
     libs = {a["target"]["name"]: Path(f) for a in map(json.loads, artifacts.splitlines())
             if a["reason"] == "compiler-artifact" for f in a["filenames"] if f.endswith(".rlib")}
-    return ["--edition=2024", "-Copt-level=3", "-Cpanic=abort", "-Ccodegen-units=1",
-            "--extern", f"exact_layout={libs['exact_layout']}",
+    return [f"--edition={edition}", "-Copt-level=3", "-Cpanic=abort", "-Ccodegen-units=1",
+            "--extern", f"{library}={libs[library]}",
             *sorted({f"-Ldependency={lib.parent}" for lib in libs.values()})]
 
 

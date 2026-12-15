@@ -89,6 +89,25 @@ def adapted_session(work, dest, env, records):
     item.update(geometry_calls=len(lookups), geometry_misses=lookups.count(("0", "1")))
     if not expected_flags or lookups != [("0", missing) for missing in expected_flags]:
         raise RuntimeError("geometry calls or availability differ from Rust")
+    drains = re.findall(r"^K drain (\d+) selected (\d+)$", (work / "adapted-session.log").read_text(), re.M)
+    item["command_drains"] = [[int(before), int(after)] for before, after in drains]
+    if item["command_drains"] != [[7, 0], [7, 3], [4, 1], [3, 3], [0, 0], [8, 2], [6, 0], [6, 2], [4, 1]]:
+        raise RuntimeError(f"unexpected K command drains {item['command_drains']}")
+    writes = re.findall(r"^K direct (\d+) at (\d+)$", (work / "adapted-session.log").read_text(), re.M)
+    item["direct_writes"] = [[int(slot), int(pos)] for slot, pos in writes]
+    if item["direct_writes"] != [[0, 0], [0, 0], [1, 1], [0, 0], [2, 0], [1, 1], [0, 2], [2, 0], [0, 2]]:
+        raise RuntimeError(f"unexpected K direct positions {item['direct_writes']}")
+    names = re.findall(r"^K name (\d+) result (\d+)$", (work / "adapted-session.log").read_text(), re.M)
+    requested = [line.split("\t") for line in expected.splitlines() if line.startswith("root_names\t33\t")]
+    wanted = [(str(len(row[3].split(","))), row[6]) for row in requested]
+    wanted.extend(("6", str(i)) for _ in lookups for i in range(6))
+    item["named_lookups"] = len(names)
+    if len(requested) != 16 or names != wanted:
+        raise RuntimeError(f"unexpected K name lookups {len(names)}, first calls {names[:16]}")
+    timers = re.findall(r"^K timers (\d+) armed (\d+)$", (work / "adapted-session.log").read_text(), re.M)
+    item["timer_views"] = [[int(n), int(active)] for n, active in timers]
+    if item["timer_views"] != [[6, 5], [6, 6]]:
+        raise RuntimeError(f"unexpected K timer snapshots {item['timer_views']}")
     item.update(operations=len(actual.splitlines()), same_vectors_as_stock=actual == expected,
                 sha256=hashlib.sha256(actual.encode()).hexdigest(), exit=int(actual != expected))
     if actual != expected:
