@@ -1,5 +1,7 @@
 """Exercise all schema layouts through immutable and mutable record loans."""
+import json
 import os
+from pathlib import Path
 import re
 import subprocess
 
@@ -35,8 +37,12 @@ pub fn rc_probe_{i}(src: SlabView[{name}],edit dst: Slice[{name}]) -> bool:
     run(laser,'build','loans.lsrk','--lean','--release','--static-lib','libloans.a','--emit-abi','binding')
     run(laser,'build','together.lsrk','--lean','--release','--target=wasm32','-o','loans.wasm')
     if rust:
+        probe = Path(__file__).with_name('record-loans.js')
+        wasm = json.loads(subprocess.check_output(['node',probe,work]))
+        assert wasm['copies']==len(records) and wasm['short']==2*len(records)
         (dst/'exercise.rs').write_text('\n'.join(main)+'\n}\n')
         run('rustc','--edition=2021','exercise.rs','-O','-Lnative=.','-lstatic=loans','-o','exercise')
         run('./exercise')
     return dict(native_imports=len(records), joined_wasm_build=True,
-                native_abi_copies=len(records) if rust else 0, short_loans=2*len(records) if rust else 0)
+                native_abi_copies=len(records) if rust else 0, short_loans=2*len(records) if rust else 0,
+                wasm_execution=wasm if rust else None)

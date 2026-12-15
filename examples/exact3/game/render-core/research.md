@@ -431,3 +431,17 @@ calls. The active game-math dependency uses the correctly rounded IEEE
 binary32 square root instruction, matching the Rust game-math sqrt
 entry. The unused manifest copy of base 001 text flagged by ADOPT-005
 is outside the joined subset. Revisit it before enabling a text consumer.
+
+
+## Shared record array ABI
+
+[observed] The exact 13,317-byte standalone Wasm probe built by the
+combined check also ran in Node. It copied all 484 fields of 98
+records. Empty input and output were independently refused for each
+record. The script checked the destination guards and compared the
+field bytes with their source. Padding has no contract. The independent
+rebuild and replay generated identical Wasm bytes. See
+[results and hashes](oracle/record-loans.json) and
+[the probe](oracle/record-loans.js). This validates the exported
+record rows on this layout. It does not unblock imported K functions
+with SlabView arguments or a callback that expects owned Rust keys.
