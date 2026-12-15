@@ -12,3 +12,5 @@ vendor/base/ignore.lsrk
 vendor/base/json.lsrk
 error.lsrk
 transport.lsrk
+vendor/secrets/local.lsrk
+config.lsrk

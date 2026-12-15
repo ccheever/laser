@@ -1,3 +1,566 @@
+pub fn test_oa_cfg_0() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x3a\x2f\x2f\x65\x78\x61\x6d\x70\x6c\x65\x2e\x74\x65\x73\x74\x2f\x61\x75\x74\x68\x6f\x72\x69\x7a\x65",role: 0,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_1() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x3a\x2f\x2f\x65\x78\x61\x6d\x70\x6c\x65\x2e\x74\x65\x73\x74\x2f\x61\x75\x74\x68\x6f\x72\x69\x7a\x65",role: 1,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_2() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x3a\x2f\x2f\x65\x78\x61\x6d\x70\x6c\x65\x2e\x74\x65\x73\x74\x2f\x61\x75\x74\x68\x6f\x72\x69\x7a\x65",role: 2,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_3() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x3a\x2f\x2f\x6c\x6f\x63\x61\x6c\x68\x6f\x73\x74\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2e\x74\x65\x73\x74\x2f\x6f\x61\x75\x74\x68",role: 0,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_4() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x3a\x2f\x2f\x6c\x6f\x63\x61\x6c\x68\x6f\x73\x74\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2e\x74\x65\x73\x74\x2f\x6f\x61\x75\x74\x68",role: 1,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_5() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x3a\x2f\x2f\x6c\x6f\x63\x61\x6c\x68\x6f\x73\x74\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2e\x74\x65\x73\x74\x2f\x6f\x61\x75\x74\x68",role: 2,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_6() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x3a\x2f\x2f\x31\x32\x37\x2e\x30\x2e\x30\x2e\x32\x2f\x6f\x61\x75\x74\x68",role: 0,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_7() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x3a\x2f\x2f\x31\x32\x37\x2e\x30\x2e\x30\x2e\x32\x2f\x6f\x61\x75\x74\x68",role: 1,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_8() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x3a\x2f\x2f\x31\x32\x37\x2e\x30\x2e\x30\x2e\x32\x2f\x6f\x61\x75\x74\x68",role: 2,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_9() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x3a\x2f\x2f\x31\x32\x37\x2e\x31\x2f\x6f\x61\x75\x74\x68",role: 0,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_10() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x3a\x2f\x2f\x31\x32\x37\x2e\x31\x2f\x6f\x61\x75\x74\x68",role: 1,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_11() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x3a\x2f\x2f\x31\x32\x37\x2e\x31\x2f\x6f\x61\x75\x74\x68",role: 2,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_12() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x3a\x65\x78\x61\x6d\x70\x6c\x65\x2e\x74\x65\x73\x74\x2f\x61\x75\x74\x68\x6f\x72\x69\x7a\x65\x3a\x2f\x2f\x31\x32\x37\x2e\x30\x2e\x30\x2e\x31",role: 0,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_13() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x3a\x65\x78\x61\x6d\x70\x6c\x65\x2e\x74\x65\x73\x74\x2f\x61\x75\x74\x68\x6f\x72\x69\x7a\x65\x3a\x2f\x2f\x31\x32\x37\x2e\x30\x2e\x30\x2e\x31",role: 1,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_14() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x3a\x65\x78\x61\x6d\x70\x6c\x65\x2e\x74\x65\x73\x74\x2f\x61\x75\x74\x68\x6f\x72\x69\x7a\x65\x3a\x2f\x2f\x31\x32\x37\x2e\x30\x2e\x30\x2e\x31",role: 2,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_15() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x40\x65\x78\x61\x6d\x70\x6c\x65\x2e\x74\x65\x73\x74\x2f\x6f\x61\x75\x74\x68",role: 0,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_16() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x40\x65\x78\x61\x6d\x70\x6c\x65\x2e\x74\x65\x73\x74\x2f\x6f\x61\x75\x74\x68",role: 1,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_17() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x40\x65\x78\x61\x6d\x70\x6c\x65\x2e\x74\x65\x73\x74\x2f\x6f\x61\x75\x74\x68",role: 2,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_18() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x75\x73\x65\x72\x3a\x70\x61\x73\x73\x40\x65\x78\x61\x6d\x70\x6c\x65\x2e\x74\x65\x73\x74\x2f\x6f\x61\x75\x74\x68",role: 0,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_19() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x75\x73\x65\x72\x3a\x70\x61\x73\x73\x40\x65\x78\x61\x6d\x70\x6c\x65\x2e\x74\x65\x73\x74\x2f\x6f\x61\x75\x74\x68",role: 1,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_20() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x75\x73\x65\x72\x3a\x70\x61\x73\x73\x40\x65\x78\x61\x6d\x70\x6c\x65\x2e\x74\x65\x73\x74\x2f\x6f\x61\x75\x74\x68",role: 2,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_21() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x65\x78\x61\x6d\x70\x6c\x65\x2e\x74\x65\x73\x74\x2f\x6f\x61\x75\x74\x68\x23\x66\x72\x61\x67\x6d\x65\x6e\x74",role: 0,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_22() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x65\x78\x61\x6d\x70\x6c\x65\x2e\x74\x65\x73\x74\x2f\x6f\x61\x75\x74\x68\x23\x66\x72\x61\x67\x6d\x65\x6e\x74",role: 1,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_23() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x65\x78\x61\x6d\x70\x6c\x65\x2e\x74\x65\x73\x74\x2f\x6f\x61\x75\x74\x68\x23\x66\x72\x61\x67\x6d\x65\x6e\x74",role: 2,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_24() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x3a\x2f\x2f\x6c\x6f\x63\x61\x6c\x68\x6f\x73\x74\x2f\x63\x62",role: 3,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_25() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x77\x73\x3a\x2f\x2f\x65\x78\x61\x6d\x70\x6c\x65\x2e\x74\x65\x73\x74\x2f\x63\x62",role: 3,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_26() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x77\x73\x73\x3a\x2f\x2f\x65\x78\x61\x6d\x70\x6c\x65\x2e\x74\x65\x73\x74\x2f\x63\x62",role: 3,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_27() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x6d\x61\x69\x6c\x74\x6f\x3a\x66\x69\x78\x74\x75\x72\x65\x40\x65\x78\x61\x6d\x70\x6c\x65\x2e\x74\x65\x73\x74",role: 3,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_28() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x6d\x61\x69\x6c\x74\x6f\x3a\x2f\x2f\x6c\x6f\x67\x69\x6e\x2f\x63\x61\x6c\x6c\x62\x61\x63\x6b",role: 3,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_29() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x74\x65\x6c\x3a\x31\x32\x33\x34",role: 3,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_30() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x74\x65\x6c\x3a\x2f\x63\x61\x6c\x6c\x62\x61\x63\x6b",role: 3,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_31() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x73\x6d\x73\x3a\x2f\x63\x61\x6c\x6c\x62\x61\x63\x6b",role: 3,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_32() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x61\x62\x6f\x75\x74\x3a\x2f\x63\x61\x6c\x6c\x62\x61\x63\x6b",role: 3,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_33() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x62\x6c\x6f\x62\x3a\x2f\x63\x61\x6c\x6c\x62\x61\x63\x6b",role: 3,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_34() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x65\x78\x61\x6d\x70\x6c\x65\x2e\x74\x65\x73\x74\x2f\x63\x62",role: 3,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_35() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x6a\x61\x76\x61\x73\x63\x72\x69\x70\x74\x3a\x61\x6c\x65\x72\x74\x28\x31\x29",role: 3,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_36() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x64\x61\x74\x61\x3a\x74\x65\x78\x74\x2f\x70\x6c\x61\x69\x6e\x2c\x78",role: 3,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_37() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x66\x69\x6c\x65\x3a\x2f\x2f\x2f\x74\x6d\x70\x2f\x66\x69\x6c\x65",role: 3,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_38() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x6e\x6f\x74\x65\x73\x3a\x2f\x2f\x75\x73\x65\x72\x40\x68\x6f\x73\x74\x2f\x63\x62",role: 3,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_39() -> bool:
+  facets no_gc, fuel
+  return oa_field(s: b"\x41\x75\x74\x68\x2e\x54\x6f\x6b\x65\x6e",role: 7)==false
+pub fn test_oa_cfg_40() -> bool:
+  facets no_gc, fuel
+  return oa_field(s: b"\x2e\x6f\x61\x75\x74\x68",role: 7)==false
+pub fn test_oa_cfg_41() -> bool:
+  facets no_gc, fuel
+  return oa_field(s: b"\x2e\x68\x69\x64\x64\x65\x6e",role: 7)==false
+pub fn test_oa_cfg_42() -> bool:
+  facets no_gc, fuel
+  return oa_field(s: b"\x61\x75\x74\x68\x2f\x73\x65\x73\x73\x69\x6f\x6e",role: 7)==false
+pub fn test_oa_cfg_43() -> bool:
+  facets no_gc, fuel
+  return oa_field(s: b"\x61\x75\x74\x68\x5c\x5c\x73\x65\x73\x73\x69\x6f\x6e",role: 7)==false
+pub fn test_oa_cfg_44() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x6e\x6f\x74\x65\x73\x3a\x2f\x78",role: 3,edit tmp: buf.as_mut_slice())
+  return n==5 and buf.as_slice().eq_at(0,b"\x6e\x6f\x74\x65\x73")
+pub fn test_oa_cfg_45() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x58\x2d\x74\x65\x73\x74\x3a\x2f\x2f\x61\x2f\x62\x3f\x66\x72\x6f\x6d\x3d\x34\x32",role: 3,edit tmp: buf.as_mut_slice())
+  return n==6 and buf.as_slice().eq_at(0,b"\x78\x2d\x74\x65\x73\x74")
+pub fn test_oa_cfg_46() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x78\x3a\x2f\x66\x6f\x6f\x3f\x73\x74\x25\x36\x31\x74\x65\x3d\x31",role: 3,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_47() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x78\x3a\x2f\x3f\x61\x26\x61",role: 3,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_48() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x78\x3a\x2f\x3f\x62\x3d\x31\x26\x25\x36\x32\x3d\x32",role: 3,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_49() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x78\x3a\x2f\x2f\x2f",role: 3,edit tmp: buf.as_mut_slice())
+  return n==1 and buf.as_slice().eq_at(0,b"\x78")
+pub fn test_oa_cfg_50() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x61\x3a\x2f\x2f",role: 3,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_51() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x6e\x6f\x74\x65\x73\x3a",role: 3,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_52() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x78\x3a\x2f\x2f\x61\x3a\x36\x35\x35\x33\x36\x2f\x78",role: 3,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_53() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x6e\x6f\x74\x65\x73\x3a\x2f\x2f\x78\x3a\x30",role: 3,edit tmp: buf.as_mut_slice())
+  return n==5 and buf.as_slice().eq_at(0,b"\x6e\x6f\x74\x65\x73")
+pub fn test_oa_cfg_54() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x20\x78\x3a\x2f\x78",role: 3,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_55() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x78\x3a\x2f\x2f\x61\x40\x61",role: 3,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_56() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x78\x3a\x2f\x78\x23",role: 3,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_57() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x78\x3a\x2f\x78\x5c",role: 3,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_58() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x78\x3a\x2f\x78\x09",role: 3,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_59() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x78\x3a\x2f\x78\xc2\xa0",role: 3,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_60() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x78",role: 0,edit tmp: buf.as_mut_slice())
+  return (n!=0)==true
+pub fn test_oa_cfg_61() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x78",role: 1,edit tmp: buf.as_mut_slice())
+  return (n!=0)==true
+pub fn test_oa_cfg_62() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x78",role: 2,edit tmp: buf.as_mut_slice())
+  return (n!=0)==true
+pub fn test_oa_cfg_63() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x3a\x2f\x2f\x31\x32\x37\x2e\x30\x2e\x30\x2e\x31",role: 0,edit tmp: buf.as_mut_slice())
+  return (n!=0)==true
+pub fn test_oa_cfg_64() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x3a\x2f\x2f\x31\x32\x37\x2e\x30\x2e\x30\x2e\x31",role: 1,edit tmp: buf.as_mut_slice())
+  return (n!=0)==true
+pub fn test_oa_cfg_65() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x3a\x2f\x2f\x31\x32\x37\x2e\x30\x2e\x30\x2e\x31",role: 2,edit tmp: buf.as_mut_slice())
+  return (n!=0)==true
+pub fn test_oa_cfg_66() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x5b\x3a\x3a\x31\x5d\x3a\x34\x34\x33",role: 0,edit tmp: buf.as_mut_slice())
+  return (n!=0)==true
+pub fn test_oa_cfg_67() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x5b\x3a\x3a\x31\x5d\x3a\x34\x34\x33",role: 1,edit tmp: buf.as_mut_slice())
+  return (n!=0)==true
+pub fn test_oa_cfg_68() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x5b\x3a\x3a\x31\x5d\x3a\x34\x34\x33",role: 2,edit tmp: buf.as_mut_slice())
+  return (n!=0)==true
+pub fn test_oa_cfg_69() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x3a\x2f\x2f\x6c\x6f\x63\x61\x6c\x68\x6f\x73\x74\x3a\x30",role: 0,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_70() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x3a\x2f\x2f\x6c\x6f\x63\x61\x6c\x68\x6f\x73\x74\x3a\x30",role: 1,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_71() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x3a\x2f\x2f\x6c\x6f\x63\x61\x6c\x68\x6f\x73\x74\x3a\x30",role: 2,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_72() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x3a\x2f\x2f\x4c\x4f\x43\x41\x4c\x48\x4f\x53\x54\x3a\x36\x35\x35\x33\x35",role: 0,edit tmp: buf.as_mut_slice())
+  return (n!=0)==true
+pub fn test_oa_cfg_73() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x3a\x2f\x2f\x4c\x4f\x43\x41\x4c\x48\x4f\x53\x54\x3a\x36\x35\x35\x33\x35",role: 1,edit tmp: buf.as_mut_slice())
+  return (n!=0)==true
+pub fn test_oa_cfg_74() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x3a\x2f\x2f\x4c\x4f\x43\x41\x4c\x48\x4f\x53\x54\x3a\x36\x35\x35\x33\x35",role: 2,edit tmp: buf.as_mut_slice())
+  return (n!=0)==true
+pub fn test_oa_cfg_75() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x78\x3f\x63\x6f\x64\x65\x3d\x78",role: 0,edit tmp: buf.as_mut_slice())
+  return (n!=0)==true
+pub fn test_oa_cfg_76() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x78\x3f\x63\x6f\x64\x65\x3d\x78",role: 1,edit tmp: buf.as_mut_slice())
+  return (n!=0)==true
+pub fn test_oa_cfg_77() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x78\x3f\x63\x6f\x64\x65\x3d\x78",role: 2,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_78() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x78\x3f\x63\x6f\x64\x65\x5f\x63\x68\x61\x6c\x6c\x65\x6e\x67\x65\x5f\x6d\x65\x74\x68\x6f\x64\x3d\x70\x6c\x61\x69\x6e",role: 0,edit tmp: buf.as_mut_slice())
+  return (n!=0)==true
+pub fn test_oa_cfg_79() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x78\x3f\x63\x6f\x64\x65\x5f\x63\x68\x61\x6c\x6c\x65\x6e\x67\x65\x5f\x6d\x65\x74\x68\x6f\x64\x3d\x70\x6c\x61\x69\x6e",role: 1,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_80() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x78\x3f\x63\x6f\x64\x65\x5f\x63\x68\x61\x6c\x6c\x65\x6e\x67\x65\x5f\x6d\x65\x74\x68\x6f\x64\x3d\x70\x6c\x61\x69\x6e",role: 2,edit tmp: buf.as_mut_slice())
+  return (n!=0)==true
+pub fn test_oa_cfg_81() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x78\x3f\x61\x3d\x62\x26\x26\x61",role: 0,edit tmp: buf.as_mut_slice())
+  return (n!=0)==true
+pub fn test_oa_cfg_82() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x78\x3f\x61\x3d\x62\x26\x26\x61",role: 1,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_83() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x78\x3f\x61\x3d\x62\x26\x26\x61",role: 2,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_84() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x78\x3f\x72\x65\x73\x70\x6f\x6e\x73\x65\x5f\x74\x79\x70\x65\x3d\x31",role: 0,edit tmp: buf.as_mut_slice())
+  return (n!=0)==true
+pub fn test_oa_cfg_85() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x78\x3f\x72\x65\x73\x70\x6f\x6e\x73\x65\x5f\x74\x79\x70\x65\x3d\x31",role: 1,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_86() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x78\x3f\x72\x65\x73\x70\x6f\x6e\x73\x65\x5f\x74\x79\x70\x65\x3d\x31",role: 2,edit tmp: buf.as_mut_slice())
+  return (n!=0)==true
+pub fn test_oa_cfg_87() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x78\x3f\x63\x6c\x69\x65\x6e\x74\x5f\x69\x64\x3d",role: 0,edit tmp: buf.as_mut_slice())
+  return (n!=0)==true
+pub fn test_oa_cfg_88() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x78\x3f\x63\x6c\x69\x65\x6e\x74\x5f\x69\x64\x3d",role: 1,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_89() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x78\x3f\x63\x6c\x69\x65\x6e\x74\x5f\x69\x64\x3d",role: 2,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_90() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x78\x3f\x72\x65\x66\x72\x65\x73\x68\x5f\x74\x6f\x6b\x65\x6e\x3d\x31",role: 0,edit tmp: buf.as_mut_slice())
+  return (n!=0)==true
+pub fn test_oa_cfg_91() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x78\x3f\x72\x65\x66\x72\x65\x73\x68\x5f\x74\x6f\x6b\x65\x6e\x3d\x31",role: 1,edit tmp: buf.as_mut_slice())
+  return (n!=0)==true
+pub fn test_oa_cfg_92() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,512]=fixed_new()
+  let n=oa_url(s: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x78\x3f\x72\x65\x66\x72\x65\x73\x68\x5f\x74\x6f\x6b\x65\x6e\x3d\x31",role: 2,edit tmp: buf.as_mut_slice())
+  return (n!=0)==false
+pub fn test_oa_cfg_93() -> bool:
+  facets no_gc, fuel
+  return oa_field(s: b"",role: 5)==false
+pub fn test_oa_cfg_94() -> bool:
+  facets no_gc, fuel
+  return oa_field(s: b"",role: 6)==false
+pub fn test_oa_cfg_95() -> bool:
+  facets no_gc, fuel
+  return oa_field(s: b"",role: 7)==false
+pub fn test_oa_cfg_96() -> bool:
+  facets no_gc, fuel
+  return oa_field(s: b"\x61",role: 5)==true
+pub fn test_oa_cfg_97() -> bool:
+  facets no_gc, fuel
+  return oa_field(s: b"\x61",role: 6)==true
+pub fn test_oa_cfg_98() -> bool:
+  facets no_gc, fuel
+  return oa_field(s: b"\x61",role: 7)==true
+pub fn test_oa_cfg_99() -> bool:
+  facets no_gc, fuel
+  return oa_field(s: b"\x61\x20\x62",role: 5)==true
+pub fn test_oa_cfg_100() -> bool:
+  facets no_gc, fuel
+  return oa_field(s: b"\x61\x20\x62",role: 6)==false
+pub fn test_oa_cfg_101() -> bool:
+  facets no_gc, fuel
+  return oa_field(s: b"\x61\x20\x62",role: 7)==false
+pub fn test_oa_cfg_102() -> bool:
+  facets no_gc, fuel
+  return oa_field(s: b"\xc3\xa9",role: 5)==true
+pub fn test_oa_cfg_103() -> bool:
+  facets no_gc, fuel
+  return oa_field(s: b"\xc3\xa9",role: 6)==true
+pub fn test_oa_cfg_104() -> bool:
+  facets no_gc, fuel
+  return oa_field(s: b"\xc3\xa9",role: 7)==false
+pub fn test_oa_cfg_105() -> bool:
+  facets no_gc, fuel
+  return oa_field(s: b"\xc2\xa0",role: 5)==false
+pub fn test_oa_cfg_106() -> bool:
+  facets no_gc, fuel
+  return oa_field(s: b"\xc2\xa0",role: 6)==false
+pub fn test_oa_cfg_107() -> bool:
+  facets no_gc, fuel
+  return oa_field(s: b"\xc2\xa0",role: 7)==false
+pub fn test_oa_cfg_108() -> bool:
+  facets no_gc, fuel
+  return oa_field(s: b"\x61\x0a",role: 5)==false
+pub fn test_oa_cfg_109() -> bool:
+  facets no_gc, fuel
+  return oa_field(s: b"\x61\x0a",role: 6)==false
+pub fn test_oa_cfg_110() -> bool:
+  facets no_gc, fuel
+  return oa_field(s: b"\x61\x0a",role: 7)==false
+pub fn test_oa_cfg_111() -> bool:
+  facets no_gc, fuel
+  return oa_field(s: b"\x61\xc2\x85",role: 5)==false
+pub fn test_oa_cfg_112() -> bool:
+  facets no_gc, fuel
+  return oa_field(s: b"\x61\xc2\x85",role: 6)==false
+pub fn test_oa_cfg_113() -> bool:
+  facets no_gc, fuel
+  return oa_field(s: b"\x61\xc2\x85",role: 7)==false
+pub fn test_oa_cfg_114() -> bool:
+  facets no_gc, fuel
+  return oa_field(s: b"\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61",role: 5)==true
+pub fn test_oa_cfg_115() -> bool:
+  facets no_gc, fuel
+  return oa_field(s: b"\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61",role: 6)==true
+pub fn test_oa_cfg_116() -> bool:
+  facets no_gc, fuel
+  return oa_field(s: b"\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61",role: 7)==true
+pub fn test_oa_cfg_117() -> bool:
+  facets no_gc, fuel
+  return oa_field(s: b"\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61",role: 5)==true
+pub fn test_oa_cfg_118() -> bool:
+  facets no_gc, fuel
+  return oa_field(s: b"\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61",role: 6)==true
+pub fn test_oa_cfg_119() -> bool:
+  facets no_gc, fuel
+  return oa_field(s: b"\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61",role: 7)==false
+pub fn test_oa_cfg_120() -> bool:
+  facets no_gc, fuel
+  return oa_field(s: b"\x2e\x6e\x61\x6d\x65",role: 5)==true
+pub fn test_oa_cfg_121() -> bool:
+  facets no_gc, fuel
+  return oa_field(s: b"\x2e\x6e\x61\x6d\x65",role: 6)==true
+pub fn test_oa_cfg_122() -> bool:
+  facets no_gc, fuel
+  return oa_field(s: b"\x2e\x6e\x61\x6d\x65",role: 7)==false
+pub fn test_oa_cfg_123() -> bool:
+  facets no_gc, fuel
+  return oa_field(s: b"\x61\x75\x74\x68\x2e\x73\x65\x73\x73\x69\x6f\x6e",role: 5)==true
+pub fn test_oa_cfg_124() -> bool:
+  facets no_gc, fuel
+  return oa_field(s: b"\x61\x75\x74\x68\x2e\x73\x65\x73\x73\x69\x6f\x6e",role: 6)==true
+pub fn test_oa_cfg_125() -> bool:
+  facets no_gc, fuel
+  return oa_field(s: b"\x61\x75\x74\x68\x2e\x73\x65\x73\x73\x69\x6f\x6e",role: 7)==true
+pub fn test_oa_cfg_126() -> bool:
+  facets no_gc, fuel
+  return oa_field(s: b"\x61\x62\x2f\x61\x62\x63",role: 5)==true
+pub fn test_oa_cfg_127() -> bool:
+  facets no_gc, fuel
+  return oa_field(s: b"\x61\x62\x2f\x61\x62\x63",role: 6)==true
+pub fn test_oa_cfg_128() -> bool:
+  facets no_gc, fuel
+  return oa_field(s: b"\x61\x62\x2f\x61\x62\x63",role: 7)==false
 pub fn test_oa_error_0() -> bool:
   facets no_gc, fuel
   var dst: FixedArray[u8,320]=fixed_new()

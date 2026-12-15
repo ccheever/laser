@@ -1,0 +1,159 @@
+// URL roles: 0 issuer, 1 authorize, 2 token, 3 callback, 4 incoming
+// callback, 5 loopback transport, 6 HTTPS transport.
+fn oa_scheme_end(s: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if s.len==0 or not gr_alpha(s[0]): return 0
+  for i in 1..<s.len:
+    let c=s[i]
+    if c==58: return i
+    if not gr_alpha(c) and not gr_digit(c) and c!=43 and c!=45 and c!=46: return 0
+  return 0
+
+fn oa_banned(s: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return gr_ci(a: s,b: b"http") or gr_ci(a: s,b: b"https") or gr_ci(a: s,b: b"ws") or gr_ci(a: s,b: b"wss") or gr_ci(a: s,b: b"javascript") or gr_ci(a: s,b: b"data") or gr_ci(a: s,b: b"file") or gr_ci(a: s,b: b"ftp") or gr_ci(a: s,b: b"about") or gr_ci(a: s,b: b"blob") or gr_ci(a: s,b: b"mailto") or gr_ci(a: s,b: b"tel") or gr_ci(a: s,b: b"sms")
+
+fn oa_reserved(s: Slice[u8],role: u32) -> bool:
+  facets no_gc, fuel
+  if role==1:
+    return gr_eq(a: s,b: b"response_type") or gr_eq(a: s,b: b"client_id") or gr_eq(a: s,b: b"redirect_uri") or gr_eq(a: s,b: b"scope") or gr_eq(a: s,b: b"state") or gr_eq(a: s,b: b"code_challenge") or gr_eq(a: s,b: b"code_challenge_method")
+  if role==2:
+    return gr_eq(a: s,b: b"grant_type") or gr_eq(a: s,b: b"code") or gr_eq(a: s,b: b"client_id") or gr_eq(a: s,b: b"redirect_uri") or gr_eq(a: s,b: b"code_verifier") or gr_eq(a: s,b: b"refresh_token")
+  if role==3:
+    return gr_eq(a: s,b: b"code") or gr_eq(a: s,b: b"state") or gr_eq(a: s,b: b"iss") or gr_eq(a: s,b: b"error") or gr_eq(a: s,b: b"error_description") or gr_eq(a: s,b: b"error_uri")
+  return false
+
+fn oa_address(s: Slice[u8],custom,local: bool) -> bool:
+  facets no_gc, fuel
+  if s.len==0: return false
+  var colon=gr_find(s:,c: 58)
+  if s[0]==91:
+    let close=gr_find(s:,c: 93)
+    if close==s.len: return false
+    var words: FixedArray[u32,8]=fixed_new()
+    if not gr_v6(s: s.tail(1).take(close-1),edit words: words.as_mut_slice()): return false
+    colon=close+1
+    if colon<s.len and s[colon]!=58: return false
+  else:
+    if colon==0: return false
+    for i in 0..<colon:
+      let c=s[i]
+      if c<=32 or gr_find(s: b"@<>[]^|",c:)<7: return false
+      if not custom and c==37:
+        if colon-i<3 or gr_hex(s[i+1])>=16 or gr_hex(s[i+2])>=16: return false
+        let b=as_u8(gr_hex(s[i+1])*16+gr_hex(s[i+2]))
+        if b<=32 or b==127 or gr_find(s: b"@<>[]^|%/:?#\\",c: b)<13: return false
+  if local and not gr_ci(a: s.take(colon),b: b"localhost") and not gr_eq(a: s.take(colon),b: b"127.0.0.1"): return false
+  if colon==s.len or colon+1==s.len: return true
+  var port: u32=0
+  for i in colon+1..<s.len:
+    if not gr_digit(s[i]): return false
+    port=port*10+as_u32(s[i])-48
+    if port>65535: return false
+  return custom or port!=0
+
+fn oa_target(s: Slice[u8],role: u32) -> u32:
+  facets no_gc, fuel
+  let colon=oa_scheme_end(s)
+  if colon==0: return 0
+  var i: u32=0
+  while i<s.len:
+    let u=base_scalar(s:,at: i)
+    let c=as_u32(u)
+    if c==0xffffffff or c==35 or c==92 or c<32 or c==127: return 0
+    i=as_u32(u>>32)
+    if i==s.len and base_whitespace(c): return 0
+  let scheme=s.take(colon)
+  let custom=role==3 or role==4
+  let http=gr_ci(a: scheme,b: b"http")
+  if custom:
+    if oa_banned(scheme): return 0
+  else:
+    if not http and not gr_ci(a: scheme,b: b"https"): return 0
+    if (role==5 and not http) or (role==6 and http): return 0
+  let q=gr_find(s:,c: 63)
+  let path=s.tail(colon+1).take(q-colon-1)
+  if path.len==0 or path[0]!=47: return 0
+  if path.len<2 or path[1]!=47:
+    if custom: return colon
+    return 0
+  let n=gr_find(s: path.tail(2),c: 47)
+  if n==0 and custom and path.len>2: return colon
+  if not oa_address(s: path.tail(2).take(n),custom:,local: http): return 0
+  return colon
+
+fn oa_decode(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var i: u32=0
+  var n: u32=0
+  while i<s.len:
+    var b=s[i]
+    if b==43: b=32
+    if b==37 and s.len-i>=3:
+      let a=gr_hex(s[i+1])
+      let c=gr_hex(s[i+2])
+      if a<16 and c<16:
+        b=as_u8(a*16+c)
+        i+=2
+    dst[n]=b
+    n+=1
+    i+=1
+  return n
+
+// A row contains two little endian lengths and the decoded bytes.
+// Return 0 for malformed input, otherwise one plus the occupied size.
+fn oa_pairs(s: Slice[u8],role: u32,edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var i=gr_find(s:,c: 63)
+  var p: u32=0
+  while i<s.len:
+    i+=1
+    let size=gr_find(s: s.tail(i),c: 38)
+    if size==0: continue
+    let pair=s.tail(i).take(size)
+    i+=size
+    let eq=gr_find(s: pair,c: 61)
+    if dst.len-p<8 or dst.len-p-8<size: return 0
+    let a=oa_decode(s: pair.take(eq),edit dst: dst.tail_mut(p+8))
+    var b: u32=0
+    if eq<size: b=oa_decode(s: pair.tail(eq+1),edit dst: dst.tail_mut(p+8+a))
+    if oa_reserved(s: dst.tail(p+8).take(a),role:): return 0
+    var j: u32=0
+    while j<p:
+      let k=dst.read_u32_le(j)
+      if k==a and dst.eq_at(j+8,dst.tail(p+8).take(a)): return 0
+      j+=8+k+dst.read_u32_le(j+4)
+    for z in 0..<4:
+      dst[p+z]=as_u8(a>>(z*8))
+      dst[p+4+z]=as_u8(b>>(z*8))
+    p+=8+a+b
+  return p+1
+
+@export_abi
+pub fn oa_url(s: Slice[u8],role: u32,edit tmp: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let n=oa_target(s:,role:)
+  if n==0: return 0
+  if role>=1 and role<=3:
+    if oa_pairs(s:,role:,edit dst: tmp)==0: return 0
+  for i in 0..<n:
+    if i>=tmp.len: return 0
+    tmp[i]=gr_lower(s[i])
+  return n
+
+@export_abi
+pub fn oa_field(s: Slice[u8],role: u32) -> bool:
+  facets no_gc, fuel
+  if role==7: return sec_name(name: s,app: true)==0
+  var i: u32=0
+  var any=false
+  while i<s.len:
+    let v=base_scalar(s:,at: i)
+    let x=as_u32(v)
+    if x==0xffffffff or base_control(x): return false
+    if base_whitespace(x):
+      if role==6: return false
+    else:
+      any=true
+    i=as_u32(v>>32)
+  return any

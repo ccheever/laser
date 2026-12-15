@@ -1,14 +1,14 @@
 {
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
-  "source_sha256": "30a9e283e6f8c4a8c0097edced4912baa2a243f3f2a98ae4928e0a29ae14832c",
+  "source_sha256": "c5f76cb2af92eb0241a78b5b113875f814336fb0899861501c8fa9de6d6ebed9",
   "rung1": {
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/oauth-check/oauth.lsrk --lean --json",
       "$LASER build $CARGO_TARGET_DIR/oauth-check/oauth.lsrk --lean --release --emit-abi $CARGO_TARGET_DIR/oauth-check/abi --static-lib $CARGO_TARGET_DIR/oauth-check/abi/libport.a"
     ],
-    "approved": 917,
-    "residual": 501
+    "approved": 1123,
+    "residual": 574
   },
   "tools": {
     "commands": [
@@ -24,11 +24,13 @@
       "$LASER test $CARGO_TARGET_DIR/oauth-check/seed0.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/oauth-check/seed1.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/oauth-check/seed2.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/oauth-check/seed3.lsrk --json"
+      "$LASER test $CARGO_TARGET_DIR/oauth-check/seed3.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/oauth-check/seed4.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/oauth-check/seed5.lsrk --json"
     ],
-    "oracle": 112,
-    "sha256": "af28f3b394e87f97aa657bc949015746266a3be5733b1c822f1e3ace2b0453a8",
-    "tests": 114,
+    "oracle": 241,
+    "sha256": "5a5ea7840acdf91652f83dcacc79d4a4a04d4d685a48b879de64488e29dec93c",
+    "tests": 243,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -54,6 +56,16 @@
         "if not oa_bearer(a)",
         "if oa_bearer(a)",
         12
+      ],
+      [
+        "port>65535",
+        "port>=65535",
+        3
+      ],
+      [
+        "if role==7: return sec_name",
+        "if role==6: return sec_name",
+        14
       ]
     ]
   },
@@ -64,6 +76,6 @@
       "$LASER build $CARGO_TARGET_DIR/oauth-check/cases.lsrk --target=wasm32 --lean --release --wasm-ld-arg -zstack-size=2097152 -o $CARGO_TARGET_DIR/oauth-check/oauth.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/oauth-check/oauth.wasm"
     ],
-    "passed": 114
+    "passed": 243
   }
 }

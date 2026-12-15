@@ -28,3 +28,11 @@ The first account_key benchmark in oracle/baseline.csv includes both
 implementations in the same optimized process. K was slower on all
 eight pairs. Peak RSS covers both, without a separate heap comparison.
 There is no independent noise control or adoption claim.
+
+## Endpoints and field checks
+
+129 additional comparisons cover the URL lists in tests/session.rs, name
+boundaries, controls, encoded duplicate and reserved query fields, port
+ranges and callback schemes. The IPv6 reader comes from grants/local.
+The local URL subset has no complete IDNA or WHATWG host normalization.
+Acceptance outside these cases remains a risk, especially malformed domains.
