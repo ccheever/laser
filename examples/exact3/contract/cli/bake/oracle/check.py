@@ -83,6 +83,8 @@ def harness(bench=False):
     with (staging/'layout.rs').open('a') as f: f.write((oracle/'probe_measure.rs').read_text())
     pre+=f'#[path="{oracle}/adapter/fragment_loan.rs"] mod fragment_loan;\n'
     with (staging/'layout.rs').open('a') as f: f.write((oracle/'probe_fragments.rs').read_text())
+    pre+=f'#[path="{oracle}/adapter/text_loan.rs"] mod text_loan;\n'
+    with (staging/'layout.rs').open('a') as f: f.write((oracle/'probe_text.rs').read_text())
     layout=(src/'bake/layout.rs').read_text()
     i=layout.index('    let leaf_sizing = match node.node_type')
     kind=layout[i:layout.index('    let mut size = [',i)]
@@ -174,16 +176,21 @@ def replay(vectors):
         kind,s,ans=line.split('\t')
         name=WRITERS[kind]
         n=len(ans)//2
+        scratch=args=''
+        if kind=="text_leaf":
+            cap=max(len(s)//2-48,1)
+            scratch=f'\tvar marks: FixedArray[u8,{cap}]=fixed_new()\n\tvar glyphs: FixedArray[f32,{cap}]=fixed_new()\n'
+            args=', edit marks: marks.as_mut_slice(), edit glyphs: glyphs.as_mut_slice()'
         tests.append(f'''pub fn test_cli_bake_{kind}_{i}() -> bool:
 	facets fuel
 	let s={lit(s)}
 	var d: FixedArray[u8,{n+1}]=fixed_new()
 	d[{n}]=99
-	let got=cli_{name}(s:, edit d: d.as_mut_slice().take_mut({n}))
+{scratch}	let got=cli_{name}(s:, edit d: d.as_mut_slice().take_mut({n}){args})
 	if got!={n} or d[{n}]!=99: return false
 	if not d.as_slice().eq_at(0,{lit(ans)}): return false
 ''')
-        if n: tests.append(f'\tif cli_{name}(s:, edit d: d.as_mut_slice().take_mut({n-1}))!=-1: return false\n')
+        if n: tests.append(f'\tif cli_{name}(s:, edit d: d.as_mut_slice().take_mut({n-1}){args})!=-1: return false\n')
         tests.append('\treturn true\n\n')
     return ''.join(tests)
 def main():
@@ -219,7 +226,7 @@ def main():
     def fault(line):
         name,before,after=line.split('\t')
         assert source.count(before)==1,before
-        groups={"catalog":["catalog"],"fragments":["fragments"],"members":["members"],"memo":["memo"],"leaf":["leaf"],"slot":["slot"],"clock_back":["clock"],"clock_local":["clock"],"half_point":["lint"],"fraction":["lint"],
+        groups={"catalog":["catalog"],"fragments":["fragments"],"members":["members"],"memo":["memo"],"text_leaf":["text_leaf"],"leaf":["leaf"],"slot":["slot"],"clock_back":["clock"],"clock_local":["clock"],"half_point":["lint"],"fraction":["lint"],
                 "list_lint":["lint"],"field_wrap":[],"font_scale":["facts"],"resource":["resource"],"scope":["scope"],"calc_infinite":["dimension"],"dimension":["dimension"],"frames":["frames"],"preorder":["preorder"],"request":["request"],"finite":["finite"],"schedule":["schedule"],"closure":["closure"],"ratio":["measure"],"order_tie":["tree"],"scroll":["lint"],"zero":["lint"],"midi_grant":["facts"],"viewport":["facts"],"page":["page"],"surface":["facts"],"activity_token":["activities"],"sent":["midi"],"page_key":["clock","store","ready"],"clock_seed":["clock"],"readiness":["ready"]}[name]
         path='fault_'+name+'.lsrk'
         (work/path).write_text(source.replace(before,after)+replay('\n'.join(x for x in vectors.splitlines() if x.split('\t')[0] in groups)))

@@ -453,11 +453,11 @@ their pixel bits. The calc_infinite mutation removes that rule.
 
 ### Mutation runs by compiler
 
-* On 335a4d45 the seven new or edited files were walk, view_index,
-  catalog, fragments, dimension, members and memo. I used kmutate
+* On 335a4d45 the eight new or edited files were walk, view_index,
+  catalog, fragments, dimension, members, memo and text_leaf. I used kmutate
   with seed 2 and 40 changes per file. The command in each private
-  copy was `./oracle/audit.sh`. Of [280 trials](oracle/update6-seeds.tsv),
-  269 failed immediately. [Rechecking all 11 survivors](oracle/update6-recheck.tsv)
+  copy was `./oracle/audit.sh`. Of [320 trials](oracle/update6-seeds.tsv),
+  309 failed immediately. [Rechecking all 11 survivors](oracle/update6-recheck.tsv)
   refused nine more. A bounded arena test checks the first insertion,
   a full index, lookup in an empty index and the exact largest count
   before multiplication. An empty resource name at the end of the
@@ -469,3 +469,37 @@ their pixel bits. The calc_infinite mutation removes that rule.
   first run, 22 on Wasm recheck, one on the native size test and eight
   equivalent. These historical figures have their original compiler
   pin. The native size test also runs on every new whole check.
+
+### Measuring text leaves
+
+The kernel interface names ks_monospace_measure. Searching the actual
+implementation found the usable ks_pt_measure under properties_text.
+I replaced all three Monospace calls and both Paragraph constructors
+in the adapted layout file. The [six vendored files](vendor/mono) match
+kernel/style/properties_text/mono.lsrk, its vendor/kernel/schema files
+common, enums, text and types, and vendor/num/utf8.lsrk under kernel/style.
+The join drops the export marker for the internal measure helper and
+selects the schema and validation declarations it uses. The same
+base/text copy matches snapshots 006 and 007 byte for byte.
+
+The solver lends known dimensions. The K function uses the resolved
+font size, raw line-height tag and payload, letter spacing, clamp, trim
+and edge, whitespace and wrapping fields. It supplies the three default
+monospace factors, applies the textarea default, computes the effective
+line height and builds a single run. Min-content, max-content and offered
+width share scratch. The final leaf metric conversion stays in K. The
+caller gives one mark and one advance per UTF-8 byte. A small fixed
+array would put a new length limit on a Rust string.
+
+The 96 added fixed cases and seeded native generator compare the entire
+44-byte leaf record against the pinned TextLeaf implementation. The
+float grid sends each size, spacing and height extreme through both
+authored height tags. Tests include all five whitespace policies,
+forced breaks, a zero-width space, empty runs and multibyte scalars.
+The named text_leaf mutation reverses the order of offers. The Wasm
+check also supplies invalid tags, invalid UTF-8 and short scratch.
+All 40 text_leaf mutations were refused on the first run.
+
+The remaining dependency for leaf creation is the inherited font size.
+The same computed-row provider resolves direction for box lowering.
+The minimal layout caller now asks for that provider.

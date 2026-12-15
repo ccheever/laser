@@ -3,7 +3,7 @@
 The ten files contain 3,916 physical lines at fa6a2bcc. The original
 group estimate included one extra empty line per final newline.
 
-To build the 25 entry points, stage `view_index.lsrk` unchanged beside
+To build the 26 entry points, stage `view_index.lsrk` unchanged beside
 `vendor/base/text.lsrk` and the output of `python3 join.py`. Both imports
 use sibling paths. The view and fragment walks share the bake-local
 CliBakeEntry record. Keep just one copy of the selected plan-analysis,
@@ -27,6 +27,6 @@ The group check uses the lead's stock scratch-copy helper and compiler.py.
   and fragment storage when their producers are ready. The current
   adapter borrows the producer objects. The frozen v1 schema is unchanged.
 
-[Six minimal callers](repro/check.py) track the missing style, text and
+[Six minimal callers](repro/check.py) track the missing style and
 driver operations. Full session boot, layout and driver replay remain
 open. See [the report](REPORT.md) for the stock and adapted failures.

@@ -19,6 +19,7 @@ scope.lsrk	51a1b1f850adc3a682c08500fc1fc334238dc5bc20c7d9c8e797fc08cb8496c3	91ed
 settle.lsrk	24756f0de2519b437e8dd205f41a7c1d65e511afa57323b5f3e24c6b4591f33f	91ed8193ec878057442a32463ff2c33e4a7b57be	oracle/response-seeds.tsv	oracle/response-recheck.tsv	40	36	3	0	1
 slot.lsrk	4f9862eaa7aa10eb8fca85f4b9e46dcc3b0cbc21634a8f804793bec9a499bcb1	91ed8193ec878057442a32463ff2c33e4a7b57be	oracle/response-seeds.tsv	oracle/response-recheck.tsv	40	39	0	0	1
 surface.lsrk	c07244acce4f885de7bf1ff13b861903d95d13c17866d97e96125f3dabb96909	91ed8193ec878057442a32463ff2c33e4a7b57be	oracle/response-seeds.tsv	oracle/response-recheck.tsv	40	38	2	0	0
+text_leaf.lsrk	6b3a8633bcf2b475a8be5fe5bb045a85743d8f9bbc5c3b6ed33904d48abc0866	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	oracle/update6-seeds.tsv	oracle/update6-recheck.tsv	40	40	0	0	0
 tree.lsrk	66412ce2bd2df0fb5efbf54ae14e1b495ba0fb40b8f7d69f8cbcd456f96587c2	91ed8193ec878057442a32463ff2c33e4a7b57be	oracle/response-seeds.tsv	oracle/response-recheck.tsv	40	37	0	0	3
 view_index.lsrk	6f5e91d698ddd540c130ad589b6548bbd5e5220c9bd3bbde9c8a3293dda1f428	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	oracle/update6-seeds.tsv	oracle/update6-recheck.tsv	40	32	8	0	0
 walk.lsrk	72941fa6fd88cd35599dc85fde281d38f54f2a18bf4f1fd0f4429a73edf4523d	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	oracle/update6-seeds.tsv	oracle/update6-recheck.tsv	40	40	0	0	0

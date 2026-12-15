@@ -40,9 +40,11 @@ allocation counts. Keep individual samples. No production parity claim.
 
 The shared store and the two public session entry points remain targets.
 There is no callable K `cli_boot` or `cli_compute_layout` yet. The shipped
-library exports 25 synchronous writers. Each signature uses
-`(s: Slice[u8], edit d: Slice[u8]) -> i64`. Both loans cover
-one call. The derive cache keeps the destination contents between calls. Operation 0 initializes or clears
+library exports 26 synchronous writers. Each takes input and output byte
+slices and returns i64. The text writer additionally borrows editable
+u8 marks and f32 advances, one of each per text byte. All loans cover
+one call. The derive cache keeps the destination contents between
+calls. Operation 0 initializes or clears
 the entire table. Operations 1 and 2 read or assign a handle, while 3
 bypasses memoization for an owned derive. On an error, discard that
 table and start with operation 0.
@@ -65,6 +67,7 @@ style tree, resource values, layout jobs and host callback lifetimes.
 | cli_bake_preorder_ids, cli_lint_request | [Indexed views or completed root count](oracle/adapter/walk_loan.rs) to ordered view IDs or one layout request, refusal site or end |
 | cli_lint_at | [Frame, style and property rows](oracle/adapter/lint_loan.rs) or a layout error to empty success or site, diagnostic ID, NUL and message |
 | cli_layout_measure | [Known sizes and measurements](oracle/adapter/measure_loan.rs) to raw size, min/max contributions, baseline and optional ratio |
+| cli_layout_text | [Own style, inherited font size, offer and UTF-8 bytes](oracle/adapter/text_loan.rs) to leaf metrics. K resolves the line height, handles textarea whitespace, measures three offers and combines the results. |
 | cli_layout_fragments | Raw offsets, sizes, child counts and node generations to absolute frames in binding order. K selects the last depth-first visit for repeated nodes. |
 | cli_tree_slot | [Outer-to-inner frames](oracle/adapter/slot_loan.rs) to the matching component use and its optional fill arm. A nearer unfilled use shadows older uses. |
 | cli_layout_leaf | Node and field sizing tags, empty-child flag and two auto flags to leaf sizing and optional canvas dimensions |
@@ -96,8 +99,8 @@ the preorder including original IDs.
 The lead can stage `python3 join.py` and copy `vendor/base/text.lsrk`
 and `view_index.lsrk` beside the result. The join emits only selected
 declarations from the vendored modules and the files in [order](order). Deduplicate those
-declarations when assembling other groups that also use plan analysis
-or layout units and numeric conversions. No shared record is redefined.
+declarations when assembling other groups that also use plan analysis,
+layout units, numeric conversions or the kernel style text helpers. No shared record is redefined.
 
 ## Checks
 
@@ -145,7 +148,7 @@ file contributes its full size to its evidence rung, even if only
 some operations have moved.
 
 Scaffolding counts exclude vectors and logs. The harness and audits
-under oracle/ have 3,414 lines including the K guard tests,
-with another 1,324 lines under oracle/adapter/ for marshalling and
-installation. check.sh and join.py add 48 lines of build glue.
+under oracle/ have 3,517 lines including the K guard tests,
+with another 1,380 lines under oracle/adapter/ for marshalling and
+installation. check.sh and join.py add 54 lines of build glue.
 None of these lines counts as K implementation.

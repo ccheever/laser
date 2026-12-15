@@ -130,6 +130,7 @@ fn main() {
     lint_cases();
     tree_cases();
     bake::probe_measure();
+    bake::layout::probe_text();
     settle_cases();
     let mut memo=memo_session();
     for x in [0,1,2,6,7,0xdeadbeef,0x2468ace,0x77777777] {

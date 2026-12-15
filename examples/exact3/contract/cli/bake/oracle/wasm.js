@@ -21,7 +21,11 @@ for (const line of vectors) {
     pos = start+8
     const a = slice(input), d = slice(Buffer.alloc(n,0xaa))
     data.setBigInt64(start,-999n,true)
-    assert.equal(w["laser_cli_"+({catalog:"bake_catalog",fragments:"layout_fragments",members:"tree_members",memo:"bake_memo",leaf:"layout_leaf",slot:"tree_slot",resource:"bake_read",scope:"bake_scope",dimension:"layout_dimension",frames:"tree_frames",preorder:"bake_preorder_ids",request:"lint_request",finite:"bake_check_finite_args",schedule:"bake_schedule",closure:"bake_store_closure",measure:"layout_measure",tree:"tree_builder_new",lint:"lint_at",facts:"host_fact_answer",page:"page_answer",clock:"resources_reading_clock",store:"bake_reads_store",ready:"bake_deps_ready"}[kind]||kind+"_shape")](a,d,start),0)
+    if(kind==="text_leaf"){
+      assert.equal(textStatus(a,d,input.length-48,input.length-48),0)
+    }else{
+      assert.equal(w["laser_cli_"+({catalog:"bake_catalog",fragments:"layout_fragments",members:"tree_members",memo:"bake_memo",leaf:"layout_leaf",slot:"tree_slot",resource:"bake_read",scope:"bake_scope",dimension:"layout_dimension",frames:"tree_frames",preorder:"bake_preorder_ids",request:"lint_request",finite:"bake_check_finite_args",schedule:"bake_schedule",closure:"bake_store_closure",measure:"layout_measure",tree:"tree_builder_new",lint:"lint_at",facts:"host_fact_answer",page:"page_answer",clock:"resources_reading_clock",store:"bake_reads_store",ready:"bake_deps_ready"}[kind]||kind+"_shape")](a,d,start),0)
+    }
     assert.equal(Number(data.getBigInt64(start,true)),n===expected.length?n:-1)
     if (n===expected.length) assert.deepEqual(Buffer.from(w.memory.buffer,d+8,n),expected)
   }
@@ -560,4 +564,33 @@ malformed("bake_memo",Buffer.concat([reset,Buffer.of(1)]))
 answer("bake_memo",reset,words(none,0))
 resultCode("bake_memo",memoRequest(1073741821,0,0),-1)
 resultCode("bake_memo",memoRequest(1073741822,0,0),-3)
+
+function textStatus(a,d,bytes,count) {
+  const marks=slice(Buffer.alloc(bytes,0xab))
+  const glyphs=slice(Buffer.alloc(4*count,0xab))
+  data.setUint32(glyphs+4,count,true)
+  return w.laser_cli_layout_text(a,d,marks,glyphs,start)
+}
+function checkText(input,bytes,count,want) {
+  pos=start+8
+  const a=slice(input),d=slice(Buffer.alloc(44))
+  assert.equal(textStatus(a,d,bytes,count),0)
+  assert.equal(Number(data.getBigInt64(start,true)),want)
+}
+const textHeader=Buffer.alloc(48)
+for(let i=0;i<48;i++) checkText(textHeader.subarray(0,i),0,0,-2)
+for (const [at,value] of [[0,16],[16,3]]){
+  const b=Buffer.from(textHeader)
+  b.writeUInt32LE(value,at)
+  checkText(b,0,0,-2)
+}
+const lastText=Buffer.from(textHeader)
+lastText.writeUInt32LE(15,0)
+lastText.writeUInt32LE(2,16)
+checkText(lastText,0,0,44)
+checkText(Buffer.concat([lastText,Buffer.of(255)]),1,1,-2)
+const oneText=Buffer.concat([textHeader,Buffer.of(65)])
+checkText(oneText,0,1,-1)
+checkText(oneText,1,0,-1)
+checkText(oneText,1,1,44)
 treeOverflow()

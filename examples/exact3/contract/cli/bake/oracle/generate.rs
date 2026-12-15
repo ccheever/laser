@@ -378,6 +378,10 @@ pub fn run(count: usize) {
                 vector("dimension",&s,&d);
             }
             bake::layout::generated_measure(z,w,i as u32);
+            // One nonempty plain run at each of the two authored height tags.
+            for height_tag in 1..=2 {
+                bake::layout::text_case(z, w, edge32[(i+i/8)%8], 2 + 9*16*15*height_tag);
+            }
             bake::generated_walk(&mut session,z.to_bits(),w.to_bits(),true);
             let a=edge64[i%8];
             let b=edge64[i/8];
@@ -502,6 +506,7 @@ pub fn run(count: usize) {
         let (s, d) = bake::layout::dimension_case(&dim, &env);
         vector("dimension", &s, &d);
         bake::layout::generated_measure(z, w, i as u32);
+        bake::layout::text_case(z, w, f32::from_bits(x.rotate_left(9)), y);
         bake::layout::fragment_case(x,y,i as u32);
         bake::resource_case(
             &mut session,

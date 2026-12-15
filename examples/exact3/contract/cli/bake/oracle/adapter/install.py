@@ -62,7 +62,7 @@ replace('bake/tree.rs','    pub(super) fn new(', '    fn alloc(', (here/'tree.rs
 shutil.copyfile(here/'measure_loan.rs',src/'measure_loan.rs')
 with (src/'lib.rs').open('a') as f:
     f.write('mod measure_loan;\n')
-replace('bake/layout.rs','        let size = [', 'fn lower_dim(', (here/'measure.rs').read_text())
+replace('bake/layout.rs','struct TextLeaf {', 'fn lower_dim(', (here/'measure.rs').read_text())
 
 # Keep the original value evaluation, query and projection code in place.
 # K supplies the order of effects including empty lists and cache barriers.
@@ -289,3 +289,16 @@ b=s.index('        Ok(val)',a)
 s=s[:a]+'''        self.state.cached_derives.borrow_mut().publish(i,row.owner.is_some(),&val);
 '''+s[b:]
 session.write_text(s+'\n'+(here/'memo.rs').read_text())
+
+loan('text_loan')
+s=layout_rs.read_text()
+s=s.replace('use exact_kernel_style::mono_text::{AxisOffer, FromStyleRows as _, Monospace, Paragraph, TextRun};','')
+a=s.index('            let mut resolved = node.style.clone();',s.index('fn make_leaf('))
+b=s.index('        }',s.index('Rc::new(TextLeaf',a))
+s=s[:a]+'''            Rc::new(TextLeaf { input: crate::text_loan::pack(&text,node.style,em,false) })
+'''+s[b:]
+a=s.index('                let mut resolved = node.style.clone();',s.index('fn make_leaf('))
+b=s.index('            } else {',s.index('Rc::new(TextLeaf',a))
+layout_rs.write_text(s[:a]+'''                let textarea=node.props.str(PropId::SemanticTag)==Some("textarea");
+                Rc::new(TextLeaf { input: crate::text_loan::pack(&text,node.style,em,textarea) })
+'''+s[b:])
