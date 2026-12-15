@@ -60,7 +60,7 @@ impl FsRoots {
         dest.truncate(span as u32 as usize);
         Ok((root, String::from_utf8(dest).unwrap()))
     }
-    pub(crate) fn create_known(
+    pub fn create_known(
         &self,
         ctx: &FsContext,
         op: FsOp,
@@ -130,7 +130,10 @@ impl FsRoots {
                 return Ok(folder);
             }
             if efs_resolver_status(true, folder.path.is_absolute(), false).unwrap() == 8 {
-                return Err(io::ErrorKind::InvalidInput.into());
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "folder path is relative",
+                ));
             }
             let mut ids = Vec::new();
             let entries: Vec<_> = state
@@ -149,8 +152,7 @@ impl FsRoots {
                 Some(&entries),
                 &folder.path.to_string_lossy(),
                 1,
-            )
-            .map_err(|e| io::Error::other(e.to_string()))?;
+            )?;
             for component in tail.split('/').filter(|part| !part.is_empty()) {
                 file = host::at(&file, component, libc::O_DIRECTORY, 0)?;
                 at.push(component);

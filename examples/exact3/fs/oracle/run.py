@@ -128,6 +128,74 @@ def bypass():
     print("Bypass rejected",count,case,flush=True)
 
 
+def individual(real):
+    # Replay only the first call of one chosen binding as a failed FFI
+    # completion. Later calls, including cleanup in Drop, run normally.
+    # No test-only branches in the adapter itself.
+    pattern = r"(?m)^pub fn (efs_\w+)\(.*\) -> Result<.*> \{"
+    def fault(match):
+        return match[0] + """
+    static SEEN: std::sync::Once = std::sync::Once::new();
+    let mut skip = false;
+    SEEN.call_once(|| {
+        eprintln!("CALL %s");
+        skip = std::env::var("EFS_SKIP").as_deref() == Ok("%s");
+    });
+    if skip { return Err(LaserError::Fail(58193)); }
+""" % (match[1], match[1])
+
+    src = real.read_text()
+    instrumented = s/"instrumented.rs"
+    instrumented.write_text(re.sub(pattern, fault, src))
+    os.environ["K_BINDINGS"] = str(instrumented)
+    bridge = s/"libfault.rlib"
+    link = ("-Lnative="+str(s), "-lstatic=efs")
+    suites = {}
+    try:
+        compile_rs("oracle/adapter/lib.rs", bridge, "--crate-type=rlib", "--crate-name", "fault",
+                   deps=("exact_grants","libc","getrandom"))
+        compile_rs("oracle/adapter/windows.rs", "fault_win", "--test", *link, deps=())
+        suites["win"] = (["--nocapture"], None)
+        for tag, path, args, expected in [
+            ("seeded", rust/"fs/tests/seeded.rs", ["--test"], None),
+            ("vectors", "oracle/vectors.rs", ["--cfg", "adapter"], (s/"adapter.txt").read_text()),
+            ("extra", "oracle/extra.rs", [], (s/"extra.rust").read_text()),
+            ("private", "oracle/private.rs", ["--cfg", "adapter"],
+             Path("oracle/private.txt").read_text().split("pub fn test_efs_create_0",1)[1])]:
+            deps = ("exact_grants","tempfile") + (("serde_json",) if tag=="vectors" else ())
+            compile_rs(path,"fault_"+tag,*args,"--extern","exact_fs="+str(bridge),*link,deps=deps)
+            if tag=="private":
+                expected = "pub fn test_efs_create_0"+expected
+            suites[tag] = (["--nocapture"] if expected is None else [], expected)
+    finally:
+        os.environ["K_BINDINGS"] = str(real)
+    refused = {}
+    for tag, (args, expected) in suites.items():
+        cmd = [s/("fault_"+tag), *args]
+        def replay(skip):
+            phase["commands"].append("EFS_SKIP="+skip+" "+shlex.join(["$TMPDIR/"+cmd[0].name,*args]))
+            with tempfile.TemporaryDirectory(dir=s) as folder:
+                (Path(folder)/"src").mkdir()
+                return sp.run(cmd, text=True, capture_output=True, timeout=60,
+                              env=dict(os.environ, EFS_SKIP=skip, FIXTURE_ROOT=folder))
+        baseline = replay("")
+        assert baseline.returncode==0, baseline.stderr
+        if expected is not None:
+            assert baseline.stdout==expected, tag
+        reached = set(re.findall(r"^CALL (efs_\w+)$", baseline.stderr, re.M))
+        assert reached, tag
+        for name in sorted(reached - refused.keys()):
+            result = replay(name)
+            assert result.returncode and "Fail(58193)" in result.stderr, (name,tag,result.stderr[-700:])
+            refused[name] = tag
+    calls = {name for path in Path("oracle/adapter").glob("*.rs")
+             for name in re.findall(r"\b(efs_\w+)\(",path.read_text())}
+    assert refused.keys() == calls, (calls-refused.keys(), refused.keys()-calls)
+    phase["native_entry_bypass"] = refused
+    phase["bypass"]["no_direct_adapter_call"] = sorted(set(re.findall(pattern,src))-refused.keys())
+    print("Individually refused native binding errors",len(refused),flush=True)
+
+
 def generated():
     # Keep the private Unix path parser and argument conversion verbatim.
     src=(rust/"fs/src/app_fs_unix.rs").read_text()
@@ -226,6 +294,7 @@ def integrate():
     assert creates==Path("oracle/private.txt").read_text()[Path("oracle/private.txt").read_text().index("pub fn test_efs_create_0"):]
     phase["private_creates"]=creates.count("pub fn test_efs_")
     bypass()
+    individual(Path(os.environ["K_BINDINGS"]))
 
 
 def focused(program, roots):
@@ -250,6 +319,14 @@ def focused(program, roots):
 
 def check():
     global phase, libs
+    snapshots = sorted(Path("../base/snapshot").glob("[0-9][0-9][0-9]"))
+    report["base"] = {}
+    for path in sorted(Path("vendor/base").rglob("*.lsrk")):
+        matches = [d.name for d in snapshots if (d/path.name).is_file()
+                   and (d/path.name).read_bytes() == path.read_bytes()]
+        assert matches, f"{path} differs from every published base snapshot"
+        print(path, "matches base", matches[-1], flush=True)
+        report["base"][str(path)] = matches[-1]
     body = joined()
     (s/"efs.lsrk").write_text(body)
     report["source_sha256"] = hashlib.sha256(body.encode()).hexdigest()
@@ -332,7 +409,7 @@ def check():
         if label=="publish before sync":
             selected+=re.search(r"(?m)^pub fn test_efs_private_cleanup.*\n(?:  .*\n)+",helpers)[0]
         # Pin the function when several declarations contain a snippet.
-        scope = {"unknown app":"efs_app_error","publish before sync":"efs_atomic","atomic rollback":"efs_atomic",
+        scope = {"doc pair":"efs_dispatch_error","unknown app":"efs_app_error","publish before sync":"efs_atomic","atomic rollback":"efs_atomic",
                  "regular source":"efs_create_step","guest redaction":"efs_guest",
                  "IO context":"efs_from_io","extension":"efs_extend","grant diagnostic":"efs_line_error","document atomic":"efs_doc_atomic"}
         if label in scope:

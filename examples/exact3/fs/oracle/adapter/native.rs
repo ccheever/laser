@@ -31,7 +31,7 @@ fn stops(ctx: &FsContext) -> Vec<u64> {
     }
     ids
 }
-fn owned(dir: &File, entry: &Path) -> Answer<bool> {
+fn owned(dir: &File, entry: &Path) -> io::Result<bool> {
     let user = unsafe { libc::geteuid() } as u64;
     let mut action = efs_link_owner(1, dir.metadata()?.uid() as u64, user, false).unwrap();
     if action == 2 {
@@ -70,7 +70,7 @@ pub(crate) fn reach(
     protected: Option<&[PathBuf]>,
     request: &str,
     family: u32,
-) -> Answer<(File, PathBuf, String)> {
+) -> io::Result<(File, PathBuf, String)> {
     let mut dir = File::open("/")?;
     let mut at = PathBuf::from("/");
     let mut todo = line.as_os_str().as_bytes().to_vec();
@@ -85,7 +85,7 @@ pub(crate) fn reach(
             let mut out = vec![0; todo.len()];
             let n = efs_protected_tail(&todo, &mut out).unwrap();
             if n == u32::MAX {
-                return Err(io::Error::from_raw_os_error(libc::ELOOP).into());
+                return Err(io::Error::from_raw_os_error(libc::ELOOP));
             }
             out.truncate(n as usize);
             return Ok((dir, at, String::from_utf8(out).unwrap()));
@@ -143,7 +143,7 @@ pub(crate) fn reach(
                 .unwrap();
                 match step {
                     1 | 2 => {}
-                    3 => return Err(FsError::from_io(request, e)),
+                    3 => return Err(e),
                     4..=6 => {
                         let file = at.join(part);
                         let file = file.to_string_lossy();
@@ -162,25 +162,19 @@ pub(crate) fn reach(
                         .unwrap();
                         dst.truncate(n as usize);
                         let message = String::from_utf8(dst).unwrap();
-                        if step == 6 {
-                            return Err(FsError::from_io(
-                                request,
-                                io::Error::new(io::ErrorKind::PermissionDenied, message),
-                            ));
-                        }
-                        return Err(error(4, message));
+                        let kind = if step == 6 {
+                            io::ErrorKind::PermissionDenied
+                        } else {
+                            io::ErrorKind::NotADirectory
+                        };
+                        return Err(io::Error::new(kind, message));
                     }
-                    _ => {
-                        return Err(FsError::from_io(
-                            request,
-                            io::Error::from_raw_os_error(libc::ELOOP),
-                        ))
-                    }
+                    _ => return Err(io::Error::from_raw_os_error(libc::ELOOP)),
                 }
                 let mut next = vec![0; bytes.len() + todo.len() - end];
                 let n = efs_follow(bytes, &todo[end..], links, &mut next).unwrap();
                 if n == u32::MAX {
-                    return Err(io::Error::from_raw_os_error(libc::ELOOP).into());
+                    return Err(io::Error::from_raw_os_error(libc::ELOOP));
                 }
                 if step == 1 {
                     dir = File::open("/")?;
@@ -201,7 +195,15 @@ pub(crate) fn native_parent(
     if n == 0 {
         return Err(error(if family == 1 { 1 } else { 10 }, ""));
     }
-    let (dir, _, tail) = reach(Path::new(&path[..n]), &stops(ctx), None, path, family)?;
+    let (dir, _, tail) =
+        reach(Path::new(&path[..n]), &stops(ctx), None, path, family).map_err(|e| {
+            // The grant-line diagnostic already contains the path and capability.
+            if e.kind() == io::ErrorKind::NotADirectory && e.raw_os_error().is_none() {
+                error(4, e.to_string())
+            } else {
+                FsError::from_io(path, e)
+            }
+        })?;
     let mut dst = vec![0; tail.len() + path.len() - n + 1];
     let end = efs_below(tail.as_bytes(), &path.as_bytes()[n..], &mut dst).unwrap();
     Ok(walk(

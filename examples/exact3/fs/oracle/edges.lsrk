@@ -390,6 +390,7 @@ pub fn test_efs_private_dispatch_edges() -> bool:
 	if efs_dispatch(op: 9,path: b"app:/data/f",to: b"",has: false,context: 1,rights: 1,other: 0,limit: 100,direct: false)!=9: return false
 	if efs_dispatch(op: 9,path: b"home:/ok",to: b"home:/..",has: true,context: 2,rights: 1,other: 2,limit: 100,direct: false)!=6: return false
 	if efs_route(op: 0,a: 3,b: 0,direct: false)!=5: return false
+	if efs_route(op: 0,a: 0,b: 3,direct: false)!=5: return false
 	if efs_perform(op: 3,has: false,locks: false,leaf: true,parent: false)!=109: return false
 	if efs_perform(op: 3,has: false,locks: false,leaf: false,parent: true)!=109: return false
 	var dst: FixedArray[u8,512]=fixed_new()
@@ -397,6 +398,8 @@ pub fn test_efs_private_dispatch_edges() -> bool:
 	if not gr_eq(a: dst.as_slice().take(n),b: b"filesystem: unknown app directory"): return false
 	let m=efs_dispatch_error(route: 3,status: 7,op: 17,context: 1,path: b"app:/tmp/f",to: b"",has: false,direct: false,edit dst: dst.as_mut_slice())
 	if not gr_eq(a: dst.as_slice().take(m),b: b"filesystem: flock requires a session LockTable"): return false
+	let f=efs_line_error(action: 4,family: 1,path: b"/a",line: b"/a",file: b"/a",protected: true,edit dst: dst.as_mut_slice())
+	if not gr_eq(a: dst.as_slice().take(f),b: b"/a is a file, not a directory"): return false
 	let j=efs_line_error(action: 5,family: 1,path: b"/a/x",line: b"/a/x",file: b"/b/y",protected: false,edit dst: dst.as_mut_slice())
 	let suffix=b"fs.read /b\x60 and use the file under it"
 	return j>=suffix.len and gr_eq(a: dst.as_slice().take(j).tail(j-suffix.len),b: suffix)
@@ -453,5 +456,32 @@ pub fn test_efs_private_guard_edges() -> bool:
 	if efs_guard_check(edit rows: rows.as_mut_slice(),at: 4,links: 1,spelt: b"",real: b"",prefix: b"",actual: b""): return false
 	if not efs_guard_refresh(edit rows: rows.as_mut_slice(),at: 3,links: 2): return false
 	if rows[6]!=1: return false
+	rows[7]=10
+	if efs_guard_insert(edit rows: rows.as_mut_slice(),edit text: text.as_mut_slice(),role: b"",path: b"/a")!=gr_NONE: return false
 	rows[7]=3
 	return efs_guard_insert(edit rows: rows.as_mut_slice(),edit text: text.as_mut_slice(),role: b"",path: b"/a")==gr_NONE
+
+pub fn test_efs_private_route_limits() -> bool:
+	facets no_gc, fuel
+	if efs_native_operand(op: 9,has: true,target: true)!=2: return false
+	var stack: FixedArray[u64,1]=fixed_new()
+	stack[0]=1
+	if efs_budget(edit stack: stack.as_mut_slice(),event: 0,limit: 0)!=efs_MAX: return false
+	if efs_finish(tag: 2,n: 16,limit: 16)!=0: return false
+	if efs_dispatch(op: 17,path: b"app:/data/a",to: b"",has: false,context: 1,rights: 3,other: 0,limit: 100,direct: false)!=7: return false
+	if efs_dispatch(op: 9,path: b"app:/data/a",to: b"app:/tmp/CON",has: true,context: 1,rights: 1,other: 2,limit: 100,direct: false)!=0: return false
+	if efs_dispatch(op: 9,path: b"doc:/x/a",to: b"app:/tmp/CON",has: true,context: 9,rights: 1,other: 2,limit: 100,direct: true)!=0: return false
+	if efs_dispatch(op: 1,path: b"desktop:/x",to: b"",has: false,context: 32,rights: 2,other: 0,limit: 100,direct: false)!=0: return false
+	if efs_dispatch(op: 3,path: b"desktop:/x",to: b"",has: false,context: 32,rights: 2,other: 0,limit: 100,direct: false)!=0: return false
+	if efs_dispatch(op: 5,path: b"desktop:/x",to: b"",has: false,context: 32,rights: 2,other: 0,limit: 100,direct: false)!=0: return false
+	if efs_dispatch(op: 10,path: b"desktop:/x",to: b"",has: false,context: 32,rights: 2,other: 0,limit: 100,direct: false)!=0: return false
+	if efs_dispatch(op: 0,path: b"desktop:/x",to: b"",has: false,context: 32,rights: 3,other: 0,limit: 100,direct: false)!=4: return false
+	var dst: FixedArray[u8,128]=fixed_new()
+	let a=efs_dispatch_error(route: 1,status: 4,op: 0,context: 32,path: b"desktop:/x",to: b"",has: false,direct: false,edit dst: dst.as_mut_slice())
+	if not gr_eq(a: dst.as_slice().take(a),b: b"denied: well-known folders only create files"): return false
+	let b=efs_dispatch_error(route: 2,status: 7,op: 10,context: 72,path: b"doc:/x/a",to: b"x",has: true,direct: false,edit dst: dst.as_mut_slice())
+	if not gr_eq(a: dst.as_slice().take(b),b: b"unsupported: two-path document operation"): return false
+	let c=efs_dispatch_error(route: 3,status: 6,op: 9,context: 1,path: b"app:/bad/x",to: b"/x",has: true,direct: false,edit dst: dst.as_mut_slice())
+	if not gr_eq(a: dst.as_slice().take(c),b: b"filesystem: unknown app directory"): return false
+	let d=efs_dispatch_error(route: 5,status: 7,op: 9,context: 0,path: b"home:/x",to: b"home:/y",has: true,direct: false,edit dst: dst.as_mut_slice())
+	return gr_eq(a: dst.as_slice().take(d),b: b"unsupported: no home: directory here")
