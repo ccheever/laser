@@ -189,19 +189,47 @@ fn random_ranges(seed: u64) -> Plan {
     builder.finish().unwrap()
 }
 fn strings() -> Plan {
-    use exact_plan::{asm::Asm, builder::PlanBuilder, Opcode, Stdlib};
-    let mut builder=PlanBuilder::new(0,1);
-    for (i,sep) in ["", "a", "much longer than input"].iter().enumerate() {
-        let mut a=Asm::new();
-        a.str(builder.str("aé🌵")).str(builder.str(sep)).call(Stdlib::Split)
-            .str(builder.str(",")).call(Stdlib::Join).simple(Opcode::Pop);
-        let body=builder.code(a);
-        builder.action(&format!("split{i}"),&[],&[],body);
+    use exact_plan::{Opcode, Stdlib, asm::Asm, builder::PlanBuilder};
+    let mut builder = PlanBuilder::new(0, 1);
+    for (i, sep) in ["", "a", "much longer than input"].iter().enumerate() {
+        let mut a = Asm::new();
+        a.str(builder.str("aé🌵"))
+            .str(builder.str(sep))
+            .call(Stdlib::Split)
+            .str(builder.str(","))
+            .call(Stdlib::Join)
+            .simple(Opcode::Pop);
+        let body = builder.code(a);
+        builder.action(&format!("split{i}"), &[], &[], body);
     }
     builder.finish().unwrap()
 }
+fn repeated_target() -> Plan {
+    use exact_plan::{Opcode, Stdlib, asm::Asm, builder::PlanBuilder};
+    let mut builder = PlanBuilder::new(0, 1);
+    let mut a = Asm::new();
+    let end = a.label();
+    a.bool(true)
+        .jump_if_false(end)
+        .bool(false)
+        .jump_if_false(end)
+        .place(end);
+    a.str(builder.str("AB"))
+        .call(Stdlib::ToLowerCase)
+        .str(builder.str(""))
+        .call(Stdlib::Split)
+        .simple(Opcode::Pop);
+    let body = builder.code(a);
+    builder.action("nested", &[], &[], body);
+    builder.finish().unwrap()
+}
+mod vectors;
 fn main() {
-    record("strings",&strings(),None,true);
+    if std::env::args().nth(1).as_deref() == Some("--limits") {
+        return vectors::limits();
+    }
+    record("target", &repeated_target(), None, true);
+    record("strings", &strings(), None, true);
     for (i, path) in [
         "contract/cli/tests/fixtures/termination/literal-over-bound.contract",
         "diag/fixtures/lower-termination-bound/input/app.contract",

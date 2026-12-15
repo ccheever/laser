@@ -30,4 +30,4 @@ pub fn test_cl_term_{name}() -> bool:
   let mapdata=spans.as_slice()
   return cl_term_test_plan(edit m: m.as_mut_slice(), edit b: b.as_mut_slice(), p: p.as_slice(), text: {lit(text)}, code: {lit(code)}, mode: {mode}, d: {lit(d)}, spans: mapdata.take({len(spans)//4}), w: {lit(w[off:])})
 '''
-    return tests
+    return tests+(here/'private.lsrk').read_text()

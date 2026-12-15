@@ -126,6 +126,12 @@ impl<'a> Pass<'a> {
         self.analyze(0)
     }
     fn analyze(self, mode: u32) -> (Vec<SiteBound>, Visits) {
+        static TRACE: std::sync::Once = std::sync::Once::new();
+        TRACE.call_once(|| {
+            if let Some(path) = std::env::var_os("TERM_TRACE") {
+                std::fs::write(path, "termination").unwrap();
+            }
+        });
         let (p, text) = projection::project(self.plan);
         let mut m = vec![0; 2048];
         #[cfg(test)]

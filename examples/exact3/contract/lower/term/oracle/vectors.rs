@@ -39,7 +39,7 @@ fn pair(b: &SiteBound) -> (u32, u64) {
     }
 }
 #[cfg(not(bench))]
-fn main() {
+pub fn limits() {
     for b in cases() {
         let (tag, n) = pair(&b);
         println!("{tag} {n} {}", b.holds_for_all_admitted_values());

@@ -33,6 +33,7 @@ for (const line of fs.readFileSync("plans.txt","utf8").trim().split("\n")) {
     verify(api.laser_cl_termination_check,m,p,t,c,0,0);
     assert.equal(u(38),0,name);
     verify(api.laser_cl_termination_check,m,p,t,c,Number(mode),0);
+    if(name==="target") assert.equal(u(44),0,"both jumps use one target");
     let off=0;
     function word(n) {
         assert.equal(BigInt(n),d.readBigUInt64LE(off),name+" at "+off);
