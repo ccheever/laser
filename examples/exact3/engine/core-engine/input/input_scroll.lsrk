@@ -50,7 +50,7 @@ pub fn ce_input_extent(origin,client:f64,padding:i32,edges:Slice[i32]) -> f64:
 		let edge=i32_to_f64(edges[i])/64.0-origin
 		if edge>extent: extent=edge
 	let maximum=extent+i32_to_f64(padding)/64.0-client
-	if maximum>0.0: return maximum
+	if maximum>=0.0: return maximum
 	return 0.0
 
 // Bits 8 and 9 request anchor remeasurement and record a native range.
@@ -78,7 +78,7 @@ pub fn ce_input_shift(offset,maximum,current,measured,before,after:f64,edit dst:
 	var shown=offset
 	if before!=after:
 		limit=maximum+current-measured
-		if limit<0.0: limit=0.0
+		if not (limit>=0.0): limit=0.0
 		shown=ce_input_clamp(x:offset+(after-before),limit:)
 	dst[0]=f64_to_bits(shown)
 	dst[1]=f64_to_bits(limit)
@@ -118,7 +118,7 @@ pub fn ce_input_settle(attempt,target:u32,edge,measured:bool,offset,corrected,ma
 	if mode==2: value=maximum
 	if mode==3 and not measured:
 		value=offset
-		if offset>maximum: value=maximum
+		if offset>maximum or offset!=offset: value=maximum
 	if not edge and measured and value==prior and maximum==limit:
 		next[0]=f64_to_bits(value)
 		return 0
@@ -148,3 +148,27 @@ pub fn ce_input_observed(kind,phase:u32,capture,editable,router:bool) -> u32:
 		if phase==2: return 0
 		return 35
 	return 4
+
+@export_abi
+pub fn ce_input_plain_scroll(tag:u32,amount,previous,maximum:f64,edit dst:Slice[u64]) -> bool:
+	if dst.len==0: return false
+	let at=ce_input_motion(tag:,amount:,old:previous,limit:maximum)
+	if not ce_input_finite(f64_to_bits(at)): return false
+	dst[0]=f64_to_bits(ce_input_clamp(x:at,limit:maximum))
+	return true
+
+@export_abi
+pub fn ce_input_scroll_call(enabled,mounted,handler:bool,previous,offset:f64,params,bound:u32) -> u32:
+	if not enabled or previous==offset: return 0
+	if not mounted: return 17
+	if not handler: return 0
+	if params>=bound and params-bound==3: return 33
+	return 32
+
+@export_abi
+pub fn ce_input_scroll_finish(status:u32,actions,completed:bool) -> u32:
+	if status==15: return 15
+	if status==0: return 0
+	if status!=32: return 4
+	if actions and completed: return 32
+	return 0

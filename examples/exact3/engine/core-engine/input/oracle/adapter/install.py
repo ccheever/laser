@@ -229,11 +229,70 @@ def scroll(text):
             let edges:Vec<_>=(0..order.len()).filter_map(|i|core.layout_output(order.get(i)?))
                 .map(|child|if horizontal {child.rect.x+child.rect.width}else{child.rect.y+child.rect.height}).collect();
             input_k::ce_input_extent(origin.into(),client.into(),padding,&edges).unwrap()''')
+    text=span(text,'        let next = apply(previous, maximum);','        self.view.numbers.remember_offset','''
+        let mut bits=[0;1];
+        if !input_k::ce_input_plain_scroll(tag,amount,previous,maximum,&mut bits).unwrap(){
+            return Err(Verdict::AppRefused)
+        }
+        let offset=f64::from_bits(bits[0]);''')
+    text=span(text,'        if const { SELECT & exact_core_plan::SCROLL_ACTIONS == 0 }','            let (key, within) = session','''
+        let kind=exact_plan::EventKind::Scroll;
+        let session=self.session.as_ref();
+        let handler=session.and_then(|s|s.handler_row(id,kind));
+        let (params,bound)=handler.as_ref().map(|h|(self.plan.action(h.action).params.len,h.args.len)).unwrap_or_default();
+        let op=input_k::ce_input_scroll_call(SELECT & exact_core_plan::SCROLL_ACTIONS!=0,session.is_some(),
+            handler.is_some(),previous,position.offset,params.into(),bound.into()).unwrap();
+        if op==0{return Ok(())}
+        if op<32{return Err(Verdict::ALL[op as usize])}
+        let session=session.unwrap();
+        let (w,h)=if op==33{
+            let port=session.core().scroll_port(id).ok_or(Verdict::Dropped)?;
+            (f64::from(port.width),f64::from(port.height))
+        }else{(0.,0.)};
+        let mut fields=[0;6];
+        input_k::ce_input_scroll_action(horizontal,position.offset,position.maximum,w,h,&mut fields).unwrap();
+        let top=f64::from_bits(fields[1]);
+        let [x,y,c,d,e,f]=fields.map(|v|Value::Number(f64::from_bits(v)));
+        let record=if op==33 {''','fn scroll_action(')
     text=span(text,'            Some(Value::record(alloc::vec![','                key,','''
-            let mut fields=[0;6];
-            input_k::ce_input_scroll_action(horizontal,position.offset,position.maximum,w,h,&mut fields).unwrap();
-            let [a,b,c,d,e,f]=fields.map(|v|Value::Number(f64::from_bits(v)));
-            Some(Value::record(alloc::vec![a,b,c,d,e,f,''')
+            Some(Value::record(alloc::vec![x.clone(),y.clone(),c,d,e,f,''')
+    text=span(text,'                let before = initial.get_or_insert_with','                if verdict != Verdict::Accepted','''
+                let before=initial.get_or_insert_with(||{
+                    let mut journal=input_k::holds::host::Session::new(1).unwrap();
+                    journal.create(0).unwrap();
+                    let session=self.session.as_ref().unwrap();
+                    let action=session.handler(id,kind).expect("edge receiver");
+                    for row in self.plan.action(action).writes.iter(){
+                        let slot=self.plan.write(row).slot;
+                        if let Some(value)=session.slot(slot){
+                            let old=journal::write(&self.plan,slot,value);
+                            assert_ne!(journal.acquire(0,slot.0,0,0,true,old.value.as_bytes()).unwrap(),0);
+                        }
+                    }
+                    journal
+                });
+                let verdict=self.deliver_action(id,kind,None,writes);
+                if repeated{
+                    writes.truncate(first_write);
+                    let session=self.session.as_ref().unwrap();
+                    for i in 0..before.count(0).unwrap(){
+                        let slot=exact_plan::SlotsId(before.identity(0,i).unwrap() as u32);
+                        let after=journal::write(&self.plan,slot,session.slot(slot).expect("live root slot"));
+                        if before.differs(0,i,after.value.as_bytes()).unwrap(){writes.push(after)}
+                    }
+                }''')
+    text=span(text,'        match self.scroll(record.node','        Verdict::Accepted\n    }', '''
+        let status=match self.scroll(record.node, ScrollMotion::Offset(offset), range, writes) {
+            Ok(Some(_))=>32,Ok(None)=>0,Err(v)=>v as u32,
+        };
+        let op=input_k::ce_input_scroll_finish(status,SELECT & exact_core_plan::SCROLL_ACTIONS!=0,completed).unwrap();
+        if op!=32 {return Verdict::ALL[op as usize]}
+        let kind=exact_plan::EventKind::Scrollend;
+        let target=self.session.as_ref().and_then(|session|{
+            let id=session.shown_target(&self.view.numbers,record.node,record.node_generation)?;
+            session.handler(id,kind).map(|_|id)
+        });
+        if let Some(id)=target{return self.deliver_action(id,kind,None,writes)}''')
     text=text.replace('for _ in 0..10_000 {','for attempt in 0.. {')
     text=span(text,'            let reached_kind = if frame.reached_start','                let repeated = initial.is_some();','''
             let edge=input_k::ce_input_edge(frame.reached_start,frame.reached).unwrap();

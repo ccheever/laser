@@ -9,6 +9,9 @@ fn ce_input_hold_lower(rows:Arena[CeInputHold],node:u32) -> u32:
 		else: high=mid
 	return low
 
+fn ce_input_shrink(edit pool:Arena[u8],used:u32) -> unit:
+	while pool.len>used: pool.pop()
+
 // Rows and UTF-8 bytes survive turns. Size zero is absent and size one
 // is a present empty string. Byte ranges follow the sorted row order.
 owner CeInputHolds:
@@ -64,7 +67,7 @@ owner CeInputHolds:
 		if not rows.push(row): return 0
 		for i in 0..<width:
 			if not bytes.push(0):
-				while bytes.len>used: bytes.pop()
+				ce_input_shrink(edit pool:bytes,used:)
 				rows.pop()
 				return 0
 		var j=used
@@ -90,10 +93,9 @@ owner CeInputHolds:
 			if row.node!=retired[i]: continue
 			var width:u32=0
 			if row.size!=0: width=row.size-1
-			if width!=0:
-				let used=bytes.len-width
-				for j in row.start..<used: bytes[j]=bytes.at(j+width)
-				while bytes.len>used: bytes.pop()
+			let used=bytes.len-width
+			for j in row.start..<used: bytes[j]=bytes.at(j+width)
+			ce_input_shrink(edit pool:bytes,used:)
 			for k in at+1..<rows.len:
 				var next=rows.at(k)
 				next.start-=width
@@ -101,3 +103,15 @@ owner CeInputHolds:
 			rows.pop()
 		if published: held=rows.len!=0
 		return true
+
+	fn occupied() -> u32:
+		return bytes.len
+
+	// Scroll uses a separate instance keyed by plan slot. Compare the
+	// canonical journal bytes, which also fold equal numeric zeroes.
+	fn differs(index:u32,text:Slice[u8]) -> bool:
+		let row=rows.at(index)
+		if row.size==0 or row.size-1!=text.len: return true
+		for i in 0..<text.len:
+			if bytes.at(row.start+i)!=text[i]: return true
+		return false

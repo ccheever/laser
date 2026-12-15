@@ -74,6 +74,17 @@ def oracle(cargo):
     run('rustc','--edition=2021','-O','--cfg','exact_host_appkit','gesture.rs','-L','abi','-lstatic=input',*args,cwd=work)
     return work/'gesture'
 
+def scroll_bits():
+    source=(tree/'engine/core-engine/src/input_scroll.rs').read_text()
+    start=source.index('        let apply = |old, max|')
+    stop=source.index('        if const { SELECT & exact_core_plan::WINDOWS',start)
+    (work/'motion.rs').write_text('fn stock_motion(motion:ScrollMotion,old:f64,limit:f64)->f64{\n'+source[start:stop]+'apply(old,limit)\n}\n')
+    shutil.copy('oracle/scroll_bits.rs',work)
+    run('rustc','--edition=2021','-O','scroll_bits.rs','-L','abi','-lstatic=input',cwd=work)
+    count=int(run(work/'scroll_bits',cwd=work))
+    assert count==1000000
+    stage['scroll_bits']=count
+
 def replay_source():
     return production()+native()+scene()+replay(P('oracle/gesture.tsv').read_text())+domain_tests(P('oracle/domains.tsv').read_text())+captures(P('oracle/traces.tsv').read_text())+P('oracle/private.lsrk').read_text()+P('oracle/boundaries.lsrk').read_text()
 
@@ -127,6 +138,7 @@ def main():
             print('calls rust_ns k_ns checksum')
             print(run(sys.executable,'-c',script,cwd=work))
             return
+        scroll_bits()
         vectors=run(exe)
         path=P('oracle/gesture.tsv')
         if 'record' in sys.argv: path.write_text(vectors)

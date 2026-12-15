@@ -501,3 +501,46 @@ pub fn test_ce_input_literal_graph() -> bool:
 	if path[0]!=3 or path[1]!=0: return false
 	if ce_input_captures(flags:b"\x08\x01",edit dst:path.as_mut_slice())!=0: return false
 	return ce_input_captures(flags:b"\x01",edit dst:path.as_mut_slice())==1
+
+@export_abi
+pub fn test_ce_input_scroll_decisions() -> bool:
+	var a:FixedArray[u64,1]=fixed_new()
+	if not ce_input_plain_scroll(tag:2,amount:6.0,previous:1.0,maximum:5.0,edit dst:a.as_mut_slice()) or a[0]!=f64_to_bits(5.0): return false
+	if not ce_input_plain_scroll(tag:3,amount:-1.0,previous:1.0,maximum:5.0,edit dst:a.as_mut_slice()) or a[0]!=0: return false
+	if ce_input_plain_scroll(tag:3,amount:f64_from_bits(0x7ff0000000000000),previous:1.0,maximum:5.0,edit dst:a.as_mut_slice()): return false
+	if ce_input_scroll_call(enabled:false,mounted:false,handler:false,previous:1.0,offset:2.0,params:3,bound:0)!=0: return false
+	if ce_input_scroll_call(enabled:true,mounted:false,handler:false,previous:1.0,offset:1.0,params:3,bound:0)!=0: return false
+	if ce_input_scroll_call(enabled:true,mounted:false,handler:false,previous:1.0,offset:2.0,params:3,bound:0)!=17: return false
+	if ce_input_scroll_call(enabled:true,mounted:true,handler:false,previous:1.0,offset:2.0,params:3,bound:0)!=0: return false
+	if ce_input_scroll_call(enabled:true,mounted:true,handler:true,previous:1.0,offset:2.0,params:4,bound:1)!=33: return false
+	if ce_input_scroll_call(enabled:true,mounted:true,handler:true,previous:1.0,offset:2.0,params:2,bound:1)!=32: return false
+	if ce_input_scroll_call(enabled:true,mounted:true,handler:true,previous:1.0,offset:2.0,params:0,bound:1)!=32: return false
+	if ce_input_scroll_finish(status:0,actions:true,completed:true)!=0: return false
+	if ce_input_scroll_finish(status:15,actions:true,completed:true)!=15: return false
+	if ce_input_scroll_finish(status:16,actions:true,completed:true)!=4: return false
+	if ce_input_scroll_finish(status:32,actions:false,completed:true)!=0: return false
+	if ce_input_scroll_finish(status:32,actions:true,completed:false)!=0: return false
+	return ce_input_scroll_finish(status:32,actions:true,completed:true)==32
+
+@export_abi
+pub fn test_ce_input_submit_discriminants() -> bool:
+	if ce_input_field_observation(composition:true,phase:2,held:false,same:false,displayed:true,inert:false,change:false,offset:0,size:0,value:b"")!=0: return false
+	if ce_live_external_href(blocked:true,url:b"x")!=1 or ce_live_external_href(blocked:false,url:b"\xff")!=1: return false
+	let yes=ce_input_external(tag:0,url:6)
+	let no=ce_input_external(tag:0,url:0)
+	if yes.url!=6 or yes.tag!=0 or no.tag!=1: return false
+	var a:FixedArray[u32,1]=fixed_new()
+	return ce_input_field_flags(literal:1,editable:0,handlers:a.as_slice(),submit:false,text_input:false)==96
+
+@export_abi
+pub fn test_ce_input_journal() -> bool:
+	var journal:CeInputHolds=CeInputHolds()
+	if journal.acquire(node:4,generation:0,interaction:0,present:true,text:b"42")!=1: return false
+	if journal.acquire(node:0,generation:0,interaction:0,present:true,text:b"12")!=1: return false
+	if journal.acquire(node:1,generation:0,interaction:0,present:false,text:b"")!=1: return false
+	if journal.occupied()!=4 or journal.differs(index:2,text:b"42"): return false
+	if not journal.differs(index:1,text:b"") or not journal.differs(index:0,text:b"1"): return false
+	if not journal.differs(index:0,text:b"13") or journal.differs(index:0,text:b"12"): return false
+	var slots:FixedArray[u32,1]=fixed_new()
+	if not journal.release(retired:slots.as_slice(),published:true): return false
+	return journal.occupied()==2 and not journal.differs(index:1,text:b"42")

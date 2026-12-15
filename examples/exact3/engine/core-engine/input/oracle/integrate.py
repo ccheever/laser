@@ -171,6 +171,7 @@ def bypass(work,flags,stage):
         ('ce_input_publish_reorder','0','reorder_drop_validates'),
         ('ce_dispatch_native_reorder_drop','4','reorder_drop_validates'),
         ('ce_report_scroll','0','native_scroll_range_keeps_adjusted_end'),
+        ('ce_input_scroll_call','0','native_scroll_range_keeps_adjusted_end'),
         ('ce_collect_host_commands','0','reveal_spacing_follows'),
         ('ce_input_password','false','secure_field_sites_mask'),
         ('ce_dispatch','4','local_card_drop'),
