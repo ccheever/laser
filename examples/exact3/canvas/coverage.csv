@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 canvas/src/context/image.rs,651,src,partial,3,image.lsrk images.lsrk pixels.lsrk color.lsrk objects.lsrk,"K checks dimensions, clips and transfers pixels, resumes image subscriptions, validates repetition and pattern transforms. Rust owns provider locks, ID caching, allocation and pattern handles."
-canvas/src/context/text.rs,293,src,partial,3,text.lsrk,Estimated and host-measured positioning and squeeze. Rust retains attributes and host measurement.
+canvas/src/context/text.rs,293,src,complete,3,text.lsrk attributes.lsrk font.lsrk,"K handles keyword and spacing decisions, draw validation, direction, font publication, measure requests, position and squeeze. The parent holds the slots and calls the host."
 canvas/src/context.rs,1372,src,partial,3,context.lsrk objects.lsrk types.lsrk color.lsrk trig.lsrk,"Integrated K IDs, paint codes, gradient checks, rotation and sealing predicate. Numeric batch and save frames replay at rung 2. Rust retains shared context state, cache and list rollover."
 canvas/src/font.rs,667,src,complete,3,font.lsrk css.lsrk serialize.lsrk attributes.lsrk,"K owns tables, default, parsing, serialization, preparation, estimates and raw and positioned metrics. An external text engine answers request 2."
 canvas/src/geom.rs,410,src,partial,3,geom.lsrk curves.lsrk trig.lsrk types.lsrk,Matrix and curves. Adapters cover matrices and curves. All-input host math parity unproved.
