@@ -1,0 +1,80 @@
+@export_abi
+pub fn pt_contains(mask,part: u32) -> bool:
+	return (mask&part)==part
+@export_abi
+pub fn pt_union(a,b: u32) -> u32:
+	return a|b
+@export_abi
+pub fn pt_destructive(mask: u32) -> bool:
+	return (mask&44)!=0
+
+@export_abi
+pub fn pt_channels(mask: u32) -> u32:
+	var requests=mask&127
+	if (mask&6)!=0: requests=requests|128
+	return requests
+
+@export_abi
+pub fn pt_look_request(reset,dirty: bool) -> u32:
+	if reset: return 1
+	if dirty: return 2
+	return 0
+
+// Each delta points back into one of two immutable provider tables.
+// Emit new and changed rows in current order, then missing old keys.
+@export_abi
+pub fn pt_delta(prev,now: Slice[u8], edit dst: Slice[u32]) -> u32:
+	var p: u32=0
+	var n: u32=0
+	for i in 0..<now.len:
+		if p==now.len: break
+		let data=now.tail(p+4)
+		let old=pt_lookup(s: prev,key: data.take(now.read_u32_le(p)))
+		let pos=pt_after(s: now,p:)
+		if pt_changed(a: prev,b: now,x: old,y: pos):
+			if n==dst.len: return 0xffffffff
+			dst[n]=i
+			if old!=0: dst[n]=i|0x40000000
+			n+=1
+		p=pt_after(s: now,p: pos)
+	p=0
+	for i in 0..<prev.len:
+		if p==prev.len: break
+		let data=prev.tail(p+4)
+		if pt_lookup(s: now,key: data.take(prev.read_u32_le(p)))==0:
+			if n==dst.len: return 0xffffffff
+			dst[n]=i|0x80000000
+			n+=1
+		p=pt_after(s: prev,p: pt_after(s: prev,p:))
+	return n
+
+// Clock, ring head, live count, losses. Each push returns the slot to
+// publish into. Draining returns the next occupied slot, then NONE.
+@export_abi
+pub fn pt_session(edit state: Slice[u64], op: u32, saved: u64) -> u32:
+	if state.len<4: return 0xffffffff
+	let cap=as_u64(PT_MAX_EVENTS_RETAINED)
+	if op==0:
+		state[0]=saved
+		state[1]=0
+		state[2]=0
+		state[3]=0
+	if op==1:
+		state[0]=pt_add(a: state[0],b: 1)
+	if op==2:
+		let at=(state[1]+state[2])%cap
+		if state[2]==cap:
+			state[1]=(state[1]+1)%cap
+			state[3]=pt_add(a: state[3],b: 1)
+		else:
+			state[2]=state[2]+1
+		return as_u32(at)
+	if op==3:
+		if state[2]==0:
+			state[3]=0
+			return 0xffffffff
+		let at=state[1]
+		state[1]=(at+1)%cap
+		state[2]=state[2]-1
+		return as_u32(at)
+	return 0

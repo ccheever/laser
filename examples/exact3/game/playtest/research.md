@@ -59,3 +59,24 @@ examples compare the complete preorder tape, decoded text and selected
 error offsets. Rust still handles command-specific conversion and the
 outer serialization. Mutant runs use just the affected replay and its
 callee closure to keep compile time down.
+
+## Leases, advancement and observations
+
+The lease state is a compact K table in one replaceable byte loan.
+K admits a player only after checking global retirement, retains holds
+by name or view and computes sorted active rows for reset and observe.
+The adapter copies the state when saving and restoring. A release-all
+mutation survived until the trace combined an action and pointer,
+released all actions then lifted the last pointer. The first combined
+lease replay passed native tests but the Wasm Lean gate reported
+573/1153 sites certified and failed at suite.function 85 and 100.
+Splitting the transfer and observation loops fixed it.
+
+K asks the host for one tick at a time, evaluates predicates in preorder,
+selects the event slots for publish and drain, and emits fact differences.
+K selects restore versus log extension versus copy-on-write branching
+on each admission. The host retains the Rust Rc chain and borrowed
+payloads. An early adapter assumed OrderedMap implemented Clone and
+failed with E0599. The corrected copy preserves key order. Packing
+facts on each call adds unmeasured overhead. Only the successful
+integration runs appear in the evidence counts.

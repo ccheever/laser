@@ -1,0 +1,73 @@
+use crate::{StopOn::*,Cmp,StopReason,clock};
+pub fn run(){
+    let mut cases=vec![Ticks(0),Ticks(6001),Any(vec![]),Ticks(1),Ticks(2),Ticks(5),PausedIs(false),PausedIs(true),
+        FactChanged("ticks".into()),FactChanged("missing".into()),Event("ping".into()),Event("none".into()),
+        Any(vec![Ticks(1),Event("ping".into())]),Any(vec![Event("ping".into()),Ticks(1)]),
+        Any(vec![Ticks(3),Any(vec![FactChanged("ticks".into())])])];
+    let mut deep=Ticks(1);
+    for _ in 0..=MAX_STOP_DEPTH{
+        deep=Any(vec![deep]);
+        cases.push(deep.clone());
+    }
+    for cmp in [Cmp::Lt,Cmp::Le,Cmp::Eq,Cmp::Ne,Cmp::Ge,Cmp::Gt]{
+        for value in [FactValue::Int(-1),FactValue::Int(0),FactValue::Int(1),FactValue::Int(2),FactValue::Milli(1),FactValue::Bool(true)]{
+            cases.push(FactThreshold{key:"ticks".into(),cmp,value});
+        }
+    }
+    for stop in cases{
+        let mut s=new_session();
+        let mut buf=Vec::new();
+        let mut rows=Vec::new();
+        clock::nodes(&stop,&mut buf,&mut rows,0);
+        let mut row=Vec::new();
+        clock::field(&mut row,&buf);
+        let mut sim=new_session();
+        let outcome=s.run_until(&stop,3);
+        match outcome{
+            Err(e)=>{
+                row.push(match e{
+                    PlaytestError::BudgetExceeded{..}=>3,
+                    PlaytestError::InvalidStopCondition(m) if m.contains("nesting")=>1,
+                    PlaytestError::InvalidStopCondition(m) if m.contains("Ticks")=>2,
+                    PlaytestError::InvalidStopCondition(m) if m.contains("FactThreshold")=>4,
+                    PlaytestError::InvalidStopCondition(_)=>5,_=>panic!("{e}")
+                });
+            }
+            Ok(out)=>{
+                row.push(0);
+                let tag=match out.stopped_by{
+                    StopReason::BudgetReached{..}=>3,
+                    StopReason::Paused=>2,
+                    StopReason::Event{..}=>11,
+                    StopReason::CompletedSteps=>10,
+                    StopReason::PausedBecame(_)=>12,
+                    StopReason::FactChanged{..}=>13,
+                    StopReason::FactThreshold{..}=>14
+                };
+                row.extend([out.ticks_run as u8,tag]);
+                for i in 0..=out.ticks_run{
+                    if i>0 {sim.step(1).unwrap();}
+                    let obs=sim.observe(ObserveMask::EVENTS.union(ObserveMask::FACTS),&LookFilter::default(),ViewId(0));
+                    let mut m=OrderedMap::new();
+                    for (k,v) in obs.facts.unwrap(){m.insert(k,v);}
+                    clock::field(&mut row,&clock::facts(&m));
+                    let mut events=vec![];
+                    for (_,name) in obs.events.unwrap(){clock::field(&mut events,name.as_bytes());clock::field(&mut events,&[]);}
+                    clock::field(&mut row,&events);
+                }
+            }
+        }
+        crate::emit("clock",&row);
+    }
+    for n in [0u64,1,511,512,513,540]{
+        let mut s=new_session();
+        if n>0{s.step(n).unwrap();}
+        let obs=s.observe(ObserveMask::EVENTS,&LookFilter::default(),ViewId(0));
+        let mut row=n.to_le_bytes().to_vec();
+        row.extend(obs.dropped_events.to_le_bytes());
+        let events=obs.events.unwrap();
+        row.extend((events.len() as u32).to_le_bytes());
+        for (tick,_) in events{row.extend((tick.0 as u16).to_le_bytes());}
+        crate::emit("ring",&row);
+    }
+}

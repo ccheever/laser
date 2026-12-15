@@ -265,6 +265,111 @@
       "status": 1
     },
     {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
       "cmd": "diff -r $RUST_TREE/game/playtest/tests $WORK/overlay/game/playtest/tests",
       "cwd": "$PORT",
       "status": 0
@@ -298,18 +403,18 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 440,
-        "residual": 329
+        "approved": 540,
+        "residual": 460
       },
       "wasm32": {
-        "approved": 440,
-        "residual": 329
+        "approved": 540,
+        "residual": 460
       }
     },
     "2": {
-      "tests": 22,
-      "wasm": "22 wasm tests passed",
-      "vectors": 362,
+      "tests": 27,
+      "wasm": "27 wasm tests passed",
+      "vectors": 431,
       "mutations": [
         "codec\tsize%4!=0\tsize%4==0",
         "codec\tif quad[3]!=61: return -4\tif quad[3]!=61: return -3",
@@ -353,7 +458,28 @@
         "parse\tif s[i]<48 or s[i]>57: return i\tif s[i]<48 or s[i]>56: return i",
         "parse\tif b==98: b=8\tif b==98: b=9",
         "parse\tif object: return 7\tif object: return 8",
-        "parse\tif b<32: return 9\tif b<32: return 10"
+        "parse\tif b<32: return 9\tif b<32: return 10",
+        "lease\tif id.len==0: return 1\tif id.len==0: return 2",
+        "lease\tactive=4\tactive=3",
+        "lease\tretired>=PT_MAX_RETIRED_GESTURES\tretired>PT_MAX_RETIRED_GESTURES",
+        "lease\tif op==5:\tif op==6:",
+        "lease\tif op==4: keep=false\tif op==4: keep=true",
+        "lease\tif tag==1 and closing: keep=false\tif tag==1 and closing: keep=true",
+        "lease\tif op==3 or op==4: keep=false\tif op==4: keep=false",
+        "lease\tand pt_equal(a: data,b: id): return 3\tand pt_equal(a: data,b: id): return 4",
+        "clock\tas_u32(nodes[p+1])>PT_MAX_STOP_DEPTH\tas_u32(nodes[p+1])>=PT_MAX_STOP_DEPTH",
+        "clock\tif value==0: return at|2\tif value==0: return at|3",
+        "clock\tif value>limit: return at|3\tif value>limit: return at|2",
+        "clock\tvalue==0: return at|5\tvalue==0: return at|4",
+        "clock\tstepped>=value\tstepped>value",
+        "clock\tpaused==(value!=0)\tpaused!=(value!=0)",
+        "clock\tnow[pos+4]!=nodes[p+3]\tnow[pos+4]==nodes[p+3]",
+        "clock\tif cmp==4: return a>=b\tif cmp==4: return a>b",
+        "clock\tif stepped==0: return false\tif stepped==0: return true",
+        "clock\tstepped>=limit\tstepped>limit",
+        "ring\tstate[1]=(state[1]+1)%cap\tstate[1]=(state[1]+2)%cap",
+        "ring\tif state[2]==cap:\tif state[2]==cap-1:",
+        "ring\tstate[3]=pt_add(a: state[3],b: 1)\tstate[3]=pt_add(a: state[3],b: 2)"
       ]
     }
   },
@@ -364,9 +490,12 @@
     "owners": 42,
     "flick": 96,
     "gesture": 80,
+    "lease": 3,
+    "clock": 60,
+    "ring": 6,
     "codec": 80
   },
-  "vectors_sha256": "fedf8aa9eb223f2f2dd6de58bd02eb05be9bfba19825b6a4053fc4c41f37bfc0",
+  "vectors_sha256": "b47a1481225928cbb63bd82002d9f5a01427fddeecaea03a8155f78ba19c6ee5",
   "integration": {
     "exact-game-playtest": 19,
     "exact-game-drift": 16

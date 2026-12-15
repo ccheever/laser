@@ -33,6 +33,8 @@ fn main() {
     json::run();
     looks();
     game::gestures();
+    game::leases::run();
+    game::advance::run();
     let fixture=include_str!(concat!(env!("PLAYTEST"),"/tests/stdio_and_interop.rs"));
     let corrupt=fixture.split("base64_encode(b\"").nth(1).unwrap().split('"').next().unwrap();
     codec(corrupt.as_bytes(),false);
@@ -94,6 +96,8 @@ fn looks() {
 }
 
 mod game {
+    pub mod advance { use super::*; include!("clock.rs"); }
+    pub mod leases { use super::*; include!("lease.rs"); }
     use exact_game_playtest::*;
     include!(concat!(env!("WORK"),"/game.rs"));
     include!(concat!(env!("WORK"),"/flick.rs"));
@@ -161,3 +165,4 @@ mod game {
     }
 }
 mod json;
+mod clock { include!("adapter/clock.rs"); }

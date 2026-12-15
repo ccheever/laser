@@ -41,3 +41,24 @@ parse	if s[i]<48 or s[i]>57: return i	if s[i]<48 or s[i]>56: return i
 parse	if b==98: b=8	if b==98: b=9
 parse	if object: return 7	if object: return 8
 parse	if b<32: return 9	if b<32: return 10
+lease	if id.len==0: return 1	if id.len==0: return 2
+lease	active=4	active=3
+lease	retired>=PT_MAX_RETIRED_GESTURES	retired>PT_MAX_RETIRED_GESTURES
+lease	if op==5:	if op==6:
+lease	if op==4: keep=false	if op==4: keep=true
+lease	if tag==1 and closing: keep=false	if tag==1 and closing: keep=true
+lease	if op==3 or op==4: keep=false	if op==4: keep=false
+lease	and pt_equal(a: data,b: id): return 3	and pt_equal(a: data,b: id): return 4
+clock	as_u32(nodes[p+1])>PT_MAX_STOP_DEPTH	as_u32(nodes[p+1])>=PT_MAX_STOP_DEPTH
+clock	if value==0: return at|2	if value==0: return at|3
+clock	if value>limit: return at|3	if value>limit: return at|2
+clock	value==0: return at|5	value==0: return at|4
+clock	stepped>=value	stepped>value
+clock	paused==(value!=0)	paused!=(value!=0)
+clock	now[pos+4]!=nodes[p+3]	now[pos+4]==nodes[p+3]
+clock	if cmp==4: return a>=b	if cmp==4: return a>b
+clock	if stepped==0: return false	if stepped==0: return true
+clock	stepped>=limit	stepped>limit
+ring	state[1]=(state[1]+1)%cap	state[1]=(state[1]+2)%cap
+ring	if state[2]==cap:	if state[2]==cap-1:
+ring	state[3]=pt_add(a: state[3],b: 1)	state[3]=pt_add(a: state[3],b: 2)
