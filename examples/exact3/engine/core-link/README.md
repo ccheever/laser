@@ -145,6 +145,7 @@ Cargo offline dependencies, Python 3, Node and kmutate on PATH.
 | `./check.sh build` | Native and Wasm library builds without a Rust tree. |
 | `./check.sh replay` | Replay frozen vectors and private misuse cases. |
 | `./check.sh integration` | Rebuild the oracle and run the mixed workspace checks. |
+| `./check.sh cross` | Compare the stock and mixed public interfaces on 15 apps and eight collections. This optional study does not change the gate evidence. |
 | `./check.sh bench` | Nine paired image scan timings plus five paired process RSS samples on macOS. |
 | `./check.sh record` | Deliberately refresh the frozen vectors from the pinned reference. Run the full check afterward. |
 
@@ -154,8 +155,8 @@ E0063 before the full tests can run. The independent targets run
 without edits to the tests or fixtures. See [research](research.md)
 for the mixed boundary, failure details and performance results.
 
-Scaffolding totals 3,024 physical lines. The harness and check script
-account for 2,175, shared projection files for 264 and the adapter
+Scaffolding totals 3,119 physical lines. The harness and check script
+account for 2,270, shared projection files for 264 and the adapter
 directory for 585. The unchanged vendored bytecode projection adds
 216 lines. These counts exclude vectors, result tables, vendored K
 and generated bindings. None counts as ported K.
