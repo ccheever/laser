@@ -24,3 +24,30 @@ action_expression for a given WebHandlerSite and expression scope,
 including ordered diagnostic sites, code text and whether the row was
 captured. The current census interface classifies sites and selects a
 result supplied by its caller. Keep the tables with their owners.
+
+### Remaining provider calls on Update 4
+
+The frozen records are sufficient for the decisions tested here. The
+following operations need the same table generation as the consuming
+WebPlan. They are requests to providers, not new record declarations.
+
+* Given WebHandlerSite and expression scope, return the action text span,
+  captured-row bit, dialog ID delta and ordered refusal spans. The proof
+  and publishing pass must observe the same IDs.
+* Given a node and its current scope, resolve the ID alias, enclosing arm
+  indexes and constant expression tag with a boolean or list count.
+  The focus reader consumes opcode, immediate and numeric bits when a
+  list value is unavailable.
+* Resolve WebSnapshot.selected and WebSnapshot.values into the route
+  selection and When values for the current site. The regions consumer
+  in repro/destructive.lsrk exercises both results.
+* Resolve the reach margins, window and retirement flags to a script
+  span, and supply the row hook template for that generation. Preserve
+  the first refusal if a replacement is missing or repeated.
+
+The policy transport accepts the existing Value at each manifest key.
+Rows have a tag, subtree end in words and three byte offsets delimiting
+the key and value. List children are in declaration order, map children
+in the manifest owner's order. The eight output slots hold normalized
+tooltip values or three field offsets for shortcuts. Each policy keeps
+its own table. A caller cannot mix a field index with another table.

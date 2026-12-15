@@ -1298,3 +1298,73 @@ fillrows	fillRowsPause	if not filled: return 0	if not filled: return 1
 fillrows	fillRowsTake	if not present:	if present:
 fillrows	fillRowsSize	s[1]=n	s[1]=n+1
 fillrows	fillRowsPush	s[0]+=1	s[0]+=2
+iqget	queryAbsent	if s[1]>=count: return 0	if s[1]+1>=count: return 0
+iqget	queryValue	if s[0]==3 and reply==2:	if s[0]==3 and reply==1:
+iqget	queryHit	and reply==1: return 6	and reply==0: return 6
+iqget	queryPoint	if not filter:	if filter:
+iqmay	queryBound	room<4152+header	room<=4152+header
+iqmay	queryStall	if room<bound: return 7	if room>=bound: return 7
+iqmay	queryIndex	if s[0]!=0: s[1]+=1	if s[0]!=0: s[1]+=2
+iqmay	queryOpen	if s[0]==1 and reply!=0:	if s[0]==1 and reply==0:
+iqbatch	queryRuns	s[1]>=as_u64(runs)	s[1]+1>=as_u64(runs)
+iqbatch	queryNext	s[1]+=1	s[1]+=2
+iqbatch	queryHeld	return position!=held	return position==held
+iqbatch	queryTagged	position>held/2	position<held/2
+iqbatch	queryPosition	s[7]=held-1-position	s[7]=held-position
+iqbatch	queryMultiple	s[6]=1	s[6]=0
+iqbatch	queryRows	s[4]==64	s[4]==63
+iqbatch	queryBytes	s[5]+size>1048576	s[5]+size>=1048576
+iqbatch	queryCharge	s[5]+=size	s[5]=size
+iqbatch	queryPending	if s[4]==0: return 0	if s[4]!=0: return 0
+iqbatch	queryCompact	if s[0]==6: s[3]+=1	if s[0]==6: s[3]+=0
+iqwindow	queryOrder	item<slots[j-1]	item>slots[j-1]
+iqwindow	queryMove	slots[j]=slots[j-1]	slots[j]=item
+iqwindow	querySorted	if unordered: return true	if not unordered: return true
+rascan	rangeShort	if limit<=64:	if limit<64:
+rascan	rangeFirst	s[2]=16	s[2]=8
+rascan	rangeEarly	s[3]=16384	s[3]=4096
+rascan	rangeDouble	if s[2]<4096: s[2]+=s[2]	if s[2]>4096: s[2]+=s[2]
+rascan	rangeLimit	if s[1]==0: return SW_NONE	if s[1]==1: return SW_NONE
+rascan	rangeHeld	s[4]>=s[2]	s[4]>s[2]
+rascan	rangeGrow	if not steady:	if steady:
+rascan	rangeInline	if pointer or s[4]!=0:	if not pointer or s[4]!=0:
+rascan	rangeSize	s[5]+=bytes	s[5]+=0
+rascan	rangeAdvice	if pointers>1 or lone:	if pointers>=1 or lone:
+rascan	rangeBatch	s[4]>=s[2] or sw_held_full	s[4]>=s[2] and sw_held_full
+rascan	rangePointer	if pointer: s[2]+=1	if not pointer: s[2]+=1
+rascan	rangeVisit	if s[1]==count: return 0	if s[1]+1==count: return 0
+raerror	rangeStop	if not more: return 5	if more: return 5
+raerror	rangeRead	if pointer and op!=2 and s[3]!=2:	if not pointer and op!=2 and s[3]!=2:
+mvchoice	victimHalf	bound=dead/2	bound=dead/3
+mvchoice	victimSeal	bound=seal/2	bound=seal/4
+mvchoice	victimPad	slices<=(bound-plan)/4096	slices<(bound-plan)/4096
+mvchoice	victimScore	score=dead-plan-slices*4096	score=dead
+mvchoice	victimDead	var score=dead	var score=used
+mvchoice	victimTie	score>state[base+1]	score>=state[base+1]
+mvchoice	victimMark	return base/6	return 0
+mvchoice	victimFile	state[base+2]=as_u64(file)	state[base+2]=as_u64(file)+1
+mvchoice	victimBound	state[base+4]=bound	state[base+4]=plan
+mvchoice	victimForce	binds and not disabled	not binds and not disabled
+mvchoice	victimNormal	if state[0]!=0: return 1	if state[0]!=0: return 2
+mvcharge	victimRetire	active==retired	active!=retired
+mvcharge	victimActive	live+(plan-rewritten)	live+plan
+mvcharge	victimRewrite	if plan>rewritten	if plan>rewritten+1200000
+mvcharge	victimExpected	live+(used-live)/2	live+(used-live)/3
+mvcharge	victimDone	if active:	if not active:
+mvplan	victimBit	file%64	file%63
+mvplan	victimInclude	file!=named	file==named
+mvplan	victimEnd	if not finish and file!=named	if file!=named
+mvplan	victimOne	if estimate:	if not estimate:
+mvplan	victimValue	value: as_u64(bytes)	value: as_u64(bytes)+12345
+mccopy	transferInline	if not pointer: return 0	if pointer: return 0
+mccopy	transferInvalid	.take_mut(4)): return 2	.take_mut(4)): return 0
+mccopy	transferOther	s[2]!=as_u64(victim)	s[2]==as_u64(victim)
+mccopy	transferStopped	or s[0]!=0: return 0	or s[0]==0: return 0
+mccopy	transferBudget	s[4]>stop-total	s[4]>=stop-total
+mccopy	transferLarge	total!=0 and (total>stop	true and (total>stop
+mccopy	transferLatch	s[0]=1	s[0]=0
+mccopy	transferChecksum	sum: as_u32(s[5])	sum: as_u32(s[4])
+mccopy	transferSource	s[6]=s[2]	s[6]=s[3]
+mccopy	transferTarget	s[7]=as_u64(file)	s[7]=s[2]
+mccopy	transferCount	s[1]+=1	s[1]+=2
+mccopy	transferKeep	s[1]!=0 or unconfirmed	s[1]==0 or unconfirmed

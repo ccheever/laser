@@ -130,6 +130,10 @@ def index(data):
     run(2,'env',f'OUT_DIR={WORK}/abi','rustc','--cfg','test','--edition=2024',
         '-Adead_code',ROOT/'oracle/anchor_probe.rs','-Lnative=abi','-lstatic=cpindex','-o','anchor_probe')
     output=run(2,'./anchor_probe')
+    samples,=re.findall(r"^(\d+) observer samples matched$",output,re.M)
+    evidence['rungs']['2'][-1]['observer_samples']=int(samples)
+    snapshots,=re.findall(r"^(\d+) fingerprints matched$",output,re.M)
+    evidence['rungs']['2'][-1]['fingerprints']=int(snapshots)
     displays,=re.findall(r"^(\d+) error displays matched$",output,re.M)
     evidence['rungs']['2'][-1]['error_displays']=int(displays)
     cases,=re.findall(r'^(\d+) refused replacements matched$',output,re.M)

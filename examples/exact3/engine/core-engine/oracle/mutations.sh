@@ -10,7 +10,7 @@ run=${CE_MUTATION_RUN:-mutations}
 export TMPDIR="$CARGO_TARGET_DIR/core-engine/$run"
 mkdir -p "$TMPDIR"
 if [[ $# == 0 ]]; then
-    set -- channel linear inset packing stacking_absent catalogue build_errors sides border diagnostics ancestry decimal index stacking lib lifecycle session queue launch run revision product measure clock turn resources pairs
+    set -- channel linear inset packing stacking_absent catalogue build_errors sides border diagnostics ancestry decimal index stacking lib lifecycle session queue launch run revision product measure clock turn resources pairs image
 fi
 for name in "$@"; do
     dir=paint

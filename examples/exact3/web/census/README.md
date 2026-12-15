@@ -14,7 +14,7 @@ specifies the interface and names the remaining Rust responsibilities. [Coverage
 | diagnostics, CommandSite | web_census_site, web_census_owner, web_census_diagnostics | K parses site IDs, finds the first owner and selects range priority, labels and resource hints. Rust supplies plan rows and source locations. |
 | one_handler, handler_count | web_census_one_handler, web_census_handler_count | Census counts current document, subtracts excluded dead handlers and checks both counts. |
 | want, record, drops | web_census_want, web_census_record, web_census_entries, web_census_drops | Census owns expected keys and unique classes per publication and per document. |
-| plan, finish | web_census_plan, web_census_finish | Census claims dead sites, settles immutable bindings and reports missing or conflicting keys in byte order. |
+| plan, finish | web_census_plan, web_census_claims, web_census_finish | Census marks excluded sites, settles immutable bindings and reports missing or conflicting keys in byte order. |
 | RouterWork::counts, PublicationWork::record_timer_guard, record_url_write, observe_routes | web_census_work | K accumulates URL bytes, writes and maximum length. The other counters and route sharing are Rust. |
 | check_source, check_session | web_check_source, web_check_session | K joins paths, computes relative offsets and identifies one allowed warning. Rust owns overlays, compilation, preparation and application of the path map. |
 | authored_account, account_sources, account_refusal, compile_refusal | web_census_account, web_census_compile_refusal | K formats messages, recognizes error codes and fix suffixes and finds line starts. Rust owns manifest admission, account source lookup and range construction. |

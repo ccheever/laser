@@ -1,15 +1,22 @@
 """Drive the stock example and replace only non-test Rust bodies in scratch."""
 from stock import reset,overlay,crate,base,tree,P
 from adapter.install import install
-import subprocess,re,tempfile,csv
+from calls import verify as challenge, observed
+from guards import guard
+import subprocess,re,tempfile,csv,os,sys
 
-def execute(cmd,name,commands):
-    commands.append(cmd.replace(str(base),'$BUILD'))
+def execute(cmd,name,commands,fail=False):
+    commands.append(' '.join(cmd).replace(str(base),'$BUILD'))
     log=base/f'{name}.log'
     with log.open('w') as stream:
-        status=subprocess.call(cmd.split(),cwd=overlay,stdout=stream,stderr=subprocess.STDOUT)
+        env=os.environ.copy()
+        if name.startswith('exact-'):
+            hits=base/'hits'/name
+            hits.mkdir()
+            env['PW_HITS']=str(hits)
+        status=subprocess.call(cmd,cwd=overlay,env=env,stdout=stream,stderr=subprocess.STDOUT)
     output=log.read_text()
-    if status:
+    if (status!=0)!=fail:
         print(output[-4000:])
         raise RuntimeError(log)
     return output
@@ -22,52 +29,82 @@ def counts(output):
                 suites=[int(p) for p,_ in matches])
 
 def device(label,commands):
+    cmd='cargo run --offline --locked -p exact-partition-writer --example device_worker --'.split()
     with tempfile.TemporaryDirectory(dir=base) as directory:
-        cmd='cargo run --offline --locked -p exact-partition-writer --example device_worker -- '
-        execute(cmd+directory+'/notes',label,commands)
-        commands[-1]=cmd+'$FRESH/notes'
+        execute(cmd+[directory+'/notes'],label,commands)
+        commands[-1]=' '.join(cmd)+' $FRESH/notes'
+    # K requests the same missing-argument panic as the original example.
+    output=execute(cmd,label+'-missing',commands,fail=True)
+    assert 'absolute partition path' in output
+    return label
 
 def verify():
+    rows=list(csv.DictReader(P('coverage.csv').open()))
+    files={p.relative_to(tree).as_posix() for p in (tree/'engine/partition-writer').rglob('*.rs')}
+    assert len(rows)==len(files) and {r['rust_path'] for r in rows}==files
     count=0
-    for row in csv.DictReader(P('coverage.csv').open()):
-        if row['kind']!='test':continue
+    for row in rows:
         rel=row['rust_path']
-        assert (tree/rel).read_bytes()==(overlay/rel).read_bytes(),rel
-        count+=1
-    assert count==22
+        original=(tree/rel).read_bytes()
+        assert original.count(b'\n')==int(row['rust_lines']),rel
+        actual=(overlay/rel).read_bytes()
+        if row['kind']=='test':
+            assert original==actual,rel
+            count+=1
+        else:
+            assert original!=actual and actual==(P('oracle/adapter')/P(rel).relative_to('engine/partition-writer')).read_bytes()
     return count
 
-def integrate(commands,extended=True):
+def binaries(output,package,commands):
+    linked={}
+    for label,binary in re.findall(r'Running (.+?) \((.+)\)\s*$',output,re.M):
+        if package=='exact-origin-start' and label.startswith('unittests'):continue
+        commands.append(f'nm -p <{package} {label}>')
+        symbols=subprocess.check_output(['nm','-p',binary],text=True,cwd=overlay)
+        entries=set(re.findall(r'\bT _?laser_pw_(\w+)',symbols))
+        # Apple ld can dead-strip individual unused functions.
+        assert entries,label
+        linked[label]=len(entries)
+    assert any(label.startswith('tests/') for label in linked)
+    return linked
+
+def integrate(commands,sweep):
     reset()
-    device('original-device',commands)
-    install(crate,base)
+    devices=[device('original-device',commands)]
+    oracle=guard('stock',commands)
+    install(crate)
+    os.environ['PW_BUILD']=str(base)
     results={'unchanged_test_files':verify()}
     for package in ['exact-partition-writer','exact-origin-start']:
         flags='--include-ignored --test-threads=1' if package=='exact-origin-start' else '--test-threads=2'
         cmd=f'cargo test --locked --offline -p {package} -- {flags}'
-        output=execute(cmd,package,commands)
+        output=execute(cmd.split(),package,commands)
         results[package]=counts(output)
-        linked={}
-        for label,binary in re.findall(r'Running (.+?) \((/.+)\)',output):
-            if package=='exact-origin-start' and label.startswith('unittests'):continue
-            commands.append(f'nm -p <{package} {label}>')
-            symbols=subprocess.check_output(['nm','-p',binary],text=True)
-            entries=set(re.findall(r' T _?laser_pw_(\w+)',symbols))
-            assert {'step','cancel','post','advance'}<=entries,label
-            linked[label]=len(entries)
-        assert len(linked)==2,linked
-        results[package]['linked_functions']=linked
+        results[package]['linked_functions']=binaries(output,package,commands)
+        seen=observed(base/'hits'/package)
+        assert {'pw_launch','pw_post','pw_step'}<=set(seen),sorted(seen)
+        results[package]['runtime_entries']=len(seen)
         assert results[package]['passed']>0
         print(package,results[package],flush=True)
-    device('k-device',commands)
-    results['device_runs']=2
-    if extended:
-        import extended as optional
-        commands.append(optional.cmd)
-        n=optional.extended()
-        assert n==results['exact-partition-writer']['ignored']
-        results['extended']=n
-        print('extended',n,flush=True)
+    assert results['exact-origin-start']['ignored']==0
+    accounts=(tree/'engine/origin-start/tests/start/accounts.rs').read_text()
+    linux=accounts.split('#[cfg(target_os = "linux")]\nmod work {',1)[1]
+    suite=re.findall(r'#\[test\]\s*(?:#\[ignore[^\n]*\]\s*)?fn (\w+)\(',linux)
+    assert suite
+    if sys.platform.startswith('linux'):
+        assert all('::'+name+' ... ok' in output for name in suite)
+    results['platform_exclusions']=[] if sys.platform.startswith('linux') else ['accounts::work::'+n for n in suite]
+    devices.append(device('k-device',commands))
+    assert guard('k',commands)==oracle
+    results['guard']=oracle
+    results['device_runs']=len(devices)
+    results['missing_argument_panics']=len(devices)
+    import extended
+    commands.append(extended.cmd)
+    n,filtered=sweep.result()
+    assert n==results['exact-partition-writer']['ignored']
+    assert filtered==results['exact-partition-writer']['suites'][0]
+    results['extended']=n
+    print('extended',n,flush=True)
+    results['calls']=challenge(base,commands)
     return results
-
-if __name__=='__main__':integrate([])

@@ -6,8 +6,46 @@ use laser_syntax::ParamMode;
 /// Visit potentially changed integer values and container lengths. A
 /// write to the contents of an existing slot does not change its length.
 pub fn visit_loop_writes(stmts: &[IrStmt], write: &mut impl FnMut(LocalId)) {
+    visit(stmts, false, write);
+}
+
+// @ref LLP 0041#array-values-in-argument-order — a write through a
+// view can change an earlier array value without changing its length.
+// Include nested loans even when a conditional short-circuits.
+pub(crate) fn visit_operand_writes(stmts: &[IrStmt], write: &mut impl FnMut(LocalId)) {
+    visit(stmts, true, write);
+}
+
+fn visit(stmts: &[IrStmt], contents: bool, write: &mut impl FnMut(LocalId)) {
     use IrStmt::*;
     for s in stmts {
+        if contents {
+            match s {
+                FieldAssign { base, .. } => write(*base),
+                SliceStore { slice, .. }
+                | SliceTail {
+                    slice,
+                    writable: true,
+                    ..
+                }
+                | SliceTake {
+                    slice,
+                    writable: true,
+                    ..
+                } => write(*slice),
+                FixedAsSlice {
+                    array,
+                    writable: true,
+                    ..
+                } => write(*array),
+                ArenaAsSlice {
+                    arena,
+                    writable: true,
+                    ..
+                } => write(*arena),
+                _ => {}
+            }
+        }
         match s {
             Let { dst, .. }
             | Assign { dst, .. }
@@ -62,14 +100,14 @@ pub fn visit_loop_writes(stmts: &[IrStmt], write: &mut impl FnMut(LocalId)) {
                 else_body,
                 ..
             } => {
-                visit_loop_writes(then_body, write);
-                visit_loop_writes(else_body, write);
+                visit(then_body, contents, write);
+                visit(else_body, contents, write);
             }
             ForCounted { iv, body, .. } => {
                 write(*iv);
-                visit_loop_writes(body, write);
+                visit(body, contents, write);
             }
-            While { body, .. } => visit_loop_writes(body, write),
+            While { body, .. } => visit(body, contents, write),
             WithLock {
                 init_call,
                 out_dst,
@@ -77,26 +115,26 @@ pub fn visit_loop_writes(stmts: &[IrStmt], write: &mut impl FnMut(LocalId)) {
                 ..
             } => {
                 if let Some(init) = init_call {
-                    visit_loop_writes(std::slice::from_ref(init), write);
+                    visit(std::slice::from_ref(init), contents, write);
                 }
                 if let Some(id) = out_dst {
                     write(*id);
                 }
-                visit_loop_writes(body, write);
+                visit(body, contents, write);
             }
             Match { arms, .. } => {
                 for a in arms {
                     for id in &a.bindings {
                         write(*id);
                     }
-                    visit_loop_writes(&a.body, write);
+                    visit(&a.body, contents, write);
                 }
             }
             SwitchInt { arms, default, .. } => {
                 for a in arms {
-                    visit_loop_writes(&a.body, write);
+                    visit(&a.body, contents, write);
                 }
-                visit_loop_writes(default, write);
+                visit(default, contents, write);
             }
             FieldAssign { .. }
             | SliceStore { .. }

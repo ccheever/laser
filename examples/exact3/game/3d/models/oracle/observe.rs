@@ -11,10 +11,29 @@ mod producer {
 }
 mod assets;
 mod look;
+mod sync;
 mod transport;
 fn main() {
     assets::harvest();
     transport::harvest();
+    sync::harvest();
+    let mut output = vec![0; 4];
+    for bytes in [vec![1, 3, 4, 5], vec![8, 41, 99]] {
+        let frame = exact_gpu_device::encode(&exact_gpu_device::Frame {
+            commands: vec![],
+            bytes,
+        });
+        output.extend((frame.len() as u32).to_le_bytes());
+        output.extend(frame);
+    }
+    let size = output.len() as u32 - 4;
+    output[..4].copy_from_slice(&size.to_le_bytes());
+    std::fs::write("frames.bin", output).unwrap();
+    assert_eq!(exact_game_3d::MODEL_PARTS, 256);
+    assert_eq!(
+        exact_game_3d::RESERVED_PARTS,
+        [0, 65532, 65533, 65534, 65535]
+    );
     let mut rows = Vec::new();
     let edge = [
         0.0,

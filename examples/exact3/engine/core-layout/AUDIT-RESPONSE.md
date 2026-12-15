@@ -8,12 +8,12 @@ and their regression checks.
 
 * **G1, deepest path.** Insert zero, then each of 32 one-bit keys in
   each half of a slot and generation pair. The replay counts 64
-  branches, checks every leaf, both misses and deletion. The original
-  36 tests in the enlarged reservation slice passed. Shortening the
+  branches, checks every leaf, both misses and deletion. All 36 tests in
+  the enlarged reservation slice passed. Shortening the
   descent to 64 iterations (F8) failed one. The reference map also
   checks the 65 keys in the generated run. For F11, 92,681 times
   92,682 fits in u64. The check replays the checked multiplication
-  separately, including both sides of the last triangular threshold
+  separately (89 passes), including both sides of the last triangular threshold
   and the last two u32 lengths. The equivalence is in the ledger.
 * **G2, discarded answer.** Each instrumented binding gets separate
   runs with a skipped call and a changed successful answer. Changing
@@ -43,6 +43,14 @@ and their regression checks.
   Actual allocation failure is still reported. The first window sweep
   missed a full loan, a non-grid final call, exactly 128 entries and
   the poll shape guard. The four targeted faults now fail.
+
+The full Update 4 run matched 883 native records, passed 924 cases
+on all replay targets and rejected all 250 targeted mutations. On
+18 implementation files the separate kmutate sweep sampled 652 changes,
+rejected 629 and matched the ledger on 23 equivalents. The same-host
+stock comparison matched the four packages on all 45 test targets
+in aggregate. The five original failures still prevent rung 3. The
+additional work on the partial modal row is described in REPORT.md.
 
 ## First audit and earlier fixes
 

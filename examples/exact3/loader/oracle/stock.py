@@ -1,11 +1,10 @@
 from pathlib import Path
 import os, shutil, subprocess
-from tree import overlay
+from tree import overlay, stub
 r,w=overlay("stock")
 e=w/"loader"/"examples"
 e.mkdir(exist_ok=True)
-(e/"helpers").mkdir(exist_ok=True)
-(e/"helpers"/"stub.rs").write_text("".join((r/"loader/src/tests.rs").read_text().splitlines(True)[27:132]))
+stub(e)
 (e/"scenarios.rs").write_text(Path("oracle/scenarios.rs").read_text().replace('"stub.rs"','"helpers/stub.rs"'))
 # Stock vectors use the unmodified public Plan methods.
 projection=Path("oracle/adapter/projection.rs").read_text().split("use crate::provider_k")[0]
