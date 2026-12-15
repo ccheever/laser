@@ -47,7 +47,7 @@ the unique work directory under the Cargo target directory first.
 |---|---|
 | `./check.sh build` | Verify both targets with Lean. Build a static library, native example and freestanding wasm module. No Rust tree required |
 | `./check.sh` | Also regenerate and compare the vectors, run the three K builds, exercise both exports, reject 14 named faults, run the camera and session suites, compare observed traces and write evidence.json |
-| `./check.sh audit` | Additionally run kmutate on each first-party K file. Seed 1, up to 8 per file. The per-file TSVs go under the work directory. Requires kmutate on PATH |
+| `./check.sh audit` | Additionally run kmutate on each first-party K file. Seed 1, up to 8 per file. The per-file TSVs go under the work directory. Requires kmutate on PATH. Only exact changes explained in mutation-survivors.tsv may survive |
 | `./check.sh bench` | Run one warmup and seven alternating release pairs of the unchanged 600-tick example. Prints samples and writes benchmark.json |
 
 The native executable writes the bytes returned by `cam_print`. The
@@ -114,7 +114,7 @@ and selection callbacks. The K library does no system I/O.
 ## Scope of the evidence
 
 `oracle/record.py` links the unmodified crate. Rust generates 77 rectangle
-cases, 600 calls and completions, and 13 digest prefixes. The three K
+cases, 614 calls and completions, and 13 digest prefixes. The three K
 builds run all the rectangular and rig rows, private protocol checks and
 the first three prefixes. Optimized native and wasm32 also run all 13
 prefixes through tick 600. The complete integration suites run on native.
@@ -133,7 +133,7 @@ integrated replacement does not link that helper.
 
 There are 1,962 first-party K lines and 2,030 vendored K lines. Scaffolding
 is excluded from both. The adapter uses 959 Rust lines plus 67 lines of
-shared packing. The other Rust harnesses use 1,177 lines. The replay and
-driver files under oracle comprise 204 K, 291 Python, 28 shell, 41 JS and
+shared packing. The other Rust harnesses use 1,229 lines. The replay and
+driver files under oracle comprise 205 K, 320 Python, 41 shell, 41 JS and
 71 C lines, including both example shims. Bindings are generated in scratch.
 See [research.md](research.md) for limitations and the benchmark.

@@ -541,3 +541,54 @@ pub fn invalid_geometry() {
         answer(1, &a, shake.step(&w, &view(u64::MAX)));
     }
 }
+
+pub fn retained_follow() {
+    println!();
+    let mut sim = Sim::new::<Stage>(StageArgs { scripted: false }, 7, Identity::default()).unwrap();
+    let hero = hero_of(&sim.world());
+    let l = Lens::orthographic(10.);
+    let at = view(4);
+    let mut huge = at;
+    huge.size = Size {
+        width: f32::MAX,
+        height: 0.25,
+    };
+    huge.safe = Rect {
+        x: 0.,
+        y: 0.,
+        width: f32::MAX,
+        height: 0.25,
+    };
+    let w = sim.world();
+    let p = w
+        .admit_world_pose(hero, &w.get::<WorldPose>(hero).unwrap())
+        .translation;
+    let mut follow = Follow::new(hero, l).dead_zone(Vec2::ONE);
+    new(1, l);
+    set(13, &[1f32.to_bits(); 2]);
+    for tick in [huge, at] {
+        let a = args(tick);
+        row(1, &a, 10, 0, &[]);
+        answer(1, &[&a[..], &v(p)].concat(), follow.step(&w, &tick));
+    }
+    // A seeded cut leaves the old focus in the dead zone. That early
+    // return publishes the pending cut directly, even with DropCut set.
+    set(8, &[17]);
+    set(4, &[]);
+    set(8, &[24]);
+    let mut follow = follow.seeded(CameraFault::CutSkipsReset);
+    follow.cut();
+    let mut follow = follow.seeded(CameraFault::DropCut);
+    let mut a = args(at);
+    row(1, &a, 10, 0, &[]);
+    answer(1, &[&a[..], &v(p)].concat(), follow.step(&w, &at));
+    let offset = Vec3::new(4., 2., 1.);
+    let mut follow = follow.offset(offset);
+    set(10, &v(offset));
+    sim.edit(|w| {
+        w.despawn(hero);
+    });
+    a[15] = 0;
+    row(1, &a, 10, 0, &[]);
+    answer(1, &a, follow.step(&sim.world(), &at));
+}

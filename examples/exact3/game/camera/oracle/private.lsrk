@@ -22,6 +22,7 @@ pub fn cam_private() -> u32:
 	var l=s.lens
 	l.size=2.0
 	let c=cam_shot(p: gm_v3_zero(), q: gm_identity(), l:)
+	if c.cut or c.moving: return 52
 	let edge=b.x0-0.0001
 	pts[0]=f32_to_bits(edge)
 	if cam_outside(c:, t:, b:, points: pts.as_slice())!=0: return 4

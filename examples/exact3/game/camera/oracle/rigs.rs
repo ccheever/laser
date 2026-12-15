@@ -64,6 +64,7 @@ fn main() {
     edges::cold();
     edges::children();
     edges::invalid_geometry();
+    edges::retained_follow();
     println!();
     let mut sim = Sim::new::<Stage>(StageArgs { scripted: true }, 7, Identity::default()).unwrap();
     let hero = hero_of(&sim.world());
