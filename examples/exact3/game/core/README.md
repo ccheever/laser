@@ -6,6 +6,25 @@ per file. A declaration in this index alone earns no coverage. Shipping
 Rust remains the engine and the oracle. No handwritten Rust belongs to
 the K implementation.
 
+## Implemented by the lead
+
+The [frozen shared declarations](types.lsrk) and [base join](base/join)
+are ready for other writers. The deployed surface here consists of
+addressed chance, World's four roll projections and compact save blocks.
+K constructs keys, validates strings, mixes addresses and owns the
+section hash table, byte ranges, validation, error offsets and commit
+cursor. See [the call contract](base/README.md). The K code has no
+handwritten Rust dependencies. The pinned game/data text and digest
+files are vendored unchanged for gd_utf8 and gd_fnv1a.
+
+The integration adapter delegates those methods to the generated ABI.
+Rust supplies a Vec backing for ABI output, wraps errors, provides the
+current clock and fault flag and still owns the other World and Sim
+behavior. Its chance constant is emitted from K's declaration during
+overlay generation. No Rust compressor, decoder or chance fold remains
+in the scratch integration build. Retain the original engine for use
+outside this experiment.
+
 ## Calling convention
 
 The K operations below use the same semantic inputs in source order.
@@ -794,15 +813,44 @@ local K binding names, including the two separate Data namespaces.
 
 ## Reproduction
 
-Run in Bash from the lane root. All generated bindings, joins and binaries
-go to scratch. The reference harness under oracle/base uses the original
-Rust crate only for checks and measurements. It is outside coverage.
+From the lane root in Bash, with the pinned compiler, Lean, native Rust
+workspace, Bun 1.4.5, Clang, wasm-ld, Python and Node available, run
 
 ```bash
 source ./lane-env.sh
-export TMPDIR="$LANE_ROOT/scratch" PATH="$HOME/.bun-1.4.5/bin:$PATH"
-cd "$LANE_ROOT/rust/game"
-cargo test --locked --offline -p exact-game-core
 cd "$LANE_ROOT/laser/examples/exact3/game/core"
-bash oracle/base/run.sh
+./check.sh
+./check.sh bench
 ```
+
+The check uses locked offline Cargo. It creates a new scratch directory
+and prints its path. No generated bindings or modified Rust trees are
+needed in advance. The successful check writes [evidence.json](evidence.json)
+in this directory. The independent bench command prints samples for one
+million growth rolls. It does not set a rung.
+
+1. Harvest the three call boundaries during the default core test suite
+   in a private copy. Logs identify the test thread. Preserve its order
+   in order.json. Intern repeated calls to the pure kernels by exact
+   input bytes. Ignored Rust cases stay ignored.
+2. Link the original release library, include the original crate-private
+   codec by path and record Rust answers in vectors.bin and reference.txt.
+   Boundary and seeded inputs supplement the harvested inputs. Rebuild
+   these large vectors on each run. The K replay drivers under
+   oracle/base compare statuses, offsets, lengths, key words and values
+   including each published byte. Only the single largest decode uses an
+   arena specialization in laser test. See [research](research.md).
+3. Run the separate ownership, negative and previously restated tests,
+   reject each mutation with a test failure, and verify both library
+   targets and the native test join with Lean. Runtime checks stay enabled
+   for residual sites.
+4. Build and link the native K library. Compare the supplementary Rust
+   record, then apply [the adapter](oracle/adapter) to another scratch
+   copy and run core and Drift tests. The adapter checks Rust test source
+   identity. Finally run the Wasm library on every vector.
+
+The 1,057 lines of oracle/base code and 142 lines of oracle/adapter
+code are scaffolding, excluded from Rust coverage. Of the latter, 85
+lines are Rust forwarding code and 57 prepare and run the overlay.
+The two CSV timing files, check.sh and generated build output are
+excluded from these line counts.
