@@ -28,6 +28,10 @@
       "surfaces": {
         "files": 8,
         "physical_lines": 3749
+      },
+      "resources": {
+        "files": 4,
+        "physical_lines": 2092
       }
     }
   },
@@ -38,7 +42,8 @@
       "validation",
       "native",
       "pacing",
-      "surfaces"
+      "surfaces",
+      "resources"
     ],
     "modules": [
       "ticks",
@@ -57,11 +62,12 @@
       "native_host",
       "native_draw",
       "gm_pacing",
-      "gm_surfaces"
+      "gm_surfaces",
+      "gm_resources"
     ],
-    "exports": 99,
-    "approved": 289,
-    "residual": 240,
+    "exports": 105,
+    "approved": 298,
+    "residual": 251,
     "schema": {
       "records": 50,
       "fields": 261,
@@ -279,7 +285,8 @@
           "source==0 -> source==1": 6,
           "misses[0]>4 -> misses[0]>=4": 2,
           "if not console -> if console": 3,
-          "host and main -> host or main": 2
+          "host and main -> host or main": 2,
+          "if host: state[1]=1 -> if host: state[1]=2": 1
         },
         "arms": [
           "native-o3",
@@ -289,7 +296,39 @@
         "passed": 27,
         "failed": 0
       },
-      "evidence_sha256": "8d802a0b5623d696522d40a33ea7fe951194417a0d32a9ca5948aa0ae9717f5e"
+      "evidence_sha256": "a9708ca4f880c4f0c1a1910baa37dc11db36718bae10335705fb9b17716c66f9"
+    },
+    "resources": {
+      "exit": 0,
+      "rung1": {
+        "approved": 9,
+        "residual": 11
+      },
+      "rung2": {
+        "vectors": {
+          "resources": 217
+        },
+        "generated": {
+          "byte_sequences": 1000000,
+          "words": 1000000
+        },
+        "refused": {
+          "h>>59 -> h>>58": 4,
+          "0..<data.len -> 0..<data.len-1": 4,
+          "lengths[i]>=n -> lengths[i]>n": 13,
+          "bytes>lengths[smallest] -> bytes>=lengths[smallest]": 4,
+          "bytes<=capacity-cursor -> bytes<capacity-cursor": 1,
+          "stride=4 -> stride=3": 1
+        },
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "passed": 22,
+        "failed": 0
+      },
+      "evidence_sha256": "67ca0c70080296ab8baa167368256964dae5a682e8afacbe29b6ca5b45e27117"
     }
   },
   "vendor_blobs": 45,
@@ -339,6 +378,10 @@
     },
     {
       "command": "cd $GM_WORK/groups/surfaces && bash ./check.sh",
+      "exit": 0
+    },
+    {
+      "command": "cd $GM_WORK/groups/resources && bash ./check.sh",
       "exit": 0
     },
     {
@@ -586,6 +629,30 @@
       "exit": 101
     },
     {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib gm_compare_map_hash",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib gm_compare_map_hash",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib gm_compare_map_hash",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --test indexed_indirect steady_indexed_indirect_frames_make_zero_allocations",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --test indexed_indirect parity_sub_slice_oob_indexed_indirect_bounds_match_wgpu",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --test indexed_indirect parity_valid_indexed_indirect_u16_and_u32_with_offsets_and_base",
+      "exit": 101
+    },
+    {
       "command": "rustc --version",
       "exit": 0
     }
@@ -710,7 +777,12 @@
       "surfaces: layer_presents_on_the_frame_command_buffer",
       "surfaces: scaled_present_preserves_layer_drawable_size_and_refuses_oversized",
       "surfaces: layer_presents_on_the_frame_command_buffer",
-      "surfaces: layer_presents_on_the_frame_command_buffer"
+      "surfaces: layer_presents_on_the_frame_command_buffer",
+      "hash: gm_compare_map_hash",
+      "hash: gm_compare_map_hash",
+      "resources: steady_indexed_indirect_frames_make_zero_allocations",
+      "resources: parity_sub_slice_oob_indexed_indirect_bounds_match_wgpu",
+      "resources: parity_valid_indexed_indirect_u16_and_u32_with_offsets_and_base"
     ]
   }
 }
