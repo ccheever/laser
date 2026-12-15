@@ -1,0 +1,11 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/lower/src/box_transform.rs,237,src,untouched,0,,Interface only
+contract/lower/src/contain.rs,158,src,untouched,0,,Interface only
+contract/lower/src/containment.rs,333,src,untouched,0,,Interface only
+contract/lower/src/edits.rs,387,src,untouched,0,,Interface only
+contract/lower/src/metrics.rs,46,src,untouched,0,,Interface only
+contract/lower/src/overflow.rs,242,src,untouched,0,,Interface only
+contract/lower/src/values.rs,1450,src,untouched,0,,Interface only
+contract/lower/src/values/prop_syntax.rs,67,src,untouched,0,,Interface only
+contract/lower/src/values/style_syntax.rs,145,src,untouched,0,,Interface only
+contract/lower/src/values/tests.rs,156,test,untouched,0,,Interface only
