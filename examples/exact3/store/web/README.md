@@ -168,7 +168,7 @@ clock spans and platform-specific instructions. The adapter does not replace
 all store logic. Native read_root uses sw_read_slot with head false
 and head_layout uses sw_read_layout with head true.
 
-Differential Rust harness 1,964 lines, benchmark 32, adapter 1,092 including the overlay script. The Python and JS runners add 258 lines. The row-vector helpers use 104 lines of K.
+Differential Rust harness 2,504 lines, benchmark 32, adapter 1,652 including the overlay script. The Python and JS runners add 272 lines. The row and part test helpers use 305 lines of K.
 
 For the manifest pair K drives slot order, bounded length requests,
 authentication, error precedence, run decoding, selection and encoding.
@@ -213,3 +213,34 @@ The adapter includes Rust test-only allocation defects to reproduce
 the pinned workload. Its regular data storage consists of Vec loans,
 the work-counter cells and copies of cursor fields. No shared pointer
 crosses the ABI. A caller must return each loan to the same operation.
+
+## Native part jobs
+
+A plan's fixed-size state and four words per input capture its cursor
+between calls. K asks for key pairs, family numbers or a lone part's
+metadata. It only requests permission to keep deletes when the part
+is unfixed and would otherwise move. Contiguous ranges per input
+produce the result in newest-first order. The host retains the key
+loans, fixed-address list and policy callback across suspension.
+
+Each cut keeps the open and held units, ordered source ranges, counts,
+the gap cursor per older run and kept families in growable loans.
+K picks a same-family neighbor, delays a decision that needs more
+input and computes the split on the sum of the original charges.
+It releases sources after delivery to the Rust output queue. Suspend
+transfers the state without persisting any K slice. The last key,
+reconstructed source variants and the pending output queue are Rust
+storage. The native page table is a separate provider.
+
+K lays out table pages in a borrowed 4,096-byte buffer, packs complete
+entries to a balanced target, reports when the caller must flush,
+zeroes stale bytes and seals the result. The ten header words hold
+level, count, seven sums and the cursor. A decoded 15-word entry
+holds two key ranges, file, offset, checksum, seven sums and named
+files. Counts and lengths are checked before publication. Caller
+storage for decoded keys, child references and traversal paths stays
+in Rust. K chooses probes and inclusive or exclusive positions given
+the bound mode. Rust requests the pages, walks and rewrites the tree.
+The broad header and reserved-count suites also pass their original
+inputs through the group A codecs and group C recovery decisions.
+Their directory and store operations still involve Rust.
