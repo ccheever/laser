@@ -344,3 +344,12 @@ pub fn test_ai_reply_rollback() -> bool:
 	if ai_delivery(worker: true, attempted: false, accepted: false)!=1: return false
 	if ai_delivery(worker: true, attempted: true, accepted: true)!=2: return false
 	return ai_delivery(worker: true, attempted: true, accepted: false)==3
+
+pub fn test_ai_visible_rows() -> bool:
+	if not ai_field_settled(present: false, held: 0, generation: 0): return false
+	if ai_field_settled(present: true, held: 1, generation: 1): return false
+	if not ai_field_settled(present: true, held: 1, generation: 2): return false
+	if ai_identifiers(visible: false, current: false, rows: true)!=0: return false
+	if ai_identifiers(visible: true, current: true, rows: true)!=1: return false
+	if ai_identifiers(visible: true, current: false, rows: true)!=2: return false
+	return ai_identifiers(visible: true, current: false, rows: false)==3
