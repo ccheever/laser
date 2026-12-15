@@ -60,5 +60,13 @@
  ["if (meta[8]&2)!=0:","if (meta[8]&1)!=0:"],
  ["if meta[at+4]==0 or meta[at+4]>536870912:","if meta[at+4]==0 or meta[at+4]>=536870912:"],
  ["if id!=0 and meta[at+1]==0:","if id!=0 or meta[at+1]==0:"],
- ["if not xtc_wire_lower(s: hash,n: 64)","if not xtc_wire_lower(s: hash,n: 63)"]
+ ["if not xtc_wire_lower(s: hash,n: 64)","if not xtc_wire_lower(s: hash,n: 63)"],
+ ["if mode==3: return xtc_http_done","if mode==1: return xtc_http_done"],
+ ["if job[4]==1: return xtc_http_request","if job[4]==2: return xtc_http_request"],
+ ["if status==1: return xtc_http_done(edit job:,tag: 16)","if status==0: return xtc_http_done(edit job:,tag: 16)"],
+ ["if status==2: return xtc_http_done(edit job:,tag: 17)","if status==1: return xtc_http_done(edit job:,tag: 17)"],
+ ["if status==2: return xtc_http_done(edit job:,tag: 10)","if status==1: return xtc_http_done(edit job:,tag: 10)"],
+ ["job[4]=3-status","job[4]=2+status"],
+ ["job[3]!=as_u64(mode)","job[3]==as_u64(mode)"],
+ ["if op==0 or op>5 or job[3]","if op==1 or op>5 or job[3]"]
 ]

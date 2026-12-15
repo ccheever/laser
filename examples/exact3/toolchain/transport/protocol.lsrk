@@ -90,6 +90,8 @@ pub fn xtc_http_reason(tag, limit: u64, label: Slice[u8], edit dst: Slice[u8]) -
 	if tag==15: return xtc_wire_add(edit dst:,p: 0,s: b"expected a lowercase SHA-256 hash")
 	var p=xtc_wire_add(edit dst:,p: 0,s: label)
 	p=xtc_wire_add(edit dst:,p:,s: b": ")
+	if tag==16: return xtc_wire_add(edit dst:,p:,s: b"no reader (")
+	if tag==17: return xtc_wire_add(edit dst:,p:,s: b"the reader stopped without a result; retry")
 	if tag==2: return xtc_wire_add(edit dst:,p:,s: b"configure the final origin URL directly")
 	if tag==3: return xtc_wire_add(edit dst:,p:,s: b"serve this object from the configured origin and retry")
 	if tag==4: return xtc_wire_add(edit dst:,p:,s: b"serve a valid decimal Content-Length header")

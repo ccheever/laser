@@ -24,3 +24,6 @@ def extract(tree,work):
     i=http.index('    if body.len() as u64 > limit',i)
     code+=http[i:http.index('\n}',i)+2]+'\n'
     (work/'reference.rs').write_text(code)
+    clock=fetch[fetch.index('    fn expired('):fetch.index('\n}',fetch.index('    fn expired('))]
+    get=fetch[fetch.index('    fn get('):fetch.index('\n}',fetch.index('    fn get('))]
+    (work/'clock_reference.rs').write_text("impl Deadline {\n"+clock+"\n}\nimpl Download<'_>{\n"+get+"\n}\n")

@@ -29,7 +29,7 @@ not accept a partial body.
 
 ## Evidence boundary
 
-318 fixed comparisons and a private protocol suite run in the native
+355 fixed comparisons and a private protocol suite run in the native
 optimized, native sanitizer, Pilot and Wasm builds. The generated check
 runs a million cases each for labels, URLs, timeout settings, two
 release hex decoders, commit names, HTTP response headers, release heads and commit records. The
@@ -89,3 +89,23 @@ the core archive is flattened. Within a part, ignored fields use the
 base IgnoredAny scanner. A duplicate part name replaces the previous
 entry before hash and byte bounds are checked. Every occurrence still
 has to deserialize. The Rust adapter reconstructs the public map.
+
+## Worker and HTTP deadlines
+
+Run xtc_transport_step with a zeroed five-word job. Mode zero is a
+local worker. Modes 1 and 2 request a required or optional remote
+object. Mode 3 samples the remaining time. Use action zero to start,
+1 for a ticket and status pair and 2 to abandon an unissued request.
+Request 1 reads the clock relative to the absolute deadline, 2 starts
+a worker, 3 waits for its result, 4 requests HTTP and 5 observes a
+successful read. Only op 0 permits inspecting the terminal tag. Tag
+0 publishes the held result. An expired deadline (8) supersedes even
+a delivered worker error. A failed HTTP request (10) returns its own
+error immediately. Tags 16 and 17 report a worker start failure or
+disconnect. Canceling (99) drops the waiter. A running worker keeps
+its cloned handle and discards its result if the receiver has gone.
+
+The 37 deadline traces run methods extracted from fetch.rs against
+scripted clock, spawn, wait and HTTP effects. Native comparisons check
+both event order and refusals. K replay checks each requested operation,
+ticket and terminal tag. The workspace tests use real host effects.

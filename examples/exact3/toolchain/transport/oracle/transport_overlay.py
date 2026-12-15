@@ -38,11 +38,22 @@ def install_transport(base,replace):
     s=s[:a]+'        let name=crate::xtc_transport::name(6,hash)?;\n'+s[b:]
     s=s.replace('Self::Url(url) => url.get(\n                HEAD_FILE,','Self::Url(url) => url.get(\n                &crate::xtc_transport::name(0,"")?,')
     s=s.replace("base: base.trim_end_matches('/'),",'base,')
-    assert s.count('let url = format!("{}/{object}", self.base);')==2
-    s=s.replace('let url = format!("{}/{object}", self.base);','let url=crate::xtc_transport::url(self.base,object);')
     a=s.index('        let millis = match timeout')
     b=s.index('        Ok(Self(Instant',a)
     s=s[:a]+'        let millis=crate::xtc_transport::timeout(timeout.as_deref())?;\n'+s[b:]
+    s=replace(s,'expired','        crate::xtc_transport::deadline_failure(8,object,"")')
+    s=replace(s,'remaining','        crate::xtc_transport::remaining(self.0,object)')
+    s=replace(s,'run','        crate::xtc_transport::worker(self.0,object,read)')
+    for name,optional in [('get',False),('get_optional',True)]:
+        call='get_bounded_optional' if optional else 'get_bounded'
+        wrap='' if optional else '.map(Some)'
+        publish='' if optional else '.map(Option::unwrap)'
+        s=replace(s,name,f"""        crate::xtc_transport::download(self.deadline.0,object,kind,{str(optional).lower()},|left|{{
+            let url=crate::xtc_transport::url(self.base,object);
+            let dev_ca=self.policy.dev_ca_bundle();
+            http::{call}(&url,object,limit,left,unavailable,bounds,
+                self.policy.allow_loopback_http,dev_ca.as_deref()){wrap}
+        }}){publish}""")
     (src/'fetch.rs').write_text(s)
     s=(src/'http.rs').read_text()
     s=replace(s,'validate_origin_url','    crate::xtc_transport::origin(base,allow_loopback_http)')

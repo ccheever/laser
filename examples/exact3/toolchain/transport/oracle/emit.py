@@ -4,6 +4,10 @@ def lit(value):
 def flag(x):return str(x).lower()
 def check_case(row):
     kind,*args=row
+    if kind=='deadline':
+        mode,events,tag=args
+        tape=bytes(b for row in events for b in row)
+        return f'return xtc_deadline_trial(mode: {mode},tape: {lit(tape)},tag: {tag})'
     if kind=='record':return record_case(*args)
     if kind=='head':
         s,key,tag,h=args

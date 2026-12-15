@@ -492,3 +492,23 @@ The sample reached 28 of 30 refusals. Changing the impossible error
 return after unquoting a validated key is the second equivalent.
 The Rust adapter still constructs the public BTreeMap and dispatches
 archive validation and extraction.
+
+## Fetch deadlines
+
+K requests a clock sample before spawn, another before waiting and
+a final one before releasing the result. Returning a worker error
+still requires the last check. A failed HTTP operation already owns
+the error and bypasses the final clock check. A successful optional
+miss checks the clock but emits no observation. The Rust driver holds
+the channel, closure and opaque Instant. The worker can finish after
+timeout with no caller left to publish its result.
+
+Extracted fetch methods with scripted host effects matched 37 traces.
+All 355 transport inputs passed optimized, sanitizer, Pilot and Wasm.
+The six sampled deadline changes were refused. The real loopback case
+now logs 35 deadline steps in addition to its prior 42 calls. With
+the record parser and deadline driver installed, all 96 toolchain
+tests passed, with 55,973 calls to 48 of 50 required symbols and
+215 calls to the new parser. The same two symbols were unreached.
+The compiled negative control caught all 50 individual omissions
+and the all-skipped case.

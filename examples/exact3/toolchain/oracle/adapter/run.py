@@ -80,7 +80,7 @@ for crate in ['exact-toolchain',dependent]:
         summary['binding_controls']=controls
         trace=Counter(fetch.read_text().splitlines())
         summary['fetch_test']=dict(sorted(trace.items()))
-        if (trace['xtc_transport_url']!=5 or trace['xtc_http_step']<5
+        if (trace['xtc_transport_step']<20 or trace['xtc_transport_url']!=5 or trace['xtc_http_step']<5
             or trace['xtc_transport_name']<5 or trace['xtc_http_validate_origin_url']<6):
             status=1
     if result.returncode:

@@ -304,3 +304,132 @@ pub(crate) fn parse_record(s: &[u8], commit: &str, target: Option<&str>) -> Resu
         parts,
     })
 }
+
+pub(crate) fn deadline(mode: u32, mut effect: impl FnMut(u32) -> u64) -> u64 {
+    let mut job = [0; 5];
+    let mut reply = [0; 2];
+    let mut action = 0;
+    loop {
+        let op = xtc::xtc_transport_step(action, mode, &mut job, &reply).unwrap();
+        if op == 0 {
+            return job[2];
+        }
+        assert!(op <= 5);
+        reply = [job[1], effect(op)];
+        action = 1;
+    }
+}
+pub(crate) fn deadline_failure(tag: u64, object: &str, os: &str) -> Refusal {
+    match tag {
+        8 => Refusal::new("toolchain.origin-timeout", reason(8, 0, object)),
+        16 => Refusal::new(
+            "toolchain.io",
+            format!("{}{os}); retry", reason(16, 0, object)),
+        ),
+        17 => Refusal::new("toolchain.io", reason(17, 0, object)),
+        _ => panic!("bad deadline result {tag}"),
+    }
+}
+pub(crate) fn remaining(end: std::time::Instant, object: &str) -> Result<std::time::Duration> {
+    let mut left = None;
+    let tag = deadline(3, |op| {
+        assert_eq!(op, 1);
+        left = end.checked_duration_since(std::time::Instant::now());
+        left.is_none() as u64
+    });
+    if tag != 0 {
+        return Err(deadline_failure(tag, object, ""));
+    }
+    Ok(left.unwrap())
+}
+pub(crate) fn worker<T: Send + 'static>(
+    end: std::time::Instant,
+    object: &str,
+    read: impl FnOnce() -> Result<T> + Send + 'static,
+) -> Result<T> {
+    use std::{sync::mpsc, thread, time::Instant};
+    let mut call = Some(read);
+    let mut receiver = None;
+    let mut left = None;
+    let mut value = None;
+    let mut os = String::new();
+    let tag = deadline(0, |op| match op {
+        1 => {
+            left = end.checked_duration_since(Instant::now());
+            left.is_none() as u64
+        }
+        2 => {
+            let (send, receive) = mpsc::sync_channel(1);
+            let do_read = call.take().unwrap();
+            match thread::Builder::new().spawn(move || {
+                let _ = send.send(do_read());
+            }) {
+                Ok(_) => {
+                    receiver = Some(receive);
+                    0
+                }
+                Err(e) => {
+                    os = e.to_string();
+                    1
+                }
+            }
+        }
+        3 => match receiver.take().unwrap().recv_timeout(left.unwrap()) {
+            Ok(v) => {
+                value = Some(v);
+                0
+            }
+            Err(mpsc::RecvTimeoutError::Timeout) => 1,
+            Err(mpsc::RecvTimeoutError::Disconnected) => 2,
+        },
+        _ => unreachable!(),
+    });
+    if tag != 0 {
+        return Err(deadline_failure(tag, object, &os));
+    }
+    value.unwrap()
+}
+pub(crate) fn download(
+    end: std::time::Instant,
+    object: &str,
+    kind: &str,
+    optional: bool,
+    get: impl FnOnce(std::time::Duration) -> Result<Option<Vec<u8>>>,
+) -> Result<Option<Vec<u8>>> {
+    let mut call = Some(get);
+    let mut left = None;
+    let mut value = None;
+    let tag = deadline(if optional { 2 } else { 1 }, |op| match op {
+        1 => {
+            left = end.checked_duration_since(std::time::Instant::now());
+            left.is_none() as u64
+        }
+        4 => {
+            let result = call.take().unwrap()(left.unwrap());
+            let status = match &result {
+                Ok(Some(_)) => 0,
+                Ok(None) => 1,
+                Err(_) => 2,
+            };
+            value = Some(result);
+            status
+        }
+        5 => {
+            let n = value
+                .as_ref()
+                .unwrap()
+                .as_ref()
+                .unwrap()
+                .as_ref()
+                .unwrap()
+                .len();
+            crate::release::observe("read", kind, n);
+            0
+        }
+        _ => unreachable!(),
+    });
+    if tag == 0 || tag == 10 {
+        return value.unwrap();
+    }
+    Err(deadline_failure(tag, object, ""))
+}

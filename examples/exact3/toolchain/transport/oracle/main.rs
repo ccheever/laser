@@ -2,6 +2,7 @@ use exact_toolchain::{http, release, Refusal, ReleaseHead, Result};
 use serde_json::json;
 use std::{ffi::OsStr, io::Read, os::unix::ffi::OsStrExt};
 mod driver;
+mod clock;
 #[allow(unused_imports, dead_code)]
 mod xtc;
 struct Raw(Vec<u8>);
@@ -82,6 +83,7 @@ fn response(status: u16, headers: &[Vec<u8>], body: &[u8], limit: u64, emit: boo
     a.is_ok()
 }
 fn fixed() {
+    clock::cases();
     records();
     heads();
     read_cases();

@@ -29,3 +29,9 @@ transport/record.lsrk	73	1	false	true	SURVIVED	5	if n<0 or next[0]!=st[4]: retur
 transport/record.lsrk	118	1	event==7	true	refused	5	if event==7: continue
 transport/record.lsrk	134	1	meta[1]!=as_u64(commit.len) or not buf.eq_at(as_u32(meta[0]),commit)	true	refused	5	if meta[1]!=as_u64(commit.len) or not buf.eq_at(as_u32(meta[0]),commit): return false
 transport/record.lsrk	141	1	<	<=	refused	1	for id in 0..<12:
+transport/deadline.lsrk	13	1	>	>=	refused	4	if op==0 or op>5 or job[3]!=as_u64(mode): return 255
+transport/deadline.lsrk	14	1	action==2	true	refused	4	if action==2: return xtc_http_done(edit job:,tag: 99)
+transport/deadline.lsrk	18	1	status==1	true	refused	4	if status==1: return xtc_http_done(edit job:,tag: 8)
+transport/deadline.lsrk	18	1	==	!=	refused	4	if status==1: return xtc_http_done(edit job:,tag: 8)
+transport/deadline.lsrk	31	1	op==3	false	refused	4	else if op==3:
+transport/deadline.lsrk	31	1	op==3	true	refused	5	else if op==3:

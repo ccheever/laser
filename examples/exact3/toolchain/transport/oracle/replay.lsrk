@@ -67,6 +67,7 @@ fn xtc_http_fault(kind: u64) -> bool:
 
 pub fn test_xtc_transport_private() -> bool:
 	facets no_gc, fuel
+	if not xtc_deadline_private(): return false
 	for i in 1..<10:
 		if not xtc_read_fault(fault: i): return false
 	var msg: FixedArray[u8, 120]=fixed_new()
@@ -209,3 +210,32 @@ fn xtc_record_trial(s, commit, target: Slice[u8], has_target, ok: bool, edit buf
 		meta[i]=211
 	let result=xtc_release_parse_record(s:,commit:,target:,has_target:,edit scratch: scratch.as_mut_slice().take_mut(s.len),edit buf: buf.take_mut(s.len),edit meta: meta.take_mut(70))
 	return result==ok and scratch[s.len]==211 and buf[s.len]==211 and meta[70]==211
+
+fn xtc_deadline_trial(mode: u32, tape: Slice[u8], tag: u64) -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64, 5]=fixed_new()
+	var r: FixedArray[u64, 2]=fixed_new()
+	var action: u32=0
+	for i in 0..<tape.len/2:
+		let op=xtc_transport_step(action:,mode:,edit job: j.as_mut_slice(),reply: r.as_slice())
+		if op!=as_u32(tape[2*i]) or j[1]!=as_u64(i+1): return false
+		action=1
+		r[0]=j[1]
+		r[1]=as_u64(tape[2*i+1])
+	if xtc_transport_step(action:,mode:,edit job: j.as_mut_slice(),reply: r.as_slice())!=0 or j[2]!=tag: return false
+	if xtc_transport_step(action:,mode:,edit job: j.as_mut_slice(),reply: r.as_slice())!=255: return false
+	return true
+
+fn xtc_deadline_private() -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64, 5]=fixed_new()
+	var r: FixedArray[u64, 2]=fixed_new()
+	if xtc_transport_step(action: 0,mode: 0,edit job: j.as_mut_slice(),reply: r.as_slice())!=1: return false
+	if xtc_transport_step(action: 1,mode: 0,edit job: j.as_mut_slice(),reply: r.as_slice())!=255: return false
+	r[0]=1
+	if xtc_transport_step(action: 1,mode: 3,edit job: j.as_mut_slice(),reply: r.as_slice())!=255: return false
+	if xtc_transport_step(action: 1,mode: 0,edit job: j.as_mut_slice(),reply: r.as_slice())!=2: return false
+	r[0]=2
+	if xtc_transport_step(action: 1,mode: 0,edit job: j.as_mut_slice(),reply: r.as_slice())!=1: return false
+	if xtc_transport_step(action: 2,mode: 0,edit job: j.as_mut_slice(),reply: r.as_slice())!=0: return false
+	return j[2]==99
