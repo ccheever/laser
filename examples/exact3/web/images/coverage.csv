@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+web/src/assets.rs,1300,src,untouched,0,,Interface only
+web/src/image_hint_tests.rs,196,test,untouched,0,,Needs integrated builder
+web/src/img_dims.rs,594,src,untouched,0,,Interface only
+web/src/media.rs,280,src,untouched,0,,Interface only
+web/tests/root-assets.rs,564,test,untouched,0,,Needs integrated builder
