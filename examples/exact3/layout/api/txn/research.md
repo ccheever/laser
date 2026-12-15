@@ -295,3 +295,57 @@ line and before and after text in mutation-survivors.tsv. Eight affect
 private product paths. One each affects an unequal heap comparison,
 an equal patch endpoint and an overwritten constructor argument.
 The sample is bounded. See evidence.json for each mutation and outcome.
+
+## Update 3 and independent replay
+
+[observed] After integration 9a723f226, the first runtime trace missed
+la_txn_changed_range, la_txn_find_calc and la_txn_patch_request. The
+new private fixture drives them through the real adapter and the pinned
+Rust bodies. It records signed zeros, indices 1,023 and 1,024, a move with
+a bookmark and restoration of a 65-element chain. It also runs an empty
+validation outside a turn. The original permits that call, so both
+entry actions start validation. The prior bridge had asserted active.
+
+[observed] The Rust bookmark's same-parent endpoint adds one. At the
+maximum index the debug build reports `attempt to add with overflow`.
+The K range helper had accepted it as an open end. It now refuses
+before changing either word. The cross-parent open end remains valid.
+The example driver keeps the start error and unexpected poll through
+the K error request and restores the original diagnostic. The new
+example pairs cover UnknownNode, an unlinked solver and a frame refusal.
+
+[observed] The seven-word calculation table now crosses the ABI in
+chunks of at most 1,024 expressions. Shared-style projection checks
+its header and the full style and dependency payload before reading.
+Testing found three survivors in fields.lsrk after this guard changed
+the seeded sample. A changed text style, a saved parent and a positioned
+child with a distinct placement owner reject all three. The focused
+rerun refused six of six. The original field test expected a block
+display after rollback. The Rust fixture records inline (0), the actual
+default, which the K tree also restored.
+
+[observed] Initial experiments failed with E0463 when the tracing rlib
+had a different crate filename, E0502 when taking the bookmark borrow
+and E0308 when passing a capturing closure as a solver factory. The
+trace library now has its own directory, the arena handle is cloned
+before borrowing and both factories are plain functions. A mutable K
+prefix needed take_mut(0) to avoid LSR0105. Two preliminary archives
+were stopped as the fixtures expanded. One reported a missing mutation
+report after interruption. The runner now clears stale output and names
+an incomplete audit explicitly. Neither interrupted run supplies evidence.
+
+[observed] On the replay produced by the full archive check at b33899d7a,
+oracle/reach.py compiled the exact Wasm test source for a native
+diagnostic. Entry probes on a separate copy of the generated C observed
+all 131 functions from SOURCES during the 251 passing cases. See
+oracle/reach.tsv. A replay entry alone does not establish that a Rust
+body has been replaced. In particular the typed session and cold cache
+remain with jobs. The runtime bridge checks its own list independently.
+
+[observed] The style tests reach the lengths group's FromStr parser.
+The seed 0x923d7a11 produced 1,000,144 UTF-8 comparisons, including
+294,518 accepted percentages, 312,764 exponent errors, 290,259 number
+errors and 102,603 precision errors. The additional 128 non-UTF-8
+single bytes were refused by K. Rust FromStr only takes valid text.
+No transaction implementation decodes JSON or TOML or has a serde
+derive. Formatting and typed I/O remain with the Rust examples.

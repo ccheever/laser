@@ -78,6 +78,11 @@ at run time. All dependency locations come from Cargo JSON. Run here.
   Optionally append a production filename to inspect that file only.
 * `./check.sh replay` exercises the committed tree, root and product
   vectors without recapturing Rust output.
+* After the full check, `python3 -B oracle/reach.py` builds the same
+  replay for native execution and adds entry counters to a separate
+  diagnostic C copy. Compare `$CARGO_TARGET_DIR/txn/reach.tsv` with
+  oracle/reach.tsv. These counters measure function entry. The two
+  Rust overlays and bypass tests provide the integration evidence.
 * `./check.sh bench` prints the paired heap benchmark. The initial
   baseline is in oracle/bench.csv. The earlier pinned rerun is in
   oracle/bench-steer.csv.
@@ -115,7 +120,7 @@ These vectors contain no computed NaN result.
 
 The fifteen entries in SOURCES contain 1,868 K lines. Local scaffolding
 has 1,046 K test lines, 14 K reproducer lines, 163 Rust harness and
-benchmark lines, 672 Rust adapter lines, 632 Python adapter lines, 500
+benchmark lines, 672 Rust adapter lines, 632 Python adapter lines, 549
 other Python lines, 17 C lines, 14 JavaScript lines and 19 shell lines.
 Counts include blanks and comments. Generated bindings, committed data
 and the other groups' producer bridges are excluded.
