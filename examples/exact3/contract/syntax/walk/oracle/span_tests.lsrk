@@ -303,3 +303,41 @@ pub fn test_cs_walk_map_kinds() -> bool:
   e_replies[13]=12
   if not cs_spans_commit(rows: e_rows.as_slice(), requests: ids.as_slice().take(3), replies: e_replies.as_slice(), maps: maps.as_slice(), edit cells: e_cells.as_mut_slice(), edit ranges: e_ranges.as_mut_slice(), edit edges: e_edges.as_mut_slice()): return false
   return e_cells[5]==12 and e_cells[14]==50 and e_ranges[7]==4 and e_edges[2]==1 and e_edges[3]==4
+
+// The comparison stands for Rust's Ordering: exactly -1, 0 or 1 on both
+// the source-key arm (175) and the four-word span arm.
+pub fn test_cs_walk_compare_values() -> bool:
+  var rows: FixedArray[u32, 24]=fixed_new()
+  var cells: FixedArray[u64, 12]=fixed_new()
+  rows[0]=175
+  rows[2]=0
+  rows[4]=175
+  rows[6]=1
+  rows[8]=173
+  rows[10]=2
+  rows[12]=173
+  rows[14]=3
+  rows[16]=2
+  rows[18]=4
+  rows[20]=2
+  rows[22]=8
+  cells[0]=3
+  cells[1]=5
+  cells[2]=4
+  cells[3]=5
+  cells[4]=1
+  cells[5]=2
+  cells[6]=3
+  cells[7]=4
+  cells[8]=1
+  cells[9]=2
+  cells[10]=3
+  cells[11]=9
+  let r=rows.as_slice()
+  let c=cells.as_slice()
+  if cs_walk_compare(a: 0, b: 1, rows: r, cells: c)!=-1: return false
+  if cs_walk_compare(a: 1, b: 0, rows: r, cells: c)!=1: return false
+  if cs_walk_compare(a: 0, b: 0, rows: r, cells: c)!=0: return false
+  if cs_walk_compare(a: 2, b: 3, rows: r, cells: c)!=-1: return false
+  if cs_walk_compare(a: 3, b: 2, rows: r, cells: c)!=1: return false
+  return cs_walk_compare(a: 2, b: 2, rows: r, cells: c)==0

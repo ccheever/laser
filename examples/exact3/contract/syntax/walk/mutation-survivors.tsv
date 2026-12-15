@@ -1,0 +1,3 @@
+file	line	was	became	reason
+spans.lsrk	45	ty<13	ty<12	The frozen CS_TREE_FIELDS table (tree/schema.lsrk) holds no field whose type is 12, so no row reaches the one extra value. The filter keeps and skips the same fields.
+spans.lsrk	45	ty>201	ty>202	The frozen CS_TREE_FIELDS table holds no field whose type is 202, so the extra excluded value is never read. The filter keeps and skips the same fields.
