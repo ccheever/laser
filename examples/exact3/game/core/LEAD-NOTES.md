@@ -2241,3 +2241,68 @@ the active ordered prefix and its batch payloads to Events. Save the
 held directory separately. Use gc_pending_copy for detached state and
 retain the originating payload batch through restoration or remap
 its tokens. No address or directory slot goes on the wire.
+
+## Coordinator merge e8e8008207 and compiler 3214567e
+
+At 3d5b1f00d7 the group ledgers have 46 partial paths and 22,778
+lines. These totals exclude the three new replays in Content and
+Frames. Eleven published providers apply to 25 of those paths with
+16,198 distinct lines. No complete count has changed. See SEAMS.tsv
+for the new order. Earlier notes describe the checkouts named there.
+
+### Content
+
+Use the joined session and refusal definitions once. Keep the
+GcContentLoan for open game values private. For closed byte-backed
+resources bind the registered kind to GcPayload.kind and use the slot
+and generation from shared/payload.lsrk as GcHandle. Retain via
+gc_payload_share and stage displaced claims via gc_payload_restore.
+Release via gc_payload_release after publication. This supplies claim
+ownership. Open makers and the game-specific codec are still needed.
+The import probe now includes GcStatus before testing GcProgress.
+
+### Frames
+
+Use shared/look_buffer.lsrk, equality.lsrk and boxes.lsrk for the
+registered closed values. Pass the copy id through staged cleanup and
+resume the active scope on interruption. Treat commit and settlement
+as separate steps. NEEDS.md requests Store's typed PreparedMap, a
+generation loan and effective mark visits. World and Reads must retain
+the same revision through the callback. A flattened mark list cannot
+establish the visit count. The current Field and Scene bindings cover
+only those games.
+
+### Looks
+
+The record probe includes transitive field declarations in
+oracle/imports.py. Keep GcLooksStamp, GcLooksArrival and GcLooksLife
+private. Use the buffer, comparison and box operations above. Reserve
+the game's producer id alongside the type and never reuse it until
+all claims have gone. Named shape equality still requires retained
+names and tags. See NEEDS.md for Game Data and Math. The joined wire
+shape alone cannot answer this comparison.
+
+### Pages
+
+The root inventory now excludes src/save/autosave.rs from the
+argument seam. The two new cell sources enter through pages/join
+without a second definition. Preserve both the original release
+column check and registration check. A release-only mismatch must
+remain visible even when the owner and projection tests pass.
+
+### Saves
+
+Use shared/registration.lsrk and rebuild.lsrk for the closed games
+in their export tables. Keep the registered migration rows private.
+Typed transforms, defaults and recursive conversion remain open.
+The label for a const caller still needs a const-capable binding.
+
+### Views
+
+Preserve the fields provider for the five numeric layouts and the
+ordered join for Lens, Camera and Shot. Use shared/declaration.lsrk
+for retained declaration and resolved rows. Keep the copy id stable
+through a comparison unwind and retain the committed camera across
+retry. The Scene callback in shared/presentation.lsrk only implements
+the resize case. LookRows, the detached Scopes proof, PendingBreaks
+and the stored rig operations remain on the waiting list.
