@@ -1,0 +1,15 @@
+rust_path,rust_lines,status,k_paths,evidence,notes
+game/input/src/bindings.rs,504,untouched,,,
+game/input/src/control.rs,280,partial,control.lsrk,tests/control.lsrk,Device and raw payloads pending
+game/input/src/errors.rs,98,untouched,,,
+game/input/src/hub.rs,807,partial,quantize.lsrk,oracle/quantize.rs,Remaining hub state and events in Rust
+game/input/src/index.rs,119,untouched,,,
+game/input/src/lib.rs,26,untouched,,,
+game/input/src/refusal.rs,45,untouched,,,
+game/input/src/validation_tests.rs,140,partial,tests/finite.lsrk tests/control.lsrk,laser test,Bindings and suggestions pending
+game/input/tests/fixes.rs,371,untouched,,,
+game/input/tests/input.rs,1058,untouched,,,
+game/input/tests/latched.rs,145,untouched,,,
+game/input/tests/refusals.rs,124,untouched,,,
+game/input/tests/round2.rs,209,untouched,,,
+game/input/tests/travel.rs,66,untouched,,,
