@@ -4,6 +4,7 @@ This directory replaces the solver bodies of exact-layout-columns at
 fa6a2bcc for the experiment. The [coverage table](coverage.csv) maps all
 14 Rust files. The [gate](evidence.json) and [study notes](research.md)
 separate direct K replay from calls through the native host.
+The [audit response](AUDIT-RESPONSE.md) maps each finding to its regression.
 
 ## Run
 
@@ -11,8 +12,8 @@ Run from this directory. Set LASER to the pinned binary,
 LASER_LEAN_CHECK to the Lean checker, and CARGO_TARGET_DIR and
 LASER_CACHE_DIR to writable scratch directories outside the source tree.
 Use absolute paths for these environment variables. The evidence command
-uses Git in the resolved compiler binary's directory. Set LASER_SOURCE to
-the compiler checkout if the binary is installed elsewhere.
+uses K_PIN or LASER_PIN. When both are absent it reads HEAD from
+LASER_SOURCE or the resolved compiler binary's directory.
 
 For the full check and benchmark, set RUST_TREE to the Exact3 checkout
 and RUSTUP_TOOLCHAIN to 1.100.1. Supply EXACT3_PIN for a source copy
@@ -43,21 +44,35 @@ builds a joined native K owner from that copy and checks admission,
 gap, frame and refusal results. Owner faults also run the Rust bridge
 tests. The [survivor table](mutation-survivors.tsv) explains equivalent
 changes. A sweep samples up to 40 faults per file with seed 1.
-The [file totals](mutation-results.tsv) use the last sweep for each implementation file. The
-[replay log](oracle/retrials.tsv) identifies each initial survivor by
-its zero-based index in the seeded sample and names a test that now
-rejects it or marks it equivalent. The test corpus grew during the
-sweep. A run with the final tests should find fewer survivors.
+The [file totals](mutation-results.tsv) count each implementation file once.
+The [replay log](oracle/retrials.tsv) identifies each initial survivor by
+its zero-based index in the seeded sample and records the result of
+repeating that exact edit. The independent audit's additional equivalent
+edit is listed separately in the survivor table.
 
 The binary64 floor check builds the locked oracle/Cargo.toml in scratch
-and compares the native K export with libm on 20,472 bit patterns.
-The evidence also reports differences from the host Rust floor operation.
+and compares the native K export with libm across both signs and every
+binary64 exponent. NaNs agree by class. Every other result must agree
+bit for bit, including both signed zeros. The evidence also reports
+differences from the host Rust floor operation.
+
+The [continuation generator](oracle/codec.rs) uses xorshift32 with seed
+0x7ea152ed to compare K with the private Rust Resume codec. It checks
+decoded fields, canonical encodings, short headers and every nonzero
+trailing length modulo 12. It cycles through all byte values for both
+flags and includes records with 4,096 open boxes. The two implementations
+run on the same bytes and report the first disagreement.
 
 The native entry check adds counters to a separate copy of the emitted C
 in scratch. Each local function must run at least once across the native
 replays, private tests and host exercises. The integration suites use
 the ordinary uninstrumented archive. Entry coverage does not measure
 branch coverage.
+
+The [bypass check](oracle/bypass.py) compiles callers against stock Rust,
+the linked bridge and independent copies with one entry disconnected.
+Both baselines must pass. Each bypass must compile and fail a caller
+that passed on both baselines. The gate records the failing names.
 
 The default block suite passes. Two extra hourly cases run on both
 trees. The cancellation case passes. The mixed-tree case fails on both
