@@ -11,4 +11,7 @@ pub fn test_bt_retry() -> bool:
 	if base_toml_get(events: events.as_slice(), text: text.as_slice(), parent: 0, key: b"kez")!=0: return false
 	if base_toml_get(events: events.as_slice(), text: text.as_slice(), parent: 0, key: b"key")!=13: return false
 	if base_toml(s: b"", edit events: events.as_mut_slice(), edit text: text.as_mut_slice())!=13: return false
-	return events[10]==0 and events[12]==0
+	if events[10]!=0 or events[12]!=0: return false
+	if base_toml_sorted(s: b"b=0x\na=0x", edit events: events.as_mut_slice(), edit text: text.as_mut_slice())!=-8: return false
+	if base_toml_sorted(s: b"z=1\na=2\nb=3", edit events: events.as_mut_slice(), edit text: text.as_mut_slice())!=52: return false
+	return events[10]==26 and events[37]==39 and events[50]==13 and events[12]==13 and events[24]==0
