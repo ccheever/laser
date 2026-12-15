@@ -62,6 +62,9 @@ def install(lower):
     code=attrs.read_text()
     code=code.replace("if prop == exact_kernel_style::PropId::Text && ty == Ty::Number {",
         "if cl_ffi::cl_compile_positional_prop(prop==exact_kernel_style::PropId::Text,ty==Ty::Number).unwrap() {")
+    code=code[:code.index("fn lift_geometry(")]+(here/"geometry.rs").read_text()+"\n"+code[code.index("impl Lowerer"):]
+    start=code.index("        if !matches!(ty, Ty::List",code.index("fn encode_drag_list("))
+    code=code[:start]+(here/"drag.rs").read_text()+code[code.index("    fn bind_transfer(",start):]
     start=code.index("        use exact_kernel_style::PropId::*;",code.index('fn bind_transfer('))
     code=code[:start]+(here/"transfer.rs").read_text()+code[code.index("    #[allow(clippy::too_many_arguments)]",start):]
     start=code.index('        match a.name.as_str()')
@@ -84,6 +87,9 @@ def install(lower):
     code=code[:code.index("/// Count unshadowed reads")]+(here/"reads.rs").read_text()
     path.write_text(code+"\n"+(here/"pattern_adapter.rs").read_text())
 def probes(lower):
+    with (lower/'attrs.rs').open('a') as f:
+        f.write("\n#[cfg(test)] pub(crate) fn attribute_drag(l:&mut Lowerer<'_>,s:contract_syntax::Span,ty:&Ty,asm:&mut Asm,d:&mut u16)->Result<(),LowerError>{l.encode_drag_list(\"files\",s,ty,asm,d)}\n")
+        f.write('\n#[cfg(test)] pub(crate) fn attribute_geometry(a:&Attr)->Option<(Expr,Expr)>{lift_geometry(a)}\n')
     with (lower/'match_view.rs').open('a') as f:
         f.write('\n#[cfg(test)] pub(crate) fn attribute_reads(nodes:&[Node],name:&str)->usize{count_ident_reads_in_nodes(nodes,name)}\n')
     with (lower/'routes.rs').open('a') as f:

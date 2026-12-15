@@ -16,6 +16,7 @@ pub fn error(data: &[u8], span: Span) -> LowerError {
     let id = match id {
         "lower-scroll-unbounded" => "lower-scroll-unbounded",
         "lower-attr-value" => "lower-attr-value",
+        "lower-attr-type" => "lower-attr-type",
         "lower-attr-tag" => "lower-attr-tag",
         "lower-layout-pan-cancel" => "lower-layout-pan-cancel",
         "lower-match-subject" => "lower-match-subject",
@@ -188,6 +189,26 @@ pub fn read_input(nodes: &[Node]) -> Stream {
             Event::Close => stream.push("", &Expr::Ident(String::new(), span)),
         }
         stack[base..].reverse();
+    }
+    stream
+}
+
+pub fn geometry_input(a: &Attr) -> Stream {
+    use contract_syntax::TemplatePart;
+    let mut stream = Stream::new();
+    let opaque = Expr::Ident(String::new(), a.span);
+    match &a.value {
+        Expr::Str(..) => stream.push("", &a.value),
+        Expr::Template(parts, _) => {
+            for part in parts {
+                match part {
+                    TemplatePart::Text(s) => stream.push("", &Expr::Str(s.clone(), a.span)),
+                    TemplatePart::Expr(e @ Expr::Number(..)) => stream.push("", e),
+                    TemplatePart::Expr(_) => stream.push("", &opaque),
+                }
+            }
+        }
+        _ => {}
     }
     stream
 }

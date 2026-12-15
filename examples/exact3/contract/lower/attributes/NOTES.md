@@ -38,3 +38,10 @@ entry's scope push and restoration, typed occurrence lookup, and a
 single builder for each region and its arm sites. Variant declaration
 order and counts travel with the checked scope. See repro/match_scope.lsrk.
 The pair ClMatchSubject and ClArmBindingSource comes from types.lsrk.
+
+For attributes please expose the current element's resolved target
+and control role through the live generation, including placeholder
+and shorthand refusal before the second tag gate. Return the property
+ID, value type and assembler handle for each occurrence. The target
+discriminator changes positional conversion in repro/attr_target.lsrk.
+K parses inset geometry and issues the drag-list assembly program.

@@ -559,6 +559,7 @@ pub(crate) fn observe(l: &mut Lowerer<'_>, scope: &contract_types::Scope) {
     bytecode(l, scope);
     subjects(l, scope);
     transfer(l, scope);
+    drag(l);
     let accessory = attrs("navigationTabAccessory=#3").pop().unwrap();
     let err = l
         .attr(
@@ -1136,6 +1137,42 @@ fn subjects(l: &Lowerer<'_>, scope: &contract_types::Scope) {
                 Err(e) => (u32::MAX, u32::from(e.span.line == 1), diag(Some(e))),
             };
             answer("subject",format!("cl_attributes_subject_case(mode:{mode},inferred:{inferred},display:{},kind:{kind},pos:{pos},msg:{msg})",lit(display)));
+        }
+    }
+}
+
+fn drag(l: &mut Lowerer<'_>) {
+    use contract_types::Ty;
+    use exact_plan::{Opcode, Stdlib, asm::Asm};
+    let span = Span::at(5, 6, 7, 8);
+    for list in 0..3 {
+        for (element, ty) in [Ty::Number, Ty::String, Ty::Unknown].into_iter().enumerate() {
+            let ty = match list {
+                1 => Ty::List(Box::new(ty)),
+                2 => Ty::BoundedList(Box::new(ty), 8),
+                _ => ty,
+            };
+            let mut depth = 11;
+            let mut asm = Asm::new();
+            let error = crate::attrs::attribute_drag(l, span, &ty, &mut asm, &mut depth).err();
+            if let Some(e) = &error {
+                assert_eq!(e.span, span);
+                assert_eq!(depth, 11);
+            } else {
+                assert_eq!(depth, 13);
+                let mut expected = Asm::new();
+                let end = expected.label();
+                expected.each_item(Opcode::Map, end);
+                expected.load_local(11);
+                expected.call(Stdlib::EncodeURIComponent);
+                expected.str(l.b.str("\n"));
+                expected.simple(Opcode::Concat);
+                expected.place(end);
+                expected.str(l.b.str(""));
+                expected.call(Stdlib::Join);
+                assert_eq!(l.b.code(asm), l.b.code(expected));
+            }
+            answer("drag", format!("cl_attributes_drag_case(list:{list},element:{element},msg:{})", diag(error)));
         }
     }
 }

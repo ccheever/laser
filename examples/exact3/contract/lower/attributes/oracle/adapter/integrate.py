@@ -68,6 +68,8 @@ def integrate(work,overlay,lower,run,entries,expected,*,probe_only=False):
         rows=re.findall(r'^ATTR_VECTOR (.*)$',p.stdout,re.M)
         return p.returncode==0 and rows==expected.splitlines()
     assert trial('control') and hits()==sorted(entries),(hits(),entries)
+    results['generated_geometry']=int(re.search(r'^ATTR_GEOMETRY (\d+)',(work/'probe_control.log').read_text(),re.M).group(1))
+    assert results['generated_geometry']>=1_000_000
     accepted=[entry for entry in entries if trial(entry)]
     assert not accepted,accepted
     results['bypasses_refused']=len(entries)

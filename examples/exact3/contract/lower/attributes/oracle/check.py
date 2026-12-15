@@ -17,6 +17,8 @@ if mode and mode not in (['harvest'],['replay'],['probe'],['bench']) and mode[0]
 work=Path(env['CARGO_TARGET_DIR']).resolve()/'lower_attributes_check'/('bench' if mode==['bench'] else 'group')
 work.mkdir(exist_ok=True,parents=True)
 env['TMPDIR']=str(work)
+env['CL_ATTR_CASES']=str(work/'geometry.bin')
+env.pop('CL_ATTR_SKIP',None)
 laser=env['LASER']
 commands=collections.defaultdict(list)
 def run(key,*args,cwd=work,rung=2,negative=False):
@@ -42,6 +44,7 @@ cargo=['cargo','test','--offline','--locked','-p','contract-lower']
 def harvest():
     prepare()
     log=run('reference',*cargo,'--lib','attribute_cases::','--','--nocapture','--test-threads=1',cwd=overlay)
+    assert int(re.search(r'^ATTR_GEOMETRY (\d+)',log,re.M).group(1))>=1_000_000
     rows=re.findall(r'^ATTR_VECTOR (.*)$',log,re.M)
     assert rows and 'test result: ok.' in log
     return ''.join(x+'\n' for x in rows)
@@ -106,6 +109,8 @@ if mode==['replay']: sys.exit(0)
 verify=run('verify',laser,'verify','attributes.lsrk','--lean',rung=1)
 approved,sites=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',verify).groups())
 faults=[
+    ('b"MBNLEnC]eJ"','b"MBNLEnC]eE"','drag'),
+    ('b"inset("','b"INSET("','geometry'),
     ('rows[p+4]=order','rows[p+4]=0','chain'),
     ('result[start+1]=source.tag','result[start+1]=2','resolution'),
     ('reads[n]=kind','reads[n]=0','reads'),
