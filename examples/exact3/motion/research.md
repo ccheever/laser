@@ -252,6 +252,14 @@
 
 [observed] The [second sample](oracle/kmutate.tsv) used the same command, seed and two-fault budget across all 41 files. All unchanged copies passed. All 80 seeded changes were refused, with no timeouts. The edit to engine_first_frame.lsrk changed its two sampled positions. The permanent suite includes the original mixed-zero comparison explicitly. No surviving fault was set aside as equivalent.
 
+## Group audit follow-up
+
+[observed] The stale-base survey named the original snapshot 001 copy of motion text. The copy in this branch already matched 005. Recopying every vendored base file from snapshot 006 changed no implementation bytes. The [base check](oracle/base.py) prints every matching version, requires the newest one and also checks the digest inventory. A first edit to the index accidentally replaced the digits 005 inside a digest. The new guard reported `AssertionError: libm/remainder.lsrk`. Restricting the edit to the version and commit fields restored the published digest.
+
+[observed] The [first binding control](oracle/omission-control.log) failed because an existing Cargo executable did not contain the new trace. It linked a previous external library from the same path. The build now includes a hash of the archive and generated bindings in its Cargo flags. The clean motion suite reached 311 of 423 bindings checked, and returning early at each reached binding broke the suite. The other 112 are recorded separately. The [required names](oracle/required-bindings.txt) keep a bypass from reducing the set unnoticed. This measurement concerns the motion suite and does not assign calls from private K tests to the Rust suite.
+
+[observed] No adapter derives a serializer or deserializer. The grammar comparison checks public errors along with successful results. The run now takes the number of grammar operations from the generator, the velocity test inventory from the compiled harness and the wide product count from the Node loop. Rust vectors and the integrated suites still have to match in full.
+
 ## Final evidence on the pinned compiler
 
 [observed] [Machine evidence](evidence.json) supports all 39 source rows and 27 Rust test rows through rung 3. Residual Lean sites retain runtime checks. All combined build tests use the complete join. The [negative builds](oracle/isolated.py) retain each replay's statically reachable functions, with unmodified controls.
