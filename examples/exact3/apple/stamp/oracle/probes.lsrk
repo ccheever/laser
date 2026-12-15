@@ -897,3 +897,78 @@ pub fn test_ast_build_loan_boundaries() -> bool:
 	var w=AstWriter(n: 0)
 	if not base_index(s:,edit tape: tape.as_mut_slice()): return false
 	return ast_emit_table(s:,tape: tape.as_slice(),obj: 0,name: b"TOP_LEVEL",scope: b"root",edit key: key.as_mut_slice(),edit buf: buf.as_mut_slice(),edit w:,edit dst: dst.as_mut_slice())==-1
+
+@export_abi
+pub fn test_ast_lib_audit_125() -> bool:
+	facets fuel
+	return ast_clip_match(required: true,manifest: b"{\"extra\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[0]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]],\"grants\":[\"clipboard.write\"]}",code: 1)
+
+@export_abi
+pub fn test_ast_lib_audit_126() -> bool:
+	facets fuel
+	return ast_clip_match(required: true,manifest: b"{\"extra\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[0]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]],\"grants\":[\"clipboard.write\"]}",code: 1)
+
+@export_abi
+pub fn test_ast_lib_audit_127() -> bool:
+	facets fuel
+	return ast_clip_match(required: true,manifest: b"{\"extra\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[0]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]],\"grants\":[\"clipboard.write\"]}",code: 1)
+
+@export_abi
+pub fn test_ast_lib_audit_128() -> bool:
+	facets fuel
+	return ast_clip_match(required: true,manifest: b"{\"extra\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[0]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]],\"grants\":[\"clipboard.write\"]}",code: 1)
+
+@export_abi
+pub fn test_ast_lib_audit_129() -> bool:
+	facets fuel
+	return ast_clip_match(required: true,manifest: b"{\"extra\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[0]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]],\"grants\":[\"clipboard.write\"]}",code: 1)
+
+@export_abi
+pub fn test_ast_classify_audit_125() -> bool:
+	facets fuel
+	return ast_key(scope: 0,key: b"link",value: b"[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[0]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]],\"sqlite\"]",ibex: false,rust_off: false,deploy: false)==6
+
+@export_abi
+pub fn test_ast_classify_audit_126() -> bool:
+	facets fuel
+	return ast_key(scope: 0,key: b"link",value: b"[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[0]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]],\"sqlite\"]",ibex: false,rust_off: false,deploy: false)==6
+
+@export_abi
+pub fn test_ast_classify_audit_127() -> bool:
+	facets fuel
+	return ast_key(scope: 0,key: b"link",value: b"[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[0]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]],\"sqlite\"]",ibex: false,rust_off: false,deploy: false)==6
+
+@export_abi
+pub fn test_ast_classify_audit_128() -> bool:
+	facets fuel
+	return ast_key(scope: 0,key: b"link",value: b"[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[0]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]],\"sqlite\"]",ibex: false,rust_off: false,deploy: false)==6
+
+@export_abi
+pub fn test_ast_classify_audit_129() -> bool:
+	facets fuel
+	return ast_key(scope: 0,key: b"link",value: b"[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[0]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]],\"sqlite\"]",ibex: false,rust_off: false,deploy: false)==6
+
+@export_abi
+pub fn test_ast_build_audit_120() -> bool:
+	facets fuel
+	return ast_schema(s: b"{\"properties\":{\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\":{}}}",apple: false)==3
+
+@export_abi
+pub fn test_ast_build_audit_127() -> bool:
+	facets fuel
+	return ast_schema(s: b"{\"properties\":{\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\":{}}}",apple: false)==3
+
+@export_abi
+pub fn test_ast_build_audit_128() -> bool:
+	facets fuel
+	return ast_schema(s: b"{\"properties\":{\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\":{}}}",apple: false)==3
+
+@export_abi
+pub fn test_ast_build_audit_129() -> bool:
+	facets fuel
+	return ast_schema(s: b"{\"properties\":{\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\":{}}}",apple: false)==3
+
+@export_abi
+pub fn test_ast_build_audit_130() -> bool:
+	facets fuel
+	return ast_schema(s: b"{\"properties\":{\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\":{}}}",apple: false)==3
