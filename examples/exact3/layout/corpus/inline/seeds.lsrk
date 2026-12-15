@@ -1,0 +1,51 @@
+// Geometry emits unpublished node ids in ascending order. Intersect the
+// entire list, even when the first differing edge precedes the lost box.
+@export_abi
+pub fn lc_controls_seeds_lost(omitted, applied: Slice[u32], readable: bool) -> u32:
+	facets fuel
+	if not readable: return 0
+	var j: u32=0
+	var lost: u32=0
+	for i in 0..<omitted.len:
+		while j<applied.len and applied[j]<omitted[i]: j+=1
+		if j==applied.len or applied[j]!=omitted[i]: lost+=1
+	return lost
+
+@export_abi
+pub fn lc_controls_seeds_omitting(unpublished, lost: u32, difference: bool) -> bool:
+	return unpublished>0 or difference or lost>0
+
+@export_abi
+pub fn lc_controls_seeds_turns(name, target, edge, wanted: Slice[u8], node, expected: u32) -> u32:
+	facets fuel
+	if not lci_same(a: name, b: target): return 0
+	if node!=expected or not lci_same(a: edge, b: wanted): return 2
+	return 1
+
+fn lci_put(src: Slice[u8], edit dst: Slice[u8], at: u32) -> u32:
+	facets fuel
+	for i in 0..<src.len: dst[at+i]=src[i]
+	return at+src.len
+
+// A lost box always fails, including cases already differing when the
+// rule is applied. Return 0 for a skipped case, -1 capacity, -2 lost,
+// -3 unpublished, -4 missing edge, otherwise the published byte count.
+@export_abi
+pub fn lc_controls_seeds_turned_rows(family, name, edge, differing: Slice[u8], lost, unpublished: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if lost>0: return -2
+	if lci_contains(a: name, begin: 0, end: name.len, b: differing): return 0
+	if unpublished>0: return -3
+	if edge.len==0: return -4
+	if as_u64(family.len)+as_u64(name.len)+as_u64(edge.len)+3>as_u64(dst.len): return -1
+	let a=lci_put(src: family, edit dst:, at: 0)
+	dst[a]=9
+	let b=lci_put(src: name, edit dst:, at: a+1)
+	dst[b]=9
+	let c=lci_put(src: edge, edit dst:, at: b+1)
+	dst[c]=10
+	return as_i64(c)+1
+
+@export_abi
+pub fn lc_controls_seeds_turns_exactly(rows: Slice[u8]) -> bool:
+	return rows.len!=0

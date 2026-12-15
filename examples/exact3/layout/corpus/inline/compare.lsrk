@@ -171,3 +171,33 @@ pub fn lc_controls_inline_matches_kept(kept, current: Slice[u8], refresh: bool, 
 	let _=lci_difference(a: current, b: kept, edit report:, base: 0)
 	let _=lci_difference(a: kept, b: current, edit report:, base: 41)
 	return 1
+
+@export_abi
+pub fn lc_controls_inline_render_row(name, digest, reading: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if as_u64(name.len)+as_u64(digest.len)+as_u64(reading.len)+3>as_u64(dst.len): return -1
+	var at: u32=0
+	for j in 0..<name.len:
+		dst[at]=name[j]
+		at+=1
+	dst[at]=9
+	at+=1
+	for j in 0..<digest.len:
+		dst[at]=digest[j]
+		at+=1
+	dst[at]=9
+	at+=1
+	for j in 0..<reading.len:
+		dst[at]=reading[j]
+		at+=1
+	dst[at]=10
+	return as_i64(at)+1
+
+// The host performs the selected file operation. A record request takes
+// precedence and never reads the kept bytes.
+@export_abi
+pub fn lc_controls_inline_browser_matches_capture_for(record: bool, kept, rows: Slice[u8]) -> u32:
+	facets fuel
+	if record: return 2
+	if lci_same(a: kept, b: rows): return 0
+	return 1

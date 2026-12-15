@@ -109,3 +109,10 @@ pub fn cases(id: u32) -> Vec<(String, Node)> {
     }
     cases
 }
+pub fn span(text: &str) -> Node {
+    let mut tape = vec![0; text.len() + 7];
+    let n = crate::lc_inline_abi::lc_controls_inline_span(text.as_bytes(), &mut tape).unwrap();
+    assert_eq!(n as usize, tape.len());
+    let mut at = tape[1] as usize;
+    decode(&tape, &mut at, 0)
+}

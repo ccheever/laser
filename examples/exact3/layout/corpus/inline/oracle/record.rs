@@ -88,6 +88,7 @@ fn lc_original_cases() {
     use std::io::Write;
     let mut file = std::fs::File::create(std::env::var("LC_CASES").unwrap()).unwrap();
     let mut digests = std::fs::File::create(std::env::var("LC_DIGESTS").unwrap()).unwrap();
+    let mut columns = std::fs::File::create(std::env::var("LC_COLUMNS").unwrap()).unwrap();
     for (group, cases) in [
         inline::pieces(),
         justify_spaces::controls(),
@@ -139,6 +140,12 @@ fn lc_original_cases() {
                 )
                 .unwrap();
             }
+            writeln!(
+                columns,
+                "{}",
+                serde_json::json!([group, i, exchange(&name, &node)])
+            )
+            .unwrap();
             let mut tape = vec![0, 3 + name.len() as i32, 0];
             tape.extend(name.bytes().map(i32::from));
             visit(&node, 0, &mut tape);

@@ -11,6 +11,8 @@ import tempfile
 
 resource.setrlimit(resource.RLIMIT_CPU,(20,21))
 source='\n'.join(Path(p).read_text() for p in Path('join.txt').read_text().split('vendor/base/digest.lsrk')[0].splitlines())
+if len(sys.argv)>1 and sys.argv[1]=='tree':
+    source+='\n'+Path('tree.lsrk').read_text()
 with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as root:
     path=Path(root)/'mutated.lsrk'
     path.write_text(source)
@@ -41,3 +43,20 @@ with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as root:
     for g,i in ends.items():
         assert call(g,i,512)==0 and call(g,0xffffffff,512)==0
     assert call(0xffffffff,0,512)==0
+    if len(sys.argv)>1 and sys.argv[1]=='tree':
+        class Bytes(c.Structure):
+            _fields_=[('ptr',c.POINTER(c.c_uint8)),('len',c.c_uint32)]
+        for line in lzma.open('oracle/columns.jsonl.xz'):
+            g,j,answer=json.loads(line)
+            ns,nc,np,_,nt=answer[:5]
+            buf=[(c.c_int32*n)() for n in (11*ns,nc,6*np,5,3)]
+            text=(c.c_uint8*nt)()
+            args=[Slice(a,len(a)) for a in buf]
+            args.insert(3,Bytes(text,nt))
+            assert api.laser_lc_inline_tree(g,j,*args,c.byref(ret))==0 and ret.value==1
+            assert [w & 0xffffffff for i in (3,4,0,1,2) for w in buf[i]]+list(text)==answer
+            if g==j==0:
+                for arg in args:
+                    arg.len-=1
+                    assert api.laser_lc_inline_tree(g,j,*args,c.byref(ret))==0 and ret.value==-1
+                    arg.len+=1

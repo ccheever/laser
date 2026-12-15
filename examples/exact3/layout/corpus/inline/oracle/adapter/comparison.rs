@@ -137,3 +137,47 @@ pub fn kept(file: &str, current: &str) {
     panic!("{file} is not the list the controls give; refresh it with EXACT_CONTROLS_REFRESH=1 and read the change\nnot kept: {}\nkept and gone: {}",
         list(current,&report[..41]),list(&kept,&report[41..]));
 }
+
+pub fn render(
+    corpus: crate::ranges::Corpus,
+    cases: &[(String, Node)],
+    captures: &[Frames],
+) -> String {
+    let mut out = Vec::new();
+    for ((name, node), frames) in cases.iter().zip(captures) {
+        let digest = crate::captures::document_digest(corpus, node);
+        let reading = crate::captures::render_frames(frames);
+        let mut buf = vec![0; name.len() + digest.len() + reading.len() + 3];
+        let n = k::lc_controls_inline_render_row(
+            name.as_bytes(),
+            digest.as_bytes(),
+            reading.as_bytes(),
+            &mut buf,
+        )
+        .unwrap();
+        assert_eq!(n as usize, buf.len());
+        out.extend(buf);
+    }
+    String::from_utf8(out).unwrap()
+}
+
+pub fn capture(family: &str, rows: &str) {
+    let path = data_path(&format!("controls-{family}.tsv"));
+    let record = std::env::var_os("EXACT_CONTROLS_RECORD").is_some();
+    let kept = if record {
+        String::new()
+    } else {
+        std::fs::read_to_string(&path).unwrap()
+    };
+    match k::lc_controls_inline_browser_matches_capture_for(
+        record,
+        kept.as_bytes(),
+        rows.as_bytes(),
+    )
+    .unwrap()
+    {
+        2 => atomic_write(&path, rows).unwrap(),
+        0 => (),
+        _ => panic!("browser capture differs for {family}"),
+    }
+}

@@ -34,3 +34,39 @@ def challenge(src,replay):
         score=test(src.replace(old,new,1)+'\n'+suite,count,True)
         results[name]=dict(was=old,became=new,failed=score['failed'],total=count)
     return results
+
+
+def trace_challenge(comparisons,flow,columns):
+    from check import join
+    from pathlib import Path
+    # Compile the narrowest production unit containing the changed behavior.
+    core=join(['vendor/base/digest.lsrk','compare.lsrk','jobs.lsrk','seeds.lsrk'])
+    path=Path('join.txt').read_text().split('vendor/base/digest.lsrk')[0]
+    tree=join([*path.splitlines(),'tree.lsrk'])
+    # The first column batch exercises nested spans, padding, negative
+    # margins and separate parent and child arrays.
+    sample=columns.split('pub fn test_lc_cols_0_12()',1)[0]
+    results={}
+    for code,suite,name,old,new in [
+        (core,comparisons,'digest alphabet','0123456789abcdef','0123456789ABCDEF'),
+        (core,comparisons,'field refusal','end: third): return 3','end: third): return 2'),
+        (core,comparisons,'kept limit','if pos<20:', 'if pos<19:'),
+        (core,comparisons,'render newline','dst[at]=10','dst[at]=13'),
+        (core,flow,'lost before skip','if lost>0: return -2','if lost>0: return 0'),
+        (core,flow,'lost membership','applied[j]!=omitted[i]','applied[j]==omitted[i]'),
+        (core,flow,'witness delimiter','dst[b]=9','dst[b]=32'),
+        (core,flow,'ticket budget','state[2]=32','state[2]=31'),
+        (core,flow,'unexpected refusal','state[0]=4+state[6]','state[0]=4'),
+        (core,flow,'row continuation','row[1]=begin','row[1]=at'),
+        (tree,sample,'column offset','nodes[p+5]=pos/6','nodes[p+5]=pos/3'),
+        (tree,sample,'node count','sizes[0]=count','sizes[0]=count+1'),
+        (tree,sample,'span end','text.len+7: return -1','text.len+8: return -1'),
+    ]:
+        if name=='span end':
+            suite=Path('oracle/replay.lsrk').read_text()
+        count=suite.count('pub fn test_')
+        assert count and old in code,(name,old)
+        print('fault',name,flush=True)
+        score=test(code.replace(old,new,1)+'\n'+suite,count,True)
+        results[name]=dict(was=old,became=new,failed=score['failed'],total=count)
+    return results

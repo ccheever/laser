@@ -13,3 +13,6 @@ paragraph_edges.lsrk
 cases.lsrk
 vendor/base/digest.lsrk
 compare.lsrk
+jobs.lsrk
+seeds.lsrk
+tree.lsrk

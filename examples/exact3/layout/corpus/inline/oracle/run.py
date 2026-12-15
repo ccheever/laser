@@ -38,7 +38,8 @@ def replay(groups):
         tests.append(f'lci_end(group: {group}, n: {len(rows)})')
     tests.append('lci_end(group: 4294967295, n: 0)')
     body='\n'.join(f'pub fn test_lc_inline_{i}() -> bool:\n\tfacets fuel\n\treturn {t}\n' for i,t in enumerate(tests))
-    return Path('oracle/replay.lsrk').read_text()+'\n'+body,len(tests),counts
+    code=Path('oracle/replay.lsrk').read_text()+'\n'+body
+    return code,code.count('pub fn test_'),counts
 
 
 def comparisons():
@@ -62,11 +63,15 @@ def main():
         data=harvest()
         assert data==lzma.decompress(Path('oracle/cases.jsonl.xz').read_bytes())
     tests,n,counts=replay([*FAMILIES,15])
-    checks=comparisons()
+    from protocol import protocol
+    from columns import columns
+    flow,events=protocol()
+    checks=comparisons()+'\n'+flow
+    checks+='\n'+columns()
     tests+='\n'+checks
     n+=checks.count('pub fn test_')
     report={'compiler_pin':os.environ['K_PIN'],'exact3_pin':os.environ['EXACT3_PIN'],
-            'host':platform.platform(),'families':counts,'cases':sum(counts.values())}
+            'host':platform.platform(),'events':events,'families':counts,'cases':sum(counts.values())}
     report['replay']=test(src+'\n'+tests,n)
     print(report,flush=True)
     if mode==['replay']: return
@@ -78,8 +83,9 @@ def main():
     report['wasm_tests']=int(run('node','oracle/wasm.js',script.with_suffix('.wasm')))
     assert report['wasm_tests']==n
     os.chdir(BASE)
-    from challenge import challenge
+    from challenge import challenge,trace_challenge
     report['mutations']=challenge(src.split('// Adapted from Laser std/sha256')[0],replay)
+    report['mutations'].update(trace_challenge(comparisons(),flow,columns()))
     report['commands']=COMMANDS
     (BASE/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 

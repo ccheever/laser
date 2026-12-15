@@ -22,3 +22,11 @@ fn lci_end(group, n: u32) -> bool:
 	if lc_inline_case(group:, index: n, edit dst: result.as_mut_slice())!=0: return false
 	if lc_inline_case(group:, index: 4294967295, edit dst: result.as_mut_slice())!=0: return false
 	return result[0]== -42
+
+pub fn test_lc_inline_span() -> bool:
+	facets fuel
+	var w: FixedArray[i32, 9]=fixed_new()
+	if lc_controls_inline_span(text: b"ab", edit dst: w.as_mut_slice().take_mut(8))!= -1 or w[0]!=0: return false
+	if lc_controls_inline_span(text: b"ab", edit dst: w.as_mut_slice())!=9: return false
+	if w[1]!=3 or w[2]!=3 or w[3]!=0 or w[4]!=1 or w[5]!=2 or w[6]!=0 or w[7]!=97 or w[8]!=98: return false
+	return lc_controls_inline_span(text: b"", edit dst: w.as_mut_slice())==7

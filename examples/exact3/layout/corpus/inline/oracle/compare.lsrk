@@ -41,3 +41,12 @@ pub fn test_lc_inline_kept() -> bool:
 	for i in 0..<20:
 		if dst[1+2*i]!=50-2*i or dst[2+2*i]!=51-2*i: return false
 	return true
+
+pub fn test_lc_control_render() -> bool:
+	facets fuel
+	var rendered: FixedArray[u8, 7]=fixed_new()
+	if lc_controls_inline_render_row(name: b"a", digest: b"dd", reading: b"-", edit dst: rendered.as_mut_slice().take_mut(6))!= -1: return false
+	if lc_controls_inline_render_row(name: b"a", digest: b"dd", reading: b"-", edit dst: rendered.as_mut_slice())!=7: return false
+	if lc_controls_inline_browser_matches_capture_for(record: false, kept: b"a\tdd\t-\n", rows: rendered.as_slice())!=0: return false
+	if lc_controls_inline_browser_matches_capture_for(record: false, kept: b"", rows: rendered.as_slice())!=1: return false
+	return lc_controls_inline_browser_matches_capture_for(record: true, kept: b"", rows: rendered.as_slice())==2

@@ -1,14 +1,14 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-layout/corpus/src/controls/bidi_pieces.rs,122,src,complete,2,inline/bidi_pieces.lsrk inline/tape.lsrk inline/cases.lsrk,Every generated case matched the Rust name and whole tree. Targeted and sampled mutations refused.
-layout/corpus/src/controls/bidi_wrap.rs,78,src,complete,2,inline/bidi_wrap.lsrk inline/tape.lsrk inline/cases.lsrk,Every generated case matched the Rust name and whole tree. Targeted and sampled mutations refused.
-layout/corpus/src/controls/inline.rs,260,src,partial,2,inline/inline.lsrk inline/tape.lsrk inline/cases.lsrk inline/compare.lsrk,Generation and digest in K. Host drives browser captures and invokes other groups through Rust.
-layout/corpus/src/controls/justify_spaces.rs,64,src,complete,2,inline/justify_spaces.lsrk inline/tape.lsrk inline/cases.lsrk,Every generated case matched the Rust name and whole tree. Targeted and sampled mutations refused.
-layout/corpus/src/controls/leading.rs,91,src,complete,2,inline/leading.lsrk inline/tape.lsrk inline/cases.lsrk,Every generated case matched the Rust name and whole tree. Targeted and sampled mutations refused.
-layout/corpus/src/controls/paragraph_edges.rs,490,src,partial,2,inline/paragraph_edges.lsrk inline/tape.lsrk inline/cases.lsrk inline/compare.lsrk,Generation and digest in K. Host drives browser captures and invokes other groups through Rust.
-layout/corpus/src/controls/paragraph_runs.rs,234,src,untouched,0,,Awaiting differential replay
-layout/corpus/src/controls/repairs.rs,412,src,complete,2,inline/repairs.lsrk inline/tape.lsrk inline/cases.lsrk,Every generated case matched the Rust name and whole tree. Targeted and sampled mutations refused.
-layout/corpus/src/controls/seeds.rs,175,src,untouched,0,,Awaiting differential replay
-layout/corpus/src/controls/text_properties.rs,131,src,untouched,0,,Awaiting differential replay
-layout/corpus/src/controls/trailing_space.rs,80,src,complete,2,inline/trailing_space.lsrk inline/tape.lsrk inline/cases.lsrk,Every generated case matched the Rust name and whole tree. Targeted and sampled mutations refused.
-layout/corpus/src/controls/vertical_align.rs,116,src,complete,2,inline/vertical_align.lsrk inline/tape.lsrk inline/cases.lsrk,Every generated case matched the Rust name and whole tree. Targeted and sampled mutations refused.
-layout/corpus/src/controls/wrapping.rs,215,src,complete,2,inline/wrapping.lsrk inline/tape.lsrk inline/cases.lsrk,Every generated case matched the Rust name and whole tree. Targeted and sampled mutations refused.
+layout/corpus/src/controls/bidi_pieces.rs,122,src,complete,2,inline/bidi_pieces.lsrk inline/tape.lsrk inline/cases.lsrk inline/tree.lsrk,Every generated case matched the Rust name and whole tree. Targeted and sampled mutations refused.
+layout/corpus/src/controls/bidi_wrap.rs,78,src,complete,2,inline/bidi_wrap.lsrk inline/tape.lsrk inline/cases.lsrk inline/tree.lsrk,Every generated case matched the Rust name and whole tree. Targeted and sampled mutations refused.
+layout/corpus/src/controls/inline.rs,260,src,partial,2,inline/inline.lsrk inline/tape.lsrk inline/cases.lsrk inline/compare.lsrk inline/tree.lsrk inline/compare.lsrk,K produces pieces and spans and checks captures and kept rows. Rust drives browser transport and external reads.
+layout/corpus/src/controls/justify_spaces.rs,64,src,complete,2,inline/justify_spaces.lsrk inline/tape.lsrk inline/cases.lsrk inline/tree.lsrk,Every generated case matched the Rust name and whole tree. Targeted and sampled mutations refused.
+layout/corpus/src/controls/leading.rs,91,src,complete,2,inline/leading.lsrk inline/tape.lsrk inline/cases.lsrk inline/tree.lsrk,Every generated case matched the Rust name and whole tree. Targeted and sampled mutations refused.
+layout/corpus/src/controls/paragraph_edges.rs,490,src,partial,2,inline/paragraph_edges.lsrk inline/tape.lsrk inline/cases.lsrk inline/compare.lsrk inline/tree.lsrk inline/compare.lsrk,K generates 854 cases and owns hashing. Live browser and JSON readings remain external.
+layout/corpus/src/controls/paragraph_runs.rs,234,src,partial,1,inline/jobs.lsrk inline/compare.lsrk,Rust retains external job execution and style construction. K drives layout and shaping delivery.
+layout/corpus/src/controls/repairs.rs,412,src,complete,2,inline/repairs.lsrk inline/tape.lsrk inline/cases.lsrk inline/tree.lsrk,Every generated case matched the Rust name and whole tree. Targeted and sampled mutations refused.
+layout/corpus/src/controls/seeds.rs,175,src,partial,1,inline/seeds.lsrk inline/compare.lsrk,K filters losses and orders witness rows. Rust invokes the seeded engine and finds individual frames.
+layout/corpus/src/controls/text_properties.rs,131,src,partial,1,inline/jobs.lsrk inline/compare.lsrk,Rust retains external job execution and style construction. K drives layout and shaping delivery.
+layout/corpus/src/controls/trailing_space.rs,80,src,complete,2,inline/trailing_space.lsrk inline/tape.lsrk inline/cases.lsrk inline/tree.lsrk,Every generated case matched the Rust name and whole tree. Targeted and sampled mutations refused.
+layout/corpus/src/controls/vertical_align.rs,116,src,complete,2,inline/vertical_align.lsrk inline/tape.lsrk inline/cases.lsrk inline/tree.lsrk,Every generated case matched the Rust name and whole tree. Targeted and sampled mutations refused.
+layout/corpus/src/controls/wrapping.rs,215,src,complete,2,inline/wrapping.lsrk inline/tape.lsrk inline/cases.lsrk inline/tree.lsrk,Every generated case matched the Rust name and whole tree. Targeted and sampled mutations refused.
