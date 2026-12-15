@@ -262,3 +262,24 @@ pub fn test_col_page_submit() -> bool:
 	state[7]=COL_NONE
 	if col_page_post(plan: plan.as_slice(),state: state.as_slice(),completed: 0)!=0: return false
 	return col_page_submit(completed: 5,failed: false)==0
+
+@export_abi
+pub fn test_col_partition() -> bool:
+	if col_partition(current: 7,reply: 0,maintenance: true)!=5: return false
+	if col_partition(current: 1,reply: 2,maintenance: true)!=3: return false
+	if col_partition(current: 5,reply: 2,maintenance: false)!=6: return false
+	if col_partition(current: 3,reply: 60,maintenance: false)!=4: return false
+	var h: FixedArray[u64,3]=fixed_new()
+	if col_grant(mode: 0,grant: 9,source: 4,edit handle: h.as_mut_slice().take_mut(2)): return false
+	if col_grant(mode: 3,grant: 9,source: 4,edit handle: h.as_mut_slice()): return false
+	for i in 0..<3:
+		if not col_grant(mode: i,grant: 9,source: 4,edit handle: h.as_mut_slice()): return false
+		if h[0]!=9 or h[2]!=as_u64(i): return false
+		if i==0 and h[1]!=0: return false
+		if i!=0 and h[1]!=4: return false
+	if col_engine_answer(prepared: 0,done: 0,failed: false)!=1: return false
+	if col_engine_answer(prepared: 1,done: 0,failed: false)!=2: return false
+	if col_engine_answer(prepared: 2,done: 0,failed: false)!=3: return false
+	if col_engine_answer(prepared: 2,done: 3,failed: true)!=1: return false
+	if col_engine_answer(prepared: 2,done: 3,failed: false)!=4: return false
+	return col_engine_answer(prepared: 2,done: 4,failed: false)==5

@@ -146,10 +146,9 @@ path="lib.rs"
             Ok(())=>0,Err(StoreRefusal::Busy)=>1,
             Err(StoreRefusal::HostFailure(_))=>2,Err(_)=>3,
         };
-        let flags=col_boundary::col_committed(self.maintenance_owed,
+        let flags=col_boundary::col_committed(self.maintenance_owed(),
             durability==exact_store_api::Durability::Strict,code).unwrap();
-        self.maintenance_owed=flags&2!=0;
-        self.durable=flags&1!=0;
+        self.update(flags,false);
         if flags&4!=0 {self.lose_reply();}
         result''')
     path=p/'reclaim.rs'
@@ -604,14 +603,24 @@ path="lib.rs"
         self.commit(&batch, exact_store_api::Durability::Strict)''','''let empty=batch.entries().next().is_none();match k::col_engine_publish(2,0,true,empty).unwrap(){
             0=>Ok(()), a=>self.commit(&batch,store_mode(a))
         }''')
-    sub('''let durability = match input.durability {
-            Durability::Strict => exact_store_api::Durability::Strict,
-            Durability::Relaxed => exact_store_api::Durability::Relaxed,
-        };''','let durability=store_mode(k::col_engine_publish(0,0,input.durability==Durability::Strict,false).unwrap());')
-    sub('self.view_notice(ViewNotice::Commit(input, &batch, ack.seq));','if k::col_engine_publish(0,3,false,false).unwrap()==5{self.view_notice(ViewNotice::Commit(input,&batch,ack.seq));}')
+    sub('    maintenance_owed: bool,\n    durable: bool,\n    uncertain: Cell<bool>,','    flags: Cell<u32>,')
+    sub('    grant: u64,\n    source: SourceId,\n}', '    handle: [u64;3],\n}')
+    sub("    engine: &'engine mut Engine<'schema, S>,\n    grant: u64,", "    engine: &'engine mut Engine<'schema, S>,\n    handle: [u64;3],")
+    boundary=text.index('trait ViewObserver')
+    text=text[:boundary].replace('self.grant','self.handle[0]').replace('self.source','self.handle[1] as u32')+text[boundary:]
     sub('exact_store_api::Durability::Strict,\n            marks.into_jobs(),','store_mode(k::col_engine_publish(1,0,false,false).unwrap()),\n            marks.into_jobs(),')
     sub('self.view_notice(ViewNotice::Mark(collection, span));','if k::col_engine_publish(1,3,false,false).unwrap()==6{self.view_notice(ViewNotice::Mark(collection,span));}')
     engine.write_text(text+controller[0])
+    replace(engine,'maintenance_owed','self.flags.get()&2!=0')
+    for mode,name in enumerate(('source_grant','source_grant_for','source_read_grant')):
+        ty='SourceGrant' if mode else 'PartitionGrant'
+        source='source' if mode else '0'
+        replace(engine,name,f"""let mut handle=[0;3];
+        assert!(k::col_grant({mode},grant,{source},&mut handle).unwrap());
+        {ty}{{engine:self,handle}}""")
+    replace(engine,'apply_prepared',Path('oracle/adapter/answer.rs').read_text())
+    for module in (engine,p/'origin.rs',p/'reclaim.rs',p/'window/mod.rs',p/'served_page.rs'):
+        module.write_text(module.read_text().replace('.uncertain.get()', '.uncertain()'))
     segment('../probe/rows','const fn field(', '/// Whether the body', Path('oracle/adapter/probe_rows.rs').read_text())
     replace(rows,'schema','project_schema(self as usize)')
     for i,(ty,items,why) in enumerate([

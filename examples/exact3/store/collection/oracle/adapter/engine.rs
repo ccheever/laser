@@ -21,6 +21,11 @@ fn store_mode(action:u32)->exact_store_api::Durability{
     }
 }
 impl<'a,S:Store> Engine<'a,S>{
+    fn uncertain(&self)->bool{self.flags.get()&4!=0}
+    fn durable(&self)->bool{self.flags.get()&1!=0}
+    fn update(&self,reply:u32,maintenance:bool){
+        self.flags.set(k::col_partition(self.flags.get(),reply,maintenance).unwrap())
+    }
     fn find(&self,mode:u32,id:u32,why:Refusal)->Result<[u32;2],Refusal>{
         let mut pair=[0;2];
         k::col_engine_find(&self.catalog,self.origin.is_some(),mode,id,&mut pair).unwrap().then_some(pair).ok_or(why)
@@ -33,17 +38,15 @@ impl<'a,S:Store> Engine<'a,S>{
     fn work(&mut self,drain:bool)->Result<bool,Refusal>{
         let mut completion=None;
         loop {
-            match k::col_engine_work(drain,self.maintenance_owed,completion.is_some(),completion.unwrap_or_default()).unwrap(){
+            match k::col_engine_work(drain,self.maintenance_owed(),completion.is_some(),completion.unwrap_or_default()).unwrap(){
                 1=>{let reply=self.store.maintain().map_err(store_refusal);completion=Some(self.fence(reply)?);}
-                action=>{self.maintenance_owed=action==2;return Ok(self.maintenance_owed)}
+                action=>{self.update(action,true);return Ok(self.maintenance_owed())}
             }
         }
     }
     fn event(&mut self,kind:u32,grant:Option<u64>){
-        let flags=k::col_engine_event(kind,self.durable,self.maintenance_owed,false).unwrap();
-        self.durable=flags&1!=0;
-        self.maintenance_owed=flags&2!=0;
-        if flags&4!=0 {self.uncertain.set(true)}
+        let flags=k::col_engine_event(kind,self.durable(),self.maintenance_owed(),false).unwrap();
+        self.update(flags,false);
         if flags&8!=0 {self.tickets.get_mut().clear()}
         if let Some(id)=grant {self.tickets.get_mut().end(id)}
         if flags&16!=0 {self.window.end(grant)}
@@ -75,7 +78,7 @@ let words=storage::catalog(schema.collections,schema.sources);
 let mut catalog=vec![0;64+4*words.len()];
 assert!(k::col_engine_index(&words,&mut catalog).unwrap());
 let flags=k::col_engine_event(0,store.opened_durable(),false,false).unwrap();
-Self{schema,catalog,store,jobs,tickets:RefCell::default(),reclaim_steps:0,maintenance_owed:flags&2!=0,durable:flags&1!=0,uncertain:Cell::new(flags&4!=0),window:Default::default(),origin}
+Self{schema,catalog,store,jobs,tickets:RefCell::default(),reclaim_steps:0,flags:Cell::new(flags),window:Default::default(),origin}
 // body check_batch
 gate(self.engine.uncertain.get(),false,0,false,Some(self.source),input.source).map(drop)
 // body check_read
@@ -87,8 +90,8 @@ Ok((&self.schema.collections[pair[0]as usize],pair[1]))
 // body check_source
 self.find(0,source,Refusal::WrongSource).map(drop)
 // body fence
-let flags=k::col_engine_event(1,self.durable,self.maintenance_owed,matches!(result,Err(Refusal::HostFailure))).unwrap();
-if flags&4!=0{self.uncertain.set(true)}
+let flags=k::col_engine_event(1,self.durable(),self.maintenance_owed(),matches!(result,Err(Refusal::HostFailure))).unwrap();
+self.update(flags,false);
 if flags&8!=0{self.tickets.borrow_mut().clear()}
 result
 // body end_grant
@@ -187,4 +190,4 @@ let mut number=[0];
 if !k::col_engine_resume(u32::try_from(records.len()).map_err(|_|Refusal::DamagedStore)?,head.is_some(),state.is_some(),head.unwrap_or_default(),&mut number).unwrap(){
     return Err(Refusal::DamagedStore)
 }
-Ok(Resume{head:number[0],tokens:records.into_iter().nth(1).unwrap().unwrap_or_default(),durable:self.durable})
+Ok(Resume{head:number[0],tokens:records.into_iter().nth(1).unwrap().unwrap_or_default(),durable:self.durable()})
