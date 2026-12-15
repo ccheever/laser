@@ -1,0 +1,106 @@
+// The write profile owns two independent maps. File numbers use
+// the same stable hash handles as job pins. Driver labels are UTF-8
+// loans, with a collision chain compared byte for byte. Each label
+// slot holds its hash, collision link, bucket head and dirty flag.
+fn sw_label_link(edit labels: Slice[u32], id: u32) -> bool:
+	facets no_gc, fuel
+	let at=id*4
+	let index=labels[at]&(labels.len/4-1)
+	let bucket=index*4+2
+	labels[at+1]=labels[bucket]
+	labels[bucket]=id+1
+	return true
+
+@export_abi
+pub fn sw_label_grow(edit labels: Slice[u32], n: u32) -> bool:
+	facets no_gc, fuel
+	let cap=labels.len/4
+	if n>cap: return false
+	for i in 0..<cap:
+		labels[i*4+2]=0
+	for i in 0..<n:
+		if not sw_label_link(edit labels:, id: i): return false
+	return true
+
+// Probe returns a one-based label to compare. Zero asks for another
+// label. An equal loan stops the search and publishes its handle.
+@export_abi
+pub fn sw_label_probe(labels: Slice[u32], name, other: Slice[u8], link: u32, edit current: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let cap=labels.len/4
+	if current.len!=2 or cap==0 or link>cap: return SW_NONE
+	if link==0:
+		let hash=sw_crc_eight(prior: 0, bytes: name)
+		return labels[(hash&(cap-1))*4+2]
+	if sa_compare(a: name, b: other)==0:
+		current[0]=link
+		return SW_NONE
+	return labels[(link-1)*4+1]
+
+@export_abi
+pub fn sw_label_install(edit labels: Slice[u32], n: u32, name: Slice[u8], edit current: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if n>=labels.len/4 or current.len!=2: return false
+	labels[n*4]=sw_crc_eight(prior: 0, bytes: name)
+	labels[n*4+3]=0
+	current[0]=n+1
+	return sw_label_link(edit labels:, id: n)
+
+// Current is driver and job, both one-based. A missing job suspends
+// the outer one until its guard is released. Each entry holds file,
+// starting driver, frozen bytes, publishing driver and published size.
+@export_abi
+pub fn sw_profile_enter(edit current: Slice[u32], next: u32) -> u32:
+	facets no_gc, fuel
+	if current.len!=2: return SW_NONE
+	let old=current[1]
+	current[1]=next
+	return old
+
+@export_abi
+pub fn sw_profile_job(state: Slice[u32], pins: Slice[u64], file: u32) -> u32:
+	facets no_gc, fuel
+	let id=sw_job_lookup(state:, pins:, file:, offset: 0)
+	return as_u32(sw_observe_job(file: id, listed: id!=SW_NONE))
+
+@export_abi
+pub fn sw_profile_begin(edit state: Slice[u32], edit pins: Slice[u64], current: Slice[u32], edit rows: Slice[u64], file: u32, frozen: u64) -> u32:
+	facets no_gc, fuel
+	if current.len!=2 or current[0]==0 or rows.len/5<pins.len/4: return SW_NONE
+	let id=sw_job_pin(edit state:, edit pins:, file:, offset: 0)
+	if id==SW_NONE: return SW_NONE
+	let at=id*5
+	rows[at]=as_u64(file)
+	rows[at+1]=as_u64(current[0])
+	rows[at+2]=frozen
+	rows[at+3]=0
+	rows[at+4]=0
+	return id
+
+@export_abi
+pub fn sw_profile_publish(state: Slice[u32], pins: Slice[u64], current: Slice[u32], edit rows: Slice[u64], file: u32, bytes: u64) -> bool:
+	facets no_gc, fuel
+	let link=sw_profile_job(state:, pins:, file:)
+	if link==0 or link>rows.len/5 or current.len!=2: return false
+	let at=(link-1)*5
+	rows[at+3]=as_u64(current[0])
+	rows[at+4]=bytes
+	return true
+
+// All three tables have ten causes and four counters per cause.
+// The host samples elapsed time only after the span is closed.
+@export_abi
+pub fn sw_profile_charge(current: Slice[u32], edit labels: Slice[u32], edit total: Slice[u64], edit drivers: Slice[u64], edit jobs: Slice[u64], cause: u32, bytes, nanos: u64) -> bool:
+	facets no_gc, fuel
+	if current.len!=2 or cause>=10 or total.len!=40: return false
+	let driver=current[0]
+	let job=current[1]
+	if driver==0 or driver>labels.len/4 or driver>drivers.len/40 or job>jobs.len/40: return false
+	labels[(driver-1)*4+3]=1
+	let pos=cause*4
+	if not sw_observe_add(edit work: total.tail_mut(pos).take_mut(4), bytes:, nanos:): return false
+	let at=(driver-1)*40+pos
+	if not sw_observe_add(edit work: drivers.tail_mut(at).take_mut(4), bytes:, nanos:): return false
+	if job==0: return true
+	let entry=(job-1)*40+pos
+	return sw_observe_add(edit work: jobs.tail_mut(entry).take_mut(4), bytes:, nanos:)

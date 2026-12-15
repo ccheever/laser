@@ -115,3 +115,28 @@ pub fn col_origin_checked(edit h: Slice[u64],damaged: bool) -> bool:
 @export_abi
 pub fn col_origin_confirm(actual,expected: Slice[u8]) -> bool:
 	return col_eq(a: actual,b: expected)
+
+// Resolve the saved descriptor index and projection table. An engine
+// constructed in source mode carries the empty origin loan.
+@export_abi
+pub fn col_origin_link(h: Slice[u64]) -> u32:
+	if h.len<14: return 307
+	if h[13]!=0: return 2
+	return 1
+
+// Transaction 1 installs the catalog, 2 stages a write set, 3 confirms
+// an already compared head. Resume only after completing the requested
+// effect. The final strict commit returns through col_origin_finish.
+@export_abi
+pub fn col_origin_tx(kind,completed,failure: u32) -> u32:
+	if failure!=0: return col_origin_reason(failure:)
+	if kind==1:
+		if completed==0: return 10
+		if completed==10: return 11
+		if completed==11: return 12
+	if kind==2 and completed==0: return 13
+	if kind==3 and completed==0: return 14
+	if kind==1 and completed==12: return 15
+	if kind==2 and completed==13: return 15
+	if kind==3 and completed==14: return 15
+	return 308

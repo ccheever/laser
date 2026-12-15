@@ -1,5 +1,5 @@
 use crate::host;
-use serde_json::{from_value, json};
+use serde_json::json;
 use std::path::Path;
 impl Copy {
     pub fn touches(&self, path: &str) -> bool {
@@ -7,13 +7,13 @@ impl Copy {
     }
 }
 pub fn read_copies(root: &Path) -> (Vec<Copy>, Vec<Malformed>) {
-    from_value(host::call(root, 9, json!(null))).unwrap()
+    FromK::from_k(host::call(root, 9, Value::Null))
 }
 pub fn owner(root: &Path, path: &str) -> Owner {
     let mut v = host::call(root, 10, json!(path));
     match v["map"].as_str().unwrap() {
         "absent" => Owner::Absent,
-        "malformed" => Owner::Malformed(from_value(v["error"].take()).unwrap()),
-        _ => Owner::Entry(from_value(v["entry"].take()).unwrap()),
+        "malformed" => Owner::Malformed(host::field(&mut v, "error")),
+        _ => Owner::Entry(host::field(&mut v, "entry")),
     }
 }

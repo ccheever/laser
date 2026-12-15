@@ -1,0 +1,249 @@
+from "text.lsrk" import base_validate
+
+// Rewrites only inspect ASCII anchors. Match non-overlapping occurrences,
+// as str::matches does. All offsets are byte offsets.
+fn web_derives_hook(edit buf: Slice[u8], size: i64, needle, replacement: Slice[u8], suffix: bool, hook: u32) -> i64:
+	facets fuel
+	if size<0: return size
+	let n=as_u32(size)
+	var hit=n
+	var at: u32=0
+	while needle.len<=n-at:
+		var j: u32=0
+		while j<needle.len and buf[at+j]==needle[j]:
+			j+=1
+		if j==needle.len:
+			if hit!=n: return -4-as_i64(hook)
+			hit=at
+			at+=needle.len
+		else:
+			at+=1
+	if hit==n: return -4-as_i64(hook)
+	let end=hit+needle.len
+	if suffix: hit=end
+	let tail=n-end
+	if replacement.len>buf.len-hit-tail: return -1
+	let next=hit+replacement.len
+	if next>end:
+		var j=tail
+		while j>0:
+			j-=1
+			buf[next+j]=buf[end+j]
+	else:
+		for j in 0..<tail:
+			buf[next+j]=buf[end+j]
+	for j in 0..<replacement.len:
+		buf[hit+j]=replacement[j]
+	return as_i64(next+tail)
+
+fn web_derives_turn(edit buf: Slice[u8], size: i64) -> i64:
+	facets fuel
+	var n=size
+	n=web_derives_hook(edit buf:, size: n, needle: b"/*turn.validate*/prepared=view();", replacement: b"/*turn.validate*/prepared=leafPrepare(saved.slots,view);", suffix: false, hook: 0)
+	return n
+
+fn web_derives_wire(edit buf: Slice[u8], size: i64) -> i64:
+	facets fuel
+	var n=size
+	n=web_derives_hook(edit buf:, size: n, needle: b"bindingCache.set(identity,{inputs,value,scope:captured.scope});", replacement: b"bindingCache.set(identity,{inputs,value,scope:captured.scope});leafLinks('b|'+identity,value);", suffix: false, hook: 1)
+	n=web_derives_hook(edit buf:, size: n, needle: b"function commitView(){patch(r,prepared);", replacement: b"function commitView(){leafCommit();patch(r,prepared);", suffix: false, hook: 2)
+	n=web_derives_hook(edit buf:, size: n, needle: b"node._row=row;", replacement: b"node._row=row;leafAttach(node,row);", suffix: false, hook: 3)
+	n=web_derives_hook(edit buf:, size: n, needle: b"function cacheRefuse(){", replacement: b"function cacheRefuse(){leafClear();", suffix: false, hook: 4)
+	return n
+
+fn web_derives_region0(edit buf: Slice[u8], size: i64) -> i64:
+	facets fuel
+	var n=size
+	n=web_derives_hook(edit buf:, size: n, needle: b"regionCache.set(identity,{inputs,value,scope:captured.scope,memberInputs:inputs,members:members?members():[]});", replacement: b"leafLinks('r|'+identity,value);", suffix: true, hook: 5)
+	return n
+
+fn web_derives_region1(edit buf: Slice[u8], size: i64) -> i64:
+	facets fuel
+	var n=size
+	n=web_derives_hook(edit buf:, size: n, needle: b"regionCache.set(identity,{inputs,value,scope:captured.scope,memberInputs:inputs,members:members?members(site,key):[]});", replacement: b"leafLinks('r|'+identity,value);", suffix: true, hook: 6)
+	return n
+
+fn web_derives_instrument(edit buf: Slice[u8], size: i64) -> i64:
+	facets fuel
+	var n=size
+	n=web_derives_hook(edit buf:, size: n, needle: b"function leafLinks(owner,value){", replacement: b"$work.leafWork++;", suffix: true, hook: 7)
+	n=web_derives_hook(edit buf:, size: n, needle: b"function leafReplace(old,value){", replacement: b"$work.leafWork++;", suffix: true, hook: 8)
+	n=web_derives_hook(edit buf:, size: n, needle: b"function leaf(id,key,version,compute,slots){", replacement: b"$work.leafWork++;", suffix: true, hook: 9)
+	n=web_derives_hook(edit buf:, size: n, needle: b"function leafPrepare(before,view){", replacement: b"$work.leafWork++;", suffix: true, hook: 10)
+	n=web_derives_hook(edit buf:, size: n, needle: b"function leafAttach(node,row){", replacement: b"$work.leafWork++;", suffix: true, hook: 11)
+	n=web_derives_hook(edit buf:, size: n, needle: b"function leafCommit(){", replacement: b"$work.leafWork++;", suffix: true, hook: 12)
+	n=web_derives_hook(edit buf:, size: n, needle: b"function leafForget(owner){", replacement: b"$work.leafWork++;", suffix: true, hook: 13)
+	n=web_derives_hook(edit buf:, size: n, needle: b"for(const link of leafOwners.get(owner)||[]){", replacement: b"$work.leafWork++;", suffix: true, hook: 14)
+	n=web_derives_hook(edit buf:, size: n, needle: b"for(let at=0;at<rows.length;at++){", replacement: b"$work.leafWork++;", suffix: true, hook: 15)
+	n=web_derives_hook(edit buf:, size: n, needle: b"for(const link of parents.values()){", replacement: b"$work.leafWork++;", suffix: true, hook: 16)
+	n=web_derives_hook(edit buf:, size: n, needle: b"for(const slot of slots){", replacement: b"$work.leafWork++;", suffix: true, hook: 17)
+	n=web_derives_hook(edit buf:, size: n, needle: b"for(const slot of leafInputs){", replacement: b"$work.leafWork++;", suffix: true, hook: 18)
+	n=web_derives_hook(edit buf:, size: n, needle: b"for(const identity of leafSlots.get(slot)||[]){", replacement: b"$work.leafWork++;", suffix: true, hook: 19)
+	n=web_derives_hook(edit buf:, size: n, needle: b"for(const identity of dirty){", replacement: b"$work.leafWork++;", suffix: true, hook: 20)
+	n=web_derives_hook(edit buf:, size: n, needle: b"for(const [node,row]of rows){", replacement: b"$work.leafWork++;", suffix: true, hook: 21)
+	n=web_derives_hook(edit buf:, size: n, needle: b"for(const readers of leafSlots.values()){", replacement: b"$work.leafWork++;", suffix: true, hook: 22)
+	return n
+
+fn web_derives_changing(edit buf: Slice[u8], size: i64) -> i64:
+	facets fuel
+	var n=size
+	n=web_derives_hook(edit buf:, size: n, needle: b"for(const link of leafOwners.get(owner)||[]){leafParents.get(link.value)?.delete(owner);}const rows=Array.isArray(value)?value:value?.children,links=[];", replacement: b"const rows=Array.isArray(value)?value:value?.children,links=[];if(rows&&rows===leafOwners.get(owner)?.[0]?.rows)return;for(const link of leafOwners.get(owner)||[]){leafParents.get(link.value)?.delete(owner);}", suffix: false, hook: 23)
+	return n
+
+fn web_derives_pages(edit buf: Slice[u8], size: i64) -> i64:
+	facets fuel
+	var n=size
+	n=web_derives_hook(edit buf:, size: n, needle: b"if(rows)for(let at=", replacement: b"if(rows&&!rows._page)for(let at=", suffix: false, hook: 24)
+	return n
+
+fn web_derives_shape(edit buf: Slice[u8], size: i64) -> i64:
+	facets fuel
+	var n=size
+	n=web_derives_hook(edit buf:, size: n, needle: b"function leaf(id,key,version,compute,slots){", replacement: b"function leaf(id,key,version,compute,slots,site,env){", suffix: false, hook: 25)
+	n=web_derives_hook(edit buf:, size: n, needle: b"value=kept(id,key,version(),compute);", replacement: b"inputs=version(site),cached=site&&bindingCache.get(identity);if(env?.length)inputs.push(...env);const value=kept(id,key,inputs,compute,site);if(site&&old?.value===value&&cached===bindingCache.get(identity))return value;", suffix: false, hook: 26)
+	n=web_derives_hook(edit buf:, size: n, needle: b"refresh:()=>leaf(id,key,version,compute,slots)", replacement: b"refresh:()=>leaf(id,key,version,compute,slots,site,env)", suffix: false, hook: 27)
+	return n
+
+fn web_derives_flat_view(edit buf: Slice[u8], size: i64) -> i64:
+	facets fuel
+	var n=size
+	n=web_derives_hook(edit buf:, size: n, needle: b"version(site)", replacement: b"version(site,key)", suffix: false, hook: 28)
+	n=web_derives_hook(edit buf:, size: n, needle: b"cached=site&&bindingCache.get(identity)", replacement: b"cached=bindingCache.get(identity)", suffix: false, hook: 29)
+	n=web_derives_hook(edit buf:, size: n, needle: b"if(site&&old?.value===value&&cached", replacement: b"if(old?.value===value&&cached", suffix: false, hook: 30)
+	return n
+
+fn web_derives_journal(edit buf: Slice[u8], size: i64) -> i64:
+	facets fuel
+	var n=size
+	n=web_derives_hook(edit buf:, size: n, needle: b"let leafParents=new WeakMap(),leafRows=new WeakMap();", replacement: b"const leafParents=cacheTrack(new WeakMap()),leafRows=cacheTrack(new WeakMap());", suffix: false, hook: 31)
+	n=web_derives_hook(edit buf:, size: n, needle: b"const leafOwners=new Map(),leafNodes=new Map(),leafSlots=new Map();", replacement: b"const leafOwners=cacheTrack(new Map()),leafNodes=cacheTrack(new Map()),leafSlots=cacheTrack(new Map());", suffix: false, hook: 32)
+	n=web_derives_hook(edit buf:, size: n, needle: b"leafParents.get(value)||new Map()", replacement: b"leafParents.get(value)||cacheTrack(new Map())", suffix: false, hook: 33)
+	n=web_derives_hook(edit buf:, size: n, needle: b"link.rows[link.at]=value;link.value=value;", replacement: b"cacheUndo?.push([leafRestore,link,old]);leafRestore(link,value);", suffix: false, hook: 34)
+	n=web_derives_hook(edit buf:, size: n, needle: b"readers.add(identity);", replacement: b"if(!readers.has(identity)){cacheUndo?.push([leafRemove,readers,identity]);readers.add(identity);}", suffix: false, hook: 35)
+	n=web_derives_hook(edit buf:, size: n, needle: b"function leafClear(){leafParents=new WeakMap();leafRows=new WeakMap();leafOwners.clear();leafNodes.clear();leafSlots.clear();leafPaint.clear();}", replacement: b"function leafClear(){leafPaint.clear();}", suffix: false, hook: 36)
+	n=web_derives_hook(edit buf:, size: n, needle: b"if(old&&old.value!==value)", replacement: b"if(old?.value===value)return value;if(old)", suffix: false, hook: 37)
+	n=web_derives_hook(edit buf:, size: n, needle: b"leafLinks('root',rows);", replacement: b"", suffix: false, hook: 38)
+	n=web_derives_hook(edit buf:, size: n, needle: b"if(!value?.tag)continue;", replacement: b"if(!leafRows.has(value))continue;", suffix: false, hook: 39)
+	n=web_derives_hook(edit buf:, size: n, needle: b"leafOwners.set(owner,links);", replacement: b"if(links.length)leafOwners.set(owner,links);else leafOwners.delete(owner);", suffix: false, hook: 40)
+	return n
+
+const WEB_DERIVES_LEAF: Slice[u8]=b"let leafParents=new WeakMap(),leafRows=new WeakMap();\nconst leafOwners=new Map(),leafNodes=new Map(),leafSlots=new Map();\nlet leafPaint=new Map();\nfunction leafLinks(owner,value){for(const link of leafOwners.get(owner)||[]){leafParents.get(link.value)?.delete(owner);}const rows=Array.isArray(value)?value:value?.children,links=[];if(rows)for(let at=0;at<rows.length;at++){const value=rows[at];if(!value?.tag)continue;const link={value,rows,at},parents=leafParents.get(value)||new Map();parents.set(owner,link);leafParents.set(value,parents);links.push(link);}leafOwners.set(owner,links);}\nfunction leafReplace(old,value){const parents=leafParents.get(old);if(parents){for(const link of parents.values()){link.rows[link.at]=value;link.value=value;}leafParents.set(value,parents);leafParents.delete(old);}}\nfunction leaf(id,key,version,compute,slots){const identity=id+'|'+key,old=leafNodes.get(identity),value=kept(id,key,version(),compute);if(old&&old.value!==value)leafReplace(old.value,value);const entry={value,node:old?.node,refresh:()=>leaf(id,key,version,compute,slots)};leafNodes.set(identity,entry);leafRows.set(value,identity);for(const slot of slots){const readers=leafSlots.get(slot)||new Set();readers.add(identity);leafSlots.set(slot,readers);}return value;}\nfunction leafPrepare(before,view){leafPaint=new Map();const current=read(),dirty=new Set();for(const slot of leafInputs){if(!Object.is(before[slot],current[slot]))for(const identity of leafSlots.get(slot)||[]){dirty.add(identity);}}for(const identity of dirty){const entry=leafNodes.get(identity);if(!entry)continue;const value=entry.refresh();if(entry.node&&value!==entry.value)leafPaint.set(entry.node,value);}const rows=view();leafLinks('root',rows);return rows;}\nfunction leafAttach(node,row){const identity=leafRows.get(row),entry=leafNodes.get(identity);if(entry)entry.node=node;}\nfunction leafCommit(){const rows=leafPaint;leafPaint=new Map();for(const [node,row]of rows){if(r.contains(node))patch({children:[node],firstElementChild:node},[row]);}}\nfunction leafForget(owner){leafLinks(owner,null);leafOwners.delete(owner);if(owner.startsWith('b|')){const identity=owner.slice(2);leafNodes.delete(identity);for(const readers of leafSlots.values()){readers.delete(identity);}}}\nfunction leafClear(){leafParents=new WeakMap();leafRows=new WeakMap();leafOwners.clear();leafNodes.clear();leafSlots.clear();leafPaint.clear();}\nfor(const [kind,cache]of [['b',bindingCache],['r',regionCache]]){const remove=cache.delete.bind(cache);cache.delete=identity=>{leafForget(kind+'|'+identity);return remove(identity);};}\n"
+const WEB_DERIVES_RESTORE: Slice[u8]=b"function leafRestore(link,value){link.rows[link.at]=link.value=value;}function leafRemove(readers,identity){readers.delete(identity);}"
+const WEB_DERIVES_PLAIN: Slice[u8]=b"const bindingCache=new Map(),regionCache=new Map();"
+const WEB_DERIVES_TRACKED: Slice[u8]=b"const bindingCache=cacheTrack(new Map()),regionCache=cacheTrack(new Map());"
+
+@export_abi
+pub fn web_derives_hook_error(hook: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if hook==0: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"/*turn.validate*/prepared=view();\" hook; restore the DOM attachment seam")
+	if hook==1: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"bindingCache.set(identity,{inputs,value,scope:captured.scope});\" hook; restore the DOM attachment seam")
+	if hook==2: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"function commitView(){patch(r,prepared);\" hook; restore the DOM attachment seam")
+	if hook==3: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"node._row=row;\" hook; restore the DOM attachment seam")
+	if hook==4: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"function cacheRefuse(){\" hook; restore the DOM attachment seam")
+	if hook==5: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"regionCache.set(identity,{inputs,value,scope:captured.scope,memberInputs:inputs,members:members?members():[]});\" hook; restore the DOM attachment seam")
+	if hook==6: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"regionCache.set(identity,{inputs,value,scope:captured.scope,memberInputs:inputs,members:members?members(site,key):[]});\" hook; restore the DOM attachment seam")
+	if hook==7: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"function leafLinks(owner,value){\" hook; restore the DOM attachment seam")
+	if hook==8: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"function leafReplace(old,value){\" hook; restore the DOM attachment seam")
+	if hook==9: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"function leaf(id,key,version,compute,slots){\" hook; restore the DOM attachment seam")
+	if hook==10: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"function leafPrepare(before,view){\" hook; restore the DOM attachment seam")
+	if hook==11: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"function leafAttach(node,row){\" hook; restore the DOM attachment seam")
+	if hook==12: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"function leafCommit(){\" hook; restore the DOM attachment seam")
+	if hook==13: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"function leafForget(owner){\" hook; restore the DOM attachment seam")
+	if hook==14: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"for(const link of leafOwners.get(owner)||[]){\" hook; restore the DOM attachment seam")
+	if hook==15: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"for(let at=0;at<rows.length;at++){\" hook; restore the DOM attachment seam")
+	if hook==16: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"for(const link of parents.values()){\" hook; restore the DOM attachment seam")
+	if hook==17: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"for(const slot of slots){\" hook; restore the DOM attachment seam")
+	if hook==18: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"for(const slot of leafInputs){\" hook; restore the DOM attachment seam")
+	if hook==19: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"for(const identity of leafSlots.get(slot)||[]){\" hook; restore the DOM attachment seam")
+	if hook==20: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"for(const identity of dirty){\" hook; restore the DOM attachment seam")
+	if hook==21: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"for(const [node,row]of rows){\" hook; restore the DOM attachment seam")
+	if hook==22: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"for(const readers of leafSlots.values()){\" hook; restore the DOM attachment seam")
+	if hook==23: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"for(const link of leafOwners.get(owner)||[]){leafParents.get(link.value)?.delete(owner);}const rows=Array.isArray(value)?value:value?.children,links=[];\" hook; restore the DOM attachment seam")
+	if hook==24: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"if(rows)for(let at=\" hook; restore the DOM attachment seam")
+	if hook==25: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"function leaf(id,key,version,compute,slots){\" hook; restore the DOM attachment seam")
+	if hook==26: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"value=kept(id,key,version(),compute);\" hook; restore the DOM attachment seam")
+	if hook==27: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"refresh:()=>leaf(id,key,version,compute,slots)\" hook; restore the DOM attachment seam")
+	if hook==28: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"version(site)\" hook; restore the DOM attachment seam")
+	if hook==29: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"cached=site&&bindingCache.get(identity)\" hook; restore the DOM attachment seam")
+	if hook==30: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"if(site&&old?.value===value&&cached\" hook; restore the DOM attachment seam")
+	if hook==31: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"let leafParents=new WeakMap(),leafRows=new WeakMap();\" hook; restore the DOM attachment seam")
+	if hook==32: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"const leafOwners=new Map(),leafNodes=new Map(),leafSlots=new Map();\" hook; restore the DOM attachment seam")
+	if hook==33: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"leafParents.get(value)||new Map()\" hook; restore the DOM attachment seam")
+	if hook==34: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"link.rows[link.at]=value;link.value=value;\" hook; restore the DOM attachment seam")
+	if hook==35: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"readers.add(identity);\" hook; restore the DOM attachment seam")
+	if hook==36: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"function leafClear(){leafParents=new WeakMap();leafRows=new WeakMap();leafOwners.clear();leafNodes.clear();leafSlots.clear();leafPaint.clear();}\" hook; restore the DOM attachment seam")
+	if hook==37: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"if(old&&old.value!==value)\" hook; restore the DOM attachment seam")
+	if hook==38: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"leafLinks('root',rows);\" hook; restore the DOM attachment seam")
+	if hook==39: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"if(!value?.tag)continue;\" hook; restore the DOM attachment seam")
+	if hook==40: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"leafOwners.set(owner,links);\" hook; restore the DOM attachment seam")
+	if hook==41: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"const bindingCache=new Map(),regionCache=new Map();\" hook; restore the DOM attachment seam")
+	if hook==42: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"const bindingCache=cacheTrack(new Map()),regionCache=cacheTrack(new Map());\" hook; restore the DOM attachment seam")
+	return -3
+
+// The only input to this fixed scratch area is the constant helper above.
+// User text and the input index list go directly to the caller's buffer.
+fn web_derives_helper(flags: u32, edit buf: Slice[u8]) -> i64:
+	facets fuel
+	var n=web_derives_put(edit dst: buf, pos: 0, text: WEB_DERIVES_LEAF)
+	if (flags&2)!=0: n=web_derives_changing(edit buf:, size: n)
+	if (flags&4)!=0: n=web_derives_instrument(edit buf:, size: n)
+	if (flags&8)!=0: n=web_derives_pages(edit buf:, size: n)
+	if (flags&17)!=0: n=web_derives_shape(edit buf:, size: n)
+	if (flags&1)!=0: n=web_derives_flat_view(edit buf:, size: n)
+	if (flags&32)!=0: n=web_derives_journal(edit buf:, size: n)
+	return n
+
+fn web_derives_bindings(src, cache: Slice[u8], flags: u32, inputs: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var i: u32=0
+	var found=src.len
+	while cache.len<=src.len-i:
+		if src.eq_at(i,cache):
+			if found!=src.len: return -45-as_i64(flags>>5)
+			found=i
+			i+=cache.len
+		else:
+			i+=1
+	if found==src.len: return -45-as_i64(flags>>5)
+	let end=found+cache.len
+	var p=web_derives_put(edit dst:, pos: 0, text: src.take(end))
+	p=web_derives_put(edit dst:, pos: p, text: b"const leafInputs=[")
+	for j in 0..<inputs.len:
+		if j>0: p=web_derives_put(edit dst:, pos: p, text: b",")
+		p=web_derives_num(edit dst:, pos: p, number: inputs[j])
+	p=web_derives_put(edit dst:, pos: p, text: b"];")
+	if (flags&32)!=0: p=web_derives_put(edit dst:, pos: p, text: WEB_DERIVES_RESTORE)
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let size=web_derives_helper(flags:, edit buf: buf.as_mut_slice())
+	if size<0: return size
+	p=web_derives_put(edit dst:, pos: p, text: buf.as_slice().take(as_u32(size)))
+	return web_derives_put(edit dst:, pos: p, text: src.tail(end))
+
+// Mode 0 passes through, 1 patches a turn, 2 wires caches, 3 emits
+// bindings, 4 instruments a supplied helper. Flags low to high are
+// flat, changing, development, paged window, shapes, covered regions.
+@export_abi
+pub fn web_leaf_updates_emit(mode, flags: u32, src: Slice[u8], inputs: Slice[u32], edit problem: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if mode>4 or flags>63 or problem.len==0: return -3
+	if base_validate(src)!=as_u64(src.len): return -2
+	var n: i64=0
+	if mode==3:
+		if (flags&32)!=0:
+			n=web_derives_bindings(src:, cache: WEB_DERIVES_TRACKED, flags:, inputs:, edit dst:)
+		else:
+			n=web_derives_bindings(src:, cache: WEB_DERIVES_PLAIN, flags:, inputs:, edit dst:)
+	else:
+		n=web_derives_put(edit dst:, pos: 0, text: src)
+		if mode==1: n=web_derives_turn(edit buf: dst, size: n)
+		if mode==2:
+			n=web_derives_wire(edit buf: dst, size: n)
+			if (flags&1)!=0:
+				n=web_derives_region1(edit buf: dst, size: n)
+			else:
+				n=web_derives_region0(edit buf: dst, size: n)
+		if mode==4: n=web_derives_instrument(edit buf: dst, size: n)
+	if n<=-4:
+		problem[0]=as_u32(-4-n)
+		return -3
+	return n

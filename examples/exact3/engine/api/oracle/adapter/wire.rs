@@ -17,7 +17,14 @@ impl ImageObservations for Images {
                 v.width.to_bits() as u64 | (v.height.to_bits() as u64)<<32]);
         }
         let [scope,requested,session,revision]=self.header;
-        match ea_k::ea_image_request(scope,requested,session,revision,&reports,&mut self.live,&bytes,&mut [0;4]).unwrap() {
+        let mut local=self.live;
+        let result=ea_k::ea_image_request(scope,requested,session,revision,&reports,&mut self.live,&bytes,&mut [0;4]).unwrap();
+        // Matching scopes have the same stock fixture answer at the local door.
+        if requested==scope {
+            let direct=ea_k::ea_image_sizes(session,revision,false,&reports,&mut local,&bytes,&[],&mut [0;4]).unwrap();
+            assert_eq!((direct,local),(result,self.live));
+        }
+        match result {
             0=>Verdict::Accepted,2=>Verdict::Idle,4=>Verdict::Dropped,5=>Verdict::WrongSession,
             6=>Verdict::StaleGeneration,16=>Verdict::AppRefused,_=>unreachable!()
         }

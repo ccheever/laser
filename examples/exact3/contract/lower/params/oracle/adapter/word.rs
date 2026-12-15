@@ -48,3 +48,11 @@ fn written(
     );
     cl_ffi::string(dst, code as u32)
 }
+
+fn param_words(text: &str) -> impl Iterator<Item = &str> {
+    // Every admitted word is at least six bytes.
+    let mut ranges = vec![0; 2 * (text.len() / 6)];
+    let n = cl_ffi::cl_params_words(text.as_bytes(), &mut ranges).unwrap() as usize;
+    assert!(n <= ranges.len() / 2);
+    (0..n).map(move |i| &text[ranges[2 * i] as usize..ranges[2 * i + 1] as usize])
+}

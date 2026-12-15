@@ -1,0 +1,96 @@
+// Map entries point at path lengths in a validated object. Keep the last
+// occurrence of a path and return entries in Rust string order.
+fn cli_fe_path_cmp(s: Slice[u8], a,b: u32) -> i32:
+	let x=cli_fe_read(s:, i: a)
+	let y=cli_fe_read(s:, i: b)
+	for i in 0..<x:
+		if i==y or s[a+4+i]>s[b+4+i]: return 1
+		if s[a+4+i]<s[b+4+i]: return -1
+	if x<y: return -1
+	return 0
+
+fn cli_fe_file_index(s: Slice[u8], p: u32, edit ids: Arena[u32]) -> bool:
+	facets fuel
+	var lo: u32=0
+	var hi=ids.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let c=cli_fe_path_cmp(s:, a: p, b: ids.at(mid))
+		if c==0:
+			ids[mid]=p
+			return true
+		if c<0: hi=mid
+		else: lo=mid+1
+	var j=ids.len
+	if not ids.push(p): return false
+	while j>lo:
+		ids[j]=ids.at(j-1)
+		j-=1
+	ids[lo]=p
+	return true
+
+fn cli_fe_files(s: Slice[u8], p: u32, key: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var ids: Arena[u32]=arena_new(0)
+	var w=CliFeWriter(n: 0, status: 0)
+	let _=cli_fe_byte(edit w:, edit dst:, x: 0)
+	if p==CLI_FE_NONE or s[p]==0: return cli_fe_done(w)
+	var bad=s[p]!=3
+	if not bad:
+		let end=cli_fe_end(s:, p:)
+		var i=p+5
+		while i<end:
+			let q=i+4+cli_fe_read(s:, i:)
+			if s[q]!=1:
+				bad=true
+				break
+			if not cli_fe_file_index(s:, p: i, edit ids:): return -3
+			i=cli_fe_end(s:, p: q)
+	if bad:
+		let _=cli_fe_error(edit w:, edit dst:, a: b"\x60", b: key, c: b"\x60 is an object of digests")
+		return cli_fe_done(w)
+	for j in 0..<ids.len:
+		let at=ids.at(j)
+		let q=at+4+cli_fe_read(s:, i: at)
+		if not cli_fe_put(edit w:, edit dst:, bytes: s.tail(at).take(q-at)): return -1
+		if not cli_fe_put(edit w:, edit dst:, bytes: s.tail(q+1).take(cli_fe_end(s:, p: q)-q-1)): return -1
+	return cli_fe_done(w)
+
+@export_abi
+pub fn cli_seen_files(s,key: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if not cli_fe_valid(s) or base_validate(key)!=as_u64(key.len): return -2
+	return cli_fe_files(s:, p: cli_fe_get(s:, p: 0, key:), key:, edit dst:)
+
+@export_abi
+pub fn cli_files_json(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if not cli_fe_valid(s) or s[0]!=3: return -2
+	return cli_fe_files(s:, p: 0, key: b"files", edit dst:)
+
+@export_abi
+pub fn cli_edit_field(s,key: Slice[u8], needed: bool, edit dst: Slice[u8]) -> i64:
+	if not cli_fe_valid(s) or base_validate(key)!=as_u64(key.len): return -2
+	var w=CliFeWriter(n: 0, status: 0)
+	let _=cli_fe_byte(edit w:, edit dst:, x: 0)
+	let _=cli_fe_field(s:, p: 0, key:, needed:, edit w:, edit dst:)
+	return cli_fe_done(w)
+
+@export_abi
+pub fn cli_history_pairs(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not cli_fe_valid(s): return -2
+	var w=CliFeWriter(n: 0, status: 0)
+	let _=cli_fe_byte(edit w:, edit dst:, x: 0)
+	let q=cli_fe_get(s:, p: 0, key: b"pairs")
+	if q!=CLI_FE_NONE and s[q]==2:
+		let end=cli_fe_end(s:, p: q)
+		var i=q+5
+		while i<end:
+			if not cli_required(s:, p: i, key: b"file", edit w:, edit dst:): break
+			if not cli_optional(s:, p: i, key: b"before", edit w:, edit dst:): break
+			if not cli_optional(s:, p: i, key: b"after", edit w:, edit dst:): break
+			i=cli_fe_end(s:, p: i)
+		if i==end: return cli_fe_done(w)
+		if w.status==2: return -1
+		w.status=0
+	let _=cli_fe_error(edit w:, edit dst:, a: b"\x60pairs\x60 is a list of {file, before, after}, each version a string or null", b: b"", c: b"")
+	return cli_fe_done(w)

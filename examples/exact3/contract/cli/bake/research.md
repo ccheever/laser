@@ -70,7 +70,7 @@ variants, frame bits and ordered properties. K checks ancestor display,
 placeholder navigation, descendant images and canvases, extent with
 point padding, the half-point threshold and explicit zero dimensions.
 It renders the diagnostic, including ties-to-even decimal formatting.
-The adapter still schedules root layouts in Rust. 22 lint traces include
+At this stage Rust still scheduled root layouts. K now issues the requests. 22 lint traces include
 the crate's unbounded, bounded and horizontal scroll examples, controls,
 hidden ancestors and canvas descendants with both answer policies.
 
@@ -167,9 +167,9 @@ extra fixed-point scans which can cost time without changing the trace.
 The earlier exploratory campaigns also exposed missing clock, grant
 and surface cases. Those files were rerun with the missing cases added.
 
-## Final integration
+## First integration
 
-The final check compiled and verified 15 K writers on native and
+The initial 15-writer check compiled and verified K writers on native and
 Wasm with 766 accepted of 1,395 checked sites on each build. It
 reharvested all 632 answers, passed all three arms and Wasm, then
 rejected all 18 named faults. The integration step exited nonzero.
@@ -187,3 +187,125 @@ gave E0308. The probe now matches its own type. Initial wiring also
 required the actual CLI trait signatures. The scratch adapters leave
 the original tests, test support and public driver unchanged. A
 matching failure list cannot validate live ownership in K.
+
+## Steering pass
+
+The refreshed arm selection probe runs the original Rust match and
+list iteration bodies with a recording child sink. K selects the
+When, Bound or Row frame, its arm and the number of entries. The
+adapter borrows the corresponding payload by index. The 162 cases
+include no arms, an absent second arm and list lengths 31, 32 and 33.
+All 794 vectors passed three-way replay after this step.
+
+K now lowers intrinsic keywords, authored basis points, raw fractions,
+calc terms, viewport products and finite environment lengths. The
+adapter maps variants and supplies the kernel's environment lookup.
+The numeric basis-point reader and record come from byte-identical
+copies of num/lib and num/records. The 70 Rust cases check values near
+decimal round trips, signed zero, saturation and order of f32 operations.
+
+The BakeScope port uses tagged frame rows, slot and argument IDs, and
+indices into the active stack. The nearest binding wins. Cut uses the
+carrier region of a component and a checked u16 depth. Item, bound and
+index use the exact requested depth. The Rust probe generates active
+frame stacks and calls the original Scope implementation. All 168 new
+cases including wrong frame types and empty scopes passed.
+
+ResourcePart and mutation reads now use a closed tag dispatch. A
+borrowed value stays in the evaluation store. K supplies every new
+Value including the three-string failure record. The probe exercises
+the original scope on present and missing rows. Its 84 cases cover
+all request kinds. A scratch library test passed the four internal
+bake tests with the expanded adapter.
+
+
+## Current comparison protocol
+
+The assembled source on 9d7587d8 checks without unresolved calls or
+duplicate definitions. It has no Slice[i64] or unbounded stack arrays.
+The live variable needles have explicit length checks. The new guards
+test equal, longer and same-length unequal keys as well as native
+arena byte capacity. The Rust whitespace predicate supplies the set
+for 68 three-arm sweeps across the entire Unicode code point range.
+The addition of arm, scope, dimension and resource tags brought the
+committed corpus to 1,116 Rust answers. Five more K guards exercise
+comparison, storage, malformed inputs and capacity. The Wasm replay
+also probes every truncated prefix of the four new loans, unknown
+tags, invalid UTF-8, arm overflow and both sides of the u16 depth limit.
+
+The generated native comparison uses xorshift seed 0x5ae71dcb.
+It varies plan rows, names, arbitrary float bits, nested Values, bytecode
+including all 256 opcode bytes, grants, frame slots and request states.
+Each of 1,000,000 rounds compares all 19 entry points. Three closure
+comparisons per round give 21,000,000 calls including repeated cases.
+These are comparisons of individual operations. They do not represent
+a million distinct complete plans or session histories. The Rust probe
+captures child frames and layout requests at the callback boundary.
+A typed Rust Plan cannot contain invalid UTF-8, so invalid byte loans
+are a separate ABI test. Numeric NaNs compare by class in generated
+metrics and dimensions. Encoded values retain their byte comparison.
+
+The binding generator wraps each actual export. In the probe build,
+a selector bypasses one call with a zero length. All 19 bypass trials
+reached an expected mismatch with a committed Rust answer. The normal
+integration build omits the selector. No adapter derives a serde codec.
+The native and Wasm builds each recorded 846 Lean approvals out of
+1,502 checks. Remaining sites keep runtime checks. The compiler's
+record imports do not replace the join of functions sharing private
+helpers and in-module state. No shared record is copied into the join.
+
+## Mutation audit of the expanded port
+
+[The current campaign](oracle/steer-audit.tsv) seeded 40 changes in
+each of 16 local implementation files. The nine files used by complete
+rows rejected 359 of 360 on the first pass. Across all files 627 of
+640 were refused and none timed out. The seven earlier equivalent
+changes survived again. Changing the list cap test to inclusive also
+survived. It writes 32 over an existing count of 32.
+
+The other five revealed gaps in boundary coverage. Env clamps extreme
+lengths before loaning them to the dimension writer. Component argument
+and slot IDs in the probe coincided. The text failure cases lacked a
+valid final empty reason in the Wasm tests. Added raw inputs distinguish
+all five changes. The [recheck](oracle/steer-recheck.tsv) runs every
+possible column for repeated tokens, so two mask edits each have two
+rows. All eight remaining changes match [the explanations](mutation-survivors.tsv).
+The expanded Wasm tests were also rerun directly against the full
+check's module after adding these inputs.
+
+## Integration on 9d7587d8 and Rust 1.100.1
+
+The complete unfiltered check exited 1 with failed steps reference and
+adapter. Both failed the it, llp1248_wave1, pages, ported and vnext
+targets. The stock run passed 2,276 contract tests, failed 115 and
+ignored four. The adapter passed 2,275, failed 116 and ignored four.
+Both passed all 19 exact-agent-mcp tests. Each passed all four internal
+bake cases, five MIDI cases, two of three release cases and two of
+seven refresh cases. The scoped test files, core_runner.rs and the
+inline tests were checked against the pin. The six scoped failures
+match after sorting and normalizing thread IDs in panic output.
+
+The single additional failure was
+`forma_rows_check::a_worst_case_write_is_checked_within_the_budget`.
+The breaking-write case took 12.514296 ms against a limit below
+10 ms of thread CPU time, best of ten. It calls exact_forma and
+contract_lower directly. It also failed on stock at the previous
+checkpoint. Neither the full comparison nor its failure list is
+adjusted for this observation.
+
+The [latest benchmark](oracle/steer-bench.csv) used the same command,
+`./check.sh bench`, with the 19-writer library. Medians of nine pairs
+were 12,155,950 ns Rust and 149,941,339 ns K per 100,000 calls.
+Both had zero counted Rust heap bytes. The sample variability across
+the three sets limits conclusions about speed.
+
+For the [isolated timing comparison](oracle/timing-recheck.csv) I
+rebuilt the unmodified integration test binary with
+`CARGO_PROFILE_TEST_DEBUG=0 cargo test --offline --locked --no-run -p contract --test it --message-format=json`.
+I used Cargo's executable path and the adapted test executable from
+the full run. Each pair alternated which binary ran first. Both ran
+the exact case above with `--exact` and `--test-threads=1` in their
+respective CLI crate directories. Eight of ten stock and ten of ten
+adapted trials exceeded a budget. A passing run prints no duration.
+This reproduces the failure independently of K. These trials cannot
+explain the pass-rate difference or establish performance parity.

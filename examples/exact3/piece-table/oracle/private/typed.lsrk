@@ -1,0 +1,55 @@
+pub fn test_pt_typed_table() -> bool:
+	facets no_gc, fuel
+	var f: FixedArray[u64,20]=fixed_new()
+	var t: FixedArray[u64,112]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	let b=b"ceilinggrowwhy"
+	f[1]=pt_span(lo: 0, hi: 7)
+	f[2]=2
+	f[3]=45
+	f[5]=pt_span(lo: 7, hi: 11)
+	f[6]=3
+	f[8]=2
+	f[10]=3
+	f[12]=3
+	f[14]=2
+	f[15]=~as_u64(2)
+	f[16]=3
+	f[18]=1
+	f[19]=pt_span(lo: 11, hi: 14)
+	if pt_typed(fields: f.as_slice(), b:, edit t: t.as_mut_slice(), edit dst: dst.as_mut_slice())!=2: return false
+	if dst[0]!=52 or dst[1]!=50: return false
+	f[16]=4
+	if (pt_typed(fields: f.as_slice(), b:, edit t: t.as_mut_slice(), edit dst: dst.as_mut_slice())>>32)!=1: return false
+	f[16]=5
+	if pt_typed(fields: f.as_slice(), b:, edit t: t.as_mut_slice(), edit dst: dst.as_mut_slice())!=~as_u64(0): return false
+	f[16]=3
+	f[19]=pt_span(lo: 11, hi: 15)
+	return pt_typed(fields: f.as_slice(), b:, edit t: t.as_mut_slice(), edit dst: dst.as_mut_slice())==~as_u64(0)
+
+pub fn test_pt_typed_storage() -> bool:
+	facets no_gc, fuel
+	var f: FixedArray[u64,4]=fixed_new()
+	var t: FixedArray[u64,48]=fixed_new()
+	var small: FixedArray[u64,32]=fixed_new()
+	var tiny: FixedArray[u64,16]=fixed_new()
+	var short_: FixedArray[u64,15]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	let b=b"ceiling"
+	let refusal=~as_u64(0)
+	if pt_typed(fields: f.as_slice().take(0), b:, edit t: tiny.as_mut_slice(), edit dst: dst.as_mut_slice())!=refusal: return false
+	if pt_typed(fields: f.as_slice().take(0), b:, edit t: small.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if pt_typed(fields: f.as_slice(), b:, edit t: short_.as_mut_slice(), edit dst: dst.as_mut_slice())!=refusal: return false
+	if pt_typed(fields: f.as_slice(), b:, edit t: tiny.as_mut_slice(), edit dst: dst.as_mut_slice())!=refusal: return false
+	if pt_typed(fields: f.as_slice(), b:, edit t: small.as_mut_slice(), edit dst: dst.as_mut_slice())!=refusal: return false
+	if pt_typed(fields: f.as_slice().take(3), b:, edit t: t.as_mut_slice(), edit dst: dst.as_mut_slice())!=refusal: return false
+	f[1]=pt_span(lo: 8, hi: 8)
+	if pt_typed(fields: f.as_slice(), b:, edit t: t.as_mut_slice(), edit dst: dst.as_mut_slice())!=refusal: return false
+	f[1]=pt_span(lo: 0, hi: 7)
+	f[2]=2
+	f[3]=10
+	if pt_typed(fields: f.as_slice(), b:, edit t: t.as_mut_slice(), edit dst: dst.as_mut_slice())!=refusal: return false
+	f[3]=9
+	if pt_typed(fields: f.as_slice(), b:, edit t: t.as_mut_slice(), edit dst: dst.as_mut_slice())!=1 or dst[0]!=57: return false
+	if pt_typed_span(b: b"\xff", a: pt_span(lo: 0, hi: 1)): return false
+	return pt_typed_span(b:, a: pt_span(lo: 7, hi: 7))

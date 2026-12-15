@@ -1,0 +1,167 @@
+// Design slots 48..60 hold native roots, literal words, keyframe words
+// and flags. Sets travel in byte order, for binary membership tests.
+fn forma_tx_member(s,name: Slice[u8],field: u32) -> bool:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=forma_count(s:,field:)
+	while lo<hi:
+		let m=(lo+hi)/2
+		let key=s.read_u32_le(field)+4+4*m
+		let cmp=base_compare(a: s.tail(s.read_u32_le(key)+4).take(forma_count(s:,field: key)),b: name)
+		if cmp==0: return true
+		if cmp<0: lo=m+1
+		else: hi=m
+	return false
+
+@export_abi
+pub fn forma_session_keeps(s,name: Slice[u8],role: bool,kind: u32) -> bool:
+	facets no_gc, fuel
+	let flags=s.read_u32_le(60)
+	if role or (flags&8)!=0: return true
+	if kind==0:
+		if (flags&2)!=0: return true
+	else if (flags&4)!=0: return true
+	if forma_tx_member(s:,name:,field: 52): return true
+	if (flags&1)==0: return false
+	if s.read_u32_le(28)==0: return true
+	let n=forma_count(s:,field: 28)
+	for i in 0..<n:
+		let e=forma_entry(s:,field: 28,i:)
+		if forma_exports_names(line: s.tail(s.read_u32_le(e)+4).take(forma_count(s:,field: e)),name:,role: b"",present: false): return true
+	return false
+
+fn forma_tx_same(a,b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if a.len!=b.len: return false
+	for i in 0..<a.len:
+		if forma_vlower(a[i])!=forma_vlower(b[i]): return false
+	return true
+
+// Each folded spelling has one linked list of declarations. Draining
+// a list leaves the key occupied, even when the same role is read again.
+fn forma_native_slot(s,name: Slice[u8],work: Slice[u32],count: u32) -> u32:
+	facets no_gc, fuel
+	var h: u32=2166136261
+	for i in 0..<name.len:
+		h=as_u32(as_u64(h^as_u32(forma_vlower(name[i])))*16777619)
+	var j=h%count
+	for i in 0..<count:
+		let p=2*j
+		let row=work[p]
+		if row==0 or forma_tx_same(a: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)),b: name): return p
+		j+=1
+		if j==count: j=0
+	return FORMA_SHORT
+
+fn forma_native_index(s: Slice[u8],count: u32,edit work: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var pos=2*count
+	for i in 0..<pos:
+		work[i]=0
+	for group in 0..<2:
+		let field=12+4*group
+		let n=forma_count(s:,field:)
+		for i in 0..<n:
+			let t=forma_entry(s:,field:,i:)
+			let p=forma_native_slot(s:,name: s.tail(s.read_u32_le(t)+4).take(forma_count(s:,field: t)),work:,count:)
+			work[pos]=t
+			work[pos+1]=work[p+1]
+			work[p]=t
+			work[p+1]=pos
+			pos+=2
+	return pos
+
+// One exact-spelling table and one FIFO of byte spans share the loan.
+fn forma_native_push(s: Slice[u8],start,end,at,cap,n: u32,edit work: Slice[u32]) -> u32:
+	let slot=forma_bucket(data: s,key: s.tail(start).take(end-start),table: work,start: at,count: 2*cap+1)
+	if work[slot+2]!=0: return n
+	if n>=cap: return FORMA_SHORT
+	let pos=at+6*cap+3+3*n
+	work[pos]=start
+	work[pos+1]=end
+	work[pos+2]=end
+	return forma_bucket_set(edit table: work,p: slot,off: start,size: end-start,value: n+1)
+
+fn forma_native_reads(s: Slice[u8],token,at,cap,n: u32,edit work: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var used=n
+	let total=forma_count(s:,field: token+28)+1
+	for i in 0..<total:
+		var field=token+12
+		if i>0: field=forma_entry(s:,field: token+28,i: i-1)
+		var j=s.read_u32_le(field)+4
+		let end=j+forma_count(s:,field:)
+		while j<end:
+			if not forma_word_char(s[j]):
+				j+=1
+				continue
+			let start=j
+			while j<end and forma_word_char(s[j]):
+				j+=1
+			used=forma_native_push(s:,start:,end: j,at:,cap:,n: used,edit work:)
+			if used==FORMA_SHORT: return used
+	return used
+
+fn forma_native_walk(s: Slice[u8],count,cap,at: u32,edit work: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let buckets=2*cap+1
+	for i in 0..<buckets:
+		work[at+3*i+2]=0
+	var n: u32=0
+	let roots=forma_count(s:,field: 48)
+	for i in 0..<roots:
+		let field=s.read_u32_le(48)+4+i*4
+		let start=s.read_u32_le(field)+4
+		n=forma_native_push(s:,start:,end: start+forma_count(s:,field:),at:,cap:,n:,edit work:)
+		if n==FORMA_SHORT: return n
+	var i: u32=0
+	while i<n:
+		let row=at+6*cap+3+3*i
+		let name=s.tail(work[row]).take(work[row+1]-work[row])
+		let p=forma_native_slot(s:,name:,work:,count:)
+		var j=work[p+1]
+		work[p+1]=0
+		while j!=0:
+			let token=work[j]
+			n=forma_native_reads(s:,token:,at:,cap:,n:,edit work:)
+			if n==FORMA_SHORT: return n
+			j=work[j+1]
+		i+=1
+	return n
+
+fn forma_tx_order(s: Slice[u8],spans: Slice[u32],n: u32,edit order: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if order.len<n: return false
+	for i in 0..<n:
+		order[i]=i
+	var parent=n/2
+	while parent>0:
+		parent-=1
+		let settled=forma_sink(s:,spans:,edit order:,start: parent,n:)
+	var end=n
+	while end>1:
+		end-=1
+		let last=order[end]
+		order[end]=order[0]
+		order[0]=last
+		let pos=forma_sink(s:,spans:,edit order:,start: 0,n: end)
+	return true
+
+@export_abi
+pub fn forma_retain_native(s: Slice[u8],edit work: Slice[u32],edit order: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if forma_count(s:,field: 48)==0: return 0
+	let rows=forma_count(s:,field: 12)+forma_count(s:,field: 16)
+	let count=2*rows+1
+	if work.len<6*rows+5: return FORMA_SHORT
+	let at=forma_native_index(s:,count:,edit work:)
+	let cap=(work.len-at-3)/9
+	let n=forma_native_walk(s:,count:,cap:,at:,edit work:)
+	if n==FORMA_SHORT: return n
+	let spans=work.tail(at+6*cap+3)
+	if not forma_tx_order(s:,spans:,n:,edit order:): return FORMA_SHORT
+	var p: u32=0
+	for i in 0..<n:
+		let j=3*order[i]
+		p=forma_string(edit dst:,pos: p,s: s.tail(spans[j]).take(spans[j+1]-spans[j]))
+	return p

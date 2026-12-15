@@ -100,6 +100,9 @@ def main():
     if mode=='bench': return
     test=work/'replay.lsrk'
     from replay import cases
+    if mode in ('check','harvest'):
+        from dependencies import build
+        stage['dependencies']=build(work)
     if mode=='harvest':
         from integration import capture
         from harvest import select
@@ -118,19 +121,37 @@ def main():
     assert r['passed']==len(rows)+1+private.count('pub fn test_')
     stage.update(passed=r['passed'],arms=r['arms'])
     stage['wasm']=json.loads(run('node','oracle/wasm.mjs',work/'viewport.wasm'))
-    if mode=='k': return
+    if mode=='k':
+        from fixture import replay
+        print(replay(work,offline=True))
+        return
+    from harvest import generated
+    stage["generated"]=generated(work,run)
     from driver import native
     stage['bypass']=native(work,run,rows)
     if mode=='vectors': return
-    from integration import stock,capture,integrated,ignored
+    from integration import stock,capture,integrated,ignored,repeated
     stage['stock']=stock(work)
     stage['capture']=capture(work)
+    from fixture import replay
+    fixture=repeated(work,trace=True)
+    if fixture.get('passed'):
+        stage['fixture']=replay(work)
+    else:
+        stage['fixture']=fixture
+        report['failures'].append('repeated capture')
+    for key in ['routes','viewport']:
+        if stage['stock'][key]['exit']: report['failures'].append('stock '+key)
+    if stage['capture']['exit']: report['failures'].append('capture')
     if not stage['capture']['identical']: report['failures'].append('capture differs from committed vectors')
     counts=sweep(work)
     stage['mutations']=json.loads((work/'faults.json').read_text())
     if set(counts)!={'refused'}: report['failures'].append('surviving mutation or timeout')
+    from refusals import sweep as tag_sweep
+    stage['tag_changes_refused']=tag_sweep(work,body)
     stage=report['rung3']=integrated(work)
     stage['control']=ignored(work)
+    stage['repeated']=repeated(work)
     for key,v in stage.items():
         if v.get('exit') or (key!='observed' and not v.get('passed')): report['failures'].append(key)
     if not stage['observed']: report['failures'].append('no K calls')

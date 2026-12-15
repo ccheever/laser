@@ -47,6 +47,12 @@ pub fn test_gd_change_counts() -> bool:
 		if i==0 and result!=3: return false
 		if (i==1 or i==3) and result!=0: return false
 		if i==2 and result!=1: return false
+	for side in 0..<2:
+		a[45]=2
+		b[45]=2
+		if side==0: b[45]=1
+		if side==1: a[45]=0
+		if gd_changes_equal(edit a: a.as_mut_slice(), edit b: b.as_mut_slice(), edit x: x.as_mut_slice(), edit y: y.as_mut_slice(), debug: false)!=3: return false
 	return true
 
 pub fn test_gd_table_loans() -> bool:

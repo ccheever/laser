@@ -285,7 +285,8 @@ a short loan or -2 for invalid input. For diagnostics call
 at_selection_drawer_error with the same input, the desired prefix,
 one scratch byte per input byte and a destination. A positive result
 counts all written bytes including the prefix. Zero means the parse
-succeeded. On -1 discard both buffers and retry with more room.
+succeeded. On valid input an empty prefix needs neither name scratch
+nor message storage. On -1 discard both buffers and retry with more room.
 
 ### Canvas admission
 
@@ -319,7 +320,9 @@ exceeds capacity. Keep the same completion for every retry.
 
 Once complete, the first two row words are the entry count and undrawn
 bit. Each triple contains a tag, key and exclusive byte end. Consume
-in order. Tag 1 selects a plan name ID. Tag 2 appends a refusal for the
+in order, preserving each of the four independent streams. For instance,
+a GPU diagnostic has no position in the list of refusals. Tag 1 selects
+a plan name ID. Tag 2 appends a refusal for the
 site. Tag 3 supplies the optional single refusal. Tag 4 writes a GPU
 diagnostic for the site. The last two carry no extra newline.
 
@@ -407,8 +410,18 @@ means pan and the two remaining codes are 65536 plus a handle property
 ID. Both calls return a word count or PLAN_NONE. Publish only the
 successful prefix. The adapter resolves names through the scene table.
 
+at_selection_presentation_flags accepts the core-plan bytecode tables,
+their text and code, the request triples and the low three catalogue
+bits per request. Lend one work word per table word, a byte per text
+byte and a destination byte per request. Start the u64 value loan at
+twice the sum of table words and code bytes plus eight. Double that
+loan after PLAN_NONE on validated input with the other sizes satisfied.
+Discard partial results on retry. K walks guarded alternatives and
+parses timings, numeric rotations, axes, touch action and corner shape.
+The returned bytes feed the stamp classifier.
+
 at_selection_stamp_answers receives plan columns, a sites table, the
-request triples and two columns of upstream observations. Per request,
+request triples and two columns of classification inputs. Per request,
 bits 0 through 4 are basic UIKit, heading-only, scene, presentation and
 planar rotation. Per string, bits 0 and 1 report a fixed theme value
 and a Web metric of unset. The K classifier reads the direct expression,
@@ -423,7 +436,36 @@ The adapter owns and releases the loans once the result is copied.
 ## Native catalogue
 
 at_selection_native_hints reads nodes, bindings, code, string spans and
-text. It takes one byte per route in order, the upstream foreground blur
+text. It takes one byte per route in order, the K foreground blur
 answer and the K press-haptic answer. The second tab root selects the
 catalogue independently of property hints. The query shares cl_layers
 with box transforms for the background-image decision.
+
+at_selection_foreground_blur borrows the core-plan bytecode tables,
+name bytes and instruction pool. Supply one work word per table word
+and two u64 slots per table word and code byte, plus eight. On result
+2 discard scratch and increase the loan. A result of 1 means at least
+one style filter could require foreground blur. A result of 0 means no
+filter, or only closed outcomes whose lists are empty or contain one
+zero-radius blur. Non-string and open outcomes conservatively select 1.
+
+## Origin collections
+
+The caller keeps the admitted collection, name and clock entries alive
+until the last call returns. Pack the following facts into bits 0 through
+6 in order. They are mapped fields, composite key, served order, projected
+order, paging, notebook write stamps and presence of a served declaration.
+at_selection_origin_kind returns 0 for flat, 1 for projected and 2 for
+notebook. at_selection_origin_recipe returns the constructor ID in the low
+byte, feature set in the next byte and entry mask above them. The feature
+IDs 1, 2 and 3 select no additional features, projected-order and
+notebook-write-stamps. Constructor IDs follow the kind order.
+
+Pass the declared name bytes and candidate kind to at_selection_origin_check.
+Zero accepts. A positive length publishes the complete refusal. On -1
+discard the output and retry with a larger buffer. An unknown kind returns
+-2 here and PLAN_NONE from the recipe. at_selection_origin_suffix takes
+the wall and elapsed clock flags. A negative result requests that many
+bytes in absolute value. Success returns the total size of a little-endian
+u32 header length, the C declaration and the Swift binding. Append each
+piece to the corresponding string from the registry.

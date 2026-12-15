@@ -1,0 +1,82 @@
+@export_abi
+pub fn lb_lines_call(row: Slice[u8],edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if row.len<160 or dst.len<32: return false
+	for i in 0..<32: dst[i]=0
+	let op=row.read_u32_le(0)
+	if op==0: let _=lb_line_output_new(r: row,edit d: dst)
+	else if op==1: let _=lb_line_static(r: row,edit d: dst)
+	else if op==2: let _=lb_line_font(r: row,edit d: dst)
+	else if op==3: let _=lb_cut_lines_with_baselines(r: row,edit d: dst)
+	else if op==4: dst[0]=as_u32(lu_add(a: lb_line_i(r: row,i: 1),b: lb_line_i(r: row,i: 2)))
+	else if op==5: let _=lb_pending_shift_one(r: row,edit d: dst)
+	else if op==6: let _=lb_line_glyph(r: row,edit d: dst)
+	else if op==7: let _=lb_line_range(r: row,edit d: dst)
+	else if op==8: let _=lb_line_piece(r: row,edit d: dst)
+	else if op==9: let _=lb_line_overflow(r: row,edit d: dst)
+	else if op==10: let _=lb_pending_part(index: lb_line_w(r: row,i: 1),glyphs: lb_line_w(r: row,i: 2),rest: lb_line_w(r: row,i: 3),ng: lb_line_w(r: row,i: 4),nr: lb_line_w(r: row,i: 5),na: lb_line_w(r: row,i: 6),limit: lb_line_w(r: row,i: 7),whole: lb_line_w(r: row,i: 8)!=0,edit d: dst)
+	else if op==11: let _=lb_pending_push(chunks: lb_line_w(r: row,i: 1),last: lb_line_w(r: row,i: 2),edit d: dst)
+	else if op==12: let _=lb_pending_publish(r: row,edit d: dst)
+	else if op==13: let _=lb_pending_retire(chunks: lb_line_w(r: row,i: 1),gather: lb_line_w(r: row,i: 2),lookup: lb_line_w(r: row,i: 3),edit d: dst)
+	else if op==14:
+		let n=lb_line_w(r: row,i: 1)
+		let pos=lb_line_w(r: row,i: 2)
+		if pos<n and lb_line_w(r: row,i: 3)!=0:
+			dst[0]=1
+			if lb_line_w(r: row,i: 4)!=0 and pos+1==n: dst[0]=2
+			dst[1]=pos/LB_LINE_CHUNK
+			dst[2]=pos%LB_LINE_CHUNK
+	else if op==15:
+		let pos=lb_line_w(r: row,i: 2)
+		dst[0]=1
+		if pos<lb_line_w(r: row,i: 1):
+			dst[1]=1
+			dst[2]=pos/LB_LINE_CHUNK
+			dst[3]=pos%LB_LINE_CHUNK
+	else if op==16: let _=lb_shifts_advance(r: row,edit d: dst)
+	else if op==17:
+		dst[0]=as_u32(lu_add(a: lb_line_i(r: row,i: 1),b: lb_line_i(r: row,i: 3)))
+		dst[1]=as_u32(lu_add(a: lb_line_i(r: row,i: 2),b: lb_line_i(r: row,i: 4)))
+	else if op==18: let _=lb_line_cell(r: row,edit d: dst)
+	else if op==19:
+		let above=lu_sub(a: lb_line_i(r: row,i: 3),b: lb_line_i(r: row,i: 5))
+		let below=lu_add(a: lb_line_i(r: row,i: 4),b: lb_line_i(r: row,i: 6))
+		dst[0]=as_u32(lb_min(a: lb_line_i(r: row,i: 1),b: above))
+		dst[1]=as_u32(lb_max(a: lb_line_i(r: row,i: 2),b: below))
+	else if op==20:
+		let end=lb_line_w(r: row,i: 2)
+		dst[0]=lb_line_stop(pos: lb_line_w(r: row,i: 1),n: end,count: 128)
+		if dst[0]==end: dst[1]=1
+	else if op==21: let _=lb_line_output_step(r: row,edit d: dst)
+	else if op==22: let _=lb_line_atomic(r: row,edit d: dst)
+	else if op==23:
+		if lb_line_w(r: row,i: 1)!=0 and lb_line_w(r: row,i: 2)==0:
+			dst[0]=1
+			dst[1]=lb_line_w(r: row,i: 3)
+		if lb_line_w(r: row,i: 4)==0 and lb_line_w(r: row,i: 5)==0: dst[2]=1
+	else if op==24:
+		if lb_line_w(r: row,i: 1)!=0 and lb_line_w(r: row,i: 2)==lb_line_w(r: row,i: 3): dst[0]=1
+		if lb_line_w(r: row,i: 4)!=0 and lb_line_w(r: row,i: 5)==0: dst[1]=1
+	else if op==25:
+		dst[0]=lb_line_w(r: row,i: 1)
+		dst[1]=lb_line_w(r: row,i: 2)
+		if lb_line_w(r: row,i: 3)==0 and lb_line_i(r: row,i: 4)>0 and lb_line_w(r: row,i: 5)==0:
+			let x=lb_line_i(r: row,i: 6)
+			dst[0]=as_u32(lb_min(a: as_i32(dst[0]),b: x))
+			dst[1]=as_u32(lb_max(a: as_i32(dst[1]),b: x))
+		dst[2]=lb_line_w(r: row,i: 7)+1
+	else if op==26:
+		if lb_line_w(r: row,i: 1)!=0 and lb_line_w(r: row,i: 2)!=0: dst[0]=1
+		if lb_line_w(r: row,i: 3)!=0: dst[1]=1
+	else if op==27:
+		let b=lb_line_i(r: row,i: 3)
+		dst[0]=as_u32(lb_min(a: lb_line_i(r: row,i: 1),b: lu_add(a: b,b: lb_line_i(r: row,i: 4))))
+		dst[1]=as_u32(lb_max(a: lb_line_i(r: row,i: 2),b: lu_add(a: b,b: lb_line_i(r: row,i: 5))))
+	else if op==28:
+		let _=lb_pending_window(glyphs: lb_line_w(r: row,i: 2),rest: lb_line_w(r: row,i: 3),ng: lb_line_w(r: row,i: 4),nr: lb_line_w(r: row,i: 5),na: lb_line_w(r: row,i: 6),limit: lb_line_w(r: row,i: 7),whole: lb_line_w(r: row,i: 8)!=0,edit d: dst)
+	else if op==29:
+		dst[0]=lb_line_w(r: row,i: 3)
+		dst[1]=dst[0]
+		if lb_line_w(r: row,i: 1)!=0: dst[0]=lb_line_w(r: row,i: 2)
+	else: return false
+	return true
