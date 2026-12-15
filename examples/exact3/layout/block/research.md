@@ -658,3 +658,27 @@ paint, walk and edit implementations. Their published manifests now join
 the production library. Selection calls base_rem_euclid. The first link
 failed with `AssertionError: ['base_rem_euclid']`. Copying the text
 engine's unchanged snapshot 005 libm/remainder.lsrk resolved it.
+
+## Position
+
+The layout API already supplies static-offer, static-offset, forwarded
+out-of-flow and scroll completion operations. The new solver calls them
+with the fragment's physical writing and margin data. The position
+exchange holds the active box state and requests outstanding work from
+the frame. Bounds, holds and release order stay observable. Projecting
+the intrinsic key into the layout API normalization routine avoided
+duplicating the caller's fixed-width firewall.
+
+In the assigned suites 33 cases reached the positioned solver or
+publication. Two cases took a cold path through the block and flex
+solvers. Their original calls must be checked through geometry instead.
+A separate supplemental driver exercises vertical out-of-flow forwarding,
+which the first 19,173 distinct records missed. A second driver supplies
+nonzero clearance on both inherited and local containers, omitted RTL
+overflow handling and exact end-collapse boundaries.
+
+The first mutation pass tried 40 seeds in each of three K files. Nine
+survived. The expanded cases caught five. The four equivalent changes
+are in position/mutation-survivors.tsv. The fixed input array used by
+the three-arm replay is sized to the largest actual record in the
+fixture. Production calls receive the caller's slice directly.
