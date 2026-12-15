@@ -91,6 +91,7 @@ pub(crate) fn check(w: &World, saved: &[(u32, Links)]) -> Result<(), (Entity, Li
         3 => LinkRule::NotAnEnd,
         4 => LinkRule::NotInItsParentsList,
         5 => LinkRule::Cycle,
+        7 => panic!("a load's store holds rows of live entities alone"),
         _ => panic!("invalid hierarchy loan"),
     };
     Err((entity(r.entity).unwrap(), rule))

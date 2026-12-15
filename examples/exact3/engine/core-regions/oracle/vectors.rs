@@ -39,6 +39,10 @@ fn parse_case(s: &str) {
 }
 
 fn main() {
+    member_cases();
+    descending();
+    audit_edges();
+    leaf_descent();
     delivered();
     components();
     events();
@@ -296,7 +300,7 @@ fn events() {
             println!("\tif cr_handler(row: {row}, nodes: 1, first: 0, kind: {}, events: {events})!={tag}: return false",kind as u32);
         }
     }
-    println!("\tvar rows: FixedArray[u64, 6]=fixed_new()");
+    println!("\tvar rows: FixedArray[u64, 15]=fixed_new()");
     let mut count = 0;
     for (slot, s) in [
         (10, ""),
@@ -328,7 +332,7 @@ fn events() {
         let code = if rejected { control.0 } else { u32::MAX };
         let tag = if rejected { 2 } else { 4 };
         let prev = count;
-        count = (count + 2).min(6);
+        count = if count == 0 { 3 } else { (count + 6).min(15) };
         println!("\tif cr_sites_mount(edit rows: rows.as_mut_slice(), count: {prev}, slot: {slot}, gen: 0, node: 0, control: {}, text: {text})!={count}: return false",control.0);
         let node = sites.node(target).unwrap().0;
         println!("\tif not cr_check_site(rows: rows.as_slice(), count: {count}, slot: {slot}, want: {}): return false",((code as u64)<<32)|node as u64);
@@ -1031,6 +1035,133 @@ fn end_edits() {
         println!(
             "\tif not cr_end_case(items: b\"{s}\", old: {a}, new: {b}, len: {n}): return false"
         );
+    }
+    println!("\treturn true");
+}
+
+struct Wide<'a>(&'a str);
+impl exact_core_regions::template::Kept for Wide<'_> {
+    fn stands(&self, i: usize, _: &exact_plan::Value) -> Option<usize> {
+        (i == 0).then_some(25)
+    }
+    fn identity(&self, _: usize, _: &exact_plan::Value) -> Option<String> { None }
+    fn at(&self, i: usize) -> &str { assert_eq!(i, 0); self.0 }
+    fn unique_len(&self, _: bool) -> Option<usize> { None }
+    fn identity_index(&self, _: &str) -> Option<usize> { None }
+}
+
+fn audit_edges() {
+    use exact_plan::{NodesId, Plan, Value};
+    let mut sites = exact_core_regions::mounted::Sites::default();
+    let id = exact_core::SlotId::initial(0);
+    sites.mount(&Plan::default(), id, NodesId(u32::MAX), None).unwrap();
+    let node = sites.node(id).unwrap().0;
+    println!("pub fn test_cr_full_node() -> bool:\n\tvar rows: FixedArray[u64, 9]=fixed_new()");
+    println!("\tif cr_sites_mount(edit rows: rows.as_mut_slice(), count: 0, slot: 0, gen: 0, node: {node}, control: CR_NONE, text: b\"\")!=3: return false");
+    println!("\treturn cr_node(rows: rows.as_slice().take(3), slot: 0, gen: 0)==4294967296");
+    let p = simple_plan();
+    let f = forest(&p);
+    for name in ["d18446744073709551615:s:a", "d18446744073709551614:s:a"] {
+        let hook=std::panic::take_hook();
+        std::panic::set_hook(Box::new(|_|{}));
+        let result=std::panic::catch_unwind(std::panic::AssertUnwindSafe(||{
+            let items=Value::list(vec![Value::str("a"),Value::str("a")]);
+            f.occurrences(0,&p,&mut Landing {items,record:Value::Unit},&Wide(name))
+        }));
+        std::panic::set_hook(hook);
+        let Err(e)=result else {panic!("expected checked addition overflow for {name}")};
+        let msg=e.downcast_ref::<&str>().copied().or_else(||e.downcast_ref::<String>().map(String::as_str));
+        assert_eq!(msg,Some("attempt to add with overflow"));
+    }
+    for (i, n) in ["4294967294","4294967295","4294967296","+4294967296","18446744073709551613","18446744073709551616"].iter().enumerate() {
+        let name = format!("d{n}:s:a");
+        let items = Value::list(vec![Value::str("a"),Value::str("a")]);
+        let result = f.occurrences(0, &p, &mut Landing { items, record:Value::Unit }, &Wide(&name)).unwrap();
+        assert_eq!((result.len,result.runs,result.keyed.len()),(2,None,1));
+        let (index, key) = &result.keyed[0];
+        assert_eq!((*index,key.bytes,key.own),(1,25,true));
+        println!("pub fn test_cr_wide_{i}() -> bool:");
+        println!("\tif not cr_wide_key(id: b\"{name}\", pool: b\"{name}s:a\", want: {}): return false\n\treturn true",lit(key.identity.as_bytes()));
+    }
+}
+
+fn leaf_descent() {
+    use exact_plan::*;
+    println!("pub fn test_cr_nested_leaf() -> bool:");
+    for external in [false, true] {
+        let mut p = simple_plan();
+        p.arms.push(ArmsRow { region: RegionsId(1) });
+        p.arms.push(ArmsRow { region: RegionsId(1) });
+        let subject = if external { Code{offset:0,len:6} } else { Code{offset:6,len:4} };
+        p.regions.push(RegionsRow {
+            parent: None, arm: Some(ArmsId(0)), order: 0, kind: RegionKind::When,
+            subject, key: Code::default(), arms: ArmsRange {start:1,len:2},
+        });
+        p.nodes.to_mut().push(NodesRow {
+            node_type: 0, arm: Some(ArmsId(2)), parent: None, order: 0,
+            bindings: Default::default(), handlers: Default::default(), surface: None,
+        });
+        let f = forest(&p);
+        let found = f.prepare_leaf_plan(0, 1, &p).is_some();
+        assert_eq!(found, !external);
+        println!("\tif cr_nested_leaf(code: {})!={found}: return false", lit(p.code(subject)));
+    }
+    println!("\treturn true");
+}
+
+// The private member walk gets its expected constructor stream from Rust.
+fn member_cases() {
+    use exact_js_value::{from_json,Shape};
+    use exact_plan::Value;
+    let shape=Shape::record(vec![
+        ("a".into(),Shape::Option(Shape::List(Shape::Number.into()).into())),
+        ("b".into(),Shape::String)
+    ]);
+    println!("pub fn test_cr_record_oracle() -> bool:");
+    for raw in [r#"{"b":"x","a":[1.5,1.5]}"#, r#"{"\u0061":null,"b":"x"}"#] {
+        let Value::Record(values)=from_json(&serde_json::from_str(raw).unwrap(),&shape).unwrap() else {unreachable!()};
+        let mut events=Vec::new();
+        for v in values.iter() {
+            match v {
+                Value::Option(None)=>events.push(5),
+                Value::Option(Some(list))=>{
+                    let Value::List(xs)=&**list else {unreachable!()};
+                    for x in xs.iter(){assert_eq!(x.as_number(),Some(1.5));events.push(1)}
+                    events.extend([7,6]);
+                }
+                _=>{assert_eq!(v.as_str(),Some("x"));events.push(3)}
+            }
+        }
+        events.extend([8,9]);
+        println!("\tif not cr_arg_case(s: {}, wanted: {}): return false",lit(raw.as_bytes()),lit(&events));
+    }
+    println!("\treturn true");
+}
+
+fn descending() {
+    use exact_plan::{Plan,NodesId};
+    let p=Plan::default();
+    let mut sites=exact_core_regions::mounted::Sites::default();
+    for i in (0..4096).rev() {
+        sites.mount(&p,exact_core::SlotId::initial(i),NodesId(u32::MAX-i),None).unwrap();
+    }
+    for i in 0..4096 {
+        assert_eq!(sites.node(exact_core::SlotId::initial(i)).unwrap().0,u32::MAX-i);
+    }
+    println!("fn cr_descending_insert(edit rows: Slice[u64]) -> bool:");
+    println!("\tvar count: u32=0");
+    println!("\tfor j in 0..<64:");
+    println!("\t\tlet i=63-j");
+    println!("\t\tcount=cr_sites_mount(edit rows: rows, count:, slot: i, gen: 0, node: CR_NONE-i, control: CR_NONE, text: b\"\")");
+    println!("\t\tif count!=3+j*6: return false");
+    println!("\treturn true");
+    println!("");
+    println!("pub fn test_cr_descending() -> bool:");
+    println!("\tvar rows: FixedArray[u64, 384]=fixed_new()");
+    println!("\tif not cr_descending_insert(edit rows: rows.as_mut_slice()): return false");
+    for i in 0..64 {
+        let node = sites.node(exact_core::SlotId::initial(i)).unwrap().0;
+        println!("\tif cr_node(rows: rows.as_slice(), slot: {i}, gen: 0)!={}: return false",u64::from(node)+1);
     }
     println!("\treturn true");
 }

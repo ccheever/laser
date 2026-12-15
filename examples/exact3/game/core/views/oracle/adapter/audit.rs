@@ -11,9 +11,11 @@
                     c.bytes_copied,c.rows_written,c.copied_subpages_64]);
             }
             let n=crate::kv::gc_views_findings(&input[..batch.len()*8],&mut output).unwrap();
-            for row in output[..n as usize*4].chunks_exact(4){
-                let c=&batch[row[0] as usize];
-                let ratio=f32::from_bits(row[3] as u32);
+            if n==u32::MAX-1 { panic!("attempt to multiply with overflow"); }
+            let n=usize::try_from(n).expect("audit count");
+            for row in output[..n*4].chunks_exact(4){
+                let c=&batch[usize::try_from(row[0]).expect("column index")];
+                let ratio=f32::from_bits(u32::try_from(row[3]).expect("metric bits"));
                 findings.push(match row[1] {
                     1=>CopyFinding::HighCopyAmplification{component:c.name,
                         bytes_copied:c.bytes_copied,projected_64_row_bytes:row[2],

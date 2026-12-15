@@ -1,8 +1,8 @@
 # Plan semantics lane
 
-This report covers the two assigned source files at Exact3 fa6a2bcc
-on Laser 378c10b8 and Rust 1.100.1. Both reached native rung 3. The experimental port
-remains off the shipping path.
+The independent audit covered two assigned sources at Exact3 fa6a2bcc.
+The rerun used K 2f0700f0 on macOS-27.2.1-arm64-arm-64bit and rustc 1.100.1 (20ddd0171 2026-11-25).
+The port stays experimental and shipping Rust remains in place.
 
 | Highest rung | Files | Assigned Rust lines | Status |
 |---|---:|---:|---|
@@ -10,62 +10,77 @@ remains off the shipping path.
 | 3 | 1 | 1,499 | lib.rs partial |
 | 1, 2 or 4 | 0 | 0 | No other rows |
 
-The 1,743 lines describe the assignment. Only the 244-line file is
-complete. K owns component lookups, region indices, traversal, graph
-storage, validation order and errors. In lib.rs K owns semantic checks,
-predicates, list and page queries, lookups, edits, data compaction,
-design selection, remapping, code error attachment, icon redaction
-and PlanError display. README.md identifies the adapter and
-type boundaries. No test files are assigned to this lane.
-
-## Standalone audit
-
-1. The check used the compiler identified by K_PIN and rustc --version. No silent finding or f32 arithmetic applied. Pinned Rust regenerated the same Unicode debug table across 1,112,064 scalar values.
-2. The archived checkout runs with externally supplied paths, fresh build caches and no lane variables. Cargo emits the rlib paths. The driver writes a fresh scratch report. The host here is macOS arm64. Linux x86-64 is unverified.
-3. The archived build with RUST_TREE unset builds both native joins and the predicate Wasm module. Shared generated K supplies the row layouts and readers.
-4. The scratch adapter calls K at runtime for the claimed bodies. The owner lookup now calls plan_owner_region. Rust still supplies codec images and publication.
-5. The two source rows use wc -l. No test rows belong here. The parent table still duplicates both with an extra line apiece. NOTES.md requests deletion by the lead.
-6. Checked lengths, u64 edit indices and explicit K refusals preserve the observed Rust panic and interning order. Both builds run 12 caught-panic cases.
-7. All ten implementation files were sampled. The final 400 faults produced 395 refusals and five equivalent survivors, with no timeouts. See oracle/mutations and mutation-survivors.tsv.
+Both files reached native rung 3. No test files are assigned to this
+group. The coordinator alone confirms rung 4. K owns component lookups,
+region indices, traversal, graph storage, validation order and errors.
+The shared K codec now supplies all five calls previously excluded from
+lib.rs. The host still stages the ABI calls, publishes the Rust Plan,
+Cow and iterator carriers and supplies Rust declarations and trait glue.
+The lead resolved the duplicate coverage rows. See NOTES.md for the
+remaining aggregate line-count difference.
 
 ## Checks
 
-Run ./check.sh in examples/exact3/plan/semantics. The harness uses
-unmodified Rust tests, a scratch adapter and offline locked Cargo.
-See evidence.json for commands, exits and digests. The archive at
-b15ea2da1 was extracted with git archive HEAD. The build ran with
-RUST_TREE unset and the full check used a separate cold Cargo target.
-SHA-256 manifests of all 20,640 regular files matched before and after.
-Only documentation, recorded results and retirement of the superseded
-component-only receipt followed this code revision.
+The clean run used git archive f745f2195 with fresh caches.
+Both the Rust-free build and full check exited zero. All
+30,204 regular file hashes matched before and after.
+The later singleton slot assertion also ran separately against stock
+Rust, the failing old adapter and the corrected adapter. Its result
+does not change the archived probe output. The release measurements
+are separate. The Linux rerun belongs to the coordinator.
 
-- Stock and adapter each passed 164 exact-plan tests with 3 ignored
-  and 28 exact-plan-analysis tests with none ignored. Another 78
-  lines agreed. The extra runtime replays compare the complete output
-  from the sources, validation and edit drivers. Native K matched
-  Rust on a 20,000-definition chain.
-- The K suites comprise 85 paths, 68 source and CSS cases, 47
-  diagnostics, 18 edits and lookups, 225 validation and query tests,
-  and 174 component cases. Of these 617 checks, 597 compare Rust
-  answers and 20 exercise private guards. The Wasm predicate subset
-  has 480 Node comparisons.
-- All three arms passed the 617 checks. All 40 deliberate mutations
-  were rejected. Lean approved 95 sites with 47 residuals for predicates
-  and 2,384 with 657 residuals in the full native test library. These
-  modules overlap. Residuals retain runtime checks. The record audit
-  qualified 48 shared declarations and imported 38 in the test join.
-- Of 400 sampled mutations, kmutate exited 1 for components, base
-  and edits. The survivors are two redundant component traversals,
-  two early checks backed by the generated zero-row behavior and
-  one index guard backed by the checked replace. The other seven
-  samples all exited 0. The full check verifies every receipt.
-- The ten production K files total 1,271 lines. The 1,330 adapter
-  lines include the Rust probes and K test entry points. The oracle
-  also has 956 Rust lines, 417 Python lines, 28 Wasm runner lines,
-  279 handwritten guard lines, 22 private state lines, 84 layout
-  lines and 6 compressed test sources. The shell launcher has 11 lines.
-- npm run check passed the budgets, all 22 regression cases,
-  issue formatting and 1,497 references across 271 LLP documents.
+- Stock and K-backed exact-plan each passed 164 with 3 ignored.
+  The dependent exact-plan-analysis passed 28 with 0 ignored on both.
+  101 extra output lines matched. Both builds also agreed on
+  12 caught panics and the full-width ID cases.
+- All 686 tests passed on each of the three K arms. The replay
+  sources include 90 paths, 74 source cases, 45 diagnostic cases,
+  6 redecode cases, 8 edits, 264 validation cases and
+  178 component cases including 2 private checks.
+  Native K matched the 20,000-definition chain. Node verified
+  534 Wasm predicate answers. The pinned Unicode debug table matched.
+- The native generator compared 4,000,000 cases across paths,
+  CSS, route guard resources and static pages, plus
+  62,500 invalid UTF-8 cases per text predicate.
+- The fixed fault checks rejected 49 edits. Live kmutate on
+  11 files rejected 396 of 402 sampled edits. Every survivor
+  is explained in mutation-survivors.tsv. The adapter controls caught
+  26 bypasses including both public substitutions. These
+  samples do not establish exhaustive branch coverage.
+- Lean approved 95 sites with 47 residuals for the predicate module
+  and 2,867 with 892 residuals for the full test library. Residuals
+  retain checks. The production join also passed laser check. The
+  record experiment imported 39 of the 48 eligible declarations.
+- The repository check passed all budgets, 22 regression cases, issue
+  formatting and LLP checks. README.md counts scaffolding separately.
+
+See AUDIT-RESPONSE.md for the mapping of each finding to its checks.
+The commands, digests, counts, bypasses and tool identities are in
+evidence.json. A new run prints its own receipt in scratch.
+
+## Update 3 failure history
+
+    owner 4294967294 Err(Any { .. })
+    owner 4294967295 Ok(None)
+    hold 4294967295 Some(SlotsId(9))
+    assert s.count(page)==1
+    [LSR0105] expected MutSlice[u8], found Slice[u8]
+    KeyError: 'PLAN_RUSTC'
+    canonical Ok(None)
+    assertion failed: n > 0
+    error: use of undeclared identifier 'LaserArena'
+
+The ID probes reproduced all three mismatches before the projection
+fix. Adding values/page repaired the updated import check. Indexed
+copies replaced mutable tail loans. Scoping the sibling codec import
+prevented Python from invoking the sibling overlay. A maximum router
+must give BadReference. Preserving presence fixed that input. The
+header patcher initially treated an empty optional label as present.
+Reading the host's length-prefixed strings as ordinary spans fixed it.
+I stopped an intermediate archive run at c8137acc2 after its build to
+restart from the production redecode revision. The isolated arena Wasm
+probe still fails. The predicate build passes. BLOCKERS.md records
+the target limitation and the Rust publication boundary.
 
 ## Standalone audit failure history
 
@@ -141,23 +156,20 @@ original ignored cases. No claims are made about unexecuted tests.
 
 ## Measurements and next steps
 
-./check.sh bench measures portable asset paths on 14 font fixture
-inputs repeated 10,000 times per sample. K took a median 5.416 ms
-in 15 rotating archive samples. The median paired ratio was 3.95 times
-shipping Rust and 2.75 times Rust doing the same UTF-8 check. Neither
-kernel allocates on the heap. See audit.csv and research.md for quartiles,
-the repeat control, shared-host noise and graph storage estimates.
-Integrated performance and process peak memory remain unmeasured.
-Retain shipping Rust.
+In the release path benchmark K took 5.414 ms per sample. Median
+paired cost was 3.97 times shipping Rust and 2.75 times Rust with a
+UTF-8 check. Neither kernel allocates on the heap. The public adapters
+were 8.93 times slower for validation, 5.61 for redecode and 7.13 for
+design. Median whole-process peak RSS ranged from 3.03 to 3.22 MiB
+for K-backed calls and 2.84 to 3.06 MiB for Rust. See update3.csv,
+integrated.csv and research.md for paired results and uncertainty.
+No parity claim. Keep Rust. Profile the projections and ownership
+costs separately before considering adoption.
 
-One dependency keeps lib.rs partial. The codec group must supply
-encode, admitted decode, structure and the value mask. Five call
-sites out of 1,499 lines (0.33%) are blocked. See repro/codec.lsrk
-and BLOCKERS.md. The Rust adapter publishes Plan and Cow, supplies
-Rust type declarations, derives and marker traits, and forwards error
-formatting and icon conversion to K. Nested records still need the
-lead join. Arena-based graph validation runs natively. The Wasm arena
-probe fails with "use of undeclared identifier 'LaserArena'".
-
-No shared declarations were changed. No independent review ran under
-the lane restriction. The Astra 6.3, Fable and Neon seats remain open.
+Two quadratic paths remain in deduplication and package ordering.
+Whole-plan Wasm is blocked by the arena runtime. Nested records
+require joining on native. The final publication and trait boundary
+keeps lib.rs partial. No shared declarations were changed. The lane
+brief disallows convening reviewers, so the Astra 6.3, Fable and
+Neon design seats remain open. The supplied independent audit is
+addressed in AUDIT-RESPONSE.md.

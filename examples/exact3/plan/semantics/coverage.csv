@@ -1,3 +1,3 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 plan/src/components.rs,244,src,complete,3,components.lsrk,Runtime typed lookups and framed DAG validation in native K
-plan/src/lib.rs,1499,src,partial,3,paths.lsrk sources.lsrk topology.lsrk base.lsrk validate.lsrk lookups.lsrk edits.lsrk design.lsrk diagnostics.lsrk,Native K validation and queries including owner_region plus edits and diagnostics. Excludes codec calls in redecode and with_design and Rust carrier publication
+plan/src/lib.rs,1499,src,partial,3,paths.lsrk sources.lsrk topology.lsrk base.lsrk validate.lsrk lookups.lsrk edits.lsrk design.lsrk diagnostics.lsrk redecode.lsrk,Native K semantics and edits. Shared K codec handles encode and both design images. K selects and owns decode. Rust still stages ABI calls and publishes Plan and Cow carriers and trait glue.

@@ -526,3 +526,97 @@ the seed, a zero-sized set and three callback failures. Twelve
 targeted changes each returned a mismatch on Wasm. A zero high word
 changed only the seed's first digest. The large three-arm test is
 still running and has no receipt yet.
+
+[observed] Thirteen public first_difference calls produced nine
+typed comparisons. Both absent and both shared avoided the callback.
+The two one-sided rows gave opposite label orders. Replacing with an
+equal value still called the typed comparator, which returned None.
+The adapter matched the public trace byte for byte. Two three-arm
+tests passed, Wasm matched and all ten targeted edits failed.
+
+[observed] The first miri.rs test supplied twelve frames of 150
+bodies each. The replay matched the raw position and velocity
+words for every row, including the late fork after the parent and
+checkpoint dropped. Both three-arm tests passed and Wasm matched.
+Each of 14 targeted changes built and produced a mismatch, including
+a truncated copy, stale checkpoint, wrong selection and missed
+last edit. Rust still checks the full simulation hashes. This
+ordinary rustc test does not establish Miri soundness.
+
+[observed] The direct Transform fixture starts with an empty query,
+allocates 32 slots and reuses six, including indices 0 and 31. In 360
+public operations the recorder observed 43 inserts or replacements,
+six stale insert panics, 30 successful and 28 absent removals, 120
+reads and 83 returned rows across six scans. The first combined
+fixture command used transform_test.lsrk. Correcting it to the emitted
+transform_tests.lsrk gave two three-arm passes, the same answers on
+Wasm and 14 rejected edits. The second test checks short loans and
+exclusive staging. This remains a partial World specialization.
+
+[observed] The three parentless fixtures passed. K matched 4,095
+poses per tick for four ticks and all three cost samples. The cost
+test ran 40,960 writes across 80 held pages. Both Wasm replays and
+five three-arm tests passed. Each of 16 targeted mutations built
+and returned a mismatch. The observer retains Rust's original
+query versus page and fallback versus walk assertions. K compares
+a single resulting sequence and a separate counter replay.
+
+[observed] The Transform guard fixture made 293 observations across
+24 rounds including 72 rejected overlapping loans, 52 changed values,
+eight equal comparisons and 12 unconditional assignments. The Rust
+revision advanced 22 times. New tickets distinguished repeat writes
+from initial touches even when a released slot was reused. Both
+three-arm tests and the Wasm comparison passed. Fourteen targeted
+changes each failed at least one test. Comparing raw bits in place
+of f32 equality changed the result for zero or a NaN.
+
+[observed] The 11:33 snapshot completed at 12:34 UTC. The reconstructed
+library at b4e08f0b1 and the tested joined.lsrk have SHA-256
+72f4ee30cc6500911ccba25e5922e04233de9ec88982fe2f6d5ba91ff28d1fd1.
+Every lead adapter source matched as well. The updated receipt names
+the eight integrated paths. The two order controls count separately
+in its 121 tests and per-suite breakdown. The public resource and
+capability traces reproduced the unmodified Rust calls.
+
+[observed] The Count watch on Step number 100 selected index 116
+and reported the values 128, 465364992, 2006773888 and 2545809408.
+The dense and ordinary Rust traversals reported all three transitions.
+The omitted-watch fault produced zero entries. The panic at tick
+three preserved hash 18259018510607673203 in the open checkpoint.
+The smaller 12-row layout held hash 16391321307849929855.
+The four Rust controls passed. K matched both layouts on native and
+Wasm. The two 12-row controls passed the three arms. Fourteen
+mutations built and failed a comparison. The first row in this game
+has zero Count and Step. The checkpoint comparison alone cannot
+show where its write occurred, so the control watches that first
+write as well as checking refusal of subsequent ticks and reads.
+
+[observed] The automatic Transform guard sweep exited 1. Of 124
+edits, 104 were refused and 20 survived. The new refusal case
+holds the second slot after releasing the first, checks a zero-row
+reservation and an absent read, tries a zero-length marks slice,
+and tests four invalid metadata states on a copy. All three native
+three-arm controls passed. A second sweep is in progress.
+
+[observed] The unchanged dense digest control at bd6fc9283 passed
+16 three-arm tests, 21 initial worlds, 1,912 steps and six digests
+on native and Wasm. Its 27 compiled mutations were refused.
+
+[observed] The two original dense reader tests and a 12-row
+control produced 162 pairs of frames. Native and Wasm matched
+160 frames and refused both missing-last-row seeds. Four native
+three-arm tests cover the 1 and 12-row layouts. All 16 targeted
+edits built and caused a mismatch. At tick 36 in the 513-row case,
+index 468 appeared in the subtree and marked lists with no live
+pose. The last layout replaces index 468 in the empty page instead.
+It adds a Count scope without removing a previous one. The two
+cases distinguish removal, reuse and previous absence.
+
+[observed] Four Rust cases regenerated six checkpoint traces and
+eight pairs of compressed and plain saves. The [history replay](oracle/checkpoints/replay.lsrk)
+matched 1,959 steps on native and Wasm. It rejected the short run
+at tick zero in both schedules and the shared-page seed at tick
+400 or five. Three eight-tick cases passed all three arms. Twelve
+targeted changes compiled and failed comparisons. The wire digests
+check the Rust fixture only. K matches the ordinary game across
+the save boundary without dropping and reconstructing its world.

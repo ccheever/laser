@@ -37,6 +37,8 @@ cmp oracle/source.tsv "$w/source.tsv"
 bash oracle/build_trace.sh
 cmp oracle/build.trace "$w/build.trace"
 cmp oracle/launch.trace "$w/launch.trace"
+cmp oracle/products.trace "$w/products.trace"
+cmp oracle/turns.trace "$w/turns.trace"
 python3 oracle/replay.py > "$w/tests"
 cat "$w/library.lsrk" "$w/tests" > "$w/replay.lsrk"
 "$LASER" test "$w/replay.lsrk" 2>&1 | tee "$w/test"

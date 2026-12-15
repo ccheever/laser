@@ -20,6 +20,7 @@ if mode=='harvest':
     with (src/'sim/inputs.rs').open('a') as f:
         f.write((q/'harvest.rs').read_text())
 elif mode=='adapter':
+    from skip import instrument
     a=q/'adapter'
     with (src/'lib.rs').open('a') as f:
         f.write('''
@@ -28,20 +29,26 @@ mod queue {
     #[link(name="queue",kind="static")]
     extern "C" {}
     include!(env!("QUEUE_ABI"));
+    #[cfg(debug_assertions)]
+    pub(crate) fn skip(name:&str)->bool {
+        thread_local! { static FAULT:Option<String>=std::env::var("GC_QUEUE_SKIP").ok(); }
+        let drop=FAULT.with(|f| f.as_deref()==Some(name));
+        if drop {eprintln!("bypassed {name}");}
+        drop
+    }
 }
 ''')
-    shutil.copyfile(a/'inputs.rs',src/'sim/inputs.rs')
+    (src/'sim/inputs.rs').write_text(instrument((a/'inputs.rs').read_text()))
     p=src/'input_recording.rs'
     tests=p.read_text()[p.read_text().index('#[cfg(test)]'):]
-    p.write_text((a/'recording.rs').read_text()+'\n'+tests)
+    p.write_text(instrument((a/'recording.rs').read_text())+'\n'+tests)
     p=src/'sim.rs'
     s=p.read_text()
-    p.write_text(s[:s.index('type QueuedLog')] + '''type QueuedLog = Rc<Vec<u8>>;
+    p.write_text(s[:s.index('type QueuedLog')] + '''type QueuedLog = Rc<Vec<Vec<u8>>>;
 #[cfg(debug_assertions)]
 fn log_usage(log: &QueuedLog) -> (usize,usize) {
-    let v=crate::queue::gc_sim_input_log_usage(log).unwrap();
-    assert_eq!(v.status,0);
-    (v.count as usize,v.bytes as usize)
+    let bytes=log.iter().fold(0,|total,page|crate::queue::gc_queue_charge(page,total).unwrap());
+    (log.len(), usize::try_from(bytes).unwrap())
 }
 #[derive(Default)]
 struct Trace {
@@ -54,16 +61,11 @@ impl std::ops::Deref for Trace {
 }
 ''' + s[s.index('#[path = "input_recording.rs"]'):])
     change('checkpoints.rs','    recording: usize,','    recording: u64,')
-    change('checkpoints.rs','Rc::make_mut(&mut self.state.queued_log).retain(|e| e.1 > through);','''let plan=crate::queue::gc_queue_retain(&self.state.queued_log,through.0.saturating_add(1)).unwrap();
-        let n=if through.0==u64::MAX {self.state.queued_log.len()} else {plan.at as usize};
-        Rc::make_mut(&mut self.state.queued_log).drain(..n);''')
+    change('checkpoints.rs','Rc::make_mut(&mut self.state.queued_log).retain(|e| e.1 > through);','''Rc::make_mut(&mut self.state.queued_log).retain(|page| !crate::queue::gc_queue_trim(page,through.0,true).unwrap());''')
     change('checkpoints.rs','''Rc::make_mut(&mut self.trace.borrow_mut().log)
-                .retain(|(_, tick, _)| tick.0 >= self.confirmed);''','''let mut t=self.trace.borrow_mut();
-            let plan=crate::queue::gc_queue_retain(&t.log,self.confirmed).unwrap();
-            assert_eq!(plan.status,0);
-            Rc::make_mut(&mut t.log).drain(..plan.at as usize);''')
+                .retain(|(_, tick, _)| tick.0 >= self.confirmed);''','''Rc::make_mut(&mut self.trace.borrow_mut().log).retain(|page| !crate::queue::gc_queue_trim(page,self.confirmed,false).unwrap());''')
     change('checkpoints.rs','trace.active && checkpoint.state.recording != trace.generation',
-           '!crate::queue::gc_queue_may_restore(trace.active,trace.generation as u64,checkpoint.state.recording as u64).unwrap()')
+           '!crate::queue::gc_queue_may_restore(trace.active,trace.generation,checkpoint.state.recording).unwrap()')
 else:
     raise ValueError(mode)
 for path in (root/'game').rglob('*.rs'):

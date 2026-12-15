@@ -2,7 +2,7 @@ use schema_rows::schema;
 use serde_json::Value;
 
 fn compute(v: &Value, mode: u32) -> u64 {
-    let input = serde_json::to_vec(v).unwrap();
+    let mut input = serde_json::to_vec(v).unwrap();
     let n = input.len() + 64;
     let mut answer = [0];
     // Each selected opcode adds an index and brackets. Even a one-byte
@@ -12,11 +12,9 @@ fn compute(v: &Value, mode: u32) -> u64 {
     } else {
         n * 2
     };
-    let status = schema::plan_schema_digest(
-        &input,
+    let status = schema::plan_schema_value_digest(
+        &mut input,
         mode,
-        0,
-        &mut vec![0; n],
         &mut vec![0; n],
         &mut vec![0; message],
         &mut answer,

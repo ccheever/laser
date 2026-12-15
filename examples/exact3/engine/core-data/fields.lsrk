@@ -63,3 +63,8 @@ fn cd_field(schema: Slice[u8], at: u32, edit field: CdField) -> bool:
 
 fn cd_empty_field() -> CdField:
 	return CdField(kind: 0, start: 0, size: 0, choices: 0, end: 0)
+
+// Capacity is retryable. Validation failures never request a larger buffer.
+fn cd_write_failure(w: CeWriter) -> u32:
+	if w.err==CE_SPACE: return CE_SPACE
+	return 0

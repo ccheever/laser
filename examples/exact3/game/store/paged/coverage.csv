@@ -1,0 +1,9 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/store/examples/paged_bars.rs,69,example,untouched,0,,paged group. Host timing over typed guards. See BLOCKERS.md.
+game/store/src/paged.rs,631,src,partial,3,types.lsrk paged/directory.lsrk vendor/data/digest.lsrk,"K plans append and path digits and hashes indexed and keyed rows. Rust owns shared nodes, typed rows, serials, traversal and trim."
+game/store/src/paged_cursor.rs,82,src,partial,3,types.lsrk paged/cursor.lsrk,K checks presence and sparse gaps and returns a page span. Rust lends typed slices and prepares the first write.
+game/store/src/paged_difference.rs,119,src,untouched,0,,"paged group. retained typed leaves, guards and generic rendering. See BLOCKERS.md."
+game/store/tests/paged.rs,245,test,untouched,0,,"paged group. Incomplete input replay for retained typed leaves, guards and generic rendering. See BLOCKERS.md."
+game/store/tests/paged_comparison.rs,285,test,untouched,0,,"paged group. Incomplete input replay for retained typed leaves, guards and generic rendering. See BLOCKERS.md."
+game/store/tests/paged_cursor.rs,104,test,untouched,0,,"paged group. Incomplete input replay for retained typed leaves, guards and generic rendering. See BLOCKERS.md."
+game/store/tests/paged_sound.rs,75,test,untouched,0,,"paged group. Incomplete input replay for retained typed leaves, guards and generic rendering. See BLOCKERS.md."

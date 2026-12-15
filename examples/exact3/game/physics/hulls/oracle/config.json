@@ -9,5 +9,14 @@
   ],
   "unit_tests": {
     "hulls.rs": "#[cfg(test)]\nmod tests {"
-  }
+  },
+  "control": "hu_build",
+  "calls": [
+    "hu_build",
+    "hu_prism",
+    "hu_sealed"
+  ],
+  "observers": [
+    "./through"
+  ]
 }

@@ -1,0 +1,72 @@
+// Local result of projecting a core endpoint onto a single triangle.
+record P3MeshRegion:
+	p: GMV3
+	feature: u32
+
+fn p3_mesh_project(p, n, origin: GMV3) -> GMV3:
+	let d=gm_v3_dot(a: gm_v3_sub(a: p, b: origin), b: n)
+	return gm_v3_sub(a: p, b: gm_v3_scale(a: n, k: d))
+
+fn p3_mesh_region(s: Slice[u32], m: P3Mesh, tri: u32, n, p: GMV3) -> P3MeshRegion:
+	facets fuel
+	var inside=true
+	for i in 0..<3:
+		let a=p3_mesh_corner(s:, m:, tri:, j: i)
+		let b=p3_mesh_corner(s:, m:, tri:, j: (i+1)%3)
+		let dir=gm_cross(a: n, b: gm_v3_sub(a: b, b: a))
+		if not (gm_v3_dot(a: dir, b: gm_v3_sub(a: p, b: a))>=0.0):
+			inside=false
+			break
+	if inside:
+		let origin=p3_mesh_corner(s:, m:, tri:, j: 0)
+		return P3MeshRegion(p: p3_mesh_project(p:, n:, origin:), feature: 6)
+	var best=f32_from_bits(0x7f800000)
+	var result=P3MeshRegion(p:, feature: 6)
+	for i in 0..<3:
+		let j=(i+1)%3
+		let a=p3_mesh_corner(s:, m:, tri:, j: i)
+		let b=p3_mesh_corner(s:, m:, tri:, j:)
+		// Every edge of a sealed face is nonzero. Retain binary32
+		// arithmetic and compare the rounded point with both endpoints.
+		let d=gm_v3_sub(a: b, b: a)
+		var t=gm_v3_dot(a: gm_v3_sub(a: p, b: a), b: d)/gm_v3_length_squared(d)
+		if t<0.0: t=0.0
+		if t>1.0: t=1.0
+		let q=gm_v3_add(a:, b: gm_v3_scale(a: d, k: t))
+		let cost=gm_v3_length_squared(gm_v3_sub(a: q, b: p))
+		if cost<best:
+			best=cost
+			result.p=q
+			result.feature=3+i
+			if gm_v3_eq(a: q, b: a): result.feature=i
+			else if gm_v3_eq(a: q, b: b): result.feature=j
+	return result
+
+fn p3_mesh_basis_product(x, y, z, v: GMV3) -> GMV3:
+	let a=gm_v3_scale(a: x, k: v.x)
+	let b=gm_v3_scale(a: y, k: v.y)
+	return gm_v3_add(a: gm_v3_add(a:, b:), b: gm_v3_scale(a: z, k: v.z))
+
+fn p3_mesh_placed(g: P3Geometry, v: GMV3) -> GMV3:
+	return gm_v3_add(a: g.centre, b: p3_mesh_basis_product(x: g.x, y: g.y, z: g.z, v:))
+
+fn p3_mesh_bounds(s: Slice[u32], m: P3Mesh, g: P3Geometry, cluster: u32, slop: f32) -> P3Box:
+	let at=m.nodes.start+8*s[m.clusters.start+cluster]
+	let lo=p3_mesh_vec(s:, at:)
+	let hi=p3_mesh_vec(s:, at: at+3)
+	let half=gm_v3_scale(a: gm_v3_sub(a: hi, b: lo), k: 0.5)
+	let centre=p3_mesh_placed(g:, v: gm_v3_scale(a: gm_v3_add(a: hi, b: lo), k: 0.5))
+	let x=p3_mesh_max(a: g.x, b: gm_v3_neg(g.x))
+	let y=p3_mesh_max(a: g.y, b: gm_v3_neg(g.y))
+	let z=p3_mesh_max(a: g.z, b: gm_v3_neg(g.z))
+	let d=gm_v3_add(a: p3_mesh_basis_product(x:, y:, z:, v: half), b: gm_v3_splat(slop))
+	return P3Box(lo: gm_v3_sub(a: centre, b: d), hi: gm_v3_add(a: centre, b: d))
+
+fn p3_mesh_spatial(v: GMV3) -> SpacePoint3:
+	return SpacePoint3(x: v.x, y: v.y, z: v.z)
+
+fn p3_mesh_overlaps(a, b: P3Box) -> bool:
+	return game_space_meet(lo: p3_mesh_spatial(a.lo), hi: p3_mesh_spatial(a.hi), other_lo: p3_mesh_spatial(b.lo), other_hi: p3_mesh_spatial(b.hi))
+
+fn p3_mesh_intersects(s: Slice[u32], m: P3Mesh, g: P3Geometry, cluster: u32, other: P3Box, slop: f32) -> bool:
+	return p3_mesh_overlaps(a: p3_mesh_bounds(s:, m:, g:, cluster:, slop:), b: other)

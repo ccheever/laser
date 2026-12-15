@@ -1,0 +1,127 @@
+fn fs_result(edit io: FsIo, edit js: Arena[FsNode], node: FsNode) -> u32:
+	let at=js.len
+	if io.err!=0: return 0
+	if not js.push(node): return fs_fail(edit io:, code: FS_FULL)
+	return at
+
+fn fs_num(x: u64) -> FsNode:
+	var v=fs_node(tag: 2, val: 0)
+	v.num=x
+	return v
+
+fn fs_member(edit io: FsIo, edit b: Slice[u8], edit js: Arena[FsNode], obj: u32, key: Slice[u8], node: FsNode) -> u32:
+	facets no_gc, fuel
+	let k=fs_text(edit io:, edit b:, s: key)
+	return fs_put(edit io:, b:, edit js:, parent: obj, key: k, node:)
+
+fn fs_page(left, size: u64) -> u64:
+	if size>=left: return 0
+	return left-size
+
+fn fs_leaf(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], edit js: Arena[FsNode], obj, mode, dir, leaf, path: u32, left: u64) -> u64:
+	facets no_gc, fuel
+	if io.err!=0: return left
+	if mode==0 or left==0:
+		let absent=fs_put(edit io:, b:, edit js:, parent: obj, key: path, node: fs_node(tag: 0, val: 0))
+		return left
+	let bytes=fs_read(edit io:, log:, edit b:, dir:, leaf:, maximum: FS_MAX)
+	if io.err!=0: return left
+	let n=as_u64(fs_len(b:, p: bytes))
+	if mode==2:
+		let hash=fs_sha(edit io:, edit b:, p: bytes)
+		let entry=fs_put(edit io:, b:, edit js:, parent: obj, key: path, node: fs_node(tag: 3, val: 0))
+		let count=fs_member(edit io:, edit b:, edit js:, obj: entry, key: b"bytes", node: fs_num(n))
+		let sha=fs_member(edit io:, edit b:, edit js:, obj: entry, key: b"sha256", node: fs_node(tag: 1, val: hash))
+		return left
+	let encoded=fs_encode(edit io:, edit b:, p: bytes)
+	let added=fs_put(edit io:, b:, edit js:, parent: obj, key: path, node: fs_node(tag: 1, val: encoded))
+	return fs_page(left:, size: n)
+
+// A directory remains open until its last child has completed. Quota
+// traversal counts Finder metadata as well as ordinary files.
+fn fs_visit(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], edit js: Arena[FsNode], root, prefix, obj, mode: u32, limit: u64) -> u64:
+	facets no_gc, fuel
+	var names: Arena[u32]=arena_new(0)
+	var stack: Arena[FsFrame]=arena_new(0)
+	var total: u64=0
+	var left=limit
+	let listed=fs_names(edit io:, log:, edit b:, edit names:, dir: root, limit: FS_NONE)
+	if not stack.push(FsFrame(dir: root, prefix:, at: 0, end: names.len)): io.err=FS_FULL
+	while stack.len!=0:
+		let top=stack.len-1
+		var frame=stack.at(top)
+		if io.err!=0 or frame.at==frame.end:
+			if top!=0:
+				let closed=fs_close(edit io:, log:, fd: frame.dir)
+			stack.pop()
+			continue
+		let leaf=names.at(frame.at)
+		frame.at=frame.at+1
+		stack[top]=frame
+		let info=fs_stat(edit io:, log:, b:, fd: frame.dir, leaf:)
+		if io.err!=0: continue
+		let path=fs_join(edit io:, edit b:, left: frame.prefix, sep: b"", right: leaf)
+		if info.directory:
+			let sub=fs_join(edit io:, edit b:, left: path, sep: b"/", right: 0)
+			let child=fs_child(edit io:, log:, b:, fd: frame.dir, leaf:, create: false, ancestor: false)
+			if io.err!=0: continue
+			let start=names.len
+			let more=fs_names(edit io:, log:, edit b:, edit names:, dir: child, limit: FS_NONE)
+			if not stack.push(FsFrame(dir: child, prefix: sub, at: start, end: names.len)):
+				if io.err==0: io.err=FS_FULL
+				let closed=fs_close(edit io:, log:, fd: child)
+			continue
+		if io.err!=0: continue
+		if not info.regular:
+			io.err=10027
+			if mode==3: io.err=10029
+			continue
+		if mode==3:
+			if info.len>FS_MAX-total:
+				io.err=10030
+				continue
+			total+=info.len
+			continue
+		if fs_eq(b:, p: leaf, s: b".DS_Store"): continue
+		if mode==4:
+			let visited=fs_call(edit io:, log:, op: 19, fd: frame.dir, a: path, b: leaf, c: 0, d: 0)
+			continue
+		left=fs_leaf(edit io:, log:, edit b:, edit js:, obj:, mode:, dir: frame.dir, leaf:, path:, left:)
+	return total
+
+fn fs_tree(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], edit js: Arena[FsNode], root, input, mode: u32, copy: bool) -> u32:
+	facets no_gc, fuel
+	let obj=fs_result(edit io:, edit js:, node: fs_node(tag: 3, val: 0))
+	let paths=js.at(fs_get(b:, js:, obj: input, key: b"paths"))
+	let limit=js.at(fs_get(b:, js:, obj: input, key: b"limit"))
+	var left=FS_MAX
+	if mode==1 and not copy and limit.tag==2: left=limit.num
+	if mode==1 and not copy and paths.tag==4:
+		var j=paths.first
+		while j!=0 and io.err==0:
+			let item=js.at(j)
+			if item.tag!=1: return fs_fail(edit io:, code: 10028)
+			let parent=fs_parent(edit io:, log:, edit b:, root:, path: item.val, create: false)
+			left=fs_leaf(edit io:, log:, edit b:, edit js:, obj:, mode:, dir: parent.fd, leaf: parent.leaf, path: item.val, left:)
+			let closed=fs_close(edit io:, log:, fd: parent.fd)
+			j=item.next
+	else:
+		let total=fs_visit(edit io:, log:, edit b:, edit js:, root:, prefix: 0, obj:, mode:, limit: left)
+	if io.err!=0 or not copy: return obj
+	// Snapshot all bodies before opening the destination, which may be
+	// inside the source.
+	let target=fs_field(edit io:, b:, js:, obj: input, key: b"target", missing: 10047)
+	let dst=fs_root(edit io:, log:, edit b:, path: target, create: true, mac: false)
+	let entries=js.at(obj)
+	var j=entries.first
+	while j!=0 and io.err==0:
+		let item=js.at(j)
+		let parent=fs_parent(edit io:, log:, edit b:, root: dst, path: item.key, create: true)
+		let body=fs_decode(edit io:, edit b:, p: item.val)
+		let token=fs_field(edit io:, b:, js:, obj: input, key: b"token", missing: 10045)
+		let plan=FsCommit(root: dst, path: item.key, mode: 0, digest: 0, immutable: false, sync: true)
+		let written=fs_write(edit io:, log:, edit b:, lock: fs_unheld(), plan:, dir: parent.fd, leaf: parent.leaf, body:, token:)
+		let closed=fs_close(edit io:, log:, fd: parent.fd)
+		j=item.next
+	let released=fs_close(edit io:, log:, fd: dst)
+	return fs_result(edit io:, edit js:, node: fs_node(tag: 5, val: 0))

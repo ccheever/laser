@@ -54,7 +54,7 @@
 
 [observed] The initial timing run used the same active compiler pin as the wider driver. The raw [pairs](bench-initial.json) span −13.01% to +28.93% for the K change and −28.51% to +1.67% for the Rust repeat. The middle nine paired K changes span −8.31% to +24.80%. The three medians in order are 1,238,916 ns for Rust, 1,517,042 ns for K and 1,238,792 ns for the Rust control. The dispersion and the cost of the boundary preclude a general performance conclusion. No integrated throughput or memory result was measured beyond the fixed allocation check. In particular the Rust address mirror and the K reference table both consume storage.
 
-[observed] The local arithmetic helpers are gs_count_float and gs_saturating_bytes in [column_stats](base/column_stats.lsrk). The seeded fold and permutation mixers are specific to the store reference. The run scanner in [dense](query/dense.lsrk) and the word-span search in [words](marks/words.lsrk) use the same bit operations as the earlier K examples. The [vendor directory](vendor/data) has seven unmodified adjacent K files. The production join uses text, digest, codec and refusal. The unused about module has a nonliteral eq_at needle of the form later flagged in the coordinator's workaround notes. No result here relies on it.
+[observed] The local arithmetic helpers are gs_count_float and gs_saturating_bytes in [column_stats](base/column_stats.lsrk). The seeded fold and permutation mixers are specific to the store reference. The run scanner in [dense](query/dense.lsrk) and the word-span search in [words](marks/words.lsrk) use the same bit operations as the earlier K examples. The initial [vendor directory](vendor/data) held seven unmodified adjacent K files. That join used text, digest, codec and refusal. The unused about module had a nonliteral eq_at needle of the form later flagged in the coordinator's workaround notes. No result here relies on it.
 
 [observed] The last scratch overlay changed 18 Rust source files and added build glue. All 43 other store .rs files and all 166 core .rs files matched the reference byte for byte. All owner entry points remain native. The [blockers](BLOCKERS.md) include minimal failures and limits by file.
 
@@ -219,3 +219,64 @@ The combined report now lists by-rung input totals, status counts and contributi
 [observed] The separate run of the three-module graph passed 33 tests, including the new case, on all three arms and Node. The native and Wasm production roots approved 364 of 493 sites each. The native transition library approved 423 of 585. The isolated adapted workspace checked in release mode and passed 370 store and 887 dependent cases. The five million generated comparisons agreed. Twenty selected unmodified cases and one additional public boundary executable rejected all 95 bypasses including gs_entity_schema. That executable compared the shape and seven list lookups across two batch boundaries with the unmodified Rust library, including a duplicate after the first match, and compared four panic messages. Rust retains the static storage for the name bytes. Calls check the full output against that storage.
 
 [observed] The paired run after the descriptor addition gave −20.40% for K and −0.32% for the Rust repeat. All eleven checksums were 999062 and both processes peaked at 1,998,848 bytes. The earlier measurement on the same compiler remains in the commit history.
+
+## Diagnostic key validation
+
+[observed] The Rust API takes a String, but the native owner can receive raw bytes. GsWork now calls the vendored gd_utf8 before appending any bytes or tie metadata. An invalid surrogate or truncated key between two valid keys leaves the original entry and both later reads intact. On seed 1910857453 the generated session agreed with Rust str validation on 305,484 accepted and 694,516 refused keys. The test also reads back every accepted key, checks the location and length and drains the owner. The new mutation removed the validator and was refused. The eight native entries, eleven bounded entries, eleven Node exports and thirteen manual changes passed. The new audit of ties.lsrk refused 39 of 40 changes with one equivalent boundary. Dynamic Wasm still reported LaserArena.
+
+[observed] A minimal Queue owner and the work owner both emit a guard for byte loans above i32::MAX. The ordinary ABI uses checked u32 narrowing. This is a possible difference from a legal Rust String on a wide host. The minimal input and generated guard are in BLOCKERS.md. The checks do not allocate that much memory.
+
+## Tenth clean check
+
+[observed] The 04:00 Pacific merge already held the exact launcher table. No group check, ledger or request appeared. A clean run of f2f3a7693 in a temporary tree, with the pinned Rust reference and no inherited build directory, finished at 04:12:48. The 416-declaration join, 5,145 inputs, 33 positive controls, 62 main and 36 bounded entries, 69 Node exports, 191 seeded mutations, 16 cross-module round trips, 95 binding skips and six million generated comparisons all passed their checks. All four dynamic Wasm builds still failed on LaserArena. The release check and 370 store and 887 dependent passes reproduced from fresh targets. Five and 19 cases respectively remained ignored. Repository checks passed 22 cap cases, issue format and 1,637 references.
+
+## Data refresh after the tenth merge
+
+[observed] Copied types, text, digest, codec and refusal byte for byte from game/data at a04b82624a6996fdbd02c14d5cb6342759e24507. The base dependencies are fields, number and text from snapshot 005 at 8ecc1f2d1494bafb6e7b70881bfbc22d9ff1d4fc. The root join selects four complete functions from the base copies for byte search, scalar decoding, UTF-8 validation and decimal digits. This avoids importing unused case tables or a second fields provider for floating-point parsing. Work selects the same validation code and the new game/data gd_utf8 call privately. The shared store declarations did not change.
+
+[observed] The refresh built 437 combined declarations and passed the same 5,145 portable rows. The extra checks in the shared routines changed portable approvals from 364 of 493 to 395 of 529 per target, and combined approvals from 424 of 586 to 455 of 622. These are different input programs. All four owner sessions and the 95 binding bypasses ran again. A fresh sample of 40 changes each in component.lsrk and ties.lsrk refused 78, accepted the same two documented equivalents and timed out on none. The timing sample across eleven pairs gave −20.19%, with K slower once. The Rust control changed by +0.06%. Both arms peaked at 2,015,232 bytes.
+
+[observed] Two clean, same-host checks ran with separate caches and Cargo output directories. Each compared the unmodified store and dependent core suites, all six million generated observations, the shared record graph and all existing mutations. The larger dependency set changes neither coverage nor the host ownership boundaries.
+
+[observed] The fresh build with the dependency update finished at 04:14:35 Pacific. I compared the two evidence files. The totals, full portable replay including its vector digest, Rust test and bypass outcomes, generated comparisons, shared record results, toolchain pins and coverage were identical. The owner replay inputs, complete lists of rejected changes, session outcomes and bounded export counts also matched. The repository check passed 22 of 22 cap tests, issue formatting and 1,639 references with no unchecked entries.
+
+## Index
+
+The prepared state spans four words. K carries pending work across abandonment and retries, and selects when to use dense lookup. The fixture originally published its first slot before reserving the remaining slots. Stock indexed.rs:214 panicked with “index out of bounds: the len is 1 but the index is 2”. The corrected fixture reserves the whole batch before publishing. All 231 observations then agreed in three arms and Node, and all 19 targeted edits failed.
+The seeded audit refused 165 of 166 edits with no timeouts. The remaining assignment writes the existing peak at equality.
+
+## Holds
+
+A shared capture and 32 sequences of five equal or differing writes exercise lazy page copies. Each sequence compares the read history, successful updates, page copies, marked rows and value after reacquiring the hold. All four direct changes and 26 seeded guard edits failed. The earlier restart fault in gs_scan could run forever. Counting both passes in u64 allows at most two visits per slot, including the end marker.
+The targeted restart change now fails immediately. The new stack sample refused 39 of 40 changes with no timeout. The redundant early exit for invalid starts is explained in mutation-survivors.tsv.
+
+## Store
+
+The first lifecycle replay failed one of three entries. Rust starts even an empty store at revision 2. Column::adopt advances once for generations and once for alive. The replay now creates both columns before spawning. It follows both tests in lifecycle.rs, including early exit with “death missing” under SkipEntityDeaths. The stock helper runs beside a trace of its public calls. Every observed row index, generation and empty tail is checked. Changing the revision start was a replay correction only.
+
+A captured component that panics while dropping leaves the store active. With a caught callback, the latch must survive a normal return. The poison cases exercise both, with and without the original injected faults. Rust retains unwinding and message formatting. The fallback oracle checks self binding, alignment, saved destination, both directions of a chain, rebinding, occupancy and capture. The K replay separately checks mismatched size and an independently captured destination.
+
+The first gs_bind skip check stopped at “AssertionError: store.gs_bind”. The expected-refusal harness had suppressed the panic hook around every call, so the negative control lacked a visible panic message. A successful binding and its slot check now run first with the ordinary panic hook. All three skip checks then failed as required.
+The root holds check passed. Its outer scratch script exited afterward with “unmatched double quote” because the script was edited during execution. Reviewed the exit path and the complete JSON and group results before promotion. Both new store files rejected 40 of 40 seeded edits each with no timeout.
+
+## Save
+
+The previous three fold timeouts depended on advancing the byte cursor to end the outer loop. Computing the number of eight-byte chunks in u64 and giving each chunk its own cursor removes the dependence. The same gd_word and finalization code continues to cover ordinary hashing.
+
+The span harness takes actual presence words and the full little-endian header produced by Rust. It includes empty, full, alternating, cross-word and irregular masks for both supported page sizes. Capture fixtures compare repeated installs, allocator-only changes and edits to different pages of two components. Attempting to install a foreign capture must produce the original public panic and leave the revision unchanged.
+
+The first isolated replay build reported “invalid lowered Beam [LSR0002] expected binding name, found out”. Renaming the test buffer to charge resolved the conflict with the language keyword. All 50 observations then matched on all three arms and Node.
+
+One of 40 edits to the capture check escaped the initial even-sized batch. The mutation changed entries.len%3 to entries.len%2. A single three-word descriptor plus four- and five-word truncated loans now reject it, and the isolated 11-edit control run passed. Of 40 span edits, only changing a private helper's unused return value survived. Its output bytes do not depend on that value.
+
+Changing the fold divisor from 8 to 9 survived 40 sampled changes because the short seeded inputs used the same number of chunks. Added the stock 64-byte row with FoldRowWords at both tested indexes. In isolation the unchanged program passed two entries and the divisor edit failed the root entry. The edit is now a permanent root check. The scratch regeneration script first used Counter.total, missing on this Python. Summing the values instead confirmed exactly two extra vectors and no deletions.
+
+## Marks
+
+The repeated hash and capture samples in the save group now refuse 80 of 80 edits without a timeout. The new marks cases use the fallback contract's transparent source and destination types. Changing source occupancy, selection and existing destination presence separates the eligibility test from individual writes. A page may have a different backing on adjacent rows even when both are present. The observer records source tags and run endpoints plus each row's public value. Duplicate watches cross 64-entry loan boundaries and include one key just outside the run.
+
+The first watch fixture passed keys.as_mut_slice().take(used) and failed with “expected MutSlice[u32], found Slice[u32]” (LSR0105) and conflicting loans (LSR1003). Passing the array and a checked used length preserves exclusive access. The 120 observations passed in three arms and Node, 12 targeted changes failed, and seven skipped adapter calls failed.
+
+## Base 006
+
+The merge check noticed the new R13 guidance even though this group was absent from STALE-BASE.tsv. The number module differed from 006 at line 317. Refreshed fields, number and text from the published 006 tree. The store selects base_digits from number and does not use the changed hexadecimal reader. Root and clean builds compare the raw bytes of every copy and record each matching snapshot before running. A mismatch with the latest snapshot is fatal.

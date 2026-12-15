@@ -69,13 +69,15 @@ def mutants(work,laser,stock):
     shim=work/'mutations.c'
     adapter=Path('oracle/adapter/wasm.c').read_text().replace('meta[10]','meta[11]').replace('{meta,10}', '{meta,11}')
     adapter=adapter.replace('if(laser_wm_abi','if(capacity[0]>120) ((U*)loan[0])[120]=meta[10];\n        if(laser_wm_abi')
+    skip=len(table)+1
+    adapter=adapter.replace('    U r;',f'    if(meta[10]=={skip}) return 0;\n    U r;')
     shim.write_text(adapter+'\nEXPORT(void,seed)(I fault){meta[10]=fault;}\n')
     wasm=work/'mutations.wasm'
     cmd=[laser,"build",str(src),"--release","--lean","--target=wasm32","--wasm-ld-arg","-zstack-size=1048576","--wasm-shim",str(shim),"-o",str(wasm)]
     p=subprocess.run(cmd,capture_output=True,text=True)
     assert not p.returncode,(p.stdout[-800:],p.stderr[-800:])
     results={}
-    for i,label in enumerate(['control']+[r[1] for r in table]):
+    for i,label in enumerate(['control']+[r[1] for r in table]+['skip browser adapter']):
         test=['node','--v8-pool-size=1','oracle/wasm.mjs',str(stock),str(wasm)]
         env=dict(os.environ, WM_FAULT=str(i), UV_THREADPOOL_SIZE='1')
         try:

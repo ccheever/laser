@@ -17,6 +17,7 @@ def cli(s,dest,run,env,ev):
            ['run','drive','extra']]
     trace=s/'cli-bindings'
     trace.unlink(missing_ok=True)
+    drivers={}
     def check(binary,args):
         output=subprocess.run([binary,*args],cwd=work,capture_output=True,env=dict(env,SC_CLI_TRACE=str(trace)))
         assert output.returncode in (0,2),output.stderr
@@ -24,12 +25,18 @@ def cli(s,dest,run,env,ev):
     for case in tests:
         expected=check(s/'stock-cli',case)
         if case==['write','drive']: (work/'drive').unlink()
+        trace.unlink(missing_ok=True)
         actual=check(built,case)
+        for name in trace.read_text().splitlines(): drivers.setdefault(name,case)
         assert actual==expected,(case,actual,expected)
-    bindings=set(trace.read_text().splitlines())
+    bindings=set(drivers)
     expected={'sc_command','sc_cli','sc_exit','sc_print_pin','sc_cli_message'}
     # sc_command runs inside sc_cli, with separate native body instrumentation.
     assert expected-{'sc_command'} <= bindings,bindings
+    from adapter.bypass import rejected
+    for name in sorted(bindings):
+        rejected(built,drivers[name],work,env,name)
+    ev['skip_k']['cli']=drivers
     ev['cli_returned_bindings']=sorted(bindings)
     ev['cli_cases']=tests
     example.unlink()

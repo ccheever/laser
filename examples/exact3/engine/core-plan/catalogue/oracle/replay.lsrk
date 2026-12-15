@@ -1,3 +1,7 @@
+fn cp_catalogue_same_float(actual, expected: u64) -> bool:
+	if (expected&0x7fffffffffffffff)>0x7ff0000000000000: return (actual&0x7fffffffffffffff)>0x7ff0000000000000
+	return actual==expected
+
 fn cp_catalogue_pair(lo, hi: u32) -> u64:
 	return as_u64(lo)|(as_u64(hi)<<32)
 
@@ -40,7 +44,8 @@ fn cp_catalogue_replay(op: u32, key: Slice[u8], v: Slice[u32]) -> bool:
 	if op==1:
 		let raw=cp_catalogue_pair(lo: v[0],hi: v[1])
 		if cp_f64_fract_is_zero(raw)!=(v[2]!=0): return false
-		return cp_f64_round(raw)==cp_catalogue_pair(lo: v[3],hi: v[4]) and cp_f64_ceil(raw)==cp_catalogue_pair(lo: v[5],hi: v[6])
+		if not cp_catalogue_same_float(actual: cp_f64_round(raw),expected: cp_catalogue_pair(lo: v[3],hi: v[4])): return false
+		return cp_catalogue_same_float(actual: cp_f64_ceil(raw),expected: cp_catalogue_pair(lo: v[5],hi: v[6]))
 	if op==2: return cp_list_row_inset(v[0])==v[1]
 	if op==3 or op==4:
 		let g=v[0]
@@ -359,4 +364,94 @@ pub fn test_cp_catalogue_more_limits() -> u32:
 	if cp_catalogue_native_reader_for(prop: 332,metadata: true)!=0: return 20
 	if cp_catalogue_carried(prop: 332,flags: 0)!=none: return 21
 	if cp_catalogue_count(15)==0: return 22
+	return 0
+
+@export_abi
+pub fn test_cp_catalogue_silent() -> u32:
+	if cp_catalogue_eq(key: b"style.a",word: b"style.b"): return 1
+	if cp_catalogue_prefix(key: b"x",word: b"xy"): return 2
+	if cp_catalogue_prefix(key: b"xyz",word: b"yx"): return 3
+	if not cp_catalogue_prefix(key: b"xyz",word: b"xy"): return 4
+	if not cp_catalogue_same_float(actual: 0xfff0000000000001,expected: 0x7ff8000000000000): return 5
+	if cp_catalogue_same_float(actual: 0x7ff0000000000000,expected: 0x7ff8000000000000): return 6
+	if cp_catalogue_same_float(actual: 0,expected: 0x8000000000000000): return 7
+	if cp_catalogue_build_step(stage: 0,reply: 0)!=1: return 8
+	if cp_catalogue_build_step(stage: 1,reply: 0)!=2: return 9
+	if cp_catalogue_build_step(stage: 2,reply: 0)!=3: return 10
+	if cp_catalogue_build_step(stage: 3,reply: 0)!=0: return 11
+	if cp_catalogue_build_step(stage: 4,reply: 0)!=0xffffffff: return 12
+	for i in 0..<4:
+		if cp_catalogue_build_step(stage: i,reply: 1)!=0xffffffff: return 13
+	return 0
+
+fn cp_catalogue_test_data(m: Slice[u32],group,ordinal,field: u32) -> u32:
+	var n: u32=0
+	let rows=m[0]
+	for i in 0..<rows:
+		let at=2+i*5
+		if m[at]==group:
+			if n==ordinal: return m[at+field]
+			n+=1
+	return 0xffffffff
+
+fn cp_catalogue_test_word(m: Slice[u32],d: Slice[u8],group,ordinal: u32,word: Slice[u8]) -> bool:
+	let at=cp_catalogue_test_data(m:,group:,ordinal:,field: 1)
+	let n=cp_catalogue_test_data(m:,group:,ordinal:,field: 2)
+	if at>d.len or n>d.len-at: return false
+	return n==word.len and d.eq_at(at,word)
+
+fn cp_catalogue_probe(request, flags: u32,src: Slice[u8],tree_len,pool_len,meta_len,dst_len: u32) -> u32:
+	var t: FixedArray[u32,512]=fixed_new()
+	var p: FixedArray[u8,512]=fixed_new()
+	var m: FixedArray[u32,128]=fixed_new()
+	var d: FixedArray[u8,512]=fixed_new()
+	return cp_catalogue_generate(request:,flags:,src:,edit tree: t.as_mut_slice().take_mut(tree_len),edit pool: p.as_mut_slice().take_mut(pool_len),edit meta: m.as_mut_slice().take_mut(meta_len),edit dst: d.as_mut_slice().take_mut(dst_len))
+
+fn cp_catalogue_status(request: u32,src: Slice[u8]) -> u32:
+	return cp_catalogue_probe(request:,flags: 0,src:,tree_len: 512,pool_len: 512,meta_len: 128,dst_len: 512)
+
+@export_abi
+pub fn test_cp_catalogue_documents() -> u32:
+	let plan=b"{\x22formatVersion\x22:7,\x22tables\x22:[],\x22header\x22:[]}"
+	if cp_catalogue_probe(request: 1,flags: 127,src: plan,tree_len: 32,pool_len: 25,meta_len: 17,dst_len: 30)!=0: return 1
+	if cp_catalogue_probe(request: 1,flags: 128,src: plan,tree_len: 32,pool_len: 25,meta_len: 17,dst_len: 30)!=2: return 2
+	if cp_catalogue_probe(request: 1,flags: 0,src: plan,tree_len: 31,pool_len: 25,meta_len: 17,dst_len: 30)!=1: return 3
+	if cp_catalogue_probe(request: 1,flags: 0,src: plan,tree_len: 32,pool_len: 24,meta_len: 17,dst_len: 30)!=1: return 4
+	if cp_catalogue_probe(request: 1,flags: 0,src: plan,tree_len: 32,pool_len: 25,meta_len: 16,dst_len: 30)!=1: return 5
+	if cp_catalogue_probe(request: 1,flags: 0,src: plan,tree_len: 32,pool_len: 25,meta_len: 17,dst_len: 29)!=1: return 6
+	if cp_catalogue_probe(request: 1,flags: 0,src: plan,tree_len: 3,pool_len: 25,meta_len: 17,dst_len: 30)!=1: return 7
+	if cp_catalogue_probe(request: 1,flags: 0,src: plan,tree_len: 32,pool_len: 25,meta_len: 1,dst_len: 30)!=1: return 8
+	if cp_catalogue_status(request: 0,src: plan)!=2 or cp_catalogue_status(request: 3,src: plan)!=2: return 9
+	if cp_catalogue_status(request: 1,src: b"{}")!=4: return 10
+	if cp_catalogue_status(request: 1,src: b"{\x22formatVersion\x22:7}")!=3: return 11
+	if cp_catalogue_status(request: 1,src: b"{\x22formatVersion\x22:7,\x22tables\x22:[],\x22header\x22:[{\x22name\x22:\x22opt\x22,\x22codec\x22:\x22u8\x22}]}")!=5: return 12
+	if cp_catalogue_status(request: 1,src: b"{\x22formatVersion\x22:7,\x22formatVersion\x22:8}")!=4: return 13
+	if cp_catalogue_status(request: 1,src: b"\x22\xff\x22")<16: return 14
+	if cp_catalogue_status(request: 2,src: b"{\x22tables\x22:[]}")!=6: return 15
+	return 0
+
+@export_abi
+pub fn test_cp_catalogue_missing_member() -> u32:
+	var t: FixedArray[u32,24]=fixed_new()
+	var p: FixedArray[u8,1]=fixed_new()
+	if cp_catalogue_parse(src: b"[[1],2]",edit tree: t.as_mut_slice(),edit pool: p.as_mut_slice())!=0: return 1
+	// The scalar 2 is a sibling of [1]. A short tuple cannot borrow it.
+	let first=cp_catalogue_item(t: t.as_slice(),arr: 4,number: 0)
+	if cp_catalogue_item(t: t.as_slice(),arr: first,number: 0)!=12: return 2
+	if cp_catalogue_item(t: t.as_slice(),arr: first,number: 1)!=0: return 3
+	if cp_catalogue_item(t: t.as_slice(),arr: first,number: 2)!=0: return 4
+	if cp_catalogue_item(t: t.as_slice(),arr: 12,number: 0)!=0: return 5
+	if cp_catalogue_item(t: t.as_slice(),arr: 4,number: 1)!=16: return 6
+	return 0
+
+@export_abi
+pub fn test_cp_catalogue_scene_errors() -> u32:
+	if cp_catalogue_status(request: 2,src: b"{\x22tables\x22:[{\x22name\x22:\x22Heading\x22,\x22fields\x22:[[\x22level\x22,\x22u32\x22,[1,6]]]}],\x22roles\x22:[],\x22states\x22:[]}")!=8: return 1
+	if cp_catalogue_status(request: 2,src: b"{\x22tables\x22:[{\x22name\x22:\x22Heading\x22,\x22fields\x22:[[\x22level\x22,\x22u32\x22,[1,6]]]}],\x22roles\x22:[],\x22states\x22:[{\x22name\x22:\x22valued\x22,\x22prop\x22:\x22unknown\x22}]}")!=7: return 2
+	if cp_catalogue_status(request: 2,src: b"{\x22tables\x22:[{\x22name\x22:\x22Heading\x22,\x22fields\x22:[[\x22level\x22,\x22u32\x22,[1,6]]]}],\x22roles\x22:[{\x22name\x22:\x22r\x22,\x22aliases\x22:[3]}],\x22states\x22:[{\x22name\x22:\x22valued\x22}]}")!=3: return 3
+	if cp_catalogue_status(request: 2,src: b"{\x22tables\x22:[{\x22name\x22:\x22Heading\x22,\x22fields\x22:[[\x22level\x22,\x22u32\x22,[1,6]]]}],\x22roles\x22:[{\x22name\x22:1}],\x22states\x22:[{\x22name\x22:\x22valued\x22}]}")!=3: return 4
+	if cp_catalogue_status(request: 2,src: b"{\x22tables\x22:[{\x22name\x22:\x22Heading\x22,\x22fields\x22:[[\x22level\x22,\x22u32\x22]]}],\x22roles\x22:[],\x22states\x22:[{\x22name\x22:\x22valued\x22}]}")!=6: return 5
+	if cp_catalogue_status(request: 2,src: b"{\x22tables\x22:[{\x22name\x22:\x22Heading\x22,\x22fields\x22:[[\x22level\x22,\x22u32\x22,[1,2,3]]]}],\x22roles\x22:[],\x22states\x22:[{\x22name\x22:\x22valued\x22}]}")!=6: return 6
+	if cp_catalogue_probe(request: 2,flags: 1,src: b"{\x22tables\x22:[{\x22name\x22:\x22Heading\x22,\x22fields\x22:[[\x22level\x22,\x22u32\x22,[1,6]]]}],\x22roles\x22:[],\x22states\x22:[{\x22name\x22:\x22valued\x22}]}",tree_len: 512,pool_len: 512,meta_len: 128,dst_len: 512)!=3: return 7
+	if cp_catalogue_probe(request: 2,flags: 16,src: b"{\x22tables\x22:[{\x22name\x22:\x22Heading\x22,\x22fields\x22:[[\x22level\x22,\x22u32\x22,[1,6]]]}],\x22roles\x22:[],\x22states\x22:[{\x22name\x22:\x22valued\x22}]}",tree_len: 512,pool_len: 512,meta_len: 128,dst_len: 512)!=3: return 8
 	return 0

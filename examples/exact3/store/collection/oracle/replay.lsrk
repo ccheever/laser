@@ -87,6 +87,10 @@ fn col_case_declaration(b: Slice[u8]) -> bool:
 	var order: FixedArray[u32,2]=fixed_new()
 	order[0]=as_u32(b[1])
 	var dst: FixedArray[u8,32]=fixed_new()
+	if col_declaration(shape: 1, version: 1, holding: 3, fields: fields.as_slice(), primary: primary.as_slice(), order: order.as_slice(), edit dst: dst.as_mut_slice()): return false
+	if col_declaration(shape: 1, version: 1, holding: 1, fields: fields.as_slice().take(11), primary: primary.as_slice(), order: order.as_slice(), edit dst: dst.as_mut_slice()): return false
+	if col_declaration(shape: 1, version: 1, holding: 1, fields: fields.as_slice(), primary: primary.as_slice(), order: order.as_slice().take(1), edit dst: dst.as_mut_slice()): return false
+	if col_declaration(shape: 1, version: 1, holding: 1, fields: fields.as_slice(), primary: primary.as_slice(), order: order.as_slice(), edit dst: dst.as_mut_slice().take_mut(31)): return false
 	if not col_declaration(shape: 1, version: 1, holding: 1, fields: fields.as_slice(), primary: primary.as_slice(), order: order.as_slice(), edit dst: dst.as_mut_slice()): return false
 	return col_eq(a: dst.as_slice(), b: b.tail(2))
 

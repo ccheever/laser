@@ -31,10 +31,14 @@ fn cp_catalogue_presence(fields: Slice[u32], start, count, booleans, enums: u32)
 
 @export_abi
 pub fn cp_features(table: u32, fields: Slice[u32], method, body: Slice[u8]) -> u64:
-	if table==0: return cp_catalogue_presence(fields:, start: 0,count: 1,booleans: 0,enums: 1)
+	if table==0:
+		if fields.len!=1 or fields[0]>=7: return 0xffffffffffffffff
+		return cp_catalogue_presence(fields:, start: 0,count: 1,booleans: 0,enums: 1)
 	if table==6: return cp_catalogue_presence(fields:, start: 1,count: 4,booleans: 14,enums: 0)
 	if table==8: return cp_catalogue_presence(fields:, start: 5,count: 11,booleans: 816,enums: 0)
-	if table==9: return cp_catalogue_presence(fields:, start: 16,count: 3,booleans: 2,enums: 4)
+	if table==9:
+		if fields.len!=3 or fields[2]>=3: return 0xffffffffffffffff
+		return cp_catalogue_presence(fields:, start: 16,count: 3,booleans: 2,enums: 4)
 	if table==15:
 		if fields.len!=3 or base_validate(method)!=as_u64(method.len) or base_validate(body)!=as_u64(body.len): return 0xffffffffffffffff
 		var mask: u64=0
@@ -58,11 +62,22 @@ pub fn cp_features(table: u32, fields: Slice[u32], method, body: Slice[u8]) -> u
 		let gate=(seq>>38)&1
 		let key=(seq>>39)&1
 		return (seq&0xffffff0000000000)|(gate<<36)|(gate<<37)|(key<<38)|(key<<39)
-	if table==24: return cp_catalogue_presence(fields:, start: 47,count: 1,booleans: 0,enums: 1)
-	if table==27: return cp_catalogue_presence(fields:, start: 48,count: 1,booleans: 0,enums: 1)
-	if table==32: return cp_catalogue_presence(fields:, start: 49,count: 1,booleans: 0,enums: 1)
-	if table==33: return cp_catalogue_presence(fields:, start: 50,count: 9,booleans: 7,enums: 312)
-	if table==49: return cp_catalogue_presence(fields:, start: 59,count: 1,booleans: 0,enums: 1)
+	if table==24:
+		if fields.len!=1 or fields[0]>=3: return 0xffffffffffffffff
+		return cp_catalogue_presence(fields:, start: 47,count: 1,booleans: 0,enums: 1)
+	if table==27:
+		if fields.len!=1 or fields[0]>=2: return 0xffffffffffffffff
+		return cp_catalogue_presence(fields:, start: 48,count: 1,booleans: 0,enums: 1)
+	if table==32:
+		if fields.len!=1 or fields[0]>=92: return 0xffffffffffffffff
+		return cp_catalogue_presence(fields:, start: 49,count: 1,booleans: 0,enums: 1)
+	if table==33:
+		if fields.len!=9: return 0xffffffffffffffff
+		if fields[3]>=4 or fields[4]>=4 or fields[5]>=2 or fields[8]>=4: return 0xffffffffffffffff
+		return cp_catalogue_presence(fields:, start: 50,count: 9,booleans: 7,enums: 312)
+	if table==49:
+		if fields.len!=1 or fields[0]>=5: return 0xffffffffffffffff
+		return cp_catalogue_presence(fields:, start: 59,count: 1,booleans: 0,enums: 1)
 	if table>=60 or fields.len!=0: return 0xffffffffffffffff
 	return 0
 

@@ -40,6 +40,8 @@ if [[ ${1:-} == bench ]]; then
     ./bench
     exit 0
 fi
+compile_tree fuzz
+./fuzz | tee fuzz.log
 source "$group_src/oracle/harvest.sh"
 compile_tree vectors
 ./vectors >vectors.lsrk

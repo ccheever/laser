@@ -1,0 +1,104 @@
+from "ascii.lsrk" import base_ascii_eq
+from "policy.lsrk" import xtc_target, xtc_pack_target, xtc_component_name, xtc_escaped
+
+fn xtc_suffix(s, t: Slice[u8]) -> bool:
+	return s.len>=t.len and s.eq_at(s.len-t.len,t)
+
+fn xtc_basename(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var i=s.len
+	while i>0 and s[i-1]!=47:
+		i-=1
+	return i
+
+fn xtc_extension(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var i=s.len
+	while i>1:
+		if s[i-1]==46: return i
+		i-=1
+	return s.len
+
+fn xtc_metadata(ext: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if base_ascii_eq(a: ext, b: b"json"): return true
+	if base_ascii_eq(a: ext, b: b"txt"): return true
+	if base_ascii_eq(a: ext, b: b"h"): return true
+	if base_ascii_eq(a: ext, b: b"modulemap"): return true
+	if base_ascii_eq(a: ext, b: b"swift"): return true
+	if base_ascii_eq(a: ext, b: b"kt"): return true
+	if base_ascii_eq(a: ext, b: b"java"): return true
+	if base_ascii_eq(a: ext, b: b"plist"): return true
+	if base_ascii_eq(a: ext, b: b"md"): return true
+	if base_ascii_eq(a: ext, b: b"js"): return true
+	if base_ascii_eq(a: ext, b: b"mjs"): return true
+	return base_ascii_eq(a: ext, b: b"wasm")
+
+fn xtc_so(name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if xtc_suffix(s: name, t: b".so"): return true
+	if name.len<4: return false
+	for i in 0..<name.len-3:
+		if name.eq_at(i,b".so."): return true
+	return false
+
+fn xtc_magic(b: Slice[u8]) -> bool:
+	if xtc_prefix(s: b, t: b"\x7fELF") or xtc_prefix(s: b, t: b"!<arch>\x0a"): return true
+	if b.len<4: return false
+	let m=xtc_word(b:, at: 0, le: false)
+	return m==0xfeedfacf or m==0xcffaedfe or xtc_fat_magic(m)
+
+fn xtc_managed(path, target: Slice[u8], windows: bool) -> bool:
+	facets no_gc, fuel
+	if windows:
+		if base_ascii_eq(a: path, b: b"rust/bin/rustc.exe") or base_ascii_eq(a: path, b: b"rust/bin/cargo.exe"): return true
+	else:
+		if xtc_same(s: path, t: b"rust/bin/rustc") or xtc_same(s: path, t: b"rust/bin/cargo"): return true
+	let prefix=b"rust/lib/rustlib/"
+	if path.len<prefix.len or path.len-prefix.len<target.len: return false
+	let head=path.take(prefix.len)
+	let tag=path.tail(prefix.len).take(target.len)
+	let tail=path.tail(prefix.len+target.len)
+	if windows:
+		return base_ascii_eq(a: head, b: prefix) and base_ascii_eq(a: tag, b: target) and base_ascii_eq(a: tail, b: b"/bin/rust-lld.exe")
+	return xtc_same(s: head, t: prefix) and xtc_same(s: tag, t: target) and xtc_same(s: tail, t: b"/bin/rust-lld")
+
+// 0..9 request a binary check. 10 skips metadata. 70+ are refusals.
+// A file named _CodeSignature is checked only after the read succeeds.
+@export_abi
+pub fn xtc_file(component, host: u32, strict, executable: bool, target, path, b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let name=path.tail(xtc_basename(path))
+	let ext=name.tail(xtc_extension(name))
+	if component==8:
+		if xtc_so(name) or xtc_prefix(s: b, t: b"\x7fELF"): return 5
+		if not xtc_metadata(ext): return 81
+		return 10
+	if component==5:
+		if xtc_metadata(ext): return 10
+		if xtc_suffix(s: path, t: b".a"): return 7
+		return 6
+	if component==6 or component==7:
+		if xtc_same(s: name, t: b"_CodeSignature"):
+			if component==7: return 83
+			return 82
+		if xtc_metadata(ext) or xtc_same(s: name, t: b"PkgInfo"): return 10
+		if component==7: return 9
+		return 8
+	if component!=0 and component!=1 and component!=4 and component!=10: return 10
+	let windows=host==3
+	var command=xtc_prefix(s: path, t: b"bin/")
+	if component==10: command=xtc_managed(path:, target:, windows:)
+	if component==4:
+		command=xtc_same(s: path, t: b"libexec/exact-web-bake")
+		if windows: command=xtc_same(s: path, t: b"libexec/exact-web-bake.exe")
+	if command and strict and (component==10 or component==4):
+		if windows:
+			if not base_ascii_eq(a: ext, b: b"exe"): return 84
+		else:
+			if not executable: return 84
+	if command and (strict or windows or xtc_magic(b)):
+		if windows and base_ascii_eq(a: ext, b: b"dll"): return 4
+		return host
+	if component!=10 and xtc_so(name): return 5
+	return 10

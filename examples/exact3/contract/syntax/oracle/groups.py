@@ -17,11 +17,11 @@ def result(group):
     assert Path(group+".status").read_text().strip()=="0"
     log=Path(group+".log").read_text()
     report={"command":f"cd {group} && ./check.sh","exit":0}
-    # Tree and members write their reports under the freshly allocated
+    # Tree, members and walk write their reports under the freshly allocated
     # target directory. Other owners write into the staged source tree.
     staged=Path("sources",group)
     evidence=staged/"evidence.json"
-    if group in ("tree","members"):
+    if group in ("tree","members","walk"):
         work=Path(log.splitlines()[0]).resolve()
         target=Path.cwd().parent/"groups"/group
         assert work.is_relative_to(target.resolve()),work

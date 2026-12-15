@@ -29,15 +29,25 @@ fn ce_retire_step(previous: u32, session, queue, ready: bool) -> u32:
 	if previous==4: return 5
 	return 0
 
-// Admission precedes clock sampling and any event transfer. Caller marshals
-// raw, shown, native and submit tags before the target-specific check.
+// Synchronize the auth fence (1) before observing the live capture bit.
+// Raw clock admission (2) and the general refusal query (4) are effects.
+// Enqueue once (3) or return app (5), supplied (6) or session (8) refusal.
 @export_abi
-fn ce_post_gate(captured, shown, native_submit, submit, nested_submit, raw_clock: bool) -> u32:
-	if captured and shown: return 8
-	if native_submit:
-		if submit: return 8
-		if nested_submit: return 3
-	if raw_clock: return 5
+fn ce_post_step(prior: u32, clock, captured, shown, native_submit, submit, nested_submit, answer: bool) -> u32:
+	if prior==0: return 1
+	if prior==1:
+		if captured and shown: return 8
+		if native_submit:
+			if submit: return 8
+			if nested_submit: return 3
+		if clock: return 2
+		return 4
+	if prior==2:
+		if answer: return 5
+		return 4
+	if prior==4:
+		if answer: return 6
+		return 3
 	return 0
 
 @export_abi

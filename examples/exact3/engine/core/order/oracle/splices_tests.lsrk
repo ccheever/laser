@@ -93,11 +93,11 @@ fn core_order_step(edit p: CorePendingSplices, edit nodes: Arena[CoreRopeNode], 
 
 fn core_order_splices(data: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	return core_order_trace(data:, expected: 130)
+	return core_order_trace(data:, expected: 110)
 
 fn core_order_moves(data: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	return core_order_trace(data:, expected: 13)
+	return core_order_trace(data:, expected: 14)
 
 fn core_order_trace(data: Slice[u8], expected: u32) -> bool:
 	facets no_gc, fuel
@@ -150,5 +150,16 @@ fn core_order_short_move(limit: u32) -> bool:
 	var p=core_pending_splices_new(edit nodes:, base: core_order_initial(), parent: core_order_parent(), order: root)
 	let status=core_order_move(edit p:, edit nodes:, at: 0, count: 2, dest: 2)
 	if status!=CORE_ALLOCATION_REFUSED: return false
-	if limit==145: return p.order==root and p.moved==CORE_NO_SLOT
-	return p.moved!=CORE_NO_SLOT and p.order==CORE_NO_SLOT
+	if limit==145: return p.order==root and p.moved==CORE_ROPE_REFUSED
+	return p.moved!=CORE_ROPE_REFUSED and p.order==CORE_ROPE_REFUSED
+
+pub fn test_core_order_origin_edit() -> bool:
+	facets no_gc, fuel
+	var nodes: Arena[CoreRopeNode]=arena_new(0)
+	let order=core_rope_leaf(edit nodes:, kind: CORE_ROPE_IDS, offset: 0, size: 8)
+	var p=core_pending_splices_new(edit nodes:, base: core_order_initial(), parent: core_order_parent(), order:)
+	if core_order_move(edit p:, edit nodes:, at: 2, count: 2, dest: 6)!=0: return false
+	if core_order_replace(edit p:, edit nodes:, index: 3, remove: 1, offset: 8, size: 2)!=0: return false
+	if core_rope_size(nodes:, id: p.moved)!=9: return false
+	let piece=core_rope_chunk(nodes:, root: p.moved, index: 3)
+	return piece.kind==CORE_ROPE_NEW and piece.size==2

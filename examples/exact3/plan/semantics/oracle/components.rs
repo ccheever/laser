@@ -15,6 +15,7 @@ fn emit(p: &Plan, op: u32, id: u32, expected: u64) {
     if p.component_defs.len() == 20_000 {
         assert!(!std::path::Path::new("chain.bin").exists());
         std::fs::write("chain.bin", &data).unwrap();
+        std::fs::write("chain.count", p.component_defs.len().to_string()).unwrap();
         std::fs::write("chain.txt", expected.to_string()).unwrap();
         return;
     }

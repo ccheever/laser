@@ -11,10 +11,6 @@ def integrate(work,run):
         shutil.rmtree(overlay)
     shutil.copytree(tree,overlay,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
     lower = overlay/'contract/lower/src'
-    os.environ.update(CL_SITES_LIB=str(work), RUSTC_WRAPPER=str(here/'wrapper.py'),
-                      CARGO_ENCODED_RUSTDOCFLAGS='\x1f'.join(['-L',f'dependency={work}','--extern',f'cl_ffi={work}/libcl_ffi.rlib']))
-    run('ffi','rustc','--crate-name','cl_ffi','--crate-type=rlib','--edition=2024',
-        '-O','abi/sites.rs','-L','.','-l','static=sites')
     install(lower)
     os.environ['RUST_TEST_THREADS']='2'
     results = {}
@@ -34,24 +30,30 @@ def integrate(work,run):
                                 ignored=ignored, reached=[trace.read_text(),selection.read_text()])
         print(package,results[package],flush=True)
         if package=='contract-lower':
-            assert log.count('test selection::tests::')==3
-            assert log.count('test sites::region_tests::')==3
+            for file,prefix in [('selection.rs','selection::tests::'),('sites/region_tests.rs','sites::region_tests::')]:
+                cases=re.findall(r'#\[test\]\s+fn (\w+)',(tree/'contract/lower/src'/file).read_text())
+                assert cases and all('test '+prefix+case+' ... ok' in log for case in cases)
             path=re.search(r'Running tests/operand_limits.rs \((.*)\)',log).group(1)
             limits=run('width',path,'--ignored','--test-threads=1',cwd=lower.parent)
-            assert '3 passed; 0 failed; 0 ignored' in limits
+            count=ignored_passes(limits,ignored)
             results['operand_limits']=dict(command='operand_limits --ignored --test-threads=1',
-                                            passed=3,failed=0,ignored=0)
+                                            passed=count,failed=0,ignored=0)
     results['origin_model']=model_sessions(work,run)
     return results
+
+def ignored_passes(log,expected):
+    count=int(re.search(r'test result: ok\. (\d+) passed; 0 failed; 0 ignored',log).group(1))
+    assert count==expected>0
+    return count
 
 def model_sessions(work,run):
     log=(work/'exact-engine-origin.log').read_text()
     path=re.search(r'Running tests/origin_model.rs \((.*)\)',log).group(1)
     os.environ['ORIGIN_MODEL_SEED']='1243'
     result=run('model_sessions',path,'--ignored','--test-threads=1',cwd=work/'origin/engine/origin')
-    assert '2 passed; 0 failed; 0 ignored' in result
+    count=ignored_passes(result,len(re.findall(r'^test .*? \.\.\. ignored',log,re.M)))
     return dict(command='ORIGIN_MODEL_SEED=1243 origin_model --ignored --test-threads=1',
-                passed=2,failed=0,ignored=0)
+                passed=count,failed=0,ignored=0)
 
 def install(lower):
     sites = lower/'sites.rs'

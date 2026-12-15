@@ -38,6 +38,8 @@ def control(game, work, run):
     edges = set()
     for path in Path('oracle/adapter').glob('*.rs'):
         edges.update(re.findall(r'\b(hw_\w+)\(', path.read_text()))
+    bindings = set(re.findall(r'^pub fn (hw_\w+)\(', (src/'k.rs').read_text(), re.M))
+    assert bindings and edges == bindings, (bindings-edges, edges-bindings)
     instrument(src/'k.rs')
     calls = work/'calls.txt'
     calls.write_text('')

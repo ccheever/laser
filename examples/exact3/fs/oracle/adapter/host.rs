@@ -1,4 +1,12 @@
 use super::*;
+fn argument(bytes: &[u8]) -> Answer<String> {
+    let mut decoded=vec![0;bytes.len()*3];
+    let span=efs_argument(bytes,&mut decoded).unwrap();
+    if span==u64::MAX { return Err(error(9,"argument exceeds output capacity")); }
+    decoded.truncate((span>>32) as usize);
+    decoded.drain(..span as u32 as usize);
+    Ok(String::from_utf8(decoded).unwrap())
+}
 pub(crate) struct Parent(pub File, pub String);
 pub(crate) fn c(s: &str) -> io::Result<CString> {
     Ok(CString::new(s)?)
@@ -305,11 +313,7 @@ pub(crate) fn execute(
             ))
         }
     }
-    let text = String::from_utf8_lossy(if op == 15 || op == 16 { data } else { b"" });
-    let arg = || -> Answer<&str> {
-        let span = efs_argument(text.as_bytes()).unwrap();
-        Ok(&text[span as u32 as usize..(span >> 32) as usize])
-    };
+    let arg=argument(if op==15 || op==16 { data } else { b"" })?;
     let failed = |e: io::Error| {
         if doc {
             guest(DocumentError::from(e).kind as u32, path)
@@ -349,7 +353,7 @@ pub(crate) fn execute(
             }
             8 => {
                 result = FsResult::Text(
-                    digest(file.take().unwrap(), arg()?)
+                    digest(file.take().unwrap(), &arg)
                         .map_err(|e| error(9, format!("filesystem: {e}")))?,
                 )
             }
@@ -467,7 +471,7 @@ pub(crate) fn execute(
             }
             25 => {
                 let name = c(source.leaf()?)?;
-                let link = c(arg()?).map_err(|_| error(9, "filesystem: a NUL in a link target"))?;
+                let link = c(&arg).map_err(|_| error(9, "filesystem: a NUL in a link target"))?;
                 check(unsafe {
                     libc::symlinkat(link.as_ptr(), source.0.as_raw_fd(), name.as_ptr())
                 })?;
@@ -600,13 +604,8 @@ pub fn perform(
         let n = efs_perform_message(op as u32, parent.is_some(), &mut buf).unwrap();
         error(status, std::str::from_utf8(&buf[..n as usize]).unwrap())
     };
-    let text = String::from_utf8_lossy(if matches!(op, FsOp::Digest | FsOp::Symlink) {
-        data
-    } else {
-        b""
-    });
-    let span = efs_argument(text.as_bytes()).unwrap();
-    let arg = &text[span as u32 as usize..(span >> 32) as usize];
+    let text=argument(if matches!(op, FsOp::Digest | FsOp::Symlink) { data } else { b"" })?;
+    let arg=text.as_str();
     let request = efs_perform(
         op as u32,
         destination.is_some(),

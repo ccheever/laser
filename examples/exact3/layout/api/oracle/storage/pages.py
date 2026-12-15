@@ -68,7 +68,8 @@ def tests(data, limit=1536, standalone=12000):
     groups=[]
     batch=[]
     size=0
-    for table in tables(data):
+    prefixes={}
+    for owner,table in enumerate(tables(data)):
         n=len(table)//40
         total+=n
         piece=table[:limit*40]
@@ -127,6 +128,7 @@ def tests(data, limit=1536, standalone=12000):
                 continue
         if n>limit:
             partial+=1
+            prefixes[owner]=len(piece)//40
         else:
             full+=1
         replayed+=len(piece)//40
@@ -148,6 +150,6 @@ def tests(data, limit=1536, standalone=12000):
     info={"tables":full+partial,"operations":total,"three_arm_operations":replayed,
           "three_arm_complete_tables":full,"three_arm_prefixes":partial,
           "read_restarts":restarts,"setup_operations":setup,
-          "prefix_limit":limit,"standalone_limit":standalone,"three_arm_batches":len(groups)}
+          "prefix_operations":prefixes,"prefix_limit":limit,"standalone_limit":standalone,"three_arm_batches":len(groups)}
     print("directory",info,flush=True)
     return "\n".join(generated),info

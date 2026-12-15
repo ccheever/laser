@@ -1,0 +1,22 @@
+// Reserve bytes for predeclared fixed-width index storage. Zero vertices
+// are passed to the ordinary geometry validator for its own diagnostic.
+@export_abi
+pub fn rc_asset_capacity(stride: u64, vertices,indices: u32) -> u64:
+	if indices==0 or indices>0x3fffffff: return 0x100000000
+	if vertices!=0 and stride>0xffffffff/as_u64(vertices): return 0x100000000
+	return stride*as_u64(vertices)
+
+// Commit only after a successful mirror write. Lanes hold upload bytes,
+// payload writes, epoch and the external-work bit in this order.
+@export_abi
+pub fn rc_asset_publish(edit state: Slice[u64], bytes: u64, write,payload: bool) -> bool:
+	facets no_gc, fuel
+	if state.len!=4 or state[2]==0xffffffffffffffff: return false
+	if write:
+		if bytes>0xffffffffffffffff-state[0]: return false
+		if payload and state[1]==0xffffffffffffffff: return false
+		state[0]+=bytes
+		if payload: state[1]+=1
+		state[3]=1
+	state[2]+=1
+	return true

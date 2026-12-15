@@ -27,7 +27,7 @@ def summary(original,adapted):
     def case_list(text):
         return sorted(re.findall(r'^test (.+?) \.\.\. (ok|FAILED|ignored)',text,re.M))
     def assertion(text):
-        return re.sub(r'at .*/physics/2d/src/\.\./tests/', 'at tests/', failures(text)).strip()
+        return re.sub(r'at /[^\n]*/physics/2d/', 'at physics/2d/', failures(text)).strip()
     stock=counts(original)
     adapter=counts(adapted)
     assert stock['binaries'] and adapter['binaries'],(stock,adapter)
@@ -44,7 +44,7 @@ def summary(original,adapted):
 def samples(folder):
     from pathlib import Path
     import csv
-    files=sorted([*Path('.').glob('*.lsrk'),*Path('ccd').rglob('*.lsrk'),*Path('solver').rglob('*.lsrk')])
+    files=sorted([*Path('.').glob('*.lsrk'),*Path('body').rglob('*.lsrk'),*Path('ccd').rglob('*.lsrk'),*Path('solver').rglob('*.lsrk')])
     trials=[]
     for f in files:
         if f.name=='types.lsrk':continue
@@ -54,37 +54,93 @@ def samples(folder):
                 assert item['source'].strip()==f.read_text().splitlines()[int(item['line'])-1].strip(),item
                 trials.append([str(f),int(item['line']),item['was'],item['became'],item['result']])
     survivors=[t[:4] for t in trials if t[4]!='refused']
-    return dict(command='./oracle/sample.sh',files=len(files)-1,seed=1,max_per_file=4,
+    return dict(command='./oracle/sample.sh',files=len(files)-1,seed=1,max_per_file=4,exceptions={'solver/row.lsrk':40},
         rejected=sum(t[4]=='refused' for t in trials),total=len(trials),survivors=survivors,trials=trials)
 
-def report(e,stock,full,contact,sample_folder):
+def report(e,stock,full,contact,scheduled,admitted,sample_folder,extras=None,trace=None,selected=None,release=None):
     from pathlib import Path
     from join import join
     import hashlib,json
-    assert (full/'p2.lsrk').read_text()==join(False)
+    latest=(full/'p2.lsrk').read_text()==join(plan=True,admit=True)
+    assert latest or (full/'p2.lsrk').read_text()==join(False)
     assert (contact/'p2.lsrk').read_text()==join()
-    assert hashlib.sha256(join(plan=True).encode()).hexdigest()==e['source_sha256']
+    assert (scheduled/'p2.lsrk').read_text()==join(plan=True)
+    assert (admitted/'p2.lsrk').read_text()==join(plan=True,admit=True)
+    assert hashlib.sha256(join(plan=True,admit=True).encode()).hexdigest()==e['source_sha256']
     assert hashlib.sha256(Path('oracle/vectors.jsonl').read_bytes()).hexdigest()==e['vectors_sha256']
     e['kmutate']=samples(sample_folder)
     baseline=stock_logs(stock.read_text())
     commands=['cargo test --offline --locked --no-fail-fast -p exact-game-physics-2d -p exact-game-wharf -- --test-threads=2',
-              './check.sh integrate',
-              './check.sh contacts']
+              './check.sh latest' if latest else './check.sh integrate',
+              './check.sh contacts','./check.sh schedule-tests','./check.sh body-tests']
     comparison={key:summary(log,(full/(key+'.log')).read_text()) for key,log in baseline.items()}
     comparison['with_ignored']=summary((contact/'contact_reference.log').read_text(),(contact/'contact_expanded.log').read_text())
+    comparison['scheduled_with_ignored']=summary((contact/'contact_reference.log').read_text(),(scheduled/'contact_expanded.log').read_text())
+    more=['earlier_rows','authoring','compounds','durable_save','kinematic','queries','topology']
+    blocks=re.split(r'(?m)^ +(?=Running |Doc-tests )',stock.read_text())[1:]
+    original=''.join(next(part for part in blocks if part.startswith('Running tests/'+name+'.rs ')) for name in more)
+    comparison['admitted']=summary(original,''.join((admitted/(name+'.log')).read_text() for name in more))
+    if extras is not None:
+        commands.append('python3 oracle/ignored.py TARGET GAME OUT (stock and adapted)')
+        for name in ['durable_save','save_layout','source_ground','sweep','swept_rest','exact_game_physics_2d','drawn']:
+            comparison['ignored_'+name]=summary(*[(extras/arm/(name+'.log')).read_text() for arm in ('reference','adapter')])
+    if selected is not None:
+        from sweeps import compare
+        e['sweep_families']=swept=compare(selected)
+        commands.append(swept['command'])
+        comparison['selected_sweeps']=swept.pop('runs')
+    if release is not None:
+        commands.extend(['python3 oracle/release.py GAME LATEST OUT',
+                         'python3 oracle/release.py GAME LATEST OUT --profile',
+                         'python3 oracle/wide.py GAME LATEST OUT ARM (reference and adapter)'])
+        for name in ['release','profile','drawn-wide']:
+            texts=[(release/arm/(name+'.log')).read_text() for arm in ('reference','adapter')]
+            comparison[name]=summary(*texts)
+            if name=='drawn-wide':
+                counts_seen=[list(map(int,re.findall(r'drawn: (\d+) scenes in ',x))) for x in texts]
+                e['drawn']={'seeds':'physics/awaited.toml [drawn] within and outside',
+                            'threads':1,'stock':counts_seen[0],'adapter':counts_seen[1]}
+    if trace is not None:
+        observed=json.loads((trace/'calls.json').read_text())
+        assert observed['source_sha256']==e['source_sha256']
+        commands.append(observed['command'])
+        rows=[]
+        # A call proves only that K saw some input for this case.
+        # Keep the ordinary Cargo records independent of the instrumentation.
+        for suite,cases in observed['cases'].items():
+            for name,(status,ops) in cases.items():
+                assert set(ops)<=set(e['operations'])
+                rows.append([suite,name,status,ops])
+        calls=Path('oracle/calls.jsonl')
+        calls.write_text(''.join(json.dumps(row,separators=(',',':'))+'\n' for row in rows))
+        traced=set(op for *_,ops in rows for op in ops)
+        e['trace']=dict(command=observed['command'],cases=len(rows),
+            reached=sum(bool(row[-1]) for row in rows),operations=len(traced),
+            unseen=sorted(set(e['operations'])-traced),
+            failures=[row[:2] for row in rows if row[2]=='FAILED'],
+            path=str(calls),sha256=hashlib.sha256(calls.read_bytes()).hexdigest())
+    e["test_profile"]={"opt_level":int(__import__("os").environ["CARGO_PROFILE_TEST_OPT_LEVEL"]),"debug_assertions":True}
     claim=all(r['same_cases_and_results'] and r['same_assertions'] and r['adapter']['counts'][1]==0
-              for r in comparison.values())
+              for r in comparison.values()) and not e.get('trace',{}).get('failures')
+    if selected is not None:
+        claim=claim and not swept['different_logs'] and all(v['same'] for v in swept['captures'].values())
     e['integration']=dict(passed=claim,commands=commands,counts_order=['passed','failed','ignored'],
-        library_sha256=hashlib.sha256(join(False).encode()).hexdigest(),
+        library_sha256=hashlib.sha256((full/'p2.lsrk').read_bytes()).hexdigest(),
         adapter_sha256=json.loads((full/'integrated.json').read_text())['adapter_sha256'],
         contact_library_sha256=hashlib.sha256(join().encode()).hexdigest(),
+        scheduled_library_sha256=hashlib.sha256(join(plan=True).encode()).hexdigest(),
+        admitted_library_sha256=e['source_sha256'],admitted_files=more,
         contact_filters=['geometry_corpus::','relaxation_tests::','closed_form::','solver::lanes::tests::'],
         results=comparison)
+    e['timing']={'command':'./check.sh bench','samples':'oracle/bench.txt','pairs':9,'workload':'200000 topology square validations'}
     e['evidence_rungs']={'1':['native64','wasm32'],'2':['three_arm','wasm_passed','operations','mutations','kmutate'],'3':['integration']}
     Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')
     print('Rung 3 passed',claim)
     for name,x in comparison.items():
         print(name,x['stock'],x['adapter'],x['same_cases_and_results'],x['same_assertions'])
-    if e['kmutate']['survivors']!=[['ccd/search.lsrk',44,'<','<=']]:
+    with Path('mutation-survivors.tsv').open() as f:
+        import csv
+        accepted=[[r['file'],int(r['line']),r['was'],r['became']] for r in csv.DictReader(f,delimiter='\t')]
+    if e['kmutate']['survivors']!=accepted:
         raise SystemExit('Review mutation findings in evidence.json')
     if not claim: raise SystemExit(1)

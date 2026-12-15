@@ -98,3 +98,8 @@ pub fn gw_device(completed: u32, valid, failed, stamped, world: bool, bits: u64)
 		if stamped and gw_admit(stamp: bits, world:): return 3
 		return 4
 	return 0
+
+// The web ABI accepts every nonzero word for a pressed or enabled flag.
+@export_abi
+pub fn gw_flag(raw: u32) -> bool:
+	return raw!=0

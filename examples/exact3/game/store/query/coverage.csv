@@ -1,0 +1,7 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/store/src/dense.rs,350,src,partial,3,types.lsrk query/dense.lsrk query/mask.lsrk,"K enumerates matching runs and splits at source changes. Rust lends typed slices, calls the user and publishes writes."
+game/store/src/lending.rs,88,src,untouched,0,,"query group. typed row readers, callbacks and slice loans. See BLOCKERS.md."
+game/store/src/query.rs,1018,src,partial,3,types.lsrk query/mask.lsrk,"K matches words, covers fallback pages and compares permuted indices. Rust plans, lends rows, sorts and controls iteration."
+game/store/tests/common/padded.rs,35,test,untouched,0,,"query group. Incomplete input replay for typed row readers, callbacks and slice loans. See BLOCKERS.md."
+game/store/tests/dense.rs,620,test,untouched,0,,"query group. Incomplete input replay for typed row readers, callbacks and slice loans. See BLOCKERS.md."
+game/store/tests/shells.rs,133,test,untouched,0,,"query group. Incomplete input replay for typed row readers, callbacks and slice loans. See BLOCKERS.md."

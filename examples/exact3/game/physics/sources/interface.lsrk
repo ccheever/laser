@@ -1,0 +1,54 @@
+// The four variants select different columns in the producer table.
+// A borrowed provider has neither a binding column nor a write loan.
+fn ps_input(tag, row: u32) -> PsInput:
+	if tag==0: return PsInput(form: PsForm.BorrowTile, row:)
+	if tag==1: return PsInput(form: PsForm.BorrowHeight, row:)
+	if tag==2: return PsInput(form: PsForm.OwnTile, row:)
+	return PsInput(form: PsForm.OwnHeight, row:)
+
+// Handle layout: table row, then provider kind and loan permissions.
+// Low bits are tile/height, field access, edit settlement and tile watch.
+@export_abi
+pub fn ps_handle(tag, row: u32) -> u64:
+	if tag>3: return 0
+	let input=ps_input(tag:, row:)
+	let base=as_u64(input.row)<<32
+	match input.form:
+		PsForm.BorrowTile: return base|1
+		PsForm.BorrowHeight: return base|2
+		PsForm.OwnTile: return base|29
+		PsForm.OwnHeight: return base|14
+
+@export_abi
+pub fn ps_tag(handle: u64) -> u32:
+	let bits=as_u32(handle&0xffffffff)
+	if bits==1: return 0
+	if bits==2: return 1
+	if bits==29: return 2
+	if bits==14: return 3
+	return 4
+
+// The two From conversions transport an opaque dependency error. The
+// remaining variants retain exactly the entity and reason fields they own.
+fn ps_refusal(kind, payload: u32, owner, body: u64) -> PsRefusal:
+	if kind==0: return PsRefusal(cause: PsCause.Producer, owner: 0, body: 0, payload:)
+	if kind==1: return PsRefusal(cause: PsCause.Solver, owner: 0, body: 0, payload:)
+	if kind==2: return PsRefusal(cause: PsCause.Binding, owner:, body: 0, payload:)
+	if kind==3: return PsRefusal(cause: PsCause.Domain, owner:, body: 0, payload: 0)
+	if kind==4: return PsRefusal(cause: PsCause.Exhausted, owner:, body: 0, payload: 0)
+	return PsRefusal(cause: PsCause.Embedded, owner:, body:, payload: 0)
+
+@export_abi
+pub fn ps_failure(kind, payload: u32, owner, body: u64, edit fields: Slice[u64]) -> u32:
+	if kind>5 or fields.len<3: return 0
+	let e=ps_refusal(kind:, payload:, owner:, body:)
+	fields[0]=e.owner
+	fields[1]=e.body
+	fields[2]=as_u64(e.payload)
+	match e.cause:
+		PsCause.Producer: return 1
+		PsCause.Solver: return 2
+		PsCause.Binding: return 3
+		PsCause.Domain: return 4
+		PsCause.Exhausted: return 5
+		PsCause.Embedded: return 6

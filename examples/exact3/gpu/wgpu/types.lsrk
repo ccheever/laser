@@ -1,0 +1,3 @@
+record WgDuration:
+	valid: bool
+	nanos: u64

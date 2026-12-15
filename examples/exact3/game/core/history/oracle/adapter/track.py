@@ -34,5 +34,6 @@ pub fn history_audit_begin(skip: usize) {
 pub fn history_audit_seen() -> u64 { SEEN.load(Ordering::Relaxed) }
 '''
     (work / 'tracked.rs').write_text(abi)
+    (work / 'lib-before-audit.rs').write_bytes((src / 'lib.rs').read_bytes())
     with (src / 'lib.rs').open('a') as f:
         f.write('\n#[doc(hidden)]\npub use history::{history_audit_begin, history_audit_seen};\n')

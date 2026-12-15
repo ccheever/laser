@@ -35,13 +35,4 @@ fn main() {
         }
         println!("{i},{},{}", pair[0], pair[1]);
     }
-    if let Ok(status) = std::fs::read_to_string("/proc/self/status") {
-        println!(
-            "{}",
-            status
-                .lines()
-                .find(|l| l.starts_with("VmHWM"))
-                .unwrap_or("")
-        );
-    }
 }

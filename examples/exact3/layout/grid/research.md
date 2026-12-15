@@ -736,7 +736,7 @@ The equality case for the signed count clamp is still equivalent.
 ### Matched Rust comparisons after the rollout
 
 [observed] The run used 793aebcc1, compiler 2f0700f0 and rustc 1.100.1.
-The [native adapter](oracle/handoffs.json) retained 65 grid and 192
+The [native adapter](oracle/baselines/pre-lanes/handoffs.json) retained 65 grid and 192
 enabled block passes with zero failures. The extra ignored incremental
 test still failed on both trees. All 2,396 adapter comparisons, 56
 frame probes and 35 release traces passed. Both placement versions
@@ -750,7 +750,7 @@ completed 3,637 trees and refused 459 in 478,914 matching calls.
 | [Geometry solve](geometry/oracle/solve.csv) | +7.41% | +6.98 to +8.34% | +0.08% | 3801088 / 3817472 |
 | [Placement](place/oracle/placement.csv) | +71.75% | +63.13 to +91.03% | -1.58% | 3063808 / 3031040 |
 | [Column selection](support/oracle/columns.csv) | +186.41% | +163.90 to +187.63% | -0.01% | 2490368 / 2506752 |
-| [Joined solve](oracle/joined-solve.csv) | +37.51% | +36.23 to +52.17% | -0.80% | 3817472 / 3964928 |
+| [Joined solve](oracle/baselines/pre-lanes/joined-solve.csv) | +37.51% | +36.23 to +52.17% | -0.80% | 3817472 / 3964928 |
 
 Each row has 15 alternating pairs and three RSS samples per arm.
 The 105 pairs preserved their respective checksums. Joined and
@@ -775,7 +775,7 @@ two joined medians cannot be attributed to either alone.
 
 ### Verification
 
-The [clean run](evidence.json) used GRID_CHECK_JOBS=2 after the ordered
+The [clean run](oracle/baselines/pre-lanes/evidence.json) used GRID_CHECK_JOBS=2 after the ordered
 production build. Each replay wrote to its own group directory or
 isolated stage. The six groups passed 961 test functions on each of the
 three test arms and rejected 270 fixed mutations. An independent build
@@ -783,3 +783,277 @@ of all lead libraries and the tracks and sizing owners used a nonexistent
 Rust source path. The audit matched the production hashes, mutation
 lists, group pins, oracle results, handoffs and 22 coverage rows. The
 final fetch at 03:40 Pacific found no further integration changes.
+
+## Grid lanes on compiler 2f0700f0
+
+[observed] The [previous handoff](oracle/baselines/pre-lanes/handoffs.json)
+covered seven Rust modules. The [new one](oracle/baselines/pre-updates/handoffs.json) covers
+eight. The grid lanes adapter retains the incremental module, the API
+child walk, typed geometry and publication handles. The K owner stores
+the pending discriminator, ordered nodes, track drafts, running depths,
+eligibility flags and accumulated layout. It selects the API operation on
+each dispatch. A matching child reply is consumed before another charge.
+An owner refusal prevents future dispatch until destruction.
+
+The capture ran all eight pinned cases and additional arithmetic limits.
+The 12,946 calls yielded 2,111 distinct input and answer rows. The 65
+unmodified grid tests passed in the scratch overlay, including all eight
+lanes cases. The 192 enabled block tests passed. Rechecking two ignored
+tests gave one pass each and the same failure on uncached seed 1. The
+[extra comparison](oracle/baselines/pre-updates/mixed.json) matched all 1,024 canonical
+trees, container sizes and child geometries for 512 seeds under budgets
+1 and u32::MAX. It varies track counts through 63, 64 and 65, batch
+sizes through 31, 32 and 33, axis, RTL, spans, order, relative offsets,
+absolute positioning and intrinsic sizing. The same seeds run through
+shipping Rust and the complete overlay. The timing harness separately
+compares 128 canonical results per budget before taking any timings.
+
+### Paired measurements with grid lanes
+
+The helper tests 262,144 picks per sample. The full jobs build 128 trees
+with 16 items apiece, including fixture creation and result traversal.
+Both sides compile the same API and original solver or adapter using
+rustc 1.100.1 with optimization, panic abort and ThinLTO. The equivalent
+Rust path is the pinned shipping source. Alternating the first arm for
+15 pairs and repeating Rust for a control gives the following results.
+Ranks 4 and 12 describe uncertainty in the median paired change.
+RSS is the median process peak across three additional launches per arm.
+The host was shared with the combined verification.
+
+| Workload | Median K time change | Paired ranks 4 to 12 | Median Rust control | Peak bytes, Rust / K |
+|---|---:|---:|---:|---:|
+| [Waterfall pick](lanes/oracle/waterfall.csv) | +264.47% | +238.11 to +367.34% | -4.03% | 2490368 / 2506752 |
+| [Lanes with one credit](oracle/baselines/pre-updates/lane-resume.csv) | +144.86% | +138.54 to +173.85% | -0.46% | 4161536 / 4308992 |
+| [Lanes with full budget](oracle/baselines/pre-updates/lane-cold.csv) | +26.14% | +24.99 to +26.79% | +0.36% | 4079616 / 4079616 |
+| [Ordinary joined solve](oracle/baselines/pre-updates/joined-solve.csv) | +35.91% | +33.11 to +38.53% | -1.08% | 3883008 / 3964928 |
+
+[inferred] Keep Rust in production. Timing includes the conversion of
+the occupancy callback to bytes. Full-budget jobs can use the existing
+incremental solver. The one-credit path exercises the owner. The
+difference between those timings cannot isolate the cost of preemption.
+The ordinary joined solve is a control workload for edits outside lanes.
+
+### Owner ergonomics
+
+[observed] A free K function can receive signed i64 slices. The
+[owner version](lanes/oracle/signed-owner.lsrk) reported an unsupported
+slice or mode. Encoding the same bits as u64 allowed the production
+owner to build. The [read-only arena experiment](lanes/oracle/loan-depths.lsrk)
+failed with LSR0107, unknown Arena method as_slice. The frame copies
+depths and occupancy into fixed arrays for the existing slice algorithm.
+
+#### Sub-RFC for signed owner parameters
+
+Accept Slice[i64] and edited Slice[i64] using the existing u64 ABI checks
+for length, alignment, lifetime and aliasing. Preserve the signed type
+through the generated host signature. Require tests at both extrema,
+an empty loan and overlapping inputs and outputs.
+
+#### Sub-RFC for temporary arena reads
+
+Permit a read-only view of a scalar arena's initialized prefix until the
+end of the current call. Reject mutation, growth, retirement and escape
+during that loan. A useful test would pass the depths of 65 tracks to
+the same selection routine used by an incremental solve. Compare the
+cost including any data layout change, since the current arena stores
+each depth in a record with its own base and limit.
+
+The lane brief excludes agents, reviewers and remote commands. No
+design panel was convened. These proposals are unreviewed.
+
+### Separate buffer experiment
+
+The frame constructs a 4,096-element i64 array and a byte array before
+the shared picker runs. Together they have 36,864 bytes of logical
+capacity per call. A [scratch change](oracle/baselines/small-lanes/size64.patch)
+adds a separate 576-byte path through 64 lanes. Both use the same
+selection code. This is a bound on the arrays in the source. Actual
+stack layout and bytes written depend on compiler optimizations.
+
+[observed] The candidate passed the same 100 tests on all three arms,
+the six owner traces, the [1,024 integrated cases](oracle/baselines/small-lanes/mixed.json)
+and the original comparisons. Its [one-credit jobs](oracle/baselines/small-lanes/lane-resume.csv)
+ran 119.55% slower than Rust at the median. The [full-budget path](oracle/baselines/small-lanes/lane-cold.csv)
+was 24.86% slower and [ordinary grid](oracle/baselines/small-lanes/joined-solve.csv)
+38.47% slower. The wide variation in the Rust control makes separate
+runs a poor way to estimate the difference between the two K builds.
+
+For the [direct comparison](oracle/baselines/small-lanes/direct.csv)
+I compiled the same timing harness against the two release libraries.
+Each process warmed up with 128 solves, then ran five timed batches of
+128. The [driver](lanes/oracle/profile.py) alternated order over 31 pairs
+and repeated the original as a control. The median paired change was
+−2.53%, with ranks 10 and 22 of −6.90% and +1.71%. The same-code control
+changed by +4.79%, with the corresponding ranks −2.54% and +9.62%.
+Both arms returned the same checksum in every pair. Median peak RSS in
+the separate budget-one samples was 4,308,992 bytes for the original
+and 4,292,608 bytes for the candidate.
+
+[inferred] Keep the original picker. The direct comparison includes zero
+and the additional path duplicates the conversion loop. A bounded loan
+from arena storage would avoid the temporary copy and give a more
+informative next comparison.
+
+### Follow-up on the geometry adapter
+
+[observed] The [live tree experiment](oracle/baselines/natural-loans/README.md)
+uses a bounded request and reply protocol. It preserved all 3,046 adapter
+rows and 10,372 comparisons on each target including Wasm. The 44
+natural-height rows now exercise both the complete table and a sequence
+of partial tables. It rejected 48 fixed mutations plus four sampled
+changes. Native integration passed all 65 grid and 192 enabled block
+tests. The additional ignored tests gave the same outcomes as the main
+build. This experiment has separate evidence and adds no coverage rows.
+
+| Helper | Median time change | Paired ranks 4 to 12 | Median Rust control | Peak bytes, Rust / K |
+|---|---:|---:|---:|---:|
+| [Item with hints](oracle/baselines/natural-loans/natural-item.csv) | +5236.04% | +3593.93 to +5687.23% | 0.00% | 2850816 / 2867200 |
+| [Bounded walk](oracle/baselines/natural-loans/natural-walk.csv) | +2792.36% | +2713.89 to +2860.05% | −0.86% | 2834432 / 3063808 |
+
+[inferred] The live projection is possible with the current API. Replaying
+the visited prefix on each reply adds repeated work, while even the
+early hint path allocates tables and requests node facts. These two
+measurements cannot separate those effects. Keep this variant isolated.
+For the next experiment, preserve a bounded traversal stack across
+requests and ask for the hint before allocating the full node view.
+
+### Retaining progress in the natural-height walk
+
+[observed] The [second projection](oracle/baselines/natural-loans/resumed/README.md)
+accepts a final hint before allocating a table. K keeps the current node
+and unspent credit in a 197-word stack. Each call resumes at the same
+node after its missing facts arrive. The adapter loans that stack back
+unchanged. The three native test arms and Wasm preserved the original
+geometry answers and credit. The designated tests rejected all 51
+fixed mutations.
+
+The [item check](oracle/baselines/natural-loans/resumed/natural-item.csv)
+took 4.5 ns per call at the median, against 1.3 ns for Rust. The
+[walk](oracle/baselines/natural-loans/resumed/natural-walk.csv) took
+817.2 ns against 156.3 ns. The first implementation measured 70.5 ns
+and 4,238.8 ns for K in separate runs. These numbers include allocation
+and the generated adapter. The two K versions used identical inputs
+and produced the same checksums. They were measured at different times
+on the shared machine.
+
+[inferred] Retaining progress and asking for the hint early helped.
+The measured ratios still rule out adoption. A direct K tree provider
+would remove repeated projection calls and let the solver borrow styles
+already in K. Keep both experiments separate from the main overlay.
+
+### Merge aa1a78cb3
+
+[observed] The sizing runner changed its Wasm linker argument and
+mutation worker count. No production K changed. The clean archive of
+85a06f3cb on compiler 2f0700f0 reproduced the [aggregate evidence](oracle/baselines/pre-updates/evidence.json)
+from b8c675e16 byte for byte. Across seven groups, 1,061 tests passed
+per arm and the checks rejected all 284 fixed mutations.
+The separate sample still accounts for 196 rejections and
+[four equivalent changes](mutation-survivors.tsv) across 50 files.
+
+All 65 grid and 192 enabled block tests passed. Block skipped 21.
+Of the two additional ignored tests run explicitly, cancellation passed
+and incremental reuse failed at uncached seed 1 in both implementations.
+The [agreement on the tree dump](tracks/oracle/uncached-seed-1.txt)
+does not resolve that failure.
+
+## Incremental lanes on 2f0700f0
+
+[observed] A clean build of cd60d8fde reproduced the previous
+[eight-module evidence](oracle/baselines/pre-updates/evidence.json).
+The 04:41 Pacific fetch found no new changes. The lead then reserved
+lane_updates, which supplies simple and frame. Patch also supplies
+both. The lanes and support adapters already exposed the input needed
+for a checkpointed solve.
+
+The [continuation](lane_updates/trial.lsrk) owns 240 signed words for
+one synchronous trial. The host supplies a stack loan, 1,920 bytes.
+K keeps up to 64 depths, widths and track origins and consumes typed
+replies one at a time. The API stores the child list, checkpoint
+directory, lane records, fragment arena and observation sink. K selects
+the dirty interval, validates the prefix and overlay geometry, restores
+the saved depths, and either asks for a child or moves a clean child.
+A matching cursor, occupancy mask and all depths permit early exit
+after the dirty range. K returns the charge and controls publication
+and retry. No draft record becomes the previous record on a decline.
+
+### Failures and regression tests
+
+The first native append attempt failed in the arena. Reading a child
+list with FragmentArena.with and calling clone_prefix inside that
+closure tried to retain children while the arena was still borrowed.
+
+```text
+tx_append_one_is_o1_and_matches_cold_layout_bit_for_bit
+layout/api/src/fragment.rs:715:20
+RefCell already borrowed
+layout/api/src/fragment.rs:774:20
+RefCell already borrowed
+```
+
+The adapter now clones the shared list handle, ends the read loan and
+then asks the API to retain the prefix. The unmodified append, overlay
+and rollback tests passed. The adapter also asks K to check record
+identity before looking up the old space. It reads a prior serial
+only when observations are enabled.
+
+The [initial sample](lane_updates/oracle/step-before.tsv) missed a
+change from conjunction to disjunction in the containment transition.
+An initial fixed fault also inverted the proof test without failing.
+The original trace checked both flags only after accepting a second,
+unproved child that overflowed. The first child's intermediate state
+now has explicit checks. The containment mutation failed on replay.
+Changing the lower clamp to include equality only reassigns the same
+integer. The [equivalence table](mutation-survivors.tsv) records it.
+
+### Transaction measurements
+
+The [driver](lane_updates/oracle/bench.rs) runs the same case twice
+with shipping Rust and once with the replacement, alternating which
+comes first across 15 pairs. All builds use optimized Rust with thin
+LTO and the same API in each comparison. For the section only
+lanes/incremental.rs changes. In the joined build nine source modules
+and the selected geometry calls use K. The section and joined runs
+were made separately.
+
+For each workload the correctness pass checks 16 trees for an initial
+solve plus 32 edits. It compares canonical trees, spent credit and
+child-question counts after every commit or rollback. It includes
+32- and 33-item appends. Timing covers the 256 individual edits of
+eight trees starting with 31 to 400 children. Every seventh edit rolls
+back. Setup, initial solve, output hashing and the canonical check are
+outside the timed interval. Median batch times divided by the number
+of edits or solves give ns per operation. Changes are median paired
+ratios with ranks 4 and 12. RSS is the median peak in bytes from three
+separate process launches per arm.
+
+| Workload | Rust ns | K ns | Change | Ranks 4 and 12 | Rust control | RSS Rust / K |
+|---|---:|---:|---:|---:|---:|---:|
+| [Section append](lane_updates/oracle/section-append.csv) | 8672.0 | 9480.3 | +8.34% | −2.27 to +10.12% | −0.97% | 5849088 / 5767168 |
+| [Section resize](lane_updates/oracle/section-resize.csv) | 12798.7 | 15296.7 | +23.25% | +16.41 to +67.18% | −0.16% | 5849088 / 5849088 |
+| [Joined append](lane_updates/oracle/joined-append.csv) | 10370.6 | 14570.2 | +28.91% | +26.39 to +52.95% | −1.20% | 6029312 / 6225920 |
+| [Joined resize](lane_updates/oracle/joined-resize.csv) | 12964.2 | 20477.7 | +33.69% | +31.74 to +60.65% | +2.46% | 6242304 / 6111232 |
+| [Joined ordinary solve](oracle/joined-solve.csv) | 15596.0 | 21135.1 | +37.04% | +31.51 to +41.70% | −3.28% | 3833856 / 3964928 |
+| [Joined one credit](oracle/lane-resume.csv) | 24554.4 | 58327.1 | +138.48% | +137.30 to +145.84% | −0.39% | 4145152 / 4423680 |
+| [Joined full budget](oracle/lane-cold.csv) | 14624.4 | 17579.1 | +20.51% | +19.57 to +22.86% | −1.29% | 4096000 / 4177920 |
+
+[inferred] Keep shipping Rust. In particular the section append range
+includes improvements and regressions. The upper rank for the section
+resize control was +28.03%. Load varied and the runs do not isolate
+the incremental effect by subtraction. The measured joined regressions
+still leave parity unproved. The next profile should separate the
+per-item ABI crossings, list operations and child layouts. The current
+picker copies the occupied prefix into two fixed arrays per call.
+
+### Language and API considerations
+
+Signed slices work for synchronous functions and allow unit values to
+cross the boundary unchanged. Numbered words in a writable loan leave
+the compiler unable to check that the response matches the command.
+The dispatcher checks the current action and length. An imported
+mutable record that supports fixed arrays could express those field
+names and lengths directly. A second proposal for the compiler team
+is a scoped read loan whose lifetime ends before a retaining API call.
+Both would need a differential over refusals and a cost comparison
+before use. The lane brief excludes reviewers and changes outside the
+crate. No language proposal was adopted.

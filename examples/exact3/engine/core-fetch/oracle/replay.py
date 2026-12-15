@@ -1,3 +1,4 @@
+from fixtures import verify
 from harvest import *
 def blob(x):
     return 'b"'+''.join(chr(c) if 32<=c<127 and c not in (34,92) else f'\\x{c:02x}' for c in x)+'"'
@@ -64,7 +65,7 @@ pub fn test_fetch_vector_{i}() -> bool:
 \tvar b: FixedArray[u8,1024]=fixed_new()
 \treturn fetch_replay({args}, edit w: w.as_mut_slice(), edit b: b.as_mut_slice())==0
 ''')
-    Path('oracle/vectors.jsonl').write_text(''.join(json.dumps(x,separators=(',',':'))+'\n' for x in index))
+    verify('oracle/vectors.jsonl',''.join(json.dumps(x,separators=(',',':'))+'\n' for x in index))
     return ''.join(tests),len(index),len(tests)
 if __name__=='__main__':
     from join import joined

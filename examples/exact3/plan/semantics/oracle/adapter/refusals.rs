@@ -4,6 +4,7 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 
 fn refuses(f: impl FnOnce()) {
     assert!(catch_unwind(AssertUnwindSafe(f)).is_err());
+    println!("refused");
 }
 
 fn main() {
@@ -82,5 +83,5 @@ fn main() {
     assert_eq!(p.strings.len(), before + 2);
     assert_eq!(&p.strings[before], "absent-module");
     assert_eq!(&p.strings[before + 1], "absent-tool");
-    println!("12 refusals, ownership precedence, empty slice, and interned suffix agree");
+    println!("ownership precedence, empty slice and interned suffix agree");
 }

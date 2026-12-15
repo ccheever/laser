@@ -17,7 +17,7 @@ the integrated driver. This small workload alone cannot justify adoption.
 
 ## Grid templates
 
-[observed] At 378c10b8, 34 resolution and 48 installation and query vectors
+[observed] At 2f0700f0, 34 resolution and 48 installation and query vectors
 passed all three native arms and wasm32. The recipe comes directly
 from tests/generated/mod.rs. The oracle adds an access function to a
 scratch copy of the private Rust module and leaves its implementation
@@ -29,9 +29,9 @@ lends storage and materializes the typed results. A one-word count,
 two directory words per ID and five words per track stay live.
 ABI words for authored percents use the original basis points. Frozen layout/api tags are joined unchanged.
 
-[observed] oracle/bench.csv gives 18.57 ns Rust and 43.26 ns K per call.
-The paired median overhead was 132.63% with middle half 130.25–134.27%.
-Rust against itself gave −3.72% with middle half −4.46–−3.49%.
+[observed] oracle/bench.csv gives 18.36 ns Rust and 42.97 ns K per call.
+The paired median overhead was 133.92% with middle half 131.93–139.38%.
+Rust against itself gave −4.92% with middle half −5.46–−4.67%.
 The K adapter allocates another 40 bytes of input and 68 of output per
 call beyond typed storage. These are payload sizes, excluding allocator
 rounding and stack. This benchmark isolates raw resolution. It does
@@ -51,12 +51,14 @@ writes placements without expanding column spans. The first overflow
 mutation survived when the overflowing cell came last. A third cell
 exposed the incorrect x on the next placement. The 201-row regression
 uses 601 input, 401 output and 201 scratch u32s, 4,812 bytes excluding
-typed DOM and result rows. A link per input cell replaces the Rust
-vector of sorted, merged active runs. Expired links are retired when
-the cursor reaches them. A row cannot block itself.
+typed DOM and result rows. One link per input cell is reserved.
+After a row adds spans, K drops contained spans and links the head of
+each equal-expiry run to its last cell. This leaves the high bit of an
+ID available as a tag because the input has three words per cell.
+The row cursor skips spans just added. A row cannot block itself.
 
-[inferred] Tall groups with many equal expiries could favor Rust's
-coalescing. The two-column benchmark measures a different operation.
+[inferred] The merged list can save repeated scans on tall groups.
+The scratch loan still scales with the input cell count. The two-column benchmark measures a different operation.
 No table speed claim. The grid cap of 4096 is a local stand-in for
 layout/grid placement, absent from the snapshot. Rust owns DOM traversal,
 group ordering, solver jobs, allocation and style application. No new
@@ -88,6 +90,10 @@ undefined results and read flags. Each five-word input operation uses
 four stack words at worst. The ABI needs another five header and three
 result words. The Rust implementation borrows typed operations and uses
 recursive frames. No integrated speed or peak stack comparison is available.
+An axis tie between opposite zeros can affect a later reciprocal.
+The adapter records the target rule in bit 16 above the root index.
+The ARM observations and the alternate x86 rule from the audit have
+separate vectors. Only the native group is harvested on each machine.
 K rejects a cycle once the descent exceeds the operation count. A requested
 result with no definition is distinct from insufficient workspace.
 
@@ -164,11 +170,20 @@ the actual measured widest option. The standalone guard covers linked
 popup action. The select-enabled adapter library builds. The default
 Cargo suite does not select that configuration.
 
-[observed] The reservation map keys each string by slot and generation
-with a 12-byte header. One update copies the other entries into a new
-loan, retaining the first old version across an active turn. Repeated
-equal strings cost a lookup and no new map. This linear write strategy
-needs comparison against Rust on large maps. Select builds a stream
+[observed] The first implementation rewrote a packed map on every
+change. The live index now uses a compressed binary radix tree ordered
+by slot and generation. At most 64 branch decisions lead to a leaf.
+Each triple uses 12 bytes. A nonempty map has n leaves and n−1 branch
+nodes. The adapter lends a parallel Option<Rc<str>> array, grows both
+loans geometrically and captures one snapshot on K's first request per
+turn. Reads clone the existing Rc. A million operations starting with
+65,536 sorted inserts and continuing with random deletion and reuse
+matched BTreeMap. Index storage reached 1,572,864 bytes, excluding Rc
+holds, string storage and the optional snapshot. Capacity stays at the
+high-water mark. The standalone packed operation still copies bytes
+on serialization. Live changes never call that operation.
+
+[observed] Select builds a stream
 of 12-byte caption descriptors plus UTF-8 strings. K decides the fallback,
 match and suffix, issues refresh and parent requests, and handles cached
 and failed replies. Two passes check capacity before publishing.
@@ -182,7 +197,7 @@ each field. No syntax change is proposed for these decisions.
 
 ## Evidence and limits
 
-[observed] At compiler 378c10b8 the production join builds without the
+[observed] At compiler 2f0700f0 the production join builds without the
 Rust workspace. The harness requires LSR0102 for a deliberate missing
 call and rejects duplicate joined symbols. The first audit of existing
 code found no dynamic eq_at, arena budget or Slice[i64] dependence.
@@ -191,16 +206,30 @@ needles after length checks. Same-length mismatches in options,
 reservations and short text distinguish a false positive. WebAssembly
 uses a 1 MiB stack for the largest validation fixtures.
 
-[observed] Lean certified 291 of 567 sites per target. The other 276
+[observed] Lean certified 337 of 713 sites per target. The other 376
 retain runtime checks. Native optimized, ASan/UBSan, Pilot and Wasm
-agree on 686 Rust vectors and 16 guards. The harness checks 220
-targeted edits with the three native arms. The independent per-file
-mutation command uses the relevant committed rows and guards on Wasm,
-including an extra check for malformed continuation runs and writes
-to unused histogram storage. A separate sweep of 40 faults per complete
-file leaves two equivalent changes in reservation and one in text.
-The equivalent program can still have a different cost. In particular,
-removing the ASCII fast path makes base_scalar handle those bytes.
+agree on 755 vectors and 24 guards. Of the vectors, 743 came from this
+host's Rust recorder and 12 exercise the alternate signed-zero rule.
+Only typed floating NaN results ignore sign and payload. A second Rust
+recorder substituted the adapter, matched all native answers, then
+failed when each of 33 adapter bindings and the standalone track
+resolver was individually skipped. The normal integrated build uses
+the original generated bindings.
+
+[observed] Seed d05f134c27a89eb1 generated a million comparisons each
+for copy, compare, poll, labels, packed reservation lookup and write,
+and the live change decision. The four UTF-8 validators also received
+716,928 malformed strings. Byte comparison accepts arbitrary buffers.
+Rust's text edit and label APIs require valid strings. The generator
+checks invalid raw bytes against Rust UTF-8 validation before the
+typed boundary. The comparison cursor uses a Rust slice oracle. The
+full poll trace uses the original private method.
+
+The independent per-file mutation command runs the relevant committed
+rows and guards on Wasm, including an extra check for malformed
+continuation runs and writes to unused histogram storage. An equivalent
+program can still have a different cost. For example, removing the
+ASCII fast path makes base_scalar handle those bytes.
 
 [observed] Both sparse-grid cases pass through the mixed adapter.
 Final positions still use Rust solvers. The adapter and stock runs agree

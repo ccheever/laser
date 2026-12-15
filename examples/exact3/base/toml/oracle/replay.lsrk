@@ -5,7 +5,7 @@ fn bt_compare(data: Slice[u8], start, used: u32, e: Slice[u32], text: Slice[u8],
 	var nodes: FixedArray[u32, 1024]=fixed_new()
 	var children: FixedArray[u32, 1024]=fixed_new()
 	var i=start
-	let count=used/13
+	let count=used/16
 	for ordinal in 1..<count:
 		let parent=data.read_u32_le(i)
 		let tag=data.read_u32_le(i+4)
@@ -33,7 +33,9 @@ fn bt_compare(data: Slice[u8], start, used: u32, e: Slice[u32], text: Slice[u8],
 		if e[at+4]!=keylen: return 6
 		if e[at+5]!=data.read_u32_le(i+16) or e[at+6]!=data.read_u32_le(i+20): return 7
 		if e[at+7]!=data.read_u32_le(i+24): return 8
-		if tag==8 and data.read_u64_le(i+28)==0x7ff8000000000000:
+		if tag==1 or tag==5:
+			if (e[at+8]==0)!=(e[at+10]==0): return 9
+		else if tag==8 and data.read_u64_le(i+28)==0x7ff8000000000000:
 			let magnitude=e[at+9]&0x7fffffff
 			if magnitude<0x7ff00000 or (magnitude==0x7ff00000 and e[at+8]==0): return 9
 		else if e[at+8]!=data.read_u32_le(i+28) or e[at+9]!=data.read_u32_le(i+32): return 9
@@ -48,10 +50,11 @@ fn bt_compare(data: Slice[u8], start, used: u32, e: Slice[u32], text: Slice[u8],
 @export_abi
 pub fn bt_replay(data: Slice[u8]) -> u32:
 	facets fuel
-	var events: FixedArray[u32, 2048]=fixed_new()
+	var events: FixedArray[u32, 2560]=fixed_new()
 	var text: FixedArray[u8, 1280]=fixed_new()
 	var i: u32=0
 	var sample: u32=0
+	var report: FixedArray[u8, 4096]=fixed_new()
 	while i<data.len:
 		sample+=1
 		let size=data.read_u32_le(i)
@@ -69,4 +72,16 @@ pub fn bt_replay(data: Slice[u8]) -> u32:
 			let checked=bt_compare(data:, start: i, used: as_u32(ordered), e: events.as_slice(), text: text.as_slice(), sorted: true)
 			if checked!=end: return sample*100+13
 			i=end
+		else:
+			let width=data.read_u32_le(i)
+			i+=4
+			if width!=4294967295:
+				let n=data.read_u32_le(i)
+				i+=4
+				if events[2]!=width: return sample*100+14
+				let actual=base_toml_diagnostic(s: doc, events: events.as_slice(), full: true, edit dst: report.as_mut_slice())
+				if actual!=n or actual>4096: return sample*100+15
+				for j in 0..<n:
+					if data[i+j]!=report[j]: return sample*100+16
+				i+=n
 	return 0

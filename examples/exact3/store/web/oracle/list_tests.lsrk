@@ -1,0 +1,29 @@
+fn sw_test_list_page(prefix: Slice[u8], level: u8, count: u32, lo, hi: u64, sum, fault, want: u32) -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8,4096]=fixed_new()
+	var items: FixedArray[u64,812]=fixed_new()
+	for i in 0..<prefix.len: b[i]=prefix[i]
+	if fault==5: b[4091]=1
+	var actual=sum
+	if fault==8: actual=sum^1
+	let end=sa_word(edit dst: b.as_mut_slice(), pos: 4092, n: actual)
+	var size: u32=4096
+	if fault==10: size=4095
+	let n=sw_list_decode(b: b.as_slice().take(size), level:, lo:, hi:, sum:, trust: false, edit items: items.as_mut_slice())
+	if n!=want: return false
+	if fault!=0: return true
+	if n!=count: return false
+	for i in 0..<n:
+		let at=i*4
+		let key=as_u64(7+3*i)
+		if items[at]!=key: return false
+		if level==0:
+			if items[at+1]!=123456789012+key or items[at+3]!=12345678901+key: return false
+			if items[at+2]!=sw_file_stated(end: 345678910000+key, values: i%2==0): return false
+		else:
+			if items[at+1]!=133+key or items[at+2]!=4567890000+key or items[at+3]!=77+key: return false
+	b[4091]=1
+	if not sw_list_encode(level:, lo:, hi:, items: items.as_slice().take(n*4), edit b: b.as_mut_slice()): return false
+	for i in 0..<prefix.len:
+		if b[i]!=prefix[i]: return false
+	return b[4091]==0 and b.as_slice().read_u32_le(4092)==sum

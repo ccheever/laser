@@ -1,0 +1,51 @@
+// The caller lends pixels for this call. Publish only after validating
+// both spans. No output is touched on a short image or a short result.
+fn gn_rank(hist: Slice[u32], total: u32, fraction: f64) -> u32:
+	facets fuel
+	let threshold=u32_to_f64(total)*fraction
+	var count: u32=0
+	for i in 0..<hist.len:
+		count=count+hist[i]
+		// An integer reaches ceil(x) exactly when it reaches x.
+		if u32_to_f64(count)>=threshold: return f32_to_bits(f64_to_f32(u32_to_f64(i)))
+	return f32_to_bits(255.0)
+
+@export_abi
+pub fn gn_metrics(rgba: Slice[u8], width, height: u32, edit bits: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let size=as_u64(width)*as_u64(height)
+	if size==0 or size>as_u64(rgba.len/4): return 1
+	if bits.len<8: return 2
+	let total=as_u32(size)
+	var hist: FixedArray[u32, 256]=fixed_new()
+	var clipped: u32=0
+	var sum: f64=0.0
+	var left: f64=0.0
+	var right: f64=0.0
+	let half=width/2
+	for y in 0..<height:
+		for x in 0..<width:
+			let i=(y*width+x)*4
+			let r=as_u32(rgba[i])
+			let g=as_u32(rgba[i+1])
+			let b=as_u32(rgba[i+2])
+			if r==255 and g==255 and b==255: clipped=clipped+1
+			let luma=0.2126*u32_to_f64(r)+0.7152*u32_to_f64(g)+0.0722*u32_to_f64(b)
+			var bin=as_u32(f64_to_i64_sat(luma))
+			if luma-u32_to_f64(bin)>=0.5: bin=bin+1
+			hist[bin]=hist[bin]+1
+			sum=sum+luma
+			if x<half: left=left+luma
+			else: right=right+luma
+	let n=half*height
+	let divisor=u32_to_f64(total)
+	bits[0]=f32_to_bits(f64_to_f32(sum/divisor))
+	bits[1]=gn_rank(hist: hist.as_slice(), total:, fraction: 0.05)
+	bits[2]=gn_rank(hist: hist.as_slice(), total:, fraction: 0.50)
+	bits[3]=gn_rank(hist: hist.as_slice(), total:, fraction: 0.95)
+	bits[4]=gn_rank(hist: hist.as_slice(), total:, fraction: 0.99)
+	bits[5]=f32_to_bits(f64_to_f32(u32_to_f64(clipped)*100.0/divisor))
+	bits[6]=0
+	if n>0: bits[6]=f32_to_bits(f64_to_f32(left/u32_to_f64(n)))
+	bits[7]=f32_to_bits(f64_to_f32(right/u32_to_f64(total-n)))
+	return 0

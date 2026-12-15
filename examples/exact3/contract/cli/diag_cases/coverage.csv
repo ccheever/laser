@@ -1,0 +1,9 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/cli/tests/it/action_related.rs,336,test,untouched,0,,diag_cases
+contract/cli/tests/it/assignment_diagnostics.rs,36,test,untouched,0,,diag_cases
+contract/cli/tests/it/diagnostics.rs,1415,test,untouched,0,,diag_cases
+contract/cli/tests/it/diagnostics/authored.rs,102,test,untouched,0,,diag_cases
+contract/cli/tests/it/inference_order.rs,175,test,untouched,0,,diag_cases
+contract/cli/tests/it/lint.rs,1401,test,untouched,0,,diag_cases
+contract/cli/tests/it/spelling.rs,348,test,untouched,0,,diag_cases
+contract/cli/tests/read_after_write.rs,133,test,untouched,0,,diag_cases

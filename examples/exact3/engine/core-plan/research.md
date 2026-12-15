@@ -555,3 +555,179 @@ armed clone charge each lost at least one test. All nine mutated
 sources compiled. The missing duplicate check trapped on the malformed
 map and the three arms agreed on refusal. The other eight failed
 value or status comparisons.
+
+## Group handoff at aa1a78cb3
+
+The last pre-merge build passed all nine stages with inherited change
+times in the ten-group graph. The provider arrangement changed again
+when the two consumers of the schema both dropped SC_NONE and sc_flag.
+The lead selects them from the immutable common schema. The display and
+links manifests now include all four missing files. I removed the lead
+projections of those files and checked the joined declaration inventory.
+There are 91 source fragments before the separate owner builds.
+
+The previous aggregate copied the group ledgers to keep every Rust path
+visible. The new text of WORKAROUNDS R6 explicitly covers split groups.
+The root CSV now belongs to the lead index harness. The other writers,
+including session, retain their own tables. The independent inventory
+has only path, line count and kind. It keeps the join usable without a
+Rust checkout. The ledger tool verifies the inventory against Rust and
+materializes the 115-file view on stdout. It reproduced all 115 rows of
+the updated aggregate exactly, including the 77 untouched paths. No
+writer's claim was promoted by this change.
+
+Of the new vendor files, 14 core, 14 plan and five scene snapshots
+changed or arrived. All 361 K files compare byte for byte with their
+sources, using base snapshots 004 and 005 where specified.
+
+All nine joined stages passed at aa1a78cb3 with the sparse write sites.
+The unmodified group manifests and lead providers produced 4,598 Lean
+approvals and 4,483 residuals, plus 181/181 on both import targets.
+The independent mounted overlay on the preceding manifests matched
+1,174 stock calls, including the 98 reads through the new site table.
+
+## Counting lead replays
+
+The index trace descriptor still reported one private test after the
+indexed-transfer refusal case brought the count to two. The actual
+three-arm result was 22/22. Both lead runners now compare the observed
+test total and passes with the number of Rust traces plus the private
+test declarations, and require the verifier's Lean result. The replay
+command writes separately labeled evidence to avoid overwriting the
+full run during a long mutation pass.
+
+## Refused splice and replacement work
+
+The stock probe records logical entries on duplicate keys and on
+overflow. A replacement creating a two-leaf tree from one leaf costs
+eight entries when the total overflows. Keeping the same tree size
+with an armed snapshot costs 26 here. That includes the refill of
+the original rows and internal sums. K can discard its own candidate
+but must expose the same count. A failed duplicate only visits the
+prefix and previously reused middle rows. An ordered duplicate never
+reaches the indexed replacement's second prefix scan.
+
+The first overflow anchor experiment at zero offset observed no anchor.
+With a one-point surviving measurement and offset 0.5, the old row 0
+anchor retargets to row 1 before the extent check. The new prefix is 1
+and the within value is −0.5. The old membership stays live. The first
+native adapter returned the error before copying the six updated anchor
+words. Now it copies them on either result. The first native probe
+indexed non-trace lines and panicked. Filtering by trace first and
+using the same central splice made both native cases match. The
+21 Rust traces carry 1,500 operations. All 23 tests passed, with
+487/1,007 Lean approvals. See replay-evidence.json.
+
+The batch command overlay matched all 1,281 operations on the mounted
+session. K selected all ten predicate drains and seven named or whole
+drains. The previous checkpoint with only the dialog and reset additions
+matched 1,211, with six target requests and six router comparisons.
+The earlier 1,059-operation snapshot finished all 87 mutation checks
+and detected every one. These counts refer to separate builds.
+
+## Refused edits and end buffers
+
+Rust flattens the end buffers after validating the splice range or the
+resize dimensions. A repeated key or overflowing extent can leave both
+ends empty even though the ordered keys survive. The old K version left
+the ends live. The new trace checks both pop results, rollback and the
+early invalid-estimate exit. Word 9 counts the resize root read and
+whole checkpoint entries on success. A UTF-8 beta before a repeated
+tail key also checks the paired end offsets used for diagnostic text.
+
+All 1,541 operations in 22 traces plus two private tests passed under
+the three runners. Lean checked 488/1,010 sites. The native wrapper
+replayed 51 membership operations and two anchor overflow observations.
+The four targeted changes to duplicate flattening, resize flattening,
+the root read and the checkpoint charge each caused a test failure.
+
+## Native height preview lifetime
+
+The original op 27 borrowed a complete edit list for one answer. A
+native HeightPreview can now keep a separate sparse overlay across
+calls. One K pool holds all the preview headers and paths. The slot in
+the token's low word identifies a header. A reserved marker
+distinguishes a header from a branch, even if a leaf's height bits
+coincide with a token. Generation exhaustion refuses a new handle.
+The host entry point prevents mutation while any preview is live.
+
+Reservation walks the free list without overwriting its links, then
+extends the arena if needed. Refusal restores the free head and drops
+any extension. Publication links the complete path only after all
+slots are available. Closing a loan walks its edited nodes with a
+bounded stack and returns them to the free list. The pool retains its
+peak capacity for reuse until the owner closes.
+
+The four-slot test forces two headers to compete for a three-node
+path. It checks the failed edit, releases one loan, retries the other
+and reuses the slots. It checks a stale generation, a duplicate close
+and the mutation guard. The Rust harness sends all twelve interleaved
+edits from parallel_previews through generated bindings. It compares
+both totals, the unchanged source and entry deltas after every edit,
+then drops both borrows and reopens a loan. The focused run passed
+25/25 with 543/1,087 Lean approvals.
+
+## Work for measurement and estimate updates
+
+The height and epoch arrays have separate read observers in Rust.
+The K tree stores both in one node. Its accounting now distinguishes
+height-only or epoch-only updates from updates to both arrays. The
+first read for a measurement checks the token. Equal height bits add
+a measured-epoch check. On a write the old row is read again even
+when there is no undo journal. End rows use ordinary vectors outside
+the observer. The keyed methods charge the lookup before validating
+a height, even for an unknown key.
+
+For an estimate spread the first pass tests every row in the clipped
+range. The second pass reads only unmeasured heights and their undo
+values. In the new overflow case the first and last estimates start
+at zero, with the middle row measured at half the maximum finite
+double. The first estimate takes its half successfully. Applying the
+other half fails at the root. The test sees the first change, 16
+logical entries and a rollback to the original tree.
+
+On the emitted native bindings 283 measurement and geometry calls
+and 126 membership calls matched Rust. They include shared keys and
+order, gap and padding, keyed tokens, measurements, denoising,
+padded fit, windows and estimate spreading. The 12 interleaved
+preview edits and both refused replacements also passed. All ten
+targeted preview mutations were detected on the preceding build.
+
+## Extent refusal after end growth
+
+One row at the largest finite double has a one-leaf tree. Appending
+another item first grows to four leaves with head one, then fails the
+extent test. Rust keeps the four-leaf tree and reads 16 logical entries.
+A second refused push needs only two sibling reads. Operation 19 with
+one eighth of the largest finite f32 switches from true to false.
+Rollback restores the one-leaf tree and the original answer.
+
+The old K implementation discarded the entire working state on
+refusal. It now keeps the recentred tree on extent failure. Blocked
+capacity and invalid input still leave that state unpublished. K also
+retains the work owed by undo records at the depth where each was
+created. This reproduces the observer even though K can restore its
+preimages without walking the Rust sum and epoch arrays. Undoing the
+final pop and push in the new trace costs 21 entries.
+
+The direct replay passed 29/29 with 560/1,149 Lean approvals. The
+native membership count rose to 187. The earlier measurement build
+caught seven new work mutations and the more specific splice seed.
+
+## Visit lifetime and rebuild counters
+
+The original tree owns its test-only visit count. Recording the count
+at arm time loses subsequent reads on in-place rollback. K freezes the
+old count on the first saved tree or whole snapshot. It also distinguishes
+a same-capacity splice from creation of a fresh tree. Only accepted
+membership replacements increment rebuilds. The additional trace
+checks retained counts after two splices, a growth followed by an
+ordered rebuild, a committed resize and an indexed replacement.
+The replay now checks these observations in every full inspection.
+All 30 tests passed with 565/1,161 sites approved. All eleven targeted
+end, rollback and visit mutations caused failures.
+
+The mounted overlay through the end-growth changes matched the 1,281
+stock session observations. The dependent phases suite passed four
+and ignored one. It held 153,952 bytes for one row, 81,682,036 for
+10,000 rows and 8,153 per added row. Expressions passed 4/4.

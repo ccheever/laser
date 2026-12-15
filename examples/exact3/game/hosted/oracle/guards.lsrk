@@ -1,0 +1,101 @@
+// Check validation precedence and publication of a changed view separately.
+pub fn test_hw_view_guards() -> bool:
+	var w: FixedArray[u64, 38]=fixed_new()
+	var old: FixedArray[f32, 7]=fixed_new()
+	var facts: FixedArray[f32, 7]=fixed_new()
+	var px: FixedArray[u32, 5]=fixed_new()
+	if hw_view(w: w.as_slice(), facts: facts.as_slice(), old: old.as_slice(), edit pixels: px.as_mut_slice(), internal: false)!=4: return false
+	w[16]=1
+	w[2]=4
+	if hw_view(w: w.as_slice(), facts: facts.as_slice(), old: old.as_slice(), edit pixels: px.as_mut_slice(), internal: false)!=5: return false
+	facts[0]=8192.0
+	facts[1]=0.5
+	facts[2]=1.0
+	if hw_view(w: w.as_slice(), facts: facts.as_slice(), old: old.as_slice(), edit pixels: px.as_mut_slice(), internal: false)!=1 or px[0]!=8192 or px[1]!=1: return false
+	if not hw_attached(edit w: w.as_mut_slice(), facts: facts.as_slice(), edit old: old.as_mut_slice(), width: 8192, height: 1): return false
+	if hw_view(w: w.as_slice(), facts: facts.as_slice(), old: old.as_slice(), edit pixels: px.as_mut_slice(), internal: false)!=3: return false
+	facts[0]=8192.5
+	if hw_view(w: w.as_slice(), facts: facts.as_slice(), old: old.as_slice(), edit pixels: px.as_mut_slice(), internal: false)!=5: return false
+	facts[0]=8191.5
+	facts[1]=0.49
+	if hw_view(w: w.as_slice(), facts: facts.as_slice(), old: old.as_slice(), edit pixels: px.as_mut_slice(), internal: false)!=5: return false
+	facts[1]=0.5
+	if hw_view(w: w.as_slice(), facts: facts.as_slice(), old: old.as_slice(), edit pixels: px.as_mut_slice(), internal: false)!=2: return false
+	facts[0]=8192.0
+	for i in 3..<7:
+		facts[i]=-0.01
+		if hw_view(w: w.as_slice(), facts: facts.as_slice(), old: old.as_slice(), edit pixels: px.as_mut_slice(), internal: false)!=5: return false
+		facts[i]=0.25
+		if hw_view(w: w.as_slice(), facts: facts.as_slice(), old: old.as_slice(), edit pixels: px.as_mut_slice(), internal: false)!=2: return false
+		facts[i]=0.0
+	return w[20]==8192 and old[0]==8192.0 and old[6]==0.0
+
+pub fn test_hw_fifo_guard() -> bool:
+	var w: FixedArray[u64, 38]=fixed_new()
+	var fifo: FixedArray[u32, 96]=fixed_new()
+	for i in 0..<32:
+		if not hw_push(edit w: w.as_mut_slice(), edit fifo: fifo.as_mut_slice(), kind: i, intensity: 1, sharpness: 3): return false
+	if hw_push(edit w: w.as_mut_slice(), edit fifo: fifo.as_mut_slice(), kind: 99, intensity: 2, sharpness: 4): return false
+	if fifo[93]!=31 or fifo[94]!=1 or fifo[95]!=3: return false
+	return hw_drain(edit w: w.as_mut_slice(), flush: false)==32 and w[33]==0
+
+fn hw_tag_test(bytes: Slice[u8]) -> u32:
+	return hw_decode_test(bytes.take(53))
+
+pub fn test_hw_scatter_bounds() -> bool:
+	var w: FixedArray[u64, 38]=fixed_new()
+	var lengths: FixedArray[u64, 4]=fixed_new()
+	var offsets: FixedArray[u64, 4]=fixed_new()
+	var small: FixedArray[u8, 42]=fixed_new()
+	var fixed: FixedArray[u8, 43]=fixed_new()
+	var span: FixedArray[u64, 2]=fixed_new()
+	if hw_write(w: w.as_slice(), at: 1, lengths: lengths.as_slice(), edit dst: small.as_mut_slice(), edit offsets: offsets.as_mut_slice())!=0 or small[0]!=0: return false
+	lengths[0]=4294967296
+	if hw_write(w: w.as_slice(), at: 1, lengths: lengths.as_slice(), edit dst: fixed.as_mut_slice(), edit offsets: offsets.as_mut_slice())!=0 or fixed[0]!=0: return false
+	if hw_load(edit w: w.as_mut_slice(), bytes: b"\x00\x00\x00", total: 20, now: 0, edit span: span.as_mut_slice(), step: 1, reading: false)!=12: return false
+	span[1]=5
+	if hw_load(edit w: w.as_mut_slice(), bytes: b"\x00\x00\x00\x00", total: 4, now: 0, edit span: span.as_mut_slice(), step: 2, reading: false)!=12: return false
+	if hw_load(edit w: w.as_mut_slice(), bytes: b"\x00\x00\x00\x00", total: 5, now: 0, edit span: span.as_mut_slice(), step: 2, reading: false)!=12: return false
+	return hw_load(edit w: w.as_mut_slice(), bytes: b"\x00\x00\x00\x00", total: 9, now: 0, edit span: span.as_mut_slice(), step: 2, reading: false)==3 and span[1]==9
+
+pub fn test_hw_empty_record() -> bool:
+	var s: FixedArray[u64, 4]=fixed_new()
+	var r: FixedArray[u32, 12]=fixed_new()
+	var key: FixedArray[u8, 32]=fixed_new()
+	var stack: FixedArray[u8, 32]=fixed_new()
+	var dst: FixedArray[u8, 2]=fixed_new()
+	let _=hw_declare(edit rows: r.as_mut_slice(), used: 0, keys: b"a", start: 0, id: 1, formed: true)
+	if hw_object(rows: r.as_slice(), keys: b"a", data: b"", edit dst: dst.as_mut_slice())!=2 or dst[0]!=123 or dst[1]!=125: return false
+	if hw_snapshot(edit state: s.as_mut_slice(), edit rows: r.as_mut_slice(), keys: b"a", src: b"{\"a\":[}", edit stack: stack.as_mut_slice(), edit key: key.as_mut_slice()): return false
+	return s[0]==0 and s[3]==0 and r[5]==0
+
+pub fn test_hw_nested_number() -> bool:
+	var s: FixedArray[u32, 12]=fixed_new()
+	var stack: FixedArray[u32, 4]=fixed_new()
+	var short: FixedArray[u32, 3]=fixed_new()
+	var dst: FixedArray[u8, 8]=fixed_new()
+	if hw_quote_len(s: b"\"\\\n", start: 0, end: 3)!=12: return false
+	s[0]=13
+	s[1]=12
+	s[2]=1
+	s[6]=9
+	s[7]=12
+	if hw_plain(schema: s.as_slice(), names: b"", data: b"\x00\x00\x80\x3f", edit stack: short.as_mut_slice(), edit dst: dst.as_mut_slice())!=HW_BAD or dst[0]!=0: return false
+	if hw_plain(schema: s.as_slice(), names: b"", data: b"\x00\x00\x80\x7f", edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!=HW_BAD or dst[0]!=91 or dst[1]!=0: return false
+	return hw_plain(schema: s.as_slice(), names: b"", data: b"\x00\x00\x80\x3f", edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())==3 and dst[1]==49
+
+// State changes must leave neighboring slots alone, even across reuse.
+pub fn test_hw_reuse_slots() -> bool:
+	var w: FixedArray[u64, 38]=fixed_new()
+	var life: FixedArray[u32, 6]=fixed_new()
+	for i in 0..<38: w[i]=99
+	if hw_init(edit w: w.as_mut_slice(), hz: 50, devices: true)!=0 or w[37]!=0: return false
+	if hw_pressure(edit w: w.as_mut_slice(), memory: 1, thermal: 3) or w[23]!=3 or w[24]!=0: return false
+	if hw_install(edit w: w.as_mut_slice(), hook: 3)!=0: return false
+	if hw_delivery(edit w: w.as_mut_slice(), kind: 0, flag: false, origin: 0)!=0 or w[35]!=1 or w[34]!=8: return false
+	if hw_delivery(edit w: w.as_mut_slice(), kind: 4, flag: false, origin: 0)!=3 or w[35]!=0 or w[34]!=8: return false
+	w[16]=1
+	life[0]=1
+	if hw_frame(edit w: w.as_mut_slice(), life: life.as_slice(), period: 1, target: 0, arrived: true, paused: false)!=4: return false
+	if hw_frame(edit w: w.as_mut_slice(), life: life.as_slice(), period: 1, target: 10000000, arrived: true, paused: false)!=4: return false
+	return w[29]==1056964608 and w[30]==10000000 and w[37]==0
