@@ -57,7 +57,26 @@ def adapt(crate, work):
         let x=crate::k::term_grid_intersect_axis(self.x,self.w,o.x,o.w).unwrap();
         let y=crate::k::term_grid_intersect_axis(self.y,self.h,o.y,o.h).unwrap();
         CellRect{x:(x>>32) as i32,y:(y>>32) as i32,w:x as i32,h:y as i32}""")
-    swap("grid","url.is_empty() || url.chars().any(char::is_control)","!crate::k::term_grid_link_valid(url.as_bytes()).unwrap()")
+    swap("grid","    cells: Vec<Cell>,","    cells: Vec<Cell>,\n    continuation: Vec<u8>,")
+    swap("grid","            links: Vec::new(),","            continuation: vec![0;cols*rows],\n            links: Vec::new(),")
+    body("grid","pub fn link(", """
+        if !crate::k::term_grid_link_valid(url.as_bytes()).unwrap() {return 0;}
+        let mut data=Vec::new();
+        let ends:Vec<u32>=self.links.iter().map(|s| {data.extend_from_slice(s.as_bytes());data.len().try_into().unwrap()}).collect();
+        let id=crate::k::term_grid_intern(url.as_bytes(),&data,&ends).unwrap();
+        assert_ne!(id,u64::MAX-1,"attempt to add with overflow");
+        if id>>32==1 {self.links.push(url.into());}
+        id as u16""")
+    swap("grid","start: usize, end: usize) {","start: usize, end: usize, wide:bool,empty:bool) {")
+    body("grid","fn clear_split_wide(", """
+        let base=row*self.cols;
+        let span=crate::k::term_grid_assign(&mut self.continuation[base..base+self.cols],start as u32,end as u32,wide,empty).unwrap();
+        assert_ne!(span,u64::MAX);
+        for x in ((span>>32) as usize..start).chain(end..span as u32 as usize) {
+            self.cells[base+x].text=" ".into();
+        }""")
+    swap("grid","self.clear_split_wide(y, x0, x1);","self.clear_split_wide(y,x0,x1,false,false);")
+    swap("grid","self.clear_split_wide(row, x0, x0 + cols);","self.clear_split_wide(row,x0,x0+cols,true,text.is_empty());")
     body("paint","pub fn snap_rect(", """
         let mut dims=[0;4];
         assert!(crate::k::term_paint_snap_rect(x,y,w,h,&mut dims).unwrap());
@@ -238,6 +257,15 @@ fn plane(rects: impl Iterator<Item=CellRect>) -> Vec<i32> {
         b=text.index(end,a)
         path.write_text(text[:a]+new+text[b:])
 
+    section("grid","if copy_cols > 0 {","\n        }\n    }\n\n    fn clear_split_wide","""
+            let base=row*self.cols;
+            let action=crate::k::term_grid_blit(&src.continuation[y*src.cols..(y+1)*src.cols],
+                &mut self.continuation[base..base+self.cols]).unwrap();
+            match action {
+                1=>self.cells[base+copy_cols-1].text=" ".into(),
+                2=>self.cells[base+copy_cols].text=" ".into(),
+                _=>()
+            }""")
     section("input","let mut value = self.current_field_text(node);","self.field_text.insert(node, value.clone());","""
         let text=self.current_field_text(node);
         let mut dst=vec![0;text.len()+replacement.len()];
