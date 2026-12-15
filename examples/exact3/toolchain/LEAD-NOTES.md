@@ -216,3 +216,13 @@ recovery writer before dropping stages. Catalog rows request bytes and
 then a parse from the caller. The publisher supplies command results
 to the per-host qualification check. No shared layout changed.
 There were no new group requests through b6a8643bd.
+
+## Full group ownership
+
+Every row now has a group-local check, ledger and evidence file. Payload
+uses the shared oracle with a separate source graph and output directory.
+Storage retains its own oracle. The aggregate CSV has no data rows.
+Check all ten ledgers against GROUPS.tsv with the default root check.
+Run `python3 -B oracle/review.py` to recheck saved source and ledger
+hashes and list the linked calls still missing by group. Keep the
+dependent failure visible in both commands.

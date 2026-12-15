@@ -41,12 +41,12 @@ payload/verify.lsrk	9	1	<=	<	refused	6	if kind==2 or (kind>=6 and kind<=9):
 payload/verify.lsrk	9	1	or	and	refused	6	if kind==2 or (kind>=6 and kind<=9):
 payload/verify.lsrk	9	1	kind==2 or (kind>=6 and kind<=9)	true	refused	6	if kind==2 or (kind>=6 and kind<=9):
 payload/verify.lsrk	9	1	kind==2 or (kind>=6 and kind<=9)	false	refused	6	if kind==2 or (kind>=6 and kind<=9):
-payload/message.lsrk	78	1	tag==58	false	refused	5	if tag==58: return xtc_put(edit dst:, at:, s: b"unterminated dynamic string")
-payload/message.lsrk	100	1	==	!=	refused	6	if tag==17: return xtc_put(edit dst:, at:, s: b"universal Mach-O contains no ARM64 slice")
-payload/message.lsrk	101	1	tag==18	false	refused	5	if tag==18: return xtc_put(edit dst:, at:, s: b"truncated archive member header")
-payload/message.lsrk	119	1	tag==32	false	refused	5	if tag==32:
-payload/message.lsrk	123	1	==	!=	refused	5	if tag==33: return xtc_put(edit dst:, at:, s: b"PE image characteristics disagree with the staged file's executable or library role")
-payload/message.lsrk	157	1	tag>=40	false	refused	5	if tag>=40: return xtc_put(edit dst:, at:, s: b"rebuild the ELF64 binary for the target architecture and linker flags")
+payload/message.lsrk	27	1	or	and	refused	5	if cp==34 or cp==92 or cp==0 or cp==9 or cp==10 or cp==13:
+payload/message.lsrk	75	1	==	!=	refused	5	if tag==54: return xtc_put(edit dst:, at:, s: b"DT_STRTAB does not map into any PT_LOAD file range")
+payload/message.lsrk	96	1	tag==16	false	refused	5	if tag==16:
+payload/message.lsrk	116	1	tag==28	true	refused	5	if tag==28: return xtc_put(edit dst:, at:, s: b"static archive contains no object members")
+payload/message.lsrk	123	1	tag==33	false	refused	5	if tag==33: return xtc_put(edit dst:, at:, s: b"PE image characteristics disagree with the staged file's executable or library role")
+payload/message.lsrk	156	1	==	!=	refused	5	if tag==45: return xtc_put(edit dst:, at:, s: b"relink with -Wl,-z,max-page-size=16384")
 payload/walk.lsrk	42	1	job[22]>0x7fffffff	true	refused	5	if job[22]>0x7fffffff:
 payload/walk.lsrk	52	1	<=	<	refused	5	if job[18]>=5 and job[18]<=8 and job[21]==0: return xtc_done(edit job:, tag: 70, id: 0)
 payload/walk.lsrk	62	1	or	and	refused	5	if name[i]==92 or name[i]==58 or name[i]==0: return xtc_done(edit job:, tag: 75, id: 0)

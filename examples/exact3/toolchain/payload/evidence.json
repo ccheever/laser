@@ -3,7 +3,7 @@
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "compiler_sha256": "0952ace380d7d1cd688b3b02f40d45a9dbcdac2e7be4bc9d91c0b1dce7d13af2",
-  "source_sha256": "0194e14f465a07d634ab474c6cd6bfa7a0072500186b2b21e6fab6444204e3a9",
+  "source_sha256": "7ec1c94717110f17e6c73143bbdd7d541b8c986aa9aaf9cad7737e230869a157",
   "rungs": {
     "1": {
       "commands": [
@@ -122,10 +122,18 @@
         {
           "command": "$LASER build fault.lsrk --release --lean --target=wasm32 -o fault.wasm",
           "exit": 0
+        },
+        {
+          "command": "$LASER build fault.lsrk --release --lean --target=wasm32 -o fault.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build fault.lsrk --release --lean --target=wasm32 -o fault.wasm",
+          "exit": 0
         }
       ],
-      "approved": 1912,
-      "residual": 911
+      "approved": 1915,
+      "residual": 916
     },
     "2": {
       "commands": [
@@ -155,6 +163,10 @@
         },
         {
           "command": "$CARGO_TARGET_DIR/release/xtc-oracle host",
+          "exit": 0
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/release/xtc-oracle unicode",
           "exit": 0
         },
         {
@@ -324,6 +336,18 @@
           "seed": 25,
           "exit": 1,
           "expected": "private protocol checks"
+        },
+        {
+          "command": "node wasm.js fault.wasm",
+          "seed": 26,
+          "exit": 1,
+          "expected": "directory 60"
+        },
+        {
+          "command": "node wasm.js fault.wasm",
+          "seed": 27,
+          "exit": 1,
+          "expected": "directory 5"
         }
       ],
       "host_samples": [
@@ -377,8 +401,12 @@
           ]
         ]
       ],
-      "native_adapter": 519,
+      "native_adapter": 538,
       "host_pairs": 6,
+      "unicode_debug": {
+        "scalars": 1112064,
+        "transitions": 1825
+      },
       "generated": [
         {
           "kind": 0,
@@ -534,16 +562,16 @@
           "seed": 8679671643408266344
         }
       ],
-      "directories": 60,
+      "directories": 79,
       "binaries": 459,
       "private_tests": 1,
-      "vectors": 519,
+      "vectors": 538,
       "sha256": "7e42df7e48586e1479fb667e37934bc4e57d96cb2f06710d869ced681149633f",
-      "directories_sha256": "8636cb3d0219b5800378d629ad787f62ef01d7485ddd4dc439ae6b0ca73f5292",
-      "three_arm": 519,
-      "wasm32": 519,
-      "mutations_refused": 26,
-      "mutations_sha256": "e144f95b781139a8439aeb5eac28db8f7a4c334bbc7d50920c064eaa1e8b3dd2",
+      "directories_sha256": "6e1a4b3ccd2e6a193d21afee87dd1fe174b129d1fc8fb7702833d869854622f0",
+      "three_arm": 538,
+      "wasm32": 538,
+      "mutations_refused": 28,
+      "mutations_sha256": "a5b1aa627c495bdc172e24db09b3fc602ababacaa2f36e41ade96229bb82f3f7",
       "passed": true
     },
     "3": {
@@ -559,9 +587,8 @@
     "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
     "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
     "types.lsrk": "0cff4257244216019660fb3ee9b1ca1f90f4122d4e640c8b0f0dd3315179b225",
-    "xtc.lsrk": "0194e14f465a07d634ab474c6cd6bfa7a0072500186b2b21e6fab6444204e3a9"
+    "xtc.lsrk": "7ec1c94717110f17e6c73143bbdd7d541b8c986aa9aaf9cad7737e230869a157"
   },
-  "sdk": "MacOSX26.5.sdk",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "coverage_sha256": "57d18eec0691fc5fb07d334f17103bfad3c7831387c19cad95530f2879f06759",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",

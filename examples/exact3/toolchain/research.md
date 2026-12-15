@@ -1677,3 +1677,40 @@ higher rung. Rust still owns parts of archive creation and decoding,
 typed state, signing, network execution, durable installation, catalog
 verification and recovery. The per-file notes name the remaining
 boundary. Crash injection demonstrates process recovery only.
+
+## Standalone payload and Unicode recheck
+
+Building payload separately from archive and transport exposed two
+missing test imports. The standalone production build had no use for
+the component decoder or writer. Adding both to the production import
+list triggered LSR0202. Omitting them from the replay gave LSR0102.
+The harness now adds the names only to the payload test graph. Both
+the isolated and combined mutation preflights check the same seeds.
+
+A byte-identical dependency can still carry stale data. The API's
+tc_escaped table had 1,809 classification transitions. The pinned Rust
+compiler produced 1,825. Their symmetric difference has 100 endpoints,
+covering 12,976 scalars. U+0558 was the first mismatch. Before correction
+the native formatter wrote 24 bytes for the unknown target error.
+Target::parse returned 19. The payload formatter now toggles the 50
+differing intervals after consulting the unchanged API table.
+
+The check compares the public Rust refusal with the K length and bytes
+for all 1,112,064 Unicode scalars. It verifies a sentinel immediately
+after each output. Nineteen new directory vectors cover 257 distinct
+scalars at and adjacent to transitions. The initial 459 binary and 60
+directory observations stayed byte-identical. The isolated payload
+graph matched all 538 observations on three K builds and Wasm. The
+28 seeded edits include making the transition bound strict and
+inverting the interval parity. A new six-edit sample of message.lsrk
+was also refused in full.
+
+The root check treats a missing ledger or a child that exits successfully
+without writing a new report as a failure. I removed, duplicated and
+misassigned rows in disposable ledgers, copied a row into the root and
+damaged a header. All five changes failed the scope check. Reports
+with unchanged timestamps, a different compiler, a failed run, zero
+Wasm cases, a short generator or missing mutation commands failed the
+receipt check. Group source and ledger hashes can be rechecked without
+rebuilding with `python3 -B oracle/review.py`. A red integration gate
+still returns a nonzero exit.
