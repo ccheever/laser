@@ -66,3 +66,28 @@ fn core_geometry_owner(data: Slice[u8]) -> bool:
 		let span=core_scroll_travel(extent: as_i32(data.read_u32_le(p+4)), port: as_i32(data.read_u32_le(p)))
 		if f64_to_bits(span)!=data.read_u64_le(p+8): return false
 	return true
+
+@export_abi
+pub fn test_core_geometry_owner_edges() -> bool:
+	facets no_gc, fuel
+	let one: u32=0x3f800000
+	var band: FixedArray[u32, 4]=fixed_new()
+	var dst: FixedArray[u32, 6]=fixed_new()
+	if core_owner_from_points(width: one, height: one, edges: dst.as_slice(), edit dst: band.as_mut_slice()): return false
+	if core_owner_from_points(width: one, height: one, edges: band.as_slice().take(3), edit dst: dst.as_mut_slice()): return false
+	if core_owner_from_points(width: 0x7f800000, height: one, edges: band.as_slice(), edit dst: dst.as_mut_slice()): return false
+	if core_owner_from_points(width: one, height: 0x7f800000, edges: band.as_slice(), edit dst: dst.as_mut_slice()): return false
+	if core_owner_from_points(width: 0, height: one, edges: band.as_slice(), edit dst: dst.as_mut_slice()): return false
+	if core_owner_from_points(width: one, height: 0, edges: band.as_slice(), edit dst: dst.as_mut_slice()): return false
+	band[0]=one
+	if core_owner_from_points(width: one, height: one, edges: band.as_slice(), edit dst: dst.as_mut_slice()): return false
+	band[0]=0
+	band[3]=one
+	return not core_owner_from_points(width: one, height: one, edges: band.as_slice(), edit dst: dst.as_mut_slice())
+
+@export_abi
+pub fn test_core_geometry_segment_edges() -> bool:
+	facets no_gc, fuel
+	if core_env_segment(cols: 1, rows: 1, count: 4, x: 0, y: 1)!=4: return false
+	if core_env_segment(cols: 2, rows: 2, count: 4, x: 2, y: 0)!=4: return false
+	return core_env_segment(cols: 2, rows: 2, count: 4, x: 1, y: 1)==3

@@ -23,7 +23,7 @@ def generated(lib,run):
     counts=json.loads(run("./generated"))
     assert counts["inputs_per_table"]>=1000000
     return counts
-focus_keys.update({"env":["environment"],"driver":["owner","environment"]})
+focus_keys.update({"env":["environment","segment_edges"],"driver":["owner","environment","owner_edges"]})
 dependents=["exact-core-layout"]
 focus_keys["points"]=["collapsed","receipt","lines","line_overflow"]
 focus_keys["eligibility"]=["tree","gaps","paint","paths"]
@@ -46,3 +46,5 @@ def example():
     return dict(command="cargo run --offline --locked -p exact-core --example text_plan_size",exit=0,calls=calls)
 focus_keys["admission"]=["admission","count_limit"]
 required_calls.append(("exact-core-plan","core_admission_add"))
+focus_keys["bindings"]=["bindings","binding_flags"]
+required_calls.append(("exact-core-plan","core_binding_inspect"))

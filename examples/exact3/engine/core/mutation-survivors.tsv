@@ -41,3 +41,11 @@ style/wire.lsrk	131	(i!=0 and previous>=sub) or as_u32(sub)>=count	false	There a
 style/encode.lsrk	33	pos>dst.len	pos>=dst.len	Every rule is at least 12 bytes. At equality the original second guard already refuses the write.
 style/sort.lsrk	31	mid>n	mid>=n	The extra assignment sets mid to its existing value n.
 style/sort.lsrk	33	end>n	end>=n	The extra assignment sets end to its existing value n.
+geometry/driver.lsrk	5	depth<=0	depth<0	At zero the gap is either nonnegative and returns zero immediately or negative and returns the zero depth.
+geometry/driver.lsrk	5	gap>=as_i64(depth)	gap>as_i64(depth)	At equality the later subtraction of two equal positive values returns zero.
+geometry/driver.lsrk	6	gap<=0	gap<0	Subtracting zero still gives the full depth.
+geometry/driver.lsrk	15	w>2147483647	w>=2147483647	The greatest accepted binary32 width below 2^25 points is 2^25 minus 2. That yields 2147483520 units and larger inputs yield the refusal sentinel.
+geometry/driver.lsrk	15	h>2147483647	h>=2147483647	The binary32 grid has spacing of 128 units here and cannot reach this boundary. Inputs at 2^25 points already return the refusal sentinel.
+geometry/driver.lsrk	19	band[i]>2147483647	band[i]>=2147483647	The same point conversion can yield at most 2147483520 before it refuses.
+geometry/driver.lsrk	29	extent<=port	extent<port	At equality the difference of the two exact integers is positive zero and dividing by 64 preserves it.
+geometry/env.lsrk	38	count>4	count>=4	At equality both the clamp and identity return four.

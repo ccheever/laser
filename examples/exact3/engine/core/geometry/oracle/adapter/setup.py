@@ -175,3 +175,6 @@ s=method(p.read_text(),"Admission","pub fn count(","""let mut pair=[self.used.ge
         if pair[1]!=0 {self.missing.insert(key.clone(),pair[1] as usize);}
         if pair[0]!=0 {self.used.insert(key,pair[0] as usize);}""")
 p.write_text(s)
+p=src/"layout_seam/eligibility.rs"
+s=section(p.read_text(),"        let mut result = Self {","        if kind.metadata {",(here/"inspect.rs").read_text())
+p.write_text(s)

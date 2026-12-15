@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 engine/core/src/layout_seam/driver.rs,381,src,partial,1,../types.lsrk driver.lsrk refusal.lsrk oracle/env_tests.lsrk oracle/refusal_tests.lsrk,Overlap scroll travel and refusal identity. Driver callbacks remain Rust.
-engine/core/src/layout_seam/eligibility.rs,474,src,partial,1,eligibility.lsrk oracle/gap_tests.lsrk,Caption paint solver and tree refusal passes. Binding inspection and computed style facts supplied by host.
+engine/core/src/layout_seam/eligibility.rs,474,src,partial,1,eligibility.lsrk bindings.lsrk oracle/gap_tests.lsrk,Binding inspection and caption paint solver and tree refusal passes. Computed style facts supplied by host.
 engine/core/src/layout_seam/env.rs,351,src,partial,1,env.lsrk oracle/env_tests.lsrk,Canonical viewport fold regions validation and units. Host maps public diagnostic strings.
 engine/core/src/layout_seam/kind.rs,186,src,partial,1,../types.lsrk kind.lsrk oracle/kind_tests.lsrk,Wire bounds control sizes and classifications plus all parent and child pairs.
 engine/core/src/layout_seam/points.rs,307,src,partial,1,../types.lsrk points.lsrk oracle/points_tests.lsrk,Point receipts and font flags plus streaming collapse and clamped grid measurements. Host gathers lines and runs.

@@ -103,3 +103,16 @@ paths	if rows[at+7]==0: return 0	if false: return 0
 paths	if (rows[ancestor+9]&2)!=0	if true
 paths	if (rows[j*CORE_BOX_WORDS+10]&1)!=0	if true
 paths	(flags&rows[at+10]&2)==0	(flags&rows[at+10]&2)!=0
+owner_edges	edges.len!=4 or dst.len<6	edges.len!=4 and dst.len<6
+owner_edges	band[0]+band[2]>=h	band[0]+band[2]>h
+owner_edges	band[3]+band[1]>=w	band[3]+band[1]>w
+bindings	if old==2 or state==2	if old==2 and state==2
+bindings	if value==1 and control and not button	if value==1 and control
+bindings	if (bits&4)!=0 and not text	if (bits&4)!=0
+bindings	if image and not direct	if image
+binding_flags	flags=flags&251	flags=flags&255
+binding_flags	if value==3: colour=2	if value==0: colour=2
+binding_flags	prop>=32 and prop<=35	prop>=32 and prop<35
+binding_flags	if prop==15 and (bits&2)!=0	if prop==15
+segment_edges	x>=cols or y>=rows	x>=cols or y>rows
+segment_edges	x>=cols or y>=rows	x>cols or y>=rows
