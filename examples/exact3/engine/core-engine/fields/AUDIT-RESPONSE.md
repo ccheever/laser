@@ -59,12 +59,19 @@ maps. Keyed now borrows lower bounds, including nonmatching successors,
 and calls ce_keyed_holds before selecting prior state. K computes the
 patch for the forward and reverse indexes. For removal the adapter
 lends the candidate and uses ce_remove_table_key or ce_remove_rows.
-Merge uses ce_merge_sides on one candidate and one incoming row at a
-time. Diff uses ce_fields_record_equal and ce_fields_side_visit on
+For empty destinations K requests a whole-table transfer. For populated
+destinations ce_merge_sides takes one candidate and one incoming row at
+a time. Diff uses ce_fields_record_equal and ce_fields_side_visit on
 the actual generated schema. The Rust overlay still owns the public
 BTreeMap and BTreeSet storage, supplies ranges and bucket sizes and
 applies the returned edits. Other projection groups access and mutate
 those same maps. The compact K stores are tested at rung 2.
+
+My initial overlay rebuilt empty destinations and changed row addresses.
+The original structural_rows_move_whole_tables_into_empty_destinations
+test failed with “rebuilt the text table”. Restoring the K transfer
+decision preserves the original map allocation. The K tests exercise
+skip, transfer and merge, including an empty incoming table.
 
 ### D. Bypassing K
 
