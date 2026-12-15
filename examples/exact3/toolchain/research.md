@@ -1796,3 +1796,27 @@ calls discard and changes its result. The revised mask edit also keeps
 its import. The same replay assertion 478 rejected all four changes
 158 through 161. The full rerun passed 10 million generated comparisons
 and refused all 219 targeted edits.
+
+### CommitRecord
+
+The release parser now binds a typed XtcCommit only after decoding
+and resolving duplicate keys. Its six fields index the decoded word
+table. The shared bind checks all 28 spans, including absent entries.
+A bounded subtraction checks the length even for u64::MAX. The first
+sample relaxed a redundant test on the first word of a pair. I removed
+that conjunct and tested the remaining checked index with one word left.
+A targeted edit initially skipped optional components but still checked
+the mandatory core. Restoring the original wrong behavior also skips
+an unnamed core. The original assertion 542 rejected that edit.
+
+Two native three-arm tests and the Wasm probe passed, including ten
+bad-call checks. Six edits each to the shared module and record parser
+were refused. The previous record parser sample at line 73 was an
+equivalent edit after JSON key validation. The new sample replaces it
+in the current ledger. The joined native build reported 6,245 approved
+and 2,995 residual checks. Joined Wasm replay passed without Rust.
+
+The full transport run passed 850 comparisons on the three native
+arms and Wasm, ten million generated comparisons and 185 targeted
+mutation refusals. Rust still projects the table to an owned map when
+the surrounding API requires it.

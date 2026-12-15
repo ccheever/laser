@@ -88,6 +88,8 @@ def check():
         report['rungs']['1'].update(approved=a,residual=n-a)
         print('transport Lean',a,n-a,'residual',flush=True)
         if mode=='build':return
+        run(2,[root/'shared/commit/check.sh'])
+        report['commit_sha256']=sha((root/'shared/commit/evidence.json').read_bytes())
         data=harvest()
         if mode=='harvest':
             (oracle/'vectors.jsonl').write_bytes(data)

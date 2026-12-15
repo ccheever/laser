@@ -391,3 +391,35 @@ or recovery has consumed them. Signatures are still separate work.
 Use the same row in src/publish.rs across the ledger append and
 installation. Only discard stages after ownership returns to the
 publisher. Preserve the forward recovery handoff on failure.
+
+## Commit records
+
+Import XtcCommit from types.lsrk and xtc_commit_new, xtc_commit_bind,
+xtc_commit_span and xtc_commit_part from shared/commit/xtc_commit.lsrk.
+Keep the string bytes and the 70-word parsed table together. A zero
+length can be a present value.
+
+### transport
+
+src/release.rs now binds the parsed table before matching the commit,
+target, version and archive pins. Part selection uses the shared
+lookup after duplicate keys have been resolved. Retain this row for
+the subsequent archive reads to replace the Rust reconstruction.
+
+### catalog
+
+In src/catalog.rs keep the parsed table with the signed record.
+The component lookup replaces the second Rust parts map when deriving
+pins. Keep the digest check before parsing the bytes.
+
+### publish
+
+Use the same view for src/publish.rs when checking saved record
+bytes against the candidate and when retrying a release. A failed
+bind must not replace the last good view.
+
+### client
+
+In src/update.rs borrow the accepted record across component
+installation. Keep the receipt and trust outcome separate from
+the archive indices. The outer transaction still needs a durable job.

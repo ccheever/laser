@@ -78,3 +78,22 @@ the backing files and byte blocks for the lifetime of the job.
 Keep observer state outside the four bits. Do not initialize a new row
 over retained metadata. Run `./shared/prepared/check.sh` for the native
 and Wasm checks.
+
+## shared/commit/xtc_commit.lsrk
+
+Import XtcCommit from types.lsrk. Its fields index the decoded u64
+table produced by xtc_release_parse_record. Preserve both that table
+and the corresponding unquoted byte loan. Offsets are word indices.
+An absent optional field or component has index 0xffffffff.
+
+| Operation | Caller contract and result |
+|---|---|
+| `xtc_commit_new()` | Create an unbound view with both optional strings absent. |
+| `xtc_commit_span(words, at, used)` | Require two words at the index. Check that the span fits within the used bytes without adding two untrusted lengths. |
+| `xtc_commit_bind(edit row, words, capacity)` | Require at least 70 words. Check the flags, used length and every span before replacing the view. A failed bind preserves the old row. |
+| `xtc_commit_part(row, words, id)` | Require the bound core and parts indices, at least 70 words and an ID below 12. Return the five-word slot index, or absence. ID zero is the mandatory core. |
+
+A string occupies start and length words. Each archive occupies a name
+span, hash span and byte count. Decode and validate the final occurrence
+of each part before lending the view. The bind operation checks storage
+bounds only. Run `./shared/commit/check.sh` for both targets.

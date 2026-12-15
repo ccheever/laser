@@ -4,7 +4,7 @@ PathBuf	storage	toolchain/src/backup.rs,toolchain/src/cache.rs,toolchain/src/cac
 OriginCheckpoint	payload	toolchain/src/publish.rs,toolchain/src/trust_ledger.rs,toolchain/src/trust_publish.rs,toolchain/src/trust_publish_floor.rs,toolchain/src/trust_publish_origin.rs	5607	adopted
 PreparedOriginTrust	object	toolchain/src/publish.rs,toolchain/src/trust_publish.rs,toolchain/src/trust_publish_install.rs,toolchain/src/trust_publish_origin.rs	4471	adopted
 signer::keypair	object	toolchain/src/catalog.rs,toolchain/src/publish.rs,toolchain/src/trust_ledger.rs,toolchain/src/trust_publish.rs	4115	open
-CommitRecord	payload	toolchain/src/catalog.rs,toolchain/src/publish.rs,toolchain/src/release.rs,toolchain/src/update.rs	3294	open
+CommitRecord	payload	toolchain/src/catalog.rs,toolchain/src/publish.rs,toolchain/src/release.rs,toolchain/src/update.rs	3294	adopted
 origin::sync_fn	callback	toolchain/src/trust_publish_floor.rs,toolchain/src/trust_publish_install.rs,toolchain/src/trust_publish_origin.rs	3225	open
 Deadline	object	toolchain/src/catalog.rs,toolchain/src/fetch.rs,toolchain/src/http.rs,toolchain/src/lib.rs,toolchain/src/update.rs	3133	open
 Origin	object	toolchain/src/catalog.rs,toolchain/src/fetch.rs,toolchain/src/lib.rs,toolchain/src/trust_bridge.rs,toolchain/src/update.rs	3082	open

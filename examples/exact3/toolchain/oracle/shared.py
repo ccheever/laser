@@ -17,7 +17,7 @@ root = Path.cwd()
 suite = sys.argv[1] if len(sys.argv)>1 and not sys.argv[1].startswith('--') else 'lease'
 folder = root/'shared' if suite=='lease' else root/'shared'/suite
 sources = list(folder.glob('*.lsrk'))
-if suite in ('checkpoint','prepared'):
+if suite in ('checkpoint','prepared','commit'):
     sources.append(root/'types.lsrk')
 if suite=='paths':
     sources.append(root/'publish/record_path.lsrk')
@@ -93,11 +93,21 @@ for (const [flags,held,op] of [[8,0,2],[9,0,2],[1,16,2],[1,17,2],[4,1,0],[4,1,1]
 }
 console.log(refused)
 """
+        if suite=='commit':
+            js += """let refused = 0
+for (const [op,n,id] of [[0,69,0],[0,0,0],[1,69,1],[1,70,12],[1,70,13],[2,70,9],[2,70,11],[3,70,14],[3,70,16],[4,70,69]]) {
+  v.setUint32(p,0xdeadbeef,true)
+  const status=m.laser_xtc_commit_contract(op,n,id,p)
+  if (!status || v.getUint32(p,true)!==0xdeadbeef) throw Error('contract '+[op,n,id,status])
+  refused++
+}
+console.log(refused)
+"""
         (work/'probe.js').write_text(js)
         output=run('node','probe.js')
-        if suite in ('lease','checkpoint','prepared'):
+        if suite in ('lease','checkpoint','prepared','commit'):
             meta['contract_refusals'] = int(output)
-            assert meta['contract_refusals'] == (7 if suite=='lease' else 8)
+            assert meta['contract_refusals'] == {'lease':7,'checkpoint':8,'prepared':8,'commit':10}[suite]
         meta.update(wasm32=True, passed=True)
         print('Shared records:', tests, 'three-arm tests and Wasm passed')
     finally:

@@ -1,3 +1,5 @@
+from "types.lsrk" import XtcCommit
+from "xtc_commit.lsrk" import xtc_commit_new, xtc_commit_bind, xtc_commit_part
 from "policy.lsrk" import xtc_target, xtc_component_id
 from "pull.lsrk" import base_pull
 from "json.lsrk" import base_unquote
@@ -131,16 +133,18 @@ pub fn xtc_release_parse_record(s, commit, target: Slice[u8], has_target: bool, 
 	for i in 0..<70:
 		meta[i]=0
 	if not xtc_record_parse(s:,edit scratch:,edit buf:,edit meta:): return false
-	if meta[1]!=as_u64(commit.len) or not buf.eq_at(as_u32(meta[0]),commit): return false
-	let host=buf.tail(as_u32(meta[6])).take(as_u32(meta[7]))
+	var row=xtc_commit_new()
+	if not xtc_commit_bind(edit row:,words: meta,capacity: buf.len): return false
+	if meta[row.commit+1]!=as_u64(commit.len) or not buf.eq_at(as_u32(meta[row.commit]),commit): return false
+	let host=buf.tail(as_u32(meta[row.target])).take(as_u32(meta[row.target+1]))
 	if xtc_target(host)>=4: return false
 	if has_target and (target.len!=host.len or not host.eq_at(0,target)): return false
-	if (meta[8]&2)!=0:
-		if not xtc_release_is_valid_semver_label(buf.tail(as_u32(meta[4])).take(as_u32(meta[5]))): return false
+	if row.version!=0xffffffff:
+		if not xtc_release_is_valid_semver_label(buf.tail(as_u32(meta[row.version])).take(as_u32(meta[row.version+1]))): return false
 	// BTreeMap overwrites duplicate part names before validating the pins.
 	for id in 0..<12:
-		let at=10+5*id
-		if id!=0 and meta[at+1]==0: continue
+		let at=xtc_commit_part(row:,words: meta,id:)
+		if at==0xffffffff: continue
 		if meta[at+4]==0 or meta[at+4]>536870912: return false
 		let hash=buf.tail(as_u32(meta[at+2])).take(as_u32(meta[at+3]))
 		if not xtc_wire_lower(s: hash,n: 64): return false
