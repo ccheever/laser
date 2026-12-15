@@ -16,7 +16,7 @@ game/native/examples/wharf-vulkan.rs,40,example,partial,3,gates.lsrk,K chooses t
 game/native/examples/wharf.rs,20,example,complete,3,launch.lsrk,"K selects fixture values, title, registrations, binding and launch requests. Host forwards typed calls."
 game/native/src/chosen.rs,288,src,partial,3,display.lsrk,K owns bundle and fallback choice. Rust performs construction.
 game/native/src/chosen/tests.rs,964,test,untouched,0,,Includes Linux device selection cases outside this build.
-game/native/src/display.rs,640,src,partial,3,display.lsrk,"K compares textures, gates polling and retries recovery. Rust owns GPU commands."
+game/native/src/display.rs,640,src,partial,3,display.lsrk submission.lsrk,"K compares textures, classifies replies, selects readback slots and recovery, handles stale submissions and builds diagnostics. Rust retains Screen, GPU commands and readback handles."
 game/native/src/durable.rs,441,src,partial,3,writer.lsrk store.lsrk names.lsrk,"K requests directory creation, cleanup, read, replacement, deletion, iteration and heap ordering. Rust holds handles, logs, strings and iterators."
 game/native/src/held.rs,1041,src,partial,3,script.lsrk metrics.lsrk envelope.lsrk png.lsrk capture.lsrk reload.lsrk publication.lsrk groups.lsrk,"K owns colour counts, part ranks, rejection grouping, output order, frame hash, selected report fields, scripts, metrics, PNG, kept bytes, retries and capture stepping. Rust retains session setup, strings, outer JSON formatting and GPU encoding."
 game/native/src/lib.rs,556,src,partial,3,command.lsrk display.lsrk events.lsrk,"K parses commands and selects the launch route. Rust owns typed setup, threads and error text."

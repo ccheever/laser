@@ -122,9 +122,9 @@ def install(src):
     body('display.rs','        match self.device.restore(physical)', '\n    }', '''        let restored=self.device.restore(physical);
         match gn::gn_recover(tries,gives_up,restored.is_ok()).unwrap() {
             0=>{self.lost=(false,false,0);Ok(Shown::Lost(self.device.generation()))}
-            4=>Err(format!("the device was not recovered: {}; fix: restart the game",restored.unwrap_err())),
+            4=>Err(gn_gpu_message(7,0,&restored.unwrap_err())),
             next=>{
-                eprintln!("the device was not recovered ({}); it is tried again",restored.unwrap_err());
+                eprintln!("{}",gn_gpu_message(8,0,&restored.unwrap_err()));
                 self.lost=(true,true,next);
                 Ok(Shown::Again)
             }
@@ -318,3 +318,24 @@ fn gn_notice(kind:u32,text:&str)->String{
             self.state.2=0;
             self.contact=false;
         }''')
+    body('display.rs','                match reply.body {\n                    ReplyBody::DeviceLost','            }\n            std::thread::yield_now()',P('oracle/adapter/submission.rs').read_text())
+    body('display.rs','        let presented = self.device.presented().filter','\n    }','''        let (current,outcome)=match self.device.presented(){
+            Some((at,p))=>(at==id,match p{ Presented::Shown=>0,Presented::Lost=>1,Presented::Again=>2,Presented::Device=>3 }),
+            None=>(false,0)
+        };
+        Ok(match gn::gn_present(outcome,current,stale,pixels.is_some(),self.seeded(Seed::ReadbackDone)).unwrap(){
+            0=>Shown::Done(pixels),
+            1=>{self.renew()?;Shown::Again}
+            2=>Shown::Again,
+            3=>{self.lose();Shown::Again}
+            _=>unreachable!()
+        })''')
+    with (src/'display.rs').open('a') as file:
+        file.write('''
+fn gn_gpu_message(kind:u32,index:u32,message:&str)->String{
+    let emit=|dst:&mut [u8]|gn::gn_gpu_notice(kind,index,message.as_bytes(),dst).unwrap();
+    let mut bytes=vec![0;emit(&mut []) as usize];
+    emit(&mut bytes);
+    String::from_utf8(bytes).unwrap()
+}
+''')
