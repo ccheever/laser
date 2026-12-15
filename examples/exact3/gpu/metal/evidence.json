@@ -32,6 +32,10 @@
       "resources": {
         "files": 4,
         "physical_lines": 2092
+      },
+      "passes": {
+        "files": 5,
+        "physical_lines": 2387
       }
     }
   },
@@ -43,7 +47,8 @@
       "native",
       "pacing",
       "surfaces",
-      "resources"
+      "resources",
+      "passes"
     ],
     "modules": [
       "ticks",
@@ -63,11 +68,12 @@
       "native_draw",
       "gm_pacing",
       "gm_surfaces",
-      "gm_resources"
+      "gm_resources",
+      "gm_passes"
     ],
-    "exports": 105,
-    "approved": 298,
-    "residual": 251,
+    "exports": 108,
+    "approved": 302,
+    "residual": 282,
     "schema": {
       "records": 50,
       "fields": 261,
@@ -306,7 +312,7 @@
       },
       "rung2": {
         "vectors": {
-          "resources": 217
+          "resources": 221
         },
         "generated": {
           "byte_sequences": 1000000,
@@ -315,20 +321,51 @@
         "refused": {
           "h>>59 -> h>>58": 4,
           "0..<data.len -> 0..<data.len-1": 4,
-          "lengths[i]>=n -> lengths[i]>n": 13,
+          "lengths[i]>=n -> lengths[i]>n": 11,
           "bytes>lengths[smallest] -> bytes>=lengths[smallest]": 4,
-          "bytes<=capacity-cursor -> bytes<capacity-cursor": 1,
-          "stride=4 -> stride=3": 1
+          "bytes<=capacity-cursor -> bytes<capacity-cursor": 2,
+          "stride=4 -> stride=3": 2,
+          "bytes>0xfffffffffffff000 -> bytes>=0xfffffffffffff000": 1,
+          "reply[1]=0 -> reply[2]=0": 2
         },
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
         ],
-        "passed": 22,
+        "passed": 23,
         "failed": 0
       },
-      "evidence_sha256": "67ca0c70080296ab8baa167368256964dae5a682e8afacbe29b6ca5b45e27117"
+      "evidence_sha256": "0f5e866372be4866b71db016320b74404589916b3bb5a871aeb2868dd1d3b107"
+    },
+    "passes": {
+      "exit": 0,
+      "rung1": {
+        "approved": 4,
+        "residual": 31
+      },
+      "rung2": {
+        "vectors": {
+          "passes": 105
+        },
+        "generated": {},
+        "refused": {
+          "state[0]==key -> state[0]!=key": 6,
+          "state[1]==key and -> state[1]==key or": 6,
+          "if same: return false -> if same: return true": 6,
+          "state[p]==offset -> state[p]!=offset": 3,
+          "state[4]=0 -> state[4]=1": 6,
+          "n<=limit -> n<limit": 1
+        },
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "passed": 7,
+        "failed": 0
+      },
+      "evidence_sha256": "1b508089a90a88671b0db6a5043663c216fcd536b3ffb95017b7a457eb1de80d"
     }
   },
   "vendor_blobs": 45,
@@ -382,6 +419,10 @@
     },
     {
       "command": "cd $GM_WORK/groups/resources && bash ./check.sh",
+      "exit": 0
+    },
+    {
+      "command": "cd $GM_WORK/groups/passes && bash ./check.sh",
       "exit": 0
     },
     {
@@ -653,6 +694,18 @@
       "exit": 101
     },
     {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --test parity repeated_native_binds_cost_one_pass_state_change",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --test compute_parity metal_vs_wgpu_integer_compute_indirect_dispatch_and_read_buffer_parity",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --test compute_parity metal_vs_wgpu_integer_compute_indirect_dispatch_and_read_buffer_parity",
+      "exit": 101
+    },
+    {
       "command": "rustc --version",
       "exit": 0
     }
@@ -782,7 +835,10 @@
       "hash: gm_compare_map_hash",
       "resources: steady_indexed_indirect_frames_make_zero_allocations",
       "resources: parity_sub_slice_oob_indexed_indirect_bounds_match_wgpu",
-      "resources: parity_valid_indexed_indirect_u16_and_u32_with_offsets_and_base"
+      "resources: parity_valid_indexed_indirect_u16_and_u32_with_offsets_and_base",
+      "passes: repeated_native_binds_cost_one_pass_state_change",
+      "passes: metal_vs_wgpu_integer_compute_indirect_dispatch_and_read_buffer_parity",
+      "passes: metal_vs_wgpu_integer_compute_indirect_dispatch_and_read_buffer_parity"
     ]
   }
 }
