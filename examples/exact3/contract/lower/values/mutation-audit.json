@@ -1,0 +1,87 @@
+{
+  "values": {
+    "seeded": 40,
+    "refused": 40,
+    "unexpected": []
+  },
+  "arms": {
+    "seeded": 40,
+    "refused": 40,
+    "unexpected": []
+  },
+  "overflow": {
+    "seeded": 40,
+    "refused": 39,
+    "unexpected": []
+  },
+  "metrics": {
+    "seeded": 40,
+    "refused": 40,
+    "unexpected": []
+  },
+  "prop_syntax": {
+    "seeded": 40,
+    "refused": 40,
+    "unexpected": []
+  },
+  "contain": {
+    "seeded": 40,
+    "refused": 40,
+    "unexpected": []
+  },
+  "style_syntax": {
+    "seeded": 40,
+    "refused": 39,
+    "unexpected": []
+  },
+  "containment": {
+    "seeded": 40,
+    "refused": 38,
+    "unexpected": []
+  },
+  "edits": {
+    "seeded": 40,
+    "refused": 39,
+    "unexpected": []
+  },
+  "box_transform": {
+    "seeded": 40,
+    "refused": 40,
+    "unexpected": []
+  },
+  "flex": {
+    "seeded": 40,
+    "refused": 40,
+    "unexpected": []
+  },
+  "literals": {
+    "seeded": 40,
+    "refused": 39,
+    "unexpected": []
+  },
+  "format": {
+    "seeded": 40,
+    "refused": 40,
+    "unexpected": []
+  },
+  "admission": {
+    "seeded": 40,
+    "refused": 38,
+    "unexpected": []
+  },
+  "describe": {
+    "seeded": 40,
+    "refused": 40,
+    "unexpected": []
+  },
+  "fields": {
+    "seeded": 40,
+    "refused": 39,
+    "unexpected": []
+  },
+  "style_checks": {
+    "seeded": 40,
+    "refused": 40,
+    "unexpected": []
+  }
+}

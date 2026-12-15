@@ -1,0 +1,191 @@
+{
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rung1": {
+    "command": "laser build regions.lsrk --release --lean --static-lib libregions.a --emit-abi abi + --target=wasm32",
+    "approved": 2151,
+    "residual": 1004,
+    "wasm_bytes": 294852
+  },
+  "skip_probe": {
+    "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib region_bypass_probe",
+    "stream": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib web_regions_value_stream",
+      "code": 0,
+      "suites": 1,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "entries": [
+        "quote_rows",
+        "continuation_declaration",
+        "loader"
+      ],
+      "compared_per_entry": 1000000
+    },
+    "extra_stock": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib web_regions_extra",
+      "code": 0,
+      "suites": 1,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    "extra_matched": 10,
+    "scope": [
+      "regions::",
+      "--skip",
+      "region_bypass_probe",
+      "--skip",
+      "web_regions_extra",
+      "--skip",
+      "web_regions_value_stream",
+      "--test-threads=2",
+      "--nocapture"
+    ],
+    "witnesses": {
+      "web_region_cold_emit": [
+        "regions::web_regions_extra"
+      ],
+      "web_region_draft": [
+        "regions::web_regions_extra"
+      ],
+      "web_regions_addressed": [
+        "regions::data_split::tests::a_query_compared_with_a_route_name_selects_no_route",
+        "regions::data_split::tests::a_route_draws_every_branch_from_its_module",
+        "regions::data_split::tests::a_route_module_and_the_library_are_the_monolithic_activation",
+        "regions::data_split::tests::a_routed_app_that_only_reads_is_admitted",
+        "regions::data_split::tests::a_stack_route_behind_the_written_notfound_draws_from_its_module",
+        "regions::data_split::tests::routed_data_apps_share_authenticated_modules"
+      ],
+      "web_regions_admit_stack": [
+        "regions::web_regions_extra"
+      ],
+      "web_regions_alias": [
+        "regions::web_regions_extra"
+      ],
+      "web_regions_complete_guard": [
+        "regions::web_regions_extra"
+      ],
+      "web_regions_cover": [
+        "regions::web_regions_extra"
+      ],
+      "web_regions_fragment": [
+        "regions::web_regions_extra"
+      ],
+      "web_regions_frames": [
+        "regions::web_regions_extra"
+      ],
+      "web_regions_install": [
+        "regions::web_regions_extra"
+      ],
+      "web_regions_literal": [
+        "regions::web_regions_extra"
+      ],
+      "web_regions_literal_action": [
+        "regions::web_regions_extra"
+      ],
+      "web_regions_literal_arm": [
+        "regions::web_regions_extra"
+      ],
+      "web_regions_literal_binding": [
+        "regions::web_regions_extra"
+      ],
+      "web_regions_literal_plan": [
+        "regions::web_regions_extra"
+      ],
+      "web_regions_literal_route": [
+        "regions::web_regions_extra"
+      ],
+      "web_regions_needs": [
+        "regions::shared_document_tests::a_shell_the_split_keeps_whole_keeps_every_route_view"
+      ],
+      "web_regions_only_names": [
+        "regions::web_regions_extra"
+      ],
+      "web_regions_opening": [
+        "regions::web_regions_extra"
+      ],
+      "web_regions_preflight": [
+        "regions::web_regions_extra"
+      ],
+      "web_regions_press_targets": [
+        "regions::web_regions_extra"
+      ],
+      "web_regions_rows": [
+        "regions::web_regions_extra"
+      ],
+      "web_regions_samples": [
+        "regions::web_regions_extra"
+      ],
+      "web_regions_timers": [
+        "regions::web_regions_extra"
+      ]
+    },
+    "early_return": {
+      "web_region_cold_emit": "failed_test",
+      "web_region_draft": "changed",
+      "web_regions_addressed": "failed_test",
+      "web_regions_admit_stack": "changed",
+      "web_regions_alias": "changed",
+      "web_regions_alternatives": "changed",
+      "web_regions_attach_stack": "changed",
+      "web_regions_can_defer": "changed",
+      "web_regions_capture": "changed",
+      "web_regions_chunk": "changed",
+      "web_regions_complete_guard": "changed",
+      "web_regions_continuation": "changed",
+      "web_regions_cover": "changed",
+      "web_regions_declaration": "changed",
+      "web_regions_direct": "panic",
+      "web_regions_fragment": "changed",
+      "web_regions_frames": "changed",
+      "web_regions_guard_step": "changed",
+      "web_regions_guard_test": "changed",
+      "web_regions_guards": "changed",
+      "web_regions_handlers": "changed",
+      "web_regions_install": "failed_test",
+      "web_regions_literal": "changed",
+      "web_regions_literal_action": "changed",
+      "web_regions_literal_arm": "changed",
+      "web_regions_literal_binding": "changed",
+      "web_regions_literal_plan": "changed",
+      "web_regions_literal_route": "changed",
+      "web_regions_loader": "changed",
+      "web_regions_loader_error": "changed",
+      "web_regions_loader_from": "panic",
+      "web_regions_map": "changed",
+      "web_regions_module": "changed",
+      "web_regions_name_guard": "changed",
+      "web_regions_needs": "failed_test",
+      "web_regions_only_names": "changed",
+      "web_regions_opening": "changed",
+      "web_regions_overlap": "changed",
+      "web_regions_own": "changed",
+      "web_regions_pairs": "changed",
+      "web_regions_preflight": "changed",
+      "web_regions_press_targets": "changed",
+      "web_regions_quote_rows": "changed",
+      "web_regions_read": "changed",
+      "web_regions_requests": "changed",
+      "web_regions_router": "changed",
+      "web_regions_rows": "changed",
+      "web_regions_samples": "failed_test",
+      "web_regions_scalar": "changed",
+      "web_regions_scalar_admit": "changed",
+      "web_regions_share_url": "changed",
+      "web_regions_site": "changed",
+      "web_regions_sri": "changed",
+      "web_regions_template": "changed",
+      "web_regions_timers": "changed",
+      "web_regions_unmatched": "changed",
+      "web_regions_verified": "changed",
+      "web_regions_view": "changed",
+      "web_regions_views": "panic",
+      "web_regions_visit": "changed",
+      "web_regions_visit_request": "changed"
+    }
+  }
+}

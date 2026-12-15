@@ -1,0 +1,61 @@
+const AH_DL_SHORT: u32=0xffffffff
+
+@export_abi
+pub fn ah_delta_wire_role(raw: u32,images: bool) -> u8:
+	if not images and raw>=6: return as_u8(raw+1)
+	return as_u8(raw)
+
+@export_abi
+pub fn ah_delta_child_inert(present,authored,parent,entry,effective: bool) -> bool:
+	return present and (authored or (parent and (not entry or effective)))
+
+@export_abi
+pub fn ah_delta_writes_ids(nodes: Slice[u32],dialogs: bool) -> bool:
+	if dialogs: return true
+	for i in 0..<nodes.len/2:
+		if (nodes[i*2+1]&128)!=0: return true
+	return false
+
+fn ah_dl_words(x: Slice[u32],edit dst: Slice[u8],start: u32) -> unit:
+	for i in 0..<x.len: scene_put32(edit dst:,i:start+4*i,v:x[i])
+
+// A header loan has five fixed words plus the three length-prefixed
+// lists. The count of node rows comes last.
+@export_abi
+pub fn ah_delta_header(x: Slice[u32],edit dst: Slice[u8]) -> u32:
+	if x.len<8 or x.len-1>(dst.len/4) or dst.len-4*(x.len-1)<1: return AH_DL_SHORT
+	ah_dl_words(x:x.take(3),edit dst:,start:0)
+	dst[12]=as_u8(x[3])
+	ah_dl_words(x:x.tail(4),edit dst:,start:13)
+	return 4*(x.len-1)+1
+
+@export_abi
+pub fn ah_delta_node(id,mask: u32,edit dst: Slice[u8]) -> u32:
+	if dst.len<5: return AH_DL_SHORT
+	scene_put32(edit dst:,i:0,v:id)
+	dst[4]=as_u8(mask)
+	return 5
+
+@export_abi
+pub fn ah_delta_values(pairs: Slice[u32],edit dst: Slice[u8]) -> u32:
+	if pairs.len==0: return 0
+	if dst.len<8 or pairs.len>(dst.len-8)/4: return AH_DL_SHORT
+	scene_put32(edit dst:,i:0,v:0x4c565841)
+	scene_put32(edit dst:,i:4,v:pairs.len/2)
+	ah_dl_words(x:pairs,edit dst:,start:8)
+	return 8+pairs.len*4
+
+// Child lists and opaque UTF-8 bytes use the same length prefix.
+@export_abi
+pub fn ah_delta_children(ids: Slice[u32],edit dst: Slice[u8]) -> u32:
+	if dst.len<4 or ids.len>(dst.len-4)/4: return AH_DL_SHORT
+	scene_put32(edit dst:,i:0,v:ids.len)
+	ah_dl_words(x:ids,edit dst:,start:4)
+	return 4+ids.len*4
+
+@export_abi
+pub fn ah_delta_string(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if dst.len<4 or s.len>dst.len-4: return AH_DL_SHORT
+	scene_put32(edit dst:,i:0,v:s.len)
+	for i in 0..<s.len: dst[4+i]=s[i]
+	return 4+s.len

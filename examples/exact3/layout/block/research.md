@@ -1,6 +1,6 @@
 # Block port findings
 
-## Results at compiler 9d7587d8
+## Results at compiler 91ed8193
 
 The ledger covers 66 files and 26,519 lines in 12 groups. All 20 source
 files and seven examples have K implementations. The ordinary integration
@@ -10,6 +10,22 @@ are separate. See [products](products/README.md),
 [reuse](reuse/README.md), [bounds](bounds/observed-failures.txt) and
 [corpus output](oracle/corpus-failure.txt). The section history below
 includes failures and workarounds from earlier compiler pins.
+
+The [paired sweep](oracle/baseline-91ed8193.csv) covers only the band
+index. Each process ran 64 iterations of the 11 sessions. All 24
+measurements gave checksum 3911494085880835045. The nine Rust and K
+pairs gave medians of 13.133 ms and 39.525 ms respectively, with peak
+RSS medians of 2,932,736 and 3,047,424 bytes. The paired time changes
+range from +36.1% to +508.7% with median +104.8%. The shared host
+also gave a wide spread on the three Rust against Rust controls.
+
+The first rerun crossed the update from 9d7587d8 to 91ed8193. The
+combined build reported failed Lean cutpoints in base_cbrt,
+lb_resolve_justify, lb_abspos_alignment_shift and lb_product_pixels,
+and a pin assertion failed. I discarded the run. The new compiler
+and its matching checker built the same functions with no edits.
+The vendored layout API includes the three list implementations
+from 0b618a2e6. All nine base files match snapshot 006.
 
 Update 4 resolves the old Wasm arena failure. The original LbBands owner
 now runs inside each Wasm batch on the same source as the native owner.

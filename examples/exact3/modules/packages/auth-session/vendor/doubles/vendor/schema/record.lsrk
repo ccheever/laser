@@ -1,0 +1,228 @@
+// Build (schemas, direct standalone main-executable plan) in the same ABI
+// as solve_closure. Each selected package links its core slice ahead.
+fn ms_main_plan(s: Slice[u8], nodes, id: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	if not ms_open(tag: 7, edit dst:, edit n:): return false
+	let schemas=n
+	if not ms_open(tag: 6, edit dst:, edit n:): return false
+	var p=nodes+5
+	let end=ms_next(s:, p: nodes)
+	while p<end:
+		if not ms_copy_row(s:, p: p+5, edit dst:, edit n:): return false
+		p=ms_next(s:, p:)
+	let saved=ms_close(edit dst:, start: schemas, n:)
+	let plan=n
+	if not ms_open(tag: 36, edit dst:, edit n:): return false
+	if not ms_copy_row(s:, p: id, edit dst:, edit n:): return false
+	if not ms_copy_row(s:, p: 5, edit dst:, edit n:): return false
+	if not ms_integer(tag: 102, value: 0, edit dst:, edit n:): return false
+	let mode=n
+	if not ms_open(tag: 57, edit dst:, edit n:): return false
+	if not ms_integer(tag: 2, value: 0, edit dst:, edit n:): return false
+	let standalone=ms_close(edit dst:, start: mode, n:)
+	if not ms_defaults(kinds: b"lll", edit dst:, edit n:): return false
+	let artifacts=n
+	if not ms_open(tag: 6, edit dst:, edit n:): return false
+	let art=n
+	if not ms_open(tag: 35, edit dst:, edit n:): return false
+	if not ms_integer(tag: 111, value: 2, edit dst:, edit n:): return false
+	if not ms_copy_row(s:, p: id, edit dst:, edit n:): return false
+	if not ms_defaults(kinds: b"l", edit dst:, edit n:): return false
+	let ahead=n
+	if not ms_open(tag: 6, edit dst:, edit n:): return false
+	p=nodes+5
+	while p<end:
+		let pair=n
+		if not ms_open(tag: 7, edit dst:, edit n:): return false
+		if not ms_copy_row(s:, p: p+10, edit dst:, edit n:): return false
+		if not ms_str(v: b"core", edit dst:, edit n:): return false
+		let ready=ms_close(edit dst:, start: pair, n:)
+		p=ms_next(s:, p:)
+	let linked=ms_close(edit dst:, start: ahead, n:)
+	if not ms_defaults(kinds: b"l", edit dst:, edit n:): return false
+	let a=ms_close(edit dst:, start: art, n:)
+	let b=ms_close(edit dst:, start: artifacts, n:)
+	let c=ms_close(edit dst:, start: plan, n:)
+	let d=ms_close(edit dst:, start: 0, n:)
+	return true
+
+fn ms_live_surface(s: Slice[u8], plan: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	let art=ms_next_art(s:, plan:, prev: MS_NONE)
+	if ms_select_artifact(s:, art:, edit dst:, edit n:)!=0: return false
+	if not ms_jfmt(s:, fmt: b"{\x22target\x22:@0,\x22surface\x22:{\x22artifact_kind\x22:@1,\x22artifact_id\x22:@2,\x22entries\x22:", a: ms_next(s:, p: plan+5), b: art+5, c: plan+5, d: 0, edit dst:, edit n:): return false
+	let start=n
+	if not ms_links(s:, plan:, entries: true, edit dst:, edit n:): return false
+	var hash: FixedArray[u8,64]=fixed_new()
+	let used=ms_sha256_hex(s: dst.tail(start).take(n-start), edit dst: hash.as_mut_slice())
+	if not ms_put(edit dst:, edit n:, v: b",\x22surface_digest\x22:\x22"): return false
+	if not ms_put(edit dst:, edit n:, v: hash.as_slice()): return false
+	if not ms_put(edit dst:, edit n:, v: b"\x22},\x22grants\x22:"): return false
+	return ms_set_json(s:, flag: 4, kind: MS_NONE, edit dst:, edit n:)
+
+fn ms_release_error(errors: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var n: u32=0
+	var p: u32=0
+	for i in 0..<4:
+		if i==0:
+			if not ms_put(edit dst:, edit n:, v: b"["): return -1
+		else if i==1:
+			if not ms_put(edit dst:, edit n:, v: b"] "): return -1
+		else if i==2:
+			if not ms_put(edit dst:, edit n:, v: b": "): return -1
+		else:
+			if not ms_put(edit dst:, edit n:, v: b" (fix: "): return -1
+		let len=ms_field_len(s: errors, p:)
+		if not ms_put(edit dst:, edit n:, v: errors.tail(p+8).take(len)): return -1
+		p+=8+len
+	if not ms_put(edit dst:, edit n:, v: b")"): return -1
+	return -3-as_i64(n)
+
+fn ms_surface_for(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if dst.len<s.len: return -1
+	for i in 0..<s.len:
+		dst[i]=0
+	let plan=ms_next(s:, p: 5)
+	var n=s.len
+	let result=ms_resolve_all(s:, plan:, edit dst:, edit n:)
+	if result!=0: return as_i64(result)
+	if n>s.len: return ms_publish(edit dst:, start: s.len, n:, error: true)
+	if not ms_live_surface(s:, plan:, edit dst:, edit n:): return -1
+	return ms_publish(edit dst:, start: s.len, n:, error: false)
+
+fn ms_project_access(s: Slice[u8], access: u32, hash: Slice[u8], edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	if not ms_put(edit dst:, edit n:, v: b"[\x22"): return false
+	if not ms_put(edit dst:, edit n:, v: hash): return false
+	if not ms_jfmt(s:, fmt: b"\x22,{\x22names\x22:@0,\x22purposes\x22:", a: access+5, b: 0, c: 0, d: 0, edit dst:, edit n:): return false
+	let purposes=ms_next(s:, p: access+5)
+	if not ms_string_map(s:, list: purposes, edit dst:, edit n:): return false
+	return ms_jfmt(s:, fmt: b",\x22schemes\x22:@0}]", a: ms_next(s:, p: purposes), b: 0, c: 0, d: 0, edit dst:, edit n:)
+
+fn ms_project_impl(s: Slice[u8], node: u32, edit work: Slice[u8], edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	let defaults=ms_next(s:, p: node+5)
+	let origins=ms_next(s:, p: defaults)
+	let impl_hash=ms_next(s:, p: origins)
+	let access=ms_next(s:, p: impl_hash)
+	let raw=s.tail(impl_hash+6).take(64)
+	var size: u32=0
+	var hash: FixedArray[u8,64]=fixed_new()
+	if s[access+4]!=0:
+		if not ms_project_access(s:, access:, hash: raw, edit dst: work, edit n: size): return false
+		let used=ms_sha256_hex(s: work.take(size), edit dst: hash.as_mut_slice())
+	size=0
+	if not ms_put(edit dst: work, edit n: size, v: b"[\x22"): return false
+	if s[access+4]!=0:
+		if not ms_put(edit dst: work, edit n: size, v: hash.as_slice()): return false
+	else:
+		if not ms_put(edit dst: work, edit n: size, v: raw): return false
+	if not ms_put(edit dst: work, edit n: size, v: b"\x22,{"): return false
+	var p=defaults+5
+	while p<origins:
+		if p!=defaults+5:
+			if not ms_put(edit dst: work, edit n: size, v: b","): return false
+		if not ms_jfmt(s:, fmt: b"@0:", a: p+5, b: 0, c: 0, d: 0, edit dst: work, edit n: size): return false
+		if not ms_string_map(s:, list: ms_next(s:, p: p+5), edit dst: work, edit n: size): return false
+		p=ms_next(s:, p:)
+	if not ms_put(edit dst: work, edit n: size, v: b"},"): return false
+	if not ms_string_map(s:, list: origins, edit dst: work, edit n: size): return false
+	if not ms_put(edit dst: work, edit n: size, v: b"]"): return false
+	if not ms_jfmt(s:, fmt: b"@0:\x22", a: node+10, b: 0, c: 0, d: 0, edit dst:, edit n:): return false
+	if ms_sha256_hex(s: work.take(size), edit dst: dst.tail_mut(n))!=64: return false
+	n+=64
+	return ms_put(edit dst:, edit n:, v: b"\x22")
+
+fn ms_next_package(s: Slice[u8], nodes, prev: u32) -> u32:
+	facets no_gc, fuel
+	var p=nodes+5
+	var best=MS_NONE
+	while p<ms_next(s:, p: nodes):
+		if prev==MS_NONE or ms_cmp(s:, a: p+10, b: prev+10)>0:
+			if best==MS_NONE or ms_cmp(s:, a: p+10, b: best+10)<=0: best=p
+		p=ms_next(s:, p:)
+	return best
+
+fn ms_scheme_used(s: Slice[u8], nodes, scheme: u32) -> bool:
+	facets no_gc, fuel
+	var p=nodes+5
+	while p<ms_next(s:, p: nodes):
+		let access=ms_at(s:, p:, i: 4)
+		if s[access+4]!=0 and ms_has_string(s:, list: ms_at(s:, p: access, i: 2), key: scheme): return true
+		p=ms_next(s:, p:)
+	return false
+
+fn ms_release_tail(s: Slice[u8], nodes, routes, pins: u32, edit work: Slice[u8], edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	if not ms_put(edit dst:, edit n:, v: b",\x22implementations\x22:{"): return false
+	var prev=MS_NONE
+	var p=ms_next_package(s:, nodes:, prev:)
+	while p!=MS_NONE:
+		if prev!=MS_NONE:
+			if not ms_put(edit dst:, edit n:, v: b","): return false
+		if not ms_project_impl(s:, node: p, edit work:, edit dst:, edit n:): return false
+		prev=p
+		p=ms_next_package(s:, nodes:, prev:)
+	if not ms_put(edit dst:, edit n:, v: b"}"): return false
+	if s.read_u32_le(pins)>1:
+		if not ms_put(edit dst:, edit n:, v: b",\x22swift_pins\x22:"): return false
+		if not ms_string_map(s:, list: pins, edit dst:, edit n:): return false
+	p=routes+5
+	let start=n
+	while p<ms_next(s:, p: routes):
+		if not ms_scheme_used(s:, nodes:, scheme: p+5):
+			if n==start:
+				if not ms_put(edit dst:, edit n:, v: b",\x22protocol_routes\x22:{"): return false
+			else:
+				if not ms_put(edit dst:, edit n:, v: b","): return false
+			if not ms_jfmt(s:, fmt: b"@0:@1", a: p+5, b: ms_next(s:, p: p+5), c: 0, d: 0, edit dst:, edit n:): return false
+		p=ms_next(s:, p:)
+	if start!=n:
+		if not ms_put(edit dst:, edit n:, v: b"}"): return false
+	return ms_put(edit dst:, edit n:, v: b"}")
+
+fn ms_release_requests(s: Slice[u8], packages, nodes, pins: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var next=packages+5
+	var p=nodes+5
+	var sdk=false
+	while next<ms_next(s:, p: packages):
+		let id=s.tail(next+5).take(s.read_u32_le(next)-1)
+		if p==pins: return ms_parse_detail(msg: b"unit:", v: id, edit dst:)
+		if not ms_equal(s:, a: p+10, b: next): return -2
+		let hash=ms_at(s:, p:, i: 3)
+		if s[hash+4]==0: return ms_parse_detail(msg: b"hash:", v: id, edit dst:)
+		if s.read_u32_le(hash)!=66: return -2
+		if s[hash+5]==49: sdk=true
+		let grants=ms_at(s:, p: ms_at(s:, p: p+5, i: 8)+5, i: 4)
+		if ms_apple(ms_ord(s:, p: 5)) and s.read_u32_le(grants)>1 and s[ms_next(s:, p: hash)+4]==0:
+			return ms_parse_detail(msg: b"access:", v: id, edit dst:)
+		p=ms_next(s:, p:)
+		next=ms_next(s:, p: next)
+	if sdk and s[pins+4]==0: return ms_parse_fail(msg: b"pins:modules/Package.resolved", edit dst:)
+	return 0
+
+@export_abi
+pub fn ms_release_for(s: Slice[u8], edit work: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not ms_rows(s): return -2
+	let id=ms_next(s:, p: 5)
+	let packages=ms_next(s:, p: id)
+	let routes=ms_next(s:, p: packages)
+	let nodes=ms_next(s:, p: routes)+5
+	let pins=ms_next(s:, p: nodes)
+	let request=ms_release_requests(s:, packages:, nodes:, pins:, edit dst:)
+	if request!=0: return request
+	var size: u32=0
+	if not ms_main_plan(s:, nodes:, id:, edit dst: work, edit n: size): return -1
+	let code=ms_surface_for(s: work.take(size), edit dst:)
+	if code==-1 or code==-2: return code
+	if code<0:
+		var m: u32=0
+		if not ms_put(edit dst: work, edit n: m, v: dst.take(as_u32(-3-code))): return -1
+		return ms_release_error(errors: work.take(m), edit dst:)
+	var n=as_u32(code)
+	if not ms_release_tail(s:, nodes:, routes:, pins:, edit work:, edit dst:, edit n:): return -1
+	return as_i64(n)

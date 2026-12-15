@@ -1,0 +1,91 @@
+fn forma_ltext(q: Slice[u8],field: u32,ellipsis: bool,edit dst: Slice[u8],pos: u32) -> u32:
+	let text=q.tail(q.read_u32_le(field)+4).take(forma_count(s: q,field:))
+	let end=forma_xlimit(s: text,start: 0,end: text.len,n: 300)
+	let p=forma_add(edit dst:,pos:,s: text.take(end))
+	if ellipsis and end!=text.len: return forma_add(edit dst:,pos: p,s: b"\xe2\x80\xa6")
+	return p
+
+fn forma_lmismatch(s,have: Slice[u8],row,field: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	var p=forma_add(edit dst:,pos:,s: b"the design's `")
+	p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)))
+	p=forma_add(edit dst:,pos: p,s: b"` is a ")
+	p=forma_add(edit dst:,pos: p,s: have.tail(have.read_u32_le(field)+4).take(forma_count(s: have,field:)))
+	p=forma_add(edit dst:,pos: p,s: b" token, not a ")
+	if forma_lkind(s:,row:,kind: b"color"): return forma_add(edit dst:,pos: p,s: b"colour")
+	return forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(row+24)+4).take(forma_count(s:,field: row+24)))
+
+fn forma_lnote(s,q: Slice[u8],row,tag,field,arg: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	if tag==1: return forma_add(edit dst:,pos:,s: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field)))
+	if tag==2: return forma_lmismatch(s:,have: s,row:,field:,edit dst:,pos:)
+	if tag==3: return forma_lmismatch(s:,have: q,row:,field:,edit dst:,pos:)
+	var p=pos
+	if tag==5 or tag==6:
+		p=forma_add(edit dst:,pos: p,s: b"the design's ")
+		if tag==6: p=forma_add(edit dst:,pos: p,s: b"dial ")
+		p=forma_add(edit dst:,pos: p,s: b"`")
+		p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(arg)+4).take(forma_count(s:,field: arg)))
+		if tag==5: p=forma_add(edit dst:,pos: p,s: b"` would not fold once it lands: ")
+		else: p=forma_add(edit dst:,pos: p,s: b"` would be left unused once it lands: ")
+	if tag==7: p=forma_add(edit dst:,pos: p,s: b"the design would not fold once the import lands: ")
+	if tag==8:
+		p=forma_add(edit dst:,pos: p,s: b"it names `")
+		p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field)))
+		return forma_add(edit dst:,pos: p,s: b"`, which this import does not set")
+	return forma_ltext(q:,field:,ellipsis: tag!=7,edit dst:,pos: p)
+
+@export_abi
+pub fn forma_import_notes(s,q: Slice[u8],edit tab: Slice[u32],edit pool: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=tab[3]
+	var p=tab[0]
+	for i in 0..<n:
+		let k=8+8*i
+		if tab[k+5]==0: continue
+		let row=forma_entry(s:,field: 48,i:)
+		let start=forma_write(edit dst: pool,pos: p,v: 0)
+		let end=forma_lnote(s:,q:,row:,tag: tab[k+5],field: tab[k+6],arg: tab[k+7],edit dst: pool,pos: start)
+		if end==FORMA_SHORT: return end
+		let size=forma_diag_close(edit dst: pool,size: p,pos: end)
+		tab[k+4]=p+1
+		p=end
+	for i in 0..<n: tab[8+8*i+5]=0
+	tab[0]=p
+	return p
+
+fn forma_lmatches(old,q: Slice[u8],d: u32) -> bool:
+	facets no_gc, fuel
+	let n=forma_count(s: old,field: 0)
+	for i in 0..<n:
+		let r=forma_entry(s: old,field: 0,i:)
+		if old.read_u32_le(r)!=q.read_u32_le(d): continue
+		let id=old.tail(old.read_u32_le(r+8)+4).take(forma_count(s: old,field: r+8))
+		if not forma_equal(a: id,b: q.tail(q.read_u32_le(d+8)+4).take(forma_count(s: q,field: d+8))): continue
+		let msg=old.tail(old.read_u32_le(r+12)+4).take(forma_count(s: old,field: r+12))
+		if forma_equal(a: msg,b: q.tail(q.read_u32_le(d+12)+4).take(forma_count(s: q,field: d+12))): return true
+	return false
+
+fn forma_lfirst(old,q: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=forma_count(s: q,field: 0)
+	for i in 0..<n:
+		let d=forma_entry(s: q,field: 0,i:)
+		if not forma_lmatches(old:,q:,d:): return d
+	return 0
+
+// 1 preserves an axis-limit diagnostic in the checker reply.
+// 2 carries the complete message of an import-axis refusal.
+@export_abi
+pub fn forma_import_axis(old,q: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=forma_count(s: q,field: 0)
+	for i in 0..<n:
+		let d=forma_entry(s: q,field: 0,i:)
+		if forma_lmatches(old:,q:,d:): continue
+		let id=q.tail(q.read_u32_le(d+8)+4).take(forma_count(s: q,field: d+8))
+		if forma_equal(a: id,b: b"forma-axes") or forma_equal(a: id,b: b"forma-whens"):
+			let header=forma_write(edit dst:,pos: 0,v: 1)
+			return forma_write(edit dst:,pos: header,v: i)
+		let header=forma_write(edit dst:,pos: 0,v: 2)
+		let p=forma_add(edit dst:,pos: header,s: b"the import's axes would leave the design unfolded: ")
+		return forma_add(edit dst:,pos: p,s: q.tail(q.read_u32_le(d+12)+4).take(forma_count(s: q,field: d+12)))
+	return 0

@@ -91,3 +91,33 @@ pub fn web_data_apply_edits(src, replacements: Slice[u8], rows: Slice[u32], edit
 		removed=e.count==0
 	if src.len-at>dst.len-pos: return -1
 	return as_i64(web_data_copy(edit dst:, at: pos, src: src.tail(at)))
+
+// File descriptors live at the host. The extra byte distinguishes an
+// exact-fit module from an oversized one even if metadata is stale.
+@export_abi
+pub fn web_data_module_limit() -> u64:
+	return 262145
+
+// 1 local provider, 2 relative path, 3 add .ts, 4 invalid extension,
+// 5 not a relative import. Invalid UTF-8 cannot be a module specifier.
+@export_abi
+pub fn web_data_import(name: Slice[u8], has_extension: bool, extension: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_validate(name)!=as_u64(name.len): return 5
+	if web_data_prefix(s: name, part: b"local/", pos: 0): return 1
+	if not web_data_prefix(s: name, part: b"./", pos: 0) and not web_data_prefix(s: name, part: b"../", pos: 0): return 5
+	if not has_extension: return 3
+	if extension.len==2 and extension.eq_at(0,b"ts"): return 2
+	return 4
+
+@export_abi
+pub fn web_data_module_mode(local: bool, required: u32) -> u32:
+	if local: return 2
+	if required>1: return 1
+	return 0
+
+@export_abi
+pub fn web_data_module_path(resolved, inside, regular: bool) -> u32:
+	if not resolved: return 1
+	if not inside or not regular: return 2
+	return 0

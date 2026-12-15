@@ -6,6 +6,17 @@ timeout or an unrecognized edit never counts as a rejection.
 import json,os,re,shutil,subprocess
 from pathlib import Path
 
+def probes(source):
+    # Exercise the production arithmetic without allocating four GiB.
+    # Keep the exact statement under mutation, including its comparison.
+    left=source.index('\tvar budget:')
+    right=source.index('\tvar tmp:',left)
+    budget='fn web_shapes_budget_probe(size: u32) -> u32:\n\tfacets fuel\n'+source[left:right]+'\treturn budget\n'
+    # In a private copy, inject a smaller draft after the budget decision.
+    start=source.index('fn web_shapes_kept(')
+    pressure=source[start:right]+'\tbudget=400\n'+source[right:]
+    return budget+'\n'+pressure.replace('fn web_shapes_kept(', 'fn web_shapes_pressure_probe(',1)
+
 def additional(unclassified):
     dest=Path(os.environ['CARGO_TARGET_DIR'])/'shapes-survivors'
     dest.mkdir(exist_ok=True)
@@ -16,7 +27,7 @@ def additional(unclassified):
     tests=Path('oracle/survivors.lsrk').read_text()
     def execute(unit):
         target=dest/'probes.lsrk'
-        target.write_text('\n'.join(unit.values())+'\n'+tests)
+        target.write_text('\n'.join(unit.values())+'\n'+probes(unit['kept.lsrk'])+'\n'+tests)
         result=subprocess.run([os.environ['LASER'],'test',target,'--json','--pilot-fuel','200000000'],
              text=True,stdout=subprocess.PIPE,env=dict(os.environ,TMPDIR=str(dest)),check=False)
         output=json.loads(result.stdout)
