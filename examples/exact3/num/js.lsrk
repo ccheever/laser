@@ -2,7 +2,7 @@
 // point selects the ECMAScript layout before any digits are published.
 @export_abi
 fn num_push_js(edit dst: Slice[u8], at: u32, bits: u64) -> NumWrite:
-	if at>dst.len: return num_reject(cap: dst.len, at:)
+	if not num_prefix(edit dst:, at:): return num_reject(cap: dst.len, at:)
 	let pos=num_float(edit dst:, pos: as_u64(at), bits:, mode: 5, frac: 0)
 	return num_finish(cap: dst.len, at:, pos:)
 

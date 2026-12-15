@@ -58,3 +58,24 @@ remainder are still available. Selecting even at a two-sided midpoint
 from digit 16 reproduces all 17 original examples and 20,000 seeded
 random bit patterns and quarter integers, fresh and appended, on both
 targets. The direct tests passed all three arms.
+
+[observed] All built-in piece implementations share an explicit tag
+and payload boundary. The pinned integer and float loops added 220,609
+cases to the replay. Template examples include a second append after
+borrowing, Unicode and brace escapes. The extra 30,000 native writes
+cover fresh and appended output with short, exact and spare capacity.
+All 65,536 two-byte strings went through both string and template
+validation. Two helpers in utf8.lsrk validate slices and existing
+prefixes locally. No missing workspace or external dependencies.
+
+## Measurement plan
+
+Use native64 release builds for the parser alone, JavaScript append
+alone and parse through append on the same fixed list of valid strings,
+including negative zero, extremes, a midpoint and ordinary short values.
+Both sides reuse a 64-byte destination, check results and fold every
+byte or bit into a checksum. Warm each arm, rotate K, Rust and a second
+Rust control through all six orders twice. Report raw elapsed nanoseconds
+and the median paired change with ranks 3 and 10 of 12 as a descriptive
+range. Count allocations and peak additional live bytes separately.
+This is one baseline on a shared host. No tuning or adoption decision.

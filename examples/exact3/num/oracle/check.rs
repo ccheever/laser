@@ -115,6 +115,8 @@ fn main() {
     }
     tests::run();
     text_tests::run();
+    piece_tests::run();
+    templates(seed);
     for v in [f64::MAX,f64::from_bits(1),f64::MIN_POSITIVE,1./3.,1e23,-0.0,0.125] {
         for frac in [7,19,20,100,324,1074,1100] {
             case(1,3,v.to_bits(),frac as u64,&pin::Fixed(v,frac).to_string());
@@ -122,4 +124,80 @@ fn main() {
     }
     CASES.lock().unwrap().take().unwrap().flush().unwrap();
     println!("{} K oracle records passed",COUNT.load(std::sync::atomic::Ordering::Relaxed));
+}
+
+mod piece_tests;
+
+trait Words {
+    fn words(&self) -> (u64,u64);
+}
+macro_rules! words {
+    ($tag:expr, $($ty:ty),+) => {$(
+        impl Words for $ty {
+            fn words(&self) -> (u64,u64) { ($tag,*self as u64) }
+        }
+    )+}
+}
+words!(3,u8,u16,u32,u64,usize);
+words!(4,i32,i64,isize);
+impl Words for pin::Shortest {
+    fn words(&self) -> (u64,u64) { (5,self.0.to_bits()) }
+}
+impl Words for pin::Shortest32 {
+    fn words(&self) -> (u64,u64) { (6,self.0.to_bits() as u64) }
+}
+
+fn templates(mut seed:u64) {
+    let alphabet=['{','}','{','}','x','💬','λ','\0'];
+    for i in 0..5000 {
+        let mut t=String::new();
+        for _ in 0..i%37 {
+            seed=seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+            t.push(alphabet[(seed >> 32) as usize%alphabet.len()]);
+        }
+        let code=char::from_u32((seed%0x110000) as u32).unwrap_or('é');
+        let flag=seed&1==0;
+        let integer=seed as i64;
+        let n=pin::Shortest(f64::from_bits(seed));
+        let single=pin::Shortest32(f32::from_bits(seed as u32));
+        let s="🦀ü";
+        let args:[&dyn pin::Piece;7]=[&s,&code,&flag,&integer,&seed,&n,&single];
+        let words=[0,s.len() as u64,1,code as u64,2,flag as u64,4,seed,3,seed,5,seed,6,seed as u32 as u64];
+        if i%2==0 {t.push_str(" {}{}{}{}{}{}{}");}
+        let expect=pin::fill(&t,&args);
+        let mut appended="α".to_string();
+        pin::fill_into(&mut appended,&t,&args);
+        assert_eq!(appended,format!("α{expect}"));
+        for prefix in ["","α"] {
+            let wanted=format!("{prefix}{expect}");
+            let len=wanted.len();
+            for cap in [len.saturating_sub(1).max(prefix.len()),len,len+3] {
+                let mut dst=vec![0xaa;cap+1];
+                dst[..prefix.len()].copy_from_slice(prefix.as_bytes());
+                let w=if prefix.is_empty() {
+                    k::num_fill(&mut dst[..cap],t.as_bytes(),&words,s.as_bytes())
+                } else {
+                    k::num_fill_into(&mut dst[..cap],prefix.len() as u32,t.as_bytes(),&words,s.as_bytes())
+                }.unwrap();
+                assert_eq!(dst[cap],0xaa);
+                assert_eq!(w.needed,len as u64);
+                assert_eq!(w.status,(cap<len) as u32);
+                let end=if cap<len {prefix.len()} else {len};
+                assert_eq!((w.end,w.left),(end as u32,(cap-end) as u32));
+                assert_eq!(&dst[..end],&wanted.as_bytes()[..end]);
+                assert!(dst[len.min(cap)..].iter().all(|b|*b==0xaa));
+            }
+        }
+    }
+    let mut dst=[0u8;16];
+    for (tag,v) in [(0,2),(0,1<<32),(1,0x110000),(2,2),(6,1<<32),(7,0)] {
+        assert_eq!(k::num_piece(&mut dst,0,tag,v,&[]).unwrap().status,2);
+    }
+    for i in 0..=u16::MAX {
+        let bytes=i.to_le_bytes();
+        let valid=std::str::from_utf8(&bytes).is_ok();
+        assert_eq!(k::num_piece(&mut dst,0,0,2,&bytes).unwrap().status==0,valid);
+        assert_eq!(k::num_fill(&mut dst,&bytes,&[],&[]).unwrap().status==0,valid);
+    }
+    println!("30000 template writes and 131072 UTF-8 checks passed");
 }

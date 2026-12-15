@@ -34,3 +34,11 @@ instrument("text_tests", [
     ("fn check32(v: f32) {", "crate::case(1,1,v.to_bits() as u64,0,&Shortest32(v).to_string());"),
     ("for frac in 0..=6 {", "crate::case(1,3,v.to_bits(),frac as u64,&Fixed(v,frac).to_string());"),
 ])
+
+instrument("piece_tests", [
+    ("    p.push_to(&mut out);", "    let (tag, value) = p.words(); crate::case(3, 0, value, tag, &out);"),
+])
+path = out / "piece_tests.rs"
+text = path.read_text().replace("crate::", "exact_num::").replace("exact_num::case(", "crate::case(")
+text = text.replace("p: impl Piece", "p: impl Piece + crate::Words")
+path.write_text(text)
