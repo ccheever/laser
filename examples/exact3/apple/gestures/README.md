@@ -78,6 +78,6 @@ use the same toolchain for the isolated cases and Cargo workspace.
 
 The oracle directory is scaffolding. The adapter has 896 Rust lines.
 The rest has 186 Rust lines, 501 Python lines, 14 JavaScript lines and
-238 K test lines. The launcher has seven shell lines. There are 179
+238 K test lines. The launcher has eight shell lines. There are 179
 recorded rows. The 408 local implementation lines exclude the unchanged
 vendor tree, the lead's shared types and generated bindings.
