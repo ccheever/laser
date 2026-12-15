@@ -336,3 +336,9 @@ remaining 1,498 checks stay live. The diagnostic count was 1,906 with
 the same direct pre-start counterexample in the private core helper
 described above. The function-entry driver and independent seed sweep
 are optional experiments separate from the regular check.
+
+A second Linux archive at 2637c4a4a ran with an initially absent
+CARGO_TARGET_DIR. This isolated the build from an overlapping K-only
+run that used the first archive's output directory. Both complete runs
+produced byte-identical evidence.json files. All 101 files in the
+second archive retained their checksums.
