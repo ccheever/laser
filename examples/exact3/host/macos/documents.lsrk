@@ -21,11 +21,11 @@ pub fn mac_document(src: Slice[u8]) -> i64:
 		if mac_mime(s:header,expected:b"data:text/html;base64"): return -1
 		if mac_mime(s:header,expected:b"data:text/html;charset=utf-8;base64"): return -1
 	var start: u32=0
-	if src.eq_at(0,b"app:/"):
+	if src.len>=5 and src.eq_at(0,b"app:/"):
 		start=5
-	else if src.eq_at(0,b"/"):
+	else if src.len>=1 and src.eq_at(0,b"/"):
 		start=1
-	if src.eq_at(start,b"./"): start+=2
+	if src.len-start>=2 and src.eq_at(start,b"./"): start+=2
 	var first=start
 	for i in start..<src.len:
 		let c=src[i]

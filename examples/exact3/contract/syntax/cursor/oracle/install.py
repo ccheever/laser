@@ -132,3 +132,23 @@ replace("parser/blocks.rs", "    /// Execute ", "    pub(super) fn block_or_brac
         (adapter / "discard.rs").read_text() + "\n")
 replace("parser.rs", "    fn peek(&self) -> &Token", "    fn err<T>(",
         (adapter / "position.rs").read_text() + "\n")
+replace("parser/migration.rs", '    if !src.contains("option")', "        return src;",
+        "    if !syntax_ffi::cs_p_optional_pass(src.as_bytes()).unwrap() {\n")
+replace("parser/migration.rs", "    if let Some(file) = file.filter(", "        let mut state = [p.line_count", """    let result = syntax_ffi::cs_p_recovery_result(
+        lexed.len().try_into().unwrap(), file.as_ref().map_or(u32::MAX, |_| 0),
+        p.margin_ranges.len().try_into().unwrap(),
+    ).unwrap();
+    if result.value != 0 {
+        let file = file.unwrap();
+""")
+replace("parser/migration.rs", "    if lexed.is_empty()", "        return (parsed, p.edits);",
+        "    if result.status == 0 {\n")
+replace("parser/migration.rs", "    p.pos = start + 2;", "#[cfg(test)]\n#[derive(Clone, Copy, Debug, Default", """    let head = start.try_into().unwrap();
+    let count = tokens.len().try_into().unwrap();
+    let boundary = |at| syntax_ffi::cs_p_attribute_boundary(head, count, at).unwrap() as usize;
+    p.pos = boundary(u32::MAX);
+    p.attr_value()?;
+    Ok(p.tokens[boundary(p.pos.try_into().unwrap())].span)
+}
+
+""")

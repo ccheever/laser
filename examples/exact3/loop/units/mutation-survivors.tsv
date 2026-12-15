@@ -1,0 +1,7 @@
+file	line	was	became	reason
+game_scope.lsrk	13	0	1	Only a recognized root reaches this loop. Its first component cannot be .. even when its first byte is skipped. The next separator resets the cursor.
+table_checks.lsrk	8	65	64	The only additional byte is @ which is already in the punctuation list.
+table_checks.lsrk	9	48	47	The only additional byte is / which is already in the punctuation list.
+table_checks.lsrk	9	57	58	The only additional byte is : which is already in the punctuation list.
+table_checks.lsrk	23	5	6	Both states are rejecting. Neither accepts another word or passes the final state test.
+table_checks.lsrk	34	5	6	Both states are rejecting. Neither accepts another word or passes the final state test.

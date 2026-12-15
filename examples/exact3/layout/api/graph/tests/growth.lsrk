@@ -20,6 +20,10 @@ pub fn test_la_graph_growth() -> bool:
 	if la_graph_find(slots: slots.as_slice(), id: 0)!=0: return false
 	for i in 0..<14: grown[i]=slots[i]
 	let _=la_graph_reindex(edit slots: grown.as_mut_slice())
+	if la_graph_find(slots: grown.as_slice(), id: 0)!=0: return false
+	if not la_fragment_arena_retain(edit slots: grown.as_mut_slice(), id: 2): return false
+	if not la_fragment_arena_release(edit slots: grown.as_mut_slice(), edit fifo: fifo.as_mut_slice(), id: 2): return false
+	if grown[12]!=1 or grown[13]!=0 or fifo[0]!=0: return false
 	if la_graph_find(slots: grown.as_slice(), id: 2)!=9: return false
 	if la_graph_allocate(edit slots: grown.as_mut_slice())!=3: return false
 	if not la_fragment_arena_release(edit slots: grown.as_mut_slice(), edit fifo: fifo.as_mut_slice(), id: 3): return false

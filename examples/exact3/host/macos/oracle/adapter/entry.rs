@@ -14,7 +14,7 @@ pub(crate) fn executable(name: &str) -> String {
 
 use crate::select::SelectedPlan;
 
-fn render(f: impl Fn(&mut [u8]) -> Result<u64, k::LaserError>) -> String {
+pub(crate) fn render(f: impl Fn(&mut [u8]) -> Result<u64, k::LaserError>) -> String {
     let n = usize::try_from(f(&mut []).unwrap()).unwrap();
     let mut data = vec![0; n];
     assert_eq!(f(&mut data).unwrap(), n as u64);
@@ -118,4 +118,52 @@ pub(crate) fn swift_job(work:&std::path::Path,release:bool,help:&str)->Vec<Strin
     let path=work.display().to_string();
     render(|dst|k::mac_swift_job(help.as_bytes(),path.as_bytes(),cache.as_bytes(),release,dst))
         .split('\0').map(String::from).collect()
+}
+
+pub fn format_refusal_guidance(raw:&str)->(Option<String>,Option<String>){
+    let bytes=render(|dst|k::mac_guidance(raw.as_bytes(),dst));
+    match bytes.split_once('\0') {
+        None=>(None,None),
+        Some((a,b))=>(Some(a.to_owned()),Some(b.to_owned()))
+    }
+}
+
+pub(crate) fn providers(origin:bool,swift:bool,has_ts:bool,file:bool,c:&MacosAppConfig,sources:&mut Vec<String>)->Result<u32,String>{
+    let mut retained=vec![0;sources.len()];
+    let result=k::mac_providers(origin,swift,has_ts,c.store,file,&pack(sources),&pack(&c.store_sources),&mut retained).unwrap();
+    match result as u32 {
+        0=>Ok(0),
+        tag @ (1|2)=>{
+            let mut flags=retained.into_iter();
+            sources.retain(|_|flags.next()==Some(1));
+            Ok(tag)
+        }
+        3=>Err("macOS Origin collections cannot run app-owned Swift calls yet".into()),
+        4=>Err("macOS Origin collections cannot run an app.ts or store.rs worker. Use an ordinary plan for app calls.".into()),
+        5=>Err("host.macos.store requires store.rs and a declared app source.".into()),
+        6=>Err("List the calls handled by store.rs in host.macos.storeSources when app.ts is present.".into()),
+        7=>Err(format!("host.macos.storeSources contains an unknown or repeated source: {}",c.store_sources[(result>>32) as usize])),
+        8=>Err("host.macos.storeSources must leave at least one source for app.ts. Omit the list for a store-only app.".into()),
+        _=>panic!("invalid provider packet")
+    }
+}
+
+pub(crate) fn index(s:&str)->Result<[u32;22],String> {
+    let mut slots=[0;22];
+    let mut tape=vec![0;s.len()];
+    match k::mac_manifest(s.as_bytes(),&mut tape,&mut slots).unwrap(){
+        0=>Ok(slots),
+        2=>Err(serde_json::from_str::<serde_json::Value>(s).unwrap_err().to_string()),
+        _=>panic!("short manifest index")
+    }
+}
+
+pub(crate) fn value_at(s:&str,at:u32)->Option<serde_json::Value> {
+    let text=&s[at as usize..];
+    if text.is_empty(){return None}
+    Some(serde_json::Deserializer::from_str(text).into_iter().next().unwrap().unwrap())
+}
+
+pub(crate) fn image_pixels()->String{
+    render(k::mac_image_pixels)
 }

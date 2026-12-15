@@ -1,9 +1,9 @@
 {
   "crate": "canvas",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "command": "bash check.sh",
   "rungs": {
     "1": {
@@ -13,12 +13,12 @@
       ],
       "sites": {
         "native64": {
-          "approved": 5892,
-          "residual": 1658
+          "approved": 5940,
+          "residual": 1589
         },
         "wasm32": {
-          "approved": 5892,
-          "residual": 1658
+          "approved": 5940,
+          "residual": 1589
         }
       }
     },
@@ -44,9 +44,10 @@
         "curve": 67,
         "trig": 33,
         "svg": 28,
+        "public_font": 7,
         "font": 114,
         "attribute": 79,
-        "spacing": 24,
+        "spacing": 28,
         "raw": 14,
         "images": 32,
         "context": 96,
@@ -71,11 +72,12 @@
         "base64": 12,
         "scan": 99
       },
-      "vectors_sha256": "a3d0b9d2b72ab236eb7540dbbffb3d06b8252c04c7720b8f9a16aa42fad9fe5a",
-      "three_arm_tests": 274,
-      "wasm_tests": 274,
+      "vectors_sha256": "6c514e93c7b7f87d7e06e1ea00f2ee9a3aac9d8a28d5435cf07bf0afd603d274",
+      "three_arm_tests": 275,
+      "wasm_tests": 275,
       "native_differential": [
-        "4096 text scans"
+        "4096 text scans",
+        "1000000 generated inputs each: base64 reply length_px spacing font color color_exact svg records check draws_text"
       ],
       "mutations_refused": [
         "text-scan",
@@ -165,16 +167,18 @@
         "image-resume",
         "seal",
         "pattern",
-        "gradient"
+        "gradient",
+        "c_wrap"
       ]
     },
     "3": {
       "commands": [
         "cargo test --offline --locked -p exact-canvas (oracle/adapter/run.sh)",
-        "cargo test --offline --locked -p exact-canvas-painter-dash (oracle/adapter/run.sh)"
+        "cargo test --offline --locked -p exact-canvas-painter-dash (oracle/adapter/run.sh)",
+        "python3 oracle/trace.py verify canvas (one seeded early return per site)"
       ],
       "passed": {
-        "exact-canvas": 26,
+        "exact-canvas": 27,
         "exact-canvas-painter-dash": 32
       },
       "ignored": {
@@ -192,40 +196,139 @@
         "geom.rs (matrix methods and curves)",
         "font.rs (parsing, serialization, preparation and measurement)",
         "list.rs (writer, records, text, validation, diagnostics and describe)"
-      ]
+      ],
+      "supplemental_in_passed": [
+        "port_probe::compare_original"
+      ],
+      "bypass_faults": {
+        "canvas_align_fraction@font.rs-192": "refused",
+        "canvas_alpha@lib.rs-70": "refused",
+        "canvas_angles@geom.rs-124": "refused",
+        "canvas_base64_decode@seam.rs-34": "refused",
+        "canvas_baseline_shift@font.rs-188": "refused",
+        "canvas_causes_has@lib.rs-216": "refused",
+        "canvas_causes_is_empty@lib.rs-224": "refused",
+        "canvas_causes_names@lib.rs-228": "refused",
+        "canvas_causes_with@lib.rs-220": "refused",
+        "canvas_composite_clips_extent@lib.rs-134": "refused",
+        "canvas_curve@geom.rs-107": "refused",
+        "canvas_default_font@font.rs-108": "refused",
+        "canvas_describe@list.rs-363": "refused",
+        "canvas_detached_paint@path2d.rs-270": "refused",
+        "canvas_draw_image@image.rs-397": "refused",
+        "canvas_draw_request@image.rs-394": "refused",
+        "canvas_draws_text@list.rs-333": "refused",
+        "canvas_error@lib.rs-251": "refused",
+        "canvas_font_command@text.rs-82": "refused",
+        "canvas_get_text@text.rs-152": "refused",
+        "canvas_get_text@text.rs-165": "refused",
+        "canvas_get_text@text.rs-178": "refused",
+        "canvas_get_text@text.rs-191": "refused",
+        "canvas_get_text@text.rs-204": "refused",
+        "canvas_get_text@text.rs-217": "refused",
+        "canvas_get_text@text.rs-230": "refused",
+        "canvas_gradient_check@context.rs-1184": "refused",
+        "canvas_gradient_check@context.rs-1201": "refused",
+        "canvas_gradient_check@context.rs-1222": "refused",
+        "canvas_image_array@image.rs-264": "refused",
+        "canvas_image_new@image.rs-244": "refused",
+        "canvas_image_resume@image.rs-101": "refused",
+        "canvas_image_size@image.rs-231": "refused",
+        "canvas_index@list.rs-303": "refused",
+        "canvas_index@list.rs-341": "refused",
+        "canvas_length_px@font.rs-139": "refused",
+        "canvas_malformed@list.rs-403": "refused",
+        "canvas_matrix@geom.rs-62": "refused",
+        "canvas_matrix@geom.rs-77": "refused",
+        "canvas_measure@font.rs-175": "refused",
+        "canvas_measure_begin@text.rs-38": "refused",
+        "canvas_metrics@font.rs-198": "refused",
+        "canvas_next_id@context.rs-301": "refused",
+        "canvas_opcode@list.rs-517": "refused",
+        "canvas_opcode@list.rs-521": "refused",
+        "canvas_opcode@list.rs-525": "refused",
+        "canvas_operand_next@list.rs-265": "refused",
+        "canvas_operand_next@list.rs-285": "refused",
+        "canvas_opposite@outline.rs-38": "refused",
+        "canvas_outline@outline.rs-11": "refused",
+        "canvas_paint_code@context.rs-295": "refused",
+        "canvas_parse_color@lib.rs-34": "refused",
+        "canvas_parse_font@font.rs-145": "refused",
+        "canvas_path_append@path2d.rs-179": "refused",
+        "canvas_path_step@path2d.rs-152": "refused",
+        "canvas_path_string@path2d.rs-319": "refused",
+        "canvas_pattern_matrix@image.rs-353": "refused",
+        "canvas_position@text.rs-106": "refused",
+        "canvas_prepare_text@font.rs-220": "refused",
+        "canvas_put_image@image.rs-566": "refused",
+        "canvas_raw_metrics@font.rs-291": "refused",
+        "canvas_record_len@list.rs-272": "refused",
+        "canvas_rectangle@outline.rs-33": "refused",
+        "canvas_repetition@image.rs-455": "refused",
+        "canvas_reply@seam.rs-59": "refused",
+        "canvas_rotation@context.rs-591": "refused",
+        "canvas_rotation@context.rs-595": "refused",
+        "canvas_rtl@text.rs-31": "refused",
+        "canvas_same_object@context.rs-1103": "refused",
+        "canvas_same_object@context.rs-439": "refused",
+        "canvas_same_object@image.rs-344": "refused",
+        "canvas_same_object@image.rs-474": "refused",
+        "canvas_seal_before@context.rs-282": "refused",
+        "canvas_serialize_color@lib.rs-76": "refused",
+        "canvas_serialize_font@font.rs-124": "refused",
+        "canvas_set_text@text.rs-147": "refused",
+        "canvas_set_text@text.rs-160": "refused",
+        "canvas_set_text@text.rs-173": "refused",
+        "canvas_set_text@text.rs-186": "refused",
+        "canvas_set_text@text.rs-199": "refused",
+        "canvas_set_text@text.rs-212": "refused",
+        "canvas_set_text@text.rs-225": "refused",
+        "canvas_spacing@text.rs-21": "refused",
+        "canvas_stop_check@context.rs-453": "refused",
+        "canvas_text_at@list.rs-396": "refused",
+        "canvas_text_drawable@text.rs-99": "refused",
+        "canvas_text_operands@list.rs-389": "refused",
+        "canvas_writer_capacity@list.rs-220": "refused",
+        "canvas_writer_info@list.rs-236": "refused",
+        "canvas_writer_info@list.rs-240": "refused",
+        "canvas_writer_info@list.rs-244": "refused",
+        "canvas_writer_new@list.rs-222": "refused",
+        "canvas_writer_new@path2d.rs-98": "refused",
+        "canvas_writer_push@list.rs-230": "refused"
+      }
     }
   },
   "platform_comparison": {
     "reference": "libm 0.2.16",
-    "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+    "platform": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
     "operations": {
       "sincos.sin": {
-        "inputs": 79,
+        "inputs": 221745,
         "differing": 3,
         "max_ulp": 1,
         "class_mismatch": 0
       },
       "sincos.cos": {
-        "inputs": 79,
+        "inputs": 221745,
         "differing": 1,
         "max_ulp": 1,
         "class_mismatch": 0
       },
       "sin": {
-        "inputs": 84,
-        "differing": 0,
-        "max_ulp": 0,
+        "inputs": 440438,
+        "differing": 457,
+        "max_ulp": 1,
         "class_mismatch": 0
       },
       "cos": {
-        "inputs": 78,
-        "differing": 0,
-        "max_ulp": 0,
+        "inputs": 440432,
+        "differing": 409,
+        "max_ulp": 1,
         "class_mismatch": 0
       },
       "tan": {
-        "inputs": 25,
-        "differing": 1,
+        "inputs": 110858,
+        "differing": 62,
         "max_ulp": 1,
         "class_mismatch": 0
       },
@@ -242,13 +345,13 @@
         "class_mismatch": 0
       },
       "atan2": {
-        "inputs": 20,
-        "differing": 5,
+        "inputs": 221686,
+        "differing": 49931,
         "max_ulp": 1,
         "class_mismatch": 0
       },
       "sqrt": {
-        "inputs": 9,
+        "inputs": 217992,
         "differing": 0,
         "max_ulp": 0,
         "class_mismatch": 0
@@ -274,20 +377,24 @@
       "test_canvas_private_context_reset",
       "test_canvas_private_detached_cursor",
       "test_canvas_private_svg_limits",
-      "test_canvas_private_curve_quarters"
+      "test_canvas_private_curve_quarters",
+      "test_canvas_private_pattern_id",
+      "test_canvas_private_list_pattern",
+      "test_canvas_private_put_capacity",
+      "test_canvas_private_draw_invalid"
     ],
-    "three_arm_tests": 18,
+    "three_arm_tests": 22,
     "sites": {
       "native64": {
-        "approved": 1931,
-        "residual": 1082
+        "approved": 1955,
+        "residual": 999
       },
       "wasm32": {
-        "approved": 1931,
-        "residual": 1082
+        "approved": 1955,
+        "residual": 999
       }
     },
-    "wasm_tests": 18,
+    "wasm_tests": 22,
     "commands": [
       "laser test private.lsrk --target=native64",
       "laser verify private.lsrk --lean --target={native64,wasm32}",
