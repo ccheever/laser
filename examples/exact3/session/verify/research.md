@@ -479,3 +479,38 @@ stock observation covers only the one failing fixture.
 
 Keep both the expectations and production behavior intact in the lane.
 Rung 3 requires both complete suites to pass, including those cases.
+
+## Separate integrated allocation trial
+
+[Observed profile and pairs](oracle/loans.json). The four instrumented
+writers requested 218,841 bytes to return 14,360 bytes in 416 calls.
+These numbers sum requested vector lengths over time. They exclude
+allocator rounding and give no estimate of simultaneously live storage.
+
+| Writer | Calls | Requested bytes | Written bytes | Trial first loan | Retries |
+|---|---:|---:|---:|---:|---:|
+| Entry | 14 | 4,900 | 598 | 128 | 0 |
+| Walk | 58 | 29,804 | 746 | 64 | 0 |
+| URL | 223 | 70,012 | 3,357 | 64 | 12 |
+| Fact | 121 | 114,125 | 9,659 | 256 | 8 |
+
+The trial rounded the observed 90th percentile for each writer up to
+a power of two. A short buffer triggered a new allocation and a second
+call with the required capacity. Applying that rule to the observed
+sizes predicts 54,840 requested bytes including the retries, a 74.9%
+reduction. The separate timed build used those sizes without profiling
+prints. Both normalized receipts matched optimized stock Rust in each
+of 21 pairs per workload.
+
+| Workload | Median | Interval | Control |
+|---|---:|---:|---:|
+| Hello verification | −16.1% | −53.1% to +55.3% | −11.5% |
+| Routed verification | +12.9% | −8.7% to +28.5% | +6.3% |
+
+Peak RSS was 45,449,216 bytes in the stock process and 45,023,232
+in the trial. This single pair includes the engine. The trial sizes
+were fitted on the same two inputs. The baseline and trial ran at
+different times on a shared host. The controls moved, the intervals
+are wide and the routed median regressed. No speedup or peak memory
+advantage follows from the smaller cumulative request count in bytes.
+Leave the adapter unchanged and keep shipping Rust.
