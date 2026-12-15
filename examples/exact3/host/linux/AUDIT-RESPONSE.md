@@ -89,7 +89,29 @@ the table below. Every survivor has a vector or test that now refuses it
 (and is seeded in the negative suite) or a line in
 `mutation-survivors.tsv`.
 
-MUTATION_TABLE
+| File | Seeded | Refused | Timeout | Survived | Survivors now refused by a vector or test | Equivalent | Only the gigabyte rows |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| answer.lsrk | 40 | 40 | 0 | 0 | | | |
+| bdf.lsrk | 40 | 25 | 0 | 15 | 11 | 1 | 3 |
+| font.lsrk | 40 | 40 | 0 | 0 | | | |
+| frame.lsrk | 40 | 33 | 1 | 6 | 4 | 2 | |
+| host.lsrk | 40 | 40 | 0 | 0 | | | |
+| keymap.lsrk | 19 | 19 | 0 | 0 | | | |
+| keys.lsrk | 40 | 39 | 0 | 1 | | 1 | |
+| paint.lsrk | 40 | 38 | 0 | 2 | | 2 | |
+| pointer.lsrk | 40 | 37 | 0 | 3 | 2 | 1 | |
+| remote.lsrk | 40 | 40 | 0 | 0 | | | |
+| typing.lsrk | 40 | 40 | 0 | 0 | | | |
+| Total | 419 | 391 | 1 | 27 | 17 | 7 | 3 |
+
+The timeout (frame.lsrk, the cut's binary search `<` to `<=`) loops for
+ever and is killed, so it is detected. The 17 survivors with new vectors
+or tests are each seeded in `oracle/mutations.py` with the same fault
+text, and the ordinary check requires all 147 seeds to be refused. The
+7 equivalent survivors and the 3 that only a 2^30-digit bitmap row can
+reach have one line each in mutation-survivors.tsv (with audit m07, 12
+lines). kmutate was not rerun after the fixes; the seeded copies are the
+evidence that those faults are now refused.
 
 kmutate's line numbers refer to the source before the fixes of this
 round.
@@ -122,7 +144,20 @@ is a Rust string literal and the plan sees only that the call failed.
 The replay compares K's bytes with the literal read from the Rust tree
 (`test_lx_abandoned_text`), and the evidence lists it as a constant.
 
-Fault demonstration: FAULT_F_RESULT
+Fault demonstration, the audit's fault "fb" in two forms: in a copy of
+commit da7597eb2, `Held::of` and `Rect::snap` in the adapter call K,
+discard its answer and return the stock Rust computation
+(`oracle/faults/rust-answer.diff`; apply it with `git apply` in a copy). `./check.sh integrate`
+on that copy: all 72 Linux tests and the 4 exact-windows tests pass, the
+bypass stage passes, and the check then fails with
+
+```
+Changed results witnessed 106 discarded ['lx_held', 'lx_snap']
+AssertionError: ('adapter discarded K result', ['lx_held', 'lx_snap'])
+```
+
+`lx_held` is one of the twelve direct bindings (its `held` rows must
+change); `lx_snap` is caught by the general output perturbation.
 
 ## Finding G: evidence details
 
