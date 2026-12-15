@@ -1,5 +1,5 @@
 fn gc_delivery_value_check(shape, payload, caps: Slice[u8], code, at, why: u32, bits: u64) -> bool:
-	var nodes: FixedArray[u64, 64]=fixed_new()
+	var nodes: FixedArray[u64, 528]=fixed_new()
 	let a=gc_message_value(shape:, payload:, caps:, edit nodes: nodes.as_mut_slice())
 	let b=gc_cue_value(shape:, payload:, caps:, edit nodes: nodes.as_mut_slice())
 	if a.code!=code or a.at!=at or a.why!=why: return false

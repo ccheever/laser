@@ -78,3 +78,10 @@ pub fn test_gc_delivery_capacity_edges() -> bool:
 	let run=gc_lz_length(src: b"\xff\x00", pos: 0, nibble: 15)
 	let end=gc_lz_length(src: b"\xff", pos: 0, nibble: 15)
 	return run.valid and run.end==2 and run.bytes==270 and not end.valid and end.end==1
+
+pub fn test_gc_delivery_hostile_header() -> bool:
+	let hostile=b"\x00\x00\x00\x10"
+	if gc_delivery_loan(src: hostile, decode: true, retry: false)!=1048576: return false
+	var dst: FixedArray[u8, 4]=fixed_new()
+	let bad=gc_section_append(src: hostile, edit store: dst.as_mut_slice(), used: 0, decode: true)
+	return bad.status==GC_BLOCK_INVALID and bad.at==4 and bad.length==0

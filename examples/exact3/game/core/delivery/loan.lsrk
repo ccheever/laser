@@ -1,0 +1,3 @@
+@export_abi
+pub fn gc_delivery_loan(src: Slice[u8], decode, retry: bool) -> u32:
+	return gc_section_capacity(src:, decode:)
