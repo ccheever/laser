@@ -8,7 +8,7 @@ Merge 95645d51d brought state, windows, fields, native and snapshot.
 Merge d45a2a5d3 updated all five groups. Merge 49a000de2 added viewport.
 The requests in NOTES.md need no changes to the shared declarations. Neither lead group is marked done.
 
-## Coverage by highest rung at 74a884c05
+## Coverage by highest rung at 0b618a2e6
 
 | Rung | Files | Rust lines | Scope |
 | --- | ---: | ---: | --- |
@@ -959,3 +959,14 @@ and stacking rejected 80 of 80, zero timeouts. The audit exited 1
 with `obsolete [('paint/stacking.lsrk', '27', '>=', '>')]`. This
 older site was absent from the sample. Removing its allowance and
 auditing the same two reports exited zero. See oracle/audit-8f437cf65.json.
+
+## Updated groups at 0b618a2e6
+
+Fields now records carried.rs as partial. Viewport now records
+viewport.rs as complete. Both stay on rung 2. See LEAD-NOTES.md
+for the markdown scratch change, the downstream native copies and
+the viewport exchange. The lead refreshed the evaluator wire and
+the paired route declaration and Rust wire projection. All 42
+lead-owned non-base vendor files match their providers. The 128
+inputs assemble. Full and joined checks at 31f941fd6 and e2dd0c5af
+precede these three group updates.
