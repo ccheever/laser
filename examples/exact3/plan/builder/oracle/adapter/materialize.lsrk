@@ -1,0 +1,22 @@
+fn plan_bridge_materialize(edit tables: Arena[PlanTable], edit cells: Arena[u64], data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for id in 0..<tables.len:
+		var t=tables.at(id)
+		t.first=cells.len
+		let fields=plan_codec_fields(id)
+		var r=plan_sticky_new(plan_reader_new())
+		r.pos=t.source.offset
+		let count=t.rows
+		for i in 0..<count:
+			for j in 0..<fields.len:
+				let tag=as_u32(PLAN_CODEC_LAYOUT[fields.start+j*2])
+				if not cells.push(plan_codec_cell(edit r:, data:, tag:)): return false
+		if plan_sticky_failed(r) or r.pos!=t.source.offset+t.source.len: return false
+		t.lent=false
+		t.source=PlanBytes(offset: 0, len: 0)
+		tables[id]=t
+	return true
+
+fn plan_bridge_export(view: PlanCodecView, tables: Arena[PlanTable], cells: Arena[u64], spans: Arena[PlanText], labels, text, code, bytes: Arena[u8], edit result, edit payload: Slice[u64], edit storage: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let lent=false

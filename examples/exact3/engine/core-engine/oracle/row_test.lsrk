@@ -101,3 +101,21 @@ fn test_ce_lookups() -> bool:
 	src[15]=1
 	if ce_parent(src.as_slice()): return false
 	return ce_literal_id(style:true,id:75,code:b"\x02\xff\xff\xff\xff\x28")==4294967296
+
+@export_abi
+fn test_ce_vector_loan_limits() -> bool:
+	facets fuel
+	var src: FixedArray[u32,13]=fixed_new()
+	var dst: FixedArray[u32,11]=fixed_new()
+	dst[0]=42
+	if ce_vector(src:src.as_slice().take(6),edit dst:dst.as_mut_slice())!=2: return false
+	if ce_vector(src:src.as_slice(),edit dst:dst.as_mut_slice())!=2: return false
+	if ce_vector(src:src.as_slice().take(12),edit dst:dst.as_mut_slice().take_mut(10))!=2: return false
+	if dst[0]!=42: return false
+	src[2]=1
+	src[3]=2
+	for role in 0..<256:
+		src[4]=role|256
+		let parent=ce_parent(src.as_slice().take(12))
+		if parent!=(role==2 or role==13): return false
+	return true

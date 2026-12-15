@@ -71,7 +71,7 @@ query callbacks, first-hit delivery and reverse membership updates.
 | Member runs, mask order, edit cost | `member_ops.lsrk` selects the insertion point, reuse, relocation and visitor spans. The private declarations stay visible to the original Rust tests. |
 | Range, fallback, ring, ray and jobs | `rounds.lsrk` clips and budgets a range, advances value cursors, orders jobs and selects which request reads a cell. |
 | Nearest queries and candidates | `front.lsrk` stores the cursor and bounds. K owns sorted distance and tie pairs plus a bounded maximum heap on lent slices. A credit refusal precedes the edit. |
-| OverlapGrid | `graph_store.lsrk` stores eleven words per entity and an adjacency slice. K updates envelopes and edges and controls cloning, growth and visitation order. |
+| OverlapGrid | `graph_store.lsrk` stores eleven words per entity, a hashed cell directory, a coarse chain and size-class lists for reusable adjacency segments. K updates envelopes and edges and controls cloning, growth and visitation order. |
 | Revision, membership and masks | `policy.lsrk` consumes revision comparisons and returns the next action. It also orders and compacts row indices and checks late filters. |
 | Work instrumentation | `meter.lsrk` requests registration, checkpoint, access and reset. Rust retains the key and the live work ledger. |
 | Extreme-input reference arithmetic | `exact.lsrk` provides all 640 bits in twenty low-first words. A checked product accumulates one word at a time. |
@@ -121,8 +121,8 @@ linker and an 8 MiB Wasm stack.
 * `bash check.sh bench` runs the single offset-box smoke workload.
   The raw samples and limits of the measurement are in research.md.
 
-The harness totals 3358 lines under oracle excluding adapter files,
-generated code and bindings. The adapter directory has 1405 lines,
+The harness totals 3766 lines under oracle excluding adapter files,
+generated code and bindings. The adapter directory has 1412 lines,
 including 670 lines of patch context, deletions and additions across
 two patches. These counts exclude the launcher check.sh. The project
 does not count scaffolding as ported Rust. Math turn code and data
@@ -136,6 +136,6 @@ accept any NaN for an expected NaN and preserve the sign of zero.
 
 After a successful check, run `python3 oracle/sweep.py` from this directory
 for the separate kmutate sample. It tests up to three mutations per
-implementation file with seed 1, including the dependency snapshots. To select files, pass their
-stems as arguments. Captures, logs and compiler output stay in the target
+implementation file with seed 2, including the data and math modules. To select files, pass their
+stems as arguments. Use `active` to sample the definitions selected by `oracle/base.py`. Captures, logs and compiler output stay in the target
 directory. See research.md for the sample size and interpretation.

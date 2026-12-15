@@ -197,6 +197,7 @@ def bench():
     print(run(0,'./bench'))
 
 def combined():
+    evidence["base_snapshots"]=groups.base_snapshot.check(src,groups.landed())
     paths=groups.sources()
     evidence['joined_sources']=[str(p.relative_to(src)) for p in paths]
     target=work/'all.lsrk'

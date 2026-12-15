@@ -1,6 +1,6 @@
 // The application library is unmodified. Compile the private field functions
 // by path, with their original public literal_string method in scope.
-use exact_apple_tool::selection::{self, literal_string, native};
+use exact_apple_tool::selection::{self, accessibility, literal_string, native};
 #[path = "../src/selection/fields.rs"]
 mod fields;
 use exact_apple_tool::Result;
@@ -11,6 +11,13 @@ use exact_plan::{BindingKind, EventKind, Plan};
 use exact_schema::{NodeType, PropId};
 include!("at_link_types.in");
 include!("at_links.in");
+include!("at_registry_types.in");
+include!("at_registry.in");
+include!("at_access_cases.in");
+include!("at_styles.in");
+include!("at_parents.in");
+include!("at_viewport.in");
+include!("at_wake.in");
 use serde_json::json;
 use std::fmt::Write;
 #[path = "at_views.in"]
@@ -71,6 +78,8 @@ fn record(name: &str, p: &Plan) {
         json!({"requested":requested, "colours":colours})
     });
     println!("{}", json!({
+        "access":name.starts_with("role-").then(|| [selection::accessibility(p),selection::landmarks(p),
+             status_announcements(p),separator_keys(p)]),
         "canvas":canvas, "roots":roots, "scene":scene,
         "router":p.router.is_some(), "generic":generic,
         "features":{"heading":selection::heading(p),
@@ -115,6 +124,13 @@ fn main() {
     let hello = exact_apple_tool::root().join("apps/hello/app.contract");
     record("scene-switch-hello", &contract::compile_path(&hello).unwrap());
     canvas_cases();
+    style_cases(&bound);
+    parent_cases(&bound);
+    viewport_cases(&bound);
+    wake_cases(&bound);
+    access_cases(&bound);
+    grid_cases(&bound);
+    registry_cases();
     link_cases(&bound);
     let mut sample = bound.clone();
     let node = sample.nodes.iter().find(|n| n.node_type == NodeType::TextInput as u8).unwrap();

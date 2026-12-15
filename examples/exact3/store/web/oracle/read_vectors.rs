@@ -77,6 +77,35 @@ fn read_vectors() {
             literal(&keys),
             literal(&ans)
         );
+        for with_disk in [true, false] {
+            let runs = (!with_disk).then(|| std::mem::take(&mut store.runs));
+            for (j, query) in [keys.as_slice(), &keys[..0], &keys[..1], &keys[2..6]]
+                .into_iter()
+                .enumerate()
+            {
+                let input = query.chunks(1).collect::<Vec<_>>();
+                let rows = store.get_rows(&input).unwrap();
+                for (&key, ans) in input.iter().zip(&rows) {
+                    assert_eq!(&store.get_row(key).unwrap(), ans);
+                }
+                let ans: Vec<_> = rows
+                    .iter()
+                    .map(|v| v.as_ref().map_or(0, |x| x[0]))
+                    .collect();
+                case("pointbatch", stage * 8 + 4 * usize::from(with_disk) + j);
+                println!(
+                    "\treturn sw_test_requests(data: {}, ends: {}, keys: {}, runs: {}, want: {})",
+                    literal(&data),
+                    literal(&ends),
+                    literal(query),
+                    store.runs.len(),
+                    literal(&ans)
+                );
+            }
+            if let Some(runs) = runs {
+                store.runs = runs;
+            }
+        }
         for (lower, lo) in [
             Bound::Unbounded,
             Bound::Included(&[1][..]),

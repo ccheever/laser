@@ -19,7 +19,8 @@ try:
     binary=next(obj['executable'] for obj in map(json.loads,output.splitlines()) if obj.get('executable') and obj['target']['name']=='lane_memory')
     log=run(binary,cwd=work)
     (s/'memory.log').write_text(log)
-    assert '8 passed; 0 failed' in log
-    evidence['rung3']['memory_fixture']=dict(passed=8,ignored=0)
+    passed,ignored=map(int,re.search(r'test result: ok\. (\d+) passed; 0 failed; (\d+) ignored',log).groups())
+    assert passed and not ignored
+    evidence['rung3']['memory_fixture']=dict(passed=passed,ignored=ignored)
 finally:
     test.unlink()

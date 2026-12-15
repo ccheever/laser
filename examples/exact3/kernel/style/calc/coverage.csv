@@ -1,0 +1,9 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+kernel/style/src/style/calc/mod.rs,769,src,untouched,0,,Group calc
+kernel/style/src/style/calc/owner.rs,24,src,untouched,0,,Group calc
+kernel/style/src/style/calc/parse.rs,910,src,untouched,0,,Group calc
+kernel/style/src/style/calc/simplify.rs,217,src,untouched,0,,Group calc
+kernel/style/src/style/calc/substitute.rs,150,src,untouched,0,,Group calc
+kernel/style/src/style/calc/text.rs,202,src,untouched,0,,Group calc
+kernel/style/src/style/calc/wire.rs,224,src,untouched,0,,Group calc
+kernel/style/src/style/intern.rs,137,src,untouched,0,,Group calc

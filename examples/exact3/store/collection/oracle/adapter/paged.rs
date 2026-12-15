@@ -3,7 +3,7 @@ use crate::storage::catalog;
 use col_boundary as k;
 fn descriptor_error(h: &[u64]) -> DescriptorError {
     use DescriptorError::*;
-    let (a, b, c) = (h[2] as u32, h[3] as u32, h[4] as u32);
+    let (a, b, c) = (u32::try_from(h[2]).expect("collection ABI range"), u32::try_from(h[3]).expect("collection ABI range"), u32::try_from(h[4]).expect("collection ABI range"));
     match h[1] {
         101 => DuplicateSource(a),
         102 => DuplicateCollection(a),
@@ -118,11 +118,12 @@ impl<'a> PagedCollection<'a> {
         let fields: Vec<_> = apart_fields(self.collection).collect();
         let mut state = [0; 9];
         let mut rows = [0; 32];
+        let Ok(count)=u32::try_from(values.len()) else {return (17,state,rows)};
         let mut code = k::col_page_resume(
             opening,
             self.source,
             error,
-            values.len() as u32,
+            count,
             v(0).is_some(),
             v(1).is_some(),
             v(0).unwrap_or_default(),

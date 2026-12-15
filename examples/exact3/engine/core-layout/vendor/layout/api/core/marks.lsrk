@@ -17,7 +17,10 @@ fn la_mark_child(nodes: Slice[u64], at: u32, word: u64) -> u32:
 fn la_mark_descend(nodes: Slice[u64], word, stop: u64) -> u32:
 	facets no_gc, fuel
 	var at: u32=0
-	while nodes[at]>stop:
+	// Six low slot bits select a bit within a leaf. The remaining
+	// 58 bits each split at most once on any descending path.
+	for i in 0..<58:
+		if nodes[at]<=stop: break
 		at=la_mark_child(nodes:, at:, word:)
 	return at
 
@@ -60,7 +63,9 @@ fn la_node_marks_insert(edit marks: LaNodeMarks, edit nodes: Slice[u64], key: La
 		let fresh=old+3
 		var split=one<<57
 		let diff=found^word
-		while (diff&split)==0:
+		// Different words must disagree by the final bit.
+		for i in 0..<57:
+			if (diff&split)!=0: break
 			split=split>>1
 		let at=la_mark_descend(nodes:, word:, stop: split)
 		nodes[old]=nodes[at]
@@ -101,3 +106,47 @@ fn la_node_marks_reclaim(edit marks: LaNodeMarks) -> u32:
 	let _=la_node_marks_clear(edit marks:)
 	if chunks>8: return chunks
 	return 0
+
+// The first two backing words persist the marks header across ABI calls.
+// A zero-length loan also represents an empty table.
+fn la_read_marks(buf: Slice[u64]) -> LaNodeMarks:
+	facets no_gc
+	if buf.len<2: return la_node_marks_default()
+	return LaNodeMarks(entries: as_u32(buf[0]), count: as_u32(buf[1]))
+
+@export_abi
+fn la_mark_query(buf: Slice[u64], op, index, generation: u32) -> u32:
+	facets no_gc, fuel
+	let marks=la_read_marks(buf)
+	if op==12: return la_node_marks_len(marks)
+	if op==13: return la_bit(la_node_marks_is_empty(marks))
+	if buf.len<2: return 0
+	return la_bit(la_node_marks_contains(marks:, nodes: buf.tail(2), key: LaNodeKey(index:, generation:)))
+
+fn la_mark_reserve(words: u32) -> u64:
+	facets no_gc
+	if words>0xfffffcff: return as_u64(LA_MARK_LIMIT)
+	return as_u64(words+768)<<32
+
+@export_abi
+fn la_mark_change(edit buf: Slice[u64], op, index, generation: u32) -> u64:
+	facets no_gc, fuel
+	var marks=la_read_marks(buf)
+	if buf.len<2:
+		if op==10: return 770<<32
+		return 0
+	var answer: u64=0
+	if op==10:
+		let key=LaNodeKey(index:, generation:)
+		let code=la_node_marks_insert(edit marks:, edit nodes: buf.tail_mut(2), key:)
+		if code==LA_MARK_GROW: return la_mark_reserve(buf.len)
+		answer=as_u64(code)
+	else:
+		if op==15:
+			answer=as_u64(la_node_marks_reclaim(edit marks:))
+		else:
+			let _=la_node_marks_clear(edit marks:)
+		if buf.len<=6146 and buf.len>=770: answer=answer|(as_u64(770)<<32)
+	buf[0]=as_u64(marks.entries)
+	buf[1]=as_u64(marks.count)
+	return answer

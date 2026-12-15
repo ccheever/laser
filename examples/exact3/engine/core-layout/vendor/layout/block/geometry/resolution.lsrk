@@ -1,6 +1,6 @@
-// Local resolution until layout/api/lengths supplies resolve_length.
-// The prefix table starts with its comparison flag, then rows of four
-// u64 words (px bits, fraction bits, coefficient, signed exponent).
+// Keep the public byte loan stable. Each CalcId refers to at most 64
+// consecutive prefix terms. Rebase just those terms into API seven-word
+// rows, regardless of the size of the containing session's table.
 fn lb_absent() -> LaOptionalUnit:
 	return LaOptionalUnit(present: false,raw: 0)
 
@@ -10,118 +10,6 @@ fn lb_some(raw: i32) -> LaOptionalUnit:
 fn lb_value(value: LaOptionalUnit) -> LaResolvedLength:
 	return LaResolvedLength(ok: true,diagnostic: 0,value:)
 
-fn lb_invalid(diagnostic: u32) -> LaResolvedLength:
-	return LaResolvedLength(ok: false,diagnostic:,value: lb_absent())
-
-fn lb_pixels(px: f64) -> LaResolvedLength:
-	let r=lu_saturating(px: px,mode: LU_TRUNC)
-	if r.diagnostic!=0: return lb_invalid(r.diagnostic)
-	return lb_value(lb_some(r.raw))
-
-fn lb_calc_term(table: Slice[u8], at: u32) -> LaCalcExpression:
-	let p=at*32+8
-	let v=la_percentage_parts(coefficient: as_i64(table.read_u64_le(p+16)),exponent: as_i32(table.read_u64_le(p+24)))
-	return LaCalcExpression(px: f64_from_bits(table.read_u64_le(p)),fraction: f64_from_bits(table.read_u64_le(p+8)),percent: v)
-
-fn lb_reads_basis(t: LaCalcExpression) -> bool:
-	return t.fraction!=0.0 or (t.percent.coeff_lo|t.percent.coeff_hi)!=0
-
-fn lb_linear(t: LaCalcExpression, basis: i32) -> f64:
-	let raw=t.px*64.0+t.fraction*i64_to_f64(as_i64(basis))+la_authored_percentage_raw_units(p: t.percent,basis:)
-	return raw/64.0
-
-fn lb_calc_leaf(t: LaCalcExpression, basis: i32, compare: bool) -> f64:
-	if not compare:
-		if not lb_reads_basis(t): return t.px
-		return lb_linear(t:,basis:)
-	let px=f64_to_f32(t.px)
-	if not lb_reads_basis(t): return f32_to_f64(px)
-	let b=f64_to_f32(lu_pixels(basis))
-	let percent=f64_to_f32(la_authored_percentage_fraction(t.percent)*100.0)
-	let hundred: f32=100.0
-	let x=px+(percent/hundred)*b
-	return f32_to_f64(x+f64_to_f32(t.fraction)*b)
-
-fn lb_apply_calc(tag: u32, a,b: f64) -> f64:
-	if a!=a or b!=b: return f64_from_bits(0x7ff8000000000000)
-	if tag==1:
-		if a<b: return a
-		return b
-	if tag==2:
-		if a>b: return a
-		return b
-	if tag==4: return a+b
-	if tag==5: return a-b
-	if tag==6: return a*b
-	return a/b
-
-// The API caps validated calc trees at 64 entries. Each level saves
-// its original arity, remaining arity, comparison context and accumulator.
-fn lb_calc_tree(table: Slice[u8], index, count: u32, basis: i32) -> LaResolvedLength:
-	facets no_gc, fuel
-	var frames: FixedArray[u32,64]=fixed_new()
-	var accum: FixedArray[u64,64]=fixed_new()
-	var first: FixedArray[u64,64]=fixed_new()
-	var depth: u32=0
-	var next=index
-	for step in 0..<64:
-		if next>=count: return lb_invalid(LU_NAN_INPUT)
-		let term=lb_calc_term(table:,at: next)
-		next+=1
-		let compare=depth>0 and (frames[depth-1]&0x10000)!=0
-		if term.fraction==f64_from_bits(0x7ff0000000000000) and term.px>=1.0:
-			let code=as_u32(f64_to_i64_sat(term.px))
-			let n=code>>3
-			let op=code&7
-			if n==0 or n>63 or op==0: return lb_invalid(LU_NAN_INPUT)
-			var frame=code|(n<<10)
-			if compare or op<=3: frame=frame|0x10000
-			frames[depth]=frame
-			depth+=1
-			continue
-		var v=lb_calc_leaf(t: term,basis:,compare:)
-		while depth>0:
-			invariant depth<=64
-			let pos=depth-1
-			let frame=frames[pos]
-			let op=frame&7
-			let left=(frame>>10)&63
-			let total=(frame>>3)&63
-			if total==left:
-				first[pos]=f64_to_bits(v)
-			else if op==3:
-				if left==1:
-					let low=f64_from_bits(first[pos])
-					let preferred=f64_from_bits(accum[pos])
-					v=lb_apply_calc(tag: 2,a: low,b: lb_apply_calc(tag: 1,a: preferred,b: v))
-			else:
-				v=lb_apply_calc(tag: op,a: f64_from_bits(accum[pos]),b: v)
-			if left>1:
-				frames[pos]=frame-1024
-				accum[pos]=f64_to_bits(v)
-				break
-			depth-=1
-		if depth==0:
-			if v!=v: return lb_value(lb_some(0))
-			return lb_pixels(v)
-	return lb_invalid(LU_NAN_INPUT)
-
-fn lb_calc(table: Slice[u8], index: u32, basis: LaOptionalUnit) -> LaResolvedLength:
-	facets no_gc, fuel
-	if table.len<8: return lb_invalid(LU_NAN_INPUT)
-	let count=(table.len-8)/32
-	if index>=count: return lb_invalid(LU_NAN_INPUT)
-	let t=lb_calc_term(table:,at: index)
-	let inf=f64_from_bits(0x7ff0000000000000)
-	if t.px!=t.px or t.fraction!=t.fraction or t.fraction==inf or t.fraction==-inf:
-		if table[0]==0: return lb_invalid(LU_NAN_INPUT)
-		if not basis.present: return lb_value(lb_absent())
-		if t.fraction!=inf or not (t.px>=1.0): return lb_invalid(LU_NAN_INPUT)
-		return lb_calc_tree(table:,index:,count:,basis: basis.raw)
-	if not lb_reads_basis(t): return lb_pixels(lb_linear(t:,basis: 0))
-	if not basis.present: return lb_value(lb_absent())
-	return lb_pixels(lb_linear(t:,basis: basis.raw))
-
 fn lb_intrinsic(l: LaLengthValue) -> bool:
 	return l.tag==LA_LENGTH_VALUE_KEYWORD and l.word<=LA_SIZE_KEYWORD_FIT_CONTENT
 
@@ -130,20 +18,6 @@ fn lb_stretch(l: LaLengthValue) -> bool:
 
 fn lb_zero_px(l: LaLengthValue) -> bool:
 	return l.tag==LA_LENGTH_VALUE_PX and (l.word&0x7fffffff)==0
-
-fn lb_resolve(l: LaLengthValue, basis: LaOptionalUnit, calc: Slice[u8]) -> LaResolvedLength:
-	facets no_gc, fuel
-	if l.tag==LA_LENGTH_VALUE_AUTO or lb_intrinsic(l) or lb_stretch(l): return lb_value(lb_absent())
-	if l.tag==LA_LENGTH_VALUE_PX: return lb_pixels(f32_to_f64(f32_from_bits(l.word)))
-	if l.tag==LA_LENGTH_VALUE_CALC: return lb_calc(table: calc,index: l.word,basis:)
-	if l.tag==LA_LENGTH_VALUE_PERCENT:
-		if (l.word&0x7fffffff)>=0x7f800000: return lb_invalid(LU_NAN_INPUT)
-		if not basis.present: return lb_value(lb_absent())
-		return lb_pixels(lu_percent(basis: basis.raw,fraction: f32_from_bits(l.word)))
-	if l.tag==LA_LENGTH_VALUE_AUTHORED_PERCENT:
-		if not basis.present: return lb_value(lb_absent())
-		return lb_value(lb_some(la_authored_percentage_against(p: l.percent,basis: basis.raw)))
-	return lb_invalid(LU_NEEDS_INTRINSIC)
 
 record LbResolvedSides:
 	sides: LaLayoutSides
@@ -158,28 +32,58 @@ fn lb_length_side(s: LaLengthSides, i: u32) -> LaLengthValue:
 	if i==2: return s.bottom
 	return s.left
 
+fn lb_api_table(calc: Slice[u8], capacity: u32) -> LaCalcTable:
+	return LaCalcTable(count: capacity,compare: calc.len>=8 and calc.read_u64_le(0)!=0)
+
+fn lb_api_length(value: LaLengthValue, calc: Slice[u8], base: u32, edit rows: Slice[u32]) -> LaLengthValue:
+	facets no_gc, fuel
+	if value.tag!=LA_LENGTH_VALUE_CALC: return value
+	var v=value
+	v.word=rows.len/7
+	if calc.len<8: return v
+	let count=(calc.len-8)/32
+	if value.word>=count: return v
+	var n=count-value.word
+	if n>LA_CALC_NODES: n=LA_CALC_NODES
+	for i in 0..<n:
+		let pos=8+(value.word+i)*32
+		let at=(base+i)*7
+		for j in 0..<7:
+			rows[at+j]=calc.read_u32_le(pos+4*j)
+	v.word=base
+	return v
+
+fn lb_api_edges(s: LaLengthSides, calc: Slice[u8], edit rows: Slice[u32]) -> LaLengthSides:
+	facets no_gc, fuel
+	let top=lb_api_length(value: s.top,calc:,base: 0,edit rows:)
+	let right=lb_api_length(value: s.right,calc:,base: 64,edit rows:)
+	let bottom=lb_api_length(value: s.bottom,calc:,base: 128,edit rows:)
+	let left=lb_api_length(value: s.left,calc:,base: 192,edit rows:)
+	return LaLengthSides(top:,right:,bottom:,left:)
+
+fn lb_resolve(l: LaLengthValue, basis: LaOptionalUnit, calc: Slice[u8]) -> LaResolvedLength:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,448]=fixed_new()
+	let value=lb_api_length(value: l,calc:,base: 0,edit rows: rows.as_mut_slice())
+	return la_resolve_length(value:,basis:,table: lb_api_table(calc:,capacity: 64),rows: rows.as_slice())
+
 fn lb_sides(values: LaLengthSides, basis: LaOptionalUnit, calc: Slice[u8]) -> LbResolvedSides:
 	facets no_gc, fuel
-	var s=lb_zero_sides()
-	for i in 0..<4:
-		let l=lb_length_side(s: values,i:)
-		var b=basis
-		if not b.present and l.tag==LA_LENGTH_VALUE_CALC: b=lb_some(0)
-		let resolved=lb_resolve(l:,basis: b,calc:)
-		if not resolved.ok: return LbResolvedSides(sides: lb_zero_sides(),diagnostic: resolved.diagnostic)
-		let v=resolved.value.raw
-		if i==0: s.top=v
-		else if i==1: s.right=v
-		else if i==2: s.bottom=v
-		else: s.left=v
-	return LbResolvedSides(sides: s,diagnostic: 0)
+	var rows: FixedArray[u32,1792]=fixed_new()
+	let edges=lb_api_edges(s: values,calc:,edit rows: rows.as_mut_slice())
+	let r=la_resolve_signed_edges(values: edges,basis:,table: lb_api_table(calc:,capacity: 256),rows: rows.as_slice())
+	return LbResolvedSides(sides: r.values,diagnostic: r.diagnostic)
 
 fn lb_block_margins(values: LaLengthSides, trimmed: u8, basis: LaOptionalUnit, calc: Slice[u8]) -> LbResolvedSides:
 	facets no_gc, fuel
-	let result=lb_sides(values:,basis:,calc:)
-	var s=result.sides
-	if (trimmed&1)!=0: s.top=0
-	if (trimmed&2)!=0: s.right=0
-	if (trimmed&4)!=0: s.bottom=0
-	if (trimmed&8)!=0: s.left=0
-	return LbResolvedSides(sides: s,diagnostic: result.diagnostic)
+	var rows: FixedArray[u32,1792]=fixed_new()
+	let edges=lb_api_edges(s: values,calc:,edit rows: rows.as_mut_slice())
+	let r=la_resolve_margins(margin: edges,trimmed:,basis:,table: lb_api_table(calc:,capacity: 256),rows: rows.as_slice())
+	return LbResolvedSides(sides: r.values,diagnostic: r.diagnostic)
+
+fn lb_api_stretch(margin: LaLengthSides, trimmed: u8, mode,axis: u32, basis,inline_basis: LaOptionalUnit, edges: i32, calc: Slice[u8]) -> LaResolvedLength:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,1792]=fixed_new()
+	let values=lb_api_edges(s: margin,calc:,edit rows: rows.as_mut_slice())
+	let writing=LaWriting(mode:,direction: LA_DIRECTION_LTR)
+	return la_resolve_stretch(margin: values,trimmed:,writing:,axis:,basis:,inline_basis:,edges:,table: lb_api_table(calc:,capacity: 256),rows: rows.as_slice())

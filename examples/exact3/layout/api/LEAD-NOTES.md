@@ -555,3 +555,82 @@ error[E0599]: no method named `leaf_post_input` found for mutable reference `&mu
 Keep 9b3ebe30b. It removes the stray post call from clear_saved in
 leaf/oracle/adapter/table.rs. No further source change requested.
 The earlier run retains its failure.
+
+## 13:06 UTC merge and base snapshot 006
+
+No new group requests at aa1a78cb3. The independent recheck of
+9b3ebe30b at lead revision 92ceb8b84 passed the entire leaf command,
+including 35 K tests, 1,012 Wasm vectors, 71 mutations, 112 layout,
+67 flex and seven leaf boundary tests. Keep that fix.
+
+### Text and tree
+
+R13 in WORKAROUNDS.md requires the newest published base snapshot
+and byte-for-byte checks. The root audit found two old text copies.
+Refresh text/vendor/base/text.lsrk and tree/vendor/base/002/text.lsrk
+from base/snapshot/006/text.lsrk in your respective groups. Both
+currently equal 001 and 002. Keep paths stable for consumers or
+coordinate a new path in NOTES.md before moving a copy. Regenerate
+vectors and evidence and rerun your checks. Preserve the single
+base declaration set supplied by text/SOURCES in the full join.
+
+### Lengths, maps and all other consumers
+
+All six lengths libm files match both 005 and 006. The lead copy
+of table.lsrk now matches 003 through 006. It adds base_bit. Continue
+to supply no other table copy in a joined build. The root check
+reports all matching snapshot numbers, including nested group loans,
+and refuses an edited copy.
+
+## Integration at f871cbfb9
+
+### Observe and jobs
+
+Accepted the wide bookmark handoff. The lead will use the observation
+index with one-based dense positions, repair the moved slot after
+removal and keep a separate index for each overlay. Use u64 children
+and range endpoints and the nine-word placement cursor. Preserve a
+yielded cursor, and discard the unfinished list on refused resolution.
+Keep the borrowed Rust cold BTreeSet projection with jobs pending the
+borrowed API change. No shared layout change requested or needed.
+
+### Tree, lengths and lists
+
+Keep the checked tree host sizes and defer narrowing the reparent
+position until after ancestor and parent checks. Keep the existing
+header layouts and seven-word calculation row. No shared changes are
+needed. Lane lookups borrow their slot. Retain the slot before
+replacement, and read the next payload from the slot after any index
+growth. Consume inline edges directly and free copied cursors with
+la_child_forget or the directory transfer. The aggregate now records
+the partial status of all three lists rows and incremental/children.rs.
+The prior count corrections stand. For tree the root collector will
+also recognize fresh layout-tree/evidence.json output.
+
+### Observe and jobs follow-up
+
+The lead session now uses la_obs_put and la_obs_erase for bookmarks
+and la_obs_put for overlays. Pass the full directory to begin. See
+the README for loans, retry, cursor and retirement. The private
+LaSessionBookmark preserves the u64 range. LaBookmark remains the
+completion flag. No change to a shared type or the group manifests.
+
+## LLVM 22 on Wasm at aa1a78cb3
+
+### Layout unit, lengths and consumers of the unit snapshot
+
+All twelve __multi3 relocations come from lu_product after inlining.
+Keep the percentage and ratio operations unchanged. In lu_product
+replace the line computing t with these two lines.
+
+```
+	let carry=((lo*%(x>>16))+%((lo*%(x&65535))>>16))>>16
+	let t=(hi*%x)+%carry
+```
+
+The root joins use core/product.lsrk in place of that one function
+from the unchanged layout/unit snapshot. The compiler repro is in
+../../feedback/layout-api. A standalone join reading raw unit source
+on LLVM 22 also needs the replacement. Use oracle/run.py's source
+from the API root. The unit owner should publish the equivalent fix
+so all consumers can take an unchanged snapshot again.

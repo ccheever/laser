@@ -1,4 +1,4 @@
-// Negative dependency probe for src/observations.rs:47. Join with the frozen declarations.
-// Request to retrieve the committed fragment for an observed owner. No fallback in the probe.
-fn cl_probe_observations(edit owner_words: Slice[u32], node: LaNodeKey) -> LaOptionalId:
-	return la_layout_job_accepted_fragment(edit owner_words:, node:)
+// src/observations.rs:47 needs live loans for this operation in txn/retirement.lsrk.
+fn cl_probe_observations(observed: Slice[u64], node: LaNodeKey) -> LaOptionalId:
+	facets fuel
+	return la_layout_job_accepted_fragment(observed:, node:)

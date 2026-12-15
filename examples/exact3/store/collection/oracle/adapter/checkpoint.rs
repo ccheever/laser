@@ -38,7 +38,7 @@ impl Checkpoint {
     pub(super) fn unpack(w: [u64; 8], rows: [u8; 32]) -> Self {
         Self {
             id: w[0],
-            page: w[1] as u32,
+            page: u32::try_from(w[1]).expect("collection ABI range"),
             next: w[2] != 0,
             rows,
             private: [w[3], w[4], w[5]],
@@ -57,13 +57,13 @@ impl Checkpoint {
             .map(|v| v.get())
     }
     pub(super) fn active(self) -> u32 {
-        self.private[1] as u32
+        u32::try_from(self.private[1]).expect("collection ABI range")
     }
     pub(super) fn target(self) -> u32 {
-        k::col_target(self.active(), self.private[2] as u32).unwrap()
+        k::col_target(self.active(), u32::try_from(self.private[2]).expect("collection ABI range")).unwrap()
     }
     pub(super) fn reloaded(self) -> bool {
-        k::col_reloaded(self.active(), self.private[2] as u32).unwrap()
+        k::col_reloaded(self.active(), u32::try_from(self.private[2]).expect("collection ABI range")).unwrap()
     }
     pub(super) fn read(bytes: &[u8]) -> Result<Self, Refusal> {
         let mut w = [0; 8];
@@ -109,7 +109,7 @@ impl Checkpoint {
     }
     pub(super) fn take_rank(&mut self) -> Result<u64, Refusal> {
         let rank = self.private[0];
-        self.private[0] = u32::try_from(k::col_rank(rank as u32).unwrap())
+        self.private[0] = u32::try_from(k::col_rank(u32::try_from(rank).map_err(|_| Refusal::Exhausted)?).unwrap())
             .map_err(|_| Refusal::Exhausted)?
             .into();
         Ok(rank)

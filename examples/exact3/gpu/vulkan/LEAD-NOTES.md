@@ -1,9 +1,11 @@
 # Vulkan integration
 
-The published file assignments are fixed. The lead has completed core at
-rung 2 and reserved workers in commit 793e63dfe. All other groups remain
-with the coordinator. No other group's directory or outstanding request
-was present on the first steering merge at 9a723f226.
+The published file assignments remain fixed. Under the latest steering
+the lead takes each unstaffed group in dependency order. A lead row with
+partial evidence retains that state. Its downstream groups can test
+independent decisions with borrowed inputs. A native dependency blocked
+upstream also blocks downstream integrated execution. See REPORT.md for
+current totals and the individual ledgers for precise claim boundaries.
 
 ## All groups
 
@@ -44,3 +46,18 @@ The 12:26 UTC refresh was up to date at aa1a78cb3. No additional
 directories or requests appeared. The first full run after that merge
 passed with both allocations, including the worker tests linked to the
 combined archive, and the three Android metadata checks.
+
+## Solo integration
+
+The subsequent steering reassigned each remaining group to this lead.
+No directory from another Vulkan writer arrived in the intervening
+merges. After each group commit the joined root check rebuilt the schema
+consumers and aggregate library and checked the current ledgers. The
+full root run repeats the separate checks. It may refresh the lead's
+own evidence files in place. Other writers still use a disposable copy.
+
+The current group interfaces and limits are in PLAN.md, the group
+directories and REPORT.md. The walk campaigns intentionally repeat
+present. The corpus comparison uses the commands classifier on each
+whole generated frame and separately attempts the actual shader bake.
+Neither introduces a second implementation or duplicates a ledger row.

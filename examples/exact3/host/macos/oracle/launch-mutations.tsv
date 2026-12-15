@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+launch.lsrk	5	1	names.len==0	true	refused	2	if names.len==0:
+launch.lsrk	5	1	names.len==0	false	refused	3	if names.len==0:
+launch.lsrk	5	1	==	!=	refused	2	if names.len==0:
+launch.lsrk	11	1	at<names.len	false	refused	2	while at<names.len:
+launch.lsrk	11	1	<	<=	refused	2	while at<names.len:
+launch.lsrk	16	1	n<as_u64(dst.len)	false	refused	2	if n<as_u64(dst.len): dst[as_u32(n)]=name[0]-32
+launch.lsrk	16	1	<	<=	refused	2	if n<as_u64(dst.len): dst[as_u32(n)]=name[0]-32
+launch.lsrk	16	1	n<as_u64(dst.len)	true	refused	2	if n<as_u64(dst.len): dst[as_u32(n)]=name[0]-32
+launch.lsrk	16	2	-	+	refused	2	if n<as_u64(dst.len): dst[as_u32(n)]=name[0]-32
+launch.lsrk	29	1	at<names.len	false	refused	2	while at<names.len:
+launch.lsrk	29	1	<	<=	refused	4	while at<names.len:
+launch.lsrk	31	1	names.len-at<4	false	refused	2	if names.len-at<4: return false
+launch.lsrk	31	1	false	true	refused	2	if names.len-at<4: return false
+launch.lsrk	31	1	names.len-at<4	true	refused	2	if names.len-at<4: return false
+launch.lsrk	31	1	<	<=	SURVIVED	2	if names.len-at<4: return false
+launch.lsrk	34	1	==	!=	refused	2	if size==0 or size>names.len-at: return false
+launch.lsrk	34	1	>	>=	refused	2	if size==0 or size>names.len-at: return false
+launch.lsrk	34	1	or	and	refused	2	if size==0 or size>names.len-at: return false
+launch.lsrk	34	1	false	true	refused	4	if size==0 or size>names.len-at: return false
+launch.lsrk	34	1	size==0 or size>names.len-at	true	refused	2	if size==0 or size>names.len-at: return false
+launch.lsrk	34	1	size==0 or size>names.len-at	false	refused	2	if size==0 or size>names.len-at: return false
+launch.lsrk	34	2	-	+	refused	2	if size==0 or size>names.len-at: return false
+launch.lsrk	36	1	<	<=	refused	0	for j in 0..<name.len:
+launch.lsrk	38	1	c>=97 and c<=122	false	refused	2	if c>=97 and c<=122: continue
+launch.lsrk	38	1	and	or	refused	2	if c>=97 and c<=122: continue
+launch.lsrk	38	1	c>=97 and c<=122	true	refused	3	if c>=97 and c<=122: continue
+launch.lsrk	38	1	<=	<	refused	2	if c>=97 and c<=122: continue
+launch.lsrk	38	1	>=	>	refused	2	if c>=97 and c<=122: continue
+launch.lsrk	39	1	j==0 or c<48 or c>57	true	refused	2	if j==0 or c<48 or c>57: return false
+launch.lsrk	39	1	j==0 or c<48 or c>57	false	refused	2	if j==0 or c<48 or c>57: return false
+launch.lsrk	39	1	==	!=	refused	2	if j==0 or c<48 or c>57: return false
+launch.lsrk	39	1	<	<=	refused	2	if j==0 or c<48 or c>57: return false
+launch.lsrk	39	1	>	>=	refused	2	if j==0 or c<48 or c>57: return false
+launch.lsrk	39	1	false	true	refused	2	if j==0 or c<48 or c>57: return false
+launch.lsrk	39	1	or	and	refused	2	if j==0 or c<48 or c>57: return false
+launch.lsrk	39	1	or	and	refused	2	if j==0 or c<48 or c>57: return false
+launch.lsrk	40	1	false	true	refused	2	if mac_contains(names: names.take(prior), value: name): return false
+launch.lsrk	40	1	mac_contains(names: names.take(prior), value: name)	false	refused	3	if mac_contains(names: names.take(prior), value: name): return false
+launch.lsrk	40	1	mac_contains(names: names.take(prior), value: name)	true	refused	3	if mac_contains(names: names.take(prior), value: name): return false
+launch.lsrk	42	1	true	false	refused	2	return true

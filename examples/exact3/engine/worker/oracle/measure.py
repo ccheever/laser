@@ -33,9 +33,11 @@ def bench(tree, work, rust, run):
         for arm in ('rust', 'k'):
             if arm == 'k':
                 install(tree, work, rust)
-            run('cargo','build','--offline','--locked','--release','-p','exact-engine-worker',
-                '--bin','burst',cwd=tree)
-            shutil.copy2(Path(os.environ['CARGO_TARGET_DIR'])/'release/burst', work/arm)
+            messages=run('cargo','build','--offline','--locked','--release','-p','exact-engine-worker',
+                '--bin','burst','--message-format=json',cwd=tree)
+            binary=next(item['executable'] for item in map(json.loads,messages.splitlines())
+                        if item.get('executable') and item['target']['name']=='burst')
+            shutil.copy2(binary, work/arm)
     finally:
         (src/'burst.rs').unlink(missing_ok=True)
         (src/'probe.inc').unlink(missing_ok=True)
@@ -52,4 +54,4 @@ def bench(tree, work, rust, run):
         result[arm] = {key:statistics.median(p[arm][key] for p in pairs)
                        for key in ('ns','peak_rss_bytes')}
     print(result['rust'],result['k'])
-    Path('oracle/bench.json').write_text(json.dumps(result,indent=2)+'\n')
+    (work/'bench.json').write_text(json.dumps(result,indent=2)+'\n')

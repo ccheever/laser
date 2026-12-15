@@ -1,0 +1,15 @@
+// The compact fixtures have fewer than 512 simultaneous open containers.
+fn ea_sample_decode_image(s: Slice[u8], edit words: Slice[u64], edit bytes: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var stack: FixedArray[u8,512]=fixed_new()
+	return ea_decode_image(s:, edit words:, edit bytes:, edit stack: stack.as_mut_slice())
+
+fn ea_sample_box_read(s: Slice[u8], edit words: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var stack: FixedArray[u8,512]=fixed_new()
+	return ea_box_read(s:, edit words:, edit stack: stack.as_mut_slice())
+
+fn ea_sample_list_read(s: Slice[u8], edit ends: Slice[u32], edit bytes: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var stack: FixedArray[u8,512]=fixed_new()
+	return ea_list_read(s:, edit ends:, edit bytes:, edit stack: stack.as_mut_slice())

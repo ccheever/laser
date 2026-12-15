@@ -1,0 +1,196 @@
+// Plan constants come from the unchanged, private exact-plan declarations.
+const DT_MISSING: u64=0xffffffffffffffff
+
+fn dt_path_at(s: Slice[u8], pos: u32, word: Slice[u8]) -> bool:
+	return pos<=s.len and word.len<=s.len-pos and s.eq_at(pos,word)
+
+fn dt_path_scalar(s: Slice[u8], p: u32) -> u32:
+	if s[p]==34:
+		var j=p+1
+		while j<s.len:
+			if s[j]==34: return j+1
+			if s[j]==92:
+				j+=1
+				if j==s.len: return 0
+			j+=1
+		return 0
+	if s[p]==110 and s.len-p>=17:
+		var hex=true
+		for i in 1..<17:
+			if base_nibble(as_u32(s[p+i]))==16:
+				hex=false
+				break
+		if hex: return p+17
+	if dt_path_at(s:, pos: p, word: b"none"): return p+4
+	if dt_path_at(s:, pos: p, word: b"true"): return p+4
+	if dt_path_at(s:, pos: p, word: b"false"): return p+5
+	if dt_path_at(s:, pos: p, word: b"()"): return p+2
+	return 0
+
+// Each non-empty container expects another value. Siblings reuse the
+// same stack slot. The last legal depth can still contain an empty list.
+fn dt_path_skip(s: Slice[u8], start: u32) -> u32:
+	facets no_gc, fuel
+	var stack: FixedArray[u8,64]=fixed_new()
+	var depth: u32=0
+	var p=start
+	while p<s.len:
+		if s[p]==91 or s[p]==123:
+			let close=s[p]+2
+			p+=1
+			if p<s.len and s[p]==close:
+				p+=1
+			else:
+				if depth>=PLAN_MAX_VALUE_DEPTH: return 0
+				stack[depth]=close
+				depth+=1
+				continue
+		else if dt_path_at(s:, pos: p, word: b"some("):
+			if depth>=PLAN_MAX_VALUE_DEPTH: return 0
+			stack[depth]=41
+			depth+=1
+			p+=5
+			continue
+		else:
+			p=dt_path_scalar(s:, p:)
+			if p==0: return 0
+		while depth>0:
+			if p==s.len: return 0
+			let close=stack[depth-1]
+			if close!=41 and s[p]==44:
+				p+=1
+				break
+			if s[p]!=close: return 0
+			p+=1
+			depth-=1
+		if depth==0: return p
+	return 0
+
+fn dt_path_span(start, count: u32) -> u64:
+	return (as_u64(start)<<32)|as_u64(count)
+
+// The Rust helper stops at the requested item, even on a malformed suffix.
+fn dt_path_item(s: Slice[u8], index: u32, open_byte: u8) -> u64:
+	facets no_gc, fuel
+	if s.len<2 or s[0]!=open_byte or s[s.len-1]!=open_byte+2: return DT_MISSING
+	let stop=s.len-1
+	var p: u32=1
+	var i: u32=0
+	while p<stop:
+		let end=dt_path_skip(s: s.take(stop), start: p)
+		if end==0: return DT_MISSING
+		if end<stop and s[end]!=44: return DT_MISSING
+		if i==index: return dt_path_span(start: p, count: end-p)
+		if end==stop: return DT_MISSING
+		p=end+1
+		i+=1
+	return DT_MISSING
+
+@export_abi
+pub fn dt_state_item(s: Slice[u8], index: u32, record_value: bool) -> u64:
+	if base_validate(s)!=as_u64(s.len): return DT_MISSING
+	var c: u8=91
+	if record_value: c=123
+	return dt_path_item(s:, index:, open_byte: c)
+
+fn dt_path_index(part: Slice[u8]) -> u32:
+	if part.len>1 and part[0]==48: return PLAN_NONE
+	var index: u64=0
+	for i in 0..<part.len:
+		if part[i]<48 or part[i]>57: return PLAN_NONE
+		index=index*10+as_u64(part[i]-48)
+		// No u32-length text can contain this many comma-separated items.
+		if index>=4294967295: return PLAN_NONE
+	return as_u32(index)
+
+fn dt_path_end(path: Slice[u8], start: u32) -> u32:
+	for p in start..<path.len:
+		if path[p]==46: return p
+	return path.len
+
+fn dt_path_follow(types, fields: Slice[u32], names, text, path: Slice[u8], root_ty, first, last, dot: u32) -> u64:
+	facets no_gc, fuel
+	var ty=root_ty
+	var start=first
+	var stop=last
+	var cursor=dot
+	var depth: u32=0
+	while ty<types.len/7:
+		let row=ty*7
+		let kind=types[row]
+		let elem=types[row+1]
+		let value=text.tail(start).take(stop-start)
+		if kind==4:
+			if depth>=PLAN_MAX_VALUE_DEPTH: return DT_MISSING
+			depth+=1
+			if value.len==4 and value.eq_at(0,b"none"):
+				if cursor!=path.len: return DT_MISSING
+				return dt_path_span(start:, count: 4)
+			if value.len<6 or not value.eq_at(0,b"some(") or value[value.len-1]!=41: return DT_MISSING
+			start+=5
+			stop-=1
+			ty=elem
+			continue
+		if cursor==path.len: return dt_path_span(start:, count: value.len)
+		if depth>=PLAN_MAX_VALUE_DEPTH: return DT_MISSING
+		depth+=1
+		let part_start=cursor+1
+		cursor=dt_path_end(path:, start: part_start)
+		if cursor==part_start: return DT_MISSING
+		let part=path.tail(part_start).take(cursor-part_start)
+		var index=PLAN_NONE
+		var open_byte: u8=91
+		if kind==6:
+			open_byte=123
+			let at=types[row+2]
+			let n=types[row+3]
+			if at>fields.len/3 or n>fields.len/3-at: return DT_MISSING
+			for i in 0..<n:
+				let f=(at+i)*3
+				if fields[f+2]==part.len and dt_path_at(s: names, pos: fields[f+1], word: part):
+					ty=fields[f]
+					index=i
+					break
+		else if kind==5:
+			index=dt_path_index(part)
+			ty=elem
+		else:
+			return DT_MISSING
+		if index==PLAN_NONE: return DT_MISSING
+		let item=dt_path_item(s: value, index:, open_byte:)
+		if item==DT_MISSING: return DT_MISSING
+		start+=as_u32(item>>32)
+		stop=start+as_u32(item)
+	return DT_MISSING
+
+fn dt_path_prefix(line: Slice[u8], tag: u32) -> u32:
+	if tag==0 and dt_path_at(s: line, pos: 0, word: b"slot "): return 5
+	if tag==1 and dt_path_at(s: line, pos: 0, word: b"derive "): return 7
+	if tag==2 and dt_path_at(s: line, pos: 0, word: b"resource "): return 9
+	return 0
+
+// Plan-observe columns, plus [ty,name offset,name length,kind,owned]
+// for every slot, derive and resource. Lines are consecutive slices.
+@export_abi
+pub fn dt_state_value(types, fields, roots: Slice[u32], names, text: Slice[u8], ends: Slice[u32], path: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if base_validate(names)!=as_u64(names.len) or base_validate(text)!=as_u64(text.len) or base_validate(path)!=as_u64(path.len): return DT_MISSING
+	let dot=dt_path_end(path:, start: 0)
+	let name=path.take(dot)
+	for tag in 0..<3:
+		for i in 0..<roots.len/5:
+			let j=i*5
+			let root=DtRoot(tag: roots[j+3], start: roots[j+1], count: roots[j+2], ty: roots[j])
+			if root.tag!=tag or roots[j+4]!=0 or root.count!=dot: continue
+			if not dt_path_at(s: names, pos: root.start, word: name): continue
+			var start: u32=0
+			for k in 0..<ends.len:
+				let stop=ends[k]
+				if stop<start or stop>text.len: return DT_MISSING
+				let line=text.tail(start).take(stop-start)
+				let n=dt_path_prefix(line:, tag:)
+				if n>0 and dot<line.len-n and line.eq_at(n,name) and line[n+dot]==32:
+					return dt_path_follow(types:, fields:, names:, text:, path:, root_ty: root.ty, first: start+n+dot+1, last: stop, dot:)
+				start=stop
+			return DT_MISSING
+	return DT_MISSING

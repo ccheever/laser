@@ -78,3 +78,26 @@ the overlay without them. No adapter Deserialize or serde_json text
 parser is needed. Contract compilation, projection, policy and I/O
 remain host effects. The conversion of host events has direct tests
 for escaping, numeric types, invalid lengths and short output loans.
+
+## Follow-up mutation sweep
+
+The new [trial log](oracle/mutations.tsv) covers all 13 top-level
+implementation files. Of 482 edits, 467 were rejected on the first
+pass and none timed out. The added tests rejected eight more. They
+cover a short audit plan, queue bounds, empty and odd event slices,
+separators at capacity, scalar writes and the JSON spelling of 1.0.
+[Recheck](oracle/recheck.py) also rejected every occurrence of the
+operator on the history guard. It skips seven [equivalent edits](mutation-survivors.tsv)
+in this sample. The explanations also retain earlier equivalent edits.
+This is a sample of the available mutations.
+
+## Verified results
+
+The [clean run](evidence.json) on compiler 2f0700f0 passed 976 tests
+on all three native test arms and Wasm, refused all 38 seeded faults,
+and matched a million inputs in each of five families. The intact
+overlay passed the 19 original MCP tests, two supplementary tests,
+one overflow test and both consumer tests. The frame bypass failed
+four MCP and six development tests. The CLI bypass failed the evaluation
+test. Both exited 101. The restored executable matched all 21 process
+cases again. See [research](research.md) for the archive and host limits.

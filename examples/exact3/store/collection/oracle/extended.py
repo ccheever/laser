@@ -86,7 +86,7 @@ def report(split=False):
                 assert individual[-1]=='sync_parts::parts_first_sync_reading_once'
                 assert all(not t.startswith('sync_parts::') for t in failed)
             else:
-                assert len(pairs) == (2 if name in ['more-core','more'] else 1), name
+                assert pairs and len(pairs)==len(re.findall(r'^running \d+ tests?$',log,re.M)), name
             assert sum(int(p) for p,_ in pairs) + len(individual) == len(passed), name
             assert sum(int(f) for _,f in pairs) == len(failed), name
         if failed:

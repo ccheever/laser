@@ -1139,8 +1139,8 @@ pub fn test_efs_busy() -> bool:
 	return gr_eq(a: buf.as_slice().take(n),b: b"\x45\x42\x55\x53\x59\x3a\x20\x74\x68\x65\x20\x6c\x6f\x63\x6b\x20\x69\x73\x20\x68\x65\x6c\x64\x20\x62\x79\x20\x61\x6e\x6f\x74\x68\x65\x72")
 pub fn test_efs_lock() -> bool:
 	facets no_gc, fuel
-	var slots: FixedArray[u64,4]=fixed_new()
-	var other: FixedArray[u64,4]=fixed_new()
+	var slots: FixedArray[u64,12]=fixed_new()
+	var other: FixedArray[u64,12]=fixed_new()
 	let i=efs_locks(edit slots: slots.as_mut_slice(),command: 0,handle: b"")
 	if i<2 or slots[i]!=1: return false
 	if efs_wait(completion: 1,elapsed: 0,timeout: 0)!=5: return false

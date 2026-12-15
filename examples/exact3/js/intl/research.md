@@ -10,9 +10,9 @@ module source and links the unchanged library for public entry points.
 
 ## Decimal preparation
 
-Base snapshot 002 number.lsrk supplies the internal shortest digit routine.
-Joining it unchanged lets K request even ties without writing and parsing
-a scientific notation string. The scale is applied to the decimal point
+Base snapshot 006 number.lsrk supplies the internal shortest digit routine.
+Inlining the fields import lets K request even ties without formatting
+and reparsing scientific notation. The scale is applied to the decimal point
 before rounding, with 660 stack digit slots and a separate 20-byte
 significand. The API covers the scales used here (0 and 2). The oracle
 includes all ten percent examples, raw extremes, NaN and infinity refusal,
@@ -29,7 +29,7 @@ Keep shipping Rust.
 
 ## Wire format and integration
 
-Base snapshot 002 text.lsrk supplies comparison and UTF-8 validation.
+Base snapshot 006 text.lsrk supplies comparison and UTF-8 validation.
 The remaining Postcard subset, sorted insertion, payload interning,
 marker index, counts, exact and prefix search, and breakdown are local K.
 Each builder edit reads an immutable previous encoding and writes a new
@@ -116,7 +116,7 @@ epoch, and per-call cache counters. The broader native trace now matches
 on 3,358 lines. Other calendars, extension overrides and historical
 timezone edge cases remain outside this evidence.
 
-Blob hashes use the unmodified base 002 codec. Three invalid embedded
+Blob hashes use the unmodified base 006 codec. Three invalid embedded
 fallback tables now join the standalone corruption suite. Typed ULE
 values are checked before loading the optional fallbacker. Unvalidated
 lookup keys remain raw per ICU. Rust randomizes equal-byte breakdown
@@ -477,7 +477,7 @@ implementation, adapter and tests. The remaining 27 document equivalent
 results for the changed operation. The sweep exits nonzero when any
 change survives. The main check separately tests the 90 targeted faults.
 
-## Archive results
+## Earlier archive results on update 2
 
 I exported the repository root at `af59efad9` with `git archive`
 and ran the full check and benchmark on Linux x86-64 with fresh
@@ -489,7 +489,7 @@ targets and the Pilot driver with the Rust tree unset and passed 186
 groups plus three snapshot tests. Its crate files were also unchanged.
 I did not run on macOS arm64.
 
-The [evidence](evidence.json) records compiler commit
+That run used compiler commit
 `378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe` and
 `rustc 1.100.1 (20ddd0171 2026-11-25)`.
 
@@ -520,3 +520,74 @@ K took 12.564 ms and the Rust control took 6.898 ms. Rust was faster
 in eight of nine pairs. Peak RSS of the entire benchmark was 2,348 KiB.
 This includes both implementations and host allocation. The measurement
 covers only this conversion workload on a shared host.
+
+## Independent audit and compiler update 3
+
+The [response](AUDIT-RESPONSE.md) describes the failures, reproductions
+and fixes. The current [evidence](evidence.json) supersedes the earlier
+runs. Snapshot 006 now supplies the four vendored base files. The
+formatter still performs its ICU and Postcard operations in K.
+
+I tested a clean `git archive` of the crate and base snapshots at
+`a20ae6240` from outside the crate. The Linux run used compiler
+`2f0700f0c59dbe568fb89bcc0548a577065dcede` and
+`rustc 1.100.1 (20ddd0171 2026-11-25)` with the existing offline Cargo cache.
+The standalone K build, full check and benchmark left the modification
+times and hashes of all 73 archived crate files unchanged. A second
+archive at `920d79c3f` also built both K targets with an empty output
+directory, relative paths and no Exact3 tree or reference pin in the
+environment. All 74 files in that archive were unchanged.
+
+| Suite | Groups per arm | Rejected edits | Lean native approved / residual | Lean Wasm approved / residual |
+|---|---:|---:|---:|---:|
+| Blob and fallback | 23 | 20 | 313 / 262 | 632 / 294 |
+| Decimal and options | 30 | 11 | 168 / 159 | 257 / 159 |
+| Full formatter | 141 | 62 | 1,453 / 1,588 | 3,095 / 1,839 |
+
+All 194 groups passed under native O3, native ASan/UBSan, Pilot and
+Node Wasm32. All 93 targeted changes failed. Native verification
+covers each library and Wasm verification includes its tests. The
+formatter includes both smaller modules, so proof counts overlap.
+The 4 catalogue tests and 1 collator test ran unchanged against
+each implementation. The native consumers matched byte for byte on
+4,686 public results and 8,400 calendar results. The
+instrumented control matched the public trace and each of the
+30 independently selected adapter bypasses failed that comparison.
+
+With seed `7259e1c319d6f50a`, the two consumers agreed on
+1,000,000 locale validations including 484,989 successes. They compared
+both canonical keys for each success. The same run compared
+1,000,000 provider decodes (297,199 successes) and 1,000,000
+catalogue opens (1,000 successes). The comparisons include exact
+public refusal text, marker counts, payload counts and breakdown rows.
+Equal-total ties have unspecified order. The tests first check
+descending totals and then compare the sets of rows with multiplicity.
+
+The seed-1 kmutate sweep covered all 25 implementation files. All
+unmodified copies passed. It rejected 695 of 720 local changes and 32
+of 120 vendor changes. The 113 survivors explain the nonzero exit.
+There were no timeouts. Of these survivors, 87 touch helpers outside
+the transitive call graph and 26 preserve the result. I replayed all
+113 on the final joined code and ran the three vendor helper tests
+under all three Laser test arms. The targeted changes above are separate.
+
+The descending variant stress test ran 20 validations per size.
+The per-call measurements were 57.99µs for Rust and 142.93µs for K at 500
+variants, then 383.988µs for Rust and 652.291µs for K at 2,000. Both sizes
+also produced the expected sorted keys. This is a timing sample.
+The algorithmic bound follows from heap sorting the offsets and
+emitting each subtag once.
+
+The [benchmark](oracle/bench-audit4.txt) measured 9 paired batches of
+20,000 conversions to owned output. Median Rust time was 2.638 ms,
+K took 3.027 ms and the Rust control took 2.639 ms. Rust was faster
+in 9 of 9 pairs. The whole benchmark process peaked at
+2,380 KiB, including the two implementations and host allocation.
+These times describe this workload on a shared Linux host.
+
+I tested Linux x86-64 only. macOS arm64 remains untested. There is no
+known implementation blocker. The generated cases sample the grammars.
+They cannot establish parity for every malformed nested ICU payload,
+combination of failures, historical zone or calendar extreme. The
+localized GMT fallback uses whole minutes. The K slice ABI has a u32
+length limit. The coordinator's independent re-audit is pending.

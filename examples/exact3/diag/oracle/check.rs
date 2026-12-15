@@ -1,4 +1,5 @@
 include!("bounds.rs");
+include!("generate.rs");
 mod k {
     include!(env!("BINDINGS"));
 }
@@ -15,6 +16,7 @@ fn main() {
     assert_eq!(larger_capacity(limit / 2 + 1), None);
     assert_eq!(larger_capacity(usize::MAX), None);
     codec();
+    generated();
     let mut x = 4921u32;
     let mut bytes = vec![];
     for _ in 0..1000 {
@@ -38,11 +40,7 @@ fn codec() {
         let n = k::dg_codec(s.as_bytes(), &mut t, &mut b, &mut dst).unwrap();
         assert_ne!(n, u32::MAX);
         let n = usize::try_from(n).unwrap();
-        assert_eq!(
-            String::from_utf8_lossy(&dst[..n]),
-            String::from_utf8_lossy(&want),
-            "{s}"
-        );
+        assert_eq!(&dst[..n], &want[..], "{s}");
         count += 1;
     };
     for entry in reference::catalog::ENTRIES {

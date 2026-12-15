@@ -59,7 +59,7 @@ pub fn cr_contains(offsets, edges: Slice[u32], root, target: u32, edit work: Sli
 	work[0]=root
 	work[1]=0
 	work[2]=0
-	var remaining=as_u64(edges.len)+as_u64(offsets.len)
+	var remaining=as_u64(edges.len)+2*as_u64(offsets.len) // one push and pop per arm, even empty arms
 	while depth!=0 and remaining!=0:
 		remaining-=1
 		let at=3*(depth-1)

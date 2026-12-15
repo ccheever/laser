@@ -102,3 +102,33 @@ pub fn wg_compact(edit session: Slice[u64], edit ids: Slice[u64]) -> u32:
 	for i in 0..<n: ids[i]=ids[first+i]
 	session[8]=0
 	return n
+
+// Recovery requests. A replacement is unpublished until all targets
+// have been configured. The host retains the old device on refusal.
+// 1 reset simulated, 2 open replacement, 3 rebind windows, 4 rebind
+// canvases, 5 publish. Refusals 6..9 select the exact public reason.
+@export_abi
+pub fn wg_recover(loss, generation: u32, physical, web, forced: bool, done: u32) -> u32:
+	if not physical and loss!=1: return 6
+	if loss==0: return 7
+	if generation==4294967295: return 8
+	if not physical: return 1
+	if done==0: return 2
+	if forced: return 9
+	if done==2: return 5
+	if web: return 4
+	return 3
+
+// Cancel the staged submission before FIFO waiters. The active reply
+// identifier is restored from the stage or read from the requested slot.
+@export_abi
+pub fn wg_cancel(edit session: Slice[u64], ids: Slice[u64]) -> u32:
+	if session[6]!=0:
+		let restored=wg_stage(edit session:, active: false)
+		return 1
+	if wg_next(edit session:, ids:, reverse: false)!=4294967295: return 2
+	return 0
+
+@export_abi
+pub fn wg_pre_poll(web, signaled: bool) -> bool:
+	return web and signaled

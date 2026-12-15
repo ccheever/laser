@@ -35,7 +35,7 @@ fn fx_share(remaining: i64, weight, through: f64) -> i64:
 	facets no_gc
 	if weight==0.0: return 0
 	let ratio=weight/through
-	return f64_to_i64_sat(f64_round(i64_to_f64(remaining)*ratio))
+	return f64_to_i64_sat(f64_from_bits(base_round(f64_to_bits(i64_to_f64(remaining)*ratio))))
 
 @export_abi
 fn fx_target(base, low, high: i32, grow, shrink: u32) -> FxTarget:

@@ -7,8 +7,8 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
-  "production_symbols": 800,
-  "production_sha256": "8b144edfe94acd18128ec6ddbc12e62cfb287d46a4915df5b6f819f4b9381205",
+  "production_symbols": 801,
+  "production_sha256": "f8281a763ff00884d058f85cee859f8c0be9e4bf75d50db3486fe7085f0abd63",
   "rung1": {
     "commands": [
       "laser verify lists.lsrk --target={native64,wasm32} --lean --json",
@@ -16,13 +16,13 @@
       "laser build lists.lsrk --release --lean --target=wasm32 -o lists.wasm"
     ],
     "native64": {
-      "approved": 1330,
-      "total": 2454,
+      "approved": 1348,
+      "total": 2472,
       "residual": 1124
     },
     "wasm32": {
-      "approved": 1330,
-      "total": 2454,
+      "approved": 1348,
+      "total": 2472,
       "residual": 1124
     }
   },
@@ -49,17 +49,17 @@
     },
     "tests": {
       "ok": true,
-      "passed": 121,
+      "passed": 123,
       "failed": 0,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "elapsed_ms": 11073.549
+      "elapsed_ms": 8235.122
     },
     "wasm_normalization": 307,
-    "wasm_tests": 121,
+    "wasm_tests": 123,
     "traces": {
       "cases": {
         "count": 307,
@@ -91,6 +91,7 @@
       }
     },
     "rejected": {
+      "child debug": 1,
       "intern M1": 1,
       "lane M6": 1,
       "lane M8": 1,
@@ -158,7 +159,7 @@
       "clearance": 5,
       "inline proof": 4
     },
-    "mutations_rejected": 66
+    "mutations_rejected": 67
   },
   "rung3": {
     "suites": [
@@ -472,11 +473,24 @@
           "groups",
           "audit"
         ]
+      },
+      "la_lists_child_debug": {
+        "exit": -6,
+        "differences": [
+          "cases",
+          "hashes",
+          "children",
+          "groups",
+          "lanes",
+          "intern",
+          "drain",
+          "audit"
+        ]
       }
     },
     "audit": {
-      "sha256": "8afad8ec1884e80612ae5998cc62c0bc09d07ff1a960996f04a2f99fd68d029a",
-      "bytes": 43747
+      "sha256": "f4ed9f9303505c64e34e0035e1a79d7e739d15f9fb4dc67de56102525d02372e",
+      "bytes": 60214
     },
     "scope": "space.rs, lanes.rs, child_list.rs",
     "commands": [

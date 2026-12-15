@@ -1,0 +1,187 @@
+// Resolve the longest existing directory prefix. The host returns the
+// absolute spelling and the last successful canonicalization unchanged.
+// Only K may drop a missing component or attach an unresolved suffix.
+fn xtc_resolve_request(edit j: Slice[u64], op: u32) -> u32:
+	j[0]=as_u64(op)
+	j[1]+=1
+	return op
+
+fn xtc_resolve_finish(edit j: Slice[u64], status: u64) -> u32:
+	j[0]=0
+	j[2]=status
+	return 0
+
+fn xtc_resolve_parent(path: Slice[u8], end: u32) -> u32:
+	facets no_gc, fuel
+	var n=end
+	while n>1:
+		while n>1 and path[n-1]==47: n-=1
+		let last=n
+		while n>1 and path[n-1]!=47: n-=1
+		if last==n: return 0
+		if last-n==1 and path[n]==46: continue
+		if last-n==2 and path.eq_at(n,b".."): return 0
+		while n>1 and path[n-1]==47: n-=1
+		return n
+	return 0
+
+fn xtc_resolve_join(absolute, canonical: Slice[u8], edit j: Slice[u64], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if j[3]>as_u64(absolute.len) or canonical.len==0: return 255
+	let amount=as_u64(canonical.len)+as_u64(absolute.len)-j[3]+1
+	if amount>as_u64(dst.len):
+		j[4]=amount
+		return xtc_resolve_request(edit j:, op: 5)
+	var n=xtc_storage_put(edit dst:, at: 0, text: canonical)
+	var cursor=as_u32(j[3])
+	while cursor<absolute.len:
+		let part=xtc_storage_part(path: absolute, start: cursor)
+		if part.length==0: break
+		if dst[as_u32(n)-1]!=47:
+			dst[as_u32(n)]=47
+			n+=1
+		n=xtc_storage_put(edit dst:, at: n, text: absolute.tail(part.start).take(part.length))
+		cursor=part.start+part.length
+	j[5]=n
+	return xtc_resolve_finish(edit j:, status: 0)
+
+// 1 absolute, 2 canonicalize prefix, 3 lstat prefix, 4 stat canonical,
+// 5 lend output. The error is 1 OS, 2 dangling link, 3 no leaf, 4 file.
+@export_abi
+pub fn xtc_resolve_step(action: u32, absolute, canonical: Slice[u8], edit j: Slice[u64], edit dst: Slice[u8], reply: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if j.len<6: return 255
+	if action==0:
+		if j[1]!=0: return 255
+		return xtc_resolve_request(edit j:, op: 1)
+	if action==2: return xtc_resolve_finish(edit j:, status: 99)
+	if action!=1 or reply.len!=3 or reply[0]!=j[1]: return 255
+	let op=j[0]
+	let err=reply[1]
+	if op==3:
+		if err==0: return xtc_resolve_finish(edit j:, status: 2)
+		if j[3]>as_u64(absolute.len): return 255
+		let parent=xtc_resolve_parent(path: absolute, end: as_u32(j[3]))
+		if parent==0: return xtc_resolve_finish(edit j:, status: 3)
+		j[3]=as_u64(parent)
+		return xtc_resolve_request(edit j:, op: 2)
+	if op==4:
+		if err!=0 or (reply[2]&0xf000)!=0x4000: return xtc_resolve_finish(edit j:, status: 4)
+		return xtc_resolve_join(absolute:, canonical:, edit j:, edit dst:)
+	if op==5: return xtc_resolve_join(absolute:, canonical:, edit j:, edit dst:)
+	if op==2 and err==2: return xtc_resolve_request(edit j:, op: 3)
+	if op==0 or op>5: return 255
+	if err!=0: return xtc_resolve_finish(edit j:, status: 1)
+	if op==2: return xtc_resolve_request(edit j:, op: 4)
+	if absolute.len==0 or absolute[0]!=47: return 255
+	j[3]=as_u64(absolute.len)
+	return xtc_resolve_request(edit j:, op: 2)
+
+@export_abi
+pub fn xtc_resolve_reason(tag: u64, edit dst: Slice[u8]) -> u64:
+	if tag==2: return xtc_storage_put(edit dst:, at: 0, text: b"repair the dangling directory path")
+	if tag==3: return xtc_storage_put(edit dst:, at: 0, text: b"use a directory path")
+	if tag==4: return xtc_storage_put(edit dst:, at: 0, text: b"use a directory, not a file")
+	if tag==5: return xtc_storage_put(edit dst:, at: 0, text: b"spell the directory through fewer links: its spelling passes 4096 lookups")
+	if tag==6: return xtc_storage_put(edit dst:, at: 0, text: b"use a directory, not a location with a scheme")
+	if tag==7: return xtc_storage_put(edit dst:, at: 0, text: b"use separate directories: no two of the origin, pack, signer, qualification, cache and app directories may be the same or nested, except a cache under its app")
+	if tag==8: return xtc_storage_put(edit dst:, at: 0, text: b"run `exact update` with the origin reachable, or name a cache outside the origin: this app has no record that this cache was checked against this origin, and the origin does not resolve")
+	return 0
+
+// The unresolved components form a byte stack, last component first.
+// Each component is followed by its u32 length. Empty runs and interior
+// dots disappear, a leading dot and the root each take a separate step.
+fn xtc_enter_push(edit stack: Slice[u8], at: u32, name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<name.len:
+		stack[at+i]=name[i]
+	let end=at+name.len
+	for i in 0..<4:
+		stack[end+i]=as_u8((name.len>>(8*i))&255)
+	return end+4
+
+fn xtc_enter_parts(edit stack: Slice[u8], at: u32, path: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var used=at
+	var pos=path.len
+	while pos>0:
+		if path[pos-1]==47:
+			pos-=1
+			continue
+		let end=pos
+		while pos>0 and path[pos-1]!=47: pos-=1
+		if end-pos==1 and path[pos]==46 and pos!=0: continue
+		used=xtc_enter_push(edit stack:, at: used, name: path.tail(pos).take(end-pos))
+	if path.len>0 and path[0]==47:
+		used=xtc_enter_push(edit stack:, at: used, name: b"/")
+	return used
+
+fn xtc_enter_prepare(edit j: Slice[u64], edit stack: Slice[u8], room, words: u32, path: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let required=j[4]+5*as_u64(path.len)
+	let top=j[3]+required+1
+	let seen=j[5]+2
+	if required>as_u64(stack.len) or top>as_u64(room) or seen>as_u64(words):
+		j[8]=top
+		j[9]=required
+		j[10]=seen
+		if seen>as_u64(words) and as_u64(words)*2>seen: j[10]=as_u64(words)*2
+		return xtc_resolve_request(edit j:, op: 1)
+	j[4]=as_u64(xtc_enter_parts(edit stack:, at: as_u32(j[4]), path:))
+	return xtc_resolve_request(edit j:, op: 2)
+
+fn xtc_enter_lookup(edit j: Slice[u64], edit at: Slice[u8], stack: Slice[u8], edit ids: Slice[u64], reply: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if reply[1]!=0 and reply[1]!=2: return xtc_resolve_finish(edit j:, status: 1)
+	let top=as_u32(j[4])
+	var part=XtcSpan(start: 0, length: 0)
+	if top>0:
+		if top<4 or top>stack.len: return 255
+		let n=stack.read_u32_le(top-4)
+		if n==0 or n>top-4: return 255
+		part=XtcSpan(start: top-4-n, length: n)
+	let parent=part.length==2 and stack.eq_at(part.start,b"..")
+	if reply[1]==0 and not parent:
+		if j[5]+2>as_u64(ids.len): return 255
+		ids[as_u32(j[5])]=reply[2]
+		ids[as_u32(j[5])+1]=reply[3]
+		j[5]+=2
+	if top==0: return xtc_resolve_finish(edit j:, status: 0)
+	let name=stack.tail(part.start).take(part.length)
+	j[4]=as_u64(part.start)
+	var cursor=as_u32(j[3])
+	if name[0]==47:
+		cursor=0
+	else if cursor>0 and at[cursor-1]!=47:
+		at[cursor]=47
+		cursor+=1
+	for i in 0..<name.len:
+		at[cursor+i]=name[i]
+	j[7]=as_u64(cursor+name.len)
+	return xtc_resolve_request(edit j:, op: 3)
+
+// Op 1 grows loans, op 2 requests identity of the first j[3] bytes,
+// op 3 requests readlink of the first j[7] bytes. Keep the same target
+// through any grow. j[5] counts published words, two per identity.
+@export_abi
+pub fn xtc_entered_step(action: u32, path: Slice[u8], edit j: Slice[u64], edit at: Slice[u8], edit stack: Slice[u8], edit ids: Slice[u64], reply: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if j.len<12: return 255
+	if action==0:
+		if j[1]!=0: return 255
+		j[11]=1
+		return xtc_enter_prepare(edit j:, edit stack:, room: at.len, words: ids.len, path:)
+	if action==2: return xtc_resolve_finish(edit j:, status: 99)
+	if action!=1 or reply.len!=4 or reply[0]!=j[1]: return 255
+	if j[3]>as_u64(at.len) or j[4]>as_u64(stack.len) or j[5]>as_u64(ids.len): return 255
+	if j[0]==2: return xtc_enter_lookup(edit j:, edit at:, stack:, edit ids:, reply:)
+	if j[0]==3:
+		if reply[1]==0:
+			if j[5]>8192: return xtc_resolve_finish(edit j:, status: 5)
+			j[11]=1
+		else:
+			j[3]=j[7]
+			j[11]=0
+	else if j[0]!=1: return 255
+	if j[11]!=0: return xtc_enter_prepare(edit j:, edit stack:, room: at.len, words: ids.len, path:)
+	return xtc_enter_prepare(edit j:, edit stack:, room: at.len, words: ids.len, path: b"")

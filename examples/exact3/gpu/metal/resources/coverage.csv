@@ -1,0 +1,5 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+gpu/metal/src/resources.rs,570,src,untouched,0,,Original Rust fixture or implementation.
+gpu/metal/src/indirect.rs,192,src,untouched,0,,Original Rust fixture or implementation.
+gpu/metal/tests/indexed_indirect.rs,992,test,untouched,0,,Original Rust fixture or implementation.
+gpu/metal/tests/spike.rs,338,test,untouched,0,,Original Rust fixture or implementation.

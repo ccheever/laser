@@ -104,6 +104,8 @@ maps = [
     ("map head promotion", "if next==0: op=2", "if true: op=2"),
 ]
 private = [
+    ("product low digit", "lo*%(x&65535)", "lo*%(x&65534)"),
+    ("product high digit", "lo*%(x>>16)", "lo*%(x>>17)"),
     ("empty token iteration","if meta.len<3: return 0\n\tvar id=after","if false: return 0\n\tvar id=after"),
     ("remove token zero","if not la_map_live(meta:, id:): return 0","if false: return 0"),
     ("map final growth","if capacity>=0x20000000: return LA_MAP_GROW|0x3fffffff","if capacity>0x20000000: return LA_MAP_GROW|0x3fffffff"),

@@ -8,8 +8,8 @@
 
 ## Current decision
 
-Keep shipping Rust. Lead, algebra and events have integrated evidence
-for 28 files. Ten groups remain. The sections follow the work
+Keep shipping Rust. The first four groups cover 31 files at rung 3.
+Nine groups remain. The sections follow the work
 in time order. See [the latest paired measurements](#syntax-measurements),
 [mutation results](#final-mutation-audit) and [REPORT.md](REPORT.md)
 for the current results and limits.
@@ -823,3 +823,24 @@ Rust requested 166,300 bytes across 1,732. Both use the same 16 actions
 and 32 slots. See [events](events/research.md) for the isolated handler
 and group results. The regression includes adapter work. It cannot
 identify the marginal cost of adding events. Keep Rust.
+
+## Shared base refresh
+
+Six K files under vendor/base directories now use snapshot 006.
+The primary text and fields providers were already identical.
+The single number change exchanges the operands of an equality
+after the exponent sign. The older nested text copies in num,
+engine/stdlib and route are outside the current joined graph. A
+scratch copy with one additional newline failed digest verification.
+The next clean root replay regenerates checks with these inputs.
+
+## Four groups with routes
+
+The [joined checker](oracle/bench-joined-routes.txt) took 73.68%
+longer (95% interval +56.23% to +79.36%). The control changed
+−0.53% (−4.66% to +3.19%). Each call requested 263,561 bytes in
+2,842 allocations against 166,300 in 1,732. The action fixture
+contains no routes. The [route study](routes/research.md) adds
+a sixteen-route file and exposes the cost of rebuilding route
+storage around each lookup. Both joined targets approved 4,083
+sites and retained 2,643 runtime checks. Keep Rust.

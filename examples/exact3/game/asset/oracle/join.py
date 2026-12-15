@@ -3,7 +3,7 @@ import re
 
 keep={
     'vendor/game/core/registry.lsrk': ['gc_registration_supplied_ids'],
-    'vendor/base/002/text.lsrk': ['base_find','base_scalar','base_validate'],
+    'vendor/base/006/text.lsrk': ['base_find','base_scalar','base_validate'],
     'vendor/game/math/vector.lsrk': ['gm_'+n for n in ['finite','v3_add','v3_scale','cross','q_rotate']],
     'vendor/game/core/chance.lsrk': ['gc_roll_key_words_str','gc_roll_key_words','gc_name_words'],
 }

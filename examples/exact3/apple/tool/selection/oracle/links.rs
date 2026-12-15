@@ -39,6 +39,10 @@ fn link_cases(bound: &Plan) {
         p.each_code(&mut |c| units.push(c));
         link_record(name, &p, &units, false, p.needs_account_classification());
     }
+    let credentialed = include!("at_credential.in");
+    let mut active = Vec::new();
+    credentialed.each_code(&mut |c| active.push(c));
+    link_record("credentialed",&credentialed,&active,false,credentialed.needs_account_classification());
     for app in ["hello", "apple-list", "apple-navigation", "apple-fields", "notes"] {
         let path = exact_apple_tool::root().join(format!("apps/{app}/app.contract"));
         let p = contract::compile_path(&path).unwrap();
@@ -79,7 +83,16 @@ fn link_cases(bound: &Plan) {
         link_record("origin-settings", &p, &[], true, false);
     }
     p = blank.clone();
-    for name in ["exactTime", "exactSurface", "exactTransport", "exactTimE", ""] {
+    for active in [false,true] {
+        let mut plain=bound.slots[0].clone();
+        plain.owner=None;
+        plain.persist=false;
+        p.slots=vec![plain.clone(),plain];
+        p.slots[1].persist=active;
+        link_record("second-slot", &p, &[], false, false);
+    }
+    p = blank.clone();
+    for name in ["exactTime", "exactSurface", "exactTransport", "exactTimE", "exacttransport", "EXACTSURFACE", ""] {
         let id = StrId(p.strings.len() as u32);
         p.strings.push(name);
         let mut source = replied.sources[0].clone();
@@ -135,12 +148,13 @@ fn link_cases(bound: &Plan) {
     let scroll = p.strings.len() as u32;
     p.strings.push("scrollIntoView");
     p.strings.push("scrollIntoViews");
+    p.strings.push("scrollintoview");
     let mut cases = vec![];
     for id in [0,1,2,28,29,30,31,32,33,41,42,43,44,45,48,49,50,51,52,58,59,60,255] {
         cases.push(vec![Opcode::Call as u8,id]);
     }
-    cases.extend([vec![255,33,31],vec![33],vec![33,31,255,33,50],vec![33,50,33,31],vec![33,31,0,0]]);
-    for (id, count) in [(scroll,6u16),(scroll,7),(scroll,8),(scroll,263),(scroll+1,7)] {
+    cases.extend([vec![61,33,29],vec![255,33,31],vec![33],vec![33,31,255,33,50],vec![33,50,33,31],vec![33,31,0,0]]);
+    for (id, count) in [(scroll,6u16),(scroll,7),(scroll,8),(scroll,263),(scroll+1,7),(scroll+2,7)] {
         let mut data = vec![Opcode::Command as u8];
         data.extend(id.to_le_bytes());
         data.extend(count.to_le_bytes());
