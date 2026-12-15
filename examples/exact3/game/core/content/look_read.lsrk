@@ -67,3 +67,47 @@ pub fn gc_out_look_row(rows: Slice[u64], name, key, keys: Slice[u8], delivery: b
 @export_abi
 pub fn gc_view_tick_look_row(rows: Slice[u64], name, key, keys: Slice[u8]) -> GcContentRead:
 	return gc_global_out_look_row(rows:, name:, key:, keys:, delivery: true)
+
+// A zero provider means no bake, one selects the listing, two the row
+// type's delivery constants and three a retained session override.
+record GcAuthoringLookRow:
+	bake: GcAuthoringLookBake
+	has_bake: bool
+
+record GcAuthoringAuthored:
+	bake: GcAuthoringLookBake
+	has_bake: bool
+
+fn gc_authoring_authored_BAKE(listed: GcAuthoringAuthored) -> GcAuthoringLookBake:
+	return listed.bake
+
+fn gc_authoring_look_row_BAKE(row: GcAuthoringLookRow) -> GcAuthoringLookBake:
+	return row.bake
+
+fn gc_authoring_authored_bake(listed: GcAuthoringAuthored, expected: u64) -> u32:
+	let bake=gc_authoring_authored_BAKE(listed)
+	return gc_authoring_look_bake(found: bake.description, expected:, present: listed.has_bake, delivery: false)
+
+@export_abi
+pub fn gc_content_provider(delivery, overrides, listing, constants: bool) -> u32:
+	if delivery:
+		if constants: return 2
+		return 0
+	if overrides: return 3
+	if listing: return 1
+	return 0
+
+@export_abi
+pub fn gc_content_read_complete(code: u32, decoded: bool) -> u32:
+	if code!=0 or not decoded: return 751
+	return 0
+
+// The caller passes the selected provider's live storage beside its index.
+// Session values have already been decoded once. Baked values must decode
+// for this type on each read. A real record codec can call read_complete
+// with its own decode result instead of selecting a primitive codec here.
+fn gc_content_baked(read: GcContentRead, bytes: Slice[u8], codec: u32) -> u32:
+	if read.first>bytes.len or read.count>bytes.len-read.first: return 751
+	let data=bytes.tail(read.first).take(read.count)
+	let code=gc_content_codec(kind: codec, bytes: data)
+	return gc_content_read_complete(code: read.code, decoded: code!=493)

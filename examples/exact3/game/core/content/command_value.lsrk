@@ -164,3 +164,70 @@ pub fn gc_authoring_description_check_command_value(nodes, members: Slice[u64], 
 			r.node=stack[r.depth*6]
 			enter=false
 	return r
+
+// A span stores a byte offset in the low word and a length in the high.
+// The same private stack records the retained path and the failing leaf.
+@export_abi
+pub fn gc_content_command_text(r: GcContentCommand, nodes, spans: Slice[u64], names: Slice[u8], stack: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if r.code==0: return 0
+	if r.depth>stack.len/6 or r.code>7: return GC_CONTENT_NONE
+	var p: u32=0
+	if r.code==7:
+		p=gc_content_print(edit dst:, pos: p, text: b"offset ")
+		p=gc_content_integer(edit dst:, pos: p, value: as_u64(r.at))
+		return gc_content_print(edit dst:, pos: p, text: b" does not hold the end of the value; fix: encode one complete command value")
+	p=gc_content_print(edit dst:, pos: p, text: b"value")
+	let depth=r.depth
+	for i in 0..<depth:
+		let j=i*6
+		if stack[j+4]==1:
+			if stack[j]>=nodes.len/6: return GC_CONTENT_NONE
+			let first=as_u32(nodes[stack[j]*6+1])
+			if first>spans.len or stack[j+5]>=spans.len-first: return GC_CONTENT_NONE
+			let span=spans[first+stack[j+5]]
+			let start=as_u32(span)
+			let n=as_u32(span>>32)
+			if start>names.len or n>names.len-start: return GC_CONTENT_NONE
+			let name=names.tail(start).take(n)
+			if not gd_utf8(name): return GC_CONTENT_NONE
+			p=gc_content_print(edit dst:, pos: p, text: b".")
+			p=gc_content_print(edit dst:, pos: p, text: name)
+		if stack[j+4]==2:
+			p=gc_content_print(edit dst:, pos: p, text: b"[")
+			p=gc_content_integer(edit dst:, pos: p, value: as_u64(stack[j+5]))
+			p=gc_content_print(edit dst:, pos: p, text: b"]")
+	if r.code==1: return gc_content_print(edit dst:, pos: p, text: b": invalid command shape; fix: export the description again")
+	if r.code==2:
+		p=gc_content_print(edit dst:, pos: p, text: b": the bytes end at offset ")
+		p=gc_content_integer(edit dst:, pos: p, value: as_u64(r.at))
+		return gc_content_print(edit dst:, pos: p, text: b", inside a value; fix: encode the declared value")
+	if r.code<=5:
+		p=gc_content_print(edit dst:, pos: p, text: b": offset ")
+		p=gc_content_integer(edit dst:, pos: p, value: as_u64(r.at))
+		if r.code==3: p=gc_content_print(edit dst:, pos: p, text: b" does not hold a bool")
+		if r.code==4: p=gc_content_print(edit dst:, pos: p, text: b" does not hold a length within the bytes")
+		if r.code==5: p=gc_content_print(edit dst:, pos: p, text: b" does not hold UTF-8")
+		return gc_content_print(edit dst:, pos: p, text: b"; fix: encode the declared value")
+	if r.node>=nodes.len/6: return GC_CONTENT_NONE
+	let lo=nodes[r.node*6+4]
+	let hi=nodes[r.node*6+5]
+	p=gc_content_print(edit dst:, pos: p, text: b": ")
+	if r.kind<=8:
+		var mag=r.raw
+		if r.kind>4 and (mag>>63)!=0:
+			p=gc_content_print(edit dst:, pos: p, text: b"-")
+			mag=0-%mag
+		p=gc_content_integer(edit dst:, pos: p, value: mag)
+	else:
+		var bits=r.raw
+		if r.kind==9: bits=f64_to_bits(f32_to_f64(f32_from_bits(as_u32(bits))))
+		p=gc_content_decimal(edit dst:, pos: p, bits:)
+	p=gc_content_print(edit dst:, pos: p, text: b" is outside extent ")
+	p=gc_content_decimal(edit dst:, pos: p, bits: lo)
+	p=gc_content_print(edit dst:, pos: p, text: b"..=")
+	p=gc_content_decimal(edit dst:, pos: p, bits: hi)
+	p=gc_content_print(edit dst:, pos: p, text: b"; fix: write a value from ")
+	p=gc_content_decimal(edit dst:, pos: p, bits: lo)
+	p=gc_content_print(edit dst:, pos: p, text: b" through ")
+	return gc_content_decimal(edit dst:, pos: p, bits: hi)

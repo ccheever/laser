@@ -24,3 +24,21 @@ def replay(lines,literal):
 	return short>0 and gc_authoring_description_digest(data.as_slice().take(short))=={without}
 ''')
     return tests
+
+def eligible(lines):
+    line,=[l for l in lines if l.startswith('eligibility ')]
+    _,bad,twice,good=line.split()
+    return f'''pub fn test_gc_content_listing() -> bool:
+	var words: FixedArray[u64, 8]=fixed_new()
+	words[0]=2
+	words[2]=21474836480
+	let bad=gc_authoring_describe(listing: words.as_slice().take(4), text: b"Extra")
+	words[0]=4
+	words[1]=1
+	words[4]=4
+	words[5]=1
+	words[6]=21474836480
+	let twice=gc_authoring_describe(listing: words.as_slice(), text: b"Extra")
+	let good=gc_authoring_describe(listing: words.as_slice().take(4), text: b"Extra")
+	return (bad.code==1)=={bad} and (twice.code==2)=={twice} and (good.code==0)=={good}
+'''

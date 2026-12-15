@@ -1,0 +1,20 @@
+pub fn test_gc_content_private_canonical_scratch() -> bool:
+	var work=gc_content_empty_work()
+	var scratch: FixedArray[u8, 8]=fixed_new()
+	let normal=gc_content_resolve(bytes: b"\x03", id: 1, digest: 23, slot: 1, codec: 12, resolver: 0, trust: true, edit work:, edit temporary: scratch.as_mut_slice())
+	if normal.code!=494 or normal.actual!=gc_content_hash(b"\x01") or work.encoded!=0: return false
+	let single=gc_content_resolve(bytes: b"\x01\x00\x80\x7f", id: 1, digest: 23, slot: 1, codec: 9, resolver: 0, trust: true, edit work:, edit temporary: scratch.as_mut_slice())
+	if single.code!=494 or single.actual!=gc_content_hash(b"\x00\x00\xc0\x7f"): return false
+	let wide=gc_content_resolve(bytes: b"\x01\x00\x00\x00\x00\x00\xf0\x7f", id: 1, digest: 23, slot: 1, codec: 10, resolver: 0, trust: true, edit work:, edit temporary: scratch.as_mut_slice())
+	return wide.code==494 and wide.actual==gc_content_hash(b"\x00\x00\x00\x00\x00\x00\xf8\x7f") and work.hashed==13 and work.encoded==0
+
+pub fn test_gc_content_private_invalid_admission() -> bool:
+	var table: FixedArray[u64, 15]=fixed_new()
+	table[1]=7
+	table[2]=15
+	table[6]=7
+	table[7]=19
+	table[11]=7
+	table[13]=1
+	let due=gc_content_admit(edit table: table.as_mut_slice(), active: 1, pending: 2, tick: 0)
+	return due==GC_CONTENT_NONE and table[2]==15 and table[7]==19

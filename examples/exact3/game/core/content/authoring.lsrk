@@ -274,3 +274,122 @@ pub fn gc_authoring_description_unchecked(header: GcAuthoringDescription, lists,
 		if not gc_content_node(edit w:, edit dst:, text:, names:, members:, node: nodes.tail(i*9).take(9)): return 0
 	if not gc_authoring_description_declare(edit w:, edit dst:, text:, names:, assets:): return 0
 	return w.pos
+
+// The projection of a listed type carries role, record flag, path and
+// look identity. Eligibility checks all shapes before duplicate roles.
+// Preserve the sorted duplicate witness even when registration is unsorted.
+record GcContentListingResult:
+	code: u32
+	first: u32
+	second: u32
+
+@export_abi
+pub fn gc_authoring_describe(listing: Slice[u64], text: Slice[u8]) -> GcContentListingResult:
+	facets fuel
+	var r=GcContentListingResult(code: 0, first: 0, second: 0)
+	let n=listing.len/4
+	if listing.len%4!=0: return GcContentListingResult(code: 8, first: 0, second: 0)
+	for i in 0..<n:
+		let j=i*4
+		let span=listing[j+2]
+		let a=as_u32(span)
+		let na=as_u32(span>>32)
+		if a>text.len or na>text.len-a or not gd_utf8(text.tail(a).take(na)): return GcContentListingResult(code: 5, first: i, second: 0)
+		let role=listing[j]
+		if role<2 or role>4: continue
+		if listing[j+1]==0: return GcContentListingResult(code: 1, first: i, second: 0)
+		for k in 0..<i:
+			if role!=listing[k*4]: continue
+			let other=listing[k*4+2]
+			if gc_schema_compare(text:, a:, na:, b: as_u32(other), nb: as_u32(other>>32))==0:
+				let old=r.first*4
+				let prior=listing[old+2]
+				if r.code!=2 or role<listing[old] or (role==listing[old] and gc_schema_compare(text:, a:, na:, b: as_u32(prior), nb: as_u32(prior>>32))<0):
+					r=GcContentListingResult(code: 2, first: k, second: i)
+				break
+			if role==4 and listing[k*4+3]==listing[j+3] and r.code!=2:
+				r=GcContentListingResult(code: 754, first: k, second: i)
+				break
+	return r
+
+@export_abi
+pub fn gc_authoring_description_commands(roles: Slice[u32]) -> bool:
+	facets fuel
+	for i in 0..<roles.len:
+		if roles[i]==6: return false
+	return true
+
+@export_abi
+pub fn gc_content_sort(kind: u32, engine, content: bool) -> u32:
+	if kind==2: return 4
+	if kind==3:
+		if content: return 6
+		return 5
+	if engine: return kind*2+1
+	return kind*2
+
+// Canonical node bytes include the discriminant. Hint is the only node
+// whose structural equality differs from the canonical byte comparison.
+// Compare float bits as IEEE values there, treating either zero as equal.
+fn gc_content_node_equal(a, b: Slice[u8]) -> bool:
+	facets fuel
+	if a.len!=b.len or a.len<4: return false
+	if a.read_u32_le(0)!=7: return gc_content_same(a:, b:)
+	if a.len<10 or a.read_u32_le(0)!=b.read_u32_le(0) or a.read_u32_le(4)!=b.read_u32_le(4): return false
+	if a[8]!=b[8]: return false
+	var p: u32=9
+	if a[8]!=0:
+		if a.len<26: return false
+		if f64_from_bits(a.read_u64_le(9))!=f64_from_bits(b.read_u64_le(9)): return false
+		if f64_from_bits(a.read_u64_le(17))!=f64_from_bits(b.read_u64_le(17)): return false
+		p=25
+	if a[p]!=b[p]: return false
+	let step=a[p]
+	p=p+1
+	if step!=0:
+		if a.len-p<8: return false
+		if f64_from_bits(a.read_u64_le(p))!=f64_from_bits(b.read_u64_le(p)): return false
+		p=p+8
+	return gc_content_same(a: a.tail(p), b: b.tail(p))
+
+@export_abi
+pub fn gc_content_intern(nodes, candidate: Slice[u8], ends: Slice[u32]) -> u32:
+	facets fuel
+	var start: u32=0
+	for i in 0..<ends.len:
+		let stop=ends[i]
+		if stop<start or stop>nodes.len: return GC_CONTENT_NONE
+		if gc_content_node_equal(a: nodes.tail(start).take(stop-start), b: candidate): return i
+		start=stop
+	return ends.len
+
+// Specialized Authored implementations emit rows in order. Keys share the
+// parent look's node number. A zero length is the empty () listing.
+fn gc_authoring_authored_list(edit tools: Slice[u64], role: u64, node: u32, path: u64) -> bool:
+	if tools.len<3 or role>6: return false
+	tools[0]=role
+	tools[1]=as_u64(node)
+	tools[2]=path
+	return true
+
+fn gc_authoring_listing_params(edit tools: Slice[u64], node: u32, path: u64) -> bool:
+	return gc_authoring_authored_list(edit tools:, role: 2, node:, path:)
+
+fn gc_authoring_listing_rows(edit tools: Slice[u64], node: u32, path: u64) -> bool:
+	return gc_authoring_authored_list(edit tools:, role: 3, node:, path:)
+
+fn gc_authoring_listing_looks(edit tools: Slice[u64], node: u32, path: u64, keys: Slice[u64]) -> bool:
+	facets fuel
+	if keys.len>=tools.len/3: return false
+	if not gc_authoring_authored_list(edit tools:, role: 4, node:, path:): return false
+	for i in 0..<keys.len:
+		let j=(i+1)*3
+		tools[j]=5
+		tools[j+1]=as_u64(node)
+		tools[j+2]=keys[i]
+	return true
+
+fn gc_authoring_description_digest_without_names(header: GcAuthoringDescription, lists, columns, tools, nodes, members, names, assets: Slice[u64], text: Slice[u8], edit dst: Slice[u8]) -> u64:
+	let n=gc_authoring_description_unchecked(header:, lists:, columns:, tools:, nodes:, members:, names:, assets:, text:, keep_names: false, edit dst:)
+	if n==0: return 0
+	return gc_authoring_description_digest(dst.take(n))
