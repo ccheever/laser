@@ -60,8 +60,8 @@ shipping code or compiler was edited.
 * Stock release passed 232 3D and three mesh-gen tests with 31 ignored
   in 3D. The sky suite is the dependent used for the adapter.
 * The named benchmark recorded 11 pairs, two warmups and three separate
-  process memory readings. Median time for 256 shader calls was 9.765 ms
-  Rust and 69.608 ms K. Peak RSS was 2,129,920 and 2,113,536 bytes
+  process memory readings. Update 4 median time for 256 shader calls was 4.668 ms
+  Rust and 29.447 ms K. Peak RSS was 2,113,536 and 2,097,152 bytes
   respectively. Machine noise was high. Retain the shipping implementation.
 
 ## Failures and recovery

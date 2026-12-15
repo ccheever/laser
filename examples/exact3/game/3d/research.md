@@ -117,11 +117,11 @@ text. Two warmups precede 11 pairs in alternating order. A repeated Rust
 path estimates machine noise. Fresh processes measure peak resident
 bytes with wait4. This is whole-process memory, including startup.
 
-On this shared arm64 machine the individual medians were 9.765 ms for
-Rust and 69.608 ms for K. The median of paired changes was +499.4%.
-The third and ninth sorted changes were +152.4% and +752.5%. The repeat
-control changed by −8.1%. Rust peaked at 2,129,920 bytes and K at
-2,113,536 bytes. The initial run, before the explicit validation barrier,
+On this shared arm64 machine the update 4 medians were 4.668 ms for
+Rust and 29.447 ms for K. The median of paired changes was +616.7%.
+The third and ninth sorted changes were +173.8% and +961.2%. The repeat
+control changed by −1.36%. Rust peaked at 2,113,536 bytes and K at
+2,097,152 bytes. The initial run, before the explicit validation barrier,
 also showed a slowdown, with equal 2 MiB peaks. Machine contention is
 large. The measurement covers shader preparation alone. It establishes
 neither parity nor a whole-frame cost.
