@@ -41,6 +41,8 @@ kin_flat_course(n: 2, x: 1045220557, y: 1065437102)
 kin_flat_course(n: 10, x: 1065353217, y: 1065437102)
 kin_flat_course(n: 20, x: 1073741825, y: 1065437102)
 kin_flat_course(n: 50, x: 1084227579, y: 1065437102)
+kin_transition(low: 0, high: 4294967296, begin: 2, end: 3, encoded: b"\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00", label: b"0v0 1v0")
+kin_transition(low: 0, high: 8589934592, begin: 2, end: 3, encoded: b"\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00", label: b"0v0 2v0")
 kin_sensors(expected: b"\x00\x01\x02\x03\x04\x05", again: 0)
 kin_print_vector(script: 17304985434366681886, world: 7673856958234486092, expected: b"\x30\x78\x39\x66\x62\x34\x32\x36\x39\x36\x38\x39\x32\x38\x35\x33\x39\x61\x0a")
 kinematic_digest(script: 17304985434366681886, world: 7673856958234486092)==11507865375826531226

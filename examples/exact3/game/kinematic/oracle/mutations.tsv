@@ -24,3 +24,5 @@ args[2]=as_u64(raw.at(9))	args[2]=as_u64(raw.at(10))
 b"physics-kinematic"	b"physics-other"
 dst[i+4]=as_u8(index>>shift)	dst[i+4]=as_u8(generation>>shift)
 r.local=kin_anchor(end:	r.local=kin_anchor(end: gm_v3_zero()
+if delta<0: r.action=3	if delta>0: r.action=3
+pos: i, c: 118	pos: i, c: 119

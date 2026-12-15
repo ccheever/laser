@@ -242,3 +242,4 @@ for name in ['body','riding']:
 lib+='\n'+Path('oracle/adapter/components.rs').read_text()
 (target/'src/lib.rs').write_text(lib)
 exec(Path('oracle/adapter/mover.py').read_text())
+exec(Path('oracle/adapter/contact.py').read_text())

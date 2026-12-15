@@ -148,3 +148,23 @@ fn kin_ride_vector(data: Slice[u8]) -> bool:
 	let next=GMPose(t: GMV3(x: one, y: at.y+half, z: zero), q: gm_identity(), s: scale)
 	let by=kin_ride_motion(at: next, local: anchor.local, start: pos, plane: gm_v3_zero(), free: false, twice: false)
 	return by.action==1 and f32_to_bits(by.direction.x)==data.read_u32_le(16) and f32_to_bits(by.direction.y)==data.read_u32_le(20)
+
+fn kin_transition(low, high: u64, begin, end: u32, encoded, label: Slice[u8]) -> bool:
+	var pairs: FixedArray[u64, 2]=fixed_new()
+	pairs[0]=low
+	pairs[1]=high
+	var d=KinDelta(low: 0, high: 0, grows: 0, action: 0, index: 0)
+	d=kin_changes(prev: d, pairs: pairs.as_slice(), was: false, now: false)
+	if d.action!=1 or d.low!=low or d.high!=high: return false
+	let add=kin_changes(prev: d, pairs: pairs.as_slice(), was: false, now: true)
+	let remove=kin_changes(prev: d, pairs: pairs.as_slice(), was: true, now: false)
+	if add.action!=begin or remove.action!=end or add.grows!=1 or remove.grows!= -1: return false
+	if kin_changes(prev: add, pairs: pairs.as_slice(), was: false, now: false).action!=0: return false
+	var buf: FixedArray[u8, 48]=fixed_new()
+	if kin_pair_bytes(low:, high:, edit dst: buf.as_mut_slice())!=encoded.len: return false
+	for i in 0..<encoded.len:
+		if buf.at(i)!=encoded.at(i): return false
+	if kin_pair_text(present: true, low:, high:, edit dst: buf.as_mut_slice())!=label.len: return false
+	for i in 0..<label.len:
+		if buf.at(i)!=label.at(i): return false
+	return true

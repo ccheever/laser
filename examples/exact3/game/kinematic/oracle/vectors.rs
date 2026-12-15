@@ -87,6 +87,23 @@ mod fixtures {
                 println!("kin_flat_course(n: {i}, x: {}, y: {})",v.x.to_bits(),v.y.to_bits());
             }
         }
+        for scenario in [0,1] {
+            let mut w=Sim::new::<Scenes>(scenario,1,Identity::default()).unwrap();
+            w.edit(|w|{
+                let empty=w.resource::<kinematic::Touching>().clone();
+                let first=heard(w)[0];
+                let label=w.resource::<kinematic::Touching>().paged_difference(&empty).unwrap().a;
+                let pair=kinematic::Pair::of(first.low,first.high);
+                let raw=data::encode(&pair).iter().map(|b|format!("\\x{b:02x}")).collect::<String>();
+                w.despawn(first.low);
+                w.despawn(first.high);
+                let last=heard(w)[0];
+                let key=|e:Entity|((e.index as u64)<<32)|e.generation as u64;
+                let phase=|p:Phase|if p==Phase::Began {2}else{3};
+                println!("kin_transition(low: {}, high: {}, begin: {}, end: {}, encoded: b\"{raw}\", label: b\"{label}\")",
+                    key(first.low),key(first.high),phase(first.phase),phase(last.phase));
+            });
+        }
         let mut scene=Sim::new::<Scenes>(2,1,Identity::default()).unwrap();
         let a=scene.edit(heard);
         let b=scene.edit(heard);

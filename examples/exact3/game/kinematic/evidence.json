@@ -157,34 +157,42 @@
       "exit": 1
     },
     {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
       "command": "python3 oracle/adapter/run.py",
       "exit": 0
     }
   ],
   "audit": {
-    "declarations": 407,
+    "declarations": 427,
     "unresolved": [],
     "duplicates": [],
     "largest_fixed_locals_bytes": 1920,
     "wasm_stack_bytes": 1048576
   },
-  "source_sha256": "3e5a8a58cc71c05a633c4ea02d05af2870f9b42c3ab4beef176c44fdc0ce2a2d",
+  "source_sha256": "d7f39496db46bb7c63d9acd9dde6752a3f558e22b971d7e0c0f5fd90cc60988d",
   "native64": {
-    "lean_approved_sites": 978,
-    "lean_total_sites": 1420,
+    "lean_approved_sites": 1010,
+    "lean_total_sites": 1471,
     "lean_certify_ok": true,
-    "residual": 442
+    "residual": 461
   },
   "wasm32": {
-    "lean_approved_sites": 978,
-    "lean_total_sites": 1420,
+    "lean_approved_sites": 1010,
+    "lean_total_sites": 1471,
     "lean_certify_ok": true,
-    "residual": 442
+    "residual": 461
   },
   "reference_passed": 116,
-  "vectors": 85,
+  "vectors": 87,
   "replay_audit": {
-    "declarations": 507,
+    "declarations": 530,
     "unresolved": [],
     "duplicates": [],
     "largest_fixed_locals_bytes": 1920,
@@ -195,8 +203,8 @@
     "native-asan-ubsan",
     "pilot"
   ],
-  "three_arm_passed": 85,
-  "wasm_passed": 85,
+  "three_arm_passed": 87,
+  "wasm_passed": 87,
   "mutations": [
     [
       "a<b",
@@ -327,6 +335,16 @@
       "r.local=kin_anchor(end:",
       "r.local=kin_anchor(end: gm_v3_zero()",
       2
+    ],
+    [
+      "if delta<0: r.action=3",
+      "if delta>0: r.action=3",
+      2
+    ],
+    [
+      "pos: i, c: 118",
+      "pos: i, c: 119",
+      2
     ]
   ],
   "integration": {
@@ -342,6 +360,7 @@
         "kin_bounds",
         "kin_bump",
         "kin_carry",
+        "kin_changes",
         "kin_character_in_plane",
         "kin_character_new",
         "kin_checkpoint",
@@ -351,10 +370,14 @@
         "kin_components",
         "kin_create",
         "kin_deeper",
+        "kin_diff",
         "kin_direction",
+        "kin_each_limit",
         "kin_eased",
         "kin_extended",
         "kin_extent",
+        "kin_find_seen",
+        "kin_gone",
         "kin_ground",
         "kin_has",
         "kin_inject",
@@ -363,29 +386,35 @@
         "kin_leave_new",
         "kin_limit",
         "kin_load",
+        "kin_map_entry",
         "kin_moved",
         "kin_mover",
         "kin_name",
+        "kin_observed",
+        "kin_pair_bytes",
         "kin_pair_of",
+        "kin_pair_text",
         "kin_pairing",
+        "kin_partner",
         "kin_past",
         "kin_penetrates",
-        "kin_phase",
         "kin_probe_down",
         "kin_publish",
+        "kin_publish_mode",
         "kin_push",
+        "kin_query",
         "kin_rank",
         "kin_reach",
         "kin_reason",
-        "kin_refresh",
         "kin_refusal",
+        "kin_remember",
         "kin_reset_work",
         "kin_retract",
         "kin_reverse",
         "kin_rewind",
         "kin_ride_motion",
         "kin_round_push",
-        "kin_seen",
+        "kin_seen_edit",
         "kin_sensing",
         "kin_sentence",
         "kin_slide",
@@ -396,6 +425,8 @@
         "kin_support",
         "kin_tested",
         "kin_top",
+        "kin_unique",
+        "kin_update",
         "kin_walk",
         "kin_walk_each",
         "kin_walk_new",
@@ -526,17 +557,22 @@
     "physics-core": {
       "k_bodies": [
         "kin_bump",
+        "kin_changes",
         "kin_create",
         "kin_has",
         "kin_limit",
         "kin_load",
+        "kin_map_entry",
         "kin_name",
+        "kin_pair_bytes",
         "kin_pair_of",
         "kin_pairing",
-        "kin_phase",
         "kin_publish",
-        "kin_refresh",
+        "kin_publish_mode",
+        "kin_query",
         "kin_tested",
+        "kin_unique",
+        "kin_update",
         "kin_work"
       ],
       "k_threads": [

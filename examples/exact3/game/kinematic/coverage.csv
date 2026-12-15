@@ -6,7 +6,7 @@ game/kinematic/src/character.rs,1108,src,complete,3,types.lsrk character.lsrk wa
 game/kinematic/src/character/placement.rs,91,src,replayed,3,walk.lsrk oracle/replay.lsrk,Test-only module. Both unchanged placement cases enter K and the pose comparison checks all ten f32 bit patterns.
 game/kinematic/src/lib.rs,451,src,complete,3,lib.lsrk types.lsrk,"K owns registration flags, checkpoint selection and revision values, counted work, seeds and component bytes. Core supplies migration and backing objects. Rust mirrors the const-generic bound."
 game/kinematic/src/refusal.rs,89,src,complete,3,refusal.lsrk types.lsrk vendor/num/text.lsrk,"K encodes E0320 through E0327, nested plane arguments and development messages. Rust raises the resulting panic. Full message vectors cover the walk refusals."
-game/kinematic/src/touching.rs,697,src,partial,2,touching.lsrk,K handles pair sort phases and limit. Rust still owns paged maps and observation lifetime
+game/kinematic/src/touching.rs,697,src,complete,3,touching.lsrk contact.lsrk lib.lsrk,"K selects revisions, observations, pair queries, deltas, refusals, publication modes and canonical map keys. Core holds page and lease handles."
 game/kinematic/tests/allocations.rs,343,test,replayed,3,oracle/adapter/run.py,5 native cases observed calling K in the mixed overlay. See evidence.json
 game/kinematic/tests/common/script.rs,246,test,replayed,3,oracle/adapter/run.py,Shared harness exercised by the traced native suite. No standalone cases
 game/kinematic/tests/kinematic/bodies.rs,540,test,replayed,3,oracle/adapter/run.py,15 native cases observed calling K in the mixed overlay. See evidence.json
