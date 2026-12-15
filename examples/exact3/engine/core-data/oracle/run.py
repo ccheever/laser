@@ -96,7 +96,24 @@ def coverage(calls):
     assert actual==set(src.rglob("*.rs"))
     return {k:v.split() for k,v in required.items()}
 
+def platform_checks():
+    example_path=work/"motion/examples/core_data_platform.rs"
+    example_path.parent.mkdir(exist_ok=True)
+    assert not example_path.exists()
+    shutil.copyfile("oracle/platform.rs",example_path)
+    try:
+        run("cargo","rustc","--offline","--locked","-p","exact-motion","--example","core_data_platform","--","-L",scratch,"-l","static=cd",cwd=work)
+        result=run(scratch.parent/"debug/examples/core_data_platform")
+        scalars,n,diffs,ulp=map(int,re.search(r"CD_PLATFORM (\d+) (\d+) (\d+) (\d+)",result).groups())
+        assert scalars==0x110000-0x800 and n==8206
+        report["platform"]=dict(commands=commands.copy(),whitespace_scalars=scalars,
+                                floor_libm_cases=n,floor_native_differences=diffs,max_ulp=ulp)
+        commands.clear()
+    finally:
+        example_path.unlink()
+
 def check():
+    platform_checks()
     example("vectors","core_vectors")
     vectors=run("cargo","run","--quiet",*cargo,"--example","core_vectors",cwd=work)
     at=vectors.index("pub fn test_cd_surface_0")
