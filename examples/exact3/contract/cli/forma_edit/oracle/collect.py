@@ -5,6 +5,8 @@ def prepare():
     stage()
     shutil.copy(here/'adapter/packet.rs',src/'fe_packet.rs')
     with (src/'main.rs').open('a') as f: f.write('\nmod fe_packet;\n')
+    with (src/'forma_history.rs').open('a') as f: f.write('\n'+(here/'adapter/history_rows.rs').read_text()+(here/'history_vectors.rs').read_text())
+    with (src/'forma_contract.rs').open('a') as f: f.write('\n'+(here/'split_vectors.rs').read_text())
     with (src/'forma_param_lines.rs').open('a') as f: f.write('\n'+(here/'param_vectors.rs').read_text())
     p=src/'forma_ops.rs'
     p.write_text(p.read_text().replace('fn parse_ops(', 'fn stock_ops(')+'\n'+(here/'capture.rs').read_text()+(here/'extra.rs').read_text())
@@ -15,7 +17,7 @@ def collect():
     dest.mkdir()
     temp=work.parent.parent/'forma-fixtures'
     temp.mkdir(exist_ok=True)
-    env=dict(os.environ,CARGO_TARGET_DIR=str(tree/'target'),TMPDIR=str(temp),FE_CAPTURE=str(dest),FE_PARAMS=str(work/'params.jsonl'),CARGO_PROFILE_TEST_DEBUG='0')
+    env=dict(os.environ,CARGO_TARGET_DIR=str(tree/'target'),TMPDIR=str(temp),FE_CAPTURE=str(dest),FE_PARAMS=str(work/'params.jsonl'),FE_SPLIT=str(work/'split.jsonl'),FE_HISTORY=str(work/'history.jsonl'),CARGO_PROFILE_TEST_DEBUG='0')
     subprocess.run(['cargo','test','--offline','--locked','-p','contract','--bin','contract','fe_boundary_inputs'],cwd=tree,env=env,check=True)
     with (work/'capture.log').open('w') as log:
         r=subprocess.run(suite,cwd=tree,env=env,stdout=log,stderr=subprocess.STDOUT)
@@ -60,4 +62,42 @@ def param_tests(rows,lit):
             tests+=''.join(f'\tspans[{j}]={x}\n' for j,x in enumerate(spans) if x)
             expr=f'cli_param_change(text: {val(text)}, names: {val(names)}, spans: spans.as_slice(), component: {val(c)}, name: {val(name)}, kind: {val(kind)}, default_value: {val(default)}, attrs: {val(attrs)}, adding: {str(add).lower()}, edit dst: dst.as_mut_slice())'
         tests+=f'\tif {expr}!={len(expected)}: return false\n\treturn dst.as_slice().eq_at(0, {val(expected)})\n'
+    return tests
+
+def history_tests(lines,lit):
+    tests=''
+    for i,line in enumerate(lines):
+        data,rows,before,expected=json.loads(line)
+        tests+=f'''pub fn test_cli_fe_history_{i}() -> bool:
+	var dst: FixedArray[u8, 512]=fixed_new()
+	var rows: FixedArray[u32, {max(1,len(rows))}]=fixed_new()
+'''
+        tests+=''.join(f'\trows[{j}]={x}\n' for j,x in enumerate(rows) if x)
+        tests+=f'''	if cli_history_compare(s: {lit(bytes(data).hex())}, rows: rows.as_slice().take({len(rows)}), before: {before}, edit dst: dst.as_mut_slice())!={len(expected)}: return false
+	return dst.as_slice().eq_at(0, {lit(bytes(expected).hex())})
+'''
+    return tests
+
+def row_tests(lines,lit):
+    tests=''
+    for i,line in enumerate(lines):
+        fields=json.loads(line)
+        def val(s):return lit(s.encode().hex())
+        def array(key,values):
+            nonlocal tests
+            tests+=f'\tvar {key}: FixedArray[u32, {max(1,len(values))}]=fixed_new()\n'
+            tests+=''.join(f'\t{key}[{j}]={x}\n' for j,x in enumerate(values) if x)
+            return f'{key}.as_slice().take({len(values)})'
+        tests+=f'pub fn test_cli_fe_row_{i}() -> bool:\n'
+        if len(fields)==5:
+            text,hashes,places,code,order=fields
+            arg=array('places',places)
+            tests+='\tvar order: FixedArray[u32, 8]=fixed_new()\n'
+            tests+=f'\tif cli_splice(text: {val(text)}, hashes: {val(hashes)}, places: {arg}, edit order: order.as_mut_slice())!={code}: return false\n'
+            tests+='\treturn '+(' and '.join(f'order[{j}]=={x}' for j,x in enumerate(order)) or 'true')+'\n'
+        else:
+            prop,row,state,have,want,layout,plain,code=fields
+            ha=array('have',have)
+            wa=array('want',want)
+            tests+=f'\treturn cli_row_check(property: {val(prop)}, row: {val(row)}, said: b"", state: {val(state or "")}, has_said: false, has_state: {str(state is not None).lower()}, have: {ha}, want: {wa}, layout: {str(layout).lower()}, plain: {str(plain).lower()})=={code}\n'
     return tests

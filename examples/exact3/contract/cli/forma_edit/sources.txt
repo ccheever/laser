@@ -5,3 +5,5 @@ lines.lsrk
 history.lsrk
 rows.lsrk
 param_lines.lsrk
+split.lsrk
+compare.lsrk

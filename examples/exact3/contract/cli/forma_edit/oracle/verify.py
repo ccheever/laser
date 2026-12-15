@@ -1,0 +1,31 @@
+from stage import *
+import re, json, csv
+def wasm(source,tests,run):
+    names=re.findall(r'^pub fn (test_cli_\w+)\(\)',tests,re.M)
+    body='\n@export_abi\npub fn cli_fe_wasm() -> u32:\n'
+    body+=''.join(f'\tif not {name}(): return {j+1}\n' for j,name in enumerate(names))
+    (work/'wasm_tests.lsrk').write_text(source+'\n'+tests+body+'\treturn 0\n')
+    shutil.copy(here/'wasm.js',work)
+    run(1,[os.environ['LASER'],'build','wasm_tests.lsrk','--target=wasm32','--lean','--release','--wasm-export','laser_cli_fe_wasm','--wasm-ld-arg','-zstack-size=1048576','-o','tests.wasm'])
+    run(2,['node','wasm.js'])
+    return len(names)
+def mutations(source,tests,run):
+    faults=[
+        ('quote','x==9: escaped=116','x==9: escaped=110'),
+        ('tag','b"set-param"): return 9','b"set-param"): return 10'),
+        ('packet','s[p]!=3: return CLI_FE_NONE','s[p]!=2: return CLI_FE_NONE'),
+        ('inverse','meta[1]=bn-head-tail','meta[1]=bn-head'),
+        ('restore','if newline==1:', 'if newline==0:'),
+        ('comment','r.cut=i','r.cut=i+1'),
+        ('overlap','x==0 or y==0 or x==y','x==0 or y==0 or x!=y'),
+        ('range','s[close]!=41','s[close]!=42'),
+        ('param','if section==2 and indent==members','if section==3 and indent==members'),
+        ('word','s[0]!=95','s[0]!=96'),
+        ('split','b"unset-state"): tag=2','b"unset-state"): tag=1'),
+    ]
+    for label,a,b in faults:
+        assert source.count(a)==1,(label,source.count(a))
+        path=work/('fault_'+label+'.lsrk')
+        path.write_text(source.replace(a,b)+'\n'+tests)
+        run(2,[os.environ['LASER'],'test',path.name],True)
+    return len(faults)

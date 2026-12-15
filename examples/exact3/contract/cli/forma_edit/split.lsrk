@@ -1,0 +1,94 @@
+// Contract ops keep the original position of each non-Contract request.
+// For set-row, decode row/state/value before deciding whether the target
+// is a style or a written source location.
+fn cli_fe_state(s: Slice[u8], p: u32, edit w: CliFeWriter, edit dst: Slice[u8]) -> bool:
+	let q=cli_fe_get(s:, p:, key: b"state")
+	if q==CLI_FE_NONE or s[q]!=1: return cli_required(s:, p:, key: b"state", edit w:, edit dst:)
+	var i=q+5
+	let end=cli_fe_end(s:, p: q)
+	if i<end and s[i]==58: i+=1
+	let name=s.tail(i).take(end-i)
+	if cli_fe_same(a: name, b: b"active") or cli_fe_same(a: name, b: b"hover") or cli_fe_same(a: name, b: b"focus-visible") or cli_fe_same(a: name, b: b"disabled") or cli_fe_same(a: name, b: b"checked"):
+		return cli_fe_string(edit w:, edit dst:, s: name)
+	return cli_fe_error(edit w:, edit dst:, a: b"`:", b: name, c: b"` is not a state; a state part is one of active, hover, focus-visible, disabled, checked")
+
+fn cli_fe_place(s: Slice[u8], p: u32, key: Slice[u8]) -> u32:
+	let q=cli_fe_get(s:, p:, key:)
+	if q==CLI_FE_NONE or s[q]!=4: return 0
+	let end=cli_fe_end(s:, p: q)
+	var x: u64=0
+	let first=q+5
+	for i in first..<end:
+		if s[i]<48 or s[i]>57: return 0
+		x=x*10+as_u64(s[i]-48)
+		if x>0xffffffff: return 0
+	return as_u32(x)
+
+fn cli_fe_value(s: Slice[u8], p: u32, edit w: CliFeWriter, edit dst: Slice[u8]) -> bool:
+	let q=cli_fe_get(s:, p:, key: b"value")
+	if q==CLI_FE_NONE or (s[q]!=1 and s[q]!=4): return cli_fe_error(edit w:, edit dst:, a: b"`value` is a string or a number", b: b"", c: b"")
+	return cli_fe_lit(s:, p: q, edit w:, edit dst:)
+
+fn cli_fe_set_row(s: Slice[u8], p: u32, edit w: CliFeWriter, edit dst: Slice[u8]) -> bool:
+	if not cli_required(s:, p:, key: b"row", edit w:, edit dst:): return false
+	if cli_fe_get(s:, p:, key: b"state")!=CLI_FE_NONE:
+		if not cli_fe_state(s:, p:, edit w:, edit dst:): return false
+	else:
+		if not cli_fe_word(edit w:, edit dst:, x: CLI_FE_NONE): return false
+	if not cli_fe_value(s:, p:, edit w:, edit dst:): return false
+	let style=cli_fe_get(s:, p:, key: b"style")
+	if not cli_optional(s:, p:, key: b"style", edit w:, edit dst:): return false
+	let at=cli_fe_get(s:, p:, key: b"at")
+	if style!=CLI_FE_NONE and s[style]==1:
+		if at!=CLI_FE_NONE: return cli_fe_error(edit w:, edit dst:, a: b"`set-row` names a place (`at`) or a `style`, not both", b: b"", c: b"")
+		return true
+	let line=cli_fe_place(s:, p: at, key: b"line")
+	let col=cli_fe_place(s:, p: at, key: b"col")
+	if line==0 or col==0: return cli_fe_error(edit w:, edit dst:, a: b"`set-row` names `at` {line, col} (the selection's row) or a `style`", b: b"", c: b"")
+	let f=cli_fe_get(s:, p:, key: b"file")
+	if f==CLI_FE_NONE or s[f]==0: return cli_fe_error(edit w:, edit dst:, a: b"`set-row` at a place names its `file`", b: b"", c: b"")
+	if s[f]!=1: return cli_optional(s:, p:, key: b"file", edit w:, edit dst:)
+	if not cli_fe_word(edit w:, edit dst:, x: line): return false
+	if not cli_fe_word(edit w:, edit dst:, x: col): return false
+	return cli_required(s:, p:, key: b"sha256", edit w:, edit dst:)
+
+fn cli_fe_contract_op(s: Slice[u8], p: u32, edit w: CliFeWriter, edit dst: Slice[u8]) -> bool:
+	let op=cli_fe_get(s:, p:, key: b"op")
+	var tag: u32=0
+	if cli_fe_is(s:, p: op, name: b"set-state"): tag=1
+	if cli_fe_is(s:, p: op, name: b"unset-state"): tag=2
+	if cli_fe_is(s:, p: op, name: b"set-row"): tag=3
+	if cli_fe_is(s:, p: op, name: b"add-param"): tag=4
+	if cli_fe_is(s:, p: op, name: b"remove-param"): tag=5
+	if not cli_fe_byte(edit w:, edit dst:, x: tag): return false
+	if tag==0: return true
+	if tag<=2:
+		if cli_fe_get(s:, p:, key: b"node")!=CLI_FE_NONE:
+			return cli_fe_error(edit w:, edit dst:, a: b"a state part written under a node is `set-row`'s (LLP 1122 T5); `set-state` and `unset-state` edit a `style`'s", b: b"", c: b"")
+		if not cli_required(s:, p:, key: b"style", edit w:, edit dst:): return false
+		if not cli_fe_state(s:, p:, edit w:, edit dst:): return false
+		if not cli_required(s:, p:, key: b"row", edit w:, edit dst:): return false
+		if tag==1 and not cli_fe_value(s:, p:, edit w:, edit dst:): return false
+	if tag==3:
+		if not cli_fe_set_row(s:, p:, edit w:, edit dst:): return false
+	if tag==4:
+		if not cli_fe_param_line(s:, p:, edit w:, edit dst:): return false
+	if tag==5:
+		if not cli_required(s:, p:, key: b"component", edit w:, edit dst:): return false
+		if not cli_required(s:, p:, key: b"name", edit w:, edit dst:): return false
+	return cli_optional(s:, p:, key: b"file", edit w:, edit dst:)
+
+@export_abi
+pub fn cli_split(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not cli_fe_valid(s): return -2
+	var w=CliFeWriter(n: 0, status: 0)
+	if not cli_fe_byte(edit w:, edit dst:, x: 0): return -1
+	if s[0]!=2:
+		let _=cli_fe_byte(edit w:, edit dst:, x: 255)
+		return cli_fe_done(w)
+	var p: u32=5
+	while p<s.len:
+		if not cli_fe_contract_op(s:, p:, edit w:, edit dst:): break
+		p=cli_fe_end(s:, p:)
+	return cli_fe_done(w)

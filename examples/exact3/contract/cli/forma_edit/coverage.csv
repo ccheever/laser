@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/src/forma_contract.rs,812,src,partial,2,contract.lsrk lines.lsrk history.lsrk,Literal writer and depth plus inverse and restore. Rust owns planning and state edits.
-contract/cli/src/forma_history.rs,712,src,partial,1,history.lsrk,Line scan and border overlap. Rust owns comparisons and reverts.
+contract/cli/src/forma_contract.rs,812,src,partial,2,contract.lsrk lines.lsrk history.lsrk split.lsrk,Operation splitting and literal writer and depth plus inverse and restore. Rust owns planning and state edits.
+contract/cli/src/forma_history.rs,712,src,partial,2,history.lsrk compare.lsrk,Scans and ordered state changes with border conflicts. Rust owns reads and JSON assembly.
 contract/cli/src/forma_ops.rs,372,src,partial,2,packet.lsrk ops.lsrk,All eleven design operations. Rust retains param resolution and file maps.
-contract/cli/src/forma_param_lines.rs,219,src,partial,1,param_lines.lsrk,Validation and line edits over a borrowed component list. Rust parses syntax.
-contract/cli/src/forma_rows.rs,304,src,partial,1,rows.lsrk,Value ranges and replacements. Rust owns lookup and batch orchestration.
+contract/cli/src/forma_param_lines.rs,219,src,partial,2,param_lines.lsrk,Validation and line edits over a borrowed component list. Rust parses syntax.
+contract/cli/src/forma_rows.rs,304,src,partial,2,rows.lsrk,Value ranges and replacements. Rust owns lookup and batch orchestration.
 contract/cli/tests/it/forma_rows_bound.rs,474,test,partial,0,ops.lsrk,Assigned tests pass with parse_ops replaced. Direct library calls bypass the binary.
 contract/cli/tests/it/forma_rows_check.rs,1130,test,partial,0,ops.lsrk,Assigned tests pass with parse_ops replaced. Direct library calls bypass the binary.
 contract/cli/tests/it/forma_rows_shorthand.rs,130,test,partial,0,ops.lsrk,Assigned tests pass with parse_ops replaced. Direct library calls bypass the binary.

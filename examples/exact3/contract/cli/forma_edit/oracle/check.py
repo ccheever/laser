@@ -103,12 +103,23 @@ def main():
     assert vectors.read_text()==param
     tests+=collect.param_tests(param.splitlines(),lit)
     ev['parameter_vectors']=len(param.splitlines())
+    split=(work/'split.jsonl').read_text()
+    vectors=here/'split.jsonl'
+    if '--record' in sys.argv: vectors.write_text(split)
+    assert vectors.read_text()==split
+    tests+=collect.param_tests(split.splitlines(),lit).replace('test_cli_fe_param_', 'test_cli_fe_split_').replace('cli_line_of(', 'cli_split(')
+    ev['split_vectors']=len(split.splitlines())
+    history=(work/'history.jsonl').read_text()
+    vectors=here/'history.jsonl'
+    if '--record' in sys.argv: vectors.write_text(history)
+    assert vectors.read_text()==history
+    tests+=collect.history_tests(history.splitlines(),lit)
+    ev['history_vectors']=len(history.splitlines())
     (work/'replay.lsrk').write_text(source+'\n'+tests)
     print(run(2,[laser,'test','replay.lsrk'])[-250:])
-    (work/'fault.lsrk').write_text(source.replace('x==9: escaped=116','x==9: escaped=110')+tests)
-    run(2,[laser,'test','fault.lsrk'],True)
-    (work/'tag_fault.lsrk').write_text(source.replace('b"set-param"): return 9','b"set-param"): return 10')+tests)
-    run(2,[laser,'test','tag_fault.lsrk'],True)
+    import verify
+    ev['wasm_cases']=verify.wasm(source,tests,run)
+    ev['mutants']=verify.mutations(source,tests,run)
     if '--reuse' not in sys.argv:
         import install
         install.install()
