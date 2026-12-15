@@ -26,7 +26,7 @@ gated. The other two diagnostic outputs are recorded below.
 
 ## For the lead
 
-At e1c90be60 the aggregate coverage table still counts one extra line
+At ff3c572c6 the aggregate coverage table still counts one extra line
 per file and marks shared and value partial. Its groups.py requires
 identical line counts before merging group results. The required wc -l
 counts here are 85, 223, 344 and 1032 for mismatch, page, shared and

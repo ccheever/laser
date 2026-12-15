@@ -219,7 +219,7 @@ first mismatch and publication, cloning, reading and dropping a shared
 string. Run ownerbench after the full check with the same target directory.
 
 Scaffolding is excluded from coverage. Physical line counts from wc are
-948 Rust lines for harvesting and benchmarks, 846 K replay and control
+948 Rust lines for harvesting and benchmarks, 852 K replay and control
 lines, 39 JavaScript Wasm lines, 425 Python driver and audit lines
 and 17 launcher lines. The adapter has 851 Rust lines, 142 Python
 lines including scratch test installation and 17 K owner binding lines.

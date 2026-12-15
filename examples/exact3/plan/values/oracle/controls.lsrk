@@ -244,6 +244,12 @@ pub fn test_plan_values_text_limits() -> bool:
 	var dst: Arena[u8]=arena_new(0)
 	var buf: FixedArray[u8,14]=fixed_new()
 	let unit=plan_value_unit()
+	var empty: Arena[PlanValuesSlot]=arena_new(1)
+	let refused=plan_str_new(edit slots: empty, edit cells:, s: b"x")
+	if plan_value_tag(refused)!=255 or empty.len!=0 or cells.len!=0: return false
+	var full: Arena[PlanValue]=arena_new(1)
+	let rolled=plan_str_new(edit slots:, edit cells: full, s: b"too long for one byte")
+	if plan_value_tag(rolled)!=255 or full.len!=0 or not plan_values_clean(slots): return false
 	let bad=plan_value_to_shared_str(edit slots:, edit cells:, v: unit)
 	if plan_value_tag(bad)!=255 or plan_value_as_str(slots:, cells:, v: unit, edit dst:): return false
 	if plan_values_text_fits(mark: PLAN_NONE-2, n: 3): return false
