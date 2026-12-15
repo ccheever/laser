@@ -51,7 +51,8 @@ source=joined()
 k=out/'st.lsrk'
 k.write_text(source)
 if mode!='replay':
-    for dep in Path('vendor/game').rglob('*.lsrk'):
+    for dep in Path('vendor/game').rglob('*'):
+        if not dep.is_file(): continue
         assert dep.read_bytes()==(here/'..'/dep.relative_to('vendor/game')).read_bytes(), dep
     run('python3', here/'../../base/refresh.py',here/'vendor/base')
     native=json.loads(run(laser,'build',k,'--lean','--release','--emit-abi','abi','--static-lib','libst.a','--json'))
@@ -79,8 +80,13 @@ if mode!='replay':
     command=(src/'command.rs').read_text()
     private+='\nfn options(args:&[String])->u8{const USAGE:&str="";\n'+command[command.index('    let (mut out, mut looks'):command.index('    let (description, dir)')].replace('eprintln!("{USAGE}");','')+'0}\n'
     resident=(src/'resident.rs').read_text()
+    private+='fn supplied(path:&str)->Option<std::io::Result<Vec<u8>>>{'+resident[resident.index('    let supplied = path.strip_prefix'):resident.index('    let bytes = match supplied')]+'supplied}\n'
     private+='use std::io::BufRead;use std::fmt::Write as _;\n'+resident[resident.index('struct Request'):resident.index('pub(crate) fn opt')]
     scene=(src/'scene.rs').read_text()
+    walk=scene[scene.index('        let n = self.infos.len();'):scene.index('        for (i, u, chain) in found')]
+    walk=walk.replace('chain(&names, to - from + 1)', 'chain(&names, to - from + 1), to-from+1')
+    env['ST_CYCLES']=str(out/'cycles.rs')
+    (out/'cycles.rs').write_text('impl Graph {fn original(&self)->(Vec<usize>,Vec<(usize,usize,String,usize)>) {\n'+walk+'(post,found)}}')
     private+=scene[scene.index('fn chain(names:'):]
     bake=(src/'bake.rs').read_text()
     private+='use std::collections::HashMap;use reference::CheckedPart;\n'+bake[bake.index('fn emitting('):bake.index("impl<'a> Baker<'a>")]
@@ -122,7 +128,7 @@ if mode!='replay':
     assert grammar>=1000000
     genlex=int(run('./probe','genlex'))
     assert genlex>=1000000
-    for name in ['shapes','edits','grammar','transport','near','numbers']:
+    for name in ['cycles','shapes','edits','grammar','transport','near','numbers']:
         data=run('./probe',name)
         file=Path('oracle',name+'.hex')
         if mode=='record': file.write_text(data)
@@ -143,37 +149,55 @@ tests+='\npub fn test_paths() -> u32:\n\tfacets no_gc, fuel\n\treturn st_paths('
 lexical=Path('oracle/lex.hex').read_text().splitlines()
 tests+='\npub fn test_lex() -> u32:\n\tfacets no_gc, fuel\n\treturn st_lex_vectors('+literal(bytes.fromhex(''.join(lexical)))+')\n'
 counts={}
-for name,fn in [('shapes','st_shapes'),('edits','st_edits'),('grammar','st_grammar_vectors'),('transport','st_transport'),('near','st_near_vectors'),('numbers','st_numbers')]:
+for name,fn in [('cycles','st_graphs'),('shapes','st_shapes'),('edits','st_edits'),('grammar','st_grammar_vectors'),('transport','st_transport'),('near','st_near_vectors'),('numbers','st_numbers')]:
     answers=Path('oracle',name+'.hex').read_text()
     counts[name]=len(answers.splitlines())
     tests+=f'\npub fn test_{name}() -> u32:\n\tfacets no_gc, fuel\n\treturn {fn}('+literal(bytes.fromhex(answers))+')\n'
 passed=test(source)
 if mode in ('record','replay'): sys.exit(0)
 mutations={}
-for before,after in [
-    ('if base_control(x):','if x==0:'),
-    ('if ok: return base_hex','if not ok: return base_hex'),
-    ('if key==path.len: return key','if key==path.len: return 0'),
-    ('if paths[i]>ST_TYPE_PATH','if paths[i]>=ST_TYPE_PATH'),
-    ('if tag==5: d+=1','if tag==6: d+=1'),
-    ('v: tag)\n\tif base_hex','v: 0)\n\tif base_hex'),
-    ('if not bare: sep=2','if bare: sep=2'),('if tag==17: return 4','if tag==17: return 6'),
-    ('depth>ST_ENTITY_NESTING','depth>=ST_ENTITY_NESTING'),('if code==17:', 'if code==70:'),
-    ('whole>8 and i==4','whole>9 and i==4'),
-    ('count==ST_TYPE_SEGMENTS','count>ST_TYPE_SEGMENTS'),
-    ('digest(data.take(split))!=','digest(data.take(split))=='),
-    ('if memo[child]==2','if memo[child]==1'),
-    ('word: description, rounds: 1','word: description, rounds: 2'),
-    ('if suggested:', 'if not suggested:'),
-    ('total>67108864','total>=67108864'),
-    ('if c<32:', 'if c<=32:'),
-    ('if not held: return true','if held: return true'),
-    ('flag==0 or flag==7','flag==0 and flag==7'),
-    ('if failed or last>6','if failed and last>6'),
-    ('state[2]<cost','state[2]>cost'),('next>ST_ROWS_HELD','next>=ST_ROWS_HELD'),('carry!=0','carry==0'),('not point and not exp','not point or not exp'),('width%2!=0','width%2==0'),('segments==ST_KEY_SEGMENTS','segments>ST_KEY_SEGMENTS'),('and digit>5','and digit>=5'),('return as_i64(written)','return -1')]:
+# Each mutant runs its full applicable vector family and all of the
+# refusal probes. The unmutated binary must run every family together.
+all_tests=tests
+mutants=[
+    ('cycles', 'if total>=8: shown=6', 'if total>8: shown=6'),
+    ('shapes', 'if base_control(x):', 'if x==0:'),
+    ('shapes', 'if ok: return base_hex', 'if not ok: return base_hex'),
+    ('shapes', 'if key==path.len: return key', 'if key==path.len: return 0'),
+    ('shapes', 'if paths[i]>ST_TYPE_PATH', 'if paths[i]>=ST_TYPE_PATH'),
+    ('shapes', 'if tag==5: d+=1', 'if tag==6: d+=1'),
+    ('shapes', 'v: tag)\n\tif base_hex', 'v: 0)\n\tif base_hex'),
+    ('edits', 'if not bare: sep=2', 'if bare: sep=2'),
+    ('edits', 'if tag==17: return 4', 'if tag==17: return 6'),
+    ('grammar', 'depth>ST_ENTITY_NESTING', 'depth>=ST_ENTITY_NESTING'),
+    ('grammar', 'if code==17:', 'if code==70:'),
+    ('transport', 'if whole>8 and i==4', 'if whole>9 and i==4'),
+    ('transport', 'count==ST_TYPE_SEGMENTS', 'count>ST_TYPE_SEGMENTS'),
+    ('transport', 'digest(data.take(split))!=', 'digest(data.take(split))=='),
+    ('transport', 'if memo[child]==2', 'if memo[child]==1'),
+    ('transport', 'word: description, rounds: 1', 'word: description, rounds: 2'),
+    ('transport', 'if suggested:', 'if not suggested:'),
+    ('transport', 'total>67108864', 'total>=67108864'),
+    ('transport', 'if c<32:', 'if c<=32:'),
+    ('transport', 'if not held: return true', 'if held: return true'),
+    ('transport', 'flag==0 or flag==7', 'flag==0 and flag==7'),
+    ('transport', 'if job[1]==3', 'if job[1]==0'),
+    ('transport', 'if s.len/2>dst.len: return -3', 'if s.len/2>=dst.len: return -3'),
+    ('transport', 'if failed or last>6', 'if failed and last>6'),
+    ('near', 'state[2]<cost', 'state[2]>cost'),
+    ('near', 'next>ST_ROWS_HELD', 'next>=ST_ROWS_HELD'),
+    ('numbers', 'carry!=0', 'carry==0'),
+    ('numbers', 'not point and not exp', 'not point or not exp'),
+    ('lex', 'width%2!=0', 'width%2==0'),
+    ('paths', 'segments==ST_KEY_SEGMENTS', 'segments>ST_KEY_SEGMENTS'),
+    ('paths', 'and digit>5', 'and digit>=5'),
+    ('paths', 'return as_i64(written)\n\t\tdst', 'return -1\n\t\tdst'),
+]
+for family,before,after in mutants:
+    tests=re.sub(r'(?m)^pub fn test_(paths|lex|shapes|cycles|edits|grammar|transport|near|numbers)\(\) -> u32:\n\t[^\n]+\n\t[^\n]+\n',lambda m:m[0] if m[1]==family else '',all_tests)
     assert source.count(before)==1,before
     print("mutate",repr(before),flush=True)
-    mutations[before]=test(source.replace(before,after),True)
+    mutations[before]=dict(family=family,change=after,failures=test(source.replace(before,after),True))
 if mode in ("record","diff"): sys.exit(0)
 from adapter.overlay import integrate
 integrated=integrate(here,out,root,run,env)

@@ -72,11 +72,16 @@ pub fn generate(){
         if i%5!=0 {line.push('\n')}
         header(line.as_bytes(),false);
         args(&words,false);
+        let mut path=String::from(if i%5==0{"path:"}else{"bytes:"});
+        let alphabet=b"0123456789AbCdEf+-?x";
+        for _ in 0..random(&mut seed)%32{path.push(alphabet[random(&mut seed)%if i%2==0{16}else{20}] as char);}
+        inline(&path,false);
         total+=1;
     }
     println!("{total}");
 }
 pub fn record(){
+    for path in ["","bytes","bytes:","bytes:01","bytes:1","bytes:+1","bytes:faBCff","bytes:ffff44-2","bytes:ü","path:"] {inline(path,true)}
     for i in 0..256u16 {
         let s=format!("t{}λ",i as u8 as char);
         let mut b=vec![0];
@@ -169,4 +174,22 @@ pub fn record(){
         for i in 0..16 {data.push(emitting(i,&parts,&by_name,&mut memo) as u8)}
         output(data);
     }
+}
+
+fn inline(path:&str,save:bool){
+    let mut buf=vec![0;path.len()/2];
+    let want=match crate::supplied(path){
+        None=>-1,
+        Some(Err(_))=>-2,
+        Some(Ok(b))=>b.len() as i64,
+    };
+    let n=k::st_inline(path.as_bytes(),&mut buf).unwrap();
+    assert_eq!(n,want,"{path:?}");
+    let mut data=vec![9];
+    if save{field(&mut data,path.as_bytes());data.extend(n.to_le_bytes());}
+    if let Some(Ok(b))=crate::supplied(path){
+        assert_eq!(&buf[..b.len()],b,"{path:?}");
+        if save{data.extend(b)}
+    }
+    if save{output(data)}
 }

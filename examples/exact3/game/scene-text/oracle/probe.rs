@@ -7,6 +7,7 @@ mod numbers;
 mod transport;
 mod grammar;
 mod shape;
+mod cycles;
 mod k { include!(env!("ST_ABI")); }
 
 fn path(s: &str) -> Result<String, reference::Refusal> {
@@ -64,6 +65,7 @@ fn paths() -> Vec<String> {
 
 fn main() {
     let mode = env::args().nth(1).unwrap();
+    if mode=="cycles" {return cycles::record()}
     if mode=="shapes" || mode=="genstructure" {return shape::run(mode=="shapes")}
     if mode=="edits" {return grammar::edits()}
     if mode=="grammar" {return grammar::record()}

@@ -76,6 +76,7 @@ pub fn record() {
             .map(|n| format!("{}entity k\n", "  ".repeat(n)))
             .collect::<String>()
     ));
+    cases.push(format!("scene s\n{}",(1..=32).map(|n|format!("{}entity k\n","  ".repeat(n))).collect::<String>()));
     cases.sort();
     cases.dedup();
     for s in cases {

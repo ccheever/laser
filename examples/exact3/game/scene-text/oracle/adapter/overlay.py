@@ -47,8 +47,11 @@ def integrate(here, out, root, run, env):
     replace('bake','    let mut emits = vec![None;', '    let mut parts = Vec::new();')
     replace('bake','/// Whether each checked part makes an entity', "impl<'a> Baker<'a>",'empty')
     replace('bake','        let mut hash = exact_game_core::data::Hasher::new();',None,'digest')
+    replace('scene','        let n = self.infos.len();','        for (i, u, chain) in found','cycles')
     replace('scene','fn chain(names:',None)
     replace('resident','    let line = std::str::from_utf8(header)', 'pub(crate) fn opt')
+    replace('resident','    let mut held = None;', 'fn answer(', 'session')
+    replace('resident','    let supplied = path.strip_prefix', '    let bytes = match supplied', 'inline')
     replace('resident','    if held\n', '        match Desc::read(&bytes)', 'refresh')
     replace('command','    if args == ["--resident"]', '        return crate::resident', 'args')
     replace('command','    let (mut out, mut looks', '    let (description, dir)')
@@ -56,6 +59,8 @@ def integrate(here, out, root, run, env):
     rate=re.search(r'const ST_NEAR_PER_BYTE: u64=(\d+)',(here/'types.lsrk').read_text())[1]
     with (out/'abi/st.rs').open('a') as abi:
         abi.write('\npub const NEAR_PER_BYTE:u64='+rate+';\n')
+    from adapter.runtime import instrument, calls, bypass
+    instrument(out)
     run('rustc','--edition=2021','--crate-name=st_k','--crate-type=rlib','-O','abi/st.rs','-Lnative=.','-lstatic=st')
     env['CARGO_ENCODED_RUSTFLAGS']='--extern=st_k='+str(out/'libst_k.rlib')+'\x1f-Ldependency='+str(out)
     env['CARGO_ENCODED_RUSTDOCFLAGS']=env['CARGO_ENCODED_RUSTFLAGS']
@@ -63,9 +68,16 @@ def integrate(here, out, root, run, env):
     env['CARGO_PROFILE_DEV_DEBUG']='0'
     totals={}
     for name in ['exact-game-scene-text','exact-game-lantern-isle']:
+        trace=out/(name+'.trace')
+        env['ST_TRACE']=str(trace)
         raw=run('cargo','test','--offline','--locked','-p',name,'--','--test-threads=1',cwd=tree/'game')
         rows=re.findall(r'test result: ok. (\d+) passed; (\d+) failed; (\d+) ignored;',raw)
         totals[name]=dict(zip(['passed','failed','ignored'],(sum(map(int,col)) for col in zip(*rows))))
         assert totals[name]['passed']>0 and totals[name]['failed']==0
         print(name,totals[name],flush=True)
+        entries=sorted(set(row[2] for row in calls(trace)))
+        assert 'st_lex' in entries and 'st_parse' in entries
+        totals[name]['runtime_entries']=entries
+    env.pop('ST_TRACE')
+    totals.update(bypass(out/'exact-game-scene-text.trace',tree,out,env))
     return totals

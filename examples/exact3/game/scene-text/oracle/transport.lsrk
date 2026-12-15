@@ -69,6 +69,18 @@ fn st_transport(data: Slice[u8]) -> u32:
 			let p=b"p"
 			let e=b"e"
 			length=st_diagnostic(file: b"a.scene", id: b"K-syntax", message: b"x", path: p.take(bits&1), expected: e.take((bits>>1)&1), nearest: b"\xce\xbb", fix: b"y", line: 1, col: 4294967295, suggested: (bits&4)!=0, edit dst: dst.as_mut_slice())
+		else if tag==9:
+			let path=data.tail(at+4).take(data.read_u32_le(at))
+			at+=4+path.len
+			let want=data.read_u64_le(at)
+			at+=8
+			var size: u32=32
+			if want<32: size=as_u32(want)
+			if as_u64(st_inline(path:, edit dst: dst.as_mut_slice().take_mut(size)))!=want: return at
+			if want<32:
+				if not data.eq_at(at,dst.as_slice().take(size)): return at
+				at+=size
+			continue
 		else if tag==8:
 			let count=as_u32(data[at])
 			at+=1
@@ -195,3 +207,45 @@ fn st_shapes(data: Slice[u8]) -> u32:
 		if n!=as_i64(len) or not data.eq_at(at,buf.as_slice().take(len)): return at
 		at+=len
 	return 0
+
+fn st_graphs(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var ends: FixedArray[u32,32]=fixed_new()
+	var edges: FixedArray[u32,128]=fixed_new()
+	var result: FixedArray[u32,1024]=fixed_new()
+	var work: FixedArray[u64,1]=fixed_new()
+	var at: u32=0
+	while at<data.len:
+		let n=as_u32(data[at])
+		let m=as_u32(data[at+1])
+		let collected=data[at+2]!=0
+		let visits=data.read_u64_le(at+3)
+		let count=data.read_u32_le(at+11)
+		at+=15
+		for i in 0..<n:
+			ends[i]=data.read_u32_le(at)
+			at+=4
+		for i in 0..<m:
+			edges[i]=data.read_u32_le(at)
+			at+=4
+		let written=st_cycles(ends: ends.as_slice().take(n), edges: edges.as_slice().take(m), collected:, edit output: result.as_mut_slice().take_mut(count), edit work: work.as_mut_slice())
+		if written!=as_i64(count) or work[0]!=visits: return at
+		for i in 0..<count:
+			if result[i]!=data.read_u32_le(at): return at
+			at+=4
+	return 0
+
+pub fn test_st_session() -> bool:
+	var job: FixedArray[u32,2]=fixed_new()
+	if st_session(edit job: job.as_mut_slice(), completion: 0)!=1: return false
+	for i in 0..<4:
+		if st_session(edit job: job.as_mut_slice(), completion: 0)!=(i+1)%4+1: return false
+	if st_session(edit job: job.as_mut_slice(), completion: 0)!=2: return false
+	if st_session(edit job: job.as_mut_slice(), completion: 3)!=3: return false
+	if st_session(edit job: job.as_mut_slice(), completion: 0)!=4: return false
+	if st_session(edit job: job.as_mut_slice(), completion: 0)!=5: return false
+	for stage in 1..<5:
+		job[0]=stage
+		if st_session(edit job: job.as_mut_slice(), completion: 2)!=6: return false
+	job[0]=1
+	return st_session(edit job: job.as_mut_slice(), completion: 1)==5

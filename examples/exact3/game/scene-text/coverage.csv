@@ -13,8 +13,8 @@ game/scene-text/src/lib.rs,405,src,partial,1,lib.lsrk types.lsrk,Diagnostic Disp
 game/scene-text/src/main.rs,10,src,untouched,0,,Native process boundary only. Collects std::env arguments and returns ExitCode from command.
 game/scene-text/src/near.rs,151,src,partial,2,near.lsrk,"K budget and hold counters, UTF-8 distance, candidate selection and suggestion formatting. Rust drives the lazy iterator and retains the winning string."
 game/scene-text/src/parse.rs,588,src,partial,2,parse.lsrk grammar.lsrk,"K parses complete parts and single values with recovery and diagnostics. Adapter materializes AST, spans and IDs."
-game/scene-text/src/resident.rs,365,src,partial,1,resident.lsrk,"Frame admission, payload validation, quoting and cache decision. Rust drives I/O and dispatch."
-game/scene-text/src/scene.rs,1163,src,partial,1,scene.lsrk,"Include chain formatting. Rust resolves names, graph, expansion and rows."
+game/scene-text/src/resident.rs,365,src,partial,1,resident.lsrk,"K requests session reads and writes, validates frames, decodes inline descriptions, quotes and decides cache use. Rust retains values, dispatch and I/O."
+game/scene-text/src/scene.rs,1163,src,partial,1,scene.lsrk,K detects cycles with visit accounting and emits postorder and chain text. Rust resolves names and owns expansion and rows.
 game/scene-text/src/shape_tests.rs,369,test,untouched,0,,Rust oracle only
 game/scene-text/src/value.rs,906,src,partial,2,value.lsrk,K owns u128 digit and decimal grammar. Rust owns the shape walk and canonical encoding.
 game/scene-text/tests/acceptance.rs,590,test,untouched,0,,Rust oracle only
