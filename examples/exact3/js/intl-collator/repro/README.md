@@ -4,6 +4,9 @@ After the native build, run these commands from the crate with the same environm
 work="$CARGO_TARGET_DIR/k-intl-collator"
 cat "$work/jc.lsrk" repro/typed_index.lsrk > "$work/typed_index.lsrk"
 "$LASER" run "$work/typed_index.lsrk" --entry typed_index
+"$LASER" run "$work/typed_index.lsrk" --entry typed_diagnostic
 ```
 
-The current reader returns 1. The expected result is 0 for a decoding failure. This isolates the internal typed-record reader. The public open operation checks the outer framing, then a cache miss selects and loads individual marker payloads. A complete fix needs the typed validation and error propagation of all such payloads before insertion. The short reader input here is not a complete catalogue.
+The original reader returned 1 for the one-byte u16 index. It must now return 0 for rejection, also checked by test_jc_bad_index. This short input isolates the nested decoder, not a complete catalogue.
+
+The remaining limitation is visible in typed_diagnostic. A malformed payload maps to status 6 regardless of which marker or internal field failed. The K formatter returns length zero for that status and the adapter supplies a generic error. It cannot reproduce ICU4X's typed deserialization error for that request. The public open operation checks the outer framing. A cache miss selects and loads individual marker payloads, and failure needs to retain the marker and detailed decoding reason before publication.

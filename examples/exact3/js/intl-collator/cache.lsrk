@@ -76,7 +76,7 @@ pub fn jc_prepare(b: Slice[u8], table: Slice[u32], tag: Slice[u8], option: u32, 
 	let status=jc_resolve(b:, table:, key:, n: k.size, edit ids: ids.as_mut_slice())
 	if status!=0: return status
 	let data=jc_data(b:, table:, ids: ids.as_slice())
-	if not jc_valid(data): return 6
+	if not jc_valid(b:, d: data): return 6
 	let slot=jc_insert(edit state:, edit keys:, key:, k:, ids: ids.as_slice())
 	if slot==0: return 7
 	var upper=(data.flags&1536)==1536
