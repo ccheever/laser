@@ -126,7 +126,13 @@ pub struct Bridge {
     epoch: u64,
 }
 impl Bridge {
-    fn offer(&mut self, rows: &mut Vec<HostRecord>, name: &str, value: Option<&Publish>) {
+    fn offer(
+        &mut self,
+        rows: &mut Vec<HostRecord>,
+        name: &str,
+        value: Option<&Publish>,
+    ) -> Result<(), exact_game_session::Refusal> {
+        width(name.len())?;
         self.held
             .2
             .retain(|waiting| k::gw_retain(waiting.as_bytes(), name.as_bytes()).unwrap());
@@ -140,12 +146,16 @@ impl Bridge {
         .unwrap();
         if kind != 255 {
             rows.push(if let Some(r) = value.and_then(Publish::refusal) {
+                u32::try_from(k::gw_extent(r.0.len() as u64, 9).unwrap())
+                    .map_err(|_| crate::refusal::alloc_failed())?;
                 HostRecord::refused(name, &r.0, r.1, r.2, r.3)
             } else {
                 let bytes = value.map_or(&[][..], Publish::bytes);
+                width(bytes.len())?;
                 HostRecord::new(kind, name, bytes)
             });
         }
+        Ok(())
     }
     /// Omits a manifest name without a plain form before any publication is taken.
     pub fn omit(&mut self, s: &mut Session) -> u32 {
@@ -204,12 +214,12 @@ impl Bridge {
                 2 => return write(s, &mut self.pending, &mut self.held),
                 4 => {
                     let mut reader = self.publications.take().unwrap();
-                    failure = s
-                        .shared()
-                        .take_publications(&mut reader, &mut |p| {
-                            self.offer(&mut rows, p.name(), p.value())
-                        })
-                        .err();
+                    let result = s.shared().take_publications(&mut reader, &mut |p| {
+                        if failure.is_none() {
+                            failure = self.offer(&mut rows, p.name(), p.value()).err();
+                        }
+                    });
+                    failure = result.err().or(failure);
                     self.publications = Some(reader);
                 }
                 8 => {
@@ -217,7 +227,10 @@ impl Bridge {
                     live(s.shared().read(|sim| {
                         for name in std::mem::take(&mut self.held.2) {
                             if let Some(value) = sim.looks().publication(&name) {
-                                self.offer(&mut rows, &name, Some(value));
+                                if let Err(e) = self.offer(&mut rows, &name, Some(value)) {
+                                    failure = Some(e);
+                                    break;
+                                }
                             }
                         }
                     }));

@@ -84,7 +84,7 @@ fn invalid_control(s: &mut Session, what: &'static str) -> Refusal {
 
 fn text(s: &mut Session, what: &'static str) -> Result<String, Refusal> {
     let bytes = std::mem::take(&mut s.bytes);
-    if !k::gd_utf8(&bytes).unwrap() {
+    if !k::gd_utf8(&bytes).map_err(|_| refusal::alloc_failed())? {
         return Err(invalid_control(s, what));
     }
     Ok(String::from_utf8(bytes).unwrap())
@@ -168,7 +168,7 @@ fn rows_with(text: &[u8], previous: Option<&Bindings>) -> Result<Bindings, Refus
     let mut spans = [0; 11];
     let mut row = 1;
     while (at as usize) < text.len() {
-        let kind = k::gw_binding(text, at, &mut spans).unwrap();
+        let kind = k::gw_binding(text, at, &mut spans).map_err(|_| refusal::alloc_failed())?;
         let word = |i: usize| {
             std::str::from_utf8(&text[spans[2 * i] as usize..spans[2 * i + 1] as usize]).unwrap()
         };

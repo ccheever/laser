@@ -89,17 +89,8 @@ pub(crate) fn reflect(s: &Shape, check: bool) -> Result<String, u32> {
     visitor.visit(Loan::S(s), 99, 0)?;
     Ok(visitor.text)
 }
-pub(crate) fn shape_with_caps(s: &Shape, caps: Option<(u32, u32)>) -> String {
-    let mut visitor = Reflection {
-        caps,
-        check: false,
-        text: String::new(),
-    };
-    visitor.visit(Loan::S(s), 99, 0).unwrap();
-    visitor.text
-}
-pub(crate) fn shape(s: &Shape) -> String {
-    shape_with_caps(s, None)
+pub(crate) fn shape(s: &Shape) -> Result<String, String> {
+    reflect(s, false).map_err(|_| TOO_LARGE.to_owned())
 }
 
 include!("names.rs");
@@ -160,8 +151,8 @@ pub(crate) fn render_page<G: Game>(
         let line = match slot {
             0 => break,
             5 => export(slot, &commands, 0)?,
-            6 => export(slot, &shape(&more[1]), 0)?,
-            7 => export(slot, &shape(&more[0]), 0)?,
+            6 => export(slot, &shape(&more[1])?, 0)?,
+            7 => export(slot, &shape(&more[0])?, 0)?,
             8 => export(slot, "", Sim::describe::<G>().tick_rate.into())?,
             9 => export(slot, "", seed)?,
             10 => export(slot, &rows, 0)?,

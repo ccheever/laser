@@ -293,7 +293,7 @@ impl Session {
         let done = self.session.make_with(
             || {
                 let mut word = [0];
-                let end = k::gw_seed(bytes, &mut word).unwrap();
+                let end = k::gw_seed(bytes, &mut word).map_err(|_| refusal::alloc_failed())?;
                 if end == u32::MAX {
                     return Err(refusal::missing_seed());
                 }
@@ -334,7 +334,7 @@ impl Session {
         let done = self.session.make_with(
             || {
                 let mut word = [0];
-                let end = k::gw_seed(bytes, &mut word).unwrap();
+                let end = k::gw_seed(bytes, &mut word).map_err(|_| refusal::alloc_failed())?;
                 if end == u32::MAX {
                     return Err(refusal::missing_seed());
                 }

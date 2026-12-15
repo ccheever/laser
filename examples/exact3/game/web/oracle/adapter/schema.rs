@@ -85,7 +85,7 @@ impl<'a> Bridge<'a> {
                 3 => module.push_str(&export(slot, &entries, 0)?),
                 4 => module.push_str(&export(
                     slot,
-                    &shape(&Vec::<crate::HostRecord>::shape()),
+                    &shape(&Vec::<crate::HostRecord>::shape())?,
                     0,
                 )?),
                 5 => {
