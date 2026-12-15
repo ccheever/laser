@@ -149,3 +149,14 @@ traces use capacities 1, 2, 4 and 8. They replace entries, restore
 older gestures, compare all names and reject missing keys. Passing a
 view of the old table into pt_save before updating that table failed
 LSR1003. A helper now ends the shared loan at the call boundary.
+
+## Coordinator update a4758abd
+
+Refreshed vendor/core, vendor/data, vendor/replay and vendor/id-pass
+from the coordinator. Only non-test K sources are copied. The new
+base 003 JSON writer emits short backspace and form-feed escapes.
+Playtest requires lowercase four-digit Unicode escapes for both.
+Its grammar accepts leading zeros and bare decimal points in numbers
+and has its own error offsets. Keep the playtest grammar and quote
+policy, with base 002 numeric and text routines. The compiler pin
+remains dc92ac9b. The joined modules still share f32 and bool fields.
