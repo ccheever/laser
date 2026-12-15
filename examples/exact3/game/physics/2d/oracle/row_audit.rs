@@ -110,6 +110,21 @@ fn audit_regressions(){
         r.coeff=Some(SoftCoeffs{bias_rate:f32::NAN,..SoftCoeffs::HARD});
         audit_transition(3,r,pair,false);
     }
+    single_mass_cases();
+}
+
+// Scalar fallback has its own effective mass guard, independent of friction.
+fn single_mass_cases(){
+    for mass in [0.,-0.,f32::from_bits(1),-f32::from_bits(1),1.] {
+        for joint in [false,true] {
+            let (pair,mut r)=audit_pair(0.5,0.25);
+            r.count=1;
+            r.normal.diag.x=mass;
+            r.j.x=0.5;
+            if joint {r.joint=Some(EntityKey::default().to_entity());}
+            for relax in [false,true] { audit_transition(3,r,pair,relax); }
+        }
+    }
 }
 
 // Generated native supplement. Retain the individual edge cases above on
