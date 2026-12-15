@@ -14,3 +14,5 @@ implicit-row	if defaults<=0: return defaults	if false: return defaults
 growth-limit	if op==17 and rows[row+4]<2	if op==17 and rows[row+4]<1
 ownership	if schema==11 and row==0 and not bp_owned	if false and row==0 and not bp_owned
 value-key	if schema==11 and n!=0:	if false:
+span-end	rows[1]=end	rows[1]=a
+debug-range	return lo%2==1	return lo%2==0

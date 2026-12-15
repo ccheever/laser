@@ -9,7 +9,7 @@ from linker import prepare_linker
 import sys
 import tempfile
 
-parts = ["vendor/base/text.lsrk", "position.lsrk"]
+parts = ["vendor/base/fields.lsrk","vendor/base/text.lsrk", "position.lsrk"]
 vectors = Path("oracle/vectors.lsrk").read_text()
 if sys.argv[1:] == ["project"]:
     parts+=["vendor/base/number.lsrk","reader.lsrk","diagnostic.lsrk","render.lsrk","projection.lsrk","oracle/project_tests.lsrk"]

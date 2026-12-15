@@ -158,6 +158,8 @@ fn check(id: u32, s: &str) -> bool {
             )
             .unwrap_or_else(|x| panic!("{s:?} {x:?}"));
             if n < 0 {
+                let span=(slots[2]==1).then_some(slots[0] as usize..slots[1] as usize);
+                assert_eq!(span,rust.as_ref().unwrap_err().span(),"schema {id}, {s:?}");
                 break Err(String::from_utf8_lossy(&output[..-n as usize]).into_owned());
             }
             if n > 0 {
@@ -186,6 +188,7 @@ fn cases() -> Vec<(u32, String)> {
     for (id,s) in [
         (10,"grow=[[1,2001-01-01]]"),(10,"grow=[[1,0]]"),(10,"grow=[[]]"),(10,"grow=[[true,'']]"),
         (11,"check=1"),(11,"budget_ms=-1"),(11,"check=2001-01-01"),
+        (4,r#"budget_ms="\b\f\e\u0001\u0300""#),(4,r#"budget_ms="é\u200D""#),
         (4,"check=1.2345678901234567"), (4,"check=1e-15"),
         (4,"check='q'\nreadings_ms=[1,2,3,4]"),
         (6,"owner=[{path='x',owner='y'}]"),

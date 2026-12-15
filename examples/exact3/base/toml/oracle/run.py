@@ -49,9 +49,19 @@ def linked(binary,*extra):
 
 descriptor=generate(rust,work)
 assert 'd: b"'+descriptor+'"' in Path('projection.lsrk').read_text(), "stale Exact3 schema table"
-parts=[Path(x) for x in ["vendor/base/text.lsrk","vendor/base/number.lsrk",
+parts=[Path(x) for x in ["vendor/base/fields.lsrk","vendor/base/text.lsrk","vendor/base/number.lsrk",
                         "position.lsrk","reader.lsrk","diagnostic.lsrk","projection.lsrk","render.lsrk","map.lsrk"]]
 info["sources"]={str(p):digest(p.read_bytes()) for p in parts}
+snapshots=Path("../snapshot")
+for file in sorted(Path("vendor/base").glob("*.lsrk")):
+    matches=[p.name for p in sorted(snapshots.glob("[0-9][0-9][0-9]")) if (p/file.name).is_file()
+             and (p/file.name).read_bytes()==file.read_bytes()]
+    if not snapshots.is_dir():
+        pins=json.loads(Path("oracle/snapshot.json").read_text())
+        if digest(file.read_bytes())==pins["006"].get(file.name): matches=["006"]
+    assert matches, f"{file} differs from all published snapshots"
+    print(file,"snapshot",matches[-1],flush=True)
+    info.setdefault("snapshot",{})[str(file)]=matches[-1]
 code="\n".join(re.sub(r"(?m)^from .*\n","",p.read_text()) for p in parts)
 source=work/"reader.lsrk"
 source.write_text(code)
@@ -133,19 +143,24 @@ for names in skip_groups.values():
     }}
 """+ffi[pos:]
 bindings.write_text(ffi)
+run("cargo","build","--release","--bin","escapes",*cargo)
+ranges=run(bin_dir/"escapes")
+assert 'ranges=b"'+ranges+'"' in Path("projection.lsrk").read_text()
+r2["unicode_sha256"]=digest(ranges.encode())
 linked("schema")
 typed=run(bin_dir/"schema","vectors")
 assert typed==Path("oracle/projections.lsrk").read_text()
 project_tests=Path("oracle/project_tests.lsrk").read_text()+"\n"+typed
-r2["projection_tests"]=typed.count("pub fn test_")
+r2["projection_tests"]=project_tests.count("pub fn test_")
 r2["projection_sha256"]=digest(typed.encode())
 linked("render")
 rendered=run(bin_dir/"render","vectors")
 assert rendered==Path("oracle/renderings.lsrk").read_text()
 render_tests=Path("oracle/render_tests.lsrk").read_text()+"\n"+rendered
 r2["render_sha256"]=digest(rendered.encode())
-r2["render_tests"]=rendered.count("pub fn test_")
+r2["render_tests"]=render_tests.count("pub fn test_")
 map_tests=Path("oracle/map_tests.lsrk").read_text()
+r2["map_tests"]=map_tests.count("pub fn test_")
 all_tests=tests+"\n"+project_tests+"\n"+render_tests+"\n"+map_tests
 replay=work/"replay.lsrk"
 replay.write_text(code+all_tests)
@@ -195,7 +210,7 @@ for call in ["parse","position"]:
 info["rung3"].update(toml_units=passed[2]-1,adapter_regressions=1,toml_doctests=passed[4],piece_units=passed[0],piece_tests=passed[1],
                     hooks=["DeTable::parse","translate_position"])
 r2["commands"].append("$LASER test $WORK/mut_<seed>.lsrk --json (each oracle/mutations.tsv row)")
-core="\n".join(re.sub(r"(?m)^from .*\n","",p.read_text()) for p in parts[:5])
+core="\n".join(re.sub(r"(?m)^from .*\n","",p.read_text()) for p in parts[:6])
 def implementation(group):
     prefix=implementation("render") if group=="projection" else core
     return prefix+"\n"+re.sub(r"(?m)^from .*\n","",Path(group+".lsrk").read_text())

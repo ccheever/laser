@@ -39,3 +39,7 @@ path = "render.rs"
 [[bin]]
 name = "maps"
 path = "maps.rs"
+
+[[bin]]
+name = "escapes"
+path = "escapes.rs"

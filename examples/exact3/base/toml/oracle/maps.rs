@@ -69,7 +69,7 @@ fn new(e: &mut [u32], t: &[u8], n: u32, key: u32, size: u32, k: u32, a: u32, b: 
         16
     )
 }
-fn check(seed: u64) {
+fn check(seed: u64, missing: &[String; 3]) {
     let mut e = [0; 512];
     let mut error = [0; 96];
     let path = format!("dir/é/{seed}");
@@ -148,11 +148,8 @@ fn check(seed: u64) {
     let want = toml::to_string(&v).unwrap();
     let got = k::base_toml_render(&e, &t, 0, true, &mut buf).unwrap() as usize;
     assert_eq!(&buf[..got], want.as_bytes());
-    for (mode, msg) in [
-        (0, ""),
-        (1, "index not found"),
-        (2, "no entry found for key"),
-    ] {
+    for (mode, msg) in missing.iter().enumerate() {
+        let mode = mode as u32;
         let code = k::base_toml_at(&e, &t, 0, b"not-here", false, 0, mode, &mut error).unwrap();
         assert_eq!(code, -(msg.len() as i64));
         assert_eq!(&error[..msg.len()], msg.as_bytes());
@@ -201,12 +198,43 @@ fn literal(seed: u64) {
     assert!(k::base_toml_sorted(doc.as_bytes(), &mut e, &mut t).unwrap() > 0);
     validate(&e, &t, 0, &Value::Table(manifest));
 }
+fn panic_text(f: impl FnOnce() + std::panic::UnwindSafe) -> String {
+    let err = std::panic::catch_unwind(f).unwrap_err();
+    if let Some(msg) = err.downcast_ref::<&str>() {
+        return msg.to_string();
+    }
+    *err.downcast::<String>().unwrap()
+}
 fn main() {
+    let hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(|_| {}));
+    let missing = [
+        String::new(),
+        panic_text(|| {
+            let _ = &Value::Table(Table::new())["absent"];
+        }),
+        panic_text(|| {
+            let _ = &Table::new()["absent"];
+        }),
+    ];
+    assert_eq!(
+        missing[1],
+        panic_text(|| {
+            Value::Table(Table::new())["absent"] = false.into();
+        })
+    );
+    assert_eq!(
+        missing[2],
+        panic_text(|| {
+            Table::new()["absent"] = false.into();
+        })
+    );
+    std::panic::set_hook(hook);
     let n = std::env::args().nth(1).unwrap().parse::<usize>().unwrap();
     let mut seed = 0x9045u64;
     for _ in 0..n {
         seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
-        check(seed);
+        check(seed, &missing);
         literal(seed)
     }
     println!("maps, path conversion and manifest literals {n} mismatch 0")

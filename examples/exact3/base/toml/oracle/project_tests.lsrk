@@ -66,3 +66,16 @@ pub fn test_projection_capacity() -> bool:
 	if base_toml_project(s: doc, events: e.as_slice(), text: t.as_slice(), schema: 4, edit rows: rows.as_mut_slice().take_mut(19), edit dst: buffer.as_mut_slice())!=0: return false
 	if base_toml_sorted(s: b"", edit events: e.as_mut_slice(), edit text: t.as_mut_slice())<=0: return false
 	return base_toml_project(s: b"", events: e.as_slice(), text: t.as_slice(), schema: 5, edit rows: rows.as_mut_slice().take_mut(20), edit dst: buffer.as_mut_slice())==0
+
+pub fn test_projection_span() -> bool:
+	facets fuel
+	var e: FixedArray[u32, 64]=fixed_new()
+	var t: FixedArray[u8, 32]=fixed_new()
+	var rows: FixedArray[u32, 512]=fixed_new()
+	var msg: FixedArray[u8, 512]=fixed_new()
+	let s=b"check=12"
+	if base_toml_sorted(s:, edit events: e.as_mut_slice(), edit text: t.as_mut_slice())<=0: return false
+	if base_toml_project(s:, events: e.as_slice(), text: t.as_slice(), schema: 4, edit rows: rows.as_mut_slice(), edit dst: msg.as_mut_slice())>=0: return false
+	if rows[0]!=6 or rows[1]!=8 or rows[2]!=1: return false
+	if base_toml_project(s:, events: e.as_slice(), text: t.as_slice(), schema: 11, edit rows: rows.as_mut_slice(), edit dst: msg.as_mut_slice())>=0: return false
+	return rows[2]==0

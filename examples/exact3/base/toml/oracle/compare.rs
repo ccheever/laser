@@ -94,6 +94,16 @@ fn compare(name: &str, s: &[u8]) -> bool {
     let mut e = vec![u32::MAX; 16 * (s.len() + 2)];
     let mut t = vec![0xab; s.len()];
     let expected = answer(s);
+    if let Ok(doc) = std::str::from_utf8(s) {
+        match doc.parse::<toml::Table>() {
+            Ok(table) => assert_eq!(
+                toml::to_string(&table).unwrap(),
+                toml::to_string(expected.as_ref().unwrap()).unwrap(),
+                "{name}"
+            ),
+            Err(e) => assert_eq!(e, toml::from_str::<Value>(doc).unwrap_err(), "{name}"),
+        }
+    }
     let tree = expected.as_ref().ok().map(|_| {
         let root = DeTable::parse(std::str::from_utf8(s).unwrap()).unwrap();
         Spanned::new(root.span(), DeValue::Table(root.into_inner()))
