@@ -13,7 +13,7 @@ game/scenario/src/run/types.rs,464,src,partial,2,run/types.lsrk,"K orders step r
 game/scenario/src/shrink.rs,232,src,complete,3,shrink.lsrk,"K owns schedule storage indices, minimization, fork lifetime, success, refusal and diagnostics. Host lends storage and executes Sim and predicate requests."
 game/scenario/src/start.rs,232,src,partial,2,start.lsrk,"K selects bindings, normalizes names and quantizes pointers. Rust owns Start, origin bytes, settings and engine views."
 game/scenario/src/sweep.rs,349,src,partial,2,sweep.lsrk,K owns scores and rank. Host stores samples and runs workers and forks.
-game/scenario/src/wasm.rs,132,src,partial,2,wasm.lsrk,"K writes refusal bytes and packs pins. Rust macro, allocator, lifetime, history storage and drive decoding remain."
+game/scenario/src/wasm.rs,132,src,partial,2,wasm.lsrk,"K owns buffer state, pin publication, allocation refusals, retries and retirement. Host supplies Wasm addresses and calls the game."
 game/scenario/src/why.rs,481,src,complete,3,types.lsrk why.lsrk,All classifications and owner matching. Borrowed producer and owner indices returned via adapter.
 game/scenario/tests/acceptance.rs,1482,test,replayed,3,report.lsrk run.lsrk run/observe.lsrk run/replay.lsrk run/types.lsrk start.lsrk,38 cases returned from K via the partial overlay. See first_k_return in evidence.json.
 game/scenario/tests/axis.rs,74,test,replayed,3,run/types.lsrk,2 cases returned from K via the partial overlay. See first_k_return in evidence.json.

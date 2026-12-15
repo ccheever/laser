@@ -82,3 +82,6 @@ command	if state[2]<count: next=5	if state[2]+1<count: next=5
 shrink	prev==3 and hit	prev==3 and not hit
 protocol	life[1]=6	life[1]=5
 protocol	b"shrink input refused: "	b"input refused: "
+buffer	st[3]=value	st[3]=value+1
+protocol	if phase==2: return 2	if phase==2: return 0
+protocol	phase==0 or phase==4	phase==0 or phase==9

@@ -185,3 +185,24 @@ pub fn test_sc_protocol_shrink_failure() -> bool:
 	if sc_shrink_error(code: 5,detail: b"x",edit dst: dst.as_mut_slice())!=22: return false
 	if sc_shrink_error(code: 6,detail: b"x",edit dst: dst.as_mut_slice())!=23: return false
 	return true
+
+@export_abi
+pub fn test_sc_protocol_session() -> bool:
+	var reason: FixedArray[u8,128]=fixed_new()
+	var st: FixedArray[u32,5]=fixed_new()
+	let actions=b"\x00\x02\x03\x04\x03\x05\x03\x04\x06\x02"
+	let results=b"\x00\x00\x01\x00\x01\x02\x01\x00\x00"
+	for i in 0..<actions.len:
+		let cmd=sc_session(edit st: st.as_mut_slice(),op: as_u32(actions[i]),value: i+1,ok: true,edit reason: reason.as_mut_slice())
+		if i==5 and (st[3]!=4 or st[4]!=6): return false
+		if i==7 and (st[3]!=8 or st[4]!=6): return false
+		if i==9:
+			if cmd!=SC_NONE: return false
+		else if cmd!=as_u32(results[i]): return false
+	var bad: FixedArray[u32,5]=fixed_new()
+	for i in 0..<4:
+		let cmd=sc_session(edit st: bad.as_mut_slice(),op: i,value: SC_NONE,ok: false,edit reason: reason.as_mut_slice())
+		if i==1:
+			if cmd!=0: return false
+		else if cmd!=2: return false
+	return bad[2]==0 and bad[4]>0 and reason[4]==100
