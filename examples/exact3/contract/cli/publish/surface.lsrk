@@ -100,7 +100,7 @@ pub fn cli_surface_shape(source: Slice[u8], literal, shaped, valid, used: bool) 
 
 // The host reads only the requested relative name. State 0 selects the
 // path, 1 reports bytes, 2 reports NotFound and 3 carries an OS error.
-// Return -3 for absent, -2 for an error message, -1 for a short loan.
+// Return -4 for invalid internal data, -3 for absent, -2 for an error message, -1 for a short loan.
 // The result rows are triples of tag, string offset and length. Tags
 // 1, 2 and 3 start a surface, start an action list and append a value.
 @export_abi
@@ -126,8 +126,9 @@ pub fn cli_surface_read(keys: bool, state: u32, input: Slice[u8], edit tape: Sli
 		let n=cli_publish_json(s: input,edit tape:,edit dst: doc)
 		if n==-1: return -1
 		if n<0:
+			if n!=-2: return -4
 			let m=cli_publish_parse_error(s: input,code: tape[0],cursor: tape[1],edit dst:)
-			if m<0: return -1
+			if m<0: return cli_surface_failure(m)
 			tape[0]=as_u32(m)
 			return -2
 		count=cli_surface_arguments(doc: doc.take(as_u32(n)),edit dst: projected)
@@ -136,8 +137,15 @@ pub fn cli_surface_read(keys: bool, state: u32, input: Slice[u8], edit tape: Sli
 			if m==0xffffffff: return -1
 			tape[0]=m
 			return -2
-	if count<0: return -1
-	let data=projected.take(as_u32(count))
+	if count<0: return cli_surface_failure(count)
+	return cli_surface_rows(data: projected.take(as_u32(count)),edit tape:,edit dst:)
+
+fn cli_surface_failure(code: i64) -> i64:
+	if code==-1: return -1
+	return -4
+
+fn cli_surface_rows(data: Slice[u8], edit tape: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
 	var st: FixedArray[u32, 135]=fixed_new()
 	var next: FixedArray[u32, 1]=fixed_new()
 	var pos: u32=0
@@ -145,11 +153,11 @@ pub fn cli_surface_read(keys: bool, state: u32, input: Slice[u8], edit tape: Sli
 	while true:
 		let ev=base_pull(s: data,edit state: st.as_mut_slice())
 		if ev==0: return as_i64(row)
-		if ev>=16: return -1
+		if ev>=16: return -4
 		if ev!=5 and ev!=6: continue
 		if tape.len-row<3: return -1
 		let n=base_unquote(s: data,start: st[3],edit next: next.as_mut_slice(),edit dst: dst.tail_mut(pos))
-		if n<0: return -1
+		if n<0: return cli_surface_failure(n)
 		tape[row]=3
 		if ev==5: tape[row]=st[1]
 		tape[row+1]=pos

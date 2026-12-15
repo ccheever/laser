@@ -10,7 +10,7 @@ def join_agent(root,work,tree,rust,run,laser):
         shutil.copyfile(path,stage/path.name)
     run(1,'agent_faces',[laser,'build','faces.lsrk','--symbol-prefix','cli_agent_','--release','--lean','--emit-abi','abi','--static-lib','libfaces.a'],stage)
     (work/'joined.rs').write_text('''
-#[path="abi/publisher.rs"]
+#[path="traced.rs"]
 mod publisher;
 pub use publisher::*;
 #[path="face_module/abi/faces.rs"]
