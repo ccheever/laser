@@ -20,7 +20,7 @@ loop cutpoint. Expressing the same domain as >0 passed.
 [Raw pairs](oracle/bench.txt) measure one million below calls with a
 changing bound and checksum, optimized for both languages. One warmup
 pair precedes nine alternating pairs. Compare median elapsed ns and
-process peak RSS. Rust measured 2.27 ms, K 5.06 ms. Both reached 1536 KiB.
+process peak RSS. Rust measured 2.11 ms, K 4.01 ms. Both reached 1536 KiB.
 This includes one FFI call per K sample. Neither kernel allocates. The
 shared host, active builds and range of Rust times make the magnitude
 uncertain. This measures a kernel only and gives no replacement evidence.
@@ -78,7 +78,7 @@ checks also run under the sanitizers, Pilot and Wasm.
 | mirror | 109 packets across 82 traces | 87 | 18 |
 
 All 131 lead tests passed on each of four targets. The joined
-build has 1,957 Lean-approved and 1,491 residual sites.
+build has 1,958 Lean-approved and 1,490 residual sites.
 The 42 cross-module record tests also passed on each target, covering
 all 194 fields as parameters and returned values. Totals for isolated libraries
 overlap because they use some of the same dependencies. All 46 selected
@@ -222,3 +222,14 @@ recursive emission, retained runner data, property evaluation, JSON
 and host operations. The ledgers name those parts explicitly. The
 reported source lines are physical file sizes and cannot measure the
 proportion of logic migrated inside a partial file.
+
+## Compiler change during the full check
+
+A focused build during the compiler rollout failed Lean cutpoint
+checks in the unchanged base number and Exact Num code. After the
+checker updated, the same base module passed with both empty and warm
+caches (145 sites approved of 285). The joined build gained one
+approval and lost one residual. The full and K-only runs that had
+spanned the rollout were stopped and restarted. The samples from
+kmutate describe the source-level fault search. The selected faults
+and adapter bypasses run again as part of the full check.
