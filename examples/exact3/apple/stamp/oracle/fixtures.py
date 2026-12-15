@@ -19,10 +19,10 @@ def fixtures(rust,work):
             s=s.replace('exact_apple_stamp::gesture::needs_gesture_bridge(', 'crate::cases::gesture(')
         else:
             s=s.replace('exact_vector::lower::template(', 'crate::cases::observe_template(').replace('needed(&p)','crate::cases::needed(&p)').replace('bake(&p)','crate::cases::bake(&p)')
-        calls=''.join(f'crate::cases::trace("case", "{name}"); {name}();\n' for name in cases)
+        calls=''.join(f'if crate::focus("{name}") {{crate::cases::trace("case", "{name}"); {name}();}}\n' for name in cases)
         if mod=='stamp_tests':
             s+=Path(__file__).with_name('branches.rs').read_text()
-            calls+='additional_branches();'
+            calls+='if crate::focus("branches"){ additional_branches(); }'
         parts.append('mod '+mod+' {\n'+s+'\npub fn run(){\n'+calls+'}\n}\n')
     path=work/'fixtures.rs'
     path.write_text(''.join(parts))

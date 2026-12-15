@@ -3,6 +3,8 @@ from pathlib import Path
 from collections import Counter
 
 env=os.environ
+for control in ['AST_CASE','AST_FOCUS','AST_WATCH','AST_SKIP']:
+    env.pop(control,None)
 root=Path(__file__).resolve().parents[1]
 work=Path(env['CARGO_TARGET_DIR']).resolve()/'ast_work'
 work.mkdir(parents=True,exist_ok=True)
@@ -38,7 +40,7 @@ library=work/'ast.lsrk'
 join(library)
 run(laser,'check',library,log='check.log')
 run(laser,'build',library,'--release','--lean','--emit-abi',work,'--static-lib',work/'libast.a',log='build.log')
-from bypass import instrument,withhold,entries
+from bypass import instrument,withhold,entries,witnesses
 (work/'watched.rs').write_text(instrument((work/'ast.rs').read_text()))
 run('rustc','--edition=2021','--crate-name','ast','--crate-type=rlib',work/'watched.rs','-L',work,'-lstatic=ast','-o',work/'libast.rlib')
 evidence['checks'].append(dict(rung=1,command='laser build ast.lsrk --release --lean --emit-abi . --static-lib libast.a',libraries=1))
@@ -68,8 +70,8 @@ if mode!='portable':
     env['AST_WATCH']=str(watch)
     run(work/'constants',source,capture=True)
     del env['AST_WATCH']
-    calls=set(watch.read_text().splitlines())
-    assert calls==set(re.findall(r'\bast::(ast_\w+)\s*\(', (root/'oracle/adapter/constants.rs').read_text()))
+    calls=witnesses(watch)
+    assert set(calls)==set(re.findall(r'\bast::(ast_\w+)\s*\(', (root/'oracle/adapter/constants.rs').read_text()))
     assert source.read_bytes()==reference.read_bytes()
     evidence['generation']=dict(command="constants manifest_impact.rs (byte comparison with Cargo build script)",bytes=source.stat().st_size,withheld=withhold(work,work/'constants',calls))
     def link(artifacts,exe,integrated=False):
@@ -178,9 +180,10 @@ if mode=='check':
     env['AST_WATCH']=str(watch)
     output=run(adapted,capture=True)
     del env['AST_WATCH']
-    calls=set(watch.read_text().splitlines())
+    calls=witnesses(watch)
     required=entries(overlay/'apple/stamp/src')
-    assert required==calls,(sorted(required-calls),sorted(calls-required))
+    assert required==set(calls),(sorted(required-set(calls)),sorted(set(calls)-required))
+    evidence['integration']['witnesses']=calls
     from generated import compare
     evidence['generated']=compare(work,rust_libs,rust_deps)
     evidence['integration']['withheld']=withhold(work,adapted,calls)

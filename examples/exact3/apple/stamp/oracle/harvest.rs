@@ -89,13 +89,24 @@ fn bench(arm: &str) {
     );
 }
 
+fn focus(name: &str) -> bool {
+    // Single threaded harness. Only the negative control selects one case.
+    if std::env::var_os("AST_WATCH").is_some() {
+        std::env::set_var("AST_CASE", name);
+    }
+    std::env::var("AST_FOCUS").map_or(true, |key| key == name)
+}
 fn main() {
     if std::env::args().len() == 1 {
         stamp_tests::run();
         template_icons::run();
+        if !focus("extra") {
+            return;
+        }
         extra::harvest();
         extra::defaults();
         extra::diagnostics();
+        extra::clipboard_cases();
         cases::path_vectors();
         cases::directory_cases();
         cases::privacy_vectors();

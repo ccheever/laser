@@ -117,3 +117,8 @@ pub fn ast_refusal(code: u32, s,extra: Slice[u8],edit dst: Slice[u8]) -> i64:
 		let _=ast_put(edit w:,edit dst:,s: b": ")
 		let _=ast_put(edit w:,edit dst:,s: extra)
 	return as_i64(w.n)
+
+@export_abi
+pub fn ast_clipboard(required: bool, counts: Slice[u32], manifest: Slice[u8]) -> u32:
+	facets fuel
+	return cl_clipboard_writer(required:,arities: counts,manifest:)

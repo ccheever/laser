@@ -131,6 +131,7 @@ def plist(s):
     return s[:s.index('fn parse_ver')]
 
 def common(s):
+    s=s.replace('pub use exact_core_link::clipboard_writer;','')
     s=s.replace('write!(f, "{}: {}", self.code, self.message)','''let mut d=vec![0;self.code.len()+self.message.len()+2];
         let n=crate::ast::ast_error(self.code.as_bytes(),self.message.as_bytes(),&mut d).unwrap();
         f.write_str(std::str::from_utf8(&d[..n as usize]).unwrap())''')

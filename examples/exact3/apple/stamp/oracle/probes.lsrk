@@ -735,3 +735,17 @@ pub fn test_ast_build_generation() -> bool:
 	if ast_generate_test(s: b"{\"properties\":{\"a\":{}}}",apple: b"{}")!=-5: return false
 	if ast_generate_test(s: b"{\"properties\":{\"a\":{\"x-ios-impact\":\"\"}}}",apple: b"{}")!=-6: return false
 	return ast_generate_test(s: b"\xff",apple: b"{}")==-2
+
+fn ast_clip_match(required: bool,manifest: Slice[u8],code: u32) -> bool:
+	facets fuel
+	var n: FixedArray[u32,1]=fixed_new()
+	n[0]=1
+	return ast_clipboard(required:,counts: n.as_slice(),manifest:)==code
+
+@export_abi
+pub fn test_ast_lib_clipboard_arity() -> bool:
+	facets fuel
+	var n: FixedArray[u32,1]=fixed_new()
+	if ast_clipboard(required: true,counts: n.as_slice(),manifest: b"{}")!=2: return false
+	n[0]=1
+	return ast_clipboard(required: true,counts: n.as_slice(),manifest: b"{")==4

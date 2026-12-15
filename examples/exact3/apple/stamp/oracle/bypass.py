@@ -29,18 +29,21 @@ fn observe(name:&'static str) {
     static SEEN:OnceLock<Mutex<HashSet<&str>>>=OnceLock::new();
     if let Some(path)=LOG.get_or_init(||std::env::var_os("AST_WATCH")) {
         if SEEN.get_or_init(Default::default).lock().unwrap().insert(name) {
-            writeln!(std::fs::OpenOptions::new().create(true).append(true).open(path).unwrap(),"{}",name).unwrap();
+            writeln!(std::fs::OpenOptions::new().create(true).append(true).open(path).unwrap(),"{} {}",name,std::env::var("AST_CASE").unwrap_or_default()).unwrap();
         }
     }
 }
 '''
+
+def witnesses(watch):
+    return dict(line.split(' ',1) for line in watch.read_text().splitlines())
 
 def withhold(work,exe,observed):
     refused=[]
     for name in sorted(observed):
         path=work/'withheld.jsonl'
         path.unlink(missing_ok=True)
-        proc=subprocess.run([exe],env=dict(os.environ,AST_SKIP=name,AST_TRACE=str(path)),
+        proc=subprocess.run([exe],env=dict(os.environ,AST_SKIP=name,AST_FOCUS=observed[name],AST_TRACE=str(path)),
                             stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,text=True)
         assert proc.returncode!=0 and f'withheld {name}\n' in proc.stderr,(name,proc.stderr[-800:])
         refused.append(name)
