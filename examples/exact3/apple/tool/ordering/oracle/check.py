@@ -1,7 +1,7 @@
 """Differential, portable and overlay checks. No changes to RUST_TREE."""
 from pathlib import Path
 import os,sys,shutil,subprocess,json,platform,hashlib,re,runpy
-import audit,fixture,probe,seeds
+import audit,fixture,probe,seeds,launch,launch_mutations
 from replay import work,run,library,replay,cases,commands,production
 
 def compile_rust(name):
@@ -53,26 +53,29 @@ def harvest():
         actual=run("cargo","run","--offline","--locked","-p","exact-apple-tool","--example",name,cwd=tree,log=name+".log")
         (work/(name+".actual")).write_text(actual)
         if actual!=Path("oracle/"+target+".lsrk").read_text(): raise ValueError(name+" vector mismatch")
+    observed=launch.harvest(tree)
     graph=fixture.graphs(tree)
     (work/"graphs.lsrk").write_text(graph)
-    return graph
+    return graph,observed
 
-def report(build,base,debug,generated,bypass,main,extras,faults,tests,negative,control):
+def report(build,base,debug,generated,bypass,main,extras,faults,tests,negative,control,observed):
     binding=(work/"abi/ordering.rs").read_text().splitlines()[0]
     if os.environ["K_PIN"][:12] not in binding:
         raise ValueError("ordering ABI does not match K_PIN")
-    seed_result=json.loads((work/"seeds.log").read_text())
+    observed["source_sha256"]=hashlib.sha256((fixture.sources()+Path("oracle/observe.lsrk").read_text()).encode()).hexdigest()
+    observed["vectors_sha256"]=hashlib.sha256(Path("oracle/launch_cases.lsrk").read_bytes()).hexdigest()
+    observed["mutation_command"]="kmutate oracle/<unit>.lsrk --root . --max 4 --jobs 1 --seed 1 --out $WORK/launch-<unit>.tsv --run 'python3 -B oracle/launch_mutations.py'"
     evidence=dict(exact3_pin=os.environ["EXACT3_PIN"],compiler_pin=os.environ["K_PIN"],
         rustc=run("rustc","--version").strip(),host=platform.platform(),
         source_sha256=hashlib.sha256(production().encode()).hexdigest(),
         compiler_sha256=hashlib.sha256(Path(os.environ["LASER"]).read_bytes()).hexdigest(),
         rung1=build,base=base,
-        rung2=dict(ordering=main,fixtures=extras,generated=generated,bypass_refused=bypass,
+        rung2=dict(launch=observed,ordering=main,fixtures=extras,generated=generated,bypass_refused=bypass,
             debug_transitions=debug,kmutate=faults,fixture_seeds=negative,
-            fixture_seed_failures=seed_result["failed"],standalone_passed=8,
+            fixture_seed_failures=sum(x["failed"] for x in negative),
+            standalone_passed=int(re.search(r"(\d+) passed;",(work/"standalone.log").read_text())[1]),
             commands=[
                 "rustc --edition=2021 --test standalone.rs -L . -lstatic=ordering -o suite && ./suite --test-threads=1",
-                "laser test seeds.lsrk --json --pilot-fuel 50000000 (expected failures)",
                 "cargo run --offline --locked -p exact-apple-tool --example ordering_ref",
                 "cargo run --offline --locked -p exact-apple-tool --example ordering_cases",
                 "cargo tree --offline --locked -p exact-apple-session -e normal --target <rustc host> (both fixture flag sets)",
@@ -90,17 +93,20 @@ def main():
     build=library()
     if mode==["bench"]: return bench()
     basic=replay("cases",cases())
-    if mode==["build"]: return
+    if mode==["build"]:
+        replay("fixture_vectors",fixture.assemble(work))
+        return
     import integration
     base=audit.base()
     debug=audit.debug()
     generated,bypass=standalone()
-    graph=harvest()
+    graph,observed=harvest()
     fixture_body=fixture.assemble(work)+graph
     extras=replay("fixtures",fixture_body)
     negative=seeds.refuse(fixture_body)
+    observed["kmutate"]=launch_mutations.survey()
     faults=audit.survey()
     tests=integration.integrate()
-    report(build,base,debug,generated,bypass,basic,extras,faults,tests,negative,integration.reference_control(tests[-1]))
+    report(build,base,debug,generated,bypass,basic,extras,faults,tests,negative,integration.reference_control(tests[-1]),observed)
 
 if __name__=="__main__": main()

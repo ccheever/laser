@@ -87,14 +87,47 @@ files. Use `./check.sh bench` for the raw paired samples. See
 The Cargo integration is a group overlay. The Rust order module is
 replaced up to its unchanged test module. Dependent tests can pass
 without calling ordering. The separate bypass probe exercises each
-export, including both constant and size access. The fixture program
-uses the actual encoded plans, two target graphs, schema inputs,
-canonical JSON and plist options. Rust provides the compiler, ledger,
-typed options, schema and Swift host. Neither the helper projections
-nor the Rust scaffold count as production K.
+export, including both constant and size access. The fixture program uses the actual encoded plans, two target graphs,
+schema inputs, manifest JSON and the launch tests' hook and plan inputs.
+The Rust oracle supplies the compiler, ledger, schema source and expected
+observations. Fixture code and scaffolding earn no production credit.
 
 Scaffolding counts are physical lines. Rust files in oracle/adapter
 total 216, including the build and constant projections. Other Rust
-oracle, probe and benchmark files total 459. Per-file counts are in
+oracle, probe and benchmark files total 1,014. Per-file counts are in
 evidence.json. The Rust source, generated bindings, replay vectors,
 vendored dependencies and test drivers earn no production credit.
+
+
+## Launch replay
+
+The launch checks live only under oracle. To harvest the two original
+Contract literals, launch.py adds a test sibling to the disposable
+crate, invokes the original private functions and removes the sibling
+and link script before the integration suites. The pinned Rust checkout
+stays untouched. The harness never sends expected results into the
+generated differential API.
+
+* manifest.lsrk uses base 006 to parse the original JSON. K holds the
+  decoded bytes, container ranges and ordered world rows in arenas.
+  It checks the schema declarations, evaluates the launch setting,
+  and returns a diagnostic or requests compilation. A valid manifest
+  reaches the missing source. A bad launch setting fails earlier.
+* options.lsrk creates the plist fields from the bundle identifier,
+  manifest and option flags. It keeps declarations in insertion order,
+  deduplicates registrations with ASCII case folding and preserves
+  repeated query schemes. Apple stamp writes the complete XML.
+* hooks.lsrk examines plan strings, router presence, route counts and
+  binding rows, then emits the Swift declarations observed by these
+  tests. The oracle checks the negative assertions against the full
+  Rust output before comparing the selected declarations byte for byte.
+* observe.lsrk exposes the native differential over manifest bytes and
+  arguments. Its output includes the launch result, ordered world fields
+  or their error and the rendered XML. The checker skips each new entry
+  independently and requires a mismatch at the corresponding comparison.
+
+The scope is the four launch tests. This group provides no general
+Swift emitter, Contract compiler, full app schema validator or build
+pipeline. A replayed row gives no production credit to those modules.
+The standalone build also runs the committed fixture vectors without
+Cargo. The two current Cargo graphs are added by the full check.

@@ -14,12 +14,13 @@ request whole-directory creation and whole-file read respectively,
 atomic ticket. No edits requested to types.lsrk.
 
 The fixture projection uses the shared schema and stamp sources only
-in its own test program. A complete launch replay still needs the
-publication, Swift and windows implementations for the private hooks.
+in its own test program. All four launch cases now replay
+against local K in the fixture program. Production publication, Swift and
+windows still belong to their respective groups.
 
 The standalone build uses the lead's SDK detection. The four rows at
 rung 2 cover the ordering source, two external replay files and the
-partial launch fixture. The Cargo overlay leaves tests intact. It
+replayed launch fixture. The Cargo overlay leaves tests intact. It
 filters one unrelated test targeting PID 1 to honor the process fence.
 
 The library overlay and an exact-case stock control both failed at

@@ -37,7 +37,7 @@ def survey(execute=True):
     if execute:
         for file in files: (work/(file+".tsv")).unlink(missing_ok=True)
         subprocess.run(["bash","oracle/mutate.sh",*files],check=True)
-    allowed={key(row) for row in read(Path("mutation-survivors.tsv")) if row["reason"]}
+    allowed={key(row) for row in read(Path("mutation-survivors.tsv")) if row["reason"] and not row["file"].startswith("oracle/")}
     seen=set()
     result={}
     for file in files:

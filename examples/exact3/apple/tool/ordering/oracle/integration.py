@@ -57,7 +57,7 @@ def reference_control(row):
 
 def integrate():
     assert (tree/module).read_bytes()==(rust/module).read_bytes()
-    for p in ["ordering_cases.rs","ordering_ref.rs","wire.in","publication.in"]:
+    for p in ["ordering_cases.rs","ordering_ref.rs"]:
         (tool/"examples"/p).unlink(missing_ok=True)
     assert not (tool/"build.rs").exists()
     shutil.copyfile("oracle/adapter/build.rs",tool/"build.rs")

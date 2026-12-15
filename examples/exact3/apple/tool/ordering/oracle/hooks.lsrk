@@ -1,0 +1,74 @@
+// The fixture observes these complete Swift declarations. Unrelated
+// controls, media and scrolling declarations belong to the Swift group.
+record AtOrderingHooks:
+	canvas: bool
+	worlds: bool
+	contact: bool
+	window: bool
+	abi: bool
+	styled: bool
+	split: bool
+
+fn at_ordering_view(h: AtOrderingHooks, edit result_buf: Arena[u8]) -> bool:
+	if not at_ordering_put(edit buf: result_buf, s: b"  @inline(__always) func canvasViewType() -> UIView.Type? { "): return false
+	if h.contact:
+		if not at_ordering_put(edit buf: result_buf, s: b"TwoContactWorldView.self"): return false
+	else if h.worlds:
+		if not at_ordering_put(edit buf: result_buf, s: b"WorldView.self"): return false
+	else if h.canvas:
+		if not at_ordering_put(edit buf: result_buf, s: b"SceneCanvas.self"): return false
+	else if not at_ordering_put(edit buf: result_buf, s: b"nil"): return false
+	return at_ordering_put(edit buf: result_buf, s: b" }\n")
+
+fn at_ordering_windows(h: AtOrderingHooks, edit result_buf: Arena[u8]) -> bool:
+	if h.window:
+		if not at_ordering_put(edit buf: result_buf, s: b"  private func ensureWindowHost() -> WindowHost { if let h = windowHost as? WindowHost { return h }; let h = WindowHost(); windowHost = h; return h }\n"): return false
+	if h.window and h.split:
+		if not at_ordering_put(edit buf: result_buf, s: b"  private func ensureSplitHost() -> SplitHost { if let h = splitHost as? SplitHost { return h }; let h = SplitHost(); splitHost = h; return h }\n"): return false
+	let live=h.window and h.abi
+	if not at_ordering_put(edit buf: result_buf, s: b"  "): return false
+	if not live and not at_ordering_put(edit buf: result_buf, s: b"@inline(__always) "): return false
+	if not at_ordering_put(edit buf: result_buf, s: b"func createSessionInApp(_ app: UnsafeMutableRawPointer, _ id: UInt64, _ primary: Bool, _ rooted: Bool, _ w: Float, _ h: Float, _ font: Float, _ openAtCreation: Bool) -> UnsafeMutableRawPointer? {"): return false
+	if not live: return at_ordering_put(edit buf: result_buf, s: b" nil }\n")
+	if not at_ordering_put(edit buf: result_buf, s: b"\n    let box = Unmanaged.passRetained(WeakSessionBox(self)).toOpaque()\n    let made = exact_session_create_"): return false
+	if h.styled and not at_ordering_put(edit buf: result_buf, s: b"styled_"): return false
+	if not at_ordering_put(edit buf: result_buf, s: b"in_app(app, id, primary, rooted, w, h, font, measure"): return false
+	if h.styled and not at_ordering_put(edit buf: result_buf, s: b"Styled"): return false
+	if not at_ordering_put(edit buf: result_buf, s: b"Text, appLinks(openAtCreation), nil, 0, box, exactWakeSessionBox, exactDropSessionBox)\n    if let made { keepTurnRecords(made) }; return made\n  }\n"): return false
+	return at_ordering_lifecycle(edit result_buf:)
+
+fn at_ordering_lifecycle(edit result_buf: Arena[u8]) -> bool:
+	if not at_ordering_put(edit buf: result_buf, s: b"final class WeakSessionBox {\n  weak var view: SessionView?\n  init(_ view: SessionView) { self.view = view }\n}\n"): return false
+	if not at_ordering_put(edit buf: result_buf, s: b"func exactWakeSessionBox(_ ctx: UnsafeMutableRawPointer?) {\n  guard let ctx else { return }\n  let box = Unmanaged<WeakSessionBox>.fromOpaque(ctx).takeUnretainedValue()\n  DispatchQueue.main.async { box.view?.syncWindowAuthFence() }\n}\n"): return false
+	if not at_ordering_put(edit buf: result_buf, s: b"func exactDropSessionBox(_ ctx: UnsafeMutableRawPointer?) {\n  guard let ctx else { return }\n  Unmanaged<WeakSessionBox>.fromOpaque(ctx).release()\n}\n"): return false
+	if not at_ordering_put(edit buf: result_buf, s: b"@MainActor\nfunc ensureSharedExactApp(_ delegate: AppDelegate, _ slot: inout UnsafeMutableRawPointer?) -> UnsafeMutableRawPointer? {\n  if let existing = slot { return existing }\n  guard let data = try? loadBundledPlan() else { return nil }\n  let created = data.withUnsafeBytes { exact_app_create($0.bindMemory(to: UInt8.self).baseAddress, $0.count) }\n  slot = created\n  return created\n}\n"): return false
+	return at_ordering_put(edit buf: result_buf, s: b"func destroySharedExactApp(_ delegate: AppDelegate, _ slot: inout UnsafeMutableRawPointer?) {\n  if let existing = slot { exact_app_destroy(existing) }\n  slot = nil\n}\n")
+
+fn at_ordering_hooks(flags, splits: u32, expected: Slice[u8]) -> bool:
+	let h=AtOrderingHooks(canvas: (flags&1)!=0, worlds: (flags&2)!=0, contact: (flags&4)!=0, window: (flags&8)!=0, abi: (flags&16)!=0, styled: (flags&32)!=0, split: splits!=0)
+	var result_buf: Arena[u8]=arena_new(0)
+	if not at_ordering_view(h:, edit result_buf:) or not at_ordering_windows(h:, edit result_buf:): return false
+	return sc_eq(a: result_buf.as_slice(), b: expected)
+
+// Strings are length-prefixed UTF-8. Binding rows contain kind and u16
+// id. Count nonempty routing tables before scanning the borrowed columns.
+@export_abi
+pub fn at_ordering_scenes(windows: u32, router: bool, strings, bindings: Slice[u8], target: u32) -> bool:
+	facets fuel
+	if windows!=0: return true
+	var i: u32=0
+	if router:
+		while i<strings.len:
+			if strings.len-i<4: return false
+			let n=strings.read_u32_le(i)
+			i+=4
+			if n>strings.len-i: return false
+			if n==10 and strings.eq_at(i,b"openWindow"): return true
+			i+=n
+	i=0
+	while i<bindings.len:
+		if bindings.len-i<3: return false
+		let prop=as_u32(bindings[i+1])|(as_u32(bindings[i+2])<<8)
+		if bindings[i]==0 and prop==target: return true
+		i+=3
+	return false

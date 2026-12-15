@@ -6,17 +6,20 @@ def selected(path,name):
     text=Path(path).read_text()
     return re.search(r"^fn "+name+r"\(.*\n(?:\t.*\n)+",text,re.M)[0]
 
-def assemble(work):
+def sources():
     modules=["base/fields","base/number","base/pull","schema/types","schema/common","schema/numbers","schema/fonts","schema/paint_order","schema/confirmation","schema/bars","stamp/types","stamp/info"]
     parts=[Path(p).read_text() for p in Path("order").read_text().splitlines()]
     for mod in modules:
         s=Path("vendor/"+mod+".lsrk").read_text()
         parts.append(re.sub(r'^from .*$',"",s,flags=re.M))
-    for path,name in [("schema/node","sc_nth"),("schema/vocabulary","sc_has"),("stamp/plist","ast_put"),("stamp/plist","ast_escape")]:
+    for path,name in [("base/json","base_unit"),("schema/node","sc_nth"),("schema/vocabulary","sc_has"),("stamp/plist","ast_put"),("stamp/plist","ast_escape")]:
         parts.append(selected("vendor/"+path+".lsrk",name))
-    parts.append(Path("oracle/fixture.lsrk").read_text())
-    parts.append(Path("oracle/fixtures.lsrk").read_text())
-    return "\n".join(parts)
+    for name in ("manifest","options","hooks"):
+        parts.append(Path("oracle/"+name+".lsrk").read_text())
+    return "\n".join(parts)+"\n"
+
+def assemble(work):
+    return sources()+"\n".join(Path("oracle/"+p+".lsrk").read_text() for p in ["fixture","fixtures","launch_cases"])
 
 def graphs(tree):
     host=re.search("^host: (.+)$",subprocess.check_output(["rustc","-vV"],text=True),re.M)[1]

@@ -17,6 +17,9 @@
       "005",
       "006"
     ],
+    "json.lsrk": [
+      "006"
+    ],
     "number.lsrk": [
       "006"
     ],
@@ -32,6 +35,54 @@
     ]
   },
   "rung2": {
+    "launch": {
+      "build": {
+        "command": "laser build launch_check.lsrk --release --lean --static-lib liblaunch_check.a --emit-abi launch-abi",
+        "approved": 1110,
+        "residual": 701
+      },
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib --no-run --message-format=json",
+      "runs": [
+        "$TEST --exact build::ordering_oracle::harvest --test-threads=1",
+        "ORDER_SKIP=schema $TEST --exact build::ordering_oracle::generated --test-threads=1",
+        "ORDER_SKIP=observe $TEST --exact build::ordering_oracle::generated --test-threads=1",
+        "ORDER_SKIP=scenes $TEST --exact build::ordering_oracle::generated --test-threads=1",
+        "$TEST --exact build::ordering_oracle::generated --test-threads=1"
+      ],
+      "generated": {
+        "grows": 1,
+        "invalid": 50553,
+        "scenes": 1000000,
+        "schemas": 24243,
+        "valid": 949447
+      },
+      "bypass_refused": [
+        "schema",
+        "observe",
+        "scenes"
+      ],
+      "vectors": 126,
+      "kmutate": {
+        "oracle/manifest.lsrk": {
+          "attempted": 4,
+          "refused": 3,
+          "equivalent": 1
+        },
+        "oracle/options.lsrk": {
+          "attempted": 4,
+          "refused": 4,
+          "equivalent": 0
+        },
+        "oracle/hooks.lsrk": {
+          "attempted": 4,
+          "refused": 4,
+          "equivalent": 0
+        }
+      },
+      "source_sha256": "98a61dba5d173b6d14eb54ab8ba54854a56b4cddb2158ad768900865fb1a07e1",
+      "vectors_sha256": "160555b9f09b114d2faddfcc13bf8c36784612045f2f63a831cccffc40b6c787",
+      "mutation_command": "kmutate oracle/<unit>.lsrk --root . --max 4 --jobs 1 --seed 1 --out $WORK/launch-<unit>.tsv --run 'python3 -B oracle/launch_mutations.py'"
+    },
     "ordering": {
       "native": {
         "command": "laser test cases.lsrk --json --pilot-fuel 50000000",
@@ -61,7 +112,7 @@
       "native": {
         "command": "laser test fixtures.lsrk --json --pilot-fuel 50000000",
         "ok": true,
-        "passed": 40,
+        "passed": 142,
         "failed": 0,
         "pilot_fuel": 50000000,
         "fuel_exhausted": 0,
@@ -75,11 +126,11 @@
       "wasm": {
         "build": {
           "command": "laser build fixtures_portable.lsrk --release --lean --target=wasm32 -o fixtures_portable.wasm",
-          "approved": 1039,
-          "residual": 640
+          "approved": 1279,
+          "residual": 699
         },
-        "command": "node ./oracle/wasm.js fixtures_portable.wasm 40",
-        "passed": 40
+        "command": "node ./oracle/wasm.js fixtures_portable.wasm 142",
+        "passed": 142
       }
     },
     "generated": {
@@ -138,19 +189,64 @@
       }
     },
     "fixture_seeds": [
-      "test_device_4",
-      "test_ordering_schema",
-      "test_schema_styles",
-      "test_graph_0",
-      "test_launch_3",
-      "test_worlds_2",
-      "test_plist_1"
+      {
+        "command": "laser test seeds0.lsrk --json --pilot-fuel 50000000",
+        "failed": 50,
+        "witnesses": [
+          "test_device_4",
+          "test_ordering_schema",
+          "test_schema_styles",
+          "test_graph_0",
+          "test_launch_3",
+          "test_worlds_2",
+          "test_plist_1",
+          "test_hooks_11",
+          "test_hooks_1",
+          "test_hooks_3",
+          "test_scenes_1",
+          "test_preflight_0"
+        ]
+      },
+      {
+        "command": "laser test seeds1.lsrk --json --pilot-fuel 50000000",
+        "failed": 60,
+        "witnesses": [
+          "test_launch_schema",
+          "test_launch_0",
+          "test_worlds_10",
+          "test_plist_4",
+          "test_plist_3",
+          "test_scheme_0",
+          "test_hooks_0",
+          "test_scenes_2",
+          "test_scenes_7"
+        ]
+      },
+      {
+        "command": "laser test seeds2.lsrk --json --pilot-fuel 50000000",
+        "failed": 52,
+        "witnesses": [
+          "test_preflight_2",
+          "test_plist_0",
+          "test_worlds_3",
+          "test_hooks_2",
+          "test_hooks_3",
+          "test_scenes_0"
+        ]
+      },
+      {
+        "command": "laser test seeds3.lsrk --json --pilot-fuel 50000000",
+        "failed": 3,
+        "witnesses": [
+          "test_scenes_3",
+          "test_scenes_5"
+        ]
+      }
     ],
-    "fixture_seed_failures": 13,
+    "fixture_seed_failures": 165,
     "standalone_passed": 8,
     "commands": [
       "rustc --edition=2021 --test standalone.rs -L . -lstatic=ordering -o suite && ./suite --test-threads=1",
-      "laser test seeds.lsrk --json --pilot-fuel 50000000 (expected failures)",
       "cargo run --offline --locked -p exact-apple-tool --example ordering_ref",
       "cargo run --offline --locked -p exact-apple-tool --example ordering_cases",
       "cargo tree --offline --locked -p exact-apple-session -e normal --target <rustc host> (both fixture flag sets)",
@@ -230,11 +326,12 @@
     "oracle/adapter/pure.rs": 57,
     "oracle/bench.rs": 36,
     "oracle/debug.rs": 13,
-    "oracle/fixtures.rs": 59,
+    "oracle/fixtures.rs": 33,
     "oracle/generated.rs": 56,
+    "oracle/launch.rs": 459,
+    "oracle/launch_generated.rs": 200,
     "oracle/probe.rs": 73,
     "oracle/reference.rs": 135,
-    "oracle/standalone.rs": 9,
-    "oracle/wire.rs": 78
+    "oracle/standalone.rs": 9
   }
 }

@@ -60,7 +60,7 @@ the late cancel path, including cancellation after close.
 but the shared deconstructed format lets the link group consume this
 job without ABI changes. No new syntax or compiler change proposed.
 
-## Rust test inputs
+## Initial Rust test inputs
 
 [observed] The core graph replay supplies both complete Cargo tree
 outputs at run time. Schema fixtures use vendored kernel/schema
@@ -77,7 +77,7 @@ the private options construction are outside the ordering surface.
 The fixture oracle includes a copy of the private Rust options and
 manifest helpers in scratch. It runs the original launch tests as
 Rust too. Their success gives no evidence of porting the Swift text
-generation. Leave that file partial until those producers are linked.
+generation. The initial checkpoint left the file partial. See the Update 6 replay below.
 
 [inferred] Keep the small helper projections test-only and remove
 them as the publication and Swift groups supply the real interfaces.
@@ -178,7 +178,7 @@ The eligibility of the source row rests on K owning the algorithm and
 requested effects. The host and its Rust data projections earn no
 additional source credit.
 
-## Integration result
+## Initial integration result
 
 [observed] The checks ran in stages. Both Cargo examples reproduced
 the committed vectors byte for byte. The separately rebuilt archive,
@@ -213,3 +213,103 @@ fence. The rest of the crate's external suites were outside this
 group run. No rung 3 claim. The normal checker propagates failure
 after writing evidence. Only the build and benchmark modes passed
 as standalone commands.
+
+## Update 6 launch replay
+
+[observed] The full pre-change check on 335a4d45 reproduced the
+earlier ordering and fixture counts. The stock control and the
+overlay still failed the Swift ceiling. The adapter and production
+ordering sources were unchanged in this pass. The assigned overlay
+tests passed again after the temporary oracle was removed.
+
+[observed] All four launch tests now replay. The old fixture began
+with serialized Rust plist fields. The new input is the manifest,
+identifier and call arguments. K builds a table of container extents
+and decoded strings, sorts world entries, checks launch types and
+defaults, constructs the app scheme and appends registration and query
+schemes. The K stamp renderer receives K-built fields. The original
+Rust methods run in a sibling test in scratch and supply the reference
+results. No source extraction or Rust serde derive runs in an adapter.
+
+[observed] K checks the original app schema and three modified schemas.
+The preflight compares the JSON pointer and suggested type from the
+real build refusal. A valid link value reaches the missing contract.
+K checks windows, router strings and Prop bindings from both compiled
+plans. Its Swift output is the set of complete declarations observed
+by the four cases, with the absence checks also compared to the entire
+Rust Swift output. This is a local test projection. It does not supply
+a general Swift emitter or replace the Contract compiler. Rust supplies
+compiled columns, the schema bytes and all oracle answers.
+
+[observed] The launch archive received 1,110 approvals and retained
+701 checks. The 126 launch vectors include the original cases and
+generated boundary examples. The combined fixture replay passed 142
+tests per arm. Wasm retained 699 checks after 1,279 approvals.
+The native differential checked 1,000,000 JSON documents through
+the schema and manifest entries. Of these 949,447 parsed and 50,553
+were refused by both sides. The schema predicate accepted 24,243.
+The generator includes every tag byte, invalid UTF-8, a lone surrogate,
+control characters, the nesting limit, an escaped pair, duplicate
+schemes, whitespace and an 8 KiB query forcing an output resize.
+On 1,000,000 additional plan comparisons the Prop and Style cases
+agreed with supports_multiple_scenes. The new interface has no
+floating-point parameter. Each of the three skipped calls failed its
+own comparison. The oracle owns no production entry.
+
+[observed] The first run reported 137 passed and one failure on
+test_hooks_11. The split declaration requires both window hosting and
+a split. K initially checked only the split. Added the missing gate
+and an enabled case. The first combined scene mutation run missed
+test_scenes_3 and test_scenes_7 because the changed property predicate
+could accept an unrelated binding. The checker now tests the two
+branches separately. The initial mutation script also referred to
+the old parameter name out, which K refused with LSR0002. Renaming
+it result_buf fixed the call sites and the mutation targets.
+
+[observed] The first sampled pass exposed unchecked short storage
+at the four-byte field length, WorldView and the shared app declaration.
+The private tests now stop at those boundaries. The remaining world
+comparison mutation changes which empty buffer is compared when the
+map has zero entries. See mutation-survivors.tsv. The 29 named mutations
+include before-compilation refusal, scheme order, list membership,
+view selection, window creation and tested Swift lifecycle output.
+
+[inferred] Keeping the decoded pool local and lending scalar spans
+makes ownership clear. The world map uses ordered row indices and
+insertion sort for these small manifests. This is unsuitable evidence
+for scaling to arbitrary app catalogs. A shared record file or callback
+would add no value to this single-owner replay. There is no duplicate
+record definition or stored Rust callback. No compiler change proposed.
+
+## Updated paired sample
+
+[observed] The [new eleven pairs](oracle/update6-baseline.json) repeat
+the earlier protocol on the same shared machine. Each median is a
+paired time ratio with its 95% interval. RSS is peak process bytes.
+
+| Workload | K/Rust | Interval | Repeat Rust/Rust | Rust RSS | K RSS |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Parse | 3.91 | 2.57–5.54 | 1.02 | 2,768,896 | 2,785,280 |
+| Map | 2.82 | 2.68–3.09 | 0.99 | 2,719,744 | 2,736,128 |
+| Combined | 3.15 | 2.94–3.22 | 0.98 | 2,818,048 | 2,883,584 |
+
+[inferred] The wide parse interval limits precision. None establishes
+parity. These are ordering benchmarks. Fixture generation and a Swift
+link are outside the timer. Keep the shipping Rust implementation.
+
+## Final verification
+
+[observed] On the final fixture suite the sampler rejected 11 of 12
+edits, including both short Swift writes. The unchanged production
+files rejected 58 of 60 on the pre-change run. All three survivors
+are listed with their reasons. The final standalone run passed 86
+ordering and 140 fixture checks on each target. The two live Cargo
+graphs raise the fixture count to 142. All 12 assigned Cargo tests
+passed using the restored ordering overlay.
+
+[observed] The repository commands ran separately under the compiler
+team's shared-load guidance. The budget scan passed all seven categories
+across 12,693 source files. All 22 cap regressions and issue formatting
+passed. The reference check reported 328 LLP documents, 2,171
+references, 49,163 files, zero errors and zero unchecked references.
+The earlier aggregate timeout remains recorded above.

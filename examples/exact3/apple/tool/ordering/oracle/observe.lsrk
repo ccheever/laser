@@ -1,0 +1,33 @@
+// Native differential only. Input never includes a Rust answer. Return
+// zero on invalid JSON. Otherwise publish [link, world status, u32 size,
+// rows or error, plist]. Negative lengths request a larger destination.
+@export_abi
+pub fn at_ordering_observe(s, id: Slice[u8], images, refresh, multiple: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var rows: Arena[AtOrderingNode]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	if not at_ordering_document(s:, edit rows:, edit pool: bytes): return 0
+	let pool=bytes.as_slice()
+	var names: Arena[u8]=arena_new(0)
+	var error: Arena[u8]=arena_new(0)
+	let worlds=at_ordering_world_map(rows:, pool:, edit result_buf: names, edit error:)
+	if worlds< -1: return -1
+	var opts: Arena[u8]=arena_new(0)
+	if not at_ordering_options(id:, rows:, pool:, edit data: opts): return -1
+	var prefix: Arena[u8]=arena_new(0)
+	if not prefix.push(as_u8(at_ordering_launch_value(rows:, pool:))): return -1
+	if worlds<0:
+		if not at_ordering_field(edit buf: prefix, tag: 1, text: error.as_slice()): return -1
+	else:
+		if not at_ordering_field(edit buf: prefix, tag: 0, text: names.as_slice()): return -1
+	let start=prefix.len
+	let flags=at_ordering_plist_flags(images:, refresh:, multiple:)
+	if start>dst.len:
+		let size=ast_info(data: opts.as_slice(), family: b"\x01\x02", flags:, edit dst: dst.take_mut(0))
+		return -(as_i64(start)+size)
+	for i in 0..<start: dst[i]=prefix.at(i)
+	let size=ast_info(data: opts.as_slice(), family: b"\x01\x02", flags:, edit dst: dst.tail_mut(start))
+	if size<=0: return -1
+	let total=as_i64(start)+size
+	if total>as_i64(dst.len): return -total
+	return total
