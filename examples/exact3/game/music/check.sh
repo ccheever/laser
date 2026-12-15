@@ -1,5 +1,6 @@
 #!/bin/bash
 set -euo pipefail
+export CARGO_PROFILE_RELEASE_LTO=false
 # Capture tools before putting the compiler shim on PATH.
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${CARGO_TARGET_DIR:?}" "${LASER_CACHE_DIR:?}"
 export HOST_CLANG="${HOST_CLANG:-$(command -v clang)}"
@@ -29,8 +30,8 @@ src="$dir/music.lsrk"
 cat types.lsrk tick.lsrk exm1.lsrk stream.lsrk schedule.lsrk track.lsrk layers.lsrk session.lsrk vendor/math/types.lsrk vendor/math/turn.lsrk clock_tests.lsrk >"$src"
 cp "$src" "$dir/replay.lsrk"
 python3 oracle/replay.py "$dir/vectors" >>"$dir/replay.lsrk"
-cp "$dir/replay.lsrk" "$dir/portable.lsrk"
 cat owned.lsrk >>"$dir/replay.lsrk"
+cp "$dir/replay.lsrk" "$dir/portable.lsrk"
 cat music_tests.lsrk owned.lsrk >>"$src"
 if [[ ${1:-} != bench ]]; then
   "$LASER" test "$dir/replay.lsrk" --target=native64 2>&1 | tee "$dir/replay.log"

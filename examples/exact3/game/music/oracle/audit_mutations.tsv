@@ -3,3 +3,8 @@ stream.lsrk	else if present and count==room:	else if present and count>room:	tes
 layers.lsrk	if level<minimum:	if level<=minimum:	test_music_evict_first_minimum
 exm1.lsrk	if predictor>32767: predictor=32767	if predictor>32766: predictor=32766	test_music_ima_clip
 schedule.lsrk	if g>=one: return 65536	if g>=one: return 65535	test_music_gain_limits
+stream.lsrk	if present and wanted!=first:	if present:	test_music_short_loop
+stream.lsrk	if present and first!=wanted:	if present:	test_music_short_loop
+schedule.lsrk	else if sum< -one:	else if sum<= -one:	test_music_clip_edges
+schedule.lsrk	if sum>one:	if sum>=one:	test_music_clip_edges
+exm1.lsrk	for i in 0..<88:	for i in 0..<87:	test_music_top_steps

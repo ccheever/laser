@@ -312,7 +312,7 @@ fn scheduler(tracks: &[Vec<u8>], z: &mut u64) {
             };
             a.schedule(cmd, make);
             let c = k::MusicCommand {
-                track: u32::try_from(i).unwrap(),
+                track: i as u64,
                 transition: tr,
                 offset: if i == 0 { 0 } else { u32::try_from(tracks[0].len()).unwrap() },
                 bytes: u32::try_from(tracks[i].len()).unwrap(),

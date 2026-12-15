@@ -18,7 +18,7 @@ pub fn test_music_stereo_and_non_aligned_loop() -> bool:
 	var tags: FixedArray[u64, 8]=fixed_new()
 	var pcm: FixedArray[f32, 16384]=fixed_new()
 	var dst: FixedArray[f32, 5200]=fixed_new()
-	let signal=game_music_signal(edit raw: source.as_mut_slice(), left: 220.0, right: 440.0)
+	game_music_signal(edit raw: source.as_mut_slice(), left: 220.0, right: 440.0)
 	let encoded=game_music_track(src: source.as_slice(), edit dst: bytes.as_mut_slice(), channels: 2, rate: 48000, bar: 1200, start: 768, end: 2500)
 	let h=game_music_parse(src: bytes.as_slice())
 	if encoded.error!=0 or h.error!=0 or h.total!=3000 or h.blocks!=3: return false
@@ -111,7 +111,7 @@ pub fn test_music_underrun_wrap_and_overflow() -> bool:
 fn game_music_fixture(edit bank: Slice[u8], hz: f32) -> bool:
 	facets no_gc
 	var raw: FixedArray[f32, 9600]=fixed_new()
-	let signal=game_music_signal(edit raw: raw.as_mut_slice(), left: hz, right: hz)
+	game_music_signal(edit raw: raw.as_mut_slice(), left: hz, right: hz)
 	let h=game_music_track(src: raw.as_slice(), edit dst: bank, channels: 2, rate: 48000, bar: 1600, start: 0, end: 4800)
 	return h.error==0 and h.blocks==5
 

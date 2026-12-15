@@ -22,6 +22,11 @@ cargo test --release --locked --offline -p exact-game-music -p exact-game-audio-
 cp "$here/oracle/refusals.rs" music/tests/port_refusals.rs
 trap 'mv music/tests/port_refusals.rs "$dir/port_refusals.rs"' EXIT
 cargo test --release --locked --offline -p exact-game-music --test port_refusals 2>&1 | tee "$dir/refusals-integrated.log"
+# Stop at entry so a disabled clock cannot leave a renderer spinning.
+# Run every test executable, then pair each failure with its positive run.
+if PORT_SKIP_K=1 PORT_STOP_AT_ENTRY=1 cargo test --release --locked --offline --no-fail-fast -p exact-game-music -p exact-game-audio-player --features music >"$dir/bypass.log" 2>&1; then exit 1; fi
+grep -q 'K entry disabled by port test' "$dir/bypass.log"
+grep -q 'test result: FAILED' "$dir/bypass.log"
 if PORT_SKIP_K=1 cargo test --release --locked --offline -p exact-game-music --test port_refusals clock_fault_order -- --exact >"$dir/skip.log" 2>&1; then exit 1; fi
 grep -q 'skipped game_music_checked_tick' "$dir/skip.log"
 grep -q 'test result: FAILED' "$dir/skip.log"

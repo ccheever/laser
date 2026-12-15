@@ -1,5 +1,6 @@
 #!/bin/bash
 set -euo pipefail
+export CARGO_PROFILE_RELEASE_LTO=false
 # Capture tools before putting the compiler shim on PATH.
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${CARGO_TARGET_DIR:?}" "${LASER_CACHE_DIR:?}"
 export HOST_CLANG="${HOST_CLANG:-$(command -v clang)}"
@@ -10,6 +11,12 @@ cd "$(dirname "$0")"
 export here="$PWD" dir="$CARGO_TARGET_DIR/spatial-run"
 mkdir -p "$dir"
 export TMPDIR="$dir" PATH="$PWD/oracle:$PATH" LASER_WASM_CC="$PWD/oracle/clang"
+snapshots=(../../base/snapshot/[0-9][0-9][0-9])
+latest=${snapshots[${#snapshots[@]}-1]}
+for file in text number; do
+  cmp "vendor/base/$file.lsrk" "$latest/$file.lsrk"
+  echo "vendor/base/$file.lsrk matches $latest"
+done
 python3 oracle/base.py >"$dir/base.lsrk"
 export K_BINDINGS="$dir/abi/spatial.rs"
 if [[ ${1:-} == k-only ]]; then

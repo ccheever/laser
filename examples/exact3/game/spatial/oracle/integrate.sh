@@ -29,6 +29,11 @@ echo 'pub mod shape {include!(env!("K_BINDINGS"));}' >"$dir/glue/game_k.rs"
 rustc --edition 2021 --crate-type rlib -O "$dir/glue/game_k.rs" -L "native=$dir" -l static=spatial -o "$dir/glue/libgame_k.rlib"
 export CARGO_TARGET_DIR="$dir/adapter-target" RUSTFLAGS="-L dependency=$dir/glue --extern game_k=$dir/glue/libgame_k.rlib" RUSTDOCFLAGS="-L dependency=$dir/glue --extern game_k=$dir/glue/libgame_k.rlib"
 cargo test --offline --locked --no-fail-fast -p exact-game-spatial -p exact-game-steer 2>&1 | tee "$dir/primary.log"
+# Stop at entry so a disabled clock cannot leave a renderer spinning.
+# Run every test executable, then pair each failure with its positive run.
+if PORT_SKIP_K=1 PORT_STOP_AT_ENTRY=1 cargo test --offline --locked --no-fail-fast -p exact-game-spatial -p exact-game-steer >"$dir/bypass.log" 2>&1; then exit 1; fi
+grep -q 'K entry disabled by port test' "$dir/bypass.log"
+grep -q 'test result: FAILED' "$dir/bypass.log"
 bash -eu -o pipefail "$here/oracle/graph_integrate.sh"
 if [[ ${CHECK_PHYSICS:-0} == 1 ]]; then
   cargo test --offline --locked --no-fail-fast -p exact-game-physics-2d 2>&1 | tee "$dir/physics.log"

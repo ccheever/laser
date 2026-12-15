@@ -53,13 +53,13 @@ pub fn game_music_tail(q: MusicQueue, generation: u64, capacity: u32, stale_faul
 pub fn game_music_next(q: MusicQueue, tags: Slice[u64], start, end: u64) -> u64:
 	facets no_gc
 	certify no_alloc, no_trap
-	if q.used==0 or tags.len==0: return q.cursor>>10
+	if q.used==0 or tags.len==0: return (q.cursor>>10)&0xffffffff
 	let last=(q.head+%q.used-%1)%tags.len
 	if last>=tags.len: return 0x100000000
 	let prev=as_u32(tags[last])
 	if prev==0xffffffff: return 0x100000000
 	let next=prev+%1
-	if (as_u64(next)<<10)>=end: return start>>10
+	if (as_u64(next)<<10)>=end: return (start>>10)&0xffffffff
 	return as_u64(next)
 
 fn game_music_shifted(q: MusicQueue, capacity: u32) -> MusicQueue:
@@ -98,6 +98,21 @@ fn game_music_discard(q: MusicQueue, tags: Slice[u64], wanted, first, last: u32)
 			break
 	return r
 
+// Both clocks fit and no sample can touch the output. Skip whole loops.
+fn game_music_silent(q: MusicQueue, remaining, start, end: u64) -> MusicQueue:
+	facets no_gc
+	certify no_alloc, no_trap
+	var r=q
+	let width=end-%start
+	if width==0: return r
+	let span=end-%r.cursor
+	r.missed=r.missed+%remaining
+	if remaining<span:
+		r.cursor=r.cursor+%remaining
+	else:
+		r.cursor=start+%((remaining-%span)%width)
+	return r
+
 // Advance through underruns without touching the mix. For an invalid
 // short output preserve the exact prefix, including a lone left sample,
 // and return the queue state immediately before the failing host index.
@@ -107,16 +122,16 @@ fn game_music_scalar_render(q: MusicQueue, tags: Slice[u64], pcm: Slice[f32], ed
 	var r=q
 	r.error=0
 	r.failed=0
-	if tags.len==0 or tags.len>94 or q.used>tags.len or q.head>=tags.len or frames>0x7fffffff or pcm.len!=tags.len*%2048:
+	if tags.len==0 or tags.len>94 or q.used>tags.len or q.head>=tags.len or pcm.len!=tags.len*%2048:
 		r.error=1
-		return r
-	if (start>>10)>0xffffffff or (q.cursor>>10)>0xffffffff or end>0x40000000000:
-		r.error=3
 		return r
 	let first=as_u32(start>>10)
 	var last: u32=0
 	if end>0: last=as_u32((end-1)>>10)
 	for f in 0..<frames:
+		let remaining=as_u64(frames-%f)
+		if r.used==0 and start<end and r.cursor<end and r.missed<=0xffffffffffffffff-%remaining:
+			return game_music_silent(q: r, remaining:, start:, end:)
 		let wanted=as_u32(r.cursor>>10)
 		let offset=as_u32(r.cursor)&1023
 		r=game_music_discard(q: r, tags:, wanted:, first:, last:)
@@ -131,6 +146,9 @@ fn game_music_scalar_render(q: MusicQueue, tags: Slice[u64], pcm: Slice[f32], ed
 			let right=l+%1
 			if l>=pcm.len or right>=pcm.len:
 				r.error=1
+				return r
+			if f>=0x80000000:
+				r.error=2
 				return r
 			let j=f*%2
 			let k=j+%1
@@ -168,7 +186,7 @@ fn game_music_scalar_render(q: MusicQueue, tags: Slice[u64], pcm: Slice[f32], ed
 pub fn game_music_render(q: MusicQueue, tags: Slice[u64], pcm: Slice[f32], edit dst: Slice[f32], frames: u32, gain: f32, start, end: u64) -> MusicQueue:
 	facets no_gc
 	certify no_alloc, no_trap
-	if end>0x40000000000 or tags.len==0 or tags.len>94 or q.used>tags.len or q.head>=tags.len or pcm.len!=tags.len*%2048 or frames>(dst.len>>1) or start>=end or q.cursor>=end or q.missed>(0xffffffffffffffff-%as_u64(frames)):
+	if tags.len==0 or tags.len>94 or q.used>tags.len or q.head>=tags.len or pcm.len!=tags.len*%2048 or frames>(dst.len>>1) or start>=end or q.cursor>=end or q.missed>(0xffffffffffffffff-%as_u64(frames)):
 		return game_music_scalar_render(q:, tags:, pcm:, edit dst:, frames:, gain:, start:, end:)
 	let first=as_u32(start>>10)
 	let last=as_u32((end-%1)>>10)
@@ -216,3 +234,22 @@ pub fn game_music_render(q: MusicQueue, tags: Slice[u64], pcm: Slice[f32], edit 
 			r=game_music_shifted(q: r, capacity: tags.len)
 	return r
 
+
+@export_abi
+pub fn game_music_render_wide(q: MusicQueue, tags: Slice[u64], pcm: Slice[f32], edit dst: Slice[f32], frames: u64, gain: f32, start, end: u64) -> MusicQueue:
+	facets no_gc
+	// One full chunk covers every addressable destination sample.
+	// Further chunks can only underrun or fail on their first write.
+	if frames<=0xffffffff:
+		return game_music_render(q:, tags:, pcm:, edit dst:, frames: as_u32(frames), gain:, start:, end:)
+	var r=game_music_render(q:, tags:, pcm:, edit dst:, frames: 0xffffffff, gain:, start:, end:)
+	var left=frames-%0xffffffff
+	while r.error==0 and left>0:
+		if r.used==0 and start<end and r.cursor<end and r.missed<=0xffffffffffffffff-%left:
+			return game_music_silent(q: r, remaining: left, start:, end:)
+		var count: u32=0xffffffff
+		if left<0xffffffff: count=as_u32(left)
+		let empty: MutSlice[f32]=dst.take_mut(0)
+		r=game_music_render(q: r, tags:, pcm:, edit dst: empty, frames: count, gain:, start:, end:)
+		left=left-%as_u64(count)
+	return r

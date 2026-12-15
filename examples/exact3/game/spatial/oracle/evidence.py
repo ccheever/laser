@@ -175,4 +175,45 @@ e['rungs']['3']={'commands':['PORT_SKIP_K=1 capture::graph (expected failure)','
                  'comparison_driver_repeat':counts('law-integrated.log'),'printed_digest':read('digest-abi.txt').strip(),'formatted_lines':int(re.search(r'(\d+) formatted lines matched',read('integration.log'))[1]),'graph_trace':counts('graph-integration.log'),'meter_adapter_cases':counts('meter-work.log'),'exact_adapter_cases':counts('exact-integration.log'),'swarm_adapter_cases':counts('swarm-integration.log'),'passed':sum(primary.values())+secondary,'spatial':primary['spatial'],'steer':primary['steer'],'ignored_in_steer':ignored['steer'],'bypass_rejected':math_and_generator(checks),
                  'geometry':read('integration.log').strip().splitlines()[-1],
                  'adapters':['oracle/adapter/spatial.patch','oracle/adapter/overlap.rs','oracle/adapter/members.rs','oracle/adapter/cells.rs','oracle/adapter/search.rs','oracle/adapter/readings.rs','oracle/adapter/meter.rs','oracle/adapter/exact.rs','oracle/adapter/script.rs','oracle/adapter/spatial_digest.rs','oracle/adapter/near.rs','oracle/adapter/live.patch']}
+# Only credit tests that pass normally and fail at an actual binding.
+def cases(log, control=False):
+    results={}
+    blocks=re.split(r'^ +Running ',read(log),flags=re.M)[1:]
+    for block in blocks:
+        target=re.search(r'/build/exact-game-([a-z0-9-]+)/',block)[1].replace('-','_')
+        binary=block.split(' (',1)[0].strip()
+        marked=set()
+        for name,body in re.findall(r'^---- (.+?) stdout ----
+(.*?)(?=^---- |^failures:|\Z)',block,re.M|re.S):
+            if 'K entry disabled by port test' in body and re.search(r'^skipped game_',body,re.M):
+                marked.add(name)
+        for name,outcome in re.findall(r'^test (.+?) \.\.\. (ok|FAILED)$',block,re.M):
+            key=(target,binary,name)
+            assert key not in results,key
+            results[key]=outcome=='FAILED' and name in marked if control else outcome=='ok'
+    return results
+positive=cases('primary.log')
+if crate=='music':positive.update(cases('refusals-integrated.log'))
+control=cases('bypass.log',True)
+assert positive.keys()==control.keys() and all(positive.values()),(positive.keys()-control.keys(),control.keys()-positive.keys())
+assert len(positive)==sum(primary.values())+(refusals if crate=='music' else 0)
+sensitive={key for key,failed in control.items() if failed}
+by_package={p:sum(key[0]==p for key in sensitive) for p in primary}
+assert all(by_package.values())
+if crate=='music':
+    assert by_package['music']==primary['music']+refusals
+    assert {key[2] for key in sensitive if key[0]=='audio_player'}=={
+        'exm1_music_scheduler_mixes_pre_clamp_beside_player_output',
+        'music_bridge_renders_combined_player_and_exm1_stream'}
+else:
+    assert by_package['spatial']>=102 and by_package['steer']>=24,by_package
+integration=e['rungs']['3']
+integration['commands'].append('PORT_SKIP_K=1 PORT_STOP_AT_ENTRY=1 cargo test --no-fail-fast (expected failures)')
+integration['cargo_passes_including_repeats']=integration.pop('passed')
+integration['primary_cargo_passes']=primary
+for pkg in primary:del integration[pkg]
+integration['passed']=len(sensitive)
+integration['failed_at_disabled_entry']=by_package
+integration['outside_entry_count']=len(positive)-len(sensitive)
+integration['count_scope']='Primary cases and music supplements that passed and then failed at a disabled K binding. Excludes repeated spatial drivers.'
 (root/'evidence.json').write_text(json.dumps(e,indent=2)+'\n')

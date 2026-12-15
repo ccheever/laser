@@ -74,10 +74,51 @@ checks['audit_mutations_rejected']=len(re.findall('^refused ',read('audit-mutant
 assert checks['audit_mutations_rejected']==len(Path('oracle/audit_mutations.tsv').read_text().splitlines())
 checks['commands'].append('python3 oracle/audit_mutations.py')
 checks['total_mutations_rejected']=checks['audit_mutations_rejected']+checks['runtime_mutations_rejected']
-e['rungs']['1']['wasm_scope']='Bounded codec, queue and session. Dynamic arena ownership is native only.'
+e['rungs']['1']['wasm_scope']='Codec, queue, scripted scheduler and growing arena storage.'
 refusals=counts('refusals-integrated.log')
 assert counts('refusals-reference.log')==refusals>0
 assert counts('integration.log')==sum(primary.values())+refusals
 e['rungs']['3']={'commands':['bash oracle/integrate.sh','cargo test --release --offline --locked -p exact-game-music -p exact-game-audio-player --features music','cargo test --release --locked --offline -p exact-game-music --test port_refusals','PORT_SKIP_K=1 clock_fault_order (expected failure)'],
                  'passed':counts('integration.log'),'music':primary['music'],'audio_player':primary['audio_player'],'supplementary_refusals':refusals,'adapter':'oracle/adapter/lib.rs','bypass_rejected':math_and_generator(checks)}
+# Only credit tests that pass normally and fail at an actual binding.
+def cases(log, control=False):
+    results={}
+    blocks=re.split(r'^ +Running ',read(log),flags=re.M)[1:]
+    for block in blocks:
+        target=re.search(r'/build/exact-game-([a-z0-9-]+)/',block)[1].replace('-','_')
+        binary=block.split(' (',1)[0].strip()
+        marked=set()
+        for name,body in re.findall(r'^---- (.+?) stdout ----
+(.*?)(?=^---- |^failures:|\Z)',block,re.M|re.S):
+            if 'K entry disabled by port test' in body and re.search(r'^skipped game_',body,re.M):
+                marked.add(name)
+        for name,outcome in re.findall(r'^test (.+?) \.\.\. (ok|FAILED)$',block,re.M):
+            key=(target,binary,name)
+            assert key not in results,key
+            results[key]=outcome=='FAILED' and name in marked if control else outcome=='ok'
+    return results
+positive=cases('primary.log')
+if crate=='music':positive.update(cases('refusals-integrated.log'))
+control=cases('bypass.log',True)
+assert positive.keys()==control.keys() and all(positive.values()),(positive.keys()-control.keys(),control.keys()-positive.keys())
+assert len(positive)==sum(primary.values())+(refusals if crate=='music' else 0)
+sensitive={key for key,failed in control.items() if failed}
+by_package={p:sum(key[0]==p for key in sensitive) for p in primary}
+assert all(by_package.values())
+if crate=='music':
+    assert by_package['music']==primary['music']+refusals
+    assert {key[2] for key in sensitive if key[0]=='audio_player'}=={
+        'exm1_music_scheduler_mixes_pre_clamp_beside_player_output',
+        'music_bridge_renders_combined_player_and_exm1_stream'}
+else:
+    assert by_package['spatial']>=102 and by_package['steer']>=24,by_package
+integration=e['rungs']['3']
+integration['commands'].append('PORT_SKIP_K=1 PORT_STOP_AT_ENTRY=1 cargo test --no-fail-fast (expected failures)')
+integration['cargo_passes_including_repeats']=integration.pop('passed')
+integration['primary_cargo_passes']=primary
+for pkg in primary:del integration[pkg]
+integration['passed']=len(sensitive)
+integration['failed_at_disabled_entry']=by_package
+integration['outside_entry_count']=len(positive)-len(sensitive)
+integration['count_scope']='Primary cases and music supplements that passed and then failed at a disabled K binding. Excludes repeated spatial drivers.'
 (root/'evidence.json').write_text(json.dumps(e,indent=2)+'\n')

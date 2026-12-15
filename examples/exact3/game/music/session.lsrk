@@ -1,5 +1,5 @@
 // Each 32-byte instruction consists of an operation, track, bank offset,
-// byte length, transition, fade ticks, raw gain and a reserved word.
+// byte length, transition, fade ticks, raw gain and the high track word.
 // Operations play, stop, feed and render are 0, 1, 2 and 3. Only render
 // spends output space. A short destination returns the committed prefix.
 @export_abi
@@ -20,7 +20,7 @@ pub fn game_music_session(bank, commands: Slice[u8], rate, hz, capacity: u32, fi
 		let at=i*32
 		let action=commands.read_u32_le(at)
 		if action<2:
-			let cmd=MusicCommand(track: commands.read_u32_le(at+4), offset: commands.read_u32_le(at+8), bytes: commands.read_u32_le(at+12), transition: commands.read_u32_le(at+16), fade: commands.read_u32_le(at+20), gain: f32_from_bits(commands.read_u32_le(at+24)), stop: action==1)
+			let cmd=MusicCommand(track: as_u64(commands.read_u32_le(at+4))|(as_u64(commands.read_u32_le(at+28))<<32), offset: commands.read_u32_le(at+8), bytes: commands.read_u32_le(at+12), transition: commands.read_u32_le(at+16), fade: commands.read_u32_le(at+20), gain: f32_from_bits(commands.read_u32_le(at+24)), stop: action==1)
 			state=game_music_schedule(s: state, cmd:, bank:, edit tags:, edit pcm:)
 		else if action==2:
 			state=game_music_refill(s: state, bank:, edit tags:, edit pcm:)

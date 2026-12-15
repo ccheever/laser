@@ -179,3 +179,33 @@ fn e91_wide_track_now() { wide_track(false) }
 
 #[test]
 fn e92_wide_track_on_bar() { wide_track(true) }
+
+#[test]
+fn repeat_one_block() {
+    let blob = constant(0, 3);
+    let mut q = StreamQueue::new(parse_exm1_header(&blob).unwrap(), 1);
+    assert_eq!(q.feed_from_blob(&blob), Ok(1));
+    let mut out = [0.; 16];
+    q.render_add(8, 1., &mut out);
+    assert_eq!((q.cursor_frame(), q.buffered_blocks(), q.underrun_frames()), (2, 1, 0));
+    assert_eq!(out[..10], out[6..]);
+    assert!(out.iter().all(|&x| x > 0.14));
+}
+
+#[test]
+fn exact_mix_endpoints() {
+    let inner = f32::from_bits(0x3f7fffff);
+    let outer = f32::from_bits(0x3f800001);
+    let mut out = vec![];
+    assert_eq!(mix_pre_clamp(&[-outer, -1., -inner, inner, 1., outer], &[0.; 6], 1., 1., &mut out), 2);
+    assert_eq!(out, [-1., -1., -inner, inner, 1., 1.]);
+}
+
+#[test]
+fn high_initial_steps() {
+    for (x, index) in [(0.8, 86), (0.875, 87), (1., 88)] {
+        let blob = encode_exm1(&[0., x], TrackMeta { channels: 1, sample_rate: 48000,
+            loop_start_frame: 0, loop_end_frame: 2, frames_per_bar: 800 }).unwrap();
+        assert_eq!(blob[42], index);
+    }
+}

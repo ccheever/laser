@@ -196,14 +196,14 @@ pub fn test_space_link_removal() -> u32:
 	row.mask=2
 	row.first=game_space_add(edit index:, edit cells:, edit links:, row:, slot: 1, sides: 0)
 	if row.first!=2 or not rows.push(row): return 4
-	let removed=game_space_take(edit index:, rows:, edit cells:, edit links:, row:)
+	game_space_take(edit index:, rows:, edit cells:, edit links:, row:)
 	let earlier=links.at(0)
 	let head=cells.at(1)
 	if earlier.prev!=0 or head.first!=1 or head.count!=1 or head.mask!=1: return 5
 	if index.held!=1: return 7
 	var last=rows.at(0)
 	last.first=1
-	let done=game_space_take(edit index:, rows:, edit cells:, edit links:, row: last)
+	game_space_take(edit index:, rows:, edit cells:, edit links:, row: last)
 	if index.held!=0: return 8
 	return 0
 
@@ -390,7 +390,7 @@ pub fn test_space_coarse_and_tail() -> u32:
 	head.slot=1
 	head.first=game_space_add(edit index:, edit cells:, edit links:, row: head, slot: 0, sides: 0)
 	if head.first!=2 or not rows.push(head): return 3
-	let done=game_space_take(edit index:, rows:, edit cells:, edit links:, row: tail)
+	game_space_take(edit index:, rows:, edit cells:, edit links:, row: tail)
 	let coarse=cells.at(0)
 	if coarse.first!=2 or coarse.mask!=2 or links.at(1).next!=0: return 4
 	return 0

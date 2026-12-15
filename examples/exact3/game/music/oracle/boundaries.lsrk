@@ -128,7 +128,7 @@ pub fn test_music_block_number_limits() -> u32:
 	if game_music_next(q:, tags: tags.as_slice(), start: 0, end: 1025)!=0xffffffff: return 2
 	q.cursor=0x40000000000
 	let bad=game_music_feed(h:, q:, edit tags: tags.as_mut_slice(), edit pcm: pcm.as_mut_slice(), blob: b"")
-	if bad.error!=9 or bad.used!=0: return 3
+	if bad.error!=1 or bad.failed!=0 or bad.used!=0: return 3
 	q.used=1
 	tags[0]=0xffffffff
 	if game_music_next(q:, tags: tags.as_slice(), start: 0, end: 1025)!=0x100000000: return 4
@@ -211,7 +211,7 @@ pub fn test_music_evict_first_minimum() -> u32:
 	cmd.stop=false
 	cmd.gain=1.0
 	for i in 0..<5:
-		cmd.track=i
+		cmd.track=as_u64(i)
 		if i!=0: cmd.fade=10
 		s=game_music_accept(s:, cmd:, header: s.a.header, queue: game_music_new())
 		if s.error!=0: return 1
@@ -227,7 +227,7 @@ pub fn test_music_evict_first_minimum() -> u32:
 	if s.count!=4 or s.fired!=5: return 3
 	for i in 0..<4:
 		let l=game_music_layer(s:, i:)
-		if l.cmd.track!=i+1: return 4
+		if l.cmd.track!=as_u64(i+1): return 4
 	return 0
 
 pub fn test_music_ima_clip() -> bool:
@@ -274,4 +274,88 @@ pub fn test_turn_full_carry_and_large_angle() -> u32:
 	if not r.negative or r.c!=0 or r.d!=0 or r.a!=0x1603: return 1
 	let angle=gm_reduce_angle(bits: 0x7f7fffff)
 	if angle.x< -0.786 or angle.x>0.786: return 2
+	return 0
+
+pub fn test_music_short_loop() -> u32:
+	facets no_gc
+	var tags: FixedArray[u64, 1]=fixed_new()
+	var pcm: FixedArray[f32, 2048]=fixed_new()
+	var dst: FixedArray[f32, 16]=fixed_new()
+	var block: FixedArray[u8, 1031]=fixed_new()
+	block[1]=32
+	block[5]=32
+	let h=game_music_meta(channels: 2, rate: 48000, bar: 800, total: 3, start: 0, end: 3)
+	let q=game_music_push(h:, q: game_music_new(), edit tags: tags.as_mut_slice(), edit pcm: pcm.as_mut_slice(), generation: 1, block: 0, src: block.as_slice(), stale_fault: false)
+	let r=game_music_render(q:, tags: tags.as_slice(), pcm: pcm.as_slice(), edit dst: dst.as_mut_slice(), frames: 8, gain: 1.0, start: 0, end: 3)
+	if r.used!=1 or r.missed!=0 or r.cursor!=2 or r.error!=0 or dst[0]<=0.0: return 1
+	for i in 0..<10:
+		if dst[i]!=dst[i+6]: return 2
+	let short=game_music_render(q:, tags: tags.as_slice(), pcm: pcm.as_slice(), edit dst: dst.as_mut_slice().take_mut(6), frames: 4, gain: 1.0, start: 0, end: 3)
+	if short.error!=2 or short.failed!=6 or short.used!=1 or short.cursor!=0: return 3
+	return 0
+
+pub fn test_music_clip_edges() -> bool:
+	facets no_gc
+	var a: FixedArray[f32, 6]=fixed_new()
+	var b: FixedArray[f32, 6]=fixed_new()
+	var dst: FixedArray[f32, 6]=fixed_new()
+	for i in 0..<3:
+		a[i]=f32_from_bits(0xbf800001-i)
+		a[5-i]=f32_from_bits(0x3f800001-i)
+	let clips=game_music_mix(sfx: a.as_slice(), music: b.as_slice(), edit dst: dst.as_mut_slice(), bus: 1.0, master: 1.0)
+	return clips==2 and dst[0]==-1.0 and dst[1]==-1.0 and dst[2]==a[2] and dst[3]==a[3] and dst[4]==1.0 and dst[5]==1.0
+
+pub fn test_music_top_steps() -> bool:
+	facets no_gc
+	var src: FixedArray[f32, 2]=fixed_new()
+	var table: FixedArray[i32, 89]=fixed_new()
+	game_music_ima_steps(edit table:)
+	src[1]=0.8
+	let a=game_music_begin_ima(table:, src: src.as_slice(), lane: 0, channels: 1, state: 255)
+	src[1]=0.875
+	let b=game_music_begin_ima(table:, src: src.as_slice(), lane: 0, channels: 1, state: 255)
+	src[1]=1.0
+	let c=game_music_begin_ima(table:, src: src.as_slice(), lane: 0, channels: 1, state: 255)
+	return a.index==86 and b.index==87 and c.index==88
+
+pub fn test_music_public_widths() -> u32:
+	facets no_gc
+	var tags: FixedArray[u64, 2]=fixed_new()
+	var pcm: FixedArray[f32, 4096]=fixed_new()
+	var dst: FixedArray[f32, 8]=fixed_new()
+	let max: u64=0xffffffffffffffff
+	let limit: u64=0x40000000000
+	var q=game_music_seek(q: game_music_new(), frame: limit+5, total: limit*2)
+	let a=game_music_render(q:, tags: tags.as_slice(), pcm: pcm.as_slice(), edit dst: dst.as_mut_slice(), frames: 4, gain: 1.0, start: 0, end: limit*2)
+	if a.error!=0 or a.cursor!=limit+9 or a.missed!=4: return 1
+	q=game_music_seek(q:, frame: max, total: max)
+	if game_music_next(q:, tags: tags.as_slice(), start: 0, end: max)!=0xffffffff: return 2
+	let b=game_music_render(q:, tags: tags.as_slice(), pcm: pcm.as_slice(), edit dst: dst.as_mut_slice(), frames: 3, gain: 1.0, start: 0, end: max)
+	if b.error!=0 or b.cursor!=2 or b.missed!=3: return 3
+	q=game_music_seek(q:, frame: limit, total: limit+1)
+	let c=game_music_render(q:, tags: tags.as_slice(), pcm: pcm.as_slice(), edit dst: dst.as_mut_slice(), frames: 2, gain: 1.0, start: 0, end: limit+1)
+	if c.error!=0 or c.cursor!=1 or c.missed!=2: return 4
+	var h=game_music_meta(channels: 2, rate: 1, bar: 1, total: 3000, start: 0, end: 3000)
+	h.total=limit*2
+	h.end=h.total
+	h.blocks=0
+	let bad=game_music_feed(h:, q:, edit tags: tags.as_mut_slice(), edit pcm: pcm.as_mut_slice(), blob: b"")
+	if bad.error!=8 or bad.failed!=0: return 5
+	let d=game_music_render_wide(q: game_music_new(), tags: tags.as_slice(), pcm: pcm.as_slice(), edit dst: dst.as_mut_slice().take_mut(0), frames: 0x80000000, gain: 1.0, start: 0, end: 3000)
+	if d.error!=0 or d.cursor!=2648 or d.missed!=0x80000000: return 6
+	let e=game_music_render_wide(q: game_music_new(), tags: tags.as_slice(), pcm: pcm.as_slice(), edit dst: dst.as_mut_slice().take_mut(0), frames: 0x100000001, gain: 1.0, start: 1, end: 4)
+	if e.error!=0 or e.cursor!=2 or e.missed!=0x100000001: return 7
+	var s=game_music_scheduler(rate: 48000, hz: 60)
+	var cmd=s.pending
+	cmd.stop=false
+	cmd.track=0x100000000
+	cmd.gain=1.0
+	s=game_music_accept(s:, cmd:, header: h, queue: game_music_new())
+	if s.a.cmd.track!=0x100000000 or s.fired!=1: return 8
+	cmd.track=0x100000001
+	cmd.transition=1
+	s=game_music_request(s:, cmd:)
+	if not s.waiting or s.pending.track!=0x100000001: return 9
+	s=game_music_accept(s:, cmd: s.pending, header: h, queue: game_music_new())
+	if s.count!=2 or s.b.cmd.track!=0x100000001 or s.fired!=2: return 10
 	return 0

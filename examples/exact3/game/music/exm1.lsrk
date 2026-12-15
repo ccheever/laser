@@ -255,7 +255,7 @@ pub fn game_music_encode(src: Slice[f32], edit dst: Slice[u8], channels, state: 
 	if dst.len<516: return 0xffffffff
 	if channels==2 and dst.len<1031: return 0xffffffff
 	var table: FixedArray[i32, 89]=fixed_new()
-	let initialized=game_music_ima_steps(edit table:)
+	game_music_ima_steps(edit table:)
 	var a=game_music_begin_ima(table:, src:, lane: 0, channels:, state: state&255)
 	dst[0]=as_u8(a.predictor)
 	dst[1]=as_u8(as_u32(a.predictor)>>8)
@@ -315,7 +315,7 @@ pub fn game_music_decode(src: Slice[u8], edit dst: Slice[f32], channels, valid: 
 	dst[0]=game_music_stereo(x: a.predictor)
 	dst[1]=game_music_stereo(x: b.predictor)
 	var table: FixedArray[i32, 89]=fixed_new()
-	let initialized=game_music_ima_steps(edit table:)
+	game_music_ima_steps(edit table:)
 	if channels==1:
 		for i in 1..<valid:
 			let j=i-%1
