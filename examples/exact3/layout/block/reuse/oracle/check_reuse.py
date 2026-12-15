@@ -92,7 +92,7 @@ def check():
     assert raw==lzma.decompress(fixture.read_bytes())
     stats["recorded_suite"]=counts
     stats.update(validate(name,program(),raw,16,changes))
-    extra=Path(name,"oracle/extra.rs").read_text().count("#[test]")
+    extra=sum(p.read_text().count("#[test]") for p in Path(name,"oracle").glob("*extra.rs"))
     result,link=native(name,[["resume","reuse"],["geometry","lb_new_metrics"]],counts,extra)
     result["rung2"]=stats
     details=result["rung3"]

@@ -220,9 +220,7 @@ fn private_cold_poll_and_publication(){
         let collapse=a==0&&b==0&&c!=0;
         let tail=if collapse{(17,neg)}else if a==0&&d!=0&&(e==f||g>=e){(11,neg)}else{(0,0)};
         trace(&[36,a,b,c,17,0,11,neg,d,e,f,g,0,20,h,30,i,j,1,b],&[collapse as u32,tail.0,tail.1,20+10*h,i*j*b]);
-        let need=a==0&&b!=0&&c==0;
         trace(&[41,a,b,15,neg,c,4,d,e,f,g],&[(a==0&&b!=0) as u32,15*(1-a)*b,neg*(1-a)*b,if c!=0{4}else{2},(d!=0&&e==f&&g!=0) as u32]);
-        let _=need;
         let mut row=[11,a,b*7,0,0,0,0,0,0,0];
         row[4+(k as usize%6)]=c;
         trace(&row,&[if a==0&&b==0{2}else if c==0{1}else{0}]);
@@ -280,5 +278,39 @@ fn private_measurement_and_abspos(){
         let mut r=[0;40];r[0]=43;r[1]=2;r[2]=2;r[24]=1;
         if n!=0{r[n]^=1}
         pass(&r,!matches!(n,1|2|5|6|7|9|10|11|12|16|22|23|24|25|30|31));
+    }
+}
+
+#[test]
+fn collapse_end_thresholds(){
+    for c in [i64::MIN,-1,0,1,17,12345,i64::MAX]{
+        let cursor=LayoutSum::from_raw(c);
+        for start in [U::MIN,Z,U::MAX]{
+            for tail in [U::MIN,U::from_raw(-1),Z,U::from_raw(1),U::MAX]{
+                let p=margin(MarginStrut::default(),tail);
+                for separate in [false,true]{for can in [false,true]{for adjoins in [false,true]{
+                    let mut end=cursor;
+                    if (separate||!can)&&!adjoins{end=end.add_unit(sum(p))}
+                    trace(&[35,c as u32,(c>>32) as u32,w(p.positive),w(p.negative),separate as u32,can as u32,adjoins as u32,w(start)],
+                        &[w(end.sub_unit(start).saturate_to_unit())]);
+                }}}
+            }
+        }
+    }
+}
+
+#[test]
+fn absolute_child_admission(){
+    for display in [Display::Block,Display::Inline,Display::Grid,Display::GridLanes,Display::Flex,Display::InlineGrid,Display::Table]{
+        for position in [Position::Absolute,Position::Fixed,Position::Relative]{
+            for x in [Overflow::Clip,Overflow::Visible,Overflow::Hidden,Overflow::Auto,Overflow::Scroll]{
+                for y in [Overflow::Clip,Overflow::Visible,Overflow::Hidden,Overflow::Auto,Overflow::Scroll]{
+                    let s=BoxStyle{display,position,overflow:[x,y],..Default::default()};
+                    let mut r=style_row(43,&s);r[24]=1;
+                    pass(&r,position==Position::Absolute&&matches!(display,Display::Block|Display::Flex|Display::Grid|Display::GridLanes|Display::Inline)
+                        &&s.overflow.iter().all(|axis|matches!(axis,Overflow::Visible|Overflow::Clip|Overflow::Hidden)));
+                }
+            }
+        }
     }
 }

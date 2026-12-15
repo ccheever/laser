@@ -75,7 +75,9 @@ def install(work,record,extra=False):
         z+="\nuse crate::resume::{trace,dirty_row};\n"
         x=x[x.index("const BASELINE_SCAN"):]
         x="use super::content_alignment;\n"+x+read("record")
-        if extra:x+=read("extra")
+        if extra:
+            x+=read("extra")
+            y+=read("simple_extra")
     else:
         x=x[x.index("pub(crate) enum ResumeStep"):x.index("fn has_edge_baselines")]+read("adapter/resume")+x[x.index("#[test]"):]
         y=read("adapter/simple")
