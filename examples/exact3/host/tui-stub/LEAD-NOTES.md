@@ -106,6 +106,7 @@ not free the rest of a source file.
 | ReloadResult | reload_result.lsrk | tui_reload_result | reload.rs |
 | ReloadStatus | reload_status.lsrk | tui_reload_status | reload.rs |
 | WorkerReloadEvent | worker_reload_event.lsrk | tui_worker_reload_event | reload.rs |
+| PropertyRequest | property_request.lsrk | tui_property_request | reload.rs |
 
 ### surface
 
@@ -113,12 +114,14 @@ not free the rest of a source file.
 | --- | --- | --- | --- |
 | RootFrame | root_frame.lsrk | tui_root_frame | wire.rs, surface_js.rs |
 | WakeCallback | wake_callback.lsrk | tui_wake_callback | surface_js.rs |
+| PropertyRequest | property_request.lsrk | tui_property_request | wire.rs, surface_js.rs |
 
 ### serve
 
 | Rust owner | Module | Operations prefix | Waiting rows |
 | --- | --- | --- | --- |
 | RootFrame | root_frame.lsrk | tui_root_frame | serve_js/helpers.rs, serve_js.rs |
+| PropertyRequest | property_request.lsrk | tui_property_request | serve_js/helpers.rs, serve_js.rs |
 
 ### kernel
 

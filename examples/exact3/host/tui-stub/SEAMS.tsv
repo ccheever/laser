@@ -8,7 +8,7 @@ WakeCallback	callback	host/tui-stub/src/dev_driver.rs,host/tui-stub/src/kernel_o
 ReloadResult	payload	host/tui-stub/src/dev_driver.rs,host/tui-stub/src/reload.rs,host/tui-stub/src/worker.rs	4053	published
 ReloadStatus	payload	host/tui-stub/src/dev_driver.rs,host/tui-stub/src/reload.rs,host/tui-stub/src/worker.rs	4053	published
 WorkerReloadEvent	payload	host/tui-stub/src/dev_driver.rs,host/tui-stub/src/reload.rs,host/tui-stub/src/worker.rs	4053	published
-PropertyRequest	callback	host/tui-stub/src/reload.rs,host/tui-stub/src/serve_js.rs,host/tui-stub/src/serve_js/helpers.rs,host/tui-stub/src/surface_js.rs,host/tui-stub/src/wire.rs	3975	open
+PropertyRequest	callback	host/tui-stub/src/reload.rs,host/tui-stub/src/serve_js.rs,host/tui-stub/src/serve_js/helpers.rs,host/tui-stub/src/surface_js.rs,host/tui-stub/src/wire.rs	3975	published
 CapturedLogs	storage	host/tui-stub/src/reload.rs,host/tui-stub/src/surface_js.rs,host/tui-stub/src/worker.rs	3511	open
 ReloadSocket	object	host/tui-stub/src/bin/exact_tui_stub.rs,host/tui-stub/src/dev_driver.rs,host/tui-stub/src/ipc.rs,host/tui-stub/src/supervisor.rs	3504	open
 KernelMetricsEntry	storage	host/tui-stub/src/dev_driver.rs,host/tui-stub/src/kernel_override.rs,host/tui-stub/src/reload.rs	3491	open
