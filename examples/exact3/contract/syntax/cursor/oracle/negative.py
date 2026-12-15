@@ -32,12 +32,33 @@ seeds=[
     ('roundtrip','cst_roundtrip_exact: exact','cst_roundtrip_exact: not exact','green'),
     ('node_count','return nodes[id*9+7]-id','return nodes[id*9+7]-id+1','green'),
     ('token_count','return nodes[id*9+2]-nodes[id*9+1]','return nodes[id*9+2]-nodes[id*9+1]+1','green'),
+    ('legacy','return CS_P_BRACE','return CS_P_NEWLINE','blocks'),
+    ('required','if required and frame[1]==0:', 'if required and frame[1]==1:', 'blocks'),
+    ('slashdash','mark: frame[3], kind: 8','mark: frame[3], kind: 7','blocks'),
+    ('list','items[count]=item.value','items[count]=item.value+1','blocks'),
+    ('suppress','if line==rows[j*3]:','if line!=rows[j*3]:','errors'),
+    ('sort','if l<line or (l==line','if l>line or (l==line','errors'),
+    ('budget','n=CS_MAX_REFUSALS','n=CS_MAX_REFUSALS-1','errors'),
+    ('retired','and not retired and n>CS_MAX_REFUSALS','and n>CS_MAX_REFUSALS','errors'),
+    ('path','ext: b".contract"','ext: b".contractx"','uses'),
+    ('import','ext: b".mjs"','ext: b".mjsx"','uses'),
+    ('alias','alias=local.value','alias=name.value','uses'),
+    ('retry','p.pos=head.value','p.pos=head.value+1','uses'),
+    ('timer','if id<4:', 'if id<2:', 'names'),
+    ('gate','if gate!=CS_NONE:', 'if gate==CS_NONE:', 'names'),
+    ('default_ms','fallback: b"1000"', 'fallback: b"100"', 'names'),
+    ('typename','if form.len==7 and','if form.len==8 and','names'),
+    ('printed_type','single: false, json: false, edit dst: dst.tail_mut(pos)', 'single: false, json: true, edit dst: dst.tail_mut(pos)', 'names'),
+    ('persist','a derive is recomputed','a derive is transformed','names'),
+    ('platform','p.pos=p.pos+4','p.pos=p.pos+3','names'),
+    ('continue','above, and a declaration','above, and each declaration','names'),
+    ('same_line','parentheses opened there','parentheses nearby','names'),
 ]
 for name,old,new,test in seeds:
     assert tests.count(old)==1,old
     source=tests.replace(old,new)
     if test in ['credit','hidden','reserved','crossing']:
-        source=source.split('fn cs_check_span(')[0]
+        source=source.split('fn cs_verify_blocks(')[0]
     elif test!='green':
         source=source.split('fn cs_verify_tree(')[0]
     else:

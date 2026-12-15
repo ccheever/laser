@@ -56,3 +56,53 @@ diagnostic	pastEnd	offset>=text.len	offset>text.len
 diagnostic	chunkUTF8	if not num_utf8(text):	if num_utf8(text):
 diagnostic	overrun	written>text.len-offset	written>text.len
 ratio	shortCss	if p>as_u64(dst.len): return -2-as_i64(p)	if p>as_u64(dst.len): return -1-as_i64(p)
+validate	auto	(flags&16)==0	(flags&16)!=0
+validate	percent	(flags&32)!=0	(flags&32)==0
+validate	ending	(flags&64)!=0	(flags&64)==0
+validate	placement	InvalidGridSpan	InvalidGridTrack
+validate	tracks	InvalidGridTrack	InvalidGridSpan
+validate	height	InvalidLineHeight	InvalidHeight
+validate	rare	(flags&1)!=0	(flags&1)==0
+validate	transition	InvalidTransition	InvalidAnimation
+validate	pascal	c==95 or c==45	c==95 or c==46
+validate	order	self.check_finite()	self.check_valid()
+validate	unknown	schema: unknown codec	schema: invalid codec
+validate	capacity	if n>as_u64(dst.len): return -2-as_i64(n)	if n>as_u64(dst.len): return -1-as_i64(n)
+validate	flags	if flags>127	if flags>128
+validate	utf8	not num_utf8(field)	not num_utf8(code)
+codec	reader	r.dimension(StyleId::	r.width(StyleId::
+codec	writer	.wire()	.css()
+codec	path	words: SC_CODEC_PATH, index: code-15	words: SC_CODEC_ERROR, index: code-15
+codec	enum	as u8	as u16
+codec	clone	code>0 and code<11	code>0 and code<10
+codec	rareField	if kind==1: n=ks_append	if kind==0: n=ks_append
+codec	gridDynamic	set_grid_dynamic	set_grid_direct
+codec	gridDecode	decode_grid_rows	encode_grid_rows
+codec	optional	Option<ColorValue>	ColorValue
+codec	refuse	if kind>16	if kind>17
+rowcode	wire	encode_grid_rows	write_grid_rows
+rowcode	rare	if mode==1 and (flags&1)==0	if mode==1 and (flags&1)!=0
+rowcode	cold	if mode==2 and (flags&4)==0	if mode==2 and (flags&4)!=0
+rowcode	inherit	if (flags&2)==0	if (flags&2)!=0
+rowcode	color	code==8 or code==9	code==7 or code==9
+rowcode	copy	if not ks_codec_copy(code):	if ks_codec_copy(code):
+rowcode	unknown	if code==SC_NONE: return -1	if code==77: return -1
+rowcode	mode	if mode>3: return -1	if mode>4: return -1
+defaults	positiveLimit	hi=255	hi=256
+defaults	negativeLimit	lo= -2147483648	lo= -2147483647
+defaults	fraction	i64_to_f64(integer)!=x	i64_to_f64(integer)>x
+defaults	paint	Paint::BLACK	Paint::WHITE
+defaults	enumCase	s: text)	s: field)
+defaults	role	ColorValue::Role(	ColorValue::Fixed(
+defaults	fixed	ColorValue::Fixed(Color(	ColorValue::Role(Color(
+defaults	keyword	kind==9 and ty!=1	kind==9 and ty==1
+defaults	dimension	Dimension::Points(	Dimension::Percent(
+defaults	negativeZero	pos: 0, bits: data[0], mode: 0, frac: 0)	pos: 0, bits: data[0], mode: 4, frac: 0)
+defaults	vecSecond	bits: data[3]	bits: data[1]
+defaults	vecMissing	len is 1 but the index is 1	len is 2 but the index is 1
+defaults	errTag	4294967296+as_i64(size)	4294967295+as_i64(size)
+defaults	short	if size>as_u64(cap)	if size>=as_u64(cap)
+defaults	invalid	mode>2	mode>3
+defaults	utf8	if not num_utf8(role)	if num_utf8(role)
+debug	control	if c==9	if c==8
+debug	hidden	scalar<32	scalar<27

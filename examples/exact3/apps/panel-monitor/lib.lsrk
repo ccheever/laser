@@ -1,0 +1,240 @@
+// Storage starts with next slot, live count and a bit per dirty graph.
+// Slots are interleaved raw IEEE payloads. A failed picture leaves both
+// dirty bits untouched, so the host may retry with a larger destination.
+@export_abi
+pub fn panel_add(edit ring: Slice[u64], busy, full: u64) -> bool:
+	if ring.len<243 or ring[0]>=120 or ring[1]>120: return false
+	let index=3+as_u32(ring[0])*2
+	ring[index]=busy
+	ring[index+1]=full
+	ring[0]=(ring[0]+1)%120
+	if ring[1]<120: ring[1]+=1
+	ring[2]=3
+	return true
+
+fn panel_clamp(x: f64) -> f64:
+	if x<0.0: return 0.0
+	if x>1.0: return 1.0
+	return x
+
+@export_abi
+pub fn panel_picture(edit ring: Slice[u64], source: Slice[u8], edit pixels: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if ring.len<243 or ring[0]>=120 or ring[1]>120: return -1
+	var graph: u32=0
+	if source.len==14 and source.eq_at(0,b"memory-history"): graph=1
+	else if source.len!=12 or not source.eq_at(0,b"load-history"): return 0
+	let mask: u64=1<<as_u64(graph)
+	if (ring[2]&mask)==0: return 0
+	if pixels.len<6240: return -1
+	for i in 0..<6000: pixels[i]=0
+	for i in 6000..<6240: pixels[i]=255
+	let count=as_u32(ring[1])
+	let next=as_u32(ring[0])
+	for i in 0..<count:
+		let slot=(next+120-count+i)%120
+		let level=panel_clamp(f64_from_bits(ring[3+slot*2+graph]))
+		let x=level*25.0
+		var height=as_u32(f64_to_i64_sat(x))
+		if x-u32_to_f64(height)>=0.5: height+=1
+		let start=240-2*count+2*i
+		for j in 0..<height:
+			let left=(24-j)*240+start
+			pixels[left]=255
+			pixels[left+1]=255
+	ring[2]-=mask
+	return 6240
+
+record PanelSpan:
+	at: u32
+	n: u32
+
+fn panel_trim(s: Slice[u8]) -> PanelSpan:
+	facets no_gc, fuel
+	var at: u32=0
+	var first=s.len
+	var end=s.len
+	while at<s.len:
+		let v=base_scalar(s:, at:)
+		if as_u32(v)==0xffffffff: return PanelSpan(at: 0, n: 0)
+		if not base_whitespace(as_u32(v)):
+			if first==s.len: first=at
+			end=as_u32(v>>32)
+		at=as_u32(v>>32)
+	return PanelSpan(at: first, n: end-first)
+
+fn panel_space(c: u8) -> bool:
+	return c==32 or c==9 or c==10 or c==13 or c==12
+
+fn panel_token(s: Slice[u8], skip: bool) -> PanelSpan:
+	facets no_gc, fuel
+	var at: u32=0
+	while at<s.len and panel_space(s[at]): at+=1
+	if skip:
+		while at<s.len and not panel_space(s[at]): at+=1
+		while at<s.len and panel_space(s[at]): at+=1
+	let start=at
+	while at<s.len and not panel_space(s[at]): at+=1
+	return PanelSpan(at: start, n: at-start)
+
+fn panel_value(s: Slice[u8], span: PanelSpan, fallback: f64) -> f64:
+	facets no_gc, fuel
+	var b: FixedArray[u64, 1]=fixed_new()
+	if base_float(s: s.tail(span.at).take(span.n), single: false, edit dst: b.as_mut_slice())!=0: return fallback
+	return f64_from_bits(b[0])
+
+fn panel_memory(s: Slice[u8], total: bool) -> f64:
+	facets no_gc, fuel
+	var start: u32=0
+	while start<s.len:
+		let tail=s.tail(start)
+		var n: u32=0
+		while n<tail.len and tail[n]!=10: n+=1
+		let line=tail.take(n)
+		if (total and n>=9 and line.eq_at(0,b"MemTotal:")) or (not total and n>=13 and line.eq_at(0,b"MemAvailable:")):
+			return panel_value(s: line, span: panel_token(s: line, skip: true), fallback: 0.0)
+		if n==tail.len: break
+		start+=n+1
+	return 0.0
+
+fn panel_cores(s: Slice[u8]) -> f64:
+	facets no_gc, fuel
+	var n: u32=0
+	for i in 0..<s.len:
+		if (i==0 or s[i-1]==10) and s.len-i>=9 and s.eq_at(i,b"processor"): n+=1
+	if n==0: return 1.0
+	return u32_to_f64(n)
+
+fn panel_copy(edit dst: Slice[u8], pos: u32, text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if pos>dst.len or text.len>dst.len-pos: return 0xffffffff
+	for i in 0..<text.len: dst[pos+i]=text[i]
+	return pos+text.len
+
+fn panel_dec(edit dst: Slice[u8], pos: u32, n: u64, width: u32) -> u32:
+	facets no_gc, fuel
+	let end=base_padded(x: n, hex: false, upper: false, width:, at: pos, edit dst:)
+	if end<0: return 0xffffffff
+	return as_u32(end)
+
+// Rust precision zero rounds halfway to even, retaining negative zero.
+fn panel_rounded(edit dst: Slice[u8], pos: u32, value: f64) -> u32:
+	facets no_gc, fuel
+	var p=pos
+	let bits=f64_to_bits(value)
+	if value!=value: return panel_copy(edit dst:, pos: p, text: b"NaN")
+	if (bits>>63)!=0: p=panel_copy(edit dst:, pos: p, text: b"-")
+	let mag=bits&0x7fffffffffffffff
+	if mag==0x7ff0000000000000: return panel_copy(edit dst:, pos: p, text: b"inf")
+	let x=f64_from_bits(mag)
+	if x<4503599627370496.0:
+		var n=f64_to_i64_sat(x)
+		let rem=x-i64_to_f64(n)
+		if rem>0.5 or (rem==0.5 and n%2==1): n+=1
+		return panel_dec(edit dst:, pos: p, n: as_u64(n), width: 0)
+	// At exponent 52 and above the number is already integral.
+	let sig=(mag&0xfffffffffffff)|0x10000000000000
+	let power=as_u32(mag>>52)-1075
+	var digits: FixedArray[u8, 310]=fixed_new()
+	var v=sig
+	var n: u32=0
+	while v!=0:
+		digits[n]=as_u8(v%10)
+		v=v/10
+		n+=1
+	for bit in 0..<power:
+		var carry: u32=0
+		let len=n
+		for j in 0..<len:
+			let d=2*as_u32(digits[j])+carry
+			digits[j]=as_u8(d%10)
+			carry=d/10
+		if carry!=0:
+			digits[n]=1
+			n+=1
+	if p>dst.len or dst.len-p<n: return 0xffffffff
+	let len=n
+	for j in 0..<len: dst[p+j]=48+digits[len-1-j]
+	return p+n
+
+fn panel_seconds(x: f64) -> u64:
+	if x!=x or x<=0.0: return 0
+	if x>=18446744073709551616.0: return 0xffffffffffffffff
+	if x>=9223372036854775808.0: return as_u64(f64_to_i64_sat(x-9223372036854775808.0))|0x8000000000000000
+	return as_u64(f64_to_i64_sat(x))
+
+fn panel_uptime(edit dst: Slice[u8], pos: u32, seconds: u64) -> u32:
+	facets no_gc, fuel
+	var p=pos
+	if seconds>=86400:
+		p=panel_dec(edit dst:, pos: p, n: seconds/86400, width: 0)
+		p=panel_copy(edit dst:, pos: p, text: b" d ")
+	p=panel_dec(edit dst:, pos: p, n: seconds/3600%24, width: 0)
+	p=panel_copy(edit dst:, pos: p, text: b":")
+	return panel_dec(edit dst:, pos: p, n: seconds/60%60, width: 2)
+
+@export_abi
+pub fn panel_file(i: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if i==0: return panel_copy(edit dst:, pos: 0, text: b"proc/cpuinfo")
+	if i==1: return panel_copy(edit dst:, pos: 0, text: b"proc/loadavg")
+	if i==2 or i==3: return panel_copy(edit dst:, pos: 0, text: b"proc/meminfo")
+	if i==4: return panel_copy(edit dst:, pos: 0, text: b"proc/uptime")
+	if i==5: return panel_copy(edit dst:, pos: 0, text: b"sys/class/thermal/thermal_zone0/temp")
+	if i==6: return panel_copy(edit dst:, pos: 0, text: b"proc/sys/kernel/hostname")
+	return 0
+
+// The six ends delimit host, load, used, total, uptime and temperature.
+// The last three words hold cores, busy and memory fraction, in that order.
+@export_abi
+pub fn panel_stats(cpu, load, total_file, available_file, uptime, thermal, hostname: Slice[u8], edit ring: Slice[u64], edit dst: Slice[u8], edit fields: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if fields.len<9: return false
+	if base_validate(cpu)!=as_u64(cpu.len) or base_validate(load)!=as_u64(load.len): return false
+	if base_validate(total_file)!=as_u64(total_file.len) or base_validate(available_file)!=as_u64(available_file.len): return false
+	if base_validate(uptime)!=as_u64(uptime.len) or base_validate(thermal)!=as_u64(thermal.len) or base_validate(hostname)!=as_u64(hostname.len): return false
+	let cores=panel_cores(cpu)
+	let word=panel_token(s: load, skip: false)
+	let busy=panel_clamp(panel_value(s: load, span: word, fallback: 0.0)/cores)
+	let total=panel_memory(s: total_file, total: true)
+	let used=total-panel_memory(s: available_file, total: false)
+	var full: f64=0.0
+	if total>0.0: full=used/total
+	let name=panel_trim(hostname)
+	var p=panel_copy(edit dst:, pos: 0, text: hostname.tail(name.at).take(name.n))
+	fields[0]=as_u64(p)
+	if word.n==0: p=panel_copy(edit dst:, pos: p, text: b"0.00")
+	else: p=panel_copy(edit dst:, pos: p, text: load.tail(word.at).take(word.n))
+	fields[1]=as_u64(p)
+	p=panel_rounded(edit dst:, pos: p, value: used/1024.0)
+	p=panel_copy(edit dst:, pos: p, text: b" MB")
+	fields[2]=as_u64(p)
+	p=panel_rounded(edit dst:, pos: p, value: total/1024.0)
+	p=panel_copy(edit dst:, pos: p, text: b" MB")
+	fields[3]=as_u64(p)
+	let seconds=panel_value(s: uptime, span: panel_token(s: uptime, skip: false), fallback: 0.0)
+	p=panel_uptime(edit dst:, pos: p, seconds: panel_seconds(seconds))
+	fields[4]=as_u64(p)
+	let heat=panel_trim(thermal)
+	var parsed: FixedArray[u64, 1]=fixed_new()
+	if base_float(s: thermal.tail(heat.at).take(heat.n), single: false, edit dst: parsed.as_mut_slice())==0:
+		p=panel_rounded(edit dst:, pos: p, value: f64_from_bits(parsed[0])/1000.0)
+		p=panel_copy(edit dst:, pos: p, text: b" C")
+	else: p=panel_copy(edit dst:, pos: p, text: b"none")
+	if p==0xffffffff: return false
+	fields[5]=as_u64(p)
+	fields[6]=f64_to_bits(cores)
+	fields[7]=f64_to_bits(busy)
+	fields[8]=f64_to_bits(full)
+	return panel_add(edit ring:, busy: f64_to_bits(busy), full: f64_to_bits(full))
+
+@export_abi
+pub fn panel_call(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if s.len==5 and s.eq_at(0,b"stats"): return 0
+	if base_validate(s)!=as_u64(s.len): return -2
+	var p=panel_copy(edit dst:, pos: 0, text: b"the monitor has no function \x60")
+	p=panel_copy(edit dst:, pos: p, text: s)
+	p=panel_copy(edit dst:, pos: p, text: b"\x60; it answers \x60stats\x60")
+	if p==0xffffffff: return -1
+	return as_i64(p)
