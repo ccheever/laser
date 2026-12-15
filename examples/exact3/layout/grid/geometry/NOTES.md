@@ -7,19 +7,29 @@ No frozen type changes or local substitutes are needed.
 
 ## For the lead
 
-The grid inventory compares status, rung, counts and notes for equality.
-After the local rung 3 update, calling `groups.coverage_rows()` in the
-parent reports `AssertionError: ('layout/grid/src/geometry.rs', 'status')`.
-Only the group files changed here. The following parent edits belong to
-the lead.
+### Audit F3
 
-1. Apply WORKAROUNDS R6. Remove both duplicated geometry paths from
-   the parent coverage file. Keep both assignments in GROUPS.tsv.
-   Take their rows from [coverage.csv](coverage.csv). In
-   `oracle/groups.py`, use the union returned by coverage_rows for
-   inventory, path checks and line counts. Drop the root equality
-   checks for group-owned rows and check for duplicate claims instead.
-   The geometry sources list now ends in live.lsrk.
+At the audited revision 49a000de2, the group and the parent both
+claim the following paths. The review confirmed both group rows.
+
+| Rust source | Parent row to remove | Sole row to keep in [geometry/coverage.csv](coverage.csv) |
+|---|---|---|
+| `layout/grid/src/geometry.rs` | partial, rung 2 | complete, rung 3, 992 lines |
+| `layout/grid/src/style.rs` | complete, rung 3 | complete, rung 3, 100 lines |
+
+1. Apply WORKAROUNDS R6 in the parent. Delete both rows from
+   `grid/coverage.csv` and retain the assignments in GROUPS.tsv.
+   In `oracle/groups.py`, use local rows where a group has its own
+   manifest. Read the root only for remaining paths. Reject duplicate
+   claims and check the union against GROUPS.tsv. Validate all lines and
+   paths against the union in inventory. The current equality assertion
+   fails with `AssertionError: ('layout/grid/src/geometry.rs', 'status')`
+   at line 44. The old parent path list also omits `geometry/live.lsrk`,
+   `vendor/layout/api/core/ratio.lsrk`, and `calculation.lsrk` and
+   `percentage.lsrk` under `vendor/layout/api/lengths/`. Use the group
+   list in the aggregate. The geometry branch owns constructors,
+   ratio transfer, clamps and traversal. Rust supplies tree getters and
+   layout API replies for visited nodes.
 2. In `oracle/check.py` inside the geo.rs branch of integration, check
    that `gd_geometry_call` exists alongside `gd_item_bits`, append
    `layout/grid/src/geometry.rs` to `info["bypassed"]` and replace its

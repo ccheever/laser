@@ -60,6 +60,13 @@ oversized axis uses an invalid sentinel so K can still return an
 earlier padding error. The adapter restores the panic class. Its
 private assertion message differs from a Rust index panic.
 
+The direct Rust harvest runs optimized with overflow checks off. Its
+point results also enter operation 10 with the debug flag clear. This
+covers wrapping both coordinate flips before narrowing to i32. The
+Cargo capture supplies the checked cases with the flag set. See
+[AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for the ratio-clamp and
+coordinate regression cases.
+
 ## Reproduction
 
 Use the environment in the grid plan with LASER, LASER_LEAN_CHECK,
@@ -101,7 +108,7 @@ are complete at rung 3. No Rust test files were assigned to this group.
 
 There are 1,139 lines of group production K. The Rust adapters contain
 1,295 lines across the two adapter directories, including capture-only
-branches. The remaining harness has 3,184 lines of K, Rust, Python,
+branches. The remaining harness has 3,299 lines of K, Rust, Python,
 JavaScript and shell, including check.sh and the benchmark. These are
 newline counts excluding vectors, mutation data and generated bindings.
 The harness and adapters contribute no ported lines.
