@@ -33,8 +33,11 @@ hashes. The 8 style cases, 2 dial cases and 3 projection cases passed.
 K joins the reachable private definitions from the vendored plan
 reader, motion shorthand grammar and number codecs. A first join dropped
 the last return below a blank line in num_inverse. The dependency reader
-now preserves that line. It qualifies identifiers from the private number
-module to avoid duplicate declarations when joined with modes and edits.
+now preserves that line. It qualifies the whole private motion, number and kernel environment
+closure. Renaming only number helpers left motion declarations with
+the same names as other groups but different callees. The lead join
+flagged nine conflicts with edits. Qualifying all declarations fixed
+the 40-group assembly.
 The vendor tree is byte-checked against the corresponding source files. Shared WebSpan comes from the web declarations.
 The option proof uses an arena per body with one instruction and two
 demand bits per row. Every edge goes forward, so a reverse sweep merges
@@ -188,8 +191,8 @@ and unique anchor fixtures. It replays the original inputs and mutated
 CSS through the HTML and CSS writers. The verdict itself remains Rust.
 
 The seven paired samples in baseline.json have median elapsed times
-of 108.52 ms for Rust and 53.10 ms for K. Both median peak RSS values
-were 21,504 KiB. These are process measurements on a busy machine.
+of 105.95 ms for Rust and 44.60 ms for K. Both median peak RSS values
+were 19,200 KiB. These are process measurements on a busy machine.
 They apply only to the 80,000-call escape workload.
 
 The dial tests themselves only call Contract. Their seven input plans

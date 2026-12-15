@@ -16,13 +16,12 @@ the group are selected whole from vendor by oracle/dependencies.py into
 support/printer.lsrk. The joined text module is base/006. The unrelated
 number implementation has the basename num_text.lsrk to avoid shadowing it.
 
-With the latest audit changes both embed plus styles and the combined embed, chunks,
-sanitize, facts, images and styles assembly pass laser check. Private
-number helpers in support/printer.lsrk have group-prefixed names to
-avoid collisions with modes and edits. The larger assembly still fails
-with `edits/vendor/num/records.lsrk: duplicate NumWidth also defined in
-modes/vendor/modes_join.lsrk`. Please coordinate deduplication between
-those two groups.
+The hold at integration revision 7ed7c602af is addressed in b5d4773ae7.
+Please include styles again in the lead join. The dependency selector
+now qualifies every private motion, number and kernel environment
+declaration. The copies under vendor are unchanged. Calling the lead
+assembler on the 39 unheld groups plus styles originally reported nine
+conflicts with edits. The same 40-group assembly now has none.
 
 The css_sheet GROUPS initializer can use the generated constant table
 from oracle/constants.rs. The scratch adapter scopes an alias to the
