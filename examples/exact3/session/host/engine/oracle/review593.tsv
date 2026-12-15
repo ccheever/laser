@@ -1,0 +1,19 @@
+file	line	class	was	became	result	seconds	source
+journal.lsrk	17	1	not ok or tag==26	true	refused	20	if not ok or tag==26: return 0
+journal.lsrk	40	1	step==2	true	refused	21	if step==2:
+journal.lsrk	63	1	and	or	refused	14	return ticket==other_ticket and session==other_session and owner==other_owner and same_kind
+actions.lsrk	12	1	==	!=	refused	13	if tag==16 or tag==17: return 71
+actions.lsrk	89	1	==	!=	refused	13	if step==2:
+actions.lsrk	121	1	>=	>	refused	12	if step>=5: return 0
+storage.lsrk	41	1	>=	>	refused	20	if rows[2]>=4294967294: return SE_INVALID
+storage.lsrk	58	1	as_u64(index)>=rows[0] or index>=(rows.len-SE_HEADER)/SE_WIDTH	true	refused	19	if as_u64(index)>=rows[0] or index>=(rows.len-SE_HEADER)/SE_WIDTH: return false
+storage.lsrk	94	1	request!=0	true	refused	23	if request!=0: return (item<<32)|as_u64(request)
+diagnostic.lsrk	8	1	a.len>dst.len-n	true	refused	16	if a.len>dst.len-n: return -1
+diagnostic.lsrk	27	1	!=	==	refused	23	if base_validate(a)!=as_u64(a.len) or base_validate(b)!=as_u64(b.len): return -2
+diagnostic.lsrk	53	1	false	true	refused	15	if not host_revision(design: b"", source:, edit dst: held): return false
+capture.lsrk	18	1	(index[0]==0)!=(path.len==0)	false	refused	21	if (index[0]==0)!=(path.len==0): return false
+capture.lsrk	44	1	>=	>	refused	30	if step>=1 and step<=3:
+capture.lsrk	46	1	<	<=	refused	24	if item<index[0]: return (item<<32)|2
+effects.lsrk	13	1	action==2	true	refused	16	if action==2: return 3
+effects.lsrk	25	1	false	true	refused	16	return host_design(s: manifest, beside: false, edit dst:)
+effects.lsrk	51	1	and	or	refused	18	return not missing and original

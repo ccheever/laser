@@ -1,8 +1,40 @@
 # Engine host audit response
 
-## Round 2
+## Round 3
 
-The independent verdict was **verified with gaps**. The host source
+The reviewer reproduced the engine answers and found a gap in
+evidence that the adapter uses them. The engine source remains
+partial. Rust still holds live resources and performs foreign calls.
+
+### F3 · One past the journal
+
+test_walk_previous_at_live_end allocates two rows and publishes
+only the first. A previous action on the first row succeeds. Both
+action codes 1 and 2 on the second row must refuse. Publishing the
+second row permits its action and preserves its high index word.
+This catches E6 without relying on a bounds trap.
+
+### F4 · Discarded native results
+
+oracle/observe.py changes the return of each required generated
+binding in a scratch build after the native call succeeds. The ABI
+status stays successful. A marker must show that an actual return
+changed. The exercising command must expose the difference through
+a public probe result, an assertion, a failed Rust test or an
+observed effect. No other binding changes in that run. Early-return
+checks still run separately.
+
+The public probe now prints the JournalReceipt disposition, a
+diagnostic ID and whether replay copied the contract before failing
+on a bad manifest. It also exercises a token edit. For se_checkpoint,
+se_directory and se_token, the reply can stay identical while the
+host work changes. The observer records the actual client checkpoint,
+directory read or token source read in a normal and a changed run.
+The two runs must differ on that effect.
+
+## Round 2 history
+
+The round 2 verdict was **verified with gaps**. The host source
 remains partial. Rust owns live resources and the calls into the OS,
 session and scene, plus typed response matching and error conversion.
 Both original test modules remain replayed.

@@ -18,8 +18,8 @@ compilation still need the join. Importing integer-only fields by name
 would leave those dependencies. The directory and layout graph examples
 informed the publication rules. No code from them was necessary.
 
-A typed record has a schema ID and canonical bytes. The base Value
-encoder sorts object keys. A record instead has declaration order, so
+A typed record has a schema ID and canonical bytes. The base key
+index sorts object keys. A record instead has declaration order, so
 sa_field, sa_value and sa_end locate the next typed field and sa_member
 visits it in that order. The cursor stores either a schema offset or an
 array position. The explicit stack can hold 128 nested calls. Digits
@@ -30,8 +30,9 @@ output, invalid input, previous contents and refusal without publication.
 
 The two work records are defined in handles.lsrk. The installer generates
 the consumer-facing Rust structs from these rows in the scratch workspace.
-A result uses the base Value encoder, including repeated object keys and
-nested values. Findings go through the diagnostic pool, parser and encoder.
+A result uses base_index for validation and sorted key links.
+sa_value_bytes copies the original token for every surviving number,
+including numbers in nested values. Findings go through the diagnostic pool, parser and encoder.
 The pool requires a fresh zero node on each call even if the caller reuses
 its allocation. K owns the choice to reject an invalid record or request
 more output or temporary space.
@@ -68,7 +69,7 @@ on every possible noncanonical input, error string or allocation failure.
 
 The runner reharvests 252 answers from the pinned Rust implementation.
 The generated source must match oracle/vectors.lsrk before replay.
-Twenty-two private K checks exercise behavior invisible at the Rust interface.
+Twenty-nine private K checks exercise behavior invisible at the Rust interface.
 The installed adapter reproduced all 252 answers and passed the original
 reply-limit test and the 14 engine tests. The engine is an actual
 consumer through the exact-session re-export. The K build has no Rust

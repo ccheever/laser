@@ -51,13 +51,13 @@ That was also a possible f64 payload. The presence span is now separate
 from the bits. A private test replays the all-ones value and a missing
 clock event consecutively, checking both the scalar and span length.
 
-The 185 tests comprise 44 verdict checks, 16 seeded source hashes, 92
-observations and 33 private checks. The public cases are committed as
+The 187 tests comprise 44 verdict checks, 16 seeded source hashes, 92
+observations and 35 private checks. The public cases are committed as
 oracle/vectors.lsrk and checked against fresh answers before each run.
 Both integrated suites passed, with 14 and 36 cases. See evidence.json
 for verification, replay commands and mutation failures. Each of the
-51 directed mutations failed at least one test. Wasm ran all 185 tests.
-Lean approved 1,050 sites and retained 584 runtime checks.
+53 directed mutations must fail at least one test. Wasm executes the same suite.
+Lean approved 1,051 sites and retained 583 runtime checks.
 
 The observer compares journal length, first secure index, applied and
 presented watermarks after successful actions. It supplies outcome facts,
