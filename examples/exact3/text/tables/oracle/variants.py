@@ -19,6 +19,8 @@ def cases():
     header, body = line_break.split(b"\n", 1)
     yield "overwritten", amended("LineBreak", b"0041 ; Bogus\n0041 ; AL\n"), 0
     yield "overwritten-default", {"LineBreak": header + b"\n# @missing: 0041; Bogus\n" + body}, 0
+    yield "unknown-default", {"LineBreak": line_break.replace(
+        b"0000..0008 ; CM # range", b"# @missing: 0000..0008; Bogus")}, 0x110004
     yield "straddling", amended("LineBreak", b"D7FF..D800 ; XX\n"), 0
     yield "straddling-bad", amended("LineBreak", b"D7FF..D800 ; Bogus\n"), 0x110005
     yield "surrogate-pict", amended("emoji-data", b"D800..DFFF ; Extended_Pictographic\n"), 0
