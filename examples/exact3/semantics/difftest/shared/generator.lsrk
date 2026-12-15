@@ -333,3 +333,36 @@ pub fn dt_gen_sends_set(edit rows: Arena[DtGenSends], id: u32, value: DtGenSends
 	requires id<rows.len
 	rows[id]=value
 	return true
+
+// Gen.writes. Map action names to their ordered write lists by name rank.
+pub record DtGenWriteSet:
+	name: u32
+	slots: u32
+
+pub fn dt_gen_write_set_find(rows: Arena[DtGenWriteSet], name: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.name==name: return i
+	return 0xffffffff
+
+pub fn dt_gen_write_set_put(edit rows: Arena[DtGenWriteSet], value: DtGenWriteSet, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	var at=rows.len
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.name==value.name:
+			rows[i]=value
+			return i
+		if (row.name>value.name):
+			at=i
+			break
+	let count=rows.len
+	if count==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	for j in 0..<count-at:
+		let prev=rows.at(count-j-1)
+		rows[count-j]=prev
+	rows[at]=value
+	return at

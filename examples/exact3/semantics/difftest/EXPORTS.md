@@ -96,3 +96,4 @@ beside each source shows exact call labels and imports.
 | `finding::Predicate` | [property_rows](shared/property_rows.lsrk) | `DtPredicate` | `dt_finding_predicate_` | add, find, set | Distinguish property and refusal identities and retain optional action. |
 | `gen::Writes` | [generator](shared/generator.lsrk) | `DtGenWrites` | `dt_gen_writes_` | add, find, set | Borrow a slot list with independent send and navigation permissions. |
 | `Gen.sends` | [generator](shared/generator.lsrk) | `DtGenSends` | `dt_gen_sends_` | add, find, set | Retain each action’s ordered mutation list by declaration index. |
+| `Gen.writes` | [generator](shared/generator.lsrk) | `DtGenWriteSet` | `dt_gen_write_set_` | put, find | Map action names to their ordered write lists by name rank. |
