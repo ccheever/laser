@@ -7,6 +7,9 @@ def driver(run,work,compare):
     (work/'driver.rs').write_text(Path('oracle/driver.rs').read_text())
     args=[]
     if compare:
+        bridge=(Path(os.environ['RUST_TREE'])/'plan/kernel-helpers/src/bridge.rs').read_text()
+        at=bridge.index('pub fn pinned(')
+        (work/'pinned.rs').write_text(bridge[at:bridge.index('\n}',at)+2])
         data=bytearray(120)
         struct.pack_into('<II',data,0,120,2)
         struct.pack_into('<II',data,112,128,1)
@@ -26,7 +29,7 @@ def driver(run,work,compare):
     if compare:
         total,invalid,refused,literal=map(int,run(work/'driver','generated').split())
         assert total>=1000000 and invalid and refused and literal
-        return dict(per_entry=total,invalid_utf8=invalid,turn_errors=refused,literal_setters=literal,seed='354217ab')
+        return dict(entries=["attribute","turn","setter","token","initial","paint","folded","compose","bridge","leaf"],per_entry=total,invalid_utf8=invalid,turn_errors=refused,literal_setters=literal,seed='354217ab')
 
 def bench(run,work):
     driver(run,work,False)

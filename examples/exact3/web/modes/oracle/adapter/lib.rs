@@ -523,7 +523,7 @@ pub(crate) mod mode {
     pub(crate) fn ink_reach(p: &Plan) -> Result<Vec<Ink>, String> {
         let n = p.nodes.len();
         let mut result = vec![Ink::default(); n];
-        if p.theme.is_empty() {
+        if !k::web_modes_start_ink(p.theme.len() as u32, n as u32).unwrap() {
             return Ok(result);
         }
         let table = names(p);
@@ -689,26 +689,51 @@ pub(crate) mod mode {
         let (first, reads) = read(p, b, v, t)?;
         let id = StyleId::from_bit(b.id.into()).expect("validated style");
         let mut arms = Vec::new();
-        let mut push = |t: u32, s: &StyleProps| -> Result<(), String> {
+        let shape = |s: &StyleProps| {
             let flags = styles::root_value(s) as u32
                 | (styles::paired_shadow(s) as u32) << 1
                 | (styles::paired_value(s.get(id)) as u32) << 2;
+            (flags, s.box_shadow.shadows().len() as u32)
+        };
+        let (initial, shadows) = shape(&first);
+        let step = |seen, flags, count| {
+            k::web_modes_leaf_step(
+                reads.len() as u32,
+                tuples.len() as u32,
+                seen,
+                initial,
+                shadows,
+                flags,
+                count,
+            )
+            .unwrap()
+        };
+        let mut push = |t: u32, s: &StyleProps, flags: u32, count: u32| -> Result<(), String> {
             arms.extend(t.to_le_bytes());
             arms.extend(flags.to_le_bytes());
-            arms.extend((s.box_shadow.shadows().len() as u32).to_le_bytes());
+            arms.extend(count.to_le_bytes());
             blob(&mut arms, &styles::declaration(s, id, p)?);
             Ok(())
         };
-        push(t, &first)?;
+        push(t, &first, initial, shadows)?;
         c.local_insets |= p.facts.local_insets.get();
         let name = reads.first().map_or("", |s| s.as_ref());
         let refusal = || message(id.name(), name, "", true);
-        if k::web_modes_more(reads.len() as u32, tuples.len() as u32).unwrap() {
-            for &t in it {
-                let (other, _) = read(p, b, v, t).map_err(|_| refusal())?;
-                push(t, &other).map_err(|_| refusal())?;
+        let mut seen = 1;
+        let mut request = step(seen, initial, shadows);
+        while request == 2 {
+            let t = *it.next().expect("requested tuple");
+            let (other, _) = read(p, b, v, t).map_err(|_| refusal())?;
+            let (flags, count) = shape(&other);
+            seen += 1;
+            request = step(seen, flags, count);
+            if request == 3 {
+                return Err(refusal());
             }
+            push(t, &other, flags, count).map_err(|_| refusal())?;
         }
+        assert!(request <= 1);
+        c.local_insets |= p.facts.local_insets.get();
         let token = k::web_modes_token(&names(p), name.as_bytes()).unwrap();
         let mut values = Vec::new();
         if let Some(row) = p.theme.get(token as usize) {
@@ -732,7 +757,6 @@ pub(crate) mod mode {
             )
         })
         .map_err(|_| refusal())?;
-        c.local_insets |= p.facts.local_insets.get();
         let flags = rows[0];
         let text = apply(
             c,
@@ -747,7 +771,7 @@ pub(crate) mod mode {
                 root_height: flags & 1 != 0,
                 paired: flags & 4 != 0,
             },
-            !reads.is_empty(),
+            request == 1,
         ))
     }
 }

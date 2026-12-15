@@ -108,23 +108,36 @@ def main():
         from packages import prepare,run_package
         # Always take the supplied source tree for a fresh integrated run.
         if tree.exists(): shutil.rmtree(tree)
+        audit_job=subprocess.Popen([sys.executable,'-B','oracle/audit.py'])
         install(True)
         for label,args in suites: status|=suite(label,args)
+        status|=suite('stock-api',api_args)
         raw=probes()
         (work/'probes.tsv').write_text(raw)
         install(False)
+        status|=suite('linked-api',api_args)
+        install(False,entries=False)
         for label,args in suites:
             status|=suite({'capture':'linked','census':'linked-census'}[label],args)
         prepare()
         for package in packages: status|=run_package(package)
-        subprocess.run([sys.executable,'-B','oracle/audit.py'],check=True)
+        assert audit_job.wait()==0
     report=integration()
     report['capture_equal']=captured(work)==Path(files[1]).read_text()
     report['probes_equal']=(work/'probes.tsv').read_text()==Path(files[2]).read_text()
     report['fresh_run']=mode=='check'
-    report['probe_cases']=1
+    from results import counts
+    report['probe_cases']=counts('probes')['passed']
+    api_names=sorted(re.findall(r'pub\(crate\) fn (\w+)',Path('oracle/adapter/lib.rs').read_text()))
+    observed=(work/'linked-api/answers').read_text()
+    asserted=sorted(line.split('\t',1)[0] for line in observed.splitlines())
+    skipped=sorted(re.findall(r'skip refused (\w+)',(work/'linked-api.log').read_text()))
+    api=dict(entries=len(asserted),refused=len(skipped),answers_equal=observed==(work/'stock-api/answers').read_text(),
+             all_exercised=api_names==asserted==skipped,command='cargo test --offline --locked --no-fail-fast -p exact-static-web --lib mode_entries:: -- --nocapture')
+    report['adapter']=api
+    if not api['all_exercised'] or not api['answers_equal']: status|=1
     if mode=='report':
-        report['scope']='Reused Cargo logs. Full package before lazy color and set merging, dependent before final admission fact aggregation. See research.md.'
+        report['scope']='Reused Cargo logs. See research.md.'
     evidence['rung2']['commands'].append('python3 -B oracle/seeds.py')
     evidence['rung2']['mutation']=audit()
     evidence['rung3']=report
@@ -135,6 +148,7 @@ def main():
     if status or failed or different or not report['capture_equal'] or not report['probes_equal']:
         raise SystemExit('Integration or capture failed. See evidence.json and oracle/failures.')
 
+api_args=['--lib','mode_entries::','--','--nocapture']
 suites=[('capture',['--test','mode_pins','--','--include-ignored','--test-threads=1']),
         ('census',['--lib','mode_census_tests','--','--nocapture'])]
 if __name__=='__main__':

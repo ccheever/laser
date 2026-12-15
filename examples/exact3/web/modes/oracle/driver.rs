@@ -30,6 +30,24 @@ fn bench(lang: &str) {
 }
 
 #[cfg(compare)]
+mod pins_oracle {
+    pub mod exact_plan {
+        pub struct Axis {
+            pub name: &'static str,
+            pub values: &'static str,
+        }
+        pub struct Plan {
+            pub axes: Vec<Axis>,
+        }
+        impl Plan {
+            pub fn str(&self, id: &'static str) -> &'static str {
+                id
+            }
+        }
+    }
+    include!("pinned.rs");
+}
+#[cfg(compare)]
 fn generated() {
     let data = include_bytes!("axis.bin");
     let mut seed = 0x354217ab_u32;
@@ -81,7 +99,14 @@ fn generated() {
     let mut invalid = 0;
     let mut refused = 0;
     let mut count = 0;
-    for i in 0..1000000 {
+    let axes = pins_oracle::exact_plan::Plan {
+        axes: vec![pins_oracle::exact_plan::Axis {
+            name: "a",
+            values: "x|y",
+        }],
+    };
+    let mut completed = 0;
+    for i in 0usize..1000000 {
         let mut next = || {
             seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
             (seed >> 8) as usize
@@ -170,8 +195,164 @@ fn generated() {
             *expected.as_bytes(),
             "setter {i} {axis:?} {value:?}"
         );
+        // Additional grammars use the same seed stream as the setter.
+        let mut pairs = Vec::new();
+        let mut names = Vec::new();
+        let fields = [s.as_str(), "x", "雪", "a"];
+        for word in fields {
+            pairs.extend((word.len() as u32).to_le_bytes());
+            pairs.extend(word.bytes());
+            names.push(word);
+        }
+        let key = if i % 4 == 0 {
+            "missing"
+        } else {
+            fields[i % fields.len()]
+        };
+        let pos = names
+            .iter()
+            .position(|x| *x == key)
+            .map_or(u32::MAX, |x| x as u32);
+        assert_eq!(
+            k::web_modes_token(&pairs, key.as_bytes()).unwrap(),
+            pos,
+            "token {i} {key:?} {fields:?}"
+        );
+        let n = k::web_modes_initial(p.enabled as u32, &pairs, &mut dst).unwrap();
+        let initial = if p.enabled {
+            format!("{s}=x 雪=a")
+        } else {
+            String::new()
+        };
+        assert_eq!(
+            dst[..n as usize],
+            *initial.as_bytes(),
+            "initial {i} {fields:?}"
+        );
+        let n =
+            k::web_modes_paint(s.as_bytes(), axis.as_bytes(), value.as_bytes(), &mut dst).unwrap();
+        assert_eq!(
+            dst[..n as usize],
+            *paint(&s, axis, value).as_bytes(),
+            "paint {i} {s:?} {axis:?} {value:?}"
+        );
+
+        let word = match i % 8 {
+            0 => "a=x",
+            1 => " ,a=y, ",
+            2 => "a=x a=x",
+            3 => "a=y,wrong=x",
+            4 => "a=x\ta=y",
+            _ => &s,
+        };
+        let reference = pins_oracle::pinned(&axes, word, 0);
+        let mut literal = (word.len() as u32).to_le_bytes().to_vec();
+        literal.extend(word.bytes());
+        let mut digits = [0; 2];
+        let got = k::web_modes_folded(data, &literal, 0, 1, &mut digits).unwrap();
+        assert_eq!(got, reference.unwrap_or(u32::MAX), "folded {i} {word:?}");
+        let mut pool = word.as_bytes().to_vec();
+        pool.extend(b"\x0000000000");
+        let traps = i % 3 == 0;
+        let w = word.len() as u32;
+        let n = k::web_modes_compose(
+            data,
+            0,
+            &[w, 9, traps as u32],
+            &pool,
+            &[0, w],
+            &mut digits,
+            &mut dst,
+        )
+        .unwrap();
+        if let Some(tuple) = reference {
+            let answer = if tuple == 0 { "\"a=x\"" } else { "\"a=y\"" };
+            let js = if traps {
+                format!("(()=>{{try{{return {answer}}}catch{{return \"a=x\"}}}})()")
+            } else {
+                answer.to_owned()
+            };
+            let mut expected = vec![(traps || tuple == 0) as u8, (tuple == 1) as u8];
+            expected.extend(js.bytes());
+            assert_eq!(dst[..n as usize], expected, "compose {i} {word:?}");
+        } else {
+            assert_eq!(n, -4, "compose refusal {i} {word:?}");
+        }
+
+        let mut payload = vec![6; i % 21];
+        let text = match i % 7 {
+            0 => {
+                payload.push(0);
+                let number = f64::from_bits(((i as u64) << 44) ^ (i as u64 * 17179869));
+                payload.extend(number.to_le_bytes());
+                format!("Number({number:?})")
+            }
+            1 => {
+                payload.extend([7, 2, 0, 0, 0, 1, 2]);
+                "List([Bool(false), Bool(true)])".to_owned()
+            }
+            2 => {
+                payload.extend([8, 2, 0, 0, 0, 4, 5]);
+                "Record([Unit, Option(None)])".to_owned()
+            }
+            _ => {
+                payload.push(3);
+                payload.extend((s.len() as u32).to_le_bytes());
+                payload.extend(s.bytes());
+                format!("Str({s:?})")
+            }
+        };
+        let expected = format!(
+            "StyleKind {{ style: Width, value: {}{text}{} }}",
+            "Option(Some(".repeat(i % 21),
+            "))".repeat(i % 21)
+        );
+        let n = k::web_modes_bridge(5, 0, 0, b"", b"", &payload, &mut dst).unwrap();
+        assert_eq!(
+            dst[..n as usize],
+            *expected.as_bytes(),
+            "bridge {i} {payload:?}"
+        );
+        let raw_css = if i % 2 == 0 {
+            format!("p:{s};")
+        } else {
+            format!("q:{s};")
+        };
+        let r = raw_css
+            .strip_prefix("p:")
+            .and_then(|x| x.strip_suffix(';'))
+            .filter(|x| {
+                !x.contains(';')
+                    && !["inherit", "initial", "unset", "revert", "revert-layer"].contains(x)
+            });
+        let mut arms = Vec::new();
+        for (j, css) in [raw_css.as_str(), "p:y;"].iter().enumerate() {
+            for n in [j as u32, 0, 0, css.len() as u32] {
+                arms.extend(n.to_le_bytes());
+            }
+            arms.extend(css.bytes());
+        }
+        let n = k::web_modes_leaf(
+            data,
+            b"p",
+            b"",
+            &[0, 0, 0, 0, 1, 0, 0, 0],
+            &arms,
+            0,
+            1,
+            0,
+            0,
+            &mut dst,
+        )
+        .unwrap();
+        match r{
+            Some("y")=>assert_eq!(&dst[..n as usize],b"\0p:y;"),
+            Some(x)=>assert_eq!(dst[..n as usize],*format!("\0p:var(--exact-mode-,{x});\0[data-exact-mode=\"a=y\"]\0[data-exact-mode=\"a=y\"]{{--exact-mode-:y}}").as_bytes(),"leaf {i} {raw_css:?}"),
+            None=>assert_eq!(n,-4,"leaf {i} {raw_css:?}"),
+        }
+        completed += 1;
     }
-    println!("1000000 {invalid} {refused} {count}");
+    println!("{completed} {invalid} {refused} {count}");
 }
 
 fn main() {

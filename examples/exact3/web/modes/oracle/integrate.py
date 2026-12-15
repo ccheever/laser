@@ -6,7 +6,7 @@ tree=work/'exact'
 root=Path(env['RUST_TREE'])
 src=tree/'web/src'
 
-def install(original):
+def install(original, entries=True):
     if not tree.exists():
         shutil.copytree(root,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target','node_modules'))
     lib=(root/'web/src/lib.rs').read_text()
@@ -20,8 +20,13 @@ mod observe;
 pub(crate) use observe::{mode,window_mode};'''
         shutil.copyfile('oracle/observe.rs',src/'observe.rs')
     else:
-        link()
+        link(entries)
         line+='extern crate web_modes_abi as k;\nmod mode_adapter;\npub(crate) use mode_adapter::{mode,window_mode};'
+    if entries:
+        entries=Path('oracle/entries.rs').read_text()
+        if not original: entries=entries.replace('    None\n}', '    Some(crate::k::calls())\n}',1)
+        (src/'mode_entries.rs').write_text(entries)
+        line+='\n#[cfg(test)] mod mode_entries;\n'
     (src/'lib.rs').write_text(lib.replace('pub(crate) mod mode;',line).replace('mod window_mode;',''))
 
 def suite(label,args):
@@ -42,11 +47,16 @@ if __name__=='__main__':
     suite('capture',['--test','mode_pins','--','--include-ignored','--test-threads=1'])
     suite('census',['--lib','mode_census_tests','--','--nocapture'])
 
-def link():
+def link(entries):
     # Keep unsafe compiler-generated glue in its own rlib.
     abi=work/'bindings.rs'
     layer=re.search(r'WEB_MODES_LAYER: Slice\[u8\]=b(".*")',Path('ink.lsrk').read_text())[1]
-    abi.write_text((work/'webmodes.rs').read_text()+f'\npub const LAYER:&str={layer};\n')
+    bindings=(work/'webmodes.rs').read_text()
+    if entries:
+        bindings=bindings.replace('LaserError::from_status(st)?;', 'LaserError::from_status(st)?; crate::HITS.with(|n| n.set(n.get()+1));')
+        assert 'HITS.with' in bindings
+        bindings+='\nthread_local! {static HITS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };}\npub fn calls()->u64 { HITS.with(|n| n.get()) }\n'
+    abi.write_text(bindings+f'\npub const LAYER:&str={layer};\n')
     archive=work/'libweb_modes_abi.rlib'
     subprocess.run(['rustc','--edition=2021','--crate-type=rlib','--crate-name','web_modes_abi',
                     '-L','native='+str(work),'-lstatic=webmodes',abi,'-o',archive],check=True)

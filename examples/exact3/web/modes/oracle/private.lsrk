@@ -533,3 +533,19 @@ pub fn test_web_modes_frame_edges() -> bool:
 	if web_modes_compose(plan:WEB_TEST_AXIS,enabled:0,frames:rows.as_slice(),pool:b"\x0000000000",values:values.as_slice(),edit digits:digits.as_mut_slice(),edit dst:dst.as_mut_slice())!=-4: return false
 	values[0]=10
 	return web_modes_compose(plan:WEB_TEST_AXIS,enabled:0,frames:rows.as_slice(),pool:b"\x0000000000",values:values.as_slice(),edit digits:digits.as_mut_slice(),edit dst:dst.as_mut_slice())==-3
+
+@export_abi
+pub fn test_web_modes_read_schedule() -> bool:
+	if web_modes_start_ink(names:0,sites:1) or web_modes_start_ink(names:1,sites:0): return false
+	if not web_modes_start_ink(names:1,sites:1): return false
+	if web_modes_leaf_step(names:0,count:2,seen:1,first:0,shadows:0,flags:0,current:0)!=0: return false
+	if web_modes_leaf_step(names:1,count:2,seen:1,first:0,shadows:0,flags:0,current:0)!=2: return false
+	if web_modes_leaf_step(names:1,count:1,seen:1,first:0,shadows:0,flags:0,current:0)!=1: return false
+	if web_modes_leaf_step(names:1,count:3,seen:2,first:1,shadows:2,flags:5,current:2)!=2: return false
+	if web_modes_leaf_step(names:1,count:3,seen:2,first:4,shadows:2,flags:0,current:2)!=2: return false
+	if web_modes_leaf_step(names:1,count:3,seen:2,first:0,shadows:2,flags:1,current:2)!=3: return false
+	if web_modes_leaf_step(names:1,count:3,seen:2,first:2,shadows:2,flags:0,current:2)!=3: return false
+	if web_modes_leaf_step(names:1,count:3,seen:2,first:0,shadows:2,flags:0,current:3)!=3: return false
+	if web_modes_leaf_step(names:1,count:3,seen:2,first:0,shadows:2,flags:0,current:1)!=3: return false
+	if web_modes_leaf_step(names:1,count:3,seen:0,first:0,shadows:0,flags:0,current:0)!=4: return false
+	return web_modes_leaf_step(names:1,count:2,seen:3,first:0,shadows:0,flags:0,current:0)==4
