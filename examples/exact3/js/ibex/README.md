@@ -51,3 +51,28 @@ Use a reused reply buffer and identical mixed UTF-16 bytes in release builds.
 Compare complete frame bytes first. Alternate order and keep raw pairs, repeat
 Rust as a noise control, report median paired change and quartiles. A win needs
 repeatable improvement beyond noise, including the integrated cost, before adoption.
+
+## Implemented slice
+
+`ibx_measure` computes exact encoded frame bytes or zero on refusal.
+`ibx_string` accepts raw VM bytes, a wide flag, an initialized mutable
+destination, its current end and a byte limit. It returns the new end
+or zero. A trailing odd byte in wide mode is ignored like Rust's
+as_chunks. K owns the conversion, sizing and publication decision.
+The caller owns the loan. The adapter still calls ReplyWriter.make_room
+and handles the Vec. The rest of the engine currently runs in Rust.
+
+The full command copies the reference into scratch, adds a second fixture
+module for harvesting, and regenerates `oracle/writer.bin`. Each record is
+three little-endian u32s (wide, raw length, frame length), raw bytes,
+frame with a leading unit, and the three returned ends for short, exact
+and generous limits. `./check.sh replay` checks the stored vectors alone.
+The full command then restores the original source in scratch and replaces
+the ported Rust bodies with calls to the freshly built K archive. The
+original Rust tests stay in place. Evidence counts apply only to the
+listed K behavior, even when the entire upstream suite passes.
+
+Scaffolding at this checkpoint includes 58 lines of Rust harvesting,
+117 lines of Rust benchmarking, 33 lines of Rust adapter, 10 lines of K
+replay helpers, plus the Python, Node and shell runners. None counts
+toward coverage.
