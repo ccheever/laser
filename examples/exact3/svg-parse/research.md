@@ -189,9 +189,9 @@ native comparisons in oracle/run.sh succeeded. A separate library build
 with the Rust tree variables unset used only committed K. The ordinary
 run linked Wasm and ran 168 tests. Both targets regenerated the committed
 24,153 bytes and refused truncated input and short output. Current Lean
-counts per target are 1,089/1,438 for the runtime and 84/120 for the
-generator, leaving 349 and 36 checks. The production Wasm sizes are
-142,728 bytes and 9,742 bytes respectively.
+counts per target are 1,091/1,444 for the runtime and 86/126 for the
+generator, leaving 353 and 40 checks. The production Wasm sizes are
+142,427 bytes and 10,179 bytes respectively.
 
 The original 1.82 ratio describes one rectangle smoke run. The auditor
 saw about 2.05 on that workload with the same allocation counts. Their
@@ -201,3 +201,12 @@ additional timing campaign was run. The adapter reserves 64 bytes per
 path input byte up front. Its nine-word command loan can exceed the
 u32 word limit above 477,218,588 input bytes. Oversized calls can panic
 on unwrap, an adapter limit inferred from the representation.
+
+The second coordinated update replaced the older num and color snapshot
+with the files at a4758abd. As in num, the join selects the scalar decoder
+and validator from the unchanged text file in base snapshot 002. They
+are used by both the generator and runtime. All twelve num and color files
+and the base file matched their sources byte for byte. Building from a
+directory containing only the join script and K sources succeeded for
+both libraries. The integration constants are exported by K, compared
+with the Rust constants and copied to the adapter at build time.

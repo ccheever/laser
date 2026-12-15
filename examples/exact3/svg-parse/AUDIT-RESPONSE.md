@@ -57,7 +57,10 @@ Three edits previously caught only by the native sweeps now fail replay
 too. The depth limit fails on the collinear reversing cubic in vector
 54, a single-quoted URL fails at 58 and the four-piece arc fails at 59.
 Vector 60 checks exactly 32 transforms. The 33-transform rejection
-remains. The audit's checked-product change had no observed behavioral
+remains. The last six seeds retain the audit's checks for list length,
+relative V, an implicit repeat after close, the initial move, the radian
+conversion factor and a fifth view box number.
+The audit's checked-product change had no observed behavioral
 difference and earns no rejection here.
 
 ## F6 · Independent builds
@@ -89,7 +92,8 @@ by the adapter. Every function body still calls K at runtime. Rust
 cannot call the generated pack_rgba binding in a const context.
 The adapter preserves runtime behavior only. The refreshed num and
 color sources match [the recorded revision](vendor/revision) byte for
-byte. The color parser uses the vendored num reader.
+byte. The color parser uses the vendored num reader. The shared decoder
+and validator come from base snapshot 002 as in num.
 
 The line counts now match `wc -l` for all eight files. The evidence
 writer checks each count against the supplied tree and requires all

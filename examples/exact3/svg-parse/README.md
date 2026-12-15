@@ -88,6 +88,8 @@ arc separately, including the original command ends and segment bits.
 
 All SVG records live in [types.lsrk](types.lsrk). The files in vendor/
 are unchanged dependencies from [the recorded revision](vendor/revision).
+As in num, the join selects only the UTF-8 decoder and validator in
+base snapshot 002. Use `./join.sh schema` for the K schema generator.
 [generated.lsrk](generated.lsrk) contains the K generator's output.
 During verification, native and available Wasm runs must regenerate it
 byte for byte. The generator targets the JSON subset in the pinned schema.
@@ -125,8 +127,8 @@ a trap. Its exact charge is unknown.
 
 The eight files total 1,535 newline characters at the Rust pin. Rung 3
 covers six complete files (804 lines) and one replayed test (94 lines).
-The 637 lines of path.rs remain partial at rung 1. The oracle has 1,785
+The 637 lines of path.rs remain partial at rung 1. The oracle has 1,791
 lines including data, mutations and the benchmark. The adapter adds 418.
-The top-level check and join scripts have 29 and 8 lines. These counts
+The top-level check and join scripts have 29 and 14 lines. These counts
 exclude generated bindings and generated test data. The committed K IDs
 are part of the K build.
