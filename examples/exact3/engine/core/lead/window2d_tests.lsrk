@@ -208,3 +208,18 @@ fn test_core_window_overlap_capacity() -> bool:
 	// Changing just the range under the sticky prefix requires no IDs.
 	if core_view_step(edit w:, edit live:, edit stage:, r0: 1, r1: 3, c0: 3, c1: 5)!=0: return false
 	return w.entered==0 and w.left==0 and w.version==3 and w.count==9
+
+fn test_core_window_sparse_word_limit() -> bool:
+	facets no_gc, fuel
+	var w=core_view_empty()
+	var next=core_view_empty()
+	var live: Arena[u64]=arena_new(8)
+	var stage: Arena[u64]=arena_new(8)
+	// The sparse representation takes two words per potential key.
+	// Both limits must refuse before examining any existing map.
+	next.count=2147483648
+	if core_view_exhaust(edit w:, edit live:, edit stage:, next:)!=CORE_ALLOCATION_REFUSED: return false
+	if live.len!=0 or stage.len!=0: return false
+	next.count=2147483647
+	if core_view_exhaust(edit w:, edit live:, edit stage:, next:)!=CORE_ALLOCATION_REFUSED: return false
+	return live.len==1 and stage.len==0 and w.count==0 and w.next_id==1
