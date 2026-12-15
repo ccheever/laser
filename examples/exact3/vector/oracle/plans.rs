@@ -137,8 +137,10 @@ fn plan(p: exact_plan::Plan) {
     emit("bake", &a, &exact_vector::bake(&p).unwrap());
 }
 include!("engine.rs");
+include!("witnesses.rs");
 fn main() {
     engine_samples();
+    witness_cases();
     conditions::exercise();
     shapes::exercise();
     test_arcs();

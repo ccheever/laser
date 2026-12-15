@@ -614,3 +614,16 @@ fn vector_replay_snapshot(s,want: Slice[u8]) -> bool:
 					if base_compare(a: s.tail(pos).take(n),b: want.tail(j+1).take(n))!=0: return false
 					j+=1+n
 	return depth==0 and j==want.len
+
+// One-entry site, geometry and paint witnesses from arguments.rs.
+// Hold the reference root at 4, child at 6 and path coordinate at 1.
+fn vector_replay_witness(s,want: Slice[u8]) -> bool:
+	let actual=as_u32(s[1])
+	let expected=s[6]
+	let x=f64_from_bits(as_u64(s.read_u32_le(7))|(as_u64(s.read_u32_le(11))<<32))
+	if (s[0]>1)!=(want[0]!=0) or want[1]!=0: return false
+	if (actual!=4)!=(want[2]!=0): return false
+	if (x-1.0>=0.00001 or 1.0-x>=0.00001)!=(want[3]!=0): return false
+	if (s[2]!=1)!=(want[4]!=0): return false
+	let wrong=s[2]==0 or actual+as_u32(s[3])!=6 or s[4]!=expected
+	return wrong==(want[5]!=0) and (s[5]!=expected)==(want[6]!=0)

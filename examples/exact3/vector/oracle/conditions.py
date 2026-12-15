@@ -45,4 +45,8 @@ original += "pub fn exercise() {\n" + "\n".join(calls) + """
 }
 }
 """
+
+for name in ["geometry_failures", "paint_failures"]:
+    start = args.index("fn " + name + "(")
+    original += args[start:args.index("\n}", start)+2] + "\n"
 (Path(os.environ["work"])/"regions.rs").write_text(original)

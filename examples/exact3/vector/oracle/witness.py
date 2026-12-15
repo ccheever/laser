@@ -10,6 +10,7 @@ import subprocess
 import os
 
 families = {
+    'witness': 'row-site',
     'snapshot': 'snapshot-channel',
     'region': 'loop-reason when-reason',
     'segment_count': 'b7_segment_cap',
