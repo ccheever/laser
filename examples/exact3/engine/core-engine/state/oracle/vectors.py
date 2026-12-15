@@ -10,7 +10,7 @@ def test(name,lines):
 def journal(data):
     tests=Path('oracle/journal_tests.lsrk').read_text()
     count=0
-    for line in data.splitlines():
+    for line in data.rstrip('\n').split('\n'):
         tag,*args=line.split('\t')
         if tag=='roots':
             owners,indices=args
@@ -39,7 +39,7 @@ def journal(data):
     source=expected=''
     ends=[]
     rows=[]
-    for line in [line for line in data.splitlines() if line.startswith('write\t')][:len(ids)]:
+    for line in [line for line in data.rstrip('\n').split('\n') if line.startswith('write\t')][:len(ids)]:
         _,name,value,output=line.split('\t')
         source+=name
         ends.append(len(source)//2)
@@ -69,7 +69,7 @@ def boolean(x):
 def refusal(data):
     tests=Path('oracle/refusal_tests.lsrk').read_text()
     count=0
-    for line in data.splitlines():
+    for line in data.rstrip('\n').split('\n'):
         case,a,b,*_=(line+'\t').split('\t')
         lines=['var dst: FixedArray[u8, 256]=fixed_new()']
         if case=='fault':
@@ -95,12 +95,12 @@ def refusal(data):
         count+=1
     return tests,count
 
-faults['refusal']=[('core==0 or core==1','core==1'),('action.retry','action.again'),('if detailed:', 'if not detailed:'),('router=0','router=1')]
+faults['refusal']=[('if y>=92:', 'if y>=91:'),('if key>=14:', 'if key>=13:'),('if at<=c:', 'if at<c:'),('core==0 or core==1','core==1'),('action.retry','action.again'),('if detailed:', 'if not detailed:'),('router=0','router=1')]
 
 def state(data):
     tests=Path('oracle/state_tests.lsrk').read_text()
     count=0
-    for line in data.splitlines():
+    for line in data.rstrip('\n').split('\n'):
         tag,*args=line.split('\t')
         if tag=='metric':
             sample,scale,result,platform=args
@@ -127,7 +127,7 @@ def clock_arm(data):
     count=0
     lines=['var q: FixedArray[u64, 211]=fixed_new()','var arm=ce_clock_arm_new()',
            'let item=CeQueuedInput(arrival_ms: 0, event: 1, present: 0, secure: 0, captured: 0, wake: 0, arrival: 0, order: 0, worker_ms: 0)']
-    for line in data.splitlines():
+    for line in data.rstrip('\n').split('\n'):
         tag,*args=line.split('\t')
         if tag=='mode':
             clock,shown,mode,refused=args
