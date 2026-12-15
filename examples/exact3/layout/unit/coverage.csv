@@ -1,6 +1,6 @@
 rust_path,rust_lines,status,k_paths,evidence,notes
-layout/unit/examples/seeded_float_sum.rs,28,untouched,,,Rust seed
-layout/unit/src/distribution.rs,201,untouched,,,Rust allocation and distribution
+layout/unit/examples/seeded_float_sum.rs,28,complete,seeded_float_sum.lsrk,laser test,Negative fixture isolated from library
+layout/unit/src/distribution.rs,201,complete,distribution.lsrk,oracle/compare.rs,Native K arenas. Wasm stack specialization up to 4096 rows
 layout/unit/src/lib.rs,313,complete,lib.lsrk,oracle/compare.rs,All geometry and libm rounding in K
-layout/unit/tests/arithmetic.rs,353,partial,arithmetic.lsrk,laser test,8 of 12 cases. Rust retains four distribution tests
+layout/unit/tests/arithmetic.rs,353,complete,arithmetic.lsrk distribution_tests.lsrk,laser test,12 cases and 3 additional groups
 layout/unit/tests/unit_throughout.rs,1072,untouched,,,Rust audit
