@@ -1,0 +1,73 @@
+// Version inputs are UTF-8 spans in discovery order. Keep the first id on
+// equal bytes. A separate zero id marks the navigation dependency even
+// when an ordinary expression already spells "nav".
+record WebBindingsTerm:
+	start: u32
+	end: u32
+	id: u32
+
+fn web_bindings_before(text: Slice[u8], a, b: WebBindingsTerm, compare: fn(a: Slice[u8], b: Slice[u8]) -> i32) -> bool:
+	facets fuel
+	let order=compare(a: text.take(a.end).tail(a.start), b: text.take(b.end).tail(b.start))
+	if order==0: return a.id<b.id
+	return order<0
+
+fn web_bindings_sift(text: Slice[u8], start, count: u32, edit heap: Arena[WebBindingsTerm]) -> void:
+	facets fuel
+	var i=start
+	while i<count/2:
+		var j=i*2+1
+		if j+1<count and web_bindings_before(text:, a: heap.at(j), b: heap.at(j+1), compare: base_compare): j+=1
+		let parent=heap.at(i)
+		let child=heap.at(j)
+		if not web_bindings_before(text:, a: parent, b: child, compare: base_compare): break
+		heap[i]=child
+		heap[j]=parent
+		i=j
+
+// Reserve one word per input and one for navigation when requested.
+// No output is published on malformed spans (-2) or short storage (-1).
+@export_abi
+pub fn web_bindings_versions(text: Slice[u8], ends: Slice[u32], navigation: bool, edit dst: Slice[u32]) -> i64:
+	facets fuel
+	if dst.len<ends.len or (navigation and dst.len==ends.len): return -1
+	var heap: Arena[WebBindingsTerm]=arena_new(0)
+	var start: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<start or end>text.len: return -2
+		let s=text.take(end).tail(start)
+		if base_validate(s)!=as_u64(s.len): return -2
+		if not heap.push(WebBindingsTerm(start:, end:, id: i+1)): return -1
+		start=end
+	if start!=text.len: return -2
+	var n=heap.len/2
+	while n!=0:
+		n-=1
+		web_bindings_sift(text:, start: n, count: ends.len, edit heap:)
+	n=heap.len
+	while n>1:
+		n-=1
+		let largest=heap.at(0)
+		let last=heap.at(n)
+		heap[0]=last
+		heap[n]=largest
+		web_bindings_sift(text:, start: 0, count: n, edit heap:)
+	var used: u32=0
+	var pending=navigation
+	for i in 0..<heap.len:
+		let row=heap.at(i)
+		let value=text.take(row.end).tail(row.start)
+		if i!=0:
+			let prev=heap.at(i-1)
+			if base_compare(a: value, b: text.take(prev.end).tail(prev.start))==0: continue
+		if pending and base_compare(a: value, b: b"nav")>=0:
+			dst[used]=0
+			used+=1
+			pending=false
+		dst[used]=row.id
+		used+=1
+	if pending:
+		dst[used]=0
+		used+=1
+	return as_i64(used)

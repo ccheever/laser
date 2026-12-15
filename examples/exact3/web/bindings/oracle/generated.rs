@@ -60,6 +60,15 @@ fn harvest_web_bindings_generated() {
             seed ^= seed >> 7;
             seed ^= seed << 17;
             let x = seed;
+            let strings = [
+                "", "nav", "na", "navbar", "ß", "🐾", "s2", "s10", "d0()", "a", "b", "s", "β", "a",
+                "b", "z",
+            ];
+            let mut terms = [""; 16];
+            for (j, slot) in terms.iter_mut().enumerate() {
+                *slot = strings[((x >> (j * 4)) & 15) as usize];
+            }
+            compare_versions(&terms[..i % 17], (x >> 32) & 1 != 0);
             let mut append = |bytes: &[u8]| {
                 let c = Code {
                     offset: data.len() as u32,
@@ -370,5 +379,5 @@ fn harvest_web_bindings_generated() {
             eprintln!("generated through {}", start + 1000);
         }
     }
-    std::fs::write(path,serde_json::to_vec(&serde_json::json!({"seed":"599c1749428127df","inputs_per_entry":n,"entries":["constant","direct_read","scalar_leaf","members_read","name_guard","visit_name","visit_answer","passive","row_action","row","css","emit","dom","scope_runtime","print"]})).unwrap()).unwrap();
+    std::fs::write(path,serde_json::to_vec(&serde_json::json!({"seed":"599c1749428127df","inputs_per_entry":n,"entries":["constant","direct_read","scalar_leaf","members_read","name_guard","visit_name","visit_answer","passive","row_action","row","css","emit","dom","scope_runtime","print","versions"]})).unwrap()).unwrap();
 }

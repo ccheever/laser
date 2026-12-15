@@ -6,6 +6,6 @@ web/src/binding-styles.rs,306,src,partial,2,queries.lsrk style.lsrk,Site policy 
 web/src/binding_elide.rs,537,src,partial,2,leaf.lsrk rows.lsrk vendor/engine/core-regions/delivered.lsrk,Scalar proof and row actions and rendering and passive list walk in K. Rust still supplies normalized shape inputs and callbacks
 web/src/binding_length_tests.rs,27,test,replayed,2,queries.lsrk,Both virtualization settings replayed with complete parent and arm paths
 web/src/binding_members_tests.rs,93,test,replayed,2,emit.lsrk hooks.lsrk,Five tests including scoped anchor cardinality and cold turns
-web/src/bindings.rs,1494,src,partial,2,emit.lsrk hooks.lsrk queries.lsrk runtime.lsrk selection.lsrk,DOM and scope hooks plus graph selection and dead-arm rules and writer inventory. Rust owns version sets and retained row generation
+web/src/bindings.rs,1494,src,partial,2,emit.lsrk hooks.lsrk queries.lsrk runtime.lsrk selection.lsrk versions.lsrk,DOM and scope hooks plus graph selection and dead-arm rules and writer inventory. K sorts and deduplicates version inputs and inserts navigation. Rust discovers dependencies and publishes derives and retained rows
 web/src/length_writer_tests.rs,68,test,replayed,2,queries.lsrk leaf.lsrk,Timer continuation and delivery inputs in both modes with full and seeded inventories. Documents still produced by Rust
 web/tests/root_height.rs,289,test,untouched,0,,Historical main hashes unavailable for the ignored artifact comparison

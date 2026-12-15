@@ -161,7 +161,9 @@ def main():
         print('Refused',row['id'],flush=True)
     (work/'replay.lsrk').write_text(body+'\n'+tests(rows))
     stage['mutations']=[]
-    for old,new in [('cacheRefuse();','cacheAccept();'),('first==buf.len','first!=buf.len'),('buf.len>dst.len','buf.len>=dst.len'),
+    for old,new in [('if order==0: return a.id<b.id','if order==0: return a.id>b.id'),
+        ('if pending and base_compare(a: value, b: b"nav")>=0','if pending and base_compare(a: value, b: b"nav")>0'),
+        ('cacheRefuse();','cacheAccept();'),('first==buf.len','first!=buf.len'),('buf.len>dst.len','buf.len>=dst.len'),
         ('viewportForget(id)','viewportForget(k)'),('version(site,key,true)','version(site,key,false)'),
         ('routeSeen.locals.add','routeSeen.locals.has'),('scopeRetire(acceptedScope','scopeRetire(routeSeen'),
         ('scopeKeep(identity,old.scope)','scopeKeep(key,old.scope)'),('cacheUndo=[]','cacheUndo=null'),

@@ -11,7 +11,11 @@ def prepare():
     update(tree/'web/src/bindings_probe.rs',Path('oracle/harvest.rs').read_text())
     src=tree/'web/src'
     adapter=Path('oracle/adapter/constants.rs').read_text()+'\n'+Path('oracle/adapter/plan.rs').read_text()
-    update(src/'bindings_queries.rs','mod adapter_constants {\n'+adapter+'\n}\n'+Path('oracle/queries.rs').read_text()+'\n'+Path('oracle/adapter/plan.rs').read_text()+'\n'+Path('oracle/constants.rs').read_text()+'\n'+Path('oracle/generated.rs').read_text()+'\n'+Path('oracle/adapter/rows.rs').read_text()+'\n'+Path('oracle/rows.rs').read_text()+'\n'+Path('oracle/style.rs').read_text()+'\n'+Path('oracle/adapter/selection.rs').read_text()+'\n'+Path('oracle/selection.rs').read_text())
+    body=(rust/'web/src/bindings.rs').read_text()
+    tail=body.index('    let mut values: Vec<_> = values.into_iter().collect();',body.index('fn version_inputs('))
+    oracle='fn version_reference(values: BTreeSet<String>, router: bool) -> Result<VersionInputs, String> {\n'+body[tail:body.index('\n}',tail)+2]
+    update(src/'bindings_versions.rs',oracle+'\n'+Path('oracle/versions.rs').read_text())
+    update(src/'bindings_queries.rs','include!("bindings_versions.rs");\n'+'mod adapter_constants {\n'+adapter+'\n}\n'+Path('oracle/queries.rs').read_text()+'\n'+Path('oracle/adapter/plan.rs').read_text()+'\n'+Path('oracle/constants.rs').read_text()+'\n'+Path('oracle/generated.rs').read_text()+'\n'+Path('oracle/adapter/rows.rs').read_text()+'\n'+Path('oracle/rows.rs').read_text()+'\n'+Path('oracle/style.rs').read_text()+'\n'+Path('oracle/adapter/selection.rs').read_text()+'\n'+Path('oracle/selection.rs').read_text())
     update(src/'bindings_window.txt',(rust/'web/src/binding_length_tests.rs').read_text().split('r#"')[1].split('"#')[0])
     update(src/'binding-stops.rs',(rust/'web/src/binding-stops.rs').read_text()+'\n'+Path('oracle/proof.rs').read_text())
     for file,extra in [('binding-constants.rs','pub(super) fn probe_pure(f: Stdlib)->bool { pure(f) }'),('binding-members.rs','pub(super) fn probe_guard(p: &Plan,c: Code)->bool { simple_guard(p,c) }')]:
