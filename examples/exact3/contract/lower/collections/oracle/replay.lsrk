@@ -275,6 +275,9 @@ pub fn test_cl_col_schema_failure() -> bool:
   f[1]=12
   e[0]=50
   var d: FixedArray[u32,12]=fixed_new()
+  // Invalid schema takes precedence over a short destination.
+  if cl_col_schema(fields: f.as_slice().take(0), entities: e.as_slice().take(0), key: 12, add: true, edit dst: d.as_mut_slice().take_mut(0), edit work: work.as_mut_slice())!=5: return false
+  if cl_col_schema(fields: f.as_slice().take(1), entities: e.as_slice().take(1), key: 15, add: true, edit dst: d.as_mut_slice().take_mut(0), edit work: work.as_mut_slice())!=2: return false
   if cl_col_schema(fields: f.as_slice(), entities: e.as_slice(), key: 12, add: true, edit dst: d.as_mut_slice(), edit work: work.as_mut_slice())!=0: return false
   if d[0]!=1 or d[1]!=1 or d[2]!=50 or d[4]!=0 or work[1]!=2: return false
   if cl_col_mapping(fields: f.as_slice(), paths: e.as_slice(), second: 12, edit map: d.as_mut_slice())!=1: return false
