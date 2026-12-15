@@ -158,3 +158,25 @@ a policy integration claim. These limits rule out production adoption.
   String parsing now consumes a complete hex quad before reporting
   an invalid digit. The two probes now agree at columns 13 and 26.
   They are included among 22 additional JSON observations.
+
+## Paired SHA-256 baseline
+
+One `./check.sh bench` invocation ran `sha256_4096x4096` on the shared
+arm64 Mac. Each sample hashes the same 4,096-byte buffer 4,096 times per
+arm (16 MiB each), optimized Rust first and then the native K binding.
+The driver checks the digest before timing and after each pair.
+
+| Sample | Rust ns | K ns |
+|---:|---:|---:|
+| 0 | 50,483,875 | 76,092,500 |
+| 1 | 46,405,750 | 78,287,667 |
+| 2 | 50,751,000 | 78,094,166 |
+| 3 | 50,132,375 | 79,957,000 |
+| 4 | 48,902,625 | 77,170,458 |
+
+The median was 50.13 ms for Rust and 78.09 ms for K, or 1.56 times
+the Rust duration including the binding. The combined process reached
+2,195,456 bytes maximum resident set size and 1,425,816 bytes peak
+memory footprint under `/usr/bin/time -l`. These process measurements
+cannot attribute memory to either implementation. Timing covers only
+one digest workload and includes interference from other host activity.
