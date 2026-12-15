@@ -8,7 +8,7 @@ fn cl_json_word(s: Slice[u8], lo, hi: u32, word: Slice[u8]) -> bool:
 		let expected=word[i]
 		if s[at]==92:
 			if hi-at<6 or s[at+1]!=117: return false
-			if base_hex4(s:, at: at+2)!=as_u32(expected): return false
+			if base_hex4_strict(s:, at: at+2)!=as_u32(expected): return false
 			at+=6
 		else:
 			if s[at]!=expected: return false

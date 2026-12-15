@@ -1,10 +1,10 @@
 // Input is kernel-style GridTracks::css(). Canonical repeats contain
 // only single tracks. Output is core-layout's five-word track stream.
 fn cl_eq(a, b: Slice[u8]) -> bool:
-	return a.len==b.len and a.eq_at(0,b)
+	return base_compare(a:,b:)==0
 
 fn cl_func(s, prefix: Slice[u8]) -> bool:
-	return s.len>prefix.len and s.eq_at(0,prefix) and s[s.len-1]==41
+	return s.len>prefix.len and cl_eq(a: s.take(prefix.len),b: prefix) and s[s.len-1]==41
 
 fn cl_grid_sep(s: Slice[u8], sep: u8) -> u32:
 	var depth: u32=0

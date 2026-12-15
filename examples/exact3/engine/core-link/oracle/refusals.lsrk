@@ -110,3 +110,11 @@ pub fn test_cl_queries_invalid() -> bool:
 		p[i]=64
 	if cl_queries(p: p.as_slice(), text: b"", pool: b"", edit w: w.as_mut_slice().take_mut(63),edit dst: dst.as_mut_slice())!=CP_BC_NONE-1: return false
 	return cl_queries(p: p.as_slice(), text: b"", pool: b"", edit w: w.as_mut_slice(),edit dst: dst.as_mut_slice())==0
+
+@export_abi
+pub fn test_cl_grid_variable_needles() -> bool:
+	facets fuel
+	if cl_eq(a: b"none", b: b"nona"): return false
+	if cl_func(s: b"xalc(2px)", prefix: b"calc("): return false
+	if cl_func(s: b"calc(", prefix: b"calc("): return false
+	return cl_func(s: b"calc(0px)", prefix: b"calc(")

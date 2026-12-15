@@ -99,6 +99,15 @@ pub fn cases() {
     }
     for s in [
         "none",
+        "nona",
+        "min-contEntX",
+        "minmaxx(1px,2px)",
+        "repeatX2, 1fr)",
+        "xalc(2px)",
+        "calc(0px)",
+        "calc(",
+        "repeat(4096, 1fr) 0",
+        "repeat(auto-fill, 1fr) repeat(auto-fit, 2px)",
         "auto min-content max-content",
         "10px 1fr",
         "0",
