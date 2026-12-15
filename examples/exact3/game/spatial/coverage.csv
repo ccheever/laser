@@ -34,6 +34,6 @@ game/spatial/tests/spatial/main.rs,490,test,partial,2,oracle/harvest.py oracle/c
 game/spatial/tests/spatial/meter.rs,36,test,replayed,3,meter.lsrk oracle/meter.lsrk,All test capability methods. K requests registration and work operations with a borrowed key slot. Engine retains the actual key.
 game/spatial/tests/spatial/reach.rs,238,test,partial,1,oracle/large.py search.lsrk,Native corner worlds. Held cell and queued key bounds in Rust
 game/spatial/tests/spatial/saves.rs,236,test,partial,1,oracle/large.py batch.lsrk,Native survey results. Engine owns simulation hash and save bytes
-game/spatial/tests/spatial/selection.rs,118,test,partial,1,oracle/large.py near.lsrk,Native single and batched results at both sizes. Rust owns the warm-index exact-work bound and fault injection.
+game/spatial/tests/spatial/selection.rs,118,test,replayed,2,oracle/selection.lsrk front.lsrk rounds.lsrk,All 200 requests per warm lattice in one run. K compares identities and distance bits plus exact calls and entries and shared cell counts for both modes and rejects ExactEach. Regular lattice layout only.
 game/spatial/tests/spatial/walks.rs,296,test,partial,2,oracle/extra.py shape.lsrk,Ball boundary replay. Other index and corruption laws remain Rust
 game/spatial/tests/spatial/work.rs,232,test,partial,1,oracle/large.py batch.lsrk,Native queries after refresh. Engine revision and work counters remain Rust

@@ -150,3 +150,16 @@ for the separate kmutate sample. It tests up to three mutations per
 implementation file including the data and math modules. Set `MUTATION_SEED=3` for the latest sample. To select files, pass their
 stems as arguments. Use `active` to sample the definitions selected by `oracle/base.py`. Captures, logs and compiler output stay in the target
 directory. See research.md for the sample size and interpretation.
+
+### Nearest selection under the work bound
+
+The selection replay builds the full 1,000 or 64,000 rows in a K arena
+before measuring the 200 requests. It exploits the fixture's regular
+lattice, where each held cell owns a contiguous run and each box belongs
+to one cell. It uses the production front, ring, ordering, pruning and
+offer operations. In batch mode requests sharing a home visit a ring
+together. The reference capture checks its answers against the upstream
+brute scan before writing requests, identities, distance bits and work
+counts. K repeats the ExactEach fault and checks that it exceeds the
+bound. This replay covers selection.rs. General batch callbacks and
+arbitrary edit histories remain partial.

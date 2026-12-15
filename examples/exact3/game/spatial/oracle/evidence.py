@@ -156,7 +156,15 @@ checks['commands'].append('bash oracle/refused_query.sh')
 checks['fault_injection_controls']=parity('refused.log')
 checks['refused_query_mutant_rejected']=2
 checks['cycle_mutant_rejected']=1
-checks['total_three_arm_tests_excluding_controls']=sum([checks['additional_boundary_tests'],
+assert 'FAIL test_space_selection_64000_16_0_1' in read('selection_mutant.log')
+assert 'selection::seeded_an_exact_distance_an_entry_is_refused' in read('selection-harvest.log')
+selection=parity('selection.log')
+assert selection==read('selection_check.lsrk').count('pub fn test_space_selection_')
+work=re.findall(r'(\d+ at \d+ a cell, batch (?:false|true): \d+ exact of \d+ entries, \d+ cells, bound \d+)',read('selection-harvest.log'))
+assert len(work)==selection and any('batch true' in row for row in work)
+checks['commands'].append('bash oracle/selection.sh')
+checks['selection']=dict(three_arm_tests=selection,harvest=counts('selection-harvest.log'),work=work,mutations_rejected=1)
+checks['total_three_arm_tests_excluding_controls']=sum([selection,checks['additional_boundary_tests'],
     checks['three_arm_tests'],checks['portable_three_arm_tests'],checks['script']['ticks'],
     checks['script']['hash'],checks['extra_checks'],checks['example_checks'],
     checks['members']['grouped'],checks['narrowing']['three_arm_tests'],checks['persistent_graph']['three_arm_tests'],checks['cell_table']['three_arm_tests'],checks['search']['three_arm_tests'],checks['front']['three_arm_tests'],checks['meter']['three_arm_tests'],checks['exact']['three_arm_tests'],checks['swarm']['three_arm_tests'],checks['policy']['three_arm_tests'],checks['laws']['three_arm_tests']])
@@ -168,7 +176,7 @@ repeated=test_names('portable') & (test_names('group0') | test_names('group1'))
 assert 'test_space_answers_every0' in repeated
 checks['portable_repeats']=sorted(repeated)
 checks['total_three_arm_tests_excluding_controls']-=len(repeated)
-checks['total_mutations_rejected']=sum([checks['refused_query_mutant_rejected'],checks['cycle_mutant_rejected'],checks['runtime_mutations_rejected'],
+checks['total_mutations_rejected']=sum([checks['selection']['mutations_rejected'],checks['refused_query_mutant_rejected'],checks['cycle_mutant_rejected'],checks['runtime_mutations_rejected'],
     checks['members']['mutations_rejected'],checks['narrowing']['mutations_rejected'],checks['persistent_graph']['mutations_rejected'],checks['cell_table']['mutations_rejected'],checks['search']['mutations_rejected'],checks['format_mutants'],checks['front']['mutations_rejected'],checks['meter']['mutations_rejected'],checks['exact']['mutations_rejected'],checks['swarm']['mutations_rejected'],checks['policy']['mutations_rejected'],checks['laws']['mutations_rejected']])
 assert checks['three_arm_tests']==sum(read(f'group{n}.lsrk').count('pub fn test_') for n in (0,1))
 assert checks['script']['ticks']==sum(read(f'ticks{n}.lsrk').count('pub fn test_') for n in (0,1))
