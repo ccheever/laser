@@ -86,8 +86,15 @@ pub fn wb_batch() -> u32:
 // Output 1 requests a save of this pair. Output 2 replaces only the
 // instance. Outputs 3 and 4 consume the previous instance to replay
 // the current and first requests respectively. Output 5 ends the batch.
+// Completion 6 means the prior instance has been taken for replay.
+// On failure, only mode 3 still owns the first pair, without its instance.
+// Completion 7 transfers that pair out before replaying it.
 @export_abi
 pub fn wb_step(mode, completed: u32) -> u32:
+	if completed==6:
+		if mode==1: return 3
+		return 0
+	if completed==7: return 0
 	if completed==0:
 		if mode==1 or mode==2: return 3
 		return 1
@@ -97,6 +104,7 @@ pub fn wb_step(mode, completed: u32) -> u32:
 @export_abi
 pub fn wb_finish(mode: u32) -> u32:
 	if mode==1: return 4
+	if mode==3: return 6
 	return 5
 
 @export_abi

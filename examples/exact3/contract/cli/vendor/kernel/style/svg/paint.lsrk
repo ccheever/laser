@@ -1,0 +1,99 @@
+// Three paint operations, one ordinal per byte in paint order.
+@export_abi
+fn ks_svg_order(s: Slice[u8]) -> u32:
+	facets fuel
+	if not num_utf8(s): return 0xffffffff
+	let t=svg_trim(s:,lo: 0,hi: s.len)
+	if ks_word(text: s,first: t.lo,end: t.hi,pattern: b"normal"): return 0x20100
+	var i=t.lo
+	var flags: u32=0
+	var bits: u32=0
+	var shift: u32=0
+	while i<t.hi:
+		let w=svg_word(s:,i:,unicode: true)
+		let name=s.take(w.hi).tail(w.lo)
+		var op: u32=0
+		if ks_svg_word(s: name,word: b"stroke"): op=1
+		else if ks_svg_word(s: name,word: b"markers"): op=2
+		else if not ks_svg_word(s: name,word: b"fill"): return 0xffffffff
+		let bit: u32=1<<op
+		if (flags&bit)!=0: return 0xffffffff
+		flags=flags|bit
+		bits=bits|(op<<shift)
+		shift+=8
+		i=w.hi
+	if flags==0: return 0xffffffff
+	for j in 0..<3:
+		if (flags&(1<<j))==0:
+			bits=bits|(j<<shift)
+			shift+=8
+	return bits
+
+@export_abi
+fn ks_svg_order_css(order: u32,edit dst: Slice[u8]) -> u64:
+	if order==0x20100: return num_bytes(edit dst:,pos: 0,s: b"normal")
+	var p: u64=0
+	for j in 0..<3:
+		let v=(order>>(j*8))&255
+		if j>0: p=num_byte(edit dst:,pos: p,c: 32)
+		if v==0: p=num_bytes(edit dst:,pos: p,s: b"fill")
+		else if v==1: p=num_bytes(edit dst:,pos: p,s: b"stroke")
+		else if v==2: p=num_bytes(edit dst:,pos: p,s: b"markers")
+		else: return 0
+	return p
+
+fn ks_svg_quote(c: u8) -> bool:
+	return c==39 or c==34
+
+fn ks_svg_fragment(s: Slice[u8],lo,hi: u32) -> u64:
+	facets fuel
+	let t=svg_trim(s:,lo:,hi:)
+	var a=t.lo
+	var b=t.hi
+	while a<b and ks_svg_quote(s[a]): a+=1
+	while b>a and ks_svg_quote(s[b-1]): b-=1
+	if b-a<2 or s[a]!=35: return 0
+	return (as_u64(b)<<32)|as_u64(a+1)
+
+// A marker consumes its last closing parenthesis. A paint ends the
+// URL at the first one and can request a color for the remaining span.
+@export_abi
+fn ks_svg_paint(s: Slice[u8],marker: bool,edit spans: Slice[u32]) -> u32:
+	if not num_utf8(s) or spans.len<4: return 0
+	let t=svg_trim(s:,lo: 0,hi: s.len)
+	var a=t.lo
+	var tag: u32=0
+	if t.hi-a>=4 and ks_word(text: s,first: a,end: a+4,pattern: b"url("):
+		var end=t.hi-1
+		if marker:
+			if s[end]!=41: return 0
+		else:
+			end=svg_find(s:,start: a+4,c: 41)
+			if end>=t.hi: return 0
+		let id=ks_svg_fragment(s:,lo: a+4,hi: end)
+		if id==0: return 0
+		spans[0]=as_u32(id)
+		spans[1]=as_u32(id>>32)
+		let rest=svg_trim(s:,lo: end+1,hi: t.hi)
+		a=rest.lo
+		if a==t.hi: return 4
+		tag=4
+	if ks_word(text: s,first: a,end: t.hi,pattern: b"none"): return tag+1
+	if marker or a==t.hi: return 0
+	if ks_word(text: s,first: a,end: t.hi,pattern: b"currentcolor"): return tag+2
+	spans[2]=a
+	spans[3]=t.hi
+	return tag+3
+
+@export_abi
+fn ks_svg_paint_css(kind: u32,id,color: Slice[u8],edit dst: Slice[u8]) -> u64:
+	var p: u64=0
+	if kind>=4:
+		p=num_bytes(edit dst:,pos: p,s: b"url(#")
+		p=num_bytes(edit dst:,pos: p,s: id)
+		p=num_byte(edit dst:,pos: p,c: 41)
+		if kind==4: return p
+		p=num_byte(edit dst:,pos: p,c: 32)
+	if (kind&3)==1: return num_bytes(edit dst:,pos: p,s: b"none")
+	if (kind&3)==2: return num_bytes(edit dst:,pos: p,s: b"currentcolor")
+	return num_bytes(edit dst:,pos: p,s: color)

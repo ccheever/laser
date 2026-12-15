@@ -25,7 +25,7 @@ and coverage. Paths here exclude that package.
 | scene_checks::FocusReport, passed, check_modal_focus_and_back | vfy_focus | K selects top modal and orders focus violations |
 | scene_checks::RouteCoverReport, passed, check_covered_routes | vfy_cover | K selects opaque top and collects interactive entries below it |
 | scene_checks::QuietScrollAdvisory, check_quiet_scroll_advisory | vfy_scroll | K classifies tag and attributes, selects first literal ID and advisory |
-| symmetry::SymmetryReport, eligible, analyze_file | vfy_symmetry | Analysis owns entity set and ordered disqualifications |
+| symmetry::SymmetryReport, eligible, analyze_file | vfy_sym_visit, vfy_sym_event, vfy_reason, vfy_eligible | Analysis owns entity set and ordered disqualifications |
 | symmetry::OrbitValue, OrbitState, OrbitRepresentative, canonicalize_orbit, receipt_scope | vfy_orbit, vfy_orbit_scope | Per-state table owns first-use ordinals across slots, URL, requests and events |
 
 ## Internal ownership
@@ -68,8 +68,8 @@ The ABI uses u32 lengths for individual payloads and the packed path list.
 Aggregate state bytes are separate loans. Greater-than-u32 objects are
 outside the tested range. The host retains physical allocations and
 translates typed Rust results. The adapter has no serde derives. The
-oracle contains 881 Rust lines and 434 Python and JavaScript lines. The
-adapter contains 615 Rust lines before generated bindings and constants.
+oracle contains 2606 Rust lines and 641 Python and JavaScript lines. The
+adapter contains 3402 Rust lines before generated bindings and constants.
 None counts toward coverage.
 
 `./check.sh differential` runs through rung 2. The default command also
@@ -118,3 +118,116 @@ and engine calls. It never decodes instructions. The oracle includes
 the private Rust module from the reference checkout and compiles five
 plans from requests_tests.rs. It checks both the pre- and post-delivery
 observation in separate engines. Use replay failure_view for mutations.
+
+## Seeded panic
+
+K selects the last turn, asks for detail only when there is a turn, and
+either keeps the verdict or constructs the panic message. The Rust side
+raises the requested panic. The wrapper forwards unchanged CoreEngine
+methods and translates terminal answers for type dispatch, calls and
+the two unavailable location views. The six actual engine cases exercise
+both run and replay, and the nine synthetic substring cases supplement
+them. The mutation group is seed.
+
+## Child journal and lifecycle
+
+K parses journal lines, rejects malformed numeric keys, splits input lists,
+and selects the most recent matching entry. The host retains appended
+strings and reached values by index. The index is currently a reverse
+linear scan. The adapter owns the file descriptors, process, socket,
+session directory and the result returned by the session. K requests
+individual actions, selects retries and completion, builds names and
+diagnostics, and converts panic logs to single-line entries. The adapter
+supplies the host's display of I/O errors and exit status and the external
+session API's debug representation of an unexpected reply. The Rust
+standard library acquires and releases the handles. File writes that the
+reference treats as best effort have the same policy here.
+
+The reference binary doubles as a local subprocess to test crash,
+annotation, retry and exit outside a fork. The normal handle exchange is
+covered by scripted K completions. The original embedded tests are appended
+unchanged to the scratch adapter. Run replay child for mutations. Debug
+quoting uses the unchanged kernel/style debug code and its escape data.
+The join selects ks_append and the two required num writer functions
+from the vendored files. The quote helper receives validated strings.
+
+The journal_io group covers optional environment selection, read fallback,
+parse before open, append with creation and best-effort line writes. Its
+file-system cases run as part of the child oracle. It has a separate
+mutation group and no extra JSON rows. Set VFY_ORACLE_TARGET_DIR to a
+separate writable cache if building multiple workspace copies on this
+machine. A shared Cargo target can invalidate artifacts during tests.
+
+## Observed state keys
+
+The schema job selects image-aware projection and sequences the walk,
+producer and revision calls. The snapshot lends fields and role names.
+K resolves the route, reads parent indices, selects roles and control
+flags, filters nodes, renders the key and hashes the resulting bytes
+with FNV-1a. K sorts the packed writes and HTTP work. It keeps the last
+write per non-router slot. Each row is a loan of four byte spans.
+The host retains the returned control names, positions and key text.
+It supplies raw f32 bits for image dimensions. The oracle compares
+the pinned private key module on image-routes and generated text and
+image lists of length 1 and 64. The mutation group is key.
+
+## World and carrier
+
+The carrier job assigns each ask a key, waits 30 seconds per receive,
+ignores a stale reply and selects the unavailable diagnostic. The host
+uses the existing Carrier transport. The world job requests provider
+state, reset and cache lookup. The K code compares source and argument
+bytes and decides whether to retain a reply. The settle job enforces
+the 64-round limit, consumes sibling tickets in order and stops the
+entire batch before the first answer when it includes the stop ticket.
+The adapter materializes the externally used pending, retired, cancelled,
+held and latest collections. K stores target names and ticket slots in indexed loans. K selects
+the pending fields for each Rust tuple. The job supports a
+provider supplied by the caller. External provider behavior is outside
+the port. Run replay world for its mutation log.
+
+## Symmetry
+
+The syntax reader supplies trees and the expression iterator from
+contract-syntax. K requests roots and child fields by tag, counts escapes
+and emits reasons in order. Rust inserts the selected names into the
+public set. For orbit canonicalization the adapter lends a preorder view
+with tagged rows and byte spans. K assigns first-use ordinals, emits
+the versioned little-endian encoding and computes its SHA-256. Rust
+materializes the public per-entity counts. The orbit and symmetry test
+groups cover these paths separately. The Rust probe includes source from
+id_and_enum.rs and compares reports for every parseable apps/*/app.contract.
+
+## Session replay
+
+K schedules prefix inputs and settlements, recording, observation,
+journal publication, the optional last input and the caller read. It
+selects the session constructor and close policy. The host owns the
+directory guard and session handles. K renders the exclusive directory
+name from the PID and clock and retries collisions up to the Rust limit.
+Step conversion uses base 006 JSON quoting. The private oracle compiles a
+copy of the verifier sources with a probe appended to its crate root.
+The reference journal and both probes share the original Reached type.
+The integrated build uses the adapter's type. Run replay replay for the
+step, directory, policy and drive cases.
+
+## App-call failure probes
+
+Each ticket presents its cancellation at release and its current state.
+K chooses which applies and schedules the three failure kinds in order.
+The adapter supplies a fresh engine and stops it at the requested ticket.
+K checks the observed release and delivery, selects the first gap or a
+candidate and updates six counters. The engine owns opaque capabilities.
+The call_failures group checks the work bound for one and eight independent
+and dependent releases. The private oracle also runs both cancellation
+policies and skips presentation under a seed.
+
+## HTTP failure probes
+
+The requests group compares the pinned failure_law workloads with one
+and eight releases. K selects five injections per live release, checks
+work fields, counts outcomes and selects the first gap or a candidate.
+It orders distinct replay reasons, chooses the failure word and returns
+the final claim tag and messages. The adapter passes session and engine
+values across the typed boundary, packages public evidence and calls the
+replay dependency. The host catches the engine panic at the fork.

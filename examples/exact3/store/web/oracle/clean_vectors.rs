@@ -64,6 +64,7 @@ pub(super) fn cases() {
             );
             println!("\tif not sw_clean_visit(edit s: s.as_mut_slice(), file: {number}, used: {}, live: {live}, values: {values}, active: {}, opened: {}, dense: false): return false",p.used(&file),p.cleaning.is_some_and(|c|c.0==number),p.in_use(number));
         }
+        println!("\tif sw_clean_bytes(s: s.as_slice())!={}: return false",p.cleaning_bytes());
         let (end, live) = p.totals();
         let victim = p.victim().map_or(0, |f| u64::from(f) + 1);
         println!("\tif s[0]!={end} or s[1]!={live} or s[2]!={victim}: return false");
@@ -224,5 +225,36 @@ mod observed {
             );
         }
         println!("\treturn true");
+    }
+}
+
+pub(super) fn page_cases() {
+    use super::{case,example,RunFile};
+    use crate::space::literal;
+    for (i,total) in [1,2,20,50,110,170,257,400].into_iter().enumerate() {
+        let mut native=example();
+        let p=native.parts.as_mut().unwrap();
+        let files=native.store.files.get_mut();
+        p.seal=8192;
+        for n in 9..12 { p.files.insert(n,RunFile::stated(n,100,4096,0)); }
+        p.streams[0]=super::spare::clean_stream();
+        let mut out=p.appends(0,100);
+        let mut parts=vec![];
+        for j in 0..total {
+            let mut key=(j as u32).to_be_bytes().to_vec();
+            key.resize(170,5);
+            parts.push(Part{file:15,offset:4096+j as u64*4096,length:4096,rows:1,
+                first:key.clone(),last:key,..Default::default()});
+        }
+        let io=PageIo{parts:p,files,out:Some(&mut out)};
+        let root=Table::new(io).rewrite(None,&[],&parts).unwrap().unwrap();
+        let refs=Table::new(PageIo{parts:p,files,out:None}).pages(root).unwrap();
+        let names=literal(&refs.iter().map(|r|r.file as u8).collect::<Vec<_>>());
+        for (j,target) in [9,10,11,15,12].into_iter().enumerate() {
+            p.cleaning=(j!=4).then_some((target,77));
+            let hit=p.reaches(files,root,target).unwrap();
+            case("cleanpage",i*5+j);
+            println!("\treturn sw_test_clean_pages(names: {names}, target: {target}, active: {}, moving: {}, seen: {hit}, pages: {})",j!=4,p.emptying().map_or(0,|v|v+1),p.moves_pages());
+        }
     }
 }

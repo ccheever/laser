@@ -9,9 +9,10 @@ evidence = dict(host=platform.platform(), compiler_pin=env['K_PIN'], failures=[]
 stage = evidence['rung1'] = dict(commands=[])
 
 def clean(s):
+    s=s.replace(str(P.cwd()),'.')
     for k in ['TMPDIR','LASER','CARGO_TARGET_DIR','RUST_TREE','HOME']:
         if env.get(k):
-            s = s.replace(env[k],'$'+k)
+            s = s.replace(env[k],'$'+k).replace(str(P(env[k]).resolve()),'$'+k)
     return s
 
 def run(*cmd, reject=False, **kw):
@@ -34,10 +35,14 @@ def rust():
     assert evidence['rustc'].split()[1] in (tree/'rust-toolchain.toml').read_text()
     (work/'turn.rs').write_text(fragment('drawing.rs','const TURN_HOOKS','#[test]'))
     (work/'replace.rs').write_text(fragment('events.rs','pub(crate) fn replace_once','/// The runner'))
+    from carrier import private_methods
+    private_methods(work,tree,fragment)
     layout=(tree/'web/src/drawing_layout.rs').read_text().replace('//!','//',1)
     (work/'drawing_layout.rs').write_text(layout+P('oracle/layout_cases.rs').read_text())
     shutil.copy(tree/'web/src/drawing-pack.js',work)
-    log=run('cargo','build','--offline','--locked','-p','exact-static-web','--message-format=json',cwd=tree)
+    (work/'drawing_module.rs').write_text((tree/'web/src/drawing_module.rs').read_text().replace('//!','//',1))
+    (work/'pixels.rs').write_text(fragment('../tests/commit-window-drawing.rs','const PIXELS','#[test]'))
+    log=run('cargo','test','--no-run','--test','commit-window-drawing','--offline','--locked','-p','exact-static-web','--message-format=json',cwd=tree)
     libs={}
     dirs=set()
     for line in log.splitlines():
@@ -47,7 +52,7 @@ def rust():
                 libs[row['target']['name']]=f
                 dirs.add(str(P(f).parent))
     args=[a for d in sorted(dirs) for a in ('-L',d)]
-    for name in ['exact_static_web','exact_plan','contract','contract_lower','serde','serde_json','sha2','wasmparser']:
+    for name in ['exact_static_web','exact_plan','contract','contract_lower','serde','serde_json','sha2','wasmparser','wat','exact_data_seam']:
         args.extend(['--extern',name+'='+libs[name]])
     (work/'flags').write_text('\n'.join(args)+'\n')
     run('rustc','--edition=2021','-O','oracle/harvest.rs','@'+str(work/'flags'),'-o',work/'oracle')
@@ -59,10 +64,30 @@ def rust():
 def literal(h):
     return 'b"'+''.join(chr(v) if 32<=v<127 and v not in (34,92) else f'\\x{v:02x}' for v in bytes.fromhex(h))+'"'
 
-def tests():
+def tests(only=None,rows=None):
     lines=[]
-    for i,line in enumerate(P('oracle/vectors.tsv').read_text().splitlines()):
+    if rows is None: rows=P('oracle/vectors.tsv').read_text().splitlines()
+    for i,line in enumerate(rows):
         kind,m,a,b,code,answer,*meta=line.split('\t')
+        if only and kind not in only.split(','): continue
+        if kind in ('emit','runtime','children'):
+            call={'emit':f'web_drawing_emit(s: {literal(a)},transport: {m},',
+                  'runtime':f'web_draw_runtime(url: {literal(a)},',
+                  'children':f'web_draw_children(site: {m},index: {code},args: {literal(a)},children: {literal(b)},'}[kind]
+            lines.append(f'''pub fn test_web_draw_{kind}_{i}() -> bool:
+	var dst: FixedArray[u8,{max(1,len(answer)//2)}]=fixed_new()
+	let n={call}edit dst: dst.as_mut_slice())
+	return n=={len(answer)//2} and dst.as_slice().eq_at(0,{literal(answer)})
+''')
+            continue
+        if kind=='module':
+            lines.append(f'''pub fn test_web_draw_module_{i}() -> bool:
+	var dst: FixedArray[u8,{max(1,len(answer)//2)}]=fixed_new()
+	var info: FixedArray[u32,2]=fixed_new()
+	let n=web_draw_module(s: {literal(a)},layout: {literal(b)},pages: {m},edit info: info.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return n=={len(answer)//2} and info[0]=={code} and info[1]=={meta[0]} and dst.as_slice().eq_at(0,{literal(answer)})
+''')
+            continue
         if kind in ('diff','pack'):
             call=f'web_draw_pack(mask: {m},' if kind=='pack' else f'web_draw_selected(s: {literal(a)},other: {literal(b)},mode: {m},id: {code},'
             lines.append(f'''pub fn test_web_draw_{kind}_{i}() -> bool:
@@ -90,9 +115,9 @@ def tests():
 ''')
     return '\n'.join(lines)+P('oracle/tests.lsrk').read_text()
 
-def replay(src, reject=False):
+def replay(src, reject=False,only=None,rows=None):
     path=work/'replay.lsrk'
-    body=tests()
+    body=tests(only,rows)
     path.write_text(src+'\n'+body)
     res=json.loads(run(laser,'test',path,'--pilot-fuel','200000000','--json',reject=reject))
     if reject:
@@ -103,29 +128,72 @@ def replay(src, reject=False):
         stage.update(passed=res['passed'],arms=res['arms'])
         print(res,flush=True)
 
+def cases(src):
+    global stage
+    from capture import collect
+    parent=stage
+    stage=parent['cases']=dict(commands=[])
+    rows=collect(work,stage,run)
+    stage['rust_passed']=stage.pop('passed')
+    replay(src,rows=rows)
+    stage['wasm']=json.loads(run('node','oracle/wasm.mjs',work/'webdraw.wasm',work/'test-cases.tsv'))
+    stage=parent
+
 def main():
     global stage
+    if mode not in ('check','k','bench','seeds','audit','replay','harvest','vectors','cases','focused','linked'):
+        raise ValueError(mode)
+    if mode=='audit':
+        from audit import sweep
+        sweep(work)
+        return
     if mode=='harvest':
         rust()
         return
-    for f in P('vendor/base/006').glob('*.lsrk'):
+    base=P(env.get('DRAW_BASE','../../base/snapshot')).resolve()
+    latest=max(p for p in base.iterdir() if p.name.isdigit())
+    stage['base']={}
+    for f in sorted(P('vendor/base/006').glob('*.lsrk')):
+        assert (latest/f.name).read_bytes()==f.read_bytes(), 'base copy differs: '+str(f)
+        stage['base'][f.name]=latest.name
+        print(f.name,'matches snapshot',latest.name,flush=True)
         shutil.copy(f,work/f.name)
     shutil.copy(P(env.get('DRAW_TYPES','../types.lsrk')),work/'types.lsrk')
-    src='\n'.join(P(f+'.lsrk').read_text() for f in ['bytes','turn','form','layout','writers','signature','difference'])
+    src='\n'.join(P(f).read_text() for f in P('order').read_text().splitlines())
     imports=re.findall('^from .*',src,re.M)
     src='\n'.join(imports)+'\n'+re.sub('^from .*\n','',src,flags=re.M)
+    names=re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) (\w+)',src,re.M)
+    assert len(set(names))==len(names), 'duplicate names in K join'
+    stage['declarations']=len(names)
     file=work/'webdraw.lsrk'
     file.write_text(src)
     if mode=='replay':
-        replay(src)
+        replay(src,only=env.get('DRAW_SUBSET'))
         return
     stage.update(sha256=hashlib.sha256(src.encode()).hexdigest())
+    if mode=='seeds':
+        seeds(src)
+        P('seed-results.json').write_text(json.dumps(stage,indent=2)+'\n')
+        return
     for target,flags in [('native',['--emit-abi',work,'--static-lib',work/'libwebdraw.a']),
                          ('wasm32',['--target=wasm32','-o',work/'webdraw.wasm'])]:
         log=run(laser,'build',file,'--release','--lean',*flags)
         a,t=map(int,re.search(r'LEAN (\d+)/(\d+)',log).groups())
         stage[target]=dict(approved=a,residual=t-a)
+    stage['binding_sha256']=hashlib.sha256((work/'webdraw.rs').read_bytes()).hexdigest()
     stage=evidence['rung2']=dict(commands=[])
+    if mode in ('linked','focused'):
+        from integrate import integrate, verify_trace
+        stage=evidence['rung3']=dict(commands=[])
+        evidence.update(rustc=run('rustc','--version').strip(),rust_pin=env['EXACT3_PIN'])
+        complete=integrate(work,stage,run,clean,focused_only=mode=='focused')
+        verify_trace(stage)
+        if not complete: raise RuntimeError('Integrated suite failed. See rung3 results and oracle/failures.')
+        return
+    if mode=='cases':
+        evidence.update(rustc=run('rustc','--version').strip(),rust_pin=env['EXACT3_PIN'])
+        cases(src)
+        return
     if mode!='k': rust()
     if mode=='bench':
         from bench import benchmark
@@ -138,14 +206,47 @@ def main():
     ok,err=map(int,run(work/'compare').split())
     assert ok and err and ok+err>=1000000
     stage['turn_generated']=dict(success=ok,refused=err)
+    run('rustc','--edition=2021','-O','oracle/bulk.rs','@'+str(work/'flags'),'-L',work,
+        '-lstatic=webdraw','-o',work/'bulk')
+    bulk=json.loads(run(work/'bulk'))
+    assert len(bulk)==3 and all(ok and err and ok+err>=1000000 for err,ok in bulk)
+    for name,(err,ok) in zip(['layout','signature','module'],bulk):
+        stage[name+'_generated']=dict(success=ok,refused=err)
+    if mode=='vectors':
+        return
+    cases(src)
+    seeds(src)
+    if mode=='check':
+        from audit import sweep
+        stage['sweep']=sweep(work)
+        from integrate import integrate, verify_trace
+        stage=evidence['rung3']=dict(commands=[])
+        complete=integrate(work,stage,run,clean)
+        verify_trace(stage)
+        if not complete: raise RuntimeError('Integrated suite failed. See rung3 results and oracle/failures.')
+
+def seeds(src):
     stage['mutations']=[]
     for good,bad in [('if mode==2:\n\t\trc=', 'if mode==1:\n\t\trc='),('if at<0:', 'if at<=0:'),
                      ('if b==45: b=95','if b==44: b=95'),('var offset: u32=24','var offset: u32=25'),
                      ('if (mask&10)!=0:', 'if (mask&2)!=0:'),('let tuple=open==1','let tuple=open==2'),
-                     ('if expected!=as_u64(id):','if expected==as_u64(id):')]:
-        assert src.count(good)==1
-        replay(src.replace(good,bad),True)
-        stage['mutations'].append(good)
+                     ('if expected!=as_u64(id):','if expected==as_u64(id):'),
+                     ('if base<abi.data_end:', 'if base>abi.data_end:'),
+                     ('if available<needed:', 'if available<=needed:'),
+                     ('value=x*%y','value=x+%y'),
+                     ('if rgba==1: pixels=true','if rgba==0: pixels=true'),
+                     ('if text[i]==60:', 'if text[i]==61:'),
+                     ('if ordinal==n and scale:', 'if ordinal!=n and scale:'),
+                     ('pages<=65536: return 0','pages<65536: return 0'),
+                     ('if order==0: first=prev.args','if order!=0: first=prev.args'),
+                     ('c.epoch!=epoch','c.epoch==epoch')]:
+        assert src.count(good)==1, good
+        groups={'turn':'turn','module':'module','wasm':'module','writers':'pack',
+                'signature':'diff','difference':'diff','layout':'layout','form':'layout',
+                'assets':'runtime','carrier':'emit','projection':'children','selection':'diff','effects':'children'}
+        kind=next(v for f,v in groups.items() if good in P(f+'.lsrk').read_text())
+        replay(src.replace(good,bad),True,kind)
+        stage['mutations'].append(dict(group=kind,original=good,mutated=bad))
 
 try:
     main()
@@ -153,5 +254,7 @@ except Exception as error:
     evidence['failures'].append(clean(str(error) or repr(error)))
     raise
 finally:
-    if mode=='check':
-        P('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    if mode in ('cases','focused','linked'):
+        P(mode+'-results.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    if mode in ('check','vectors'):
+        P('evidence.json' if mode=='check' else 'vectors-results.json').write_text(json.dumps(evidence,indent=2)+'\n')

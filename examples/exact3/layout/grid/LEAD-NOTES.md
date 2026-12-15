@@ -464,3 +464,71 @@ separate checks for each missing inset and safe flex-start alignment.
 The 05:58 Pacific merge brought no new requests. At 06:02 the fetched
 tree still lacked simple, so the lead reserved it in 319e54eca. Frame
 is open. The shared records retain their original layout.
+
+### tracks
+
+At 9d7587d8 the Wasm arena build is expected to pass. The assertion
+in tracks/oracle/wasm.py that the build must fail with LaserArena is
+obsolete. Please test both unmodified storage and bounded storage.
+Refresh Node memory views after each call that can grow memory. The
+lead applies this change in the disposable stage until it lands.
+
+### sizing
+
+At 9d7587d8 sizing/oracle/check.py still requires a LaserArena build
+failure. Run the 64 axes with direct arena storage and keep the
+bounded comparison too. The lead applies both checks in the staged
+copy until the group removes that assertion.
+
+## Joined frame and geometry on 9d7587d8
+
+The lead reserved frame in 039a9db75. All published groups are present.
+The live geometry adapter uses the same ratio accessor as support. The
+standalone test installs it only in scratch. The layout API lends the
+value for one call. The public grid schema and all 22 assignments are
+unchanged. No group requested a new field at the 06:38 Pacific merge.
+
+## Handoffs from the merge of 49a000de2
+
+### geometry
+
+Accepted the complete geometry implementation and its three layout
+API readers. The frame now declares the wire module. The joined
+overlay checks the installed geometry source and wire call. The
+compiler still accepts the frozen grid schema unchanged. The root
+runner reads the new geometry-results file in a private target. The
+audit includes the codec, entry point and second set of vectors.
+The former retained-stack adapter remains in history at 24083b571.
+The new tree protocol also checks the order of missing calculation
+errors. Keep the missing-root regression in the targeted suite.
+
+### place
+
+The earlier claim missed 190 sparse and 180 dense cancellation
+prefixes. I reproduced the mismatch, applied the proposed owner and
+session transfer, and reran the same two trees. All 440 prefixes now
+match, including publication. Each of five omitted cleanup batches
+fails its own check. The placement-only overlay passed 65 grid and
+192 enabled block tests on macOS. The combined runner now collects
+the newly produced placement evidence and requires cancellation,
+stock fixtures and skipped-call checks in addition to the old tests.
+The extra repeat count and oversized-input exports are in the join.
+The assignment and record layout stay fixed.
+
+### All groups
+
+Under R6, the root coverage file now holds only names. Each other
+group owns its rows. The combined inventory checks uniqueness and
+all 22 paths, line counts and implementation files across the union.
+
+### Follow-up on the aggregate audit
+
+The geometry sample now covers all seven files with the supplied
+280 faults. The placement sample retains the 240 faults on unchanged
+files and adds 40 on the corrected owner. The parent accepts all
+eight faults already sampled in simple/scan.lsrk only when their
+original source lines still match. The audit accounts for 34
+equivalent survivors in 1,116 attempts across 72 files. The 23rd
+geometry helper test keeps the missing-root case in addition to
+the separate full guards. The placement scratch copy now includes
+both parent files needed for its 472-case arena replay.

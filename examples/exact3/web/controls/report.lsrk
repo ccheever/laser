@@ -1,0 +1,153 @@
+// Serialize in the declaration order of the pinned Needs and ControlSource.
+// Optional strings carry byte length plus one. Zero omits the member.
+fn web_controls_quote(edit d: Slice[u8], edit p: i64, text: Slice[u8]) -> bool:
+	if p<0: return false
+	let n=base_quote(s: text, edit dst: d.tail_mut(as_u32(p)))
+	if n<0: p=n
+	else: p=p+n
+	return p>=0
+
+fn web_controls_labels(edit d: Slice[u8], edit p: i64, mask: u32) -> bool:
+	let _=web_controls_put(edit d:, edit p:, s: b"[")
+	var comma=false
+	if (mask&1)!=0:
+		if comma: let _=web_controls_put(edit d:, edit p:, s: b",")
+		let _=web_controls_put(edit d:, edit p:, s: b"\"cancel\"")
+		comma=true
+	if (mask&2)!=0:
+		if comma: let _=web_controls_put(edit d:, edit p:, s: b",")
+		let _=web_controls_put(edit d:, edit p:, s: b"\"composition\"")
+		comma=true
+	if (mask&4)!=0:
+		if comma: let _=web_controls_put(edit d:, edit p:, s: b",")
+		let _=web_controls_put(edit d:, edit p:, s: b"\"early\"")
+		comma=true
+	if (mask&8)!=0:
+		if comma: let _=web_controls_put(edit d:, edit p:, s: b",")
+		let _=web_controls_put(edit d:, edit p:, s: b"\"hold\"")
+		comma=true
+	if (mask&16)!=0:
+		if comma: let _=web_controls_put(edit d:, edit p:, s: b",")
+		let _=web_controls_put(edit d:, edit p:, s: b"\"offer\"")
+		comma=true
+	if (mask&32)!=0:
+		if comma: let _=web_controls_put(edit d:, edit p:, s: b",")
+		let _=web_controls_put(edit d:, edit p:, s: b"\"readonly\"")
+		comma=true
+	if (mask&64)!=0:
+		if comma: let _=web_controls_put(edit d:, edit p:, s: b",")
+		let _=web_controls_put(edit d:, edit p:, s: b"\"settle\"")
+		comma=true
+	if (mask&128)!=0:
+		if comma: let _=web_controls_put(edit d:, edit p:, s: b",")
+		let _=web_controls_put(edit d:, edit p:, s: b"\"unread\"")
+		comma=true
+	if (mask&256)!=0:
+		if comma: let _=web_controls_put(edit d:, edit p:, s: b",")
+		let _=web_controls_put(edit d:, edit p:, s: b"\"writer\"")
+		comma=true
+	let _=web_controls_put(edit d:, edit p:, s: b"]")
+	return p>=0
+
+fn web_controls_json_decision(edit d: Slice[u8], edit p: i64, rule: u32) -> bool:
+	let _=web_controls_put(edit d:, edit p:, s: b"\"early_input\":{\"class\":\"")
+	let _=web_controls_description(rule:, clause: false, edit d:, edit p:)
+	let _=web_controls_put(edit d:, edit p:, s: b"\"")
+	if rule<13 or rule>=17:
+		let _=web_controls_put(edit d:, edit p:, s: b",\"awaited\":")
+		let _=web_controls_quote(edit d:, edit p:, text: WEB_CONTROLS_AWAITED)
+		let _=web_controls_put(edit d:, edit p:, s: b",\"clause\":\"")
+		let _=web_controls_description(rule:, clause: true, edit d:, edit p:)
+		let _=web_controls_put(edit d:, edit p:, s: b"\"")
+	let _=web_controls_put(edit d:, edit p:, s: b"},")
+	return p>=0
+
+fn web_controls_json_range(edit d: Slice[u8], edit p: i64, rows: Slice[u32], file: Slice[u8]) -> bool:
+	let _=web_controls_put(edit d:, edit p:, s: b"\"early_input_source\":{\"file\":")
+	let _=web_controls_quote(edit d:, edit p:, text: file)
+	let _=web_controls_put(edit d:, edit p:, s: b",\"start\":")
+	let _=web_controls_decimal(edit d:, edit p:, n: rows[2])
+	let _=web_controls_put(edit d:, edit p:, s: b",\"end\":")
+	let _=web_controls_decimal(edit d:, edit p:, n: rows[3])
+	let _=web_controls_put(edit d:, edit p:, s: b",\"line\":")
+	let _=web_controls_decimal(edit d:, edit p:, n: rows[4])
+	let _=web_controls_put(edit d:, edit p:, s: b",\"column\":")
+	let _=web_controls_decimal(edit d:, edit p:, n: rows[5])
+	let _=web_controls_put(edit d:, edit p:, s: b"},")
+	return p>=0
+
+fn web_controls_json_source(edit d: Slice[u8], edit p: i64, row: Slice[u32], text: Slice[u8], edit at: u32) -> bool:
+	let _=web_controls_put(edit d:, edit p:, s: b"{\"site\":")
+	let _=web_controls_decimal(edit d:, edit p:, n: row[0])
+	if row[2]!=0:
+		let _=web_controls_put(edit d:, edit p:, s: b",\"tag\":")
+		let n=row[2]-1
+		let _=web_controls_quote(edit d:, edit p:, text: text.tail(at).take(n))
+		at=at+n
+	if row[3]!=0:
+		let _=web_controls_put(edit d:, edit p:, s: b",\"test_id\":")
+		let n=row[3]-1
+		let _=web_controls_quote(edit d:, edit p:, text: text.tail(at).take(n))
+		at=at+n
+	if row[4]!=0:
+		let _=web_controls_put(edit d:, edit p:, s: b",\"source\":")
+		let n=row[4]-1
+		let _=web_controls_quote(edit d:, edit p:, text: text.tail(at).take(n))
+		at=at+n
+	let _=web_controls_put(edit d:, edit p:, s: b",\"parts\":")
+	let _=web_controls_labels(edit d:, edit p:, mask: row[1])
+	let _=web_controls_put(edit d:, edit p:, s: b"}")
+	return p>=0
+
+// Header [1+rule or 0, file length+1 or 0, start, end, line, column].
+// Each selected site [site, mask, tag length, test ID length, source length]
+// occurs once and in plan order. The union follows from those same masks.
+@export_abi
+pub fn web_control_json(rows: Slice[u32], text: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if rows.len<6 or (rows.len-6)%5!=0 or rows[0]>34: return -3
+	let count=(rows.len-6)/5
+	var at: u32=0
+	if rows[1]!=0:
+		at=rows[1]-1
+		let err=web_controls_span(text:, at: 0, n: at)
+		if err!=0: return err
+	var end=at
+	var combined: u32=0
+	for i in 0..<count:
+		let a=6+i*5
+		if i!=0 and rows[a]<=rows[a-5]: return -3
+		let mask=rows[a+1]
+		if mask==0 or mask>511: return -3
+		combined=combined|mask
+		for j in 2..<5:
+			if rows[a+j]==0: continue
+			let n=rows[a+j]-1
+			let err=web_controls_span(text:, at: end, n:)
+			if err!=0: return err
+			end=end+n
+	if end!=text.len: return -3
+	var p: i64=0
+	let _=web_controls_put(edit d:, edit p:, s: b"{")
+	if rows[0]!=0: let _=web_controls_json_decision(edit d:, edit p:, rule: rows[0]-1)
+	if rows[1]!=0: let _=web_controls_json_range(edit d:, edit p:, rows:, file: text.take(at))
+	let _=web_controls_put(edit d:, edit p:, s: b"\"controls\":[")
+	for i in 0..<count:
+		let a=6+i*5
+		if i!=0: let _=web_controls_put(edit d:, edit p:, s: b",")
+		let _=web_controls_put(edit d:, edit p:, s: b"[")
+		let _=web_controls_decimal(edit d:, edit p:, n: rows[a])
+		let _=web_controls_put(edit d:, edit p:, s: b",")
+		let _=web_controls_labels(edit d:, edit p:, mask: rows[a+1])
+		let _=web_controls_put(edit d:, edit p:, s: b"]")
+	let _=web_controls_put(edit d:, edit p:, s: b"]")
+	if count!=0:
+		let _=web_controls_put(edit d:, edit p:, s: b",\"control_sources\":[")
+		for i in 0..<count:
+			if i!=0: let _=web_controls_put(edit d:, edit p:, s: b",")
+			let _=web_controls_json_source(edit d:, edit p:, row: rows.tail(6+i*5), text:, edit at:)
+		let _=web_controls_put(edit d:, edit p:, s: b"]")
+	let _=web_controls_put(edit d:, edit p:, s: b",\"union\":")
+	let _=web_controls_labels(edit d:, edit p:, mask: combined)
+	let _=web_controls_put(edit d:, edit p:, s: b"}")
+	return p

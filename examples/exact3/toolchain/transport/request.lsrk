@@ -1,0 +1,29 @@
+// One HTTP attempt. Order URL validation, absolute deadline creation,
+// TLS roots, the remaining clock, a single direct GET and body handling.
+// Only the last operation may return a confirmed missing object.
+@export_abi
+pub fn xtc_http_attempt(action: u32, optional: bool, edit job: Slice[u64], reply: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if job.len<7: return 255
+	if action==0:
+		if job[1]!=0: return 255
+		if optional: job[3]=1
+		return xtc_http_request(edit job:,op: 1)
+	let op=job[0]
+	if op==0 or op>6 or (job[3]==1)!=optional: return 255
+	if action==2: return xtc_http_done(edit job:,tag: 99)
+	if action!=1 or reply.len!=2 or reply[0]!=job[1]: return 255
+	if reply[1]==1: return xtc_http_done(edit job:,tag: 10)
+	if op==6:
+		if reply[1]==0: return xtc_http_done(edit job:,tag: 0)
+		if reply[1]!=2: return 255
+		if optional: return xtc_http_done(edit job:,tag: 1)
+		return xtc_http_done(edit job:,tag: 3)
+	if reply[1]!=0: return 255
+	if op==4:
+		// The same remaining time bounds global, connect, response
+		// and body. No redirects, implicit errors or proxy lookup.
+		job[4]=15
+		job[5]=0
+		job[6]=0
+	return xtc_http_request(edit job:,op: as_u32(op)+1)

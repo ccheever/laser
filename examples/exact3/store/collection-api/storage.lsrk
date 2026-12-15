@@ -34,8 +34,12 @@ fn ca_storage(op, top: u32, spec, args: Slice[u32], edit h: Slice[u64]) -> u32:
 	if op==15: return ca_rows_complete(h:, keys: args[0], values: args[1], failure: args[2])
 	if op==21:
 		var state=ca_load_access(h:)
+		// A short lease can follow a staged write and precede the next probe.
+		let pending=h[state.writes]
 		let phase=ca_access_step(edit h:, edit a: state, values: args[0], failure: args[1], found: args[2]!=0)
-		if h[1]==13: return 0
+		if h[1]==13:
+			h[state.writes]=pending
+			return 0
 		return ca_save_access(edit h:, a: state)
 	let d=ca_catalog(edit h:, spec:)
 	if d==0: return 0

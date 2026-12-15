@@ -1,24 +1,24 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-store/file-host/examples/collection_probe.rs,51,example,untouched,0,,No complete replay claim while integration runs.
-store/file-host/examples/collection_probe/support.rs,16,example,untouched,0,,No complete replay claim while integration runs.
-store/file-host/examples/size.rs,75,example,untouched,0,,No complete replay claim while integration runs.
-store/file-host/examples/store_probe.rs,112,example,untouched,0,,No complete replay claim while integration runs.
-store/file-host/examples/store_probe/barriers.rs,110,example,untouched,0,,No complete replay claim while integration runs.
-store/file-host/examples/store_probe/cache.rs,128,example,untouched,0,,No complete replay claim while integration runs.
-store/file-host/powercut/guest.rs,555,src,partial,2,probes.lsrk,"K chooses reader agreement, damage, disagreement or reopen. Rust supplies row equality and refusal classification and retains guest I/O, commands and workload."
-store/file-host/powercut/ledger.rs,368,src,partial,2,probes.lsrk,"K parses edit bytes and their integer and length limits and determines ordered recovery findings. Rust retains line and action framing, prefix matching, edit storage and error text."
-store/file-host/tests/collection_probe.rs,6,test,untouched,0,,No complete replay claim while integration runs.
-store/file-host/tests/comparison/isolated.rs,244,test,untouched,0,,No complete replay claim while integration runs.
-store/file-host/tests/comparison/main.rs,29,test,untouched,0,,No complete replay claim while integration runs.
-store/file-host/tests/comparison/maintenance.rs,170,test,untouched,0,,No complete replay claim while integration runs.
-store/file-host/tests/comparison/merge_charge.rs,275,test,untouched,0,,No complete replay claim while integration runs.
-store/file-host/tests/comparison/ratios.rs,112,test,untouched,0,,No complete replay claim while integration runs.
-store/file-host/tests/comparison/session.rs,281,test,untouched,0,,No complete replay claim while integration runs.
-store/file-host/tests/comparison/shared.rs,52,test,untouched,0,,No complete replay claim while integration runs.
-store/file-host/tests/comparison/split.rs,692,test,untouched,0,,No complete replay claim while integration runs.
-store/file-host/tests/comparison/strict.rs,96,test,untouched,0,,No complete replay claim while integration runs.
-store/file-host/tests/comparison/values.rs,166,test,untouched,0,,No complete replay claim while integration runs.
-store/file-host/tests/comparison/vfs.rs,203,test,untouched,0,,No complete replay claim while integration runs.
-store/file-host/tests/comparison/workload.rs,1358,test,untouched,0,,No complete replay claim while integration runs.
-store/file-host/tests/comparison/write.rs,350,test,untouched,0,,No complete replay claim while integration runs.
-store/file-host/tests/sqlite_sync.rs,49,test,untouched,0,,No complete replay claim while integration runs.
+store/file-host/examples/collection_probe.rs,51,example,untouched,0,,"Host benchmark, profile, SQLite or example path without demonstrated replay through K. See probes/NOTES.md."
+store/file-host/examples/collection_probe/support.rs,16,example,untouched,0,,"Host benchmark, profile, SQLite or example path without demonstrated replay through K. See probes/NOTES.md."
+store/file-host/examples/size.rs,75,example,untouched,0,,"Host benchmark, profile, SQLite or example path without demonstrated replay through K. See probes/NOTES.md."
+store/file-host/examples/store_probe.rs,112,example,untouched,0,,"Host benchmark, profile, SQLite or example path without demonstrated replay through K. See probes/NOTES.md."
+store/file-host/examples/store_probe/barriers.rs,110,example,untouched,0,,"Host benchmark, profile, SQLite or example path without demonstrated replay through K. See probes/NOTES.md."
+store/file-host/examples/store_probe/cache.rs,128,example,untouched,0,,"Host benchmark, profile, SQLite or example path without demonstrated replay through K. See probes/NOTES.md."
+store/file-host/powercut/guest.rs,555,src,partial,3,probes.lsrk,"K chooses reader agreement, damage, disagreement or reopen. Rust supplies row equality and refusal classification and retains guest I/O, commands and workload."
+store/file-host/powercut/ledger.rs,368,src,partial,3,probes.lsrk,"K parses edit bytes and their integer and length limits and determines ordered recovery findings. Rust retains line and action framing, prefix matching, edit storage and error text."
+store/file-host/tests/collection_probe.rs,6,test,untouched,0,,"Host benchmark, profile, SQLite or example path without demonstrated replay through K. See probes/NOTES.md."
+store/file-host/tests/comparison/isolated.rs,244,test,untouched,0,,"Host benchmark, profile, SQLite or example path without demonstrated replay through K. See probes/NOTES.md."
+store/file-host/tests/comparison/main.rs,29,test,untouched,0,,"Host benchmark, profile, SQLite or example path without demonstrated replay through K. See probes/NOTES.md."
+store/file-host/tests/comparison/maintenance.rs,170,test,untouched,0,,"Host benchmark, profile, SQLite or example path without demonstrated replay through K. See probes/NOTES.md."
+store/file-host/tests/comparison/merge_charge.rs,275,test,untouched,0,,"Host benchmark, profile, SQLite or example path without demonstrated replay through K. See probes/NOTES.md."
+store/file-host/tests/comparison/ratios.rs,112,test,untouched,0,,"Host benchmark, profile, SQLite or example path without demonstrated replay through K. See probes/NOTES.md."
+store/file-host/tests/comparison/session.rs,281,test,untouched,0,,"Host benchmark, profile, SQLite or example path without demonstrated replay through K. See probes/NOTES.md."
+store/file-host/tests/comparison/shared.rs,52,test,untouched,0,,"Host benchmark, profile, SQLite or example path without demonstrated replay through K. See probes/NOTES.md."
+store/file-host/tests/comparison/split.rs,692,test,untouched,0,,"Host benchmark, profile, SQLite or example path without demonstrated replay through K. See probes/NOTES.md."
+store/file-host/tests/comparison/strict.rs,96,test,untouched,0,,"Host benchmark, profile, SQLite or example path without demonstrated replay through K. See probes/NOTES.md."
+store/file-host/tests/comparison/values.rs,166,test,untouched,0,,"Host benchmark, profile, SQLite or example path without demonstrated replay through K. See probes/NOTES.md."
+store/file-host/tests/comparison/vfs.rs,203,test,untouched,0,,"Host benchmark, profile, SQLite or example path without demonstrated replay through K. See probes/NOTES.md."
+store/file-host/tests/comparison/workload.rs,1358,test,untouched,0,,"Host benchmark, profile, SQLite or example path without demonstrated replay through K. See probes/NOTES.md."
+store/file-host/tests/comparison/write.rs,350,test,untouched,0,,"Host benchmark, profile, SQLite or example path without demonstrated replay through K. See probes/NOTES.md."
+store/file-host/tests/sqlite_sync.rs,49,test,untouched,0,,"Host benchmark, profile, SQLite or example path without demonstrated replay through K. See probes/NOTES.md."

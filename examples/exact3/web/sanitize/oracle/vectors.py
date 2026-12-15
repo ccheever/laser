@@ -1,5 +1,4 @@
 """Pack exact Rust result rows for the three interpreters and Wasm."""
-from pathlib import Path
 import struct
 
 OPS = ['escape_inline_script','escape_inline_style','image_runtime_js','media_runtime_js',

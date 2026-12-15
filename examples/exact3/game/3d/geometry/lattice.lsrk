@@ -1,0 +1,127 @@
+// Coordinates are the two's complement words of the signed lattice cell.
+// The hash and seed offsets use wrapping arithmetic throughout.
+fn g3_org_hash(x,y,z,seed: u32) -> f32:
+	var h=(seed^(x*%0x27d4eb2d)^(y*%0x165667b1)^(z*%0x9e3779b1))+%0x9e3779b9
+	h=(h^(h>>16))*%0x85ebca6b
+	h=(h^(h>>13))*%0xc2b2ae35
+	h=h^(h>>16)
+	return (g3_shape_float(h>>8)/16777215.0)*2.0-1.0
+
+fn g3_org_smooth(t: f32) -> f32:
+	return t*t*(3.0-2.0*t)
+
+fn g3_org_mix(a,b,t: f32) -> f32:
+	return a+(b-a)*t
+
+fn g3_org_strip(x,y,z,seed: u32, t: f32) -> f32:
+	return g3_org_mix(a: g3_org_hash(x:, y:, z:, seed:), b: g3_org_hash(x: x+%1, y:, z:, seed:), t:)
+
+fn g3_org_clamp(x,lo,hi: f32) -> f32:
+	if x<lo: return lo
+	if x>hi: return hi
+	return x
+
+fn g3_org_noise(p: GMV3, seed: u32) -> f32:
+	let fx=gm_floor(p.x)
+	let fy=gm_floor(p.y)
+	let fz=gm_floor(p.z)
+	let x=as_u32(f64_to_i32_sat(f32_to_f64(fx)))
+	let y=as_u32(f64_to_i32_sat(f32_to_f64(fy)))
+	let z=as_u32(f64_to_i32_sat(f32_to_f64(fz)))
+	let tx=g3_org_smooth(p.x-fx)
+	let ty=g3_org_smooth(p.y-fy)
+	let tz=g3_org_smooth(p.z-fz)
+	let a=g3_org_strip(x:, y:, z:, seed:, t: tx)
+	let b=g3_org_strip(x:, y: y+%1, z:, seed:, t: tx)
+	let c=g3_org_strip(x:, y:, z: z+%1, seed:, t: tx)
+	let d=g3_org_strip(x:, y: y+%1, z: z+%1, seed:, t: tx)
+	let mixed=g3_org_mix(a: g3_org_mix(a:, b:, t: ty), b: g3_org_mix(a: c, b: d, t: ty), t: tz)
+	return g3_org_clamp(x: mixed, lo: -1.0, hi: 1.0)
+
+fn g3_org_store(i: u32, p: GMV3, edit dst: Slice[u32]) -> u32:
+	dst[i]=f32_to_bits(p.x)
+	dst[i+1]=f32_to_bits(p.y)
+	dst[i+2]=f32_to_bits(p.z)
+	return i+3
+
+fn g3_org_dir(i: u32, dirs: Slice[u32]) -> GMV3:
+	return g3_shape_load(src: dirs, i: i*3)
+
+// The base triangle list indexes the normalized golden rectangles.
+const G3_ICO: Slice[u8]=b"\x00\x0b\x05\x00\x05\x01\x00\x01\x07\x00\x07\x0a\x00\x0a\x0b\x01\x05\x09\x05\x0b\x04\x0b\x0a\x02\x0a\x07\x06\x07\x01\x08\x03\x09\x04\x03\x04\x02\x03\x02\x06\x03\x06\x08\x03\x08\x09\x04\x09\x05\x02\x04\x0b\x06\x02\x0a\x08\x06\x07\x09\x08\x01"
+
+fn g3_org_base(edit dirs: Slice[u32], edit ix: Slice[u32]) -> u32:
+	let phi=(1.0+gm_sqrt(5.0))*0.5
+	for i in 0..<12:
+		let a=g3_arch_sign(i%2)
+		let b= -g3_arch_sign((i/2)%2)*phi
+		var p=GMV3(x: a, y: b, z: 0.0)
+		if i>=4: p=GMV3(x: 0.0, y: a, z: b)
+		if i>=8: p=GMV3(x: b, y: 0.0, z: a)
+		let next=g3_org_store(i: i*3, p: gm_v3_unit(p), edit dst: dirs)
+	for i in 0..<20:
+		let a=as_u32(G3_ICO[3*i])
+		let b=as_u32(G3_ICO[3*i+1])
+		let c=as_u32(G3_ICO[3*i+2])
+		let p=g3_org_dir(i: a, dirs:)
+		let q=g3_org_dir(i: b, dirs:)
+		let r=g3_org_dir(i: c, dirs:)
+		let sum=gm_v3_add(a: gm_v3_add(a: p, b: q), b: r)
+		ix[3*i]=a
+		ix[3*i+1]=b
+		ix[3*i+2]=c
+		if g3_arch_flip(a: p, b: q, c: r, n: sum):
+			ix[3*i+1]=c
+			ix[3*i+2]=b
+	return 12
+
+// There are at most 480 distinct edges at the start of the last
+// subdivision. Endpoints fit in eight bits each and indices in ten.
+fn g3_org_mid(a,b,count: u32, edit dirs: Slice[u32], edit table: Slice[u32]) -> u32:
+	var key=a*256+b
+	if b<a: key=b*256+a
+	var slot=(key*%0x9e3779b9)>>22
+	for probe in 0..<1024:
+		let row=table[slot]
+		if row==0:
+			let p=g3_org_dir(i: a, dirs:)
+			let q=g3_org_dir(i: b, dirs:)
+			let next=g3_org_store(i: 3*count, p: gm_v3_unit(gm_v3_add(a: p, b: q)), edit dst: dirs)
+			table[slot]=(key<<10)|count
+			return count
+		if (row>>10)==key: return row&1023
+		slot=(slot+1)&1023
+	return 0xffffffff
+
+fn g3_org_subdivide(count,faces: u32, edit dirs: Slice[u32], edit ix: Slice[u32]) -> u32:
+	facets fuel
+	var table: FixedArray[u32, 1024]=fixed_new()
+	var old: FixedArray[u32, 960]=fixed_new()
+	for i in 0..<(3*faces):
+		old[i]=ix[i]
+	var next=count
+	for i in 0..<faces:
+		let a=old[3*i]
+		let b=old[3*i+1]
+		let c=old[3*i+2]
+		let ab=g3_org_mid(a:, b:, count: next, edit dirs:, edit table: table.as_mut_slice())
+		if ab==next: next=next+1
+		let bc=g3_org_mid(a: b, b: c, count: next, edit dirs:, edit table: table.as_mut_slice())
+		if bc==next: next=next+1
+		let ca=g3_org_mid(a: c, b: a, count: next, edit dirs:, edit table: table.as_mut_slice())
+		if ca==next: next=next+1
+		let j=g3_shape_tri(at: 12*i, a:, b: ab, c: ca, edit ix:)
+		let k=g3_shape_tri(at: j, a: b, b: bc, c: ab, edit ix:)
+		let l=g3_shape_tri(at: k, a: c, b: ca, c: bc, edit ix:)
+		let end=g3_shape_tri(at: l, a: ab, b: bc, c: ca, edit ix:)
+	return next
+
+fn g3_org_icosphere(detail: u32, edit dirs: Slice[u32], edit ix: Slice[u32]) -> u32:
+	facets fuel
+	var count=g3_org_base(edit dirs:, edit ix:)
+	var faces: u32=20
+	for i in 0..<detail:
+		count=g3_org_subdivide(count:, faces:, edit dirs:, edit ix:)
+		faces=faces*4
+		if count!=faces/2+2: return 0
+	return count

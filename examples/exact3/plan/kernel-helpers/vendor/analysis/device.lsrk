@@ -114,10 +114,9 @@ pub fn pa_device(op: u32, s: Slice[u8], edit d: Slice[u8], edit w: Slice[u32]) -
 	var g=PaGrants(count: 0, mask: 0, forget: false, pos: 1)
 	while at<s.len:
 		let end=pa_until(s:, i: at, c: 10)
-		let start=at
-		at=end
-		if at<s.len: at+=1
-		let added=pa_grant(s:, start:, end:, edit g:, edit d:, edit w:)
+		let added=pa_grant(s:, start: at, end:, edit g:, edit d:, edit w:)
+		if end==s.len: break
+		at=end+1
 	var mask=g.mask
 	var pos=g.pos
 	let forget=g.forget

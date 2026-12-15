@@ -1,0 +1,124 @@
+// Canonical Args shape. The last field is Seeded with four unit variants.
+fn gc_drift_args_shape(edit dst: Slice[u8]) -> u32:
+	var p=gc_twin_struct(edit dst:, pos: 0, id: 501642882999598428, fields: 6)
+	for i in 0..<5:
+		var kind: u32=3
+		if i==2: kind=0
+		p=gc_twin_field(edit dst:, pos: p, field: i, kind:)
+	p=gc_twin_field(edit dst:, pos: p, field: 5, kind: 16)
+	p=gd_put(edit dst:, at: p, kind: 4, bits: 13521624477006816125)
+	p=gd_len(edit dst:, at: p, size: 4)
+	for i in 0..<4:
+		p=gd_len(edit dst:, at: p, size: as_u64(i))
+		p=gd_open(edit dst:, at: p)
+	return p
+
+fn gc_drift_vector(edit dst: Slice[u8], pos, field: u32) -> u32:
+	let at=gd_len(edit dst:, at: pos, size: as_u64(field))
+	var p=gc_twin_struct(edit dst:, pos: at, id: 16480947060394780245, fields: 2)
+	for i in 0..<2:
+		p=gc_twin_field(edit dst:, pos: p, field: i, kind: 9)
+	return p
+
+fn gc_drift_schema(edit dst: Slice[u8], edit ids: Slice[u64]) -> u32:
+	ids[0]=4810323121011932575
+	ids[3]=GC_DRIFT_DRIFTER
+	ids[6]=GC_WORLD_TRANSFORM
+	ids[9]=GC_DRIFT_BODY
+	ids[12]=GC_DRIFT_WIND
+	var p: u32=0
+	for i in 0..<5:
+		let at=p+4
+		let id=ids[i*3]
+		var end=at
+		if i==0: end=gc_twin_shape(edit dst:, pos: at, column: 1, id:)
+		if i==1:
+			let fields=gc_twin_struct(edit dst:, pos: at, id:, fields: 1)
+			end=gc_twin_field(edit dst:, pos: fields, field: 0, kind: 9)
+		if i==2: end=gc_twin_shape(edit dst:, pos: at, column: 4, id:)
+		if i>=3:
+			let fields=gc_twin_struct(edit dst:, pos: at, id:, fields: 2)
+			let vector=gc_drift_vector(edit dst:, pos: fields, field: 0)
+			if i==3: end=gc_drift_vector(edit dst:, pos: vector, field: 1)
+			else: end=gc_twin_field(edit dst:, pos: vector, field: 1, kind: 3)
+		if end==GD_NONE: return GD_NONE
+		let _=gd_len(edit dst:, at: p, size: as_u64(end-at))
+		p=end
+	return p
+
+// One contiguous range for Body, alive and generations. Each Drifter
+// lies in its own run and precedes Body in the registered column order.
+fn gc_drift_run(edit dst: Slice[u8], pos: u32) -> u32:
+	let p=gd_len(edit dst:, at: pos, size: 1)
+	let first=gd_open(edit dst:, at: p)
+	return gd_len(edit dst:, at: first, size: 150)
+
+fn gc_drift_values(roots, data, phases: Slice[u32], edit dst: Slice[u8]) -> u32:
+	var p=gd_len(edit dst:, at: 0, size: 4)
+	p=gd_open(edit dst:, at: p)
+	p=gd_len(edit dst:, at: p, size: 304)
+	p=gd_len(edit dst:, at: p, size: 25)
+	for i in 0..<25:
+		p=gd_len(edit dst:, at: p, size: as_u64(6*i))
+		p=gd_len(edit dst:, at: p, size: 1)
+	for i in 0..<25:
+		p=gd_put(edit dst:, at: p, kind: 9, bits: as_u64(phases[6*i]))
+	p=gd_len(edit dst:, at: p, size: 4)
+	p=gd_open(edit dst:, at: p)
+	p=gd_len(edit dst:, at: p, size: 2412)
+	p=gc_drift_run(edit dst:, pos: p)
+	for i in 0..<150:
+		let at=gc_body_at(roots:, root: 0, row: i)
+		for j in 0..<4:
+			p=gd_put(edit dst:, at: p, kind: 9, bits: as_u64(data[at+j]))
+	var wind: FixedArray[u8, 13]=fixed_new()
+	wind[0]=1
+	return gd_bytes(edit dst:, at: p, src: wind.as_slice(), text: false)
+
+fn gc_drift_frame(roots, data, phases: Slice[u32], compact: bool, edit dst: Slice[u8]) -> GcBlockResult:
+	facets fuel
+	var args_type: FixedArray[u8, 87]=fixed_new()
+	var args: FixedArray[u8, 21]=fixed_new()
+	var entries: FixedArray[u64, 15]=fixed_new()
+	var tags: FixedArray[u32, 5]=fixed_new()
+	var schema: FixedArray[u8, 512]=fixed_new()
+	var values: FixedArray[u8, 2757]=fixed_new()
+	var pool: FixedArray[u8, 628]=fixed_new()
+	var events: FixedArray[u8, 171]=fixed_new()
+	if gc_drift_args_shape(edit dst: args_type.as_mut_slice())!=87: return gc_lz_full()
+	if not gc_drift_args(edit dst: args.as_mut_slice()): return gc_lz_full()
+	let ids=entries.as_mut_slice()
+	let shapes=schema.as_mut_slice()
+	let n=gc_drift_schema(edit dst: shapes, edit ids:)
+	if n==GD_NONE: return gc_lz_full()
+	if gc_drift_values(roots:, data:, phases:, edit dst: values.as_mut_slice())!=2757: return gc_lz_full()
+	let memory=pool.as_mut_slice()
+	let high=gd_len(edit dst: memory, at: 0, size: 150)
+	let gen=gc_drift_run(edit dst: memory, pos: high)
+	if gc_drift_run(edit dst: memory, pos: gen+600)!=628: return gc_lz_full()
+	let queue=events.as_mut_slice()
+	if not gc_drift_pending(edit dst: queue.take_mut(163)): return gc_lz_full()
+	let empty=b"\x00\x00\x00\x00"
+	return gc_saves_write(logic: 0, content: 0, hz: 60, tick: 2, seed: GC_DRIFT_SEED, args_shape: args_type.as_slice(), args: args.as_slice(), sealed: b"", allocator: memory, columns: 4, entries: ids, shapes: shapes.take(n), values: values.as_slice(), omit: ids.take(0), compress: compact, content_bytes: false, migrating: false, input: queue, messages: empty, cues: empty, digest: 0, caps: b"", edit tags: tags.as_mut_slice(), edit dst:)
+
+@export_abi
+pub fn gc_drift_frame_replay(expected: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var pages: FixedArray[u32, 12]=fixed_new()
+	var rows: FixedArray[u32, 768]=fixed_new()
+	var drift: FixedArray[u32, 150]=fixed_new()
+	var frame: FixedArray[u8, 4608]=fixed_new()
+	let roots=pages.as_mut_slice()
+	let data=rows.as_mut_slice()
+	let phases=drift.as_mut_slice()
+	let dst=frame.as_mut_slice()
+	for i in 0..<3: roots[i]=i+1
+	if not gc_drift_setup(edit data:, edit phases:): return 5001
+	for tick in 0..<2:
+		if not gc_drift_step(edit roots:, edit data:, phases:, root: 0, tick:): return 5002
+	let result=gc_drift_frame(roots:, data:, phases:, compact: false, edit dst:)
+	if result.status!=GC_BLOCK_OK: return 5003
+	if result.length!=expected.len: return 5004
+	for i in 0..<expected.len:
+		if dst[i]!=expected[i]: return i+1
+	return 0

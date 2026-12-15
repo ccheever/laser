@@ -5,9 +5,9 @@ EDITS = {
     "launch": ("now>=0.0 and now<=", "now>0.0 and now<="),
     "column": ("if not column: return 2", "if not column: return 1"),
     "mount": ("(selection&4)!=0 and needs", "(selection&4)!=0 or needs"),
-    "generation": ("if pair.parent==parent:", "if as_u32(pair.parent)==as_u32(parent):"),
-    "detach": ("anchors[i]=last", "anchors[i]=pair"),
-    "replace": ("if i<n: anchors[i]=updated", "if i<n: anchors[i]=anchors.at(i)"),
+    "generation": ("if walk.at(i)==parent:", "if as_u32(walk.at(i))==as_u32(parent):"),
+    "detach": ("walk[i]=last", "walk[i]=parent"),
+    "replace": ("walk[i+1]=child", "if i==n: walk[i+1]=child"),
 }
 
 EDITS.update({
@@ -342,4 +342,67 @@ EDITS.update({
     "failure_new_pending": ("event==11 or event==12", "event==10 or event==12"),
     "failure_new_record": ("event==11 or event==12", "event==11 or event==10"),
     "failure_new_kind": ("target==3 and (event==11", "target==1 and (event==11"),
+})
+
+EDITS.update({
+    "prop_new_stride": ("if ranges.len%4!=0", "if ranges.len%4==0"),
+    "prop_new_first": ("if as_u64(derive)<first", "if as_u64(derive)<=first"),
+    "prop_new_offset": ("let offset=as_u64(derive)-first", "let offset=as_u64(derive)-first+1"),
+    "prop_new_length": ("offset>=ranges[end+1]", "offset>ranges[end+1]"),
+    "prop_new_arg": ("offset>=ranges[end+3]", "offset>ranges[end+3]"),
+    "prop_new_limit": ("ranges[end+2]>0xffffffff-offset", "ranges[end+2]>=0xffffffff-offset"),
+    "prop_new_id": ("(ranges[end+2]+offset)", "(ranges[end+2])"),
+    "prop_new_context": ("as_u64(end/4+1)<<32", "as_u64(end/4)<<32"),
+})
+
+EDITS.update({
+    "enter_new_depth": ("depth>=64: return 1", "depth>=63: return 1"),
+    "enter_new_presence": ("if not present: return 2", "if present: return 2"),
+    "enter_new_iteration": ("remaining==0: return 3", "remaining<=1: return 3"),
+    "enter_new_priority": ("depth>=64: return 1", "depth>=64 and present: return 1"),
+    "enter_new_nested": ("as_u64(depth+1)<<32", "as_u64(depth)<<32"),
+    "enter_new_charge": ("|as_u64(remaining-1)", "|as_u64(remaining)"),
+})
+
+EDITS.update({
+    "walk_new_order": ("if arm!=0:\n\t\tmsg[0]=3", "if arm!=0 and parent==0:\n\t\tmsg[0]=3"),
+    "walk_new_prop": ("msg[6]==msg[8] and msg[7]==msg[9]", "msg[6]==msg[8] or msg[7]==msg[9]"),
+    "walk_new_label": ("msg[7]==msg[9]", "msg[7]!=msg[9]"),
+    "walk_new_empty": ("if count>kind:", "if count>=kind:"),
+    "walk_new_next": ("msg[1]=id+kind", "msg[1]=id"),
+    "walk_new_count": ("msg[3]=count-kind", "msg[3]=count"),
+    "walk_new_parent": ("msg[1]=parent-1", "msg[1]=parent"),
+    "walk_new_arm": ("msg[1]=arm-1", "msg[1]=arm"),
+    "walk_new_slot": ("msg[1]=depth-1", "msg[1]=depth"),
+    "walk_new_pop": ("msg[2]=depth-1", "msg[2]=depth"),
+    "walk_new_empty_use": ("if depth==0: return 0", "if depth==0: return 8"),
+    "walk_new_subject": ("msg[6]=1\n\telse:\n\t\tmsg[6]=0", "msg[6]=0\n\telse:\n\t\tmsg[6]=0"),
+})
+
+EDITS.update({
+    "order_new_slot": ("walk.at(size-1)!=msg[0]", "as_u32(walk.at(size-1))!=as_u32(msg[0])"),
+    "order_new_depth": ("depth: level+1, children:", "depth: level, children:"),
+    "order_new_read": ("msg[2]=level", "msg[2]=level+1"),
+    "order_new_last": ("if size-bottom<2 or walk.at(size-1)", "if size-bottom<=2 or walk.at(size-1)"),
+    "order_new_finish": ("msg[0]=0\n\t\tmsg[2]=level", "msg[0]=1\n\t\tmsg[2]=level"),
+})
+
+EDITS.update({
+    "compact_slide": ("walk[j-2]=saved", "walk[j-2]=0"),
+    "compact_attach": ("s.anchor_end=n+2", "s.anchor_end=n"),
+    "compact_start": ("base: bottom, depth: 0", "base: 0, depth: 0"),
+    "compact_limit": ("if walk.len!=bottom:", "if walk.len!=0:"),
+    "compact_guard": ("if n-bottom<2", "if n<2"),
+    "compact_order": ("if size-bottom<2", "if size<2"),
+})
+
+EDITS.update({
+    "argument_new_capture": ("name.len>0 and name[0]==64", "name.len>0 and name[0]==63"),
+    "argument_new_unit": ("tag==3: value[at]=4", "tag==3: value[at]=3"),
+    "argument_new_none": ("tag==4: value[at]=3", "tag==4: value[at]=4"),
+    "argument_new_some": ("else if tag!=5:", "else if tag!=4:"),
+    "argument_new_list": ("tag==6: value[at]=14", "tag==6: value[at]=13"),
+    "argument_new_record": ("else: value[at]=13", "else: value[at]=14"),
+    "argument_new_enum": ("ce_check_value(s: value, ty:, capture:", "ce_check_value(s: value, ty: 0, capture:"),
+    "argument_new_text": ("if count>value.len-pos: return 1", "if count>=value.len-pos: return 1"),
 })

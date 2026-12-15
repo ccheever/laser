@@ -1,0 +1,123 @@
+from pathlib import Path
+def between(s,a,b): return s.split(a,1)[1].split(b,1)[0]
+def oracle(tree):
+    t=(tree/'src/text.rs').read_text()
+    m=(tree/'src/mac_text.rs').read_text()
+    tier=(tree/'src/tier2_text.rs').read_text()
+    offer=between(t,'let width = match r.width {','};').replace('p.white_space','white')
+    guard=between(m,'if run.text.len() > MAX_BYTES','\n        {')
+    cond='run.text.len() > MAX_BYTES'+guard
+    for idx,part in enumerate(['run.style != request.paragraph.strut','run.inline.is_some()',
+        '!run.edges.is_empty()','request.height != AxisOffer::MaxContent',
+        '!request.exclusions.is_empty()','request.atoms != Default::default()'],1):
+        cond=cond.replace(part,f'flags & {1<<idx} == 0')
+    cond=cond.replace('run.text.len()','bytes')
+    finite=between(m,'if answer.width.is_finite()', ' {')
+    clamp=[x.split(' = ',1)[1] for x in tier.splitlines() if '(count as usize).clamp' in x]
+    vis=between(tier,'    let vis_top = ','\n\n')
+    tests=between(tier,'                if p.y + p.height < vis_top','                p.prepared.settings')
+    check=('if p.y + p.height < vis_top'+tests).replace('p.y','y').replace('p.height','height').replace('continue;','return 0;').replace('break;','return 2;')
+    return '''
+use Axis::*;use Space::*;
+#[derive(Copy,Clone)] enum Axis { Definite(f32), MinContent, MaxContent }
+#[derive(Copy,Clone)] enum Space { Normal, Nowrap, Pre, PreLine, PreWrap }
+struct Metrics {width:f32,height:f32,baseline:f32}
+'''+m[m.index('const BUCKETS'):m.index('pub(super) fn for_plan')]+t[t.index('fn bytes('):t.index('fn style(')]+'''
+fn visible(y:f32,height:f32,scroll_y:f32,viewport_h:f32)->u32 {
+    let vis_top = '''+vis+check+''' 1
+}
+fn main(){
+    for (space,white) in [Normal,Nowrap,Pre,PreLine,PreWrap].into_iter().enumerate(){
+        for width in [Definite(-0.),Definite(0.),Definite(-1.),Definite(80.),Definite(f32::INFINITY),MinContent,MaxContent] {
+            let (tag,bits)=match width {Definite(w)=>(0,w.to_bits()),MinContent=>(1,0),MaxContent=>(2,0)};
+            let out:f32=match width {'''+offer+'''};
+            case!(apple_text_offer,out.to_bits(),tag,bits,space);
+        }
+    }
+    let mut arena=Vec::new();
+    for word in ["small","","large","wght=900","café","例","🧭"] {
+        let start=arena.len();
+        let (off,n)=bytes(&mut arena,word);
+        case!(apple_text_span,(off as u64)|((n as u64)<<32),start,word.len());
+    }
+    for flags in [0,126,125,123,119,111,95,63,127] {
+        for bytes in [0,255,256,257] {
+            let ok=flags&1!=0 && !('''+cond+''');
+            case!(apple_text_label,ok,bytes,flags);
+        }
+    }
+    for ways in [0,7,8] {
+        for (w,h,b) in [(1.,2.,3.),(f32::INFINITY,1.,1.),(1.,f32::NEG_INFINITY,1.),(1.,2.,f32::NAN),(-1.,-2.,-3.)]{
+            let answer=Metrics{width:w,height:h,baseline:b};
+            let action=if answer.width.is_finite()'''+finite+''' { if ways==WAYS {2} else {1} } else {0};
+            case!(apple_text_store,action,w.to_bits(),h.to_bits(),b.to_bits(),ways);
+        }
+    }
+    for count in [0u32,1,2,11,12,13,1999,2000,2001,4999,5000,5001,u32::MAX]{
+        let bench='''+clamp[0]+'''
+        let prep='''+clamp[1]+'''
+        case!(apple_text_budget,bench,count,false);
+        case!(apple_text_budget,prep,count,true);
+    }
+    for s in [0f32,200.,-100.] {
+        for v in [0f32,200.,240.] {
+            for y in [-11f32,-10.,0.,89.,90.,91.,300.,301.,340.,341.,500.,501.,540.,541.] {
+                case!(apple_text_visible,visible(y,10.,s,v),y.to_bits(),10f32.to_bits(),s.to_bits(),v.to_bits());
+            }
+        }
+    }
+}
+'''
+
+faults=[
+    ('return 2147483648','return 0','apple_text_offer'),
+    ('as_u64(size)<<32','as_u64(size)<<31','apple_text_span'),
+    ('bytes<=256','bytes<256','apple_text_label'),
+    ('ways==8','ways==7','apple_text_store'),
+    ('count>5000','count>5001','apple_text_budget'),
+    ('<low: return 0','<=low: return 0','apple_text_visible')]
+
+paths=['src/text.rs','src/mac_text.rs','src/tier2_text.rs']
+def install(tree):
+    p=tree/paths[0]
+    s=p.read_text()
+    a=s.index('    let range = (')
+    b=s.index('    arena.extend',a)
+    s=s[:a]+'''    let span=crate::k_text::apple_text_span(
+        u32::try_from(arena.len()).expect("measurement arena exceeds u32"),
+        u32::try_from(text.len()).expect("measurement string exceeds u32")).unwrap();
+    let range=(span as u32,(span>>32) as u32);
+'''+s[b:]
+    a=s.index('        let width = match r.width')
+    b=s.index('        #[cfg(exact_apple_canvas)]',a)
+    s=s[:a]+'''        let (kind,bits)=match r.width {
+            Definite(w)=>(0,w.to_bits()),MinContent=>(1,0),MaxContent=>(2,0)
+        };
+        let space=match p.white_space { Nowrap=>1, Pre=>2, _=>0 };
+        let width=f32::from_bits(crate::k_text::apple_text_offer(kind,bits,space).unwrap());
+'''+s[b:]
+    p.write_text(s)
+    p=tree/paths[1]
+    s=p.read_text()
+    a=s.index('        if run.text.len()')
+    b=s.index('            return self.platform.measure',a)
+    s=s[:a]+'''        let flags=1 | (((run.style==request.paragraph.strut) as u32)<<1)
+            | ((run.inline.is_none() as u32)<<2) | ((run.edges.is_empty() as u32)<<3)
+            | (((request.height==AxisOffer::MaxContent) as u32)<<4)
+            | ((request.exclusions.is_empty() as u32)<<5) | (((request.atoms==Default::default()) as u32)<<6);
+        if !crate::k_text::apple_text_label(run.text.len() as u64,flags).unwrap() {
+'''+s[b:]
+    s=s.replace('if answer.width.is_finite() && answer.height.is_finite() && answer.baseline.is_finite() {','''let action=crate::k_text::apple_text_store(answer.width.to_bits(), answer.height.to_bits(),
+            answer.baseline.to_bits(), self.entries.borrow()[index].len() as u32).unwrap();
+        if action!=0 {''').replace('if bucket.len() == WAYS {','if action==2 {')
+    p.write_text(s)
+    p=tree/paths[2]
+    s=p.read_text().replace('(count as usize).clamp(12, 2000)','crate::k_text::apple_text_budget(count,false).unwrap() as usize').replace('(count as usize).clamp(1, 5000)','crate::k_text::apple_text_budget(count,true).unwrap() as usize')
+    a=s.index('                if p.y + p.height < vis_top')
+    b=s.index('                p.prepared.settings',a)
+    s=s[:a]+'''                match crate::k_text::apple_text_visible(p.y.to_bits(),p.height.to_bits(),
+                    scroll_y.to_bits(),viewport_h.to_bits()).unwrap() {
+                    0 => continue, 2 => break, _ => {}
+                }
+'''+s[b:]
+    p.write_text(s)

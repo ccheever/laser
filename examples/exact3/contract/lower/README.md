@@ -15,6 +15,9 @@ the Rust toolchain of the pin with dependencies cached. The driver audits
 coverage against the tree, rebuilds native and Wasm targets, regenerates
 the vectors, checks refusal of seeded mutations and runs Cargo in a
 private copy. Scratch logs stay in the directory printed on startup.
+The default Cargo test profile omits debug symbols to conserve scratch
+space. Set CARGO_PROFILE_TEST_DEBUG to override it. Assertions and
+overflow checks keep their normal test settings.
 `./check.sh bench` measures identity and style lookup with alternating
 first arms, a Rust control and process peak RSS. See [measurements](research.md).
 
@@ -417,18 +420,18 @@ The command checks each path against the pinned tree and [partition](GROUPS.tsv)
 It counts unpublished groups as untouched and follows the brief's newline
 split when a group uses physical lines. Each checked-in row has one writer.
 
-Excluded scaffolding at 3b5476346 plus the lead changes below is
+Excluded scaffolding at 49a000de2 plus the lead changes below is
 counted by physical lines in directly held source and driver files.
 Data, generated bindings and constant projections are excluded.
 
 | Directory | Rust | Python | K | JavaScript | Shell including check.sh |
 |---|---:|---:|---:|---:|---:|
-| oracle | 824 | 843 | 220 | 36 | 23 |
-| oracle/adapter | 212 | 129 | 0 | 0 | 0 |
+| oracle | 824 | 848 | 220 | 36 | 26 |
+| oracle/adapter | 212 | 133 | 0 | 0 | 0 |
 | tags/oracle | 1,384 | 359 | 267 | 13 | 28 |
 | tags/oracle/adapter | 584 | 80 | 0 | 0 | 0 |
-| styles/oracle | 5,397 | 1,191 | 1,075 | 13 | 27 |
-| styles/oracle/adapter | 2,495 | 364 | 0 | 0 | 0 |
+| styles/oracle | 6,633 | 1,406 | 1,550 | 13 | 27 |
+| styles/oracle/adapter | 3,010 | 369 | 0 | 0 | 0 |
 
 For mixed Rust modules, exercising a subset of the behavior through K
 does not establish replay of the entire test file. The inventory

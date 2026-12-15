@@ -1,0 +1,111 @@
+   Compiling exact-core-engine v0.1.0 ($TMPDIR/checkout/engine/core-engine)
+   Compiling exact-studio-api v0.1.0 ($TMPDIR/checkout/studio/api)
+warning: method `memory` is never used
+   --> store/web/src/native/runs/hold.rs:120:19
+    |
+103 | impl Queue {
+    | ---------- method in this implementation
+...
+120 |     pub(crate) fn memory(&self) -> u64 {
+    |                   ^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `publish_now` is never used
+   --> store/web/src/native/runs/hold.rs:760:19
+    |
+306 | impl Parts {
+    | ---------- method in this implementation
+...
+760 |     pub(crate) fn publish_now<F: FileLayer + FileInventory + RunFiles>(
+    |                   ^^^^^^^^^^^
+
+warning: fields `bound`, `used`, and `skipped` are never read
+  --> store/web/src/native/runs/relocate.rs:56:5
+   |
+52 | pub(crate) struct Relocating {
+   |                   ---------- fields in this struct
+...
+56 |     bound: u64,
+   |     ^^^^^
+...
+59 |     used: u64,
+   |     ^^^^
+60 |     /// Seeded: a part naming the file was passed over, its pointers counted as moved.
+61 |     skipped: bool,
+   |     ^^^^^^^
+   |
+   = note: `Relocating` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+
+warning: method `held` is never used
+  --> store/web/src/native/runs/walk.rs:72:19
+   |
+56 | impl Walking {
+   | ------------ method in this implementation
+...
+72 |     pub(crate) fn held(&self) -> u64 {
+   |                   ^^^^
+
+warning: method `held` is never used
+    --> store/web/src/native/runs/write.rs:1062:19
+     |
+1060 | impl Walked {
+     | ----------- method in this implementation
+1061 |     /// The bytes of keys and values its walk holds between calls.
+1062 |     pub(crate) fn held(&self) -> u64 {
+     |                   ^^^^
+
+warning: `exact-store-web` (lib) generated 5 warnings
+   Compiling exact-engine-wire v0.1.0 ($TMPDIR/checkout/engine/wire)
+warning: associated function `open` is never used
+   --> store/file-host/src/disk.rs:483:12
+    |
+482 | impl Disk {
+    | --------- associated function in this implementation
+483 |     pub fn open(dir: &Path) -> Result<Self, Refusal> {
+    |            ^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: field `0` is never read
+  --> store/file-host/src/native/names.rs:51:10
+   |
+51 |     Read(usize),
+   |     ---- ^^^^^
+   |     |
+   |     field in this variant
+   |
+   = note: `Op` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+   |
+51 -     Read(usize),
+51 +     Read(()),
+   |
+
+warning: `exact-store-file-host` (lib) generated 2 warnings
+   Compiling exact-studio v0.1.0 ($TMPDIR/checkout/studio)
+   Compiling exact-style v0.1.0 ($TMPDIR/checkout/engine/style)
+   Compiling exact-engine-origin v0.1.0 ($TMPDIR/checkout/engine/origin)
+   Compiling exact-session-api v0.1.0 ($TMPDIR/checkout/session/api)
+   Compiling exact-loader v0.1.0 ($TMPDIR/checkout/loader)
+   Compiling contract-certify-validator v0.1.0 ($TMPDIR/checkout/contract/certify-validator)
+   Compiling exact-engine-origin-development v0.1.0 ($TMPDIR/checkout/engine/origin/development)
+   Compiling exact-session v0.1.0 ($TMPDIR/checkout/session)
+   Compiling contract-certify v0.1.0 ($TMPDIR/checkout/contract/certify)
+   Compiling exact-apple-session v0.1.0 ($TMPDIR/checkout/apple)
+   Compiling contract-validate v0.1.0 ($TMPDIR/checkout/contract/validate)
+   Compiling exact-engine-worker v0.1.0 ($TMPDIR/checkout/engine/worker)
+   Compiling exact-session-verify-api v0.1.0 ($TMPDIR/checkout/session/verify/api)
+   Compiling exact-apple-inputs v0.1.0 ($TMPDIR/checkout/apple/inputs)
+   Compiling exact-static-web v0.1.0 ($TMPDIR/checkout/web)
+   Compiling exact-data-actor-api v0.1.0 ($TMPDIR/checkout/data/actor-api)
+   Compiling caltrain-data v0.1.0 ($TMPDIR/checkout/apps/caltrain/data)
+error[E0463]: can't find crate for `image_k`
+    --> web/src/lib.rs:1465:1
+     |
+1465 | extern crate image_k;
+     | ^^^^^^^^^^^^^^^^^^^^^ can't find crate
+
+For more information about this error, try `rustc --explain E0463`.
+error: could not compile `exact-static-web` (lib) due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
