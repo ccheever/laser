@@ -63,7 +63,7 @@ fn la_simple_tree_set_text(edit m: Slice[u64], edit h: Slice[u64], key: LaNodeKe
 	if n!=0:
 		m[5]=m[5]+1
 		m[r+9]=m[5]
-	m[r+10]=as_u64(la_tree_classify(text))
+	m[r+10]=la_tree_classify_stored(text)&0xffffffff
 	let _=la_tree_set_fields(edit m:, edit h:, key:, before:, edit crossed:, local:, text: true)
 	return true
 

@@ -174,3 +174,19 @@ fn la_tree_refusal_value(reason: u32, edit pool: Slice[u8], start: u32) -> LaTre
 	if reason==2: tag=LaLayoutRefusal.InvalidLength
 	if reason==12: tag=LaLayoutRefusal.UnknownNode
 	return LaTreeAdmission(ok: name.present, refused: reason!=0, value: LaRefusal(tag:, name: name.value, detail: 0))
+
+@export_abi
+pub fn la_tree_classify_stored(text: Slice[u8]) -> u64:
+	facets fuel
+	var offset: u32=0
+	var parts: u64=0
+	var class: u32=0
+	while offset<text.len:
+		var n=text.len-offset
+		if n>16384: n=16384
+		let current=la_tree_classify(text.tail(offset).take(n))
+		if current>class: class=current
+		parts=parts+1
+		if class==3: break
+		offset=offset+n
+	return (parts<<32)|as_u64(class)

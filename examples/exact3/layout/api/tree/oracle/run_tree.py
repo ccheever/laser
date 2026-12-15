@@ -73,6 +73,7 @@ def vectors():
 
 def check():
     src=sources()+"\n"+Path("oracle/order.lsrk").read_text()+"\n"+Path("oracle/adapter/order.lsrk").read_text()
+    src+="\n"+Path("oracle/adapter/admission.lsrk").read_text()
     Path(out/"tree.lsrk").write_text(src)
     evidence["rung1"]={}
     for target in ["native64","wasm32"]:
@@ -112,7 +113,8 @@ def check():
                   ("m[6]=1", "m[6]=0"),
                   ("m[r+9]=snap.version", "m[r+9]=0"),
                   ("if rule==4: return class!=1", "if rule==4: return false"),
-                  ("bit=la_tree_next(m:, h:, r:, start: bit+1)", "bit=LA_TREE_NONE")])
+                  ("bit=la_tree_next(m:, h:, r:, start: bit+1)", "bit=LA_TREE_NONE"),
+                  ("if refusal!=0: return refusal","if refusal!=0: return 0")])
     for a,b in seeds:
         assert replay.count(a)==1,(a,replay.count(a))
         print("Mutating",a,flush=True)
@@ -135,7 +137,7 @@ def check():
     if "quick" in sys.argv: return
     sys.modules["run_tree"]=sys.modules[__name__]
     from adapter.integrate import integrate
-    evidence["rung3"]={"suites":integrate(),"bypassed":["style/children.rs","TextScan","renders_text","job_tree.rs","style/order.rs","RefusingChildren","classify_part","Display"]}
+    evidence["rung3"]={"suites":integrate(),"bypassed":["style/children.rs","TextScan","renders_text","job_tree.rs","style/order.rs","RefusingChildren","style/admission.rs projections","Display"]}
     Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
 
 if __name__=="__main__":
