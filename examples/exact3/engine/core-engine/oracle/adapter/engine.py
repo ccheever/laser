@@ -87,10 +87,13 @@ def lifecycle(path):
 
 
 def install(package):
+    from . import canonical
+    canonical.install(package / 'src')
     lifecycle(package / 'src/lifecycle.rs')
     path = package / 'src/lib.rs'
     src = replace(path.read_text(), 'use alloc::collections::VecDeque;',
                   Path('oracle/adapter/queue.rs').read_text())
+    src = replace(src, 'mod journal;', 'mod journal;\nmod ce_route;')
     src = replace(src, 'queue: VecDeque<QueuedInput>', 'queue: InputQueue')
     src = replace(src, 'queue: VecDeque::new()', 'queue: InputQueue::new()')
     src = replace(src, '(links.property_mask & allow_mask) & !TABS | tabs(&plan)',

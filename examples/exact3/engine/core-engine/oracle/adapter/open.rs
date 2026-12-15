@@ -8,7 +8,7 @@
             }),
             2 => url.into(),
             3 => return Ok(self.url.clone()),
-            4 | 5 => exact_core_route::canonical_url(&self.plan, Some(url))?,
+            4 | 5 => ce_route::canonical_url(&self.plan, Some(url))?,
             _ => panic!("invalid URL loan"),
         };
         let mut action = 0;

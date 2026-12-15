@@ -128,6 +128,9 @@ def assemble(groups, order):
     add(Path('types.lsrk'))
     for path in production:
         add(path)
+    if 'engine' in selected:
+        append('vendor/engine/core-route/declarations.lsrk (with location)',
+               ce_providers.canonical('\n'.join(chunks)).splitlines())
     for path, name in imports:
         if name not in symbols:
             raise ValueError(f'{path} imports missing {name}')

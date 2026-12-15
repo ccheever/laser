@@ -751,3 +751,24 @@ unsuccessful. npm run check passed with 22 budget tests.
 checks in the native build. Across all three test arms and Wasm 68
 stacking cases passed. Mutating the extent, stride, style bit or code
 slice failed a value test. See oracle/expression-comparison.json.
+
+## Launch continuation and route declarations
+
+[observed] The session installation in lib.rs is conditional on a second
+operation after boot. A successful boot can still fail the projection.
+In that case the layout must reach the closing queue before the journal
+records failure. A repeated routed open instead needs the nearest
+navigation handler or a direct go. The lead port puts these decisions in
+ce_launch_next. The scratch bridge retains the typed payloads and still
+calls Rust boot, routing::projection, the initial writes encoder and the
+window target update.
+
+The route declaration prefix comes from engine/core-route at 9a723f226.
+The 17 location files, order, declarations and two oracle adapter sources
+are unchanged copies. The combined build takes the prefix through
+declarations, normalizes indentation and drops the private dependency
+export just as the route lane does. Five location helpers also occur in
+the group closure. Their definitions must match before the build drops
+a duplicate. The Rust overlay takes Wire and the upstream canonical
+resolver, including its fix-string projection. This covers URL resolution
+before boot and navigation. It does not install a K router in the session.
