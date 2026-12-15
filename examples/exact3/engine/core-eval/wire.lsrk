@@ -185,3 +185,10 @@ pub fn ce_handler(id: u32, call: bool) -> u32:
 		return 33|(id<<8)
 	if id==33 or ce_instruction_width(id)==CE_BAD: return CE_BAD
 	return id
+
+// Check the full host value before constructing any portable word.
+// An oversized index takes precedence over a missing table entry.
+pub fn ce_access(value, count: u64) -> u32:
+	if value>4294967295: return CE_SPACE
+	if value>=count: return CE_BAD
+	return 0

@@ -373,3 +373,47 @@ fn dynamic_selection_and_boundaries() {
         Value::Unit
     );
 }
+
+#[test]
+fn failure_order_and_bad_indices() {
+    let p = Plan::default();
+    for t in [
+        Trap::SlotValue {
+            slot: 0,
+            typed: false,
+        },
+        Trap::NoResult.at(ce::ReadSite::Derive(exact_plan::DerivesId(0))),
+        Trap::NoResult.at(ce::ReadSite::Resource(0)),
+    ] {
+        assert!(std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| t.message(&p))).is_err());
+    }
+    let mut shallow = ce::ValueSize::container();
+    for _ in 0..24 {
+        shallow.add(shallow, 0).unwrap();
+    }
+    let mut deep = ce::ValueSize::container();
+    for _ in 0..64 {
+        let mut parent = ce::ValueSize::container();
+        parent.add(deep, 0).unwrap();
+        deep = parent;
+    }
+    assert!(matches!(
+        shallow.add(deep, 42),
+        Err(Trap::ValueTooDeep { pc: 42 })
+    ));
+    #[cfg(debug_assertions)]
+    assert!(std::panic::catch_unwind(|| shallow.remaining()).is_err());
+    let mut host = Host(Value::Unit);
+    let bytes = [3, 37, 40];
+    assert!(matches!(
+        ce::run_marked(
+            &ce::lower(&bytes).unwrap(),
+            &bytes,
+            &p,
+            &mut host,
+            &[0],
+            |_, _, _, _| Ok(None)
+        ),
+        Err(Trap::Malformed { pc: 0 })
+    ));
+}

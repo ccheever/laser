@@ -34,7 +34,7 @@ with (root/'eval/lib.rs').open('w') as out:
     out.write('extern crate alloc;\n')
     for a,z in [(33,33),(42,159),(340,446),(458,470)]:
         out.writelines(decl[a-1:z])
-    out.write(harvest[harvest.index('fn word'):harvest.index('fn vecrow')])
+    out.write(harvest[harvest.index('fn word'):harvest.index('fn vecrow')].replace('u32::try_from(n).expect("wire length")','narrow(n)'))
     out.write(harvest[harvest.index('fn enc('):harvest.index('mod strings_observer')])
     out.write(Path('oracle/route.rs').read_text().replace('seq(&[Value::list(rows), text(r.identity_queries()), n(0)])','scope_table(r, Value::list(rows), text(r.identity_queries()))'))
     out.write((home/'redirect.rs').read_text())
