@@ -226,3 +226,21 @@ The four sums independently produced LSR0101 and LSR0203 as imports.
 Joining their consumers in scratch passed all four cases. Private
 scene helpers and the single-library export rule still require joining
 bodies. All original shared names and layouts remain intact.
+
+## Integrated navigation
+
+The lead also owns the navigation group. Both field and entry adapters
+use the same generated library. The integrated run passed the 178
+hostless tests with 12 ignored, plus 12 successes and one ignored in
+the separate Back-to-first-tab configuration. All 15 bypasses triggered
+a real Rust assertion. The additional seven are listed in evidence.json.
+The navigation group keeps separate evidence for its own differential.
+
+The initial combined graph and its rebuild on compiler update 4 each
+had 466 Lean approvals of 785 sites on both targets. The 319 residual
+sites retain their runtime checks. Compared with the original field
+library, this graph also includes the two navigation implementations,
+the private scene entry index and the scene record declarations. The
+release composer takes the placeholder bit directly from the unchanged
+route/project.lsrk file. It includes a single scene byte writer. The
+scene and route providers still compare byte-for-byte after the merge.

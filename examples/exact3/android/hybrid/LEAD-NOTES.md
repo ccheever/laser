@@ -22,3 +22,13 @@ relative path per line in dependency order. Otherwise the lead takes
 the group's top-level K sources in name order, excluding test files.
 Use only your assigned namespace, and keep tests under oracle/. The
 lead supplies shared declarations and one copy of each common provider.
+
+## Compiler update 4
+
+Integration through 3b5476346 contains the lead and navigation directories.
+No other group directory or shared-type request was present there.
+The joined release built on native and wasm32. The compiler now permits
+flat float fields and local slices of numeric records. Keep all existing
+shared layouts and raw wire bits unchanged. Sum imports still give
+LSR0203. A writable slice needs its own edit qualifier, even alongside
+another writable slice of the same type.
