@@ -23,7 +23,11 @@ fn pt_problem(edit p: PtState, s: Slice[u8], code: i64) -> u32:
 	else if at>0 and s[at-1]==13 and (at==s.len or s[at]!=10): p.err=8
 	else if at<s.len and s[at]==91 and pt_array_limit(s:, at:): p.err=9
 	else if at>0 and s[at-1]==91: p.err=7
-	else if end>at and s[at]==48 and end-at>1: p.err=5
+	else if end>at and s[at]==48 and end-at>1:
+		p.err=5
+		if end-at==2 and (s[at+1]==120 or s[at+1]==111 or s[at+1]==98):
+			p.err=10
+			p.width=2
 	else if end-at>=19:
 		p.width=end-at
 		p.err=4

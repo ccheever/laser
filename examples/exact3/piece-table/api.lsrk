@@ -83,6 +83,8 @@ fn pt_syntax(s: Slice[u8], p: PtState, edit w: PtWriter, edit dst: Slice[u8]) ->
 		let depth=pt_put(edit w:, edit dst:, v: b"\ncannot recurse further; max recursion depth met")
 	else if p.err==7:
 		let array=pt_put(edit w:, edit dst:, v: b"\nunclosed array, expected \x60]\x60")
+	else if p.err==10:
+		let radix=pt_put(edit w:, edit dst:, v: b"\ninteger number overflowed")
 	else if p.err==5:
 		let leading=pt_put(edit w:, edit dst:, v: b"\nunexpected leading zero, expected nothing")
 	else if p.err==6:

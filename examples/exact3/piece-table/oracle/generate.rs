@@ -86,7 +86,10 @@ fn generated() {
         let row = match pick(18) {
             0 => format!("ceiling=-{}", i + 1),
             1 => format!("ceiling={i}\ngrow=[[-{},'decrease']]", i + 1),
-            2 => format!("ceiling={i}\ngrow=[[1,' ']]"),
+            2 => {
+                let why = [r"\r", r"\t", r"\u200A", r"\u200B", r"\u000E", " "][pick(6)];
+                format!("ceiling={i}\ngrow=[[1,\"{why}\"]]")
+            }
             3 => format!("ceiling={i}\ngrow=[[2,'🐢'],[2,'🐢']]"),
             4 => format!(
                 "ceiling=9223372036854775807\ngrow=[[9223372036854775807,'a'],[{},'b{i}']]",
@@ -126,7 +129,11 @@ fn generated() {
             "title\r\nCeiling-Reason:\u{3000}",
             "Ceiling-Reason:",
             " Ceiling-Reason: why",
-        ][pick(5)];
+            "Ceiling-Reason:\r",
+            "Ceiling-Reason:\r\n",
+            "Ceiling-Reason:\u{200a}",
+            "Ceiling-Reason:\u{200b}",
+        ][pick(9)];
         let retirement = if pick(2) == 0 { path.as_str() } else { "" };
         let query = format!("{path}/child/{i}.rs");
         let mut compare = |op: u32,

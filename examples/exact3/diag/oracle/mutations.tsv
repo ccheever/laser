@@ -32,3 +32,4 @@ crlf	if current==13 and	if current==12 and	225
 consequence_depth	if json and not p.typed and depth>=128:	if json and depth>=128:	234
 render_depth	p.typed=op==3 or	p.typed=op==4 or	233
 multiline	if s[i]==10: i+=1	if s[i]==13: i+=1	test_dg_multiline_open
+file_crlf	s[i]==13 and s.len-i>1	s[i]==13 and s.len-i>2	250
