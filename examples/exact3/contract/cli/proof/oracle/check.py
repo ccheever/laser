@@ -83,7 +83,8 @@ def main():
     stage_queries(root,work)
     (work/'events.lsrk').write_text(event_case(root,work,(root/'selectors.lsrk').read_text()))
     run(2,'events',[laser,'test','events.lsrk','--json','--pilot-fuel','200000000'])
-    assert commands[-1]['passed'] and not commands[-1]['fuel_exhausted']
+    assert commands[-1]['passed']==(root/'oracle/events.lsrk').read_text().count('pub fn test_') and not commands[-1]['fuel_exhausted']
+    assert set(commands[-1]['arms'])=={'native-o3','native-asan-ubsan','pilot'}
     run(1,'queries',[laser,'build','queries.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libqueries.a'])
     run(2,'link',rustc+['harvest.rs'])
     save('literals.tsv',run(2,'literals',['./harvest']))
@@ -125,7 +126,9 @@ def main():
     run(2,'replay',[laser,'test','replay.lsrk','--pilot-fuel','200000000','--json'])
     assert commands[-1]['passed']==tests.count('pub fn test_') and not commands[-1]['fuel_exhausted']
     assert set(commands[-1]['arms'])=={'native-o3','native-asan-ubsan','pilot'}
-    evidence['tests']=commands[-1]['passed']
+    evidence['tests']=commands[-1]['passed']+next(step['passed'] for step in commands if step['name']=='events')
+    evidence['documents']=dict(vectors=len(answers),largest_packet=max(len(p) for p,_ in answers.values()),
+                               largest_traversal=max(f.stat().st_size+f.with_suffix('.text').stat().st_size for f in (work/'cases').glob('*.words')))
     print(evidence['tests'],'passed')
     exports=['--wasm-export','laser_cli_proof_render']
     for fn in ['diagnostic','emit_checked','shared_expressions','lean_components']:

@@ -64,7 +64,16 @@ impl Driver {
     }
 }
 
-fn emit(d: &mut Driver, checked: &Checked, name: &str) -> Result<Vec<u8>, CompileError> {
+struct Output {
+    data: Vec<u8>,
+    info: Vec<u32>,
+}
+impl Output {
+    fn string(self) -> String {
+        text(self.data)
+    }
+}
+fn emit(d: &mut Driver, checked: &Checked, name: &str) -> Result<Output, CompileError> {
     let mut typed = None;
     let mut result = None;
     while d.op != 0 {
@@ -87,7 +96,12 @@ fn emit(d: &mut Driver, checked: &Checked, name: &str) -> Result<Vec<u8>, Compil
                         },
                         op == 38,
                     );
-                    let mut info = [0; 6];
+                    let words = if op == 38 {
+                        7 + 3 * checked.expanded.thunks.len()
+                    } else {
+                        6
+                    };
+                    let mut info = vec![0; words];
                     let data = bytes(|dst| {
                         k::cli_proof_render(
                             op,
@@ -109,7 +123,7 @@ fn emit(d: &mut Driver, checked: &Checked, name: &str) -> Result<Vec<u8>, Compil
                             related: Box::new([]),
                         });
                     }
-                    result = Some(data);
+                    result = Some(Output { data, info });
                 }
                 _ => unreachable!(),
             }
@@ -144,7 +158,7 @@ fn io_error(path: &Path, subject: &Path, e: std::io::Error, root: bool) -> Compi
     }
 }
 
-fn run(mode: u32, source: &str, path: Option<&Path>, name: &str) -> Result<Vec<u8>, CompileError> {
+fn run(mode: u32, source: &str, path: Option<&Path>, name: &str) -> Result<Output, CompileError> {
     let mut d = Driver::new(mode);
     let mut src = Cow::Borrowed(source);
     let mut file: Option<File> = None;
@@ -214,48 +228,45 @@ fn run(mode: u32, source: &str, path: Option<&Path>, name: &str) -> Result<Vec<u
 
 /// Emit a checked program.
 pub fn emit_checked(c: &Checked, name: &str) -> Result<String, CompileError> {
-    emit(&mut Driver::new(8), c, name).map(text)
+    emit(&mut Driver::new(8), c, name).map(Output::string)
 }
 /// Compile and emit a source program.
 pub fn lean(src: &str, name: &str) -> Result<String, CompileError> {
-    run(0, src, None, name).map(text)
+    run(0, src, None, name).map(Output::string)
 }
 /// Emit the plain expansion.
 pub fn lean_plain(src: &str, name: &str) -> Result<String, CompileError> {
-    run(1, src, None, name).map(text)
+    run(1, src, None, name).map(Output::string)
 }
 /// Emit the component tree.
 pub fn lean_components(src: &str, name: &str) -> Result<String, CompileError> {
-    run(2, src, None, name).map(text)
+    run(2, src, None, name).map(Output::string)
 }
 /// Compile a file and emit a program.
 pub fn lean_path(p: &Path, name: &str) -> Result<String, CompileError> {
-    run(4, "", Some(p), name).map(text)
+    run(4, "", Some(p), name).map(Output::string)
 }
 /// Emit a file's plain expansion.
 pub fn lean_path_plain(p: &Path, name: &str) -> Result<String, CompileError> {
-    run(5, "", Some(p), name).map(text)
+    run(5, "", Some(p), name).map(Output::string)
 }
 /// Emit a file's component tree.
 pub fn lean_components_path(p: &Path, name: &str) -> Result<String, CompileError> {
-    run(6, "", Some(p), name).map(text)
+    run(6, "", Some(p), name).map(Output::string)
 }
 /// Return the checked thunk names and their Lean expressions.
 pub fn shared_expressions(
     src: &str,
     path: Option<&Path>,
 ) -> Result<Vec<(String, String)>, CompileError> {
-    let data = run(if path.is_some() { 7 } else { 3 }, src, path, "")?;
-    let mut b = data.as_slice();
-    let mut rows = vec![];
-    while !b.is_empty() {
-        let n = u32::from_le_bytes(b[..4].try_into().unwrap()) as usize;
-        let m = u32::from_le_bytes(b[4..8].try_into().unwrap()) as usize;
-        rows.push((
-            text(b[8..8 + n].to_vec()),
-            text(b[8 + n..8 + n + m].to_vec()),
-        ));
-        b = &b[8 + n + m..];
-    }
-    Ok(rows)
+    let Output { data, info } = run(if path.is_some() { 7 } else { 3 }, src, path, "")?;
+    let rows = &info[7..];
+    assert_eq!(rows.len(), info[6] as usize * 3);
+    Ok(rows
+        .chunks_exact(3)
+        .map(|row| {
+            let [a, b, c] = [row[0] as usize, row[1] as usize, row[2] as usize];
+            (text(data[a..b].to_vec()), text(data[b..c].to_vec()))
+        })
+        .collect())
 }

@@ -12,7 +12,7 @@ def stage(root,work):
     for f in ('cursor','radix','number','fields'):
         shutil.copy(work/(f+'.lsrk'),case)
     (case/'selected.k').write_text(vectors(root)+checked(work,[
-        'ordered.0','modal.0','match-vocab.0','refusal7.4','counter.0','prop-types.0','enum-prop.0','gated-frame.0','send-in-branch.0','refusal3.4','refusal0.4','nested.2','choice.0','update.0','prop-sharing.3','device-facts.2','gate.0',
+        'settings.2','counter.3','ordered.0','modal.0','match-vocab.0','refusal7.4','counter.0','prop-types.0','enum-prop.0','gated-frame.0','send-in-branch.0','refusal3.4','refusal0.4','nested.2','choice.0','update.0','prop-sharing.3','device-facts.2','gate.0',
         'queue-then.0','tabs.0','slot-in-rows.2','wait-frame.0','match-stmt.0','texts.0']))
     return case
 
@@ -52,6 +52,7 @@ def semantic(root,work,run):
       ('program','presentation :=','presentationBad :=','modal.0'),
       ('enums','(.letE','(.letX','choice.0'),
       ('walk','if op==2: return -2','if op==2: return -1',None),
+      ('sharing','index[first+1]=at','index[first+1]=pos','prop-sharing.3'),
       ('sharing','at: pos-4','at: pos-3','prop-sharing.3'),
       ('shapes','base_compare(a:, b:)>=0','base_compare(a:, b:)>=-1','ordered.0'),
       ('entry','mode==8:','mode==9:',None),
@@ -74,7 +75,7 @@ def semantic(root,work,run):
         tests='' if stem=='selectors' else vectors(root) if label is None else checked(work,[label])
         (work/'fault.lsrk').write_text(src+tests)
         try:
-            run(2,'semantic_'+stem,[os.environ['LASER'],'test','fault.lsrk','--json','--pilot-fuel','200000000'],True)
+            run(2,'semantic_'+stem+('_ranges' if old.startswith('index[') else ''),[os.environ['LASER'],'test','fault.lsrk','--json','--pilot-fuel','200000000'],True)
         finally:
             if stem=='store': shutil.copy(root/'store.lsrk',work)
         yield dict(file=stem+'.lsrk',was=old,became=new,case=label or 'primitive and private cases')

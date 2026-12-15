@@ -55,6 +55,28 @@ def checked(work,labels):
 	let n=cli_proof_render(op: {35+mode%4}, words: words.as_slice(), text: {literal(text)}, name: b"app", edit dst: dst.as_mut_slice(), edit info: info.as_mut_slice())
 	return n=={len(expected)} and info[0]=={status} and dst.as_slice().eq_at(0,{literal(expected)})
 """
+        if mode==3 and label in ('prop-sharing.3','counter.3'):
+            import struct
+            pos=0
+            expected=[]
+            while pos<len(b):
+                x,y=struct.unpack_from('<II',b,pos)
+                start=pos+8
+                pos=start+x+y
+                expected.extend([start,start+x,pos])
+            assert pos==len(b)
+            checks=''.join(f'\tif index[{j+1}]!={x}: return false\n' for j,x in enumerate(expected))
+            prefix=''
+            if expected:
+                prefix=f'\tif cli_proof_pairs(p:, edit dst: buf.as_mut_slice(), edit fault: fault.as_mut_slice(), edit index: index.as_mut_slice().take_mut({len(expected)}))!=-1: return false\n'
+            tests+=f"""pub fn test_cli_proof_ranges_{i}() -> bool:
+	let p={literal(a)}
+	var buf: FixedArray[u8,{max(1,len(b))}]=fixed_new()
+	var fault: FixedArray[u32,1]=fixed_new()
+	var index: FixedArray[u32,{len(expected)+1}]=fixed_new()
+{prefix}	if cli_proof_pairs(p:, edit dst: buf.as_mut_slice(), edit fault: fault.as_mut_slice(), edit index: index.as_mut_slice())!={len(b)}: return false
+{checks}	return index[0]=={len(expected)//3} and buf.as_slice().eq_at(0,{literal(b)})
+"""
         if mode==4:
             code=int.from_bytes(b[:8],'little',signed=True)
             fault=int.from_bytes(b[8:12],'little')

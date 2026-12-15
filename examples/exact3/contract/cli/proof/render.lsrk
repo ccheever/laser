@@ -8,7 +8,7 @@ fn cli_proof_publish(op: u32, p, name: Slice[u8], edit sites: Arena[CliProofSite
 	if op==39: return cli_proof_put(pos: 0, text: p, edit dst:)
 	if op==35 or op==36: count=cli_emit_checked(p:, name:, edit dst:, edit fault: fault.as_mut_slice())
 	else if op==37: count=cli_lean_components(p:, name:, edit dst:, edit fault: fault.as_mut_slice())
-	else if op==38: count=cli_shared_expressions(p:, edit dst:, edit fault: fault.as_mut_slice())
+	else if op==38: count=cli_proof_pairs(p:, edit dst:, edit fault: fault.as_mut_slice(), edit index: info.tail_mut(6))
 	if count>=-3:
 		info[0]=0
 		return count

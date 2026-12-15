@@ -119,7 +119,14 @@ fn main() {
                     continue;
                 }
             };
-            let mut info = [0; 6];
+            let mut info = vec![
+                0;
+                if mode == 3 {
+                    7 + checked.expanded.thunks.len() * 3
+                } else {
+                    6
+                }
+            ];
             let mut direct = vec![0; expected.len()];
             let n = k::cli_proof_render(
                 35 + mode,
@@ -132,6 +139,18 @@ fn main() {
             .unwrap();
             assert_eq!((n, info[0]), (expected.len() as i64, 0), "{arg} {mode}");
             assert!(direct == expected, "typed output {arg} {mode}");
+            if mode == 3 {
+                let mut pos = 0;
+                assert_eq!(info[6] as usize, checked.expanded.thunks.len());
+                for row in info[7..].chunks_exact(3) {
+                    let a = u32::from_le_bytes(expected[pos..pos + 4].try_into().unwrap());
+                    let b = u32::from_le_bytes(expected[pos + 4..pos + 8].try_into().unwrap());
+                    let start = pos as u32 + 8;
+                    assert_eq!(row, [start, start + a, start + a + b]);
+                    pos = row[2] as usize;
+                }
+                assert_eq!(pos, expected.len());
+            }
             if got != Ok(expected.len() as i64) || buf != expected {
                 let at = buf
                     .iter()

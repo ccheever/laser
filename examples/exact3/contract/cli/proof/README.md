@@ -74,7 +74,9 @@ diagnostic text and the first refusal. Arena storage lives for one
 attempt. A short destination discards the prefix and the adapter
 retries with more initialized bytes. A successful sharing result is a
 sequence of name length, term length (both little-endian u32), name
-and term bytes. Codes -10 through -19 identify Lean refusals. The
+and term bytes. In mode 38 the typed caller may extend the six-word
+diagnostic loan by one count and three words per thunk. K publishes
+name start, expression start and end for each pair. Codes -10 through -19 identify Lean refusals. The
 typed writer maps a fault to its coordinates and message before
 releasing the store. Its six result words carry the positive diagnostic
 number (zero on success), line, column, end column, source and offset.
