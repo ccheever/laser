@@ -34,6 +34,15 @@ pub fn boundaries(id: usize, visit: &mut dyn FnMut(Words)) {
         }
         ("sin" | "cos" | "sincos" | "tan", false) => {
             for x in [
+                // Third correction in rem_pio2. These adjacent pairs
+                // lose 49 and 50 bits, or 50 and 49, before refinement.
+                0x411375a867ad006d,
+                0x411375a867ad006e,
+                0x411375a867ad0070,
+                0x411a817f1bf040a8,
+                0x411a817f1bf040a9,
+                0x41185b78ed289aa4,
+                0x41185b78ed289aa5,
                 0x413a5d8427e413c8,
                 0x413a5d8427e41396,
                 0x4012d97d00000000,
