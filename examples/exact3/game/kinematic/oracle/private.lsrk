@@ -388,3 +388,10 @@ fn audit_track_values() -> bool:
 	if not gm_finite(gm_exact_lerp(a: -a, b: b, t: 2.0)) or not gm_finite(gm_exact_lerp(a: -b, b: a, t: 2.0)): return false
 	if not gm_finite(gm_exact_lerp(a: a, b: -b, t: 2.0)) or not gm_finite(gm_exact_lerp(a: b, b: -a, t: 2.0)): return false
 	return gm_finite(gm_exact_pose_mix(a: a, b: -b, t: 2.0)) and gm_finite(gm_exact_pose_mix(a: -b, b: a, t: 2.0))
+
+fn audit_math_text() -> bool:
+	var buf: FixedArray[u8, 8192]=fixed_new()
+	if gm_mix_text(edit dst: buf.as_mut_slice()).status!=0 or not buf.as_slice().eq_at(0,b"fn exact_lerp"): return false
+	if gm_pose_text(edit dst: buf.as_mut_slice()).status!=0 or not buf.as_slice().eq_at(0,b"fn exact_pose_mix"): return false
+	if gm_ramp_text(edit dst: buf.as_mut_slice()).status!=0 or not buf.as_slice().eq_at(0,b"fn ramp_height"): return false
+	return gm_sampling_text(edit dst: buf.as_mut_slice()).status==0 and buf.as_slice().eq_at(0,b"fn exact_track_started")
