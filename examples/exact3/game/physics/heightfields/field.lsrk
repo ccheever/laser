@@ -144,10 +144,11 @@ pub fn hf_window(x, z: Slice[f32], ids: Slice[u32], flat: bool, left, right, nea
 	let d=hf_edge(axis: z, q: far_z, upper: true)
 	if a>=b or c>=d: return 0
 	if flat:
-		if dst.len==0: return 4294967295
+		if dst.len==0: return 0x80000001
 		dst[0]=0
 		return 1
-	if dst.len<(b-a)*(d-c)*2: return 4294967295
+	let required=(b-a)*(d-c)*2
+	if dst.len<required: return 0x80000000|required
 	var n: u32=0
 	for j in c..<d:
 		for i in a..<b:
