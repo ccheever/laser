@@ -8,5 +8,10 @@ for lang in k rust; do
 done
 for lang in rust k; do
  echo "video-suffix 4096 x 256 ($lang)"
- /usr/bin/time -l "$D/$lang-video" 2>&1 | grep -E 'matched|maximum resident'
+ python3 - "$D/$lang-video" <<'PYTHON'
+import resource, subprocess, sys
+subprocess.run([sys.argv[1]],check=True)
+rss=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
+print(rss if sys.platform=="darwin" else rss*1024,"maximum resident bytes")
+PYTHON
 done

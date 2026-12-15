@@ -5,6 +5,7 @@ import os
 import pathlib
 import platform
 import re
+import shutil
 import subprocess
 import sys
 
@@ -12,17 +13,28 @@ Path=pathlib.Path
 D=Path(os.environ["D"])
 laser=os.environ["LASER"]
 build_only=sys.argv[1:]==["build"]
-def pin(key,filename,default):
+def pin(key,filename,tree):
     if os.environ.get("KPORT"):
         path=Path(os.environ["KPORT"])/filename
-        if path.is_file():return path.read_text().strip()
-    return os.environ.get(key,default)
+        if path.is_file():
+            return subprocess.check_output(["cat",path],text=True).strip()
+    if os.environ.get(key):
+        return subprocess.check_output(["printenv",key],text=True).strip()
+    return subprocess.check_output(["git","-C",tree,"rev-parse","HEAD"],text=True).strip()
 
-result=dict(compiler=pin("COMPILER_PIN","compiler-pin","dc92ac9bdf9c69cb80b57c2959c232341494323a"),
-            exact3=pin("EXACT3_PIN","exact3-pin","fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"),
-            host=platform.platform(),rungs={"1":[],"2":[],"3":[]},complete=False)
+binary=Path(shutil.which(laser)).resolve()
+result=dict(host=platform.platform(),rungs={"1":[],"2":[],"3":[]},complete=False,
+            compiler_sha256=hashlib.sha256(binary.read_bytes()).hexdigest())
+if not build_only:
+    result.update(compiler=pin("COMPILER_PIN","compiler-pin",binary.parent),
+                  exact3=pin("EXACT3_PIN","exact3-pin",os.environ["R"]),
+                  rustc=subprocess.check_output(["rustc","--version"],text=True).strip())
+    if not result["rustc"].startswith("rustc 1.100.1 "):
+        raise SystemExit("select Rust 1.100.1 for the reference")
+    for key in ("compiler","exact3"):
+        if not re.fullmatch(r"[0-9a-f]{40}",result[key]):raise ValueError(key)
 def save():
-    target=D/"build.json" if build_only else Path("evidence.json")
+    target=D/"build.json" if build_only else D/"evidence.json"
     target.write_text(json.dumps(result,indent=2)+'\n')
 
 def display(s):
@@ -66,7 +78,7 @@ if int(count)<84872 or count!=pilot:raise SystemExit("incomplete capture")
 boundary=D/'boundary.lsrk'
 boundary.write_text(src+'\n'+Path('reader_test.lsrk').read_text())
 run(2,laser,'test',boundary,expect=['4/4 passed'])
-run(2,'clang','-O3','-ffp-contract=off','-dynamiclib',D/'k/md.c','-o',D/'lib.dylib')
+run(2,'clang','-O3','-ffp-contract=off','-shared','-fPIC',D/'k/md.c','-o',D/'libmd.so')
 run(2,'python3','oracle/check.py',expect=[f'^matched {count} .*failed 0'])
 run(2,laser,'build',md,'--target=wasm32','--release','--lean','-o',D/'md.wasm',expect=['wasm32'])
 run(2,'node','oracle/wasm.js',D/'md.wasm',D/'vectors.bin',words,count,expect=[f'replayed {count} vectors'])

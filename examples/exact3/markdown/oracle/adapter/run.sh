@@ -1,11 +1,14 @@
 set -euo pipefail
 export CARGO_TARGET_DIR="$D/integrated-target" CARGO_PROFILE_TEST_DEBUG=0
 export OVERLAY=$(mktemp -d "$D/integration.XXXXXX")
-if [[ $(uname) = Darwin ]]; then
-    cp -cR "$R" "$OVERLAY/tree"
-else
-    cp -a "$R" "$OVERLAY/tree"
-fi
+python3 - "$R" "$OVERLAY/tree" <<'PYTHON'
+from pathlib import Path
+import shutil, sys
+src,dest=map(Path,sys.argv[1:])
+if src.resolve() in dest.resolve().parents:
+    raise SystemExit("set CARGO_TARGET_DIR outside the Rust tree")
+shutil.copytree(src,dest,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+PYTHON
 export OVERLAY="$OVERLAY/tree"
 clang -O3 -ffp-contract=off -c "$D/k/md.c" -o "$D/k/md.o"
 ar rcs "$D/k/libmd.a" "$D/k/md.o"

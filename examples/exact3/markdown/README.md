@@ -50,13 +50,15 @@ No network access is needed.
 ./check.sh
 ```
 
-The gate regenerates [evidence.json](evidence.json) as checks finish.
+The gate writes a fresh evidence.json under CARGO_TARGET_DIR/markdown-check.
+The [checked-in copy](evidence.json) is a snapshot of a successful run.
 Require exit code zero and the final complete flag. Build products, logs,
 the integration overlay and generated fixtures live under
-CARGO_TARGET_DIR/markdown-check. The overlay uses copy on write on macOS.
+CARGO_TARGET_DIR/markdown-check.
 The gate reads compiler-pin and exact3-pin when supplied via KPORT.
-Outside that environment COMPILER_PIN and EXACT3_PIN can override the
-recorded defaults. The pins must identify the supplied tool and tree.
+Otherwise set COMPILER_PIN and EXACT3_PIN to the full commit IDs if the
+compiler and reference are outside their Git checkouts. Select Rust 1.100.1
+with RUSTUP_TOOLCHAIN. The gate records rustc --version and hashes LASER.
 
 Use `./check.sh build` for standalone K verification and native bindings.
 It needs no RUST_TREE and writes a separate build.json. The optional
