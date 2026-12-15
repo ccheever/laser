@@ -66,3 +66,24 @@ def install(pkg,oracle):
         "ah_dialogs_close_dialog_and_notify":("false",*actions),
         "ah_dialogs_dismiss_dialog":("0",*sheets),
     }
+
+CHANGES=[
+    ("0x45584447","0x45584446"),
+    ("if dst[0]!=s.len: return 0","if dst[0]>s.len: return 0"),
+    ("if s[p+11]!=0","if s[p+11]==1"),
+    ("if command==6 and not ah_dialogs_is_open","if command==6 and ah_dialogs_is_open"),
+    ("if part==4 and commanded!=0","if part==3 and commanded!=0"),
+    ("if 2*i==pos: continue","if 2*i!=pos: continue"),
+    ("let j=pairs.len-2*i-2","let j=pos+2*i"),
+    ("live[at+1]!=pairs[2*i+1]","live[at+1]==pairs[2*i+1]"),
+    ("if table!=x[16]:\n\t\t\tdst","if table==x[16]:\n\t\t\tdst"),
+    ("if x[p+14]!=0: return true","if x[p+14]!=0: return false"),
+    ("if compare and p==prev","if compare and p==0"),
+    ("if id!=root and x[a+6]!=0","if id!=root and x[a+6]==0"),
+    ("dst[p]=10","dst[p]=32"),
+    ("if deferred and blocked","if deferred or blocked"),
+    ("if not accepted: return 1","if not accepted: return 0"),
+    ("if closedby==0: return 1","if closedby==0: return 2"),
+    ("generation==expected and allowed!=0","generation==expected and allowed==0"),
+    ("if light:","if not light:"),
+]

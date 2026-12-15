@@ -468,3 +468,29 @@ native map payload splits took 3.58 ms in Rust and 25.50 ms in K.
 Both splitters borrow their input and use no output allocation.
 The K entry checks every UTF-8 byte in the loan. The Rust function
 receives a str with that invariant already established.
+
+## Dialogs
+
+Canonical EXDG bytes give the retained cache a representation with the
+same equality test as the Rust value. This works only on the writer's
+output. An arbitrary decoded input may encode truth using any nonzero
+byte. The reader accepts and normalizes it. The writer emits one.
+Keeping byte counts and word counts separate also distinguishes
+consuming a valid prefix from accepting the entire input.
+
+The native run compared every field, including UTF-8 ranges, stack
+order and consumed bytes. Of a million generated inputs each, 425,090
+whole and 517,097 prefix reads succeeded. Neither comparison disagreed.
+On the 253-byte benchmark the median of nine paired 100,000-read
+samples was 72.97 ms in Rust and 50.24 ms in K. The Rust benchmark
+constructs and drops strings and vectors. K borrows the frame and uses
+a reusable 640-byte descriptor array. The Rust-facing adapter copies
+strings at publication, outside the measured K call.
+
+The first mechanical samples missed capacity checks and the distinction
+between a clean cache and a dirty but equal frame. Direct boundary
+tests exercise exact-fit and one-short buffers, the old image on a
+clean update, a forced identical update and a final empty emission.
+The projection case includes a repeated child, a cycle, an inner
+dialog and two joined fragments. The host still owns storage for the
+session and its engine, including the deferred command queue.
