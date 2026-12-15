@@ -80,3 +80,15 @@ The first nodes mutation at line 27 changed an equality in the condition
 for returning a turn result. The first tests used a control and a reach
 event together. The new test distinguishes ordinary, control and reach
 events with independent flags.
+
+## Timing and memory
+
+In the 91ed8193 paired run the medians per thousand calls were
+132,492,625 ns for Rust and 1,726,900,292 ns for K, about 13 times
+as long. See baseline.txt. Each input is 4,557 bytes and the outputs
+match at 4,637 bytes. Rust retained 7,234 bytes of output capacity,
+K used a 4,685-byte destination, and the joint benchmark reached
+2,144 KiB RSS. Output capacity does not measure intermediate allocation,
+and the joint peak cannot be attributed to either implementation.
+K checks UTF-8 and scans and shifts one destination repeatedly. The
+loaded host and this isolated operation give no whole-page speed result.

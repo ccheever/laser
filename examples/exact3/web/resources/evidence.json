@@ -20,11 +20,11 @@
       "node oracle/wasm.mjs $TMPDIR/resources.wasm"
     ],
     "native64": {
-      "approved": 373,
+      "approved": 374,
       "residual": 142
     },
     "wasm32": {
-      "approved": 373,
+      "approved": 374,
       "residual": 142
     },
     "wasm_runtime": {
@@ -43,7 +43,7 @@
       "regions": 96,
       "script": 96
     },
-    "passed": 323,
+    "passed": 325,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
