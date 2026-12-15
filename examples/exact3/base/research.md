@@ -37,6 +37,7 @@ notes for per-call comparisons. Each CSV preserves the pair and control.
 | Workload | Tests | Mutants | Lean | RSS | K vs Rust, range | Rust repeat |
 |---|---:|---:|---|---:|---|---|
 | [compare256](oracle/text.csv) | 2 | 7 | 55/85, 55/85 | 3588096 | +1717.5% [+1670.9, +1824.3] | -4.0% |
+| [float64](oracle/number.csv) | 1 | 4 | 161/299, 161/299 | 2998272 | +309.9% [+302.2, +311.4] | +3.2% |
 
 ### Text
 

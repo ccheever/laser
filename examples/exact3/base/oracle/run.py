@@ -61,5 +61,5 @@ def check(name):
         print("caught", line, flush=True)
 
 
-for module in sys.argv[1:] or ["text"]:
+for module in sys.argv[1:] or ["text", "number"]:
     check(module)
