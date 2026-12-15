@@ -49,7 +49,7 @@ pub fn gp_fragment(index: u32,edit dst: Slice[u8]) -> u32:
 	let data=gp_DESTINATION_SUFFIX
 	var pos: u32=0
 	var count: u32=0
-	while pos<data.len:
+	while pos<=data.len and data.len-pos>=13:
 		if data.eq_at(pos,b"@fragment fn "):
 			pos+=13
 			if count==index:

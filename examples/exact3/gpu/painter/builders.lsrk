@@ -1,4 +1,4 @@
-fn gp_pair(x,y: f32) -> gp_P:
+fn gp_point_pair(x,y: f32) -> gp_P:
 	return gp_P(x:,y:)
 
 fn gp_verb(edit dst: Slice[u32],pos,tag: u32,a,b,c: gp_P) -> u32:
@@ -15,7 +15,7 @@ fn gp_verb(edit dst: Slice[u32],pos,tag: u32,a,b,c: gp_P) -> u32:
 	return pos+7
 
 fn gp_corner(edit dst: Slice[u32],pos: u32,center,start,end: gp_P) -> u32:
-	let z=gp_pair(x: gp_zero,y: gp_zero)
+	let z=gp_point_pair(x: gp_zero,y: gp_zero)
 	let point=gp_add(a: center,b: start)
 	let n=gp_verb(edit dst:,pos:,tag: 1,a: point,b: z,c: z)
 	if gp_eq(a: start,b: z) or gp_eq(a: end,b: z): return n
@@ -38,13 +38,13 @@ pub fn gp_box_path(src: Slice[u32],edit dst: Slice[u32]) -> u32:
 	let h=f32_from_bits(src[3])
 	let r=x+w
 	let t=y+h
-	let z=gp_pair(x: gp_zero,y: gp_zero)
+	let z=gp_point_pair(x: gp_zero,y: gp_zero)
 	var n: u32=0
 	if src.len==4:
-		n=gp_verb(edit dst:,pos: n,tag: 0,a: gp_pair(x:,y:),b: z,c: z)
-		n=gp_verb(edit dst:,pos: n,tag: 1,a: gp_pair(x: r,y:),b: z,c: z)
-		n=gp_verb(edit dst:,pos: n,tag: 1,a: gp_pair(x: r,y: t),b: z,c: z)
-		n=gp_verb(edit dst:,pos: n,tag: 1,a: gp_pair(x:,y: t),b: z,c: z)
+		n=gp_verb(edit dst:,pos: n,tag: 0,a: gp_point_pair(x:,y:),b: z,c: z)
+		n=gp_verb(edit dst:,pos: n,tag: 1,a: gp_point_pair(x: r,y:),b: z,c: z)
+		n=gp_verb(edit dst:,pos: n,tag: 1,a: gp_point_pair(x: r,y: t),b: z,c: z)
+		n=gp_verb(edit dst:,pos: n,tag: 1,a: gp_point_pair(x:,y: t),b: z,c: z)
 	else:
 		var factor=gp_one
 		for i in 0..<4:
@@ -60,11 +60,11 @@ pub fn gp_box_path(src: Slice[u32],edit dst: Slice[u32]) -> u32:
 		let d=f32_from_bits(src[7])*factor
 		let sx=gp_sign(w)
 		let sy=gp_sign(h)
-		n=gp_verb(edit dst:,pos: n,tag: 0,a: gp_pair(x: x+a*sx,y:),b: z,c: z)
-		n=gp_corner(edit dst:,pos: n,center: gp_pair(x: r-b*sx,y: y+b*sy),start: gp_pair(x: gp_zero,y: -b*sy),end: gp_pair(x: b*sx,y: gp_zero))
-		n=gp_corner(edit dst:,pos: n,center: gp_pair(x: r-c*sx,y: t-c*sy),start: gp_pair(x: c*sx,y: gp_zero),end: gp_pair(x: gp_zero,y: c*sy))
-		n=gp_corner(edit dst:,pos: n,center: gp_pair(x: x+d*sx,y: t-d*sy),start: gp_pair(x: gp_zero,y: d*sy),end: gp_pair(x: -d*sx,y: gp_zero))
-		n=gp_corner(edit dst:,pos: n,center: gp_pair(x: x+a*sx,y: y+a*sy),start: gp_pair(x: -a*sx,y: gp_zero),end: gp_pair(x: gp_zero,y: -a*sy))
+		n=gp_verb(edit dst:,pos: n,tag: 0,a: gp_point_pair(x: x+a*sx,y:),b: z,c: z)
+		n=gp_corner(edit dst:,pos: n,center: gp_point_pair(x: r-b*sx,y: y+b*sy),start: gp_point_pair(x: gp_zero,y: -b*sy),end: gp_point_pair(x: b*sx,y: gp_zero))
+		n=gp_corner(edit dst:,pos: n,center: gp_point_pair(x: r-c*sx,y: t-c*sy),start: gp_point_pair(x: c*sx,y: gp_zero),end: gp_point_pair(x: gp_zero,y: c*sy))
+		n=gp_corner(edit dst:,pos: n,center: gp_point_pair(x: x+d*sx,y: t-d*sy),start: gp_point_pair(x: gp_zero,y: d*sy),end: gp_point_pair(x: -d*sx,y: gp_zero))
+		n=gp_corner(edit dst:,pos: n,center: gp_point_pair(x: x+a*sx,y: y+a*sy),start: gp_point_pair(x: -a*sx,y: gp_zero),end: gp_point_pair(x: gp_zero,y: -a*sy))
 	return gp_verb(edit dst:,pos: n,tag: 5,a: z,b: z,c: z)
 
 @export_abi

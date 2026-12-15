@@ -33,28 +33,7 @@ def check(s,r,target,run,test,e,laser):
         "exact_gpu_device="+str(next((target/"release").rglob("libexact_gpu_device*.rlib"))),"-o",s/"inspect_turn")
     data=run(s/"inspect_turn")
     Path("oracle/driver.txt").write_text(data)
-    cases=[]
-    for i,line in enumerate(data.splitlines()):
-        tag,*v=line.split()
-        match tag:
-            case "upload": expr=f"gp_upload_case(input: {literal(v[0])},expected: {literal(v[1])})"
-            case "turn": expr=f"gp_turn_case(trim: {v[0]},progress: {v[1]},expected: {literal(v[2])})"
-            case "queue": expr=f"gp_queue_case(n: {v[0]},expected: {literal(v[1])})"
-            case "setup": expr=f"gp_setup(live: false,have: 0,need: {v[1]},keys: {v[0]})=={v[2]}"
-            case "dim": expr=f"gp_dimension({v[0]})=={v[1]}"
-            case "shade": expr=f"gp_sample_case(y: {v[0]},pixels: {literal(v[1])},expected: {literal(v[2])})"
-            case "merge": expr=f"gp_merge_case(a: {literal(v[0])},b: {literal(v[1])},expected: {v[2]})"
-            case "advance": expr=f"gp_advance(width: {v[0]},leading: 0,taken: {v[1]})=={v[2]}"
-            case "room": expr=f"gp_mask_room(count: {v[0]},used: 0,glyphs: 0,atlas: {v[0]},mask: {v[1]})=={v[2]}"
-            case "finish": expr=f"gp_finish(encoded: {v[0]},empty: {v[1]},last_busy: {v[2]},flight: {v[3]})=={v[4]}"
-            case "command": expr=f"gp_command_case(input: {literal(v[0])},overlay: {v[1]},expected: {v[2]})"
-            case "bytes": expr=f"gp_byte_case(start: {v[0]},offset: {v[1]},length: {v[2]},expected: {literal(v[3])})"
-            case "work": expr=f"gp_work_case(prefix: {v[0]},masked: {v[1]},expected: {literal(v[2])})"
-            case "pair": expr=f"gp_pair_case(input: {literal(v[0])},expected: {literal(v[1])})"
-            case "placed": expr=f"gp_placed_case(format: {v[0]},x: {v[1]},y: {v[2]},pipe: {v[3]},origin: {v[4]})"
-            case "pending": expr=f"gp_pending_case(clear: {v[0]},n: {v[1]},hits: {literal(v[2])},rows: {literal(v[3])},data: {literal(v[4])})"
-            case _: raise ValueError(tag)
-        cases.append(f"pub fn test_gp_{tag}_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn {expr}\n")
+    cases=generate(data)
     src=source()
     k=s/"driver.lsrk"
     k.write_text(src)
@@ -83,3 +62,28 @@ def check(s,r,target,run,test,e,laser):
     run(laser,"build",s/"driver_test.lsrk","--lean","--release","--target=wasm32","-o",s/"driver.wasm")
     run("node","oracle/engine_wasm.js",len(cases),"driver")
     e["driver"]=dict(approved=a,residual=n-a,vectors=len(cases),mutations=len(seeds),wasm=len(cases))
+
+def generate(data):
+    cases=[]
+    for i,line in enumerate(data.splitlines()):
+        tag,*v=line.split()
+        match tag:
+            case "upload": expr=f"gp_upload_case(input: {literal(v[0])},expected: {literal(v[1])})"
+            case "turn": expr=f"gp_turn_case(trim: {v[0]},progress: {v[1]},expected: {literal(v[2])})"
+            case "queue": expr=f"gp_queue_case(n: {v[0]},expected: {literal(v[1])})"
+            case "setup": expr=f"gp_setup(live: false,have: 0,need: {v[1]},keys: {v[0]})=={v[2]}"
+            case "dim": expr=f"gp_dimension({v[0]})=={v[1]}"
+            case "shade": expr=f"gp_sample_case(y: {v[0]},pixels: {literal(v[1])},expected: {literal(v[2])})"
+            case "merge": expr=f"gp_merge_case(a: {literal(v[0])},b: {literal(v[1])},expected: {v[2]})"
+            case "advance": expr=f"gp_advance(width: {v[0]},leading: 0,taken: {v[1]})=={v[2]}"
+            case "room": expr=f"gp_mask_room(count: {v[0]},used: 0,glyphs: 0,atlas: {v[0]},mask: {v[1]})=={v[2]}"
+            case "finish": expr=f"gp_finish(encoded: {v[0]},empty: {v[1]},last_busy: {v[2]},flight: {v[3]})=={v[4]}"
+            case "command": expr=f"gp_command_case(input: {literal(v[0])},overlay: {v[1]},expected: {v[2]})"
+            case "bytes": expr=f"gp_byte_case(start: {v[0]},offset: {v[1]},length: {v[2]},expected: {literal(v[3])})"
+            case "work": expr=f"gp_work_case(prefix: {v[0]},masked: {v[1]},expected: {literal(v[2])})"
+            case "pair": expr=f"gp_pair_case(input: {literal(v[0])},expected: {literal(v[1])})"
+            case "placed": expr=f"gp_placed_case(format: {v[0]},x: {v[1]},y: {v[2]},pipe: {v[3]},origin: {v[4]})"
+            case "pending": expr=f"gp_pending_case(clear: {v[0]},n: {v[1]},hits: {literal(v[2])},rows: {literal(v[3])},data: {literal(v[4])})"
+            case _: raise ValueError(tag)
+        cases.append(f"pub fn test_gp_{tag}_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn {expr}\n")
+    return cases

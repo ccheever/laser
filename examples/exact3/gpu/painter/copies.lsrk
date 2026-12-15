@@ -20,7 +20,7 @@ fn gp_square(p: Slice[u32],i,tile: u32) -> u64:
 // The input contains x, y, width and mask length per span. Cut pieces
 // retain the index of the immutable source span for their coverage bytes.
 @export_abi
-pub fn gp_cut(src: Slice[u32],fractional: bool,edit pieces: Slice[u32],edit tmp: Slice[u32]) -> u32:
+pub fn gp_copy_cut(src: Slice[u32],fractional: bool,edit pieces: Slice[u32],edit tmp: Slice[u32]) -> u32:
 	let tile=gp_side(fractional)
 	let n=src.len/4
 	var end: u32=0

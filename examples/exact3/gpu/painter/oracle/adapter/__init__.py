@@ -16,8 +16,8 @@ def replace(file,signature,body):
 
 def integrate(s,r,run,e):
     work=s/'adapted'
-    if not work.exists():
-        shutil.copytree(r.parents[1],work,symlinks=True)
+    shutil.copytree(r.parents[1],work,symlinks=True,dirs_exist_ok=True,
+                    ignore=shutil.ignore_patterns(".git","target"))
     src=work/'gpu/painter/src'
     shutil.copytree(r/'src',src,dirs_exist_ok=True)
     run("rustc","--edition=2021","-O","--crate-type=rlib","--crate-name=gp_k",s/"abi/painter.rs",

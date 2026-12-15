@@ -308,3 +308,12 @@ The miter probe uses a width with bits 0x40b8b334 and the open centerline
 (-1,0), (0,0), (1,2). The miter x coordinate is 0x3fe44d42 in the
 unmodified Rust result and 0x3fe44d43 with a widened square. The updated
 three-case replay passed in all arms. The square is a local f32 in K.
+
+The audit uses the joined declarations of each archive. The only eq_at
+call uses a literal. It now checks the remaining length even when a
+caller asks for a missing fragment. The joins reject duplicate names.
+I also disambiguated four names that appeared in separate archives.
+Every arena in production uses zero for the unlimited budget. There are
+no signed i64 slice arguments. The Wasm linker gets an explicit 1 MiB
+stack for local fixture arrays. The 32,768-word geometry destination
+runs on native targets. Base snapshot 004 supplies the UTF-8 validator.
