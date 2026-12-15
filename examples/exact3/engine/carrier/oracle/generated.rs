@@ -161,6 +161,129 @@ fn atoms(seed: u32, salt: u32) -> String {
     out
 }
 
+const FLOATS: [&str; 14] = [
+    "1e300", "5e-324", "0.1", "-1.5", "1e15", "123456789.0", "1e16", "2.5e-7", "inf", "-inf", "nan", "-nan", "+0.0", "-0.0",
+];
+const DATES: [&str; 8] = [
+    "1979-05-27 07:32:00.999999-07:00",
+    "1979-05-27t07:32:00z",
+    "1979-05-27 07:32:00",
+    "07:32:00.000",
+    "1979-05-27T07:32:00.123456789123+00:00",
+    "1979-05-27T00:00:00-00:00",
+    "0001-01-01",
+    "07:32:00.5",
+];
+
+fn step(x: &mut u32) -> u32 {
+    *x = x.wrapping_mul(1664525).wrapping_add(1013904223);
+    *x >> 8
+}
+
+// Keys stay distinct within a table: each form ends in its index.
+fn toml_key(x: &mut u32, i: u32) -> String {
+    let r = step(x);
+    match r % 4 {
+        0 => format!("k{i}"),
+        1 => basic(&format!("{}{i}", atoms(r, i))),
+        2 => format!("'{i} q'"),
+        _ => format!("path{}", if i == 0 { String::new() } else { i.to_string() }),
+    }
+}
+
+// A random TOML value: every scalar kind, nested arrays, inline tables
+// and arrays of inline tables.
+fn toml_value(x: &mut u32, depth: u32) -> String {
+    let r = step(x);
+    match r % if depth >= 3 { 7 } else { 10 } {
+        0 => format!("{}", (r as i32) - (1 << 22)),
+        1 => ["0x1f", "0o17", "0b101", "-0", "+1_000", "9223372036854775807", "-9223372036854775808"]
+            [(r >> 4) as usize % 7]
+            .to_string(),
+        2 => FLOATS[(r >> 4) as usize % FLOATS.len()].to_string(),
+        3 => {
+            let f = f64::from_bits(((step(x) as u64) << 40) ^ ((step(x) as u64) << 20) ^ step(x) as u64);
+            if f.is_finite() { format!("{f:?}") } else { "1.5".into() }
+        }
+        4 => DATES[(r >> 4) as usize % DATES.len()].to_string(),
+        5 => if r & 16 == 0 { "true".into() } else { "false".into() },
+        6 => basic(&atoms(r, depth)),
+        7 => {
+            let items: Vec<String> = (0..(r >> 4) % 4).map(|_| toml_value(x, depth + 1)).collect();
+            format!("[{}]", items.join(", "))
+        }
+        8 => {
+            let items: Vec<String> =
+                (0..(r >> 4) % 4).map(|i| format!("{} = {}", toml_key(x, i), toml_value(x, depth + 1))).collect();
+            format!("{{{}}}", items.join(", "))
+        }
+        _ => {
+            let items: Vec<String> = (0..1 + (r >> 4) % 3)
+                .map(|_| {
+                    let inner: Vec<String> = (0..step(x) % 3)
+                        .map(|i| format!("{} = {}", toml_key(x, i), toml_value(x, depth + 2)))
+                        .collect();
+                    format!("{{{}}}", inner.join(", "))
+                })
+                .collect();
+            format!("[{}]", items.join(", "))
+        }
+    }
+}
+
+// A crates.io patch table with values, entry tables, sub-tables and
+// arrays of tables, compared through patches() with retry on short output.
+fn documents(seed: u32) -> bool {
+    let mut x = seed ^ 0x5bd1_e995;
+    let mut doc = String::from("[patch.crates-io]\n");
+    for i in 0..step(&mut x) % 4 {
+        let k = toml_key(&mut x, i);
+        let v = if k.starts_with("path") && step(&mut x) % 4 != 0 { basic(&atoms(x, i)) } else { toml_value(&mut x, 0) };
+        doc += &format!("{k} = {v}\n");
+    }
+    for t in 0..step(&mut x) % 3 {
+        match step(&mut x) % 3 {
+            0 => {
+                doc += &format!("[patch.crates-io.t{t}]\npath = {}\n", basic(&atoms(x, t)));
+                for i in 0..step(&mut x) % 3 {
+                    doc += &format!("v{i} = {}\n", toml_value(&mut x, 1));
+                }
+                if step(&mut x) % 2 == 0 {
+                    doc += &format!("[patch.crates-io.t{t}.sub]\nq = {}\n", toml_value(&mut x, 1));
+                }
+            }
+            1 => {
+                for _ in 0..1 + step(&mut x) % 2 {
+                    doc += &format!("[[patch.crates-io.t{t}]]\n");
+                    for i in 0..step(&mut x) % 3 {
+                        doc += &format!("v{i} = {}\n", toml_value(&mut x, 1));
+                    }
+                }
+            }
+            _ => doc += &format!("[patch.crates-io.t{t}.a.b]\n"),
+        }
+    }
+    let root = if seed & 2 == 0 { "/t" } else { "/t/" };
+    let expected = exact_engine_carrier::patches(&doc, Path::new(root));
+    let mut events = vec![0; 13 * (doc.len() + 2)];
+    let mut decoded = vec![0; doc.len() + root.len() + 2];
+    let mut dst = vec![0; 8 * (doc.len() + root.len()) + 1024];
+    let mut scratch = vec![0; dst.len()];
+    let actual = loop {
+        let n = ffi::ec_cargo(doc.as_bytes(), root.as_bytes(), 2, &mut events, &mut decoded, &mut dst, &mut scratch)
+            .unwrap();
+        match n {
+            4294967292 => dst.resize(dst.len() * 2, 0),
+            4294967293 => break Err("Cargo requires a table for crates.io patches".to_string()),
+            4294967294 => break Err("Cargo patch paths must be strings".to_string()),
+            n if (n as usize) <= dst.len() => break Ok(std::str::from_utf8(&dst[..n as usize]).unwrap().to_string()),
+            _ => panic!("input {doc:?} gave status {n}"),
+        }
+    };
+    assert_eq!(expected, actual, "input {doc:?}");
+    actual.is_ok()
+}
+
 fn projections(seed: u32) {
     let p = seed.to_string();
     let manifest=match (seed>>16)%12 {
@@ -222,7 +345,8 @@ fn projections(seed: u32) {
 
 fn main() {
     let mut seed = 0x649bce11u32;
-    let mut counts = [0usize; 5];
+    let mut counts = [0usize; 6];
+    let mut written = 0usize;
     for i in 0..1_000_000u32 {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
         let mut s = vec![5; (seed >> 24) as usize % 7];
@@ -302,9 +426,19 @@ fn main() {
         counts[3] += 1;
         projections(seed);
         counts[4] += 1;
+        written += usize::from(documents(seed));
+        counts[5] += 1;
+    }
+    // Keep generating documents until a million of them were written,
+    // not refused, so the writer itself is compared a million times.
+    let mut more = 0x2545_f491u32;
+    while written < 1_000_000 {
+        more = more.wrapping_mul(1664525).wrapping_add(1013904223);
+        written += usize::from(documents(more));
+        counts[5] += 1;
     }
     println!(
         "{}",
-        json!({"listing":counts[0],"call":counts[1],"answer":counts[2],"manifest_name":counts[3],"paths":counts[4],"patches":counts[4]})
+        json!({"listing":counts[0],"call":counts[1],"answer":counts[2],"manifest_name":counts[3],"paths":counts[4],"patches":counts[4],"patch_documents":counts[5],"patch_documents_written":written})
     );
 }

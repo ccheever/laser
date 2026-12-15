@@ -187,6 +187,52 @@ pub fn test_ec_patch_text_6() -> bool:
 	return ec_cargo_test(s: b"[patch.crates-io]\x0ax={version='1',path='lib'}\x0ay={git='repo'}\x0a[profile]\x0a", mode: 2, expected: b"[patch.crates-io.x]\x0apath = \x22/t/lib\x22\x0aversion = \x221\x22\x0a\x0a[patch.crates-io.y]\x0agit = \x22repo\x22\x0a", error: 0)
 pub fn test_ec_patch_text_7() -> bool:
 	return ec_cargo_test(s: b"[patch.crates-io]\x0aa0 = \x22\x5cu001A\x5cu000B\x22\x0a\x22a\x5c\x5cb\x22 = \x22a\x5c\x22\x5c\x22b'\x22\x0a\x22q\x5c\x22\x5cu0001\x22 = \x22x\x22\x0az9 = { path = \x22a\x5c\x22\x5c\x22b'\x22 }", mode: 2, expected: b"[patch.crates-io]\x0aa0 = \x22\x5cu001A\x5cu000B\x22\x0a'a\x5cb' = \x22\x22\x22a\x22\x22b'\x22\x22\x22\x0a\x22q\x5c\x22\x5cu0001\x22 = \x22x\x22\x0a\x0a[patch.crates-io.z9]\x0apath = \x22\x22\x22/t/a\x22\x22b'\x22\x22\x22\x0a", error: 0)
+pub fn test_ec_patch_text_8() -> bool:
+	return ec_cargo_test(s: b"[[patch.crates-io.x]]\x0apath='p'\x0a[[patch.crates-io.x]]\x0av='1'", mode: 2, expected: b"[[patch.crates-io.x]]\x0apath = \x22p\x22\x0a\x0a[[patch.crates-io.x]]\x0av = \x221\x22\x0a", error: 0)
+pub fn test_ec_patch_text_9() -> bool:
+	return ec_cargo_test(s: b"[patch.crates-io]\x0ax={path='p',features=['a', \x22b\x22],e=[]}", mode: 2, expected: b"[patch.crates-io.x]\x0ae = []\x0afeatures = [\x22a\x22, \x22b\x22]\x0apath = \x22/t/p\x22\x0a", error: 0)
+pub fn test_ec_patch_text_10() -> bool:
+	return ec_cargo_test(s: b"[patch.crates-io]\x0ax={path='p',n=1_000,f=1.50,g=-0.0,h=1e3,d=1979-05-27,t=07:32:00,o=1979-05-27T07:32:00Z,b=false}", mode: 2, expected: b"[patch.crates-io.x]\x0ab = false\x0ad = 1979-05-27\x0af = 1.5\x0ag = -0.0\x0ah = 1000.0\x0an = 1000\x0ao = 1979-05-27T07:32:00Z\x0apath = \x22/t/p\x22\x0at = 07:32:00\x0a", error: 0)
+pub fn test_ec_patch_text_11() -> bool:
+	return ec_cargo_test(s: b"[patch.crates-io.x]\x0apath='p'\x0a[patch.crates-io.x.sub]\x0aa=1\x0a[patch.crates-io.x.sub.deep]\x0ab='c'", mode: 2, expected: b"[patch.crates-io.x]\x0apath = \x22/t/p\x22\x0a\x0a[patch.crates-io.x.sub]\x0aa = 1\x0a\x0a[patch.crates-io.x.sub.deep]\x0ab = \x22c\x22\x0a", error: 0)
+pub fn test_ec_patch_text_12() -> bool:
+	return ec_cargo_test(s: b"[patch.crates-io]\x0ax=[1,2]\x0ay=0x1f\x0az=+5\x0aw=inf\x0av=nan", mode: 2, expected: b"[patch.crates-io]\x0av = nan\x0aw = inf\x0ax = [1, 2]\x0ay = 31\x0az = 5\x0a", error: 0)
+pub fn test_ec_patch_text_13() -> bool:
+	return ec_cargo_test(s: b"[patch.crates-io]\x0ax={path='p',sub={a=1,b={c='d'}},arr=[{a=1},{b=2}]}", mode: 2, expected: b"[patch.crates-io.x]\x0apath = \x22/t/p\x22\x0a\x0a[[patch.crates-io.x.arr]]\x0aa = 1\x0a\x0a[[patch.crates-io.x.arr]]\x0ab = 2\x0a\x0a[patch.crates-io.x.sub]\x0aa = 1\x0a\x0a[patch.crates-io.x.sub.b]\x0ac = \x22d\x22\x0a", error: 0)
+pub fn test_ec_patch_text_14() -> bool:
+	return ec_cargo_test(s: b"[patch.crates-io]\x0af=[1e300,5e-324,0.1,-1.5,1e15,123456789.0,1e16,2.5e-7,inf,-inf,nan,-nan,+nan,+0.0,1_0.0_1,4503599627370497.0]", mode: 2, expected: b"[patch.crates-io]\x0af = [1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000.0, 0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000005, 0.1, -1.5, 1000000000000000.0, 123456789.0, 10000000000000000.0, 0.00000025, inf, -inf, nan, nan, nan, 0.0, 10.01, 4503599627370497.0]\x0a", error: 0)
+pub fn test_ec_patch_text_15() -> bool:
+	return ec_cargo_test(s: b"[patch.crates-io]\x0ai=[-9223372036854775808,9223372036854775807,0x7fffffffffffffff,0o17,0b101,-0,+1_000]", mode: 2, expected: b"[patch.crates-io]\x0ai = [-9223372036854775808, 9223372036854775807, 9223372036854775807, 15, 5, 0, 1000]\x0a", error: 0)
+pub fn test_ec_patch_text_16() -> bool:
+	return ec_cargo_test(s: b"[patch.crates-io]\x0ad=[1979-05-27 07:32:00.999999-07:00,1979-05-27t07:32:00z,1979-05-27 07:32:00,07:32:00.000,1979-05-27T07:32:00.123456789123+00:00,1979-05-27T00:00:00-00:00,0001-01-01,07:32:00.5,1979-05-27T07:32Z,07:32,9999-12-31T23:59:59.000000001+14:00]", mode: 2, expected: b"[patch.crates-io]\x0ad = [1979-05-27T07:32:00.999999-07:00, 1979-05-27T07:32:00Z, 1979-05-27T07:32:00, 07:32:00.0, 1979-05-27T07:32:00.123456789+00:00, 1979-05-27T00:00:00+00:00, 0001-01-01, 07:32:00.5, 1979-05-27T07:32Z, 07:32, 9999-12-31T23:59:59.000000001+14:00]\x0a", error: 0)
+pub fn test_ec_patch_text_17() -> bool:
+	return ec_cargo_test(s: b"[patch.crates-io]\x0ad=23:59:60", mode: 2, expected: b"[patch.crates-io]\x0ad = 23:59:60\x0a", error: 0)
+pub fn test_ec_patch_text_18() -> bool:
+	return ec_cargo_test(s: b"[patch.crates-io]\x0ad=07:32:00.5+05:30", mode: 2, expected: b"", error: STYLE_BAD)
+pub fn test_ec_patch_text_19() -> bool:
+	return ec_cargo_test(s: b"[patch.crates-io]\x0aa={}\x0ab=[{c=1},2]\x0ad=[[{e=1}]]\x0ae={f=[{g=1}]}", mode: 2, expected: b"[patch.crates-io]\x0ab = [{ c = 1 }, 2]\x0ad = [[{ e = 1 }]]\x0a\x0a[patch.crates-io.a]\x0a\x0a[[patch.crates-io.e.f]]\x0ag = 1\x0a", error: 0)
+pub fn test_ec_patch_text_20() -> bool:
+	return ec_cargo_test(s: b"[patch.crates-io]\x0aa=[[1,2],[],[[]],[{a=1},2],[{}],{},[{x=[{y=1}]}]]\x0ab={}\x0ac={a={}}", mode: 2, expected: b"[patch.crates-io]\x0aa = [[1, 2], [], [[]], [{ a = 1 }, 2], [{}], {}, [{ x = [{ y = 1 }] }]]\x0a\x0a[patch.crates-io.b]\x0a\x0a[patch.crates-io.c.a]\x0a", error: 0)
+pub fn test_ec_patch_text_21() -> bool:
+	return ec_cargo_test(s: b"[patch.crates-io]\x0ax=[{path='a'},{path='b',t={u=1}}]\x0a[patch.crates-io.y]\x0a[patch.crates-io.z.q]\x0a[patch.crates-io.w]\x0av=1\x0a[patch.crates-io.w.e]", mode: 2, expected: b"[patch.crates-io.w]\x0av = 1\x0a\x0a[patch.crates-io.w.e]\x0a\x0a[[patch.crates-io.x]]\x0apath = \x22a\x22\x0a\x0a[[patch.crates-io.x]]\x0apath = \x22b\x22\x0a\x0a[patch.crates-io.x.t]\x0au = 1\x0a\x0a[patch.crates-io.y]\x0a\x0a[patch.crates-io.z.q]\x0a", error: 0)
+pub fn test_ec_patch_text_22() -> bool:
+	return ec_cargo_test(s: b"[[patch.crates-io.x]]\x0a[[patch.crates-io.x]]\x0aa.b.c=1\x0a[[patch.crates-io.x.n]]\x0am=[{k=1}]\x0a[patch.crates-io.x.n.o]\x0ap=2", mode: 2, expected: b"[[patch.crates-io.x]]\x0a\x0a[[patch.crates-io.x]]\x0a\x0a[patch.crates-io.x.a.b]\x0ac = 1\x0a\x0a[[patch.crates-io.x.n]]\x0a\x0a[[patch.crates-io.x.n.m]]\x0ak = 1\x0a\x0a[patch.crates-io.x.n.o]\x0ap = 2\x0a", error: 0)
+pub fn test_ec_patch_text_23() -> bool:
+	return ec_cargo_test(s: b"patch.crates-io.x = { path = 'a', 'q r' = { \x22s\x5ct\x22 = [1] } }\x0apatch.crates-io.'\xe9\x9b\xaa'.path = '/z'", mode: 2, expected: b"[patch.crates-io.x]\x0apath = \x22/t/a\x22\x0a\x0a[patch.crates-io.x.\x22q r\x22]\x0a\x22s\x5ct\x22 = [1]\x0a\x0a[patch.crates-io.\x22\xe9\x9b\xaa\x22]\x0apath = \x22/z\x22\x0a", error: 0)
+pub fn test_ec_patch_root_0() -> bool:
+	return ec_cargo_root_test(s: b"[patch.crates-io]\x0ax={path='p'}\x0ay={path='/abs'}\x0az={path=''}\x0as=\x22a''b\x5c\x5c\x22", root: b"/t/", expected: b"[patch.crates-io]\x0as = '''a''b\x5c'''\x0a\x0a[patch.crates-io.x]\x0apath = \x22/t/p\x22\x0a\x0a[patch.crates-io.y]\x0apath = \x22/abs\x22\x0a\x0a[patch.crates-io.z]\x0apath = \x22/t/\x22\x0a", error: 0)
+pub fn test_ec_patch_root_1() -> bool:
+	return ec_cargo_root_test(s: b"[patch.crates-io]\x0ax={path='p'}\x0ay={path='/abs'}\x0az={path=''}\x0as=\x22a''b\x5c\x5c\x22", root: b"", expected: b"[patch.crates-io]\x0as = '''a''b\x5c'''\x0a\x0a[patch.crates-io.x]\x0apath = \x22p\x22\x0a\x0a[patch.crates-io.y]\x0apath = \x22/abs\x22\x0a\x0a[patch.crates-io.z]\x0apath = \x22\x22\x0a", error: 0)
+pub fn test_ec_patch_root_2() -> bool:
+	return ec_cargo_root_test(s: b"[patch.crates-io]\x0ax={path='p'}\x0ay={path='/abs'}\x0az={path=''}\x0as=\x22a''b\x5c\x5c\x22", root: b"r", expected: b"[patch.crates-io]\x0as = '''a''b\x5c'''\x0a\x0a[patch.crates-io.x]\x0apath = \x22r/p\x22\x0a\x0a[patch.crates-io.y]\x0apath = \x22/abs\x22\x0a\x0a[patch.crates-io.z]\x0apath = \x22r/\x22\x0a", error: 0)
+pub fn test_ec_patch_root_3() -> bool:
+	return ec_cargo_root_test(s: b"[patch.crates-io]\x0ax={path='p'}\x0ay={path='/abs'}\x0az={path=''}\x0as=\x22a''b\x5c\x5c\x22", root: b"r/", expected: b"[patch.crates-io]\x0as = '''a''b\x5c'''\x0a\x0a[patch.crates-io.x]\x0apath = \x22r/p\x22\x0a\x0a[patch.crates-io.y]\x0apath = \x22/abs\x22\x0a\x0a[patch.crates-io.z]\x0apath = \x22r/\x22\x0a", error: 0)
+pub fn test_ec_patch_root_4() -> bool:
+	return ec_cargo_root_test(s: b"[patch.crates-io]\x0ax={path='p'}\x0ay={path='/abs'}\x0az={path=''}\x0as=\x22a''b\x5c\x5c\x22", root: b"/\xff", expected: b"", error: STYLE_BAD)
+pub fn test_ec_patch_root_5() -> bool:
+	return ec_cargo_root_test(s: b"[patch.crates-io]\x0aa={path='p'}\x0ab={path=1}", root: b"/\xff", expected: b"", error: STYLE_BAD)
+pub fn test_ec_patch_root_6() -> bool:
+	return ec_cargo_root_test(s: b"[patch.crates-io]\x0aa={path='/p'}\x0ab={path=1}", root: b"/\xff", expected: b"", error: STYLE_BAD-1)
 pub fn test_ec_answer_0() -> bool:
 	return ec_answer(list: true, completion: 1)==0
 pub fn test_ec_answer_1() -> bool:

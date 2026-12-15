@@ -128,19 +128,118 @@ fn ec_runner(data, package, carrier, patches: Slice[u8], edit dst: Slice[u8]) ->
 	p=style_write(edit dst:, p:, s: b" }\n\n[workspace]\n\n")
 	return style_write(edit dst:, p:, s: patches)
 
-// Reconstruct the crates.io patch table as toml::to_string writes it:
-// scalar entries under one header, then one header per table entry in
-// key order. Path::join keeps an absolute path and otherwise inserts one
-// separator after a root that lacks one. Results: the output length,
-// STYLE_BAD-1 for a path that is not a string, STYLE_BAD for a value
-// this writer does not reproduce or a path that is not UTF-8, and
+// Reconstruct the crates.io patch table as toml 1.2.3 to_string writes
+// it (ser/document): one section per table that has values, is an array
+// element or is empty, values before child sections, sections separated
+// by one blank line, keys in BTreeMap order. A non-empty array of tables
+// becomes [[...]] sections. Other arrays and tables inside them are
+// inline: [a, b] and { k = v }. Path::join keeps an absolute path and
+// otherwise inserts one separator after a root that lacks one. Results:
+// the output length, STYLE_BAD-1 for a path that is not a string,
+// STYLE_BAD for a path that is not UTF-8 or a short scratch, and
 // STYLE_BAD-3 when dst is short (nothing published; retry larger).
-fn ec_patch_value(s,text: Slice[u8], e: Slice[u32], a,pos: u32, edit dst: Slice[u8]) -> u32:
-	if e[a]==14:
-		let value=text.tail(e[a+5]).take(e[a+7])
-		return ec_toml_string(s: value, edit dst:, pos:)
-	if e[a]<=3 or e[a]==6: return STYLE_BAD
-	return style_copy(edit dst:, p: pos, s:, lo: e[a+5], hi: e[a+6])
+
+// Zero-padded decimal, as format!("{:02}") and "{:04}" write it.
+fn ec_toml_pad(edit dst: Slice[u8], p, n, width: u32) -> u32:
+	var q=p
+	var scale: u32=1
+	for i in 1..<width:
+		scale=scale*10
+	for i in 0..<width:
+		q=ec_hex_upper(edit dst:, p: q, d: as_u8((n/scale)%10))
+		scale=scale/10
+	return q
+
+// toml_writer's f64: nan and signed zero spelled out, Display otherwise,
+// with ".0" when the value is a whole number. toml 1.2.3 parses -nan to
+// a NaN without its sign (test_ec_patch_text_14), so every NaN is "nan".
+fn ec_toml_float(edit dst: Slice[u8], p: u32, bits: u64) -> u32:
+	let mag=bits&0x7fffffffffffffff
+	let neg=(bits>>63)!=0
+	if mag>0x7ff0000000000000: return style_write(edit dst:, p:, s: b"nan")
+	if mag==0:
+		if neg: return style_write(edit dst:, p:, s: b"-0.0")
+		return style_write(edit dst:, p:, s: b"0.0")
+	if p>dst.len: return STYLE_BAD
+	let w=num_format(edit dst: dst.tail_mut(p), bits:, mode: 0, frac: 0)
+	if w.status!=0: return STYLE_BAD
+	let q=p+w.end
+	if mag==0x7ff0000000000000: return q
+	let exp=as_u32(mag>>52)
+	var whole=exp>=1075
+	if exp>=1023 and exp<1075: whole=(mag&((as_u64(1)<<(1075-exp))-1))==0
+	if whole: return style_write(edit dst:, p: q, s: b".0")
+	return q
+
+// toml_datetime Display for Time: HH:MM, then :SS when seconds or a
+// fraction exist, then the fraction without trailing zeros ("0" if all).
+fn ec_toml_time(edit dst: Slice[u8], p, time, nanos: u32) -> u32:
+	var q=ec_toml_pad(edit dst:, p:, n: time&31, width: 2)
+	q=style_write(edit dst:, p: q, s: b":")
+	q=ec_toml_pad(edit dst:, p: q, n: (time>>5)&63, width: 2)
+	let second=(time>>11)&127
+	if second!=0 or nanos!=0:
+		q=style_write(edit dst:, p: q, s: b":")
+		var whole: u32=0
+		if second!=0: whole=second-1
+		q=ec_toml_pad(edit dst:, p: q, n: whole, width: 2)
+	if nanos!=0:
+		var digits: FixedArray[u8, 9]=fixed_new()
+		var n=nanos-1
+		for i in 0..<9:
+			digits[8-i]=as_u8(48+n%10)
+			n=n/10
+		var used: u32=9
+		while used>1 and digits[used-1]==48: used-=1
+		q=style_write(edit dst:, p: q, s: b".")
+		q=style_write(edit dst:, p: q, s: digits.as_slice().take(used))
+	return q
+
+// Words 7..9 of a datetime event hold the date, the time with offset
+// flags, and one more than the nanoseconds (zero when absent).
+fn ec_toml_datetime(e: Slice[u32], a: u32, edit dst: Slice[u8], pos: u32) -> u32:
+	let kind=e[a]
+	var p=pos
+	if kind!=11:
+		let date=e[a+7]
+		p=ec_toml_pad(edit dst:, p:, n: date>>16, width: 4)
+		p=style_write(edit dst:, p:, s: b"-")
+		p=ec_toml_pad(edit dst:, p:, n: (date>>8)&255, width: 2)
+		p=style_write(edit dst:, p:, s: b"-")
+		p=ec_toml_pad(edit dst:, p:, n: date&255, width: 2)
+		if kind==10: return p
+		p=style_write(edit dst:, p:, s: b"T")
+	let time=e[a+8]
+	p=ec_toml_time(edit dst:, p:, time:, nanos: e[a+9])
+	if (time&0x40000000)!=0: return style_write(edit dst:, p:, s: b"Z")
+	if (time&0x80000000)==0: return p
+	let offset=(time>>18)&4095
+	var m: u32=0
+	if offset>=1440:
+		p=style_write(edit dst:, p:, s: b"+")
+		m=offset-1440
+	else:
+		p=style_write(edit dst:, p:, s: b"-")
+		m=1440-offset
+	p=ec_toml_pad(edit dst:, p:, n: m/60, width: 2)
+	p=style_write(edit dst:, p:, s: b":")
+	return ec_toml_pad(edit dst:, p:, n: m%60, width: 2)
+
+fn ec_toml_scalar(text: Slice[u8], e: Slice[u32], a: u32, edit dst: Slice[u8], pos: u32) -> u32:
+	let kind=e[a]
+	if kind==14: return ec_toml_string(s: text.tail(e[a+5]).take(e[a+7]), edit dst:, pos:)
+	let bits=as_u64(e[a+8])|(as_u64(e[a+9])<<32)
+	if kind==9:
+		if bits!=0: return style_write(edit dst:, p: pos, s: b"true")
+		return style_write(edit dst:, p: pos, s: b"false")
+	if kind==8: return ec_toml_float(edit dst:, p: pos, bits:)
+	if kind==7:
+		if pos>dst.len: return STYLE_BAD
+		let n=base_digits(bits:, is_signed: true, edit dst: dst.tail_mut(pos))
+		if n<0: return STYLE_BAD
+		return pos+as_u32(n)
+	if kind>=10 and kind<=13: return ec_toml_datetime(e:, a:, edit dst:, pos:)
+	return STYLE_BAD
 
 fn ec_patch_key(text: Slice[u8], e: Slice[u32], a,pos: u32, edit dst: Slice[u8]) -> u32:
 	return ec_toml_key(s: text.tail(e[a+2]).take(e[a+4]), edit dst:, pos:)
@@ -154,41 +253,158 @@ fn ec_patch_path(value,root: Slice[u8], edit dst: Slice[u8], pos: u32, edit scra
 	if q==STYLE_BAD or base_validate(scratch.take(q))!=as_u64(q): return STYLE_BAD-5
 	return ec_toml_string(s: scratch.take(q), edit dst:, pos:)
 
+// A value in key = value position. Containers are walked through the
+// child, sibling and parent links, so nesting has no fixed limit.
+fn ec_toml_inline(text: Slice[u8], e: Slice[u32], top: u32, edit dst: Slice[u8], pos: u32) -> u32:
+	facets fuel
+	var p=pos
+	var n=top
+	var done=false
+	while not done:
+		let kind=e[n]
+		if kind<=5:
+			let first=e[n+10]
+			if first!=0:
+				if kind==5: p=style_write(edit dst:, p:, s: b"[")
+				else:
+					p=style_write(edit dst:, p:, s: b"{ ")
+					p=ec_patch_key(text:, e:, a: first, pos: p, edit dst:)
+					p=style_write(edit dst:, p:, s: b" = ")
+				n=first
+				continue
+			if kind==5: p=style_write(edit dst:, p:, s: b"[]")
+			else: p=style_write(edit dst:, p:, s: b"{}")
+		else:
+			p=ec_toml_scalar(text:, e:, a: n, edit dst:, pos: p)
+		while n!=top and e[n+11]==0:
+			n=e[n+1]
+			if e[n]==5: p=style_write(edit dst:, p:, s: b"]")
+			else: p=style_write(edit dst:, p:, s: b" }")
+		if n==top: done=true
+		else:
+			n=e[n+11]
+			p=style_write(edit dst:, p:, s: b", ")
+			if e[e[n+1]]!=5:
+				p=ec_patch_key(text:, e:, a: n, pos: p, edit dst:)
+				p=style_write(edit dst:, p:, s: b" = ")
+	return p
+
+// toml's serializer writes a non-empty array whose elements are all
+// tables as [[...]] sections. Every other array is a value.
+fn ec_toml_aot(e: Slice[u32], a: u32) -> bool:
+	facets fuel
+	if e[a]==6: return true
+	if e[a]!=5 or e[a+10]==0: return false
+	var c=e[a+10]
+	while c!=0:
+		if e[c]>4: return false
+		c=e[c+11]
+	return true
+
+fn ec_toml_struct(e: Slice[u32], a: u32) -> bool:
+	return e[a]<=4 or ec_toml_aot(e:, a:)
+
+fn ec_toml_next_struct(e: Slice[u32], from: u32) -> u32:
+	facets fuel
+	var c=from
+	while c!=0 and not ec_toml_struct(e:, a: c): c=e[c+11]
+	return c
+
+// The dotted header of a section at or below the registry. An array
+// element takes the key of its array.
+fn ec_toml_header(text: Slice[u8], e: Slice[u32], registry,n: u32, elem: bool, edit dst: Slice[u8], pos: u32) -> u32:
+	facets fuel
+	var depth: u32=0
+	var up=n
+	while up!=registry:
+		if e[e[up+1]]<=4: depth+=1
+		up=e[up+1]
+	var p=pos
+	if elem: p=style_write(edit dst:, p:, s: b"[[patch.crates-io")
+	else: p=style_write(edit dst:, p:, s: b"[patch.crates-io")
+	var level=depth
+	while level>0:
+		var keyed: u32=0
+		var at=n
+		var found=n
+		while at!=registry:
+			if e[e[at+1]]<=4:
+				keyed+=1
+				if keyed==level: found=at
+			at=e[at+1]
+		p=style_write(edit dst:, p:, s: b".")
+		p=ec_patch_key(text:, e:, a: found, pos: p, edit dst:)
+		level-=1
+	if elem: return style_write(edit dst:, p:, s: b"]]\n")
+	return style_write(edit dst:, p:, s: b"]\n")
+
+// One table's section. Entries of the registry rewrite their path.
+fn ec_toml_section(text,root: Slice[u8], e: Slice[u32], registry,n: u32, edit dst: Slice[u8], pos: u32, edit scratch: Slice[u8]) -> u32:
+	facets fuel
+	let elem=e[e[n+1]]==5 or e[e[n+1]]==6
+	var values=false
+	var structs=false
+	var c=e[n+10]
+	while c!=0:
+		if ec_toml_struct(e:, a: c): structs=true
+		else: values=true
+		c=e[c+11]
+	if not elem and not values and structs: return pos
+	var p=pos
+	if p!=0: p=style_write(edit dst:, p:, s: b"\n")
+	p=ec_toml_header(text:, e:, registry:, n:, elem:, edit dst:, pos: p)
+	var path: u32=0
+	if n!=registry and e[n+1]==registry: path=base_toml_get(events: e, text:, parent: n, key: b"path")
+	c=e[n+10]
+	while c!=0:
+		if not ec_toml_struct(e:, a: c):
+			p=ec_patch_key(text:, e:, a: c, pos: p, edit dst:)
+			p=style_write(edit dst:, p:, s: b" = ")
+			if c==path:
+				p=ec_patch_path(value: text.tail(e[c+5]).take(e[c+7]), root:, edit dst:, pos: p, edit scratch:)
+				if p==STYLE_BAD-5: return p
+			else: p=ec_toml_inline(text:, e:, top: c, edit dst:, pos: p)
+			p=style_write(edit dst:, p:, s: b"\n")
+		c=e[c+11]
+	return p
+
 fn ec_patch_rows(s,text,root: Slice[u8], e: Slice[u32], registry: u32, edit dst: Slice[u8], edit scratch: Slice[u8]) -> u32:
 	facets fuel
+	// Rust rewrites every entry's path before serializing: a non-string
+	// path, or a relative one under a root that is not UTF-8, fails first.
+	let rootbad=base_validate(root)!=as_u64(root.len)
+	var c=e[registry+10]
+	while c!=0:
+		if e[c]<=4:
+			let path=base_toml_get(events: e, text:, parent: c, key: b"path")
+			if path!=0:
+				if e[path]!=14: return STYLE_BAD-1
+				if rootbad and (e[path+7]==0 or text[e[path+5]]!=47): return STYLE_BAD
+		c=e[c+11]
 	var p: u32=0
-	var row=e[registry+10]
-	if row==0: p=style_write(edit dst:, p:, s: b"[patch.crates-io]\n")
-	while row!=0:
-		if e[row]>4:
-			if e[row]==6: return STYLE_BAD
-			if p==0: p=style_write(edit dst:, p:, s: b"[patch.crates-io]\n")
-			p=ec_patch_key(text:, e:, a: row, pos: p, edit dst:)
-			p=style_write(edit dst:, p:, s: b" = ")
-			p=ec_patch_value(s:, text:, e:, a: row, pos: p, edit dst:)
-			p=style_write(edit dst:, p:, s: b"\n")
-		row=e[row+11]
-	row=e[registry+10]
-	while row!=0:
-		if e[row]<=4:
-			let path=base_toml_get(events: e, text:, parent: row, key: b"path")
-			if path!=0 and e[path]!=14: return STYLE_BAD-1
-			if p!=0: p=style_write(edit dst:, p:, s: b"\n")
-			p=style_write(edit dst:, p:, s: b"[patch.crates-io.")
-			p=ec_patch_key(text:, e:, a: row, pos: p, edit dst:)
-			p=style_write(edit dst:, p:, s: b"]\n")
-			var j=e[row+10]
-			while j!=0:
-				if e[j]<=3 or e[j]==6: return STYLE_BAD
-				p=ec_patch_key(text:, e:, a: j, pos: p, edit dst:)
-				p=style_write(edit dst:, p:, s: b" = ")
-				if j==path:
-					p=ec_patch_path(value: text.tail(e[j+5]).take(e[j+7]), root:, edit dst:, pos: p, edit scratch:)
-					if p==STYLE_BAD-5: return STYLE_BAD
+	var n=registry
+	var done=false
+	while not done:
+		var next: u32=0
+		if e[n]<=4:
+			p=ec_toml_section(text:, root:, e:, registry:, n:, edit dst:, pos: p, edit scratch:)
+			if p==STYLE_BAD-5: return STYLE_BAD
+			next=ec_toml_next_struct(e:, from: e[n+10])
+		else: next=e[n+10]
+		if next!=0: n=next
+		else:
+			var climbing=true
+			while climbing:
+				if n==registry:
+					climbing=false
+					done=true
 				else:
-					p=ec_patch_value(s:, text:, e:, a: j, pos: p, edit dst:)
-				p=style_write(edit dst:, p:, s: b"\n")
-				j=e[j+11]
-		row=e[row+11]
+					let parent=e[n+1]
+					var sibling=e[n+11]
+					if e[parent]<=4: sibling=ec_toml_next_struct(e:, from: sibling)
+					if sibling!=0:
+						n=sibling
+						climbing=false
+					else: n=parent
 	if p==STYLE_BAD: return STYLE_BAD-3
 	return p

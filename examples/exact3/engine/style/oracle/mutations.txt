@@ -115,3 +115,6 @@ if p>=dst.len: return STYLE_BAD\n\tlet n=es_string => if false: return STYLE_BAD
 base_digits(bits: key, is_signed: false => base_digits(bits: key, is_signed: true
 if tuples==0 or b[t[tuples]]!=91: return false => if false: return false
 if x>255 or n>=bytes.len: return STYLE_BAD-1 => if x>255 or n>bytes.len: return STYLE_BAD-1
+else if c==91 or c==123: => else if c==91:
+if depth>=128: return 0 => if depth>128: return 0
+if buf[i]==255: return 0 => if false: return 0

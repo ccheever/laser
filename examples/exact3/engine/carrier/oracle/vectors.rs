@@ -169,6 +169,22 @@ a0 = "\u001A\u000B"
 "a\\b" = "a\"\"b'"
 "q\"\u0001" = "x"
 z9 = { path = "a\"\"b'" }"#,
+        "[[patch.crates-io.x]]\npath='p'\n[[patch.crates-io.x]]\nv='1'",
+        "[patch.crates-io]\nx={path='p',features=['a', \"b\"],e=[]}",
+        "[patch.crates-io]\nx={path='p',n=1_000,f=1.50,g=-0.0,h=1e3,d=1979-05-27,t=07:32:00,o=1979-05-27T07:32:00Z,b=false}",
+        "[patch.crates-io.x]\npath='p'\n[patch.crates-io.x.sub]\na=1\n[patch.crates-io.x.sub.deep]\nb='c'",
+        "[patch.crates-io]\nx=[1,2]\ny=0x1f\nz=+5\nw=inf\nv=nan",
+        "[patch.crates-io]\nx={path='p',sub={a=1,b={c='d'}},arr=[{a=1},{b=2}]}",
+        "[patch.crates-io]\nf=[1e300,5e-324,0.1,-1.5,1e15,123456789.0,1e16,2.5e-7,inf,-inf,nan,-nan,+nan,+0.0,1_0.0_1,4503599627370497.0]",
+        "[patch.crates-io]\ni=[-9223372036854775808,9223372036854775807,0x7fffffffffffffff,0o17,0b101,-0,+1_000]",
+        "[patch.crates-io]\nd=[1979-05-27 07:32:00.999999-07:00,1979-05-27t07:32:00z,1979-05-27 07:32:00,07:32:00.000,1979-05-27T07:32:00.123456789123+00:00,1979-05-27T00:00:00-00:00,0001-01-01,07:32:00.5,1979-05-27T07:32Z,07:32,9999-12-31T23:59:59.000000001+14:00]",
+        "[patch.crates-io]\nd=23:59:60",
+        "[patch.crates-io]\nd=07:32:00.5+05:30",
+        "[patch.crates-io]\na={}\nb=[{c=1},2]\nd=[[{e=1}]]\ne={f=[{g=1}]}",
+        "[patch.crates-io]\na=[[1,2],[],[[]],[{a=1},2],[{}],{},[{x=[{y=1}]}]]\nb={}\nc={a={}}",
+        "[patch.crates-io]\nx=[{path='a'},{path='b',t={u=1}}]\n[patch.crates-io.y]\n[patch.crates-io.z.q]\n[patch.crates-io.w]\nv=1\n[patch.crates-io.w.e]",
+        "[[patch.crates-io.x]]\n[[patch.crates-io.x]]\na.b.c=1\n[[patch.crates-io.x.n]]\nm=[{k=1}]\n[patch.crates-io.x.n.o]\np=2",
+        "patch.crates-io.x = { path = 'a', 'q r' = { \"s\\t\" = [1] } }\npatch.crates-io.'雪'.path = '/z'",
     ]
     .iter()
     .enumerate()
@@ -180,6 +196,29 @@ z9 = { path = "a\"\"b'" }"#,
             Err(_) => (String::new(), "STYLE_BAD"),
         };
         println!("pub fn test_ec_patch_text_{i}() -> bool:\n\treturn ec_cargo_test(s: {}, mode: 2, expected: {}, error: {error})",lit(manifest.as_bytes()),lit(text.as_bytes()));
+    }
+    // Path::join under roots with and without a trailing separator, an
+    // empty and a relative root, and a root that is not UTF-8.
+    for (i, (root, manifest)) in [
+        (&b"/t/"[..], "[patch.crates-io]\nx={path='p'}\ny={path='/abs'}\nz={path=''}\ns=\"a''b\\\\\""),
+        (b"", "[patch.crates-io]\nx={path='p'}\ny={path='/abs'}\nz={path=''}\ns=\"a''b\\\\\""),
+        (b"r", "[patch.crates-io]\nx={path='p'}\ny={path='/abs'}\nz={path=''}\ns=\"a''b\\\\\""),
+        (b"r/", "[patch.crates-io]\nx={path='p'}\ny={path='/abs'}\nz={path=''}\ns=\"a''b\\\\\""),
+        (b"/\xff", "[patch.crates-io]\nx={path='p'}\ny={path='/abs'}\nz={path=''}\ns=\"a''b\\\\\""),
+        (b"/\xff", "[patch.crates-io]\na={path='p'}\nb={path=1}"),
+        (b"/\xff", "[patch.crates-io]\na={path='/p'}\nb={path=1}"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        use std::os::unix::ffi::OsStrExt;
+        let tree = std::path::Path::new(std::ffi::OsStr::from_bytes(root));
+        let (text, error) = match exact_engine_carrier::patches(manifest, tree) {
+            Ok(text) => (text, "0"),
+            Err(e) if e == "Cargo patch paths must be strings" => (String::new(), "STYLE_BAD-1"),
+            Err(_) => (String::new(), "STYLE_BAD"),
+        };
+        println!("pub fn test_ec_patch_root_{i}() -> bool:\n\treturn ec_cargo_root_test(s: {}, root: {}, expected: {}, error: {error})",lit(manifest.as_bytes()),lit(root),lit(text.as_bytes()));
     }
     for (i, (name, result)) in [
         ("echo", 1),
