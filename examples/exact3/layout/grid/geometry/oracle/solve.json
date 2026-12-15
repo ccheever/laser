@@ -2,14 +2,14 @@
   "workload": "solve",
   "pairs": 15,
   "k_change_percent": [
-    189.22,
-    195.14,
-    210.22
+    182.45,
+    188.08,
+    210.52
   ],
   "rust_control_change_percent": [
-    -4.02,
-    -0.42,
-    4.57
+    -4.52,
+    0.77,
+    8.83
   ],
   "rust_rss_bytes": [
     2359296,
