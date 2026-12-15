@@ -30,6 +30,9 @@ def install(src):
     p=src/"terminal_surface.rs"
     s=p.read_text()
     p.write_text(s[:s.index("impl Default")]+s[s.index("pub type Project"):s.index("pub fn project")]+Path("oracle/adapter/terminal.rs").read_text())
+    p=src/"viewport.rs"
+    s=p.read_text()
+    p.write_text(s[:s.index("impl Sample")]+s[s.index("pub type Project"):s.index("fn project_segment")]+Path("oracle/adapter/viewport.rs").read_text())
     body("lib.rs","new",'''let mut dst=vec![0;20+code.len()+message.len()+2*reason.len()];
         let n=k::cd_failure_new(code.as_bytes(),message.as_bytes(),reason.as_bytes(),&mut dst).unwrap();
         Self(Cause::Report(Value::from_bytes(&dst[..n as usize]).expect("K report")))''')
@@ -155,7 +158,7 @@ def integrated(run,work,crate,reference,scratch):
         try:
             log=run("cargo","run","--quiet","--offline","--locked","-p","exact-core-data","--example","core_vectors",cwd=work)
             calls["public_examples"]=sorted(set(re.findall(r"CD_ENTER (\w+)",log)))
-            assert {"cd_terminal_default","cd_terminal_dispatch"}<=set(calls["public_examples"])
+            assert {"cd_terminal_default","cd_terminal_dispatch","cd_viewport_dispatch","cd_viewport_resize","cd_viewport_from_points","cd_viewport_with_host_body"}<=set(calls["public_examples"])
             actual=re.sub(r'CD_ENTER \w+\n','',log)
             actual=actual[actual.index("pub fn test_cd_clock_0"):]
             expected=Path("oracle/vectors.lsrk").read_text()+Path("oracle/schemas.lsrk").read_text()
