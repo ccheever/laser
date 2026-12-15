@@ -1,0 +1,137 @@
+// Generate typed plans. Keep all ranges addressable even for expressions
+// whose contents cannot denote a literal. The public reader sees the same
+// bytes as K. No result from either reader is used to construct a case.
+use exact_apple_tool::selection::{self, literal_string};
+#[path = "../src/selection/fields.rs"]
+mod fields;
+#[path = "at_views.in"]
+mod views;
+mod k {
+    include!(concat!(env!("AT_WORK"), "/selection/abi/selection.rs"));
+}
+
+use exact_plan::{BindingKind, Code, DerivesRow, EventKind, Opcode, StrId, TypesId};
+use exact_schema::NodeType;
+
+struct Random(u64);
+
+impl Random {
+    fn index(&mut self, n: usize) -> usize {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        (self.0 >> 32) as usize % n
+    }
+
+    fn range(&mut self, n: usize) -> (u32, u32) {
+        let start = self.index(n + 1);
+        (start as u32, self.index(n + 1 - start) as u32)
+    }
+}
+
+fn main() {
+    let (mut p, ..) = include!("at_inputs.in");
+    let mut random = Random(0x6170_706c_655f_3031);
+    let node = p.nodes.iter().find(|n| n.node_type == NodeType::TextInput as u8).unwrap();
+    let binding = p.bindings.get(0).unwrap();
+    let handler = p.handlers[0].clone();
+    let first_string = p.strings.len();
+    let words = ["", "password", "Password", "password\0", "passworD", "TEXTAREA",
+                 "textarea", "content", "Content", "x\n", "æ", "😃", "teXtArea"];
+    for word in words {
+        p.strings.push(word);
+    }
+    let ids = [0, 5, 6, 7, 8, 9, 10, 15, 16, 17, 33, 42, 43, 44, 45, 46, 47, 80, 256, 65535];
+    let types = [NodeType::TextInput, NodeType::Text, NodeType::TextInput,
+                 NodeType::List, NodeType::ScrollView, NodeType::Canvas];
+    let events = [EventKind::Change, EventKind::Input, EventKind::Scroll,
+                  EventKind::Scrollend, EventKind::Submit, EventKind::Key];
+    let mut literals = 0;
+    for turn in 0..1_000_000 {
+        let seed = random.0;
+        let n = random.index(7);
+        let m = random.index(8);
+        let h = random.index(7);
+        p.nodes.to_mut().resize(n, node);
+        for row in p.nodes.to_mut() {
+            row.node_type = types[random.index(types.len())] as u8;
+            (row.bindings.start, row.bindings.len) = random.range(m);
+            (row.handlers.start, row.handlers.len) = random.range(h);
+        }
+        p.handlers.resize(h, handler.clone());
+        for row in &mut p.handlers {
+            row.event = if random.index(2) == 0 {
+                events[random.index(events.len())]
+            } else {
+                EventKind::ALL[random.index(EventKind::ALL.len())]
+            };
+        }
+        p.derives.clear();
+        let code = p.code.to_mut();
+        code.clear();
+        // Combine complete and truncated strings, every possible head and
+        // tail byte, no value, arbitrary interior bytes and alias chains.
+        let id = (first_string + random.index(words.len())) as u32;
+        let mut raw = [Opcode::Str as u8, 0, 0, 0, 0, Opcode::Return as u8, 0, 0];
+        raw[1..5].copy_from_slice(&id.to_le_bytes());
+        let mut length = 6;
+        match random.index(7) {
+            0 => raw[0] = random.index(256) as u8,
+            1 => raw[5] = random.index(256) as u8,
+            2 => length = random.index(9),
+            3 => {
+                raw[0] = 0;
+                for b in &mut raw[1..5] {
+                    *b = random.index(256) as u8;
+                }
+            }
+            _ => {}
+        }
+        code.extend(&raw[..length]);
+        let direct = Code { offset: 0, len: length as u32 };
+        let mut expr = direct;
+        let depth = if turn % 251 == 0 { 63 + random.index(4) } else { random.index(4) };
+        for i in 0..depth {
+            p.derives.push(DerivesRow { name: StrId(0), ty: TypesId(0), body: expr,
+                                         owner: None, unsettled: random.index(16) != 0 });
+            expr = Code { offset: code.len() as u32, len: 6 };
+            code.push(Opcode::LoadDerive as u8);
+            code.extend((i as u32).to_le_bytes());
+            code.push(Opcode::Return as u8);
+        }
+        p.bindings.to_mut().resize(m, binding);
+        for row in p.bindings.to_mut() {
+            row.kind = if random.index(2) == 0 { BindingKind::Prop } else { BindingKind::Style };
+            row.id = ids[random.index(ids.len())];
+            row.expr = if random.index(2) == 0 { expr } else { direct };
+        }
+        let v = views::project(&p);
+        let (nodes, bindings, events) = (&v.nodes, &v.bindings, &v.events);
+        let (d, code, s, t) = (&v.derives, &p.code, &v.spans, &v.text);
+        let event = EventKind::ALL[random.index(EventKind::ALL.len())];
+        let kind = types[random.index(types.len())];
+        macro_rules! compare {
+            ($rust:expr, $k:expr) => {
+                assert_eq!($rust, $k.unwrap(),
+                    "{} turn={turn} seed={seed:#x} nodes={nodes:?} bindings={bindings:?} events={events:?} code={:?} derives={d:?} event={event:?} kind={kind:?}",
+                    stringify!($rust), code.as_ref());
+            };
+        }
+        let expected = literal_string(&p, expr);
+        literals += usize::from(expected.is_some());
+        compare!(expected, k::at_selection_literal_string(d, code, p.code(expr)).map(|i|
+            (i != u32::MAX).then(|| p.str(StrId(i)))));
+        compare!(selection::required_inputs(&p), k::at_selection_required_inputs(nodes, p.timers.len() as u32));
+        compare!(selection::reports(&p), k::at_selection_reports(nodes, events));
+        compare!(fields::field_handles(&p, event), k::at_selection_field_handles(nodes, events, event as u8));
+        compare!(fields::field_completion(&p), k::at_selection_field_completion(nodes, events));
+        compare!(fields::field_submit(&p), k::at_selection_field_submit(nodes, events));
+        compare!(fields::field_insets(&p), k::at_selection_field_insets(nodes, bindings));
+        compare!(fields::content_insets(&p, kind), k::at_selection_content_insets(nodes, bindings, kind as u8));
+        compare!(fields::textarea(&p), k::at_selection_textarea(nodes, bindings, d, code, s, t));
+        compare!(fields::secure_field_text(&p), k::at_selection_secure_field_text(nodes, bindings, d, code, s, t));
+        compare!(fields::growing_textarea(&p), k::at_selection_growing_textarea(bindings, d, code, s, t));
+        compare!(fields::field_policy(&p), k::at_selection_field_policy(nodes, bindings, events, d, code, s, t));
+    }
+    println!("{}", serde_json::json!({"plans": 1_000_000, "literals": literals, "absent": 1_000_000-literals}));
+}

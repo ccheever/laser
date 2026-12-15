@@ -11,6 +11,9 @@ from matrix import sweep
 from replay import replay, rows, source, tests
 
 root = Path.cwd().parent
+sys.path.append(str(root / "oracle"))
+from optimized import optimized
+
 work = Path(os.environ["AT_WORK"]).resolve()
 folder = work / "selection"
 laser = os.environ["LASER"]
@@ -25,6 +28,14 @@ def compile_k(name, extra):
     ok, total = [int(n) for n in match.groups() if n]
     return dict(command=" ".join(["laser", "build", name, "--release", "--lean", *extra]),
                 approved=ok, residual=total-ok)
+
+def generated():
+    command, binary = optimized("generated", "selection", "selection")
+    counts = json.loads(subprocess.check_output([binary], cwd=work / "exact3", text=True))
+    if counts["plans"] < 1_000_000 or min(counts["literals"], counts["absent"]) == 0:
+        raise RuntimeError(counts)
+    print("Generated selection differential", counts, flush=True)
+    return dict(command=command, **counts)
 
 def mutations(program, data):
     changes = {"timer":"timer_count!=0", "list":"kind==4", "reports":"events[i]==65",
@@ -65,6 +76,7 @@ def main():
     cmd, actual = harvest(work, root)
     if actual.read_bytes() != Path("oracle/vectors.jsonl").read_bytes():
         raise RuntimeError("Rust selection vectors changed")
+    comparison = generated()
     faults = mutations(program, data)
     matrix = sweep()
     evidence = dict(exact3_pin=os.environ["EXACT3_PIN"], compiler_pin=os.environ["K_PIN"],
@@ -72,7 +84,7 @@ def main():
         rung1=dict(library=native, wasm_tests=wasm), rung2=dict(commands=[cmd,
             "cmp actual.jsonl oracle/vectors.jsonl", "laser test selection_test.lsrk",
             "node ../oracle/wasm.js selection.wasm " + str(count), "laser test seed.lsrk", "python3 -B oracle/matrix.py"],
-            vectors=len(data), private_checks=count-len(data), native=count, wasm=count, refused=faults, kmutate=matrix), rung3=dict(claimed=False))
+            vectors=len(data), private_checks=count-len(data), native=count, wasm=count, refused=faults, kmutate=matrix, generated=comparison), rung3=dict(claimed=False))
     Path("evidence.json").write_text(json.dumps(evidence, indent=2) + "\n")
     print("Selection vectors", count, "rejected mutations", len(faults))
 

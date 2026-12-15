@@ -50,3 +50,16 @@ All selection code works with temporary loans and scalar results.
 The mixed Rust driver copies complete plan columns for each call.
 That can dominate the cost of a query. It is a test bridge and will
 need a persistent borrowed plan view for production use.
+
+## Generated differential
+
+The generator seeds a xorshift sequence with 0x6170706c655f3031.
+It uses addressable spans, every event kind, arbitrary head and tail
+bytes, truncated and padded code, case variants, a NUL, a line break,
+multibyte strings, empty spans and alias chains up to 66 entries.
+It varies binding and handler ranges independently, including overlap.
+Rust Plan strings are valid UTF-8 by construction. This comparison does
+not make a wire-decoder claim about invalid Plan files. The original
+12 entries matched on 1,000,000 typed plans. Rust returned literals for
+403,435 and no string for 596,565. The first unequal comparison reports
+the turn, the generator state and the relevant columns.
