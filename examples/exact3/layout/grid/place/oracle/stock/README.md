@@ -63,9 +63,9 @@ Line counts use wc -l. They are excluded from ported source totals.
 
 | Scope | Rust | Python | Node | K tests | Shell |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| oracle/adapter | 449 | 0 | 0 | 0 | 0 |
-| oracle, direct files | 1,200 | 269 | 27 | 174 | 0 |
-| oracle/stock, direct files | 751 | 396 | 32 | 134 | 0 |
+| oracle/adapter | 472 | 0 | 0 | 0 | 0 |
+| oracle, direct files | 1,200 | 272 | 27 | 174 | 0 |
+| oracle/stock, direct files | 749 | 397 | 32 | 134 | 0 |
 | check.sh | 0 | 0 | 0 | 0 | 21 |
 
 The production owner now retires all five batches. [Results and diagnostics](research.md)
