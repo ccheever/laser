@@ -46,3 +46,6 @@ The two modules contain nine unit tests. The eleven integration files
 include ignored native product qualification and pure checks in test
 helpers. Count their inputs separately from the module tests. Use
 exact-session-ios as the dependent for the simulator pool.
+
+The initial scaffold has 239 lines of Rust, Python and JavaScript under
+oracle, with zero adapter lines. These lines earn no coverage.

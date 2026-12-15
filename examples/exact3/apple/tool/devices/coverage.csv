@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/tool/src/interactive.rs,591,src,untouched,0,,Pending
+apple/tool/src/interactive.rs,591,src,partial,2,interactive.lsrk,Positive launch PID only
 apple/tool/src/simulator.rs,784,src,untouched,0,,Pending
 apple/tool/tests/simulator.rs,440,test,untouched,0,,Pending
 apple/tool/tests/simulator/buttons.rs,365,test,untouched,0,,Pending
