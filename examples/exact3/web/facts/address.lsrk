@@ -1,0 +1,266 @@
+from "text.lsrk" import base_find
+
+// Credential address sinks (web/src/address_check.rs): which standard
+// functions carry a value into their result, the URL properties, the
+// fetch parameters a URL template reads and the finding text.
+
+const WEB_STDLIB_COUNT: u32=63
+
+// 1 when a call's result carries its arguments, 0 when it reduces them to
+// a length, flag or index, -1 for an ordinal past Stdlib.
+@export_abi
+pub fn web_address_carries(function: u32) -> i64:
+	facets no_gc
+	if function>=WEB_STDLIB_COUNT: return -1
+	// Length, IsEmpty, Depth, Includes, StartsWith, EndsWith, IndexOf
+	if function==2 or function==3 or function==17 or function==22: return 0
+	if function==34 or function==35 or function==40: return 0
+	return 1
+
+// PROPERTIES in declared order: Href, ImageSource, Src, Poster,
+// MediaArtwork, Action, HeadImage, HeadCanonical. PLAN_NONE past the end.
+@export_abi
+pub fn web_address_property(index: u32) -> u32:
+	facets no_gc
+	if index==0: return 14
+	if index==1: return 1
+	if index==2: return 42
+	if index==3: return 83
+	if index==4: return 247
+	if index==5: return 113
+	if index==6: return 116
+	if index==7: return 117
+	return PLAN_NONE
+
+fn web_address_put(edit dst: Slice[u8], at: i64, s: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if at<0: return -1
+	let p=as_u32(at)
+	if p>dst.len or s.len>dst.len-p: return -1
+	for i in 0..<s.len:
+		dst[p+i]=s[i]
+	return at+as_i64(s.len)
+
+fn web_address_digits(edit dst: Slice[u8], at: i64, x: u32) -> i64:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,10]=fixed_new()
+	var n: u32=0
+	var v=x
+	for i in 0..<10:
+		buf[9-n]=as_u8(48+v%10)
+		n+=1
+		v=v/10
+		if v==0: break
+	return web_address_put(edit dst:, at:, s: buf.as_slice().tail(10-n))
+
+fn web_address_name_at(id: u32, edit dst: Slice[u8], at: i64) -> i64:
+	facets no_gc, fuel
+	if id==14: return web_address_put(edit dst:, at:, s: b"href")
+	if id==1: return web_address_put(edit dst:, at:, s: b"imageSource")
+	if id==42: return web_address_put(edit dst:, at:, s: b"src")
+	if id==83: return web_address_put(edit dst:, at:, s: b"poster")
+	if id==247: return web_address_put(edit dst:, at:, s: b"mediaArtwork")
+	if id==113: return web_address_put(edit dst:, at:, s: b"action")
+	if id==116: return web_address_put(edit dst:, at:, s: b"headImage")
+	if id==117: return web_address_put(edit dst:, at:, s: b"headCanonical")
+	return -1
+
+// PropId::name of each address property, as the finding prints it.
+@export_abi
+pub fn web_address_property_name(id: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return web_address_name_at(id:, edit dst:, at: 0)
+
+// Last parameter index named `name` (the BTreeMap keeps the last), or
+// PLAN_NONE. names holds (offset, length) pairs into text.
+fn web_address_param(name: Slice[u8], names: Slice[u32], text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var found=PLAN_NONE
+	let n=names.len/2
+	for i in 0..<n:
+		let off=names[i*2]
+		let len=names[i*2+1]
+		if off<=text.len and len<=text.len-off:
+			let s=text.tail(off).take(len)
+			if s.len==name.len and s.eq_at(0, name): found=i
+	return found
+
+// fetch_template::expand's part rule: text up to `{`, a part up to the
+// next `}`, `secret:` names a secret. False when a brace is unclosed or a
+// name undeclared. Sets mark[i]=1 for each parameter i a part names that
+// mark can hold.
+fn web_address_template(url: Slice[u8], names: Slice[u32], text: Slice[u8], edit mark: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var at: u32=0
+	let end=url.len
+	while at<end:
+		let open=base_find(s: url, needle: b"{", start: at)
+		if open<0: return true
+		let start=as_u32(open)+1
+		let close=base_find(s: url, needle: b"}", start:)
+		if close<0: return false
+		let inner=url.tail(start).take(as_u32(close)-start)
+		if inner.len<7 or not inner.eq_at(0, b"secret:"):
+			let i=web_address_param(name: inner, names:, text:)
+			if i==PLAN_NONE: return false
+			if i<mark.len: mark[i]=1
+		at=as_u32(close)+1
+	return true
+
+// The positions of fetch f marked in mark[0..count], returning the count;
+// 0 when mark is too short (web_url_arguments refuses that first).
+fn web_address_positions(fetches, parts: Slice[u32], text: Slice[u8], f: u32, edit mark: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let at=f*5
+	let pl=fetches[at+4]
+	if pl>mark.len: return 0
+	for i in 0..<pl:
+		mark[i]=0
+	let names=parts.tail(fetches[at+3]*2).take(pl*2)
+	if not web_address_template(url: text.tail(fetches[at+1]).take(fetches[at+2]), names:, text:, edit mark:): return 0
+	var count: u32=0
+	for i in 0..<pl:
+		if mark[i]==1: count+=1
+	return count
+
+// url_arguments. Fetches are (source name, url offset, url length, first
+// part, part count); parts are name (offset, length) pairs into text.
+// Writes (source, count, positions...) in ascending source order, where a
+// later fetch of the same source replaces an earlier one, and returns the
+// words written. -1 when dst or mark (one byte per parameter) is short; -2-i when fetch i's template has an
+// unbalanced brace or an undeclared name.
+@export_abi
+pub fn web_url_arguments(fetches, parts: Slice[u32], text: Slice[u8], edit mark: Slice[u8], edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	let n=fetches.len/5
+	for f in 0..<n:
+		let at=f*5
+		let uo=fetches[at+1]
+		let ul=fetches[at+2]
+		let po=fetches[at+3]
+		let pl=fetches[at+4]
+		if uo>text.len or ul>text.len-uo or po>parts.len/2 or pl>parts.len/2-po or pl>mark.len: return -1
+		let names=parts.tail(po*2).take(pl*2)
+		// Validation only: marks land in a scratch byte nobody reads.
+		var scratch: FixedArray[u8,1]=fixed_new()
+		if not web_address_template(url: text.tail(uo).take(ul), names:, text:, edit mark: scratch.as_mut_slice()): return -2-as_i64(f)
+	var written: u32=0
+	var last=PLAN_NONE
+	var first=true
+	for round in 0..<n:
+		// The smallest source above the last one written that has a winner.
+		var best=PLAN_NONE
+		var pick=PLAN_NONE
+		for f in 0..<n:
+			let source=fetches[f*5]
+			if (first or source>last) and (best==PLAN_NONE or source<=best):
+				let count=web_address_positions(fetches:, parts:, text:, f:, edit mark:)
+				if count>0:
+					best=source
+					pick=f
+		if pick==PLAN_NONE: break
+		let count=web_address_positions(fetches:, parts:, text:, f: pick, edit mark:)
+		let pl=fetches[pick*5+4]
+		if count+2>dst.len-written: return -1
+		dst[written]=best
+		dst[written+1]=count
+		written+=2
+		for i in 0..<pl:
+			if mark[i]==1:
+				dst[written]=i
+				written+=1
+		last=best
+		first=false
+	return as_i64(written)
+
+@export_abi
+pub fn web_url_template_refusal(source: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let a=web_address_put(edit dst:, at: 0, s: b"The URL template of source `")
+	let b=web_address_put(edit dst:, at: a, s: source)
+	return web_address_put(edit dst:, at: b, s: b"` needs balanced braces and declared parameter names")
+
+// Leaks are (field, kind, mutation, source) with kind 0 route, 1 resource,
+// 2 mutation, 3 property. A mutation leak repeating an earlier mutation
+// leak's (field, mutation, source) is dropped. Writes kept indices.
+@export_abi
+pub fn web_address_unique(leaks: Slice[u32], edit keep: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	let n=leaks.len/4
+	var kept: u32=0
+	for i in 0..<n:
+		let at=i*4
+		var repeat=false
+		if leaks[at+1]==2:
+			for j in 0..<i:
+				let b=j*4
+				if leaks[b+1]==2 and leaks[b]==leaks[at] and leaks[b+2]==leaks[at+2] and leaks[b+3]==leaks[at+3]:
+					repeat=true
+					break
+		if not repeat:
+			if kept>=keep.len: return -1
+			keep[kept]=i
+			kept+=1
+	return as_i64(kept)
+
+// Sink::describe text. Route: a is the action. Resource: a resource, b
+// source. Mutation: a mutation, b source, c action. Property: property id.
+@export_abi
+pub fn web_address_sink(kind, property: u32, a, b, c: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if kind==0:
+		let p=web_address_put(edit dst:, at: 0, s: b"the router's address in action `")
+		let q=web_address_put(edit dst:, at: p, s: a)
+		return web_address_put(edit dst:, at: q, s: b"`")
+	if kind==1 or kind==2:
+		var p: i64=0
+		if kind==1:
+			p=web_address_put(edit dst:, at: 0, s: b"the request URL of resource `")
+		else:
+			p=web_address_put(edit dst:, at: 0, s: b"the request URL of mutation `")
+		let q=web_address_put(edit dst:, at: p, s: a)
+		let r=web_address_put(edit dst:, at: q, s: b"` from `")
+		let s=web_address_put(edit dst:, at: r, s: b)
+		if kind==1: return web_address_put(edit dst:, at: s, s: b"`")
+		let t=web_address_put(edit dst:, at: s, s: b"` in action `")
+		let u=web_address_put(edit dst:, at: t, s: c)
+		return web_address_put(edit dst:, at: u, s: b"`")
+	if kind==3:
+		let p=web_address_put(edit dst:, at: 0, s: b"the node's URL property `")
+		if p<0: return -1
+		let n=web_address_name_at(id: property, edit dst:, at: p)
+		return web_address_put(edit dst:, at: n, s: b"`")
+	return -1
+
+// The field phrase. With a file: "at file:line:column". Otherwise with a
+// label (already in Rust's {:?} form): "label at site N"; else "at site N".
+@export_abi
+pub fn web_address_field(file: Slice[u8], line, column: u32, located: bool, label: Slice[u8], labelled: bool, site: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if located:
+		let a=web_address_put(edit dst:, at: 0, s: b"at ")
+		let b=web_address_put(edit dst:, at: a, s: file)
+		let c=web_address_put(edit dst:, at: b, s: b":")
+		let d=web_address_digits(edit dst:, at: c, x: line)
+		let e=web_address_put(edit dst:, at: d, s: b":")
+		return web_address_digits(edit dst:, at: e, x: column)
+	var p: i64=0
+	if labelled:
+		let a=web_address_put(edit dst:, at: 0, s: label)
+		p=web_address_put(edit dst:, at: a, s: b" ")
+	let q=web_address_put(edit dst:, at: p, s: b"at site ")
+	return web_address_digits(edit dst:, at: q, x: site)
+
+@export_abi
+pub fn web_address_message(field, sink: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let a=web_address_put(edit dst:, at: 0, s: b"The credential field ")
+	let b=web_address_put(edit dst:, at: a, s: field)
+	let c=web_address_put(edit dst:, at: b, s: b" reaches ")
+	let d=web_address_put(edit dst:, at: c, s: sink)
+	return web_address_put(edit dst:, at: d, s: b". A value typed into a password, payment or one-time-code field must stay out of addresses because addresses are kept in history and sent in requests.")
+
+@export_abi
+pub fn web_address_hint(edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return web_address_put(edit dst:, at: 0, s: b"Send the credential in a request body or keep it out of the address. Give the credential field its own action and a slot of its own.")

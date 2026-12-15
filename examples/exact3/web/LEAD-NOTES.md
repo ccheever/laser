@@ -39,6 +39,13 @@ sanitize's web_escape_inline_script. Engine boot and settlement are not
 published yet. Consumers of the list writer: pass the resource owner's
 extended decision and the expression owner's finite helper bytes.
 
+Also published (facts/README.md): web_snapshot_navigation; the credential
+address sinks (web_address_carries, web_address_property and
+_property_name, web_url_arguments, web_address_unique and the finding
+text); and the credential payloads (web_address_credential_events,
+web_address_seeds, web_address_attach). Attach returns the graph
+requests in Rust's order; the graph owner applies them.
+
 ## chunks
 
 Keep WebChunkRatchetError, WebChunkCapabilities and WebSpan unchanged.
@@ -221,3 +228,32 @@ each group is exported from the native archive and from the Wasm module,
 and the 189 embed calls pass on the 2.46 MB Wasm module. A hold is lifted
 in the merge after the group's fix lands; `./check.sh joined` reports it
 as a failure until then.
+
+## Group checks after 8772b16d4 (batch 2), 2026-12-15 night
+
+### timers
+
+Linked suites: exact-static-web 1,033 passed, 51 failed (52 names);
+exact-web-routes-check, 6 failed. Every failing name is in the stock lists
+(oracle/failures/stock-*.txt, controls/oracle/failures/stock-*.txt)
+except world::bundle::tests::listed_game_files_share_an_address_and_remain_inside_the_bundle:
+`static app files cannot be symlinks`. timers/check.sh exports
+TMPDIR=$CARGO_TARGET_DIR/webtimers, and in this lane that path goes
+through the scratch symlink, which world_bundle refuses. The same test
+passes in the facts linked run, which uses a resolved TMPDIR. Fix: export
+the resolved path (`realpath`) in timers/check.sh. The failure is not in K.
+
+
+### data
+
+K: 197 tests pass on native-o3, native-asan-ubsan and Pilot, and the same
+197 pass on Wasm. The linked suites ran while the shared scratch disk was
+full (about 21:10 to 21:20 CET). For example, web-batch-4's dimensions.rs
+tests failed with `StorageFull ... No space left on device` while making
+temporary files. Ten failing names outside the stock lists all fall in
+that window, so this run says nothing about K. Rerun pending.
+
+### lower
+
+Stopped part-way: the batch hit the lead's two-hour job limit during lower's
+Lean build (native64: 3,051 approved, 1,713 residual). Rerun pending.
