@@ -20,10 +20,10 @@ let packet=|r:&IdentifierRows|r.entries.iter().flat_map(|&(s,id,end)|[s,id,u32::
 let matched=crate::k::ai_prefix(&packet(old),&packet(&fresh),old.text.as_bytes(),fresh.text.as_bytes()).unwrap();
 let previous=visible.and_then(|frame|frame.stamp);
 let same=self.stamp.map(|s|s.0)==previous.map(|s|s.0);
-self.rows=match crate::k::ai_projection(fresh.entries.len() as u32,old.entries.len() as u32,matched,same).unwrap(){
+self.rows=match crate::k::ai_projection(u32::try_from(fresh.entries.len()).unwrap(),u32::try_from(old.entries.len()).unwrap(),matched,same).unwrap(){
     0=>None,
     1=>Some(Arc::new(fresh)),
-    2=>Some(Arc::new(old.prefix(matched as usize))),
+    2=>Some(Arc::new(old.prefix(usize::try_from(matched).unwrap()))),
     3=>{self.stamp=previous;held.cloned()}
     4=>held.cloned(),
     _=>unreachable!()
@@ -93,7 +93,7 @@ identifiers::read_test_identifiers(|since,visit|{
             loop {
                 slot=crate::k::ai_next(slot,rows.entries.len() as u64).unwrap();
                 if slot==0 {break}
-                let (key,id,text)=rows.get(slot as usize-1).unwrap();
+                let (key,id,text)=rows.get(usize::try_from(slot).unwrap()-1).unwrap();
                 visit(key,id,text);
             }
         }

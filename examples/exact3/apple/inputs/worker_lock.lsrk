@@ -1,0 +1,7 @@
+// Complete a pending lock request. Poison precedes closed-state policy.
+// A consumer detaches the FIFO even after close. Producers use 0, 2, 3.
+@export_abi
+pub fn ai_access(acquired, drain, closed: bool, count, extra: u64) -> i32:
+	if not acquired: return -1
+	if drain: return 4
+	return as_i32(ai_batch(locked: true, closed:, count:, extra:))

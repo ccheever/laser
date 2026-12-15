@@ -52,6 +52,7 @@ extern "C" fn write(ctx:*mut c_void,p:*const u8,n:usize){
 unsafe extern "C" fn wake(ctx:*mut c_void){(*ctx.cast::<Seen>()).add("wake".into())}
 unsafe extern "C" fn release(ctx:*mut c_void){(*ctx.cast::<Seen>()).add("release".into())}
 fn main(){
+    if std::env::args().nth(1).as_deref()==Some("poison") {return poisoned()}
     for flags in 0..512 {
         let meta=(Arc::new(Mutex::new(Meta{closed:flags&16!=0,
             haptics:if flags&32!=0{vec![4]}else{vec![]},
@@ -79,5 +80,28 @@ fn main(){
         }
         let m=session.meta.0.lock().unwrap();
         println!("{flags} {first} {next} {} {:?} {:?} {:?}",worker.loaded.engine.calls,seen.trace,m.haptics,m.clipboard);
+    }
+}
+
+fn poisoned() {
+    use std::panic::{catch_unwind,AssertUnwindSafe};
+    for flags in [0,1,2,3,16,17,18,19] {
+        let meta=(Arc::new(Mutex::new(Meta{closed:flags&16!=0,haptics:vec![],clipboard:vec![]})),);
+        let poisoned=catch_unwind(||{
+            let _guard=meta.0.lock().unwrap();
+            panic!("poison the test lock");
+        });
+        assert!(poisoned.is_err() && meta.0.is_poisoned());
+        let mut worker=WorkerCore{meta:meta.clone(),loaded:Loader{engine:Inputs{flags,calls:String::new()}}};
+        let result=catch_unwind(AssertUnwindSafe(||worker.publish_host_commands()));
+        let message=match result {
+            Ok(v)=>format!("returned {v}"),
+            Err(payload)=>match payload.downcast::<String>() {
+                Ok(s)=>*s,
+                Err(other)=>String::from(*other.downcast::<&str>().unwrap()),
+            },
+        };
+        let m=meta.0.lock().err().unwrap().into_inner();
+        println!("{flags} {message} {} {:?} {:?}",worker.loaded.engine.calls,m.haptics,m.clipboard);
     }
 }

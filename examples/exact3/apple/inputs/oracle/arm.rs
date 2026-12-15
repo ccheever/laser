@@ -34,6 +34,10 @@ fn cases() -> Vec<(Option<Deadline>, f64)> {
     rows
 }
 
+fn bits(x:f64)->u64 {
+    if x.is_nan(){0x7ff8000000000000} else {x.to_bits()}
+}
+
 #[cfg(bench)]
 fn bench() {
     let rows=cases();
@@ -55,7 +59,7 @@ fn bench() {
                         ffi::ai_arm(d.is_some(),d.map_or(0.,|x|x.at_ms),
                             d.map_or(0.,|x|x.tolerance_ms),now,&mut result).unwrap()
                     };
-                    hashes[k]=hashes[k].wrapping_mul(0x100000001b3)^black_box(result[0]^result[1]^(present as u64));
+                    hashes[k]=hashes[k].wrapping_mul(0x100000001b3)^black_box(bits(f64::from_bits(result[0]))^bits(f64::from_bits(result[1]))^(present as u64));
                 }
             }
             ns[k]=begin.elapsed().as_nanos();
@@ -72,8 +76,8 @@ fn main() {
     for (d, now) in cases() {
         let input=d.unwrap_or(Deadline{at_ms:0.,tolerance_ms:0.,now_ms:0.});
         let answer=arm(d,now);
-        let (a,b)=answer.map_or((17,23),|(a,b)|(a.to_bits(),b.to_bits()));
-        println!("{} {} {} {} {} {} {}",d.is_some(),input.at_ms.to_bits(),
-            input.tolerance_ms.to_bits(),now.to_bits(),answer.is_some(),a,b);
+        let (a,b)=answer.map_or((17,23),|(a,b)|(bits(a),bits(b)));
+        println!("{} {} {} {} {} {} {}",d.is_some(),bits(input.at_ms),
+            bits(input.tolerance_ms),bits(now),answer.is_some(),a,b);
     }
 }

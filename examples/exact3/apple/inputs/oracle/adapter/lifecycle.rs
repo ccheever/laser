@@ -33,7 +33,7 @@ impl WorkerCore {
                 14=>self.requests.geometry(result.unwrap()),
                 _=>unreachable!(),
             }
-            done=request as u32;
+            done=u32::try_from(request).unwrap();
         }
     }
 }
