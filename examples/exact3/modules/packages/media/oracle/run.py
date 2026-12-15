@@ -157,7 +157,7 @@ def overlay(src,dest,depth=0):
                 if not (out/part).exists() or (f/part).read_bytes()!=(out/part).read_bytes():
                     shutil.copyfile(f/part,out/part)
             for extra in ('build.rs','src/kernel.rs','examples/baseline.rs','examples/generated.rs',
-                          'examples/common.rs','examples/vectors.rs'):
+                          'examples/common.rs','examples/vectors.rs','examples/refusals.rs'):
                 (out/extra).unlink(missing_ok=True)
             for other in f.iterdir():
                 if other.name not in ('Cargo.toml','src','examples') and not (out/other.name).is_symlink():
@@ -262,6 +262,16 @@ stage['original']=original
 stage['tests_sha256']=hashlib.sha256((crate/'src/tests.rs').read_bytes()).hexdigest()
 shutil.copyfile('oracle/vectors.rs',examples/'vectors.rs')
 shutil.copyfile('oracle/common.rs',examples/'common.rs')
+def panic_cases():
+    file=examples/'refusals.rs'
+    shutil.copyfile('oracle/refusals.rs',file)
+    try:
+        return json.loads(cargo('run','-q','--example','refusals'))
+    finally:
+        file.unlink()
+if name=='media':
+    reference=panic_cases()
+    assert any('panic' in row[-1] for row in reference)
 raw=cargo('run','-q','--example','vectors')
 # No overlay files are needed during the K-only replays.
 fcntl.flock(lock,fcntl.LOCK_UN)
@@ -300,6 +310,14 @@ fcntl.flock(lock,fcntl.LOCK_EX)
 overlay(rust,tree)
 assert hashlib.sha256((crate/'src/tests.rs').read_bytes()).hexdigest()==evidence['rung2']['tests_sha256']
 substitute(root,crate)
+if name=='media':
+    projected=panic_cases()
+    assert len(projected)==len(reference)
+    for orig,actual in zip(reference,projected):
+        assert orig==actual,(orig,actual)
+    stage['profile_cases']=len(projected)
+    stage['panics']=sum('panic' in row[-1] for row in reference)
+    print(len(projected),'checked profile cases including',stage['panics'],'panics',flush=True)
 env['EXACT_TEST_SKIP_K']='1'
 try:
     cargo('test','--lib','--','--test-threads=1')
@@ -330,10 +348,10 @@ for key,package in [('package',pkg),('dependent','exact-module-registry')]:
     stage[key]['k_entries']=dict(sorted(calls.items()))
 from subset import items, reachable
 local=dict(items(body[body.index('fn '+prefix+'_end('):]))
-program=dict(items(body+'\\n'+raw.expandtabs(2)))
+program=dict(items(body+'\n'+raw.expandtabs(2)))
 via_tests=reachable(program)(['test_'+t for t in tests])
 stage['unreplayed']=sorted(local.keys()-via_tests)
 assert not stage['unreplayed'],stage['unreplayed']
 stage['replay_only_exports']=sorted(set(re.findall(
-    r'^@export_abi\\npub fn ('+prefix+r'_\\w+)',body,re.M))-stage['package']['k_entries'].keys()-stage['dependent']['k_entries'].keys())
+    r'^@export_abi\npub fn ('+prefix+r'_\w+)',body,re.M))-stage['package']['k_entries'].keys()-stage['dependent']['k_entries'].keys())
 report.write_text(json.dumps(evidence,indent=2)+'\n')
