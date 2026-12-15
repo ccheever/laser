@@ -105,8 +105,9 @@ game/data and the matching GDReader declaration from delivery. Base
 already includes text and digest. Events supplies the specialized
 field readers and writers, ordered row operations, bounded distinct-name
 tables, stable merge and generation checks. There are no new shared types.
-The native record import subset cannot carry GcInputEvent or the nested
-input state. The production join and the isolated build use the same
+The original native record import subset could not carry GcInputEvent or
+the nested input state. Update 3 extends record calls across modules.
+The core plan still calls for a joined group manifest on both targets. The production join and the isolated build use the same
 source order for the common declarations.
 
 The first delivery integration needed the repository's pinned Bun.
@@ -157,10 +158,10 @@ would require a new measurement.
 
 ## Verification
 
-With compiler 378c10b8 the standalone dual-policy library verified
+On 378c10b8 and 2f0700f0 the standalone dual-policy library verified
 854 of 1,397 Lean sites on both targets. Residual checks total 543
-on each. The same build with RUST_TREE unset supplied the library
-for the full replay. A separate production build joined base/join,
+on each. The earlier full replay used an archive rebuilt with
+RUST_TREE unset. A separate 378c10b8 production build joined base/join,
 base/data.join and events/join in that order. Both targets verified
 818 of 1,350 sites with 532 remaining. The shared codec is a prefix
 of the vendored standalone one. Its omitted exports are unused here.
@@ -168,6 +169,12 @@ of the vendored standalone one. Its omitted exports are unused here.
 The full core build at 57ddbe47c stopped at tree/batch.lsrk:114
 with LSR0105, expected u64 and found GcPoseCount. The lead records
 the mismatch in LEAD-NOTES.md. No Tree edits were made here.
+The merge of 9a723f226 supplied the Tree fix. The new combined check
+on 2f0700f0 joined 140 sources, including Events in production mode.
+Both targets verified and built with 4,870 approved checks out of
+8,962, leaving 4,092 residual checks each. The native archive, generated
+bindings and Wasm bytes in the benchmark build match the Update 3
+standalone build exactly.
 
 The [receipt](evidence.json) separates 1,052 main tests from 63 private
 state comparisons. All three builds agreed. In addition to these tests,
@@ -251,6 +258,11 @@ The mutation command runs from the copied core directory.
 | state | 40 | 0 | 0 |
 | development | 40 | 0 | 0 |
 | commands | 39 | 1 | 0 |
+
+The first Update 3 invocation reported "the command does not pass on
+the unchanged copy" for contacts. The driver requested contacts_limits
+instead of contact_limits. Correcting the path restored the unchanged
+control. All five samples were relaunched in the same scratch directory.
 
 The first state sample accepted three changes. A player header can be
 compared without reading a name. The new test gives two headers different

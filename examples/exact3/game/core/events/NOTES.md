@@ -13,9 +13,9 @@ standalone builds use event vendor copies. Only append commands.lsrk
 for development. Select GC_DEVELOPMENT_DELIVERY=false in that build.
 No other configuration requires editing the input wire format.
 
-The aggregate at 57ddbe47c stopped in tree/batch.lsrk:114 on the
-GcPoseCount mismatch recorded in LEAD-NOTES.md. The isolated production
-build uses both shared manifests and the events join. The development
+The aggregate at 9a723f226 with this Events join built on 2f0700f0.
+All 140 sources passed both targets with 4,870 approved sites and
+4,092 residual checks per target. The development
 ABI test library is separate from the production manifest. InputFault
 uses a one-based u32 in GcInput.fault with zero for normal execution.
 
