@@ -131,3 +131,30 @@ matched the vendored text module to snapshot 006, the newest published
 copy. The inventory still has one row per Rust file at the pin. The
 updated notes identify the additional checks. No partial or untouched
 row remains.
+
+## Verification on compiler update 5
+
+The Linux x86-64 run of `./check.sh --resume` passed from a clean
+archive of 4393450d6 with Laser 91ed8193 and Rust 1.100.1. The ten
+generated suites and targeted fault runs used results checked against
+the same pin, inputs and log hashes. The per-file audit ran separately
+from that archive and the full command verified its input hash. The
+archive manifest matched before and after the checks. The K-only build
+with no Rust tree configured produced identical joined K. I did not
+rerun on macOS arm64.
+
+- All 27 entry skips changed the client result or failed the client
+  (10 and 17 respectively). All 44 individual site skips did the same
+  (25 and 19). Only the deliberately restored Rust body in S1 made the
+  reads skip unobservable while the shared entry skip changed output.
+- Stock and integrated API tests passed 69 each. The dependent passed
+  313 with 18 ignored. Each of four source and sequence comparisons
+  agreed with Rust on one million generated inputs.
+- The three arms agreed on 1,516 test executions. Both profiles matched
+  all 19,589 vectors on native64 and wasm32. Each Wasm profile also
+  passed 23 exported tests. All 30 earlier fault injections and eight
+  reviewer mutations were detected.
+
+[Generated evidence](evidence.json) records the inputs, test counts,
+mutation outcomes, skips and Lean results. [Research notes](research.md)
+describe the initial failures and how the archive was checked.

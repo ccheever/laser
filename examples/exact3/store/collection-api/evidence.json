@@ -1,8 +1,9 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
+  "stack_kib": "65536",
   "snapshots": {
     "vendor/base/text.lsrk": "006"
   },
@@ -27,30 +28,30 @@
       ],
       "lean": {
         "native64": {
-          "approved": 2396,
-          "residual": 2809,
-          "functions": 401
+          "approved": 2428,
+          "residual": 2818,
+          "functions": 406
         },
         "wasm32": {
-          "approved": 2396,
-          "residual": 2809,
-          "functions": 401
+          "approved": 2428,
+          "residual": 2818,
+          "functions": 406
         },
         "wide_native64": {
-          "approved": 2409,
-          "residual": 2828,
-          "functions": 403
+          "approved": 2441,
+          "residual": 2837,
+          "functions": 408
         },
         "wide_wasm32": {
-          "approved": 2409,
-          "residual": 2828,
-          "functions": 403
+          "approved": 2441,
+          "residual": 2837,
+          "functions": 408
         }
       },
-      "wasm_tests": 18,
-      "wide_wasm_tests": 18,
-      "module_sha256": "bffb8b15273e1499d0775206e2266831172a57c44b645c87ceabb854a3ec9c04",
-      "wide_module_sha256": "3bac04d3f473f0b4f081766ee1ed73617ee3c866db5eb19da6cea44f7ac8a3d7"
+      "wasm_tests": 23,
+      "wide_wasm_tests": 23,
+      "module_sha256": "d1f419d8dfc1578b65e59e105f19c87c6619f33880116a65eae97e4d30a6d362",
+      "wide_module_sha256": "479cf769f92f4428b4000b5c9741437c9020f0a16ff76cc9e4d30f74f02ba3dc"
     },
     "2": {
       "commands": [
@@ -70,6 +71,7 @@
         "python3 oracle/preflight.py",
         "python3 oracle/suites.py",
         "python3 oracle/owner.py",
+        "python3 oracle/reviewer.py",
         "laser test replay.lsrk --target=native64 --pilot-fuel 200000000",
         "laser test packets.lsrk --target=native64 --pilot-fuel 200000000",
         "laser test traces.lsrk --target=native64 --pilot-fuel 200000000",
@@ -84,8 +86,9 @@
         "python3 oracle/ordered_seeds.py",
         "gzip -dc oracle/vectors.gz | cmp - \"$S/vectors\"",
         "cmp oracle/witness.lsrk \"$S/witness.lsrk\"",
+        "cmp oracle/guards/source.lsrk \"$S/served.lsrk\"",
         "python3 oracle/audit.py",
-        "kmutate FILE --root . --run 'if [ -n \"${CA_SHELL_ENV:-}\" ]; then . \"$CA_SHELL_ENV\" || exit 1; fi; python3 oracle/audit.py' --max 1 --seed 1 --jobs 1 --timeout 600"
+        "kmutate FILE --root . --run 'if [ -n \"${CA_SHELL_ENV:-}\" ]; then . \"$CA_SHELL_ENV\" || exit 1; fi; python3 oracle/audit.py' --max 2 --seed 1 --jobs 1 --timeout 600"
       ],
       "native_vectors": 19589,
       "wasm_vectors": 19589,
@@ -545,59 +548,59 @@
       "vector_sha256": "40fca6a229a66b1ef0456391709fc1ecf56022fd99bc483cf9fa800d5e8e6fea",
       "suites": {
         "replay": {
-          "tests": 798,
-          "sha256": "d6c0873e376d28fe26028f9b56527db5b09398050ef3b796743402fc021eb185",
+          "tests": 803,
+          "sha256": "2b17bd5fe639fee10ccf25934ddf6bb24ee099f6a0bcbb7a82ea2d8af1411ec7",
           "vectors": 6567
         },
         "packets": {
-          "tests": 327,
-          "sha256": "4d4d5d7ff2c5b7b147e183336f0b9d1b5ec5ab2ac85f3401fd07b5a3b2860bce",
+          "tests": 332,
+          "sha256": "f5ed5a6447a78302e2cfb675a5593265172144a15702f8877ac2ba07208ea10d",
           "vectors": 2660
         },
         "traces": {
-          "tests": 44,
-          "sha256": "cb2c785b60eefb9bf0b381b00fe34d1d2a309686628b96a4c8ebf6a77b63e992",
+          "tests": 49,
+          "sha256": "ba89ec2d895308acc578adf2d8ccccc6781293c9956b52861b04133485e53218",
           "vectors": 5164
         },
         "expanded": {
-          "tests": 82,
-          "sha256": "2264695743a909aff56dcca8c43c166fb7199b0c13246d15bb0da624336fdddb",
+          "tests": 87,
+          "sha256": "ded79de27b0a832b56cf64aeb7cdee0473d5a17398321a8e820bd017556677dc",
           "vectors": 64
         },
         "lexemes": {
-          "tests": 26,
-          "sha256": "c72dc791971cb0b618c9ac266f8b012c6b5b290e3b47d8e2ba037a8b27d04592",
+          "tests": 31,
+          "sha256": "3d756eb6c07ba87410b1fe887b0daf6f9ca84558630cc349952b0f0db77f480e",
           "vectors": 8
         },
         "oversize": {
-          "tests": 20,
-          "sha256": "12958b4794b95b2fa954c7591a763445b733faac6c532d9651b8b9248faa3da1",
+          "tests": 25,
+          "sha256": "964805f01d59883d6bded25f4c0c459f0d8bed781b6aa299af14c35de5b51a72",
           "vectors": 3
         },
         "pages": {
-          "tests": 21,
-          "sha256": "4a9420f59c9b747e2b7ef9f956cb6ab8e45a679858738bd8b88f7b1431c9417a",
+          "tests": 26,
+          "sha256": "08fa177f142a121187a782c74e5d3a38e3988a993fc49f233189134eb0fd737f",
           "vectors": 3
         },
         "counted": {
-          "tests": 21,
-          "sha256": "474b88ebe185fff313bc42007d528dfff03dff806110a7d119cb941ec0d5508f",
+          "tests": 26,
+          "sha256": "c4615f717ea6f127a9dda7d41f187722610496e69db6b8856a0770a013db4e21",
           "vectors": 3
         },
         "limit": {
-          "tests": 19,
-          "sha256": "6991f92ba862d8afae1c66e8d2356eb10cc60eac3342a9b1fdd6c2357d2ec703",
+          "tests": 24,
+          "sha256": "294c0a4e662d3503e4db4c909c62150c396a7dc5d7231f17a66194fd18531869",
           "vectors": 4
         },
         "retained": {
-          "tests": 19,
-          "sha256": "40aae0c0568038aa6ea32f1f2d1420656848fa484c4097621a1132c29e5eba31",
+          "tests": 24,
+          "sha256": "97741341d14582477f52edb87315851ab048358004184b208ce9b72dd59e0bba",
           "vectors": 2306
         }
       },
-      "three_arm_tests": 1446,
+      "three_arm_tests": 1516,
       "audit": {
-        "inputs": "50d97a0b2d26a2b15de9f528c081c99815466f4f40a04f63dc473ad6fecbef36",
+        "inputs": "5cfa7b29fd4cd23547b53c007a8c40400d9582151528a8ca3be3300870a53ae0",
         "results": {
           "forward.lsrk": [
             {
@@ -605,6 +608,13 @@
               "class": "1",
               "was": "h[state+9]!=2",
               "became": "false",
+              "result": "refused"
+            },
+            {
+              "line": "93",
+              "class": "1",
+              "was": "<",
+              "became": "<=",
               "result": "refused"
             }
           ],
@@ -615,9 +625,23 @@
               "was": "==",
               "became": "!=",
               "result": "refused"
+            },
+            {
+              "line": "159",
+              "class": "1",
+              "was": "h[v]!=1 or (i>0 and h[v+1]<=last)",
+              "became": "false",
+              "result": "refused"
             }
           ],
           "apart.lsrk": [
+            {
+              "line": "164",
+              "class": "1",
+              "was": "r.pos<r.end and s[r.pos]==7",
+              "became": "false",
+              "result": "refused"
+            },
             {
               "line": "258",
               "class": "1",
@@ -628,6 +652,13 @@
           ],
           "boundary.lsrk": [
             {
+              "line": "22",
+              "class": "1",
+              "was": "record.len<7",
+              "became": "true",
+              "result": "refused"
+            },
+            {
               "line": "77",
               "class": "1",
               "was": "<",
@@ -636,6 +667,14 @@
             }
           ],
           "bulk.lsrk": [
+            {
+              "line": "5",
+              "class": "1",
+              "was": "<",
+              "became": "<=",
+              "result": "equivalent",
+              "reason": "Only the 4096-byte case changes. Both paths reserve 513 words, store length 4096 and pack each eight bytes little-endian into one of 512 complete words. No suffix exists. Both return CA_FULL without advancing on shortage."
+            },
             {
               "line": "8",
               "class": "1",
@@ -651,6 +690,13 @@
               "was": "==",
               "became": "!=",
               "result": "refused"
+            },
+            {
+              "line": "56",
+              "class": "1",
+              "was": "kind==8",
+              "became": "false",
+              "result": "refused"
             }
           ],
           "descriptor.lsrk": [
@@ -660,9 +706,23 @@
               "was": "==",
               "became": "!=",
               "result": "refused"
+            },
+            {
+              "line": "205",
+              "class": "1",
+              "was": "true",
+              "became": "false",
+              "result": "refused"
             }
           ],
           "digest.lsrk": [
+            {
+              "line": "68",
+              "class": "1",
+              "was": "<",
+              "became": "<=",
+              "result": "refused"
+            },
             {
               "line": "111",
               "class": "1",
@@ -678,9 +738,23 @@
               "was": "or",
               "became": "and",
               "result": "refused"
+            },
+            {
+              "line": "81",
+              "class": "1",
+              "was": "sole",
+              "became": "false",
+              "result": "refused"
             }
           ],
           "generic.lsrk": [
+            {
+              "line": "54",
+              "class": "1",
+              "was": "rest-leaf<leaf",
+              "became": "false",
+              "result": "refused"
+            },
             {
               "line": "112",
               "class": "1",
@@ -690,6 +764,13 @@
             }
           ],
           "layout.lsrk": [
+            {
+              "line": "130",
+              "class": "1",
+              "was": "n!=0",
+              "became": "true",
+              "result": "refused"
+            },
             {
               "line": "142",
               "class": "1",
@@ -706,9 +787,23 @@
               "became": "true",
               "result": "equivalent",
               "reason": "The skipped prefix consists entirely of ASCII, each byte a complete UTF-8 scalar. Starting base_validate at byte zero accepts exactly the same suffixes as starting at the first non-ASCII byte. Empty input still returns true. Only the amount of work changes."
+            },
+            {
+              "line": "109",
+              "class": "1",
+              "was": "condition",
+              "became": "false",
+              "result": "refused"
             }
           ],
           "messages.lsrk": [
+            {
+              "line": "21",
+              "class": "1",
+              "was": "==",
+              "became": "!=",
+              "result": "refused"
+            },
             {
               "line": "26",
               "class": "1",
@@ -718,6 +813,13 @@
             }
           ],
           "number.lsrk": [
+            {
+              "line": "97",
+              "class": "1",
+              "was": "e<f.min_e",
+              "became": "false",
+              "result": "refused"
+            },
             {
               "line": "127",
               "class": "1",
@@ -733,9 +835,23 @@
               "was": "<",
               "became": "<=",
               "result": "refused"
+            },
+            {
+              "line": "186",
+              "class": "1",
+              "was": "pos.leaf<m.leaves and as_u64(pos.slot)==h[as_u32(h[m.dir+pos.leaf])]",
+              "became": "false",
+              "result": "refused"
             }
           ],
           "origin.lsrk": [
+            {
+              "line": "148",
+              "class": "1",
+              "was": "presented==0",
+              "became": "true",
+              "result": "refused"
+            },
             {
               "line": "246",
               "class": "1",
@@ -751,9 +867,23 @@
               "was": "i==CA_NONE",
               "became": "true",
               "result": "refused"
+            },
+            {
+              "line": "39",
+              "class": "1",
+              "was": "op==14",
+              "became": "false",
+              "result": "refused"
             }
           ],
           "records.lsrk": [
+            {
+              "line": "313",
+              "class": "1",
+              "was": "tag==1",
+              "became": "true",
+              "result": "refused"
+            },
             {
               "line": "706",
               "class": "1",
@@ -763,6 +893,13 @@
             }
           ],
           "remedy.lsrk": [
+            {
+              "line": "2",
+              "class": "1",
+              "was": "tag==0",
+              "became": "false",
+              "result": "refused"
+            },
             {
               "line": "17",
               "class": "1",
@@ -778,6 +915,13 @@
               "was": "<",
               "became": "<=",
               "result": "refused"
+            },
+            {
+              "line": "169",
+              "class": "1",
+              "was": "not ca_init(edit h:)",
+              "became": "false",
+              "result": "refused"
             }
           ],
           "session.lsrk": [
@@ -786,6 +930,13 @@
               "class": "1",
               "was": "stage==0",
               "became": "true",
+              "result": "refused"
+            },
+            {
+              "line": "62",
+              "class": "1",
+              "was": ">=",
+              "became": ">",
               "result": "refused"
             }
           ],
@@ -796,9 +947,24 @@
               "was": "d==0",
               "became": "true",
               "result": "refused"
+            },
+            {
+              "line": "68",
+              "class": "1",
+              "was": "!=",
+              "became": "==",
+              "result": "equivalent",
+              "reason": "The sampled occurrence is args[1]!=0. It changes only the temporary CaLayout.local field. ca_layout_edit reads fields and adopt only. ca_open_layouts saves the original args[1] separately in allow_local, which governs the subsequent write. The adoption comparison on the same line is guarded by test_ca_edit_local_and_adopt_flags."
             }
           ],
           "store.lsrk": [
+            {
+              "line": "9",
+              "class": "1",
+              "was": "<",
+              "became": "<=",
+              "result": "refused"
+            },
             {
               "line": "10",
               "class": "1",
@@ -815,6 +981,13 @@
               "was": "!=",
               "became": "==",
               "result": "refused"
+            },
+            {
+              "line": "119",
+              "class": "1",
+              "was": "h[anchor]!=2",
+              "became": "false",
+              "result": "refused"
             }
           ],
           "view.lsrk": [
@@ -824,9 +997,23 @@
               "was": "h[f+2]!=0 and tag==3",
               "became": "true",
               "result": "refused"
+            },
+            {
+              "line": "47",
+              "class": "1",
+              "was": "op==2",
+              "became": "false",
+              "result": "refused"
             }
           ],
           "wire.lsrk": [
+            {
+              "line": "44",
+              "class": "1",
+              "was": "and",
+              "became": "or",
+              "result": "refused"
+            },
             {
               "line": "141",
               "class": "1",
@@ -837,15 +1024,65 @@
           ]
         },
         "seed": 1,
-        "max_per_file": 1,
+        "max_per_file": 2,
         "counts": {
-          "refused": 25,
-          "equivalent": 1
+          "refused": 49,
+          "equivalent": 3
         }
       },
-      "extra_rust_vectors": 11,
-      "owner_tests": 69,
-      "owner_sha256": "0adefa54f9d7ee39ee04214c7d0a09d3d7b3b5f166b2d293f67a74c6fcbd27ea",
+      "reviewer_seeds": {
+        "m1": {
+          "file": "number.lsrk",
+          "was": "s.len-at>1",
+          "became": "s.len-at>2",
+          "rejected_by": "test_ca_seeded_one_edit_number_lexemes_are_refused"
+        },
+        "m2": {
+          "file": "number.lsrk",
+          "was": "half==0 and (tail or (q&1)!=0)",
+          "became": "half==0 and tail",
+          "rejected_by": "test_ca_rounding_tie_parity"
+        },
+        "m3": {
+          "file": "evolution.lsrk",
+          "was": "next): return 2",
+          "became": "next): return 1",
+          "rejected_by": "test_ca_seeded_incompatible_format_range_requires_staged_recovery"
+        },
+        "m4": {
+          "file": "evolution.lsrk",
+          "was": "for j in 0..<i:",
+          "became": "for j in 1..<i:",
+          "rejected_by": "test_ca_duplicate_in_first_field_precedes_zero"
+        },
+        "m5": {
+          "file": "evolution.lsrk",
+          "was": "*%1099511628211",
+          "became": "*1099511628211",
+          "rejected_by": "test_ca_permanent_field_numbers_are_order_independent"
+        },
+        "m6": {
+          "file": "wire.lsrk",
+          "was": "count<=remaining",
+          "became": "count<remaining",
+          "rejected_by": "test_ca_sequence_exact_remaining"
+        },
+        "m7": {
+          "file": "wire.lsrk",
+          "was": "!=tag: return 103",
+          "became": "!=tag: return 102",
+          "rejected_by": "test_ca_envelope_tag_before_payload"
+        },
+        "m8": {
+          "file": "number.lsrk",
+          "was": "e>f.max_e:",
+          "became": "e>f.max_e+1:",
+          "rejected_by": "test_ca_exponent_saturates_at_infinity"
+        }
+      },
+      "extra_rust_vectors": 15,
+      "owner_tests": 89,
+      "owner_sha256": "c438693389d1c22dcb93d13950725223ae6c0d98b6107dbfa16ca9819070a76d",
       "mutations": 30,
       "work_seed_sizes": {
         "linear": [
@@ -914,7 +1151,7 @@
         "ca_format_query": "mismatch",
         "ca_format_schema": "failed",
         "ca_leaf_action": "failed",
-        "ca_origin_id": "mismatch",
+        "ca_origin_id": "failed",
         "ca_origin_text": "failed",
         "ca_prepare": "failed",
         "ca_projection": "failed",
@@ -922,7 +1159,7 @@
         "ca_require": "mismatch",
         "ca_rollback": "mismatch",
         "ca_seek": "failed",
-        "ca_sequence": "mismatch",
+        "ca_sequence": "failed",
         "ca_session": "failed",
         "ca_storage": "failed",
         "ca_store_code": "mismatch",
@@ -931,6 +1168,56 @@
         "ca_view": "failed",
         "ca_wire_read": "failed",
         "ca_wire_write": "failed"
+      },
+      "site_bypasses": {
+        "apart.rs:call:ca_storage:1": "failed",
+        "apart.rs:field_key:ca_field_name:1": "mismatch",
+        "descriptor.rs:call:ca_projection:1": "failed",
+        "digest.rs:digest_id:ca_digest_part:1": "mismatch",
+        "digest.rs:digest_id:ca_digest_part:2": "mismatch",
+        "evolution.rs:check_rollback_compatible:ca_rollback:1": "mismatch",
+        "evolution.rs:is_valid:ca_format_query:1": "mismatch",
+        "evolution.rs:query:ca_durability:1": "mismatch",
+        "evolution.rs:reads:ca_format_query:1": "mismatch",
+        "evolution.rs:shape_digest_by_field_number:ca_digest_fields:1": "mismatch",
+        "lib.rs:require:ca_require:1": "mismatch",
+        "ordered.rs:action:ca_leaf_action:1": "failed",
+        "ordered.rs:bound:ca_endpoint:1": "mismatch",
+        "ordered.rs:cardinality:ca_leaf_action:1": "mismatch",
+        "ordered.rs:search:ca_seek:1": "failed",
+        "ordered.rs:take_one:ca_cursor:1": "mismatch",
+        "origin.rs:collection_id:ca_origin_id:1": "failed",
+        "origin.rs:fmt:ca_origin_text:1": "failed",
+        "origin.rs:invoke:ca_session:1": "mismatch",
+        "origin.rs:prepare:ca_session:1": "failed",
+        "records.rs:remedy:ca_remedy_text:1": "failed",
+        "records.rs:store_refusal:ca_store_code:1": "mismatch",
+        "schema.rs:fmt:ca_format_schema:1": "failed",
+        "schema.rs:validate_owners:ca_validate_schema:1": "failed",
+        "source.rs:prepare:ca_prepare:1": "failed",
+        "source.rs:step:ca_view:1": "failed",
+        "transport.rs:read_typed:ca_wire_read:1": "failed",
+        "transport.rs:write_words:ca_wire_write:1": "failed",
+        "validate.rs:accepted:ca_typed_status:1": "failed",
+        "wire.rs:encode:ca_envelope:1": "failed",
+        "wire.rs:read:ca_wire_read:1:bool": "failed",
+        "wire.rs:read:ca_wire_read:1:f64": "mismatch",
+        "wire.rs:read:ca_wire_read:1:i64": "mismatch",
+        "wire.rs:read:ca_wire_read:1:u32": "mismatch",
+        "wire.rs:read:ca_wire_read:1:u64": "mismatch",
+        "wire.rs:read:ca_wire_read:1:u8": "mismatch",
+        "wire.rs:receive:ca_envelope:1": "failed",
+        "wire.rs:sequence:ca_sequence:1": "failed",
+        "wire.rs:write:ca_wire_write:1:bool": "mismatch",
+        "wire.rs:write:ca_wire_write:1:f64": "mismatch",
+        "wire.rs:write:ca_wire_write:1:i64": "mismatch",
+        "wire.rs:write:ca_wire_write:1:u32": "mismatch",
+        "wire.rs:write:ca_wire_write:1:u64": "mismatch",
+        "wire.rs:write:ca_wire_write:1:u8": "mismatch"
+      },
+      "reads_fallback": {
+        "entry": "mismatch",
+        "site": "survived"
       },
       "probe_command": "python3 oracle/adapter/bypass.py",
       "generated": {
