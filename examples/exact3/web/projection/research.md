@@ -87,3 +87,24 @@ present groups outside the hold list reached nine source conflicts.
 The first was styles/support/printer.lsrk motion_easing_validate versus
 edits/vendor/motion/linked.lsrk. See the lead notes for the integration
 holds. No change was made in another group's directory.
+
+## Update 6
+
+On compiler 335a4d45 the same optimized compare executable run with
+`bench` produced the nine pairs in baseline-335a4d45.json. The medians
+were 350.73 ms in Rust and 419.90 ms in K through the adapter. Eight
+pairs favored Rust. The retained capacities stayed at 3,328 and 6,144
+bytes. Other lanes shared the machine and the spread is large. Use
+the paired data for the same run, never a timing difference between
+compiler versions. The Rust string adapter reserves the six-byte
+worst case for every character. A length pass might reduce that cost
+at the price of another scan.
+
+The sampled page faults removed a preorder check and forced a
+content-write failure. The replay refused both. The document sample
+initially accepted changing the active-arm guard from >= to >.
+The additional boundary test passes an arm equal to the table length,
+and also exercises an out-of-range parent, empty ranges, a one-past
+range, a missing arm and a missing parent. An unchanged copy had taken
+555 seconds on this host. The sampling timeout is now 1,500 seconds
+so an overloaded machine is less likely to lose a trial.

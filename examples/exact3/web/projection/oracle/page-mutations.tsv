@@ -1,0 +1,3 @@
+file	line	class	was	became	result	seconds	source
+page.lsrk	69	1	not web_projection_quote(edit dst:, edit pos:, text: content)	true	refused	559	if not web_projection_quote(edit dst:, edit pos:, text: content): return -1
+page.lsrk	103	1	end<=i or end>limit or flags>=1024	false	refused	602	if end<=i or end>limit or flags>=1024: return -3
