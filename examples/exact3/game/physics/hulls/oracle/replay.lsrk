@@ -148,3 +148,19 @@ pub fn test_coplanar_work() -> bool:
 	src[23]=f32_to_bits(0.625)
 	if hu_build(src: src.as_slice(),edit dst: dst.as_mut_slice(),edit work: w.as_mut_slice())!=0: return false
 	return dst[0]==4 and dst[1]==4 and w[0]==84 and w[1]==623 and w[2]==214 and w[3]==20
+
+@export_abi
+pub fn test_turn_threshold() -> bool:
+	var w: FixedArray[u64,4]=fixed_new()
+	var p: FixedArray[f64,9]=fixed_new()
+	var dst: FixedArray[u32,65]=fixed_new()
+	// In sorted XY order the lower turn is exactly p[7].
+	p[3]=1.0
+	p[6]=1.0
+	let face=HuPlane(mask: 7,axis: 2,rev: false)
+	p[7]=f64_from_bits(f64_to_bits(HU_EPS)-1)
+	if hu_outline(p: p.as_slice(),n: 3,face:,edit dst: dst.as_mut_slice(),start: 0,edit work: w.as_mut_slice())!=6: return false
+	p[7]=HU_EPS
+	if hu_outline(p: p.as_slice(),n: 3,face:,edit dst: dst.as_mut_slice(),start: 0,edit work: w.as_mut_slice())!=6: return false
+	p[7]=f64_from_bits(f64_to_bits(HU_EPS)+1)
+	return hu_outline(p: p.as_slice(),n: 3,face:,edit dst: dst.as_mut_slice(),start: 0,edit work: w.as_mut_slice())==0 and dst[0]==3

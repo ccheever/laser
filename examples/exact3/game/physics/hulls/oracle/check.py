@@ -112,7 +112,7 @@ def build():
         groups=re.findall(r"pub fn test_(\w+)",tests)
         check_join(tests)
         (work/"suite.lsrk").write_text(tests)
-        report=run(laser,"test","suite.lsrk").stdout
+        report=run(laser,"test","suite.lsrk","--pilot-fuel","200000000").stdout
         assert groups and f"{len(groups)}/{len(groups)} passed" in report,report
         wasm_replay(tests)
         info["standalone_groups"]=len(groups)
@@ -286,7 +286,7 @@ def replay(code):
     groups=re.findall(r"pub fn test_(\w+)",tests)
     assert groups and len(set(groups))==len(groups)
     (work/"suite.lsrk").write_text(tests)
-    msg=run(laser,"test","suite.lsrk").stdout
+    msg=run(laser,"test","suite.lsrk","--pilot-fuel","200000000").stdout
     assert f"{len(groups)}/{len(groups)} passed" in msg,msg
     run(laser,"build","suite.lsrk","--release","--lean","--target=wasm32","-o","suite.wasm","--wasm-ld-arg","-zstack-size=2097152")
     run("node",here/"oracle/wasm.mjs",*["laser_test_"+t for t in groups])

@@ -67,6 +67,16 @@ fn hulls() {
     for _ in 0..3 {
         inputs.push((0..10).map(|_| V::new(next(), next(), next())).collect());
     }
+    let sphere: Vec<V> = (0..50)
+        .map(|_| {
+            let v = V::new(next() - 0.5, next() - 0.5, next() - 0.5);
+            v.normalize_or_zero()
+        })
+        .collect();
+    // A simplicial hull of 34 vertices has 64 faces. The next
+    // vertex makes the builder encounter face 65.
+    inputs.push(sphere[..34].to_vec());
+    inputs.push(sphere[..35].to_vec());
     for (i, p) in inputs.into_iter().enumerate() {
         println!("@export_abi\npub fn test_points{i}() -> bool:\n\tvar b: FixedArray[u32,4354]=fixed_new()\n\tvar w: FixedArray[u64,4]=fixed_new()\n\tvar src: FixedArray[u32,{}]=fixed_new()",p.len()*3);
         for (j, f) in p.iter().flat_map(|v| [v.x, v.y, v.z]).enumerate() {
@@ -78,16 +88,27 @@ fn hulls() {
         if i == 0 {
             println!("\tif w[0]!=56 or w[1]==0 or w[2]==0 or w[3]==0: return false");
         }
-        answer(ConvexHull3D::from_points(p), false);
+        let n = p.len();
+        let result = ConvexHull3D::from_points(p);
+        if n == 34 {
+            let bytes = exact_game_data::encode(result.as_ref().unwrap());
+            let mut reader = Reader::new(&bytes);
+            Vec::<V>::decode(&mut reader).unwrap();
+            assert_eq!(Vec::<Vec<u32>>::decode(&mut reader).unwrap().len(), 64);
+        } else if n == 35 {
+            assert!(matches!(
+                result,
+                Err(StepError::Capacity {
+                    field: "point hull faces",
+                    required: 65,
+                    limit: 64
+                })
+            ));
+        }
+        answer(result, false);
     }
     // Also compared via the native ABI beyond Pilot's single-test fuel.
     let edge = cloud(64);
-    let sphere = (0..50)
-        .map(|_| {
-            let v = V::new(next() - 0.5, next() - 0.5, next() - 0.5);
-            v.normalize_or_zero()
-        })
-        .collect();
     for p in [edge, sphere] {
         println!(
             "// large {:?}",
