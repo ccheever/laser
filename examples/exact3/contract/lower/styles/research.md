@@ -1340,3 +1340,10 @@ The separate prior-name and publication helpers passed the complete
 module certified 42,174 of 45,956 sites. This replay used the 35,705
 Rust answers and the f0dba3069 production source with the class tests
 from 1974eb92d0. It precedes the component storage change.
+
+The component planner at 94ff4198fe passed 241 focused tests on three
+arms, including 1,222 component and 1,312 border vectors. The library
+certified 5,294 of 8,372 sites. The generator at e2b9e8cfcb compared
+one million generated syntax trees against a recursive allocation of
+slots. It also checked 499,968 ill-formed byte sequences and all 15
+single-entry bypasses failed, including cl_styles_component.
