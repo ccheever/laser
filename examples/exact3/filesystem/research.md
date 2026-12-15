@@ -525,3 +525,59 @@ closures. The shared bound helper handles the u64 entry limit. The
 first completion sweep rejected all 14 edits. The NT implementation
 and its test suite still require a Windows host. PORTING.md leaves
 these platform files untouched.
+
+### Current check on cd28128f64
+
+Compiler 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 with rustc 1.100.1 (20ddd0171 2026-11-25)
+and Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f. All eight base files match snapshot 007.
+Native Lean approved 1,859 of 2,534 sites with 675 checks remaining.
+Wasm approved 1,873 of 2,580. The separate two-module import
+test approved 13 of 43 sites. The [evidence](evidence.json) records the
+generated interface hash and commands.
+
+The reference passed 18 tests. The harvest passed 22 tests.
+All 112 guard decisions matched. Each of the optimized, sanitizer
+and Pilot runs passed 231 tests. Wasm passed 53 private tests and
+178 replay traces under Node. The 173 snapshots and five fatal
+requests matched. Five distinct racing inputs had stable fixtures.
+Four imported walk tests and 39 live bounded batches passed. The
+three decoder entries matched on one million generated inputs each.
+K matched 846 process executions and 21 scaling cases.
+
+All 36 named mutations were rejected. The new sweeps rejected 40 of
+40 Directory edits, 14 of 14 completion edits and 28 of 29 diagnostic
+edits with no timeouts. The sole equivalent change preserved the
+sticky error. The two unsampled equivalent Directory changes were
+rechecked. The earlier 13 files retain 480 seeded edits with 469
+rejected and 11 equivalent on the same pin. Four earlier equivalents
+were checked separately in that run. See mutation-survivors.tsv.
+The adapter passed 19 tests with 18 public observations matching.
+The generated entry wrappers observed 26 entries. All 27 bypasses
+were detected, including the equivalent host substitutions.
+
+The full check returned 1. Only the two contract commands failed,
+both with exit 101. K passed 2,274, failed 117 and ignored 4.
+Stock Rust passed 2,274, failed 117 and ignored 4.
+The same 117 tests failed on both backends and in the pre-change baseline.
+Rung 3 remains blocked. Shipping Rust remains in place.
+
+### Matched workloads on cd28128f64
+
+[observed] The three pairs from `./check.sh bench` each read the same
+4,096-byte file 256 times through the resident reader. The driver
+checked every reply. Times include process startup. Peak RSS is from
+GNU time on Linux. No speed threshold was applied.
+
+~~~csv
+pair,first,rust_ns,k_ns,rust_peak_kib,k_peak_kib
+1,rust-filesystem,21443821,42644626,2304,2304
+2,filesystem,44414624,44895475,2304,2304
+3,rust-filesystem,33353148,58250212,2304,2304
+~~~
+
+In the scale check the 4,000-entry names request took 0.0339 s
+with K and 0.0229 s with Rust. Inventory of the 4,294,967,297-byte
+sparse file matched in both count and digest. K took 43.3735 s
+and Rust took 5.4616 s. These are individual samples on a shared
+host. The streaming window bounds payload storage for inventory.
+Unbounded single loans and aggregate outputs remain unresolved.
