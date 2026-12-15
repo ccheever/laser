@@ -302,3 +302,17 @@ carrier run include the five child-output failures described above.
 [The fresh control](oracle/runs/stock_children.json) and
 [the linked check](oracle/runs/rung3_children.json) restored those
 five under the parent-only flag. The package check remains red.
+
+### Cross-file staging and numeric rows
+
+A production entry that imports a test-only name fails with
+`LSR0202 unused import ses_path_new`. Import just the operations
+the entry calls. A separate consumer can import the whole test surface.
+The two-file writer now builds on both targets.
+
+The local declaration `var rows: FixedArray[SesSourcePath,3]=fixed_new()`
+in a consumer of source_path.lsrk gives `LSR1003 a local record array
+needs a locally declared row`. Replacing it with an arena then using
+`rows.as_mut_slice()` gives `LSR0107 unknown Arena method`.
+I wanted the consumer to pass a locally allocated three-row table to a
+sibling. The ABI can already lend a Slice[SesSourcePath] directly.

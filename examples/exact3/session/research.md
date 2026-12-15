@@ -509,3 +509,32 @@ the generated ABI. Both accepted 562,500 strings per sample. Median
 peak RSS was 1.5 MiB for each process, with one K peak of 2.25 MiB.
 These samples ran on a shared machine and cover just this predicate.
 See [jobs/bench.json](jobs/bench.json).
+
+## Source path and writer adoption on 335a4d45
+
+The first inventory uses GROUPS.tsv as the authority for crate ownership.
+A line count is the sum of unique paths on that line at publication.
+Counts overlap across seams. An adopted interface has a real caller.
+Only a coverage change counts as a freed file. The two test-only partial
+rows have platform or timing blockers. The Contract compiler dependency
+of condition.rs belongs in NEEDS.md.
+
+The first slice moved the writer's retained paths, preimage, replacement
+and both lease names from Rust into K. The Rust host now projects a
+SesStaged image and the seven-word operation state. I compared
+Path::with_added_extension on trailing separators, dot components,
+dot-dot, hidden names and other Unix bytes. A new oracle observation
+checks the implicit holder, resource and release in the real registry.
+The 63 existing observations matched, including 14 filesystem traces.
+All 71 editing cases passed on four builds. Both omitting and replacing
+each of 15 binding results changed the observed behavior. All 39 targeted
+faults were refused. The broad samples rejected 32 of 36 changes after
+adding the missing boundaries. The remaining four outcomes are explained
+in the two mutation-survivors.tsv files.
+
+The first joined build refused unused imports when the consumer's whole
+test interface went into the production entry. The entry now imports
+only the operations used by production. The separate suite imports
+the full tested interface. Native O3, ASan/UBSan, Pilot and wasm32 passed
+964 cases. The added negative test also checks precondition trap 4 in
+both native builds and a Pilot contract violation.

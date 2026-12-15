@@ -65,10 +65,10 @@ def archive_helper():
 
 def matched_replay():
     build=dict(ok=True,compiler_pin="pin",sha256="src",modules={"a":[]},inputs={"base":"digest"},groups=["a"])
-    suite=dict(build,cases={"a":3},wasm=3,passed=3,arms=["native-o3","native-asan-ubsan","pilot"])
+    suite=dict(build,cases={"shared":1,"a":2},wasm=3,passed=3,arms=["native-o3","native-asan-ubsan","pilot"])
     assert validated_suite(build,suite)["passed"]==3
     for changes in (dict(compiler_pin="old"),dict(sha256="stale"),dict(modules={}),dict(inputs={}),
-                    dict(cases={"b":3}),dict(cases={"a":4}),dict(wasm=0),dict(arms=["pilot"])):
+                    dict(cases={"shared":1,"b":2}),dict(cases={"shared":1,"a":4}),dict(wasm=0),dict(arms=["pilot"])):
         try:
             validated_suite(build,{**suite,**changes})
         except ValueError:

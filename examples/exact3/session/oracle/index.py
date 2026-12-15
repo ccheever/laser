@@ -195,7 +195,7 @@ def observe(name,row,group,prior=None):
 def validated_suite(build,suite):
     if not build["ok"] or any(build[k]!=suite[k] for k in ("compiler_pin","sha256","inputs","modules")):
         raise ValueError("the joined library differs from the replay")
-    if (list(suite["cases"])!=build["groups"] or not all(n>0 for n in suite["cases"].values())
+    if (list(suite["cases"])!=["shared",*build["groups"]] or not all(n>0 for n in suite["cases"].values())
             or sum(suite["cases"].values())!=suite["passed"] or suite["wasm"]!=suite["passed"]
             or set(suite["arms"])!={"native-o3","native-asan-ubsan","pilot"}):
         raise ValueError("incomplete joined replay")
@@ -206,6 +206,8 @@ def check(rows,mode,library):
     landed=[name for name in rows if Path(name).is_dir()]
     implementations=[name for name in landed if Path(name,"sources.order").exists()
                      or any(Path(name).glob("*.lsrk"))]
+    if mode=="shared":
+        return subprocess.call(["./shared/check.sh"])==0
     if mode=="joined":
         return joined(implementations)["ok"]
     if mode in ("replay","k-only"):

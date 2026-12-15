@@ -281,3 +281,30 @@ one-based, remains valid through the worker's completion and belongs
 to one session. The actor must finish each wait scan before admitting
 another wait. Compare resolved token spans on the same standalone
 design path. The frozen SesWork and SesPaint layouts are unchanged.
+
+## editing
+
+Import SesSourcePath from shared/source_path.lsrk and SesStaged from
+shared/staged.lsrk. ses_staged_new, ses_staged_size and ses_staged_store
+replace Staged's PathBuf and String fields in session/src/edit_stage.rs.
+Use ses_path_temporary for the exact extension rule. The writer projects
+the K bytes into Path and the K requests into filesystem and lease calls.
+The same storage can hold Edit.path and the path keys in SourceFiles
+for session/src/edit.rs and session/src/edit_component.rs. Both still
+need their checked compiler views and the target indexes.
+
+## sources
+
+For session/src/authored.rs import SesSourcePath, ses_path_new,
+ses_path_store and ses_path_matches from shared/source_path.lsrk.
+Replace the adapter's Vec<PathBuf> with ranges over one byte loan.
+Preserve rank order and use a canonical name for equality by identity.
+File discovery and selection projections still need the owners in NEEDS.md.
+
+## jobs
+
+For session/src/paint_requests.rs use the same path range in the design
+snapshot. Import SesSourcePath, ses_path_new and ses_path_store from
+shared/source_path.lsrk. Keep the exact bytes with the resolved name
+index until a barrier. Record conversion and Forma roles are separate
+dependencies. No change to a previously published record is needed.

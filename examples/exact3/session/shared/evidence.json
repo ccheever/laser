@@ -1,0 +1,26 @@
+{
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "inputs": {
+    "source_path.lsrk": "2efd233454c781d3ef17a4df1ce39c853d55f346823522c48225c61ed75b1e28",
+    "staged.lsrk": "6ad226ef94b83018602c919137815ebc020cfd1315ab3431559356cb589aa023"
+  },
+  "refused": [
+    "test_unready"
+  ],
+  "passed": 3,
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "consumer": "35a42336c8dd2f43522bfbfe3befb69450b7b75c5cb0ea85540f6a5e79255040",
+  "native64": {
+    "approved": 17,
+    "residual": 1
+  },
+  "wasm32": {
+    "approved": 17,
+    "residual": 1
+  },
+  "wasm": 3
+}

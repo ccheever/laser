@@ -124,3 +124,15 @@ the result or first error in the issuing owner. Charge attempted steps
 even on later refusal. Only the published prefix survives a retry.
 A trap loses the exact charge. Discard unpublished work, preserve
 external commits and close resources without reissuing completed work.
+
+## Shared owners on update 6
+
+Keep [types.lsrk](types.lsrk) as the sole definition of the original
+49 descriptors. Import the additional owners directly from their
+defining modules in [shared](shared). Never redeclare an existing
+descriptor. See [exports](EXPORTS.md) for layouts and lifetime rules.
+The root stages each shared provider once, checks any repeated bytes
+and imports only the production calls in the library. The test consumer
+imports the complete interface separately. Use `./check.sh shared` for
+a fast cross-file check and the root check for the linked comparison.
+The inventory in SEAMS.tsv retains publication-time path counts.

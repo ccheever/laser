@@ -116,6 +116,11 @@ def assemble(groups,dest,report):
     imports=defaultdict(list)
     bodies=[]
     exports={}
+    shared=Path("shared")
+    if shared.is_dir():
+        providers=runpy.run_path("shared/check.py")["providers"]
+        for provider,names in providers(shared):
+            shutil.copyfile(provider,dest/provider.name)
     for name in groups:
         group=Path(name)
         stage=dest/("group_"+name)

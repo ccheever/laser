@@ -7,7 +7,7 @@ import shlex
 import shutil
 import subprocess
 import tempfile
-from combined import assemble
+from combined import assemble, IMPORT
 
 
 def cases(group):
@@ -43,7 +43,17 @@ def replay(groups,full):
         assemble(groups,dest,report)
         suite=dest/"suite.lsrk"
         with suite.open("w") as out:
-            out.write((dest/"session.lsrk").read_text())
+            source=(dest/"session.lsrk").read_text()
+            api=runpy.run_path("shared/check.py")
+            shared=api["tests"](Path("shared"))
+            # The consumer needs every tested provider, while the
+            # production module may import only operations it calls.
+            files={f.name for f,_ in api["providers"](Path("shared"))}
+            out.write(api["imports"](Path("shared"))+IMPORT.sub(
+                lambda m:"" if m[1] in files else m[0],source))
+            report["cases"]["shared"]=shared.count("pub fn test_")
+            assert report["cases"]["shared"]>0
+            out.write("\n"+shared+"\n")
             for name in groups:
                 tests=cases(name)
                 report["cases"][name]=tests.count("pub fn test_")

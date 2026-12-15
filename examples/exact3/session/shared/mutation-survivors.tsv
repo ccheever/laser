@@ -1,0 +1,3 @@
+file	line	change	reason
+source_path.lsrk	42	and to or	The second requires clause already enforces row.start + row.size <= temp.start <= pool.len. Addition is checked. Neither condition of the first clause can be false at entry.
+staged.lsrk	26	false to true	Capacity was checked before any write for two whole paths plus five suffix bytes and both payloads. The temporary can need at most one path plus five. Failure here cannot occur.
