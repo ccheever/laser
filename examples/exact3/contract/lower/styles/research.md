@@ -830,3 +830,9 @@ passed 47 focused native tests, including private probes for small
 buffers and invalid references. The Rust adapter now lends buffers to
 the K store and marshals the final rows. It retains the declaration map,
 color service, syntax spans and expression compilation.
+
+At compiler 9d7587d8 the complete atom store checkpoint passed
+1,615 native three-arm and Wasm tests on 24,828 comparisons. The
+first 48 sequences rejected 17 storage mutations. A later service
+failure rejected the last one, which would have published state
+after refusing color validation.
