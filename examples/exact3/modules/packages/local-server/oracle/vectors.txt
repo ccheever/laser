@@ -274,3 +274,5 @@ ls_authority(s: b"localhost:60577", port: 60576)==false
 ls_authority(s: b"localhost:46975", port: 46975)==true
 ls_authority(s: b"localhost:57042", port: 57042)==true
 ls_authority(s: b"localhost:61449", port: 61449)==true
+ls_check_query(q: b"z=0&a=1&z=2&a=3", dup: true, want: b"z")
+ls_check_query(q: b"x=0&a=1&%61=2&x=3&a=4", dup: true, want: b"a")

@@ -203,6 +203,12 @@ fn main() {
             let p = rng.draw() % head.len();
             head[p] = rng.draw() as u8
         }
+        let decoded = k::ls_lossy(&head, &mut buf).unwrap();
+        assert_eq!(
+            &buf[..decoded as usize],
+            String::from_utf8_lossy(&head).as_bytes(),
+            "{head:?}"
+        );
         let status =
             k::ls_head(&head, 8123, false, false, &[], &mut m, &mut buf, &mut rows).unwrap();
         let (expected, method, target, headers) = reference::general(&head);

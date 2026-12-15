@@ -53,6 +53,14 @@ fn main() {
             host_is_loopback(&h, p)
         );
     }
+    for q in ["z=0&a=1&z=2&a=3", "x=0&a=1&%61=2&x=3&a=4"] {
+        let key = cb::parse_query_params(q).unwrap_err().0;
+        println!(
+            "ls_check_query(q: {}, dup: true, want: {})",
+            bytes(q),
+            bytes(key)
+        );
+    }
 }
 
 use exact_pkg_local_server::{self as ls, callback as cb, LocalServerError};
