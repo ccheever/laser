@@ -15,3 +15,4 @@ spare_index.lsrk	26	<	<=	When the remaining range equals n the extra assignment 
 spare_index.lsrk	88	>	>=	Updating the peak at equality copies its current value back into the same word.
 spare_index.lsrk	98	settled==GC_LOOKS_BAD_INDEX	false	The live run is checked before any write. At final settlement the old live bank still holds exactly that checked run. A rebuild copies without testing a run. Neither path can return a conflict.
 declaration.lsrk	38	>=	>	When first equals names.len the following j >= names.len - first is always true, even at j = 0. Both forms return zero before the read.
+publish.lsrk	144	>=	>	At serial 2 the since cursor is initialized to zero. Assigning 2 minus 2 leaves the same cursor.

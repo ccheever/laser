@@ -206,3 +206,25 @@ pub fn test_gc_looks_pending_window() -> bool:
 		if i==5: return item.action==1 and b.cursor==4294967297
 		if item.action!=0 or b.cursor!=4294967296: return false
 	return false
+
+pub fn test_gc_looks_projection_missing() -> bool:
+	var words: FixedArray[u64, 9]=fixed_new()
+	var text: FixedArray[u8, 1]=fixed_new()
+	var data: FixedArray[u64, 16]=fixed_new()
+	var log: FixedArray[u64, 9]=fixed_new()
+	let missed=gc_publish_publication_change_withdrawn(GcSpan(first: 1, count: 1))
+	var p=GcLooksProjection(live: 1, logged: 1, serial: 0)
+	// Invalid state wins over a full log.
+	if gc_looks_project(edit p:, edit names: words.as_mut_slice(), edit text: text.as_mut_slice(), edit data: data.as_mut_slice(), edit log: log.as_mut_slice(), blob: b"AB", change: missed)!=3: return false
+	p.serial=1
+	p.live=3
+	if gc_looks_project(edit p:, edit names: words.as_mut_slice(), edit text: text.as_mut_slice(), edit data: data.as_mut_slice(), edit log: log.as_mut_slice(), blob: b"AB", change: missed)!=3: return false
+	p.live=1
+	p.logged=0
+	if gc_publish_names_insert(edit s: words.as_mut_slice(), edit bytes: text.as_mut_slice(), name: b"A", value: 0)!=1: return false
+	data[0]=gc_looks_pair(a: 0, b: 1)
+	data[3]=11
+	// A withdrawal of absent B is logged. It must not move the unused
+	// trailing descriptor over the live publication at slot zero.
+	if gc_looks_project(edit p:, edit names: words.as_mut_slice(), edit text: text.as_mut_slice(), edit data: data.as_mut_slice(), edit log: log.as_mut_slice(), blob: b"AB", change: missed)!=0: return false
+	return p.live==1 and p.logged==1 and data[3]==11 and log[8]==1

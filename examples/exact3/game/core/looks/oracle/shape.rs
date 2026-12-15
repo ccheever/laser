@@ -26,5 +26,9 @@ fn compare_shapes(shape: &data::Shape, i: usize) {
         _ if i % 3 == 0 => other = U32,
         _ => {}
     }
-    assert_eq!(shape == &other, same_shape(shape, &other), "shape {i} {shape:?} vs {other:?}");
+    assert_eq!(
+        shape == &other,
+        same_shape(shape, &other),
+        "shape {i} {shape:?} vs {other:?}"
+    );
 }
