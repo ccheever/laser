@@ -1,0 +1,116 @@
+from "types.lsrk" import G3Progress, G3Request
+
+@export_abi
+pub fn g3_model_pool(side, border: u32) -> u32:
+	let cls=ga_class(side)
+	if cls>2 or border>1: return 0xffffffff
+	if border==1: return cls
+	return cls+3
+
+@export_abi
+pub fn g3_model_pool_shape(i, layers, enc: u32) -> G3Request:
+	if i>=6 or layers>256 or enc>3: return G3Request(serial: 0, generation: 0, op: 0, target: 0, offset: 0, first: 0, count: 0)
+	var format=gd_Format_Rgba8Unorm
+	if enc==1: format=gd_Format_Astc4x4Unorm
+	if enc==2: format=gd_Format_Astc8x8Unorm
+	if enc==3: format=gd_Format_Bc7RgbaUnorm
+	if i<3: format+=1
+	var side: u32=256<<(i%3)
+	var n=layers
+	var length: u64=0
+	if layers==0:
+		side=ga_block(enc)
+		n=1
+		length=as_u64(ga_unit(enc))
+	else:
+		length=ga_chain_bytes(enc:, side:)
+	return G3Request(serial: 0, generation: 0, op: 1, target: format, offset: length, first: side, count: n)
+
+@export_abi
+pub fn g3_model_white(enc: u32, edit dst: Slice[u8]) -> u32:
+	let n=ga_unit(enc)
+	if enc>3 or dst.len<n: return 0
+	for i in 0..<n: dst[i]=255
+	if enc==1 or enc==2:
+		dst[0]=252
+		dst[1]=253
+	if enc==3:
+		dst[0]=192
+		dst[8]=1
+		for i in 9..<16: dst[i]=0
+	return n
+
+fn g3_model_refuse(status: u32) -> G3Progress:
+	return G3Progress(status:, detail: 0, completed: 0, remaining: 0)
+
+fn g3_model_supported(enc: u32, astc, bc: bool) -> bool:
+	if enc==0: return true
+	if enc==3: return bc
+	return astc
+
+// Plan: six layer counts, six encoding tags, unwritten mask, model count,
+// then (catalogue row, first part, number of parts) in handle order.
+// No byte of the plan is published until all capacity and policy checks pass.
+@export_abi
+pub fn g3_model_assets_new(cat: Slice[u8], astc,bc,omit_place,omit_caps: bool, edit plan: Slice[u32]) -> G3Progress:
+	facets fuel
+	var info: FixedArray[u32, 7]=fixed_new()
+	let code=ga_catalogue(b: cat, seed: 0, tail: false, edit info: info.as_mut_slice())
+	if code!=0: return g3_model_refuse(code)
+	var layers: FixedArray[u32, 6]=fixed_new()
+	var enc: FixedArray[u32, 6]=fixed_new()
+	var on: FixedArray[u32, 1536]=fixed_new()
+	var parts: u64=0
+	var total: u64=0
+	var count: u32=0
+	for i in 0..<info[0]:
+		let p=28+i*64
+		let w=cat.read_u32_le(p+48)
+		if cat[p+28]==5:
+			let h=cat.read_u32_le(p+52)
+			total+=as_u64(w)*36+as_u64(h)*8
+			parts+=as_u64(cat.read_u32_le(p+56))
+			if total>536870912 or parts>=16777216: return g3_model_refuse(838)
+			count+=1
+		if cat[p+28]==6:
+			let k=g3_model_pool(side: w, border: as_u32(cat[p+32]))
+			if k>=6: return g3_model_refuse(824)
+			let layer=cat.read_u32_le(p+36)
+			if layer==0xffffffff: return g3_model_refuse(826)
+			if layer>=256: return g3_model_refuse(838)
+			let tag=as_u32(cat[p+33])
+			if layers[k]!=0 and enc[k]!=tag: return g3_model_refuse(824)
+			if layer>=layers[k]: layers[k]=layer+1
+			enc[k]=tag
+			let slot=k*256+layer
+			let old=on[slot]
+			if old==0: on[slot]=p
+			else:
+				if not omit_place and cat.read_u64_le(old+8)!=cat.read_u64_le(p+8):
+					return G3Progress(status: 2, detail: slot, completed: cat.read_u64_le(old), remaining: cat.read_u64_le(p))
+	var mask: u32=0
+	for i in 0..<6:
+		if layers[i]==0: mask=mask|(1<<i)
+		if not omit_caps and not g3_model_supported(enc: enc[i], astc:, bc:): return g3_model_refuse(839)
+		let q=g3_model_pool_shape(i:, layers: layers[i], enc: enc[i])
+		total+=as_u64(q.count)*q.offset
+	if total>536870912: return g3_model_refuse(838)
+	let required=14+3*count
+	if plan.len<required: return G3Progress(status: 1, detail: required, completed: 0, remaining: as_u64(required-plan.len))
+	for i in 0..<6:
+		plan[i]=layers[i]
+		plan[6+i]=enc[i]
+	plan[12]=mask
+	plan[13]=count
+	var at: u32=14
+	var first: u32=0
+	for i in 0..<info[0]:
+		let p=28+i*64
+		if cat[p+28]!=5: continue
+		let n=cat.read_u32_le(p+56)
+		plan[at]=i
+		plan[at+1]=first
+		plan[at+2]=n
+		first+=n
+		at+=3
+	return G3Progress(status: 0, detail: required, completed: total, remaining: parts)

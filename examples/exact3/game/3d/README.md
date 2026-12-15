@@ -130,7 +130,7 @@ the installed SDK 26 unless the caller already supplied SDKROOT.
 | `./check.sh bench` | Print 11 raw timing pairs, peak RSS and summary for lit.wgsl |
 | `./geometry/check.sh` | Compare vertex words, bounds, winding, sampled heights and ordered geometry |
 | `./visibility/check.sh` | Compare culling and placement decisions, pane pipelines and both shader variants |
-| `./models/check.sh` | Compare compact model effects, factors, deadlines and 128-byte payloads |
+| `./models/check.sh` | Check model effects, catalogue admission, texture pools and the Wasm setup digest |
 | `./geometry/check.sh bench` | Time and measure memory for 96 boulders at three subdivision levels |
 | `./clusters/check.sh` | Compare light samples, projection, membership, ranking, writes and per-view callbacks |
 | `./effects/check.sh` | Compare glow owners, timelines, atmosphere values, shader edits, particle payloads and render requests |
@@ -172,10 +172,10 @@ and the sun implementation has 348. Local lights currently add 1,088.
 Effects currently add 922.
 Geometry currently adds 1,423.
 Visibility currently adds 101.
-Models currently adds 146.
-The root, sun, cluster, effects, geometry, visibility and models oracles outside the adapters contain 5,784
-Rust, 1,770 Python, 2,644 K and 14 JavaScript lines. The adapters contain
-3,592 Rust and 754 Python lines including templates and observers.
+Models currently adds 295.
+The root, sun, cluster, effects, geometry, visibility and models oracles outside the adapters contain 5,930
+Rust, 1,812 Python, 2,718 K and 14 JavaScript lines. The adapters contain
+3,725 Rust and 762 Python lines including templates and observers.
 The seven shell drivers have 59 lines. Scaffolding,
 generated bindings, data and unchanged provider copies are excluded
 from ported totals.

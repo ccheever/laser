@@ -90,3 +90,77 @@ pub fn test_g3_inactive_model_rows() -> bool:
 	for i in 0..<32:
 		if words[i]!=0: return false
 	return g3_model_look_query(v).detail==1
+
+@export_abi
+pub fn test_g3_model_setup() -> bool:
+	facets fuel
+	return g3_model_setup_verdicts()==G3_MODEL_SETUP.read_u64_le(0)
+
+@export_abi
+pub fn test_g3_model_pool_rows() -> bool:
+	facets fuel
+	var white: FixedArray[u8,16]=fixed_new()
+	for i in 0..<72:
+		let r=G3_MODEL_POOLS.tail(i*48)
+		let index=r.read_u32_le(0)
+		let enc=r.read_u32_le(4)
+		let q=g3_model_pool_shape(i: index, layers: r.read_u32_le(8), enc:)
+		if q.op!=1 or q.first!=r.read_u32_le(12) or q.count!=r.read_u32_le(16): return false
+		if q.offset!=as_u64(r.read_u32_le(20)) or q.target!=r.read_u32_le(24): return false
+		var border: u32=0
+		if index<3: border=1
+		if g3_model_pool(side: 256<<(index%3), border:)!=index: return false
+		for j in 0..<16: white[j]=0
+		if g3_model_white(enc:, edit dst: white.as_mut_slice())!=r.read_u32_le(28): return false
+		for j in 0..<16:
+			if white[j]!=r[32+j]: return false
+	return true
+
+@export_abi
+pub fn test_g3_model_catalogues() -> bool:
+	facets fuel
+	var plan: FixedArray[u32,32]=fixed_new()
+	var at: u32=0
+	for i in 0..<86:
+		let r=G3_MODEL_CATALOGUES.tail(at)
+		let n=r.read_u32_le(0)
+		let cap=r.read_u32_le(4)
+		let cat=r.tail(12).take(n)
+		at+=12+n
+		plan[0]=606
+		let q=g3_model_assets_new(cat:, astc: cap==1, bc: cap==2, omit_place: false, omit_caps: false, edit plan: plan.as_mut_slice())
+		if q.status!=r.read_u32_le(8): return false
+		if q.status!=0 and plan[0]!=606: return false
+		if i==3 and (plan[0]!=256 or plan[12]!=62 or plan[13]!=0): return false
+		if i==76 and (q.completed!=24 or q.detail!=14 or plan[12]!=63): return false
+		if i==77:
+			if plan[13]!=2 or plan[14]!=0 or plan[15]!=0 or plan[16]!=3: return false
+			if plan[17]!=2 or plan[18]!=3 or plan[19]!=5 or q.remaining!=8 or q.detail!=20: return false
+			if q.completed!=72*36+72*8+2*349524+20: return false
+			var small: FixedArray[u32,19]=fixed_new()
+			let short=g3_model_assets_new(cat:, astc: false, bc: false, omit_place: false, omit_caps: false, edit plan: small.as_mut_slice())
+			if short.status!=1 or short.detail!=20 or short.remaining!=1: return false
+		if i==79:
+			if q.detail!=0 or q.completed!=1 or q.remaining!=2: return false
+			if g3_model_assets_new(cat:, astc: false, bc: false, omit_place: true, omit_caps: false, edit plan: plan.as_mut_slice()).status!=0: return false
+		if q.status==839:
+			if g3_model_assets_new(cat:, astc: false, bc: false, omit_place: false, omit_caps: true, edit plan: plan.as_mut_slice()).status!=0: return false
+		if i>=4 and i<76 and q.status==0:
+			let slot=((i-4)/3)%6
+			if plan[slot]!=1 or plan[slot+6]!=(i-4)/18 or plan[12]!=63-(1<<slot): return false
+	return at==G3_MODEL_CATALOGUES.len
+
+@export_abi
+pub fn test_g3_model_pool_limits() -> bool:
+	facets fuel
+	if g3_model_pool(side: 128, border: 1)!=0xffffffff or g3_model_pool(side: 256, border: 2)!=0xffffffff: return false
+	if g3_model_pool_shape(i: 6, layers: 0, enc: 0).op!=0: return false
+	if g3_model_pool_shape(i: 0, layers: 257, enc: 0).op!=0: return false
+	if g3_model_pool_shape(i: 0, layers: 0, enc: 4).op!=0: return false
+	var white: FixedArray[u8,16]=fixed_new()
+	var few: FixedArray[u8,15]=fixed_new()
+	var tiny: FixedArray[u8,3]=fixed_new()
+	if g3_model_white(enc: 4, edit dst: white.as_mut_slice())!=0: return false
+	if g3_model_white(enc: 1, edit dst: few.as_mut_slice())!=0: return false
+	if g3_model_white(enc: 0, edit dst: tiny.as_mut_slice())!=0: return false
+	return white[0]==0

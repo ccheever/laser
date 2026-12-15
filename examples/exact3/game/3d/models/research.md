@@ -16,3 +16,19 @@ The probe checks both the compact state and all 128 bytes after packing.
 The seed 1 sweep first caught 36/40. An exactly sized buffer and disabled
 fields with nonzero backing words catch the four remaining edits. The
 repeat refused 40/40, with no timeouts. No provider stand-in is used.
+
+## Fixed places
+
+The unchanged game/asset provider checks catalogue structure, mip block
+sizes and chain lengths. K counts geometry bytes, assigns part offsets,
+records the first occupant of each of 1,536 layer slots and compares
+digests before publishing any plan words. An identical digest at a
+second handle is valid. A collision returns the original and new handle
+with a slot for formatting the diagnostic in the adapter. The six empty
+pools each cost one white block. K selects the corresponding device
+format tag. Rust still holds typed provider entries for the draw hooks
+and owns the unreplaced upload and synchronization loops.
+
+The four setup fixtures come from tests/model_setup/mod.rs. K constructs
+the catalogue at run time with the vendored writer and hashes the ordered
+refusal codes. There is no Rust source dependency at K build time.

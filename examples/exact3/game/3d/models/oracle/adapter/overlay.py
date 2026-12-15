@@ -12,7 +12,14 @@ def install(src):
         decl+=f'impl From<{a}> for {b} {{fn from(v:{a})->Self {{Self{{'
         decl+=','.join(f'{field}:v.{field} as _' for field in fields)+'}}}\n'
     path.write_text(decl+(here/'look.rs').read_text())
-    return ['model_look.rs']
+    path=src/'models.rs'
+    s=path.read_text()
+    path.write_text(s[:s.index('fn pool(')]+(here/'assets.rs').read_text()+'\n'+s[s.index('macro_rules! assets'):])
+    path=src/'model_arrival.rs'
+    s=path.read_text()
+    assert s.count('[0, 0, bs, bs], block)')==1
+    path.write_text(s.replace('[0, 0, bs, bs], block)','[0, 0, bs, bs], &block)'))
+    return ['model_look.rs','models.rs','model_arrival.rs']
 
 def scenes(run,work,game):
     trace=work/'model-entries.tsv'
@@ -26,10 +33,11 @@ def scenes(run,work,game):
     finally:
         del os.environ['G3_MODELS_ENTRIES']
     entries={name:set() for name in re.findall(r'(?m)^test ([\w:]+)(?: - should panic)? \.\.\. ok$',output+other)}
-    assert len(entries)>=38,entries.keys()
+    assert len(entries)==43,entries.keys()
     for line in trace.read_text().splitlines():
         test,entry=line.split('\t')
         entries[test].add(entry)
+    assert all(entries[name] for name in entries if name.startswith(('picture_layers::','model_setup::')))
     active=set().union(*entries.values())
     assert {'g3_model_look_of','g3_model_look_stand_in','g3_model_look_factor','g3_model_look_pack','g3_model_look_query'}<=active
     return {t:sorted(entries[t]) for t in sorted(entries)}

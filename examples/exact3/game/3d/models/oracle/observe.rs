@@ -8,8 +8,10 @@ mod producer {
     #[path = "../encode.rs"]
     pub mod encode_mod;
 }
+mod assets;
 mod look;
 fn main() {
+    assets::harvest();
     let mut rows = Vec::new();
     let edge = [
         0.0,

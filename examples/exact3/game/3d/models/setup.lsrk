@@ -1,0 +1,33 @@
+// The wasm acceptance entry shares the real catalogue reader and allocation plan.
+@export_abi
+pub fn g3_model_setup_verdicts() -> u64:
+	facets fuel
+	var entry: FixedArray[u64,17]=fixed_new()
+	entry[0]=1
+	entry[3]=349540
+	entry[4]=6
+	entry[5]=3
+	entry[6]=1
+	entry[8]=1
+	entry[13]=256
+	entry[14]=256
+	entry[15]=9
+	entry[16]=1
+	var cat: FixedArray[u8,92]=fixed_new()
+	var plan: FixedArray[u32,14]=fixed_new()
+	var hash: u64=0xcbf29ce484222325
+	for i in 0..<4:
+		entry[10]=0xffffffff
+		if i==1: entry[10]=256
+		if i==2: entry[10]=4095
+		if i==3: entry[10]=255
+		let size=ga_write_catalogue(layer: 256, near: 0, linear: 0, entries: entry.as_slice(), rects: plan.as_slice().take(0), variants: entry.as_slice().take(0), edit dst: cat.as_mut_slice())
+		if size!=92: return 0
+		let r=g3_model_assets_new(cat: cat.as_slice(), astc: false, bc: false, omit_place: false, omit_caps: false, edit plan: plan.as_mut_slice())
+		if i==3:
+			if r.status!=0: return 0
+		else:
+			if r.status!=826 and r.status!=838: return 0
+			if r.status==826: hash=gd_fnv(h: hash, data: b"E0826")
+			if r.status==838: hash=gd_fnv(h: hash, data: b"E0838")
+	return hash

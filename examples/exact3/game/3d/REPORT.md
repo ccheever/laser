@@ -8,9 +8,9 @@ differential evidence and catalogue integration is in progress.
 
 | Highest rung reached | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| Awaiting evidence | 84 | 23,460 | 21 sources, 56 tests and seven examples |
+| Awaiting evidence | 80 | 22,449 | 20 sources, 54 tests and six examples |
 | 1 only | 0 | 0 | No rows |
-| 2 only | 2 | 454 | Cluster slack (218) and model looks (236) |
+| 2 only | 6 | 1,465 | Two model sources, three tests and one example. Includes partial models.rs. |
 | 3, integrated | 56 | 13,459 | Nineteen sources (5,456), 36 test files (7,964) and one example (39) |
 | 4 | 0 | 0 | Reserved for the coordinator |
 
@@ -583,3 +583,21 @@ The first model development overlay passed 43 active tests across
 the models binary and six suite modules. Twenty-six cases called
 model-look entries. The others exercise admission, setup or another
 owner. This slice gives those test files no coverage credit.
+
+## Model catalogue and pool admission
+
+The setup digest, original 320 looks, 72 pool layouts and 86 catalogue
+cases passed seven batches and 70 directed changes. Native and Wasm
+each reported 351 approvals and 212 residuals. The native bypass probe
+rejected all 224 early returns. This ledger counts models.rs as partial.
+The masked resident bits, transfer control and draw callbacks still
+need integration. Setup's two test files and Wasm example have rung 2.
+
+The observer first failed with E0583 for the nested setup module and
+E0308 for an eight-bit border. The explicit module path and u32 fixed
+both. K refused a shortened mutable slice with LSR0105 and LSR1003.
+Exact-sized storage exercises each capacity. The first directed change
+to the pool classifier triggered a Pilot bounds trap at index 4294967295
+of six. Admission now rejects an invalid pool before indexing. The first
+independent sweep caught 37/40 catalogue changes. The three remaining
+edits concern equality at 512 MiB and decreasing layer numbers.
