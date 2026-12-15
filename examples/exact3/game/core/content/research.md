@@ -599,3 +599,9 @@ History's open and load specialization passed all three vectors on
 the three replay engines, including the original (bytes 2, ticks 1).
 Only the test row moves to replayed. The live Rust host continues
 to own the typed roots and the general Checkpoint::open entry.
+
+[Observed] The seed 19 authoring rerun first accepted changing
+`tools.len<3 or role>6` to an AND. The direct tests now use the last
+valid role, the next invalid role, exact capacity and a one-word
+short buffer, checking unchanged output on both refusals. The second
+sample rejected all eight edits with no timeout.

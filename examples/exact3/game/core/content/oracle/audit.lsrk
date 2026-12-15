@@ -59,6 +59,12 @@ pub fn test_gc_content_private_empty_field() -> bool:
 	return gc_content_command_text(r:, nodes: nodes.as_slice(), spans: spans.as_slice(), names: b"x", stack: stack.as_slice(), edit dst: dst.as_mut_slice())==GC_CONTENT_NONE
 
 pub fn test_gc_content_private_tool_selection() -> bool:
+	var words: FixedArray[u64, 3]=fixed_new()
+	if gc_authoring_authored_list(edit tools: words.as_mut_slice(), role: 7, node: 1, path: 3): return false
+	if gc_authoring_authored_list(edit tools: words.as_mut_slice().take_mut(2), role: 6, node: 1, path: 3): return false
+	if words[0]!=0 or words[1]!=0 or words[2]!=0: return false
+	if not gc_authoring_authored_list(edit tools: words.as_mut_slice(), role: 6, node: 1, path: 3): return false
+	if words[0]!=6 or words[1]!=1 or words[2]!=3: return false
 	var roles: FixedArray[u32, 4]=fixed_new()
 	roles[1]=6
 	roles[3]=6

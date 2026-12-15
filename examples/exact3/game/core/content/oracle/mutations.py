@@ -227,3 +227,4 @@ faults.extend([
     (['gc_content_eligible'],'b"a look row"','b"a row"',466),
 ])
 faults.append((['gc_content_eligible'],'b"a row type"','b"row"',467))
+faults.append((['gc_authoring_authored_list'],'tools.len<3 or role>6','tools.len<3 and role>6',459))
