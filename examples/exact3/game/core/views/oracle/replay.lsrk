@@ -93,13 +93,14 @@ fn gc_views_replay_lens(data: Slice[u8]) -> bool:
 
 fn gc_views_replay_audit(data: Slice[u8]) -> bool:
 	facets fuel
-	let count=data.len/68
+	let count=data.len/84
 	var metrics: FixedArray[u64, 3]=fixed_new()
 	for i in 0..<count:
-		let at=i*68
-		let mask=gc_sim_copy_audit(rows: data.read_u32_le(at), live: data.read_u32_le(at+4), allocated: data.read_u32_le(at+8), width: as_u64(data.read_u32_le(at+12)), pages: data.read_u64_le(at+16), copied: data.read_u64_le(at+24), writes: data.read_u64_le(at+32), subpages: data.read_u64_le(at+40), edit metrics: metrics.as_mut_slice())
-		if mask!=data.read_u32_le(at+64) or metrics[0]!=data.read_u64_le(at+48): return false
-		if metrics[1]!=as_u64(data.read_u32_le(at+56)) or metrics[2]!=as_u64(data.read_u32_le(at+60)): return false
+		let at=i*84
+		let mask=gc_sim_copy_audit(rows: data.read_u64_le(at), live: data.read_u64_le(at+8), allocated: data.read_u64_le(at+16), width: data.read_u64_le(at+24), pages: data.read_u64_le(at+32), copied: data.read_u64_le(at+40), writes: data.read_u64_le(at+48), subpages: data.read_u64_le(at+56), edit metrics: metrics.as_mut_slice())
+		if mask!=data.read_u32_le(at+80) or metrics[0]!=data.read_u64_le(at+64): return false
+		if metrics[1]!=as_u64(data.read_u32_le(at+72)) or metrics[2]!=as_u64(data.read_u32_le(at+76)): return false
+	if gc_sim_copy_audit(rows: 4611686018427387904, live: 1, allocated: 4, width: 16, pages: 0, copied: 0, writes: 0, subpages: 0, edit metrics: metrics.as_mut_slice())!=8: return false
 	return gc_sim_copy_audit(rows: 0, live: 0, allocated: 0, width: 0, pages: 0, copied: 0, writes: 0, subpages: 0, edit metrics: metrics.as_mut_slice().take_mut(2))==4
 
 
@@ -113,29 +114,45 @@ pub fn test_gc_views_around_readers() -> bool:
 
 fn gc_views_replay_findings(data: Slice[u8]) -> bool:
 	facets fuel
-	let n=data.len/68
+	let n=data.len/84
 	var columns: FixedArray[u64, 512]=fixed_new()
 	var findings: FixedArray[u64, 512]=fixed_new()
 	for i in 0..<n:
-		let at=i*68
-		for j in 0..<4: columns[i*8+j]=as_u64(data.read_u32_le(at+j*4))
-		for j in 0..<4: columns[i*8+4+j]=data.read_u64_le(at+16+j*8)
+		let at=i*84
+		for j in 0..<8: columns[i*8+j]=data.read_u64_le(at+j*8)
 	findings[0]=77
 	if gc_views_findings(columns: columns.as_slice().take(7), edit findings: findings.as_mut_slice())!=4294967295: return false
 	if gc_views_findings(columns: columns.as_slice().take(8), edit findings: findings.as_mut_slice().take_mut(7))!=4294967295 or findings[0]!=77: return false
 	let count=gc_views_findings(columns: columns.as_slice().take(n*8), edit findings: findings.as_mut_slice().take_mut(n*8))
 	var seen: u32=0
 	for i in 0..<n:
-		let at=i*68
-		let mask=data.read_u32_le(at+64)
+		let at=i*84
+		let mask=data.read_u32_le(at+80)
 		for j in 0..<2:
 			let kind=j+1
 			if (kind&mask)==0: continue
 			if seen>=count or findings[seen*4]!=as_u64(i) or findings[seen*4+1]!=as_u64(kind): return false
-			if j==0 and findings[seen*4+2]!=data.read_u64_le(at+48): return false
-			if findings[seen*4+3]!=as_u64(data.read_u32_le(at+56+j*4)): return false
+			if j==0 and findings[seen*4+2]!=data.read_u64_le(at+64): return false
+			if findings[seen*4+3]!=as_u64(data.read_u32_le(at+72+j*4)): return false
 			seen+=1
-	return seen==count
+	if seen!=count: return false
+	// A later overflow must leave the entire output unchanged.
+	columns[0]=512
+	columns[1]=1
+	columns[2]=4
+	columns[3]=16
+	columns[8]=4611686018427387904
+	columns[9]=1
+	columns[10]=4
+	findings[0]=77
+	if gc_views_findings(columns: columns.as_slice().take(16), edit findings: findings.as_mut_slice().take_mut(15))!=4294967295: return false
+	if gc_views_findings(columns: columns.as_slice().take(16), edit findings: findings.as_mut_slice())!=4294967294 or findings[0]!=77: return false
+	columns[9]=0
+	if gc_views_findings(columns: columns.as_slice().take(16), edit findings: findings.as_mut_slice())>2: return false
+	columns[9]=1
+	columns[8]=18446744073709551615
+	columns[10]=3
+	return gc_views_findings(columns: columns.as_slice().take(16), edit findings: findings.as_mut_slice())<=2
 
 pub fn test_gc_views_around_progress() -> bool:
 	// Resume with stale completion words. Preparing a fresh batch must

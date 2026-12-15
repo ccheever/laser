@@ -1,11 +1,22 @@
+fn gc_views_capacity_fits(rows, allocated: u64) -> bool:
+	if allocated==0: return true
+	return rows<=18446744073709551615/allocated
+
 // Findings are ordered by input column and then by bit, low first.
 // Preserve the exact metric payload even when both advisories fire.
 @export_abi
-pub fn gc_sim_copy_audit(rows, live, allocated: u32, width, pages, copied, writes, subpages: u64, edit metrics: Slice[u64]) -> u32:
+pub fn gc_sim_copy_audit(rows, live, allocated, width, pages, copied, writes, subpages: u64, edit metrics: Slice[u64]) -> u32:
 	if metrics.len<3: return 4
-	let projected=gs_column_stats_projected_64_row_bytes(rows:, pages:, subpages:, width:)
+	// ColumnStats uses usize. A 64-bit count must never alias a small page.
+	var projected=GsProjection(value: 0, present: 0)
+	if rows==512: projected=gs_column_stats_projected_64_row_bytes(rows: 512, pages:, subpages:, width:)
 	let amp=gs_column_stats_copy_amplification(writes:, width:, copied:)
-	let occ=gs_column_stats_occupancy(live:, allocated:, rows:)
+	var capacity: u64=0
+	if gc_views_capacity_fits(rows:, allocated:): capacity=allocated*%rows
+	else:
+		if allocated>=4 and live>0: return 8
+	var occ: u32=0x3f800000
+	if capacity!=0: occ=f32_to_bits(gs_count_float(live)/gs_count_float(capacity))
 	metrics[0]=projected.value
 	metrics[1]=as_u64(amp)
 	metrics[2]=as_u64(occ)
@@ -27,11 +38,17 @@ pub fn gc_views_findings(columns: Slice[u64], edit findings: Slice[u64]) -> u32:
 	facets fuel
 	if columns.len%8!=0 or findings.len<columns.len: return 4294967295
 	let n=columns.len/8
+	// Check all rows before publishing any output. Rust computes occupancy
+	// only when both of the first two sparsity predicates succeed.
+	for i in 0..<n:
+		let at=i*8
+		let pages=columns[at+2]
+		if pages>=4 and columns[at+1]>0 and not gc_views_capacity_fits(rows: columns[at], allocated: pages): return 4294967294
 	var metrics: FixedArray[u64, 3]=fixed_new()
 	var pos: u32=0
 	for i in 0..<n:
 		let at=i*8
-		let mask=gc_sim_copy_audit(rows: as_u32(columns[at]), live: as_u32(columns[at+1]), allocated: as_u32(columns[at+2]), width: columns[at+3], pages: columns[at+4], copied: columns[at+5], writes: columns[at+6], subpages: columns[at+7], edit metrics: metrics.as_mut_slice())
+		let mask=gc_sim_copy_audit(rows: columns[at], live: columns[at+1], allocated: columns[at+2], width: columns[at+3], pages: columns[at+4], copied: columns[at+5], writes: columns[at+6], subpages: columns[at+7], edit metrics: metrics.as_mut_slice())
 		if (mask&1)!=0:
 			findings[pos]=as_u64(i)
 			findings[pos+1]=1

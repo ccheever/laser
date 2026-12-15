@@ -7,6 +7,8 @@ from pathlib import Path
 import re
 
 faults = [
+    ("gc_views_capacity_fits", "rows<=", "rows<", "audit_64"),
+    ("gc_views_findings", "pages>=4", "pages>4", "findings_0"),
     ("gc_view_lit", "return true", "return false", "scene"),
     ("gc_views_anchor_find", "first>used", "first>=used", "anchor_admission"),
     ("gc_views_readers", "last or not only_last", "last and not only_last", "around_readers"),
@@ -22,7 +24,7 @@ faults = [
     ('gc_views_same_key', 'x.x!=y.x or', 'x.x!=y.x and', 'key_fields'),
     # target, original, replacement, failing test suffix
     ('gc_views_pixels', 'scale+half', 'scale-half', 'pixels_0'),
-    ('gc_sim_copy_audit', 'allocated>=4', 'allocated>4', 'audit_0'),
+    ('gc_sim_copy_audit', 'allocated>=4 and live>0 and', 'allocated>4 and live>0 and', 'audit_0'),
     ('gc_sim_advance_around', 'op==GC_VIEWS_BEFORE and proceed',
      'op==GC_VIEWS_BEFORE or proceed', 'around_0'),
     ('gc_lens_validate', 'lens.height<=zero', 'lens.height<zero', 'lens_0'),
