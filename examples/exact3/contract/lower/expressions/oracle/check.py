@@ -221,7 +221,10 @@ assert all(body.count(old)==1 for old,_ in faults)
 if mode==['full']:
     # Two mutation replays beside the two Cargo jobs. All edits are in
     # kmutate's own copy. Neither workload writes the other's inputs.
-    mutations=subprocess.Popen([sys.executable,'-B',str(oracle/'check.py'),'mutate'])
+    released=work/'cargo-finished'
+    released.unlink(missing_ok=True)
+    mutations=subprocess.Popen([sys.executable,'-B',str(oracle/'check.py'),'mutate'],
+                               env=dict(env,CL_EXPRESSIONS_RELEASED=str(released)))
 
 try:
     for i,(old,new) in enumerate(faults):
@@ -234,6 +237,7 @@ try:
         integrated=integrate(work,run)
 finally:
     if mode==['full']:
+        released.touch()
         result=mutations.wait()
 ev=dict(base_snapshot=snapshot.name,base_checked=modules,unique_declarations=len(names),host=platform.platform(),pins=dict(exact3=env['EXACT3_PIN'],compiler=env['K_PIN']),
         rust=run('rust','rustc','--version').strip(),
@@ -248,12 +252,7 @@ if mode==['full']:
     ev['rung3']=integrated
     assert result==0,'unaccounted mutations'
     ev['rung2']['kmutate']=json.loads((work/'samples/results.json').read_text())
-    ev['rung2']['commands'].append('kmutate static_data.lsrk --root . --run <constant and error vector replay>')
-    ev['rung2']['commands'].append('kmutate asserts.lsrk --root . --run <assertion and route vector replay>')
-    ev['rung2']['commands'].append('kmutate tagged_enums.lsrk --root . --run <enum vector replay>')
-    ev['rung2']['commands'].append('kmutate stmts.lsrk --root . --run <statement vector replay>')
-    ev['rung2']['commands'].append('kmutate shape_types.lsrk --root . --run <shape vector replay>')
-    ev['rung2']['commands'].append('kmutate each private file --max 4 --seed 1243 --jobs 2 with laser test trial.lsrk')
+    ev['rung2']['commands'].append('./check.sh mutate')
 report=json.dumps(ev,indent=2)+'\n'
 (work/'evidence.json').write_text(report)
 if mode==['full']: (root/'evidence.json').write_text(report)

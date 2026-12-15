@@ -1,5 +1,5 @@
 """Exercise independent small faults against the same vector comparisons."""
-import csv, os, subprocess
+import csv, os, shlex, subprocess
 from pathlib import Path
 
 def sample(root,work,parts,prefix,tests):
@@ -21,8 +21,9 @@ def sample(root,work,parts,prefix,tests):
         path.unlink(missing_ok=True)
         log=work/(part+'.mutations')
         with log.open('w') as f:
-            proc=subprocess.run(['kmutate',part,'--root','.','--run',replay,'--max','4','--jobs','2',
-                '--seed','1243','--out',str(path)],cwd=directory,stdout=f,stderr=subprocess.STDOUT)
+            cmd=['kmutate',part,'--root','.','--run',replay,'--max','4','--jobs','2','--seed','1243',
+                 '--out',str(path)]
+            proc=subprocess.run(cmd,cwd=directory,stdout=f,stderr=subprocess.STDOUT)
         assert path.is_file(),log.read_text()[-1200:]
         with path.open() as f:
             rows=list(csv.DictReader(f,delimiter='\t'))
@@ -31,7 +32,7 @@ def sample(root,work,parts,prefix,tests):
         assert proc.returncode==int(bool(missed)),log.read_text()[-1200:]
         print(part,len(rows),'sampled',missed,flush=True)
         pending+=missed
-        results[part]=dict(sampled=len(rows),refused=len(rows)-len(missed))
+        results[part]=dict(sampled=len(rows),refused=len(rows)-len(missed),command=shlex.join(cmd[:-1])+" ../"+path.name)
     with (root/'mutation-survivors.tsv').open() as f:
         known=list(csv.DictReader(f,delimiter='\t'))
     key=lambda row:tuple(row[k] for k in ['file','line','was','became'])
@@ -59,7 +60,11 @@ def focused(root,work,part,directory,tail):
     replay='if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; grep -hv "^from " head '+part+' tail > trial.lsrk && "$LASER" test trial.lsrk'
     path=work/(directory.name+'.tsv')
     path.unlink(missing_ok=True)
-    proc=subprocess.run(['kmutate',part,'--root','.','--run',replay,'--jobs','2','--out',str(path)],cwd=directory)
+    # The parent releases its two build slots only after its last child exits.
+    released=os.environ.get('CL_EXPRESSIONS_RELEASED')
+    jobs='4' if released and Path(released).is_file() else '2'
+    cmd=['kmutate',part,'--root','.','--run',replay,'--jobs',jobs,'--out',str(path)]
+    proc=subprocess.run(cmd,cwd=directory)
     with path.open() as f:
         rows=list(csv.DictReader(f,delimiter='\t'))
     assert rows and all(r['result'] in ('SURVIVED','refused') for r in rows)
@@ -69,7 +74,7 @@ def focused(root,work,part,directory,tail):
         known=list(csv.DictReader(f,delimiter='\t'))
     key=lambda row:tuple(row[k] for k in ['file','line','was','became'])
     assert {key(r) for r in pending}=={key(r) for r in known if r['file']==part and r['reason'].strip()},pending
-    return dict(sampled=len(rows),refused=len(rows)-len(pending))
+    return dict(sampled=len(rows),refused=len(rows)-len(pending),command=shlex.join(cmd[:-1])+" ../"+path.name)
 
 def static(root,work,tests,parts,prefix):
     import re
