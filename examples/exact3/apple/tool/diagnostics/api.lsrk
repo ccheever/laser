@@ -9,11 +9,12 @@ pub fn at_diagnostics(mode: u32, s: Slice[u8], edit buf: Slice[u8], edit t: Slic
 	let a=op_nth(t:, a: 4, i: 0)
 	let argv=op_nth(t:, a: 4, i: 1)
 	if mode==30: return at_operation(b: buf, t:, edit d: dst)
-	if mode==31:
+	if mode==31 or mode==35:
 		if a==0 or buf[t[a]]!=34: return 0
 		let app=at_parse_app_target(b: buf, t:, a:)
 		if app.kind==0 or app.kind==3: return at_diagnostics_app_error(b: buf, x: app, edit d: dst)
-		let p=op_write(edit dst:, p: 0, s: b"[")
+		var p=op_write(edit dst:, p: 0, s: b"[")
+		if mode==35: p=op_write(edit dst:, p:, s: b"\"app\",")
 		return at_diagnostics_app(b: buf, x: app, start: p, edit d: dst)
 	if mode==20: return at_suite(edit d: dst)
 	if mode==22: return at_envelope_of(b: buf, t:, edit seen:, edit d: dst)

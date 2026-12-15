@@ -3,6 +3,9 @@ import json
 
 def probes():
     rows = [
+        (35,["cli.unexpected-argument/x.contract"],["app","cli.unexpected-argument","cli.unexpected-argument/x.contract"]),
+        (35,["named"],["app","named",None]),
+        (35,[""],["cli.unexpected-argument","--app requires a non-empty app name or .contract path"]),
         (60,[0],"target/skelios/qualification-envelope.json"),
         (61,[0],"apps/hello/app.contract"),
         (62,[0],["git",["rev-parse","HEAD"]]),

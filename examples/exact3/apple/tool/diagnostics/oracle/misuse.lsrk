@@ -270,3 +270,52 @@ pub fn test_at_diagnostics_effect_bounds() -> bool:
 	job[8]=0
 	job[5]=1
 	return at_effect_step(task: 1, edit job: job.as_mut_slice(), done: done.as_slice().take(0))==4 and job[8]==1
+
+pub fn test_at_diagnostics_cli_fields() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,4]=fixed_new()
+	ends[0]=1
+	ends[1]=1
+	ends[2]=4
+	ends[3]=6
+	var d: FixedArray[u8,128]=fixed_new()
+	let raw=b"x\"\x00\n\xc3\xa9"
+	let args=b"[\"x\",\"\",\"\\\"\\u0000\\n\",\"\xc3\xa9\"]"
+	let receipt=b"[[\"\",\"\\\"\\u0000\\n\",\"\xc3\xa9\"],[\"x\",\"\",\"\\\"\\u0000\\n\",\"\xc3\xa9\"]]"
+	let n=at_cli_args(bytes: raw, ends: ends.as_slice(), receipt: true, edit d: d.as_mut_slice())
+	if n!=receipt.len or not d.as_slice().eq_at(0,receipt): return false
+	if at_cli_args(bytes: raw, ends: ends.as_slice(), receipt: false, edit d: d.as_mut_slice().take_mut(args.len))!=args.len: return false
+	if not d.as_slice().eq_at(0,args): return false
+	if at_cli_args(bytes: raw, ends: ends.as_slice(), receipt: false, edit d: d.as_mut_slice().take_mut(args.len-1))!=OP_BAD: return false
+	ends[3]=7
+	if at_cli_args(bytes: raw, ends: ends.as_slice(), receipt: false, edit d: d.as_mut_slice())!=0: return false
+	ends[3]=5
+	if at_cli_args(bytes: raw, ends: ends.as_slice(), receipt: true, edit d: d.as_mut_slice())!=0: return false
+	ends[3]=3
+	if at_cli_args(bytes: raw, ends: ends.as_slice(), receipt: false, edit d: d.as_mut_slice())!=0: return false
+	return at_cli_args(bytes: raw, ends: ends.as_slice().take(3), receipt: false, edit d: d.as_mut_slice())==0
+
+pub fn test_at_diagnostics_cli_read() -> bool:
+	facets fuel
+	var b: FixedArray[u8,128]=fixed_new()
+	var t: FixedArray[u32,516]=fixed_new()
+	var r: FixedArray[u64,8]=fixed_new()
+	var d: FixedArray[u8,128]=fixed_new()
+	let s=b"{\"exit_code\":4,\"result\":{\"lines\":[4,[\"hidden\"],\"\\n\\\"\",null,\"\xc3\xa9\",\"\"]}}"
+	let n=at_cli_read(s:, terminal: true, edit buf: b.as_mut_slice(), edit tape: t.as_mut_slice(), edit spans: r.as_mut_slice(), edit d: d.as_mut_slice())
+	if n!=4 or not d.as_slice().eq_at(0,b"\x04\n\"\xc3\xa9"): return false
+	if r[0]!=0x300000001 or r[1]!=0x100000003 or r[2]!=0x100000005 or r[3]!=r[2]: return false
+	if at_cli_read(s:, terminal: true, edit buf: b.as_mut_slice(), edit tape: t.as_mut_slice(), edit spans: r.as_mut_slice().take_mut(3), edit d: d.as_mut_slice())!=OP_BAD: return false
+	let flat=b"[{\"x\":true,\"y\":false},null,7,[\"\\u0000\"]]"
+	if at_cli_read(s: flat, terminal: false, edit buf: b.as_mut_slice(), edit tape: t.as_mut_slice(), edit spans: r.as_mut_slice(), edit d: d.as_mut_slice())!=7: return false
+	if not d.as_slice().eq_at(0,b"xy\x07\x00") or r[1]!=0x400000001 or r[3]!=0x500000002 or r[4]!=0x200000002: return false
+	if at_cli_read(s: b"{\"exit_code\":0}", terminal: true, edit buf: b.as_mut_slice(), edit tape: t.as_mut_slice(), edit spans: r.as_mut_slice(), edit d: d.as_mut_slice())!=1: return false
+	if at_cli_read(s: b"{\"exit_code\":null}", terminal: true, edit buf: b.as_mut_slice(), edit tape: t.as_mut_slice(), edit spans: r.as_mut_slice(), edit d: d.as_mut_slice())!=0: return false
+	if at_cli_read(s: b"{}", terminal: true, edit buf: b.as_mut_slice(), edit tape: t.as_mut_slice(), edit spans: r.as_mut_slice(), edit d: d.as_mut_slice())!=0: return false
+	if at_cli_read(s: b"[10]", terminal: false, edit buf: b.as_mut_slice(), edit tape: t.as_mut_slice(), edit spans: r.as_mut_slice(), edit d: d.as_mut_slice())!=0: return false
+	if at_cli_read(s: b"[", terminal: false, edit buf: b.as_mut_slice(), edit tape: t.as_mut_slice(), edit spans: r.as_mut_slice(), edit d: d.as_mut_slice())!=0: return false
+	if at_cli_read(s: b"0", terminal: false, edit buf: b.as_mut_slice().take_mut(0), edit tape: t.as_mut_slice(), edit spans: r.as_mut_slice(), edit d: d.as_mut_slice())!=OP_BAD: return false
+	if at_cli_read(s: b"0", terminal: false, edit buf: b.as_mut_slice(), edit tape: t.as_mut_slice().take_mut(7), edit spans: r.as_mut_slice(), edit d: d.as_mut_slice())!=OP_BAD: return false
+	if at_cli_read(s: b"0", terminal: false, edit buf: b.as_mut_slice(), edit tape: t.as_mut_slice(), edit spans: r.as_mut_slice(), edit d: d.as_mut_slice().take_mut(0))!=OP_BAD: return false
+	if at_cli_read(s: b"0", terminal: false, edit buf: b.as_mut_slice(), edit tape: t.as_mut_slice(), edit spans: r.as_mut_slice().take_mut(0), edit d: d.as_mut_slice())!=OP_BAD: return false
+	return at_cli_read(s: b"0", terminal: false, edit buf: b.as_mut_slice().take_mut(1), edit tape: t.as_mut_slice().take_mut(8), edit spans: r.as_mut_slice().take_mut(1), edit d: d.as_mut_slice().take_mut(1))==1 and d[0]==0

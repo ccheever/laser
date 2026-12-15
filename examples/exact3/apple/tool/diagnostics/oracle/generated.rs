@@ -17,6 +17,10 @@ mod original {
         }
     }
 }
+#[allow(dead_code)]
+mod recorded {
+    include!("diagnostic_dispatch.inc");
+}
 fn compare(mode: u32, bytes: &[u8], expected: &[u8]) {
     let mut b = [0; 1024];
     let mut t = [0; 4100];
@@ -117,6 +121,64 @@ fn main() {
             &serde_json::to_vec(&a).unwrap(),
             &serde_json::to_vec(&original::refuse(&a)).unwrap(),
         );
+        let mut valid = vec!["build".to_owned(), a[1].clone()];
+        let choice = i % 9;
+        if choice == 1 || choice == 5 || choice == 8 {
+            valid.push("core".into());
+        }
+        if choice == 2 || choice == 6 {
+            valid.push("core-seed".into());
+        }
+        if choice == 3 {
+            valid.push("tier2".into());
+        }
+        if choice >= 4 {
+            valid.push("--app".into());
+            valid.push(if choice >= 7 {
+                format!("apps/x{i}/app.contract")
+            } else {
+                format!("app{i}")
+            });
+        } else if i % 2 == 0 {
+            valid.push("reference".into());
+        }
+        if i % 5 == 0 {
+            valid.push("development".into());
+        }
+        let mut joined = Vec::new();
+        let mut ends = Vec::new();
+        for arg in &valid {
+            joined.extend(arg.as_bytes());
+            ends.push(joined.len() as u32);
+        }
+        let mut wire = [0; 1024];
+        let n = ffi::at_cli_args(&joined, &ends, false, &mut wire).unwrap() as usize;
+        assert_eq!(
+            wire.get(..n),
+            Some(serde_json::to_vec(&valid).unwrap().as_slice()),
+            "argv {valid:?}"
+        );
+        compare(
+            30,
+            &wire[..n],
+            &serde_json::to_vec(&recorded::observe(&valid)).unwrap(),
+        );
+        let terminal = serde_json::json!({"exit_code":i%5,"result":{"lines":[false,{"lines":[1]},[&s],&s,null,""]}});
+        let input = serde_json::to_vec(&terminal).unwrap();
+        let mut buffer = vec![0; input.len()];
+        let mut tape = vec![0; 4 * (input.len() + 1)];
+        let mut dst = vec![0; input.len()];
+        let mut spans = [0u64; 3];
+        let n =
+            ffi::at_cli_read(&input, true, &mut buffer, &mut tape, &mut spans, &mut dst).unwrap();
+        assert_eq!(n, 3, "terminal {terminal:?}");
+        assert_eq!(dst[0], (i % 5) as u8);
+        assert_eq!(
+            &dst[1..spans[1] as u32 as usize],
+            s.as_bytes(),
+            "{terminal:?}"
+        );
+        assert_eq!(spans[1], spans[2]);
         let mut raw = [0u8; 32];
         for byte in &mut raw {
             *byte = (next() >> 24) as u8
@@ -157,5 +219,5 @@ fn main() {
         compiled += 1;
         count += 1;
     }
-    println!("{{\"app\":{count},\"command\":{count},\"lossy\":{count},\"compile_display\":{compiled},\"compile_debug\":{compiled}}}");
+    println!("{{\"app\":{count},\"command\":{count},\"dispatch\":{count},\"terminal\":{count},\"lossy\":{count},\"compile_display\":{compiled},\"compile_debug\":{compiled}}}");
 }

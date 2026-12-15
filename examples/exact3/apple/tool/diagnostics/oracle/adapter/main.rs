@@ -1,11 +1,11 @@
 use exact_apple_tool::{
     build::{self, Options},
-    diag_call, diag_text, diag_usage, envelope_of,
+    diag_cli, diag_envelope, diag_leaves, diag_usage,
     launch::Command,
-    Failure, Result,
+    DiagEffects, Failure, Result,
 };
 use exact_op::Outcome;
-use serde_json::{to_vec, Value};
+use serde_json::Value;
 use std::{path::Path, time::Instant};
 
 enum AppTarget {
@@ -13,18 +13,18 @@ enum AppTarget {
     Path(String, std::path::PathBuf),
 }
 fn parse_app_target(raw: &str) -> Result<AppTarget> {
-    let v: Value = diag_call(31, to_vec(&[raw]).unwrap());
-    let name = v[0].as_str().unwrap();
-    if v[1].is_null() {
-        return Ok(AppTarget::Named(name.into()));
+    let v = diag_cli(35, &[raw.into()]);
+    if v[0] != "app" {
+        return Err(diag_usage(&Value::Array(v)));
     }
-    if name == "cli.unexpected-argument" {
-        return Err(diag_usage(&v));
+    let name = v[1].as_str().unwrap().into();
+    match v[2].as_str() {
+        None => Ok(AppTarget::Named(name)),
+        Some(path) => Ok(AppTarget::Path(name, path.into())),
     }
-    Ok(AppTarget::Path(name.into(), v[1].as_str().unwrap().into()))
 }
 fn operation(args: &[String]) -> Result<Outcome> {
-    let v: Value = diag_call(30, to_vec(args).unwrap());
+    let v = diag_cli(30, args);
     let kind = v[0].as_str().unwrap();
     let flags = v.get(1).and_then(Value::as_u64).unwrap_or_default();
     let options = Options {
@@ -35,9 +35,13 @@ fn operation(args: &[String]) -> Result<Outcome> {
     let name = || v[2].as_str().unwrap();
     let path = || Path::new(v[3].as_str().unwrap());
     let finish = |manifest: &str, commit: &str| {
-        let (result, text): (Value, String) =
-            diag_call(34, to_vec(&(kind, manifest, commit)).unwrap());
-        Ok(Outcome::new(result, text))
+        let mut fields = diag_cli(34, &[kind.into(), manifest.into(), commit.into()]);
+        let text = fields.pop().unwrap().as_str().unwrap().to_owned();
+        let mut object = serde_json::Map::new();
+        for pair in fields.chunks_exact(2) {
+            object.insert(pair[0].as_str().unwrap().into(), pair[1].clone());
+        }
+        Ok(Outcome::new(Value::Object(object), text))
     };
     let product = match kind {
         "stage" => return Command::Stage.run(args),
@@ -48,32 +52,56 @@ fn operation(args: &[String]) -> Result<Outcome> {
             return finish("", "");
         }
         "test_host" => {
-            let inputs = build::prebuild_host()?;
+            let mut job = DiagEffects::open(7, 0);
+            assert_eq!(job.op(), 28);
+            let inputs = build::prebuild_host();
+            job.complete(0, u64::from(inputs.is_err()), 0);
+            let inputs = inputs?;
+            assert_eq!(job.op(), 21);
             let status = std::process::Command::new(&inputs.check)
                 .arg(&inputs.session)
                 .arg(&inputs.development)
-                .status()
-                .map_err(|e| diag_text(67, inputs.check.display().to_string(), e.to_string()))?;
-            if !status.success() {
-                return Err(diag_text(66, status.to_string(), "").into());
+                .status();
+            job.complete(
+                u64::from(!matches!(&status,Ok(s) if s.success())),
+                status
+                    .as_ref()
+                    .err()
+                    .map_or(0, |e| e.raw_os_error().unwrap_or(-1) as u64),
+                0,
+            );
+            if job.error() != 0 {
+                let message = match status {
+                    Ok(s) => diag_cli(66, &[s.to_string()]),
+                    Err(e) => diag_cli(67, &[inputs.check.display().to_string(), e.to_string()]),
+                };
+                return Err(message[0].as_str().unwrap().into());
             }
             return finish("", "");
         }
         "pack-dev-sim" | "pack-dev-device" => {
-            let commit = match v[2].as_str() {
-                Some(s) => s.to_owned(),
-                None => {
-                    let (program, argv): (String, Vec<String>) = diag_call(62, b"[0]".to_vec());
-                    exact_apple_tool::run(&program, &argv)?
-                }
+            let mut job = DiagEffects::open(if v[2].is_null() { 9 } else { 8 }, 0);
+            let commit = if job.op() == 21 {
+                let git = diag_cli(62, &[String::new()]);
+                let args: Vec<String> = git[1..]
+                    .iter()
+                    .map(|s| s.as_str().unwrap().to_owned())
+                    .collect();
+                let result = exact_apple_tool::run(git[0].as_str().unwrap(), &args);
+                job.complete(0, u64::from(result.is_err()), 0);
+                result?
+            } else {
+                v[2].as_str().unwrap().to_owned()
             };
+            assert_eq!(job.op(), 28);
             let out = Path::new(v[1].as_str().unwrap());
             let manifest = if kind == "pack-dev-sim" {
-                build::dev_host::pack_dev_sim(out, &commit)?
+                build::dev_host::pack_dev_sim(out, &commit)
             } else {
-                build::dev_host::pack_dev_device(out, &commit)?
+                build::dev_host::pack_dev_device(out, &commit)
             };
-            return finish(&manifest.display().to_string(), &commit);
+            job.complete(0, u64::from(manifest.is_err()), 0);
+            return finish(&manifest?.display().to_string(), &commit);
         }
         "prebuild" => {
             build::prebuild(options.simulator)?;
@@ -92,22 +120,32 @@ fn operation(args: &[String]) -> Result<Outcome> {
         "build_app_core_seed" => build::build_app_core_seed(options, name())?,
         "build_app" => build::build_app(options, name())?,
         "build_app_from" => build::build_app_from(options, name(), path())?,
-        _ => return Err(diag_usage(&v)),
+        _ => return Err(diag_usage(&Value::Array(v))),
     };
     build::outcome(&product)
 }
 
 fn main() {
-    let started = Instant::now();
-    let original: Vec<String> = std::env::args().collect();
-    let args = &original[1..];
-    let result = operation(args);
-    let (verb, argv): (String, Vec<String>) = diag_call(32, to_vec(&(args, &original)).unwrap());
-    let e = envelope_of(&verb, argv, started, result);
-    println!("{}", serde_json::to_string(&e).unwrap());
-    let lines: Vec<String> = diag_call(33, to_vec(&(e.result,)).unwrap());
-    for line in lines {
-        eprintln!("{line}")
+    let started = DiagEffects::once(12, 25, Instant::now);
+    let original: Vec<String> = DiagEffects::once(5, 24, || std::env::args().collect());
+    let result = operation(&original[1..]);
+    let command = diag_cli(32, &original);
+    let verb = command[0].as_str().unwrap();
+    let argv = command[1..]
+        .iter()
+        .map(|a| a.as_str().unwrap().to_owned())
+        .collect();
+    let (wire, _) = diag_envelope(verb, argv, started, result);
+    let fields = diag_leaves(&wire, true);
+    let mut job = DiagEffects::open(6, (fields.len() - 1) as u64);
+    while job.op() == 29 {
+        match job.handle() {
+            1 => println!("{}", std::str::from_utf8(&wire).unwrap()),
+            2 => eprintln!("{}", fields[job.index()].as_str().unwrap()),
+            _ => unreachable!(),
+        }
+        job.complete(0, 0, 0);
     }
-    std::process::exit(e.exit_code)
+    assert_eq!(job.op(), 30);
+    std::process::exit(fields[0].as_i64().unwrap() as i32)
 }

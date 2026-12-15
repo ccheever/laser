@@ -42,6 +42,7 @@ def workspace():
     examples.mkdir(exist_ok=True)
     from inputs import commands
     (examples/"diagnostic_args.json").write_text(json.dumps(commands(src)))
+    shutil.copyfile("oracle/dispatch.rs",examples/"diagnostic_dispatch.inc")
     shutil.copyfile("oracle/adapter/fields.rs", examples/"diagnostic_fields.inc")
     shutil.copyfile("oracle/reference.rs", examples/"diagnostic_reference.rs")
 
@@ -152,7 +153,7 @@ def main():
     assert passed == count == tests.count("pub fn test_") and "3-arm parity" in result
     if mode == ["replay"]:
         return
-    from adapter import overlay, bypass
+    from adapter import overlay, bypass, commands
     shutil.copyfile("oracle/qualification_control.rs",tree/"apple/tool/examples/qualification_control.rs")
     control_cmd=command[:-1]+["qualification_control"]
     decoder=json.loads(run(control_cmd,tree,ref_env))
@@ -161,21 +162,27 @@ def main():
     run(unicode_cmd,Path.cwd())
     assert run([str(work/"unicode")])==Path("unicode.lsrk").read_text()
     generated = json.loads(run([optimized("generated")],tree))
-    assert all(generated[key]>=1000000 for key in ("app","command","lossy","compile_display","compile_debug"))
+    assert all(generated[key]>=1000000 for key in ("app","command","lossy","compile_display","compile_debug","dispatch","terminal"))
     print(generated,flush=True)
     portable = verify.wasm(source,tests,count,run,native)
     ratchet = "ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result"
     control = overlay.test("exact-apple-tool",["--lib","--","--exact",ratchet],"control.log")
+    original=commands.capture()
     integration = overlay.integrate()
+    streams=commands.compare(original)
     for name, result in [("control",control),("fulltool",integration[-1])]:
         output=(work/(name+".log")).read_text()
         refusal=re.search(r"Swift has [0-9]+ lines, ceiling [0-9]+; reduce its source",output)
         if refusal:
             result["refusal"]=refusal[0]
     probe=bypass.check()
+    print("Adapter early returns refused",len(probe["refused"]),flush=True)
     seeds = verify.negative(source,tests,native)
     survey = verify.survey()
-    evidence = dict(compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],
+    skips=["Windows build host enforcement (cfg windows)","ignored simulator qualification (requires a live simulator)"]
+    if sys.platform!="darwin":
+        skips.extend(["tool_children_inherit_a_raised_open_file_limit","a_carrier_build_starts_under_a_raised_open_file_limit"])
+    evidence = dict(skipped=skips,compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],
                     host=platform.platform(),rustc=run(["rustc","--version"]).strip(),
                     rung1=dict(command="laser "+" ".join(build),approved=ok,residual=total-ok),
                     rung2=dict(reference=" ".join(command),command="laser test tests.lsrk",
@@ -185,7 +192,7 @@ def main():
                                wasm=portable,mutations=seeds,
                                kmutate=dict(command="python3 -B oracle/mutate.py",seed=1,refused=survey)),
                     decoder_control=dict(command=" ".join(control_cmd),observations=decoder),
-                    rung3=dict(claimed=False,reference_control=control,tests=integration,probe=probe,
+                    rung3=dict(claimed=False,reference_control=control,streams=streams,tests=integration,probe=probe,
                                signal="Checked TERM arguments then used signal zero for refusal tests"))
     Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
     if any(t["status"] or not t.get("suites") for t in [control,*integration]):

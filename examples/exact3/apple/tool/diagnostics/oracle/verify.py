@@ -60,6 +60,9 @@ def negative(source,tests,native):
         "clock_op":("task==4 or task==12: op=25","task==4 or task==12: op=24"),
         "artifact_size":("size[0]=as_u64(data.len)","size[0]=0"),
         "variable_root":("path.eq_at(0,root)","true"),
+        "argv":("ends:, skip: 1, start: p","ends:, skip: 0, start: p"),
+        "terminal":("if c!=34: continue","if c==34: continue"),
+        "order":("if job[6]!=0: job[12]=2","if job[6]!=0: job[12]=1"),
         "output":("if b[t[i]]==34:","if b[t[i]]!=34:"),
     }
     counts={}

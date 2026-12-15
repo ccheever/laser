@@ -17,8 +17,12 @@ if sys.argv[1:] == ["trial"]:
 with tempfile.TemporaryDirectory(dir=work) as tmp:
     root=Path(tmp)/"copy"
     shutil.copytree(".",root)
-    shutil.copyfile(work/"assertions.txt", root/"assertions.txt")
-    for file in (root/"order").read_text().splitlines():
+    from check import replay, probes
+    import json
+    vectors=list(map(json.loads,(root/"oracle/vectors.jsonl").read_text().splitlines()))
+    tests=replay(vectors)+"\n"+(root/"oracle/misuse.lsrk").read_text()+probes()
+    (root/"assertions.txt").write_text(tests)
+    for file in reversed((root/"order").read_text().splitlines()):
         if file.startswith("vendor/") or file=="unicode.lsrk":
             continue
         if len(sys.argv)>1 and file not in sys.argv[1:]:

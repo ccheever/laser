@@ -33,6 +33,15 @@ fn main() {
             tool::diag_call(30, serde_json::to_vec(&["prebuild", target]).unwrap());
         assert_eq!(actual, expected);
     }
+    let args = vec![
+        "build".into(),
+        "simulator".into(),
+        "--app".into(),
+        "x".into(),
+    ];
+    let dispatch = tool::diag_cli(30, &args);
+    assert_eq!(dispatch[0], "build_app");
+    assert_eq!(dispatch[2], "x");
     let rejected = contract::compile("broken").unwrap_err();
     let expected = format!("app compilation refused: {rejected:?}");
     assert_eq!(Failure::Compile(Box::new(rejected)).to_string(), expected);

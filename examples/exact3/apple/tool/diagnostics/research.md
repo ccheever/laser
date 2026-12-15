@@ -204,3 +204,29 @@ instead of producing Rust's missing id error. The control program
 runs the original serde APIs. The repro is separate from the parity
 counts and fails 0/1. The selection probe fails name resolution in
 the combined graph. Both probes are kept for the owner handoff.
+
+## Command completion
+
+The first Rust dispatch shim used a JSON round trip to convert argv and
+to print an already constructed envelope. Now K validates separate argv
+loans, quotes the command, decodes the request into typed leaves and
+publishes the original K envelope bytes. The shim transfers values by
+span and invokes the requested child or OS primitive. K chooses whether
+the pack request needs a Git read, orders the host prebuild and process,
+checks completion identity, emits stdout before each retained string on
+stderr and provides the exit status. This also resolves an ambiguity in
+the private app parser. A path with parent cli.unexpected-argument used
+to collide with the two-element error projection. Mode 35 distinguishes
+a successful parse by tag.
+
+The native replays passed 300/300. The before-and-after CLI comparison
+ran the actual executables on the original 31 argv and two extra
+commands, with argv[0] held fixed. Only the receipt elapsed digits
+were normalized. Both output streams and exit status matched all 33.
+The generated successes use the original main.rs operation body with
+recording build callbacks, so the K request is compared against the
+actual selected callback and arguments. This checks dispatch without
+creating a million products. Refusals use the unchanged Rust entry.
+One million successful requests, one million refusals and one million
+nested terminal values agreed. The original Rust binary tests passed
+all four cases on this host.
