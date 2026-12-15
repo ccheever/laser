@@ -151,6 +151,10 @@ fn args_case(args: &[&str], save: bool) {
                 "return {call}=={}",
                 reasons.iter().position(|s| error.starts_with(s)).unwrap() + 1
             ));
+            // The unknown flag is named by its argv position.
+            if let Some(p) = args.iter().position(|a| error.starts_with(&format!("unknown verify-hybrid flag {a:?};"))) {
+                body.push_str(&format!(" and opts[0]=={p}"));
+            }
         }
         Ok(o) => {
             let index = |s: Option<&str>| {
@@ -242,6 +246,7 @@ fn main() {
     needle_tables();
     sort_tables();
     signer_table();
+    hybrid_tables();
     symbol_line_cases();
     launch_number_cases();
     signature_length_cases();
@@ -463,6 +468,15 @@ fn main() {
         text_case(&format!("assets/app_assets/{path}"), true)
     }
     args_case(&[], true);
+    for args in [
+        &["x"][..], &["x", "--expect-world", "w"], &["x", "--no-world", "--expect-world", "w"],
+        &["x", "--expect-world", "w", "--no-world"], &["x", "--package", "p", "--package", "q"],
+        &["x", "--app-dir", "d", "--unknown"], &["x", "--allow-cleartext", "--expect-dynamic-colours", "--bogus"],
+        &["x", "--expect-world", "\u{e9}"], &["x", "--package", "a.b", "--expect-world", "w", "--app-dir", "d"],
+        &["x", "--unstripped-android", "a", "--unstripped-surface", "b", "--expect-native-views"],
+    ] {
+        args_case(args, true);
+    }
     for flag in [
         "--app-dir",
         "--package",

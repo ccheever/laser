@@ -354,3 +354,147 @@ fn signer_table() {
         }
     });
 }
+
+// Package names, DEX entry names and bundled media paths with one snippet
+// inserted at every offset.
+fn hybrid_text_answer(s: &str) -> Vec<u8> {
+    let package = normalize_package(s);
+    assert_eq!(package, adapted::normalize_package(s), "{s:?}");
+    let idx = dex_entry_index(s);
+    assert_eq!(idx, adapted::dex_entry_index(s), "{s:?}");
+    let media = if is_bundled_image_asset(s) {
+        1
+    } else if is_bundled_video_asset(s) {
+        2
+    } else if is_bundled_font_asset(s) {
+        3
+    } else {
+        0
+    };
+    assert_eq!(is_bundled_image_asset(s), adapted::is_bundled_image_asset(s), "{s:?}");
+    assert_eq!(is_bundled_video_asset(s), adapted::is_bundled_video_asset(s), "{s:?}");
+    assert_eq!(is_bundled_font_asset(s), adapted::is_bundled_font_asset(s), "{s:?}");
+    let mut r = match package {
+        Ok(p) => [&[1, p.len() as u8][..], p.as_bytes()].concat(),
+        Err(_) => vec![0],
+    };
+    r.extend_from_slice(&(idx.unwrap_or(0) as u64).to_le_bytes());
+    r.push(media);
+    r
+}
+
+fn hybrid_tables() {
+    let snippets = [
+        " ", "\t", "\u{3000}", "-", ".", "_", "0", "1", "9", "/", ":", "@", "[", "`", "{", "Z", "\u{e9}", "\\",
+        ".png", ".JPEG", ".mp4", ".Ttf", "classes", ".dex", "x",
+    ];
+    for base in ["com.exact.app", "classes2.dex", "assets/app_assets/a.png"] {
+        insertion_table("text", base, &snippets, "tv_hybrid_text", hybrid_text_answer);
+    }
+    // Vector records with the adapter's slot count: sites that share a
+    // probe start, aliases, duplicates, counts past the data, and every
+    // truncation of each.
+    let record = |site: u32, payload: &[u8]| -> Vec<u8> {
+        let mut r = site.to_le_bytes().to_vec();
+        r.extend_from_slice(&(payload.len() as u32).to_le_bytes());
+        r.extend_from_slice(payload);
+        r
+    };
+    let alias = |site: u32, to: u32| -> Vec<u8> {
+        let mut r = site.to_le_bytes().to_vec();
+        r.extend_from_slice(&0u32.to_le_bytes());
+        r.extend_from_slice(&to.to_le_bytes());
+        r
+    };
+    let mut files: Vec<Vec<u8>> = Vec::new();
+    for n in 1..=6usize {
+        // Payload records of one byte (nine bytes each) fix the slot count.
+        let len = 4 + 9 * n;
+        let slots = 1 + 2 * ((len - 4) / 9) as u32;
+        let start = |s: u32| s.wrapping_mul(2654435761) % slots;
+        let mut same: Vec<u32> = (0..2000u32).filter(|&s| start(s) == slots - 1).take(n).collect();
+        let mut wrapped = (0..2000u32).filter(|&s| start(s) == 0);
+        for sites in [same.clone(), (0..n as u32).collect(), (0..n as u32).map(|i| u32::MAX - i).collect::<Vec<_>>()] {
+            let mut f = (n as u32).to_le_bytes().to_vec();
+            for &s in &sites {
+                f.extend(record(s, b"p"));
+            }
+            files.push(f.clone());
+            if n > 1 {
+                let mut dup = (n as u32).to_le_bytes().to_vec();
+                for (i, &s) in sites.iter().enumerate() {
+                    dup.extend(record(if i == n - 1 { sites[0] } else { s }, b"p"));
+                }
+                files.push(dup);
+                let mut dup = (n as u32).to_le_bytes().to_vec();
+                for (i, &s) in sites.iter().enumerate() {
+                    dup.extend(record(if i == n - 1 { sites[n - 2] } else { s }, b"p"));
+                }
+                files.push(dup);
+            }
+        }
+        if let Some(w) = wrapped.next() {
+            same.push(w);
+        }
+        // Aliases to an earlier site, to itself, to a later site and to none.
+        for target in [same[0], same[same.len() - 1], 12345, u32::MAX] {
+            let mut f = ((n + 1) as u32).to_le_bytes().to_vec();
+            for &s in &same[..n] {
+                f.extend(record(s, b"p"));
+            }
+            f.extend(alias(4000 + n as u32, target));
+            files.push(f);
+        }
+    }
+    for count in [0u32, 1, 2, 3, 4, u32::MAX, 0x8000_0000] {
+        let mut f = count.to_le_bytes().to_vec();
+        f.extend(record(1, b"ab"));
+        f.extend(record(2, b""));
+        f.extend(alias(3, 1));
+        files.push(f);
+    }
+    let mut cases = Vec::new();
+    for f in &files {
+        for len in 0..=f.len() {
+            cases.push(f[..len].to_vec());
+        }
+        let mut longer = f.clone();
+        longer.push(0);
+        cases.push(longer);
+    }
+    cases.sort();
+    cases.dedup();
+    let mut table = String::new();
+    let mut records = 0;
+    for (i, c) in cases.iter().enumerate() {
+        assert!(c.len() <= 1024 && 1 + 2 * (c.len().saturating_sub(4) / 9) <= 256);
+        let result = validate_vectors_bin(c);
+        assert_eq!(result, adapted::validate_vectors_bin(c));
+        let (status, site, to) = match &result {
+            Ok(()) => (0u8, 0u32, 0u32),
+            Err(e) if e.contains("zero records") => (2, 0, 0),
+            Err(e) if e.contains("alias is truncated") => (3, 0, 0),
+            Err(e) if e.contains("unresolved") => {
+                let tail = e.rsplit_once("unresolved alias ").unwrap().1;
+                let (a, b) = tail.split_once(" -> ").unwrap();
+                (4, a.parse().unwrap(), b.parse().unwrap())
+            }
+            Err(e) if e.contains("record is truncated") => (5, 0, 0),
+            Err(e) if e.contains("duplicate") => (6, e["duplicate site ".len()..].split(' ').next().unwrap().parse().unwrap(), 0),
+            Err(e) if e.contains("trailing") => (7, 0, 0),
+            Err(e) if e.ends_with("is truncated") => (1, 0, 0),
+            Err(e) => panic!("{e}"),
+        };
+        let mut r = (c.len() as u16).to_le_bytes().to_vec();
+        r.extend_from_slice(c);
+        r.push(status);
+        r.extend_from_slice(&site.to_le_bytes());
+        r.extend_from_slice(&to.to_le_bytes());
+        table.push_str(&hex(&r));
+        records += 1;
+        if records == CHUNK || i + 1 == cases.len() {
+            emit("vector", b"", format!("return tv_vectors(t: b\"{table}\",records: {records})"));
+            (table, records) = (String::new(), 0);
+        }
+    }
+}
