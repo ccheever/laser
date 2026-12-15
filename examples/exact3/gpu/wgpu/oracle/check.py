@@ -180,10 +180,11 @@ save()
 fresh()
 link(src,scratch)
 with (src/'execute.rs').open('a') as f: f.write('\n'+Path('oracle/random.rs').read_text())
+with (src/'window.rs').open('a') as f: f.write('\n'+Path('oracle/random_window.rs').read_text())
 random=run(*cargo,'--release','--lib','seeded_comparisons','--','--nocapture',cwd=gpu)
 trials,valid,quoted,formatted=map(int,re.search(r'RANDOM (\d+) (\d+) (\d+) (\d+)',random).groups())
 assert trials>=1_000_000
-diff.update(native_diagnostics=trials,nonempty_diagnostics=formatted,error_spans=trials,timestamp_pairs=trials,unpad=trials,copy=trials,native_positions=trials,accepted_positions=valid,native_durations=trials,unicode_quotes=quoted)
+diff.update(batch_model=trials,query_model=trials,directory_find=trials,directory_edit=trials,window_setup=trials,acquire_errors=trials,native_diagnostics=trials,nonempty_diagnostics=formatted,error_spans=trials,timestamp_pairs=trials,unpad=trials,copy=trials,native_positions=trials,accepted_positions=valid,native_durations=trials,unicode_quotes=quoted)
 save()
 controls={
     'diagnostic':('if not error or base_validate(message)','if error or base_validate(message)'),

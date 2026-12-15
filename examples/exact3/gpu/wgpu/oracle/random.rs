@@ -182,6 +182,31 @@ fn seeded_comparisons() {
         }
         let start = next();
         let end = next();
+        generated_span(start, i);
+        if i % 4 < 2 {
+            generated_directory::<4>(end, i)
+        } else {
+            generated_directory::<32>(end, i)
+        }
+        crate::window::random_setup(start);
+        let mut reason = [0; 512];
+        let n = crate::k::wg_surface_reason(4, i, &bytes, &mut reason).unwrap() as usize;
+        let expected = if i % 7 == 0 {
+            String::new()
+        } else {
+            let crate::surfaces::CanvasStep::Skip(_, Some(reason)) = crate::surfaces::canvas_step(
+                crate::surfaces::CanvasGot::<u8>::Other(text.clone()),
+                || unreachable!(),
+            ) else {
+                panic!()
+            };
+            reason
+        };
+        assert_eq!(
+            reason.get(..n),
+            Some(expected.as_bytes()),
+            "acquire error {i} {bytes:?}"
+        );
         let bits = match i % 3 {
             0 => next() as u32,
             1 => 0x3f800000,
@@ -220,4 +245,125 @@ fn seeded_comparisons() {
         }
     }
     println!("RANDOM {samples} {accepted} {quoted} {formatted}");
+}
+
+// Additional generated grammar for short command spans. The full GPU
+// traces separately check these tag projections against the live driver.
+fn generated_span(mut x: u64, i: u32) {
+    let mut tags = [0; 24];
+    for t in &mut tags {
+        *t = match x % 8 {
+            0 => 10,
+            1 => 23,
+            2 => 37,
+            3 => 9,
+            4 => 32,
+            5 => 12,
+            _ => (x >> 32) as u8,
+        };
+        x = x.rotate_left(11) ^ 0x6d14407aa22d6145;
+    }
+    tags[0] = i as u8;
+    let tags = &tags[..(x % 25) as usize];
+    let at = if i % 5 == 0 {
+        0
+    } else {
+        (x as usize >> 8) % 26
+    };
+    let create = |t: u8| matches!(t, 0..=8 | 26 | 28 | 31 | 39 | 40);
+    let want = match tags.get(at) {
+        None => 6,
+        Some(&t) if create(t) => ((at + 1) as u64) << 32,
+        Some(t @ (12 | 32)) => {
+            let (close, action) = if *t == 12 { (23, 1) } else { (37, 2) };
+            tags[at + 1..]
+                .iter()
+                .position(|&v| v == close)
+                .map_or(7, |n| (((at + n + 2) as u64) << 32) | action)
+        }
+        Some(10) => {
+            let n = tags[at + 1..]
+                .iter()
+                .take_while(|&&v| v == 10 || create(v))
+                .count();
+            (((at + 1 + n) as u64) << 32) | 4
+        }
+        Some(&t) => (((at + 1) as u64) << 32) | if t == 9 { 3 } else { 5 },
+    };
+    assert_eq!(
+        crate::k::wg_batch(tags, at as _).unwrap(),
+        want,
+        "batch {tags:?} {at}"
+    );
+    let limit = (x % 12) as u32;
+    let enabled = i % 7 != 0;
+    let drop_queries = i % 11 == 0;
+    let queries = tags
+        .iter()
+        .filter(|&&v| matches!(v, 12 | 32) && enabled && !drop_queries)
+        .count()
+        .min(limit as usize);
+    assert_eq!(
+        crate::k::wg_queries(tags, limit, enabled, drop_queries).unwrap(),
+        queries as u32,
+        "queries {tags:?} {limit} {enabled} {drop_queries}"
+    );
+}
+
+// Compare both insertion position and bytes after an edit. Alternate
+// shader keys with compact big-endian resource IDs.
+fn generated_directory<const N: usize>(mut x: u64, i: u32) {
+    let mut keys = Vec::<[u8; N]>::new();
+    let mut key = [0; N];
+    for _ in 0..(x % 12) {
+        for b in &mut key {
+            x = x.wrapping_mul(6364136223846793005).wrapping_add(1);
+            *b = (x >> 56) as u8;
+        }
+        keys.push(key);
+    }
+    keys.sort_unstable();
+    keys.dedup();
+    if i % 2 == 0 {
+        key[0] = i as u8;
+    }
+    let count = keys.len() as u32;
+    let slot = keys.partition_point(|k| *k < key);
+    let exists = keys.get(slot) == Some(&key);
+    let base = (slot as u64) << 32;
+    let mut image = keys.as_flattened().to_vec();
+    assert_eq!(
+        crate::k::wg_find(&image, &key, count).unwrap(),
+        base | u64::from(exists),
+        "find {keys:?} {key:?}"
+    );
+    let remove = i % 3 == 0;
+    let space = i % 5 != 0;
+    if space {
+        image.resize(image.len() + N, 0);
+    }
+    let expected = match (remove, exists, space) {
+        (true, true, _) => {
+            keys.remove(slot);
+            3
+        }
+        (true, false, _) => 0,
+        (false, true, _) => 1,
+        (false, false, true) => {
+            keys.insert(slot, key);
+            2
+        }
+        _ => 4,
+    };
+    let got = crate::k::wg_change(&mut image, &key, count, remove).unwrap();
+    assert_eq!(
+        got,
+        base | expected,
+        "change {i} {keys:?} {key:?} {remove} {space}"
+    );
+    assert_eq!(
+        &image[..keys.len() * N],
+        keys.as_flattened(),
+        "changed bytes {i} {key:?} {remove} {space}"
+    );
 }

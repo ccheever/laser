@@ -157,6 +157,7 @@ pub fn test_wg_plan() -> bool:
 	if plan[5]!=7 or plan[6]!=10: return false
 	if wg_drive(tags:, edit plan: plan.as_mut_slice(), flush_each: false)!=5: return false
 	if wg_drive(tags:, edit plan: plan.as_mut_slice(), flush_each: false)!=6: return false
+	if plan[0]!=tags.len or plan[5]!=10 or plan[6]!=11: return false
 	plan[0]=0
 	if wg_drive(tags: b"\x0c", edit plan: plan.as_mut_slice(), flush_each: false)!=7: return false
 	return plan[0]==0 and wg_batch(tags: b"", start: 1)==6
@@ -171,6 +172,7 @@ pub fn test_wg_schedule() -> bool:
 	if wg_workers(total: 10, available: 8, serial: false)!=6: return false
 	if wg_workers(total: 5, available: 8, serial: false)!=5: return false
 	if wg_workers(total: 3, available: 5, serial: false)!=3: return false
+	if wg_workers(total: 7, available: 3, serial: false)!=3: return false
 	if wg_workers(total: 6, available: 6, serial: false)!=6: return false
 	if wg_chunk(total: 7, workers: 3)!=3 or wg_chunk(total: 6, workers: 3)!=2: return false
 	if wg_settle(tag: 8, refused: false)!=2 or wg_settle(tag: 8, refused: true)!=1: return false
@@ -449,3 +451,14 @@ pub fn test_wg_meter() -> bool:
 		if not wg_seed_belt(edit belt: b.as_mut_slice(), option: i, enabled: false): return false
 		if wg_meter(belt: b.as_slice(), slot: 7+i)!=0: return false
 	return true
+
+pub fn test_wg_reverse_tail() -> bool:
+	var s: FixedArray[u64,10]=fixed_new()
+	var ids: FixedArray[u64,3]=fixed_new()
+	s[7]=2
+	s[8]=1
+	ids[1]=8
+	ids[2]=9
+	if wg_next(edit session: s.as_mut_slice(), ids: ids.as_slice(), reverse: true)!=2 or s[3]!=9 or s[8]!=1: return false
+	if wg_next(edit session: s.as_mut_slice(), ids: ids.as_slice(), reverse: false)!=1 or s[3]!=8: return false
+	return s[7]==0 and s[8]==0
