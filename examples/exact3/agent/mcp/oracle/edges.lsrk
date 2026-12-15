@@ -3,3 +3,27 @@
 pub fn test_mcp_query_bounds() -> bool:
 	if mcp_page_limit(s: b" {\"max_bytes\":32769}", args: 1)!=32768: return false
 	return mcp_page_limit(s: b" {\"max_bytes\":32768}", args: 1)==32768
+
+fn mcp_action(a: u32, yes, err: bool) -> u32:
+	var dst: FixedArray[u8,256]=fixed_new()
+	let result=mcp_process(s: b" [[\"manifest\",\"demo\"],\"demo\"]", action: a, yes:, io_error: err, path: b"demo", error: b"error", edit dst: dst.as_mut_slice())
+	return as_u32(result>>32)
+
+pub fn test_mcp_process() -> bool:
+	if mcp_action(a: 0, yes: false, err: false)!=11: return false
+	if mcp_action(a: 10, yes: false, err: false)!=16: return false
+	if mcp_action(a: 11, yes: false, err: false)!=14: return false
+	if mcp_action(a: 11, yes: true, err: false)!=13: return false
+	if mcp_action(a: 13, yes: false, err: false)!=14: return false
+	if mcp_action(a: 14, yes: true, err: false)!=12: return false
+	if mcp_action(a: 14, yes: false, err: false)!=2: return false
+	if mcp_action(a: 12, yes: false, err: false)!=15: return false
+	if mcp_action(a: 15, yes: false, err: false)!=20: return false
+	for i in 20..<26:
+		if mcp_action(a: i, yes: false, err: false)!=17: return false
+	if mcp_action(a: 17, yes: false, err: false)!=18: return false
+	if mcp_action(a: 16, yes: false, err: false)!=0: return false
+	if mcp_action(a: 18, yes: false, err: false)!=0: return false
+	if mcp_action(a: 16, yes: false, err: true)!=1: return false
+	if mcp_action(a: 18, yes: false, err: true)!=1: return false
+	return mcp_action(a: 12, yes: false, err: true)==2
