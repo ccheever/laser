@@ -60,6 +60,7 @@ fn diagnostics(s: &str, dst: &mut Vec<u8>) {
     }
 }
 fn main() {
+    declarations();
     expectations();
     names();
     uses();
@@ -393,4 +394,146 @@ fn expected(s: &str, mode: usize, dst: &mut Vec<u8>) {
     put(dst, pos);
     text(dst, &id);
     text(dst, &msg);
+}
+
+fn declarations() {
+    let mut inputs: Vec<String> = [
+        "",
+        ";",
+        "/-",
+        "/- /-",
+        "/- ;\n",
+        "a b\nc d\n",
+        "timeline t",
+        "timeline t\ntimeline t\n",
+        "/- timeline x\ntimeline x\n",
+        "timeline x\n/- /- timeline x\ntimeline y\n",
+        "timeline x = 1\ntimeline y\n",
+        "timeline when\n",
+        "timeline 4\n",
+        "bogus x\n  ignored y\ntimeline ok\n",
+        "timeline\n  + 2\n",
+        "shape Thing\n",
+        "enum Foo\n  Bar\n",
+        "42\n",
+        "use A, B as C from \"file.js\"\ntimeline t\n",
+        "use Name from \"./file.contract\"\n",
+        "use A as B from invalid\n",
+        "use x\n",
+        "use if from \"foo\"\n",
+        "/- use a from \"./x\"\n",
+        "/- bogus y\ntimeline z\n",
+        "timeline T\n/- use Y from \"pkg\"\ntimeline T\n",
+        "timeline t\n  + 3\ntimeline u\n",
+    ]
+    .into_iter()
+    .map(String::from)
+    .collect();
+    for n in [19, 20, 21] {
+        inputs.push(format!("{}timeline last\n", "bad name\n".repeat(n)));
+    }
+    let mut seed = 0x71a6_8ee1u32;
+    for _ in 0..40 {
+        let mut s = String::new();
+        for _ in 0..1 + seed % 6 {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            s.push_str(
+                [
+                    "timeline x\n",
+                    "timeline y\n",
+                    "/- timeline x\n",
+                    "bad decl\n",
+                    "shape Foo\n",
+                    "use a as B from \"stuff\"\n",
+                    "enum foo\n",
+                    "timeline x extra\n",
+                    "use a from 1\n",
+                    "/- /- timeline x\n",
+                    ";\n",
+                    "timeline\n",
+                ][(seed >> 16) as usize % 12],
+            );
+        }
+        inputs.push(s);
+    }
+    let mut out = vec![];
+    for s in &inputs {
+        for recover in [true, false] {
+            let (result, pos, events) = parser::declaration_capture(s, recover);
+            let (file, errors, hidden) = match result {
+                Ok(file) => (Some(file), vec![], vec![]),
+                Err(p) => (p.file.map(|f| *f), p.errors, p.hidden),
+            };
+            if recover {
+                let public = contract_syntax::parse_source_partial_raw(s, 0);
+                let (kept, refused) = match public {
+                    Ok(_) => (true, vec![]),
+                    Err(p) => (p.file.is_some(), p.errors),
+                };
+                assert_eq!(kept, file.is_some(), "{s:?}");
+                assert_eq!(refused.len(), errors.len(), "{s:?}");
+                for (a, b) in refused.iter().zip(&errors) {
+                    assert_eq!(
+                        (a.id, &a.message, a.span.line, a.span.col),
+                        (b.id, &b.message, b.span.line, b.span.col)
+                    );
+                }
+            }
+            text(&mut out, s);
+            for n in [
+                recover as usize,
+                pos,
+                file.is_some() as usize,
+                errors.len(),
+                hidden.len(),
+                events.len(),
+            ] {
+                put(&mut out, n);
+            }
+            for e in errors {
+                let status = match e.id {
+                    "syntax-expected" => 8,
+                    "syntax-expected-name" if e.message.contains(" is reserved") => 9,
+                    "syntax-expected-name" => 10,
+                    "syntax-expected-newline" => 11,
+                    "syntax-expected-path" => 14,
+                    "contract-no-imports" => 15,
+                    "syntax-expected-declaration" => 18,
+                    "syntax-legacy-shape" => 19,
+                    "syntax-legacy-enum" => 20,
+                    "syntax-duplicate-declaration" => 21,
+                    id => panic!("{s:?} {id}"),
+                };
+                put(&mut out, status);
+                for n in [e.span.line, e.span.col, e.span.end_col, e.span.source_id] {
+                    put(&mut out, n as usize);
+                }
+                text(&mut out, &e.message);
+            }
+            for h in hidden {
+                text(&mut out, &h.kind);
+                text(&mut out, &h.name);
+            }
+            for row in events {
+                for n in row {
+                    put(&mut out, n as usize);
+                }
+            }
+            if let Some(f) = file {
+                put(&mut out, f.uses.len());
+                put(&mut out, f.timelines.len());
+                for timeline in f.timelines {
+                    text(&mut out, &timeline.name);
+                    let name = f.names.names[&timeline.span];
+                    for span in [timeline.span, name] {
+                        for n in [span.line, span.col, span.end_col, span.source_id] {
+                            put(&mut out, n as usize);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    std::fs::write("declarations.bin", out).unwrap();
+    println!("{} declaration vectors", inputs.len() * 2);
 }

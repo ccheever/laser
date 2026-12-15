@@ -189,3 +189,24 @@ pub fn duplicates_capture(words: &[&str]) -> (u32, String, String) {
         Err(e) => (e.span.line, e.message, msg),
     }
 }
+
+/// Observe the unchanged declaration loop, including the cursor on
+/// early exit and grammar events left behind by disabled declarations.
+pub fn declaration_capture(
+    src: &str,
+    recover: bool,
+) -> (Result<File, Partial>, usize, Vec<[u32; 4]>) {
+    let (tokens, _, errors) = Lexer::tokenize_with_raw(src, Span::point(1, 1));
+    assert!(errors.is_empty(), "{src:?} {errors:?}");
+    let mut p = Parser::for_file(tokens, src);
+    p.cst = Some(blocks::CstSink::default());
+    let result = p.declarations(recover, false);
+    let events = p
+        .cst
+        .unwrap()
+        .events
+        .into_iter()
+        .map(|e| [e.start_raw, e.end_raw, e.kind as u32, e.seq])
+        .collect();
+    (result, p.pos, events)
+}
