@@ -92,3 +92,23 @@ then runs separately against that trace. This includes the two entries
 the auditor bypassed, `from_bytes` and `format_number`. The runner reads
 test names from the original Rust sources and counts passed cases per
 package from Cargo output.
+
+## Mutation results
+
+The sweep used seed 1 and the default maximum of 40 changes per file.
+All 25 unmodified copies passed. Four files had no eligible sites.
+The tool reported zero timeouts and exited with status 1 for survivors.
+
+| Files | Seeded | Rejected | Survived |
+|---|---:|---:|---:|
+| Local implementation | 720 | 695 | 25 |
+| Vendored base | 120 | 32 | 88 |
+| Static zone data | 0 | 0 | 0 |
+| Total | 840 | 727 | 113 |
+
+I reran the affected files after adding tests and independently replayed
+all 113 remaining changes against the final joined implementation.
+Of those, 87 are in shared helpers unreachable from Intl. The other 26
+have equivalent outcomes under the documented interface. The sweep
+samples sites. Its results do not imply that every possible change to
+the implementation is observable.
