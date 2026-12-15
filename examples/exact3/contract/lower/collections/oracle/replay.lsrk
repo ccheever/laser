@@ -664,6 +664,17 @@ pub fn test_cl_col_path_edges() -> bool:
   var keys: FixedArray[u32,8]=fixed_new()
   var idx: FixedArray[u32,2]=fixed_new()
   var order: FixedArray[u32,2]=fixed_new()
+  // Decoded /a/b, /a and /z. A prefix ends at its own sentinel.
+  var starts: FixedArray[u32,4]=fixed_new()
+  starts[1]=4
+  starts[2]=6
+  starts[3]=8
+  keys[0]=98
+  keys[2]=99
+  keys[4]=98
+  keys[6]=123
+  if cl_col_cmp(keys: keys.as_slice(), idx: starts.as_slice(), a: 0, b: 1)!=1: return false
+  if cl_col_cmp(keys: keys.as_slice(), idx: starts.as_slice(), a: 1, b: 0)!= -2: return false
   fields[1]=2
   fields[2]=1
   if cl_col_graphql(b"/9") or not cl_col_graphql(b"/:") or cl_col_graphql(b"/0/abc"): return false
