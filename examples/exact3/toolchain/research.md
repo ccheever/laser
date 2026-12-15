@@ -706,3 +706,12 @@ Wasm. The 178 targeted edits failed, including the 157 pinned inputs,
 as did 88 of 90 sampled edits. The two documented equivalents remain.
 Ten million generated cases matched. Lean approved 2,513 sites and
 retained 1,273 checks in transport.
+
+The HTTP overlay completed 61,488 K calls in 96 passing tests.
+The loopback fixture alone reached 142 calls, including 35 attempt
+steps and five root selections. The audit saw 63 of 66 bindings.
+It missed xtc_roots_text, xtc_release_read_reason and xtc_admit_step.
+The controls caught each of the 66 single omissions and a full bypass.
+The CLI made five calls across two entries. It passed 166 tests and
+failed the same diagnostic fixture. The linked build approved 4,071
+sites and retained 1,873. The full command exited 1.
