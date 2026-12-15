@@ -1264,3 +1264,26 @@ The latter covered 63 names and 99 short loans. All 78 parity
 tests, 168 integrations, seven new mutations and the corrected
 statement mutation passed. Both targets approved 1,777 of 2,912
 sites, leaving 1,135 guarded at runtime.
+
+## Base 006 and eighteenth merge
+
+The published verifier identified three outdated helpers. Snapshot
+006 changes number, radix and text. Fields was already identical.
+The check now verifies the complete vendored set before joining.
+A disposable group tree preserves the path from contract/syntax to
+the published base snapshots. This lets the expression audit validate
+its private copy without modifying the checkout.
+
+The eighteenth merge reclassified three expression files as partial.
+All 105 sources with snapshot 006 built together using both layouts
+on native64 and wasm32. The builds certified 6,821 of 10,762 sites,
+leaving 3,941 residual. Both targets agreed on 115 traces. Eleven
+assembly tests passed and 29 mutations were rejected. These results
+exclude group reruns still in progress.
+
+The preceding tree comparison reached three identical failures in
+the original and installed CLI tests. The plan digest and contextual
+entry list differed from their expected values. The third test,
+a_template_location_names_its_path, expected a refusal and received
+a plan on both sides. The matched failures remain excluded from
+the adapter's passing integration counts.

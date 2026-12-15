@@ -870,3 +870,12 @@ and all lexical replays, then failed the final compiler pin check.
 Its results remain scoped to that snapshot. The tree group now
 compares the CLI plan digest failure to untouched Rust and records
 the failing case separately.
+
+At 39a698bc3 the three audited expression rows are partial. The
+93-path ledger has 43 complete files at rung 3, three complete at
+rung 2, seven partial and 40 untouched. The full cursor rerun at
+981427d1f used base 004 and rejected 345 mutations. Snapshot 006
+built on both targets and passed the joint tests. These results
+have separate entries in lead-evidence.json. The root check needs
+the checkout's examples/exact3/base/refresh.py and base/snapshot/
+beside the contract directory, including when testing an archive.
