@@ -150,3 +150,22 @@ medians remained 4608 and 5376 KiB respectively. Both runs were on the
 shared machine, the second during a Cargo build. This measures a
 particular lookup through an ABI. It cannot separate compiler, adapter
 and contention effects or establish a memory win.
+
+## Native imports at compiler update 2
+
+At coordinator e1c90be60 the installed compiler pin is 378c10b8.
+The older environment variable K_PIN still named dc92ac9b. Read the
+installed compiler-pin and hash the executable. Record rustc --version
+from the actual Rust build directory. The silent findings for this crate
+were seven false alarms and no live miscompilations. Refreshed direct
+K dependencies and base 004. The initial snapshots described above are
+historical.
+
+The native probe imports 90/90 frozen records into two different
+consumers. Each constructs and copies each value and reads all 473
+fields with distinct expected values. Its scalar handoff passed all
+three K builds and its native library built with 180/180 Lean sites.
+Thus native scalar API tests can use sibling imports without joining
+the declarations. A shared record in a function signature, a mutable
+arena argument, --owner and wasm32 still force a join. Only the
+ordinary test and library paths accept the multi-file graph.
