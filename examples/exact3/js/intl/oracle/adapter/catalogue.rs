@@ -387,7 +387,7 @@ impl IntlCatalogue {
     ) -> Result<usize, String> {
         let zone = opts.time_zone.as_deref().unwrap_or_default();
         self.reserve(tag);
-        let value = intl_datetime(
+        let value = intl_local(
             &self.provider.bytes,
             &self.provider.index,
             tag.as_bytes(),
@@ -395,7 +395,6 @@ impl IntlCatalogue {
             opts.time_style.map_or(0, |v| v as u32 + 1),
             opts.time_zone.is_some(),
             zone.as_bytes(),
-            include_bytes!(concat!(env!("INTL_WORK"), "/tz.bin")),
             epoch,
             validate,
             &mut vec![0; tag.len()],
