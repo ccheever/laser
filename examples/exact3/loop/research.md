@@ -537,3 +537,13 @@ This checkpoint predates workspace discovery and copied declarations.
 The first standalone replay of those changes reached the Wasm lookup
 timeout recorded in units/research.md. The compact lookup trial passed
 on its own. Coverage remains unchanged until the expanded group passes.
+
+## Vendored TOML reader
+
+vendor/toml holds reader, position, diagnostic, render, projection and
+map from examples/exact3/base/toml at c0653f73d unchanged (see
+vendor/toml/SOURCE). units/decode.lsrk uses schema 4 for Unit. These
+are not part of snapshot 006, whose 13-word reader under
+vendor/base/toml stays with the process services archive. The two
+layouts never share a module. Replace with the snapshot that
+publishes the 16-word reader when it lands.

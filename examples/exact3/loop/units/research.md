@@ -944,3 +944,39 @@ four rows to oracle/membership.jsonl (429 lines, 398 distinct). The
 committed K before the fix fails that file. The fixed K passes all
 429 calls, and the named sweep refuses all 11 changes, including
 `too_long` and `suffix`, which only the new rows distinguish.
+
+## Declaration decoding in K
+
+lo_units_decode in decode.lsrk replaces `toml::from_str::<Unit>` and
+the `requires` key probe in parse_unit. It reads the file with the
+vendored base TOML reader (../vendor/toml, 16-word events), projects
+it with base_toml_project schema 4 and maps the rows into 26 header
+words plus list words. Refusals are the Rust table_error bytes,
+including the extension advice after an unknown field or variant.
+The caller lends events, text, rows, dst and unit words. A zero
+result asks for larger loans and publishes nothing.
+
+One Rust case differed from the vendored projection: an `awaited`
+array. serde's derived Awaited visitor accepts a sequence of reason,
+until and diagnostic, ignores extra elements, and reports a short
+sequence as `invalid length N, expected struct Awaited with 3
+elements`. The projection reports `invalid type: sequence, expected
+struct Awaited`. decode.lsrk recognizes that refusal, applies the
+sequence rules itself, removes the key with base_toml_remove when the
+sequence is accepted and projects again. Projection order is sorted,
+so an earlier refusal still wins, as in Rust. 28 targeted Rust
+samples pin this down. The difference belongs to base/toml and is
+reported there; no vendored file was changed.
+
+The Rust harvest (units::lo_decode_cases plus every units:: test)
+gave 1,484 distinct observations: all 786 declarations in the pinned
+tree, 670 fixture and sample tables and 28 sequence cases. The Wasm
+replay matched all of them and 5,879 short-loan retries. 1,373 cases
+with at most 1,024 source bytes run as 344 K tests in all three modes.
+All 16 named changes are refused.
+
+The vendored modules certify no_alloc on functions that call text and
+number. Imported from separate modules they fail the Lean gate under
+335a4d45 (`base_toml_sorted failed certify no_alloc`). The unit build
+and the combined driver therefore stage one base.lsrk joining fields,
+number, text and the six TOML modules, and rewrite those imports.

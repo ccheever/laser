@@ -1,0 +1,38 @@
+// Feed every directory and ordinary root into the prefix index. Named
+// timing files are distinct, follow it in byte order and never widen a
+// directory interval. Count slash-separated components, even empty ones.
+@export_abi
+pub fn lo_units_projection(keys: Slice[u64], text: Slice[u8], edit cells: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	certify no_alloc
+	let n=keys.len/2
+	let need=3+as_u64(n)
+	if need>as_u64(cells.len): return need
+	var named: FixedArray[u64, 4]=fixed_new()
+	var count: u32=0
+	var checks: u64=0
+	for i in 0..<n:
+		let key=keys[2*i]
+		let path=text.tail(as_u32(key>>32)).take(as_u32(key))
+		let directory=(keys[2*i+1]&2)!=0
+		if directory or not lo_units_equal(text: path, word: b"."):
+			checks+=1
+			for j in 0..<path.len:
+				if path[j]==47: checks+=1
+			var bits: u32=0
+			if not directory: bits=lo_units_timing_bits(value: path, exact: true)
+			if bits==0:
+				cells[3+count]=as_u64(i)
+				count+=1
+			else:
+				for slot in 0..<4:
+					if bits==(1<<slot) and named[slot]==0:
+						named[slot]=1+as_u64(i)
+	cells[0]=checks
+	cells[1]=as_u64(count)
+	for j in 0..<4:
+		if named[j]!=0:
+			cells[3+count]=named[j]-1
+			count+=1
+	cells[2]=as_u64(count)
+	return need

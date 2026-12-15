@@ -1,0 +1,41 @@
+from "schedule.lsrk" import lo_schedule_defaults
+
+// Presence bits select simulator, browser, margin, in that order.
+// A zero status publishes those limits and the reserved pool count.
+@export_abi
+pub fn lo_units_limits(present: u32, simulator, browser, margin: u64, edit values: Slice[u64]) -> u32:
+	facets no_gc
+	certify no_alloc
+	if values.len<4: return 0xffffffff
+	var defaults: FixedArray[u64, 9]=fixed_new()
+	let size=lo_schedule_defaults(edit dst: defaults.as_mut_slice())
+	var sim=defaults[4]
+	var web=defaults[5]
+	var price: u64=30000
+	if (present&1)!=0: sim=simulator
+	if (present&2)!=0: web=browser
+	if (present&4)!=0: price=margin
+	if sim==0: return 1
+	if web==0: return 2
+	if price==0 or price>30000: return 3
+	values[0]=sim
+	values[1]=web
+	values[2]=price
+	values[3]=defaults[6]
+	return 0
+
+fn lo_units_limit_write(line: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if dst.len>=line.len:
+		for i in 0..<line.len:
+			dst[i]=line[i]
+	return line.len
+
+@export_abi
+pub fn lo_units_limit_message(code: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	if code==1: return lo_units_limit_write(line: b"settings.simulator_limit must be positive", edit dst:)
+	if code==2: return lo_units_limit_write(line: b"settings.browser_limit must be positive", edit dst:)
+	if code==3: return lo_units_limit_write(line: b"selection_margin_ms must be within 1..30000", edit dst:)
+	return 0

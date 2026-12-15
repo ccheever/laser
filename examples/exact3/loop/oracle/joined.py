@@ -29,6 +29,19 @@ def sources(group):
     return paths
 
 
+# The vendored TOML modules certify no_alloc across text and number, which
+# needs one module. Every group imports these names from a joined base.lsrk.
+BASE = [Path('vendor/base', n) for n in ('fields.lsrk', 'number.lsrk', 'text.lsrk')] + \
+       [Path('vendor/toml', n + '.lsrk') for n in ('reader', 'position', 'diagnostic', 'render', 'projection', 'map')]
+
+
+def base_module(folder):
+    lines = [line for path in BASE for line in path.read_text().splitlines(keepends=True)
+             if not line.startswith('from "')]
+    (folder / 'base.lsrk').write_text(''.join(lines))
+    return {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in BASE}
+
+
 def group_source(folder, group, paths):
     # Only fragments that share private names are assembled as one module.
     # An additional record round trip makes each module part of the test graph.
@@ -55,6 +68,8 @@ def group_source(folder, group, paths):
                 module = 'types.lsrk'
             if module in {p.name for p in paths}:
                 continue
+            if module in {p.name for p in BASE}:
+                module = 'base.lsrk'
             target = imports.setdefault(module, [])
             for symbol in names.split(','):
                 symbol = symbol.strip()
@@ -130,8 +145,10 @@ def combined(run, evidence, work, launch=True):
         folder = Path(temp)
         shutil.copy('types.lsrk', folder)
         if Path('units/diagnostic.lsrk').exists():
+            # The separate process services still build against these files.
             for name in ('text.lsrk', 'number.lsrk', 'fields.lsrk'):
                 shutil.copy(Path('vendor/base')/name, folder)
+        report['base'] = base_module(folder)
         hooks = {}
         for row in inventory():
             group = row['group']
@@ -274,6 +291,11 @@ def combined(run, evidence, work, launch=True):
             report['copies'] = int(run(['node','units/oracle/copies.js',folder/'loop.wasm',
                                       'units/oracle/copies.jsonl']))
             report['wasm_validation'].append('node units/oracle/copies.js loop.wasm units/oracle/copies.jsonl')
+            for name in ('settings', 'projection', 'limits', 'definition', 'selection', 'declared', 'decode'):
+                if Path(f'units/oracle/{name}.js').exists():
+                    report[name] = int(run(['node', f'units/oracle/{name}.js', folder/'loop.wasm',
+                                            f'units/oracle/{name}.jsonl']).split()[0])
+                    report['wasm_validation'].append(f'node units/oracle/{name}.js loop.wasm units/oracle/{name}.jsonl')
         if launch and 'units' in hooks and 'units' not in failed:
             unit = report['checks']['units']['evidence']
             assert unit['passed'] and unit['laser']==evidence['laser'] and unit['exact3']==evidence['exact3']

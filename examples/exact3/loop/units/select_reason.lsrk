@@ -1,0 +1,16 @@
+// Codes 1 through 3 are widening reasons. The last two label hourly rows.
+@export_abi
+pub fn lo_units_select_message(code: u32, name: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	certify no_alloc
+	if code==1:
+		return lo_units_reason(id: b"--all selects every gate unit", prefix: b"", name: b"", middle: b"", publisher: b"", suffix: b"", edit dst:)
+	if code==2:
+		return lo_units_reason(id: name, prefix: b" is a workspace control file", name: b"", middle: b"", publisher: b"", suffix: b"", edit dst:)
+	if code==3:
+		return lo_units_reason(id: name, prefix: b" is in no unit's paths and is not prose; declare its reader", name: b"", middle: b"", publisher: b"", suffix: b"", edit dst:)
+	if code==4:
+		return lo_units_reason(id: b"declared gate = false", prefix: b"", name: b"", middle: b"", publisher: b"", suffix: b"", edit dst:)
+	if code==5:
+		return lo_units_reason(id: b"depends on changed package ", prefix: name, name: b"; it does not block on that", middle: b"", publisher: b"", suffix: b"", edit dst:)
+	return 0

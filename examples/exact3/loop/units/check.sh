@@ -52,6 +52,84 @@ if [[ ${1:-} == timing ]]; then
     node oracle/timing.js "$probe/check.wasm" oracle/timing.jsonl
     exit 0
 fi
+if [[ ${1:-} == decode ]]; then
+    probe=$(mktemp -d)
+    trap 'rm -rf -- "$probe"' EXIT
+    for f in ../vendor/base/fields.lsrk ../vendor/base/number.lsrk ../vendor/base/text.lsrk ../vendor/toml/reader.lsrk ../vendor/toml/position.lsrk ../vendor/toml/diagnostic.lsrk ../vendor/toml/render.lsrk ../vendor/toml/projection.lsrk ../vendor/toml/map.lsrk decode.lsrk; do
+        sed '/^from "/d' "$f"
+    done > "$probe/source.lsrk"
+    "$LASER" build "$probe/source.lsrk" --dev --lean --target=wasm32 -o "$probe/check.wasm"
+    node oracle/decode.js "$probe/check.wasm" oracle/decode.jsonl
+    exit 0
+fi
+if [[ ${1:-} == declared ]]; then
+    probe=$(mktemp -d)
+    trap 'rm -rf -- "$probe"' EXIT
+    cat catalog.lsrk game_scope.lsrk timing_paths.lsrk declared.lsrk > "$probe/source.lsrk"
+    "$LASER" build "$probe/source.lsrk" --dev --lean --target=wasm32 -o "$probe/check.wasm"
+    node oracle/declared.js "$probe/check.wasm" oracle/declared.jsonl
+    exit 0
+fi
+if [[ ${1:-} == selection ]]; then
+    probe=$(mktemp -d)
+    trap 'rm -rf -- "$probe"' EXIT
+    cat catalog.lsrk > "$probe/source.lsrk"
+    sed '/^fn lo_units_command_cmp/,$d' budget.lsrk >> "$probe/source.lsrk"
+    cat resource_lines.lsrk timing_paths.lsrk select_widen.lsrk select.lsrk select_reason.lsrk >> "$probe/source.lsrk"
+    "$LASER" build "$probe/source.lsrk" --dev --lean --target=wasm32 -o "$probe/check.wasm"
+    node oracle/selection.js "$probe/check.wasm" oracle/selection.jsonl
+    exit 0
+fi
+if [[ ${1:-} == definition ]]; then
+    probe=$(mktemp -d)
+    trap 'rm -rf -- "$probe"' EXIT
+    cp ../vendor/base/text.lsrk "$probe"
+    echo 'from "text.lsrk" import base_scalar, base_whitespace' > "$probe/source.lsrk"
+    cat catalog.lsrk resource_lines.lsrk >> "$probe/source.lsrk"
+    sed '/^from /d' diagnostic.lsrk >> "$probe/source.lsrk"
+    cat escapes.lsrk >> "$probe/source.lsrk"
+    sed '/^from /d; /^fn lo_units_allowed/,$d' command.lsrk >> "$probe/source.lsrk"
+    cat definition_paths.lsrk definition.lsrk definition_message.lsrk >> "$probe/source.lsrk"
+    "$LASER" build "$probe/source.lsrk" --dev --lean --target=wasm32 -o "$probe/check.wasm"
+    node oracle/definition.js "$probe/check.wasm" oracle/definition.jsonl
+    exit 0
+fi
+if [[ ${1:-} == limits ]]; then
+    probe=$(mktemp -d)
+    trap 'rm -rf -- "$probe"' EXIT
+    cp ../schedule/admission.lsrk "$probe/schedule.lsrk"
+    cp ../types.lsrk "$probe"
+    cp limits.lsrk "$probe/source.lsrk"
+    "$LASER" build "$probe/source.lsrk" --dev --lean --target=wasm32 -o "$probe/check.wasm"
+    node oracle/limits.js "$probe/check.wasm" oracle/limits.jsonl
+    exit 0
+fi
+if [[ ${1:-} == projection ]]; then
+    probe=$(mktemp -d)
+    trap 'rm -rf -- "$probe"' EXIT
+    cat catalog.lsrk timing_paths.lsrk projection.lsrk > "$probe/source.lsrk"
+    "$LASER" build "$probe/source.lsrk" --dev --lean --target=wasm32 -o "$probe/check.wasm"
+    node oracle/projection.js "$probe/check.wasm" oracle/projection.jsonl
+    exit 0
+fi
+if [[ ${1:-} == settings ]]; then
+    probe=$(mktemp -d)
+    trap 'rm -rf -- "$probe"' EXIT
+    cp ../vendor/base/text.lsrk "$probe"
+    cp ../schedule/admission.lsrk "$probe/schedule.lsrk"
+    cp ../types.lsrk "$probe"
+    echo 'from "text.lsrk" import base_scalar, base_whitespace' > "$probe/source.lsrk"
+    echo 'from "schedule.lsrk" import lo_schedule_defaults, lo_schedule_early_name' >> "$probe/source.lsrk"
+    cat catalog.lsrk lookup.lsrk resource_lines.lsrk >> "$probe/source.lsrk"
+    sed '/^from /d' diagnostic.lsrk >> "$probe/source.lsrk"
+    cat escapes.lsrk >> "$probe/source.lsrk"
+    sed '/^from /d; /^fn lo_units_allowed/,$d' command.lsrk >> "$probe/source.lsrk"
+    sed '/^fn lo_units_command_cmp/,$d' budget.lsrk >> "$probe/source.lsrk"
+    sed '/^from /d' definition_paths.lsrk limits.lsrk settings_match.lsrk settings.lsrk settings_message.lsrk >> "$probe/source.lsrk"
+    "$LASER" build "$probe/source.lsrk" --dev --lean --target=wasm32 -o "$probe/check.wasm"
+    node oracle/settings.js "$probe/check.wasm" oracle/settings.jsonl
+    exit 0
+fi
 if [[ ${1:-} == endpoints ]]; then
     probe=$(mktemp -d)
     trap 'rm -rf -- "$probe"' EXIT

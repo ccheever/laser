@@ -1,0 +1,39 @@
+// Local receipt::partial until the receipt group exports its predicate.
+fn lo_units_partial(path: Slice[u8]) -> bool:
+	facets no_gc
+	if lo_units_equal(text: path, word: b"Cargo.toml"): return true
+	if lo_units_equal(text: path, word: b"Cargo.lock"): return true
+	if lo_units_equal(text: path, word: b"loop/tables/units.toml"): return true
+	if not lo_units_prefix(text: path, word: b"copied/"): return false
+	return path.eq_at(path.len-5,b".toml")
+
+// Start at 0. Request 1 looks up the owner. Request 2 classifies prose.
+// Reply 1 supplies the optional owner. Reply 2 supplies the prose result.
+// Finish with 0 for declared or 3 for undeclared.
+@export_abi
+pub fn lo_units_declared(reply: u32, yes: bool, path, owner: Slice[u8], packages, sources, paths: Slice[u64], text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	if reply==0:
+		if lo_units_timing_bits(value: path, exact: true)!=0: return 0
+		if lo_units_partial(path:): return 0
+		if lo_units_file(path:)!=0xffffffff: return 0
+		if lo_units_equal(text: path, word: b"pieces.toml"): return 0
+		if lo_units_equal(text: path, word: b"owners.toml"): return 0
+		return 1
+	if reply==2:
+		if yes: return 0
+		return 3
+	if yes:
+		for i in 0..<packages.len:
+			let key=packages[i]
+			if as_u32(key)==owner.len and text.eq_at(as_u32(key>>32),owner): return 0
+	for i in 0..<sources.len:
+		let key=sources[i]
+		if as_u32(key)==path.len and text.eq_at(as_u32(key>>32),path): return 0
+	for i in 0..<paths.len:
+		let key=paths[i]
+		let root=text.tail(as_u32(key>>32)).take(as_u32(key))
+		if root.len==0: return 0
+		if not lo_units_equal(text: root, word: b".") and lo_units_under(path:, root:): return 0
+	return 2

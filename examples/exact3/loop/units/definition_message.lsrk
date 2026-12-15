@@ -1,0 +1,61 @@
+// Invalid path text follows Rust debug quoting for UTF-8 input.
+fn lo_units_path_message(id, path: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let intro=b": path \x22"
+	let tail=b"\x22 must be a nonempty repository-relative path"
+	let count=lo_units_debug(path:, write: false, edit dst:)
+	if count==0xffffffffffffffff: return count
+	let need=as_u64(id.len)+as_u64(intro.len)+count+as_u64(tail.len)
+	if need>as_u64(dst.len): return need
+	let at=lo_units_append(at: 0, text: id, edit dst:)
+	let start=lo_units_append(at:, text: intro, edit dst:)
+	let n=lo_units_debug(path:, write: true, edit dst: dst.tail_mut(start))
+	return as_u64(lo_units_append(at: start+as_u32(n), text: tail, edit dst:))
+
+@export_abi
+pub fn lo_units_definition_message(code: u32, id, path: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if code==2: return lo_units_path_message(id:, path:, edit dst:)
+	if code==1:
+		return lo_units_reason(id:, prefix: b": ", name: b"readings_ms maximum must equal measured_ms; remeasure the unit", middle: b"", publisher: b"", suffix: b"", edit dst:)
+	if code==3:
+		return lo_units_reason(id:, prefix: b": ", name: b"tool_build requires a parsed hourly cargo build, a builds reason and no build_prepare", middle: b"", publisher: b"", suffix: b"", edit dst:)
+	if code==4:
+		return lo_units_reason(id:, prefix: b": ", name: b"prepare and build_prepare cannot be combined; move the ordered preparation into one command", middle: b"", publisher: b"", suffix: b"", edit dst:)
+	if code==5:
+		return lo_units_reason(id:, prefix: b": ", name: b"hourly_seconds needs a positive finite scheduling estimate", middle: b"", publisher: b"", suffix: b"", edit dst:)
+	if code==6:
+		return lo_units_reason(id:, prefix: b": ", name: b"hourly build_prepare needs a command and a builds reason", middle: b"", publisher: b"", suffix: b"", edit dst:)
+	if code==7:
+		return lo_units_reason(id:, prefix: b": ", name: b"warm requires a nonblocking Cargo build without prepare; declare its build command", middle: b"", publisher: b"", suffix: b"", edit dst:)
+	if code==8:
+		return lo_units_reason(id:, prefix: b": ", name: b"max_format_files requires the hourly cargo fmt --all -- --check row", middle: b"", publisher: b"", suffix: b"", edit dst:)
+	if code==9:
+		return lo_units_reason(id:, prefix: b": ", name: b"exclusive resources need nonempty names", middle: b"", publisher: b"", suffix: b"", edit dst:)
+	if code==10:
+		return lo_units_reason(id:, prefix: b": ", name: b"check is empty", middle: b"", publisher: b"", suffix: b"", edit dst:)
+	if code==11:
+		return lo_units_reason(id:, prefix: b": ", name: b"a blocking row needs budget_ms within 1..60000", middle: b"", publisher: b"", suffix: b"", edit dst:)
+	if code==12:
+		return lo_units_reason(id:, prefix: b": ", name: b"a blocking row needs measured_ms; run scripts/gate measure <row id>", middle: b"", publisher: b"", suffix: b"", edit dst:)
+	if code==13:
+		return lo_units_reason(id:, prefix: b": ", name: b"a blocking unit may not declare requires or unavailable_exit; install its tools everywhere or declare it hourly", middle: b"", publisher: b"", suffix: b"", edit dst:)
+	if code==14:
+		return lo_units_reason(id:, prefix: b": ", name: b"a blocking unit may not be awaited; fix it or declare it hourly", middle: b"", publisher: b"", suffix: b"", edit dst:)
+	if code==15:
+		return lo_units_reason(id:, prefix: b": ", name: b"a blocking unit may not be daily; drop daily or declare gate = false", middle: b"", publisher: b"", suffix: b"", edit dst:)
+	if code==16:
+		return lo_units_reason(id:, prefix: b": ", name: b"awaited needs a nonempty reason and until: the recorded cause and the event that ends it", middle: b"", publisher: b"", suffix: b"", edit dst:)
+	if code==17:
+		return lo_units_reason(id:, prefix: b": ", name: b"awaited diagnostic must be one nonempty output line", middle: b"", publisher: b"", suffix: b"", edit dst:)
+	if code==18:
+		return lo_units_reason(id:, prefix: b": ", name: b"requires must contain nonempty commands", middle: b"", publisher: b"", suffix: b"", edit dst:)
+	if code==19:
+		return lo_units_reason(id:, prefix: b": ", name: b"unavailable_exit must be a nonzero shell exit code (1..255)", middle: b"", publisher: b"", suffix: b"", edit dst:)
+	if code==20:
+		return lo_units_reason(id:, prefix: b": ", name: b"has check and no gate; add gate = true (blocks) or gate = false (hourly)", middle: b"", publisher: b"", suffix: b"", edit dst:)
+	if code==21:
+		return lo_units_reason(id:, prefix: b": ", name: b"a unit needs paths or package", middle: b"", publisher: b"", suffix: b"", edit dst:)
+	if code==22:
+		return lo_units_reason(id:, prefix: b": ", name: b"block_on_dependency_change needs package", middle: b"", publisher: b"", suffix: b"", edit dst:)
+	return 0
