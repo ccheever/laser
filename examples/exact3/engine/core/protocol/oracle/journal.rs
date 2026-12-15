@@ -61,4 +61,57 @@ pub fn collect() {
         }
     }
     std::fs::write("outcomes.bin", bytes).unwrap();
+    use crate::{
+        scene_delta::SpliceBatch,
+        splices::{SceneBase, SpliceEdit},
+    };
+    let mut bytes = Vec::new();
+    let id = SlotId::initial(7);
+    let edit = SpliceEdit::Require {
+        index: 0,
+        handle: id,
+    };
+    let batch = |n| SpliceBatch {
+        base: SceneBase {
+            acknowledged: 1,
+            frozen: None,
+            head: 1,
+        },
+        parent: id,
+        edits: alloc::vec![edit.clone();n],
+    };
+    for budget in 0..28 {
+        let mut s = TurnScratch::default();
+        s.splices.push(batch(1));
+        s.journal.begin(DedupStamp(42));
+        s.journal.before_named(7).unwrap();
+        s.document = Some(id);
+        let w = s.mark();
+        s.document = None;
+        s.splices[0].edits.push(edit.clone());
+        for n in [3, 0, 5] {
+            s.splices.push(batch(n));
+        }
+        for _ in 0..2 {
+            s.journal.before_named(8).unwrap();
+            s.journal.layout_rows.push((id, false));
+            s.writes.push(Write::Remove(id));
+            s.touched.push(id);
+            s.effects.push(11);
+        }
+        let done = s.reset_step(w, budget);
+        bytes.extend([
+            done as u8,
+            s.journal.stamp.watermark as u8,
+            s.document.is_some() as u8,
+            s.journal.records.len() as u8,
+            s.journal.layout_rows.len() as u8,
+            s.writes.len() as u8,
+            s.touched.len() as u8,
+            s.effects.len() as u8,
+            s.splices.len() as u8,
+            s.splices.last().unwrap().edits.len() as u8,
+        ]);
+    }
+    std::fs::write("scratch.bin", bytes).unwrap();
 }

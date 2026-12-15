@@ -31,3 +31,29 @@ traffic	seq.value+1	seq.value+2
 traffic	if retired.at(mid)<op	if retired.at(mid)<=op
 traffic	retired.at(at)==scope.op_id	false
 traffic	d.ui+=1	d.ui+=2
+abort	if old.live and not core_handle_retain	if false and not core_handle_retain
+abort	tickets[image.slot]=image.old	tickets[image.slot]=current
+abort	d.timers=image.timers	d.timers=1
+abort	d.free=image.free	d.free=0
+abort	if not rollback:	if rollback:
+abort	had_page or slot>=tickets.len	had_page or slot>tickets.len
+abort	if d.refuse_page:	if false:
+maximum	t.generation<4294967295	t.generation<=4294967295
+maximum	seq<18446744073709551615	seq<=18446744073709551615
+maximum	return session==root	return true
+maximum	return generation==root	return true
+maximum	if slot>=CORE_SLOT_LIMIT: return false	if slot>CORE_SLOT_LIMIT: return false
+inverses	turn!=stored_turn or mark!=stored_mark	turn!=stored_turn
+inverses	if records.len>=j.limit	if records.len>j.limit
+inverses	page_tag=tag-1	page_tag=tag
+inverses	marks[as_u32(row.key)]=row.previous	marks[as_u32(row.key)]=j.stamp
+inverses	if last.stood:	if false:
+inverses	records.at(i)	records.at(records.len-1-i)
+scratch	if budget==0: return false	if false: return false
+scratch	if budget>0: budget-=1	if false: budget-=1
+scratch	e.touched=core_scratch_pop(length: e.touched	e.touched=core_scratch_pop(length: e.writes
+scratch	e.document=w.document	e.document=e.document
+scratch	watermark: w.previous_scope	watermark: 1
+steps	if start>length	if start<length
+steps	if budget<remaining	if budget>remaining
+steps	if length==0 and capacity>retained	if length==0

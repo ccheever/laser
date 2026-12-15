@@ -1,0 +1,58 @@
+// The extent of each writer's stack is a logical length. The writer drops
+// its suffix when this step reduces that length. The last splice can grow
+// without adding a batch, so its edit count is captured separately.
+fn core_scratch_empty() -> CoreWatermark:
+	let none=CoreOptionalSlot(present: false, id: core_slot_id_initial(0))
+	return CoreWatermark(previous_scope: 0, document: none, timers: 0, splices: 0, splice_edits: 0, writes: 0, text_memos: 0, effects: 0, touched: 0, records: 0, cells: 0, layout_rows: 0, layout_preimages: 0)
+
+fn core_scratch_mark(edit j: CoreTxnJournal, extent: CoreWatermark) -> CoreWatermark:
+	var w=extent
+	w.previous_scope=j.stamp.watermark
+	j.stamp=core_journal_stamp(turn: j.stamp.turn.value, watermark: w.records)
+	return w
+
+@export_abi
+pub fn core_scratch_trim(width, length, capacity: u64) -> u64:
+	var retained: u64=65536
+	if width>0: retained=65536/width
+	if length==0 and capacity>retained: return retained
+	return capacity
+
+fn core_scratch_pop(length, target: u32, edit budget: u32) -> u32:
+	if length<=target: return length
+	let n=length-target
+	if n<=budget:
+		budget-=n
+		return target
+	let remaining=length-budget
+	budget=0
+	return remaining
+
+fn core_scratch_step(edit j: CoreTxnJournal, edit e: CoreWatermark, edit batches: Arena[u32], w: CoreWatermark, limit: u32) -> bool:
+	facets no_gc, fuel
+	var budget=limit
+	e.records=core_scratch_pop(length: e.records, target: w.records, edit budget:)
+	e.cells=core_scratch_pop(length: e.cells, target: w.cells, edit budget:)
+	e.layout_rows=core_scratch_pop(length: e.layout_rows, target: w.layout_rows, edit budget:)
+	e.layout_preimages=core_scratch_pop(length: e.layout_preimages, target: w.layout_preimages, edit budget:)
+	e.writes=core_scratch_pop(length: e.writes, target: w.writes, edit budget:)
+	e.touched=core_scratch_pop(length: e.touched, target: w.touched, edit budget:)
+	e.text_memos=core_scratch_pop(length: e.text_memos, target: w.text_memos, edit budget:)
+	e.effects=core_scratch_pop(length: e.effects, target: w.effects, edit budget:)
+	e.timers=core_scratch_pop(length: e.timers, target: w.timers, edit budget:)
+	while batches.len>w.splices and budget>0:
+		let at=batches.len-1
+		let left=core_scratch_pop(length: batches.at(at), target: 0, edit budget:)
+		batches[at]=left
+		e.splice_edits=left
+		if left>0: return false
+		batches.pop()
+		e.splices=batches.len
+		if batches.len>0: e.splice_edits=batches.at(batches.len-1)
+		if budget>0: budget-=1
+	if budget==0: return false
+	if batches.len>0 and batches.at(batches.len-1)>w.splice_edits: batches[batches.len-1]=w.splice_edits
+	e.splice_edits=w.splice_edits
+	e.document=w.document
+	j.stamp=core_journal_stamp(turn: j.stamp.turn.value, watermark: w.previous_scope)
+	return true

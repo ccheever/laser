@@ -67,3 +67,13 @@ s=section(s,"        if cause.is_none() {","        self.close(cap);","""       
         }
 """)
 p.write_text(s)
+p=src/"journal.rs"
+s=section(p.read_text(),"        if start > len {","            let undo = self.records.pop()", """        let work=core_k::core_journal_work(len as u64,start as u64,limit as u64).unwrap();
+        if work==u64::MAX { return Err(CoreFault::OutOfBounds); }
+        let mut replayed=0usize;
+        while replayed < work as usize {
+""")
+s=section(s,"    let keep = RETAINED /","\n}", """    let keep=core_k::core_scratch_trim(core::mem::size_of::<T>() as u64,v.len() as u64,v.capacity() as u64).unwrap() as usize;
+    if keep<v.capacity() { v.shrink_to(keep); }""")
+s=s.replace("(*mark != stamp).then_some(mark)", "core_k::core_journal_first(stamp.turn.0,stamp.watermark as u64,mark.turn.0,mark.watermark as u64).unwrap().then_some(mark)")
+p.write_text(s)

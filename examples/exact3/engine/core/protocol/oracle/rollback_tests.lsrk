@@ -1,0 +1,84 @@
+pub fn test_core_protocol_abort() -> bool:
+	facets no_gc, fuel
+	var d=core_door_new(7)
+	var tickets: Arena[CoreTicket]=arena_new(0)
+	var pool=core_pool_new(3)
+	var cells: Arena[CorePoolCell]=arena_new(0)
+	var retired: Arena[u64]=arena_new(0)
+	var images: Arena[CoreTicketPreimage]=arena_new(0)
+	var records: Arena[CoreUndo]=arena_new(0)
+	var j=core_journal_new(99)
+	let class=CoreCapabilityClass.Resource
+	for i in 0..<3:
+		if i==0: j.limit=0
+		if i==1:
+			j.limit=20
+			d.refuse_page=true
+		if i==2: pool.refuse_page=true
+		let failed=core_door_issue_ui(edit d:, edit tickets:, edit pool:, edit cells:, retired:, j:, edit records:, edit images:, class:)
+		if failed.error!=11 or d.next!=0 or pool.live!=0 or d.free!=CORE_NO_SLOT: return false
+		if i<2 and (records.len!=0 or images.len!=0 or tickets.len!=0): return false
+	if records.len!=1 or tickets.len!=64 or images.len!=1: return false
+	if core_door_settle(edit d:, edit tickets:, edit pool:, edit cells:, edit images:, index: 0, rollback: true)!=0 or tickets.len!=0: return false
+	records.pop()
+	let issued=core_door_issue_ui(edit d:, edit tickets:, edit pool:, edit cells:, retired:, j:, edit records:, edit images:, class:)
+	if issued.error!=0 or records.len!=1 or images.len!=1: return false
+	if core_door_settle(edit d:, edit tickets:, edit pool:, edit cells:, edit images:, index: 0, rollback: false)!=0: return false
+	records.pop()
+	let cap=issued.cap
+	let hold=core_door_status(d:, tickets:, pool:, edit cells:, cap:)
+	if core_door_cancel_in_turn(edit d:, edit tickets:, edit pool:, edit cells:, j:, edit records:, edit images:, cap:)!=0: return false
+	if core_door_cancel_in_turn(edit d:, edit tickets:, edit pool:, edit cells:, j:, edit records:, edit images:, cap:)!=20: return false
+	let swapped=core_door_issue_ui(edit d:, edit tickets:, edit pool:, edit cells:, retired:, j:, edit records:, edit images:, class: CoreCapabilityClass.Timer)
+	if swapped.error!=0 or d.timers!=1 or records.len!=2 or pool.live!=2: return false
+	for i in 0..<2:
+		let row=records.at(records.len-1)
+		records.pop()
+		if row.tag!=CORE_UNDO_TICKET or row.image!=1-i: return false
+		if core_door_settle(edit d:, edit tickets:, edit pool:, edit cells:, edit images:, index: row.image, rollback: true)!=0: return false
+		if i==0 and d.free!=0: return false
+	if d.free!=CORE_NO_SLOT or d.next!=1 or pool.live!=1 or d.timers!=0 or images.len!=0: return false
+	if core_door_current(d:, tickets:, cap: swapped.cap) or not core_door_current(d:, tickets:, cap:): return false
+	if core_door_finish(edit d:, edit tickets:, edit pool:, edit cells:, cap:, cause: 1)!=0: return false
+	let cell=core_handle_read(pool:, cells:, h: hold)
+	if cell.value!=1 or not cell.present or not core_handle_sole(pool:, cells:, h: hold): return false
+	let drop=core_door_release(edit pool:, edit cells:, status: hold)
+	if pool.live!=0 or pool.reclaims!=2: return false
+	let next=core_door_issue(edit d:, edit tickets:, edit pool:, edit cells:, retired:, scope: core_scope_ui(0), class:)
+	if next.error!=0 or next.cap.ticket_gen!=swapped.cap.ticket_gen or next.cap.ticket_slot!=swapped.cap.ticket_slot: return false
+	if core_door_cancel_in_turn(edit d:, edit tickets:, edit pool:, edit cells:, j:, edit records:, edit images:, cap: next.cap)!=0: return false
+	if core_door_settle(edit d:, edit tickets:, edit pool:, edit cells:, edit images:, index: 0, rollback: false)!=0: return false
+	return pool.live==0 and images.len==0
+
+pub fn test_core_protocol_maximum() -> bool:
+	facets no_gc, fuel
+	var d=core_door_new(5)
+	var tickets: Arena[CoreTicket]=arena_new(0)
+	var pool=core_pool_new(3)
+	var cells: Arena[CorePoolCell]=arena_new(0)
+	var retired: Arena[u64]=arena_new(0)
+	let class=CoreCapabilityClass.Subscription
+	d.next=CORE_SLOT_LIMIT
+	let over=core_door_issue(edit d:, edit tickets:, edit pool:, edit cells:, retired:, scope: core_scope_ui(0), class:)
+	if over.error!=11 or pool.issued!=0 or tickets.len!=0: return false
+	d.next=0
+	let first=core_door_issue(edit d:, edit tickets:, edit pool:, edit cells:, retired:, scope: core_scope_ui(0), class:)
+	var t=tickets.at(0)
+	t.generation=4294967295
+	var cap=first.cap
+	cap.ticket_gen=4294967295
+	cap.expected_seq=CoreOptionalSequence(present: true, value: 18446744073709551615)
+	t.cap=cap
+	tickets[0]=t
+	d.writer=true
+	if core_door_finish(edit d:, edit tickets:, edit pool:, edit cells:, cap:, cause: 0)!=0 or d.free!=CORE_NO_SLOT: return false
+	if core_door_finish(edit d:, edit tickets:, edit pool:, edit cells:, cap:, cause: 0)!=3: return false
+	let fresh=core_door_issue(edit d:, edit tickets:, edit pool:, edit cells:, retired:, scope: core_scope_ui(0), class:)
+	if fresh.cap.ticket_slot!=1 or pool.live!=1: return false
+	if core_door_finish(edit d:, edit tickets:, edit pool:, edit cells:, cap: fresh.cap, cause: 0)!=0: return false
+	if core_door_cancel(edit d:, edit tickets:, edit pool:, edit cells:, cap: fresh.cap)!=0 or pool.live!=0: return false
+	d.ui=18446744073709551615
+	if core_door_retire(edit d:, edit tickets:, edit pool:, edit cells:, edit retired:, scope: core_scope_ui(18446744073709551615))!=11: return false
+	let bad=core_door_issue(edit d:, edit tickets:, edit pool:, edit cells:, retired:, scope: core_scope_durable(session: 6, op_id: 0), class:)
+	let stale=core_door_issue(edit d:, edit tickets:, edit pool:, edit cells:, retired:, scope: core_scope_ui(0), class:)
+	return bad.error==20 and stale.error==20

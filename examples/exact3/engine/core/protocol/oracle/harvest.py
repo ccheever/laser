@@ -17,3 +17,6 @@ def prepare(rust, group, generated, run):
 required+=["core_door_identity","core_door_reply","core_door_same_scope","core_door_scope","core_door_advance"]
 required_calls=[("exact-core-plan","core_protocol_reserve")]
 focus_keys.update({"reserve":["clocks","outcomes"],"identity":["admission","traffic"],"tickets":["admission","traffic"]})
+native_cases+=["maximum","abort","scratch","inverses"]
+focus_keys.update({"scratch":["scratch","steps"],"journal":["inverses","steps"],"rollback":["abort"]})
+required+=["core_journal_work","core_journal_first","core_scratch_trim"]
