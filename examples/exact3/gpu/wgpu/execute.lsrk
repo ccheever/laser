@@ -85,3 +85,26 @@ pub fn wg_unpad(mapped: Slice[u8], edit dst: Slice[u8], row, pitch: u32) -> bool
 		for x in 0..<row:
 			dst[target+x]=mapped[src+x]
 	return true
+
+// The timestamp buffer stores little-endian pairs. Read each byte only
+// after the slot fits, even when a driver supplies a truncated mapping.
+@export_abi
+pub fn wg_timestamp(mapped: Slice[u8], slot, bits: u32, edit output: Slice[u64]) -> bool:
+	if slot>=mapped.len/16: return false
+	let at=slot*16
+	var start: u64=0
+	var end: u64=0
+	for i in 0..<8:
+		start=start|(as_u64(mapped[at+i])<<(i*8))
+		end=end|(as_u64(mapped[at+8+i])<<(i*8))
+	let pair=wg_duration(start:, end:, bits:)
+	output[0]=pair.nanos
+	return pair.valid
+
+// Pass count determines all physical allocations and resolve ranges.
+// High word = number of queries. Low word = copied bytes.
+@export_abi
+pub fn wg_query_layout(passes, limit: u32) -> u64:
+	var n=passes
+	if n>limit: n=limit
+	return (as_u64(n*2)<<32)|as_u64(n*16)

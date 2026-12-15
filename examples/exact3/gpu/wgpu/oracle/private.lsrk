@@ -367,3 +367,14 @@ pub fn test_wg_browser_reasons() -> bool:
 	if wg_surface_reason(code: 7, id: 0, name: b"\xff", edit dst: buf.as_mut_slice())!=0: return false
 	if wg_surface_reason(code: 7, id: 0, name: b"Y", edit dst: buf.as_mut_slice())!=64: return false
 	return buf.as_slice().eq_at(0,b"canvas configuration refused: Y; fix: use an RGBA8 WebGPU canvas")
+
+pub fn test_wg_timestamp() -> bool:
+	var result: FixedArray[u64,1]=fixed_new()
+	let bytes=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xff\x00\x00\x00\x00\x00\x00\x00\x01\x01\x00\x00\x00\x00\x00\x80"
+	if wg_timestamp(mapped: bytes, slot: 2, bits: 1065353216, edit output: result.as_mut_slice()): return false
+	if wg_timestamp(mapped: b"short", slot: 4294967295, bits: 1065353216, edit output: result.as_mut_slice()): return false
+	if not wg_timestamp(mapped: bytes, slot: 1, bits: 1065353216, edit output: result.as_mut_slice()) or result[0]!=9223372036854775810: return false
+	if not wg_timestamp(mapped: bytes, slot: 0, bits: 1065353216, edit output: result.as_mut_slice()) or result[0]!=0: return false
+	if wg_timestamp(mapped: b"\x01_______________", slot: 0, bits: 0, edit output: result.as_mut_slice()): return false
+	if wg_query_layout(passes: 0, limit: 2)!=0 or wg_query_layout(passes: 1, limit: 2)!=8589934608: return false
+	return wg_query_layout(passes: 3, limit: 2)==17179869216 and wg_query_layout(passes: 2, limit: 2)==17179869216

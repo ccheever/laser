@@ -3,7 +3,7 @@ gpu/wgpu/examples/matched_wgpu.rs,10,example,untouched,0,,Host CLI and shared me
 gpu/wgpu/src/browser.rs,107,src,partial,2,browser.lsrk attachments.lsrk surfaces.lsrk,Native extraction of original size guard and canvas descriptor. K requests scope copy present and refusals. Live WebGPU unavailable.
 gpu/wgpu/src/checks.rs,636,src,replayed,2,lib.lsrk submit.lsrk diagnostic.lsrk execute.lsrk,17 private Rust tests. Every named thread completed K calls. File classified src in the brief.
 gpu/wgpu/src/convert.rs,259,src,complete,2,convert.lsrk,K maps every enum field mask sample count and refusal. ABI dictionaries construct concrete wgpu types.
-gpu/wgpu/src/execute.rs,1000,src,partial,2,execute.lsrk directory.lsrk diagnostic.lsrk escape_data.lsrk,Timing layout unpadding and shader diagnostic bytes. Host owns pipelines encoders and mapping callbacks.
+gpu/wgpu/src/execute.rs,1000,src,partial,2,execute.lsrk directory.lsrk diagnostic.lsrk escape_data.lsrk,Query allocation tick decoding unpadding and shader diagnostic bytes. Host owns pipelines encoders and mapping callbacks.
 gpu/wgpu/src/lib.rs,604,src,partial,2,lib.lsrk directory.lsrk,K session identity loss recovery FIFO pending and feature decisions. Host holds resources sources and channels.
 gpu/wgpu/src/submit.rs,591,src,partial,2,submit.lsrk lib.lsrk directory.lsrk,K controls limits grouping barriers query slots readiness and rollback. Host retains scopes and workers.
 gpu/wgpu/src/surfaces.rs,137,src,complete,2,surfaces.lsrk attachments.lsrk directory.lsrk,K controls slot lookup edits receipt payloads canvas outcomes and refusal bytes. Shim projects handles and performs requested table and window calls.

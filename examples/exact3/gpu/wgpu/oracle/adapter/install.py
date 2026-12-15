@@ -90,6 +90,22 @@ def install(src):
     s=body(p.read_text(),'ticks_to_nanos(','''
     let call=|presence|crate::k::wg_ticks(start,end,period_ns.to_bits(),presence).unwrap();
     (call(true)!=0).then(||call(false))''')
+    a=s.index('        let count = pass_count.min')
+    b=s.index('        let set = raw.',a)
+    s=s[:a]+'''        let layout=crate::k::wg_query_layout(pass_count,MAX_TIMESTAMP_PASSES as u32).unwrap();
+        let bytes=layout as u32 as u64;
+        let count=bytes/16;
+'''+s[b:]
+    s=replace(s,'count: count * 2,','count: (layout>>32) as u32,')
+    s=replace(s,'let query_count = (self.passes.len() as u32) * 2;', '''let layout=crate::k::wg_query_layout(self.passes.len() as u32,MAX_TIMESTAMP_PASSES as u32).unwrap();
+        let query_count=(layout>>32) as u32;''')
+    s=replace(s,'u64::from(query_count) * 8,','layout as u32 as u64,')
+    a=s.index('                        let base = slot * 16;')
+    b=s.index('                        tx.send(',a)
+    s=s[:a]+'''                        let mut result=[0];
+                        let nanos=crate::k::wg_timestamp(&data,slot as u32,period_ns.to_bits(),&mut result).unwrap().then_some(result[0]);
+'''+s[b:]
+    s=replace(s,'nanos: ticks_to_nanos(start, end, period_ns),','nanos,')
     s=body(s,'position(','''
     let p=crate::k::wg_position(source.as_bytes(),at.offset,at.length,at.line_number,at.line_position).unwrap();
     (p!=0).then_some(((p>>32) as usize,p as u32 as usize))''')
