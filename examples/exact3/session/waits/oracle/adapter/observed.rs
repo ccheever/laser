@@ -1,13 +1,13 @@
 use crate::wait_eval as exact_core_eval;
+use crate::wait_eval::routes::Routes;
 use crate::wait_eval::{Scope, Step, Trap};
 use crate::wait_wire::*;
-use exact_core_route::Routes;
-use exact_plan::{Plan, SlotsId, Value};
+use exact_plan::{SlotsId, Value};
 use exact_plan_observe as persist;
 use std::rc::Rc;
 
 pub fn paths(bytes: &[u8], names: &[String]) -> Result<Vec<String>, String> {
-    let p = Plan::decode(bytes).map_err(|e| e.to_string())?;
+    let p = decode(bytes)?;
     let (rows, pool) = code(&p);
     let resources = table(p.resources.iter().map(|row| p.str(row.name)));
     let mutations = table(p.mutations.iter().map(|row| p.str(row.name)));
@@ -65,7 +65,7 @@ pub fn observed(
     paths: &[String],
     values: &[String],
 ) -> Result<Vec<String>, String> {
-    let mut p = Plan::decode(bytes).map_err(|e| e.to_string())?;
+    let mut p = decode(bytes)?;
     let owned: Vec<_> = p
         .slots
         .iter()

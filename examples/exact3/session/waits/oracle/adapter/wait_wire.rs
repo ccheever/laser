@@ -63,3 +63,18 @@ pub fn text(call: impl FnMut(&mut [u8]) -> Result<u64, k::LaserError>) -> Result
     v.truncate(n as usize);
     Ok(String::from_utf8(v).unwrap())
 }
+
+pub fn decode(bytes: &[u8]) -> Result<Plan, String> {
+    Plan::ses_decode(
+        exact_plan_observe::image::plan_adapter_decode,
+        bytes,
+        None,
+        exact_plan::table_id::ALL_MASK,
+        0,
+        "",
+    )
+    .map_err(|e| e.to_string())
+}
+pub fn encode(plan: &Plan) -> Vec<u8> {
+    exact_plan::codec_k::image(plan, false, exact_plan_observe::image::plan_adapter_image).0
+}

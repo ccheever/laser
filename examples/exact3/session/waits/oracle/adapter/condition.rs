@@ -77,7 +77,7 @@ fn compile_checked(app: &Path, expression: &str, boolean: bool) -> Result<Until,
         .map_or(u32::MAX, |d| plan.type_(d.ty).kind as u32);
     output(|dst| k::ses_wait_admit(x, kind, boolean, dst))?;
     let schema = exact_plan_observe::state_schema(&plan)?;
-    let plan = plan.encode();
+    let plan = encode(&plan);
     let paths = crate::observed::paths(&plan, &names)?;
     let names = strings(&names);
     let paths = strings(&paths);

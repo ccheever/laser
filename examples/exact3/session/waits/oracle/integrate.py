@@ -18,14 +18,15 @@ def install():
     lib.write_text(lib.read_text().replace('mod k {','pub mod k {'))
     shutil.copyfile(d/'waits.rs',obs/'src/bindings.rs')
     (obs/'build.rs').write_text('fn main(){println!("cargo:rustc-link-search=native='+str(d)+'");println!("cargo:rustc-link-lib=static=waits");println!("cargo:rerun-if-changed='+str(d)+'/libwaits.a");}\n')
-    import evaluator
+    import evaluator, plan_image
+    plan_image.install(w)
     evaluator.install_eval(w)
     with (src/'lib.rs').open('a') as f: print('mod wait_eval;',file=f)
-    for name in ['ce','redirect']:
+    for name in ['ce','redirect','image']:
         shutil.copyfile(d/(name+'.rs'),obs/'src'/(name+'.rs'))
         with lib.open('a') as f: print('pub mod '+name+';',file=f)
     build=obs/'build.rs'
-    build.write_text(build.read_text().replace('fn main(){','fn main(){println!("cargo:rustc-link-lib=static=ce");println!("cargo:rustc-link-lib=static=redirect");'))
+    build.write_text(build.read_text().replace('fn main(){','fn main(){println!("cargo:rustc-link-lib=static=image");println!("cargo:rustc-link-lib=static=ce");println!("cargo:rustc-link-lib=static=redirect");'))
     isolate(w)
     return w
 
