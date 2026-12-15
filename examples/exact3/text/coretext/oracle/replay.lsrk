@@ -1197,3 +1197,28 @@ pub fn test_ct_owner_refusals() -> bool:
 	var text: FixedArray[u8,4097]=fixed_new()
 	if bank.ct_save_window(text: text.as_slice(),lang: 1,features: 2,rows: r,raw:): return false
 	return bank.ct_save_window(text: text.as_slice().take(4096),lang: 1,features: 2,rows: r,raw:)
+
+pub fn test_ct_fit_exact() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u32,3]=fixed_new()
+	var b: FixedArray[u64,6]=fixed_new()
+	var d: FixedArray[u32,3]=fixed_new()
+	if ct_break(units: a.as_slice(),start: 0,count: 2,never: false)!=2: return false
+	if ct_tail(units: a.as_slice(),end: 3,limit: 2,keep: true,hard: false)!=2: return false
+	if ct_retry(ink: 0.001,hyphen: 0.0,width: 0.0,ask: 10.0,tries: 0,count: 2,never: false,trim: 1,glyphs: b.as_slice())!= -1.0: return false
+	b[1]=1
+	b[2]=f64_to_bits(4.0)
+	b[4]=1
+	b[5]=f64_to_bits(6.0)
+	if ct_retry(ink: 3.0,hyphen: 0.0,width: 1.0,ask: 10.0,tries: 0,count: 2,never: false,trim: 1,glyphs: b.as_slice())!=5.0: return false
+	if ct_intervals(g: a.as_slice(),ranges: a.as_slice(),origin: 0,edit dst: d.as_mut_slice()): return false
+	return true
+
+pub fn test_ct_source_short() -> bool:
+	facets no_gc, fuel
+	var cells: FixedArray[CtSource,1]=fixed_new()
+	var a: FixedArray[u32,1]=fixed_new()
+	var b: FixedArray[u32,1]=fixed_new()
+	var c: FixedArray[u32,1]=fixed_new()
+	var d: FixedArray[u32,1]=fixed_new()
+	return not ct_sources(cells: cells.as_slice(),edit starts: a.as_mut_slice(),clusters: b.as_slice(),visible: 1,edit ends: c.as_mut_slice(),edit spans: d.as_mut_slice())
