@@ -16,4 +16,5 @@ fn main(){
     }
     assert_eq!(count,1112064);
     println!("\"");
+    println!("{count}");
 }
