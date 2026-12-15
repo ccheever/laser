@@ -101,3 +101,12 @@ remaining view, please expose a shared transaction arena across calls
 and the syntax traversal, lowered property tags and formatter used
 after admission. An AtRow identifies a selection, not the attribute it
 resolves to or the lowered longhands.
+
+### forma_param_lines.rs
+
+The addition path now holds the four text offsets and the ordered
+attribute range in the shared ParamLine until the edit returns, including
+the refusal path. The line editor still needs parsed component and param
+spans from a Contract syntax provider. Please expose those spans with a
+source and generation, plus a loan on the same declaration list that
+cli_contract_declared uses.
