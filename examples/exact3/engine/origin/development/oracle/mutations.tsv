@@ -23,3 +23,4 @@ open_error	if not ok: return EOD_REFUSED\n\tif request==EOD_ADMIT_OPEN	if not ok
 trace_error	if not ok: return EOD_REFUSED\n\tif request==EOD_READ	if not ok: return EOD_DONE\n\tif request==EOD_READ
 remaining	 not equal or running!=again	 not equal and running!=again
 window_end	if running==0: return eod_trace_next	if running==1: return eod_trace_next
+unknown_text	if request==EOD_CHANGED: return eod_copy	if request>=EOD_CHANGED: return eod_copy
