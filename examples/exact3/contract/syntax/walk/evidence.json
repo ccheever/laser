@@ -1,0 +1,19 @@
+{
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "lean": [
+    "  LEAN CHECKED (265.90 ms, 0/5 sites Lean-certified, fail-closed mask applied)"
+  ],
+  "rung1": [
+    "laser verify walk.lsrk --lean --target=native64",
+    "laser build walk.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libwalk.a",
+    "laser build walk.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_binds_is_empty"
+  ],
+  "differential": {
+    "command": "laser test cases.lsrk",
+    "observations": 39,
+    "output": "3-arm parity test cases.lsrk: 1/1 passed (Native -O3 == ASan/UBSan == Pilot) in 1512.28 ms\n"
+  }
+}

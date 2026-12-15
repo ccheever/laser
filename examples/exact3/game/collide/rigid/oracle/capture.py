@@ -23,6 +23,7 @@ def capture(run,s,here,game,target,e):
         dest.parent.mkdir(exist_ok=True)
         dest.write_text(text)
     frames={}
+    packets={}
     os.environ["CARGO_PKG_NAME"]="exact-game-rigid-source"
     for name,base,work in [('rust',target,game),('k',s/'target',s/'overlay/game')]:
         packages=['core','tiles','rigid-source']
@@ -48,9 +49,13 @@ def capture(run,s,here,game,target,e):
                 assert data
                 key=suite+'/'+path.name
                 if name=='rust':
-                    frames[key]=[data.count(b'\n'),hashlib.sha256(data).hexdigest()]
+                    rows=[line[7:] for line in data.decode().splitlines() if line.startswith("vector ")]
+                    assert rows,key
+                    packets.update(dict.fromkeys(rows))
+                    frames[key]=[len(rows),data.count(b'\n'),hashlib.sha256(data).hexdigest()]
                 else:
                     assert data==(folder/'rust'/key).read_bytes(),key
     Path('oracle/cases.json').write_text(json.dumps(frames,indent=2)+'\n')
-    e['trace']={'cases':len(frames),'events':sum(n for n,_ in frames.values()),'matched':True}
+    e['trace']={'cases':len(frames),'events':sum(n for _,n,_ in frames.values()),'test_vectors':sum(n for n,_,_ in frames.values()),'distinct_test_vectors':len(packets),'matched':True}
     print(e['trace'])
+    Path('oracle/harvest.txt').write_text('\n'.join(packets)+'\n')

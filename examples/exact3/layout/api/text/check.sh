@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-set -eo pipefail
-if [[ -f ${LANE_ROOT:-}/lane-env.sh ]]; then source "$LANE_ROOT/lane-env.sh"; fi
-set -u
+set -euo pipefail
 cd "$(dirname "$0")"
-if [[ -z ${RUST_TREE:-} && -n ${LANE_ROOT:-} ]]; then export RUST_TREE="$LANE_ROOT/rust"; fi
+if [[ ${1:-} != build ]]; then
+    : "${RUST_TREE:?Set RUST_TREE to the pinned Exact3 checkout}"
+fi
 export TMPDIR="$CARGO_TARGET_DIR/text" CARGO_NET_OFFLINE=true
 mkdir -p "$TMPDIR"
 ulimit -c 0

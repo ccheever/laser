@@ -25,7 +25,9 @@ def suite(data):
         traces[name].extend(key)
         traces[name].extend(struct.pack('<%dI%dQ'%(len(ends),len(args)+len(results)),*ends,*args,*results))
         steps+=1
-    entry=Path("oracle/replay.lsrk").read_text()
+    from owner_replay import native_fields
+    entry=native_fields(Path("oracle/replay.lsrk").read_text(), "index/owner.lsrk",
+                        "cp_index_message", {"s": "cp_index_empty", "saved": "cp_index_empty"})
     for name,run in traces.items():
         literal=''.join('\\x%02x'%x for x in run)
         entry+=f'\npub fn test_cp_{name}() -> u32:\n\tfacets no_gc, fuel\n\treturn cp_trace(b"{literal}")\n'

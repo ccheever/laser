@@ -1,59 +1,115 @@
 use super::*;
-use exact_game_web::core::{Game,Identity,World,Registration,Input,Component};
-use exact_game_asset::{catalogue::{write,Cells,Entry,Place},record::Sampling,START,Kind,Facts};
+use exact_game_asset::{
+    catalogue::{write, Cells, Entry, Place},
+    record::Sampling,
+    Facts, Kind, START,
+};
+use exact_game_web::core::{Component, Game, Identity, Input, Registration, World};
 use std::fmt::Write;
 struct Sample;
 impl Game for Sample {
-    type Args=();
-    fn registration()->Registration{Registration::new().list(exact_game_2d::list())}
-    fn setup(_: &mut World,_:&()){}
-    fn tick(_: &mut World,_:&Input,_:&()){}
+    type Args = ();
+    fn registration() -> Registration {
+        Registration::new().list(exact_game_2d::list())
+    }
+    fn setup(_: &mut World, _: &()) {}
+    fn tick(_: &mut World, _: &Input, _: &()) {}
 }
 impl WebGame for Sample {
-    fn producers(_: &mut Renderer){}
-    fn identity()->Identity{Identity::default()}
+    fn producers(_: &mut Renderer) {}
+    fn identity() -> Identity {
+        Identity::default()
+    }
 }
-impl Pictured for Sample {fn pictures(_: &mut Renderer,_:&Shelf){}}
+impl Pictured for Sample {
+    fn pictures(_: &mut Renderer, _: &Shelf) {}
+}
 #[test]
-fn harvest(){
-    let mut v=String::new();
-    let mut seed=83427u64;
-    for n in [0,1,2,9]{
-        let mut s=Session::new(1,0);
-        s.bytes=vec![0;8];
-        assert_eq!(s.make::<Sample>(),0,"{}",s.message);
-        let mut rows=Vec::new();
-        for i in 0..n{
-            seed=seed.wrapping_mul(6364136223846793005).wrapping_add(1);
-            rows.push(Entry{handle:i+1,digest:seed,group:START,bytes:128,kind:Kind::Picture,place:Place::Nearest,sampling:Sampling::Nearest,border:0,layer:i as u32,origin:[0,0],size:[1,1],cells:Cells::Grid([1,1]),keepers:0});
+fn harvest() {
+    let mut v = String::new();
+    let mut seed = 83427u64;
+    for n in [0, 1, 2, 9] {
+        let mut s = Session::new(1, 0);
+        s.bytes = vec![0; 8];
+        assert_eq!(s.make::<Sample>(), 0, "{}", s.message);
+        let mut rows = Vec::new();
+        for i in 0..n {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+            rows.push(Entry {
+                handle: i + 1,
+                digest: seed,
+                group: START,
+                bytes: 128,
+                kind: Kind::Picture,
+                place: Place::Nearest,
+                sampling: Sampling::Nearest,
+                border: 0,
+                layer: i as u32,
+                origin: [0, 0],
+                size: [1, 1],
+                cells: Cells::Grid([1, 1]),
+                keepers: 0,
+            });
         }
-        s.bytes=write(64,[n as u32,0],&rows,&[]);
-        s.output=vec![222;80];
-        assert_eq!(shelve::<Sample>(&mut s),0,"{}",s.message);
+        s.bytes = write(64, [n as u32, 0], &rows, &[]);
+        s.output = vec![222; 80];
+        assert_eq!(shelve::<Sample>(&mut s), 0, "{}", s.message);
         assert!(s.bytes.is_empty());
         writeln!(v,"pub fn test_wp_wanted{n}() -> bool:\n\tvar ids: FixedArray[u64, 9]=fixed_new()\n\tvar dst: FixedArray[u8, 73]=fixed_new()").unwrap();
-        for(i,row)in rows.iter().enumerate(){writeln!(v,"\tids[{i}]={}",row.digest).unwrap();}
+        for (i, row) in rows.iter().enumerate() {
+            writeln!(v, "\tids[{i}]={}", row.digest).unwrap();
+        }
         writeln!(v,"\tif wp_size({n})!={}: return false\n\tif not wp_write(wanted: ids.as_slice().take({n}), edit dst: dst.as_mut_slice()): return false",s.output.len()).unwrap();
-        for(i,b)in s.output.iter().enumerate(){writeln!(v,"\tif dst[{i}]!={b}: return false").unwrap();}
-        writeln!(v,"\treturn wp_arrived(false)=={}",u32::from(s.shared().arrived())).unwrap();
-        assert_eq!(absent(&mut s),1);
-        assert_eq!(bound(&mut s,1024),0);
-        s.bytes=vec![7;3];
-        assert_eq!(record(&mut s,seed),u32::from(n!=0));
+        for (i, b) in s.output.iter().enumerate() {
+            writeln!(v, "\tif dst[{i}]!={b}: return false").unwrap();
+        }
+        writeln!(
+            v,
+            "\treturn wp_arrived(false)=={}",
+            u32::from(s.shared().arrived())
+        )
+        .unwrap();
+        assert_eq!(absent(&mut s), 1);
+        assert_eq!(bound(&mut s, 1024), 0);
+        s.bytes = vec![7; 3];
+        assert_eq!(record(&mut s, seed), u32::from(n != 0));
         assert!(s.bytes.is_empty());
     }
-    let mut s=Session::new(1,0);
+    let mut s = Session::new(1, 0);
     for op in 1..=5 {
-        s.bytes=vec![4,3,2,1];
-        let rc=match op {1=>shelve::<Sample>(&mut s),2=>record(&mut s,1),3=>absent(&mut s),4=>upload(&mut s),_=>bound(&mut s,1)};
-        assert_eq!(rc,1);
-        let first=if s.bytes.is_empty(){9+op}else{op};
+        s.bytes = vec![4, 3, 2, 1];
+        let rc = match op {
+            1 => shelve::<Sample>(&mut s),
+            2 => record(&mut s, 1),
+            3 => absent(&mut s),
+            4 => upload(&mut s),
+            _ => bound(&mut s, 1),
+        };
+        assert_eq!(rc, 1);
+        let first = if s.bytes.is_empty() { 9 + op } else { op };
         writeln!(v,"pub fn test_wp_call{op}() -> bool:\n\treturn wp_start({op})=={first} and wp_next(cmd: {op}, ok: false)==0").unwrap();
     }
-    writeln!(v,"pub fn test_wp_identity() -> bool:\n\treturn wp_facts({0})=={0} and wp_arrived(true)==1",Facts::ID).unwrap();
-    for (cmd,next) in [(10,1),(11,2),(1,6),(6,7),(7,0),(2,0),(3,8),(4,9),(5,0),(8,0),(9,0)]{
+    writeln!(
+        v,
+        "pub fn test_wp_identity() -> bool:\n\treturn wp_facts({0})=={0} and wp_arrived(true)==1",
+        Facts::ID
+    )
+    .unwrap();
+    for (cmd, next) in [
+        (10, 1),
+        (11, 2),
+        (1, 6),
+        (6, 7),
+        (7, 0),
+        (2, 0),
+        (3, 8),
+        (4, 9),
+        (5, 0),
+        (8, 0),
+        (9, 0),
+    ] {
         writeln!(v,"pub fn test_wp_order{cmd}() -> bool:\n\treturn wp_next(cmd: {cmd}, ok: true)=={next} and wp_next(cmd: {cmd}, ok: false)==0").unwrap();
     }
     v.push_str("pub fn test_wp_policy() -> bool:\n\treturn not wp_live() and wp_seed(unchecked: true, rebuild: true)==2 and wp_seed(unchecked: true, rebuild: false)==1 and wp_seed(unchecked: false, rebuild: false)==0\npub fn test_wp_short() -> bool:\n\tvar ids: FixedArray[u64, 1]=fixed_new()\n\tvar dst: FixedArray[u8, 7]=fixed_new()\n\tdst[0]=99\n\tif wp_write(wanted: ids.as_slice(), edit dst: dst.as_mut_slice()): return false\n\treturn dst[0]==99\n");
-    std::fs::write(std::env::var("VECTORS").unwrap(),v).unwrap();
+    std::fs::write(std::env::var("VECTORS").unwrap(), v).unwrap();
 }

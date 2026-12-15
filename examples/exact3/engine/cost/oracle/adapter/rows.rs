@@ -6,53 +6,78 @@ fn row_name(row: u32, text: bool) -> String {
     String::from_utf8(d[..len as usize].to_vec()).unwrap()
 }
 
+fn label(i: u32) -> String {
+    let mut d = [0; 32];
+    let n = ffi::ec_press_label(i, &mut d).unwrap();
+    String::from_utf8(d[..n as usize].to_vec()).unwrap()
+}
 pub(super) fn positioned_press_laws() -> Vec<(String, f64, f64)> {
     let plan = rows_plan();
     let mut best = [0; 6];
-    let mut minima = Vec::new();
+    let mut minima = [0; 8];
     let mut trial = [0; 5];
-    let mut index = 0;
-    while ffi::ec_trial(index, &mut trial).unwrap() {
-        let [p, n, row, cell, repeat] = trial;
+    let mut steps = [0; 8];
+    let count = ffi::ec_press_ops(&mut steps).unwrap();
+    for index in 0.. {
+        if !ffi::ec_trial(index, &mut trial).unwrap() {
+            break;
+        }
+        let [p, n, row, _, _] = trial;
         let mut e = core_engine(&plan);
         let mut s = Snapshot::default();
-        listed(&mut e, &mut s, &bodies(n as usize, false));
-        let node = find(&mut e, &row_name(row, false));
-        let (_, input) = measured(|| event(&mut e, Event::Press { node }));
-        let (r, take) = measured(|| e.take_revision().unwrap().unwrap());
-        let (applied, apply) = measured(|| s.apply(&r));
-        applied.unwrap();
-        let witness = row_name(row, true);
-        assert!(s.tables().sides.texts.values().any(|(_, t)| t == &witness));
-        let h = r.header;
-        let ack = Acknowledgement::new(h.session, h.revision, h.generation);
-        let (_, ack) = measured(|| accepted(e.acknowledge(ack)));
-        let costs: Vec<_> = [input, take, apply, ack]
-            .into_iter()
-            .flat_map(|c| [c.instructions, c.ns])
-            .collect();
-        if repeat == 0 {
-            minima = [u64::MAX, 0].repeat(4)
+        let mut node = 0;
+        let mut rev: Option<Revision> = None;
+        let mut costs = Vec::with_capacity(8);
+        for &step in &steps[..count as usize] {
+            let c = match step {
+                b'l' => {
+                    listed(&mut e, &mut s, &bodies(n as usize, false));
+                    continue;
+                }
+                b'f' => {
+                    node = find(&mut e, &row_name(row, false));
+                    continue;
+                }
+                b'P' => measured(|| event(&mut e, Event::Press { node })).1,
+                b'T' => {
+                    let (r, c) = measured(|| e.take_revision().unwrap().unwrap());
+                    rev = Some(r);
+                    c
+                }
+                b'A' => {
+                    let r = rev.as_ref().unwrap();
+                    let (a, c) = measured(|| s.apply(r));
+                    a.unwrap();
+                    c
+                }
+                b'w' => {
+                    let witness = row_name(row, true);
+                    assert!(s.tables().sides.texts.values().any(|(_, t)| t == &witness));
+                    continue;
+                }
+                b'C' => {
+                    let h = rev.as_ref().unwrap().header;
+                    let ack = Acknowledgement::new(h.session, h.revision, h.generation);
+                    measured(|| accepted(e.acknowledge(ack))).1
+                }
+                _ => unreachable!(),
+            };
+            costs.extend([c.instructions, c.ns]);
         }
-        assert!(ffi::ec_minimum(&mut minima, &costs).unwrap());
-        index += 1;
-        if repeat == 6 {
-            best[cell as usize] = minima[0];
-            let position = ["first", "middle", "last"][p as usize];
-            for (name, c) in [
-                "raw press",
-                "take revision",
-                "snapshot apply",
-                "acknowledgement",
-            ]
-            .into_iter()
-            .zip(minima.chunks(2))
-            {
-                println!(
-                    "ROW_PHASE {position} {n} {name}: {} instructions, {} ns",
-                    c[0], c[1]
-                );
+        match ffi::ec_cell(index, &costs, &mut minima, &mut best).unwrap() {
+            0 => continue,
+            1 => {
+                for (i, c) in minima.chunks(2).enumerate() {
+                    println!(
+                        "ROW_PHASE {} {n} {}: {} instructions, {} ns",
+                        label(p),
+                        label(3 + i as u32),
+                        c[0],
+                        c[1]
+                    );
+                }
             }
+            _ => unreachable!(),
         }
     }
     let mut facts = Vec::new();
@@ -65,7 +90,7 @@ pub(super) fn positioned_press_laws() -> Vec<(String, f64, f64)> {
         facts.push((
             String::from_utf8(d[..len as usize].to_vec()).unwrap(),
             ffi::ec_ratio(&best, i).unwrap(),
-            1.25,
+            ffi::ec_press_bound().unwrap(),
         ));
     }
     facts

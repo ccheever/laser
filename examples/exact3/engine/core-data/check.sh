@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 set -eo pipefail
 cd "$(dirname "$0")"
-source "${LANE_ROOT:-$(cd ../../../../.. && pwd)}/lane-env.sh"
-export TMPDIR="$LANE_ROOT/scratch"
+: "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${LASER_CACHE_DIR:?}" "${CARGO_TARGET_DIR:?}"
 export PYTHONDONTWRITEBYTECODE=1
+export TMPDIR="$CARGO_TARGET_DIR/core-data-oracle/tmp"
 mkdir -p "$TMPDIR/bin"
-ln -sf "$(command -v llvm-ar)" "$TMPDIR/bin/ar"
-ln -sf "$(command -v wasm-ld)" "$TMPDIR/bin/wasm-ld-$(clang -dumpversion | cut -d. -f1)"
+if command -v wasm-ld >/dev/null; then
+    ln -sf "$(command -v wasm-ld)" "$TMPDIR/bin/wasm-ld-$(clang -dumpversion | cut -d. -f1)"
+fi
 export PATH="$TMPDIR/bin:$PATH"
-python3 oracle/run.py "$@"
+exec python3 oracle/run.py "$@"

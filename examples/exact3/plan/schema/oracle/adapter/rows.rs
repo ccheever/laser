@@ -46,7 +46,7 @@ impl<R: Row> Rows<R> {
         }
     }
     pub fn is_empty(&self) -> bool {
-        self.len() == 0
+        empty(self.len().try_into().unwrap())
     }
     pub fn get(&self, i: usize) -> Option<R> {
         let Some(bytes) = self.loan else {
@@ -133,6 +133,10 @@ pub fn wire(id: u32, n: usize) -> Option<usize> {
 }
 pub fn span(start: u32, len: u32, limit: usize) -> std::ops::Range<u32> {
     let bits = schema::plan_schema_span(start, len, limit.try_into().unwrap()).unwrap();
+    assert!(
+        bits != u64::MAX || (start == u32::MAX && len == 0 && limit == u32::MAX as usize),
+        "invalid span"
+    );
     (bits as u32)..((bits >> 32) as u32)
 }
 pub fn indices(start: u32, len: u32, limit: usize) -> std::ops::Range<usize> {
@@ -151,7 +155,7 @@ pub fn call(params: usize, defaults: usize, given: usize, locale: bool, mode: u3
     schema::plan_schema_call(
         params.try_into().unwrap(),
         defaults.try_into().unwrap(),
-        given.try_into().unwrap_or(u32::MAX),
+        given.try_into().expect("argument count exceeds u32"),
         locale,
         mode,
     )
@@ -159,4 +163,15 @@ pub fn call(params: usize, defaults: usize, given: usize, locale: bool, mode: u3
 }
 pub fn bit(mask: &[u8], id: u32) -> bool {
     schema::plan_schema_bit(mask, id).unwrap()
+}
+
+pub fn positions(n: usize) -> impl Iterator<Item = usize> {
+    let mut cursor = [0, n.try_into().expect("row count exceeds u32")];
+    std::iter::from_fn(move || {
+        let i = k::plan_schema_rows_step(&mut cursor, false).unwrap();
+        (i != u32::MAX).then_some(i as usize)
+    })
+}
+pub fn empty(n: u32) -> bool {
+    k::plan_schema_remaining(0, n).unwrap() == 0
 }

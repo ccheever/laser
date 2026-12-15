@@ -83,7 +83,9 @@ impl Tape {
         );
         for row in rows.chunks_exact_mut(8) {
             for offset in &mut row[4..7] {
-                *offset += self.t.len() as u32;
+                *offset = offset
+                    .checked_add(u32::try_from(self.t.len()).expect("payload exceeds u32"))
+                    .expect("offset exceeds u32");
             }
         }
         self.rows.extend(rows);
@@ -323,7 +325,7 @@ impl PolicyDiff {
             self.narrowed.len(),
             self.removed.len(),
         ]
-        .map(|x| x as u32)
+        .map(|x| u32::try_from(x).expect("diff count exceeds u32"))
     }
     pub fn requires_human_approval(&self) -> bool {
         gr_diff_has(&self.counts(), true).unwrap()
@@ -382,7 +384,7 @@ pub fn validate_ota_ceiling(
             &a.rows,
             &a.t,
             &wr,
-            (wr.len() / 8) as u32,
+            u32::try_from(wr.len() / 8).expect("grant count exceeds u32"),
             &wt,
             &mut a.dst,
         )

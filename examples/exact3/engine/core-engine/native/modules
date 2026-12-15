@@ -1,0 +1,6 @@
+vendor/base/fields vendor/base/text vendor/base/radix vendor/base/number
+vendor/schema/types vendor/schema/common vendor/schema/confirmation
+vendor/schema/rom vendor/schema/rows vendor/schema/vocabulary
+vendor/schema/node vendor/schema/bars vendor/schema/numbers vendor/schema/symbols vendor/schema/gradient
+../types
+spec packet native_menus dialogs tab_bar

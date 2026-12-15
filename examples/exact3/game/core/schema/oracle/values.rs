@@ -194,3 +194,8 @@ fn zero_width() {
         ));
     }
 }
+
+#[test]
+fn zz_authoring() {
+    declarations::authors();
+}

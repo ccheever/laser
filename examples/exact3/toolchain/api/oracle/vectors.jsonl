@@ -409,3 +409,8 @@
 [{"op":"update","value":"","sources":[],"from":"1.0.0","to":".0.0"},"invalid to_version `.0.0`"]
 [{"op":"update","value":"","sources":[],"from":"1.0.0","to":"2.1."},"invalid to_version `2.1.`"]
 [{"op":"update","value":"","sources":[],"from":"1.0.0-rc","to":"1.0.0-rc\u0000"},"{\"from_version\":\"1.0.0-rc\",\"to_version\":\"1.0.0-rc\\u0000\",\"edits\":[],\"manual_steps\":[{\"file\":\"app.json\",\"line\":1,\"reason\":\"Set toolchainRelease to \\\"1.0.0-rc\\u0000\\\" manually\"}]}"]
+[{"op":"wire","value":{"files":{"\u03a9":{"sha256":"x","bytes":18446744073709551615,"executable":true},"a":{"sha256":"x","bytes":18446744073709551615,"executable":true}},"parts":{"broken":{"sha256":"x"}},"commit":"sha","version":1,"component":"javascript","target":"any"},"type":"Manifest"},null]
+[{"op":"wire","value":{"sequence":1,"signed_at":0,"target":"x","commit":"c","record_sha256":"r","core_sha256":false,"signature":"s"},"type":"ReleaseHead"},null]
+[{"op":"wire","value":{"sequence":1,"signed_at":1000,"commit":"1111111111111111111111111111111111111111","version":"1.0.0-rc.1","status":"invalid","record_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","core_sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","core_bytes":42000,"parts":{"ios-dev-host":{"sha256":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","archive_bytes":1800000}}},"type":"CatalogReleasePin"},null]
+[{"op":"wire","value":{"WithdrawnRelease":{"selector":"a","sequence":-1}},"type":"CohortRefusal"},null]
+[{"op":"wire","value":{"ReleaseNotFound":["selector","a"]},"type":"CohortRefusal"},null]

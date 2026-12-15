@@ -169,3 +169,44 @@ Thus native scalar API tests can use sibling imports without joining
 the declarations. A shared record in a function signature, a mutable
 arena argument, --owner and wasm32 still force a join. Only the
 ordinary test and library paths accept the multi-file graph.
+
+## Joining landed groups
+
+A first runner attempt stopped with `TypeError: execute() got multiple values for argument 'records'`.
+Renaming the local log parameter retained the count in evidence. The
+first independent build of the landing at e1c90be60 verified the index
+helper body (284 certified, 374 residual), built the library and owner
+and tested the two consumers. Including the test entry changes the
+record probe's certified total from 180 to 181.
+
+## Native owner integration
+
+The index and session archives initially both exported laser_base_scalar
+and laser_base_validate. Separate archive builds do not diagnose this.
+The joined runner gives each owner a symbol prefix and links all members
+of the archives. The default check now installs both adapters only in a
+scratch copy. The session adapter routes launch checks, mounted selection,
+clock advance, sampling, sub-arena operations and the geometry predicate
+to K. The host holds the generated wrapper and projects accepted clock
+values into the remaining Rust graph. See session/research.md.
+
+## Additional index mutation pass
+
+Run `kmutate index/units.lsrk --root . --max 4 --run 'python3 -B oracle/replay_index.py'`
+and repeat with every other source under index. Four faults per file
+sample the generator's default seed. See oracle/index-faults.tsv. This
+is a sample of the mutation space. The initial 36 mutations of the nine
+helpers had six survivors. The scalar clamp survived because the first
+fast runner left out scalar replay. The other five covered an invalid
+preview position, a read at the key count, an uncounted zero-height
+push, growing the undo log while disarmed and retaining an unpublished
+tree on overflow. Added direct checks and re-ran the six affected files.
+The runner now uses the actual owner initializers and send body and
+checks the initial state against the private constructors. The owner
+file also refused its four faults. All 40 sampled faults were refused
+on the last runs. The first preview mutation from `p>0` to `p>=0`
+kept allocating after p reached zero. Stopped both native mutant
+processes. A per-process CPU limit now contains runaway copies. The
+runner counts a nonzero exit as refusal, including traps or resource
+limits. The manual mutations in the default check require failed test
+counts as well.

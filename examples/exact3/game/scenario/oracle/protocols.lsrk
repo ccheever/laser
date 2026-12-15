@@ -562,3 +562,41 @@ pub fn test_sc_protocol_prepare() -> bool:
 	for i in 0..<5:
 		if sc_prepare(phase: i,ticks: 1,offsets: offsets.as_slice(),ok: true)!=i+1: return false
 	return sc_prepare(phase: 5,ticks: 1,offsets: offsets.as_slice(),ok: false)==12 and sc_prepare(phase: 5,ticks: 1,offsets: offsets.as_slice(),ok: true)==0
+
+@export_abi
+pub fn test_sc_protocol_reader() -> bool:
+	var state: FixedArray[u32,5]=fixed_new()
+	var values: FixedArray[u64,4]=fixed_new()
+	state[0]=1
+	state[1]=2
+	state[3]=1
+	if sc_decode(edit state: state.as_mut_slice(),edit values: values.as_mut_slice(),src: b"abc",end: 2,ok: false)!=5: return false
+	return sc_decode(edit state: state.as_mut_slice(),edit values: values.as_mut_slice(),src: b"abc",end: 2,ok: true)==SC_NONE
+
+@export_abi
+pub fn test_sc_protocol_lines() -> bool:
+	var st: FixedArray[u32,4]=fixed_new()
+	var rows: FixedArray[u32,8]=fixed_new()
+	var key: FixedArray[u32,2]=fixed_new()
+	let tags=b"\x0c\x07\x12\x0b"
+	for i in 0..<4:
+		if sc_add_line(edit state: st.as_mut_slice(),edit rows: rows.as_mut_slice(),tag: as_u32(tags[i]))!=i/2: return false
+	if sc_add_line(edit state: st.as_mut_slice(),edit rows: rows.as_mut_slice(),tag: 0)!=SC_NONE: return false
+	for j in 0..<4:
+		if not sc_line_at(state: st.as_slice(),rows: rows.as_slice(),at: j,edit result: key.as_mut_slice()): return false
+		if key[0]!=1-j%2 or key[1]!=j/2: return false
+	if sc_line_at(state: st.as_slice(),rows: rows.as_slice(),at: 4,edit result: key.as_mut_slice()): return false
+	return st[0]==4 and st[1]==2 and st[2]==2 and st[3]==1
+
+@export_abi
+pub fn test_sc_protocol_header() -> bool:
+	var meta: FixedArray[u32,3]=fixed_new()
+	var bytes: FixedArray[u8,4]=fixed_new()
+	if sc_header(name: b"abc",why: b"xy",refused: true,edit meta: meta.as_mut_slice(),edit bytes: bytes.as_mut_slice())!=5: return false
+	if bytes[0]!=0 or meta[0]!=0: return false
+	if sc_header(name: b"abc",why: b"x",refused: false,edit meta: meta.as_mut_slice(),edit bytes: bytes.as_mut_slice())!=SC_NONE: return false
+	if sc_header(name: b"abc",why: b"",refused: true,edit meta: meta.as_mut_slice(),edit bytes: bytes.as_mut_slice())!=3: return false
+	if meta[0]!=1 or meta[1]!=3 or meta[2]!=3: return false
+	if sc_header(name: b"a",why: b"xyz",refused: true,edit meta: meta.as_mut_slice(),edit bytes: bytes.as_mut_slice())!=4: return false
+	if base_compare(a: bytes.as_slice(),b: b"axyz")!=0: return false
+	return sc_entry_tick(tag: 0,message: 12,cue: 7)==12 and sc_entry_tick(tag: 1,message: 12,cue: 7)==7

@@ -1,0 +1,10 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/syntax/src/anatomy.rs,120,src,untouched,0,,Interface only
+contract/syntax/src/idioms.rs,199,src,untouched,0,,Interface only
+contract/syntax/src/members.rs,120,src,untouched,0,,Interface only
+contract/syntax/src/midi.rs,46,src,untouched,0,,Interface only
+contract/syntax/src/params.rs,83,src,untouched,0,,Interface only
+contract/syntax/src/sequence.rs,38,src,untouched,0,,Interface only
+contract/syntax/src/tap.rs,49,src,untouched,0,,Interface only
+contract/syntax/src/test_steps.rs,633,src,untouched,0,,Interface only
+contract/syntax/src/tool.rs,69,src,partial,1,shared.lsrk members/tool.lsrk,Words and derives. Row builder pending

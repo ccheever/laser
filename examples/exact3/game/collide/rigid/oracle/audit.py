@@ -1,0 +1,25 @@
+"""Fail closed on a missing baseline, a new timeout or an unexplained survivor."""
+import csv
+from pathlib import Path
+
+def audit(run, here, s):
+    files=sorted(f.name for f in here.glob('*.lsrk'))
+    log=run('bash','oracle/sweep.sh',*files,cwd=here)
+    (s/'sweep.log').write_text(log)
+    def rows(path):
+        with path.open() as f:
+            return list(csv.DictReader(f,delimiter='\t'))
+    key=lambda r: tuple(r[k] for k in ('file','line','was','became'))
+    allowed={key(r) for r in rows(here/'mutation-survivors.tsv') if r['reason']}
+    totals={}
+    for file in files:
+        results=rows(s/'sweep'/(file+'.tsv'))
+        assert len(results)==(0 if file=='types.lsrk' else 12),file
+        refused=sum(r['result']=='refused' for r in results)
+        passed=[key(r) for r in results if r['result']=='SURVIVED']
+        timeout=[key(r) for r in results if r['result']=='timeout']
+        assert refused+len(passed)+len(timeout)==len(results)
+        assert set(passed)<=allowed,set(passed)-allowed
+        assert set(timeout)<={('window.lsrk','14','<','<=')},timeout
+        totals[file]=dict(refused=refused,equivalent=passed,timeout=timeout)
+    return totals

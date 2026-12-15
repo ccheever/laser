@@ -1,0 +1,2 @@
+file	line	was	became	reason
+names/query.lsrk	2	>	>=	At 2147483647 the else branch converts that exact value to u32. Both arms return 2147483647 and neither has effects.

@@ -6,7 +6,11 @@ impl std::fmt::Display for CanvasError {
             Self::Exhausted(s) => (2, *s, 0),
             Self::Over(s, cap) => (3, *s, *cap),
         };
-        let mut bytes = vec![0; reason.len() + 256];
+        let size = reason.len().checked_add(256).ok_or(std::fmt::Error)?;
+        if !cp_fits(size as u64).map_err(|_| std::fmt::Error)? {
+            return Err(std::fmt::Error);
+        }
+        let mut bytes = vec![0; size];
         let n = cp_display(tag, reason.as_bytes(), cap, &mut bytes).map_err(|_| std::fmt::Error)?;
         f.write_str(std::str::from_utf8(&bytes[..n as usize]).map_err(|_| std::fmt::Error)?)
     }
@@ -38,7 +42,14 @@ fn error(code: u32, h: &[u64], source: &str) -> CanvasError {
     } else {
         Op::from_code(h[13] as u32).map_or("", |op| op.name())
     };
-    let mut dst = vec![0; name.len() + 256];
+    let Some(size) = name
+        .len()
+        .checked_add(256)
+        .filter(|&n| cp_fits(n as u64).unwrap())
+    else {
+        return error(90, h, "");
+    };
+    let mut dst = vec![0; size];
     let n = cp_error(h, code, name.as_bytes(), &mut dst).unwrap();
     assert_ne!(n, u32::MAX);
     dst.truncate(n as usize);

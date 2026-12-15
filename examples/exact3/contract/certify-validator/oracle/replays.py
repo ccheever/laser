@@ -7,20 +7,17 @@ src=Path(p+'.lsrk').read_text()
 cases=list(zip(Path('cases.jsonl').read_bytes().splitlines(),map(json.loads,Path('answers.jsonl').read_bytes().splitlines()),strict=True))
 def cells(x):
     if isinstance(x,list):return 5+sum(map(cells,x))
-    if isinstance(x,dict):return 5+sum(cells(k)+cells(v) for k,v in x.items())
     if isinstance(x,str):return 5+len(x.encode(errors="surrogatepass"))
     if isinstance(x,bool) or x is None:return 5
     return 5+len(str(x))
 for i,(line,answer) in enumerate(cases[:int(sys.argv[2])]):
     size=len(answer.encode()) if answer is not None else 0
-    temp=(size+4096) if p=='sv' and json.loads(line).get('op') in ('game','unavailable') else 1
-    store=cells(json.loads(line))+16 if answer is not None else len(line)*3+32
-    if temp>1:
-        temp=max(size+1024,4500)
-        store=max(store,6000)
-    if p=='cv':
-        store*=3
-        temp=1024
+    # Flatten pairs without building a dict. Duplicate keys still occupy
+    # storage even in ignored fields. Preserve numeric lexemes such as -0.
+    tree=json.loads(line,object_pairs_hook=lambda pairs:[x for pair in pairs for x in pair],
+                    parse_float=str,parse_int=str)
+    store=(cells(tree)+16)*3
+    temp=1024
     src+=f'''
 pub fn test_{p}_vector_{i}() -> bool:
 	facets no_gc, fuel

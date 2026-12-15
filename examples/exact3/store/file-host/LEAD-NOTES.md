@@ -13,6 +13,15 @@ The native import check exercises every shared record. Keep a single
 types.lsrk and join any functions exchanging those records. The root
 check reads your join.txt and invokes your check.sh in scratch.
 
+## Shared providers at ff3c572c6
+
+API merged its public types and implementations in vendor/api/store.lsrk.
+Use that file once and remove the five former modules from your join.
+The files provider now prefixes records with Sfl and functions with
+sfl_. List vendor/files/types.lsrk, vendor/files/utf8.lsrk and
+vendor/files/files.lsrk in order. Keep file-host records in the shared
+types.lsrk. No layout changed in this crate.
+
 ## identity
 
 ## disk

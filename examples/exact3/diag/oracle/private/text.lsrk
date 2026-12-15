@@ -1,0 +1,5 @@
+pub fn test_dg_ends() -> bool:
+	facets no_gc, fuel
+	if not dg_at(s: b"a", i: 1, v: b""): return false
+	if dg_ends(s: b"x", v: b"xx"): return false
+	return dg_ends(s: b"xx", v: b"xx") and dg_ends(s: b"za", v: b"a")

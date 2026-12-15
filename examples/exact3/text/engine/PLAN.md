@@ -11,20 +11,28 @@ for a missing producer. The lead reconciles requests to extend the schema.
 
 ## Groups and interfaces
 
+[GROUPS.tsv](GROUPS.tsv) fixes the path assignments and records lane status.
+All groups can start against the frozen schema. External inputs include
+base 003, text/tables, layout budget, styles, units and lengths. The bidi
+writer owns CSS tailoring, itemize owns shaping and paint owns pieces and
+alignment. Put shared requests under `## For the lead` in your NOTES.md.
+Check [LEAD-NOTES.md](LEAD-NOTES.md) on each merge. Supply a check.sh at
+the group root and list production K paths in build order in join.txt,
+one path per line relative to your group. Keep tests and vendor copies
+separate from production paths. List native-only arena helpers in
+native.txt and compile owner declarations separately in your check. The lead supplies the common dependencies.
+
 | Group | Files | Needs | Provides |
 |---|---|---|---|
-| core (lead) | src/lib, src/work, src/grapheme, src/linebreak, tests/unicode_conformance, tests/support/mod | base 003, text/tables, layout budget | TeWork, chunked parts, grapheme boundaries, UAX 14 tokens, states and opportunities. Lead combines Unicode results with bidi. Test support stays Rust. |
-| flow | src/items, src/whitespace, tests/collapse_normal | core, layout styles | te_items_push and te_items_push_text collect TeItem with source map and open stack. te_phase_one produces TeFlow and TeCell tables. te_phase_two returns trailing tag. te_collapse_normal returns borrowed or owned UTF-8. |
-| bidi | src/bidi, src/bidi/sequence | core, flow for visual places | te_resolve and te_resume publish TeParagraph from bytes with optional base or TeCheckpoint. te_visual_step advances TeVisualOrder by one transition, yielding TeVisualLine. Supply L1/L2 and class vectors to core. |
-| css | src/linebreak/css | core, flow | te_tailored consumes bytes, TeCssLineBreakConfig and word offsets. te_for_flow consumes flow, styles, clusters, restart and place flags, requests segmentation, returns TeCssBreak and LaSegmentation spans. |
-| itemize | src/itemize, src/itemize/fallback_tests | core, flow, bidi | te_itemize_steps consumes flow, styles, paragraph and clusters, asks for fallback ranges. Publish TeItemization with committed_through, run, context, edge and box tables. |
-| shaping | src/shaping | flow, itemize | te_isolated_steps consumes TeRun, target range, TeEdges and style. Produce LaShapeInput requests, project validated replies. te_cached_run_new, te_cached_run_on_line supply glyph spans or TeIsolatedShape. |
-| prepare | src/lines/prepared, src/lines/prepare, src/lines/scheduling_tests, tests/prepared_footprint | core through shaping, layout lengths | te_preparation_step consumes items, styles, settings, shaper replies and budget. Publish TePreparedCore and TePrepared. Provide offer/filter, edit, rare data, metrics and prefix queries. Use settings and hyphen operations from selection at integration. |
-| pieces | src/lines/pieces, src/lines/paint/alignment | prepare values, flow, itemize | te_alignment_step updates TeSlot attachments and TeExtent. te_pieces_step consumes TeLeaf in visual order and publishes TePlacedInline rows. |
-| paint | src/lines/paint, src/lines/paint/ends, src/lines/paint/fast, src/lines/paint/tests | prepare, pieces, bidi, shaping | te_check_simple_ltr returns optional TeSimpleLtrSlice. te_paint_step drives TePaintJob for a prepared range, origin, block and available width. Publish TeLine and its four spans. Own floor. |
-| selection | src/lines, src/lines/hyphen, src/lines/balance, src/lines/tests, tests/place_rule, tests/css_text_and_shaping | prepare, paint, layout units | te_settings_admit, te_following, te_classify_candidate and TeMeasure helpers first. te_line_job_next and te_balanced_lines_next consume offers, exclusion bands, search replies and budget. Own ceil, fmod, intrinsic widths and the line driver. |
-| walk | src/lines/walk, tests/walk_and_tight | prepare, selection, paint | te_prepared_core_next_line_exact and fast consume TeLineCursor and offer. Deliver TeLineRange, TeWalkOutcome, TeTextBlockMetrics and tight-width answer. Own round. |
-| edit | src/edit, src/edit/source, tests/inline_edits, tests/streaming_edits | prepare, selection, bidi, css | te_paragraph_state_apply_in_environment consumes TeEditReceipt and environment. Publish TeReflowMetrics and replacement paragraph or TeEditError. |
+| core | src/lib, src/work, src/grapheme, src/linebreak, tests/unicode_conformance, tests/support/mod | - | TeWork, chunked parts, grapheme boundaries, UAX 14 tokens, states and opportunities. Lead combines Unicode results with bidi. Test support stays Rust. |
+| flow | src/items, src/whitespace, tests/collapse_normal | core | te_items_push and te_items_push_text collect TeItem with source map and open stack. te_phase_one produces TeFlow and TeCell tables. te_phase_two returns trailing tag. te_collapse_normal returns borrowed or owned UTF-8. |
+| bidi | src/bidi, src/bidi/sequence, src/linebreak/css | core, flow | te_resolve and te_resume publish TeParagraph from bytes with optional base or TeCheckpoint. te_visual_step advances TeVisualOrder by one transition, yielding TeVisualLine. Supply L1/L2 and class vectors to core. te_tailored consumes bytes, TeCssLineBreakConfig and word offsets. te_for_flow consumes flow, styles, clusters, restart and place flags, requests segmentation, returns TeCssBreak and LaSegmentation spans. |
+| itemize | src/itemize, src/itemize/fallback_tests, src/shaping | core, flow, bidi | te_itemize_steps consumes flow, styles, paragraph and clusters, asks for fallback ranges. Publish TeItemization with committed_through, run, context, edge and box tables. te_isolated_steps consumes TeRun, target range, TeEdges and style. Produce LaShapeInput requests, project validated replies. te_cached_run_new, te_cached_run_on_line supply glyph spans or TeIsolatedShape. |
+| prepare | src/lines/prepared, src/lines/prepare, src/lines/scheduling_tests, tests/prepared_footprint | core, flow, bidi, itemize | te_preparation_step consumes items, styles, settings, shaper replies and budget. Publish TePreparedCore and TePrepared. Provide offer/filter, edit, rare data, metrics and prefix queries. Use settings and hyphen operations from selection at integration. |
+| paint | src/lines/pieces, src/lines/paint/alignment, src/lines/paint, src/lines/paint/ends, src/lines/paint/fast, src/lines/paint/tests | core, flow, bidi, itemize, prepare | te_alignment_step updates TeSlot attachments and TeExtent. te_pieces_step consumes TeLeaf in visual order and publishes TePlacedInline rows. te_check_simple_ltr returns optional TeSimpleLtrSlice. te_paint_step drives TePaintJob for a prepared range, origin, block and available width. Publish TeLine and its four spans. Own floor. |
+| selection | src/lines, src/lines/hyphen, src/lines/balance, src/lines/tests, tests/place_rule, tests/css_text_and_shaping | prepare, paint | te_settings_admit, te_following, te_classify_candidate and TeMeasure helpers first. te_line_job_next and te_balanced_lines_next consume offers, exclusion bands, search replies and budget. Own ceil, fmod, intrinsic widths and the line driver. |
+| walk | src/lines/walk, tests/walk_and_tight | prepare, paint, selection | te_prepared_core_next_line_exact and fast consume TeLineCursor and offer. Deliver TeLineRange, TeWalkOutcome, TeTextBlockMetrics and tight-width answer. Own round. |
+| edit | src/edit, src/edit/source, tests/inline_edits, tests/streaming_edits | flow, bidi, prepare, selection | te_paragraph_state_apply_in_environment consumes TeEditReceipt and environment. Publish TeReflowMetrics and replacement paragraph or TeEditError. |
 
 Link selection's leaf routines before prepare, then the selection driver after
 paint. For mutual polling use requests, never recursive callbacks. Each group
@@ -58,9 +66,15 @@ checks tags and bounds before constructing or accepting any private state.
   Reserve 0xffffffff for absent row IDs. ID zero is valid. Options over
   unrestricted scalars use an optional row. TeOpportunity and TeCssBreak
   name TeBreakState rows before and after lookahead, both retained.
-* Native scalar/slice exports can import their schema directly. Stage the
-  unmodified base text module alongside them. For tests and record, edit,
-  arena or sum calls, join once in scratch. Order is base text, Unicode ROM
+* Use sibling imports for native scalar and slice entry points. Copy the
+  frozen shared.lsrk unchanged beside the consumer. Import only used
+  names, e.g. `from "shared.lsrk" import TeCell, TeItem`. Stage the
+  unmodified base text module alongside it. Run `laser test unit.lsrk`
+  without a target and `laser build unit.lsrk --release --lean --emit-abi api`.
+  The native experiment in oracle/schema.py constructs and reads all 380
+  fields of all 78 records and checks the linked C result. No type layout
+  changed. For explicit targets, owners, record arguments (including edit),
+  record results and layout sums, join once in scratch. Order is base text, Unicode ROM
   and table functions (oracle/assemble.py), vendor/layout/shared.lsrk
   and used layout helpers, shared.lsrk, requested groups as above, tests.
   Remove only resolved sibling imports. Layout's nested types and sums
@@ -87,8 +101,8 @@ checks tags and bounds before constructing or accepting any private state.
 ## Ownership
 
 One paragraph session owns the arenas and generation checks. Builders reserve
-before linking. The items owner invalidates UTF-16 and contiguous views on
-append. Preparation takes items and owns unpublished analysis, page chains,
+before linking. The items owner invalidates UTF-16 and extends any existing contiguous
+view on append. Preparation takes items and owns unpublished analysis, page chains,
 shape tickets and TeWork through suspension. The outer poll charges one
 LaBudget unit before polling, never on an empty budget. Inner work yields
 on every 256th step or crossing chunk. Paint has its own 128-step bound.
