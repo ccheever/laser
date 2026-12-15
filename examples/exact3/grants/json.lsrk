@@ -164,7 +164,7 @@ fn gr_unsigned(j: Slice[u32],d: Slice[u8],i: u32,edit v: u64) -> bool:
 		if not gr_digit(s[k]): return false
 		let x=as_u64(s[k])-48
 		if v>1844674407370955161 or (v==1844674407370955161 and x>5): return false
-		v=v*10+x
+		v=(v<<3)+(v<<1)+x
 	return true
 
 fn gr_unknown(j: Slice[u32],d: Slice[u8],i: u32,allowed: Slice[u8],edit dst: Slice[u8],p: u32) -> u32:
