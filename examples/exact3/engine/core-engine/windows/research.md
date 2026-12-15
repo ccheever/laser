@@ -127,3 +127,22 @@ semantics reference fail before comparison. The host lacks lake both
 on PATH and in the elan fallback. A stock --test oracle run returned
 the same four failures among fourteen tests. The K checker uses the
 separate pinned Laser Lean executable.
+
+## Final counts
+
+[observed] The final implementation passed 66 of 66 tests in each
+native arm and in WebAssembly. The stock and K-backed Rust runs both
+passed eight multi-window tests. The worker passed 41. After the
+contract fixture prevented a full engine build, the library plus all
+19 other integration targets reported 244 passes (including the eight),
+four missing-Lake failures and six ignored tests. The doc target ran
+zero tests. Rung 3 remains false. The 742 source lines stay partial at
+rung 2. The 1,181 test lines are replayed at rung 2.
+
+[observed] The stock oracle diagnostic and the replay extended with
+two additional short-loan assertions ran separately while the long
+Cargo run was in progress. The evidence uses those results and the
+full check's logs. The joined K implementation was byte-identical.
+The current check.sh includes both checks and exits nonzero on these
+gate failures. No test, feature setting or fixture was changed to
+avoid either failure.
