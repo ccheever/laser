@@ -6,22 +6,28 @@ from overlay import install
 def tests(run,work,rust,modules):
     dst=work/"overlay"
     install(rust,dst)
-    code=""
-    for name in modules:
-        code+=f'#[link(name="{name}",kind="static")] unsafe extern "C" {{}}\n'
-        code+=f'pub mod {name} {{ include!("{work}/{name}.rs"); }}\n'
+    from hits import bindings,compare
+    baseline=run("cargo","test","--offline","--locked","-p","exact-delivery","-p","exact-apple-delivery",
+               "--","--nocapture",env=dict(os.environ,RUST_TEST_THREADS="3"),cwd=rust)
+    (work/"baseline.log").write_text(baseline)
+    hits=work/"hits"
+    hits.mkdir(exist_ok=True)
+    for old in hits.iterdir():
+        old.unlink()
+    code=bindings(work,modules)
     src=work/"delivery_k.rs"
     src.write_text(code)
     run("rustc","--edition=2021","--crate-type=rlib","-Lnative="+str(work),src,
         "-o",work/"libdelivery_k.rlib",cwd=rust)
-    env=dict(os.environ, RUSTC_WORKSPACE_WRAPPER=str(Path(__file__).parent/"wrapper.py"),
+    env=dict(os.environ, DELIVERY_HITS=str(hits), RUSTC_WORKSPACE_WRAPPER=str(Path(__file__).parent/"wrapper.py"),
              RUSTDOCFLAGS=f"-Ldependency={work} --extern delivery_k={work}/libdelivery_k.rlib", DELIVERY_LIB=str(work),RUST_TEST_THREADS="3")
     result=run("cargo","test","--offline","--locked","-p","exact-delivery","-p","exact-apple-delivery",
                "--","--nocapture",env=env,cwd=dst)
     result+="\n"
     (work/"integrated.log").write_text(result)
     sums = re.findall(r"^test result: ok. (\d+) passed; 0 failed; (\d+) ignored; 0 measured; 0 filtered out;",result,re.M)
-    return dict(passed=sum(int(a) for a,b in sums), ignored=sum(int(b) for a,b in sums),
+    counts=compare(work,rust,baseline,result)
+    return dict(tests_by_file=counts,passed=sum(int(a) for a,b in sums), ignored=sum(int(b) for a,b in sums),
                 fixture_skips=3 if not env.get("EXACT_CLEAN_MACHINE_VECTORS") else 0,
                 overlay=True,crate_complete=False)
 
@@ -35,6 +41,7 @@ def build_journeys(run,work,rust):
     for mode in ("hybrid","reference"):
         if mode=="reference":
             shutil.copytree(rust/"delivery/src",dst/"delivery/src",dirs_exist_ok=True)
+            shutil.copytree(rust/"trust/src",dst/"trust/src",dirs_exist_ok=True)
         env=dict(os.environ)
         if mode=="hybrid":
             env.update(RUSTC_WORKSPACE_WRAPPER=str(Path(__file__).parent/"wrapper.py"),
@@ -43,3 +50,6 @@ def build_journeys(run,work,rust):
                 "--message-format=json",env=env,cwd=dst)
         exe=next(m["executable"] for m in map(json.loads,log.splitlines()) if m.get("executable"))
         shutil.copy(exe,work/mode)
+        symbols=run("nm",work/mode)
+        for entry in ("del_stage","del_chain","trust_ed25519","del_replace","del_begin"):
+            assert (entry in symbols)==(mode=="hybrid"),(mode,entry)

@@ -1,0 +1,89 @@
+// Text lists are sequences of little-endian u32 lengths and UTF-8 bytes.
+// A reserved length of u32::MAX encodes an absent optional string.
+fn slice_end(src: Slice[u8], at: u32) -> u32:
+	facets no_gc, fuel
+	if at>src.len or src.len-at<4: return 0
+	let n=src.read_u32_le(at)
+	let start=at+4
+	if n==4294967295: return start
+	if n>src.len-start: return 0
+	let tail=src.tail(start)
+	if base_validate(tail.take(n))!=as_u64(n): return 0
+	return start+n
+
+// URL, restored bytes, ordered writes, tokens, changes and work lists
+// use equality. Reads permit extra observations and repeated requests.
+pub fn slice_observed(seen, want: Slice[u8], reads: bool) -> bool:
+	facets no_gc, fuel
+	if not reads: return base_compare(a: seen, b: want)==0
+	var pos: u32=0
+	while pos<want.len:
+		let end=slice_end(src: want, at: pos)
+		if end==0: return false
+		let tail=want.tail(pos)
+		let word=tail.take(end-pos)
+		var p: u32=0
+		var found=false
+		while p<seen.len:
+			let next=slice_end(src: seen, at: p)
+			if next==0: return false
+			let rest=seen.tail(p)
+			if base_compare(a: word, b: rest.take(next-p))==0:
+				found=true
+				break
+			p=next
+		if not found: return false
+		pos=end
+	return true
+
+pub fn slice_every(seen, want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var p: u32=0
+	while p<seen.len:
+		let next=slice_end(src: seen, at: p)
+		if next==0 or seen.read_u32_le(p)==4294967295: return false
+		let tail=seen.tail(p+4)
+		if base_compare(a: tail.take(next-p-4), b: want)!=0: return false
+		p=next
+	return true
+
+// Keep offsets during insertion. Emit a second length-prefixed stream
+// for the exact Rust diagnostic order, including repeated labels.
+pub fn slice_sorted(src: Slice[u8], edit offsets: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if dst.len<src.len: return -1
+	var p: u32=0
+	var used: u32=0
+	while p<src.len:
+		let next=slice_end(src:, at: p)
+		if next==0 or src.read_u32_le(p)==4294967295: return -2
+		if used>=offsets.len: return -1
+		let tail=src.tail(p+4)
+		let name=tail.take(next-p-4)
+		var j=used
+		while j>0:
+			let prior=offsets[j-1]
+			let rest=src.tail(prior+4)
+			if base_compare(a: rest.take(src.read_u32_le(prior)), b: name)<=0: break
+			offsets[j]=prior
+			j-=1
+		offsets[j]=p
+		used+=1
+		p=next
+	var w=SliceWriter(at: 0, full: false)
+	let count=used
+	for i in 0..<count:
+		let at=offsets[i]
+		let view=src.tail(at)
+		if not slice_append(edit w:, edit dst:, text: view.take(src.read_u32_le(at)+4)): return -1
+	return as_i64(w.at)
+
+pub fn slice_extent(text: Slice[u8], start, end: u32) -> bool:
+	facets no_gc, fuel
+	if start>end or end>text.len or base_validate(text)!=as_u64(text.len): return false
+	if start<text.len and (text[start]&192)==128: return false
+	if end<text.len and (text[end]&192)==128: return false
+	return true
+
+pub fn slice_width(has_want, has_seen: bool, want, seen: f32) -> bool:
+	return not has_want or (has_seen and want==seen)

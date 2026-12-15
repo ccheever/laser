@@ -1,0 +1,130 @@
+// Event and action ordinals follow lifecycle.rs. Refusals 5..7 never edit state.
+record gd_Life:
+	bits: u32
+	w: u32
+	h: u32
+	scale: u32
+	generation: u32
+
+fn gd_life(gen: u32) -> gd_Life:
+	facets no_gc, fuel
+	return gd_Life(bits: 0, w: 0, h: 0, scale: 0, generation: gen)
+
+fn gd_active(life: gd_Life) -> bool:
+	facets no_gc, fuel
+	return life.bits==1
+
+fn gd_apply(edit life: gd_Life, event, width, height, scale: u32) -> u32:
+	facets no_gc, fuel
+	let was=gd_active(life: life)
+	let bits=life.bits
+	if event<=1:
+		if width==0 or height==0 or scale==0 or scale>=0x7f800000: return 5
+		if (bits&1)!=event: return 6
+		life.w=width
+		life.h=height
+		life.scale=scale
+		life.bits=bits|1
+	else if event<10:
+		let flag=1<<(event/2)
+		if ((bits&flag)!=0)!=((event&1)!=0): return 6
+		if event==9:
+			if life.generation==4294967295: return 7
+			life.generation=life.generation+1
+		life.bits=bits^flag
+		if event==8: return 3
+		if event==9: return 4
+	else if event==10:
+		if was: return 2
+		return 6
+	else:
+		if event!=11 or (bits&1)==0: return 6
+		life.bits=bits-1
+		life.w=0
+		life.h=0
+		life.scale=0
+	if gd_active(life: life) and (not was or event==1): return 0
+	return 1
+
+fn gd_append(edit dst: Slice[u8], pos: u32, text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<text.len:
+		if pos+i<dst.len: dst[pos+i]=text[i]
+	return pos+text.len
+
+fn gd_dec(edit dst: Slice[u8], pos, x: u32) -> u32:
+	facets no_gc, fuel
+	var d: u32=1000000000
+	var p=pos
+	for i in 0..<10:
+		if x>=d or d==1:
+			if p<dst.len: dst[p]=as_u8(48+(x/d)%10)
+			p+=1
+		d=d/10
+	return p
+
+fn gd_dims(edit dst: Slice[u8], pos, w, h, s: u32) -> u32:
+	facets no_gc, fuel
+	var p=gd_append(edit dst: dst, pos: pos, text: b"(Size { width: ")
+	p=gd_dec(edit dst: dst, pos: p, x: w)
+	p=gd_append(edit dst: dst, pos: p, text: b", height: ")
+	p=gd_dec(edit dst: dst, pos: p, x: h)
+	p=gd_append(edit dst: dst, pos: p, text: b" }, Scalar(")
+	p=gd_dec(edit dst: dst, pos: p, x: s)
+	return gd_append(edit dst: dst, pos: p, text: b"))")
+
+fn gd_life_error(edit dst: Slice[u8], life: gd_Life, event, w, h, s, code: u32) -> u32:
+	facets no_gc, fuel
+	if code==7: return gd_append(edit dst: dst, pos: 0, text: b"generation exhausted; fix: create a new session")
+	var p: u32=0
+	if code==5:
+		p=gd_append(edit dst: dst, pos: p, text: b"invalid ")
+	else:
+		p=gd_append(edit dst: dst, pos: p, text: b"illegal transition SurfaceState { attached: ")
+		if (life.bits&1)!=0:
+			p=gd_append(edit dst: dst, pos: p, text: b"Some(")
+			p=gd_dims(edit dst: dst, pos: p, w: life.w, h: life.h, s: life.scale)
+			p=gd_append(edit dst: dst, pos: p, text: b")")
+		else:
+			p=gd_append(edit dst: dst, pos: p, text: b"None")
+		for i in 1..<5:
+			if i==1: p=gd_append(edit dst: dst, pos: p, text: b", resting: ")
+			if i==2: p=gd_append(edit dst: dst, pos: p, text: b", hidden: ")
+			if i==3: p=gd_append(edit dst: dst, pos: p, text: b", interrupted: ")
+			if i==4: p=gd_append(edit dst: dst, pos: p, text: b", lost: ")
+			if (life.bits&(1<<i))!=0:
+				p=gd_append(edit dst: dst, pos: p, text: b"true")
+			else:
+				p=gd_append(edit dst: dst, pos: p, text: b"false")
+		p=gd_append(edit dst: dst, pos: p, text: b" } + ")
+	if event==0: p=gd_append(edit dst: dst, pos: p, text: b"Attach")
+	if event==1: p=gd_append(edit dst: dst, pos: p, text: b"Resize")
+	if event==2: p=gd_append(edit dst: dst, pos: p, text: b"Rest")
+	if event==3: p=gd_append(edit dst: dst, pos: p, text: b"Wake")
+	if event==4: p=gd_append(edit dst: dst, pos: p, text: b"Hide")
+	if event==5: p=gd_append(edit dst: dst, pos: p, text: b"Show")
+	if event==6: p=gd_append(edit dst: dst, pos: p, text: b"Interrupt")
+	if event==7: p=gd_append(edit dst: dst, pos: p, text: b"Restore")
+	if event==8: p=gd_append(edit dst: dst, pos: p, text: b"Lose")
+	if event==9: p=gd_append(edit dst: dst, pos: p, text: b"Recover")
+	if event==10: p=gd_append(edit dst: dst, pos: p, text: b"Capture")
+	if event==11: p=gd_append(edit dst: dst, pos: p, text: b"Detach")
+	if event<=1: p=gd_dims(edit dst: dst, pos: p, w: w, h: h, s: s)
+	if code==5: return gd_append(edit dst: dst, pos: p, text: b"; fix: supply positive finite dimensions and scale")
+	return gd_append(edit dst: dst, pos: p, text: b"; fix: attach for size, clear the matching idle reason, and recover only after loss")
+
+pub fn gd_event(edit state: Slice[u32], event, w, h, scale: u32, edit reason: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if state.len<6: return 8
+	var life=gd_Life(bits: state[0], w: state[1], h: state[2], scale: state[3], generation: state[4])
+	let code=gd_apply(edit life: life, event: event, width: w, height: h, scale: scale)
+	state[5]=0
+	if code>4:
+		state[5]=gd_life_error(edit dst: reason, life: life, event: event, w: w, h: h, s: scale, code: code)
+		return code
+	state[0]=life.bits
+	state[1]=life.w
+	state[2]=life.h
+	state[3]=life.scale
+	state[4]=life.generation
+	return code

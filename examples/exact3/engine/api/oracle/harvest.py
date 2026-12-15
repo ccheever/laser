@@ -5,23 +5,23 @@ import os
 import shutil
 from pathlib import Path
 
-lane = Path(os.environ['LANE_ROOT'])
-scratch = lane / 'scratch'
+reference = Path(os.environ['RUST_TREE'])
+scratch = Path(os.environ['EA_BUILD'])
 root = scratch / 'workspace'
 api = root / 'engine/api/src'
-stock = lane / 'rust/engine/api/src'
+stock = reference / 'engine/api/src'
 
 
 fixture = Path('engine/api/tests/completions/image_scene.rs')
 
 def prepare():
     if root.exists():
-        shutil.copy2(lane/"rust/Cargo.lock", root/"Cargo.lock")
+        shutil.copy2(reference/"Cargo.lock", root/"Cargo.lock")
         shutil.copy2(stock.parent/"Cargo.toml", api.parent/"Cargo.toml")
     if not root.exists():
-        shutil.copytree(lane / 'rust', root, symlinks=True,
+        shutil.copytree(reference, root, symlinks=True,
                         ignore=shutil.ignore_patterns('target', '.git'))
-    shutil.copy2(lane/"rust"/fixture,root/fixture)
+    shutil.copy2(reference/fixture,root/fixture)
     for path in stock.glob('*.rs'):
         shutil.copy2(path, api / path.name)
 
@@ -35,12 +35,16 @@ def splice(source, marker, replacement, start=0):
         depth += (source[right] == '{') - (source[right] == '}')
         right += 1
     body = source[left:right - 1]
-    return source[:left] + '\n' + replacement.replace('@body', body) + '\n' + source[right - 1:]
+    # Receiver discovery reads module-level closing braces from the source.
+    # Keep the original nesting of the method's closing brace.
+    line = source[source.rfind('\n',0,right-1)+1:right-1]
+    indent = line[:len(line)-len(line.lstrip())]
+    return source[:left] + '\n' + replacement.replace('@body', body) + '\n' + indent + source[right - 1:]
 
 
 def harvest():
     prepare()
-    image=(lane/'rust'/fixture).read_text()
+    image=(reference/fixture).read_text()
     image=splice(image,'pub fn image_sizes(&mut self, engine:',"""
     let verdict=(|| {@body})();
     trace_batch(self,self.scope.0,sizes,verdict);

@@ -1,0 +1,6 @@
+// laser test 05-slice-i64-local.lsrk -> clang error: incompatible pointer types initializing 'const uint8_t *' with 'int64_t[1]'. laser check passes.
+fn sk_first(s: Slice[i64]) -> i64:
+	return s[0]
+pub fn test_sk_signed() -> bool:
+	var a: FixedArray[i64, 1]=fixed_new()
+	return sk_first(a.as_slice())==0

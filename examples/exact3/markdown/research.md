@@ -149,3 +149,63 @@ Loop times exclude setup. Process peak RSS includes it.
 K took longer on this run. Both programs include the two implementations
 for the equality check. The sample overlapped gate work on a shared host.
 It says little about full reader or editor cost. No timing gate was used.
+
+## Pilot and the coverage ledger
+
+The 48 three-arm tests passed in 283,426.52 ms, including 45 batches
+of 1,580 requests, private selection scope, admission refusal and retry,
+and short output and retry. The test program includes every ordinary
+fixture request through 512 source bytes. For random and document calls
+it includes the first request per operation and 24-byte length bucket
+through that cutoff, separately per pool. audit.py checks the multiset
+decoded from the test literals against the selected captured requests.
+This is sampling. For example, 335 of 374 autolink requests and 59 of
+67 title requests went through Pilot. The full suites went through all
+other runners.
+
+A document reached 419,048 bytes. The current test runner cannot accept
+the region for that input. With FixedArray[u32,1048577] it reports
+
+    [LSR0102] FixedArray[T, N] requires positive integer length N <= 1048576
+
+The runner also gives each test 5,000,000 fuel. Initializing the
+per-byte tables alone takes more iterations on that document. A bulk
+test driver with borrowed storage, explicit fuel and external fixture
+data would allow the same md_replay call in Pilot. No Rust replacement
+was added for this gap. Tests on generated native code and Wasm use
+the full stream and dynamically allocated input and scratch slices.
+
+The ledger preserves the exact scope counts in BRIEF.md. A cross-check
+with newline counts initially failed on atoms.rs (556 versus 557). All
+18 totals match splitting on newline including the trailing empty line.
+Scaffolding counts in the README use wc -l. No generated binding is counted.
+
+During the run the interactive zsh wrapper used to print the tail of a
+log said `read-only variable: status` after the benchmark had printed
+both samples. That variable is special in zsh. The same outer wrapper
+was used to launch the gate. The scripts use bash and Python. Check the
+retained samples above and the per-command exit codes written by run.py.
+The benchmark was run once.
+
+## Final sensitivity and integration
+
+All 42 seeded K edits were rejected. The runner builds each changed
+module with Lean, replays the full stream until the first difference
+and requires a one-based failing case with successful ABI status.
+Traps and build errors do not qualify. The widget seed now differs at
+case 70,932 in this capture.
+
+The integrated overlay passed 20 unit tests, 69 integration tests
+including the normally ignored stress case and one doctest. A filtered
+child process of the stress test repeats an existing case and adds no
+new test to that count. The real dependent llp-terminal passed three
+reader tests. Its reader uses segments, pieces and plain. All gate
+commands have zero exit status in evidence.json.
+
+The cumulative ledger advances only atoms_tests.rs (91/91 requests),
+code_spans/mod.rs (59/59) and commands/mod.rs (175/175) to rung 3.
+Their captured inputs are fully represented on Pilot, their behaviors
+have refused mutations and the adapter passed both suites. Other rows
+stay at rung 1 pending full three-arm replay. This conservative accounting
+keeps the untested portion of the Pilot stream visible despite the
+successful integrated run.

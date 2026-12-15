@@ -1,0 +1,149 @@
+// One request per connection. A positive return requests at most that
+// many more bytes. 0 publishes spans, -1 rejects and -2 drops the stream.
+fn id_token_byte(c: u8) -> bool:
+	facets no_gc, fuel
+	if id_alnum(c): return true
+	let extra=b"!#$%&'*+-.^_`|~"
+	return id_at(s: extra, start: 0, c:)<extra.len
+
+fn id_ows(c: u8) -> bool:
+	return c==32 or c==9
+
+fn id_headers(s: Slice[u8], end: u32, edit spans: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var p: u32=0
+	while p<end and (s[p]==13 or s[p]==10):
+		if s[p]==13:
+			p+=1
+			if p>=end or s[p]!=10: return false
+		p+=1
+	let method=p
+	while p<end and id_token_byte(s[p]):
+		p+=1
+	if p==method or p>=end or s[p]!=32: return false
+	spans[0]=method
+	spans[1]=p
+	p+=1
+	let target=p
+	while p<end and s[p]>32 and s[p]!=127:
+		p+=1
+	if p==target or end-p<10 or s[p]!=32: return false
+	if base_validate(s.tail(target).take(p-target))!=as_u64(p-target): return false
+	spans[2]=target
+	spans[3]=p
+	p+=1
+	if not s.eq_at(p,b"HTTP/1.1") and not s.eq_at(p,b"HTTP/1.0"): return false
+	p+=8
+	if s[p]==13: p+=1
+	if p>=end or s[p]!=10: return false
+	p+=1
+	var length=false
+	var auth=false
+	var kind=false
+	var n: u32=0
+	var num: FixedArray[u64, 1]=fixed_new()
+	spans[4]=0
+	spans[5]=0
+	spans[6]=end
+	spans[7]=end
+	spans[8]=0
+	while p<end:
+		if s[p]==13: return p+1<end and s[p+1]==10
+		if s[p]==10: return true
+		if n>=32: return false
+		n+=1
+		let start=p
+		while p<end and id_token_byte(s[p]):
+			p+=1
+		if p==start or p==end or s[p]!=58: return false
+		let name=s.tail(start).take(p-start)
+		p+=1
+		while p<end and id_ows(s[p]):
+			p+=1
+		let a=p
+		while p<end and s[p]!=13 and s[p]!=10:
+			if (s[p]<32 and s[p]!=9) or s[p]==127: return false
+			p+=1
+		var b=p
+		while b>a and id_ows(s[b-1]):
+			b-=1
+		if p==end: return false
+		if s[p]==13: p+=1
+		if p==end or s[p]!=10: return false
+		p+=1
+		let value=s.tail(a).take(b-a)
+		if id_ci(s: name, value: b"transfer-encoding"): return false
+		if id_ci(s: name, value: b"content-length"):
+			if length or base_integer(s: value, is_signed: false, edit dst: num.as_mut_slice())!=0: return false
+			if num[0]>16384: return false
+			length=true
+			spans[7]=end+as_u32(num[0])
+		if not auth and id_ci(s: name, value: b"authorization"):
+			auth=true
+			if value.len>=7 and value.eq_at(0,b"Bearer ") and base_validate(value)==as_u64(value.len):
+				spans[4]=a+7
+				spans[5]=b
+		if not kind and id_ci(s: name, value: b"content-type"):
+			kind=true
+			var stop=id_at(s: value, start: 0, c: 59)
+			while stop>0 and id_ows(value[stop-1]):
+				stop-=1
+			if base_validate(value)==as_u64(value.len) and id_ci(s: value.take(stop), value: b"application/x-www-form-urlencoded"): spans[8]=256
+	return false
+
+pub fn id_read(s: Slice[u8], edit spans: Slice[u32], eof, timeouts: bool) -> i32:
+	facets no_gc, fuel
+	if not timeouts or spans.len<10: return -2
+	var i=spans[9]
+	if i<3: i=3
+	var end: u32=0
+	while i<s.len and i<id_max:
+		if s[i]==10 and s[i-1]==13 and s[i-2]==10 and s[i-3]==13:
+			end=i+1
+			break
+		i+=1
+	if end==0:
+		if eof or s.len>=id_max: return -1
+		spans[9]=i
+		return as_i32(id_max-s.len)
+	if not id_headers(s: s.take(end), end:, edit spans:): return -1
+	if s.len>=spans[7]: return 0
+	if eof: return -1
+	return as_i32(spans[7]-s.len)
+
+pub fn id_write(code, kind: u32, custom, payload: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let need=as_u64(custom.len)+as_u64(payload.len)+256
+	if as_u64(dst.len)<need: return need
+	var p=id_put(edit d: dst, p: 0, s: b"HTTP/1.1 ")
+	if kind==3:
+		p=id_put(edit d: dst, p:, s: custom)
+	else if code==200:
+		p=id_put(edit d: dst, p:, s: b"200 OK")
+	else if code==302:
+		p=id_put(edit d: dst, p:, s: b"302 Found")
+	else if code==400:
+		p=id_put(edit d: dst, p:, s: b"400 Bad Request")
+	else if code==401:
+		p=id_put(edit d: dst, p:, s: b"401 Unauthorized")
+	else if code==404:
+		p=id_put(edit d: dst, p:, s: b"404 Not Found")
+	else:
+		p=id_put(edit d: dst, p:, s: b"500 Internal Server Error")
+	p=id_put(edit d: dst, p:, s: b"\x0d\x0aConnection: close\x0d\x0aCache-Control: no-store\x0d\x0aContent-Length: ")
+	if kind==2:
+		p=id_put(edit d: dst, p:, s: b"0\x0d\x0aLocation: ")
+		p=id_put(edit d: dst, p:, s: payload)
+		return as_u64(id_put(edit d: dst, p:, s: b"\x0d\x0a\x0d\x0a"))
+	p=id_num(edit d: dst, p:, x: as_u64(payload.len))
+	p=id_put(edit d: dst, p:, s: b"\x0d\x0aContent-Type: ")
+	if kind==1:
+		p=id_put(edit d: dst, p:, s: b"text/html; charset=utf-8")
+	else:
+		p=id_put(edit d: dst, p:, s: b"application/json")
+	p=id_put(edit d: dst, p:, s: b"\x0d\x0a\x0d\x0a")
+	return as_u64(id_put(edit d: dst, p:, s: payload))
+
+pub fn id_bad(edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	return id_write(code: 400, kind: 0, custom: b"", payload: b"{\x22error\x22:\x22invalid_request\x22}", edit dst:)

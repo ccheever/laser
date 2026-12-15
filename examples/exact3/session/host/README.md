@@ -33,3 +33,35 @@ their release. A failed call cannot publish its temporary buffer.
 | Identity::fmt, SourceIdentity, Stale, Found::place, Place::at, Absence | identity, place, selection tags | K keeps source spans |
 | StaleSelection::{use_changed,message,new,at} | stale | K chooses and renders reason |
 | Selected::presented_node, PresentedNode::matches, Selection::{from_read,unselected} | presented, matches, selection | K validates mounted identity |
+
+## Running and scope
+
+Run `./check.sh` and `./check.sh bench` in this directory. Tests build
+the stock oracle and a separate method overlay in the scratch workspace.
+See oracle/adapter/integrate.py for the exact bodies bypassed. The
+overlay retains Rust data declarations, trait objects, erased plans,
+diagnostics, record and wire serialization, registry I/O and callbacks.
+The original tests and dependent sources are unchanged. This is partial
+integration. The table above describes the intended interface. Only
+the functions listed in the K sources have moved.
+
+K owns the name table, manifest lookup, splice, position, source digest,
+revision, schema, comparison, verb and event policies. It also owns refusal text, mount display,
+selection proposals, build display, stage path
+and JSON reads and writes, lease keys, expiry, contention, release
+decisions, typed work serialization and timing row assembly. The host
+owns the buffers, handles, clocks, staging paths and lock. A rejected line chunk is left unread. A failed edit
+does not publish its temporary replacement. The K request functions
+describe transitions independently of the host. The adapter connects
+only a subset of those transitions.
+
+Scaffolding includes 834 lines of Rust oracle, 39 benchmark lines and
+293 Rust adapter lines plus 278 lines of adapter generator and Rust fragments. The
+remaining Rust under test is the pinned reference.
+
+The driver in oracle/run.py is 141 lines. The Wasm runner is 11 lines.
+Private checks add 58 K lines. All counts exclude generated bindings
+and generated vectors. The K table preserves slot identity on replacement.
+Rust stores and drops the opaque callback in each slot. A capacity
+refusal leaves the old table and byte count unchanged. The host may
+grow both buffers and retry. See research.md for codec limits.

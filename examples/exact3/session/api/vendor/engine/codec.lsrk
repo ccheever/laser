@@ -1,0 +1,42 @@
+fn ea_copy(src: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if src.len>dst.len: return -1
+	for i in 0..<src.len:
+		dst[i]=src[i]
+	return as_i64(src.len)
+
+fn ea_encode_arrival(a: EaArrival, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if a.ingress==0: return -2
+	if a.observed==0: return base_display(bits: ~a.ingress, single: false, json: true, edit dst:)
+	var buf: FixedArray[u8, 96]=fixed_new()
+	var n=ea_copy(src: b"{\x22ingress_ms\x22:", edit dst: buf.as_mut_slice())
+	n+=base_display(bits: ~a.ingress, single: false, json: true, edit dst: buf.as_mut_slice().tail_mut(as_u32(n)))
+	n+=ea_copy(src: b",\x22observed_ms\x22:", edit dst: buf.as_mut_slice().tail_mut(as_u32(n)))
+	n+=base_display(bits: ~a.observed, single: false, json: true, edit dst: buf.as_mut_slice().tail_mut(as_u32(n)))
+	buf[as_u32(n)]=125
+	return ea_copy(src: buf.as_slice().take(as_u32(n)+1), edit dst:)
+
+fn ea_parse_reading(bytes: Slice[u8]) -> EaArrival:
+	facets no_gc, fuel
+	var dst: FixedArray[u64, 1]=fixed_new()
+	if base_float(s: bytes, single: false, edit dst: dst.as_mut_slice())!=0: return ea_absent()
+	return ea_arrival(f64_from_bits(dst[0]))
+
+// Accept the scalar and the two-key representation emitted by this writer.
+fn ea_decode_arrival(bytes: Slice[u8]) -> EaArrival:
+	facets no_gc, fuel
+	if bytes.len==0: return ea_absent()
+	if bytes[0]!=123: return ea_parse_reading(bytes)
+	let first=b"{\x22ingress_ms\x22:"
+	let delim=b",\x22observed_ms\x22:"
+	if bytes.len<first.len or bytes[bytes.len-1]!=125: return ea_absent()
+	if base_compare(a: bytes.take(first.len), b: first)!=0: return ea_absent()
+	let i=base_find(s: bytes, needle: delim, start: first.len)
+	if i<0: return ea_absent()
+	let j=as_u32(i)+delim.len
+	if j>=bytes.len: return ea_absent()
+	let a=ea_parse_reading(bytes.take(as_u32(i)).tail(first.len))
+	let b=ea_parse_reading(bytes.take(bytes.len-1).tail(j))
+	if b.ingress==0: return ea_absent()
+	return ea_with_observation(a:, ms: ea_ms(b))
