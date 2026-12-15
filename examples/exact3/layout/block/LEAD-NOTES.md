@@ -115,3 +115,11 @@ the result type. All 34 records passed as arguments and results in the
 same graph. The three-arm and Wasm probes both passed. Keep the owner
 build standalone. Join edited record parameters, arenas and nested types.
 No sibling request was present at the eighth coordinator check.
+
+## Dependency snapshot at 9a723f226
+
+The new session observation service follows the API boundary. The text
+engine now adds bidi, itemize and prepare in their published join.txt
+order after flow. The joined native build and both sibling import targets
+passed. No block group request was present. The coordinator tree now
+includes compiler 2f0700f0.

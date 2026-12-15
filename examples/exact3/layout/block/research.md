@@ -577,3 +577,16 @@ the original checksum in every sample. Rust had a median 17.620 ms and
 K 28.275 ms. Median paired change was +103.5%, ranging from -48.3%
 to +242.4%. Median RSS was 2,949,120 bytes and 3,047,424 bytes,
 respectively. The wide spread again limits any timing inference.
+
+## Dependency snapshot at 9a723f226
+
+The joined library now includes session observation after the API boundary
+and the text engine's bidi, itemize and prepare manifests after flow.
+These are real dependency implementations. They add no claimed block
+paths. All 146 K sources under vendor matched their upstream bytes.
+The native link approved 8,332 out of 14,216 Lean sites. The schema
+module graph used the original 34 named records and passed on both
+targets. In a fresh kmutate sweep of the three changed bands files, all
+four edge edits and 40 index edits failed. The 20 projection edits had
+the same three equivalent survivors at lines 14 and 16 as before.
+There were no timeouts.

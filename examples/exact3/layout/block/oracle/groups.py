@@ -165,7 +165,7 @@ def combined(check_groups=False):
         folder = Path("vendor/layout/api")/part
         sources += [str(folder/name) for name in (folder/"SOURCES").read_text().splitlines()
                     if name and not name.startswith("vendor/")]
-    sources += ["vendor/layout/api/projection.lsrk", "vendor/layout/api/boundary.lsrk"]
+    sources += ["vendor/layout/api/projection.lsrk", "vendor/layout/api/boundary.lsrk","vendor/layout/api/observation.lsrk"]
     sources += ["vendor/text/tables/"+name+".lsrk" for name in
                 ("gen_lb","gen_bidi","gen_grapheme","gen_script","trie","lb","bidi","grapheme","script")]
     sources += ["vendor/text/engine/shared.lsrk"]
@@ -174,6 +174,10 @@ def combined(check_groups=False):
     flow = Path("vendor/text/engine/flow")
     for manifest in ("join.txt","native.txt"):
         sources += [str(flow/name.strip()) for name in (flow/manifest).read_text().splitlines()
+                    if name.strip() and not name.startswith("#")]
+    for group in ("bidi","itemize","prepare"):
+        folder = Path("vendor/text/engine")/group
+        sources += [str(folder/name.strip()) for name in (folder/"join.txt").read_text().splitlines()
                     if name.strip() and not name.startswith("#")]
     sources.append("shared.lsrk")
     included, checked, failures = {}, {}, []
