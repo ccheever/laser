@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 web/src/binding-constants.rs,129,src,partial,2,queries.lsrk,All stdlib purity tags. Recursive plan evaluation and caches remain Rust
 web/src/binding-members.rs,329,src,partial,2,queries.lsrk visits.lsrk,Simple guards and route name recognition. Routed membership traversal and JS tree assembly remain Rust
-web/src/binding-stops.rs,361,src,partial,2,queries.lsrk stops.lsrk,Direct reads and ordered proof with refusal filtering and messages. Source lookup and rendering remain Rust
+web/src/binding-stops.rs,361,src,partial,2,queries.lsrk stops.lsrk print.lsrk,Direct reads and ordered proof with refusal messages and JS branch rendering. Rust resolves sources and maps CSS
 web/src/binding-styles.rs,306,src,partial,2,queries.lsrk,Live choice and numeric classification. Site and Parts assembly remain Rust
 web/src/binding_elide.rs,537,src,partial,2,leaf.lsrk,Bounded scalar abstract machine. Row plans and passive list eligibility remain Rust
 web/src/binding_length_tests.rs,27,test,replayed,2,queries.lsrk,Both virtualization settings replayed with complete parent and arm paths

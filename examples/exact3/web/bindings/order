@@ -1,3 +1,4 @@
+vendor/base/006/number.lsrk
 vendor/base/006/text.lsrk
 vendor/plan/types.lsrk
 vendor/plan/entry.lsrk
@@ -12,3 +13,4 @@ stops.lsrk
 vendor/base/006/radix.lsrk
 runtime.lsrk
 visits.lsrk
+print.lsrk

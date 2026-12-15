@@ -43,6 +43,7 @@ def build():
     body='\n'.join(p.read_text() for p in map(Path,Path('order').read_text().splitlines()))
     src.write_text(body)
     shutil.copyfile('../types.lsrk',work/'types.lsrk')
+    shutil.copyfile('vendor/base/006/fields.lsrk',work/'fields.lsrk')
     stage['sha256']=hashlib.sha256(body.encode()).hexdigest()
     for target in ['native64','wasm32']:
         r=json.loads(run(laser,'verify',src,'--target='+target,'--lean','--json'))
@@ -115,7 +116,9 @@ def main():
         ('nodes[i*4+3]==1','nodes[i*4+3]==2'),('n==16: return 17','n==15: return 17'),
         ('node._row=row;', 'node._row=bad;'),('let bindingVersions=Array(', 'let wrong=Array('),
         ('nodes>=48','nodes>48'),('field.arg0!=1','field.arg0!=2'),('if routes[i]==name','if routes[i]!=name'),
-        ('remove persist from','remove bad from'),('result== -7','result== -6'),('marks.at(id)!=0','marks.at(id)==0')]:
+        ('remove persist from','remove bad from'),('result== -7','result== -6'),('marks.at(id)!=0','marks.at(id)==0'),
+        ('let zero=(bits&0x7fffffffffffffff)==0','let zero=bits==0'),
+        ('count-ready-1','count-ready-0')]:
         assert old in body
         mutated=body.replace(old,new,1)
         source=work/'mutated.lsrk'

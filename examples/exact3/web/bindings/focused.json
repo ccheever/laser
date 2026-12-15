@@ -1,0 +1,31 @@
+{
+  "commands": [
+    "rustc --edition=2021 -O --crate-type=rlib --crate-name web_bindings_adapter -L native=$TMPDIR/integration -l static=webbindings oracle/adapter/lib.rs -o $TMPDIR/integration/libweb_bindings_adapter.rlib",
+    "sandbox-exec -p '(version 1)(allow default)(deny network*)' cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --lib --test root_height --test dimensions",
+    "sandbox-exec -p '(version 1)(allow default)(deny network*)' cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-web-routes-check"
+  ],
+  "complete": false,
+  "scope": "focused",
+  "sha256": "83dc16f12436aec6ac154a7f09048be94fa059f4410f505b7d576da9ce4ffc62",
+  "exact-static-web": {
+    "exit": 101,
+    "passed": 477,
+    "failed": 2,
+    "ignored": 118,
+    "output": "oracle/focused-exact-static-web.txt"
+  },
+  "exact-web-routes-check": {
+    "exit": 101,
+    "passed": 83,
+    "failed": 8,
+    "ignored": 21,
+    "output": "oracle/focused-exact-web-routes-check.txt"
+  },
+  "retry": {
+    "command": "sandbox-exec -p '(version 1)(allow default)(deny network*)' $TMPDIR/test/debug/build/exact-web-routes-check/feb2e7d099948d09/out/routes-feb2e7d099948d09 --test-threads 1 --exact routes_history_blocking seeded_url_lowering_compares_every_engine_url_row",
+    "directory": "$TMPDIR/reference/web/tests/routes",
+    "setup": "mkdir -p \"$TMPDIR/reference/target\"",
+    "exit": 0,
+    "output": "\nrunning 2 tests\ntest routes_history_blocking ... ok\ntest seeded_url_lowering_compares_every_engine_url_row ... ok\n\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 110 filtered out; finished in 23.79s\n"
+  }
+}

@@ -88,3 +88,76 @@ Base 006 radix owns decimal slot counts. The scope header crosses the
 48-node boundary in the oracle. The viewport, shape and route facts
 still need integration. These are partial sources and timing of the
 new paths is open. No language extension proposed.
+
+## Finite CSS choices and larger DOM templates
+
+[observed] The K parser refused a function-typed parameter (LSR0005).
+The printer issues a request index to its caller, default first. The
+caller can stop after the first mapper error. After successful mapping
+the printer consumes the replies exactly once per attempt. A capacity
+retry reuses the immutable replies. This retains the refusal order
+without passing closures through the ABI. The CSS and emitted JavaScript
+are UTF-8, and zero uses Object.is to distinguish the sign bit. Base
+006 number and fields supply the Rust-format decimal spelling. Vectors
+include the smallest normal and largest finite binary64. No new language
+form is proposed because the index protocol is sufficient for this
+bounded callback.
+
+Before timing the larger splicer, use the original dom function on the
+four combinations of sheet and scan flags, each with the original row
+template, pins and placement from the probe. Consume all bytes. Use
+the same nine alternated pairs, Rust controls and uncertainty rule as
+rollback. This captures real template sizes, copying and ownership in
+the interface. It excludes style callbacks and end-to-end publication.
+
+## Evidence at the expanded boundary
+
+The [differential run](differential.json) compares 244 output vectors
+and 1,748 query vectors. Duplicate queries share test code. All 715
+tests passed native O3, ASan/UBSan and Pilot. Wasm matched 3,328
+calls. Lean approved 597 sites with 304 residual runtime checks on each
+target. The 34 named mutations changed an observed byte or answer.
+The [audits](oracle/audits) sampled 40 mutations per implementation
+file, 320 in all. The per-file sweeps refused 309 and exposed 11
+survivors. Further probes cover truncated reads, the empty yes branch,
+invalid selectors and UTF-8, and conditional rendering with bounded
+storage. The [recheck](oracle/recheck.json) tries both positions when
+the line has two identical operators. Only the two equivalent mutations
+in [the ledger](mutation-survivors.tsv) remain. This is a sample.
+
+The full linked run used c54e9d211, then the expanded K was linked
+for all library, dimensions, root height and dependent tests. The
+full run and focused run have separate hashes and failure logs. The
+fresh focused workspace lacked the directory used for the route
+history and URL ledgers. Creating target under that workspace fixed
+both on an unchanged binary. The harness now creates it. The failed
+first run remains in focused.json. A full rerun on the expanded
+source has not been claimed. No row earns rung 3.
+
+The primer fixtures are only observations on the private boundaries.
+The Rust adapter still projects plan inputs, calls the constant
+evaluator and resolves writer sources eagerly. Source work therefore
+can occur before the proof refuses a slot. K preserves refusal values
+on the harvested inputs. This does not prove integrated effect order.
+The binding styles and membership surfaces still lack a complete K
+census and publication owner. See [the lead requests](NOTES.md).
+
+## Paired timing and memory
+
+Both binaries ran 4,096 calls per sample on this shared host. The
+second and eighth sorted ratios give a nominal 96.1% median interval
+only with independent continuous observations. The medians of elapsed
+times are separate statistics from the median of paired ratios.
+
+| Workload | Median K / Rust time in ms | Median paired ratio and interval | Median K / Rust peak RSS in bytes | K / Rust sum of result capacities |
+|---|---|---|---|---|
+| [Rollback](baseline.json) | 5.796 / 2.875 | 0.979 [0.526, 2.016] | 2605056 / 2670592 | 1161216 / 430080 |
+| [Row DOM](dom-baseline.json) | 76.907 / 32.269 | 2.437 [1.056, 3.704] | 2588672 / 2949120 | 20504576 / 6189056 |
+
+Rust/Rust ratios ranged from 0.207 to 9.434 for rollback and 0.509
+to 4.113 for DOM. Every checksum and call count matched. The larger
+template shows a slowdown and greater reserved result capacity.
+Rollback parity remains unresolved. The per-call arena, repeated
+scans and large initial Rust output reserve are candidates for later
+profiling. No integrated cost comparison or adoption is justified.
+Keep shipping Rust. No compiler or language changes are requested.

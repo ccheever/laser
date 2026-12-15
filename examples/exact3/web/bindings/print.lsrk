@@ -1,0 +1,46 @@
+// Each caller-owned map operation can fail. Issue the default first,
+// then earlier stops backwards, with no duplicate calls on output retry.
+@export_abi
+pub fn web_bindings_stop_request(count, ready: u32) -> i32:
+	if count==0 or count>16 or ready>count: return -2
+	if ready==count: return -1
+	return as_i32(count-ready-1)
+
+fn web_bindings_condition(edit buf: Arena[u8], slot: Slice[u8], bits: u64) -> bool:
+	facets fuel
+	var digits: FixedArray[u8,350]=fixed_new()
+	let n=base_display(bits:, single: false, json: false, edit dst: digits.as_mut_slice())
+	if n<0 or not buf.push(40): return false
+	let zero=(bits&0x7fffffffffffffff)==0
+	if zero and not web_bindings_put(edit buf:, s: b"Object.is("): return false
+	if not web_bindings_put(edit buf:, s: slot): return false
+	if zero:
+		if not buf.push(44): return false
+	else:
+		if not web_bindings_put(edit buf:, s: b"==="): return false
+	if not web_bindings_put(edit buf:, s: digits.as_slice().take(as_u32(n))): return false
+	if zero and not buf.push(41): return false
+	return buf.push(63)
+
+// CSS spans are packed in request order, with one exclusive end per
+// returned string. The stop bits remain in proof order.
+@export_abi
+pub fn web_bindings_print(slot: Slice[u8], bits: Slice[u64], css: Slice[u8], ends: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if bits.len==0 or bits.len>16 or ends.len!=bits.len: return -2
+	if base_validate(slot)!=as_u64(slot.len) or ends[bits.len-1]!=css.len: return -2
+	var buf: Arena[u8]=arena_new(0)
+	for i in 0..<bits.len:
+		let j=bits.len-1-i
+		let end=ends[j]
+		var start: u32=0
+		if j!=0: start=ends[j-1]
+		if end>css.len or start>end: return -2
+		let item=css.take(end).tail(start)
+		if base_validate(item)!=as_u64(item.len): return -2
+		if j!=0 and not web_bindings_condition(edit buf:, slot:, bits: bits[i]): return -1
+		if not web_bindings_put(edit buf:, s: item): return -1
+		if j!=0 and not buf.push(58): return -1
+	for k in 1..<bits.len:
+		if not buf.push(41): return -1
+	return web_bindings_message(s: buf.as_slice(), edit dst:)

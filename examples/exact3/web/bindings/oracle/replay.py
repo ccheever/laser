@@ -45,6 +45,24 @@ def query_cases():
             routes=array('routes',b)
             lines.append(f'if web_bindings_name_guard(data: {data(a)}, frames: {frames}, visit: {arg})!= {value}: return false')
             lines.append(f'if web_bindings_visit_name(data: {data(a)}, frames: {frames}, routes: {routes}, visit: {arg})!={rest[0]}: return false')
+        if op==10:
+            slot,bits,css,ends=b
+            for j,index in enumerate(a):
+                lines.append(f'if web_bindings_stop_request(count: {arg}, ready: {j})!={index}: return false')
+            if "Ok" in value:
+                assert len(ends)==len(a)==arg
+                lines.append(f'if web_bindings_stop_request(count: {arg}, ready: {arg})!= -1: return false')
+                lines.append(f'var bits: FixedArray[u64,{arg}]=fixed_new()')
+                for j,item in enumerate(bits): lines.append(f'bits[{j}]={item}')
+                end=array('ends',ends)
+                text=value['Ok'].encode()
+                lines.append(f'var dst: FixedArray[u8,{len(text)}]=fixed_new()')
+                call=f'web_bindings_print(slot: {data(slot.encode())}, bits: bits.as_slice(), css: {data(css.encode())}, ends: {end}, edit dst: dst.as_mut_slice()'
+                lines.append(f'if {call}.take_mut({len(text)-1}))!= -1: return false')
+                lines.append(f'if {call})!={len(text)}: return false')
+                lines.append(f'if not dst.as_slice().eq_at(0,{data(text)}): return false')
+            else:
+                assert len(a)==len(ends)+1 and value['Err']=='mapping refused'
         if op==9:
             args=', '.join(k+': '+array(k,xs) for k,xs in zip(['handlers','scheduled','delivered','special'],a))
             lines.append(f'var dst: FixedArray[u32,{max(value,1)}]=fixed_new()')

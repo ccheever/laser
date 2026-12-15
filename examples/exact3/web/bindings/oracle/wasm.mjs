@@ -81,6 +81,22 @@ for (const [op,arg,a,b,value,direct] of JSON.parse(readFileSync("oracle/queries.
     }
     if (op===3) query('binding_members_read',[bytes(a),bytes(b)],value)
     if (op===4) query('bindings_fixed_slot',[a,arg,...b.map(words)],value)
+    if (op===10) {
+        const [slot,bits,css,ends]=b
+        a.forEach((idx,i)=>query('bindings_stop_request',[arg,i],idx,'u32'))
+        if (value.Ok!==undefined) {
+            query('bindings_stop_request',[arg,arg],0xffffffff,'u32')
+            const expected=Buffer.from(value.Ok)
+            const src=[bytes(Buffer.from(slot)),new BigUint64Array(bits.map(BigInt)),bytes(Buffer.from(css)),words(ends)]
+            const offset=src.reduce((n,row)=>n+((row.byteLength+7)&~7),scratch+128)
+            for (const size of [expected.length,expected.length-1]) {
+                const out=new Uint8Array(size).fill(0xa5)
+                query('bindings_print',[...src,out],size<expected.length?-1:size,'i64')
+                const after=Buffer.from(k.memory.buffer)
+                assert.deepEqual(after.subarray(offset,offset+size),size<expected.length?Buffer.from(out):expected)
+            }
+        } else assert.equal(a.length,ends.length+1)
+    }
     if (op===9) {
         const offset=a.reduce((n,row)=>n+((row.length+1)&~1)*4,scratch+128)
         for (const size of value?[value-1,value]:[0]) {
@@ -126,4 +142,6 @@ if (k.laser_web_bindings_private) query('bindings_private',[],1)
 if (k.laser_web_bindings_invalid_queries) query("bindings_invalid_queries",[],1)
 if (k.laser_web_bindings_private_stops) query("bindings_private_stops",[],1)
 if (k.laser_web_bindings_private_slots) query("bindings_private_slots",[],1)
+if (k.laser_web_bindings_invalid_print) query("bindings_invalid_print",[],1)
+if (k.laser_web_bindings_private_runtime) query("bindings_private_runtime",[],1)
 console.log(calls)

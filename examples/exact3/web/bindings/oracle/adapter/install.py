@@ -84,6 +84,23 @@ def install(tree,rust):
         'simple_guard':'''let owned=plan.slots.iter().map(|s|s.owner.is_some() as u8).collect::<Vec<_>>();
     crate::web_k::web_binding_members_read(plan.code(code),&owned).unwrap()'''})
     patch('binding-stops.rs',{
+        'print':'''let slot=crate::expr::lower(plan,code,scope)?;
+    let bits=stops.iter().map(|n|n.to_bits()).collect::<Vec<_>>();
+    let mut css=String::new();
+    let mut ends=Vec::new();
+    loop {
+        let request=crate::web_k::web_bindings_stop_request(bits.len().try_into().unwrap(),ends.len().try_into().unwrap()).unwrap();
+        if request== -1 { break }
+        css.push_str(&map(&Value::Number(stops[usize::try_from(request).unwrap()]))?);
+        ends.push(css.len().try_into().unwrap());
+    }
+    let mut dst=vec![0;css.len()+256];
+    loop {
+        let n=crate::web_k::web_bindings_print(slot.as_bytes(),&bits,css.as_bytes(),&ends,&mut dst).unwrap();
+        if n== -1 {dst.resize(dst.len().checked_mul(2).unwrap(),0);continue}
+        dst.truncate(usize::try_from(n).unwrap());
+        return Ok(String::from_utf8(dst).unwrap())
+    }''',
         'direct_read':'''let word=crate::web_k::web_bindings_direct_read(plan.code(code)).unwrap();
     if word==0 { return None }
     Some((Opcode::from_wire(((word>>32)-1) as u8).unwrap(),word as u32))''',

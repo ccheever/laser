@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+stops.lsrk	5	1	<	<=	refused	0	for i in 0..<n:
+stops.lsrk	6	1	values[i]==bits	true	refused	3	if values[i]==bits: return n
+stops.lsrk	7	1	n==16	false	refused	2	if n==16: return 17
+stops.lsrk	7	1	n==16	true	refused	2	if n==16: return 17
+stops.lsrk	14	1	or	and	refused	2	if flags>15 or facts.len==0 or (facts.len-1)%3!=0: return -8
+stops.lsrk	14	1	>	>=	refused	1	if flags>15 or facts.len==0 or (facts.len-1)%3!=0: return -8
+stops.lsrk	14	1	!=	==	refused	2	if flags>15 or facts.len==0 or (facts.len-1)%3!=0: return -8
+stops.lsrk	14	1	or	and	refused	3	if flags>15 or facts.len==0 or (facts.len-1)%3!=0: return -8
+stops.lsrk	14	1	flags>15 or facts.len==0 or (facts.len-1)%3!=0	false	refused	1	if flags>15 or facts.len==0 or (facts.len-1)%3!=0: return -8
+stops.lsrk	15	1	!=	==	refused	2	if (flags&1)!=0: return -3
+stops.lsrk	16	1	(flags&2)!=0	true	refused	2	if (flags&2)!=0: return -5
+stops.lsrk	16	1	(flags&2)!=0	false	refused	2	if (flags&2)!=0: return -5
+stops.lsrk	16	1	!=	==	refused	1	if (flags&2)!=0: return -5
+stops.lsrk	17	1	(flags&4)!=0	false	refused	2	if (flags&4)!=0: return -4
+stops.lsrk	18	1	!=	==	refused	2	if (flags&8)!=0 or facts.len==1: return -1
+stops.lsrk	18	1	or	and	refused	2	if (flags&8)!=0 or facts.len==1: return -1
+stops.lsrk	19	1	==	!=	refused	2	if ((facts[0]>>52)&as_u64(2047))==2047: return -6
+stops.lsrk	19	1	((facts[0]>>52)&as_u64(2047))==2047	true	refused	2	if ((facts[0]>>52)&as_u64(2047))==2047: return -6
+stops.lsrk	26	1	==	!=	refused	1	if facts[k]==1: return -1
+stops.lsrk	28	1	!=	==	refused	2	if facts[k]!=0: return -8
+stops.lsrk	30	1	n>16	true	refused	3	if n>16: return -7
+stops.lsrk	32	1	n>16	false	refused	2	if n>16: return -7
+stops.lsrk	33	1	dst.len<n	true	refused	5	if dst.len<n: return -9
+stops.lsrk	39	1	==	!=	refused	2	if continuous and (result== -1 or result== -2 or result== -7): return 0
+stops.lsrk	39	1	continuous and (result== -1 or result== -2 or result== -7)	false	refused	2	if continuous and (result== -1 or result== -2 or result== -7): return 0
+stops.lsrk	39	1	or	and	refused	2	if continuous and (result== -1 or result== -2 or result== -7): return 0
+stops.lsrk	39	1	==	!=	refused	1	if continuous and (result== -1 or result== -2 or result== -7): return 0
+stops.lsrk	45	1	reason==0 or reason>7	false	SURVIVED	3	if reason==0 or reason>7: return -3
+stops.lsrk	45	1	==	!=	refused	2	if reason==0 or reason>7: return -3
+stops.lsrk	46	1	web_bindings_stop_filter(result: 0-as_i32(reason), continuous:)==0	false	refused	1	if web_bindings_stop_filter(result: 0-as_i32(reason), continuous:)==0: return 0
+stops.lsrk	46	1	web_bindings_stop_filter(result: 0-as_i32(reason), continuous:)==0	true	refused	2	if web_bindings_stop_filter(result: 0-as_i32(reason), continuous:)==0: return 0
+stops.lsrk	47	1	reason==1	false	refused	2	if reason==1: return web_bindings_message(s: b"value needs finite constant alternatives; assign the result of a pure function with two constant numeric arms", edit dst:)
+stops.lsrk	48	1	reason==2	false	refused	2	if reason==2: return web_bindings_message(s: b"value needs finite constant alternatives; make both arms of the writer's conditional function constant numbers", edit dst:)
+stops.lsrk	49	1	reason==3	true	refused	2	if reason==3: return web_bindings_message(s: b"value needs finite constant alternatives; resource delivery can supply an unbounded length", edit dst:)
+stops.lsrk	51	1	reason==5	true	refused	3	if reason==5: return web_bindings_message(s: b"value needs finite constant alternatives; use a root-owned state slot for the length", edit dst:)
+stops.lsrk	51	1	==	!=	refused	2	if reason==5: return web_bindings_message(s: b"value needs finite constant alternatives; use a root-owned state slot for the length", edit dst:)
+stops.lsrk	52	1	reason==6	false	refused	2	if reason==6: return web_bindings_message(s: b"value needs finite constant alternatives; initialize the length's state slot with a constant number", edit dst:)
+stops.lsrk	53	1	reason==7	false	refused	2	if reason==7: return web_bindings_message(s: b"value needs finite constant alternatives; use at most 16 distinct numeric values for the length", edit dst:)
+stops.lsrk	53	1	reason==7	true	SURVIVED	2	if reason==7: return web_bindings_message(s: b"value needs finite constant alternatives; use at most 16 distinct numeric values for the length", edit dst:)
+stops.lsrk	57	1	s.len>dst.len	false	SURVIVED	2	if s.len>dst.len: return -1

@@ -1,0 +1,3 @@
+file	line	class	was	became	reason
+print.lsrk	13	1	<	<=	base_display writes at least one byte for every bit pattern including zero and non-finite values. Failure is negative. An exact length of zero is unreachable.
+stops.lsrk	53	1	reason==7	true	Entry checks restrict the reason to 1 through 7. Cases 1 through 6 have already returned before this comparison.

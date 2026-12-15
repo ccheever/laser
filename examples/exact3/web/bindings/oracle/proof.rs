@@ -118,3 +118,57 @@ pub(super) fn probe_refusals(out: &mut Vec<serde_json::Value>) {
         }
     }
 }
+
+#[cfg(test)]
+pub(super) fn probe_print(out: &mut Vec<serde_json::Value>) {
+    let src="component App\n  state x = 1\n  action pressIt\n    x = x + 1\n  view\n    button press=pressIt\n      text `${x}`\n";
+    let mut compiled = contract::compile(src).unwrap();
+    let offset = compiled.code.len() as u32;
+    let mut bytes = compiled.code.to_vec();
+    bytes.extend([6, 0, 0, 0, 0, 40]);
+    compiled.code = bytes.into();
+    let plan = Plan::new(&compiled);
+    let code = Code { offset, len: 6 };
+    let scope = Scope::default();
+    let slot = crate::expr::lower(&plan, code, &scope).unwrap();
+    for stops in [
+        vec![0.],
+        vec![-0., 0., 3.5, -9.],
+        vec![f64::MIN_POSITIVE, f64::MAX, 1.],
+        (0..16).map(|i| i as f64 / 10.).collect(),
+    ] {
+        for fail in 0..=stops.len() {
+            let mut calls = vec![];
+            let mut css = String::new();
+            let mut ends = vec![];
+            let answer = print(&plan, code, &scope, &stops, &mut |value| {
+                let Value::Number(n) = value else {
+                    unreachable!()
+                };
+                let index = stops
+                    .iter()
+                    .position(|s| s.to_bits() == n.to_bits())
+                    .unwrap();
+                calls.push(index);
+                if calls.len() > fail {
+                    return Err("mapping refused".into());
+                }
+                let value = format!("css{index}π");
+                css += &value;
+                ends.push(css.len());
+                Ok(value)
+            });
+            let bits = stops
+                .iter()
+                .map(|n| n.to_bits().to_string())
+                .collect::<Vec<_>>();
+            out.push(serde_json::json!([
+                10,
+                stops.len(),
+                calls,
+                [slot, bits, css, ends],
+                answer
+            ]));
+        }
+    }
+}

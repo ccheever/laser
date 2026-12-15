@@ -12,6 +12,8 @@ def integration(stage,focused=False):
     stage['sha256']=hashlib.sha256((work/'webbindings.lsrk').read_bytes()).hexdigest()
     if not tree.exists():
         shutil.copytree(rust,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+    # The route package writes its two history ledgers relative to the workspace.
+    (tree/'target').mkdir(exist_ok=True)
     build=work/'integration'
     build.mkdir(exist_ok=True)
     for file in ['webbindings.rs','libwebbindings.a']:

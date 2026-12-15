@@ -18,6 +18,10 @@ pub fn test_web_bindings_private() -> bool:
 pub fn web_bindings_invalid_queries() -> bool:
 	facets fuel
 	if web_binding_members_read(data: b"\x06\x00\x00\x00\x00\x28", owned: b""): return false
+	if web_binding_members_read(data: b"\x00", owned: b""): return false
+	var frames: FixedArray[u32,1]=fixed_new()
+	frames[0]=1
+	if web_bindings_name_guard(data: b"\x0a\x00\x00\x0c\x01\x00\x02", frames: frames.as_slice(), visit: 0)!= -1: return false
 	var nodes: FixedArray[u32,8]=fixed_new()
 	var arms: FixedArray[u32,3]=fixed_new()
 	if web_bindings_reachable_length(nodes: nodes.as_slice().take(7), arms: arms.as_slice()): return false
@@ -45,6 +49,11 @@ pub fn test_web_bindings_invalid_queries() -> bool:
 @export_abi
 pub fn web_bindings_private_stops() -> bool:
 	facets fuel
+	var message: FixedArray[u8,4]=fixed_new()
+	if web_bindings_stop_message(reason: 0, continuous: false, edit dst: message.as_mut_slice())!= -3: return false
+	if web_bindings_stop_message(reason: 8, continuous: true, edit dst: message.as_mut_slice())!= -3: return false
+	if web_bindings_stop_message(reason: 0x80000000, continuous: false, edit dst: message.as_mut_slice())!= -3: return false
+	if web_bindings_stop_message(reason: 3, continuous: false, edit dst: message.as_mut_slice())!= -1: return false
 	var facts: FixedArray[u64,25]=fixed_new()
 	var dst: FixedArray[u64,16]=fixed_new()
 	if web_binding_stops_read(flags: 15, facts: facts.as_slice(), edit dst: dst.as_mut_slice())!= -3: return false
@@ -90,3 +99,64 @@ pub fn web_bindings_private_slots() -> bool:
 pub fn test_web_bindings_private_slots() -> bool:
 	facets fuel
 	return web_bindings_private_slots()
+
+@export_abi
+pub fn web_bindings_invalid_print() -> bool:
+	facets fuel
+	var zero: Arena[u8]=arena_new(1)
+	var positive: Arena[u8]=arena_new(1)
+	if web_bindings_condition(edit buf: zero, slot: b"", bits: 0): return false
+	if web_bindings_condition(edit buf: positive, slot: b"", bits: 0x3ff0000000000000): return false
+	if web_bindings_stop_request(count: 0, ready: 0)!= -2: return false
+	if web_bindings_stop_request(count: 17, ready: 0)!= -2: return false
+	if web_bindings_stop_request(count: 16, ready: 17)!= -2: return false
+	var bits: FixedArray[u64,17]=fixed_new()
+	var dst: FixedArray[u8,4]=fixed_new()
+	var ends: FixedArray[u32,17]=fixed_new()
+	if web_bindings_print(slot: b"", bits: bits.as_slice(), css: b"", ends: ends.as_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	let two=bits.as_slice().take(2)
+	if web_bindings_print(slot: b"", bits: two.take(0), css: b"", ends: ends.as_slice().take(0), edit dst: dst.as_mut_slice())!= -2: return false
+	if web_bindings_print(slot: b"", bits: two, css: b"", ends: ends.as_slice().take(1), edit dst: dst.as_mut_slice())!= -2: return false
+	if web_bindings_print(slot: b"\xff", bits: two, css: b"", ends: ends.as_slice().take(2), edit dst: dst.as_mut_slice())!= -2: return false
+	if web_bindings_print(slot: b"", bits: two, css: b"1", ends: ends.as_slice().take(2), edit dst: dst.as_mut_slice())!= -2: return false
+	ends[0]=3
+	ends[1]=2
+	if web_bindings_print(slot: b"", bits: two, css: b"12", ends: ends.as_slice().take(2), edit dst: dst.as_mut_slice())!= -2: return false
+	ends[0]=1
+	return web_bindings_print(slot: b"", bits: two, css: b"\xcf\x80", ends: ends.as_slice().take(2), edit dst: dst.as_mut_slice())== -2
+
+pub fn test_web_bindings_invalid_print() -> bool:
+	facets fuel
+	return web_bindings_invalid_print()
+
+@export_abi
+pub fn web_bindings_private_runtime() -> bool:
+	facets fuel
+	var status: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,10]=fixed_new()
+	status[0]=77
+	if web_bindings_dom(source: b"", pins: b"", placement: b"", flags: 4, edit status: status.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	if web_bindings_dom(source: b"\xff", pins: b"", placement: b"", flags: 0, edit status: status.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if web_bindings_dom(source: b"", pins: b"\xff", placement: b"", flags: 0, edit status: status.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if web_bindings_dom(source: b"", pins: b"", placement: b"\xff", flags: 0, edit status: status.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if web_bindings_scope_runtime(source: b"", flags: 512, nodes: 0, slots: 0, edit status: status.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	if web_bindings_scope_runtime(source: b"\xff", flags: 511, nodes: 0, slots: 0, edit status: status.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	var small: Arena[u8]=arena_new(1)
+	if web_bindings_scope_header(edit buf: small, flags: 0, nodes: 0)!=1: return false
+	if web_bindings_scope_members(edit buf: small, flags: 2)!=1: return false
+	if web_bindings_finish(buf: small, rc: 1, edit status: status.as_mut_slice(), edit dst: dst.as_mut_slice())!= -1: return false
+	if web_bindings_finish(buf: small, rc: 0, edit status: status.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice())!= -1: return false
+	if status[0]!=77: return false
+	var scoped: Arena[u8]=arena_new(0)
+	if web_bindings_scope_header(edit buf: scoped, flags: 8, nodes: 48)!=0: return false
+	if web_bindings_find(buf: scoped, anchor: b"viewportForget(k.slice(2))", start: 0)==scoped.len: return false
+	var slow: Arena[u8]=arena_new(0)
+	if web_bindings_scope_header(edit buf: slow, flags: 136, nodes: 48)!=0: return false
+	if web_bindings_find(buf: slow, anchor: b"viewportForget(key.slice(2))", start: 0)==slow.len: return false
+	var members: Arena[u8]=arena_new(0)
+	if web_bindings_scope_members(edit buf: members, flags: 26)!=0: return false
+	return web_bindings_find(buf: members, anchor: b"viewportForget(id)", start: 0)!=members.len
+
+pub fn test_web_bindings_private_runtime() -> bool:
+	facets fuel
+	return web_bindings_private_runtime()
