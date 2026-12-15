@@ -5,6 +5,29 @@ The lead already provides four World chance projections in base. Keep
 the [production order](join) after the shared declarations. All public
 names are mapped in the [core index](../README.md).
 
+## Capability construction
+
+Pass the registration ids and a byte per optional key to
+[gc_world_construct](construct.lsrk). A zero flag means None. A one
+flag with id zero means Some(ListId(0)). Keep both slices and the
+pose id fixed until publication or failure. Action 1 requests one
+factory. Acknowledge it with gc_world_constructed and the requested
+slot. An unexpected slot or invalid next flag leaves the prefix
+unchanged. Action 2 publishes the complete prefix with tick and
+pose revision zero, the initial seed and the built-in pose key.
+Action 3 ends construction and discards the prefix.
+
+The [adapter](../oracle/adapter/construct.rs) binds the fallback
+and creates typed resources first. It invokes only the requested
+factories, keeps their boxes in order and resumes any panic with
+the original payload. Rust drops the unfinished vector on unwind.
+The [probe](oracle/construct/seed.rs) starts observation after
+registration. It opens seven checkpoints, injecting a refusal
+at each possible slot before the successful open. Both Rust test
+executables declare the fixture as bypass::boundary so the generated
+list id is identical. The [replay](oracle/construct/replay.lsrk)
+checks each key, ordinal, refusal and publication.
+
 ## Transform storage and staging
 
 This specialization supports the empty bundle and the built-in Transform
@@ -27,7 +50,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 11,313 lines of oracle code include the Rust observers, K replay driver,
+Its 11,553 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. Only the registered

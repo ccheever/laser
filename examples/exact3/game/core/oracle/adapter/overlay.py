@@ -58,6 +58,11 @@ for method in ['roll', 'roll_n', 'roll_at', 'roll_n_at']:
          f'{str(explicit).lower()}, {str(numbered).lower()}, {fault}, purpose)' + s[end:])
 p.write_text(s)
 if joined:
+    start = s.index('        crate::pose::bind_fallback(&mut store);')
+    end = s.index('            outbox: RefCell::default()', start)
+    s = s[:start] + (here / 'construct.rs').read_text() + s[end:]
+    assert s.count('            posed: Revision(0),') == 1
+    s = s.replace('            posed: Revision(0),', '            posed: Revision(plan.posed),')
     for method, body in {
         'tick': 'Tick(crate::gc::gc_world_tick(self.tick).unwrap().value)',
         'hz': 'crate::gc::gc_world_hz(self.schema.registration.hz).unwrap()',

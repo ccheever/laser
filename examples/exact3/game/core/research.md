@@ -980,3 +980,35 @@ both pins before counting a pass. Tested with the actual new Pose
 and earlier World receipts. A stale checkout with no output, two
 candidate outputs and a mixed compiler all failed. The ledger kept
 the same 166 rows in a separate provisional inventory check.
+
+## World construction
+
+[observed] The list id from the original boundary fixture was
+18052942595596331278 under a standalone constructors crate and
+10697544448150582793 under bypass::boundary. The adapter test
+passed the assertions but failed the byte comparison. Giving the
+Rust-only probe the same crate and module name produced identical
+keys across all 36 calls. The registered Counter type and the
+factory bodies are unchanged. The 20 opens include 13 refusals at
+specific slots. Each failure preserved the panic payload.
+
+[observed] Both K tests passed the three arms. Wasm matched the
+1,080-byte trace. All 12 targeted mutations failed. The standalone
+World library verified 808 of 1,480 sites on each target, leaving
+672 residual. Its adapter control passed 26 tests with one ignore.
+All 43 omissions failed, including both new construction calls.
+The host owns the boxes and invokes constructors. K selects the
+keys, callback order, response to failure and initial scalar state.
+
+[observed] The first automatic sweep rejected 57 of 62 changes.
+Five survived on the invalid-plan result, malformed declaration
+lengths and an acknowledgement after truncating the registration.
+Added direct refusal and unchanged-state assertions. A full rerun
+rejected 62 of 62 with zero timeouts. To repeat, put construct.lsrk
+and oracle/construct/{factories.txt,private.lsrk,replay.lsrk,vectors.py}
+in a scratch tree named source, then run
+
+```sh
+kmutate source/construct.lsrk --root source --max 700 --jobs 1 --timeout 40 \
+  --out audit.tsv --run 'cp oracle/construct/factories.txt . && python3 oracle/construct/vectors.py && "$LASER" test construct_tests.lsrk --target=native64'
+```

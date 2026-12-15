@@ -50,6 +50,8 @@ for test in ('scratch', 'scratch_boundaries', 'staged', 'boundary', 'lending', '
     shutil.copy(game/'core/tests'/f'{test}.rs', work)
 with Path('scratch.rs').open('a') as f:
     f.write((world/'proof/seed.rs').read_text())
+with Path('boundary.rs').open('a') as f:
+    f.write((world/'construct/seed.rs').read_text())
 shutil.copy(world/'difference/observe.rs', 'difference.rs')
 shutil.copy(world/'emission/observe.rs', 'emission.rs')
 shutil.copy(world/'emission/observed.txt', 'emissions.txt')
@@ -87,6 +89,7 @@ def invoke(label, *args):
 
 if invoke('control'):
     raise SystemExit(Path('control.log').read_text()[-1600:])
+assert Path('factories.txt').read_bytes() == (world/'construct/factories.txt').read_bytes()
 unseen = sorted(s for s in sites if not Path(s+'.hit').is_file())
 assert not unseen, unseen
 refused = {}
