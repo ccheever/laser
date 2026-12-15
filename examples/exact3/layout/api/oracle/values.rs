@@ -290,8 +290,10 @@ pub fn generated(c: &mut Cases, rng: &mut Random) {
         let mut v = [0; 64];
         v[..3].copy_from_slice(&[2, rng.coordinate(), rng.coordinate()]);
         eval(c, v);
+        v.fill(0);
         v[..3].copy_from_slice(&[3, i % 5, (i / 5) % 2]);
         eval(c, v);
+        v.fill(0);
         v[..2].copy_from_slice(&[4, i]);
         eval(c, v);
         v[..9].copy_from_slice(&[
@@ -306,6 +308,7 @@ pub fn generated(c: &mut Cases, rng: &mut Random) {
             rng.coordinate(),
         ]);
         eval(c, v);
+        v.fill(0);
         v[..6].copy_from_slice(&[
             6,
             rng.coordinate(),
@@ -332,6 +335,7 @@ pub fn generated(c: &mut Cases, rng: &mut Random) {
     }
     for i in 0..2048 {
         let mut v = [0; 64];
+        v.fill(0);
         v[..6].copy_from_slice(&[
             7,
             (i != 0) as u32,
@@ -353,6 +357,7 @@ pub fn generated(c: &mut Cases, rng: &mut Random) {
             }
         }
         v[0] = 10;
+        v[30..].fill(0);
         v[3] = rng.next() % 5;
         v[4] = rng.next() & 1;
         v[5] = (i % 13 != 0) as u32;
@@ -365,6 +370,7 @@ pub fn generated(c: &mut Cases, rng: &mut Random) {
         eval(c, v);
         if i < 480 {
             v[0] = 11;
+            for word in &mut v[30..38] { *word=rng.coordinate(); }
             v[10] = (i % 3 == 0) as u32;
             v[17] = rng.coordinate();
             v[21] = i % 5;
