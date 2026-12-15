@@ -133,6 +133,15 @@ def private(case):
         for i,(p,n) in enumerate(pairs):
             code.append(f'if buf[{2*i}]!={p} or buf[{2*i+1}]!={n}: return false')
         return code+['return true']
+    if tag=='pkgerr':
+        kind,pkg,name,ident,message=data
+        code={'forma-package-block':1,'forma-package-name':2}[ident]
+        size=len(message.encode())
+        args=f'kind: {kind}, package: {literal(pkg)}, name: {literal(name)}, edit dst: dst.as_mut_slice()'
+        return ['var dst: FixedArray[u8,512]=fixed_new()',
+            f'if cl_theme_package_diagnostic({args}.take_mut({size-1}))!=0xffffffffffffffff: return false',
+            f'if cl_theme_package_diagnostic({args}.take_mut({size}))!=0x{code:08x}{size:08x}: return false',
+            f'return dst.as_slice().eq_at(0,{literal(message)})']
     if tag=='origin':
         tag,payload,line,fields=data
         source=fields[0]

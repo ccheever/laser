@@ -19,7 +19,7 @@ def install(lower,work):
     original=package.read_text()
     a=original.index('        if k as u32 >=')
     b=original.index('    }\n    (Some(merged)',a)
-    original=original[:a]+(here/'merge.inc').read_text()+original[b:]
+    original=original[:a].replace('        let ns = namespace(package);','')+(here/'merge.inc').read_text()+original[b:]
     original=original.replace('BASE.contains(&word)','crate::ffi::cl_theme_packages_base(word.as_bytes()).unwrap()')
     from . import references
     package.write_text(references.apply(original))

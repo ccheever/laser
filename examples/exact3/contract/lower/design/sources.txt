@@ -9,3 +9,4 @@ literals.lsrk
 index.lsrk
 read.lsrk
 origins.lsrk
+messages.lsrk
