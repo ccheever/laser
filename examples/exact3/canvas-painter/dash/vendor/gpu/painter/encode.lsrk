@@ -1,0 +1,55 @@
+// One submission reserves the viewport and rounds its staging allocation
+// to whole 16 KiB pages before lending the remainder to coverage.
+@export_abi
+pub fn gp_capacity(used: u32) -> u32:
+	if used>gp_MIB-16: return 0
+	return gp_MIB-((used+16399)/16384)*16384
+
+@export_abi
+pub fn gp_fits(instances,atlas: u32) -> bool:
+	if instances>gp_MIB/2-gp_STRIDE: return false
+	return atlas<=gp_capacity(instances+gp_STRIDE)
+
+@export_abi
+pub fn gp_span_width(instances,uploads,atlas,remaining: u32,masked,shaded: bool) -> u32:
+	if instances>gp_MIB/2-gp_STRIDE: return 0
+	let used=instances+gp_STRIDE
+	if uploads>gp_MIB-16-used: return 0
+	let cap=gp_capacity(used+uploads)
+	if atlas>cap or (masked and atlas==cap): return 0
+	if shaded: return 1
+	if masked and remaining>cap-atlas: return cap-atlas
+	return remaining
+
+@export_abi
+pub fn gp_group(instances,uploads,atlas,extra,coverage: u32) -> bool:
+	if instances>gp_MIB or extra>gp_MIB-instances: return false
+	let total=instances+extra
+	if atlas>gp_MIB or coverage>gp_MIB-atlas: return false
+	let pixels=atlas+coverage
+	if total>gp_MIB-16 or uploads>gp_MIB-16-total: return false
+	return gp_fits(instances: total,atlas: pixels) and pixels<=gp_capacity(total+uploads)
+
+@export_abi
+pub fn gp_glyph_fits(instances,uploads,atlas,estimate: u32,empty: bool) -> bool:
+	if instances>gp_MIB/2-gp_STRIDE: return false
+	let total=as_u64(instances+gp_STRIDE)+as_u64(uploads)+as_u64(estimate)+as_u64(atlas)
+	return empty or total<=1015808
+
+@export_abi
+pub fn gp_instance(x,y,w,h,origin: u32,color: Slice[u32],edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if color.len!=4 or dst.len!=gp_STRIDE: return false
+	var fields: FixedArray[u32,9]=fixed_new()
+	fields[0]=x
+	fields[1]=y
+	fields[2]=w
+	fields[3]=h
+	fields[4]=origin
+	for i in 0..<4:
+		fields[i+5]=color[i]
+	for i in 0..<9:
+		let bits=fields[i]
+		for j in 0..<4:
+			dst[i*4+j]=as_u8((bits>>(8*j))&255)
+	return true

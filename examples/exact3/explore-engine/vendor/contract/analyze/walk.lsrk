@@ -1,0 +1,101 @@
+fn ca_child(x: Slice[u8], i: u32) -> u32:
+	let a=ca_start(x:, i:)
+	if a<ca_end(x:, i:): return a
+	return 0
+
+fn ca_next(x: Slice[u8], i: u32) -> u32:
+	let a=ca_end(x:, i:)
+	if a<ca_end(x:, i: ca_parent(x:, i:)): return a
+	return 0
+
+fn ca_count(x: Slice[u8], root, tag: u32) -> u32:
+	facets no_gc, fuel
+	var i=ca_child(x:, i: root)
+	var n: u32=0
+	while i!=0:
+		if tag==0 or ca_tag(x:, i:)==tag: n+=1
+		i=ca_next(x:, i:)
+	return n
+
+fn ca_same(x: Slice[u8], a,b: u32) -> bool:
+	facets no_gc, fuel
+	if a==0 or b==0 or ca_len(x:, i: a)!=ca_len(x:, i: b): return false
+	let bound=ca_len(x:, i: a)
+	for j in 0..<bound:
+		if x[a+25+j]!=x[b+25+j]: return false
+	return true
+
+fn ca_is(x: Slice[u8], a: u32, s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if a==0 or ca_len(x:, i: a)!=s.len: return false
+	for j in 0..<s.len:
+		if x[a+25+j]!=s[j]: return false
+	return true
+
+fn ca_find(x: Slice[u8], root,tag,key: u32) -> u32:
+	facets no_gc, fuel
+	var i=ca_child(x:, i: root)
+	while i!=0:
+		if ca_tag(x:, i:)==tag and ca_same(x:, a: i, b: key): return i
+		i=ca_next(x:, i:)
+	return 0
+
+fn ca_ancestor(x: Slice[u8], i,tag: u32) -> u32:
+	facets no_gc, fuel
+	var a=ca_parent(x:, i:)
+	while a!=0:
+		if ca_tag(x:, i: a)==tag: return a
+		a=ca_parent(x:, i: a)
+	return 0
+
+// Look backward only within lexical scopes. The initializer of a let
+// cannot see the declaration it introduces.
+fn ca_bound(x: Slice[u8], i,stop,mode: u32) -> u32:
+	facets no_gc, fuel
+	var a=i
+	while a!=stop and a!=0:
+		let parent=ca_parent(x:, i: a)
+		var found: u32=0
+		var b=ca_child(x:, i: parent)
+		while b!=0 and b<a:
+			let tag=ca_tag(x:, i: b)
+			if tag==CA_BIND or (mode!=2 and (tag==CA_LET or tag==CA_PARAM)):
+				if (mode!=2 or ca_tag(x:, i: parent)==CA_ARM) and ca_same(x:, a: b, b: i) and not (tag==CA_BIND and ca_is(x:, a: b, s: b"_")): found=b
+			b=ca_next(x:, i: b)
+		if found!=0: return found
+		a=parent
+	return 0
+
+fn ca_name(edit d: Slice[u8], p: u32, x: Slice[u8], i: u32) -> u32:
+	facets no_gc, fuel
+	if i==0: return p
+	let rest=x.tail(i+25)
+	let name=rest.take(ca_len(x:, i:))
+	return ca_text(edit d:, p:, s: name)
+
+fn ca_shown(edit d: Slice[u8], pos: u32, x: Slice[u8], i: u32) -> u32:
+	facets no_gc, fuel
+	var p=pos
+	let bound=ca_len(x:, i:)
+	for j in 0..<bound:
+		let v=x[i+25+j]
+		if v==35: break
+		p=ca_byte(edit d:, p:, v:)
+	return p
+
+fn ca_num(edit d: Slice[u8], pos,n: u32) -> u32:
+	facets no_gc, fuel
+	var p=pos
+	var scale: u32=1000000000
+	while scale>1 and scale>n:
+		scale=scale/10
+	while scale!=0:
+		p=ca_byte(edit d:, p:, v: as_u8(48+((n/scale)%10)))
+		scale=scale/10
+	return p
+
+fn ca_related(edit d: Slice[u8], pos,span: u32) -> u32:
+	facets no_gc, fuel
+	let p=ca_byte(edit d:, p: pos, v: 0)
+	return ca_error(edit d:, pos: p, span:, id: b"")
+

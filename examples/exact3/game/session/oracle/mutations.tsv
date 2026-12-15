@@ -1,0 +1,11 @@
+cap	>most: added=most	>most: added=0
+backward	now>c.last or c.seed==1	now!=c.last or c.seed==1
+suspend	c.sampled=0	c.sampled=1
+stop	c.owed=0	c.owed=1
+rest	c.resting=1	c.resting=0
+settled	c.settled=0	c.settled=1
+rate	if hz==0: return gs_clock_live(hz: 1	if hz==0: return gs_clock_live(hz: 2
+period	return GS_SECOND/as_u64(c.hz)	return GS_SECOND
+ceil	(rate-1)	(rate-0)
+round	return 1065353215	return 1065353216
+overflow	upper>4294967295	upper>4294967295 and false

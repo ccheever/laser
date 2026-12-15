@@ -5,7 +5,7 @@ The interface below covers the public re-export in lib.rs. Status and evidence a
 | Rust item (including fields) | K interface | Storage and publication |
 |---|---|---|
 | Law | Explore law codes in declaration order, RetiredOwner through SynchronousOrder | Immutable tags |
-| Failure { law, detail, schedule } | Explore result code, detail table, command prefix | Search owns the first failing prefix until export |
+| Failure { law, detail, schedule } | explore_detail, result code, command prefix | Search owns the first failing prefix until export |
 | Exploration { states, transitions, bound, failure } | Explore totals and result | Search charges each edge, publishes counts even on a merged or failing edge |
 | alphabet | explore_alphabet | K writes the ordered command list from a borrowed observation |
 | replay | explore_replay | K owns replay progress, settled press comparison, law selection and durable snapshot |
@@ -20,12 +20,24 @@ and which results to publish. Unpublished scratch storage dies with the invocati
 
 ## How to reproduce
 
-Source lane-env.sh in the lane shell. Run `./check.sh` here with the pinned
-compiler and workspace, Node, llvm-ar and Cargo's cached dependencies.
-`./check.sh record` replaces the snapshot. Normal mode compares it byte for
-byte. `./check.sh bench` prints paired alphabet timings and combined and separate peak RSS.
-The full check writes evidence.json and exits nonzero for failed suites,
-including the stock-reproducible failures in the engine census.
+Set `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR` and `CARGO_TARGET_DIR`
+to the compiler, checker and writable build locations. For full runs set
+`RUST_TREE` to the pinned Exact3 tree. Use `CARGO_HOME` for the populated
+offline registry if it is outside the default location. Keep llvm-ar, Node
+and Python 3 on PATH. The compiler pin defaults to dc92ac9b. Supply
+`LASER_PIN` for a different compiler. Evidence includes the binary digest.
+
+Run `./check.sh` to regenerate Rust results, compare the committed snapshot,
+verify K with Lean, run all three test arms, reject mutations, run wasm32
+and exercise the scratch adapters. The script writes evidence.json and
+returns nonzero if a dependent fails. `./check.sh record` updates the snapshot.
+`./check.sh k-only` uses the committed vectors with no Rust tree, verifies
+the library and runs all three arms and wasm32. `./check.sh bench` reports
+alternating timings plus combined and separate peak RSS.
+
+The search adapter calls `explore_detail` to resolve an error. The diagnostic
+table lives in errors.lsrk. The Rust oracle reads its own strings to produce
+comparison vectors. No Rust file is needed to build the K library.
 
 ## Interface and ownership
 
@@ -58,8 +70,8 @@ The model test build links those bindings as a separate rlib and keeps its lint.
 
 ## Size
 
-The five K sources total 1,395 lines. Excluding snapshots and order files,
-the adapter is 622 lines, local oracle, replay and benchmark are 501 lines,
-and model and CLI integration helpers are 76 lines. check.sh has 11 lines.
-Shared by both ports, run.py, integrate.py and wasm.js total 184 lines.
+The six K sources total 1,421 lines. Excluding snapshots and order files,
+the adapter is 616 lines, local oracle, replay and benchmark are 530 lines,
+and model and CLI integration helpers are 109 lines. check.sh has 4 lines.
+Shared by both ports, run.py, portable.py, integrate.py and wasm.js total 261 lines.
 None of that scaffolding, generated bindings or vendor code counts as ported.

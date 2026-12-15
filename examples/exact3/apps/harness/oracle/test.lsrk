@@ -1,0 +1,146 @@
+fn ha_redact(s,secret,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8,128]=fixed_new()
+	let n=ha_scrub(s:,secret:,edit b: b.as_mut_slice())
+	return ha_eq(s: b.as_slice().take(n),t: expected)
+
+fn ha_rewrite(old,value,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8,128]=fixed_new()
+	let n=ha_write(file: old,name: b"X",value:,edit b: b.as_mut_slice())
+	return ha_eq(s: b.as_slice().take(n),t: expected)
+
+// Decode only fields compared by the reference transcript projection.
+fn ha_digest(b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p: u32=1
+	for i in 0..<4:
+		if i==3: p+=1
+		p+=5+b.read_u32_le(p+1)
+	p+=19
+	var h: u32=0
+	while p<b.len:
+		if b[p]==0: break
+		p+=1
+		for i in 0..<7:
+			if i==2:
+				p+=1
+				continue
+			let n=b.read_u32_le(p+1)
+			p+=5
+			if i<6:
+				for j in 0..<n:
+					h=h*%31+%as_u32(b[p+j])
+				h=h*%31
+			p+=n
+		p+=5+b.read_u32_le(p+1)
+		if b[p]==11:
+			p+=1
+			p+=5+b.read_u32_le(p+1)
+		else:
+			p+=1
+			while p<b.len:
+				if b[p]==0: break
+				p+=1
+				for j in 0..<4:
+					p+=5+b.read_u32_le(p+1)
+				p+=1
+			p+=1
+		p+=1
+	return h
+
+fn ha_trace(steps: Slice[u8],entries,retired: u32,busy: bool,model: Slice[u8],queued,tin,tout,epoch,digest: u32) -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u32,512]=fixed_new()
+	var b: FixedArray[u8,6144]=fixed_new()
+	var toast: FixedArray[u8,256]=fixed_new()
+	var queue: FixedArray[u8,256]=fixed_new()
+	var view: FixedArray[u8,8192]=fixed_new()
+	if not ha_init(edit m: m.as_mut_slice(),edit b: b.as_mut_slice(),cwd: b"/workspace",mask: 0): return false
+	var p: u32=0
+	while p<steps.len:
+		let seq=as_i64(steps[p])-48
+		let a=p+2
+		let z=ha_until(s: steps,start: a,c: 0)
+		let y=ha_until(s: steps,start: z+1,c: 0)
+		let x=ha_until(s: steps,start: y+1,c: 0)
+		if not ha_session(edit m: m.as_mut_slice(),edit b: b.as_mut_slice(),edit queue: queue.as_mut_slice(),edit toast: toast.as_mut_slice(),cwd: b"/workspace",printed: b"1",seq:,kind: steps.tail(a).take(z-a),s: steps.tail(z+1).take(y-z-1),arg: steps.tail(y+1).take(x-y-1),notice: false): return false
+		p=x+1
+	if entries!=m[1] or retired!=m[3] or busy!=(m[6]!=0) or (queued!=0)!=(m[18]!=0): return false
+	if m[10]!=tin or m[11]!=tout or m[4]!=epoch: return false
+	let n=ha_view(m: m.as_slice(),log: b.as_slice(),queue: queue.as_slice(),toast: toast.as_slice(),cwd: b"/workspace",mode: b"inline",edit b: view.as_mut_slice())
+	if n==0 or not ha_eq(s: view.as_slice().tail(6).take(view.as_slice().read_u32_le(2)),t: model): return false
+	return ha_digest(view.as_slice().take(n))==digest
+
+pub fn test_ha_refusal() -> bool:
+	var m: FixedArray[u32,30]=fixed_new()
+	var b: FixedArray[u8,1]=fixed_new()
+	return not ha_init(edit m: m.as_mut_slice(),edit b: b.as_mut_slice(),cwd: b"",mask: 0)
+
+fn ha_pixels(expected: u32) -> bool:
+	var b: FixedArray[u8,1620]=fixed_new()
+	if ha_png(edit b: b.as_mut_slice())!=1620: return false
+	var h: u32=0
+	for y in 0..<16:
+		let row=48+y*97
+		if b[row]!=0: return false
+		for i in 1..<97:
+			h=h*%31+%as_u32(b[row+i])
+	return h==expected
+
+fn ha_loaded(file,env,expected: Slice[u8]) -> bool:
+	var b: FixedArray[u8,64]=fixed_new()
+	let n=ha_keys(file:,name: b"OPENAI_API_KEY",env:,edit b: b.as_mut_slice())
+	return ha_eq(s: b.as_slice().take(n),t: expected)
+
+fn ha_ordered(first,second: Slice[u8]) -> bool:
+	var a: FixedArray[u8,128]=fixed_new()
+	var b: FixedArray[u8,128]=fixed_new()
+	let n=ha_update(data: b"",name: b"Z",value: b"fixture",edit b: a.as_mut_slice())
+	let m=ha_update(data: a.as_slice().take(n),name: b"A",value: b"second",edit b: b.as_mut_slice())
+	let p=ha_update(data: b.as_slice().take(m),name: b"B",value: b"short",edit b: a.as_mut_slice())
+	let q=ha_update(data: a.as_slice().take(p),name: b"OLLAMA_HOST",value: b"localhost",edit b: b.as_mut_slice())
+	let r=ha_update(data: b.as_slice().take(q),name: b"Z",value: b"change",edit b: a.as_mut_slice())
+	if not ha_has(data: a.as_slice().take(r),name: b"Z"): return false
+	let z=ha_list(data: a.as_slice().take(r),names: false,edit b: b.as_mut_slice())
+	if z!=12+first.len+second.len: return false
+	if not ha_eq(s: b.as_slice().tail(6).take(first.len),t: first): return false
+	return ha_eq(s: b.as_slice().tail(11+first.len).take(second.len),t: second)
+
+fn ha_wake(first,second: bool,entries: u32) -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u32,64]=fixed_new()
+	var b: FixedArray[u8,256]=fixed_new()
+	var q: FixedArray[u8,8]=fixed_new()
+	var t: FixedArray[u8,8]=fixed_new()
+	if not ha_init(edit m: m.as_mut_slice(),edit b: b.as_mut_slice(),cwd: b"/workspace",mask: 0): return false
+	if not ha_session(edit m: m.as_mut_slice(),edit b: b.as_mut_slice(),edit queue: q.as_mut_slice(),edit toast: t.as_mut_slice(),cwd: b"/workspace",printed: b"",seq: 0,kind: b"",s: b"done",arg: b"",notice: true): return false
+	if ha_poll(edit m: m.as_mut_slice())!=first: return false
+	return ha_poll(edit m: m.as_mut_slice())==second and entries==m[1]
+
+fn ha_keycase(provider,value: Slice[u8],available: bool,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u32,64]=fixed_new()
+	var b: FixedArray[u8,256]=fixed_new()
+	var q: FixedArray[u8,8]=fixed_new()
+	var t: FixedArray[u8,128]=fixed_new()
+	if not ha_init(edit m: m.as_mut_slice(),edit b: b.as_mut_slice(),cwd: b"/workspace",mask: 0): return false
+	if not ha_session(edit m: m.as_mut_slice(),edit b: b.as_mut_slice(),edit queue: q.as_mut_slice(),edit toast: t.as_mut_slice(),cwd: b"/workspace",printed: b"",seq: 1,kind: b"setKey",s: provider,arg: value,notice: false): return false
+	if m[16]!=0:
+		var name: FixedArray[u8,32]=fixed_new()
+		let n=ha_name(id: m[16]-1,edit b: name.as_mut_slice())
+		var mask: u32=0
+		if value.len>0: mask=4
+		if not ha_complete(edit m: m.as_mut_slice(),edit log: b.as_mut_slice(),edit b: t.as_mut_slice(),mask:,failed: false,cleared: value.len==0,s: name.as_slice().take(n)): return false
+	if ha_available(mask: m[13],id: 4)!=available: return false
+	return ha_eq(s: t.as_slice().take(m[15]),t: expected)
+
+fn ha_blockcase(s,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8,512]=fixed_new()
+	var t: FixedArray[u8,512]=fixed_new()
+	var widths: FixedArray[u32,4]=fixed_new()
+	let n=ha_blocks(tag: 84,label: b"",s:,edit widths: widths.as_mut_slice(),edit b: b.as_mut_slice())
+	if n<2: return false
+	let used=ha_publish(rows: b.as_slice().tail(1).take(n-2),edit b: t.as_mut_slice())
+	return ha_eq(s: t.as_slice().take(used),t: expected)

@@ -1,0 +1,98 @@
+// The caller lends a zeroed cursor and reads immutable Plan rows only
+// on request. Each row contains kind, element ID, field start and count,
+// and list maximum (0 for unbounded). Fields and parameters project
+// their referenced type row directly. No intermediate Value tree.
+//
+// cursor = position, depth, argument, request, key, enum start and
+// length, remaining enum names. Each frame has table, key, remaining.
+// Requests 3, 4, 5 and 6 read param, type, field type and name.
+// Terminal statuses 0, 1 and 2 mean accepted, framing and wrong type.
+@export_abi
+pub fn ibx_typed(bytes: Slice[u8], arity: u32, edit cursor: Slice[u32], row: Slice[u32], name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	if cursor.len!=203 or row.len!=5: return 1
+	let stage=cursor[3]
+	var pos=cursor[0]
+	var d=cursor[1]
+	if d>64 or pos>bytes.len: return 1
+	if stage==0:
+		if bytes.len<5 or bytes[0]!=6: return 1
+		if bytes.read_u32_le(1)!=arity or arity>67108864 or arity>bytes.len-5: return 1
+		pos=5
+		cursor[8]=3
+		cursor[9]=0
+		cursor[10]=arity
+	else:
+		if stage==6:
+			let text=bytes.tail(cursor[5]).take(cursor[6])
+			if base_compare(a: text,b: name)!=0:
+				if cursor[7]<=1: return 2
+				cursor[7]-=1
+				cursor[4]+=1
+				return 6
+			if d==0: return 1
+			d-=1
+		else:
+			if d==0 or stage<3 or stage>5 or pos==bytes.len: return 1
+			let tag=as_u32(bytes[pos])
+			pos+=1
+			if tag>7: return 1
+			var kind=tag
+			if tag>=5: kind-=1
+			if kind!=row[0]: return 2
+			if tag==0:
+				if bytes.len-pos<8: return 1
+				if ((bytes.read_u64_le(pos)>>52)&as_u64(2047))==2047: return 1
+				pos+=8
+			if tag==1:
+				if pos==bytes.len: return 1
+				pos+=1
+			var count: u32=1
+			if tag==2 or tag>=6:
+				if bytes.len-pos<4: return 1
+				count=bytes.read_u32_le(pos)
+				pos+=4
+				if count>67108864 or count>bytes.len-pos: return 1
+			if tag==2:
+				if base_validate(bytes.tail(pos).take(count))!=as_u64(count): return 1
+				if row[3]!=0:
+					cursor[0]=pos+count
+					cursor[3]=6
+					cursor[4]=row[2]
+					cursor[5]=pos
+					cursor[6]=count
+					cursor[7]=row[3]
+					return 6
+				pos+=count
+			if tag>=5:
+				let frame=8+3*d
+				if tag==7:
+					if count!=row[3]: return 2
+					cursor[frame]=5
+					cursor[frame+1]=row[2]
+				else:
+					if row[1]==4294967295: return 2
+					if tag==6 and row[4]!=0 and count>row[4]: return 2
+					cursor[frame]=4
+					cursor[frame+1]=row[1]
+				cursor[frame+2]=count
+			else:
+				d-=1
+	while cursor[10+3*d]==0:
+		if d==0:
+			if pos!=bytes.len: return 1
+			return 0
+		d-=1
+	if d==64: return 1
+	let frame=8+3*d
+	let request=cursor[frame]
+	let key=cursor[frame+1]
+	cursor[frame+2]-=1
+	if request!=4: cursor[frame+1]+=1
+	if d==0: cursor[2]=key+1
+	cursor[0]=pos
+	cursor[1]=d+1
+	cursor[3]=request
+	cursor[4]=key
+	return request

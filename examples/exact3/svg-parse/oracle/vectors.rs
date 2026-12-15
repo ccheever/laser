@@ -17,25 +17,8 @@ fn bytes(data: &[u8]) -> String {
 fn words(v: &[u32]) -> String {
     bytes(&v.iter().flat_map(|x| x.to_le_bytes()).collect::<Vec<_>>())
 }
-fn bits(x: f32) -> u32 {
-    if x.is_nan() {
-        f32::NAN.to_bits()
-    } else {
-        x.to_bits()
-    }
-}
-pub fn segments(path: &r::Path) -> Vec<u32> {
-    use r::Seg::*;
-    path.0
-        .iter()
-        .flat_map(|s| match *s {
-            Move(x, y) => [1, 0, 0, 0, 0, bits(x), bits(y)],
-            Line(x, y) => [2, 0, 0, 0, 0, bits(x), bits(y)],
-            Cubic(a, b, c, d, x, y) => [3, bits(a), bits(b), bits(c), bits(d), bits(x), bits(y)],
-            Close => [4, 0, 0, 0, 0, 0, 0],
-        })
-        .collect()
-}
+mod rows;
+use rows::{bits, segments};
 fn path(s: &str, measure: bool) -> String {
     let (path, ends) = r::parse_d_commands(s);
     assert_eq!(path, r::parse_d(s));
@@ -211,6 +194,13 @@ fn schema() {
 }
 
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("--audit-arcs") {
+        for (i, text) in include_str!("arcs.txt").lines().enumerate() {
+            let case = path(text, false);
+            println!("@export_abi\nfn test_svg_arc_{i}() -> bool:\n\treturn svg_replay_{case}\n");
+        }
+        return;
+    }
     schema();
     let unit = include_str!(concat!(env!("R"), "/svg-parse/src/lib.rs"))
         .split_once("#[cfg(test)]")
@@ -245,6 +235,57 @@ fn main() {
         }
     }
     assert_eq!(harvested, 35);
+    for (x, y, u, v) in [
+        (f32::NAN, 0., 1., 1.),
+        (0., f32::NAN, 1., 1.),
+        (1., 1., f32::NAN, f32::NAN),
+        (0., 0., -0., -0.),
+        (-0., -0., 0., 0.),
+    ] {
+        let p = r::Path(vec![r::Seg::Move(x, y), r::Seg::Line(u, v)]);
+        let (a, b, w, h) = p.bounds().unwrap();
+        cases.push(format!(
+            "bounds(segs: {},data: {})",
+            words(&segments(&p)),
+            words(&[a, b, w, h].map(bits))
+        ));
+    }
+    for (width, height) in [(-0., 0.), (0., -0.), (-f32::from_bits(1), 0.)] {
+        for preserve in [None, Some("xMidYMid slice"), Some("none")] {
+            let m = r::view_box_transform(r::parse_view_box("0 0 24 24"), preserve, width, height)
+                .unwrap();
+            cases.push(format!(
+                "viewport(preserve: {},width: {},height: {},data: {})",
+                bytes(preserve.unwrap_or("").as_bytes()),
+                bits(width),
+                bits(height),
+                words(&m.map(bits))
+            ));
+        }
+    }
+    for m in [
+        [1e-12, 1.3e-16, -3., 3., 1e20, 255.],
+        [1e-12, 0., 0., 1., 0., 0.],
+        [-1e-12, 0., 0., 1., 0., 0.],
+        [9e-13, 0., 0., 1., 0., 0.],
+    ] {
+        let expected = r::invert(m)
+            .map(|a| a.map(bits).to_vec())
+            .unwrap_or_default();
+        cases.push(format!(
+            "inverse(input: {},data: {})",
+            words(&m.map(bits)),
+            words(&expected)
+        ));
+    }
+    cases.push(points("1 2 3 4 5 6e"));
+    cases.push(path("M0 0 C100000 0 -100000 0 0 0", true));
+    cases.push(path("M0 3e38 v3e38", false));
+    cases.push(transform("scale(\u{a0}2\u{a0})"));
+    cases.push(transform("\u{a0}none\u{3000}"));
+    cases.push(paint("url('#id')"));
+    cases.push(path("M1 0 A1 1 0 1 1 0.5 -0.8660254", false));
+    cases.push(transform(&"scale(2)".repeat(32)));
     for s in ["1px", " 2px ", "1%", "-0", "1.25e-4", "1e400"] {
         let v = r::transform::parse_length(s);
         cases.push(format!(

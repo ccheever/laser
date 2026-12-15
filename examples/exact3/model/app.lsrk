@@ -1,0 +1,60 @@
+const MODEL_APP: u32=16
+const MODEL_PRESS: u32=17
+const MODEL_SESSION: u32=18
+const MODEL_GEN: u32=19
+const MODEL_REV: u32=20
+const MODEL_NEXT_OWNER: u32=21
+const MODEL_NEXT_TICKET: u32=22
+const MODEL_NEXT_OP: u32=23
+const MODEL_PEOPLE: u32=24
+const MODEL_STATE: u32=25
+const MODEL_CAPS: u32=26
+const MODEL_REQUESTS: u32=27
+const MODEL_HELD: u32=28
+const MODEL_QUEUE: u32=29
+const MODEL_PAUSED: u32=30
+const MODEL_DEAD: u32=31
+const MODEL_REFUSE: u32=32
+const MODEL_IMAGE: u32=33
+const MODEL_HISTORY: u32=34
+const MODEL_TURN: u32=36
+const MODEL_OUTBOX: u32=40
+
+const MODEL_SAVED: u32=35
+const MODEL_KEYS: u32=50
+const MODEL_CURRENT: u32=52
+
+fn model_kept(m: Slice[u64], key: u64) -> bool:
+	facets no_gc, fuel
+	return model_find(m:, head: MODEL_KEYS, key:)!=0
+
+fn model_read(edit m: Slice[u64], r: u32, key: u64) -> u64:
+	facets no_gc, fuel
+	let v=model_value(m:, head: MODEL_STATE, key:)
+	let wrote43=model_set(edit m:, head: r+2, key:, value: v, duplicate: 0)
+	return v
+
+fn model_app_write(edit m: Slice[u64], r: u32, key: u64, v: u64, file, start, end: u32) -> u32:
+	facets no_gc, fuel
+	let w=model_row(edit m:, head: r+3, n: 5)
+	if w==0: return 0
+	m[w+1]=key
+	m[w+2]=v
+	m[w+3]=as_u64(file)
+	m[w+4]=as_u64(start)
+	m[w+5]=as_u64(end)
+	return w
+
+fn model_app_effect(edit m: Slice[u64], r: u32, owner: u64, k: u32, handler: u32, order, key, file, start, end: u32) -> u32:
+	facets no_gc, fuel
+	let e=model_alloc(edit m:, n: 8)
+	if e==0: return 0
+	m[e]=owner
+	m[e+1]=as_u64(k)
+	m[e+2]=as_u64(handler)
+	m[e+3]=as_u64(order)
+	m[e+4]=as_u64(key)
+	m[e+5]=as_u64(file)
+	m[e+6]=as_u64(start)
+	m[e+7]=as_u64(end)
+	return model_append(edit m:, head: r+4, value: as_u64(e))

@@ -1,0 +1,104 @@
+// Keep the first dependency path, exploring a function body before
+// arguments. The visited set distinguishes functions from derives.
+fn ca_cone(x: Slice[u8], c,key,root: u32, edit w: Slice[u32], edit d: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	var p=pos
+	var i=ca_start(x:, i: 1)
+	while i<ca_end(x:, i: 1):
+		w[x.len/2+i/2]=0
+		i=ca_start(x:, i:)
+	var owner=root
+	i=ca_start(x:, i: owner)
+	var depth: u32=0
+	while owner!=0:
+		if i>=ca_end(x:, i: owner):
+			if owner==root: return pos
+			depth-=2
+			owner=w[depth]
+			i=w[depth+1]
+			continue
+		let t=ca_tag(x:, i:)
+		var def: u32=0
+		var target: u32=0
+		var bad=false
+		if t==CA_IDENT and ca_bound(x:, i:, stop: owner, mode: 0)==0:
+			bad=ca_find(x:, root: c, tag: CA_RESOURCE, key: i)!=0
+			def=ca_find(x:, root: c, tag: CA_DERIVE, key: i)
+		if t==CA_INVOKE:
+			if ca_in(x:, i:, names: b"pending|failed|failure|current|hasMore|capped|pendingMore|failedMore|failureMore"):
+				target=ca_path(x:, node: ca_child(x:, i:))
+				bad=target!=0 and ca_bound(x:, i: target, stop: owner, mode: 0)==0
+			else:
+				def=ca_find(x:, root: 1, tag: CA_FUNCTION, key: i)
+				bad=def==0 and ca_in(x:, i:, names: b"performanceNow|frame|measure")
+		if bad:
+			p=ca_error(edit d:, pos: p, span: ca_span(x:, i: key), id: b"analyze-property-read")
+			var j: u32=0
+			while j<=depth:
+				var a=owner
+				if j<depth: a=w[j]
+				if ca_tag(x:, i: a)==CA_FUNCTION:
+					p=ca_text(edit d:, p:, s: b"fn ")
+				p=ca_text(edit d:, p:, s: b"`")
+				p=ca_name(edit d:, p:, x:, i: a)
+				p=ca_text(edit d:, p:, s: b"` -> ")
+				j+=2
+			if t==CA_IDENT:
+				p=ca_text(edit d:, p:, s: b"resource `")
+				p=ca_name(edit d:, p:, x:, i:)
+				p=ca_text(edit d:, p:, s: b"`")
+			else:
+				p=ca_text(edit d:, p:, s: b"`")
+				p=ca_name(edit d:, p:, x:, i:)
+				p=ca_text(edit d:, p:, s: b"(\xe2\x80\xa6)`")
+				if target!=0:
+					if ca_find(x:, root: c, tag: CA_MUTATION, key: target)!=0:
+						p=ca_text(edit d:, p:, s: b" of mutation `")
+					else if ca_find(x:, root: c, tag: CA_RESOURCE, key: target)!=0:
+						p=ca_text(edit d:, p:, s: b" of resource `")
+					else:
+						p=ca_text(edit d:, p:, s: b" of target `")
+					p=ca_name(edit d:, p:, x:, i: target)
+					p=ca_text(edit d:, p:, s: b"`")
+			p=ca_text(edit d:, p:, s: b": its value would be the oracle's or would change on a step that commits nothing")
+			p=ca_byte(edit d:, p:, v: 0)
+			return p
+		i=ca_start(x:, i:)
+		if def!=0 and w[x.len/2+def/2]==0:
+			w[x.len/2+def/2]=1
+			w[depth]=owner
+			w[depth+1]=i
+			depth+=2
+			owner=def
+			i=ca_start(x:, i: def)
+	return pos
+
+fn ca_check_properties(x: Slice[u8], c: u32, edit w: Slice[u32], edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p: u32=0
+	var prop=ca_child(x:, i: 1)
+	while prop!=0:
+		if ca_tag(x:, i: prop)==CA_PROPERTY:
+			var i=ca_start(x:, i: prop)
+			while i<ca_end(x:, i: prop):
+				let only=ca_tag(x:, i:)==CA_WRITE
+				if (only or ca_tag(x:, i:)==CA_HOLD) and ca_find(x:, root: c, tag: CA_STATE, key: i)==0 and ca_find(x:, root: c, tag: CA_MUTATION, key: i)==0:
+					let def=ca_find(x:, root: c, tag: CA_DERIVE, key: i)
+					if def!=0 and not only:
+						p=ca_cone(x:, c:, key: i, root: def, edit w:, edit d:, pos: p)
+					else:
+						p=ca_error(edit d:, pos: p, span: ca_span(x:, i:), id: b"analyze-property-read")
+						p=ca_text(edit d:, p:, s: b"`")
+						p=ca_name(edit d:, p:, x:, i:)
+						p=ca_text(edit d:, p:, s: b"`")
+						if def!=0:
+							p=ca_text(edit d:, p:, s: b" is a derive; `only writes` names root slots")
+						else if ca_find(x:, root: c, tag: CA_RESOURCE, key: i)!=0:
+							p=ca_text(edit d:, p:, s: b" is a resource: its value would be the oracle's or would change on a step that commits nothing")
+						else:
+							p=ca_text(edit d:, p:, s: b" is not a root state or derive")
+						p=ca_byte(edit d:, p:, v: 0)
+				i=ca_start(x:, i:)
+		prop=ca_next(x:, i: prop)
+	return p
+

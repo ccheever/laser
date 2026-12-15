@@ -36,3 +36,49 @@ LA_MARK_INSERTED, LA_MARK_GROW or LA_MARK_LIMIT. Do not retain node offsets
 across a mutation. la_node_marks_clear resets the table. On a nonzero
 la_node_marks_reclaim result transfer the old storage to the retirement
 queue for that many logical chunks, otherwise reuse the loan.
+
+## Merge at 4c2a6677
+
+No group requests or checks have landed yet. The combined build passed on
+both targets. The current 137-record probe accepted 36 native declarations.
+Core's page directory is available for testing. Start la_pages_default on
+a zeroed u64 index loan of at least LA_PG_HEADER words. Supply a separate
+u64 pool. An insert returns the old value or LA_PAGE_MORE_INDEX or
+LA_PAGE_MORE_SLOTS ORed with the minimum word count. Grow that loan and
+retry. LA_PAGE_LIMIT is terminal. A present result has LA_PAGE_SOME set
+and the low u32 is the caller's payload handle. Initialize both fields of
+LaIndexPair to zero for la_pages_iter and discard the cursor before edits.
+
+For payload retirement call la_pages_retire with four reply words. Hand
+the dense and sparse counts to the arena in order. With reply[2] zero
+there is no further work. Mode 1 supplies reply[3] plain pages. Mode 2
+queues owned slots. In both cases call la_pages_release with that mode.
+Zero completes a hold, 1 consumes a plain page or hole, and LA_PAGE_SOME
+with a payload handle asks the caller to drop the value. The index is
+consumed and unavailable to readers after handing it to the queue.
+
+Core will supply base_map64 and base_map_bytes from base snapshot 002.
+Use the vendored copy in the root. Avoid duplicating it in the joined
+sources. Local group checks may include it from ../vendor/base/table.lsrk.
+
+## Merge at a4758abd
+
+The first five manifests landed. Lengths, text, lists, tree and graph
+join after core on native64 and wasm32. The join resolved 726 names
+and Lean approved 875 of 1,453 sites at each width. Group checks run
+from scratch copies so the lead writes no group files.
+
+### lengths
+
+Accepted the seven-word synchronous expression loan and TRBL side bits.
+Preserve the LaCalcTable descriptor. No shared change needed.
+
+### text
+
+Keep the session scope for paragraph IDs and pass the non-recycled u64
+arena identity on each line lookup. No shared change needed.
+
+### graph
+
+Use the current manifest order and the existing shared records. No shared
+change requested. Lists and tree had no pending requests in this merge.

@@ -1,0 +1,84 @@
+// The external store may have many implementations. K retains an opaque
+// handle and issues one request at a time. The five slots are the raw
+// handle, open flag, pending effect, epoch and accepted packet size.
+// Return values 0..10 are store status. 14 rejects an invalid transition.
+// Borrowed arguments to get, get_many, range and commit stay at the host
+// for the duration of that operation.
+const CH_RAW_NEW: u32=32
+const CH_RAW_OPEN: u32=33
+const CH_ENGINE_OPEN: u32=34
+const CH_RAW_DROP: u32=35
+const CH_DURABLE: u32=36
+const CH_GET: u32=37
+const CH_GET_MANY: u32=38
+const CH_RANGE: u32=39
+const CH_WRITE: u32=40
+const CH_SPACE_QUERY: u32=41
+const CH_CHARGE_EFFECT: u32=42
+const CH_REFUSE_SHARE: u32=43
+const CH_SERVE: u32=44
+const CH_STORE_MAINTAIN: u32=45
+
+pub fn ch_raw(raw: Slice[u64]) -> u64:
+	if raw.len!=5: return 0
+	return raw[0]
+
+fn ch_pending(edit raw: Slice[u64], effect: u32) -> u32:
+	raw[2]=as_u64(effect)
+	return effect
+
+pub fn ch_store(edit raw: Slice[u64], edit state: Slice[u64], op: u32, epoch: u64, pairs: Slice[u64]) -> u32:
+	if raw.len!=5 or state.len!=24 or raw[2]!=0: return 14
+	if op==CH_RAW_NEW:
+		if raw[0]!=0: return 14
+		return ch_pending(edit raw:, effect: op)
+	if raw[0]==0: return 14
+	if op==CH_RAW_DROP: return ch_pending(edit raw:, effect: op)
+	if op==CH_RAW_OPEN:
+		raw[3]=epoch
+		return ch_pending(edit raw:, effect: op)
+	if op==CH_STORE_MAINTAIN: return 0
+	if op<CH_DURABLE or op>CH_SPACE_QUERY: return 14
+	if op==CH_WRITE:
+		var price: FixedArray[u64, 2]=fixed_new()
+		let tag=ch_price(pairs:, edit dst: price.as_mut_slice())
+		if tag==2: return 14
+		if tag==1:
+			state[CH_COMMIT]=2
+			state[CH_CHARGE]=price[0]
+			return 3
+		raw[4]=price[0]
+	if raw[1]==0:
+		if op==CH_DURABLE: return 0
+		return 7
+	return ch_pending(edit raw:, effect: op)
+
+pub fn ch_store_done(edit raw: Slice[u64], edit state: Slice[u64], effect, status: u32, handle: u64) -> u32:
+	if raw.len!=5 or state.len!=24 or effect==0 or raw[2]!=as_u64(effect): return 14
+	raw[2]=0
+	if effect==CH_RAW_NEW:
+		if status!=0: return status
+		if handle==0: return 7
+		raw[0]=handle
+		return 0
+	if effect==CH_RAW_DROP:
+		for i in 0..<5: raw[i]=0
+		let reset=ch_reset(edit state:)
+		return status
+	if effect==CH_RAW_OPEN:
+		if status!=0: return status
+		raw[1]=1
+		return ch_pending(edit raw:, effect: CH_ENGINE_OPEN)
+	if effect==CH_ENGINE_OPEN: return ch_open(edit state:, status: 0, engine: status==0)
+	if effect==CH_WRITE:
+		let action=ch_commit(edit state:, status:, packet: raw[4])
+		if action==1: return ch_pending(edit raw:, effect: CH_CHARGE_EFFECT)
+		if action==2: return ch_pending(edit raw:, effect: CH_REFUSE_SHARE)
+	if effect==CH_CHARGE_EFFECT: return ch_pending(edit raw:, effect: CH_SERVE)
+	if effect==CH_REFUSE_SHARE: return 5
+	// A served error belongs to preparation. It cannot change a
+	// successful write to a failed commit.
+	if effect==CH_SERVE:
+		let recorded=ch_record(edit state:, served: status)
+		return 0
+	return status

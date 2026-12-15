@@ -104,6 +104,13 @@ record SpaceMember:
 	sides: u8
 
 record SpaceIndex:
+	bounds: SpaceCellSpan
+	window: SpaceCellSpan
+	dirty: bool
+	laid: u64
+	probes: u64
+	crowded_cell: SpaceGridKey
+	crowded: u32
 	size: f32
 	coarse: u32
 	offsets: bool
@@ -130,3 +137,62 @@ record SpaceProgress:
 record SpaceEdge:
 	a: u32
 	b: u32
+
+record SpaceEntry:
+	id: u32
+	generation: u32
+	mask: u32
+	bounds: SpaceBox3
+	error: u32
+
+record SpaceComponents:
+	t: SpacePoint3
+	xyz: SpacePoint3
+	scalar: f32
+	scale: SpacePoint3
+	half: SpacePoint3
+	offset: SpacePoint3
+	columns: SpaceColumns
+	position: SpacePoint3
+	matrix: bool
+	layers: bool
+
+record SpaceColumns:
+	x: SpacePoint3
+	y: SpacePoint3
+	z: SpacePoint3
+
+record SpaceReading:
+	base: f64
+	last: f64
+	base_ratio: f64
+	last_ratio: f64
+	slower: bool
+	found: bool
+
+record SpaceRun:
+	mask: u32
+	base: u32
+	used: u32
+	room: u32
+
+record SpaceItem:
+	lo: SpacePoint3
+	hi: SpacePoint3
+	id: u32
+	sides: u8
+
+record SpaceCost:
+	error: u32
+	at: u32
+	compared: u32
+	moved: u32
+	growth: u64
+	allocations: u32
+	masks: bool
+
+// Logical capacities of the two outer vectors, separate from the physical
+// capacities of the backing arenas. Growth charges use initialized lengths.
+record SpaceRunBudget:
+	active: u32
+	spares: u32

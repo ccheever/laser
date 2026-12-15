@@ -1,0 +1,32 @@
+// Test-only projections from looks while that group is independent.
+// A deadline outside u64 is absent. Track::ends still saturates.
+record GcMotionTestEnd:
+	finite: bool
+	tick: u64
+
+fn gc_motion_project(start: u64, ticks, bits: u32) -> GcMotionTestEnd:
+	var extra=as_u64(ticks)
+	if bits!=0: extra=extra+1
+	if start>18446744073709551615-extra:
+		return GcMotionTestEnd(finite: false,tick: 18446744073709551615)
+	return GcMotionTestEnd(finite: true,tick: start+extra)
+
+fn gc_motion_pair(a, b: GcMotionTestEnd) -> GcMotionTestEnd:
+	if not a.finite or not b.finite: return GcMotionTestEnd(finite: false,tick: 0)
+	if a.tick>b.tick: return a
+	return b
+
+fn gc_motion_test_fields(bits: Slice[u8]) -> bool:
+	facets fuel
+	let n=bits.len/4
+	for i in 0..<n:
+		if (bits.read_u32_le(i*4)&0x7f800000)==0x7f800000: return false
+	return true
+
+fn gc_motion_test_tag(curve: GcCurve) -> u32:
+	match curve:
+		GcCurve.Linear: return 0
+		GcCurve.EaseIn: return 1
+		GcCurve.EaseOut: return 2
+		GcCurve.EaseInOut: return 3
+		GcCurve.Step: return 4

@@ -33,3 +33,201 @@ record PcAnchor:
 	normal: PcPoint
 	gap: f64
 	depth: f32
+
+record PcWitness:
+	found: bool
+	travel: f64
+	point: PcPoint
+	normal: PcPoint
+
+record PcQueryWork:
+	refreshed: u64
+	movers: u64
+	candidates: u64
+	parts: u64
+	feature_tests: u64
+
+record PcClosest:
+	squared: f64
+	a: PcPoint
+	b: PcPoint
+
+record PcEdgePair:
+	a: PcPoint
+	b: PcPoint
+	u: PcPoint
+	v: PcPoint
+	n: PcPoint
+	uu: f64
+	vv: f64
+	uv: f64
+	denom: f64
+
+record PcRoots:
+	valid: bool
+	first: f64
+	second: f64
+
+record PcSweep:
+	delta: PcPoint
+	radius: f64
+	target: f64
+	best: PcWitness
+
+record PcRequest:
+	status: u32
+	near: bool
+	delta: PcPoint
+	length: f64
+	distance: f64
+	lo: GMV3
+	hi: GMV3
+	words: u32
+
+record PcQueryFilter:
+	layers: u32
+	include_sensors: bool
+	has_except: bool
+	except: u64
+
+record PcQueryHit:
+	collider: u64
+	body: u64
+	distance: f32
+	fraction: f32
+	point: GMV3
+	normal: GMV3
+
+record PcQuery:
+	kind: u32
+	a: GMV3
+	b: GMV3
+	max_distance: f32
+	shape: u32
+	pose: GMPose
+
+record PcOwed:
+	fresh: bool
+	edited: u32
+	targeted: u32
+	pos: u32
+	code: u32
+	at: u32
+
+record PcBoundary:
+	initialised: bool
+	reopened: bool
+	invalidate: bool
+	reopen: bool
+	owe: bool
+	clear: bool
+
+record PcStraight:
+	origin: GMV3
+	p: GMV3
+	offset: GMV3
+	clamped: bool
+	swept: bool
+	target: bool
+	velocity: GMV3
+	start: GMV3
+	carried: bool
+	carry: PcPoint
+	at: f32
+
+record PcClosing:
+	found: bool
+	speed: f32
+	a: GMV3
+	b: GMV3
+
+record PcClosingFace:
+	fastest: PcClosing
+	low: f32
+	high: f32
+	a: GMV3
+	b: GMV3
+	sum: f32
+	count: u32
+
+record PcShape:
+	kind: u32
+	extent: GMV3
+	table_kind: u32
+	ordinal: u32
+
+record PcBodyShape:
+	source: PcShape
+	pose: GMPose
+	layers: u32
+	touches: u32
+	sensor: bool
+
+record PcCollider:
+	kind: u32
+	extent: GMV3
+	offset: GMV3
+	layers: u32
+	touches: u32
+	sensor: bool
+	sealed: bool
+	table_kind: u32
+	ordinal: u32
+
+record PcBodyDefinition:
+	motion: u32
+	pose: GMPose
+	linear: GMV3
+	angular: GMV3
+	sleep_allowed: bool
+	gravity_scale: f32
+	linear_damping: f32
+	angular_damping: f32
+	swept: bool
+	friction: f32
+	restitution: f32
+	explicit_mass: bool
+	density: f32
+	mass_row: u32
+
+record PcJointDefinition:
+	a: u64
+	b: u64
+	left: GMV3
+	right: GMV3
+	rest_length: f32
+	hertz: f32
+	damping_ratio: f32
+
+record PcPrescription:
+	is_pose: bool
+	pose: GMPose
+	linear: GMV3
+	angular: GMV3
+
+record PcTime:
+	lo: u64
+	hi: u64
+
+record PcProfile:
+	stages: u32
+	bytes: u32
+
+record PcKey:
+	low: u64
+	high: u64
+	i: u32
+	j: u32
+
+record PcCold:
+	action: u32
+	quota: u32
+	cursor: PcKey
+	request: PcKey
+	after: PcKey
+	after_valid: bool
+	rows: u32
+	columns: u32
+	emit: bool
+	output: PcKey
+	more: bool

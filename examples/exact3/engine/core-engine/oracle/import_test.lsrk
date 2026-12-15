@@ -1,0 +1,8 @@
+from "types.lsrk" import CeStackInput
+from "packing.lsrk" import ce_stack_effect, ce_stack_pack
+
+@export_abi
+fn test_ce_sibling() -> bool:
+	let entry=CeStackInput(flags:129,z:-3)
+	let word=ce_stack_pack(flags:entry.flags,z:entry.z)
+	return ce_stack_effect(word) and word==0x81fffffffd

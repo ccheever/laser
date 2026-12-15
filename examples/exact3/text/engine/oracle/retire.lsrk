@@ -1,0 +1,55 @@
+fn te_release_cases(data: Slice[u8], count: u32) -> bool:
+	facets no_gc, fuel
+	var store: FixedArray[u64, 2]=fixed_new()
+	let fifo: MutSlice[u64]=store.as_mut_slice()
+	var pos: u32=0
+	for i in 0..<count:
+		fifo[0]=0
+		var parts=te_parts_new()
+		let n=data.read_u32_le(pos)
+		for j in 0..<n:
+			if not te_parts_add(edit parts:): return false
+		let pops=data.read_u32_le(pos+4)
+		for j in 0..<pops:
+			let taken=te_parts_take(edit parts:)
+		var job=te_retirement(i)
+		let choice=te_parts_retire(edit job:, full: parts.full, edit fifo:)
+		if choice!=te_retire_decision(parts.full): return false
+		var dropped: u32=0
+		if choice==1: dropped=parts.count
+		if dropped!=data.read_u32_le(pos+8) or la_release_queue_is_empty(fifo)!=(data.read_u32_le(pos+12)==1): return false
+		pos+=16
+		for j in 0..<9:
+			let limit=data.read_u32_le(pos)
+			var used: u32=0
+			while used<limit and not la_release_queue_is_empty(fifo):
+				let next=te_retire_step(edit job:, edit fifo:)
+				if next==-1: return false
+				if next>=0:
+					if next==as_i64(parts.full): dropped+=parts.tail
+					else: dropped+=256
+				used+=1
+			if used!=data.read_u32_le(pos+4) or dropped!=data.read_u32_le(pos+8): return false
+			if la_release_queue_is_empty(fifo)!=(data.read_u32_le(pos+12)==1): return false
+			pos+=16
+		if job.stage!=2 or job.remaining!=0 or job.page!=parts.full+1: return false
+	return pos==data.len
+
+@export_abi
+fn test_te_release_retry() -> bool:
+	facets no_gc
+	var store: FixedArray[u64, 2]=fixed_new()
+	let fifo: MutSlice[u64]=store.as_mut_slice()
+	var a=te_retirement(17)
+	var b=te_retirement(18)
+	if te_retire_decision(16777216)!=-1: return false
+	if te_parts_retire(edit job: a, full: 8, edit fifo:)!=2: return false
+	if te_parts_retire(edit job: a, full: 8, edit fifo:)!=-1: return false
+	if te_parts_retire(edit job: b, full: 8, edit fifo:)!=0 or b.stage!=0: return false
+	if te_retire_step(edit job: b, edit fifo:)!=-1: return false
+	for i in 0..<9:
+		if te_retire_step(edit job: a, edit fifo:)!=as_i64(i): return false
+	if te_retire_step(edit job: a, edit fifo:)!=-2: return false
+	if te_retire_step(edit job: a, edit fifo:)!=-1: return false
+	if te_parts_retire(edit job: b, full: 8, edit fifo:)!=2: return false
+	return te_retire_step(edit job: b, edit fifo:)==0
