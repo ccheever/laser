@@ -1,0 +1,78 @@
+fn p3_st(d: Slice[u8], i: u32) -> u32:
+	return d.read_u32_le(4*i)
+
+fn p3_st_wide(d: Slice[u8], i: u32) -> u64:
+	return as_u64(p3_st(d:, i:))|(as_u64(p3_st(d:, i: i+1))<<32)
+
+fn p3_st_vec(d: Slice[u8], i: u32) -> GMV3:
+	return GMV3(x: f32_from_bits(p3_st(d:, i:)), y: f32_from_bits(p3_st(d:, i: i+1)), z: f32_from_bits(p3_st(d:, i: i+2)))
+
+fn p3_st_equal(d: Slice[u8], i: u32, v: GMV3) -> bool:
+	return f32_to_bits(v.x)==p3_st(d:, i:) and f32_to_bits(v.y)==p3_st(d:, i: i+1) and f32_to_bits(v.z)==p3_st(d:, i: i+2)
+
+fn p3_st_stamps(d: Slice[u8]) -> u32:
+	facets fuel
+	var awake: FixedArray[u32,8]=fixed_new()
+	var visiting: FixedArray[u32,8]=fixed_new()
+	var slots: FixedArray[u64,8]=fixed_new()
+	var info: FixedArray[u64,2]=fixed_new()
+	let n=p3_st(d:, i: 3)
+	for i in 0..<n:
+		awake[i]=9
+		visiting[i]=19
+		slots[i]=23
+	let epoch=p3_stamp_step(epoch: p3_st(d:, i: 1), prior: p3_st(d:, i: 2), edit awake: awake.as_mut_slice().take_mut(n), edit visiting: visiting.as_mut_slice().take_mut(n), edit slots: slots.as_mut_slice().take_mut(n), edit info: info.as_mut_slice())
+	if epoch!=p3_st(d:, i: 5) or info[0]!=as_u64(p3_st(d:, i: 4)): return 7
+	if info[1]!=as_u64(p3_st(d:, i: 6)) or info[1]!=as_u64(p3_st(d:, i: 7)): return 8
+	for i in 0..<n:
+		if awake[i]!=p3_st(d:, i: 8+3*i) or visiting[i]!=p3_st(d:, i: 9+3*i) or slots[i]!=as_u64(p3_st(d:, i: 10+3*i)): return 9
+	return 0
+
+fn p3_st_wakes(d: Slice[u8]) -> u32:
+	facets fuel
+	var stamps: FixedArray[u32,7]=fixed_new()
+	var pairs: FixedArray[u32,32]=fixed_new()
+	var dst: FixedArray[u32,8]=fixed_new()
+	for i in 0..<7: stamps[i]=p3_st(d:, i: i+1)
+	for i in 0..<32: pairs[i]=p3_st(d:, i: i+8)
+	let count=p3_step_wakes(stamps: stamps.as_slice(), pairs: pairs.as_slice(), epoch: 4, edit dst: dst.as_mut_slice())
+	if count!=p3_st(d:, i: 40): return 10
+	for i in 0..<count:
+		if dst[i]!=p3_st(d:, i: 41+i): return 11
+	return 0
+
+@export_abi
+pub fn p3_probe_step(d: Slice[u8]) -> u32:
+	facets fuel
+	let kind=p3_st(d:, i: 0)
+	if kind==0:
+		let f=p3_st(d:, i: 1)
+		let n=as_u64(p3_st(d:, i: 3))
+		let count=as_u64(p3_st(d:, i: 4))
+		if p3_step_idle(fresh: (f&1)!=0, pending: (f&2)!=0, frontier: (f&4)!=0, movers: (f&8)!=0, ground: (f&16)!=0)!=(p3_st(d:, i: 5)!=0): return 1
+		if p3_step_batch(frontier: n, colliders: count)!=(p3_st(d:, i: 6)!=0): return 2
+		if p3_rediscover(local: p3_st(d:, i: 2), tested: (f&32)!=0, culled: (f&64)!=0, extra: (f&128)!=0)!=p3_st(d:, i: 7): return 3
+		if p3_step_retry(ground: (f&16)!=0, expanded: (f&256)!=0, prior: count, size: n)!=(p3_st(d:, i: 8)!=0): return 4
+		return 0
+	if kind==1:
+		var total: FixedArray[u64,1]=fixed_new()
+		let status=p3_step_charge(finish: p3_st(d:, i: 1)!=0, limit: p3_st(d:, i: 2), used: p3_st_wide(d:, i: 3), first: p3_st_wide(d:, i: 5), second: p3_st_wide(d:, i: 7), edit total: total.as_mut_slice())
+		if status!=p3_st(d:, i: 9): return 5
+		if status!=1 and total[0]!=p3_st_wide(d:, i: 10): return 6
+		return 0
+	if kind==2: return p3_st_stamps(d:)
+	if kind==3: return p3_st_wakes(d:)
+	if kind==4:
+		var v: FixedArray[f32,3]=fixed_new()
+		let good=p3_reproject(old: p3_st_vec(d:, i: 1), u: p3_st_vec(d:, i: 4), t: p3_st_vec(d:, i: 7), n: p3_st_vec(d:, i: 10), t1: p3_st_vec(d:, i: 13), t2: p3_st_vec(d:, i: 16), seed: p3_st_vec(d:, i: 19), mu: f32_from_bits(p3_st(d:, i: 22)), edit dst: v.as_mut_slice())
+		if good!=(p3_st(d:, i: 23)!=0): return 12
+		if good:
+			for i in 0..<3:
+				if f32_to_bits(v[i])!=p3_st(d:, i: 24+i): return 13
+		return 0
+	let x=p3_st_vec(d:, i: 1)
+	let a=p3_st_vec(d:, i: 4)
+	let q=GMQuat(x: a.x, y: a.y, z: a.z, w: f32_from_bits(p3_st(d:, i: 7)))
+	if not p3_st_equal(d:, i: 8, v: p3_array(v: x)): return 14
+	if not p3_st_equal(d:, i: 11, v: p3_unrotate(q:, v: x)): return 15
+	return 0

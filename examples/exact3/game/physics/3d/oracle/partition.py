@@ -29,13 +29,20 @@ def check(game):
     covered = set()
     for group,paths in groups.items():
         table = Path(group)/"coverage.csv"
-        if not table.is_file():
-            continue
+        assert table.is_file(),table
         for item in csv.DictReader(table.open()):
             path = item["rust_path"]
             assert path in paths and path not in covered, path
             assert int(item["rust_lines"]) == files[path], path
+            assert item["kind"] == ("test" if "/tests/" in path else "example" if "/examples/" in path else "src"),path
+            assert item["status"] in {"untouched","partial","complete","replayed","adapter"},path
+            assert item["rung"] in "01234" and len(item["rung"])==1,path
+            assert (item["status"]=="untouched")==(item["rung"]=="0"),path
+            if item["status"]=="replayed": assert item["kind"]=="test",path
+            for name in item["k_paths"].split():
+                source=Path(group)/name
+                assert source.resolve().is_relative_to(Path.cwd().resolve()) and source.is_file(),source
             covered.add(path)
-    assert groups["rotation"] <= covered
+    assert covered==assigned,sorted(assigned-covered)
     return dict(groups=len(groups),files=len(files),lines=sum(files.values()),
                 rotation=len(groups["rotation"]),types_sha256=frozen)

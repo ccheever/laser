@@ -8,10 +8,10 @@ The files are under laser/examples/exact3/game/physics/3d.
 |---|---:|---:|
 | 2, complete source | 9 | 3,173 |
 | 2, replayed tests | 3 | 555 |
-| 1, partial source | 18 | 8,309 |
+| 1, partial source | 20 | 9,660 |
 | 3 or 4 | 0 | 0 |
 | 1, replayed test files | 18 | 5,865 |
-| 0, remaining and unclaimed | 63 | 17,584 |
+| 0, no replay or port | 61 | 16,233 |
 | Total | 111 | 35,486 |
 
 The 14 groups in GROUPS.tsv are in dependency order. The partition check
@@ -76,7 +76,7 @@ limits of the samples and BLOCKERS.md in the lane root for reproducers.
 
 The revised steer assigns open groups to this lane in dependency order.
 Rotation, convex and scalar rows have K providers. Mesh, geometry, bodies, broad and
-packs are partial. Terrain, search, drift and solver are partial. Commit is partial. One group remains open. No additional group directory was present at
+packs are partial. Terrain, search, drift and solver are partial. Commit and step are partial. All fourteen groups have owners. No additional group directory was present at
 the last merge.
 
 The mesh check
@@ -317,3 +317,15 @@ residual checks on both targets. The full rotation check on 91ed8193
 again produced the two save failures above, with identical stock and
 projected results. The stock debug allocation fixture also measured
 10,882,264 bytes at shared/heap.rs line 278.
+
+## Step
+
+All 1,132 step cases passed Wasm and the three arms. Both targets
+approved 509 sites with 26 checks retained. The cases cover the
+two scratch admission phases, epoch wrap, wake propagation, contact
+impulse transfer, inverse rotation and retry conditions. The root
+partition now checks all 111 paths and 35,486 source and test lines,
+including the example, with no duplicate or missing coverage rows.
+The step projection leaves live world traversal and the transaction
+in Rust. The example and the remaining tests depend on those callers
+and the partial groups listed in BLOCKERS.md.

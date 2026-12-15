@@ -1,0 +1,26 @@
+@export_abi
+fn p3_array(v: GMV3) -> GMV3:
+	return p3_canonical_vec(v:)
+
+@export_abi
+fn p3_unrotate(q: GMQuat, v: GMV3) -> GMV3:
+	return gm_q_rotate(q: gm_q_inverse(q:), v:)
+
+// Move the stored impulse into world space, then back into the current
+// tangent frame. Truncate the normal before computing the disk radius.
+@export_abi
+fn p3_reproject(old, u, t, n, t1, t2, seed: GMV3, mu: f32, edit dst: Slice[f32]) -> bool:
+	let a=gm_v3_scale(a: old, k: seed.x)
+	let b=gm_v3_scale(a: u, k: seed.y)
+	let c=gm_v3_scale(a: t, k: seed.z)
+	let raw=gm_v3_add(a: gm_v3_add(a:, b:), b: c)
+	if not gm_finite3(a: raw): return false
+	let impulse=p3_canonical_vec(v: raw)
+	var j=gm_v3_dot(a: impulse, b: n)
+	if j<0.0: j=0.0
+	let v=GMV2(x: gm_v3_dot(a: impulse, b: t1), y: gm_v3_dot(a: impulse, b: t2))
+	let tangent=p3_row_disk(v:, limit: mu*j)
+	dst[0]=j
+	dst[1]=tangent.x
+	dst[2]=tangent.y
+	return true

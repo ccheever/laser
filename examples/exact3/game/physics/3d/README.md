@@ -69,12 +69,13 @@ test inputs and copies of the original test files.
 | Search | 245 | 123 | 139 | 0 | 70 |
 | Scalar rows | 247 | 354 | 108 | 0 | 30 |
 | Packs | 250 | 446 | 183 | 0 | 41 |
+| Step | 103 | 64 | 78 | 0 | 81 |
 | Commit | 106 | 65 | 57 | 0 | 60 |
 | Solver | 68 | 81 | 70 | 0 | 41 |
 | Drift | 93 | 36 | 61 | 0 | 98 |
 
 Run `./GROUP/check.sh integrated` for each of convex, mesh, geometry,
-bodies, broad, terrain, rows, packs, search, drift and solver to run
+bodies, broad, terrain, rows, packs, search, drift, solver, commit and step to run
 the projection checks and selected original suites. Each group also
 supports `cases` for three-arm replay and `audit` for mutation sweeps.
 
@@ -118,7 +119,10 @@ order, builds one release module for native and Wasm, tests every
 importable declaration across module boundaries, then runs the rotation
 suite and each landed group's check.sh. A failed group keeps its exit
 status and diagnostic tail in combined.json. Other groups still run.
-A directory missing its production join or check is reported.
+The root requires one coverage row for every assigned Rust path. It
+checks line counts, status, file kind and references to K source files.
+In an interrupted run the pending list names the groups without an exit
+status. Only a finished check with all groups passing can report success.
 
 `./check.sh joined` runs the same build and group checks with just the
 differential stage for rotation. The independent build and interface

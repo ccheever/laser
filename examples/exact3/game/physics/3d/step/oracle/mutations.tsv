@@ -1,0 +1,38 @@
+pairs@control	a: u64=128	a: u64=127
+bodies@control	b: u64=256	b: u64=255
+sweeps@control	a=64	a=63
+rows@control	b=192	b=191
+carry@control	used: midway	used: 0
+idle@control	fresh or pending	fresh and pending
+frontier@control	or frontier or movers	or frontier and movers
+ground@control	movers or ground	movers and ground
+cutoff@control	frontier>32	frontier>=32
+density@control	frontier>colliders	frontier>=colliders
+expanded@control	flags=1	flags=0
+culled@control	not tested or culled	not tested and culled
+extra@control	not extra and	extra and
+changed@control	size>prior	size>=prior
+retry@control	ground or expanded	ground and expanded
+epoch@frontier	epoch+%1	epoch+%2
+cost@frontier	3*as_u64	2*as_u64
+wrap@frontier	next=1	next=2
+invalidate@frontier	info[1]=1	info[1]=0
+reset@frontier	start=0	start=prior
+clear@frontier	i>=start	i>start
+awake@frontier	awake[i]=0	awake[i]=1
+visiting@frontier	visiting[i]=0	visiting[i]=1
+slot@frontier	slots[i]=0	slots[i]=1
+either@frontier	low==high	low!=high
+sensor@frontier	+2]!=0 or	+2]!=0 and
+other@frontier	if low: other=b	if high: other=b
+copy@warm	p3_canonical_vec(v:)	v
+inverse@warm	gm_q_inverse(q:)	q
+normal@warm	k: seed.x	k: seed.y
+tangent@warm	k: seed.y	k: seed.z
+second@warm	k: seed.z	k: seed.x
+valid@warm	not gm_finite3	gm_finite3
+projection@warm	b: n)	b: t1)
+nonnegative@warm	if j<0.0	if j>0.0
+radius@warm	mu*j	mu
+first@warm	dst[1]=tangent.x	dst[1]=tangent.y
+last@warm	dst[2]=tangent.y	dst[2]=tangent.x

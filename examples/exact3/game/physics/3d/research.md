@@ -389,3 +389,24 @@ distinct key down over earlier entries. The ordered scan needs a single
 cursor over the live rows. The observer extracts these operations from
 the pinned finalize function. The adapter retains the World, its map
 readers, sorted insert hints, staging arrays and the ground callback.
+
+## Step
+
+The initial two scratch charges count pairs and gathered bodies. The
+final two count scheduled sweeps and scalar rows. In both phases K calls
+the provider twice, stopping at the first refusal, and returns the exact
+required size on capacity failure. Epoch wrap clears old stamps and
+slots, and changes the retry and reopen state even at equal capacity.
+An active nonsensor endpoint transfers wakefulness once per newly
+tested pair, in input order. Refreshed impulses are accumulated in the
+old frame, finite-checked and canonicalised before projection into the
+new basis and clipping by the friction disk. The observer takes the
+decision expressions from attempt before adapting the scratch copy.
+The control checks enumerate every combination of nine booleans.
+
+The projection still receives borrowed slices allocated and resized by
+the Rust buffers. The generic World dispatch, ground walk and transaction
+are not supplied by the K join. Neither this projection nor the example
+establishes a K-owned simulation. The example and architecture tests
+need the registered tier, and each uncredited test stays at zero until
+all of its cases run against the corresponding implementation.
