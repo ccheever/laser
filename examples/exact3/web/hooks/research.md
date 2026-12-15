@@ -232,3 +232,44 @@ returned `MATRIX mechanisms=73 pairs=2628 accepted=2694/2701 documents=6486
 wall_ms=404251`. All seven expected unsupported pairs were accounted
 for and the test passed. The isolated success does not explain the
 original failure or remove it from the integrated result.
+
+## Decision at 335a4d45
+
+[observed] The clean check finished with exit 1, `Rung 3 refused`.
+The full exact-static-web invocation ran 88 targets with 1,037 passes,
+47 failures and 250 ignored tests. The unit target had 455 passes,
+no failures and 117 ignored. The clean adapter and stock doctest each
+passed. Count the last libtest summary for each target. Two nested
+reports printed by failed browser cases would otherwise add one
+pass and one failure. Both remain in scratch logs.
+
+[observed] Rerunning the same 47 test names in 25 targets on stock
+Rust yielded 46 failures at the same assertion sites with the same
+first diagnostic line. The matrix case passed. See the command, names
+and output in [stock-results.json](oracle/stock-results.json) and the
+adapter diagnostics in [evidence.json](evidence.json). The drivers did
+not alter any test or relax a bound. The stock targets include offline
+server failures, script and compression bounds, stale output and
+refusal expectations, and missing Git metadata. The supplied reference
+tree has no .git directory. Tests at omitted.rs:228 invoke git ls-files
+and cannot determine tracked release inputs in either scratch tree.
+
+[observed] The 13 hook cases, one submit case and fixture exchange
+passed. Five of the eight form tests passed. Two hit the byte limit
+directly and the browser wrapper hit it in preflight. The assigned
+tests recorded 136,879 returns from 26 K functions. The range probes
+brought the union to 27. The whole web suite and dependent recorded
+2,702,419 returns from 750 named threads. A trace proves a call ran,
+not that all paths or every caller are covered.
+
+Keep shipping Rust. Only control/emission.rs has complete source
+coverage. control.rs requires the full plan and page providers.
+The two incomplete test files require the stock byte gate and native
+browser evidence. Rung 2 applies to the covered operations in each row.
+The matrix discrepancy and failing integration gates remain open.
+
+[observed] The final repository run after the integration merges again
+reported `LLP references and metadata: spawnSync python3 ETIMEDOUT`
+and `2 check(s) failed in 60.02s.` Running the four parts separately
+passed caps, all 22 cap tests, issue format and 2,169 references across
+328 LLP documents in 49,119 files. Zero errors and zero unchecked.

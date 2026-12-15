@@ -39,6 +39,9 @@ def suite(label, flags, env, package='exact-static-web'):
     if proc.returncode:
         print(text[-900:],flush=True)
         stats['failures']=[x for x in text.splitlines() if x.endswith(' ... FAILED') or x.startswith('error:')][:50]
+    if label.endswith('-web'):
+        from cargo_results import update
+        update(stats,text)
     print(stats,flush=True)
     (work/(label+'.json')).write_text(json.dumps(stats,indent=2))
     return stats

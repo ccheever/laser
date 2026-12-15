@@ -53,8 +53,9 @@ def summarize(e):
     assert r['captured_tests']['ok'] and r['captured_tests']['passed']==r['harvest']['distinct']
     e['rung3']=integration.results()
     e['rung3']['linkage']=linkage()
+    assert all(n in e['rung3']['adapter'] for n in ['hooks','submit','form','exchange'])
     e['rung3']['commands']=['python3 -B oracle/suites.py stock','python3 -B oracle/integration.py']
-    e['rung3']['adapter']='rustc --edition=2021 -O --crate-type=rlib --crate-name hook_ffi -L native=$TMPDIR -l static=hooks $TMPDIR/observed.rs -o $TMPDIR/libhook_ffi.rlib'
+    e['rung3']['adapter_command']='rustc --edition=2021 -O --crate-type=rlib --crate-name hook_ffi -L native=$TMPDIR -l static=hooks $TMPDIR/observed.rs -o $TMPDIR/libhook_ffi.rlib'
     e['rung3']['fixture_command']='node oracle/fixtures.mjs <scratch>/fixtures.json'
     e['rung3']['history']=['First adapter build of web/tests/events.rs failed with E0432 unresolved import crate::hook_ffi. Retried with module-local extern crate.',
         'Range probe setup failed without app.json, then with manifest-required /app. Retried with the upstream fixture manifest.']
