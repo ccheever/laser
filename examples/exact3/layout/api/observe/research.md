@@ -62,3 +62,24 @@ owner's future and produces Debug leaves for the diagnostics. The 10
 cross-job cases return zero, a count, a mismatch or a refusal. The adapter
 also replays private probes after the two unmodified suites, separately
 from the stock test counts. No speed inference follows from these checks.
+
+## Rollback dump
+
+[Observed] K renders session, observation, publication, transaction,
+work and reference fields. It sorts table handles by index and generation,
+merges the arena counts with the multiset of holds and reports unowned
+and missing fragments separately. The Rust boundary supplies Debug bytes
+for foreign values, tree text and the existing arena reference projection.
+Three committed input and answer pairs cover an empty session, observations
+and patches, excess ownership and a missing fragment. The adapter passes
+the original rollback checks. The byte vectors exercise retry after eight
+bytes and a maximal u64 session. Only valid producer spans are supported.
+Sorting by insertion can be quadratic on reversed input. The dump is a
+debug path and does not enter layout scheduling.
+
+[Observed] The first combined build at e1c90be60 stopped with
+`ValueError: base_compare defined in tree/vendor/base/002/text.lsrk and text/vendor/base/text.lsrk`.
+After merging ff3c572c6 the lead's build resolved 1,912 names and Lean
+approved 5,287 of 9,411 sites with 4,124 residual checks on both targets.
+The group gate checks a smaller joined module. The combined build includes
+other group sources and offers no evidence of scheduler integration.

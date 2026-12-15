@@ -31,6 +31,8 @@ def integrated():
         part('pub struct ChildAnswers','impl StepContext')+part('pub struct SavedChildren','impl SavedChildren')+
         Path('oracle/adapter/children.rs').read_text())
     shutil.copyfile('oracle/adapter/compare.rs',src/'state/compare.rs')
+    (src/'state.rs').write_text(Path('oracle/adapter/state.rs').read_text()+Path('oracle/adapter/render.rs').read_text()+
+        'impl LayoutJob { pub fn state_text(&self)->String {Dump::input(self).render()} }\n')
     flags=bindings()
     env={'RUSTFLAGS':flags,'RUSTDOCFLAGS':flags}
     suites=[suite(work,name,env) for name in ['exact-layout','exact-layout-grid']]
@@ -44,6 +46,7 @@ def integrated():
     for fn,wrapper in [('record_observation_inner','record'),('parent_summary_eq','summary')]:
         s=replace_fn(s,fn,lambda b:Path('oracle/'+wrapper+'.rs').read_text().replace('BODY',b))
     f.write_text(s)
+    with (src/'state.rs').open('a') as f:f.write(Path('oracle/state_cases.rs').read_text())
     file=OUT/'adapted-rows.txt'
     file.write_text('')
     suites.append(suite(work,'exact-layout',dict(env,OBS_ROWS=str(file)),('--lib','vectors')))
@@ -51,4 +54,6 @@ def integrated():
     actual=set(file.read_text().splitlines())
     assert actual and actual<=expected,sorted(actual-expected)[:2]
     suites[-1]['matched_vectors']=len(actual)
+    for phase in range(3):
+        assert Path(f'{file}-{phase}').read_bytes()==Path(f'oracle/state{phase}.bin').read_bytes(),phase
     return suites

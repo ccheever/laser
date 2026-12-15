@@ -1,5 +1,12 @@
 from work import *
 seeds=[
+    ('reference diagnosis','expected==held','expected!=held'),
+    ('queued releases','queued: m[28]','queued: m[1]'),
+    ('transaction flags','flag: m[15]','flag: m[22]'),
+    ('table ordering','rows[other]<rows[p]','rows[other]>rows[p]'),
+    ('duplicate holds','id: questions[q+2]','id: 0'),
+    ('short write','dst.len-start','dst.len-start-1'),
+
     ('saved child serial','row[4]==serial','row[4]!=serial'),
     ('fresh question epoch','c[4]=epoch','c[4]=1'),
     ('fresh refusal','if reply==3: return 3','if reply==3: return 2'),

@@ -3,7 +3,7 @@
   "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "6ac0d485fe325546ab2b42a266899a5ea2d3dc40d21efb9ab7185f6f9353d77c",
+  "source_sha256": "daebf7d7e2d6e9bcce1d523cd649247c7b6068f57036f9e1ecae2faf0713f27a",
   "rung1": {
     "commands": [
       "laser verify observe.lsrk --target={native64,wasm32} --lean --json",
@@ -11,23 +11,24 @@
     ],
     "targets": {
       "native64": {
-        "approved": 191,
-        "total": 409,
-        "residual": 218
+        "approved": 392,
+        "total": 699,
+        "residual": 307
       },
       "wasm32": {
-        "approved": 191,
-        "total": 409,
-        "residual": 218
+        "approved": 392,
+        "total": 699,
+        "residual": 307
       }
     }
   },
   "rung2": {
     "harvest": {
       "command": "cargo test --offline --locked -p exact-layout -- --include-ignored --test-threads=1",
-      "passed": 119,
+      "passed": 120,
       "ignored": 0,
       "failed": 0,
+      "state_vectors": 3,
       "transition_vectors": 384,
       "distinct_entries": 6,
       "fixtures": 53
@@ -36,17 +37,23 @@
     "command": "laser test replay.lsrk --json",
     "tests": {
       "ok": true,
-      "passed": 25,
+      "passed": 29,
       "failed": 0,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "elapsed_ms": 1669.376
+      "elapsed_ms": 3370.335
     },
-    "wasm_passed": 25,
+    "wasm_passed": 29,
     "mutants_refused": [
+      "reference diagnosis",
+      "queued releases",
+      "transaction flags",
+      "table ordering",
+      "duplicate holds",
+      "short write",
       "saved child serial",
       "fresh question epoch",
       "fresh refusal",
@@ -87,7 +94,7 @@
     },
     {
       "command": "cargo test --offline --locked -p exact-layout --lib vectors -- --include-ignored --test-threads=1",
-      "passed": 4,
+      "passed": 5,
       "ignored": 0,
       "failed": 0,
       "matched_vectors": 384

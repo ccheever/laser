@@ -8,6 +8,8 @@ def install(src):
     s=replace_fn(s,'parent_summary_eq',lambda b:Path('oracle/summary.rs').read_text().replace('BODY',b))
     f.write_text(s)
     with (src/'children.rs').open('a') as dst:dst.write('\n'+Path('oracle/children_cases.rs').read_text())
+    with (src/'state.rs').open('a') as dst:
+        dst.write('\nuse super::obs_wire;\n'+Path('oracle/adapter/state.rs').read_text().split('mod compare;')[1]+Path('oracle/state_cases.rs').read_text())
     log=OUT/'observed.txt'
     log.write_text('')
     return log
