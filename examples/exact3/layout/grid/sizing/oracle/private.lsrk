@@ -496,3 +496,54 @@ pub fn test_gd_sz_stage_target() -> bool:
 		if not gd_sz_intrinsic(edit s:, edit tracks:, slots:, items:, edit plans:, edit dirty:): return false
 		if s.spreading!=(i==0): return false
 	return true
+
+// Exercise overflow on the add and subtract paths of an intrinsic
+// search. At numerator 1 the product with MIN fits. Its negation fails.
+pub fn test_gd_sz_checked_search() -> bool:
+	facets no_gc, fuel
+	var tracks: Arena[GdTrack]=arena_new(0)
+	var candidates: Arena[u32]=arena_new(0)
+	let span=GdRange(start: 0, end: 1)
+	var t=gd_sz_fixture(base: 1, bits: 1065353216)
+	t.max_weight_hi=LU_SUM_MIN
+	t.max_weight_lo=0
+	if not tracks.push(t): return false
+	for i in 0..<3:
+		t.max_weight_lo=as_u64(i)
+		tracks[0]=t
+		var f=gd_sz_find_new(span:, target: 1, gaps: 0)
+		if f.checked: return false
+		f.checked=true
+		if gd_sz_find_step(edit f:, edit tracks:, edit candidates:, definite: false)!=0: return false
+		if gd_sz_find_step(edit f:, edit tracks:, edit candidates:, definite: false)!=0: return false
+		if i==2: f.weights=lu_wide(2)
+		let code=gd_sz_find_step(edit f:, edit tracks:, edit candidates:, definite: false)
+		if i==1:
+			if code!=0 or not f.changed: return false
+		else:
+			if code!=3: return false
+	for i in 0..<2:
+		t.max_weight_lo=0
+		tracks[0]=t
+		var f=gd_sz_find_new(span:, target: 1, gaps: 0)
+		f.checked=i==1
+		f.weights=LuWide(hi: LU_SIGN, lo: 0)
+		let code=gd_sz_find_step(edit f:, edit tracks:, edit candidates:, definite: false)
+		if code!=i*3: return false
+	return gd_sz_overflow(x: 4, y: LuWide(hi: LU_SIGN, lo: 0))
+
+pub fn test_gd_sz_summary_product() -> bool:
+	facets no_gc, fuel
+	var tracks: Arena[GdTrack]=arena_new(0)
+	var t=gd_sz_fixture(base: 2, bits: 1065353216)
+	if not tracks.push(t): return false
+	t.max_weight_hi=LU_SUM_MAX
+	t.max_weight_lo=0xffffffffffffffff
+	if not tracks.push(t): return false
+	var s=gd_axis_sizing_new(first: 0, count: 2, gap: 0, definite: false, basis: 0, lower: 0, upper: LU_MAX, min_content: false, align: 0)
+	s.checked=true
+	if not gd_sz_summarize(edit s:, edit tracks:): return false
+	let q=s.fraction
+	if q.n!=2: return false
+	if gd_sz_summarize(edit s:, edit tracks:): return false
+	return s.overflow

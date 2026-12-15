@@ -222,7 +222,7 @@ def main():
     owner_tests(abi)
     evidence["edge_probes"]=check_edges(run,rust,work,abi,laser)
     print(evidence["edge_probes"],flush=True)
-    evidence["release_sweep"]=release_sweep(run,rust,work,abi)
+    evidence["release_sweep"]=release_sweep(run,rust,work,abi,target)
     print(evidence["release_sweep"],flush=True)
     raw=run(harness(rust,"harvest"))
     axes=trace()

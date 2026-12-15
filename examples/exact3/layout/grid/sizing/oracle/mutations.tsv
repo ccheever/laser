@@ -85,3 +85,10 @@ limit_plan	fit beyond minimum limit	p.stage==2 or p.stage>=4: entry.beyond	p.sta
 limit_plan	general preference	if p.stage==2 or p.stage==3: entry.preferred	if true: entry.preferred
 limit_plan	high limb spread factor	entry.room==0 or (w.lo==0 and w.hi==0)	entry.room==0 or (w.lo==0 and w.hi!=0)
 stage_target	max-content eligibility	max_content: not s.definite and not s.min_content	max_content: not s.definite or not s.min_content
+summary_product	summarize fraction	if not gd_sz_include_checked(edit s:, b: gd_sz_fraction(n: as_i64(t.base), d: w)): return false	if false: return false
+checked_search	third limb loss	high.hi!=0 or hi<low.hi or hi>LU_SIGN	high.hi!=0 and hi<low.hi or hi>LU_SIGN
+checked_search	default release mode	checked: false, freezing: false	checked: true, freezing: false
+checked_search	negation overflow	weight.hi==LU_SIGN and weight.lo==0	weight.hi==LU_SIGN and weight.lo!=0
+checked_search	freeze subtraction guard	f.checked and not definite and ((old.hi	f.checked or not definite and ((old.hi
+checked_search	weight addition mode	f.checked and not definite and ((before.hi	f.checked or not definite and ((before.hi
+checked_search	weight addition overflow	f.checked and not definite and ((before.hi	f.checked and not definite or ((before.hi

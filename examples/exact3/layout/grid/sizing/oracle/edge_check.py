@@ -177,23 +177,34 @@ def check_edges(run,rust,work,abi,laser):
     return dict(modes=modes,checked_methods=METHODS,rust_fallbacks_refused=METHODS,finalizer_only_refused=True,
                 altered_k_outputs=list(modes),discarded_finalizer_refused=True)
 
-def release_sweep(run,rust,work,abi):
-    logs=run("cargo","build","--offline","--locked","--release","-p","exact-layout-grid","--message-format=json",cwd=rust)
-    libs=[Path(f) for line in logs.splitlines() for f in json.loads(line).get("filenames",[]) if f.endswith(".rlib")]
-    layout,=[p for p in libs if p.name.startswith("libexact_layout-")]
+def release_sweep(run,rust,work,abi,target):
+    # Rust release wraps and Rust debug panics on overflow. The adapter passes
+    # the build mode to K, so both profiles are compared on the same inputs.
     src=work/"sweep_src"
     shutil.copytree(rust/"layout/grid/src",src)
     shutil.copyfile("oracle/sweep.rs",src/"sweep.rs")
     shutil.copyfile("oracle/adapter/sizing.rs",src/"candidate.rs")
     driver=src/"driver.rs"
     driver.write_text((src/"lib.rs").read_text()+"\nmod candidate; mod sweep; fn main(){sweep::run();}\n")
-    lib=work/"libcandidate.rlib"
-    run("rustc","--edition=2021","-O","--crate-type=rlib","--crate-name","gd_sizing",abi/"sizing.rs",
-        "-Lnative="+str(abi),"-lstatic=gd","-o",lib)
-    run("rustc","--edition=2021",driver,"-O","-Cpanic=abort","-Cdebug-assertions=no","-Coverflow-checks=no",
-        *["-Ldependency="+str(d) for d in sorted({p.parent for p in libs})],
-        "--extern=exact_layout="+str(layout),"--extern=gd_sizing="+str(lib),"-o",work/"sweep",cwd=rust)
-    report=json.loads(run(work/"sweep"))
-    assert report["cases"]>=1_000_000 and min(report[k] for k in ("max_weights","min_weights","frozen"))>0
-    report["generator_sha256"]=hashlib.sha256(Path("oracle/sweep.rs").read_bytes()).hexdigest()
-    return report
+    reports={}
+    for mode in ("release","debug"):
+        flags=["-O","-Cdebug-assertions=no","-Coverflow-checks=no"] if mode=="release" else ["-O","-Cdebug-assertions=yes","-Coverflow-checks=yes"]
+        # The release profile aborts on panic. Catching a panic as a result
+        # needs unwinding, in its own target directory; nothing else changes.
+        profile=["--release","--config",'profile.release.panic="unwind"',"--target-dir",str(target/"sweep-unwind")] if mode=="release" else []
+        logs=run("cargo","build","--offline","--locked",*profile,"-p","exact-layout-grid","--message-format=json",cwd=rust)
+        libs=[Path(f) for line in logs.splitlines() for f in json.loads(line).get("filenames",[]) if f.endswith(".rlib")]
+        layout,=[p for p in libs if p.name.startswith("libexact_layout-")]
+        lib=work/f"libcandidate_{mode}.rlib"
+        run("rustc","--edition=2021","--crate-type=rlib","--crate-name","gd_sizing",*flags,abi/"sizing.rs",
+            "-Lnative="+str(abi),"-lstatic=gd","-o",lib)
+        run("rustc","--edition=2021",driver,*flags,
+            *["-Ldependency="+str(d) for d in sorted({p.parent for p in libs})],
+            "--extern=exact_layout="+str(layout),"--extern=gd_sizing="+str(lib),"-o",work/("sweep_"+mode),cwd=rust)
+        report=json.loads(run(work/("sweep_"+mode)))
+        assert report["cases"]>=1_000_000 and report["axes"]>=1_000_000
+        assert min(report[k] for k in ("max_weights","min_weights","frozen","axis_collects","axes_done","axes_with_saturated_factors"))>0
+        reports[mode]=report
+    # Saturated products wrap in release and panic in debug, on both sides.
+    assert reports["debug"]["panics"]>0 and reports["release"]["panics"]<reports["debug"]["panics"]
+    return dict(reports,generator_sha256=hashlib.sha256(Path("oracle/sweep.rs").read_bytes()).hexdigest())
