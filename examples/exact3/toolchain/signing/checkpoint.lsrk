@@ -1,0 +1,177 @@
+from "text.lsrk" import base_validate, base_find, base_split
+from "radix.lsrk" import base_nibble, base_hex_digit, base_padded
+from "number.lsrk" import base_integer
+from "types.lsrk" import XtcCheckpoint
+
+fn xtc_cp_put(edit dst: Slice[u8], at: u64, s: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let end=at+as_u64(s.len)
+	if end<=as_u64(dst.len):
+		for i in 0..<s.len:
+			dst[as_u32(at)+i]=s[i]
+	return end
+
+fn xtc_cp_label(edit dst: Slice[u8], at: u64, field: u32) -> u64:
+	facets no_gc, fuel
+	if field==1: return xtc_cp_put(edit dst:,at:,s: b"domain")
+	if field==2: return xtc_cp_put(edit dst:,at:,s: b"channel")
+	if field==3: return xtc_cp_put(edit dst:,at:,s: b"root_version")
+	if field==4: return xtc_cp_put(edit dst:,at:,s: b"root_sha256")
+	if field==5: return xtc_cp_put(edit dst:,at:,s: b"targets_seq")
+	if field==6: return xtc_cp_put(edit dst:,at:,s: b"targets_sha256")
+	if field==7: return xtc_cp_put(edit dst:,at:,s: b"timestamp_seq_floor")
+	if field==8: return xtc_cp_put(edit dst:,at:,s: b"timestamp_sha256")
+	return xtc_cp_put(edit dst:,at:,s: b"time_floor")
+
+// Uppercase is refused after validating both digits of the same pair.
+// Never publish a prefix from a failed parse.
+fn xtc_cp_decode(value: Slice[u8], edit decoded: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if value.len!=decoded.len*2: return 5
+	for i in 0..<decoded.len:
+		let a=as_u32(value[2*i])
+		let b=as_u32(value[2*i+1])
+		let hi=base_nibble(a)
+		let lo=base_nibble(b)
+		if hi==16 or lo==16: return 6
+		if (a>=65 and a<=70) or (b>=65 and b<=70): return 7
+		decoded[i]=as_u8(16*hi+lo)
+	return 0
+
+fn xtc_cp_field(line: Slice[u8], field, begin: u32, edit meta: Slice[u64], edit decoded: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let sep=base_find(s: line,needle: b" ",start: 0)
+	if sep<0: return 100+field
+	var expected: FixedArray[u8, 24]=fixed_new()
+	let length=xtc_cp_label(edit dst: expected.as_mut_slice(),at: 0,field:)
+	let k=as_u32(sep)
+	if as_u64(k)!=length or not line.eq_at(0,expected.as_slice().take(k)) or k+1==line.len: return 200+field
+	let value=line.tail(k+1)
+	if field<3:
+		meta[2*field-1]=as_u64(begin+k+1)
+		meta[2*field]=as_u64(value.len)
+		return 0
+	if field%2==1:
+		for i in 0..<value.len:
+			if value[i]<48 or value[i]>57: return 300+field
+		if value.len>1 and value[0]==48: return 400+field
+		let slot=5+(field-3)/2
+		if base_integer(s: value,is_signed: false,edit dst: meta.tail_mut(slot))!=0: return 300+field
+		return 0
+	if field==8:
+		if value.len==4 and value.eq_at(0,b"none"): return 0
+		meta[9]=1
+	let at=16*(field-4)
+	return xtc_cp_decode(value:,edit decoded: decoded.tail_mut(at).take_mut(32))
+
+fn xtc_cp_signatures(block: Slice[u8], start: u32, edit meta: Slice[u64], edit decoded: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var length=block.len
+	if length!=0 and block[length-1]==10: length-=1
+	var ends: FixedArray[u32, 16]=fixed_new()
+	let count=base_split(s: block.take(length),sep: 10,edit ends: ends.as_mut_slice())
+	if count<1: return 8
+	var begin: u32=0
+	var key: FixedArray[u8, 32]=fixed_new()
+	for i in 0..<as_u32(count):
+		let line=block.tail(begin).take(ends[i]-begin)
+		if line.len<4 or not line.eq_at(0,b"sig "): return 9
+		let space=base_find(s: line,needle: b" ",start: 4)
+		if space<0: return 10
+		let split=as_u32(space)
+		let id=xtc_cp_decode(value: line.tail(4).take(split-4),edit decoded: key.as_mut_slice())
+		if id!=0: return id
+		let sig=xtc_cp_decode(value: line.tail(split+1),edit decoded: decoded.tail_mut(96+i*64).take_mut(64))
+		if sig!=0: return sig
+		meta[11+i]=as_u64(start+begin+4)
+		begin=ends[i]+1
+	meta[10]=as_u64(count)
+	return 0
+
+// Word 0 is the signed length. Words 1..4 describe the domain and
+// channel. Words 5..8 are unsigned fields in wire order. Word 9 marks
+// the optional timestamp digest. Keep the input alive for the key IDs.
+@export_abi
+pub fn xtc_trust_publish_parse_checkpoint(s, header: Slice[u8], edit meta: Slice[u64], edit decoded: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if meta.len<27 or decoded.len<1120: return 255
+	if s.len>65536: return 1
+	if base_validate(s)!=as_u64(s.len): return 2
+	let pos=base_find(s:,needle: b"\x0a---\x0a",start: 0)
+	if pos<0: return 3
+	let payload=s.take(as_u32(pos))
+	var ends: FixedArray[u32, 10]=fixed_new()
+	if base_split(s: payload,sep: 10,edit ends: ends.as_mut_slice())!=10: return 4
+	if ends[0]!=header.len or not payload.eq_at(0,header): return 4
+	meta[9]=0
+	for field in 1..<10:
+		let begin=ends[field-1]+1
+		let line=payload.tail(begin).take(ends[field]-begin)
+		let status=xtc_cp_field(line:,field:,begin:,edit meta:,edit decoded:)
+		if status!=0: return status
+	let start=payload.len+5
+	let status=xtc_cp_signatures(block: s.tail(start),start:,edit meta:,edit decoded:)
+	if status==0: meta[0]=as_u64(payload.len)
+	return status
+
+@export_abi
+pub fn xtc_trust_publish_checkpoint_error(tag: u32, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if tag==1: return xtc_cp_put(edit dst:,at: 0,s: b"origin checkpoint exceeds byte cap")
+	if tag==2: return xtc_cp_put(edit dst:,at: 0,s: b"origin checkpoint is not UTF-8")
+	if tag==3: return xtc_cp_put(edit dst:,at: 0,s: b"origin checkpoint missing signature separator")
+	if tag==4: return xtc_cp_put(edit dst:,at: 0,s: b"origin checkpoint header or field count invalid")
+	if tag==5: return xtc_cp_put(edit dst:,at: 0,s: b"invalid hex length")
+	if tag==6: return xtc_cp_put(edit dst:,at: 0,s: b"invalid hex digit")
+	if tag==7: return xtc_cp_put(edit dst:,at: 0,s: b"hex must be lowercase")
+	if tag==8: return xtc_cp_put(edit dst:,at: 0,s: b"origin checkpoint signature count invalid")
+	if tag==9: return xtc_cp_put(edit dst:,at: 0,s: b"invalid checkpoint sig line")
+	if tag==10: return xtc_cp_put(edit dst:,at: 0,s: b"invalid checkpoint sig format")
+	let field=tag%100
+	if field<1 or field>9: return 0
+	var p: u64=0
+	if tag/100==1: p=xtc_cp_put(edit dst:,at: 0,s: b"origin checkpoint missing ")
+	else if tag/100==2: p=xtc_cp_put(edit dst:,at: 0,s: b"origin checkpoint expected ")
+	else if tag/100==3: p=xtc_cp_put(edit dst:,at: 0,s: b"invalid checkpoint ")
+	else if tag/100==4: p=xtc_cp_put(edit dst:,at: 0,s: b"non-canonical integer for checkpoint ")
+	else: return 0
+	return xtc_cp_label(edit dst:,at: p,field:)
+
+fn xtc_cp_hash(edit dst: Slice[u8], at: u64, hash: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if at+64<=as_u64(dst.len):
+		for k in 0..<32:
+			let byte=as_u32(hash[k])
+			dst[as_u32(at)+2*k]=base_hex_digit(n: byte>>4,upper: false)
+			dst[as_u32(at)+2*k+1]=base_hex_digit(n: byte&15,upper: false)
+	return at+64
+
+fn xtc_cp_number(edit dst: Slice[u8], at, value: u64) -> u64:
+	facets no_gc, fuel
+	var digits: FixedArray[u8, 20]=fixed_new()
+	let n=base_padded(x: value,hex: false,upper: false,width: 1,at: 0,edit dst: digits.as_mut_slice())
+	return xtc_cp_put(edit dst:,at:,s: digits.as_slice().take(as_u32(n)))
+
+@export_abi
+pub fn xtc_trust_publish_format_checkpoint(header, domain, channel: Slice[u8], meta: Slice[u64], hashes: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if meta.len<10 or hashes.len<96 or meta[9]>1: return 0
+	var optional: u32=0
+	if meta[9]==1: optional=64
+	let cp=XtcCheckpoint(domain: 0,channel: 1,root_version: meta[5],root_sha256: 0,targets_seq: meta[6],targets_sha256: 32,timestamp_seq_floor: meta[7],timestamp_sha256: optional,time_floor: meta[8])
+	var p=xtc_cp_put(edit dst:,at: 0,s: header)
+	for field in 1..<10:
+		p=xtc_cp_put(edit dst:,at: p,s: b"\x0a")
+		p=xtc_cp_label(edit dst:,at: p,field:)
+		p=xtc_cp_put(edit dst:,at: p,s: b" ")
+		if field==1: p=xtc_cp_put(edit dst:,at: p,s: domain)
+		else if field==2: p=xtc_cp_put(edit dst:,at: p,s: channel)
+		else if field==3: p=xtc_cp_number(edit dst:,at: p,value: cp.root_version)
+		else if field==4: p=xtc_cp_hash(edit dst:,at: p,hash: hashes.tail(cp.root_sha256))
+		else if field==5: p=xtc_cp_number(edit dst:,at: p,value: cp.targets_seq)
+		else if field==6: p=xtc_cp_hash(edit dst:,at: p,hash: hashes.tail(cp.targets_sha256))
+		else if field==7: p=xtc_cp_number(edit dst:,at: p,value: cp.timestamp_seq_floor)
+		else if field==9: p=xtc_cp_number(edit dst:,at: p,value: cp.time_floor)
+		else if cp.timestamp_sha256==0: p=xtc_cp_put(edit dst:,at: p,s: b"none")
+		else: p=xtc_cp_hash(edit dst:,at: p,hash: hashes.tail(cp.timestamp_sha256))
+	return p
