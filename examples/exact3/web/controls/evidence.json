@@ -1,6 +1,6 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rung1": {
     "commands": [
@@ -79,7 +79,7 @@
       "$LASER test $TMPDIR/replay.lsrk --json",
       "$LASER test $TMPDIR/replay.lsrk --json",
       "node oracle/wasm.mjs $TMPDIR/controls.wasm",
-      "python3 -B oracle/mutate.py 40",
+      "sweep.recorded()",
       "python3 -B oracle/regress.py",
       "mutate.directed()",
       "python3 -B oracle/joined.py"
@@ -201,6 +201,7 @@
         "events",
         "controls"
       ],
+      "identical_vendor_declarations": 0,
       "sources": [
         "embed/route_embed.lsrk",
         "embed/windows.lsrk",
@@ -348,7 +349,31 @@
         "text_writer.lsrk": 40,
         "writer.lsrk": 40
       },
-      "sampled": 602
+      "sampled": 602,
+      "reused": {
+        "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+        "revision": "ddfec67c2",
+        "command": "python3 -B oracle/mutate.py 40",
+        "files": [
+          "a_boundary.lsrk",
+          "admission.lsrk",
+          "bootstrap.lsrk",
+          "cold.lsrk",
+          "decisions.lsrk",
+          "facts.lsrk",
+          "flags.lsrk",
+          "fragments.lsrk",
+          "gesture_values.lsrk",
+          "needs.lsrk",
+          "ordinary.lsrk",
+          "reader.lsrk",
+          "report.lsrk",
+          "rows.lsrk",
+          "text_writer.lsrk",
+          "writer.lsrk"
+        ],
+        "manifest": "oracle/sweep.json"
+      }
     },
     "directed": [
       [
@@ -1101,7 +1126,112 @@
           ]
         ]
       }
-    ]
+    ],
+    "mutation_recheck": {
+      "reason": "The concurrent worker failed during a temporary working directory change in the web assembler. Repeated these stages in order in a separate work directory. The join matched the original result. The integrated gate remains red.",
+      "commands": [
+        "joined.test(work)",
+        "check.sample(40, *sweep.recorded())"
+      ],
+      "fix": "f1b44a9d03"
+    },
+    "post_merge_join": {
+      "groups": [
+        "embed",
+        "events",
+        "controls"
+      ],
+      "identical_vendor_declarations": 0,
+      "sources": [
+        "embed/route_embed.lsrk",
+        "embed/windows.lsrk",
+        "events/arguments.lsrk",
+        "events/bytes.lsrk",
+        "events/commands.lsrk",
+        "events/destructive.lsrk",
+        "events/diagnostic.lsrk",
+        "events/edits.lsrk",
+        "events/encoding.lsrk",
+        "events/events.lsrk",
+        "events/focus.lsrk",
+        "events/policy.lsrk",
+        "events/press.lsrk",
+        "events/press_haptic.lsrk",
+        "events/press_rows.lsrk",
+        "events/runtime.lsrk",
+        "events/scheme.lsrk",
+        "events/selection.lsrk",
+        "events/shortcuts.lsrk",
+        "events/tooltip.lsrk",
+        "controls/a_boundary.lsrk",
+        "controls/admission.lsrk",
+        "controls/bootstrap.lsrk",
+        "controls/cold.lsrk",
+        "controls/decisions.lsrk",
+        "controls/facts.lsrk",
+        "controls/flags.lsrk",
+        "controls/fragments.lsrk",
+        "controls/gesture_values.lsrk",
+        "controls/needs.lsrk",
+        "controls/ordinary.lsrk",
+        "controls/reader.lsrk",
+        "controls/report.lsrk",
+        "controls/rows.lsrk",
+        "controls/text_writer.lsrk",
+        "controls/writer.lsrk"
+      ],
+      "sha256": {
+        "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+        "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+        "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+        "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+        "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+        "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+        "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
+        "web_events_location.lsrk": "bed130baf68887c3b77fc16928458f98ec85198e9edbb34bfc95b9c80be1beac",
+        "webjoined.lsrk": "357bd283b33bd7acc2275c55d53857946969b091d75199afff470e30116dc71c"
+      },
+      "native64": {
+        "approved": 2746,
+        "residual": 1125
+      },
+      "wasm32": {
+        "approved": 2746,
+        "residual": 1125
+      },
+      "public_functions": {
+        "embed": 10,
+        "events": 106,
+        "controls": 52
+      },
+      "embed": {
+        "calls": 189,
+        "bytes": 416375
+      },
+      "controls": {
+        "calls": 5616,
+        "bytes": 416375,
+        "private": 0,
+        "event_lowerings": 4,
+        "listener_checks": 8
+      }
+    },
+    "post_merge_commands": [
+      "$LASER verify $TMPDIR/controls.lsrk --target=native64 --lean --json",
+      "$LASER verify $TMPDIR/controls.lsrk --target=wasm32 --lean --json",
+      "$LASER build $TMPDIR/controls.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libcontrols.a",
+      "$LASER build $TMPDIR/controls.lsrk --release --lean --target=wasm32 -o $TMPDIR/controls.wasm",
+      "rustc --edition=2021 -O $TMPDIR/cold.rs -o $TMPDIR/cold",
+      "$TMPDIR/cold",
+      "rustc --edition=2021 -O oracle/reader.rs -o $TMPDIR/reader",
+      "$TMPDIR/reader",
+      "$LASER test $TMPDIR/replay.lsrk --json",
+      "$LASER test $TMPDIR/replay.lsrk --json",
+      "node oracle/wasm.mjs $TMPDIR/controls.wasm",
+      "python3 -B oracle/joined.py"
+    ],
+    "post_merge_revision": "549c1a092f",
+    "base_matches": "007"
   },
   "rung3": {
     "commands": [
@@ -1332,60 +1462,60 @@
       "distinct": 212
     },
     "exact-static-web": {
-      "passed": 1038,
-      "failed": 46,
+      "passed": 1037,
+      "failed": 47,
       "ignored": 250,
       "targets": 88,
       "exit": 101,
-      "calls": 3826045,
+      "calls": 3821222,
       "entries": {
         "ce_drive": 482,
         "ce_lower": 261,
         "ce_rebase": 482,
-        "web_control_admit": 13313,
-        "web_control_bootstrap": 3702,
+        "web_control_admit": 13281,
+        "web_control_bootstrap": 3696,
         "web_control_cache": 269,
-        "web_control_code": 1363099,
-        "web_control_complete": 13188,
-        "web_control_cut": 8891,
-        "web_control_decision": 40041,
-        "web_control_editable": 5858,
-        "web_control_flags": 29270,
-        "web_control_fragment": 18931,
-        "web_control_fresh": 9879,
+        "web_control_code": 1361556,
+        "web_control_complete": 13158,
+        "web_control_cut": 8875,
+        "web_control_decision": 39945,
+        "web_control_editable": 5838,
+        "web_control_flags": 29249,
+        "web_control_fragment": 18919,
+        "web_control_fresh": 9870,
         "web_control_guard": 1375,
-        "web_control_hand": 5685,
+        "web_control_hand": 5680,
         "web_control_history": 345,
-        "web_control_index": 13188,
-        "web_control_initial": 13502,
-        "web_control_json": 10284,
-        "web_control_kind": 711950,
-        "web_control_listened": 4444,
-        "web_control_literal": 52898,
-        "web_control_location": 6412,
-        "web_control_maps": 397563,
+        "web_control_index": 13158,
+        "web_control_initial": 13470,
+        "web_control_json": 10249,
+        "web_control_kind": 711270,
+        "web_control_listened": 4430,
+        "web_control_literal": 52871,
+        "web_control_location": 6396,
+        "web_control_maps": 397259,
         "web_control_mark": 4,
-        "web_control_needs": 13188,
-        "web_control_notes": 5318,
-        "web_control_ordinary": 5815,
-        "web_control_ordinary_rows": 25732,
-        "web_control_origin": 5256,
+        "web_control_needs": 13158,
+        "web_control_notes": 5303,
+        "web_control_ordinary": 5794,
+        "web_control_ordinary_rows": 25697,
+        "web_control_origin": 5240,
         "web_control_pure": 10380,
         "web_control_reader_input": 213,
-        "web_control_reader_join": 913,
-        "web_control_readonly": 3703,
-        "web_control_reference": 70325,
+        "web_control_reader_join": 905,
+        "web_control_readonly": 3691,
+        "web_control_reference": 70255,
         "web_control_repair": 270,
         "web_control_request": 482,
-        "web_control_row_flags": 3676,
+        "web_control_row_flags": 3671,
         "web_control_tested": 93,
         "web_control_text": 1416,
         "web_control_text_rows": 2758,
-        "web_control_token": 381465,
-        "web_control_unconditional": 4444,
+        "web_control_token": 380326,
+        "web_control_unconditional": 4430,
         "web_control_value": 93,
-        "web_control_verdict": 521450,
-        "web_control_writer": 43739
+        "web_control_verdict": 520966,
+        "web_control_writer": 43693
       },
       "suites": {
         "control_slice": {
@@ -1458,6 +1588,9 @@
         ],
         "llp1184_regressions": [
           "r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors"
+        ],
+        "mechanism_matrix": [
+          "every_mechanism_and_pair_publishes"
         ],
         "mode_pins": [
           "changing_modes_refuse_incompatible_binding_shapes_by_name",
@@ -1569,10 +1702,10 @@
     },
     "suppressed_traces_refused": 37,
     "stock_comparison": {
-      "passed": 0,
+      "passed": 1,
       "failed": 46,
       "ignored": 0,
-      "targets": 24,
+      "targets": 25,
       "exit": 101,
       "failures": {
         "authored_data": [
@@ -1685,6 +1818,7 @@
         "--test=form",
         "--test=list_decl",
         "--test=llp1184_regressions",
+        "--test=mechanism_matrix",
         "--test=mode_pins",
         "--test=omitted",
         "--test=paint_edits",
@@ -1710,6 +1844,7 @@
         "covered_members_fixture_publishes",
         "draft_is_emitted_before_publication",
         "events_unchanged_pages_keep_all_main_artifacts",
+        "every_mechanism_and_pair_publishes",
         "feed_closure_and_handwritten_bytes",
         "inherited_rows_awaiting_live_pin_projection_are_named",
         "long_list_fixture_writes_both_declarations_and_zero_extra_script_logic",
@@ -1746,8 +1881,17 @@
         "words_beside_live_fixture_reports_resource_reason_and_keeps_bytes"
       ],
       "same_assertion_site": 46,
-      "other_sites": {},
-      "not_reproduced": {}
+      "other_sites": {
+        "mechanism_matrix::every_mechanism_and_pair_publishes": [
+          "web/tests/mechanism_matrix.rs:208:5",
+          null
+        ]
+      },
+      "not_reproduced": {
+        "mechanism_matrix": [
+          "every_mechanism_and_pair_publishes"
+        ]
+      }
     },
     "stock_dependent": {
       "passed": 0,
@@ -1780,6 +1924,16 @@
         "tabs::routes_tabs_script_cost"
       ]
     },
-    "passed": false
+    "passed": false,
+    "matrix_retry": {
+      "command": "oracle/runner.sh <adapter mechanism_matrix test binary> --exact every_mechanism_and_pair_publishes",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "filtered": 9,
+      "exit": 0,
+      "calls": 545736,
+      "seconds": 1072.98
+    }
   }
 }

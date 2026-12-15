@@ -1,0 +1,26 @@
+from "pending_swap.lsrk" import TuiPendingSwapRow, tui_pending_swap_create, tui_pending_swap_find, tui_pending_swap_edit
+
+pub fn test_tui_pending_swap_rows() -> bool:
+	facets fuel
+	var rows: Arena[TuiPendingSwapRow]=arena_new(0)
+	var full: Arena[TuiPendingSwapRow]=arena_new(1)
+	var item=TuiPendingSwapRow(owner: 1, token: 1, sequence: 1, generation: 1, requests: 1, started: 1, staged_plan: 1, effective_plan: 1, plan_bytes: 1, ibc_bytes: 1, has_ts: 1, rollback: 1, cause: 1)
+	if tui_pending_swap_find(rows:,owner: 1,token: 1)!=0xffffffff: return false
+	if tui_pending_swap_create(edit rows: full,item:)!=0xffffffff: return false
+	if tui_pending_swap_create(edit rows:,item:)!=0: return false
+	if tui_pending_swap_find(rows:,owner: 1,token: 1)!=0: return false
+	if tui_pending_swap_find(rows:,owner: 0,token: 1)!=0xffffffff: return false
+	if tui_pending_swap_find(rows:,owner: 1,token: 0)!=0xffffffff: return false
+	item.sequence=2
+	item.owner=2
+	if tui_pending_swap_edit(edit rows:,slot: 0,item:): return false
+	item.owner=1
+	item.token=2
+	if tui_pending_swap_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).sequence!=1: return false
+	if tui_pending_swap_create(edit rows:,item:)!=1: return false
+	item.token=1
+	if not tui_pending_swap_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).sequence!=2: return false
+	if tui_pending_swap_create(edit rows:,item:)!=2: return false
+	return tui_pending_swap_find(rows:,owner: 1,token: 1)==2 and tui_pending_swap_find(rows:,owner: 1,token: 2)==1

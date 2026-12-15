@@ -1,4 +1,4 @@
-import collections, hashlib, itertools, json, os, subprocess
+import collections, hashlib, itertools, json, os, signal, subprocess
 from pathlib import Path
 
 CLIENT = Path(__file__).resolve().parents[1]/'child_matrix.rs'
@@ -21,7 +21,8 @@ def debug_args(command, src, env):
 
 SINGLE = set("""default len is_empty iter clone eq hash debug pretty from_vec collect extend
                 push push_retained push_shared push_borrowed push_foreign push_shared_foreign
-                hold_foreign_push publish publish_foreign source_after_edits drain""".split())
+                hold_foreign_push publish_reader publish publish_foreign source_after_edits own_write
+                drain""".split())
 SWEEP = set("""index get chunk_ptr_eq with_hint index_mut index_mut_shared replace replace_unique
                replace_equal shift_y_from shift_negative shift_zero clone_prefix prefix_foreign
                replace_foreign shift_foreign""".split())
@@ -45,6 +46,76 @@ def check_point(ws,command,binary,reference):
         faults[fault]=rejected
     print('Point faults rejected',faults)
     return faults
+
+# Every op the adapter sends through a shared entry. Skipping any one of
+# them without calling K must change the matrix or stop the program.
+# with_hint (call 1) records only a capacity hint Rust never exposes;
+# single_slice (view 3) is a fast path whose one caller, receipt.rs, reads
+# the same children through chunk_slice when it answers None; and
+# the owner release runs as chunk 4 in a debug build and chunk 1 otherwise. The
+# crate-internal views (chunk_slice and chunks) serve other
+# modules of the crate, so the crate's own suite must fail without them.
+# The owner retain (chunk 3) serves FragmentArena::own, which nothing in
+# the adapted crate calls; the check confirms that from its source.
+OPS={'la_lists_child_call':range(1,18),'la_lists_children_view':range(0,12),
+     'la_lists_chunk':range(0,5)}
+UNOBSERVABLE={('la_lists_child_call',1),('la_lists_children_view',3)}
+DEBUG_ONLY={('la_lists_chunk',4)}
+RELEASE_ONLY={('la_lists_chunk',1)}
+CRATE_ONLY={('la_lists_children_view',o) for o in (4,5,10)}
+UNREACHABLE={('la_lists_chunk',3)}
+
+def crate_skips(work,env):
+    import re
+    src=work/'layout/api/src'
+    callers=[f.name for f in src.rglob('*.rs') if f.name!='child_list.rs'
+             and re.search(r'\.own\(',f.read_text())]
+    assert callers==[], ('FragmentArena::own has callers', callers)
+    results={}
+    for f,o in sorted(CRATE_ONLY):
+        # A skipped view can make a crate loop forever; a suite that does not
+        # finish within the limit has refused the skip as surely as a failure.
+        p=subprocess.Popen(['cargo','test','--offline','--locked','--release','-p','exact-layout',
+                            '--','--include-ignored'],cwd=work,stdout=subprocess.PIPE,
+                           stderr=subprocess.STDOUT,text=True,start_new_session=True,
+                           env=dict(env,LISTS_OP_SKIP=f'{f}:{o}'))
+        try:
+            text,_=p.communicate(timeout=900)
+        except subprocess.TimeoutExpired:
+            os.killpg(p.pid,signal.SIGKILL)
+            p.communicate()
+            results[f'{f}:{o}']='timeout'
+            continue
+        failed=sum(int(x) for x in re.findall(r'test result: FAILED\. \d+ passed; (\d+) failed',text))
+        assert p.returncode and failed, ('crate suite survived skipping K', f, o)
+        results[f'{f}:{o}']=failed
+    print('Crate suite failed without each internal view',results)
+    return results
+
+def skip_ops(binary,reference,profile):
+    import concurrent.futures
+    jobs=[(f,o) for f,ops in OPS.items() for o in ops
+          if (f,o) not in UNOBSERVABLE|CRATE_ONLY|UNREACHABLE
+          and (f,o) not in (RELEASE_ONLY if profile=='debug' else DEBUG_ONLY)]
+    def one(job):
+        env=dict(os.environ,LISTS_OP_SKIP=f'{job[0]}:{job[1]}')
+        try:
+            p=subprocess.run([binary],env=env,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=300)
+        except subprocess.TimeoutExpired:
+            return job,'timeout'
+        if p.returncode:
+            return job,f'exit {p.returncode}'
+        out=p.stdout.splitlines(keepends=True)
+        for k,(x,y) in enumerate(itertools.zip_longest(reference,out)):
+            if x!=y:
+                return job,f'line {k+1}'
+        return job,None
+    with concurrent.futures.ThreadPoolExecutor(2) as pool:
+        results=dict(pool.map(one,jobs))
+    survived=[job for job,why in results.items() if why is None]
+    assert not survived, ('skipping K survived', survived)
+    print(profile,'op skips refused',len(results))
+    return {f'{f}:{o}':why for (f,o),why in results.items()}
 
 def compare(ws,command,core,work,adapted_env):
     results = {}
@@ -97,5 +168,8 @@ def compare(ws,command,core,work,adapted_env):
                                 total=sum(counts.values()),mismatches=sum(mismatches.values()))
         if not mismatches:
             results[profile]['point_faults'] = check_point(ws,command,binary,points)
+            reference = paths[0].read_bytes().splitlines(keepends=True)
+            results[profile]['op_skips'] = skip_ops(binary,reference,profile)
     assert not any(r['mismatches'] for r in results.values()), results
+    results['crate_skips'] = crate_skips(work,adapted_env)
     return results

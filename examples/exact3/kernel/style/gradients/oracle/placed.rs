@@ -32,35 +32,69 @@ impl Gradient {
             )
             .unwrap() as usize;
         }
-        assert!(
-            g[5] != 2,
-            "index out of bounds: the len is 0 but the index is 0"
-        );
-        let mut ramp = Gradient {
-            kind: self.kind,
-            repeating: false,
-            interpolation: self.interpolation,
-            stops: out[..n]
-                .iter()
-                .map(|&v| Stop {
-                    at: f32::from_bits(v as u32),
-                    unit: StopUnit::Percent,
-                    color: self.stops[(v >> 32) as usize].color,
-                })
-                .collect(),
-        };
-        if g[5] == 1 {
-            let resolved = ramp.resolved_with(dark, wide);
-            let color = ColorValue::Fixed(Color(k::ks_grad_average(&pixels(&resolved)).unwrap()));
-            ramp.interpolation = None;
-            ramp.stops = [0., 100.]
-                .map(|at| Stop {
-                    at,
-                    color,
-                    unit: StopUnit::Percent,
-                })
-                .to_vec();
+        let source: Vec<_> = self
+            .stops
+            .iter()
+            .map(|s| {
+                let [tag, a, b, c, d] = authored(s.color);
+                k::KsColorValue { tag, a, b, c, d }
+            })
+            .collect();
+        let mut points = vec![0; n.max(2)];
+        let mut tags = vec![0; points.len()];
+        let mut payloads = vec![0; points.len()];
+        let mut resolved = None;
+        loop {
+            let result = k::ks_grad_publish(
+                g[5],
+                &out[..n],
+                &source,
+                resolved.is_some(),
+                resolved.as_deref().unwrap_or(&[]),
+                &mut points,
+                &mut tags,
+                &mut payloads,
+            )
+            .unwrap();
+            let action = result >> 32;
+            let interpolation = match action {
+                1 | 2 => self.interpolation,
+                3 => None,
+                4 => panic!("index out of bounds: the len is 0 but the index is 0"),
+                _ => panic!("invalid K gradient"),
+            };
+            let ramp = Gradient {
+                kind: self.kind,
+                repeating: false,
+                interpolation,
+                stops: (0..result as u32 as usize)
+                    .map(|i| Stop {
+                        at: f32::from_bits(points[i]),
+                        unit: StopUnit::Percent,
+                        color: from_packed(tags[i], payloads[i]),
+                    })
+                    .collect(),
+            };
+            if action != 2 {
+                return (ramp, geometric(&g));
+            }
+            resolved = Some(pixels(&ramp.resolved_with(dark, wide)));
         }
-        (ramp, geometric(&g))
+    }
+}
+fn from_packed(tag: u32, x: u64) -> ColorValue {
+    use ColorValue::*;
+    match tag {
+        0 => Fixed(Color(x as u32)),
+        1 => LightDark(Color(x as u32), Color((x >> 32) as u32)),
+        2 => Role(x as u8),
+        3 => Platform(x as u16),
+        4 => Wide(x as u16),
+        5 => Moving(
+            [x as i16, (x >> 16) as i16, (x >> 32) as i16],
+            (x >> 48) as u8,
+        ),
+        6 => Profiled(x as u16),
+        _ => unreachable!(),
     }
 }

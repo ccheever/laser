@@ -28,4 +28,6 @@ pub fn test_ledger_abi_edges() -> bool:
 	if at_read_ledger(s: b"abcde",edit text: text.as_mut_slice(),edit measured: m.as_mut_slice(),edit ceiling: c.as_mut_slice())!=0xffffffff: return false
 	if at_read_ledger(s: b"ab",edit text: text.as_mut_slice(),edit measured: m.as_mut_slice().take_mut(20),edit ceiling: c.as_mut_slice())!=0xffffffff: return false
 	if at_read_ledger(s: b"ab",edit text: text.as_mut_slice(),edit measured: m.as_mut_slice(),edit ceiling: c.as_mut_slice().take_mut(20))!=0xffffffff: return false
-	return at_read_ledger(s: b"ab",edit text: text.as_mut_slice(),edit measured: m.as_mut_slice(),edit ceiling: c.as_mut_slice())==0xfffffffe
+	if at_read_ledger(s: b"ab",edit text: text.as_mut_slice(),edit measured: m.as_mut_slice(),edit ceiling: c.as_mut_slice())!=0xfffffffe: return false
+	// Text exactly as long as the input is enough.
+	return at_read_ledger(s: b"abcd",edit text: text.as_mut_slice(),edit measured: m.as_mut_slice(),edit ceiling: c.as_mut_slice())==0xfffffffe

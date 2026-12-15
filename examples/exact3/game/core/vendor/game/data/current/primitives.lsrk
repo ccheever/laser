@@ -1,0 +1,64 @@
+@export_abi
+pub fn base_find(s, needle: Slice[u8], start: u32) -> i64:
+	facets no_gc, fuel
+	if start>s.len or needle.len>s.len-start: return -1
+	if needle.len==0: return as_i64(start)
+	let end=s.len-needle.len+1
+	for i in start..<end:
+		var same=true
+		for j in 0..<needle.len:
+			if s[i+j]!=needle[j]:
+				same=false
+				break
+		if same: return as_i64(i)
+	return -1
+
+@export_abi
+pub fn base_scalar(s: Slice[u8], at: u32) -> u64:
+	if at>=s.len: return 0xffffffff
+	let lead=as_u32(s[at])
+	if lead<128: return (as_u64(at+1)<<32)|as_u64(lead)
+	if lead<194 or lead>244: return 0x1ffffffff
+	var count: u32=2
+	if lead>=224: count=3
+	if lead>=240: count=4
+	var x=lead&(127>>count)
+	for j in 1..<count:
+		if j>=s.len-at: return 0xffffffff
+		let b=as_u32(s[at+j])
+		if b<128 or b>191: return (as_u64(j)<<32)|0xffffffff
+		if j==1:
+			if (lead==224 and b<160) or (lead==237 and b>=160): return 0x1ffffffff
+			if (lead==240 and b<144) or (lead==244 and b>=144): return 0x1ffffffff
+		x=(x<<6)|(b&63)
+	return (as_u64(at+count)<<32)|as_u64(x)
+
+@export_abi
+pub fn base_validate(s: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var at: u32=0
+	while at<s.len:
+		let next=base_scalar(s:, at:)
+		if as_u32(next)==0xffffffff: return (next&0xffffffff00000000)|as_u64(at)
+		at=as_u32(next>>32)
+	return as_u64(at)
+
+@export_abi
+pub fn base_digits(bits: u64, is_signed: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let neg=is_signed and (bits>>63)!=0
+	var n=bits
+	var size: u32=1
+	if neg:
+		n=0-%n
+		size+=1
+	var t=n
+	while t>=10:
+		t=t/10
+		size+=1
+	if size>dst.len: return -1
+	for j in 0..<size:
+		dst[size-1-j]=as_u8(48+n%10)
+		n=n/10
+	if neg: dst[0]=45
+	return as_i64(size)

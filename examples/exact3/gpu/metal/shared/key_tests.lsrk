@@ -1,0 +1,37 @@
+from "gm_keys.lsrk" import gm_library_key, gm_collection_key
+from "rows.lsrk" import GmTargetKey
+
+pub fn test_shared_library_key() -> bool:
+	facets fuel
+	let shader=b"0123456789abcdef0123456789abcdef"
+	let layout=b"ABCDEF0123456789ABCDEF0123456789"
+	var data: FixedArray[u8,64]=fixed_new()
+	var short: FixedArray[u8,63]=fixed_new()
+	if gm_library_key(shader:,layout:,edit dst: short.as_mut_slice())!=0: return false
+	if gm_library_key(shader: shader.take(31),layout:,edit dst: data.as_mut_slice())!=0: return false
+	if gm_library_key(shader:,layout: layout.take(31),edit dst: data.as_mut_slice())!=0: return false
+	if gm_library_key(shader:,layout:,edit dst: data.as_mut_slice())!=64: return false
+	for i in 0..<32:
+		if data[i]!=shader[i] or data[32+i]!=layout[i]: return false
+	return true
+
+fn gm_key_case(fragment, depth, extra: bool, expected: Slice[u8], edit data: Slice[u8], edit short: Slice[u8]) -> bool:
+	facets fuel
+	let seal=b"0123456789abcdef0123456789abcdef"
+	var tiny: FixedArray[u8,42]=fixed_new()
+	var targets: Arena[GmTargetKey]=arena_new(0)
+	if extra:
+		var a=GmTargetKey(format: 141,mask: 9,blend: 0,src_rgb: 1,dst_rgb: 2,op_rgb: 3,src_alpha: 4,dst_alpha: 5,op_alpha: 6)
+		if not targets.push(a): return false
+		if not targets.push(a): return false
+		a.blend=1
+		a.format=0xffffffffffffffff
+		if not targets.push(a): return false
+	if gm_collection_key(seal: seal.take(31),vertex: b"",fragment: b"",has_fragment: false,samples: 0,has_depth: false,depth: 0,targets:,edit dst: data)!=0: return false
+	if gm_collection_key(seal:,vertex: b"",fragment: b"",has_fragment: false,samples: 0,has_depth: false,depth: 0,targets:,edit dst: tiny.as_mut_slice())!=0: return false
+	if gm_collection_key(seal:,vertex: b"a\x00z",fragment: b"\xc2\xa2",has_fragment: fragment,samples: 0x0102030405060708,has_depth: depth,depth: 0x8000000012345678,targets:,edit dst: short)!=0: return false
+	let n=gm_collection_key(seal:,vertex: b"a\x00z",fragment: b"\xc2\xa2",has_fragment: fragment,samples: 0x0102030405060708,has_depth: depth,depth: 0x8000000012345678,targets:,edit dst: data)
+	if n!=expected.len: return false
+	for i in 0..<n:
+		if data[i]!=expected[i]: return false
+	return true

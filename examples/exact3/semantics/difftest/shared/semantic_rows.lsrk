@@ -1,0 +1,130 @@
+from "shared.lsrk" import DtKind, DtDigest
+
+// types::Item. Keep mutation description, optional Rust failure and generated program together.
+pub record DtTypeItem:
+	label: u32
+	source: u32
+	description: u32
+	rust_error: u32
+	program: u32
+
+pub fn dt_type_item_find(rows: Arena[DtTypeItem], label: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.label==label: return i
+	return 0xffffffff
+
+pub fn dt_type_item_add(edit rows: Arena[DtTypeItem], value: DtTypeItem, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_type_item_set(edit rows: Arena[DtTypeItem], id: u32, value: DtTypeItem) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true
+
+// types::Kind. Select Literal, Field, ArgDrop, ArgAdd, ArgType, Eq or Cond in original order.
+pub fn dt_type_kind_find(rows: Arena[DtKind], tag: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.tag==tag: return i
+	return 0xffffffff
+
+pub fn dt_type_kind_add(edit rows: Arena[DtKind], value: DtKind, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	if value.tag>=7: return 0xffffffff
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_type_kind_set(edit rows: Arena[DtKind], id: u32, value: DtKind) -> bool:
+	requires id<rows.len
+	if value.tag>=7: return false
+	rows[id]=value
+	return true
+
+// types::Role. Preserve Plain, Cond and HostArg contexts for the visitor.
+pub record DtTypeRole:
+	tag: u32
+
+pub fn dt_type_role_find(rows: Arena[DtTypeRole], tag: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.tag==tag: return i
+	return 0xffffffff
+
+pub fn dt_type_role_add(edit rows: Arena[DtTypeRole], value: DtTypeRole, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	if value.tag>=3: return 0xffffffff
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_type_role_set(edit rows: Arena[DtTypeRole], id: u32, value: DtTypeRole) -> bool:
+	requires id<rows.len
+	if value.tag>=3: return false
+	rows[id]=value
+	return true
+
+// arith::Case. Retain both operands bit for bit with natural, decimal and date parameters.
+pub record DtArithmeticCase:
+	a_bits: u64
+	b_bits: u64
+	n: u64
+	numeral: u32
+	from_text: u32
+	to_text: u32
+	d: u32
+	g: u32
+
+pub fn dt_arithmetic_case_find(rows: Arena[DtArithmeticCase], numeral: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.numeral==numeral: return i
+	return 0xffffffff
+
+pub fn dt_arithmetic_case_add(edit rows: Arena[DtArithmeticCase], value: DtArithmeticCase, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_arithmetic_case_set(edit rows: Arena[DtArithmeticCase], id: u32, value: DtArithmeticCase) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true
+
+// leanrun::Digest. Hold both digest lanes between calls to the existing digest operations.
+pub fn dt_digest_row_find(rows: Arena[DtDigest], left: u64, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.left==left: return i
+	return 0xffffffff
+
+pub fn dt_digest_row_add(edit rows: Arena[DtDigest], value: DtDigest, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_digest_row_set(edit rows: Arena[DtDigest], id: u32, value: DtDigest) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true

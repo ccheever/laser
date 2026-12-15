@@ -1,0 +1,28 @@
+from "types.lsrk" import TuiAot
+
+pub record TuiAotBootSpecRow:
+	owner: u64
+	token: u64
+	data: TuiAot
+
+pub fn tui_aot_boot_spec_create(edit rows: Arena[TuiAotBootSpecRow],item: TuiAotBootSpecRow) -> u32:
+	facets fuel
+	let slot=rows.len
+	if rows.push(item): return slot
+	return 0xffffffff
+
+pub fn tui_aot_boot_spec_find(rows: Arena[TuiAotBootSpecRow],owner,token: u64) -> u32:
+	facets fuel
+	var i=rows.len
+	while i!=0:
+		i-=1
+		let r=rows.at(i)
+		if r.owner==owner and r.token==token: return i
+	return 0xffffffff
+
+pub fn tui_aot_boot_spec_edit(edit rows: Arena[TuiAotBootSpecRow],slot: u32,item: TuiAotBootSpecRow) -> bool:
+	requires slot<rows.len
+	let r=rows.at(slot)
+	if r.owner!=item.owner or r.token!=item.token: return false
+	rows[slot]=item
+	return true

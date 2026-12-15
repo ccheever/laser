@@ -6,3 +6,4 @@ finite_visit.lsrk	108	1	<	<=	The preceding plus sign either succeeds at a strict
 finite_visit.lsrk	110	1	<	<=	Every successful checked-number string has a nonempty fixed prefix. Failure codes are negative and zero is unreachable.
 witness_build.lsrk	9	1	<	<=	An eight-word header has no legal node or link. Both the JS printer and the writes traversal reject all such headers with -3.
 alternative_values.lsrk	90	1	p<0	false	The only remaining operations append a closing parenthesis. web_lower_put propagates negative status without writing and the loop returns the unchanged error.
+lower_reasons.lsrk	192	1	<	<=	Every known reason is nonempty. web_lower_reason writes at least one byte or returns a strictly negative status. Zero cannot reach this check.

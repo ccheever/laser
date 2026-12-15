@@ -1,0 +1,101 @@
+from "fields.lsrk" import canvas_Pen
+
+@export_abi
+fn canvas_pen_default() -> canvas_Pen:
+	return canvas_Pen(width: 1.0,cap: 0,join: 0,miter: 10.0,dash_offset: 0.0,alpha: 1.0,composite: 0,blur: 0.0,x: 0.0,y: 0.0,smooth: 1,quality: 0)
+
+@export_abi
+fn canvas_pen_name(field,index: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if field==15: return canvas_word(table: b"butt round square",index:,edit dst:)
+	if field==16: return canvas_word(table: b"miter round bevel",index:,edit dst:)
+	if field==21: return canvas_word(table: canvas_COMPOSITE,index:,edit dst:)
+	if field==25: return canvas_word(table: b"low medium high",index:,edit dst:)
+	return 0
+
+fn canvas_pen_keyword(field: u32,s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var word: FixedArray[u8,32]=fixed_new()
+	for i in 0..<26:
+		let n=canvas_pen_name(field:,index: i,edit dst: word.as_mut_slice())
+		if n==0: break
+		if base_compare(a: word.as_slice().take(n),b: s)==0: return i
+	return 26
+
+// Field is the list opcode. The second component of a paired setter
+// has its own flag. Zero suppresses the write, otherwise return arity
+// in the high half and opcode in the low half.
+@export_abi
+fn canvas_pen_set(edit pen: canvas_Pen,field: u32,second: bool,v: f64,s: Slice[u8],edit dst: Slice[f64]) -> u32:
+	requires dst.len>=2
+	facets no_gc, fuel
+	if not canvas_finite(v): return 0
+	var value=v
+	if field==14:
+		if v<=0.0 or v==pen.width: return 0
+		pen.width=v
+	else if field==17:
+		if v<=0.0 or v==pen.miter: return 0
+		pen.miter=v
+	else if field==19:
+		if v==pen.dash_offset: return 0
+		pen.dash_offset=v
+	else if field==20:
+		if v<0.0 or v>1.0 or v==pen.alpha: return 0
+		pen.alpha=v
+	else if field==23:
+		if v<0.0 or v==pen.blur: return 0
+		pen.blur=v
+	else if field==24:
+		if second:
+			if pen.y==v: return 0
+			pen.y=v
+		else:
+			if pen.x==v: return 0
+			pen.x=v
+		dst[0]=pen.x
+		dst[1]=pen.y
+		return 131096
+	else if field==25:
+		if second:
+			let q=canvas_pen_keyword(field:,s:)
+			if q==26 or q==pen.quality: return 0
+			pen.quality=q
+		else:
+			var flag=0
+			if v!=0.0: flag=1
+			if flag==pen.smooth: return 0
+			pen.smooth=flag
+		dst[0]=u32_to_f64(pen.smooth)
+		dst[1]=u32_to_f64(pen.quality)
+		return 131097
+	else:
+		let k=canvas_pen_keyword(field:,s:)
+		if k==26: return 0
+		if field==15:
+			if k==pen.cap: return 0
+			pen.cap=k
+		else if field==16:
+			if k==pen.join: return 0
+			pen.join=k
+		else:
+			if k==pen.composite: return 0
+			pen.composite=k
+		value=u32_to_f64(k)
+	dst[0]=value
+	return 65536+field
+
+// Count plus one distinguishes a valid empty reset from an ignored list.
+@export_abi
+fn canvas_pen_dash(s: Slice[f64],edit dst: Slice[f64]) -> u64:
+	facets no_gc, fuel
+	if s.len>dst.len: return 0
+	var size=s.len
+	if s.len%2==1:
+		if s.len>dst.len-s.len: return 0
+		size+=s.len
+	for i in 0..<s.len:
+		if not canvas_finite(s[i]) or s[i]<0.0: return 0
+	for i in 0..<size:
+		dst[i]=s[i%s.len]
+	return as_u64(size)+1

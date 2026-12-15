@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+frames.lsrk	10	1	cl_same(a: name,b: b"image") or cl_same(a: name,b: b"hr")	false	refused	3	if cl_same(a: name,b: b"image") or cl_same(a: name,b: b"hr"): return 6
+frames.lsrk	11	1	or	and	refused	4	if cl_same(a: name,b: b"view") or cl_same(a: name,b: b"column") or cl_same(a: name,b: b"row") or cl_same(a: name,b: b"text") or cl_same(a: name,b: b"progress"): return 1
+frames.lsrk	11	1	cl_same(a: name,b: b"view") or cl_same(a: name,b: b"column") or cl_same(a: name,b: b"row") or cl_same(a: name,b: b"text") or cl_same(a: name,b: b"progress")	false	refused	4	if cl_same(a: name,b: b"view") or cl_same(a: name,b: b"column") or cl_same(a: name,b: b"row") or cl_same(a: name,b: b"text") or cl_same(a: name,b: b"progress"): return 1
+frames.lsrk	12	1	cl_same(a: name,b: b"g") or cl_same(a: name,b: b"path") or cl_same(a: name,b: b"circle") or cl_same(a: name,b: b"rect") or cl_same(a: name,b: b"line") or cl_same(a: name,b: b"polyline") or cl_same(a: name,b: b"polygon")	true	refused	3	if cl_same(a: name,b: b"g") or cl_same(a: name,b: b"path") or cl_same(a: name,b: b"circle") or cl_same(a: name,b: b"rect") or cl_same(a: name,b: b"line") or cl_same(a: name,b: b"polyline") or cl_same(a: name,b: b"polygon"): return 7
+frames.lsrk	12	1	or	and	refused	3	if cl_same(a: name,b: b"g") or cl_same(a: name,b: b"path") or cl_same(a: name,b: b"circle") or cl_same(a: name,b: b"rect") or cl_same(a: name,b: b"line") or cl_same(a: name,b: b"polyline") or cl_same(a: name,b: b"polygon"): return 7
+frames.lsrk	22	1	or	and	refused	7	return cl_same(a: name,b: b"swipeLeading") or cl_same(a: name,b: b"swipeTrailing") or cl_same(a: name,b: b"wrap-flow")
+frames.lsrk	30	1	events.len%4!=0 or not cl_text(data: text)	true	refused	6	if events.len%4!=0 or not cl_text(data: text): return CL_NONE
+frames.lsrk	30	1	events.len%4!=0 or not cl_text(data: text)	false	refused	2	if events.len%4!=0 or not cl_text(data: text): return CL_NONE
+frames.lsrk	30	1	or	and	refused	2	if events.len%4!=0 or not cl_text(data: text): return CL_NONE
+frames.lsrk	34	1	false	true	refused	3	var local_actions=false
+frames.lsrk	36	1	<	<=	refused	0	for i in 0..<events.len/4:
+frames.lsrk	42	1	start>text.len or length>text.len-start	true	refused	3	if start>text.len or length>text.len-start: return CL_NONE
+frames.lsrk	45	1	arg!=0	true	refused	6	if arg!=0: return 0
+frames.lsrk	45	1	!=	==	refused	5	if arg!=0: return 0
+frames.lsrk	48	1	op==2	false	refused	3	else if op==2:
+frames.lsrk	54	1	op==4	false	refused	5	else if op==4:
+frames.lsrk	56	1	op==5	true	refused	3	else if op==5:
+frames.lsrk	60	1	tag>4	false	refused	4	if tag>4: return 0
+frames.lsrk	62	1	tag>=3 and tag<=5	true	refused	4	if tag>=3 and tag<=5:
+frames.lsrk	62	1	<=	<	refused	3	if tag>=3 and tag<=5:
+frames.lsrk	65	1	!=	==	refused	4	if root==2 and tag!=2 and tag!=7: return 0
+frames.lsrk	66	1	!=	==	refused	2	if root!=2 and tag==7: return 0
+frames.lsrk	66	1	==	!=	refused	3	if root!=2 and tag==7: return 0
+frames.lsrk	67	1	==	!=	refused	4	else if op==6:
+frames.lsrk	69	1	not classes and cl_same(a: name,b: b"class")	true	refused	8	if not classes and cl_same(a: name,b: b"class"): return 0
+frames.lsrk	69	1	not	(removed)	refused	4	if not classes and cl_same(a: name,b: b"class"): return 0
+frames.lsrk	70	1	(arg&1)!=0	false	refused	5	if (arg&1)!=0: return 0
+frames.lsrk	70	1	!=	==	refused	6	if (arg&1)!=0: return 0
+frames.lsrk	71	1	!=	==	refused	8	if not framed and ((arg&2)!=0 or cl_same(a: name,b: b"a11y-merge")): return 0
+frames.lsrk	71	1	not framed and ((arg&2)!=0 or cl_same(a: name,b: b"a11y-merge"))	true	refused	3	if not framed and ((arg&2)!=0 or cl_same(a: name,b: b"a11y-merge")): return 0
+frames.lsrk	72	1	==	!=	refused	5	if tag==3 and (arg&4)!=0 and cl_same(a: name,b: b"appearance"): return 0
+frames.lsrk	74	1	or	and	refused	3	if not framed or (arg==0 and root==0): return 0
+frames.lsrk	75	1	true	false	refused	3	feature=true
+frames.lsrk	77	1	root==0 or root==2	true	refused	4	if root==0 or root==2: return 0
+frames.lsrk	77	1	==	!=	refused	2	if root==0 or root==2: return 0
+frames.lsrk	77	1	==	!=	refused	3	if root==0 or root==2: return 0
+frames.lsrk	78	1	op==9	true	refused	4	else if op==9:
+frames.lsrk	80	1	op==10	true	refused	5	else if op==10:
+frames.lsrk	80	1	op==10	false	refused	2	else if op==10:
+frames.lsrk	84	1	and	or	refused	3	if root==0 or (local_actions and unread): return 0

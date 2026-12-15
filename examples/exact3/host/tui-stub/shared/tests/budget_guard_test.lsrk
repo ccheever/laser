@@ -1,0 +1,26 @@
+from "budget_guard.lsrk" import TuiBudgetGuardRow, tui_budget_guard_create, tui_budget_guard_find, tui_budget_guard_edit
+
+pub fn test_tui_budget_guard_rows() -> bool:
+	facets fuel
+	var rows: Arena[TuiBudgetGuardRow]=arena_new(0)
+	var full: Arena[TuiBudgetGuardRow]=arena_new(1)
+	var item=TuiBudgetGuardRow(owner: 1, token: 1, counter: 1, bytes: 1, released: 1)
+	if tui_budget_guard_find(rows:,owner: 1,token: 1)!=0xffffffff: return false
+	if tui_budget_guard_create(edit rows: full,item:)!=0xffffffff: return false
+	if tui_budget_guard_create(edit rows:,item:)!=0: return false
+	if tui_budget_guard_find(rows:,owner: 1,token: 1)!=0: return false
+	if tui_budget_guard_find(rows:,owner: 0,token: 1)!=0xffffffff: return false
+	if tui_budget_guard_find(rows:,owner: 1,token: 0)!=0xffffffff: return false
+	item.counter=2
+	item.owner=2
+	if tui_budget_guard_edit(edit rows:,slot: 0,item:): return false
+	item.owner=1
+	item.token=2
+	if tui_budget_guard_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).counter!=1: return false
+	if tui_budget_guard_create(edit rows:,item:)!=1: return false
+	item.token=1
+	if not tui_budget_guard_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).counter!=2: return false
+	if tui_budget_guard_create(edit rows:,item:)!=2: return false
+	return tui_budget_guard_find(rows:,owner: 1,token: 1)==2 and tui_budget_guard_find(rows:,owner: 1,token: 2)==1

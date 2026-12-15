@@ -1,0 +1,484 @@
+{
+  "group": "keyed",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "coverage_sha256": "1287e767bd08aad10854801471c3f2d9514f3bb8042b1d579bff099f4ac2a388",
+  "rungs": {
+    "1": [
+      {
+        "command": "$LASER verify replay.lsrk --target=native64 --lean --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER verify portable.lsrk --target=wasm32 --lean --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build portable.lsrk --release --lean --target=wasm32 -o replay.wasm",
+        "exit": 0
+      },
+      {
+        "command": "$LASER verify unit.lsrk --target=native64 --lean --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build unit.lsrk --release --lean --target=native64 --emit-abi native",
+        "exit": 0
+      }
+    ],
+    "2": [
+      {
+        "command": "cargo build --offline --locked --release -p exact-core --message-format=json",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition 2021 -O -Cpanic=abort --extern exact_core=$CARGO_TARGET_DIR/release/libexact_core.rlib main.rs",
+        "exit": 0
+      },
+      {
+        "command": "./main",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test replay.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "node $CORE/oracle/group.mjs",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test fault.lsrk --target=native64",
+        "rejected": 45
+      }
+    ],
+    "3": [
+      {
+        "command": "bash $CORE/oracle/group_adapter.sh keyed",
+        "exit": 0
+      }
+    ]
+  },
+  "vectors": {
+    "forests": {
+      "bytes": 23584,
+      "sha256": "158538ed777dcab7775a4626b16efa869aee50af21135861565074c1f9ec8d7d"
+    },
+    "forests_b": {
+      "bytes": 23240,
+      "sha256": "7ba9b543b94c9a70363585ec352320faac8b1a558e3030d857536634b4115c15"
+    },
+    "forests_c": {
+      "bytes": 22696,
+      "sha256": "7c5570450fde9c21ef38673cdc90ca4f33de454876a78e21393a875ad15e8c9e"
+    },
+    "receipts": {
+      "bytes": 24448,
+      "sha256": "7cd0bab7524c0f63ee975cbb5370861f32b2c49f313c65abfc7d0cbb7c7f2020"
+    },
+    "receipts_b": {
+      "bytes": 24528,
+      "sha256": "0f4512da03a5585ab051d51d4ab63cc3033be4f0faaea2c3c3c7640bc1d3ef8d"
+    },
+    "replaces": {
+      "bytes": 20776,
+      "sha256": "5abc520db82398efa00b7c59fd9e92027b9a294ae3817bd2d5693b03cb829e29"
+    },
+    "replaces_b": {
+      "bytes": 24856,
+      "sha256": "6d081acddf2f8b4771687f9616dee6184b9b14c9b4c0d723549e61e6dcd265d2"
+    },
+    "replaces_c": {
+      "bytes": 26096,
+      "sha256": "d7f95fd388c5432aa2ebec32575cf4719e02a92781a593aafc1c64231701c99b"
+    },
+    "schedules": {
+      "bytes": 12360,
+      "sha256": "3837650d51b4d659f925bde4dbd4a0d1f894eb2cc9ec53af9c82f5fc4b35e3eb"
+    },
+    "schedules_b": {
+      "bytes": 16392,
+      "sha256": "55d25deb5678768a04f285c0b90ad0b279ae45ac2925323d7f01de901848e198"
+    }
+  },
+  "source": {
+    "files": [
+      "types",
+      "keyed/receipt",
+      "keyed/schedule"
+    ],
+    "sha256": "c9f0ca9e04a774de399935259f8525928a10531d3d381c5da3937cfe652fbb30"
+  },
+  "tests": {
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 15,
+    "failed": 0
+  },
+  "native_only": [],
+  "lean": {
+    "native64": {
+      "approved": 603,
+      "residual": 829
+    },
+    "wasm32": {
+      "approved": 603,
+      "residual": 829
+    },
+    "production": {
+      "approved": 187,
+      "residual": 439
+    }
+  },
+  "wasm_tests": 15,
+  "mutations": [
+    [
+      "receipt_edges",
+      "if w[a*2]!=w[b*2]: return w[a*2]<w[b*2]",
+      "if w[a*2]!=w[b*2]: return w[a*2]>w[b*2]"
+    ],
+    [
+      "receipts",
+      "return lo<n and w[lo*2]==row and w[lo*2+1]<at",
+      "return lo<n and w[lo*2]==row and w[lo*2+1]<=at"
+    ],
+    [
+      "receipt_edges",
+      "if size>=0xffffffff: return CORE_INTEGER_OVERFLOW",
+      "if size>0xffffffff: return CORE_INTEGER_OVERFLOW"
+    ],
+    [
+      "receipts",
+      "if arg>size: return CORE_STALE_BASE",
+      "if arg>=size: return CORE_STALE_BASE"
+    ],
+    [
+      "receipt_edges",
+      "if kind==CORE_KE_MOVE and arg>=size: return CORE_STALE_BASE",
+      "if kind==CORE_KE_MOVE and arg>size: return CORE_STALE_BASE"
+    ],
+    [
+      "receipts",
+      "if kind==CORE_KE_UPDATE and (facts&CORE_KR_KEY)==0: return CORE_STALE_BASE",
+      "if kind==CORE_KE_DELETE and (facts&CORE_KR_KEY)==0: return CORE_STALE_BASE"
+    ],
+    [
+      "receipt_edges",
+      "if arg==row: return CORE_STALE_BASE",
+      "if arg==0: return CORE_STALE_BASE"
+    ],
+    [
+      "receipt_edges",
+      "if (facts&CORE_KR_ANCHOR)==0: return CORE_STALE_BASE",
+      "if (facts&CORE_KR_ANCHOR)==1: return CORE_STALE_BASE"
+    ],
+    [
+      "receipts",
+      "if not same_base: return CORE_STALE_BASE",
+      "if same_base: return CORE_STALE_BASE"
+    ],
+    [
+      "receipt_edges",
+      "size-=1",
+      "size+=0"
+    ],
+    [
+      "receipt_edges",
+      "if kind==CORE_KE_INSERT or kind==CORE_KE_UPDATE:",
+      "if kind==CORE_KE_INSERT:"
+    ],
+    [
+      "receipt_edges",
+      "if core_kr_less(w:, a: root, b: big):",
+      "if core_kr_less(w:, a: big, b: root):"
+    ],
+    [
+      "receipts",
+      "if (facts&CORE_KR_HELD)==0: return CORE_STALE_BASE",
+      "if (facts&CORE_KR_FIELDS)==0: return CORE_STALE_BASE"
+    ],
+    [
+      "receipt_edges",
+      "if kind<CORE_KE_INSERT or kind>CORE_KE_BEFORE: return CORE_OUT_OF_BOUNDS",
+      "if kind<CORE_KE_INSERT or kind>7: return CORE_OUT_OF_BOUNDS"
+    ],
+    [
+      "receipt_edges",
+      "if core_kr_deleted(w: deleted, n: deletes, row: arg, at: as_u64(at)): return CORE_STALE_BASE",
+      "if false: return CORE_STALE_BASE"
+    ],
+    [
+      "receipt_edges",
+      "if not before: return dest",
+      "if before: return dest"
+    ],
+    [
+      "receipt_edges",
+      "if anchor>old: return anchor-1",
+      "if anchor>=old: return anchor-1"
+    ],
+    [
+      "replaces",
+      "if lowest!=i:",
+      "if lowest==i:"
+    ],
+    [
+      "replaces",
+      "keep-=1",
+      "keep+=0"
+    ],
+    [
+      "replace_edges",
+      "work[first+k]=work[link+i]",
+      "work[first+k]=0"
+    ],
+    [
+      "replaces",
+      "res[1]=as_u64(n)+as_u64(m)*2",
+      "res[1]=as_u64(n)+as_u64(m)"
+    ],
+    [
+      "replace_edges",
+      "res[1]=as_u64(m)*2",
+      "res[1]=as_u64(m)"
+    ],
+    [
+      "replaces",
+      "work[state+i]=2",
+      "work[state+i]=3"
+    ],
+    [
+      "replace_edges",
+      "if key>=as_u64(keys): return CORE_OUT_OF_BOUNDS",
+      "if key>as_u64(keys): return CORE_OUT_OF_BOUNDS"
+    ],
+    [
+      "replace_edges",
+      "return as_u64(keys)*3+as_u64(held)*2",
+      "return as_u64(keys)*3+as_u64(held)"
+    ],
+    [
+      "replaces",
+      "work[link+as_u32(work[last+k])-1]=as_u64(i)+1",
+      "work[link+as_u32(work[last+k])-1]=0"
+    ],
+    [
+      "schedules",
+      "if w[a*3+1]!=w[b*3+1]: return w[a*3+1]<w[b*3+1]",
+      "if w[a*3+1]!=w[b*3+1]: return w[a*3+1]>w[b*3+1]"
+    ],
+    [
+      "schedule_edges",
+      "return w[a*3+2]<w[b*3+2]",
+      "return w[a*3+2]>w[b*3+2]"
+    ],
+    [
+      "schedules",
+      "if not core_keyed_contains(span:, parent:, order: at):",
+      "if true:"
+    ],
+    [
+      "schedules",
+      "return parent==span[0] and order>=span[1] and order<=span[2]",
+      "return parent==span[0] and order>=span[1] and order<span[2]"
+    ],
+    [
+      "schedules",
+      "res[2]=as_u64(count)",
+      "res[2]=as_u64(count)+1"
+    ],
+    [
+      "schedule_edges",
+      "if from<e and work[from*3]==site and (work[from*3+2]&taken)==0:",
+      "if from<e and work[from*3]==site:"
+    ],
+    [
+      "schedules",
+      "if (work[2*nodes+k]&0xffffffff)==as_u64(count):",
+      "if (work[2*nodes+k]&0xffffffff)!=as_u64(count):"
+    ],
+    [
+      "forests",
+      "keep=index>=skip.len or skip[index]==0",
+      "keep=index>=skip.len or skip[index]!=0"
+    ],
+    [
+      "forest_edges",
+      "if nodes[(as_u32(parent)-1)*3]!=arm: return CORE_KS_CONTAINER",
+      "if nodes[(as_u32(parent)-1)*3]==arm: return CORE_KS_CONTAINER"
+    ],
+    [
+      "forest_edges",
+      "if part!=3: return CORE_KS_CONTAINER",
+      "if part==3: return CORE_KS_CONTAINER"
+    ],
+    [
+      "forest_edges",
+      "topology[e*3+1]=(at<<32)|as_u64(e)",
+      "topology[e*3+1]=(at<<32)|as_u64(1000-e)"
+    ],
+    [
+      "walk_edges",
+      "if level>128: return CORE_KS_DEPTH",
+      "if level>129: return CORE_KS_DEPTH"
+    ],
+    [
+      "walk_edges",
+      "if ((work[bit/64]>>as_u64(bit%64))&1)==0:",
+      "if true:"
+    ],
+    [
+      "forests",
+      "work[stack+depth*2]=CORE_KG_ARM|(from+as_u64(a))",
+      "work[stack+depth*2]=CORE_KG_ARM|from"
+    ],
+    [
+      "forests",
+      "if arm!=0: return CORE_KG_ARM|(arm-1)",
+      "if arm!=0: return arm-1"
+    ],
+    [
+      "walk_edges",
+      "return as_u64(sites)*2+2+(as_u64(arms)+63)/64",
+      "return as_u64(sites)*2+2"
+    ],
+    [
+      "schedules",
+      "work[length]=(order<<32)|order",
+      "work[length]=order"
+    ],
+    [
+      "forests",
+      "topology[k*3+1]=topology[k*3+1]>>32",
+      "topology[k*3+1]=topology[k*3+1]>>31"
+    ],
+    [
+      "forests",
+      "found[count]=index",
+      "found[count]=index+1"
+    ]
+  ],
+  "integration_status": "passed",
+  "integration": {
+    "exact-core": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-core",
+      "passed": 233,
+      "failed": 0,
+      "ignored": 0,
+      "calls": {
+        "laser_core_keyed_replace": 95,
+        "laser_core_kr_less": 10444,
+        "laser_core_kr_swap": 6428,
+        "laser_core_keyed_validate": 16339,
+        "laser_core_keyed_deletes": 6886,
+        "laser_core_kr_deleted": 5458,
+        "laser_core_kr_sift": 1724,
+        "laser_core_kr_sort": 6886,
+        "laser_core_keyed_replace_words": 99
+      }
+    },
+    "exact-sdui-host": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-sdui-host",
+      "passed": 17,
+      "failed": 0,
+      "ignored": 0,
+      "calls": {}
+    },
+    "exact-core-plan": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan --test hello --test regions --test row_slots",
+      "passed": 223,
+      "failed": 0,
+      "ignored": 0,
+      "calls": {
+        "laser_core_keyed_walk": 1947,
+        "laser_core_ks_swap": 91842,
+        "laser_core_keyed_schedule": 523,
+        "laser_core_keyed_walk_words": 1950,
+        "laser_core_keyed_common": 4188,
+        "laser_core_keyed_replace": 4504,
+        "laser_core_kr_less": 4955,
+        "laser_core_kr_swap": 3400,
+        "laser_core_ks_find": 48717,
+        "laser_core_keyed_topology_words": 3898,
+        "laser_core_ks_less": 148151,
+        "laser_core_keyed_children": 31335,
+        "laser_core_ks_sift": 27935,
+        "laser_core_keyed_validate": 10012,
+        "laser_core_keyed_topology": 1948,
+        "laser_core_keyed_deletes": 4924,
+        "laser_core_kr_deleted": 1306,
+        "laser_core_kr_sift": 1369,
+        "laser_core_keyed_contains": 4521,
+        "laser_core_kr_sort": 4923,
+        "laser_core_keyed_replace_words": 4544,
+        "laser_core_ks_group": 20531,
+        "laser_core_ks_sort": 2471,
+        "laser_core_keyed_schedule_words": 1045
+      }
+    },
+    "exact-core-regions": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-core-regions --lib",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "calls": {}
+    },
+    "exact-core-http": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-core-http --lib --test streaming",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0,
+      "calls": {
+        "laser_core_keyed_move_to": 391,
+        "laser_core_kr_less": 4511,
+        "laser_core_kr_swap": 3000,
+        "laser_core_keyed_validate": 334,
+        "laser_core_keyed_deletes": 125,
+        "laser_core_kr_deleted": 1758,
+        "laser_core_kr_sift": 1362,
+        "laser_core_kr_sort": 125
+      }
+    }
+  }
+}

@@ -62,3 +62,7 @@ mutations += [
     ('link_tie','cmp==0 and a>b','cmp==0 and a<b'),
     ('link_upper','upper and cmp==0','upper and cmp!=0'),
 ]
+mutations += [
+    ('list_offset','let start=p+5','let start=p+4'),
+    ('lease_id','return id-1','return id'),
+]

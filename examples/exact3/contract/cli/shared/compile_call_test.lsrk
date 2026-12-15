@@ -1,0 +1,81 @@
+from "shared.lsrk" import CliCompileError
+from "compile_call.lsrk" import CliCompileCall, CliRankedWarning, cli_compile_begin, cli_compile_resume, cli_compile_warnings
+
+pub fn test_cli_compile_modes() -> bool:
+	facets no_gc, fuel
+	let none: u32=4294967295
+	for kind in 0..<8:
+		for i in 0..<2:
+			let turn=cli_compile_begin(kind:,path: 9,source: 20,mapped: i==1)
+			if turn.kind!=kind or turn.path!=9 or turn.source!=20 or turn.plan!=none or turn.map!=none or turn.errors!=0: return false
+			if turn.mapped!=(kind>=3 and i==1) or turn.first!=(kind<=2): return false
+			if turn.warned!=(kind==5 or kind==6) or turn.surfaces!=(kind!=0 and kind!=5): return false
+			var target: u32=10
+			if kind==0: target=12
+			if kind==2 or kind==4: target=11
+			if kind==7: target=2
+			if turn.stage!=target: return false
+			let miss=cli_compile_begin(kind:,path: none,source: 0,mapped: true)
+			if (miss.stage==2)!=(kind!=0): return false
+			let empty=cli_compile_begin(kind:,path: 0,source: none,mapped: true)
+			if (empty.stage==2)!=(target!=10): return false
+			if cli_compile_begin(kind:,path: 4294967294,source: 4294967294,mapped: true).stage!=target: return false
+	return cli_compile_begin(kind: 15,path: 0,source: 0,mapped: true).stage==2
+
+pub fn test_cli_compile_file() -> bool:
+	facets no_gc, fuel
+	let none: u32=4294967295
+	var turn=cli_compile_begin(kind: 0,path: none,source: 31,mapped: true)
+	for stage in 12..<20:
+		if turn.stage!=stage: return false
+		if stage==12 or stage==19:
+			if cli_compile_resume(edit turn:,stage:,value: none,map: 8,errors: 0): return false
+		var other=turn
+		if not cli_compile_resume(edit turn: other,stage:,value: none,map: 8,errors: 3): return false
+		if other.stage!=1 or other.errors!=1 or other.plan!=none: return false
+		if not cli_compile_resume(edit turn:,stage:,value: stage,map: 8,errors: 0): return false
+		if turn.source!=12: return false
+	if turn.stage!=0 or turn.plan!=19 or turn.map!=none: return false
+	if cli_compile_resume(edit turn:,stage: 0,value: 9,map: 3,errors: 2): return false
+	turn.stage=20
+	return not cli_compile_resume(edit turn:,stage: 20,value: 9,map: 3,errors: 2)
+
+pub fn test_cli_compile_path() -> bool:
+	let none: u32=4294967295
+	var read=cli_compile_begin(kind: 3,path: 0,source: none,mapped: true)
+	if cli_compile_resume(edit turn: read,stage: 11,value: 5,map: 4,errors: 0): return false
+	if cli_compile_resume(edit turn: read,stage: 10,value: none,map: none,errors: 0): return false
+	var bad=read
+	if not cli_compile_resume(edit turn: bad,stage: 10,value: none,map: none,errors: 1): return false
+	if bad.stage!=1 or bad.errors!=1: return false
+	if not cli_compile_resume(edit turn: read,stage: 10,value: 4294967294,map: none,errors: 0): return false
+	if read.source!=4294967294 or read.stage!=11: return false
+	if cli_compile_resume(edit turn: read,stage: 11,value: 1,map: none,errors: 0): return false
+	if cli_compile_resume(edit turn: read,stage: 11,value: none,map: 1,errors: 0): return false
+	bad=read
+	if not cli_compile_resume(edit turn: bad,stage: 11,value: 0,map: 8,errors: 4): return false
+	if bad.stage!=1 or bad.errors!=4 or bad.plan!=none or bad.map!=none: return false
+	if not cli_compile_resume(edit turn: read,stage: 11,value: 4294967294,map: 4294967294,errors: 0): return false
+	return read.stage==0 and read.plan==4294967294 and read.map==4294967294 and read.errors==0
+
+pub fn test_cli_compile_warning_order() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[CliRankedWarning]=arena_new(0)
+	var turn=cli_compile_begin(kind: 5,path: 0,source: 0,mapped: true)
+	if cli_compile_warnings(turn:,edit rows:,first: 0,syntax_errors: false): return false
+	for i in 0..<5:
+		let row=CliCompileError(pass: 0,id: i,message: 0,span: 0,file: 0,related: 0)
+		var rank: u32=3
+		if i==2 or i==3: rank=1
+		if i==4: rank=0
+		if not rows.push(CliRankedWarning(row:,rank:)): return false
+	if not cli_compile_resume(edit turn:,stage: 10,value: 0,map: 0,errors: 0): return false
+	if not cli_compile_resume(edit turn:,stage: 11,value: 0,map: 0,errors: 1): return false
+	if not cli_compile_warnings(turn:,edit rows:,first: 1,syntax_errors: false): return false
+	if rows.len!=5 or rows.at(0).row.id!=0 or rows.at(1).row.id!=4 or rows.at(2).row.id!=2 or rows.at(3).row.id!=3 or rows.at(4).row.id!=1: return false
+	if not cli_compile_warnings(turn:,edit rows:,first: 1,syntax_errors: true): return false
+	if rows.len!=1: return false
+	turn.stage=0
+	turn.warned=false
+	if not cli_compile_warnings(turn:,edit rows:,first: 0,syntax_errors: false): return false
+	return rows.len==0 and cli_compile_warnings(turn:,edit rows:,first: 0,syntax_errors: false)

@@ -1,7 +1,11 @@
+// A single configuration region cannot grow past u32::MAX / 4.
+// No allocation is necessary to show the two boundary decisions.
 @export_abi
-pub fn lo_process_repro_config() -> i64:
+pub fn lo_process_repro_config(need: u64) -> u64:
 	facets no_gc, fuel
-	var events: FixedArray[u32,128]=fixed_new()
-	var text: FixedArray[u8,32]=fixed_new()
-	var frames: FixedArray[u8,32]=fixed_new()
-	return lo_process_includes(doc: b"a=", path: b"config", offset: 0, edit frames: frames.as_mut_slice(), edit events: events.as_mut_slice(), edit text: text.as_mut_slice())
+	var state: FixedArray[u64,48]=fixed_new()
+	let s=state.as_mut_slice()
+	s[20]=64
+	let op=lo_process_extend_config(edit s:, need:, start: false)
+	if op==1: return s[6]
+	return s[15]

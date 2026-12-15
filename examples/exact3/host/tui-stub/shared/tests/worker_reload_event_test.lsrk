@@ -1,0 +1,28 @@
+from "types.lsrk" import TuiEvent
+
+from "worker_reload_event.lsrk" import TuiWorkerReloadEventRow, tui_worker_reload_event_create, tui_worker_reload_event_find, tui_worker_reload_event_edit
+
+pub fn test_tui_worker_reload_event_rows() -> bool:
+	facets fuel
+	var rows: Arena[TuiWorkerReloadEventRow]=arena_new(0)
+	var full: Arena[TuiWorkerReloadEventRow]=arena_new(1)
+	var item=TuiWorkerReloadEventRow(owner: 1, token: 1, data: TuiEvent(kind: 1, generation: 2, req_id: 3, value: 4, diagnostics: 5))
+	if tui_worker_reload_event_find(rows:,owner: 1,token: 1)!=0xffffffff: return false
+	if tui_worker_reload_event_create(edit rows: full,item:)!=0xffffffff: return false
+	if tui_worker_reload_event_create(edit rows:,item:)!=0: return false
+	if tui_worker_reload_event_find(rows:,owner: 1,token: 1)!=0: return false
+	if tui_worker_reload_event_find(rows:,owner: 0,token: 1)!=0xffffffff: return false
+	if tui_worker_reload_event_find(rows:,owner: 1,token: 0)!=0xffffffff: return false
+	item.data.kind=2
+	item.owner=2
+	if tui_worker_reload_event_edit(edit rows:,slot: 0,item:): return false
+	item.owner=1
+	item.token=2
+	if tui_worker_reload_event_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).data.kind!=1: return false
+	if tui_worker_reload_event_create(edit rows:,item:)!=1: return false
+	item.token=1
+	if not tui_worker_reload_event_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).data.kind!=2: return false
+	if tui_worker_reload_event_create(edit rows:,item:)!=2: return false
+	return tui_worker_reload_event_find(rows:,owner: 1,token: 1)==2 and tui_worker_reload_event_find(rows:,owner: 1,token: 2)==1

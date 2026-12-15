@@ -168,6 +168,8 @@ fn text_cases() -> [usize; 2] {
                 5 => bytes.extend_from_slice(&[0xf4, 0x90, 0x80, 0x80]),
                 _ => (),
             }
+            assert_eq!(gc::gd_utf8(&bytes).unwrap(), std::str::from_utf8(&bytes).is_ok(),
+                       "seed {SEED:#x}, UTF-8 {i}, input={bytes:02x?}");
             let key = gc::gc_name_words(&bytes).unwrap();
             let named = gc::gc_draw(SEED, i, 9, 3, 0, 0, &bytes, b"aim").unwrap();
             let purpose = gc::gc_draw(SEED, i, 9, 2, 0, 13, b"", &bytes).unwrap();

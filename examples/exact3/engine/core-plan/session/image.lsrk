@@ -1,0 +1,26 @@
+fn cp_image_cell(id: u64, flags: u32) -> CpImageSlot:
+	facets no_gc
+	return CpImageSlot(id:, local: (flags&1)!=0, owned: (flags&2)!=0, readable: (flags&4)!=0, staged: (flags&8)!=0, pending: (flags&16)!=0)
+
+// The bridge lends the sorted prefix and any spare capacity.
+// Source zero requests more room. Direct subscriptions use flag 32.
+// A bad request cannot change the previous read set.
+pub fn cp_session_image(id: u64, flags, size: u32, edit keys: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	if size>keys.len or flags>32: return 0xffffffff
+	var r=cp_image_reads(size:)
+	var source: u32=0
+	if flags==32:
+		if cp_image_insert(edit reads: r, edit keys:, id:): source=5
+	else:
+		let slot=cp_image_cell(id:, flags:)
+		source=cp_image_read(edit reads: r, edit keys:, slot:)
+	return (as_u64(r.size)<<32)|as_u64(source)
+
+// Candidate keys come from the ordered loan of the graph provider.
+// Return the payload index, or the end of the loan on a miss.
+pub fn cp_session_image_candidate(id: u64, keys: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let at=cp_image_find(reads: cp_image_reads(size: keys.len), keys:, id:)
+	if at<keys.len and keys[at]==id: return at
+	return keys.len

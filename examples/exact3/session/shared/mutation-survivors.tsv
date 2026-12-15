@@ -1,0 +1,8 @@
+file	line	change	reason
+source_path.lsrk	42	and to or	The second requires clause already enforces row.start + row.size <= temp.start <= pool.len. Addition is checked. Neither condition of the first clause can be false at entry.
+staged.lsrk	26	false to true	Capacity was checked before any write for two whole paths plus five suffix bytes and both payloads. The temporary can need at most one path plus five. Failure here cannot occur.
+source_files.lsrk	17	> to >=	The sampled rank bound is also checked by ses_files_find before any mutation. Both reject rank zero, tested in no_bind_rank. A zero tree is independently refused in no_tree.
+source_files.lsrk	26	> to >=	The first operation calls ses_files_find with the same rank bound. Both reject zero before reading any row, tested in no_rank.
+compiled.lsrk	27	guard to false	If the starting index is at or above the length the following half-open loop has no iterations. Its fallthrough returns the same zero.
+targets.lsrk	32	guard to false	The subsequent half-open scan starts at the same cursor. With no remaining entries it performs no accesses and returns zero either way.
+target_name.lsrk	27	< to <=	The only two width functions return 1 through 4 or -1 through -3. No selected function returns zero.

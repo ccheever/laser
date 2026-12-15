@@ -1,0 +1,52 @@
+from "types.lsrk" import AppleCall, ApplePending
+
+pub record AppleLiveCall:
+	ticket: u64
+	call: AppleCall
+
+// Preserve BTreeMap iteration order when issuing cancellation notices.
+pub fn apple_shared_call_find(rows: Arena[AppleLiveCall], ticket: u64) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		if rows.at(i).ticket==ticket: return i
+	return rows.len
+
+pub fn apple_shared_call_start(edit owner: ApplePending, edit rows: Arena[AppleLiveCall], capability: u64, shape: u32, completion: u64) -> u64:
+	if owner.next_id==18446744073709551615: return 0
+	let ticket=owner.next_id+1
+	let call=AppleCall(capability:, shape:, sequence: 0, completion:)
+	if not rows.push(AppleLiveCall(ticket:, call:)): return 0
+	owner.next_id=ticket
+	owner.live=rows.len
+	return ticket
+
+// Propose without editing. The engine may refuse or complete concurrently.
+pub fn apple_shared_call_propose(rows: Arena[AppleLiveCall], ticket: u64) -> u64:
+	facets fuel
+	let i=apple_shared_call_find(rows:, ticket:)
+	if i==rows.len: return 0
+	let call=rows.at(i).call
+	if call.completion!=0 or call.sequence==18446744073709551615: return 0
+	return call.sequence+1
+
+pub fn apple_shared_call_commit(edit rows: Arena[AppleLiveCall], ticket, sequence: u64, accepted: bool) -> bool:
+	facets fuel
+	if not accepted or sequence==0 or apple_shared_call_propose(rows:, ticket:)!=sequence: return false
+	let i=apple_shared_call_find(rows:, ticket:)
+	var call=rows.at(i).call
+	call.sequence=sequence
+	rows[i]=AppleLiveCall(ticket:, call:)
+	return true
+
+// Both cancellation and completion detach before the host can reenter.
+pub fn apple_shared_call_take(edit owner: ApplePending, edit rows: Arena[AppleLiveCall], ticket: u64, edit result: AppleCall) -> bool:
+	facets fuel
+	let i=apple_shared_call_find(rows:, ticket:)
+	if i==rows.len: return false
+	result=rows.at(i).call
+	for j in i+1..<rows.len:
+		let next=rows.at(j)
+		rows[j-1]=next
+	rows.pop()
+	owner.live=rows.len
+	return true

@@ -181,6 +181,9 @@ fn at_test_words(raw: Slice[u8], edit words: Slice[u32]) -> bool:
         if "svg_roots" in row:
             parts.append(svg_tests.test_lines(i,row,byte_literal))
             continue
+        if "label_id" in row:
+            parts.append(ruling_tests.label_test(i,row,byte_literal))
+            continue
         if "unit_counts" in row:
             parts.append(unit_tests.test_lines(i, row, byte_literal))
             continue

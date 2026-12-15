@@ -1,0 +1,25 @@
+file	line	class	was	became	result
+ws_outbound.lsrk	12	1	rows.push(item)	true	refused
+ws_outbound.lsrk	12	1	rows.push(item)	false	refused
+ws_outbound.lsrk	13	3	0xffffffff	0x100000000	refused
+ws_outbound.lsrk	13	3	0xffffffff	0xfffffffe	refused
+ws_outbound.lsrk	18	1	i!=0	false	refused
+ws_outbound.lsrk	18	1	!=	==	refused
+ws_outbound.lsrk	18	3	0	1	refused
+ws_outbound.lsrk	19	3	1	0	refused
+ws_outbound.lsrk	19	3	1	2	refused
+ws_outbound.lsrk	21	1	r.owner==owner and r.token==token	false	refused
+ws_outbound.lsrk	21	1	==	!=	refused
+ws_outbound.lsrk	21	1	r.owner==owner and r.token==token	true	refused
+ws_outbound.lsrk	21	1	and	or	refused
+ws_outbound.lsrk	21	1	==	!=	refused
+ws_outbound.lsrk	22	3	0xffffffff	0xfffffffe	refused
+ws_outbound.lsrk	22	3	0xffffffff	0x100000000	refused
+ws_outbound.lsrk	25	1	<	<=	SURVIVED
+ws_outbound.lsrk	27	1	r.owner!=item.owner or r.token!=item.token	true	refused
+ws_outbound.lsrk	27	1	false	true	refused
+ws_outbound.lsrk	27	1	!=	==	refused
+ws_outbound.lsrk	27	1	or	and	refused
+ws_outbound.lsrk	27	1	r.owner!=item.owner or r.token!=item.token	false	refused
+ws_outbound.lsrk	27	1	!=	==	refused
+ws_outbound.lsrk	29	1	true	false	refused

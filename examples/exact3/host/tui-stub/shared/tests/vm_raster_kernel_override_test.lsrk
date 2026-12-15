@@ -1,0 +1,26 @@
+from "vm_raster_kernel_override.lsrk" import TuiVmRasterKernelOverrideRow, tui_vm_raster_kernel_override_create, tui_vm_raster_kernel_override_find, tui_vm_raster_kernel_override_edit
+
+pub fn test_tui_vm_raster_kernel_override_rows() -> bool:
+	facets fuel
+	var rows: Arena[TuiVmRasterKernelOverrideRow]=arena_new(0)
+	var full: Arena[TuiVmRasterKernelOverrideRow]=arena_new(1)
+	var item=TuiVmRasterKernelOverrideRow(owner: 1, token: 1, generation: 1, tripped: 1, pending: 1, streak: 1, metrics: 1, wake: 1, sender: 1, thread: 1)
+	if tui_vm_raster_kernel_override_find(rows:,owner: 1,token: 1)!=0xffffffff: return false
+	if tui_vm_raster_kernel_override_create(edit rows: full,item:)!=0xffffffff: return false
+	if tui_vm_raster_kernel_override_create(edit rows:,item:)!=0: return false
+	if tui_vm_raster_kernel_override_find(rows:,owner: 1,token: 1)!=0: return false
+	if tui_vm_raster_kernel_override_find(rows:,owner: 0,token: 1)!=0xffffffff: return false
+	if tui_vm_raster_kernel_override_find(rows:,owner: 1,token: 0)!=0xffffffff: return false
+	item.generation=2
+	item.owner=2
+	if tui_vm_raster_kernel_override_edit(edit rows:,slot: 0,item:): return false
+	item.owner=1
+	item.token=2
+	if tui_vm_raster_kernel_override_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).generation!=1: return false
+	if tui_vm_raster_kernel_override_create(edit rows:,item:)!=1: return false
+	item.token=1
+	if not tui_vm_raster_kernel_override_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).generation!=2: return false
+	if tui_vm_raster_kernel_override_create(edit rows:,item:)!=2: return false
+	return tui_vm_raster_kernel_override_find(rows:,owner: 1,token: 1)==2 and tui_vm_raster_kernel_override_find(rows:,owner: 1,token: 2)==1

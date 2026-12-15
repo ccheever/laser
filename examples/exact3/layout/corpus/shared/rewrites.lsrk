@@ -1,0 +1,26 @@
+from "shared.lsrk" import LcNode
+
+pub record LcRewrite:
+	box: u32
+	span: u32
+
+pub fn lc_rewrite_index(edit rows: Arena[LcRewrite], rule: u32, node: LcNode, nonblank: bool) -> bool:
+	if rule>=4: return false
+	var target: u32=0
+	if rows.len!=0:
+		let last=rows.at(rows.len-1)
+		if last.box>=4294967294: return false
+		target=last.box+1
+		if last.span!=4294967295: target+=1
+	if target==4294967295: return false
+	var span: u32=4294967295
+	if rule==1 and node.has_size==0 and nonblank and node.text_count!=0:
+		if target==4294967294: return false
+		span=target+1
+	return rows.push(LcRewrite(box: target, span:))
+
+pub fn lc_rewrite_owner(edit rows: Arena[LcRewrite], original: u32, text: bool) -> u32:
+	if original>=rows.len: return 4294967295
+	let pair=rows.at(original)
+	if text and pair.span!=4294967295: return pair.span
+	return pair.box

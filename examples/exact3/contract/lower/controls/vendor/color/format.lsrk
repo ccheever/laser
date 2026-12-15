@@ -1,0 +1,20 @@
+// num_js reports the written prefix. Every binary64 fits in 32 bytes.
+fn color_js(v: f64,edit dst: FixedArray[u8,32]) -> u32:
+	let result=num_js(edit dst: dst.as_mut_slice(),bits: f64_to_bits(v))
+	return result.end
+
+@export_abi
+fn color_css(v: ColorWide,edit output: Slice[u8]) -> u32:
+	certify no_alloc
+	var name: FixedArray[u8,32]=fixed_new()
+	var x: FixedArray[u8,32]=fixed_new()
+	var y: FixedArray[u8,32]=fixed_new()
+	var z: FixedArray[u8,32]=fixed_new()
+	var a: FixedArray[u8,32]=fixed_new()
+	let n=color_name(index: v.space,edit output: name.as_mut_slice())
+	if n==0: return 0
+	let nx=color_js(v: v.x,edit dst: x)
+	let ny=color_js(v: v.y,edit dst: y)
+	let nz=color_js(v: v.z,edit dst: z)
+	let na=color_js(v: v.alpha,edit dst: a)
+	return color_write_css(space: v.space,missing: v.missing,alpha: v.alpha,name: name.as_slice().take(n),x: x.as_slice().take(nx),y: y.as_slice().take(ny),z: z.as_slice().take(nz),a: a.as_slice().take(na),edit output:)

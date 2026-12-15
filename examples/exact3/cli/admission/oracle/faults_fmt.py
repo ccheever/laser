@@ -2,6 +2,10 @@ from batch import refuse
 
 def mutations(run,body,tests):
     outcomes=[
+        ('foreign location','if span==~0:', 'if false:', 'fmt_107'),
+        ('line zero','if line==0: return ~0', 'if line==0: return 0', 'fmt_108'),
+        ('past last line','if start==s.len: return ~0','if start==s.len: return 0','fmt_109'),
+        ('same file','or xcli_f_path(a: file, b: path)','and xcli_f_path(a: file, b: path)','fmt_106'),
         ('target','b"app.contract"','b"app.contracT"','fmt_96'),
         ('canonical flag','x: info[2])','x: 0)','fmt_103'),
         ('read failure','b"cannot read ','b"cannot Read ','fmt_0'),

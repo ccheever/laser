@@ -225,7 +225,7 @@
       "exit": 101
     }
   ],
-  "base_snapshot": "006",
+  "base_snapshot": "007",
   "unmodified_providers": 48,
   "apple": {
     "approved": 92,
@@ -269,7 +269,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 3231.883
+    "elapsed_ms": 3640.523
   },
   "portable_wasm": 311,
   "admission_tests": {
@@ -284,7 +284,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 7473.172
+    "elapsed_ms": 7583.931
   },
   "admission_wasm": 11,
   "seeds": [

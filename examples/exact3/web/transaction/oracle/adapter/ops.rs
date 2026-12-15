@@ -1,10 +1,33 @@
+pub(crate) struct TxBodies {
+    pub derives:Vec<u32>, pub inputs:Vec<u32>, pub ends:Vec<u32>,
+}
+impl TxBodies {
+    pub fn new(plan:&Plan)->Self{
+        let derives=plan.derives.iter().flat_map(|d|[d.body.offset,d.body.len]).collect();
+        let mut inputs=Vec::new();
+        let ends=plan.resources.iter().map(|r|{
+            inputs.extend(crate::active::resource_inputs(plan,r).flat_map(|c|[c.offset,c.len]));
+            u32::try_from(inputs.len()/2).unwrap()
+        }).collect();
+        Self{derives,inputs,ends}
+    }
+}
 pub(crate) fn tx_ops(plan:&Plan,code:exact_plan::Code)->Vec<u64>{
-    crate::active::walk(plan,vec![code]).into_iter()
-        .flat_map(|i|[i.op as u64,i.args[0]]).collect()
+    let view=TxBodies::new(plan);
+    let mut dst=vec![0;2*code.len as usize+32];
+    loop {
+        let n=transaction_k::web_transaction_active(&plan.code,code.offset,code.len,
+            &view.derives,&view.inputs,&view.ends,&mut dst).unwrap();
+        if n == -1 {dst.resize(dst.len().checked_mul(2).unwrap(),0); continue}
+        dst.truncate(2*usize::try_from(n).unwrap());
+        return dst
+    }
 }
 pub(crate) fn tx_body(plan:&Plan,code:exact_plan::Code)->Option<Vec<u64>>{
-    Some(exact_plan::bytecode::instructions(plan.code(code)).collect::<Result<Vec<_>,_>>().ok()?
-        .into_iter().flat_map(|i|[i.op as u64,i.args[0]]).collect())
+    let mut out=vec![0;2*code.len as usize];
+    let n=transaction_k::web_transaction_body_ops(plan.code(code),&mut out).unwrap();
+    out.truncate(usize::try_from(n).ok()?);
+    Some(out)
 }
 fn tx_request(plan:&Plan,f:&exact_plan::FetchesRow)->Result<String,String>{
     if crate::resource::sources::carried(plan,f){return crate::resource::sources::request(plan,f)}
@@ -22,4 +45,31 @@ fn tx_gate(gates:&[String],initial:&str)->String{
     let get=|i:usize|gates.get(i).map(String::as_bytes).unwrap_or_default();
     crate::tx_patch::write_tx(initial.len(),|dst|transaction_k::web_mutation_gate(0,gates.len() as u32,
         get(0),get(1),initial.as_bytes(),dst)).unwrap()
+}
+
+// The plan provider resolves STATIC_PAGES and decodes its argument Value.
+// K tests the patterns, selects roots, orders them and quotes the names.
+fn tx_nav_rows(plan:&Plan, emit:bool)->(Vec<u8>,Vec<u32>,[u8;2]){
+    let mut rows=Vec::new();
+    let mut text=Vec::new();
+    for r in &plan.routes{
+        for s in [plan.str(r.name),plan.str(r.pattern)]{
+            text.extend_from_slice(s.as_bytes());
+            rows.push(u32::try_from(text.len()).unwrap());
+        }
+        let pages=!emit && plan.route_static_pages(r).is_some();
+        rows.extend([u32::from(r.notfound),u32::from(r.parent.is_some()),u32::from(pages)]);
+    }
+    let mut ends=vec![0;plan.routes.len()];
+    let mut flags=[0;2];
+    let mut size=text.len()+64;
+    loop{
+        let mut dst=vec![0;size];
+        let count=transaction_k::web_transaction_nav_rows(&text,&rows,emit,&mut ends,
+            &mut flags,&mut vec![0;size],&mut dst).unwrap();
+        if count==-1{size*=2;continue}
+        ends.truncate(usize::try_from(count).unwrap());
+        dst.truncate(ends.last().copied().unwrap_or(0) as usize);
+        return (dst,ends,flags);
+    }
 }

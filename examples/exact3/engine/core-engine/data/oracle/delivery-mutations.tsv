@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+delivery.lsrk	18	1	<	<=	refused	1	if d.len<7: return CE_DATA_BAD_STEP
+delivery.lsrk	18	1	d.len<7	false	refused	1	if d.len<7: return CE_DATA_BAD_STEP
+delivery.lsrk	18	1	d.len<7	true	refused	1	if d.len<7: return CE_DATA_BAD_STEP
+delivery.lsrk	31	1	sample	true	refused	1	if sample: op=CE_DATA_SAMPLE
+delivery.lsrk	43	1	op==CE_DATA_SAMPLE	false	refused	1	if op==CE_DATA_SAMPLE:
+delivery.lsrk	44	1	result==0	true	refused	1	if result==0: return CE_DATA_LAND
+delivery.lsrk	48	1	==	!=	refused	1	if op==CE_DATA_DUE_BEFORE:
+delivery.lsrk	48	1	op==CE_DATA_DUE_BEFORE	true	refused	1	if op==CE_DATA_DUE_BEFORE:
+delivery.lsrk	48	1	op==CE_DATA_DUE_BEFORE	false	refused	1	if op==CE_DATA_DUE_BEFORE:
+delivery.lsrk	49	1	result!=0	false	refused	1	if result!=0: return CE_DATA_DRIVE_BEFORE
+delivery.lsrk	51	1	op==CE_DATA_DRIVE_BEFORE	true	refused	1	if op==CE_DATA_DRIVE_BEFORE: return CE_DATA_CHANGE
+delivery.lsrk	51	1	==	!=	refused	1	if op==CE_DATA_DRIVE_BEFORE: return CE_DATA_CHANGE
+delivery.lsrk	51	1	op==CE_DATA_DRIVE_BEFORE	false	refused	1	if op==CE_DATA_DRIVE_BEFORE: return CE_DATA_CHANGE
+delivery.lsrk	52	1	==	!=	refused	1	if op==CE_DATA_CHANGE: return CE_DATA_LAND
+delivery.lsrk	52	1	op==CE_DATA_CHANGE	false	refused	1	if op==CE_DATA_CHANGE: return CE_DATA_LAND
+delivery.lsrk	53	1	==	!=	refused	1	if op==CE_DATA_LAND:
+delivery.lsrk	53	1	op==CE_DATA_LAND	false	refused	1	if op==CE_DATA_LAND:
+delivery.lsrk	54	1	>	>=	refused	1	if result>as_u64(EA_REPLY_REFUSED): return CE_DATA_BAD_STEP
+delivery.lsrk	54	1	result>as_u64(EA_REPLY_REFUSED)	true	refused	1	if result>as_u64(EA_REPLY_REFUSED): return CE_DATA_BAD_STEP
+delivery.lsrk	56	1	d[3]==2	true	refused	1	if d[3]==2: return CE_DATA_RECORD_UNLANDED
+delivery.lsrk	58	1	==	!=	refused	1	if op==CE_DATA_RELEASE_KEY: return CE_DATA_RECORD
+delivery.lsrk	58	1	op==CE_DATA_RELEASE_KEY	false	refused	1	if op==CE_DATA_RELEASE_KEY: return CE_DATA_RECORD
+delivery.lsrk	58	1	op==CE_DATA_RELEASE_KEY	true	refused	1	if op==CE_DATA_RELEASE_KEY: return CE_DATA_RECORD
+delivery.lsrk	59	1	op==CE_DATA_RECORD and d[3]==0 and d[4]!=0 and d[6]==0	false	refused	1	if op==CE_DATA_RECORD and d[3]==0 and d[4]!=0 and d[6]==0: return CE_DATA_DUE_AFTER
+delivery.lsrk	59	1	and	or	refused	1	if op==CE_DATA_RECORD and d[3]==0 and d[4]!=0 and d[6]==0: return CE_DATA_DUE_AFTER
+delivery.lsrk	59	1	==	!=	refused	1	if op==CE_DATA_RECORD and d[3]==0 and d[4]!=0 and d[6]==0: return CE_DATA_DUE_AFTER
+delivery.lsrk	59	1	==	!=	refused	1	if op==CE_DATA_RECORD and d[3]==0 and d[4]!=0 and d[6]==0: return CE_DATA_DUE_AFTER
+delivery.lsrk	59	1	and	or	refused	1	if op==CE_DATA_RECORD and d[3]==0 and d[4]!=0 and d[6]==0: return CE_DATA_DUE_AFTER
+delivery.lsrk	60	1	!=	==	refused	1	if op==CE_DATA_DUE_AFTER and result!=0: return CE_DATA_DRIVE_AFTER
+delivery.lsrk	60	1	op==CE_DATA_DUE_AFTER and result!=0	true	refused	1	if op==CE_DATA_DUE_AFTER and result!=0: return CE_DATA_DRIVE_AFTER
+delivery.lsrk	60	1	==	!=	refused	1	if op==CE_DATA_DUE_AFTER and result!=0: return CE_DATA_DRIVE_AFTER
+delivery.lsrk	65	1	!=	==	refused	1	if d.len<7 or d[0]!=ticket or d[1]!=as_u64(op) or d[2]!=serial: return CE_DATA_BAD_STEP
+delivery.lsrk	65	1	!=	==	refused	1	if d.len<7 or d[0]!=ticket or d[1]!=as_u64(op) or d[2]!=serial: return CE_DATA_BAD_STEP
+delivery.lsrk	65	1	<	<=	refused	1	if d.len<7 or d[0]!=ticket or d[1]!=as_u64(op) or d[2]!=serial: return CE_DATA_BAD_STEP
+delivery.lsrk	65	1	or	and	refused	1	if d.len<7 or d[0]!=ticket or d[1]!=as_u64(op) or d[2]!=serial: return CE_DATA_BAD_STEP
+delivery.lsrk	66	1	==	!=	refused	1	if op==0 or op>CE_DATA_RECORD_UNLANDED or serial==0xffffffffffffffff: return CE_DATA_BAD_STEP
+delivery.lsrk	66	1	op==0 or op>CE_DATA_RECORD_UNLANDED or serial==0xffffffffffffffff	false	refused	1	if op==0 or op>CE_DATA_RECORD_UNLANDED or serial==0xffffffffffffffff: return CE_DATA_BAD_STEP
+delivery.lsrk	66	1	or	and	refused	1	if op==0 or op>CE_DATA_RECORD_UNLANDED or serial==0xffffffffffffffff: return CE_DATA_BAD_STEP
+delivery.lsrk	66	1	op==0 or op>CE_DATA_RECORD_UNLANDED or serial==0xffffffffffffffff	true	refused	1	if op==0 or op>CE_DATA_RECORD_UNLANDED or serial==0xffffffffffffffff: return CE_DATA_BAD_STEP
+delivery.lsrk	68	1	next!=CE_DATA_BAD_STEP	true	refused	1	if next!=CE_DATA_BAD_STEP:

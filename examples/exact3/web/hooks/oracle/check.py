@@ -119,7 +119,7 @@ if mode==['observed']:
     print(result,flush=True)
     (tmp/'observed.json').write_text(json.dumps(result))
     sys.exit(0 if result['ok'] else 1)
-cases='\n'.join(tests(lines))+Path('oracle/private.lsrk').read_text()
+cases='\n'.join(tests(lines))+Path('oracle/private.lsrk').read_text()+Path('oracle/owner_tests.lsrk').read_text()+Path('oracle/append_tests.lsrk').read_text()
 if mode==['replay']:
     print(replay(body,cases))
     sys.exit()
@@ -171,6 +171,8 @@ for audit in (False,True):
     prefix=['env','EXACT_CONTROL_AUDIT=1'] if audit else []
     run(*prefix,'rustc','--edition=2024','-O','--cfg','generated','oracle/reference.rs','-L',tmp,'-lstatic=hooks','-o',exe)
     generated.extend(run(exe).splitlines())
+import owner
+generated.extend(owner.compare(tmp,Path(env["RUST_TREE"])/"web/src",run))
 import skip
 skipped=skip.verify(tmp)
 commands.append('python3 -B oracle/skip.py')

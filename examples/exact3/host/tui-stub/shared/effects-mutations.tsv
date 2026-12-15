@@ -1,0 +1,41 @@
+file	line	class	was	became	result
+serve/effects.lsrk	7	1	id==100	false	refused
+serve/effects.lsrk	9	1	id==102	false	refused
+serve/effects.lsrk	10	1	id==103	false	refused
+serve/effects.lsrk	10	1	id==103	true	refused
+serve/effects.lsrk	12	1	id==105	true	refused
+serve/effects.lsrk	14	1	id==107	true	refused
+serve/effects.lsrk	15	1	id==108	true	refused
+serve/effects.lsrk	15	1	id==108	false	refused
+serve/effects.lsrk	25	1	==	!=	refused
+serve/effects.lsrk	28	1	==	!=	refused
+serve/effects.lsrk	28	1	or	and	refused
+serve/effects.lsrk	29	1	kind>=40 and kind<=43	true	refused
+serve/effects.lsrk	30	1	ok	false	refused
+serve/effects.lsrk	33	1	==	!=	refused
+serve/effects.lsrk	36	1	==	!=	refused
+serve/effects.lsrk	36	1	op==11	true	refused
+serve/effects.lsrk	39	1	op==12	true	refused
+serve/effects.lsrk	40	1	not ok	false	refused
+serve/effects.lsrk	42	1	op==102	false	refused
+serve/effects.lsrk	42	1	==	!=	refused
+serve/effects.lsrk	43	1	==	!=	refused
+serve/effects.lsrk	46	1	op==20	false	refused
+serve/effects.lsrk	46	1	==	!=	refused
+serve/effects.lsrk	55	1	op==22	true	refused
+serve/effects.lsrk	62	1	<	<=	refused
+serve/effects.lsrk	68	1	op==31	true	refused
+serve/effects.lsrk	71	1	==	!=	refused
+serve/effects.lsrk	75	1	kind==41 or kind==42	false	refused
+serve/effects.lsrk	76	1	ok	true	refused
+serve/effects.lsrk	76	1	ok	false	refused
+serve/effects.lsrk	78	1	!=	==	refused
+serve/effects.lsrk	78	1	value!=2	true	refused
+serve/effects.lsrk	83	1	op==45	true	refused
+serve/effects.lsrk	89	1	value==0	false	refused
+serve/effects.lsrk	91	1	==	!=	refused
+serve/effects.lsrk	92	1	op==47 or op==48	false	refused
+serve/effects.lsrk	93	1	==	!=	refused
+serve/effects.lsrk	103	1	==	!=	refused
+serve/effects.lsrk	104	1	detached	false	refused
+serve/effects.lsrk	106	1	kind==2	true	refused

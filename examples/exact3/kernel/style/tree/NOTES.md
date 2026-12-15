@@ -1,0 +1,43 @@
+# Calling the tree
+
+## For the lead
+
+Join SOURCES.txt in order after the shared records and num writers.
+Start head at four zero u32 words. They count nodes, occupied edge
+words, roots and indexed capacity. Each node has two u64 words.
+The first holds ID and kind, the second parent slot and child offset,
+low word first. Zero means absent for links only. Each child block
+starts with a count followed by IDs. The offset addresses the first
+ID. Slots start at one and the public ID can be any u32, including
+zero. The index holds a slot below its ID. K rehashes after growth.
+Do not edit these buffers between calls or share a mutable stack.
+
+For each operation supply its tag in declaration order and the exact
+child count. Read the high half of ks_tree_apply as the action.
+
+| Code | Action |
+|---|---|
+| 1, 2 | Append or reset the payload at the returned zero-based index. |
+| 3, 4 | Set a property or apply a patch at that index. |
+| 5 | Links or roots updated. No payload work. |
+| 6, 7 | Stop the batch. Use ks_tree_error with this code and the operation ID. Keep preceding edits. |
+| 8 through 11 | Extend node words, index, edges or roots respectively to the low word's element count. Preserve contents and retry the same input. |
+| 12 | Invalid backing or unrepresentable size. No recovery promised for corrupt caller state. |
+
+Keep the graph stable during traversal. Pass two zero state words
+and an empty u32 stack to ks_tree_next. Code 8 extends that stack.
+A zero result ends the walk. Other low-only results are one-based
+slots. Repeated IDs repeat in the walk. Missing IDs are skipped.
+
+Cascade modes 0 through 4 mean source, computed, says, starts and
+bare text. Pass start 2 until request 9 asks for the first applicable
+typed start, then supply 0 or 1. Responses 0 and 8 answer false and
+true, 1 selects local, 2 advances to parent, 3 and 5 select the start,
+4 restarts at the origin in mode 4, 6 selects the document and 7 the
+origin. A new position or mode invalidates the old candidate.
+
+Pass four words each for requested, inherited and local masks.
+ks_tree_copy returns the required byte count, or 257 for bad masks.
+ks_tree_relative requires one output slot per input. The return is
+the number of parent-font reads, followed in the output by reads
+of the element font. A short buffer gives u32::MAX.

@@ -1,0 +1,14 @@
+// Resolve a placed frame against the sealed store lent for this call.
+// Its part count survives the loan. No borrowed address enters the cursor.
+fn p3_walk_placed(key: u64, frame: P3ConvexFrame, store: Slice[u32]) -> P3GeometryRow:
+	let f=frame
+	let row=P3GeometryRow(key:, kind: f.tag, ordinal: 0, radius: f.radius, half_x: f.half.x, half_y: f.half.y, half_z: f.half.z, cx: f.centre.x, cy: f.centre.y, cz: f.centre.z, xx: f.x.x, xy: f.x.y, xz: f.x.z, yx: f.y.x, yy: f.y.y, yz: f.y.z, zx: f.z.x, zy: f.z.y, zz: f.z.z, parts: 0)
+	var clusters: u32=0
+	if f.tag==4: clusters=p3_mesh_view(store).clusters.count
+	return p3_geometry_create(frame: row, clusters:)
+
+@export_abi
+fn p3_ordinary_walk(left, right: P3ConvexFrame, a, b: Slice[u32], active: bool) -> P3WalkCursor:
+	let first=p3_walk_placed(key: 0, frame: left, store: a)
+	let second=p3_walk_placed(key: 1, frame: right, store: b)
+	return p3_walk_begin(a: first, b: second, active:)

@@ -1,0 +1,78 @@
+// One row per opaque callback slot. head indexes the most recent
+// completion for this worker. The other fields belong to the entry.
+pub record AtCiReceipt:
+	head: u32
+	previous: u32
+	owner: u32
+	failed: u32
+
+@export_abi
+pub fn at_catalogue_needs_directory(jobs: u64, count: u32) -> bool:
+	return jobs!=1 and count>1
+
+@export_abi
+pub fn at_catalogue_core_error(reason: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let prefix=b"cannot count Apple build cores: "
+	let n=as_i64(prefix.len)+as_i64(reason.len)
+	if n>as_i64(dst.len): return -n
+	for i in 0..<prefix.len: dst[i]=prefix[i]
+	for i in 0..<reason.len: dst[prefix.len+i]=reason[i]
+	return n
+
+// A callback always returns its outstanding ticket. A failure also
+// closes the queue to new claims, including other workers' queues.
+@export_abi
+pub fn at_catalogue_complete(worker, ticket: u32, success: bool, edit state: Slice[u32], edit rows: Slice[AtCiReceipt]) -> u32:
+	facets no_gc
+	if as_u64(rows.len)*5+2!=as_u64(state.len): return 0
+	if worker>=rows.len or ticket==0 or ticket>rows.len: return 0
+	let index=ticket-1
+	if rows[index].owner!=0: return 0
+	let prior=rows[worker].head
+	rows[index].previous=prior
+	let owner=worker+1
+	rows[index].owner=owner
+	rows[worker].head=ticket
+	if not success:
+		rows[index].failed=1
+		state[state.len-1]=1
+		return 2
+	return 1
+
+// Reconstruct Rust's join order, independent of interleaving. Success
+// publishes a full permutation. The first failed worker in join order
+// wins. Its negative ticket discards any partially staged permutation.
+@export_abi
+pub fn at_catalogue_publish(workers: u32, rows: Slice[AtCiReceipt], edit order: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if workers>rows.len or order.len<rows.len: return -4294967296
+	if workers==0: return 0
+	var cursor=rows.len
+	var failed: u32=0
+	for i in 0..<workers:
+		let worker=workers-1-i
+		var ticket=rows[worker].head
+		while ticket!=0:
+			if ticket>rows.len or cursor==0: return -4294967296
+			let row=rows[ticket-1]
+			if row.owner!=worker+1: return -4294967296
+			cursor=cursor-1
+			order[cursor]=ticket
+			if row.failed!=0: failed=ticket
+			ticket=row.previous
+	if failed!=0: return -as_i64(failed)
+	if cursor!=0: return -4294967296
+	return as_i64(rows.len)
+
+// The explicit jobs_for API also accepts zero cores. A valid positive
+// share rounds down to zero then, so zero alone cannot encode failure.
+@export_abi
+pub fn at_catalogue_job_value(cores: u64, value: Slice[u8], edit result_value: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if result_value.len==0: return false
+	let n=at_catalogue_jobs(cores:,value:)
+	if n==0:
+		if cores!=0 or at_catalogue_jobs(cores: 1,value:)==0: return false
+	result_value[0]=n
+	return true

@@ -1,0 +1,59 @@
+from "types.lsrk" import TuiRequest
+
+pub record TuiWakeCallbackRow:
+	owner: u64
+	token: u64
+	hook: u32
+	target: u32
+	root: u32
+	channel: u32
+	generation: u64
+	pending: u32
+
+pub fn tui_wake_callback_create(edit rows: Arena[TuiWakeCallbackRow],item: TuiWakeCallbackRow) -> u32:
+	facets fuel
+	let slot=rows.len
+	if rows.push(item): return slot
+	return 0xffffffff
+
+pub fn tui_wake_callback_find(rows: Arena[TuiWakeCallbackRow],owner,token: u64) -> u32:
+	facets fuel
+	var i=rows.len
+	while i!=0:
+		i-=1
+		let r=rows.at(i)
+		if r.owner==owner and r.token==token: return i
+	return 0xffffffff
+
+pub fn tui_wake_callback_edit(edit rows: Arena[TuiWakeCallbackRow],slot: u32,item: TuiWakeCallbackRow) -> bool:
+	requires slot<rows.len
+	let r=rows.at(slot)
+	if r.owner!=item.owner or r.token!=item.token: return false
+	rows[slot]=item
+	return true
+
+sum TuiWakeCallbackAction:
+	Refused
+	Pipe
+	Channel
+
+fn tui_wake_callback_action(hook: u32) -> TuiWakeCallbackAction:
+	if hook==1: return TuiWakeCallbackAction.Pipe
+	if hook==2: return TuiWakeCallbackAction.Channel
+	return TuiWakeCallbackAction.Refused
+
+fn tui_wake_callback_present(target: u32) -> bool:
+	return target!=0xffffffff
+
+fn tui_wake_callback_allowed(target: u32,accept: fn(u32) -> bool) -> bool:
+	return accept(target)
+
+pub fn tui_wake_callback_request(item: TuiWakeCallbackRow,owner: u64,start,count: u32) -> TuiRequest:
+	var op: u32=0
+	if item.owner==owner and tui_wake_callback_allowed(item.target,tui_wake_callback_present):
+		let action=tui_wake_callback_action(item.hook)
+		match action:
+			TuiWakeCallbackAction.Refused: op=0
+			TuiWakeCallbackAction.Pipe: op=1
+			TuiWakeCallbackAction.Channel: op=2
+	return TuiRequest(op:,handle: item.target,epoch: item.owner,ticket: item.token,start:,count:,flags: 0)

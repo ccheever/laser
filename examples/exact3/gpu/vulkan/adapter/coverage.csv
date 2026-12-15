@@ -5,7 +5,7 @@ gpu/vulkan/src/ffi/reopen.rs,42,src,untouched,0,,Reopening retains the instance 
 gpu/vulkan/src/ffi/provider.rs,90,src,partial,2,adapter.lsrk,"K checks provider version replies. Runtime creation, callbacks and public error text remain in Rust."
 gpu/vulkan/src/ffi/provider/tests.rs,184,test,untouched,0,,The version case runs through K. Three ignored cases still require a real Vulkan provider.
 gpu/vulkan/src/ffi/submit.rs,272,src,partial,2,adapter.lsrk,"K selects fence slots without truncation. Rust owns native submit, wait and idle transitions."
-gpu/vulkan/src/native_result.rs,118,src,partial,2,adapter.lsrk,K classifies loss and timeout. Rust retains all typed diagnostic formatting.
+gpu/vulkan/src/native_result.rs,118,src,complete,2,../shared/native_result.lsrk reason.lsrk ../workers/messages.lsrk,"K constructs the four errors and both submission phases, classifies loss, identifies each injection site and renders all reasons. Rust only lends storage and converts ABI words."
 gpu/vulkan/src/ffi/model.rs,683,src,partial,2,adapter.lsrk,K derives usage features and model image sample masks. Rust narrows physical limits and records driver violations.
 gpu/vulkan/src/ffi/layer_fault.rs,50,src,untouched,0,,External validation layer fixture with no executor logic.
 gpu/vulkan/tests/support/profile_tests.rs,375,test,untouched,0,,Profile restriction and runtime fixtures require a live adapter for full replay.

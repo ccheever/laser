@@ -1,0 +1,12 @@
+file	line	was	became	column	result
+view_index.lsrk	10	count>2147483647	false	5	refused
+view_index.lsrk	10	>	>=	10	refused
+view_index.lsrk	10	false	true	30	refused
+view_index.lsrk	13	false	true	36	refused
+view_index.lsrk	21	table.len==0	false	5	refused
+view_index.lsrk	21	false	true	26	refused
+view_index.lsrk	30	false	true	9	refused
+view_index.lsrk	34	table.len==0	false	5	refused
+catalog.lsrk	28	<	<=	14	refused
+fragments.lsrk	21	<	<=	10	SURVIVED
+fragments.lsrk	23	>	>=	6	SURVIVED

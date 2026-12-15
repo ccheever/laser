@@ -1,0 +1,49 @@
+// Take a journal snapshot through the tree's actual K codecs. Remove
+// all three references from the live node, replace its style, then undo.
+pub fn test_la_shared_styles() -> bool:
+	var m: FixedArray[u64, 80]=fixed_new()
+	var h: FixedArray[u64, 480]=fixed_new()
+	if not la_simple_tree_new(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), identity: 73): return false
+	var key=la_slot_key(identity: 73, turn: 0, index: 0, generation: 0)
+	var row: FixedArray[u64, 56]=fixed_new()
+	let box_id=la_tree_alloc(edit h: h.as_mut_slice(), words: LA_TREE_BOX_STYLE_WORDS+8)
+	let text_id=la_tree_alloc(edit h: h.as_mut_slice(), words: LA_TREE_TEXT_STYLE_WORDS)
+	let bytes=la_tree_alloc(edit h: h.as_mut_slice(), words: 1)
+	var style=la_tree_init_box_style()
+	style.order=-72
+	style.flex_grow=1.5
+	var text=la_tree_init_text_style()
+	text.lang=0x80000002
+	let _=la_tree_write_box_style(edit m: h.as_mut_slice(), at: box_id, v: style)
+	let _=la_tree_write_text_style(edit m: h.as_mut_slice(), at: text_id, v: text)
+	h[bytes]=0x7964616572
+	row[5]=as_u64(box_id)
+	row[6]=as_u64(text_id)
+	row[7]=as_u64(bytes)
+	row[8]=5
+	row[9]=42
+	row[10]=la_tree_classify_stored(b"ready")&0xffffffff
+	if not la_slot_insert(edit m: m.as_mut_slice(), edit row: row.as_mut_slice(), edit key:): return false
+	var saved=la_style_empty()
+	if not la_style_capture(m: m.as_slice(), edit h: h.as_mut_slice(), key:, edit held: saved): return false
+	let replacement=la_tree_alloc(edit h: h.as_mut_slice(), words: LA_TREE_BOX_STYLE_WORDS+8)
+	if replacement==0: return false
+	let _=la_tree_write_box_style(edit m: h.as_mut_slice(), at: replacement, v: la_tree_init_box_style())
+	for i in 29..<32:
+		let _=la_tree_drop(edit h: h.as_mut_slice(), id: as_u32(m[i]))
+	m[29]=as_u64(replacement)
+	for j in 30..<35:
+		m[j]=0
+	if not la_style_exchange(edit m: m.as_mut_slice(), h: h.as_slice(), edit saved:): return false
+	let id=la_style_retire(edit saved:, identity: 73)
+	if id!=replacement: return false
+	let _=la_tree_drop(edit h: h.as_mut_slice(), id:)
+	if h[1]!=as_u64(id) or h[id-1]!=0 or saved.box_id!=0: return false
+	if m[29]!=as_u64(box_id) or m[30]!=as_u64(text_id) or m[31]!=as_u64(bytes): return false
+	let restored=la_tree_read_box_style(m: h.as_slice(), at: as_u32(m[29]))
+	let source=la_tree_read_text_style(m: h.as_slice(), at: as_u32(m[30]))
+	if restored.order!=-72 or restored.flex_grow!=1.5 or source.lang!=0x80000002: return false
+	var result: FixedArray[u8, 5]=fixed_new()
+	let span=LaSpan(start: as_u32(m[31]), count: as_u32(m[32]))
+	if la_tree_copy_text(h: h.as_slice(), span:, start: 0, edit dst: result.as_mut_slice())!=5: return false
+	return result[0]==114 and result[4]==121 and m[33]==42 and m[34]==3 and h[box_id-1]==1 and h[text_id-1]==1 and h[bytes-1]==1

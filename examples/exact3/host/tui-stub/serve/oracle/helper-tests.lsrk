@@ -1,0 +1,186 @@
+fn tui_effect(command: u64,kind: u32,ok: bool,value,count,cursor: u64) -> u32:
+	var a: FixedArray[u64, 4]=fixed_new()
+	a[0]=command
+	a[1]=count
+	a[2]=cursor
+	return tui_helper_next(edit s: a.as_mut_slice(),kind:,ok:,value:)
+
+pub fn test_tui_policy() -> bool:
+	facets fuel
+	var ends: FixedArray[u32, 4]=fixed_new()
+	ends[0]=2
+	ends[1]=5
+	ends[2]=23
+	ends[3]=26
+	let raw=b"Hi::1 HTTPS://Ab:8/p//  Z "
+	var dst: FixedArray[u8, 512]=fixed_new()
+	let n=tui_policy_make(port: 443,origins: 1,allow: false,raw:,ends: ends.as_slice(),edit dst: dst.as_mut_slice())
+	if n==0 or n>512: return false
+	let table=dst.as_slice().take(as_u32(n))
+	if not tui_policy_has(table:,origin: false,present: true,raw: b"HI"): return false
+	if not tui_policy_has(table:,origin: false,present: true,raw: b"ab:8"): return false
+	if not tui_policy_has(table:,origin: false,present: true,raw: b"z"): return false
+	if not tui_policy_has(table:,origin: true,present: true,raw: b"https://ab:8/p"): return false
+	if not tui_policy_has(table:,origin: true,present: true,raw: b"http://localhost:443/"): return false
+	if tui_policy_has(table:,origin: false,present: true,raw: b"localhost:442"): return false
+	if tui_policy_has(table:,origin: false,present: false,raw: b""): return false
+	if not tui_policy_has(table:,origin: true,present: false,raw: b""): return false
+	return true
+
+pub fn test_tui_policy_limits() -> bool:
+	facets fuel
+	var ends: FixedArray[u32, 4]=fixed_new()
+	var dst: FixedArray[u8, 320]=fixed_new()
+	var initial: FixedArray[u32, 2]=fixed_new()
+	let two=initial.as_slice()
+	if tui_policy_make(port: 65536,origins: 0,allow: false,raw: b"",ends: two,edit dst: dst.as_mut_slice())!=0: return false
+	if tui_policy_make(port: 0,origins: 0,allow: false,raw: b"",ends: two.take(1),edit dst: dst.as_mut_slice())!=0: return false
+	if tui_policy_make(port: 0,origins: 1,allow: false,raw: b"",ends: two,edit dst: dst.as_mut_slice())!=0: return false
+	if tui_policy_make(port: 0,origins: 0,allow: false,raw: b"x",ends: two,edit dst: dst.as_mut_slice())!=0: return false
+	dst[0]=42
+	let size=tui_policy_make(port: 65535,origins: 0,allow: true,raw: b"",ends: two,edit dst: dst.as_mut_slice().take_mut(0))
+	if size==0 or size>320 or dst[0]!=42: return false
+	let n=as_u32(size)
+	if tui_policy_make(port: 65535,origins: 0,allow: true,raw: b"",ends: two,edit dst: dst.as_mut_slice().take_mut(n-1))!=size or dst[0]!=42: return false
+	if tui_policy_make(port: 65535,origins: 0,allow: true,raw: b"",ends: two,edit dst: dst.as_mut_slice().take_mut(n))!=size: return false
+	if not tui_policy_has(table: dst.as_slice().take(n),origin: false,present: false,raw: b""): return false
+	ends[0]=1
+	if tui_policy_make(port: 80,origins: 0,allow: false,raw: b"x",ends: ends.as_slice().take(2),edit dst: dst.as_mut_slice())!=0: return false
+	ends[1]=2
+	if tui_policy_make(port: 80,origins: 0,allow: false,raw: b"x",ends: ends.as_slice().take(2),edit dst: dst.as_mut_slice())!=0: return false
+	if tui_policy_make(port: 80,origins: 0,allow: false,raw: b"\xffx",ends: ends.as_slice().take(2),edit dst: dst.as_mut_slice())!=0: return false
+	ends[2]=16
+	ends[3]=16
+	let m=tui_policy_make(port: 80,origins: 2,allow: false,raw: b"AB http://a.b///",ends: ends.as_slice(),edit dst: dst.as_mut_slice())
+	if m==0 or m>320: return false
+	let table=dst.as_slice().take(as_u32(m))
+	if not tui_policy_has(table:,origin: false,present: true,raw: b"a.b"): return false
+	if not tui_policy_has(table:,origin: false,present: true,raw: b"localhost"): return false
+	if not tui_policy_has(table:,origin: false,present: true,raw: b"A"): return false
+	if not tui_policy_has(table:,origin: false,present: true,raw: b"B:80"): return false
+	if tui_policy_has(table:,origin: false,present: true,raw: b"[::1]"): return false
+	if tui_policy_has(table:,origin: false,present: true,raw: b"b"): return false
+	if not tui_policy_has(table:,origin: true,present: true,raw: b"HTTP://a.b///"): return false
+	if tui_policy_has(table:,origin: true,present: true,raw: b"\xff"): return false
+	if tui_policy_has(table: b"",origin: true,present: false,raw: b""): return false
+	if tui_policy_has(table: b"\x00\x01",origin: true,present: true,raw: b""): return false
+	if tui_policy_has(table: b"\x00\x01\x01\x00\x00\x00",origin: true,present: true,raw: b"x"): return false
+	return tui_policy_has(table: b"\x00\x00\x01\x00\x00\x00x",origin: false,present: true,raw: b"x")
+
+pub fn test_tui_helper_errors() -> bool:
+	facets fuel
+	var a: FixedArray[u8, 64]=fixed_new()
+	if tui_helper_literal(id: 100,edit dst: a.as_mut_slice())!=5 or not a.as_slice().eq_at(0,b"Error"): return false
+	if tui_helper_literal(id: 101,edit dst: a.as_mut_slice())!=31 or not a.as_slice().eq_at(0,b"out of memory allocating string"): return false
+	if tui_helper_literal(id: 102,edit dst: a.as_mut_slice())!=30 or not a.as_slice().eq_at(0,b"out of memory setting property"): return false
+	if tui_helper_literal(id: 103,edit dst: a.as_mut_slice())!=29 or not a.as_slice().eq_at(0,b"OOM allocating construct args"): return false
+	if tui_helper_literal(id: 104,edit dst: a.as_mut_slice())!=25 or not a.as_slice().eq_at(0,b"OOM pushing construct arg"): return false
+	if tui_helper_literal(id: 105,edit dst: a.as_mut_slice())!=36 or not a.as_slice().eq_at(0,b"out of memory allocating ArrayBuffer"): return false
+	if tui_helper_literal(id: 106,edit dst: a.as_mut_slice())!=35 or not a.as_slice().eq_at(0,b"out of memory allocating Uint8Array"): return false
+	if tui_helper_literal(id: 107,edit dst: a.as_mut_slice())!=7 or not a.as_slice().eq_at(0,b"Reflect"): return false
+	if tui_helper_literal(id: 108,edit dst: a.as_mut_slice())!=9 or not a.as_slice().eq_at(0,b"construct"): return false
+
+	return tui_helper_literal(id: 109,edit dst: a.as_mut_slice())==0xffffffff
+
+pub fn test_tui_helper_trace() -> bool:
+	var a: FixedArray[u64, 4]=fixed_new()
+	if tui_helper_next(edit s: a.as_mut_slice().take_mut(3),kind: 10,ok: true,value: 2)!=0: return false
+	if tui_helper_view(kind: 1,detached: false,offset: 2,size: 4,edit span: a.as_mut_slice().take_mut(1))!=0: return false
+	if tui_helper_view(kind: 1,detached: true,offset: 2,size: 4,edit span: a.as_mut_slice().take_mut(2))!=0: return false
+	if tui_helper_view(kind: 1,detached: false,offset: 2,size: 4,edit span: a.as_mut_slice().take_mut(2))!=1 or a[0]!=2 or a[1]!=4: return false
+	if tui_helper_view(kind: 2,detached: true,offset: 2,size: 9,edit span: a.as_mut_slice())!=2 or a[0]!=0 or a[1]!=9: return false
+	if tui_helper_view(kind: 3,detached: false,offset: 2,size: 4,edit span: a.as_mut_slice())!=0: return false
+	a[0]=0
+	if tui_helper_next(edit s: a.as_mut_slice(),kind: 20,ok: true,value: 2)!=20 or a[1]!=2 or a[2]!=0: return false
+	a[0]=20
+	if tui_helper_next(edit s: a.as_mut_slice(),kind: 20,ok: true,value: 12)!=21 or a[3]!=12: return false
+	a[0]=21
+	if tui_helper_next(edit s: a.as_mut_slice(),kind: 20,ok: true,value: 0)!=21 or a[2]!=1: return false
+	if tui_helper_next(edit s: a.as_mut_slice(),kind: 20,ok: true,value: 0)!=22 or a[2]!=0: return false
+	a[0]=23
+	if tui_helper_next(edit s: a.as_mut_slice(),kind: 20,ok: true,value: 0)!=23 or a[2]!=1: return false
+	if tui_helper_next(edit s: a.as_mut_slice(),kind: 20,ok: true,value: 0)!=24 or a[2]!=2: return false
+	a[0]=45
+	if tui_helper_next(edit s: a.as_mut_slice(),kind: 43,ok: true,value: 35)!=46 or a[3]!=35 or a[1]!=0: return false
+	a[0]=46
+	if tui_helper_next(edit s: a.as_mut_slice(),kind: 43,ok: true,value: 17)!=47 or a[1]!=17: return false
+	a[0]=11
+	return tui_helper_next(edit s: a.as_mut_slice(),kind: 11,ok: true,value: 113)==12 and a[3]==113
+
+pub fn test_tui_helper_commands() -> bool:
+	if tui_effect(command: 0,kind: 10,ok: true,value: 1,count: 1,cursor: 0)!=10: return false
+	if tui_effect(command: 0,kind: 11,ok: true,value: 1,count: 1,cursor: 0)!=11: return false
+	if tui_effect(command: 0,kind: 20,ok: true,value: 1,count: 1,cursor: 0)!=20: return false
+	if tui_effect(command: 0,kind: 30,ok: true,value: 1,count: 1,cursor: 0)!=30: return false
+	if tui_effect(command: 0,kind: 39,ok: true,value: 1,count: 1,cursor: 0)!=0: return false
+	if tui_effect(command: 0,kind: 40,ok: true,value: 1,count: 1,cursor: 0)!=40: return false
+	if tui_effect(command: 0,kind: 41,ok: true,value: 1,count: 1,cursor: 0)!=40: return false
+	if tui_effect(command: 0,kind: 42,ok: true,value: 1,count: 1,cursor: 0)!=40: return false
+	if tui_effect(command: 0,kind: 43,ok: true,value: 1,count: 1,cursor: 0)!=40: return false
+	if tui_effect(command: 0,kind: 44,ok: true,value: 1,count: 1,cursor: 0)!=0: return false
+	if tui_effect(command: 0,kind: 40,ok: false,value: 1,count: 1,cursor: 0)!=2: return false
+	if tui_effect(command: 10,kind: 0,ok: true,value: 1,count: 1,cursor: 0)!=1: return false
+	if tui_effect(command: 10,kind: 0,ok: false,value: 1,count: 1,cursor: 0)!=101: return false
+	if tui_effect(command: 11,kind: 0,ok: true,value: 1,count: 1,cursor: 0)!=12: return false
+	if tui_effect(command: 11,kind: 0,ok: false,value: 1,count: 1,cursor: 0)!=12: return false
+	if tui_effect(command: 12,kind: 0,ok: true,value: 1,count: 1,cursor: 0)!=13: return false
+	if tui_effect(command: 12,kind: 0,ok: false,value: 1,count: 1,cursor: 0)!=102: return false
+	if tui_effect(command: 102,kind: 0,ok: true,value: 1,count: 1,cursor: 0)!=13: return false
+	if tui_effect(command: 102,kind: 0,ok: false,value: 1,count: 1,cursor: 0)!=13: return false
+	if tui_effect(command: 13,kind: 0,ok: true,value: 1,count: 1,cursor: 0)!=1: return false
+	if tui_effect(command: 13,kind: 0,ok: false,value: 1,count: 1,cursor: 0)!=3: return false
+	if tui_effect(command: 20,kind: 0,ok: true,value: 1,count: 1,cursor: 0)!=21: return false
+	if tui_effect(command: 20,kind: 0,ok: false,value: 1,count: 1,cursor: 0)!=21: return false
+	if tui_effect(command: 21,kind: 0,ok: true,value: 1,count: 1,cursor: 0)!=22: return false
+	if tui_effect(command: 21,kind: 0,ok: false,value: 1,count: 1,cursor: 0)!=22: return false
+	if tui_effect(command: 22,kind: 0,ok: true,value: 1,count: 1,cursor: 0)!=23: return false
+	if tui_effect(command: 22,kind: 0,ok: false,value: 1,count: 1,cursor: 0)!=103: return false
+	if tui_effect(command: 23,kind: 0,ok: true,value: 1,count: 1,cursor: 0)!=24: return false
+	if tui_effect(command: 23,kind: 0,ok: false,value: 1,count: 1,cursor: 0)!=104: return false
+	if tui_effect(command: 24,kind: 0,ok: true,value: 1,count: 1,cursor: 0)!=13: return false
+	if tui_effect(command: 24,kind: 0,ok: false,value: 1,count: 1,cursor: 0)!=13: return false
+	if tui_effect(command: 30,kind: 0,ok: true,value: 1,count: 1,cursor: 0)!=31: return false
+	if tui_effect(command: 30,kind: 0,ok: false,value: 1,count: 1,cursor: 0)!=105: return false
+	if tui_effect(command: 31,kind: 0,ok: true,value: 1,count: 1,cursor: 0)!=1: return false
+	if tui_effect(command: 31,kind: 0,ok: false,value: 1,count: 1,cursor: 0)!=106: return false
+	if tui_effect(command: 44,kind: 0,ok: true,value: 1,count: 1,cursor: 0)!=1: return false
+	if tui_effect(command: 44,kind: 0,ok: false,value: 1,count: 1,cursor: 0)!=3: return false
+	if tui_effect(command: 45,kind: 0,ok: true,value: 1,count: 1,cursor: 0)!=46: return false
+	if tui_effect(command: 45,kind: 0,ok: false,value: 1,count: 1,cursor: 0)!=46: return false
+	if tui_effect(command: 46,kind: 0,ok: true,value: 1,count: 1,cursor: 0)!=47: return false
+	if tui_effect(command: 46,kind: 0,ok: false,value: 1,count: 1,cursor: 0)!=47: return false
+	if tui_effect(command: 47,kind: 0,ok: true,value: 1,count: 1,cursor: 0)!=48: return false
+	if tui_effect(command: 47,kind: 0,ok: false,value: 1,count: 1,cursor: 0)!=48: return false
+	if tui_effect(command: 48,kind: 0,ok: true,value: 1,count: 1,cursor: 0)!=13: return false
+	if tui_effect(command: 48,kind: 0,ok: false,value: 1,count: 1,cursor: 0)!=3: return false
+	if tui_effect(command: 49,kind: 0,ok: true,value: 1,count: 1,cursor: 0)!=0: return false
+	if tui_effect(command: 49,kind: 0,ok: false,value: 1,count: 1,cursor: 0)!=0: return false
+	if tui_effect(command: 20,kind: 0,ok: true,value: 1,count: 0,cursor: 0)!=22: return false
+	if tui_effect(command: 22,kind: 0,ok: true,value: 1,count: 0,cursor: 0)!=24: return false
+	if tui_effect(command: 46,kind: 0,ok: true,value: 0,count: 1,cursor: 0)!=13: return false
+	if tui_effect(command: 47,kind: 0,ok: true,value: 0,count: 1,cursor: 0)!=13: return false
+	if tui_effect(command: 47,kind: 0,ok: true,value: 0,count: 2,cursor: 0)!=47: return false
+	if tui_effect(command: 48,kind: 0,ok: true,value: 1,count: 2,cursor: 0)!=47: return false
+	if tui_effect(command: 40,kind: 40,ok: true,value: 1,count: 1,cursor: 0)!=44: return false
+	if tui_effect(command: 40,kind: 40,ok: true,value: 0,count: 1,cursor: 0)!=2: return false
+	if tui_effect(command: 40,kind: 43,ok: true,value: 1,count: 1,cursor: 0)!=2: return false
+	if tui_effect(command: 40,kind: 43,ok: true,value: 2,count: 1,cursor: 0)!=45: return false
+	if tui_effect(command: 40,kind: 41,ok: true,value: 1,count: 1,cursor: 0)!=1: return false
+	if tui_effect(command: 40,kind: 41,ok: false,value: 1,count: 1,cursor: 0)!=2: return false
+	if tui_effect(command: 40,kind: 42,ok: true,value: 1,count: 1,cursor: 0)!=1: return false
+	if tui_effect(command: 40,kind: 42,ok: false,value: 1,count: 1,cursor: 0)!=2: return false
+	return true
+
+pub fn test_tui_policy_capacity() -> bool:
+	facets fuel
+	var bytes: Arena[u8]=arena_new(0)
+	var rows: Arena[TuiText]=arena_new(12)
+	if tui_policy_local(edit bytes:,edit rows:,s: b"ab",port: 1,short: false,limit: 6): return false
+	if tui_policy_local(edit bytes:,edit rows:,s: b"ab",port: 1,short: false,limit: 7): return false
+	if tui_policy_local(edit bytes:,edit rows:,s: b"ab",port: 1,short: false,limit: 9): return false
+	if tui_policy_local(edit bytes:,edit rows:,s: b"ab",port: 1,short: false,limit: 10): return false
+	if rows.len!=0: return false
+	if not tui_policy_extra(edit bytes:,edit rows:,s: b"http:///path",origin: true): return false
+	if rows.len!=1 or rows.at(0).role!=1: return false
+	if tui_policy_local(edit bytes:,edit rows:,s: b"ab",port: 1,short: false,limit: 11): return false
+	return rows.len==1
