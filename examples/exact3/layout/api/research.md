@@ -1895,3 +1895,26 @@ arbitrary captured FnOnce, V or escaping mutable reference. The
 constructor sweep rejected all 29 possible mutations. The combined
 shared test passed 58 cases, rejected 17 substitutions and verified
 2,445 of 3,817 sites with 1,372 residual on each target.
+
+## Typed map and set handles on 335a4d45
+
+The named hash returns a u64 for a caller key. A second named
+operation compares the original key on each collision. A helper
+taking both operations directly failed LSR0105 (only one function
+parameter supported). LaHashedKey keeps both inputs to the probe
+together. The existing K bucket and token routines remain the only
+index. An arena of LaMapEntry now owns the scalar keys and values or
+their handles. The tests cover the original key on replacement, old
+value transfer, removal, growth, refusal, reuse and iteration.
+
+Rebuilding oracle/storage/maps.rs against stock exact-layout reproduced
+the 1,424,948 bytes of maps.xz after decompression. The four complete
+133-operation sequences exercise full hashes, one shared bucket, four
+buckets and the low byte. K computes the masked hash itself. The 532
+operations check the stored values, set insertions, counts, mutations
+and iterator digests on both targets. Replacing equality with a constant
+breaks the single-bucket case. The first shared run passed 65 tests
+and rejected all 18 substitutions. All 40 field mutants failed after
+the u32 boundary update. The entry sweeps first rejected 37 then 39
+before adding mismatched bucket and row loans. Rust retains generic
+hashbrown operations with arbitrary values and trait dispatch.

@@ -31,6 +31,6 @@ Shaper and CollectShapes	callback	layout/api/src/shaper.rs	461	open
 HeldAnswers and HeldFragment	payload	layout/api/src/incremental/revalidate.rs	449	open
 HeldMarks and validation heap	storage	layout/api/src/incremental/revalidate.rs	449	open
 LayoutCheckpoints future	object	layout/api/src/incremental/revalidate.rs	449	open
-Hash and Eq on user keys	callback	layout/api/src/lib.rs	109	open
-HashMap and HashSet typed entries	map	layout/api/src/lib.rs	109	open
+Hash and Eq on user keys	callback	layout/api/src/lib.rs	109	published
+HashMap and HashSet typed entries	map	layout/api/src/lib.rs	109	published
 SimpleTree field Debug formatters	callback	layout/api/src/style/state.rs	36	open

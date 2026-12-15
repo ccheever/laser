@@ -296,3 +296,32 @@ mutable state and exact-width staging loan. The operation has signature
 Read or edit the live key through the slot operations. The state and
 staging loans may change during an attempted construction. No callback
 or mutable reference escapes.
+
+## shared/entries.lsrk
+
+Include the source in the entry that defines the named operations,
+alongside core/map.lsrk and vendor/base/table.lsrk. Include each
+file once. Start with zeroed metadata of 3*(capacity+1) u64 words,
+4*capacity zeroed bucket words and one empty Arena[LaMapEntry].
+Keys and values are scalar u64s or handles into the owner's K tables.
+Using a dummy value implements a set. Hash and equality must agree
+for the lifetime of every key.
+
+* `la_key_with` calls `fn(key: u64, context: Slice[u64]) -> u64`
+  and returns a `LaHashedKey` pairing the original key with its hash.
+* `la_entry_with` takes that query, `LaMapEntry` as a value loan,
+  the same context and `fn(left: u64, right: u64, context: Slice[u64]) -> bool`.
+  Operations 0, 1, 2 and 3 read, upsert, insert if absent and remove.
+  The query supplies the key. An upsert on a hit preserves the stored key.
+* `la_entry_blank` starts an empty loan. `la_entry_next` borrows the
+  next live pair after the supplied token. Start at zero and end at zero.
+  Keep the table unchanged until the walk ends.
+
+The high result word is 0 for a miss, 1 for an existing key, 2 for
+an insertion, 3 to request growth and 4 for refusal. On a hit the
+pair receives the stored key and previous value. Replacement transfers
+the old value, removal transfers both fields, and reads only borrow.
+Return 2 transfers the query key and input value to the table. The
+low word is the one-based token on 1 or 2 and requested capacity on
+3. Keep the entries arena, extend the metadata with zeros and call
+la_map_rebuild with new zeroed buckets before retrying.

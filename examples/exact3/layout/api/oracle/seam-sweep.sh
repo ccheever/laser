@@ -3,7 +3,12 @@ set -euo pipefail
 ulimit -c 0
 export LA_WASM_CLANG=clang LASER_WASM_CC="$PWD/oracle/wasm-cc.sh"
 testfile="shared/${1}_tests.lsrk"
-if [[ $1 = constructors ]]; then
+if [[ $1 = entries ]]; then
+    file=$(mktemp "$TMPDIR/entries_XXXXXXXX.lsrk")
+    trap 'rm -f "$file"' EXIT
+    cat vendor/base/table.lsrk core/map.lsrk shared/entries.lsrk "$testfile" > "$file"
+    testfile=$file
+elif [[ $1 = constructors ]]; then
     file=$(mktemp shared/make_XXXXXXXX.lsrk)
     trap 'rm -f "$file"' EXIT
     cat "$testfile" shared/constructors.lsrk > "$file"

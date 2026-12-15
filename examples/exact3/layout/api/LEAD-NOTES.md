@@ -1414,3 +1414,15 @@ refuses, remove just that key with op 23 before returning the refusal.
 On replacement, retire the displaced value in the loan. The stock
 triple replay in oracle/storage/slots.lsrk supplies a concrete maker.
 Rust's arbitrary V and escaping mutable loan remain in the adapter.
+
+## Key operations and typed entries
+
+The two lib.rs entry points are in shared/entries.lsrk. In a concrete
+owner bind la_key_with to its named hash and la_entry_with to equality.
+Pass the key arena as context for borrowed comparisons. Use action 2
+with a unit payload for set insert. Use action 0 for get and action 1
+with the same query to commit a changed value. Retire only transferred
+handles. Do not retain tokens across deletion or use map order for
+stable output. The tests in oracle/storage/entries_tests.lsrk exercise
+the same slots as the stock map and set traces. Arbitrary Rust traits
+and escaping mutable references remain in the generic adapter.
