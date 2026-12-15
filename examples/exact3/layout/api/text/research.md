@@ -5,7 +5,7 @@ line_records.rs and twelve seeded rectangles. Bounds uses raw coordinates
 and allocates no heap. Replacing used width with height fails all three
 arms. This establishes no claim about line encoding or interned storage.
 The oracle needs rustc from the Rust checkout and every rlib directory
-reported by Cargo because the two checkouts select different compilers.
+reported by Cargo. The gate records rustc from the reference workspace.
 
 ## Shaping
 
@@ -14,7 +14,7 @@ a loan, construction, validation, size tags, scalar hashes, request comparison,
 deterministic shaping and fallback. Snapshot 002 text.lsrk is unchanged.
 The session provides memory. A full or fragmented loan can refuse and the
 caller can grow it before retry. Provider dispatch uses explicit actions.
-Debug formatting delegates str quoting to the sink. User-defined shapers are
+K writes Debug quoting to a caller-provided slice. User-defined shapers are
 external. Native-only record imports cannot carry the nested shared records
 or satisfy the standalone Wasm build, so both targets use the lead join.
 
@@ -107,13 +107,38 @@ Rust adapter additionally reproduces the complete public vector file.
 The benchmark measures paragraph construction only. It gives no evidence
 for integrated performance or for replacing shipping Rust.
 
-## Final run
+## Audit corrections
 
-The group check passed 542 K tests and one joined graph test on all
-three arms. All 50 mutation witnesses failed on their changed call
-paths. On each target Lean approved 903 of 1,732 sites in the joined
-group and ABI build. The other 829 keep runtime checks. The separate
-lead combined build approved 1,186 of 2,149 with 963 residual on
-each target. Both native and Wasm release builds succeeded. The
-workspace suite totals were 115 layout and 12 typesetter checks on
-each of the stock and adapted workspaces, with no ignored cases.
+Compiler 378c10b8 rejected a graph call to
+`la_constraint_space_normalize_for` that was missing from the test join.
+Including lists resolved the call. The intermediate tree join supplied
+base text a second time and Clang rejected the duplicate constant
+`laser_rom_replay_BASE_PAIRS`. The current tree manifest omits that copy.
+The graph test still checks the entire handoff.
+
+The extra debug driver catches the same panics in the stock and adapted
+workspaces. It checks that a shaper may slice a valid target even if the
+wider context ends inside a scalar, while is_valid rejects that context.
+It also checks an exhausted cursor, a stale glyph position, a wrong hash,
+a type mismatch and a missing line ID. A previously redundant as_any_mut
+probe called a provider twice. The adapter now hands K one downcast result
+per callback. A counter on that callback checks the order. The overlay's
+extra case exercises sizes wider than the store can address.
+
+The mutation command builds a checked Wasm module in each copy. Node
+replays the public vectors. Generated K tests compare intermediate hashes,
+wire bytes and drain counts with those same vectors. Private cases probe
+the directory, read loans, cache and service states. Exact hits in the
+collision directory missed the search for an absent ID inside a run of
+equal hashes. A new test checks all eight queries for a run of four even
+IDs interleaved with four keys of another hash. Each lookup must return
+the least qualifying ID or report exhaustion.
+
+One search for debug-formatting mutations overlapped edits to the test
+file. I discarded its results and ran all 40 again from a fixed copy.
+Changing the binary search condition from `lo < hi` to `lo <= hi` makes
+the equal-index case repeat forever when the midpoint exceeds the
+scalar. I stopped that Node process after 182 seconds. The command
+now enforces 180 seconds for Node. Although kmutate classifies the
+nonzero exit as refused, the totals count that one as a timeout.
+Four short-buffer changes required tests of the unpublished prefix.
