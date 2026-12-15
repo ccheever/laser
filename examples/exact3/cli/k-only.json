@@ -17,7 +17,7 @@
           "pilot"
         ],
         "failures": [],
-        "elapsed_ms": 24277.43
+        "elapsed_ms": 12380.561
       },
       "wasm32": {
         "approved": 1314,
@@ -38,7 +38,7 @@
           "pilot"
         ],
         "failures": [],
-        "elapsed_ms": 60815.721
+        "elapsed_ms": 30600.066
       },
       "wasm32": {
         "approved": 3460,
@@ -59,7 +59,7 @@
           "pilot"
         ],
         "failures": [],
-        "elapsed_ms": 37830.66
+        "elapsed_ms": 23461.731
       },
       "wasm32": {
         "approved": 4156,
@@ -70,7 +70,7 @@
     "admission": {
       "tests": {
         "ok": true,
-        "passed": 2994,
+        "passed": 3009,
         "failed": 0,
         "pilot_fuel": 200000000,
         "fuel_exhausted": 0,
@@ -80,18 +80,18 @@
           "pilot"
         ],
         "failures": [],
-        "elapsed_ms": 111235.261
+        "elapsed_ms": 97299.15
       },
       "wasm32": {
-        "approved": 5001,
-        "residual": 2841,
-        "calls": 17477
+        "approved": 4993,
+        "residual": 2840,
+        "calls": 17539
       }
     },
     "release": {
       "tests": {
         "ok": true,
-        "passed": 1034,
+        "passed": 1703,
         "failed": 0,
         "pilot_fuel": 200000000,
         "fuel_exhausted": 0,
@@ -101,12 +101,12 @@
           "pilot"
         ],
         "failures": [],
-        "elapsed_ms": 40853.046
+        "elapsed_ms": 30441.74
       },
       "wasm32": {
-        "approved": 4707,
-        "residual": 2886,
-        "calls": 7270
+        "approved": 5311,
+        "residual": 3185,
+        "calls": 12924
       }
     },
     "manual": {
@@ -122,7 +122,7 @@
           "pilot"
         ],
         "failures": [],
-        "elapsed_ms": 14992.227
+        "elapsed_ms": 11481.468
       },
       "wasm32": {
         "approved": 619,
@@ -193,6 +193,12 @@
       "admission/vendor/schema/local.lsrk",
       "admission/vendor/schema/pretty.lsrk",
       "admission/vendor/schema/inspect.lsrk",
+      "release/vendor/containment/containment.lsrk",
+      "release/vendor/containment/fields.lsrk",
+      "release/vendor/containment/format.lsrk",
+      "release/vendor/containment/json.lsrk",
+      "release/vendor/containment/projection.lsrk",
+      "release/vendor/containment/release.lsrk",
       "admission/vendor/keys/common.lsrk",
       "admission/vendor/keys/rom.lsrk",
       "admission/vendor/keys/rows.lsrk",
@@ -211,7 +217,6 @@
       "release/vendor/toolchain/types.lsrk",
       "release/vendor/toolchain/writer.lsrk",
       "release/vendor/toolchain/core.lsrk",
-      "release/vendor/toolchain/unicode.lsrk",
       "release/vendor/toolchain/json.lsrk",
       "release/vendor/toolchain/names.lsrk",
       "release/vendor/toolchain/release.lsrk",
@@ -224,15 +229,20 @@
       "release/vendor/providers/web/records/build_record.lsrk",
       "release/vendor/providers/web/records/writer.lsrk",
       "vendor/base/json.lsrk",
+      "release/vendor/evolution/wire.lsrk",
+      "release/vendor/evolution/evolution.lsrk",
+      "release/vendor/evolution/faults.lsrk",
       "release/verify.lsrk",
       "release/update.lsrk",
       "release/why.lsrk",
-      "release/setup.lsrk"
+      "release/setup.lsrk",
+      "release/push.lsrk",
+      "release/symbols.lsrk"
     ],
     "pending": [],
     "native": {
-      "approved": 5563,
-      "residual": 3160,
+      "approved": 6092,
+      "residual": 3419,
       "command": [
         "$LASER",
         "build",
@@ -247,8 +257,8 @@
       ]
     },
     "wasm32": {
-      "approved": 5563,
-      "residual": 3160,
+      "approved": 6092,
+      "residual": 3419,
       "command": [
         "$LASER",
         "build",
