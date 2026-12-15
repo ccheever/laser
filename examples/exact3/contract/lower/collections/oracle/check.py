@@ -42,7 +42,7 @@ def lit(s):
     return 'b"'+''.join(chr(x) if 32<=x<=126 and x not in (34,92) else f'\\x{x:02x}' for x in s)+'"'
 
 def suite(rows):
-    code = (oracle/'replay.lsrk').read_text()
+    code = (oracle/'replay.lsrk').read_text()+'\n'+(oracle/'limits.lsrk').read_text()
     for i,line in enumerate(rows):
         tag,*values = json.loads(line)
         labels = dict(overflow='n descriptor admission',dimension='bits expected',fixture='n expected',filter='offsets count',held='tag served kind inner expected',axis='name value horizontal id',reach='text status',port='ds a b text expect',actions='events coords table error expected',
@@ -206,13 +206,15 @@ if not mode:
     from generated import reference
     reference(manifest,work)
     shutil.copyfile(oracle/'generate.rs',work/'generate.rs')
+    shutil.copyfile(oracle/'index.rs',work/'index.rs')
     run('rustc','--edition=2021','-O','generate.rs','-o','generate','--extern',
         'cl_ffi=libcl_ffi.rlib',*reference_args,label='compile_generator')
     comparison=run('./generate',label='generator')
     print(comparison,flush=True)
     generated=dict(v.split('=') for v in comparison.split())
     seed=generated.pop('seed')
-    assert set(generated)=={'reach','graphql','fetch','paths','port'}
+    assert set(generated)=={'reach','graphql','fetch','paths','port','draft','subject'}
+    draft_ns={n:int(ns) for n,ns in (line.split() for line in (work/'index-times').read_text().splitlines())}
     generated={name:int(n) for name,n in generated.items()}
     assert min(generated.values())>=1_000_000
     # Cargo has two workers. Run one K check alongside the hosted tests.
@@ -264,7 +266,7 @@ mutations.extend([
     ('served','if keys.len<n or keys.len-n<text.len:', 'if false:'),
     ('writes','dst[1]=n','dst[1]=0'),
     ('writes','site[2]=5-op','site[2]=op'),
-    ('writes','return as_u64(cache[p+1])','return as_u64(next)'),
+    ('writes','return as_u64(cache[found+1])','return as_u64(next)'),
     ('served','count>127','count>1'),
     ('served','or path[0]!=47','or path[0]==47'),
     ('served','if argc!=0: return 1','if argc!=0: return 3'),
@@ -310,7 +312,7 @@ info=dict(exact3=exact,laser=started[0],base=base,
           native_sha256=hashlib.sha256(native.encode()).hexdigest(),
           source_sha256=hashlib.sha256(source.encode()).hexdigest(),vectors_sha256=hashlib.sha256(raw.encode()).hexdigest(),
           rung1=dict(approved=approved,residual=sites-approved),rung2=dict(harvest=counts,generated=generated,seed=seed,vectors=len(raw.splitlines()),tests=total,wasm=total,wasm_approved=wa,wasm_residual=wt-wa,mutations=len(mutations)),
-          integration=integrated,bypasses=skips,commands=[cmd.replace(sys.executable, 'python3') for cmd in commands])
+          integration=integrated,bypasses=skips,draft_insert_ns=draft_ns,commands=[cmd.replace(sys.executable, 'python3') for cmd in commands])
 destination=work/'evidence.json'
 destination.write_text(json.dumps(info,indent=2)+'\n')
 # The lead stages each group without evidence.json. Supply the file on

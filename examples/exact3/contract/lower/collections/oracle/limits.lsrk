@@ -1,0 +1,226 @@
+pub fn test_cl_col_pointer_limit() -> bool:
+  facets no_gc, fuel
+  var path: FixedArray[u8,256]=fixed_new()
+  var fields: FixedArray[u32,4]=fixed_new()
+  var keys: FixedArray[u32,257]=fixed_new()
+  var idx: FixedArray[u32,2]=fixed_new()
+  var order: FixedArray[u32,2]=fixed_new()
+  for i in 0..<128:
+    path[2*i]=47
+    path[2*i+1]=97
+  fields[2]=1
+  fields[1]=254
+  if cl_col_paths(text: path.as_slice().take(254), fields: fields.as_slice(), edit keys: keys.as_mut_slice(), edit idx: idx.as_mut_slice(), edit order: order.as_mut_slice())!=0: return false
+  if idx[1]!=254 or keys[252]!=98 or keys[253]!=0: return false
+  fields[1]=256
+  return cl_col_paths(text: path.as_slice(), fields: fields.as_slice(), edit keys: keys.as_mut_slice(), edit idx: idx.as_mut_slice(), edit order: order.as_mut_slice())==1
+
+pub fn test_cl_col_end_column() -> bool:
+  facets no_gc, fuel
+  var rows: FixedArray[u32,12]=fixed_new()
+  var key: FixedArray[u32,4]=fixed_new()
+  rows[1]=1
+  rows[2]=5
+  rows[3]=10
+  rows[7]=1
+  rows[8]=5
+  rows[9]=20
+  rows[10]=1
+  rows[11]=1
+  key[1]=1
+  key[2]=5
+  key[3]=10
+  if cl_origin_has_write(table: rows.as_slice().take(7), at: key.as_slice())!=CL_NONE: return false
+  if cl_origin_has_write(table: rows.as_slice(), at: key.as_slice().take(3))!=CL_NONE: return false
+  if cl_origin_has_write(table: rows.as_slice(), at: key.as_slice())!=0: return false
+  key[3]=9
+  if cl_origin_has_write(table: rows.as_slice().take(6), at: key.as_slice())!=CL_NONE: return false
+  key[3]=11
+  if cl_origin_has_write(table: rows.as_slice(), at: key.as_slice())!=CL_NONE: return false
+  key[3]=20
+  if cl_origin_has_write(table: rows.as_slice(), at: key.as_slice())!=1: return false
+  key[3]=21
+  return cl_origin_has_write(table: rows.as_slice(), at: key.as_slice())==CL_NONE
+
+pub fn test_cl_col_finite_points() -> bool:
+  if cl_col_points(kind: 3, bits: 0x7fefffffffffffff)!=22: return false
+  if cl_col_points(kind: 3, bits: 0x7ff0000000000000)!=16: return false
+  if cl_col_points(kind: 3, bits: 0xfff0000000000000)!=0: return false
+  if cl_col_points(kind: 3, bits: 0x7ff8000000000000)!=0: return false
+  if cl_col_points(kind: 3, bits: 0x8000000000000000)!=5: return false
+  return cl_col_points(kind: 3, bits: 1)==22
+
+pub fn test_cl_col_draft_key() -> bool:
+  facets no_gc, fuel
+  // Both keys hash to bucket two modulo five, so equality must read field zero.
+  var slots_draft: FixedArray[u32,7]=fixed_new()
+  var cache: FixedArray[u32,9]=fixed_new()
+  var first: FixedArray[u32,2]=fixed_new()
+  first[0]=1
+  first[1]=2
+  if cl_col_draft(numbers: first.as_slice(), next: 10, edit cache: cache.as_mut_slice(), edit index: slots_draft.as_mut_slice())!=0x10000000a: return false
+  first[0]=3
+  if cl_col_draft(numbers: first.as_slice(), next: 11, edit cache: cache.as_mut_slice(), edit index: slots_draft.as_mut_slice())!=0x10000000b: return false
+  if cl_col_draft(numbers: first.as_slice(), next: 12, edit cache: cache.as_mut_slice(), edit index: slots_draft.as_mut_slice())!=11: return false
+  first[0]=1
+  return cl_col_draft(numbers: first.as_slice(), next: 12, edit cache: cache.as_mut_slice(), edit index: slots_draft.as_mut_slice())==10
+
+pub fn test_cl_col_axis_values() -> bool:
+  facets no_gc, fuel
+  var kinds: FixedArray[u32,3]=fixed_new()
+  var bits: FixedArray[u64,3]=fixed_new()
+  kinds[0]=3
+  kinds[1]=5
+  kinds[2]=3
+  bits[0]=1
+  if cl_col_point_flags(kinds: kinds.as_slice().take(0), bits: bits.as_slice().take(0))!=CL_NONE: return false
+  if cl_col_point_flags(kinds: kinds.as_slice(), bits: bits.as_slice().take(2))!=CL_NONE: return false
+  if cl_col_point_flags(kinds: kinds.as_slice().take(2), bits: bits.as_slice().take(2))!=6: return false
+  if cl_col_point_flags(kinds: kinds.as_slice(), bits: bits.as_slice())!=4: return false
+  bits[2]=0x7ff0000000000000
+  if cl_col_point_flags(kinds: kinds.as_slice(), bits: bits.as_slice())!=0: return false
+  if cl_col_inset_order(mask: 10, expanded: false)!=0: return false
+  if cl_col_inset_order(mask: 10, expanded: true)!=0x0204: return false
+  if cl_col_inset_order(mask: 5, expanded: true)!=0x0301: return false
+  return cl_col_inset_order(mask: 4, expanded: true)==0
+
+pub fn test_cl_col_draft_growth() -> bool:
+  facets no_gc, fuel
+  var arena: FixedArray[u32,13]=fixed_new()
+  var small: FixedArray[u32,4]=fixed_new()
+  var big: FixedArray[u32,6]=fixed_new()
+  var keys: FixedArray[u32,2]=fixed_new()
+  keys[1]=2
+  if cl_col_draft(numbers: keys.as_slice(), next: 7, edit cache: arena.as_mut_slice(), edit index: small.as_mut_slice().take_mut(3))!=0xffffffffffffffff: return false
+  if cl_col_draft(numbers: keys.as_slice(), next: 7, edit cache: arena.as_mut_slice(), edit index: small.as_mut_slice())!=0x100000007: return false
+  if cl_col_draft(numbers: keys.as_slice(), next: 8, edit cache: arena.as_mut_slice(), edit index: small.as_mut_slice())!=7: return false
+  keys[0]=1
+  if cl_col_draft(numbers: keys.as_slice(), next: 8, edit cache: arena.as_mut_slice(), edit index: small.as_mut_slice())!=0xfffffffffffffffe: return false
+  if arena[0]!=4 or small[1]!=1: return false
+  if cl_col_draft(numbers: keys.as_slice(), next: 8, edit cache: arena.as_mut_slice(), edit index: big.as_mut_slice())!=0x100000008: return false
+  if big[0]!=8 or big[1]!=2: return false
+  keys[0]=0
+  if cl_col_draft(numbers: keys.as_slice(), next: 9, edit cache: arena.as_mut_slice(), edit index: big.as_mut_slice())!=7: return false
+  big[0]=1
+  if cl_col_draft(numbers: keys.as_slice(), next: 9, edit cache: arena.as_mut_slice(), edit index: big.as_mut_slice())!=0xffffffffffffffff: return false
+  big[0]=8
+  for i in 2..<6:
+    big[i]=8
+  return cl_col_draft(numbers: keys.as_slice(), next: 9, edit cache: arena.as_mut_slice(), edit index: big.as_mut_slice())==0xffffffffffffffff
+
+pub fn test_cl_col_read_index() -> bool:
+  facets no_gc, fuel
+  var w: FixedArray[u64,9]=fixed_new()
+  var state: FixedArray[u32,6]=fixed_new()
+  var name: FixedArray[u8,48]=fixed_new()
+  if cl_origin_set_region(edit state: state.as_mut_slice().take_mut(5), window: false, region: 2, edit work: w.as_mut_slice()): return false
+  if cl_col_slot(subject: b"\xff", i: 0, edit name: name.as_mut_slice(), edit work: w.as_mut_slice())!=0xffffffffffffffff: return false
+  if w[4]!=0: return false
+  var rows: FixedArray[u32,12]=fixed_new()
+  var slots: FixedArray[u32,4]=fixed_new()
+  var code: FixedArray[u8,5]=fixed_new()
+  rows[3]=9
+  rows[7]=0
+  rows[11]=9
+  if cl_col_read_index(reads: rows.as_slice().take(11), edit index: slots.as_mut_slice()): return false
+  if cl_col_read_index(reads: rows.as_slice(), edit index: slots.as_mut_slice().take_mut(3)): return false
+  if not cl_col_read_index(reads: rows.as_slice(), edit index: slots.as_mut_slice()): return false
+  // Same hash, distinct spans, then a repeated occurrence of the first.
+  if slots[0]!=3 or slots[1]!=2 or slots[2]!=0 or slots[3]!=0: return false
+  let all=rows.as_slice()
+  let first=all.take(4)
+  let pair=all.take(8)
+  if cl_origin_subject(reads: all, index: slots.as_slice(), at: first, edit code: code.as_mut_slice())!=1: return false
+  if cl_origin_subject(reads: all, index: slots.as_slice(), at: pair.tail(4), edit code: code.as_mut_slice())!=1: return false
+  if cl_origin_subject(reads: all, index: slots.as_slice().take(3), at: first, edit code: code.as_mut_slice())!=5: return false
+  for i in 0..<4:
+    slots[i]=4
+  if cl_origin_subject(reads: all, index: slots.as_slice(), at: first, edit code: code.as_mut_slice())!=5: return false
+  for i in 0..<4:
+    slots[i]=2
+  return cl_origin_subject(reads: all, index: slots.as_slice(), at: first, edit code: code.as_mut_slice())==5
+
+pub fn test_cl_col_flow_guards() -> bool:
+  facets no_gc, fuel
+  if cl_col_attr(b"virtualized")!=1 or cl_col_attr(b"reach-margin")!=25: return false
+  if cl_col_attr(b"reorderGroup")!=28 or cl_col_attr(b"reordergroup")!=0: return false
+  if cl_col_string(b"flex-start")!=9 or cl_col_string(b"flex-end")!=0: return false
+  if cl_col_points(kind: 4, bits: 1)!=0: return false
+  if cl_col_margin(kind: 0, bits: 0x47efffffe0000000)!=0: return false
+  if cl_col_margin(kind: 0, bits: 0x47f0000000000000)!=2: return false
+  var a: FixedArray[u32,12]=fixed_new()
+  if cl_col_axis(attrs: a.as_slice().take(3), row: false)!=255: return false
+  a[0]=3
+  a[1]=3
+  if cl_col_axis(attrs: a.as_slice().take(4), row: false)!=2: return false
+  a[0]=2
+  a[1]=15
+  if cl_col_flow(attrs: a.as_slice(), container: false, horizontal: false)!=16: return false
+  if cl_col_flow(attrs: a.as_slice(), container: true, horizontal: false)!=0: return false
+  a[0]=13
+  a[3]=16
+  if cl_col_nested(attrs: a.as_slice().take(4), inner: false)!=0: return false
+  a[4]=13
+  if cl_col_nested(attrs: a.as_slice(), inner: false)!=3: return false
+  a[0]=1
+  a[1]=0
+  a[2]=1
+  a[3]=0
+  a[4]=24
+  a[8]=12
+  if cl_check_collection(list: true, attrs: a.as_slice(), reach: 0, keep: 3, key: 1, complete: true)!=0x100000015: return false
+  if cl_check_collection(list: true, attrs: a.as_slice(), reach: 0, keep: 1, key: 3, complete: true)!=0x100000015: return false
+  if cl_check_collection(list: true, attrs: a.as_slice(), reach: 0, keep: 1, key: 4, complete: true)!=0: return false
+  return cl_check_collection(list: true, attrs: a.as_slice(), reach: 0, keep: 4, key: 1, complete: true)==0
+
+pub fn test_cl_col_draft_wrap() -> bool:
+  facets no_gc, fuel
+  var arena: FixedArray[u32,13]=fixed_new()
+  var slots: FixedArray[u32,6]=fixed_new()
+  var fresh: FixedArray[u32,6]=fixed_new()
+  var key: FixedArray[u32,2]=fixed_new()
+  key[0]=4
+  key[1]=2
+  if cl_col_draft(numbers: key.as_slice(), next: 7, edit cache: arena.as_mut_slice(), edit index: slots.as_mut_slice())!=0x100000007: return false
+  key[0]=7
+  if cl_col_draft(numbers: key.as_slice(), next: 8, edit cache: arena.as_mut_slice(), edit index: slots.as_mut_slice())!=0x100000008: return false
+  if slots[5]!=1 or slots[2]!=5: return false
+  if cl_col_draft(numbers: key.as_slice(), next: 9, edit cache: arena.as_mut_slice(), edit index: fresh.as_mut_slice())!=8: return false
+  if fresh[5]!=1 or fresh[2]!=5: return false
+  arena[5]=0
+  if cl_col_draft(numbers: key.as_slice(), next: 9, edit cache: arena.as_mut_slice(), edit index: slots.as_mut_slice())!=0xffffffffffffffff: return false
+  arena[5]=3
+  return cl_col_draft(numbers: key.as_slice(), next: 9, edit cache: arena.as_mut_slice(), edit index: slots.as_mut_slice())==0xffffffffffffffff
+
+pub fn test_cl_col_pack_ceiling() -> bool:
+  facets no_gc, fuel
+  var w: FixedArray[u64,9]=fixed_new()
+  var dst: FixedArray[u32,7]=fixed_new()
+  if cl_col_pack(op: 1, fields: 65536, key: 65535, edit dst: dst.as_mut_slice(), edit work: w.as_mut_slice())!=2: return false
+  if cl_col_pack(op: 2, fields: 1, key: 0, edit dst: dst.as_mut_slice(), edit work: w.as_mut_slice())!=0: return false
+  if cl_col_input(op: 3, constructor: true)!=3: return false
+  return cl_col_input(op: 4, constructor: true)==0xffffffffffffffff
+
+pub fn test_cl_col_path_merge() -> bool:
+  facets no_gc, fuel
+  var fields: FixedArray[u32,16]=fixed_new()
+  var keys: FixedArray[u32,8]=fixed_new()
+  var idx: FixedArray[u32,5]=fixed_new()
+  var order: FixedArray[u32,8]=fixed_new()
+  for i in 0..<4:
+    fields[4*i]=i
+    fields[4*i+1]=i+1
+  if cl_col_paths(text: b"bacd", fields: fields.as_slice(), edit keys: keys.as_mut_slice(), edit idx: idx.as_mut_slice(), edit order: order.as_mut_slice())!=0: return false
+  if order[0]!=1 or order[1]!=0 or order[2]!=2 or order[3]!=3: return false
+  if cl_col_cmp(keys: keys.as_slice(), idx: idx.as_slice(), a: 0, b: 1)!=1: return false
+  if cl_col_cmp(keys: keys.as_slice(), idx: idx.as_slice(), a: 1, b: 1)!=0: return false
+  if cl_col_paths(text: b"baac", fields: fields.as_slice(), edit keys: keys.as_mut_slice(), edit idx: idx.as_mut_slice(), edit order: order.as_mut_slice())!=0: return false
+  if order[0]!=1 or order[1]!=2 or order[2]!=0 or order[3]!=3: return false
+  if cl_col_paths(text: b"bacd", fields: fields.as_slice(), edit keys: keys.as_mut_slice().take_mut(7), edit idx: idx.as_mut_slice(), edit order: order.as_mut_slice())!=CL_NONE: return false
+  fields[2]=2
+  if cl_col_paths(text: b"bacd", fields: fields.as_slice(), edit keys: keys.as_mut_slice(), edit idx: idx.as_mut_slice(), edit order: order.as_mut_slice())!=CL_NONE: return false
+  fields[2]=0
+  fields[3]=3
+  if cl_col_paths(text: b"bacd", fields: fields.as_slice(), edit keys: keys.as_mut_slice(), edit idx: idx.as_mut_slice(), edit order: order.as_mut_slice())!=CL_NONE: return false
+  fields[3]=2
+  return cl_col_paths(text: b"bacd", fields: fields.as_slice(), edit keys: keys.as_mut_slice(), edit idx: idx.as_mut_slice(), edit order: order.as_mut_slice())==0

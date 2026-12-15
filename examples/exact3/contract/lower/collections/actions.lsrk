@@ -154,22 +154,57 @@ pub fn cl_origin_status(name: Slice[u8], slots: Slice[u32], edit code: Slice[u8]
     code[6]=22
   return size
 
+// Occupied buckets store a one-based span ordinal. Equality ignores
+// occurrence handles just as the checked syntax store does.
+fn cl_col_read_hash(words: Slice[u32], p: u32) -> u32:
+  facets no_gc, fuel
+  var h: u32=2166136261
+  for i in 0..<4:
+    h=(h^words[p+i])*%16777619
+  return h^(h>>16)
+
+fn cl_col_equal_read(words: Slice[u32], p: u32, at: Slice[u32], q: u32) -> bool:
+  facets no_gc, fuel
+  for j in 0..<4:
+    if words[p+j]!=at[q+j]: return false
+  return true
+
 @export_abi
-pub fn cl_origin_subject(reads, at: Slice[u32], edit code: Slice[u8]) -> u32:
+pub fn cl_col_read_index(reads: Slice[u32], edit index: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  let count=reads.len/4
+  if reads.len%4!=0 or index.len<=count: return false
+  for i in 0..<index.len:
+    index[i]=0
+  for i in 0..<count:
+    var slot=cl_col_read_hash(words: reads, p: i*4)%index.len
+    while index[slot]!=0:
+      if cl_col_equal_read(words: reads, p: (index[slot]-1)*4, at: reads, q: i*4): break
+      slot+=1
+      if slot==index.len: slot=0
+    index[slot]=i+1
+  return true
+
+@export_abi
+pub fn cl_origin_subject(reads, index, at: Slice[u32], edit code: Slice[u8]) -> u32:
   facets no_gc, fuel
   if reads.len%4!=0 or at.len!=4: return 5
   let count=reads.len/4
-  for i in 0..<count:
-    var equal=true
-    for j in 0..<4:
-      if reads[(i*4)+j]!=at[j]: equal=false
-    if equal:
+  if index.len<=count: return 5
+  var slot=cl_col_read_hash(words: at, p: 0)%index.len
+  for i in 0..<index.len:
+    let hit=index[slot]
+    if hit==0: return 0
+    if hit>count: return 5
+    if cl_col_equal_read(words: reads, p: (hit-1)*4, at:, q: 0):
       if code.len<5: return 2
       code[0]=14
       for j in 1..<5:
         code[j]=0
       return 1
-  return 0
+    slot+=1
+    if slot==index.len: slot=0
+  return 5
 
 @export_abi
 pub fn cl_origin_serves(source, name: Slice[u8]) -> bool:
