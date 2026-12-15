@@ -62,7 +62,7 @@ impl Refusal {
         INTERN[tag].get_or_init(|| s.to_owned())
     }
 }
-pub fn store_refusal(error: StoreRefusal) -> Refusal {
+pub(crate) fn store_tag(error: StoreRefusal) -> u32 {
     use StoreRefusal::*;
     let tag = match error {
         KeyOutOfBounds { .. } => 0,
@@ -79,6 +79,10 @@ pub fn store_refusal(error: StoreRefusal) -> Refusal {
         DifferentPartition => 11,
         CannotRecover(_) => 12,
     };
+    tag
+}
+pub fn store_refusal(error: StoreRefusal) -> Refusal {
+    let tag = store_tag(error);
     let code = ca_boundary::ffi::ca_store_code(tag).unwrap();
     Refusal::lift(&[code.into(), 0], 0)
 }

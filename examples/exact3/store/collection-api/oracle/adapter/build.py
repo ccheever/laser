@@ -84,6 +84,9 @@ desc.write_text(desc.read_text().split("impl Descriptor<'_>")[0].replace("use cr
 from records import replace_records
 replace_records(p,here)
 
+apart=p/'apart.rs'
+apart.write_text(apart.read_text().split('fn validate(schema:')[0].replace('use crate::wire::Wire;', '').replace('store_refusal, ','').replace('const SUMMARY_TAG: u8 = 7;', '')+(here/'apart.rs').read_text())
+
 # Instrument the generated ABI only in the scratch adapter. A selected
 # entry returns a neutral result without touching K or the output lease.
 import re,json

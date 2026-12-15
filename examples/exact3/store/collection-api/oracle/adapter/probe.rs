@@ -73,6 +73,7 @@ fn main() {
     println!("{:?}", Vec::<u8>::read(&mut &[0, 0, 0, 2, 1][..]));
     println!("{:?}", Vec::<u8>::read(&mut &[0, 0, 0, 2, 1, 2][..]));
     println!("{:?}", Vec::<bool>::read(&mut &[0, 0, 0, 2, 2][..]));
+    println!("{}", Layout::is_paged(&[0; 54]));
     source_client::exercise();
     ports_client::exercise();
 }

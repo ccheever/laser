@@ -120,6 +120,7 @@ fn wire<T: Wire>(kind: u32) {
     exercise(kind, T::read, T::write);
 }
 pub fn run() {
+    layouts();
     wire::<Value>(1);
     wire::<Position>(2);
     wire::<Cut>(3);
@@ -166,4 +167,120 @@ pub fn run() {
     exercise(43, APART.unwrap().decode, |(row, sums), out| {
         (APART.unwrap().encode)(row, sums, out)
     });
+}
+
+fn layouts() {
+    use sha2::{Digest, Sha256};
+    let mut seed = 0x75af1b69929c1703;
+    let mut h = [0; 160];
+    let collection = Collection {
+        id: 7,
+        holding: Holding::Resident,
+        shape: 1,
+        version: 1,
+        fields: &[],
+        primary: &[],
+        order: &[],
+        prefix_len: 0,
+    };
+    let mut count = 0;
+    let mut readable = 0;
+    let mut filled = 0;
+    let mut paged = 0;
+    for i in 0..1_000_000 {
+        let n = (rng(&mut seed) % 91) as usize;
+        let mut bytes = [0u8; 96];
+        for chunk in bytes.chunks_exact_mut(8) {
+            rng(&mut seed);
+            chunk.copy_from_slice(&seed.to_le_bytes());
+        }
+        if n > 0 {
+            bytes[n - 1] = [0, 0x80, 0xff, 0x0a, i as u8][i % 5];
+        }
+        h[19] = n as u64;
+        for (j, chunk) in bytes.chunks_exact(8).enumerate() {
+            h[20 + j] = u64::from_le_bytes(chunk.try_into().unwrap());
+        }
+        let input = &bytes[..n];
+        let k = ffi::ca_storage(2, 32, &[], &[19], &mut h).unwrap() != 0;
+        assert_eq!(Layout::is_paged(input), k, "paged {input:?}");
+        paged += k as usize;
+        let bound = i % 2 == 0;
+        let allow = i % 3 == 0;
+        let present = i % 7 != 0;
+        let stored = present.then_some(input);
+        let sources = [Source {
+            id: 8,
+            collections: &[7],
+        }];
+        let schema = Descriptor {
+            sources: if bound { &sources } else { &[] },
+            collections: &[],
+        };
+        let spec: &[u32] = if bound { &[0, 1, 8, 1, 7] } else { &[0, 0] };
+        let fields = ffi::ca_storage(
+            3,
+            32,
+            spec,
+            &[7, if present { 19 } else { 0 }, allow as u32],
+            &mut h,
+        )
+        .unwrap();
+        let rust = Layout::read(&schema, &collection, stored, allow);
+        let expected = match rust {
+            Ok(layout) => {
+                readable += 1;
+                assert_eq!(
+                    layout.require_unmarked(7).is_ok(),
+                    fields == 0,
+                    "fields {stored:?}"
+                );
+                0
+            }
+            Err(DescriptorError::OwnershipChanged(7)) => 113,
+            Err(DescriptorError::OpenStore(7, Refusal::DamagedStore)) => {
+                assert_eq!(h[3], 17);
+                114
+            }
+            _ => panic!("layout {stored:?}"),
+        };
+        assert_eq!(
+            h[1], expected,
+            "layout bound={bound} allow={allow} {stored:?}"
+        );
+        let mut hash: [u8; 16] = Sha256::digest(input)[..16].try_into().unwrap();
+        if i % 11 == 0 {
+            hash[i % 16] ^= 1;
+        }
+        let length = n as u32 + u32::from(i % 13 == 0);
+        let summary = Summary {
+            slot: 1,
+            length,
+            hash,
+        };
+        h[32..36].copy_from_slice(&[
+            1,
+            length.into(),
+            u64::from_be_bytes(hash[..8].try_into().unwrap()),
+            u64::from_be_bytes(hash[8..].try_into().unwrap()),
+        ]);
+        let scalar = [Scalar::Text, Scalar::Bytes, Scalar::Boolean][i % 3];
+        let v = ffi::ca_storage(6, 36, &[], &[scalar as u32 + 1, 32, 19], &mut h).unwrap() as usize;
+        assert_eq!(h[1], 0, "fill {input:?}");
+        let rust = (APART.unwrap().fill)(scalar, &summary, input.to_vec());
+        match rust {
+            Some(Value::Text(s)) => {
+                assert_eq!((h[v], h[v + 1], s.as_bytes()), (5, 19, input));
+                filled += 1;
+            }
+            Some(Value::Bytes(b)) => {
+                assert_eq!((h[v], h[v + 1], b.as_slice()), (6, 19, input));
+                filled += 1;
+            }
+            None => assert_eq!(v, 0, "fill {scalar:?} {input:?}"),
+            _ => unreachable!(),
+        }
+        count += 1;
+    }
+    println!("{count} layouts and fills accepted {readable} paged {paged} filled {filled}");
 }

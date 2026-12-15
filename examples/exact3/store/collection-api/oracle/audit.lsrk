@@ -141,3 +141,15 @@ pub fn test_ca_borrowed_text_extent() -> bool:
 	if v!=8 or h[1]!=0 or h[2]!=7 or h[8]!=3 or h[9]!=4: return false
 	let bad=ca_wire_read(kind: 142, s: b"\x00\x00\x00\x01\xff", edit h:)
 	return bad==0 and h[1]==CA_TEXT and h[2]==5
+
+pub fn test_ca_paged_minimum() -> bool:
+	var words: FixedArray[u64, 32]=fixed_new()
+	var args: FixedArray[u32, 1]=fixed_new()
+	args[0]=19
+	let h=words.as_mut_slice()
+	h[19]=50
+	if ca_storage(op: 2, top: 20, spec: args.as_slice(), args: args.as_slice(), edit h:)!=0: return false
+	h[19]=54
+	if ca_storage(op: 2, top: 20, spec: args.as_slice(), args: args.as_slice(), edit h:)!=1: return false
+	h[19]=55
+	return ca_storage(op: 2, top: 20, spec: args.as_slice(), args: args.as_slice(), edit h:)==0
