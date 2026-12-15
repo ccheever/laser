@@ -1,0 +1,93 @@
+// Row handles are local to one publication. No reference survives reset.
+const CS_NONE: u32=4294967295
+const CS_MAX_REFUSALS: u32=20
+
+record CsRange:
+  start: u32
+  end: u32
+
+record CsSpan:
+  line: u32
+  col: u32
+  end_col: u32
+  source_id: u32
+  expression: u32
+
+record CsRow:
+  type_id: u32
+  variant: u32
+  cells: CsRange
+
+record CsDocument:
+  rows: u32
+  cells: u32
+  edges: u32
+  bytes: u32
+  root: u32
+
+record CsResult:
+  status: u32
+  value: u32
+
+const CS_OK: u32=0
+const CS_UTF8: u32=1
+const CS_RAW_FULL: u32=2
+const CS_STACK_FULL: u32=3
+const CS_TOKEN_FULL: u32=4
+const CS_ERRORS_FULL: u32=5
+const CS_TEXT_FULL: u32=6
+const CS_OVERFLOW: u32=7
+
+record CsRawToken:
+  kind: u32
+  start: u32
+  end: u32
+  line: u32
+  col: u32
+
+record CsRawResult:
+  status: u32
+  progress: u32
+  count: u32
+  remaining: u32
+  lines: u32
+
+record CsToken:
+  kind: u32
+  span: CsSpan
+  raw_idx: u32
+  text: CsRange
+  bits: u64
+  unit_id: u32
+
+record CsLexError:
+  id: u32
+  span: CsSpan
+  message: CsRange
+
+record CsLexResult:
+  status: u32
+  progress: u32
+  raw_count: u32
+  count: u32
+  errors: u32
+  bytes: u32
+  raw_left: u32
+  tokens_left: u32
+  errors_left: u32
+  text_left: u32
+
+// The two stacks grow inward. A recovery clears delimiters independently.
+record CsLexer:
+  status: u32
+  progress: u32
+  count: u32
+  errors: u32
+  bytes: u32
+  indents: u32
+  delims: u32
+  braces: u32
+  continued: bool
+  current: u32
+  offset: u32
+  source_id: u32
