@@ -15,7 +15,7 @@ reviewer is available under the lane's local-only brief.
 
 ## First comparison
 
-[observed] The [15 pairs](oracle/bench.json) use the original table's
+[observed] The [15 pairs](oracle/baseline.json) use the original table's
 function pointers and the adapter, returning and dropping a complete
 Outcome. The original and K observations matched on all 63 cases
 before timing. The two paths use pre-parsed requests. The same startup

@@ -52,3 +52,25 @@ def schema_mutations(run,body,oracle):
         results.append(label)
         print('Refused',label,flush=True)
     return results
+
+
+def ops_mutations(run,body,oracle):
+    from operations import operations
+    prefix='pub fn test_xcli_ops_'
+    split=operations(oracle).split(prefix)
+    seeds=[
+        ('selected op','if row==0: row=xcli_elem(data: g, list:, i:)', 'row=xcli_elem(data: g, list:, i:)',2),
+        ('width','var width: u32=4','var width: u32=3',3),
+        ('engine','s: b"engine")\n\t\t\tchars=6','s: b"engine")\n\t\t\tchars=5',0),
+        ('row fields','kind: 4, edit d: dst','kind: 5, edit d: dst',1),
+        ('budget','bits: xcli_p_wide(g:, i: budget+4)','bits: xcli_p_wide(g:, i: budget)',1),
+        ('unknown op','if selected==0: return xcli_c_unknown','if selected!=0: return xcli_c_unknown',53),
+    ]
+    labels=[]
+    for label,before,after,index in seeds:
+        test=split[0]+prefix+split[index+1]
+        assert body.count(before)==(2 if label=='selected op' else 1),(label,before,body.count(before))
+        assert run.replay(body.replace(before,after),test,True)['failed']==1
+        labels.append(label)
+        print('Refused',label,flush=True)
+    return labels

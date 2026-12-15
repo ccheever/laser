@@ -40,6 +40,28 @@ fn main() {
         assert!(actual.artifacts.is_empty() && actual.next.is_empty());
         rows.push((op, handler, request));
     }
+    type Query = (Vec<String>, Option<String>, usize, usize);
+    let queries: Vec<Query> = serde_json::from_str(include_str!("ops.json")).unwrap();
+    for (args, target, _, _) in queries {
+        let (op, request) = exact_cli::parse::parse(&g, &args, Path::new(".")).unwrap();
+        let expected = (op.handler)(&request);
+        let actual = catalog::operations(&request);
+        assert_eq!(target, request.target);
+        if request.target.is_none() {
+            let value = expected.result["operations"].as_array().unwrap();
+            assert_eq!(value.len(), g.ops.len());
+            for (item, spec) in value.iter().zip(g.ops) {
+                assert_eq!(&catalog::row(spec), item);
+            }
+        }
+        assert_eq!(
+            (expected.result, expected.text, expected.findings),
+            (actual.result, actual.text, actual.findings),
+            "{args:?}"
+        );
+        assert!(actual.artifacts.is_empty() && actual.next.is_empty());
+        rows.push((op, catalog::operations, request));
+    }
     if method == "check" {
         println!("{}", rows.len());
         return;
@@ -48,7 +70,28 @@ fn main() {
     let mut count = 0;
     let mut bytes = 0;
     let start = Instant::now();
-    let reps = if kind == "version" { 1000 } else { 10 };
+    if kind == "input" || kind == "output" {
+        let f = match (method.as_str(), kind.as_str()) {
+            ("rust", "input") => exact_cli::schema::input,
+            ("rust", "output") => exact_cli::schema::output,
+            (_, "input") => schema::input,
+            _ => schema::output,
+        };
+        for _ in 0..10 {
+            for op in g.ops {
+                let value = black_box(f(black_box(op)));
+                count += 1;
+                bytes += value.as_object().unwrap().len();
+            }
+        }
+        println!("{} {} {}", start.elapsed().as_nanos(), count, bytes);
+        return;
+    }
+    let reps = match kind.as_str() {
+        "version" => 1000,
+        "ops" => 2,
+        _ => 10,
+    };
     for _ in 0..reps {
         for (op, handler, request) in &rows {
             if op.verb != kind {

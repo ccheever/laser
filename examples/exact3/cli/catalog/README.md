@@ -34,3 +34,18 @@ codes indicate invalid output JSON (−2), a record definition collision
 (−3), invalid refused JSON (−4) or missing immutable fields (−5).
 The adapter turns these last four codes into Rust panics. It does
 not reproduce every parser-specific panic string.
+
+## Operation listing
+
+xcli_row borrows a single row and builds both schemas in the same
+output. xcli_operations looks up a verb or visits all rows in order.
+It also owns the budget, global flags, host names and parser refusal
+list in the result. It counts verb bytes for the maximum width and
+Unicode scalar values for the padding of each cell. Scratch is reused
+across rows. The operation and help handlers both consult the original
+invocation to locate a misspelling and provide fixes.
+
+The Rust harness calls the original operation handler. Its 60 outcomes
+are concatenated in ops.bin with offsets and arguments in ops.json.
+Both files are compared byte for byte on each full run. Rust converts
+K's finished result back into an Outcome for the original callers.

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 const read = file => fs.readFileSync(new URL(file, import.meta.url))
 const {instance:{exports:k}}=await WebAssembly.instantiate(fs.readFileSync('manual.wasm'))
-const base=k.memory.grow(24)*65536
+const base=k.memory.grow(32)*65536
 const mem=Buffer.from(k.memory.buffer), result=base+128
 const start=i=>base+512+131072*i
 function slice(i,size,buf){
@@ -125,4 +125,42 @@ for(const [s,want] of [
 }
 assert.equal(invoke('quote_probe',loan(9,Buffer.from('a')),slice(6,2)),-1)
 assert.equal(invoke('quote_probe',loan(9,Buffer.from('a')),slice(6,3)),3)
+loan(0,original)
+const packed=read('ops.bin')
+const queries=JSON.parse(read('ops.json'))
+const rowScratch=()=>[slice(4,32768),slice(5,16384),slice(6,32768)]
+let offset=0
+for(const [args,target,at,len] of queries){
+    assert.equal(at,offset)
+    offset+=len
+    const want=packed.subarray(at,offset)
+    const n=invoke('line',loan(1,pack(args)),slice(2,8192))
+    const params=[g,slice(2,n),loan(3,Buffer.from(target??'')),Number(target!==null),...rowScratch()]
+    for(const cap of [0,len-1,len]){
+        const size=invoke('operations',...params,slice(9,cap))
+        assert.equal(size,cap===len?len:-1,JSON.stringify(args)+' got '+size+' expected '+len+' cap '+cap)
+    }
+    const actual=mem.subarray(start(9),start(9)+len)
+    if(!actual.equals(want)){
+        let at=0
+        while(at<len&&actual[at]===want[at])at++
+        console.error('diff',at,actual.subarray(Math.max(0,at-20),at+70).toString(),want.subarray(Math.max(0,at-20),at+70).toString())
+        assert.fail('ops '+JSON.stringify(args))
+    }
+}
+assert.equal(offset,packed.length)
+const rows=JSON.parse(packed.subarray(8,8+packed.readUInt32LE(4))).operations
+assert.equal(rows.length,verbs)
+for(const [i,row] of rows.entries()){
+    const n=invoke('row',g,rowAt(i),...rowScratch(),slice(9,32768))
+    assert(n>0)
+    assert.deepEqual(JSON.parse(mem.subarray(start(9),start(9)+n)),row)
+    assert.equal(invoke('row',g,rowAt(i),...rowScratch(),slice(9,n-1)),-1)
+}
+const flags=Buffer.from(JSON.stringify(JSON.parse(read('input.jsonl').toString().split('\n')[0]).properties.flags))
+const requiredAt=flags.indexOf('"required":[')+'"required":['.length
+assert.equal(invoke('field_probe',g,rowAt(0),0,slice(6,requiredAt+1)),-1)
+const hosted=rows.findIndex(r=>r.hosts.length>0)
+assert(hosted>=0)
+assert.equal(invoke('field_probe',g,rowAt(hosted),1,slice(6,9)),-1)
 console.log(calls)

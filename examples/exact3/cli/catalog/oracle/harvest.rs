@@ -19,6 +19,17 @@ fn main() {
     ] {
         lines.push(vec!["help", word]);
     }
+    lines.push(vec!["ops"]);
+    for op in g.ops {
+        lines.push(vec!["ops", op.verb]);
+    }
+    for word in [
+        "hepl", "unknown", "éxample", "", "a\nb", "run web", "versio",
+    ] {
+        lines.push(vec!["ops", word]);
+    }
+    let mut ops = vec![];
+    let mut payload = vec![];
     let mut data = vec![];
     for line in lines {
         let args: Vec<String> = line.into_iter().map(String::from).collect();
@@ -44,8 +55,15 @@ fn main() {
             }
         }
         assert!(outcome.next.is_empty() && outcome.artifacts.is_empty());
-        data.push(json!([op.verb, args, request.target, result.0]));
+        if op.verb == "ops" {
+            ops.push(json!([args, request.target, payload.len(), result.0.len()]));
+            payload.extend(result.0);
+        } else {
+            data.push(json!([op.verb, args, request.target, result.0]));
+        }
     }
+    fs::write("ops.json", serde_json::to_vec(&ops).unwrap()).unwrap();
+    fs::write("ops.bin", payload).unwrap();
     fs::write(
         "cases.jsonl",
         data.iter()

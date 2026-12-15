@@ -62,3 +62,52 @@ pub fn help(request: &Request) -> Outcome {
         dst.resize(dst.len() * 2, 0);
     }
 }
+
+pub fn row(op: &crate::spec::OpSpec) -> serde_json::Value {
+    let (loan, rows) = crate::bridge::pack::Loan::table(std::slice::from_ref(op));
+    let mut tape = vec![0; 32768];
+    let mut result = vec![0; 16384];
+    let mut doc = vec![0; 32768];
+    let mut dst = vec![0; 16384];
+    loop {
+        let n = k::xcli_row(&loan.0, rows[0], &mut tape, &mut result, &mut doc, &mut dst).unwrap();
+        if n >= 0 {
+            return serde_json::from_slice(&dst[..n as usize]).unwrap();
+        }
+        assert_eq!(n, -1);
+        tape.resize(tape.len() * 2, 0);
+        result.resize(result.len() * 2, 0);
+        doc.resize(doc.len() * 2, 0);
+        dst.resize(dst.len() * 2, 0);
+    }
+}
+
+pub fn operations(request: &Request) -> Outcome {
+    let line = CommandLine::new(&request.argv[1..]);
+    let target = request.target.as_deref();
+    let mut tape = vec![0; 32768];
+    let mut result = vec![0; 16384];
+    let mut doc = vec![0; 32768];
+    let mut dst = vec![0; if target.is_some() { 16384 } else { 524288 }];
+    loop {
+        let n = k::xcli_operations(
+            G,
+            &line.packet,
+            target.unwrap_or_default().as_bytes(),
+            target.is_some(),
+            &mut tape,
+            &mut result,
+            &mut doc,
+            &mut dst,
+        )
+        .unwrap();
+        if n >= 0 {
+            return outcome(&dst[..n as usize]);
+        }
+        assert_eq!(n, -1);
+        tape.resize(tape.len() * 2, 0);
+        result.resize(result.len() * 2, 0);
+        doc.resize(doc.len() * 2, 0);
+        dst.resize(dst.len() * 2, 0);
+    }
+}

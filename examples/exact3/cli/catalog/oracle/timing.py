@@ -6,7 +6,7 @@ def measure(work,oracle,report):
     rng=random.Random(20261215)
     median=statistics.median
     out={k:report[k] for k in ['compiler','exact3','rustc']}
-    for verb in ['version','help']:
+    for verb in ['version','help','input','output','ops']:
         samples=[]
         for i in range(15):
             order=['rust','adapter','control']
@@ -24,7 +24,8 @@ def measure(work,oracle,report):
                 result[variant]=dict(ns=ns,rss_bytes=usage.ru_maxrss*(1 if sys.platform=='darwin' else 1024))
             print(verb,json.dumps(result),flush=True)
             samples.append(result)
-        stats=dict(calls=count,text_bytes=size)
+        stats=dict(calls=count)
+        stats['top_level_keys' if verb in ('input','output') else 'text_bytes']=size
         for kind in ['rust','control','adapter']:
             changes=[100*(s[kind]['ns']/s['rust']['ns']-1) for s in samples]
             boot=sorted(median(rng.choices(changes,k=15)) for _ in range(10000))

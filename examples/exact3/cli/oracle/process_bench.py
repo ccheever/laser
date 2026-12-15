@@ -83,7 +83,7 @@ def measure(bins,report):
     rng=random.Random(20261215)
     median=statistics.median
     report['workloads']=[]
-    for args in [['help'],['help','build'],['--version'],['hepl']]:
+    for args in [['help'],['help','build'],['--version'],['hepl'],['ops','help'],['ops']]:
         reference,_=observe(bins['rust'],args)
         assert observe(bins['adapter'],args)[0]==reference
         samples=[]
