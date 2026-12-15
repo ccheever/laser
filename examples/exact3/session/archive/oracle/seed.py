@@ -11,4 +11,4 @@ with tempfile.TemporaryDirectory(dir=os.environ["CARGO_TARGET_DIR"]) as d:
     wasm=src.with_suffix(".wasm")
     subprocess.run([os.environ["LASER"],"build",src,"--release","--lean","--target=wasm32",
                     "--wasm-ld-arg","-zstack-size=1048576","-o",wasm],check=True)
-    assert int(subprocess.check_output(["node","oracle/wasm.js",wasm]))==text.count("pub fn test_")
+    assert int(subprocess.check_output(["node","oracle/wasm.js",wasm],timeout=12))==text.count("pub fn test_")

@@ -277,3 +277,51 @@ pub fn ses_archive_ack(edit s: Slice[u64], req: Slice[u64], status: u32, count: 
 	if req.len<7: return SES_AR_BAD
 	let c=SesCompletion(session: req[0], epoch: req[1], serial: req[2], status:, resource: as_u32(req[4]), payload: as_u32(req[5]), count:)
 	return ses_archive_resume(edit s:, c:, rows:)
+
+// A read closure borrows these projections only until the next call.
+// Resource and payload slots are one resident's private pool.
+@export_abi
+pub fn ses_archive_view(s: Slice[u64], edit dst: Slice[u64]) -> bool:
+	if not ses_archive_live(s) or dst.len<15: return false
+	dst[0]=s[SES_AR_CAP]
+	dst[1]=s[SES_AR_DISK]
+	dst[2]=s[SES_AR_ACTIVE]
+	dst[3]=s[SES_AR_COUNT]
+	dst[4]=s[SES_AR_COUNT+1]
+	dst[5]=s[SES_AR_PENDING]
+	dst[6]=s[SES_AR_SEQ]
+	dst[7]=s[SES_AR_TAG]
+	dst[8]=s[SES_AR_ARG]
+	dst[9]=s[SES_AR_MATCH]
+	dst[10]=s[SES_AR_OFF]
+	dst[11]=s[SES_AR_WIDTH]
+	dst[12]=s[SES_AR_DISK]/2
+	dst[13]=s[SES_AR_TICKET]
+	dst[14]=s[SES_AR_GEN]
+	return true
+
+@export_abi
+pub fn ses_archive_defaults(edit dst: Slice[u64]) -> bool:
+	if dst.len<2: return false
+	dst[0]=as_u64(SES_ARCHIVE_RAM)
+	dst[1]=SES_ARCHIVE_DISK
+	return true
+
+@export_abi
+pub fn ses_archive_directory(a, b: u64, edit dst: Slice[u8]) -> bool:
+	if dst.len<48: return false
+	let prefix=b"exact-abandoned-"
+	for i in 0..<prefix.len:
+		dst[i]=prefix[i]
+	let first=base_padded(x: a, hex: true, upper: false, width: 16, at: 16, edit dst:)
+	let end=base_padded(x: b, hex: true, upper: false, width: 16, at: 32, edit dst:)
+	return first==32 and end==48
+
+@export_abi
+pub fn ses_archive_name_for(index: u32, edit dst: Slice[u8]) -> bool:
+	let file=b"abandoned-0.jsonl"
+	if dst.len<file.len: return false
+	for i in 0..<file.len:
+		dst[i]=file[i]
+	if index!=0: dst[10]=49
+	return true

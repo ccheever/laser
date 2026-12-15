@@ -1,3 +1,14 @@
+vendor/base/fields.lsrk
+vendor/base/text.lsrk
+vendor/base/radix.lsrk
+vendor/base/number.lsrk
+vendor/base/pull.lsrk
+vendor/base/json.lsrk
+vendor/base/ignore.lsrk
+vendor/studio/board.lsrk
 filters.lsrk
 ring.lsrk
 spill.lsrk
+schema.lsrk
+encode.lsrk
+decode.lsrk

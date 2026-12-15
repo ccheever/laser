@@ -43,3 +43,26 @@ small Rust cases and boundary capacities. They do not prove the wire
 format or OS interactions. Carry those checks separately through the
 integrated adapter. Cancelling via close while an operation is pending
 drains that admitted operation before releasing the directory.
+
+## Wire and native boundary
+
+K visits the three-element spill tuple with an iterative stack over
+a finite acyclic schema. The largest sequence affects count, never
+schema depth. Fields are indexed before projection so named records can
+arrive in a different order. Unknown fields use base_ignore. Strings,
+numbers and UTF-8 use base 006. The Studio operation branch uses the
+unchanged studio/api/board.lsrk member table. The other field rows are
+local to the spill projection. The session API port consumes an existing
+JSON frame, and the engine port represents authority and effects. Neither
+provides a typed tape visitor for this tuple. SesCapability and SesAbandoned
+use the parent declarations. No other session implementation is linked.
+
+The adapter converts between Rust payload types and a positional tape,
+including lengths, discriminants and option presence. It does not import
+serde for the implementation. It holds the typed slot backing, lock,
+directory descriptor, files and temporary loans. K decides slot reuse,
+loss, chronological precedence and which descriptor action comes next.
+The random directory name uses two OS random words directly in place of
+two randomly keyed hashes of process and clock data. The spelling,
+exclusive creation, collision retry bound and descriptor policy remain.
+The Rust test constants mirror the K defaults for the unchanged tests.

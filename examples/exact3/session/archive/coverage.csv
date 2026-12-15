@@ -1,2 +1,2 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-session/src/abandoned.rs,980,src,partial,2,filters.lsrk ring.lsrk spill.lsrk,K owns RAM rotation and lookup over completed row projections. Wire and host integration pending
+session/src/abandoned.rs,980,src,partial,2,filters.lsrk ring.lsrk spill.lsrk schema.lsrk encode.lsrk decode.lsrk,K owns RAM rotation lookups and spill JSON. Rust lends typed slots and performs OS requests. Full Rust suite fails

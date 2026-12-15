@@ -48,6 +48,8 @@ def oracle():
     report["source_sha256"]=hashlib.sha256(rust.encode()).hexdigest()
     fixture=rust.split("    use super::*;\n")[-1].split("    #[test]")[0]
     code="use exact_session::api;\nmod reference {\n"+rust+"\nuse super::ffi;\n"+fixture+Path("oracle/harvest.rs").read_text()
+    code+="\nmod values {\n"+Path("oracle/adapter/values.rs").read_text()+"\n}\n"+Path("oracle/codec.rs").read_text()
+    code+=Path("oracle/generated.rs").read_text()+Path("oracle/bulk.rs").read_text()
     code+='\n}\ninclude!("abi/port.rs");\nfn main(){ reference::run() }\n'
     if not ws.exists():
         shutil.copytree(tree,ws,symlinks=True,ignore=shutil.ignore_patterns(".git","target"))
