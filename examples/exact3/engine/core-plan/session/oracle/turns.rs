@@ -362,3 +362,69 @@ fn geometry_reply(trace: &str, s: &Session, key: &str, op: u64) {
     }
     record(trace, 28, key, &[], &[op, 1], 0, &result);
 }
+
+fn direct_turns() {
+    let p = contract::compile("component App\n  state a = 1\n  state b = true\n  state c = 2\n  view\n    text \"direct\"\n").unwrap();
+    let trace = "direct";
+    let mut s = launch(trace, &p, 0., true).unwrap();
+    let token = |value: &Value| match value {
+        Value::Bool(v) => u64::MAX - u64::from(*v),
+        Value::Number(v) => v.to_bits(),
+        _ => unreachable!(),
+    };
+    let read = |s: &Session, graph: &[Value]| {
+        for (i, fallback) in graph.iter().enumerate() {
+            let value = token(s.slot(SlotsId(i as u32)).unwrap());
+            let prior = token(fallback);
+            // Every pending value here is distinct from its committed value.
+            record(
+                trace,
+                31,
+                "",
+                &[],
+                &[i as u64, prior],
+                0,
+                &[u64::from(value != prior), value],
+            );
+        }
+    };
+    let graph = [Value::Number(1.), Value::Bool(true), Value::Number(2.)];
+    read(&s, &graph);
+    for batch in [
+        vec![
+            (SlotsId(2), Value::Number(-0.)),
+            (SlotsId(1), Value::Bool(false)),
+        ],
+        vec![
+            (SlotsId(0), Value::Number(8.)),
+            (SlotsId(2), Value::Number(4.)),
+            (SlotsId(0), Value::Number(9.)),
+        ],
+    ] {
+        s.set_slots_direct(&batch);
+        for (id, value) in batch {
+            record(trace, 30, "", &[], &[id.0 as u64, token(&value)], 0, &[]);
+        }
+        read(&s, &graph);
+    }
+    let cap = s.limits().outcome_records;
+    s.limits().outcome_records = s.core().outcomes().len();
+    assert!(matches!(
+        s.write_slots(Vec::new(), Vec::new()),
+        Err(ActionError::Core(
+            exact_core::CoreVerdict::ResourceExhausted
+        ))
+    ));
+    s.limits().outcome_records = cap;
+    read(&s, &graph);
+    // Overwrite all pending values so a stale direct fact is observable.
+    let next = [Value::Number(3.), Value::Bool(true), Value::Number(6.)];
+    let writes = next
+        .iter()
+        .enumerate()
+        .map(|(i, v)| (SlotsId(i as u32), v.clone()))
+        .collect();
+    s.write_slots(writes, Vec::new()).unwrap();
+    record(trace, 32, "", &[], &[], 0, &[]);
+    read(&s, &next);
+}

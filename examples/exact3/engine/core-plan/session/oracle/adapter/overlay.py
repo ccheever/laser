@@ -146,3 +146,25 @@ def install(root):
             "        pred: impl FnMut(&str, usize) -> bool,")
     replace(directory / "list/feedback.rs", "                    let journal = once(journal);", "\n",
             "                    let journal = super::super::port::journal(journal)?;")
+    replace(hooks, "        for (slot, value) in writes {", "\n    }", """        for (slot, value) in writes {
+            let at = self.port.set_direct(*slot);
+            let pending = &mut state.pending_direct_slots;
+            if at == pending.len() {
+                pending.push((*slot, value.clone()));
+            } else {
+                assert_eq!(pending[at].0, *slot);
+                pending[at].1 = value.clone();
+            }
+        }""")
+    replace(state, "        if let Some((_, value)) = state\n            .pending_direct_slots", "\n        Some(&state.graph",
+            """        if let Some(value) = self.port.direct(id, &state.pending_direct_slots) {
+            return Some(value);
+        }""")
+    replace(state, "            if let Some((_, direct)) = self\n                .state\n                .pending_direct_slots",
+            "\n        }", """            if let Some(direct) = self.state.session_port.as_ref().unwrap()
+                .direct(id, &self.state.pending_direct_slots) {
+                return Ok(direct.clone());
+            }""")
+    replace(directory / "settlement.rs", "            state.pending_direct_slots.clear();", "\n",
+            """            assert_eq!(state.session_port.as_ref().unwrap().call(32, &mut [0; 10]), 0);
+            state.pending_direct_slots.clear();""")

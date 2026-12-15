@@ -290,3 +290,26 @@ pub fn test_cp_callback_refusal() -> bool:
 	answers[2]=0
 	if cp_session_drain_answers(edit rows:, edit drained:, first: 0, answers: answers.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
 	return drained.len==2 and rows.len==4 and msg[0]==1
+
+pub fn test_cp_direct_refusal() -> bool:
+	facets no_gc, fuel
+	var roots: Arena[CpSessionNumber]=arena_new(48)
+	var msg: FixedArray[u64,10]=fixed_new()
+	msg[0]=0xffffffff
+	msg[1]=51
+	if cp_session_direct(edit roots:, op: 30, edit msg: msg.as_mut_slice())!=0 or msg[0]!=0: return false
+	msg[0]=0x100000000
+	if cp_session_direct(edit roots:, op: 31, edit msg: msg.as_mut_slice())!=8: return false
+	msg[0]=3
+	if cp_session_direct(edit roots:, op: 30, edit msg: msg.as_mut_slice())!=6: return false
+	msg[0]=0xffffffff
+	msg[1]=0
+	if cp_session_direct(edit roots:, op: 31, edit msg: msg.as_mut_slice())!=0 or msg[0]!=1 or msg[1]!=51: return false
+	msg[0]=0xffffffff
+	msg[1]=73
+	if cp_session_direct(edit roots:, op: 30, edit msg: msg.as_mut_slice())!=0 or msg[0]!=0: return false
+	if roots.len!=1 or roots.at(0).pending!=73: return false
+	if cp_session_direct(edit roots:, op: 32, edit msg: msg.as_mut_slice())!=0 or roots.len!=0: return false
+	msg[0]=0
+	if cp_session_roots(edit roots:, initial: msg.as_slice().take(1))!=0: return false
+	return cp_session_direct(edit roots:, op: 32, edit msg: msg.as_mut_slice())==8 and roots.len==1

@@ -29,6 +29,12 @@ fn cp_session_send(edit s: CpSessionMeta, edit anchors: Arena[CpSessionAnchor], 
 			return 0
 		if op==3 and msg[1]>0xffffffff: return 8
 		return cp_session_anchor(edit anchors:, op:, edit msg:)
+	if op>=30 and op<=32:
+		if not s.mounted:
+			msg[0]=0
+			return 0
+		return cp_session_direct(edit roots:, op:, edit msg:)
+	if op>=20 and op<=25 and roots.len>0 and roots.at(0).sparse: return 8
 	if op==29:
 		return cp_session_drain_answers(edit rows:, edit drained:, first: s.modal_end, answers: args, edit msg:)
 	if op==27:

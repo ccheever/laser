@@ -129,6 +129,7 @@ include!("queues.rs");
 include!("turns.rs");
 fn main() {
     scalar_turns();
+    direct_turns();
     arithmetic_turns();
     division_turns();
     sample_turns();

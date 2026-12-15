@@ -290,3 +290,35 @@ pub(super) fn drain(
     *commands = project(kept);
     project(selected)
 }
+
+// The graph owns each borrowed Value. K decides its position and
+// lifetime in the pending table. The slot id serves as its opaque key.
+#[cfg(not(exact_core_no_std))]
+impl Port {
+    pub(super) fn set_direct(&self, slot: super::SlotsId) -> usize {
+        let mut msg = [0; 10];
+        msg[0] = slot.0.into();
+        msg[1] = msg[0];
+        assert_eq!(self.call(30, &mut msg), 0);
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            std::eprintln!("K direct {} at {}", slot.0, msg[0]);
+        }
+        msg[0] as usize
+    }
+
+    pub(super) fn direct<'a>(
+        &self,
+        id: super::SlotsId,
+        values: &'a [(super::SlotsId, super::Value)],
+    ) -> Option<&'a super::Value> {
+        let mut msg = [0; 10];
+        msg[0] = id.0.into();
+        assert_eq!(self.call(31, &mut msg), 0);
+        if msg[0] == 0 {
+            return None;
+        }
+        let (slot, value) = &values[msg[2] as usize];
+        assert_eq!(*slot, id);
+        Some(value)
+    }
+}
