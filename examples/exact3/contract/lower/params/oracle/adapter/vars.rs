@@ -18,6 +18,21 @@ fn text(
     hole: bool,
     quote: &mut Option<char>,
 ) -> Result<Option<(String, Vec<String>)>, Why> {
+    if !tokens.names.is_empty() {
+        let mut meta = [0; 6];
+        let status = cl_ffi::cl_var_tokens_rewrite(
+            text.as_bytes(),
+            &[],
+            cl_ffi::flags((hole, !tokens.parsed), *quote),
+            &mut [],
+            &mut meta,
+        )
+        .unwrap();
+        if status == 0 {
+            *quote = cl_ffi::quote(meta[0]);
+            return Ok(None);
+        }
+    }
     let names = cl_ffi::pairs(tokens.names.iter().map(|(k, _)| (k.as_str(), "")));
     let mut dst = vec![0; text.len()];
     let mut meta = vec![0; 6 + text.len()];

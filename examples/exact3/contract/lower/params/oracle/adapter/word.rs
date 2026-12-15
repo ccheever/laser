@@ -23,6 +23,9 @@ fn written(
 ) -> String {
     let flags = cl_ffi::flags(at.glued, at.quote);
     let found = found(text, at.glued, at.quote).0;
+    if found.is_empty() {
+        return text.to_string();
+    }
     let names: Vec<_> = found
         .iter()
         .filter_map(|(_, _, n)| Some((n, named(n)?)))
