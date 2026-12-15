@@ -31,15 +31,11 @@ build=lib+'.rs'
 }'''.replace('CT_LIBRARY',lib))
 def shape(a,b,body): replace('shaper.rs',a,b,body)
 shape('pub(super) fn coalesce_script_core','#[derive(Default)]\npub struct CoreTextShaper','''
-pub(super) fn coalesce_script_core(c:char)->Option<CoalesceScript>{
-    use CoalesceScript::*;
-    match k::ct_script(c as u32).unwrap(){1=>Some(Hebrew),2=>Some(Arabic),3=>Some(Devanagari),4=>Some(Hangul),_=>None}
-}
 fn is_western_typography_punct(c:char)->bool{k::ct_char(c as u32).unwrap()&1!=0}
 ''')
 shape('fn snap_x_offset','impl CoreTextShaper {','''
 fn snap_x_offset(x:f64)->f32{k::ct_snap(x).unwrap()}
-fn is_coalescable_script_char(c:char)->bool{k::ct_char(c as u32).unwrap()&2!=0}
+
 fn is_safe_ltr_space_edge_neighbor(c:char)->bool{k::ct_char(c as u32).unwrap()&4!=0}
 fn is_cjk_punct_outside(c:char)->bool{k::ct_char(c as u32).unwrap()&8!=0}
 fn is_cjk_compressible_edge(c:char)->bool{k::ct_char(c as u32).unwrap()&16!=0}
@@ -557,7 +553,7 @@ for i,edge in enumerate(['start','end']):
     swap('typesetter.rs',f'unit(hang_{edge}, Rounding::Trunc)',f'LayoutUnit::from_raw(gaps[{i}] as i32)')
 with (src/'ffi.rs').open('a') as f:
     f.write('mod bank {\n'+read('bank.rs')+'\n}\npub(crate) use bank::{Bank, WindowInput, decode as decode_run};\n')
-shape('struct CachedFallbackRun {', '#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]','')
+shape('struct CachedFallbackRun {', 'fn is_western_typography_punct(c:char)','')
 swap('shaper.rs','    collections::VecDeque,','')
 swap('shaper.rs','fallback_windows: VecDeque<FallbackWindow>', 'fallback_windows: Bank')
 swap('shaper.rs','single_char_cache: Slots<(FontId, Lang, BidiLevel, FeatureSetId, char), ShapedRun>', 'single_char_cache: Bank')
@@ -658,3 +654,21 @@ fonts('        let i=find_name(tag,self.langs','    pub(crate) fn lang_tag', '''
     }
 ''')
 swap('fonts.rs','            .map(|l| &l.1)','')
+# The two cluster projections both use ct_monotone. Eliminate the Rust
+# visitor and the separate Rust cleanliness calculation for multiple runs.
+swap('typesetter.rs','shaper::{attributed, monotone, pens}', 'shaper::{attributed, pens}')
+swap('typesetter.rs','monotone(&mut clusters, run.rtl, |cluster| cluster);','k::ct_monotone(&mut clusters,run.rtl).unwrap();')
+swap('shaper.rs','monotone(&mut glyphs, rtl, |glyph| &mut glyph.cluster);','normalize_glyphs(&mut glyphs,rtl);')
+swap('shaper.rs','monotone(&mut gs, first_rtl, |g| &mut g.cluster);','normalize_glyphs(&mut gs,first_rtl);')
+swap(w,'monotone(&mut batch_glyphs, false, |g| &mut g.cluster);','normalize_glyphs(&mut batch_glyphs,false);')
+swap(w,'monotone(&mut gs,rtl,|g|&mut g.cluster);','normalize_glyphs(&mut gs,rtl);')
+shape('            single_clean_run = !rtl && runs.len() == 1 && {','                // The first run', '''
+            let mut start=None;
+            let mut clean=false;
+            glyphs=Vec::new();
+            for run in &runs {
+                let (pens,next,ok)=pen_row(run.width,start,rtl,&run.positions,&run.advances);
+                start=Some(next);
+                clean=ok;
+''')
+swap('shaper.rs','        }\n\n        normalize_glyphs(&mut glyphs,rtl);','            single_clean_run=runs.len()==1&&clean;\n        }\n\n        normalize_glyphs(&mut glyphs,rtl);')
