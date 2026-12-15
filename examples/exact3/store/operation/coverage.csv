@@ -1,5 +1,5 @@
 rust_path,rust_lines,status,k_paths,evidence,notes
-store/operation/build.rs,217,untouched,,,Rust reference only
+store/operation/build.rs,217,partial,schema.lsrk,join.sh,Closed schema only. Rust generates layouts for other schemas
 store/operation/src/agent.rs,640,partial,receipt.lsrk,oracle/hex.rs,Rust still owns footprints and policies and dry runs
 store/operation/src/form.rs,528,untouched,,,Rust reference only
 store/operation/src/form/wire.rs,127,untouched,,,Rust reference only
