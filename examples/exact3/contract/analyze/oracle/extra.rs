@@ -98,3 +98,55 @@ pub fn boundaries() {
         }
     }
 }
+
+// Consumers can construct a Checked by hand. Start with sound type and
+// span tables, then introduce two simultaneous errors to check ordering.
+pub fn diagnostics() {
+    use contract_syntax::*;
+    let template=parse("component App\n  state n = 0\n  action drag(x: number, y: number)\n    n = x\n  view\n    button \"go\" press=drag(1, 2)\n    Child(label=\"hi\")\ncomponent Child\n  props\n    label: string\n  view\n    text label\n").unwrap();
+    for k in 0..10 {
+        let mut f=template.clone();
+        let base=contract_types::check(&template,|_|false).unwrap();
+        let (mut types,mut expanded)=(base.types,base.expanded);
+        let at=f.components[0].span;
+        if k==0 || k==1 {
+            let prop=f.components[1].props[0].clone();
+            f.components[0].props.push(prop.clone());
+            expanded.root.props.push(prop);
+            types.components[0].props.push(contract_types::Ty::String);
+        }
+        if k==2 || k==3 || k==4 {
+            if let Node::Use{name,args,..}=&mut f.components[0].view[1] {
+                if k==2 {*name="Absent".into()} else {args.push(args[0].clone())}
+            }
+        }
+        let mut button=f.components[0].view[0].clone();
+        if let Node::Element{attrs,..}=&mut button {
+            let attr=&mut attrs[0];
+            match k {
+                4|5=>attr.value=Expr::Bool(false,at),
+                6|7=>{
+                    attr.name="reorderdrop".into();
+                    attr.value=Expr::Ident("drag".into(),at);
+                }
+                _=>{
+                    attr.name="action".into();
+                    attr.value=Expr::Str("game".into(),at);
+                }
+            }
+        }
+        f.components[0].view[0]=button.clone();
+        expanded.root.view[0]=button;
+        if k%2==1 {
+            let clock=Expr::Call("performanceNow".into(),vec![],at);
+            let seq=Sequence{name:"intro".into(),gate:Some(clock.clone()),key:None,tracks:clock.clone(),options:vec![("bpm".into(),clock,at)],ended:None,span:at};
+            expanded.root.sequences.push(seq.clone());
+            f.components[0].sequences.push(seq);
+        }
+        if k==0 {f.components.clear()}
+        let ck=contract_types::Checked{file:&f,types,expanded};
+        let d=Doc::checked(&ck);
+        emit(7,&d,ca::check_all(&ck).err().unwrap_or_default());
+        emit(8,&d,ca::check(&ck).err().into_iter().collect());
+    }
+}

@@ -45,6 +45,7 @@ fn main() {
     }
     extra::cases();
     extra::boundaries();
+    extra::diagnostics();
     extra::malformed();
     footprints::cases();
     {

@@ -62,6 +62,11 @@ else:
 (d/'vectors').write_text(vectors)
 two['vectors_sha256']=hashlib.sha256(vectors.encode()).hexdigest()
 cases=[line.split(':') for line in vectors.splitlines()]
+# Enforce diagnostic coverage even when the checkout has no Rust tree.
+ids=set(re.findall(r'b"(analyze-[a-z0-9-]+)"',src))
+observed={s.decode() for _,_,y in cases for s in re.findall(rb'(analyze-[a-z0-9-]+)\0',bytes.fromhex(y))}
+assert ids and ids<=observed, sorted(ids-observed)
+two['diagnostic_ids']=sorted(ids)
 for t in ['native64','wasm32']:
     msg=run(1,laser,'verify','ca.lsrk','--lean','--target='+t,log='verify-'+t)
     n,total=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',msg).groups())
