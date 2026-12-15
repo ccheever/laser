@@ -572,3 +572,13 @@ The latest isolated three-mode replay passed 282 cases. The new
 package audit rejected 39 out of 40 mutations, with the remaining
 case documented in paths/mutation-survivors.tsv. The combined run
 that began before the guard still uses the former transition loop.
+
+The first combined agent run stopped at the projection harness with
+E0432 (missing exact_plan). The standalone projection probe already
+had that dependency. Selecting the release artifact in the group
+driver fixes the discrepancy. A separate complete entry comparison
+ran 1,000,000 generated plans at seed da7a17c9. The Rust and K results
+agreed on all 250094 refusals and 749906 complete manifests. The
+generator varied the actual Send body, nested shape, consequence,
+route, query and face. It included 499840 Send bodies. The adapter
+comparison includes the domain-separated hash of every success.

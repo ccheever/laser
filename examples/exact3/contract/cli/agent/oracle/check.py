@@ -38,7 +38,7 @@ def check_projects():
     for path in ('projections.rs','projections.tsv','projection_replay.py'):
         shutil.copyfile(oracle/path,work/path)
     rustc('projections','projections','-L','native=.','-l','static=web','-l','static=mcp',
-          deps=('serde_json','sha2'))
+          deps=('serde_json','sha2','exact_plan'))
     rows=run(2,'projection_answers',['./projections'])
     assert rows==(oracle/'projections.tsv').read_text() and rows, 'changed Rust projections'
     evidence['rungs']['2'][-1].update(cases=len(rows.splitlines()))
