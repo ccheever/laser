@@ -1357,3 +1357,20 @@ dimensions, including invalid variants and the maximum indices.
 Each importer detected its own seeded mutation. The dimension
 Wasm probe retained eight checks and discharged eleven with Lean.
 The staged property integration also matched all 1,697 row vectors.
+
+## Compiler 3214567e
+
+[observed] The compiler changed while the joined comparison and tree
+run was still executing. I stopped that run in the lengths mutation
+phase with exit 143. It cannot certify a single pin. The isolated
+compiler and Lean checker for the rerun match the supplied binaries
+byte for byte. The merge added no changes to the motion sources used
+by the validator. The last bulletin still names 335a4d45.
+
+[observed] The updated value sweep began on 335a4d45 or the replacement
+3214567e during the transition. The final retest on 3214567e rejected
+all nine surviving edits, including both possible boundary operators
+on the ambiguous line. Dimension rejected 36 changes initially on
+3214567e. A field-by-field test caught the other four. The earlier
+value sweep remains documented above. The linked tests now total 32
+including three for dimension. The combined result is pending.

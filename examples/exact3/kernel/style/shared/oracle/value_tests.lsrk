@@ -159,3 +159,26 @@ pub fn test_link_computed_errors() -> bool:
 	if ks_client_value(id: 57,v:,s: b"0 0",ready: true).detail!=50: return false
 	let bad=ks_client_value(id: 151,v:,s: b"0 0 alien",ready: true)
 	return bad.status==3 and bad.detail==47 and bad.first==4 and bad.count==5
+
+@export_abi
+pub fn test_link_property_edges() -> bool:
+	facets fuel
+	var v=ks_style_value_new()
+	if ks_client_value(id: 35,v:,s: b"",ready: true).status!=0: return false
+	v.tag=0
+	v.bits=f64_to_bits(4294967295.0)
+	let wide=ks_client_value(id: 73,v:,s: b"",ready: true)
+	if wide.status!=0 or wide.tag!=42 or wide.a!=4294967295: return false
+	v.bits=f64_to_bits(-1.0)
+	if ks_client_value(id: 43,v:,s: b"",ready: true).status!=3: return false
+	if ks_client_value(id: 49,v:,s: b"",ready: true).status!=3: return false
+	v.tag=2
+	v.bits=f64_to_bits(25.0)
+	if ks_client_value(id: 0,v:,s: b"",ready: true).tag!=2: return false
+	v.tag=1
+	if ks_client_value(id: 48,v:,s: b"bogus",ready: true).status!=9: return false
+	if ks_client_value(id: 64,v:,s: b"calc(3px + 2px)",ready: true).tag!=40: return false
+	if not ks_client_css(id: 69,s: b"normal",want: b"normal"): return false
+	if not ks_client_css(id: 0,s: b"env(viewport-segment-width 1 0)",want: b"env(viewport-segment-width 1 0)"): return false
+	var small: FixedArray[f64,1]=fixed_new()
+	return ks_style_validate(id: 111,value: v,text: b"fade 1s",linked: true,edit motion: small.as_mut_slice()).status==8

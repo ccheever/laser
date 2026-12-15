@@ -80,3 +80,15 @@ agreed. Only the libm comparison supplies expected values.
 the joined source, archive and Wasm byte for byte. The repository
 checks passed including 22 issue format cases, 1,840 references
 and 299 LLPs.
+
+## Viewport projection
+
+[observed] Using the private IntrinsicSize::ALL constant first
+failed the stock harness with E0624. Naming MinContent directly
+fixed the harness. The Rust output retained all 1,605 earlier
+records as an exact prefix and added 368 records including all 326
+PropIds. The platform and libm square roots agreed for all 38
+inputs. On compiler 3214567e all 92 focused tests passed on O3,
+ASan with UBSan, Pilot and Node Wasm. Lean discharged 336 sites
+and retained 501 in that Wasm replay. The integrated status and
+coverage promotion await a combined run.
