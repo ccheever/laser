@@ -24,3 +24,4 @@ sign_in.lsrk	if record: return 1	if record: return 2
 door.lsrk	if last==9:	if last==19:
 door.lsrk	stamp[2]=stamp[1]	stamp[2]=value
 refresh.lsrk	if alive and not retiring	if alive or not retiring
+shared.lsrk	if capacity>4294967295 or used>capacity	if capacity>=4294967295 or used>capacity

@@ -472,6 +472,10 @@ pub fn test_ad_pending_owner() -> bool:
 	return true
 
 pub fn test_ad_queue_limits() -> bool:
+	if ad_queue(used: 0, capacity: 4294967295)!=0: return false
+	if ad_queue(used: 0, capacity: 4294967296)!=-1: return false
+	if ad_queue(used: 4294967296, capacity: 4294967296)!=-1: return false
+	if ad_queue(used: 18446744073709551615, capacity: 18446744073709551615)!=-1: return false
 	if ad_queue(used: 1, capacity: 0)!=-1: return false
 	if ad_queue(used: 0, capacity: 1)!=0: return false
 	if ad_queue(used: 0, capacity: 0)!=4: return false
