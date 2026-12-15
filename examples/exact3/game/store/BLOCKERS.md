@@ -2,11 +2,11 @@
 
 ## Friction
 
-* The driver joins the declarations with code before checking. A standalone types.lsrk gave `types.lsrk: K: expected a nonempty function or block`. A declaration-only check would make the shared interface independently testable.
+* Before dc92ac9b a standalone types.lsrk gave `types.lsrk: K: expected a nonempty function or block`. Update 1 accepts a declaration-only provider, tested separately below.
 * One replay of Rust tests/tools.rs used `for i in 0..<data.len/8:` with two little-endian word reads in its body. All three test arms passed, then the Wasm build said `error: wasm32 Lean certify gate failed (0/7 sites Lean-certified)`. Verify reported `replay.function 1 failed Lean cutpoint check` and function 2. Naming `let count=data.len/8` before `for i in 0..<count:` passed. I wanted the original range and a diagnostic at that expression.
 * The stock macOS archiver rejected `ar rcsD` with `illegal option -- D`. The driver uses the installed llvm-ar through a scratch symlink. No compiler edit.
 
-## Generic row lifecycle and callbacks
+### Generic row lifecycle and callbacks
 
 On dc92ac9bdf9c69cb80b57c2959c232341494323a, run `"$LASER" check key.lsrk`.
 
@@ -32,7 +32,7 @@ clone.lsrk: K line 1: use fn name(parameters) -> type:
 
 Rust reduce.rs takes an arbitrary Fn over Q::Item and invokes Ord and Debug. page.rs stores type-specific clone, drop, shape and codec functions. The adapter can call Rust closures only on the Rust side. K can consume comparisons and decide the full winner and tie transition. A general store replacement needs checked specialization or a typed request and completion boundary that also represents reentrant and panicking code. No generic callback support is claimed. The same limit affects Bundle, dense slices, page derivation, watches, maps and data-dependent encoding.
 
-## Retained loans
+### Retained loans
 
 From guard.rs, dense.rs and paged_cursor.rs. With `"$LASER" check loan.lsrk` on the same pin the significant output follows.
 
@@ -52,9 +52,9 @@ check loan.lsrk: FAILED (0.14 ms, 1 diags, 0/0 checks deleted)
 
 GsRun and GsGuard carry handles. Revalidation suffices for closed K clients. The unmodified Rust surface still requires typed references stable until a guard drops, including unwinding during a callback. An ABI loan tied to a retained page and a checked release would let K expose those without a second backing store.
 
-## Record calls after compiler update 1
+### Record arguments after compiler update 1
 
-The flat record import feature cannot replace this join. GsColumn contains a GsTable and GsSpan, and the codec calls take GDReader. A smaller case of the latter on dc92ac9b uses `"$LASER" check record_user.lsrk`.
+The flat record import feature leaves some calls local. GsColumn contains a GsTable and GsSpan, and the codec calls take GDReader. A smaller case of the latter on dc92ac9b uses `"$LASER" check record_user.lsrk`.
 
 ```
 // record_call.lsrk
@@ -79,6 +79,83 @@ record_user.lsrk:   [LSR0203] Error line 1:1 (0..36): public symbol record_call.
 ```
 
 The import fails before checking the caller. A shared nominal argument and result would allow separate builds. Keep a joined file for now.
+
+### Public nested records and sums
+
+With dc92ac9b the provider can hold private types. Making the outer record public fails at its first noninteger field. Here are two independent providers.
+
+```
+// nested.lsrk
+record GsSpan:
+	first: u32
+	count: u32
+pub record GsShape:
+	terms: GsSpan
+```
+
+```
+// status.lsrk
+sum GsStatus:
+	Done
+	Absent
+pub record GsProgress:
+	status: GsStatus
+```
+
+```
+// nested_user.lsrk
+from "nested.lsrk" import GsShape
+pub fn gs_header(n: u32) -> u32:
+	return n
+```
+
+```
+// progress.lsrk
+from "status.lsrk" import GsProgress
+pub fn gs_progress(n: u32) -> u32:
+	return n
+```
+
+Both `"$LASER" check nested_user.lsrk` and `"$LASER" check progress.lsrk` report `public record fields require a fixed-width integer`. This stops 23 records with record fields and one with a sum field. A transitive public type graph would permit sharing GsShape and GsProgress. For now their layouts stay with the code that needs them.
+
+### Record results
+
+```
+// flat.lsrk
+pub record GsSpan:
+	first: u32
+	count: u32
+```
+
+```
+// result.lsrk
+from "flat.lsrk" import GsSpan
+pub fn gs_make() -> GsSpan:
+	return GsSpan(first: 2, count: 3)
+```
+
+```
+// client.lsrk
+from "result.lsrk" import gs_make
+pub fn gs_use() -> u32:
+	return gs_make().count
+```
+
+`"$LASER" check client.lsrk` reports `[LSR0203] Error line 1:1 (0..33): public symbol result.gs_make cannot be imported into K because its result is not scalar`. The store needs this form for marks and dense spans. Keep each call and definition in one consumer until the result can cross files.
+
+### Targets with imports
+
+Use flat.lsrk above and this consumer.
+
+```
+// app.lsrk
+from "flat.lsrk" import GsSpan
+pub fn test_gs_import() -> bool:
+	let s=GsSpan(first: 3, count: 5)
+	return s.first+s.count==8
+```
+
+`"$LASER" test app.lsrk` passes all three arms. Both `"$LASER" build app.lsrk --target=wasm32 --release --lean -o x.wasm` and `"$LASER" verify app.lsrk --target=native64 --lean` give `--target requires a standalone K or Beam source file`. Keep the standalone target checks and Wasm suite. A module graph taking the same explicit targets would remove the second build form.
 
 ## Wasm checked products
 

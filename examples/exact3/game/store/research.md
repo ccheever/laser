@@ -67,3 +67,9 @@
 ## Final evidence
 
 [observed] The corrected scratch run passed both shape tests and all three row hash tests. The [driver result](evidence.json) records 3,341 portable vector rows, four page traces, 288 borrow pairs, 33 main tests and 13 bounded-storage tests on three arms, 34 executed Wasm exports and 103 refused mutations. Lean approved 296/386 sites on each target in the portable library, 19/25 and 27/37 in the native owners and 331/437 in the separate joined transition check. The latter has 368 distinct declarations. The tests passed with the same counts as stock, 370 in store and 887 in core. Five store and 19 core tests stayed ignored. Only tests/hash.rs has full differential input coverage. See the [report](REPORT.md) and [ledger](coverage.csv) for the retained host work.
+
+## Joining the staffed groups
+
+The launch table assigns all 61 paths once, with seven open writers and base continuing here. Page moved into base to keep the smallest group above 800 physical lines. The joined driver checks dependencies, sizes and names, runs landed checks in order, and builds one transition library including the native slab and loan stack. Each persistent owner still needs its own entry build.
+
+At dc92ac9b I tried each of the 40 frozen records as a public provider. Sixteen constructed and read back every field in all three arms. The other 24 failed at a noninteger field, one sum and 23 nested records. The native builds now use a sibling fields.lsrk generated from the unchanged declaration file. They import ten names at the first merge, including GsSpan, GsMode, GsAllocator and GsPresentWork. This works for the Rust ABI too. Record arguments, record results and explicit target builds still need the joins documented in [Friction](BLOCKERS.md#friction).
