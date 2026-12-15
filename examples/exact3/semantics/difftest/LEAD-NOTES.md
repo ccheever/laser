@@ -64,6 +64,7 @@ Import `shared/strings.lsrk` for `observe.rs`, `oracle.rs`. Use push and next fo
 * For `observe.rs`, `oracle.rs`, replace `Oracle.stored` with `DtStoredFact` via `shared/oracles.lsrk`. Use `dt_stored_fact_` with add, find, set. Keep persisted names and their typed values in plan order.
 * For `observe.rs`, `oracle.rs`, replace `Oracle.transcript` with `DtTranscriptEntry` via `shared/oracles.lsrk`. Use `dt_transcript_` with add, find, set. Append calls without coalescing repeated source names. Find subsequent calls by offset.
 * For `observe.rs`, `oracle.rs`, replace `oracle::Call` with `DtCall` via `shared/oracles.lsrk`. Use `dt_oracle_call_` with add, find, set. Point to the ordered typed argument list and a single typed answer.
+* For `observe.rs`, replace `CoreRunner.persisted` with `DtPersistedSlot` via `shared/runner.lsrk`. Use `dt_persisted_slot_` with put, find. Store a slot byte list keyed by the name rank, replacing existing slots even at capacity.
 
 ### scripts
 

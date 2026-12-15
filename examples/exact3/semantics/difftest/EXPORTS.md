@@ -76,3 +76,4 @@ beside each source shows exact call labels and imports.
 | `leanrun::memo` | [jobs](shared/jobs.lsrk) | `DtMemo` | `dt_memo_` | start, finish | Reuse cache hits, request the module only on miss or bypass, and write successful misses exactly once. |
 | `gen::ActionSig` | [generator](shared/generator.lsrk) | `DtGenAction` | `dt_gen_action_` | add, find, set | Resolve names to ordered typed argument lists. |
 | `property::Step` | [property_rows](shared/property_rows.lsrk) | `DtPropertyStep` | `dt_property_step_` | add, find, set | Hold original lines, label, ran triples, configuration and omission flags. |
+| `CoreRunner.persisted` | [runner](shared/runner.lsrk) | `DtPersistedSlot` | `dt_persisted_slot_` | put, find | Store a slot byte list keyed by the name rank, replacing existing slots even at capacity. |

@@ -1,5 +1,5 @@
 from "shared.lsrk" import DtDriver, DtControl
-from "runner.lsrk" import dt_driver_row_add, dt_driver_row_find, dt_driver_row_set, dt_live_control_add, dt_live_control_find, dt_live_control_set
+from "runner.lsrk" import dt_driver_row_add, dt_driver_row_find, dt_driver_row_set, dt_live_control_add, dt_live_control_find, dt_live_control_set, DtPersistedSlot, dt_persisted_slot_put, dt_persisted_slot_find
 
 pub fn test_dt_driver_row_rows() -> u32:
 	facets no_gc, fuel
@@ -38,5 +38,23 @@ pub fn test_dt_live_control_rows() -> u32:
 	if dt_live_control_find(rows:, id: item.id, start: 1)!=1: return 9
 	if dt_live_control_find(rows:, id: item.id, start: 0)!=0: return 10
 	if rows.at(1).input!=item.input: return 11
+
+	return 0
+
+pub fn test_dt_persisted_slot_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtPersistedSlot]=arena_new(0)
+	var item=DtPersistedSlot(name: 5, bytes: 6)
+	if dt_persisted_slot_find(rows:, name: item.name, start: 0)!=0xffffffff: return 1
+	if dt_persisted_slot_put(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_persisted_slot_put(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.name=2
+	if dt_persisted_slot_put(edit rows:, value: other, limit: 2)!=0: return 4
+	if dt_persisted_slot_find(rows:, name: item.name, start: 0)!=1: return 5
+	if dt_persisted_slot_find(rows:, name: other.name, start: 0)!=0: return 6
+	item.bytes=71
+	if dt_persisted_slot_put(edit rows:, value: item, limit: 2)!=1 or rows.len!=2: return 7
+	if rows.at(1).bytes!=item.bytes: return 8
 
 	return 0
