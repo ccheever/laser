@@ -1,0 +1,100 @@
+// The immutable table holds its two counts and final word offset followed
+// by consecutive sealed stores. Empty tables still publish a header.
+// The caller owns allocation. Only successful calls publish the length.
+fn p3_shapes_item(s: Slice[u32], mesh: bool) -> u64:
+	if s.len<3: return 0
+	if mesh: return p3_mesh_words(n: s[0], t: s[1])
+	return p3_hull_words(n: s[0], f: s[1], corners: s[2])
+
+@export_abi
+pub fn p3_shapes_seal(items: Slice[u32], hulls, meshes: u32, edit s: Slice[u32]) -> u32:
+	facets fuel
+	if as_u64(items.len)+3>as_u64(s.len): return 8
+	var i: u32=0
+	for list in 0..<2:
+		var n=hulls
+		if list==1: n=meshes
+		for j in 0..<n:
+			let size=p3_shapes_item(s: items.tail(i), mesh: list==1)
+			if size==0 or size>as_u64(items.len-i): return 1
+			i=i+as_u32(size)
+	if i!=items.len: return 1
+	for word in 0..<i:
+		s[3+word]=items[word]
+	s[0]=hulls
+	s[1]=meshes
+	s[2]=3+i
+	return 0
+
+@export_abi
+pub fn p3_shapes_encode(s: Slice[u32], edit dst: Slice[u8], at: u32) -> u32:
+	facets fuel
+	var i: u32=3
+	var pos=at
+	for list in 0..<2:
+		if as_u64(pos)+4>as_u64(dst.len): return GD_NONE
+		let n=s[list]
+		pos=gd_put(edit dst:, at: pos, kind: 3, bits: as_u64(n))
+		for j in 0..<n:
+			let item=s.tail(i)
+			if list==0:
+				pos=p3_hull_encode(s: item, edit dst:, at: pos)
+			else:
+				pos=p3_mesh_encode(s: item, edit dst:, at: pos)
+			if pos==GD_NONE: return GD_NONE
+			i=i+as_u32(p3_shapes_item(s: item, mesh: list==1))
+	return pos
+
+@export_abi
+pub fn p3_shapes_decode(src: Slice[u8], at: u32, edit packed: Slice[u32], edit s: Slice[u32], edit tmp: Slice[u32]) -> GDReader:
+	facets fuel
+	var r=gd_reader()
+	r.pos=at
+	var i: u32=3
+	if s.len<3: return p3_hull_short(r)
+	s[2]=0
+	for list in 0..<2:
+		let n=gd_length(edit r:, src:, count: true)
+		if r.code!=0: return r
+		s[list]=n
+		for j in 0..<n:
+			let offset=r.pos
+			if list==0:
+				r=p3_hull_decode(src:, at: offset, edit packed:, edit s: s.tail_mut(i), edit tmp:)
+			else:
+				r=p3_mesh_decode(src:, at: offset, edit packed:, edit s: s.tail_mut(i), edit tmp:)
+			if r.code!=0: return r
+			if list==0:
+				i=i+as_u32(p3_hull_words(n: s[i], f: s[i+1], corners: s[i+2]))
+			else:
+				i=i+as_u32(p3_mesh_words(n: s[i], t: s[i+1]))
+	s[2]=i
+	return r
+
+// Relocate each topology schema beneath its list. Field tags and the
+// identity of the two child records are those of the standalone codecs.
+@export_abi
+pub fn p3_shapes_schema(edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var nodes: FixedArray[u64, 168]=fixed_new()
+	var child: FixedArray[u64, 72]=fixed_new()
+	let id=gd_fnv1a(b"exact.physics.shapes_3d")
+	let start=p3_mesh_schema_row(edit nodes: nodes.as_mut_slice(), at: 0, kind: 15, id:, count: 2, tag: 0, end: 168, parent: GD_NONE)
+	for j in 0..<2:
+		let at=start+j*80
+		let base=p3_mesh_schema_row(edit nodes: nodes.as_mut_slice(), at:, kind: 12, id: 0, count: 0, tag: j, end: at+80, parent: 0)
+		if j==0:
+			let hull=p3_hull_shape(edit nodes: child.as_mut_slice())
+		else:
+			let mesh=p3_mesh_shape(edit nodes: child.as_mut_slice())
+		for word in 0..<72:
+			nodes[base+word]=child[word]
+		for k in 0..<9:
+			let i=base+8*k
+			nodes[i+4]=child[8*k+4]+as_u64(base)
+			if k==0:
+				nodes[i+6]=as_u64(at)
+			else:
+				nodes[i+6]=child[8*k+6]+as_u64(base)
+	let least=gd_measure(edit nodes: nodes.as_mut_slice())
+	return gd_shape_encode(nodes: nodes.as_slice(), root: 0, edit dst:)

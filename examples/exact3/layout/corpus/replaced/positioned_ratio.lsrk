@@ -1,0 +1,50 @@
+// positioned_ratio.rs, positioned. Fastest axis last.
+@export_abi
+pub fn lc_replaced_positioned(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=48 or row.len<3: return false
+	row[0]=as_i32((index/16))
+	row[1]=as_i32((index/8)%2)
+	row[2]=as_i32(index%8)
+	return true
+
+fn lcr_positioned(edit w: Slice[i32], index: u32) -> u32:
+	facets fuel
+	var p: FixedArray[i32,3]=fixed_new()
+	if not lc_replaced_positioned(index:, edit row: p.as_mut_slice()): return 0
+	var width: i32=111
+	var height: i32=78
+	var x: i32=2
+	var y: i32=1
+	if p[0]==1:
+		width=407
+		height=191
+		x=73
+		y=31
+	if p[0]==2:
+		width=971
+		height=617
+		x=19
+		y=67
+	let root=lcg_box(edit w:, width: width, height: height)
+	let _=lcg_put(edit w:, id: root, key: 1, t: 1, a: 0)
+	let _=lcg_put(edit w:, id: root, key: 3, t: p[1], a: 0)
+	let svg=lcr_svg(edit w:, width: x, height: y)
+	let _=lcg_put(edit w:, id: svg, key: 1, t: 2, a: 0)
+	let _=lcg_put(edit w:, id: svg, key: 28, t: 0, a: 0)
+	let _=lcg_put(edit w:, id: svg, key: 29, t: 0, a: 0)
+	if p[2]==1 or p[2]==3:
+		let _=lcg_put(edit w:, id: svg, key: 26, t: 1, a: 17)
+	if p[2]==2 or p[2]==3:
+		let _=lcg_put(edit w:, id: svg, key: 24, t: 1, a: 29)
+	if p[2]==4:
+		let _=lcg_put(edit w:, id: svg, key: 23, t: 1, a: 11)
+		let _=lcg_put(edit w:, id: svg, key: 25, t: 1, a: 19)
+	if p[2]==5:
+		let _=lcg_put(edit w:, id: svg, key: 6, t: 1, a: 33)
+	if p[2]==6:
+		let _=lcg_put(edit w:, id: svg, key: 14, t: 1, a: 13)
+		let _=lcg_put(edit w:, id: svg, key: 12, t: 1, a: -3)
+	if p[2]==7:
+		let _=lcg_put(edit w:, id: svg, key: 9, t: 1, a: 51)
+	let _=lcg_attach(edit w:, parent: root, child: svg)
+	return root

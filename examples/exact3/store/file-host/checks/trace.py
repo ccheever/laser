@@ -38,6 +38,13 @@ for row in csv.DictReader((g/'coverage.csv').open()):
             hits+=1
         else:
             print('  unmatched',file.name,short)
+    # An include is part of this file. Direct declarations cannot
+    # prove replay for a suite spliced into the same test binary.
+    for rel in re.findall(r'include!\("([^"]+)"\)',text):
+        included=(file.parent/rel).read_text()
+        if '#[test]' in included or 'include!' in included:
+            print('  included suite requires its own trace',rel)
+            assert row['status']!='replayed',file
     marks=text.count('#[test]')
     print(row['rust_path'],hits,'with observed K calls of',marks,'literal #[test] declarations')
     if row['status']=='replayed':

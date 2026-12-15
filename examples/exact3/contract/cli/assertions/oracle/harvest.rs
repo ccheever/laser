@@ -1,6 +1,12 @@
 // Functions from the pinned crate are copied verbatim into original.rs.
 include!("original.rs");
 include!("harvest_pages.rs");
+include!("harvest_values.rs");
+include!("harvest_scenarios.rs");
+include!("harvest_preview.rs");
+include!("harvest_why.rs");
+include!("generated.rs");
+static SKIP:std::sync::atomic::AtomicUsize=std::sync::atomic::AtomicUsize::new(0);
 use std::hint::black_box;
 
 fn segment(s: &[u8]) -> u32 {
@@ -21,6 +27,11 @@ fn hex(bytes: &[u8]) -> String {
 }
 
 fn main() {
+    if std::env::args().nth(1).as_deref()==Some("generated") {
+        let count=std::env::args().nth(2).unwrap().parse().unwrap();
+        SKIP.store(std::env::args().nth(3).unwrap_or_default().parse().unwrap_or(0),std::sync::atomic::Ordering::Relaxed);
+        generated(count); return;
+    }
     let mut corpus: Vec<Vec<u8>> = Vec::new();
     for bad in BAD {
         let src = format!(include_str!("route.txt"), bad=bad);
@@ -57,6 +68,13 @@ fn main() {
         return;
     }
     page_vectors();
+    assertion_vectors();
+    scenario_vectors();
+    preview_vectors();
+    why_vectors();
+    message_vectors();
+    page_error_vectors();
+    pass_vectors();
     for s in &corpus { println!("segment\t{}\t{}", hex(s), segment(s)); }
 }
-mod k { include!("abi/assertions.rs"); }
+mod k { include!("negative.rs"); }

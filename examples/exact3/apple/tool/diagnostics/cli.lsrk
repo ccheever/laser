@@ -1,0 +1,105 @@
+// Encode a borrowed argv by end offsets. A receipt includes all of argv
+// plus the command tail. Each OS argument must be valid text separately.
+fn at_diagnostics_args(bytes: Slice[u8], ends: Slice[u32], skip,start: u32, edit d: Slice[u8]) -> u32:
+	facets fuel
+	var p=op_write(edit dst: d, p: start, s: b"[")
+	var lo: u32=0
+	for i in 0..<ends.len:
+		let hi=ends[i]
+		if hi<lo or hi>bytes.len: return 0
+		let s=bytes.take(hi).tail(lo)
+		lo=hi
+		if i<skip: continue
+		if i!=skip: p=op_write(edit dst: d, p:, s: b",")
+		p=op_write(edit dst: d, p:, s: b"\"")
+		var j: u32=0
+		while j<s.len:
+			let pair=base_scalar(s:, at: j)
+			if as_u32(pair)==OP_BAD: return 0
+			p=op_escape(edit dst: d, p:, x: as_u32(pair))
+			j=as_u32(pair>>32)
+		p=op_write(edit dst: d, p:, s: b"\"")
+	if lo!=bytes.len: return 0
+	return op_write(edit dst: d, p:, s: b"]")
+
+@export_abi
+pub fn at_cli_args(bytes: Slice[u8], ends: Slice[u32], receipt: bool, edit d: Slice[u8]) -> u32:
+	facets fuel
+	var p: u32=0
+	if receipt:
+		p=op_write(edit dst: d, p:, s: b"[")
+		p=at_diagnostics_args(bytes:, ends:, skip: 1, start: p, edit d:)
+		if p==0: return 0
+		p=op_write(edit dst: d, p:, s: b",")
+	p=at_diagnostics_args(bytes:, ends:, skip: 0, start: p, edit d:)
+	if p==0 or not receipt: return p
+	return op_write(edit dst: d, p:, s: b"]")
+
+// Text and scalar leaves of the K command tuple. The argument order
+// is the wire order. High word is type, low word is the exclusive end.
+// Tags 1 text, 2 null, 3 unsigned scalar, 4 true, 5 false.
+fn at_diagnostics_leaf(b: Slice[u8], t: Slice[u32], a,start: u32, edit d: Slice[u8]) -> u64:
+	facets fuel
+	let c=b[t[a]]
+	var p=start
+	var tag: u64=1
+	if c==34:
+		var j=t[a]+1
+		while j<t[a+1]-1:
+			let pair=op_key_byte(b:, i: j)
+			if p>=d.len: return 0
+			d[p]=as_u8(pair)
+			p+=1
+			j=as_u32(pair>>32)
+	else if c==110: tag=2
+	else if c==116: tag=4
+	else if c==102: tag=5
+	else:
+		tag=3
+		if p>=d.len or t[a+1]-t[a]!=1 or c<48 or c>57: return 0
+		d[p]=c-48
+		p+=1
+	return (tag<<32)|as_u64(p)
+
+// In terminal mode return the exit code followed only by the string
+// elements of result.lines. Never interpret arbitrary nested objects.
+@export_abi
+pub fn at_cli_read(s: Slice[u8], terminal: bool, edit buf: Slice[u8], edit tape: Slice[u32], edit spans: Slice[u64], edit d: Slice[u8]) -> u32:
+	facets fuel
+	if buf.len<s.len or as_u64(tape.len)<4*as_u64(s.len)+4 or d.len<s.len or spans.len==0: return OP_BAD
+	let end=op_parse(s:, edit buf:, edit t: tape)
+	if end==0: return 0
+	var j: u32=8
+	var p: u32=0
+	var count: u32=0
+	var stop=end
+	if terminal:
+		let code=op_member(b: buf, t: tape, a: 4, key: b"exit_code")
+		if code==0: return 0
+		let value=at_diagnostics_leaf(b: buf, t: tape, a: code, start: 0, edit d:)
+		if (value>>32)!=3: return 0
+		spans[0]=value
+		p=as_u32(value)
+		count=1
+		let result=op_member(b: buf, t: tape, a: 4, key: b"result")
+		let lines=op_member(b: buf, t: tape, a: result, key: b"lines")
+		if lines==0 or buf[tape[lines]]!=91: return count
+		j=lines+4
+		stop=tape[lines+2]
+	else if buf[0]!=91: j=4
+	while j<stop:
+		let a=j
+		let c=buf[tape[a]]
+		if terminal:
+			j=tape[a+2]
+			if c!=34: continue
+		else:
+			j+=4
+			if c==91 or c==123: continue
+		if count>=spans.len: return OP_BAD
+		let item=at_diagnostics_leaf(b: buf, t: tape, a:, start: p, edit d:)
+		if item==0: return 0
+		spans[count]=item
+		p=as_u32(item)
+		count+=1
+	return count

@@ -46,3 +46,29 @@ fn cp_session_handler(events: Slice[u8], edit msg: Slice[u64]) -> u32:
 	let result=cr_handler(row: as_u32(chosen-1), nodes: as_u32(nodes), first: as_u32(first), kind: as_u32(kind), events:)
 	if result>=2: msg[0]=result-1
 	return 0
+
+// Append a prefix of the caller's payload. Event tags 40..42 are
+// pointerdown, pointerup and pointermove in format 6. Arity refusals
+// still belong to action invocation, after this selection.
+fn cp_session_payload(edit msg: Slice[u64]) -> u32:
+	let mode=msg[0]
+	let kind=msg[1]
+	let bound=msg[2]
+	let declared=msg[3]
+	let offered=msg[4]
+	if mode>2 or kind>255 or declared>0xffffffff: return 8
+	var take=offered
+	if mode==0:
+		if kind>=40 and kind<=42 and bound>=declared: take=0
+	else if mode==1:
+		if offered!=2: return 8
+		take=0
+		if declared>bound:
+			take=1
+			if declared-bound>1: take=2
+	else:
+		if offered!=3 or kind!=17: return 8
+		take=2
+		if declared>bound and declared-bound>2: take=3
+	msg[0]=take
+	return 0

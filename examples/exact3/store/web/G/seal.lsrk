@@ -1,0 +1,132 @@
+// Plan a manifest substitution without exposing it until the slot
+// flush completes. Input descriptors are number, length, checksum,
+// observed adjacent deletes and writer count. Changes to the other
+// job must remain private during the earlier output flush.
+// State holds next, first, frozen, from, to, other start and end,
+// output number, length, sum, last commit, synced prefix, counted,
+// deletes and resulting figure. Zero denotes an absent file.
+// Result 0 full, 1 sync output, 2 publish and install.
+@export_abi
+pub fn sw_seal_output(edit s: Slice[u64], runs: Slice[u64], edit next: Slice[u64], edit retired: Slice[u64], frozen, other: bool, mode: u32) -> u32:
+	facets no_gc, fuel
+	if s.len!=15 or runs.len!=35 or next.len!=21 or retired.len!=16: return SW_NONE
+	if s[7]>=4294967295: return 0
+	if s[7]>=s[0]: s[0]=s[7]+1
+	if s[3]>s[4] or s[4]>7: return SW_NONE
+	let first=as_u32(s[3])
+	let end=as_u32(s[4])
+	if frozen:
+		if s[10]==SW_LIMIT: return 0
+		s[1]=s[10]+1
+		retired[14]=s[2]
+		s[2]=0
+	if s[11]!=s[8]:
+		s[11]=s[8]
+		return 1
+	for i in 0..<7:
+		let at=i*3
+		if i==first:
+			next[at]=s[7]
+			next[at+1]=s[8]
+			next[at+2]=s[9]
+		else:
+			var old=i
+			if i>first: old=i-1+(end-first)
+			if old<7:
+				let p=old*5
+				next[at]=runs[p]
+				next[at+1]=runs[p+1]
+				next[at+2]=runs[p+2]
+	if other and s[5]>=s[4]:
+		var took=s[4]-s[3]
+		if mode==1: took=0
+		s[5]=s[5]+1-took
+		s[6]=s[6]+1-took
+	if mode==3: s[12]=0
+	var figure=s[12]
+	for i in first..<end:
+		let p=i*5
+		let at=(i-first)*2
+		retired[at]=runs[p]
+		retired[at+1]=runs[p+1]
+		let seen=runs[p+3]
+		if (seen>runs[p+4] or mode==2) and seen>figure: figure=seen
+	if mode!=4 and figure>s[13]: figure=s[13]
+	s[14]=figure
+	return 2
+
+// A partial job must reserve the cost of its output above the
+// standing reservation. A job of all runs already has that room.
+@export_abi
+pub fn sw_seal_begin(edit s: Slice[u64], runs: Slice[u64], first, end, ahead: u32, slice_bytes, extent, longest: u64, individual: bool) -> bool:
+	facets no_gc, fuel
+	if s.len!=4 or first>end or end>runs.len/6: return false
+	s[0]=as_u64(ahead)
+	s[1]=s[0]
+	if ahead<4294967295: s[1]+=1
+	s[2]=slice_bytes
+	if s[2]>1048576: s[2]=1048576
+	if individual: s[2]=0
+	s[3]=0
+	if first!=0 or end!=runs.len/6:
+		s[3]=sw_job_bound(runs:, begin: first, end:, log: sw_log_extent(end: extent), longest:)
+	return true
+
+// Reserve the next log and output numbers before abandoning a merge.
+// A cut borrows the current log until the host publishes its successor.
+// States 1 abandon, 2 check room, 3 fence and check file, 4 sync old,
+// 5 write log header, 6 publish, 7 install, 0 full, 8 waiting.
+// Words are phase, file, high-water mark, old extent, bytes written.
+@export_abi
+pub fn sw_freeze_step(edit s: Slice[u64], ahead, end, merge: u32, log_end, number, through: u64, ready: bool, mode: u32) -> u32:
+	facets no_gc, fuel
+	if s.len!=5: return SW_NONE
+	if s[0]==0:
+		if ahead>4294967293: return 0
+		s[1]=as_u64(ahead)
+		s[2]=s[1]+2
+		if merge<end and mode!=1:
+			s[0]=1
+			return 1
+	if s[0]<2:
+		s[0]=2
+		return 2
+	if s[0]==2:
+		s[0]=3
+		return 3
+	if s[0]==3:
+		if not ready: return 8
+		s[3]=log_end
+		if through!=number and mode!=2:
+			s[3]=sw_boundary(offset: log_end)
+			if s[3]==SW_LIMIT: return 0
+			s[0]=4
+			return 4
+	if s[0]<5:
+		s[0]=5
+		return 5
+	if s[0]==5 and mode!=3:
+		s[0]=6
+		return 6
+	s[0]=7
+	s[4]=4096+184
+	return 7
+
+// Observation reason codes: space, memtable, run-limit, join,
+// deletes, level. The all-small join precedes the level test.
+@export_abi
+pub fn sw_seal_reason(levels: Slice[u32], pressed, frozen: bool, runs, limit: u32) -> u32:
+	facets no_gc, fuel
+	if pressed: return 0
+	if frozen:
+		if levels.len==0: return 1
+		if runs==limit: return 2
+		return 0
+	var small=true
+	for i in 0..<levels.len:
+		if levels[i]!=0: small=false
+	if small:
+		if levels.len>=3: return 3
+		return 4
+	if levels.len>=2 and levels[0]>=levels[1]: return 5
+	return 4

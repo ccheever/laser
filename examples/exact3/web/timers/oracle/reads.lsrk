@@ -1,0 +1,12 @@
+fn web_timers_read_names(words: Slice[u32], split: u32, text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let fields=words.tail(split)
+	var ids: FixedArray[u32, 128]=fixed_new()
+	let count=web_wall_time_reads(ops: words.take(split), fields:, text:, edit ids: ids.as_mut_slice())
+	if count<0: return count
+	var p: i64=0
+	for i in 0..<as_u32(count):
+		if i!=0: web_timers_put(edit dst:, edit p:, s: b"\x00")
+		let a=5*ids[i]
+		web_timers_range(edit dst:, edit p:, text:, start: fields[a+3], end: fields[a+4])
+	return p

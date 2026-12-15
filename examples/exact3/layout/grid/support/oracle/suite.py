@@ -30,7 +30,7 @@ def harvest():
 
 
 def source():
-    return groups.production([Path('geometry'),group],groups.schema.read_text(),distribution=False)
+    return groups.module_source(group)
 
 def build():
     abi=work/'abi'
@@ -123,6 +123,8 @@ def main():
     evidence['owner_cycles']=owner_test(abi)
     res,chunks,helper=check_rows(rows)
 
+    from arena_replay import run_wasm
+    evidence['targets']=dict(arena_tests=run_wasm(run,laser,work,(work/'replay.lsrk').read_text(),'oracle/table.js',res['passed']))
     wasm=work/'support.wasm'
     src=work/'portable.lsrk'
     prod=source()

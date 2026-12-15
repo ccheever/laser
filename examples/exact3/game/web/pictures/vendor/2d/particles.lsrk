@@ -54,3 +54,64 @@ pub fn g2_particle_write(fresh: bool, prior, bytes: Slice[u8]) -> bool:
 @export_abi
 pub fn g2_particle_update(fresh, present, by_y: bool, old_key, key: u64, old_base, base, old_meta, meta: u32) -> bool:
 	return fresh or not present or old_base!=base or old_meta!=meta or (not by_y and old_key!=key)
+
+// Status 1 refuses undeclared frames, 2 refuses world space. A trail
+// reserves the same four records without installing particle fields.
+@export_abi
+pub fn g2_install(kind, cols, rows: u32, regions, world: bool, edit bytes: Slice[u8]) -> u32:
+	if kind==2 and not regions: return 1
+	if kind!=1 and world: return 2
+	if bytes.len!=192: return 3
+	if kind==1:
+		for i in 0..<192: bytes[i]=0
+	else:
+		for i in 0..<4:
+			bytes[132+i]=as_u8(cols>>(i*8))
+			bytes[136+i]=as_u8(rows>>(i*8))
+	return 0
+
+// An arrival notification can resolve frames but must never consume
+// ordinary changes. The shelf query is a separate, lazy request.
+@export_abi
+pub fn g2_arrival_query(files, pending, asleep: bool) -> bool:
+	return files and pending and not asleep
+
+@export_abi
+pub fn g2_arrival_plan(query, ready, arrival, asleep_ready, asleep_wait: bool) -> u32:
+	var plan: u32=0
+	if not arrival: plan=4
+	if query:
+		if ready:
+			if arrival or not asleep_ready: plan=plan|1
+		else if not asleep_wait: plan=plan|2
+	return plan
+
+// Actions in order: reset generation, block, restore, allocate and
+// seed with initial density, sample previous tick, sample current tick.
+@export_abi
+pub fn g2_history(same, history, ring, restart, previous: bool, old, next: u32) -> u32:
+	if not same: return 1
+	let changed=f32_from_bits(old)!=f32_from_bits(next)
+	if not history:
+		if changed: return 2
+		return 0
+	if not ring and not changed: return 0
+	var plan: u32=32
+	if restart and ring: plan=plan|4
+	if not ring: plan=plan|8
+	if not restart and previous: plan=plan|16
+	return plan
+
+@export_abi
+pub fn g2_particle_row(layer, base, effect: u32, additive, by_y: bool, edit words: Slice[u32]) -> bool:
+	if words.len!=3: return false
+	if layer>32767 and layer<0xffff8000: return false
+	if effect>(0xffffffff-base)/4: return false
+	var blend: u32=1
+	if additive: blend=2
+	var mode: u32=0
+	if by_y: mode=1
+	words[0]=base+effect*4
+	words[1]=g2_word(kind: 14, blend:, by_y: mode, glyph: 0, layer:)
+	words[2]=blend
+	return true

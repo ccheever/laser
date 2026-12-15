@@ -1,0 +1,2 @@
+file	line	was	became	reason
+lib.lsrk	102	s[i]>=128	true	The skipped prefix consists entirely of ASCII, each byte a complete UTF-8 scalar. Starting base_validate at byte zero accepts exactly the same suffixes as starting at the first non-ASCII byte. Empty input still returns true. Only the amount of work changes.

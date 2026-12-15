@@ -31,6 +31,9 @@ mod atom_faces_cases;
 mod atom_names_cases;
 mod atom_finish_cases;
 mod atom_style_cases;
+mod atom_json_cases;
+mod atom_paint_cases;
+mod atom_registry_cases;
 mod decor_json_cases;
 use declaration_cases::{fields,lint};
 mod tags {
@@ -113,6 +116,11 @@ fn field(tag: &str, entries: &[(&str, Expr)]) {
 }
 mod side_cases { include!("sides.rs"); }
 mod states;
+mod state_parts_cases;
+mod state_route_cases;
+mod state_choose_cases;
+mod disabled_look { use super::*; include!("state_reads.rs"); }
+mod state_press_cases;
 mod cx {
     pub type LowerCx = std::collections::BTreeMap<String, (exact_forma::Kind, Vec<String>)>;
 }
@@ -142,6 +150,10 @@ fn main() {
     atom_names_cases::run();
     atom_finish_cases::run();
     atom_style_cases::run();
+    atom_style_cases::store_cases();
+    atom_json_cases::run();
+    atom_paint_cases::run();
+    atom_registry_cases::run();
     decor_json_cases::run();
     side_cases::run();
     tokens::run();
@@ -150,6 +162,10 @@ fn main() {
     stack_cases::run();
     binding_cases::run();
     states::run();
+    state_parts_cases::run();
+    state_route_cases::run();
+    state_choose_cases::run();
+    state_press_cases::run();
     budget_cases::run();
     let at = Span::default();
     let text = |s: &str| Expr::Str(s.into(), at);

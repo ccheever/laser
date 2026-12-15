@@ -5,8 +5,9 @@
 Frames covers box_page, geometry, ranges and scroll_hosts, or 793 Rust
 lines. The lead also owns the 13 [inline files](inline/coverage.csv)
 with 2,468 Rust lines. [scope.tsv](scope.tsv) and [GROUPS.tsv](GROUPS.tsv)
-track the published groups. The lead is taking unstaffed groups in order. The root coverage
-table claims only frames. Each additional group records its own results. The stock corpus is
+track the published groups. The lead took all remaining groups in dependency
+order. Only frames appears in the root coverage table. Each of the
+other fifteen groups records its own results. The stock corpus is
 a binary. The real cross-crate consumer includes box_page.rs by path
 in layout/parity. See [README.md](README.md) for the ownership boundary.
 
@@ -73,13 +74,13 @@ measurement owner uses the separate native owner build.
 ## Dependencies and authoring
 
 Base snapshot 006 supplies cursor, decimal, UTF-8 and JSON token routines.
-No Rust JSON parser runs on the forwarded path. The only local dependency
+The frames adapter sends JSON directly to K. Its local dependency
 projection is the overflow part of document::computed in
 frames/scroll_hosts.lsrk. It applies element defaults and the sorted
 overflow declarations, then uses layout/api's vendored overflow pair
-normalization. Replace that projection with the styles producer when it
-lands. There is no SHA-256 call in the four files. The surrounding tests
-keep their original digests.
+normalization. The styles group still lacks the live computed style
+writer needed to replace this projection. The four files make no
+SHA-256 calls. The surrounding tests keep their original digests.
 
 The shared integer records compiled as native imports in geometry and
 ranges. The combined ABI joins sources in fixed order. Building a Wasm
@@ -275,3 +276,34 @@ rectangle-only alignment seed. End placement leaves the vertical value
 alone, so tests initialize it with a nonzero value. The template ABI now
 names the temporary coordinate array lc_params to avoid shadowing a
 track, row label or node in the original Rust scope.
+
+## Final control groups
+
+[Flex](flex/research.md) compares both the typed templates and control
+replays from stored draws. One sampled mutation skipped an allocation
+error while parsing an opening brace. The new case leaves room for
+only the root. The missing span must report an allocation failure
+before the parser can diagnose unbalanced input. The sample then
+rejected the same mutation.
+The solver removal tests have a separate workspace and their own
+[results](flex/removals.json). The original test stops at the first
+source pattern it cannot find. The supplementary `./flex/check.sh named`
+uses the original script's rule arguments to resume with each untested
+suffix. It records failures and exits unsuccessfully if any rule fails.
+
+[Position](position/research.md) uses an independently tested pattern
+parser and typed placement tables. The final suffix of the RTL sweep
+changes the set of admissible directions depending on whether the next
+box is inline. A single rectangular product would include extra cases.
+
+[Replaced elements](replaced/research.md) exercise both tree encodings.
+SVG cases have to distinguish omitted intrinsic dimensions from a view
+box. The adapter now accepts a test-only SVG without a view box.
+
+[Equivalence](equivalence/research.md) compares the intermediate span
+map, text owners and properties before asking the engine for geometry.
+Symmetric padding originally produced extra edits even though both trees
+rendered alike. The new implementation reuses the destination property
+when the transferred value matches it. Malformed frame maps are checked
+against the original panic text. Rust still applies the edits, runs the
+solver and reports differences.

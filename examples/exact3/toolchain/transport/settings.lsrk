@@ -1,0 +1,36 @@
+// Return 1 to request the development value, 0 for a decoded key,
+// or the full error length on refusal. Presence and validity differ.
+// A malformed compiled-in key never permits a fallback.
+@export_abi
+pub fn xtc_release_pin(debug, queried, present: bool, value: Slice[u8], edit key: Slice[u8], edit reason: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not present and debug and not queried: return 1
+	if present and (debug or not queried) and key.len==32:
+		if xtc_release_decode(s: value,edit dst: key): return 0
+	return xtc_wire_add(edit dst: reason,p: 0,s: b"use a build with a pinned Ed25519 public key")
+
+// Borrow a signed epoch offset as sign, whole seconds and nanoseconds.
+// A pre-epoch fractional second is negative even with no whole seconds.
+@export_abi
+pub fn xtc_release_time(negative: bool, seconds: u64, nanos: u32, edit output: Slice[u64], edit message: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if output.len<1 or nanos>=1000000000: return 255
+	if negative and (seconds!=0 or nanos!=0):
+		return xtc_wire_add(edit dst: message,p: 0,s: b"set the system clock after the Unix epoch")
+	output[0]=seconds
+	return 0
+
+// Do not request the environment in a release build. An empty setting
+// is still present. Return the byte count without the host's newline.
+@export_abi
+pub fn xtc_release_observe(debug, queried, present: bool, operation, kind: Slice[u8], count: u64, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not debug: return 0
+	if not queried: return 1
+	if not present: return 0
+	var p=xtc_wire_add(edit dst:,p: 0,s: b"toolchain-")
+	p=xtc_wire_add(edit dst:,p:,s: operation)
+	p=xtc_wire_add(edit dst:,p:,s: b" ")
+	p=xtc_wire_add(edit dst:,p:,s: kind)
+	p=xtc_wire_add(edit dst:,p:,s: b" ")
+	return xtc_wire_nat(edit dst:,p:,value: count)

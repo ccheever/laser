@@ -20,12 +20,19 @@ pub fn ah_http_dispatch(edit st: Slice[u64], edit ids: Slice[u64]) -> i64:
 		if st[4+3*i]!=0: n+=1
 	if n>ids.len: return -1
 	n=0
+	var keep: u32=0
 	for i in 0..<as_u32(st[1]):
 		let pos=2+3*i
 		if st[pos+2]!=0:
 			ids[n]=st[pos]
-			st[pos+2]=0
 			n+=1
+		if st[pos+2]==2: continue
+		let at=2+3*keep
+		st[at]=st[pos]
+		st[at+1]=st[pos+1]
+		st[at+2]=0
+		keep+=1
+	st[1]=as_u64(keep)
 	return as_i64(n)
 
 // A retired id names the handle the lender can now release. Emit a
@@ -39,10 +46,15 @@ pub fn ah_http_retire(edit st: Slice[u64], value: u64, aborting: bool, edit rele
 		let pos=2+3*i
 		var key=st[pos]
 		if aborting: key=st[pos+1]
-		if key!=value: continue
+		if key!=value or st[pos+2]==2: continue
 		if release.len<2: return -1
 		release[0]=st[pos]
 		release[1]=0
+		// An early completion removes the exchange but leaves the
+		// independent started queue intact until the next take.
+		if not aborting and st[pos+2]==1:
+			st[pos+2]=2
+			return 1
 		if aborting and st[pos+2]==0: release[1]=1
 		for j in i+1..<n:
 			let src=2+3*j
