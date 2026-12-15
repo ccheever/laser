@@ -403,3 +403,22 @@ change was requested by place, tracks or sizing. The lead reserved
 lane_updates in 20fb0b7ac after confirming it had no directory upstream.
 It and patch each supply two open groups. The existing lanes and
 support handoffs are ready for incremental updates.
+
+## Merge check at 05:01 Pacific
+
+The integration branch is still aa1a78cb3. Place, tracks and sizing
+requested no shared type changes. The lead's lane_updates adapter now
+replaces the complete Rust incremental module. Simple and frame can
+use it after lanes and support. The frozen schema is unchanged.
+
+### lane_updates
+
+Ask gd_update_route for the first mode. Send command zero to
+gd_update_step with a fresh 240-word loan. Keep it private until
+publication or refusal. The [command list](lane_updates/README.md)
+names the API calls. End the parent fragment read loan before calling
+clone_prefix. Check record identity before reading the previous space.
+Record both observation lengths before a trial and restore both if K
+declines it. The replacement passed the 65 grid and 192 enabled block
+tests. The separately ignored incremental block case still fails at
+uncached seed 1 in both arms.

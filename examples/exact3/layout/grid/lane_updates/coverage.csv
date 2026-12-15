@@ -1,2 +1,2 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-layout/grid/src/lanes/incremental.rs,1295,src,partial,2,lane_updates/finish.lsrk,"Cold fragment size, overflow, proof and publication flags replayed. Dispatch, item work and storage remain in Rust."
+layout/grid/src/lanes/incremental.rs,1295,src,complete,3,finish.lsrk policy.lsrk trial.lsrk step.lsrk,"K drives synchronous lane solves, append and resize, dirty range and checkpoint reuse, child decisions, hold transfers and rollback. The host supplies typed layout API lists and fragment storage."
