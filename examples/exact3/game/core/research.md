@@ -1132,3 +1132,16 @@ loans for retained and published rows keep the default stack.
 Both targets verified 350 of 578 driver sites with 228 residual.
 The comparison covers the fixture and the previous look of each
 live Count. The generic renderer remains outside this claim.
+
+[observed] The twelve Drift snapshots now also compare 1,800
+Reach values. After the direct edit 125 distances still describe
+the previous positions. One tick later 40 stationary rows still
+carry the old value. The K step refreshes movers and the wide
+load rebuilds all rows. Two tests passed on three arms and Wasm
+matched the extended 65,184-byte trace. A separate three-arm and
+Wasm comparison checks the first Looks transaction from Narrow.
+Its default callback emits no looks. The serial advances to one
+and the 150 pending breaks appear in spawn order. Six distance
+edits and six publication edits reached their intended mismatches.
+A first publication build missed the game/data text provider
+which the Looks code uses. The driver now includes it.

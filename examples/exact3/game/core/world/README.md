@@ -50,7 +50,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 13,084 lines of oracle code include the Rust observers, K replay driver,
+Its 13,273 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. Only the registered
@@ -481,8 +481,12 @@ and uses the Saves reader to locate and decompress its own output.
 It rebuilds the 25 sparse phases and the 150 live rows in one wide
 page. The two hashes cover the reloaded game and the next step.
 This is a closed game with the pinned script and an unchanged Wind
-resource. Rust still executes presentation and updates the derived
-distance cache. The K step only
+resource. The [distance replay](oracle/drift/reach.lsrk) keeps a separate
+Reach column for each root. An edit changes only Body. Moving
+rows update Reach on the next step. A load rebuilds every row.
+Narrow declares no looks, though its [first publication](oracle/drift/published.lsrk)
+still advances the serial and publishes all 150 spawn breaks.
+This comparison uses the Looks transaction and World allocator. The K step only
 covers the fixture before the first gust and inside the turning
 radius. Both the recorder and the wider suite use ordinary rustc.
 

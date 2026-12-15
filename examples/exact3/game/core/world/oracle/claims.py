@@ -107,6 +107,10 @@ if proof['2'].get('drift_checkpoint', {}).get('restored_ticks') == [2,3]:
     paths, notes = changes['tests/miri.rs']
     changes['tests/miri.rs'] = (paths + ' oracle/drift/wide.lsrk',
         notes.replace('writes the uncompressed checkpoint. The wide load still copies rows directly.', 'writes both forms, loads its compact frame into a wider page and checks the next tick. Rust still presents.'))
+if 'drift_derived' in proof['2']:
+    paths, notes = changes['tests/miri.rs']
+    changes['tests/miri.rs'] = (paths + ' oracle/drift/reach.lsrk oracle/drift/published.lsrk ../looks/transaction.lsrk',
+        notes.replace('Rust still presents.', 'K compares Reach, the empty Narrow report and all 150 spawn breaks. Rust still reports borrow panics.'))
 if 'map_snapshots' not in proof['2']:
     changes['tests/cow_paging_020.rs'] = ('liveness.lsrk oracle/entities/replay.lsrk',
         'Hot copy attribution, reset and restoration. EntityMap round trip and generation pruning. The full copy audit and Sim hash remain in Rust.')

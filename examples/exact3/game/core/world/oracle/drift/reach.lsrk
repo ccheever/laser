@@ -1,0 +1,26 @@
+// One derived distance per root and per Body. Direct edits only change
+// Body. A tick updates Reach for movers. Loading rebuilds every row.
+fn gc_reach_update(roots, data: Slice[u32], root: u32, all_rows: bool, edit reach: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if root>4 or reach.len<750: return false
+	let zero: f32=0.0
+	for i in 0..<150:
+		let at=gc_body_at(roots:, root:, row: i)
+		if not all_rows and f32_from_bits(data[at+2])==zero and f32_from_bits(data[at+3])==zero: continue
+		let x=f32_from_bits(data[at])
+		let y=f32_from_bits(data[at+1])
+		let sq=x*x+y*y
+		reach[150*root+i]=f32_to_bits(f32_sqrt(sq))
+	return true
+
+fn gc_reach_copy(edit reach: Slice[u32], origin, target: u32) -> bool:
+	facets no_gc, fuel
+	if origin>4 or target>4 or reach.len<750: return false
+	for i in 0..<150:
+		reach[150*target+i]=reach[150*origin+i]
+	return true
+
+fn gc_reach_step(edit roots, edit data: Slice[u32], phases: Slice[u32], edit reach: Slice[u32], root, tick: u32) -> bool:
+	facets no_gc, fuel
+	if not gc_drift_step(edit roots:, edit data:, phases:, root:, tick:): return false
+	return gc_reach_update(roots:, data:, root:, all_rows: false, edit reach:)
