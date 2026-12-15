@@ -174,3 +174,15 @@ as one `-zstack-size=1048576` argument. The new compiler accepts records
 across modules. The group still follows PLAN.md for the common join
 with nested records and peer ABI helpers. There are no graph arithmetic
 expressions using f32 constants to rebaseline.
+
+## Current baseline
+
+Each optimized library first reproduced all 397 rows from the fragment
+programs. Eight alternating pairs then ran 8 × 8,192 default fragments
+per sample with drain limit 256. All checksums were 268533760. On this
+shared Linux machine the median elapsed times were 33.40 ms for Rust
+and 334.16 ms for the joined K adapter. Median process peak RSS was
+4,448 KiB and 9,296 KiB respectively. The [samples](oracle/latest.csv)
+include ABI crossings, borrowed view storage and the K peer bindings.
+They show substantial scheduling variability. These are end-to-end
+measurements and cannot isolate compiler or graph cost.
