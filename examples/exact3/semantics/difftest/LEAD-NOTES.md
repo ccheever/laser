@@ -152,6 +152,7 @@ Import `shared/strings.lsrk` for `lowering.rs`, `expansion.rs`. Use push and nex
 * For `lowering.rs`, `expansion.rs`, replace `oracle::Oracle` with `DtOracle` via `shared/oracles.lsrk`. Use `dt_oracle_row_` with add, find, set, bind. Attach a case to an oracle, preserving shared fact and transcript handles.
 * For `lowering.rs`, `expansion.rs`, replace `script::Event` with `DtEvent` via `shared/cases.lsrk`. Use `dt_event_row_` with add, find, set. Select Tap, Type, Clock, TestClock, Land or InputLand in Rust order. Keep clock bits unchanged.
 * For `lowering.rs`, replace `leanrun::LeanCase` with `DtLeanCase` via `shared/outcomes.lsrk`. Use `dt_lean_case_row_` with add, find, set. Retain the program, oracle text and ordered event strings for each Lean job.
+* For `lowering.rs`, replace `lowering::Entry` with `DtLowerEntry` via `shared/validation_rows.lsrk`. Use `dt_lower_entry_` with add, find, set. Pair a case with its optional ready or preparation failure handles.
 
 ### verification
 
