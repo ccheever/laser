@@ -78,6 +78,32 @@ fn deep_row(d: usize, leaf: u32, list: bool) -> Value {
 }
 
 fn audit_edges() {
+    fixture(0, |_, _, mut s| {
+        assert_eq!(s.window_slot(), SlotsId(0));
+        s.owe(vec![]);
+        s.owe(vec![
+            (SlotsId(8), Value::Number(10.)),
+            (SlotsId(8), Value::Number(11.)),
+        ]);
+        let owed = s.begin_publish();
+        assert!(matches!(
+            owed.as_slice(),
+            [(SlotsId(8), Value::Number(11.))]
+        ));
+        assert!(s.projection_reads_ref::<String>().is_none());
+        s.set_projection_reads(Some(Box::new(4u32)));
+        assert_eq!(s.projection_reads_ref::<u32>(), Some(&4));
+        assert_eq!(s.take_projection_reads::<u32>().as_deref(), Some(&4));
+        assert!(s.take_projection_reads::<u32>().is_none());
+        s.set_projection_reads(Some(Box::new(5u32)));
+        assert!(s.take_projection_reads::<u64>().is_none());
+        assert!(s.projection_reads_ref::<u32>().is_none());
+        s.set_reply_status(Some(Box::new(6u32)));
+        assert_eq!(s.reply_status_ref::<u32>(), Some(&6));
+        assert!(s.reply_status_ref::<u64>().is_none());
+        s.set_reply_status::<u32>(None);
+        assert!(s.reply_status_ref::<u32>().is_none());
+    });
     for d in [1, 254, 255, 256, 257, 400] {
         for page in [false, true] {
             for leaf in [42, 43] {

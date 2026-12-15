@@ -22,3 +22,7 @@ path="state.rs"
 [[bin]]
 name="time_vectors"
 path="time.rs"
+[[bin]]
+name="grammar"
+path="grammar.rs"
+test=false

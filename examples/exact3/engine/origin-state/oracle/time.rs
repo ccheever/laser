@@ -8,6 +8,11 @@ fn hex(s: &str) -> String {
     b
 }
 fn main() {
+    let wall = WallTime {
+        epoch_at_zero: 111.,
+        utc_offset: -45.,
+    };
+    assert_eq!(launching(Some(wall), launch_time), wall);
     // Execute identically against the stock package and the adapter.
     assert_eq!(launch_window_name(), "main");
     assert_eq!(agent_seed(None), Ok(1.0));

@@ -117,7 +117,7 @@ def prepare():
     link = S/'rust'
     if link.is_symlink(): link.unlink()
     link.symlink_to(R,target_is_directory=True)
-    for f in ['Cargo.lock','Cargo.toml','harvest.rs','time.rs','state.rs','bench.rs','wall.txt']:
+    for f in ['Cargo.lock','Cargo.toml','harvest.rs','time.rs','state.rs','bench.rs','grammar.rs','wall.txt']:
         shutil.copy(O/f,ref)
     locales.prepare_time()
 
@@ -151,6 +151,57 @@ def mutations(data):
     with ThreadPoolExecutor(max_workers=2) as pool:
         list(pool.map(reject,cases))
     evidence['mutations'] = len(cases)
+
+def grammar():
+    # Keep one result at a time. If either process fails (including a trap),
+    # report the first diverging input, reproducible by its numeric index.
+    from itertools import zip_longest
+    procs=[]
+    binaries=[]
+    for name,cwd in [('grammar',ref),('adapter_grammar',integrate.I)]:
+        run(3,'cargo rustc --offline --locked --bin '+name+' -- -C opt-level=2',cwd)
+        binaries.append(Path(os.environ['CARGO_TARGET_DIR'])/'debug'/name)
+    try:
+        for binary in binaries:
+            procs.append(subprocess.Popen([binary],stdout=subprocess.PIPE))
+        count=0
+        for i,(left,right) in enumerate(zip_longest(*(p.stdout for p in procs))):
+            if left!=right or not left.startswith(str(i).encode()+b' '):
+                subprocess.run([binaries[0],str(i)])
+                raise AssertionError((i,left,right))
+            count+=1
+        for binary,proc in zip(binaries,procs):
+            status=proc.wait()
+            evidence['commands'].append(dict(cmd='$CARGO_TARGET_DIR/debug/'+binary.name,
+                                             rung=3,exit=status,compared=count))
+            if status or count<1_000_000:
+                subprocess.run([binaries[0],str(count)])
+                raise AssertionError((binary,status,count))
+    finally:
+        for proc in procs:
+            if proc.poll() is None: proc.kill()
+            proc.wait()
+    evidence['grammar']={k:count for k in ('agent_seed','posix_locales','Place::launched',
+        'Place::validate','Place::field','WallTime::validate','WallTime::field','reads_wall_clock')}
+    print(count,'grammar trials matched on each entry',flush=True)
+
+def growth():
+    stock=run(3,'cargo run --offline --locked --quiet --bin state -- 400',ref)
+    path=S/'growth.log'
+    path.write_text('')
+    os.environ['OS_GROWTH']=str(path)
+    try:
+        actual=run(3,'cargo run --offline --locked --quiet --bin adapter_state -- 400',integrate.I)
+    finally:
+        del os.environ['OS_GROWTH']
+    assert stock==actual and [int(x.split()[0]) for x in actual.splitlines()]==[10,100,400]
+    samples=[list(map(int,line.split())) for line in path.read_text().splitlines()]
+    assert len(samples)>=100
+    words,mirrors,records=map(max,zip(*samples))
+    # Bound by three full windows, independent of the number of refreshes.
+    assert words<=3*256*1100 and mirrors<=3*256 and records<=3*256,(words,mirrors,records)
+    evidence['refresh']=dict(checkpoints=actual.splitlines(),collections=len(samples),
+                             peak_live_words=words,peak_mirrors=mirrors,peak_records=records)
 
 def integrated():
     integrate.create()
@@ -207,15 +258,17 @@ def main():
         print(f'# peak RSS {rss} KiB')
         return
     assert sys.argv[1:]==[]
+    run(2,'rustc --edition=2021 -O oracle/escape.rs -o $S/escape')
+    assert run(2,'$S/escape')==Path('debug_data.lsrk').read_text()
     data = generate()
     state = join.state()
     verify('state',state)
     build('state','--owner OsState')
     verify('portable',join.wasm_state())
     time_tests = join.time_src()+locales.time_tests()
-    parity('time_tests',time_tests,70)
+    parity('time_tests',time_tests,71)
     parity('state_tests',state.split('owner OsState:')[0]+traces.traces(),20)
-    parity('limits_tests',traces.boundaries(False),22)
+    parity('limits_tests',traces.boundaries(False),23)
     # Cargo runs outside the parallel section, with the supplied job count.
     with ThreadPoolExecutor(max_workers=1) as pool:
         job = pool.submit(mutations,data)
@@ -225,12 +278,18 @@ def main():
         wasm('portable_tests',traces.portable_tests(data))
         wasm('boundary_tests',traces.boundaries(True))
         log = run(2,f'node oracle/wasm.js {S}/time_tests.wasm {S}/portable_tests.wasm {S}/boundary_tests.wasm')
-        for name,count in [('time_tests',70),('portable_tests',67),('boundary_tests',22)]:
+        for name,count in [('time_tests',71),('portable_tests',67),('boundary_tests',23)]:
             assert f'{name}.wasm {count} passed' in log,log
             evidence['wasm'][name]['passed']=count
         job.result()
     integrated()
+    negative=run(3,'cargo run --offline --locked --quiet --bin bypass',integrate.bypass())
+    assert negative.splitlines()==['K skipped in Place::validate','K skipped in WallTime::field'],negative
+    evidence['bypass_refusals']=negative.splitlines()
+    growth()
+    grammar()
     coverage=run(3,'python3 oracle/km.py prepare')
+    evidence['adapter_entries_checked']=int(re.search(r'entries (\d+) missing \[\]',coverage)[1])
     evidence['native_k_functions_executed']=int(re.search(r'runtime (\d+) missing \[\]',coverage)[1])
     evidence['commands'].sort(key=lambda row:(row['rung'],row['cmd']))
     temp = S/'evidence.json.tmp'

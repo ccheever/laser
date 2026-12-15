@@ -52,7 +52,7 @@ def shared(name, folder, dest):
 #define OS_HIT(name) do { static atomic_int seen; if(getenv("OS_COVERAGE") && !atomic_exchange(&seen,1)) { FILE* f=fopen(getenv("OS_COVERAGE"),"a"); if(f) {fputs(name "\n",f); fclose(f);} } } while(0)
 """+code
     flags=['-dynamiclib' ,'-install_name','@rpath/'+library(name)] if darwin else ['-shared']
-    call(['clang','-std=c11','-ffp-contract=off','-fPIC',*flags,'-O1','-I',folder,
+    call(['clang','-std=c11','-ffp-contract=off','-fPIC',*flags,'-O1' if dest==lib else '-O0','-I',folder,
           '-x','c','-','-lm','-o',dest/library(name)],input=code,text=True)
 
 def prepare():
@@ -79,7 +79,7 @@ def prepare():
                 except OSError:
                     shutil.copy(item['executable'],exe)
                 exes[name]=exe.name
-        assert 'adapter_state' in exes and 'adapter_time' in exes and 'adapter_notebook' in exes and len(exes)==16,exes
+        assert 'adapter_state' in exes and 'adapter_time' in exes and 'adapter_notebook' in exes and 'adapter_grammar' in exes and len(exes)==17,exes
         (lib/'executables.json').write_text(json.dumps(sorted(exes)))
     finally:
         for p in paths: p.write_text(orig)
@@ -114,7 +114,7 @@ def native(name, out):
     module.write_text(source)
     abi=out/name
     abi.mkdir()
-    call([os.environ['LASER'],'build',module,'--release','--lean',*flags,
+    call([os.environ['LASER'],'build',module,'--dev','--lean',*flags,
           '--emit-abi',abi,'--static-lib',abi/('lib'+name+'.a')])
     shared(name,abi,out)
     dll=ctypes.CDLL(str(out/library(name)))
@@ -156,7 +156,15 @@ if __name__=='__main__':
         path=lib/'coverage.log'
         path.write_text('')
         os.environ['OS_COVERAGE']=str(path)
+        seen=lib/'entries.log'
+        seen.write_text('')
+        os.environ['OS_ENTRIES']=str(seen)
+        os.environ['OS_FORCE_COLLECTION']='1'
         integration(lib)
+        expected=set((base/'entries').read_text().splitlines())
+        entries=set(seen.read_text().splitlines())
+        print('entries',len(entries),'missing',sorted(expected-entries))
+        assert entries==expected
         called=set(path.read_text().splitlines())
         functions=set(re.findall(r'fn (os_\w+)\(',join.state()+join.time_src()))
         print('runtime', len(called), 'missing', sorted(functions-called))
@@ -167,5 +175,5 @@ if __name__=='__main__':
             if mode=='wasm':
                 portable(out)
             else:
-                native('time' if mode=='time' else 'state',out)
+                native('time' if mode in ('time','debug','debug_data') else 'state',out)
                 integration(out,full="--full" in sys.argv)
