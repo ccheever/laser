@@ -32,14 +32,24 @@ that still runs in Rust. See coverage.csv for details.
   Rust and 52.92 ms K. The Rust allocator recorded zero bytes during
   both timed loops. K borrowed 441 input and 256 output bytes. The
   hot path uses no dynamic K storage. The baseline excludes packing.
+  The new nine-pair run measured 12.16 ms Rust and 149.94 ms K.
 * The repository check passed all four stages, including 22 caps tests.
 
 ## Integration
 
-The current stock run passed 2,276 contract tests, failed 115 and
-ignored four. The dependent passed all 19 tests. The adapter run is still in progress.
+The full check exited 1. Stock contract passed 2,276 and failed 115.
+The adapter passed 2,275 and failed 116. Both ignored four tests.
+Both runs passed 19/19 exact-agent-mcp tests. All stock failures
+remained. The extra failure was the 10 ms Forma CPU budget at
+tests/it/forma_rows_check.rs:478, which measured 12.514296 ms.
+The preceding stock run also failed that test. See research.md for
+separate repeats. None of the repeats replaces the full run.
 
-| Scoped tests | Stock passes | Stock failures |
+The scoped failure lists and all six panic messages match after
+normalizing thread IDs and test ordering. All three assigned test
+files, core_runner.rs and the inline bake test module match the pin.
+
+| Scoped tests | Passes per run | Failures per run |
 |---|---:|---:|
 | bake module | 4 | 0 |
 | MIDI | 5 | 0 |
@@ -57,7 +67,7 @@ providers and unreplayed paths.
 Rust still executes the session and its callbacks, materializes
 component frames and style operations, shapes text and drives layout.
 The missing theme, style tree and text measurement providers block the
-remaining three source files. The compiler, grants, test JSON and
+remaining three source files. CLI command compilation, grants, test JSON and
 live runner dependencies prevent full K replay of the three test
 files. The scoped methods, state owners and check recipes are in
 README.md. No shared schema change is requested.

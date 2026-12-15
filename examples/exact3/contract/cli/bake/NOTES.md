@@ -14,5 +14,6 @@ minimal dependency callers in repro/ for the missing kernel names.
 The check uses the lead's stock scratch-copy helper and compiler.py.
 
 The latest stock run fails 115 contract tests, including
-six runner cases in this group. No changes were made to Rust tests
-or the lead's aggregate ledger.
+six runner cases in this group. The adapter failed those tests and
+the Forma CPU budget at forma_rows_check.rs:478. The earlier stock
+run also failed that budget. No Rust tests or shared ledgers changed.

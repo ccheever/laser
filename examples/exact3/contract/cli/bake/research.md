@@ -272,3 +272,29 @@ possible column for repeated tokens, so two mask edits each have two
 rows. All eight remaining changes match [the explanations](mutation-survivors.tsv).
 The expanded Wasm tests were also rerun directly against the full
 check's module after adding these inputs.
+
+## Integration on 9d7587d8 and Rust 1.100.1
+
+The complete unfiltered check exited 1 with failed steps reference and
+adapter. Both failed the it, llp1248_wave1, pages, ported and vnext
+targets. The stock run passed 2,276 contract tests, failed 115 and
+ignored four. The adapter passed 2,275, failed 116 and ignored four.
+Both passed all 19 exact-agent-mcp tests. Each passed all four internal
+bake cases, five MIDI cases, two of three release cases and two of
+seven refresh cases. The scoped test files, core_runner.rs and the
+inline tests were checked against the pin. The six scoped failures
+match after sorting and normalizing thread IDs in panic output.
+
+The single additional failure was
+`forma_rows_check::a_worst_case_write_is_checked_within_the_budget`.
+The breaking-write case took 12.514296 ms against a limit below
+10 ms of thread CPU time, best of ten. It calls exact_forma and
+contract_lower directly. It also failed on stock at the previous
+checkpoint. Neither the full comparison nor its failure list is
+adjusted for this observation.
+
+The [latest benchmark](oracle/steer-bench.csv) used the same command,
+`./check.sh bench`, with the 19-writer library. Medians of nine pairs
+were 12,155,950 ns Rust and 149,941,339 ns K per 100,000 calls.
+Both had zero counted Rust heap bytes. The sample variability across
+the three sets limits conclusions about speed.

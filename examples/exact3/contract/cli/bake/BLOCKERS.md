@@ -90,6 +90,9 @@ check tree.lsrk: FAILED (0.29 ms, 1 diags, 0/0 checks deleted)
 ## Integrated gate
 
 The stock contract suite fails at the pinned revision. The check keeps
-the nonzero return, test identities and scoped panic output. This
-prevents an integrated pass even with identical adapter outcomes.
-See evidence.json for the two executions and their difference.
+the nonzero return, test identities and scoped panic output. The
+latest full comparison has 115 stock and 116 adapted failures. In
+scope, all six failures match. The additional failure in the adapted
+run is the 10 ms CPU budget in forma_rows_check.rs:478 at 12.514296 ms.
+The previous stock run failed this test as well. See evidence.json
+for both executions and research.md for isolated runs.
