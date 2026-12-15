@@ -1142,3 +1142,39 @@ This stricter comparison matched for seed 3800449883794012601 over
 2,000,000 rounds and 1,743,189 typed arguments. It does not establish
 a portable NaN payload for arbitrary arithmetic. The extra run used
 the same native library and leaves the evidence counts unchanged.
+
+[observed] The first archive at a831e7092a reached the inventory
+guard and failed with `('missing call', 'app-modules', 'cr_walk')`.
+The gated render now calls cr_gate_walk. I added an ordinary render
+of the same tree to the Rust example and checked nested keys and
+sibling order. This restored the direct call, added a visit witness
+and left the generated K vectors unchanged. A silent default from
+cr_walk must now fail the example's tree assertion.
+
+[observed] I ran both modes from outside a fresh scoped archive of
+46da102871 on macOS arm64. The full run and K-only run with RUST_TREE
+unset left the 316 files and symlinks unchanged, including hashes,
+modes and timestamps for files. The shared installation advanced
+during the run. The private compiler and Lean checker matched both
+their initial hashes and the preserved 335a4d45 installation. The
+[evidence](evidence.json) is for update 6 only.
+
+[observed] The 66 generated tests contain 1,204 comparisons. All
+117 tests including 51 private cases passed on native O3, ASan/UBSan,
+Pilot and Wasm. Lean approved 1,012 sites and retained 929 checks.
+The native archive measured 86,760 bytes and the Wasm test module
+229,604. The largest local array in the joined tests used 3,072 bytes.
+All 110 directed mutations were rejected. Across five campaigns the
+replay distinguished 124 observations at 135 candidate positions.
+The ledger contains 23 distinct equivalences. Ten release comparisons
+ran two million rounds each. The 1,743,189 argument comparisons, 16
+graphs and five release counter sequences agreed.
+
+[observed] The unchanged regions, products and plan library suites
+passed 3, 21 and 195 cases respectively. They completed 4, 56 and
+70 exports, 72 distinct in total. The app-modules run reached 65 and
+matched all 203,496 vector bytes. Each of 79 early returns failed
+with exit 101 and no completion marker. The 12 silent defaults each
+failed an assertion with exit 101. All eight new exports reached
+rung 3. With the five audit caps the [inventory](functions.csv)
+records 67 functions at rung 3, 25 at rung 2 and one at rung 1.
