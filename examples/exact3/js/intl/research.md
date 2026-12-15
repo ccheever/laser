@@ -119,3 +119,18 @@ fallback tables now join the standalone corruption suite. Typed ULE
 values are checked before loading the optional fallbacker. Unvalidated
 lookup keys remain raw per ICU. Rust randomizes equal-byte breakdown
 ties, so vectors use distinct sizes. K retains input order for ties.
+
+## Case mapping and Gregorian checkpoint
+
+Case conversion now reads the supplied CaseMapV1 CodePointTrie directly.
+K validates the fast index and exception row bounds, reads deltas, simple
+slots and full mappings, and applies contextual Greek, Armenian, Turkic
+and Lithuanian rules. The Greek precomposed property bytes are transcribed
+from icu_casemap 2.4.0, under vendor/ICU4X-LICENSE. The consumer compares
+upper and lower outputs for every Unicode scalar in English in ascending
+1024-code-point batches. This does not exercise every ordering of combining
+marks. Twelve focused casing examples share one real provider vector.
+The checkpoint had 109 passing groups, 73 refused mutations and 4,496
+matching native consumer lines. The native probe includes the pruned
+asset's refusal of unavailable calendars. A second asset is needed for
+successful use of those calendars.
