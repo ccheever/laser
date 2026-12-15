@@ -18,7 +18,7 @@ interfaces. The [coverage rows](coverage.csv) record what runs in K.
 | ReadFiles, with_cargo_home, watch, read, freeze_cargo_home, unchanged, configured | AtReadFiles, at_reads_open, at_reads_watch, at_reads_read, at_reads_freeze, at_reads_unchanged, at_reads_configured | The read job owns paths, watched identity, metadata, configuration order and snapshot handle. It releases descriptors on exit. |
 | host_commands, host_recipes, prepare_host, host_artifacts | at_catalogue_host_commands, at_catalogue_host_recipes, at_prebuild_host, at_catalogue_host_artifacts | The job retains three Cargo streams in recipe order. It publishes one complete AtHostInputs or the first error. |
 | DeviceWrapper, read, publish | AtDeviceWrapper, at_device_wrapper_read, at_device_wrapper_publish | The job owns input bytes, path and digest through rename or cleanup. |
-| requires_mac, prepare, read, prepare_host, device_cargo on a non-Mac host | at_catalogue_remote | K returns the environment failure for all entries without altering arguments or requesting a process. |
+| requires_mac, prepare, read, prepare_host, device_cargo on a non-Unix target | at_catalogue_remote | K returns the environment failure for all entries without altering arguments or requesting a process. |
 | MAX_BYTES, Store, new, machine, publication, restore, disable | AT_STORE_MAX_BYTES, AtStore, at_store_new, at_store_machine, at_store_publication, at_store_restore, at_store_disable | The store owns its root, byte limit and first disable reason. One publication borrows it. |
 | Publication, restore, commit | AtCataloguePublication, at_publication_restore, at_publication_commit | The publication owns the builder lock and candidate until verification, commit or refusal. |
 | activate_catalogue, build_into | at_catalogue_activate, at_catalogue_build_into | Only the job moves the verified pending tree to its public name. |
@@ -39,3 +39,20 @@ decides which errors permit retry, whether to bypass the store and when
 to release watched directories, pending paths and locks. Failures never
 publish a partially verified archive. Temporary files and Cargo products
 belong to the scratch workspace.
+
+## Non-Unix entries
+
+at_catalogue_remote takes entry 0 through 4 for requires_mac, prepare,
+read, prepare_host and device_cargo. It returns an AtFailure in two
+words, tag then payload. The payload names the caller's message slot
+zero. The returned positive length counts UTF-8 bytes. A short byte
+loan returns the negated required length. A short result loan or
+unknown entry returns zero. Both loans are unchanged on either failure.
+The original functions ignore the simulator, paths and argument values.
+
+Run ./check.sh build for the committed vectors on native and Wasm.
+Run ./check.sh for the Rust reference, linked comparison and mutations.
+The original functions are compiled by path on macOS. This exercises
+the non-Unix implementation without changing the target of the crate.
+
+The harness has 32 Rust reference lines, 31 Rust adapter lines and 183 Python and shell lines.

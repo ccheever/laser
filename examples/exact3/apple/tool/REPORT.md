@@ -8,14 +8,14 @@ exactly once across 34 groups in prerequisite order.
 
 | Highest rung | Lead files | Lead Rust lines |
 | --- | ---: | ---: |
-| 0 | 13 | 6,653 |
+| 0 | 12 | 6,631 |
 | 1 | 0 | 0 |
-| 2 | 12 | 3,023 |
+| 2 | 13 | 3,045 |
 | 3 | 0 | 0 |
 | 4 | 0 | 0 |
 
-Four source files are complete at rung 2. They cover control_hooks.rs,
-gesture_hooks.rs, selection/fields.rs and selection/canvas.rs. Selection.rs
+Five source files are complete at rung 2. They cover control_hooks.rs,
+gesture_hooks.rs, selection/fields.rs, selection/canvas.rs and catalogue_remote.rs. Selection.rs
 is partial at rung 2. Counting the full file length does not imply all its code has
 moved. The lead has 25 paths and 9,676 lines across three tables. The
 other 249 paths and 107,990 lines are assigned to 31 open groups, 19
@@ -27,9 +27,9 @@ start on its independent registry, recipe and builder lease. Core can
 start on archive arguments and artifact selection. Swift can start
 on catalogue and argument selection, SDUI and row raster hooks.
 
-At b6a8643bd, 252 files and 111,899 lines remain at rung 0. The
+Including the remote catalogue, 251 files and 111,877 lines remain at rung 0. The
 seed_patches.rs slice accounts for one file and 189 lines at rung 1.
-The 21 paths at rung 2 cover 5,578 lines, including nine complete
+The 22 paths at rung 2 cover 5,600 lines, including ten complete
 files, eleven replayed test files and one partial file.
 Rungs 3 and 4 remain empty. All six cases of image_hit_selection_tests.rs and both
 cases of registry_selection_tests.rs are replayed. Both account tests
@@ -38,7 +38,7 @@ suspension inputs were replayed with the baseline failure below.
 
 ## Current checks on 335a4d45
 
-The five landed build commands pass. The combined build includes 237
+The five build commands before catalogue passed. The combined build includes 237
 sources and all 97 editable shared records. The later argument build
 passed 4,671 selection checks per native arm and on Wasm. Lean approved
 8,249 of 13,210 joined sites. The five linked filters passed 158 tests.
@@ -674,3 +674,14 @@ typed projections. The reference answer must remain unchanged in each.
 The new native comparison passed without the edit and returned 1
 with the edit. All eight directed name and recipe changes separately
 returned 1 on the 4,671-case build.
+
+## Catalogue entry points for non-Unix targets
+
+The original catalogue_remote.rs was compiled as a module on macOS.
+Its eight calls returned the environment error and left arguments
+unchanged. The K adapter matched every byte and failure tag. The eight
+rows plus one invalid-entry case passed on Native -O3, ASan/UBSan,
+Pilot and Wasm. All 21 mutations were rejected, with zero timeouts.
+There is no non-Unix runtime result. The first generated K test used
+the reserved name out and failed with “LSR0002 expected binding name”.
+Renaming its scratch buffer fixed the build. See catalogue/evidence.json.

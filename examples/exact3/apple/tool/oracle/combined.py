@@ -151,7 +151,7 @@ def integration_failures(record):
 def run_group(group, arguments, details=None):
     if group == "controls":
         return subprocess.call([sys.executable, "-B", "oracle/check.py", *arguments])
-    if group == "selection":
+    if group in ("selection", "catalogue"):
         return subprocess.call(["./check.sh", *arguments], cwd=ROOT / group)
     # A group's own script can refresh that group's evidence. Never write
     # its checkout from the lead lane. Copy the shared files with it.
@@ -249,8 +249,8 @@ def main():
             continue
         if mode == ["joined"]:
             # Repeat every landed writer's check on a merge. The lead's
-            # two long mutation sweeps run in the full check separately.
-            args = ["build"] if group in ("controls", "selection") else []
+            # mutation sweeps run in the full check separately.
+            args = ["build"] if group in ("controls", "selection", "catalogue") else []
         else:
             args = mode if group == "controls" or mode == ["build"] else []
         print("Checking", group, flush=True)
