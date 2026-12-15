@@ -6,6 +6,23 @@
 * One replay of Rust tests/tools.rs used `for i in 0..<data.len/8:` with two little-endian word reads in its body. All three test arms passed, then the Wasm build said `error: wasm32 Lean certify gate failed (0/7 sites Lean-certified)`. Verify reported `replay.function 1 failed Lean cutpoint check` and function 2. Naming `let count=data.len/8` before `for i in 0..<count:` passed. I wanted the original range and a diagnostic at that expression.
 * The stock macOS archiver rejected `ar rcsD` with `illegal option -- D`. The first driver used the installed llvm-ar through a scratch symlink. On 378c10b8 the joined native library builds with the system archiver.
 
+### Reading a directory length inside a loop bound
+
+On 378c10b8, save this as header-index.lsrk and run `"$LASER" verify header-index.lsrk --target=wasm32 --lean --json`. The first word gives the logical slot count of a bounded table.
+
+```
+@export_abi
+pub fn occupied(cells: Slice[u32]) -> u32:
+	facets no_gc
+	certify no_alloc
+	var n: u32=0
+	for i in 0..<cells[0]:
+		if cells[i+1]!=4294967295: n+=1
+	return n
+```
+
+I expected the immutable length expression above to work. The verifier returned `header-index.function 0 failed Lean cutpoint check` and 0 of 4 sites approved. Moving the read to `let used=cells[0]` immediately before `for i in 0..<used:` gave a successful check and 1 of 4 sites approved. The remaining checks stay live. The directory count and export now bind the arena length first, which produces the same scalar in the bounded version.
+
 ### Shift distance and a loop cutpoint in table decoding
 
 On 378c10b8, `laser check shift-kind.lsrk` reports `[LSR0105] Error line 3:2 (70..99): binary operands have different integer types: u64 and u32` for the following mask.

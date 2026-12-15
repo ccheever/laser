@@ -49,8 +49,7 @@ def source_check(*, aggregate=True):
     assert report["rustc"].startswith("rustc 1.100.1 ")
     report["compiler_sha256"] = hashlib.file_digest(open(laser, "rb"), "sha256").hexdigest()
     report["commands"] = ["rustc --version", "read compiler-pin and exact3-pin", "sha256sum $LASER"]
-    with open("coverage.csv") as f:
-        rows = list(csv.DictReader(f))
+    rows = inventory.inventory()
     digest = hashlib.sha256()
     for row in rows:
         data = (rust / row["rust_path"]).read_bytes()
@@ -61,8 +60,7 @@ def source_check(*, aggregate=True):
         groups = list(csv.DictReader(f, delimiter='\t'))
     assert sorted(paths) == sorted(p for g in groups for p in g['paths'].split(','))
     if aggregate:
-        assert inventory.aggregate(rows, groups) == rows, "stale group coverage"
-    report["coverage"] = inventory.totals(rows)
+        report["coverage"] = inventory.totals(inventory.aggregate(rows, groups))
     assert len(set(paths)) == len(paths) == 116
     assert digest.hexdigest() == "579d3f9fa765317c1731ea69e321018d612f4702db58ff56cf3e490d8a3993e3"
     report.update(source_sha256=digest.hexdigest(), files=len(rows))
@@ -185,7 +183,8 @@ def sibling():
 
 def main(bench):
     source_check()
-    assert linear.table() == Path("paint/linear.lsrk").read_text()
+    if not bench:
+        linear.test(sys.modules[__name__])
     source = "\n".join(Path(f"paint/{part}.lsrk").read_text() for part in ["linear", "inset"])
     joined = bench or combined.check(sys.modules[__name__], not sys.argv[1:])
     build("paint", join.engine)
@@ -218,8 +217,9 @@ def main(bench):
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] not in ([], ["differential"], ["bench"]):
-        raise SystemExit("usage: ./check.sh [differential|bench]")
+    if sys.argv[1:] not in ([], ["differential"], ["joined"], ["bench"]):
+        raise SystemExit("usage: ./check.sh [differential|joined|bench]")
+    report["mode"] = sys.argv[1] if sys.argv[1:] else "full"
     bench = sys.argv[1:] == ["bench"]
     try:
         main(bench)

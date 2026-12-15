@@ -34,6 +34,8 @@ fn fh_replay_row(tag: u32, v: FixedArray[u64, 38]) -> bool:
 	if tag==13: return fh_probe_publish(v)
 	if tag==14: return fh_probe_write(v)
 	if tag==15: return fh_probe_account(v)
+	if tag==16: return fh_probe_read(v)
+	if tag==17 or tag==18: return fh_probe_metadata(tag:, v:)
 	return fh_probe_extra(tag:, v:)
 
 fn fh_replay(data: Slice[u8], count: u32) -> bool:

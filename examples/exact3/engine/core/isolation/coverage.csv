@@ -1,0 +1,3 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/core/src/sub_arena.rs,976,src,partial,1,../types.lsrk,N sub-arena identity. Operations remain in Rust.
+engine/core/tests/sub_arena.rs,571,test,untouched,0,,N isolation

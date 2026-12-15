@@ -1,8 +1,6 @@
 {
   "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
   "machine": "x86_64",
-  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "work": "$CARGO_TARGET_DIR/origin-state-work",
   "commands": [
     {
@@ -443,6 +441,12 @@
     },
     {
       "rung": 3,
+      "cmd": "cargo run --offline --locked --quiet --bin adapter_notebook",
+      "cwd": "$S/int",
+      "exit": 0
+    },
+    {
+      "rung": 3,
       "cmd": "cargo run --offline --locked --quiet --bin adapter_state",
       "cwd": "$S/int",
       "exit": 0
@@ -460,6 +464,12 @@
       "exit": 0,
       "passed": 143,
       "ignored": 2
+    },
+    {
+      "rung": 3,
+      "cmd": "python3 oracle/km.py prepare",
+      "cwd": ".",
+      "exit": 0
     }
   ],
   "lean": {
@@ -468,18 +478,18 @@
       "residual": 122
     },
     "state": {
-      "approved": 896,
-      "residual": 1255
+      "approved": 905,
+      "residual": 1281
     },
     "portable": {
-      "approved": 880,
-      "residual": 1277
+      "approved": 889,
+      "residual": 1303
     }
   },
   "native": {
-    "time_tests": 69,
+    "time_tests": 70,
     "state_tests": 20,
-    "limits_tests": 3,
+    "limits_tests": 21,
     "fold_tests": 47
   },
   "wasm": {
@@ -489,27 +499,27 @@
       "bytes": 17734
     },
     "portable": {
-      "approved": 880,
-      "residual": 1277,
-      "bytes": 91754
+      "approved": 889,
+      "residual": 1303,
+      "bytes": 92774
     },
     "time_tests": {
-      "approved": 317,
+      "approved": 339,
       "residual": 123,
-      "bytes": 38165,
-      "passed": 69
+      "bytes": 39357,
+      "passed": 70
     },
     "portable_tests": {
-      "approved": 1148,
-      "residual": 1481,
-      "bytes": 267960,
+      "approved": 1157,
+      "residual": 1507,
+      "bytes": 268984,
       "passed": 67
     },
     "boundary_tests": {
-      "approved": 985,
-      "residual": 1370,
-      "bytes": 102713,
-      "passed": 3
+      "approved": 1472,
+      "residual": 1793,
+      "bytes": 148167,
+      "passed": 21
     }
   },
   "integrated": {
@@ -528,6 +538,11 @@
     "origin/tests/served_paging.rs": 13,
     "origin_model_ignored_seed_7_and_200_sessions": 2
   },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_source": "compiler-pin file",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_sha256": "a7d665759fefdc0892c568f8a148424bbe80347816699d603f9899db0a6bc524",
   "vectors": {
     "diagnostic_literals": 48,
     "wall": 72,
@@ -542,5 +557,6 @@
   "adapter_vectors": [
     "time",
     "state"
-  ]
+  ],
+  "native_k_functions_executed": 136
 }

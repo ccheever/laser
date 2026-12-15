@@ -80,3 +80,19 @@ fn gs_page_drain(edit slots: Arena[u64], edit pool: u32, edit spare: u32, edit p
 	slots[id]=GS_SPARE|as_u64(spare)
 	spare=id
 	return id
+
+// An unpublished snapshot takes every reference or none. Holes contribute
+// no reference. A repeated id may saturate while acquiring this very list.
+fn gs_page_retain_table(edit slots: Arena[u64], ids: Slice[u32]) -> bool:
+	facets no_gc
+	certify no_alloc
+	for i in 0..<ids.len:
+		let next=ids[i]
+		if next==GS_NONE: continue
+		if not gs_page_retain(edit slots:, id: next):
+			// Each earlier increment left at least one live reference.
+			for j in 0..<i:
+				let id=ids[j]
+				if id!=GS_NONE: slots[id]=slots.at(id)-1
+			return false
+	return true
