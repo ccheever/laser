@@ -1,0 +1,16 @@
+// Expose the session without lending a Rust parser across the ABI.
+// The control loan is separate from document storage and source bytes.
+@export_abi
+pub fn cs_p_session_open(mode, source_id, count, start, lexed: u32, edit state: Slice[u32]) -> u32:
+  if mode>4 or state.len<9: return CS_NONE
+  let s=cs_session_open(mode:, source_id:, tokens: count, start:, lexical: lexed)
+  if not cs_session_write(s:, edit dst: state): return CS_NONE
+  return cs_session_request(s)
+
+@export_abi
+pub fn cs_p_session_finish(request, pos, file, margins, edits: u32, failed: bool, edit state: Slice[u32]) -> u32:
+  if state.len<9 or state[3]>11: return CS_NONE
+  var s=cs_session_read(state)
+  if not cs_session_resume(edit s:, request:, pos:, file:, margins:, edits:, failed:): return CS_NONE
+  if not cs_session_write(s:, edit dst: state): return CS_NONE
+  return s.phase

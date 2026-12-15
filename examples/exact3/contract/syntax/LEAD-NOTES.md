@@ -472,3 +472,23 @@ cs_p_action_line. Status 201 identifies a collection write anywhere
 in the statement. In that case the input state stays unchanged and
 the entire statement still needs a collection-aware caller. Existing
 cs_p_action_line callers retain the original dispatch behavior.
+
+## Shared parser session on compiler 335a4d45
+
+### cursor
+
+Import CsParseSession, cs_session_open, cs_session_request,
+cs_session_resume, cs_session_write and cs_session_read from
+shared/session.lsrk. The imported production graph and the standalone
+replay both use this file. Keep the existing CsParser layout.
+
+Replace the Rust parser entry and reply decisions in parser/migration.rs
+with cs_p_session_open and cs_p_session_finish. Use the resulting phase
+to dispatch to grammar owners, merge errors, retain canonical edits
+or return the final attribute span. In parser.rs use the original
+token count and source ID when scheduling the entry and pass the
+completed document handle back. In parser/blocks.rs preserve the
+enclosing session on discards and return child progress separately.
+A saved session is a value copy. These three rows total 2,157 lines
+with overlapping dependencies. No row rises on the interface alone.
+See EXPORTS.md for the request and outcome tags.

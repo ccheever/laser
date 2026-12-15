@@ -36,6 +36,7 @@ python3 -B "$src/oracle/graph.py"
 if [[ ${1:-} == build ]]; then exit 0; fi
 : "${RUST_TREE:?point RUST_TREE at the pinned Exact3 checkout}"
 if [[ $# == 0 ]]; then
+    bash "$src/shared/check.sh" | tee shared.log
     mkdir records
     (cd records && python3 -B "$src/oracle/imports.py") | tee records.log
     node "$src/oracle/actions.js" actions.bin | tee actions.log

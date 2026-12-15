@@ -40,6 +40,7 @@ files = [src/"vendor/base"/name for name in ("fields.lsrk","text.lsrk","radix.ls
 files.append(src/"shared.lsrk")
 seen = set()
 landed = []
+modules = []
 for row in groups:
     name = row["group"]
     assert re.fullmatch(r"[a-z0-9_]+",name) and name not in seen
@@ -50,6 +51,9 @@ for row in groups:
     group = src/name
     if not group.is_dir():
         continue
+    if name=="cursor":
+        modules=[src/"shared"/line for line in (src/"shared/sources.txt").read_text().splitlines() if line]
+        files.extend(modules)
     manifest = group/"sources.txt"
     if manifest.is_file():
         paths = [group/s.strip() for s in manifest.read_text().splitlines()
@@ -154,6 +158,14 @@ def graph(code):
     assert used
     (out/"syntax_fields.lsrk").write_text("\n".join(fields.values()))
     header='from "syntax_fields.lsrk" import '+', '.join(used)+'\n'
+    for module in modules:
+        source=module.read_text()
+        assert body.count(source)==1
+        body=body.replace(source,"")
+        (out/module.name).write_text(source)
+        exports=re.findall(r"^pub (?:record|fn) (\w+)",source,re.M)
+        assert exports and module.parent==src/"shared"
+        header+=f'from "{module.name}" import '+', '.join(exports)+'\n'
     (out/"graph.lsrk").write_text(header+body)
     print(f"Imported {len(used)} of {len(fields)} public syntax records")
 graph(joined)

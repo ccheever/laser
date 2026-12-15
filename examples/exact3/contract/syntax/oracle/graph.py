@@ -19,7 +19,8 @@ for path in ("graph_abi/graph.rs","libgraph.a","graph.wasm"):
 header=Path("graph.lsrk").read_text().splitlines()[0]
 prefix='from "syntax_fields.lsrk" import '
 assert header.startswith(prefix)
-paths=["graph.lsrk","syntax_fields.lsrk"]
+paths=["graph.lsrk", *re.findall(r'^from "([^"]+)" import ',Path("graph.lsrk").read_text(),re.M)]
+assert "syntax_fields.lsrk" in paths and "session.lsrk" in paths
 result=dict(approved=approved,sites=sites,residual=residual,imports=header[len(prefix):].split(", "),
             sha256={p:sha256(Path(p).read_bytes()).hexdigest() for p in paths},
             commands=["laser verify graph.lsrk --lean --target=native64",

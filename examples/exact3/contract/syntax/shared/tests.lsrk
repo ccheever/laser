@@ -1,0 +1,42 @@
+from "session.lsrk" import CsParseSession, cs_session_open, cs_session_request, cs_session_resume, cs_session_write, cs_session_read
+
+@export_abi
+pub fn cs_session_probe(mode, count, start, lexical, pos, file, margins, edits: u32, failed: bool, edit dst: Slice[u32]) -> u32:
+  if mode>4 or dst.len<9: return 99
+  var s=cs_session_open(mode:, source_id: 17, tokens: count, start:, lexical:)
+  let req=cs_session_request(s)
+  if not cs_session_resume(edit s:, request: req, pos:, file:, margins:, edits:, failed:): return 98
+  if not cs_session_write(s:, edit dst:): return 97
+  let back=cs_session_read(dst)
+  if back.source_id!=17 or back.tokens!=count or back.lexical!=lexical: return 96
+  if cs_session_request(back)!=0: return 95
+  return back.phase
+
+pub fn test_cs_session_attribute() -> bool:
+  var s=cs_session_open(mode: 4, source_id: 17, tokens: 8, start: 2, lexical: 0)
+  if s.pos!=4 or cs_session_request(s)!=4: return false
+  if cs_session_resume(edit s:, request: 2, pos: 6, file: 0, margins: 1, edits: 2, failed: false): return false
+  if cs_session_resume(edit s:, request: 4, pos: 4, file: 0, margins: 0, edits: 0, failed: false): return false
+  if cs_session_resume(edit s:, request: 4, pos: 8, file: 0, margins: 0, edits: 0, failed: false): return false
+  if s.pos!=4 or not cs_session_resume(edit s:, request: 4, pos: 7, file: 0, margins: 0, edits: 0, failed: false): return false
+  if s.pos!=6 or s.phase!=10 or cs_session_request(s)!=0: return false
+  let bad=cs_session_open(mode: 4, source_id: 0, tokens: 3, start: 1, lexical: 0)
+  return bad.phase==11 and bad.failed==1
+
+pub fn test_cs_session_file() -> bool:
+  var dst: FixedArray[u32, 9]=fixed_new()
+  for i in 1..<5:
+    let phase=cs_session_probe(mode: i, count: 8, start: 0, lexical: 0, pos: 4, file: 15, margins: 3, edits: 2, failed: false, edit dst: dst.as_mut_slice())
+    if i<3 and (phase!=8 or dst[5]!=15 or dst[6]!=3 or dst[7]!=2 or dst[8]!=0): return false
+    if i==3 and (phase!=7 or dst[7]!=2): return false
+    if i==4 and (phase!=10 or dst[2]!=3): return false
+  return true
+
+pub fn test_cs_session_recovery() -> bool:
+  var dst: FixedArray[u32, 9]=fixed_new()
+  let merged=cs_session_probe(mode: 1, count: 2, start: 0, lexical: 1, pos: 1, file: 5, margins: 3, edits: 2, failed: false, edit dst: dst.as_mut_slice())
+  if merged!=6 or dst[5]!=4294967295 or dst[6]!=3 or dst[7]!=2 or dst[8]!=1: return false
+  let bare=cs_session_probe(mode: 2, count: 2, start: 0, lexical: 0, pos: 1, file: 4294967295, margins: 3, edits: 0, failed: true, edit dst: dst.as_mut_slice())
+  if bare!=8 or dst[6]!=0 or dst[8]!=1: return false
+  let none=cs_session_probe(mode: 3, count: 2, start: 0, lexical: 0, pos: 1, file: 1, margins: 0, edits: 0, failed: true, edit dst: dst.as_mut_slice())
+  return none==9 and dst[7]==0 and dst[8]==1
