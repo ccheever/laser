@@ -52,3 +52,15 @@ marks fixture cuts match, including the embedded zero. Three endpoint
 mutations fail. Native integration passed both suites. Wasm arena emission
 failed with `use of undeclared identifier 'LaserArena'`. The standalone
 portable runner deliberately excludes this owner. No 32-bit owner claim.
+
+## Window and metadata
+
+The window trimmer uses a shrinking right edge to find the largest
+contiguous visible suggestion. It reports row overflow before byte
+overflow, then spends optional overscan in the velocity direction.
+The adapter copies two usize arrays to u64. Private pure reference
+functions are compiled verbatim from the pin in a scratch example.
+The corpus now includes 16 trim cases, malformed page and origin heads,
+catalog tags, generation numbers and cover states. 683 vectors passed,
+including the span sequence. 25 mutations failed. Checks include no
+complete host transaction translated to K yet.

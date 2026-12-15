@@ -21,7 +21,10 @@ fn vector(name: &str, fields: &[&[u8]]) {
     }
     println!();
 }
+#[allow(dead_code)]
+mod private { include!("private.inc"); }
 fn main() {
+    private::harvest();
     intervals();
     let mut ids = BTreeSet::from([0, 1, 255, 256, 65535, 65536, 0x80000000, u32::MAX]);
     for schema in [

@@ -13,14 +13,14 @@
       ],
       "lean": {
         "native64": {
-          "approved": 357,
-          "residual": 117,
-          "functions": 55
+          "approved": 470,
+          "residual": 196,
+          "functions": 80
         },
         "wasm32": {
-          "approved": 357,
-          "residual": 117,
-          "functions": 55
+          "approved": 470,
+          "residual": 196,
+          "functions": 80
         },
         "spans_native": {
           "approved": 34,
@@ -52,9 +52,22 @@
         "$LASER test $S/mutant.lsrk --target=native64",
         "$LASER test $S/mutant.lsrk --target=native64",
         "$LASER test $S/mutant.lsrk --target=native64",
+        "$LASER test $S/mutant.lsrk --target=native64",
+        "$LASER test $S/mutant.lsrk --target=native64",
+        "$LASER test $S/mutant.lsrk --target=native64",
+        "$LASER test $S/mutant.lsrk --target=native64",
+        "$LASER test $S/mutant.lsrk --target=native64",
+        "$LASER test $S/mutant.lsrk --target=native64",
+        "$LASER test $S/mutant.lsrk --target=native64",
+        "$LASER test $S/mutant.lsrk --target=native64",
         "$LASER test $S/mutant.lsrk --target=native64"
       ],
       "by_case": {
+        "cover": 48,
+        "origin": 16,
+        "shape": 57,
+        "paged": 143,
+        "trim": 16,
         "span": 128,
         "key": 59,
         "declaration": 3,
@@ -63,12 +76,12 @@
         "rank": 3,
         "read": 169
       },
-      "three_arm_tests": 7,
+      "three_arm_tests": 12,
       "spans_tests": 1,
-      "wasm_tests": 6,
-      "vectors": 403,
-      "sha256": "386331f4249708f76cd62be282e6ad5e6b3c9e102f5a44d9433fd7008278bca1",
-      "mutations": 17
+      "wasm_tests": 11,
+      "vectors": 683,
+      "sha256": "673601021ba6d6fcfe5aaff0c7c60f607392ef8dd15745643e9b61a1e3bd9623",
+      "mutations": 25
     },
     "3": {
       "commands": [
