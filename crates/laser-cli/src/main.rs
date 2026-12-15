@@ -397,9 +397,11 @@ fn cmd_check(args: &[String], json: bool, target: Target) -> i32 {
             for mut d in m.diagnostics.iter().cloned().chain(vac) {
                 if let Some(map) = prog.k_sources.get(&m.name) {
                     if let Some(o) = map.origin(d.span) {
-                        d.span = o.span;
+                        if o.expansion != "verbatim" {
+                            d.span = o.span;
+                        }
                     }
-                    all_diags.push((Some(&map.source), Some(format!("{}.lsrk", m.name)), d));
+                    all_diags.push((Some(&map.source), Some(project::source_name(&m.name)), d));
                 } else {
                     all_diags.push((Some(&m.source), None, d));
                 }

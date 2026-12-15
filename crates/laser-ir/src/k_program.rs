@@ -8,6 +8,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
 
+mod bundled;
+
 fn stem(path: &Path) -> Result<String, String> {
     path.file_stem()
         .and_then(|s| s.to_str())
@@ -63,6 +65,9 @@ fn read_source(
     name: &str,
     roots: &BTreeMap<String, String>,
 ) -> Result<Source, String> {
+    if name == compact::BUNDLED_FMT {
+        return bundled::source(bundled::TEXT);
+    }
     let file = base.join(format!("{name}.lsrk"));
     let io = |e| format!("{}: {e}", file.display());
     if !fs::symlink_metadata(&file).map_err(io)?.is_file()
@@ -87,6 +92,10 @@ fn read_source(
     for item in ast.items {
         match item {
             Item::Use(u) => {
+                if u.path.len() == 2 && u.path.join(".") == compact::BUNDLED_FMT {
+                    imports.push((compact::BUNDLED_FMT.into(), u.symbols, u.span));
+                    continue;
+                }
                 let [dep] = u.path.as_slice() else {
                     return Err(format!("{name}.lsrk: expected sibling K imports"));
                 };
@@ -239,10 +248,19 @@ fn discover(
         maps.insert(name.clone(), file.map);
         sources.insert(name, file.beam);
     }
+    if sources.contains_key(compact::BUNDLED_FMT) {
+        if linkage != Linkage::Flat {
+            return Err("bundled imports require a native K project".into());
+        }
+        if seen.contains("std_fmt_bytes") {
+            return Err("std_fmt_bytes.lsrk conflicts with bundled std:fmt_bytes".into());
+        }
+    }
     let mut program = crate::module_graph::elaborate_sources(
         &sources, maps, imports, workers, linkage == Linkage::Flat,
     );
     check_names(&mut program, linkage);
+    bundled::check(&mut program);
     Ok(program)
 }
 
@@ -518,6 +536,14 @@ mod tests {
             "provider17",
             "from \"shared.lsrk\" import seed\npub fn get17(x: u32) -> u32:\n\treturn seed(x)^17\n",
         );
+        write(
+            "shared",
+            "from \"std:fmt_bytes\" import to_lower_ascii\npub fn seed(x:u32) -> u32:\n\treturn as_u32(to_lower_ascii(as_u8(x)))\n",
+        );
+        let with_bundle = compare(&root).unwrap();
+        assert_eq!(with_bundle.modules.len(), 69);
+        assert!(!with_bundle.has_errors());
+        write("shared", "pub fn seed(x: u32) -> u32:\n\treturn x^1\n");
         write("unused", "broken source\n");
         assert_eq!(compare(&root).unwrap().modules.len(), 68);
         assert!(compare(&dir).unwrap_err().contains("unused.lsrk"));

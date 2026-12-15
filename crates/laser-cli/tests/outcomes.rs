@@ -5,6 +5,8 @@ use std::{fs, path::PathBuf, process::Command};
 mod edits;
 #[path = "outcomes/answers.rs"]
 mod answers;
+#[path = "outcomes/bundled.rs"]
+mod bundled;
 #[path = "outcomes/loans.rs"]
 mod loans;
 #[path = "outcomes/loops.rs"]

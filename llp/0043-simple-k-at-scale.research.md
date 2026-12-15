@@ -252,3 +252,47 @@ the polygon edge operation and its four-point caller against the
 current port and Rust with equal visibility. A representation that
 requires packing at every API call can lose in the integrated case.
 See the [local storage trial](0040.002.001-local-record-arrays.rfc.md).
+
+## Reusing a standard library function
+
+[observed] Request 10 on port/exact3 at dafe3507f still asks for
+standard library reuse. A standalone probe on aebab20 passed the
+contents of [fmt_bytes](../std/fmt_bytes.lsr) to
+laser_ir::elaborate_k as the lowered body of std.fmt_bytes. It
+returned seven functions with zero diagnostics. This did not test
+a caller, proof replay, K source maps, caching or emission. Native K
+discovery normally accepts only a simple sibling .lsrk filename.
+Beam source files are a different language. Pointing the K loader
+at an arbitrary Beam project could silently change how calls,
+checks and diagnostics work.
+
+[observed] In game/input/control.lsrk at 57ddbe47c, gi_case checks
+equal lengths and compares pairs of bytes after gi_lower maps
+ASCII uppercase to lowercase. Its caller gi_distance first checks
+for a three-byte prefix. The existing library provides eq_slice_ci
+for a bounded range and to_lower_ascii on single bytes. A useful
+trial could replace the whole comparison or just the byte helper.
+The boundaries differ by one call versus up to two per character.
+
+[inferred] Compare reuse of a checked, bundled provider with local
+K helpers or a second K implementation. Preserve one definition
+if the compiler can use its actual body under ordinary K caller
+rules. Reject an unsupported module explicitly. Avoid a broad
+filesystem search, a new set of unknown builtins, shadowing a
+standard name through a sibling or silently trusting certificates.
+Measure an actual graph, including total time and memory on load,
+warm edits, calls, proof costs, retained code and behavior after
+a provider change. Use safe Rust eq_ignore_ascii_case, a matched
+loop and the shipping caller if its contract agrees.
+
+[observed] [Astra](reviews/0043-library209.astra.md) and
+[Neon](reviews/0043-library209.neon.md) both caught the asymmetry
+in eq_slice_ci. Only the first operand is folded. With two identical
+uppercase operands this can give false. That rules out replacing
+gi_case on its general inputs. Both preferred a named compiler
+bundle with strict checking and no filesystem fallback. Fable's
+plan limit left that seat open.
+
+[inferred] Try [one byte operation](0043.009-bundled-byte-function.rfc.md)
+first. Keep both calls and check the cost of losing inlining. An
+import should give the author a real function with a normal interface.

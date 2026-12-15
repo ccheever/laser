@@ -5,7 +5,10 @@ mod assembly;
 pub use assembly::{AsmVariant, Instruction as AsmInstruction, Operand as AsmOperand};
 mod expressions;
 mod imports;
-pub use imports::{ImportRow, ScriptHeader, script_header, NativeModule, has_native_import, lower_native_module, module_name};
+pub use imports::{
+    BUNDLED_FMT, ImportRow, NativeModule, ScriptHeader, has_native_import, lower_native_module,
+    module_name, script_header,
+};
 mod fixed;
 mod owners;
 mod origins;
@@ -299,7 +302,8 @@ fn lower_lines<'s>(input: impl IntoIterator<Item = Line<'s>>, mut out: String, m
         if n == 0 {
             if let ["from", file, "import", names @ ..] = t {
                 // The project reader validated every name before expansion.
-                let stem = imports::sibling(file).ok_or_else(|| fail("expected a sibling .lsrk file"))?;
+                let stem = imports::dependency(file)
+                    .ok_or_else(|| fail("expected a sibling .lsrk file"))?;
                 out.push_str(&format!("use {stem}.{{{}}}\n", names.concat()));
                 continue;
             }
