@@ -9,6 +9,20 @@ fn emit(tag: &str, data: &[u8], value: u64, expected: &[u8]) {
 
 fn main() {
     for s in [
+        "\u{3000}color(--rec709 0.1 0.2 0.3)\u{3000}",
+        "-exact-platform-color(web var(--x, red), blue)",
+    ] {
+        let tag = match face_color(s) {
+            Some(ColorValue::Profiled(_)) => {
+                assert!(exact_plan_kernel_helpers::bridge::role_colour(s).is_none());
+                6
+            }
+            Some(ColorValue::Platform(_)) => 5,
+            other => panic!("unexpected color for {s}: {other:?}"),
+        };
+        emit("profile", s.as_bytes(), tag, s.trim().as_bytes());
+    }
+    for s in [
         "var(--exact-accent-text, AccentColorText)",
         "VAR( --EXACT-ACCENT-TEXT,accentcolortext )",
     ] {

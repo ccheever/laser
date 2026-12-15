@@ -169,6 +169,9 @@ pub(crate) fn contextual(text: &str, role: bool) -> Option<ColorValue> {
             1 => Some(ColorValue::Fixed(Color(c[0]))),
             2 => Some(ColorValue::LightDark(Color(c[0]), Color(c[1]))),
             3 => Some(ColorValue::Role(c[0] as u8)),
+            // The profile interner distinguishes the original role value
+            // from the trimmed spelling used at the face boundary.
+            6 if role => exact_kernel_style::style::profiled::parse_profiled(value),
             _ => intern_color(tag, value),
         }
     };
@@ -184,7 +187,7 @@ pub(crate) fn intern_color(tag: u32, text: &str) -> Option<ColorValue> {
     match tag {
         4 => wide::parse_wide(text),
         5 => roles::parse_platform(text),
-        6 => profiled::parse_profiled(text),
+        6 => profiled::parse_profiled(text.trim()),
         7 => face_color(text),
         _ => unreachable!(),
     }

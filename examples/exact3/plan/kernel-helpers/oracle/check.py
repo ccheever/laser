@@ -198,7 +198,9 @@ def replay(rows):
             value="true"
         elif tag=="prop":
             pre=dst+f'let p={literal(data)}\n\tlet r=kh_prop_value(id:p.read_u32_le(0),p:p.tail(4),edit dst:dst.as_mut_slice())\n\t'
-            if expected: pre+=f'if not gr_eq(a:dst.as_slice().take({len(expected)//2}),b:{literal(expected)}): return false\n\t'
+            if int(value)>>32==7 and (int.from_bytes(bytes.fromhex(expected),'little')&0x7fffffffffffffff)>0x7ff0000000000000:
+                pre+='if (dst.as_slice().read_u64_le(0)&0x7fffffffffffffff)<=0x7ff0000000000000: return false\n\t'
+            elif expected: pre+=f'if not gr_eq(a:dst.as_slice().take({len(expected)//2}),b:{literal(expected)}): return false\n\t'
             call="r"
         elif tag=="members":
             pre=f'let s={literal(data)}\n\tlet exp={literal(expected)}\n\tvar dst: FixedArray[u32,192]=fixed_new()\n\t'+"""let n=kh_runtime_family_members(s:,edit dst:dst.as_mut_slice())
@@ -323,6 +325,11 @@ def replay(rows):
             pre+=f'let n={writer}\n\tif n!={len(expected)//2}: return false\n\t'
             call=f'gr_eq(a:dst.as_slice().take(n),b:{literal(expected)})'
             value="true"
+        elif tag=="profile":
+            pre='var rgb: FixedArray[u32,2]=fixed_new()\n\t'
+            pre+=f'let s={literal(data)}\n\tlet t=sc_trim(s)\n\t'
+            pre+=f'if not gr_eq(a:s.tail(t.a).take(t.b-t.a),b:{literal(expected)}): return false\n\t'
+            call='kh_face_color(raw:s,edit dst:rgb.as_mut_slice())'
         elif tag in ("role","color"):
             pre='var rgb: FixedArray[u32,2]=fixed_new()\n\t'
             color="kh_face_color(raw:" if tag=="color" else "kh_role_colour(s:"

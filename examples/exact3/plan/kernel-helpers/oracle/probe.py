@@ -10,7 +10,7 @@ tags={
     'debug':'shape', 'decorations':'faces decode encode styles map_error value', 'design':'older batch notice snapshot parse json digest shape tokens',
     'fonts':'members intern stack binding', 'head':'head inactive tabs field', 'keyframes':'frames',
     'layout':'structure', 'lib':'panel', 'paint':'paint syntax handle', 'props':'prop',
-    'roles':'color role paint handle', 'schema':'scan binding panel', 'structure':'structure',
+    'roles':'color role paint handle profile', 'schema':'scan binding panel', 'structure':'structure',
     'styles':'mode style unset', 'theme':'theme edits paint role', 'uses':'grant scan units',
     'wake':'wake', 'writer':'decode encode json paint value', 'types':'head panel scan',
 }
