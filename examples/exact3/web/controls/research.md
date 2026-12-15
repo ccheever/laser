@@ -32,7 +32,7 @@ standalone harness supplies 289 ordered combinations including index
 zero and u32::MAX. All three arms agree and reject changing equality
 to Mixed. The packed reader occupies 8 bytes versus Rust's 16. No heap
 storage is needed for one join. The input table uses 6,936 bytes. The first
-21 pairs in baseline.json measured +29.9% [20.3,30.3] with Rust repeat
+21 pairs in the baseline at d2f8c88a6 measured +29.9% [20.3,30.3] with Rust repeat
 0.0% [-0.14,0.91]. K includes the checked ABI and Rust can inline.
 This is not evidence of an algorithm cost. No syntax change proposed.
 
@@ -183,3 +183,12 @@ adapter capacity 108,544. This excludes temporary strings and peak RSS.
 The writer improvement and the reader regression need separate integrated
 profiling. Neither measures end-to-end publication, plan traversal,
 cache transfer or the web crate as shipped. Leave adoption open.
+
+## Cross-group check
+
+[observed] The lead assembler joined the current controls sources and
+embed. Lean approved 832 sites and retained 1,318 checks on each target.
+The joined wasm artifact ran 5,135 control and 189 embed calls. Assembly
+with every landed group fails before compilation on different modules
+with basename json.lsrk. The failure is identical without controls. The
+lead handoff records the paths. No shared files changed.

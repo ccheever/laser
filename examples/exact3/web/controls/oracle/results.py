@@ -19,6 +19,8 @@ def failures(log):
     cases=defaultdict(list)
     for group in sections(log):
         target=re.match(r'\s*Running tests/(.+?)\.rs ',group)
+        if not target and group.strip().startswith('Running check.rs '):
+            target=(None,'routes')
         if not target or not summary(group).get('failed'):continue
         lines=group.rsplit('\nfailures:\n',1)[-1].split('\ntest result: FAILED',1)[0]
         names=sorted(set(re.findall(r'(?m)^    (\S+)$',lines)))
@@ -154,3 +156,22 @@ def bypass(work,run):
             rejected+=1
     assert rejected==len(names)
     return rejected
+
+def sites(log):
+    # Compare the assertion site as well as the name. Browser helpers may
+    # include nested libtest output, which is not another Cargo test.
+    out={}
+    for part in sections(log):
+        for name,site in re.findall(r"(?m)^thread '([^']+)' (?:\(\d+\) )?panicked at (.*?\.rs:\d+:\d+):",part):
+            out[name]=site
+    return out
+
+def compare_sites(original,stock,failed):
+    a,b=sites(original),sites(stock)
+    same=0
+    exceptions={}
+    for suite,names in failed.items():
+        for name in names:
+            if name in a and a.get(name)==b.get(name):same+=1
+            else:exceptions[suite+'::'+name]=[a.get(name),b.get(name)]
+    return {'same_assertion_site':same,'other_sites':exceptions}

@@ -32,3 +32,12 @@ oracle/plan.rs, oracle/inputs.rs and oracle/adapter/flags.rs.
 The full Cargo run started before the JSON and cold additions. Its
 results are separate from the final adapter suites. Never infer rung 3
 from a green control-only run.
+
+### Combined assembly
+
+The lead assembler reports conflicting json.lsrk vendors. The SHA-256
+prefix for vendor/base/006/json.lsrk and records/vendor/base/json.lsrk
+is 9e301fafa6b636eecd. The one for records/vendor/op/json.lsrk is
+e0a7282419602bde03. Please disambiguate the op module by its resolved
+path when enumerating the basename for base consumers. No shared type
+change is required.

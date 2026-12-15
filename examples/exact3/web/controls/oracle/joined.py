@@ -1,0 +1,27 @@
+"""Use the lead assembler and the frozen order. Output stays in scratch."""
+import sys, os, json, csv, subprocess
+from pathlib import Path
+
+def test(work,all_groups=False):
+    base=Path.cwd()
+    sys.path.insert(0,str(base.parent/'oracle'))
+    os.chdir(base.parent)
+    try:
+        from join import build
+        with open('GROUPS.tsv') as stream:
+            groups=[row['group'] for row in csv.DictReader(stream,delimiter='\t') if Path(row['group']).is_dir()]
+        assert 'controls' in groups
+        if not all_groups:groups=['embed','controls']
+        data=dict(groups=groups)
+        build(groups,work,data)
+        data['controls']=json.loads(subprocess.check_output(['node','oracle/wasm.mjs',work/'joined/webjoined.wasm'],cwd=base))
+        return data
+    finally:
+        os.chdir(base)
+        sys.path.pop(0)
+
+if __name__=='__main__':
+    work=Path(os.environ['TMPDIR'])
+    data=test(work,'all' in sys.argv)
+    (work/'joined.json').write_text(json.dumps(data,indent=2)+'\n')
+    print(data['controls'])

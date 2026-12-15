@@ -173,7 +173,20 @@ def linked():
         stage['suppressed_traces_refused']=results.verify_calls(stage['assigned'])
     if stage['exact-static-web'].get('failures'):
         stage['stock_comparison']=compare_stock(stage['exact-static-web']['failures'])
+    if stage['exact-web-routes-check'].get('failures'):
+        stage['stock_dependent']=stock_dependent('exact-web-routes-check')
     return ok
+
+def stock_dependent(label,single=False):
+    import integration as i
+    original=(work/(label+'.log')).read_text()
+    failed=results.failures(original)
+    args=['--test=routes','--','--exact',*failed['routes']]
+    i.cargo('stock-dependent','exact-web-routes-check',args,adapter=False,single=single)
+    stock=(work/'stock-dependent.log').read_text()
+    info=results.analyze(work,'stock-dependent',False)
+    info.update(results.compare_sites(original,stock,failed),flags=args)
+    return info
 
 def compare_stock(failures,single=False):
     import integration as i
@@ -183,6 +196,8 @@ def compare_stock(failures,single=False):
     i.cargo('stock-failures','exact-static-web',args,adapter=False,single=single)
     info=results.analyze(work,'stock-failures',False)
     info['flags']=args
+    info.update(results.compare_sites((work/'exact-static-web.log').read_text(),
+                                      (work/'stock-failures.log').read_text(),failures))
     info['not_reproduced']={k:sorted(set(v)-set(info.get('failures',{}).get(k,[]))) for k,v in failures.items()}
     info['not_reproduced']={k:v for k,v in info['not_reproduced'].items() if v}
     return info
@@ -199,6 +214,9 @@ if __name__=='__main__':
     replay_all(k)
     if mode=='k':sys.exit()
     sample()
+    import joined
+    stage['commands'].append('python3 -B oracle/joined.py')
+    stage['embed_join']=joined.test(work)
     record()
     if mode=='check':
         stage=ev['rung3']=dict(commands=[])
