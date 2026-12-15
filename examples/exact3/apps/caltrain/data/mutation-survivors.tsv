@@ -4,3 +4,14 @@ map.lsrk	95	<	<=	Chosen is the sentinel or an index captured before incrementing
 widget.lsrk	24	2	3	The only use of direction in ct_departures tests direction < 2. Both 2 and 3 include both directions in the same order.
 schedule.lsrk	61	>=	>	The only changed input would be code 1000. Today uses 100 through 307 and tomorrow adds 1000, so no train can have that code.
 schedule.lsrk	114	<=	<	This tie-breaker compares distinct trains within one direction and day. Their unshifted times are all distinct. Checked all 48 times in each direction for all nine station offsets, including 0 and 70.
+schedule.lsrk	102	>=	>	The departure minutes are 300+30j, 307+150j and 314+270j for j<36. None equals 1380, so the loop stops at the same j under >= and >.
+lib.lsrk	29	false	true	ct_answer has one caller, ct_query, and writes nothing before this line for any op that reaches it. Returning true leaves w.pos at 0, so ct_query returns 0 exactly as for false.
+lib.lsrk	98	9	10	A tenth distance slot is never read or written: the loop and the order table stop at nine stations.
+lib.lsrk	114	>	>=	With q equal to 0 the needle is empty and base_find returns its start, 0, for every station name, so no station is skipped. That is the same result as not filtering.
+lib.lsrk	114	q>0	true	Same reason as the line above: filtering with the empty needle keeps every station.
+schedule.lsrk	52	100	99	Train numbers are 100 to 171, 200 to 215 and 300 to 307. Dividing by 99 gives the same tiers 1, 2 and 3 for every one of them.
+schedule.lsrk	89	true	false	ct_train has two callers and both discard its result with let _=.
+schedule.lsrk	113	1000	1001	Codes are 100 to 307 for today and 1100 to 1307 for tomorrow. Dividing by 1001 gives 0 and 1 for exactly the same codes as dividing by 1000. This holds for both operands on the line.
+map.lsrk	17	a[k]==0	false	Past a short entry's end tag ct_skip returns 0, and from 0 it returns a.len, so k ends at 0 or a.len. ct_read at a.len is NaN. At 0 it reads the tag of argument 0, which ct_progress_of and ct_draw both require to be a list or record, so it is NaN too, and NaN>=now skips the entry as the break does.
+value.lsrk	44	0x7ff8000000000000	0x7ff8000000000001	Every caller compares the result or tests it with ct_finite before use: now, count and the board clock are refused when not finite, coordinates fail the range test, and progress uses at>=now. All NaN payloads behave alike there, and no read value is published unchecked.
+wire.lsrk	32	0	1	ct_begin writes four placeholder bytes. ct_end overwrites all four with the length when the writer has not failed. When it has failed, nothing is published.

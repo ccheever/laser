@@ -90,7 +90,6 @@ impl Options {
 pub fn markdown_to_blocks(s: &str) -> Vec<Block> {
     let mut result = vec![];
     for (tag, label, body) in markdown::segments(s) {
-        let mut widths = vec![0; body.len() + 1];
         let mut b = vec![
             0;
             (256 + 40 * width(body.len()) as usize + width(label.len()) as usize)
@@ -98,7 +97,7 @@ pub fn markdown_to_blocks(s: &str) -> Vec<Block> {
         ];
         loop {
             let n =
-                k::ha_blocks(tag, label.as_bytes(), body.as_bytes(), &mut widths, &mut b).unwrap();
+                k::ha_blocks(tag, label.as_bytes(), body.as_bytes(), &mut b).unwrap();
             if n == 0 {
                 b.resize(width(b.len() * 2) as usize, 0);
                 continue;
@@ -237,18 +236,31 @@ impl Session {
             };
             let failed = result.is_err();
             let msg = result.unwrap_or_else(|e| e);
-            next.bytes.resize(next.bytes.len() + msg.len() + 64, 0);
-            next.toast.resize(next.toast.len() + msg.len() + 64, 0);
-            assert!(k::ha_complete(
-                &mut next.m,
-                &mut next.bytes,
-                &mut next.toast,
-                mask(&self.keys),
-                failed,
-                arg.is_empty(),
-                msg.as_bytes()
-            )
-            .unwrap())
+            // K refuses only for want of room: an entry row, log or toast
+            // bytes. Retry the completion with larger loans, as above.
+            let mut cap = 1;
+            next = loop {
+                let mut v = next.clone();
+                v.m.resize(width(v.m.len() * cap) as usize, 0);
+                v.bytes
+                    .resize(width(v.bytes.len() * cap + msg.len() + 64) as usize, 0);
+                v.toast
+                    .resize(width(v.toast.len() * cap + msg.len() + 64) as usize, 0);
+                if k::ha_complete(
+                    &mut v.m,
+                    &mut v.bytes,
+                    &mut v.toast,
+                    mask(&self.keys),
+                    failed,
+                    arg.is_empty(),
+                    msg.as_bytes(),
+                )
+                .unwrap()
+                {
+                    break v;
+                }
+                cap *= 2
+            };
         }
         self.store = next
     }

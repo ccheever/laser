@@ -49,7 +49,26 @@ fn ha_digest(b: Slice[u8]) -> u32:
 		p+=1
 	return h
 
-fn ha_trace(steps: Slice[u8],entries,retired: u32,busy: bool,model: Slice[u8],queued,tin,tout,epoch,digest: u32) -> bool:
+// Hash a whole wire value, keeping only the tag of a deferred value (11).
+fn ha_vhash(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var h: u32=0
+	var p: u32=0
+	while p<s.len:
+		let t=s[p]
+		h=h*%31+%as_u32(t)
+		p+=1
+		var n: u32=0
+		if t==1: n=4+s.read_u32_le(p)
+		else if t==2: n=8
+		else if t==11:
+			p+=5+s.read_u32_le(p+1)
+		for j in 0..<n:
+			h=h*%31+%as_u32(s[p+j])
+		p+=n
+	return h
+
+fn ha_trace(steps: Slice[u8],entries,retired: u32,busy: bool,model: Slice[u8],queued,tin,tout,epoch,digest,whole: u32) -> bool:
 	facets no_gc, fuel
 	var m: FixedArray[u32,512]=fixed_new()
 	var b: FixedArray[u8,6144]=fixed_new()
@@ -65,11 +84,14 @@ fn ha_trace(steps: Slice[u8],entries,retired: u32,busy: bool,model: Slice[u8],qu
 		let y=ha_until(s: steps,start: z+1,c: 0)
 		let x=ha_until(s: steps,start: y+1,c: 0)
 		if not ha_session(edit m: m.as_mut_slice(),edit b: b.as_mut_slice(),edit queue: queue.as_mut_slice(),edit toast: toast.as_mut_slice(),cwd: b"/workspace",printed: b"1",seq:,kind: steps.tail(a).take(z-a),s: steps.tail(z+1).take(y-z-1),arg: steps.tail(y+1).take(x-y-1),notice: false): return false
+		// The host writes the image and completes with its path, here IMAGE.
+		if m[16]==1 and not ha_complete(edit m: m.as_mut_slice(),edit log: b.as_mut_slice(),edit b: toast.as_mut_slice(),mask: 0,failed: false,cleared: false,s: b"IMAGE"): return false
 		p=x+1
 	if entries!=m[1] or retired!=m[3] or busy!=(m[6]!=0) or (queued!=0)!=(m[18]!=0): return false
 	if m[10]!=tin or m[11]!=tout or m[4]!=epoch: return false
 	let n=ha_view(m: m.as_slice(),log: b.as_slice(),queue: queue.as_slice(),toast: toast.as_slice(),cwd: b"/workspace",mode: b"inline",edit b: view.as_mut_slice())
 	if n==0 or not ha_eq(s: view.as_slice().tail(6).take(view.as_slice().read_u32_le(2)),t: model): return false
+	if ha_vhash(s: view.as_slice().take(n))!=whole: return false
 	return ha_digest(view.as_slice().take(n))==digest
 
 pub fn test_ha_refusal() -> bool:
@@ -139,11 +161,39 @@ fn ha_blockcase(s,expected: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	var b: FixedArray[u8,512]=fixed_new()
 	var t: FixedArray[u8,512]=fixed_new()
-	var widths: FixedArray[u32,4]=fixed_new()
-	let n=ha_blocks(tag: 84,label: b"",s:,edit widths: widths.as_mut_slice(),edit b: b.as_mut_slice())
+	let n=ha_blocks(tag: 84,label: b"",s:,edit b: b.as_mut_slice())
 	if n<2: return false
 	let used=ha_publish(rows: b.as_slice().tail(1).take(n-2),edit b: t.as_mut_slice())
 	return ha_eq(s: t.as_slice().take(used),t: expected)
+
+// Run ha_blocks on each (tag, label, body) segment, join the closed records
+// as the adapter does, then publish the IDs.
+fn ha_segcase(segs,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u8,2048]=fixed_new()
+	var b: FixedArray[u8,1024]=fixed_new()
+	var t: FixedArray[u8,2048]=fixed_new()
+	var used: u32=0
+	var p: u32=0
+	while p<segs.len:
+		let tag=segs[p]
+		let n=segs.read_u32_le(p+1)
+		let label=segs.tail(p+5).take(n)
+		let m=segs.read_u32_le(p+5+n)
+		let body=segs.tail(p+9+n).take(m)
+		p=p+9+n+m
+		let k=ha_blocks(tag:,label:,s: body,edit b: b.as_mut_slice())
+		if k<2 or used+k-2>rows.len: return false
+		let _=ha_append(edit rows: rows.as_mut_slice(),at: used,s: b.as_slice().tail(1).take(k-2))
+		used+=k-2
+	let w=ha_publish(rows: rows.as_slice().take(used),edit b: t.as_mut_slice())
+	return w>0 and ha_eq(s: t.as_slice().take(w),t: expected)
+
+fn ha_append(edit rows: Slice[u8],at: u32,s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<s.len:
+		rows[at+i]=s[i]
+	return true
 
 fn ha_homecase(home,expected: Slice[u8]) -> bool:
 	var b: FixedArray[u8,80]=fixed_new()
@@ -230,3 +280,288 @@ pub fn test_ha_access() -> bool:
 	if not ha_eq(s: b.as_slice().take(n),t: b"exact3-harness-111-42.png"): return false
 	let m=ha_update(data: b"",name: b"OPENAI_API_KEY",value: b"x",edit b: b.as_mut_slice())
 	return ha_mask(data: b.as_slice().take(m))==4
+
+pub fn test_provider_and_key_wire() -> bool:
+	if ha_provider(s: b"\xed\xa0\x80")!=0xffffffff or ha_provider(s: b"\xed\x9f\xbf")!=0: return false
+	if ha_match(line: b" # X=bad",key: b"# X")!=0: return false
+	var b: FixedArray[u8,32]=fixed_new()
+	var t: FixedArray[u8,32]=fixed_new()
+	if ha_redactions(s: b"x",keys: b"\x02\x01\x00\x00\x00x",edit tmp: t.as_mut_slice(),edit b: b.as_mut_slice())!=0xffffffff: return false
+	if ha_redactions(s: b"x",keys: b"\x01\x01\x00\x00\x00",edit tmp: t.as_mut_slice(),edit b: b.as_mut_slice())!=0xffffffff: return false
+	return ha_redactions(s: b"x",keys: b"\x01\x01\x00\x00\x00x",edit tmp: t.as_mut_slice(),edit b: b.as_mut_slice())==10
+
+pub fn test_png_capacity() -> bool:
+	var b: FixedArray[u8,1620]=fixed_new()
+	var short: FixedArray[u8,1619]=fixed_new()
+	short[0]=91
+	if ha_png(edit b: short.as_mut_slice())!=0 or short[0]!=91: return false
+	return ha_png(edit b: b.as_mut_slice())==1620 and b[0]==137
+
+fn ha_be32(s: Slice[u8], p: u32) -> u32:
+	return (as_u32(s[p])<<24)|(as_u32(s[p+1])<<16)|(as_u32(s[p+2])<<8)|as_u32(s[p+3])
+
+// Walk the PNG as a decoder does: every chunk length must reach the next
+// chunk exactly, every chunk CRC covers its type and data, and the file
+// ends with an empty IEND. The native check decodes the pixels with Rust.
+pub fn test_png_chunks() -> bool:
+	var b: FixedArray[u8,1620]=fixed_new()
+	if ha_png(edit b: b.as_mut_slice())!=1620: return false
+	let s=b.as_slice()
+	var p: u32=8
+	var chunks: u32=0
+	while p<1620:
+		if 1620-p<12: return false
+		let n=ha_be32(s:, p:)
+		if n>1620-p-12: return false
+		let crc=base_crc32(prior: 0,s: s.tail(p+4).take(n+4),castagnoli: false)
+		if crc!=ha_be32(s:, p: p+8+n): return false
+		if chunks==0 and (n!=13 or not ha_eq(s: s.tail(p+4).take(4),t: b"IHDR")): return false
+		if chunks==1 and not ha_eq(s: s.tail(p+4).take(4),t: b"IDAT"): return false
+		if chunks==2 and (n!=0 or not ha_eq(s: s.tail(p+4).take(4),t: b"IEND")): return false
+		p=p+12+n
+		chunks+=1
+	return chunks==3 and p==1620
+
+// Apply name/value str records with ha_update, then list names and secrets.
+fn ha_setcase(ops,names,values: Slice[u8]) -> bool:
+	var a: FixedArray[u8,256]=fixed_new()
+	var b: FixedArray[u8,256]=fixed_new()
+	var n: u32=0
+	var p: u32=0
+	var flip=false
+	while p<ops.len:
+		let k=ops.read_u32_le(p+1)
+		let name=ops.tail(p+5).take(k)
+		p+=5+k
+		let m=ops.read_u32_le(p+1)
+		let value=ops.tail(p+5).take(m)
+		p+=5+m
+		if flip: n=ha_update(data: b.as_slice().take(n),name:,value:,edit b: a.as_mut_slice())
+		else: n=ha_update(data: a.as_slice().take(n),name:,value:,edit b: b.as_mut_slice())
+		if n==0xffffffff: return false
+		flip=not flip
+	if flip: return ha_listed(data: b.as_slice().take(n),names:,values:)
+	return ha_listed(data: a.as_slice().take(n),names:,values:)
+
+fn ha_listed(data,names,values: Slice[u8]) -> bool:
+	var l: FixedArray[u8,256]=fixed_new()
+	let x=ha_list(data:,names: true,edit b: l.as_mut_slice())
+	if not ha_eq(s: l.as_slice().take(x),t: names): return false
+	let y=ha_list(data:,names: false,edit b: l.as_mut_slice())
+	return ha_eq(s: l.as_slice().take(y),t: values)
+
+// Loans one byte short of an answer and invalid UTF-8 refuse exactly.
+pub fn test_key_refusals() -> bool:
+	var tiny: FixedArray[u8,4]=fixed_new()
+	var b: FixedArray[u8,64]=fixed_new()
+	if ha_name(id: 0,edit b: b.as_mut_slice())!=0 or ha_name(id: 5,edit b: b.as_mut_slice())!=0: return false
+	if ha_name(id: 1,edit b: tiny.as_mut_slice())!=0: return false
+	if ha_dir(home: b"/h",edit b: tiny.as_mut_slice())!=0: return false
+	if ha_keys(file: b"",name: b"A",env: b"abcdef",edit b: tiny.as_mut_slice())!=0xffffffff: return false
+	if ha_write(file: b"",name: b"X",value: b"abc",edit b: tiny.as_mut_slice())!=0xffffffff: return false
+	if ha_write(file: b"\xff",name: b"X",value: b"v",edit b: b.as_mut_slice())!=0xffffffff: return false
+	if ha_write(file: b"",name: b"\xff",value: b"v",edit b: b.as_mut_slice())!=0xffffffff: return false
+	if ha_write(file: b"",name: b"X",value: b"\xff",edit b: b.as_mut_slice())!=0xffffffff: return false
+	if ha_scrub(s: b"abcdef",secret: b"",edit b: tiny.as_mut_slice())!=0xffffffff: return false
+	if ha_scrub(s: b"\xff",secret: b"x",edit b: b.as_mut_slice())!=0xffffffff: return false
+	if ha_scrub(s: b"x",secret: b"\xff",edit b: b.as_mut_slice())!=0xffffffff: return false
+	if ha_update(data: b"",name: b"A",value: b"abcdef",edit b: tiny.as_mut_slice())!=0xffffffff: return false
+	if ha_update(data: b"",name: b"\xff",value: b"v",edit b: b.as_mut_slice())!=0xffffffff: return false
+	if ha_update(data: b"",name: b"A",value: b"\xff",edit b: b.as_mut_slice())!=0xffffffff: return false
+	let n=ha_update(data: b"",name: b"A",value: b"abcdef",edit b: b.as_mut_slice())
+	if n!=17 or ha_list(data: b.as_slice().take(n),names: true,edit b: tiny.as_mut_slice())!=0: return false
+	if ha_key_error(status: 21,path: b"p",reason: b"r",edit b: tiny.as_mut_slice())!=0: return false
+	if ha_key_error(status: 0,path: b"p",reason: b"r",edit b: b.as_mut_slice())!=0: return false
+	if ha_key_error(status: 23,path: b"p",reason: b"r",edit b: b.as_mut_slice())!=0: return false
+	var t: FixedArray[u8,16]=fixed_new()
+	var e: FixedArray[u8,11]=fixed_new()
+	if ha_redactions(s: b"x",keys: b"\x01\x01\x00\x00\x00y\x01",edit tmp: t.as_mut_slice(),edit b: b.as_mut_slice())!=0xffffffff: return false
+	return ha_redactions(s: b"ab",keys: b"\x01\x01\x00\x00\x00b",edit tmp: t.as_mut_slice(),edit b: e.as_mut_slice())==11
+
+// Driver steps past the operation, unknown operations and short loans.
+// ha_blocks refuses invalid UTF-8 and a short loan; ha_publish refuses every
+// cut of a record and accepts the smallest whole one.
+pub fn test_block_refusals() -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8,256]=fixed_new()
+	var t: FixedArray[u8,256]=fixed_new()
+	if ha_blocks(tag: 84,label: b"",s: b"a\xc3",edit b: b.as_mut_slice())!=0: return false
+	if ha_blocks(tag: 84,label: b"",s: b"a\xc3\xa9",edit b: b.as_mut_slice())==0: return false
+	if ha_blocks(tag: 73,label: b"\xff",s: b"x.png",edit b: b.as_mut_slice())!=0: return false
+	let n=ha_blocks(tag: 73,label: b"\xc3\xa9",s: b"x.png",edit b: b.as_mut_slice())
+	if n<2: return false
+	if ha_blocks(tag: 73,label: b"\xc3\xa9",s: b"x.png",edit b: b.as_mut_slice().take_mut(n-1))!=0: return false
+	if ha_blocks(tag: 73,label: b"\xc3\xa9",s: b"x.png",edit b: b.as_mut_slice().take_mut(n))!=n: return false
+	let rows=b.as_slice().tail(1).take(n-2)
+	let whole=ha_publish(rows:,edit b: t.as_mut_slice())
+	if whole==0: return false
+	if ha_publish(rows:,edit b: t.as_mut_slice().take_mut(whole-1))!=0: return false
+	if ha_publish(rows:,edit b: t.as_mut_slice().take_mut(whole))!=whole: return false
+	for k in 1..<rows.len:
+		if ha_publish(rows: rows.take(k),edit b: t.as_mut_slice())!=0: return false
+	let small=b"\x03\x01\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00"
+	if ha_publish(rows: small,edit b: t.as_mut_slice())!=26: return false
+	if not ha_eq(s: t.as_slice().take(26),t: b"\x04\x03\x01\x02\x00\x00\x00b0\x01\x00\x00\x00\x00\x01\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00"): return false
+	if ha_publish(rows: b"\x04\x01\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00",edit b: t.as_mut_slice())!=0: return false
+	if ha_publish(rows: b"\x03\x01\x01\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00",edit b: t.as_mut_slice())!=0: return false
+	if ha_publish(rows: b"\x03\x01\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x01\x01\x00\x00\x00\x01\x00\x00\x00\x00\x00",edit b: t.as_mut_slice())!=0: return false
+	return ha_publish(rows: b"\x03\x01\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x01\x01\x00\x00\x00\x00",edit b: t.as_mut_slice())==0
+
+pub fn test_lib_refusals() -> bool:
+	for s in 9..<12:
+		if ha_access(op: 1,step: s,ok: true,cancel: false)!=s: return false
+	if ha_access(op: 0,step: 2,ok: true,cancel: false)!=10: return false
+	if ha_access(op: 7,step: 2,ok: true,cancel: false)!=10: return false
+	var tiny: FixedArray[u8,4]=fixed_new()
+	if ha_select(src: b"x",edit b: tiny.as_mut_slice())!=0xffffffff: return false
+	if ha_image_path(pid: 1,serial: 2,edit b: tiny.as_mut_slice())!=0: return false
+	var m: FixedArray[u32,512]=fixed_new()
+	var b: FixedArray[u8,6144]=fixed_new()
+	if not ha_init(edit m: m.as_mut_slice(),edit b: b.as_mut_slice(),cwd: b"/workspace",mask: 0): return false
+	if ha_view(m: m.as_slice(),log: b.as_slice(),queue: b"",toast: b"",cwd: b"/workspace",mode: b"inline",edit b: tiny.as_mut_slice())!=0: return false
+	// A loan one byte short fails after every entry has been written.
+	var v: FixedArray[u8,2048]=fixed_new()
+	let n=ha_view(m: m.as_slice(),log: b.as_slice(),queue: b"",toast: b"",cwd: b"/workspace",mode: b"inline",edit b: v.as_mut_slice())
+	if n==0 or n>v.len: return false
+	return ha_view(m: m.as_slice(),log: b.as_slice(),queue: b"",toast: b"",cwd: b"/workspace",mode: b"inline",edit b: v.as_mut_slice().take_mut(n-1))==0
+
+// Position after the wire value that starts at p.
+fn ha_skipv(s: Slice[u8],p: u32) -> u32:
+	facets no_gc, fuel
+	var q=p
+	var depth: u32=0
+	while q<s.len:
+		let t=s[q]
+		q+=1
+		if t==1: q+=4+s.read_u32_le(q)
+		else if t==2: q+=8
+		else if t==11: q+=5+s.read_u32_le(q+1)
+		else if t==3 or t==4: depth+=1
+		else if t==0: depth-=1
+		if depth==0: return q
+	return q
+
+// Hash the tokens of s[a..z), keeping only the tag of a deferred value.
+fn ha_hashv(h: u32,s: Slice[u8],a,z: u32) -> u32:
+	facets no_gc, fuel
+	var g=h
+	var p=a
+	while p<z:
+		let t=s[p]
+		g=g*%31+%as_u32(t)
+		p+=1
+		var n: u32=0
+		if t==1: n=4+s.read_u32_le(p)
+		else if t==2: n=8
+		else if t==11: p+=5+s.read_u32_le(p+1)
+		g=ha_hashbytes(h: g,s: s.tail(p).take(n))
+		p+=n
+	return g
+
+fn ha_hashbytes(h: u32,s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var g=h
+	for i in 0..<s.len:
+		g=g*%31+%as_u32(s[i])
+	return g
+
+// The whole view with the blocks of every assistant and notice entry
+// reduced to the tag 11, as session_hash in ref.rs encodes it.
+fn ha_vhash2(h: u32,s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p: u32=1
+	for i in 0..<7:
+		p=ha_skipv(s:,p:)
+	var g=ha_hashv(h:,s:,a: 0,z: p+1)
+	p+=1
+	while s[p]!=0:
+		let k=ha_skipv(s:,p: p+1)
+		var e=k
+		for i in 0..<7:
+			e=ha_skipv(s:,p: e)
+		let end=ha_skipv(s:,p: e)
+		g=ha_hashv(h: g,s:,a: p,z: e)
+		let kind=s.tail(k+5).take(s.read_u32_le(k+1))
+		if ha_eq(s: kind,t: b"assistant") or ha_eq(s: kind,t: b"notice"): g=g*%31+%11
+		else: g=ha_hashv(h: g,s:,a: e,z: end)
+		g=g*%31+%as_u32(s[end])
+		p=end+1
+	return ha_hashv(h: g,s:,a: p,z: s.len)
+
+fn ha_copy(s: Slice[u8],edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if dst.len<s.len: return false
+	for i in 0..<s.len:
+		dst[i]=s[i]
+	return true
+
+// Replay a seeded session script (session_scripts in ref.rs) as the
+// adapter drives K: redact a submitted prompt, complete a host request,
+// keep the key store and publish the view.
+fn ha_play(steps: Slice[u8],expected: u32) -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u32,8192]=fixed_new()
+	var log: FixedArray[u8,65536]=fixed_new()
+	var queue: FixedArray[u8,4096]=fixed_new()
+	var toast: FixedArray[u8,4096]=fixed_new()
+	var view: FixedArray[u8,65536]=fixed_new()
+	var kv: FixedArray[u8,512]=fixed_new()
+	var kv2: FixedArray[u8,512]=fixed_new()
+	var sec: FixedArray[u8,512]=fixed_new()
+	var red: FixedArray[u8,512]=fixed_new()
+	var tmp: FixedArray[u8,512]=fixed_new()
+	var name: FixedArray[u8,32]=fixed_new()
+	var kn: u32=0
+	if not ha_init(edit m: m.as_mut_slice(),edit b: log.as_mut_slice(),cwd: b"/workspace",mask: 0): return false
+	var hash: u32=0
+	var p: u32=0
+	while p<steps.len:
+		let kind_of=steps[p]
+		let full=steps[p+1]!=0
+		let seq=as_i64(steps[p+2])
+		let n1=as_u32(steps[p+3])
+		let printed=steps.tail(p+4).take(n1)
+		let q1=p+4+n1
+		let n2=as_u32(steps[q1])
+		let kind=steps.tail(q1+1).take(n2)
+		let q2=q1+1+n2
+		let n3=as_u32(steps[q2])
+		let a=steps.tail(q2+1).take(n3)
+		let q3=q2+1+n3
+		let n4=as_u32(steps[q3])
+		let arg=steps.tail(q3+1).take(n4)
+		p=q3+1+n4
+		if kind_of==1:
+			if not ha_session(edit m: m.as_mut_slice(),edit b: log.as_mut_slice(),edit queue: queue.as_mut_slice(),edit toast: toast.as_mut_slice(),cwd: b"/workspace",printed: b"",seq: 0,kind: b"",s: a,arg: b"",notice: true): return false
+			continue
+		if kind_of==2:
+			if ha_poll(edit m: m.as_mut_slice()): hash=hash*%31+%1
+			else: hash=hash*%31
+			continue
+		var ok=false
+		if ha_redact_prompt(kind:,notice: false):
+			let ns=ha_list(data: kv.as_slice().take(kn),names: false,edit b: sec.as_mut_slice())
+			if ns<2: return false
+			let r=ha_trim(s: a)
+			let lo=as_u32(r>>32)
+			let nr=ha_redactions(s: a.tail(lo).take(as_u32(r)-lo),keys: sec.as_slice().take(ns-1).tail(1),edit tmp: tmp.as_mut_slice(),edit b: red.as_mut_slice())
+			if nr==0xffffffff: return false
+			ok=ha_session(edit m: m.as_mut_slice(),edit b: log.as_mut_slice(),edit queue: queue.as_mut_slice(),edit toast: toast.as_mut_slice(),cwd: b"/workspace",printed:,seq:,kind:,s: red.as_slice().take(nr),arg:,notice: false)
+		else: ok=ha_session(edit m: m.as_mut_slice(),edit b: log.as_mut_slice(),edit queue: queue.as_mut_slice(),edit toast: toast.as_mut_slice(),cwd: b"/workspace",printed:,seq:,kind:,s: a,arg:,notice: false)
+		if not ok: return false
+		if m[16]==1:
+			if not ha_complete(edit m: m.as_mut_slice(),edit log: log.as_mut_slice(),edit b: toast.as_mut_slice(),mask: ha_mask(data: kv.as_slice().take(kn)),failed: false,cleared: arg.len==0,s: b"IMAGE"): return false
+		else if m[16]!=0:
+			let nn=ha_name(id: m[16]-1,edit b: name.as_mut_slice())
+			let r=ha_trim(s: arg)
+			let lo=as_u32(r>>32)
+			let nk=ha_update(data: kv.as_slice().take(kn),name: name.as_slice().take(nn),value: arg.tail(lo).take(as_u32(r)-lo),edit b: kv2.as_mut_slice())
+			if nk==0xffffffff or not ha_copy(s: kv2.as_slice().take(nk),edit dst: kv.as_mut_slice()): return false
+			kn=nk
+			if not ha_complete(edit m: m.as_mut_slice(),edit log: log.as_mut_slice(),edit b: toast.as_mut_slice(),mask: ha_mask(data: kv.as_slice().take(kn)),failed: false,cleared: arg.len==0,s: name.as_slice().take(nn)): return false
+		var nv: u32=0
+		if full: nv=ha_view(m: m.as_slice(),log: log.as_slice(),queue: queue.as_slice(),toast: toast.as_slice(),cwd: b"/workspace",mode: b"fullscreen",edit b: view.as_mut_slice())
+		else: nv=ha_view(m: m.as_slice(),log: log.as_slice(),queue: queue.as_slice(),toast: toast.as_slice(),cwd: b"/workspace",mode: b"inline",edit b: view.as_mut_slice())
+		if nv==0: return false
+		hash=ha_vhash2(h: hash,s: view.as_slice().take(nv))
+	return hash==expected

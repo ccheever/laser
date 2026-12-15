@@ -1,3 +1,14 @@
 file	line	was	became	reason
 text.lsrk	15	>	>=	The trim range starts at a scalar boundary in validated UTF-8. At j == start the byte is never a continuation byte. The extra iteration immediately breaks without changing j.
 png.lsrk	16	false	true	The 1620-byte preflight guarantees capacity. The PNG writer never branches on the failure latch. ha_tag checks position only, ha_raw uses tag results, and every ha_be and ha_crc result is discarded. Bytes and returned position are identical.
+png.lsrk	44	w.failed	false	ha_png refuses any loan shorter than 1620 bytes before writing, and it writes exactly 1620 bytes, so the writer cannot fail. test_png_capacity covers the preflight.
+png.lsrk	44	0	1	Same reason as the line above: this return is unreachable after the 1620-byte preflight.
+keys.lsrk	65	<	<=	The extra pass starts at i==file.len, where the line is empty. An empty line has no name and never matches, so left and right keep their values and the loop ends.
+keys.lsrk	74	>	>=	The extra pass runs only when z==a. If file[a-1] is a quote, z drops below a, and the following test z>a is false, as it is for z==a. ha_left and ha_right return their start and end unchanged for an empty or reversed range, and file[z-1] stays at or after the equals sign.
+keys.lsrk	153	>=	>	ha_update receives data sorted by name with unique names. When order is 0 the old entry is dropped by order!=0. Under > the new entry is placed at the next greater name or at the end, which is the same position, so the output is identical.
+lib.lsrk	13	true	false	Both callers of ha_source discard its result with let _=.
+lib.lsrk	22	true	false	Every caller of ha_plain discards its result with let _=.
+lib.lsrk	256	not	(removed)	Both callers of ha_kind, ha_entry and ha_models, discard its result with let _=. The bytes written do not depend on the returned flag.
+lib.lsrk	219	32	31	The buffer holds one of the three provider names from ha_name, at most 18 bytes (OPENROUTER_API_KEY), so 31 bytes hold every name.
+lib.lsrk	112	6	7	m[6] and m[7] are written together: ha_start sets m[6] to the pending entry id and m[7] to the next revision, which is at least 1, and ha_finish clears both. When m[9] approves immediately, ha_finish clears m[6] before m[7] is set. So m[7] is nonzero exactly when m[6] is.
+wire.lsrk	32	0	1	The four bytes are a length placeholder. Every ha_begin is paired with an ha_end that overwrites them, and when the writer has failed the caller refuses the whole reply.

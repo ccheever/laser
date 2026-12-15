@@ -8,8 +8,10 @@ fn main() {
         );
     }
     key_edges();
+    session_scripts();
     examples();
     extra();
+    blocks_by_segment();
     completions();
     let mut seed = 42u32;
     let mut inputs = vec!["", "X", "openrouter", "openai", "anthropic", "ollama"]
@@ -45,6 +47,57 @@ fn main() {
 use exact_plan::Value;
 use exact_terminal::CallHandler;
 use harness_terminal::{keys, HarnessData, Options};
+extern crate exact_markdown;
+/// Hash the whole view in the K wire encoding. K defers the Markdown blocks
+/// of assistant replies and help notices to the adapter, so those block
+/// lists hash as the bare deferral tag 11 on both sides.
+fn view_hash(v: &Value, image: &str, help: bool) -> u32 {
+    fn enc(v: &Value, image: &str, help: bool, b: &mut Vec<u8>) {
+        match v {
+            Value::Number(x) => {
+                b.push(2);
+                b.extend(x.to_le_bytes());
+            }
+            Value::Bool(x) => b.push(if *x { 6 } else { 5 }),
+            Value::List(items) | Value::Record(items) => {
+                let record = matches!(v, Value::Record(_));
+                b.push(if record { 3 } else { 4 });
+                let deferred = record
+                    && items.len() == 9
+                    && matches!(items[8], Value::List(_))
+                    && (items[1].as_str() == Some("assistant")
+                        || (help && items[1].as_str() == Some("notice")));
+                for (j, item) in items.iter().enumerate() {
+                    if deferred && j == 8 {
+                        b.push(11);
+                    } else {
+                        enc(item, image, help, b)
+                    }
+                }
+                b.push(0)
+            }
+            _ => {
+                if let Some(s) = v.as_str() {
+                    let s = if image.is_empty() {
+                        s.to_string()
+                    } else {
+                        s.replace(image, "IMAGE")
+                    };
+                    b.push(1);
+                    b.extend(u32::try_from(s.len()).unwrap().to_le_bytes());
+                    b.extend(s.as_bytes())
+                } else {
+                    b.push(7)
+                }
+            }
+        }
+    }
+    let mut b = vec![];
+    enc(v, image, help, &mut b);
+    b.iter()
+        .fold(0u32, |h, c| h.wrapping_mul(31).wrapping_add(*c as u32))
+}
+
 fn bytes(s: &str) -> String {
     s.bytes().map(|x| format!("\\x{x:02x}")).collect()
 }
@@ -73,8 +126,10 @@ fn examples() {
         "",
         "\n",
         "Z=0\n",
+        "Y=1\r",
+        "X\nY=1",
     ] {
-        for value in ["", "new"] {
+        for value in ["", "v", "new"] {
             std::fs::write(dir.join("keys"), old).unwrap();
             keys::write_line(&dir, "X", value).unwrap();
             let expected = std::fs::read_to_string(dir.join("keys")).unwrap();
@@ -100,6 +155,7 @@ fn examples() {
         "after-tab",
         "hello before clear",
         "",
+        "/image",
     ]
     .iter()
     .enumerate()
@@ -128,9 +184,8 @@ fn examples() {
                 Value::str(a),
                 Value::str(arg),
             ];
-            let Value::Record(r) = data.call("session", &input).unwrap() else {
-                panic!()
-            };
+            let view = data.call("session", &input).unwrap();
+            let Value::Record(r) = &view else { panic!() };
             if i == 0 {
                 assert!(data
                     .entry_models()
@@ -146,18 +201,35 @@ fn examples() {
             let Value::List(entries) = &r[7] else {
                 panic!()
             };
+            // The image file name holds this process id: compare it as IMAGE.
+            let image = entries
+                .iter()
+                .find_map(|e| match e {
+                    Value::Record(f) if f[1].as_str() == Some("image") => f[7].as_str(),
+                    _ => None,
+                })
+                .unwrap_or("");
+            if !image.is_empty() {
+                let _ = std::fs::remove_file(image);
+            }
             let mut summary = String::new();
             for v in entries.iter() {
                 let Value::Record(e) = v else { panic!() };
                 for j in [0, 1, 3, 4, 5] {
-                    summary.push_str(e[j].as_str().unwrap());
+                    let field = e[j].as_str().unwrap();
+                    if image.is_empty() {
+                        summary.push_str(field)
+                    } else {
+                        summary.push_str(&field.replace(image, "IMAGE"))
+                    }
                     summary.push('\0')
                 }
             }
             let digest = summary
                 .bytes()
                 .fold(0u32, |h, c| h.wrapping_mul(31).wrapping_add(c as u32));
-            println!("ha_trace(steps: b\"{steps}\", entries: {}, retired: {}, busy: {busy}, model: b\"{}\", queued: {}, tin: {}, tout: {}, epoch: {}, digest: {digest})",data.entry_count(),data.retired_count(),data.active_model(),q.len(),r[5].as_number().unwrap(),r[6].as_number().unwrap(),r[13].as_number().unwrap());
+            let whole = view_hash(&view, image, *prompt == "/help");
+            println!("ha_trace(steps: b\"{steps}\", entries: {}, retired: {}, busy: {busy}, model: b\"{}\", queued: {}, tin: {}, tout: {}, epoch: {}, digest: {digest}, whole: {whole})",data.entry_count(),data.retired_count(),data.active_model(),q.len(),r[5].as_number().unwrap(),r[6].as_number().unwrap(),r[13].as_number().unwrap());
         }
     }
 }
@@ -217,6 +289,10 @@ fn extra() {
         ("OPENAI_API_KEY=value1", " value2 "),
         ("OPENAI_API_KEY=\"fixture\"\nOPENAI_API_KEY=  ", ""),
         ("# comment", ""),
+        ("OPENAI_API_KEY='abcdef'", ""),
+        ("OPENAI_API_KEY=\"abcdef\"", ""),
+        ("OPENAI_API_KEY=abcdefg\nOPENAI_API_KEY", ""),
+        ("OPENAI_API_KEY=abcdefg\nOPENAI_API_KEY='\"'", ""),
     ] {
         std::fs::write(dir.join("keys"), file).unwrap();
         std::env::set_var("OPENAI_API_KEY", env);
@@ -245,6 +321,54 @@ fn extra() {
         "ha_ordered(first: b\"{}\", second: b\"{}\")",
         list[0], list[1]
     );
+    // Arbitrary set sequences: names and secrets in Keys order.
+    for ops in [
+        &[("Z", "zzzzzz"), ("A", "aaaaaa")][..],
+        &[
+            ("B", "bbbbbbb"),
+            ("A", "short"),
+            ("C", "cccccc"),
+            ("B", ""),
+            ("A", "aaaaaaa"),
+        ],
+        &[("M", "mmmmmm"), ("M", "nnnnnn"), ("A", ""), ("N", "")],
+    ] {
+        let mut keys = keys::Keys::default();
+        let mut encoded = vec![];
+        for (name, value) in ops {
+            keys.set(name, value).unwrap();
+            for s in [name, value] {
+                encoded.push(1);
+                encoded.extend(u32::try_from(s.len()).unwrap().to_le_bytes());
+                encoded.extend(s.as_bytes());
+            }
+        }
+        let debug = format!("{keys:?}");
+        let inner = debug.split_once('[').unwrap().1.split_once(']').unwrap().0;
+        let names: Vec<&str> = inner
+            .split(", ")
+            .filter(|n| !n.is_empty())
+            .map(|n| n.trim_matches('"'))
+            .collect();
+        let list = |items: &[&str]| {
+            let mut b = vec![4u8];
+            for s in items {
+                b.push(1);
+                b.extend(u32::try_from(s.len()).unwrap().to_le_bytes());
+                b.extend(s.as_bytes());
+            }
+            b.push(0);
+            b.iter().map(|x| format!("\\x{x:02x}")).collect::<String>()
+        };
+        let secrets = keys.secrets();
+        let secrets: Vec<&str> = secrets.iter().map(|s| s.as_str()).collect();
+        let ops = encoded.iter().map(|x| format!("\\x{x:02x}")).collect::<String>();
+        println!(
+            "ha_setcase(ops: b\"{ops}\", names: b\"{}\", values: b\"{}\")",
+            list(&names),
+            list(&secrets)
+        );
+    }
 }
 fn completions() {
     let mut d = HarnessData::new(Options::offline(None));
@@ -361,5 +485,247 @@ fn key_edges() {
             bytes(s),
             bytes(&keys::scrub(s, &keys))
         );
+    }
+    // The empty key last leaves exactly one five-byte record header.
+    let keys = vec!["xy".to_string(), String::new()];
+    println!(
+        "ha_manycase(s: b\"xyz\",keys: b\"\\x01\\x02\\x00\\x00\\x00xy\\x01\\x00\\x00\\x00\\x00\",expected: b\"{}\")",
+        bytes(&keys::scrub("xyz", &keys))
+    );
+}
+
+/// Seeded session scripts through the public HarnessData. Each step is a
+/// type byte (0 session call, 1 background notice, 2 poll), a mode byte
+/// (1 fullscreen), the sequence number and four length-prefixed strings:
+/// printed, kind, text and argument. A call chains the hash of its whole
+/// view, where every assistant and notice entry keeps only the deferral tag
+/// 11 for its blocks. A poll chains its flag.
+fn session_scripts() {
+    for name in keys::NAMES {
+        std::env::remove_var(name);
+    }
+    let prompts = [
+        "hello", "run ls", "run echo x", "bash it", "please approve", "/help", "/clear", "/diff",
+        "/unicode", "/ascii", "/image", "/stress 3", "/stress 0", "/stress abc", "/model mock-fast",
+        "/model openai/default", "/model", "/key", "/nope", "", "  hi  ", "use sk-123456 now",
+        "abcdef twice abcdef",
+    ];
+    let printed = ["", "1", "2", "3", "5", "0", "01", "x", "4294967295", "4294967296"];
+    let models = ["mock", "mock-fast", "anthropic/default", "openai/default", "nope"];
+    let providers = ["openai", "anthropic", "openrouter", "bogus"];
+    let values = ["sk-123456", "", " short ", "abcdef", "  x  "];
+    let notices = ["background done", "**bold** note", ""];
+    let mut seed = 0x2545f491u32;
+    let mut next = |n: u32| {
+        seed ^= seed << 13;
+        seed ^= seed >> 17;
+        seed ^= seed << 5;
+        seed % n
+    };
+    for script in 0..40 {
+        let data = HarnessData::new(Options::offline(None));
+        let mut steps = vec![];
+        let mut hash = 0u32;
+        let mut seq = 0i64;
+        let mut images: Vec<String> = vec![];
+        let count = if script % 10 == 9 { 120 } else { 30 };
+        for _ in 0..count {
+            let pick = next(20);
+            let kind_of = if pick < 2 { 1 } else if pick < 4 { 2 } else { 0 };
+            let mode = next(4) == 0;
+            seq += [1, 1, 1, 0, -1, 2][next(6) as usize];
+            let seq_byte = seq.clamp(0, 255);
+            let p = printed[next(printed.len() as u32) as usize];
+            let (kind, a, arg) = match next(10) {
+                0..=4 => ("submit", prompts[next(prompts.len() as u32) as usize].to_string(), ""),
+                5 => ("approve", format!("appr-{}", next(8)), ["yes", "no", "always", ""][next(4) as usize]),
+                6 => ("interrupt", String::new(), ""),
+                7 => ("setModel", models[next(models.len() as u32) as usize].to_string(), ""),
+                8 => ("setKey", providers[next(4) as usize].to_string(), values[next(values.len() as u32) as usize]),
+                _ => ("bogus", "x".to_string(), ""),
+            };
+            let note = notices[next(3) as usize];
+            steps.extend([kind_of, mode as u8, seq_byte as u8]);
+            for t in [p, kind, if kind_of == 1 { note } else { &a }, arg] {
+                steps.push(t.len() as u8);
+                steps.extend(t.as_bytes());
+            }
+            match kind_of {
+                1 => data.push_background_notice(note),
+                2 => {
+                    let mut d = data.clone();
+                    hash = hash.wrapping_mul(31).wrapping_add(d.poll_changed() as u32);
+                }
+                _ => {
+                    let input = [
+                        Value::str(if mode { "fullscreen" } else { "inline" }),
+                        Value::str(p),
+                        Value::Unit,
+                        Value::Number(seq_byte as f64),
+                        Value::str(kind),
+                        Value::str(&a),
+                        Value::str(arg),
+                    ];
+                    let mut d = data.clone();
+                    let view = d.call("session", &input).unwrap();
+                    let Value::Record(r) = &view else { panic!() };
+                    let Value::List(entries) = &r[7] else { panic!() };
+                    for e in entries.iter() {
+                        if let Value::Record(f) = e {
+                            let path = f[7].as_str().unwrap_or("");
+                            if f[1].as_str() == Some("image") && !images.iter().any(|x| x == path) {
+                                let _ = std::fs::remove_file(path);
+                                images.push(path.to_string());
+                            }
+                        }
+                    }
+                    hash = session_hash(hash, &view, &images);
+                }
+            }
+        }
+        println!(
+            "ha_play(steps: b\"{}\",expected: {hash})",
+            steps.iter().map(|x| format!("\\x{x:02x}")).collect::<String>()
+        );
+    }
+}
+
+fn session_hash(h: u32, v: &Value, images: &[String]) -> u32 {
+    fn enc(v: &Value, images: &[String], b: &mut Vec<u8>) {
+        match v {
+            Value::Number(x) => {
+                b.push(2);
+                b.extend(x.to_le_bytes());
+            }
+            Value::Bool(x) => b.push(if *x { 6 } else { 5 }),
+            Value::List(items) | Value::Record(items) => {
+                let record = matches!(v, Value::Record(_));
+                b.push(if record { 3 } else { 4 });
+                let deferred = record
+                    && items.len() == 9
+                    && matches!(items[8], Value::List(_))
+                    && matches!(items[1].as_str(), Some("assistant" | "notice"));
+                for (j, item) in items.iter().enumerate() {
+                    if deferred && j == 8 {
+                        b.push(11);
+                    } else {
+                        enc(item, images, b)
+                    }
+                }
+                b.push(0)
+            }
+            _ => {
+                if let Some(s) = v.as_str() {
+                    let mut s = s.to_string();
+                    for image in images {
+                        s = s.replace(image.as_str(), "IMAGE");
+                    }
+                    b.push(1);
+                    b.extend(u32::try_from(s.len()).unwrap().to_le_bytes());
+                    b.extend(s.as_bytes())
+                } else {
+                    b.push(7)
+                }
+            }
+        }
+    }
+    let mut b = vec![];
+    enc(v, images, &mut b);
+    b.iter()
+        .fold(h, |h, c| h.wrapping_mul(31).wrapping_add(*c as u32))
+}
+
+fn blocks_wire(s: &str) -> String {
+    let mut b = vec![4u8];
+    for block in harness_terminal::markdown_to_blocks(s) {
+        b.push(3);
+        for field in [block.id, block.kind, block.lang, block.body] {
+            b.push(1);
+            b.extend((u32::try_from(field.len()).unwrap()).to_le_bytes());
+            b.extend(field.as_bytes());
+        }
+        b.push(0)
+    }
+    b.push(0);
+    b.iter().map(|v| format!("\\x{v:02x}")).collect()
+}
+
+/// Each document is cut by the Rust segmenter. The K input is one
+/// (tag, label, body) triple per segment, as the adapter builds it from the
+/// K segmenter; the answer is Rust markdown_to_blocks on the whole document.
+fn blocks_by_segment() {
+    use exact_markdown::Segment;
+    let docs = [
+        "![A cat](cat.png)",
+        "![Clip](movie.mp4)",
+        "![](<my file.png>)",
+        "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+        "[Talk](https://youtu.be/abc123)",
+        "| a | b |\n|---|---|\n| 1 | **2** |\n| \u{fc}n\u{ef} | x |",
+        "| a | b | c |\n|---|---|---|\n| 1 |\n| 1 | 2 | 3 |",
+        "| h |\n|---|\n| `code` |",
+        "```exact-chart\n{\"a\":1}\n\n\n```",
+        "```widget\nbody\n",
+        "```x3wd\n```",
+        "intro\n\n![x](y.png)\n\nmid\n\n| h |\n|---|\n| v |\n\nend",
+        "  ```py\n  x\n  ```\n",
+        "text\n```rs\ncode\n\n",
+        "```",
+        "```\n```",
+        "a\n```\n\n\n",
+        "a\n\n```\nb",
+        "a\r\n```x\r\nb\r\n```\r\nc",
+        "a\r\n\r\nb\r\nc\r\n",
+        "x\ry\r\n\r",
+        "```\r\nb\r\r\n\r\n```",
+        "```\r\n\r\n\r\n",
+        "```\nb\r",
+        "t\r\n```\r\n```\r\n",
+        "```  rs  \nx\n```",
+        "```x\ny\n``` trailing\nafter",
+        "```a\n1\n```\n```b\n2\n```",
+        "x\u{a0}",
+        "\u{a0}y\u{85}",
+        "\u{3000}z\u{2003}\n\n```\n\u{a0}\n```\n\u{1680}w\u{1680}",
+        "\u{20ac}\u{a0}",
+        "\ttab\n",
+        "- item\n  ```\n  in list\n  ```\n",
+        "> quote\n> ```\n> q\n> ```",
+        "para\n\n\n\n",
+        "",
+        "\n\n",
+    ];
+    for doc in docs {
+        let mut segs = vec![];
+        let mut push = |tag: u8, label: &str, body: &str| {
+            segs.push(tag);
+            for x in [label, body] {
+                segs.extend(u32::try_from(x.len()).unwrap().to_le_bytes());
+                segs.extend(x.as_bytes());
+            }
+        };
+        for seg in exact_markdown::segments(doc, 0) {
+            match seg {
+                Segment::Text(raw) => push(b'T', "", raw),
+                Segment::Fence { lang, body, .. } => push(b'F', lang, body),
+                Segment::Widget { kind, body, .. } => push(b'W', kind, body),
+                Segment::Image { caption, src } => push(b'I', caption, &src),
+                Segment::Video { caption, src } => push(b'V', caption, &src),
+                Segment::Embed { caption, embed } => push(b'E', caption, &embed.url),
+                Segment::Table { rows } => {
+                    let mut cells = String::new();
+                    for row in rows {
+                        for c in row {
+                            cells.push_str(&exact_markdown::plain(c));
+                            cells.push('\0');
+                        }
+                        cells.push('\n');
+                    }
+                    push(b'A', "", &cells)
+                }
+            }
+        }
+        let segs = segs.iter().map(|v| format!("\\x{v:02x}")).collect::<String>();
+        println!("ha_segcase(segs: b\"{segs}\",expected: b\"{}\")", blocks_wire(doc));
     }
 }

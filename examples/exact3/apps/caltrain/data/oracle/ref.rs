@@ -170,6 +170,23 @@ fn queries() {
         "search",
         vec![s("this query has more than thirty two bytes"), zero()],
     ));
+    // Location shapes with in-range numbers, so only the shape check can refuse,
+    // and an empty search, which matches every station.
+    let list = |a, b| Value::List(vec![N(a), N(b)].into());
+    for location in [
+        Value::record(vec![N(1.), N(2.), N(3.)]),
+        Value::record(vec![N(1.)]),
+        Value::record(vec![]),
+        list(37.5, -122.),
+        N(37.5),
+        s("37.5,-122"),
+    ] {
+        cases.push(("stations", vec![location.clone()]));
+        cases.push(("nearest", vec![location.clone(), N(3.)]));
+        cases.push(("station", vec![s("mv"), location]));
+    }
+    cases.push(("search", vec![s(""), zero()]));
+    cases.push(("search", vec![s("a"), zero()]));
     cases.push(("board", vec![s("sf"), s("south"), N(day + 300. * 60000.)]));
     cases.push(("nextTrains", vec![N(day + 248. * 60000.)]));
     for n in [-1., 1.5, f64::INFINITY, 10., 0., 3., 9.] {
@@ -253,10 +270,26 @@ fn drawing() {
             train.clone(),
         ]),
         Value::list(vec![train.clone()]),
+        // Entries that are not five-field departures are skipped by Rust,
+        // whatever bytes follow them.
+        Value::list(vec![Value::Number(1300000.), train.clone()]),
+        Value::list(vec![Value::str("x"), train.clone()]),
+        Value::list(vec![
+            Value::record(vec![Value::Unit, Value::Unit, Value::Number(1300000.)]),
+            train.clone(),
+        ]),
+        Value::list(vec![
+            Value::record(vec![Value::Unit, Value::Unit, Value::Unit, Value::Unit, Value::Unit]),
+            train.clone(),
+        ]),
+        Value::list(vec![
+            Value::list(vec![Value::Unit, Value::Unit, Value::Unit, Value::Unit, Value::Number(1250000.)]),
+            train.clone(),
+        ]),
     ] {
         let mut b = vec![];
         encode(&board, &mut b);
-        for t in [0., 1200000., 1200001.] {
+        for t in [0., 1200000., 1200001., 1250000.] {
             let v = caltrain_data::map::train_progress(&board, t).unwrap_or(-1.);
             println!("ct_progress_of(a: b\"{}\",now: {t:?})=={v:?}", bytes(&b));
         }
@@ -285,10 +318,13 @@ fn drawing() {
             Value::Number(600000.),
             Value::Number(16.),
         ];
-        for bad in [None, Some(0), Some(1), Some(3), Some(4), Some(5)] {
+        // Some(6) moves the clock 20 minutes before the train: progress is exactly 0.
+        for bad in [None, Some(0), Some(1), Some(3), Some(4), Some(5), Some(6)] {
             let mut args = args.clone();
             if let Some(i) = bad {
-                if i == 5 {
+                if i == 6 {
+                    args[3] = Value::Number(0.);
+                } else if i == 5 {
                     args.pop();
                 } else {
                     args[i] = Value::Unit;

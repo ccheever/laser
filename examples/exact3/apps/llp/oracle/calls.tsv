@@ -1,0 +1,6 @@
+corpus.rs::count_ci	llp_count	return if q.is_empty(){0}else{s.to_ascii_lowercase().match_indices(&q.to_ascii_lowercase()).count()};
+corpus.rs::parse_llp_number	llp_number
+corpus.rs::scan_corpus	llp_directory llp_entry llp_order llp_append
+lib.rs::call	llp_reader llp_request md_request llp_blocks llp_document llp_error llp_index llp_link llp_locate llp_neighbors llp_page llp_page_row llp_parent llp_probe llp_rank llp_reference llp_remember llp_result llp_results llp_start
+corpus.rs::discover_default_root	llp_root
+lib.rs::starting_at	host

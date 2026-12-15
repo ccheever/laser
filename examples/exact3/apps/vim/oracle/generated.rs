@@ -26,9 +26,61 @@ fn unicode() -> usize {
             ch.is_whitespace(),
             "U+{cp:04X}"
         );
+        let mut src = [0; 4];
+        let mut dst = [0; 16];
+        let input = ch.encode_utf8(&mut src).as_bytes();
+        for (upper, expected) in [
+            (false, ch.to_lowercase().collect::<String>()),
+            (true, ch.to_uppercase().collect::<String>()),
+        ] {
+            let n = k::base_case(input, upper, &mut dst).unwrap();
+            assert_eq!(
+                &dst[..usize::try_from(n).unwrap()],
+                expected.as_bytes(),
+                "U+{cp:04X} upper={upper}"
+            );
+        }
         count += 1;
     }
     count
+}
+// Compare the numeric parse, verb and argument split used by execute_ex_command.
+// The caller trims the command before dispatch. Invalid numeric input falls
+// through to the verb match, including a bare sign or usize overflow.
+fn ex(cmd: &str, lines: u32, dirty: bool, i: usize) {
+    let cmd = cmd.trim();
+    let mut result = [0];
+    let actual = k::vim_ex(cmd.as_bytes(), lines, dirty, &mut result)
+        .unwrap_or_else(|e| panic!("seed 42 case {i} {cmd:?} lines={lines}: {e:?}"));
+    let expected = if cmd.is_empty() {
+        (0, 0)
+    } else if let Ok(n) = cmd.parse::<usize>() {
+        (
+            1,
+            n.saturating_sub(1).min((lines as usize).saturating_sub(1)),
+        )
+    } else {
+        let mut parts = cmd.splitn(2, char::is_whitespace);
+        let verb = parts.next().unwrap();
+        let arg = parts.next().map(str::trim).filter(|s| !s.is_empty());
+        let op = match verb {
+            "w" | "write" => 2,
+            "q" | "quit" if dirty => 3,
+            "q" | "quit" | "q!" | "quit!" => 4,
+            "wq" | "x" => 5,
+            "e" | "edit" if arg.is_none() => 6,
+            "e" | "edit" if dirty => 7,
+            "e" | "edit" => 8,
+            "noh" | "nohlsearch" => 9,
+            _ => 10,
+        };
+        (op, verb.len())
+    };
+    assert_eq!(
+        (actual, result[0] as usize),
+        expected,
+        "seed 42 case {i} {cmd:?} lines={lines} dirty={dirty}"
+    );
 }
 fn main() {
     let scalars = unicode();
@@ -74,10 +126,42 @@ fn main() {
                 "seed 42 case {i} {s:?} {q:?}"
             );
         }
+        let mut cmd = rng.text(&[
+            "0",
+            "1",
+            "42",
+            "9999999999",
+            "+",
+            "-",
+            "++",
+            "18446744073709551615",
+            "18446744073709551616",
+            "0000000000000000000000",
+            "٣",
+            "\0",
+            "\u{a0}",
+            "\t",
+            " ",
+            "e",
+            "edit",
+            "quit",
+            "!",
+            "w",
+            "q",
+            "x",
+            "noh",
+            "nohlsearch",
+            "a.md",
+        ]);
+        if i % 4 == 0 {
+            cmd = format!("+{}{}", rng.next(), rng.next());
+        }
+        let lines = [0, 1, 2, 10, u32::MAX, u32::try_from(rng.next()).unwrap()][rng.next() % 6];
+        ex(&cmd, lines, rng.next() % 2 == 0, i);
         count += 1;
     }
     for byte in 0..=255u8 {
         assert_eq!(k::vim_load(&[byte], &mut m, &mut d).unwrap(), byte < 128);
     }
-    println!("matched {count} generated Vim documents and searches and {scalars} Unicode scalars");
+    println!("matched {count} generated Vim documents, searches and ex commands and {scalars} Unicode scalars");
 }

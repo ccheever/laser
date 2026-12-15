@@ -1,7 +1,434 @@
 file	line	class	was	became	result	seconds	source
-session.lsrk	11	1	id==1	false	refused	16	if id==1:
-session.lsrk	132	1	needle.len>s.len	false	refused	20	if needle.len>s.len: return false
-session.lsrk	257	1	s[0]!=47	true	refused	17	if s[0]!=47:
-session.lsrk	284	1	m[6]==0	true	refused	11	if m[6]==0: return true
-session.lsrk	293	1	>	>=	SURVIVED	24	if m[18]>0:
-session.lsrk	323	1	ha_eq(s: kind, t: b"setKey")	false	refused	22	if ha_eq(s: kind, t: b"setKey"):
+session.lsrk	11	1	==	!=	refused	6	if id==1:
+session.lsrk	11	1	id==1	true	refused	7	if id==1:
+session.lsrk	11	1	id==1	false	refused	7	if id==1:
+session.lsrk	13	1	id==2	true	refused	7	if id==2:
+session.lsrk	13	1	==	!=	refused	6	if id==2:
+session.lsrk	13	1	id==2	false	refused	7	if id==2:
+session.lsrk	15	1	id==3	true	refused	8	if id==3:
+session.lsrk	15	1	==	!=	refused	7	if id==3:
+session.lsrk	15	1	id==3	false	SURVIVED	7	if id==3:
+session.lsrk	17	1	id==4	true	refused	7	if id==4:
+session.lsrk	17	1	==	!=	refused	6	if id==4:
+session.lsrk	17	1	id==4	false	SURVIVED	9	if id==4:
+session.lsrk	19	1	true	false	SURVIVED	7	return true
+session.lsrk	22	1	id==1	true	SURVIVED	7	if id==1:
+session.lsrk	22	1	==	!=	SURVIVED	7	if id==1:
+session.lsrk	22	1	id==1	false	SURVIVED	6	if id==1:
+session.lsrk	22	3	1	2	SURVIVED	6	if id==1:
+session.lsrk	24	1	==	!=	SURVIVED	7	if id==2:
+session.lsrk	24	1	id==2	false	SURVIVED	7	if id==2:
+session.lsrk	24	1	id==2	true	SURVIVED	7	if id==2:
+session.lsrk	26	1	==	!=	SURVIVED	7	if id==3:
+session.lsrk	26	1	id==3	false	SURVIVED	8	if id==3:
+session.lsrk	26	1	id==3	true	SURVIVED	7	if id==3:
+session.lsrk	28	1	id==4	false	SURVIVED	7	if id==4:
+session.lsrk	28	1	==	!=	SURVIVED	5	if id==4:
+session.lsrk	28	1	id==4	true	SURVIVED	6	if id==4:
+session.lsrk	30	1	true	false	SURVIVED	7	return true
+session.lsrk	33	1	true	false	refused	7	if id<=2: return true
+session.lsrk	33	1	id<=2	false	refused	7	if id<=2: return true
+session.lsrk	33	1	id<=2	true	refused	7	if id<=2: return true
+session.lsrk	33	1	<=	<	refused	6	if id<=2: return true
+session.lsrk	34	1	id==3	true	refused	6	if id==3: return (mask&3)!=0
+session.lsrk	34	1	!=	==	SURVIVED	6	if id==3: return (mask&3)!=0
+session.lsrk	34	1	==	!=	refused	7	if id==3: return (mask&3)!=0
+session.lsrk	34	1	id==3	false	SURVIVED	7	if id==3: return (mask&3)!=0
+session.lsrk	34	2	&	|	SURVIVED	7	if id==3: return (mask&3)!=0
+session.lsrk	34	3	3	2	SURVIVED	6	if id==3: return (mask&3)!=0
+session.lsrk	35	1	!=	==	refused	6	return (mask&5)!=0
+session.lsrk	35	2	&	|	refused	6	return (mask&5)!=0
+session.lsrk	39	1	false	true	refused	6	var w=HaWriter(pos: 0,failed: false)
+session.lsrk	39	3	0	1	SURVIVED	6	var w=HaWriter(pos: 0,failed: false)
+session.lsrk	40	1	<	<=	refused	0	for i in 1..<5:
+session.lsrk	42	1	false	true	SURVIVED	6	var t=HaWriter(pos: 0,failed: false)
+session.lsrk	44	1	ha_eq(s: temp.as_slice().take(t.pos), t: s) and ha_available(mask: m[13], id: i)	false	refused	7	if ha_eq(s: temp.as_slice().take(t.pos), t: s) and ha_available(mask: m[13], id: i):
+session.lsrk	44	1	and	or	refused	8	if ha_eq(s: temp.as_slice().take(t.pos), t: s) and ha_available(mask: m[13], id: i):
+session.lsrk	44	1	ha_eq(s: temp.as_slice().take(t.pos), t: s) and ha_available(mask: m[13], id: i)	true	refused	9	if ha_eq(s: temp.as_slice().take(t.pos), t: s) and ha_available(mask: m[13], id: i):
+session.lsrk	49	1	not	(removed)	refused	7	return not w.failed
+session.lsrk	54	1	not	(removed)	SURVIVED	6	return not w.failed
+session.lsrk	57	2	+	-	refused	7	let p=24+6*m[1]
+session.lsrk	58	1	<	<=	SURVIVED	6	if p>m.len or m.len-p<6: return 0
+session.lsrk	58	1	p>m.len or m.len-p<6	true	refused	7	if p>m.len or m.len-p<6: return 0
+session.lsrk	58	1	>	>=	SURVIVED	7	if p>m.len or m.len-p<6: return 0
+session.lsrk	58	1	p>m.len or m.len-p<6	false	SURVIVED	7	if p>m.len or m.len-p<6: return 0
+session.lsrk	58	1	or	and	SURVIVED	7	if p>m.len or m.len-p<6: return 0
+session.lsrk	58	2	-	+	SURVIVED	6	if p>m.len or m.len-p<6: return 0
+session.lsrk	59	2	+	-	refused	7	m[2]=m[2]+1
+session.lsrk	61	2	+	-	refused	6	m[p+1]=kind
+session.lsrk	62	2	+	-	refused	6	m[p+2]=model
+session.lsrk	63	2	+	-	refused	6	m[p+3]=0
+session.lsrk	64	2	+	-	refused	6	m[p+4]=m[0]
+session.lsrk	65	2	+	-	refused	6	m[p+5]=len
+session.lsrk	66	2	+	-	refused	6	m[0]=m[0]+len
+session.lsrk	67	2	+	-	refused	6	m[1]=m[1]+1
+session.lsrk	67	3	1	2	refused	6	m[1]=m[1]+1
+session.lsrk	67	3	1	2	refused	6	m[1]=m[1]+1
+session.lsrk	71	1	false	true	refused	7	var w=HaWriter(pos: m[0],failed: false)
+session.lsrk	73	1	w.failed	true	refused	7	if w.failed: return false
+session.lsrk	73	1	w.failed	false	SURVIVED	7	if w.failed: return false
+session.lsrk	73	1	false	true	SURVIVED	6	if w.failed: return false
+session.lsrk	74	1	!=	==	refused	7	return ha_row(edit m:, kind:, model:, len: s.len)!=0
+session.lsrk	77	1	false	true	refused	8	var w=HaWriter(pos: m[0],failed: false)
+session.lsrk	83	1	false	true	refused	7	if w.failed: return false
+session.lsrk	83	1	w.failed	true	refused	7	if w.failed: return false
+session.lsrk	83	1	w.failed	false	refused	7	if w.failed: return false
+session.lsrk	84	1	!=	==	refused	7	return ha_row(edit m:, kind: 1, model: 0, len: w.pos-m[0])!=0
+session.lsrk	84	2	-	+	SURVIVED	6	return ha_row(edit m:, kind: 1, model: 0, len: w.pos-m[0])!=0
+session.lsrk	89	1	m.len<30 or base_validate(cwd)!=as_u64(cwd.len)	true	refused	7	if m.len<30 or base_validate(cwd)!=as_u64(cwd.len): return false
+session.lsrk	89	1	m.len<30 or base_validate(cwd)!=as_u64(cwd.len)	false	SURVIVED	6	if m.len<30 or base_validate(cwd)!=as_u64(cwd.len): return false
+session.lsrk	89	1	false	true	SURVIVED	7	if m.len<30 or base_validate(cwd)!=as_u64(cwd.len): return false
+session.lsrk	89	1	or	and	SURVIVED	7	if m.len<30 or base_validate(cwd)!=as_u64(cwd.len): return false
+session.lsrk	89	1	<	<=	SURVIVED	7	if m.len<30 or base_validate(cwd)!=as_u64(cwd.len): return false
+session.lsrk	89	1	!=	==	refused	6	if m.len<30 or base_validate(cwd)!=as_u64(cwd.len): return false
+session.lsrk	90	1	<	<=	refused	0	for i in 0..<24:
+session.lsrk	99	1	printed.len==0	false	SURVIVED	6	if printed.len==0: return true
+session.lsrk	99	1	true	false	SURVIVED	7	if printed.len==0: return true
+session.lsrk	99	1	==	!=	refused	6	if printed.len==0: return true
+session.lsrk	99	1	printed.len==0	true	refused	6	if printed.len==0: return true
+session.lsrk	101	1	<	<=	refused	0	for i in 0..<printed.len:
+session.lsrk	103	1	c<48 or c>57 or (i==0 and c==48) or id>429496729	false	SURVIVED	7	if c<48 or c>57 or (i==0 and c==48) or id>429496729:
+session.lsrk	103	1	or	and	SURVIVED	7	if c<48 or c>57 or (i==0 and c==48) or id>429496729:
+session.lsrk	103	1	>	>=	SURVIVED	7	if c<48 or c>57 or (i==0 and c==48) or id>429496729:
+session.lsrk	103	1	<	<=	SURVIVED	6	if c<48 or c>57 or (i==0 and c==48) or id>429496729:
+session.lsrk	103	1	and	or	refused	6	if c<48 or c>57 or (i==0 and c==48) or id>429496729:
+session.lsrk	103	1	c<48 or c>57 or (i==0 and c==48) or id>429496729	true	refused	6	if c<48 or c>57 or (i==0 and c==48) or id>429496729:
+session.lsrk	103	1	>	>=	SURVIVED	6	if c<48 or c>57 or (i==0 and c==48) or id>429496729:
+session.lsrk	103	1	==	!=	refused	6	if c<48 or c>57 or (i==0 and c==48) or id>429496729:
+session.lsrk	103	1	==	!=	SURVIVED	7	if c<48 or c>57 or (i==0 and c==48) or id>429496729:
+session.lsrk	103	1	or	and	SURVIVED	6	if c<48 or c>57 or (i==0 and c==48) or id>429496729:
+session.lsrk	103	1	or	and	SURVIVED	10	if c<48 or c>57 or (i==0 and c==48) or id>429496729:
+session.lsrk	103	3	48	49	SURVIVED	6	if c<48 or c>57 or (i==0 and c==48) or id>429496729:
+session.lsrk	105	1	true	false	SURVIVED	8	return true
+session.lsrk	106	1	id==429496729 and c>53	false	SURVIVED	7	if id==429496729 and c>53: return true
+session.lsrk	106	1	true	false	SURVIVED	8	if id==429496729 and c>53: return true
+session.lsrk	106	1	>	>=	SURVIVED	7	if id==429496729 and c>53: return true
+session.lsrk	106	1	id==429496729 and c>53	true	refused	6	if id==429496729 and c>53: return true
+session.lsrk	106	1	==	!=	SURVIVED	7	if id==429496729 and c>53: return true
+session.lsrk	106	1	and	or	SURVIVED	7	if id==429496729 and c>53: return true
+session.lsrk	107	2	+	-	refused	7	id=id*10+(as_u32(c)-48)
+session.lsrk	107	2	-	+	refused	7	id=id*10+(as_u32(c)-48)
+session.lsrk	108	1	==	!=	refused	7	if id==m[14]: return true
+session.lsrk	108	1	id==m[14]	false	SURVIVED	7	if id==m[14]: return true
+session.lsrk	108	1	id==m[14]	true	refused	7	if id==m[14]: return true
+session.lsrk	108	1	true	false	SURVIVED	8	if id==m[14]: return true
+session.lsrk	111	1	<	<=	refused	0	for i in 0..<n:
+session.lsrk	112	2	+	-	SURVIVED	6	let p=24+6*i
+session.lsrk	113	1	m[p]==m[6]	false	SURVIVED	6	if m[p]==m[6]: return true
+session.lsrk	113	1	true	false	SURVIVED	7	if m[p]==m[6]: return true
+session.lsrk	113	1	m[p]==m[6]	true	refused	9	if m[p]==m[6]: return true
+session.lsrk	113	1	==	!=	refused	7	if m[p]==m[6]: return true
+session.lsrk	114	1	m[p]!=id	true	refused	5	if m[p]!=id: continue
+session.lsrk	114	1	!=	==	refused	7	if m[p]!=id: continue
+session.lsrk	114	1	m[p]!=id	false	SURVIVED	6	if m[p]!=id: continue
+session.lsrk	115	2	+	-	refused	7	let bytes=m[p+4]+m[p+5]
+session.lsrk	115	2	+	-	SURVIVED	6	let bytes=m[p+4]+m[p+5]
+session.lsrk	115	2	+	-	SURVIVED	6	let bytes=m[p+4]+m[p+5]
+session.lsrk	117	1	<	<=	refused	1	for j in bytes..<total:
+session.lsrk	118	2	-	+	SURVIVED	5	b[j-bytes]=b[j]
+session.lsrk	119	2	+	-	refused	6	let cut=i+1
+session.lsrk	120	1	<	<=	refused	0	for j in cut..<n:
+session.lsrk	121	2	+	-	SURVIVED	6	let dst=24+6*(j-cut)
+session.lsrk	121	2	-	+	SURVIVED	6	let dst=24+6*(j-cut)
+session.lsrk	122	1	<	<=	refused	0	for k in 0..<6:
+session.lsrk	123	2	+	-	SURVIVED	7	m[dst+k]=m[24+6*j+k]
+session.lsrk	123	2	+	-	SURVIVED	6	m[dst+k]=m[24+6*j+k]
+session.lsrk	123	2	+	-	SURVIVED	6	m[dst+k]=m[24+6*j+k]
+session.lsrk	124	2	+	-	SURVIVED	7	m[dst+4]=m[dst+4]-bytes
+session.lsrk	124	2	+	-	SURVIVED	6	m[dst+4]=m[dst+4]-bytes
+session.lsrk	124	2	-	+	SURVIVED	6	m[dst+4]=m[dst+4]-bytes
+session.lsrk	125	2	-	+	SURVIVED	6	m[0]=total-bytes
+session.lsrk	126	2	-	+	refused	7	m[1]=n-cut
+session.lsrk	127	2	+	-	refused	7	m[3]=m[3]+cut
+session.lsrk	128	1	true	false	SURVIVED	7	return true
+session.lsrk	129	1	true	false	SURVIVED	7	return true
+session.lsrk	132	1	>	>=	SURVIVED	7	if needle.len>s.len: return false
+session.lsrk	132	1	false	true	refused	6	if needle.len>s.len: return false
+session.lsrk	132	1	needle.len>s.len	false	refused	6	if needle.len>s.len: return false
+session.lsrk	132	1	needle.len>s.len	true	refused	7	if needle.len>s.len: return false
+session.lsrk	133	2	-	+	refused	7	let n=s.len-needle.len+1
+session.lsrk	133	2	+	-	SURVIVED	6	let n=s.len-needle.len+1
+session.lsrk	134	1	<	<=	refused	0	for i in 0..<n:
+session.lsrk	135	1	true	false	refused	7	var ok=true
+session.lsrk	136	1	<	<=	refused	0	for j in 0..<needle.len:
+session.lsrk	137	2	+	-	refused	7	var c=s[i+j]
+session.lsrk	138	1	c>=65 and c<=90	false	SURVIVED	6	if c>=65 and c<=90: c=c+32
+session.lsrk	138	1	>=	>	SURVIVED	6	if c>=65 and c<=90: c=c+32
+session.lsrk	138	1	<=	<	SURVIVED	6	if c>=65 and c<=90: c=c+32
+session.lsrk	138	1	c>=65 and c<=90	true	refused	7	if c>=65 and c<=90: c=c+32
+session.lsrk	138	1	and	or	refused	8	if c>=65 and c<=90: c=c+32
+session.lsrk	138	2	+	-	SURVIVED	6	if c>=65 and c<=90: c=c+32
+session.lsrk	139	1	c!=needle[j]	false	refused	8	if c!=needle[j]:
+session.lsrk	139	1	!=	==	refused	7	if c!=needle[j]:
+session.lsrk	139	1	c!=needle[j]	true	refused	8	if c!=needle[j]:
+session.lsrk	140	1	false	true	refused	6	ok=false
+session.lsrk	142	1	ok	false	refused	7	if ok: return true
+session.lsrk	142	1	ok	true	refused	7	if ok: return true
+session.lsrk	142	1	true	false	refused	6	if ok: return true
+session.lsrk	143	1	false	true	refused	7	return false
+session.lsrk	147	1	<	<=	refused	0	for i in 0..<n:
+session.lsrk	148	2	+	-	refused	7	let p=24+6*i
+session.lsrk	149	1	!=	==	refused	7	if m[p]!=m[6]: continue
+session.lsrk	149	1	m[p]!=m[6]	true	refused	7	if m[p]!=m[6]: continue
+session.lsrk	149	1	m[p]!=m[6]	false	refused	9	if m[p]!=m[6]: continue
+session.lsrk	150	1	false	true	refused	7	var w=HaWriter(pos: m[0],failed: false)
+session.lsrk	151	1	approved	true	refused	6	if approved:
+session.lsrk	151	1	approved	false	refused	7	if approved:
+session.lsrk	152	2	+	-	refused	6	m[p+3]=1
+session.lsrk	155	2	+	-	refused	7	m[p+3]=2
+session.lsrk	158	2	+	-	refused	6	let len=m[p+5]
+session.lsrk	158	3	5	4	refused	6	let len=m[p+5]
+session.lsrk	159	2	+	-	SURVIVED	6	let start=m[p+4]
+session.lsrk	160	1	<	<=	refused	0	for j in 0..<len:
+session.lsrk	161	2	+	-	SURVIVED	7	let c=b[start+j]
+session.lsrk	166	1	w.failed	false	SURVIVED	7	if w.failed: return false
+session.lsrk	166	1	false	true	SURVIVED	7	if w.failed: return false
+session.lsrk	166	1	w.failed	true	refused	9	if w.failed: return false
+session.lsrk	167	2	-	+	refused	6	let size=w.pos-m[0]
+session.lsrk	168	2	+	-	refused	7	m[11]=m[11]+size*2
+session.lsrk	171	3	8	9	refused	6	let model=m[8]
+session.lsrk	172	1	!=	==	refused	6	return ha_row(edit m:, kind: 4, model:, len: size)!=0
+session.lsrk	173	1	false	true	SURVIVED	6	return false
+session.lsrk	178	2	+	-	refused	6	m[10]=m[10]+2*s.len
+session.lsrk	178	3	10	9	refused	6	m[10]=m[10]+2*s.len
+session.lsrk	179	1	not ha_push(edit m:, edit b:, kind: 2, model: 0, s:)	false	refused	7	if not ha_push(edit m:, edit b:, kind: 2, model: 0, s:): return false
+session.lsrk	179	1	not	(removed)	refused	8	if not ha_push(edit m:, edit b:, kind: 2, model: 0, s:): return false
+session.lsrk	179	1	not ha_push(edit m:, edit b:, kind: 2, model: 0, s:)	true	refused	6	if not ha_push(edit m:, edit b:, kind: 2, model: 0, s:): return false
+session.lsrk	179	1	false	true	SURVIVED	7	if not ha_push(edit m:, edit b:, kind: 2, model: 0, s:): return false
+session.lsrk	179	3	2	3	refused	6	if not ha_push(edit m:, edit b:, kind: 2, model: 0, s:): return false
+session.lsrk	180	1	or	and	SURVIVED	6	if ha_contains(s:, needle: b"run ") or ha_contains(s:, needle: b"bash") or ha_contains(s:, needle: b"approve"):
+session.lsrk	180	1	or	and	refused	7	if ha_contains(s:, needle: b"run ") or ha_contains(s:, needle: b"bash") or ha_contains(s:, needle: b"approve"):
+session.lsrk	180	1	ha_contains(s:, needle: b"run ") or ha_contains(s:, needle: b"bash") or ha_contains(s:, needle: b"approve")	false	refused	9	if ha_contains(s:, needle: b"run ") or ha_contains(s:, needle: b"bash") or ha_contains(s:, needle: b"approve"):
+session.lsrk	180	1	ha_contains(s:, needle: b"run ") or ha_contains(s:, needle: b"bash") or ha_contains(s:, needle: b"approve")	true	refused	9	if ha_contains(s:, needle: b"run ") or ha_contains(s:, needle: b"bash") or ha_contains(s:, needle: b"approve"):
+session.lsrk	181	1	ha_starts(s:, a: 0, z: s.len, t: b"run ")	false	refused	7	if ha_starts(s:, a: 0, z: s.len, t: b"run "):
+session.lsrk	181	1	ha_starts(s:, a: 0, z: s.len, t: b"run ")	true	SURVIVED	7	if ha_starts(s:, a: 0, z: s.len, t: b"run "):
+session.lsrk	183	1	not	(removed)	refused	7	if not ha_push(edit m:, edit b:, kind: 3, model:, s: s.tail(a)): return false
+session.lsrk	183	1	not ha_push(edit m:, edit b:, kind: 3, model:, s: s.tail(a))	false	refused	6	if not ha_push(edit m:, edit b:, kind: 3, model:, s: s.tail(a)): return false
+session.lsrk	183	1	false	true	SURVIVED	6	if not ha_push(edit m:, edit b:, kind: 3, model:, s: s.tail(a)): return false
+session.lsrk	183	1	not ha_push(edit m:, edit b:, kind: 3, model:, s: s.tail(a))	true	refused	8	if not ha_push(edit m:, edit b:, kind: 3, model:, s: s.tail(a)): return false
+session.lsrk	185	1	not	(removed)	SURVIVED	6	if not ha_push(edit m:, edit b:, kind: 3, model:, s: b"echo verified"): return false
+session.lsrk	185	1	false	true	SURVIVED	6	if not ha_push(edit m:, edit b:, kind: 3, model:, s: b"echo verified"): return false
+session.lsrk	185	1	not ha_push(edit m:, edit b:, kind: 3, model:, s: b"echo verified")	false	SURVIVED	8	if not ha_push(edit m:, edit b:, kind: 3, model:, s: b"echo verified"): return false
+session.lsrk	185	1	not ha_push(edit m:, edit b:, kind: 3, model:, s: b"echo verified")	true	SURVIVED	7	if not ha_push(edit m:, edit b:, kind: 3, model:, s: b"echo verified"): return false
+session.lsrk	186	3	6	7	refused	5	m[6]=m[2]
+session.lsrk	188	1	true	false	SURVIVED	7	if m[9]!=0: return ha_finish(edit m:, edit b:, approved: true)
+session.lsrk	188	1	m[9]!=0	false	SURVIVED	6	if m[9]!=0: return ha_finish(edit m:, edit b:, approved: true)
+session.lsrk	188	1	!=	==	refused	6	if m[9]!=0: return ha_finish(edit m:, edit b:, approved: true)
+session.lsrk	188	1	m[9]!=0	true	refused	7	if m[9]!=0: return ha_finish(edit m:, edit b:, approved: true)
+session.lsrk	189	2	+	-	refused	6	m[2]=m[2]+1
+session.lsrk	189	3	2	1	refused	6	m[2]=m[2]+1
+session.lsrk	191	1	true	false	refused	7	return true
+session.lsrk	192	1	false	true	refused	7	var w=HaWriter(pos: m[0],failed: false)
+session.lsrk	198	1	w.failed	true	refused	6	if w.failed: return false
+session.lsrk	198	1	w.failed	false	SURVIVED	6	if w.failed: return false
+session.lsrk	198	1	false	true	SURVIVED	7	if w.failed: return false
+session.lsrk	199	2	-	+	refused	6	let len=w.pos-m[0]
+session.lsrk	200	2	+	-	refused	7	m[11]=m[11]+2*len
+session.lsrk	201	1	!=	==	refused	6	return ha_row(edit m:, kind: 4, model:, len:)!=0
+session.lsrk	204	1	s.len==0	true	refused	7	if s.len==0: return 40
+session.lsrk	204	1	==	!=	refused	7	if s.len==0: return 40
+session.lsrk	204	1	s.len==0	false	SURVIVED	7	if s.len==0: return 40
+session.lsrk	204	3	0	1	SURVIVED	6	if s.len==0: return 40
+session.lsrk	206	1	<	<=	refused	0	for i in 0..<s.len:
+session.lsrk	207	1	==	!=	SURVIVED	7	if i==0 and s[i]==43 and s.len>1: continue
+session.lsrk	207	1	>	>=	SURVIVED	7	if i==0 and s[i]==43 and s.len>1: continue
+session.lsrk	207	1	i==0 and s[i]==43 and s.len>1	true	refused	6	if i==0 and s[i]==43 and s.len>1: continue
+session.lsrk	207	1	i==0 and s[i]==43 and s.len>1	false	SURVIVED	6	if i==0 and s[i]==43 and s.len>1: continue
+session.lsrk	207	1	==	!=	refused	7	if i==0 and s[i]==43 and s.len>1: continue
+session.lsrk	207	1	and	or	refused	7	if i==0 and s[i]==43 and s.len>1: continue
+session.lsrk	207	1	and	or	refused	6	if i==0 and s[i]==43 and s.len>1: continue
+session.lsrk	208	1	or	and	SURVIVED	7	if s[i]<48 or s[i]>57: return 40
+session.lsrk	208	1	>	>=	SURVIVED	6	if s[i]<48 or s[i]>57: return 40
+session.lsrk	208	1	<	<=	refused	7	if s[i]<48 or s[i]>57: return 40
+session.lsrk	208	1	s[i]<48 or s[i]>57	true	refused	7	if s[i]<48 or s[i]>57: return 40
+session.lsrk	208	1	s[i]<48 or s[i]>57	false	SURVIVED	7	if s[i]<48 or s[i]>57: return 40
+session.lsrk	209	2	-	+	refused	6	let digit=as_u64(s[i])-48
+session.lsrk	210	1	>	>=	SURVIVED	8	if n>(0xffffffffffffffff-digit)/10: return 40
+session.lsrk	210	1	n>(0xffffffffffffffff-digit)/10	false	SURVIVED	6	if n>(0xffffffffffffffff-digit)/10: return 40
+session.lsrk	210	1	n>(0xffffffffffffffff-digit)/10	true	refused	8	if n>(0xffffffffffffffff-digit)/10: return 40
+session.lsrk	210	2	-	+	refused	6	if n>(0xffffffffffffffff-digit)/10: return 40
+session.lsrk	210	3	10	9	SURVIVED	6	if n>(0xffffffffffffffff-digit)/10: return 40
+session.lsrk	211	2	+	-	refused	7	n=n*10+digit
+session.lsrk	212	1	n>2000	false	SURVIVED	6	if n>2000: return 2000
+session.lsrk	212	1	>	>=	SURVIVED	7	if n>2000: return 2000
+session.lsrk	212	1	n>2000	true	refused	7	if n>2000: return 2000
+session.lsrk	217	1	ha_eq(s: cmd, t: b"stress")	true	refused	7	if ha_eq(s: cmd, t: b"stress"):
+session.lsrk	217	1	ha_eq(s: cmd, t: b"stress")	false	refused	7	if ha_eq(s: cmd, t: b"stress"):
+session.lsrk	219	1	<	<=	refused	0	for j in 0..<n:
+session.lsrk	220	2	+	-	refused	7	let i=j+1
+session.lsrk	221	1	false	true	refused	7	var w=HaWriter(pos: m[0],failed: false)
+session.lsrk	223	1	<	<=	SURVIVED	7	if i<1000:
+session.lsrk	223	1	i<1000	true	SURVIVED	7	if i<1000:
+session.lsrk	223	1	i<1000	false	SURVIVED	7	if i<1000:
+session.lsrk	225	1	<	<=	SURVIVED	6	if i<100:
+session.lsrk	225	1	i<100	false	SURVIVED	7	if i<100:
+session.lsrk	225	1	i<100	true	SURVIVED	8	if i<100:
+session.lsrk	225	3	100	101	SURVIVED	6	if i<100:
+session.lsrk	227	1	i<10	false	SURVIVED	6	if i<10:
+session.lsrk	227	1	<	<=	SURVIVED	8	if i<10:
+session.lsrk	227	1	i<10	true	SURVIVED	7	if i<10:
+session.lsrk	227	3	10	11	SURVIVED	6	if i<10:
+session.lsrk	231	1	w.failed or ha_row(edit m:, kind: 5, model: 0, len: w.pos-m[0])==0	true	refused	8	if w.failed or ha_row(edit m:, kind: 5, model: 0, len: w.pos-m[0])==0: return false
+session.lsrk	231	1	or	and	refused	7	if w.failed or ha_row(edit m:, kind: 5, model: 0, len: w.pos-m[0])==0: return false
+session.lsrk	231	1	w.failed or ha_row(edit m:, kind: 5, model: 0, len: w.pos-m[0])==0	false	refused	7	if w.failed or ha_row(edit m:, kind: 5, model: 0, len: w.pos-m[0])==0: return false
+session.lsrk	231	1	==	!=	refused	8	if w.failed or ha_row(edit m:, kind: 5, model: 0, len: w.pos-m[0])==0: return false
+session.lsrk	231	1	false	true	SURVIVED	6	if w.failed or ha_row(edit m:, kind: 5, model: 0, len: w.pos-m[0])==0: return false
+session.lsrk	231	2	-	+	refused	6	if w.failed or ha_row(edit m:, kind: 5, model: 0, len: w.pos-m[0])==0: return false
+session.lsrk	231	3	0	1	refused	5	if w.failed or ha_row(edit m:, kind: 5, model: 0, len: w.pos-m[0])==0: return false
+session.lsrk	232	1	true	false	refused	6	return true
+session.lsrk	233	1	ha_eq(s: cmd, t: b"diff")	false	refused	7	if ha_eq(s: cmd, t: b"diff"): return ha_push(edit m:, edit b:, kind: 7, model: 0, s: b"")
+session.lsrk	233	1	ha_eq(s: cmd, t: b"diff")	true	refused	8	if ha_eq(s: cmd, t: b"diff"): return ha_push(edit m:, edit b:, kind: 7, model: 0, s: b"")
+session.lsrk	234	1	ha_eq(s: cmd, t: b"ascii")	false	refused	7	if ha_eq(s: cmd, t: b"ascii"): return ha_push(edit m:, edit b:, kind: 8, model: 0, s: HA_ASCII)
+session.lsrk	234	1	ha_eq(s: cmd, t: b"ascii")	true	refused	7	if ha_eq(s: cmd, t: b"ascii"): return ha_push(edit m:, edit b:, kind: 8, model: 0, s: HA_ASCII)
+session.lsrk	235	1	ha_eq(s: cmd, t: b"unicode")	true	refused	10	if ha_eq(s: cmd, t: b"unicode"): return ha_push(edit m:, edit b:, kind: 5, model: 0, s: b"Wide CJK: \xe6\x9d\xb1\xe4\xba\xac\xe3\x83\xbb\xe4\xba\xac\xe9\x83\xbd \xc2\xb7 Combining: e\xcc\x81 \xc2\xb7 Emoji: \xf0\x9f\x9a\x80\xe2\x9c\xa8\xf0\x9f\xa7\xaa")
+session.lsrk	235	1	ha_eq(s: cmd, t: b"unicode")	false	refused	8	if ha_eq(s: cmd, t: b"unicode"): return ha_push(edit m:, edit b:, kind: 5, model: 0, s: b"Wide CJK: \xe6\x9d\xb1\xe4\xba\xac\xe3\x83\xbb\xe4\xba\xac\xe9\x83\xbd \xc2\xb7 Combining: e\xcc\x81 \xc2\xb7 Emoji: \xf0\x9f\x9a\x80\xe2\x9c\xa8\xf0\x9f\xa7\xaa")
+session.lsrk	236	1	ha_eq(s: cmd, t: b"help")	true	refused	7	if ha_eq(s: cmd, t: b"help"): return ha_push(edit m:, edit b:, kind: 6, model: 0, s: HA_HELP)
+session.lsrk	236	1	ha_eq(s: cmd, t: b"help")	false	refused	8	if ha_eq(s: cmd, t: b"help"): return ha_push(edit m:, edit b:, kind: 6, model: 0, s: HA_HELP)
+session.lsrk	236	3	0	1	refused	6	if ha_eq(s: cmd, t: b"help"): return ha_push(edit m:, edit b:, kind: 6, model: 0, s: HA_HELP)
+session.lsrk	237	1	ha_eq(s: cmd, t: b"image")	true	refused	7	if ha_eq(s: cmd, t: b"image"):
+session.lsrk	237	1	ha_eq(s: cmd, t: b"image")	false	SURVIVED	7	if ha_eq(s: cmd, t: b"image"):
+session.lsrk	238	2	+	-	SURVIVED	6	m[17]=m[17]+1
+session.lsrk	240	1	true	false	SURVIVED	6	return true
+session.lsrk	241	1	false	true	refused	8	var w=HaWriter(pos: m[0],failed: false)
+session.lsrk	245	1	w.failed	true	refused	7	if w.failed: return false
+session.lsrk	245	1	w.failed	false	SURVIVED	6	if w.failed: return false
+session.lsrk	245	1	false	true	SURVIVED	7	if w.failed: return false
+session.lsrk	246	1	!=	==	refused	6	return ha_row(edit m:, kind: 9, model: 0, len: w.pos-m[0])!=0
+session.lsrk	246	2	-	+	SURVIVED	6	return ha_row(edit m:, kind: 9, model: 0, len: w.pos-m[0])!=0
+session.lsrk	246	3	9	8	refused	6	return ha_row(edit m:, kind: 9, model: 0, len: w.pos-m[0])!=0
+session.lsrk	246	3	0	1	SURVIVED	6	return ha_row(edit m:, kind: 9, model: 0, len: w.pos-m[0])!=0
+session.lsrk	249	1	false	true	refused	6	var w=HaWriter(pos: 0,failed: false)
+session.lsrk	252	1	not	(removed)	refused	7	return not w.failed
+session.lsrk	256	1	s.len==0	false	refused	7	if s.len==0: return true
+session.lsrk	256	1	s.len==0	true	refused	6	if s.len==0: return true
+session.lsrk	256	1	true	false	refused	6	if s.len==0: return true
+session.lsrk	256	1	==	!=	refused	7	if s.len==0: return true
+session.lsrk	257	1	!=	==	refused	8	if s[0]!=47:
+session.lsrk	257	1	s[0]!=47	false	refused	8	if s[0]!=47:
+session.lsrk	257	1	s[0]!=47	true	refused	7	if s[0]!=47:
+session.lsrk	258	1	m[6]==0	true	refused	7	if m[6]==0: return ha_start(edit m:, edit b:, s:)
+session.lsrk	258	1	m[6]==0	false	refused	10	if m[6]==0: return ha_start(edit m:, edit b:, s:)
+session.lsrk	258	1	==	!=	refused	7	if m[6]==0: return ha_start(edit m:, edit b:, s:)
+session.lsrk	259	1	false	true	refused	7	var stage=HaWriter(pos: m[18],failed: false)
+session.lsrk	261	1	false	true	SURVIVED	7	if stage.failed: return false
+session.lsrk	261	1	stage.failed	false	SURVIVED	7	if stage.failed: return false
+session.lsrk	261	1	stage.failed	true	refused	8	if stage.failed: return false
+session.lsrk	262	3	18	19	refused	6	m[18]=stage.pos
+session.lsrk	263	1	true	false	refused	7	return true
+session.lsrk	265	1	<	<=	refused	22	while i<s.len:
+session.lsrk	265	1	i<s.len	false	refused	7	while i<s.len:
+session.lsrk	267	1	base_whitespace(x: as_u32(next))	true	refused	6	if base_whitespace(x: as_u32(next)): break
+session.lsrk	267	1	base_whitespace(x: as_u32(next))	false	refused	8	if base_whitespace(x: as_u32(next)): break
+session.lsrk	268	2	>>	<<	refused	21	i=as_u32(next>>32)
+session.lsrk	269	2	-	+	refused	6	let cmd=s.tail(1).take(i-1)
+session.lsrk	269	3	1	2	refused	5	let cmd=s.tail(1).take(i-1)
+session.lsrk	272	1	ha_eq(s: cmd, t: b"clear")	false	refused	7	if ha_eq(s: cmd, t: b"clear"):
+session.lsrk	272	1	ha_eq(s: cmd, t: b"clear")	true	refused	7	if ha_eq(s: cmd, t: b"clear"):
+session.lsrk	273	1	!=	==	refused	7	if m[6]!=0: return ha_toast(edit m:, edit b: toast, s: b"Can't clear while a turn runs \xe2\x80\x94 Esc to interrupt")
+session.lsrk	273	1	m[6]!=0	true	refused	6	if m[6]!=0: return ha_toast(edit m:, edit b: toast, s: b"Can't clear while a turn runs \xe2\x80\x94 Esc to interrupt")
+session.lsrk	273	1	m[6]!=0	false	SURVIVED	6	if m[6]!=0: return ha_toast(edit m:, edit b: toast, s: b"Can't clear while a turn runs \xe2\x80\x94 Esc to interrupt")
+session.lsrk	276	2	+	-	refused	7	m[4]=m[4]+1
+session.lsrk	277	3	14	15	SURVIVED	5	m[14]=0
+session.lsrk	279	1	ha_eq(s: cmd, t: b"model") and arg.len!=0	false	refused	7	if ha_eq(s: cmd, t: b"model") and arg.len!=0: return ha_change(edit m:, edit b: toast, s: arg)
+session.lsrk	279	1	!=	==	refused	6	if ha_eq(s: cmd, t: b"model") and arg.len!=0: return ha_change(edit m:, edit b: toast, s: arg)
+session.lsrk	279	1	ha_eq(s: cmd, t: b"model") and arg.len!=0	true	refused	8	if ha_eq(s: cmd, t: b"model") and arg.len!=0: return ha_change(edit m:, edit b: toast, s: arg)
+session.lsrk	279	1	and	or	refused	9	if ha_eq(s: cmd, t: b"model") and arg.len!=0: return ha_change(edit m:, edit b: toast, s: arg)
+session.lsrk	284	1	true	false	SURVIVED	7	if m[6]==0: return true
+session.lsrk	284	1	==	!=	refused	7	if m[6]==0: return true
+session.lsrk	284	1	m[6]==0	true	refused	7	if m[6]==0: return true
+session.lsrk	284	1	m[6]==0	false	SURVIVED	7	if m[6]==0: return true
+session.lsrk	286	1	false	true	SURVIVED	7	var pos=HaWriter(pos: 0,failed: false)
+session.lsrk	289	1	not ha_eq(s: id, t: expected.as_slice().take(pos.pos))	true	refused	7	if not ha_eq(s: id, t: expected.as_slice().take(pos.pos)): return true
+session.lsrk	289	1	not	(removed)	refused	7	if not ha_eq(s: id, t: expected.as_slice().take(pos.pos)): return true
+session.lsrk	289	1	true	false	refused	7	if not ha_eq(s: id, t: expected.as_slice().take(pos.pos)): return true
+session.lsrk	289	1	not ha_eq(s: id, t: expected.as_slice().take(pos.pos))	false	refused	7	if not ha_eq(s: id, t: expected.as_slice().take(pos.pos)): return true
+session.lsrk	290	1	ha_eq(s: choice, t: b"always")	false	SURVIVED	7	if ha_eq(s: choice, t: b"always"): m[9]=1
+session.lsrk	290	1	ha_eq(s: choice, t: b"always")	true	SURVIVED	7	if ha_eq(s: choice, t: b"always"): m[9]=1
+session.lsrk	290	3	1	0	SURVIVED	6	if ha_eq(s: choice, t: b"always"): m[9]=1
+session.lsrk	291	1	or	and	refused	7	let approved=m[9]!=0 or ha_eq(s: choice, t: b"yes")
+session.lsrk	291	1	!=	==	SURVIVED	7	let approved=m[9]!=0 or ha_eq(s: choice, t: b"yes")
+session.lsrk	292	1	false	true	SURVIVED	6	if not ha_finish(edit m:, edit b:, approved:): return false
+session.lsrk	292	1	not ha_finish(edit m:, edit b:, approved:)	true	refused	6	if not ha_finish(edit m:, edit b:, approved:): return false
+session.lsrk	292	1	not ha_finish(edit m:, edit b:, approved:)	false	refused	8	if not ha_finish(edit m:, edit b:, approved:): return false
+session.lsrk	292	1	not	(removed)	refused	7	if not ha_finish(edit m:, edit b:, approved:): return false
+session.lsrk	293	1	m[18]>0	true	refused	7	if m[18]>0:
+session.lsrk	293	1	m[18]>0	false	refused	7	if m[18]>0:
+session.lsrk	293	1	>	>=	refused	6	if m[18]>0:
+session.lsrk	295	1	not ha_start(edit m:, edit b:, s: queue.tail(5).take(len))	true	refused	6	if not ha_start(edit m:, edit b:, s: queue.tail(5).take(len)): return false
+session.lsrk	295	1	not ha_start(edit m:, edit b:, s: queue.tail(5).take(len))	false	refused	7	if not ha_start(edit m:, edit b:, s: queue.tail(5).take(len)): return false
+session.lsrk	295	1	not	(removed)	refused	7	if not ha_start(edit m:, edit b:, s: queue.tail(5).take(len)): return false
+session.lsrk	295	1	false	true	SURVIVED	7	if not ha_start(edit m:, edit b:, s: queue.tail(5).take(len)): return false
+session.lsrk	297	2	+	-	refused	6	let cut=len+5
+session.lsrk	297	3	5	4	refused	6	let cut=len+5
+session.lsrk	298	1	<	<=	refused	0	for i in cut..<used:
+session.lsrk	299	2	-	+	SURVIVED	5	queue[i-cut]=queue[i]
+session.lsrk	300	2	-	+	refused	7	m[18]=used-cut
+session.lsrk	301	1	true	false	refused	7	return true
+session.lsrk	306	1	!=	==	refused	6	if base_validate(s)!=as_u64(s.len) or base_validate(arg)!=as_u64(arg.len): return false
+session.lsrk	306	1	or	and	SURVIVED	7	if base_validate(s)!=as_u64(s.len) or base_validate(arg)!=as_u64(arg.len): return false
+session.lsrk	306	1	!=	==	refused	7	if base_validate(s)!=as_u64(s.len) or base_validate(arg)!=as_u64(arg.len): return false
+session.lsrk	306	1	base_validate(s)!=as_u64(s.len) or base_validate(arg)!=as_u64(arg.len)	false	SURVIVED	7	if base_validate(s)!=as_u64(s.len) or base_validate(arg)!=as_u64(arg.len): return false
+session.lsrk	306	1	false	true	SURVIVED	8	if base_validate(s)!=as_u64(s.len) or base_validate(arg)!=as_u64(arg.len): return false
+session.lsrk	306	1	base_validate(s)!=as_u64(s.len) or base_validate(arg)!=as_u64(arg.len)	true	refused	8	if base_validate(s)!=as_u64(s.len) or base_validate(arg)!=as_u64(arg.len): return false
+session.lsrk	307	1	notice	true	refused	7	if notice:
+session.lsrk	307	1	notice	false	refused	7	if notice:
+session.lsrk	308	3	12	11	refused	6	m[12]=1
+session.lsrk	308	3	12	13	refused	6	m[12]=1
+session.lsrk	311	2	<<	>>	SURVIVED	6	let last=as_i64((as_u64(m[20])<<32)|as_u64(m[21]))
+session.lsrk	311	2	|	&	refused	6	let last=as_i64((as_u64(m[20])<<32)|as_u64(m[21]))
+session.lsrk	312	1	true	false	refused	7	if seq<=last: return true
+session.lsrk	312	1	seq<=last	true	refused	6	if seq<=last: return true
+session.lsrk	312	1	<=	<	refused	7	if seq<=last: return true
+session.lsrk	312	1	seq<=last	false	refused	7	if seq<=last: return true
+session.lsrk	313	2	>>	<<	SURVIVED	6	m[20]=as_u32(as_u64(seq)>>32)
+session.lsrk	315	3	15	16	SURVIVED	6	m[15]=0
+session.lsrk	316	1	ha_eq(s: kind, t: b"submit")	true	refused	7	if ha_eq(s: kind, t: b"submit"): return ha_submit(edit m:, edit b:, edit queue:, edit toast:, cwd:, s:)
+session.lsrk	316	1	ha_eq(s: kind, t: b"submit")	false	refused	7	if ha_eq(s: kind, t: b"submit"): return ha_submit(edit m:, edit b:, edit queue:, edit toast:, cwd:, s:)
+session.lsrk	317	1	ha_eq(s: kind, t: b"approve")	false	refused	7	if ha_eq(s: kind, t: b"approve"): return ha_approve(edit m:, edit b:, edit queue:, id: s, choice: arg)
+session.lsrk	317	1	ha_eq(s: kind, t: b"approve")	true	refused	8	if ha_eq(s: kind, t: b"approve"): return ha_approve(edit m:, edit b:, edit queue:, id: s, choice: arg)
+session.lsrk	318	1	ha_eq(s: kind, t: b"setModel")	true	refused	6	if ha_eq(s: kind, t: b"setModel"): return ha_change(edit m:, edit b: toast, s:)
+session.lsrk	318	1	ha_eq(s: kind, t: b"setModel")	false	refused	9	if ha_eq(s: kind, t: b"setModel"): return ha_change(edit m:, edit b: toast, s:)
+session.lsrk	319	1	ha_eq(s: kind, t: b"interrupt")	false	refused	7	if ha_eq(s: kind, t: b"interrupt"):
+session.lsrk	319	1	ha_eq(s: kind, t: b"interrupt")	true	refused	8	if ha_eq(s: kind, t: b"interrupt"):
+session.lsrk	320	1	!=	==	refused	7	if m[6]!=0 and not ha_finish(edit m:, edit b:, approved: false): return false
+session.lsrk	320	1	false	true	SURVIVED	9	if m[6]!=0 and not ha_finish(edit m:, edit b:, approved: false): return false
+session.lsrk	320	1	and	or	refused	8	if m[6]!=0 and not ha_finish(edit m:, edit b:, approved: false): return false
+session.lsrk	320	1	not	(removed)	refused	7	if m[6]!=0 and not ha_finish(edit m:, edit b:, approved: false): return false
+session.lsrk	320	1	m[6]!=0 and not ha_finish(edit m:, edit b:, approved: false)	true	refused	7	if m[6]!=0 and not ha_finish(edit m:, edit b:, approved: false): return false
+session.lsrk	320	1	false	true	refused	7	if m[6]!=0 and not ha_finish(edit m:, edit b:, approved: false): return false
+session.lsrk	320	1	m[6]!=0 and not ha_finish(edit m:, edit b:, approved: false)	false	refused	7	if m[6]!=0 and not ha_finish(edit m:, edit b:, approved: false): return false
+session.lsrk	323	1	ha_eq(s: kind, t: b"setKey")	false	refused	6	if ha_eq(s: kind, t: b"setKey"):
+session.lsrk	323	1	ha_eq(s: kind, t: b"setKey")	true	SURVIVED	7	if ha_eq(s: kind, t: b"setKey"):
+session.lsrk	325	1	provider!=0	false	refused	8	if provider!=0:
+session.lsrk	325	1	provider!=0	true	refused	6	if provider!=0:
+session.lsrk	325	1	!=	==	refused	6	if provider!=0:
+session.lsrk	326	2	+	-	refused	6	m[16]=provider+1
+session.lsrk	327	1	true	false	refused	7	return true
+session.lsrk	328	1	false	true	refused	7	var msg=HaWriter(pos: 0,failed: false)
+session.lsrk	333	1	not	(removed)	refused	8	return not msg.failed
+session.lsrk	334	1	true	false	SURVIVED	7	return true
+session.lsrk	340	1	==	!=	refused	7	if request==0: return false
+session.lsrk	340	1	false	true	SURVIVED	6	if request==0: return false
+session.lsrk	340	1	request==0	true	refused	8	if request==0: return false
+session.lsrk	340	1	request==0	false	SURVIVED	7	if request==0: return false
+session.lsrk	342	1	==	!=	refused	7	if request==1:
+session.lsrk	342	1	request==1	true	refused	7	if request==1:
+session.lsrk	342	1	request==1	false	SURVIVED	6	if request==1:
+session.lsrk	343	1	not	(removed)	SURVIVED	6	if not failed: return ha_push(edit m:, edit b: log, kind: 10, model: 0, s:)
+session.lsrk	343	1	not failed	false	SURVIVED	6	if not failed: return ha_push(edit m:, edit b: log, kind: 10, model: 0, s:)
+session.lsrk	343	1	not failed	true	SURVIVED	6	if not failed: return ha_push(edit m:, edit b: log, kind: 10, model: 0, s:)
+session.lsrk	344	1	false	true	SURVIVED	7	var e=HaWriter(pos: m[0],failed: false)
+session.lsrk	347	1	e.failed	false	SURVIVED	6	if e.failed: return false
+session.lsrk	347	1	e.failed	true	SURVIVED	6	if e.failed: return false
+session.lsrk	347	1	false	true	SURVIVED	6	if e.failed: return false
+session.lsrk	348	1	!=	==	SURVIVED	6	return ha_row(edit m:, kind: 9, model: 0, len: e.pos-m[0])!=0
+session.lsrk	348	2	-	+	SURVIVED	6	return ha_row(edit m:, kind: 9, model: 0, len: e.pos-m[0])!=0
+session.lsrk	348	3	0	1	SURVIVED	5	return ha_row(edit m:, kind: 9, model: 0, len: e.pos-m[0])!=0
+session.lsrk	349	1	failed	false	SURVIVED	6	if failed: return ha_toast(edit m:, edit b:, s:)
+session.lsrk	349	1	failed	true	refused	9	if failed: return ha_toast(edit m:, edit b:, s:)
+session.lsrk	350	3	13	14	refused	6	m[13]=mask
+session.lsrk	351	1	false	true	refused	7	var w=HaWriter(pos: 0,failed: false)
+session.lsrk	352	1	cleared	true	refused	8	if cleared:
+session.lsrk	352	1	cleared	false	refused	7	if cleared:
+session.lsrk	360	1	not	(removed)	refused	8	return not w.failed
+session.lsrk	366	1	!=	==	refused	7	return wake!=0

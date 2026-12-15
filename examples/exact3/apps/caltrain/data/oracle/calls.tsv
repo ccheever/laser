@@ -1,0 +1,7 @@
+lib.rs::distance_m	ct_distance
+lib.rs::train_progress	ct_progress_of	fn fields(v: &Value) -> Option<&[Value]> { match v {Value::List(items) | Value::Record(items) => Some(items), _ => None} } return fields(board)?.iter().find_map(|d|{let Value::Number(at)=fields(d)?.get(4)? else {return None}; (*at>=now).then(||1.0-(((*at-now)/60000.0).max(0.0)/20.0).min(1.0))});
+lib.rs::draw	ct_draw
+lib.rs::app_id	ct_metadata	return "com.exact.caltrain";
+lib.rs::canvas_surfaces	ct_metadata
+lib.rs::query	ct_query
+lib.rs::draw_2d	ct_draw

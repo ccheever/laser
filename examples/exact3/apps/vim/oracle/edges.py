@@ -7,8 +7,8 @@ laser=os.environ['LASER']
 e=json.loads((work/'evidence.json').read_text())
 pin=os.environ.get('LASER_PIN') or os.environ['K_PIN']
 if e['compiler']!=pin: raise SystemExit('rerun the main gate at this pin')
-src=[Path('vendor/base/003/text.lsrk').read_text()]
-if root.name=='harness': src.append(Path('vendor/base/003/checksum.lsrk').read_text())
+src=[Path('vendor/base/006/text.lsrk').read_text()]
+if root.name=='harness': src.append(Path('vendor/base/006/checksum.lsrk').read_text())
 src.extend(Path(name+'.lsrk').read_text() for name in Path('order').read_text().split())
 src.append(Path('oracle/edges.lsrk').read_text())
 (work/'edges.lsrk').write_text('\n'.join(src))

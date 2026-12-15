@@ -1,0 +1,17 @@
+keys.rs::var_for	ha_provider ha_name	return match s {"openrouter"=>Some("OPENROUTER_API_KEY"),"anthropic"=>Some("ANTHROPIC_API_KEY"),"openai"=>Some("OPENAI_API_KEY"),_=>None};
+keys.rs::default_dir	ha_dir
+keys.rs::load	ha_key_io ha_keys
+keys.rs::set	ha_update ha_key_error ha_trim
+keys.rs::write_line	ha_write
+keys.rs::scrub	ha_redactions
+lib.rs::entry_count	ha_access
+lib.rs::poll_changed	ha_poll
+lib.rs::markdown_to_blocks	ha_blocks ha_publish md_request
+lib.rs::call	ha_select ha_session ha_complete ha_image_path ha_png
+keys.rs::has	ha_has
+keys.rs::secrets	ha_list
+lib.rs::push_background_notice	ha_session ha_redact_prompt
+lib.rs::retired_count	ha_access
+lib.rs::active_model	ha_view
+lib.rs::entry_models	ha_models
+lib.rs::new	ha_init ha_mask

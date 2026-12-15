@@ -1,5 +1,5 @@
 {
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rungs": {
@@ -57,14 +57,14 @@
         "command": "./generated",
         "exit": 0,
         "counts": [
-          "matched 1000000 generated key files and redactions and 1112064 Unicode scalars"
+          "matched 1000000 generated key files, rewrites, single and sequential redactions and 1112064 Unicode scalars"
         ]
       },
       {
         "command": "laser test tests.lsrk",
         "exit": 0,
         "counts": [
-          "3-arm parity test tests.lsrk: 91/91 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test tests.lsrk: 93/93 passed (Native -O3 == ASan/UBSan == Pilot)"
         ]
       },
       {
@@ -76,7 +76,7 @@
         "command": "node ./oracle/wasm.js",
         "exit": 0,
         "counts": [
-          "matched 91 Wasm tests"
+          "matched 93 Wasm tests"
         ]
       },
       {
@@ -84,7 +84,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 90/91 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 92/93 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "b\"anthropic\"|b\"ant\""
       },
@@ -93,7 +93,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 85/91 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 86/93 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "b\"[redacted]\"|b\"[removed]\""
       },
@@ -102,7 +102,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 88/91 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 90/93 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "if not placed and value.len>0:|if not placed and value.len>9:"
       },
@@ -111,7 +111,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 86/91 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 88/93 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "if seq<=last: return true|if seq<last: return true"
       },
@@ -120,7 +120,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 82/91 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 84/93 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "b\"mock-fast\"|b\"mock-slow\""
       },
@@ -129,7 +129,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 90/91 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 92/93 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "const HA_INLINE: u32=32|const HA_INLINE: u32=31"
       },
@@ -138,7 +138,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 90/91 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 92/93 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "m[18]=0|m[18]=1"
       },
@@ -147,7 +147,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 90/91 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 92/93 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "x*255/32|x*254/32"
       },
@@ -156,7 +156,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 90/91 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 92/93 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "value.len>=6|value.len>=5"
       },
@@ -165,7 +165,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 89/91 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 91/93 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "if z>a:|if z<a:"
       },
@@ -174,7 +174,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 90/91 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 92/93 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "let wake=m[12]|let wake=0"
       },
@@ -183,7 +183,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 90/91 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 92/93 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "b\"Saved \"|b\"Save \""
       },
@@ -192,9 +192,36 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 87/91 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 89/93 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "let id=ha_begin(edit b:,edit w:)|let id=ha_begin(edit b:,edit w:)+1"
+      },
+      {
+        "command": "laser test mut.lsrk",
+        "exit": 1,
+        "expected": "test failure",
+        "counts": [
+          "3-arm parity test mut.lsrk: 92/93 passed (Native -O3 == ASan/UBSan == Pilot)"
+        ],
+        "mutation": "if base_validate(s)!=as_u64(s.len): return 0xffffffff|if false: return 0xffffffff"
+      },
+      {
+        "command": "laser test mut.lsrk",
+        "exit": 1,
+        "expected": "test failure",
+        "counts": [
+          "3-arm parity test mut.lsrk: 92/93 passed (Native -O3 == ASan/UBSan == Pilot)"
+        ],
+        "mutation": "b.len<1620|b.len<1619"
+      },
+      {
+        "command": "laser test mut.lsrk",
+        "exit": 1,
+        "expected": "test failure",
+        "counts": [
+          "3-arm parity test mut.lsrk: 92/93 passed (Native -O3 == ASan/UBSan == Pilot)"
+        ],
+        "mutation": "keys.len-p<5 or keys[p]!=1|keys.len-p<5"
       },
       {
         "command": "rustc --edition=2021 -O $WORK/early/lib.rs -L dependency=$WORK/deps -o $WORK/early/libharness_terminal.rlib --crate-name harness_terminal --crate-type=rlib -L . -lstatic=md --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/498f8963d9e05e2d/out/libexact_plan-498f8963d9e05e2d.rlib --extern exact_terminal=$CARGO_TARGET_DIR/debug/build/exact-terminal/a47ebeedf34804b6/out/libexact_terminal-a47ebeedf34804b6.rlib --extern contract=$CARGO_TARGET_DIR/debug/build/contract/902e9af6ab29d680/out/libcontract-902e9af6ab29d680.rlib",
@@ -244,28 +271,220 @@
         "command": "./through_k",
         "exit": 0,
         "counts": []
+      },
+      {
+        "command": "rustc --edition=2021 -O $RUST_TREE/apps/harness/tests/harness.rs -L dependency=$WORK/deps -o early_suite --test -L dependency=$WORK/early --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/498f8963d9e05e2d/out/libexact_plan-498f8963d9e05e2d.rlib --extern exact_terminal=$CARGO_TARGET_DIR/debug/build/exact-terminal/a47ebeedf34804b6/out/libexact_terminal-a47ebeedf34804b6.rlib --extern contract=$CARGO_TARGET_DIR/debug/build/contract/902e9af6ab29d680/out/libcontract-902e9af6ab29d680.rlib --extern harness_terminal=$WORK/early/libharness_terminal.rlib",
+        "exit": 0,
+        "counts": []
       }
     ]
   },
+  "vendor": {
+    "vendor/base/006/checksum.lsrk": "006",
+    "vendor/base/006/text.lsrk": "006",
+    "vendor/markdown/atoms.lsrk": "markdown",
+    "vendor/markdown/base.lsrk": "markdown",
+    "vendor/markdown/block.lsrk": "markdown",
+    "vendor/markdown/dest.lsrk": "markdown",
+    "vendor/markdown/edit.lsrk": "markdown",
+    "vendor/markdown/entry.lsrk": "markdown",
+    "vendor/markdown/inline.lsrk": "markdown",
+    "vendor/markdown/json.lsrk": "markdown",
+    "vendor/markdown/newline.lsrk": "markdown",
+    "vendor/markdown/offsets.lsrk": "markdown",
+    "vendor/markdown/pieces.lsrk": "markdown",
+    "vendor/markdown/reader_test.lsrk": "markdown",
+    "vendor/markdown/reply.lsrk": "markdown",
+    "vendor/markdown/segment.lsrk": "markdown",
+    "vendor/markdown/selection.lsrk": "markdown",
+    "vendor/markdown/stream.lsrk": "markdown",
+    "vendor/markdown/style.lsrk": "markdown",
+    "vendor/markdown/unicode.lsrk": "markdown",
+    "vendor/markdown/url.lsrk": "markdown",
+    "vendor/markdown/values.lsrk": "markdown",
+    "vendor/markdown/video.lsrk": "markdown",
+    "vendor/markdown/video_test.lsrk": "markdown",
+    "vendor/markdown/wire.lsrk": "markdown",
+    "vendor/plan/debug.lsrk": "plan",
+    "vendor/plan/entry.lsrk": "plan",
+    "vendor/plan/pool.lsrk": "plan",
+    "vendor/plan/reader.lsrk": "plan",
+    "vendor/plan/types.lsrk": "plan",
+    "vendor/plan/values/bridge.lsrk": "plan",
+    "vendor/plan/values/encode.lsrk": "plan",
+    "vendor/plan/values/fields.lsrk": "plan",
+    "vendor/plan/values/format.lsrk": "plan",
+    "vendor/plan/values/mismatch.lsrk": "plan",
+    "vendor/plan/values/num_decimal.lsrk": "plan",
+    "vendor/plan/values/num_digits.lsrk": "plan",
+    "vendor/plan/values/num_records.lsrk": "plan",
+    "vendor/plan/values/num_text.lsrk": "plan",
+    "vendor/plan/values/num_writer.lsrk": "plan",
+    "vendor/plan/values/page.lsrk": "plan",
+    "vendor/plan/values/page_debug.lsrk": "plan",
+    "vendor/plan/values/projections.lsrk": "plan",
+    "vendor/plan/values/scalar.lsrk": "plan",
+    "vendor/plan/values/shape.lsrk": "plan",
+    "vendor/plan/values/shared.lsrk": "plan",
+    "vendor/plan/values/slots.lsrk": "plan",
+    "vendor/plan/values/text.lsrk": "plan",
+    "vendor/plan/values/value.lsrk": "plan",
+    "vendor/plan/values/variants.lsrk": "plan",
+    "vendor/plan/writer.lsrk": "plan"
+  },
   "compiler_command": "LASER_PIN or K_PIN from the compiler environment",
-  "compiler_checkout": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_checkout": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "declarations": 96,
+  "declarations": 106,
   "lean": {
-    "approved": 660,
-    "residual": 355,
-    "functions": 37
+    "approved": 678,
+    "residual": 365,
+    "functions": 43
   },
-  "joined_declarations": 383,
+  "joined_declarations": 400,
   "with_markdown": {
-    "approved": 2112,
-    "residual": 4559
+    "approved": 2529,
+    "residual": 2891
   },
-  "generated": "matched 1000000 generated key files and redactions and 1112064 Unicode scalars",
+  "generated": "matched 1000000 generated key files, rewrites, single and sequential redactions and 1112064 Unicode scalars",
   "vectors": 88,
-  "parity_tests": 91,
-  "mutations": 13,
+  "parity_tests": 93,
+  "mutations": 16,
   "adapter_vectors": 88,
+  "adapter_calls": {
+    "command": "./early_replay",
+    "suites": [
+      "./early_suite --test-threads=1 --nocapture"
+    ],
+    "observed": [
+      [
+        "keys.rs::default_dir",
+        "ha_dir"
+      ],
+      [
+        "keys.rs::has",
+        "ha_has"
+      ],
+      [
+        "keys.rs::load",
+        "ha_key_io"
+      ],
+      [
+        "keys.rs::load",
+        "ha_keys"
+      ],
+      [
+        "keys.rs::scrub",
+        "ha_redactions"
+      ],
+      [
+        "keys.rs::secrets",
+        "ha_list"
+      ],
+      [
+        "keys.rs::set",
+        "ha_key_error"
+      ],
+      [
+        "keys.rs::set",
+        "ha_trim"
+      ],
+      [
+        "keys.rs::set",
+        "ha_update"
+      ],
+      [
+        "keys.rs::var_for",
+        "ha_name"
+      ],
+      [
+        "keys.rs::var_for",
+        "ha_provider"
+      ],
+      [
+        "keys.rs::write_line",
+        "ha_write"
+      ],
+      [
+        "lib.rs::active_model",
+        "ha_view"
+      ],
+      [
+        "lib.rs::call",
+        "ha_complete"
+      ],
+      [
+        "lib.rs::call",
+        "ha_image_path"
+      ],
+      [
+        "lib.rs::call",
+        "ha_png"
+      ],
+      [
+        "lib.rs::call",
+        "ha_select"
+      ],
+      [
+        "lib.rs::call",
+        "ha_session"
+      ],
+      [
+        "lib.rs::entry_count",
+        "ha_access"
+      ],
+      [
+        "lib.rs::entry_models",
+        "ha_models"
+      ],
+      [
+        "lib.rs::markdown_to_blocks",
+        "ha_blocks"
+      ],
+      [
+        "lib.rs::markdown_to_blocks",
+        "ha_publish"
+      ],
+      [
+        "lib.rs::markdown_to_blocks",
+        "md_request"
+      ],
+      [
+        "lib.rs::new",
+        "ha_init"
+      ],
+      [
+        "lib.rs::new",
+        "ha_mask"
+      ],
+      [
+        "lib.rs::poll_changed",
+        "ha_poll"
+      ],
+      [
+        "lib.rs::push_background_notice",
+        "ha_redact_prompt"
+      ],
+      [
+        "lib.rs::push_background_notice",
+        "ha_session"
+      ],
+      [
+        "lib.rs::retired_count",
+        "ha_access"
+      ]
+    ],
+    "substitutions": [
+      {
+        "method": "keys.rs::var_for",
+        "same_output": true,
+        "missing": [
+          "ha_name",
+          "ha_provider"
+        ]
+      }
+    ]
+  },
   "early_returns": [
     {
       "method": "keys.rs::var_for",
@@ -367,7 +586,7 @@
       "clang -std=c11 -ffp-contract=off -O0 -Itrace hits.c -lm -o hits",
       "./hits"
     ],
-    "tests": 100,
+    "tests": 102,
     "executed": [
       "ha_access",
       "ha_approve",

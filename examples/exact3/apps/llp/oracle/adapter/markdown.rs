@@ -30,22 +30,21 @@ impl Fields {
         &s[at..at + self.n()]
     }
 }
-fn word(w: &[u8], i: usize) -> usize {
-    u32::from_le_bytes(w[4 * i..4 * i + 4].try_into().unwrap()) as usize
+// The shared Markdown port lends a word-indexed u32 workspace.
+fn word(w: &[u32], i: usize) -> usize {
+    w[i] as usize
 }
 fn dispatch(op: u32, s: &str) -> Fields {
     let mut size = (8192 + 128 * super::width(s.len()) as usize).min(1 << 20);
     loop {
-        let mut w = vec![0; super::width(size * 4) as usize];
+        let mut w = vec![0u32; super::width(size) as usize];
         match md::md_request(op, 0, u32::MAX, s.as_bytes(), b"", b"", b"", 0, &mut w).unwrap() {
             0 => {
                 return Fields(
                     String::from_utf8(
-                        w[4 * word(&w, 2)..4 * word(&w, 0)]
-                            .chunks_exact(4)
-                            .map(|c| {
-                                u8::try_from(u32::from_le_bytes(c.try_into().unwrap())).unwrap()
-                            })
+                        w[word(&w, 2)..word(&w, 0)]
+                            .iter()
+                            .map(|&c| u8::try_from(c).unwrap())
                             .collect(),
                     )
                     .unwrap(),
