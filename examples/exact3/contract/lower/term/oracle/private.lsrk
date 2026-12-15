@@ -606,3 +606,47 @@ pub fn test_cl_term_scope_keys() -> bool:
     for j in 0..<i:
       if keys[i]==keys[j]: return false
   return true
+
+// termination.rs external_slot: router, then locale or format, then a
+// snapshot name when the plan has a snapshot entry, then persisted, late
+// and carried slots, in that order.
+pub fn test_cl_term_external_slots() -> bool:
+  var p: FixedArray[u32,120]=fixed_new()
+  var m: FixedArray[u64,64]=fixed_new()
+  let text=b"snapshot_propssnapshot_statesnapshot_configurationother"
+  p[52]=80
+  p[53]=5
+  p[82]=0
+  p[83]=14
+  p[84]=14
+  p[85]=14
+  p[86]=28
+  p[87]=22
+  p[88]=50
+  p[89]=5
+  p[56]=4
+  p[57]=5
+  p[58]=6
+  p[59]=7
+  let row: u32=100
+  p[row]=0
+  p[row+4]=2
+  if cl_term_external(m: m.as_slice(), p: p.as_slice(), text:, carried: 40, id: 5, row:)!=cl_term_input(tag: 9, id: 0): return false
+  if cl_term_external(m: m.as_slice(), p: p.as_slice(), text:, carried: 40, id: 6, row:)!=cl_term_input(tag: 7, id: 6): return false
+  if cl_term_external(m: m.as_slice(), p: p.as_slice(), text:, carried: 40, id: 7, row:)!=cl_term_input(tag: 7, id: 7): return false
+  for name in 0..<3:
+    p[row]=name+1
+    if cl_term_external(m: m.as_slice(), p: p.as_slice(), text:, carried: 40, id: 1, row:)!=cl_term_input(tag: 3, id: 1): return false
+  p[56]=0
+  if cl_term_external(m: m.as_slice(), p: p.as_slice(), text:, carried: 40, id: 1, row:)!=0: return false
+  p[row+5]=1
+  p[row+6]=1
+  if cl_term_external(m: m.as_slice(), p: p.as_slice(), text:, carried: 40, id: 1, row:)!=cl_term_input(tag: 4, id: 1): return false
+  p[row+5]=0
+  if cl_term_external(m: m.as_slice(), p: p.as_slice(), text:, carried: 40, id: 1, row:)!=cl_term_input(tag: 6, id: 1): return false
+  p[row+6]=0
+  m[42]=1
+  if cl_term_external(m: m.as_slice(), p: p.as_slice(), text:, carried: 40, id: 1, row:)!=cl_term_input(tag: 5, id: 1): return false
+  p[row+4]=CL_TERM_NONE
+  m[42]=0
+  return cl_term_external(m: m.as_slice(), p: p.as_slice(), text:, carried: 40, id: 1, row:)==cl_term_input(tag: 5, id: 1)

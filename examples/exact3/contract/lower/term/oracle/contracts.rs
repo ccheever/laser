@@ -288,7 +288,9 @@ component Counter:
 "#,
     ),
     // A component used once under a lone when arm of a named tab panel
-    // owns its slots in that arm, so a reload carries them.
+    // owns its slots in that arm, so a reload carries them. The lowering
+    // shapes the arm differently when the root authors navigationBack,
+    // and a panel without an id carries nothing.
     (
         "tabs_single_use",
         r#"component App:
@@ -319,6 +321,28 @@ component Single:
   view:
     main navigationKey=selected:
       column role="tabpanel" id="panel-a":
+        if on:
+          Single()
+
+component Single:
+  state items: number[] = [1, 2]
+  action add:
+    items = items.concat([3])
+  view:
+    column:
+      button "add" press=add
+      for i in items key=i:
+        text `${i}`
+"#,
+    ),
+    (
+        "tabs_single_use_no_id",
+        r#"component App:
+  state selected = "a"
+  state on = true
+  view:
+    main navigationKey=selected:
+      column role="tabpanel":
         if on:
           Single()
 
