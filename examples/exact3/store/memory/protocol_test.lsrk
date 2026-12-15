@@ -1,0 +1,133 @@
+// Drive individual calls, so missing progress is a bounded assertion.
+pub fn test_sm_protocol() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64, 5]=fixed_new()
+	var words: FixedArray[u64, 7]=fixed_new()
+	var db: FixedArray[u8, 96]=fixed_new()
+	var leases: FixedArray[u64, 5]=fixed_new()
+	var dst: FixedArray[u8, 64]=fixed_new()
+	words[0]=1
+	if sm_call(edit state: state.as_mut_slice(), edit db: db.as_mut_slice(), edit leases: leases.as_mut_slice(), edit words: words.as_mut_slice(), op: 0, x: b"", y: b"", edit dst: dst.as_mut_slice())!=0: return false
+	if state.at(2)!=1: return false
+	words[1]=7
+	if sm_call(edit state: state.as_mut_slice(), edit db: db.as_mut_slice(), edit leases: leases.as_mut_slice(), edit words: words.as_mut_slice(), op: SAPI_OPEN, x: b"d", y: b"", edit dst: dst.as_mut_slice())!=0: return false
+	if words.at(0)==0 or words.at(1)!=7 or state.at(3)!=10 or state.at(0)!=25: return false
+	let token=words.at(0)
+	var tiny: FixedArray[u8, 1]=fixed_new()
+	if sm_call(edit state: state.as_mut_slice(), edit db: db.as_mut_slice(), edit leases: leases.as_mut_slice(), edit words: words.as_mut_slice(), op: SAPI_WRITE, x: b"", y: b"\x01\x00\x01\x00\x00\x00ax\x01\x00\x01\x00\x00\x00by", edit dst: dst.as_mut_slice())!=0: return false
+	if state.at(0)!=41 or state.at(1)!=1: return false
+	if sm_call(edit state: state.as_mut_slice(), edit db: db.as_mut_slice(), edit leases: leases.as_mut_slice(), edit words: words.as_mut_slice(), op: SAPI_GET, x: b"a", y: b"", edit dst: tiny.as_mut_slice())!=14: return false
+	if state.at(4)!=5: return false
+	if sm_call(edit state: state.as_mut_slice(), edit db: db.as_mut_slice(), edit leases: leases.as_mut_slice(), edit words: words.as_mut_slice(), op: SAPI_MANY, x: b"\x01\x00\x00\x00a", y: b"", edit dst: tiny.as_mut_slice())!=14: return false
+	if sm_call(edit state: state.as_mut_slice(), edit db: db.as_mut_slice(), edit leases: leases.as_mut_slice(), edit words: words.as_mut_slice(), op: SAPI_GET, x: b"a", y: b"", edit dst: dst.as_mut_slice())!=0: return false
+	if words.at(1)!=5 or dst.at(4)!=120: return false
+	if sm_call(edit state: state.as_mut_slice(), edit db: db.as_mut_slice(), edit leases: leases.as_mut_slice(), edit words: words.as_mut_slice(), op: SAPI_MANY, x: b"\x01\x00\x00\x00b", y: b"", edit dst: dst.as_mut_slice())!=0: return false
+	if words.at(1)!=5 or dst.at(4)!=121: return false
+	for i in 0..<2:
+		words[0]=token
+		words[1]=0
+		words[2]=0
+		words[3]=1
+		words[4]=as_u64(i)
+		if sm_call(edit state: state.as_mut_slice(), edit db: db.as_mut_slice(), edit leases: leases.as_mut_slice(), edit words: words.as_mut_slice(), op: SAPI_VISIT, x: b"", y: b"", edit dst: dst.as_mut_slice())!=0: return false
+		if words.at(5)!=1 or words.at(3)!=16 or words.at(2)!=0: return false
+		if sm_call(edit state: state.as_mut_slice(), edit db: db.as_mut_slice(), edit leases: leases.as_mut_slice(), edit words: words.as_mut_slice(), op: SAPI_ADVANCE, x: b"", y: b"", edit dst: tiny.as_mut_slice())!=14: return false
+		if state.at(4)!=8 or words.at(5)!=1 or words.at(2)!=0: return false
+		if sm_call(edit state: state.as_mut_slice(), edit db: db.as_mut_slice(), edit leases: leases.as_mut_slice(), edit words: words.as_mut_slice(), op: SAPI_ADVANCE, x: b"", y: b"", edit dst: dst.as_mut_slice())!=0: return false
+		if words.at(5)!=0 or words.at(1)!=8 or dst.at(6)!=as_u8(97+i): return false
+		if sm_call(edit state: state.as_mut_slice(), edit db: db.as_mut_slice(), edit leases: leases.as_mut_slice(), edit words: words.as_mut_slice(), op: SAPI_ADVANCE, x: b"", y: b"", edit dst: dst.as_mut_slice())!=0: return false
+		if words.at(1)!=0: return false
+		if sm_call(edit state: state.as_mut_slice(), edit db: db.as_mut_slice(), edit leases: leases.as_mut_slice(), edit words: words.as_mut_slice(), op: SAPI_END, x: b"", y: b"", edit dst: dst.as_mut_slice())!=0: return false
+	words[0]=token
+	if sm_call(edit state: state.as_mut_slice(), edit db: db.as_mut_slice(), edit leases: leases.as_mut_slice(), edit words: words.as_mut_slice(), op: SAPI_END, x: b"", y: b"", edit dst: dst.as_mut_slice())!=SAPI_BUSY: return false
+	if sm_call(edit state: state.as_mut_slice(), edit db: db.as_mut_slice(), edit leases: leases.as_mut_slice(), edit words: words.as_mut_slice(), op: SAPI_INFO, x: b"", y: b"", edit dst: dst.as_mut_slice())!=0: return false
+	if words.at(6)!=1 or words.at(5)!=0 or words.at(4)!=0: return false
+	if sm_call(edit state: state.as_mut_slice(), edit db: db.as_mut_slice(), edit leases: leases.as_mut_slice(), edit words: words.as_mut_slice(), op: 15, x: b"", y: b"", edit dst: dst.as_mut_slice())!=SAPI_BUSY: return false
+	if sm_call(edit state: state.as_mut_slice(), edit db: db.as_mut_slice(), edit leases: leases.as_mut_slice(), edit words: words.as_mut_slice(), op: 14, x: b"d", y: b"", edit dst: dst.as_mut_slice())!=0: return false
+	if words.at(1)!=1: return false
+	if sm_call(edit state: state.as_mut_slice(), edit db: db.as_mut_slice(), edit leases: leases.as_mut_slice(), edit words: words.as_mut_slice(), op: 14, x: b"absent", y: b"", edit dst: dst.as_mut_slice())!=0: return false
+	if words.at(1)!=0: return false
+	if sm_call(edit state: state.as_mut_slice(), edit db: db.as_mut_slice(), edit leases: leases.as_mut_slice(), edit words: words.as_mut_slice(), op: SAPI_CLOSE, x: b"", y: b"", edit dst: dst.as_mut_slice())!=0: return false
+	if sm_call(edit state: state.as_mut_slice(), edit db: db.as_mut_slice(), edit leases: leases.as_mut_slice(), edit words: words.as_mut_slice(), op: SAPI_BEGIN, x: b"d", y: b"", edit dst: dst.as_mut_slice())!=0: return false
+	if words.at(3)!=2 or words.at(1)!=8: return false
+	words[4]=3
+	if sm_call(edit state: state.as_mut_slice(), edit db: db.as_mut_slice(), edit leases: leases.as_mut_slice(), edit words: words.as_mut_slice(), op: SAPI_FINISH, x: b"d", y: b"", edit dst: dst.as_mut_slice())!=SAPI_BUSY: return false
+	words[4]=1
+	if sm_call(edit state: state.as_mut_slice(), edit db: db.as_mut_slice(), edit leases: leases.as_mut_slice(), edit words: words.as_mut_slice(), op: SAPI_FINISH, x: b"d", y: b"", edit dst: dst.as_mut_slice())!=0: return false
+	if words.at(3)!=0 or words.at(1)!=8: return false
+	if sm_call(edit state: state.as_mut_slice(), edit db: db.as_mut_slice(), edit leases: leases.as_mut_slice(), edit words: words.as_mut_slice(), op: SAPI_CLOSE, x: b"", y: b"", edit dst: dst.as_mut_slice())!=0: return false
+	if sm_call(edit state: state.as_mut_slice(), edit db: db.as_mut_slice(), edit leases: leases.as_mut_slice(), edit words: words.as_mut_slice(), op: SAPI_NEXT_WRITER, x: b"d", y: b"", edit dst: dst.as_mut_slice())!=0: return false
+	if words.at(1)!=9: return false
+	if sm_call(edit state: state.as_mut_slice(), edit db: db.as_mut_slice(), edit leases: leases.as_mut_slice(), edit words: words.as_mut_slice(), op: SAPI_CLOSE, x: b"", y: b"", edit dst: dst.as_mut_slice())!=0: return false
+	if sm_call(edit state: state.as_mut_slice(), edit db: db.as_mut_slice(), edit leases: leases.as_mut_slice(), edit words: words.as_mut_slice(), op: SAPI_DESTROY, x: b"d", y: b"", edit dst: dst.as_mut_slice())!=0: return false
+	if state.at(0)!=0: return false
+	words[1]=18446744073709551615
+	if sm_call(edit state: state.as_mut_slice(), edit db: db.as_mut_slice(), edit leases: leases.as_mut_slice(), edit words: words.as_mut_slice(), op: SAPI_OPEN, x: b"d", y: b"", edit dst: dst.as_mut_slice())!=0: return false
+	if sm_call(edit state: state.as_mut_slice(), edit db: db.as_mut_slice(), edit leases: leases.as_mut_slice(), edit words: words.as_mut_slice(), op: SAPI_CLOSE, x: b"", y: b"", edit dst: dst.as_mut_slice())!=0: return false
+	if sm_call(edit state: state.as_mut_slice(), edit db: db.as_mut_slice(), edit leases: leases.as_mut_slice(), edit words: words.as_mut_slice(), op: SAPI_NEXT_WRITER, x: b"d", y: b"", edit dst: dst.as_mut_slice())!=SAPI_RECOVERY: return false
+	return words.at(1)==24 and dst.as_slice().eq_at(0,b"the epoch cannot advance")
+
+pub fn test_sm_plan_edges() -> bool:
+	facets no_gc, fuel
+	var meta: FixedArray[u64, 5]=fixed_new()
+	var sz: FixedArray[u32, 3]=fixed_new()
+	let max: u64=4294967295
+	if sm_plan(meta: meta.as_slice(), op: 4, x: max, y: max, edit sizes: sz.as_mut_slice())!=0: return false
+	if sz.at(0)!=0 or sz.at(1)!=0 or sz.at(2)!=0: return false
+	if sm_plan(meta: meta.as_slice(), op: 4, x: max+1, y: 0, edit sizes: sz.as_mut_slice())!=SAPI_FULL: return false
+	if sm_plan(meta: meta.as_slice(), op: 4, x: 0, y: max+1, edit sizes: sz.as_mut_slice())!=SAPI_FULL: return false
+	if sm_plan(meta: meta.as_slice(), op: 6, x: 1, y: 0, edit sizes: sz.as_mut_slice())!=0 or sz.at(2)!=32: return false
+	meta[3]=max
+	if sm_plan(meta: meta.as_slice(), op: 3, x: max-24, y: 9, edit sizes: sz.as_mut_slice())!=0: return false
+	if sz.at(0)!=4294967295 or sz.at(1)!=4294967295 or sz.at(2)!=32: return false
+	meta[3]=max+1
+	if sm_plan(meta: meta.as_slice(), op: 3, x: 0, y: 9, edit sizes: sz.as_mut_slice())!=SAPI_FULL: return false
+	meta[4]=max
+	return sm_plan(meta: meta.as_slice(), op: 9, x: 0, y: 0, edit sizes: sz.as_mut_slice())==0 and sz.at(2)==4294967295
+
+pub fn test_sm_short_loans() -> bool:
+	facets no_gc, fuel
+	let row=b"\x01\x00\x01\x00\x00\x00ax"
+	var exact: FixedArray[u8, 8]=fixed_new()
+	var small: FixedArray[u8, 1]=fixed_new()
+	var read: FixedArray[u8, 5]=fixed_new()
+	let ok=sm_merge(old: row, changes: b"", edit stage: exact.as_mut_slice())
+	if ok.status!=0 or ok.detail!=8: return false
+	let a=sm_merge(old: row, changes: b"", edit stage: small.as_mut_slice())
+	let b=sm_merge(old: b"", changes: row, edit stage: small.as_mut_slice())
+	if a.status!=SAPI_FULL or b.status!=SAPI_FULL: return false
+	let short=sm_read_rows(rows: row, keys: b"a", single: true, edit dst: small.as_mut_slice())
+	if short.status!=SAPI_FULL or short.detail!=5: return false
+	let hit=sm_read_rows(rows: row, keys: b"a", single: true, edit dst: read.as_mut_slice())
+	return hit.status==0 and hit.detail==5 and read.at(4)==120
+
+pub fn test_sm_rejected_calls() -> bool:
+	facets no_gc, fuel
+	if sm_same(a: b"ax", b: b"ay") or sm_same(a: b"a", b: b"a/b"): return false
+	var db: FixedArray[u8, 64]=fixed_new()
+	var leases: FixedArray[u64, 5]=fixed_new()
+	var dst: FixedArray[u8, 8]=fixed_new()
+	var reg=sm_registry(edit leases: leases.as_mut_slice())
+	let r=SapiRange(lo: 0, hi: 0, limit: 1, reverse: false)
+	let bad=sm_range(reg:, db: db.as_slice(), edit leases: leases.as_mut_slice(), token: 3, r:, lo: b"", hi: b"")
+	if bad.status!=SAPI_BUSY: return false
+	let h=sm_open_next(edit reg:, edit db: db.as_mut_slice(), edit leases: leases.as_mut_slice(), path: b"a")
+	let empty=SapiRange(lo: 0, hi: 0, limit: 0, reverse: false)
+	let none=sm_range(reg:, db: db.as_slice(), edit leases: leases.as_mut_slice(), token: h.token, r: empty, lo: b"", hi: b"")
+	if none.status!=0 or none.token!=0: return false
+	var c=SmCursor(status: 0, detail: 0, token: h.token, begin: 0, end: 0, left: 1, reverse: false)
+	if sm_end(edit leases: leases.as_mut_slice(), edit c:): return false
+	let start=sm_begin(edit reg:, edit db: db.as_mut_slice(), edit leases: leases.as_mut_slice(), path: b"b")
+	let full=sm_finish(edit reg:, edit db: db.as_mut_slice(), edit leases: leases.as_mut_slice(), path: b"b", pending: start, decision: SAPI_ACCEPT, batch: sapi_batch(), changes: b"", edit stage: dst.as_mut_slice())
+	if full.status!=SAPI_FULL: return false
+	var batch=sapi_batch()
+	batch.status=SAPI_KEY
+	batch.detail=1025
+	let err=sm_apply(edit reg:, edit db: db.as_mut_slice(), pos: 0, batch:, changes: b"", edit stage: dst.as_mut_slice())
+	if err.status!=SAPI_KEY or err.detail!=1025: return false
+	if sm_close(edit leases: leases.as_mut_slice(), token: h.token)!=0: return false
+	let stale=sm_commit(edit reg:, edit db: db.as_mut_slice(), leases: leases.as_slice(), token: h.token, batch:, changes: b"", durability: 0, edit stage: dst.as_mut_slice())
+	if stale.status!=SAPI_BUSY: return false
+	let fresh=sm_begin(edit reg:, edit db: db.as_mut_slice(), edit leases: leases.as_mut_slice(), path: b"a")
+	let accepted=sm_finish(edit reg:, edit db: db.as_mut_slice(), edit leases: leases.as_mut_slice(), path: b"a", pending: fresh, decision: SAPI_ACCEPT, batch:, changes: b"", edit stage: dst.as_mut_slice())
+	return accepted.status==0 and accepted.epoch==2

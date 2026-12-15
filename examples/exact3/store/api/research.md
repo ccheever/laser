@@ -15,7 +15,7 @@ saved Busy. The test now inspects both. See lane BLOCKERS.md.
 The compressed zero runs check logical charge and outcomes in Pilot.
 The separate native and Wasm replays and the unmodified Rust tests
 exercise complete 4 MiB buffers. The packed rows are also used in
-store/memory. game/durable has a prefixed copy. sa_utf8 is a local copy
+store/memory. game/durable has a prefixed copy. sapi_utf8 is a local copy
 of the numbered-file validator.
 
 ## Audit rerun

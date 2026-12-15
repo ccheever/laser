@@ -5,7 +5,7 @@ guard behaviors that its mutations changed without failing a check.
 
 ## F2 and F4. Interface and ownership
 
-The single source store.lsrk defines SaRequest, read projection,
+The single source store.lsrk defines SapiRequest, read projection,
 admission and all operation tags. Memory dispatches those same commands.
 The README defines word, buffer and callback lifetimes. K consumers
 choose a provider at composition time. Rust keeps its own traits and
@@ -21,16 +21,16 @@ scratch, all three consumer joins and the conformance fixture passed
 native builds and Wasm verification with Lean. Those checks used the
 sources at a4758abd and are separate from the crate's evidence.
 
-The test `test_sa_provider_contract` checks the read projection and both
-admission phases. `sa_plan` caps batch storage.
-SaBacking owns the arena through construction and reads. Rust freezes a
-shared handle to the result. test_sa_owner_sizes covers the exact
+The test `test_sapi_provider_contract` checks the read projection and both
+admission phases. `sapi_plan` caps batch storage.
+SapiBacking owns the arena through construction and reads. Rust freezes a
+shared handle to the result. test_sapi_owner_sizes covers the exact
 reservation, cap and lengths beyond u32. The full_trace_through_adapter
 test exercises public operations against the original Rust bytes.
 
 ## F3, F5 and F7. Boundaries
 
-test_sa_scalar_edges covers the surrogate gap, overlong three- and
+test_sapi_scalar_edges covers the surrogate gap, overlong three- and
 four-byte forms, the last legal scalar and the first illegal one.
 The mutation list changes all four limits. The three-arm large-copy
 test sends 4,194,297 bytes through the actual writer over four full

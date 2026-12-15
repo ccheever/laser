@@ -1,0 +1,6 @@
+file	line	was	became	reason
+reads.lsrk	26	>	>=	The doubled u32 capacity is even and can never equal 4294967295.
+reads.lsrk	26	<	<=	At equality the assignment writes the same required size.
+registry.lsrk	77	<	<=	Every caller resolves an existing live lease. Its directory matches before the end and cannot be destroyed while leased.
+storage.lsrk	17	<	<=	At equality stage is already 32.
+writes.lsrk	39	true	true	The replacement leaves the source unchanged.

@@ -1,7 +1,7 @@
-#[link(name = "sa", kind = "static")]
+#[link(name = "sapi", kind = "static")]
 extern "C" {
-    fn laser_sa_check(k: Input<u8>, status: &mut u32) -> u32;
-    fn laser_sa_add(
+    fn laser_sapi_check(k: Input<u8>, status: &mut u32) -> u32;
+    fn laser_sapi_add(
         meta: Loan<u64>,
         data: Loan<u8>,
         key: Input<u8>,
@@ -9,8 +9,8 @@ extern "C" {
         deleted: bool,
         status: &mut u32,
     ) -> u32;
-    fn laser_sa_offsets(data: Input<u8>, pos: u32, row: Loan<u32>, ok: &mut bool) -> u32;
-    fn laser_sa_bounds(
+    fn laser_sapi_offsets(data: Input<u8>, pos: u32, row: Loan<u32>, ok: &mut bool) -> u32;
+    fn laser_sapi_bounds(
         a: u32,
         b: u32,
         n: u32,
@@ -20,8 +20,8 @@ extern "C" {
         meta: Loan<u64>,
         status: &mut u32,
     ) -> u32;
-    fn laser_sa_empty(keys: Input<u8>, dst: Loan<u8>, meta: Loan<u64>, status: &mut u32) -> u32;
-    fn laser_sa_format(
+    fn laser_sapi_empty(keys: Input<u8>, dst: Loan<u8>, meta: Loan<u64>, status: &mut u32) -> u32;
+    fn laser_sapi_format(
         status: u32,
         detail: u64,
         recorded: u64,
@@ -29,11 +29,11 @@ extern "C" {
         dst: Loan<u8>,
         len: &mut u32,
     ) -> u32;
-    fn laser_sa_default_durable(ok: &mut bool) -> u32;
+    fn laser_sapi_default_durable(ok: &mut bool) -> u32;
 }
 fn default_durable() -> bool {
     let mut b = false;
-    assert_eq!(unsafe { laser_sa_default_durable(&mut b) }, 0);
+    assert_eq!(unsafe { laser_sapi_default_durable(&mut b) }, 0);
     b
 }
 fn check(status: u32, n: u64) -> Result<(), Refusal> {
@@ -60,7 +60,7 @@ fn display(
     let mut n = 0;
     assert_eq!(
         unsafe {
-            laser_sa_format(
+            laser_sapi_format(
                 status,
                 detail,
                 recorded,
@@ -107,7 +107,7 @@ pub fn validate_key(key: &[u8]) -> Result<(), Refusal> {
         return Err(Refusal::KeyOutOfBounds { bytes: key.len() });
     }
     let mut s = 0;
-    assert_eq!(unsafe { laser_sa_check(input(key), &mut s) }, 0);
+    assert_eq!(unsafe { laser_sapi_check(input(key), &mut s) }, 0);
     check(s, key.len() as u64)
 }
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
@@ -144,7 +144,7 @@ impl Batch {
             let mut s = 0;
             assert_eq!(
                 unsafe {
-                    laser_sa_add(
+                    laser_sapi_add(
                         loan(&mut meta),
                         loan(owner.loans().0),
                         input(&k),
@@ -165,7 +165,7 @@ impl Batch {
             let mut row = [0; 4];
             let mut ok = false;
             assert_eq!(
-                unsafe { laser_sa_offsets(input(&self.0), pos, loan(&mut row), &mut ok) },
+                unsafe { laser_sapi_offsets(input(&self.0), pos, loan(&mut row), &mut ok) },
                 0
             );
             if !ok {
@@ -196,7 +196,7 @@ impl Range<'_> {
         let mut status = 0;
         assert_eq!(
             unsafe {
-                laser_sa_bounds(
+                laser_sapi_bounds(
                     a,
                     b,
                     self.limit.try_into().unwrap_or(u32::MAX),
@@ -234,7 +234,7 @@ impl StoreRead for EmptyStore {
         let mut meta = [0];
         let mut s = 0;
         assert_eq!(
-            unsafe { laser_sa_empty(input(&bytes), loan(&mut dst), loan(&mut meta), &mut s) },
+            unsafe { laser_sapi_empty(input(&bytes), loan(&mut dst), loan(&mut meta), &mut s) },
             0
         );
         check(s, meta[0])?;

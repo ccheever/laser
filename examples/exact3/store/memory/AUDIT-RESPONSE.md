@@ -5,7 +5,7 @@ guard behaviors that its mutations changed without failing a check.
 
 ## F2 and F3. Shared requests and refused mutations
 
-protocol.lsrk consumes SaRequest from the single API source.
+protocol.lsrk consumes SapiRequest from the single API source.
 test_sm_nested_opens distinguishes rooted, relative and leading-dot
 paths, tries shared opens while pinned and while admitting, and checks
 that an invalid many-key input wins over an unknown token. The five
@@ -14,7 +14,7 @@ the public adapter, including admission and visitor callbacks.
 
 ## F4. Native storage
 
-SaBacking owns three K arenas for the registry, lease slots and shared
+SapiBacking owns three K arenas for the registry, lease slots and shared
 merge or read work. sm_plan computes capacities before narrowing.
 sm_call requests another slot only after exhausting free ones. A
 short read reports a larger size in K and requests a retry before

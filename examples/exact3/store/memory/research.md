@@ -16,7 +16,7 @@ empty rejection. The oracle also varies epochs, validation order, reads,
 early stop, deletion, repeated commits and cleanup. Conformance includes
 a comparison against SQLite. As both in-memory sides can be K during
 integration, the independent stock-Rust replay remains important.
-Use the local store/api sources, including sa_utf8 and packed rows.
+Use the local store/api sources, including sapi_utf8 and packed rows.
 The path component helper implements the Unix semantics of this host.
 No Windows path or parallel process execution was tested.
 

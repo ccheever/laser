@@ -4,7 +4,7 @@
 store owns a separate copy. The commit-but-error seed publishes before
 returning Fault. The trace compares status, get, names and the complete
 image after each operation. The early slice adds 1,042 direct name
-comparisons. The row and integer helpers are a gd-prefixed counterpart
+comparisons. The row and integer helpers are a gdur-prefixed counterpart
 to the ones in store/api. A fixed array can supply a caller loan to
 both native and Wasm. A slice cannot be a field in the saved store.
 
