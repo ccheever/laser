@@ -1,0 +1,14 @@
+fn rc_replay_default(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<v.len:
+		let row=v.tail(i)
+		var p=rc_scheduled_pass_color()
+		if row.read_u32_le(0)==1: p=rc_scheduled_pass_depth_only()
+		if row.read_u32_le(4)==1:
+			let ok=rc_scheduled_pass_clear(edit p:, present: row[8], depth: row[12], red: row.read_u32_le(16), green: row.read_u32_le(20), blue: row.read_u32_le(24), alpha: row.read_u32_le(28))
+			if not ok: return false
+			if not rc_scheduled_pass_reads(edit p:, first: row.read_u32_le(32), count: row.read_u32_le(36)): return false
+		if not rc_matches(p:, expected: row.tail(40)): return false
+		i+=164
+	return true

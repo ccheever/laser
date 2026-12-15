@@ -42,7 +42,7 @@ game/render-core/src/renderer/sync.rs,646,src,untouched,0,,sync pending
 game/render-core/src/renderer/world.rs,555,src,untouched,0,,sync pending
 game/render-core/src/report.rs,252,src,untouched,0,,frame pending
 game/render-core/src/rows.rs,65,src,untouched,0,,producer pending
-game/render-core/src/schedule.rs,300,src,untouched,0,,schedule pending
+game/render-core/src/schedule.rs,300,src,partial,2,schedule/builders.lsrk,color/depth defaults and clear/reads only. Other builders and projection pending
 game/render-core/src/shader.rs,177,src,untouched,0,,keys pending
 game/render-core/src/snippet.rs,309,src,untouched,0,,keys pending
 game/render-core/src/spatial.rs,543,src,untouched,0,,spatial pending
