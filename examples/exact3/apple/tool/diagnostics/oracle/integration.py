@@ -23,8 +23,9 @@ def totals(log):
         targets[name]=dict(zip(("passed","failed","ignored","filtered"),map(int,summaries[-1]))) if summaries else {}
     return targets
 
-def publish(result):
-    log=(overlay.work/"all-targets.log").read_text()
+def publish(result,baseline=False):
+    filename="baseline-targets.log" if baseline else "all-targets.log"
+    log=(overlay.work/filename).read_text()
     targets=totals(log)
     result["targets"]=targets
     result["suites"]=len(targets)
@@ -34,6 +35,31 @@ def publish(result):
     result["compiler"]=os.environ["K_PIN"]
     result["exact3"]=os.environ["EXACT3_PIN"]
     result["rustc"]=subprocess.check_output(["rustc","--version"],text=True).strip()
-    Path("integration.json").write_text(json.dumps(result,indent=2)+"\n")
+    result["failures"]=list(dict.fromkeys(result.get("failures",[])))
+    failures={s.removeprefix("test ").removesuffix(" ... FAILED") for s in result["failures"]}
+    result["panics"]=[line[:1200] for name,line in re.findall(
+        r"thread '([^']+)' [^\n]*panicked at [^\n]+:\n([^\n]+)",log) if name in failures]
+    path=Path("baseline.json" if baseline else "integration.json")
+    path.write_text(json.dumps(result,indent=2)+"\n")
     if result["status"] or not targets or not all(targets.values()) or result["failed"]:
-        raise SystemExit("Cargo integration tests failed. See integration.json and all-targets.log.")
+        raise SystemExit(f"Cargo integration tests failed. See {path} and {filename}.")
+
+def reference():
+    # Called after workspace() restored all production sources and removed
+    # the build script. Keep the integration tests unchanged on both runs.
+    tests=json.loads(Path("integration.json").read_text())["targets"]
+    names=[path for path,row in tests.items() if not row or row["failed"]]
+    if not names:
+        print("No failing integration targets to compare.")
+        return
+    for name in ("failure.rs","lib.rs","main.rs","selection.rs"):
+        assert (overlay.reference/name).read_bytes()==(overlay.tool/"src"/name).read_bytes()
+    assert not (overlay.tool/"build.rs").exists()
+    command=[]
+    for path in names:
+        assert re.fullmatch(r"[A-Za-z0-9_]+\.rs",path)
+        assert (overlay.reference.parent/"tests"/path).read_bytes()==(overlay.tool/"tests"/path).read_bytes()
+        command.extend(["--test",Path(path).stem])
+    command.extend(["--no-fail-fast","--","--test-threads=1"])
+    result=overlay.test("exact-apple-tool",command,"baseline-targets.log")
+    publish(result,baseline=True)

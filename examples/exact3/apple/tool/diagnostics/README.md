@@ -127,6 +127,9 @@ checker, Node, Python 3 and kmutate. A detached group copy can specify
 * `./check.sh integration` runs the other groups' Cargo integration
   targets in scratch and writes integration.json. Use a separate
   CARGO_TARGET_DIR if running it concurrently with the main check.
+* `./check.sh baseline` restores the pin, reruns the failing integration
+  targets from integration.json and records baseline.json. Both extra
+  commands propagate a failing test after writing their results.
 * `./check.sh generated` runs the optimized generated comparisons.
 * `./check.sh bench` prints paired nanoseconds, checksums and peak RSS.
 * `./check.sh` runs the correctness checks, including Wasm, mutation,
@@ -143,7 +146,7 @@ the tests from signaling unrelated processes. The separate continuation
 tests exercise the original TERM text. No successful live TERM is claimed.
 
 The 1,657 production K lines include one generated data line and exclude
-vendor code. The oracle outside the adapter has 2,469 lines (1,353 Rust,
-693 Python, 410 K test and 13 JavaScript). The adapter and probes
+vendor code. The oracle outside the adapter has 2,498 lines (1,353 Rust,
+722 Python, 410 K test and 13 JavaScript). The adapter and probes
 add 1,549 lines (1,341 Rust and 208 Python). The shell driver has 23 lines.
 Counts exclude JSONL data, timings and generated bindings.

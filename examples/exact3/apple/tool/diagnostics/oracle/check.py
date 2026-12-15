@@ -117,8 +117,8 @@ def optimized(name):
     return binary
 
 def main():
-    if mode not in ([],["build"],["generated"],["bench"],["replay"],["integration"]):
-        raise SystemExit("usage: ./check.sh [build|generated|bench|replay|integration]")
+    if mode not in ([],["build"],["generated"],["bench"],["replay"],["integration"],["baseline"]):
+        raise SystemExit("usage: ./check.sh [build|generated|bench|replay|integration|baseline]")
     if not mode:
         verify.published()
     source = joined()
@@ -130,9 +130,12 @@ def main():
     if mode == ["build"]:
         return
     workspace()
-    if mode==["integration"]:
+    if mode in (["integration"],["baseline"]):
         import integration as extra
-        extra.run()
+        if mode==["integration"]:
+            extra.run()
+        else:
+            extra.reference()
         return
     command = ["cargo","run","--offline","--locked","-p","exact-apple-tool","--example","diagnostic_reference"]
     if mode in (["bench"],["generated"]):
