@@ -17,3 +17,4 @@ ReloadHook	reload_hook	TuiReloadHookRow
 TimerHooks	timer_hooks	TuiTimerHooksRow
 GenerationRing	generation_ring	TuiGenerationRingRow
 HttpReply	http_reply	TuiHttpReplyRow
+LatestBinarySlot	latest_binary_slot	TuiLatestBinarySlotRow

@@ -19,7 +19,7 @@ TimerHooks	callback	host/tui-stub/src/reload.rs,host/tui-stub/src/worker.rs	2745
 GenerationRing	storage	host/tui-stub/src/dev_driver.rs,host/tui-stub/src/reload.rs	2598	published
 SecurityPolicy	map	host/tui-stub/src/serve_js.rs,host/tui-stub/src/serve_js/helpers.rs,host/tui-stub/src/serve_js/net_rt.rs	2514	adopted
 HttpReply	payload	host/tui-stub/src/serve_js.rs,host/tui-stub/src/serve_js/net_rt.rs	2266	published
-LatestBinarySlot	storage	host/tui-stub/src/serve_js.rs,host/tui-stub/src/serve_js/net_rt.rs	2266	open
+LatestBinarySlot	storage	host/tui-stub/src/serve_js.rs,host/tui-stub/src/serve_js/net_rt.rs	2266	published
 LazyTokioRuntime	object	host/tui-stub/src/serve_js.rs,host/tui-stub/src/serve_js/net_rt.rs	2266	open
 ListenerCommands	payload	host/tui-stub/src/serve_js.rs,host/tui-stub/src/serve_js/net_rt.rs	2266	open
 ServeEvent	payload	host/tui-stub/src/serve_js.rs,host/tui-stub/src/serve_js/net_rt.rs	2266	open
