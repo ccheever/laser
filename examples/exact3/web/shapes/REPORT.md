@@ -45,6 +45,19 @@ shipping Rust. The assigned eight rows cover 3,160 Rust lines.
   categories, 22 cap tests, issue formatting and 310 LLP documents
   with 2,089 references, zero errors and zero unchecked.
 
+## Which build ran
+
+The full suites and page timing used the 0b618a2e6 integration base.
+The merge of 513a16a27 added streamed Markdown and a binding selection
+helper. After fixing Cargo reuse of a stock build script, the new join
+passed `./check.sh dependencies`, including the million-input checks,
+fresh vectors and all 17 linked cases. See dependencies.json. I did
+not repeat the unfiltered suites or page timings on this later join.
+The full command exited nonzero. Its initial audit still accepted one
+writer edit. The audit totals above include a separate successful
+recheck of the same samples after adding the missing prefix test.
+The two failing Cargo suites independently prevent a rung 3 claim.
+
 ## Remaining ownership
 
 K now drives the callback order, guarded expressions, slot and style
@@ -77,5 +90,13 @@ respectively. The last two fixtures supply controlled plan and callback
 facts. For the nine library cases in one process, the paired time ratio
 was 1.03 [0.89, 1.58]. Median peak RSS was 109,608,960 / 108,691,456
 bytes. This includes startup, page builds and the test runtime on the
-Cargo test profile. The spread and section regressions preclude adoption. See research.md and the raw JSON pairs. The brief
-excluded reviewers, installs, pushes and changes to the Rust reference.
+Cargo test profile. The spread and section regressions preclude adoption.
+See research.md and the raw JSON pairs. The brief excluded reviewers,
+installs, pushes and changes to the Rust reference.
+
+## Next work
+
+Connect the plan and source-map owners requested in NOTES.md. Resolve
+relative URLs in K against the pinned Rust behavior. The web lead needs
+a passing stock fixture environment before a new integration decision.
+Keep Rust in production until the integrated comparison is resolved.

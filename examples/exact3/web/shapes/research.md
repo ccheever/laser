@@ -429,3 +429,13 @@ to restore the reference manifest, script and source directory. I
 exercised that operation on a copy of the staged tree. A recursive
 diff against the original web directory found no differences. The
 [first attempt](oracle/failures/dependencies-first.json) remains separate.
+
+After that fix, [the dependency check](dependencies.json) exited zero
+on the 513a16a27 integration base. The new assembly passed both Lean
+targets, all 4,044 Wasm vectors, 90 chunk checks, 906 style decisions
+and both bypass controls. The fresh stock run passed 21 library and
+eight integration tests, with the same 23,339 observations, the same
+4,044 committed vectors after adding boundary cases and one million
+generated inputs per entry. The new linked library passed nine library
+and eight integration cases. This focused check does not replace the
+full failed suites or the measurements from the previous assembly.
