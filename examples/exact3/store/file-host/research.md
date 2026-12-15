@@ -602,3 +602,11 @@ After adopting SAPI_ in this build, the eleven admission pairs gave
 medians of 1,828,375 ns for Rust and 2,863,250 ns for K. The Rust repeat
 was 1,840,833 ns. Peaks were 2,244,608 and 2,260,992 bytes. One K run
 took 22,778,375 ns. These figures measure the admission workload only.
+
+The 14-source root check at d45a2a5d3 passed 38,035 observations
+in 634 K tests on all three arms and rejected each of 184 targeted
+changes. Lean approved 223 sites with 181 left at runtime. The stock
+test name and outcome comparison matched all 1,187 entries, including
+ignored cases. Two hourly cases passed separately, bringing the total
+to 1,065. The error explorer reported 5,459 failed operations
+and no findings. This run began before the observer refusal fix. The separate lookup probe passed on the corrected adapter.
