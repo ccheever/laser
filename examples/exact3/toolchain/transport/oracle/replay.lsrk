@@ -69,6 +69,7 @@ pub fn test_xtc_transport_private() -> bool:
 	facets no_gc, fuel
 	for i in 1..<7:
 		if not xtc_bundle_cancel(target: i): return false
+	if not xtc_settings_private(): return false
 	if not xtc_roots_private() or not xtc_deadline_private() or not xtc_stage_guards(): return false
 	if xtc_transport_policy(debug: true,located: true)!=7 or xtc_transport_policy(debug: false,located: true)!=4: return false
 	if xtc_transport_policy(debug: true,located: false)!=3 or xtc_transport_policy(debug: false,located: false)!=0: return false
@@ -585,3 +586,52 @@ fn xtc_roots_private() -> bool:
 	if xtc_roots_text(tag: 3,variable: 2,label: b"",path: b"a",edit text: big.as_mut_slice(),edit fix: a.as_mut_slice(),edit sizes: r.as_mut_slice().take_mut(1)): return false
 	if xtc_roots_text(tag: 3,variable: 2,label: b"",path: b"a",edit text: b.as_mut_slice(),edit fix: a.as_mut_slice(),edit sizes: r.as_mut_slice()): return false
 	return r[0]>12 and r[1]>0
+
+fn xtc_pin_trial(debug, compiled, dev: bool, pin, value: Slice[u8], probes: u32, expected, text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var key: FixedArray[u8, 33]=fixed_new()
+	var msg: FixedArray[u8, 64]=fixed_new()
+	key[32]=211
+	msg[text.len]=211
+	var n=xtc_release_pin(debug:,queried: false,present: compiled,value: pin,edit key: key.as_mut_slice().take_mut(32),edit reason: msg.as_mut_slice())
+	if probes==1:
+		if n!=1: return false
+		n=xtc_release_pin(debug:,queried: true,present: dev,value:,edit key: key.as_mut_slice().take_mut(32),edit reason: msg.as_mut_slice())
+	if not xtc_wire_check(actual: msg.as_slice(),expected: text,length: n): return false
+	if n==0: return expected.len==32 and key.as_slice().eq_at(0,expected) and key[32]==211
+	for i in 0..<32:
+		if key[i]!=0: return false
+	return key[32]==211 and expected.len==0
+
+fn xtc_observe_trial(debug, present: bool, op, kind: Slice[u8], count: u64, probes: u32, text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var msg: FixedArray[u8, 96]=fixed_new()
+	msg[text.len]=211
+	var n=xtc_release_observe(debug:,queried: false,present: false,operation: op,kind:,count:,edit dst: msg.as_mut_slice())
+	if probes==1:
+		if n!=1: return false
+		n=xtc_release_observe(debug:,queried: true,present:,operation: op,kind:,count:,edit dst: msg.as_mut_slice().take_mut(text.len))
+	return xtc_wire_check(actual: msg.as_slice(),expected: text,length: n)
+
+fn xtc_time_trial(negative: bool, whole: u64, nanos: u32, value: u64, text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u64, 2]=fixed_new()
+	var msg: FixedArray[u8, 64]=fixed_new()
+	dst[0]=31
+	dst[1]=211
+	msg[text.len]=211
+	let size=xtc_release_time(negative:,seconds: whole,nanos:,edit output: dst.as_mut_slice().take_mut(1),edit message: msg.as_mut_slice().take_mut(text.len))
+	if not xtc_wire_check(actual: msg.as_slice(),expected: text,length: size) or dst[1]!=211: return false
+	return dst[0]==value
+
+fn xtc_settings_private() -> bool:
+	facets no_gc, fuel
+	var key: FixedArray[u8, 32]=fixed_new()
+	var msg: FixedArray[u8, 64]=fixed_new()
+	var output: FixedArray[u64, 1]=fixed_new()
+	let valid=b"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+	if xtc_release_pin(debug: false,queried: true,present: true,value: valid,edit key: key.as_mut_slice(),edit reason: msg.as_mut_slice())<2: return false
+	if xtc_release_pin(debug: true,queried: false,present: true,value: valid.take(62),edit key: key.as_mut_slice().take_mut(31),edit reason: msg.as_mut_slice())<2: return false
+	if xtc_release_time(negative: false,seconds: 1,nanos: 1000000000,edit output: output.as_mut_slice(),edit message: msg.as_mut_slice())!=255: return false
+	if xtc_release_time(negative: false,seconds: 1,nanos: 0,edit output: output.as_mut_slice().take_mut(0),edit message: msg.as_mut_slice())!=255: return false
+	return true

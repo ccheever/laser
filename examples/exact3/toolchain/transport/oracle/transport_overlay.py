@@ -25,7 +25,18 @@ def install_transport(base,replace):
         if absolute{regular(parent,path,code,invalid)}
         else{open_confined(parent,path,code,invalid)}
     })''',
-        'commit_name':'crate::xtc_transport::name(1,commit)',
+        'trusted_key':"""crate::xtc_transport::trusted_key(cfg!(debug_assertions),
+        option_env!("EXACT_TOOLCHAIN_PUBLIC_KEY_HEX"),
+        ||std::env::var("EXACT_TOOLCHAIN_DEV_PUBLIC_KEY_HEX").ok())""",
+        'unix_time':"""match SystemTime::now().duration_since(UNIX_EPOCH) {
+        Ok(d)=>crate::xtc_transport::unix_time(false,d),
+        Err(e)=>crate::xtc_transport::unix_time(true,e.duration()),
+    }""",
+        'observe':"""if let Some(line)=crate::xtc_transport::observe(cfg!(debug_assertions),
+        ||std::env::var_os("EXACT_TOOLCHAIN_WORK_COUNTS").is_some(),operation,kind,bytes) {
+        eprintln!("{line}");
+    }""",
+        'commit_name': 'crate::xtc_transport::name(1,commit)',
         'blob_name':'crate::xtc_transport::name(2,hash).unwrap()',
         'signed_message':'crate::xtc_transport::message(head)',
         'is_valid_semver_label':'crate::xtc::xtc_release_is_valid_semver_label(v.as_bytes()).unwrap()',

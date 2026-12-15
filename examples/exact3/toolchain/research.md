@@ -668,3 +668,26 @@ failed on the rerun. The 681 fixed tests and private suite passed
 across the three K builds and Wasm. All 157 targeted changes and 76
 of 78 sampled changes failed. The same two equivalent edits remain.
 Lean approved 2,482 sites and retained 1,272 in transport.
+
+## Public key, epoch and work counters
+
+The presence of a compiled pin suppresses the debug environment
+lookup even if the pin cannot decode. The oracle tests that distinction
+with synthetic public values, measuring both lookup count and result.
+It also passes real SystemTime offsets on each side of the Unix epoch,
+including one nanosecond before it. The work counter cases check the
+operation, object kind and byte count through the largest host usize.
+
+All 793 fixed comparisons and a private suite passed on the three
+builds and Wasm. The 170 targeted edits failed, as did all six new
+samples. Across the 84 samples, only the two documented equivalents
+survived. Lean approved 2,492 sites and kept 1,272 in transport.
+
+To keep the full check practical, each of the earlier 157 changes must
+now fail on its observed input from the full Wasm replay at 964854725.
+The check maps a digest of the change to a committed input digest or
+the private suite. It requires that exact assertion and rejects an
+absent input, compilation error or trap. All 157 still failed at their
+expected assertions. New changes run the full Wasm suite until an
+assertion fails. Every baseline and independent kmutate sample still
+uses every input.

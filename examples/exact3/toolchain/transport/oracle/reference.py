@@ -66,3 +66,15 @@ def extract(tree,work):
     cfg=cfg.replace('ureq::tls::RootCerts::Specific(Arc::new(certs))','Some(certs)').replace('ureq::tls::RootCerts::PlatformVerifier','None')
     cfg=cfg[:cfg.index('    Ok(ureq::tls::TlsConfig::builder()')]+'    Ok(roots)\n}\n'
     (work/'roots_reference.rs').write_text(limit+'\n'+body(http,'fn ca_refusal(')+cfg)
+    # Compile both sides of the debug-only lookup without reading a host
+    # environment variable. Keep the body and its lazy fallback intact.
+    code=''
+    for debug in (0,1):
+        pin=body(release,'pub fn trusted_key(').replace('trusted_key()',f'key{debug}(pin:Option<&str>,probe:impl FnOnce()->Option<String>)')
+        pin=pin.replace('option_env!("EXACT_TOOLCHAIN_PUBLIC_KEY_HEX")','pin').replace('std::env::var("EXACT_TOOLCHAIN_DEV_PUBLIC_KEY_HEX").ok()','probe()')
+        code+=pin.replace('#[cfg(debug_assertions)]','' if debug else '#[cfg(any())]')
+    clock=body(release,'pub fn unix_time(').replace('unix_time()','clock(now:SystemTime)').replace('SystemTime::now()','now')
+    observe=body(release,'pub fn observe(').replace('observe(operation','observation(debug:bool,probe:impl FnOnce()->bool,operation').replace('bytes: usize) {','bytes: usize)->Option<String>{')
+    observe=observe.replace('cfg!(debug_assertions)','debug').replace('std::env::var_os("EXACT_TOOLCHAIN_WORK_COUNTS").is_some()','probe()')
+    observe=observe.replace('eprintln!(', 'return Some(format!(').replace(' {bytes}");',' {bytes}"));')
+    (work/'settings_reference.rs').write_text(code+clock+observe[:-2]+'    None\n}\n')

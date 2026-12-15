@@ -4,6 +4,15 @@ def lit(value):
 def flag(x):return str(x).lower()
 def check_case(row):
     kind,*args=row
+    if kind=='pin':
+        debug,pin,dev,probes,key,text=args
+        return f'return xtc_pin_trial(debug: {flag(debug)},compiled: {flag(pin!=None)},dev: {flag(dev!=None)},pin: {lit(pin or "")},value: {lit(dev or "")},probes: {probes},expected: {lit(key or [])},text: {lit(text or "")})'
+    if kind=='epoch':
+        neg,secs,nanos,value,text=args
+        return f'return xtc_time_trial(negative: {flag(neg)},whole: {secs},nanos: {nanos},value: {31 if value==None else value},text: {lit(text or "")})'
+    if kind=='observe':
+        debug,present,op,k,count,probes,text=args
+        return f'return xtc_observe_trial(debug: {flag(debug)},present: {flag(present)},op: {lit(op)},kind: {lit(k)},count: {count},probes: {probes},text: {lit(text or "")})'
     if kind=='roots':
         url,mac,explicit,env,status,probes,read,tag,reason,remedy=args
         def presence(path):return 0 if path is None else 1 if not path else 2

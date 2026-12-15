@@ -961,3 +961,86 @@ pub(crate) fn roots<T>(
         held = Some(result);
     }
 }
+
+pub(crate) fn trusted_key(
+    debug: bool,
+    pin: Option<&str>,
+    env: impl FnOnce() -> Option<String>,
+) -> Result<[u8; 32]> {
+    let mut key = [0; 32];
+    let mut message = [0; 64];
+    let mut read = |queried, v: Option<&str>| {
+        xtc::xtc_release_pin(
+            debug,
+            queried,
+            v.is_some(),
+            v.unwrap_or_default().as_bytes(),
+            &mut key,
+            &mut message,
+        )
+        .unwrap()
+    };
+    let mut n = read(false, pin);
+    if n == 1 {
+        n = read(true, env().as_deref());
+    }
+    if n == 0 {
+        return Ok(key);
+    }
+    assert!(n > 1);
+    Err(Refusal::new(
+        "toolchain.key-unavailable",
+        String::from_utf8(message[..n as usize].to_vec()).unwrap(),
+    ))
+}
+pub(crate) fn unix_time(negative: bool, d: std::time::Duration) -> Result<u64> {
+    let mut seconds = [0];
+    let mut message = [0; 64];
+    let n = xtc::xtc_release_time(
+        negative,
+        d.as_secs(),
+        d.subsec_nanos(),
+        &mut seconds,
+        &mut message,
+    )
+    .unwrap();
+    if n == 0 {
+        return Ok(seconds[0]);
+    }
+    Err(Refusal::new(
+        "toolchain.clock-invalid",
+        String::from_utf8(message[..n as usize].to_vec()).unwrap(),
+    ))
+}
+pub(crate) fn observe(
+    debug: bool,
+    exists: impl FnOnce() -> bool,
+    operation: &str,
+    kind: &str,
+    count: usize,
+) -> Option<String> {
+    let mut dst = Vec::new();
+    let call = |queried, present, buf: &mut [u8]| {
+        xtc::xtc_release_observe(
+            debug,
+            queried,
+            present,
+            operation.as_bytes(),
+            kind.as_bytes(),
+            count as u64,
+            buf,
+        )
+        .unwrap()
+    };
+    let mut n = call(false, false, &mut dst);
+    if n == 1 {
+        dst.resize(operation.len() + kind.len() + 32, 0);
+        n = call(true, exists(), &mut dst);
+    }
+    if n == 0 {
+        return None;
+    }
+    assert!(n > 1 && n <= dst.len() as u64);
+    dst.truncate(n as usize);
+    Some(String::from_utf8(dst).unwrap())
+}

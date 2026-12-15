@@ -29,7 +29,7 @@ not accept a partial body.
 
 ## Evidence boundary
 
-681 fixed comparisons and a private protocol suite run in the native
+793 fixed comparisons and a private protocol suite run in the native
 optimized, native sanitizer, Pilot and Wasm builds. The generated check
 runs a million cases each for labels, URLs, timeout settings, two
 release hex decoders, commit names, HTTP response headers, release heads, commit records and PEM bundles. The
@@ -222,8 +222,12 @@ Tests compare all reported sleeps, interruptions, errors, close
 events, successful certificates and remedies. The original FIFO test
 uses the Unix adapter. Native Windows reads remain untested.
 
-Each targeted change builds and runs the full Wasm replay in its
-own temporary directory. At most two workers run, bounded by
+Each targeted change builds the production graph in its own scratch
+directory. A known change must fail its original assertion. The
+input is pinned by digest in oracle/witnesses.json, or named private
+for a private protocol assertion. A missing input fails the check.
+New changes run all cases until the first assertion. Clean builds
+and independent kmutate checks always use the complete replay. At most two workers run, bounded by
 CARGO_BUILD_JOBS. The report lists results in seed order.
 
 ## Platform roots and explicit bundles
@@ -245,3 +249,21 @@ unpublished result. The standard library still presents the native
 path and ureq constructs its platform objects. The oracle replaces
 the environment and CA read with fixtures and checks lookup count,
 selected path, reader arguments, returned certificates and refusals.
+
+## Release settings
+
+Supply the compiled public pin to xtc_release_pin with queried false.
+Result 1 requests the development environment value once. Retry with
+queried true. A present but malformed pin refuses without that lookup.
+Result zero publishes the 32 bytes. Any other result is the refusal
+length. xtc_release_time accepts the signed epoch offset and publishes
+whole seconds or an error message. The host supplies clock measurements.
+
+xtc_release_observe receives debug mode, operation, object kind and
+byte count. Result 1 requests the presence of the work-count setting.
+Zero emits nothing. Other results are the required bytes without the
+trailing newline. The host writes the exact bytes to stderr.
+
+The oracle uses synthetic public test values, an injected setting
+probe and real SystemTime offsets around the epoch. It checks lazy
+lookups and complete refusal text in both debug and release policy.

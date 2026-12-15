@@ -155,5 +155,18 @@
  ["b\"EXACT_TOOLCHAIN_CA_BUNDLE or CURL_CA_BUNDLE\"","b\"EXACT_TOOLCHAIN_CA_BUNDLE and CURL_CA_BUNDLE\""],
  ["b\" is empty\"","b\" was empty\""],
  ["b\": not read within the fetch deadline\"","b\": not read within the deadline\""],
- ["b\" to a readable PEM file of at most 4194304 bytes, or unset it\"","b\" to a readable PEM file of at most 4194305 bytes, or unset it\""]
+ ["b\" to a readable PEM file of at most 4194304 bytes, or unset it\"","b\" to a readable PEM file of at most 4194305 bytes, or unset it\""],
+ ["if not present and debug and not queried","if not present and not queried"],
+ ["if present and (debug or not queried)","if present and (debug and not queried)"],
+ ["and key.len==32:","and key.len==31:"],
+ ["if xtc_release_decode(s: value,edit dst: key)","if not xtc_release_decode(s: value,edit dst: key)"],
+ ["b\"use a build with a pinned Ed25519 public key\"","b\"use a build with a pinned key\""],
+ ["nanos>=1000000000","nanos>1000000000"],
+ ["negative and (seconds!=0 or nanos!=0)","negative and (seconds!=0 and nanos!=0)"],
+ ["output[0]=seconds","output[0]=0"],
+ ["b\"set the system clock after the Unix epoch\"","b\"set the clock after the Unix epoch\""],
+ ["if not debug: return 0","if debug: return 0"],
+ ["if not queried: return 1","if queried: return 1"],
+ ["b\"toolchain-\"","b\"toolchain:\""],
+ ["return xtc_wire_nat(edit dst:,p:,value: count)","return xtc_wire_nat(edit dst:,p:,value: 0)"]
 ]

@@ -42,7 +42,7 @@ from reference import extract
 def harvest():
     tree=Path(os.environ['RUST_TREE']).resolve()
     extract(tree,work)
-    for name in ('main.rs','driver.rs','roots.rs','bundle.rs','pem.rs','errors.rs','archives.rs','routes.rs','clock.rs','generated.rs','Cargo.lock'):
+    for name in ('main.rs','driver.rs','settings.rs','roots.rs','bundle.rs','pem.rs','errors.rs','archives.rs','routes.rs','clock.rs','generated.rs','Cargo.lock'):
         shutil.copyfile(oracle/name,work/name)
     (work/'Cargo.toml').write_text((oracle/'Cargo.toml').read_text().replace('reference/',str(tree)+'/'))
     report['rustc']=run(2,['rustc','--version']).strip()
@@ -55,15 +55,16 @@ def harvest():
     print(sum(r['ok']+r['refused'] for r in results),'generated transport comparisons',flush=True)
     return run(2,[exe]).encode()
 
-def trial(rows):
-    tests=['test_xtc_transport_private']
+def trial(rows,only=None):
+    tests=[(1,'test_xtc_transport_private')] if only in (None,1) else []
     body='\n'+(oracle/'replay.lsrk').read_text()
     for i,row in enumerate(rows):
+        if only is not None and only!=i+2:continue
         name=f'test_transport_{i}'
         body+=f'\npub fn {name}() -> bool:\n\tfacets no_gc, fuel\n\t{check_case(row)}\n'
-        tests.append(name)
+        tests.append((i+2,name))
     body+='\n@export_abi\npub fn xtc_transport_tests() -> u32:\n\tfacets no_gc, fuel\n'
-    for i,name in enumerate(tests):body+=f'\tif not {name}(): return {i+1}\n'
+    for number,name in tests:body+=f'\tif not {name}(): return {number}\n'
     return body+'\treturn 0\n'
 
 def wasm(code,refuse=False,directory=work,record=report['rungs']):
@@ -116,6 +117,19 @@ def check():
     counts['refused']=0
     from concurrent.futures import ThreadPoolExecutor
     counts['seeds_sha256']=sha((oracle/'seeds.json').read_bytes())
+    # Pin the assertion of an earlier full replay by its input digest.
+    # Every ordinary, three-arm and kmutate replay still runs every case.
+    # A targeted change with no prior observation runs the full replay.
+    pinned=(oracle/'witnesses.json').read_bytes()
+    witnesses=json.loads(pinned)
+    ids={sha(row):n for n,row in enumerate(raw.splitlines(),2)}
+    ids['private']=1
+    counts['witnesses_sha256']=sha(pinned)
+    keys=[sha(json.dumps(seed,separators=(',',':')).encode()) for seed in seeds]
+    assert len(set(keys))==len(keys) and set(witnesses)<=set(keys)
+    assert set(witnesses.values())<=set(ids)
+    targets=[ids[witnesses[k]] if k in witnesses else None for k in keys]
+    counts['targeted_assertions']=len(witnesses)
     def compare(item):
         index,(old,new)=item
         assert source.count(old)==1,old
@@ -125,7 +139,13 @@ def check():
                 folder=Path(tmp)
                 for f in work.glob('*.lsrk'):
                     if f.name!='cases.lsrk':shutil.copyfile(f,folder/f.name)
-                wasm(source.replace(old,new)+body,True,folder,log)
+                expected=targets[index]
+                replay=body if expected is None else trial(rows,only=expected)
+                wasm(source.replace(old,new)+replay,True,folder,log)
+                if expected is not None:
+                    cmd=log['2']['commands'][-1]
+                    cmd['witness']=witnesses[keys[index]]
+                    assert cmd['expected']==f'transport assertion {expected}',cmd
         except Exception as exc:
             return log,RuntimeError(f'seed {index} ({old!r}) failed: {exc}')
         return log,None
