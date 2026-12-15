@@ -180,3 +180,15 @@ contains no K bindings.
 20.591 ms in Rust and 40.281 ms in K. Both reported peak RSS 2,113,536
 bytes and 1,480,000 positive decisions in each sample. These measurements
 use the same workload on a shared machine. They include call overhead.
+
+## Lead run
+
+[observed] The full lead check at integration revision 49a000de2 ran in
+a disposable copy. It used the 42-test process checkpoint with the same
+production source and vector hashes as the final 49-test run. The previous
+duplicate base_compare failure is resolved. The combined native and Wasm
+builds each reported 1,444 approved and 1,301 residual sites. The record
+test passed on all three arms. The Wasm comparison covered 89 records,
+503 fields, 978 scheduler and 4,897 unit observations. Units exited 0.
+The process check exited 1 on the same stock and adapter assertion.
+The lead ended with `Group checks incomplete: ['process']`.
