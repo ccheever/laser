@@ -29,7 +29,9 @@ def devices(data,defs):
     rows=[]
     for row in data['DEVICES'].split('~'):
         values=[]
-        for (k,t),v in zip(fields,row.split('|'),strict=True):
+        parts=row.split('|')
+        assert len(parts)==len(fields)
+        for (k,t),v in zip(fields,parts):
             if t=='bool': expr=v
             elif t.startswith('Option'): expr='Some('+json.dumps(v)+')' if v else 'None'
             elif k=='ios_entitlement_values':
@@ -123,7 +125,8 @@ def integrate(root,src,work,libs,flags,run,evidence,rustc):
         actual+=got
         evidence[target]=len(got)
         print(target,len(got),flush=True)
-    assert sorted(actual)==cases(stock) and len(actual)==37
+    assert actual and sorted(actual)==cases(stock)
+    evidence['stock_tests']=len(cases(stock))
     run(3,*hargs,'--crate-type=rlib','-o','libexact_plan_kernel_helpers.rlib')
     libs['exact_plan_kernel_helpers']=str(work/'libexact_plan_kernel_helpers.rlib')
     run(3,rustc,'--edition=2021',src/'oracle/wake.rs','-L.',*flags(libs,'exact_plan exact_plan_analysis exact_plan_kernel_helpers'),'-o','wake')

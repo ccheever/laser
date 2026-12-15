@@ -76,7 +76,7 @@ def flags(libs,names):
     return ['-Ldependency='+p for p in dirs]+['--extern='+n+'='+libs[n] for n in names.split()]
 
 def rust(name,libs,*extra):
-    run(2,os.environ['PA_RUSTC'],'--edition=2021','-Copt-level=3','-Cpanic=abort','-Clto=fat',oracle/(name+'.rs'),
+    run(2,os.environ['PA_RUSTC'],'--edition=2021','-Copt-level=3','-Cpanic=abort',oracle/(name+'.rs'),
         *flags(libs,'exact_plan_analysis exact_plan exact_js_value serde_json exact_data_seam'),*extra,'-o',name)
     return run(2,'./'+name)
 
