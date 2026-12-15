@@ -1,5 +1,6 @@
 import gzip, re, struct, hashlib, json, os, platform, shlex, subprocess, sys
 from pathlib import Path
+from audit import audit
 
 env = os.environ
 src = Path(__file__).resolve().parents[1]
@@ -14,7 +15,7 @@ receipt = dict(compiler_pin='dc92ac9bdf9c69cb80b57c2959c232341494323a',
                host=platform.platform(), rungs={'1':[], '2':[], '3':[]}, ok=False)
 
 def portable(s):
-    for path,key in [(work,'WORK'),(rust_tree,'RUST_TREE'),(src,'SRC'),(laser,'LASER'),
+    for path,key in [(work,'WORK'),(rust_tree,'RUST_TREE'),(src,'SRC'),(src.parent,'PLAN'),(laser,'LASER'),
                      (env['PLAN_RUSTC'],'PLAN_RUSTC'),(env['CARGO_TARGET_DIR'],'CARGO_TARGET_DIR')]:
         s=s.replace(str(path),'$'+key)
     return s
@@ -69,6 +70,7 @@ def replay(name,body,vectors):
     receipt.setdefault('vectors',{})[name]=dict(count=vectors,sha256=hashlib.sha256(blob).hexdigest())
     data=''.join(f'\\x{x:02x}' for x in blob)
     test=body+join('oracle/'+name)+f'\npub fn test_plan_{name}() -> bool:\n\tfacets no_gc, fuel\n\treturn plan_values_{name}s(b"{data}")\n'
+    audit(test)
     path=Path(name+'_test.lsrk')
     path.write_text(test)
     run(2,laser,'test',path,'--target=native64','--json')
@@ -93,6 +95,7 @@ def batches(name,body,runner):
             test+=f'\npub fn test_plan_{name}_{count}() -> bool:\n\tfacets no_gc, fuel\n\treturn {runner}(b"{block}")\n'
             start=i
     assert i==len(data)
+    audit(test)
     path=Path(name+'_test.lsrk')
     path.write_text(test)
     assert gzip.decompress((src/'oracle'/(name+'.bin.gz')).read_bytes())==data
@@ -117,7 +120,7 @@ def integrate(name):
     assert totals and 'state_schema_is_deterministic_on_empty_plan' in log
     for test in ['page_bridge','shape_bridge','shared_bridge']:
         assert 'test '+test+' ... ok' in log
-    receipt['rungs']['3'][-1].update(bridge=3, unmodified=sum(int(p) for p,_ in totals)-3)
+    receipt['rungs']['3'][-1].update(owner='PlanValuesStore',bridge=3, unmodified=sum(int(p) for p,_ in totals)-3)
     receipt['rungs']['3'][-1].update(passed=sum(int(p) for p,_ in totals),ignored=sum(int(i) for _,i in totals))
 
 def main():
@@ -129,6 +132,7 @@ def main():
     lead=base+['../writer','../debug','../pool']
     core=join(*lead,*order[:order.index('shape')])
     full=join(*lead,*order)
+    receipt['audit']={'page':audit(page,True),'wire':audit(core),'values':audit(full)}
     declarations=re.findall(r'(?m)^(?:pub )?(?:fn|const|record|sum) (\w+)',full)
     assert len(declarations)==len(set(declarations))
     assert not set(re.findall(r'\b((?:plan_|num_|base_)\w+)\(',full))-set(declarations)
@@ -145,6 +149,8 @@ def main():
         return
     rust('harvest')
     page_test=replay('page',page,290)
+    names=batches('names',page+join('oracle/names'),'plan_values_names')
+    mutate('names',names,[('source','b"exactPage"','b"wrongPage"'),('name','iframePartition','iframePartitioN')])
     build('page',page)
     mutate('page',page_test,[('override','(page.bits&32768)','(page.bits&1)'),('mask','bits&0xffff7fff','bits&0xffffffff'),('field','(b&8192)!=0','(b&4096)!=0'),('tier','high\\x00mid','high\\x00bad')])
     run(1,laser,'verify','page.lsrk','--target=wasm32','--lean','--json')
@@ -160,12 +166,12 @@ def main():
     texts=batches('texts',core+join('oracle/codec','oracle/texts'),'plan_values_texts')
     mutate('texts',texts,[('inline','s.len<=PLAN_INLINE_CAP: return plan_values_inline(s)\n\treturn plan_values_text_block(edit slots:, edit cells:, s:)\n\nfn plan_value_text_len','s.len<PLAN_INLINE_CAP: return plan_values_inline(s)\n\treturn plan_values_text_block(edit slots:, edit cells:, s:)\n\nfn plan_value_text_len'),('hash','return h|1','return h|3')])
     mutate('codec',codec,[('budget','if budget.nodes==0','if budget.nodes<=1'),('depth','frames.len>PLAN_MAX_VALUE_DEPTH','frames.len>=PLAN_MAX_VALUE_DEPTH'),('canonical','if t==4: return 3','if t==4: return 4'),('cache','budget.objects<64','budget.objects<8192'),('string_cache','budget.strings<64','budget.strings<4096')])
-    mutate('values',tests,[('generation','old.generation+=1','old.generation+=0'),('retain','s.refs+=1','s.refs+=2'),('rollback','return plan_writer_rollback(edit dst:, mark:)\n\nfn plan_value_to_bytes','return false\n\nfn plan_value_to_bytes')])
+    mutate('values',tests,[('child_limit','if src.len>remaining','if src.len>=remaining'),('writer_limit','if dst.len-mark>remaining','if dst.len-mark>=remaining'),('ref_limit','s.refs==0xffffffffffffffff: return false','s.refs==0xffffffffffffffff: return true'),('retire','if s.generation!=PLAN_NONE','if s.generation!=0'),('generation','old.generation+=1','old.generation+=0'),('retain','s.refs+=1','s.refs+=2'),('rollback','return plan_writer_rollback(edit dst:, mark:)\n\nfn plan_value_to_bytes','return false\n\nfn plan_value_to_bytes')])
     build('values',full)
     run(1,'python3',src.parent/'oracle/records.py',work/'values.lsrk')
     info=json.loads(Path('imports.json').read_text())
     assert info['page']==0 and {'PlanPage','PlanValue'}<=set(info['used'])
-    receipt['imports']=info['used']
+    receipt['imports']=['PlanValuesSlot', *info['used']]
     imported=Path('imported.lsrk').read_text()
     slot=join('slots')
     assert imported.count(slot)==1
@@ -173,8 +179,23 @@ def main():
         f.write('\n'+slot)
     imported=imported.replace(slot,'').replace('import Plan','import PlanValuesSlot, Plan',1)
     build('imported',imported)
+    # dc92ac9b only emits owner bindings from a standalone module.
+    Path('held.lsrk').write_text(full+join('oracle/adapter/owner'))
+    run(1,laser,'build','held.lsrk','--release','--lean','--owner','PlanValuesStore',
+        '--emit-abi','heldabi','--static-lib','libheld.a')
+    rust('holds')
+    hold=batches('holds',full+join('oracle/codec','oracle/holds'),'plan_values_holds')
+    mutate('holds',hold,[
+        ('projection','projection[i]=plan_value_text(slots:, cells:, v: text, i:)','projection[i]=0'),
+        ('extent','if published>available','if published>=available'),
+        ('action','if code==2: return PlanValuesAction.Count','if code==2: return PlanValuesAction.Reject'),
+        ('ordering','return plan_str_cmp(slots:, cells:, a:, b:)\n\n@export_abi','return 0\n\n@export_abi'),
+        ('pointer','return plan_str_ptr_eq(a:, b:)','return true'),
+        ('items_loan','return as_u64(it.back-it.front)','return 0')])
+
     rust('shapes')
     controls=full+join('oracle/codec','oracle/controls')
+    audit(controls)
     Path('controls.lsrk').write_text(controls)
     run(2,laser,'test','controls.lsrk','--json')
     mutate('values',controls,[
@@ -199,7 +220,7 @@ def main():
         ('json_zero','if (bits<<1)==0: return dst.push(48)','if (bits<<1)==0: return dst.push(49)'),
         ('pretty','s: b"    "): return false','s: b"   "): return false'),
         ('escape','if cp==9: return dst.push(116)','if cp==9: return dst.push(110)')])
-    integrate('imported')
+    integrate('held')
     receipt['files']={'plan/src/page.rs':3,'plan/src/shared.rs':3,'plan/src/value.rs':3,'plan/src/mismatch.rs':3}
     receipt['ok']=True
 
