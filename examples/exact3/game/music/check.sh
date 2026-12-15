@@ -49,6 +49,7 @@ fi
 "$dir/main" | tee "$dir/oracle.log"
 "$LASER" build "$dir/portable.lsrk" --lean --release --target=wasm32 --wasm-ld-arg=-zstack-size=8388608 -o "$dir/music.wasm" --json >"$dir/wasm.json"
 node oracle/wasm.mjs "$dir/music.wasm" | tee "$dir/wasm.log"
+bash -eu -o pipefail oracle/generated.sh
 bash -eu -o pipefail oracle/turn.sh music
 bash -eu -o pipefail oracle/integrate.sh 2>&1 | tee "$dir/integration.log"
 python3 oracle/audit.py "$dir" music replay portable

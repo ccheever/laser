@@ -39,6 +39,7 @@ if [[ $driver == bench ]]; then
   exit
 fi
 "$dir/main" "$dir/vectors" | tee "$dir/oracle.log"
+bash -eu -o pipefail oracle/generated.sh
 source oracle/examples.sh
 source oracle/rounds.sh
 source oracle/front.sh

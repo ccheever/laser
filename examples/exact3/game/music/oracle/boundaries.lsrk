@@ -239,3 +239,39 @@ pub fn test_music_ima_clip() -> bool:
 	let c=game_music_advance_ima(prev: min, code: 8, step: 8)
 	let d=game_music_advance_ima(prev: min, code: 15, step: 8)
 	return a.predictor==32767 and b.predictor==32767 and c.predictor== -32768 and d.predictor== -32768 and b.index==88 and game_music_gain(g: 0.5)==32768
+
+pub fn test_music_feed_fault_stops_before_retry() -> u32:
+	facets no_gc
+	var blob: FixedArray[u8, 556]=fixed_new()
+	var tags: FixedArray[u64, 2]=fixed_new()
+	var pcm: FixedArray[f32, 4096]=fixed_new()
+	let h=game_music_meta(channels: 1, rate: 1, bar: 1, total: 1, start: 0, end: 1)
+	blob[42]=89
+	let r=game_music_feed(h:, q: game_music_new(), edit tags: tags.as_mut_slice(), edit pcm: pcm.as_mut_slice(), blob: blob.as_slice())
+	if r.error!=345 or r.used!=0: return 1
+	let owned=game_music_feed(h:, q: game_music_new(), edit tags: tags.as_mut_slice(), edit pcm: pcm.as_mut_slice().take_mut(0), blob: blob.as_slice())
+	if owned.error!=7: return 2
+	return 0
+
+pub fn test_music_empty_refill() -> bool:
+	facets no_gc
+	var commands: FixedArray[u8, 32]=fixed_new()
+	commands[0]=2
+	var dst: FixedArray[f32, 2]=fixed_new()
+	let s=game_music_session(bank: b"", commands: commands.as_slice(), rate: 1, hz: 1, capacity: 1, first: 0, edit dst: dst.as_mut_slice())
+	return s.error==0 and s.now==0 and not s.waiting
+
+pub fn test_music_positive_clip() -> bool:
+	facets no_gc
+	let high: f32=1.25
+	return game_music_pcm(x: high)==32767 and game_music_pcm(x: 1.0)==32767
+
+pub fn test_turn_full_carry_and_large_angle() -> u32:
+	facets no_gc
+	// Multiplication by 2^48 leaves two zero low limbs. The negated
+	// fraction must propagate its carry through both pairs of limbs.
+	let r=gm_fraction(m: 0x1000000000000, start: 0, shift: 7, extra: 0)
+	if not r.negative or r.c!=0 or r.d!=0 or r.a!=0x1603: return 1
+	let angle=gm_reduce_angle(bits: 0x7f7fffff)
+	if angle.x< -0.786 or angle.x>0.786: return 2
+	return 0
