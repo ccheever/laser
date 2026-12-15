@@ -11,7 +11,7 @@ import struct
 import subprocess
 
 src = Path(__file__).resolve().parents[1]
-rust = Path(os.environ["LANE_ROOT"]) / "rust"
+rust = Path(os.environ["RUST_TREE"])
 crate = rust / "contract/syntax"
 
 def get(path):

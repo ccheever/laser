@@ -12,6 +12,14 @@ the order is interface availability, with mutually recursive productions
 resolved in the final join. Use work stacks for recursive descent where
 K disallows recursion. No placeholder behavior counts toward coverage.
 
+The compiler experiment in oracle/imports.py accepted 100 of the
+123 shared records with exactly their current fields. Twenty boolean
+and three nested records failed, as did a public sum. Both explicit
+targets reject an importing entry point, and imported functions
+cannot take or return a record. Retain the single physical declaration
+of each shared type and run the fixed join with ./check.sh build.
+A group can use the import probe for flat-record native experiments.
+
 ## Representation and ownership
 
 * Prefix functions with `cs_`, types with `Cs` and constants with `CS_`.
@@ -155,6 +163,32 @@ The concrete tree owns this work. cs_lex_cst and cs_parse_cst consume raw interv
 
 - `src/cst.rs`
 - `src/cst_build.rs`
+
+The cursor accepts only published packed token words trimmed to
+count times eleven, with an EOF row at the end. Pass the corresponding
+decoded text prefix separately. The following calls are the common
+interface. A fresh p comes from cs_p_init(count), with recovery and
+event capture initially disabled. Set p.cst to zero to enable events.
+The event buffer uses four u32 words (start_raw, end_raw, kind, seq).
+
+```text
+cs_p_peek(p: CsParser, tokens: Slice[u32]) -> CsToken
+cs_p_peek_kind(p: CsParser, tokens: Slice[u32]) -> u32
+cs_p_peek2(p: CsParser, tokens: Slice[u32]) -> u32
+cs_p_next(edit p: CsParser, tokens: Slice[u32]) -> CsToken
+cs_p_at_ident(p: CsParser, tokens: Slice[u32], text, word: Slice[u8]) -> bool
+cs_p_at_punct(p: CsParser, tokens: Slice[u32], text, word: Slice[u8]) -> bool
+cs_p_eat_punct(edit p: CsParser, tokens: Slice[u32], text, word: Slice[u8]) -> bool
+cs_p_expect_word(edit p: CsParser, tokens: Slice[u32], text, word: Slice[u8]) -> CsResult
+cs_p_mark(p: CsParser, tokens: Slice[u32]) -> u32
+cs_p_finish(edit p: CsParser, tokens: Slice[u32], mark, kind: u32, edit events: Slice[u32]) -> bool
+```
+
+Expect returns the original token index on success and the offending
+index on failure. Refusal leaves the cursor still. Mark returns CS_NONE
+if disabled or no raw token follows. Finish returns false only on
+insufficient event capacity. Cancel the enclosing unpublished branch
+on capacity failure. The event count resides in p.cst.
 
 ### expr (2,703 lines)
 
