@@ -1,0 +1,6 @@
+fn pc_charge_test(limit: u32, used, n, width: u64, code: u32, size: u64) -> bool:
+	facets no_gc
+	var slot: FixedArray[u64, 1]=fixed_new()
+	slot[0]=73
+	let result=pc_limits_scratch_bytes(limit:, used:, count: n, stride: width, edit total: slot.as_mut_slice())
+	return result==code and slot[0]==size

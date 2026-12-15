@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/physics/core/src/admission.rs,288,src,untouched,0,,Pending
+game/physics/core/src/admission.rs,288,src,partial,2,admission.lsrk,Scratch charge only
 game/physics/core/src/authoring.rs,201,src,untouched,0,,Pending
 game/physics/core/src/batches.rs,121,src,untouched,0,,Pending
 game/physics/core/src/boundary.rs,505,src,untouched,0,,Pending

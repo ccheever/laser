@@ -60,3 +60,4 @@ publish data. A returned refusal retains its field and numeric details.
 
 Run `./check.sh` in this directory. `./check.sh bench` measures paired
 optimized calls. Oracle and adapter code are excluded from port coverage.
+Scaffolding comprises 59 Rust oracle lines and zero adapter lines.

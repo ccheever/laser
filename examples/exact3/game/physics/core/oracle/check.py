@@ -1,0 +1,82 @@
+"""Rebuild from the lane pin. Only scratch files participate in the overlay."""
+import hashlib,json,os,platform,re,shlex,subprocess,sys
+from pathlib import Path
+here=Path.cwd()
+s=Path(os.environ["S"])
+game=Path(os.environ["LANE_ROOT"])/"rust/game"
+pin=Path(os.environ["KPORT"])/"compiler-pin"
+laser=os.environ["LASER"]
+target=Path(os.environ["CARGO_TARGET_DIR"])/"release"
+e=dict(rust="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",laser=pin.read_text().strip(),
+       host=platform.platform(),commands=[])
+def run(*args,cwd=s,negative=False):
+    cmd=shlex.join(list(map(str,args)))
+    result=subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    e["commands"].append(dict(command=cmd,exit=result.returncode,cwd=str(cwd)))
+    if result.returncode and not negative:
+        print(cmd,result.stdout[:2400],result.stdout[-600:])
+        raise SystemExit(result.returncode)
+    return result.stdout
+def compile_rs(name,link=False):
+    args=["rustc","--edition=2021","-O","-Coverflow-checks=yes",here/f"oracle/{name}.rs","-o",s/name]
+    for path in [target/"deps",*target.glob("build/*/*/out")]:
+        args+=["-L","dependency="+str(path)]
+    for dep in ["physics_core","math","data","core"]:
+        path=target/f"libexact_game_{dep}.rlib"
+        if path.exists(): args+=["--extern",f"exact_game_{dep}={path}"]
+    if link: args+=["-Clink-arg="+str(s/"pc.o")]
+    run(*args,cwd=game)
+run("cargo","build","--offline","--locked","--release","-p","exact-game-physics-core",
+    "-p","exact-game-math","-p","exact-game-core","-p","exact-game-data",cwd=game)
+body="\n".join(Path(p).read_text() for p in Path("modules").read_text().split())
+(s/"pc.lsrk").write_text(body)
+e["source_sha256"]=hashlib.sha256(body.encode()).hexdigest()
+for arch in ["native64","wasm32"]:
+    report=json.loads(run(laser,"verify","pc.lsrk","--lean","--target="+arch,"--json"))
+    e[arch]={k:report[k] for k in ("lean_total_sites","lean_approved_sites")}
+    e[arch]["residual"]=report["lean_total_sites"]-report["lean_approved_sites"]
+    print(arch,e[arch],flush=True)
+run(laser,"build","pc.lsrk","--release","--lean","--target=native64","--emit-abi","abi")
+run("clang","-O3","-std=c11","-ffp-contract=off","-c","abi/pc.c","-o","pc.o")
+if sys.argv[1:]==["bench"]:
+    compile_rs("bench",True)
+    samples=run("/usr/bin/time","-l",s/"bench")
+    print(samples)
+    Path("oracle/bench.txt").write_text(samples)
+    sys.exit()
+tests=game/"physics/core/tests"
+fixture=(tests/"admission.rs").read_text().split("#[test]")[1]
+(s/"fixtures.rs").write_text(fixture.replace("limits.scratch_bytes(","charge(&limits,"))
+compile_rs("vectors")
+vectors=run(s/"vectors").splitlines()
+assert vectors
+Path("oracle/vectors.txt").write_text("\n".join(vectors)+"\n")
+e["vectors"]=len(vectors)
+suite=Path("oracle/replay.lsrk").read_text()
+for i,v in enumerate(vectors):
+    suite+=f"\npub fn test_pc_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn {v}\n"
+suite+="\n@export_abi\npub fn pc_replay() -> u32:\n\tfacets no_gc, fuel\n"
+for i in range(len(vectors)):suite+=f"\tif not test_pc_{i}(): return {i+1}\n"
+suite+="\treturn 0\n"
+def test(code,negative=False):
+    (s/"suite.lsrk").write_text(code+"\n"+suite)
+    r=run(laser,"test","suite.lsrk","--target=native64","--json",negative=negative)
+    try:return json.loads(r)
+    except ValueError:print(r[:800]);raise
+r=test(body)
+assert r["passed"]==len(vectors),r
+e["three_arm_passed"]=r["passed"]
+run(laser,"build","suite.lsrk","--target=wasm32","--release","--lean","-o","suite.wasm")
+run("node",here/"oracle/wasm.mjs")
+e["wasm_passed"]=len(vectors)
+e["mutations"]=[]
+for line in Path("oracle/mutations.tsv").read_text().splitlines():
+    before,after=line.split("\t")
+    assert before in body,before
+    r=test(body.replace(before,after,1),True)
+    assert r.get("failed",0)>0,(before,str(r)[:300])
+    e["mutations"].append([before,after,r["failed"]])
+(s/"suite.lsrk").write_text(body+"\n"+suite)
+assert e["laser"]==pin.read_text().strip()
+print(len(vectors),"vectors,",len(e["mutations"]),"mutants rejected")
+Path("evidence.json").write_text(json.dumps(e,indent=2)+"\n")

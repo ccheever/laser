@@ -1,0 +1,12 @@
+// A rejected charge still reports its exact size when representable.
+// 0 accepted, 1 overflow, 2 capacity. Overflow leaves the slot alone.
+@export_abi
+pub fn pc_limits_scratch_bytes(limit: u32, used, count, stride: u64, edit total: Slice[u64]) -> u32:
+	facets no_gc
+	certify no_alloc
+	if count!=0:
+		if stride>((~as_u64(0))-used)/count: return 1
+	let required=used+%(count*%stride)
+	total[0]=required
+	if required>as_u64(limit): return 2
+	return 0

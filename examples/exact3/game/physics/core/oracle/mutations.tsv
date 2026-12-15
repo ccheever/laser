@@ -1,0 +1,2 @@
+required>as_u64(limit)	required>=as_u64(limit)
+return 1	return 2
