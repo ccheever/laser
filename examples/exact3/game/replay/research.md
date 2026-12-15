@@ -433,3 +433,14 @@ and the unknown-tag check. The harness now reseals seven extra part lists
 using the Rust malformed fixture's own writer. They include required and
 optional extensions, misplaced crash and pending facts, and optional tick
 and event tags. The test compares the original Capsule::decode status.
+
+### Event declarations
+
+The game/data update supplies gd_sort_step. K answers each comparison
+on two-word (id, tag) keys and borrows the permutation buffers. The
+adapter projects static labels in preorder because Shape::encode drops
+them. K selects distinct enum subtrees, print rows and variant names.
+Both header fixtures and their reversed prefixes exercise the directory.
+The first version missed a second edit marker (LSR0105). An 8448-byte
+test frame tripped the size audit. Reducing the nodes to 768 words keeps
+it below the limit. All 25 new rows pass and three changes are rejected.
