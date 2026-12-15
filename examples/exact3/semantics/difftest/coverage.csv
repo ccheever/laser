@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 semantics/difftest/src/rng.rs,59,src,complete,2,lead/rng.lsrk,2004 seeded streams and empty and singleton slice guards. Release arithmetic.
-semantics/difftest/src/census.rs,210,src,partial,1,lead/census.lsrk,Class counts and sorted name index. Awaiting differential.
-semantics/difftest/src/state_path.rs,162,src,partial,1,lead/state_path.lsrk,Plan projection and canonical value parser. Awaiting differential.
-semantics/difftest/src/mirror.rs,221,src,partial,1,lead/mirror.lsrk,Delta reader and preorder. Awaiting differential.
-semantics/difftest/src/refusal_tests.rs,102,test,untouched,0,,Awaiting implementation
+semantics/difftest/src/census.rs,210,src,partial,1,lead/census.lsrk,Class counts and sorted name index. Native differential passed. Full replay pending.
+semantics/difftest/src/state_path.rs,162,src,partial,1,lead/state_path.lsrk,Plan projection and canonical value parser. Native differential passed. Full replay pending.
+semantics/difftest/src/mirror.rs,221,src,partial,1,lead/mirror.lsrk,Delta reader and preorder. Native differential passed. Full replay pending.
+semantics/difftest/src/refusal_tests.rs,102,test,replayed,1,lead/census.lsrk,Captured both tests at the refusal classifier and omitted-commit boundary. Full replay pending.

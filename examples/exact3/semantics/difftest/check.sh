@@ -2,7 +2,9 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${CARGO_TARGET_DIR:?}" "${LASER_CACHE_DIR:?}"
-export RUST_TREE="${RUST_TREE:-${LANE_ROOT:?}/rust}"
+if [[ ${1:-} != k ]]; then
+    export RUST_TREE="${RUST_TREE:-${LANE_ROOT:?set RUST_TREE}/rust}"
+fi
 export TMPDIR="$CARGO_TARGET_DIR/dt/tmp"
 mkdir -p "$TMPDIR"
 exec python3 -B oracle/check.py "$@"

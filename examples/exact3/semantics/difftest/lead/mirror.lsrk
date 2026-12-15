@@ -276,6 +276,16 @@ pub fn dt_mirror_apply(s: Slice[u8], edit head: Slice[u32], edit nodes: Slice[u3
 			c.error=3
 			c.detail=tag
 			break
+	// A stale child edge can outlive a removed node, and an ID can
+	// survive a failed record. Release only rows with neither payload.
+	var kept: u32=0
+	let n=head[0]
+	for i in 0..<n:
+		if nodes[i*8+1]==0 and nodes[i*8+7]==0: continue
+		if kept<i:
+			for j in 0..<8: nodes[kept*8+j]=nodes[i*8+j]
+		kept+=1
+	head[0]=kept
 	return (as_u64(c.error)<<32)|as_u64(c.detail)
 
 @export_abi

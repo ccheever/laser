@@ -238,3 +238,10 @@ pub fn dt_census_observe(text: Slice[u8], ends: Slice[u32], edit totals: Slice[u
 		let processed=dt_census_step(text:, ends:, start:, stop:, edit totals:, edit data:, edit keys:, edit findings:, edit compared:, edit count:)
 		start=stop
 	return as_i64(count)
+
+// The host lends initialized backing at these high-water marks.
+@export_abi
+pub fn dt_census_capacity(totals: Slice[u64], bytes, lines, kind: u32) -> u64:
+	if kind==0: return totals[11]+as_u64(bytes)
+	if kind==1: return (totals[10]+as_u64(lines))*3
+	return as_u64(lines)*5

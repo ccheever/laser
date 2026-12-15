@@ -8,6 +8,7 @@
     "rustc --edition 2021 -O oracle/rng.rs --extern rng=$BUILD/librng.rlib -o $BUILD/rng_ref",
     "$BUILD/rng_ref",
     "$LASER build $BUILD/dt.lsrk --release --lean --emit-abi $BUILD/abi --static-lib $BUILD/libdt.a --json",
+    "cargo test --offline --locked --profile host-dev -p contract-difftest --lib -- --exact dt_harvest --nocapture",
     "$LASER build $BUILD/rng.lsrk --lean --release --emit-abi $BUILD/abi_rng --static-lib $BUILD/librng.a --json",
     "rustc --edition 2021 oracle/guard.rs -L $BUILD -l static=rng -o $BUILD/guards",
     "$BUILD/guards",
@@ -77,6 +78,30 @@
   "stream_sha256": "854dd21b6c051a528cc4ea3090e41f7c7738fd1540bd2416d45d811a34b107d7",
   "library": {
     "approved": 414,
-    "residual": 404
+    "residual": 425
+  },
+  "oracle": {
+    "mirror": 1000000,
+    "census": 1000000,
+    "refusal_class": 1000000,
+    "state_items": 1000000,
+    "state_paths": 1000000,
+    "adapter_bypasses": 15,
+    "captured": {
+      "items": 9,
+      "reasons": 38,
+      "steps": 3
+    },
+    "vectors": {
+      "items": 93,
+      "paths": 41,
+      "reasons": 104,
+      "observations": 13,
+      "traces": 82,
+      "packets": 109
+    },
+    "state_path_sha256": "34d0c5ffa579dcfe28a5fa76a3e1b2fa5f34f7d0438b0e59359d6d02e749df97",
+    "census_sha256": "af7b4b67b5e5e167d3cd71e689958845b4ce18ee8c7e2666813f0a0b330a5674",
+    "mirror_sha256": "732d442f6b99ead4202044a5cd197f87d550c221acba730ccd4e5cca0c3e6003"
   }
 }

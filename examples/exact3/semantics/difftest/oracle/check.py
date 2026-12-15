@@ -13,7 +13,7 @@ import sys
 import tempfile
 
 env = os.environ
-tree = Path(env['RUST_TREE']).resolve()
+tree = overlay.tree
 src = tree / 'semantics/difftest/src'
 root = Path.cwd()
 laser = env['LASER']
@@ -22,18 +22,20 @@ evidence = dict(exact3=env['EXACT3_PIN'], compiler=env['K_PIN'],
                 rustc=sp.check_output(['rustc','--version'],text=True).strip(),
                 host=platform.platform(), commands=[], modules={})
 
-def run(*cmd, reject=False, cwd=root):
+def run(*cmd, reject=False, suite=False, cwd=root):
     text = ' '.join(map(str,cmd))
     for name,val in [('LASER',laser),('BUILD',build),('RUST_TREE',tree),('ROOT',root)]:
         text = text.replace(str(val),'$'+name)
     evidence['commands'].append(text)
     result = sp.run(cmd, stdout=sp.PIPE, stderr=sp.PIPE, cwd=cwd)
+    if suite:
+        return result
     if reject:
         if result.returncode and b'"failed":' in result.stdout and json.loads(result.stdout)['failed']>0:
             return
     elif result.returncode == 0:
         return result.stdout
-    print(result.stdout[-1500:].decode(errors='replace'), result.stderr[-2500:].decode(errors='replace'))
+    print(result.stdout[-8000:].decode(errors='replace'), result.stderr[-4500:].decode(errors='replace'))
     raise RuntimeError(text)
 
 def reference():
@@ -52,7 +54,45 @@ faults = {
             ('if n==0: return 0','if n==0: return dt_rng_next_u64(edit state:)'),
             ('+(middle>>32)','+0'), ('<num','<=num'), ('count))','count-1))'),
             ('lo)+%1','lo)+%2'), ('if r<weights','if r<=weights'),
-            ('return weights.len-1','return 0')]
+            ('return weights.len-1','return 0')],
+    'state_path': [('s[p]==34','s[p]==35'),
+                   ('s[p]==110 and s.len-p>=17','s[p]==110 or s.len-p>=17'),
+                   ('while ty<types.len/7:', 'while ty<=types.len/7:'),
+                   ('s[j]==92','s[j]==93'),
+                   ('if depth>=PLAN_MAX_VALUE_DEPTH: return 0\n\t\t\t\tstack','if depth>=63: return 0\n\t\t\t\tstack'),
+                   ('part[0]==48','part[0]==49'),
+                   ('if kind==4:', 'if kind==3:'),
+                   ('if kind==6:', 'if kind==7:'),
+                   ('dot<line.len-n','dot>line.len-n')],
+    'census': [('word: b"Trap")','word: b"Trapped")'),
+               ('if cmp==0:', 'if cmp==1:'),
+               ('c<=90','c<90'),
+               ('if text.eq_at(r+2,reason):', 'if true:'),
+               ('totals.len>=7','totals.len>7'),
+               ('if base_validate(text.tail(offset).take(end-offset))!=as_u64(end-offset):', 'if false:'),
+               ('if commits>1:', 'if commits>0:'),
+               ('if omitted: totals[9]+=1','if omitted: totals[9]+=2'),
+               ('if not ran and dt_census_attributed','if ran and dt_census_attributed'),
+               ('if cls!=5 and cls!=6','if cls!=5 and cls!=4'),
+               ('totals[6]==0','totals[6]!=0')],
+    'mirror': [('n-(limit-pos)','n-(limit-pos)+1'),
+               ('(raw&64)!=0','(raw&32)!=0'),
+               ('if bit==2:', 'if bit==3:'),
+               ('if (fields&1)!=0:', 'if true:'),
+               ('while j>at:', 'while false:'),
+               ('if size!=0:', 'if false:'),
+               ('if nodes[a+2]>=end:', 'if false:'),
+               ('if c.error!=0: return false\n\t\tlet value', 'if c.error!=0: return true\n\t\tlet value'),
+               ('if stack.len<2:', 'if stack.len<=2:'),
+               ('a==head[0]*8 or nodes[a]!=slot', 'a==head[0]*8 and nodes[a]!=slot'),
+               ('if b.len>dst.len-pos:', 'if false:'),
+               ('if kind==0:\n\t\t\t\tn=dt_m_read','if kind==1:\n\t\t\t\tn=dt_m_read'),
+               ('let removed=tag==3','let removed=tag==2'),
+               ('let update=tag==2','let update=tag==3'),
+               ('generation: nodes[a+2]','generation: nodes[a+1]'),
+               ('if index>n or remove>n-index','if index>=n or remove>n-index'),
+               ('nodes[p+7]==0','nodes[p+7]!=0'),
+               ('if edges[p]!=1:', 'if edges[p]!=0:')]
 }
 
 def check_unit(name):
@@ -66,11 +106,10 @@ def check_unit(name):
     stats = evidence['modules'][name] = dict(approved=result['lean_approved'],
         residual=result['lean_total']-result['lean_approved'],
         source_sha256=hashlib.sha256(source.read_bytes()).hexdigest())
-    if name == 'rng':
+    if name == 'rng' and sys.argv[1:]!=['k']:
         env['DT_RNG'] = str(abi/'rng.rs')
         run('rustc','--edition','2021','oracle/guard.rs','-L',build,'-l','static=rng','-o',build/'guards')
-        run(build/'guards')
-        stats['guard_cases'] = 4
+        stats['guard_cases'] = len(run(build/'guards').splitlines())
     replay = build/(name+'_test.lsrk')
     program = run('python3','-B','oracle/replay.py',name,build).decode()
     replay.write_text(program)
@@ -115,7 +154,9 @@ def bench():
             if i: print(i, arm, ns, rss, digest)
 
 def main():
-    reference()
+    portable = sys.argv[1:] == ['k']
+    if not portable:
+        reference()
     if sys.argv[1:] == ['bench']:
         return bench()
     for path in Path('vendor').rglob('*.lsrk'):
@@ -128,9 +169,19 @@ def main():
         assert target.read_bytes()==path.read_bytes(),path
     evidence['library']=verify.build_all(run,build)
     print(evidence['library'],flush=True)
+    if portable:
+        for unit in faults:
+            check_unit(unit)
+        return
+    overlay.prepare()
+    evidence['oracle']=verify.capture(run,build)
+    print(evidence['oracle'],flush=True)
     for unit in faults:
         check_unit(unit)
+    evidence['integration']=verify.integrated(run,build)
     Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    if not evidence['integration']['ok']:
+        sys.exit('Integration failed. See evidence.json for the adapter and stock test results.')
 
 if __name__ == '__main__':
     try:
