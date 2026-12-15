@@ -11,6 +11,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import assembly
+import schema
 
 root = Path.cwd()
 rust = Path(os.environ.get("RUST_TREE", ".")).resolve()
@@ -97,16 +99,16 @@ def build_only():
     # All data comes from committed K. No fixture, Rust checkout or adapter.
     stage_sources()
     build_native()
-    paths=["text","shared","url","frame","frames"]
-    code="\n".join((work/(name+".lsrk")).read_text() for name in paths)
-    joint=re.sub(r"(?m)^from .*\n","",code)
-    names=re.findall(r"(?m)^(?:pub )?(?:fn|record|sum|const) (\w+)",joint)
-    assert len(set(names))==len(names)
-    (work/"ct.lsrk").write_text(joint)
-    print("Production Wasm Lean",verify("ct.lsrk","--target=wasm32"))
-    run(laser,"build","ct.lsrk","--target=wasm32","--lean","--release","-o","ct.wasm")
+    assembly.join(sys.modules[__name__])
 
 def check():
+    ctx=sys.modules[__name__]
+    assembly.group_checks(ctx)
+    assembly.join(ctx)
+    probe=step("schema_imports")
+    probe.update(schema.probe(ctx))
+    print("Native sibling imports",probe["records"],"records",probe["fields"],"fields")
+    step("reference")
     run("cargo","build","--release","--offline","--locked","-p","contract-types","-p","contract-syntax",cwd=rust)
     stage_sources()
     r = step("rung2")
