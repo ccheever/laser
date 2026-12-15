@@ -5,7 +5,7 @@
     "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
   },
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "source_sha256": "b839257ff18edb80b3cb4c40687b60ac9a11035d0280d42c36c119ee9b69c2eb",
   "rungs": {
