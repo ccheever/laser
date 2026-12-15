@@ -1,0 +1,42 @@
+// Slots 1 through 11 use the component ordinals from exact-toolchain-api.
+// Values are positive row IDs into the borrower's manifest or archive table.
+pub record XtcPartIndex:
+	count: u32
+	present: u32
+
+pub fn xtc_part_index(edit slots: Slice[u32]) -> XtcPartIndex:
+	requires slots.len==12
+	facets no_gc, fuel
+	for i in 0..<12:
+		slots[i]=0
+	return XtcPartIndex(count: 0,present: 0)
+
+fn xtc_part_get(row: XtcPartIndex, slots: Slice[u32], component: u32) -> u32:
+	facets no_gc, fuel
+	if (row.present&(as_u32(1)<<component))==0: return 0
+	return slots[component]
+
+pub fn xtc_part_find(row: XtcPartIndex, slots: Slice[u32], component: u32) -> u32:
+	requires slots.len==12 and component>0 and component<12
+	facets no_gc, fuel
+	return xtc_part_get(row:,slots:,component:)
+
+pub fn xtc_part_put(edit row: XtcPartIndex, edit slots: Slice[u32], component, value: u32) -> u32:
+	requires slots.len==12 and component>0 and component<12 and value>0
+	facets no_gc, fuel
+	let old=xtc_part_get(row:,slots:,component:)
+	if old==0:
+		row.count+=1
+		row.present=row.present|(as_u32(1)<<component)
+	slots[component]=value
+	return old
+
+pub fn xtc_part_remove(edit row: XtcPartIndex, edit slots: Slice[u32], component: u32) -> u32:
+	requires slots.len==12 and component>0 and component<12
+	facets no_gc, fuel
+	let old=xtc_part_get(row:,slots:,component:)
+	if old!=0:
+		row.count-=1
+		row.present-=as_u32(1)<<component
+		slots[component]=0
+	return old

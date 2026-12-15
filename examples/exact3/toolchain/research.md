@@ -1912,3 +1912,23 @@ inconsistent end to the unquote step and an empty part object directly
 to the part parser. Both added targeted edits failed on assertion 1.
 The final sweep refused all six sampled edits to each of the shared
 archive and record modules.
+
+### Parts by name
+
+The installer borrows the part values in manifest order and uses
+xtc_part_lookup for both the initial pin check and the fetch. The
+API converts each name to a component ordinal. XtcPartIndex stores
+the one-based value row per ordinal. Replacing a key preserves the
+count. Removing it clears both its presence bit and its slot.
+
+The Rust BTreeMap comparison covered one million inputs, including
+repeated names and absent parts. The 13 million generated archive
+comparisons passed and all 1,905 committed inputs were unchanged.
+The standalone test passed all three arms and Wasm. Fifteen invalid
+calls were refused. A stale nonzero slot with no presence bit now
+checks the lookup guard. The removal helper checks its own precondition
+before calling the private lookup. Each admitted name needs at least
+seven input bytes, so a u32 byte loan can never produce the reserved
+0xffffffff row index. I removed a redundant length guard. The final
+six sampled edits to each file were refused. The joined native build
+reported 6,283 approved and 3,006 residual checks. Wasm replay passed.

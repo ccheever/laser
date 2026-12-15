@@ -168,3 +168,21 @@ are zero until an unpacked archive is attached.
 The decoder checks the lowercase hex alphabet. Pin comparison alone
 does not authenticate the record. Run `./shared/archive/check.sh` for
 both targets.
+
+## shared/parts/xtc_parts.lsrk
+
+XtcPartIndex holds a count and a presence mask. Keep it together
+with a twelve-word u32 loan. Keys are the eleven non-core component
+ordinals returned by the API. Convert validated names with
+xtc_component_id. Use positive row IDs for values. Zero means absent.
+
+| Operation | Caller contract and result |
+|---|---|
+| `xtc_part_index(edit slots)` | Clear the twelve words and return an empty index. |
+| `xtc_part_find(row, slots, component)` | Return the value for a key in 1 through 11, or zero. |
+| `xtc_part_put(edit row, edit slots, component, value)` | Insert or replace a positive ID and return the previous one. Replacement preserves the count. |
+| `xtc_part_remove(edit row, edit slots, component)` | Remove the key and return its former ID. Removing a missing key does nothing. |
+
+Do not reorder the borrowed table while IDs remain live. The index
+does not determine lexicographic serialization order. Run
+`./shared/parts/check.sh` for both targets.

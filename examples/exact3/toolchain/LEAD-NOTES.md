@@ -519,3 +519,30 @@ until the last part has been compared.
 Use the same pin for the staged blob and release record in
 src/publish.rs. Keep the backed-up record and its digest alive
 across the ledger append. A failed attachment transfers nothing.
+
+## Parts by name
+
+Import XtcPartIndex, xtc_part_index, xtc_part_find, xtc_part_put and
+xtc_part_remove from shared/parts/xtc_parts.lsrk. Use the vendored
+API to resolve component names. A row ID refers to the caller's
+borrowed part values. This index does not redeclare the API's Part.
+
+### archive
+
+In src/parts.rs the installer now looks up both the initial pin and
+the fetched hash in K through archive/part_index.lsrk. The adapter
+lends keys, exclusive ends and values in the same order. In src/lib.rs
+and src/main.rs use that index for decoded part lookup, retaining
+the separate sorted traversal for manifest output. Decoding the
+Manifest and serializing the result still need the API owner.
+
+### transport
+
+For src/release.rs use archive slot IDs as values. Repeated names
+replace the old binding. Preserve the final value before checking
+effective archive pins.
+
+### catalog
+
+In src/catalog.rs use the map to resolve part pins within a release
+page. Retain the page and its value rows for the duration of lookup.
