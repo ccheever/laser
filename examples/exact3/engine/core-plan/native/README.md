@@ -202,10 +202,10 @@ include and library link. It compares binary and test names, outcomes
 and the emitted census SHA-256. A failure on both sides still fails
 the command. Logs survive in the reported build directory.
 
-The Rust scaffolding includes 624 lines for vector harvesting, 598 for
+The Rust scaffolding includes 628 lines for vector harvesting, 598 for
 generation, 268 for the main probe, 48 for no-std, 30 for dispatch, 75
 for libm, 134 for the release ABI and 32 for benchmarking. The adapters
 contain 298 lines for native tables, 284 for mounted calls, 90 for the
-command store and 319 for presentation. The K replay helpers have 629
+command store and 319 for presentation. The K replay helpers have 648
 lines before generated calls. These counts do not contribute to
 coverage. See research.md for limits.

@@ -23,6 +23,12 @@ faults in separate source copies and requires a failed test summary.
 | D | Negative half-unit and full-unit rounding, plus a magnitude just below half. | round_neg |
 | H | Wide positive products on 390 and 844 point bases, with the original 64-bit multiplication. | product |
 
+The first rerun stopped with `RuntimeError: $LASER test fault.lsrk`.
+The M4 mutant had passed 59/59 tests even with the new `all` rows.
+Those rows could fail before reaching the control points. Four
+additional `opacity` rows and a direct test of the converted f32
+values caught M4 in two tests, leaving 59/61 passing for that mutant.
+
 The K replay already rejected A, B, C, E, F, G, K, M2, M3 and M6.
 The call counter covers I and the earlier shortcut bypass, including
 a replacement that computes the same answer without entering K.
