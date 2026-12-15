@@ -344,12 +344,12 @@
       "log": "fitted_camera"
     },
     {
-      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_65cb586db564102a $work/joined-abi/joined.rs -Lnative=$work -lstatic=joined -o $CARGO_TARGET_DIR/rc-ffi/librc_ffi_65cb586db564102a.rlib",
+      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_5387e94d89f0560f $work/joined-abi/joined.rs -Lnative=$work -lstatic=joined -o $CARGO_TARGET_DIR/rc-ffi/librc_ffi_5387e94d89f0560f.rlib",
       "exit": 0,
       "log": "log68"
     },
     {
-      "command": "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/rc-ffi/librc_ffi_65cb586db564102a.rlib $work/constant.rs -o $work/constant",
+      "command": "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/rc-ffi/librc_ffi_5387e94d89f0560f.rlib $work/constant.rs -o $work/constant",
       "exit": 0,
       "log": "log69"
     },
@@ -389,14 +389,24 @@
       "log": "log76"
     },
     {
-      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_65cb586db564102a $work/baked-abi/baked.rs -Lnative=$work -lstatic=baked -o $work/baked-deps/librc_ffi_65cb586db564102a.rlib",
+      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_5387e94d89f0560f $work/baked-abi/baked.rs -Lnative=$work -lstatic=baked -o $work/baked-deps/librc_ffi_5387e94d89f0560f.rlib",
       "exit": 0,
       "log": "log77"
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-render-core/b38bda86f54fdbc2/out/baked_warnings-b38bda86f54fdbc2 --ignored --exact baked_shaders_compile_clean_and_probe_links_zero_wgsl_or_naga --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-render-core/79400978f0ad9f64/out/baked_warnings-79400978f0ad9f64 --ignored --exact baked_shaders_compile_clean_and_probe_links_zero_wgsl_or_naga --test-threads=1",
       "exit": 0,
       "log": "baked.log"
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-render-core --test suite spatial_bound:: -- --show-output --test-threads=1",
+      "exit": 0,
+      "log": "spatial_bound.log"
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-render-core --test suite spatial_transition:: -- --show-output --test-threads=1",
+      "exit": 0,
+      "log": "spatial_transition.log"
     }
   ],
   "rungs": {
@@ -433,7 +443,11 @@
         "keys.rs",
         "keyed.rs",
         "snippet.rs",
-        "shader.rs"
+        "shader.rs",
+        "spatial.rs",
+        "spatial/cell.rs",
+        "spatial/geometry.rs",
+        "spatial/store.rs"
       ],
       "group_cases": {
         "values": {
@@ -469,9 +483,9 @@
             "producers_read_each_endpoints_own_composition",
             "seeded_a_slot_that_keeps_a_removed_pose_is_refused",
             "seeded_flushing_partial_squares_changes_the_midpoint",
-            "seeded_mixing_raw_rotations_changes_the_midpoint_picture",
             "seeded_raw_reads_disagree_with_initial_and_moved_producer_poses",
             "the_shader_keeps_the_squared_length_band_of_the_math",
+            "seeded_mixing_raw_rotations_changes_the_midpoint_picture",
             "tiny_rotations_draw_the_admitted_midpoint_on_the_gpu"
           ],
           "refusal_wire": [
@@ -508,6 +522,39 @@
             "the_track_text_is_valid_after_the_prelude"
           ],
           "baked_probe": 1
+        },
+        "spatial": {
+          "spatial::geometry::tests": [
+            "a_subnormal_clip_coefficient_keeps_the_cell",
+            "clip_boundary_survives_plane_normalization",
+            "near_degenerate_clip_rows_keep_vertices_rounded_inside",
+            "scale_can_outgrow_a_fit_without_leaving_the_cell",
+            "spatial_codes_interleave_cells_and_isolate_overflow",
+            "swept_box_contains_the_mesh_at_each_phase"
+          ],
+          "spatial::edit_tests": [
+            "a_rekey_inside_the_same_band_dirties_its_chunk",
+            "inserts_refit_the_first_entry_and_each_shifted_band",
+            "joining_sparse_chunks_refits_the_appended_neighbour",
+            "mixed_chunks_emit_forward_with_linear_span_copies",
+            "narrow_batches_seek_the_first_overlapping_band",
+            "packed_relocation_counts_shifted_chunk_directory_entries",
+            "splitting_a_full_chunk_refits_the_moved_half"
+          ],
+          "records::spatial_store::work_tests": [
+            "installing_spatial_order_twice_preserves_the_live_bound",
+            "camera_and_edits_visit_only_their_chunks"
+          ],
+          "spatial_bound": [
+            "bound_follows_a_y_ordered_draw",
+            "bound_follows_an_unordered_draw"
+          ],
+          "spatial_transition": [
+            "late_entity_bound_reaches_the_origin",
+            "late_instance_bound_reaches_the_origin",
+            "overflow_flip_keeps_the_previous_scale",
+            "recycled_instance_bound_follows_its_first_place"
+          ]
         }
       },
       "dependent": "exact-game-2d",
@@ -527,19 +574,19 @@
       ],
       "storage_cases": {
         "records::payload_run_tests": [
-          "first_run_counts_its_free_slot_conversion",
           "first_run_preserves_single_allocations_and_their_holes",
+          "first_run_counts_its_free_slot_conversion",
           "payload_runs_use_the_lowest_contiguous_space_and_free_whole",
           "seeded_repeated_conversion_is_refused",
           "seeded_repeated_hole_search_is_refused",
           "seeded_unzeroed_payload_run_is_refused",
-          "seeded_split_payload_run_is_refused",
-          "seeded_wrong_payload_offset_is_refused"
+          "seeded_wrong_payload_offset_is_refused",
+          "seeded_split_payload_run_is_refused"
         ],
         "consumer_laws": [
           "free_run_predecessor_descends_once_at_both_sizes",
-          "seeded_dense_pose_sets_are_refused",
           "seeded_scanning_free_runs_is_refused",
+          "seeded_dense_pose_sets_are_refused",
           "sparse_high_index_pose_move_ignores_the_world_size"
         ],
         "pose_partial": [
@@ -577,7 +624,7 @@
       "passed": 736,
       "ignored": 10,
       "programs": 38,
-      "archive_sha256": "2a3c6d46cb938b92af1e8ed88c40ae356851bc076237ba1bc6e0f9e029ceb67f"
+      "archive_sha256": "5efc0c9f89934e97a08bd75f1f0c08cc6acf4db811c930fffebcc0ade216b6d5"
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -615,14 +662,18 @@
       "storage/walk.lsrk",
       "storage/owners.lsrk",
       "storage/sparse.lsrk",
-      "storage/routing.lsrk"
+      "storage/routing.lsrk",
+      "spatial/geometry.lsrk",
+      "spatial/planes.lsrk",
+      "spatial/cell.lsrk",
+      "spatial/store.lsrk"
     ],
-    "sha256": "92bf43c236d159b0b4d338d7e65ed9f81bbf701bfe5648679073dfc3cf3aef7b",
+    "sha256": "fc77ce227da0fb15b953a3e0a14ce02a384f387486d070e11feab76fd4173d93",
     "native64": {
-      "verified_fns": 195,
-      "lean_approved_sites": 1176,
-      "lean_total_sites": 1420,
-      "residual_sites": 244,
+      "verified_fns": 244,
+      "lean_approved_sites": 1455,
+      "lean_total_sites": 1729,
+      "residual_sites": 274,
       "residuals_by_function": {
         "base_scalar": 4,
         "gd_balance": 8,
@@ -656,23 +707,28 @@
         "rc_key_less": 18,
         "rc_key_offset": 7,
         "rc_mirrored": 2,
+        "rc_morton_key": 3,
         "rc_named": 3,
         "rc_next_token": 14,
+        "rc_outside": 7,
+        "rc_place_cell": 7,
+        "rc_planes": 12,
         "rc_scope": 17,
         "rc_selected_words": 4,
         "rc_shader_line": 1,
         "rc_shader_origin": 3,
         "rc_snippet_blend": 14,
         "rc_snippet_pack": 9,
+        "rc_span_step": 1,
         "rc_token_is": 1,
         "rc_view_build": 21
       }
     },
     "wasm32": {
-      "verified_fns": 195,
-      "lean_approved_sites": 1176,
-      "lean_total_sites": 1420,
-      "residual_sites": 244,
+      "verified_fns": 244,
+      "lean_approved_sites": 1455,
+      "lean_total_sites": 1729,
+      "residual_sites": 274,
       "residuals_by_function": {
         "base_scalar": 4,
         "gd_balance": 8,
@@ -706,14 +762,19 @@
         "rc_key_less": 18,
         "rc_key_offset": 7,
         "rc_mirrored": 2,
+        "rc_morton_key": 3,
         "rc_named": 3,
         "rc_next_token": 14,
+        "rc_outside": 7,
+        "rc_place_cell": 7,
+        "rc_planes": 12,
         "rc_scope": 17,
         "rc_selected_words": 4,
         "rc_shader_line": 1,
         "rc_shader_origin": 3,
         "rc_snippet_blend": 14,
         "rc_snippet_pack": 9,
+        "rc_span_step": 1,
         "rc_token_is": 1,
         "rc_view_build": 21
       }
@@ -721,13 +782,14 @@
     "group_checks": [
       "values",
       "keys",
-      "storage"
+      "storage",
+      "spatial"
     ],
     "coverage_by_rung": {
       "0": {
-        "src": 39,
+        "src": 35,
         "test": 58,
-        "lines": 32766
+        "lines": 31690
       },
       "1": {
         "src": 0,
@@ -735,9 +797,9 @@
         "lines": 0
       },
       "2": {
-        "src": 0,
+        "src": 4,
         "test": 0,
-        "lines": 0
+        "lines": 1076
       },
       "3": {
         "src": 14,
@@ -1973,7 +2035,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "2a3c6d46cb938b92af1e8ed88c40ae356851bc076237ba1bc6e0f9e029ceb67f",
+      "archive_sha256": "5efc0c9f89934e97a08bd75f1f0c08cc6acf4db811c930fffebcc0ade216b6d5",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -2019,9 +2081,9 @@
           "producers_read_each_endpoints_own_composition",
           "seeded_a_slot_that_keeps_a_removed_pose_is_refused",
           "seeded_flushing_partial_squares_changes_the_midpoint",
-          "seeded_mixing_raw_rotations_changes_the_midpoint_picture",
           "seeded_raw_reads_disagree_with_initial_and_moved_producer_poses",
           "the_shader_keeps_the_squared_length_band_of_the_math",
+          "seeded_mixing_raw_rotations_changes_the_midpoint_picture",
           "tiny_rotations_draw_the_admitted_midpoint_on_the_gpu"
         ],
         "refusal_wire": [
@@ -2097,7 +2159,7 @@
       }
     },
     "3": {
-      "archive_sha256": "2a3c6d46cb938b92af1e8ed88c40ae356851bc076237ba1bc6e0f9e029ceb67f",
+      "archive_sha256": "5efc0c9f89934e97a08bd75f1f0c08cc6acf4db811c930fffebcc0ade216b6d5",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -2140,6 +2202,110 @@
           "the_track_text_is_valid_after_the_prelude"
         ],
         "baked_probe": 1
+      },
+      "command": "./check.sh at render-core root"
+    }
+  },
+  "spatial": {
+    "1": {
+      "native64": {
+        "verified_fns": 93,
+        "lean_total_sites": 427,
+        "lean_approved_sites": 396,
+        "residual_sites": 31
+      },
+      "wasm32": {
+        "verified_fns": 93,
+        "lean_total_sites": 427,
+        "lean_approved_sites": 396,
+        "residual_sites": 31
+      }
+    },
+    "2": {
+      "cases": {
+        "kept": 1,
+        "rekey": 24,
+        "morton": 85,
+        "fit": 249,
+        "inside": 906,
+        "clip": 47,
+        "union": 4
+      },
+      "native_arms": 3,
+      "tests": 20,
+      "wasm": 20,
+      "refused": [
+        "min_axis",
+        "radius",
+        "axis_z",
+        "still",
+        "reflection",
+        "pad",
+        "flush",
+        "w_sign",
+        "corner",
+        "margin",
+        "cell_upper",
+        "cell_fixed",
+        "cell_radius",
+        "cell_scale",
+        "cell_publish",
+        "sort_mask",
+        "band",
+        "pending",
+        "rebinding",
+        "arrived",
+        "width",
+        "run",
+        "kept"
+      ]
+    },
+    "3": {
+      "archive_sha256": "5efc0c9f89934e97a08bd75f1f0c08cc6acf4db811c930fffebcc0ade216b6d5",
+      "programs": 38,
+      "packages": {
+        "exact_game_render_core": {
+          "passed": 500,
+          "ignored": 8
+        },
+        "exact_game_2d": {
+          "passed": 236,
+          "ignored": 2
+        }
+      },
+      "exact_game_post_selected": 1,
+      "cases": {
+        "spatial::geometry::tests": [
+          "a_subnormal_clip_coefficient_keeps_the_cell",
+          "clip_boundary_survives_plane_normalization",
+          "near_degenerate_clip_rows_keep_vertices_rounded_inside",
+          "scale_can_outgrow_a_fit_without_leaving_the_cell",
+          "spatial_codes_interleave_cells_and_isolate_overflow",
+          "swept_box_contains_the_mesh_at_each_phase"
+        ],
+        "spatial::edit_tests": [
+          "a_rekey_inside_the_same_band_dirties_its_chunk",
+          "inserts_refit_the_first_entry_and_each_shifted_band",
+          "joining_sparse_chunks_refits_the_appended_neighbour",
+          "mixed_chunks_emit_forward_with_linear_span_copies",
+          "narrow_batches_seek_the_first_overlapping_band",
+          "packed_relocation_counts_shifted_chunk_directory_entries",
+          "splitting_a_full_chunk_refits_the_moved_half"
+        ],
+        "records::spatial_store::work_tests": [
+          "installing_spatial_order_twice_preserves_the_live_bound",
+          "camera_and_edits_visit_only_their_chunks"
+        ],
+        "spatial_bound": [
+          "bound_follows_a_y_ordered_draw",
+          "bound_follows_an_unordered_draw"
+        ],
+        "spatial_transition": [
+          "late_entity_bound_reaches_the_origin",
+          "late_instance_bound_reaches_the_origin",
+          "overflow_flip_keeps_the_previous_scale",
+          "recycled_instance_bound_follows_its_first_place"
+        ]
       },
       "command": "./check.sh at render-core root"
     }

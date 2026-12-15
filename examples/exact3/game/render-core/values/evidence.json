@@ -239,7 +239,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "2a3c6d46cb938b92af1e8ed88c40ae356851bc076237ba1bc6e0f9e029ceb67f",
+      "archive_sha256": "5efc0c9f89934e97a08bd75f1f0c08cc6acf4db811c930fffebcc0ade216b6d5",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -285,9 +285,9 @@
           "producers_read_each_endpoints_own_composition",
           "seeded_a_slot_that_keeps_a_removed_pose_is_refused",
           "seeded_flushing_partial_squares_changes_the_midpoint",
-          "seeded_mixing_raw_rotations_changes_the_midpoint_picture",
           "seeded_raw_reads_disagree_with_initial_and_moved_producer_poses",
           "the_shader_keeps_the_squared_length_band_of_the_math",
+          "seeded_mixing_raw_rotations_changes_the_midpoint_picture",
           "tiny_rotations_draw_the_admitted_midpoint_on_the_gpu"
         ],
         "refusal_wire": [

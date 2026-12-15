@@ -279,6 +279,55 @@
         "run",
         "kept"
       ]
+    },
+    "3": {
+      "archive_sha256": "5efc0c9f89934e97a08bd75f1f0c08cc6acf4db811c930fffebcc0ade216b6d5",
+      "programs": 38,
+      "packages": {
+        "exact_game_render_core": {
+          "passed": 500,
+          "ignored": 8
+        },
+        "exact_game_2d": {
+          "passed": 236,
+          "ignored": 2
+        }
+      },
+      "exact_game_post_selected": 1,
+      "cases": {
+        "spatial::geometry::tests": [
+          "a_subnormal_clip_coefficient_keeps_the_cell",
+          "clip_boundary_survives_plane_normalization",
+          "near_degenerate_clip_rows_keep_vertices_rounded_inside",
+          "scale_can_outgrow_a_fit_without_leaving_the_cell",
+          "spatial_codes_interleave_cells_and_isolate_overflow",
+          "swept_box_contains_the_mesh_at_each_phase"
+        ],
+        "spatial::edit_tests": [
+          "a_rekey_inside_the_same_band_dirties_its_chunk",
+          "inserts_refit_the_first_entry_and_each_shifted_band",
+          "joining_sparse_chunks_refits_the_appended_neighbour",
+          "mixed_chunks_emit_forward_with_linear_span_copies",
+          "narrow_batches_seek_the_first_overlapping_band",
+          "packed_relocation_counts_shifted_chunk_directory_entries",
+          "splitting_a_full_chunk_refits_the_moved_half"
+        ],
+        "records::spatial_store::work_tests": [
+          "installing_spatial_order_twice_preserves_the_live_bound",
+          "camera_and_edits_visit_only_their_chunks"
+        ],
+        "spatial_bound": [
+          "bound_follows_a_y_ordered_draw",
+          "bound_follows_an_unordered_draw"
+        ],
+        "spatial_transition": [
+          "late_entity_bound_reaches_the_origin",
+          "late_instance_bound_reaches_the_origin",
+          "overflow_flip_keeps_the_previous_scale",
+          "recycled_instance_bound_follows_its_first_place"
+        ]
+      },
+      "command": "./check.sh at render-core root"
     }
   }
 }

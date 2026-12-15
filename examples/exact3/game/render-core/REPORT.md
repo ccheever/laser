@@ -2,7 +2,7 @@
 
 The schema was frozen in 5e03c9cd. The original plan landed in
 55adc112. GROUPS.tsv now partitions all 128 files among 13 groups of
-850 to 5,670 Rust lines. Schedule is done. The lead owns storage, values and keys and takes open groups in dependency order. Read
+850 to 5,670 Rust lines. Schedule is done. The lead takes each unstaffed group in dependency order. Read
 LEAD-NOTES.md for group requests and integration decisions. Keep
 shipping Rust. The whole renderer is incomplete.
 
@@ -10,10 +10,10 @@ shipping Rust. The whole renderer is incomplete.
 
 | Highest rung | Sources | Tests and fixtures | Files | Rust lines |
 |---|---:|---:|---:|---:|
-| 0 | 39 | 58 | 97 | 32,766 |
+| 0 | 32 | 52 | 84 | 29,768 |
 | 1 | 0 | 0 | 0 | 0 |
-| 2 | 0 | 0 | 0 | 0 |
-| 3 | 14 | 17 | 31 | 8,650 |
+| 2 | 3 | 0 | 3 | 901 |
+| 3 | 18 | 23 | 41 | 10,747 |
 | 4 | 0 | 0 | 0 | 0 |
 | Total | 53 | 75 | 128 | 41,416 |
 
@@ -290,3 +290,12 @@ rerun after fixes. Absolute scratch prefixes are omitted.
   crate for rc_ffi_9023b67e697105bd`. The standalone runner supplies
   the same library search directory as the main integration.
   All six extra tests and both sets of fixture exports passed.
+
+## Spatial integration on 2f0700f0
+
+The five-group root check passed 500 render-core and 236 dependent
+tests with 10 ignored. The separate post selection and baked warnings
+probe passed. All 21 spatial cases ran, including both bound and all
+four transition readbacks on Metal. Lean approved 1455 of 1729 sites
+for each target. Two spatial sources remain partial at rung 3. The
+observer and backing-store ownership limits are in BLOCKERS.md.
