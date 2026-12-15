@@ -4,15 +4,15 @@
   "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
   "compiler_sha256": "188edfbe1ee7b6a7431f3b819ae9c5719d3f175851bedd9ead837aa2aa796b68",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "k_sha256": "ede6d19a3ebb158fea4c5c1d3c3bc326b7aad1c17f289e48dac91cdfc906b1e8",
+  "k_sha256": "4df2048d517087aa58034509d1c3b4a7ed469ad025d40ea2733b7123b844de1b",
   "rung1": {
     "command": "bash join.sh; laser verify --lean --target=TARGET --json; laser build --lean --release (native static library and wasm32)",
     "native64": {
-      "approved": 1315,
+      "approved": 1317,
       "residual": 765
     },
     "wasm32": {
-      "approved": 1315,
+      "approved": 1317,
       "residual": 765
     }
   },
@@ -82,6 +82,10 @@
     "typed_refusals_compared": 96,
     "text_command": "rustc -O oracle/text.rs; K refusal text against format! for five templates",
     "text_inputs": 1002604,
+    "fuzz_command": "rustc -O -Cdebug-assertions=on oracle/fuzz.rs against stock and adapter; equal transcripts",
+    "fuzz_scenarios": 20000,
+    "fuzz_transcript_lines": 604878,
+    "fuzz_panics": 7233,
     "text_templates_per_input": 5,
     "typed": 2,
     "skip_entrypoints": [

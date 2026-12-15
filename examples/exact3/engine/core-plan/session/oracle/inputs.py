@@ -143,6 +143,100 @@ mod guard_test {
     # Reuse the four validation prefixes verbatim. A tiny receiver
     # supplies the declared writes, root cells and component owner.
     image = (Path(os.environ["RUST_TREE"]) / "engine/core-plan/src/state.rs").read_text().split("impl<const DATA: bool> Scope for Image", 1)[1]
+    # Keep both callback bodies intact. The small test receiver
+    # supplies a graph loan and records whether the original asked
+    # for the forward source or a page projection.
+    def callback(name):
+        start = image.index("    fn " + name + "(")
+        return image[start:image.index("\n    }", start)+6]
+    (work / "image.rs").write_text("""
+mod image {
+    use exact_plan::SlotsId;
+    use exact_core_eval::Trap;
+    use std::{cell::Cell,collections::{BTreeMap,BTreeSet}};
+    type Value = u32;
+    struct Slot { cell: Option<()> }
+    struct Graph { slots: Vec<Slot>, value: Option<Value> }
+    impl Graph {
+        fn read(&self, id:usize, _: &BTreeMap<usize,Value>, reads:&mut BTreeSet<usize>) -> Option<&Value> {
+            reads.insert(id);
+            self.value.as_ref()
+        }
+        fn clock_source(&self) -> usize { 8 }
+    }
+    enum Alias { Slot, Projection(()) }
+    struct Derived { slot:SlotsId, alias:Option<Alias> }
+    struct Data(Cell<bool>);
+    impl Data {
+        fn projected(&self, _:usize, _:usize, _:Option<()>) -> Option<Value> {
+            self.0.set(true);
+            None
+        }
+    }
+    struct State {
+        graph:Graph, derives:Vec<Option<Derived>>, data:Option<Data>,
+        pending_direct_slots:Vec<(SlotsId, Value)>
+    }
+    struct Context(Option<Value>);
+    impl Context {
+        fn owner_slot(&self, _:u32) -> Option<((),&Value)> { self.0.as_ref().map(|v| ((),v)) }
+    }
+    struct Image<'a,const DATA:bool> {
+        state: State, reads:BTreeSet<usize>, changes:&'a BTreeMap<usize,Value>,
+        context:Context, questions:Option<()>, deriving:u32,
+    }
+    impl<'a,const DATA:bool> Image<'a,DATA> {
+""" + callback("slot") + "\n" + callback("derive") + """
+        fn new(bits:u64, changes:&'a BTreeMap<usize,Value>) -> Self {
+            Self {
+                state:State {
+                    graph:Graph {
+                        slots:vec![Slot {cell:(bits&1==0).then_some(())}],
+                        value:(bits&4!=0).then_some(2),
+                    },
+                    derives:Vec::new(), data:Some(Data(Cell::new(false))),
+                    pending_direct_slots:if bits&16!=0 {vec![(SlotsId(0),3)]} else {vec![]},
+                },
+                reads:BTreeSet::new(),
+                changes,
+                context:Context((bits&2!=0).then_some(1)), questions:None, deriving:u32::MAX,
+            }
+        }
+    }
+    pub fn read(bits:u64) -> u64 {
+        let changes=if bits&8!=0 {BTreeMap::from([(0,2)])} else {BTreeMap::new()};
+        let mut img = Image::<true>::new(bits, &changes);
+        let value = img.slot(SlotsId(0), 9);
+        assert_eq!(img.reads.contains(&0), bits&1==0);
+        match value {
+            Ok(v) => v.into(),
+            Err(Trap::BadScope {pc:9,depth:0}) => 19,
+            Err(Trap::Malformed {pc:9}) => 8,
+            Err(e) => panic!("read {e:?}"),
+        }
+    }
+    fn lookup<const DATA:bool>(id:u32, deriving:u32, kind:u64) -> u64 {
+        let changes=BTreeMap::new();
+        let mut img = Image::<DATA>::new(4,&changes);
+        img.deriving = deriving;
+        img.state.derives.resize_with(3,||None);
+        if kind != 3 {
+            img.state.derives[id as usize] = Some(Derived {
+                slot:SlotsId(0),
+                alias:match kind {0=>None,1=>Some(Alias::Slot),_=>Some(Alias::Projection(()))},
+            });
+        }
+        match img.derive(id, 9) {
+            Ok(2) => u64::from(img.reads.contains(&7)) | (u64::from(img.state.data.unwrap().0.get()) << 1),
+            Err(Trap::Malformed {pc:9}) => 8,
+            other => panic!("alias {other:?}"),
+        }
+    }
+    pub fn derive(id:u32, deriving:u32, kind:u64, linked:bool) -> u64 {
+        if linked {lookup::<true>(id,deriving,kind)} else {lookup::<false>(id,deriving,kind)}
+    }
+}
+""")
     def prefix(name, end):
         body = image.split(f"    fn {name}(", 1)[1].split("Result<(), Trap> {", 1)[1]
         return body[:body.index(end)]
@@ -217,7 +311,7 @@ impl Budget<'_> {
     }
 }
 """)
-    for name in ["harvest.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs", "visits.rs", "order.rs", "parameters.rs", "pages.rs", "gates.rs", "intents.rs"]:
+    for name in ["harvest.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs", "visits.rs", "order.rs", "parameters.rs", "pages.rs", "gates.rs", "intents.rs", "reads.rs"]:
         shutil.copy(Path(__file__).with_name(name), work)
     shutil.copy(Path(__file__).with_name("adapter") / "params.rs", work)
     shutil.copy(Path(__file__).with_name("adapter") / "window.rs", work)

@@ -22,12 +22,10 @@ pub fn diag_bytes(mode: u32, input: &[u8]) -> Vec<u8> {
         output.resize(output.len().checked_mul(2).unwrap(), 0);
     }
 }
-#[doc(hidden)]
-pub fn diag_call<T: serde::de::DeserializeOwned>(mode: u32, input: Vec<u8>) -> T {
-    serde_json::from_slice(&diag_bytes(mode, &input)).unwrap()
-}
 
-#[doc(hidden)]
 pub fn diag_text(mode: u32, a: impl AsRef<str>, b: impl AsRef<str>) -> String {
-    diag_call(mode, serde_json::to_vec(&(a.as_ref(), b.as_ref())).unwrap())
+    let mut w = Loan::tuple(2);
+    w.string(a.as_ref());
+    w.string(b.as_ref());
+    word(&w.call(mode))
 }

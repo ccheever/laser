@@ -47,6 +47,10 @@ mod fixture {
     include!("fixture.rs.inc");
 }
 mod port {
+    use exact_apple_account_origin::{
+        decode_headers as wide_decode_headers, encode_headers as wide_encode_headers,
+        read_record as wide_read_record, write_record as wide_write_record,
+    };
     use exact_auth_oauth::AuthConfig;
     include!(concat!(env!("AO_ORACLE"), "/adapter/record.rs"));
     include!(concat!(env!("AO_ORACLE"), "/adapter/headers.rs"));

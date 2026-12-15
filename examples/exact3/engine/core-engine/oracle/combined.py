@@ -150,6 +150,8 @@ def assemble(groups, order):
             assert predicate.strip() in '\n'.join(chunks)
         else:
             append('vendor/engine/core-data/kept.lsrk (cd_kept_declared)', predicate.splitlines())
+        append('vendor/engine/core-data/image.lsrk (with plan values)',
+               ce_providers.saved_image('\n'.join(chunks)).splitlines())
         append('vendor/engine/core-route/declarations.lsrk (with location)',
                ce_providers.canonical('\n'.join(chunks)).splitlines())
     for path, name in imports:

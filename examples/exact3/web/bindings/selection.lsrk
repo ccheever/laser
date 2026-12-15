@@ -1,0 +1,44 @@
+// Each operation carries the wire tag and operand zero. Derives carry
+// (owner | unsettled | guarded | string_checks, access start, access count).
+fn web_bindings_derive_selected(flags: u32, ops, derives, reads: Slice[u32]) -> bool:
+	facets fuel
+	if (flags&2)!=0: return true
+	for i in 0..<ops.len/2:
+		if ops[2*i]==7: return true
+	for i in 0..<derives.len/3:
+		let bits=derives[3*i]
+		if (bits&3)!=0 or (bits&12)==0: continue
+		if (flags&1)==0: return true
+		let start=derives[3*i+1]
+		let count=derives[3*i+2]
+		if start>reads.len or count>reads.len-start: return false
+		for j in 0..<ops.len/2:
+			if ops[2*j]!=34: continue
+			if web_bindings_writes(id: ops[2*j+1], ids: reads.tail(start).take(count)): return true
+	return false
+
+// Outputs are derive, graph, graph_controls and scoped in bits 0..3.
+// Region flags retain each and included independently. A caller querying
+// only one decision need supply only the facts consumed by that bit.
+@export_abi
+pub fn web_bindings_selection(flags: u32, ops, derives, reads, owned, regions: Slice[u32]) -> u32:
+	facets fuel
+	if ops.len%2!=0 or derives.len%3!=0: return 0
+	var result: u32=0
+	let local=web_bindings_writes(id: 1, ids: owned)
+	let retained=web_bindings_writes(id: 3, ids: regions)
+	if (flags&8)!=0 or ((flags&16)!=0 and local): result+=4
+	if (flags&224)==128 and (local or retained or (flags&768)==768): result+=8
+	if web_bindings_derive_selected(flags:, ops:, derives:, reads:): return result+3
+	if retained or (flags&4)!=0: result+=2
+	return result
+
+// Region tags: 0 When, 1 Each, 2 Match. Value tags: 1 boolean, 2 list,
+// 3 option. Payload is a boolean, length or presence bit respectively.
+@export_abi
+pub fn web_bindings_dead_arm(kind, tag, payload, index: u32) -> bool:
+	if kind==1: return tag==2 and payload==0
+	if (kind==0 and tag==1) or (kind==2 and tag==3):
+		if payload!=0: return index!=0
+		return index!=1
+	return false

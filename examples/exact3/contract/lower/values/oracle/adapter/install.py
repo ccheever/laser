@@ -51,6 +51,12 @@ def install(lower):
     style.write_text('use super::{tags, Attr, Expr, StyleId};\n'+original[original.index('/// Syntax consumed'):original.index('pub(crate) fn style_syntax')]+(here/'style.rs').read_text())
     f=lower/'values.rs'
     s=f.read_text()
+    s=(s[:s.index('/// A literal, as an author')]
+        + '\n'.join((here/(module+'.rs')).read_text() for module in
+                     ['literals','describe','fields','checks','admission','flex'])
+        + s[s.index('pub(crate) fn four_sided('):s.index('pub(crate) fn scheme_colours(')]
+        + s[s.index('#[derive(Clone)]\nstruct Bound'):s.index('pub(crate) fn check_prop_value(')]
+        + s[s.index('#[cfg(test)]\nmod tests;'):])
     s=replace(s,'four_sided','    cl_ffi::cl_values_four_sided(&rows.iter().map(|r|*r as u8).collect::<Vec<_>>()).unwrap()')
     s=replace(s,'target_literal','    cl_ffi::cl_values_target_literal(s.as_bytes()).unwrap()')
     s=replace(s,'aria_takes_bool','''    cl_ffi::cl_values_aria_takes_bool(words.first().unwrap_or(&"").as_bytes(), words.get(1).unwrap_or(&"").as_bytes()).unwrap()''')

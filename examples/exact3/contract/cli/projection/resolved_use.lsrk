@@ -1,0 +1,214 @@
+// Immutable projection of a pinned plan. Eleven start offsets, then end.
+// Nodes, arms, regions, definitions, calls, slot arms, bindings, derives,
+// args, strings and type field counts. Offsets are in u32 words.
+const CLI_USE_NONE: u32=4294967295
+const CLI_USE_WIDTHS: Slice[u8]=b"\x04\x01\x05\x03\x04\x01\x04\x05\x02\x02\x01"
+
+fn cli_use_table(p: Slice[u32], k: u32) -> u32:
+	return (p[k+1]-p[k])/as_u32(CLI_USE_WIDTHS[k])
+
+fn cli_use_row(p: Slice[u32], k, id: u32) -> u32:
+	if id>=cli_use_table(p:, k:): return CLI_USE_NONE
+	return p[k]+id*as_u32(CLI_USE_WIDTHS[k])
+
+@export_abi
+pub fn cli_use_views_new(p: Slice[u32]) -> u32:
+	if p.len<12 or p[0]!=12 or p[11]!=p.len: return 0
+	for k in 0..<11:
+		if p[k]>p[k+1] or (p[k+1]-p[k])%as_u32(CLI_USE_WIDTHS[k])!=0: return 0
+	return 1
+
+fn cli_use_region(p: Slice[u32], arm: u32) -> u32:
+	let a=cli_use_row(p:, k: 1, id: arm)
+	if a==CLI_USE_NONE: return CLI_USE_NONE
+	return p[a]
+
+fn cli_use_component(p: Slice[u32], call: u32) -> u32:
+	let c=cli_use_row(p:, k: 4, id: call)
+	if c==CLI_USE_NONE: return CLI_USE_NONE
+	return cli_use_row(p:, k: 3, id: p[c])
+
+fn cli_use_shared(p: Slice[u32], arm: u32) -> bool:
+	let region=cli_use_region(p:, arm:)
+	let n=cli_use_table(p:, k: 3)
+	for i in 0..<n:
+		if cli_use_region(p:, arm: p[p[3]+3*i])==region: return true
+	let lo=p[5]
+	let hi=p[6]
+	for i in lo..<hi:
+		if p[i]!=CLI_USE_NONE and cli_use_region(p:, arm: p[i])==region: return true
+	return false
+
+// A region edge takes precedence over the parent. Bound visits by
+// available records so malformed cycles cannot consume an unbounded loan.
+fn cli_use_chain(p: Slice[u32], parent, arm: u32, edit chain: Arena[u32]) -> i64:
+	facets fuel
+	var a=arm
+	var n=parent
+	for i in 0..<p.len:
+		if a==CLI_USE_NONE and n==CLI_USE_NONE: return as_i64(chain.len)
+		var at: u32=0
+		if a!=CLI_USE_NONE:
+			at=cli_use_row(p:, k: 2, id: cli_use_region(p:, arm: a))
+			if not chain.push(a): return -1
+		else:
+			at=cli_use_row(p:, k: 0, id: n)
+		if at==CLI_USE_NONE: return -2
+		n=p[at]
+		a=p[at+1]
+	return -2
+
+fn cli_use_emit(chain: Arena[u32], n, call: u32, edit dst: Slice[u32], edit cursor: u32) -> bool:
+	if n>(dst.len-cursor)/2: return false
+	for i in 0..<n:
+		let a=CliEnclosingArm(id: chain.at(n-1-i), use_id: call)
+		dst[cursor]=a.id
+		dst[cursor+1]=a.use_id
+		cursor+=2
+	return true
+
+fn cli_resolve(p: Slice[u32], node, call: u32, body: Arena[u32], edit dst: Slice[u32]) -> i64:
+	facets fuel
+	var count=body.len
+	var outer=CLI_USE_NONE
+	if count!=0: outer=body.at(count-1)
+	var caller: Arena[u32]=arena_new(0)
+	if call!=CLI_USE_NONE:
+		let def=cli_use_component(p:, call:)
+		if def==CLI_USE_NONE or count==0 or p[def]!=outer: return 0
+		count-=1
+		let c=p[4]+call*4
+		let size=cli_use_chain(p:, parent: p[c+1], arm: p[c+2], edit chain: caller)
+		if size<0: return size
+	else if count!=0 and cli_use_shared(p:, arm: outer): return 0
+	if dst.len<3: return -1
+	var cursor: u32=3
+	if not cli_use_emit(chain: caller, n: caller.len, call: CLI_USE_NONE, edit dst:, edit cursor:): return -1
+	if not cli_use_emit(chain: body, n: count, call:, edit dst:, edit cursor:): return -1
+	dst[0]=node
+	dst[1]=call
+	dst[2]=(cursor-3)/2
+	return as_i64(cursor)
+
+@export_abi
+pub fn cli_use_views_resolve(p: Slice[u32], node, call: u32, edit dst: Slice[u32]) -> i64:
+	facets fuel
+	if cli_use_views_new(p)==0: return -2
+	let n=cli_use_row(p:, k: 0, id: node)
+	if n==CLI_USE_NONE: return 0
+	var body: Arena[u32]=arena_new(0)
+	let size=cli_use_chain(p:, parent: p[n], arm: p[n+1], edit chain: body)
+	if size<0: return size
+	return cli_resolve(p:, node:, call:, body:, edit dst:)
+
+// Reverse insertion into an arm-indexed linked list preserves use order.
+@export_abi
+pub fn cli_use_views_nodes(p: Slice[u32], edit dst: Slice[u32]) -> i64:
+	facets fuel
+	if cli_use_views_new(p)==0: return -2
+	var index: Arena[u32]=arena_new(0)
+	let arms=cli_use_table(p:, k: 1)
+	let calls=cli_use_table(p:, k: 4)
+	let slots=arms+calls
+	for i in 0..<slots:
+		if not index.push(CLI_USE_NONE): return -1
+	for j in 0..<calls:
+		let call=calls-1-j
+		let d=cli_use_component(p:, call:)
+		if d==CLI_USE_NONE or p[d]>=arms: return -2
+		let a=p[d]
+		index[arms+call]=index.at(a)
+		index[a]=call
+	var used: u32=0
+	let nodes=cli_use_table(p:, k: 0)
+	var body: Arena[u32]=arena_new(0)
+	for node in 0..<nodes:
+		let n=p[0]+node*4
+		while body.len!=0: body.pop()
+		let size=cli_use_chain(p:, parent: p[n], arm: p[n+1], edit chain: body)
+		if size<0: return size
+		var call=CLI_USE_NONE
+		if body.len!=0: call=index.at(body.at(body.len-1))
+		while true:
+			let words=cli_resolve(p:, node:, call:, body:, edit dst: dst.tail_mut(used))
+			if words<0: return words
+			used+=as_u32(words)
+			if call==CLI_USE_NONE: break
+			call=index.at(arms+call)
+			if call==CLI_USE_NONE: break
+	return as_i64(used)
+
+@export_abi
+pub fn cli_resolved_node_arms(recording: Slice[u32]) -> u32:
+	if recording.len<3 or recording[2]>(recording.len-3)/2: return CLI_USE_NONE
+	return recording[2]
+
+@export_abi
+pub fn cli_resolved_node_use_source(call, sites: u32) -> u32:
+	if call>=sites: return CLI_USE_NONE
+	return call
+
+@export_abi
+pub fn cli_resolved_node_bindings(p: Slice[u32], node: u32) -> u64:
+	if cli_use_views_new(p)==0: return 0
+	let n=cli_use_row(p:, k: 0, id: node)
+	if n==CLI_USE_NONE: return 0
+	let first=p[n+2]
+	let count=p[n+3]
+	let total=cli_use_table(p:, k: 6)
+	if first>total or count>total-first: return 0
+	return (as_u64(count)<<32)|as_u64(first)
+
+@export_abi
+pub fn cli_resolved_node_id_binding(p: Slice[u32], node: u32) -> u32:
+	let range=cli_resolved_node_bindings(p:, node:)
+	let count=as_u32(range>>32)
+	let first=as_u32(range)
+	for i in 0..<count:
+		let off=p[6]+4*(first+i)
+		if p[off]==0 and p[off+1]==11: return first+i
+	return CLI_USE_NONE
+
+@export_abi
+pub fn cli_resolved_node_caller_frames(p: Slice[u32], call: u32, regions: Slice[u32]) -> u32:
+	if cli_use_views_new(p)==0: return CLI_USE_NONE
+	let d=cli_use_component(p:, call:)
+	if d==CLI_USE_NONE: return CLI_USE_NONE
+	let region=cli_use_region(p:, arm: p[d])
+	if region==CLI_USE_NONE: return CLI_USE_NONE
+	for i in 0..<regions.len:
+		let pos=regions.len-1-i
+		if regions[pos]==region: return pos
+	return CLI_USE_NONE
+
+// Return the name suffix range and argument code range in the byte loan.
+@export_abi
+pub fn cli_resolved_node_argument(p: Slice[u32], bytes: Slice[u8], call, derive: u32, edit dst: Slice[u32]) -> i64:
+	if cli_use_views_new(p)==0: return -2
+	let c=cli_use_row(p:, k: 4, id: call)
+	if c==CLI_USE_NONE: return 0
+	let defs=cli_use_table(p:, k: 3)
+	for i in 0..<defs:
+		let d=p[3]+3*i
+		if derive<p[d+1] or derive-p[d+1]>=p[d+2]: continue
+		if i!=p[c]: return 0
+		let prop=derive-p[d+1]
+		if prop>CLI_USE_NONE-p[c+3]: return -2
+		let a=cli_use_row(p:, k: 8, id: p[c+3]+prop)
+		let der=cli_use_row(p:, k: 7, id: derive)
+		if a==CLI_USE_NONE or der==CLI_USE_NONE: return -2
+		let s=cli_use_row(p:, k: 9, id: p[der])
+		if s==CLI_USE_NONE or p[s]>bytes.len or p[s+1]>bytes.len-p[s]: return -2
+		let name=bytes.tail(p[s]).take(p[s+1])
+		if base_validate(name)!=as_u64(name.len): return -2
+		for j in 1..<name.len:
+			let pos=name.len-j
+			if name[pos-1]==58 and name[pos]==58:
+				if dst.len<4: return -1
+				dst[0]=p[s]+pos+1
+				dst[1]=j-1
+				dst[2]=p[a]
+				dst[3]=p[a+1]
+				return 4
+		return 0
+	return 0

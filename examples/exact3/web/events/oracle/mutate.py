@@ -22,6 +22,9 @@ def symbols(code):
     return set(re.findall(r'\b\w+\b',code)) & defs.keys()
 used={n for n,src in defs.items() if n.startswith('test_web_') and (symbols(src)&changed or 'web_events_expect_lower' in src and 'web_events_lower' in changed)}
 if not used: raise RuntimeError('no tests exercise '+str(changed))
+# Exercise the private scalar writer through the public Rust diagnostics.
+if 'web_events_debug' in changed:
+    used.update(n for n,src in defs.items() if n.startswith('test_web_') and 'web_focus_error(' in src)
 pending=list(used)
 while pending:
     for name in symbols(defs[pending.pop()])-used:

@@ -1,4 +1,5 @@
 mod view;
+#[path="emit_view/errors.rs"] mod errors;
 pub use contract::{RustOptions, ValueCrate, compile, compile_path, compile_path_source_all};
 use exact_plan::Plan;
 use std::collections::BTreeSet;
@@ -15,9 +16,9 @@ fn capture(
     let bytes = if mode != 16 && p.redecode().is_err() {
         // No table lookups before the dependency's refusal.
         mode = 21;
-        format!("{:?}", p.redecode().unwrap_err()).into_bytes()
+        errors::project(&p.redecode().unwrap_err())
     } else {
-        view::view(p, extra, exports)
+        view::view(p, extra, exports, |body|p.read_code(body).0)
     };
     let mut f = std::fs::OpenOptions::new()
         .create(true)

@@ -9,7 +9,7 @@ record CliFeState:
 	count: u32
 
 fn cli_fe_state_attr(name,state: Slice[u8]) -> bool:
-	return name.len>=2 and name[0]==58 and state.len<=name.len-2 and name.eq_at(1,state) and name[state.len+1]==32
+	return name.len>=2 and name[0]==58 and state.len<=name.len-2 and cli_fe_window(s: name, offset: 1, needle: state) and name[state.len+1]==32
 
 fn cli_fe_state_index(header: u32, names,state,row: Slice[u8], attrs: Slice[u32]) -> CliFeState:
 	facets fuel
@@ -24,7 +24,7 @@ fn cli_fe_state_index(header: u32, names,state,row: Slice[u8], attrs: Slice[u32]
 			return r
 		let name=names.tail(lo).take(n)
 		if line>r.last: r.last=line
-		if r.first_state==0 and (cli_fe_state_attr(name:, state: b"active") or cli_fe_state_attr(name:, state: b"hover") or cli_fe_state_attr(name:, state: b"focus-visible") or cli_fe_state_attr(name:, state: b"disabled") or cli_fe_state_attr(name:, state: b"checked")):
+		if r.first_state==0 and cs_state_of(name)!=CLI_FE_NONE:
 			r.first_state=line
 		if cli_fe_state_attr(name:, state:):
 			r.count+=1
@@ -35,7 +35,7 @@ fn cli_fe_state_index(header: u32, names,state,row: Slice[u8], attrs: Slice[u32]
 
 fn cli_fe_header(s,state: Slice[u8]) -> bool:
 	let start=cli_fe_trim_left(s:, start: 0, end: s.len)
-	if start==s.len or s[start]!=58 or state.len>s.len-start-1 or not s.eq_at(start+1,state): return false
+	if start==s.len or s[start]!=58 or state.len>s.len-start-1 or not cli_fe_window(s:, offset: start+1, needle: state): return false
 	var j=start+1+state.len
 	if j<s.len and s[j]==58: j+=1
 	j=cli_fe_trim_left(s:, start: j, end: s.len)
