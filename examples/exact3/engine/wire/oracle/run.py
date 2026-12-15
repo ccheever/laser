@@ -72,5 +72,5 @@ if Path('oracle/adapter/install.py').exists() or name=='stdlib':
     (work/'integrated.log').write_text(result)
     suites=re.findall(r'test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored',result)
     assert suites and all(int(v[1])==0 for v in suites)
-    evidence['rungs']['3']=dict(commands=['bash $driver/integrate.sh '+name],passed=sum(int(v[0]) for v in suites),ignored=sum(int(v[2]) for v in suites),suites=[s for s in result.splitlines() if 'Running ' in s or 'test result:' in s or 'Doc-tests ' in s])
+    evidence['rungs']['3']=dict(commands=['bash $driver/integrate.sh '+name],passed=sum(int(v[0]) for v in suites),ignored=sum(int(v[2]) for v in suites),suites=[re.sub(r'; finished in [^ ]+s','',s.strip().replace(str(lane),'$LANE_ROOT')) for s in result.splitlines() if 'Running ' in s or 'test result:' in s or 'Doc-tests ' in s])
     publish()
