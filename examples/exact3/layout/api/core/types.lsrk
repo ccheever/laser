@@ -1,0 +1,70 @@
+fn la_node_key_anonymous_text(key: LaNodeKey) -> LaNodeKey:
+	facets no_gc
+	return LaNodeKey(index: key.index, generation: key.generation|LA_NODE_KEY_ANONYMOUS_TEXT)
+
+fn la_node_key_is_anonymous_text(key: LaNodeKey) -> bool:
+	facets no_gc
+	return (key.generation&LA_NODE_KEY_ANONYMOUS_TEXT)!=0
+
+fn la_node_key_owner(key: LaNodeKey) -> LaNodeKey:
+	facets no_gc
+	return LaNodeKey(index: key.index, generation: key.generation&0x7fffffff)
+
+fn la_writing_mode_is_vertical(mode: u32) -> bool:
+	facets no_gc
+	return mode!=LA_WRITING_MODE_HORIZONTAL_TB
+
+fn la_writing_mode_is_unsupported(mode: u32) -> bool:
+	facets no_gc
+	return mode==LA_WRITING_MODE_SIDEWAYS_RL or mode==LA_WRITING_MODE_SIDEWAYS_LR
+
+fn la_writing_reversed_physical_axes(writing: LaWriting) -> LaAxes:
+	facets no_gc
+	let rtl=writing.direction==LA_DIRECTION_RTL
+	if not la_writing_mode_is_vertical(writing.mode): return LaAxes(x: rtl, y: false)
+	if writing.mode==LA_WRITING_MODE_SIDEWAYS_LR: return LaAxes(x: false, y: not rtl)
+	return LaAxes(x: writing.mode!=LA_WRITING_MODE_VERTICAL_LR, y: rtl)
+
+fn la_baselines_for_alignment(lines: LaBaselines, last: bool) -> LaOptionalUnit:
+	facets no_gc
+	if last and lines.last.present: return lines.last
+	return lines.first
+
+fn la_baselines_horizontal(lines: LaBaselines, container, item: u32, height: i32, last: bool) -> i32:
+	facets no_gc
+	let offset=la_baselines_for_alignment(lines:, last:)
+	if not la_writing_mode_is_vertical(item) and offset.present: return offset.raw
+	if la_writing_mode_is_vertical(container): return height/2
+	return height
+
+fn la_subtree_hints_unproven() -> LaSubtreeHints:
+	facets no_gc
+	return LaSubtreeHints(unproven_natural_height: 1, intrinsic_depends_on_block: 1, node_flags: 0)
+
+fn la_subtree_hints_node_no_own_inline_basis(hints: LaSubtreeHints) -> bool:
+	facets no_gc
+	return (hints.node_flags&LA_SUBTREE_HINTS_NODE_NO_OWN_INLINE_BASIS)!=0
+
+fn la_subtree_hints_node_fixed_px_inline(hints: LaSubtreeHints) -> bool:
+	facets no_gc
+	return (hints.node_flags&LA_SUBTREE_HINTS_NODE_FIXED_PX_INLINE)!=0
+
+fn la_subtree_hints_counts_equal(a, b: LaSubtreeHints) -> bool:
+	facets no_gc
+	return a.unproven_natural_height==b.unproven_natural_height and a.intrinsic_depends_on_block==b.intrinsic_depends_on_block
+
+// Private tree operations. The old contribution belongs to this subtree.
+// Tree size is bounded by the u32 node space. Totals fit u64.
+fn la_subtree_hints_replace(edit total: LaSubtreeHints, old, fresh: LaSubtreeHints) -> void:
+	facets no_gc
+	total.unproven_natural_height=total.unproven_natural_height-old.unproven_natural_height+fresh.unproven_natural_height
+	total.intrinsic_depends_on_block=total.intrinsic_depends_on_block-old.intrinsic_depends_on_block+fresh.intrinsic_depends_on_block
+
+fn la_subtree_deps_replace(edit total: LaSubtreeDeps, old, fresh: LaSubtreeDeps) -> void:
+	facets no_gc
+	total.percentage=LaCounts(first: total.percentage.first-old.percentage.first+fresh.percentage.first, second: total.percentage.second-old.percentage.second+fresh.percentage.second)
+	total.calc=LaCounts(first: total.calc.first-old.calc.first+fresh.calc.first, second: total.calc.second-old.calc.second+fresh.calc.second)
+	total.available_block=total.available_block-old.available_block+fresh.available_block
+	total.viewport=total.viewport-old.viewport+fresh.viewport
+	total.clearance=total.clearance-old.clearance+fresh.clearance
+	total.nan_lengths=total.nan_lengths-old.nan_lengths+fresh.nan_lengths

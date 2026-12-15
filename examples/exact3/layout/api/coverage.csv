@@ -18,7 +18,7 @@ layout/api/src/incremental/state.rs,211,src,untouched,0,,observe group. Rust own
 layout/api/src/incremental/state/compare.rs,100,src,untouched,0,,observe group. Rust owns the file.
 layout/api/src/incremental/unfinished.rs,52,src,untouched,0,,observe group. Rust owns the file.
 layout/api/src/interim.rs,195,src,untouched,0,shared.lsrk,scene group. Shared declarations only. Rust owns behavior.
-layout/api/src/job.rs,1489,src,untouched,0,shared.lsrk,jobs group. Shared declarations only. Rust owns behavior.
+layout/api/src/job.rs,1489,src,partial,0,shared.lsrk core/budget.lsrk,Budget new and charge. Rust owns job state and debug instrumentation.
 layout/api/src/job/cold.rs,931,src,untouched,0,shared.lsrk,jobs group. Shared declarations only. Rust owns behavior.
 layout/api/src/job/shaping.rs,429,src,untouched,0,,jobs group. Rust owns the file.
 layout/api/src/job_tree.rs,30,src,untouched,0,,tree group. Rust owns the file.
@@ -30,7 +30,7 @@ layout/api/src/pages.rs,1237,src,untouched,0,,pages group. Rust owns the file.
 layout/api/src/paint.rs,269,src,untouched,0,shared.lsrk,views group. Shared declarations only. Rust owns behavior.
 layout/api/src/percentage.rs,165,src,untouched,0,shared.lsrk,lengths group. Shared declarations only. Rust owns behavior.
 layout/api/src/positioned.rs,46,src,untouched,0,,lengths group. Rust owns the file.
-layout/api/src/ratio.rs,71,src,untouched,0,shared.lsrk,core group. Shared declarations only. Rust owns behavior.
+layout/api/src/ratio.rs,71,src,complete,0,shared.lsrk core/ratio.lsrk vendor/layout/unit/lib.lsrk,Raw binary32 classification and bounded integer transfer.
 layout/api/src/receipt.rs,838,src,untouched,0,shared.lsrk,scene group. Shared declarations only. Rust owns behavior.
 layout/api/src/retirement.rs,200,src,untouched,0,,jobs group. Rust owns the file.
 layout/api/src/scroll.rs,379,src,untouched,0,shared.lsrk,views group. Shared declarations only. Rust owns behavior.
@@ -47,7 +47,7 @@ layout/api/src/style/tests.rs,536,test,untouched,0,,tree group. Rust owns the fi
 layout/api/src/style/tree.rs,164,src,untouched,0,,tree group. Rust owns the file.
 layout/api/src/style/undo.rs,999,src,untouched,0,,tree group. Rust owns the file.
 layout/api/src/style_forms.rs,276,src,untouched,0,shared.lsrk,lengths group. Shared declarations only. Rust owns behavior.
-layout/api/src/types.rs,439,src,untouched,0,shared.lsrk,core group. Shared declarations only. Rust owns behavior.
+layout/api/src/types.rs,439,src,partial,0,shared.lsrk core/types.lsrk,Keys writing baselines and subtree counters. Rust owns static placement and forwarding.
 layout/api/tests/fields.rs,212,test,untouched,0,,scene group. Rust owns the file.
 layout/api/tests/frame_stack.rs,315,test,untouched,0,,jobs group. Rust owns the file.
 layout/api/tests/interim.rs,119,test,untouched,0,,scene group. Rust owns the file.

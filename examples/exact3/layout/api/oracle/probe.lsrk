@@ -22,10 +22,120 @@ fn la_probe_measure(src: Slice[u32], edit dst: Slice[u32]) -> u32:
 	dst[3]=as_u32(used.second)
 	return 4
 
+fn la_bit(flag: bool) -> u32:
+	facets no_gc
+	if flag: return 1
+	return 0
+
+fn la_read_pair(src: Slice[u32], i: u32) -> u64:
+	facets no_gc
+	return as_u64(src[i])|(as_u64(src[i+1])<<32)
+
+fn la_write_pair(edit dst: Slice[u32], i: u32, n: u64) -> void:
+	facets no_gc
+	dst[i]=as_u32(n)
+	dst[i+1]=as_u32(n>>32)
+
+fn la_read_hints(src: Slice[u32], i: u32) -> LaSubtreeHints:
+	facets no_gc
+	return LaSubtreeHints(unproven_natural_height: la_read_pair(src:, i:), intrinsic_depends_on_block: la_read_pair(src:, i: i+2), node_flags: as_u8(src[i+4]))
+
+fn la_read_deps(src: Slice[u32], i: u32) -> LaSubtreeDeps:
+	facets no_gc
+	let percentage=LaCounts(first: la_read_pair(src:, i:), second: la_read_pair(src:, i: i+2))
+	let calc=LaCounts(first: la_read_pair(src:, i: i+4), second: la_read_pair(src:, i: i+6))
+	return LaSubtreeDeps(percentage:, calc:, available_block: la_read_pair(src:, i: i+8), viewport: la_read_pair(src:, i: i+10), clearance: la_read_pair(src:, i: i+12), nan_lengths: la_read_pair(src:, i: i+14))
+
 @export_abi
 fn la_probe(src: Slice[u32], edit dst: Slice[u32]) -> u32:
-	facets no_gc
+	facets no_gc, fuel
 	certify no_alloc
 	if src.len<64 or dst.len<64: return 0
-	if src[0]==1: return la_probe_measure(src:, edit dst:)
+	let tag=src[0]
+	if tag==1: return la_probe_measure(src:, edit dst:)
+	if tag==2:
+		let key=LaNodeKey(index: src[1], generation: src[2])
+		let text_key=la_node_key_anonymous_text(key)
+		let owner=la_node_key_owner(key)
+		dst[0]=text_key.index
+		dst[1]=text_key.generation
+		dst[2]=la_bit(la_node_key_is_anonymous_text(key))
+		dst[3]=owner.index
+		dst[4]=owner.generation
+		return 5
+	if tag==3:
+		let writing=LaWriting(mode: src[1], direction: src[2])
+		let axes=la_writing_reversed_physical_axes(writing)
+		dst[0]=la_bit(la_writing_mode_is_vertical(writing.mode))
+		dst[1]=la_bit(la_writing_mode_is_unsupported(writing.mode))
+		dst[2]=la_bit(axes.x)
+		dst[3]=la_bit(axes.y)
+		return 4
+	if tag==4:
+		let initial=la_subtree_hints_unproven()
+		var flags=initial
+		flags.node_flags=as_u8(src[1])
+		dst[0]=la_bit(la_subtree_hints_node_no_own_inline_basis(flags))
+		dst[1]=la_bit(la_subtree_hints_node_fixed_px_inline(flags))
+		dst[2]=as_u32(initial.unproven_natural_height)
+		dst[3]=as_u32(initial.intrinsic_depends_on_block)
+		dst[4]=as_u32(initial.node_flags)
+		dst[5]=LA_BREAK_RULES_COLUMN
+		dst[6]=LA_BREAK_RULES_COLUMN_CONTENT
+		return 7
+	if tag==5:
+		let first=LaOptionalUnit(present: src[1]!=0, raw: as_i32(src[2]))
+		let last=LaOptionalUnit(present: src[3]!=0, raw: as_i32(src[4]))
+		let lines=LaBaselines(first:, last:)
+		let offset=la_baselines_for_alignment(lines:, last: src[5]!=0)
+		dst[0]=la_bit(offset.present)
+		dst[1]=0
+		if offset.present: dst[1]=as_u32(offset.raw)
+		dst[2]=as_u32(la_baselines_horizontal(lines:, container: src[6], item: src[7], height: as_i32(src[8]), last: src[5]!=0))
+		return 3
+	if tag==6:
+		var budget=la_budget_new(src[1])
+		budget.spent=src[2]
+		for i in 0..<3:
+			let ok=la_budget_charge(edit budget:, units: src[i+3])
+			dst[3*i]=la_bit(ok)
+			dst[3*i+1]=budget.remaining
+			dst[3*i+2]=budget.spent
+		return 9
+	if tag==7:
+		let value=la_aspect_ratio_new(width: src[2], height: src[3])
+		let ratio=la_aspect_ratio_preferred(present: src[1]!=0, value:)
+		if not ratio.ok:
+			dst[0]=1+ratio.diagnostic
+			return 1
+		if not ratio.present:
+			dst[0]=0
+			return 1
+		dst[0]=1
+		dst[1]=ratio.value.width
+		dst[2]=ratio.value.height
+		dst[3]=as_u32(la_aspect_ratio_transfer(ratio: ratio.value, raw: as_i32(src[4]), to_width: src[5]!=0))
+		return 4
+	if tag==8:
+		var total=la_read_deps(src:, i: 1)
+		let _=la_subtree_deps_replace(edit total:, old: la_read_deps(src:, i: 17), fresh: la_read_deps(src:, i: 33))
+		let _=la_write_pair(edit dst:, i: 0, n: total.percentage.first)
+		let _=la_write_pair(edit dst:, i: 2, n: total.percentage.second)
+		let _=la_write_pair(edit dst:, i: 4, n: total.calc.first)
+		let _=la_write_pair(edit dst:, i: 6, n: total.calc.second)
+		let _=la_write_pair(edit dst:, i: 8, n: total.available_block)
+		let _=la_write_pair(edit dst:, i: 10, n: total.viewport)
+		let _=la_write_pair(edit dst:, i: 12, n: total.clearance)
+		let _=la_write_pair(edit dst:, i: 14, n: total.nan_lengths)
+		return 16
+	if tag==9:
+		var hints=la_read_hints(src:, i: 1)
+		let _=la_subtree_hints_replace(edit total: hints, old: la_read_hints(src:, i: 6), fresh: la_read_hints(src:, i: 11))
+		let _=la_write_pair(edit dst:, i: 0, n: hints.unproven_natural_height)
+		let _=la_write_pair(edit dst:, i: 2, n: hints.intrinsic_depends_on_block)
+		dst[4]=as_u32(hints.node_flags)
+		return 5
+	if tag==13:
+		dst[0]=la_bit(la_subtree_hints_counts_equal(a: la_read_hints(src:, i: 1), b: la_read_hints(src:, i: 6)))
+		return 1
 	return 0
