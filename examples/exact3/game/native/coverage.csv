@@ -3,7 +3,7 @@ game/native/examples/atlas/preview.rs,95,example,partial,1,atlas.lsrk,"K plans r
 game/native/examples/atlas/scene.rs,115,example,partial,1,atlas.lsrk,"K generates sheets, animation phase and light offset. Rust registers game and renderer."
 game/native/examples/atlas/window.rs,267,example,partial,1,atlas.lsrk,"K selects timeout, verification and sprite ink. Rust owns editor and event loop."
 game/native/examples/drift-metal.rs,31,example,partial,1,gates.lsrk,K selects the native screen or emits the platform refusal. Host links the requested entry.
-game/native/examples/drift-vulkan.rs,24,example,partial,1,examples.lsrk,K platform gate only. Rust forwards to baked launch.
+game/native/examples/drift-vulkan.rs,24,example,partial,1,gates.lsrk,K selects the native screen or emits the platform refusal. Host links the requested entry.
 game/native/examples/drift.rs,21,example,partial,1,launch.lsrk,"K selects fixture values, title, registrations, binding and launch requests. Host forwards typed calls."
 game/native/examples/lantern-field.rs,25,example,partial,1,launch.lsrk,"K selects fixture values, title, registrations, binding and launch requests. Host forwards typed calls."
 game/native/examples/live-atlas.rs,26,example,partial,1,examples.lsrk,K recognises check flag. Rust starts editor.
