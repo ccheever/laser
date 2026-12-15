@@ -19,4 +19,4 @@ if __name__=="__main__":
     from groups import gate
     from harness import observe
     from seeds import SEEDS
-    gate("item",library,observe,6,integration,SEEDS)
+    gate("item",library,observe,7,integration,SEEDS)

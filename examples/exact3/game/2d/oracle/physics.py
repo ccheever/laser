@@ -119,3 +119,49 @@ pub(super) fn layout_checks(){
     }
 }
 '''
+
+def projection_fragments(crate):
+    r=(crate/'src/report.rs').read_text().split('pub(super) fn place_one<')[1]
+    loop=r[r.index('let mut rect'):r.index('Some(Placed::new')]
+    loop=loop.replace('view.project(posed.pose.transform(Vec3::new(lx, ly, 0.0)))?', 'project(lx,ly)').replace('view.project(posed.pose.transform(center))?', 'project(center.x,center.y)')
+    assert 'view.project' not in loop
+    return '''
+fn projection_cases(){
+    for bounds in [[-4.0f32, -2.0, 7.0, 13.5],[9.5,10.25,-1.125,-11.0],[1.0;4]]{
+        let [x0,y0,x1,y1]=bounds;
+        let mut w=bounds.map(f32::to_bits).to_vec();
+        let mut project=|x:f32,y:f32|{w.extend([x.to_bits(),y.to_bits()]); [y,x,x-y]};
+''' + loop + '''
+        w.extend(rect.map(f32::to_bits));
+        w.push(depth.to_bits());
+        row("project",&w);
+    }
+}
+'''
+
+def particle_quad_fragments(crate):
+    r=(crate/'src/particle_report.rs').read_text().split('fn placed(')[1]
+    body=r[r.index('let speed'):r.index('let [x, y, _] = view.project')]
+    body=body.replace('let mut rect = [f32::MAX, f32::MAX, f32::MIN, f32::MIN];','')
+    return '''
+fn quad_cases(){
+    use exact_game_core::math::{sin_cos,atan2};
+    struct Input{velocity:Vec3,position:Vec3,spin:f32,stretch:f32,size:f32}
+    let mut seed=33811;
+    for i in 0..48{
+        let mut sample=|| (random(&mut seed) as i32 as f32)*0.000000004;
+        let p=[sample(),sample(),if i==0 {0.0}else{sample()},if i<2 {0.0}else{sample()},
+               match i {0=>0.0,1=>f32::MAX,2=>f32::from_bits(0x4dc90fdb),_=>sample()},
+               if i==0 {1.0}else{sample()},sample().abs(),sample(),sample()];
+        let particle=Input{position:Vec3::new(p[0],p[1],0.0),velocity:Vec3::new(p[2],p[3],0.0),
+                           spin:p[4],stretch:p[5],size:p[6]};
+        let pivot=[p[7],p[8]];
+        let mut words=p.map(f32::to_bits).to_vec();
+''' + body + '''
+            words.extend([corner.x.to_bits(),corner.y.to_bits()]);
+        }
+        words.extend([p[0].to_bits(),p[1].to_bits()]);
+        row("spark",&words);
+    }
+}
+'''

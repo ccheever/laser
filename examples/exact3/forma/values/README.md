@@ -58,3 +58,13 @@ The Rust surface has a const constructor used by generated declarations.
 Rust rejects a call to a foreign function from its const body with
 E0015. The Rust constructor stays in place and this file cannot get
 integrated credit through that API.
+
+## Type and family resolution
+
+`forma_typeface` folds a type or family, infers the kind, renders CSS
+and projects ordered longhand names. A three or four in the first
+word requests a token or vocabulary lookup respectively. The reader
+consumes the answer sequence and stops at the next request. The
+adapter invokes each callback once. The reference records every prefix
+and the next requested key. K must agree on the request, the final
+typed payload or diagnostic and, for successful types, both renderings.

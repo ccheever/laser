@@ -6,3 +6,5 @@ lib.lsrk	37	>	>=	The extra assignment at equality only writes 4096 back to n whe
 xml.lsrk	164	<	<=	A CDATA terminator search starts nine bytes beyond the current input position. Its result cannot be zero.
 attribute.lsrk	49	>	>=	No 128-byte name can match. The longest field in the pinned style table is color_interpolation_filters at 27 bytes and dash replacement preserves length.
 text.lsrk	15	>	>=	The trim start is always a UTF-8 scalar boundary. At j equal to i the continuation-byte predicate is false and the loop never decrements past i.
+natural.lsrk	59	a<p	true	The only extra parse is the empty suffix when a equals p. num_parse_f64 returns status 1 there, so n and the four output slots stay unchanged.
+cascade.lsrk	83	parts[1]>parts[0]	true	For a valid XML row c<=d. The extra branch is only an empty style span. svg_inline accepts empty UTF-8, copies zero bytes and returns zero declarations. svg_apply_inline then does nothing.

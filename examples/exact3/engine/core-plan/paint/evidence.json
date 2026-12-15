@@ -9,8 +9,8 @@
       {
         "command": "$LASER verify paint.lsrk --lean",
         "exit": 0,
-        "approved": 40,
-        "residual": 0
+        "approved": 150,
+        "residual": 40
       },
       {
         "command": "$LASER build paint.lsrk --release --lean --emit-abi abi --static-lib abi/libcppaint.a",
@@ -37,37 +37,77 @@
       {
         "command": "$LASER test replay.lsrk",
         "exit": 0,
-        "vectors": 166,
-        "passed": 11,
-        "tests": 11
+        "vectors": 252,
+        "passed": 16,
+        "tests": 16
       },
       {
-        "command": "node $PAINT/oracle/wasm.js replay.wasm test_cp_paint_0 test_cp_paint_20 test_cp_paint_40 test_cp_paint_60 test_cp_paint_80 test_cp_paint_100 test_cp_paint_120 test_cp_paint_140 test_cp_paint_160 test_cp_paint_180 test_cp_paint_200",
+        "command": "node $PAINT/oracle/wasm.js replay.wasm test_cp_paint_lists test_cp_paint_0 test_cp_paint_20 test_cp_paint_40 test_cp_paint_60 test_cp_paint_80 test_cp_paint_100 test_cp_paint_120 test_cp_paint_140 test_cp_paint_160 test_cp_paint_180 test_cp_paint_200 test_cp_paint_220 test_cp_paint_240 test_cp_paint_260 test_cp_paint_280",
         "exit": 0,
-        "count": 11
+        "count": 16
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "opacity",
+        "passed": 12,
+        "tests": 16,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "scale",
+        "passed": 12,
+        "tests": 16,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "shadow",
+        "passed": 15,
+        "tests": 16,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "stop",
+        "passed": 15,
+        "tests": 16,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "exit",
+        "passed": 15,
+        "tests": 16,
+        "refused": true
       },
       {
         "command": "$LASER test fault.lsrk",
         "exit": 1,
         "seed": "alias",
-        "passed": 10,
-        "tests": 11,
+        "passed": 15,
+        "tests": 16,
         "refused": true
       },
       {
         "command": "$LASER test fault.lsrk",
         "exit": 1,
         "seed": "open",
-        "passed": 10,
-        "tests": 11,
+        "passed": 15,
+        "tests": 16,
         "refused": true
       },
       {
         "command": "$LASER test fault.lsrk",
         "exit": 1,
         "seed": "side",
-        "passed": 10,
-        "tests": 11,
+        "passed": 15,
+        "tests": 16,
         "refused": true
       }
     ],

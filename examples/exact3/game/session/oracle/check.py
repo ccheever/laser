@@ -3,6 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 from collections import Counter
 import hashlib, json, os, platform, re, shutil, struct, subprocess, sys, tempfile
 from pathlib import Path as P
+from sources import joined
 
 env=os.environ
 laser=env["LASER"]
@@ -42,7 +43,7 @@ def run(*args,cwd=None,mutant=False,extra=None):
     return p.stdout
 
 def join(files):
-    code='\n'.join(P(f).read_text() for f in files)
+    code=joined(files)
     names=Counter(re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)',code,re.M))
     assert all(n==1 for n in names.values()),names.most_common(5)
     return code
@@ -178,6 +179,26 @@ def integrate():
         assert counts and sum(int(a) for a,_ in counts)>0
         proof['rung3'][package]=dict(passed=sum(int(a) for a,_ in counts),ignored=sum(int(b) for _,b in counts))
         print(package,proof['rung3'][package],flush=True)
+    # Replay both full-size report cases on the native ABI. Use the
+    # original test's bounds and refusal, as the two indexes count
+    # different operations. Small exact tables run on all three arms.
+    law=['cargo','test','--offline','--locked','-p','exact-game-session',
+         '--lib','report::tests','--','--nocapture','--test-threads=1']
+    def report_law(output):
+        assert 'test result: ok. 2 passed' in output
+        rows=[list(map(int,m)) for m in re.findall(
+            r'report[.]colours N=(\d+): comparisons=(\d+) moves=(\d+) work=(\d+)',output)]
+        assert [r[0] for r in rows]==[1024,8192]
+        for n,comparisons,moves,total in rows:
+            limit=n*(n.bit_length()-1)
+            assert comparisons<=4*limit and moves<=2*limit and total==comparisons+moves
+        seed=re.search(r'N = 1024: (\d+) moves exceed 20480',output)
+        assert seed and int(seed[1])>20480
+        return dict(rows=rows,seed_moves=int(seed[1]))
+    stock=report_law(run(*law,cwd=r))
+    replay=report_law(run(*law,cwd=overlay/'game',extra=extra))
+    assert stock==json.loads(P('oracle/report-law.json').read_text())
+    proof['rung3']['report_law']=dict(rust=stock,native=replay)
     example=['cargo','run','--offline','--locked','-p','exact-game-session','--example','elapsed_level']
     before=run(*example,cwd=r).splitlines()[-1]
     after=run(*example,cwd=overlay/'game',extra=extra).splitlines()[-1]
@@ -194,12 +215,17 @@ def integrate():
     proof['rung3']['appkit_trace']=replay
 
 def mutations():
-    for line in P('oracle/mutations.tsv').read_text().splitlines():
+    # Only colour tests call the report codec and its private dependencies.
+    common=join(x for x in P('join').read_text().split()
+                if x!='colours.lsrk' and '/snapshot/004/' not in x and x!='vendor/game/data/index.lsrk')
+    def witness(line):
         name,old,new=line.split('\t')
         old,new=(v.replace(r'\n','\n').replace(r'\t','\t') for v in (old,new))
         assert name not in proof['rung2']['mutations']
         assert src.count(old)==1,(old,src.count(old))
-        bad=w/'mutant.lsrk'
+        directory=w/('fault-'+name)
+        directory.mkdir()
+        bad=directory/'mutant.lsrk'
         module,=[f for f in P('join').read_text().split() if old in P(f).read_text()]
         focus={'devices.lsrk':'units|hostpad','data.lsrk':'axis|resume|control|binding|raw|same|query','travel.lsrk':'units|travel|wheel|blend|source|drive','held.lsrk':'hold|take','lib.lsrk':'pixels','deliver.lsrk':'queue|delivery',
                'work.lsrk':'work','advance.lsrk':'advance|split','settings.lsrk':'settings|volume|restore|no_capacity'}
@@ -207,7 +233,7 @@ def mutations():
             'live':'draw_request','views':'safe|dirty', 'origin':'splitblob|content', 'arrive':'open|bound|encodings',
             'hosted':'rebuild|supported|reopen','keys':'keys|key_request','publications':'history|changed|publication',
             'tape':'queue|retry|commit|attach|detach','reload':'kept|reconcile','refusal':'refusal',
-            'seed':'seeded','report':'paint','examples':'walk|key|level|pending'
+            'seed':'seeded','report':'paint','colours':'colours','examples':'walk|key|level|pending'
         }.items():
             focus[file+'.lsrk']='policy_('+tests_for_file+')'
         if module=='clock.lsrk':
@@ -215,9 +241,17 @@ def mutations():
         else:
             parts=re.split('(?=pub fn test_gs_)',input_tests)
             focused=parts[0]+''.join(t for t in parts[1:] if re.match('pub fn test_gs_('+focus[module]+')',t))
-        bad.write_text(src.replace(old,new)+'\n'+focused)
+        program=src if module=='colours.lsrk' else common
+        assert program.count(old)==1
+        bad.write_text(program.replace(old,new)+'\n'+focused)
         print('Checking',name,flush=True)
-        output=run(laser,'test',bad,mutant=True)
+        output=run(laser,'test',bad,mutant=True,extra={'TMPDIR':str(directory)})
+        return name,output
+    lines=P('oracle/mutations.tsv').read_text().splitlines()
+    assert len(set(l.split()[0] for l in lines))==len(lines)
+    with ThreadPoolExecutor(max_workers=2) as mutants:
+        results=list(mutants.map(witness,lines))
+    for name,output in results:
         proof['rung2'].setdefault('witnesses',{})[name]=re.search('FAIL (test_gs_[a-zA-Z0-9_]+)',output)[1]
         proof['rung2']['mutations'].append(name)
     print('Rejected',proof['rung2']['mutations'],flush=True)

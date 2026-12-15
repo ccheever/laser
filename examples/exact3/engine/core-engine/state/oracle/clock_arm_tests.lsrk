@@ -273,3 +273,24 @@ pub fn test_ce_state_signed_arrivals() -> bool:
 	q[0]=1
 	q[9]=~minus
 	return f64_to_bits(ce_state_floor(now: 0.0, last: ~zero, q: q.as_slice()))==minus
+
+@export_abi
+pub fn test_ce_state_full_carrier() -> bool:
+	var q: FixedArray[u64, 211]=fixed_new()
+	var batch: FixedArray[u64, 211]=fixed_new()
+	q[0]=16
+	q[1]=16
+	for i in 0..<16:
+		q[4+i*10]=as_u64(i+1)
+		q[163+i*3]=as_u64(i+64)
+		q[164+i*3]=1
+		q[165+i*3]=as_u64(i+99)
+	if ce_take_posted(edit q: q.as_mut_slice(), edit batch: batch.as_mut_slice(), base: 64, epoch: 1)!=0: return false
+	if batch[0]!=16 or batch[1]!=16 or batch[208]!=15 or batch[210]!=114 or batch[154]!=16: return false
+	if ce_restore_posted(edit q: q.as_mut_slice(), edit batch: batch.as_mut_slice(), base: 64, current: 1, tracked: true)!=0: return false
+	if q[0]!=16 or q[1]!=16 or q[208]!=79 or q[210]!=114 or q[154]!=16: return false
+	q[1]=17
+	if ce_take_posted(edit q: q.as_mut_slice(), edit batch: batch.as_mut_slice(), base: 64, epoch: 1)!=16: return false
+	q[0]=17
+	q[1]=16
+	return ce_take_posted(edit q: q.as_mut_slice(), edit batch: batch.as_mut_slice(), base: 64, epoch: 1)==16

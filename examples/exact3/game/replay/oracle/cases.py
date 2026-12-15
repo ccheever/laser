@@ -2,10 +2,11 @@
 import json
 import os
 import re
+import sys
 from pathlib import Path
 
-root = Path(os.environ.get('RUST_TREE') or Path(os.environ['LANE_ROOT']) / 'rust')
-runtime = json.loads(Path('evidence.json').read_text())['runtime']
+root = Path(os.environ.get('RUST_TREE') or os.environ['EXACT3_BASE'])
+runtime = json.loads(Path(sys.argv[1] if len(sys.argv)>1 else 'evidence.json').read_text())['runtime']
 entries = {}
 for path in sorted((root / 'game/replay/tests').rglob('*.rs')):
     source = path.read_text()

@@ -2,7 +2,8 @@
 from pathlib import Path
 import hashlib, json, os, re, subprocess, tempfile
 
-source = '\n'.join(Path(f).read_text() for f in Path('join').read_text().split())
+from sources import joined
+source = joined(Path('join').read_text().split())
 tests = Path('oracle/guards.lsrk').read_text()
 result = {'source_sha256': hashlib.sha256(source.encode()).hexdigest(),
           'command': '$LASER test $WORK/guards.lsrk', 'mutations': {}}

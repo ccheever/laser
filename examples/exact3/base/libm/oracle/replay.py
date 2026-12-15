@@ -29,7 +29,11 @@ def vectors(i, signature, name, data, distinct=True):
         if f=='powi':args[1]&=0xffffffff
         key=b''.join((a%(1<<w)).to_bytes(width,'little') for a in args)
         word=values[-1].to_bytes(width,'little')
-        assert encoded.setdefault(key,word)==word
+        previous=encoded.setdefault(key,word)
+        if previous != word:
+            inf = 0x7f800000 if w==32 else 0x7ff0000000000000
+            mask = (1<<(w-1))-1
+            assert all(int.from_bytes(v,'little') & mask > inf for v in (word,previous))
         samples.append(key+word)
     def field(j):
         pos=f'off+%{width*j}'

@@ -1,0 +1,56 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rung1": {
+    "approved": 0,
+    "sites": 1,
+    "residual": 1,
+    "sha256": "08afc4449180d77742ac45407930de70d23bf4d7e33c001fd56d9d7a0c23e767"
+  },
+  "rung2": {
+    "vectors": 294,
+    "passed": 2,
+    "mutations": 3
+  },
+  "rung3": null,
+  "commands": [
+    {
+      "command": "rustc --version",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build origin.lsrk --release --lean --emit-abi abi --static-lib liborigin.a",
+      "exit": 0
+    },
+    {
+      "command": "cargo build --offline --locked -p exact-engine-origin --message-format=json",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 ./oracle/reference.rs -o reference [Cargo artifact search paths] --extern exact_engine_origin=$CARGO_TARGET_DIR/debug/libexact_engine_origin.rlib",
+      "exit": 0
+    },
+    {
+      "command": "$WORK/reference",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1
+    }
+  ]
+}

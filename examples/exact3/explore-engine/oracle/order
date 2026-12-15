@@ -17,6 +17,7 @@ vendor/model/recovery.lsrk
 vendor/model/observe.lsrk
 vendor/model/step.lsrk
 vendor/model/trace.lsrk
+vendor/model/session.lsrk
 vendor/explore/alphabet.lsrk
 bfs.lsrk
 fixture.lsrk

@@ -28,6 +28,18 @@ def private():
     assert len(cases) == 5
     helper += "fn pointer_cases() -> Vec<&'static str> {vec![" + ','.join(cases) + "]}\n"
     (work/'private.rs').write_text(helper)
+    tests=s[s.index('mod tests'):]
+    helpers=s[s.index('fn expressions('):s.index('/// Whether `name`')]
+    for name,inputs in [
+        ('origin',re.findall(r'origin\(("[^"]*")\)',tests)+re.findall(r'"[^"]*"',tests[tests.index('fn a_serving'):tests.index('] {',tests.index('fn a_serving'))])+['"/"','"/a\\u{a0}"','"/\\u{80}x"','"/a b"']),
+        ('expression',re.findall(r'expressions\(("[^"]*")\)',tests))]:
+        helpers+=f"fn {name}_inputs() -> Vec<&'static str> {{vec![" + ','.join(inputs) + "]}\n"
+    served=(tree/'contract/lower/tests/served_lowering.rs').read_text()
+    helpers+=served[served.index('const SINGLE_REPLY_USES'):served.index('#[test]',served.index('const SINGLE_REPLY_USES'))]
+    (work/'products.contract').write_text(served.split('const PRODUCTS: &str = r#"')[1].split('"#;')[0])
+    (work/'fetch_private.rs').write_text(helpers)
+    shutil.copyfile(oracle/'adapter/pack.rs',work/'pack.rs')
+    shutil.copyfile(oracle/'fetch.rs',work/'fetch.rs')
 
 def driver(name, *args):
     shutil.copyfile(oracle/(name+'.rs'), work/(name+'.rs'))
@@ -40,6 +52,22 @@ def replay(raw):
     tests = []
     for line in raw.splitlines():
         kind, data, *fields, want = line.split('\t')
+        if kind=='packet':
+            op,rows,args,result=fields
+            tests.append(f'  if not cl_sources_packet(op: {op}, data: {literal(data)}, raw: {literal(rows)}, args: {literal(args)}, expected: {literal(result)}, message: {literal(want)}): return false\n')
+            continue
+        if kind in ('grant','expressions','secrets','send'):
+            f=fields
+            if kind=='grant':
+                call=f'grant(url: {literal(data)}, serving: {f[0]}, tag: {f[1]}, want: {literal(want)})'
+            elif kind=='expressions':
+                call=f'expr(s: {literal(data)}, tag: {f[0]}, want: {literal(want)})'
+            elif kind=='secrets':
+                call=f'secrets(data: {literal(data)}, raw: {literal(f[0])}, want: {literal(want)})'
+            else:
+                call=f'send(data: {literal(data)}, raw: {literal(f[0])}, name: {literal(f[1])}, commands: {f[2]}, want: {want})'
+            tests.append(f'  if not cl_sources_replay_{call}: return false\n')
+            continue
         if kind=='roots':
             tests.append(f'  if not cl_sources_replay_roots(data: {literal(data)}, raw: {literal(fields[0])}, states: {fields[1]}, want: {literal(want)}): return false\n')
             continue
@@ -79,6 +107,12 @@ for crate in ['contract_syntax','contract_types','exact_plan']:
     deps.extend(['--extern',f'{crate}={target}/release/lib{crate}.rlib'])
 shutil.copyfile(tree/'contract/lower/src/root_names.rs',work/'root_names.rs')
 shutil.copyfile(oracle/'roots.rs',work/'roots.rs')
+for name in ['timers','pages','tools']:
+    shutil.copyfile(tree/('contract/lower/src/'+name+'.rs'),work/(name+'.rs'))
+shutil.copyfile(oracle/'fixtures.rs',work/'fixtures.rs')
+surface=(tree/'contract/lower/src/surface_signatures.rs').read_text()
+(work/'surface.rs').write_text(surface[:surface.index('impl Lowerer')]+(oracle/'surfaces.rs').read_text())
+shutil.copyfile(oracle/'tool_cases.rs',work/'tool_cases.rs')
 driver('vectors',*deps)
 raw=run('./vectors',log='vectors')
 if sys.argv[1:]==['harvest']:

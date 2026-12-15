@@ -90,7 +90,7 @@ mod more_frames {
         use LengthValue::{Keyword, Percent, Px};
         use SizeKeyword::{Content, FitContent, MaxContent, MinContent, Stretch};
         let u = U::from_raw;
-        for i in 0..53 {
+        for i in 0..74 {
             let mut s = BoxStyle::default();
             let mut space = ConstraintSpace::default();
             space.available = [Available::Definite(u(1200)), Available::Definite(u(600))];
@@ -280,6 +280,115 @@ mod more_frames {
                     m.has_natural_size = false;
                     m.ratio = Some(1.5);
                 }
+                53 => {
+                    s.leaf_sizing = LeafSizing::Block { em: [2, 1] };
+                    s.size[0] = Px(f32::NAN);
+                    space.ignore_own_size[0] = true;
+                }
+                54 => {
+                    s.leaf_sizing = LeafSizing::BlockText;
+                    s.size[0] = Px(f32::NAN);
+                    space.ignore_own_size[0] = true;
+                }
+                55 => {
+                    s.leaf_sizing = LeafSizing::BlockText;
+                    s.size[0] = Px(f32::NAN);
+                    s.aspect_ratio = Some(AspectRatio::new(1., 1.));
+                }
+                56 | 57 => {
+                    s.leaf_sizing = LeafSizing::Replaced {
+                        ratio_from_host: true,
+                    };
+                    m.ratio = Some(2.);
+                    m.has_natural_size = false;
+                    s.min_size[1] = Keyword(MaxContent);
+                    s.size[0] = Keyword(MinContent);
+                    if i == 57 {
+                        space.available[0] = Available::MaxContent;
+                    }
+                }
+                58 | 59 => {
+                    s.leaf_sizing = LeafSizing::Replaced {
+                        ratio_from_host: true,
+                    };
+                    s.min_size[0] = Keyword(MinContent);
+                    s.size[0] = Keyword(FitContent);
+                    if i == 58 {
+                        space.available[0] = Available::MinContent;
+                    } else {
+                        s.size[1] = Px(2.);
+                        m.ratio = Some(2.);
+                    }
+                }
+                60 => {
+                    s.leaf_sizing = LeafSizing::Replaced {
+                        ratio_from_host: true,
+                    };
+                    s.min_size[0] = Px(18.);
+                    s.max_size[0] = Percent(0.1);
+                    s.box_sizing = BoxSizing::BorderBox;
+                    s.padding = [Px(1.); 4];
+                    intrinsic = true;
+                }
+                61 => {
+                    s.leaf_sizing = LeafSizing::Replaced {
+                        ratio_from_host: true,
+                    };
+                    s.size[0] = Percent(0.8);
+                    s.min_size[0] = Percent(0.1);
+                    m.ratio = Some(2.25);
+                    intrinsic = true;
+                }
+                62 | 63 => {
+                    s.leaf_sizing = LeafSizing::Replaced {
+                        ratio_from_host: true,
+                    };
+                    s.min_size[1] = Keyword(MaxContent);
+                    space.fixed[1] = Some((u(90), Definite(true)));
+                    if i == 63 {
+                        s.position = Position::Fixed;
+                    }
+                }
+                64 => {
+                    space.available[0] = Available::MinContent;
+                    s.max_size[1] = Px(2.);
+                    s.overflow[1] = Overflow::Hidden;
+                }
+                65 => {
+                    s.writing.mode = WritingMode::SidewaysRl;
+                    s.padding = [Px(1.), Px(2.), Px(3.), Px(4.)];
+                }
+                66 => {
+                    s.writing.mode = WritingMode::SidewaysLr;
+                    s.padding = [Px(1.), Px(2.), Px(3.), Px(4.)];
+                }
+                67 | 68 => {
+                    s.leaf_sizing = LeafSizing::Block {
+                        em: if i == 67 { [1, 0] } else { [0, 1] },
+                    };
+                }
+                69 | 70 => {
+                    s.leaf_sizing = LeafSizing::Replaced {
+                        ratio_from_host: true,
+                    };
+                    m.ratio = Some(2.);
+                    m.has_natural_size = false;
+                    s.max_size[1] = Keyword(MinContent);
+                    if i == 70 {
+                        s.size[1] = Keyword(FitContent);
+                    }
+                }
+                71 => {
+                    space.fixed[0] = Some((u(112), Definite(true)));
+                    s.leaf_sizing = LeafSizing::BlockText;
+                    s.size[0] = Px(f32::NAN);
+                }
+                72 | 73 => {
+                    s.leaf_sizing = LeafSizing::Button;
+                    s.padding[0] = Px(f32::INFINITY);
+                    s.size[0] = Px(f32::NAN);
+                    s.aspect_ratio = Some(AspectRatio::new(f32::NAN, 1.));
+                }
                 43 => {
                     space.available[0] = Available::MinContent;
                     m.ratio = Some(1.655);
@@ -288,19 +397,19 @@ mod more_frames {
             }
             let mut tree = SimpleTree::default();
             let node = tree.insert(None, s);
-            if i == 44 || i == 51 {
+            if matches!(i, 44 | 51 | 67 | 68 | 72 | 73) {
                 let mut text = TextStyle::default();
-                if i == 44 {
+                if matches!(i, 44 | 72 | 73) {
                     text.properties_mut().tab_size = Some(TabSize::Spaces(3.));
                 } else {
-                    text.font.size = f32::NAN;
+                    text.font.size = if i == 51 { f32::NAN } else { f32::INFINITY };
                 }
                 tree.set_text_style(node, text);
             }
             let echo = Rc::new(Echo(m));
             tree.set_measured_leaf(node, tree.epoch(node), Some(echo.clone()))
                 .unwrap();
-            if i == 40 {
+            if i == 40 || i == 73 {
                 tree.insert(Some(node), BoxStyle::default());
             }
             if i == 41 {

@@ -27,7 +27,7 @@ def capture(abi):
     with (abi/'src/harvest/mod.rs').open('a') as h:
         h.write('''
 pub(super) fn completion(mode:u32,f:&[u64],b:&[u8]){
-    record("C",mode,Fields{f:f.to_vec(),b:b.to_vec()},&[],"");
+    record("C",mode,Fields{oversized:false,f:f.to_vec(),b:b.to_vec()},&[],"");
 }
 ''')
 

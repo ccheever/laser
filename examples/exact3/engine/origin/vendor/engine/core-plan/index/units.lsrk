@@ -1,0 +1,31 @@
+from "types.lsrk" import CpMeasurementToken
+
+// Both signs of zero are legal. Inspect the exponent before comparison.
+pub fn cp_index_finite(n: f64) -> bool:
+	facets no_gc
+	return (f64_to_bits(n)&0x7ff0000000000000)!=0x7ff0000000000000
+
+pub fn cp_index_height_status(n: f64) -> u32:
+	facets no_gc
+	if not cp_index_finite(n) or n<0.0: return 1
+	return 0
+
+pub fn cp_index_port_status(n: f64) -> u32:
+	facets no_gc
+	if cp_index_height_status(n)!=0: return 2
+	return 0
+
+// Rounded additions may overshoot the parent. Empty right subtrees
+// must use the exact parent boundary even when the sum rounded down.
+pub fn cp_index_split(before, after, left, right: f64) -> f64:
+	facets no_gc
+	if left==0.0: return before
+	if right==0.0: return after
+	let middle=before+left
+	if middle<after: return middle
+	return after
+
+pub fn cp_index_token_matches(epoch, generation, sent_epoch, sent_generation: u64) -> bool:
+	facets no_gc
+	let token=CpMeasurementToken(epoch: sent_epoch, generation: sent_generation)
+	return epoch==token.epoch and generation==token.generation
