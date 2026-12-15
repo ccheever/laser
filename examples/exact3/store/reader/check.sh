@@ -10,6 +10,12 @@ python3 oracle/evidence.py start
 run() { python3 oracle/evidence.py "$@"; }
 run 0 bash oracle/harvest.sh
 run 1 bash oracle/build.sh
+run 1 bash oracle/full.sh
+run 0 python3 oracle/parts.py harvest
+run 2 "$LASER" test "$S/partv.lsrk"
+run 2 python3 oracle/mutate.py "$S/partv.lsrk" oracle/parts.tsv
+run 0 python3 oracle/chain.py harvest
+run 2 "$LASER" test "$S/chain.lsrk"
 run 1 bash oracle/selector.sh
 run 1 bash oracle/wasm.sh "$S/selector.lsrk" selector
 run 2 python3 oracle/vectors.py --bulk
