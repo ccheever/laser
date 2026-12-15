@@ -1,5 +1,10 @@
 # Shared Exact3 foundations
 
+Use the [first snapshot](snapshot/001/INDEX.md) for text and native
+Arena vectors. Copy files unchanged into vendor/base/ and record the
+snapshot number. The JSON module needs text.lsrk and number.lsrk
+in the same directory.
+
 Experimental portable K. Import public functions from sibling files, e.g.
 `from "text.lsrk" import base_compare`. All names below have the
 `base_` prefix. Lengths and indices are u32, byte totals u64. A call borrows
@@ -9,7 +14,7 @@ and measurements. There are no assigned Exact3 source files.
 
 | File | Rust counterpart | K interface and owner | Evidence |
 |---|---|---|---|
-| text | slice cmp, windows, split, ASCII case, str::from_utf8, chars, Unicode case | compare, find, split, ascii, validate, scalar, case. Caller owns offsets, buffers and cursor | 2 tests, oracle/text.rs and text.csv |
+| text | slice cmp, windows, split, ASCII case, str::from_utf8, chars, Unicode case | compare, find, split, ascii, validate, scalar, case. Caller owns offsets, buffers and cursor | 4,096 comparisons, 4,096 byte traces, all Unicode scalars |
 | number | u64/i64/f32/f64 FromStr, Display | integer, digits, float, display. K owns scratch, caller keeps bits | 24,000 traces, oracle/number.rs |
 | order | sort_by_key, partition_point | sort32, sort64, sort_signed, lower32, lower64, lower_signed. K writes stable permutation, keys stay put | 3,000 sorts and 9,000 searches |
 | table | HashMap get, insert, remove | map64, map_bytes. K owns probing and mutation in zeroed caller slots, byte keys reference an immutable blob | 20,000 commands, oracle/table.rs |
@@ -18,7 +23,11 @@ and measurements. There are no assigned Exact3 source files.
 | json | serde_json::from_slice and to_vec | accept, json, quote. K owns nesting, validation, string decoding and serialization | 44,806 inputs, oracle/json.rs |
 | digest | sha2 Digest | sha256, sha512. K owns padding, compression and state | 2,048 digests, oracle/digest.rs |
 
-Each module will have a three-arm test, seeded differential and source mutation.
+The [evidence](evidence.json) gives counts, hashes and commands per module.
+The table lists the additional native differentials. With no assigned
+Rust crate there are zero source and test rows in coverage.csv. Module
+rung 2 covers three-arm replay, mutation testing and Lean. There is no
+crate API or Rust test suite for an integration adapter or rung 3.
 See [research](research.md) for timing and verification scope. No adoption decision.
 
 Source the lane environment and run from this directory.
@@ -29,10 +38,28 @@ cd "$LANE_ROOT/laser/examples/exact3/base"
 ./check.sh
 ```
 
-Use a module stem as argument for one section. The runner writes to
-scratch, uses cargo rustc --offline --locked --release and checks a
-temporary mutant for each line of oracle/mutations.tsv. K test exports
-use the test_base_ prefix required for discovery.
+The full command regenerates evidence.json and checks the embedded case
+tables with rustc 1.97. Use `./check.sh json` for a partial replay written
+to scratch/partial.json. Use `./check.sh bench` for the single compare256
+workload. The lane supplies Laser, Lean, LLVM 22, Node and Cargo's offline
+registry. The runner uses cargo --offline --locked --release and creates
+a new scratch directory ($WORK in the evidence) for the K builds.
+
+oracle/vectors.rs emits K test functions with Rust answers for boundary
+and seeded inputs. The runner joins each library, existing regression tests
+and those vectors, then checks a temporary mutant for each line of
+oracle/mutations.tsv. The larger Rust harness calls the generated native
+bindings. The K consumer imports all 30 public functions together.
+
+Scaffolding counts exclude manifests, data and generated output.
+
+| Role | Lines |
+|---|---:|
+| Rust oracle including vector and Unicode data generation | 1,256 |
+| Three-arm K regression cases | 112 |
+| Import consumer | 53 |
+| Python runner, Node Wasm runner, shell entry | 186 + 11 + 6 |
+| Rust adapter | 0 |
 
 ## Text
 

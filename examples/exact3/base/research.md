@@ -26,9 +26,9 @@ roughly 17 times as long. Lean approved 8 of 10 sites on each target.
 The strict prefix mutation failed. Apple's ar rejected rcsD with
 `illegal option -- D`. The runner selects llvm-ar locally.
 
-## Results
+## Historical baselines before the replay revision
 
-[observed] Columns list three-arm tests repeated on Wasm, rejected
+[observed] Columns list three-arm tests repeated on Wasm except for vector, rejected
 mutants, approved/total sites for native and Wasm, combined process
 peak RSS in bytes and time changes. Remaining sites retain checks.
 RSS includes both arms and oracle fixtures, so use the working storage
@@ -79,8 +79,11 @@ base. The coverage header has zero data rows. Module evidence uses the
 rung 2 protocol. The Rust oracle emits literal expected answers as K
 test functions before the builds. Earlier direct regressions live outside
 the vendorable sources. The large native comparisons supplement replay.
-The timing table above predates this change. Future timing is limited
-to check.sh bench on compare256.
+The timing table above predates this change. The [single run](oracle/bench.csv) of check.sh bench compared
+50,000 borrowed 256-byte inputs per sample. Median paired K/Rust
+time ratio was 18.45. Last-byte mismatch forces inspection of the
+equal prefix. The generated call boundary and Rust's optimized byte
+comparison are both included. No replacement is warranted.
 
 ### JSON
 
@@ -93,7 +96,9 @@ members in lexical order. Sorted insertion can be quadratic. Both passes
 use a bounded 127-word stack and reuse number and text. Tests check
 acceptance, compact bytes, short outputs, escapes, malformed UTF-8,
 duplicate keys and nesting. Finite tests cannot prove all-input agreement.
-The C backend rejected a public bool parameter named signed on import.
+The [earlier JSON samples](oracle/json.csv) include parsing,
+sorting and writing a nested duplicate-key object. The combined process
+peaked at 3,375,104 resident bytes. The C backend rejected a public bool parameter named signed on import.
 The numeric interface now uses is_signed. No compiler edit was made.
 
 ### Digest
