@@ -11,3 +11,7 @@ machine.lsrk	43	sibling==1	true	With interruption disabled the comparison return
 machine.lsrk	94	false	true	The Allocated equality operation ignores its interrupt argument and always returns 0.
 instances.lsrk	83	==	!=	Either single equality inversion still leaves the other equality false. Adjacent kinds alternate and this arm requires distinct validated owners.
 instances.lsrk	83	and	or	Both equalities are false. Row kinds alternate by the checked index parity and the spare guard selects distinct validated owners.
+declarations.lsrk	57	bucket==slots.len	false	No full table is reachable. The index starts empty with twice the input length in slots and accepts at most one new key per input. The complete wrapping probe must encounter that key or a vacancy.
+declarations.lsrk	57	false	true	No full table is reachable. The index starts empty with twice the input length in slots and accepts at most one new key per input. The complete wrapping probe must encounter that key or a vacancy.
+declarations.lsrk	61	false	true	No full table is reachable. The index starts empty with twice the input length in slots and accepts at most one new key per input. The complete wrapping probe must encounter that key or a vacancy.
+declarations.lsrk	61	bucket==slots.len	false	No full table is reachable. The index starts empty with twice the input length in slots and accepts at most one new key per input. The complete wrapping probe must encounter that key or a vacancy.

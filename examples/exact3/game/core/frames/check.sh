@@ -6,7 +6,7 @@ export CARGO_PROFILE_RELEASE_LTO=false
 here=$(cd "$(dirname "$0")" && pwd -P)
 mode=${1:-check}
 case "$mode" in
-  instances|readers|machine|cleanup|copies|warm|inputs|build|replay|extra|folds|mutation) ;;
+  declarations|instances|readers|machine|cleanup|copies|warm|inputs|build|replay|extra|folds|mutation) ;;
   bench|check) RUST_TREE=$(cd "${RUST_TREE:?}" && pwd -P); export RUST_TREE ;;
   *) exit 2 ;;
 esac

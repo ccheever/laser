@@ -85,10 +85,11 @@ def harvest():
         src=subject+'.rs'
         Path(src).write_text(owned.fixture(subject,game))
         env['CARGO_PKG_NAME']='exact-game-core'
-        if subject=='readers':
+        if subject in ('readers','declarations'):
             dev=run(2,'cargo','build','--offline','--locked','-p','exact-game-core','--message-format=json',cwd=game)
             dev_lib,dev_paths=artifacts(dev,'exact-game-core')
-            run(2,'rustc','--edition=2021','-O','-Cdebug-assertions=yes','-Coverflow-checks=yes','-Adead_code',
+            cfg=['--cfg','test'] if subject=='declarations' else []
+            run(2,'rustc','--edition=2021','-O',*cfg,'-Cdebug-assertions=yes','-Coverflow-checks=yes','-Adead_code',
                 '--extern',dev_lib,*dev_paths,src,'-o','stock_'+subject)
         else:
             run(2,'rustc','--edition=2021','-O','-Coverflow-checks=yes','-Adead_code',
@@ -260,6 +261,8 @@ if mode=='inputs':
     for name in owned.subjects:
         if owned.digest(name)!=r['2'].get(name,{}).get('sha256'):
             mismatches.append(name+' changed')
+    for key,value in owned.tool_hashes().items():
+        if saved.get(key)!=value: mismatches.append(key+' changed')
     if saved['compiler_pin']!=pin():
         mismatches.append('compiler pin changed')
     if mismatches:
@@ -285,6 +288,7 @@ if mode in ('replay','mutation'):
     check_cases(replay_body())
     sys.exit()
 compiler=pin()
+tools=owned.tool_hashes()
 stats=build()
 stats["games"]=owned.build(run)
 if mode=='build':
@@ -337,6 +341,8 @@ for name,entry in closed.items():
     r['witnesses'].extend(entry['witnesses'])
     r['mutations_refused']+=len(entry['witnesses'])
     r['commands'].append(f'(cd {name} && laser test tests.lsrk) for each row in oracle/{name}.tsv')
+assert tools==owned.tool_hashes()
+result.update(tools)
 assert compiler==pin()
 if env.get('KPORT') and (Path(env['KPORT'])/'compiler-pin').exists():
     assert compiler==(Path(env['KPORT'])/'compiler-pin').read_text().strip()

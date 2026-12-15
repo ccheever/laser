@@ -463,7 +463,7 @@ allocation count from the planner's use of borrowed slices.
 
 ## Update 4 measurements
 
-The [eight paired rounds](bench.csv) from archive 4487bc594 gave
+The [eight paired rounds](bench-update4.csv) from archive 4487bc594 gave
 105.35 ms Rust and 45.04 ms K medians for the same 2,000 overlapping
 orders. The combined process peaked at 19,200 KiB according to wait4.
 This is the ordering kernel on a shared Linux host. The extra retained
@@ -599,3 +599,24 @@ both named Rust tests to pass, and the replay compares the same
 nonzero and excess-work predicates. Allocation failure discards the
 candidate arenas, so this specialization assumes fresh staging banks.
 It does not replace the live game's heterogeneous PreparedMap.
+
+## Declaration index and Update 6 measurement
+
+The [scope index](declarations.lsrk) keeps typed u32 keys and payloads
+in the first declaration order. It scans backward below 84 live rows.
+At that threshold it builds a linear probing index with one-based row
+offsets. Probe wrap and allocation refusal have separate tests.
+The stock harvester takes the declare method from present/scopes.rs
+and the five round sizes from the private scope_turns test. It uses
+the actual OrderedMap with the one-key specialization. The test crosses
+83 and 84 in both directions and checks every output pair, including
+the private seed that keeps the first value. The larger cases check
+the probe bound on 1,000 and 8,000 declarations. Mixed Look identity,
+checkpoint storage and allocation accounting still require the typed
+game. The scratch provider bounds index size by twice the input count
+and rejects lengths over 2,147,483,647 before doubling.
+
+The [eight ordering pairs](bench.csv) on Update 6 gave median times of
+135.37 ms in Rust and 57.34 ms in K per 2,000 overlapping orders.
+The combined child peaked at 20,736 KiB. These measurements cover the
+ordering kernel only and include contention from the shared host.

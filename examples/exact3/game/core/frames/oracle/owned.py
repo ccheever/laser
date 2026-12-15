@@ -11,7 +11,16 @@ from extra import literals
 
 here=Path(__file__).resolve().parent
 home=here.parent
-subjects=['copies','cleanup','machine','readers','instances']
+subjects=['copies','cleanup','machine','readers','instances','declarations']
+
+
+def tool_hashes():
+    result={}
+    for name,key in [('LASER','compiler_sha256'),('LASER_LEAN_CHECK','lean_checker_sha256')]:
+        path=shutil.which(os.environ[name])
+        if not path: raise FileNotFoundError(name)
+        result[key]=hashlib.sha256(Path(path).read_bytes()).hexdigest()
+    return result
 
 
 def fixture(name, game):
@@ -34,7 +43,34 @@ def fixture(name, game):
         return src.replace('// COMPARE',compare).replace('// ALLOCATE',allocate)
     if name=='readers':
         return (game/'core/tests/gather.rs').read_text()+'\n'+src
+    if name=='declarations':
+        scope=(game/'core/src/present/scopes.rs').read_text()
+        start=scope.index('pub(super) fn declare(')
+        declare=scope[start:scope.index('\n}',start)].replace('pub(super) fn','fn')
+        case=(rust/'scope_turns.rs').read_text()
+        sizes=case.split('for (round, n) in ')[1].split('.into_iter()')[0]
+        return src.replace('// DECLARE',declare).replace('SIZES',sizes)
     raise ValueError(name)
+
+
+def declaration_cases(lines):
+    streams={}
+    for line in lines:
+        if line.startswith('work '):
+            _,n,holds=line.split()
+            yield f'gc_frames_decl_work(n: {n}, holds: {holds})'
+            continue
+        _,seed,turn,n,indexed,items=line.split(' ',5)
+        rows=json.loads(items)
+        assert len(rows)==2*int(n)
+        rounds=streams.setdefault(seed,[])
+        assert len(rounds)==int(turn)
+        rounds.append([int(n),int(indexed=='true'),*rows])
+    assert set(streams)=={'0','3'}
+    for seed,rounds in streams.items():
+        assert len(rounds)==5
+        data=literals([v for row in rounds for v in row])
+        yield f'gc_frames_decl_rounds(seed: {str(seed=="3").lower()}, trace: {data})'
 
 
 def instance_cases(lines):
@@ -99,6 +135,8 @@ def replay(name):
     tests=[(here/(name+'.lsrk')).read_text()]
     if name=='copies':
         calls=copy_cases(list(map(json.loads,lines)))
+    elif name=='declarations':
+        calls=declaration_cases(lines)
     elif name=='instances':
         calls=instance_cases(lines)
     elif name=='readers':
