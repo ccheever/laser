@@ -263,3 +263,6 @@ comparison, all 13 core-layout targets including doc tests matched
 and the output contained no capture markers or compiler errors.
 The four stock and mixed packages matched by target count, failures,
 ignored tests and passes. The original five failing tests remain.
+
+The final unchanged `npm run check` passed all four checks together
+in 32.94 seconds, within the original 60-second budget.
