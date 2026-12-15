@@ -39,6 +39,51 @@
         "cwd": "$WORK",
         "exit": 0
       },
+      "decl_stage": {
+        "command": "env TMPDIR=$WORK python3 $GROUP/vendor/syntax/oracle/adapter/install.py",
+        "cwd": "$WORK/decl",
+        "exit": 0
+      },
+      "decl_build": {
+        "command": "$LASER build syntax.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libsyntax.a --json",
+        "cwd": "$WORK/decl",
+        "exit": 0
+      },
+      "decl_bindings": {
+        "command": "rustc --edition=2021 -Cpanic=abort -O -Ldependency=../deps --crate-type=rlib --crate-name syntax_ffi abi/syntax.rs -Lnative=. -lstatic=syntax",
+        "cwd": "$WORK/decl",
+        "exit": 0
+      },
+      "decl_parser": {
+        "command": "rustc --edition=2021 -Cpanic=abort -O -Ldependency=../deps --crate-type=rlib --crate-name syntax_k work/contract/syntax/src/lib.rs --extern exact_motion=$CARGO_TARGET_DIR/release/build/exact-motion/3ea0b9c7b84f5ff4/out/libexact_motion-3ea0b9c7b84f5ff4.rlib --extern syntax_ffi=libsyntax_ffi.rlib",
+        "cwd": "$WORK/decl",
+        "exit": 0
+      },
+      "decl_link": {
+        "command": "rustc --edition=2021 -Cpanic=abort -O -Ldependency=../deps decl.rs -Ldependency=. --extern contract_syntax=$CARGO_TARGET_DIR/release/build/contract-syntax/ba9de15f01d7dff6/out/libcontract_syntax-ba9de15f01d7dff6.rlib --extern syntax_k=libsyntax_k.rlib",
+        "cwd": "$WORK/decl",
+        "exit": 0
+      },
+      "decl_compare": {
+        "command": "./decl",
+        "cwd": "$WORK/decl",
+        "exit": 0
+      },
+      "decl_test": {
+        "command": "$LASER test cases.lsrk --pilot-fuel 200000000 --json",
+        "cwd": "$WORK/decl",
+        "exit": 0
+      },
+      "decl_wasm_build": {
+        "command": "$LASER build verify.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 --wasm-export laser_cli_check_decl -o verify.wasm --json",
+        "cwd": "$WORK/decl",
+        "exit": 0
+      },
+      "decl_wasm": {
+        "command": "node decl.js",
+        "cwd": "$WORK/decl",
+        "exit": 0
+      },
       "compile_quote": {
         "command": "rustc --edition=2024 -O quote.rs",
         "cwd": "$WORK",
@@ -85,6 +130,11 @@
         "cwd": "$WORK",
         "exit": 0
       },
+      "mounts": {
+        "command": "./harvest mounts",
+        "cwd": "$WORK",
+        "exit": 0
+      },
       "timing": {
         "command": "./harvest bench",
         "cwd": "$WORK",
@@ -106,6 +156,7 @@
   },
   "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "base": "006",
+  "joined_declarations": 204,
   "lean": {
     "ok": true,
     "language": "k",
@@ -117,10 +168,10 @@
     "cache_hits": 5,
     "opt": "-O3",
     "verification_mode": "lean4",
-    "elapsed_ms": 974.78,
+    "elapsed_ms": 1515.963,
     "checks_elided": 712,
     "checks_emitted": 1038,
-    "cache_bytes": 349316969,
+    "cache_bytes": 354221731,
     "lean_approved": 1430,
     "lean_total": 2518
   },
@@ -131,10 +182,53 @@
   "plans_vectors": 74,
   "aliases_vectors": 11,
   "accepted": 59,
+  "declarations_replay": {
+    "native": {
+      "lean_total": 1156,
+      "lean_approved": 668,
+      "lsri_hash": "dc75b0e61bbba75a930e5a716c8802ec197b1f710fa6e95f084fe9c9726d7cb6"
+    },
+    "inputs": 173,
+    "refused": 114,
+    "generated": 1000000,
+    "errors": 736083,
+    "replay": {
+      "ok": true,
+      "passed": 173,
+      "failed": 0,
+      "pilot_fuel": 200000000,
+      "fuel_exhausted": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "failures": [],
+      "elapsed_ms": 7000.183
+    },
+    "wasm_build": {
+      "ok": true,
+      "target": "wasm32",
+      "module": "verify",
+      "opt": "-O3",
+      "verification_mode": "lean4",
+      "checks_elided": 350,
+      "checks_emitted": 505,
+      "wasm_bytes": 79408,
+      "out": "verify.wasm",
+      "elapsed_ms": 2793.032,
+      "lean_approved": 683,
+      "lean_total": 1198
+    },
+    "wasm": {
+      "checked": 173,
+      "corruptions_rejected": 173
+    }
+  },
   "quote_vectors": 46,
   "replay": {
     "ok": true,
-    "passed": 208,
+    "passed": 209,
     "failed": 0,
     "pilot_fuel": 200000000,
     "fuel_exhausted": 0,
@@ -144,7 +238,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 9835.101
+    "elapsed_ms": 15816.973
   },
   "wasm_build": {
     "ok": true,
@@ -156,7 +250,7 @@
     "checks_emitted": 1038,
     "wasm_bytes": 85562,
     "out": "projection.wasm",
-    "elapsed_ms": 2353.858,
+    "elapsed_ms": 2483.074,
     "lean_approved": 1430,
     "lean_total": 2518
   },
@@ -169,139 +263,144 @@
     "invalid_utf8": 124944,
     "unknown": 351948
   },
+  "mounts": {
+    "seed": "bb7b5482",
+    "cases": 1000000,
+    "aliases": 173628
+  },
   "samples": [
-    "limits 20 matched",
+    "limits 34 matched",
     "2646 1331 2646 prepared_login requested_bytes",
-    "549250 1094000 670792 prepared_login ns_per_512",
-    "649750 1010375 655125 prepared_login ns_per_512",
-    "606209 1044875 634708 prepared_login ns_per_512",
-    "611667 953041 604250 prepared_login ns_per_512",
-    "576125 934459 592292 prepared_login ns_per_512",
-    "556250 1055208 506292 prepared_login ns_per_512",
-    "482209 968625 605291 prepared_login ns_per_512",
-    "639625 1015625 477708 prepared_login ns_per_512",
-    "662458 1051417 625084 prepared_login ns_per_512",
-    "491458 954875 593625 prepared_login ns_per_512",
-    "488375 936958 489708 prepared_login ns_per_512",
-    "482667 940042 496166 prepared_login ns_per_512",
-    "492792 944417 492167 prepared_login ns_per_512",
-    "598667 1021000 594792 prepared_login ns_per_512",
-    "575542 957292 563958 prepared_login ns_per_512",
-    "602375 962459 543750 prepared_login ns_per_512",
-    "544667 1150959 566125 prepared_login ns_per_512",
-    "507292 936791 595542 prepared_login ns_per_512",
-    "518084 1002209 583125 prepared_login ns_per_512",
-    "612291 1051042 599625 prepared_login ns_per_512",
+    "1268083 956417 555958 prepared_login ns_per_512",
+    "641041 1092375 4810250 prepared_login ns_per_512",
+    "639584 1073125 641625 prepared_login ns_per_512",
+    "802417 77971125 636625 prepared_login ns_per_512",
+    "784209 980291 557625 prepared_login ns_per_512",
+    "548667 886583 544500 prepared_login ns_per_512",
+    "560208 935458 526292 prepared_login ns_per_512",
+    "560833 1174625 525625 prepared_login ns_per_512",
+    "681375 1080958 624125 prepared_login ns_per_512",
+    "11000250 1079291 619333 prepared_login ns_per_512",
+    "498167 967167 499000 prepared_login ns_per_512",
+    "500667 944666 496000 prepared_login ns_per_512",
+    "492417 942958 17355750 prepared_login ns_per_512",
+    "713708 7224750 9140375 prepared_login ns_per_512",
+    "1404417 1069834 1185292 prepared_login ns_per_512",
+    "600334 1073250 4159042 prepared_login ns_per_512",
+    "600917 1071167 599625 prepared_login ns_per_512",
+    "598416 1074959 598042 prepared_login ns_per_512",
+    "596750 1077584 592375 prepared_login ns_per_512",
+    "590625 1066417 596042 prepared_login ns_per_512",
     "2706 5254 2706 prepared_badge requested_bytes",
-    "260375 327792 305791 prepared_badge ns_per_512",
-    "320250 369625 285292 prepared_badge ns_per_512",
-    "315042 336750 312000 prepared_badge ns_per_512",
-    "303417 332791 311792 prepared_badge ns_per_512",
-    "302417 299208 240750 prepared_badge ns_per_512",
-    "317541 293166 234292 prepared_badge ns_per_512",
-    "278250 264292 250459 prepared_badge ns_per_512",
-    "264667 259875 228000 prepared_badge ns_per_512",
-    "288792 358666 254250 prepared_badge ns_per_512",
-    "236084 259292 235416 prepared_badge ns_per_512",
-    "233167 260875 226584 prepared_badge ns_per_512",
-    "299583 258209 224291 prepared_badge ns_per_512",
-    "267958 288083 252375 prepared_badge ns_per_512",
-    "251709 281750 246625 prepared_badge ns_per_512",
-    "288708 353000 267917 prepared_badge ns_per_512",
-    "255084 280000 249250 prepared_badge ns_per_512",
-    "244750 285041 289125 prepared_badge ns_per_512",
-    "217500 255166 291833 prepared_badge ns_per_512",
-    "220250 267542 275750 prepared_badge ns_per_512",
-    "300584 258959 216834 prepared_badge ns_per_512",
+    "340167 334208 344833 prepared_badge ns_per_512",
+    "290375 326541 349167 prepared_badge ns_per_512",
+    "285334 272916 283417 prepared_badge ns_per_512",
+    "279375 276667 280541 prepared_badge ns_per_512",
+    "278167 269833 278459 prepared_badge ns_per_512",
+    "276125 267333 274166 prepared_badge ns_per_512",
+    "277041 13193500 365041 prepared_badge ns_per_512",
+    "351333 348333 351208 prepared_badge ns_per_512",
+    "346667 359167 347875 prepared_badge ns_per_512",
+    "347500 323875 348542 prepared_badge ns_per_512",
+    "346292 322833 347666 prepared_badge ns_per_512",
+    "348791 325709 351458 prepared_badge ns_per_512",
+    "351000 320042 346875 prepared_badge ns_per_512",
+    "276459 14102167 346167 prepared_badge ns_per_512",
+    "253750 251875 544459 prepared_badge ns_per_512",
+    "257959 261209 256541 prepared_badge ns_per_512",
+    "258042 260000 257959 prepared_badge ns_per_512",
+    "253834 244375 251083 prepared_badge ns_per_512",
+    "250000 1328583 1685458 prepared_badge ns_per_512",
+    "334625 338708 2396083 prepared_badge ns_per_512",
     "2646 11239 2646 login requested_bytes",
-    "854125 1815417 594041 login ns_per_512",
-    "582292 1640417 538292 login ns_per_512",
-    "610500 1556500 549333 login ns_per_512",
-    "493292 1567250 506625 login ns_per_512",
-    "487500 1762208 643792 login ns_per_512",
-    "536333 2652583 653167 login ns_per_512",
-    "747375 2292167 552833 login ns_per_512",
-    "513250 1693875 568166 login ns_per_512",
-    "509542 1495041 505167 login ns_per_512",
-    "502958 1487250 504375 login ns_per_512",
-    "504250 1483083 508291 login ns_per_512",
-    "509583 1497541 504917 login ns_per_512",
-    "504625 1493583 502750 login ns_per_512",
-    "508291 1497167 504166 login ns_per_512",
-    "506458 1445542 504917 login ns_per_512",
-    "587417 1537958 501125 login ns_per_512",
-    "568541 1685250 574333 login ns_per_512",
-    "499166 1456917 581333 login ns_per_512",
-    "503125 1442833 525125 login ns_per_512",
-    "572333 1573250 502833 login ns_per_512",
+    "590417 1720333 587083 login ns_per_512",
+    "595250 1714792 583709 login ns_per_512",
+    "588541 1720291 593500 login ns_per_512",
+    "599250 1728875 588458 login ns_per_512",
+    "595583 1730708 595000 login ns_per_512",
+    "604834 1746666 598542 login ns_per_512",
+    "592042 1736167 592291 login ns_per_512",
+    "531584 1654584 593875 login ns_per_512",
+    "526833 1467375 523292 login ns_per_512",
+    "524042 1456333 522875 login ns_per_512",
+    "524292 1444959 524000 login ns_per_512",
+    "609375 2217292 527208 login ns_per_512",
+    "607000 1733959 593916 login ns_per_512",
+    "18710667 1744292 588209 login ns_per_512",
+    "8857000 1736209 596291 login ns_per_512",
+    "498833 1452500 507708 login ns_per_512",
+    "495000 1432500 498833 login ns_per_512",
+    "4484000 1441750 499250 login ns_per_512",
+    "603041 1703500 585083 login ns_per_512",
+    "578917 1678292 591042 login ns_per_512",
     "3042 7176 3042 badge requested_bytes",
-    "304792 446917 262042 badge ns_per_512",
-    "254666 403667 255167 badge ns_per_512",
-    "239000 392042 234708 badge ns_per_512",
-    "240584 393708 233125 badge ns_per_512",
-    "231542 392125 231416 badge ns_per_512",
-    "237583 389208 229750 badge ns_per_512",
-    "233458 424250 273000 badge ns_per_512",
-    "253292 403167 264708 badge ns_per_512",
-    "248250 392666 249875 badge ns_per_512",
-    "252416 398458 249875 badge ns_per_512",
-    "250834 418125 247833 badge ns_per_512",
-    "247000 393666 245292 badge ns_per_512",
-    "245250 398458 248667 badge ns_per_512",
-    "252917 400833 249000 badge ns_per_512",
-    "252209 392125 249333 badge ns_per_512",
-    "253292 397875 245875 badge ns_per_512",
-    "253209 396791 246500 badge ns_per_512",
-    "247250 400500 245958 badge ns_per_512",
-    "248083 396709 246958 badge ns_per_512",
-    "252958 400709 245375 badge ns_per_512"
+    "3080417 5049666 3429583 badge ns_per_512",
+    "1265834 760917 4797500 badge ns_per_512",
+    "362959 540042 331791 badge ns_per_512",
+    "314333 532167 318291 badge ns_per_512",
+    "315333 534750 322917 badge ns_per_512",
+    "317042 535541 319417 badge ns_per_512",
+    "315791 1778292 339709 badge ns_per_512",
+    "253875 2988875 336708 badge ns_per_512",
+    "239083 394500 241916 badge ns_per_512",
+    "323125 508791 357500 badge ns_per_512",
+    "305833 500833 307875 badge ns_per_512",
+    "312917 497458 305083 badge ns_per_512",
+    "263209 406334 250750 badge ns_per_512",
+    "250250 396292 248458 badge ns_per_512",
+    "242708 401875 244584 badge ns_per_512",
+    "245750 399750 241750 badge ns_per_512",
+    "244458 398875 241792 badge ns_per_512",
+    "242250 395958 244750 badge ns_per_512",
+    "243417 393125 244292 badge ns_per_512",
+    "244417 396000 245459 badge ns_per_512"
   ],
   "login": {
     "k_rust": [
-      2.94,
-      2.618,
-      3.3
+      2.886,
+      0.322,
+      2.933
     ],
     "noise": [
-      0.997,
-      0.853,
-      1.165
+      0.994,
+      0.111,
+      1.018
     ]
   },
   "badge": {
     "k_rust": [
-      1.593,
-      1.567,
-      1.667
+      1.633,
+      1.544,
+      1.696
     ],
     "noise": [
-      0.989,
-      0.969,
-      1.014
+      1.008,
+      0.975,
+      1.113
     ]
   },
   "prepared_login": {
     "k_rust": [
       1.785,
-      1.587,
-      1.992
+      0.762,
+      2.094
     ],
     "noise": [
-      1.006,
-      0.91,
-      1.208
+      0.993,
+      0.711,
+      7.504
     ]
   },
   "prepared_badge": {
     "k_rust": [
-      1.098,
-      0.923,
-      1.223
+      0.991,
+      0.932,
+      5.314
     ],
     "noise": [
-      0.957,
-      0.749,
-      1.181
+      1.004,
+      0.993,
+      2.146
     ]
   }
 }

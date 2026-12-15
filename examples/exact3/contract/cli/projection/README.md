@@ -58,7 +58,8 @@ trap. No callback or global state holds loans beyond return.
 * The Rust adapter packs upstream plans and syntax, lends buffers,
   retries short writes and translates returned ranges to borrowed
   names, bindings and source sites. The locations group owns the
-  source map lookup. Rust still owns parsing and compilation. The
+  source map lookup. Rust still owns grammar parsing, validation,
+  launch inheritance and compilation. The
   original resolver, evaluator and writers are absent from the scratch
   module graph. The check leaves the pinned Rust tree untouched.
 
@@ -75,12 +76,23 @@ in dependency order. The check builds both release targets with Lean.
 
 The Rust harness links the pinned library. It calls all declaration
 test bodies with capture around the parser and checks the committed
-vectors. It records upstream refusals separately. The integration pass
+vectors. On all 173 sources [the second parser](oracle/decl.rs) consumes
+tokens from the syntax group's K lexer. It compares launch and test
+syntax on success and the ordered diagnostics with spans on refusal.
+All 59 successes also reach both K writers. The Rust grammar produces
+the 114 refusals. The replay status covers the test inputs only.
+The generator compares calculated NaNs by class and other numbers
+bit for bit, including signed zero. The integration pass
 uses the original test files verbatim. A private workspace adds a
 bindings crate so the contract library can retain its unsafe-code ban.
 The full check records [evidence](evidence.json) and exits nonzero on
 suite failures. After an abort it also runs the remaining cases by
-exact name. See [research](research.md) for failures and limits.
+exact name. The final stage tests the derive and alias limits on three
+builds and runs the unmodified declaration target with the lexer and
+writers linked together. Run `./check.sh joint` after the main check
+to repeat [that stage](oracle/joint.py) using the staged syntax adapter.
+See [research](research.md) for failures and limits and [the small-stack
+control](repro/README.md) for its separate fixture check.
 
 `./check.sh bench` runs the differential checks and writes
 [separate samples](oracle/bench.json). It omits mutation and Cargo
@@ -98,6 +110,8 @@ storage and any runtime spills.
 
 The eight local K sources total 1,107 lines. Excluded from port counts
 are the Rust adapter (1,477 lines including 1,162 lines of syntax
-marshalling), Rust harness (1,148), Python drivers (383), JavaScript
-wasm harness (164) and K replay helpers (66). Generated bindings and
-test functions live only in scratch. Vendored sources earn no coverage.
+marshalling), Rust harness (1,373), Python drivers (592), JavaScript
+wasm harness (196) and K replay helpers (192). Generated bindings and
+test functions live only in scratch. The [syntax lexer](vendor/syntax/lex),
+its adapter (392 Rust lines), its oracle and other vendored dependencies
+earn no projection coverage. The stack reproducer is separate.

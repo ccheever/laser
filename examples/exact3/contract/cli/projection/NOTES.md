@@ -10,7 +10,8 @@ include each shared helper only once, including loader's Unicode table,
 base 006 and the core-eval subset. The adapter uses the existing
 SourceMap::component_use loan for the site selected by K.
 
-The declarative writer starts after contract::tests. The syntax
-group for parser/steps.rs remains open. Its refusals need replay at
-the parser boundary before the entire tests_decl.rs file can count.
+The two writers start after contract::tests. The test row now covers
+all 173 inputs, including the 114 refusals, through the K lexer with
+the Rust grammar. This makes no claim on the syntax steps group.
+See oracle/joint.py for a combined build with one copy of base.
 The unfiltered Rust control also fails. Keep shipping Rust.

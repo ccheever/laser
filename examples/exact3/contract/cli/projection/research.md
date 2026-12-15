@@ -8,8 +8,8 @@ This group contributes to [the parallel port study](../../../../../llp/0042-para
 The experiment asks whether a K reader can replace the mounted-use
 resolver and produce both driver JSON formats from a borrowed syntax
 store. Keep shipping Rust. The differential results support the three
-source rows. The full integration suite fails and both primary timings
-regress.
+source rows and replay of the test file. The full integration suite
+fails. Both integrated median times are higher in K.
 
 ## Ownership and ergonomics
 
@@ -41,6 +41,10 @@ The following dependencies are unchanged copies.
   order for the writer. [The CLI schema](../shared.lsrk) fixes the
   store envelope. The adapter maps variants field by field. The K
   layouts choose all labels, omission, quoting and formatting.
+* The [syntax lexer](vendor/syntax/lex) and its adapter are copied
+  from the syntax group. Base radix supplies number conversion.
+  The [combined build](oracle/joint.py) includes base only once.
+  This dependency serves the test file and earns no source rows here.
 * [The core evaluator](vendor/core_eval) supplies bytecode decoding,
   lowering, expression operations, decimal helpers and value traversal.
   The join takes ce_frame and CE_WORDS from lib and CE_CALLBACK_WORDS
@@ -52,16 +56,26 @@ The following dependencies are unchanged copies.
 
 [The vectors](oracle) capture all 41 declaration tests, including
 173 parser calls. Of those, 59 yield declarations for both writers.
-114 are rejected before projection. Their diagnostic IDs and messages
-remain Rust observations. The [syntax assignment](../../syntax/GROUPS.tsv)
-leaves the step parser open. The test file therefore stays partial.
+The other 114 fail before projection. Each raw source now runs through
+the K lexer. Compare its raw and cooked token stream to Rust, including
+decoded bytes, numeric bits, spans and errors. Run the unchanged Rust
+grammar on that stream, then compare either the launch and test trees
+or every diagnostic in order with ID, message and location. This covers
+the declaration inputs without claiming the [step parser](../../syntax/GROUPS.tsv).
+All 173 lexer tests passed on three builds. The wasm checker accepted
+all 173 recordings and rejected each corrupted token extent. Lean
+approved 668 of 1,156 native lexer sites and 683 of 1,198 sites in
+the wasm verifier.
+
 The authored cases cover the 47 step tags and all 24 expression tags,
 nested patterns, property forms, numeric exponent boundaries, signed
 history and response escaping.
 
-[The three-arm replay](evidence.json) passes 208 tests, including
+[The three-arm replay](evidence.json) passes 209 tests, including
 46 quote cases, 75 JSON pairs, 74 compiled or synthetic plans, 11
-alias cases and two dependency checks. Native optimized, forced-check
+alias cases, one dynamic byte comparison test and two dependency checks.
+The replay now checks bounds before comparing dynamic needles and
+exercises mismatches, empty needles and invalid offsets. Native optimized, forced-check
 sanitizers and Pilot agree. Both production builds have 1,430 of 2,518
 sites approved by Lean. The other 1,088 sites retain runtime checks.
 Large fixed arrays in the test-only replay helper failed a separate
@@ -69,20 +83,37 @@ Lean cutpoint experiment. The wasm runner invokes the certified
 production ABI directly. It checks 3,134 calls, including misshapen
 records, exact and short buffers, invalid text and wrong use IDs.
 
-A million deterministic native comparisons cover both writers, both
-quote modes and bytecode. These include 124,944 malformed UTF-8 inputs
-and 351,948 unknown literal results. The [supplementary run](oracle/bench.json)
-compares 20 cases around the 320 alias hops, 64 levels and 65,536
-derive charges for settled and unsettled bodies. It runs outside the
-Pilot vector reader. Numeric NaNs in the generated stream compare by
-class. Other values compare byte for byte.
+Three native generators each run one million trials.
+
+* Seed 51dea571 exercises both writers, quote modes and bytecode.
+  It includes 124,944 malformed UTF-8 inputs and 351,948 unknown
+  literals. Compare calculated NaNs by class and all other values
+  byte for byte.
+* Seed bb7b5482 exercises mounted programs, direct arguments, both
+  alias lookups and test IDs. There are 173,628 alias hits.
+* Seed 832875cc composes declaration fragments including malformed
+  text. The two lexers agreed, including on 736,083 errors. This
+  generator compares lexers. Full parser comparisons use the 173
+  original inputs.
+
+The [supplementary run](oracle/bench.json) compares 34 cases around
+320 alias hops, 64 levels and 65,536 derive charges. The first 20
+cases in the full run lacked a positive witness for the depth cutoff.
+An initial K depth test returned zero even below the limit. The owner
+had no visible frame. Keep the ownerless inputs and add 14 with a
+visible owner. Check exact and excessive depth in both modes. The
+[limits tests](oracle/limits.lsrk) also build binary trees of 65,535,
+65,536 and 65,537 derives for settled and unsettled bodies on all
+three K builds. These tests run separately from the vector replay.
 
 The first mutation sample exposed weak checks for aliases, locals,
 names with a single colon and insufficient output space. The added
 vectors and direct calls refuse those changes. Ten mutations per local
 implementation file with seed 1 give 78 refusals and two equivalent
 [survivors](mutation-survivors.tsv). All 16 individual zero-result
-bypasses break a wasm assertion. This is a sample. It cannot establish
+bypasses break a wasm assertion. A private native build with the
+same 16 early returns fails separately for every entry when enabled.
+Its control passes with all bypasses disabled. This is a sample. It cannot establish
 coverage of every possible fault or every dependency branch.
 
 Two errors in early trials concerned the boundary between representations.
@@ -112,10 +143,14 @@ of already packed inputs from conversion on each call.
 
 | Workload | K/Rust median | Middle 80% | Rust control median | Requested bytes Rust / K |
 |---|---:|---:|---:|---:|
-| Login, integrated | 2.940 | 2.618–3.300 | 0.997 | 2,646 / 11,239 |
-| Badge, integrated | 1.593 | 1.567–1.667 | 0.989 | 3,042 / 7,176 |
-| Login, prepared | 1.785 | 1.587–1.992 | 1.006 | 2,646 / 1,331 |
-| Badge, prepared | 1.098 | 0.923–1.223 | 0.957 | 2,706 / 5,254 |
+| Login, integrated | 2.886 | 0.322–2.933 | 0.994 | 2,646 / 11,239 |
+| Badge, integrated | 1.633 | 1.544–1.696 | 1.008 | 3,042 / 7,176 |
+| Login, prepared | 1.785 | 0.762–2.094 | 0.993 | 2,646 / 1,331 |
+| Badge, prepared | 0.991 | 0.932–5.314 | 1.004 | 2,706 / 5,254 |
+
+The full driver also timed both integrated paths. Its median ratios
+were 4.469 and 1.688. Contention affected the Rust controls as well.
+The prepared Badge median near one comes with a wide spread.
 
 The meter counts Rust allocator requests including reallocations.
 K's inline arena storage (1,024 bytes per live arena), any C allocation
@@ -190,8 +225,6 @@ Running each component separately passed all seven budget categories,
 
 The unmodified direct dependent exact-agent-mcp passed all 19 tests.
 The separate full check retains the failing exits for both contract
-runs, their continuations and the full engine build. The initial full
-driver recorded integrated timings while [the later bench
-driver](oracle/bench.json) added the prepared measurements and limit
-cases against the same K sources. Both drivers replayed the same
-committed corpus. No shared source or reference test changed.
+runs, their continuations and the full engine build. The full check and the later bench run used
+the same production K sources and committed corpus. No shared source
+or reference test changed.
