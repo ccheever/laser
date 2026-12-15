@@ -790,4 +790,4 @@ local K binding names, including the two separate Data namespaces.
 | Rust | K | Writer |
 |---|---|---|
 | `dense_digest` | `gc_dense_digest` | world |
-| `physics_baseline::run` | `gc_physics_baseline::run` | history |
+| `physics_baseline::run` | `gc_physics_baseline` | history |
