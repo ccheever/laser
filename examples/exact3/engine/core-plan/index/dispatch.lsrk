@@ -82,6 +82,10 @@ fn cp_index_query(edit s: CpIndexState, nodes: Arena[CpIndexNode], bytes: Arena[
 		let next=as_u32(msg[6])
 		return cp_index_retarget(edit s:, nodes:, edit msg:, next:)
 	if op==32: return cp_size_index_restore_anchor(edit s:, nodes:, edit msg:)
+	if op==36:
+		msg[0]=as_u64(s.active_bytes)
+		msg[1]=as_u64(s.length)
+		return 0
 	if op==35:
 		if i>=s.base*2: return 8
 		let node=nodes.at(s.start+i)
@@ -100,6 +104,7 @@ fn cp_index_step(edit s: CpIndexState, edit saved: CpIndexState, edit nodes: Are
 	if op==4: return cp_size_index_replace_keys(edit s:, edit nodes:, edit bytes:, key_data: key, ends:, edit msg:)
 	if op==5 or op==6: return cp_index_push(edit s:, edit nodes:, edit bytes:, edit undo:, key:, front: op==6)
 	if op==7 or op==8: return cp_index_pop(edit s:, edit nodes:, edit bytes:, edit undo:, front: op==8, edit msg:)
+	if op==9: return cp_size_index_splice_keys(edit s:, edit nodes:, edit bytes:, keys: key, moves: ends, edit msg:)
 	if op==20: return cp_index_measure(edit s:, edit nodes:, edit undo:, edit msg:)
 	if op==21:
 		if s.epoch==CP_UNUSED: return 7
@@ -110,12 +115,28 @@ fn cp_index_step(edit s: CpIndexState, edit saved: CpIndexState, edit nodes: Are
 		return cp_size_index_invalidate_row(edit s:, edit nodes:, bytes:, edit undo:, key:, edit msg:)
 	if op==23 or op==24:
 		var size=msg[0]
-		if cp_index_height_status(f64_from_bits(size))!=0: size=0
+		if cp_index_height_status(f64_from_bits(size))!=0 or f64_from_bits(size)==0.0: size=0
 		if op==23: s.leading=size
 		else: s.trailing=size
 		return 0
 	if op==25: return cp_index_spread(edit s:, edit nodes:, edit undo:, start: as_u32(msg[0]), end: as_u32(msg[1]), delta: f64_from_bits(msg[2]))
 	if op==26: return cp_index_resize(edit s:, edit nodes:, edit bytes:, estimate: f64_from_bits(msg[0]), gap: f64_from_bits(msg[1]), kept: ends)
+	if op==27: return cp_height_preview_total_height(edit s:, edit nodes:, positions: ends, heights: key, edit msg:)
+	if op==28 or op==29:
+		if base_validate(key)!=as_u64(key.len): return 8
+		s.entries+=1
+		let at=cp_index_lookup(s:, nodes:, bytes:, key:, hash: cp_index_hash(key))
+		msg[0]=as_u64(at)
+		if op==29: return cp_index_measure(edit s:, edit nodes:, edit undo:, edit msg:)
+		msg[0]=0
+		if at!=CP_MISS:
+			let row=cp_index_leaf(edit s:, nodes:, i: at)
+			msg[0]=1
+			msg[1]=s.epoch
+			msg[2]=row.generation
+			msg[3]=0
+			if row.measured==s.epoch: msg[3]=1
+		return 0
 	if op==33: return cp_size_index_window_led(edit s:, nodes:, edit ranges:, edit msg:)
 	if op==34:
 		let i=as_u32(msg[0])

@@ -12,9 +12,12 @@ owner CpSizeIndex:
 
 	fn read_key(i: u32, edit dst: Slice[u8]) -> bool:
 		facets no_gc, fuel
-		if i>=s.length: return false
-		let row=nodes.at(s.start+s.base+s.head+i)
-		if dst.len!=row.count: return false
-		for j in 0..<dst.len:
-			dst[j]=bytes.at(row.first+j)
-		return true
+		return cp_size_index_key(s:, nodes:, bytes:, i:, edit dst:)
+
+	fn order(edit dst: Slice[u8], edit ends: Slice[u32]) -> bool:
+		facets no_gc, fuel
+		return cp_size_index_order(s:, nodes:, bytes:, edit dst:, edit ends:)
+
+	fn format_error(code: u32, key: Slice[u8], edit dst: Slice[u8]) -> u64:
+		facets no_gc, fuel
+		return cp_index_format_error(code:, key:, edit dst:)

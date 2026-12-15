@@ -55,20 +55,24 @@ impl Trace {
     fn record(
         &self,
         op: u32,
-        keys: &str,
+        keys: impl AsRef<[u8]>,
         ends: &[u64],
         args: &[u64],
         result: Result<Words, IndexError>,
     ) -> Words {
         let code = result.as_ref().err().map_or(0, status);
         let answer = result.unwrap_or_default();
-        let data: String = keys.as_bytes().iter().map(|v| format!("{v:02x}")).collect();
+        let data: String = keys.as_ref().iter().map(|v| format!("{v:02x}")).collect();
         println!(
             "trace\t{}\t{op}\t{data}\t{}\t{}\t{code}\t{}",
             self.label,
             words(ends),
             words(args),
-            if answer.is_empty() { "-".to_owned() } else { words(&answer) }
+            if answer.is_empty() {
+                "-".to_owned()
+            } else {
+                words(&answer)
+            }
         );
         answer
     }
@@ -94,10 +98,48 @@ impl Trace {
         )
     }
 
+    fn splice(&mut self, start: usize, end: usize, middle: &[(&str, Option<usize>)]) {
+        let mut keys = String::new();
+        let mut moves = vec![];
+        let mut entries = vec![];
+        for &(key, from) in middle {
+            keys.push_str(key);
+            moves.extend([keys.len() as u64, number(from)]);
+            entries.push((Rc::from(key), from));
+        }
+        let result = self.idx.splice_keys(start, end, entries);
+        self.record(
+            9,
+            keys,
+            &moves,
+            &[start as u64, end as u64],
+            result.map(|_| vec![]),
+        );
+    }
+
+    fn preview(&mut self, edits: &[(usize, f64)]) {
+        let mut positions = vec![];
+        let mut data = vec![];
+        let mut preview = self.idx.preview_heights();
+        for &(i, value) in edits {
+            preview.set_height(i, value);
+            data.extend_from_slice(&value.to_le_bytes());
+            positions.push(i as u64);
+        }
+        self.record(
+            27,
+            data,
+            &positions,
+            &[],
+            Ok(vec![bits(preview.total_height())]),
+        );
+    }
+
     fn step(&mut self, op: u32, key: &str, x: &[u64]) -> Words {
         let idx = &mut self.idx;
         let i = x.first().copied().unwrap_or(0) as usize;
         let f = |i: usize| f64::from_bits(x[i]);
+        let before = work::entries();
         let res = match op {
             1 => {
                 idx.arm();
@@ -174,6 +216,20 @@ impl Trace {
                 let result = idx.resize(f(0), f(1), &kept);
                 return self.record(op, key, &x[2..], &x[..2], result.map(|_| vec![]));
             }
+            28 => Ok(match idx.measurement_token(key) {
+                Some(t) => vec![1, t.epoch, t.generation, idx.is_measured(key) as u64],
+                None => vec![0],
+            }),
+            29 => idx
+                .set_measured_height(
+                    key,
+                    MeasurementToken {
+                        epoch: x[1],
+                        generation: x[2],
+                    },
+                    f(3),
+                )
+                .map(|changed| vec![changed as u64]),
             30 => idx
                 .capture_anchor(f(0), f(1), x[2] != 0)
                 .map(|a| anchor_fields(&a)),
@@ -214,6 +270,16 @@ impl Trace {
             35 => Ok(vec![bits(idx.tree.sums[i]), idx.tree.measured[i]]),
             _ => unreachable!(),
         };
+        let res = res.map(|mut answer| {
+            if matches!(op, 11 | 13 | 15) {
+                answer.resize(9, 0);
+                if op == 15 {
+                    answer[1] = x[1];
+                }
+                answer.push(work::entries() - before);
+            }
+            answer
+        });
         self.record(op, key, &[], x, res)
     }
     fn do_op(&mut self, op: u32, args: &[u64]) -> Words {
@@ -224,6 +290,19 @@ impl Trace {
         self.do_op(20, &[i as u64, t.epoch, t.generation, bits(h)]);
     }
     fn inspect(&mut self) {
+        let mut keys = String::new();
+        let mut ends = vec![];
+        for k in self.idx.order().iter() {
+            keys.push_str(k);
+            ends.push(keys.len() as u64);
+        }
+        self.record(
+            36,
+            &keys,
+            &ends,
+            &[],
+            Ok(vec![keys.len() as u64, ends.len() as u64]),
+        );
         self.do_op(10, &[]);
         self.do_op(14, &[]);
         for i in 0..=self.idx.len() + 1 {
@@ -257,6 +336,26 @@ fn edge_trace(height: f64, names: &[&str], method: &str) {
 }
 
 pub fn traces() {
+    let errors = Trace::new("errors", 0.);
+    for err in [
+        IndexError::InvalidHeight,
+        IndexError::InvalidGeometry,
+        IndexError::DuplicateKey("🔑".to_owned()),
+        IndexError::UnknownKey("🔑".to_owned()),
+        IndexError::ExtentOverflow,
+        IndexError::CapacityOverflow,
+        IndexError::GenerationExhausted,
+    ] {
+        let key = "🔑";
+        let text = err.to_string();
+        errors.record(
+            37,
+            format!("{key}{text}"),
+            &[key.len() as u64],
+            &[status(&err) as u64],
+            Ok(vec![]),
+        );
+    }
     let mut t = Trace::new("membership", 2.);
     t.inspect();
     t.replace(&["", "🍎", "left", "right", "x"], None);
@@ -339,6 +438,47 @@ pub fn traces() {
     t.do_op(32, &b);
     t.do_op(23, &[bits(f64::NAN)]);
     t.do_op(24, &[bits(-2.)]);
+    t.inspect();
+    let mut t = Trace::new("splice", 3.);
+    t.replace(&["a", "removed-name", "b", "c", "d"], None);
+    t.measure(2, 5.);
+    t.do_op(1, &[]);
+    t.splice(1, 4, &[("c", Some(3)), ("λ", None), ("b", None)]);
+    t.step(11, "λ", &[]);
+    t.step(11, "removed-name", &[]);
+    t.inspect();
+    t.do_op(3, &[]);
+    t.inspect();
+    t.splice(1, 3, &[("d", None)]);
+    t.splice(1, 3, &[("b", Some(2)), ("b", None)]);
+    t.splice(1, 3, &[("x", None), ("x", None)]);
+    t.splice(1, 2, &[]);
+    t.step(11, "d", &[]);
+    t.step(11, "b", &[]);
+    t.splice(2, 2, &[("z", None)]);
+    t.inspect();
+    t.splice(0, 5, &[]);
+    t.inspect();
+    let mut t = Trace::new("preview", 2.5);
+    t.preview(&[]);
+    t.replace(&["a", "b", "c", "d", "e"], None);
+    t.preview(&[(2, 2.5)]);
+    t.preview(&[(0, 0.), (4, 9.5), (1, 21.), (0, 4.)]);
+    t.preview(&[(0, f64::MAX), (2, f64::MAX)]);
+    t.inspect();
+    t.do_op(1, &[]);
+    t.replace(&["x", "y"], None);
+    t.preview(&[(1, 1.), (1, 0.)]);
+    t.inspect();
+    t.do_op(3, &[]);
+    t.step(28, "missing", &[]);
+    t.step(28, "b", &[]);
+    t.step(29, "b", &[0, 1, 2, bits(13.)]);
+    t.step(28, "b", &[]);
+    t.step(29, "b", &[0, 1, 3, bits(20.)]);
+    t.step(29, "missing", &[0, 1, 3, bits(-1.)]);
+    t.step(29, "missing", &[0, 1, 3, bits(2.)]);
+    t.measure(4, -0.0);
     t.inspect();
     let mut t = Trace::new("measure", 10.);
     t.replace(&["a", "b", "c"], None);

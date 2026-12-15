@@ -175,5 +175,6 @@ fn cp_index_pop(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], edit bytes
 	if not s.armed and leaf.first+leaf.count==bytes.len:
 		while bytes.len>leaf.first: bytes.pop()
 		s.text_end=bytes.len
+	let compacted=cp_index_compact(edit s:, edit nodes:, edit bytes:)
 	msg[0]=1
 	return 0

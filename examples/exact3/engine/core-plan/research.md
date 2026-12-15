@@ -79,3 +79,34 @@ and upgraded the base snapshot from 002 to 003. These are unchanged
 production K files without nested vendor trees, harnesses or the separate
 plan/observe crate. The index consumes base_scalar and base_validate
 directly from the new snapshot. No missing Exact3 helper stand-in.
+
+## Splices, previews, work and diagnostics
+
+Pinned test-mode Rust exposes the test-only counter. The harness now
+compares word 9 on lookups, prefixes and nonempty and empty epoch
+queries. Those tests observe reads across actual tree shapes. K also
+counts work on writes. Some accounting differs because the K representation
+co-locates tree and hash entries, journals preimages and skips full clones.
+The Rust test facade still accumulates across indexes on a thread. The
+test-only visit Cell in SumTree has no separate K projection.
+
+Splices accept moved positions or lookup requests. Check every moved key
+against its old slot before publishing a candidate. Reuse key spans and
+compact after checkpoint retirement when dead bytes exceed live bytes.
+Compaction scratch is optional. On allocation refusal the original
+spans remain valid. A preview batch saves only affected paths and undoes
+them in reverse before returning, including on failure. A preview handle
+cannot be held across calls. Order snapshots are copies into caller
+storage. Compare their actual bytes and every end, including empty keys
+and multibyte text. Also compare the individual key copies and all seven
+error spellings. The mounted adapter only needs the subset called by Rust.
+No separate Rust map supplies K with its answers.
+
+Initial expanded replay failed with `test_cp_preview 0 7302` and
+`test_cp_measure 0 1202`. Rust accepts signed zero but canonicalizes the
+stored height to positive zero here. K originally kept its sign. The
+second failure compared an input-only end word to zero. Preserve the
+input word in the recorded reply and explicitly compare the count. The
+first compaction attempt also failed Lean certification. Splitting
+copy and relocation loops restored the checked result. Residual arithmetic
+and bounds checks remain live. See BLOCKERS.md for the diagnostics.

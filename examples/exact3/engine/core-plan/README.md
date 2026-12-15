@@ -53,20 +53,39 @@ disarm or rollback. The caller rolls back an armed turn on refusal.
 |---|---|
 | 0–3 | new, arm, disarm, rollback |
 | 4–8 | replace_keys, push_back, push_front, pop_back, pop_front |
+| 9 | splice_keys with start and end, plus pairs of key byte end and old position or missing |
 | 10–12 | len, position, row with height, token, key bounds and is_measured_at |
-| read_key | copy key bytes for a row into an exact-sized destination |
+| read_key | copy key bytes for a row into a caller buffer |
 | 13–17 | prefix, totals with padding and gap, range_measured, row_at, max_offset |
 | 18–19 | noise_at with denoised, padded_extent_definitely_fits |
 | 20–22 | set_measured_height_at, invalidate_all, invalidate_row |
 | 23–26 | set_leading, set_trailing, spread_estimates, resize |
+| 27 | preview_heights with row indices and little-endian f64 payloads, returns preview total |
+| 28–29 | keyed token and measured status, set_measured_height by key |
 | 30–32 | capture_anchor, retarget_anchor, restore_anchor |
 | 33–35 | window_led, indexed segment of last window, raw tree projection |
+| 36 and order | required bytes and key count, copy a snapshot into caller-owned bytes and ends |
+| format_error | required byte count, write IndexError text only when space suffices |
+
+The window shorthand supplies the viewport as both leads to operation
+33. The index stores a canonical position map, rebuilt internally on
+replace. Call 11 for each nonempty pin before a window. An anchor uses
+the six CpAnchor fields in declaration order. Pass the caller's survivor
+index in word 6 for retarget, or the viewport and resolved position in
+words 6 and 7 for restore. Missing positions use the sentinel. For full
+wire examples see [traces.rs](oracle/traces.rs).
 
 The Rust adapter retains a presentation cache for borrowed key strings,
 converts statuses, invokes caller-supplied resolvers and aggregates
 test-only counters per thread. Fingerprints format K projections in Rust.
 It exposes the subset used by this workspace's tests. The stock crate
 continues to supply the remaining plan and session behavior.
+
+Scaffolding outside the port includes 1,261 lines in the oracle excluding
+the vector data and adapter. Of those, 691 lines are Rust harvesting,
+58 are Rust benchmarking, 96 are K replay and private checks, 407 are
+Python and 9 are JavaScript. The thin Rust adapter adds 357 lines.
+The shell launcher adds 4. Generated bindings stay in the build tree.
 
 ## Public interface by defining file
 

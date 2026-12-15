@@ -7,7 +7,7 @@ def join():
     text=Path("vendor/base/003/text.lsrk").read_text()
     validation=text[text.index("pub fn base_scalar("):text.index("// Case data")]
     src=Path("types.lsrk").read_text()+validation+Path("index/units.lsrk").read_text().split('\n',1)[1]
-    for name in ['storage','geometry','membership','updates','dispatch']:
+    for name in ['storage','geometry','membership','splice','updates','preview','projections','dispatch']:
         src+='\n'+Path('index',name+'.lsrk').read_text()
     return src
 

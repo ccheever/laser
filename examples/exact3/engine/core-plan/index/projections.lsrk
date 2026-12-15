@@ -1,0 +1,46 @@
+// Copies are independent of later membership changes. Publish only to
+// destinations with enough capacity, so a failed copy never exposes half a key.
+fn cp_size_index_key(s: CpIndexState, nodes: Arena[CpIndexNode], bytes: Arena[u8], i: u32, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if i>=s.length: return false
+	let row=nodes.at(s.start+s.base+s.head+i)
+	if dst.len<row.count: return false
+	let size=row.count
+	for j in 0..<size:
+		dst[j]=bytes.at(row.first+j)
+	return true
+
+fn cp_size_index_order(s: CpIndexState, nodes: Arena[CpIndexNode], bytes: Arena[u8], edit dst: Slice[u8], edit ends: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if dst.len<s.active_bytes or ends.len<s.length: return false
+	var offset: u32=0
+	let n=s.length
+	for i in 0..<n:
+		let row=nodes.at(s.start+s.base+s.head+i)
+		let count=row.count
+		for j in 0..<count:
+			dst[offset]=bytes.at(row.first+j)
+			offset+=1
+		ends[i]=offset
+	return true
+
+fn cp_index_write_error(text, key: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let size=as_u64(text.len)+as_u64(key.len)
+	if as_u64(dst.len)<size: return size
+	for i in 0..<text.len: dst[i]=text[i]
+	for i in 0..<key.len: dst[text.len+i]=key[i]
+	return size
+
+fn cp_index_format_error(code: u32, key: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if code==1: return cp_index_write_error(text: b"row height must be finite and nonnegative", key: b"", edit dst:)
+	if code==2: return cp_index_write_error(text: b"scroll geometry must be finite and nonnegative", key: b"", edit dst:)
+	if code==3 or code==4:
+		if base_validate(key)!=as_u64(key.len): return 0
+		if code==3: return cp_index_write_error(text: b"duplicate collection key: ", key:, edit dst:)
+		return cp_index_write_error(text: b"unknown collection key: ", key:, edit dst:)
+	if code==5: return cp_index_write_error(text: b"collection height exceeds finite geometry", key: b"", edit dst:)
+	if code==6: return cp_index_write_error(text: b"collection index capacity overflow", key: b"", edit dst:)
+	if code==7: return cp_index_write_error(text: b"collection measurement generation exhausted", key: b"", edit dst:)
+	return 0

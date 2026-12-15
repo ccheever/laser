@@ -212,6 +212,46 @@ fn cp_index_rollback(edit s: CpIndexState, saved: CpIndexState, edit nodes: Aren
 	let trimmed=cp_index_trim(edit nodes:, edit bytes:, n: s.base*2, m: s.text_end)
 	return 0
 
+fn cp_index_copy_key(bytes: Arena[u8], edit dst: Arena[u8], row: CpIndexNode) -> bool:
+	facets no_gc, fuel
+	let n=row.count
+	for j in 0..<n:
+		let byte=bytes.at(row.first+j)
+		if not dst.push(byte): return false
+	return true
+
+fn cp_index_relocate(s: CpIndexState, edit nodes: Arena[CpIndexNode]) -> bool:
+	facets no_gc, fuel
+	let n=s.length
+	var offset: u32=0
+	for i in 0..<n:
+		let at=s.base+s.head+i
+		let row=nodes.at(at)
+		nodes[at].first=offset
+		offset+=row.count
+	return true
+
+// Interleaved end edits and splices can retire noncontiguous keys.
+// Copy only when dead bytes outnumber live bytes. Failure to allocate
+// compaction scratch leaves valid spans and permits a later retry.
+fn cp_index_pack(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], edit bytes: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	if s.armed or s.text_end-s.active_bytes<=s.active_bytes: return true
+	var scratch: Arena[u8]=arena_new(0)
+	let n=s.length
+	for i in 0..<n:
+		let row=nodes.at(s.base+s.head+i)
+		if not cp_index_copy_key(bytes:, edit dst: scratch, row:): return false
+	let relocated=cp_index_relocate(s:, edit nodes:)
+	let count=scratch.len
+	for i in 0..<count:
+		let byte=scratch.at(i)
+		bytes[i]=byte
+	s.entries+=as_u64(n)*2
+	s.text_end=count
+	while bytes.len>count: bytes.pop()
+	return true
+
 // Once the checkpoint retires, compact a replacement tree over the
 // retired prefix. Relative links survive relocation. End edits without
 // a rebuild leave all prior membership in place.
@@ -237,7 +277,8 @@ fn cp_index_compact(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], edit b
 			nodes[at].first=relocated
 		s.text_end=count
 		s.text=0
-	return cp_index_trim(edit nodes:, edit bytes:, n:, m: s.text_end)
+	let trimmed=cp_index_trim(edit nodes:, edit bytes:, n:, m: s.text_end)
+	return cp_index_pack(edit s:, edit nodes:, edit bytes:)
 
 fn cp_index_disarm(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], edit bytes: Arena[u8], edit undo: Arena[CpIndexUndo]) -> u32:
 	facets no_gc, fuel
@@ -252,4 +293,5 @@ fn cp_size_index_new(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], estim
 	if s.base!=0: return 6
 	if not cp_index_allocate(edit s:, edit nodes:, n: 0): return 6
 	s.estimate=estimate
+	if f64_from_bits(estimate)==0.0: s.estimate=0
 	return 0

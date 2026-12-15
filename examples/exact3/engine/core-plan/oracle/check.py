@@ -60,7 +60,8 @@ def run(rung, *args, cwd=WORK, refusal=False, counts=None):
         print(output[-3500:])
         raise RuntimeError(description)
     if 'passed' in entry or 'lean_approved' in entry:
-        print(output.strip().splitlines()[-1], flush=True)
+        print(next((s for s in output.splitlines() if 'LEAN CHECKED' in s),
+                   output.strip().splitlines()[-1]), flush=True)
     return output
 
 
@@ -71,7 +72,7 @@ def harness():
         if line.startswith('{'):
             paths.extend(Path(x) for x in json.loads(line).get('filenames',[]) if x.endswith(('.rlib','.so','.dylib')))
     crate, = [f for f in paths if f.name.startswith('libexact_core_plan')]
-    run(2,'rustc','--edition=2024','-Adead_code','--extern',f'exact_core_plan={crate}',
+    run(2,'rustc','--cfg','test','--edition=2024','-Adead_code','--extern',f'exact_core_plan={crate}',
         *sorted({f'-Ldependency={p.parent}' for p in paths}),ROOT/'oracle/index.rs','-o',WORK/'pinned',cwd=RUST)
     data = run(2,'./pinned')
     if data != (ROOT/'oracle/vectors.tsv').read_text():
@@ -141,19 +142,35 @@ def index(data):
     if 'LEAN CHECKED' not in verified:
         raise ValueError('Lean verification failed')
     run(1,LASER,'build','idx.lsrk','--release','--lean','--owner','CpSizeIndex','--emit-abi','abi','--static-lib','abi/libcpindex.a')
-    run(2,LASER,'test','trace.lsrk',counts=dict(operations=n))
-    mutations(base,tests,EDITS)
+    run(2,LASER,'test','trace.lsrk',counts=dict(operations=n, traces=len(set(row.split("\t")[1] for row in data.splitlines() if row.startswith("trace\t"))), private=1))
+    return base, tests
 
 
 def main():
     data=harness()
     units(data)
-    index(data)
-    if errors:
-        raise RuntimeError(errors)
-    if len(sys.argv)==1:
-        from integrate import integrated
-        integrated(WORK,RUST,TARGET,evidence["rungs"]["3"])
+    base, tests = index(data)
+    def seeds():
+        mutations(base, tests, EDITS)
+        if errors:
+            raise RuntimeError(errors)
+
+    if len(sys.argv) > 1:
+        seeds()
+        return
+    from integrate import integrated
+    if int(os.environ.get("CARGO_BUILD_JOBS", "4")) > 2:
+        seeds()
+        integrated(WORK, RUST, TARGET, evidence["rungs"]["3"])
+        return
+
+    # The unmodified K library is now closed. Only mutate private copies.
+    # Run one laser test at a time alongside the two-job Cargo build.
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        native = pool.submit(integrated, WORK, RUST, TARGET, evidence["rungs"]["3"])
+        seeds()
+        native.result()
 
 
 if __name__ == '__main__':

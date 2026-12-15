@@ -8,6 +8,7 @@ fn cp_index_measure(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], edit u
 	let i=as_u32(msg[0])
 	let height=f64_from_bits(msg[3])
 	if cp_index_height_status(height)!=0: return 1
+	if height==0.0: msg[3]=0
 	msg[0]=0
 	if i>=s.length: return 0
 	var row=cp_index_leaf(edit s:, nodes:, i:)
@@ -89,6 +90,8 @@ fn cp_index_resize(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], edit by
 	next.back=0
 	next.gap=f64_to_bits(gap)
 	next.estimate=f64_to_bits(estimate)
+	if estimate==0.0: next.estimate=0
+	if gap==0.0: next.gap=0
 	var j: u32=0
 	for i in 0..<n:
 		while j<kept.len:
