@@ -184,8 +184,10 @@ pub fn test_cc_store_limits() -> bool:
 	let a=cc_word(edit d: t.as_mut_slice(), pos: 0, x: 80)
 	let b=cc_word(edit d: t.as_mut_slice(), pos: 252, x: 320)
 	if not cc_load(t: t.as_slice(), edit h: h.as_mut_slice()): return false
-	let bad=cc_cat(edit h: h.as_mut_slice(), a: 0, b: 0)
-	return bad==0 and h[2]==1 and h[1]==80
+	h[70]=1
+	h[71]=97
+	let bad=cc_cat(edit h: h.as_mut_slice(), a: 70, b: 0)
+	return bad==0 and h[2]==1 and h[1]==80 and h[0]==0
 
 pub fn test_cc_order_and_equality() -> bool:
 	facets no_gc, fuel
@@ -233,6 +235,11 @@ pub fn test_cc_store_malformed() -> bool:
 	t[332]=65
 	if not cc_load(t: t.as_slice(), edit h: h.as_mut_slice()): return false
 	let f=cc_word(edit d: t.as_mut_slice(), pos: 320, x: 2)
+	if cc_load(t: t.as_slice(), edit h: h.as_mut_slice()): return false
+	// This time the text fits the byte stream but its last word is
+	// beyond the declared image, even though the loan is larger.
+	let g=cc_word(edit d: t.as_mut_slice(), pos: 328, x: 81)
+	let j=cc_word(edit d: t.as_mut_slice(), pos: 324, x: 1)
 	return not cc_load(t: t.as_slice(), edit h: h.as_mut_slice())
 
 pub fn test_cc_domains() -> bool:
