@@ -1,9 +1,9 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-  "compiler_sha256": "f6fc6201a7929e4bb081d61aedc31f8ed9d14e48a2cbc25bdbbf844c15048cb4",
+  "compiler_sha256": "8cd2ab3cc29b2f92a451ce10646678d9d86bda20b761eb9f36d6448e878ed4aa",
   "rungs": {
     "1": [
       {
@@ -15,14 +15,14 @@
       {
         "command": "$LASER verify test.lsrk --lean",
         "exit": 0,
-        "approved": 1167,
-        "residual": 541
+        "approved": 1183,
+        "residual": 543
       },
       {
         "command": "$LASER build test.lsrk --target=wasm32 --release --lean -o test.wasm",
         "exit": 0,
-        "approved": 1167,
-        "residual": 541
+        "approved": 1183,
+        "residual": 543
       },
       {
         "command": "npm run check",
@@ -102,6 +102,9 @@
       },
       {
         "mode": "probe",
+        "environment": {
+          "CARGO_PROFILE_TEST_DEBUG": "0"
+        },
         "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan -p exact-core-cost -- --test-threads=2",
         "cwd": "$BUILD/overlay",
         "exit": 101,
@@ -139,6 +142,9 @@
         "same_census": true
       },
       {
+        "environment": {
+          "CARGO_PROFILE_TEST_DEBUG": "0"
+        },
         "command": "CP_FORCE_SKIP=1 cargo test --offline --locked --no-fail-fast -p exact-core-plan -p exact-core-cost -- --test-threads=2 --exact sites_audit::entries",
         "exit": 101,
         "entries": 40,
@@ -251,9 +257,9 @@
         "command": "kmutate sites.lsrk --root . --run 'python3 -B oracle/mutant.py sites' --max 24 --jobs 2 --out $FAULTS/sites.tsv",
         "mutation": "sites",
         "seeded": 24,
-        "refused": 22,
+        "refused": 24,
         "expected": 24,
-        "exit": 1
+        "exit": 0
       },
       {
         "command": "kmutate overflow.lsrk --root . --run 'python3 -B oracle/mutant.py overflow' --max 24 --jobs 2 --out $FAULTS/overflow.tsv",
@@ -283,9 +289,9 @@
         "command": "kmutate query.lsrk --root . --run 'python3 -B oracle/mutant.py query' --max 24 --jobs 2 --out $FAULTS/query.tsv",
         "mutation": "query",
         "seeded": 24,
-        "refused": 23,
+        "refused": 24,
         "expected": 24,
-        "exit": 1
+        "exit": 0
       },
       {
         "command": "$LASER test extra.lsrk",
@@ -353,6 +359,9 @@
     "3": [
       {
         "mode": "stock",
+        "environment": {
+          "CARGO_PROFILE_TEST_DEBUG": "0"
+        },
         "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan -p exact-core-cost -- --test-threads=2",
         "cwd": "$BUILD/overlay",
         "exit": 101,
@@ -383,6 +392,9 @@
       },
       {
         "mode": "adapter",
+        "environment": {
+          "CARGO_PROFILE_TEST_DEBUG": "0"
+        },
         "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan -p exact-core-cost -- --test-threads=2",
         "cwd": "$BUILD/overlay",
         "exit": 101,

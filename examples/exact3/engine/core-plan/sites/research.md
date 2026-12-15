@@ -216,6 +216,8 @@ The stock, observer and adapter candidates have SHA-256
 7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904.
 The original corpus assertion fails at line 1 in every build.
 The stock and adapter passed the same 482 tests, failed the same
-one and ignored the same six. Both are debug Cargo runs on a shared machine.
+one and ignored the same six. The census took 4.29 seconds in
+stock Rust and 146.55 seconds with the adapter. Both used the
+unoptimized Cargo test profile on a shared machine.
 Repeated graph projection and eager provider calls still have costs
 that are not isolated by those tests.
