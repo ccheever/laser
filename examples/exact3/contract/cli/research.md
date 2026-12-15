@@ -18,3 +18,32 @@ same preloaded UTF-8 inputs. Verify all output bytes before timing,
 alternate order in each pair and keep the raw nanoseconds. Compare
 allocations and peak resident memory as a baseline. No performance
 gate or shipping replacement follows from these samples.
+
+## First slice
+
+The pinned Rust release library and the original private quoted body
+provided the 78 answers in oracle/vectors.tsv. The harness executes
+both inline tests with their calls redirected to record the arguments.
+It also extracts the refused overlay from tests/it/unsaved.rs. K owns
+selection between overlay and disk, line splitting, Unicode trimming,
+column conversion, clipping, sizing and byte publication. The caller
+owns the output loan. The private quoted helper uses a bounded pad and
+decimal scratch. The shared CliSpan declaration imports directly.
+
+All three arms matched the answers. Lean initially rejected the
+nested output loop, including the arithmetic upper bound. Factoring
+byte writes and binding the window limit let the build pass. An early
+mutation to CR removal was invisible because trim_end removes that
+same trailing CR. Mutating LF recognition changes the selected line.
+Another mutation showed that testing only the terminal result missed
+an unnecessary overlay lookup at line zero. Test the request first.
+
+The first [nine pairs](oracle/bench.csv) use 2,000 quoted strings each
+after a warmup on each arm. Median batch times were 1.884 ms Rust and
+13.111 ms K. The metered Rust allocator saw 28,000 calls requesting
+9,998,000 bytes for Rust and 2,000 requesting 426,000 bytes for K's
+returned String copies. K also uses a 1,024-byte stack loan. The meter
+counts cumulative Rust requests including growth, excludes C and stack
+memory, and adds unequal overhead. This is a shared-host baseline only.
+K decodes the text repeatedly and pays boundary and validation costs.
+The result favors keeping Rust in production.

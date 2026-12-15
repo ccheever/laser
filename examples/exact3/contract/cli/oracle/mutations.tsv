@@ -1,0 +1,16 @@
+bom	excerpt	x==65279	x==65278
+tab	excerpt	if x==9: pad	if x==8: pad
+window	excerpt	if count>140	if count>141
+left	excerpt	start=first-46	start=first-45
+trim	excerpt	if not cli_white(as_u32(scalar)): kept=count	if as_u32(scalar)!=32: kept=count
+column	excerpt	if at>col-1: return col-1	if at>col-1: return count
+width	excerpt	if marks==0: marks=1	if marks==0: marks=2
+short	excerpt	if size>dst.len	if size>=dst.len
+overlay	excerpt	if phase==0: return -4	if phase==0: return -5
+disk	excerpt	if phase==1: return -5	if phase==1: return -4
+newline	excerpt	if text[i]!=10	if text[i]!=13
+encoding	excerpt	if phase==3: return 0	if phase==3: return -2
+file	excerpt	if not has_file or line==0	if line==0
+position	excerpt	if not has_file or line==0	if not has_file
+invalid	excerpt	if phase==4: return 0	if phase==4: return -2
+end	excerpt	if here!=line or start==text.len	if here!=line

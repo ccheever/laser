@@ -1,0 +1,200 @@
+{
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rungs": {
+    "1": [
+      {
+        "name": "verify",
+        "cwd": "$WORK",
+        "command": "$LASER verify excerpt.lsrk --lean",
+        "exit": 0,
+        "approved": 40,
+        "residual": 28
+      },
+      {
+        "name": "build",
+        "cwd": "$WORK",
+        "command": "$LASER build excerpt.lsrk --lean --release --emit-abi abi --static-lib libcli.a",
+        "exit": 0,
+        "approved": 229,
+        "residual": 196
+      }
+    ],
+    "2": [
+      {
+        "name": "rust",
+        "cwd": "$RUST_TREE",
+        "command": "cargo build --offline --locked --release -p contract --lib",
+        "exit": 0
+      },
+      {
+        "name": "compile_harvest",
+        "cwd": "$RUST_TREE",
+        "command": "rustc @$WORK/harvest.args",
+        "exit": 0
+      },
+      {
+        "name": "harvest",
+        "cwd": "$WORK",
+        "command": "./harvest",
+        "exit": 0
+      },
+      {
+        "name": "replay",
+        "cwd": "$WORK",
+        "command": "$LASER test cases.lsrk",
+        "exit": 0,
+        "passed": 79,
+        "tests": 79
+      },
+      {
+        "name": "reject_bom",
+        "cwd": "$WORK",
+        "command": "$LASER test cases.lsrk",
+        "exit": 1,
+        "passed": 54,
+        "tests": 79,
+        "refused": true
+      },
+      {
+        "name": "reject_tab",
+        "cwd": "$WORK",
+        "command": "$LASER test cases.lsrk",
+        "exit": 1,
+        "passed": 57,
+        "tests": 79,
+        "refused": true
+      },
+      {
+        "name": "reject_window",
+        "cwd": "$WORK",
+        "command": "$LASER test cases.lsrk",
+        "exit": 1,
+        "passed": 77,
+        "tests": 79,
+        "refused": true
+      },
+      {
+        "name": "reject_left",
+        "cwd": "$WORK",
+        "command": "$LASER test cases.lsrk",
+        "exit": 1,
+        "passed": 72,
+        "tests": 79,
+        "refused": true
+      },
+      {
+        "name": "reject_trim",
+        "cwd": "$WORK",
+        "command": "$LASER test cases.lsrk",
+        "exit": 1,
+        "passed": 68,
+        "tests": 79,
+        "refused": true
+      },
+      {
+        "name": "reject_column",
+        "cwd": "$WORK",
+        "command": "$LASER test cases.lsrk",
+        "exit": 1,
+        "passed": 65,
+        "tests": 79,
+        "refused": true
+      },
+      {
+        "name": "reject_width",
+        "cwd": "$WORK",
+        "command": "$LASER test cases.lsrk",
+        "exit": 1,
+        "passed": 49,
+        "tests": 79,
+        "refused": true
+      },
+      {
+        "name": "reject_short",
+        "cwd": "$WORK",
+        "command": "$LASER test cases.lsrk",
+        "exit": 1,
+        "passed": 78,
+        "tests": 79,
+        "refused": true
+      },
+      {
+        "name": "reject_overlay",
+        "cwd": "$WORK",
+        "command": "$LASER test cases.lsrk",
+        "exit": 1,
+        "passed": 78,
+        "tests": 79,
+        "refused": true
+      },
+      {
+        "name": "reject_disk",
+        "cwd": "$WORK",
+        "command": "$LASER test cases.lsrk",
+        "exit": 1,
+        "passed": 78,
+        "tests": 79,
+        "refused": true
+      },
+      {
+        "name": "reject_newline",
+        "cwd": "$WORK",
+        "command": "$LASER test cases.lsrk",
+        "exit": 1,
+        "passed": 74,
+        "tests": 79,
+        "refused": true
+      },
+      {
+        "name": "reject_encoding",
+        "cwd": "$WORK",
+        "command": "$LASER test cases.lsrk",
+        "exit": 1,
+        "passed": 78,
+        "tests": 79,
+        "refused": true
+      },
+      {
+        "name": "reject_file",
+        "cwd": "$WORK",
+        "command": "$LASER test cases.lsrk",
+        "exit": 1,
+        "passed": 75,
+        "tests": 79,
+        "refused": true
+      },
+      {
+        "name": "reject_position",
+        "cwd": "$WORK",
+        "command": "$LASER test cases.lsrk",
+        "exit": 1,
+        "passed": 78,
+        "tests": 79,
+        "refused": true
+      },
+      {
+        "name": "reject_invalid",
+        "cwd": "$WORK",
+        "command": "$LASER test cases.lsrk",
+        "exit": 1,
+        "passed": 75,
+        "tests": 79,
+        "refused": true
+      },
+      {
+        "name": "reject_end",
+        "cwd": "$WORK",
+        "command": "$LASER test cases.lsrk",
+        "exit": 1,
+        "passed": 77,
+        "tests": 79,
+        "refused": true
+      }
+    ],
+    "3": []
+  },
+  "vectors": 78,
+  "failed_steps": []
+}

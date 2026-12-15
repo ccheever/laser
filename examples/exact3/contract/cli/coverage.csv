@@ -23,7 +23,7 @@ contract/cli/src/declaration/schema.rs,83,src,untouched,0,,packages
 contract/cli/src/diff.rs,161,src,untouched,0,,render
 contract/cli/src/edits.rs,1494,src,untouched,0,,edits
 contract/cli/src/edits/slate_legacy.rs,191,src,untouched,0,,edits
-contract/cli/src/excerpt.rs,136,src,untouched,0,,render
+contract/cli/src/excerpt.rs,136,src,partial,2,render/excerpt.lsrk,Quotes and host requests only. Rust still owns cap_diagnostics.
 contract/cli/src/faces.rs,86,src,untouched,0,,agent
 contract/cli/src/forma.rs,514,src,untouched,0,,forma_server
 contract/cli/src/forma_answers.rs,57,src,untouched,0,,forma_view
