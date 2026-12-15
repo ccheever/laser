@@ -1415,3 +1415,37 @@ At 18c8588d1c all 2,337 tests passed on three arms and on Wasm
 against 35,705 Rust answers. Lean certified 42,294 of 46,073 sites
 in the portable test module. This run includes the state arenas and
 precedes the extra placement outputs.
+
+## Declaration and paint storage on 335a4d45
+
+An atom declaration has a six-word cursor, a normalized form and a
+reference to the last accepted role. The declaration call walks
+projected fields up to the next paint request. A failing field keeps
+its ordinal. A missing form points to the end of the field list.
+The Rust callback reads only the requested attribute and supplies
+the corresponding span. The service still handles color validation.
+The registry receives a packed record after the checks succeed.
+
+The qualified paint key store now owns a byte arena plus one u64
+per distinct key for the two offsets. A binary search locates the
+slot to update or open. The key store and index die at the end of
+the call. Rust lends the selected row buffer. This replaces two
+temporary Rust allocations. The test corpus includes collisions
+between a name with a literal suffix and a qualified state name.
+The output is checked against an independent BTreeMap comparison.
+
+For decoration rows, K retains the component phase and writes the
+binary literal stream itself. The Rust style service can abort a
+declaration. No declaration reaches the registry before its final
+check. The test-only binary encoder moved into the capture fixture.
+Capture reproduced all 36,435 vectors with that change. The focused
+replay at dac76f7a8d passed 140 native tests and 140 Wasm tests.
+The generated comparison agreed on one million cases per entry and
+detected 26 skipped calls. See append335 in evidence.json.
+
+At 7c5092961e the standalone source audit used kmutate with one
+sample per selected file and seed 1254. The unchanged programs
+passed first and the variants were refused for atom_form, class_store,
+fold_link and atom_paint. This sample is separate from the targeted
+mutation set. The file map checks for a missing program or fixture
+family before it can silently disappear from the audit.
