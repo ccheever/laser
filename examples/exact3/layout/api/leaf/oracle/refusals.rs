@@ -32,6 +32,27 @@ mod leaf_boundaries {
         MeasuredLeaves::default().restore(NodeKey::default(), true);
     }
 
+    #[test]
+    fn clear_saved_full_width() {
+        for keep in [0, 3, 4, 5, u32::MAX as usize, 1usize << 32, usize::MAX] {
+            let mut table = MeasuredLeaves::default();
+            let node = NodeKey {
+                index: 1,
+                generation: 1,
+            };
+            let source: Source = Rc::new(LeafMetrics::fixed([U::from_raw(1); 2]));
+            table.set(node, Some(Some(source.clone())));
+            assert!(table.save(node));
+            assert_eq!(Rc::strong_count(&source), 3);
+            table.clear_saved(keep);
+            assert_eq!(Rc::strong_count(&source), 2);
+            assert!(!table.retire_saved());
+            assert!(table.save(node));
+            assert!(table.retire_saved());
+            table.clear_saved(keep);
+        }
+    }
+
     fn step(complex: bool, posted: bool) -> FrameStep {
         let mut tree = SimpleTree::default();
         let mut style = BoxStyle::default();

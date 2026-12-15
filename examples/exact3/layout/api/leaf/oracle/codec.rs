@@ -158,6 +158,8 @@ fn frame_input(
             let code = match len {
                 LengthValue::Auto => 256,
                 LengthValue::Keyword(k) => 1 + k as u64,
+                // Carry the original minimum through fixed-point rounding.
+                LengthValue::Px(px) if i == 1 => 2048 | (u64::from(px.to_bits()) << 32),
                 _ => 0,
             };
             w[base + i * 2] = code
