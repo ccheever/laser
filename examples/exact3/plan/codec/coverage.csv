@@ -1,2 +1,2 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-plan/build/codec.rs,905,src,partial,2,generate.lsrk layout.lsrk tables.lsrk header.lsrk read.lsrk validate.lsrk write.lsrk structure.lsrk,K admits and re-encodes plans and computes design structures. Persistent pool ownership remains.
+plan/build/codec.rs,905,src,partial,2,generate.lsrk layout.lsrk tables.lsrk header.lsrk read.lsrk validate.lsrk write.lsrk structure.lsrk owned.lsrk,K owns decode and re-encoding for borrowed and owned plans. Integration and duplicate string ranking remain.

@@ -392,3 +392,13 @@ definitions and a fresh cache fixed the link. In scratch with exactly
 that prefix change, schema/check.sh integration passed 164 exact-plan
 tests (three ignored), three exact-plan-observe tests and the boundary
 binary. The unmodified check still fails at this merge.
+
+### semantics and builder
+
+The owned publication entry is plan_decode. It accepts the same mask
+and mode as plan_decode_admitted. The latter is the intermediate
+validated view with borrowed pools. plan_decode_static publishes the
+static form. See codec/README.md for arena order and text relocation.
+Use plan_semantics_terminal on the source surface to choose
+PLAN_CODEC_TERMINAL or PLAN_CODEC_GUI for redecode. The lead supplies
+the encode and decode ends and leaves the lib.rs caller to semantics.

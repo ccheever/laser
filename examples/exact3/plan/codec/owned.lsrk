@@ -1,0 +1,81 @@
+// Publish static loans into a live string session. The caller must keep
+// the input alive through the last outstanding plan or materialization.
+fn plan_decode_static(data: Slice[u8], admitted: PlanMask, mode: u32, entry: Slice[u8], edit view: PlanCodecView, edit pool: PlanStrings, edit spans: Arena[PlanText], edit tables: Arena[PlanTable], edit cells: Arena[u64], edit scratch: Slice[u32]) -> PlanError:
+	facets no_gc, fuel
+	if pool.id==0 or pool.count!=0: return plan_error(tag: PLAN_INVALID, x: 0, y: 0)
+	let result=plan_decode_admitted(data:, admitted:, mode:, entry:, lent: true, edit view:, edit spans:, edit tables:, edit cells:, edit scratch:)
+	if result.tag==0:
+		pool.pooled=spans.len
+		pool.count=spans.len
+	return result
+
+fn plan_codec_copy_text(data: Slice[u8], s: PlanText, edit dst: Arena[u8]) -> PlanText:
+	facets no_gc, fuel
+	let offset=dst.len
+	if not plan_writer_bytes(edit dst:, b: data.tail(s.offset).take(s.len)):
+		return PlanText(offset: 0, len: PLAN_NONE, lent: false)
+	return PlanText(offset:, len: s.len, lent: false)
+
+// Keep header text separate from the string arena. plan_strings_set may
+// repack the latter, invalidating any unrelated offsets into that store.
+fn plan_codec_detach(data: Slice[u8], edit candidate: PlanCodecView, edit spans: Arena[PlanText], edit labels, edit text, edit bytes, edit code: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	var h=candidate.header
+	h.app_id=plan_codec_copy_text(data:, s: h.app_id, edit dst: labels)
+	h.snapshot_entry=plan_codec_copy_text(data:, s: h.snapshot_entry, edit dst: labels)
+	h.surface=plan_codec_copy_text(data:, s: h.surface, edit dst: labels)
+	if h.app_id.len==PLAN_NONE or h.snapshot_entry.len==PLAN_NONE or h.surface.len==PLAN_NONE: return false
+	for i in 0..<spans.len:
+		let owned=plan_codec_copy_text(data:, s: spans.at(i), edit dst: text)
+		if owned.len==PLAN_NONE: return false
+		spans[i]=owned
+	let b=candidate.bytes
+	let c=candidate.code
+	if not plan_writer_bytes(edit dst: bytes, b: data.tail(b.offset).take(b.len)): return false
+	if not plan_writer_bytes(edit dst: code, b: data.tail(c.offset).take(c.len)): return false
+	candidate.header=h
+	candidate.bytes=PlanBytes(offset: 0, len: bytes.len)
+	candidate.code=PlanBytes(offset: 0, len: code.len)
+	return true
+
+// An owned candidate borrows during validation only. An invalid tail
+// cannot cause a second body-sized allocation. A failed transfer clears
+// every private arena, retaining the session key for an ordinary retry.
+fn plan_decode(data: Slice[u8], admitted: PlanMask, mode: u32, entry: Slice[u8], edit view: PlanCodecView, edit pool: PlanStrings, edit spans: Arena[PlanText], edit tables: Arena[PlanTable], edit cells: Arena[u64], edit labels, edit text, edit bytes, edit code: Arena[u8], edit scratch: Slice[u32]) -> PlanError:
+	facets no_gc, fuel
+	if pool.id==0 or pool.count!=0 or labels.len!=0 or text.len!=0 or bytes.len!=0 or code.len!=0:
+		return plan_error(tag: PLAN_INVALID, x: 0, y: 0)
+	var candidate=plan_codec_view()
+	let error=plan_decode_admitted(data:, admitted:, mode:, entry:, lent: false, edit view: candidate, edit spans:, edit tables:, edit cells:, edit scratch:)
+	if error.tag!=0: return error
+	if not plan_codec_detach(data:, edit candidate:, edit spans:, edit labels:, edit text:, edit bytes:, edit code:):
+		spans.clear()
+		tables.clear()
+		cells.clear()
+		labels.clear()
+		text.clear()
+		bytes.clear()
+		code.clear()
+		return plan_error(tag: PLAN_CAPACITY, x: 0, y: 0)
+	pool.pooled=spans.len
+	pool.count=spans.len
+	view=candidate
+	return error
+
+fn plan_codec_relocate(s: PlanText, base: u32) -> PlanText:
+	facets no_gc
+	return PlanText(offset: base+s.offset, len: s.len, lent: true)
+
+// Supply a lexical text loan for helpers that consume one flat slice.
+// Original string offsets stay valid even after plan_strings_set compacts
+// the pool. Recreate this scratch loan after each edit.
+fn plan_codec_owned_text(header: PlanHeader, labels, text: Arena[u8], edit dst: Slice[u8], edit loan: PlanHeader) -> bool:
+	facets no_gc, fuel
+	if dst.len<text.len or dst.len-text.len<labels.len: return false
+	for i in 0..<text.len: dst[i]=text.at(i)
+	for i in 0..<labels.len: dst[text.len+i]=labels.at(i)
+	loan=header
+	loan.app_id=plan_codec_relocate(s: header.app_id, base: text.len)
+	loan.snapshot_entry=plan_codec_relocate(s: header.snapshot_entry, base: text.len)
+	loan.surface=plan_codec_relocate(s: header.surface, base: text.len)
+	return true

@@ -193,7 +193,7 @@ def runtime():
     replay('structure',structure,[
         ('rank','ranks[order.at(i)]=i','ranks[order.at(i)]=0'),
         ('design','marks[index]=1','marks[index]=0'),
-        ('patch','dst[start+pos+j]=','dst[start+pos+j+1]=')])
+        ('patch','dst[start+pos+j]=as_u8(rank','dst[start+pos+j]=as_u8((rank+1)')])
     evidence['structure_calls']=16
 
 if sys.argv[1:]!=["emit"]:

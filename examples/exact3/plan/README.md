@@ -14,8 +14,8 @@ instruction assembly and decoding, values and page state, strings, messages
 and surface arguments, plus semantic validation and component traversal.
 The shared file has ID, span, error and row layouts. Schema supplies
 the generated constants and 60 typed accessors. The digest suite has
-a replay. The [codec](codec/README.md) admits borrowed plans and re-encodes them.
-Persistent ownership, redecode, builders, launches, collections
+a replay. The [codec](codec/README.md) admits and re-encodes owned
+and static plans. Redecode, builders, launches, collections
 and their test files still need work. Run [check.sh](check.sh) for [evidence](evidence.json)
 and see [research.md](research.md) for limits and residual checks.
 
@@ -643,13 +643,13 @@ as format.json. A schema writer validates this projection against the pin.
 | `optional_table_digests` | `plan_optional_table_digests` | plan |
 | `encode` | `plan_encode` | plan |
 | `structure` | `plan_structure` | plan |
-| `decode_snapshot` | `plan_decode_snapshot` | plan |
-| `decode_terminal` | `plan_decode_terminal` | plan |
+| `decode_snapshot` | `plan_decode` with PLAN_CODEC_SNAPSHOT and an entry | plan |
+| `decode_terminal` | `plan_decode` with PLAN_CODEC_TERMINAL | plan |
 | `decode` | `plan_decode` | plan |
 | `decode_static` | `plan_decode_static` | plan |
-| `decode_admitted` | `plan_decode_admitted` | plan |
-| `decode_admitted_static` | `plan_decode_admitted_static` | plan |
-| `decode_terminal_admitted` | `plan_decode_terminal_admitted` | plan |
+| `decode_admitted` | `plan_decode` with an admission mask | plan |
+| `decode_admitted_static` | `plan_decode_static` with an admission mask | plan |
+| `decode_terminal_admitted` | `plan_decode` with PLAN_CODEC_TERMINAL and an admission mask | plan |
 | `validate` | `plan_validate` | plan |
 | `validate_admitted` | `plan_validate_admitted` | plan |
 | `check_code` | `plan_check_code` | plan |

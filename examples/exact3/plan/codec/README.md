@@ -40,3 +40,24 @@ decoder calls from format, list_maxima and query including 40 exact
 re-encodings. It runs 1,948 on the three test arms. The damaged
 20,000-component graph runs natively. This does not cover every test
 in those files or replace the production Rust codec.
+
+## Persistent plans
+
+For the public decode operations use plan_decode or plan_decode_static
+with the same mask, mode and entry. Both require a fresh live PlanStrings
+from plan_strings_new. The static owner keeps the original bytes live.
+The ordinary owner supplies four more fresh byte arenas for header
+labels, string contents, value bytes and instructions. The decoder
+validates before copying these pools. The source can be dropped on
+success. The caller releases all seven arenas with the plan. On failure
+the session key remains valid for retry with empty stores.
+
+To use plan_encode, plan_structure or plan_validate_admitted on an
+owned plan, pass an empty row loan and copy the two binary pools into
+temporary slices with plan_writer_into_vec. Use plan_codec_owned_text
+to obtain a flat text slice and corresponding header. Rebuild that
+scratch after each edit. Header labels have separate storage because
+editing a pooled string can relocate every string in the pool.
+
+The fixed buffer sizes in oracle/probe.lsrk apply only to the fixture
+checks. Production uses caller-sized slices and growing arenas.
