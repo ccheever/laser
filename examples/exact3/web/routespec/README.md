@@ -86,6 +86,6 @@ and updates the Rust test instrumentation. See [research](research.md)
 for the remaining integration limits.
 
 Production here is 1,685 K lines in eleven files, excluding dependencies.
-The 806 lines of adapter Rust, 1,221 lines of other oracle code (including
+The 806 lines of adapter Rust, 1,222 lines of other oracle code (including
 private K tests) and ten lines of shell are scaffolding. Generated bindings
 and test vectors are excluded from these counts.

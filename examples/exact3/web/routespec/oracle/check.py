@@ -13,7 +13,8 @@ stage = report["rung1"] = dict(commands=[])
 
 
 def clean(s):
-    for key in ["LASER", "TMPDIR", "RUST_TREE", "HOME"]:
+    s = s.replace(str(Path.cwd()), "$ROUTESPEC_ROOT")
+    for key in ["LASER", "TMPDIR", "RUST_TREE", "CARGO_TARGET_DIR", "HOME"]:
         if env.get(key):
             s = s.replace(env[key], "$"+key)
     return s
@@ -107,14 +108,14 @@ def bench():
     print(stage['bench'],flush=True)
     assert '1000000 generated splits matched' in stage['bench']
     for arm in ['rust','k']:
-        args=[joined/'bench',arm]
-        stage['commands'].append(clean(shlex.join(list(map(str,args)))))
-        with subprocess.Popen(args,stdout=subprocess.PIPE,text=True) as proc:
-            _,status,usage=os.wait4(proc.pid,0)
-            proc.returncode=os.waitstatus_to_exitcode(status)
-            assert proc.returncode==0
-            assert 'checksum='+proc.stdout.read().strip() in stage['bench']
-        rss=usage.ru_maxrss*(1 if sys.platform=='darwin' else 1024)
+        # Avoid inheriting Python's high-water RSS across fork.
+        if sys.platform=='darwin':
+            text=run('time','-l',joined/'bench',arm)
+            rss=int(re.search(r'(\d+)\s+maximum resident set size',text)[1])
+        else:
+            text=run('time','-f','rss=%M',joined/'bench',arm)
+            rss=int(re.search(r'rss=(\d+)',text)[1])*1024
+        assert 'checksum='+text.splitlines()[0] in stage['bench']
         stage[arm+'_peak_rss_bytes']=rss
         print(arm,'peak RSS bytes',rss)
 
@@ -179,8 +180,6 @@ def tests(split):
     stage['wasm']=json.loads(run('node','oracle/wasm.mjs',wasm,str(n)))
 
 def mutations():
-    logs=run('python3','-B','oracle/sweep.py')
-    print(logs,flush=True)
     rows=[]
     for src in sorted(Path('.').glob('*.lsrk')):
         with (work/(src.name+'.tsv')).open() as f:
@@ -188,6 +187,18 @@ def mutations():
             assert entries and all(m['result']=='refused' for m in entries)
             rows.extend(entries)
     stage['mutations']=rows
+    # The sampled flow edit may be ill-formed (a changed range token).
+    # Demand a semantic failure from a successfully built second mutant.
+    src=(joined/'vectors.lsrk').read_text()
+    old='name: b"fragment"): return 2'
+    assert src.count(old)==1
+    mutant=joined/'fieldfault.lsrk'
+    mutant.write_text(src.replace(old,'name: b"fragment"): return 3'))
+    wasm=joined/'fieldfault.wasm'
+    run(laser,'build',mutant,'--release','--lean','--target=wasm32','-o',wasm)
+    failure=run('node','oracle/wasm.mjs',wasm,str(src.count('pub fn test_web_routespec_')),reject=True)
+    assert 'laser_test_web_routespec_plans_' in failure
+    stage['field_mutation']=failure[:500]
 
 def bypass():
     # In a disposable copy replace every generated routespec call result.
@@ -222,6 +233,23 @@ def integrated():
         ('src/route_codec_tests.rs','tests/route_conformance.rs','tests/declarative_routing_1209.rs'))
     stage['passed']=all(stage['adapter_'+key]['exit']==0 for key in ['web','dependent'])
 
+def diagnostics():
+    # Keep the original module outside the adapter until all integrated
+    # suites have finished, so their results cannot depend on it.
+    target=tree/'web/src/url_inputs.rs'
+    adapter=target.read_text()
+    reference=tree/'web/src/reference_inputs.rs'
+    source=(Path(env['RUST_TREE'])/'web/src/url_inputs.rs').read_text()
+    reference.write_text(source+Path('oracle/diagnostics.rs').read_text())
+    try:
+        target.write_text(adapter+'\n#[cfg(test)] #[allow(dead_code)] #[path="reference_inputs.rs"] mod original_inputs;\n')
+        log=cargo('diagnostics','exact-static-web',['--lib'],['routespec_diagnostics','--nocapture'])
+        stage['diagnostic_comparisons']=int(re.search(r'(\d+) URL admission and diagnostic comparisons matched',log)[1])
+        assert stage['diagnostic_comparisons']==24
+    finally:
+        target.write_text(adapter)
+        reference.unlink()
+
 def main():
     global stage
     if mode not in ['check','build','k','bench','harvest','differential']:
@@ -241,14 +269,26 @@ def main():
     workspace()
     capture()
     tests(split)
+    # The mutation replay runs one compiler at a time on its own files.
+    # Stock Cargo runs with the two jobs set by the lane.
+    differential=stage
+    cmd=['python3','-B','oracle/sweep.py']
+    stage['commands'].append(shlex.join(cmd))
+    with subprocess.Popen(cmd) as job:
+        if mode!='differential':
+            stage=report['rung3']=dict(commands=[])
+            run('python3','-B','oracle/overlay.py','restore')
+            compare('stock')
+        if job.wait():
+            raise RuntimeError('kmutate sweep failed')
+    stage=differential
     mutations()
     stage['passed']=True
     if mode=='differential':
         return
-    stage=report['rung3']=dict(commands=[])
-    run('python3','-B','oracle/overlay.py','restore')
-    compare('stock')
+    stage=report['rung3']
     integrated()
+    diagnostics()
     for suite in ['web','dependent']:
         stock=stage['stock_'+suite]
         adapter=stage['adapter_'+suite]
