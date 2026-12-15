@@ -223,6 +223,15 @@ a second execution.
 
 ## Update 5 audit run
 
+A fresh archive of f06656a63 passed the full comparison gate on
+Linux x86-64. All 49,096 archived entries retained their contents,
+modes and symlink targets. The reference capture reproduced every
+committed vector. The generated run compared one million inputs
+for each of 14 operations plus one million decimal inputs, including
+243,757 errors. K rejected all one million private malformed inputs.
+The CLI outcome contains the same failing test in both builds as
+reported above. No macOS host was available.
+
 The compiler and crates match 91ed8193. The joined lower library built
 from 283 inputs with 15,391 of 24,678 Lean sites approved. A separate
 instrumented copy of the group library reached all 149 layout functions
@@ -260,3 +269,9 @@ Each insertion checks full keys in the chosen chain. The allocation is
 linear in rows and distinct keys. The hash does not give a worst-case
 lookup guarantee. The one-bucket test inserts three colliding keys and
 finds two repeats behind the head.
+
+The separate Update 5 run of
+`cargo test --offline --locked -p contract-lower --test operand_limits -- --ignored --test-threads=1`
+in the replacement workspace passed all three full-width tests in
+141.72 seconds, with four horizontal-flex calls. The default counts
+in the evidence keep those tests under ignored.

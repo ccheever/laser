@@ -98,3 +98,16 @@ produced invalid `..<=` syntax in geometry, rows and tree. The separate
 `./check.sh faults` run requires a wrong answer from each of 21 compiled
 changes on all three execution arms. Both the audit's five-token
 mutation and the two drag mutations failed that comparison.
+
+## Reproduction
+
+A fresh archive of f06656a63 passed `./check.sh` with the Update 5
+compiler 91ed8193 on Linux x86-64. File contents, modes and symlink
+targets compared equal before and after the checks across 49,096
+entries. The traces and counts in [evidence.json](evidence.json) come
+from that run. The two CLI modules made 8,474 calls to all 14
+operations, including 38 fixed-beside, 200 owner, 200 drag and 892
+drag-order calls. The ABI comparison failed as required when each
+of the 14 operations was independently bypassed. The comparison gate
+passed with the same single CLI failure on both builds as detailed in
+F2. macOS was unavailable.
