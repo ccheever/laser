@@ -121,3 +121,28 @@ equivalents. All ten fresh review changes compiled and failed runtime
 assertions. The separate rejection sweep refused 65 changes to error
 codes. See oracle/refusal-faults.json. The default sweep, recheck,
 rejection sweep and seed 1879 overlap. Their totals are separate.
+
+## Integration and decision
+
+The full command recorded compiler 335a4d4504ee, 799 Lean approvals and
+289 residual checks on each target. All 12,964 captured calls agreed.
+The linked suites reached all 14 required operations in 54,138 calls.
+The explicit viewport-free control passed. Web reported 1,041 passed,
+43 failed and 250 ignored. Routes reported 86 passed, 5 failed and
+21 ignored. The 43 exact stock reruns and the stock routes suite failed
+at the same locations with the same first diagnostics after normalizing
+temporary paths. See oracle/comparison.json. The full command exits 1.
+These failures prevent rung 3. Matching failures cannot demonstrate
+correct behavior beyond the failing assertions. Keep shipping Rust.
+
+The integration branch advanced to 549c1a092f after the full run. It
+published snapshot 007 and changed the shared sanitizer and two adapters.
+All 19 base files match both 006 and 007. The full run recorded 006.
+The new checkout retains the measured sanitizer, shapes bridge and
+analysis kernel from b6a8643bd under oracle/vendor. Their hashes are in
+vendor/inputs.json. A second K-only run and dependency build on 007
+reproduced all five native archives and viewport.wasm byte for byte.
+The generated Rust bindings agree after removing the command comment
+naming the scratch directory. All 16 staged Rust files match the linked
+run exactly. The comparison passed again. The shared web join can use
+the lead's current sanitizer. Its integrated behavior is outside this run.
