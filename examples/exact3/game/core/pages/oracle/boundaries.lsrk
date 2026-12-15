@@ -243,8 +243,8 @@ pub fn test_gc_pages_walk_contracts() -> bool:
 	if gc_pages_ticket(p: p.as_slice(), h:)!=8: return false
 	let _=gc_pages_bind(edit p: p.as_mut_slice(), h:, removed: false, id: 8, link: 0)
 	if gc_pages_ticket(p: p.as_slice(), h:)!=0: return false
-	for i in 0..<2:
-		let _=gc_pages_edit(edit p: p.as_mut_slice(), h:, op: 0, key: as_u64(i), slot: i)
+	let _=gc_pages_edit(edit p: p.as_mut_slice(), h:, op: 0, key: 0, slot: 0)
+	let _=gc_pages_edit(edit p: p.as_mut_slice(), h:, op: 0, key: 1, slot: 1)
 	let held=gc_paged_map_clone(edit p: p.as_mut_slice(), h:)
 	if gc_pages_same(left: p.as_slice(), right: p.as_slice(), a: h, b: held, shared: false): return false
 	if not gc_pages_same(left: p.as_slice(), right: p.as_slice(), a: h, b: held, shared: true): return false
@@ -261,3 +261,72 @@ pub fn test_gc_pages_walk_contracts() -> bool:
 	if last.kind!=1 or last.visits!=0: return false
 	let sum=gc_pages_hash(edit p: p.as_mut_slice(), h:, edit stack: stack.as_mut_slice(), cached: false, resume: true, value: 3)
 	return sum.kind==0 and sum.visits==0 and sum.key==5
+
+pub fn test_gc_pages_delta_bounds() -> bool:
+	var p: FixedArray[u64, 1444]=fixed_new()
+	var keys: FixedArray[u64, 2]=fixed_new()
+	let a=gc_pages_create(edit p: p.as_mut_slice(), set_only: true)
+	let b=gc_pages_create(edit p: p.as_mut_slice(), set_only: true)
+	let bad=gc_pages_create(edit p: p.as_mut_slice(), set_only: false)
+	if gc_paged_map_first_difference(p: p.as_slice(), now: a, was: bad).kind!=3: return false
+	if gc_paged_map_first_difference(p: p.as_slice(), now: gc_pages_none(), was: a).kind!=3: return false
+	if gc_paged_map_first_difference(p: p.as_slice(), now: a, was: gc_pages_none()).kind!=3: return false
+	let _=gc_paged_map_insert(edit p: p.as_mut_slice(), m: a, key: 0, value: 0)
+	let _=gc_paged_map_insert(edit p: p.as_mut_slice(), m: a, key: 1, value: 0)
+	let limited=gc_paged_map_changes(p: p.as_slice(), now: a, was: b, edit keys: keys.as_mut_slice(), max_keys: 1)
+	if limited.count!=1 or keys[0]!=0: return false
+	let full=gc_paged_map_changes(p: p.as_slice(), now: a, was: b, edit keys: keys.as_mut_slice().take_mut(1), max_keys: 2)
+	if full.status!=2 or full.count!=1: return false
+	let same=gc_paged_map_changes(p: p.as_slice(), now: a, was: a, edit keys: keys.as_mut_slice(), max_keys: 2)
+	if same.visits!=0 or gc_paged_map_equal(p: p.as_slice(), now: a, was: b): return false
+	// Model an exhausted length field without constructing 2^32 rows.
+	let held=gc_pages_fork(edit p: p.as_mut_slice(), m: a)
+	p[as_u32(held.index)+2]=4294967295
+	if gc_paged_map_equal(p: p.as_slice(), now: a, was: held): return false
+	if gc_paged_map_first_difference(p: p.as_slice(), now: a, was: held).kind!=0: return false
+	return gc_paged_map_first_difference(p: p.as_slice(), now: held, was: a).kind==0
+
+pub fn test_gc_pages_guard_contracts() -> bool:
+	let s=GcPagesStream(command: 0, offset: 0)
+	let no=gc_paged_map_insert_hinted(state: s, present: false, rows: true, valid: false, start: 5, hint: 9)
+	if no.command!=0: return false
+	let set_write=gc_paged_map_insert_hinted(state: s, present: true, rows: false, valid: false, start: 5, hint: 9)
+	if set_write.command!=2: return false
+	let probe=gc_paged_map_insert_hinted(state: s, present: true, rows: true, valid: false, start: 5, hint: 9)
+	if probe.command!=1 or probe.offset!=9: return false
+	var p: FixedArray[u64, 1156]=fixed_new()
+	let m=gc_pages_create(edit p: p.as_mut_slice(), set_only: false)
+	var batch: FixedArray[u64, 4]=fixed_new()
+	if gc_pages_hints(edit p: p.as_mut_slice(), m:, edits: batch.as_slice())!=0: return false
+	if not gc_paged_map_is_empty(p: p.as_slice(), m:): return false
+	let _=gc_paged_map_insert(edit p: p.as_mut_slice(), m:, key: 0, value: 3)
+	if gc_pages_hints(edit p: p.as_mut_slice().take_mut(292), m:, edits: batch.as_slice().take(3))!=0: return false
+	let row=gc_paged_map_get(p: p.as_slice(), m:, key: 0)
+	return row.kind==1 and row.slot==3
+
+pub fn test_gc_pages_fault_routing() -> bool:
+	let s=gc_pages_control(false)
+	let u=gc_pages_control(true)
+	if gc_pages_fault(state: s, tag: 0): return false
+	if gc_pages_fault(state: gc_paged_map_inject(state: s, fault: 11), tag: 11): return false
+	for i in 0..<11:
+		let f=gc_paged_map_inject(state: s, fault: i)
+		if not gc_pages_fault(state: f, tag: i): return false
+		if gc_pages_fault(state: f, tag: (i+1)%11): return false
+		let diff=gc_pages_changed(state: f, now: b"x", was: b"x")
+		if diff!=(i==4 or i==6): return false
+		if gc_pages_skip(state: f, depth: 1, previous: 2)!=(i!=7 and i!=10): return false
+		if gc_pages_skip(state: f, depth: 1, previous: 1)!=(i!=7): return false
+		if (gc_pages_equivalence(state: f, count: 2, other: 2)==2)!=(i==5): return false
+	let erase=gc_paged_map_inject(state: s, fault: 1)
+	if gc_pages_row_action(state: erase, remove: true, found: true)!=3: return false
+	if gc_pages_row_action(state: u, remove: true, found: false)!=0: return false
+	if gc_pages_row_action(state: u, remove: true, found: true)!=1: return false
+	if gc_pages_row_action(state: u, remove: false, found: true)!=5: return false
+	if gc_pages_row_action(state: u, remove: false, found: false)!=7: return false
+	if gc_pages_equivalence(state: s, count: 1, other: 2)!=0: return false
+	if gc_pages_equivalence(state: s, count: 2, other: 2)!=1: return false
+	if gc_paged_map_pop_first_if(present: false, accepted: true)!=0: return false
+	if gc_paged_map_pop_first_if(present: true, accepted: false)!=1: return false
+	if gc_paged_map_pop_first_if(present: true, accepted: true)!=2: return false
+	return gc_pages_pruned(before: 7, after: 3)==4 and gc_pages_upsert_action(true)==0 and gc_pages_upsert_action(false)==1
