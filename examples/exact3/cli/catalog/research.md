@@ -167,3 +167,12 @@ catalog files the sample now rejects 180 of 192. The ten unchanged
 outcomes have individual explanations in mutation-survivors.tsv.
 Two runs timed out. The [initial log](oracle/kmutate.tsv) and
 [follow-up](oracle/retested.tsv) keep them separate from rejections.
+
+[observed] The standalone catalog used a 2 MiB Wasm stack. The
+joined driver initially left the stack at 64 KiB, so its larger build
+failed even though the same functions passed individually.
+
+    <stdin>:27277:10: error: stack frame size (65808) exceeds limit (65536) in 'laser_xcli_explain' [-Werror,-Wframe-larger-than]
+
+The whole crate now requests the same stack as its catalog. The linker
+setting changes Wasm memory use. It leaves Lean and the frame check on.

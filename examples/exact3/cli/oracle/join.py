@@ -86,7 +86,8 @@ def build(work,rows):
     files, pending = stitch(work,rows)
     result = dict(sources=files, pending=pending)
     for target, flags in [('native',['--emit-abi','abi','--static-lib','libjoined.a']),
-                          ('wasm32',['--target=wasm32','--wasm-export','laser_xcli_word'])]:
+                          ('wasm32',['--target=wasm32','--wasm-export','laser_xcli_word',
+                                     '--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=2097152'])]:
         command=[os.environ['LASER'],'build','joined.lsrk','--release','--lean',*flags,'--json']
         run=subprocess.run(command,cwd=work,text=True,capture_output=True)
         if run.returncode:
