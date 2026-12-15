@@ -356,12 +356,14 @@ checks without repeating each individual group check.
 The full check copies each landed group to scratch, runs its check, probes
 the shared declarations and builds the production join in manifest
 order. The lead runs paint directly. Group evidence is embedded under
-combined.groups. The bridge uses the joined library. The differential
+combined.groups. A zero exit still fails the aggregate when a group
+or rung explicitly reports failure or the fresh evidence is missing.
+The bridge uses the joined library. The differential
 mode runs the paint and URL comparisons and joined build. Use `engine/check.sh`
 for the engine replay alone and `oracle/mutations.sh` for the additional
 sampled mutation audit.
 
-Scaffolding includes 4,261 lines of lead oracle code, 4,990 lines under
+Scaffolding includes 4,275 lines of lead oracle code, 4,990 lines under
 engine/oracle and 2,845 adapter lines. The lead and engine check.sh scripts add 14 and 10 lines.
 Data files and generated bindings are excluded.
 

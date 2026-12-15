@@ -1318,3 +1318,27 @@ passed 82 and native views passed 14. The stock native oracle
 passed 12 and failed three at mirror.rs:176:35. The adapted
 diagnostic passed 279, failed three and ignored two. The contract
 also hit E0063. The group exited 1. See BLOCKERS.md.
+
+## Snapshot and viewport on 335a4d45
+
+Snapshot passed 169 tests per native arm and Wasm, rejected 38
+targeted changes, and passed seven exact-style tests, 94 engine
+library tests with four ignored and 160 other tests with two ignored.
+The integrated check exited 1 after the stock and adapted contract
+failed with E0063.
+
+Viewport passed 144 tests per arm and Wasm and rejected 16 changes.
+It passed 79 layout tests, 41 worker tests and 248 other engine
+tests with six ignored. The stock and adapted contract failed
+with E0063. The viewport script exits zero for its verified rung 2
+and reports passed=false for the entire check.
+
+The aggregate at 55533a27d6 recorded viewport as passed based
+only on the exit status. The corrected group_result now requires
+fresh readable evidence with rung results and honors an explicit
+failure from the group or a rung. Rechecking the six captured
+reports retained the original JSON and exit codes, changed only
+the viewport verdict and yielded six blocked groups. Eight synthetic
+controls covered missing and invalid evidence, process errors, true
+success and explicit failure. This reporting change does not alter
+the production build or the overall failure.
