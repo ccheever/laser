@@ -100,3 +100,105 @@ pub(crate) fn collect() {
         }
     }
 }
+
+#[cfg(test)]
+pub(crate) fn messages() {
+    let bytes = |s: &str| s.bytes().map(|x| format!("\\x{x:02x}")).collect::<String>();
+    for s in [
+        "",
+        " \r\n",
+        "a",
+        "a\n",
+        "é",
+        "🌐\r\n \r\n水é",
+        "a\0\t'\"\\\u{7f}\u{1b}\u{301}\u{200b}",
+        "\u{80}\u{a0}\u{10ffff}",
+    ] {
+        for standalone in [true, false] {
+            let expected = if standalone {
+                s.chars().flat_map(char::escape_debug).collect()
+            } else {
+                s.escape_debug().to_string()
+            };
+            println!(
+                "VECTOR wg_check_quote(text: b\"{}\", standalone: {standalone}, expected: b\"{}\")",
+                bytes(s),
+                bytes(&expected)
+            );
+        }
+    }
+    for msg in [
+        "",
+        " \t\n",
+        "bad type",
+        "  Shader '' parsing syntax error\r\n  2 │ x\n  = first  \n   = note\n",
+        "\u{2002}a\r\n\t= é\n= 3 \n",
+        "x\n= \nz\n=\n   x",
+        "Shader '' parsing ",
+    ] {
+        let want = msg.trim();
+        let first = msg.len() - msg.trim_start().len();
+        let answer = if want.is_empty() {
+            0
+        } else {
+            ((first as u64) << 32) | (first + want.len()) as u64
+        };
+        println!(
+            "VECTOR wg_error_span(message: b\"{}\", error: true)=={answer}",
+            bytes(msg)
+        );
+        if want.is_empty() {
+            continue;
+        }
+        let long = format!(
+            "generated\r\n{}let cast = true;\t// \x1b{}\r\nnext",
+            "水".repeat(200),
+            "z".repeat(200)
+        );
+        for (source, offset) in [
+            ("é", 0),
+            ("  \r\nok", 0),
+            ("é", 1),
+            ("name\n", 5),
+            ("a\nb", 2),
+            ("a\r", 0),
+            ("a\r\nb", 0),
+            ("a\rb", 0),
+            ("a\nb", 0),
+            (long.as_str(), long.find("cast").unwrap()),
+        ] {
+            let prefix = &source.as_bytes()[..offset];
+            let at = wgpu::SourceLocation {
+                offset: offset as u32,
+                length: 0,
+                line_number: 1 + prefix.iter().filter(|&&x| x == 10).count() as u32,
+                line_position: 1 + prefix.iter().rev().take_while(|&&x| x != 10).count() as u32,
+            };
+            let location = position(source, at).map_or(0, |(l, c)| ((l as u64) << 32) | c as u64);
+            for origin in [
+                None,
+                Some(("rain", 0)),
+                Some(("ü'\n", 1)),
+                Some(("rain", 2)),
+            ] {
+                let info = wgpu::CompilationInfo {
+                    messages: vec![wgpu::CompilationMessage {
+                        message: msg.into(),
+                        message_type: wgpu::CompilationMessageType::Error,
+                        location: Some(at),
+                    }],
+                };
+                let expected = diagnostic(4, source, info, &|_| origin).unwrap();
+                let (name, prelude) = origin.unwrap_or(("", 0));
+                println!(
+                    "VECTOR wg_check_diagnostic(source: b\"{}\", message: b\"{}\", name: b\"{}\", named: {}, prelude: {prelude}, location: {location}, expected: b\"{}\")",
+                    bytes(source),
+                    bytes(msg),
+                    bytes(name),
+                    origin.is_some(),
+                    bytes(&expected)
+                );
+            }
+        }
+    }
+}

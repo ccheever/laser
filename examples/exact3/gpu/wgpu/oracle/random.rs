@@ -65,5 +65,24 @@ fn seeded_comparisons() {
             .then(|| crate::k::wg_ticks(start, end, bits, false).unwrap());
         assert_eq!(want, got, "clock sample {i}");
     }
-    println!("RANDOM 1000000 {accepted}");
+    let mut quoted = 0;
+    let mut dst = [0u8; 16];
+    for c in (0..=0x10ffff).filter_map(char::from_u32) {
+        for standalone in [false, true] {
+            let input = if standalone {
+                c.to_string()
+            } else {
+                format!("a{c}")
+            };
+            let want = input.escape_debug().to_string();
+            let n = crate::k::wg_quote(input.as_bytes(), standalone, &mut dst).unwrap() as usize;
+            assert_eq!(
+                &dst[..n],
+                want.as_bytes(),
+                "scalar {c:?} standalone {standalone}"
+            );
+            quoted += 1;
+        }
+    }
+    println!("RANDOM 1000000 {accepted} {quoted}");
 }

@@ -93,10 +93,18 @@ def install(src):
     s=body(s,'position(','''
     let p=crate::k::wg_position(source.as_bytes(),at.offset,at.length,at.line_number,at.line_position).unwrap();
     (p!=0).then_some(((p>>32) as usize,p as u32 as usize))''')
-    a=s.index('let start = (column - 1)')
-    b=s.index('let mut chars =',a)
-    s=s[:a]+'''let start=crate::k::wg_excerpt(column as u64,row.chars().count() as u64).unwrap() as usize;
-        '''+s[b:]
+    s=body(s,'diagnostic(','''
+        let error=info.messages.iter().find(|m|crate::k::wg_error_span(
+            m.message.as_bytes(),m.message_type==wgpu::CompilationMessageType::Error).unwrap()!=0)?;
+        let location=error.location.and_then(|at|position(source,at))
+            .map_or(0,|(l,c)|((l as u64)<<32)|c as u64);
+        let label=origin(source);
+        let (name,prelude)=label.unwrap_or(("",0));
+        let write=|dst:&mut [u8]|crate::k::wg_diagnostic(index,source.as_bytes(),error.message.as_bytes(),
+            name.as_bytes(),label.is_some(),prelude as u64,location,dst).unwrap() as usize;
+        let mut dst=vec![0;write(&mut [])];
+        assert_eq!(write(&mut dst),dst.len());
+        Some(String::from_utf8(dst).unwrap())''')
     s=replace(s,'d.layers.max(1)','crate::k::wg_layers(d.layers).unwrap()')
     s=replace(s,'''let dimension = (d.layers > 0).then_some(wgpu::TextureViewDimension::D2Array);
                 #[cfg(debug_assertions)]

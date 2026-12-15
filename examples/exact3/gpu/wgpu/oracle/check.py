@@ -18,7 +18,7 @@ def run(*cmd, cwd=root, expect=0):
     if expect is not None and (result.returncode==0) != (expect==0):
         print(command, msg[-3000:])
         raise SystemExit(1)
-    print(command, msg[-250:],flush=True)
+    print(command, msg[-250:] if not msg.startswith('const WG_ESCAPE') else 'Unicode table verified',flush=True)
     return msg
 
 def modules():
@@ -41,9 +41,9 @@ def replay(impl, lines):
 impl=assemble()
 vectors=Path('oracle/vectors.txt')
 mode=sys.argv[1] if len(sys.argv)>1 else 'check'
-if mode=='mutations': sys.exit(subprocess.call(['oracle/mutate.sh']))
+if mode=='mutations': sys.exit(subprocess.call(['oracle/mutate.sh',*sys.argv[2:]]))
 if mode=='replay':
-    lines=vectors.read_text().splitlines()+Path('oracle/batches.txt').read_text().splitlines()
+    lines=vectors.read_text().splitlines()+Path('oracle/products.txt').read_text().splitlines()+Path('oracle/batches.txt').read_text().splitlines()
     if 'WG_FILE' in env:
         impl=Path(env['WG_FILE']).read_text()
         if env["WG_FILE"]=="execute.lsrk": impl="\n".join(Path(p).read_text() for p in ["types.lsrk","vendor/device/types.lsrk","vendor/base/006/text.lsrk"])+impl
@@ -51,6 +51,9 @@ if mode=='replay':
         if env['WG_FILE']=='attachments.lsrk':
             impl+='\n'+Path('vendor/base/006/text.lsrk').read_text()
             names.update(['wg_check_reason','wg_check_setup'])
+        if env['WG_FILE']=='diagnostic.lsrk':
+            impl=assemble()
+            names.update(['wg_check_diagnostic','wg_check_quote'])
         if env['WG_FILE']=='submit.lsrk':
             impl=assemble()
             names=set(re.findall(r'pub fn (wg_\w+)',Path('submit.lsrk').read_text()))
@@ -67,6 +70,8 @@ source.write_text(impl)
 build=run(laser,'build',source,'--release','--lean','--emit-abi',scratch/'abi','--static-lib',scratch/'libwg.a')
 wasm=run(laser,'build',source,'--release','--lean','--target=wasm32','-o',scratch/'wgpu.wasm')
 if mode=='build': sys.exit()
+if mode not in ('record','bench','check'):
+    raise SystemExit('usage: check.sh [build|replay|record|bench|mutations]')
 tree=Path(env['RUST_TREE'])
 cargo=['cargo','test','--offline','--locked','-p','exact-gpu-wgpu']
 src=gpu/'wgpu/src'
@@ -75,7 +80,7 @@ def fresh():
     shutil.copytree(tree/'gpu',gpu,ignore=shutil.ignore_patterns('target','.git'))
     # Force Cargo to rebuild this package even when another overlay used
     # the same Cargo target directory with different contents.
-    for p in [src/'lib.rs',src/'submit.rs',*src.parent.glob('tests/*.rs')]: p.touch()
+    for p in [gpu/'device/src/validate.rs',src/'lib.rs',src/'submit.rs',*src.parent.glob('tests/*.rs')]: p.touch()
 fresh()
 if mode=='bench':
     from bench import baseline
@@ -88,11 +93,19 @@ with (src/"upload.rs").open("a") as f: f.write(Path("oracle/upload.rs").read_tex
 for name in ['harvest','dictionary','conversions']: shutil.copy(f'oracle/{name}.rs',src)
 with (src/'lib.rs').open('a') as f: f.write('\n#[cfg(test)] mod harvest; #[cfg(test)] mod conversions;\n')
 cargo=['cargo','test','--offline','--locked','-p','exact-gpu-wgpu']
+run('rustc','--edition','2024','-O','oracle/escape.rs','-o',scratch/'escape')
+assert run(scratch/'escape')==Path('escape_data.lsrk').read_text()
 raw=run(*cargo,'--lib','harvest::vectors','--','--nocapture',cwd=gpu)
 lines=re.findall(r'VECTOR (.+)',raw)
 assert lines and '1 passed' in raw
 if mode=='record': vectors.write_text('\n'.join(lines)+'\n')
 assert lines==vectors.read_text().splitlines()
+from blend import blend
+from render import render
+fresh()
+products,product_count=blend(gpu,run,cargo,mode=='record')
+lines+=products
+direct=render(gpu,run,cargo,scratch,laser,mode=='record')
 if mode=='record': sys.exit()
 from adapter.install import install,body
 from trace import instrument,batches
@@ -106,6 +119,7 @@ def counts(msg):
 
 def suite(name,cmd):
     out=run(*cmd,cwd=gpu,expect=None)
+    assert 'DIRECT wg_' not in out and 'PRODUCT wg_' not in out
     assert 'harvest::vectors' not in out and 'seeded_comparisons' not in out
     assert ('WGBATCH ' in out)==(name=='observed')
     result=counts(out)
@@ -149,7 +163,7 @@ web.write_text(clean.read_text().replace('pub fn test_wg_','@export_abi\npub fn 
 run(laser,'build',web,'--release','--lean','--target=wasm32','-o',scratch/'test.wasm')
 run('node','oracle/wasm.js',scratch/'test.wasm',str(passed))
 diff=data['rung2']
-diff.update(vectors=vectors_count,dispatch_traces=n,distinct_ranges=len(spans),
+diff.update(product_observations=product_count,distinct_products=len(products),direct_render_refusals=direct,vectors=vectors_count,dispatch_traces=n,distinct_ranges=len(spans),
             committed_ranges=len(kept),total_replayed=len(lines),three_arm_tests=passed,
             wasm_tests=passed,arms=['native -O3','ASan/UBSan','Pilot'])
 save()
@@ -157,10 +171,11 @@ fresh()
 link(src,scratch)
 with (src/'execute.rs').open('a') as f: f.write('\n'+Path('oracle/random.rs').read_text())
 random=run(*cargo,'--release','--lib','seeded_comparisons','--','--nocapture',cwd=gpu)
-trials,valid=map(int,re.search(r'RANDOM (\d+) (\d+)',random).groups())
-diff.update(native_positions=trials,accepted_positions=valid,native_durations=trials)
+trials,valid,quoted=map(int,re.search(r'RANDOM (\d+) (\d+) (\d+)',random).groups())
+diff.update(native_positions=trials,accepted_positions=valid,native_durations=trials,unicode_quotes=quoted)
 save()
 controls={
+    'diagnostic':('if not error or base_validate(message)','if error or base_validate(message)'),
     'attachments':('if done==3:', 'if done!=3:'),
     'surfaces':('if got<2:', 'if got<1:'),
     'window':('if hdr and extended:', 'if hdr or extended:'),
@@ -202,6 +217,7 @@ def audit():
     assert not expected
     return totals
 diff['kmutate_archive']=audit()
+diff['kmutate_reproduce']='./check.sh mutations'
 save()
 fresh()
 link(src,scratch)
@@ -224,10 +240,13 @@ def watched(name,cmd):
     cases=set(re.findall(r'^test ([\w:]+)(?: - should panic)? \.\.\. (?:ok|FAILED)',output,re.M))
     assert cases and set(calls)&cases
     assert len(cases)==suites[name]['passed']+suites[name]['failed']
+    if name=='adapter':
+        assert 'wg_features' in calls['checks::seeded_capability_gate_grants_unsupported_work']
+        assert 'wg_diagnostic' in calls['checks::seeded_shader_messages_keep_errors_without_inventing_coordinates']
     suites[name]['named_threads_reaching_k']=len(set(calls)&cases)
     suites[name]['no_observed_call']=sorted(cases-set(calls))
     Path('oracle/'+name+'.tsv').write_text('test\tcompleted_calls\n'+''.join(
-        key+'\t'+' '.join(sorted(calls.get(key,())))+'\n' for key in sorted(cases)))
+        key+'\t'+' '.join(sorted(calls.get(key,('-',))))+'\n' for key in sorted(cases)))
     save()
 watched('adapter',full)
 watched('bake',['cargo','test','--offline','--locked','-p','exact-gpu-bake']+all_targets+['--','--test-threads=1'])

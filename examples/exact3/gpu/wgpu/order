@@ -11,3 +11,5 @@ upload.lsrk
 lib.lsrk
 submit.lsrk
 directory.lsrk
+escape_data.lsrk
+diagnostic.lsrk

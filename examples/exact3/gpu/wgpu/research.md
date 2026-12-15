@@ -117,3 +117,39 @@ The harness added 69 full string answers from the Rust methods. Migrated
 to unchanged base snapshot 006 text and imported base_digits through its
 number and fields modules. The private WgDuration contains a bool, so the
 shared record import for integer-only fields cannot replace the join.
+
+## Diagnostics
+
+K validates coordinates and scalar boundaries, finds the first nonempty
+error, strips the parser prefix, collects indented notes and translates
+authored coordinates. It escapes the label and a 160-scalar window of the
+source independently. The two escaping policies differ for combining
+characters. The transition table in escape_data.lsrk was generated once
+using oracle/escape.rs with the pinned rustc. The full check compares
+its bytes, including the toolchain's Unicode classes. No Rust source is
+read in the K build. The native probe compares every Unicode scalar in
+both positions. The K renderer reports required size before filling a
+loan. The adapter asks for the length and allocates one result string.
+
+One mutation extended a scanner by one byte, which allowed the exhausted
+scalar reader to return a nonadvancing cursor. Iterating over a bounded
+byte range and skipping continuation bytes also handles this mutation.
+The final mutation of CR handling is equivalent after trim. A lost final
+newline check had previously gone undetected at the maximum u32 offset.
+The next-line helper now has its own boundary assertion. Control codes,
+lone CR, CRLF, notes and a generator's long Unicode row have full Rust
+answer vectors. This is independent of live shader compiler error wording.
+
+## Fixture-only calls
+
+The per-thread trace lists the first completed call of each type. Five
+render-mode tests call the dependency's validator directly. The observer
+records their ten serialized inputs, rejecting command indices and exact
+messages. The unchanged vendored device validator reproduces all ten on
+the three arms. The blend fixture has an expected panic before execution.
+An observer captures the two blend products before the assertion and K
+checks every distinct product, including the one that fails the tolerance.
+The other five threads without an observed call are private window tests
+that deliberately inject a Rust function in place of the executor.
+The normal format, mode, release, read and readback choices have separate
+answer vectors. No GPU test assertion has been removed.

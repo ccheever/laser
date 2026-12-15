@@ -264,3 +264,30 @@ pub fn test_wg_exact_capacity() -> bool:
 	var setup: FixedArray[u8, 100]=fixed_new()
 	let n=wg_setup(format: b"HDR", space: b"Wide", mode: b"Fifo", latency: 1, edit dst: setup.as_mut_slice())
 	return n>10 and setup.as_slice().eq_at(0,b"HDR (Wide)")
+
+fn wg_check_diagnostic(source, message, name: Slice[u8], named: bool, prelude, location: u64, expected: Slice[u8]) -> bool:
+	var buf: FixedArray[u8, 768]=fixed_new()
+	let n=wg_diagnostic(index: 4, source:, message:, name:, named:, prelude:, location:, edit dst: buf.as_mut_slice())
+	return n==expected.len and buf.as_slice().eq_at(0,expected)
+
+fn wg_check_quote(text: Slice[u8], standalone: bool, expected: Slice[u8]) -> bool:
+	var buf: FixedArray[u8, 128]=fixed_new()
+	let n=wg_quote(text:, standalone:, edit dst: buf.as_mut_slice())
+	return n==expected.len and buf.as_slice().eq_at(0,expected)
+
+pub fn test_wg_bad_message() -> bool:
+	var dst: FixedArray[u8, 1]=fixed_new()
+	if wg_next_line(end: 4294967295, stop: 4294967295)!=4294967295: return false
+	if wg_next_line(end: 1, stop: 5)!=2: return false
+	if wg_raw(edit dst: dst.as_mut_slice(), at: 0, text: b"ab", first: 0, end: 2)!=2 or dst[0]!=0: return false
+	if wg_error_span(message: b"x", error: false)!=0 or wg_error_span(message: b"\xff", error: true)!=0: return false
+	if wg_quote(text: b"\xff", standalone: true, edit dst: dst.as_mut_slice())!=0: return false
+	if wg_diagnostic(index: 1, source: b"", message: b"", name: b"", named: false, prelude: 0, location: 0, edit dst: dst.as_mut_slice())!=0: return false
+	if wg_diagnostic(index: 1, source: b"\xff", message: b"x", name: b"", named: false, prelude: 0, location: 0, edit dst: dst.as_mut_slice())!=0: return false
+	return wg_diagnostic(index: 1, source: b"", message: b"x", name: b"\xff", named: true, prelude: 0, location: 0, edit dst: dst.as_mut_slice())==0
+
+// The arithmetic oracle itself has a should-panic test before any GPU call.
+fn wg_whole_step(bits: u64) -> bool:
+	let x=f64_from_bits(bits)
+	let difference=x-f64_round(x)
+	return difference> -0.001 and difference<0.001

@@ -9,6 +9,7 @@ fn vectors() {
     window::collect();
     edits();
     execute::collect();
+    execute::messages();
     session_vectors();
     limits();
     directories();
