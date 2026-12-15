@@ -45,7 +45,8 @@ def prepare():
     capture=(here/'capture.rs').read_text()+'\n'+(here/'syntax.rs').read_text()
     capture+='\nmod arm_projection {\n'+(here/'adapter/arms.rs').read_text()+'\n}\n'+(here/'arm_capture.rs').read_text()
     capture+='\nmod stream {\n'+(here/'adapter/stream.rs').read_text()+'\n}\n'+(here/'overflow_cases.rs').read_text()
-    capture+='\n'+(here/'position_cases.rs').read_text()
+    capture+='\n'+(here/'height_cases.rs').read_text()+'\n'+(here/'position_cases.rs').read_text()
+    capture+='\n'+(here/'edit_cases.rs').read_text()
     overflow=lower/'overflow.rs'
     overflow.write_text(overflow.read_text().replace('Overflow<\'a>(Vec<Case','Overflow<\'a>(pub(crate) Vec<Case'))
     shutil.copy(lower/'values/tests.rs',lower/'values/original_cases.rs')
@@ -53,9 +54,9 @@ def prepare():
     env['CL_VALUES_VECTORS'] = str(work/'answers.tsv')
     run('harvest', 'cargo','test','--offline','--locked','-p','contract-lower','--lib',
         'values::values_capture::','--','--test-threads=1', cwd=overlay)
-    assert '4 passed' in (work/'harvest.log').read_text()
+    assert '5 passed' in (work/'harvest.log').read_text()
     raw=(work/'answers.tsv').read_text()
-    assert raw.count('arms\t')==5
+    assert raw.count('arms\t')==6
     return raw
 
 def lit(raw):
@@ -67,6 +68,12 @@ def tests(raw):
         family, *a = row.split('\t')
         if family=='style':
             expr=f'cl_values_style_syntax(target: 0, rows: {lit(a[0])})=={a[1]} and cl_values_four_sided({lit(a[0])})=={a[2]}'
+        elif family=='height':
+            expr=f'cl_values_test_height(visible: {a[0]}, kind: {a[1]}, raw: {lit(a[2])}, bits: {a[3]}, px: {a[4]}, other: {a[5]}, tag: {a[6]}, expected: {lit(a[7])})'
+        elif family=='role':
+            expr=f'cl_values_test_role(name: {lit(a[0])}, text: {lit(a[1])}, colour: {a[2]}, lead: {lit(a[3])}, clause: {lit(a[4])}, shifted: {lit(a[5])})'
+        elif family=='edit':
+            expr=f'cl_values_test_edit(name: {lit(a[0])}, text: {lit(a[1])}, error: {a[2]}, folds: {lit(a[3])}, probes: {lit(a[4])}, expected: {lit(a[5])})'
         elif family=='abs':
             expr=f'cl_values_contains_absolute(name: {lit(a[0])}, value: {lit(a[1])}, literal: true)=={a[2]}'
         elif family=='position':
@@ -92,6 +99,8 @@ def replay(groups):
     body = (here/'replay.lsrk').read_text()+(here/'arm_replay.lsrk').read_text()
     body+=(here/'overflow_replay.lsrk').read_text()
     body+=(here/'position_replay.lsrk').read_text()
+    if 'height' in groups: body+=(here/'height_replay.lsrk').read_text()
+    body+=(here/'edit_replay.lsrk').read_text()
     for family, checks in groups.items():
         for i in range(0,len(checks),12):
             body+=f'\npub fn test_cl_values_{family}_{i}() -> bool:\n  facets no_gc, fuel\n'
@@ -150,7 +159,7 @@ if __name__=='__main__':
     run('wasm',laser,'build','suite.lsrk','--target=wasm32','--release','--lean',
         *[a for name in names for a in ('--wasm-export','laser_'+name)])
     print(run('wasm_tests','node',here/'wasm.js',str(n)))
-    seeds=[('style','if id==253: return 6','if id==253: return 7'),('position','if reason==2:', 'if reason==3:'),('overflow','if own==1: return CL_VALUES_AUTO','if own==1: return CL_VALUES_HIDDEN'),('arms','if kind==3 and reply==2','if kind==3 and reply==1'),('prop','if ty==2: return 15','if ty==2: return 16'),('metric','if not written or kind','if written or kind'),('target','if c<48 or c>57','if c<=48 or c>57')]
+    seeds=[('role','if kind==5: return 0','if kind==4: return 0'),('edit','>=4.0:', '>=3.0:'),('height','if px==2:', 'if px==0:'),('style','if id==253: return 6','if id==253: return 7'),('position','if reason==2:', 'if reason==3:'),('overflow','if own==1: return CL_VALUES_AUTO','if own==1: return CL_VALUES_HIDDEN'),('arms','if kind==3 and reply==2','if kind==3 and reply==1'),('prop','if ty==2: return 15','if ty==2: return 16'),('metric','if not written or kind','if written or kind'),('target','if c<48 or c>57','if c<=48 or c>57')]
     for i,(key,old,new) in enumerate(seeds):
         impl=code[code.index("// HTML target names"): ]
         assert impl.count(old)==1,old

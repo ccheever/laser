@@ -1,0 +1,33 @@
+fn cl_values_test_role(name, text: Slice[u8], colour: bool, lead, clause, shifted: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,1024]=fixed_new()
+  var hint: FixedArray[u32,3]=fixed_new()
+  let r=cl_edits_role_hint(text:, colour:, edit result: hint.as_mut_slice())
+  if r!=1: return r==0 and lead.len==0
+  let word=text.take(hint[1]).tail(hint[0])
+  var n=cl_edits_clause(word:, fix: hint[2], edit dst: dst.as_mut_slice())
+  if n!=clause.len or not cl_same(a: dst.as_slice().take(n), b: clause): return false
+  n=cl_edits_lead(attr: name, text:, word:, hint: hint.as_slice(), edit dst: dst.as_mut_slice())
+  if n!=lead.len or not cl_same(a: dst.as_slice().take(n), b: lead): return false
+  if not cl_edits_shifted(edit hint: hint.as_mut_slice(), offset: 2): return false
+  var both: FixedArray[u8,256]=fixed_new()
+  let size=cl_values_fmt(edit dst: both.as_mut_slice(), fmt: b"x \x01", a: text, b: b"", c: b"")
+  n=cl_edits_lead(attr: name, text: both.as_slice().take(size), word:, hint: hint.as_slice(), edit dst: dst.as_mut_slice())
+  return n==shifted.len and cl_same(a: dst.as_slice().take(n), b: shifted)
+
+fn cl_values_test_edit(name, text: Slice[u8], error: u32, folds, probes, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,1024]=fixed_new()
+  var number: FixedArray[u64,1]=fixed_new()
+  var i: u32=0
+  var p: u32=0
+  while true:
+    let r=cl_edits_value(name:, text:, literal: true, error:, folds: folds.take(i), probes: probes.take(p), count: 1, edit number: number.as_mut_slice(), edit dst: dst.as_mut_slice())
+    if (r>>32)==2 and i<folds.len:
+      i+=1
+    else if (r>>32)==3 and p==0:
+      p=1
+    else:
+      if r==0: return expected.len==0
+      return (r>>32)==1 and as_u32(r)==expected.len and cl_same(a: dst.as_slice().take(expected.len), b: expected)
+  return false

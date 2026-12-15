@@ -4,6 +4,16 @@ mod harvest_arms {
     use super::*;
     include!("original_cases.rs");
 
+    #[test]
+    fn some_binding_is_not_a_let_initializer() {
+        let span=Span::point(3,7);
+        let expr=Expr::Match {
+            subject:Box::new(Expr::Some(Box::new(Expr::Str("x".into(),span)),span)),
+            var:"x".into(),some:Box::new(Expr::Ident("x".into(),span)),
+            none:Box::new(Expr::Number(0.,span)),span,
+        };
+        let _=computed_string_arm(&expr,&Scope::default(),&Shapes::default(),&[StyleId::Opacity],&[]);
+    }
     fn computed_string_arm<'a>(e: &'a Expr, scope: &Scope, shapes: &Shapes, rows: &[StyleId], bound: &[Bound<'a>]) -> Option<Span> {
         let expected=super::super::computed_string_arm(e,scope,shapes,rows,bound);
         let mut graph=super::arm_projection::Arms::default();

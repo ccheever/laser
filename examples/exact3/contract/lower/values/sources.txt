@@ -5,3 +5,6 @@ arms.lsrk
 overflow.lsrk
 contain.lsrk
 style_syntax.lsrk
+format.lsrk
+containment.lsrk
+edits.lsrk

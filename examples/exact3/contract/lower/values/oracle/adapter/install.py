@@ -17,7 +17,7 @@ def strings(data):
     return json.dumps(data.decode().split('\0'),ensure_ascii=False)
 
 def install(lower):
-    for module in ['metrics']:
+    for module in ['metrics','containment']:
         shutil.copy(here/(module+'.rs'),lower)
     shutil.copy(here/'common.rs',lower/'values_ffi.rs')
     with (lower/'lib.rs').open('a') as f:
@@ -25,6 +25,9 @@ def install(lower):
     shutil.copy(here/'stream.rs',lower/'values_stream.rs')
     with (lower/'lib.rs').open('a') as f:
         f.write('mod values_stream;\n')
+    edits=lower/'edits.rs'
+    s=edits.read_text()
+    edits.write_text((here/'edits.rs').read_text()+'\n'+s[s.index('#[cfg(test)]'):])
     ov=lower/'overflow.rs'
     original=ov.read_text()
     ov.write_text((here/'overflow.rs').read_text()+'\n'+original[original.index('#[cfg(test)]'):])
