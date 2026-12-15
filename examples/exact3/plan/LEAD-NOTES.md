@@ -340,3 +340,22 @@ PlanTable, PlanText and PlanError layouts unchanged. For a table field
 error use zero-based schema ordinals. Header fields 0 through 6 follow
 format.json, followed by ext_features, compiler_identity and pool_mask.
 The directory has table ID PLAN_NONE-1 and table_id field 0.
+
+## Combined run at 26c94f18e
+
+### schema
+
+The unmodified schema/check.sh exited 1 in the exact-plan build.
+The first diagnostic was `rust-lld: error: duplicate symbol: laser_base_compare`.
+The other six symbols were laser_base_find, laser_base_split,
+laser_base_ascii, laser_base_scalar, laser_base_validate and laser_base_case.
+The two objects in libschema_rows.rlib came from libschema.a and librows.a.
+Both a cache hit and an isolated clean compile of rows.lsrk exported
+all seven symbols according to `nm -g librows.a`.
+
+In schema/oracle/check.py the row reader's text prefix still has public
+functions after removing the annotation. Change just that prefix to
+`join('vendor/base/text').replace('@export_abi\npub fn base_', 'fn base_')`.
+Leave the generator and the vendored file intact. Rerun integration
+and the complete check on the current compiler. The production join
+already contains a single text module. No shared types change.
