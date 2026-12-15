@@ -13,6 +13,10 @@ import measure
 import post
 import enqueue
 import pairs
+import direct
+import retire
+import product
+import initial
 import clock
 import turn
 import resources
@@ -24,7 +28,7 @@ from sides import literal
 from stack import boolean, driver
 
 base = Path('engine/oracle')
-source = join.base + join.tabs + ce_providers.kept_declaration() + join.join('vendor/scene/types', 'vendor/scene/row_pairs', 'paint/index', 'windows/bounds', *('engine/'+Path(name).stem for name in Path('engine/join.list').read_text().splitlines()))
+source = join.base + join.tabs + ce_providers.kept_declaration() + join.join(*ce_providers.viewport, 'vendor/scene/types', 'vendor/scene/row_pairs', 'paint/index', 'windows/bounds', *('engine/'+Path(name).stem for name in Path('engine/join.list').read_text().splitlines()))
 
 
 def harvest():
@@ -47,7 +51,7 @@ def suite(text):
         if kind == 'product':
             width, height, font, error = args
             status = [None, "use a representable viewport and body font", "layout.font-range"].index(error)
-            tests += f'\tif ce_product(width:{width},height:{height},font:{font})!={status}: return false\n'
+            tests += f'\tif ce_product_status(width:{width},height:{height},font:{font})!={status}: return false\n'
             if error:
                 tests += f'\tif not ce_test_detail(tag:{status},url:b"",expected:{literal(error.encode())}): return false\n'
         elif kind == 'tabs':
@@ -118,13 +122,14 @@ fn test_ce_life_read_effects() -> bool:
 		if not ce_check_reads(flags:data.read_u32_le(at),count:data.read_u64_le(at+4),expected:data.read_u32_le(at+12),order:data.read_u64_le(at+16)): return false
 	return true
 """
-    return tests + measure.tests() + post.tests() + enqueue.tests() + pairs.tests() + clock.tests() + turn.tests() + resources.tests() + selection.tests() + query.tests() + dispatch.tests() + usage.tests()
+    return tests + measure.tests() + post.tests() + enqueue.tests() + pairs.tests() + direct.tests() + retire.tests() + product.tests() + clock.tests() + turn.tests() + resources.tests() + selection.tests() + query.tests() + dispatch.tests() + usage.tests()
 
 
 def mutations():
     return [
         ('reserved detail extent', 'size>=SC_SHORT-pos: return false', 'size>SC_SHORT-pos: return false'),
         ('missing detail', 'if not sc_fits(pos:first,limit:SC_NONE,size:last)', 'if sc_fits(pos:first,limit:SC_NONE,size:last)'),
+        ('session end header', 'log[0]>=as_u64(log.len) or as_u64(cursor)', 'log[0]>as_u64(log.len) or as_u64(cursor)'),
         ('request extent', 'or op>15: return 0', 'or op>16: return 0'),
         ('passive deadline', 'if q[0]==0 or op>=14:', 'if q[0]==0 or op>=15:'),
         ('scoped sample', 'if op<=5: return 2 // drain', 'if op<5: return 2 // drain'),
@@ -135,7 +140,7 @@ def mutations():
         ('suspended arm', 'if op==10: return 7 // no arm', 'if op==10: return 3 // no arm'),
         ('suspended reply', 'return 8 // session check', 'return 4 // session check'),
         ('hold completions', 'if op==13: return 9 // hold', 'if op==13: return 10 // hold'),
-    ] + pairs.mutations() + enqueue.mutations() + usage.mutations() + dispatch.mutations() + query.mutations() + selection.mutations() + resources.mutations() + turn.mutations() + [
+    ] + retire.mutations() + direct.mutations() + pairs.mutations() + enqueue.mutations() + usage.mutations() + dispatch.mutations() + query.mutations() + selection.mutations() + resources.mutations() + turn.mutations() + [
         ('session tag', 'if tag==3: return 9', 'if true: return 9'),
         ('reserve sentinel', 'if start>=SC_NONE-size:', 'if start>SC_NONE-size:'),
         ('double or copy', 'capacity<2147483647 and capacity*2>=end', 'capacity<2147483647 or capacity*2>=end'),
@@ -154,8 +159,10 @@ def mutations():
         ('unlinked routes', 'if not routes or (selected', 'if routes or (selected'),
         ('inspect plan', 'if not scanned: return 1', 'if not scanned: return 2'),
         ('negative zero', 'font&0x7fffffff', 'font&0xffffffff'),
-        ('dimension before font', 'ce_windows_point(height): return 1\n\tif (font&', 'ce_windows_point(height): return 2\n\tif (font&'),
-        ('last font', 'font>0x4a4ccccc: return 2', 'font>=0x4a4ccccc: return 2'),
+        ('dimension before font', 'if result==CE_VIEWPORT_INVALID: return 1', 'if result==CE_VIEWPORT_INVALID: return 2'),
+        ('last font', 'points<=CORE_FONT_SIZE_END', 'points<CORE_FONT_SIZE_END'),
+        ('product width', 'dst[0]=w\n\tdst[1]=h', 'dst[0]=h\n\tdst[1]=h'),
+        ('product font refusal', 'if result==CE_VIEWPORT_FONT_RANGE: return 2', 'if result==CE_VIEWPORT_FONT_RANGE: return 1'),
         ('location', 'if linked and router:', 'if linked or router:'),
         ('folding', 'if not native and (edits', 'if native and (edits'),
         ('viewport resource', 'if data and viewport:', 'if data or viewport:'),
@@ -268,6 +275,7 @@ def main():
         return
     c.source_check()
     assert harvest() == text
+    initial.compare(c)
     uses = (base / 'usage.jsonl').read_text()
     assert usage.capture(c) == uses
     queued = (base / 'dispatch.json').read_text()
@@ -282,6 +290,10 @@ def main():
     assert turn.capture(c) == journals
     turns = (base / 'clock.jsonl').read_text()
     assert clock.capture(c) == turns
+    transfers = (base / 'retire.jsonl').read_text()
+    assert retire.capture(c) == transfers
+    calls = (base / 'direct.jsonl').read_text()
+    assert direct.capture(c) == calls
     matches = (base / 'pairs.jsonl').read_text()
     assert pairs.capture(c) == matches
     admissions = (base / 'enqueue.jsonl').read_text()
@@ -290,6 +302,7 @@ def main():
     assert post.capture(c) == events
     assert measure.capture(c) == (base / 'measure.jsonl').read_text()
     c.build('lifecycle', source)
+    product.compare(c)
     assert usage.capture(c, adapted=True) == uses
     assert dispatch.capture(c, adapted=True) == queued
     assert query.capture(c, adapted=True) == answers
@@ -297,6 +310,8 @@ def main():
     assert resources.capture(c, adapted=True) == saved
     assert turn.capture(c, adapted=True) == journals
     assert clock.capture(c, adapted=True) == turns
+    assert retire.capture(c, adapted=True) == transfers
+    assert direct.capture(c, adapted=True) == calls
     assert pairs.capture(c, adapted=True) == matches
     assert enqueue.capture(c, adapted=True) == admissions
     assert post.capture(c, adapted=True) == events
@@ -313,6 +328,9 @@ def main():
         resource_traces=len(saved.splitlines()),
         journal_traces=len(journals.splitlines()),
         clock_traces=len(turns.splitlines()),
+        constructor_samples=189, generated_samples=1000000,
+        layout_transfers=len(transfers.splitlines()),
+        direct_calls=len(calls.splitlines()),
         row_pairs=len(matches.splitlines()),
         bare_enqueues=len(admissions.splitlines()),
         post_requests=len(events.splitlines()),
@@ -331,6 +349,9 @@ def main():
                           'rustc engine/oracle/resources.rs with stock open methods and resource predicate then adapter',
                           'rustc engine/oracle/turn.rs with stock methods then adapter in eight configurations',
                           'rustc engine/oracle/clock.rs with pinned drive then adapter and liblifecycle.a',
+                          'rustc viewport/oracle/sample.rs with ce_product and one million extra triples',
+                          'rustc engine/oracle/retire.rs with pinned after and stock and K layout transfers',
+                          'rustc engine/oracle/direct.rs with stock and adapted methods in two configurations',
                           'rustc engine/oracle/pairs.rs against stock and K row pair collectors',
                           'rustc engine/oracle/enqueue.rs with pinned and adapted bare enqueue with and without native',
                           'rustc engine/oracle/post.rs with pinned post then adapter and liblifecycle.a in four cfg combinations',

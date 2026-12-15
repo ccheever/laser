@@ -1,0 +1,86 @@
+const WEB_REGIONS_PREPARE: Slice[u8]=b"const name=routeURL(destination).row.name,paint=regionPrepareView(name,regionViews.get(name),destination);"
+const WEB_REGIONS_OPENING: Slice[u8]=b"let coldAddress;try{coldAddress=routeURL(location.pathname+location.search,true);if(coldAddress.url!==location.pathname+location.search)history.replaceState(history.state,'',coldAddress.url+location.hash);}catch(refusal){r.textContent=JSON.stringify(refusal);return;}"
+
+@export_abi
+pub fn web_regions_opening(prelude: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not web_regions_valid(prelude): return -2
+	var pos: u32=0
+	if not web_regions_put(edit dst:, edit pos:, s: prelude): return -1
+	if not web_regions_put(edit dst:, edit pos:, s: WEB_REGIONS_OPENING): return -1
+	return as_i64(pos)
+
+@export_abi
+pub fn web_regions_view(factory: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not web_regions_valid(factory): return -2
+	var pos: u32=0
+	if not web_regions_put(edit dst:, edit pos:, s: b"const regionViews=new Map();let regionCandidate=null;"): return -1
+	if not web_regions_put(edit dst:, edit pos:, s: factory): return -1
+	if not web_regions_put(edit dst:, edit pos:, s: b"const view=()=>{const name=routeTop()[1];if(regionCandidate?.[0]===name)return regionCandidate[1];const factory=regionViews.get(name);if(!factory)throw Error('Region not loaded: '+name);return factory();}"): return -1
+	return as_i64(pos)
+
+@export_abi
+pub fn web_regions_overlap(path, file: Slice[u8]) -> i32:
+	facets no_gc, fuel
+	if not web_regions_valid(path) or not web_regions_valid(file): return -2
+	if path.len==file.len and path.eq_at(0,file): return 1
+	if path.len>file.len and path[file.len]==47 and path.eq_at(0,file): return 1
+	if file.len>path.len and file[path.len]==47 and file.eq_at(0,path): return 1
+	return 0
+
+fn web_regions_alpha(c: u8) -> bool:
+	return (c>=65 and c<=90) or (c>=97 and c<=122) or c==95
+
+@export_abi
+pub fn web_regions_literal_route(name, path: Slice[u8], missing: bool) -> bool:
+	facets no_gc, fuel
+	if name.len==0: return false
+	for i in 0..<name.len:
+		let c=name[i]
+		if not web_regions_alpha(c) and (i==0 or c<48 or c>57): return false
+	if path.len==0: return missing
+	if path[0]!=47: return false
+	if path.len==1: return true
+	if path.len>=8 and path.eq_at(0,b"/regions") and (path.len==8 or path[8]==47): return false
+	for i in 1..<path.len:
+		let c=path[i]
+		if c==47:
+			if path[i-1]==47 or i+1==path.len: return false
+		else if not web_regions_alpha(c) and c!=45 and (c<48 or c>57): return false
+	return true
+
+// The publication supplies reachable walks grouped by document. An access
+// conflicts only with a different document. Router writes are forwards.
+@export_abi
+pub fn web_regions_literal(router, slots, derives: u32, events: Slice[u32]) -> i32:
+	facets no_gc, fuel
+	if events.len%3!=0 or router>=slots: return -3
+	var reached: Arena[u8]=arena_new(0)
+	var readers: Arena[u32]=arena_new(0)
+	var writers: Arena[u32]=arena_new(0)
+	for i in 0..<derives:
+		if not reached.push(0): return -1
+	for i in 0..<slots:
+		if not readers.push(0) or not writers.push(0): return -1
+	var seen: u32=0
+	for i in 0..<events.len/3:
+		let doc=events[i*3]
+		let op=events[i*3+1]
+		let id=events[i*3+2]
+		if doc==0: return -3
+		if op==7:
+			if id>=derives: return -3
+			if reached.at(id)==0:
+				reached[id]=1
+				seen+=1
+		if op!=6 and op!=34: continue
+		if id>=slots: return -3
+		if id==router: continue
+		if writers.at(id)!=0 and writers.at(id)!=doc: return 0
+		if op==34:
+			if readers.at(id)!=0 and readers.at(id)!=doc: return 0
+			writers[id]=doc
+		if readers.at(id)==0: readers[id]=doc
+	if seen==derives: return 1
+	return 0

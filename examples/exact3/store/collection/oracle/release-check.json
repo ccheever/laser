@@ -1,0 +1,63 @@
+{
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "base_snapshot": "006",
+  "implementation": "c701c08d2",
+  "adapter": {
+    "command": "cargo test --offline --locked --release --no-fail-fast -p exact-collection --test acceptance --test container_cost -- --ignored --test-threads=1",
+    "passed": [
+      "maintenance::sqlite::sqlite_hole_mark_after_page",
+      "mark_work::large_marks_and_reclaim",
+      "page_work::large_light_pricing",
+      "page_work::large_page_work",
+      "point_work::large_point_work",
+      "window_candidate::schedules::generated_window_64",
+      "window_candidate::schedules::generated_window_hole_cut_regression",
+      "window_candidate::schedules::window_notice_overflow_gathers_only_uncached_changed_bodies",
+      "window_candidate::window_in_run_edit_work",
+      "window_candidate::window_work_large",
+      "allocation_bounds",
+      "allocation_bounds_refuse_an_extra_allocation_per_edit",
+      "readings_map",
+      "readings_sqlite"
+    ],
+    "failed": [
+      "window_candidate::schedules::generated_window_hourly",
+      "window_candidate::schedules::generated_window_moved_anchor_regression"
+    ],
+    "exit": 101
+  },
+  "reference": {
+    "command": "cargo test --offline --locked --release -p exact-collection --test acceptance -- --ignored generated_window_hourly generated_window_moved_anchor_regression --test-threads=1",
+    "passed": [],
+    "failed": [
+      "window_candidate::schedules::generated_window_hourly",
+      "window_candidate::schedules::generated_window_moved_anchor_regression"
+    ],
+    "exit": 101
+  },
+  "reading": {
+    "command": "cargo test --offline --locked --release --no-fail-fast -p exact-collection --test reading -- --ignored --test-threads=1",
+    "passed": [
+      "controls",
+      "hourly"
+    ],
+    "failed": [],
+    "exit": 0
+  },
+  "matching_failures": [
+    [
+      "assertion `left == right` failed: settled window anchor",
+      "  left: Some(Located { identity: Identity { collection: 7, key: [Text(\"new-27\")] }, position: Position { order: [Text(\"room\\0\"), Number(348.75)], key: [Text(\"new-27\")] } })",
+      " right: None",
+      "window schedule seed 106, step 59, Credit"
+    ],
+    [
+      "assertion `left == right` failed: settled window anchor",
+      "  left: Some(Located { identity: Identity { collection: 7, key: [Text(\"new-7\")] }, position: Position { order: [Text(\"room\\0\"), Number(0.25)], key: [Text(\"new-7\")] } })",
+      " right: Some(Located { identity: Identity { collection: 7, key: [Text(\"0256\")] }, position: Position { order: [Text(\"room\\0\"), Number(256.0)], key: [Text(\"0256\")] } })",
+      "window schedule seed 135, step 47, Credit"
+    ]
+  ],
+  "scope": "Ignored release tests of exact-collection. Reference reruns cover the two failed schedules. The later notice ABI test changes only the separate boundary test module."
+}

@@ -5,6 +5,10 @@ from pathlib import Path
 SEEDS=[
     ("begin","if not loaded","if loaded"),
     ("path","dst[pos+1]=191","dst[pos+1]=190"),
+    ('offset','if present','if not present'),
+    ('lend','if installed','if not installed'),
+    ('time','not completed','completed'),
+    ('diagnostic','clock reads','clock gives'),
     ('boot','offset+elapsed','offset-elapsed'),
     ('bracket','span>1.0','span>10.0'),
     ('wall','-elapsed','+elapsed'),
@@ -14,6 +18,8 @@ SEEDS=[
     ('live','+elapsed','-elapsed'),
     ('product','0x12801','0x10801'),
     ('registry','action:,','action: 0,'),
+    ('bind','word|8','word|4'),
+    ('style','return 4','return 3'),
     ('account','return 3','return 2'),
     ('start','clock.wake==archive','clock.wake!=archive'),
     ('draw','status==0','status!=0'),
@@ -22,6 +28,8 @@ SEEDS=[
     ('partition','first: false','first: true'),
     ('directory','return 2','return 1'),
     ('directory_result','return 5','return 4'),
+    ('access','phase==1','phase==2'),
+    ('signal','if measured','if not measured'),
     ('attempt','if phase==2','if phase==1'),
     ('remaining','1000000000','1000000'),
     ('message','dst[pos+1]=191','dst[pos+1]=190'),
@@ -40,6 +48,8 @@ SEEDS=[
     ('due','<=','<'),
     ('drain','4+state[1]','4-state[1]'),
     ('arrive','not clocked','clocked'),
+    ('accept','operation<=4','operation<4'),
+    ('view','return 5','return 4'),
     ('verdict','value==EA_IDLE','value==3'),
     ('session','return 3','return 2'),
     ('image','count>arena','count>=arena'),
@@ -68,10 +78,30 @@ def check(src,tests,test,report):
     missed=[name for i,(name,_,_) in enumerate(SEEDS) if i not in seen]
     assert not missed,missed
     report['seeds']={'refused':len(seen),'failures':len(failures)}
-    with Path('mutation-sweep.tsv').open() as f:
+    report['previous_kmutate']=sweep('mutation-sweep.tsv')
+
+def sweep(path):
+    def identity(r):
+        return tuple(r[k] for k in ('file','line','was','became'))
+    with Path('mutation-survivors.tsv').open() as f:
+        same={identity(r):r['reason'] for r in csv.DictReader(f,delimiter='\t')}
+    with Path(path).open() as f:
         table=list(csv.DictReader(f,delimiter='\t'))
+    expected={p.name for p in Path('.').glob('*.lsrk') if p.name!='types.lsrk'}
+    assert expected=={r['file'] for r in table}
+    seen=set()
     for row in table:
         line=Path(row['file']).read_text().splitlines()[int(row['line'])-1].strip()
-        assert row['result']=='refused' and row['source'].strip()==line,(line,row)
-    report['previous_kmutate']={'seeded':len(table),'refused':len(table),
-        'files':sorted({r['file'] for r in table}),'command':'oracle/mutate.sh'}
+        assert row['source'].strip()==line,(line,row)
+        if row['result']=='SURVIVED':
+            assert same[identity(row)],row
+            seen.add(identity(row))
+        else:
+            assert row['result']=='refused',row
+    assert seen==set(same)
+    return {'seeded':len(table),'refused':sum(r['result']=='refused' for r in table),
+            'equivalent':len(seen),'files':sorted(expected),'command':'oracle/mutate.sh'}
+
+if __name__=='__main__':
+    import sys
+    print(sweep(sys.argv[1]))

@@ -1,0 +1,239 @@
+from "types.lsrk" import WebTransport
+const WEB_ROUTING_RETIRE_LAUNCH: Slice[u8]=b"launch.retire();launch=null;"
+const WEB_ROUTING_ATTACH: Slice[u8]=b"const launchScript=r.exactLaunchScript;delete r.exactLaunchScript;let launch=launchScript.exactLaunch;launchScript.remove();"
+const WEB_ROUTING_SHARE: Slice[u8]=b"const {routeRows,paramNames,routeURL,routePathname,urlEncode,encode,formatters,fetchRequest,requestArgs}=launch;"
+const WEB_ROUTING_TRACE_REQUEST: Slice[u8]=b"const {request}=entry,forced=entry.forced||false;work.push({ticket,forced,method:request.method,url:request.url,body:request.body,headers:request.headers});"
+const WEB_ROUTING_LAUNCH_TAKE: Slice[u8]=b"const {request,forced=false}=entry,held=launch?.take(entry.resource,request,forced,routeTop()[2]);if(held)entry.controller=held.controller;"
+const WEB_ROUTING_LAUNCH_TAKE_KEYED: Slice[u8]=b"const {request,forced=false}=entry,held=launch?.take(resources[entry.resource]?.family??entry.resource,request,forced,routeTop()[2]);if(held)entry.controller=held.controller;"
+const WEB_ROUTING_STARTUP_ACCEPTS: Slice[u8]=b"function startupAccepts(entry){if(entry.status!=='Pending')return false;const row=resources[entry.resource];if(row?.active===entry&&row.enabled)return true;entry.status='Cancelled';cancelled.push(entry.capability.ticket);entry.controller?.abort();return false;}"
+const WEB_ROUTING_STARTUP_ACCEPTS_RELEASE: Slice[u8]=b"function startupAccepts(entry){if(!book.has(entry.capability))return false;const row=resources[entry.resource];if(row?.active===entry&&row.enabled)return true;book.delete(entry.capability);entry.controller?.abort();return false;}"
+const WEB_ROUTING_APP_MUTATION: Slice[u8]=b"async function appMutationStart(entry) {\n  const {appSource, args} = entry.request;\n  let reply;\n  try {\n    const current = () => !hidden && mutations[entry.mutation].active.includes(entry);\n    const module = await $appLoad(appSource,current);\n    if (!current()) return;\n    const call = module[appSource];\n    reply = {value: await call(...args)};\n  } catch (error) {\n    reply = {kind: 'Error', message: String(error?.message ?? error)};\n  }\n  complete(entry.capability, reply);\n}\n\nfunction appMutationReply(entry, reply) {\n  const source = entry.request.appSource;\n  if (reply.kind) return {failure: ['error', source + ': ' + reply.message, '']};\n  try {\n    return {value: mutations[entry.mutation].decode(reply.value)};\n  } catch (error) {\n    return {failure: ['shape', source + ': ' + error.message, '']};\n  }\n}\n"
+const WEB_ROUTING_REQUEST_TRANSPORT: Slice[u8]=b"/*request.options*//*request.dispatch*/fetch(request.url,options).then(async response=>{const rd=response.body?.getReader();let body='';if(!rd){body=await response.text();if(body.length>67108864)throw Object.assign(Error('HTTP response exceeds limit'),{kind:'Refused'});}else{const dec=new TextDecoder();let size=0;try{for(;;){const {done,value}=await rd.read();if(done)break;if((size+=value.length)>67108864)throw Object.assign(Error('HTTP response exceeds limit'),{kind:'Refused'});body+=dec.decode(value,{stream:true});}body+=dec.decode();}catch(e){await rd.cancel().catch(()=>{});throw e;}}return /*reply{*/complete(capability,/*}else{*/(/*}reply*/{status:response.status,body/*keep-headers{*/,cc:response.headers?.get?.('cache-control')||'',vary:response.headers?.get?.('vary')||''/*}keep-headers*/}/*reply{*/)/*}else{*/)/*}reply*/;}).catch(error=>/*reply{*/complete(capability,/*}else{*/(/*}reply*/{kind:error.kind||(error.name==='AbortError'?'Refused':error.name==='TimeoutError'?'Timeout':'Network'),message:error.message}/*reply{*/)/*}else{*/)/*}reply*/)/*request.finish*/;\n"
+const WEB_ROUTING_ROUTE_REQUEST_LAUNCH: Slice[u8]=b"const held=new Map(),address=location.pathname+location.search;\nlet launchEntry=globalThis.navigation?.currentEntry,entry;\n/*work{*/const work={prepared:0,starts:0,probes:0,promoted:0,retired:0,caught:0};/*}else{*//*}work*/\nfunction start(index,source,args){\n  /*work{*/work.prepared++;/*}else{*//*}work*/\n  const request=formatters[source](args);\n  return ()=>{\n    try{\n      const controller=new AbortController();\n      const reply=fetchRequest(request,controller,false,location.origin+entry.url);\n      /*work{*/work.starts++;/*}else{*//*}work*/held.set(index,{/*args{*/args,/*}else{*//*}args*/controller,reply});\n    }catch{/*work{*/work.caught++;/*}else{*//*}work*/}\n  };\n}\nfunction pageExit(event){if(!event.persisted)retire();}\nfunction retire(){\n  removeEventListener('pagehide',pageExit);\n  /*work{*/work.retired+=held.size;/*}else{*//*}work*/for(const pending of held.values())pending.controller.abort();\n  held.clear();launchEntry=entry=null;\n}\nconst script=document.body.exactLaunchScript=document.currentScript;\nscript.exactLaunch={routeRows,paramNames,routePathname,urlEncode,encode,formatters,fetchRequest,retire,requestArgs,\n  attach(){if(globalThis.navigation?.currentEntry?.key!==launchEntry?.key)retire();},\n  routeURL(raw,external){if(external&&raw===address&&entry)return entry;return routeURL(raw,external);},\n  onSettled(cb){if(held.size)Promise.allSettled([...held.values()].map(p=>p.reply)).then(()=>cb());},\n  /*work{*/work,/*}else{*//*}work*/take(index,request,forced,url){\n    const pending=held.get(index);\n    /*work{*/work.probes++;/*}else{*//*}work*/\n    if(pending&&!forced&&url===entry.url&&globalThis.navigation?.currentEntry?.key===launchEntry?.key/*args{*/&&JSON.stringify(request[requestArgs])===JSON.stringify(pending.args)/*}else{*//*}args*/){\n      /*work{*/work.promoted++;/*}else{*//*}work*/held.delete(index);return pending;\n    }\n  }\n};\naddEventListener('pagehide',pageExit);\ntry{entry=routeURL(address,true);}catch{}\n"
+
+@export_abi
+pub fn web_routing_attach(startup: u8, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if startup>1: return -3
+	var p: i64=0
+	p=web_routing_put(edit dst:, p:, s: WEB_ROUTING_ATTACH)
+	p=web_routing_put(edit dst:, p:, s: WEB_ROUTING_SHARE)
+	if startup==0:
+		p=web_routing_put(edit dst:, p:, s: b"launch.attach();queueMicrotask(()=>{")
+		p=web_routing_put(edit dst:, p:, s: WEB_ROUTING_RETIRE_LAUNCH)
+		p=web_routing_put(edit dst:, p:, s: b"});")
+	return p
+
+fn web_routing_transport(flags: u32) -> WebTransport:
+	return WebTransport(startup: flags&1, development: (flags>>1)&1, keyed: (flags>>2)&1, mutations: (flags>>3)&1, app_mutations: (flags>>4)&1, modules: (flags>>5)&1)
+
+@export_abi
+pub fn web_routing_decode(flags: u32) -> i64:
+	if flags>63: return -3
+	let t=web_routing_transport(flags)
+	if (t.startup==1 or t.keyed==1) and t.mutations==0: return 1
+	return 0
+
+// A checked fixed template has four reply choices and one optional header block.
+@export_abi
+pub fn web_routing_sender(s: Slice[u8], flags: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if flags>15: return -3
+	if not web_routing_valid(s): return -2
+	let shared=web_routing_bit(flags:, mask: 1)
+	let normalized=web_routing_bit(flags:, mask: 2)
+	let startup=web_routing_bit(flags:, mask: 4)
+	let headers=web_routing_bit(flags:, mask: 8)
+	if web_routing_count(s:, key: b"/*reply{*/")!=4: return -3
+	if web_routing_count(s:, key: b"/*}else{*/")!=4: return -3
+	if web_routing_count(s:, key: b"/*}reply*/")!=4: return -3
+	let left=b"/*keep-headers{*/"
+	let right=b"/*}keep-headers*/"
+	if web_routing_count(s:, key: left)!=1 or web_routing_count(s:, key: right)!=1: return -3
+	let a=web_routing_find(s:, key: left, start: 0)
+	let b=web_routing_find(s:, key: right, start: a+left.len)
+	if b==s.len: return -3
+	var p: i64=0
+	if shared:
+		p=web_routing_put(edit dst:, p:, s: b"function fetchRequest(request,controller,forced,referrer){")
+	else if startup:
+		p=web_routing_put(edit dst:, p:, s: b"function sendRequest(entry,referrer){")
+	else:
+		p=web_routing_put(edit dst:, p:, s: b"function carry(capability,request,controller,forced){")
+	if startup:
+		p=web_routing_put(edit dst:, p:, s: b"const {capability,request,forced=false}=entry,controller=entry.controller=new AbortController();")
+	if p<0: return p
+	var temp: Arena[u8]=arena_new(s.len)
+	var end=s.len
+	while end>0 and (s[end-1]==32 or s[end-1]==10 or s[end-1]==13 or s[end-1]==9): end-=1
+	for i in 0..<end:
+		if i>=a and i<b+right.len and (not headers or i<a+left.len or i>=b): continue
+		if not temp.push(s[i]): return -1
+	let n=web_routing_choose(s: temp.as_slice(), name: b"reply", yes: not normalized, edit dst: dst.tail_mut(as_u32(p)))
+	if n<0: return n
+	p+=n
+	if shared or startup:
+		p=web_routing_patch(edit dst:, n: p, key: b"/*request.options*/", value: b"const options={method:request.method,headers:request.headers,body:request.body||undefined,signal:controller.signal,redirect:'error',credentials:'omit',referrer};if(request.method==='GET')options.cache=forced?'reload':'default';", count: 1)
+	else:
+		p=web_routing_patch(edit dst:, n: p, key: b"/*request.options*/", value: b"const options={method:request.method,headers:request.headers,body:request.body||undefined,signal:controller.signal,redirect:'error',credentials:'omit'};if(request.method==='GET')options.cache=forced?'reload':'default';", count: 1)
+	if shared:
+		p=web_routing_patch(edit dst:, n: p, key: b"/*request.dispatch*/", value: b"return ", count: 1)
+	else:
+		p=web_routing_patch(edit dst:, n: p, key: b"/*request.dispatch*/", value: b"", count: 1)
+	if normalized and not shared:
+		p=web_routing_patch(edit dst:, n: p, key: b"/*request.finish*/", value: b".then(reply=>complete(capability,reply))", count: 1)
+	else:
+		p=web_routing_patch(edit dst:, n: p, key: b"/*request.finish*/", value: b"", count: 1)
+	p=web_routing_put(edit dst:, p:, s: b"}")
+	return p
+
+fn web_routing_carrier(t: WebTransport, launch, normalized, keep: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var p: i64=0
+	if t.startup==1:
+		if t.development==1:
+			p=web_routing_put(edit dst:, p:, s: WEB_ROUTING_STARTUP_ACCEPTS)
+		else:
+			p=web_routing_put(edit dst:, p:, s: WEB_ROUTING_STARTUP_ACCEPTS_RELEASE)
+	if launch:
+		if t.startup==1:
+			p=web_routing_put(edit dst:, p:, s: b"function sendRequest(entry,referrer,held){const {capability,request,forced=false}=entry;(held?.reply??fetchRequest(request,entry.controller=new AbortController(),forced,referrer)).then(reply=>complete(capability,reply));}")
+		else:
+			p=web_routing_put(edit dst:, p:, s: b"function carry(capability,request,controller,forced){const e=book.get(capability),held=launch?.take(")
+			if t.keyed==1:
+				p=web_routing_put(edit dst:, p:, s: b"resources[e.resource]?.family??")
+			p=web_routing_put(edit dst:, p:, s: b"e.resource,request,forced,routeTop()[2]);if(held)e.controller=held.controller;(held?held.reply:fetchRequest(request,controller,forced)).then(reply=>complete(capability,reply));}")
+	else:
+		if p<0: return p
+		var flags=t.startup*4
+		if normalized: flags+=2
+		if keep: flags+=8
+		let n=web_routing_sender(s: WEB_ROUTING_REQUEST_TRANSPORT, flags:, edit dst: dst.tail_mut(as_u32(p)))
+		if n<0: return n
+		p+=n
+	if t.startup==1:
+		p=web_routing_put(edit dst:, p:, s: b"function carry(entry){")
+		if launch:
+			p=web_routing_put(edit dst:, p:, s: b"launch?.attach();")
+			if t.keyed==1:
+				p=web_routing_put(edit dst:, p:, s: WEB_ROUTING_LAUNCH_TAKE_KEYED)
+			else:
+				p=web_routing_put(edit dst:, p:, s: WEB_ROUTING_LAUNCH_TAKE)
+		p=web_routing_put(edit dst:, p:, s: b"if(!cold")
+		if t.mutations==1:
+			p=web_routing_put(edit dst:, p:, s: b"||entry.mutation!==undefined")
+		p=web_routing_put(edit dst:, p:, s: b")return sendRequest(entry,undefined")
+		if launch:
+			p=web_routing_put(edit dst:, p:, s: b",held")
+		p=web_routing_put(edit dst:, p:, s: b");const referrer=location.href;cold.then(()=>{if(!startupAccepts(entry))return;try{sendRequest(entry,referrer")
+		if launch:
+			p=web_routing_put(edit dst:, p:, s: b",held")
+		p=web_routing_put(edit dst:, p:, s: b");}catch(error){complete(entry.capability,{kind:'Network',message:error.message});}});}")
+	p=web_routing_put(edit dst:, p:, s: b"\n")
+	if t.app_mutations==1:
+		p=web_routing_put(edit dst:, p:, s: WEB_ROUTING_APP_MUTATION)
+	return p
+
+fn web_routing_piece(tag: u32, t: WebTransport, flags: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let launch=web_routing_bit(flags:, mask: 64)
+	var p: i64=0
+	if tag==0:
+		p=web_routing_put(edit dst:, p:, s: b"const requestFor=(source,args)=>")
+		if launch:
+			p=web_routing_put(edit dst:, p:, s: b"{const request=")
+		if t.modules==1:
+			p=web_routing_put(edit dst:, p:, s: b"Array.isArray(source)?{module:source,args}:")
+		if t.app_mutations==1:
+			p=web_routing_put(edit dst:, p:, s: b"typeof source==='string'?{appSource:source,args}:")
+		p=web_routing_put(edit dst:, p:, s: b"sources[source](args);")
+		if launch:
+			p=web_routing_put(edit dst:, p:, s: b"if(launch)request[requestArgs]=args;return request;};")
+	else if tag==1:
+		if not launch:
+			p=web_routing_put(edit dst:, p:, s: b"const encode=value=>encodeURIComponent(String(value)).replace(/[!'()*]/g,c=>'%'+c.charCodeAt(0).toString(16).toUpperCase());")
+	else if tag==2 or tag==3:
+		if tag==2+t.startup:
+			return web_routing_carrier(t:, launch:, normalized: web_routing_bit(flags:, mask: 128), keep: web_routing_bit(flags:, mask: 256), edit dst:)
+	else if tag==4:
+		if t.startup==1:
+			p=web_routing_put(edit dst:, p:, s: b";book.set(capability,Object.assign(entry,{capability,status:'Pending'}));")
+		else:
+			p=web_routing_put(edit dst:, p:, s: b",controller=new AbortController();Object.assign(entry,{capability,controller,status:'Pending'});book.set(capability,entry);")
+	else if tag==5:
+		if t.modules==1:
+			p=web_routing_put(edit dst:, p:, s: b"if(entry.request.module){moduleStart(entry);continue;}")
+		if t.app_mutations==1:
+			p=web_routing_put(edit dst:, p:, s: b"if(entry.request.appSource!==undefined){appMutationStart(entry);continue;}")
+		if t.startup==0 or t.development==1:
+			p=web_routing_put(edit dst:, p:, s: WEB_ROUTING_TRACE_REQUEST)
+		if t.startup==1:
+			p=web_routing_put(edit dst:, p:, s: b"carry(entry);")
+		else:
+			p=web_routing_put(edit dst:, p:, s: b"carry(capability,request,controller,forced);")
+	else:
+		if t.app_mutations==1:
+			p=web_routing_put(edit dst:, p:, s: b"if(entry.request.appSource!==undefined)return appMutationReply(entry,reply);")
+		if web_routing_decode(flags&63)==1:
+			p=web_routing_put(edit dst:, p:, s: b"const row=resources[entry.resource],{source,origin}=row;")
+		else:
+			p=web_routing_put(edit dst:, p:, s: b"const row=entry.mutation===undefined?resources[entry.resource]:mutations[entry.mutation],source=entry.mutation===undefined?row.source:sourceNames[entry.source],origin=entry.mutation===undefined?row.origin:origins[entry.source];")
+	return p
+
+// Bits 0..5 are the frozen WebTransport fields. Launch, normalization and
+// header retention occupy bits 6..8. Detail is the first missing or repeated seam.
+@export_abi
+pub fn web_route_requests_emit(s: Slice[u8], flags: u32, edit detail: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if detail.len==0: return -1
+	detail[0]=0
+	if flags>511: return -3
+	if not web_routing_valid(s): return -2
+	let t=web_routing_transport(flags)
+	var p=web_routing_put(edit dst:, p: 0, s:)
+	var part: FixedArray[u8,4096]=fixed_new()
+	for tag in 0..<7:
+		let n=web_routing_piece(tag:, t:, flags:, edit dst: part.as_mut_slice())
+		if n<0: return n
+		let value=part.as_slice().take(as_u32(n))
+		if tag==0:
+			p=web_routing_patch(edit dst:, n: p, key: b"/*request.factory*/", value: value, count: 1)
+		if tag==1:
+			p=web_routing_patch(edit dst:, n: p, key: b"/*request.encode*/", value: value, count: 1)
+		if tag==2:
+			p=web_routing_patch(edit dst:, n: p, key: b"/*request.transport*/", value: value, count: 1)
+		if tag==3:
+			p=web_routing_patch(edit dst:, n: p, key: b"/*request.startup*/", value: value, count: 1)
+		if tag==4:
+			p=web_routing_patch(edit dst:, n: p, key: b"/*request.grant*/", value: value, count: 1)
+		if tag==5:
+			p=web_routing_patch(edit dst:, n: p, key: b"/*request.send*/", value: value, count: 1)
+		if tag==6:
+			p=web_routing_patch(edit dst:, n: p, key: b"/*request.decode*/", value: value, count: 1)
+
+		if p<0:
+			detail[0]=tag+1
+			return p
+	let retire=b"entry.controller/*request.retire*/.abort();"
+	if t.startup==1:
+		p=web_routing_patch(edit dst:, n: p, key: retire, value: b"entry.controller?.abort();", count: 2)
+	else:
+		p=web_routing_patch(edit dst:, n: p, key: retire, value: b"entry.controller.abort();", count: 2)
+	if p<0: detail[0]=8
+	return p
+
+@export_abi
+pub fn web_routing_boot(s: Slice[u8], flags: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if flags>3: return -3
+	if not web_routing_valid(s): return -2
+	if web_routing_count(s:, key: b"/*work{*/")!=8 or web_routing_count(s:, key: b"/*}work*/")!=8: return -3
+	if web_routing_count(s:, key: b"/*args{*/")!=2 or web_routing_count(s:, key: b"/*}args*/")!=2: return -3
+	if web_routing_count(s:, key: b"/*}else{*/")!=10: return -3
+	var temp: Arena[u8]=arena_new(s.len)
+	for i in 0..<s.len:
+		if not temp.push(0): return -1
+	let n=web_routing_choose(s:, name: b"work", yes: (flags&1)!=0, edit dst: temp.as_mut_slice())
+	if n<0: return n
+	let m=web_routing_choose(s: temp.as_slice().take(as_u32(n)), name: b"args", yes: (flags&2)!=0, edit dst:)
+	return web_routing_trim(edit dst:, n: m)

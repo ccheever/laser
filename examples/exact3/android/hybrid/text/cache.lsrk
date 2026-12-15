@@ -1,0 +1,95 @@
+// Header holds clock, last hit, count, byte end. 8192 bucket heads
+// point into 4096 slots. A slot stores hash, link, offset, length,
+// use time and three metric words. Zero ends a chain. Cache loans
+// are private to the session. A miss ends the loan before measurement.
+fn ah_text_hash(key: Slice[u8]) -> u32:
+	facets fuel
+	var hash: u32=2166136261
+	for i in 0..<key.len:
+		hash=(hash^as_u32(key[i]))*%16777619
+	return hash
+
+fn ah_text_find(table: Slice[u32],bytes,key: Slice[u8],hash: u32) -> u32:
+	facets fuel
+	var pos=table[4+(hash&8191)]
+	while pos!=0:
+		if table[pos]==hash and table[pos+3]==key.len and bytes.eq_at(table[pos+2],key): return pos
+		pos=table[pos+1]
+	return 0
+
+fn ah_text_rebase(t: u32) -> u32:
+	if t<0xfffffbff: return 0
+	return t-0xfffffbff
+
+@export_abi
+pub fn ah_measure_lookup(edit table: Slice[u32],bytes,key: Slice[u8],edit output: Slice[u32]) -> i32:
+	facets fuel
+	if table.len<40964 or output.len<3: return -1
+	if table[2]>4096 or table[3]>bytes.len: return -2
+	if table[0]==0xffffffff:
+		table[1]=ah_text_rebase(t: table[1])
+		for i in 0..<table[2]:
+			let pos=8200+8*i
+			table[pos]=ah_text_rebase(t: table[pos])
+		table[0]=1024
+	table[0]+=1
+	let pos=ah_text_find(table:,bytes:,key:,hash: ah_text_hash(key:))
+	if pos==0: return 0
+	table[pos+4]=table[0]
+	table[1]=table[0]
+	for j in 0..<3:
+		output[j]=table[pos+5+j]
+	return 1
+
+fn ah_text_evict(edit table: Slice[u32],edit bytes: Slice[u8]) -> unit:
+	facets fuel
+	for b in 4..<8196:
+		table[b]=0
+	let n=table[2]
+	table[2]=0
+	table[3]=0
+	if table[0]-table[1]>1024: return
+	for i in 0..<n:
+		let src=8196+8*i
+		if table[0]-table[src+4]>1024: continue
+		let dst=8196+8*table[2]
+		let at=table[3]
+		let size=table[src+3]
+		let start=table[src+2]
+		for k in 0..<size:
+			bytes[at+k]=bytes[start+k]
+		for k in 0..<8:
+			table[dst+k]=table[src+k]
+		let bucket=4+(table[dst]&8191)
+		table[dst+1]=table[bucket]
+		table[bucket]=dst
+		table[dst+2]=at
+		table[2]+=1
+		table[3]+=size
+
+@export_abi
+pub fn ah_measure_insert(edit table: Slice[u32],edit bytes: Slice[u8],key: Slice[u8],values: Slice[u32]) -> i32:
+	facets fuel
+	if table.len<40964 or values.len<3: return -1
+	if table[2]>4096 or table[3]>bytes.len: return -2
+	if key.len>bytes.len-table[3]: return -1
+	if table[2]==4096: ah_text_evict(edit table:,edit bytes:)
+	let hash=ah_text_hash(key:)
+	var pos=ah_text_find(table:,bytes:,key:,hash:)
+	if pos==0:
+		if table[2]>=4096: return -1
+		let bucket=4+(hash&8191)
+		pos=8196+8*table[2]
+		table[pos]=hash
+		table[pos+1]=table[bucket]
+		table[bucket]=pos
+		table[pos+2]=table[3]
+		table[pos+3]=key.len
+		for i in 0..<key.len:
+			bytes[table[3]+i]=key[i]
+		table[2]+=1
+		table[3]+=key.len
+	table[pos+4]=table[0]
+	for j in 0..<3:
+		table[pos+5+j]=values[j]
+	return 1

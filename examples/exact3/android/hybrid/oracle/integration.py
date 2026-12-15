@@ -51,6 +51,9 @@ def integration(root, work, flags, features, record):
     record.append(" ".join(cmd))
     path.write_text(adapter)
     nav_path, nav_src = navigation.install(root, package)
+    import bridge
+    import combined
+    bridge.install(root,package,combined.groups(),work)
     print("+ full adapter suite",flush=True)
     result = suite(tree,cmd,env,work / "integrated.log")
     # Refuse a missing K call at each public forwarding entry. Require a
@@ -63,20 +66,34 @@ def integration(root, work, flags, features, record):
         **{n: ("false","e9_reconcile") for n in
            ("on_user_type","on_engine_text","on_post_complete","on_composition_ended")}
     }
-    refused=[]
+    refused = []
+    fields = entries.copy()
+    nav = navigation.bypasses()
+    entries.update(nav)
     try:
-        for name, (value,case) in entries.items():
-            pos = adapter.index("{",adapter.index("pub fn "+name+"("))+1
-            path.write_text(adapter[:pos]+f"\nreturn {value};\n"+adapter[pos:])
-            target = ["--test","fields_1246"] if name=="encode_field_hints" else ["--lib"]
+        # Instrument the two adapters in one build. Select one early
+        # return per test process and check the same case without it.
+        for file,body,group in ((path,adapter,fields), (nav_path,nav_src,nav)):
+            for name,(value,case) in group.items():
+                pos = body.index("{",body.index("pub fn "+name+"("))+1
+                guard = 'if std::env::var("AH_SKIP").as_deref()==Ok("'+name+'"){return '+value+';}'
+                body = body[:pos]+guard+body[pos:]
+            file.write_text(body)
+        for name, (_,case) in entries.items():
+            target = ["--lib"]
+            if name=="encode_field_hints":
+                target = ["--test","fields_1246"]
+            if name=="mark_back_incoming":
+                target = ["--test","predictive_back"]
             test = [*cargo,*target,case]
-            record.append(" ".join(test)+" (bypass "+name+")")
-            suite(tree,test,env,work / f"bypass_{name}.log",True)
+            record.append(" ".join(test)+" and AH_SKIP="+name)
+            suite(tree,test,env,work / f"control_{name}.log")
+            suite(tree,test,dict(env,AH_SKIP=name),work / f"bypass_{name}.log",True)
             refused.append(name)
             print("refused bypass",name,flush=True)
     finally:
         path.write_text(adapter)
-    refused += navigation.bypasses(nav_path, nav_src, tree, cargo, env, work, record, suite)
+        nav_path.write_text(nav_src)
     tabs = [*cargo, "--features", "back-to-first-tab", "--test", "predictive_back"]
     record.append(" ".join(tabs))
     tab_result = suite(tree,tabs,env,work/"back_to_first_tab.log")

@@ -1,0 +1,59 @@
+fn dt_record_test(text, sizes, lines, want: Slice[u8]) -> u32:
+	var ends: FixedArray[u32,32]=fixed_new()
+	var counts: FixedArray[u32,4]=fixed_new()
+	var pos: u32=0
+	for i in 0..<sizes.len:
+		pos+=as_u32(sizes[i])
+		ends[i]=pos
+	for i in 0..<lines.len: counts[i]=as_u32(lines[i])
+	var scratch: FixedArray[u8,64]=fixed_new()
+	var bytes: FixedArray[u8,512]=fixed_new()
+	let n=dt_record(text:, ends: ends.as_slice().take(sizes.len), counts: counts.as_slice().take(lines.len), edit quoted: scratch.as_mut_slice(), edit dst: bytes.as_mut_slice())
+	if n!=as_i64(want.len): return 1
+	if not bytes.as_slice().eq_at(0,want): return 2
+	return 0
+
+pub fn test_dt_record_errors() -> u32:
+	var ends: FixedArray[u32,3]=fixed_new()
+	var counts: FixedArray[u32,1]=fixed_new()
+	var quoted: FixedArray[u8,2]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	var empty: FixedArray[u8,1]=fixed_new()
+	var dummy: FixedArray[u32,1]=fixed_new()
+	let none=dummy.as_slice().take(0)
+	if dt_record(text: b"", ends: none, counts: none, edit quoted: quoted.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return 1
+	if dt_record(text: b"", ends: ends.as_slice().take(1), counts: counts.as_slice(), edit quoted: quoted.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return 2
+	if dt_record(text: b"", ends: ends.as_slice().take(2), counts: counts.as_slice(), edit quoted: quoted.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return 3
+	if dt_record(text: b"", ends: ends.as_slice(), counts: counts.as_slice(), edit quoted: quoted.as_mut_slice(), edit dst: dst.as_mut_slice())<0: return 4
+	counts[0]=2
+	if dt_record(text: b"", ends: ends.as_slice(), counts: counts.as_slice(), edit quoted: quoted.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return 5
+	if dt_record(text: b"a", ends: ends.as_slice(), counts: none, edit quoted: quoted.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return 6
+	ends[0]=1
+	if dt_record(text: b"a", ends: ends.as_slice(), counts: none, edit quoted: quoted.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return 7
+	if dt_record(text: b"", ends: ends.as_slice().take(1), counts: none, edit quoted: quoted.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return 8
+	let one=ends.as_slice().take(1)
+	if dt_record(text: b"a", ends: one, counts: none, edit quoted: quoted.as_mut_slice(), edit dst: dst.as_mut_slice())!=-4: return 9
+	if dt_record(text: b"\xff", ends: one, counts: none, edit quoted: quoted.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return 10
+	if dt_record(text: b"a", ends: one, counts: none, edit quoted: quoted.as_mut_slice(), edit dst: empty.as_mut_slice())!=-1: return 11
+	return 0
+
+pub fn test_dt_record_exact_capacity() -> u32:
+	var ends: FixedArray[u32,1]=fixed_new()
+	var counts: FixedArray[u32,1]=fixed_new()
+	var quoted: FixedArray[u8,2]=fixed_new()
+	var exact: FixedArray[u8,51]=fixed_new()
+	var short: FixedArray[u8,50]=fixed_new()
+	let none=counts.as_slice().take(0)
+	if dt_record(text: b"", ends: ends.as_slice(), counts: none, edit quoted: quoted.as_mut_slice(), edit dst: exact.as_mut_slice())!=51: return 1
+	if dt_record(text: b"", ends: ends.as_slice(), counts: none, edit quoted: quoted.as_mut_slice(), edit dst: short.as_mut_slice())!=-1: return 2
+	return 0
+
+pub fn test_dt_record_bad_offsets() -> u32:
+	var ends: FixedArray[u32,3]=fixed_new()
+	var counts: FixedArray[u32,1]=fixed_new()
+	ends[0]=1
+	ends[2]=1
+	if dt_record_shape(size: 1, ends: ends.as_slice(), counts: counts.as_slice()): return 1
+	ends[1]=2
+	if dt_record_shape(size: 1, ends: ends.as_slice(), counts: counts.as_slice()): return 2
+	return 0

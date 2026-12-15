@@ -1,0 +1,156 @@
+fn xcli_p_drop(edit d: Slice[u8], edit p: u32, g, line: Slice[u8], op: XcliOp, drop: Slice[u32], engine, extra: bool) -> unit:
+	let guess=engine or g.read_u32_le(op.effects)!=0
+	if guess:
+		xcli_p_u(edit d:, edit p:, x: 2)
+		xcli_p_u(edit d:, edit p:, x: 1)
+	else:
+		xcli_p_u(edit d:, edit p:, x: 1)
+		xcli_p_u(edit d:, edit p:, x: 0)
+	if engine: xcli_p_s(edit d:, edit p:, s: b"Run it on the session's engine")
+	else if extra: xcli_p_s(edit d:, edit p:, s: b"Run it without the extra words")
+	else: xcli_p_s(edit d:, edit p:, s: b"Run it without the host")
+	let n=line.read_u32_le(0)
+	xcli_p_u(edit d:, edit p:, x: n-drop.len)
+	for i in 0..<n:
+		var keep=true
+		for j in 0..<drop.len:
+			if drop[j]==i: keep=false
+		if keep: xcli_p_line_word(edit d:, edit p:, line:, i:)
+	if guess: xcli_p_fix(edit d:, edit p:, g:, verb: op.verb)
+
+fn xcli_p_host_error(edit d: Slice[u8], edit p: u32, g, line: Slice[u8], op: XcliOp, at: u32) -> unit:
+	facets fuel
+	let a=xcli_p_start(line:, i: at)
+	let host=line.tail(a).take(xcli_p_end(line:, i: at)-a)
+	let empty=g.read_u32_le(op.hosts)==0
+	xcli_p_head(edit d:, edit p:, line:, code: 3, first: at, last: at)
+	let start=p
+	p+=4
+	xcli_p_b(edit d:, edit p:, s: b"`")
+	xcli_p_r(edit d:, edit p:, g:, ref: op.verb)
+	if empty and op.engine!=0: xcli_p_b(edit d:, edit p:, s: b"` acts on the session's engine, and the session holds no `")
+	else if empty: xcli_p_b(edit d:, edit p:, s: b"` takes no host, and `")
+	else: xcli_p_b(edit d:, edit p:, s: b"` does not run on `")
+	xcli_p_b(edit d:, edit p:, s: host)
+	if empty and op.engine==0: xcli_p_b(edit d:, edit p:, s: b"` is one")
+	else: xcli_p_b(edit d:, edit p:, s: b"`")
+	xcli_p_close(edit d:, p:, start:)
+	if empty:
+		if op.engine!=0: xcli_p_s(edit d:, edit p:, s: b"no host: the session's engine")
+		else: xcli_p_s(edit d:, edit p:, s: b"no host")
+	else:
+		let expected=p
+		p+=4
+		xcli_p_b(edit d:, edit p:, s: b"one of: ")
+		p=as_u32(xcli_names(data: g, list: op.hosts, edit dst: d, at: as_u64(p)))
+		xcli_p_close(edit d:, p:, start: expected)
+	xcli_p_quote(edit d:, edit p:, s: host)
+	xcli_p_u(edit d:, edit p:, x: 1)
+	xcli_p_s(edit d:, edit p:, s: host)
+	let fact=p
+	p+=4
+	if empty and op.engine!=0:
+		xcli_p_b(edit d:, edit p:, s: b"the session holds no `")
+		xcli_p_b(edit d:, edit p:, s: host)
+		xcli_p_b(edit d:, edit p:, s: b"`")
+	else:
+		xcli_p_b(edit d:, edit p:, s: b"`")
+		xcli_p_r(edit d:, edit p:, g:, ref: op.verb)
+		if empty: xcli_p_b(edit d:, edit p:, s: b"` takes no host")
+		else:
+			xcli_p_b(edit d:, edit p:, s: b"` runs on ")
+			p=as_u32(xcli_names(data: g, list: op.hosts, edit dst: d, at: as_u64(p)))
+			xcli_p_b(edit d:, edit p:, s: b" only")
+	xcli_p_close(edit d:, p:, start: fact)
+	if op.engine!=0 or empty:
+		var drop: FixedArray[u32, 1]=fixed_new()
+		drop[0]=at
+		xcli_p_drop(edit d:, edit p:, g:, line:, op:, drop: drop.as_slice(), engine: op.engine!=0, extra: false)
+	else:
+		xcli_p_u(edit d:, edit p:, x: 1)
+		xcli_p_fix(edit d:, edit p:, g:, verb: op.verb)
+
+fn xcli_p_extra_text(edit d: Slice[u8], edit p: u32, line: Slice[u8], rest: Slice[u32]) -> unit:
+	xcli_p_b(edit d:, edit p:, s: b"`")
+	for j in 0..<rest.len:
+		if j>0: xcli_p_b(edit d:, edit p:, s: b" ")
+		let a=xcli_p_start(line:, i: rest[j])
+		xcli_p_b(edit d:, edit p:, s: line.tail(a).take(xcli_p_end(line:, i: rest[j])-a))
+	xcli_p_b(edit d:, edit p:, s: b"`")
+
+fn xcli_p_extra(edit d: Slice[u8], edit p: u32, g, line: Slice[u8], op: XcliOp, rest: Slice[u32]) -> unit:
+	facets fuel
+	xcli_p_head(edit d:, edit p:, line:, code: 5, first: rest[0], last: rest[rest.len-1])
+	let start=p
+	p+=4
+	xcli_p_b(edit d:, edit p:, s: b"`")
+	xcli_p_r(edit d:, edit p:, g:, ref: op.verb)
+	if op.target!=0: xcli_p_b(edit d:, edit p:, s: b"` takes one target, but was given ")
+	else: xcli_p_b(edit d:, edit p:, s: b"` takes no target, but was given ")
+	xcli_p_extra_text(edit d:, edit p:, line:, rest:)
+	xcli_p_close(edit d:, p:, start:)
+	xcli_p_usage(edit d:, edit p:, g:, op:)
+	let actual=p
+	p+=4
+	xcli_p_extra_text(edit d:, edit p:, line:, rest:)
+	xcli_p_close(edit d:, p:, start: actual)
+	xcli_p_u(edit d:, edit p:, x: 0)
+	xcli_p_drop(edit d:, edit p:, g:, line:, op:, drop: rest, engine: false, extra: true)
+
+fn xcli_p_wide(g: Slice[u8], i: u32) -> u64:
+	return as_u64(g.read_u32_le(i))|(as_u64(g.read_u32_le(i+4))<<32)
+
+fn xcli_p_decimal(edit d: Slice[u8], edit p: u32, bits: u64) -> unit:
+	facets fuel
+	var temp: FixedArray[u8, 24]=fixed_new()
+	let n=base_digits(bits:, is_signed: true, edit dst: temp.as_mut_slice())
+	xcli_p_b(edit d:, edit p:, s: temp.as_slice().take(as_u32(n)))
+
+fn xcli_p_want(edit d: Slice[u8], edit p: u32, g: Slice[u8], arg: XcliArg) -> unit:
+	facets fuel
+	if arg.kind==1: xcli_p_b(edit d:, edit p:, s: b"a file that exists")
+	else if arg.bounds==0: xcli_p_b(edit d:, edit p:, s: b"an integer")
+	else:
+		xcli_p_b(edit d:, edit p:, s: b"an integer from ")
+		xcli_p_decimal(edit d:, edit p:, bits: xcli_p_wide(g:, i: arg.bounds))
+		xcli_p_b(edit d:, edit p:, s: b" to ")
+		xcli_p_decimal(edit d:, edit p:, bits: xcli_p_wide(g:, i: arg.bounds+8))
+
+fn xcli_p_bad_arg(edit d: Slice[u8], edit p: u32, g, line: Slice[u8], op: XcliOp, tok: XcliToken, code: u32) -> unit:
+	facets fuel
+	let arg=xcli_arg(data: g, row: tok.spec)
+	xcli_p_head(edit d:, edit p:, line:, code:, first: tok.first, last: tok.last)
+	let start=p
+	p+=4
+	xcli_p_b(edit d:, edit p:, s: b"`--")
+	xcli_p_r(edit d:, edit p:, g:, ref: arg.name)
+	let end=xcli_p_end(line:, i: tok.last)
+	if code==5: xcli_p_b(edit d:, edit p:, s: b"` is given twice")
+	else if code==7:
+		xcli_p_b(edit d:, edit p:, s: b"` takes ")
+		xcli_p_want(edit d:, edit p:, g:, arg:)
+		xcli_p_b(edit d:, edit p:, s: b", not `")
+		xcli_p_b(edit d:, edit p:, s: line.tail(tok.value).take(end-tok.value))
+		xcli_p_b(edit d:, edit p:, s: b"`")
+	else:
+		xcli_p_b(edit d:, edit p:, s: b"` needs a value")
+		let next=tok.last+1
+		if next<line.read_u32_le(0):
+			xcli_p_b(edit d:, edit p:, s: b"; `")
+			let a=xcli_p_start(line:, i: next)
+			xcli_p_b(edit d:, edit p:, s: line.tail(a).take(xcli_p_end(line:, i: next)-a))
+			xcli_p_b(edit d:, edit p:, s: b"` is an option")
+	xcli_p_close(edit d:, p:, start:)
+	let expected=p
+	p+=4
+	if code==7: xcli_p_want(edit d:, edit p:, g:, arg:)
+	else:
+		xcli_p_b(edit d:, edit p:, s: b"`--")
+		xcli_p_r(edit d:, edit p:, g:, ref: arg.name)
+		xcli_p_b(edit d:, edit p:, s: b" <")
+		p=as_u32(xcli_spell(family: 0, tag: arg.kind, edit dst: d, at: as_u64(p)))
+		xcli_p_b(edit d:, edit p:, s: b">`")
+	xcli_p_close(edit d:, p:, start: expected)
+	let first=xcli_p_start(line:, i: tok.first)
+	xcli_p_quote(edit d:, edit p:, s: line.tail(first).take(end-first))
+	xcli_p_help_only(edit d:, edit p:, g:, verb: op.verb)

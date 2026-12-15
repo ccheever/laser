@@ -1,0 +1,192 @@
+fn web_controls_events(h: WebControlsState, only, hold, offer: bool, edit d: Slice[u8], edit p: i64) -> bool:
+	let restore=h.input or h.change
+	let _=web_controls_put(edit d:, edit p:, s: b"function controlRead(n){return ")
+	if h.checked: let _=web_controls_put(edit d:, edit p:, s: b"n.type==='checkbox'?{checked:n.checked}:")
+	let _=web_controls_put(edit d:, edit p:, s: b"{value:n.value")
+	if h.range: let _=web_controls_put(edit d:, edit p:, s: b",step:n.step,min:n.min,max:n.max")
+	let _=web_controls_put(edit d:, edit p:, s: b"}}")
+	if h.change: let _=web_controls_put(edit d:, edit p:, s: b"function controlOffer(n,p){n._offer=p;if(p)controlOffers.add(n);else controlOffers.delete(n);}function controlRetire(n){if(n._offer){n._ended=n._edit;controlOffer(n,null);}}")
+	if not only:
+		let _=web_controls_put(edit d:, edit p:, s: b"function controlEnd(n){")
+		if h.change: let _=web_controls_put(edit d:, edit p:, s: b"controlRetire(n);")
+		let _=web_controls_put(edit d:, edit p:, s: b"controlRepair(n);}")
+	let _=web_controls_put(edit d:, edit p:, s: b"function controlRun(n,e")
+	if restore: let _=web_controls_put(edit d:, edit p:, s: b",run,snapshot")
+	else if not only: let _=web_controls_put(edit d:, edit p:, s: b",run")
+	let _=web_controls_put(edit d:, edit p:, s: b"){")
+	let _=web_controls_door(h:, only:, edit d:, edit p:)
+	if hold:
+		let _=web_controls_put(edit d:, edit p:, s: b"if(n._hold&&!e._early){if(e.isComposing){n.composing=true;n._hold=false;}else{n._hold=false;")
+		if h.change: let _=web_controls_put(edit d:, edit p:, s: b"if(e.type==='change')n._owed=false;")
+		let _=web_controls_put(edit d:, edit p:, s: b"}}")
+	if not only:
+		let _=web_controls_put(edit d:, edit p:, s: b"const input=e.type==='input'")
+		if h.text: let _=web_controls_put(edit d:, edit p:, s: b"||e.type==='compositionend'")
+		let _=web_controls_put(edit d:, edit p:, s: b";")
+	if only: let _=web_controls_put(edit d:, edit p:, s: b"const p=snapshot??controlRead(n);")
+	else if h.change: let _=web_controls_put(edit d:, edit p:, s: b"const change=e.type==='change';if(change&&n._ended!==undefined&&n._ended===n._edit){if(n._cancel!==n._edit)controlRepair(n);return 'Dropped'}const p=input||change?snapshot??(n._offer&&change?n._offer:controlRead(n)):null;")
+	else if restore: let _=web_controls_put(edit d:, edit p:, s: b"const p=input?(snapshot??controlRead(n)):null;")
+	else: let _=web_controls_put(edit d:, edit p:, s: b"const p=input?controlRead(n):null;")
+	if only or h.text:
+		let _=web_controls_put(edit d:, edit p:, s: b"if(")
+		if not only: let _=web_controls_put(edit d:, edit p:, s: b"input&&")
+		let _=web_controls_put(edit d:, edit p:, s: b"n.composing){if(n._heard===p.value)return;n._heard=p.value;}")
+	if h.change or h.click: let _=web_controls_put(edit d:, edit p:, s: b"if(input)n._edit=(n._edit||0)+1;")
+	if offer: let _=web_controls_put(edit d:, edit p:, s: b"if(input&&n._control===2&&!n._input&&n._change&&document.activeElement!==n){controlOffer(n,null);const edit=n._edit,out=controlRun(n,{type:'change',stopPropagation(){}},n._change,p);n._ended=edit;queueMicrotask(()=>{if(n._ended===edit)n._ended=undefined;});return out;}")
+	if not only:
+		if h.change: let _=web_controls_put(edit d:, edit p:, s: b"if(input){n._shown=p;if(n._change){p.edit=n._edit;controlOffer(n,p);}}else if(change){if(n._offer)controlOffer(n,null);else n._shown=p;}")
+		else: let _=web_controls_put(edit d:, edit p:, s: b"n._shown=p;")
+	if h.click: let _=web_controls_put(edit d:, edit p:, s: b"const click=e.type==='click'&&n._reader,edit=n._edit;n._click=click;")
+	let _=web_controls_put(edit d:, edit p:, s: b"const previous=n._reading;n._reading=")
+	if only: let _=web_controls_put(edit d:, edit p:, s: b"p.value")
+	else: let _=web_controls_put(edit d:, edit p:, s: b"p===n._shown?p?.checked??p?.value:undefined")
+	let _=web_controls_put(edit d:, edit p:, s: b";try{")
+	if only: let _=web_controls_put(edit d:, edit p:, s: b"return n._input?.({target:p,stopPropagation:()=>e.stopPropagation()})")
+	else: let _=web_controls_put(edit d:, edit p:, s: b"return run?.call(n,p?{target:p,stopPropagation:()=>e.stopPropagation()}:e)")
+	let _=web_controls_put(edit d:, edit p:, s: b"}finally{n._reading=previous;")
+	if h.click: let _=web_controls_put(edit d:, edit p:, s: b"n._click=false;if(click)setTimeout(()=>{if(r.contains(n)&&edit===n._edit)controlRepair(n)},0);else ")
+	if not only or h.removable:
+		let _=web_controls_put(edit d:, edit p:, s: b"if(r.contains(n)")
+		if h.change: let _=web_controls_put(edit d:, edit p:, s: b"&&!(n._offer&&!run)")
+		let _=web_controls_put(edit d:, edit p:, s: b")")
+	let _=web_controls_put(edit d:, edit p:, s: b"controlRepair(n);}}")
+	return p>=0
+
+fn web_controls_editor(h: WebControlsState, hold, offer: bool, edit d: Slice[u8], edit p: i64) -> bool:
+	let debt=hold or offer or h.editable
+	let plain=debt and h.text and not offer and not h.editable
+	let _=web_controls_put(edit d:, edit p:, s: b"function controlEditor(n){")
+	let _=web_controls_put(edit d:, edit p:, s: b"if(n._editor)return;n._editor=true;")
+	if h.text:
+		let _=web_controls_put(edit d:, edit p:, s: b"n.onbeforeinput=()=>{n._ending=false;};n.oninput=e=>{")
+		if h.editable: let _=web_controls_put(edit d:, edit p:, s: b"if(!n._input&&!n._change)return;")
+		let _=web_controls_put(edit d:, edit p:, s: b"if(n.composing&&!e.isComposing)return finish(e);if(typeof n._ending==='string'){const end=n._ending;n._ending=false;if(n.value===end)return}return controlRun(n,e,n._input);};")
+	let _=web_controls_put(edit d:, edit p:, s: b"n.addEventListener('compositionstart',()=>{")
+	if h.removable: let _=web_controls_put(edit d:, edit p:, s: b"if(n._retired||!r.contains(n))return;")
+	let _=web_controls_put(edit d:, edit p:, s: b"n.composing=true;")
+	if hold: let _=web_controls_put(edit d:, edit p:, s: b"n._hold=false;")
+	if h.text: let _=web_controls_put(edit d:, edit p:, s: b"n._ending=false;n._heard=undefined;")
+	if offer: let _=web_controls_put(edit d:, edit p:, s: b"n._before=n.value;n._prior=n._offer;")
+	let _=web_controls_put(edit d:, edit p:, s: b"});function finish(e){if(!n.composing)return;")
+	if h.removable:
+		let _=web_controls_put(edit d:, edit p:, s: b"if(n._retired||!r.contains(n)){n.composing=false;")
+		if offer: let _=web_controls_put(edit d:, edit p:, s: b"n._prior=null;")
+		let _=web_controls_put(edit d:, edit p:, s: b"return;}")
+	if hold: let _=web_controls_put(edit d:, edit p:, s: b"n._hold=false;")
+	if h.text:
+		let _=web_controls_put(edit d:, edit p:, s: b"const value=n.value;if(n._input&&n._heard!==value")
+		if offer: let _=web_controls_put(edit d:, edit p:, s: b"||n._change&&!n._input&&value!==n._before&&n._offer?.value!==value")
+		let _=web_controls_put(edit d:, edit p:, s: b")controlRun(n,e,n._input,{value});")
+		if offer: let _=web_controls_put(edit d:, edit p:, s: b"if(n._change&&!n._input&&value===n._before&&!n._retired&&r.contains(n))controlOffer(n,n._prior);n._prior=null;")
+	let _=web_controls_put(edit d:, edit p:, s: b"n.composing=false;")
+	if plain: let _=web_controls_put(edit d:, edit p:, s: b"n._owed=false;")
+	else if debt:
+		let _=web_controls_put(edit d:, edit p:, s: b"if(n._owed){n._owed=false;")
+		if offer: let _=web_controls_put(edit d:, edit p:, s: b"if(value!==n.model)controlRetire(n);")
+		let _=web_controls_put(edit d:, edit p:, s: b"controlRepair(n);}")
+		if h.text: let _=web_controls_put(edit d:, edit p:, s: b"else{")
+	if h.text:
+		if h.editable: let _=web_controls_put(edit d:, edit p:, s: b"if(n._input||n._change)")
+		if offer: let _=web_controls_put(edit d:, edit p:, s: b"if(!n._offer||n._input)")
+		let _=web_controls_put(edit d:, edit p:, s: b"controlRepair(n);")
+		if debt and not plain: let _=web_controls_put(edit d:, edit p:, s: b"}")
+	if h.text: let _=web_controls_put(edit d:, edit p:, s: b"n._ending=n.value;")
+	let _=web_controls_put(edit d:, edit p:, s: b"}n.addEventListener('compositionend',finish);n.addEventListener('focusout',()=>{if(!document.hidden)finish({type:'compositionend',stopPropagation(){}});});")
+	if offer: let _=web_controls_put(edit d:, edit p:, s: b"n.addEventListener('focus',controlNextEdit);n.addEventListener('blur',()=>{if(n._retired||!r.contains(n))return;if(n._offer){controlRetire(n);controlRepair(n);}});")
+	let _=web_controls_put(edit d:, edit p:, s: b"}")
+	if hold:
+		let _=web_controls_put(edit d:, edit p:, s: b"function controlRelease(n){if(!n._hold")
+		if h.removable: let _=web_controls_put(edit d:, edit p:, s: b"||n._retired||!r.contains(n)")
+		let _=web_controls_put(edit d:, edit p:, s: b")return;n._hold=false;")
+		if plain: let _=web_controls_put(edit d:, edit p:, s: b"n._owed=false;controlRepair(n);")
+		else:
+			let _=web_controls_put(edit d:, edit p:, s: b"if(n._owed){n._owed=false;")
+			if offer: let _=web_controls_put(edit d:, edit p:, s: b"if(n._offer&&n._offer.value!==n.model)controlRetire(n);")
+			let _=web_controls_put(edit d:, edit p:, s: b"controlRepair(n);}else ")
+			if offer: let _=web_controls_put(edit d:, edit p:, s: b"if(!n._offer||n._input)")
+			let _=web_controls_put(edit d:, edit p:, s: b"controlRepair(n);")
+		let _=web_controls_put(edit d:, edit p:, s: b"}")
+	return p>=0
+
+fn web_controls_activate(h: WebControlsState, offer: bool, edit d: Slice[u8], edit p: i64) -> bool:
+	let _=web_controls_put(edit d:, edit p:, s: b"let controlEarly=[];function controlActivate(){const items=controlEarly;controlEarly=null;if(!items?.length)return;const active=document.activeElement,reads=items.map(([n,v,s])=>[n,v,s,controlRead(n)]),deliveries=[];let last;for(const [n,value,shape,p]of reads){")
+	if h.checked or h.range or h.calendar or h.select: let _=web_controls_put(edit d:, edit p:, s: b"if(n._control!==2){controlPublish(n,value,shape);continue;}")
+	let _=web_controls_put(edit d:, edit p:, s: b"n.model=value;const cur=p.value,cold=n.defaultValue;if(cur===cold){if(")
+	if h.unbound_text: let _=web_controls_put(edit d:, edit p:, s: b"value!==undefined&&")
+	let _=web_controls_put(edit d:, edit p:, s: b"cur!==value)controlRepair(n,true);continue;}")
+	if h.editable: let _=web_controls_put(edit d:, edit p:, s: b"if(!n._input&&!n._change&&!n.readOnly)continue;")
+	if h.unread_row:
+		let _=web_controls_put(edit d:, edit p:, s: b"if(!n._input&&!n._change){if(")
+		if h.unbound_text: let _=web_controls_put(edit d:, edit p:, s: b"value!==undefined&&")
+		let _=web_controls_put(edit d:, edit p:, s: b"cur!==value)controlRepair(n,true);continue;}")
+	let _=web_controls_put(edit d:, edit p:, s: b"if(n===active){n._hold=true;n.addEventListener('keyup',e=>{if(!e.isComposing)controlRelease(n);});n.addEventListener('blur',()=>controlRelease(n));if(cur!==value){if(n._input)last=[n,true,false,p];")
+	if offer: let _=web_controls_put(edit d:, edit p:, s: b"else if(n._change){n._edit=(n._edit||0)+1;p.edit=n._edit;controlOffer(n,p);}")
+	let _=web_controls_put(edit d:, edit p:, s: b"}continue;}if(cur===value)continue;deliveries.push([n,!!n._input,!!n._change,p]);}if(last)deliveries.push(last);for(const [n,in_,ch,p]of deliveries){")
+	if h.input: let _=web_controls_put(edit d:, edit p:, s: b"if(in_)controlRun(n,{type:'input',_early:true,stopPropagation(){}},n._input,p);")
+	if h.change: let _=web_controls_put(edit d:, edit p:, s: b"if(ch)controlRun(n,{type:'change',_early:true,stopPropagation(){}},n._change,p);")
+	let _=web_controls_put(edit d:, edit p:, s: b"}}")
+	return p>=0
+
+@export_abi
+pub fn web_control_ordinary(bits: u64, edit d: Slice[u8]) -> i64:
+	let h=web_controls_state(bits)
+	if not h.selected: return 0
+	let only=web_controls_text_only(h)
+	let hold=web_controls_early(h)
+	let offer=h.text and h.change
+	let values=h.text_rows or h.range or h.calendar
+	var p: i64=0
+	if h.range_reader:
+		let _=web_controls_put(edit d:, edit p:, s: b"function controlNumber(value,step,min,max){\nconst trim=s=>s?.replace(/^\\p{White_Space}+|\\p{White_Space}+$/gu,'');\nconst number=(s,f)=>/^[+-]?(?:\\d+\\.?\\d*|\\.\\d+)(?:e[+-]?\\d+)?$/i.test(s)&&Number.isFinite(+s)?+s:f;\nconst lo=number(trim(min),0),hi=Math.max(lo,number(trim(max),100)),clamped=Math.min(hi,Math.max(lo,Number(value)));\nstep=trim(step);if(step?.toLowerCase()==='any')return clamped;\nconst parsed=number(step,1),size=parsed>0?parsed:1;\nlet snapped=lo+Math.floor((clamped-lo)/size+0.5)*size;\nif(snapped>hi)snapped-=size;\nconst tidy=Math.round(Math.abs(snapped)*1e9)/1e9*Math.sign(snapped);\nreturn Math.min(hi,Math.max(lo,tidy));\n}\n")
+	if h.text_writer:
+		let _=web_controls_put(edit d:, edit p:, s: b"function writeTextarea(n,value){\n  const old=n.value;\n  if(old===value)return;\n  if(n!==n.ownerDocument?.activeElement||!old||(n.localName!=='textarea'&&!/^(text|search|url|tel|password)$/.test(n.type))||typeof n.setRangeText!=='function'){n.value=value;return;}\n  if(n.localName==='input')value=value.replace(/[\\r\\n]/g,'');\n  const common=Math.min(old.length,value.length);\n  let prefix=0,suffix=0;\n  while(prefix<common&&old[prefix]===value[prefix])prefix++;\n  while(suffix<common-prefix&&old[old.length-1-suffix]===value[value.length-1-suffix])suffix++;\n  const end=old.length-suffix,text=value.slice(prefix,value.length-suffix);\n  const {selectionStart,selectionEnd,selectionDirection}=n;\n  const carry=p=>p<=prefix?p:p>=end?p+text.length-(end-prefix):prefix+text.length;\n  n.setRangeText(text,prefix,end,'preserve');\n  n.setSelectionRange(carry(selectionStart),carry(selectionEnd),selectionDirection);\n}\n")
+	if h.select:
+		let _=web_controls_put(edit d:, edit p:, s: b"function controlSelect(n,write){if(!n._choices){const c=n._choices=new Map();for(let i=1;i<n.options.length;i++){const o=n.options[i];if(!c.has(o.value))c.set(o.value,i);")
+		if h.select_default: let _=web_controls_put(edit d:, edit p:, s: b"if(!o.disabled&&!c.has())c.set(undefined,i);")
+		let _=web_controls_put(edit d:, edit p:, s: b"}}const i=")
+		if h.select_default: let _=web_controls_put(edit d:, edit p:, s: b"n.disabled&&n.model===undefined?0:")
+		let _=web_controls_put(edit d:, edit p:, s: b"n._choices.get(n.model)??0;if(write||n.selectedIndex!==i){n.selectedIndex=i;")
+		if not only: let _=web_controls_put(edit d:, edit p:, s: b"n._shown=null;")
+		let _=web_controls_put(edit d:, edit p:, s: b"}}")
+	if h.text or h.editable: let _=web_controls_editor(h:, hold:, offer:, edit d:, edit p:)
+	if h.range_cancel or offer: let _=web_controls_put(edit d:, edit p:, s: b"function controlNextEdit(){this._edit=(this._edit||0)+1;this._cancel=undefined;}")
+	if h.range_cancel or h.select_change:
+		let _=web_controls_put(edit d:, edit p:, s: b"function controlCancel(n){\n  const edit=n._edit;controlRetire(n);n._cancel=edit;\n  setTimeout(()=>{if(n._cancel===edit)n._cancel=undefined;if(r.contains(n)&&n._edit===edit)controlRepair(n)},0);\n}\n")
+	let _=web_controls_put(edit d:, edit p:, s: b"function controlRepair(n,write=false){")
+	if hold: let _=web_controls_put(edit d:, edit p:, s: b"if(n.composing||n._hold){if(write)n._owed=true;return}")
+	else if offer or h.editable: let _=web_controls_put(edit d:, edit p:, s: b"if(n.composing){if(write)n._owed=true;return}")
+	else if h.text: let _=web_controls_put(edit d:, edit p:, s: b"if(n.composing)return;")
+	if h.click: let _=web_controls_put(edit d:, edit p:, s: b"if(n._click)return;")
+	if h.select:
+		if h.checked or values: let _=web_controls_put(edit d:, edit p:, s: b"if(n.localName==='select'){controlSelect(n,write);return}")
+		else: let _=web_controls_put(edit d:, edit p:, s: b"controlSelect(n,write);")
+	if h.checked: let _=web_controls_put(edit d:, edit p:, s: b"if(n.type==='checkbox'){if(write||n.checked!==n.model){n.checked=n.model;n._shown=null;}return}")
+	if only or values:
+		let _=web_controls_put(edit d:, edit p:, s: b"if(")
+		if h.unbound_text: let _=web_controls_put(edit d:, edit p:, s: b"n.model!==undefined&&")
+		let _=web_controls_put(edit d:, edit p:, s: b"(write||n.value!==")
+		if only: let _=web_controls_put(edit d:, edit p:, s: b"n.model))")
+		else: let _=web_controls_put(edit d:, edit p:, s: b"(n._painted??n.model)))")
+		if not only or h.text_writer: let _=web_controls_put(edit d:, edit p:, s: b"{")
+		let _=web_controls_write(h:, edit d:, edit p:)
+		if not only:
+			if h.slider_fill: let _=web_controls_put(edit d:, edit p:, s: b"if(n.type==='range'){n._painted=n.value;r._rangePaint?.(n);}")
+			else if h.range: let _=web_controls_put(edit d:, edit p:, s: b"if(n.type==='range')n._painted=n.value;")
+			let _=web_controls_put(edit d:, edit p:, s: b"n._shown=null;")
+		if not only or h.text_writer: let _=web_controls_put(edit d:, edit p:, s: b"}")
+	let _=web_controls_put(edit d:, edit p:, s: b"}function controlPublish(n,value,shape){")
+	if h.development: let _=web_controls_put(edit d:, edit p:, s: b"$work.controlVisits=($work.controlVisits||0)+1;")
+	let _=web_controls_put(edit d:, edit p:, s: b"n.model=value;")
+	if offer:
+		let _=web_controls_put(edit d:, edit p:, s: b"if(n._control===2&&n._offer&&n._reading===undefined&&!n.composing")
+		if hold: let _=web_controls_put(edit d:, edit p:, s: b"&&!n._hold")
+		let _=web_controls_put(edit d:, edit p:, s: b")controlRetire(n);")
+	let _=web_controls_put(edit d:, edit p:, s: b"if(n._reading===value&&!shape){")
+	if hold or offer or h.editable: let _=web_controls_put(edit d:, edit p:, s: b"n._owed=false;")
+	if h.range: let _=web_controls_put(edit d:, edit p:, s: b"n._painted=value;")
+	let _=web_controls_put(edit d:, edit p:, s: b"return}")
+	if h.range: let _=web_controls_put(edit d:, edit p:, s: b"n._painted=undefined;")
+	let _=web_controls_put(edit d:, edit p:, s: b"controlRepair(n,true);}")
+	if h.readers: let _=web_controls_events(h:, only:, hold:, offer:, edit d:, edit p:)
+	if hold: let _=web_controls_activate(h:, offer:, edit d:, edit p:)
+	return web_controls_owned(h:, edit d:, p:)

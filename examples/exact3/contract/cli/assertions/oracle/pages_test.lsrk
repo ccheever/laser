@@ -25,3 +25,33 @@ pub fn test_cli_page_capacity() -> bool:
 	if cli_eval_route_pages(mode: 2, owner: 1, kind: 0, pattern: b"/:slug", raw: b"OK", variants: b"", edit h: words.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(2))!=18: return false
 	if cli_eval_route_pages(mode: 2, owner: 1, kind: 0, pattern: b"/:slug", raw: b"OK", variants: b"", edit h: words.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(3))!=16: return false
 	return words[5]==270
+
+pub fn test_cli_page_chain() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32,512]=fixed_new()
+	var dst: FixedArray[u8,10]=fixed_new()
+	if not cli_page_begin(edit h: h.as_mut_slice()): return false
+	if cli_eval_route_pages(mode: 2,owner: 1,kind: 0,pattern: b"/:s",raw: b"a",variants: b"",edit h: h.as_mut_slice().take_mut(263),edit dst: dst.as_mut_slice())!=18: return false
+	if cli_eval_route_pages(mode: 2,owner: 1,kind: 0,pattern: b"/:s",raw: b"a",variants: b"",edit h: h.as_mut_slice().take_mut(262),edit dst: dst.as_mut_slice())!=6: return false
+	// Two different paths with equal bucket and a common prefix.
+	if not cli_check_page(mode: 2,owner: 1,pattern: b"/:s",raw: b"a31",url: b"/a31",key: b"/a31",other: 0,status: 0,edit h: h.as_mut_slice()): return false
+	if not cli_check_page(mode: 2,owner: 1,pattern: b":s",raw: b"a",url: b"/a",key: b"/a",other: 0,status: 0,edit h: h.as_mut_slice()): return false
+	if not cli_check_page(mode: 2,owner: 1,pattern: b"/x:y/:v",raw: b"a",url: b"/x:y/a",key: b"/x:y/a",other: 0,status: 0,edit h: h.as_mut_slice()): return false
+	h[125]=h[5]-1
+	if cli_eval_route_pages(mode: 2,owner: 1,kind: 0,pattern: b"/:s",raw: b"a",variants: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=6: return false
+	h[125]=1
+	if cli_eval_route_pages(mode: 2,owner: 1,kind: 0,pattern: b"/:s",raw: b"a",variants: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=6: return false
+	h[5]=262
+	if cli_eval_route_pages(mode: 0,owner: 1,kind: 0,pattern: b"/",raw: b"",variants: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=6: return false
+	h[0]=5
+	h[1]=0
+	h[2]=0
+	return cli_page_path(mode: 2,pattern: b"/:s",raw: b"",edit h: h.as_mut_slice())==0 and h[2]==9
+
+pub fn test_cli_enum_windows() -> bool:
+	facets no_gc, fuel
+	if cli_validate_typed_param(raw: b"RED",kind: 4,variants: b"Red\x00")!=13: return false
+	if cli_validate_typed_param(raw: b"red",kind: 4,variants: b"Blue\x00red\x00")!=0: return false
+	if cli_validate_typed_param(raw: b"red",kind: 4,variants: b"Blue\x00red")!=6: return false
+	if cli_validate_typed_param(raw: b"red",kind: 4,variants: b"\xff\x00")!=6: return false
+	return cli_validate_typed_param(raw: b"ree",kind: 4,variants: b"Blue\x00red\x00")==13

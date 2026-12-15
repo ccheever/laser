@@ -124,10 +124,10 @@ Its test modules are loaded directly from the reference copy.
 
 ## Scope and test data
 
-The six implementation files contain 572 physical lines. The handwritten
-Rust carrier is 800 lines including build.rs. Other harness code comprises
-697 Rust lines, 475 Python lines, 44 JavaScript lines, eight shell lines
-and 266 K lines of helpers and private tests. These counts exclude
+The six implementation files contain 601 physical lines. The handwritten
+Rust carrier is 856 lines including build.rs. Other harness code comprises
+799 Rust lines, 530 Python lines, 44 JavaScript lines, four shell lines
+and 331 K lines of helpers and private tests. These counts exclude
 generated bindings, vector data and unchanged vendor files. The two
 host interfaces use many different Rust variants. Their conversions make
 the carrier larger than the original source. The replacement keeps the
@@ -142,6 +142,14 @@ comparisons. The runner checks fresh integration traces in addition to
 the saved ones. The canvas vectors exercise four predicates over the
 actual static-web fixtures and observations. Those seven tests contain
 no Studio calls. Their coverage is separate from integration of Board.
+
+For the typed client the runner compares a fresh Rust transcript with
+the adapter and checks the committed fixture. It then runs the same
+client with each of constructor, call, drop, worker, revision, text
+and refusal bypassed in turn. Each bypass must change the result.
+Traces also count the operation dispatches and returned calls to the
+constructor, board, worker and writer. Private word replays test the
+carrier protocol. They do not count as additional Rust clients.
 
 Use one writer per target directory. For Chrome, set CHROME to a local
 executable or expose chrome-headless-shell on PATH. The runner also

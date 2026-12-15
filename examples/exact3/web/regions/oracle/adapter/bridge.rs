@@ -1,0 +1,27 @@
+fn write_k(mut f: impl FnMut(&mut [u8])->Result<i64,regions_k::LaserError>) -> Result<String,String> {
+    let mut dst=vec![0;512];
+    loop {
+        let len=f(&mut dst).map_err(|e| format!("{e:?}"))?;
+        match len {
+            -1=>dst.resize(dst.len().checked_mul(2).unwrap(),0),
+            n if n<0=>return Err(format!("K region error {n}")),
+            n=>return Ok(String::from_utf8(dst[..n as usize].to_vec()).unwrap()),
+        }
+    }
+}
+
+fn wire(ops:&[exact_plan::bytecode::Instruction])->Vec<u32> {
+    ops.iter().flat_map(|i|[i.op as u32,i.args[0] as u32,i.pc as u32]).collect()
+}
+fn router_id(plan:&Plan)->u32 {
+    plan.router.map_or(u32::MAX,|r|r.0)
+}
+fn region_flags(plan:&Plan)->i32 {
+    let slots=plan.slots.iter().map(|s| {
+        let literal=exact_plan::bytecode::is_literal(plan,plan.code(s.init));
+        (s.owner.is_some() as u8) | (s.persist as u8)<<1 | (literal as u8)<<2 | (plan.type_(s.ty).kind as u8)<<3
+    }).collect::<Vec<_>>();
+    let routes=plan.routes.iter().map(|r| r.render as u8 | (r.notfound as u8)<<7).collect::<Vec<_>>();
+    regions_k::web_regions_read(router_id(plan),&slots,&routes,!plan.resources.is_empty(),!plan.mutations.is_empty(),
+        crate::commands::browser(plan),crate::window_mode::enabled(plan),false,false,false,false).unwrap()
+}

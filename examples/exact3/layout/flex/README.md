@@ -8,7 +8,8 @@ the [fast-path mapping](fast/README.md) and [timings](fast/research.md),
 the [intrinsic frame](measure/README.md) and [study](measure/research.md),
 the [layout group](layout/README.md) and [study](layout/research.md),
 [inline support](support/README.md) with its [costs](support/research.md),
-and [incremental patches](patch/README.md) with their [costs](patch/research.md).
+[incremental patches](patch/README.md) with their [costs](patch/research.md),
+and [synchronous layout](simple/README.md) with its [costs](simple/research.md).
 The table below specifies
 the target API, including unfinished calls. Paths are relative to layout/flex.
 
@@ -26,7 +27,7 @@ the target API, including unfinished calls. Paths are relative to layout/flex.
 | register_flex | fx_register_flex(edit registry) | Registry owns the default flex selector. |
 | SolverFrame::prepare_for_pool, recycle | fx_prepare_for_pool, fx_recycle | Frame retires drafts and retains bounded empty scratch. |
 | SolverFrame::finished_children, resume | fx_finished_children, fx_resume | API owns saved children. Frame owns its private placement draft. |
-| SolverFrame::allows_cold_inline_dispatch, try_answer_cold_inline | fx_allows_cold_inline_dispatch, fx_try_answer_cold_inline | Simple owns speculative child holds and restores observations on decline. |
+| SolverFrame::allows_cold_inline_dispatch, try_answer_cold_inline | fx_allows_cold_inline_dispatch, fx_i_gate | Simple owns speculative child holds and restores observations on decline. |
 | SolverFrame::step | fx_step(edit frame, edit ctx, edit budget) → LaStepResult | Active driver charges the job and transfers one completed answer. |
 | examples/share_edges.rs TABLE, differing, moved | fx_edges_table, fx_edges_differing, fx_edges_moved | Example owns input bytes and edited row. |
 
@@ -117,10 +118,11 @@ of these lines count as ported code.
 
 | Directory | Harness and replay | Adapter |
 | --- | ---: | ---: |
-| oracle | 3,941 | 754 |
+| oracle | 4,038 | 754 |
 | item/oracle | 970 | 406 |
 | fast/oracle | 644 | 263 |
 | measure/oracle | 720 | 142 |
 | layout/oracle | 3,745 | 1,778 |
 | support/oracle | 1,822 | 844 |
 | patch/oracle | 1,679 | 731 |
+| simple/oracle | 936 | 612 |

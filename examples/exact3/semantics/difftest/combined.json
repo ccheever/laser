@@ -1,0 +1,47 @@
+{
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "checks": {
+    "joined": 0,
+    "lead": 1,
+    "compare": 0
+  },
+  "imports": {
+    "records": 42,
+    "fields": 194,
+    "sha256": "39321ca65f332809e260b9490e25610f7914e8adb316e49e75c6449ccec360c5",
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "tests": 42,
+    "wasm": 42
+  },
+  "order": [
+    "vendor/plan/types.lsrk",
+    "vendor/engine/core/types.lsrk",
+    "lead/rng.lsrk",
+    "lead/state_path.lsrk",
+    "lead/census.lsrk",
+    "lead/mirror.lsrk",
+    "compare/compare.lsrk",
+    "compare/shrink.lsrk",
+    "compare/property_corpus.lsrk",
+    "compare/directory.lsrk",
+    "compare/gate.lsrk",
+    "compare/batch.lsrk",
+    "compare/corpus.lsrk",
+    "compare/record.lsrk"
+  ],
+  "source_sha256": "382138ea8efcc841f58b39c9bb8963631353309ff423aea4032d6165f8e18879",
+  "native": {
+    "approved": 1336,
+    "residual": 1082
+  },
+  "wasm32": {
+    "approved": 1336,
+    "residual": 1082
+  }
+}

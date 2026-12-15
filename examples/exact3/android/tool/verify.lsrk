@@ -147,3 +147,34 @@ pub fn at_measure(data: Slice[u8], hello, delivery: bool, edit sizes: Slice[u64]
 	for i in 0..<7:
 		sizes[i]=parts[i]
 	return 0
+
+// 1 read, 2 measure, 3 compare ceilings, 4 invoke inspector, 5 badge,
+// 6 extraction. The inspector has its own sequence 7..11. A host error
+// consumes the request and returns its original diagnostic.
+@export_abi
+pub fn at_verify_next(request: u32, ok: bool) -> u32:
+	if request==0 or request>11: return 31
+	if not ok: return request+16
+	if request==6 or request==11: return 0
+	return request+1
+
+@export_abi
+pub fn at_verify_text(op: u32, edit dst: Slice[u8]) -> i64:
+	if op==7: return at_write(s: b"verify APK ZIP alignment\x00-c\x00-P\x0016\x00-v\x004",edit dst:)
+	if op==8: return at_write(s: b"verify APK signature\x00verify\x00--verbose\x00--Werr",edit dst:)
+	if op==10: return at_write(s: b"verify Android manifest badging\x00dump\x00badging",edit dst:)
+	if op==11: return at_write(s: b"read the signed Android manifest\x00dump\x00xmltree\x00--file\x00AndroidManifest.xml",edit dst:)
+	return -2
+
+@export_abi
+pub fn at_extract_ok(tree: Slice[u8]) -> bool:
+	var slot: FixedArray[u64,1]=fixed_new()
+	if at_attribute(tree:,element: b"      E: application ",name: b"extractNativeLibs(0x010104ea)",edit spans: slot.as_mut_slice())!=1: return false
+	let start=as_u32(slot[0]>>32)
+	let end=as_u32(slot[0])
+	return end-start==5 and tree.eq_at(start,b"false")
+
+@export_abi
+pub fn at_read_half(data: Slice[u8], offset: u32) -> u32:
+	if offset>=data.len or data.len-offset<2: return 65536
+	return at_half(data:,i: offset)

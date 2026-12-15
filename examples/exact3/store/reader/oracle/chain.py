@@ -24,15 +24,19 @@ with open(src/'chain.bin','rb') as f, open(s/'chain.lsrk','w') as k:
    for j,v in enumerate(a):k.write(f'\tif dst[{j}]!={v}: return false\n')
    k.write('\treturn '+('ok' if m else 'not ok')+'\n')
   else:
-   k.write(f'''	var dst: FixedArray[u32, 3]=fixed_new()
+   frm=4096
+   if tag==5:
+    frm,a=a[0],a[1:]
+    m-=1
+   k.write(f'''	var dst: FixedArray[u64, 3]=fixed_new()
 	var first: FixedArray[u8, {max(1,m)}]=fixed_new()
-	let status=sr_native_log_end(lo: 0x0707070707070707,hi: 0x0707070707070707,file: 9,from: 4096,input: {literal(b)},edit result: dst.as_mut_slice(),edit first: first.as_mut_slice())
+	let status=sr_native_log_end(lo: 0x0707070707070707,hi: 0x0707070707070707,file: 9,from: {frm},input: {literal(b)},edit result: dst.as_mut_slice(),edit first: first.as_mut_slice())
 ''')
-   if tag==3:
+   if tag in (3,5):
     k.write(f'\treturn status=={a[0]}'+(f' and dst[0]=={a[1]} and dst[1]=={a[2]}' if m==3 else '')+'\n')
    else:
     k.write(f'''	let want: Slice[u8]={literal(bytes(a))}
-	if status!=0 or dst[2]!=want.len: return false
+	if status!=0 or dst[2]!=as_u64(want.len): return false
 	for j in 0..<want.len:
 		if first[j]!=want[j]: return false
 	return true
