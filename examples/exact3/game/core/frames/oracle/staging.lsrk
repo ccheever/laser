@@ -1,0 +1,122 @@
+from "look_buffer.lsrk" import GcLookPool, GcLookBuffer, gc_buffer_new, gc_buffer_find
+from "boxes.lsrk" import GcLookBox, GcLookLife, gc_box_life
+from "declaration.lsrk" import GcDeclaration, GcLookSlot, GcResolved, gc_decl_new, gc_decl_publish, gc_decl_clear
+from "staging.lsrk" import GcFramesProbes, gc_frames_record, gc_frames_append, gc_frames_stage_word
+
+fn gc_frames_field_trace(n: u32, expected: Slice[u8]) -> bool:
+	facets fuel
+	var pool=gc_buffer_new(3*n)
+	var rows: Arena[GcLookBuffer]=arena_new(0)
+	var slots: Arena[GcLookSlot]=arena_new(0)
+	var bank: Arena[GcDeclaration]=arena_new(0)
+	var trace: Arena[u64]=arena_new(0)
+	var life=gc_box_life(0)
+	var tick: u64=0
+	for frame in 0..<9:
+		let pos=frame*5
+		let epoch=as_u64(frame)+1
+		tick+=as_u64(expected[pos])
+		var added: u32=0
+		var changed: u32=0
+		var work=GcFramesProbes(reads: 0, judged: 0)
+		for i in 0..<n:
+			if not gc_frames_record(edit bank:, at: i, owner: as_u64(i), look: 90): return false
+			var decl=bank.at(i)
+			if frame==0:
+				if gc_frames_append(edit pool:, edit rows:, edit slots:, edit life:, edit decl:, epoch:, bits: tick)!=1: return false
+			else:
+				if gc_frames_stage_word(edit pool:, edit rows:, edit slots:, edit decl:, edit work:, bits: tick)!=1: return false
+				if (decl.hint.same==1)!=(expected[pos]==0): return false
+			if decl.hint.added: added+=1
+			if decl.hint.changed: changed+=1
+			bank[i]=decl
+		if frame>0 and (work.reads!=as_u64(n) or work.judged!=as_u64(n)): return false
+		for i in 0..<n:
+			var decl=bank.at(i)
+			if not gc_decl_publish(edit slots:, edit decl:, serial: epoch): return false
+			bank[i]=decl
+		for i in 0..<n:
+			var decl=bank.at(i)
+			if gc_decl_clear(edit pool:, edit rows:, edit slots:, edit life:, edit decl:, edit trace:)!=1: return false
+			bank[i]=decl
+			let row=slots.at(i)
+			if row.born!=1 or row.owner!=as_u64(i) or row.current.look!=90: return false
+			let current=gc_buffer_find(edit rows:, token: row.current.token)
+			if current.claims!=1 or current.value!=as_u64(expected[pos+3]): return false
+			var previous: u64=0
+			if row.changed==epoch: previous=gc_buffer_find(edit rows:, token: row.before.token).value
+			if previous!=as_u64(expected[pos+4]): return false
+		if added!=as_u32(expected[pos+1]) or changed!=as_u32(expected[pos+2]): return false
+	return rows.len==3*n and bank.len==n and slots.len==n
+
+pub fn test_gc_frames_stage_limits() -> bool:
+	facets fuel
+	var pool=gc_buffer_new(1)
+	var rows: Arena[GcLookBuffer]=arena_new(0)
+	var slots: Arena[GcLookSlot]=arena_new(0)
+	var bank: Arena[GcDeclaration]=arena_new(0)
+	var trace: Arena[u64]=arena_new(0)
+	var life=gc_box_life(0)
+	var work=GcFramesProbes(reads: 0, judged: 0)
+	if gc_frames_record(edit bank:, at: 1, owner: 9, look: 90): return false
+	if not gc_frames_record(edit bank:, at: 0, owner: 9, look: 90): return false
+	var decl=bank.at(0)
+	if gc_frames_append(edit pool:, edit rows:, edit slots:, edit life:, edit decl:, epoch: 0, bits: 5)!=3: return false
+	if gc_frames_stage_word(edit pool:, edit rows:, edit slots:, edit decl:, edit work:, bits: 5)!=0: return false
+	if gc_frames_append(edit pool:, edit rows:, edit slots:, edit life:, edit decl:, epoch: 1, bits: 5)!=1: return false
+	bank[0]=decl
+	if gc_frames_record(edit bank:, at: 0, owner: 9, look: 90): return false
+	if gc_frames_append(edit pool:, edit rows:, edit slots:, edit life:, edit decl:, epoch: 1, bits: 5)!=3: return false
+	if gc_frames_stage_word(edit pool:, edit rows:, edit slots:, edit decl:, edit work:, bits: 5)!=3: return false
+	if not gc_decl_publish(edit slots:, edit decl:, serial: 1): return false
+	if gc_decl_clear(edit pool:, edit rows:, edit slots:, edit life:, edit decl:, edit trace:)!=1: return false
+	if gc_frames_stage_word(edit pool:, edit rows:, edit slots:, edit decl:, edit work:, bits: 7)!=4: return false
+	if slots.at(0).busy or decl.prepared or work.judged!=0: return false
+	var other=gc_decl_new(owner: 9, look: 90)
+	if gc_frames_append(edit pool:, edit rows:, edit slots:, edit life:, edit decl: other, epoch: 2, bits: 7)!=3: return false
+	other.owner=8
+	if gc_frames_append(edit pool:, edit rows:, edit slots:, edit life:, edit decl: other, epoch: 2, bits: 7)!=3: return false
+	other.owner=10
+	if gc_frames_append(edit pool:, edit rows:, edit slots:, edit life:, edit decl: other, epoch: 2, bits: 7)!=4: return false
+	pool.limit=2
+	life.kind=1
+	if gc_frames_append(edit pool:, edit rows:, edit slots:, edit life:, edit decl: other, epoch: 2, bits: 7)!=2: return false
+	if other.value.token==0 or other.prepared: return false
+	if gc_decl_clear(edit pool:, edit rows:, edit slots:, edit life:, edit decl: other, edit trace:)!=1: return false
+	other=gc_decl_new(owner: 9, look: 91)
+	life.kind=0
+	if gc_frames_append(edit pool:, edit rows:, edit slots:, edit life:, edit decl: other, epoch: 2, bits: 7)!=1: return false
+	if gc_decl_clear(edit pool:, edit rows:, edit slots:, edit life:, edit decl: other, edit trace:)!=1: return false
+	bank[0]=decl
+	if not gc_frames_record(edit bank:, at: 0, owner: 9, look: 91): return false
+	if bank.at(0).hint.born!=0 or bank.at(0).value.look!=91: return false
+	if not gc_frames_record(edit bank:, at: 0, owner: 8, look: 91): return false
+	return bank.at(0).owner==8
+
+pub fn test_gc_frames_dirty_bank() -> bool:
+	facets fuel
+	var pool=gc_buffer_new(3)
+	var rows: Arena[GcLookBuffer]=arena_new(0)
+	var slots: Arena[GcLookSlot]=arena_new(1)
+	var trace: Arena[u64]=arena_new(0)
+	var life=gc_box_life(0)
+	var work=GcFramesProbes(reads: 0, judged: 0)
+	var bank: Arena[GcDeclaration]=arena_new(0)
+	var decl=gc_decl_new(owner: 0, look: 1)
+	if gc_frames_append(edit pool:, edit rows:, edit slots:, edit life:, edit decl:, epoch: 5, bits: 7)!=4: return false
+	if decl.hint.spare.token==0 or decl.value.token==0 or decl.prepared: return false
+	if not bank.push(decl): return false
+	for i in 0..<3:
+		var old=decl
+		if i==0: old.value.token=0
+		if i==1: old.hint.spare.token=0
+		if i==2:
+			old.value.token=0
+			old.hint.spare.token=0
+			old.prepared=true
+		bank[0]=old
+		if gc_frames_record(edit bank:, at: 0, owner: 0, look: 1): return false
+		if gc_frames_stage_word(edit pool:, edit rows:, edit slots:, edit decl: old, edit work:, bits: 0)!=3: return false
+		if gc_frames_append(edit pool:, edit rows:, edit slots:, edit life:, edit decl: old, epoch: 1, bits: 0)!=3: return false
+	if gc_decl_clear(edit pool:, edit rows:, edit slots:, edit life:, edit decl:, edit trace:)!=1: return false
+	return rows.at(0).claims==0 and slots.len==0 and work.reads==0

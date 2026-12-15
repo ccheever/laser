@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/core/src/present.rs,784,src,partial,2,frames/present.lsrk frames/keys.lsrk frames/cleanup.lsrk,Declarations and breaks plus linked staged cleanup scheduling. Rust retains generic dispatch and physical typed buffers and destructor calls.
+game/core/src/present.rs,784,src,partial,2,frames/present.lsrk frames/keys.lsrk frames/cleanup.lsrk frames/staging.lsrk,Shared declarations and word buffers with retained birth checks and sorted arrivals. Linked cleanup uses K. Generic look registration and game dispatch still use Rust.
 game/core/src/present/driver.rs,234,src,partial,2,frames/driver.lsrk,Mark validation and outside-read priority with sticky failures and retry state. Host read-only and proof loans remain.
 game/core/src/present/publish.rs,400,src,partial,2,frames/publish.lsrk frames/warm.lsrk frames/instances.lsrk frames/copies.lsrk,Atomic publication and retained slots. K also owns fixed-game owner tables and fallible copy publication. Rust retains general typed maps and projection.
 game/core/src/present/scopes.rs,483,src,partial,2,frames/scopes.lsrk frames/publish.lsrk frames/declarations.lsrk,Turn validation and staged edges and release read edits. K indexes fixed-type declarations at 84 rows. Rust retains mixed owners and PreparedMap settlement.

@@ -11,7 +11,7 @@ from extra import literals
 
 here=Path(__file__).resolve().parent
 home=here.parent
-subjects=['copies','cleanup','machine','readers','instances','declarations']
+subjects=['staging','copies','cleanup','machine','readers','instances','declarations']
 
 
 def tool_hashes():
@@ -26,6 +26,10 @@ def tool_hashes():
 def fixture(name, game):
     rust=game/'core/src/tests'
     src=(here/(name+'.rs')).read_text()
+    if name=='staging':
+        field=(game/'core/tests/present_cost.rs').read_text()
+        start=field.index('use exact_game_core::*;')
+        return src.replace('// FIELD',field[start:field.index('#[cfg(debug_assertions)]',start)])
     if name=='copies':
         s=(rust/'present_prepare.rs').read_text()
         scene=s[s.index('#[derive('):s.index('#[derive(PartialEq)]\nstruct Snapshot')]
@@ -133,7 +137,15 @@ def copy_cases(lines):
 def replay(name):
     lines=(here/(name+'.txt')).read_text().splitlines()
     tests=[(here/(name+'.lsrk')).read_text()]
-    if name=='copies':
+    if name=='staging':
+        calls=[]
+        for start in range(0,len(lines),9):
+            data=[list(map(int,line.split())) for line in lines[start:start+9]]
+            n=data[0][0]
+            assert len(data)==9 and all(item[0]==n for item in data)
+            trace=literals([v for item in data for v in item[1:]])
+            calls.append(f'gc_frames_field_trace(n: {n}, expected: {trace})')
+    elif name=='copies':
         calls=copy_cases(list(map(json.loads,lines)))
     elif name=='declarations':
         calls=declaration_cases(lines)
@@ -161,7 +173,7 @@ def replay(name):
 
 
 def providers(name):
-    if name not in {'copies'}: return []
+    if name not in {'staging','copies'}: return []
     core=Path(os.environ.get('FRAMES_CORE',home.parent))
     return [core/'shared'/(part+'.lsrk') for part in ('look_buffer','boxes','equality','declaration')]
 
@@ -199,6 +211,10 @@ def check(name, check_cases, full):
         line=int(row['line'])-1
         assert row['was'] in lines[line]
         lines[line]=lines[line].replace(row['was'],row['became'].replace('(removed)',''),1)
+        # A skipped operation leaves its import unused. Eliminate only
+        # that name so a compiler diagnostic cannot count as a witness.
+        if row['was'].startswith('gc_buffer_stage('):
+            lines[0]=lines[0].replace(', gc_buffer_stage,',',')
         Path(src.name).write_text(''.join(lines))
         cmd=[os.environ['LASER'],'test','tests.lsrk']
         result=sp.run(cmd,stdout=sp.PIPE,stderr=sp.STDOUT,text=True,timeout=300)

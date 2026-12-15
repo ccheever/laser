@@ -37,6 +37,12 @@ same prepared image, plus PreparedMap handoff and retained bytes for
 the live staging banks. The closed Look pool has no access to those
 objects. The release list keeps its own cursor across interruptions.
 
+For present.rs the shared pool can now own retained lossless words,
+including the declaration and spare claim. A general stage_at still needs
+registered conversions for opaque Look values and an owner that can keep
+these imported arenas across calls to an arbitrary game closure. The
+current K graph keeps the store across frames inside one invocation.
+
 ## Session loans
 
 The immutable u64 token specialization now calls Reads and Looks.
