@@ -1,0 +1,116 @@
+// Specialize the two original games. The first uses a fixed hand
+// camera. The second updates a rig parameter on the third tick.
+fn gc_views_suite_run(edit view: GcView, world: GcViewsBoundary, mode: u32, fixes, prepare, fallback: bool) -> bool:
+	var bits=mode
+	var hand: f32=90.0
+	if fixes:
+		hand=f64_to_f32(u32_to_f64(as_u32(world.tick)))
+		if world.tick==3: bits=bits+800
+	return gc_views_fixture_run(edit view:, world:, settings: gc_views_settings(), mode: bits, prepare:, fallback:, hand:)
+
+fn gc_views_suite_advance(edit view: GcView, edit world: GcViewsBoundary, n: u64, mode: u32, pause: u64, fixes, skip: bool) -> bool:
+	facets fuel
+	var cursor: FixedArray[u64, 5]=fixed_new()
+	var effective=n
+	if pause!=0 and world.tick>=pause: effective=0
+	let limit=n*8+9
+	var i: u64=0
+	while i<limit:
+		i+=1
+		let paused=pause!=0 and world.tick>=pause
+		let op=gc_sim_advance_around(edit cursor: cursor.as_mut_slice(), effective:, tick: world.tick, paused:, proceed: true)
+		if op==0: return false
+		if op==1:
+			if not gc_views_suite_run(edit view:, world:, mode:, fixes:, prepare: true, fallback: false): return false
+		if op==4: world.tick=world.tick+1
+		if op==7 and not skip:
+			if not gc_views_suite_run(edit view:, world:, mode:, fixes:, prepare: false, fallback: false): return false
+		if op==8:
+			if not gc_views_suite_run(edit view:, world:, mode:, fixes:, prepare: false, fallback: true): return false
+		if op==9: return true
+	return false
+
+fn gc_views_suite_check(view: GcView, world: GcViewsBoundary, data: Slice[u8], pos: u32) -> bool:
+	return gc_views_sample(view:, data:, pos:, reason: as_u32(world.tick))
+
+fn gc_views_replay_batch(data: Slice[u8]) -> bool:
+	facets fuel
+	var at: u32=0
+	while at<data.len:
+		if data.read_u32_le(at)>1: return false
+		let mode=data.read_u32_le(at+4)
+		let batch=data.read_u32_le(at+8)
+		let total=data.read_u32_le(at+12)
+		let pause=as_u64(data.read_u32_le(at+16))
+		let warm=data.read_u32_le(at+20)!=0
+		let skip=data.read_u32_le(at+24)!=0
+		at+=28
+		var view=gc_views_fixture_view()
+		var world=gc_views_fixture_world()
+		if warm:
+			if not gc_views_suite_advance(edit view:, edit world:, n: 0, mode:, pause:, fixes: false, skip: false): return false
+			if not gc_views_suite_check(view:, world:, data:, pos: at): return false
+			at+=16
+		let count=total/batch
+		for i in 0..<count:
+			if not gc_views_suite_advance(edit view:, edit world:, n: as_u64(batch), mode:, pause:, fixes: not warm, skip:): return false
+			if not gc_views_suite_check(view:, world:, data:, pos: at): return false
+			at+=16
+		if mode==3:
+			if not gc_views_suite_advance(edit view:, edit world:, n: 1, mode: 1, pause:, fixes: false, skip: false): return false
+		else:
+			if not gc_views_suite_run(edit view:, world:, mode:, fixes: not warm, prepare: false, fallback: false): return false
+		if not gc_views_suite_check(view:, world:, data:, pos: at): return false
+		at+=16
+	return true
+
+fn gc_views_replay_rollback(data: Slice[u8]) -> bool:
+	facets fuel
+	var at: u32=0
+	while at<data.len:
+		if data.read_u32_le(at)>1: return false
+		at+=4
+		var view=gc_views_fixture_view()
+		var world=gc_views_fixture_world()
+		var kept=gc_view_keep(view)
+		for i in 0..<6:
+			var n: u64=0
+			if i==1: n=100
+			if i==2 or i==4: n=8
+			if i==5: world.history=GcLifetime(stamp: 2)
+			if i==3:
+				world.tick=100
+				world.generation=GcLifetime(stamp: 2)
+				if gc_view_put_back(edit view:, world:, kept:)!=0: return false
+				if not gc_views_suite_run(edit view:, world:, mode: 1, fixes: false, prepare: false, fallback: false): return false
+			else:
+				if not gc_views_suite_advance(edit view:, edit world:, n:, mode: 1, pause: 0, fixes: false, skip: false): return false
+			if i==1: kept=gc_view_keep(view)
+			if not gc_views_suite_check(view:, world:, data:, pos: at): return false
+			at+=16
+	return true
+
+fn gc_views_replay_install(data: Slice[u8]) -> bool:
+	facets fuel
+	var at: u32=0
+	while at<data.len:
+		if data.read_u32_le(at)>1: return false
+		let change=data.read_u32_le(at+4)!=0
+		at+=8
+		var view=gc_views_fixture_view()
+		var world=gc_views_fixture_world()
+		var mode: u32=2
+		if not gc_views_suite_advance(edit view:, edit world:, n: 2, mode:, pause: 0, fixes: true, skip: false): return false
+		if not gc_views_suite_check(view:, world:, data:, pos: at): return false
+		at+=16
+		if change:
+			mode=1
+		else:
+			for i in 0..<2:
+				if not gc_views_suite_run(edit view:, world:, mode:, fixes: true, prepare: false, fallback: false): return false
+				if not gc_views_suite_check(view:, world:, data:, pos: at): return false
+				at+=16
+		if not gc_views_suite_advance(edit view:, edit world:, n: 1, mode:, pause: 0, fixes: true, skip: false): return false
+		if not gc_views_suite_check(view:, world:, data:, pos: at): return false
+		at+=16
+	return true

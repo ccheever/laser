@@ -45,12 +45,10 @@ pub fn gc_sim_advance_around(edit cursor: Slice[u64], effective, tick: u64, paus
 	if op==GC_VIEWS_BEFORE and proceed: return gc_views_next(edit cursor:, effect: GC_VIEWS_TICK)
 	let ticked=tick!=cursor[2]
 	if op==GC_VIEWS_TICK and ticked: return gc_views_next(edit cursor:, effect: GC_VIEWS_AFTER)
-	let left=cursor[1]-1
-	cursor[1]=left
-	let last=op!=GC_VIEWS_AFTER or not proceed or paused or left==0
-	if last: cursor[4]=1
-	if (ticked and (left<=1 or last)) or (last and cursor[3]==0):
-		return gc_views_next(edit cursor:, effect: GC_VIEWS_PRESENT)
-	if ticked: return gc_views_next(edit cursor:, effect: GC_VIEWS_RIGS)
-	if last: return gc_views_next(edit cursor:, effect: GC_VIEWS_DONE)
+	let frame=gc_history_frame(left: cursor[1], go: op==GC_VIEWS_AFTER and proceed, ticked:, paused:, reported: cursor[3]!=0)
+	cursor[1]=cursor[1]-1
+	if frame.last: cursor[4]=1
+	if frame.present: return gc_views_next(edit cursor:, effect: GC_VIEWS_PRESENT)
+	if frame.rig: return gc_views_next(edit cursor:, effect: GC_VIEWS_RIGS)
+	if frame.last: return gc_views_next(edit cursor:, effect: GC_VIEWS_DONE)
 	return gc_views_iteration(edit cursor:, tick:, paused:)

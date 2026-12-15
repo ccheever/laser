@@ -1,3 +1,5 @@
+#[allow(dead_code)] mod taped {const TAPED:bool=true;include!("batches.rs");pub fn record(){rig::record();fixes::record();}}
+#[allow(dead_code)] mod untaped {const TAPED:bool=false;include!("batches.rs");pub fn record(){rig::record();fixes::record();}}
 mod overlay;
 #[allow(dead_code)] mod rig;
 mod audit;
@@ -15,6 +17,8 @@ fn pixels(width:f32, height:f32, scale:f32) {
 
 fn main() {
     around::record();
+    taped::record();
+    untaped::record();
     lens::record();
     audit::record();
     let hook=std::panic::take_hook();

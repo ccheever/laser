@@ -9,8 +9,7 @@ echo "$TMPDIR"
 if [[ ${1:-check} != build ]]; then export RUST_TREE="$(realpath "${RUST_TREE:?}")"; fi
 cd "$VIEWS"
 mapfile -t parts < join
-mapfile -t prelude < deps
-cat "${prelude[@]/#/../}" "${parts[@]}" > "$TMPDIR/views.lsrk"
+{ source oracle/prelude.sh; cat "${parts[@]}"; } > "$TMPDIR/views.lsrk"
 cd "$TMPDIR"
 for target in native64 wasm32; do
     "$LASER" verify views.lsrk --lean --target="$target" --json > "$target.json"
@@ -23,7 +22,7 @@ cd "$VIEWS"
 source oracle/harvest.sh
 if [[ ${1:-check} == record ]]; then cp vectors "$VIEWS/oracle/vectors"; fi
 cmp vectors "$VIEWS/oracle/vectors"
-cat views.lsrk "$VIEWS/oracle/replay.lsrk" "$VIEWS/oracle/rig.lsrk" "$VIEWS/oracle/overlay.lsrk" "$VIEWS/oracle/private.lsrk" > tests.lsrk
+cat views.lsrk "$VIEWS/oracle/replay.lsrk" "$VIEWS/oracle/rig.lsrk" "$VIEWS/oracle/overlay.lsrk" "$VIEWS/oracle/private.lsrk" "$VIEWS/oracle/batches.lsrk" > tests.lsrk
 python3 "$VIEWS/oracle/replay.py" vectors >> tests.lsrk
 "$LASER" test tests.lsrk | tee tests.log
 python3 "$VIEWS/oracle/evidence.py"
