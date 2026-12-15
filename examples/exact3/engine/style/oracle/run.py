@@ -58,11 +58,14 @@ def run(*cmd, cwd=work, reject=False):
     print(label, flush=True)
     p = subprocess.run(cmd, env=dict(env,CCC_OVERRIDE_OPTIONS='x-fuse-ld=lld') if cmd[0]==laser and sys.platform=='darwin' else env, cwd=cwd, capture_output=True, text=True)
     log = p.stdout + p.stderr
-    (work/(cmd[2]+'.log' if reject else 'latest.log')).write_text(log)
+    if reject:
+        (work/(cmd[2]+'.log')).write_text(log)
+    elif not any('mutant_' in part for part in cmd):
+        (work/'latest.log').write_text(log)
     if reject and p.returncode and '"failed"' in p.stdout:
         mutation=json.loads(p.stdout)
         if (mutation['failed']>0 and mutation['passed']+mutation['failed']==expected_tests
-                and len(mutation['arms'])==3):
+                and set(mutation['arms'])=={'native-o3','native-asan-ubsan','pilot'}):
             return
     if reject:
         sys.exit('mutation survived or failed to execute')
@@ -142,7 +145,7 @@ def replay():
     test = ['--target=native64','--json']
     v = json.loads(run(laser,'test','replay.lsrk',*test))
     expected_tests=src.count('fn test_')
-    assert v['ok'] and v['passed']==expected_tests and len(v['arms'])==3
+    assert v['ok'] and v['passed']==expected_tests and set(v['arms'])=={'native-o3','native-asan-ubsan','pilot'}
     run(laser,'build','replay.lsrk','--target=wasm32','--release','--lean','--wasm-ld-arg', '-zstack-size=1048576','-o','replay.wasm')
     wasm = run('node',oracle/'wasm.js','replay.wasm')
     assert int(wasm.split()[0]) == v['passed']
@@ -157,6 +160,12 @@ def replay():
         path.write_text(src.replace(a,b,1))
         try:
             run(laser,'test',path.name,*test,reject=True)
+            binary=path.with_suffix('.wasm')
+            run(laser,'build',path.name,'--target=wasm32','--dev','--lean',
+                '--wasm-ld-arg','-zstack-size=1048576','-o',binary.name)
+            refusal=run('node',oracle/'wasm.js',binary.name,'--mutant',expected_tests)
+            assert refusal.startswith('refused laser_test_'), refusal
+            path.with_suffix('.wasm.log').write_text(refusal)
         except SystemExit:
             print('SURVIVED or failed to execute:',pair,flush=True)
             return False
@@ -164,11 +173,17 @@ def replay():
     with ThreadPoolExecutor(max_workers=min(4,int(env.get('MUTATION_JOBS','1')))) as pool:
         results=list(pool.map(refuse,enumerate(mutations)))
     assert all(results), [p for p,ok in zip(mutations,results) if not ok]
-    e['rungs'][2] = dict(commands=['cargo run --offline --locked -p '+pkg+' --example k_'+name+'_vectors','laser test replay.lsrk --target=native64 --json','node oracle/wasm.js replay.wasm','laser test mutant_<index>.lsrk --target=native64 --json'],
-                        tests=v['passed'],arms=v['arms'],wasm=v['passed'],mutations=len(mutations))
+    e['rungs'][2] = dict(commands=['cargo run --offline --locked -p '+pkg+' --example k_'+name+'_vectors','laser test replay.lsrk --target=native64 --json','node oracle/wasm.js replay.wasm','laser test mutant_<index>.lsrk --target=native64 --json',
+                                  'laser build mutant_<index>.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576',
+                                  'node oracle/wasm.js mutant_<index>.wasm --mutant <tests>'],
+                        tests=v['passed'],arms=v['arms'],wasm=v['passed'],mutations=len(mutations),wasm_refused=sum(results))
     save()
 
 def generated():
+    run('rustc','--edition=2021','-O',oracle/'debug_data.rs','-o','debug_data')
+    table=run(work/'debug_data')
+    assert table==(root/'vendor/kernel_style/debug_data.lsrk').read_text(), 'escape table drift'
+    e['debug_table']='rustc oracle/debug_data.rs, every non-ASCII scalar compared'
     result=json.loads(example('generated'))
     assert result and all(n>=1_000_000 for n in result.values()), result
     e['generated']=dict(command='cargo rustc --offline --locked --release -p '+pkg+

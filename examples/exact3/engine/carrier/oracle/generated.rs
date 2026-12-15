@@ -57,9 +57,68 @@ fn wire(line: &str, reply: bool) {
     }
 }
 
+use std::path::{Path, PathBuf};
+include!(concat!(env!("K_ABI"), "/paths.rs"));
+
+fn projections(seed: u32) {
+    let p = seed.to_string();
+    let manifest=match (seed>>16)%10 {
+        0=>format!("[patch.crates-io]\nz={{path='z{p}'}}\na={{path='a{p}'}}\n"),
+        1=>format!("patch.crates-io.n{p}.path='/abs/{p}'"),
+        2=>format!("[patch.crates-io.n{p}]\npath='local'\noptional=true\nversion='1'"),
+        3=>format!("patch={{crates-io={{n{p}={{path='x'}}}}}}"),
+        4=>format!("target = {{ 'cfg(unix)' = {{ dependencies = {{ a = {{ path = 'p{p}' }} }} }} }}"),
+        5=>format!("[dependencies]\nz={{path='z{p}'}}\na={{path='a{p}'}}\n[build-dependencies]\nb={{path='b'}}"),
+        6=>format!("[patch.crates-io]\na={{git='https://example.invalid/{p}',rev='x'}}"),
+        7=>format!("patch.crates-io={p}"),
+        8=>format!("patch.crates-io.z.path={p}"),
+        _=>format!("patch.another.a.path='z{p}'\n[dependencies]\nabc='1'")
+    };
+    let mut events = [0; 512];
+    let mut decoded = [0; 256];
+    let mut dst = [0; 512];
+    let mut scratch = [0; 512];
+    let expected = manifest_path_deps(&manifest).unwrap();
+    let n = ffi::ec_cargo(
+        manifest.as_bytes(),
+        b"",
+        1,
+        &mut events,
+        &mut decoded,
+        &mut dst,
+        &mut scratch,
+    )
+    .unwrap();
+    let paths = std::str::from_utf8(&dst[..n as usize])
+        .unwrap()
+        .split_terminator('\0')
+        .map(PathBuf::from)
+        .collect::<Vec<_>>();
+    assert_eq!(expected, paths, "input {manifest:?}");
+    let root = if seed & 1 == 0 { "/t" } else { "/t/" };
+    let expected = exact_engine_carrier::patches(&manifest, Path::new(root));
+    let n = ffi::ec_cargo(
+        manifest.as_bytes(),
+        root.as_bytes(),
+        2,
+        &mut events,
+        &mut decoded,
+        &mut dst,
+        &mut scratch,
+    )
+    .unwrap();
+    let actual = match n {
+        4294967293 => Err("Cargo requires a table for crates.io patches".to_string()),
+        4294967294 => Err("Cargo patch paths must be strings".to_string()),
+        0..=512 => Ok(std::str::from_utf8(&dst[..n as usize]).unwrap().to_string()),
+        _ => panic!("input {manifest:?} gave status {n}"),
+    };
+    assert_eq!(expected, actual, "input {manifest:?}");
+}
+
 fn main() {
     let mut seed = 0x649bce11u32;
-    let mut counts = [0usize; 4];
+    let mut counts = [0usize; 5];
     for i in 0..1_000_000u32 {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
         let mut s = vec![5; (seed >> 24) as usize % 7];
@@ -175,9 +234,11 @@ fn main() {
             assert_eq!(expected, actual, "input {toml:?}")
         }
         counts[3] += 1;
+        projections(seed);
+        counts[4] += 1;
     }
     println!(
         "{}",
-        json!({"listing":counts[0],"call":counts[1],"answer":counts[2],"manifest_name":counts[3]})
+        json!({"listing":counts[0],"call":counts[1],"answer":counts[2],"manifest_name":counts[3],"paths":counts[4],"patches":counts[4]})
     );
 }

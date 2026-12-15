@@ -68,6 +68,28 @@ fn mixed(seed: u32) -> (String, String) {
     (chain, program)
 }
 
+fn debug_text() -> usize {
+    let mut count = 0;
+    for c in (0..=0x10ffff).filter_map(char::from_u32) {
+        let text = c.to_string();
+        let s = serde_json::to_vec(&json!([["f", text]])).unwrap();
+        let mut b = [0; 64];
+        let mut t = [0; 64];
+        let n = linked::ffi::es_parse(&s, &mut b, &mut t).unwrap();
+        assert_ne!(n, 0, "input {c:?}");
+        let mut dst = [0; 128];
+        let m = linked::ffi::es_ranges_error(&b, &t, 4, &mut dst).unwrap();
+        let expected = format!("invalid type: string {text:?}, expected u32");
+        assert_eq!(
+            dst.get(..m as usize),
+            Some(expected.as_bytes()),
+            "input {c:?}"
+        );
+        count += 1;
+    }
+    count
+}
+
 fn main() {
     let (mut bytes, plan, _) = encoded(1, 0);
     let start = 40 + u32::from_le_bytes(bytes[36..40].try_into().unwrap()) as usize;
@@ -155,6 +177,6 @@ fn main() {
     }
     println!(
         "{}",
-        json!({"property":counts[0],"install":counts[1],"row_token_and_omitted":counts[2],"mixed_chains":counts[3],"program_errors":counts[4]})
+        json!({"property":counts[0],"install":counts[1],"row_token_and_omitted":counts[2],"mixed_chains":counts[3],"program_errors":counts[4],"range_debug":debug_text()})
     );
 }

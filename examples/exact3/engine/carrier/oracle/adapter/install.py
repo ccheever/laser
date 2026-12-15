@@ -26,7 +26,6 @@ replace('fn source(lib:', '/// The tree', '''fn source(lib:&str)->Result<String,
 replace('fn carrier_build_environment(', 'fn hash_cargo_configs(', '''fn carrier_build_environment(name:&OsStr)->bool{
     ffi::ec_env(name.as_encoded_bytes()).unwrap()
 }''')
-replace('        let name_str = name.to_string_lossy();','        let path = entry.path();','''        if ffi::ec_entry(name.as_encoded_bytes(),2,false).unwrap()==0{continue}''')
 replace('#[derive(Default)]\nstruct CacheKey','#[cfg(test)]',(here/'digest.inc').read_text())
 replace('fn carrier_manifest(', 'fn build_cached(', (here/'manifest.inc').read_text())
 replace('/// The package a manifest names.', 'fn source(lib:', '')
