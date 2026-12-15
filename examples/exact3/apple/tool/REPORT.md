@@ -36,10 +36,10 @@ suspension inputs were replayed with the baseline failure below.
 ## Current checks on 335a4d45
 
 The five landed build commands pass. The combined build includes 237
-sources and all 97 editable shared records. The later visitor build
-passed 4,620 selection checks per native arm and on Wasm. Lean approved
+sources and all 97 editable shared records. The later gesture build
+passed 4,668 selection checks per native arm and on Wasm. Lean approved
 8,244 of 13,201 joined sites. The five linked filters passed 158 tests.
-See targeted_visit in selection/evidence.json.
+See targeted_gesture_rules in selection/evidence.json.
 The separate controls check matched 240 vectors and 127 plans per
 target, one million generated events and one million handler lists.
 It rejected all nine directed changes, 87 of 88 automatic changes
@@ -580,3 +580,14 @@ and root exemption failed the native matrix. One million cases each
 passed for typed plans, link scans, registries and accessibility roles,
 plus 4,608 row sets and 2,197 presenter rosters. The generated checks
 ran separately from the older 4,604-check full run.
+
+The gesture extension retained all 4,615 earlier rows and added 48.
+The first scratch attempt had changed the pools of 228 prior rows and
+was excluded. The isolated inputs passed 4,668 checks per native arm
+and on Wasm. Four sets of 32 synthetic provider masks also passed the
+native matrix. The first linked fixture read failed at
+selection.index("macro_rules! presenter") with “ValueError: substring
+not found”. Taking just the static name table from the linked copy fixed
+the probe. The original Rust still uses its complete catalogue. All 106
+runtime bypasses were refused and all five linked filters passed 158 tests.
+The structural check separately rejected 84 restored Rust bodies.

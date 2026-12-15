@@ -118,6 +118,35 @@ fn ruling_cases(bound:&Plan) {
         p.code.to_mut().push(40);
         samples.push(Code{offset,len:23});
     }
+    // A Pan handler alone does not select the gesture policy. Compare
+    // the same styles with and without the reserved dataset key.
+    {
+        let mut p=p.clone();
+        let key=p.strings.len() as u32;
+        p.strings.push("exact-gesture");
+        let dataset=Code{offset:p.code.len() as u32,len:12};
+        p.code.to_mut().push(2);
+        p.code.to_mut().extend(key.to_le_bytes());
+        p.code.to_mut().extend([3,46,1,0,0,0,40]);
+        for gesture in [false,true] {
+            let mut rows:Vec<_>=[(62,17),(157,12),(157,13),(62,18),(143,1),(143,2),(143,4),
+                (174,1),(203,1),(178,1),(201,1)].into_iter().map(|(id,i)|
+                BindingsRow{kind:BindingKind::Style,id,expr:samples[i],written:true,..b}).collect();
+            if gesture {
+                rows.push(BindingsRow{kind:BindingKind::Prop,id:219,expr:dataset,..b});
+            }
+            *p.bindings.to_mut()=rows;
+            let mut node=n;
+            node.bindings.len=p.bindings.len() as u32;
+            node.node_type=NodeType::Text as u8;
+            for handlers in [0,1] {
+                node.handlers.len=handlers;
+                *p.nodes.to_mut()=vec![node];
+                assert_eq!(exact_apple_stamp::gesture::has_gesture(&p,&node),gesture);
+                ruling_record(&p);
+            }
+        }
+    }
     for expr in samples {
         let rows:Vec<_>=[62,157,76,143,61,83,153,117,174,201].into_iter().map(|id|
             BindingsRow{kind:BindingKind::Style,id,expr,written:true,..b}).collect();
@@ -227,6 +256,29 @@ fn label_cases(bound:&Plan) {
         for node_type in [1,0] {
             *p.nodes.to_mut()=vec![exact_plan::NodesRow{node_type,..label}];
             ruling_record(&p);
+        }
+    }
+    // Distinguish absence of a direct visibility word from "hidden".
+    // Compare a passive leaf and a leaf with a handler in both cases.
+    {
+        let mut p=p.clone();
+        let dynamic=Code{offset:p.code.len() as u32,len:2};
+        p.code.to_mut().extend([3,40]);
+        let mut passive=label;
+        passive.handlers.start=0;
+        passive.bindings.len=2;
+        for rows in [
+            vec![prop(0),style(120,5,true)],
+            vec![prop(0),BindingsRow{expr:dynamic,..style(120,5,true)}],
+            vec![style(174,1,true),style(203,1,true)],
+            vec![select,trim],
+        ] {
+            *p.bindings.to_mut()=rows;
+            for handlers in [0,1] {
+                passive.handlers.len=handlers;
+                *p.nodes.to_mut()=vec![passive];
+                ruling_record(&p);
+            }
         }
     }
     // A selectable ancestor, a grandparent or a child changes trim.

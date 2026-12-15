@@ -161,6 +161,21 @@ def comparison(r):
         if any((q&2)==0 and int.from_bytes(bytes.fromhex(r["bindings"])[j*12+1:j*12+3],"little")==201
                for j,q in zip(r["jobs"][1::3],r["jobs"][2::3])):
             lines.append(verdict(walk=0))
+    # In the current catalogue, basic and scene support already accept
+    # every heading row. Check the independent provider contract with
+    # each possible mask on a copy of the first job. No synthetic reply
+    # is counted as an upstream Rust vector.
+    if n==9 and b==4 and not r["tier"] and not r["canvas"]:
+        wire=bytes.fromhex(r["bindings"])
+        if [wire[12*i:12*i+3] for i in [0,2,3]]==[bytes([1,i,0]) for i in [64,65,69]]:
+            assert r["jobs"][:3]==[0,0,0] and wire[12]==0 and wire[13] in [30,31]
+            heading=wire[13]==30
+            lines.extend(["{ LaserSliceU8 saved=providers;",
+                          "for(uint8_t mask=0;mask<32;mask++){",
+                          "providers=(LaserSliceU8){&mask,1};",
+                          verdict(1,jobs=3,cap=1),
+                          f"if(verdict[0]!=((mask & {15 if heading else 13})!=0))return 1;",
+                          "} providers=saved; }"])
     # These are caller-owned, reusable loans. Results cannot depend
     # on zeroed memory or the order of the preceding rejection probes.
     lines.extend(["memset(facts,0x5a,sizeof facts);memset(view,0x5a,sizeof view);"

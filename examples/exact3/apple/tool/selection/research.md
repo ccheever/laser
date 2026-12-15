@@ -1265,3 +1265,34 @@ export set checked. Each one-step cutoff change, both incorrect increments
 and counting all or no nodes failed the comparison. Run
 python3 -B oracle/svg_limit_seeds.py after the selection build to repeat
 the six changes against the full source without editing it.
+
+## Gesture policies and label providers
+
+The classifier reads the exact-gesture dataset key. A Pan handler alone
+changes the competing-pan check but does not select planar rotation.
+The new typed inputs cross the key with handler presence, planar and
+nonplanar rotations, layout transitions, passive selection and dynamic
+visibility. All four product modes run for each input. Each new test
+clones its own plan so adding the key leaves older string pools intact.
+
+The native matrix also varies every five-bit provider answer on two
+labels and two containers with and without the heading property. The
+pinned catalogue always returns 7 on those three style IDs. Those 128
+synthetic masks check the caller protocol independently of the 48 new
+Rust rows.
+
+## Linked source audit
+
+The pinned selection.rs has 91 functions and methods, including one
+inline test. The linked copy calls a K entry in 71 bodies and delegates
+five more through K-backed helpers. Eight helpers are folded into their
+callers. Two accessors expose the K flag value and four forwarding calls
+retain their original return conversion or default arguments. The inline
+test stays byte-identical. The static names map K ordinals to Rust
+references. The presenter booleans and their macro are absent.
+
+oracle/selection_audit.py checks that census before linking. Substituting
+each of the 76 replaced bodies and appending each of the eight removed
+helpers one by one failed the structural guard. The independent bypass
+probe verifies runtime calls and compares answers. A census alone cannot
+establish complete source ownership or rung 3.

@@ -32,7 +32,11 @@ def scene_inputs(app, examples):
     end = selection.index("pub(crate) fn app_sources(")
     (examples / "at_link_types.in").write_text(selection[start:end])
     catalogue = (app.parent / "link_table.rs").read_text()
-    a = selection.index("macro_rules! presenter")
+    # The stock fixture borrows the Rust presenter table. The linked
+    # fixture receives only static labels for K's catalogue ordinals.
+    a = selection.index("macro_rules! names")
+    if "macro_rules! presenter" in selection:
+        a = selection.index("macro_rules! presenter")
     b = selection.index("mod canvas;",a)
     (examples / "at_catalogue.in").write_text(catalogue + "\n" + selection[a:b])
     start = tests.index("fn list_plan(")

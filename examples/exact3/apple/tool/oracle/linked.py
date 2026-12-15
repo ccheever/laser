@@ -17,7 +17,7 @@ def install_selection(tool):
     # modules and inline assertions remain in their source locations.
     for shim, rust in [("queries.rs", "selection.rs"), ("canvas.rs", "selection/canvas.rs")]:
         target = tool / "src" / rust
-        source = target.read_text()
+        original = source = target.read_text()
         functions = (adapter / shim).read_text().strip()
         if shim == "canvas.rs":
             unused = "use super::{literal_string, scene_table};\n"
@@ -31,6 +31,12 @@ def install_selection(tool):
             end = source.index("\n}", start) + 2
             source = source[:start] + body + source[end:]
         if shim == "queries.rs":
+            # Keep only the string names for mapping K ordinals to
+            # static Rust references. Receipt selection belongs to K.
+            a = source.index("macro_rules! presenter {")
+            b = source.index("macro_rules! names {", a)
+            source = source[:a] + source[b:]
+            source = source.replace("        const PRESENTERS: &[bool] = &[$(presenter!($catalogue)),*];\n", "")
             # These internal helpers are subsumed by their K callers.
             # Leave no Rust fallback in the disposable linked crate.
             for name in ("selects_style", "native_kind", "scene_table", "has_reorder_handle",
@@ -60,6 +66,10 @@ def install_selection(tool):
             a = source.index("pub(crate) fn style_refusals_for_product(")
             b = source.index("\n}",a)+2
             source = source[:a] + (adapter / "rulings.rs").read_text() + source[b:]
+            from selection_audit import audit
+            record = audit(original, source)
+            (overlay.work / "joined/selection-bodies.json").write_text(
+                json.dumps(record, indent=2) + "\n")
         target.write_text(source)
     for name, filename in [("fields.rs","fields.rs"), ("views.rs","at_views.rs")]:
         shutil.copyfile(adapter / name, tool / "src/selection" / filename)
