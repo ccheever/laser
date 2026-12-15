@@ -15,7 +15,7 @@ import subprocess
 import sys
 
 root = Path.cwd()
-target_dir = Path(os.environ["CARGO_TARGET_DIR"]).resolve()
+target_dir = Path(os.environ.get("FORMA_CRATE_TARGET", os.environ["CARGO_TARGET_DIR"])).resolve()
 work = target_dir / "forma-check"
 rust = Path(os.environ["RUST_TREE"]).resolve()
 laser = os.environ["LASER"]
@@ -111,7 +111,7 @@ def workspace(name):
 
 
 def cargo(folder, action, *args, env=None):
-    target = Path(os.environ["CARGO_TARGET_DIR"])
+    target = target_dir
     if folder.name == "integrated":
         target = target / "integrated"
     return run("cargo", action, "--offline", "--locked", "--release", "--target-dir", target, *args, cwd=folder,
@@ -248,7 +248,7 @@ def stress(stock):
     try:
         cargo(stock, "rustc", "-p", "exact-forma", "--example", "fuzz_grammar",
                    "--", "-Lnative="+str(abi), "-lstatic=forma")
-        log = run(Path(os.environ["CARGO_TARGET_DIR"])/"release/examples/fuzz_grammar")
+        log = run(target_dir/"release/examples/fuzz_grammar")
         write(work / "grammar-stress.log", log)
         matched = re.fullmatch(r"(\d+) comparisons, 0 failures", log.strip())
         assert matched and int(matched[1]) >= 2_000_000, log
@@ -265,7 +265,7 @@ def benchmark(stock):
     write(examples / "bindings/forma.rs", (abi / "forma.rs").read_text())
     cargo(stock, "rustc", "-p", "exact-forma", "--example", "bench", "--",
           "-Lnative="+str(abi), "-lstatic=forma")
-    binary = Path(os.environ["CARGO_TARGET_DIR"]) / "release/examples/bench"
+    binary = target_dir / "release/examples/bench"
     samples = []
     check = None
     for n in range(9):

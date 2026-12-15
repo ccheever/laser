@@ -594,3 +594,19 @@ is unchanged. The sibling build now stages fields alongside number
 and the previous whitespace check uses its historical snapshot 004
 from the oracle archive. The root check compares production copies to
 the published snapshots before staging its immutable input.
+
+The folding run agreed on a million generated ratio inputs with Rust
+libm, accepting 843,750. Platform ratio differed on 92,564, by at most
+six ULP. The separate power measurement observed 98,449 differences,
+by at most one ULP. All 2,400 traced and cached generated designs
+matched, including 352 successes with IR. In the first attempt at
+skipping individual calls, bypassing value lookup returned index
+zero and the test happened to ask for token zero. The amended test
+selects the second token. The rerun detected all 20 bypasses, including
+the cache route by observing the number of fresh folds.
+
+The aggregated stock suite once failed while rustdoc loaded two
+dependency artifacts during overlapping group and crate runs. Repeating
+the doc stage in an independent target passed. The root snapshot now
+assigns a separate target to all its children so a concurrent writer
+cannot replace artifacts in the root runner's target.
