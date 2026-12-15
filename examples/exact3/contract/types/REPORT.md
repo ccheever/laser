@@ -495,3 +495,15 @@ failure has a fresh rerun underway at e3988bcb8 on 9d7587d8.
 The first fixture insertion emitted a literal backslash and rustc
 reported "unknown start of token". Correcting the insertion harvested
 834 JSON observations. The data group is the only row marked lead.
+
+Static JSON compilation reported LSR0002 on the reserved name out,
+then LSR0105, LSR1003 and LSR0107 on the read-only cursor and
+hash scratch parameters. Renaming the local and repeating edit
+on each parameter fixed these. Observation 472 returned the
+short-output sentinel 4294967295 instead of depth code 3. The
+test now lends 2,048 bytes for the partial value and the error.
+Production retries with both loans enlarged. A missing empty input
+array in a private probe caused LSR0102 and LSR0107. Declaring it
+fixed the probe. The partial parser gate passed 834 vectors, 142
+tests on each arm and Wasm, the suppressed export test, one million
+generated comparisons and the original type and analyzer suites.

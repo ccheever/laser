@@ -1,0 +1,77 @@
+fn ct_data_words(raw: Slice[u8], edit p: Slice[u32]) -> u32:
+	let n=raw.len/4
+	for i in 0..<n:
+		let j=i*4
+		p[i]=as_u32(raw[j])|(as_u32(raw[j+1])<<8)|(as_u32(raw[j+2])<<16)|(as_u32(raw[j+3])<<24)
+	return n
+
+fn ct_data_same(got: u64, code: u32, expected, dst: Slice[u8]) -> bool:
+	if got!=((as_u64(code)<<32)|as_u64(expected.len)): return false
+	return ct_ag_eq(a: expected, b: dst.take(expected.len))
+
+pub fn test_ct_data_key_collisions() -> bool:
+	var data: FixedArray[u8,24]=fixed_new()
+	var h: FixedArray[u32,6]=fixed_new()
+	data[1]=1
+	data[7]=1
+	data[13]=1
+	data[17]=3
+	for n in 0..<7:
+		for j in 0..<6: h[j]=0
+		let r=ct_data_insert(data: data.as_slice(),owner: 0,key: 1,edit h: h.as_mut_slice().take_mut(n))
+		if n<2:
+			if r!=2: return false
+			continue
+		if r!=0: return false
+		if ct_data_insert(data: data.as_slice(),owner: 0,key: 7,edit h: h.as_mut_slice().take_mut(n))!=1: return false
+		let next=ct_data_insert(data: data.as_slice(),owner: 1,key: 7,edit h: h.as_mut_slice().take_mut(n))
+		if n<4 and next!=2: return false
+		if n>=4 and next!=0: return false
+		let last=ct_data_insert(data: data.as_slice(),owner: 0,key: 13,edit h: h.as_mut_slice().take_mut(n))
+		if n<6 and last!=2: return false
+		if n==6 and last!=0: return false
+	return true
+
+pub fn test_ct_data_output_retry() -> bool:
+	var dst: FixedArray[u8,142]=fixed_new()
+	var h: FixedArray[u32,12]=fixed_new()
+	var empty: FixedArray[u32,1]=fixed_new()
+	let s=b"{\"x\":\"\\ud83d\\udeff\",\"y\":[1,true,\"t\"]}"
+	let size=ct_data_json(p: empty.as_slice().take(0),a: s,b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if size>142 or size<9: return false
+	for i in 0..<as_u32(size)+1:
+		let r=ct_data_json(p: empty.as_slice().take(0),a: s,b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(i))
+		if as_u64(i)<size and r!=0xffffffffffffffff: return false
+		if as_u64(i)==size and r!=size: return false
+	return true
+
+pub fn test_ct_data_word_edges() -> bool:
+	var dst: FixedArray[u8,8]=fixed_new()
+	for i in 0..<10:
+		let next=ct_data_word(n: 0xfedcba98,pos: i,edit dst: dst.as_mut_slice())
+		if i>4:
+			if next!=0xffffffff: return false
+			continue
+		if next!=i+4: return false
+		if ct_data_read(src: dst.as_slice(),pos: i)!=0xfedcba98: return false
+	return true
+
+pub fn test_ct_data_number_capacity() -> bool:
+	var dst: FixedArray[u8,9]=fixed_new()
+	var h: FixedArray[u32,1]=fixed_new()
+	var p: FixedArray[u32,1]=fixed_new()
+	for i in 0..<10:
+		let r=ct_data_json(p: p.as_slice(),a: b"1",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(i))
+		if i<9 and r!=0xffffffffffffffff: return false
+		if i==9 and r!=9: return false
+	return true
+
+pub fn test_ct_data_key_short_table() -> bool:
+	var dst: FixedArray[u8,48]=fixed_new()
+	var p: FixedArray[u32,1]=fixed_new()
+	var h: FixedArray[u32,4]=fixed_new()
+	for i in 0..<5:
+		let r=ct_data_json(p: p.as_slice(),a: b"{\"a\":0,\"b\":0}",b: b"",c: b"",d: b"",edit h: h.as_mut_slice().take_mut(i),edit dst: dst.as_mut_slice())
+		if i<4 and r!=0xffffffffffffffff: return false
+		if i==4 and r!=37: return false
+	return true

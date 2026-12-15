@@ -1,0 +1,6 @@
+file	line	was	became	reason
+bytes.lsrk	4	>	>=	At equality the subtraction yields zero and the second guard returns the same short-buffer sentinel.
+bytes.lsrk	35	48	49	The temporary holds the fixed unexpected-character message and at most four UTF-8 bytes. Both lengths exceed that bound. The writer publishes only the used prefix.
+json_text.lsrk	17	<	<=	High equal to 56320 is refused as a lone low surrogate at line 15 before the high test.
+json_text.lsrk	27	<	<=	Successful scalar emission advances the nonnegative byte position by at least one. Exhaustion and invalid scalars are negative.
+json_text.lsrk	61	<	<=	A byte equal to 128 is a continuation byte. A valid UTF-8 loan cannot have it immediately after an ASCII backslash.

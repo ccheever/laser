@@ -46,7 +46,14 @@ def scanner():
 def vocabulary():
     return select([(SCHEMA,["plan_schema_span","plan_schema_vocabulary"])])
 
+DATA_JSON=[
+    (Path("vendor/base/radix.lsrk"),["base_nibble","base_hex4","base_hex4_strict"]),
+    (Path("vendor/base/json.lsrk"),["base_unit","base_space"]),
+]
+
 def source(path):
+    if path==Path("data/json_text.lsrk"):
+        return select(DATA_JSON)+"\n"+path.read_text()
     if path==Path("collections/write.lsrk"):
         return select([(SYNTAX/"lex/grammar_table.lsrk",["CS_HOST_COMMANDS"])])+"\n"+path.read_text()
     if path==Path("routes/table.lsrk"):return route()+path.read_text()
