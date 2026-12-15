@@ -1,0 +1,71 @@
+const GR_MAX_CAPSULE_TEXT: u64=67108864
+const GR_HEX: Slice[u8]=b"0123456789abcdef"
+
+fn gr_plain(ch: u8) -> bool:
+	if ch>=48 and ch<=57: return true
+	if ch>=65 and ch<=90: return true
+	if ch>=97 and ch<=122: return true
+	return ch==95 or ch==45 or ch==46 or ch==47
+
+fn gr_digit(ch: u8) -> u32:
+	if ch>=48 and ch<=57: return as_u32(ch)-48
+	if ch>=65 and ch<=70: return as_u32(ch)-55
+	if ch>=97 and ch<=102: return as_u32(ch)-87
+	return 16
+
+@export_abi
+pub fn gr_escape(edit dst: Slice[u8], data: Slice[u8], name: bool) -> u32:
+	if name and not gd_utf8(data): return GD_NONE
+	if name and data.len==0: return gd_copy(edit dst:, at: 0, src: b"%")
+	var n: u32=0
+	for i in 0..<data.len:
+		let ch=data[i]
+		if n==dst.len: return GD_NONE
+		if name:
+			if gr_plain(ch):
+				dst[n]=ch
+				n+=1
+				continue
+			dst[n]=37
+			n+=1
+		if dst.len-n<2: return GD_NONE
+		dst[n]=GR_HEX[as_u32(ch)>>4]
+		dst[n+1]=GR_HEX[as_u32(ch)&15]
+		n+=2
+	return n
+
+@export_abi
+pub fn gr_unescape(edit dst: Slice[u8], data: Slice[u8], name: bool) -> GrToken:
+	if name and data.len==1 and data[0]==37: return GrToken(code: 0, written: 0, at: 1)
+	if not name and data.len%2!=0: return GrToken(code: 943, written: 0, at: 0)
+	var n: u32=0
+	var i: u32=0
+	for step in 0..<data.len:
+		if i==data.len: break
+		if n==dst.len: return GrToken(code: 900, written: 0, at: i)
+		if name and data[i]!=37:
+			dst[n]=data[i]
+			i+=1
+		else:
+			if name: i+=1
+			if data.len-i<2: return GrToken(code: 944, written: 0, at: i)
+			var hi=gr_digit(data[i])
+			// from_str_radix also accepts a leading plus.
+			if data[i]==43: hi=0
+			let lo=gr_digit(data[i+1])
+			if hi>15 or lo>15:
+				if name and i+2<data.len:
+					let next=data[i+2]
+					if next>=128 and next<192: return GrToken(code: 944, written: 0, at: i)
+				return GrToken(code: 952, written: 0, at: i)
+			dst[n]=as_u8((hi<<4)|lo)
+			i+=2
+		n+=1
+	if name and not gd_utf8(dst.take(n)): return GrToken(code: 952, written: n, at: data.len)
+	return GrToken(code: 0, written: n, at: i)
+
+@export_abi
+pub fn gr_text_room(used, payload: u64) -> u32:
+	if used>GR_MAX_CAPSULE_BYTES-7: return 900
+	if payload>GR_MAX_CAPSULE_BYTES-7-used: return 900
+	return 0

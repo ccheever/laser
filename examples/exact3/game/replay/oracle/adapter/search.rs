@@ -3,9 +3,9 @@ pub(crate) fn search(a:&mut dyn Probe, b:&mut dyn Probe)->Result<Option<Divergen
     let (start,end)=a.range();
     let (x,y)=b.range();
     let (every,v)=a.cadence();
-    let mut other=b.cadence();
+    let other=b.cadence();
     #[cfg(test)]
-    if a.ignore_cadence(){other=(every,v);}
+    let other=if a.ignore_cadence(){(every,v)}else{other};
     let mut q=gr_search(start.0,end.0,every,v,x.0,y.0,other.0,other.1).unwrap();
     match q.request {
         988=>return Err(refusal::search_range()),

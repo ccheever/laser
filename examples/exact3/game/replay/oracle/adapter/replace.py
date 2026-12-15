@@ -76,3 +76,140 @@ def apply(src):
                         24=>r.emitted=Some(data::decode(&p.bytes).map_err(malformed)?),
                         25=>r.chain=data::decode(&p.bytes).map_err(malformed)?,
 ''')
+    region("capsule","use exact_game_data::{Data, Hasher, Writer};","use std::fmt;", "use exact_game_data::Writer;\n")
+    def swap(module,old,new):
+        path=src/(module+'.rs')
+        data=path.read_text()
+        assert data.count(old)==1,old
+        path.write_text(data.replace(old,new))
+    swap('recorder','if len > MAX_CAPSULE_BYTES {','if grbindings::ffi::gr_measure(len as u64,MAX_CAPSULE_BYTES as u64,true).unwrap()!=0 {')
+    swap('recorder','match len > self.limit &&','match grbindings::ffi::gr_measure(len as u64,self.limit as u64,false).unwrap()!=0 &&')
+    swap('recorder','if sim.tick() == start || !(sim.tick().0 - start.0).is_multiple_of(every) {','if !grbindings::ffi::gr_recorder_roll(start.0,sim.tick().0,every).unwrap() {')
+    region('recorder','        if state.tick().0.checked_sub','        if fault!(self, DropArguments)', '')
+    region('recorder','        let interval = (state.tick()', '        let hash = ||', '''        let spacing=if fault!(self,AlwaysCheckpoint){64}else{self.capsule.header.checkpoint_every};
+        let plan=|frames,save|grbindings::ffi::gr_grow(start,tick.0,state.tick().0,self.capsule.header.hash_every,
+            spacing,len as u64,frames,save,MAX_CAPSULE_BYTES as u64,fault!(self,DenseTicks),false).unwrap();
+        let needs=plan(0,0);
+        if needs.code==964 {return Err(refusal::one_tick());}
+        let interval=needs.hashed!=0;
+''')
+    region('recorder','        let kept = interval','        Ok(Growth {','''        let save=(needs.checkpoint!=0).then(||(state.tick(),state.save()));
+        let charge=plan(r.frames.iter().map(|f|part(f.bytes().len()) as u64).sum(),
+            save.as_ref().map_or(0,|s|s.1.len() as u64));
+        let kept=charge.keep!=0;
+        let len=charge.length as usize;
+''')
+    region('recorder','        if *sim.lifetime() != self.lifetime {\n            return Err(refusal::recorder_history());\n        }\n        if sim.tick()', '        let tick = self.capsule.end_tick();','''        let confirmed=sim.confirmed_through()==sim.tick().0.checked_sub(1).map(Tick);
+        match grbindings::ffi::gr_recorder_observe(0,true,*sim.lifetime()==self.lifetime,
+            sim.tick().0,self.capsule.end_tick().0,confirmed || fault!(self,RecordUnconfirmed)).unwrap(){
+            960=>return Err(refusal::recorder_history()),
+            1=>return Ok(()),
+            961=>return Err(refusal::observe_unconfirmed()),
+            _=>{}
+        }
+''')
+    swap('replay','CHECKPOINT_INTERVAL.div_ceil(h.hash_every) * h.hash_every','grbindings::ffi::gr_spacing(h.hash_every).unwrap()')
+    region('replay','        if target < self.capsule.header.start_tick','        Ok(())','''        if grbindings::ffi::gr_replay_request(self.capsule.header.start_tick.0,
+            self.capsule.end_tick().0,self.sim.tick().0,target.0,0,true).unwrap()==979 {
+            return Err(refusal::outside(target.0));
+        }
+''')
+    swap('replay','if self.halted.is_some() || target < self.sim.tick() {','''if grbindings::ffi::gr_replay_request(self.capsule.header.start_tick.0,self.capsule.end_tick().0,
+            self.sim.tick().0,target.0,self.halted.is_some() as u32,true).unwrap()==1 {''')
+    swap('replay','if self.sim.tick() == tick {','if grbindings::ffi::gr_replay_step(tick.0,self.sim.tick().0,false,0).unwrap()==993 {')
+    region('replay','            if r.hash.is_some_and','                return Err(refusal::hash_differs', '''            if grbindings::ffi::gr_boundary(r.hash.is_some(),r.hash.unwrap_or_default(),
+                r.hash.map_or(0,|_|self.sim.hash()),r.emitted.is_some(),r.emitted.unwrap_or_default(),
+                r.emitted.map_or(0,|_|self.sim.emitted_digest()),false).unwrap()!=0 {
+''')
+    region('replay','            if saved.identity != identity','        }\n        if fault!(_options, DefaultSetup)', '''            let check=grbindings::ffi::gr_checkpoint_contract(
+                saved.identity==identity||fault!(_options,IgnoreIdentity),
+                schema(&saved.description)==h.schema||fault!(_options,IgnoreSchema),
+                saved.description.tick_rate==h.tick_rate||fault!(_options,IgnoreRate),
+                saved.arguments==h.initial_arguments||fault!(_options,IgnoreStartingArguments),
+                saved.seed==h.seed,saved.tick.0,h.start_tick.0,h.end_tick.0).unwrap();
+            match check {
+                972=>return Err(refusal::checkpoint_identity()),
+                973=>return Err(refusal::checkpoint_schema()),
+                974=>return Err(refusal::starting_arguments()),
+                975=>return Err(refusal::checkpoint_seed()),
+                _=>{}
+            }
+''')
+    region('rollback','        if self.frames.len() as u64 +','            && !fault!(self, UnboundedStall)','''        if grbindings::ffi::gr_slot(self.frames.len() as u64,self.window,self.sim.tick().0,
+            self.frontier.0,adds,advance).unwrap()!=0
+''')
+    swap('rollback','if (old.tag(), old.bytes()) != (frame.tag(), frame.bytes())','if grbindings::ffi::gr_duplicate(old.tag() as u32,frame.tag() as u32,&old.bytes(),&frame.bytes()).unwrap()!=0')
+    region('rollback','        if self.sim.confirmed_through().is_some_and','        let merged = self.merged(tick, false', '''        let confirmed=self.sim.confirmed_through();
+        let oldest=self.checkpoints.first_key_value().unwrap().0;
+        match grbindings::ffi::gr_receive(tick.0,self.frontier.0,oldest,
+            confirmed.is_some() && !fault!(self,AcceptConfirmed),confirmed.map_or(0,|t|t.0)).unwrap(){
+            995=>return Err(refusal::confirmed(tick.0)),
+            996=>return Err(refusal::future(tick.0,now.0)),
+            997=>{
+                if fault!(self,KeepExpired){self.frames.set(tick.0,vec![frame]);}
+                return Err(refusal::outside_window(tick.0,self.window,now.0));
+            }
+            _=>{}
+        }
+''')
+    region('rollback','        if through >= self.sim.tick()', '        if let Some(recorder) = self','''        let end=self.recorder.as_ref().map(|r|r.capsule.end_tick().0);
+        match grbindings::ffi::gr_confirm(through.0,self.sim.tick().0,end.unwrap_or_default(),
+            end.is_some(),end.is_some_and(|t|self.checkpoints.contains_key(t))).unwrap(){
+            998=>return Err(refusal::unrun()),
+            999=>return Err(refusal::released()),
+            _=>{}
+        }
+''')
+    swap('rollback','if r.capsule.end_tick() != self.sim.tick() && r.full.is_none() {',
+        'if grbindings::ffi::gr_rollback_finish(true,r.full.is_some(),r.capsule.end_tick().0,self.sim.tick().0).unwrap()!=0 {')
+    region('history','        let at = usize::try_from(at)', '\n    }','''        Ok(grbindings::ffi::gr_sink_read(self,at,out).unwrap() as usize)''')
+    swap('history','if begins >= to || ends <= from {','if !grbindings::ffi::gr_intersects(begins.0,ends.0,from.0,to.0).unwrap() {')
+    swap('history','if crate::capsule::digest(&bytes) != digest && !unchecked {',
+        'if grbindings::ffi::gr_read_chunk(&bytes,len,digest).unwrap()!=0 && !unchecked {')
+    swap('history','added.iter().map(|r| encoded(r).len()).sum::<usize>()','''added.iter().map(|r|
+            grbindings::ffi::gr_archive_bytes(r.hash.is_some(),r.emitted.is_some(),r.frames.len() as u32,
+                r.frames.iter().map(|f|f.bytes().len() as u64).sum()).unwrap() as usize).sum::<usize>()''')
+    swap('rule','fed: Option<exact_game_core::Tick>,','fed: grbindings::ffi::GrSupply,')
+    swap('rule','fed: None,','fed: grbindings::ffi::gr_supply_new(sim.tick().0,sim.tick().0).unwrap(),')
+    region('rule','        if tick >= self.capsule.end_tick()', '            for e in self','''        self.fed=grbindings::ffi::gr_supply_before(&self.fed,tick.0,self.capsule.end_tick().0).unwrap();
+        if self.fed.code!=0 {return Err(refusal::outside(tick.0));}
+        if self.fed.queue!=0 {
+''')
+    swap('recorder','if sim.tick() != Tick(0) || !sim.holding().is_empty() {',
+        'if grbindings::ffi::gr_claim_start(sim.tick().0,!sim.holding().is_empty()).unwrap()!=0 {')
+    region('rule','        match &e.kind {','\n    }\n}', '''        let (kind,valid)=match &e.kind {
+            InputKind::Content{..}=>(6,false),
+            InputKind::Arguments(bytes)=>(4,_seed||pause_only(&self.shape,pause,&self.args,bytes)),
+            _=>(0,true),
+        };
+        match grbindings::ffi::gr_policy(2,kind,valid).unwrap(){
+            512=>Err(refusal::claim_content(tick)),
+            513=>Err(refusal::claim_arguments(tick)),
+            _=>{
+                if let InputKind::Arguments(bytes)=&e.kind {if note {self.args.clone_from(bytes);}}
+                Ok(())
+            }
+        }''')
+    def shim(name):
+        return (type(src)('oracle/adapter')/(name+'.rs')).read_text()+'\n'
+    region('text','pub(crate) fn hex','fn parse<',shim('text'))
+    region('text','    match len > MAX_CAPSULE_BYTES','\n}', '''    match grbindings::ffi::gr_text_room(w.as_bytes().len() as u64,payload as u64).unwrap(){
+        0=>Ok(()),
+        _=>Err(refusal::capsule_size(len,MAX_CAPSULE_BYTES)),
+    }''')
+    region('refusal','macro_rules! refusals','    ($( $name',shim('fragment')+'macro_rules! refusals {\n')
+    region('refusal','Error(Fragment::new(format!($message)', ' }', 'fragment($code,&[$($arg.slot()),*],vec![$($arg.into()),*])')
+    region('cause','    match e.kind()','\n}', '''    let kind=match e.kind(){
+        IntErrorKind::Empty=>0,IntErrorKind::InvalidDigit=>1,
+        IntErrorKind::PosOverflow=>2,IntErrorKind::NegOverflow=>3,
+        IntErrorKind::Zero=>4,_=>5,
+    };
+    match grbindings::ffi::gr_int_cause(kind).unwrap(){
+        500=>int_empty(),953=>int_digit(),501=>int_over(),
+        502=>int_under(),503=>int_zero(),504=>int_other(),_=>unreachable!(),
+    }.0''')
+    region('cause','    match e.error_len()', '\n}', '''    match grbindings::ffi::gr_utf8_cause(e.error_len().is_none()).unwrap(){
+        954=>crate::refusal::utf8_invalid(e.error_len().unwrap(),e.valid_up_to()).0,
+        955=>crate::refusal::utf8_incomplete(e.valid_up_to()).0,
+        _=>unreachable!()
+    }''')

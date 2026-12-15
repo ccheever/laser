@@ -1,3 +1,6 @@
+include!("text.rs");
+include!("error_vectors.rs");
+include!("state.rs");
 include!("search.rs");
 include!("keeper.rs");
 #[allow(dead_code)]
@@ -51,6 +54,9 @@ fn main() {
     records(&cases::valid());
     records(&Capsule::decode(&old).unwrap());
     searches();
+    errors();
+    tokens();
+    state();
     for src in [&data,&old] {structure(src);vector("encode",src);}
     for c in cases::cases(){if !c.text && c.bytes.len()<4096 {structure(&c.bytes);}}
 }

@@ -1,4 +1,4 @@
-use exact_game_replay::{Replay,Recorder,Probe,Frame,Error,first_divergence_against};
+use exact_game_replay::{Replay,Recorder,Probe,Frame,Error as ReplayError,first_divergence_against};
 use exact_game_core::{InputEvent,InputKind,Player};
 struct Trace {
     left: Replay,
@@ -11,7 +11,7 @@ impl Probe for Trace {
     fn ticks_folded(&self)->u64{self.right.ticks_folded()}
     fn ticks_stepped(&self)->u64{self.right.ticks_stepped()}
     fn frames(&self,t:Tick)->Vec<Frame>{self.right.frames(t)}
-    fn save(&mut self,t:Tick)->Result<Vec<u8>,Error>{
+    fn save(&mut self,t:Tick)->Result<Vec<u8>,ReplayError>{
         let a=self.left.save(t)?;
         let b=self.right.save(t)?;
         let d=exact_game_core::first_difference(&a,&b).unwrap();
@@ -19,12 +19,12 @@ impl Probe for Trace {
         self.calls.push([1,t.0,x,self.left.ticks_stepped()+self.right.ticks_stepped()]);
         Ok(b)
     }
-    fn chain(&mut self,t:Tick)->Result<u64,Error>{
+    fn chain(&mut self,t:Tick)->Result<u64,ReplayError>{
         let b=self.right.chain(t)?;
         self.calls.push([2,t.0,self.left.chain(t)?,b]);
         Ok(b)
     }
-    fn fold(&mut self,t:Tick,prev:u64)->Result<u64,Error>{
+    fn fold(&mut self,t:Tick,prev:u64)->Result<u64,ReplayError>{
         let b=self.right.fold(t,prev)?;
         self.calls.push([5,t.0,self.left.fold(t,prev)?,b]);
         Ok(b)

@@ -46,8 +46,7 @@ impl Keeper {
         }
     }
     pub(crate) fn offer(&mut self,tick:Tick,checkpoint:impl FnOnce()->Checkpoint) {
-        if self.due(tick) {
-            if let Err(at)=self.find(tick) {self.keep(at,tick,checkpoint());}
-        }
+        let at=self.pins.get_mut().offer(0,tick.0).unwrap();
+        if at!=u32::MAX {self.keep(at as usize,tick,checkpoint());}
     }
 }

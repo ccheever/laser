@@ -40,3 +40,45 @@ record GrFrame:
 	events: u32
 	code: u32
 	at: u32
+
+record GrGrowth:
+	code: u32
+	hashed: u32
+	checkpoint: u32
+	keep: u32
+	length: u64
+	end: u64
+	remaining: u64
+
+record GrRollbackReport:
+	code: u32
+	resimulated: u64
+	paused: u64
+	pages: u64
+	bytes: u64
+
+record GrProgress:
+	code: u32
+	clock: u64
+	frontier: u64
+	oldest: u64
+	slots: u64
+
+record GrHeld:
+	archive: u64
+	spilled: u64
+	copied: u64
+	copied_at: u64
+	over: u32
+	code: u32
+
+record GrSupply:
+	fed: u64
+	started: u32
+	code: u32
+	queue: u32
+
+record GrToken:
+	code: u32
+	written: u32
+	at: u32

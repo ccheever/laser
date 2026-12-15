@@ -11,3 +11,18 @@ structure	if unordered: return 917	if unordered: return 918
 structure	if as_u64(count)>left/least: return 929	if as_u64(count)>left/least: return 901
 encode	pos: end, tag: 255	pos: end, tag: 254
 structure	if required or frame or	if frame or
+grow	cost=45	cost=44
+grow	cost=cost+7+save_bytes	cost=cost+6+save_bytes
+request	if target<now: return 981	if target<now: return 979
+request	if not seek and halted!=0: return halted	if not seek and halted!=0: return 980
+policy	if policy==2:	if policy==3:
+supply	s.fed!=tick	s.fed==tick
+sink	dst[i]=src[pos+i]	dst[i]=src[i]
+spill	h.spilled=h.spilled+length	h.spilled=length+1
+spill	h.code=515	h.code=516
+window	p.oldest=after-window	p.oldest=oldest
+receive	if tick>frontier: return 996	if tick>frontier: return 995
+cause	if kind==1: return 953	if kind==1: return 500
+refusal	if ch==2 or ch==5: value=b	if ch==2 or ch==5: value=a
+token	if gr_plain(ch):	if not gr_plain(ch):
+pins	if old.tick==tick: return 4294967295	if old.tick!=tick: return 4294967295
