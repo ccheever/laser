@@ -289,6 +289,7 @@ pub fn test_ct_window_progress() -> bool:
 	row[5]=1
 	row[8]=3
 	if ct_window(text: b"a a", needle: b"a a", rows: row.as_slice(), clusters: clusters.as_slice(), cursor: 0, font: 0, size: 0x41800000, rtl: false, sub: false, same: true, edit dst: sel.as_mut_slice()): return false
+	if ct_window(text: b"a a", needle: b"a b", rows: row.as_slice(), clusters: clusters.as_slice(), cursor: 0, font: 0, size: 0, rtl: false, sub: false, same: true, edit dst: sel.as_mut_slice()): return false
 	if not ct_window(text: b"a a", needle: b"a a", rows: row.as_slice(), clusters: clusters.as_slice(), cursor: 0, font: 0, size: 0, rtl: false, sub: false, same: true, edit dst: sel.as_mut_slice()): return false
 	row[6]=1
 	if not ct_window(text: b"a a", needle: b"a", rows: row.as_slice(), clusters: clusters.as_slice(), cursor: 0, font: 0, size: 0, rtl: false, sub: true, same: true, edit dst: sel.as_mut_slice()): return false
@@ -488,3 +489,26 @@ pub fn test_ct_stack() -> bool:
 	if ct_invalidate(edit rows: rows.as_mut_slice(),stack: 9)!=1: return false
 	if ct_resolved(rows: rows.as_slice().take(1),plan:)!=miss: return false
 	return ct_resolved(rows: rows.as_slice().take(1),plan: plan+1)==7
+
+pub fn test_ct_dynamic_needles() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,2]=fixed_new()
+	ends[0]=3
+	ends[1]=6
+	if ct_register(name: b"abc", names: b"abdabc", ends: ends.as_slice())!=1: return false
+	if ct_register(name: b"abe", names: b"abdabc", ends: ends.as_slice())!=2: return false
+	if ct_register(name: b"abc", names: b"ab", ends: ends.as_slice())!=0xffffffff: return false
+	if ct_equal_at(s: b"abc", at: 4, other: b"") or ct_equal_at(s: b"abc", at: 1, other: b"abc"): return false
+	var spans: FixedArray[u32,1]=fixed_new()
+	spans[0]=259
+	if not ct_seen(text: b".abc", word: b"abc", spans: spans.as_slice()): return false
+	if ct_seen(text: b".abc", word: b"abd", spans: spans.as_slice()): return false
+	if ct_seen(text: b".ab", word: b"abc", spans: spans.as_slice()): return false
+	var ranges: FixedArray[u32,4]=fixed_new()
+	ranges[0]=1
+	ranges[1]=4
+	if not ct_repeat(dst: b".abc", word: b"abc", ranges: ranges.as_slice()): return false
+	if ct_repeat(dst: b".abc", word: b"abd", ranges: ranges.as_slice()): return false
+	if ct_repeat(dst: b".ab", word: b"abc", ranges: ranges.as_slice()): return false
+	ranges[1]=0
+	return not ct_repeat(dst: b".abc", word: b"abc", ranges: ranges.as_slice())

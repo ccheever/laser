@@ -228,7 +228,7 @@ pub fn ct_window(text, needle: Slice[u8], rows, clusters: Slice[u32], cursor, fo
 		if r[2]!=font or r[9]!=size or r[4]==0 or r[1]<r[0] or r[1]>text.len: continue
 		let s=text.tail(r[0]).take(r[1]-r[0])
 		if not sub:
-			if r[3]!=ct_yes(rtl) or s.len!=needle.len or not s.eq_at(0,needle): continue
+			if r[3]!=ct_yes(rtl) or s.len!=needle.len or not ct_equal_at(s:, at: 0, other: needle): continue
 			dst[0]=i
 			dst[1]=(i+1)%n
 			return true

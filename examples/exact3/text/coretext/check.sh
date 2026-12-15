@@ -6,6 +6,8 @@ for f in $(find vendor/layout vendor/text -name "*.lsrk"); do cmp "$f" "../../${
 cmp vendor/base/text.lsrk ../../base/snapshot/006/text.lsrk
 echo "base text snapshot 006"
 bash oracle/join.sh >"$d/ct.lsrk"
+duplicates=$(awk '/^(pub )?(fn|const|record|sum|owner) /{sub(/^pub /,"");sub(/^[^ ]+ /,"");sub(/[^A-Za-z_0-9].*/,"");print}' "$d/ct.lsrk"|sort|uniq -d)
+if [[ -n $duplicates ]]; then echo "Duplicate K declarations $duplicates" >&2; exit 1; fi
 cd "$d"
 "$LASER" build ct.lsrk --release --lean --emit-abi . --static-lib libct.a >build.log
 grep 'CheckIr sites approved' build.log

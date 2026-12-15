@@ -61,3 +61,11 @@ pub fn ct_unit(offsets: Slice[u32], count: u32, pos: u64) -> u32:
 		if as_u64(offsets[mid])<pos: lo=mid+1
 		else: hi=mid
 	return lo
+
+// Strict comparison for a borrowed window. A stale offset is a miss.
+fn ct_equal_at(s: Slice[u8], at: u32, other: Slice[u8]) -> bool:
+	facets fuel
+	if at>s.len or other.len>s.len-at: return false
+	for i in 0..<other.len:
+		if s[at+i]!=other[i]: return false
+	return true

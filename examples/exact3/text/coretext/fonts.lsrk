@@ -235,7 +235,7 @@ pub fn ct_register(name: Slice[u8], names: Slice[u8], ends: Slice[u32]) -> u32:
 	for i in 0..<ends.len:
 		let end=ends[i]
 		if end<p or end>names.len: return 0xffffffff
-		if end-p==name.len and names.eq_at(p,name): return i
+		if end-p==name.len and ct_equal_at(s: names, at: p, other: name): return i
 		p=end
 	return ends.len
 

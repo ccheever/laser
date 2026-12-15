@@ -163,7 +163,7 @@ fn ct_seen(text, word: Slice[u8], spans: Slice[u32]) -> bool:
 	facets fuel
 	for j in 0..<spans.len:
 		let span=spans[j]
-		if (span&255)==word.len and text.eq_at(span>>8, word): return true
+		if (span&255)==word.len and ct_equal_at(s: text, at: span>>8, other: word): return true
 	return false
 
 // The compact CTLine contains just the first occurrence of each
@@ -459,7 +459,7 @@ fn ct_repeat(dst, word: Slice[u8], ranges: Slice[u32]) -> bool:
 	facets fuel
 	for i in 0..<ranges.len/4:
 		let p=ranges[i*4]
-		if ranges[i*4+1]-p==word.len and dst.eq_at(p,word): return true
+		if ranges[i*4+1]>=p and ranges[i*4+1]-p==word.len and ct_equal_at(s: dst, at: p, other: word): return true
 	return false
 
 // Range extraction over one visual run. Cursor is next glyph, first
