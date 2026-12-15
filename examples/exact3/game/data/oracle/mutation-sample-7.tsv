@@ -1,0 +1,16 @@
+file	seeded	refused	survived	timeout	now_refused	equivalent	line_rewritten	hang
+about.lsrk	40	27	13	0	12	1	0	0
+codec.lsrk	40	33	7	0	4	3	0	0
+convert.lsrk	40	30	9	1	5	2	1	1
+digest.lsrk	40	30	10	0	4	6	0	0
+fixed.lsrk	40	36	4	0	4	0	0	0
+index.lsrk	40	23	17	0	12	5	0	0
+message.lsrk	40	38	2	0	0	2	0	0
+migration.lsrk	40	31	9	0	8	1	0	0
+refusal.lsrk	40	34	6	0	6	0	0	0
+shape.lsrk	40	34	6	0	4	2	0	0
+slots.lsrk	40	28	11	1	8	2	1	0
+text.lsrk	40	33	7	0	4	3	0	0
+view.lsrk	40	33	7	0	2	5	0	0
+wire.lsrk	40	25	15	0	15	0	0	0
+total	560	435	123	2	88	32	2	1

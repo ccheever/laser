@@ -409,3 +409,75 @@ data passed 55, overlay data passed 55 and dependent input passed
 files have status replayed. The earlier designations of three as
 complete and the line totals that counted an extra line per file
 are superseded. See coverage.csv for the eight partial files.
+
+## Audit response on update 6 (335a4d45)
+
+[observed] The audit at 7ed7c602 (compiler 91ed8193) found no wrong
+answer in the two complete rows. It did find three accepted mutants
+(M5, M9, M13), an adapter fault the check could not see (F12) and a
+trap above 4 GiB. Each now has a test or control. See
+AUDIT-RESPONSE.md. The check gained a spoil control that perturbs
+each K answer after K computes it. On its first run it found that
+nothing in the probe consumed `gd_variant_id`.
+
+[observed] F4. Reader positions are u64 in K (`gd_advance`, slot and
+cursor positions). `oracle/adapter/wide.rs` runs a zeroed 2^32+8
+byte input through `step`, `rewrite` and `Cursor` at four positions
+around 2^32. The original crate and the overlay print the same 15
+lines. A reader call that lends more than `u32::MAX` bytes to K is
+refused with `TooLong`. Rust answers those calls, so this is a stated
+limit, not parity.
+
+[observed] Generated evolution vectors (512 old and new shape pairs
+from a seeded generator, with retired tags, planned flags and
+per-record plans) found three wrong answers in `gd_evolved`: the
+Reshaped owner under a container, plan refusals reported after a
+later field error, and retired tags scoped by type id. Conversion
+cases found a fourth, partial output after a failure inside a
+reordered record. All four were fixed in K and are pinned by vectors.
+The fixed vectors had not reached any of these.
+
+[observed] kmutate, seed 7, 40 mutants per file over 14 files: 560
+seeded, 435 refused, 2 hung, 123 survived. 88 survivors are now
+refused by new vectors or K tests. 32 are equivalent, each with a
+reason in mutation-survivors.tsv. 2 sat on rewritten lines, and one
+loops where Rust refuses. The survivors clustered in three shapes:
+- a status check after a call whose error a later check returns
+  anyway (equivalent);
+- a status check whose removal lets a later field overwrite the
+  first refusal (killed by "fails, then fails differently" vectors);
+- a boundary in a loop that only wastes work (equivalent).
+The second shape was the most common gap. Fixed vectors seldom put a
+readable or differently failing field after a failing one.
+
+[observed] Tooling friction. My replay script matched kmutate's
+`was` text by substring, so `<` also hit the `<` inside `<=`, and the
+`(removed)` notation was pasted literally. Both produced mutants that
+did not compile, which the replay counted as refused. The check's
+mutation stage requires a `test_gd_` failure and rejected both
+pairs. The script now respects token boundaries and deletions. The
+true mutants were rerun and are refused. Mutants refused only by a
+full-replay vector need that vector in the control subset or a K
+test, because the stage replays only the subset.
+
+[observed] Full check on 335a4d45, macOS arm64: passed. Stock 55.
+Vectors 6,169 in 41 families, sha256 3afdc3d0. K suite 167 on three
+native arms and 167 on wasm32. Lean approves 943 of 1,877 sites on
+each target, down from 951 of 1,841 on 91ed8193. The new code adds
+sites, and update 6 notes that counts move. Differential 27, with
+1,000,000 generated cases. Mutants refused 249, of which 167 are
+regressions. Adapter rung: 55 data tests, 88 dependent tests, 55
+bypass and 55 spoil refusals, 15 wide cases equal.
+
+[observed] digest-16MiB on 335a4d45, paired ns (Rust, K):
+(3822375, 3968417), K first (4842959, 4890417), (10090750, 3943666).
+Peak RSS 18,808,832. K was slower in two pairs, and one Rust sample
+is an outlier on a loaded shared host. The result is inconclusive.
+This is a baseline record only, with no optimization pass.
+
+[inferred] Update 6 does not raise any partial row. The remainders
+are typed payload ownership, open trait constraints, const evaluation
+and typed panic. The new shared records are fixed-width and
+non-generic, and a function parameter has a known set of bodies. The
+index comparator is a Rust closure over a caller type, so the
+request protocol stays. See BLOCKERS.md.

@@ -493,14 +493,6 @@ pub fn views() {
     ] {
         view(&cur, &a, b)
     }
-    // A failed leaf followed by a field that fails differently: the
-    // first refusal and its position must stand.
-    for (first, a) in [
-        (Shape::Str(Cap::NONE), &[1u8, 0, 0, 0, 255, 5][..]),
-        (Shape::U32, &[5][..]),
-    ] {
-        view(&rec(&[(1, first), (2, Shape::Bool)]), a, &[0, 0, 0, 0, 0]);
-    }
     let en = Shape::Enum(Enum {
         id: 5,
         name: "",
@@ -535,6 +527,14 @@ pub fn views() {
         view(&en, &[2, 0, 0, 0, 3, 5], &b)
     }
     view(&Shape::Array(Box::new(rec(&[])), 100), &[], &[]);
+    // A failed leaf followed by a field that fails differently: the
+    // first refusal and its position must stand.
+    for (first, a) in [
+        (Shape::Str(Cap::NONE), &[1u8, 0, 0, 0, 255, 5][..]),
+        (Shape::U32, &[5][..]),
+    ] {
+        view(&rec(&[(1, first), (2, Shape::Bool)]), a, &[0, 0, 0, 0, 0]);
+    }
     // Caller-supplied paths may step past a leaf or into repeated items.
     let named = |fields: &[(u32, &'static str, Shape)]| {
         let mut s = rec(&fields.iter().map(|(t, _, s)| (*t, s.clone())).collect::<Vec<_>>());

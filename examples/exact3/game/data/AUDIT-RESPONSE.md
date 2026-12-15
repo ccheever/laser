@@ -108,20 +108,79 @@ not exist.
 
 ## kmutate on every implementation file
 
-PLACEHOLDER-KMUTATE
+The audit sampled mutations by hand. kmutate was then run on each of
+the 14 implementation files that hold logic (types.lsrk and the
+generated escape table have no mutable logic): `--max 40 --seed 7`.
+The run command was `oracle/fault.py`. It joins the mutated copy with
+the private tests and the committed Rust answers and runs every test
+that can reach the change, on all three native arms.
+
+- 560 mutants: 435 refused, 2 hung (detected by timeout) and
+  123 survived. Per-file counts are in
+  `oracle/mutation-sample-7.tsv`.
+- 88 of the 123 survivors are now refused by a new vector or K test.
+  The new K tests are `tests/km_*.lsrk` (test names
+  `test_gd_km_*`). The new vector families or cases are `sipword`,
+  `evolution`, `pathname`, the extra `spans`, `view` and `convert`
+  cases, and the probe's enum cases.
+- 32 are equivalent. Each has one line in `mutation-survivors.tsv`
+  saying why the changed program is the same program, at its current
+  line number.
+- 2 sat on lines that the evolution fix rewrote (`gd_retired` is now
+  keyed by node). Fresh and/or/true/false mutants of the new lines in
+  slots.lsrk and convert.lsrk are all refused.
+- 1 (convert.lsrk:220, `frames.at(f+2)==0` to `false`) makes the
+  conversion walker loop forever where Rust refuses a standalone
+  variant descriptor. It is detected by timeout, not survived.
+- Every refused survivor whose line is unique was added to
+  `oracle/regressions.json` (134 pairs; 167 with the audit's and the
+  earlier lane's). The check's mutation stage applies each pair and
+  requires a `test_gd_` failure. A compiler rejection does not count.
+  Two pairs that first failed that rule were repaired. One used a
+  wrong deletion form, which now applies correctly and is refused.
+  The other was refused only by a full-replay vector, and the new K
+  test `test_gd_km_schema_short_id` now refuses it.
 
 ## Defects the new vectors found
 
-PLACEHOLDER-DEFECTS
+The new generated vectors found real differences from Rust. These
+are wrong answers in rows marked partial, reached through the overlay
+(`Shape::evolved`) or through the direct ABI (`convert`). Each one
+failed as a vector first and was then fixed in K.
+
+1. `gd_evolved` named the wrong owner for `Reshaped{ty}` under an
+   Option, Seq or Array. Rust names the nearest enclosing record or
+   variant, and K now walks up to it.
+2. `gd_evolved` reported a plan refusal after a later field error.
+   Rust records plans in post-order and stops at the first error. K
+   now reports where it stopped (`reads`), and the new
+   `gd_plan_order` lists the record and variant nodes that close
+   before that point, innermost first. The overlay records plans in
+   that order.
+3. Retired tags were scoped by type id. Rust reads each record's own
+   `retired` list, so a tag retired on one declaration of an id is
+   not retired on another declaration of the same id. The retired
+   pairs are now (current node offset, tag) in both `gd_evolved` and
+   `gd_convert`.
+4. `gd_convert` left partial output and placements after an error
+   inside a reordered record. Rust leaves both unchanged. K now rolls
+   back to the outermost reordered frame's saved counts.
+
+`evolution` (512 generated old and new shape pairs with retired
+tags, planned flags and per-record plans) and the conversion cases
+pin all four.
 
 ## The check itself
 
 - `check.sh` takes every tool and tree from the environment. It names
   no lane path, and neither does any script it calls. It runs from a
   clean clone.
-- Generated K (`escape.lsrk`, the replay pages are regenerated per
-  run; the committed `oracle/golden.txt` sample lets
-  `./check.sh build` build both targets with no Rust tree present).
+- Generated K is committed. `escape.lsrk` is generated from the
+  pinned toolchain, and the check regenerates it and compares the
+  bytes. `oracle/golden.txt` holds the committed Rust answers, from
+  which `replay.py` writes the replay pages.
+  `(unset RUST_TREE && ./check.sh build)` builds native and wasm32 K
+  with no Rust tree present.
 - R9: the bypass and spoil controls. R10: the crate and adapter use
   no serde, threads, sockets or files. R11: the differential runs a
   seeded million-case generated grammar through schema decoding,
@@ -131,4 +190,26 @@ PLACEHOLDER-DEFECTS
 
 ## Rerun on update 6
 
-PLACEHOLDER-RERUN
+The whole check was rerun on 335a4d45 (macOS arm64, rustc 1.100.1,
+Exact3 fa6a2bcc) and passed. evidence.json in this directory is that
+run's output. The counts are:
+
+| Quantity | Audit (91ed8193) | Now (335a4d45) |
+|---|---:|---:|
+| stock `cargo test -p exact-game-data` | 55 | 55 |
+| Rust vectors / families | 5,543 / 38 | 6,169 / 41 |
+| K tests, native three arms and wasm32 | 110 | 167 |
+| Lean approved / sites, each target | 951 / 1,841 | 943 / 1,877 |
+| differential tests / generated cases | 27 / 1,000,000 | 27 / 1,000,000 |
+| mutants refused by the check | 110 | 249 |
+| rung 3: data / dependent / bypass / spoil | 55 / 88 / 54 / none | 55 / 88 / 55 / 55 |
+| wide (2^32) cases equal | none | 15 |
+
+The vector sha256 is `3afdc3d0975b1d35a8cf56c3166b5eef0331ac0c3f7a0e4d8db205765f201d0f`.
+I did not run the check on Linux. The audit's Linux rerun was of the
+earlier revision.
+
+Coverage is unchanged in scope. 2 complete source rows and 8 replayed
+test rows, 1,509 lines, are at rung 3. 8 partial rows, 4,256 lines,
+are at rung 2, each with its remainder named. The codec, slots and
+migration rows now state the 4 GiB limit.
