@@ -1,4 +1,28 @@
 {
+  "plan": {
+    "tests": 4,
+    "sha256": "a559fb31d4bb42e6b89ceb012ec313ebb8fa58652fec9ea26da17e8e821e289e",
+    "wasm": {
+      "approved": 1572,
+      "sites": 2271,
+      "residual": 699,
+      "tests": 4
+    },
+    "mutations": [
+      [
+        "r.error=plan_error(tag: PLAN_BAD_MAGIC",
+        "r.error=plan_error(tag: PLAN_INVALID"
+      ],
+      [
+        "r.pos!=site.statement_offset or r.pos<end",
+        "r.pos!=site.statement_offset"
+      ],
+      [
+        "if (as_u32(hit)&1073741824)!=0: return PLAN_REFUSE_ARGUMENT",
+        "if false: return PLAN_REFUSE_ARGUMENT"
+      ]
+    ]
+  },
   "generated": {
     "seed": 9774254864174339185,
     "per_entry": 1000000,
@@ -766,7 +790,8 @@
       "environment": {
         "CARGO_TARGET_DIR": "$WORK/integration",
         "EO_OUT": "$WORK",
-        "EO_TRACE": "$WORK/observations"
+        "EO_TRACE": "$WORK/observations",
+        "EO_CANDIDATES": "$WORK/candidates"
       }
     },
     {
@@ -1194,6 +1219,34 @@
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
+      "command": "$LASER test cases.lsrk",
+      "exit": 0,
+      "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
+    },
+    {
+      "command": "$LASER build cases.lsrk --target=wasm32 --release --lean -o cases.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.js cases.wasm",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1,
+      "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1,
+      "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1,
+      "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
+    },
+    {
       "command": "rustc --edition=2021 --crate-name eo_k --crate-type rlib -O -L native=. -l static=origin calls.rs -o libeo_k.rlib",
       "exit": 0
     },
@@ -1319,29 +1372,5 @@
         "EO_OUT": "$WORK"
       }
     }
-  ],
-  "plan": {
-    "tests": 4,
-    "sha256": "a559fb31d4bb42e6b89ceb012ec313ebb8fa58652fec9ea26da17e8e821e289e",
-    "wasm": {
-      "approved": 1572,
-      "sites": 2271,
-      "residual": 699,
-      "tests": 4
-    },
-    "mutations": [
-      [
-        "r.error=plan_error(tag: PLAN_BAD_MAGIC",
-        "r.error=plan_error(tag: PLAN_INVALID"
-      ],
-      [
-        "r.pos!=site.statement_offset or r.pos<end",
-        "r.pos!=site.statement_offset"
-      ],
-      [
-        "if (as_u32(hit)&1073741824)!=0: return PLAN_REFUSE_ARGUMENT",
-        "if false: return PLAN_REFUSE_ARGUMENT"
-      ]
-    ]
-  }
+  ]
 }
