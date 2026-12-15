@@ -1,11 +1,98 @@
 # Session API audit response
 
-The independent audit refuted this crate. The fixes below are local
-results pending re-audit. All three source rows remain partial. Rust
-still runs the public Serde conversions, user-defined visitors, stream
-operations and error conversion. coverage.csv lists the affected types.
+## Round 2
 
-## F1 · Trailing defaults
+The independent reviewer refuted the previous revision. These repairs
+await the coordinator's narrow recheck. The three source files remain
+partial. Rust still supplies the public Serde traits, foreign visitors,
+input and output streams and error conversion.
+
+### F1 · Deep sends
+
+Before changing K, I compared the installed and original public APIs
+on the same inputs in oracle/probe.rs. Twenty sends differed. In
+particular, the original OpenVerdict with 127 arrays around 1 wrote
+294 bytes, while the adapter returned InvalidData without writing.
+The probe compares exact bytes and status for bare Value, OpenVerdict,
+Answer::Host and Op::Host at depths 126, 127, 128, 129, 200 and 512.
+The committed K vectors cover both sides of the reader's limit.
+
+The adapter sets the high bit of the schema ID for serialized output.
+A shallow value follows the existing schema visitor. If the strict
+reader cannot consume the serialized document, sa_encode checks the
+structure with base_ignore and validates the individual strings and
+numbers. Its stack uses the unpublished destination loan. The number
+of open containers cannot exceed the byte length. K copies the
+validated representation and sa_send constructs the LF-terminated
+line. Neither operation needs a fixed depth budget on this path.
+The input reader retains its own depth rules. Rust owns the initial
+Serialize operation, including the field order of deep output.
+
+### F2 · Error locations
+
+The three DeliveryReport cases originally reported columns 12, 12
+and 20 in place of 13, 26 and 10. When the foreign visitor rejects
+the normalized value, receive now invokes that visitor on the original
+frame to return its actual error. The probe compares the three full
+messages against the original crate. The delivery_errors operation
+also runs a million seeded failures in each installation, checking
+the error kind, displayed text and stream position against the Serde
+visitor on the input. It varies whitespace, field order, escaped keys,
+array forms and invalid verdicts.
+
+### F3 · Discarded K output
+
+For four isolated sends the observer saves the successful sa_encode
+payload and sa_send line at the native binding. The harness compares
+the complete line with the bytes collected by Write. Three probes
+force Interrupted and short writes. Every probe also runs twice with
+a one-byte change in just one successful binding return. Changing
+sa_encode must change both the sa_send line and the wire. Changing
+sa_send must change the wire while leaving the payload alone.
+
+I seeded the auditor's substitution in the scratch adapter, calling K
+as usual but writing serde_json::to_vec(record) and LF. The isolated
+send check failed with `('K line discarded', 'send', 'sa_encode')`.
+The original 12 binding suppressions and the now 26 operation-specific
+suppressions run separately. oracle/observe.py instruments only a
+scratch copy of the generated binding.
+
+### F4 · Unit payloads and list EOF
+
+The unit check rejects design with an array or number, close with
+an object and record.last with true. A valid null payload now emits
+the canonical bare tag. The initial Rust harvest caught that extra
+difference. test_wire124 through test_wire129 include those inputs
+and the truncated mounted list. The event classifier checks 15, 16
+and 17 directly. A second progress guard refuses a stalled reader,
+so changing the event threshold cannot leave a native loop spinning.
+The directed table also changes code 9 to an accepted refusal code
+and checks that an invalid call leaves its destination untouched.
+The checkpoint scan change M2 is equivalent as explained in
+mutation-survivors.tsv.
+
+### Fresh sampling
+
+For every local implementation file I ran the following command
+with FILE replaced by the file's basename.
+
+```sh
+kmutate FILE.lsrk --root . --run 'python3 -B oracle/replay.py' --seed 491 --max 3 --jobs 1 --timeout 200
+```
+
+The added tests cover nullable strings, non-object selections,
+propagated pack failures and short mount output after a prefix.
+The final sample refused 26 of 27 changes. The remaining comparison
+is unreachable at the end sentinel for an arrival. See
+mutation-survivors.tsv, oracle/initial491.tsv and oracle/review491.tsv.
+The directed table requires actual failed tests. The external tool
+also counts nonzero exits such as compiler errors as refusals.
+
+## Round 1 history
+
+The following counts and commands describe the earlier audit response.
+
+### F1 · Trailing defaults
 
 I added the Rust inputs and their answers before changing K. The old
 visitor failed test_wire100 through test_wire106 on all three arms.
@@ -17,7 +104,7 @@ None, zero and false still apply. The cases through test_wire118 cover
 short, extra, defaulted and out-of-range values. They run through both
 the raw K visitor and the installed Rust receive and send functions.
 
-## F2 · Escaped subject prefix
+### F2 · Escaped subject prefix
 
 The same run failed test_escaped_node_0 through test_escaped_node_3.
 Together with F1 the initial result was 231 of 242. sa_why now uses
@@ -27,7 +114,7 @@ initial n, a fully escaped prefix and a nonbreaking space. The generator
 also tests one million escaped subjects and one million positional
 records. It compares exact bytes or refusal and prints the first mismatch.
 
-## F3 · Shared base and large objects
+### F3 · Shared base and large objects
 
 Replaced base 004 with unmodified base 006, including the shared merge
 sort. The runner compares every vendored base file with published
@@ -38,7 +125,7 @@ One Linux run took 3.25, 5.73 and 10.66 ms in K. The matching Rust
 times were 2.55, 4.69 and 8.54 ms. These timings describe one shared
 machine run. The regression checks the bytes without a time threshold.
 
-## F4 · A receive bypass
+### F4 · A receive bypass
 
 oracle/probe.rs isolates four typed reads, a send and a display in
 separate processes. Each result must match the unmodified Rust oracle.
@@ -56,7 +143,7 @@ growable scratch. The tests include depth 500, an ignored lone surrogate,
 a malformed ignored array and a deep known result with an escaped key.
 Nested or foreign cases outside this reader may still require Rust.
 
-## F5 · Boundary checks
+### F5 · Boundary checks
 
 | Fault | Regression |
 |---|---|
@@ -87,7 +174,7 @@ the same result on equality in sa_end and the short row check in
 build.lsrk. See mutation-survivors.tsv, oracle/initial237.tsv and
 oracle/review237.tsv. The timeout is recorded separately.
 
-## Verification
+### Verification
 
 Run ./check.sh build with RUST_TREE unset, then set it to the pin for
 ./check.sh. README.md lists the environment. The installed adapter
