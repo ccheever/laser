@@ -118,9 +118,9 @@ boundary test. Its successful result is excluded from integration counts.
 The original observer and the adapter shared the projection. During
 the warm run I factored the serializer for isolated row views and moved
 the domain fold to a K call in the adapter. The observer keeps the
-corresponding reference fold. Both updated modules type-checked. The
-committed digest was harvested before that refactoring. The full check
-rebuilds the observer and checks the digest.
+corresponding reference fold. Both updated modules type-checked. The final observer reproduced the original 2,582-plan digest
+after the separate compilation step. All statuses, including the
+boundary test and the failing census, agreed with the earlier observer.
 
 ## Integration result
 

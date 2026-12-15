@@ -178,6 +178,8 @@
         "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan -p exact-core-cost -- --test-threads=2",
         "cwd": "$BUILD/overlay",
         "exit": 101,
+        "precompile": "cargo test --offline --locked --no-fail-fast -p exact-core-plan -p exact-core-cost --no-run",
+        "precompile_exit": 0,
         "packages": {
           "exact-core-cost": {
             "passed": 25,
