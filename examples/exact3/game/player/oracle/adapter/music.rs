@@ -38,6 +38,7 @@ impl MusicBridge {
                     player.gain=laser_k::ply_apply(player.gain,out,true).unwrap();
                 }
                 4=>{self.music_fifo.drain(..s.trim as usize);}
+                5=>panic!("music output exceeds the K slice limit"),
                 _=>unreachable!()
             }
         }

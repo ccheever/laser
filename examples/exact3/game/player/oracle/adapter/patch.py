@@ -31,7 +31,9 @@ lib=lib[:lib.index('    fn set_volume')]+'''
         self.gain=k::ply_apply(self.gain,&mut self.output,false).unwrap();
     }
     fn mix(&mut self,frames:usize) {
-        self.output.resize(frames*2,0.0);
+        let samples=k::ply_sample_count(frames as u64,0).unwrap();
+        assert_ne!(samples,u32::MAX,"player output exceeds the K slice limit");
+        self.output.resize(samples as usize,0.0);
         self.clock.credit=SKIP;
         self.mix.frame=0;
         let mut resumed=false;
@@ -177,7 +179,7 @@ output=replace(output,'fn set_pause_bit(','''        let op=laser_k::ply_pause(b
             1=>self.pause_bits.fetch_or(op.second,Ordering::AcqRel),
             _=>self.pause_bits.fetch_and(op.second,Ordering::AcqRel),
         };''')
-output=output.replace('self.len() == 0','laser_k::ply_empty(self.len() as u32).unwrap()')
+output=output.replace('self.len() == 0','laser_k::ply_empty(u32::try_from(self.len()).expect("K queue count exceeds u32")).unwrap()')
 output=output.replace('value & !STOPPED, value & STOPPED != 0','pair.first as u16,pair.second!=0').replace('player.set_volume(pair.', 'let pair=laser_k::ply_unmute(value.into()).unwrap();\n        player.set_volume(pair.')
 output=output.replace('if hz == 0 {','if laser_k::ply_node(hz,false).unwrap()==1 {')
 output=output.replace('Audio::decode(&bank_bytes)\n            .map_err(|why| Refusal(format!("invalid audio sound bank: {why}")))?;', '''let result=Audio::decode(&bank_bytes);
