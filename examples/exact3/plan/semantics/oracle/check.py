@@ -291,6 +291,15 @@ def full():
     if sys.argv[1:]==['build']: return
     narrow=lead+rows+join('paths','components')+prepare_tables()+join('oracle/adapter/components')
     diagnostic_tests(lead+join('paths','sources','diagnostics','oracle/adapter/diagnostics'))
+    from link import dependencies
+    shutil.copy(src/'oracle/redecode.rs',work)
+    compile_rust('redecode')
+    vectors=run(2,'./redecode')
+    result['redecode']=vectors.count('pub fn test_plan_')
+    result['redecode_sha256']=hashlib.sha256(vectors.encode()).hexdigest()
+    replay('redecode', dependencies()+join('redecode'), vectors, [
+        ('if plan_semantics_terminal(surface):', 'if false:'),
+        ('if plan_semantics_terminal(surface):', 'if true:')])
     edit_tests(code)
     validation_tests(code)
     component_tests(narrow)

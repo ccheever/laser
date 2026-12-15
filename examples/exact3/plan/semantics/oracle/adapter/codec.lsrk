@@ -15,9 +15,7 @@ pub fn plan_semantics_redecode(data, surface: Slice[u8], edit scratch, edit coun
 	var program: Arena[u8]=arena_new(0)
 	var session=PlanSession(last: 0)
 	var pool=plan_strings_new(edit session:)
-	var mode=PLAN_CODEC_GUI
-	if plan_semantics_terminal(surface): mode=PLAN_CODEC_TERMINAL
-	let error=plan_decode(data:, admitted: plan_schema_all_mask(), mode:, entry: b"", edit view:, edit pool:, edit spans:, edit tables:, edit cells:, edit labels:, edit text:, edit bytes: payload, edit code: program, edit scratch:)
+	let error=plan_redecode(data:, surface:, edit view:, edit pool:, edit spans:, edit tables:, edit cells:, edit labels:, edit text:, edit bytes: payload, edit code: program, edit scratch:)
 	if error.tag!=0:
 		result[0]=as_u64(error.table)
 		result[1]=as_u64(error.row)

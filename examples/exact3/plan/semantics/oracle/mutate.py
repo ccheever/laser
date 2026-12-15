@@ -18,6 +18,9 @@ def campaign(destination, names):
                 shutil.copyfile(p, out/p.name)
     for name in names:
         group = Path(name).stem
+        if group=='redecode':
+            from link import dependencies
+            (root/'semantics/oracle/prerequisites.lsrk').write_text(dependencies())
         path = dest/(group+'.tsv')
         cmd = [os.getenv('KMUTATE','kmutate'), name, '--root','..','--jobs','2',
                '--seed','1','--max','40','--timeout','120','--out',str(path),
