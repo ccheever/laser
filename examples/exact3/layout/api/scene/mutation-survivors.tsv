@@ -10,3 +10,4 @@ receipt.lsrk	308	==	!=	A paired frame has equal parent scene keys by constructio
 receipt.lsrk	308	==	!=	The second test is the index part of the same key. Both nodes were matched before pushing this frame, so the fast path only avoids the general visit.
 receipt.lsrk	308	i<as_u32(arow) and i<as_u32(brow) and rows[la]==rows[rb] and (rows[la+1]>>32)==(rows[rb+1]>>32)	false	Disabling the entire shortcut leaves la_scene_advance to perform the identical single visit or shared-chunk advance.
 receipt.lsrk	312	edges[pa]==edges[pb] and edges[pa+1]==edges[pb+1]	false	The normal match sees the same ID, parent key, ordinal and offset with no patches. It emits nothing and spends one visit just like the shortcut.
+receipt.lsrk	349	false	true	The direct flag is transient. Each nonterminal poll assigns it from base, patch count, chunk count and budget before reading it. Serialization and lifecycle commands neither read nor persist it.

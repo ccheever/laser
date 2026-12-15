@@ -41,7 +41,7 @@ See the plan for storage, rollback and release rules.
 | url::UrlSink (Href, ImageSrc, MediaSrc, SvgHref) | CtUrlSink | caller |
 | url::UrlRefusal (ForbiddenScheme, DisallowedDataUrl, SchemeRelative, UndeclaredScheme, ControlCharacter) | CtUrlRefusal | result with copied text |
 | MAX_REFUSALS | CT_MAX_REFUSALS (20) | constant |
-| MAX_TYPE_DEPTH | CT_MAX_TYPE_DEPTH (64) | constant |
+| MAX_TYPE_DEPTH | CT_AG_LIMIT (64) | constant |
 | HANDLERS | CT_HANDLERS | event roster |
 | records::COMPILER_RECORDS | CT_COMPILER_RECORDS | records roster |
 | placeholder::EMPTY | CT_EMPTY | literal |
@@ -50,7 +50,7 @@ See the plan for storage, rollback and release rules.
 
 | Rust function or method | K counterpart | Owner |
 |---|---|---|
-| Ty::fmt | ct_ty_fmt | diagnostic text |
+| Ty::fmt | ct_ag_display | diagnostic text |
 | TypeError::fmt | ct_type_error_fmt | diagnostic text |
 | ComponentTypes::surface_arguments | ct_component_types_surface_arguments | component |
 | HoleInfo::format_message | ct_hole_info_format_message | hole result |
@@ -75,32 +75,32 @@ See the plan for storage, rollback and release rules.
 | Scope::status_ref | ct_scope_status_ref | branch |
 | Scope::suggest | ct_scope_suggest | branch |
 | Scope::write_id | ct_scope_write_id | branch |
-| Shapes::bounded | ct_shapes_bounded | shape store |
-| Shapes::depth | ct_shapes_depth | shape store |
-| Shapes::enum_record_fields | ct_shapes_enum_record_fields | shape store |
-| Shapes::enum_variant_offset | ct_shapes_enum_variant_offset | shape store |
+| Shapes::bounded | ct_ag_depth | shape store |
+| Shapes::depth | ct_ag_depth | shape store |
+| Shapes::enum_record_fields | ct_ag_variant | shape store |
+| Shapes::enum_variant_offset | ct_ag_variant | shape store |
 | Shapes::field | ct_records_field | shape store |
 | Shapes::member | ct_shapes_member | shape store |
 | Shapes::named_origin_add | ct_shapes_named_origin_add | shape store |
 | Shapes::page_cursor | ct_shapes_page_cursor | shape store |
-| Shapes::prints_id_to_string | ct_shapes_prints_id_to_string | shape store |
-| Shapes::reads_length_field | ct_shapes_reads_length_field | shape store |
+| Shapes::prints_id_to_string | ct_ag_mark | shape store |
+| Shapes::reads_length_field | ct_ag_mark | shape store |
 | Shapes::record_update_shape | ct_shapes_record_update_shape | shape store |
 | Shapes::resolve | ct_shapes_resolve | shape store |
-| Shapes::resolve_value | ct_shapes_resolve_value | shape store |
+| Shapes::resolve_value | ct_ag_hold | shape store |
 | Shapes::tracks_list_maxima | ct_shapes_tracks_list_maxima | shape store |
 | Shapes::write_id_site | ct_shapes_write_id_site | shape store |
 | Strings::base_table | ct_strings_base_table | string table |
-| Ty::concatenated | ct_ty_concatenated | type store |
+| Ty::concatenated | ct_ag_combine | type store |
 | Ty::contains_enum | ct_ty_contains_enum | type store |
-| Ty::contains_list_maximum | ct_ty_contains_list_maximum | type store |
-| Ty::flattened | ct_ty_flattened | type store |
-| Ty::from_roster | ct_ty_from_roster | type store |
+| Ty::contains_list_maximum | ct_ag_maximum | type store |
+| Ty::flattened | ct_ag_combine | type store |
+| Ty::from_roster | ct_ag_roster | type store |
 | Ty::is_complete | ct_ty_is_complete | type store |
 | Ty::is_string | ct_ty_is_string | type store |
-| Ty::list_maximum | ct_ty_list_maximum | type store |
-| Ty::matches_roster | ct_ty_matches_roster | type store |
-| Ty::unify | ct_ty_unify | type store |
+| Ty::list_maximum | ct_ag_maximum | type store |
+| Ty::matches_roster | ct_ag_roster | type store |
+| Ty::unify | ct_ag_unify | type store |
 | Types::component_scope | ct_types_component_scope | branch |
 | activity_option_type | ct_activity_option_type | inference result |
 | ascribe | ct_ascribe | inference result |
@@ -141,13 +141,14 @@ See the plan for storage, rollback and release rules.
 
 ## Lead group
 
-See [GROUPS.tsv](GROUPS.tsv) for the current 13 writers and
+See [GROUPS.tsv](GROUPS.tsv) for the 13 groups and
 [LEAD-NOTES.md](LEAD-NOTES.md) for integration status. The lead now
 includes records. The [evidence](evidence.json) covers src/url.rs,
 src/frame.rs, src/frames.rs, src/sink.rs, src/surface_arguments.rs,
 src/literals.rs, src/shadows.rs, src/strings.rs, src/placeholder.rs
 and src/records.rs.
-Unported paths continue in Rust.
+See [algebra](algebra/README.md) for type resolution, compatibility,
+enum, ID and list rules. Unported paths continue in Rust.
 The [research notes](research.md) include limits and measurements.
 
 ### URLs
@@ -325,7 +326,7 @@ pinned Exact3 root in RUST_TREE or EXACT3_BASE. The build-only mode
 needs no Rust sources. Set CARGO_TARGET_DIR and LASER_CACHE_DIR to
 reuse caches or let check.sh make private temporary directories.
 Use Python 3, Node, Rust 1.100.1, the offline Cargo cache and system
-ar with compiler 378c10b8. Run the script from any directory.
+ar with the compiler selected by K_PIN. Run the script from any directory.
 
 The oracle reads library paths from Cargo's compiler-artifact messages.
 The URL check compares the base whitespace predicate against char
@@ -337,7 +338,16 @@ NaNs by class. No NaN payload or sign is an expected arithmetic result.
 | `./check.sh` | Regenerate and compare the Rust vectors, run all three K arms, reject mutations, verify with Lean, run Wasm and test the scratch overlay. Rewrite evidence.json only on success. |
 | `./check.sh build` | Build the native providers with ABI bindings plus joined native and Wasm modules. No RUST_TREE is needed. |
 | `./check.sh audit` | Seed 40 changes per lead file with kmutate and check explanations for each equivalent survivor. |
+| `./check.sh bench-joined` | Measure the checker with the joined archive, including all installed adapters. |
 | `./check.sh bench` | Print paired release samples, repeat controls and separate allocator traces for URL admission, indexed lookup, diagnostics, literal batches, shadow lookups, strings, placeholders, check_all, wide records and field probes. |
+
+The combined check installs the adapters together and links one joined
+K archive. It also checks the individual groups. The suppression test
+compares Rust observations before and after skipping one binding at a
+time. It observes the lazy frame index because a fallback scan returns
+the same position. The generator compares all five URL operations and
+all four literal operations on one million inputs each. Invalid byte
+strings are checked separately at the K boundary. The Rust APIs take str.
 
 The audit needs kmutate on PATH. It checks native, sanitizer and Pilot
 for frames and diagnostics. The remaining audit runs each changed Wasm
@@ -352,9 +362,9 @@ and the shadow Cargo workspace stay separate from the Rust reference.
 
 | Scaffolding excluded from coverage | Lines |
 |---|---:|
-| Rust harvesters | 1718 |
+| Rust harvesters | 2066 |
 | Rust adapter including 37 lines for constant extraction | 1533 |
 | Rust benchmarks and allocator meter | 771 |
-| Python runners | 1184 |
+| Python runners | 1369 |
 | K replay helpers and private state tests | 836 |
 | Shell entry and Node Wasm runner | 23 + 11 |

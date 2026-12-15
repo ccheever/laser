@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+commands.lsrk	24	1	true	false	SURVIVED	7	return true
+commands.lsrk	33	1	or	and	refused	10	if op==2 or op==3: return fx_restore(edit h:, tick:, present: op==2)
+commands.lsrk	33	1	==	!=	refused	4	if op==2 or op==3: return fx_restore(edit h:, tick:, present: op==2)
+commands.lsrk	33	1	==	!=	refused	9	if op==2 or op==3: return fx_restore(edit h:, tick:, present: op==2)
+commands.lsrk	33	1	op==2 or op==3	true	refused	10	if op==2 or op==3: return fx_restore(edit h:, tick:, present: op==2)
+commands.lsrk	34	1	==	!=	refused	5	if op==4:
+commands.lsrk	34	1	op==4	true	refused	7	if op==4:
+commands.lsrk	38	1	op==5	false	SURVIVED	9	if op==5:
+commands.lsrk	44	1	==	!=	refused	5	if op==6:
+commands.lsrk	44	1	op==6	false	SURVIVED	5	if op==6:
+commands.lsrk	44	1	op==6	true	refused	7	if op==6:
+commands.lsrk	48	1	broke	true	refused	9	if broke: flags=7
+commands.lsrk	50	1	op==0	true	SURVIVED	7	if op==0: pose=fx_pose_input(s: src, p: 0)
+commands.lsrk	50	1	op==0	false	refused	8	if op==0: pose=fx_pose_input(s: src, p: 0)
+commands.lsrk	52	1	h[12]!=0	true	refused	7	if h[12]!=0:
+commands.lsrk	52	1	h[12]!=0	false	refused	8	if h[12]!=0:
+commands.lsrk	52	1	!=	==	refused	13	if h[12]!=0:
+commands.lsrk	59	1	dst.len<64	false	SURVIVED	10	if dst.len<64: return false
+commands.lsrk	59	1	false	true	SURVIVED	7	if dst.len<64: return false
+commands.lsrk	59	1	<	<=	refused	8	if dst.len<64: return false
+commands.lsrk	61	1	sample	false	refused	12	if sample: flags=flags|1
+commands.lsrk	61	1	sample	true	SURVIVED	8	if sample: flags=flags|1
+commands.lsrk	62	1	broke	false	refused	11	if broke: flags=flags|2
+commands.lsrk	63	1	<	<=	refused	1	for i in 0..<16:
+commands.lsrk	65	1	i==0	true	refused	6	if i==0: w=as_u32(tick)
+commands.lsrk	66	1	==	!=	refused	7	if i==1: w=as_u32(tick>>32)
+commands.lsrk	66	1	i==1	true	refused	8	if i==1: w=as_u32(tick>>32)
+commands.lsrk	67	1	==	!=	refused	4	if i==2: w=as_u32(source)
+commands.lsrk	67	1	i==2	false	refused	8	if i==2: w=as_u32(source)
+commands.lsrk	68	1	i==3	true	refused	3	if i==3: w=as_u32(source>>32)
+commands.lsrk	68	1	==	!=	refused	8	if i==3: w=as_u32(source>>32)
+commands.lsrk	69	1	<	<=	refused	6	if i>=4 and i<14: w=pose[i-4]
+commands.lsrk	69	1	>=	>	refused	6	if i>=4 and i<14: w=pose[i-4]
+commands.lsrk	69	1	i>=4 and i<14	true	refused	8	if i>=4 and i<14: w=pose[i-4]
+commands.lsrk	69	1	and	or	refused	9	if i>=4 and i<14: w=pose[i-4]
+commands.lsrk	70	1	i==14	false	refused	12	if i==14: w=density
+commands.lsrk	70	1	i==14	true	refused	4	if i==14: w=density
+commands.lsrk	70	1	==	!=	refused	7	if i==14: w=density
+commands.lsrk	71	1	<	<=	refused	1	for j in 0..<4:
+commands.lsrk	73	1	true	false	refused	8	return true

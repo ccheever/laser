@@ -63,6 +63,17 @@ def sources(group):
             yield path
 
 
+def provider(path, names):
+    """Use whole declarations from the pinned vendor, including private helpers."""
+    source = Path("vendor", path + ".lsrk")
+    blocks = re.split(r"(?=^(?:pub )?(?:const|record|fn) )", source.read_text(), flags=re.M)
+    selected = []
+    for name in names.split():
+        block, = [b for b in blocks if re.match(r"(?:pub )?(?:const|record|fn) " + name + r"\b", b)]
+        selected.append(block.replace("@export_abi\n", ""))
+    return str(source), "\n".join(selected)
+
+
 def joined(landed):
     # The index join supplies types once plus the base UTF-8 functions.
     fragments = [("index", join())]
@@ -75,6 +86,15 @@ def joined(landed):
                     "num/records", "num/writer", "num/date"):
             path = Path("vendor", rel + ".lsrk")
             fragments.append((str(path), path.read_text()))
+    if "display" in landed:
+        fragments.extend([
+            provider("base/004/radix", "base_hex_digit base_padded"),
+            provider("plan/code/layout", "PLAN_CODE_LAYOUT"),
+        ])
+    if "links" in landed:
+        fragments.append(provider("base/004/fields", "base_Decimal base_Width"))
+        path = Path("vendor/base/004/number.lsrk")
+        fragments.append((str(path), path.read_text().split("@export_abi")[0].split("\n", 1)[1]))
     if {"native", "links", "display"}.intersection(landed):
         path = Path("vendor/base/004/text.lsrk")
         text = path.read_text()
@@ -88,6 +108,16 @@ def joined(landed):
             text = path.read_text()
             if path.name == "types.lsrk" and text == Path("types.lsrk").read_text():
                 continue
+            if str(path) == "native/vendor/join0.lsrk" and "sites" in landed:
+                # These projections use the same schema. Remove only
+                # declarations that match the other provider verbatim.
+                peer = Path("sites/vendor/schema/selected.lsrk").read_text()
+                for symbol in ("SC_NONE", "sc_flag"):
+                    pattern = rf"^(?:fn|const) {symbol}\b[^\n]*(?:\n\t[^\n]*)*"
+                    prior, = re.findall(pattern, peer, re.M)
+                    if text.count(prior + "\n") != 1:
+                        raise ValueError(f"{path}: schema disagrees on {symbol}")
+                    text = text.replace(prior + "\n", "")
             lines = []
             for line in text.splitlines():
                 match = re.fullmatch(r'from "[^"]+" import ([\w, ]+)', line)
@@ -126,21 +156,33 @@ def execute(log, label, command, cwd, **details):
     if label.endswith("/check.sh"):
         env["LASER_CACHE_DIR"] = str(Path(env["LASER_CACHE_DIR"]) / "cp_groups" / cwd.name)
     proof = cwd / "evidence.json"
-    before = proof.stat().st_mtime_ns if proof.exists() else None
-    proc = subprocess.run(command, cwd=cwd, env=env, text=True, stdout=subprocess.PIPE,
-                          stderr=subprocess.STDOUT, errors="replace")
-    output = proc.stdout
+    logfile = Path(env["TMPDIR"]) / (label.replace("/", "_") + ".log")
+    group = label == "index" or label.endswith("/check.sh")
+    if group:
+        # Only the disposable replica may lose its previous evidence.
+        assert cwd.is_relative_to(Path(env["TMPDIR"]) / "port")
+        proof.unlink(missing_ok=True)
+        print("Running", label, flush=True)
+    with logfile.open("wb") as stream:
+        proc = subprocess.run(command, cwd=cwd, env=env, stdout=stream, stderr=subprocess.STDOUT)
+    output = logfile.read_text(errors="replace")
     desc = shlex.join([str(arg) for arg in command]).replace(LASER, "$LASER")
     item = dict(step=label, command=desc.replace(sys.executable, "python3"), exit=proc.returncode, **details)
-    if label == "index" or label.endswith("/check.sh"):
+    if group:
         # Never parse the first test count from the combined stdout.
         # It omits other suites and can be an intentionally failed mutant.
         log.append(item)
-        if not proof.exists() or before == proof.stat().st_mtime_ns:
-            item.update(exit=proc.returncode or 1, failure="no fresh evidence")
-        else:
+        try:
             data = json.loads(proof.read_text())
-            rungs = data.get("rungs", {})
+            rungs = data.get("rungs") if isinstance(data, dict) else None
+            if not isinstance(rungs, dict) or not any(rungs.get(k) for k in ("1", "2", "3")) or not all(
+                isinstance(rungs.get(k, []), list) and all(isinstance(t, dict) for t in rungs.get(k, []))
+                for k in ("1", "2", "3")
+            ):
+                raise ValueError("invalid rung data")
+        except (OSError, ValueError) as err:
+            item.update(exit=proc.returncode or 1, failure=f"no usable fresh evidence ({type(err).__name__})")
+        else:
             cases = rungs.get("2", [])
             faults = [t for t in cases if any(k in t for k in ("seed", "mutation", "refused", "mutation_refused"))]
             positive = [t for t in cases if t not in faults]
@@ -158,7 +200,6 @@ def execute(log, label, command, cwd, **details):
         if proc.returncode:
             item["diagnostics"] = [line.strip() for line in output.splitlines()
                                    if re.search(r"\[LSR\d+\]|^error\[|^error:|^RuntimeError: \$LASER", line)][:12]
-        (Path(env["TMPDIR"]) / (label.replace("/", "_") + ".log")).write_text(output)
         print(label, item["exit"], item.get("failure", ""), flush=True)
         for row in item.get("integration", []):
             print({k: v for k, v in row.items() if k != "steps"}, flush=True)
@@ -176,7 +217,6 @@ def execute(log, label, command, cwd, **details):
         print(output[:1900], output[-1000:] if len(output) > 1900 else "", flush=True)
     log.append(item)
     print(label, proc.returncode, flush=True)
-    (Path(env["TMPDIR"]) / (label.replace("/", "_") + ".log")).write_text(output)
 
 
 def build(records, work, landed):
@@ -185,6 +225,10 @@ def build(records, work, landed):
     execute(records, "types", [LASER, "build", "client.lsrk", "--release", "--lean",
             "--emit-abi", "abi", "--static-lib", "abi/libschema.a"], probe, **counts)
     execute(records, "imports", [LASER, "test", "client.lsrk"], probe, **counts)
+    execute(records, "types_wasm", [LASER, "build", "client.lsrk", "--release", "--lean",
+            "--target=wasm32", "-o", "schema.wasm"], probe, **counts)
+    shutil.copyfile("oracle/wasm.js", probe / "wasm.js")
+    execute(records, "imports_wasm", ["node", "wasm.js", "schema.wasm", "test_cp_imports"], probe, **counts)
     body, owners, spans = joined(landed)
     (work / "joined.lsrk").write_text(body)
     (work / "sources.json").write_text(json.dumps(spans, indent=2))
@@ -220,6 +264,7 @@ def main():
     landed = groups()
     work = Path(tempfile.mkdtemp(dir=TARGET, prefix="cp_combined_"))
     os.environ["TMPDIR"] = str(work)
+    print("Combined logs", work, flush=True)
     report = pins(Path(os.environ["RUST_TREE"]), LASER)
     report.update(landed=landed, schema_sha256=hashlib.sha256(Path("types.lsrk").read_bytes()).hexdigest())
     checks = report["checks"] = []
@@ -247,11 +292,15 @@ def main():
         os.chdir(ROOT)
         output = "joined-evidence.json" if args else "combined-evidence.json"
         Path(output).write_text(json.dumps(report, indent=2) + "\n")
-        if not args and checks and "integration" in checks[0]:
+        if not args and checks:
             # Preserve the original index evidence and its failures. Include
             # the session replay and joined checks in the crate-level proof.
             top = Path("evidence.json")
-            index = json.loads((replica / "evidence.json").read_text())
+            if "integration" in checks[0]:
+                index = json.loads((replica / "evidence.json").read_text())
+            else:
+                index = {k: v for k, v in report.items() if k != "checks"}
+                index.update(rungs={}, failure=checks[0]["failure"])
             index["combined"] = report
             top.write_text(json.dumps(index, indent=2) + "\n")
         if "failure" in report or any(r["exit"] for r in checks):

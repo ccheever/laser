@@ -1,0 +1,17 @@
+file	line	class	was	became	result
+look.lsrk	43	1	and	or	refused
+store.lsrk	241	1	a>b	false	refused
+enums.lsrk	43	1	true	false	refused
+vnext.lsrk	175	1	!=	==	refused
+frames.lsrk	119	1	not	(removed)	refused
+expr.lsrk	217	1	f.state==CS_EX_NEG	true	refused
+items.lsrk	48	1	!=	==	refused
+match.lsrk	9	1	cs_p_peek_kind(p:, tokens:)!=CS_T_INDENT	true	refused
+template.lsrk	10	1	false	true	refused
+driver.lsrk	158	1	or	and	refused
+flow.lsrk	115	1	"not cs_ex_is(tokens:, text:, i: p.pos, word: b""/-"")"	false	refused
+slate.lsrk	77	1	not	(removed)	refused
+annotations.lsrk	105	1	h.step==0	true	refused
+arguments.lsrk	30	1	and	or	refused
+nodes.lsrk	51	1	false	true	refused
+dispatch.lsrk	70	1	or	and	refused

@@ -66,7 +66,7 @@ pub fn tags(w: &Why) -> (u32, u32, u32, u32) {
                 W::MigrationRequired => (7, 0, 0),
                 W::SourceMigrationRequired(_) => (8, 0, 0),
                 W::NotServed => (9, 0, 0),
-                _ => (0,0,0),
+                _ => (0, 0, 0),
             };
             return (7, family, code, cause);
         }

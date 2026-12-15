@@ -64,6 +64,13 @@ fn json_case(v: Json, repeat: bool) {
 }
 pub fn harvest() {
     dag();
+    let mut builder=exact_plan::builder::PlanBuilder::new(0,0);
+    let number=builder.primitive(exact_plan::TypeKind::Number);
+    let src=builder.source("query",&[number],number);
+    builder.fetch(src,"POST","https://api.example.test/q","https://api.example.test",
+                  &["id"],&[("Accept","text/plain")],"graphql","query { id }","");
+    let plan=builder.finish().unwrap();
+    body(&plan,"query",&[Value::Number(1.5)]);
     for n in [8, 64] {
         for repeat in [false, true] {
             json_case(json!({"alpha":24.0,"items":vec![24.5;n]}), repeat)

@@ -34,7 +34,13 @@ fn float(s: &str, single: bool) {
     let mut v = [42];
     let code = base_float(s.as_bytes(), single, &mut v).unwrap();
     if let Ok(x) = want {
-        assert_eq!((code, v), (0, [x]), "{s}");
+        if single && f32::from_bits(x as u32).is_nan() {
+            assert!(code==0 && f32::from_bits(v[0] as u32).is_nan(), "{s}");
+        } else if !single && f64::from_bits(x).is_nan() {
+            assert!(code==0 && f64::from_bits(v[0]).is_nan(), "{s}");
+        } else {
+            assert_eq!((code, v), (0, [x]), "{s}");
+        }
     } else {
         assert_eq!((code, v), (if s.is_empty() { 1 } else { 2 }, [42]), "{s}");
     }
@@ -119,6 +125,26 @@ fn main() {
         }
     }
     println!("24000 integer and float traces plus boundaries");
+    let mut count=0;
+    for i in 0..1_000_000 {
+        let a=g.next();
+        let b=g.next();
+        let exp=(b%760) as i32-380;
+        let mut s=match i%8 {
+            0=>format!("-{a}"),
+            1=>format!("+{a}"),
+            2=>format!("{a}.{b}e{exp}"),
+            3=>format!(".{a}E+{b}"),
+            4=>format!("{a}e-"),
+            5=>format!("{}{}{}", "0".repeat(i%65),a,b),
+            6=>format!("{}",(1u128<<63)+(a%1000) as u128-500),
+            _=>format!("{}",(1u128<<64)+(a%1000) as u128-500),
+        };
+        if i%13==0 {s.push((b%128) as u8 as char);}
+        for flag in [false,true] {integer(&s,flag);float(&s,flag);}
+        count+=1;
+    }
+    println!("{count} generated integers and decimals per signedness and precision");
     let s = "1.2345678901234567e-10";
     bench(
         "float64",

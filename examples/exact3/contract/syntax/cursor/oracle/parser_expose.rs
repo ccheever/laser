@@ -391,3 +391,114 @@ pub fn signature_capture(
     });
     (p.pos, rows)
 }
+
+/// Observe the first node, including an empty output after slashdash.
+/// The parser itself chooses the child production and parses its body.
+pub fn node_capture(src: &str, depth: usize) -> (bool, usize, Result<usize, SyntaxError>) {
+    let (tokens, errors) = Lexer::tokenize_recovering(src, Span::at(1, 1, 1, 79));
+    assert!(errors.is_empty(), "{src:?} {errors:?}");
+    let mut p = Parser::for_file(tokens, src);
+    p.view_depth = depth;
+    let continuation = p.at_continuation();
+    let mut nodes = Vec::new();
+    let result = p.node(&mut nodes).map(|()| match &nodes[..] {
+        [Node::Element { .. }] => 1,
+        [Node::Use { .. }] => 2,
+        [Node::Children { .. }] => 3,
+        [Node::When { .. }] if p.retired.is_empty() => 4,
+        [Node::Each { .. }] if p.retired.is_empty() => 5,
+        [Node::Match { .. }] | [Node::MatchArms { .. }] => 6,
+        [Node::Empty(_)] => 7,
+        [Node::Hole(_)] => 8,
+        [Node::WithStyle { .. }] => 9,
+        [Node::Section { .. }] | [Node::Slot { .. }] => 10,
+        [] => 11,
+        [Node::When { .. }] => 12,
+        [Node::Each { .. }] => 13,
+        _ => panic!("unexpected tree for {src:?}"),
+    });
+    assert_eq!(p.view_depth, depth);
+    (continuation, p.pos, result)
+}
+
+/// Parse a complete action statement. Expose only the head's
+/// discriminant, binding or command spelling, span and final cursor.
+pub fn statement_capture(src: &str, depth: usize) -> (usize, Result<(usize, String, Span), SyntaxError>) {
+    let (tokens, errors) = Lexer::tokenize_recovering(src, Span::at(1, 1, 1, 87));
+    assert!(errors.is_empty(), "{src:?} {errors:?}");
+    let mut p = Parser::for_file(tokens, src);
+    p.stmt_depth = depth;
+    let result = p.stmt(Span::at(1, 1, 1, 87)).map(|stmt| match stmt {
+        Stmt::Let { name, span, .. } => (0, name, span),
+        Stmt::Assign { target, span, .. } => (1, target, span),
+        Stmt::Command { name, span, .. } => (2, name, span),
+        Stmt::Send { target, span, .. } => (3, target, span),
+        Stmt::Refresh { target, span } => (4, target, span),
+        Stmt::More { target, span } => (5, target, span),
+        Stmt::Retry { target, span } => (6, target, span),
+        Stmt::If { span, .. } => (7, String::new(), span),
+        Stmt::Match { span, .. } | Stmt::MatchArms { span, .. } => (8, String::new(), span),
+        _ => unreachable!(),
+    });
+    assert_eq!(p.stmt_depth, depth);
+    (p.pos, result)
+}
+
+/// Observe the conditional chain and disabled alternative in the
+/// original action parser. Record live arm sizes in source order.
+pub fn branch_capture(src: &str, depth: usize) -> (usize, usize, Result<Vec<[usize; 3]>, SyntaxError>) {
+    let (tokens, errors) = Lexer::tokenize_recovering(src, Span::at(1, 1, 1, 93));
+    assert!(errors.is_empty(), "{src:?} {errors:?}");
+    let mut p = Parser::for_file(tokens, src);
+    p.cst = Some(blocks::CstSink::default());
+    p.stmt_depth = depth;
+    let result = p.stmt(Span::at(1, 1, 1, 93)).map(|stmt| {
+        let mut rows = vec![];
+        let mut current = stmt;
+        while let Stmt::If { span, then, mut otherwise, .. } = current {
+            let at = p.tokens.iter().position(|t| t.span == span).unwrap();
+            let nested = matches!(&otherwise[..], [Stmt::If { .. }]);
+            rows.push([at, then.len(), if nested { 0 } else { otherwise.len() }]);
+            if !nested { break; }
+            current = otherwise.pop().unwrap();
+        }
+        rows
+    });
+    let disabled = p.cst.unwrap().events.iter()
+        .filter(|event| matches!(event.kind, crate::cst::SyntaxKind::SlashdashItem)).count();
+    assert_eq!(p.stmt_depth, depth);
+    (p.pos, disabled, result)
+}
+
+/// Capture option or enum statement arms from the original parser.
+pub fn match_capture(src: &str, depth: usize) -> (bool, usize, usize, Result<(String, Vec<usize>), SyntaxError>) {
+    let (tokens, errors) = Lexer::tokenize_recovering(src, Span::at(1, 1, 1, 97));
+    assert!(errors.is_empty(), "{src:?} {errors:?}");
+    let mut p = Parser::for_file(tokens, src);
+    p.cst = Some(blocks::CstSink::default());
+    p.stmt_depth = depth;
+    // Fixtures use a one-token subject. The enums owner supplies this
+    // predicate, independent of the action block and arm grammar.
+    p.pos = 2;
+    let multi = p.is_enum_match_ahead();
+    p.pos = 0;
+    let result = p.stmt(Span::at(1, 1, 1, 97)).map(|stmt| match stmt {
+        Stmt::Match { some: (name, body), none, .. } => {
+            (name, vec![8, body.len(), none.len()])
+        }
+        Stmt::MatchArms { arms, outcome, .. } => {
+            assert!(outcome.is_none());
+            let mut rows = vec![9, arms.len()];
+            for arm in arms {
+                rows.push(p.tokens.iter().position(|t| t.span == arm.span).unwrap());
+                rows.push(arm.body.len());
+            }
+            (String::new(), rows)
+        }
+        _ => panic!("unexpected statement in {src:?}"),
+    });
+    let disabled = p.cst.unwrap().events.iter()
+        .filter(|event| matches!(event.kind, crate::cst::SyntaxKind::SlashdashItem)).count();
+    assert_eq!(p.stmt_depth, depth);
+    (multi, p.pos, disabled, result)
+}

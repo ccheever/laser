@@ -170,3 +170,13 @@ Rust generates the expected Unicode alphanumeric transitions across the
 entire scalar range at check time. The standalone K build consumes the
 checked-in table without Rust. No platform math functions or NaN-producing
 operations are needed for the finite scale and indentation calculations.
+
+## Scaffolding
+
+The oracle and check harness occupy 3,206 lines (3,185 under oracle
+excluding adapter and data, plus 21 in check.sh). The adapter occupies
+807 lines including installation and integration scripts. The two root
+K test files add 64 lines. Counts use newline bytes and exclude the
+compressed corpus and TSV data. None of these contribute to the source
+coverage count. See [the audit response](AUDIT-RESPONSE.md) for the
+new regressions and remaining resource limits.

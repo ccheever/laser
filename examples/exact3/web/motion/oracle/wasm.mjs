@@ -4,7 +4,11 @@ const rows=[]
 import {readFileSync} from "node:fs"
 import assert from "node:assert/strict"
 
-const open=async path=>(await WebAssembly.instantiate(readFileSync(path),{})).instance.exports
+const open=async path=>{
+  const w=(await WebAssembly.instantiate(readFileSync(path),{})).instance.exports
+  if(w.seed)w.seed(Number(process.env.WM_FAULT))
+  return w
+}
 const ref=await open(process.argv[2]), k=await open(process.argv[3])
 let seen=new Set(), calls=0, words=0
 const values=(w,ptr,n)=>Array.from(new BigUint64Array(w.memory.buffer,ptr,n),x=>x.toString(16))
@@ -251,17 +255,18 @@ console.log(JSON.stringify({exports:names.length,calls,words}))
 // Use a fresh instance so growing the trace scratch cannot overlap any
 // host buffer from the preceding JS calls. Wasm passes slice pairs by address.
 const w=await open(process.argv[3])
-const base=w.memory.grow(6)*65536
+const base=w.memory.grow(8)*65536
 const U=new Uint32Array(w.memory.buffer,base)
-const S=new BigUint64Array(w.memory.buffer,base+64,4096)
-const A=new BigUint64Array(w.memory.buffer,base+33000,96)
-const B=new BigUint64Array(w.memory.buffer,base+40000,32768)
-const T=new Uint8Array(w.memory.buffer,base+34000,4096)
+const S=new BigUint64Array(w.memory.buffer,base+64,16384)
+const A=new BigUint64Array(w.memory.buffer,base+132000,192)
+const B=new BigUint64Array(w.memory.buffer,base+140000,32768)
+const T=new Uint8Array(w.memory.buffer,base+134000,4096)
 let serialCursor=1n
 for(const [i,line] of readFileSync("oracle/trace.txt","utf8").trimEnd().split("\n").entries()){
   const [meta,words]=line.split("|")
   const [n,m,text]=meta.split(" ")
   const values=words.trim().split(" ").map(x=>BigInt("0x"+x))
+  if(w.seed)S[120]=BigInt(process.env.WM_FAULT)
   A.set(values.slice(0,+n))
   T.set(Buffer.from(text,"hex"))
   U.set([S.byteOffset,S.length,A.byteOffset,+n,T.byteOffset,text.length/2,B.byteOffset,B.length])

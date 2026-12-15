@@ -15,6 +15,15 @@ families = {
     'shorthands': ['rows', 'long', 'trim'],
     'branches': ['branches'],
     'computed': ['computed','possibilities'],
+    'timeline': ['timeline'],
+    'font': ['font','font_clear'],
+    'decoration': ['decoration'],
+    'state_choices': ['state_choices'],
+    'fold_budget': ['budget','budget_new','budget_message'],
+    'columns': ['columns','column_long'],
+    'trim_policy': ['trim_policy'],
+    'text_box': ['text_box'],
+    'literals': ['literals','portable'],
     'template': ['template'],
     'sides': ['sides', 'side_arm'],
     'lengths': ['px','line_width','measure'],
@@ -26,7 +35,7 @@ cases = tests((oracle/'vectors.tsv').read_text())
 assert set(cases) == {name for names in families.values() for name in names}
 suite = prefix_code()+body_code()+replay({k: cases[k] for k in families[sys.argv[1]]})
 suite = suite.replace('pub fn test_cl_styles_', '@export_abi\npub fn test_cl_styles_')
-names = re.findall(r'^pub fn (test_cl_styles_\w+)\(',suite,re.M)
+names = re.findall(r'^(?:pub )?fn (test_\w+)\(',suite,re.M)
 assert names
 with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as work:
     (Path(work)/'suite.lsrk').write_text(suite)

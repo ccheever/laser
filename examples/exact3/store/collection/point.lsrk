@@ -33,8 +33,8 @@ fn col_visit(edit price: ColPrice) -> u32:
 fn col_uncharge(edit price: ColPrice, old: ColEntry, collapse: bool) -> bool:
 	let bytes=as_u64(old.width)+as_u64(old.size)
 	price.packet-=bytes+8
-	price.kept-=bytes+SA_ENTRY_HEADER_BYTES
-	if collapse: price.submitted-=bytes+SA_ENTRY_HEADER_BYTES
+	price.kept-=bytes+SAPI_ENTRY_HEADER_BYTES
+	if collapse: price.submitted-=bytes+SAPI_ENTRY_HEADER_BYTES
 	return true
 
 fn col_forget(edit price: ColPrice, data: Arena[u8], edit entries: Arena[ColEntry], key: Slice[u8]) -> bool:
@@ -54,7 +54,7 @@ fn col_forget(edit price: ColPrice, data: Arena[u8], edit entries: Arena[ColEntr
 // On oversize the attempted entry and both charges remain until discard.
 fn col_write(edit price: ColPrice, edit data: Arena[u8], edit entries: Arena[ColEntry], key, value: Slice[u8], deleted, collapse: bool) -> u32:
 	facets no_gc, fuel
-	let check=sa_validate_key(key)
+	let check=sapi_validate_key(key)
 	if check.status!=0: return 1
 	let i=col_lower(data:, entries:, key:)
 	var insert=true
@@ -93,13 +93,13 @@ fn col_write(edit price: ColPrice, edit data: Arena[u8], edit entries: Arena[Col
 	entries[i]=item
 	let bytes=as_u64(key.len)+as_u64(size)
 	price.packet+=8+bytes
-	price.submitted+=SA_ENTRY_HEADER_BYTES+bytes
-	price.kept+=SA_ENTRY_HEADER_BYTES+bytes
+	price.submitted+=SAPI_ENTRY_HEADER_BYTES+bytes
+	price.kept+=SAPI_ENTRY_HEADER_BYTES+bytes
 	let limit=price.limit
 	let packet=price.packet
 	let submitted=price.submitted
 	if price.probe and packet>limit: return col_oversize(edit price:, actual: packet, bound: limit)
-	if submitted>SA_MAX_BATCH_BYTES: return col_oversize(edit price:, actual: submitted, bound: SA_MAX_BATCH_BYTES)
+	if submitted>SAPI_MAX_BATCH_BYTES: return col_oversize(edit price:, actual: submitted, bound: SAPI_MAX_BATCH_BYTES)
 	return 0
 
 owner ColWrites:

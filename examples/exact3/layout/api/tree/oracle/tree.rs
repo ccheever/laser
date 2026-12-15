@@ -141,3 +141,14 @@ pub fn admission() {
     }
     println!();
 }
+
+pub fn state_values() {
+    let k=NodeKey{index:u32::MAX,generation:0x7fffffff};
+    let address=core::ptr::without_provenance::<()>(0x1af002);
+    let list=vec![k,k];
+    let debug=format!("{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}",
+        Some(k), None::<usize>, list, Epoch(u64::MAX), Epoch(0),
+        vec![0u32,64], None::<Option<*const ()>>, Some(None::<*const ()>), Some(Some(address)),
+        Some(u32::MAX), Vec::<u32>::new(), vec![u32::MAX,0], Some(0usize));
+    println!("state_values {debug}");
+}

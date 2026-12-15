@@ -27,7 +27,7 @@ interned references until return. No native pointer is retained.
 
 Expression compilation, state composition, syntax traversal and plan
 construction belong to their respective producers. The Rust adapter
-must supply those calls for isolated integration. Synchronous callers
+supplies those calls for isolated integration. Synchronous callers
 lend disjoint storage. Discard unpublished output on refusal or trap.
 There is no asynchronous work or work credit in these two modules.
 
@@ -37,3 +37,60 @@ Compare optimized region count checks, alternating equal counts with
 owner-only and span-only failures. Include the diagnostic bytes in the
 result check. Report paired elapsed times and process peak RSS without
 a replacement claim.
+
+## Running the checks
+
+Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR and
+RUST_TREE as in [PORTING.md](../../../PORTING.md). Use the pinned
+toolchain. The check reads exact3-pin and compiler-pin under KPORT,
+or EXACT3_PIN and K_PIN when KPORT is unset. It needs Cargo's offline
+cache, kmutate on PATH, Python 3 and Node. All generated libraries,
+test modules, copies of the Rust tree and logs go under
+`$CARGO_TARGET_DIR/sites`. Use a separate target directory for an
+unrelated Cargo run.
+
+* `./check.sh` harvests the private fixtures in a scratch copy, compares
+  each vector with [the pinned answers](oracle/vectors.txt), runs K
+  parity, Lean, native, fault and Wasm checks, runs kmutate on each
+  production source, builds the hosted adapter, runs both Cargo suites
+  and writes [evidence.json](evidence.json).
+* For separate runs, `./check.sh core` performs the same steps apart
+  from kmutate. `./check.sh mutations` performs the kmutate pass.
+  The targeted faults in [faults.py](oracle/faults.py) run in core too.
+* `./check.sh join` stages the production and test modules.
+  `./check.sh replay` uses the committed vectors without a Rust tree.
+  `./check.sh harvest` saves a fresh vector file in scratch for review.
+  `./check.sh bench` prints the region baseline and peak RSS.
+
+## Storage at the adapter
+
+The synchronous ABI uses the disjoint slice option in the parent plan.
+K assigns row ordinals, computes bounds and advances the declaration
+cursor. K fills lists of instance triples, paired style indices and
+binding updates. It chooses the contents of the region and node records.
+A returned length commits a prefix. A refused length invalidates the
+scratch output. The selection index has caller-lent slots and K owns
+hashing, probing, duplicate replacement, counting and lookup. Nothing
+points into scratch across a return. The active job retains its backing
+storage until ownership passes to the result or the job is dropped.
+
+The hosted adapter replaces the method bodies in a second disposable
+copy. It retains Rust's public field types because other groups read and
+mutate those fields directly. It lends buffers, translates syntax and
+Plan rows, materializes Vec, Box, OnceCell and map results, and calls the
+unported producers. Tree projection walks ternary, match and let result
+children, preserving the lexical payload for reconstruction. K selects
+the output operation for each row, validates the postorder shape,
+rebases the right branch and builds each Boolean guard. The Rust host
+executes declaration, builder and expression requests in K's order.
+The other Rust modules still supply the syntax walk and names, state
+fold, type and style queries, anatomy rows, event spelling, literal
+classification, lexical scope, expression assembler and Plan builder.
+The joined group consumes these producers' projected rows or responses.
+No generated binding or Rust fixture is needed to build the K library.
+
+The four production sources contain 589 lines. Scaffolding counts from
+`wc -l` are 1,514 lines of oracle code outside adapter, including
+352 K replay lines, and 1,066 lines in adapter, including its Python
+installer and wrapper. These exclude vectors, reports, the shell entry
+point and compiler-generated bindings. None count toward the port.

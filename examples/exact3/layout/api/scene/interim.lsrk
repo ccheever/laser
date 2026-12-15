@@ -48,6 +48,7 @@ fn la_interim_job_step(edit state: Slice[u64], remaining, spent: u32) -> bool:
 	state[5]=as_u64(budget.spent)
 	return true
 
+@export_abi
 fn la_interim_job_job_step(edit state: Slice[u64], remaining, spent: u32) -> bool:
 	return la_interim_job_step(edit state:, remaining:, spent:)
 
@@ -55,6 +56,7 @@ fn la_interim_job_job_step(edit state: Slice[u64], remaining, spent: u32) -> boo
 fn la_interim_job_cancel(edit state: Slice[u64]) -> void:
 	state[2]=0
 
+@export_abi
 fn la_interim_job_job_cancel(edit state: Slice[u64]) -> void:
 	let _=la_interim_job_cancel(edit state:)
 
@@ -83,8 +85,20 @@ fn la_scene_delta(child, parent: i64) -> i32:
 fn la_interim_plan(edit state: Slice[u64], published, previous, positions, map: Slice[u64], edit plan: Slice[u64]) -> bool:
 	facets fuel
 	let n=published.len/5
-	if n==0 or state[2]!=2 or plan.len<published.len: return false
-	if published[0]!=state[1] or published[2]!=0: return false
+	if state.len<11 or state[2]!=2 or plan.len<published.len or published.len%5!=0: return false
+	// On refusal word 10 identifies the assertion in stock traversal order.
+	state[10]=1
+	if n==0 or published[0]!=state[1] or published[2]!=0: return false
+	for k in 1..<n:
+		let i=n-k
+		let raw=published[i*5+2]
+		let parent=la_graph_id(raw)
+		if not parent.present:
+			state[10]=2
+			return false
+		if raw>8589934591 or parent.id>=i:
+			state[10]=3
+			return false
 	for i in 0..<n:
 		let at=i*5
 		plan[at+2]=0
@@ -95,7 +109,6 @@ fn la_interim_plan(edit state: Slice[u64], published, previous, positions, map: 
 				plan[at+2]=positions[idx*3+2]|4294967296
 		if i!=0:
 			let parent=la_graph_id(published[at+2])
-			if not parent.present or parent.id>=i: return false
 			let p=parent.id*5
 			plan[p+1]=plan[p+1]+1
 			let x=la_scene_delta(child: as_i64(published[at+3]), parent: as_i64(published[p+3]))

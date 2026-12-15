@@ -9,7 +9,7 @@ fn word(bytes: &mut Vec<u8>, n: u32) {
     bytes.extend(n.to_le_bytes());
 }
 
-fn shadows(s: &ShadowList) -> Vec<u8> {
+pub(super) fn shadows(s: &ShadowList) -> Vec<u8> {
     let mut bytes = Vec::new();
     word(&mut bytes, s.layers().len() as u32);
     for layer in s.layers() {
@@ -47,7 +47,7 @@ fn easing(bytes: &mut Vec<u8>, e: E) {
         }
     }
 }
-fn anims(a: &AnimList) -> Vec<u8> {
+pub(super) fn anims(a: &AnimList) -> Vec<u8> {
     let mut bytes = vec![a.is_exit() as u8];
     word(&mut bytes, a.entries().len() as u32);
     for e in a.entries() {
@@ -174,8 +174,8 @@ pub fn emit() {
             iterations: 0,
             infinite: true,
             paused: i % 2 == 0,
-            direction: (i % 4) as u8,
-            fill_mode: (i % 4) as u8,
+            direction: [0, 1, 2, 3, 4, 255][i],
+            fill_mode: [0, 1, 2, 3, 255, 4][i],
             easing: e,
             stops: Box::new([
                 empty,
