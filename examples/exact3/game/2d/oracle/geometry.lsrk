@@ -42,6 +42,9 @@ fn g2_check_region(s: Slice[u8]) -> bool:
 	var rgba: FixedArray[u8, 140]=fixed_new()
 	for i in 0..<140: rgba[i]=as_u8(i)
 	var dst: FixedArray[u32, 5]=fixed_new()
+	// An overflowing image must fail before the invalid cell. Neither
+	// branch can read pixel storage.
+	if g2_atlas_region(aw: 0x80000000, ah: 0x80000000, cols: 1, rows: 1, kind: 0, cell: 1, x: 0, y: 0, w: 0, h: 0, flip: 0, rgba: b"", edit dst: dst.as_mut_slice())!=2: return false
 	let status=g2_atlas_region(aw: 7, ah: 5, cols: 7, rows: 5, kind: g2_w(s:, i: 0), cell: g2_w(s:, i: 1), x: g2_w(s:, i: 2), y: g2_w(s:, i: 3), w: g2_w(s:, i: 4), h: g2_w(s:, i: 5), flip: g2_w(s:, i: 6), rgba: rgba.as_slice(), edit dst: dst.as_mut_slice())
 	if status!=g2_w(s:, i: 7): return false
 	if status!=0: return dst[4]==0
@@ -158,6 +161,11 @@ pub fn test_g2_shape_faults() -> bool:
 
 fn g2_check_flatplan(s: Slice[u8]) -> bool:
 	var d: FixedArray[u32, 3]=fixed_new()
+	// Compare dimensions only. Materializing this image would exceed
+	// both the ABI byte window and available memory.
+	if g2_flat_plan(cell: 0x80000000, columns: 1, count: 1, checked: true, edit dims: d.as_mut_slice())!=2: return false
+	if g2_flat_plan(cell: 0x80000000, columns: 1, count: 1, checked: false, edit dims: d.as_mut_slice())!=0: return false
+	if d[0]!=0x80000000 or d[1]!=0x80000000 or d[2]!=1: return false
 	return g2_flat_plan(cell: g2_w(s:, i: 0), columns: g2_w(s:, i: 1), count: 2, checked: true, edit dims: d.as_mut_slice())==g2_w(s:, i: 2)
 
 fn g2_check_colour(s: Slice[u8]) -> bool:

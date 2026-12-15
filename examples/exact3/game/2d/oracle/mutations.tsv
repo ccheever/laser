@@ -277,3 +277,7 @@ zerotext	let status=g2_validate_text(size:, gap:)\n\tif status!=0: return status
 atlasoverflow	checked and pixels>0x3fffffffffffffff	pixels>0x3fffffffffffffff
 atlasoverflow	expected[0]=(as_u64(w)*%as_u64(h))<<2	expected[0]=(as_u64(w)*%as_u64(h))<<1
 flat	if h==0 or w>0x3fffffff/h:	if h==0 or w>=0x3fffffff/h:
+zerotext	if text.len>G2_TEXT_BYTES: return 280	if text.len>=G2_TEXT_BYTES: return 280
+validate	bytes:, checked: true)!=0: return 284	bytes:, checked: false)!=0: return 284
+region	bytes: as_u64(rgba.len), checked: true)	bytes: as_u64(rgba.len), checked: false)
+flatplan	(as_u64(w)*%as_u64(h))<<2, checked: false)	(as_u64(w)*%as_u64(h))<<2, checked: true)
