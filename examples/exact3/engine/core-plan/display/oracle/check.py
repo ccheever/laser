@@ -58,13 +58,14 @@ def run(rung, *cmd, cwd=WORK, refusal=False, **info):
 
 
 def pin(k):
-    key = k.upper()+'_PIN'
+    keys = ['K_PIN','LASER_PIN','COMPILER_PIN'] if k=='compiler' else ['EXACT3_PIN']
+    for key in keys:
+        if os.environ.get(key):
+            return os.environ[key]
     if 'KPORT' in os.environ:
         path = Path(os.environ['KPORT'])/(k+'-pin')
         if path.exists():
             return run(0,'cat',path).strip()
-    if key in os.environ:
-        return os.environ[key]
     return run(0,'git','rev-parse','HEAD',cwd=RUST if k=='exact3' else LASER.parents[2]).strip()
 
 
@@ -76,6 +77,7 @@ def rust():
     for line in log.splitlines():
         if line.startswith('{'):
             obj=json.loads(line)
+            if obj.get('reason')!='compiler-artifact': continue
             for path in obj.get("filenames",[]):
                 if path.endswith((".rlib",".so",".dylib")):
                     deps.add(Path(path).parent)
@@ -86,7 +88,12 @@ def rust():
 
 
 def join():
-    return '\n'.join(f.read_text() for f in [Path(os.environ.get('DISPLAY_TYPES',ROOT.parent/'types.lsrk')), *map(Path,sources)])
+    from collections import Counter
+    source='\n'.join(f.read_text() for f in [Path(os.environ.get('DISPLAY_TYPES',ROOT.parent/'types.lsrk')), *map(Path,sources)])
+    names=Counter(re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) (\w+)',source,re.M))
+    duplicates=[name for name,count in names.items() if count>1]
+    if duplicates: raise ValueError('duplicate K declarations '+str(duplicates))
+    return source
 
 
 def replay(data):
@@ -158,6 +165,10 @@ def mutate():
 def main():
     E.update(exact3=pin('exact3'),compiler=pin('compiler'),rustc=run(0,'rustc','--version').strip(),
              compiler_sha256=hashlib.sha256(LASER.read_bytes()).hexdigest())
+    if not all(re.fullmatch(r'[a-f0-9]{40}',E[key]) for key in ('compiler','exact3')):
+        raise RuntimeError('Expected full Exact3 and compiler pins')
+    if MODE!=['build'] and E['rustc'].split()[1] != '1.100.1':
+        raise RuntimeError('Wrong toolchain for the pinned Rust reference')
     base=join()
     build(base)
     if MODE==['mutate']:
@@ -194,7 +205,7 @@ def main():
     (WORK/'suite.lsrk').write_text(base+tests)
     run(1,LASER,'verify','suite.lsrk','--lean')
     run(2,LASER,'test','suite.lsrk',vectors=len(data.splitlines()))
-    run(1,LASER,'build','suite.lsrk','--target=wasm32','--release','--lean','-o','suite.wasm')
+    run(1,LASER,'build','suite.lsrk','--target=wasm32','--release','--lean','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=131072','-o','suite.wasm')
     run(2,'node',ROOT/'oracle/wasm.js','suite.wasm')
     for old,new in [('id==204 or id==67','id==203 or id==67'), ('node_type!=5','node_type==5'), ('b" on plan node "','b" on node "')]:
         if base.count(old)!=1: raise ValueError('seed needs one target: '+old)
