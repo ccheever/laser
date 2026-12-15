@@ -93,7 +93,7 @@ the bridge beside the stock crate and returns a default result before
 one generated K call at a time. All 22 omissions were detected. The
 normal integration uses the generated bindings unchanged.
 
-I sampled four faults per local implementation file with kmutate,
+I initially sampled four faults per local implementation file with kmutate,
 one worker and the default seed, using `./check.sh replay` from the
 copied checks directory. The [20 outcomes](checks/oracle/mutations.tsv)
 include 19 refusals and [one equivalent change](checks/mutation-survivors.tsv).
@@ -129,9 +129,9 @@ includes the commands, full failure lists and differences. See
 
 The [paired baseline](checks/bench.json) alternates two implementations
 of eight owned failure messages. Each measured sample covers 160,000
-replies. After two warmups, eleven triples had medians of 12.88 ms
-for Rust, 20.41 ms for K and 12.77 ms for the Rust control. The median
-of paired percentage differences was +58.6% for K. Each standalone
+replies. After two warmups, eleven triples had medians of 29.25 ms
+for Rust, 56.41 ms for K and 34.49 ms for the Rust control. The median
+of paired percentage differences was +78.3% for K. Each standalone
 process peaked at 1,572,864 bytes RSS. This includes the FFI call,
 name validation and message projection. It excludes general session
 startup. The noisy Rust control and high machine load make this a
@@ -176,8 +176,8 @@ now reject all three. No session code executes in the two style tests.
 
 The [range benchmark](sources/bench.json) exercises 100,000 lookups
 across 32 lines of UTF-8 with CRLF, consecutive newlines and non-ASCII
-text. Eleven triples gave median Rust, K and control times of 47.75,
-107.32 and 45.85 ms. Peak RSS was 1.5 MiB on either side. K checks the
+text. Eleven triples gave median Rust, K and control times of 50.38,
+117.06 and 49.90 ms. Peak RSS was 1.5 MiB on either side. K checks the
 UTF-8 loan on every call. Rust already holds a validated string.
 
 The source adapter is compiled next to stock Rust in a disposable
@@ -273,7 +273,7 @@ compares cuts, line starts, removals, candidates and diffs on one million
 inputs. An independent sample rejected all 12 staging mutations and
 all 12 range mutations. The timing report includes allocator cost for
 the Rust Vec of lines on both arms. For 50,000 calls the medians were
-22.99 ms in Rust, 41.42 ms in K and 23.19 ms in the Rust control.
+22.65 ms in Rust, 40.62 ms in K and 21.91 ms in the Rust control.
 Both processes peaked at 1.5 MiB. All three benchmarks took place under
 heavy shared load. In particular, the absolute timings changed widely
 between compiler runs. The samples do not isolate compiler effects.
