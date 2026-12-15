@@ -6,10 +6,8 @@ base=Path(os.environ["RUST_TREE"])
 src=Path("work/contract/syntax/src")
 
 def setup():
-    def exclude(parent,names):
-        return {n for n in names if n in ('.git','target') or
-                (Path(parent)/n).resolve()==Path(os.environ['CARGO_TARGET_DIR']).resolve()}
-    shutil.copytree(base,'work',symlinks=True,ignore=exclude)
+    from adapter.rows import project
+    project(src, True)
     with (src/'lib.rs').open('a') as f:
         f.write('\nmod capture;\nmod projection;\n')
     shutil.copy(oracle/'capture.rs',src/'capture.rs')
@@ -19,6 +17,7 @@ def setup():
         s=p.read_text()
         assert s.count(needle)==1,needle
         p.write_text(s.replace(needle,needle+'\n    '+code))
+    inject('tool',"pub fn word(self) -> &'static str {",r'crate::capture::emit(format!("consequence\t{}",self as u32));')
     for fn,ret in [('is_method','bool'),('method_fix','String'),('refusal','Option<String>')]:
         inject('idioms',f'pub fn {fn}(name: &str) -> {ret} {{',
                'crate::capture::emit(format!("'+fn+'\\t{}",crate::capture::hex(name)));')

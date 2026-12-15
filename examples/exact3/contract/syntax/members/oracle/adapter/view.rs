@@ -39,7 +39,13 @@ pub(crate) fn project(view: &[Node]) -> View<'_> {
             Node::Use { .. } => (1, Span::default()),
             _ => (2, Span::default()),
         };
-        v.nodes.extend([tag, first as u32, q.len() as u32, start as u32, v.original.len() as u32]);
+        v.nodes.extend([
+            tag,
+            first as u32,
+            q.len() as u32,
+            start as u32,
+            v.original.len() as u32,
+        ]);
         v.spans.push(span);
         i += 1;
     }
