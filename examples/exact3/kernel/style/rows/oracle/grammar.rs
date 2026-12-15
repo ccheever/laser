@@ -201,8 +201,8 @@ fn projections() -> u64 {
     let mut s = StyleProps::default();
     for _ in 0..1_000_000 {
         let bits = next(&mut seed);
-        let mut scalar = |bit| {
-            if bits & (1u64 << bit) != 0 {
+        let mut scalar = |bit: u32| {
+            if bits & (1u64 << bit) != 0u64 {
                 f32::INFINITY
             } else {
                 f32::from_bits(next(&mut seed) as u32)

@@ -123,3 +123,39 @@ pub fn test_link_keywords() -> bool:
 	if not ks_client_css(id: 75,s: b"AccentColorText",want: b"AccentColorText"): return false
 	if not ks_client_css(id: 75,s: b"color(display-p3 1 0 0)",want: b"color(display-p3 1 0 0)"): return false
 	return ks_client_css(id: 0,s: b"2.00REM",want: b"2rem")
+
+@export_abi
+pub fn test_link_computed() -> bool:
+	facets fuel
+	if not ks_client_css(id: 0,s: b"calc(1in / 2 + 1ch)",want: b"56px"): return false
+	if not ks_client_css(id: 1,s: b"calc(1px - 2px)",want: b"0px"): return false
+	if not ks_client_css(id: 10,s: b"calc(1px - 2px)",want: b"-1px"): return false
+	if not ks_client_css(id: 10,s: b"max(2pt, 3px)",want: b"3px"): return false
+	if not ks_client_css(id: 0,s: b"env(safe-area-inset-left)",want: b"env(safe-area-inset-left)"): return false
+	if not ks_client_css(id: 10,s: b"-12cqi",want: b"-12cqi"): return false
+	if not ks_client_css(id: 64,s: b"1.2em",want: b"1.2em"): return false
+	if not ks_client_css(id: 69,s: b"1rem",want: b"1rem"): return false
+	if not ks_client_css(id: 64,s: b"12px",want: b"12px"): return false
+	if not ks_client_css(id: 64,s: b"2ch",want: b"2ch"): return false
+	if not ks_client_css(id: 35,s: b"auto",want: b"auto"): return false
+	if not ks_client_css(id: 35,s: b"-002",want: b"-2"): return false
+	if not ks_client_css(id: 35,s: b"+123",want: b"123"): return false
+	if not ks_client_css(id: 57,s: b"0 2px blue",want: b"0 2px blue"): return false
+	return ks_client_css(id: 151,s: b"0 2px",want: b"0 2px")
+
+@export_abi
+pub fn test_link_computed_errors() -> bool:
+	facets fuel
+	var v=ks_style_value_new()
+	v.tag=1
+	if ks_client_value(id: 0,v:,s: b"calc(space.md * 3)",ready: true).status!=9: return false
+	if ks_client_value(id: 0,v:,s: b"calc(2rem + 3px)",ready: true).status!=9: return false
+	if ks_client_value(id: 0,v:,s: b"-23cqb",ready: true).status!=3: return false
+	if ks_client_value(id: 0,v:,s: b"env(unknown)",ready: true).detail!=24: return false
+	if ks_client_value(id: 35,v:,s: b"4294967296",ready: true).status!=2: return false
+	if ks_client_value(id: 64,v:,s: b"-2em",ready: true).status!=3: return false
+	if ks_client_value(id: 64,v:,s: b"-1px",ready: true).status!=3: return false
+	if ks_client_value(id: 69,v:,s: b"10%",ready: true).status!=2: return false
+	if ks_client_value(id: 57,v:,s: b"0 0",ready: true).detail!=50: return false
+	let bad=ks_client_value(id: 151,v:,s: b"0 0 alien",ready: true)
+	return bad.status==3 and bad.detail==47 and bad.first==4 and bad.count==5

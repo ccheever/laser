@@ -107,9 +107,14 @@ On success, pass the result and the same text to ks_style_css.
 It returns the byte count needed. Retry short output. All ones
 rejects an unsuccessful link. Numeric dimensions, absolute units,
 viewport, relative em/rem, intrinsic lengths, line height, integers,
-pairs and fixed colors have typed writers. The linked motion parsers,
-scheme pairs, wide colors and simple enum names retain their accepted
-spelling. The exit row rejects paused and non-ending animations.
+pairs and fixed colors have typed writers. Absolute math expressions
+fold through the scale evaluator after substitution. Negative math
+clamps to zero on nonnegative rows. The linked motion parsers,
+container and environment references, relative font lengths, shadow
+lists, scheme pairs, wide colors and simple enum names retain their
+accepted spelling. Environment failures add 20 to the parser code.
+For box and text shadows, subtract 40 from the detail on status 3
+and pass the result to ks_shadow_reason from the shadows entry. The exit row rejects paused and non-ending animations.
 
 The link covers these families, without claiming the full generated
 StyleProps setter. Status 9 still needs the indicated grammar, including

@@ -134,6 +134,21 @@ fn main() {
         (StyleId::TextColor, "light-dark(red, blue)"),
         (StyleId::Width, "1.5em"),
         (StyleId::Display, "flex"),
+        (StyleId::Width, "calc(1in / 2 + 1ch)"),
+        (StyleId::Height, "calc(1px - 2px)"),
+        (StyleId::MarginTop, "max(2pt, 3px)"),
+        (StyleId::MarginLeft, "-12cqi"),
+        (StyleId::Width, "env(safe-area-inset-left)"),
+        (StyleId::Width, "env(unknown)"),
+        (StyleId::Width, "-23cqb"),
+        (StyleId::FontSize, "1.2em"),
+        (StyleId::FontSize, "12px"),
+        (StyleId::FontSize, "2ch"),
+        (StyleId::FontSize, "-2em"),
+        (StyleId::LineHeight, "1rem"),
+        (StyleId::ZIndex, "-002"),
+        (StyleId::BoxShadow, "0 2px blue"),
+        (StyleId::TextShadow, "0 2px"),
     ] {
         style(id, s);
     }

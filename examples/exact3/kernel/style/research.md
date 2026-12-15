@@ -1337,3 +1337,13 @@ at equality writes the same value. The regular root run now also
 changes one expression per public linked module, runs its importer
 again and checks for an actual failed test in the three native and
 Pilot arms. Compiler errors and fuel exhaustion cannot pass it.
+
+[observed] The wider value validator passed ten importing K tests on
+O3, ASan with UBSan, Pilot and Node Wasm. Lean approved 541 sites
+and retained 932 in that Wasm importer. The joined build without Rust
+emitted a 1,224,913-byte Wasm library. Against that native library
+the four million comparisons above passed again along with extra
+cases for CSS math, clamps, containers, environment references, font
+lengths, z-index and shadows. The validator requests a separate
+codec on unresolved math. The fold never guesses a scale column for
+a base name which has yet to be substituted.

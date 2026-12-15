@@ -112,3 +112,7 @@ full 256-ID case and the 257-byte refusal brought the focused
 control to 77 passing tests. The changed limit then failed
 test_ks_snapshot_full_mask. The set and written masks each had
 all four words filled on the unmodified version.
+
+[observed] The first new generated run stopped compiling
+rows_generated.rs at the scalar bit test with E0277, "can't compare
+u64 with i32". The bit index is now u32 and the zero is u64.
