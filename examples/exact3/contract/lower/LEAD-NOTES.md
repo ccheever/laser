@@ -315,3 +315,26 @@ both the staged source and compiler. The local rerun of mutate.py on
 aa1a78cb3 seeded 13 changes. Twelve were refused. The exception at
 coverage.lsrk line 11 is the listed equivalent change. The earlier
 continue at i equal to four makes the two conditions equivalent.
+
+## Combined check of 9a723f226 on compiler 2f0700f0
+
+### params
+
+The 84 three-arm tests passed and no mutation check failed. The
+adapter passed 205 lower and 25 exact-core-eval tests. The CLI
+returned 101. Five targets failed, with 109 failures in it, one
+in llp1248_wave1, one in pages, two in ported and four in vnext.
+For example, style_chrome_a11y_api_query panicked at
+contract/cli/tests/vnext/main.rs line 38 column 6 with
+`runner boot: "implement missing format-7 constructs: {\"regions.style-binding.computed\": 1}"`.
+The checked-in control reports six targets and a stack abort.
+Compare all failed names with the same-pin control for this run,
+retain each test and fix any adapter-only failures. Report stock
+failures separately and preserve the nonzero result.
+
+### sites
+
+The reference harvest returned 48 cases for 12 stored cases.
+The first unexpected line was a capture case with tag 0 before
+the region cases. The new vectors on aa1a78cb3 include capture
+and selection. Keep the byte comparison against the live harvest.
