@@ -1,0 +1,19 @@
+# Plan analysis research
+
+The page export uses exact-plan's PlanPage and bit normalization unchanged.
+The caller lends the word and retains storage. The scalar projection has
+no heap allocation on either side, one u32 input and one boolean output.
+The K ABI also carries a status. In the first eleven alternating million-call
+samples (oracle/bench.csv), median Rust took 537456 ns and K 1599278 ns.
+K includes an out-of-line ABI call where optimized Rust can inline. The
+measurements are a baseline on a shared host, with no speed or replacement
+claim. The paired checksums matched. No RSS or compiler stack attribution.
+
+The oracle includes the crate's inline page inputs plus seeded words and
+invalid names. The retry convention discards all output beyond the returned
+prefix. No user state survives between calls. The page comparison covered
+6570 vectors in each build and Wasm, with five refused mutations.
+
+Vendor contains unedited plan sources, num, js/value and base snapshot 002.
+The frozen Plan types contain nested records and booleans. A scratch join
+keeps one declaration and lets helpers accept records within a module.

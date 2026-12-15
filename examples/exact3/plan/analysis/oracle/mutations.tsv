@@ -1,0 +1,5 @@
+page	let value=(bits^18)>>	let value=(bits^16)>>
+page	var packed: u32=18	var packed: u32=16
+page	s: b"visible|hidden"	s: b"visible|shown"
+page	s: PA_PAGE_GPU_TIERS	s: PA_PAGE_NAVIGATION_TYPES
+page	pa_flag(pa_background(bits))	pa_flag(not pa_background(bits))
