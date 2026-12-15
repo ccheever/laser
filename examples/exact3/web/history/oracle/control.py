@@ -36,7 +36,7 @@ def generated(work,run):
     run('rustc','--edition=2021','-O','oracle/generated.rs','-L',work,'-lstatic=history','-o',work/'generated',env=env)
     import json
     r=json.loads(run(work/'generated'))
-    r['entries']=['persist_init','persist_commit','fragment_href','route_instances','split_site']
+    r['entries']=['persist_init','persist_commit','fragment_href','route_instances','split_site','split_stack']
     assert r['per_entry']>=1000000
     print(r,flush=True)
     return r

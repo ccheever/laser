@@ -26,6 +26,9 @@ def collect(run):
     scroll=(rust/'web/src/route_scroll.rs').read_text()
     svg=scroll[scroll.index('    let svg ='):scroll.index('    let runtime = select_template(&runtime, "split-decl"')]
     add('route_scroll.rs',Path('oracle/scroll.rs').read_text().replace('// SVG',svg))
+    split=(rust/'web/src/route_split.rs').read_text()
+    modal=split[split.index('    let has_modal ='):split.index('    let mut source = include_str!("route-split.js")')]
+    add('route_split.rs',Path('oracle/adapter/split.rs').read_text()+Path('oracle/split.rs').read_text().replace('// MODAL',modal))
     add('route_kept.rs',Path('oracle/kept.rs').read_text())
     # Take the two private statements verbatim, with the same plan and slots.
     raw=(rust/'web/src/route_instances.rs').read_text()

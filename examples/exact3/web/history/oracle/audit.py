@@ -18,6 +18,8 @@ groups=dict(
     route_scroll='scroll_selector route_scroll_emit',
     route_scroll_tree='scroll_kinds scroll_tree scroll_enabled scroll_mount scroll_scope',
     route_scroll_facts='scroll_frames scroll_client',
+    route_split_cold='split_stack split_columns split_modal',
+    route_split_policy='split_policy split_property split_witness',
     route_split='route_split_emit split_site split_style',
     tab_keys='tab_emit tab_install tab_select tab_guards',
 )

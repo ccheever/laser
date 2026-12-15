@@ -20,7 +20,7 @@ def install(work, rust, run):
     for mod,name,body in zip(parts[1::3],parts[2::3],parts[3::3]):
         file=mod+'.rs'
         text=changed.get(file,(original/file).read_text())
-        start=text.index('{',text.index('fn '+name+'('))+1
+        start=text.index('{',re.search(r'fn '+name+r'(?:<[^>]+>)?\(',text).start())+1
         end=text.index('\n    }' if mod=='web_settings' else '\n}',start)
         changed[file]=text[:start]+'\nuse crate::{history_input::Input,history_ffi::ffi};\n'+body+text[end:]
     key='route_instances.rs'
@@ -39,6 +39,7 @@ def install(work, rust, run):
         (src/f).write_text(text)
     (src/'web_settings.rs').write_text(changed['web_settings.rs']+'\n'+Path('oracle/adapter/settings.rs').read_text())
     with (src/'route_scroll.rs').open('a') as f: f.write('\n'+Path('oracle/adapter/scroll.rs').read_text()+Path('oracle/adapter/svg.rs').read_text())
+    with (src/'route_split.rs').open('a') as f: f.write('\n'+Path('oracle/adapter/split.rs').read_text())
     glue='\n'.join(Path('oracle/adapter',s+'.rs').read_text() for s in ['input','forward'])
     (src/'lib.rs').write_text((original/'lib.rs').read_text()+'\nextern crate history_ffi;\nmod history_input {\n'+glue+'\n}\n')
     run('rustc','--edition=2021','--crate-type=rlib','--crate-name','history_ffi','-O','-L','native='+str(work),'-l','static=history',work/'history.rs','-o',work/'libhistory_ffi.rlib')

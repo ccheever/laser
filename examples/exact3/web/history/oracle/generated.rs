@@ -74,6 +74,18 @@ fn main() {
             answer.extend(width.unwrap_or_default().to_le_bytes());answer
         });
         check("split_site",ffi::web_split_site,&[1,0,0,0,raw.len() as u32,0,0],&raw,site.as_deref(),i);
+        let number=match i%7 {
+            0=>vec![(i/7) as u8],
+            1=>format!("+{}",(u64::from(next())<<32)|u64::from(next())).into_bytes(),
+            2=>format!("{}{}",next(),next()).into_bytes(),
+            3=>format!("{}{}", "0".repeat((next()%128) as usize),next()).into_bytes(),
+            4=>format!(" {} ",next()).into_bytes(),
+            5=>["18446744073709551615","18446744073709551616","+","-0",""][next() as usize%5].as_bytes().to_vec(),
+            _=>raw,
+        };
+        let id=std::str::from_utf8(&number).ok().map(|s|match s.parse::<u64>(){
+            Ok(v)=>{let mut bytes=vec![1];bytes.extend(v.to_le_bytes());bytes},Err(_)=>vec![0]});
+        check("split_stack",ffi::web_split_stack,&[2],&number,id.as_deref(),i);
         count+=1;
     }
     println!("{{\"seed\":{},\"per_entry\":{count},\"invalid_scripts\":{invalid},\"anchor_errors\":{refused},\"valid_widths\":{widths}}}",0xf706de91u32);

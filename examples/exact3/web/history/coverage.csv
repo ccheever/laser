@@ -4,7 +4,7 @@ web/src/route_fragments.rs,268,src,complete,2,route_fragments.lsrk bytes.lsrk,sa
 web/src/route_instances.rs,217,src,partial,2,route_instances.lsrk bytes.lsrk,depth and token passes. Rust drives route view and binding hooks
 web/src/route_kept.rs,386,src,partial,2,route_kept.lsrk bytes.lsrk,instance runtime and commit wiring only
 web/src/route_scroll.rs,431,src,complete,2,route_scroll.lsrk route_scroll_facts.lsrk route_scroll_tree.lsrk bytes.lsrk settings_shape.lsrk,DOM walks scroller selection tab frames paths mount and runtime over borrowed projections
-web/src/route_split.rs,567,src,partial,2,route_split.lsrk bytes.lsrk,pane properties CSS breakpoints and JS. boot witness and cold snapshot projections upstream
+web/src/route_split.rs,567,src,complete,2,route_split.lsrk route_split_policy.lsrk route_split_cold.lsrk bytes.lsrk settings_shape.lsrk,split policy boot requests cold stack and column selection attributes CSS and runtime
 web/src/route_window.rs,119,src,complete,2,route_window.lsrk bytes.lsrk,literal targets and command selection supplied by siblings
 web/src/web_keep.rs,305,src,complete,2,web_keep.lsrk bytes.lsrk,resource flags and fetch parts from sibling facts
 web/src/web_persist.rs,136,src,complete,2,web_persist.lsrk bytes.lsrk web_settings.lsrk,selection decoders commit and runtime

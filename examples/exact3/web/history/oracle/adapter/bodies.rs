@@ -53,7 +53,8 @@ Input::window(plan,app_id,webpage_origin).string(ffi::web_window_emit,"window_em
 // @route_scroll scroll_selector
 Input::selector(plan,kinds,literal).string(ffi::web_scroll_selector,"scroll_selector")
 // @route_split runtime_for
-Input::split(plan,development,controls,embed,app_id).string(ffi::web_route_split_emit,"route_split_emit")
+let flags=history_policy(plan,false).bytes(ffi::web_split_policy,"split_policy");
+Input::split(plan,development,controls,embed,app_id,&flags).string(ffi::web_route_split_emit,"route_split_emit")
 // @route_kept instances
 let mut args=Input::new(&[dev as u32,delayed as u32,startup as u32,slots.ordinary as u32,plan.facts.binding_graph.get() as u32]);
 let reached=crate::resource::slots(plan);
@@ -226,3 +227,63 @@ let tags=history_frame_input(plan,0).bytes(ffi::web_scroll_frames,"scroll_frames
 let a=Input::new(&[tags[id.0 as usize] as u32,depth as u32,(depth>>32) as u32,scope.shift()]);
 let row=a.bytes(ffi::web_scroll_scope,"frame");
 (row[1]!=0).then(||u64::from_le_bytes(row[3..].try_into().unwrap()))
+// @route_split literal_value
+let row=history_literal(plan,value).bytes(ffi::web_split_property,"literal_value");
+(row[0]!=0).then(||plan.str(StrId(u32::from_le_bytes(row[1..].try_into().unwrap()))))
+// @route_split browser_default
+let text=if matches!(property,PropId::NavigationSplit|PropId::NavigationHistory){value()}else{None};
+history_default(property,text).bytes(ffi::web_split_property,"browser_default")[0]!=0
+// @route_split push_placeholder_attr
+let a=Input::new(&[3,split as u32,(prop==PropId::NavigationSplit) as u32,is_placeholder(plan,site) as u32]);
+let value=a.string(ffi::web_split_property,"push_placeholder_attr");
+if !value.is_empty(){attrs.push(value);}
+// @route_split append_cold_modal_attrs
+attrs.push_str(&history_attr(plan,site,node).string(ffi::web_split_property,"append_cold_modal_attrs"));
+// @route_split selected
+history_policy(plan,false).bytes(ffi::web_split_policy,"selected")[2]!=0
+// @route_split active
+history_policy(plan,census.fragment.is_some()).bytes(ffi::web_split_policy,"active")[3]!=0
+// @route_split has_declaration
+history_policy(plan,false).bytes(ffi::web_split_policy,"has_declaration")[0]!=0
+// @route_split has_resizable
+history_policy(plan,false).bytes(ffi::web_split_policy,"has_resizable")[1]!=0
+// @route_split has_route_modal
+history_policy(plan,false).bytes(ffi::web_split_policy,"has_route_modal")[4]!=0
+// @route_split unwitnessed
+let mut a=history_witness(plan);
+let mut urls=documents.iter().peekable();
+loop{
+    a.m[2]=urls.peek().is_some() as u32;
+    let reply=a.bytes(ffi::web_split_witness,"unwitnessed");
+    match reply[0]{
+        0=>return Ok(None),
+        1=>{
+            let (url,_)=urls.next().unwrap();
+            let runner=crate::projection::boot(exact_plan::Plan::clone(plan),url)?;
+            history_observe(&mut a,&runner);
+        }
+        _=>return Ok(Some(u32::from_le_bytes(reply[1..].try_into().unwrap()) as usize))
+    }
+}
+// @route_split selected_stack
+let (a,lists)=history_stack(plan,runner);
+let bytes=a.bytes(ffi::web_split_stack,"selected_stack");
+if bytes[0]==0{return None}
+lists[u32::from_le_bytes(bytes[1..].try_into().unwrap()) as usize]
+// @route_split visit_key
+let bytes=history_key(value).bytes(ffi::web_split_stack,"visit_key");
+(bytes[0]!=0).then(||String::from_utf8(bytes[1..].to_vec()).unwrap())
+// @route_split cold_decl_split_info
+let row=history_columns(plan,runner,key).bytes(ffi::web_split_columns,"cold_decl_split_info");
+if row[0]==0{return None}
+let spec=(row.len()>2).then(||(u32::from_le_bytes(row[2..6].try_into().unwrap()),u32::from_le_bytes(row[6..].try_into().unwrap())));
+Some((spec,row[1] as usize))
+// @route_split cold_modal
+history_modal(plan,node,runner).bytes(ffi::web_split_modal,"cold_modal")[0]!=0
+// @route_split stack_root
+let a=Input{m:vec![2],data:node.props.str(PropId::NavigationKey).unwrap_or_default().as_bytes().to_vec()};
+let row=a.bytes(ffi::web_split_stack,"stack_root");
+if row[0]==0{return false}
+let id=u64::from_le_bytes(row[1..].try_into().unwrap());
+Input::new(&[3,runner.visit_location(id).is_some() as u32,runner.location_beneath(id).is_some() as u32])
+    .bytes(ffi::web_split_stack,"stack_root_query")[0]!=0
