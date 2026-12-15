@@ -81,5 +81,5 @@ a helper alone cannot establish that the whole operation ran in K.
 The differential harness has 3,161 lines (1,899 Rust, 828 K tests,
 323 Python, 11 JavaScript and 100 mutation specifications). The adapter
 has 2,361 lines (1,718 Rust and 643 Python). check.sh adds 20 lines.
-The 1,591 vector rows are data. Generated bindings, the overlay and all
+The 1,591 vector rows and 44 independent mutation results are data. Generated bindings, the overlay and all
 harness code are excluded from the port count.
