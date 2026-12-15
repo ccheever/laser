@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 kernel/style/build.rs,452,build,untouched,0,,Group storage
-kernel/style/build/codec.rs,285,src,untouched,0,,Group storage
-kernel/style/build/cold.rs,314,src,untouched,0,,Group storage
-kernel/style/build/rare.rs,116,src,untouched,0,,Group storage
+kernel/style/build/codec.rs,285,src,partial,3,build_codec.lsrk build_validate.lsrk vendor/kernel/schema,K chooses types and copy behavior and emits encoding and decoding. Defaults pending.
+kernel/style/build/cold.rs,314,src,partial,3,build_codec.lsrk build_validate.lsrk vendor/kernel/schema,K emits copy clauses and inherited colors. Cold and shared storage declarations pending.
+kernel/style/build/rare.rs,116,src,partial,3,build_codec.lsrk build_validate.lsrk vendor/kernel/schema,K emits copy clauses and computes the field path. Rare storage declaration pending.
 kernel/style/build/validate.rs,53,src,complete,3,build_validate.lsrk,Generates validation guards and refusals in K. The generated runtime method remains Rust.
 kernel/style/src/clip.rs,219,src,untouched,0,,Group shapes
 kernel/style/src/control.rs,180,src,untouched,0,,Group properties_text

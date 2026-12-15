@@ -328,3 +328,19 @@ mutation checks and Wasm run with the same K artifact. Both suites
 passed (153 and 30). All 51 generator cases and the original 1,324
 cases matched. The two complete generated files matched byte for
 byte, 211,712 bytes with SHA-256 beginning 9242c309f80051a0.
+
+## Codec selection and shared row generators
+
+[observed] At the second scheduled merge no new writer had landed.
+The combined command passed 2,345 vectors, 62 replay tests on each
+of the three native arms and Wasm, and 88 mutations. Lean approved
+523 sites and left 221 checks on each target. The native import
+probe passed and rejected its additional layout mutation. The stock
+and integrated suites passed 153 style tests and 30 exact-svg-file
+tests each. The entire generator output matched over 211,712 bytes.
+The 1,021 generator inputs include 774 codec cases, 196 row code
+cases and 51 validation cases. Rust still derives the typed Schema
+from JSON, supplies defaults and emits the remaining declarations.
+K chooses codec expressions, grid dispatch, storage paths, copy
+and inherited-color clauses. Only the validation generator has
+full-file credit in this group at this checkpoint.

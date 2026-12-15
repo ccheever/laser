@@ -70,3 +70,21 @@ validate	unknown	schema: unknown codec	schema: invalid codec
 validate	capacity	if n>as_u64(dst.len): return -2-as_i64(n)	if n>as_u64(dst.len): return -1-as_i64(n)
 validate	flags	if flags>127	if flags>128
 validate	utf8	not num_utf8(field)	not num_utf8(code)
+codec	reader	r.dimension(StyleId::	r.width(StyleId::
+codec	writer	.wire()	.css()
+codec	path	words: SC_CODEC_PATH, index: code-15	words: SC_CODEC_ERROR, index: code-15
+codec	enum	as u8	as u16
+codec	clone	code>0 and code<11	code>0 and code<10
+codec	rareField	if kind==1: n=ks_append	if kind==0: n=ks_append
+codec	gridDynamic	set_grid_dynamic	set_grid_direct
+codec	gridDecode	decode_grid_rows	encode_grid_rows
+codec	optional	Option<ColorValue>	ColorValue
+codec	refuse	if kind>16	if kind>17
+rowcode	wire	encode_grid_rows	write_grid_rows
+rowcode	rare	if mode==1 and (flags&1)==0	if mode==1 and (flags&1)!=0
+rowcode	cold	if mode==2 and (flags&4)==0	if mode==2 and (flags&4)!=0
+rowcode	inherit	if (flags&2)==0	if (flags&2)!=0
+rowcode	color	code==8 or code==9	code==7 or code==9
+rowcode	copy	if not ks_codec_copy(code):	if ks_codec_copy(code):
+rowcode	unknown	if code==SC_NONE: return -1	if code==77: return -1
+rowcode	mode	if mode>3: return -1	if mode>4: return -1

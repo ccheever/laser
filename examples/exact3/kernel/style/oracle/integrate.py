@@ -21,6 +21,12 @@ def overlay(dest, trace):
         'include!("k_build/schema_input.rs");\ninclude!("k_build/validate.rs");'))
     for name in ("validate.rs","schema_input.rs"):
         shutil.copy(Path("oracle/adapter")/name,crate/"k_build")
+    apply_codec(dest, Path("oracle/adapter/codec.rs"))
+    shutil.copy("oracle/adapter/codec_tag.rs",crate/"k_build")
+    kbuild = crate/"k_build.rs"
+    kbuild.write_text(''.join(line if line!='include!("k_build/codec.rs");\n'
+                              else 'include!("k_build/codec_tag.rs");\n'+line
+                              for line in kbuild.read_text().splitlines(keepends=True)))
     example = crate/"examples/generator.rs"
     example.write_text(example.read_text().replace('include!("../build/', 'include!("../k_build/'))
     lib = source/"lib.rs"
@@ -100,3 +106,22 @@ def benchmark(work, cargo, env, report):
     report.update(workload="position-try parse, canonical CSS and drop", calls=140000,
                   warmup=7000, samples=samples, outputs=expected,
                   paired_change_pct=median(100*(r["integrated"]["ns"]/r["stock"]["ns"]-1) for r in samples))
+
+
+
+def apply_codec(dest,adapter):
+    build = dest/"kernel/style/k_build"
+    source = build/"codec.rs"
+    text=source.read_text()
+    # Keep the Rust default formatter until K owns its failure behavior.
+    text=(text[:text.index("fn emit_grid_seam")] +
+          "impl Codec {\n" + text[text.index("    fn default_expr"):text.index("    fn decode_expr")] +
+          "}\n" + text[text.index("fn default_of"):])
+    source.write_text(text+"\n"+adapter.read_text())
+    for file, names in (("rare",("at","emit_rare_copy")),("cold",("emit_inherited_colors","emit_cold_copy"))):
+        path=build/(file+".rs")
+        text=path.read_text()
+        for name in names:
+            text,n=re.subn(r"(?ms)(?:^///[^\n]*\n)*^fn "+name+r"\(.*?^\}\n","",text)
+            assert n==1,name
+        path.write_text(text)

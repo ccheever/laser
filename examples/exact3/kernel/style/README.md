@@ -459,7 +459,7 @@ each file). For a partial file the count is its full Rust size. Only
 the behavior in its notes is claimed. No full-file credit follows
 from passing a suite while another body remains in Rust.
 
-The harness has 459 Rust lines and the adapters have 313. The benchmark
+The harness has 543 Rust lines and the adapters have 415. The benchmark
 has 37 more. All scaffolding is excluded from coverage. See
 [evidence](evidence.json) and [research](research.md).
 
@@ -484,3 +484,10 @@ byte length, -1 indicates malformed input, and -2 minus the length
 requests more capacity. A diagnostic carries bit 32 and its own
 length. The Rust build driver supplies schema data and writes the
 output. Generated row operations remain Rust pending their K ports.
+
+`ks_codec_emit` selects a Rust storage type, read or write expression,
+copy flag, optional grid dispatch or storage path. The adapter transports
+the Codec ordinal and borrowed dynamic type name. `ks_emit_row_code`
+emits a patch writer, rare or cold copy block or inherited color visitor.
+The schema provider supplies the codec names, variants, paths and errors.
+The generated Rust code is scaffolding for the runtime overlay.

@@ -1,7 +1,7 @@
 """Rebuild immutable Rust answers, then run K, mutation and overlay checks."""
 from pathlib import Path
 from layouts import consumers
-from schema import provider as schema_provider, prepare_generator, validation_vectors
+from schema import provider as schema_provider, prepare_generator, generator_vectors
 from groups import prepare, declared
 from integrate import benchmark, overlay, suites
 import csv, hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
@@ -80,8 +80,8 @@ def harvest():
     stage["vectors"] = {key:len(rows) for key,rows in groups.items()}
     tests = {}
     for key, rows in groups.items():
-        if key=="validate":
-            tests[key] = validation_vectors(rows)
+        if key in ("validate","rowcode","codec"):
+            tests[key] = generator_vectors(key,rows)
             continue
         payload = "".join("\\x%02x"%b for b in b"".join(rows))
         tests[key] = f'const KS_{key.upper()}: Slice[u8]=b"{payload}"\n'+(oracle/(key+".lsrk")).read_text()
@@ -121,7 +121,7 @@ def replay(body, cases):
     stage.update(arms=arms,passed=result["passed"],refused=[])
     for group,name,before,after in csv.reader(open(oracle/"mutations.tsv"),delimiter="\t"):
         unit = {"tactic":"position_try","attempts":"position_try","pretty":"position_try","ratio":"ratio",
-                "basis":"style_viewport","length":"style_viewport","diagnostic":"lib","validate":"build_validate"}[group]
+                "basis":"style_viewport","length":"style_viewport","diagnostic":"lib","validate":"build_validate","rowcode":"build_codec","codec":"build_codec"}[group]
         original = source([unit])
         assert original.count(before)==1 and before!=after, (name,before)
         mutant = work/(group+"_"+name+".lsrk")
@@ -177,7 +177,7 @@ def check():
     errors = [name for name,item in writers.items() if item["check"]=="failed"]
     numeric = ["vendor/num/"+f for f in ["records","decimal","writer","lib","digits","text","utf8"]]
     body = source([base_text]+numeric+["types","words","position_try","ratio","style_viewport"])
-    body += schema_provider()+source(["build_validate"]+landed+["lib"])
+    body += schema_provider()+source(["build_validate","build_codec"]+landed+["lib"])
     stage = report["rung1"]
     src = work/"style.lsrk"
     declared(body)
@@ -246,7 +246,7 @@ def check():
     if bench:
         benchmark(work,cargo,env,report)
     else:
-        stage["files"] = ["build/validate.rs","src/position_try.rs","src/ratio.rs","src/style/viewport.rs","src/style.rs (parse_pixel_length)"]
+        stage["files"] = ["build/validate.rs","build/codec.rs (types and wire expressions)","build/rare.rs (at and copy)","build/cold.rs (copy and inherited colors)","src/position_try.rs","src/ratio.rs","src/style/viewport.rs","src/style.rs (parse_pixel_length)"]
         stage["stock"]=suites(cargo,"stock",None,{})
         stage["parse_calls"]={}
         stage["overlay"]=suites(cargo,"integrated",env,stage["parse_calls"])

@@ -1,0 +1,178 @@
+// The ABI carries the Codec declaration ordinal. CSS variants use names
+// from the schema provider. No Rust type names are accepted as results.
+const KS_RUST_TYPES: Slice[u8]=b"Dimension LineHeight f32 u8 u16 u32 i32 Option<i32> ColorValue Option<ColorValue> Vec2 GridTracks GridPlacement Transitions Animations"
+const KS_WRITERS: Slice[u8]=b"dimension line_height f32 u8 u16 u32 i32 auto_i32 color_value optional_color vec2 tracks placement transitions animations"
+const KS_READERS: Slice[u8]=b"dimension line_height f32 u8 u16 u32 i32 auto_i32 color_value optional_color vec2 tracks_for_style placement_for_style transitions animations"
+const KS_GRID_SEAMS: Slice[u8]=b"GridAutoFlow GridTemplateColumns GridTemplateRows GridColumn GridRow JustifyItems"
+
+fn ks_codec_word(edit dst: Slice[u8], pos: u64, words: Slice[u8], index: u32) -> u64:
+	facets no_gc, fuel
+	var count: u32=0
+	var start: u32=0
+	for i in 0..<words.len:
+		if words[i]==32:
+			if index==count:
+				let suffix=words.tail(start)
+				return ks_append(edit dst:, pos:, word: suffix.take(i-start))
+			start=i+1
+			count+=1
+	return ks_append(edit dst:, pos:, word: words.tail(start))
+
+fn ks_codec_copy(code: u32) -> bool:
+	return (code>0 and code<11) or code==42
+
+fn ks_codec_color(code: u32) -> bool:
+	return code==18 or code==24 or code==25 or code==27 or code==28 or code==34
+
+fn ks_codec_type(edit dst: Slice[u8], pos: u64, code: u32, detail: Slice[u8]) -> u64:
+	if code==42: return ks_append(edit dst:, pos:, word: detail)
+	if code<15: return ks_codec_word(edit dst:, pos:, words: KS_RUST_TYPES, index: code)
+	return ks_codec_word(edit dst:, pos:, words: SC_CODEC_PATH, index: code-15)
+
+fn ks_codec_read(edit dst: Slice[u8], code: u32, detail, id: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var n: u64=0
+	if code==0:
+		n=ks_append(edit dst:, pos: n, word: b"r.dimension(StyleId::")
+		n=ks_append(edit dst:, pos: n, word: id)
+		return ks_append(edit dst:, pos: n, word: b", true)?")
+	if code<15:
+		n=ks_append(edit dst:, pos: n, word: b"r.")
+		n=ks_codec_word(edit dst:, pos: n, words: KS_READERS, index: code)
+		return ks_append(edit dst:, pos: n, word: b"()?")
+	if code==42:
+		n=ks_append(edit dst:, pos: n, word: b"{ let v = r.u8()?; ")
+		n=ks_append(edit dst:, pos: n, word: detail)
+		n=ks_append(edit dst:, pos: n, word: b"::from_wire(v).ok_or(DecodeError::UnknownEnumValue { style: StyleId::")
+		n=ks_append(edit dst:, pos: n, word: id)
+		return ks_append(edit dst:, pos: n, word: b", value: v })? }")
+	n=ks_codec_type(edit dst:, pos: n, code:, detail:)
+	n=ks_append(edit dst:, pos: n, word: b"::parse(r.string()?).ok_or(crate::error::DecodeError::")
+	n=ks_codec_word(edit dst:, pos: n, words: SC_CODEC_ERROR, index: code-15)
+	return ks_append(edit dst:, pos: n, word: b")?")
+
+fn ks_codec_write(edit dst: Slice[u8], pos: u64, code: u32, access: Slice[u8], source, rare: bool) -> u64:
+	facets no_gc, fuel
+	var n=ks_append(edit dst:, pos:, word: b"w.")
+	if code<15: n=ks_codec_word(edit dst:, pos: n, words: KS_WRITERS, index: code)
+	else if code==42: n=ks_append(edit dst:, pos: n, word: b"u8")
+	else: n=ks_append(edit dst:, pos: n, word: b"string")
+	n=ks_append(edit dst:, pos: n, word: b"(")
+	if code>=11 and code<42: n=ks_append(edit dst:, pos: n, word: b"&")
+	if source: n=ks_append(edit dst:, pos: n, word: b"source.")
+	if rare: n=ks_append(edit dst:, pos: n, word: b"rare.")
+	n=ks_append(edit dst:, pos: n, word: access)
+	if code==0: n=ks_append(edit dst:, pos: n, word: b".clone()")
+	if code==42: n=ks_append(edit dst:, pos: n, word: b" as u8")
+	if code>=15 and code<42:
+		if ks_codec_color(code) or code==31:
+			n=ks_append(edit dst:, pos: n, word: b".wire()")
+		else:
+			n=ks_append(edit dst:, pos: n, word: b".css()")
+	return ks_append(edit dst:, pos: n, word: b");")
+
+fn ks_codec_seam(edit dst: Slice[u8], write: bool) -> u64:
+	if write:
+		return ks_append(edit dst:, pos: 0, word: b"            StyleId::GridAutoFlow | StyleId::GridTemplateColumns | StyleId::GridTemplateRows | StyleId::GridColumn | StyleId::GridRow | StyleId::JustifyItems => crate::style::set_grid_dynamic(self, id, value)?,\x0a")
+	return ks_append(edit dst:, pos: 0, word: b"            crate::style::decode_grid_rows(&mut out, mask, r)?;\x0a")
+
+// Operations 0 type, 1 decode, 2 encode, 3 copy, 4 grid decode, 5
+// dynamic grid, 6 storage access. A grid refusal means use the row path.
+@export_abi
+fn ks_codec_emit(op, kind: u32, detail, arg: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not num_utf8(detail) or not num_utf8(arg): return -1
+	var n: u64=0
+	if op==4 or op==5:
+		let seam=sc_word_index(list: KS_GRID_SEAMS, s: arg)
+		if seam==SC_NONE: return -1
+		if seam==0: n=ks_codec_seam(edit dst:, write: op==5)
+	else if op==6:
+		if kind>1: return -1
+		if kind==1: n=ks_append(edit dst:, pos: n, word: b"rare.")
+		n=ks_append(edit dst:, pos: n, word: arg)
+	else:
+		if kind>16: return -1
+		var code=kind
+		if kind==16: code=42
+		if kind==15:
+			code=sc_word_index(list: SC_CODEC_VARIANT, s: detail)
+			if code<15 or code>=42: return -1
+		if op==0: n=ks_codec_type(edit dst:, pos: 0, code:, detail:)
+		else if op==1: n=ks_codec_read(edit dst:, code:, detail:, id: arg)
+		else if op==2: n=ks_codec_write(edit dst:, pos: 0, code:, access: arg, source: false, rare: false)
+		else if op==3:
+			if ks_codec_copy(code): return 1
+			return 0
+		else: return -1
+	if n>as_u64(dst.len): return -2-as_i64(n)
+	return as_i64(n)
+
+fn ks_codec_grid(field: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var name: FixedArray[u8,32]=fixed_new()
+	let n=ks_schema_pascal(edit dst: name.as_mut_slice(), pos: 0, s: field)
+	if n>32: return false
+	let bytes=name.as_slice()
+	return sc_word_index(list: KS_GRID_SEAMS, s: bytes.take(as_u32(n)))!=SC_NONE
+
+fn ks_row_header(mode: u32, edit dst: Slice[u8]) -> u64:
+	if mode==0:
+		return ks_append(edit dst:, pos: 0, word: b"    /// Encode value rows and the resulting declaration mask, taking patched values from `patch`.\x0a#[doc(hidden)]\x0apub fn encode_overlaid(&self, mask: StyleMask, written: StyleMask, patch: &StyleProps, w: &mut Writer) {\x0aw.style_mask(mask);\x0aw.style_mask(written);\x0afor id in mask.iter() {\x0alet source = if patch.mask.has(id) { patch } else { self };\x0amatch id {\x0a")
+	if mode==1:
+		return ks_append(edit dst:, pos: 0, word: b"        if mask.intersects(StyleMask::rare()) && !(self.rare.is_initial() && from.rare.is_initial()) {\x0a            let (to, from) = (&mut *self.rare, &*from.rare);\x0a")
+	if mode==2:
+		return ks_append(edit dst:, pos: 0, word: b"        if mask.intersects(StyleMask::cold()) && !(self.cold.is_initial() && from.cold.is_initial()) {\x0a            let (to, from) = (&mut *self.cold, &*from.cold);\x0a")
+	return ks_append(edit dst:, pos: 0, word: b"impl crate::style::wide::Colors for InheritedStyle {\x0a    fn colors(&self, m: &mut crate::style::wide::WideMark) {\x0a")
+
+fn ks_row_action(mode, flags, code: u32, field: Slice[u8], pos: u64, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var n=pos
+	if mode==0:
+		n=ks_schema_line(edit dst:, pos: n, pattern: b"                    StyleId::@ => { ", field:, rare: false)
+		if ks_codec_grid(field):
+			n=ks_append(edit dst:, pos: n, word: b"crate::style::encode_grid_rows(source, StyleMask::of(id), w);")
+		else:
+			n=ks_codec_write(edit dst:, pos: n, code:, access: field, source: true, rare: (flags&1)!=0)
+		return ks_append(edit dst:, pos: n, word: b" }\x0a")
+	if mode==3:
+		if (flags&2)==0: return n
+		if code==8 or code==9 or ks_codec_color(code) or code==31:
+			n=ks_schema_line(edit dst:, pos: n, pattern: b"        crate::style::wide::Colors::colors(&self.$, m);\x0a", field:, rare: false)
+		return n
+	if mode==1 and (flags&1)==0: return n
+	if mode==2 and (flags&4)==0: return n
+	n=ks_schema_line(edit dst:, pos: n, pattern: b"            if mask.has(StyleId::@) { to.$ = from.$", field:, rare: false)
+	if not ks_codec_copy(code): n=ks_append(edit dst:, pos: n, word: b".clone()")
+	return ks_append(edit dst:, pos: n, word: b"; }\x0a")
+
+@export_abi
+fn ks_emit_row_code(mode: u32, rows: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if mode>3: return -1
+	var n=ks_row_header(mode:, edit dst:)
+	var p: u32=0
+	while p<rows.len:
+		if rows.len-p<9: return -1
+		let a=rows.read_u32_le(p)
+		let b=rows.read_u32_le(p+4)
+		let flags=as_u32(rows[p+8])
+		if flags>=128: return -1
+		p+=9
+		if a>rows.len-p: return -1
+		let first=rows.tail(p)
+		let field=first.take(a)
+		p+=a
+		if b>rows.len-p: return -1
+		let next=rows.tail(p)
+		let token=next.take(b)
+		if not num_utf8(field) or not num_utf8(token): return -1
+		let code=ks_schema_codec(token)
+		if code==SC_NONE: return -1
+		n=ks_row_action(mode:, flags:, code:, field:, pos: n, edit dst:)
+		p+=b
+	if mode==0: n=ks_append(edit dst:, pos: n, word: b"                }\x0a            }\x0a        }\x0a")
+	else if mode==3: n=ks_append(edit dst:, pos: n, word: b"    }\x0a}\x0a")
+	else: n=ks_append(edit dst:, pos: n, word: b"        }\x0a")
+	if n>as_u64(dst.len): return -2-as_i64(n)
+	return as_i64(n)
