@@ -27,10 +27,10 @@
       "equivalent": 0
     },
     "link.lsrk": {
-      "sha256": "7a40737308bcb05b205cdfff18a2860cb29371542719f5673794efdf04a2d49f",
+      "sha256": "95df114b117113f0f5c773b18b6b6e1ceb2ae05c97f4d4ac2c9e24e32e63f573",
       "sampled": 40,
-      "refused": 40,
-      "equivalent": 0
+      "refused": 39,
+      "equivalent": 1
     },
     "listed.lsrk": {
       "sha256": "755421977ebea3b9aa9c2fa5555e3140ee188ec8e2a1a962394058622a63e972",
@@ -63,13 +63,13 @@
       "equivalent": 0
     },
     "url.lsrk": {
-      "sha256": "e38f1230b8d3410a43e927094be463a333531e34f6ac3f30743d7307524fd6a3",
+      "sha256": "c42b6e84ffa601c3205efc8eda51985308db5cac7896975c1164a8f58b87b4cf",
       "sampled": 40,
       "refused": 40,
       "equivalent": 0
     }
   },
   "sampled": 440,
-  "refused": 432,
-  "equivalent": 8
+  "refused": 431,
+  "equivalent": 9
 }
