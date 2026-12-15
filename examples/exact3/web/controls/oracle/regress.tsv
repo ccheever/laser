@@ -9,5 +9,11 @@ admission.lsrk	114	1	kind!=8 and binding!=0 and (m[p+3]&12)!=12	true
 admission.lsrk	139	1	or	and
 admission.lsrk	170	1	or	and
 admission.lsrk	236	1	or	and
-report.lsrk	4	1	<	<=
 cold.lsrk	73	1	>=	>
+decisions.lsrk	77	1	base_validate(text.tail(at).take(n))!=as_u64(n)	false
+decisions.lsrk	85	1	rows.len%8!=0	false
+decisions.lsrk	89	1	or	and
+decisions.lsrk	89	1	rows[a]>=34 or rows[a+3]>1	false
+decisions.lsrk	91	1	err!=0	false
+decisions.lsrk	92	1	rows[a+3]!=0	false
+report.lsrk	4	1	<	<=
