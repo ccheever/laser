@@ -81,9 +81,11 @@
       0
     ]
   ],
+  "laser_sha256": "32796f7e57be70bbce14478848abbc95202e4c64caf04a6797527a74990443fa",
+  "source_sha256": "4f405edd20e3b02652dc08c0db3aa07ee49634fc06ffb1b1e5b1ad183a0bf52b",
   "rung1": {
-    "approved": 583,
-    "residual": 335
+    "approved": 747,
+    "residual": 480
   },
   "rung2": {
     "ok": true,
@@ -94,7 +96,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "elapsed_ms": 27674.123
+    "elapsed_ms": 22932.448
   },
   "vectors": 1717,
   "mutations": {
@@ -270,8 +272,8 @@
       ],
       [
         "bdf_bits",
-        "c>=97",
-        "c>97",
+        "digit==16",
+        "digit>=10",
         "test_lx_bdf_refusal"
       ]
     ]
@@ -280,7 +282,9 @@
   "atlas": {
     "glyphs": 95,
     "rows": 1710,
-    "refusals": 6
+    "refusals": 6,
+    "generated": 1000000,
+    "malformed": 416286
   },
   "math": {
     "inputs_each": 4096,
@@ -307,15 +311,15 @@
   },
   "bypass": {
     "refused": {
-      "base_roundf": "regressions",
+      "base_roundf": "session",
       "lx_activate": "native",
-      "lx_aim": "regressions",
+      "lx_aim": "native",
       "lx_answer": "answers",
       "lx_ask": "answers",
       "lx_bit": "harvest",
       "lx_boot": "harvest",
-      "lx_caret": "regressions",
-      "lx_center": "regressions",
+      "lx_caret": "keyboard",
+      "lx_center": "session",
       "lx_changed": "harvest",
       "lx_children": "harvest",
       "lx_chord": "harvest",
@@ -324,13 +328,13 @@
       "lx_contains": "harvest",
       "lx_control": "harvest",
       "lx_declares": "remote",
-      "lx_display": "regressions",
+      "lx_display": "keyboard",
       "lx_draw_text": "harvest",
       "lx_due": "session",
       "lx_edit": "typing",
       "lx_empty": "harvest",
       "lx_faded": "harvest",
-      "lx_field": "regressions",
+      "lx_field": "keyboard",
       "lx_finish_pass": "harvest",
       "lx_flags": "remote",
       "lx_focus": "harvest",
@@ -338,7 +342,7 @@
       "lx_glyph": "harvest",
       "lx_glyph_index": "harvest",
       "lx_held": "harvest",
-      "lx_hit": "regressions",
+      "lx_hit": "native",
       "lx_indicators": "harvest",
       "lx_inner": "harvest",
       "lx_key": "harvest",
@@ -347,7 +351,7 @@
       "lx_keyboard": "keyboard",
       "lx_keypad": "typing",
       "lx_left": "harvest",
-      "lx_maximum": "regressions",
+      "lx_maximum": "session",
       "lx_measure": "harvest",
       "lx_name": "harvest",
       "lx_nearest": "harvest",
@@ -356,12 +360,12 @@
       "lx_opaque": "harvest",
       "lx_page": "typing",
       "lx_paint_actions": "harvest",
-      "lx_paint_offset": "regressions",
+      "lx_paint_offset": "session",
       "lx_pending": "harvest",
       "lx_picture": "harvest",
       "lx_pixel": "harvest",
       "lx_pixels": "harvest",
-      "lx_pointer": "regressions",
+      "lx_pointer": "native",
       "lx_ppm": "harvest",
       "lx_present": "harvest",
       "lx_progress": "harvest",
@@ -369,24 +373,24 @@
       "lx_rect": "harvest",
       "lx_reset_keys": "typing",
       "lx_resize": "harvest",
-      "lx_reveal": "regressions",
+      "lx_reveal": "session",
       "lx_revision": "harvest",
       "lx_round_edge": "session",
       "lx_scale": "harvest",
       "lx_scaled": "harvest",
       "lx_scaled_size": "harvest",
-      "lx_scroll": "regressions",
+      "lx_scroll": "session",
       "lx_scroller": "regressions",
-      "lx_shortcut": "regressions",
+      "lx_shortcut": "session",
       "lx_shortcut_allowed": "remote",
-      "lx_show_focus": "regressions",
+      "lx_show_focus": "session",
       "lx_size": "harvest",
       "lx_snap": "harvest",
       "lx_stale": "harvest",
       "lx_stop": "remote",
       "lx_strike": "remote",
-      "lx_stroke": "regressions",
-      "lx_tab": "regressions",
+      "lx_stroke": "session",
+      "lx_tab": "typing",
       "lx_types": "harvest",
       "lx_visible_node": "harvest",
       "lx_width": "harvest",

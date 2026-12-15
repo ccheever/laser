@@ -43,8 +43,8 @@ where
         let mut request = [0; 2];
         let mut op = k::lx_pointer(&mut self.contact, event, id, x, y, hit, &mut request).unwrap();
         if op == 5 {
-            let at = |i: usize| f32::from_bits(self.contact[i] as u32);
-            let node = self.scroller(at(3), at(4), f32::from_bits(request[1] as u32), true);
+            let at = |i: usize| f32::from_bits((request[0] >> i) as u32);
+            let node = self.scroller(at(0), at(32), f32::from_bits(request[1] as u32), true);
             op = k::lx_pointer(&mut self.contact, 8, id, x, y, node, &mut request).unwrap();
         }
         if op == 0 {

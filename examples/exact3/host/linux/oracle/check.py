@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -30,10 +31,16 @@ def run(*args, cwd=None, reject=False):
 
 
 def sources():
-    files = ["vendor/base/text","vendor/base/order","vendor/base/libm/integral","vendor/base/libm/roots",
+    files = ["vendor/base/fields","vendor/base/number","vendor/base/radix",
+             "vendor/base/text","vendor/base/order","vendor/base/libm/integral","vendor/base/libm/roots",
              "types","keys","keymap","remote","glyphs","font","frame","typing",
              "pointer","host","paint","answer","bdf"]
-    return "\n".join(Path(name+".lsrk").read_text().expandtabs(2) for name in files)
+    def joined(name):
+        src=Path(name+".lsrk").read_text().expandtabs(2)
+        if name=="vendor/base/number":
+            src=src.removeprefix('from "fields.lsrk" import base_Decimal, base_Width\n')
+        return src
+    return "\n".join(map(joined,files))
 
 def literal(token):
     return 'b"'+''.join(f'\\x{x:02x}' for x in bytes.fromhex(token[1:]))+'"'
@@ -193,7 +200,11 @@ def integrate(root, examples):
     for path in (examples.parent/"src").rglob("*.rs"):
         if path!=bindings:
             used.update(re.findall(r"k::((?:lx_|base_)\w+)\(",path.read_text()))
-    missing=sorted(used-set(called))
+    # Keep the obligation even if an adapter body is replaced with
+    # a constant. Three internal helpers run through their K caller.
+    exports=set(re.findall(r"^pub fn (lx_\w+)\(",bindings.read_text(),re.M))
+    expected=exports-{"lx_bdf","lx_held_codes","lx_physical","lx_pass"}
+    missing=sorted((expected|used)-set(called))
     print("Bypass refusals",len(called),"unexercised",missing,flush=True)
     evidence["bypass"]=dict(refused=called,unexercised=missing)
     assert not missing,missing
@@ -202,7 +213,7 @@ def main():
     code = sources()
     if "probe" in sys.argv:
         rows = Path("oracle/vectors.txt").read_text().splitlines()
-        limits = dict(bit=48,held=16,key=6,name=7,chord=80,remote=15,scale=10,
+        limits = dict(session=1,atlas=1,progress=4,contains=125,bit=48,held=16,key=6,name=7,chord=80,remote=15,scale=10,
                       width=4,glyph=2,wrap=4,colour=6,snap=7,draw=6,inner=4,ppm=4)
         keep = []
         for row in rows:
@@ -216,6 +227,8 @@ def main():
         check(code, Path("oracle/vectors.txt").read_text())
         return
     root, examples = stock()
+    evidence["laser_sha256"]=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()
+    evidence["source_sha256"]=hashlib.sha256(code.encode()).hexdigest()
     artifacts = cargo(root, "build","-q","-p","exact-linux","--example","harvest","--message-format=json")
     libs = [json.loads(line) for line in artifacts.splitlines()]
     libm = next(path for row in libs if "libm@0.2.16" in row.get("package_id","")

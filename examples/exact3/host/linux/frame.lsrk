@@ -298,21 +298,6 @@ pub fn lx_scaled(src: Slice[u32],w,h,scale: u32, edit dst: Slice[u32]) -> bool:
     i+=1
   return true
 
-fn lx_decimal(edit dst: Slice[u8],at,n: u32) -> u32:
-  facets fuel
-  var v=n
-  var end=at+1
-  while v>=10:
-    end+=1
-    v=v/10
-  v=n
-  var i=end
-  while i>at:
-    i-=1
-    dst[i]=as_u8(48+v%10)
-    v=v/10
-  return end
-
 @export_abi
 pub fn lx_ppm(pixels: Slice[u32],w,h: u32,edit dst: Slice[u8]) -> u32:
   facets fuel
@@ -320,9 +305,9 @@ pub fn lx_ppm(pixels: Slice[u32],w,h: u32,edit dst: Slice[u8]) -> u32:
   dst[0]=80
   dst[1]=54
   dst[2]=10
-  let a=lx_decimal(edit dst:,at: 3,n: w)
+  let a=as_u32(base_padded(x: as_u64(w),hex: false,upper: false,width: 0,at: 3,edit dst:))
   dst[a]=32
-  let b=lx_decimal(edit dst:,at: a+1,n: h)
+  let b=as_u32(base_padded(x: as_u64(h),hex: false,upper: false,width: 0,at: a+1,edit dst:))
   dst[b]=10
   dst[b+1]=50
   dst[b+2]=53

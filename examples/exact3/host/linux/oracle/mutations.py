@@ -31,7 +31,7 @@ seeds = [
     ("control", "if ink: return lx_faded(rgba: LX_INK", "if not ink: return lx_faded(rgba: LX_INK", "test_lx_session_requests"),
     ("pointer", "distance<=", "distance<", "test_lx_contact"),
     ("edit", "n>dst.len or added>dst.len-n", "n>=dst.len or added>=dst.len-n", "test_lx_edits"),
-    ("bdf_bits", "c>=97", "c>97", "test_lx_bdf_refusal"),
+    ("bdf_bits", "digit==16", "digit>=10", "test_lx_bdf_refusal"),
 ]
 
 def negative_cases(code, replay, data):

@@ -81,6 +81,7 @@ pub fn lx_pointer(edit state: Slice[u64],event: u32,id: i32,x,y: f32,hit: u64,ed
     let dy=y-f32_from_bits(as_u32(state[4]))
     let distance=f32_from_bits(base_hypotf(x: f32_to_bits(dx),y: f32_to_bits(dy)))
     if distance<=f32_from_bits(as_u32(state[9])): return 0
+    reply[0]=state[3]|(state[4]<<32)
     reply[1]=as_u64(f32_to_bits(-dy))
     return 5
   let last=f32_from_bits(as_u32(state[8]))
