@@ -66,3 +66,14 @@ The 11:13 Pacific merge brought in 7ed7c602a, including the new
 filesystem notes on directory streams. No new CLI groups or requests
 were present. The lead added stdin and overlay checking without
 changing any imported record. The compiler is still 91ed8193.
+
+The compiler is now 335a4d45. Sibling files can edit all 13 frozen
+record types and append records to borrowed arenas. The trial in
+oracle/records.py verifies that the saved values survive editing a
+separate copy. For the numeric record slices the imported signatures
+compile. Index an arena of these rows directly.
+
+No new group directory or request was present at b6a8643bd in the
+12:12 Pacific check. The lead claimed release in 62ed2f9d1 and kept
+all published path assignments. Dev, feedback, launch and process
+are still open.

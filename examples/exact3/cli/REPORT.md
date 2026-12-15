@@ -186,7 +186,10 @@ individual groups include the previously recorded runs.
   with zero errors or unchecked items. On the first Update 6 rerun
   the seven budget categories passed. Caps tests, issues and references
   then timed out under the shared 60-second limit. See scratch/gate-1201.log.
-  The full gate remains unresolved.
+  Separate runs of the identical three commands then passed all 22 caps
+  tests, issue format and 328 documents with 2,169 references across
+  49,181 files, zero errors and zero unchecked. See scratch/caps6.log,
+  scratch/issues6.log and scratch/refs6.log. The timed gate remains unresolved.
 * The integrated command ./check.sh exits 1. It retains the evidence
   and fails if either Cargo suite fails. See evidence.json for pins,
   actual commands and outcomes. Full Cargo logs are in the lane's
