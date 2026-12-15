@@ -1,0 +1,184 @@
+use super::*;
+use exact_kernel_style::PropId;
+use serde_json::{json, Map, Value};
+use std::collections::BTreeMap;
+type Scope = ();
+
+mod values {
+    use super::*;
+    pub enum PropSyntax {
+        Atoms,
+        Other,
+    }
+    pub fn prop_syntax(name: &str, _: PropId) -> PropSyntax {
+        if name == "atoms" {
+            PropSyntax::Atoms
+        } else {
+            PropSyntax::Other
+        }
+    }
+}
+#[derive(Default)]
+struct Lowerer<'a> {
+    atoms: BTreeMap<String, Declared>,
+    atom_scopes: BTreeMap<u32, Vec<(String, String)>>,
+    calls: Vec<String>,
+    marker: std::marker::PhantomData<&'a ()>,
+}
+impl Lowerer<'_> {
+    fn typed_code(&mut self, value: &Expr, _: &Scope, _: u16) -> Result<(Code, ()), LowerError> {
+        let Expr::Str(text, _) = value else { panic!() };
+        self.calls.push(text.clone());
+        Ok((
+            Code {
+                offset: self.calls.len() as u32,
+                len: 8,
+            },
+            (),
+        ))
+    }
+}
+include!("atom_names_body.rs");
+include!("atom_inputs.rs");
+
+fn sample(names: &str, mode: u8, syntax: bool, literal: bool) {
+    let span = Span::point(14, 7);
+    let mut lower = Lowerer::default();
+    if mode != 4 {
+        for (key, form, value) in [
+            ("mention", "prefix", "@💭"),
+            ("mark", "prefix", "💬"),
+            ("分", "prefix", "分💭"),
+            ("x", "link", "relative"),
+            ("a", "link", "x:"),
+            ("a-", "link", "x:"),
+            ("z", "prefix", "x:"),
+            ("a0", "prefix", "_"),
+            ("q", "prefix", "@💬"),
+        ] {
+            let row = json!({"name":key,(form):value,"target":key})
+                .as_object()
+                .unwrap()
+                .clone();
+            lower.atoms.insert(
+                key.to_string(),
+                Declared {
+                    row,
+                    paint: vec![("", vec![])],
+                },
+            );
+        }
+    }
+    if mode == 1 || mode == 2 {
+        let aliases = [
+            ("x", "mention"),
+            ("a", "mark"),
+            ("a", "x"),
+            ("a-", "分"),
+            ("a0", "a"),
+            ("b", "a-"),
+            ("lost", "nowhere"),
+            ("q", "q"),
+            ("分", "x"),
+        ];
+        lower.atom_scopes.insert(
+            span.source_id + u32::from(mode == 2),
+            aliases
+                .iter()
+                .map(|(a, b)| (a.to_string(), b.to_string()))
+                .collect(),
+        );
+    } else if mode == 3 {
+        lower.atom_scopes.insert(span.source_id, vec![]);
+    }
+    let (keys, aliases, scope) = atom_inputs(&lower.atoms, &lower.atom_scopes, span.source_id);
+    let mut input = vec![scope as u8, syntax.into(), literal.into()];
+    input.extend((keys.len() as u32).to_le_bytes());
+    input.extend(keys);
+    input.extend(aliases);
+    let attr = Attr {
+        name: if syntax {
+            "atoms".into()
+        } else {
+            "media".into()
+        },
+        value: if literal {
+            Expr::Str(names.into(), span)
+        } else {
+            Expr::Ident(names.into(), span)
+        },
+        span,
+        written: true,
+    };
+    let mut data = vec![];
+    let mut bindings = vec![];
+    let status = match lower.bind_atoms(&attr, &(), 0, &mut bindings) {
+        Ok(()) => {
+            assert_eq!(lower.calls.len(), 2);
+            let rows: Vec<Value> = serde_json::from_str(&lower.calls[0]).unwrap();
+            let parts: Vec<_> = names.split_whitespace().collect();
+            assert_eq!(parts.len(), rows.len());
+            for (name, row) in parts.iter().zip(rows) {
+                assert_eq!(name, &row["name"].as_str().unwrap());
+                let index = lower
+                    .atoms
+                    .keys()
+                    .position(|k| k == row["target"].as_str().unwrap())
+                    .unwrap();
+                let at = name.as_ptr() as usize - names.as_ptr() as usize;
+                for x in [at, name.len(), index] {
+                    data.extend((x as u32).to_le_bytes());
+                }
+            }
+            1
+        }
+        Err(e) => {
+            assert_eq!(e.span, span);
+            assert!(bindings.is_empty() && lower.calls.is_empty());
+            data.extend(format!("{}\0{}", e.id, e.message).as_bytes());
+            2
+        }
+    };
+    emit("atom_names", names, &input, status, &data);
+}
+
+pub fn run() {
+    for mode in 0..=4 {
+        for names in [
+            "",
+            " \u{2003}\t",
+            "x",
+            "a",
+            "a a-",
+            "a- a",
+            "a- x",
+            "x a",
+            "q",
+            "x x",
+            "x 分",
+            "a0 b",
+            "z a",
+            "a z x",
+            "mention 分",
+            "mention mark",
+            "mark mention q",
+            "mention mark q",
+            "分 mark",
+            "分 分",
+            "a0 a",
+            "\u{85}x\n\u{3000}a\u{a0}",
+            "lost",
+            "unknown",
+            "z ignored",
+            "(a x)",
+            "分\0",
+            "x lost",
+            "x a a-",
+            "x a- a",
+        ] {
+            sample(names, mode, true, true);
+        }
+        sample("x", mode, true, false);
+        sample("x", mode, false, true);
+    }
+}
