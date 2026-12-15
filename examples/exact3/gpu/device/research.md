@@ -36,3 +36,11 @@ The first harness expected 83 native reply examples, got status 0
 instead of 12 at ordinal 83, then counted the extra three surface values
 and verified all 86. Bytes currently occupy one word each internally.
 This simplifies shared traversal at a large memory cost.
+
+[observed] Revised evidence ladder after merge ede7efbc. Input probes in a
+disposable build record calls and committed base frames. A separate binary
+links the stock debug library, deduplicates inputs, checks the whole and
+cached answers and records expected bytes. The disposable build adds a
+field to one manually constructed private test view. It is not integrated
+evidence. The initial set contains 63,595 distinct vectors. The first
+300 passed all three arms. Pilot uses a fresh fuel allowance per entry.
