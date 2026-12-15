@@ -619,3 +619,13 @@ seeds += [
     ('atom_publish','if reply==3: return (as_u64(4)<<32)','if reply==3: return (as_u64(3)<<32)'),
     ('atom_publish','return cl_tags_failure(p: reply+1, size: 1)','return cl_tags_failure(p: reply+2, size: 1)'),
 ]
+
+seeds += [
+    ('atom_paint','if tag==1: suffix=6','if tag==1: suffix=5'),
+    ('atom_paint','if tag==2: suffix=8','if tag==2: suffix=7'),
+    ('atom_paint','pos: cursor[0], part: b":hover"','pos: cursor[0], part: b":Hover"'),
+    ('atom_paint','pos: cursor[0], part: b":checked"','pos: cursor[0], part: b":Checked"'),
+    ('atom_paint','if tag>2 or not cl_text(name)', 'if tag>1 or not cl_text(name)'),
+    ('atom_paint','let key=keys.tail(at).take(4+keys.read_u32_le(at))', 'let key=keys.tail(at).take(4)'),
+    ('atom_paint','let body=input.tail(value).take(4+input.read_u32_le(value))','let body=input.tail(value).take(4)'),
+]

@@ -72,12 +72,13 @@ pub(super) fn declare_atoms(&mut self, file: &File) -> Result<(), LowerError> {
         assert_eq!(finish(1, &[])?, 5);
         let mut paint = style.finish(name, &mut row)?;
         let mut states = vec![];
-        for (key, _) in &paint {
+        for (tag, _) in &paint {
+            let key = ["", "hover", "checked"][*tag as usize];
             states.extend(u32::try_from(key.len()).unwrap().to_le_bytes());
             states.extend(key.as_bytes());
         }
         match finish(2, &states)? {
-            6 => paint.insert(0, ("", Vec::new())),
+            6 => paint.insert(0, (0, Vec::new())),
             7 => (),
             _ => panic!("invalid atom paint request"),
         }

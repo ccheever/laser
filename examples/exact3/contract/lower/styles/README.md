@@ -748,3 +748,13 @@ Reply 2 publishes paint and completes. Reply 3 propagates the type
 service failure. The upper word gives the action (1 to 4, respectively)
 and the low word counts newly staged rows. Retain the first binding
 if the second service call fails.
+
+### Atom paint keys
+
+cl_styles_atom_paint receives each selected name as a u32-length
+string, a state byte (base, hover, checked) and a counted binary row
+stream. It constructs the qualified keys, sorts by UTF-8 bytes and
+replaces an earlier equal key with the latest rows. Two u32 plan
+words per entry and twice the input size in each byte buffer suffice.
+The result is the number of bytes to send to cl_styles_decor_json.
+The maximum u32 rejects malformed descriptors or short buffers.

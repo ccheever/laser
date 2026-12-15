@@ -41,6 +41,7 @@ def prepare(work):
     shutil.copyfile(here/'atom_style_cases.rs',work/'atom_style_cases.rs')
     shutil.copyfile(here/'atom_json_cases.rs',work/'atom_json_cases.rs')
     shutil.copyfile(here/'adapter/atom_json_input.rs',work/'atom_json_input.rs')
+    shutil.copyfile(here/'atom_paint_cases.rs',work/'atom_paint_cases.rs')
     paint=(rust/'decorations.rs').read_text()
     body=section('decorations',"impl Lowerer<'_> {",'    pub(super) fn bind_decorations(')
     (work/'paint_body.rs').write_text(body+"}\n"+paint[paint.index("const PAINT:"):])

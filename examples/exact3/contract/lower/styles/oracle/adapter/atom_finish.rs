@@ -35,7 +35,7 @@ impl AtomStyle {
         &self,
         name: &str,
         row: &mut Map<String, Value>,
-    ) -> Result<Vec<(&'static str, Vec<u8>)>, LowerError> {
+    ) -> Result<Vec<(u8, Vec<u8>)>, LowerError> {
         let mut border = [0];
         let mut message = vec![0; name.len() + 640];
         let result =
@@ -84,7 +84,7 @@ impl AtomStyle {
             }
             assert_ne!(entry, u64::MAX);
             rows.truncate(entry as u32 as usize);
-            paint.push((["", "hover", "checked"][(entry >> 32) as usize - 1], rows));
+            paint.push((((entry >> 32) - 1) as u8, rows));
         }
         Ok(paint)
     }

@@ -849,3 +849,9 @@ and stores the declaration index.
 All 1,641 three-arm and Wasm tests passed on 25,219 answers. Fourteen
 of the 15 renderer and publisher faults were caught in the first
 window. The icon size key mutation was caught in the second.
+
+The paint key driver compares the final rendered object on 128
+combinations of state order, repeated keys, escaped names and local
+names equal to qualified states. All 46 focused native tests passed.
+A scratch syntax-only check initially copied src without build.rs.
+Staging the whole crate allowed the installer and rustfmt to run.

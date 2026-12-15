@@ -24,9 +24,18 @@
         }
         let declarations: Vec<_> = self.atoms.values().collect();
         let mut rows = Vec::new();
-        let mut paint = std::collections::BTreeMap::new();
+        let mut paint = Vec::new();
         for entry in plan[..4 * count].chunks_exact(4) {
             let at = entry[0] as usize;
             let name = &names[at..at + entry[1] as usize];
             let declared = declarations[entry[2] as usize];
             atom_projection(&mut rows, &declared.row, name);
+
+            for (state,bytes) in &declared.paint {
+                paint.extend(u32::try_from(name.len()).unwrap().to_le_bytes());
+                paint.extend(name.as_bytes());
+                paint.push(*state);
+                paint.extend(u32::try_from(bytes.len()).unwrap().to_le_bytes());
+                paint.extend(bytes);
+            }
+        }

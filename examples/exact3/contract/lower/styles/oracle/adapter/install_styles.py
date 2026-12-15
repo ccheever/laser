@@ -82,14 +82,10 @@ def install_styles(lower, tag_data):
             start=text.index('    pub(super) fn bind_atom_faces(')
             text=text[:start]+(here/'atom_faces.rs').read_text()+"}\n"
             start=text.index('        let (values::PropSyntax::Atoms,')
-            end=text.index('            for (state, rows) in &declared.paint',start)
-            text=text[:start]+(here/'atom_names.rs').read_text()+text[end:]+(here/'atom_inputs.rs').read_text()
-            text=text.replace("Vec<(&'static str, Vec<Value>)>", "Vec<(&'static str, Vec<u8>)>")
-            text=text.replace("paint.insert(key, Value::Array(rows.clone()));","paint.insert(key,rows.clone());")
-            text=text.replace("            rows.push(Value::Object(row));","")
-            start=text.index('        for (prop, value) in [',text.index('fn bind_atoms('))
             end=text.index('    /// `atomFaces=',start)
-            text=text[:start]+(here/'atom_publish.rs').read_text()+text[end:]+(here/'atom_json_input.rs').read_text()
+            text=text[:start]+(here/'atom_names.rs').read_text()+(here/'atom_publish.rs').read_text()+text[end:]
+            text+=(here/'atom_inputs.rs').read_text()+(here/'atom_json_input.rs').read_text()+(here/'atom_paint.rs').read_text()
+            text=text.replace("Vec<(&'static str, Vec<Value>)>", "Vec<(u8, Vec<u8>)>")
         if module=='class':
             start=text.index('            for a in &s.attrs {',text.index('fn declare_styles('))
             end=text.index('            let capture = self',start)

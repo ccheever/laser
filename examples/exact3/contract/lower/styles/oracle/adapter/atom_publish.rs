@@ -34,7 +34,7 @@
                         size=next;
                     }
                 }
-                2 => crate::lower_decor_k::table(&paint,&Default::default(),0),
+                2 => atom_paint(&paint),
                 3 => return Ok(()),
                 4 => return Err(refusal.unwrap()),
                 _=>panic!("invalid atom binding request"),

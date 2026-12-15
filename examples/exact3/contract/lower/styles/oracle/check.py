@@ -113,6 +113,8 @@ def tests(raw):
             test=f'cl_styles_test_atom_json(input: {lit(data)}, expected: {lit(expected)})'
         elif tag=='atom_publish':
             test=f'cl_styles_test_atom_publish(input: {lit(data)}, status: {code}, expected: {lit(expected)})'
+        elif tag=='atom_paint':
+            test=f'cl_styles_test_atom_paint(input: {lit(data)}, expected: {lit(expected)})'
         elif tag=='decor_json':
             test=f'cl_styles_test_decor_json(selected: {lit(data)}, expected: {lit(expected)})'
         elif tag=='decor_bind':

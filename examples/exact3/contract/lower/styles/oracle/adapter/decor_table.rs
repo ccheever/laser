@@ -64,13 +64,17 @@ pub fn table(
         selected.extend(u32::try_from(rows.len()).unwrap().to_le_bytes());
         selected.extend(rows);
     }
+    render(&selected)
+}
+
+pub fn render(selected: &[u8]) -> String {
     let mut capacity = selected.len().saturating_add(32).max(350);
     let mut temp = vec![];
     let mut dst = vec![];
     loop {
         temp.resize(capacity, 0);
         dst.resize(capacity, 0);
-        let n = cl_ffi::cl_styles_decor_json(&selected, &mut temp, &mut dst).unwrap();
+        let n = cl_ffi::cl_styles_decor_json(selected, &mut temp, &mut dst).unwrap();
         crate::tags::record("decor_json");
         assert_ne!(n, u64::MAX);
         if n != u64::from(u32::MAX) {

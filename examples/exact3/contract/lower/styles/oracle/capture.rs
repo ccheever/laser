@@ -32,6 +32,7 @@ mod atom_names_cases;
 mod atom_finish_cases;
 mod atom_style_cases;
 mod atom_json_cases;
+mod atom_paint_cases;
 mod decor_json_cases;
 use declaration_cases::{fields,lint};
 mod tags {
@@ -145,6 +146,7 @@ fn main() {
     atom_style_cases::run();
     atom_style_cases::store_cases();
     atom_json_cases::run();
+    atom_paint_cases::run();
     decor_json_cases::run();
     side_cases::run();
     tokens::run();
