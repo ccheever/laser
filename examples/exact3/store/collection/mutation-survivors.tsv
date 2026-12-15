@@ -22,3 +22,6 @@ positions.lsrk	12	1	n==0	false	A successful record key starts with the source ta
 positions.lsrk	154	1	order==0	false	A zero order result latches the heap error. The next col_in_values has to reject the length or fail its first ca_vec reservation, so primary is zero. No output is published.
 positions.lsrk	297	1	blob==0	false	A zero ca_bytes result has set h[1]. The next ca_pair returns zero under that same error without modifying the heap. The v==0 branch then returns false with no component emitted.
 window_change.lsrk	65	1	>=	>	The requested row was matched uniquely and retained before this search. Every prior move reinserts its own row. The search stops at that row with index strictly below n.
+window_run.lsrk	150	1	>	>=	At n equal to the cap, both paths return 256.
+window_run.lsrk	22	1	>	>=	On a length tie, if either side equals its saved size the other does too. Updating both saved sizes is then a no-op. The separate total-length comparison on this line fails the new trim-order test when mutated.
+point_apply.lsrk	70	1	>	>=	At 4294967295 fields, two words per field exceed the u32 slice length. The following extent check therefore returns CA_LENGTH either way.

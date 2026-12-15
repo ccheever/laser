@@ -88,6 +88,10 @@ fn col_case_patch(b: Slice[u8]) -> bool:
 		let first=as_u32(h[0])
 		if col_primary_append(src: record,marked: true,edit h: h.as_mut_slice())==0:
 			let last=as_u32(h[0])
+			if col_patch_complete(spec: spec.as_slice().take(n),record: b"",field:,present: false,old: meta.as_slice().take(0),bytes:,edit h: h.as_mut_slice())!=2: return false
+			if f[0]!=0 and expected[0]==1:
+				let cap=last+3+(field.len+7)/8
+				if col_patch_complete(spec: spec.as_slice().take(n),record:,field:,present: true,old: meta.as_slice().take(0),bytes:,edit h: h.as_mut_slice().take_mut(cap))!=CA_FULL: return false
 			if col_patch_complete(spec: spec.as_slice().take(n),record:,field:,present: false,old: meta.as_slice().take(0),bytes:,edit h: h.as_mut_slice().take_mut(8))!=CA_FULL: return false
 			if col_patch_complete(spec: spec.as_slice().take(n),record:,field:,present: false,old: meta.as_slice().take(0),bytes:,edit h: h.as_mut_slice().take_mut(first))!=CA_FULL: return false
 			if col_patch_complete(spec: spec.as_slice().take(n),record:,field:,present: false,old: meta.as_slice().take(0),bytes:,edit h: h.as_mut_slice().take_mut(last))!=CA_FULL: return false

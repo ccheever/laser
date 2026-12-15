@@ -470,6 +470,19 @@ fn col_case_primary(b: Slice[u8]) -> bool:
 	let bytes=b.tail(5+8*count)
 	let code=col_primary_encode(meta: meta.as_slice().take(count),bytes: bytes.take(n),only_row: b[0]!=0,marked: b[1]!=0,edit h: heap.as_mut_slice(),edit dst: dst.as_mut_slice())
 	if code!=as_u32(b[2]): return false
+	if code==0 and b[0]==0 and b[1]==0:
+		var spec: FixedArray[u32,28]=fixed_new()
+		if not col_probe_schema(layout: 0,edit words: spec.as_mut_slice()): return false
+		spec[5]=1
+		let used=as_u32(heap[6])
+		if col_patch_complete(spec: spec.as_slice(),record: bytes.tail(n),field: b"",present: false,old: meta.as_slice().take(0),bytes: b"",edit h: heap.as_mut_slice())!=1: return false
+		if not ca_init(edit h: heap.as_mut_slice()): return false
+		let c=col_one_collection(edit h: heap.as_mut_slice(),spec: spec.as_slice())
+		if c==0 or ca_marked(h: heap.as_slice(),c:): return false
+		if col_primary_append(src: bytes.tail(n),marked: false,edit h: heap.as_mut_slice())!=0: return false
+		let cap=as_u32(heap[0])
+		if col_patch_complete(spec: spec.as_slice(),record: bytes.tail(n),field: b"",present: false,old: meta.as_slice().take(0),bytes: b"",edit h: heap.as_mut_slice().take_mut(cap))!=1: return false
+		return col_eq(a: bytes.tail(n),b: dst.as_slice().take(used))
 	return code!=0 or col_eq(a: bytes.tail(n),b: dst.as_slice().take(as_u32(heap[6])))
 
 fn col_spec(b: Slice[u8],edit dst: Slice[u32]) -> u32:

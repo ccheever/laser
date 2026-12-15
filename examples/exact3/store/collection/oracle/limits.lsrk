@@ -1002,3 +1002,44 @@ pub fn test_col_notice_short() -> bool:
 	if col_notice_body(edit bytes: h.as_mut_slice(),prior: 4,size: 0,field: 0,older: 0,ready: false,present: false,supplied: false)!=0: return false
 	var dst: FixedArray[u32,4]=fixed_new()
 	return col_diff(data: b"\x00\x00\x00\x01",old: 1,next: 0,edit dst: dst.as_mut_slice())==0
+
+@export_abi
+pub fn test_col_reader_short() -> bool:
+	var h: FixedArray[u64,12]=fixed_new()
+	var cursor: FixedArray[u8,1]=fixed_new()
+	var prefix: FixedArray[u8,1006]=fixed_new()
+	var a: FixedArray[u8,1024]=fixed_new()
+	var b: FixedArray[u8,1024]=fixed_new()
+	if col_scan_begin(edit h: h.as_mut_slice().take_mut(11),forward: true,limit: 2,at: b"",edit cursor: cursor.as_mut_slice()): return false
+	if col_scan_begin(edit h: h.as_mut_slice(),forward: true,limit: 2,at: b"xx",edit cursor: cursor.as_mut_slice()): return false
+	if not col_scan_begin(edit h: h.as_mut_slice(),forward: true,limit: 2,at: b"x",edit cursor: cursor.as_mut_slice()): return false
+	return col_scan_order(edit h: h.as_mut_slice(),id: 1,prefix: prefix.as_slice(),cursor: b"a",next: b"b",edit a: a.as_mut_slice(),edit b: b.as_mut_slice())==7
+
+@export_abi
+pub fn test_col_trim_order() -> bool:
+	var sizes: FixedArray[u64,1]=fixed_new()
+	sizes[0]=2200000
+	var dst: FixedArray[u64,4]=fixed_new()
+	var plan: FixedArray[u32,3]=fixed_new()
+	var empty: FixedArray[u8,1]=fixed_new()
+	if col_run_near(edit position: empty.as_mut_slice().take_mut(0),forward: true): return false
+	if col_run_extend(open: true,limited: true,visible: 2,target: 10,retained: 1,available: 0,edit result: plan.as_mut_slice())!=3 or plan[0]!=2: return false
+	if col_trim(left: sizes.as_slice(),right: sizes.as_slice(),before: 1,after: 1,center: 1,forward: true,edit result: dst.as_mut_slice())!=2: return false
+	if dst[0]!=0 or dst[1]!=1: return false
+	if col_trim(left: sizes.as_slice(),right: sizes.as_slice(),before: 0,after: 0,center: 1,forward: false,edit result: dst.as_mut_slice())!=1: return false
+	return dst[0]==1 and dst[1]==0
+
+@export_abi
+pub fn test_col_point_loans() -> bool:
+	var h: FixedArray[u64,256]=fixed_new()
+	if col_rows_slot(edit h: h.as_mut_slice().take_mut(33),key: b"e")!=0: return false
+	if col_rows_slot(edit h: h.as_mut_slice().take_mut(34),key: b"e")!=3: return false
+	var spec: FixedArray[u32,28]=fixed_new()
+	if not col_probe_schema(layout: 0,edit words: spec.as_mut_slice()): return false
+	spec[5]=1
+	var m: FixedArray[u64,3]=fixed_new()
+	if col_point_position(spec: spec.as_slice(),meta: m.as_slice().take(2),edit h: h.as_mut_slice())!=CA_LENGTH: return false
+	m[2]=1
+	if col_point_position(spec: spec.as_slice(),meta: m.as_slice(),edit h: h.as_mut_slice())!=CA_LENGTH: return false
+	m[2]=4294967296
+	return col_point_position(spec: spec.as_slice(),meta: m.as_slice(),edit h: h.as_mut_slice())==CA_LENGTH
