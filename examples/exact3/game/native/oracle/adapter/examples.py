@@ -43,12 +43,9 @@ fn sheet(red:bool)->Vec<u8>{page(true,red)}
     (root/'support/wharf_keys.rs').write_text(key_adapter())
     from pathlib import Path
     (root/'support/bundle.rs').write_text(Path('oracle/adapter/bundle.rs').read_text())
-    body('wharf-metal.rs','    let pin = pin.ok_or(', '\n}', '''    match gn::gn_wharf_pin(manifest,pin.unwrap_or_default().as_bytes(),pin.is_some()).unwrap(){
-        0=>Ok(()),
-        1=>Err("Wharf has no Metal manifest pin; fix: build with EXACT_WHARF_METAL_MANIFEST_SHA256 from the validated Wharf bake".into()),
-        2=>Err("Metal manifest differs from this build's pin; fix: supply the manifest from Wharf's validated shader bake".into()),
-        _=>unreachable!()
-    }''')
+    body('wharf-metal.rs','    let (_, manifest) = exact_game_render_core::ShaderKeys::decode', '\n}', '''    let mut dst=[0;160];
+    let n=gn::gn_admit_bundle(bundle,pin.unwrap_or_default().as_bytes(),pin.is_some(),&mut dst).unwrap();
+    if n==0 {Ok(())}else{Err(String::from_utf8(dst[..n as usize].to_vec()).unwrap())}''')
     launcher(root/'drift.rs', 0, False)
     launcher(root/'lantern-field.rs', 2, False)
     launcher(root/'wharf.rs', 1, False)

@@ -235,3 +235,15 @@ def actions_stress(src):
     source=span(s,'fn json_str(', 'fn json_bool(')+span(s,'fn parse_held_list(', '/// Runs the `O14`')
     adapter=Path('oracle/adapter/actions.rs').read_text().replace('fn ', 'pub(super) fn ')
     return Path('oracle/actions_stress.rs').read_text().replace('// SOURCE',source).replace('// ADAPTER',adapter)
+
+def admission_stress(src):
+    keys=(src.parents[1]/'render-core/src/keys.rs').read_text()
+    sha=(src.parents[2]/'gpu/manifest/src/hash.rs').read_text()
+    wharf=(src.parent/'examples/wharf-metal.rs').read_text()
+    code='mod exact_game_render_core {\nuse std::collections::BTreeMap;\n#[derive(Clone,Copy,Debug,PartialEq,Eq)]pub struct ShaderKey(pub [u8;32]);\n'
+    code+=span(keys,'#[derive(Clone, Debug, PartialEq, Eq, PartialOrd','/// The pixel clear')
+    code+=span(keys,'const MAGIC:', 'impl Row {')
+    code+=span(keys,'#[derive(Clone, Debug, Default, PartialEq, Eq)]\npub struct ShaderKeys','    /// The key of `selection`')+'}\n}\n'
+    code+='mod exact_gpu_manifest {\n'+span(sha,'pub fn sha256(', '/// Versioned, little-endian')+'}\n'
+    code+=span(wharf,'fn admit_bundle(', '/// The Metal screen is Apple')
+    return code+Path('oracle/admission_stress.rs').read_text()

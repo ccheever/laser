@@ -20,5 +20,5 @@ examples/support/wharf_baked.rs	gn_fixture gn_fixture_next gn_register
 examples/drift-metal.rs	gn_gate
 examples/drift-vulkan.rs	gn_gate
 examples/live-atlas.rs	gn_gate gn_editor
-examples/wharf-metal.rs	gn_gate
+examples/wharf-metal.rs	gn_gate gn_admit_bundle
 examples/wharf-vulkan.rs	gn_gate

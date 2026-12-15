@@ -11,7 +11,7 @@ game/native/examples/support/bundle.rs,26,example,complete,3,bundle.lsrk,K reque
 game/native/examples/support/drift_baked.rs,27,example,complete,3,launch.lsrk,"K selects fixture values, title, registrations, binding and launch requests. Host forwards typed calls. K orders bundle lookup, attachment and failure."
 game/native/examples/support/wharf_baked.rs,28,example,complete,3,launch.lsrk,"K selects fixture values, title, registrations, binding and launch requests. Host forwards typed calls. K orders bundle lookup, attachment and failure."
 game/native/examples/support/wharf_keys.rs,26,example,complete,3,wharf.lsrk,K emits all player action and key bytes and the picture size. The host forwards to Bindings.
-game/native/examples/wharf-metal.rs,85,example,partial,3,gates.lsrk examples.lsrk,K selects the screen and checks the pin. Rust decodes ShaderKeys and constructs admission refusals. The launcher reached K on the missing pin.
+game/native/examples/wharf-metal.rs,85,example,partial,3,gates.lsrk admission.lsrk examples.lsrk,"K validates the key table, checks the pin and emits refusals. Rust supplies the build pin and executor. A bundle exceeding the u32 slice range lacks a segmented decoder."
 game/native/examples/wharf-vulkan.rs,40,example,partial,3,gates.lsrk,K chooses the screen and emits the platform refusal. Vulkan registration and the manifest handle stay with the Linux device.
 game/native/examples/wharf.rs,20,example,complete,3,launch.lsrk,"K selects fixture values, title, registrations, binding and launch requests. Host forwards typed calls."
 game/native/src/chosen.rs,288,src,partial,3,display.lsrk,K owns bundle and fallback choice. Rust performs construction.
