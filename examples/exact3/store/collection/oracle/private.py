@@ -57,3 +57,6 @@ use super::vector;
     (ex/'visits.inc').write_text(open('oracle/visits.rs').read().replace('/*storage*/',visits))
     (ex/'layout.inc').write_text(open('oracle/layout.rs').read())
     (ex/'recovery.inc').write_text(open('oracle/recovery.rs').read())
+    (ex/'stage.inc').write_text(open('oracle/stage.rs').read()+open('oracle/adapter/record_loan.rs').read()+open('oracle/adapter/origin_loan.rs').read().split('\n',1)[1])
+    with (ex/'stage.inc').open('a') as f:
+        f.write(section('origin/records','pub(crate) fn check_primary')+section('origin','pub(crate) fn store_reason'))
