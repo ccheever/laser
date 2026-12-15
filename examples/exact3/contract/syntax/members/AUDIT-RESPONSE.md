@@ -51,6 +51,12 @@ adapter ignored K result: cs_param_attr
 adapter ignored K result: cs_param_text
 ~~~
 
+I then repeated the fault for [all 23 public bodies](oracle/round2-fallbacks.tsv)
+one by one, including both failure families. For destructive edits I
+gave K a copy and applied the Rust implementation to the original.
+I collected both declaration iterators into vectors. Every fault
+matched the ordinary answers and failed its result probe.
+
 As a separate control I kept the successful call count but suppressed
 the result change for one key at a time in the scratch binding.
 All 160 runs exited unsuccessfully and named the selected key.
@@ -91,6 +97,20 @@ the original compiler pin, an SHA-256 of the module and its transitive
 focused cases, and a digest of the sampled results. A mismatch triggers
 a fresh sweep. The standard seed is 41 with at most 12 edits per file.
 See [evidence](evidence.json) for the pins and counts.
+
+## Rerun
+
+The clean archive of f26ca21f6c retained all 789 file hashes. The
+release and adapted drivers agreed on 1,941 answer rows. The adapted
+driver passed 1,023 result probes covering all 160 routes, the 167
+syntax tests and one contract-validate test. Both bad-cut checks
+observed their expected panics. All 587 replay cases passed on native,
+ASan/UBSan, Pilot and Wasm. All 74 negative cases passed. The direct
+comparison matched a million inputs per text operation, with 128
+additional invalid bytes rejected. Both refreshed sweeps rejected
+12 of 12 mutations each. The other five retain 60 prior refusals.
+The nine files are back at rung 3 for the shared document domain.
+Independent confirmation remains with the coordinator.
 
 ## Host
 
