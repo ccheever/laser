@@ -56,3 +56,10 @@ fn gd_format(status: u32, size: u64, edit dst: Slice[u8], table: bool) -> u32:
 	facets no_gc, fuel
 	if table: return gd_table(edit dst:, status:)
 	return gd_display(edit dst:, status:, size:)
+
+@export_abi
+fn gd_code_index(status: u32) -> u32:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 5]=fixed_new()
+	if gd_code(edit dst: dst.as_mut_slice(), status:)!=5: return 4
+	return as_u32(dst.at(4))-48

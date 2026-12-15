@@ -1,0 +1,11 @@
+// The same owner is used for new writes and copies. A copy retains only
+// the visible prefix. Reject unrepresentable byte counts before narrowing.
+@export_abi
+fn gd_plan(meta: Slice[u64], op: u32, x, y: u64, edit sizes: Slice[u32]) -> u32:
+	if x>GD_MAX_NAME: return GD_NAME
+	if y>4294967295: return GD_QUOTA
+	var bytes=meta[0]
+	if op==1 or op==2: bytes+=6+x+y
+	if bytes>4294967295: return GD_QUOTA
+	sizes[0]=as_u32(bytes)
+	return 0

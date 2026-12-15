@@ -1,11 +1,11 @@
-#[link(name = "sf", kind = "static")]
+#[link(name = "sfl", kind = "static")]
 extern "C" {
-    fn laser_sf_default_kept(file: u32, output: &mut bool) -> u32;
-    fn laser_sf_step(retire: bool, previous: u32, failed: bool, output: &mut u32) -> u32;
+    fn laser_sfl_default_kept(file: u32, output: &mut bool) -> u32;
+    fn laser_sfl_step(retire: bool, previous: u32, failed: bool, output: &mut u32) -> u32;
 }
 fn kept_by_default(file: FileNumber) -> bool {
     let mut kept = false;
-    assert_eq!(unsafe { laser_sf_default_kept(file, &mut kept) }, 0);
+    assert_eq!(unsafe { laser_sfl_default_kept(file, &mut kept) }, 0);
     kept
 }
 fn drive<H: NativeNames>(
@@ -19,7 +19,7 @@ fn drive<H: NativeNames>(
     loop {
         let mut command = 0;
         assert_eq!(
-            unsafe { laser_sf_step(retire, last, reply.is_err(), &mut command) },
+            unsafe { laser_sfl_step(retire, last, reply.is_err(), &mut command) },
             0
         );
         last = command & 255;
@@ -47,7 +47,7 @@ pub fn retire_name<H: NativeNames>(host: &mut H, name: &H::Name) -> Result<(), H
 #[repr(C)]
 struct Reason(*const u8, u32);
 extern "C" {
-    fn laser_sf_equal(a: u32, b: u32, x: Reason, y: Reason, ok: &mut bool) -> u32;
+    fn laser_sfl_equal(a: u32, b: u32, x: Reason, y: Reason, ok: &mut bool) -> u32;
 }
 impl PartialEq for Refusal {
     fn eq(&self, other: &Self) -> bool {
@@ -64,7 +64,7 @@ impl PartialEq for Refusal {
         let (a, x) = parts(self);
         let (b, y) = parts(other);
         let mut ok = false;
-        assert_eq!(unsafe { laser_sf_equal(a, b, x, y, &mut ok) }, 0);
+        assert_eq!(unsafe { laser_sfl_equal(a, b, x, y, &mut ok) }, 0);
         ok
     }
 }

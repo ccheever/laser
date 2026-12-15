@@ -53,6 +53,9 @@ fn display(
     recorded: u64,
     msg: &str,
 ) -> fmt::Result {
+    if msg.len() > u32::MAX as usize - 128 {
+        return Err(fmt::Error);
+    }
     let mut bytes = vec![0; 128 + msg.len()];
     let mut n = 0;
     assert_eq!(
@@ -100,31 +103,50 @@ impl fmt::Display for Refusal {
     }
 }
 pub fn validate_key(key: &[u8]) -> Result<(), Refusal> {
+    if key.len() > u32::MAX as usize {
+        return Err(Refusal::KeyOutOfBounds { bytes: key.len() });
+    }
     let mut s = 0;
     assert_eq!(unsafe { laser_sa_check(input(key), &mut s) }, 0);
     check(s, key.len() as u64)
 }
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
-pub struct Batch(Vec<u8>);
+pub struct Batch(Frozen);
+#[derive(Clone, Debug, Default)]
+struct Frozen(std::sync::Arc<Backing>, usize);
+impl PartialEq for Frozen {
+    fn eq(&self, other: &Self) -> bool {
+        **self == **other
+    }
+}
+impl Eq for Frozen {}
+impl std::ops::Deref for Frozen {
+    type Target = [u8];
+    fn deref(&self) -> &[u8] {
+        &self.0.bytes()[..self.1]
+    }
+}
 impl Batch {
     pub fn new(ops: impl IntoIterator<Item = Operation>) -> Result<Self, Refusal> {
-        let mut bytes = Vec::new();
+        let mut owner = Backing::default();
         let mut meta = [0; 3];
         for op in ops {
             let (k, v, d) = match op {
                 Operation::Put(k, v) => (k, v, false),
                 Operation::Delete(k) => (k, Vec::new(), true),
             };
-            bytes.resize(
-                (meta[0] as usize + 6 + k.len() + v.len()).min(MAX_BATCH_BYTES),
-                0,
-            );
+            if v.len() > u32::MAX as usize {
+                validate_key(&k)?;
+            }
+            if let Err(code) = owner.prepare(&meta, 0, k.len(), v.len()) {
+                check(code, k.len() as u64)?;
+            }
             let mut s = 0;
             assert_eq!(
                 unsafe {
                     laser_sa_add(
                         loan(&mut meta),
-                        loan(&mut bytes),
+                        loan(owner.loans().0),
                         input(&k),
                         input(&v),
                         d,
@@ -135,8 +157,7 @@ impl Batch {
             );
             check(s, meta[2])?;
         }
-        bytes.truncate(meta[0] as usize);
-        Ok(Self(bytes))
+        Ok(Self(Frozen(std::sync::Arc::new(owner), meta[0] as usize)))
     }
     pub fn entries(&self) -> impl Iterator<Item = (&[u8], Option<&[u8]>)> {
         let mut pos = 0;
@@ -167,6 +188,10 @@ impl Range<'_> {
     fn inspect(self, empty: bool) -> Result<bool, Refusal> {
         let (a, x) = endpoint(self.lo);
         let (b, y) = endpoint(self.hi);
+        if x.len() > u32::MAX as usize || y.len() > u32::MAX as usize {
+            validate_key(x)?;
+            validate_key(y)?;
+        }
         let mut meta = [0];
         let mut status = 0;
         assert_eq!(
@@ -198,6 +223,10 @@ impl StoreRead for EmptyStore {
     fn read_many(&self, keys: &[&[u8]]) -> Result<Vec<Option<Value>>, Refusal> {
         let mut bytes = Vec::new();
         for k in keys {
+            if bytes.len() as u64 + 4 + k.len() as u64 > u32::MAX as u64 {
+                validate_key(k)?;
+                return Err(Refusal::Full);
+            }
             bytes.extend((k.len() as u32).to_le_bytes());
             bytes.extend(*k);
         }
