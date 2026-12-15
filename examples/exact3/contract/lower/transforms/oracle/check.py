@@ -155,10 +155,14 @@ def main():
     reached=set(extra['reached'])
     for item in results.values(): reached.update(item['reached'])
     assert {'cl_native_typed_fits','cl_is_module_tag','cl_lower_a11y_merge','cl_lower_chrome','cl_swipe_rows_cells','cl_swipe_rows_warnings','cl_native_bindings','cl_native_check_command'} <= reached
+    assert reached==set(json.loads((work/'entries.json').read_text()))
+    assert set(extra['bypass']['refused'])==reached
+    assert extra['generated_per_entry']>=1_000_000
     assert compiler_digest()==digest, 'Compiler changed during run'
     assert source==joined(), 'Production input changed during run'
     ev=dict(pins=pins,compiler_sha256=digest,
             rust=run(['rustc','--version'],'rust',tree).strip(),host=platform.platform(),
+            types_sha256=hashlib.sha256((work/'types.lsrk').read_bytes()).hexdigest(),
             joined_sha256=hashlib.sha256(source.encode()).hexdigest(),
             vectors_sha256=hashlib.sha256(raw.encode()).hexdigest(),
             rung1=rung1,rung2=rung2,

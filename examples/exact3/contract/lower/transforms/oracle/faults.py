@@ -42,6 +42,15 @@ edits = [
     ('cl_tx_close','if tree[p+11]!=CL_NONE:', 'if false:', 'template'),
     ('cl_tx_render','if op==32:', 'if false:', 'render'),
     ('cl_tx_tablist','tree[p+5]==0 and cl_tx_has(data:, tree:, attrs:, node: i, name: b"role", value: b"tablist")','true','projection'),
+    ('cl_native_program','op=13+kind','op=12+kind','program'),
+    ('cl_a11y_merge_inputs','selected[lo]=i','selected[lo]=0','inputs'),
+    ('cl_swipe_rows_visit','context!=128','context==128','visit'),
+    ('cl_tx_expr_equal','if left[i]==23:', 'if false:', 'identity'),
+    ('cl_chrome_loop','if expr[0]==3 and stack:', 'if false:', 'loop'),
+    ('cl_chrome_vertical','if (mask&12)!=0:', 'if (mask&12)==0:', 'vertical'),
+    ('cl_native_typed_names_case','not cl_text(value): return false','not cl_text(value): return true','invalid'),
+    ('cl_tx_local','n!=CL_NONE and n>=6','n!=CL_NONE or n>=6','names'),
+    ('cl_lower_chrome','d!=CL_NONE and cl_tx_equal(data:, left: routes[j*2+1], right: tree[p+10])','true','chrome'),
 ]
 
 def generate(body,tests):
