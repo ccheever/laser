@@ -3,24 +3,24 @@
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "88f93ce5e71740f722f5505124640b2870cd77f4f07fc44a62b5c5a196957218",
+  "source_sha256": "1e040e51b56591103bea49af5de66ad775a82f7bae48106b310b8c81659245b0",
   "rung1": {
     "laser build --release --lean": {
-      "lean_approved": 536,
-      "lean_total": 983,
-      "checks_emitted": 331,
+      "lean_approved": 924,
+      "lean_total": 1523,
+      "checks_emitted": 483,
       "verification_mode": "lean4"
     },
     "laser build --target=wasm32 --release --lean": {
-      "lean_approved": 536,
-      "lean_total": 983,
-      "checks_emitted": 331,
+      "lean_approved": 924,
+      "lean_total": 1523,
+      "checks_emitted": 483,
       "verification_mode": "lean4"
     }
   },
   "rung2": {
     "laser test": {
-      "passed": 443,
+      "passed": 619,
       "failed": 0,
       "fuel_exhausted": 0,
       "arms": [
@@ -29,16 +29,30 @@
         "pilot"
       ]
     },
-    "node oracle/wasm.js": 443,
+    "node oracle/wasm.js": 619,
     "python3 oracle/cargo.py + reference": {
+      "journal_io": 0,
+      "seed": 15,
       "failure_view": 45,
       "canonical": 130,
       "index": 8,
       "statics": 19,
       "inventory": 159,
-      "scene": 72
+      "scene": 72,
+      "child": 47,
+      "key": 51,
+      "world": 11,
+      "history": 0,
+      "orbit": 7,
+      "symmetry": 17
     },
     "extended": {
+      "orbit": "orbit 512",
+      "symmetry": "symmetry corpus 29",
+      "world": "world 128 calls 3 process replies 8 batches",
+      "key": "key plans 5 state 512 boxes 8192",
+      "child": "journal 1000000 messages 1000000",
+      "seed": "seed 2 restored panics in 6 launches",
       "failure_view": "guards 1000000 plans 5",
       "reference": "",
       "scan": "scan 1000000",
@@ -47,6 +61,40 @@
       "scene": "scroll 1000000"
     },
     "bypasses_refused": [
+      "vfy_orbit",
+      "vfy_orbit_scope",
+      "vfy_sym_visit",
+      "vfy_sym_event",
+      "vfy_eligible",
+      "vfy_reason",
+      "vfy_history",
+      "vfy_pending",
+      "vfy_provider",
+      "vfy_same_call",
+      "vfy_world_text",
+      "vfy_settle",
+      "vfy_outstanding",
+      "vfy_process",
+      "vfy_schema",
+      "vfy_hash",
+      "vfy_visible",
+      "vfy_route",
+      "vfy_read_order",
+      "vfy_depth",
+      "vfy_control",
+      "vfy_key_text",
+      "vfy_image",
+      "vfy_state",
+      "vfy_journal_io",
+      "vfy_child",
+      "vfy_child_text",
+      "vfy_previous",
+      "vfy_input",
+      "vfy_record",
+      "vfy_noted",
+      "vfy_journal",
+      "vfy_seed",
+      "vfy_seed_answer",
       "vfy_target",
       "vfy_guard",
       "vfy_witness",
@@ -73,7 +121,7 @@
       "vfy_visit"
     ],
     "forced_digest_mutant_refused": true,
-    "archived_kmutate": 244
+    "archived_kmutate": 564
   },
   "rung3": null
 }

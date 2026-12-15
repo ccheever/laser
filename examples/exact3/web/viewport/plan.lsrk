@@ -1,0 +1,109 @@
+// The bindings owner supplies an ordered stream for each arm. K publishes
+// subject and key first, then every child, preserving duplicate inputs.
+// Each arm begins with the pane bit and the number of offset/length pairs.
+@export_abi
+pub fn web_viewport_dependencies(subject, key: u64, arms: Slice[u64], edit codes: Slice[u64]) -> i64:
+	facets fuel
+	if codes.len<2: return -1
+	codes[0]=subject
+	codes[1]=key
+	var cursor: u32=0
+	var n: u32=2
+	var pane=false
+	while cursor<arms.len:
+		let header=arms[cursor]
+		cursor+=1
+		if (header>>32)>1: return -3
+		if (header>>32)!=0: pane=true
+		let count=as_u32(header&0xffffffff)
+		if count>arms.len-cursor: return -3
+		if count>codes.len-n: return -1
+		for i in 0..<count: codes[n+i]=arms[cursor+i]
+		cursor+=count
+		n+=count
+	if pane: return as_i64(n)+4294967296
+	return as_i64(n)
+
+@export_abi
+pub fn web_viewport_shared(platforms: Slice[u8]) -> bool:
+	facets fuel
+	var seen=false
+	for i in 0..<platforms.len:
+		if platforms[i]==0: continue
+		if seen: return true
+		seen=true
+	return false
+
+@export_abi
+pub fn web_viewport_gated(platforms, gates: Slice[u8], refreshes: Slice[u32]) -> bool:
+	facets fuel
+	for i in 0..<platforms.len:
+		if platforms[i]!=0 and i<gates.len and gates[i]!=0: return true
+	for i in 0..<refreshes.len:
+		let row=refreshes[i]
+		if row<platforms.len and platforms[row]!=0: return true
+	return false
+
+// Isolate one platform declaration without changing any resource index.
+@export_abi
+pub fn web_viewport_isolate(name, alternate: u32, names: Slice[u32], platforms: Slice[u8], edit sources: Slice[u32]) -> bool:
+	facets fuel
+	if names.len!=platforms.len or names.len!=sources.len: return false
+	for i in 0..<names.len:
+		if names[i]!=name and platforms[i]!=0: sources[i]=alternate
+	return true
+
+// A sheet owns three sorted sets. The vector backing is lent with room
+// for one more key. Duplicate inserts return the unchanged logical end.
+@export_abi
+pub fn web_viewport_insert(edit rows: Slice[u64], count: u32, key: u64) -> i64:
+	facets fuel
+	if count>rows.len: return -3
+	var lo: u32=0
+	var hi=count
+	while lo<hi:
+		let mid=lo+((hi-lo)/2)
+		if rows[mid]==key: return as_i64(count)
+		if rows[mid]<key: lo=mid+1
+		else: hi=mid
+	if count==rows.len: return -1
+	var i=count
+	while i>lo:
+		i-=1
+		rows[i+1]=rows[i]
+	rows[lo]=key
+	return as_i64(count)+1
+
+// The style bridge supplies applicability, theme usage, root and shadow
+// facts. A compound declaration must stay on the ordinary lowering path.
+@export_abi
+pub fn web_viewport_style(flags: u32, declaration: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(declaration)!=as_u64(declaration.len): return -2
+	if flags!=1 or declaration.len==0: return -3
+	let last=declaration.len-1
+	if declaration[last]!=59: return -3
+	for i in 0..<last:
+		if declaration[i]==59: return -3
+	return as_i64(last)
+
+// Arm IDs are 1-based at this boundary. The order map is shared by
+// all existing regions and nodes. An else clone follows its original.
+@export_abi
+pub fn web_viewport_relocate(old_count: u32, moves: Slice[u32], edit arms: Slice[u32], edit orders: Slice[u32], edit siblings: Slice[u32]) -> i32:
+	facets fuel
+	if moves.len>arms.len or arms.len!=orders.len or moves.len!=siblings.len: return -3
+	var next=old_count
+	for i in 0..<moves.len:
+		siblings[i]=0
+		if moves[i]==0: continue
+		if moves[i]>old_count or next>4294967293: return -3
+		siblings[i]=next+1
+		next+=2
+	for i in 0..<arms.len:
+		if orders[i]>2147483647 or arms[i]>old_count: return -3
+		orders[i]=orders[i]*2
+		if arms[i]==0: continue
+		for j in 0..<moves.len:
+			if arms[i]==moves[j]: arms[i]=siblings[j]
+	return 0

@@ -1,0 +1,16 @@
+// Zero is empty or invalid. An undersized segment or command slice
+// must never turn an incomplete path into a successfully parsed prefix.
+@export_abi
+fn ks_svg_read(s: Slice[u8],whole: bool,edit rows: Slice[u32],edit cmds: Slice[u32]) -> u64:
+	let result=svg_parse_d(s:,edit rows:,edit cmds:)
+	if result.full: return 0xffffffffffffffff
+	if whole and not result.whole: return 0
+	if result.segments==0: return 0
+	return (as_u64(result.commands)<<32)|as_u64(result.segments)
+
+@export_abi
+fn ks_svg_points(s: Slice[u8],edit dst: Slice[u32]) -> u32:
+	let n=svg_parse_points(s:,edit points: dst)
+	if n==0xfffffffe: return 0xffffffff
+	if n==0xffffffff: return 0
+	return n

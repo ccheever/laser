@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+mode.lsrk	6	1	<	<=	refused	0	for j in 0..<digit:
+mode.lsrk	13	2	+	-	refused	2	let name=plan.tail(a+4).take(plan.read_u32_le(a))
+mode.lsrk	15	2	+	-	refused	2	let values=plan.tail(b+4).take(plan.read_u32_le(b))
+mode.lsrk	18	1	quoted	false	refused	2	if quoted:
+mode.lsrk	18	1	quoted	true	refused	2	if quoted:
+mode.lsrk	29	1	quoted	true	refused	2	if quoted: web_modes_put(edit dst:, edit p:, s:b"\"")
+mode.lsrk	29	1	quoted	false	refused	2	if quoted: web_modes_put(edit dst:, edit p:, s:b"\"")
+mode.lsrk	32	1	<	<=	refused	0	for i in 0..<count:
+mode.lsrk	35	1	!=	==	refused	3	if i!=0: web_modes_put(edit dst:, edit p:, s:b" ")
+mode.lsrk	35	1	i!=0	false	refused	2	if i!=0: web_modes_put(edit dst:, edit p:, s:b" ")
+mode.lsrk	35	1	i!=0	true	refused	2	if i!=0: web_modes_put(edit dst:, edit p:, s:b" ")
+mode.lsrk	37	1	quoted	false	refused	3	if quoted: web_modes_put(edit dst:, edit p:, s:b"\"")
+mode.lsrk	37	1	quoted	true	refused	2	if quoted: web_modes_put(edit dst:, edit p:, s:b"\"")
+mode.lsrk	43	1	false	true	refused	2	web_modes_tuple(edit dst:, edit p:, plan:, tuple:, quoted:false)
+mode.lsrk	48	1	and	or	refused	2	return kind==1 and id==211
+mode.lsrk	48	1	==	!=	refused	3	return kind==1 and id==211
+mode.lsrk	48	1	==	!=	refused	3	return kind==1 and id==211
+mode.lsrk	52	1	!=	==	refused	2	return changing!=0 or enabled!=0
+mode.lsrk	52	1	!=	==	refused	2	return changing!=0 or enabled!=0
+mode.lsrk	52	1	or	and	refused	3	return changing!=0 or enabled!=0
+mode.lsrk	57	1	not	(removed)	refused	2	if not web_modes_valid(node) or not web_modes_valid(tuple) or not web_modes_valid(guard): return -2
+mode.lsrk	57	1	not	(removed)	refused	2	if not web_modes_valid(node) or not web_modes_valid(tuple) or not web_modes_valid(guard): return -2
+mode.lsrk	57	1	not web_modes_valid(node) or not web_modes_valid(tuple) or not web_modes_valid(guard)	false	refused	2	if not web_modes_valid(node) or not web_modes_valid(tuple) or not web_modes_valid(guard): return -2
+mode.lsrk	57	1	or	and	refused	2	if not web_modes_valid(node) or not web_modes_valid(tuple) or not web_modes_valid(guard): return -2
+mode.lsrk	57	1	not	(removed)	refused	2	if not web_modes_valid(node) or not web_modes_valid(tuple) or not web_modes_valid(guard): return -2
+mode.lsrk	57	1	not web_modes_valid(node) or not web_modes_valid(tuple) or not web_modes_valid(guard)	true	refused	2	if not web_modes_valid(node) or not web_modes_valid(tuple) or not web_modes_valid(guard): return -2
+mode.lsrk	57	1	or	and	refused	3	if not web_modes_valid(node) or not web_modes_valid(tuple) or not web_modes_valid(guard): return -2
+mode.lsrk	57	2	-	+	refused	0	if not web_modes_valid(node) or not web_modes_valid(tuple) or not web_modes_valid(guard): return -2
+mode.lsrk	76	1	window!=0	true	refused	3	if window!=0:
+mode.lsrk	76	1	window!=0	false	refused	2	if window!=0:
+mode.lsrk	76	1	!=	==	refused	2	if window!=0:
+mode.lsrk	80	1	p<0	true	refused	2	if p<0: return -1
+mode.lsrk	80	1	p<0	false	refused	2	if p<0: return -1
+mode.lsrk	80	1	<	<=	SURVIVED	2	if p<0: return -1
+mode.lsrk	81	1	!=	==	refused	3	if window!=0:
+mode.lsrk	81	1	window!=0	false	refused	2	if window!=0:
+mode.lsrk	81	1	window!=0	true	refused	2	if window!=0:
+mode.lsrk	85	1	used<0	true	refused	2	if used<0: return -1
+mode.lsrk	85	1	used<0	false	refused	3	if used<0: return -1
+mode.lsrk	85	1	<	<=	SURVIVED	2	if used<0: return -1

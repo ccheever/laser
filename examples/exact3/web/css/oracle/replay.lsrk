@@ -1,0 +1,7 @@
+fn web_css_test_number(bits: u64, want: Slice[u8]) -> bool:
+	facets fuel
+	var buf: FixedArray[u8, 350]=fixed_new()
+	let n=web_css_number(bits:, edit dst: buf.as_mut_slice().take_mut(want.len))
+	if n!=as_i64(want.len): return false
+	if not buf.as_slice().eq_at(0,want): return false
+	return web_css_number(bits:, edit dst: buf.as_mut_slice().take_mut(want.len-1))== -1

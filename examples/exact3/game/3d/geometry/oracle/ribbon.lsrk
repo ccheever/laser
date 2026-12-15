@@ -1,0 +1,143 @@
+fn g3_test_path(row: Slice[u8], edit points: Slice[u32]) -> u32:
+	facets fuel
+	for j in 0..<points.len:
+		points[j]=row.read_u32_le(64+j*4)
+	return points.len
+
+fn g3_test_poison(edit frames: Slice[u32]) -> u32:
+	facets fuel
+	for i in 0..<frames.len:
+		frames[i]=0x7fc12345
+	return frames.len
+
+fn g3_test_ribbon_row(row: Slice[u8]) -> bool:
+	facets fuel
+	let width=row.read_u32_le(4)
+	let thickness=row.read_u32_le(8)
+	let n=row.read_u32_le(16)
+	let vc=row.read_u32_le(24)
+	let ic=row.read_u32_le(28)
+	var points: FixedArray[u32, 18]=fixed_new()
+	if g3_test_path(row:, edit points: points.as_mut_slice().take_mut(n*3))!=n*3: return false
+	let pts=points.as_slice().take(n*3)
+	let plan=g3_shape_ribbon_plan(points: pts, width:, thickness:)
+	if plan.status!=0 or plan.completed<as_u64(vc) or plan.remaining<as_u64(ic): return false
+	if plan.detail!=37*(n-1) or plan.completed!=as_u64(34*(n-1)-10) or plan.remaining!=as_u64(48*(n-1)-12): return false
+	var frames: FixedArray[u32, 185]=fixed_new()
+	var v: FixedArray[u32, 1120]=fixed_new()
+	var ix: FixedArray[u32, 228]=fixed_new()
+	let nv=as_u32(plan.completed)*7
+	let ni=as_u32(plan.remaining)
+	v[0]=0xffffffff
+	ix[0]=0xffffffff
+	if g3_shape_ribbon(points: pts, width:, thickness:, edit frames: frames.as_mut_slice().take_mut(plan.detail-1), edit v: v.as_mut_slice(), edit ix: ix.as_mut_slice()).status!=6: return false
+	if g3_shape_ribbon(points: pts, width:, thickness:, edit frames: frames.as_mut_slice(), edit v: v.as_mut_slice().take_mut(nv-1), edit ix: ix.as_mut_slice()).status!=6: return false
+	if g3_shape_ribbon(points: pts, width:, thickness:, edit frames: frames.as_mut_slice(), edit v: v.as_mut_slice(), edit ix: ix.as_mut_slice().take_mut(ni-1)).status!=6: return false
+	if v[0]!=0xffffffff or ix[0]!=0xffffffff: return false
+	if g3_test_poison(edit frames: frames.as_mut_slice().take_mut(plan.detail))!=plan.detail: return false
+	let mesh=g3_shape_ribbon(points: pts, width:, thickness:, edit frames: frames.as_mut_slice().take_mut(plan.detail), edit v: v.as_mut_slice().take_mut(nv), edit ix: ix.as_mut_slice().take_mut(ni))
+	if mesh.status!=0 or mesh.completed!=as_u64(vc) or mesh.remaining!=as_u64(ic): return false
+	let b=g3_shape_bounds(v.as_slice().take(vc*7))
+	if b.low_x!=row.read_u32_le(32) or b.low_y!=row.read_u32_le(36) or b.low_z!=row.read_u32_le(40): return false
+	if b.high_x!=row.read_u32_le(44) or b.high_y!=row.read_u32_le(48) or b.high_z!=row.read_u32_le(52): return false
+	return g3_test_height_hash(nv: vc, ni: ic, r: row.tail(16), v: v.as_slice(), ix: ix.as_slice())
+
+@export_abi
+pub fn test_g3_ribbons() -> bool:
+	facets fuel
+	for i in 0..<12:
+		if not g3_test_ribbon_row(G3_RIBBON.tail(i*144)): return false
+	return true
+
+@export_abi
+pub fn test_g3_ribbon_limits() -> bool:
+	facets fuel
+	let one=f32_to_bits(1.0)
+	let nan: u32=0x7fc12345
+	var p: FixedArray[u32, 12]=fixed_new()
+	if g3_shape_ribbon_plan(points: p.as_slice().take(0), width: one, thickness: one).status!=1: return false
+	if g3_shape_ribbon_plan(points: p.as_slice().take(3), width: one, thickness: one).status!=1: return false
+	if g3_shape_ribbon_plan(points: p.as_slice().take(7), width: one, thickness: one).status!=1: return false
+	if g3_shape_ribbon_plan(points: p.as_slice(), width: one, thickness: nan).status!=2: return false
+	if g3_shape_ribbon_plan(points: p.as_slice(), width: 0, thickness: one).status!=2: return false
+	p[3]=f32_to_bits(0.00005)
+	p[9]=nan
+	if g3_shape_ribbon_plan(points: p.as_slice(), width: one, thickness: one).status!=3: return false
+	let short=g3_shape_ribbon_plan(points: p.as_slice().take(6), width: one, thickness: one)
+	if short.status!=4 or short.detail!=0 or short.completed!=as_u64(p[3]): return false
+	p[3]=one
+	p[9]=0
+	let both=g3_shape_ribbon_plan(points: p.as_slice(), width: one, thickness: one)
+	if both.status!=4 or both.detail!=2 or both.completed!=0: return false
+	let turn=g3_shape_ribbon_plan(points: p.as_slice().take(9), width: one, thickness: one)
+	if turn.status!=5 or turn.detail!=1 or turn.completed!=0xbf800000: return false
+	p[3]=0x7f7fffff
+	if g3_shape_ribbon_plan(points: p.as_slice().take(6), width: one, thickness: one).status!=4: return false
+	var v: FixedArray[u32, 7]=fixed_new()
+	if g3_rib_publish(mesh: g3_shape_empty(), v: v.as_slice()).status!=7: return false
+	let shape=g3_shape_done(vertices: 1, indices: 3)
+	if g3_rib_publish(mesh: shape, v: v.as_slice()).status!=9: return false
+	v[4]=one
+	if g3_rib_publish(mesh: shape, v: v.as_slice()).status!=0: return false
+	v[5]=nan
+	return g3_rib_publish(mesh: shape, v: v.as_slice()).status==8
+
+@export_abi
+pub fn test_g3_ribbon_ties() -> bool:
+	facets fuel
+	if g3_rib_space(18046081).status!=0 or g3_rib_space(18046082).status!=6: return false
+	let x=g3_shape_axis(0)
+	let y=g3_shape_axis(1)
+	let z=g3_shape_axis(2)
+	let zero=GMV3(x: 0.0, y: 0.0, z: 0.0)
+	let sum=GMV3(x: 0.00099, y: 0.00014106766320765018, z: 0.0)
+	if gm_v3_dot(a: sum, b: sum)!=0.000001: return false
+	if g3_rib_up(sum:, ua: z).z!=1.0 or g3_rib_up(sum: zero, ua: x).x!=1.0: return false
+	if g3_rib_align(right: x, ra: y).x!=1.0 or g3_rib_align(right: x, ra: gm_v3_neg(x)).x!=-1.0: return false
+	if not g3_rib_miter(half: 0.5, rc: 0.5, uc: 0.5): return false
+	if g3_rib_miter(half: 0.49, rc: 0.5, uc: 0.5) or g3_rib_miter(half: 0.5, rc: 0.49, uc: 1.0) or g3_rib_miter(half: 0.5, rc: 1.0, uc: 0.49): return false
+	if g3_rib_unit(raw: x, hint: y).x!=1.0: return false
+	if g3_rib_side(lateral: 1.0, vertical: 1.0)!=1 or g3_rib_side(lateral: 0.0, vertical: 0.0)!=0: return false
+	if g3_rib_side(lateral: 0.0, vertical: -1.0)!=2 or g3_rib_side(lateral: 0.0, vertical: 1.0)!=3: return false
+	var v: FixedArray[u32, 28]=fixed_new()
+	var ix: FixedArray[u32, 6]=fixed_new()
+	let hint=GMV3(x: 0.00001, y: 0.00000000263417798684884, z: 0.0)
+	if gm_v3_dot(a: hint, b: hint)!=0.0000000001: return false
+	if g3_rib_quad(mesh: g3_shape_empty(), a: zero, b: x, c: y, d: x, hint:, edit v: v.as_mut_slice(), edit ix: ix.as_mut_slice()).vertex_count!=0: return false
+	let small=GMV3(x: 0.0, y: 0.000001, z: 0.0)
+	if g3_rib_tri(mesh: g3_shape_empty(), a: zero, b: x, c: small, hint: z, edit v: v.as_mut_slice(), edit ix: ix.as_mut_slice()).index_count!=0: return false
+	let shape=g3_shape_done(vertices: 1, indices: 3)
+	v[5]=f32_to_bits(1.002)
+	if g3_rib_publish(mesh: shape, v: v.as_slice()).status!=0: return false
+	v[5]=f32_to_bits(0.998)
+	return g3_rib_publish(mesh: shape, v: v.as_slice()).status==0
+
+@export_abi
+pub fn test_g3_ribbon_degenerate_frames() -> bool:
+	facets fuel
+	let x=g3_shape_axis(0)
+	let z=g3_shape_axis(2)
+	let zero=GMV3(x: 0.0, y: 0.0, z: 0.0)
+	if g3_rib_right(GMV3(x: 0.1, y: 0.99, z: 0.0)).z<0.99: return false
+	var points: FixedArray[u32, 9]=fixed_new()
+	points[0]=f32_to_bits(-1.0)
+	points[6]=f32_to_bits(-0.999)
+	points[7]=f32_to_bits(gm_sqrt(1.0-0.999*0.999))
+	let one=f32_to_bits(1.0)
+	if g3_shape_ribbon_plan(points: points.as_slice(), width: one, thickness: one).status!=0: return false
+	var f: FixedArray[u32, 74]=fixed_new()
+	for i in 0..<2:
+		f[37*i+2]=one
+		f[37*i+3]=one
+		f[37*i+8]=one
+	let end=g3_rib_joint(i: 37, p: zero, w: 1.0, t: 1.0, edit frames: f.as_mut_slice())
+	if f[70]!=0 or f[46]!=f32_to_bits(-1.0): return false
+	var v: FixedArray[u32, 28]=fixed_new()
+	var ix: FixedArray[u32, 6]=fixed_new()
+	let start=g3_shape_empty()
+	let d=GMV3(x: 0.00000000263417798684884, y: -0.00001, z: 0.0)
+	let fallback=g3_rib_quad(mesh: start, a: zero, b: zero, c: z, d:, hint: z, edit v: v.as_mut_slice(), edit ix: ix.as_mut_slice())
+	if fallback.vertex_count!=4 or v[5]!=one: return false
+	let tiny=GMV3(x: 0.0, y: 0.000001, z: 0.0)
+	if g3_rib_quad(mesh: start, a: zero, b: x, c: tiny, d: zero, hint: z, edit v: v.as_mut_slice(), edit ix: ix.as_mut_slice()).index_count!=0: return false
+	return g3_rib_quad(mesh: start, a: zero, b: zero, c: x, d: tiny, hint: z, edit v: v.as_mut_slice(), edit ix: ix.as_mut_slice()).index_count==0

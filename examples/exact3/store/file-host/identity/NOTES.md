@@ -36,6 +36,7 @@ leaves or the original empty fallback. Short reads and invalid path
 handling outside those contracts remain Rust. The state machine is
 bounded by the original operation graph, with no fixed storage limit
 in K. These are partial source files.
+
 ## Checks
 
 Run `./check.sh` in this directory. The shared runner records the Rust

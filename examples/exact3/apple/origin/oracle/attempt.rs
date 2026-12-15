@@ -27,3 +27,25 @@ fn ao_samples_attempt() {
         );
     }
 }
+
+#[test]
+fn ao_samples_path() {
+    for bytes in [
+        b"".as_slice(),
+        b"/",
+        b"a\xff",
+        b"\xe0\xa0b",
+        b"a\xc2",
+        b"\xf0\x9f\x8c",
+        "筆🌍".as_bytes(),
+        b"\xc1\xa0.",
+    ] {
+        let input = std::ffi::CString::new(bytes).unwrap();
+        let path = unsafe { host_path(input.as_ptr()) };
+        println!(
+            "AO path {} {}",
+            crate::hex(bytes),
+            crate::hex(path.to_str().unwrap().as_bytes())
+        );
+    }
+}

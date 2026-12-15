@@ -46,3 +46,13 @@ atom_faces.lsrk
 atom_names.lsrk
 atom_finish.lsrk
 atom_style.lsrk
+atom_store.lsrk
+atom_json.lsrk
+atom_paint.lsrk
+atom_registry.lsrk
+atom_scope.lsrk
+decor_registry.lsrk
+state_parts.lsrk
+state_press.lsrk
+state_choose.lsrk
+state_route.lsrk

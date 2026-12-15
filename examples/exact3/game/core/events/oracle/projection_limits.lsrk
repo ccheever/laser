@@ -1,0 +1,43 @@
+pub fn test_gc_events_projection_sites() -> bool:
+	if not gc_events_tapped(pressed: true,released: true,held: false): return false
+	if not gc_events_tap_site(left_file: b"x",right_file: b"x",left_line: 1,right_line: 1,left_column: 7,right_column: 7): return false
+	let src=b"\x06\x00\x00\x00\x50\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x61\x50\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x61\x50\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x62\x50\x02\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x61\x50\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x63\x50\x02\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x63"
+	var idx: FixedArray[u32, 3]=fixed_new()
+	if gc_events_held_only(src:,edit indices: idx.as_mut_slice())!=3: return false
+	if idx[0]!=0 or idx[1]!=2 or idx[2]!=3: return false
+	if gc_events_held_only(src: b"\x06\x00\x00\x00\x50\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x61\x50\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x61\x50\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x62\x50\x02\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x61\x50\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x63\x50\x02\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x63\x21",edit indices: idx.as_mut_slice())!=GC_EVENTS_BAD: return false
+	if gc_events_held_only(src: b"\x01\x00\x00\x00\x50\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\xff",edit indices: idx.as_mut_slice())!=GC_EVENTS_BAD: return false
+	var short: FixedArray[u32, 2]=fixed_new()
+	return gc_events_held_only(src:,edit indices: short.as_mut_slice())==GC_EVENTS_BAD
+
+pub fn test_gc_events_projection_cursor() -> bool:
+	let q=b"\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x50\x00\x00\x00\x00\x01\x00\x00\x00\x61"
+	let first=gc_events_next(src: q,after: 0,kind: 0)
+	if first.length!=18 or first.at!=1 or first.status!=0: return false
+	let next=gc_events_next(src: q,after: 1,kind: 0)
+	if next.length!=0 or next.status!=0 or next.at!=1: return false
+	let extra=gc_events_next(src: b"\x00\x00\x00\x00\x21",after: 0,kind: 0)
+	if extra.status!=8: return false
+	let bad=gc_events_next(src: b"\x01\x00\x00\x00\x21",after: 0,kind: 0)
+	if bad.status!=1: return false
+	var step: FixedArray[u64, 3]=fixed_new()
+	step[0]=4
+	step[1]=7
+	step[2]=1
+	let a=gc_events_migrate_content(resource: 4,steps: step.as_slice())
+	if a.keep!=1 or a.resource!=7: return false
+	let b=gc_events_migrate_content(resource: 3,steps: step.as_slice())
+	if b.keep!=1 or b.resource!=3: return false
+	let c=gc_events_migrate_content(resource: 4,steps: step.as_slice().take(2))
+	return c.keep==2
+
+pub fn test_gc_events_projection_shape() -> bool:
+	var nodes: FixedArray[u64, 8]=fixed_new()
+	let ok=gc_events_value(shape: b"\x01",payload: b"P",edit nodes: nodes.as_mut_slice())
+	if ok.code!=0: return false
+	let missing=gc_events_value(shape: b"\x01",payload: b"",edit nodes: nodes.as_mut_slice())
+	if missing.code==0: return false
+	let bad=gc_events_value(shape: b"",payload: b"\x00",edit nodes: nodes.as_mut_slice())
+	if bad.code==0: return false
+	let extra=gc_events_value(shape: b"\x01\x00\x00\x00\x21",payload: b"P",edit nodes: nodes.as_mut_slice())
+	return extra.code!=0

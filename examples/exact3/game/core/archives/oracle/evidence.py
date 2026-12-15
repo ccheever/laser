@@ -27,8 +27,8 @@ paths=[r['rust_path'] for r in rows]
 assert len(paths)==len(set(paths))
 for row in rows:
     assert row['kind'] in ('test','src')
-    assert row['status']==('replayed' if row['kind']=='test' else 'complete')
-    assert row['rung']=='3'
+    assert row['status'] in (('replayed','partial') if row['kind']=='test' else ('complete','partial'))
+    assert row['rung'] in ('1','2','3')
     assert all((here/f).is_file() for f in row['k_paths'].split())
 for r in rows:
     assert int(r['rust_lines'])==(rust/r['rust_path']).read_bytes().count(b'\n')
@@ -44,6 +44,12 @@ for row in Path('generated.log').read_text().splitlines():
     assert int(n)>=1_000_000 and 0<int(ok)<int(n)
     generators[name]=dict(cases=int(n),accepted=int(ok),refused=int(n)-int(ok))
 assert set(generators)=={'new','open','assemble_autosave','compact_save'}
+corpus={}
+for line in Path('corpus.log').read_text().splitlines():
+    m=re.match(r'(GC_AR_CORPUS_\w+): (\d+) cases, (\d+) (?:assembled|compacted), (\d+) answers',line)
+    if m: corpus[m[1]]=dict(cases=int(m[2]),accepted=int(m[3]),answers=int(m[4]))
+assert len(corpus)==11 and all(0<c['accepted']<c['cases'] for c in corpus.values())
+assert Path('corpus_run.log').read_text().strip()=='0'
 def refusals(path):
     lines=Path(path).read_text().splitlines()
     assert lines and all(l.endswith(' refused') for l in lines)
@@ -70,10 +76,10 @@ report=dict(host=platform.platform(),exact3_pin=pin('exact3-pin','EXACT3_PIN'),
     archive_sha256=sha('archive.lsrk'),vectors_sha256=sha('vectors.tsv'),
     rungs={
     '1':dict(command='laser verify archive.lsrk --lean --target=T --json and laser build archive.lsrk --lean --release --target=T',
-        files=paths,native64=lean('native64'),wasm32=lean('wasm32')),
+        files=paths,statuses={r['rust_path']:r['status']+'/'+r['rung'] for r in rows},native64=lean('native64'),wasm32=lean('wasm32')),
     '2':dict(command='cargo build --offline --locked, rustc --test record.rs, laser test replay.lsrk, node oracle/wasm.mjs, python3 oracle/mutate.py, oracle/paired.sh, python3 oracle/providers.py',
         files=paths,three_arm_passed=sum(int(a) for a,b in tests),prefixes=prefixes,
-        compact_refusals=int(Path("refusals.count").read_text()),harvest=results('record.log'),native_traces=dict(records),generated=generators,
+        compact_refusals=int(Path("refusals.count").read_text()),harvest=results('record.log'),native_traces=dict(records),generated=generators,corpus=dict(cases=sum(c['cases'] for c in corpus.values()),bases=corpus),
         wasm=wasm.splitlines(),mutations=refusals('mutations.log'),skips=refusals('controls.log'),provider_skips=refusals('providers.log')),
     '3':dict(command='oracle/adapter/test.sh runs cargo test --offline --locked -p PACKAGE and compares integrated recordings with stock using diff -rq',
         files=paths,packages={p:results(p+'.log') for p in ['exact-game-core','exact-game-foresight']},

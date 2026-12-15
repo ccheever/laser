@@ -9,7 +9,7 @@ import subprocess
 import sys
 import tempfile
 
-from inputs import harvest
+from inputs import generated, harvest
 from mutations import EDITS
 from source import implementation, tests, portable
 sys.path.insert(0, str(Path("../oracle").resolve()))
@@ -67,6 +67,11 @@ def main():
     (WORK / "session.lsrk").write_text(source + Path("owner.lsrk").read_text())
     run(1, LASER, "build", "session.lsrk", "--release", "--lean", "--owner", "CpSession",
         "--emit-abi", "abi", "--static-lib", "abi/libsession.a")
+    total, valid, mismatch, nonfinite, invalid = generated(run, RUST, WORK)
+    if total < 1_000_000 or valid + mismatch + nonfinite != total or min(valid, mismatch, nonfinite, invalid) <= 0:
+        raise ValueError("incomplete parameter comparison")
+    evidence["rungs"]["2"][-1].update(generated=total, accepted=valid, type_errors=mismatch,
+                                      nonfinite=nonfinite, malformed=invalid, seed="a6c017aa7018")
     (WORK / "trace.lsrk").write_text(source + suite)
     if "LEAN CHECKED" not in run(1, LASER, "verify", "trace.lsrk", "--lean"):
         raise ValueError("session verification missing")

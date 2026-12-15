@@ -80,7 +80,7 @@ checks also run under the sanitizers, Pilot and Wasm.
 | mirror | 109 packets across 82 traces | 87 | 18 |
 
 All 131 lead tests passed on each of four targets. The lead and
-comparison build has 822 Lean-approved and 683 residual sites.
+comparison build has 1,336 Lean-approved and 1,082 residual sites.
 The 42 cross-module record tests also passed on each target, covering
 all 194 fields as parameters and returned values. Totals for isolated libraries
 overlap because they use some of the same dependencies. All 46 selected
@@ -164,15 +164,15 @@ The record import experiment covers every frozen type, all 194 fields
 and all four targets. The private declarations in the two upstream
 type files still require a join. The root check also builds every
 landed writer in GROUPS.tsv order. On 9d7587d8 the two groups through
-corpus.lsrk give 906 approved sites and 752 residual checks in both
+record.lsrk give 1,336 approved sites and 1,082 residual checks in both
 the native and Wasm build. The number of sites changes with staged
 dependencies. Keep residual checks enabled.
 
 The [comparison study](compare/research.md) records each isolated
-oracle, the controlled responses for missing providers, the six
+oracle, the controlled responses for missing providers, the per-file
 mutation samples and integrated fixture calls. The gate uses the
-vendored digest and codec, and the scheduler uses the vendored radix
-functions. The Unix component encoding for PathBuf ordering is local.
+vendored digest, codec and JSON writer. The scheduler uses the vendored
+radix functions. The Unix component encoding for PathBuf ordering is local.
 The gate also uses its index heap. No test provider supplies answers
 to the integrated suite. In the actual crate, the still-unported
 compiler, runner, evaluator, scripts and Lean driver are Rust.
