@@ -6,6 +6,8 @@ pub struct Packed {
     pub members: Vec<u64>,
     pub defaults: Vec<u64>,
     pub data: Vec<u8>,
+    pub spans: Vec<u64>,
+    pub names: Vec<u8>,
 }
 impl Packed {
     pub fn from_description(d: &Description) -> Self {
@@ -34,6 +36,9 @@ impl Packed {
                     row[2] = fields.len() as u64;
                     row[3] = matches!(n, Node::Record(_, _, Form::Positional, _)) as u64;
                     for f in fields {
+                        p.spans
+                            .push(p.names.len() as u64 | ((f.name.len() as u64) << 32));
+                        p.names.extend(f.name.as_bytes());
                         p.members.extend([f.tag as u64, f.node as u64]);
                         let at = if f.defaulted {
                             p.data.len() as u64

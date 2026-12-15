@@ -1,4 +1,4 @@
-fn gd_replay_table(edit w: Slice[u32], edit buf: Slice[u8], src, want: Slice[u8], reuse: bool) -> bool:
+fn gd_replay_table(edit w: Slice[u32], edit buf: Slice[u8], src, want: Slice[u8], reuse, native: bool) -> bool:
 	facets no_gc, fuel
 	var p: u32=0
 	var count: u32=1
@@ -21,7 +21,7 @@ fn gd_replay_table(edit w: Slice[u32], edit buf: Slice[u8], src, want: Slice[u8]
 		let frame=bytes.take(len)
 		let mark=w[0]
 		for arm in 0..<2:
-			let err=gd_validate(edit w: w, src: frame, native: false, runs: arm==1, web: false)
+			let err=gd_validate(edit w: w, src: frame, native: native, runs: arm==1, web: false)
 			let index=want.read_u32_le(a)
 			if err!=0:
 				if index!=w[16] or w[0]!=mark or w[45]!=0 or j+1!=count: return false

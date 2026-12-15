@@ -1,0 +1,283 @@
+fn mcp_suffix(s: Slice[u8], p: u32, suffix: Slice[u8]) -> bool:
+	if mcp_tag(s:, p:)!=34 or mcp_width(s:, p:)-2<suffix.len: return false
+	let start=mcp_end(s:, p:)-1-suffix.len
+	return base_compare(a: s.tail(start).take(suffix.len), b: suffix)==0
+
+fn mcp_local(edit dst: Slice[u8], at: u32, buffer: bool) -> u32:
+	var n=at
+	n=mcp_put(edit dst:, at: n, text: b",\"local_check\":\"exact check web <entry>")
+	if buffer:
+		n=mcp_put(edit dst:, at: n, text: b" --overlays-stdin")
+	return mcp_put(edit dst:, at: n, text: b" --json\"")
+
+fn mcp_diag(s: Slice[u8], d, file: u32, hole, summary: bool, edit dst: Slice[u8], at: u32) -> u32:
+	facets fuel
+	var n=at
+	let col=mcp_get(s:, p: d, key: b"col")
+	let end=mcp_get(s:, p: d, key: b"end_col")
+	let line=mcp_get(s:, p: d, key: b"line")
+	let info=mcp_get(s:, p: d, key: b"hole")
+	let raw=mcp_get(s:, p: d, key: b"file")
+	var path=file
+	if mcp_present(s:, p: raw) and mcp_width(s:, p: raw)>2: path=raw
+	n=mcp_put(edit dst:, at: n, text: b"{\"col\":")
+	n=mcp_copy(edit dst:, at: n, s:, p: col)
+	n=mcp_put(edit dst:, at: n, text: b",\"end_col\":")
+	n=mcp_copy(edit dst:, at: n, s:, p: end)
+	n=mcp_put(edit dst:, at: n, text: b",\"file\":")
+	if mcp_tag(s:, p: raw)==102:
+		n=mcp_put(edit dst:, at: n, text: b"\"<outside-workspace>\"")
+	else:
+		n=mcp_copy(edit dst:, at: n, s:, p: path)
+	if hole:
+		n=mcp_put(edit dst:, at: n, text: b",\"info\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: info)
+		n=mcp_put(edit dst:, at: n, text: b",\"line\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: line)
+		n=mcp_put(edit dst:, at: n, text: b"}")
+		return n
+	let fixes=mcp_get(s:, p: d, key: b"fixes")
+	let related=mcp_get(s:, p: d, key: b"related")
+	let id=mcp_get(s:, p: d, key: b"id")
+	let msg=mcp_get(s:, p: d, key: b"message")
+	let warn=mcp_get(s:, p: d, key: b"warning")
+	if summary:
+		n=mcp_put(edit dst:, at: n, text: b",\"fixes\":[],\"hole\":null")
+	else:
+		n=mcp_put(edit dst:, at: n, text: b",\"fixes\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: fixes)
+		n=mcp_put(edit dst:, at: n, text: b",\"hole\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: info)
+	n=mcp_put(edit dst:, at: n, text: b",\"id\":")
+	n=mcp_copy(edit dst:, at: n, s:, p: id)
+	n=mcp_put(edit dst:, at: n, text: b",\"line\":")
+	n=mcp_copy(edit dst:, at: n, s:, p: line)
+	n=mcp_put(edit dst:, at: n, text: b",\"message\":")
+	if summary:
+		var pos=msg+1
+		for i in 0..<64:
+			if pos>=s.len or s[pos]==34: break
+			let unit_value=base_unit(s:, at: pos)
+			pos=as_u32(unit_value>>32)
+		n=mcp_put(edit dst:, at: n, text: b"\"")
+		n=mcp_put(edit dst:, at: n, text: s.tail(msg+1).take(pos-msg-1))
+		n=mcp_put(edit dst:, at: n, text: b"\",\"related\":[]")
+	else:
+		n=mcp_copy(edit dst:, at: n, s:, p: msg)
+		n=mcp_put(edit dst:, at: n, text: b",\"related\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: related)
+	if mcp_tag(s:, p: warn)==116:
+		n=mcp_put(edit dst:, at: n, text: b",\"severity\":\"warning\"}")
+	else:
+		n=mcp_put(edit dst:, at: n, text: b",\"severity\":\"error\"}")
+	return n
+
+// Reserve holes before packing diagnostics. Fit checks include the change
+// from false to true, delimiters, and the optional local invocation.
+fn mcp_report(s: Slice[u8], event, limit: u32, buffer: bool, edit dst: Slice[u8]) -> u64:
+	facets fuel
+	let ds=mcp_get(s:, p: event, key: b"diags")
+	let file=mcp_get(s:, p: event, key: b"file")
+	let ok=mcp_get(s:, p: event, key: b"ok")
+	var errors: u64=0
+	var total: u64=0
+	var local=false
+	var d=mcp_begin(s:, p: ds)
+	while d!=0:
+		total+=1
+		let warning=mcp_get(s:, p: d, key: b"warning")
+		if mcp_tag(s:, p: warning)!=116: errors+=1
+		let id=mcp_get(s:, p: d, key: b"id")
+		let msg=mcp_get(s:, p: d, key: b"message")
+		if mcp_is(s:, p: id, word: b"contract-use-unreadable") and mcp_suffix(s:, p: msg, suffix: b"-byte read limit"): local=true
+		if mcp_is(s:, p: id, word: b"data-file-too-large") and base_find(s: s.tail(msg).take(mcp_width(s:, p: msg)), needle: b"active workspace read limit", start: 0)>=0: local=true
+		d=mcp_next(s:, p: d)
+	var n: u32=0
+	n=mcp_put(edit dst:, at: n, text: b"{\"diagnostics\":[],\"errors\":")
+	n=mcp_num(edit dst:, at: n, v: errors)
+	n=mcp_put(edit dst:, at: n, text: b",\"file\":")
+	n=mcp_copy(edit dst:, at: n, s:, p: file)
+	n=mcp_put(edit dst:, at: n, text: b",\"holes\":[]")
+	if local: n=mcp_local(edit dst:, at: n, buffer:)
+	n=mcp_put(edit dst:, at: n, text: b",\"ok\":")
+	n=mcp_copy(edit dst:, at: n, s:, p: ok)
+	n=mcp_put(edit dst:, at: n, text: b",\"total_diagnostics\":")
+	n=mcp_num(edit dst:, at: n, v: total)
+	n=mcp_put(edit dst:, at: n, text: b",\"truncated\":true,\"warnings\":")
+	n=mcp_num(edit dst:, at: n, v: total-errors)
+	n=mcp_put(edit dst:, at: n, text: b"}")
+	if n>limit:
+		n=0
+		n=mcp_put(edit dst:, at: n, text: b"{\"error\":\"base_envelope_exceeds_max_bytes\"")
+		if local: n=mcp_local(edit dst:, at: n, buffer:)
+		n=mcp_put(edit dst:, at: n, text: b",\"max_bytes\":")
+		n=mcp_num(edit dst:, at: n, v: as_u64(limit))
+		n=mcp_put(edit dst:, at: n, text: b",\"ok\":false}")
+		return mcp_done(tag: 3, n:)
+	var room=limit-n
+	var holes: u32=0
+	var kept: u32=0
+	var truncated=false
+	var summary=false
+	for pass in 0..<2:
+		d=mcp_begin(s:, p: ds)
+		var comma: u32=0
+		while d!=0:
+			let info=mcp_get(s:, p: d, key: b"hole")
+			if pass==1 or mcp_present(s:, p: info):
+				let size=mcp_diag(s:, d:, file:, hole: pass==0, summary: false, edit dst:, at: comma)
+				if size>room:
+					truncated=true
+					if pass==1 and kept==0:
+						let small=mcp_diag(s:, d:, file:, hole: false, summary: true, edit dst:, at: 0)
+						if small<=room:
+							summary=true
+							kept=1
+					break
+				room-=size
+				comma=1
+				if pass==0: holes+=1
+				else: kept+=1
+			d=mcp_next(s:, p: d)
+	if room==0: truncated=true
+	n=0
+	n=mcp_put(edit dst:, at: n, text: b"{\"diagnostics\":[")
+	d=mcp_begin(s:, p: ds)
+	let count=kept
+	for i in 0..<count:
+		if i>0:
+			n=mcp_put(edit dst:, at: n, text: b",")
+		n=mcp_diag(s:, d:, file:, hole: false, summary:, edit dst:, at: n)
+		d=mcp_next(s:, p: d)
+	n=mcp_put(edit dst:, at: n, text: b"],\"errors\":")
+	n=mcp_num(edit dst:, at: n, v: errors)
+	n=mcp_put(edit dst:, at: n, text: b",\"file\":")
+	n=mcp_copy(edit dst:, at: n, s:, p: file)
+	n=mcp_put(edit dst:, at: n, text: b",\"holes\":[")
+	d=mcp_begin(s:, p: ds)
+	var i: u32=0
+	while d!=0 and i<holes:
+		let info=mcp_get(s:, p: d, key: b"hole")
+		if mcp_present(s:, p: info):
+			if i>0:
+				n=mcp_put(edit dst:, at: n, text: b",")
+			n=mcp_diag(s:, d:, file:, hole: true, summary: false, edit dst:, at: n)
+			i+=1
+		d=mcp_next(s:, p: d)
+	n=mcp_put(edit dst:, at: n, text: b"]")
+	if local: n=mcp_local(edit dst:, at: n, buffer:)
+	n=mcp_put(edit dst:, at: n, text: b",\"ok\":")
+	n=mcp_copy(edit dst:, at: n, s:, p: ok)
+	n=mcp_put(edit dst:, at: n, text: b",\"total_diagnostics\":")
+	n=mcp_num(edit dst:, at: n, v: total)
+	n=mcp_put(edit dst:, at: n, text: b",\"truncated\":")
+	n=mcp_bool(edit dst:, at: n, value: truncated)
+	n=mcp_put(edit dst:, at: n, text: b",\"warnings\":")
+	n=mcp_num(edit dst:, at: n, v: total-errors)
+	n=mcp_put(edit dst:, at: n, text: b"}")
+	return mcp_done(tag: 2, n:)
+
+fn mcp_preflight(s: Slice[u8], c: McpCall, edit dst: Slice[u8]) -> u64:
+	let args=c.args
+	let name=c.name
+	let listing=mcp_is(s:, p: name, word: b"list_contract_files")
+	let buffer=mcp_is(s:, p: name, word: b"check_source")
+	var n: u32=0
+	if not listing and not buffer and not mcp_is(s:, p: name, word: b"check"):
+		n=mcp_put(edit dst:, at: n, text: b"unknown preflight tool `")
+		n=mcp_inner(edit dst:, at: n, s:, p: name)
+		n=mcp_put(edit dst:, at: n, text: b"`")
+		return mcp_done(tag: 6, n:)
+	var key=mcp_extra(s:, obj: args, keys: b"path max_bytes")
+	var path=mcp_get(s:, p: args, key: b"path")
+	var maxval=mcp_get(s:, p: args, key: b"max_bytes")
+	var limit=MCP_DEFAULT_RESPONSE_BYTES
+	if buffer: key=mcp_extra(s:, obj: args, keys: b"path source max_bytes")
+	if listing:
+		key=mcp_extra(s:, obj: args, keys: b"subdir limit")
+		path=mcp_get(s:, p: args, key: b"subdir")
+		maxval=mcp_get(s:, p: args, key: b"limit")
+		limit=MCP_DEFAULT_LIST_FILES
+	if key!=0: return mcp_unknown(s:, edit dst:, key:, dev: true)
+	if (buffer or path!=0) and mcp_tag(s:, p: path)!=34:
+		if listing: return mcp_bad(edit dst:, text: b"`subdir` must be a string")
+		return mcp_bad(edit dst:, text: b"`path` must be a string")
+	let source=mcp_get(s:, p: args, key: b"source")
+	if buffer:
+		if mcp_tag(s:, p: source)!=34: return mcp_bad(edit dst:, text: b"`source` must be a string")
+		if mcp_decoded(s:, p: source)>MCP_MAX_SOURCE_BYTES:
+			n=mcp_put(edit dst:, at: n, text: b"{\"error\":\"source_exceeds_max_bytes\"")
+			n=mcp_local(edit dst:, at: n, buffer:)
+			n=mcp_put(edit dst:, at: n, text: b",\"max_source_bytes\":16384,\"ok\":false}")
+			return mcp_done(tag: 3, n:)
+	if maxval!=0:
+		let ch=mcp_tag(s:, p: maxval)
+		if ch!=45 and (ch<48 or ch>57):
+			if listing: return mcp_bad(edit dst:, text: b"`limit` must be an integer")
+			return mcp_bad(edit dst:, text: b"`max_bytes` must be an integer")
+		if not mcp_unsigned(s:, p: maxval):
+			if listing: return mcp_bad(edit dst:, text: b"`limit` must be a positive integer")
+			return mcp_bad(edit dst:, text: b"`max_bytes` must be a positive integer")
+		limit=mcp_limit(listing:, n: mcp_uint(s:, p: maxval))
+		if limit==0:
+			if listing: return mcp_bad(edit dst:, text: b"`limit` must be within 1..=128")
+			return mcp_bad(edit dst:, text: b"`max_bytes` must be within 256..=32768")
+	let event=mcp_begin(s:, p: c.events)
+	if event==0:
+		if listing:
+			n=mcp_put(edit dst:, at: n, text: b"[")
+			n=mcp_copy(edit dst:, at: n, s:, p: path)
+			n=mcp_put(edit dst:, at: n, text: b",")
+			n=mcp_num(edit dst:, at: n, v: as_u64(limit))
+			n=mcp_put(edit dst:, at: n, text: b",")
+			n=mcp_num(edit dst:, at: n, v: as_u64(MCP_MAX_WALK_DEPTH))
+			n=mcp_put(edit dst:, at: n, text: b",")
+			n=mcp_num(edit dst:, at: n, v: as_u64(MCP_MAX_WALK_ENTRIES))
+			n=mcp_put(edit dst:, at: n, text: b"]")
+			return mcp_done(tag: 10, n:)
+		n=mcp_put(edit dst:, at: n, text: b"[")
+		if path==0:
+			n=mcp_put(edit dst:, at: n, text: b"\"app.contract\"")
+		else:
+			n=mcp_copy(edit dst:, at: n, s:, p: path)
+		n=mcp_put(edit dst:, at: n, text: b",")
+		n=mcp_copy(edit dst:, at: n, s:, p: source)
+		n=mcp_put(edit dst:, at: n, text: b",")
+		n=mcp_num(edit dst:, at: n, v: as_u64(MCP_MAX_SOURCE_BYTES))
+		n=mcp_put(edit dst:, at: n, text: b"]")
+		return mcp_done(tag: 11, n:)
+	let err=mcp_get(s:, p: event, key: b"err")
+	if err!=0:
+		let other=mcp_get(s:, p: event, key: b"other")
+		let local=not listing and not buffer and mcp_tag(s:, p: other)==116 and mcp_suffix(s:, p: err, suffix: b"-byte read limit")
+		n=mcp_put(edit dst:, at: n, text: b"{\"detail\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: err)
+		n=mcp_put(edit dst:, at: n, text: b",\"error\":\"workspace_")
+		if listing:
+			n=mcp_put(edit dst:, at: n, text: b"walk_refused\"")
+		else:
+			if buffer:
+				n=mcp_put(edit dst:, at: n, text: b"path_refused\"")
+			else:
+				n=mcp_put(edit dst:, at: n, text: b"read_refused\"")
+		if local: n=mcp_local(edit dst:, at: n, buffer:)
+		n=mcp_put(edit dst:, at: n, text: b",\"ok\":false}")
+		if local and n>limit:
+			n=0
+			n=mcp_put(edit dst:, at: n, text: b"{\"detail\":\"File exceeds 16384-byte read limit\",\"error\":\"workspace_read_refused\"")
+			n=mcp_local(edit dst:, at: n, buffer:)
+			n=mcp_put(edit dst:, at: n, text: b",\"ok\":false}")
+		return mcp_done(tag: 3, n:)
+	if listing:
+		let dir=mcp_item(s:, p: event, index: 0)
+		let files=mcp_item(s:, p: event, index: 1)
+		let truncated=mcp_item(s:, p: event, index: 2)
+		n=mcp_put(edit dst:, at: n, text: b"{\"files\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: files)
+		n=mcp_put(edit dst:, at: n, text: b",\"root_relative\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: dir)
+		n=mcp_put(edit dst:, at: n, text: b",\"truncated\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: truncated)
+		n=mcp_put(edit dst:, at: n, text: b"}")
+		return mcp_done(tag: 2, n:)
+	return mcp_report(s:, event:, limit:, buffer:, edit dst:)

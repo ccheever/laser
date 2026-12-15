@@ -49,6 +49,11 @@ fn ss_check_ring(base: u64,trace: Slice[u8]) -> bool:
 		if i>=64 and released[0]!=seq-64: return false
 		if i<64 and released[0]!=0: return false
 		if ss_push_delivery(queued: i,disconnected: false)!=(trace[i]==1): return false
+	var selected: FixedArray[u64,64]=fixed_new()
+	let count=ss_push_replay(ring: ring.as_slice(),epoch: base,client_epoch: base,client_id: 91,last: 136,present: 3,edit selected: selected.as_mut_slice())
+	if count!=64 or selected[0]!=137 or selected[63]!=200: return false
+	if ss_push_epoch(base:,previous: 41,candidate: 41,replace: true)!=42: return false
+	if ss_push_epoch(base:,previous: 0xffffffffffffffff,candidate: 0xffffffffffffffff,replace: true)!=1: return false
 	return ring[1]==64 and ring[2]==200 and not ss_push_delivery(queued: 0,disconnected: true)
 
 fn ss_check_resume(id,epoch,skel,last: u64) -> u32:
@@ -242,3 +247,73 @@ fn ss_check_tree(s,input: Slice[u8],code: u64,skeleton,done,slots: Slice[u8]) ->
 		if not sw_eq(b: s,p: as_u32(names[2*i]),text: slots.tail(as_u32(name)).take(sw_len(name))): return false
 		count-=1
 	return count==0
+
+fn ss_check_plan(s,input: Slice[u8],digest,status: u64,wire: Slice[u8]) -> bool:
+	var p: FixedArray[u64,4096]=fixed_new()
+	var links: FixedArray[u32,1024]=fixed_new()
+	var names: FixedArray[u64,512]=fixed_new()
+	var aux: FixedArray[u8,8192]=fixed_new()
+	var pool: FixedArray[u8,65536]=fixed_new()
+	var rows: FixedArray[u64,4096]=fixed_new()
+	var tape: FixedArray[u64,8192]=fixed_new()
+	var dst: FixedArray[u8,32768]=fixed_new()
+	var c=sw_io()
+	let size=input.len/8
+	for i in 0..<size:
+		p[i]=sw_read(b: input,edit c:,n: 8)
+	let r=ss_compile_plan_to_screen(s:,p: p.as_slice().take(size),edit links: links.as_mut_slice(),edit names: names.as_mut_slice(),edit aux: aux.as_mut_slice(),edit rows: rows.as_mut_slice(),edit dst: pool.as_mut_slice())
+	if status!=0: return r==status
+	if (r>>32)==0: return false
+	let encoded=ss_screen_template_compile(edit pool: pool.as_mut_slice(),used: as_u32(r>>32),rows: rows.as_slice().take(as_u32(r)*12),roots: 1,version: 1,digest:,edit t: tape.as_mut_slice(),edit slots: names.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return encoded==(as_u64(wire.len)<<32) and sw_eq(b: dst.as_slice(),p: 0,text: wire)
+
+fn ss_check_overrides(s: Slice[u8],seq: u64,expected: Slice[u8]) -> bool:
+	var writes: FixedArray[u64,256]=fixed_new()
+	var live: FixedArray[u64,256]=fixed_new()
+	var index: FixedArray[u32,65536]=fixed_new()
+	var dst: FixedArray[u8,2048]=fixed_new()
+	var c=sw_io()
+	let n=s.len/8
+	for j in 0..<n:
+		writes[j]=sw_read(b: s,edit c:,n: 8)
+	let size=ss_push_overrides(s: b"",writes: writes.as_slice().take(n),edit sorted: index.as_mut_slice(),edit live: live.as_mut_slice())
+	if size>256: return false
+	let r=ss_push_checkpoint(id: 91,latest: seq,s: b"",live: live.as_slice().take(size),edit dst: dst.as_mut_slice())
+	return r==(as_u64(expected.len)<<32) and sw_eq(b: dst.as_slice(),p: 0,text: expected)
+
+fn ss_check_showcase(section: Slice[u8],hash: u64,rev,clicks: u32,unknown,matched: bool,seq: u64,skeleton,stream: Slice[u8]) -> bool:
+	var pool: FixedArray[u8,4096]=fixed_new()
+	var keys: FixedArray[u64,2]=fixed_new()
+	var rows: FixedArray[u64,144]=fixed_new()
+	var slots: FixedArray[u64,24]=fixed_new()
+	var scratch: FixedArray[u64,256]=fixed_new()
+	var dst: FixedArray[u8,4096]=fixed_new()
+	var init: FixedArray[u8,512]=fixed_new()
+	var done: FixedArray[u8,14]=fixed_new()
+	if ss_demo_envelope_digest()!=hash: return false
+	let r=ss_compile_demo_screen(section:,revision: 1,clicks: 0,unknown:,edit rows: rows.as_mut_slice(),edit dst: pool.as_mut_slice(),edit names: keys.as_mut_slice())
+	if r==0: return false
+	let sk=ss_screen_template_compile(edit pool: pool.as_mut_slice(),used: as_u32(r>>32),rows: rows.as_slice().take(as_u32(r)*12),roots: 1,version: 1,digest: hash,edit t: scratch.as_mut_slice(),edit slots: slots.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if sk!=(as_u64(skeleton.len)<<32) or not sw_eq(b: dst.as_slice(),p: 0,text: skeleton): return false
+	let id=scratch[1]
+	let b=pool.as_slice()
+	let h=ss_screen_builder_try_encode_init(id: b.tail(as_u32(keys[0])).take(sw_len(keys[0])),title: b.tail(as_u32(keys[1])).take(sw_len(keys[1])),digest: hash,sandbox: false,edit dst: init.as_mut_slice())
+	let d=ss_screen_done(id:,sandbox: false,edit dst: done.as_mut_slice())
+	if as_u32(h)!=0 or as_u32(d)!=0: return false
+	let n=ss_demo_stream(section:,revision: rev,clicks:,id:,client_id: id,seq:,present: matched,summary: 3,note: 5,init: init.as_slice().take(as_u32(h>>32)),skeleton:,done: done.as_slice(),edit dst: dst.as_mut_slice())
+	return n==(as_u64(stream.len)<<32) and sw_eq(b: dst.as_slice(),p: 0,text: stream)
+
+fn ss_check_caps(s,input: Slice[u8],hash: u64,ts: Slice[u8]) -> bool:
+	var p: FixedArray[u64,4096]=fixed_new()
+	var pool: FixedArray[u8,16384]=fixed_new()
+	var buf: FixedArray[u8,16384]=fixed_new()
+	var used: FixedArray[u64,256]=fixed_new()
+	var m: FixedArray[u64,16391]=fixed_new()
+	var c=sw_io()
+	let n=input.len/8
+	for i in 0..<n:
+		p[i]=sw_read(b: input,edit c:,n: 8)
+	let sizes=ss_envelope_manifest_from_plan(s:,p: p.as_slice().take(n),edit pool: pool.as_mut_slice(),edit m: m.as_mut_slice(),edit buf: buf.as_mut_slice())
+	if (sizes>>32)==0: return false
+	let r=ss_envelope_manifest(s: pool.as_slice().take(as_u32(sizes)),m: m.as_slice().take(as_u32(sizes>>32)),emit_ts: true,edit used: used.as_mut_slice(),edit dst: buf.as_mut_slice())
+	return r==(as_u64(ts.len)<<32) and used[0]==hash and sw_eq(b: buf.as_slice(),p: 0,text: ts)

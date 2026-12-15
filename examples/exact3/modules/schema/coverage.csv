@@ -5,7 +5,7 @@ modules/schema/src/codegen.rs,1096,src,complete,2,codegen.lsrk generated.lsrk na
 modules/schema/src/digest.rs,185,src,complete,2,digest.lsrk projection.lsrk reach.lsrk json.lsrk fields.lsrk,Typed loans. K owns both projections and SHA-256 hex
 modules/schema/src/export.rs,341,src,complete,2,export.lsrk declaration.lsrk pretty.lsrk type_name.lsrk,Contract JSON including sorted packaging inputs and target requirements
 modules/schema/src/lib.rs,1258,src,partial,2,lib.lsrk rows.lsrk validate.lsrk issues.lsrk resources.lsrk,Schema validation and resource order plus target and declaration lookups. Rust still constructs from TOML
-modules/schema/src/local.rs,514,src,partial,2,local.lsrk debug.lsrk permissions.lsrk manifest.lsrk,Android permission decisions and slug and Kotlin package and view tag. Workspace and discovery remain Rust
+modules/schema/src/local.rs,514,src,partial,2,local.lsrk debug.lsrk permissions.lsrk manifest.lsrk imports.lsrk filesystem.lsrk discovery.lsrk sources.lsrk declaration.lsrk,Workspace imports and provider discovery and declarations. Host still combines consulted paths. Malformed manifest errors still differ
 modules/schema/src/local/apple.rs,74,src,partial,2,apple.lsrk manifest.lsrk,Access checks and Mac route fallback. Host reads app.json. Malformed JSON errors lack serde positions
 modules/schema/src/local/parse.rs,361,src,partial,2,parse.lsrk parse_type.lsrk construct.lsrk interface.lsrk,K module reader with local Contract subset. Full syntax diagnostics and grammar not yet available
 modules/schema/src/local/release.rs,295,src,partial,2,release.lsrk containment.lsrk manifest.lsrk,Release comparison and protocol routes. Malformed JSON errors lack serde positions. Construction and file access remain Rust

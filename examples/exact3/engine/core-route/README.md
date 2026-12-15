@@ -5,10 +5,10 @@ Run ./check.sh with the lane environment. Use ./check.sh bench for paired sample
 
 | Rust | K | Ownership |
 |---|---|---|
-| web_entry_url, canonical_url, check_open_patterns | cr_web, cr_canonical, cr_patterns | K builds declarations and borrows Plan rows |
-| Routes, new, table | cr_new and route table | K owns checked configuration and shape validation |
+| web_entry_url, canonical_url, check_open_patterns | cr_canonical modes 1, 0 or 2, 3 | K builds declarations and borrows Plan rows |
+| Routes, new, table | cr_new and cr_table | K owns checked configuration and shape validation |
 | presentations, splits, window_policies, detents, identity_queries | cr_metadata | views into route configuration |
-| Routes::canonical_url, entity_key, resolve_redirect | cr_canonical, cr_entity, cr_redirect | K owns resolution, policy and fallback |
+| Routes::canonical_url, entity_key, resolve_redirect | cr_canonical, cr_resolve | K owns resolution, policy and fallback |
 | from_launch, from_launch_rooted, launch_refusal, launch, launch_rooted | cr_launch | K chooses root mode and keeps refusal |
 | value, entry_value, entry, router | cr_value, cr_entry_value, cr_entry, cr_router | K constructs and validates records. Caller owns published values |
 | selected, Selected, over, tab_return | cr_selected, cr_over, cr_return | borrowed stack, K counts reads and offsets |
@@ -31,12 +31,19 @@ positional snapshots. A short loan latches a retry. Only project a
 result after capacity success. cr_run dispatches the value and selected
 stack operations. The adapter maps the selected offsets back to a
 Rust borrow. It retains the one Rc identity and callback result.
+The public table is decoded from K. Each operation that reads its
+editable rows projects them back through Wire::current. cr_table
+rebuilds the route index and h[6] retains the initial Params order.
+cr_cache stores a router offset and two validity flags. The adapter
+pins the slot region and supplies allocation identity across calls.
+cr_launch owns both the initial open and the boot retry. h[12] holds
+the first refusal and h[7] the final error on failure.
 Published table and metadata are Rust projections. Direct re-exports
 still use the Rust exact-route dependency at the Rust boundary.
 
-Scaffolding comprises 607 Rust adapter lines, 424 Rust capture and
-comparison lines, 44 benchmark lines, 248 Python lines, 77 C lines, 62 JavaScript
-lines and 66 K test helper lines. Generated bindings live in scratch.
+Scaffolding comprises 675 Rust adapter lines, 444 Rust capture and
+comparison lines, 44 benchmark lines, 273 Python lines, 77 C lines, 62 JavaScript
+lines and 65 K test helper lines. Generated bindings live in scratch.
 Run ./check.sh for both replays and the overlay. See research.md for
 scope, concurrency assumptions and timing. Rust remains in production.
 

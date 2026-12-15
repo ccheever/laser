@@ -16,3 +16,6 @@ character.lsrk
 refusal.lsrk
 walk.lsrk
 vendor/base/order.lsrk
+digest.lsrk
+digest_wasm.lsrk
+example.lsrk
