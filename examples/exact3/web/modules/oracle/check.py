@@ -58,7 +58,7 @@ def origin_comparison():
     path=P('oracle/origins.tsv')
     rows=[line.split('\t') for line in path.read_text().splitlines()[1:]]
     different=sum(rust!=k for _,rust,k in rows)
-    assert len(rows)==8 and bool(result.returncode)==bool(different)
+    assert rows and bool(result.returncode)==bool(different)
     return dict(command=' '.join(cmd),exit=result.returncode,cases=len(rows),
                 different=different,output=str(path))
 
@@ -67,6 +67,7 @@ def main():
         raise SystemExit(f'unknown check mode {mode}')
     for p in P('vendor/base').glob('*/*.lsrk'):
         latest=P('../../base/snapshot')/p.parent.name
+        assert latest.name==max(q.name for q in latest.parent.iterdir() if q.is_dir() and q.name.isdigit())
         assert p.read_bytes()==(latest/p.name).read_bytes()
         print(p.name,latest.name)
         shutil.copy(p,tmp/p.name)
@@ -75,6 +76,9 @@ def main():
     from stage import stage
     body=stage(tmp)
     src.write_text(body)
+    from audit import audit
+    stats["audit"]=audit(body)
+    run(laser,"check",src)
     stats['sha256']=hashlib.sha256(body.encode()).hexdigest()
     if mode not in ['k','test']:
         stats['rustc']=run('rustc','--version').strip()

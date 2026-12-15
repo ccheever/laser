@@ -25,6 +25,7 @@ def install(work,root):
     write('../build.rs',build)
     bundle=splice(read('world_bundle.rs'),'    let Some((site, surface))', '    let (options, scale)',adapter('select'))
     bundle=splice(bundle,'fn options(', 'pub(super) fn publish(',adapter('options')+'\n')
+    bundle=bundle.replace('messages: BTreeMap<String, serde_json::Value>,','messages: String,')
     write('world_bundle.rs',splice(bundle,'pub(super) fn publish(', '#[cfg(test)]',adapter('bundle')+'\n'))
     write('world_message.rs',adapter('message'))
     s=splice(read('world.rs'),'pub(crate) fn runtime(', '#[cfg(test)]',adapter('world')+'\n')
@@ -144,7 +145,8 @@ def integrate(work,full):
     root=Path(os.environ['RUST_TREE'])
     tree=install(work,root)
     (tree/'target').mkdir(exist_ok=True)
-    env=dict(os.environ,MODULES_LIB=str(work),BINDINGS=str(work/'webmodules.rs'),RUST_TEST_THREADS='2',
+    from guards import instrument, guard
+    env=dict(os.environ,MODULES_LIB=str(work),BINDINGS=str(instrument(work)),RUST_TEST_THREADS='2',
              NODE_OPTIONS='--require="'+str(Path('../oracle/tempdir.cjs').resolve())+'"')
     cmd=['rustc','--edition=2021','-O','--crate-type=rlib','--crate-name','web_modules_adapter',
          '-L','native='+str(work),'-l','static=webmodules','oracle/adapter/lib.rs','-o',str(work/'libweb_modules_adapter.rlib')]
@@ -177,6 +179,9 @@ def integrate(work,full):
         tests=sorted(set(line.split('\t')[0] for line in trace.read_text().splitlines()))
         result=dict(target_dir='$TMPDIR/linked-target' if base==tree else '$CARGO_TARGET_DIR',command=' '.join(cmd).replace(str(work),'$TMPDIR').replace(str(root),'$RUST_TREE'),
                     exit=status,counts=dict(summary),calls=dict(calls),test_threads=tests)
+        if key=='linked':
+            result['skip']=guard(work,text,env,trace)
+            if result['skip']['survived'] or not result['skip']['refused']: result['exit']=status or 1
         if status:
             result['diagnostics']=diagnostics(text,key,work,root)
         report['targets'][key]=result

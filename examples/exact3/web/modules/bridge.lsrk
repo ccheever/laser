@@ -133,3 +133,24 @@ pub fn web_world_complete(edit request: WebRequest, reply: WebCompletion, cancel
 		result.published=1
 		result.status=0
 	return result
+
+// Bundle publication already produced a compact, checked JSON object per
+// delivery. Keep those bytes across the ABI. Only surface names need quoting.
+@export_abi
+pub fn web_world_declarations(names: Slice[u8], ends: Slice[u32], topics: Slice[u8], offsets: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if ends.len!=offsets.len or not web_modules_table(data: names, ends:): return -2
+	if not web_modules_table(data: topics, ends: offsets): return -2
+	var pos: u32=0
+	if not web_modules_put(edit dst:, edit pos:, s: b"{"): return -1
+	for i in 0..<ends.len:
+		let name=web_modules_span(ends:, index: i)
+		let entry=web_modules_span(ends: offsets, index: i)
+		let doc=topics.tail(entry.start).take(entry.count)
+		if doc.len<2 or doc[0]!=123 or doc[doc.len-1]!=125: return -2
+		if i!=0 and not web_modules_put(edit dst:, edit pos:, s: b","): return -1
+		if not web_modules_json(edit dst:, edit pos:, s: names.tail(name.start).take(name.count)): return -1
+		if not web_modules_put(edit dst:, edit pos:, s: b":"): return -1
+		if not web_modules_put(edit dst:, edit pos:, s: doc): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: b"}"): return -1
+	return as_i64(pos)

@@ -87,8 +87,7 @@ pub(super) fn publish(
             }
         }
     }
-    let messages =
-        serde_json::from_slice(&topics).map_err(|e| format!("{dir}/bridge.json: {e}"))?;
+    let messages = String::from_utf8(topics).unwrap();
     let item = |i: usize| {
         let start = if i == 0 { 0 } else { ends[i - 1] as usize };
         std::str::from_utf8(&names[start..ends[i] as usize]).unwrap()

@@ -2,14 +2,12 @@ use super::Plan;
 use crate::kw;
 
 pub(crate) fn send(plan: &Plan, args: &[String]) -> Result<String, String> {
-    let docs: std::collections::BTreeMap<_, _> = plan
-        .facts
-        .worlds
-        .bundles
-        .iter()
-        .map(|(name, delivery)| (name, &delivery.messages))
-        .collect();
-    let doc = serde_json::to_vec(&docs).unwrap();
+    let bundles = &plan.facts.worlds.bundles;
+    let (surfaces, limits) = kw::table(bundles.keys().map(String::as_str));
+    let (topics, offsets) = kw::table(bundles.values().map(|d| d.messages.as_str()));
+    let doc = kw::text("declarations", |dst| {
+        kw::k::web_world_declarations(&surfaces, &limits, &topics, &offsets, dst)
+    });
     let types: Vec<_> = plan
         .types
         .iter()
@@ -38,7 +36,7 @@ pub(crate) fn send(plan: &Plan, args: &[String]) -> Result<String, String> {
             arg(2),
             arg(3),
             arg(4),
-            &doc,
+            doc.as_bytes(),
             &types,
             &fields,
             &names,

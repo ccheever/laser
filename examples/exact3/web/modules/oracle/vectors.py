@@ -32,10 +32,11 @@ def harvest(run, tmp, save):
             paths.add(p.parent)
             crates[item["target"]["name"]]=p
     libs=[]
-    for dep in ("exact_static_web","exact_plan","url","serde_json","base64"):
+    for dep in ("exact_static_web","exact_plan","url","serde_json","base64","serde"):
         libs.extend(["--extern",dep+"="+str(crates[dep])])
     for path in sorted(paths):
         libs.extend(["-L","dependency="+str(path)])
+    (tmp/"oracle-libs.json").write_text(json.dumps(libs))
     run("rustc","--edition=2021",tmp/"harvest.rs",*libs,"-o",tmp/"harvest")
     result=run(tmp/"harvest")
     committed=Path("oracle/vectors.jsonl")
