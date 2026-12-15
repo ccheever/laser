@@ -1012,6 +1012,25 @@ pub fn audit() {
     rejected(1, &child, 150, &invalid, "height=-5", || {
         Blend::between(FixedRig(bad), FixedRig(bad), 2, Curve::Linear).step(&sim.world(), &at)
     });
+    // Neither endpoint may hide its invalid lens in a valid average.
+    for source_bad in [true, false] {
+        let good = at_x(1.);
+        let (from, to) = if source_bad { (bad, good) } else { (good, bad) };
+        set(5, &[5, 2, 0, 1]);
+        row(1, &a, 16, 3, &[0]);
+        row(1, &[&a[..], &shot(to)].concat(), 16, 3, &[1]);
+        rejected(
+            1,
+            &[&a[..], &shot(from)].concat(),
+            150,
+            &invalid,
+            "height=-5",
+            || {
+                Blend::between(FixedRig(from), FixedRig(to), 2, Curve::Linear)
+                    .step(&sim.world(), &at)
+            },
+        );
+    }
     std::panic::set_hook(old);
 
     // F3. The inactive source is replaced with the last published camera.
