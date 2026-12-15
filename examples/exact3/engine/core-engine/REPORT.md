@@ -1102,3 +1102,11 @@ The revised native comparison matched 1,000,000 typed values,
 1,000,369 image inputs and 101,982 encoded images. Plan K now owns
 both value codecs. The Rust session still holds typed objects and
 the sorted map.
+
+At 01ef04130 the focused engine build passed on both targets
+with 1,039 Lean approvals and 629 residual checks each. The eight
+image tests passed on each native arm and Wasm. All three new
+targeted changes were rejected. See engine/oracle/value-comparison.json.
+The full engine check for this revision has 228 lifecycle changes
+in addition to four initial-value changes. The bc72548b7 combined
+run predates these value codec changes.
