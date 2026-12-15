@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/tool/src/ledger.rs,560,src,untouched,0,,interface only
+apple/tool/src/ledger.rs,560,src,partial,1,names.lsrk,rust_crate only
 apple/tool/src/ledger/v0.rs,349,src,untouched,0,,interface only
 apple/tool/src/ledger_tests.rs,417,test,untouched,0,,oracle pending
