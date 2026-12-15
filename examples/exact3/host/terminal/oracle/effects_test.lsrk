@@ -305,6 +305,8 @@ pub fn test_term_reload_keys() -> bool:
 	if term_reload_keys(data: b"aba",keys: keys.as_slice())!=2: return false
 	keys[0]=missing
 	if term_reload_keys(data: b"aba",keys: keys.as_slice())!=1: return false
+	keys[2]=missing
+	if term_reload_keys(data: b"aba",keys: keys.as_slice())!=1: return false
 	keys[1]=missing
 	if term_reload_keys(data: b"aba",keys: keys.as_slice())!=0: return false
 	keys[0]=TermKey(at: 0,size: 0)
