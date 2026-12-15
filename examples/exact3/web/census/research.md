@@ -116,3 +116,43 @@ On the second sweep all 16 delta faults were refused.
 The first nine sweeps use compiler 9d7587d8. The typed emission sweep,
 38 explicit mutations, complete vector comparison and baseline use
 91ed8193 and its updated Lean checker.
+
+## Integrated experiment
+
+[Observed] Cargo ran the original library, all 86 test targets and
+documentation tests on a scratch overlay. It ran the three assigned
+integration targets once, with the library. Of the remaining 83 targets,
+the first 52 ran in groups of four to limit disk use. Once free space
+increased, the last 31 shared one invocation. The one doc test passed.
+Totals are 1,033 passed, 51 failed and 250 ignored. The 51 failures
+include the four missing TypeScript tools cases and the development
+popover receipt. The Rust test bodies are unchanged. The lead's Linux
+runner disables Internet sockets. [Raw output](oracle/failures/exact-static-web.txt)
+includes messages from nested test processes. Count the enclosing Cargo
+targets once. Comparing panic names, all stock names appeared, plus
+every_browser_fixture_script_parses_without_a_browser, which requires
+the unavailable rolldown/parseAst module. Matching names alone cannot
+rule out additional defects.
+
+[Observed] The dependent exact-web-routes-check first passed 83, failed
+eight and ignored 21. Two tests wrote files into the workspace target
+directory. Using CARGO_TARGET_DIR outside the tree left that directory
+absent. Creating it and rerunning the unchanged test executable passed
+85, failed six and ignored 21. The six panic names match the lead's stock
+failures. Both the [first run](oracle/failures/routes-before-output-directory.txt)
+and [repeat](oracle/failures/exact-web-routes-check.txt) are preserved.
+The driver now creates the directory before running the tests.
+
+[Observed] The test-thread trace saw 25 distinct K bindings in the
+package and 15 in the dependent. A trace row records the first successful
+binding call with that name per thread. It is not a call-volume measure.
+The package run used the 9d7587d8 archive linked before the separate
+full-index, refusal, site, claims and emission consumer modules were
+added. The fresh 91ed8193 checks cover both targets, replay, the generated
+native comparison and benchmark. The older integration failures and
+mixed ownership prevent a rung 3 claim. The test files remain at rung 0.
+
+[Observed] The repository gate exceeded its 60-second wall budget. Its
+four parts passed separately on the merged tree, including 22 caps tests
+and the check of 2,028 references across 45,954 files. See the
+[combined timeout output](oracle/failures/repository.txt).
