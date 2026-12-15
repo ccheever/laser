@@ -74,6 +74,9 @@ if mode=='replay':
 log.update(host=platform.platform(),rustc=run('rustc','--version').strip(),compiler=os.environ['K_PIN'],exact3=os.environ['EXACT3_PIN'])
 if mode=='focused':
     build()
+    joined=combined(work,run)
+    print(joined,flush=True)
+    Path('joined.json').write_text(json.dumps(joined,indent=2)+'\n')
     linked=suites(work,False,run)
     Path('focused.json').write_text(json.dumps(linked,indent=2)+'\n')
     sys.exit(int(any(r['exit'] or not r.get('passed') for r in linked.values())))

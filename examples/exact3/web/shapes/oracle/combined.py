@@ -1,5 +1,5 @@
 """Exercise the landed sibling ratchet with factory declarations in one K unit."""
-import os,shutil
+import os,shutil,json
 from pathlib import Path
 from join import assemble
 
@@ -10,16 +10,9 @@ def combined(work,run):
     here=Path.cwd()
     try:
         os.chdir('..')
-        src=assemble(['shapes'],dest,{})
+        src=assemble(['chunks','bindings','shapes'],dest,{})
     finally:
         os.chdir(here)
-    # The chunks unit currently relies on a source join for its two records.
-    # Bind these explicitly without pulling in the unrelated policy builder.
-    text=src.read_text().replace('from "types.lsrk" import WebSpan',
-        'from "types.lsrk" import WebSpan, WebChunkRatchetError, WebFunctionSpan')
-    at=text.index('\n\n')
-    text=text[:at]+'\n'+Path('../chunks/chunk_api.lsrk').read_text()+text[at:]
-    src.write_text(text)
     run(os.environ['LASER'],'build',src,'--release','--lean','--static-lib',dest/'libtogether.a','--emit-abi',dest)
     run(os.environ['LASER'],'build',src,'--release','--lean','--target=wasm32','-o',dest/'together.wasm')
     wasm=int(run('node','oracle/wasm.mjs',dest/'together.wasm'))
@@ -32,4 +25,12 @@ def combined(work,run):
         shutil.copy(Path('oracle')/p,dest)
     run('rustc','--edition=2021','-O',dest/'combined.rs','-L',dest,'-lstatic=together','-o',dest/'combined',
         env=dict(os.environ,BINDINGS=str(dest/'webjoined.rs')))
-    return dict(wasm=wasm,ratchets=int(run(dest/'combined')))
+    rows=json.loads(Path('../bindings/oracle/queries.json').read_text())
+    styles=sorted({(row[1],(row[4]>>1)&1) for row in rows if row[0]==0})
+    (dest/'style.tsv').write_text(''.join(f'{id}\t{flag}\n' for id,flag in styles))
+    shutil.copy('oracle/styles.rs',dest)
+    shutil.copy('oracle/adapter/style.rs',dest)
+    run('rustc','--edition=2021','-O',dest/'styles.rs','-L',dest,'-lstatic=together','-o',dest/'styles',
+        env=dict(os.environ,BINDINGS=str(dest/'webjoined.rs')))
+    return dict(wasm=wasm,ratchets=int(run(dest/'combined')),style_ids=len(styles),
+                style_printers=int(run(dest/'styles')))

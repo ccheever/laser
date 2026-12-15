@@ -99,7 +99,7 @@ borrows them for subsequent rendering. There is an extra ABI call per
 piece. The whole-suite attempt began before this change. Its result
 cannot establish integration of this final writer.
 
-[observed] The chunks probe assembles shapes through the lead joiner
+[observed] The chunks probe first assembled shapes through the lead joiner
 with the K ratchet body and the two shared record imports. It checks
 the sizes of emitted factory declarations at the measured chunk size
 and both sides of the ratio limit, with the nested flag on and off.
@@ -212,3 +212,29 @@ that attempt. The full run is red and predates the final metrics change.
 The traces and focused rerun cannot substitute for a full integration
 pass. Even a green test run would leave Rust ownership in all five
 files. See NOTES.md for the remaining producer interfaces.
+
+## Updated sibling integration
+
+[observed] After merging 74a884c05, the lead assembler accepted chunks,
+bindings and shapes in one module. The linked factory now consumes the
+numeric flag from web_bindings_style. The bindings group's Rust vectors
+supply 302 style IDs. For each, three length expressions either preserve
+the original printer bytes or select the checked-length fallback. All
+906 comparisons, 90 chunk checks and 1,299 Wasm rows passed in the
+combined build. This tests a new dependency path, beyond the full
+suite attempt above. The binding group still lacks runtime_id and
+fixed_value. The derives group has not ported leaf_updates.rs and
+expression scope construction remains partial.
+
+[observed] A fresh differential harvest from a separate scratch copy
+reproduced all committed rows, including all 22 traced Rust test names.
+The focused build linked the three groups after the merge. It passed
+the nine library and eight integration cases. The combined path is
+covered by the focused rerun, not by the earlier full suite. Scratch
+Rust emits warnings about unused imports, variables and dead methods
+where the adapter replaced their callers.
+
+After the final integration merge the [aggregate check](oracle/failures/npm-check-final.txt)
+again reached the time budget during reference checking. The standalone
+check passed with 1,980 references in 43,451 files, including 299 LLP
+documents, zero errors and zero unchecked references.

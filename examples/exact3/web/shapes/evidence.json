@@ -92,8 +92,8 @@
     }
   },
   "observed": {
-    "component_factories::tests::slice_b_framed_components_and_curve_d_emit_linear_web_factories": 16595,
     "component_factories::tests::hello_stays_zero_js_with_component_factories_enabled": 2,
+    "component_factories::tests::slice_b_framed_components_and_curve_d_emit_linear_web_factories": 16595,
     "component_factories::tests::web_component_factories_obey_w10_linear_js_and_hoisting_ratchets": 1942,
     "markup::row::shapes_extra_live_property": 14,
     "markup::row::shapes_extra_tables": 2,
@@ -137,7 +137,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 22946.182
+    "elapsed_ms": 10760.508
   },
   "vectors": {
     "1": 150,
@@ -198,7 +198,15 @@
   "differential": true,
   "joined": {
     "wasm": 1299,
-    "ratchets": 90
+    "ratchets": 90,
+    "style_ids": 302,
+    "style_printers": 906,
+    "groups": [
+      "chunks",
+      "bindings",
+      "shapes"
+    ],
+    "command": "./check.sh joined"
   },
   "integration": {
     "exact-static-web": {
@@ -242,8 +250,24 @@
       }
     }
   },
-  "full_scope": "24 operations, before K float formatting. Independent stock reruns use the lead failure list plus observed failures.",
+  "full_scope": "24 operations before K metric formatting and style classification via the bindings group. Stock reruns used the lead failure list plus observed failures.",
   "integration_passed": false,
+  "focused": {
+    "0": {
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0,
+      "cmd": "cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/workspace/Cargo.toml -p exact-static-web --lib -- shapes::tests:: component_factories::tests::"
+    },
+    "1": {
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0,
+      "cmd": "cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/workspace/Cargo.toml -p exact-static-web --test root-markup --test row-markup"
+    }
+  },
   "audit": {
     "command": "./oracle/audit.sh *.lsrk",
     "seed": 41,
@@ -287,22 +311,14 @@
     "refused": 366,
     "equivalent": 12,
     "unexpected": [],
-    "errors": []
+    "errors": [],
+    "batches": [
+      "*.lsrk before numeric metrics",
+      "bindings.lsrk environment.lsrk shapes.lsrk",
+      "metrics.lsrk writer.lsrk shapes.lsrk",
+      "writer.lsrk metrics.lsrk"
+    ]
   },
-  "focused": {
-    "0": {
-      "passed": 9,
-      "failed": 0,
-      "ignored": 0,
-      "exit": 0,
-      "cmd": "cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/workspace/Cargo.toml -p exact-static-web --lib -- shapes::tests:: component_factories::tests::"
-    },
-    "1": {
-      "passed": 8,
-      "failed": 0,
-      "ignored": 0,
-      "exit": 0,
-      "cmd": "cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/workspace/Cargo.toml -p exact-static-web --test root-markup --test row-markup"
-    }
-  }
+  "focused_command": "./check.sh focused",
+  "differential_command": "./check.sh differential"
 }

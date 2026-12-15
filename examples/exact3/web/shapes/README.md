@@ -20,7 +20,7 @@ for the experiment and [handoff](NOTES.md) for dependencies.
 |---|---|
 | `./check.sh replay` | K alone on committed vectors, including optimized, ASan/UBSan and Pilot |
 | `./check.sh differential` | Fresh Rust traces, exact vector comparison, Lean builds, Wasm, Rust and K bypass checks and joined checks |
-| `./check.sh joined` | Assemble with the lead's joiner and the chunks ratchet, then compare factory spans |
+| `./check.sh joined` | Assemble with the lead's joiner and chunks and bindings, then compare factory spans and numeric style selection |
 | `./check.sh bench` | Nine alternating declare400 pairs and Rust/Rust controls |
 | `./oracle/audit.sh *.lsrk` | Seed 41, one job, up to 40 further faults per implementation file. Inspect survivors even on a nonzero exit |
 | `./check.sh capture` | Explicitly regenerate vectors from Rust and run the differential checks |
@@ -47,7 +47,7 @@ owns accepted definitions, selectors and window deltas.
 | ViewFunctions::retained, take | The retained flag, token generator, reset and drain remain in Rust |
 | environment, inputs, capture | web_shapes_environment, web_shapes_inputs, web_shapes_capture choose and order carriers, dependency lists and captures |
 | SCOPE, LEAF, HOST, kept, arguments | web_shapes_hooks performs ordered unique replacements and returns the first error. Rust supplies literal hook pairs and chooses the region boundary |
-| component_factories::dynamic_numeric_style | web_shapes_style emits numeric CSS expressions. Rust supplies finite and printer facts and still runs the eligibility checks |
+| component_factories::dynamic_numeric_style | web_bindings_style supplies the numeric flag and web_shapes_style emits numeric CSS expressions. Rust supplies finite and printer facts and still runs the eligibility checks |
 | ensure_factory, emit_use_call | web_component_factories_emit, web_shapes_factory and web_shapes_curry write definitions, occurrence keys, arguments, curried actions and slot helpers. Rust owns the emitted set, scopes, lowerer and callbacks |
 | tests::collect_function_spans | Rust test helper using OXC. The joined probe separately checks web_check_chunk_ratchets with K declarations |
 | view-arms::emit | web_shapes_arms writes conditional, option and keyed calls with framed declarations, route and lazy deltas. Rust reads the plan and runs the scoped key callback |
@@ -82,8 +82,8 @@ The handwritten Rust, Python staging and test harness are scaffolding.
 Only the production K files named in coverage.csv count toward the port.
 
 The ten production K files total 1,172 lines, excluding vendors. The Rust
-adapter directory has 205 lines, including the bypass test and decoder.
-The Rust oracle and benchmark have 983 more. Python holds the staging
+adapter directory has 209 lines, including the bypass test and decoder.
+The Rust oracle and benchmark have 1,026 more. Python holds the staging
 scripts, including injected Rust fragments, and Node drives the Wasm
 comparisons. These counts exclude generated ABI bindings. The staging
 scripts contain substantive Rust logic and are part of the reason for

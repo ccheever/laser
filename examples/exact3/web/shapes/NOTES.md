@@ -5,9 +5,12 @@ base 006 text, number and fields modules. Only web_shapes_emit crosses
 the ABI. It dispatches to web_shapes_read, web_component_factories_emit,
 web_markup_row and the other writers described in [README](README.md).
 The host retains no K pointer. K Markdown builds separately with its
-published Piece adapter. The joined test uses the landed chunks ratchet
-and adds imports for WebFunctionSpan and WebChunkRatchetError. The
-bindings directory has not landed in this checkout.
+published Piece adapter. The lead's assembler joins chunks, bindings
+and shapes in that order. The linked adapter uses web_bindings_style
+for the numeric style bit. The joined test feeds K declarations into
+web_check_chunk_ratchets. The binding-group reader does not currently
+export runtime_id or fixed_value. Leaf update indices and full expression
+scopes are also missing from the respective published owners.
 
 ## For the lead
 

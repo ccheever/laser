@@ -41,9 +41,12 @@ def prepare(work, capture, run):
         shutil.copy('oracle/observe.rs',web/'src')
         lib.write_text(lib.read_text()+'\nmod observe;\n')
     else:
+        joined=work/'together'
+        bridge=joined/'adapter.rs'
+        bridge.write_text(Path('oracle/adapter/bridge.rs').read_text()+Path('oracle/adapter/style.rs').read_text())
         run('rustc','--edition=2021','-O','--crate-type=rlib','--crate-name','shapes_bridge',
-            '-L','native='+str(work),'-l','static=shapes','oracle/adapter/bridge.rs','-o',
-            work/'libshapes_bridge.rlib',env=dict(os.environ,BINDINGS=str(work/'shapes.rs')))
+            '-L','native='+str(joined),'-l','static=together',bridge,'-o',
+            work/'libshapes_bridge.rlib',env=dict(os.environ,BINDINGS=str(joined/'webjoined.rs')))
         from markdown import library
         library(work,run)
         lib.write_text(lib.read_text()+'\nextern crate shapes_bridge; extern crate shapes_markdown;\n')

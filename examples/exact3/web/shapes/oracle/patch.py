@@ -102,6 +102,8 @@ def factories(src,capture):
         """
         return prefix+'let expr='+emit(capture,20,'&args','&[prop,&value]',body[len('let expr = '):].strip().rstrip(';'))+';\n'
     s=section(s,'let expr = match printer','    Ok(Some(expr))',style)
+    if not capture:
+        s=s.replace('crate::bindings::styles::numeric(b).is_some()','crate::shapes_bridge::numeric(b.id)')
     path.write_text(s)
 
 def markup(src,capture):

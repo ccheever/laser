@@ -26,7 +26,8 @@ like the diagnostic to identify the expression. See LLP 0037.001.
 
 * shapes.rs depends on the binding graph, census, literal projection,
   handler walk, leaf update indices and route ancestry. The bindings
-  group is absent at the last merge. The selection map and action/body
+  slice supplies style flags but lacks runtime_id and fixed_value.
+  Derives lists leaf_updates.rs as untouched. The selection map and action/body
   intern table belong to the same plan generation. A per-call writer
   cannot be the owner of either table. The adapter currently supplies
   the candidate rows, stores the result and drains the view batch.
@@ -35,7 +36,7 @@ like the diagnostic to identify the expression. See LLP 0037.001.
   literal call and the unchanged publisher lint failed. Restoring the
   Rust guard fixed the lint. Its source-level mutation must be ported
   with the sink by the owner of that test.
-* component_factories.rs needs the lowerer's finite and numeric facts,
+* component_factories.rs needs the lowerer's finite-expression proofs,
   the effectful scopes for slots and actions, and the shared set of
   emitted definitions. The code that requests those bodies and records
   each new definition remains Rust.
