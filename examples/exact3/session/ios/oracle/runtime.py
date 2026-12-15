@@ -99,6 +99,8 @@ def integrated(run,report):
     run(*binary,cwd=workspace)
     expected=command_cases(run)
     shutil.rmtree(crate/'examples/ios_vectors',ignore_errors=True)
+    from stock import navigation
+    stock=navigation(run,report)
     install(tree,crate)
     # The original uses Scratch::new with absolute /tmp. Leave the test
     # untouched. Run its two refusals separately with a private scratch root.
@@ -129,8 +131,4 @@ def integrated(run,report):
             probe.pop('stderr')
             probe.pop('stdout')
         else: cli=False
-    failed="test a_refused_publication_or_fixture_leaves_both_journeys_observable ... FAILED"
-    if not ok and failed in (work/"exact-session-ios.log").read_text():
-        from stock import navigation
-        navigation(run,report)
-    if not (ok and cli): raise RuntimeError('Cargo test failure, see rung3')
+    if not (ok and cli and stock): raise RuntimeError("Cargo test failure, see rung3")

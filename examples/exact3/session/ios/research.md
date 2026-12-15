@@ -182,8 +182,8 @@ test files remain untouched.
 
 ## Audit notes
 
-The ten paired samples for this checkout have medians of 22.41 ms for Rust
-and 37.78 ms for K. Process maxima for the two separate runs are 1,933,312
+The ten paired samples for this checkout have medians of 16.74 ms for Rust
+and 30.93 ms for K. Process maxima for the two separate runs are 1,933,312
 bytes each. The native microbenchmark includes the ABI crossing.
 Machine contention and the small workload make these poor predictors for
 a device session.
@@ -207,7 +207,7 @@ compiler. The registry, combined archive and tests all load from disk.
 The earlier checks used the lane environment pin 9d7587d8. When the
 environment moved to 91ed8193 I stopped that run during the stock
 command phase (exit 143) and restarted both the benchmark and full check
-with the new compiler and Lean checker. The timings above use this pin.
+with the new compiler and Lean checker. The final timings above use the subsequent 335a4d45 pin.
 
 A direct rustc preview of the adapter first needed the canvas fixture
 and Debug for Tickets. An overlapping Cargo rebuild temporarily removed
@@ -316,9 +316,22 @@ pool tests, so these are test executions. The failures were as follows.
   The Apple products helper expects a line ending directly after save.
   In the reference, apps/navigation-forms/app.contract:77 has a colon
   after save. Keep the original test, seed helper and fixture intact.
-  The runner restores the stock crate in scratch to compare this failure.
+  The runner tests the stock crate in scratch before installing the adapter.
 
 The repository whitespace check on the whole delta reported
 `examples/exact3/session/ios/vendor/session/carriers/startup.lsrk:137: new blank line at EOF.`
 The vendor must match the provider. git diff --check excluding vendor
 passed.
+
+## Update 6
+
+With 335a4d45 a sibling can now work on a borrowed arena for a single
+invocation and accept an edit of a shared numeric record. The joined
+sources keep private records, vendor definitions with non-numeric
+fields and the connected native export set. No local record definition
+is duplicated. The ticket, row and progress arrays are already controlled
+by K over lent buffers. The channel payloads still reference live Rust
+callbacks and workers. Callbacks with captures or stored choices cannot
+be supplied as a K function parameter, and borrowed arenas cannot retain
+them across ABI calls. The design path requires the compiler and typed
+Forma projection. Shared numeric records alone do not replace these.
