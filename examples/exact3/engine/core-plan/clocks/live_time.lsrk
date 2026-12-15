@@ -262,7 +262,7 @@ pub fn cp_clocks_effect(op: u64, step: u32, role: bool) -> u32:
 pub fn cp_clocks_layout(rows: Slice[u64], writes: u64, edit sizes: Slice[u32]) -> u32:
 	if sizes.len!=3 or rows.len==0 or rows[0]>as_u64(cp_clocks_capacity(rows)): return 2
 	let limit=as_u64(0xffffffff/CP_CLOCKS_BYTES)
-	if rows[0]>limit or writes>limit-rows[0]: return 1
+	if writes>limit or rows[0]>limit-writes: return 1
 	let n=as_u32(rows[0]+writes)
 	sizes[0]=1+CP_CLOCKS_WORDS*n
 	sizes[1]=CP_CLOCKS_BYTES*n

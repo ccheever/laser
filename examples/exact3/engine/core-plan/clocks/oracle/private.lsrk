@@ -189,3 +189,31 @@ pub fn test_cp_clocks_publish() -> bool:
 	if cp_clocks_prune(edit rows: a.as_mut_slice(), edit bytes: b.as_mut_slice(), edit cursor: q.as_mut_slice().take_mut(3), live: false)!=1: return false
 	if cp_clocks_prune(edit rows: a.as_mut_slice(), edit bytes: b.as_mut_slice(), edit cursor: q.as_mut_slice().take_mut(3), live: false)!=0: return false
 	return a[0]==0
+
+pub fn test_cp_clocks_bad_completion() -> bool:
+	var a: FixedArray[u64, 7]=fixed_new()
+	var b: FixedArray[u64, 7]=fixed_new()
+	if cp_clocks_requests(flags: 31, on: true)!=3: return false
+	if cp_clocks_step(flags: 31, ms: 1, live: true, now: 1.0, cutoff: 0.0, edit slot: a.as_mut_slice())!=1: return false
+	b[5]=1
+	if cp_clocks_step(flags: 32, ms: 1, live: true, now: 1.0, cutoff: 0.0, edit slot: b.as_mut_slice())!=1: return false
+	if cp_clocks_finish(flags: 31, ms: 1, live: true, ok: true, nominal: 0.0, done: 1.0, cutoff: 1.0, advanced: a.as_slice(), old: b"", current: b"", edit slot: b.as_mut_slice())!=1: return false
+	if cp_clocks_finish(flags: 31, ms: 1, live: true, ok: true, nominal: 0.0, done: 1.0, cutoff: 1.0, advanced: b.as_slice(), old: b"", current: b"", edit slot: a.as_mut_slice())!=1: return false
+	a[5]=1
+	return cp_clocks_finish(flags: 32, ms: 1, live: true, ok: true, nominal: 0.0, done: 1.0, cutoff: 1.0, advanced: a.as_slice(), old: b"", current: b"", edit slot: b.as_mut_slice())==1
+
+pub fn test_cp_clocks_shrinking_timer() -> bool:
+	var a: FixedArray[u64, 14]=fixed_new()
+	var b: FixedArray[u8, 320]=fixed_new()
+	var e: FixedArray[u64, 7]=fixed_new()
+	if cp_time_context(defaults: true, epoch: 0, offset: 0, locale: b"", zone: b"", edit meta: a.as_mut_slice().take_mut(4), edit text: b.as_mut_slice().take_mut(8))!=1: return false
+	if cp_live_times_has_text(rows: a.as_slice().take(0), id: 1): return false
+	a[0]=2
+	if cp_live_times_has_text(rows: a.as_slice(), id: 1): return false
+	a[0]=0
+	if cp_live_times_write(edit rows: a.as_mut_slice(), edit bytes: b.as_mut_slice(), id: 1, op: 0, present: true, bits: 0, text: b"time")!=0: return false
+	if cp_live_times_write(edit rows: a.as_mut_slice(), edit bytes: b.as_mut_slice(), id: 1, op: 1, present: true, bits: f64_to_bits(3600000.0), text: b"")!=0: return false
+	if cp_live_times_write(edit rows: a.as_mut_slice(), edit bytes: b.as_mut_slice(), id: 1, op: 2, present: true, bits: 0, text: b"timer")!=0: return false
+	if cp_live_times_stage(edit rows: a.as_mut_slice(), edit bytes: b.as_mut_slice(), edit effects: e.as_mut_slice(), at: 0.0, epoch: 0.0, offset: 0.0, changed: false)!=0 or a[11]!=1: return false
+	if cp_live_times_stage(edit rows: a.as_mut_slice(), edit bytes: b.as_mut_slice(), edit effects: e.as_mut_slice(), at: 1000.0, epoch: 0.0, offset: 0.0, changed: false)!=0: return false
+	return a[11]==1 and e[0]==1 and e[2]==3
