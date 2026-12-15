@@ -907,3 +907,17 @@ pub fn test_cl_expressions_statement_graph() -> bool:
   if cl_expr_assign_step(step: 2, typed: true, tracing: false)!=4: return false
   if cl_expr_assign_step(step: 3, typed: true, tracing: true)!=4: return false
   return cl_expr_assign_step(step: 4, typed: true, tracing: true)==0
+
+pub fn test_cl_expressions_statement_validation_order() -> bool:
+  facets fuel
+  var node: FixedArray[u32,4]=fixed_new()
+  var events: FixedArray[u64,10]=fixed_new()
+  var slots: FixedArray[u64,2]=fixed_new()
+  node[1]=1
+  let empty=node.as_slice().take(0)
+  if cl_expressions_share_pictures(text: b"\xff", nodes: node.as_slice(), attrs: empty, files: empty, edit slots: slots.as_mut_slice())!=CL_NONE: return false
+  if cl_expressions_share_pictures(text: b"a", nodes: node.as_slice(), attrs: empty, files: empty, edit slots: slots.as_mut_slice())!=0: return false
+  if cl_expr_command_plan(name: b"share", argc: 1, origin: false, canvas: false, fields: empty, edit events: events.as_mut_slice())!=5: return false
+  if events[0]!=0x300000000 or events[1]!=0x400000000: return false
+  if cl_expr_command_plan(name: b"scrollIntoView", argc: 2, origin: false, canvas: false, fields: empty, edit events: events.as_mut_slice())!=5: return false
+  return events[1]==0x600000000 and events[2]==0x700000000 and events[3]==0x800000000
