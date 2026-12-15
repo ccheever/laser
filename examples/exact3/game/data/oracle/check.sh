@@ -5,7 +5,7 @@ cd "$LANE_ROOT/laser/examples/exact3/game/data"
 export TMPDIR="$LANE_ROOT/scratch"
 export S="$(mktemp -d "$TMPDIR/check.XXXXXX")"
 echo "$S"
-cat text.lsrk > "$S/gd.lsrk"
+cat $(cat modules) > "$S/gd.lsrk"
 cat "$S/gd.lsrk" tests/*.lsrk > "$S/suite.lsrk"
 for target in native64 wasm32; do
   "$LASER" verify "$S/gd.lsrk" --target="$target" --lean --json > "$S/$target.json"
@@ -19,7 +19,7 @@ clang -std=c11 -O3 -ffp-contract=off -c "$S/abi/gd.c" -o "$S/gd.o"
 here=$PWD
 cd "$LANE_ROOT/rust/game"
 cargo build --offline --locked --release -p exact-game-data
-rustc --edition=2021 -Copt-level=3 -Coverflow-checks=yes "$here/oracle/check.rs" \
+rustc --test -Cdebug-assertions=yes --edition=2021 -Copt-level=3 -Coverflow-checks=yes "$here/oracle/check.rs" \
   --extern exact_game_data="$CARGO_TARGET_DIR/release/libexact_game_data.rlib" \
   -Clink-arg="$S/gd.o" -o "$S/check"
 "$S/check"

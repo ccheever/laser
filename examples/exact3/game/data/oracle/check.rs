@@ -7,7 +7,9 @@ fn numbers() -> Vec<u64>{
     v.extend((0..4096u64).map(|i|i.wrapping_mul(0x2545f4914f6cdd1d)));
     v
 }
-fn main(){
+mod text; mod hash;
+#[test]
+fn padded(){
     for n in numbers(){
         let mut buf=[99;17];
         assert_eq!(k::gd_hex16(&mut buf,n),Ok(16));

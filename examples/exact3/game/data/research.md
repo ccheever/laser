@@ -11,3 +11,11 @@ system archiver rejected rcsD ("ar: illegal option -- D"). The harness
 links the emitted C object directly. Explicit Wasm export of an unprefixed
 test failed ("symbol exported via --export not found: test_gd_hex16").
 ABI exports use the laser_ prefix.
+
+[observed] Text and streaming hash. Adapted examples/game/digest.lsrk
+and its partition and overflow tests. Nine three-arm tests also ran
+on Wasm. Eighteen oracle tests include all 13 text cases, 300 other-key
+SipHash comparisons and intermediate states. Production Lean approved
+76/91 on each target. Names and length prefixes are runtime values.
+Joined K source avoids a foreign call between rounds. Stack arrays
+and caller-provided bounded destinations avoid retaining loans.
