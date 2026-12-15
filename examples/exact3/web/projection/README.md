@@ -59,7 +59,7 @@ one CARGO_TARGET_DIR. The following modes isolate individual stages.
   controls, document and page. Keep the original seed for a rerun.
 
 Scaffolding consists of 280 lines of Rust oracle code and 45 of Rust
-adapter and tracing, plus 363 Python, 20 shell, 34 JavaScript and 250 K fixture
+adapter and tracing, plus 368 Python, 20 shell, 34 JavaScript and 250 K fixture
 lines under oracle. These and the unchanged base snapshot have no
 ported-line credit.
 
