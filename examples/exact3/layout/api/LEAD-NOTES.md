@@ -454,3 +454,32 @@ The directory retains nothing on a declined offer. Use la_session_overlay
 for sorted child insertion and la_session_forget for removal. Both
 check the full generation. Give replacement or removal a free retired
 overlay slot and drain it before consuming another displaced set.
+
+## Integration at aa1a78cb3
+
+### tree, jobs and txn
+
+Accepted the session handoff request in tree/NOTES.md. Keep the existing
+shared types. The lead will supply the session binding for the tree
+journal. Keep the session, generation, tree identity, active slot, full
+node key and owned snapshot token together. Resolve them before any
+write, capture, restore or discard. Snapshot both payload and leaf
+before publishing the entry. Return the old contribution before the
+leaf, then restore the row and drain the ancestor walk. Keep the entry
+until the walk finishes. Commit and cancellation consume the saved
+payloads once. The existing tree owner, txn journal and observation
+journal remain authoritative. No group should introduce another copy.
+The Rust callback that lends all of those owners remains open.
+
+The isolated work cursor requested by txn is in work.lsrk. See
+“Resuming isolated work” in the README. Keep the host solver attached to
+the ticket through suspension. For the new report path, the lead will
+also recognize fresh txn/evidence.json under CARGO_TARGET_DIR.
+
+### graph, scene and text
+
+No shared changes needed. Keep the independent seven-word calculation
+row and tree import in graph. The production join already orders lists
+before graph. Preserve the scene vacancy sentinel and the single take
+of the kept receipt. Scene's interim loan is eleven words. The new text
+and scene error priorities apply to their borrowers.

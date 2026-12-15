@@ -147,7 +147,7 @@ def group_counts(report):
 
 # Some group checks write their report only under CARGO_TARGET_DIR.
 # Keep the previous report intact and never count it as a new result.
-TARGET_REPORTS={"lengths":"layout-lengths","text":"text","leaf":"leaf"}
+TARGET_REPORTS={"lengths":"layout-lengths","text":"text","leaf":"leaf","txn":"txn"}
 
 
 def file_version(path):
