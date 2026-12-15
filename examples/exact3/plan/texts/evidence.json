@@ -8,9 +8,9 @@
         "command": "/Users/ccheever/k-port/tools/laser/target/release/laser verify $WORK/texts.lsrk --lean --json",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 758,
+        "approved": 760,
         "sites": 1165,
-        "residual": 407
+        "residual": 405
       },
       {
         "command": "/Users/ccheever/k-port/tools/laser/target/release/laser build $WORK/texts.lsrk --release --lean --emit-abi textsabi --static-lib libtexts.a",
@@ -21,9 +21,9 @@
         "command": "/Users/ccheever/k-port/tools/laser/target/release/laser verify $LANE_ROOT/laser/examples/exact3/plan/texts/requests.lsrk --lean --target=wasm32 --json",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 3,
+        "approved": 5,
         "sites": 15,
-        "residual": 12
+        "residual": 10
       },
       {
         "command": "/Users/ccheever/k-port/tools/laser/target/release/laser build $LANE_ROOT/laser/examples/exact3/plan/texts/requests.lsrk --lean --release --target=wasm32 -o requests.wasm",
@@ -377,6 +377,12 @@
         "cwd": "$WORK",
         "exit": 1,
         "rejected": true
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/count_guard.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
       }
     ],
     "3": [
@@ -424,7 +430,7 @@
     "literal_needles": 0,
     "largest_array_bytes": 480
   },
-  "scalar_cases": 14923,
+  "scalar_cases": 14926,
   "records": {
     "qualified": 48,
     "used": [
