@@ -24,6 +24,9 @@ modules = {
 
 
 def suite(name, selected=None):
+    if name in ("linemap","paragraph"):
+        from inline_cases import suite as line_suite
+        return line_suite()
     ops, files = next((ops, files) for ops, files in modules.items() if name in files)
     body = "\n".join(Path(f+".lsrk").read_text() for f in files)
     if 11 in ops:

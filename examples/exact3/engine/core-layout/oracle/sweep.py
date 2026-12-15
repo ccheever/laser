@@ -24,7 +24,7 @@ def signature(file):
 
 def sweep(run=True):
     files = [str(p) for pat in ("*.lsrk", "leaf/*.lsrk") for p in sorted(Path(".").glob(pat))
-             if p.name != "types.lsrk"]
+             if p.name not in ("types.lsrk","line_types.lsrk")]
     out = Path(os.environ["CARGO_TARGET_DIR"]).parent/"audit"
     commands = []
     results = {}

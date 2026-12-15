@@ -2,7 +2,7 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 engine/core-layout/src/convert.rs,389,src,partial,2,convert.lsrk,"Overflow and leaf sizing. Rust owns style, column and solver conversion."
 engine/core-layout/src/flush.rs,249,src,partial,2,flush.lsrk,"Delta frame. Rust owns solver, publication, deduplication and cancellation."
 engine/core-layout/src/inline.rs,1017,src,partial,2,inline.lsrk,Font index. Rust owns shaping and paragraphs.
-engine/core-layout/src/inline_tests.rs,1498,test,untouched,0,,Rust oracle
+engine/core-layout/src/inline_tests.rs,1498,test,partial,2,linemap.lsrk paragraph.lsrk,All 12 cases supply routing or settled line operations. Full shaping and EXGL output and the final solver geometry still require Rust.
 engine/core-layout/src/leaf.rs,1479,src,partial,2,leaf.lsrk,Leaf eligibility and natural height. Rust measures.
 engine/core-layout/src/leaf/reservation.rs,52,src,complete,2,leaf/reservation.lsrk,"K owns the radix index, change detection, snapshot and refresh decisions. Rust lends storage, holds Rc strings and applies requests."
 engine/core-layout/src/leaf/select.rs,72,src,complete,2,leaf/select.lsrk,Caption and value selection plus refresh and intrinsic cache protocol. Host supplies measured widths and applies requests.

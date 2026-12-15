@@ -2,6 +2,7 @@
 import collections
 from concurrent.futures import ThreadPoolExecutor
 import audit
+import inline_cases
 from tree import orphan_source
 import hashlib
 import json
@@ -47,7 +48,7 @@ def join(paths):
 
 production = join(["vendor/layout/api/shared.lsrk", "types.lsrk", "templates.lsrk", "table.lsrk","leaf.lsrk","modal.lsrk","inline.lsrk","terminal.lsrk","math.lsrk","vendor/base/text.lsrk","text_edit.lsrk","windows.lsrk",
     "vendor/layout/api/core/budget.lsrk","lib.lsrk","undo.lsrk","unmount.lsrk","state.lsrk",
-    "convert.lsrk","leaf/reservation.lsrk","leaf/select.lsrk","observations.lsrk","flush.lsrk"])
+    "convert.lsrk","leaf/reservation.lsrk","leaf/select.lsrk","observations.lsrk","flush.lsrk","paragraph.lsrk"])+"\n"+inline_cases.owner_source()
 def unique_names(k):
     names = re.findall(r"^(?:pub )?(?:fn|const|record|sum|owner) +([a-zA-Z_]\w*)", k, re.M)
     duplicates = [name for name,n in collections.Counter(names).items() if n>1]
@@ -154,6 +155,7 @@ native_rows=len(vectors.splitlines())
 run("python3","oracle/integrate.py","bridge",cwd=root)
 bridge=json.loads((work/"bridge.json").read_text())
 assert bridge["compared"]==native_rows
+inline_receipt=json.loads(run("python3","oracle/inline_cases.py",cwd=root))
 vectors=committed
 suite=production+"\n"+orphan_source()+join(["oracle/poll_replay.lsrk","oracle/undo_replay.lsrk","oracle/reservation_replay.lsrk","oracle/select_replay.lsrk","oracle/columns_replay.lsrk","oracle/text_replay.lsrk","oracle/turn_replay.lsrk","oracle/replay.lsrk"])
 counts=collections.Counter()
@@ -165,6 +167,7 @@ for index,line in enumerate(vectors.splitlines()):
     literal="".join(f"\\x{x:02x}" for x in data)
     case=f'\npub fn test_cl_{index}() -> bool:\n\tfacets fuel\n\treturn cl_case(b"{literal}")\n'
     suite+=case
+suite+="\n"+inline_cases.line_cases()
 unique_names(suite)
 (work/"replay.lsrk").write_text(suite)
 tests=json.loads(run(laser,"test","replay.lsrk","--target=native64","--json"))
@@ -211,7 +214,7 @@ result=dict(rust=env["EXACT3_PIN"],laser=env["K_PIN"],compiler=compiler,rustc=ru
             k_sha256=hashlib.sha256(production.encode()).hexdigest(),
             rungs={"1":dict(commands=commands["1"],lean=proof,base=base_versions,dependencies=dependency_check.splitlines()),
                    "2":dict(commands=dict(collections.Counter(commands["2"])),vectors=counts,native_rows=native_rows,tests=tests,
-                            wasm=wasm,generated=generated,adapter=bridge,replay_sha256=hashlib.sha256(suite.encode()).hexdigest(),
+                            wasm=wasm,inline=inline_receipt,generated=generated,adapter=bridge,replay_sha256=hashlib.sha256(suite.encode()).hexdigest(),
                             equivalent_F11=f11['passed'],rejected_mutations=list(mutations)),
                    "3":dict(commands=[],passed=0)})
 pool.shutdown()

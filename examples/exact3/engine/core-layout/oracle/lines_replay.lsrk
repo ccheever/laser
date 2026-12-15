@@ -1,0 +1,79 @@
+fn cl_test_lines(data: Slice[u8]) -> bool:
+	facets fuel, no_gc
+	var table: ClLines=ClLines()
+	var p: u32=0
+	while p<data.len:
+		let op=data.read_u32_le(p)
+		let txn=data.read_u32_le(p+4)!=0
+		let slot=data.read_u32_le(p+8)
+		let gen=data.read_u32_le(p+12)
+		let id=data.read_u32_le(p+16)
+		let expected=(as_u64(data.read_u32_le(p+20))<<32)|as_u64(data.read_u32_le(p+24))
+		let actual=table.step(op:, txn:, slot:, gen:, id:)
+		if actual!=expected: return false
+		let count=(as_u64(data.read_u32_le(p+32))<<32)|as_u64(data.read_u32_le(p+28))
+		if table.step(op: 5, txn: false, slot: 0, gen: 0, id: 0)!=count: return false
+		p+=36
+	return true
+
+fn cl_test_policy(data: Slice[u8]) -> bool:
+	facets fuel
+	var p: u32=0
+	while p<data.len:
+		let actual=cl_paragraph(kind: data.read_u32_le(p), inline_ready: data.read_u32_le(p+4)!=0, feature: data.read_u32_le(p+8)!=0, native: data.read_u32_le(p+12), authored: data.read_u32_le(p+16))
+		if actual!=(data.read_u32_le(p+20)!=0): return false
+		p+=24
+	return true
+
+pub fn test_cl_invalid_line_op() -> bool:
+	facets fuel, no_gc
+	var table: ClLines=ClLines()
+	if table.step(op: 6, txn: false, slot: 0, gen: 0, id: 0)!=18446744073709551615: return false
+	return table.step(op: 5, txn: true, slot: 0, gen: 0, id: 0)==0
+
+pub fn test_cl_hyphen_boundaries() -> bool:
+	if cl_paragraph(kind: 4, inline_ready: true, feature: true, native: 65535, authored: 65535): return false
+	if cl_paragraph(kind: 1, inline_ready: true, feature: true, native: 0, authored: 0): return false
+	if not cl_paragraph(kind: 1, inline_ready: true, feature: false, native: 0, authored: 0): return false
+	if not cl_paragraph(kind: 4, inline_ready: true, feature: true, native: 65536, authored: 65536): return false
+	if not cl_paragraph(kind: 1, inline_ready: true, feature: true, native: 2, authored: 1): return false
+	if cl_paragraph(kind: 1, inline_ready: false, feature: true, native: 2, authored: 1): return false
+	return not cl_paragraph(kind: 2, inline_ready: true, feature: true, native: 2, authored: 1)
+
+// Insert at both ends, overwrite an existing generation, remove the
+// head, and roll back over a different cardinality. All u32 IDs are live.
+pub fn test_cl_line_order() -> bool:
+	facets fuel, no_gc
+	var t: ClLines=ClLines()
+	for n in 0..<40:
+		if t.step(op: 1, txn: false, slot: 39-n, gen: 1, id: n)!=4294967296+as_u64(n): return false
+	if t.step(op: 1, txn: false, slot: 7, gen: 0, id: 0)!=4294967296: return false
+	if t.step(op: 1, txn: false, slot: 7, gen: 4294967295, id: 4294967295)!=8589934591: return false
+	if t.step(op: 0, txn: true, slot: 7, gen: 2, id: 0)!=0: return false
+	if t.step(op: 2, txn: true, slot: 7, gen: 2, id: 0)!=0: return false
+	if t.step(op: 1, txn: true, slot: 7, gen: 1, id: 32)!=4294967328: return false
+	if t.step(op: 5, txn: false, slot: 0, gen: 0, id: 0)!=42: return false
+	if t.step(op: 1, txn: true, slot: 7, gen: 1, id: 99)!=4294967395: return false
+	if t.step(op: 2, txn: true, slot: 0, gen: 1, id: 0)!=0: return false
+	if t.step(op: 2, txn: true, slot: 39, gen: 1, id: 0)!=0: return false
+	if t.step(op: 5, txn: false, slot: 0, gen: 0, id: 0)!=4294967336: return false
+	if t.step(op: 0, txn: false, slot: 7, gen: 1, id: 0)!=4294967395: return false
+	if t.step(op: 0, txn: false, slot: 0, gen: 1, id: 0)!=0: return false
+	if t.step(op: 0, txn: false, slot: 39, gen: 1, id: 0)!=0: return false
+	for j in 1..<39:
+		if j!=7 and t.step(op: 0, txn: false, slot: j, gen: 1, id: 0)!=4294967335-as_u64(j): return false
+	if t.step(op: 4, txn: false, slot: 0, gen: 0, id: 0)!=0: return false
+	for j in 0..<40:
+		if t.step(op: 0, txn: false, slot: j, gen: 1, id: 0)!=4294967335-as_u64(j): return false
+	if t.step(op: 0, txn: false, slot: 7, gen: 0, id: 0)!=4294967296: return false
+	return t.step(op: 0, txn: false, slot: 7, gen: 4294967295, id: 0)==8589934591
+
+pub fn test_cl_line_short_storage() -> bool:
+	facets fuel, no_gc
+	var src: Arena[ClLineEntry]=arena_new(0)
+	var dst: Arena[ClLineEntry]=arena_new(1)
+	let item=ClLineEntry(slot: 1, generation: 2, line: 3)
+	if not cl_line_insert(edit rows: src, at: 0, item: item): return false
+	if cl_line_insert(edit rows: dst, at: 0, item: item): return false
+	if cl_line_snapshot(src: src, edit dst: dst): return false
+	return dst.len==0 and src.len==1
