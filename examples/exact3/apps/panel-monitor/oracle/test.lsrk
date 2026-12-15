@@ -1,0 +1,68 @@
+pub fn test_panel_retry() -> bool:
+	var r: FixedArray[u64, 243]=fixed_new()
+	var p: FixedArray[u32, 6240]=fixed_new()
+	var small: FixedArray[u32, 1]=fixed_new()
+	if panel_picture(edit ring: r.as_mut_slice(), source: b"load-history", edit pixels: p.as_mut_slice())!=0: return false
+	let _=panel_add(edit ring: r.as_mut_slice(), busy: 0, full: 0)
+	if panel_picture(edit ring: r.as_mut_slice(), source: b"load-history", edit pixels: small.as_mut_slice())!=-1: return false
+	if panel_picture(edit ring: r.as_mut_slice(), source: b"bad", edit pixels: p.as_mut_slice())!=0: return false
+	if r[2]!=3: return false
+	if panel_picture(edit ring: r.as_mut_slice(), source: b"load-history", edit pixels: p.as_mut_slice())!=6240: return false
+	if r[2]!=2: return false
+	if panel_picture(edit ring: r.as_mut_slice(), source: b"memory-history", edit pixels: p.as_mut_slice())!=6240: return false
+	return r[2]==0 and p[6239]==255
+
+pub fn test_panel_no_publication() -> bool:
+	var ring: FixedArray[u64, 243]=fixed_new()
+	var panel: FixedArray[u64, 9]=fixed_new()
+	var b: FixedArray[u8, 1]=fixed_new()
+	if panel_stats(cpu: b"", load: b"", total_file: b"", available_file: b"", uptime: b"", thermal: b"", hostname: b"", edit ring: ring.as_mut_slice(), edit dst: b.as_mut_slice(), edit fields: panel.as_mut_slice()): return false
+	if panel_encode(s: b" ", edit dst: b.as_mut_slice())!=-1: return false
+	if panel_encode(s: b"\xff", edit dst: b.as_mut_slice())!=-2: return false
+	if panel_request(keyboard: false, title: b"", text: b"", edit dst: b.as_mut_slice())!=-1: return false
+	if panel_field(body: b"\x22x\x22:\x22ab\x22", key: b"x", edit dst: b.as_mut_slice())!=-3: return false
+	return ring[1]==0 and ring[2]==0
+
+pub fn test_panel_effects() -> bool:
+	if panel_host(step: 4, present: false)!=6 or panel_host(step: 4, present: true)!=5: return false
+	for i in 0..<3:
+		if panel_host(step: i, present: false)!=i+1: return false
+	for i in 1..<6:
+		if panel_post(step: i, ok: false, line: b"")!=7: return false
+		if panel_post(step: i, ok: true, line: b"\x0d\x0a")!=i+1: return false
+	return panel_post(step: 4, ok: true, line: b"Host: flipctl") == 4
+
+pub fn test_panel_cli() -> bool:
+	for i in 0..<4:
+		if panel_main(step: i, ok: true, arg: b"", file: false, linux_host: false)!=i+1: return false
+	if panel_main(step: 4, ok: true, arg: b"--frame", file: false, linux_host: false)!=9: return false
+	if panel_main(step: 4, ok: true, arg: b"--frame", file: true, linux_host: true)!=5: return false
+	if panel_main(step: 4, ok: true, arg: b"", file: false, linux_host: true)!=7: return false
+	if panel_main(step: 4, ok: true, arg: b"", file: false, linux_host: false)!=10: return false
+	if panel_main(step: 5, ok: true, arg: b"", file: false, linux_host: false)!=6: return false
+	if panel_main(step: 7, ok: true, arg: b"", file: false, linux_host: true)!=8: return false
+	return panel_main(step: 5, ok: false, arg: b"", file: false, linux_host: false)==11
+
+pub fn test_panel_build() -> bool:
+	var b: FixedArray[u8, 64]=fixed_new()
+	for i in 0..<4:
+		if panel_build(step: i, ok: false, edit dst: b.as_mut_slice())!=5: return false
+		let v=panel_build(step: i, ok: true, edit dst: b.as_mut_slice())
+		if (v&255)!=i+1: return false
+		let text=b.as_slice().take(v>>8)
+		if i==0 and base_compare(a: text, b: b"cargo:rerun-if-changed=panel.contract")!=0: return false
+		if i==1 and base_compare(a: text, b: b"panel.contract")!=0: return false
+		if i==2 and base_compare(a: text, b: b"OUT_DIR")!=0: return false
+		if i==3 and base_compare(a: text, b: b"panel.plan")!=0: return false
+	return panel_build(step: 4, ok: true, edit dst: b.as_mut_slice())==0
+
+pub fn test_panel_source() -> bool:
+	var b: FixedArray[u8, 64]=fixed_new()
+	if panel_file(i: 7, edit dst: b.as_mut_slice())!=0: return false
+	if panel_call(s: b"stats", edit dst: b.as_mut_slice())!=0: return false
+	let n=panel_call(s: b"stat", edit dst: b.as_mut_slice())
+	return n>0 and base_compare(a: b.as_slice().take(as_u32(n)), b: b"the monitor has no function \x60stat\x60; it answers \x60stats\x60")==0
+
+pub fn test_panel_invalid_scalar() -> bool:
+	var b: FixedArray[u8, 12]=fixed_new()
+	return panel_encode(s: b"abc\xff", edit dst: b.as_mut_slice())==-2

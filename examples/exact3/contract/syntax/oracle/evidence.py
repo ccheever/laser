@@ -171,6 +171,9 @@ def build():
     replay_batches = sum(int(g[2]) for g in groups)
     mutations = re.findall(r'^seed (\d+) rejected by (\w+)',get('mutations.log'),re.M)
     assert [int(m[0]) for m in mutations]==list(range(25))
+    deployed = Path("work/contract/syntax/src")
+    for name in ("grammar_table.rs","lex_raw.rs","lexer.rs"):
+        assert (deployed/name).read_bytes().endswith((src/"oracle/adapter"/name).read_bytes()), name
     syntax = suite('harvest.log')
     assert syntax==167 and suite('integrated.log')==syntax+1
     assert 'allowlist_regressions.rs' in get('integrated.log')

@@ -1,0 +1,354 @@
+pub fn test_config0() -> bool:
+	var dst: FixedArray[u8,21]=fixed_new()
+	if si_config(which: 0, edit dst: dst.as_mut_slice())!=21: return false
+	return base_compare(a: dst.as_slice(), b: b"google.serverClientId")==0
+pub fn test_config1() -> bool:
+	var dst: FixedArray[u8,18]=fixed_new()
+	if si_config(which: 1, edit dst: dst.as_mut_slice())!=18: return false
+	return base_compare(a: dst.as_slice(), b: b"google.iosClientId")==0
+pub fn test_config2() -> bool:
+	var dst: FixedArray[u8,6]=fixed_new()
+	if si_config(which: 2, edit dst: dst.as_mut_slice())!=6: return false
+	return base_compare(a: dst.as_slice(), b: b"google")==0
+pub fn test_schema() -> bool:
+	var dst: FixedArray[u8, 4999]=fixed_new()
+	if si_schema(edit dst: dst.as_mut_slice())!=4999: return false
+	return base_compare(a: dst.as_slice(), b: b"{\"package_id\":\"@exact/sign-in\",\"kind\":\"first-party\",\"version\":\"0.1.0\",\"doc\":\"Explicit native Sign in with Apple and Sign in with Google providers.\",\"allowed_profiles\":[],\"coordinators\":[],\"shapes\":[{\"name\":\"SignInCredential\",\"fields\":[{\"name\":\"provider\",\"type\":{\"kind\":\"named\",\"name\":\"SignInProvider\"},\"optional\":false,\"doc\":\"Identity provider that issued the credential.\"},{\"name\":\"identityToken\",\"type\":{\"kind\":\"string\",\"max_bytes\":16384},\"optional\":false,\"doc\":\"Signed OIDC identity JWT.\"},{\"name\":\"userId\",\"type\":{\"kind\":\"string\",\"max_bytes\":256},\"optional\":false,\"doc\":\"Stable provider subject identifier.\"}],\"doc\":\"Verified native sign-in assertion.\"}],\"enums\":[{\"name\":\"SignInProvider\",\"members\":[\"apple\",\"google\"],\"doc\":\"Explicit native sign-in providers (never coupled to passkeys).\"},{\"name\":\"AppleCredentialState\",\"members\":[\"authorized\",\"revoked\",\"not-found\",\"transferred\"],\"doc\":\"ASAuthorizationAppleIDProvider credential state.\"}],\"slices\":[{\"name\":\"apple\",\"link_unit\":\"exact_pkg_sign_in_apple\",\"shared_rust_core\":\"exact-pkg-sign-in\",\"host_services\":[],\"grants\":[{\"kind\":\"capability\",\"name\":\"signin.apple\"}],\"contributions\":[{\"kind\":\"entitlement\",\"key\":\"com.apple.developer.applesignin\",\"value\":\"Default\",\"privileged\":false}],\"required_config_keys\":[\"apple.clientId\"],\"doc\":\"Native Sign in with Apple capability slice.\"},{\"name\":\"google\",\"link_unit\":\"exact_pkg_sign_in_google\",\"shared_rust_core\":\"exact-pkg-sign-in\",\"host_services\":[],\"grants\":[{\"kind\":\"capability\",\"name\":\"signin.google\"}],\"contributions\":[],\"required_config_keys\":[\"google.serverClientId\"],\"doc\":\"Native Sign in with Google capability slice. Optional config key google.iosClientId names the iOS OAuth client the default iOS presenter needs.\"}],\"providers\":[{\"name\":\"default\",\"default_for_targets\":[\"ios\",\"macos\",\"tvos\",\"android\",\"web\"],\"targets\":[{\"target\":\"ios\",\"supported\":true,\"min_os\":null,\"refusal_reason\":null,\"binding\":\"AppleAndGoogleSignIn\",\"predicates\":[],\"receipt_class\":\"attended\"},{\"target\":\"macos\",\"supported\":true,\"min_os\":null,\"refusal_reason\":null,\"binding\":\"AppleSignIn\",\"predicates\":[],\"receipt_class\":\"attended\"},{\"target\":\"tvos\",\"supported\":true,\"min_os\":null,\"refusal_reason\":null,\"binding\":\"AppleSignIn\",\"predicates\":[],\"receipt_class\":\"attended\"},{\"target\":\"android\",\"supported\":true,\"min_os\":null,\"refusal_reason\":\"Sign in with Apple is not offered on Android; Android serves the google slice.\",\"binding\":\"GoogleCredentialManager\",\"predicates\":[{\"field\":\"slice\",\"allowed_values\":[\"google\"]}],\"receipt_class\":\"attended\"},{\"target\":\"web\",\"supported\":true,\"min_os\":null,\"refusal_reason\":null,\"binding\":\"WebSignIn\",\"predicates\":[],\"receipt_class\":\"attended\"},{\"target\":\"linux\",\"supported\":false,\"min_os\":null,\"refusal_reason\":\"Use @exact/oauth on Linux.\",\"binding\":null,\"predicates\":[],\"receipt_class\":\"attended\"},{\"target\":\"windows\",\"supported\":false,\"min_os\":null,\"refusal_reason\":\"Use @exact/oauth on Windows.\",\"binding\":null,\"predicates\":[],\"receipt_class\":\"attended\"}],\"contributions\":[],\"required_config_keys\":[]}],\"operations\":[{\"name\":\"signInWithApple\",\"slice\":\"apple\",\"affinity\":\"main\",\"sync_from_owner\":false,\"args\":[{\"name\":\"nonce\",\"type\":{\"kind\":\"string\",\"max_bytes\":256},\"optional\":false,\"doc\":\"Fresh single-use nonce.\"}],\"result\":{\"kind\":\"named\",\"name\":\"SignInCredential\"},\"errors\":[\"Cancelled\",\"NonceMismatch\"],\"resources\":[{\"package_id\":\"@exact/sign-in\",\"resource_name\":\"apple-sheet\"}],\"coordinators\":[],\"contention\":\"busy\",\"retain_lease_across_callbacks\":false,\"callbacks\":[],\"durable\":null,\"grants\":[{\"kind\":\"capability\",\"name\":\"signin.apple\"}],\"requires_user_activation\":true,\"requires_foreground\":true,\"doc\":\"Present native Sign in with Apple sheet.\"},{\"name\":\"getAppleCredentialState\",\"slice\":\"apple\",\"affinity\":\"pool\",\"sync_from_owner\":false,\"args\":[{\"name\":\"userId\",\"type\":{\"kind\":\"string\",\"max_bytes\":256},\"optional\":false,\"doc\":\"Previously returned Apple user identifier.\"}],\"result\":{\"kind\":\"named\",\"name\":\"AppleCredentialState\"},\"errors\":[],\"resources\":[],\"coordinators\":[],\"contention\":\"queue\",\"retain_lease_across_callbacks\":false,\"callbacks\":[],\"durable\":null,\"grants\":[{\"kind\":\"capability\",\"name\":\"signin.apple\"}],\"requires_user_activation\":false,\"requires_foreground\":false,\"doc\":\"Query ASAuthorizationAppleIDProvider credential state.\"},{\"name\":\"signInWithGoogle\",\"slice\":\"google\",\"affinity\":\"main\",\"sync_from_owner\":false,\"args\":[{\"name\":\"nonce\",\"type\":{\"kind\":\"string\",\"max_bytes\":256},\"optional\":false,\"doc\":\"Fresh single-use nonce.\"}],\"result\":{\"kind\":\"named\",\"name\":\"SignInCredential\"},\"errors\":[\"Cancelled\",\"NonceMismatch\"],\"resources\":[{\"package_id\":\"@exact/sign-in\",\"resource_name\":\"google-sheet\"}],\"coordinators\":[],\"contention\":\"busy\",\"retain_lease_across_callbacks\":false,\"callbacks\":[],\"durable\":null,\"grants\":[{\"kind\":\"capability\",\"name\":\"signin.google\"}],\"requires_user_activation\":true,\"requires_foreground\":true,\"doc\":\"Present native Google CredentialManager / Sign-In sheet.\"}],\"published_values\":[],\"streams\":[],\"views\":[],\"activation_roots\":[]}")==0
+pub fn test_initial() -> bool:
+	var dst: FixedArray[u8, 52]=fixed_new()
+	if si_initial(edit dst: dst.as_mut_slice())!=52: return false
+	return base_compare(a: dst.as_slice(), b: b"{\"session\":{},\"durable\":{\"appleState\":\"authorized\"}}")==0
+pub fn test_unrecognized() -> bool:
+	var dst: FixedArray[u8, 7]=fixed_new()
+	if si_step(tag: 1, name: b"other", id: 35, now: 35, target: b"linux", session: b"{}", durable: b"{\"appleState\":\"authorized\"}", payload: b"null", edit dst: dst.as_mut_slice())!=7: return false
+	return base_compare(a: dst.as_slice(), b: b"[{},[]]")==0
+pub fn test_cancel() -> bool:
+	var dst: FixedArray[u8, 7]=fixed_new()
+	if si_step(tag: 0, name: b"", id: 10, now: 10, target: b"ios", session: b"{}", durable: b"{\"appleState\":\"authorized\"}", payload: b"null", edit dst: dst.as_mut_slice())!=7: return false
+	return base_compare(a: dst.as_slice(), b: b"[{},[]]")==0
+pub fn test_signInWithApple() -> bool:
+	var dst: FixedArray[u8, 131]=fixed_new()
+	if si_step(tag: 1, name: b"signInWithApple", id: 1, now: 1, target: b"ios", session: b"{}", durable: b"{\"appleState\":\"authorized\"}", payload: b"null", edit dst: dst.as_mut_slice())!=131: return false
+	return base_compare(a: dst.as_slice(), b: b"[{},[{\"Reply\":{\"request_id\":1,\"result\":{\"Ok\":{\"identityToken\":\"double-apple-jwt\",\"provider\":\"apple\",\"userId\":\"apple-user-001\"}}}}]]")==0
+pub fn test_getAppleCredentialState() -> bool:
+	var dst: FixedArray[u8, 62]=fixed_new()
+	if si_step(tag: 1, name: b"getAppleCredentialState", id: 1, now: 1, target: b"ios", session: b"{}", durable: b"{\"appleState\":\"authorized\"}", payload: b"null", edit dst: dst.as_mut_slice())!=62: return false
+	return base_compare(a: dst.as_slice(), b: b"[{},[{\"Reply\":{\"request_id\":1,\"result\":{\"Ok\":\"authorized\"}}}]]")==0
+pub fn test_signInWithGoogle() -> bool:
+	var dst: FixedArray[u8, 134]=fixed_new()
+	if si_step(tag: 1, name: b"signInWithGoogle", id: 1, now: 1, target: b"ios", session: b"{}", durable: b"{\"appleState\":\"authorized\"}", payload: b"null", edit dst: dst.as_mut_slice())!=134: return false
+	return base_compare(a: dst.as_slice(), b: b"[{},[{\"Reply\":{\"request_id\":1,\"result\":{\"Ok\":{\"identityToken\":\"double-google-jwt\",\"provider\":\"google\",\"userId\":\"google-user-001\"}}}}]]")==0
+pub fn test_unicode() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	if si_authorize_request(provider: 1, target: 3, client: b"b\x00c", raw: b"\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9", grants: b"\x00\x00\x00\x00\x05\x00\x00\x00alpha\x03\x00\x00\x00b\x00c", edit dst: dst.as_mut_slice())!=0: return false
+	return base_compare(a: dst.as_slice(), b: b"3889e5eb05809af54ac5b6c5a5719b07eaa8efa26af1dba6ef23219279f33ced")==0
+pub fn test_empty() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	return si_authorize_request(provider: 0, target: 0, client: b"", raw: b"\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9", grants: b"\x00\x00\x00\x00", edit dst: dst.as_mut_slice())==2
+pub fn test_unbound0() -> bool:
+	var dst: FixedArray[u8,38]=fixed_new()
+	if si_label(code: 7, edit dst: dst.as_mut_slice())!=38: return false
+	return base_compare(a: dst.as_slice(), b: b"no platform Apple sign-in bridge bound")==0
+pub fn test_unbound1() -> bool:
+	var dst: FixedArray[u8,39]=fixed_new()
+	if si_label(code: 8, edit dst: dst.as_mut_slice())!=39: return false
+	return base_compare(a: dst.as_slice(), b: b"no platform Google sign-in bridge bound")==0
+pub fn test_nonce0() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	if si_hash_nonce_sha256_hex(raw: b"fresh-random-nonce-0123456789", edit dst: dst.as_mut_slice())!=0: return false
+	if base_compare(a: dst.as_slice(), b: b"e5e9b8dae52a69d2205a8b54bca9b0f3706cc79d50e64ad40f59c653956c9d83")!=0: return false
+	return true
+pub fn test_nonce1() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	if si_hash_nonce_sha256_hex(raw: b"fresh-random-nonce-0123456789", edit dst: dst.as_mut_slice())!=0: return false
+	if base_compare(a: dst.as_slice(), b: b"e5e9b8dae52a69d2205a8b54bca9b0f3706cc79d50e64ad40f59c653956c9d83")!=0: return false
+	return true
+pub fn test_nonce2() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	if si_hash_nonce_sha256_hex(raw: b"fresh-random-nonce-0123456789", edit dst: dst.as_mut_slice())!=0: return false
+	if base_compare(a: dst.as_slice(), b: b"e5e9b8dae52a69d2205a8b54bca9b0f3706cc79d50e64ad40f59c653956c9d83")!=0: return false
+	return true
+pub fn test_nonce3() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	if si_hash_nonce_sha256_hex(raw: b"fresh-random-nonce-0123456789", edit dst: dst.as_mut_slice())!=0: return false
+	if base_compare(a: dst.as_slice(), b: b"e5e9b8dae52a69d2205a8b54bca9b0f3706cc79d50e64ad40f59c653956c9d83")!=0: return false
+	return true
+pub fn test_nonce4() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	if si_hash_nonce_sha256_hex(raw: b"fresh-random-nonce-0123456789", edit dst: dst.as_mut_slice())!=0: return false
+	if base_compare(a: dst.as_slice(), b: b"e5e9b8dae52a69d2205a8b54bca9b0f3706cc79d50e64ad40f59c653956c9d83")!=0: return false
+	return true
+pub fn test_nonce5() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	if si_hash_nonce_sha256_hex(raw: b"fresh-apple-nonce-0123456789", edit dst: dst.as_mut_slice())!=0: return false
+	if base_compare(a: dst.as_slice(), b: b"9c5c5bcb6f24338a9da0a9ddafebfad3990638fa2462ddf6cd52af4bcad6616c")!=0: return false
+	return true
+pub fn test_nonce6() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	if si_hash_nonce_sha256_hex(raw: b"fresh-google-nonce-0123456789", edit dst: dst.as_mut_slice())!=0: return false
+	if base_compare(a: dst.as_slice(), b: b"074627ec8cff2e4174ce0ec7f2aca58ce41cbde655b541c9d378bc70feedc5f6")!=0: return false
+	return true
+pub fn test_nonce7() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	if si_hash_nonce_sha256_hex(raw: b"fresh-nonce-after-destroy-123", edit dst: dst.as_mut_slice())!=0: return false
+	if base_compare(a: dst.as_slice(), b: b"bb592b3a97aa8739a86763b7c87ef8f5e6e6903e4802870328b475e86cc305eb")!=0: return false
+	return true
+pub fn test_nonce8() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	if si_hash_nonce_sha256_hex(raw: b"fresh-nonce-session-b-123456", edit dst: dst.as_mut_slice())!=0: return false
+	if base_compare(a: dst.as_slice(), b: b"d67534a68fc411c556d2d63e4cd55807f9ee10af599221a9911095fc2697765e")!=0: return false
+	return true
+pub fn test_nonce9() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	if si_hash_nonce_sha256_hex(raw: b"fresh-google-nonce-0123456789", edit dst: dst.as_mut_slice())!=0: return false
+	if base_compare(a: dst.as_slice(), b: b"074627ec8cff2e4174ce0ec7f2aca58ce41cbde655b541c9d378bc70feedc5f6")!=0: return false
+	return true
+pub fn test_nonce10() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	if si_hash_nonce_sha256_hex(raw: b"fresh-apple-nonce-0123456789", edit dst: dst.as_mut_slice())!=0: return false
+	if base_compare(a: dst.as_slice(), b: b"9c5c5bcb6f24338a9da0a9ddafebfad3990638fa2462ddf6cd52af4bcad6616c")!=0: return false
+	return true
+pub fn test_nonce11() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	if si_hash_nonce_sha256_hex(raw: b"fresh-google-nonce-0123456789", edit dst: dst.as_mut_slice())!=0: return false
+	if base_compare(a: dst.as_slice(), b: b"074627ec8cff2e4174ce0ec7f2aca58ce41cbde655b541c9d378bc70feedc5f6")!=0: return false
+	return true
+pub fn test_nonce12() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	if si_hash_nonce_sha256_hex(raw: b"", edit dst: dst.as_mut_slice())!=3: return false
+	return true
+pub fn test_nonce13() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	if si_hash_nonce_sha256_hex(raw: b"KJGZCDUBIFOTQVC", edit dst: dst.as_mut_slice())!=3: return false
+	return true
+pub fn test_nonce14() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	if si_hash_nonce_sha256_hex(raw: b"FKTMLWNMHCBABYLU", edit dst: dst.as_mut_slice())!=0: return false
+	if base_compare(a: dst.as_slice(), b: b"89922ad0f093ca054a0c03eeb3466e8c06ed8dea9d2ff92f0392a570eb814a49")!=0: return false
+	return true
+pub fn test_nonce15() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	if si_hash_nonce_sha256_hex(raw: b"HQZKNCFYDYDQRSNYHSPWJCLMTCTQBKBSFCZWFGDORYBOREJUXOLMDAP", edit dst: dst.as_mut_slice())!=0: return false
+	if base_compare(a: dst.as_slice(), b: b"b385f866e4a1149e2f21a92baff7e44a7fc3ccc31d9685e3de20fbb708fbfda9")!=0: return false
+	return true
+pub fn test_nonce16() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	if si_hash_nonce_sha256_hex(raw: b"OXIJUFMFCVMXGVUBQFWFQJCDYVAXYXQXWXIRGHGDWLMNUZAVGHKHSTQF", edit dst: dst.as_mut_slice())!=0: return false
+	if base_compare(a: dst.as_slice(), b: b"51fe2083a5d1db7e125ac902e43ad3cfbc3d79e3ade2e742d287f403d623a68f")!=0: return false
+	return true
+pub fn test_nonce17() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	if si_hash_nonce_sha256_hex(raw: b"GNOVWVUFIPWFOROPAHGZSDUDKLGLSZGXKFGTELSDULIVGVORWREVOHURWRYHYHSP", edit dst: dst.as_mut_slice())!=0: return false
+	if base_compare(a: dst.as_slice(), b: b"ff7d2cffc021bba5c9795bcef948492242df730dfaf15626de11f8194d3dd529")!=0: return false
+	return true
+pub fn test_nonce18() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	if si_hash_nonce_sha256_hex(raw: b"UNSLYDWJWTUVIJANCHKZEZYZSVMXYFWHQVEBWVWJUZUZUVERGTMFWLOTOFONMBOFAFYHQZKVOFGFOJAREBWXUTCBAZWZWTKNANSBKBSTGXSFYXSXQHYLWFCPGPKPMZQR", edit dst: dst.as_mut_slice())!=0: return false
+	if base_compare(a: dst.as_slice(), b: b"4d7cbf65840e2e7133990f1a2638fa0c3c5e1c769f2ba7dc3a7c8594542e7333")!=0: return false
+	return true
+pub fn test_nonce19() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	if si_hash_nonce_sha256_hex(raw: b"UVQVMBWRKHORIREXWPEPALMHKVSRUBQZYLOLMFELMPAXQZUPMFCFQHAFEHCLCBWTQXQDIBMPSBQVWPSRGXIVYDAPKXGHIJYVWVSNGJMRGJUJSXGPEBGBCFAFETEBCHCRETCPQTYTSXWBMXIXSPQNCLOVEFWBKTAVGTUXIFQJQROXIJQBORAPKLGNSREPELEHEVCFIXGTQRGFMVEDKFENQJKPENOXSJETEBWZYFUVQBMTKHOLQRUPSBWROLSNWPS", edit dst: dst.as_mut_slice())!=0: return false
+	if base_compare(a: dst.as_slice(), b: b"1c94c9403024d040c396aefb855d62e11943f958aa5fb9c7ae123185e45ab0ed")!=0: return false
+	return true
+pub fn test_nonce20() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	if si_hash_nonce_sha256_hex(raw: b"BEBWPUJEVMZYPYNAFUHMVWBEFQPUHKRMLMJUHQDAJCXIHAPCLMVCHUHGRCRGFQTUTWLGRWVQNSLEZGZCTUDKBEVGFCDYFCPWXEDGHWXSTUNEVAZMHIZGVADQDWDEJKTCPSROVEBMZKTEPKDURCJOHUBMLODGXSNMTABETYRSNCJWROHWLSRAJCTADQXIZONMPQRWFMVSVUPYLWFSJSJSJALWBQFWTGLIXYVMTGLINSVGBGHKRYRQVMFAXWVAVUHS", edit dst: dst.as_mut_slice())!=0: return false
+	if base_compare(a: dst.as_slice(), b: b"5ca11619643d88bb2150485e7d8faf3e1d92bdc8f11343b9ad87dc72c4f3d887")!=0: return false
+	return true
+pub fn test_nonce21() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	if si_hash_nonce_sha256_hex(raw: b"BAJCHIVYLAPURSFIVCRODEZERKHGPKVMFUXWZQDMBQPGJQXEBCXQPUXSXCJWDOLOTWLOZOBKFKNQFMLSNEPYJIDYVKXMTYPEROXIXUVOFUNYXGVSHCXMNKRIHAHGPUPABIXGVMVMLAXAHANSNMBIDILSFYFCLCDGTANMHYNKFGRWZGBWVYNQBAVEDCRAJSBUVMJGVIJQTGLQPUZQBIZQZWHQDIRCXKLWRGHOBWJMBSZMRSBCZQFQZGHODCNMBIJMJ", edit dst: dst.as_mut_slice())!=3: return false
+	return true
+pub fn test_authAppleIos0() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	return si_authorize_request(provider: 0, target: 0, client: b"com.example.signin", raw: b"fresh-random-nonce-0123456789", grants: b"\x12\x00\x00\x00com.example.signin", edit dst: dst.as_mut_slice())==0
+pub fn test_authAppleIos1() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	return si_authorize_request(provider: 0, target: 0, client: b"ungranted-client-id", raw: b"fresh-random-nonce-0123456789", grants: b"\x12\x00\x00\x00com.example.signin", edit dst: dst.as_mut_slice())==2
+pub fn test_authAppleIos2() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	return si_authorize_request(provider: 0, target: 0, client: b"", raw: b"fresh-random-nonce-0123456789", grants: b"\x12\x00\x00\x00com.example.signin", edit dst: dst.as_mut_slice())==2
+pub fn test_authAppleMacos0() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	return si_authorize_request(provider: 0, target: 1, client: b"com.example.signin", raw: b"fresh-random-nonce-0123456789", grants: b"\x12\x00\x00\x00com.example.signin", edit dst: dst.as_mut_slice())==0
+pub fn test_authAppleMacos1() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	return si_authorize_request(provider: 0, target: 1, client: b"ungranted-client-id", raw: b"fresh-random-nonce-0123456789", grants: b"\x12\x00\x00\x00com.example.signin", edit dst: dst.as_mut_slice())==2
+pub fn test_authAppleMacos2() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	return si_authorize_request(provider: 0, target: 1, client: b"", raw: b"fresh-random-nonce-0123456789", grants: b"\x12\x00\x00\x00com.example.signin", edit dst: dst.as_mut_slice())==2
+pub fn test_authAppleTvos0() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	return si_authorize_request(provider: 0, target: 2, client: b"com.example.signin", raw: b"fresh-random-nonce-0123456789", grants: b"\x12\x00\x00\x00com.example.signin", edit dst: dst.as_mut_slice())==0
+pub fn test_authAppleTvos1() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	return si_authorize_request(provider: 0, target: 2, client: b"ungranted-client-id", raw: b"fresh-random-nonce-0123456789", grants: b"\x12\x00\x00\x00com.example.signin", edit dst: dst.as_mut_slice())==2
+pub fn test_authAppleTvos2() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	return si_authorize_request(provider: 0, target: 2, client: b"", raw: b"fresh-random-nonce-0123456789", grants: b"\x12\x00\x00\x00com.example.signin", edit dst: dst.as_mut_slice())==2
+pub fn test_authAppleAndroid0() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	return si_authorize_request(provider: 0, target: 3, client: b"com.example.signin", raw: b"fresh-random-nonce-0123456789", grants: b"\x12\x00\x00\x00com.example.signin", edit dst: dst.as_mut_slice())==1
+pub fn test_authAppleAndroid1() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	return si_authorize_request(provider: 0, target: 3, client: b"ungranted-client-id", raw: b"fresh-random-nonce-0123456789", grants: b"\x12\x00\x00\x00com.example.signin", edit dst: dst.as_mut_slice())==1
+pub fn test_authAppleAndroid2() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	return si_authorize_request(provider: 0, target: 3, client: b"", raw: b"fresh-random-nonce-0123456789", grants: b"\x12\x00\x00\x00com.example.signin", edit dst: dst.as_mut_slice())==1
+pub fn test_authAppleWeb0() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	return si_authorize_request(provider: 0, target: 4, client: b"com.example.signin", raw: b"fresh-random-nonce-0123456789", grants: b"\x12\x00\x00\x00com.example.signin", edit dst: dst.as_mut_slice())==0
+pub fn test_authAppleWeb1() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	return si_authorize_request(provider: 0, target: 4, client: b"ungranted-client-id", raw: b"fresh-random-nonce-0123456789", grants: b"\x12\x00\x00\x00com.example.signin", edit dst: dst.as_mut_slice())==2
+pub fn test_authAppleWeb2() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	return si_authorize_request(provider: 0, target: 4, client: b"", raw: b"fresh-random-nonce-0123456789", grants: b"\x12\x00\x00\x00com.example.signin", edit dst: dst.as_mut_slice())==2
+pub fn test_authAppleLinux0() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	return si_authorize_request(provider: 0, target: 5, client: b"com.example.signin", raw: b"fresh-random-nonce-0123456789", grants: b"\x12\x00\x00\x00com.example.signin", edit dst: dst.as_mut_slice())==1
+pub fn test_authAppleLinux1() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	return si_authorize_request(provider: 0, target: 5, client: b"ungranted-client-id", raw: b"fresh-random-nonce-0123456789", grants: b"\x12\x00\x00\x00com.example.signin", edit dst: dst.as_mut_slice())==1
+pub fn test_authAppleLinux2() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	return si_authorize_request(provider: 0, target: 5, client: b"", raw: b"fresh-random-nonce-0123456789", grants: b"\x12\x00\x00\x00com.example.signin", edit dst: dst.as_mut_slice())==1
+pub fn test_authAppleWindows0() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	return si_authorize_request(provider: 0, target: 6, client: b"com.example.signin", raw: b"fresh-random-nonce-0123456789", grants: b"\x12\x00\x00\x00com.example.signin", edit dst: dst.as_mut_slice())==1
+pub fn test_authAppleWindows1() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	return si_authorize_request(provider: 0, target: 6, client: b"ungranted-client-id", raw: b"fresh-random-nonce-0123456789", grants: b"\x12\x00\x00\x00com.example.signin", edit dst: dst.as_mut_slice())==1
+pub fn test_authAppleWindows2() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	return si_authorize_request(provider: 0, target: 6, client: b"", raw: b"fresh-random-nonce-0123456789", grants: b"\x12\x00\x00\x00com.example.signin", edit dst: dst.as_mut_slice())==1
+pub fn test_authGoogleIos0() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	return si_authorize_request(provider: 1, target: 0, client: b"com.example.signin", raw: b"fresh-random-nonce-0123456789", grants: b"\x12\x00\x00\x00com.example.signin", edit dst: dst.as_mut_slice())==0
+pub fn test_authGoogleIos1() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	return si_authorize_request(provider: 1, target: 0, client: b"ungranted-client-id", raw: b"fresh-random-nonce-0123456789", grants: b"\x12\x00\x00\x00com.example.signin", edit dst: dst.as_mut_slice())==2
+pub fn test_authGoogleIos2() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	return si_authorize_request(provider: 1, target: 0, client: b"", raw: b"fresh-random-nonce-0123456789", grants: b"\x12\x00\x00\x00com.example.signin", edit dst: dst.as_mut_slice())==2
+pub fn test_authGoogleMacos0() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	return si_authorize_request(provider: 1, target: 1, client: b"com.example.signin", raw: b"fresh-random-nonce-0123456789", grants: b"\x12\x00\x00\x00com.example.signin", edit dst: dst.as_mut_slice())==1
+pub fn test_authGoogleMacos1() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	return si_authorize_request(provider: 1, target: 1, client: b"ungranted-client-id", raw: b"fresh-random-nonce-0123456789", grants: b"\x12\x00\x00\x00com.example.signin", edit dst: dst.as_mut_slice())==1
+pub fn test_authGoogleMacos2() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	return si_authorize_request(provider: 1, target: 1, client: b"", raw: b"fresh-random-nonce-0123456789", grants: b"\x12\x00\x00\x00com.example.signin", edit dst: dst.as_mut_slice())==1
+pub fn test_authGoogleTvos0() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	return si_authorize_request(provider: 1, target: 2, client: b"com.example.signin", raw: b"fresh-random-nonce-0123456789", grants: b"\x12\x00\x00\x00com.example.signin", edit dst: dst.as_mut_slice())==1
+pub fn test_authGoogleTvos1() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	return si_authorize_request(provider: 1, target: 2, client: b"ungranted-client-id", raw: b"fresh-random-nonce-0123456789", grants: b"\x12\x00\x00\x00com.example.signin", edit dst: dst.as_mut_slice())==1
+pub fn test_authGoogleTvos2() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	return si_authorize_request(provider: 1, target: 2, client: b"", raw: b"fresh-random-nonce-0123456789", grants: b"\x12\x00\x00\x00com.example.signin", edit dst: dst.as_mut_slice())==1
+pub fn test_authGoogleAndroid0() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	return si_authorize_request(provider: 1, target: 3, client: b"com.example.signin", raw: b"fresh-random-nonce-0123456789", grants: b"\x12\x00\x00\x00com.example.signin", edit dst: dst.as_mut_slice())==0
+pub fn test_authGoogleAndroid1() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	return si_authorize_request(provider: 1, target: 3, client: b"ungranted-client-id", raw: b"fresh-random-nonce-0123456789", grants: b"\x12\x00\x00\x00com.example.signin", edit dst: dst.as_mut_slice())==2
+pub fn test_authGoogleAndroid2() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	return si_authorize_request(provider: 1, target: 3, client: b"", raw: b"fresh-random-nonce-0123456789", grants: b"\x12\x00\x00\x00com.example.signin", edit dst: dst.as_mut_slice())==2
+pub fn test_authGoogleWeb0() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	return si_authorize_request(provider: 1, target: 4, client: b"com.example.signin", raw: b"fresh-random-nonce-0123456789", grants: b"\x12\x00\x00\x00com.example.signin", edit dst: dst.as_mut_slice())==0
+pub fn test_authGoogleWeb1() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	return si_authorize_request(provider: 1, target: 4, client: b"ungranted-client-id", raw: b"fresh-random-nonce-0123456789", grants: b"\x12\x00\x00\x00com.example.signin", edit dst: dst.as_mut_slice())==2
+pub fn test_authGoogleWeb2() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	return si_authorize_request(provider: 1, target: 4, client: b"", raw: b"fresh-random-nonce-0123456789", grants: b"\x12\x00\x00\x00com.example.signin", edit dst: dst.as_mut_slice())==2
+pub fn test_authGoogleLinux0() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	return si_authorize_request(provider: 1, target: 5, client: b"com.example.signin", raw: b"fresh-random-nonce-0123456789", grants: b"\x12\x00\x00\x00com.example.signin", edit dst: dst.as_mut_slice())==1
+pub fn test_authGoogleLinux1() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	return si_authorize_request(provider: 1, target: 5, client: b"ungranted-client-id", raw: b"fresh-random-nonce-0123456789", grants: b"\x12\x00\x00\x00com.example.signin", edit dst: dst.as_mut_slice())==1
+pub fn test_authGoogleLinux2() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	return si_authorize_request(provider: 1, target: 5, client: b"", raw: b"fresh-random-nonce-0123456789", grants: b"\x12\x00\x00\x00com.example.signin", edit dst: dst.as_mut_slice())==1
+pub fn test_authGoogleWindows0() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	return si_authorize_request(provider: 1, target: 6, client: b"com.example.signin", raw: b"fresh-random-nonce-0123456789", grants: b"\x12\x00\x00\x00com.example.signin", edit dst: dst.as_mut_slice())==1
+pub fn test_authGoogleWindows1() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	return si_authorize_request(provider: 1, target: 6, client: b"ungranted-client-id", raw: b"fresh-random-nonce-0123456789", grants: b"\x12\x00\x00\x00com.example.signin", edit dst: dst.as_mut_slice())==1
+pub fn test_authGoogleWindows2() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	return si_authorize_request(provider: 1, target: 6, client: b"", raw: b"fresh-random-nonce-0123456789", grants: b"\x12\x00\x00\x00com.example.signin", edit dst: dst.as_mut_slice())==1
+pub fn test_verify0() -> bool:
+	return si_verify_assertion_nonce(raw: b"fresh-random-nonce-0123456789", expected: b"0000000000000000000000000000000000000000000000000000000000000000")==4
+pub fn test_verify1() -> bool:
+	return si_verify_assertion_nonce(raw: b"fresh-random-nonce-0123456789", expected: b"e5e9b8dae52a69d2205a8b54bca9b0f3706cc79d50e64ad40f59c653956c9d83")==0
+
+pub fn test_revocation() -> bool:
+	var a: FixedArray[u8,5]=fixed_new()
+	var b: FixedArray[u8,5]=fixed_new()
+	if si_revocations(op: 1, users: b"", id: b"a", edit dst: a.as_mut_slice())!=5: return false
+	if si_dispatch(op: 2, queued: false, users: a.as_slice(), id: b"a")!=3: return false
+	if si_dispatch(op: 2, queued: false, users: a.as_slice(), id: b"b")!=2: return false
+	if si_revocations(op: 1, users: a.as_slice(), id: b"b", edit dst: b.as_mut_slice())!=4294967295: return false
+	if si_revocations(op: 1, users: a.as_slice(), id: b"a", edit dst: b.as_mut_slice())!=5: return false
+	return si_revocations(op: 2, users: a.as_slice(), id: b"a", edit dst: b.as_mut_slice())==0
+
+pub fn test_short() -> bool:
+	var a: FixedArray[u8,63]=fixed_new()
+	a[0]=42
+	if si_hash_nonce_sha256_hex(raw: b"0123456789abcdef", edit dst: a.as_mut_slice())!=5: return false
+	return a[0]==42
+
+pub fn test_checkpoint() -> bool:
+	var dst: FixedArray[u8,4]=fixed_new()
+	dst[0]=66
+	if si_step(tag: 1, name: b"", id: 1, now: 0, target: b"ios", session: b"{", durable: b"{}", payload: b"null", edit dst: dst.as_mut_slice())!=4294967294: return false
+	if dst[0]!=66: return false
+	if si_schema(edit dst: dst.as_mut_slice())!=-1: return false
+	if dst[0]!=66: return false
+	return si_initial(edit dst: dst.as_mut_slice())==4294967295
+
+pub fn test_sheet() -> bool:
+	if si_dispatch(op: 0, queued: true, users: b"", id: b"")!=5: return false
+	if si_dispatch(op: 1, queued: true, users: b"", id: b"")!=6: return false
+	if si_next(op: 0, completed: 1, failed: false)!=2: return false
+	if si_next(op: 1, completed: 1, failed: false)!=3: return false
+	if si_next(op: 0, completed: 2, failed: false)!=4: return false
+	if si_next(op: 0, completed: 4, failed: false)!=5: return false
+	for i in 1..<5:
+		if si_next(op: 0, completed: i, failed: true)!=9: return false
+	return true
+
+pub fn test_origin() -> bool:
+	var args: FixedArray[u32,5]=fixed_new()
+	if not si_door(op: 0, active: true, foreground: false, edit args: args.as_mut_slice()): return false
+	if args[2]!=1 or args[3]!=1 or args[4]!=0: return false
+	if not si_door(op: 1, active: false, foreground: true, edit args: args.as_mut_slice()): return false
+	if args[2]!=0 or args[3]!=0 or args[4]!=1: return false
+	if not si_door(op: 2, active: true, foreground: false, edit args: args.as_mut_slice()): return false
+	return args[0]==20 and args[1]==22 and args[2]==0 and args[3]==0 and args[4]==1
+
+pub fn test_bad_wire() -> bool:
+	var buffer: FixedArray[u8,96]=fixed_new()
+	if si_step(tag: 1, name: b"\xff", id: 1, now: 1, target: b"ios", session: b"{}", durable: b"{}", payload: b"{}", edit dst: buffer.as_mut_slice())!=4294967294: return false
+	if si_step(tag: 1, name: b"", id: 1, now: 1, target: b"ios", session: b"{}", durable: b"{}", payload: b"[", edit dst: buffer.as_mut_slice())!=4294967294: return false
+	if si_num(edit dst: buffer.as_mut_slice(), at: 0, x: 31)!=2 or buffer[0]!=51 or buffer[1]!=49: return false
+	if si_end(s: b"[{},[]],1", at: 0)!=7: return false
+	return si_end(s: b"{},1", at: 0)==2
+
+pub fn test_sheet_keys() -> bool:
+	var state: FixedArray[u8,1]=fixed_new()
+	var buffer: FixedArray[u8,6]=fixed_new()
+	if si_unbound(edit state: state.as_mut_slice(), op: 5)!=0: return false
+	if si_unbound(edit state: state.as_mut_slice(), op: 4)!=1: return false
+	if si_revocations(op: 0, users: b"", id: b"a", edit dst: buffer.as_mut_slice())!=0: return false
+	if si_label(code: 22, edit dst: buffer.as_mut_slice())!=6: return false
+	return base_compare(a: buffer.as_slice(), b: b"userId")==0

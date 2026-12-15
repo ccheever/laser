@@ -110,3 +110,26 @@ fn ec_args(s: Slice[u8], render: bool, edit dst: Slice[u8], edit meta: Slice[u32
 		return 7
 	meta[0]=p
 	return 0
+
+// The listing API exposes all decoder failures as text.
+@export_abi
+fn ec_listing(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+	var meta: FixedArray[u32, 4]=fixed_new()
+	let code=ec_args(s:, render: true, edit dst:, edit meta: meta.as_mut_slice())
+	if code==0: return meta[0]
+	if code==9: return STYLE_BAD
+	var p=style_write(edit dst:, p: 0, s: b"(not a value: ")
+	if code==1: return style_write(edit dst:, p:, s: b"ValueTooDeep)")
+	if code==3: return style_write(edit dst:, p:, s: b"NonFiniteValue)")
+	if code==5: return style_write(edit dst:, p:, s: b"BadUtf8)")
+	if code==2:
+		p=style_write(edit dst:, p:, s: b"Truncated { needed: ")
+		p=ec_digits(n: as_u64(meta[2]), edit dst:, p:)
+		p=style_write(edit dst:, p:, s: b", available: ")
+		p=ec_digits(n: as_u64(meta[3]), edit dst:, p:)
+		return style_write(edit dst:, p:, s: b" })")
+	if code==4: p=style_write(edit dst:, p:, s: b"BadCount(")
+	if code==6: p=style_write(edit dst:, p:, s: b"UnknownValueTag(")
+	if code==7: p=style_write(edit dst:, p:, s: b"TrailingBytes(")
+	p=ec_digits(n: as_u64(meta[2]), edit dst:, p:)
+	return style_write(edit dst:, p:, s: b"))")

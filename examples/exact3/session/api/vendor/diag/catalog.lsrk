@@ -1,0 +1,201 @@
+// Rust lines() discards CR only before LF and never adds a final empty line.
+fn dg_invalid(s: Slice[u8], i: u32) -> u32:
+	facets no_gc, fuel
+	let x=s[i]
+	if x<224 or x>244 or s.len-i<2: return 1
+	let y=s[i+1]
+	if (y&192)!=128: return 1
+	if x==224 and y<160 or x==237 and y>=160: return 1
+	if x==240 and y<144 or x==244 and y>=144: return 1
+	if x>=240 and s.len-i>=3 and (s[i+2]&192)==128: return 3
+	return 2
+
+fn dg_lines(edit w: DgWriter, edit dst: Slice[u8], s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<s.len:
+		let ok202=dg_put(edit w:, edit dst:, v: b"  ")
+		while i<s.len and s[i]!=10:
+			if s[i]==13 and s.len-i>1 and s[i+1]==10:
+				i+=1
+				break
+			let size=dg_width(s:, i:)
+			if size==0:
+				let ok379=dg_put(edit w:, edit dst:, v: b"\xef\xbf\xbd")
+				i+=dg_invalid(s:, i:)
+			else:
+				for j in 0..<size:
+					let ok471=dg_byte(edit w:, edit dst:, x: s[i+j])
+				i+=size
+		let ok527=dg_put(edit w:, edit dst:, v: b"\n")
+		if i<s.len: i+=1
+	return not w.full
+
+fn dg_command(edit w: DgWriter, edit dst: Slice[u8], s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let start=w.pos
+	var i: u32=0
+	while i<s.len:
+		let size=dg_width(s:, i:)
+		if size==0:
+			if not dg_put(edit w:, edit dst:, v: b"\xef\xbf\xbd"): return false
+			i+=dg_invalid(s:, i:)
+		else:
+			if not dg_write(edit w:, edit dst:, b: s, a: dg_span(lo: i, hi: i+size)): return false
+			i+=size
+	let text=dg_trim(b: dst, a: dg_span(lo: start, hi: w.pos), left: false)
+	w.pos=start+dg_len(text)
+	return true
+
+fn dg_show(edit w: DgWriter, edit dst: Slice[u8], tree: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var r=dg_reader()
+	while r.i<tree.len:
+		let path=dg_part(s: tree, edit r:)
+		let contents=dg_part(s: tree, edit r:)
+		if r.bad: return false
+		if dg_eq(b: tree, a: path, v: b"command"):
+			let ok889=dg_put(edit w:, edit dst:, v: b"  $ ")
+			let tail=tree.tail(as_u32(contents))
+			let text=tail.take(dg_len(contents))
+			if not dg_command(edit w:, edit dst:, s: text): return false
+			let ok1019=dg_put(edit w:, edit dst:, v: b"\n")
+		else:
+			let ok1067=dg_put(edit w:, edit dst:, v: b"  --- ")
+			let ok1111=dg_write(edit w:, edit dst:, b: tree, a: path)
+			let ok1161=dg_put(edit w:, edit dst:, v: b"\n")
+			let tail=tree.tail(as_u32(contents))
+			let text=tail.take(dg_len(contents))
+			if not dg_lines(edit w:, edit dst:, s: text): return false
+	return true
+
+fn dg_header(t: Slice[u64], b: Slice[u8], entry: u32, page: bool, edit w: DgWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let id=t[entry+7]
+	if page:
+		let ok1520=dg_put(edit w:, edit dst:, v: b"\n<a id=\"")
+		let ok1567=dg_write(edit w:, edit dst:, b:, a: id)
+		let ok1609=dg_put(edit w:, edit dst:, v: b"\"></a>\n## \x60")
+		let ok1662=dg_write(edit w:, edit dst:, b:, a: id)
+		let ok1704=dg_put(edit w:, edit dst:, v: b"\x60\n\n")
+		let ok1749=dg_write(edit w:, edit dst:, b:, a: t[entry+10])
+		let ok1800=dg_put(edit w:, edit dst:, v: b". ")
+	else:
+		let ok1846=dg_write(edit w:, edit dst:, b:, a: id)
+		let ok1888=dg_put(edit w:, edit dst:, v: b": ")
+		let ok1927=dg_write(edit w:, edit dst:, b:, a: t[entry+10])
+		let ok1978=dg_put(edit w:, edit dst:, v: b"\n")
+	let ok2017=dg_write(edit w:, edit dst:, b:, a: t[entry+8])
+	let ok2066=dg_put(edit w:, edit dst:, v: b", ")
+	let ok2104=dg_write(edit w:, edit dst:, b:, a: t[entry+9])
+	let ok2153=dg_put(edit w:, edit dst:, v: b"; emitted by ")
+	let ok2202=dg_write(edit w:, edit dst:, b:, a: t[entry+11])
+	if page:
+		let ok2262=dg_put(edit w:, edit dst:, v: b".\n\n\x60\x60\x60text\n")
+	else:
+		let ok2329=dg_put(edit w:, edit dst:, v: b"\n\n")
+	return not w.full
+
+fn dg_explain(t: Slice[u64], b: Slice[u8], list, entry, root: u32, input, raw, repaired: Slice[u8], page: bool, edit w: DgWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let ok2570=dg_header(t:, b:, entry:, page:, edit w:, edit dst:)
+	let ok2624=dg_write(edit w:, edit dst:, b:, a: t[entry+12])
+	let ok2674=dg_put(edit w:, edit dst:, v: b"\n\nFailing input:\n")
+	if not dg_show(edit w:, edit dst:, tree: input): return false
+	let ok2793=dg_put(edit w:, edit dst:, v: b"\nIts record:\n")
+	if root!=0:
+		// Indent after rendering so embedded newlines in messages count too.
+		let start=w.pos
+		let ok2947=dg_render(t:, b:, list:, root:, edit w:, edit dst:)
+		if w.full: return false
+		var i=start
+		var extra: u32=0
+		while i<w.pos:
+			if dst[i]==10: extra+=2
+			i+=1
+		if extra>dst.len-w.pos:
+			w.full=true
+			return false
+		w.pos+=extra
+		var j=w.pos
+		while i>start:
+			i=i-1
+			j=j-1
+			let x=dst[i]
+			dst[j]=x
+			if i==start or dst[i-1]==10:
+				j=j-2
+				dst[j]=32
+				dst[j+1]=32
+	else:
+		let part=dg_trim(b: raw, a: dg_span(lo: 0, hi: raw.len), left: false)
+		let text=raw.take(dg_len(part))
+		if text.len==0:
+			let ok3464=dg_put(edit w:, edit dst:, v: b"  \n")
+		else:
+			let ok3514=dg_lines(edit w:, edit dst:, s: text)
+	let ok3555=dg_put(edit w:, edit dst:, v: b"\n")
+	if repaired.len==0:
+		let ok3614=dg_put(edit w:, edit dst:, v: b"It has no machine-applicable fix: its fixes are steps to complete.\n")
+	else:
+		let ok3726=dg_put(edit w:, edit dst:, v: b"Repaired, by its machine-applicable fix:\n")
+		if not dg_show(edit w:, edit dst:, tree: repaired): return false
+	if page:
+		let ok3882=dg_put(edit w:, edit dst:, v: b"\x60\x60\x60\n")
+	return not w.full
+
+fn dg_reference(edit w: DgWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let ok4037=dg_put(edit w:, edit dst:, v: b"# Diagnostic reference\n\nGenerated from \x60diag/tables/diagnostics.toml\x60 and \x60diag/fixtures/\x60; do not edit. \x60exact explain <id>\x60 prints the same entry.\n")
+	return not w.full
+
+// Rewind document storage after each record. The validated catalogue and
+// output prefix survive the rewind, including on a bad JSON fallback.
+fn dg_archive(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], list, op: u32, data, metadata: Slice[u8], edit w: DgWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let saved=p
+	var r=dg_reader()
+	var expected=dg_first(t:, n: list)
+	if op==8:
+		let ok4657=dg_reference(edit w:, edit dst:)
+	while r.i<data.len:
+		let name=dg_part(s: data, edit r:)
+		let files=dg_part(s: data, edit r:)
+		let json=dg_part(s: data, edit r:)
+		let fixed=dg_part(s: data, edit r:)
+		if r.bad: return false
+		let nt=data.tail(as_u32(name))
+		let id=nt.take(dg_len(name))
+		let it=data.tail(as_u32(files))
+		let input=it.take(dg_len(files))
+		let jt=data.tail(as_u32(json))
+		let raw=jt.take(dg_len(json))
+		let ft=data.tail(as_u32(fixed))
+		let repaired=ft.take(dg_len(fixed))
+		let key=dg_copy(edit p:, edit b:, v: id)
+		var entry=dg_find(t:, b:, list:, id: key)
+		// A caller-created Entry can override metadata without changing
+		// the catalogue used to resolve titles inside the rendered record.
+		if op==9 and metadata.len!=0:
+			entry=dg_parse(edit p:, edit t:, edit b:, s: metadata, code: 29)
+			if entry==0 or dg_count(t:, n: entry)!=5: return false
+			t[entry+7]=key
+			var child=dg_first(t:, n: entry)
+			for slot in 8..<13:
+				t[entry+slot]=t[child+2]
+				child=dg_next(t:, n: child)
+			if dg_class(b:, a: t[entry+8])==0 or dg_severity(b:, a: t[entry+9])==0: return false
+		if entry==0: return false
+		if op==8 or op==15:
+			if entry!=expected or input.len==0 or not dg_utf(raw): return false
+			expected=dg_next(t:, n: entry)
+		let root=dg_parse(edit p:, edit t:, edit b:, s: raw, code: 10)
+		if p.err==1: return false
+		if op==7:
+			if not dg_fixture(edit p:, edit t:, edit b:, entry:, root:, input:, repaired:, empty_record: raw.len==0, edit w:, edit dst:): return false
+		else if op!=15:
+			if not dg_explain(t:, b:, list:, entry:, root:, input:, raw:, repaired:, page: op==8, edit w:, edit dst:): return false
+		if p.err==1: return false
+		p=saved
+	if op==15: return expected==0 and dg_ids(t:, b:, list:, edit w:, edit dst:)
+	return op!=8 or expected==0

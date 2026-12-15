@@ -1,0 +1,35 @@
+// Typed operations receive the public arguments in signature order.
+// A deferred slot publishes a second entry (name and node ordinal).
+@export_abi
+pub fn ss_builder_add(pool: Slice[u8],count,parent,kind: u32,first,second: u64,fallback: u32,digest: u64,edit t: Slice[u64],edit deferred: Slice[u64]) -> u64:
+	if t.len<16 or deferred.len<2 or fallback>65535 or parent>65535: return 0
+	if kind!=0 and kind!=1 and kind!=4 and kind!=6 and kind!=128 and kind!=129: return 0
+	if not sw_utf8(b: pool,s: first) or not sw_utf8(b: pool,s: second): return 0
+	var row: FixedArray[u64,6]=fixed_new()
+	row[0]=as_u64(kind)
+	row[3]=second
+	row[4]=first
+	row[5]=second
+	let id=as_u64(count&65535)
+	deferred[0]=SS_NONE
+	if kind==129:
+		row[3]=first
+		row[4]=second
+		deferred[0]=first
+		deferred[1]=id
+	let n=ss_emit_node(row: row.as_slice(),edit t:,parent: as_u64(parent),rule: 0,fallback: as_u64(fallback),digest:)
+	return (as_u64(n)<<32)|id
+
+// Public WireNode fields may change after insertion. Re-read them at
+// seal time, preserving arbitrary attributes, actions and raw f64 bits.
+@export_abi
+pub fn ss_screen_builder_try_encode_skeleton(pool: Slice[u8],version,count: u32,edit t: Slice[u64],edit dst: Slice[u8]) -> u64:
+	if t.len<9 or count>4096: return 5
+	t[0]=2
+	t[2]=as_u64(version)
+	for j in 3..<7:
+		t[j]=0
+	t[7]=as_u64(count)
+	let last=t.len-1
+	t[last]=0
+	return ss_seal_checked(pool:,edit t:,sandbox: false,edit dst:)

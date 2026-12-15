@@ -44,7 +44,7 @@ pub fn gt_parse(x,y: i32,text: Slice[u8],book: Slice[u32],edit writes: Slice[i32
 		if start==0: width=line.width
 		start=line.after
 		height+=1
-	if height>2147483647 or width>2147483647: return -4
+	if not gt_extent(height:,width:): return -4
 	if x>2147483647-as_i32(width) or y>2147483647-as_i32(height): return -4
 	start=0
 	var k: u32=0
@@ -92,3 +92,7 @@ pub fn gt_spell(rows: Slice[i32],x,y,right,top: i32,book: Slice[u32],edit dst: S
 			n=as_u32(next)
 			col+=1
 	return as_i64(n)
+
+// Separate the checked conversion so the limit needs no 2 GiB allocation.
+fn gt_extent(height,width: u32) -> bool:
+	return height<=2147483647 and width<=2147483647

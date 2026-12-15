@@ -45,7 +45,7 @@ fn sample(k: bool, integrated: bool, n: usize) -> (u128,u64) {
 }
 
 fn main() {
-    let integrated=std::env::args().nth(1).unwrap()=="solve";
+    let integrated=matches!(std::env::args().nth(1).unwrap().as_str(),"solve"|"joined-solve");
     let iterations=if integrated {128} else {524288};
     let run=|k|sample(k,integrated,iterations);
     if let Some(arm)=std::env::args().nth(2) {

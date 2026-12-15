@@ -1,0 +1,3 @@
+file	line	was	became	reason
+envelopes/fields.lsrk	148	text.len==0 and text.lent and text.offset<=data.len	false	The generic path validates this empty in-bounds loan and emits the same four zero bytes. Both paths restore the whole list on any short write.
+envelopes/fields.lsrk	166	not plan_sticky_failed(r)	true	The second key failed to read a u32. The additional count retries a u32 at the same position with the same available bytes. Both attempts produce the same truncation, no advance and an empty span at texts.len. A sticky cursor retains the first error.

@@ -29,3 +29,34 @@ def measure(run,exe,mode):
     print(summary)
     Path('oracle/'+mode+'.csv').write_text(data)
     Path('oracle/'+mode+'.json').write_text(json.dumps(summary,indent=2)+'\n')
+
+def joined_benchmark(run,root,rust,abi,work):
+    """Both solver builds use a single layout API with the same two field readers."""
+    import os
+    from integration import overlay
+    dst=overlay(rust,abi,work)
+    log=run('cargo','build','--offline','--locked','--release','--target-dir',work/'joined-release',
+            '-p','exact-layout-grid','--message-format=json',cwd=dst)
+    libs={}
+    for line in log.splitlines():
+        if line.startswith('{'):
+            for name in json.loads(line).get('filenames',[]):
+                if name.endswith('.rlib'):
+                    libs[Path(name).stem[3:].split('-')[0]]=Path(name)
+    flags=['--edition=2021','-O','-Cpanic=abort','-Clto=thin']
+    flags+=['-Ldependency='+str(d) for d in sorted({p.parent for p in libs.values()})]
+    flags+=['--extern=exact_layout='+str(libs['exact_layout'])]
+    # Compile the pinned Rust source and the adapter copy with identical flags.
+    for label,tree in [('exact_layout_grid',rust),('grid_with_geometry',dst)]:
+        extra=[] if tree==rust else ['--extern=gd_native='+str(libs['gd_native'])]
+        run('rustc',tree/'layout/grid/src/lib.rs',*flags,'--crate-type=rlib',
+            '--crate-name='+label,*extra,'-o',work/('lib'+label+'.rlib'),cwd=tree)
+    flags+=['-Ldependency='+str(work),'--extern=gd_native='+str(libs['gd_native'])]
+    for label in ('exact_layout_grid','grid_with_geometry'):
+        flags+=['--extern='+label+'='+str(work/('lib'+label+'.rlib'))]
+    fixture=(rust/'layout/grid/tests/grid_solver.rs').read_text().split('fn run_frame(')[0]
+    (work/'fixture.rs').write_text(fixture)
+    os.environ['GEOMETRY_WORK']=str(work)
+    exe=work/'timing'
+    run('rustc',root/'geometry/oracle/bench.rs',*flags,'-o',exe,cwd=rust)
+    measure(run,exe,'joined-solve')

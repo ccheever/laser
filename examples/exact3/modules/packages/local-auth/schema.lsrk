@@ -17,7 +17,6 @@ pub fn la_schema(edit dst: Slice[u8]) -> u32:
 @export_abi
 pub fn la_text(tag: u32, edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	if tag==0: return la_copy(src: b"",edit dst:)
 	if tag==1: return la_copy(src: b"ForegroundRequired",edit dst:)
 	if tag==2: return la_copy(src: b"UserActivationRequired",edit dst:)
 	if tag==3: return la_copy(src: b"WeakBiometryRefused",edit dst:)
@@ -45,3 +44,18 @@ pub fn la_text(tag: u32, edit dst: Slice[u8]) -> u32:
 	if tag==25: return la_copy(src: b"authenticatedCount",edit dst:)
 	if tag==26: return la_copy(src: b"true",edit dst:)
 	return 0
+
+// Quote the untrusted value before publishing either field. Report zero
+// on insufficient capacity and leave the unpublished prefix disposable.
+@export_abi
+pub fn la_reply(input: Slice[u8], flag: bool, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if dst.len<48: return 0
+	var pos=la_copy(src: b"{\"biometry\":",edit dst:)
+	let n=base_quote(s: input,edit dst: dst.tail_mut(pos))
+	if n<0: return 0
+	pos+=as_u32(n)
+	if dst.len-pos<28: return 0
+	pos+=la_copy(src: b",\"canProtectSecrets\":",edit dst: dst.tail_mut(pos))
+	if flag: return pos+la_copy(src: b"true}",edit dst: dst.tail_mut(pos))
+	return pos+la_copy(src: b"false}",edit dst: dst.tail_mut(pos))

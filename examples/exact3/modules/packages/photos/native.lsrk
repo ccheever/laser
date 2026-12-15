@@ -1,0 +1,168 @@
+// Match Rust trim on Unicode scalar boundaries. Comparison folds ASCII
+// only, even when an unsupported MIME includes other scripts.
+fn ph_mime_eq(s, word: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len!=word.len: return false
+	for i in 0..<s.len:
+		var c=as_u32(s[i])
+		if c>=65 and c<=90: c+=32
+		if c!=as_u32(word[i]): return false
+	return true
+
+fn ph_format(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if ph_mime_eq(s:, word: b"image/jpeg") or ph_mime_eq(s:, word: b"image/png"): return 1
+	if ph_mime_eq(s:, word: b"image/webp") or ph_mime_eq(s:, word: b"image/heic"): return 1
+	if ph_mime_eq(s:, word: b"image/heif") or ph_mime_eq(s:, word: b"image/gif"): return 1
+	if ph_mime_eq(s:, word: b"video/mp4") or ph_mime_eq(s:, word: b"video/quicktime") or ph_mime_eq(s:, word: b"video/webm"): return 2
+	return 0
+
+// The normalized name or error message occupies the returned prefix.
+// The high word is 1 image, 2 video, 3 unsupported, 4 size, 5 short.
+@export_abi
+pub fn ph_mime(s: Slice[u8], size, limit: u64, images, videos: bool, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var start=s.len
+	var end=s.len
+	var i: u32=0
+	while i<s.len:
+		let part=base_scalar(s:, at: i)
+		if as_u32(part)==4294967295: return as_u64(6)<<32
+		if not base_whitespace(as_u32(part)):
+			if start==s.len: start=i
+			end=as_u32(part>>32)
+		i=as_u32(part>>32)
+	let t=s.tail(start)
+	let norm=t.take(end-start)
+	let kind=ph_format(norm)
+	var n: u32=0
+	if kind==0: n=ph_put(edit dst:, at: n, v: b"MIME `")
+	if kind==1 and not images: n=ph_put(edit dst:, at: n, v: b"image MIME `")
+	if kind==2 and not videos: n=ph_put(edit dst:, at: n, v: b"video MIME `")
+	let error=n!=0
+	if n>dst.len or norm.len>dst.len-n: return as_u64(5)<<32
+	for j in 0..<norm.len:
+		var c=as_u32(norm[j])
+		if c>=65 and c<=90: c+=32
+		dst[n+j]=as_u8(c)
+	n+=norm.len
+	if error:
+		if kind==0: n=ph_put(edit dst:, at: n, v: b"` is not an allowed raster image or video format")
+		else: n=ph_put(edit dst:, at: n, v: b"` is disallowed by this picker policy")
+		if n>dst.len: return as_u64(5)<<32
+		return (as_u64(3)<<32)|as_u64(n)
+	if size==0 or size>limit: return as_u64(4)<<32
+	return (as_u64(kind)<<32)|as_u64(n)
+
+fn ph_asset(id: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if id.len==0 or id.len>256: return false
+	var dot=false
+	for i in 0..<id.len:
+		let c=as_u32(id[i])
+		if c==46 and dot: return false
+		dot=c==46
+		if (c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122): continue
+		if c!=45 and c!=95 and c!=46: return false
+	return true
+
+// Session id, generation, count limit, staged count, name sequence,
+// destroyed. A directory failure consumes no name, a write failure
+// consumes one, and only a successful write publishes the attachment.
+@export_abi
+pub fn ph_stage(edit s: Slice[u64], op: u32, id, uri: Slice[u8], kind: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if s.len<6: return 4294967295
+	if op==0:
+		if s[2]<1: s[2]=1
+		if s[2]>64: s[2]=64
+		var n=ph_put(edit dst:, at: 0, v: b"exact-photos-")
+		n=ph_num(edit dst:, at: n, x: s[0])
+		n=ph_put(edit dst:, at: n, v: b"-")
+		return ph_num(edit dst:, at: n, x: s[1])
+	if op==5:
+		s[5]=1
+		s[3]=0
+		return 0
+	if s[5]!=0: return 1
+	if op==1:
+		if not ph_asset(id): return 2
+		if s[3]>=s[2]: return 3
+	if op==2:
+		if ph_validate_android_media_uri(uri)!=kind and not (uri.len>=23 and uri.eq_at(0,b"content://media/picker/")): return 4
+	if op==3:
+		let next=s[4]+1
+		var n=ph_num(edit dst:, at: 0, x: next)
+		n=ph_put(edit dst:, at: n, v: b"-")
+		n=ph_put(edit dst:, at: n, v: id)
+		n=ph_put(edit dst:, at: n, v: b".bin")
+		if n<=dst.len: s[4]=next
+		return n
+	if op==4: s[3]+=1
+	return 0
+
+@export_abi
+pub fn ph_operation(destroyed: bool, name: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if destroyed: return 4
+	if base_compare(a: name, b: b"pickMedia")==0: return 1
+	if base_compare(a: name, b: b"queryLibrary")==0: return 2
+	return 3
+
+@export_abi
+pub fn ph_asset_json(id: Slice[u8], kind: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not ph_asset(id): return 4294967294
+	var n=ph_put(edit dst:, at: 0, v: b"{\"id\":\"")
+	n=ph_put(edit dst:, at: n, v: id)
+	if kind==1: return ph_put(edit dst:, at: n, v: b"\",\"kind\":\"image\"}")
+	return ph_put(edit dst:, at: n, v: b"\",\"kind\":\"video\"}")
+
+@export_abi
+pub fn ph_default(edit policy: Slice[u64]) -> u32:
+	if policy.len<4: return 1
+	policy[0]=16
+	policy[1]=52428800
+	policy[2]=1
+	policy[3]=1
+	return 0
+
+// 1 validate MIME, 2 compare URI, 3 mkdir, 4 reserve name and write,
+// 5 cancel the request, 6 publish, 7 propagate the saved failure.
+@export_abi
+pub fn ph_next(completed: u32, given, failed: bool) -> u32:
+	if completed==5:
+		if failed: return 7
+		return 6
+	if failed or completed==4: return 5
+	if completed==1 and not given: return 3
+	return completed+1
+
+@export_abi
+pub fn ph_message(tag: u32, arg: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_validate(arg)!=as_u64(arg.len): return 4294967294
+	if tag==0: return ph_put(edit dst:, at: 0, v: b"Android MediaStore URI kind does not match MIME type")
+	if tag==1: return ph_put(edit dst:, at: 0, v: b"OutOfBeta")
+	if tag==2: return ph_put(edit dst:, at: 0, v: b"queryLibrary belongs to the `library` slice, outside the `picker` Beta slice (LLP 1209.003 D1); use pickMedia")
+	if tag==3: return ph_put(edit dst:, at: 0, v: b"UnknownOperation")
+	if tag==4:
+		var n=ph_put(edit dst:, at: 0, v: b"unsupported photos operation `")
+		n=ph_put(edit dst:, at: n, v: arg)
+		return ph_put(edit dst:, at: n, v: b"`")
+	var m=ph_put(edit dst:, at: 0, v: b"asset id `")
+	m=ph_put(edit dst:, at: m, v: arg)
+	return ph_put(edit dst:, at: m, v: b"` must be 1..=256 safe ASCII characters without traversal")
+
+// Completion count is independent of pending grants. A caller may still
+// take its answered calls after teardown.
+@export_abi
+pub fn ph_result(edit count: Slice[u64], take: bool) -> u64:
+	let old=count[0]
+	if take: count[0]=0
+	else: count[0]+=1
+	return old
+
+@export_abi
+pub fn ph_forward(owned, holds: bool) -> bool:
+	return not owned and holds

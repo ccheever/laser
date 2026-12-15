@@ -1,75 +1,134 @@
-use crate::{head::*,views,emit,pack::Wire};
-use exact_kernel_style::{PropId as P,PropList,PropValue,NodeType as N};
+use crate::{emit, head::*, pack::Wire, views};
+use exact_kernel_style::{NodeType as N, PropId as P, PropList, PropValue};
 use std::cell::RefCell;
 
-struct Row(N,PropList,Vec<u32>);
-fn row(n:N,children:&[u32],text:&[(P,&str)])->Row{
-    let mut p=PropList::new();
-    for &(k,v) in text{p.set(k,v.into());}
-    Row(n,p,children.into())
+struct Row(N, PropList, Vec<u32>);
+fn row(n: N, children: &[u32], text: &[(P, &str)]) -> Row {
+    let mut p = PropList::new();
+    for &(k, v) in text {
+        p.set(k, v.into());
+    }
+    Row(n, p, children.into())
 }
-fn cases(rows:&[Row],root:&[u32],blocks:&[Option<bool>],at:Option<u32>){
-    let tape=RefCell::new(views::begin(root));
-    let node=|id:u32|{
-        let n=rows.get(id as usize).map(|r|(r.0,&r.1,Children::ids(&r.2)));
-        views::node(&mut tape.borrow_mut(),id,n.as_ref());
+fn cases(rows: &[Row], root: &[u32], blocks: &[Option<bool>], at: Option<u32>) {
+    let tape = RefCell::new(views::begin(root));
+    let node = |id: u32| {
+        let n = rows
+            .get(id as usize)
+            .map(|r| (r.0, &r.1, Children::ids(&r.2)));
+        views::node(&mut tape.borrow_mut(), id, n.as_ref());
         n
     };
-    let h=head_of(root.to_vec(),node);
-    let mut expected=Wire::default();
-    for (_,v) in h.fields(){expected.optional(v);}
-    expected.words(&[h.status.map_or(u32::MAX,u32::from),h.edited.into()]);
-    emit("head",&tape.borrow().0,0,&expected.0);
-    *tape.borrow_mut()=views::begin(root);
-    let tabs=tab_panels(&node,&Children::owned(root.to_vec()));
-    emit("tabs",&tape.borrow().0,tabs.len() as u64,&tabs.iter().flat_map(|x|x.to_le_bytes()).collect::<Vec<_>>());
-    if let Some(id)=at{
-        *tape.borrow_mut()=views::begin(&[id]);
-        let result=inactive_of(id,node,|i|{
-            let x=rows.iter().position(|r|r.2.contains(&i)).map(|k|k as u32);
-            views::reply(&mut tape.borrow_mut(),2,i,x);x
-        },|i|{
-            let x=blocks.get(i as usize).copied().flatten();
-            views::reply(&mut tape.borrow_mut(),3,i,x.map(u32::from));x
-        });
-        emit("inactive",&tape.borrow().0,result as u64,b"");
+    let h = head_of(root.to_vec(), node);
+    let mut expected = Wire::default();
+    for (_, v) in h.fields() {
+        expected.optional(v);
+    }
+    expected.words(&[h.status.map_or(u32::MAX, u32::from), h.edited.into()]);
+    emit("head", &tape.borrow().0, 0, &expected.0);
+    *tape.borrow_mut() = views::begin(root);
+    let tabs = tab_panels(&node, &Children::owned(root.to_vec()));
+    emit(
+        "tabs",
+        &tape.borrow().0,
+        tabs.len() as u64,
+        &tabs
+            .iter()
+            .flat_map(|x| x.to_le_bytes())
+            .collect::<Vec<_>>(),
+    );
+    if let Some(id) = at {
+        *tape.borrow_mut() = views::begin(&[id]);
+        let result = inactive_of(
+            id,
+            node,
+            |i| {
+                let x = rows.iter().position(|r| r.2.contains(&i)).map(|k| k as u32);
+                views::reply(&mut tape.borrow_mut(), 2, i, x);
+                x
+            },
+            |i| {
+                let x = blocks.get(i as usize).copied().flatten();
+                views::reply(&mut tape.borrow_mut(), 3, i, x.map(u32::from));
+                x
+            },
+        );
+        emit("inactive", &tape.borrow().0, result as u64, b"");
     }
 }
-pub fn all(){
+pub fn all() {
     use P::*;
-    cases(&[],&[],&[],Some(0));
-    let head=|name|row(N::Head,&[],&[(HeadTitle,name)]);
-    for status in [-1,0,404,65535,65536]{
-        let mut a=head("a");
-        a.1.set(HeadStatus,PropValue::Int(503));
-        a.1.set(HeadEdited,PropValue::Bool(true));
-        let mut b=row(N::Head,&[3],&[(HeadTitle,"b"),(HeadDescription,"d"),(HeadImage,"i"),(HeadCanonical,"c"),(HeadRobots,"r")]);
-        b.1.set(HeadStatus,PropValue::Int(status));
-        b.1.set(HeadEdited,PropValue::Bool(false));
-        let mut later=head("later");
-        later.1.set(HeadStatus,PropValue::Int(410));
-        cases(&[row(N::View,&[1,2],&[]),a,b,head("ignored"),later],&[77,0,4],&[],None);
+    for (i, (field, _)) in Head::default().fields().iter().enumerate() {
+        emit("field", b"", i as u64, field.as_bytes());
     }
-    for block in [None,Some(false),Some(true)]{
-        for key in ["second","unknown"]{
-            let rows=[
-                row(N::View,&[1,2],&[(NavigationKey,key),(NavigationBack,"go")]),
-                row(N::View,&[3],&[(NavigationKey,"first")]),
-                row(N::View,&[4],&[(NavigationKey,"second")]),
-                head("first"),head("second")];
-            cases(&rows,&[0],&[None,None,block],Some(3));
+    cases(&[], &[], &[], Some(0));
+    let head = |name| row(N::Head, &[], &[(HeadTitle, name)]);
+    for status in [-1, 0, 404, 65535, 65536] {
+        let mut a = head("a");
+        a.1.set(HeadStatus, PropValue::Int(503));
+        a.1.set(HeadEdited, PropValue::Bool(true));
+        let mut b = row(
+            N::Head,
+            &[3],
+            &[
+                (HeadTitle, "b"),
+                (HeadDescription, "d"),
+                (HeadImage, "i"),
+                (HeadCanonical, "c"),
+                (HeadRobots, "r"),
+            ],
+        );
+        b.1.set(HeadStatus, PropValue::Int(status));
+        b.1.set(HeadEdited, PropValue::Bool(false));
+        let mut later = head("later");
+        later.1.set(HeadStatus, PropValue::Int(410));
+        cases(
+            &[row(N::View, &[1, 2], &[]), a, b, head("ignored"), later],
+            &[77, 0, 4],
+            &[],
+            None,
+        );
+    }
+    for block in [None, Some(false), Some(true)] {
+        for key in ["second", "unknown"] {
+            let rows = [
+                row(
+                    N::View,
+                    &[1, 2],
+                    &[(NavigationKey, key), (NavigationBack, "go")],
+                ),
+                row(N::View, &[3], &[(NavigationKey, "first")]),
+                row(N::View, &[4], &[(NavigationKey, "second")]),
+                head("first"),
+                head("second"),
+            ];
+            cases(&rows, &[0], &[None, None, block], Some(3));
         }
     }
-    let rows=[
-        row(N::View,&[1,4,5],&[(NavigationKey,"r"),(NavigationBack,"")]),
-        row(N::View,&[2,3],&[(AccessibilityRole,"tablist")]),
-        row(N::View,&[],&[(AccessibilityRole,"tab"),(AccessibilityControls,"B")]),
-        row(N::View,&[],&[(AccessibilityRole,"tab"),(AccessibilityControls,"A")]),
-        row(N::View,&[6],&[(AccessibilityRole,"tabpanel"),(Id,"A")]),
-        row(N::View,&[7],&[(AccessibilityRole,"tabpanel"),(Id,"B")]),
-        row(N::View,&[8],&[(NavigationKey,"q")]),
-        row(N::View,&[9],&[(NavigationKey,"r")]),
-        head("hidden"),head("shown")];
-    cases(&rows,&[0],&[],Some(8));
-    cases(&rows,&[1,4,5],&[],Some(9));
+    let rows = [
+        row(
+            N::View,
+            &[1, 4, 5],
+            &[(NavigationKey, "r"), (NavigationBack, "")],
+        ),
+        row(N::View, &[2, 3], &[(AccessibilityRole, "tablist")]),
+        row(
+            N::View,
+            &[],
+            &[(AccessibilityRole, "tab"), (AccessibilityControls, "B")],
+        ),
+        row(
+            N::View,
+            &[],
+            &[(AccessibilityRole, "tab"), (AccessibilityControls, "A")],
+        ),
+        row(N::View, &[6], &[(AccessibilityRole, "tabpanel"), (Id, "A")]),
+        row(N::View, &[7], &[(AccessibilityRole, "tabpanel"), (Id, "B")]),
+        row(N::View, &[8], &[(NavigationKey, "q")]),
+        row(N::View, &[9], &[(NavigationKey, "r")]),
+        head("hidden"),
+        head("shown"),
+    ];
+    cases(&rows, &[0], &[], Some(8));
+    cases(&rows, &[1, 4, 5], &[], Some(9));
 }

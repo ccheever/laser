@@ -20,9 +20,10 @@ if p.returncode:
     raise RuntimeError(data[-3000:])
 tests=re.findall(r"^test (checks::(?:open_law|replay_law)::\w+) \.\.\. ok$",data,re.M)
 assert len(tests)==4,tests
-path=Path("evidence.json")
+path=d/"evidence.next.json"
 evidence=json.loads(path.read_text())
 assert evidence["compiler_pin"]==(Path(os.environ["KPORT"])/"compiler-pin").read_text().strip()
 evidence["rung3"]["extended"]={"commands":[shlex.join(args)],"passed":len(tests),"cases":tests}
 path.write_text(json.dumps(evidence,indent=2)+"\n")
+path.replace("evidence.json")
 print("Additional ignored-by-default cases",len(tests))

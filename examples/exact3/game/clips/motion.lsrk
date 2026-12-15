@@ -154,3 +154,31 @@ pub fn gcx_retarget(edit s: GcxSpring, now: u64, phase, target: f32, hz: u32) ->
 	s.start=now
 	s.phase=phase
 	return 0
+
+// Spring's canonical Data record is seven binary32 fields and a Tick.
+// Reject a short loan before publishing any part of the replacement.
+@export_abi
+pub fn gcx_spring_write(s: GcxSpring, edit dst: Slice[u8]) -> u32:
+	if dst.len<36: return 0
+	let end_value=gd_put(edit dst:, at: 0, kind: 9, bits: as_u64(f32_to_bits(s.value)))
+	let end_velocity=gd_put(edit dst:, at: 4, kind: 9, bits: as_u64(f32_to_bits(s.velocity)))
+	let end_target=gd_put(edit dst:, at: 8, kind: 9, bits: as_u64(f32_to_bits(s.target)))
+	let end_start=gd_put(edit dst:, at: 12, kind: 4, bits: s.start)
+	let end_phase=gd_put(edit dst:, at: 20, kind: 9, bits: as_u64(f32_to_bits(s.phase)))
+	let end_stiffness=gd_put(edit dst:, at: 24, kind: 9, bits: as_u64(f32_to_bits(s.stiffness)))
+	let end_damping=gd_put(edit dst:, at: 28, kind: 9, bits: as_u64(f32_to_bits(s.damping)))
+	let end_mass=gd_put(edit dst:, at: 32, kind: 9, bits: as_u64(f32_to_bits(s.mass)))
+	return end_mass
+
+@export_abi
+pub fn gcx_spring_read(edit s: GcxSpring, src: Slice[u8]) -> bool:
+	if src.len<36: return false
+	s.value=f32_from_bits(src.read_u32_le(0))
+	s.velocity=f32_from_bits(src.read_u32_le(4))
+	s.target=f32_from_bits(src.read_u32_le(8))
+	s.start=src.read_u64_le(12)
+	s.phase=f32_from_bits(src.read_u32_le(20))
+	s.stiffness=f32_from_bits(src.read_u32_le(24))
+	s.damping=f32_from_bits(src.read_u32_le(28))
+	s.mass=f32_from_bits(src.read_u32_le(32))
+	return true

@@ -1,9 +1,5 @@
 // Length replies come from the layout API. Preserve refusal order even when
 // the caller has already obtained later replies. Auto and keywords need none.
-fn gd_at_axis(values: LaLengthPair, axis: u32) -> LaLengthValue:
-	if axis==0: return values.first
-	return values.second
-
 fn gd_smaller(a, b: i32) -> i32:
 	if a<b: return a
 	return b
@@ -16,7 +12,7 @@ fn gd_clamp_unit(value, low, high: i32) -> i32:
 	return gd_larger(a: low, b: gd_smaller(a: value, b: high))
 
 fn gd_intrinsic(value: LaLengthValue) -> bool:
-	return value.tag==LA_LENGTH_VALUE_KEYWORD and value.word<=LA_SIZE_KEYWORD_FIT_CONTENT
+	return value.tag==LA_LENGTH_VALUE_KEYWORD and la_size_keyword_is_intrinsic(value.word)
 
 fn gd_stretch(value: LaLengthValue) -> bool:
 	return value.tag==LA_LENGTH_VALUE_KEYWORD and value.word==LA_SIZE_KEYWORD_STRETCH
@@ -25,9 +21,9 @@ fn gd_zero_minimum(value: LaLengthValue) -> bool:
 	return value.tag==LA_LENGTH_VALUE_AUTO or (value.tag==LA_LENGTH_VALUE_PX and (value.word&0x7fffffff)==0)
 
 fn gd_intrinsic_value(value: LaLengthValue, sizes: LaMinMaxSizes, has_offer: bool, offer: i32) -> i32:
-	if value.word==LA_SIZE_KEYWORD_MIN_CONTENT: return sizes.min_content
-	if value.word==LA_SIZE_KEYWORD_MAX_CONTENT or not has_offer: return sizes.max_content
-	return gd_clamp_unit(value: offer, low: sizes.min_content, high: sizes.max_content)
+	let available=LaOptionalUnit(present: has_offer, raw: offer)
+	let result=la_size_keyword_evaluate(keyword: value.word, sizes:, available:)
+	return result.raw
 
 fn gd_apply_container_inline_keywords(preferred, minimum, maximum: LaLengthValue, ignore_bounds, ignore_preferred: bool, raw: LaMinMaxSizes, limits: LaUnitPair, edges: i32) -> LaMinMaxSizes:
 	var low=lu_add(a: limits.first, b: edges)
@@ -46,14 +42,9 @@ fn gd_apply_container_inline_keywords(preferred, minimum, maximum: LaLengthValue
 		if preferred.word==LA_SIZE_KEYWORD_MAX_CONTENT: return LaMinMaxSizes(min_content: b, max_content: b)
 	return LaMinMaxSizes(min_content: a, max_content: b)
 
-fn gd_border_inset(s: LaBoxStyle) -> LaLayoutSides:
-	let f=LaForwardStyle(position: s.host.position, writing: s.writing, border: s.host.border, gutter: s.scrollbar_gutter, overflow: s.overflow)
-	return la_forward_padding(f)
-
 fn gd_gutter_extent(writing: LaWriting, overflow: LaIndexPair, gutter: LaLayoutSides, axis: u32) -> i32:
-	if not la_forward_scrollable(overflow.first) and not la_forward_scrollable(overflow.second): return 0
-	let pair=gd_logical_sides(writing:, s: gutter, axis:)
-	return lu_add(a: gd_larger(a: pair.first, b: 0), b: gd_larger(a: pair.second, b: 0))
+	let style=LaScrollStyle(overflow:, mode: writing.mode, sizing: LA_BOX_SIZING_CONTENT_BOX, content_ratio: false, border: LaLayoutSides(top: 0, right: 0, bottom: 0, left: 0), gutter:)
+	return la_box_style_gutter_extent(style:, axis:)
 
 fn gd_non_scrolling(overflow: LaIndexPair, gutter: LaLayoutSides, writing: LaWriting) -> bool:
 	if overflow.first>LA_OVERFLOW_CLIP or overflow.second>LA_OVERFLOW_CLIP: return false
@@ -86,10 +77,8 @@ fn gd_box_edges(writing: LaWriting, border, padding: LaLayoutSides) -> LaUnitPai
 
 fn gd_specified_border_size(sizing: u32, length, edges, gutter: i32) -> i32:
 	let padding_border=lu_sub(a: edges, b: gutter)
-	var value=length
-	if sizing==LA_BOX_SIZING_CONTENT_BOX:
-		value=lu_add(a: gd_larger(a: length, b: 0), b: padding_border)
-	return gd_larger(a: edges, b: gd_larger(a: padding_border, b: value))
+	let value=la_box_sizing_border_size(sizing:, length:, edges: padding_border)
+	return gd_larger(a: edges, b: value)
 
 fn gd_some(raw: i32) -> LaResolvedLength:
 	return LaResolvedLength(ok: true, diagnostic: 0, value: LaOptionalUnit(present: true, raw:))

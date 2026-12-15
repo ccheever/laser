@@ -1,1 +1,206 @@
-[["<=FL_MAX","<FL_MAX"]]
+[
+  [
+    "<=FL_MAX",
+    "<FL_MAX"
+  ],
+  [
+    "blades!=0",
+    "blades==0"
+  ],
+  [
+    "dst[58]=100000",
+    "dst[58]=100001"
+  ],
+  [
+    "dst[59]=1228",
+    "dst[59]=1229"
+  ],
+  [
+    "x: -f32_from_bits",
+    "x: f32_from_bits"
+  ],
+  [
+    "not gm_finite(f32_from_bits(row[i]))",
+    "gm_finite(f32_from_bits(row[i]))"
+  ],
+  [
+    "row[44])<=zero",
+    "row[44])<zero"
+  ],
+  [
+    "row[45])<zero",
+    "row[45])<=zero"
+  ],
+  [
+    "row[47])<=zero",
+    "row[47])<zero"
+  ],
+  [
+    "return 3\n\tfor j",
+    "return 0\n\tfor j"
+  ],
+  [
+    "row[54])<=",
+    "row[54])<"
+  ],
+  [
+    "row[55])<=",
+    "row[55])<"
+  ],
+  [
+    "x<=zero",
+    "x<zero"
+  ],
+  [
+    "i==47",
+    "i==48"
+  ],
+  [
+    "low: 8.0",
+    "low: 9.0"
+  ],
+  [
+    "low: 12.0",
+    "low: 11.0"
+  ],
+  [
+    "i==59",
+    "i==60"
+  ],
+  [
+    "8*j",
+    "7*j"
+  ],
+  [
+    "cascades<=3",
+    "cascades<3"
+  ],
+  [
+    "step<12",
+    "step<11"
+  ],
+  [
+    "step<14",
+    "step<13"
+  ],
+  [
+    "dst[a]=10",
+    "dst[a]=32"
+  ],
+  [
+    "if view or",
+    "if view and"
+  ],
+  [
+    "held and same",
+    "held and not same"
+  ],
+  [
+    "if not valid",
+    "if valid"
+  ],
+  [
+    "if payload:",
+    "if not payload:"
+  ],
+  [
+    "return 5\n\tif payload",
+    "return 3\n\tif payload"
+  ],
+  [
+    "count/1000",
+    "count/1001"
+  ],
+  [
+    "wind>limit",
+    "wind>=limit"
+  ],
+  [
+    "cloud>limit",
+    "cloud<limit"
+  ],
+  [
+    "return 21",
+    "return 22"
+  ],
+  [
+    "if role==1 and post_depth",
+    "if role==1"
+  ],
+  [
+    "role==2 and linear",
+    "role==2"
+  ],
+  [
+    "cascades>0 and sampled",
+    "cascades>0 or sampled"
+  ],
+  [
+    "state[0]=0",
+    "state[0]=1"
+  ],
+  [
+    "state[3]=row[38]",
+    "state[3]=row[30]"
+  ],
+  [
+    "state[4]=1",
+    "state[4]=0"
+  ],
+  [
+    "index<cascades",
+    "index<=cascades"
+  ],
+  [
+    "f32_from_bits(bits)>low",
+    "f32_from_bits(bits)>=low"
+  ],
+  [
+    "struct FoliagePayload",
+    "struct FoliagePayloae"
+  ],
+  [
+    "scene.len<52",
+    "scene.len<51"
+  ],
+  [
+    "dst.len<80",
+    "dst.len<79"
+  ],
+  [
+    "return 6",
+    "return 0"
+  ],
+  [
+    "dst.len<320",
+    "dst.len<319"
+  ],
+  [
+    "state.len<5",
+    "state.len<4"
+  ],
+  [
+    "if state.len<5: return false\n\tif action",
+    "if state.len<4: return false\n\tif action"
+  ],
+  [
+    "action!=3",
+    "action!=4"
+  ],
+  [
+    "phase!=2 or not present",
+    "phase!=2"
+  ],
+  [
+    "cascades-1",
+    "cascades"
+  ],
+  [
+    "index<3",
+    "index<4"
+  ],
+  [
+    "base_validate(road)!=",
+    "base_validate(road)=="
+  ]
+]
