@@ -122,7 +122,7 @@ toolchain and the Laser Wasm toolchain. Cargo runs offline and locked.
   six-sample pan release after warmup. It compares output bits on every
   pair and writes raw times, a Rust control and sizes to baseline.json.
 
-All generated files go under CARGO_TARGET_DIR/wm or the compiler cache.
+Cargo writes to CARGO_TARGET_DIR. Harness outputs go in its wm subdirectory.
 The JSON files committed here are snapshots copied after successful runs.
 The comparison accepts two numerical NaN results regardless of payload or
 sign. Other results use bit equality, including signed zeros. Integer IDs,
@@ -139,18 +139,19 @@ corresponding tests to fail.
 
 ## Additional mutation audit
 
-Run the following after ./check.sh with CARGO_TARGET_DIR set. Each command builds the K files
-from the working copy that kmutate supplies. A surviving mutation gives
+After running ./check.sh with CARGO_TARGET_DIR set, use the commands
+below. Each builds the K in the working copy that kmutate supplies. A surviving mutation gives
 kmutate a nonzero exit code. See mutation-survivors.tsv and the raw
 outcomes in oracle/kmutate/. The codec uses three-arm replay. The native
-session uses a development archive with both traces. The browser test joins the ABI in the
-copy, forwards its requests to the K module from ./check.sh and reads
+session uses a development archive with both traces. The browser test joins
+the ABI in the copy, forwards its requests to the K module from
+./check.sh and reads
 the real answers back across separate Wasm memories.
 
 ```sh
 export TMPDIR="$CARGO_TARGET_DIR/wm"
 kmutate codec.lsrk --root . --run 'python3 -B oracle/codec_replay.py' --jobs 2 --max 40 --out "$TMPDIR/codec.tsv"
-kmutate lib.lsrk --root . --run 'python3 -B oracle/native_replay.py --browser' --jobs 2 --max 40 --out "$TMPDIR/lib.tsv"
+kmutate lib.lsrk --root . --run 'python3 -B oracle/native_replay.py --browser' --jobs 1 --max 40 --out "$TMPDIR/lib.tsv"
 kmutate abi.lsrk --root . --run 'python3 -B oracle/abi_bridge.py' --jobs 2 --max 40 --out "$TMPDIR/abi.tsv"
 ```
 
@@ -161,20 +162,20 @@ runs as part of the complete joined session.
 ```sh
 for f in contacts diagnostics engine gesture holds programs recognizers relations session spring transitions
 do
-  kmutate "$f.lsrk" --root . --run 'python3 -B oracle/native_replay.py --browser' --jobs 2 --max 2 --out "$TMPDIR/$f.tsv"
+  kmutate "$f.lsrk" --root . --run 'python3 -B oracle/native_replay.py --browser' --jobs 1 --max 2 --out "$TMPDIR/$f.tsv"
 done
 ```
 
 ## Size accounting
 
-There are 1,773 local K lines including the web-facing motion runtime.
+There are 1,777 local K lines including the web-facing motion runtime.
 The vendored K files contain another 14,935 lines before the join
 selects reachable declarations. Rust coverage is counted separately.
 
 | Excluded scaffolding | Lines |
 |---|---:|
 | Rust harvest, comparisons, additional cases and benchmark in oracle | 1,247 |
-| K replay and private checks in oracle | 354 |
+| K replay and private checks in oracle | 360 |
 | JavaScript Wasm comparison and packing | 508 |
 | Python build, joining and verification | 574 |
 | check.sh | 16 |
