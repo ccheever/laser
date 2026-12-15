@@ -276,3 +276,12 @@ and finished writes before borrowing the header and trailer. A writable
 prefix with a scoped reborrow would let both tests share storage.
 The integrated codec now sends three short windows and a u64 total.
 The caller still owns the game and queue payloads.
+
+### Clean clone after the independent audit
+
+The default stock and integrated suites both failed line 259 with
+`pics=3, hidden=3, ended=false, refusal=None`. In the three isolated
+pairs stock failed the first trial and passed the other two. The
+integrated binary failed all three. This difference remains open.
+Each of the three anchor configurations passed all 20 isolated runs.
+The original tests, deadlines and callbacks are unchanged.
