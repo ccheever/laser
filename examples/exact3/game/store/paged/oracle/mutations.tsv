@@ -1,5 +1,5 @@
 pagebytes	paged_present	if left!=right: return true	if left!=right: return false
-pagebytes	paged_length	if a.len!=b.len: return true	if a.len!=b.len: return false
+pagebytes	paged_byte_length	if a.len!=b.len: return true	if a.len!=b.len: return false
 pagebytes	paged_equal	if a[i]!=b[i]: return true	if a[i]==b[i]: return true
 pagewalk	paged_sharing	if shared and not scan: return GS_NONE	if shared: return GS_NONE
 pagewalk	paged_children	if a>b: return a	if a<b: return a
