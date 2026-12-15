@@ -143,6 +143,11 @@ def main():
     if stage in ('all','join'):
         from lead_join import check_join
         report['rungs'][1]['lead_join']=check_join(tmp,laser)
+        result=run(sys.executable,'-B','oracle/effects_join.py')
+        print(result,flush=True)
+        passed,total=map(int,re.search(r'(\d+)/(\d+) passed',result).groups())
+        assert passed==total>0
+        report['rungs'][2]['fields_join']=dict(command='python3 -B oracle/effects_join.py',tests=passed)
     # A single mutation worker runs in isolated copies. Cargo uses
     # its own scratch tree and the lane's two build jobs.
     from concurrent.futures import ThreadPoolExecutor
