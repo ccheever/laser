@@ -1,5 +1,7 @@
 import csv, hashlib, json, os, platform, re, subprocess, sys, tempfile
 from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
+from threading import Lock
 
 here = Path.cwd()
 env = os.environ
@@ -9,6 +11,7 @@ print(out, flush=True)
 laser = env['LASER']
 mode = sys.argv[1] if len(sys.argv)>1 else 'check'
 commands = []
+command_lock = Lock()
 root = Path(env.get('RUST_TREE','.')).resolve()
 game = root/'game'
 if platform.system()=='Darwin':
@@ -18,10 +21,11 @@ if platform.system()=='Darwin':
 def run(*args, cwd=out, reject=False):
     args = [str(x) for x in args]
     p = subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
-    log = out/f'{len(commands)}.log'
-    log.write_text(p.stdout)
-    cmd = ' '.join(args).replace(laser,'laser').replace(str(out),'$OUT').replace(str(target),'$TARGET').replace(str(here),'$HERE').replace(str(root),'$RUST_TREE')
-    commands.append(dict(command=cmd,exit=p.returncode))
+    with command_lock:
+        log = out/f'{len(commands)}.log'
+        log.write_text(p.stdout)
+        cmd = ' '.join(args).replace(laser,'laser').replace(str(out),'$OUT').replace(str(target),'$TARGET').replace(str(here),'$HERE').replace(str(root),'$RUST_TREE')
+        commands.append(dict(command=cmd,exit=p.returncode))
     if bool(p.returncode) != reject:
         print(cmd,log,p.stdout[-2000:])
         raise SystemExit(1)
@@ -37,10 +41,10 @@ def joined():
 def literal(blob):
     return 'b"'+''.join('\\x%02x'%x for x in blob)+'"'
 
-def test(source, reject=False):
-    path = out/'replay.lsrk'
-    path.write_text(source+tests)
-    answer = json.loads(run(laser,'test',path,'--pilot-fuel','100000000','--json',reject=reject))
+def test(source, reject=False, *, suite=None, directory=out):
+    path = directory/'replay.lsrk'
+    path.write_text(source+(tests if suite is None else suite))
+    answer = json.loads(run(laser,'test',path,'--pilot-fuel','100000000','--json',reject=reject,cwd=directory))
     if reject:
         assert answer['failed']>0 and not answer['ok']
     else:
@@ -265,11 +269,24 @@ mutants=[
     ('paths', 'and digit>5', 'and digit>=5'),
     ('paths', 'return as_i64(written)\n\t\tdst', 'return -1\n\t\tdst'),
 ]
-for family,before,after in mutants:
+def mutate(item):
+    index,(family,before,after)=item
+    directory=out/f'mutant-{index}'
+    directory.mkdir()
     tests=re.sub(r'(?m)^pub fn test_(colors|bounds|reports|controls|types|projection|panel|reasons|paths|lex|exact|shapes|cycles|edits|grammar|transport|near|numbers)\(\) -> u32:\n\t[^\n]+\n\t[^\n]+\n',lambda m:m[0] if m[1]==family else '',all_tests)
     assert source.count(before)==1,before
     print("mutate",repr(before),flush=True)
-    mutations[before]=dict(family=family,change=after,failures=test(source.replace(before,after),True))
+    failures=test(source.replace(before,after),True,suite=tests,directory=directory)
+    return before,dict(family=family,change=after,failures=failures)
+# The normal check stays serial. Concurrent jobs share only immutable
+# source and vector text. Preserve a separate log and command per run.
+workers=int(env.get('ST_MUTATION_JOBS','1'))
+assert 1<=workers<=3
+with ThreadPoolExecutor(max_workers=workers) as pool:
+    mutations.update(pool.map(mutate,enumerate(mutants)))
+assert len(mutations)==len(mutants)
+(out/'differential.json').write_text(json.dumps(dict(commands=commands,mutations=mutations,
+    passed=passed,source_sha256=sha(source.encode())),indent=2))
 if mode in ("record","diff"): sys.exit(0)
 from adapter.overlay import integrate
 integrated=integrate(here,out,root,run,env)

@@ -129,9 +129,15 @@ both duplicates still broke a nested Cargo fixture whose separate build
 does not import st_k. The final adapter wraps the supplied Description
 inside scene-text. Core's unmodified command-value and display K are
 joined with the checker. The core crate and the nested fixture retain
-their original sources. One earlier look_build run also hit Cargo's own
-libshared_picture.rlib removal race. Subsequent runs used the same
-unmodified test.
+their original sources. The look_build test has an intermittent nested Cargo failure. Its two
+fixture packages intentionally produce a library with the same filename.
+The nested build warned about the collision, then failed to remove
+libshared_picture.rlib with OS error 2. This happened in both an early
+development pass and a later full integration. The control and separate
+integrated run passed the same unmodified test. No skip or test filter
+was added. The check now saves a separate differential receipt before
+starting Cargo. The optional concurrent mutation workers each run in an
+isolated directory. The Rust test commands remain serial.
 
 ## Number conversion and provider copies
 

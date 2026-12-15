@@ -92,7 +92,12 @@ comparison. The Darwin compiler driver uses the SDK linker.
   It includes the separate measurement receipt when pins and K source match.
 * `./check.sh bench` prints seven optimized Rust/K pairs for the path workload.
 
-The 3,645 lines of differential and build scaffolding include check.sh,
+The directed mutation step is serial by default. ST_MUTATION_JOBS
+accepts 1 through 3. Each change has a separate directory, command
+and log. The scratch differential.json saves these results before Cargo
+integration. Only the complete run updates evidence.json.
+
+The 3,662 lines of differential and build scaffolding include check.sh,
 the top-level Rust, Python, K and Node files under oracle. Integration
 adds 2,028 lines in oracle/adapter and 157 lines of vendored core adapter
 source. These counts exclude generated bindings, vectors, logs, provider
