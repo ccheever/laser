@@ -89,3 +89,4 @@ slots	if size==0 or size>store.len/3: return next	if false: return next
 log	if not attached: return 514	if attached: return 514
 grow	if every==0 or every>GR_HASH_INTERVAL_CEILING: return false	if every!=0 or every>GR_HASH_INTERVAL_CEILING: return false
 request	if target>now: return 2	if false: return 2
+confirm	(q.flags&1)!=0 and (q.flags&4)!=0 and q.tick<=q.through	(q.flags&1)!=0 or (q.flags&4)!=0 and q.tick<=q.through

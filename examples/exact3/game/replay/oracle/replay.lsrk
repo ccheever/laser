@@ -589,6 +589,12 @@ fn gr_check_log(row: Slice[u8]) -> bool:
 	return before==row.read_u32_le(16) and code==row.read_u32_le(24) and after==row.read_u32_le(32)
 
 fn gr_check_confirm(row: Slice[u8]) -> bool:
+	// ConfirmBeforeBudget without an attached recorder has nothing to measure.
+	let plain=gr_confirmation(through: 0, end: 0, recording: false, flags: 1)
+	if plain.request!=3 or gr_confirmed(state: plain, refused: 0).request!=5: return false
+	let early=gr_confirmation(through: 0, end: 0, recording: true, flags: 1)
+	let accepted=gr_confirmed(state: early, refused: 0)
+	if accepted.request!=3 or gr_confirmed(state: accepted, refused: 0).request!=2: return false
 	let now=row.read_u64_le(0)
 	let end=row.read_u64_le(8)
 	let through=row.read_u64_le(16)
