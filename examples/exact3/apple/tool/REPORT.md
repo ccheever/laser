@@ -33,6 +33,21 @@ suspension inputs were replayed with the baseline failure below.
 
 ## Checks
 
+The compiler changed from 9d7587d8 to 91ed8193 during the first
+0b618a2e6 combined check. Its mixed results are excluded. The initial
+new-pin build failed the Lean cutpoint check on base_scale10. See
+oracle/repro/rem.lsrk. The small example and the unchanged joined
+sources passed after the installed Lean checker changed at 09:20:11
+Pacific. The 151-source build approved 5,328 of 8,481 sites.
+
+The diagnostics macOS retry passed 128 cases, ignored 77 and failed
+none in 14 suites with the SDK override removed. In a disposable
+overlay, invalidating the Cargo build script on DIAG_ROOT changes
+also fixed the label link. The one test reported six calls to each
+of three K functions. This isolated check reused the earlier 9d7587d8
+archive after the new Lean gate stopped its rebuild. The group checker
+still needs the fix from its owner.
+
 Merge 74a884c05 built all 136 production sources with 5,115 of
 8,111 check sites approved. Diagnostics reports the same Swift ratchet
 failure in its Rust control and linked suite. The latter passed 424,

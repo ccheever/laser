@@ -98,6 +98,12 @@ working input slice before it can start.
 
 ## diagnostics
 
+Confirmed the fix in the disposable workspace. A build script with
+rerun-if-env-changed=DIAG_ROOT linked the existing 09:15 archive
+from 9d7587d8. The unmodified label test passed with all three K calls
+observed six times each. The separate full macOS rerun without the
+global SDK override passed 128 cases across 14 suites with 77 ignored.
+
 The 0b618a2e6 label test failed to link on arm64. Cargo retained
 the standalone archive search path while DIAG_ROOT changed to joined.
 The link failed on _laser_at_selection_invalid_handles, _pan_conflict,
