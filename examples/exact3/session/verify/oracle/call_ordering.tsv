@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+call_ordering.lsrk	8	1	event==0	true	refused	4	if event==0:
+call_ordering.lsrk	11	1	n<=m	false	refused	3	if n<=m: return 2
+call_ordering.lsrk	13	1	event==1	true	refused	3	if event==1:
+call_ordering.lsrk	14	1	a	false	refused	4	if a: job[1]+=1
+call_ordering.lsrk	17	1	a and (b or c)	false	refused	10	if a and (b or c): return 1
+call_ordering.lsrk	21	1	a	true	refused	4	if a: return 5
+call_ordering.lsrk	37	1	==	!=	refused	8	if event==4:
+call_ordering.lsrk	41	1	event==5	false	refused	3	if event==5:
+call_ordering.lsrk	41	1	==	!=	refused	7	if event==5:
+call_ordering.lsrk	42	1	not a	false	refused	3	if not a: return 1
+call_ordering.lsrk	42	1	not	(removed)	refused	7	if not a: return 1
+call_ordering.lsrk	47	1	not a and b	false	refused	8	if not a and b: return 12
+call_ordering.lsrk	49	1	==	!=	refused	4	if event==7:
+call_ordering.lsrk	49	1	event==7	false	refused	4	if event==7:
+call_ordering.lsrk	50	1	a or b or c	false	refused	3	if a or b or c: return 13
+call_ordering.lsrk	52	1	==	!=	refused	5	if event==8:
+call_ordering.lsrk	56	1	==	!=	refused	5	if event==9:
+call_ordering.lsrk	61	1	not	(removed)	refused	4	if n==2 and not b: return 19
+call_ordering.lsrk	63	1	==	!=	refused	6	if event==11:
+call_ordering.lsrk	64	1	==	!=	refused	3	if n==1 and job[5]==0 and not a: return 20
+call_ordering.lsrk	64	1	==	!=	refused	4	if n==1 and job[5]==0 and not a: return 20
+call_ordering.lsrk	66	1	event==12	true	refused	3	if event==12:
+call_ordering.lsrk	67	1	not a	false	refused	3	if not a:
+call_ordering.lsrk	71	1	event==13	false	refused	4	if event==13:
+call_ordering.lsrk	74	1	==	!=	refused	8	if event==14:
+call_ordering.lsrk	78	1	event==15	false	refused	3	if event==15:
+call_ordering.lsrk	78	1	event==15	true	refused	6	if event==15:
+call_ordering.lsrk	79	1	a or b	true	refused	8	if a or b: return 26
+call_ordering.lsrk	80	1	c	true	refused	4	if c: return 1
+call_ordering.lsrk	111	1	op==2	true	refused	4	if op==2:
+call_ordering.lsrk	121	1	op==3	true	refused	8	if op==3:
+call_ordering.lsrk	134	1	==	!=	refused	3	if op==14:
+call_ordering.lsrk	134	1	op==14	true	refused	5	if op==14:
+call_ordering.lsrk	142	1	==	!=	refused	4	if op==15:
+call_ordering.lsrk	147	1	==	!=	refused	5	if op==17:
+call_ordering.lsrk	156	1	op==19	true	refused	5	if op==19:
+call_ordering.lsrk	164	1	==	!=	refused	4	if op==22:
+call_ordering.lsrk	170	1	==	!=	refused	7	if op==26:
+call_ordering.lsrk	188	1	op==28	false	refused	3	if op==28:
+call_ordering.lsrk	188	1	==	!=	refused	4	if op==28:

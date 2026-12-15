@@ -39,6 +39,8 @@ groups['requests']=groups['scene']+['statics.lsrk','requests.lsrk']
 
 groups['failure_replay']=groups['child']+['failure_replay.lsrk']
 
+groups['call_ordering']=groups['scene']+['call_ordering.lsrk']
+
 def literal(data):
     if isinstance(data,str):
         data=data.encode()
@@ -86,6 +88,9 @@ def cases(group):
     elif group=='authored':
         for method,url,body,want in records(group):
             yield f'vfy_issued_case(method: {literal(method)},url: {literal(url)},body: {literal(body)},expected: {literal(want)})'
+    elif group=='call_ordering':
+        for count,detail in records(group):
+            yield f'vfy_order_case(count: {count},detail: {literal(detail)})'
     elif group=='replay':
         for x,quoted,ok,y in records('replay'):
             yield f'vfy_step_case(input: {literal(x)},quote: {str(quoted).lower()},ok: {str(ok).lower()},expected: {literal(y)})'

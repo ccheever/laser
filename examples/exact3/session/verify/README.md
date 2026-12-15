@@ -256,3 +256,14 @@ Its body and wire implementations and Contract syntax dependencies are
 unchanged under vendor/session-checks. The join selects just the syntax
 and debug declarations the matcher calls. The authored group exercises
 short buffers, schedule order, refusal text and malformed bodies.
+
+## App-call ordering
+
+The call_ordering group schedules a late turn, the first delivery,
+a duplicate, the seeded extra arrival and the preceding ticket. K
+counts each arrival, selects the first gap and violation and reuses
+the last unchanged retirement key. The host holds engines, capabilities
+and the first URL and arguments for a ticket, target and source. K
+selects the first pair of distinct arguments and URLs for a restore.
+The oracle uses one and eight independent and dependent releases and
+the call-stale app, including a repeat of the first root.

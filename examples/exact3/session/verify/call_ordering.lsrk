@@ -1,0 +1,198 @@
+// Per walk: completed schedules, accepted late ticks, duplicates,
+// pairs, superseded, restore attempted, forks, inputs, answers, arrivals.
+// Events 0-4 and 16 drive a schedule, 5-9 check an arrival,
+// 10-15 handle faults and restores. A zero reply is a malformed job.
+@export_abi
+pub fn vfy_ordering(edit job: Slice[u64],event: u32,a,b,c: bool,n,m: u64) -> u32:
+  if job.len<10: return 0
+  if event==0:
+    job[6]+=1
+    job[7]+=n
+    if n<=m: return 2
+    return 1
+  if event==1:
+    if a: job[1]+=1
+    return 1
+  if event==2:
+    if a and (b or c): return 1
+    return 3
+  if event==3:
+    if n==0:
+      if a: return 5
+      return 4
+    if n==1:
+      job[2]+=1
+      if b and c: return 7
+      return 6
+    if n==2 and a: return 6
+    if n==3 and b:
+      if c:
+        return 9
+      return 8
+    return 1
+  if event==16:
+    job[3]+=1
+    if a: job[4]+=1
+    return 1
+  if event==4:
+    job[8]+=n
+    job[0]+=1
+    return 1
+  if event==5:
+    if not a: return 1
+    if b: return 10
+    return 11
+  if event==6:
+    job[9]+=1
+    if not a and b: return 12
+    return 1
+  if event==7:
+    if a or b or c: return 13
+    return 1
+  if event==8:
+    if a or b or n!=m: return 14
+    if not c: return 15
+    return 16
+  if event==9:
+    if a: return 1
+    return 17
+  if event==10:
+    if n==1 and not a: return 18
+    if n==2 and not b: return 19
+    return 1
+  if event==11:
+    if n==1 and job[5]==0 and not a: return 20
+    return 1
+  if event==12:
+    if not a:
+      job[5]=1
+      return 21
+    return 1
+  if event==13:
+    if not a or not b: return 22
+    return 1
+  if event==14:
+    if not a: return 23
+    if b: return 24
+    return 25
+  if event==15:
+    if a or b: return 26
+    if c: return 1
+    return 27
+  return 0
+
+// Visit candidate rows in insertion order. A match preserves the first
+// root for the same ticket, target and source. Compare both payloads
+// before selecting an epoch-crossing probe.
+@export_abi
+pub fn vfy_order_root(same_key: bool,old_url,url,old_args,args: Slice[u8]) -> u32:
+  if not same_key: return 1
+  if vfy_same(a: old_url,b: url) or vfy_same(a: old_args,b: args): return 2
+  return 3
+
+@export_abi
+pub fn vfy_order_text(op: u32,job: Slice[u64],x,y,z,u,v: Slice[u8],n: u64,edit dst: Slice[u8]) -> u64:
+  var p: u64=0
+  if job.len<6: return 0
+  if op==1:
+    p=vfy_decimal(edit dst:,at: p,value: job[0])
+    p=vfy_append(edit dst:,at: p,data: b" app-call schedules, ")
+    p=vfy_decimal(edit dst:,at: p,value: job[1])
+    p=vfy_append(edit dst:,at: p,data: b" late, ")
+    p=vfy_decimal(edit dst:,at: p,value: job[2])
+    p=vfy_append(edit dst:,at: p,data: b" duplicate, ")
+    p=vfy_decimal(edit dst:,at: p,value: job[3])
+    p=vfy_append(edit dst:,at: p,data: b" newer-first (")
+    p=vfy_decimal(edit dst:,at: p,value: job[4])
+    p=vfy_append(edit dst:,at: p,data: b" superseded), ")
+    p=vfy_decimal(edit dst:,at: p,value: job[5])
+    p=vfy_append(edit dst:,at: p,data: b" restore pairs")
+    return p
+  if op==2:
+    p=vfy_append(edit dst:,at: p,data: b"app-call ordering for ")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b" (")
+    p=vfy_append(edit dst:,at: p,data: y)
+    p=vfy_append(edit dst:,at: p,data: b") ticket ")
+    p=vfy_decimal(edit dst:,at: p,value: n)
+    p=vfy_append(edit dst:,at: p,data: b" after ")
+    p=vfy_append(edit dst:,at: p,data: z)
+    return p
+  if op==3:
+    p=vfy_append(edit dst:,at: p,data: b"the deferred replay did not release the same call for ticket ")
+    p=vfy_decimal(edit dst:,at: p,value: n)
+    return p
+  if op==5:
+    p=vfy_append(edit dst:,at: p,data: b"cancelled")
+    return p
+  if op==6:
+    p=vfy_append(edit dst:,at: p,data: b"duplicate")
+    return p
+  if op==9:
+    p=vfy_append(edit dst:,at: p,data: b"superseded")
+    return p
+  if op==14:
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b" app-call reply changed the state for ticket ")
+    p=vfy_decimal(edit dst:,at: p,value: n)
+    p=vfy_append(edit dst:,at: p,data: b" (")
+    p=vfy_append(edit dst:,at: p,data: y)
+    p=vfy_append(edit dst:,at: p,data: b")")
+    return p
+  if op==15:
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b" app-call reply was ")
+    p=vfy_append(edit dst:,at: p,data: y)
+    return p
+  if op==17:
+    p=vfy_append(edit dst:,at: p,data: b"live app-call reply was ")
+    p=vfy_append(edit dst:,at: p,data: y)
+    return p
+  if op==18:
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b": ")
+    p=vfy_append(edit dst:,at: p,data: y)
+    return p
+  if op==19:
+    p=vfy_append(edit dst:,at: p,data: b"app-call restore for ticket ")
+    p=vfy_decimal(edit dst:,at: p,value: n)
+    p=vfy_append(edit dst:,at: p,data: b" from ")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b" to ")
+    p=vfy_append(edit dst:,at: p,data: y)
+    return p
+  if op==22:
+    p=vfy_append(edit dst:,at: p,data: b"the restore did not replay the earlier live call")
+    return p
+  if op==23:
+    p=vfy_append(edit dst:,at: p,data: b"the restore did not leave the newer call live")
+    return p
+  if op==26:
+    p=vfy_append(edit dst:,at: p,data: b"a retired app-call reply landed after engine restore from ")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b" to ")
+    p=vfy_append(edit dst:,at: p,data: y)
+    p=vfy_append(edit dst:,at: p,data: b": ")
+    p=vfy_append(edit dst:,at: p,data: z)
+    p=vfy_append(edit dst:,at: p,data: b" ticket ")
+    p=vfy_decimal(edit dst:,at: p,value: n)
+    p=vfy_append(edit dst:,at: p,data: b" was ")
+    p=vfy_append(edit dst:,at: p,data: u)
+    p=vfy_append(edit dst:,at: p,data: b"; writes: ")
+    p=vfy_append(edit dst:,at: p,data: v)
+    return p
+  if op==27:
+    p=vfy_append(edit dst:,at: p,data: b"the restored engine refused the old answer with ")
+    p=vfy_append(edit dst:,at: p,data: x)
+    return p
+  if op==28:
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b" = ")
+    p=vfy_append(edit dst:,at: p,data: y)
+    return p
+  if op==29:
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b", ")
+    p=vfy_append(edit dst:,at: p,data: y)
+    return p
+  return 0
