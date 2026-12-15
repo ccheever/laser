@@ -545,3 +545,70 @@ for every member read duplicates the prepared field index. Measure
 the same three inputs again with the K member tag test followed by
 the same field provider as record constructors. Keep the single-call
 catalog interface for native K clients already holding that view.
+
+## Record ownership and costs
+
+[observed] K now chooses cache reuse, prepares the same position
+index for member queries and field checking, selects record calls,
+resolves conflicts by span, orders requests for child checks, and
+writes field and nominal diagnostics. The driver supplies membership
+in declarations and functions, typed payloads, external inference and
+display, and the lock and Arc lifetime of each loan. K returns the
+publication action. A conflicting use never replaces an earlier row.
+The full K catalog remains an option for a caller with that projection
+already available. No needed layout changed in shared.lsrk.
+
+[observed] The [final samples](oracle/bench-lead.txt) use the same
+21 rotating triples and 95% paired bootstrap as above. Positive values
+mean more time. Shipping optimized Rust is the equivalent implementation
+for these fixtures. The second Rust arm repeats it. The K arm includes
+the Rust interface and every conversion. Each memory entry gives
+allocator requests / bytes requested per batch in a separate run.
+
+| Input | K change % [95% interval] | Rust repeat % [95% interval] | Rust memory | K adapter memory |
+|---|---:|---:|---:|---:|
+| URL admission, eight calls | +394.02 [386.72, 404.22] | +0.09 [−0.60, 1.51] | 6 / 55 | 24 / 411 |
+| Frame, eight warm lookups at 64 names | +73.70 [58.60, 85.79] | +1.59 [−4.71, 5.18] | 0 / 0 | 0 / 0 |
+| Diagnostics, 24 operations | +537.09 [495.44, 701.21] | −1.00 [−1.39, 0.95] | 78 / 7,798 | 395 / 57,242 |
+| Literals, eight calls | +45.72 [42.23, 61.50] | −0.56 [−1.39, −0.08] | 30 / 1,044 | 8 / 2,501 |
+| Shadows, eight calls | +306.47 [302.04, 308.39] | −0.14 [−0.91, 0.31] | 27 / 2,587 | 103 / 10,001 |
+| Strings, eight calls | +395.95 [378.72, 411.44] | −0.66 [−2.39, 0.63] | 16 / 2,932 | 94 / 8,300 |
+| Placeholders, five calls | +326.80 [314.73, 331.27] | −0.34 [−0.75, 0.27] | 61 / 2,703 | 151 / 27,400 |
+| Integrated checker, 32 slots and 16 actions | +36.30 [19.07, 37.72] | +3.55 [−0.13, 21.05] | 1,732 / 166,300 | 2,039 / 211,060 |
+| Wide record construction and update, 128 fields | +38.24 [26.40, 41.62] | −1.25 [−11.30, 0.69] | 1,505 / 118,052 | 1,550 / 156,318 |
+| Field position and type, 128 hits and one miss | +2.04 [1.05, 4.69] | −0.22 [−0.92, 0.42] | 0 / 0 | 0 / 0 |
+
+[observed] Frame setup took 65 requests and 4,412 bytes in Rust,
+10 requests and 3,660 bytes in the adapter. Allocator traces omit
+stack use and peak memory. The checker retains the rest of the crate
+in Rust. The wide input times complete checks on a parsed fixture.
+The repeated probes use an already prepared shape. The action control
+varied substantially. Runs on this shared host cannot isolate the
+effect of replacing the per-call catalog. The earlier probe interval
+crossed zero and the final one lies above it. No parity or adoption.
+
+[inferred] The fixed word layouts permit checked slice calls on both
+targets. Their cost in readability is most visible in ct_records_step,
+where the progress and reply must stay synchronized across callbacks.
+A generation-owned frame with typed local projections could remove
+repeated conversion and validation. Profile the completed checker
+separately, including packing, lock acquisition and child calls. Try
+keeping validated arguments and diagnostics in the driver generation
+and rerun all affected pairs with the same ownership and refusal tests.
+Do not infer a kernel cost by subtracting adapter timings. No new
+syntax change is proposed. The current native record import RFC and
+the minimal examples in BLOCKERS.md cover the remaining limitations.
+
+## Final mutation audit
+
+[observed] The [audit](oracle/mutation-audit.tsv) combines the last
+40 changes per implementation, seed 1. Each of the 400 source lines
+matched its current file. Builds or replays refused 390 changes.
+Three exceeded the eight-second Wasm execution budget (literals m16,
+placeholder m9 and records m29). No assertion failure is claimed for
+those three. Seven survived and are explained individually in
+[mutation-survivors.tsv](mutation-survivors.tsv). Frame append can
+rebuild the whole index and still return the same contents. The
+semantic replay does not detect that extra work. The audit does not
+establish a bound on all inputs. Run `./check.sh audit` to regenerate
+the audit independently of the directed changes.

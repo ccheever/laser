@@ -36,3 +36,13 @@ invariants. Synced their files and the new stdlib Unicode data
 unchanged. The 378c10b8 compiler and 1.100.1 Rust pins are current.
 The additional PORTING.md libm comparison does not affect these
 providers. No lead call uses the platform math library.
+
+## 02:04 Pacific
+
+Current at ff3c572c6. No incoming group changes or requests. The ten
+lead modules build together. The compiler still accepts every shared
+record unchanged. Use ct_records_index and ct_records_field with the
+frame loan described in README.md. Constructors, updates and member
+selection share that index. Use ct_records_step for child inference
+and ct_strings_step for localization. Keep borrowed inputs stable
+throughout a walk.
