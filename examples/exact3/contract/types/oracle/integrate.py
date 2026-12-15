@@ -30,6 +30,8 @@ def integrate(run, rust, root, work, info):
     url.write_text(public_types+run("./constants")+(adapter/"admit.rs").read_text()+
                    (adapter/"url.rs").read_text()+tests)
     assert url.read_text().endswith(tests)
+    for f in ["frame.rs","frames.rs"]:
+        shutil.copy(adapter/f,types/"src"/f)
     os.environ["RUSTFLAGS"] = os.environ["RUSTDOCFLAGS"] = f"-Ldependency={work} --extern ct_ffi={library}"
     for pkg, count, skip in [("contract-types",78,0),("contract-analyze",2,0),("contract-lower",205,3)]:
         log = run("cargo","test","--offline","--locked","-p",pkg,cwd=shadow)

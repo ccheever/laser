@@ -78,3 +78,14 @@ matters, try a borrowed scheme list flattened once per configuration.
 Measure Rust with the same reuse and include both configuration setup
 and hits. Defer syntax changes. A dedicated language construct is
 unjustified by the cost of one adapter.
+
+## Scope frames measurement plan
+
+Measure frame-find-64 with eight fixed hit, miss, duplicate, non-ASCII
+and late-insertion queries per batch. The reference is the private
+shipping Frame source compiled without edits. The Rust and K adapters
+both borrow query strings, return the first matching position and
+check every answer. Warm both indexes and append a key before timing.
+Use the same rule and Rust repeat control as for URL admission. Trace
+allocation for construction plus first lookup and for warm calls
+separately. No claim about integrated checker speed follows.
