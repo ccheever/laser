@@ -26,3 +26,19 @@ or diagnostic is copied. Record zero is missing. Rust owns test input
 construction. All 80 vectors passed per target and 12 single changes
 were refused. The booted override needs a separate private-method test.
 The native archive includes the base modules in the Lean counts.
+
+Selection uses a stable index order and caller-borrowed id sets. Every
+source candidate retains its input ordinal. The first exact UDID is
+resolved before sorting. Ambiguity returns every booted candidate even
+if the tie involved a smaller installed subset. The ABI uses JSON only
+to marshal Rust rows. K parses raw inventory before any filtering, and
+also owns encoding of returned rows. Arena-backed ranges refer to
+decoded strings, so escaped spellings compare by value.
+
+The first adapter ran 9 module tests, 25 pool tests and 13 enabled
+simulator integration tests. Of the 24 ignored tests in the binary,
+several own real devices. The first full library pass had three failures.
+Git metadata was absent in scratch, the canvas build saw both original
+and copied package paths in one Cargo target, and Swift exceeded its
+ceiling by 66 lines. The next pass initializes a private Git repository
+and separates the linked target. No source ceiling was changed.

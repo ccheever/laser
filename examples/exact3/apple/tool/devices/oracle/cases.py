@@ -11,6 +11,31 @@ def output(call, expected, lit, status=None):
 
 
 def case(kind, row, lit):
+    if kind in ("press","qualify"):
+        s,expected=row
+        return output(f"at_devices_fixture(s: {lit(s)}, press: {flag(kind=='press')}",expected,lit)
+    if kind in ("select","inventory","sort"):
+        return selection(kind,row,lit)
+    if kind == "booted":
+        raw, runtime, device, id, tag, expected = row
+        return output(f"at_simulator_pin_booted(s: {lit(raw)}, runtime: {lit(runtime)}, device: {lit(device)}, id: {lit(id)}",expected,lit,tag)
+    if kind == "memory":
+        id,raw,want = row
+        body=f"var buf: FixedArray[u8,{len(raw.encode())}]=fixed_new()\n"
+        body+=f"if at_write_remembered(udid: {lit(id)}, edit d: buf.as_mut_slice())!={len(raw.encode())} or not buf.as_slice().eq_at(0,{lit(raw)}): return false\n"
+        return body+output(f"at_read_remembered(raw: {lit(raw)}",want or "",lit)
+    if kind == "event":
+        raw,tag,pid,message = row
+        n=len(message.encode())
+        body=f"var pid: FixedArray[i32,1]=fixed_new()\nvar d: FixedArray[u8,{max(n,1)}]=fixed_new()\n"
+        body+=f'var code=at_events_next(s: {lit(raw)}, waiting: b"resize", received: true, edit pid: pid.as_mut_slice(), edit d: d.as_mut_slice())\n'
+        body+='if code==12884901888: code=at_events_next(s: b"", waiting: b"resize", received: false, edit pid: pid.as_mut_slice(), edit d: d.as_mut_slice())\n'
+        return body+f"return code=={(tag<<32)+n} and pid[0]=={pid} and d.as_slice().eq_at(0,{lit(message)})"
+    if kind == "start":
+        s,pid=row
+        body="var pids: FixedArray[i32,1]=fixed_new()\n"
+        body+=f"let code=at_simulator_start(answer: {lit(s)}, edit pids: pids.as_mut_slice(), used: 0)\n"
+        return body+("return code==2 and pids[0]==0" if pid is None else f"return code==0 and as_i64(pids[0])=={pid}")
     if kind == "pin":
         raw, runtime, device, tag, expected = row
         return output(f"at_simulator_pin_validate(s: {lit(raw)}, runtime: {lit(runtime)}, device: {lit(device)}",expected,lit,tag)
@@ -31,3 +56,31 @@ def case(kind, row, lit):
             body += f"if triple[0]!={v[0]} or triple[1]!={v[1]} or triple[2]!={v[2]}: return false\n"
         return body + output(f"at_os_label(s: {lit(s)}",label,lit)
     raise ValueError(kind)
+
+
+def ids_literal(ids):
+    data = b"".join(len(s.encode()).to_bytes(4,"little")+s.encode() for s in ids)
+    return 'b"' + ''.join(f'\\x{c:02x}' for c in data) + '"'
+
+
+def selection(kind, row, lit):
+    import json
+    if kind == "inventory":
+        s, pool, status, expected = row
+        return output(f"at_parse_available_simulators(s: {lit(s)}, pool: {ids_literal(pool)}",expected,lit,status)
+    if kind == "sort":
+        s,last,indices = row
+        tag, message = 0, ""
+        call = f"at_sort_candidates(s: {lit(s)}, last: {lit(last or '')}, present: {flag(last is not None)}, edit indices: ids.as_mut_slice())"
+    else:
+        s,query,installed,last,tag,indices,message = row
+        call = f"at_select_simulator(s: {lit(s)}, query: {lit(query or '')}, ids: {ids_literal(installed)}, last: {lit(last or '')}, present: {flag(last is not None)}, edit indices: ids.as_mut_slice(), edit d: d.as_mut_slice())"
+    body = f"var ids: FixedArray[u32,{max(1,len(json.loads(s)))}]=fixed_new()\n"
+    if kind != "sort":
+        body += f"var d: FixedArray[u8,{max(1,len(message.encode()))}]=fixed_new()\n"
+    body += f"let result_code={call}\n"
+    checks = [f"result_code=={(tag<<32)+(len(message.encode()) if message else len(indices))}"]
+    checks.extend(f"ids[{i}]=={idx}" for i,idx in enumerate(indices))
+    if message:
+        checks.append(f"d.as_slice().eq_at(0,{lit(message)})")
+    return body + "return " + " and ".join(checks)

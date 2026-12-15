@@ -2,3 +2,8 @@ interactive.lsrk
 common.lsrk
 values.lsrk
 pin.lsrk
+candidates.lsrk
+select.lsrk
+simulator.lsrk
+events.lsrk
+memory.lsrk

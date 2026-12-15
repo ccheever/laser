@@ -11,7 +11,7 @@ import sys
 
 root = Path.cwd()
 work = Path(os.environ["TMPDIR"]).resolve()
-tree = work / "exact3"
+tree = work / ("overlay" if sys.argv[1:] in (["integration"],["full"]) else "stock")
 rust = Path(os.environ["RUST_TREE"]).resolve()
 laser = os.environ["LASER"]
 mode = sys.argv[1:]
@@ -37,12 +37,19 @@ def run(args, cwd=work, env=None, refusal=False):
 def workspace():
     if not tree.exists():
         shutil.copytree(rust, tree, symlinks=True, ignore=shutil.ignore_patterns(".git", "target"))
+    if not (tree/".git").exists():
+        run(["git","init","-q"],tree)
     tool = tree / "apple/tool"
     for name in ["interactive.rs", "simulator.rs"]:
         shutil.copyfile(rust / "apple/tool/src" / name, tool / "src" / name)
     (tool / "build.rs").unlink(missing_ok=True)
     examples = tool / "examples"
     examples.mkdir(exist_ok=True)
+    reference = (rust/"apple/tool/src/interactive.rs").read_text()
+    from private import include_private
+    include_private(rust, examples)
+    sample = reference[reference.index("    fn sample_inventory()"):]
+    (examples / "sample.inc").write_text(sample[:sample.index("\n    #[test]")])
     shutil.copyfile("oracle/reference.rs", examples / "device_reference.rs")
 
 
@@ -50,6 +57,7 @@ def join():
     for path in Path("vendor/base").glob("*.lsrk"):
         shutil.copyfile(path, work / path.name)
     shared = Path("../types.lsrk")
+    if not shared.exists(): shared=Path("types.lsrk")
     if shared.exists():
         shutil.copyfile(shared, work / shared.name)
     pieces, imports = [], {}
@@ -80,7 +88,7 @@ def replay(rows):
             body = case(kind, row, lit)
         tests.append(f"pub fn test_at_devices_{kind}_{i}() -> bool:\n\tfacets fuel\n\t" +
                      body.replace("\n", "\n\t") + "\n")
-    return "\n".join(tests)
+    return Path("oracle/fixtures.lsrk").read_text() + "\n".join(tests) + "\n" + Path("oracle/state.lsrk").read_text()
 
 
 def build(args):
@@ -104,6 +112,12 @@ def main():
         from bench import measure
         print(json.dumps(measure(work, rust, run)))
         return
+    if mode in (["integration"], ["full"]):
+        from integration import check
+        workspace()
+        results=check(work,tree,rust,mode==["full"])
+        Path("integration.json").write_text(json.dumps(results,indent=2)+"\n")
+        sys.exit(int(any(r["status"] for r in results)))
     if mode == ["build"]:
         return
     vectors = Path("oracle/vectors.jsonl")

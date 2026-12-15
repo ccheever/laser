@@ -2,7 +2,7 @@ use exact_apple_tool::interactive::*;
 use serde_json::json;
 
 fn main() {
-    pins(); labels();
+    pins(); labels(); discovery(); private::run(); memory();
     // These two inputs come from interactive_persists_remembered_and_parses_launch_pid.
     for text in [
         "org.exact.skeleton.demo.development.dev-interactive: 9876\n", "no pid",
@@ -70,5 +70,74 @@ fn labels() {
             sim.state="booted".into();
         }}
         println!("{}",json!(["version",sim.runtime,parse_ios_version(&sim.runtime),sim.os_label()]));
+    }
+}
+
+include!("sample.inc");
+use std::collections::BTreeSet;
+
+fn select(sims: &[HumanSimulator], q: Option<&str>, ids: &[&str], remembered: Option<&str>) {
+    let set: BTreeSet<_> = ids.iter().map(|s| s.to_string()).collect();
+    let index = |d: &HumanSimulator| sims.iter().position(|s| s==d).unwrap();
+    let (tag, indices, message) = match select_simulator(sims,q,&set,remembered) {
+        Selection::Chosen {device, matched_by_substring} => (if matched_by_substring {256} else {0}, vec![index(&device)], String::new()),
+        Selection::Ambiguous(list) => (1, list.iter().map(index).collect(), String::new()),
+        Selection::NotFound(s) => (2,vec![],s),
+    };
+    println!("{}",json!(["select",serde_json::to_string(sims).unwrap(),q,set,remembered,tag,indices,message]));
+}
+
+fn discovery() {
+    let pool=BTreeSet::from(["OWNED-RENAMED".to_string()]);
+    let sample=sample_inventory();
+    for raw in [&sample[..], "{}", "x", r#"{"devices":null}"#,
+        r#"{"devices":{"SimRuntime.iOS-16-0":[{"name":"iPad","udid":"u1"},{"name":"x","udid":"2","isAvailable":false},{"udid":"3"},{"name":"4"},null]}}"#,
+        r#"{"devices":{"SimRuntime.iOS-16-0":[{"name":"x\n☃","udid":"u\u0031","state":false,"deviceTypeIdentifier":4}],"SimRuntime.iOS-16-1":null}}"#] {
+        let (tag, answer) = match parse_available_simulators(raw,&pool) {
+            Ok(s) => (0,serde_json::to_string(&s).unwrap()), Err(e) => (2,e.to_string())
+        };
+        println!("{}",json!(["inventory",raw,pool,tag,answer]));
+    }
+    let sims=parse_available_simulators(&sample,&pool).unwrap();
+    for q in [None,Some("  "),Some("U-17-9"),Some("air"),Some("16 pro"),Some("17"),Some("iPhone 16 Pro"),
+              Some("u-a"),Some("  nowhere\u{a0}"),Some("iphone"),Some("17-9"),Some("U-")] {
+        select(&sims,q,&[],None);
+    }
+    select(&[],Some("no"),&[],None);
+    let mut pair=vec![sims[0].clone(),sims[1].clone()];
+    pair[0].udid="A".into();
+    pair[1].udid="B".into();
+    pair[1].state="Booted".into();
+    select(&pair,None,&[],None);
+    select(&pair,None,&[],Some("B"));
+    select(&pair,None,&["A"],Some("B"));
+    select(&pair,None,&["A","B"],None);
+    for last in [None,Some("A"),Some("B")] {
+        let order: Vec<_>=sort_candidates(&pair,last).iter().map(|s|pair.iter().position(|d| d==s).unwrap()).collect();
+        println!("{}",json!(["sort",serde_json::to_string(&pair).unwrap(),last,order]));
+    }
+    let mut seed=4141u32;
+    for i in 0..24 {
+        let mut items=vec![];
+        for id in ["A","B","C","D"] {
+            seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            let mut d=sims[((seed>>16) as usize)%sims.len()].clone();
+            d.udid=id.to_string();
+            if seed&16!=0 { d.name="Tab".into(); d.device_type.clear(); }
+            d.state=if i<10 || seed&32!=0 {"Shutdown"} else {"Booted"}.into();
+            items.push(d);
+        }
+        select(&items,if i%5==1 {Some("Tab")} else {None}, if i%3==1 {&["A","B"]} else {&[]}, if i%2==1 {Some("C")} else {None});
+    }
+}
+
+mod private { include!("device_private.inc"); }
+
+fn memory() {
+    let tmp = tempfile::tempdir().unwrap();
+    for text in ["UDID-42","", " \n\t", "\u{85}hello  ", "new\nline"] {
+        write_remembered(tmp.path(),text).unwrap();
+        let bytes=std::fs::read_to_string(tmp.path().join(".exact/simulator")).unwrap();
+        println!("{}",json!(["memory",text,bytes,read_remembered(tmp.path())]));
     }
 }

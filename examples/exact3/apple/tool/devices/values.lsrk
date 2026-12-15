@@ -9,6 +9,8 @@ record AtDevicesToken:
 	hi: u32
 	end: u32
 	bits: u64
+	raw_start: u32
+	raw_end: u32
 
 fn at_devices_parse(s: Slice[u8], edit text: Slice[u8], edit t: Arena[AtDevicesToken], edit cursor: u32) -> u32:
 	facets fuel
@@ -16,7 +18,7 @@ fn at_devices_parse(s: Slice[u8], edit text: Slice[u8], edit t: Arena[AtDevicesT
 	var parents: FixedArray[u32,128]=fixed_new()
 	var stop: FixedArray[u32,1]=fixed_new()
 	var n: u32=0
-	if not t.push(AtDevicesToken(tag: 0, lo: 0, hi: 0, end: 0, bits: 0)): return 36
+	if not t.push(AtDevicesToken(tag: 0, lo: 0, hi: 0, end: 0, bits: 0, raw_start: 0, raw_end: 0)): return 36
 	while true:
 		let tag=base_pull(s:, edit state: st.as_mut_slice())
 		if tag==0 or tag>=16:
@@ -26,6 +28,7 @@ fn at_devices_parse(s: Slice[u8], edit text: Slice[u8], edit t: Arena[AtDevicesT
 			let index=parents[st[1]]
 			var parent=t.at(index)
 			parent.end=t.len
+			parent.raw_end=st[4]
 			t[index]=parent
 			continue
 		if tag==1 or tag==3: parents[st[1]-1]=t.len
@@ -35,7 +38,7 @@ fn at_devices_parse(s: Slice[u8], edit text: Slice[u8], edit t: Arena[AtDevicesT
 			if size<0: return 36
 			n+=as_u32(size)
 		let bits=as_u64(st[5])|(as_u64(st[6])<<32)
-		let row=AtDevicesToken(tag:, lo:, hi: n, end: t.len+1, bits:)
+		let row=AtDevicesToken(tag:, lo:, hi: n, end: t.len+1, bits:, raw_start: st[3], raw_end: st[4])
 		if not t.push(row): return 36
 	return 36
 

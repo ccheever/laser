@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/tool/src/interactive.rs,591,src,partial,2,interactive.lsrk common.lsrk,PID predicate version labels and model checks
-apple/tool/src/simulator.rs,784,src,partial,2,values.lsrk pin.lsrk,Recorded simulator pin validation and diagnostics
+apple/tool/src/interactive.rs,591,src,partial,2,interactive.lsrk common.lsrk values.lsrk candidates.lsrk select.lsrk memory.lsrk,PID versions predicates and models proved at rung 2. Selection and persistence under test.
+apple/tool/src/simulator.rs,784,src,partial,2,pin.lsrk values.lsrk simulator.lsrk events.lsrk,Pin validation at rung 2. Process lifecycle and log receive under test.
 apple/tool/tests/simulator.rs,440,test,untouched,0,,Pending
 apple/tool/tests/simulator/buttons.rs,365,test,untouched,0,,Pending
 apple/tool/tests/simulator/core.rs,127,test,untouched,0,,Pending
