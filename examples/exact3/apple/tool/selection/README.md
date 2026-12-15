@@ -237,3 +237,13 @@ payload bytes. Each group starts with its NUL-terminated key, description
 and guidance, then a little-endian u32 count and that many u32 node IDs.
 Groups follow scene order. Their sites follow plan order. The drawing
 flag removes only the Canvas group.
+
+## Pinned headers
+
+at_selection_pinned_headers borrows the ancestor table, original nodes,
+bindings, derives, bytecode and strings. Reserve the ancestor table
+length in words plus 15 words per binding as temporary storage. Status
+2 requests more space. Zero and one denote false and true. The K query
+uses the final direct SemanticTag on each node and checks every authored
+PositionType in a section header. A nonliteral position may become
+sticky. A nonliteral semantic tag cannot establish a section header.

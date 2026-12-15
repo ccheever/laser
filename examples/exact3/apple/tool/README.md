@@ -14,15 +14,15 @@ gesture_hooks.rs. The caller lends a destination and a u32 start offset.
 K selects fragments, checks the whole end before the first store and
 returns that end. A negative end requests a retry with enough space.
 The gesture scan accepts the discriminant column of a validated plan.
-A native K caller can also borrow the plan lane's private tables via
-the join in oracle/plan.py. The slice API works on both native and Wasm.
+A K caller can also borrow the plan lane's private tables via
+the join in oracle/plan.py. Both APIs work on native and Wasm.
 
 The [selection group](selection/README.md) implements editor, inset,
 handler, literal, property, native view, image, input, scroll and required
 link queries against validated plan columns. K checks accessibility roles,
 state properties, native style groups, text styles and border widths.
 The same archive selects hidden containers, inline paragraphs, alerts,
-prompt adoption, header search, viewport preferences, fold geometry and
+prompt adoption, header search, pinned headers, viewport preferences, fold geometry and
 SDUI. The style iterator yields original code ranges and strings.
 The clock, app source and press queries consume the core-plan bytecode
 projection. K also groups unpresented UIKit kinds and writes the full
@@ -60,9 +60,9 @@ individual queries listed in the selection adapter, preserving the
 surrounding original code and every Rust test body.
 
 The controls and shared harness has 216 Rust lines, 69 Rust adapter
-lines and 1,102 Python, shell and JavaScript lines including adapter
-tools. The selection harness has 1,749 Rust lines, 724 Rust adapter
-lines and 1,312 Python lines including adapter tools. Counts cover both
+lines and 1,112 Python, shell and JavaScript lines including adapter
+tools. The selection harness has 1,821 Rust lines, 736 Rust adapter
+lines and 1,329 Python lines including adapter tools. Counts cover both
 oracle directories and exclude generated bindings, evidence and vectors.
 The vendored core-plan table adapter adds 216 upstream Rust lines.
 Generated ABI bindings and compiled products stay in scratch. See

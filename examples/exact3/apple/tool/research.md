@@ -267,3 +267,23 @@ local selection projection of scene/tables/scene.json. The static K
 strings include the exact description and guidance. Replace them once
 the K scene catalogue publishes those columns. The Rust adapter only
 decodes the returned frame.
+
+## Compiler update 4
+
+On 9d7587d8 the private plan graph passed all 127 cases on Wasm as
+well as on the three native arms. The minimal Arena example also
+builds. The Wasm plan tests had 1,082 approved and 59 residual sites.
+Controls and the uninstrumented plan retained their previous counts.
+The plan graph imports the same frozen types and gesture predicate.
+The additional Wasm test module exports test functions only.
+
+The 59-source run crossed the compiler switch during mutation testing.
+It was stopped without credit. The combined checker now compares the
+compiler executable digest before and after running the groups.
+The first scratch benchmark launcher missed the base snapshot path.
+After setting AT_BASE_SNAPSHOTS to the checkout's published snapshots,
+the 21 paired observations in [pairs-update4.csv](oracle/pairs-update4.csv)
+gave medians of 1,209,333 ns in Rust and 1,457,625 ns in K per 920,000
+calls. The median paired difference was +19.10%, with middle half
++13.48% to +20.20%. The host allocator counted no allocations in either
+arm. This does not measure allocations inside C.

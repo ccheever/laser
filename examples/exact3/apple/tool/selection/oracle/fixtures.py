@@ -104,7 +104,10 @@ def scene_inputs(app, examples):
     c=hooks.index("    for (routes",b)
     d=hooks.index("        let mut sources",c)
     router=hooks[a:b]+'    parent_record(&body);\n'+hooks[c:d].replace("kind, selected","kind, _selected")+'        parent_record(&plan);\n    }\n'
-    (examples/"at_parent_inputs.in").write_text("{\n"+parent_inputs+prompt+"\n"+router+"}\n")
+    a=hooks.index("    for (style, selected)",hooks.index("fn only_header_candidates_link_pinning"))
+    b=hooks.index("        let hooks =",a)
+    pin=hooks[a:b]+'        assert_eq!(exact_apple_tool::selection::pinned_headers(&plan),selected);\n        parent_record(&plan);\n    }\n'
+    (examples/"at_parent_inputs.in").write_text("{\n"+parent_inputs+prompt+"\n"+router+pin+"}\n")
     # Take the viewport inputs directly from the Swift-hook test, without
     # rebuilding the hook state in the pure selection comparison.
     start=hooks.index("fn fold_env_selection_omits_hello")

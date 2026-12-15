@@ -322,3 +322,59 @@ The prior handoff copied the viewport Lean counts into the bytecode
 entry. The archived library and Wasm build logs give 822 of 1,628 and
 36,594 of 39,772 respectively. The corrected evidence keeps them
 separate from the later refusal builds.
+
+## Bounded style reads and capacity checks
+
+The style reader now enumerates binding indices and byte offsets in
+finite ranges, skipping the prefix already consumed. The replacement
+viewport sweep finished all 232 trials with no stalls. It rejected 228
+initially. An extra private cursor word is equivalent. A third
+resource with no matching source, opcode 61 at the exact end of the
+layout table and an unrelated first header now expose the other three.
+
+The first bytecode sweep rejected 109 of 120 trials. New plans put four
+sequences and four source parameters next to the source table. Another
+moves the binding table past a field. The checker now supplies both
+exact-length workspaces, then shortens each in turn and independently
+calculates the code and action budget. The original 64-node negative
+case did not reject a 32-byte node stride because that read remained
+inside the trailing code table. Doubling the node count reaches beyond
+that table when the node stride is wrong.
+
+The first kind sweep rejected 74 of 75 trials. The unused private
+counter and the two unused wake scratch words are listed with the
+viewport cursor in mutation-survivors.tsv.
+
+The targeted retest rejected all three additional viewport changes
+and all nine remaining bytecode changes. It accepted only those
+four private capacity changes. The separate accessibility sweep
+rejected 277 of 279, leaving the two previously documented empty
+token changes. One exploratory retest replaced the width digit
+in u32 instead of the array capacity and failed with LSR0101.
+The corrected test changed the capacity and passed as expected.
+The first fixture setup also repeated the twelve Swift fold examples.
+The recorded harvest includes them once.
+
+## Pinned section headers
+
+The Swift hook supplies four original inputs. Static relative and
+absent styles decline. Sticky and unresolved styles select pinning.
+The extended parent suite compares 149 plans, nine positive. These
+include overwritten semantic tags, multiple position writes, wrong
+binding kinds, adjacent property IDs and a section outside a List.
+The check compares exact-length and one-word-short scratch loans
+and a trailing canary. The adapter transfers unclassified columns.
+K resolves direct tags with the provider dictionary and runs
+core-plan's enclosing-region and section checks on those rows.
+
+The first pinned-header bypass failed early with "assertion left ==
+right failed" on sticky because it intercepted the fixture expectation
+as well as the recorded answer. The independent library assertion
+still checks all four expected values. The probe now changes only the
+recorded query. The original Swift hook test remains unmodified.
+An empty projection now checks the exact site length with no bindings.
+On 9d7587d8 the pinned-header sweep refused 99 of 101 mutations.
+Only the two unrelated tag and property values listed in the ledger
+remained. All 69 bypasses were rejected. All 1,628 portable and native
+cases passed. The complete mixed-plan retest retained just the four
+unused capacities discussed above.

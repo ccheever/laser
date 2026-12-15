@@ -26,17 +26,26 @@ and the six border inputs ran through K in the joined archive.
 
 ## Checks
 
+Compiler 9d7587d8 passed the 61-source build, controls, shared imports,
+targeted selection replays and joined library checks below. The full
+selection sweep is running. The previous full selection and integration
+results refer to 2f0700f0. The old 59-source sweep was stopped when
+the compiler changed. No mixed run contributes to these totals.
+
 * All 97 shared declarations and their 646 fields passed across modules
-  on three native arms and Wasm. The 60-file joined archive had 2,011
-  approved and 958 residual Lean sites. In that overlay, 125
+  on three native arms and Wasm. The 61-file joined archive had 2,052
+  approved and 1,011 residual Lean sites. In that overlay, 125
   Apple tool tests passed with 6 ignored and 13 macOS library tests
   passed with 1 ignored. The filters cover selection and Swift hooks.
-* Selection passed 1,574 differential vectors and five private checks
-  on each native arm and Wasm. Lean approved 844 with 825 residual in the
-  library and 37,272 with 3,197 residual in the Wasm tests. All 68 adapter
-  bypasses were rejected. The new inputs include 115 parent cases,
-  181 viewport and SDUI cases, 149 wake and feedback cases and 61
-  UIKit refusal inputs with both drawing modes. Four role queries agreed on a million generated
+* Selection passed 1,623 differential vectors and five private checks
+  on each native arm and Wasm. Lean approved 885 with 878 residual in the
+  library and 37,929 with 3,250 residual in the Wasm tests. All 69 adapter
+  bypasses were rejected. This covers 149 parent plans with nine pinned
+  headers, 192 viewport and SDUI cases, 153 wake and feedback cases and
+  61 UIKit refusal inputs with both drawing modes. The bounded viewport
+  sweep completed without a stall. All 13 directed behavior changes
+  failed the strengthened comparisons. Four private capacity changes
+  were equivalent. Four role queries agreed on a million generated
   expressions. The 378 style cases each exercise eleven queries. The standalone
   style sweep rejected all 271 changes. The grid sweep rejected 45 of 48
   changes. The other three encode the same fixed
@@ -57,20 +66,21 @@ and the six border inputs ran through K in the joined archive.
   changes are equivalent. All 493 native and Wasm replays passed again.
   The later 1,072-case join and generated comparison include that change.
 * The 240 oracle vectors passed all three native arms and Wasm. A further
-  127 plan cases passed on all native arms with both borrowed and
+  127 plan cases passed on all native arms and Wasm with borrowed and
   materialized storage. One million generated individual events and one
   million handler lists matched the untouched Rust methods.
 * Lean approved 30 sites with 14 residual in the library, 950 with 59
   residual in the plan graph, and 501 with 14 residual in the Wasm test
-  graph. These graphs share code.
+  graph. The private Wasm plan replay has 1,082 approved and 59 residual.
+  These graphs share code.
 * The checks rejected 87 of 88 automatic mutations, all 9 explicit
   mutations and all 6 adapter bypasses. The surviving mutation adds
   a third, unused word to a private two-word cursor.
 * All 52 Swift hook tests and both date-picker tests passed with the
   overlay. The full default exact-macos dependent passed 128 with 77
   ignored. This includes its 13 library passes and one library ignore.
-* The 21-pair repeated predicate workload measured Rust 1.301 ms and K
-  1.497 ms per 920,000 calls. Median paired change was +15.00%.
+* The 21-pair repeated predicate workload measured Rust 1.209 ms and K
+  1.458 ms per 920,000 calls. Median paired change was +19.10%.
   Both host allocation counters were zero. They exclude C allocations.
 * The repository gate passed, including 22 budget regression tests.
   See evidence.json, integration.json and research.md for scope, commands,
@@ -103,9 +113,6 @@ the complete sweep in selection/evidence.json.
 * Both pan inputs reach K. Product style refusal belongs to selection.
   The date-picker timezone case runs Swift alone. The other two test
   files depend on simulator XCTest or Swift with a live device.
-* Wasm clang reports "unknown type name 'LaserArena'" for the native
-  plan storage graph. The public slice variant runs on both targets.
-  The lane-root BLOCKERS.md contains the reproducer and authoring notes.
 * Roster parsing, worker setup and composite selection remain. The scene
   catalogue uses a documented local K mapping pending its upstream port.
   The coordinator can staff the remaining writers from GROUPS.tsv.

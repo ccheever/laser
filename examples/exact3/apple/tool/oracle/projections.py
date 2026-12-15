@@ -20,9 +20,9 @@ def declarations(path, source):
     if name.endswith("vendor/engine/core_plan/sites/clock.lsrk"):
         return source.splitlines()[0]
     if name.endswith("vendor/engine/core_plan/sites/facts.lsrk"):
-        return source[source.index("fn cp_sites_node("):source.index("fn cp_sites_span(")]
+        return selected(source, "CP_SITES_TAG CP_SITES_WORDS cp_sites_word cp_sites_enclosing_row cp_sites_last cp_sites_literal") + source[source.index("fn cp_sites_node("):source.index("fn cp_sites_span(")]
     if name.endswith("vendor/engine/core_plan/sites/sites.lsrk"):
-        return source[:source.index("fn cp_sites_native_paragraph(")]
+        return source[:source.index("fn cp_sites_native_paragraph(")] + selected(source, "cp_site_section_header")
     if name.endswith("vendor/engine/core_plan/display/common.lsrk"):
         return source.splitlines()[1] + "\n" + source[source.index("fn cp_display_equal("):]
     if name.endswith("vendor/engine/core_plan/display/promotions.lsrk"):

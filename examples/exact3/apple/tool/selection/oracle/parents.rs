@@ -4,7 +4,7 @@ fn parent_record(p: &Plan) {
         "derives":v.derives, "code":hex(&p.code), "spans":hex(&v.spans), "text":hex(&v.text),
         "router":p.router.is_some(), "inline":selection::inline_paragraphs(p),
         "hidden":accessibility_hidden(p), "alerts":selection::alerts(p),
-        "prompt":prompt_fields(p), "search":header_search(p)}));
+        "prompt":prompt_fields(p), "search":header_search(p),"pinned":selection::pinned_headers(p)}));
 }
 
 fn parent_cases(bound: &Plan) {
@@ -117,4 +117,54 @@ fn parent_cases(bound: &Plan) {
             parent_record(&p);
         }
     }
+    // Two overrides exercise final semantic tags and any authored
+    // position. Keep an unreferenced leading binding in every plan.
+    for value in ["section","sticky","Sticky","relative"] {
+        let id=p.strings.len() as u32;
+        p.strings.push(value);
+        let offset=p.code.len() as u32;
+        p.code.to_mut().push(2);
+        p.code.to_mut().extend(id.to_le_bytes());
+        p.code.to_mut().push(40);
+        expr.push(exact_plan::Code{offset,len:6});
+    }
+    let mut list=nontext;
+    list.node_type=NodeType::List as u8;
+    let mut section=node;
+    section.node_type=0;
+    section.parent=Some(NodesId(0));
+    let mut header=section;
+    header.parent=Some(NodesId(1));
+    header.bindings.start=2;
+    header.bindings.len=4;
+    let tag=|i:usize|exact_plan::BindingsRow{id:33,expr:expr[i],..b};
+    let pos=|i:usize|exact_plan::BindingsRow{kind:BindingKind::Style,id:23,expr:expr[i],..b};
+    for (first,last) in [(5,5),(6,5),(5,6),(5,11)] {
+        for (x,y) in [(13,15),(15,13),(14,15),(11,15)] {
+            *p.nodes.to_mut()=vec![list,section,header];
+            *p.bindings.to_mut()=vec![pad,tag(12),tag(first),pos(x),tag(last),pos(y)];
+            parent_record(&p);
+        }
+    }
+    *p.bindings.to_mut()=vec![pad,tag(12),tag(5),pad,pad,pos(13)];
+    for id in [22,23,24] {
+        for kind in [BindingKind::Prop,BindingKind::Style] {
+            p.bindings.to_mut()[5]=exact_plan::BindingsRow{id,kind,..pos(13)};
+            parent_record(&p);
+        }
+    }
+    p.bindings.to_mut()[5]=pos(13);
+    for at in [1,2] {
+        for (kind,id) in [(BindingKind::Style,33),(BindingKind::Prop,32),(BindingKind::Prop,34)] {
+            let saved=p.bindings.get(at).unwrap();
+            p.bindings.to_mut()[at]=exact_plan::BindingsRow{kind,id,..saved};
+            parent_record(&p);
+            p.bindings.to_mut()[at]=saved;
+        }
+    }
+    p.nodes.to_mut()[0].node_type=0;
+    parent_record(&p);
+    *p.nodes.to_mut()=vec![];
+    *p.bindings.to_mut()=vec![];
+    parent_record(&p);
 }

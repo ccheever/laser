@@ -478,3 +478,15 @@ pub(crate) fn kind_refusals(plan: &exact_plan::Plan, draws: bool) -> Vec<KindRef
         return rows;
     }
 }
+
+pub fn pinned_headers(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    let sites = at_views::sites(plan);
+    let mut scratch = vec![0u32; sites.len() + 15 * plan.bindings.len()];
+    match crate::at_bridge::at_selection_pinned_headers(&sites, &v.nodes, &v.bindings, &v.derives,
+            &plan.code, &v.spans, &v.text, &mut scratch).unwrap() {
+        0 => false,
+        1 => true,
+        other => panic!("pinned header projection failed with {other}"),
+    }
+}
