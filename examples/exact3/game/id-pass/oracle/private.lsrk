@@ -300,3 +300,13 @@ fn audit_scene_refusals() -> bool:
 	mask.w=2
 	if idp_validate(id: 1, vertices: v.as_slice(), mvp: m.as_slice(), indices: indices.as_slice(), mask:, bytes: 0, limit: 3, present: true)!=8: return false
 	return idp_validate(id: 1, vertices: v.as_slice(), mvp: m.as_slice(), indices: indices.as_slice(), mask:, bytes: 0, limit: 4, present: true)==9
+
+fn audit_unpublished() -> bool:
+	var ranges: FixedArray[u32, 5]=fixed_new()
+	var row: FixedArray[u32, 4]=fixed_new()
+	var dst: FixedArray[u8, 9]=fixed_new()
+	if idp_reserve(edit ranges: ranges.as_mut_slice(), base: 4294967295, capacity: 2, start: 0, size: 0)!=0x2ffffffff: return false
+	row[0]=37
+	dst[0]=41
+	let e=idp_table_add(edit ranges: ranges.as_mut_slice(), names: b"", producer: b"x", edit row: row.as_mut_slice(), edit dst: dst.as_mut_slice(), start: 0, kind: 0, a: 0, b: 0, key: b"", opaque: true)
+	return e.tag==9 and row.at(0)==37 and dst.at(0)==41
