@@ -1167,3 +1167,21 @@ failed. One of the first 27 automatic edits shortened the required
 capacity of a query by a byte and survived. A short buffer and a
 sentinel on each refusal caught all 27 in the next run. This K
 formatter has no connection to unwinding the host call.
+
+[observed] The World check at b7979ac57 finished on 9d7587d8.
+Both targets verified 804 of 1,474 sites and retained 670. All
+169 three-arm tests passed, with 26,077 observations per arm and
+585 rejected mutations. All 41 bypasses failed. The adapter passed
+887 Core tests with 19 ignored, all 16 Drift tests and eleven
+public probes. Three saved frames, 35 boundary events and 193
+callback events now support replayed for scratch_boundaries.rs.
+Across the 166 rows the change moves 126 lines from partial to
+replayed. The assigned line total remains 55,081. The latest merge
+at c1139142e updates Events and Archives without moving a rung.
+
+[observed] The 13:18 combined snapshot failed to assemble the
+Schema private fixture. The isolated copy lacked game/data.
+The source at d07548364 already contained the needed files.
+Copying game/data at each corresponding revision and the shared
+base/snapshot tree restored assembly on all ten affected snapshots.
+The newer copies include those siblings at capture time.

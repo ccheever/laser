@@ -555,15 +555,18 @@ Store or support simultaneous structural edits.
 
 ## Last complete group receipt
 
-The [checked-in receipt](evidence.json) covers the 12:38 snapshot
-at 2f09adfe2 on compiler 9d7587d8. Both targets approved 735 of
-1,336 sites and retained 601 checks. The group run compared 25,994
-events per arm across 139 three-arm tests and rejected 427 edits.
+The [checked-in receipt](evidence.json) covers the 14:43 snapshot
+at b7979ac57 on compiler 9d7587d8. Both targets approved 804 of
+1,474 sites and retained 670 checks. The group run compared 26,077
+events per arm across 169 three-arm tests and rejected 585 edits.
+All 41 adapter bypasses failed their controls. The 35 scratch
+boundary observations include three frames. The staged comparison
+covers six hashes and both 524-byte saves.
 The core suite passed 887 cases with 19 ignored. Drift passed 16.
 The replaced adapter also matched six resource probes, four
 capability probes and one comparison of retained resources.
 
-Later additions include the two Drift save forms, the distance
+Later additions include two Drift save forms, the distance
 cache and first presentation, required Transform diagnostics,
 ordinary Twins traversal and the ignored scratch input. Their
 focused results stay out of coverage.csv until the next complete

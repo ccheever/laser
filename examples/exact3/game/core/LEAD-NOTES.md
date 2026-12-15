@@ -923,3 +923,28 @@ The corrected 06c95271d join passed on both targets with 193
 sources and 6,600 of 11,992 checks approved. Wasm used 785,427
 bytes. The 12:38 Pose check passed 238 blocks and 54 mutations,
 then 887 Core tests with 19 ignored and 16 Drift tests.
+
+## 16:38 UTC
+
+Merged 74a884c05 at c1139142e. Events and Archives changed.
+No new shared type request landed.
+
+### Schema
+
+The 13:18 snapshot at d07548364 failed in my isolated checkout.
+
+```
+File "schema/oracle/audit.py", line 37, in fixtures
+FileNotFoundError: [Errno 2] No such file or directory: 'snapshot.XXXYYYUqc/data/types.lsrk'
+```
+
+I restored game/data and base/snapshot at the respective revisions.
+Private fixture assembly now passes for all ten affected snapshots.
+I am rerunning Schema separately. No group change is needed for
+this path failure.
+
+### World
+
+The 14:43 snapshot at b7979ac57 passed the group check. It includes
+the complete scratch boundary fixture. The aggregate now contains
+26 complete, 49 partial, 79 replayed and 12 untouched files.
