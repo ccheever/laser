@@ -36,6 +36,7 @@ fn cp_size_index_prefix(edit s: CpIndexState, nodes: Arena[CpIndexNode], end: u3
 	var remaining=s.head+end
 	while p<s.base:
 		s.visits+=1
+		s.tree_visits+=1
 		span=span/2
 		let mid=cp_index_middle(edit s:, nodes:, p:, before:, after:)
 		p=p*2
@@ -57,6 +58,7 @@ fn cp_index_find(edit s: CpIndexState, nodes: Arena[CpIndexNode], offset: f64, i
 	var p: u32=1
 	while p<s.base:
 		s.visits+=1
+		s.tree_visits+=1
 		let mid=cp_index_middle(edit s:, nodes:, p:, before:, after:)
 		p=p*2
 		if mid>offset or (inclusive and mid==offset):
@@ -75,6 +77,7 @@ fn cp_index_min_epoch(edit s: CpIndexState, nodes: Arena[CpIndexNode], start, en
 	var answer: u64=0xffffffffffffffff
 	while l<r:
 		s.visits+=1
+		s.tree_visits+=1
 		if (l&1)!=0:
 			let a=cp_index_read(edit s:, nodes:, at: l)
 			answer=cp_index_min(a: answer, b: a.measured)
@@ -151,6 +154,7 @@ fn cp_index_positive(edit s: CpIndexState, nodes: Arena[CpIndexNode], edit range
 	var width=s.base
 	while p>0:
 		s.visits+=1
+		s.tree_visits+=1
 		let node=cp_index_read(edit s:, nodes:, at: p)
 		if f64_from_bits(node.bits)!=0.0 and first+width>s.head+lo and first<s.head+hi:
 			if p<s.base:

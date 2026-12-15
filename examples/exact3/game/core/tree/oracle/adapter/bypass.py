@@ -5,6 +5,20 @@ import os, re, subprocess
 # Returning an empty value is a plausible bypass of each of these effects.
 # Require a named failure of the original Rust case, never a build failure.
 NEGATIVES = {
+    "gc_tree_changed": "subtrees::changed_subtrees_reports",
+    "gc_tree_despawn": "lists::a_despawn_takes",
+    "gc_tree_charge": "work::compositions_are",
+    "gc_tree_fault": "lists::seeded_a_set_parent",
+    "gc_tree_next": "lists::two_thousand",
+    "gc_tree_next_back": "lists::two_thousand",
+    "gc_tree_sorted": "breaks::a_teleport_breaks",
+    "gc_tree_start_over": "breaks::the_epochs",
+    "gc_tree_stored_source": "history::a_save_keeps",
+    "gc_tree_walk": "compose::a_world_pose_is",
+    "gc_tree_write": "compose::a_world_pose_is",
+    "gc_world_children": "lists::two_thousand",
+    "gc_world_descendants": "lists::two_thousand",
+    "gc_world_parent": "lists::two_thousand",
     "gc_world_set_parent": "lists::a_cycle_a_dead_entity",
     "gc_tree_check": "history::a_load_refuses_each",
     "gc_tree_relation": "history::a_load_refuses_each",
@@ -84,6 +98,10 @@ def check(game,cases):
     suite=Path(re.search(r"Running tests/suite\.rs \((.+)\)",Path("wide.log").read_text())[1])
     if not suite.is_absolute():
         suite=game/suite
+    unit=Path(re.search(r"Running unittests src/lib.rs \((.+)\)",Path("core.log").read_text())[1])
+    if not unit.is_absolute():
+        unit=game/unit
+    routes="read::route_tests::every_read_route_agrees_with_full_presentation"
     runs=Path.cwd()/"bypass"
     runs.mkdir(exist_ok=True)
     by_entry={}
@@ -96,7 +114,7 @@ def check(game,cases):
         env=dict(os.environ,TREE_HITS=str(folder))
         if skip:
             env["TREE_SKIP"]=skip
-        cmd=[str(suite),case,"--exact","--include-ignored"] if case!="adapted" else [str(Path.cwd()/"adapted")]
+        cmd=[str(unit if case==routes else suite),case,"--exact","--include-ignored"] if case!="adapted" else [str(Path.cwd()/"adapted")]
         result=subprocess.run(cmd,cwd=game,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,timeout=180)
         (runs/(key+".log")).write_text(result.stdout)
         return result,{m.name for m in folder.iterdir()}
@@ -105,6 +123,8 @@ def check(game,cases):
     # other entry. A normal run must pass before its negative counts.
     selected={name:next(c for c in cases if c.startswith("hier::"+part))
               for name,part in NEGATIVES.items()}
+    selected["gc_tree_dependency"]=routes
+    selected["gc_tree_seeded_exit"]="adapted"
     positive={}
     for case in dict.fromkeys([*selected.values(),"adapted",*sorted(cases)]):
         if case.startswith("hier_tests::"):
@@ -115,7 +135,7 @@ def check(game,cases):
         for name in hits:
             if name not in by_entry or selected.get(name)==case:
                 by_entry[name]=case
-        if by_entry.keys()==expected and selected.values() and all(c in positive for c in selected.values()):
+        if by_entry.keys()==expected and all(c in positive for c in selected.values()):
             break
     assert by_entry.keys()==expected,expected-by_entry.keys()
 
@@ -130,8 +150,18 @@ def check(game,cases):
         else:
             wrong=bool(result.returncode and f"test {case} ... FAILED" in result.stdout)
             assert wrong or result.returncode==0,(name,result.stdout[-800:])
-        if name in NEGATIVES and not wrong:
+        if name not in {"gc_tree_reset", "gc_tree_resume"} and not wrong:
             raise RuntimeError(f"unconfirmed bypass of {name} in {case}")
-        refused.append(dict(skipped=name,case=case,detected="result" if wrong else "missing call"))
+        command="./adapted" if case=="adapted" else ("core-unit " if case==routes else "suite ")+case+" --exact --include-ignored"
+        refused.append(dict(skipped=name,case=case,command=command,detected="result" if wrong else "missing call"))
         print("rejected bypass",name,refused[-1]["detected"],flush=True)
     return refused
+
+
+if __name__=="__main__":
+    import json
+    here=Path(__file__).resolve().parent
+    os.environ.pop("TREE_SKIP",None)
+    cases=(here.parent/"cases.txt").read_text().splitlines()
+    results=check(Path.cwd()/"integrated/game",cases)
+    Path("bypass.json").write_text(json.dumps(results,indent=2)+"\n")

@@ -70,7 +70,8 @@
   },
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "signed_zero_profile": "vendor/color/platform.lsrk",
   "vendor_revision": "95645d51dd4aa8cf18ff565d27c68e51d813f25a",
   "host": {
     "os": "macOS-27.0.1-arm64-arm-64bit",
@@ -149,8 +150,8 @@
         }
       },
       "wasm_bytes": {
-        "schema": 10217,
-        "svg": 279463
+        "schema": 10220,
+        "svg": 279616
       }
     },
     "2": {
@@ -164,26 +165,27 @@
         "$D/math",
         "node oracle/generate.mjs",
         "cmp generated.lsrk $D/generated.lsrk",
-        "node oracle/wasm.mjs 363",
+        "node oracle/wasm.mjs 367",
         "$D/schema <generated.rs>",
         "$D/check",
         "python3 oracle/mutate.py"
       ],
       "stock_tests": 5,
       "rust_test_text_inputs": 35,
-      "rust_vectors": 351,
+      "rust_vectors": 355,
       "schema_vectors": 1,
       "k_only_tests": 14,
-      "three_arm_passed": 366,
-      "wasm_replay_passed": 363,
+      "three_arm_passed": 370,
+      "wasm_replay_passed": 367,
       "wasm_schema_generations": 1,
       "wasm_schema_refusals": 2,
       "native_schema_refusals": 2,
       "adapter_constants": 3,
       "vector_sha256": {
-        "vectors": "431237170247c32950772afdfebbc23d23a43ddf05bb90aa005ce61731ce6dc1",
+        "vectors": "df1b744adc4b948ae71134e78044845cf0839b86a0d8adeb85b277a0beb73549",
         "schema_vector": "39862c99cd01d6a7c6c46b2505e63e2b36649c142e0ef14a12cf4605a6804811"
       },
+      "generated_per_grammar": 1000000,
       "native_differential": [
         "620 variants and 44 roles match Rust generation on native64",
         "780 path, geometry and marker cases",
@@ -191,10 +193,11 @@
         "523 view boxes x 7 mappings",
         "2277 paint, colour, srgb and comma cases",
         "256 nodes, 65536 props, 65537 style bits and 44 roles",
-        "4104 hex and 4096 pack cases"
+        "4104 hex and 4096 pack cases",
+        "1000000 generated cases per grammar (paths, points, lengths, transforms, view boxes, hex, paints)"
       ],
       "mutation_engine": "schema laser test, runtime Lean wasm32 -O0",
-      "mutations_refused": 74,
+      "mutations_refused": 78,
       "mutation_labels": [
         "schema",
         "schema",
@@ -269,7 +272,11 @@
         "path_utf8",
         "open_end",
         "scale_profile",
-        "slice_word"
+        "slice_word",
+        "arc_sweep_pos_eq",
+        "plus_implicit_repeat",
+        "apply_y_reassoc",
+        "skew_css_zero_order"
       ]
     },
     "3": {

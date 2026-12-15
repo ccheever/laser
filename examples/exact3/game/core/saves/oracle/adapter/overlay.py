@@ -29,6 +29,20 @@ mod ks {
 '''
 install(src/'lib.rs',lib)
 s = (stock/'save.rs').read_text()
+s=replace(s,'impl fmt::Display for LoadError','impl std::error::Error for LoadError',(here/'display.rs').read_text()+'''
+impl fmt::Display for LoadError {
+    fn fmt(&self, f:&mut fmt::Formatter<'_>)->fmt::Result {
+        match self {
+            Self::Content(e)=>crate::content::display(e,f),
+            Self::Registration(e)=>e.fmt(f),
+            Self::Decode(e)=>match save_message(self) {
+                Some(text)=>f.write_str(&text), None=>e.fmt(f)
+            },
+            _=>f.write_str(&save_message(self).unwrap())
+        }
+    }
+}
+''')
 a = s.index('    #[inline(never)]\n    fn read_entries_counted')
 b = s.index('    #[inline(never)]\n    pub fn read(', a)
 c = s.index('    fn read_counted', b)
@@ -43,9 +57,8 @@ a=s.index('        self.whole();',s.index('pub(crate) fn save_retained'))
 b=s.index('\n    }',a)
 s=s[:a]+(here/'retained.rs').read_text()+s[b:]
 s=admission(s)
-s=replace(s,'        let (pending, moves, anchors) = Pending::read','        Ok(SaveHeader {','''
-        Pending::read(p.input,p.version)?;
-        input_gate(p.input,p.tick,p.version,capsule)?;
+s=replace(s,'        let p = Parsed::read(bytes)?;\n        let (pending, moves, anchors) = Pending::read','        Ok(SaveHeader {','''
+        let p=Parsed::read_sections_k::<false>(bytes,&mut ||{},Some(capsule))?;
 ''')
 s=replace(s,'        pending.delivery_checked()?;','        let resources = match schema.registration.content_ops','''
         input_gate(p.input,p.tick,p.version,false)?;

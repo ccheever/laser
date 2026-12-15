@@ -1,5 +1,5 @@
 const fs = require("node:fs"), assert = require("node:assert/strict")
-const api = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync("joined.wasm"))).exports
+const api = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(process.argv[2] || "joined.wasm"))).exports
 const heap = api.memory.grow(1)*65536
 const a = new Uint32Array(api.memory.buffer, heap)
 const lines = fs.readFileSync("extents.txt","utf8").trim().split("\n")

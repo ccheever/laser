@@ -1,0 +1,4 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/cli/src/agent_manifest.rs,849,src,untouched,0,,agent
+contract/cli/src/faces.rs,86,src,untouched,0,,agent
+contract/cli/tests/it/agent_manifest.rs,281,test,untouched,0,,agent

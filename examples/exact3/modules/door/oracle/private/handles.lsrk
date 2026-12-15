@@ -13,4 +13,14 @@ pub fn test_handle_limit() -> bool:
 	if door_step(edit r: rows,op: 11,x: x.as_slice())!=4294967295: return false
 	if door_step(edit r: rows,op: 11,x: x.as_slice())!=4294967296: return false
 	let record_=rows.at(p)
-	return record_.h==4294967295
+	if record_.h!=4294967295: return false
+	x[1]=1
+	if door_step(edit r: rows,op: 11,x: x.as_slice())!=1: return false
+	x[1]=0
+	x[3]=1
+	if door_step(edit r: rows,op: 11,x: x.as_slice())!=4294967297: return false
+	let wrapped=rows.at(p)
+	if wrapped.h!=0: return false
+	if door_step(edit r: rows,op: 11,x: x.as_slice())!=4294967298: return false
+	let retained=rows.at(p)
+	return retained.h==1

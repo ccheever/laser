@@ -12,7 +12,10 @@ if game.exists(): shutil.rmtree(game)
 shutil.copytree(root/'game',game,dirs_exist_ok=True,symlinks=True,ignore=shutil.ignore_patterns('target'))
 adapter=Path(__file__).parent/'adapter'
 for p in adapter.glob('*.rs'):
-    if p.name=='projection.rs':
+    if p.name in ('page_views.rs','page_keys.rs'):
+        module='store' if p.name=='page_views.rs' else 'core'
+        with (game/module/'src/paged.rs').open('a') as f: f.write('\n'+p.read_text())
+    elif p.name=='projection.rs':
         with (game/'collide/src/pair.rs').open('a') as f: f.write('\n'+p.read_text())
     elif p.name=="identity.rs":
         with (game/"render-core/src/producer.rs").open("a") as f: f.write("\n"+p.read_text())

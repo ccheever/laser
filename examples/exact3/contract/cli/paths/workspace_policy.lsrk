@@ -1,0 +1,150 @@
+from "text.lsrk" import base_validate, base_find
+from "shared.lsrk" import CliRange
+
+// One component after dropping redundant slashes and current-directory
+// components. Roots are matched separately. Path bytes can be non-UTF-8.
+pub fn cli_segment(path: Slice[u8], start: u32) -> CliRange:
+	facets no_gc, fuel
+	var i=start
+	while i<path.len:
+		if path[i]==47:
+			i+=1
+			continue
+		let lo=i
+		while i<path.len and path[i]!=47:
+			i+=1
+		if i-lo==1 and path[lo]==46: continue
+		return CliRange(start: lo, end: i)
+	return CliRange(start: i, end: i)
+
+fn cli_abs(path: Slice[u8]) -> bool:
+	return path.len>0 and path[0]==47
+
+// Offset of the remaining components, or -1. The workspace root comes
+// from canonicalize. Never fold .. while deciding containment.
+pub fn cli_under(root, path: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if cli_abs(root)!=cli_abs(path): return -1
+	var x: u32=0
+	var y: u32=0
+	while x<root.len:
+		let a=cli_segment(path: root, start: x)
+		if a.start==a.end: break
+		let b=cli_segment(path:, start: y)
+		let n=a.end-a.start
+		if n!=b.end-b.start: return -1
+		if not path.eq_at(b.start,root.tail(a.start).take(n)): return -1
+		x=a.end
+		y=b.end
+	return as_i64(y)
+
+pub fn cli_policy_copy(s: Slice[u8], pos: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<s.len:
+		dst[pos+i]=s[i]
+	return pos+s.len
+
+fn cli_policy_error(why: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if why.len>dst.len: return -1
+	return -10-as_i64(cli_policy_copy(s: why, pos: 0, edit dst:))
+
+// Mode 0 parses workspace-relative segments. Mode 1 normalizes a
+// diagnostic path. Retry its -3 with the canonical path in mode 2.
+// -4 is None, -1 short storage, -2 malformed input, -10-N refusal text.
+@export_abi
+pub fn cli_policy_path(mode: u32, root, raw: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if mode>2 or base_validate(root)!=as_u64(root.len): return -2
+	if mode!=2 and base_validate(raw)!=as_u64(raw.len): return -2
+	if mode==0:
+		if raw.len==0 or base_find(s: raw, needle: b"\x00", start: 0)>=0:
+			return cli_policy_error(why: b"workspace path must be non-empty UTF-8 without NUL bytes", edit dst:)
+	var i: u32=0
+	if cli_abs(raw):
+		let offset=cli_under(root:, path: raw)
+		if offset<0:
+			if mode==1: return -3
+			if mode==2: return -4
+			return cli_policy_error(why: b"path escapes workspace root", edit dst:)
+		i=as_u32(offset)
+	var n: u32=0
+	while i<raw.len:
+		let part=cli_segment(path: raw, start: i)
+		if part.start==part.end: break
+		i=part.end
+		let s=raw.tail(part.start).take(part.end-part.start)
+		if s.len==2 and s.eq_at(0,b".."):
+			if mode!=0: return -4
+			return cli_policy_error(why: b"path traversal (`..`) is forbidden under workspace policy", edit dst:)
+		if mode==0 and base_find(s:, needle: b"\\", start: 0)>=0:
+			return cli_policy_error(why: b"path segment contains forbidden separator", edit dst:)
+		if mode==2 and base_validate(s)!=as_u64(s.len): return -4
+		if n>0:
+			if n==dst.len: return -1
+			dst[n]=47
+			n+=1
+		if s.len>dst.len-n: return -1
+		n=cli_policy_copy(s:, pos: n, edit dst:)
+	if n>0: return as_i64(n)
+	if mode!=0: return -4
+	return cli_policy_error(why: b"workspace path must name a file or subdirectory", edit dst:)
+
+fn cli_scrub_pass(s, root: Slice[u8], sep: u8, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var i: u32=0
+	var n: u32=0
+	while i<s.len:
+		if root.len>0 and root.len<=s.len-i and s.eq_at(i,root):
+			let end=i+root.len
+			if sep==0:
+				dst[n]=46
+				n+=1
+				i=end
+				continue
+			if end<s.len and s[end]==sep:
+				i=end+1
+				continue
+		dst[n]=s[i]
+		n+=1
+		i+=1
+	return n
+
+// Three left-to-right replacements. Later passes can match across gaps
+// left by an earlier removal. Both loans require at most message.len.
+@export_abi
+pub fn cli_workspace_policy_scrub_message(root, message: Slice[u8], edit tmp: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(root)!=as_u64(root.len) or base_validate(message)!=as_u64(message.len): return -2
+	if tmp.len<message.len or dst.len<message.len: return -1
+	let a=cli_scrub_pass(s: message, root:, sep: 47, edit dst:)
+	let b=cli_scrub_pass(s: dst.take(a), root:, sep: 92, edit dst: tmp)
+	return as_i64(cli_scrub_pass(s: tmp.take(b), root:, sep: 0, edit dst:))
+
+// Watcher spellings in resolve.rs. PathBuf::pop also removes a preceding
+// literal "..". A parent at the root is itself pushed as a new component.
+@export_abi
+pub fn cli_lexical(path: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if dst.len<path.len: return -1
+	var n: u32=0
+	if cli_abs(path):
+		dst[0]=47
+		n=1
+	let floor=n
+	var i: u32=0
+	while i<path.len:
+		let r=cli_segment(path:, start: i)
+		if r.start==r.end: break
+		i=r.end
+		let s=path.tail(r.start).take(r.end-r.start)
+		if n>floor and s.len==2 and s.eq_at(0,b".."):
+			while n>floor and dst[n-1]!=47:
+				n-=1
+			if n>floor: n-=1
+			continue
+		if n>floor:
+			dst[n]=47
+			n+=1
+		n=cli_policy_copy(s:, pos: n, edit dst:)
+	return as_i64(n)

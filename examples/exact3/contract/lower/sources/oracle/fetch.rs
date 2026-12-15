@@ -35,8 +35,8 @@ fn fetch_vectors() {
             Ok(exprs) => {
                 for e in exprs {
                     spans.extend([
-                        (e.as_ptr() as usize - sample.as_ptr() as usize) as u32,
-                        e.len() as u32,
+                        crate::pack::count(e.as_ptr() as usize - sample.as_ptr() as usize),
+                        crate::pack::count(e.len()),
                     ]);
                 }
                 0
@@ -55,7 +55,7 @@ fn fetch_vectors() {
             words(&spans)
         );
         let mut span = decl.span;
-        span.line = i as u32 + 10;
+        span.line = crate::pack::count(i) + 10;
         decl.lines.push(SourceLine {
             key: "header".into(),
             span,
@@ -86,9 +86,9 @@ fn fetch_vectors() {
             };
             let offset = secret.as_ptr() as usize - original.as_ptr() as usize;
             expected.extend([
-                i as u32,
-                pack.rows[16 * i + 8] + offset as u32,
-                secret.len() as u32,
+                crate::pack::count(i),
+                pack.rows[16 * i + 8] + crate::pack::count(offset),
+                crate::pack::count(secret.len()),
             ]);
         }
         println!(
@@ -115,7 +115,7 @@ fn fetch_vectors() {
     for cmd in [false, true] {
         for name in ["products", "missing", "product"] {
             let hit = contract_lower::send_using(&actions, name, cmd)
-                .map(|span| pack.spans.iter().position(|s| s == &span).unwrap() as u32)
+                .map(|span| crate::pack::count(pack.spans.iter().position(|s| s == &span).unwrap()))
                 .unwrap_or(u32::MAX);
             println!(
                 "send\t{}\t{}\t{}\t{cmd}\t{hit}",

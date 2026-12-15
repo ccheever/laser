@@ -38,3 +38,19 @@ def programs():
                 drive_sha256=hashlib.sha256(drive.read_bytes()).hexdigest())
 
 expected=programs()
+
+def saved_profiles(arm):
+    shutil.copyfile(oracle/'profiles.rs',crate/'tests/port_profiles.rs')
+    names={}
+    flag='profile.release.package.'+package+'.overflow-checks=false'
+    for variant,profile in [('debug',[]),('release',['--release']),('wrap',['--release','--config',flag])]:
+        env['PORT_OVERFLOW']=variant
+        cargo('test','--test','port_profiles',*profile)
+        run_info=evidence['commands'][-1]
+        assert run_info['passed'] and run_info['passed']==len(run_info['cases'])
+        names[variant]=sorted(run_info['cases'])
+    del env['PORT_OVERFLOW']
+    evidence.setdefault('saved_markers',{})[arm]=names
+    (crate/'tests/port_profiles.rs').unlink()
+
+saved_profiles('rust')

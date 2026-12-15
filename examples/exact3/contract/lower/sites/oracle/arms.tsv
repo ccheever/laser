@@ -1,9 +1,9 @@
 file	line	class	was	became	result	seconds	source
-arms.lsrk	73	1	<	<=	refused	0	for i in 0..<name.len:
-arms.lsrk	102	1	bindings[p+2]!=bindings[at+2] or bindings[p+3]!=bindings[at+3]	false	refused	10	if bindings[p+2]!=bindings[at+2] or bindings[p+3]!=bindings[at+3]: continue
-arms.lsrk	120	1	or	and	refused	16	if shape[0]!=1 or not cl_same(a: name, b: written): return 0
-arms.lsrk	122	1	shape[3]==CL_NONE or shape[4]==CL_NONE	true	refused	23	if shape[3]==CL_NONE or shape[4]==CL_NONE: return 0
-arms.lsrk	126	1	and	or	refused	11	if shape[8]==20 and shape[9]==CL_NONE: return CL_NONE
-arms.lsrk	131	1	not	(removed)	refused	15	if id!=28 or rows[1]!=29 or not cl_same(a: name, b: b"gap"): return 0
-arms.lsrk	131	1	id!=28 or rows[1]!=29 or not cl_same(a: name, b: b"gap")	true	refused	20	if id!=28 or rows[1]!=29 or not cl_same(a: name, b: b"gap"): return 0
-arms.lsrk	146	1	==	!=	refused	21	if shape[5]==20: info[4]=shape[6]
+arms.lsrk	72	1	!=	==	refused	16	if name.len!=canonical.len: return false
+arms.lsrk	87	1	and	or	refused	12	if conflicts[i*2]==1 and (id==row or (gap and id==29)): return true
+arms.lsrk	93	1	==	!=	refused	9	if id==row or (gap and id==29): return true
+arms.lsrk	117	1	not	(removed)	refused	14	if not cl_text(name) or not cl_text(written) or not cl_text(canonical): return CL_NONE
+arms.lsrk	131	1	or	and	refused	12	if id!=28 or rows[1]!=29 or not cl_same(a: name, b: b"gap"): return 0
+arms.lsrk	131	1	id!=28 or rows[1]!=29 or not cl_same(a: name, b: b"gap")	false	refused	12	if id!=28 or rows[1]!=29 or not cl_same(a: name, b: b"gap"): return 0
+arms.lsrk	131	1	or	and	refused	10	if id!=28 or rows[1]!=29 or not cl_same(a: name, b: b"gap"): return 0
+arms.lsrk	149	1	==	!=	refused	9	if shape[5]==20: info[4]=shape[6]

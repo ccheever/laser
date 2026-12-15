@@ -1,13 +1,13 @@
 file	line	class	was	became	result	seconds	source
-clock.lsrk	6	1	value.len!=5	false	refused	2	if value.len!=5: return CP_SITES_NONE
-clock.lsrk	11	1	or	and	refused	2	if a<48 or a>50 or b<48 or b>57 or value[2]!=58: return CP_SITES_NONE
-clock.lsrk	11	1	!=	==	refused	2	if a<48 or a>50 or b<48 or b>57 or value[2]!=58: return CP_SITES_NONE
-clock.lsrk	11	1	or	and	refused	3	if a<48 or a>50 or b<48 or b>57 or value[2]!=58: return CP_SITES_NONE
-clock.lsrk	12	1	c<48 or c>53 or d<48 or d>57	false	refused	3	if c<48 or c>53 or d<48 or d>57: return CP_SITES_NONE
-clock.lsrk	12	1	>	>=	refused	2	if c<48 or c>53 or d<48 or d>57: return CP_SITES_NONE
-clock.lsrk	12	1	c<48 or c>53 or d<48 or d>57	true	refused	2	if c<48 or c>53 or d<48 or d>57: return CP_SITES_NONE
-clock.lsrk	12	1	<	<=	refused	2	if c<48 or c>53 or d<48 or d>57: return CP_SITES_NONE
-clock.lsrk	12	1	>	>=	refused	2	if c<48 or c>53 or d<48 or d>57: return CP_SITES_NONE
-clock.lsrk	12	1	or	and	refused	3	if c<48 or c>53 or d<48 or d>57: return CP_SITES_NONE
-clock.lsrk	14	1	hours>=24	true	refused	2	if hours>=24: return CP_SITES_NONE
-clock.lsrk	14	1	hours>=24	false	refused	2	if hours>=24: return CP_SITES_NONE
+clock.lsrk	6	1	value.len!=5	false	refused	1	if value.len!=5: return CP_SITES_NONE
+clock.lsrk	11	1	or	and	refused	1	if a<48 or a>50 or b<48 or b>57 or value[2]!=58: return CP_SITES_NONE
+clock.lsrk	11	1	!=	==	refused	1	if a<48 or a>50 or b<48 or b>57 or value[2]!=58: return CP_SITES_NONE
+clock.lsrk	11	1	or	and	refused	1	if a<48 or a>50 or b<48 or b>57 or value[2]!=58: return CP_SITES_NONE
+clock.lsrk	12	1	c<48 or c>53 or d<48 or d>57	false	refused	1	if c<48 or c>53 or d<48 or d>57: return CP_SITES_NONE
+clock.lsrk	12	1	>	>=	refused	1	if c<48 or c>53 or d<48 or d>57: return CP_SITES_NONE
+clock.lsrk	12	1	c<48 or c>53 or d<48 or d>57	true	refused	1	if c<48 or c>53 or d<48 or d>57: return CP_SITES_NONE
+clock.lsrk	12	1	<	<=	refused	1	if c<48 or c>53 or d<48 or d>57: return CP_SITES_NONE
+clock.lsrk	12	1	>	>=	refused	1	if c<48 or c>53 or d<48 or d>57: return CP_SITES_NONE
+clock.lsrk	12	1	or	and	refused	1	if c<48 or c>53 or d<48 or d>57: return CP_SITES_NONE
+clock.lsrk	14	1	hours>=24	true	refused	1	if hours>=24: return CP_SITES_NONE
+clock.lsrk	14	1	hours>=24	false	refused	1	if hours>=24: return CP_SITES_NONE

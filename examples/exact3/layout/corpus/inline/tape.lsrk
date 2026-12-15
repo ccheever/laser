@@ -1,0 +1,131 @@
+// Private scratch in the inline group. A case is published only after the
+// entire name and preorder node sequence fit. Words 1 and 2 point to nodes.
+fn lci_push(edit w: Slice[i32], value: i32) -> i32:
+	let used=w[0]
+	w[as_u32(used)]=value
+	w[0]=used+1
+	return used
+
+fn lci_text(edit w: Slice[i32], s: Slice[u8]) -> i32:
+	facets fuel
+	for k in 0..<s.len:
+		let _=lci_push(edit w:, value: as_i32(s[k]))
+	return w[0]
+
+fn lci_num(edit w: Slice[i32], value: i32) -> i32:
+	facets fuel
+	var n=value
+	if n<0:
+		let _=lci_push(edit w:, value: 45)
+		n=0-n
+	var scale: i32=1
+	while scale<=n/10: scale=scale*10
+	while scale>0:
+		let _=lci_push(edit w:, value: 48+n/scale%10)
+		scale=scale/10
+	return w[0]
+
+fn lci_quote(edit w: Slice[i32], s: Slice[u8]) -> i32:
+	facets fuel
+	let _=lci_push(edit w:, value: 34)
+	for k in 0..<s.len:
+		let v=as_i32(s[k])
+		if v==10 or v==9:
+			let _=lci_push(edit w:, value: 92)
+			if v==10:
+				let _=lci_push(edit w:, value: 110)
+			else:
+				let _=lci_push(edit w:, value: 116)
+		else:
+			let _=lci_push(edit w:, value: v)
+	return lci_push(edit w:, value: 34)
+
+fn lci_bool(edit w: Slice[i32], yes: bool) -> i32:
+	facets fuel
+	if yes: return lci_text(edit w:, s: b"true")
+	return lci_text(edit w:, s: b"false")
+
+fn lci_direction(edit w: Slice[i32], d: i32) -> i32:
+	facets fuel
+	if d==0: return lci_text(edit w:, s: b"Ltr")
+	return lci_text(edit w:, s: b"Rtl")
+
+fn lci_mode(edit w: Slice[i32], m: i32) -> i32:
+	facets fuel
+	if m==0: return lci_text(edit w:, s: b"Normal")
+	if m==1: return lci_text(edit w:, s: b"Nowrap")
+	if m==2: return lci_text(edit w:, s: b"PreLine")
+	if m==3: return lci_text(edit w:, s: b"Pre")
+	if m==4: return lci_text(edit w:, s: b"PreWrap")
+	return lci_text(edit w:, s: b"BreakSpaces")
+
+fn lci_vertical(edit w: Slice[i32], a: i32) -> i32:
+	facets fuel
+	if a==0: return lci_text(edit w:, s: b"Baseline")
+	if a==1: return lci_text(edit w:, s: b"Sub")
+	if a==2: return lci_text(edit w:, s: b"Super")
+	if a==3: return lci_text(edit w:, s: b"Top")
+	if a==4: return lci_text(edit w:, s: b"Bottom")
+	if a==5: return lci_text(edit w:, s: b"Middle")
+	if a==6: return lci_text(edit w:, s: b"TextTop")
+	if a==7: return lci_text(edit w:, s: b"TextBottom")
+	if a==8: return lci_text(edit w:, s: b"Offset(-17)")
+	return lci_text(edit w:, s: b"Offset(23)")
+
+fn lci_node(edit w: Slice[i32], depth, span: i32, s: Slice[u8]) -> i32:
+	facets fuel
+	let h=lci_push(edit w:, value: depth)
+	if w[1]==0: w[1]=h
+	w[2]=h
+	let _=lci_push(edit w:, value: span)
+	let _=lci_push(edit w:, value: as_i32(s.len))
+	let _=lci_push(edit w:, value: 0)
+	return lci_text(edit w:, s:)
+
+fn lci_extra(edit w: Slice[i32], s: Slice[u8]) -> i32:
+	facets fuel
+	let at=as_u32(w[2])+2
+	w[at]+=as_i32(s.len)
+	return lci_text(edit w:, s:)
+
+// Properties are emitted in authorship order. Insert by kind, replacing
+// any previous declaration of this property, as Node::set does.
+fn lci_prop(edit w: Slice[i32], key, value: i32) -> i32:
+	facets fuel
+	let h=as_u32(w[2])
+	let first=h+4+as_u32(w[h+2])
+	var pos=first
+	let end=as_u32(w[0])
+	while pos<end and w[pos]<key:
+		pos+=2
+	if pos==end or w[pos]!=key:
+		var j=end
+		while j>pos:
+			w[j]=w[j-2]
+			w[j+1]=w[j-1]
+			j-=2
+		w[0]+=2
+		w[h+3]+=1
+	w[pos]=key
+	w[pos+1]=value
+	return w[0]
+
+fn lci_pick(i, a, b, c: i32) -> i32:
+	if i==0: return a
+	if i==1: return b
+	return c
+
+fn lci_span_fits(bytes, words: u32) -> bool:
+	if bytes>2147483640: return false
+	return words>=bytes+7
+
+// Public span constructor for callers outside this finite collection.
+// Its Rust str input is already UTF-8, and the caller owns the output.
+@export_abi
+pub fn lc_controls_inline_span(text: Slice[u8], edit dst: Slice[i32]) -> i32:
+	facets fuel
+	if not lci_span_fits(bytes: text.len, words: dst.len): return -1
+	dst[0]=3
+	dst[1]=0
+	dst[2]=0
+	return lci_node(edit w: dst, depth: 0, span: 1, s: text)

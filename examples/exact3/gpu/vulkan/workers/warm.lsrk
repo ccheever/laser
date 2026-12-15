@@ -1,0 +1,207 @@
+// Zeroed generation-private launch loan. Entries, placed, kit mask,
+// outstanding request, assembled mask, displaced mask, loss, closing.
+// A request 1..5 creates a legacy pass, vertex, fragment, layout, or
+// warms the calling thread. 6 destroys one object named by q[8].
+// 7 grows seven workers cold, 8 grows with jobs, 9 checks whole.
+// 10 ends the pool, 11 transfers it and q[8] to a retained generation.
+// A terminal negative answer is a VkResult. 2 is also a timeout from end,
+// disambiguated by q[7]. Stale answers cannot advance the launch.
+@export_abi
+pub fn gv_launch_step(edit q: Slice[u32], op, flags: u32, value: i32) -> i32:
+	if q.len<9: return -100
+	let pending=q[3]
+	if op==0 or op==1:
+		if pending!=0 or q[7]!=0: return -100
+		if op==0:
+			q[1]=flags&1
+			if q[1]!=0: return 0
+		q[3]=2
+		if (flags&2)!=0: q[3]=1
+		return as_i32(q[3])
+	if op==2:
+		if pending==0 or pending>6 or flags!=pending: return -100
+		if pending==6:
+			q[5]=q[5]-q[8]
+		else:
+			if value==-4: q[6]=1
+			if pending==5:
+				// A driver refusal still leaves a usable kit.
+				q[5]=q[2]
+				q[2]=q[4]
+				q[4]=0
+			else:
+				if value==0:
+					q[4]=q[4]|(1<<(pending-1))
+					q[3]+=1
+					return as_i32(q[3])
+				q[5]=q[4]
+				q[4]=0
+		if q[5]!=0:
+			// The module array drops in order even when layout creation
+			// fails. A legacy pass outlives every loan to the kit.
+			q[8]=1
+			if (q[5]&2)!=0: q[8]=2
+			else:
+				if (q[5]&4)!=0: q[8]=4
+				else:
+					if (q[5]&8)!=0: q[8]=8
+			q[3]=6
+			return 6
+		q[3]=0
+		if q[6]!=0: return -4
+		return 0
+	if op==3 or op==4:
+		if pending!=0 or q[7]!=0: return -100
+		if op==3:
+			if q[0]>=16: return 0
+			if value<0: return -100
+			q[0]+=as_u32(value)
+			if q[0]<16: return 0
+			q[0]=16
+			q[3]=9
+		if q[0]<16 or flags!=0 or q[1]!=0: return as_i32(q[3])
+		if q[2]!=0: return 8
+		return 7
+	if op==5:
+		if pending!=9: return -100
+		q[3]=0
+		return 9
+	if op==6:
+		if pending!=0 or q[7]>1: return -100
+		q[7]=1
+		q[3]=10
+		return 10
+	if op==7:
+		if pending!=10: return -100
+		q[3]=0
+		if value<0: return -1
+		if value==0: return 2
+		q[7]=2
+		return 0
+	if op==8:
+		if pending!=0 or q[7]>1: return -100
+		q[8]=q[2]
+		q[2]=0
+		q[7]=3
+		return 11
+	if op==9:
+		if pending!=0 or q[7]!=2: return -100
+		q[5]=q[2]
+		q[2]=0
+		q[7]=3
+		if q[5]==0: return 0
+		q[8]=2
+		q[3]=6
+		return 6
+	return -100
+
+// Shader module for one zero-valued output. All ids, types and the
+// fragment-only execution mode belong to this owner.
+@export_abi
+pub fn gv_warming_words(fragment: u32, edit dst: Slice[u32]) -> u32:
+	var n: u32=63
+	if fragment!=0: n+=3
+	if dst.len<n: return 0
+	dst[0]=0x07230203
+	dst[1]=0x00010000
+	dst[2]=0
+	dst[3]=11
+	dst[4]=0
+	dst[5]=0x00020011
+	dst[6]=1
+	dst[7]=0x0003000e
+	dst[8]=0
+	dst[9]=1
+	dst[10]=0x0006000f
+	dst[11]=0
+	dst[12]=9
+	dst[13]=0x6e69616d
+	dst[14]=0
+	dst[15]=6
+	var i: u32=16
+	var decoration: u32=11
+	if fragment!=0:
+		dst[11]=4
+		decoration=30
+		dst[16]=0x00030010
+		dst[17]=9
+		dst[18]=7
+		i=19
+	dst[i]=0x00040047
+	dst[i+1]=6
+	dst[i+2]=decoration
+	dst[i+3]=0
+	dst[i+4]=0x00020013
+	dst[i+5]=1
+	dst[i+6]=0x00030021
+	dst[i+7]=2
+	dst[i+8]=1
+	dst[i+9]=0x00030016
+	dst[i+10]=3
+	dst[i+11]=32
+	dst[i+12]=0x00040017
+	dst[i+13]=4
+	dst[i+14]=3
+	dst[i+15]=4
+	dst[i+16]=0x00040020
+	dst[i+17]=5
+	dst[i+18]=3
+	dst[i+19]=4
+	dst[i+20]=0x0004003b
+	dst[i+21]=5
+	dst[i+22]=6
+	dst[i+23]=3
+	dst[i+24]=0x0004002b
+	dst[i+25]=3
+	dst[i+26]=7
+	dst[i+27]=0
+	dst[i+28]=0x0007002c
+	dst[i+29]=4
+	dst[i+30]=8
+	dst[i+31]=7
+	dst[i+32]=7
+	dst[i+33]=7
+	dst[i+34]=7
+	dst[i+35]=0x00050036
+	dst[i+36]=1
+	dst[i+37]=9
+	dst[i+38]=0
+	dst[i+39]=2
+	dst[i+40]=0x000200f8
+	dst[i+41]=10
+	dst[i+42]=0x0003003e
+	dst[i+43]=6
+	dst[i+44]=8
+	dst[i+45]=0x000100fd
+	dst[i+46]=0x00010038
+	return n
+
+// The warming job's device descriptor, two stage records and borrowed
+// native handles. The caller gives vertex, fragment, layout and optional
+// pass in that order. The pass is zero for dynamic rendering. Stage names
+// are little-endian "main" with a trailing NUL in the same word.
+@export_abi
+pub fn gv_warming_job(handles: Slice[u64], edit dst: Slice[u64]) -> u32:
+	if handles.len<4 or dst.len<28: return 0
+	for i in 0..<28:
+		dst[i]=0
+	// Layout and shader (index, generation), vertex entry (offset, length),
+	// no fragment entry or vertex layouts, one RGBA8Unorm target.
+	dst[1]=1
+	dst[3]=1
+	dst[8]=1
+	// No blend or depth. All channels, triangles, no strip index, one
+	// sample, no culling, counterclockwise front. No creation feedback.
+	dst[11]=15
+	dst[13]=3
+	dst[15]=1
+	dst[18]=2
+	dst[19]=1
+	dst[20]=handles[0]
+	dst[21]=0x6e69616d
+	dst[22]=16
+	dst[23]=handles[1]
+	dst[24]=0x6e69616d
+	dst[25]=handles[2]
+	dst[26]=handles[3]
+	return 28

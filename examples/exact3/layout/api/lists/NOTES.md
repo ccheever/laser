@@ -1,10 +1,7 @@
 ## For the lead
 
-The build at d45a2a5d3 stopped in the lead's coverage_summary before
-joining K. The first difference is layout/api/src/calculation.rs with
-558 in lengths/coverage.csv and 559 in oracle/scope.tsv. Please align
-that group with the inventory. Lists uses 886, 224 and 587 in the
-same order as oracle/scope.tsv.
+The previous line-count mismatch was resolved in f192f3361. The
+three lists rows keep the inventory counts of 886, 224 and 587.
 
 No shared declaration changes requested. Join in SOURCES order. The group
 uses the shared unit copy and core hints. Give each domain a distinct
@@ -21,7 +18,10 @@ on capacity refusal. All offsets are in words.
 * Lane item lists have a separate buffer per family of clones. An empty
   list has directory 0. Lane snapshot payloads are immutable after
   installation. Span offsets are relative to the payload at slot + 4.
-  A lookup borrows its snapshot. Retain the slot before replacement if
+  A lookup borrows its snapshot. Use
+  la_lanes_first for the first slot and the low 32 bits of a[slot+3]
+  for the next one. Index growth can move the bucket heads. It never
+  moves live payloads. Retain the slot before replacement if
   a caller will still read it, then release when finished. The table
   accepts no fragment hold.
 
@@ -63,3 +63,9 @@ la_child_unref without releasing any edges. This last case arises when a
 shared directory becomes exclusive after a poll. Cancel a partially
 consumed cursor with la_child_forget only after accounting for all
 outstanding edge holds.
+
+
+For an inline list, la_released_take_last_chunk returns zero and leaves
+the count unchanged. Rust Released::is_empty still tests the count.
+The graph consumes inline edges directly. Free a copied cursor with
+la_child_forget or pass it to la_released_take_directory.

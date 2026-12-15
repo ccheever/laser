@@ -14,13 +14,16 @@ where
 {
     pub fn keys_are(&mut self, keys: Keys) {
         self.keys = keys;
-        k::lx_changed(&mut self.session, false).unwrap();
+        k::lx_device(&mut self.session, matches!(keys, Keys::Keypad(_))).unwrap();
     }
     pub fn keys_held(&mut self, codes: &[u32]) {
         k::lx_reset_keys(&mut self.session, codes).unwrap();
     }
     pub fn key_down(&mut self, code: u32, repeat: bool) -> Result<After, String> {
-        if let Keys::Keypad(pad) = self.keys {
+        if k::lx_pad(&self.session).unwrap() {
+            let Keys::Keypad(pad) = self.keys else {
+                unreachable!()
+            };
             let codes: Vec<_> = pad.iter().map(|p| p.0).collect();
             return match pad.get(k::lx_keypad(&codes, code).unwrap() as usize) {
                 Some(&(_, key)) => self.strike(key, repeat),
@@ -40,11 +43,20 @@ where
     pub fn stroke(&mut self, name: &str, held: Held, repeat: bool) -> Result<After, String> {
         let field = |s: &Self| s.live_focus().filter(|&f| s.editable(f));
         if k::lx_shortcut(name.as_bytes(), held.mask(), field(self).is_some()).unwrap() {
-            if let Some(id) = self.answers(name, held) {
-                if !repeat && self.enabled(id) {
-                    self.press(id)?;
+            let hit = self.answers(name, held);
+            match k::lx_button_action(
+                hit.is_some(),
+                hit.is_some_and(|id| self.enabled(id)),
+                repeat,
+            )
+            .unwrap()
+            {
+                1 => return Ok(self.after()),
+                2 => {
+                    self.press(hit.unwrap())?;
+                    return Ok(self.after());
                 }
-                return Ok(self.after());
+                _ => {}
             }
         }
         let heard = self.heard(name)?;
@@ -84,7 +96,12 @@ where
             4 => {
                 let node = focus.unwrap();
                 let text = self.field_text(node).as_bytes();
-                let mut bytes = vec![0; text.len() + 4];
+                let mut bytes = vec![
+                    0;
+                    u32::try_from(k::lx_edit_room(text.len().try_into().unwrap()).unwrap())
+                        .expect("edit buffer exceeds portable size")
+                        as usize
+                ];
                 let n = k::lx_edit(text, name.as_bytes(), &mut bytes).unwrap();
                 if n != u32::MAX {
                     bytes.truncate(n as usize);

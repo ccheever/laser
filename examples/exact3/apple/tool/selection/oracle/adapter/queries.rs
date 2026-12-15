@@ -1,0 +1,192 @@
+pub fn required_inputs(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_required_inputs(&v.nodes, plan.timers.len().try_into().unwrap())
+        .expect("K required inputs")
+}
+
+pub fn literal_string(plan: &exact_plan::Plan, expr: exact_plan::Code) -> Option<&str> {
+    let v = at_views::project(plan);
+    let id = crate::at_bridge::at_selection_literal_string(&v.derives, &plan.code, plan.code(expr))
+        .expect("K literal string");
+    (id != u32::MAX).then(|| plan.str(exact_plan::StrId(id)))
+}
+
+pub fn reports(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_reports(&v.nodes, &v.events).expect("K reports")
+}
+
+pub(crate) fn native_property(plan: &exact_plan::Plan, props: &[exact_schema::PropId]) -> bool {
+    let v = at_views::project(plan);
+    let ids = props.iter().map(|&id| id as u32).collect::<Vec<_>>();
+    crate::at_bridge::at_selection_native_property(&v.bindings, &ids).expect("K native property")
+}
+
+pub fn heading(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_heading(&v.bindings).expect("K heading")
+}
+
+pub fn test_identifiers(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_test_identifiers(&v.bindings).expect("K test identifiers")
+}
+
+pub fn autofocus(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_autofocus(&v.bindings).expect("K autofocus")
+}
+
+pub fn drag_links(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_drag_links(&v.bindings).expect("K drag links")
+}
+
+pub fn drag_assets(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_drag_assets(&v.bindings).expect("K drag assets")
+}
+
+pub fn spring_links(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_spring_links(&v.bindings).expect("K spring links")
+}
+
+pub fn hrefs(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_hrefs(&v.bindings).expect("K hrefs")
+}
+
+pub fn viewport(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_viewport(&v.bindings).expect("K viewport")
+}
+
+pub fn navigation_chrome(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_navigation_chrome(&v.bindings, &v.events, plan.router.is_some()).expect("K navigation chrome")
+}
+
+pub fn local_drops(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_local_drops(&v.bindings, &v.events).expect("K local drops")
+}
+
+pub fn keyboard_geometry(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_keyboard_geometry(&v.events).expect("K keyboard geometry")
+}
+
+pub fn native(plan: &exact_plan::Plan, kind: &str) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_native(&v.nodes, &v.bindings, &v.derives, &plan.code,
+        &v.spans, &v.text, kind.as_bytes()).expect("K native view")
+}
+
+pub(crate) fn image_control_hit(plan: &exact_plan::Plan) -> bool {
+    let sites = at_views::sites(plan);
+    let mut scratch = vec![0; sites.len()];
+    loop {
+        match crate::at_bridge::at_selection_image_control_hit(&sites, &mut scratch).expect("K image hit") {
+            0 => return false,
+            1 => return true,
+            2 => scratch.resize(scratch.len().checked_mul(2).unwrap(), 0),
+            _ => panic!("invalid plan ancestry"),
+        }
+    }
+}
+
+fn control_kind(plan: &exact_plan::Plan, n: &exact_plan::NodesRow) -> Option<exact_schema::ControlKind> {
+    use exact_schema::ControlKind::*;
+    let v = at_views::project(plan);
+    let mut row = [0; 33];
+    row[13..17].copy_from_slice(&n.bindings.start.to_le_bytes());
+    row[17..21].copy_from_slice(&n.bindings.len.to_le_bytes());
+    let result = crate::at_bridge::at_selection_control_kind(&row, 0, &v.bindings, &v.derives,
+        &plan.code, &v.spans, &v.text).expect("K control kind");
+    [Checkbox, Switch, Radio, File, Select, Range, Date, Time, DateTimeLocal, Button, Progress,
+        ProgressBar].get(result as usize).copied()
+}
+
+pub fn image_roots(symbols: &str) -> Vec<&'static str> {
+    let names = ["SceneImageView", "ImageLoader", "ImageDecodeScheduler", "ImageDiskCache",
+        "ImagePixels", "exact_images_clock_shown_create", "exact_images_snapshot_source"];
+    let mut ids = [0; 7];
+    let n = crate::at_bridge::at_selection_image_roots(symbols.as_bytes(), &mut ids).expect("K image roots");
+    ids[..n as usize].iter().map(|&i| names[i as usize]).collect()
+}
+
+pub(crate) fn select_control(plan: &exact_plan::Plan, canvas: bool, all_controls: bool) -> bool {
+    let (rows, pool) = at_views::display(plan);
+    crate::at_bridge::at_selection_select_control(&rows, &pool, canvas, all_controls).expect("K Select")
+}
+
+pub(crate) fn slider(plan: &exact_plan::Plan, canvas: bool, all_controls: bool) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_slider(&v.nodes, &v.bindings, &v.derives, &plan.code,
+        &v.spans, &v.text, canvas, all_controls).expect("K slider")
+}
+
+pub(crate) fn switch_control(plan: &exact_plan::Plan, canvas: bool, all_controls: bool) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_switch_control(&v.nodes, &v.bindings, &v.derives, &plan.code,
+        &v.spans, &v.text, canvas, all_controls).expect("K switch")
+}
+
+pub(crate) fn date_picker(plan: &exact_plan::Plan, canvas: bool, all_controls: bool) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_date_picker(&v.nodes, &v.bindings, &v.derives, &plan.code,
+        &v.spans, &v.text, canvas, all_controls).expect("K date picker")
+}
+
+fn scan_required_links(
+    plan: &exact_plan::Plan,
+    origin: bool,
+    needs_account: impl FnOnce() -> bool,
+    each_unit: impl FnOnce(&mut dyn FnMut(exact_plan::Code)),
+) -> RequiredLinks {
+    let v = at_views::project(plan);
+    let l = at_views::links(plan, each_unit);
+    let mut answer = [0; 11];
+    let scan = |reply, result: &mut [u32]| crate::at_bridge::at_selection_scan_required_links(
+        &v.nodes, &v.bindings, &l.meta, &l.sources, &l.resources, &l.slots, &l.units, &v.derives,
+        &plan.code, &v.spans, &v.text, origin, reply, result).expect("K links");
+    let status = scan(0, &mut answer);
+    if status == 1 {
+        assert_eq!(scan(1 + u32::from(needs_account()), &mut answer), 0);
+    } else {
+        assert_eq!(status, 0);
+    }
+    let unit = |code| [None, Some(())][code as usize];
+    RequiredLinks {
+        requests: [None, Some(RequestFlag(false)), Some(RequestFlag(true))][answer[0] as usize],
+        transport: unit(answer[1]),
+        router: unit(answer[2]),
+        settings: unit(answer[3]),
+        lists: [None, Some(ListFlag(false)), Some(ListFlag(true))][answer[4] as usize],
+        canvas: unit(answer[5]),
+        format: unit(answer[6]),
+        geometry: unit(answer[7]),
+        surface_answer: unit(answer[8]),
+        keyframes: unit(answer[9]),
+        components: unit(answer[10]),
+    }
+}
+
+fn required_rows(required: &RequiredLinks) -> Vec<&'static str> {
+    let words = [required.requests.map_or(0, |f| 1 + u32::from(f.classifies_accounts())),
+        required.transport.is_some() as u32, required.router.is_some() as u32,
+        required.settings.is_some() as u32, required.lists.map_or(0, |f| 1 + u32::from(f.has_seek())),
+        required.canvas.is_some() as u32, required.format.is_some() as u32,
+        required.geometry.is_some() as u32, required.surface_answer.is_some() as u32,
+        required.keyframes.is_some() as u32, required.components.is_some() as u32];
+    let mut rows = [0; 13];
+    let n = crate::at_bridge::at_selection_required_rows(&words, &mut rows).expect("K registry rows");
+    rows[..n as usize].iter().map(|&id| NAMES[id as usize]).collect()
+}
+
+pub(crate) fn opener(entries: ClockEntries) -> &'static str {
+    let names = ["exact_origin_view_open_clocked", "exact_origin_view_open_wall",
+                 "exact_origin_view_open_monotonic", "exact_origin_view_open"];
+    names[crate::at_bridge::at_selection_opener(entries.wall, entries.elapsed).expect("K opener") as usize]
+}

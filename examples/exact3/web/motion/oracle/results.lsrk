@@ -1,0 +1,12 @@
+// Treat two numerical NaN results as equal. IDs, tags, non-NaN
+// payloads and signed zeros retain all their bits.
+fn wm_test_equal(x,y: u64,number: bool) -> bool:
+	if x==y: return true
+	if not number: return false
+	return (x&0x7fffffffffffffff)>0x7ff0000000000000 and (y&0x7fffffffffffffff)>0x7ff0000000000000
+
+fn wm_test_float(op: u64,i: u32) -> bool:
+	if op==10: return i>=2
+	if op==11: return i>=3
+	if op==15 or op==18 or op==19 or op==21 or op==22 or op==23 or op==35: return i>0
+	return op>=33 and op<=37 and i>0 and (i-1)%12>=6

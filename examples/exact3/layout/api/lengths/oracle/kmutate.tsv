@@ -1,197 +1,197 @@
 file	line	class	was	became	result	seconds	source
-lengths/calculation.lsrk	63	1	or	and	refused	2	return expr.px!=expr.px or expr.fraction!=expr.fraction or la_lengths_infinite(expr.fraction)
-lengths/calculation.lsrk	63	1	!=	==	refused	2	return expr.px!=expr.px or expr.fraction!=expr.fraction or la_lengths_infinite(expr.fraction)
-lengths/calculation.lsrk	72	1	or	and	refused	1	if function>LA_CALC_FUNCTION_CLAMP or powers.len==0 or nodes>LA_CALC_NODES: return info
-lengths/calculation.lsrk	76	1	!=	==	refused	2	if powers[i]!=first: return info
-lengths/calculation.lsrk	92	1	>	>=	refused	3	if nodes>LA_CALC_NODES or op>LA_CALC_OPERATOR_DIVIDE: info.error=LA_CALC_BAD
-lengths/calculation.lsrk	92	1	or	and	refused	2	if nodes>LA_CALC_NODES or op>LA_CALC_OPERATOR_DIVIDE: info.error=LA_CALC_BAD
-lengths/calculation.lsrk	115	1	true	false	refused	3	if la_lengths_reads(term.linear): info.reads=true
-lengths/calculation.lsrk	120	1	tag<2 or tag>8 or count==0 or count>depth	true	refused	2	if tag<2 or tag>8 or count==0 or count>depth: return info
-lengths/calculation.lsrk	126	1	count!=2	true	refused	2	if count!=2: return info
-lengths/calculation.lsrk	128	1	!=	==	refused	1	if result.error!=0: return result
+lengths/calculation.lsrk	57	1	!=	==	refused	1	return expr.fraction!=0.0 or not la_authored_percentage_is_zero(expr.percent)
+lengths/calculation.lsrk	57	1	or	and	refused	1	return expr.fraction!=0.0 or not la_authored_percentage_is_zero(expr.percent)
+lengths/calculation.lsrk	63	1	!=	==	refused	1	return expr.px!=expr.px or expr.fraction!=expr.fraction or la_lengths_infinite(expr.fraction)
+lengths/calculation.lsrk	72	1	>	>=	refused	1	if function>LA_CALC_FUNCTION_CLAMP or powers.len==0 or nodes>LA_CALC_NODES: return info
+lengths/calculation.lsrk	76	1	powers[i]!=first	true	refused	1	if powers[i]!=first: return info
+lengths/calculation.lsrk	76	1	powers[i]!=first	false	refused	1	if powers[i]!=first: return info
+lengths/calculation.lsrk	89	1	!=	==	refused	1	if a!=b:
+lengths/calculation.lsrk	92	1	nodes>LA_CALC_NODES or op>LA_CALC_OPERATOR_DIVIDE	true	refused	1	if nodes>LA_CALC_NODES or op>LA_CALC_OPERATOR_DIVIDE: info.error=LA_CALC_BAD
+lengths/calculation.lsrk	92	1	or	and	refused	1	if nodes>LA_CALC_NODES or op>LA_CALC_OPERATOR_DIVIDE: info.error=LA_CALC_BAD
+lengths/calculation.lsrk	100	1	false	true	refused	1	var info=LaCalcInfo(error: LA_CALC_BAD, power: 0, nodes: n, reads: false, invalid: false)
+lengths/calculation.lsrk	101	1	or	and	refused	1	if n==0 or (program.len%8)!=0: return info
+lengths/calculation.lsrk	104	1	n>129	false	refused	1	if n>129: return info
+lengths/calculation.lsrk	105	1	>	>=	refused	1	if n>LA_CALC_NODES and (program[0]&255)<5: return info
+lengths/calculation.lsrk	115	1	la_lengths_reads(term.linear)	true	refused	1	if la_lengths_reads(term.linear): info.reads=true
+lengths/calculation.lsrk	120	1	or	and	refused	1	if tag<2 or tag>8 or count==0 or count>depth: return info
+lengths/calculation.lsrk	123	1	tag<=4	true	refused	1	if tag<=4:
+lengths/calculation.lsrk	126	1	count!=2	false	refused	1	if count!=2: return info
+lengths/calculation.lsrk	132	1	<=	<	refused	1	if depth==1 and n<=LA_CALC_NODES:
+lengths/calculation.lsrk	132	1	==	!=	refused	1	if depth==1 and n<=LA_CALC_NODES:
+lengths/calculation.lsrk	151	1	a!=a or b!=b	true	refused	1	if a!=a or b!=b: return f64_from_bits(0x7ff8000000000000)
+lengths/calculation.lsrk	151	1	or	and	refused	2	if a!=a or b!=b: return f64_from_bits(0x7ff8000000000000)
 lengths/calculation.lsrk	151	1	!=	==	refused	1	if a!=a or b!=b: return f64_from_bits(0x7ff8000000000000)
-lengths/calculation.lsrk	151	1	!=	==	refused	1	if a!=a or b!=b: return f64_from_bits(0x7ff8000000000000)
-lengths/calculation.lsrk	153	1	tag==2	false	refused	2	if tag==2: return la_lengths_max(a:, b:)
-lengths/calculation.lsrk	154	1	tag==4	false	refused	2	if tag==4: return a+b
 lengths/calculation.lsrk	155	1	==	!=	refused	1	if tag==5: return a-b
-lengths/calculation.lsrk	156	1	tag==6	true	refused	2	if tag==6: return a*b
-lengths/calculation.lsrk	156	1	==	!=	refused	1	if tag==6: return a*b
-lengths/calculation.lsrk	164	1	not	(removed)	refused	2	if not bounds: return la_calc_single(x)
 lengths/calculation.lsrk	164	1	not bounds	true	refused	1	if not bounds: return la_calc_single(x)
-lengths/calculation.lsrk	167	1	==	!=	refused	2	if tag==7 and b.low<=0.0 and b.high>=0.0: return all
-lengths/calculation.lsrk	171	1	!=	==	refused	3	if x!=x or y!=y or z!=z or w!=w: return all
-lengths/calculation.lsrk	171	1	or	and	refused	2	if x!=x or y!=y or z!=z or w!=w: return all
-lengths/calculation.lsrk	171	1	!=	==	refused	1	if x!=x or y!=y or z!=z or w!=w: return all
-lengths/calculation.lsrk	179	1	mode==0	false	refused	2	if mode==0: return la_calc_single(term.px)
-lengths/calculation.lsrk	179	1	mode==0	true	refused	1	if mode==0: return la_calc_single(term.px)
-lengths/calculation.lsrk	184	1	not	(removed)	refused	2	if not comparison:
-lengths/calculation.lsrk	212	1	la_lengths_infinite(row.fraction) and row.px>=1.0	false	refused	1	if la_lengths_infinite(row.fraction) and row.px>=1.0:
-lengths/calculation.lsrk	216	1	(code&7)<=3	false	refused	2	if (code&7)<=3: comparisons+=1
-lengths/calculation.lsrk	226	1	j==0	true	refused	2	if j==0:
-lengths/calculation.lsrk	232	1	j==2	false	refused	2	if j==2:
-lengths/calculation.lsrk	232	1	==	!=	refused	2	if j==2:
-lengths/calculation.lsrk	235	1	==	!=	refused	3	v=la_calc_combine(tag: 2, a: first, b: upper, bounds: mode==2)
-lengths/calculation.lsrk	253	1	id>=rows.len/7	false	refused	2	if id>=rows.len/7: return LaCalcBound(diagnostic: LA_LENGTHS_BAD_ID, value: 0.0)
+lengths/calculation.lsrk	167	1	==	!=	refused	1	if tag==7 and b.low<=0.0 and b.high>=0.0: return all
+lengths/calculation.lsrk	179	1	==	!=	refused	1	if mode==0: return la_calc_single(term.px)
+lengths/calculation.lsrk	184	1	not comparison	true	refused	1	if not comparison:
+lengths/calculation.lsrk	184	1	not	(removed)	refused	1	if not comparison:
+lengths/calculation.lsrk	208	1	<	<=	refused	0	for i in 0..<64:
+lengths/calculation.lsrk	221	1	depth>0	false	refused	1	while depth>0:
+lengths/calculation.lsrk	231	1	==	!=	refused	2	if tag==3:
+lengths/calculation.lsrk	235	1	==	!=	refused	1	v=la_calc_combine(tag: 2, a: first, b: upper, bounds: mode==2)
+lengths/calculation.lsrk	260	1	not la_lengths_infinite(entry.fraction) or not (entry.px>=1.0)	true	refused	1	if not la_lengths_infinite(entry.fraction) or not (entry.px>=1.0): return f64_from_bits(0x7ff8000000000000)
 lengths/calculation.lsrk	269	1	<	<=	refused	0	for i in 0..<n:
-lengths/calculation.lsrk	273	1	code==1	true	refused	1	if code==1: term=la_lengths_px(term.px)
-lengths/calculation.lsrk	273	1	code==1	false	refused	2	if code==1: term=la_lengths_px(term.px)
-lengths/calculation.lsrk	284	1	and	or	refused	1	if length and info.power!=1: return LaCalcResult(error: LA_CALC_TYPE, id: 0)
-lengths/calculation.lsrk	287	1	id>=limit	true	refused	2	if id>=limit: return LaCalcResult(error: LA_CALC_FULL, id: 0)
-lengths/calculation.lsrk	294	1	info.reads	true	refused	3	if info.reads:
-lengths/calculation.lsrk	295	1	info.nodes>limit-id	true	refused	3	if info.nodes>limit-id: return LaCalcResult(error: LA_CALC_FULL, id: 0)
-lengths/percentage.lsrk	23	1	fraction>2147483647 or trailing>2147483647	false	refused	3	if fraction>2147483647 or trailing>2147483647: return la_percentage_error(LA_PERCENT_PRECISION)
-lengths/percentage.lsrk	23	1	or	and	refused	2	if fraction>2147483647 or trailing>2147483647: return la_percentage_error(LA_PERCENT_PRECISION)
-lengths/percentage.lsrk	33	1	value[i]==69 or value[i]==101	false	refused	3	if value[i]==69 or value[i]==101:
-lengths/percentage.lsrk	39	1	minus or value[start]==43	false	refused	3	if minus or value[start]==43: start+=1
-lengths/percentage.lsrk	44	1	<	<=	refused	3	if b<48 or b>57: return la_percentage_error(LA_PERCENT_EXPONENT)
-lengths/percentage.lsrk	55	1	negative or value[0]==43	false	refused	3	if negative or value[0]==43: first=1
-lengths/percentage.lsrk	55	1	or	and	refused	2	if negative or value[0]==43: first=1
-lengths/percentage.lsrk	66	1	>	>=	refused	3	if b<48 or b>57: return la_percentage_error(LA_PERCENT_NUMBER)
-lengths/percentage.lsrk	66	1	b<48 or b>57	false	refused	3	if b<48 or b>57: return la_percentage_error(LA_PERCENT_NUMBER)
-lengths/percentage.lsrk	69	1	==	!=	refused	3	if b==48:
-lengths/percentage.lsrk	74	1	==	!=	refused	2	if digits==0: return la_percentage_error(LA_PERCENT_NUMBER)
-lengths/percentage.lsrk	78	1	!=	==	refused	5	if b!=46:
-lengths/percentage.lsrk	78	1	b!=46	true	refused	3	if b!=46:
-lengths/percentage.lsrk	79	1	==	!=	refused	4	if c>922337203685477580 or (c==922337203685477580 and b>55): return la_percentage_error(LA_PERCENT_PRECISION)
-lengths/percentage.lsrk	79	1	c>922337203685477580 or (c==922337203685477580 and b>55)	true	refused	3	if c>922337203685477580 or (c==922337203685477580 and b>55): return la_percentage_error(LA_PERCENT_PRECISION)
-lengths/percentage.lsrk	89	1	false	true	refused	3	const LA_LENGTHS_NO_STD: bool=false
-lengths/percentage.lsrk	107	1	places>18	true	refused	2	if places>18: return la_percentage_error(LA_PERCENT_PRECISION)
-lengths/percentage.lsrk	109	1	<	<=	refused	1	for i in 0..<places:
-lengths/percentage.lsrk	110	1	or	and	refused	3	if c>922337203685477580 or c< -922337203685477580: return la_percentage_error(LA_PERCENT_PRECISION)
-lengths/percentage.lsrk	119	1	left.error!=0 or right.error!=0	true	refused	4	if left.error!=0 or right.error!=0: return la_percentage_error(LA_PERCENT_PRECISION)
-lengths/percentage.lsrk	119	1	!=	==	refused	3	if left.error!=0 or right.error!=0: return la_percentage_error(LA_PERCENT_PRECISION)
-lengths/percentage.lsrk	123	1	<	<=	SURVIVED	3	if (y>0 and z<x) or (y<0 and z>x): return la_percentage_error(LA_PERCENT_PRECISION)
-lengths/percentage.lsrk	123	1	>	>=	SURVIVED	3	if (y>0 and z<x) or (y<0 and z>x): return la_percentage_error(LA_PERCENT_PRECISION)
-lengths/percentage.lsrk	123	1	<	<=	SURVIVED	3	if (y>0 and z<x) or (y<0 and z>x): return la_percentage_error(LA_PERCENT_PRECISION)
-lengths/percentage.lsrk	123	1	and	or	refused	3	if (y>0 and z<x) or (y<0 and z>x): return la_percentage_error(LA_PERCENT_PRECISION)
-lengths/percentage.lsrk	150	1	or	and	refused	3	if high.hi!=0 or v.hi<high.lo or lu_less(a: cap, b: v): return cap
-lengths/percentage.lsrk	150	1	<	<=	refused	3	if high.hi!=0 or v.hi<high.lo or lu_less(a: cap, b: v): return cap
-lengths/percentage.lsrk	156	1	<	<=	SURVIVED	3	let negative=((basis<0)!=(c<0))!=(count<0)
-lengths/percentage.lsrk	163	1	p.exponent>=0	true	refused	47	if p.exponent>=0:
-lengths/percentage.lsrk	163	1	>=	>	SURVIVED	3	if p.exponent>=0:
-lengths/percentage.lsrk	163	1	p.exponent>=0	false	refused	48	if p.exponent>=0:
-lengths/percentage.lsrk	164	1	p.exponent>38	false	refused	3	if p.exponent>38:
-lengths/percentage.lsrk	166	1	==	!=	refused	3	if negative and raw.hi==0 and raw.lo==1:
-lengths/percentage.lsrk	167	1	false	true	refused	3	raw=la_decimal_limit(false)
-lengths/percentage.lsrk	195	1	==	!=	refused	3	if v.hi==0:
-lengths/percentage.lsrk	202	1	rest!=0	false	refused	3	if rest!=0: top=top|1
-lengths/percentage.lsrk	207	1	v.negative and (v.r.hi|v.r.lo)!=0	true	refused	3	if v.negative and (v.r.hi|v.r.lo)!=0:
-lengths/percentage.lsrk	215	1	p.exponent>38 and raw!=0.0	false	refused	3	if p.exponent>38 and raw!=0.0: raw=f64_from_bits(0x7ff0000000000000)
-lengths/percentage.lsrk	221	1	!=	==	refused	3	if v.q.hi!=0 or v.q.lo>2147483647:
-lengths/percentage.lsrk	224	1	v.negative	true	refused	3	if v.negative: return 0-%as_i32(v.q.lo)
-lengths/positioned.lsrk	6	1	far.present and (reversed or not near.present)	false	refused	3	if far.present and (reversed or not near.present): return lu_sub(a: 0, b: far.raw)
-lengths/positioned.lsrk	6	1	not	(removed)	refused	3	if far.present and (reversed or not near.present): return lu_sub(a: 0, b: far.raw)
-lengths/positioned.lsrk	6	1	far.present and (reversed or not near.present)	true	refused	3	if far.present and (reversed or not near.present): return lu_sub(a: 0, b: far.raw)
-lengths/positioned.lsrk	6	1	and	or	refused	3	if far.present and (reversed or not near.present): return lu_sub(a: 0, b: far.raw)
-lengths/positioned.lsrk	6	1	or	and	refused	3	if far.present and (reversed or not near.present): return lu_sub(a: 0, b: far.raw)
-lengths/positioned.lsrk	6	3	0	1	refused	3	if far.present and (reversed or not near.present): return lu_sub(a: 0, b: far.raw)
-lengths/positioned.lsrk	7	1	near.present	true	refused	3	if near.present: return near.raw
-lengths/positioned.lsrk	7	1	near.present	false	refused	3	if near.present: return near.raw
-lengths/positioned.lsrk	8	3	0	1	refused	3	return 0
-lengths/positioned.lsrk	13	1	la_writing_mode_is_vertical(writing.mode)	true	refused	3	if la_writing_mode_is_vertical(writing.mode):
-lengths/positioned.lsrk	13	1	la_writing_mode_is_vertical(writing.mode)	false	refused	3	if la_writing_mode_is_vertical(writing.mode):
-lengths/positioned.lsrk	16	3	0	1	refused	2	let zero=LaLayoutPoint(x: 0, y: 0)
-lengths/positioned.lsrk	16	3	0	1	refused	2	let zero=LaLayoutPoint(x: 0, y: 0)
-lengths/positioned.lsrk	18	1	not	(removed)	refused	3	if not t.ok: return LaRelativeOffset(diagnostic: t.diagnostic, point: zero)
-lengths/positioned.lsrk	18	1	not t.ok	false	refused	3	if not t.ok: return LaRelativeOffset(diagnostic: t.diagnostic, point: zero)
-lengths/positioned.lsrk	18	1	not t.ok	true	refused	3	if not t.ok: return LaRelativeOffset(diagnostic: t.diagnostic, point: zero)
-lengths/positioned.lsrk	20	1	not r.ok	true	refused	3	if not r.ok: return LaRelativeOffset(diagnostic: r.diagnostic, point: zero)
-lengths/positioned.lsrk	20	1	not r.ok	false	refused	3	if not r.ok: return LaRelativeOffset(diagnostic: r.diagnostic, point: zero)
-lengths/positioned.lsrk	20	1	not	(removed)	refused	3	if not r.ok: return LaRelativeOffset(diagnostic: r.diagnostic, point: zero)
-lengths/positioned.lsrk	22	1	not b.ok	false	refused	3	if not b.ok: return LaRelativeOffset(diagnostic: b.diagnostic, point: zero)
-lengths/positioned.lsrk	22	1	not	(removed)	refused	3	if not b.ok: return LaRelativeOffset(diagnostic: b.diagnostic, point: zero)
-lengths/positioned.lsrk	22	1	not b.ok	true	refused	3	if not b.ok: return LaRelativeOffset(diagnostic: b.diagnostic, point: zero)
-lengths/positioned.lsrk	24	1	not	(removed)	refused	3	if not l.ok: return LaRelativeOffset(diagnostic: l.diagnostic, point: zero)
-lengths/positioned.lsrk	24	1	not l.ok	true	refused	3	if not l.ok: return LaRelativeOffset(diagnostic: l.diagnostic, point: zero)
-lengths/positioned.lsrk	24	1	not l.ok	false	refused	3	if not l.ok: return LaRelativeOffset(diagnostic: l.diagnostic, point: zero)
-lengths/positioned.lsrk	28	3	0	1	refused	3	return LaRelativeOffset(diagnostic: 0, point: LaLayoutPoint(x:, y:))
-lengths/positioned.lsrk	31	1	axis==0	true	refused	3	if axis==0: return justify
-lengths/positioned.lsrk	31	1	==	!=	refused	3	if axis==0: return justify
-lengths/positioned.lsrk	31	1	axis==0	false	refused	3	if axis==0: return justify
-lengths/positioned.lsrk	31	3	0	1	refused	3	if axis==0: return justify
-lengths/positioned.lsrk	32	1	!=	==	refused	3	if align.tag!=LA_GRID_ALIGNMENT_STANDARD or align.align_self!=LA_ALIGN_SELF_AUTO: return align
-lengths/positioned.lsrk	32	1	or	and	refused	3	if align.tag!=LA_GRID_ALIGNMENT_STANDARD or align.align_self!=LA_ALIGN_SELF_AUTO: return align
-lengths/positioned.lsrk	32	1	align.tag!=LA_GRID_ALIGNMENT_STANDARD or align.align_self!=LA_ALIGN_SELF_AUTO	false	refused	3	if align.tag!=LA_GRID_ALIGNMENT_STANDARD or align.align_self!=LA_ALIGN_SELF_AUTO: return align
-lengths/positioned.lsrk	32	1	align.tag!=LA_GRID_ALIGNMENT_STANDARD or align.align_self!=LA_ALIGN_SELF_AUTO	true	refused	3	if align.tag!=LA_GRID_ALIGNMENT_STANDARD or align.align_self!=LA_ALIGN_SELF_AUTO: return align
-lengths/positioned.lsrk	32	1	!=	==	refused	3	if align.tag!=LA_GRID_ALIGNMENT_STANDARD or align.align_self!=LA_ALIGN_SELF_AUTO: return align
-lengths/positioned.lsrk	33	1	false	true	refused	3	return LaGridAlignment(tag: LA_GRID_ALIGNMENT_STANDARD, align_self: fallback, safe: false)
-lengths/resolve.lsrk	19	1	value.tag==LA_LENGTH_VALUE_AUTO	false	refused	2	if value.tag==LA_LENGTH_VALUE_AUTO: return none
-lengths/resolve.lsrk	20	1	value.tag==LA_LENGTH_VALUE_KEYWORD	true	refused	2	if value.tag==LA_LENGTH_VALUE_KEYWORD:
-lengths/resolve.lsrk	20	1	value.tag==LA_LENGTH_VALUE_KEYWORD	false	refused	3	if value.tag==LA_LENGTH_VALUE_KEYWORD:
-lengths/resolve.lsrk	22	1	false	true	refused	3	return la_length_answer(diagnostic: LU_NEEDS_INTRINSIC, present: false, raw: 0)
-lengths/resolve.lsrk	24	1	value.tag==LA_LENGTH_VALUE_PERCENT	false	refused	4	if value.tag==LA_LENGTH_VALUE_PERCENT:
-lengths/resolve.lsrk	24	1	value.tag==LA_LENGTH_VALUE_PERCENT	true	refused	3	if value.tag==LA_LENGTH_VALUE_PERCENT:
-lengths/resolve.lsrk	28	1	value.tag==LA_LENGTH_VALUE_AUTHORED_PERCENT	true	refused	2	if value.tag==LA_LENGTH_VALUE_AUTHORED_PERCENT:
-lengths/resolve.lsrk	28	1	value.tag==LA_LENGTH_VALUE_AUTHORED_PERCENT	false	refused	3	if value.tag==LA_LENGTH_VALUE_AUTHORED_PERCENT:
-lengths/resolve.lsrk	32	1	or	and	refused	3	if word>=table.count or word>=rows.len/7:
-lengths/resolve.lsrk	40	1	la_lengths_reads(expr)	false	refused	2	if la_lengths_reads(expr):
-lengths/resolve.lsrk	54	1	>	>=	refused	2	if (values.len%7)!=0 or n>pairs.len/2: return LU_INVALID_BUFFER
-lengths/resolve.lsrk	55	1	<	<=	refused	0	for i in 0..<n:
-lengths/resolve.lsrk	59	1	not v.ok	true	refused	2	if not v.ok: return v.diagnostic
-lengths/resolve.lsrk	61	1	v.value.present	true	refused	3	if v.value.present: pairs[i*2]=1
-lengths/resolve.lsrk	67	1	and	or	refused	3	if value.tag==LA_LENGTH_VALUE_CALC and not basis.present:
-lengths/resolve.lsrk	71	1	not v.value.present or (nonnegative and raw<0)	false	refused	3	if not v.value.present or (nonnegative and raw<0): raw=0
-lengths/resolve.lsrk	71	1	<	<=	SURVIVED	3	if not v.value.present or (nonnegative and raw<0): raw=0
-lengths/resolve.lsrk	79	1	r.diagnostic!=0	true	refused	3	if r.diagnostic!=0: return LaResolvedSides(diagnostic: r.diagnostic, values: zero)
-lengths/resolve.lsrk	79	1	!=	==	refused	3	if r.diagnostic!=0: return LaResolvedSides(diagnostic: r.diagnostic, values: zero)
-lengths/resolve.lsrk	96	1	(trimmed&2)!=0	true	refused	3	if (trimmed&2)!=0: sides.right=0
-lengths/resolve.lsrk	96	1	(trimmed&2)!=0	false	refused	4	if (trimmed&2)!=0: sides.right=0
-lengths/resolve.lsrk	97	1	(trimmed&4)!=0	false	refused	2	if (trimmed&4)!=0: sides.bottom=0
-lengths/resolve.lsrk	98	1	(trimmed&8)!=0	false	refused	3	if (trimmed&8)!=0: sides.left=0
-lengths/resolve.lsrk	102	1	not basis.present	true	refused	3	if not basis.present: return la_length_answer(diagnostic: 0, present: false, raw: 0)
-lengths/resolve.lsrk	102	1	false	true	refused	3	if not basis.present: return la_length_answer(diagnostic: 0, present: false, raw: 0)
-lengths/resolve.lsrk	104	1	false	true	refused	4	if m.diagnostic!=0: return la_length_answer(diagnostic: m.diagnostic, present: false, raw: 0)
-lengths/resolve.lsrk	108	1	==	!=	refused	2	if (writing.mode==LA_WRITING_MODE_HORIZONTAL_TB)!=(axis==0):
-lengths/resolve.lsrk	108	1	(writing.mode==LA_WRITING_MODE_HORIZONTAL_TB)!=(axis==0)	true	refused	3	if (writing.mode==LA_WRITING_MODE_HORIZONTAL_TB)!=(axis==0):
-lengths/resolve.lsrk	108	1	==	!=	refused	3	if (writing.mode==LA_WRITING_MODE_HORIZONTAL_TB)!=(axis==0):
-lengths/resolve.lsrk	112	1	writing.mode==LA_WRITING_MODE_VERTICAL_RL or writing.mode==LA_WRITING_MODE_SIDEWAYS_RL	false	refused	3	if writing.mode==LA_WRITING_MODE_VERTICAL_RL or writing.mode==LA_WRITING_MODE_SIDEWAYS_RL:
-lengths/resolve.lsrk	116	1	raw<edges	true	refused	3	if raw<edges: raw=edges
-lengths/resolve.lsrk	120	1	or	and	refused	3	return request==0 or request==9
-lengths/resolve.lsrk	128	1	<	<=	refused	1	for i in 0..<8:
-lengths/resolve.lsrk	130	1	la_lengths_host_terminal(a.request)	true	refused	3	if la_lengths_host_terminal(a.request): return a
-lengths/resolve.lsrk	135	1	ready==3	true	refused	3	if ready==3: replies.bottom=v
-lengths/resolve.lsrk	136	1	==	!=	refused	2	if ready==4: replies.left=v
-lengths/resolve.lsrk	137	1	ready==5	false	refused	2	if ready==5: replies.inset_top=v
-lengths/resolve.lsrk	137	1	==	!=	refused	3	if ready==5: replies.inset_top=v
-lengths/resolve.lsrk	138	1	ready==6	false	refused	3	if ready==6: replies.inset_bottom=v
-lengths/resolve.lsrk	139	1	ready==7	false	refused	3	if ready==7: replies.max_inline=v
-lengths/style_forms.lsrk	18	1	==	!=	refused	3	if keyword==LA_SIZE_KEYWORD_MIN_CONTENT: raw=sizes.min_content
-lengths/style_forms.lsrk	32	1	false	true	refused	3	return LaTextProperties(indent: la_text_indent_default(), has_tab_size: false, tab_size: la_tab_size_default(), transform:, has_line_height_number: false, line_height_number: 0.0)
-lengths/style_forms.lsrk	49	1	!=	==	refused	3	if a.tag!=b.tag: return false
-lengths/style_forms.lsrk	50	1	a.tag==LA_LENGTH_VALUE_AUTO	false	refused	3	if a.tag==LA_LENGTH_VALUE_AUTO: return true
-lengths/style_forms.lsrk	51	1	==	!=	refused	3	if a.tag==LA_LENGTH_VALUE_PX or a.tag==LA_LENGTH_VALUE_PERCENT: return f32_from_bits(a.word)==f32_from_bits(b.word)
-lengths/style_forms.lsrk	51	1	a.tag==LA_LENGTH_VALUE_PX or a.tag==LA_LENGTH_VALUE_PERCENT	true	refused	3	if a.tag==LA_LENGTH_VALUE_PX or a.tag==LA_LENGTH_VALUE_PERCENT: return f32_from_bits(a.word)==f32_from_bits(b.word)
-lengths/style_forms.lsrk	52	1	==	!=	refused	3	if a.tag==LA_LENGTH_VALUE_AUTHORED_PERCENT:
-lengths/style_forms.lsrk	52	1	a.tag==LA_LENGTH_VALUE_AUTHORED_PERCENT	false	refused	2	if a.tag==LA_LENGTH_VALUE_AUTHORED_PERCENT:
-lengths/style_forms.lsrk	53	1	==	!=	refused	2	return a.percent.exponent==b.percent.exponent and la_percentage_coefficient(a.percent)==la_percentage_coefficient(b.percent)
-lengths/style_forms.lsrk	60	1	not la_lengths_equal(a: x.indent.amount, b: y.indent.amount)	true	refused	2	if not la_lengths_equal(a: x.indent.amount, b: y.indent.amount): return false
-lengths/style_forms.lsrk	61	1	!=	==	refused	3	if x.transform.text_case!=y.transform.text_case or x.transform.full_width!=y.transform.full_width or x.transform.full_size_kana!=y.transform.full_size_kana: return false
-lengths/style_forms.lsrk	61	1	!=	==	refused	3	if x.transform.text_case!=y.transform.text_case or x.transform.full_width!=y.transform.full_width or x.transform.full_size_kana!=y.transform.full_size_kana: return false
-lengths/style_forms.lsrk	61	1	x.transform.text_case!=y.transform.text_case or x.transform.full_width!=y.transform.full_width or x.transform.full_size_kana!=y.transform.full_size_kana	false	refused	3	if x.transform.text_case!=y.transform.text_case or x.transform.full_width!=y.transform.full_width or x.transform.full_size_kana!=y.transform.full_size_kana: return false
-lengths/style_forms.lsrk	63	1	!=	==	refused	4	if x.has_line_height_number and x.line_height_number!=y.line_height_number: return false
-lengths/style_forms.lsrk	64	1	not x.has_tab_size	false	refused	4	if not x.has_tab_size: return true
-lengths/style_forms.lsrk	64	1	not	(removed)	refused	3	if not x.has_tab_size: return true
-lengths/style_forms.lsrk	66	1	==	!=	refused	3	if x.tab_size.tag==LA_TAB_SIZE_SPACES: return x.tab_size.spaces==y.tab_size.spaces
-lengths/style_forms.lsrk	75	1	>=	>	refused	3	return (f32_to_bits(x)&0x7fffffff)>=0x7f800000 or x<f32_from_bits(0)
-lengths/style_forms.lsrk	79	1	or	and	refused	3	if t.text_case!=LA_TEXT_CASE_NONE or t.full_width or t.full_size_kana: return LA_LENGTHS_TRANSFORM
-lengths/style_forms.lsrk	79	1	t.text_case!=LA_TEXT_CASE_NONE or t.full_width or t.full_size_kana	false	refused	3	if t.text_case!=LA_TEXT_CASE_NONE or t.full_width or t.full_size_kana: return LA_LENGTHS_TRANSFORM
-lengths/style_forms.lsrk	81	1	==	!=	refused	3	if p.indent.hanging or p.indent.each_line or v.tag==LA_LENGTH_VALUE_AUTO or v.tag==LA_LENGTH_VALUE_KEYWORD: return LA_LENGTHS_INDENT
-lengths/style_forms.lsrk	81	1	==	!=	refused	3	if p.indent.hanging or p.indent.each_line or v.tag==LA_LENGTH_VALUE_AUTO or v.tag==LA_LENGTH_VALUE_KEYWORD: return LA_LENGTHS_INDENT
-lengths/style_forms.lsrk	84	1	measured	true	refused	3	if measured: return LA_LENGTHS_TAB
-lengths/style_forms.lsrk	85	1	p.tab_size.tag==LA_TAB_SIZE_SPACES	false	refused	4	if p.tab_size.tag==LA_TAB_SIZE_SPACES:
-lengths/style_forms.lsrk	85	1	==	!=	refused	3	if p.tab_size.tag==LA_TAB_SIZE_SPACES:
-lengths/style_forms.lsrk	86	1	la_lengths_bad_number(p.tab_size.spaces)	true	refused	4	if la_lengths_bad_number(p.tab_size.spaces): return LA_LENGTHS_TAB
-lengths/style_forms.lsrk	86	1	la_lengths_bad_number(p.tab_size.spaces)	false	refused	3	if la_lengths_bad_number(p.tab_size.spaces): return LA_LENGTHS_TAB
-lengths/style_forms.lsrk	93	1	false	true	refused	3	return la_lengths_text_refusal(p: shared.values, has_height:, rtl: paragraph and writing.direction==LA_DIRECTION_RTL, measured: false)
-lengths/style_forms.lsrk	105	1	>=	>	refused	3	if value.tag==LA_LENGTH_VALUE_CALC and value.word>=table.count: return refused
-lengths/style_forms.lsrk	105	1	and	or	refused	3	if value.tag==LA_LENGTH_VALUE_CALC and value.word>=table.count: return refused
-lengths/style_forms.lsrk	105	1	value.tag==LA_LENGTH_VALUE_CALC and value.word>=table.count	true	refused	3	if value.tag==LA_LENGTH_VALUE_CALC and value.word>=table.count: return refused
-lengths/style_forms.lsrk	108	1	not v.value.present	true	refused	3	if not v.value.present: return refused
-lengths/style_forms.lsrk	108	1	not v.value.present	false	refused	3	if not v.value.present: return refused
-lengths/style_forms.lsrk	128	1	==	!=	refused	3	let number=value.tag==LA_LINE_HEIGHT_VALUE_NUMBER
-lengths/style_forms.lsrk	130	1	number and la_lengths_bad_number(value.number)	true	refused	2	if number and la_lengths_bad_number(value.number): return refused
-lengths/style_forms.lsrk	133	1	length.tag==LA_LENGTH_VALUE_AUTO or length.tag==LA_LENGTH_VALUE_KEYWORD	false	refused	3	if length.tag==LA_LENGTH_VALUE_AUTO or length.tag==LA_LENGTH_VALUE_KEYWORD: return refused
-lengths/style_forms.lsrk	133	1	length.tag==LA_LENGTH_VALUE_AUTO or length.tag==LA_LENGTH_VALUE_KEYWORD	true	refused	2	if length.tag==LA_LENGTH_VALUE_AUTO or length.tag==LA_LENGTH_VALUE_KEYWORD: return refused
-lengths/style_forms.lsrk	135	1	font.diagnostic!=0	false	refused	3	if font.diagnostic!=0: return LaParagraphLength(property: 0, diagnostic: font.diagnostic, raw: 0)
-lengths/style_forms.lsrk	137	1	!=	==	refused	3	if used.property!=0 or used.diagnostic!=0: return used
-lengths/style_forms.lsrk	152	1	==	!=	refused	3	return LaOptionalUnit(present: v.diagnostic==0, raw: v.raw)
+lengths/calculation.lsrk	283	1	!=	==	refused	1	if info.error!=0: return LaCalcResult(error: info.error, id: 0)
+lengths/calculation.lsrk	287	1	>=	>	refused	1	if id>=limit: return LaCalcResult(error: LA_CALC_FULL, id: 0)
+lengths/calculation.lsrk	291	1	program[0]==0	true	refused	1	if program[0]==0:
+lengths/calculation.lsrk	291	1	program[0]==0	false	refused	1	if program[0]==0:
+lengths/calculation.lsrk	295	1	info.nodes>limit-id	false	refused	1	if info.nodes>limit-id: return LaCalcResult(error: LA_CALC_FULL, id: 0)
+lengths/calculation.lsrk	313	1	false	true	refused	1	return la_calc_install(edit table:, edit rows:, program:, length: false)
+lengths/percentage.lsrk	23	1	>	>=	refused	1	if fraction>2147483647 or trailing>2147483647: return la_percentage_error(LA_PERCENT_PRECISION)
+lengths/percentage.lsrk	23	1	or	and	refused	1	if fraction>2147483647 or trailing>2147483647: return la_percentage_error(LA_PERCENT_PRECISION)
+lengths/percentage.lsrk	33	1	==	!=	refused	1	if value[i]==69 or value[i]==101:
+lengths/percentage.lsrk	37	1	start<value.len	false	refused	1	if start<value.len:
+lengths/percentage.lsrk	37	1	<	<=	refused	1	if start<value.len:
+lengths/percentage.lsrk	40	1	start==value.len	true	refused	1	if start==value.len: return la_percentage_error(LA_PERCENT_EXPONENT)
+lengths/percentage.lsrk	44	1	or	and	refused	1	if b<48 or b>57: return la_percentage_error(LA_PERCENT_EXPONENT)
+lengths/percentage.lsrk	46	1	n>2147483648	true	refused	1	if n>2147483648: return la_percentage_error(LA_PERCENT_EXPONENT)
+lengths/percentage.lsrk	47	1	minus	true	refused	1	if minus: n=0-%n
+lengths/percentage.lsrk	48	1	n>2147483647	false	refused	1	if n>2147483647: return la_percentage_error(LA_PERCENT_EXPONENT)
+lengths/percentage.lsrk	53	1	>	>=	refused	1	if end>0:
+lengths/percentage.lsrk	63	1	b==46 and not dot	false	refused	1	if b==46 and not dot:
+lengths/percentage.lsrk	64	1	true	false	refused	1	dot=true
+lengths/percentage.lsrk	68	1	dot	false	refused	1	if dot: fraction+=1
+lengths/percentage.lsrk	78	1	!=	==	refused	1	if b!=46:
+lengths/percentage.lsrk	79	1	or	and	refused	1	if c>922337203685477580 or (c==922337203685477580 and b>55): return la_percentage_error(LA_PERCENT_PRECISION)
+lengths/percentage.lsrk	81	1	negative	false	refused	1	if negative: c=0-%c
+lengths/percentage.lsrk	81	1	negative	true	refused	1	if negative: c=0-%c
+lengths/percentage.lsrk	101	1	==	!=	refused	1	return p.coeff_lo==0 and p.coeff_hi==0
+lengths/percentage.lsrk	119	1	or	and	refused	1	if left.error!=0 or right.error!=0: return la_percentage_error(LA_PERCENT_PRECISION)
+lengths/percentage.lsrk	123	1	and	or	refused	1	if (y>0 and z<x) or (y<0 and z>x): return la_percentage_error(LA_PERCENT_PRECISION)
+lengths/percentage.lsrk	123	1	>	>=	SURVIVED	1	if (y>0 and z<x) or (y<0 and z>x): return la_percentage_error(LA_PERCENT_PRECISION)
+lengths/percentage.lsrk	123	1	>	>=	SURVIVED	1	if (y>0 and z<x) or (y<0 and z>x): return la_percentage_error(LA_PERCENT_PRECISION)
+lengths/percentage.lsrk	123	1	(y>0 and z<x) or (y<0 and z>x)	false	refused	1	if (y>0 and z<x) or (y<0 and z>x): return la_percentage_error(LA_PERCENT_PRECISION)
+lengths/percentage.lsrk	150	1	high.hi!=0 or v.hi<high.lo or lu_less(a: cap, b: v)	false	refused	1	if high.hi!=0 or v.hi<high.lo or lu_less(a: cap, b: v): return cap
+lengths/percentage.lsrk	150	1	!=	==	refused	1	if high.hi!=0 or v.hi<high.lo or lu_less(a: cap, b: v): return cap
+lengths/percentage.lsrk	156	1	<	<=	SURVIVED	1	let negative=((basis<0)!=(c<0))!=(count<0)
+lengths/percentage.lsrk	156	1	!=	==	refused	1	let negative=((basis<0)!=(c<0))!=(count<0)
+lengths/percentage.lsrk	156	1	!=	==	refused	1	let negative=((basis<0)!=(c<0))!=(count<0)
+lengths/percentage.lsrk	163	1	p.exponent>=0	false	refused	46	if p.exponent>=0:
+lengths/percentage.lsrk	163	1	>=	>	SURVIVED	1	if p.exponent>=0:
+lengths/percentage.lsrk	163	1	p.exponent>=0	true	refused	46	if p.exponent>=0:
+lengths/percentage.lsrk	166	1	==	!=	refused	1	if negative and raw.hi==0 and raw.lo==1:
+lengths/percentage.lsrk	172	1	<	<=	refused	0	for i in 0..<places:
+lengths/percentage.lsrk	196	1	<	<=	refused	1	if v.lo<LU_SIGN: return i64_to_f64(as_i64(v.lo))
+lengths/percentage.lsrk	196	1	v.lo<LU_SIGN	false	refused	2	if v.lo<LU_SIGN: return i64_to_f64(as_i64(v.lo))
+lengths/percentage.lsrk	207	1	and	or	refused	1	if v.negative and (v.r.hi|v.r.lo)!=0:
+lengths/percentage.lsrk	215	1	p.exponent>38 and raw!=0.0	false	refused	1	if p.exponent>38 and raw!=0.0: raw=f64_from_bits(0x7ff0000000000000)
+lengths/percentage.lsrk	215	1	!=	==	refused	1	if p.exponent>38 and raw!=0.0: raw=f64_from_bits(0x7ff0000000000000)
+lengths/percentage.lsrk	221	1	v.q.hi!=0 or v.q.lo>2147483647	false	refused	1	if v.q.hi!=0 or v.q.lo>2147483647:
+lengths/positioned.lsrk	6	1	not	(removed)	refused	1	if far.present and (reversed or not near.present): return lu_sub(a: 0, b: far.raw)
+lengths/positioned.lsrk	6	1	far.present and (reversed or not near.present)	true	refused	1	if far.present and (reversed or not near.present): return lu_sub(a: 0, b: far.raw)
+lengths/positioned.lsrk	6	1	far.present and (reversed or not near.present)	false	refused	1	if far.present and (reversed or not near.present): return lu_sub(a: 0, b: far.raw)
+lengths/positioned.lsrk	6	1	and	or	refused	1	if far.present and (reversed or not near.present): return lu_sub(a: 0, b: far.raw)
+lengths/positioned.lsrk	6	1	or	and	refused	1	if far.present and (reversed or not near.present): return lu_sub(a: 0, b: far.raw)
+lengths/positioned.lsrk	6	3	0	1	refused	1	if far.present and (reversed or not near.present): return lu_sub(a: 0, b: far.raw)
+lengths/positioned.lsrk	7	1	near.present	true	refused	1	if near.present: return near.raw
+lengths/positioned.lsrk	7	1	near.present	false	refused	1	if near.present: return near.raw
+lengths/positioned.lsrk	8	3	0	1	refused	1	return 0
+lengths/positioned.lsrk	13	1	la_writing_mode_is_vertical(writing.mode)	true	refused	1	if la_writing_mode_is_vertical(writing.mode):
+lengths/positioned.lsrk	13	1	la_writing_mode_is_vertical(writing.mode)	false	refused	1	if la_writing_mode_is_vertical(writing.mode):
+lengths/positioned.lsrk	16	3	0	1	refused	1	let zero=LaLayoutPoint(x: 0, y: 0)
+lengths/positioned.lsrk	16	3	0	1	refused	1	let zero=LaLayoutPoint(x: 0, y: 0)
+lengths/positioned.lsrk	18	1	not t.ok	false	refused	1	if not t.ok: return LaRelativeOffset(diagnostic: t.diagnostic, point: zero)
+lengths/positioned.lsrk	18	1	not t.ok	true	refused	1	if not t.ok: return LaRelativeOffset(diagnostic: t.diagnostic, point: zero)
+lengths/positioned.lsrk	18	1	not	(removed)	refused	1	if not t.ok: return LaRelativeOffset(diagnostic: t.diagnostic, point: zero)
+lengths/positioned.lsrk	20	1	not r.ok	false	refused	1	if not r.ok: return LaRelativeOffset(diagnostic: r.diagnostic, point: zero)
+lengths/positioned.lsrk	20	1	not	(removed)	refused	1	if not r.ok: return LaRelativeOffset(diagnostic: r.diagnostic, point: zero)
+lengths/positioned.lsrk	20	1	not r.ok	true	refused	1	if not r.ok: return LaRelativeOffset(diagnostic: r.diagnostic, point: zero)
+lengths/positioned.lsrk	22	1	not	(removed)	refused	1	if not b.ok: return LaRelativeOffset(diagnostic: b.diagnostic, point: zero)
+lengths/positioned.lsrk	22	1	not b.ok	true	refused	1	if not b.ok: return LaRelativeOffset(diagnostic: b.diagnostic, point: zero)
+lengths/positioned.lsrk	22	1	not b.ok	false	refused	1	if not b.ok: return LaRelativeOffset(diagnostic: b.diagnostic, point: zero)
+lengths/positioned.lsrk	24	1	not	(removed)	refused	1	if not l.ok: return LaRelativeOffset(diagnostic: l.diagnostic, point: zero)
+lengths/positioned.lsrk	24	1	not l.ok	false	refused	1	if not l.ok: return LaRelativeOffset(diagnostic: l.diagnostic, point: zero)
+lengths/positioned.lsrk	24	1	not l.ok	true	refused	1	if not l.ok: return LaRelativeOffset(diagnostic: l.diagnostic, point: zero)
+lengths/positioned.lsrk	28	3	0	1	refused	1	return LaRelativeOffset(diagnostic: 0, point: LaLayoutPoint(x:, y:))
+lengths/positioned.lsrk	31	1	axis==0	true	refused	1	if axis==0: return justify
+lengths/positioned.lsrk	31	1	axis==0	false	refused	1	if axis==0: return justify
+lengths/positioned.lsrk	31	1	==	!=	refused	1	if axis==0: return justify
+lengths/positioned.lsrk	31	3	0	1	refused	1	if axis==0: return justify
+lengths/positioned.lsrk	32	1	or	and	refused	1	if align.tag!=LA_GRID_ALIGNMENT_STANDARD or align.align_self!=LA_ALIGN_SELF_AUTO: return align
+lengths/positioned.lsrk	32	1	!=	==	refused	1	if align.tag!=LA_GRID_ALIGNMENT_STANDARD or align.align_self!=LA_ALIGN_SELF_AUTO: return align
+lengths/positioned.lsrk	32	1	align.tag!=LA_GRID_ALIGNMENT_STANDARD or align.align_self!=LA_ALIGN_SELF_AUTO	false	refused	1	if align.tag!=LA_GRID_ALIGNMENT_STANDARD or align.align_self!=LA_ALIGN_SELF_AUTO: return align
+lengths/positioned.lsrk	32	1	!=	==	refused	1	if align.tag!=LA_GRID_ALIGNMENT_STANDARD or align.align_self!=LA_ALIGN_SELF_AUTO: return align
+lengths/positioned.lsrk	32	1	align.tag!=LA_GRID_ALIGNMENT_STANDARD or align.align_self!=LA_ALIGN_SELF_AUTO	true	refused	1	if align.tag!=LA_GRID_ALIGNMENT_STANDARD or align.align_self!=LA_ALIGN_SELF_AUTO: return align
+lengths/positioned.lsrk	33	1	false	true	refused	1	return LaGridAlignment(tag: LA_GRID_ALIGNMENT_STANDARD, align_self: fallback, safe: false)
+lengths/resolve.lsrk	10	1	==	!=	refused	1	return la_length_answer(diagnostic: v.diagnostic, present: v.diagnostic==0, raw: v.raw)
+lengths/resolve.lsrk	20	1	value.tag==LA_LENGTH_VALUE_KEYWORD	false	refused	1	if value.tag==LA_LENGTH_VALUE_KEYWORD:
+lengths/resolve.lsrk	21	1	or	and	refused	1	if la_size_keyword_is_intrinsic(word) or word==LA_SIZE_KEYWORD_STRETCH: return none
+lengths/resolve.lsrk	23	1	value.tag==LA_LENGTH_VALUE_PX	false	refused	1	if value.tag==LA_LENGTH_VALUE_PX: return la_length_pixels(f32_to_f64(f32_from_bits(word)))
+lengths/resolve.lsrk	23	1	value.tag==LA_LENGTH_VALUE_PX	true	refused	1	if value.tag==LA_LENGTH_VALUE_PX: return la_length_pixels(f32_to_f64(f32_from_bits(word)))
+lengths/resolve.lsrk	24	1	value.tag==LA_LENGTH_VALUE_PERCENT	true	refused	1	if value.tag==LA_LENGTH_VALUE_PERCENT:
+lengths/resolve.lsrk	29	1	not basis.present	false	refused	1	if not basis.present: return none
+lengths/resolve.lsrk	31	1	!=	==	refused	1	if value.tag!=LA_LENGTH_VALUE_CALC: return invalid
+lengths/resolve.lsrk	32	1	word>=table.count or word>=rows.len/7	true	refused	1	if word>=table.count or word>=rows.len/7:
+lengths/resolve.lsrk	33	1	false	true	refused	1	return la_length_answer(diagnostic: LA_LENGTHS_BAD_ID, present: false, raw: 0)
+lengths/resolve.lsrk	41	1	not basis.present	true	refused	1	if not basis.present: return none
+lengths/resolve.lsrk	41	1	not	(removed)	refused	1	if not basis.present: return none
+lengths/resolve.lsrk	54	1	(values.len%7)!=0 or n>pairs.len/2	false	refused	1	if (values.len%7)!=0 or n>pairs.len/2: return LU_INVALID_BUFFER
+lengths/resolve.lsrk	54	1	(values.len%7)!=0 or n>pairs.len/2	true	refused	1	if (values.len%7)!=0 or n>pairs.len/2: return LU_INVALID_BUFFER
+lengths/resolve.lsrk	57	1	!=	==	refused	1	let basis=LaOptionalUnit(present: values[at+5]!=0, raw: as_i32(values[at+6]))
+lengths/resolve.lsrk	59	1	not v.ok	true	refused	1	if not v.ok: return v.diagnostic
+lengths/resolve.lsrk	59	1	not	(removed)	refused	1	if not v.ok: return v.diagnostic
+lengths/resolve.lsrk	61	1	v.value.present	true	refused	1	if v.value.present: pairs[i*2]=1
+lengths/resolve.lsrk	71	1	not v.value.present or (nonnegative and raw<0)	true	refused	1	if not v.value.present or (nonnegative and raw<0): raw=0
+lengths/resolve.lsrk	77	1	t.diagnostic!=0	false	refused	1	if t.diagnostic!=0: return LaResolvedSides(diagnostic: t.diagnostic, values: zero)
+lengths/resolve.lsrk	81	1	!=	==	refused	1	if b.diagnostic!=0: return LaResolvedSides(diagnostic: b.diagnostic, values: zero)
+lengths/resolve.lsrk	90	1	false	true	refused	1	return la_lengths_edges(values:, basis:, table:, rows:, nonnegative: false)
+lengths/resolve.lsrk	95	1	(trimmed&1)!=0	false	refused	1	if (trimmed&1)!=0: sides.top=0
+lengths/resolve.lsrk	95	1	!=	==	refused	1	if (trimmed&1)!=0: sides.top=0
+lengths/resolve.lsrk	96	1	!=	==	refused	1	if (trimmed&2)!=0: sides.right=0
+lengths/resolve.lsrk	96	1	(trimmed&2)!=0	false	refused	1	if (trimmed&2)!=0: sides.right=0
+lengths/resolve.lsrk	97	1	(trimmed&4)!=0	false	refused	1	if (trimmed&4)!=0: sides.bottom=0
+lengths/resolve.lsrk	98	1	(trimmed&8)!=0	false	refused	1	if (trimmed&8)!=0: sides.left=0
+lengths/resolve.lsrk	102	1	not basis.present	false	refused	1	if not basis.present: return la_length_answer(diagnostic: 0, present: false, raw: 0)
+lengths/resolve.lsrk	108	1	(writing.mode==LA_WRITING_MODE_HORIZONTAL_TB)!=(axis==0)	true	refused	1	if (writing.mode==LA_WRITING_MODE_HORIZONTAL_TB)!=(axis==0):
+lengths/resolve.lsrk	108	1	==	!=	refused	1	if (writing.mode==LA_WRITING_MODE_HORIZONTAL_TB)!=(axis==0):
+lengths/resolve.lsrk	112	1	or	and	refused	1	if writing.mode==LA_WRITING_MODE_VERTICAL_RL or writing.mode==LA_WRITING_MODE_SIDEWAYS_RL:
+lengths/resolve.lsrk	116	1	<	<=	SURVIVED	1	if raw<edges: raw=edges
+lengths/resolve.lsrk	117	1	true	false	refused	1	return la_length_answer(diagnostic: 0, present: true, raw:)
+lengths/resolve.lsrk	120	1	==	!=	refused	1	return request==0 or request==9
+lengths/resolve.lsrk	135	1	ready==3	true	refused	1	if ready==3: replies.bottom=v
+lengths/resolve.lsrk	137	1	ready==5	true	refused	1	if ready==5: replies.inset_top=v
+lengths/resolve.lsrk	138	1	ready==6	false	refused	1	if ready==6: replies.inset_bottom=v
+lengths/resolve.lsrk	140	1	ready==8	false	refused	1	if ready==8: replies.max_block=v
+lengths/resolve.lsrk	140	1	==	!=	refused	1	if ready==8: replies.max_block=v
+lengths/style_forms.lsrk	9	1	keyword==LA_SIZE_KEYWORD_MIN_CONTENT	false	refused	1	"if keyword==LA_SIZE_KEYWORD_MIN_CONTENT: return la_lengths_name(text: b""min-content"", edit dst:)"
+lengths/style_forms.lsrk	10	1	keyword==LA_SIZE_KEYWORD_MAX_CONTENT	false	refused	1	"if keyword==LA_SIZE_KEYWORD_MAX_CONTENT: return la_lengths_name(text: b""max-content"", edit dst:)"
+lengths/style_forms.lsrk	18	1	keyword==LA_SIZE_KEYWORD_MIN_CONTENT	true	refused	1	if keyword==LA_SIZE_KEYWORD_MIN_CONTENT: raw=sizes.min_content
+lengths/style_forms.lsrk	19	1	keyword==LA_SIZE_KEYWORD_FIT_CONTENT and available.present	false	refused	1	if keyword==LA_SIZE_KEYWORD_FIT_CONTENT and available.present:
+lengths/style_forms.lsrk	19	1	and	or	refused	1	if keyword==LA_SIZE_KEYWORD_FIT_CONTENT and available.present:
+lengths/style_forms.lsrk	21	1	<	<=	SURVIVED	1	if raw<sizes.min_content: raw=sizes.min_content
+lengths/style_forms.lsrk	22	1	true	false	refused	1	return LaOptionalUnit(present: true, raw:)
+lengths/style_forms.lsrk	25	1	false	true	refused	1	return LaTextIndent(amount: la_host_px(0), hanging: false, each_line: false)
+lengths/style_forms.lsrk	49	1	!=	==	refused	1	if a.tag!=b.tag: return false
+lengths/style_forms.lsrk	50	1	==	!=	refused	1	if a.tag==LA_LENGTH_VALUE_AUTO: return true
+lengths/style_forms.lsrk	51	1	a.tag==LA_LENGTH_VALUE_PX or a.tag==LA_LENGTH_VALUE_PERCENT	true	refused	1	if a.tag==LA_LENGTH_VALUE_PX or a.tag==LA_LENGTH_VALUE_PERCENT: return f32_from_bits(a.word)==f32_from_bits(b.word)
+lengths/style_forms.lsrk	52	1	a.tag==LA_LENGTH_VALUE_AUTHORED_PERCENT	false	refused	1	if a.tag==LA_LENGTH_VALUE_AUTHORED_PERCENT:
+lengths/style_forms.lsrk	53	1	==	!=	refused	1	return a.percent.exponent==b.percent.exponent and la_percentage_coefficient(a.percent)==la_percentage_coefficient(b.percent)
+lengths/style_forms.lsrk	59	1	x.indent.hanging!=y.indent.hanging or x.indent.each_line!=y.indent.each_line	true	refused	1	if x.indent.hanging!=y.indent.hanging or x.indent.each_line!=y.indent.each_line: return false
+lengths/style_forms.lsrk	59	1	!=	==	refused	1	if x.indent.hanging!=y.indent.hanging or x.indent.each_line!=y.indent.each_line: return false
+lengths/style_forms.lsrk	60	1	not la_lengths_equal(a: x.indent.amount, b: y.indent.amount)	true	refused	1	if not la_lengths_equal(a: x.indent.amount, b: y.indent.amount): return false
+lengths/style_forms.lsrk	61	1	!=	==	refused	1	if x.transform.text_case!=y.transform.text_case or x.transform.full_width!=y.transform.full_width or x.transform.full_size_kana!=y.transform.full_size_kana: return false
+lengths/style_forms.lsrk	61	1	or	and	refused	1	if x.transform.text_case!=y.transform.text_case or x.transform.full_width!=y.transform.full_width or x.transform.full_size_kana!=y.transform.full_size_kana: return false
+lengths/style_forms.lsrk	61	1	!=	==	refused	1	if x.transform.text_case!=y.transform.text_case or x.transform.full_width!=y.transform.full_width or x.transform.full_size_kana!=y.transform.full_size_kana: return false
+lengths/style_forms.lsrk	62	1	x.has_line_height_number!=y.has_line_height_number or x.has_tab_size!=y.has_tab_size	false	refused	1	if x.has_line_height_number!=y.has_line_height_number or x.has_tab_size!=y.has_tab_size: return false
+lengths/style_forms.lsrk	63	1	false	true	refused	1	if x.has_line_height_number and x.line_height_number!=y.line_height_number: return false
+lengths/style_forms.lsrk	64	1	not	(removed)	refused	1	if not x.has_tab_size: return true
+lengths/style_forms.lsrk	66	1	==	!=	refused	1	if x.tab_size.tag==LA_TAB_SIZE_SPACES: return x.tab_size.spaces==y.tab_size.spaces
+lengths/style_forms.lsrk	75	1	or	and	refused	1	return (f32_to_bits(x)&0x7fffffff)>=0x7f800000 or x<f32_from_bits(0)
+lengths/style_forms.lsrk	79	1	or	and	refused	1	if t.text_case!=LA_TEXT_CASE_NONE or t.full_width or t.full_size_kana: return LA_LENGTHS_TRANSFORM
+lengths/style_forms.lsrk	81	1	==	!=	refused	1	if p.indent.hanging or p.indent.each_line or v.tag==LA_LENGTH_VALUE_AUTO or v.tag==LA_LENGTH_VALUE_KEYWORD: return LA_LENGTHS_INDENT
+lengths/style_forms.lsrk	82	1	not	(removed)	refused	1	if (measured or rtl) and not la_lengths_equal(a: v, b: la_text_indent_default().amount): return LA_LENGTHS_INDENT
+lengths/style_forms.lsrk	84	1	measured	true	refused	1	if measured: return LA_LENGTHS_TAB
+lengths/style_forms.lsrk	88	1	p.tab_size.length<0	true	refused	1	if p.tab_size.length<0: return LA_LENGTHS_TAB
+lengths/style_forms.lsrk	88	1	p.tab_size.length<0	false	refused	1	if p.tab_size.length<0: return LA_LENGTHS_TAB
+lengths/style_forms.lsrk	93	1	and	or	refused	1	return la_lengths_text_refusal(p: shared.values, has_height:, rtl: paragraph and writing.direction==LA_DIRECTION_RTL, measured: false)
+lengths/style_forms.lsrk	105	1	==	!=	refused	1	if value.tag==LA_LENGTH_VALUE_CALC and value.word>=table.count: return refused
+lengths/style_forms.lsrk	108	1	not v.value.present	true	refused	1	if not v.value.present: return refused
+lengths/style_forms.lsrk	123	1	true	false	refused	1	style.has_properties=true
+lengths/style_forms.lsrk	128	1	==	!=	refused	1	let number=value.tag==LA_LINE_HEIGHT_VALUE_NUMBER
+lengths/style_forms.lsrk	133	1	or	and	refused	1	if length.tag==LA_LENGTH_VALUE_AUTO or length.tag==LA_LENGTH_VALUE_KEYWORD: return refused
+lengths/style_forms.lsrk	133	1	length.tag==LA_LENGTH_VALUE_AUTO or length.tag==LA_LENGTH_VALUE_KEYWORD	false	refused	1	if length.tag==LA_LENGTH_VALUE_AUTO or length.tag==LA_LENGTH_VALUE_KEYWORD: return refused
+lengths/style_forms.lsrk	138	1	<	<=	refused	1	if used.raw<0: return refused
+lengths/style_forms.lsrk	138	1	used.raw<0	false	refused	1	if used.raw<0: return refused
+lengths/style_forms.lsrk	149	1	style.has_properties and style.properties.has_line_height_number	false	refused	1	if style.has_properties and style.properties.has_line_height_number:

@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 export PYTHONDONTWRITEBYTECODE=1
+# Deliberately skipped extern calls can abort a negative test binary.
+ulimit -c 0
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}"
 if [[ -z "${CARGO_TARGET_DIR:-}" ]]; then
     CARGO_TARGET_DIR=$(mktemp -d)

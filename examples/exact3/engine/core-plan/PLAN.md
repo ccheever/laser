@@ -69,10 +69,10 @@ path per line, in local definition order. Otherwise the lead discovers
 the group's production K. Keep owner declarations in their own file.
 Include vendor projections in the group manifest only when the lead
 has assigned the definitions to that group. Bytecode supplies its plan
-reader and base_compare. Links supplies base_float. The lead supplies
-the decimal reader, layout and radix. Sites and native both project
-SC_NONE and sc_flag. The lead verifies the two copies agree and keeps
-the sites copy. The join rejects duplicate declarations before
+reader and base_compare. Links supplies decimal fields, the decimal
+reader and base_float. Display supplies the plan layout and base radix.
+The lead selects SC_NONE and sc_flag once from the unchanged common
+schema for sites and native. The join rejects duplicate declarations before
 compilation, including constants. It includes the frozen schema once, elides imports of
 names provided by the joined graph and builds a single native library
 with CpSizeIndex. Every additional owner also gets a build against the
@@ -200,8 +200,9 @@ precede their callers. Group checks use a disposable copy of the whole
 crate, including index. The same copy supplies the final build. This
 keeps a merge during a long integration run from mixing source revisions.
 
-Run `python3 -B oracle/ledger.py` at the crate root with RUST_TREE
-set to compare group CSV rows and physical lengths against the lead
-ledger. The lead uses `--write` after inspecting new claims. The tool
-does not edit any group's ledger. Use group-relative K paths or include
-the group prefix once.
+Run `python3 -B oracle/ledger.py` at the crate root with RUST_TREE set
+to validate ownership, kind, physical lines and K paths. Add `--all`
+to print the 115-file view. The build reads sizes from inventory.tsv.
+Under WORKAROUNDS R6, keep exactly one claim per Rust path. The lead
+index check uses the root CSV. Each remaining group keeps its own CSV.
+A group without a claim contributes untouched paths from the inventory.

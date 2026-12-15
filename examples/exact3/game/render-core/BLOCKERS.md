@@ -456,3 +456,125 @@ and the existing mirror ABI reject loans longer than u32::MAX. The
 binding reproducer is u32::try_from(src.len()) on a larger slice,
 which returns LaserError::OverflowTrap. Splitting that loan while
 keeping a single dirty publication remains open.
+
+## Records and clips
+
+Run tests/unit/counted_membership.rs and the two laws in counted.rs
+with the debug adapter. The seeded scan must exceed the comparison
+bound. rc_count_index uses six u64 words per position. A single
+allocation for 715827883 distinct positions would need 4294967298
+words, past the current u32 slice length. The Rust vector is not
+restricted to that many positions on a 64-bit host. No dense count
+owner is claimed for that range.
+
+A live row in Store::set_ordered carries an Owner, Option<PoseRange>
+and payload with lifetimes beyond a call. Reproduce by running the
+lifetimes and scopes3 tests. The K adapter owns the transition decisions
+and encoded bytes. It cannot export a borrowed Rust Owner or a KeyMap
+iterator. The maps that back clip wakeups, record lookups, user sets
+and callbacks still belong to the host. The counted draw also depends
+on the ordinary batch path and the renderer's pipeline filter. The
+actor that releases those loans must own the whole linked store.
+
+### Clip conversion friction
+
+The minimal expression f64_to_u32_sat(f32_to_f64(x)) in a u32 function
+returns LSR0102 on compiler 2f0700f0. rc_edge uses two signed conversions
+and a split at 2147483648.0. A saturating unsigned conversion would
+remove that split. Upper-bound vectors include 3000000000.0 and the
+pass edge rounded to 4294967296.0.
+
+## Producer callback ownership
+
+Reproduce with producer/check.sh and inspect the staged
+producer/sync.rs, producer/registrar.rs and renderer.rs. A producer
+registers a boxed trait object, borrows look and world data, and
+calls back through Records while the renderer is mutably borrowed.
+The current K API has no ownership of that callback or the backing
+maps. Feeding a second renderer its lease does fail in K. The
+remaining step is to suspend and resume each registration or sync
+request with a typed loan for the selected resource. The optional
+displayed-time and shader hooks also still live in Registered.
+The user-facing static Adding borrow remains a Rust restriction.
+See the clip conversion reproducer above for the phase cast.
+
+## Device handles and host commands
+
+Run device/check.sh and inspect the staged gpu/emit.rs and
+gpu/named.rs. A binding transition needs the actual typed handle
+from the host. A named retirement also walks the input groups
+referencing that exact generation. K owns the transition and the
+release decisions. The Rust adapter still owns those tables and
+Command values. To reproduce the remaining dependency, omit the
+host group lookup before SetBindGroup and rerun the suite's
+two_producers_draw_in_one_pass case. The device requires a live
+group handle from this generation. The remaining port needs a
+shared K handle table and command sink for this protocol. The
+other retained state is listed in device/coverage.csv.
+
+## Waiting shelf tokens
+
+Run arrival/check.sh and inspect arrival::tests in the staged
+renderer. Two distinct Rc values holding the same value must not
+cancel one another. A readiness closure may enqueue a replacement
+during a drain. The K index only borrows the owner list and cannot
+own or release Rc<dyn Any> or Box<dyn Fn()> stored by Shelves.
+Reproduce the identity requirement with cancellation_keeps_the_other_shelf
+and the scan limit with registration_and_cancellation_visit_only_the_named_scope.
+A complete port needs a host-owned closure registry with stable
+tokens and a K-owned scope index that retires those tokens.
+
+## Sync and unwinding
+
+Run sync/check.sh and inspect lifetime_and_unwind in adapter.log.
+The original stack owns Sim, the borrowed view iterator and the
+pending callback. On a failing callback it invokes Seated::drop.
+K decides rollback, but cannot presently drive that Rust unwinding
+or reborrow the simulation inside an exported callback. The overlay
+therefore retains the guard and the extra subscription vectors.
+See sync/oracle/original.py for a minimal drop harness with a
+one-seat sink. To reproduce LSR1003, pass edit row: row.as_mut_slice()
+and then producer: row[0] to rc_subscription. Bind the ID before
+the loan. A snapshot argument before an edit in the same call
+would avoid the temporary.
+
+## Pass ownership
+
+Run passes/check.sh and inspect the generated phases.rs and pixel.rs
+in the root check's overlay. The K depth key consumes raw endpoints.
+Building the order also requires the host's borrowed draw iterator,
+producer-specific closures and live geometry index. A saved iterator
+would outlive its borrow. Reproduce with the signed_zero_order fixture in
+tests/unit/blended_depth.rs. It passes a live producer registration
+and a batch list through the Rust order builder for each run.
+Keep the Rust ordering container and callbacks until a shared owner
+can publish that complete input snapshot. For pixel and post, the
+named GPU tables in the device blocker and the owning seat are also
+needed. Read the per-file boundaries in passes/coverage.csv.
+
+## Frame and report ownership
+
+Run the combined check and inspect frame/plan.rs in its overlay.
+A post depth override changes the source of a pass after the
+culling callback. Passing the declared target in place of the
+resolver yields a different history. The minimal witnesses are
+the named and unnamed rows with the same clear and load in
+frame/oracle/vectors.txt. The latter discards the last store.
+K scans the history, but the typed target registry, the command
+list and the borrowed producer invocations still live in Rust.
+The report also calls a producer with a borrowed Posed record.
+See tests/hostless.rs and the compile-fail examples in src/lib.rs.
+A complete owner needs the device handles, callbacks and Sim data
+under the same publication protocol. The Rust module system and Bun
+source registration are host facilities.
+
+### Frame verifier friction
+
+With axis = i % 2 in a four-step loop the verifier rejected
+grid[2+axis] on a six-word input. See frame/report.lsrk. Removing
+the axis guard reproduces the bounds and arithmetic obligations.
+It also rejected as_u64(first)+as_u64(at) for u32 operands. The
+sum fits 33 bits. Carry those interval facts automatically.
+RcStamp(world:,overlay:,target:,settled:) produced LSR0109 and
+LSR0105. Named fields still require declaration order. Sorting
+them resolved both errors. Permit named fields in either order.

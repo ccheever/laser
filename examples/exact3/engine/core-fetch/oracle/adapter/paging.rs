@@ -27,7 +27,7 @@ pub enum PageFailure {
     InvalidRequestUrl,
 }
 pub fn normalized_request_url(s: &str) -> Option<String> {
-    let cap = s.len() * 4 + 16;
+    let cap = wire::end(16, s.len().checked_mul(4)?).ok()?;
     let mut dst = vec![0; cap];
     let mut work = vec![0; s.len() + cap];
     let (clean, normalized) = work.split_at_mut(s.len());
@@ -84,7 +84,8 @@ pub fn decode_bound_paged(
                 let token =
                     String::from_utf8(a.b[start..start + a.t[16] as usize].to_vec()).unwrap();
                 Some(NextRequest {
-                    url: cursor_url(reply.first_url, cursor.unwrap().1, &token),
+                    url: cursor_url(reply.first_url, cursor.unwrap().1, &token)
+                        .ok_or(PageFailure::InvalidRequestUrl)?,
                     token,
                 })
             }
@@ -95,24 +96,28 @@ pub fn decode_bound_paged(
     })();
     (result, counts)
 }
-fn cursor_url(base: &str, key: &str, token: &str) -> String {
-    let mut dst = vec![0; base.len() + 3 * (key.len() + token.len()) + 2];
-    let n = k::fetch_cursor(base.as_bytes(), key.as_bytes(), token.as_bytes(), &mut dst).unwrap();
+fn cursor_url(base: &str, key: &str, token: &str) -> Option<String> {
+    let params = wire::end(key.len(), token.len()).ok()?;
+    let mut dst = vec![0; wire::end(base.len(), 3 * params + 2).ok()?];
+    let n = k::fetch_cursor(base.as_bytes(), key.as_bytes(), token.as_bytes(), &mut dst).ok()?;
     dst.truncate(n as usize);
-    String::from_utf8(dst).unwrap()
+    String::from_utf8(dst).ok()
 }
 pub(crate) fn next(
     reply: &PageReply,
     counts: &mut Counts,
     repeat: bool,
 ) -> Result<Option<String>, PageFailure> {
+    let too_large = |_| PageFailure::InvalidRequestUrl;
     let mut data = Wire::new();
     for (name, value) in reply.headers {
-        let p = data.reserve(4);
-        data.range(p, name);
-        data.range(p + 2, value)
+        let p = data.reserve(4).map_err(too_large)?;
+        data.range(p, name).map_err(too_large)?;
+        data.range(p + 2, value).map_err(too_large)?
     }
-    let cap = 4 * (data.b.len() + reply.first_url.len() + reply.current_url.len()) + 16;
+    let urls = wire::end(reply.first_url.len(), reply.current_url.len()).map_err(too_large)?;
+    let len = wire::end(data.b.len(), urls).map_err(too_large)?;
+    let cap = wire::end(16, 4 * len).map_err(too_large)?;
     let [mut buf, mut tmp, mut base, mut clean, mut normalized, mut dst] =
         std::array::from_fn(|_| vec![0; cap]);
     let mut t = [0; 4];

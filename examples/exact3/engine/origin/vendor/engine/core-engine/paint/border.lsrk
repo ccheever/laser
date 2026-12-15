@@ -152,9 +152,7 @@ fn ce_tint(scene: bool, code, a, b, style, light, dark: u32, edit dst: Slice[u32
 @export_abi
 fn ce_unsupported(style: bool, id: u32, code, raw: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	if not style or (id!=47 and id!=75): return 0
-	if code.len!=6 or code[0]!=2 or code[5]!=40: return 0
-	if not sc_utf8(raw): return 0
+	if ce_literal_id(style:,id:,code:)==0 or not sc_utf8(raw): return 0
 	let trim=sc_trim(raw)
 	if raw.len-trim.a<6 or not raw.eq_at(trim.a,b"color("): return 0
 	if id==47: return 1
@@ -177,5 +175,6 @@ fn ce_parent(src: Slice[u32]) -> bool:
 @export_abi
 fn ce_literal_id(style: bool, id: u32, code: Slice[u8]) -> u64:
 	if not style or (id!=47 and id!=75): return 0
-	if code.len!=6 or code[0]!=2 or code[5]!=40: return 0
-	return as_u64(code.read_u32_le(1))+1
+	var literal: FixedArray[u64,3]=fixed_new()
+	if cp_literal(code:,edit dst:literal.as_mut_slice())!=0 or literal[1]!=2: return 0
+	return literal[2]+1

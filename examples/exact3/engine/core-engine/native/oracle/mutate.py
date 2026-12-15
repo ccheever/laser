@@ -1,23 +1,43 @@
-import os,subprocess,sys
-from pathlib import Path as P
-import vectors
+"""Join a copied tree and replay the vectors and private tests for one module."""
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
 from join import join
-file=sys.argv[1]
-tmp=P(os.environ['TMPDIR'])
-path=tmp/('mut_'+file+'.lsrk')
-if file=='spec':
-    import check
-    tests=check.replay_spec()
-    group=['vendor/base/text','vendor/base/radix','../types','spec']
-elif file=='retained':
-    group=['retained']
-    tests='@export_abi\nfn test_ce_native_retain'+P('oracle/components.lsrk').read_text().split('fn test_ce_native_retain')[1].split('@export_abi')[0]
-elif file in ['native_menus','dialogs','packet']:
-    group=['vendor/base/text','vendor/schema/types','vendor/schema/common','../types','packet','native_menus','dialogs']
-    tests=P('oracle/private.lsrk').read_text()+vectors.dialogs()
-else:
-    from replay import tests as replay
-    group=P('modules').read_text().split()
-    tests=replay()
-path.write_text(join(group)+tests)
-sys.exit(subprocess.call([os.environ['LASER'],'test',path]))
+from replay import tests
+
+def suite(name):
+    if name == 'spec':
+        from check import replay_spec
+        return join(['vendor/base/text','vendor/base/radix','../types','spec']) + replay_spec()
+    # Keep each declaration verbatim, including the mutated body. Follow
+    # calls backwards to test roots and forwards to their dependencies.
+    source = join(Path('modules').read_text().split()) + tests()
+    decl = r'(?m)^(?:@export_abi\n)?(?:pub )?(?:fn|const|record|sum|owner) +(\w+)'
+    starts = list(re.finditer(decl, source))
+    blocks = {m[1]: source[m.start():starts[i+1].start() if i+1<len(starts) else len(source)]
+              for i,m in enumerate(starts)}
+    assert len(blocks)==len(starts)
+    deps = {key:set(re.findall(r'\b\w+\b',text)) & blocks.keys() for key,text in blocks.items()}
+    affected = set(re.findall(decl,Path(name+'.lsrk').read_text()))
+    while True:
+        more = {key for key,calls in deps.items() if calls & affected} - affected
+        if not more: break
+        affected |= more
+    used = {key for key in affected if key.startswith('test_ce_')}
+    assert used
+    while True:
+        more = set.union(*(deps[key] for key in used)) - used
+        if not more: break
+        used |= more
+    return ''.join(text for key,text in blocks.items() if key in used)
+
+def run(name):
+    with TemporaryDirectory(dir=os.environ['TMPDIR']) as tmp:
+        path=Path(tmp)/('mut_'+name+'.lsrk')
+        path.write_text(suite(name))
+        return subprocess.call([os.environ['LASER'],'test',path])
+if __name__=='__main__':
+    sys.exit(run(sys.argv[1]))

@@ -180,3 +180,70 @@ pub fn gt_band(state: Slice[i32]) -> u32:
 
 fn gt_room(used,more: u32) -> bool:
 	return more<=GT_NONE-used
+
+// Host projections lend the physical keys of two unshared pages. Slot
+// moves require checking both keys. A stable key needs a canonical row
+// comparison even if the two slots have the same physical index.
+@export_abi
+pub fn gt_page(a,b: Slice[i32],now,was: Slice[i32],edit dst: Slice[i32]) -> i32:
+	facets fuel
+	if now.len%2!=0 or was.len%2!=0: return -1
+	if now.len>dst.len or was.len>dst.len-now.len: return -1
+	var n: u32=0
+	var end=now.len
+	if was.len>end: end=was.len
+	for row in 0..<end/2:
+		let at=row*2
+		let paired=at<now.len and at<was.len and now[at]==was[at] and now[at+1]==was[at+1]
+		if paired and not gt_changed(a:,b:,x: now[at],y: now[at+1]): continue
+		if at<now.len:
+			dst[n]=now[at]
+			dst[n+1]=now[at+1]
+			n+=2
+		if at<was.len and not paired:
+			dst[n]=was[at]
+			dst[n+1]=was[at+1]
+			n+=2
+	return as_i32(n)
+
+fn gt_swap(edit keys: Slice[i32],i,j: u32) -> bool:
+	for k in 0..<2:
+		let temp=keys[i*2+k]
+		keys[i*2+k]=keys[j*2+k]
+		keys[j*2+k]=temp
+	return true
+
+fn gt_sink(edit keys: Slice[i32],start,count: u32) -> bool:
+	facets fuel
+	var i=start
+	while i<count/2:
+		var j=i*2+1
+		if j+1<count and gt_less(x: keys[j*2],y: keys[j*2+1],u: keys[j*2+2],v: keys[j*2+3]): j+=1
+		if not gt_less(x: keys[i*2],y: keys[i*2+1],u: keys[j*2],v: keys[j*2+1]): break
+		let _=gt_swap(edit keys:,i:,j:)
+		i=j
+	return true
+
+// Heap order costs no extra storage. Publish the distinct changed prefix.
+// The high half charges one canonical comparison per unique candidate.
+@export_abi
+pub fn gt_resolve(a,b: Slice[i32],edit keys: Slice[i32]) -> u64:
+	facets fuel
+	let n=keys.len/2
+	for i in 0..<n/2:
+		let _=gt_sink(edit keys:,start: n/2-1-i,count: n)
+	for i in 1..<n:
+		let _=gt_swap(edit keys:,i: 0,j: n-i)
+		let _=gt_sink(edit keys:,start: 0,count: n-i)
+	var used: u32=0
+	var probes: u64=0
+	for i in 0..<n:
+		let x=keys[i*2]
+		let y=keys[i*2+1]
+		if i>0 and x==keys[i*2-2] and y==keys[i*2-1]: continue
+		probes+=1
+		if gt_changed(a:,b:,x:,y:):
+			keys[used]=x
+			keys[used+1]=y
+			used+=2
+	return (probes<<32)|as_u64(used)

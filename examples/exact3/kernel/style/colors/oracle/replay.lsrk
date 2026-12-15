@@ -1,0 +1,221 @@
+const KS_COLOR_DECLS: Slice[u8]=b"\x07\x00\x00\x00--Brand\x07\x00\x00\x00--Brand\x03\x00\x00\x00--b\x08\x00\x00\x00--dci-p3"
+
+fn ks_replay_color_sweep(words: Slice[u8]) -> bool:
+	facets fuel
+	var left: FixedArray[u64,64]=fixed_new()
+	var right: FixedArray[u64,64]=fixed_new()
+	var minted: FixedArray[u64,3072]=fixed_new()
+	var dst: FixedArray[u32,3072]=fixed_new()
+	let ids=b"\x00\x00\x3f\x00\x40\x00\xff\x03\xff\x07\xff\x0b\xff\x0f\xff\xff"
+	for i in 0..<8:
+		let id=as_u32(ids[2*i])|(as_u32(ids[2*i+1])<<8)
+		if not ks_wide_mark(id:,edit mark: left.as_mut_slice()): return false
+	if not ks_wide_mark(id: 4097,edit mark: right.as_mut_slice()): return false
+	if not ks_wide_union(other: right.as_slice(),edit mark: left.as_mut_slice()): return false
+	let n=ks_wide_slots(mark: left.as_slice(),edit dst: dst.as_mut_slice())
+	if as_u64(n)!=words.read_u64_le(0): return false
+	for i in 0..<n:
+		if as_u64(dst[i])!=words.read_u64_le((1+i)*8): return false
+	for i in 0..<3072:
+		minted[i]=as_u64(i+1)
+	let count=ks_wide_reclaim(interns: 3072,batches: right.as_slice().take(0),held: left.as_slice(),minted: minted.as_slice(),edit dst: dst.as_mut_slice())
+	if count==0 or count>3072: return false
+	if words.read_u64_le(72)!=1: return false
+	if as_u64(ks_wide_id(slot: dst[count-1],generation: 1))!=words.read_u64_le(80): return false
+	if as_u64(3073-count)!=words.read_u64_le(88): return false
+	return ks_wide_held(mark: left.as_slice(),i: 2047)==(words.read_u64_le(96)!=0) and words.read_u64_le(104)==0
+
+fn ks_replay_color_row(mode,ok: u32,words,s,t: Slice[u8]) -> bool:
+	facets fuel
+	var v: FixedArray[u64,14]=fixed_new()
+	var tmp: FixedArray[u8,512]=fixed_new()
+	var dst: FixedArray[u8,512]=fixed_new()
+	if mode<2:
+		var answer: u64=0
+		if mode==0: answer=ks_color_parse(s)
+		else: answer=ks_color_parse_hex(s)
+		return answer==((as_u64(ok)<<32)|words.read_u64_le(0))
+	if mode==5:
+		let rgba=ks_color_from_linear_srgb(r: words.read_u64_le(0),g: words.read_u64_le(8),b: words.read_u64_le(16),a: words.read_u64_le(24))
+		return as_u64(rgba)==words.read_u64_le(32)
+	if mode==6: return ks_style_coloured(as_u32(words.read_u64_le(0)))==(ok!=0)
+	if mode==7: return ks_replay_color_sweep(words)
+	if mode==10: return ks_replay_table_full(words)
+	if mode==8:
+		let count=as_u32(words.read_u64_le(0))
+		if ks_profile_slot(found: count,count:)!=0xffffffff or ok==0: return false
+		if ks_profile_slot(found: count-1,count: count-1)!=count-1: return false
+		return as_u64(ks_profile_slot(found: 0,count:))==words.read_u64_le(8)
+	if mode==4 or mode==9:
+		let n=ks_profile_parse(text: s,declared: KS_COLOR_DECLS,limited: mode==9,edit tmp: tmp.as_mut_slice(),edit v: v.as_mut_slice(),edit dst: dst.as_mut_slice())
+		if ok==0: return n== -1
+		if n!=as_i64(t.len) or not dst.as_slice().eq_at(0,t): return false
+		if ks_profile_parse(text: s,declared: KS_COLOR_DECLS,limited: false,edit tmp: tmp.as_mut_slice(),edit v: v.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(t.len-1))!= -2-n: return false
+	else:
+		let n=ks_wide_parse(text: s,legacy: mode==3,edit v: v.as_mut_slice(),edit dst: dst.as_mut_slice())
+		if ok==0: return n== -1
+		if n!=as_i64(t.len) or not dst.as_slice().eq_at(0,t): return false
+		if ks_wide_parse(text: s,legacy: mode==3,edit v: v.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(t.len-1))!= -2-n: return false
+		v[11]=as_u64(ks_wide_clip(v.as_slice().tail(1).take(5)))
+		let pair=(v[0]&1)!=0
+		if ks_wide_half(dark: false,hasDark: pair): return false
+		if ks_wide_half(dark: true,hasDark: pair)!=pair: return false
+		if pair: v[12]=as_u64(ks_wide_clip(v.as_slice().tail(6).take(5)))
+	for i in 0..<14:
+		if v[i]!=words.read_u64_le(8*i): return false
+	return true
+
+fn ks_replay_colors(data: Slice[u8]) -> bool:
+	facets fuel
+	var p: u32=0
+	while p<data.len:
+		let n=data.read_u32_le(p+8)
+		let m=data.read_u32_le(p+12)
+		let body=data.tail(p+128)
+		if not ks_replay_color_row(mode: data.read_u32_le(p),ok: data.read_u32_le(p+4),words: data.tail(p+16).take(112),s: body.take(n),t: body.tail(n).take(m)): return false
+		p+=128+n+m
+	return p!=0
+
+@export_abi
+fn test_ks_color_caps() -> bool:
+	facets fuel
+	var v: FixedArray[u64,11]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	var tmp: FixedArray[u8,32]=fixed_new()
+	let s=b"color(--Brand 1)"
+	if ks_profile_parse(text: s,declared: KS_COLOR_DECLS,limited: false,edit tmp: tmp.as_mut_slice().take_mut(s.len-1),edit v: v.as_mut_slice(),edit dst: dst.as_mut_slice())!= -1: return false
+	if ks_profile_parse(text: s,declared: KS_COLOR_DECLS,limited: false,edit tmp: tmp.as_mut_slice().take_mut(s.len),edit v: v.as_mut_slice().take_mut(6),edit dst: dst.as_mut_slice())!= -1: return false
+	if ks_profile_parse(text: s,declared: KS_COLOR_DECLS,limited: false,edit tmp: tmp.as_mut_slice().take_mut(s.len),edit v: v.as_mut_slice().take_mut(7),edit dst: dst.as_mut_slice().take_mut(s.len))!=as_i64(s.len): return false
+	if not dst.as_slice().eq_at(0,s): return false
+	if ks_profile_source(s: b"--Brand",count: 1,declared: KS_COLOR_DECLS.take(3))!=0: return false
+	if ks_profile_source(s: b"--Brand",count: 1,declared: KS_COLOR_DECLS.take(4))!=0: return false
+	if ks_profile_source(s: b"--Brand",count: 1,declared: KS_COLOR_DECLS.take(10))!=0: return false
+	if ks_profile_source(s: b"--Brand",count: 1,declared: KS_COLOR_DECLS.take(11))!=13: return false
+	if ks_wide_parse(text: b"lab(5 6 7)",legacy: false,edit v: v.as_mut_slice().take_mut(10),edit dst: dst.as_mut_slice())!= -1: return false
+	if ks_wide_parse(text: b"lab(5 6 7)",legacy: false,edit v: v.as_mut_slice(),edit dst: dst.as_mut_slice())!=10: return false
+	v[3]=f64_to_bits(1.0)
+	v[4]=18
+	if ks_wide_clip(v.as_slice())!=0: return false
+	v[4]=16<<8
+	if ks_wide_clip(v.as_slice())!=0: return false
+	v[4]=(15<<8)|17
+	if ks_wide_clip(v.as_slice().take(4))!=0: return false
+	return ks_wide_clip(v.as_slice().take(5))!=0
+
+@export_abi
+fn test_ks_wide_mark_limits() -> bool:
+	var mark: FixedArray[u64,64]=fixed_new()
+	var second: FixedArray[u64,64]=fixed_new()
+	var dst: FixedArray[u32,2]=fixed_new()
+	if ks_wide_mark(id: 1,edit mark: mark.as_mut_slice().take_mut(63)): return false
+	if ks_wide_union(other: second.as_slice().take(63),edit mark: mark.as_mut_slice()): return false
+	if ks_wide_union(other: second.as_slice(),edit mark: mark.as_mut_slice().take_mut(63)): return false
+	if ks_wide_slots(mark: mark.as_slice().take(63),edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	if not ks_wide_mark(id: 4095,edit mark: mark.as_mut_slice()): return false
+	if not ks_wide_mark(id: 63,edit mark: mark.as_mut_slice()): return false
+	if ks_wide_slots(mark: mark.as_slice(),edit dst: dst.as_mut_slice().take_mut(1))!=2 or dst[0]!=63: return false
+	if ks_wide_slots(mark: mark.as_slice(),edit dst: dst.as_mut_slice())!=2 or dst[1]!=4095: return false
+	return ks_wide_id(slot: 4095,generation: 15)==65535 and ks_wide_id(slot: 0,generation: 16)==0
+
+@export_abi
+fn test_ks_wide_batch_limits() -> bool:
+	var held: FixedArray[u64,64]=fixed_new()
+	var dates: FixedArray[u64,4097]=fixed_new()
+	var batch: FixedArray[u64,2]=fixed_new()
+	var dst: FixedArray[u32,3]=fixed_new()
+	if ks_wide_recent(interns: 1023,batches: batch.as_slice())!=0: return false
+	if ks_wide_recent(interns: 1024,batches: batch.as_slice())!=0: return false
+	if ks_wide_recent(interns: 1025,batches: batch.as_slice())!=1: return false
+	batch[0]=1
+	batch[1]=4096
+	if ks_wide_recent(interns: 3072,batches: batch.as_slice())!=0: return false
+	if ks_wide_recent(interns: 3073,batches: batch.as_slice())!=1: return false
+	batch[0]=1026
+	if ks_wide_recent(interns: 4096,batches: batch.as_slice())!=1025: return false
+	if ks_wide_recent(interns: 4096,batches: batch.as_slice().tail(1))!=3072: return false
+	dates[1]=1
+	dates[2]=1025
+	dates[3]=1026
+	if ks_wide_reclaim(interns: 4096,batches: batch.as_slice(),held: held.as_slice(),minted: dates.as_slice(),edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	if ks_wide_reclaim(interns: 4096,batches: batch.as_slice(),held: held.as_slice().take(63),minted: dates.as_slice().take(4096),edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	if ks_wide_reclaim(interns: 4096,batches: batch.as_slice(),held: held.as_slice(),minted: dates.as_slice().take(4096),edit dst: dst.as_mut_slice().take_mut(1))!=2: return false
+	if dst[0]!=1: return false
+	if ks_wide_reclaim(interns: 4096,batches: batch.as_slice(),held: held.as_slice(),minted: dates.as_slice().take(4096),edit dst: dst.as_mut_slice())!=2: return false
+	return dst[0]==1 and dst[1]==2
+
+// State after the first pressure test. The table cannot free a slot
+// while the holder marks every slot. It can free old slots again
+// after publish. Retain the last mint date on every hit.
+fn ks_replay_table_full(words: Slice[u8]) -> bool:
+	facets fuel
+	var state: FixedArray[u64,7]=fixed_new()
+	var stamps: FixedArray[u64,4096]=fixed_new()
+	var held: FixedArray[u64,64]=fixed_new()
+	var erased: FixedArray[u32,4096]=fixed_new()
+	let initial=as_u32(words.read_u64_le(0))
+	state[0]=3073
+	state[1]=as_u64(initial)
+	if ks_wide_table(event: 2,arg: 0,edit state: state.as_mut_slice())!=1: return false
+	for i in 0..<initial:
+		stamps[i]=1
+	for i in initial..<4096:
+		var flags: u32=2
+		if i<3072: flags=6
+		var action=ks_wide_table(event: 0,arg: flags,edit state: state.as_mut_slice())
+		if action==2:
+			if ks_wide_table(event: 1,arg: 0,edit state: state.as_mut_slice())!=1: return false
+			action=ks_wide_table(event: 0,arg: flags,edit state: state.as_mut_slice())
+		if i<3072 and action!=3: return false
+		if i>=3072 and action!=4: return false
+		stamps[i]=state[0]
+	if state[1]!=words.read_u64_le(8): return false
+	for i in 0..<2:
+		var cmd=ks_wide_table(event: 0,arg: 2,edit state: state.as_mut_slice())
+		if cmd==2: cmd=ks_wide_table(event: 0,arg: 2,edit state: state.as_mut_slice())
+		if cmd!=5+as_u64(i) or words.read_u64_le(16+8*i)!=1: return false
+	if state[2]!=words.read_u64_le(32): return false
+	if ks_wide_table(event: 0,arg: 3,edit state: state.as_mut_slice())!=words.read_u64_le(40): return false
+	stamps[0]=state[0]
+	if ks_wide_table(event: 2,arg: 0,edit state: state.as_mut_slice())!=1: return false
+	if ks_wide_table(event: 0,arg: 2,edit state: state.as_mut_slice())!=2: return false
+	let n=ks_wide_reclaim(interns: state[0],batches: held.as_slice().take(0),held: held.as_slice(),minted: stamps.as_slice(),edit dst: erased.as_mut_slice())
+	if ks_wide_table(event: 1,arg: n,edit state: state.as_mut_slice())!=1: return false
+	if ks_wide_table(event: 0,arg: 6,edit state: state.as_mut_slice())!=3: return false
+	return state[1]==words.read_u64_le(56) and words.read_u64_le(48)==1 and state[4]==0
+
+@export_abi
+fn test_ks_wide_table_edges() -> bool:
+	var s: FixedArray[u64,7]=fixed_new()
+	var keys: FixedArray[u32,2]=fixed_new()
+	keys[1]=2046
+	if ks_values_find(keys: keys.as_slice(),id: 0)!=0: return false
+	if ks_values_find(keys: keys.as_slice(),id: 2046)!=1: return false
+	if ks_values_find(keys: keys.as_slice(),id: 6142)!=2: return false
+	if ks_wide_table(event: 0,arg: 0,edit state: s.as_mut_slice().take_mut(6))!=0: return false
+	if ks_wide_table(event: 5,arg: 0,edit state: s.as_mut_slice())!=0: return false
+	for i in 1..<3:
+		if ks_wide_table(event: 4,arg: 0,edit state: s.as_mut_slice())!=as_u64(i): return false
+		if ks_wide_table(event: 3,arg: 0,edit state: s.as_mut_slice())!=as_u64(i): return false
+	if s[3]!=1 or s[0]!=0: return false
+	s[1]=3071
+	s[0]=1022
+	if ks_wide_table(event: 0,arg: 2,edit state: s.as_mut_slice())!=4 or s[1]!=3072: return false
+	if ks_wide_table(event: 0,arg: 3,edit state: s.as_mut_slice())!=1 or s[1]!=3072: return false
+	if ks_wide_table(event: 0,arg: 2,edit state: s.as_mut_slice())!=2 or s[3]!=0: return false
+	if ks_wide_table(event: 1,arg: 3073,edit state: s.as_mut_slice())!=0: return false
+	if ks_wide_table(event: 1,arg: 3072,edit state: s.as_mut_slice())!=1 or s[1]!=0: return false
+	s[1]=3072
+	s[0]=2046
+	if ks_wide_table(event: 0,arg: 2,edit state: s.as_mut_slice())!=4 or s[3]!=0: return false
+	if ks_wide_table(event: 0,arg: 2,edit state: s.as_mut_slice())!=4 or s[3]!=1: return false
+	return ks_wide_table(event: 0,arg: 0,edit state: s.as_mut_slice())==4
+
+@export_abi
+fn test_ks_profile_empty_declaration() -> bool:
+	facets fuel
+	var tmp: FixedArray[u8,16]=fixed_new()
+	var v: FixedArray[u64,7]=fixed_new()
+	var dst: FixedArray[u8,16]=fixed_new()
+	// A host can declare an empty name. A failed parse must not
+	// resolve its zero-length result against that name.
+	return ks_profile_parse(text: b"red",declared: b"\x00\x00\x00\x00",limited: false,edit tmp: tmp.as_mut_slice(),edit v: v.as_mut_slice(),edit dst: dst.as_mut_slice())== -1

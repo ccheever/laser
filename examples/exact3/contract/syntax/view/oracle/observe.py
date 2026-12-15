@@ -28,3 +28,7 @@ for path in (dest/'parser').glob('*.rs'):
         answer'''+code[end:]
     path.write_text(code)
 assert not methods,methods
+with (dest/'parser.rs').open('a') as f:
+    f.write('\n'+Path(__file__).with_name('probes.rs').read_text())
+with (dest/'lib.rs').open('a') as f:
+    f.write('\npub use parser::view_probes;\n')

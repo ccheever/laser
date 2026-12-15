@@ -148,3 +148,12 @@ pub fn cl_declared_sources(name: Slice[u8], native, used, paged, serves: bool, s
     let p=i*3
     if matches[p+2]==0 and (matches[p]!=0 or matches[p+1]!=4): return 6
   return 0
+
+// Source declaration parameters must carry a type. The caller resolves the
+// preceding parameters in order, then raises Rust's expect at this index.
+@export_abi
+pub fn cl_sources_untyped(typed: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  for i in 0..<typed.len:
+    if typed[i]==0: return i
+  return CL_NONE

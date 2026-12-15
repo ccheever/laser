@@ -10,7 +10,9 @@ use std::fmt::Debug;
 
 fn same(a: &Value, b: &Value) -> bool {
     match (a, b) {
-        (Value::Number(x), Value::Number(y)) => x.to_bits() == y.to_bits(),
+        (Value::Number(x), Value::Number(y)) => {
+            (x.is_nan() && y.is_nan()) || x.to_bits() == y.to_bits()
+        }
         (Value::Option(Some(x)), Value::Option(Some(y))) => same(x, y),
         (Value::Record(x), Value::Record(y)) | (Value::List(x), Value::List(y)) => {
             x.len() == y.len() && x.iter().zip(y.iter()).all(|(v, w)| same(v, w))
@@ -45,7 +47,22 @@ fn ask(_: &Plan, _: u32) -> bool {
     true
 }
 
+#[cfg(fetch_trace)]
+fn check_widths() {
+    use candidate::wire::{end, Wire};
+    let max = u32::MAX as usize;
+    assert_eq!(end(1, max - 1).unwrap(), max);
+    assert!(end(1, max).is_err());
+    assert!(end(usize::MAX, 1).is_err());
+    let mut w = Wire::new();
+    assert!(w.reserve(max).is_err());
+    assert_eq!(w.w.len(), 16);
+    assert!(w.reserve(0).is_ok());
+}
+
 fn main() {
+    #[cfg(fetch_trace)]
+    check_widths();
     let count: u32 = std::env::args().nth(1).unwrap().parse().unwrap();
     let dir = std::path::Path::new(env!("FETCH_OUT"));
     let read = |name| Plan::decode(&std::fs::read(dir.join(name)).unwrap()).unwrap();
@@ -132,6 +149,8 @@ fn main() {
                     );
                     std::process::exit(2)
                 }
+                #[cfg(fetch_trace)]
+                eprintln!("checked {}", $name);
             };
         }
         let a = reference::decode(&p, row, ty, bytes, None);

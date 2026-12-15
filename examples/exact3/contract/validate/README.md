@@ -59,6 +59,25 @@ The ordinary check also regenerates all Rust Debug escape boundaries
 from the selected rustc and compares them with the committed syntax
 table. The K library build itself has no Rust input.
 
+## Timing control
+
+After `./check.sh bench`, use the same Rust executable twice per pair
+to estimate timing noise separately. Run the following in Python from
+this directory. Both binaries in the main benchmark check their full
+answers on each iteration. Only the repeated call loop is timed.
+
+```python
+from pathlib import Path
+import os,subprocess
+exe=Path(os.environ['CARGO_TARGET_DIR'])/('port-'+Path.cwd().name)/'rust'
+samples=['round,first_ns,second_ns']
+for i in range(7):
+    pair=[subprocess.check_output([exe],text=True).splitlines() for _ in range(2)]
+    assert pair[0][:-1]==pair[1][:-1]
+    samples.append(f'{i},{pair[0][-1]},{pair[1][-1]}')
+Path('oracle/noise.csv').write_text('\n'.join(samples)+'\n')
+```
+
 ## Mutation audit
 
 Run `./check.sh kmutate` for the deterministic sample across all local
@@ -88,8 +107,8 @@ These counts exclude generated bindings, vectors and data.
 | Rust timing | 11 |
 | Rust Debug table check | 26 |
 | Rust projection and forwarding | 560 |
-| Python adapter setup | 84 |
-| Python checks, replay and mutation audit | 335 |
+| Python adapter setup | 88 |
+| Python checks, replay and mutation audit | 345 |
 | Wasm replay | 27 |
 | Private K tests | 188 |
 | Shell | 15 |

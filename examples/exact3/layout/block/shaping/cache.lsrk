@@ -1,0 +1,183 @@
+from "shared.lsrk" import LbPreparedCacheKey
+
+// A prepared core is an opaque retained handle. The table owns one
+// handle per dense slot. One-based links let a zeroed loan start empty.
+// Header: length, bytes, head, tail, budget, then 1024 bucket heads.
+// Slot: nine key fields, cost, previous, next, next in bucket.
+const LB_CACHE_BASE: u32=1029
+const LB_CACHE_DEFAULT: u64=8388608
+
+fn lb_sh_u64(r: Slice[u8],p: u32) -> u64:
+	return as_u64(r.read_u32_le(p))|(as_u64(r.read_u32_le(p+4))<<32)
+
+fn lb_sh_mix(h,v: u64) -> u64:
+	return (((h<<7)|(h>>57))^v)*%0x517cc1b727220a95
+
+fn lb_mix_text_node(digest: u64,node,generation: u32,epoch: u64,has: bool,version: u64) -> u64:
+	let a=lb_sh_mix(h: digest,v: as_u64(node))
+	let b=lb_sh_mix(h: a,v: as_u64(generation))
+	let c=lb_sh_mix(h: b,v: epoch)
+	var tag: u64=0
+	if has: tag=version+%1
+	return lb_sh_mix(h: c,v: tag)
+
+@export_abi
+pub fn lb_cache_mix(row: Slice[u8]) -> u64:
+	if row.len<40: return 0
+	return lb_mix_text_node(digest: lb_sh_u64(r: row,p: 4),node: row.read_u32_le(12),generation: row.read_u32_le(16),epoch: lb_sh_u64(r: row,p: 20),has: row.read_u32_le(28)!=0,version: lb_sh_u64(r: row,p: 32))
+
+fn lb_cache_key(r: Slice[u8]) -> LbPreparedCacheKey:
+	return LbPreparedCacheKey(block_node: r.read_u32_le(4),generation: r.read_u32_le(8),run_index: r.read_u32_le(12),block_epoch: lb_sh_u64(r:,p: 16),text_digest: lb_sh_u64(r:,p: 24),source_len: lb_sh_u64(r:,p: 32),env_revision: lb_sh_u64(r:,p: 40),direction: r.read_u32_le(48),tab_size_bits: lb_sh_u64(r:,p: 52))
+
+fn lb_cache_at(slot: u32) -> u32:
+	return LB_CACHE_BASE+13*(slot-1)
+
+fn lb_cache_bucket(node,gen,run,digest: u64) -> u32:
+	let x=lb_sh_mix(h: digest^gen,v: node)^run
+	return 5+as_u32(x&1023)
+
+fn lb_cache_find(s: Slice[u64],k: LbPreparedCacheKey,b: u32) -> u32:
+	facets fuel
+	var id=as_u32(s[b])
+	while id!=0:
+		let p=lb_cache_at(slot: id)
+		if s[p]==as_u64(k.block_node) and s[p+1]==as_u64(k.generation) and s[p+2]==as_u64(k.run_index) and s[p+3]==k.block_epoch and s[p+4]==k.text_digest and s[p+5]==k.source_len and s[p+6]==k.env_revision and s[p+7]==as_u64(k.direction) and s[p+8]==k.tab_size_bits: return id
+		id=as_u32(s[p+12])
+	return 0
+
+fn lb_cache_link(edit s: Slice[u64],before,after: u64) -> void:
+	if before==0: s[2]=after
+	else: s[lb_cache_at(slot: as_u32(before))+11]=after
+	if after==0: s[3]=before
+	else: s[lb_cache_at(slot: as_u32(after))+10]=before
+
+fn lb_cache_touch(edit s: Slice[u64],slot: u32,fresh: bool) -> void:
+	let p=lb_cache_at(slot:)
+	let id=as_u64(slot)
+	let tail=s[3]
+	if tail==id: return
+	if not fresh:
+		let a=s[p+10]
+		let b=s[p+11]
+		let _=lb_cache_link(edit s:,before: a,after: b)
+	let _=lb_cache_link(edit s:,before: tail,after: id)
+	let _=lb_cache_link(edit s:,before: id,after: 0)
+
+fn lb_cache_repoint(edit s: Slice[u64],id,replacement: u64) -> void:
+	facets fuel
+	let p=lb_cache_at(slot: as_u32(id))
+	var link=lb_cache_bucket(node: s[p],gen: s[p+1],run: s[p+2],digest: s[p+4])
+	while s[link]!=id:
+		link=lb_cache_at(slot: as_u32(s[link]))+12
+	s[link]=replacement
+
+fn lb_cache_evict(edit s: Slice[u64]) -> u32:
+	facets fuel
+	let id=s[2]
+	let p=lb_cache_at(slot: as_u32(id))
+	let next=s[p+11]
+	let chain=s[p+12]
+	let _=lb_cache_link(edit s:,before: 0,after: next)
+	let _=lb_cache_repoint(edit s:,id:,replacement: chain)
+	let cost=s[p+9]
+	if cost>s[1]: s[1]=0
+	else: s[1]=s[1]-cost
+	let last=s[0]
+	if id!=last:
+		let q=lb_cache_at(slot: as_u32(last))
+		let _=lb_cache_repoint(edit s:,id: last,replacement: id)
+		for j in 0..<13: s[p+j]=s[q+j]
+		let prev=s[p+10]
+		let successor=s[p+11]
+		let _=lb_cache_link(edit s:,before: prev,after: id)
+		let _=lb_cache_link(edit s:,before: id,after: successor)
+	s[0]=last-1
+	return as_u32(id)
+
+fn lb_cache_get(edit s: Slice[u64],slot: u32,edit events: Slice[u32]) -> void:
+	if slot!=0:
+		let _=lb_cache_touch(edit s:,slot:,fresh: false)
+		events[0]=slot
+		events[1]=1
+
+fn lb_cache_insert(edit s: Slice[u64],k: LbPreparedCacheKey,b,prior: u32,cost: u64,edit events: Slice[u32]) -> void:
+	facets fuel
+	var slot=prior
+	if slot==0:
+		s[0]=s[0]+1
+		slot=as_u32(s[0])
+		let p=lb_cache_at(slot:)
+		s[p]=as_u64(k.block_node)
+		s[p+1]=as_u64(k.generation)
+		s[p+2]=as_u64(k.run_index)
+		s[p+3]=k.block_epoch
+		s[p+4]=k.text_digest
+		s[p+5]=k.source_len
+		s[p+6]=k.env_revision
+		s[p+7]=as_u64(k.direction)
+		s[p+8]=k.tab_size_bits
+		s[p+12]=s[b]
+		s[b]=as_u64(slot)
+		events[1]=3
+	else:
+		let old=s[lb_cache_at(slot:)+9]
+		if old>s[1]: s[1]=0
+		else: s[1]=s[1]-old
+		events[1]=2
+	s[lb_cache_at(slot:)+9]=cost
+	let total=s[1]+%cost
+	if total<cost: s[1]=0xffffffffffffffff
+	else: s[1]=total
+	let _=lb_cache_touch(edit s:,slot:,fresh: prior==0)
+	events[0]=slot
+	var count: u32=0
+	while s[1]>s[4] or s[0]>1024:
+		events[3+count]=lb_cache_evict(edit s:)
+		count+=1
+	events[2]=count
+
+// Zero accepts the command. A larger loan request leaves the old table
+// and all core handles intact. One extra dense slot permits insert-then-pop.
+@export_abi
+pub fn lb_cache_apply(row: Slice[u8],edit s: Slice[u64],edit events: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if row.len<68 or events.len<1027: return 1
+	let op=row.read_u32_le(0)
+	if op>1: return 1
+	if s.len<LB_CACHE_BASE: return LB_CACHE_BASE+13*4
+	events[0]=0
+	events[1]=0
+	events[2]=0
+	let k=lb_cache_key(r: row)
+	let b=lb_cache_bucket(node: as_u64(k.block_node),gen: as_u64(k.generation),run: as_u64(k.run_index),digest: k.text_digest)
+	let prior=lb_cache_find(s:,k:,b:)
+	if op==0:
+		let _=lb_cache_get(edit s:,slot: prior,edit events:)
+		return 0
+	var cost=lb_sh_u64(r: row,p: 60)
+	if cost<64: cost=64
+	if cost>s[4]: return 0
+	let n=as_u32(s[0])
+	if prior==0 and s.len<LB_CACHE_BASE+13*(n+1):
+		var grow=2*n+1
+		if grow>1025: grow=1025
+		return LB_CACHE_BASE+13*grow
+	let _=lb_cache_insert(edit s:,k:,b:,prior:,cost:,edit events:)
+	return 0
+
+@export_abi
+pub fn lb_cache_open(edit s: Slice[u64],explicit: bool,budget: u64) -> u32:
+	facets no_gc, fuel
+	if s.len<LB_CACHE_BASE: return LB_CACHE_BASE+52
+	for j in 0..<LB_CACHE_BASE: s[j]=0
+	s[4]=LB_CACHE_DEFAULT
+	if explicit: s[4]=budget
+	return 0
+
+@export_abi
+pub fn lb_cache_close(edit s: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if s.len<LB_CACHE_BASE: return 0
+	let n=as_u32(s[0])
+	for j in 0..<LB_CACHE_BASE: s[j]=0
+	return n

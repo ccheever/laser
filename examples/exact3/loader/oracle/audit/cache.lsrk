@@ -1,0 +1,15 @@
+pub fn test_loader_swr_addition() -> bool:
+	facets no_gc, fuel
+	var book: FixedArray[u64, 20]=fixed_new()
+	var d: FixedArray[u64, 5]=fixed_new()
+	var r: FixedArray[u32, 2]=fixed_new()
+	book[1]=100
+	d[0]=16
+	d[1]=18446744073709551000
+	d[2]=615
+	for i in 0..<4:
+		if i==3: d[2]=1000000
+		if loader_store(edit book: book.as_mut_slice(), p: 8, generation: 1, at: 0, body: 100, code: 200, post: false, d: d.as_slice(), seed: 0, edit retired: r.as_mut_slice())!=2: return false
+		if book[15]!=18446744073709551615 or book[14]!=d[1]: return false
+		d[2]+=1
+	return true

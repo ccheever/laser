@@ -61,7 +61,9 @@ body("ast","name(","""let keys=self.names.keys().flat_map(|s|[s.line,s.col,s.end
     let i=tree_ffi::cs_name_spans_name(&keys,&crate::tree_ast::fields(span)).unwrap();
     if i==u32::MAX {span} else {*self.names.values().nth(i as usize).unwrap()}""")
 body("ast","extend(","""use crate::tree_meta::{map,list};
-    let left=self.expressions.0.keys().copied().collect::<Vec<_>>();
+    let mut left=self.expressions.0.keys().copied().collect::<Vec<_>>();
+    let mut scratch=vec![0;left.len()];
+    assert!(tree_ffi::cs_tree_order_sources(&mut left,&mut scratch).unwrap());
     let right=other.expressions.0.keys().copied().collect::<Vec<_>>();
     let conflict=tree_ffi::cs_name_spans_extend(&left,&right).unwrap();
     if let Ok(id)=u32::try_from(conflict){return Err(id);}

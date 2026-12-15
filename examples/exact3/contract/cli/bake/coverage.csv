@@ -1,0 +1,11 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/cli/src/activities.rs,50,src,untouched,0,,bake
+contract/cli/src/bake/facts.rs,387,src,untouched,0,,bake
+contract/cli/src/bake/layout.rs,632,src,untouched,0,,bake
+contract/cli/src/bake/mod.rs,1422,src,untouched,0,,bake
+contract/cli/src/bake/tree.rs,420,src,untouched,0,,bake
+contract/cli/src/bake_lint.rs,152,src,untouched,0,,bake
+contract/cli/src/midi.rs,65,src,untouched,0,,bake
+contract/cli/tests/it/baked_release.rs,209,test,untouched,0,,bake
+contract/cli/tests/it/midi.rs,220,test,untouched,0,,bake
+contract/cli/tests/it/refreshes.rs,369,test,untouched,0,,bake

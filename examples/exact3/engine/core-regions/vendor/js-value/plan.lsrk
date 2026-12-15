@@ -11,6 +11,9 @@ fn jv_types(ordered: bool, s: Slice[u8], edit types: Arena[JvType], edit fields:
 		var elem=JV_END
 		var n: u32=0
 		var first=fields.len
+		if not ordered and tag==16:
+			if not types.push(JvType(maximum:, tag: 16, elem:, first:, count: 0, height: JV_END)): return false
+			continue
 		if not ordered and tag==15:
 			first=JV_END
 			tag=JV_NULL
@@ -38,7 +41,8 @@ fn jv_types(ordered: bool, s: Slice[u8], edit types: Arena[JvType], edit fields:
 						if not fields.push(JvField(name: JV_END, size: 0, ty:)): return false
 						continue
 					if (ordered and ty>=types.len and tag!=13) or size>s.len-at: return false
-					if not jv_valid(s:, start: at, n: size): return false
+					if not jv_valid(s:, start: at, n: size):
+						if ordered or tag!=13 or size!=9 or s[at]<254: return false
 					if not fields.push(JvField(name: at, size:, ty:)): return false
 					at+=size
 			else:
@@ -73,10 +77,10 @@ fn jv_build(edit types: Arena[JvType], fields: Arena[JvField], root: u32, edit c
 			if row.height>64-top: return 1
 			stack.pop()
 			continue
+		if row.tag==16: return 3
 		var len=row.count
 		if row.tag==JV_STR: len=0
 		if row.tag==JV_OPTION or row.tag==JV_ARRAY:
-			if row.elem==JV_END: return 3
 			len=1
 		if row.first>fields.len or row.count>fields.len-row.first: return 4
 		if f.index==len:
@@ -89,6 +93,7 @@ fn jv_build(edit types: Arena[JvType], fields: Arena[JvField], root: u32, edit c
 		if row.tag==JV_OBJECT:
 			let field=fields[row.first+f.index]
 			child=field.ty
+		if top==64: return 1
 		if child>=types.len:
 			missing=child
 			return 2
@@ -154,8 +159,11 @@ fn jv_plan_error(edit buf: Arena[u8], error, root: u32) -> bool:
 
 // Compare two roots in one table, visiting each shared pair once.
 fn jv_shape_equal(s: Slice[u8], types: Arena[JvType], fields: Arena[JvField], a, b: u32) -> bool:
-	facets fuel, no_gc
 	var pending: Arena[JvFrame]=arena_new(0)
+	return jv_compare_shapes(s:, types:, fields:, a:, b:, edit pending:)
+
+fn jv_compare_shapes(s: Slice[u8], types: Arena[JvType], fields: Arena[JvField], a, b: u32, edit pending: Arena[JvFrame]) -> bool:
+	facets fuel, no_gc
 	var seen: Arena[u64]=arena_new(0)
 	if not pending.push(jv_frame(ty: a, id: b, field: JV_END)): return false
 	var at: u32=0

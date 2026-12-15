@@ -1,0 +1,37 @@
+// Input codes 0/1 are lent tile/height providers, 2/3 are concrete.
+// Store masks use bit 0 for tiles and bit 1 for heights.
+@export_abi
+pub fn ps_kind(store, input, prior: u32) -> u32:
+	let kind=as_u32(1)<<(input&1)
+	if (store&kind)==0: return 0
+	if prior==kind: return kind+4
+	return kind
+
+@export_abi
+pub fn ps_settle(receipt, input: u32) -> bool:
+	return input>=2 and receipt==(as_u32(1)<<(input&1))
+
+@export_abi
+pub fn ps_provenance(owner, seen: u64, present: bool) -> bool:
+	return present and owner==seen
+
+// Bits 0..2 select a producer-table column (1..4), or a binding
+// refusal (5..6). Bit 3 requests a clone of the old receipt.
+@export_abi
+pub fn ps_open(store, input, prior: u32) -> u32:
+	let route=ps_kind(store:, input:, prior:)
+	if route==0:
+		if store==1: return 5
+		return 6
+	if (route&4)!=0: return input+9
+	return input+1
+
+// Never inspect a stale receipt after the provider returned an error.
+// Success returns the specialization, with bit 2 set for known revisions.
+@export_abi
+pub fn ps_answer(request: u32, success, known, present: bool, owner, seen: u64) -> u32:
+	if not success: return 8
+	if not ps_provenance(owner:, seen:, present:): return 9
+	let code=as_u32(2)-(request&1)
+	if known: return code+4
+	return code

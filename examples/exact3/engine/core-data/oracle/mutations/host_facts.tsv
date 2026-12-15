@@ -1,41 +1,13 @@
 file	line	class	was	became	result	seconds	source
-host_facts.lsrk	7	1	cd_eq(a: source, b: b"exactActivities")	false	refused	2	if cd_eq(a: source, b: b"exactActivities"): return true
-host_facts.lsrk	19	1	not	(removed)	refused	2	if not cd_eq(a: source, b: b"exactPage") or schema.len<4: return false
-host_facts.lsrk	23	1	<	<=	refused	0	for i in 0..<count:
-host_facts.lsrk	29	1	!=	==	refused	3	if cd_eq(a: name, b: b"hasFocus") and (not changed or (diff&16)!=0): return true
-host_facts.lsrk	29	1	true	false	refused	2	if cd_eq(a: name, b: b"hasFocus") and (not changed or (diff&16)!=0): return true
-host_facts.lsrk	30	1	cd_eq(a: name, b: b"visibilityState") and (not changed or (diff&1)!=0)	false	refused	3	if cd_eq(a: name, b: b"visibilityState") and (not changed or (diff&1)!=0): return true
-host_facts.lsrk	31	1	true	false	refused	3	if cd_eq(a: name, b: b"persisted") and (not changed or (diff&1024)!=0): return true
-host_facts.lsrk	31	1	!=	==	refused	3	if cd_eq(a: name, b: b"persisted") and (not changed or (diff&1024)!=0): return true
-host_facts.lsrk	32	1	cd_eq(a: name, b: b"restores") and (not changed or (diff>>16)!=0)	true	refused	3	if cd_eq(a: name, b: b"restores") and (not changed or (diff>>16)!=0): return true
-host_facts.lsrk	48	1	false	true	refused	3	var ok=false
-host_facts.lsrk	51	1	cd_eq(a: name, b: b"platform")	false	refused	2	else if cd_eq(a: name, b: b"platform"):
-host_facts.lsrk	56	1	plan_value_tag(v)==1	false	refused	2	if plan_value_tag(v)==1: ok=cd_bool(edit dst:, edit w:, kind: field.kind, value: plan_value_as_bool(v))
-host_facts.lsrk	75	1	<	<=	refused	0	for i in 0..<count:
-host_facts.lsrk	77	1	not cd_field(schema:, at: p, edit field:)	true	refused	3	if not cd_field(schema:, at: p, edit field:): return 0
-host_facts.lsrk	83	1	cd_eq(a: name, b: b"seed")	false	refused	2	if cd_eq(a: name, b: b"seed"): ok=cd_number(edit dst:, edit w:, kind: field.kind, value: f64_from_bits(seed))
-host_facts.lsrk	84	1	cd_eq(a: name, b: b"locale")	false	refused	3	if cd_eq(a: name, b: b"locale"): ok=cd_label(schema:, field:, edit dst:, edit w:, value: locale)
-host_facts.lsrk	85	1	cd_eq(a: name, b: b"resolvedLocale")	true	refused	2	if cd_eq(a: name, b: b"resolvedLocale"): ok=cd_label(schema:, field:, edit dst:, edit w:, value: resolved)
-host_facts.lsrk	85	1	cd_eq(a: name, b: b"resolvedLocale")	false	refused	2	if cd_eq(a: name, b: b"resolvedLocale"): ok=cd_label(schema:, field:, edit dst:, edit w:, value: resolved)
-host_facts.lsrk	86	1	cd_eq(a: name, b: b"timeZone")	false	refused	2	if cd_eq(a: name, b: b"timeZone"): ok=cd_label(schema:, field:, edit dst:, edit w:, value: zone)
-host_facts.lsrk	93	1	field.end!=schema.len	false	refused	3	if field.end!=schema.len: return 0
-host_facts.lsrk	103	1	not cd_record(edit dst:, edit w:, fields: count)	false	refused	2	if not cd_record(edit dst:, edit w:, fields: count): return 0
-host_facts.lsrk	112	1	cd_eq(a: name, b: b"staged")	true	refused	2	if cd_eq(a: name, b: b"staged"): ok=cd_bool(edit dst:, edit w:, kind: field.kind, value: staged)
-host_facts.lsrk	115	1	cd_eq(a: name, b: b"compatibilityId")	false	refused	3	if cd_eq(a: name, b: b"compatibilityId"): ok=cd_label(schema:, field:, edit dst:, edit w:, value: compatibility)
-host_facts.lsrk	117	1	cd_eq(a: name, b: b"buildNumber")	true	refused	2	if cd_eq(a: name, b: b"buildNumber"): ok=cd_label(schema:, field:, edit dst:, edit w:, value: build)
-host_facts.lsrk	117	1	cd_eq(a: name, b: b"buildNumber")	false	refused	2	if cd_eq(a: name, b: b"buildNumber"): ok=cd_label(schema:, field:, edit dst:, edit w:, value: build)
-host_facts.lsrk	119	1	<	<=	refused	3	if field.kind!=5 or interpreted.len<4: return 0
-host_facts.lsrk	119	1	or	and	refused	2	if field.kind!=5 or interpreted.len<4: return 0
-host_facts.lsrk	121	1	and	or	refused	2	if maximum!=0 and n>maximum: return 0
-host_facts.lsrk	123	1	not ce_word(edit dst:, edit w:, u: n)	true	refused	3	if not ce_word(edit dst:, edit w:, u: n): return 0
-host_facts.lsrk	130	1	size>interpreted.len-position	true	refused	3	if size>interpreted.len-position: return 0
-host_facts.lsrk	130	1	size>interpreted.len-position	false	refused	3	if size>interpreted.len-position: return 0
-host_facts.lsrk	136	1	not	(removed)	refused	3	if not ok: return 0
-host_facts.lsrk	144	1	and	or	refused	3	if projector!=0 and args==0 and cd_eq(a: source, b: b"exactPage"): return 5
-host_facts.lsrk	147	1	args!=0	true	refused	3	if args!=0: return 0
-host_facts.lsrk	150	1	cd_eq(a: source, b: b"exactActivities")	true	refused	3	if cd_eq(a: source, b: b"exactActivities"): return 3
-host_facts.lsrk	159	1	<	<=	SURVIVED	2	while p<names.len:
-host_facts.lsrk	160	1	<	<=	refused	3	if names.len-p<4: return CD_NONE
-host_facts.lsrk	174	1	not cd_str(edit dst:, edit w:, text: b"en-US")	false	refused	2	if not cd_str(edit dst:, edit w:, text: b"en-US"): return 0
-host_facts.lsrk	178	1	not cd_str(edit dst:, edit w:, text: b"embedded")	false	refused	2	if not cd_str(edit dst:, edit w:, text: b"embedded"): return 0
-host_facts.lsrk	180	1	not	(removed)	refused	3	if not cd_str(edit dst:, edit w:, text: b""): return 0
+host_facts.lsrk	32	1	true	false	refused	3	if cd_eq(a: name, b: b"restores") and (not changed or (diff>>16)!=0): return true
+host_facts.lsrk	32	1	not	(removed)	refused	3	if cd_eq(a: name, b: b"restores") and (not changed or (diff>>16)!=0): return true
+host_facts.lsrk	56	1	plan_value_tag(v)==0	false	refused	3	if plan_value_tag(v)==0: ok=cd_number(edit dst:, edit w:, kind: field.kind, value: plan_value_as_number(v))
+host_facts.lsrk	58	1	plan_value_is_str(v)	false	refused	3	if plan_value_is_str(v):
+host_facts.lsrk	64	1	not	(removed)	refused	3	if not ok: return cd_write_failure(w)
+host_facts.lsrk	78	1	not	(removed)	refused	3	if not cd_field(schema:, at: p, edit field:): return 0
+host_facts.lsrk	86	1	cd_eq(a: name, b: b"resolvedLocale")	true	refused	3	if cd_eq(a: name, b: b"resolvedLocale"): ok=cd_label(schema:, field:, edit dst:, edit w:, value: resolved)
+host_facts.lsrk	165	1	n>names.len-p	true	refused	4	if n>names.len-p: return CD_NONE
+host_facts.lsrk	175	1	or	and	refused	3	if index==0 or index==2:
+host_facts.lsrk	177	1	==	!=	refused	3	else if index==3:
+host_facts.lsrk	223	1	not	(removed)	refused	4	if not cd_shape_name(names:, id:, edit dst:, edit w:): return as_u64(cd_write_failure(w))
+host_facts.lsrk	226	1	not ce_word(edit dst:, edit w:, u: choices)	true	refused	3	if not ce_word(edit dst:, edit w:, u: choices): return as_u64(cd_write_failure(w))

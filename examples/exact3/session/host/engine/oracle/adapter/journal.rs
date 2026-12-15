@@ -18,9 +18,13 @@ impl Journal {
     fn len(&self) -> usize {
         self.rows[0] as usize
     }
+    #[cfg(test)]
     fn push(&mut self, entry: Entry) {
-        use exact_session_host::StyleChange;
+        self.try_push(entry).unwrap()
+    }
+    fn try_push(&mut self, entry: Entry) -> Done<()> {
         use Record::*;
+        use exact_session_host::StyleChange;
         let (r, v) = entry;
         let (x, a, b, c): (u64, &str, &str, &str) = match &r {
             Open(s) | Press(s) => (0, s, "", ""),
@@ -44,15 +48,33 @@ impl Journal {
         };
         let need = k::se_needs(
             &self.rows,
-            a.len().try_into().unwrap(),
-            b.len().try_into().unwrap(),
-            c.len().try_into().unwrap(),
+            a.len().try_into().map_err(|_| other())?,
+            b.len().try_into().map_err(|_| other())?,
+            c.len().try_into().map_err(|_| other())?,
         )
         .unwrap();
-        assert_ne!(need, u64::MAX);
-        let capacity =
-            k::se_capacity(self.data.len().try_into().unwrap(), need as u32 as u64).unwrap();
-        self.rows.resize((need >> 32) as usize, 0);
+        if need == u64::MAX {
+            return Err(other());
+        }
+        let capacity = k::se_capacity(
+            self.data.len().try_into().map_err(|_| other())?,
+            need & 0xffff_ffff,
+        )
+        .unwrap();
+        let cells = (need >> 32) as usize;
+        if capacity == u32::MAX {
+            return Err(other());
+        }
+        self.rows
+            .try_reserve(cells - self.rows.len())
+            .map_err(|_| other())?;
+        self.data
+            .try_reserve(capacity as usize - self.data.len())
+            .map_err(|_| other())?;
+        if matches!(r, Scroll { .. } | Reply { .. }) {
+            self.objects.try_reserve(1).map_err(|_| other())?;
+        }
+        self.rows.resize(cells, 0);
         self.data.resize(capacity as usize, 0);
         let slot = k::se_append(
             &mut self.rows,
@@ -65,11 +87,14 @@ impl Journal {
             c.as_bytes(),
         )
         .unwrap();
-        assert_ne!(slot, u32::MAX);
+        if slot == u32::MAX {
+            return Err(other());
+        }
         if slot != 0 {
             assert_eq!(self.objects.len() + 1, slot as usize);
             self.objects.push(r)
         }
+        Ok(())
     }
     fn clear(&mut self) {
         assert_eq!(
@@ -79,8 +104,8 @@ impl Journal {
         self.objects.clear();
     }
     fn get(&self, i: usize) -> Option<Entry> {
-        use exact_session_host::StyleChange;
         use Record::*;
+        use exact_session_host::StyleChange;
         let mut row = [0; 6];
         if !k::se_row(&self.rows, i.try_into().ok()?, &mut row).unwrap() {
             return None;

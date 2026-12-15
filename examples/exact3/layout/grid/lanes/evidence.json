@@ -4,6 +4,9 @@
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
     "$LASER build $WORK/lanes.lsrk --lean --release --emit-abi $WORK/abi --static-lib $WORK/abi/liblanes.a --json",
+    "$LASER build $WORK/waterfall.lsrk --owner GdWaterfall --lean --release --emit-abi $WORK/abi --static-lib $WORK/abi/libwaterfall.a --json",
+    "rustc --edition=2021 -O $WORK/abi/owner.rs -Lnative=$WORK/abi -lstatic=waterfall -o $WORK/owner",
+    "$WORK/owner",
     "rustc --version",
     "printenv K_PIN",
     "printenv EXACT3_PIN",
@@ -14,14 +17,32 @@
     "$LASER build $WORK/portable.lsrk --target=wasm32 --lean --release -o $WORK/lanes.wasm",
     "node lanes/oracle/wasm.js $WORK/lanes.wasm",
     "$LASER test $WORK/portable.lsrk --json",
+    "$LASER test $WORK/portable.lsrk --json",
+    "$LASER test $WORK/portable.lsrk --json",
+    "$LASER test $WORK/portable.lsrk --json",
+    "$LASER test $WORK/portable.lsrk --json",
+    "$LASER test $WORK/portable.lsrk --json",
+    "$LASER test $WORK/portable.lsrk --json",
+    "$LASER test $WORK/portable.lsrk --json",
+    "$LASER test $WORK/portable.lsrk --json",
+    "$LASER test $WORK/portable.lsrk --json",
+    "$LASER test $WORK/portable.lsrk --json",
+    "$LASER test $WORK/portable.lsrk --json",
+    "$LASER test $WORK/portable.lsrk --json",
     "$LASER test $WORK/portable.lsrk --json"
   ],
   "rung3": "See ../evidence.json for the combined overlay",
   "rung1": {
-    "approved": 827,
-    "residual": 225,
-    "source_sha256": "8602f8f8386198a6e51dfeef239c38af7697f3e34ce73570ca6c615a16d5a569"
+    "approved": 1193,
+    "residual": 510,
+    "source_sha256": "f312e81ecfde154378d5a4fb2c05067a2019c3ae517ca9a1bf7a3e78d45ac0b3",
+    "waterfall": {
+      "approved": 1196,
+      "residual": 512,
+      "source_sha256": "9db1c82458ed91bcdb2c938738f07ff5c3bf33f3c332bda2d3dbc9eeae7833b2"
+    }
   },
+  "owner_cycles": 6,
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "harvest": {
     "cases": [
@@ -39,7 +60,7 @@
   },
   "rung2": {
     "vectors": 2111,
-    "tests": 89,
+    "tests": 100,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -48,7 +69,19 @@
     "wasm": 2111,
     "rejected": [
       "1\tif position<=limit:\tif position<limit:",
-      "2\twidth=start-end\twidth=1"
+      "2\twidth=start-end\twidth=1",
+      "3\tif count>4096: return 0\tif count>4097: return 0",
+      "3\tif axis==1: fallback=gd_as_self(items)\tif axis==0: fallback=gd_as_self(items)",
+      "3\tif s.count==0: return GD_LANE_LIMIT\tif s.count==1: return GD_LANE_LIMIT",
+      "3\tif not order.push(index)\tif not order.push(0)",
+      "3\tlet each=need/count\tlet each=need/(count+1)",
+      "3\tif remainder>0:\tif remainder>1:",
+      "3\tif s.index==order.len:\tif s.index+1==order.len:",
+      "3\tif s.bookmark and s.index%32==0:\tif s.bookmark and s.index%32==1:",
+      "3\tif s.pending!=0: return GD_LANE_FAIL\tif s.pending==255: return GD_LANE_FAIL",
+      "3\tif as_i64(v[18])==0: s.bookmark=false\tif as_i64(v[18])!=0: s.bookmark=false",
+      "3\ts.phase=GD_LANE_PROBE\ts.phase=GD_LANE_LAYOUT",
+      "3\tif t.maximum==2: size=item.low\tif t.maximum!=2: size=item.low"
     ],
     "vector_sha256": "fc187786d169a90db6ba3c53f75e2912bac4ac2a90800ae10bbe47da641c0954"
   }

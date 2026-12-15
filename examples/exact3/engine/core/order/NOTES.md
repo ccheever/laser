@@ -5,9 +5,17 @@ root and optionally an origin root. The arenas belong to the enclosing
 session. Pass input ids separately so that the session can keep its own
 copy after the call. A candidate can be discarded by restoring the
 previous root and truncating the two append-only arenas to their saved
-lengths. A successful turn preserves all previous snapshots. Pending
-versions currently retain their arenas until destruction. Individual
-versions still need asynchronous release.
+lengths. A successful turn preserves all previous snapshots. Before
+publishing, call core_pending_retain for the new version and keep
+its old version registered until the last reader releases it. On
+failure truncate the candidate to its saved lengths. Drop the
+three roots in order by calling core_rope_drop_start followed by
+core_rope_drop_step until true. A false result marks a checkpoint
+after 64 uniquely owned nodes. A release only follows both edges
+when the last incoming reference goes away. On a safe point between
+turns, core_rope_trim pops up to 64 dead trailing slots. Repeat until
+true. Retain all issued identities until the last root is gone.
+Independent groups of versions should use separate stores.
 
 The AVL join uses an explicit path through the taller tree. Lengths
 are bounded by u32. Height 64 exceeds the Fibonacci bound for any
@@ -17,8 +25,8 @@ Origin monotonicity detects when a permutation has been undone.
 
 The 110 turns compare the pinned private Rust keeps method including
 its comparison count, every current and previous child, head,
-encoded size and each D2 splice. The shorter first 13 turns supply
-the focused mutation replay. The budget test covers refusal during
+encoded size and each D2 splice. The first 13 turns plus a fork that
+restores monotonicity supply the focused mutation replay. The budget test covers refusal during
 path construction, retry, and publication to a short output arena.
 
 # Counted order
@@ -51,5 +59,15 @@ second 14-step trace checks refusal priority at the width limit.
 core_order_contribution projects a successful edit into an optional
 replacement or move using the caller's child span. Hidden children
 produce no edit. The allocation boundary is described in the parent
-research notes. The native oracle includes 444 lines of Rust and
-19 lines of Python. The scratch overlay adds 59 lines of setup.
+research notes. The native oracle includes 494 lines of Rust and
+28 lines of Python. The scratch overlay adds 59 lines of setup.
+
+Save core_order_reserved before preparing edits. After dropping an
+aborted candidate, core_order_rewind checks for live rows in both
+suffixes and returns false without mutation if another version uses
+them. It unlinks recycled slots and pops all three arenas to their
+prior lengths. The contiguous runtime keeps the physical capacity.
+The private tests cover 500 placed rows and versions of size 1 and
+128 with discarded preparations of size 2048. The shorter rewind
+test reuses the saved tree after cancellation and checks the free
+lists and the guard against rewinding a live candidate.

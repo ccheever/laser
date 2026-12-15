@@ -4,6 +4,8 @@ vendor/model/verdict.lsrk
 vendor/base/text.lsrk
 vendor/base/digest.lsrk
 common.lsrk
+tables/unicode.lsrk
+debug.lsrk
 digest.lsrk
 exls.lsrk
 faults.lsrk
