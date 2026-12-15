@@ -153,3 +153,28 @@ pub fn test_gc_pages_decode_error() -> bool:
 	var short: FixedArray[u8, 41]=fixed_new()
 	if gc_pages_decode_error(status: 1, at: 10, edit dst: exact.as_mut_slice())!=msg.len: return false
 	return gc_pages_decode_error(status: 1, at: 10, edit dst: short.as_mut_slice())==0
+
+pub fn test_gc_pages_signed_wire() -> bool:
+	var p: FixedArray[u64, 1444]=fixed_new()
+	let wire=b"\x02\x00\x00\x00\x00\x00\x00\x80abcd\xff\xff\xff\x7fjklm"
+	let r=gc_paged_map_decode(edit p: p.as_mut_slice(), src: wire, layout: 1, set_only: false)
+	if r.status!=0 or r.at!=wire.len: return false
+	let m=GcPagedMap(index: r.index, rows: r.rows)
+	if gc_paged_map_first_key(p: p.as_slice(), h: r.index).key!=0: return false
+	if not gc_paged_map_contains_key(p: p.as_slice(), m:, key: 4294967295): return false
+	var dst: FixedArray[u8, 20]=fixed_new()
+	dst[0]=99
+	if gc_paged_map_encode(p: p.as_slice(), m:, layout: 1, edit dst: dst.as_mut_slice().take_mut(19))!=0: return false
+	if dst[0]!=99: return false
+	if gc_paged_map_encode(p: p.as_slice(), m:, layout: 1, edit dst: dst.as_mut_slice())!=wire.len: return false
+	if not dst.as_slice().eq_at(0,wire): return false
+	return gc_pages_drop(edit p: p.as_mut_slice(), m:) and p[0]==p[2]
+
+pub fn test_gc_pages_header_space() -> bool:
+	var p: FixedArray[u64, 292]=fixed_new()
+	let b=b"\x00\x00\x00\x00"
+	let short=gc_paged_map_decode(edit p: p.as_mut_slice().take_mut(291), src: b, layout: 0, set_only: false)
+	if short.status!=4 or short.index!=0 or short.rows!=0 or short.at!=0 or p[0]!=p[2]: return false
+	let exact=gc_paged_map_decode(edit p: p.as_mut_slice(), src: b, layout: 0, set_only: false)
+	if exact.status!=0 or exact.at!=4: return false
+	return gc_pages_drop(edit p: p.as_mut_slice(), m: GcPagedMap(index: exact.index, rows: exact.rows)) and p[0]==p[2]
