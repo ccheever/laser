@@ -1,0 +1,91 @@
+"""Regenerate, check and link the snapshot consumer against the pinned workspace."""
+import json, os, platform, shutil, subprocess, sys, time
+from pathlib import Path
+import fixtures, program, replay
+
+here=Path.cwd()
+target=Path(os.environ['CARGO_TARGET_DIR']).resolve()
+src=Path(os.environ['RUST_TREE']).resolve()
+work=Path(os.environ['TMPDIR']).resolve()
+tree=target/'apple-check/exact'
+laser=os.environ['LASER']
+mode=sys.argv[1:] or []
+record=dict(compiler=os.environ['K_PIN'],rust_pin=os.environ['EXACT3_PIN'],host=platform.platform(),commands=[])
+
+def run(args,cwd=work):
+    env=os.environ.copy()
+    if args[:2]==[laser,'test'] and sys.platform=='darwin':
+        env['CCC_OVERRIDE_OPTIONS']='x-fuse-ld=lld'
+    key=str(len(record['commands']))
+    then=time.monotonic()
+    p=subprocess.run(args,cwd=cwd,env=env,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+    (work/(key+'.log')).write_text(p.stdout)
+    record['commands'].append(dict(command=' '.join(map(str,args)).replace(laser,'$LASER').replace(str(here.parent),'$APPLE').replace(str(target),'$CARGO_TARGET_DIR'),
+                                  seconds=round(time.monotonic()-then,3),exit=p.returncode))
+    if p.returncode:
+        print(p.stdout[-1400:],file=sys.stderr)
+        raise RuntimeError(f'{work}/{key}.log')
+    return p.stdout
+
+def build():
+    record['base']=program.verify_providers()
+    (work/'shot.lsrk').write_text(program.source())
+    out=json.loads(run([laser,'build','shot.lsrk','--release','--lean','--static-lib','./libshot.a',
+                        '--emit-abi','./abi','--symbol-prefix','appleshot_','--json']))
+    assert out['ok'] and out['verification_mode']=='lean4'
+    record['build']={k:v for k,v in out.items() if k in ('lsri_hash','verification_mode','ir_hash','opt','lean_approved','lean_residual')}
+    if 'APPLE_LIBRARIES' in os.environ:
+        Path(os.environ['APPLE_LIBRARIES']).write_text(str(work/'libshot.a')+'\n')
+
+def prepare():
+    if not (tree/'.ready').exists():
+        if tree.exists(): shutil.rmtree(tree)
+        shutil.copytree(src,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+        (tree/'.ready').write_text(record['rust_pin'])
+    assert (tree/'.ready').read_text()==record['rust_pin']
+    restore()
+    fixtures.install(tree,here/'oracle')
+
+def restore():
+    assert not (src/'apple/build.rs').exists()
+    (tree/'apple/build.rs').unlink(missing_ok=True)
+    for path in ['src/snapshot.rs','src/observation.rs']:
+        if (src/'apple'/path).read_bytes()!=(tree/'apple'/path).read_bytes():
+            shutil.copyfile(src/'apple'/path,tree/'apple'/path)
+    for name in ['snapshot_cases.inc','projection.inc','shot_vectors.rs']:
+        (tree/'apple/examples'/name).unlink(missing_ok=True)
+
+def traces():
+    run(['cargo','build','--offline','--locked','-p','exact-apple-session','--example','shot_vectors'],tree)
+    result=run([target/'debug/examples/shot_vectors'],tree)
+    path=here/'oracle/vectors.txt'
+    if mode==['refresh']: path.write_text(result)
+    if result!=path.read_text():
+        (work/'actual.txt').write_text(result)
+        raise RuntimeError('snapshot trace differs from stock, see actual.txt')
+    record['vectors']=len(result.splitlines())
+
+def exercise():
+    path=here/'oracle/vectors.txt'
+    text=program.source()+'\n'+replay.tests(path)
+    (work/'exercise.lsrk').write_text(text)
+    native=json.loads(run([laser,'test','exercise.lsrk','--json']))
+    assert native['ok'] and native['passed']==text.count('pub fn test_apple_')
+    record['native']=native
+    run([laser,'build','exercise.lsrk','--target=wasm32','--release','--lean','-o','exercise.wasm'])
+    record['wasm']=int(run(['node',here.parent/'oracle/wasm.js','exercise.wasm']))
+    assert record['wasm']==native['passed']
+
+def main():
+    assert mode in ([],['build'],['refresh'],['replay'])
+    build()
+    if mode==['build']: return
+    if mode!=['replay']:
+        prepare()
+        try: traces()
+        finally: restore()
+    exercise()
+    if not mode: (here/'evidence.json').write_text(json.dumps(record,indent=2)+'\n')
+    print(record['native'],record['wasm'],'Wasm',flush=True)
+
+if __name__=='__main__': main()

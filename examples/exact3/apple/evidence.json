@@ -216,7 +216,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "elapsed_ms": 11471.359
+    "elapsed_ms": 7368.292
   },
   "portable_wasm": 308,
   "admission_tests": {
@@ -228,7 +228,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "elapsed_ms": 24839.151
+    "elapsed_ms": 13610.94
   },
   "seeds": [
     {

@@ -1,0 +1,136 @@
+// A candidate consists of scene's retained rows and a geometry slab
+// indexed by the same slot. Values are x,y,width,height bits and modal.
+// Only status zero publishes either slab. 25 requests a larger loan.
+fn apple_snapshot_slot(p: u32) -> u32:
+	return (p/8-1)*5
+
+@export_abi
+pub fn apple_snapshot_apply(wire: Slice[u8], rects, roles, removed, held, prior: Slice[u32], edit rows: Slice[u32], edit geom: Slice[u32]) -> u32:
+	facets fuel
+	if (roles.len%2)!=0 or (removed.len%2)!=0: return 7
+	if wire.len<56 or wire.read_u32_le(40)!=rects.len/5 or (rects.len%5)!=0: return 7
+	if held.len<8 or held[5]>prior.len/5: return 25
+	var empty: FixedArray[u8, 1]=fixed_new()
+	let check=scene_apply(b: wire, held:, old_text: b"", edit rows:, edit dst: empty.as_mut_slice())
+	if check!=0: return check
+	let n=rows[5]
+	if n>geom.len/5: return 25
+	let changed=rects.len/5
+	let updates=roles.len/2
+	let deletions=removed.len/2
+	for j in 0..<n:
+		let id=rows[8+8*j]
+		let g=j*5
+		let old=scene_item(rows: held, id:)
+		var modal: u32=0
+		if old!=0 and wire.read_u32_le(32)==0: modal=prior[apple_snapshot_slot(old)+4]
+		if j<changed:
+			for k in 0..<4: geom[g+k]=rects[g+1+k]
+		else:
+			if old==0: return 17
+			for k in 0..<4: geom[g+k]=prior[apple_snapshot_slot(old)+k]
+		for i in 0..<updates:
+			if roles[2*i]==id:
+				modal=0
+				if roles[2*i+1]==7: modal=1
+		for i in 0..<deletions:
+			let table=removed[2*i]
+			if (table==0 or table==3) and removed[2*i+1]==id: modal=0
+		geom[g+4]=modal
+	return 0
+
+@export_abi
+pub fn apple_snapshot_modal(geom: Slice[u32]) -> bool:
+	facets fuel
+	let n=geom.len/5
+	for i in 0..<n:
+		if geom[i*5+4]!=0: return true
+	return false
+
+@export_abi
+pub fn apple_snapshot_parent(rows: Slice[u32], id: u32) -> i64:
+	facets fuel
+	let p=scene_item(rows:, id:)
+	if p==0 or rows[p+5]==0: return -1
+	return as_i64(rows[p+3])
+
+fn apple_snapshot_child(rows: Slice[u32], parent, rank: u32) -> u32:
+	facets fuel
+	let n=rows[5]
+	for i in 0..<n:
+		let p=8+8*i
+		if rows[p+4]!=rank: continue
+		if parent==0:
+			if rows[p+5]==0: return p
+		else:
+			if rows[p+5]!=0 and rows[p+3]==rows[parent]: return p
+	return 0
+
+@export_abi
+pub fn apple_snapshot_children(rows: Slice[u32], id: u32, edit dst: Slice[u32]) -> u32:
+	facets fuel
+	let p=scene_item(rows:, id:)
+	if p==0: return 0
+	var count: u32=0
+	while count<rows[5]:
+		let next=apple_snapshot_child(rows:, parent: p, rank: count)
+		if next==0: break
+		if count<dst.len: dst[count]=rows[next]
+		count+=1
+	return count
+
+fn apple_snapshot_up(rows: Slice[u32], p: u32) -> u32:
+	facets fuel
+	if rows[p+5]==0: return 0
+	return scene_item(rows:, id: rows[p+3])
+
+// Iterative preorder over slot links, with a distinct virtual root.
+// Coverage and authoring for reading order are scene-provider facts.
+@export_abi
+pub fn apple_snapshot_walk(rows, hidden: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets fuel
+	let n=rows[5]
+	if dst.len<n: return n
+	var p=apple_snapshot_child(rows:, parent: 0, rank: 0)
+	var count: u32=0
+	var seen: u32=0
+	while p!=0:
+		if seen>=n: return 4294967295
+		seen+=1
+		let slot=p/8-1
+		if slot>=hidden.len or hidden[slot]==0:
+			dst[count]=rows[p]
+			count+=1
+		let child=apple_snapshot_child(rows:, parent: p, rank: 0)
+		if child!=0:
+			p=child
+		else:
+			while p!=0:
+				let parent=apple_snapshot_up(rows:, p:)
+				let next=apple_snapshot_child(rows:, parent:, rank: rows[p+4]+1)
+				if next!=0:
+					p=next
+					break
+				p=parent
+	return count
+
+@export_abi
+pub fn apple_snapshot_place(order: Slice[u32], id: u32) -> i64:
+	facets fuel
+	for i in 0..<order.len:
+		if order[i]==id: return as_i64(i)
+	return -1
+
+@export_abi
+pub fn apple_snapshot_mask(tables: Slice[u32], template: u32) -> u64:
+	facets fuel
+	var mask: u64=0
+	for i in 0..<tables.len:
+		if tables[i]!=template: mask=mask | scene_table_bit(tables[i])
+	return mask
+
+@export_abi
+pub fn apple_snapshot_base(actual, supplied: u64, mode: u32) -> u64:
+	if mode==1: return actual
+	if mode==2: return supplied+1
+	return supplied
