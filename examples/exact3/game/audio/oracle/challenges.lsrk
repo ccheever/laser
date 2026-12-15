@@ -537,7 +537,7 @@ pub fn test_ga_segment_edges() -> bool:
 	if ga_frames_into(edit m: m.as_mut_slice(), bank: a.as_slice(), s: 64, data:, edit bus: bus.as_mut_slice(), seg:)!=1: return false
 	if m[18]!=2 or m[107]!=0 or m[120]!=0: return false
 	m[27]=2
-	let next=GaSegment(first: 0, tick: 0, start: 0, length: 1, n: 1, rate: 8000, seed: 27)
+	let next=GaSegment(first: 0, tick: 0, start: 1, length: 1, n: 1, rate: 8000, seed: 27)
 	if ga_frames_into(edit m: m.as_mut_slice(), bank: a.as_slice(), s: 64, data:, edit bus: bus.as_mut_slice(), seg: next)!=1: return false
 	return m[103]==0
 

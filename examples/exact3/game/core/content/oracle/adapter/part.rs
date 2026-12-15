@@ -1,9 +1,27 @@
 impl LookPart {
     pub fn decode(bytes: &[u8]) -> Result<Self, DecodeError> {
-        let r = k::gc_look_part_decode(bytes).unwrap();
+        let mut entries = vec![0; bytes.len().saturating_sub(20) / 24 * 4];
+        let r = k::gc_content_part_unpack(bytes, &mut entries).unwrap();
         let at = r.at as usize;
         match r.code {
-            0 => data::decode(bytes).map(Self),
+            0 => {
+                let view = |span: u64| &bytes[span as u32 as usize..][..(span >> 32) as usize];
+                let rows = entries
+                    .chunks_exact(4)
+                    .take(r.count as usize)
+                    .map(|row| LookBytes {
+                        row: row[0],
+                        key: row[1],
+                        bytes: view(row[2]).into(),
+                        spelling: std::str::from_utf8(view(row[3])).unwrap().into(),
+                    })
+                    .collect();
+                Ok(Self(Part {
+                    description: r.description,
+                    checksum: r.checksum,
+                    rows,
+                }))
+            }
             2 => Err(DecodeError::End { at }),
             _ => Err(DecodeError::Invalid {
                 at,
@@ -17,7 +35,33 @@ impl LookPart {
         }
     }
     pub fn digest(&self) -> u64 {
-        k::gc_look_part_digest(&data::encode(&self.0)).unwrap()
+        let mut entries = Vec::new();
+        let mut pool = Vec::new();
+        for r in &self.0.rows {
+            let mut append = |b: &[u8]| {
+                let span = u32::try_from(pool.len()).unwrap() as u64
+                    | (u64::try_from(b.len()).unwrap() << 32);
+                pool.extend_from_slice(b);
+                span
+            };
+            entries.extend([
+                r.row,
+                r.key,
+                append(&r.bytes),
+                append(r.spelling.as_bytes()),
+            ]);
+        }
+        let mut bytes = vec![0; 20 + 24 * self.0.rows.len() + pool.len()];
+        let n = k::gc_content_part_pack(
+            self.0.description,
+            self.0.checksum,
+            &entries,
+            &pool,
+            &mut bytes,
+        )
+        .unwrap();
+        assert_eq!(n as usize, bytes.len());
+        k::gc_look_part_digest(&bytes).unwrap()
     }
     pub fn read<A: Authored>(&self, description: u64) -> Result<LookRows, Fragment> {
         match k::gc_content_part_header(

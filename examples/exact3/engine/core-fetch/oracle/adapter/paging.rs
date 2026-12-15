@@ -27,8 +27,11 @@ pub enum PageFailure {
     InvalidRequestUrl,
 }
 pub fn normalized_request_url(s: &str) -> Option<String> {
-    let mut dst = vec![0; s.len() * 3 + 16];
-    let n = k::fetch_normalize(s.as_bytes(), &mut dst).ok()?;
+    let cap = s.len() * 4 + 16;
+    let mut dst = vec![0; cap];
+    let mut work = vec![0; s.len() + cap];
+    let (clean, normalized) = work.split_at_mut(s.len());
+    let n = k::fetch_normalize(s.as_bytes(), clean, normalized, &mut dst).ok()?;
     dst.truncate(n as usize);
     (n != 0).then(|| String::from_utf8(dst).unwrap())
 }
@@ -109,8 +112,9 @@ pub(crate) fn next(
         data.range(p, name);
         data.range(p + 2, value)
     }
-    let cap = 3 * (data.b.len() + reply.first_url.len() + reply.current_url.len()) + 16;
-    let [mut buf, mut tmp, mut base, mut dst] = std::array::from_fn(|_| vec![0; cap]);
+    let cap = 4 * (data.b.len() + reply.first_url.len() + reply.current_url.len()) + 16;
+    let [mut buf, mut tmp, mut base, mut clean, mut normalized, mut dst] =
+        std::array::from_fn(|_| vec![0; cap]);
     let mut t = [0; 4];
     let code = k::fetch_link(
         reply.first_url.as_bytes(),
@@ -121,6 +125,8 @@ pub(crate) fn next(
         &mut buf,
         &mut tmp,
         &mut base,
+        &mut clean,
+        &mut normalized,
         &mut dst,
         &mut t,
     )

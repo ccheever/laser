@@ -155,3 +155,11 @@ impl Loan for serde_json::Value {
         }
     }
 }
+variants!(55,support::DeclaredSupportStatus,0 Supported{binding},1 DeclaredRefusal{reason});
+product!(33,support::SupportRow,package_id,provider,slice,target,status,min_os,predicates,receipt_class,target_schema_digest);
+product!(34,closure::OfflinePreflightInputs,target,cert_valid,cert_expired,cert_revoked_cached,provisioning_entitlements,
+         has_app_icon,has_arm64_required_device_cap,has_privacy_manifest,has_gradle_lockfile,signed_head_bytes);
+variants!(56,closure::SymbolRef,0 Operation{package_id,name},1 Stream{package_id,name},2 View{package_id,name},3 PublishedValue{package_id,name});
+variants!(57,closure::EmbedMode,0 Standalone,1 SharedFramework,2 EmbedSingleAbi,3 EmbedMultiAbi{toolchain_abi});
+product!(35,closure::ArtifactPlan,kind,id,reached_symbols,link_ahead_slices,opted_in_activation_roots);
+product!(36,closure::AppModulePlan,app_id,target,profile,embed_mode,selected_providers,config_values,acknowledged_privileged,artifacts);

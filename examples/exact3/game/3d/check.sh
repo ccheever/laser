@@ -9,7 +9,9 @@ cd "$(dirname "$0")"
 mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
 export TMPDIR="$CARGO_TARGET_DIR" PYTHONDONTWRITEBYTECODE=1 CARGO_NET_OFFLINE=true
 # The bundled lld cannot parse the arm64e.x1 targets in SDK 27.
-if [[ -d /Library/Developer/CommandLineTools/SDKs/MacOSX26.sdk ]]; then
-    export SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.sdk
+if [[ $(uname) == Darwin && -z "${SDKROOT:-}" ]]; then
+    sdk=$(pkgutil --files com.apple.pkg.CLTools_SDK_macOS_LMOS 2>/dev/null |
+        awk '/SDKs\/MacOSX26\.sdk$/ {print "/" $0}' || true)
+    if [[ -n "$sdk" && -d "$sdk" ]]; then export SDKROOT="$sdk"; fi
 fi
 exec python3 -B oracle/check.py "$@"

@@ -68,11 +68,21 @@ fn line_case(rows: &[LineRecord], units: u32, encode: bool) {
     for r in rows {
         let mut left = 1;
         h.add_glyphs(r, &mut left);
-        steps.extend([h.finish(), left as u64, h.is_empty() as _, h.lines() as _]);
+        steps.extend([
+            h.finish(),
+            u64::try_from(left).unwrap(),
+            h.is_empty() as _,
+            u64::try_from(h.lines()).unwrap(),
+        ]);
         for max in [1, 254, 256, 245, 0, u32::MAX] {
             let mut left = max as usize;
             let done = h.add_part(r, &mut left);
-            steps.extend([h.finish(), left as _, h.is_empty() as _, h.lines() as _]);
+            steps.extend([
+                h.finish(),
+                u64::try_from(left).unwrap(),
+                h.is_empty() as _,
+                u64::try_from(h.lines()).unwrap(),
+            ]);
             if done {
                 break;
             }

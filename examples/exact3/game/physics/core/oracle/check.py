@@ -86,7 +86,7 @@ r=test(body,vectors)
 assert r["passed"]==len(vectors),r
 e["three_arm_passed"]=r["passed"]
 print(r,flush=True)
-run(laser,"build","suite.lsrk","--target=wasm32","--release","--lean","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576","-o","suite.wasm")
+run(laser,"build","suite.lsrk","--target=wasm32","--release","--lean","--wasm-ld-arg","-zstack-size=1048576","-o","suite.wasm")
 run("node",here/"oracle/wasm.mjs")
 e["wasm_passed"]=len(vectors)
 e["mutations"]=[]

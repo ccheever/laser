@@ -162,3 +162,8 @@ fn test_scene_unicode_and_retry() -> bool:
 	if scene_parse_reorder_drop_payload(raw:, edit dst: dst.as_mut_slice(), edit ends: ends.as_mut_slice())!=2: return false
 	if ends[0]!=77 or dst[0]!=0: return false
 	return scene_parse_case(raw)==1
+
+@export_abi
+fn test_scene_hex_width() -> bool:
+	facets no_gc, fuel
+	return scene_hex4(b: b"012a", pos: 0)==298 and scene_hex4(b: b"012", pos: 0)==65536

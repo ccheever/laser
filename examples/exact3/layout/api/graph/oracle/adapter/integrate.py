@@ -52,7 +52,7 @@ def overlay(peers=True):
         }
         (counts,held,s.graph.fifo[0] as u32 as usize)
     """.replace("let (family,slot)=chunk.as_ptr();","let (family,slot)=chunk.as_ptr();" if peers else "let (family,slot)=(chunk.as_ptr() as usize,0u32);"))
-    s=method(s,"retain",body='assert_eq!(self.graph.slot(2,id),1,"unknown fragment");')
+    s=method(s,"retain",body='assert!(self.graph.slot(2,id)==1,"unknown fragment");')
     s=method(s,"release_space",body="""
         self.graph.reserve(2);
         let (e,b)=self.spaces.release_edges(id);
@@ -70,6 +70,7 @@ def overlay(peers=True):
     acquire="""
         f.children.hold(self);
         f.children.give();
+        check_fragment(&f);
         let mut s=self.store.borrow_mut();
     """
     s=method(s,"retain_space_inner",body="self.acquire(id,false,None);")
@@ -91,6 +92,7 @@ def overlay(peers=True):
     """)
     prev="""
         let mut s=self.store.borrow_mut();
+        let index=usize::try_from(u32::try_from(index).ok()?).ok()?;
         let child=s.fragments.get(&parent)?.0.children.get(index)?.fragment;
         let mut dst=[0];
     """
@@ -105,7 +107,7 @@ def overlay(peers=True):
             if !ready { return None }
             let answer=store.lines.get_or_insert_with(||Box::<crate::lines::InternedLines>::default()).poll(lookup,budget);
             let offered=answer.and_then(|_|lookup.take_records());
-            let n=offered.as_ref().map_or(0, |v| v.len() as u32);
+            let n=offered.as_ref().map_or(0, |v| span_len(v.len()));
             let cursor=offered.as_ref().map(|_|store.graph.handle());
             let g=&mut store.graph;
             let prior=g.fifo[0];
@@ -147,7 +149,7 @@ def overlay(peers=True):
         """,
         "fragment_count":"k::la_graph_count(&self.store.borrow().graph.slots).unwrap() as usize",
         "contains":"k::la_graph_live(&self.store.borrow().graph.slots,id.0).unwrap()",
-        "release":"let mut s=self.store.borrow_mut(); s.graph.reserve(1); assert_eq!(s.graph.slot(3,id),1);",
+        "release":"let mut s=self.store.borrow_mut(); s.graph.reserve(1); assert!(s.graph.slot(3,id)==1,\"unknown fragment\");",
         "has_pending_releases":"!self.release_queue().is_empty()",
         "natural_flag":"match self.store.borrow_mut().graph.flag(0,node,gen,slot,false){0=>None,1=>Some(false),3=>Some(true),_=>unreachable!()}",
         "set_natural_flag":"""let mut s=self.store.borrow_mut();
@@ -209,9 +211,10 @@ def integrate(small=False):
         assert counts and all(c[1:]==("0","0") for c in counts)
         results.append(dict(command=" ".join(cmd),passed=sum(int(c[0]) for c in counts)))
         print(results[-1])
-    from adapter.peers import fixtures
-    joined=fixtures(work,env,OUT)
-    results.append(dict(command="rustc --test layout/api/tests/{publication,reuse}.rs with the joined tree fixture binding",passed=sum(joined.values()),files=joined))
+    from adapter.peers import fixtures,token_probe
+    joined,refusals=fixtures(work,env,OUT)
+    tokens=token_probe(work,env,OUT)
+    results.append(dict(command="rustc --test layout/api/tests/{publication,reuse}.rs with the joined tree fixture binding",passed=sum(joined.values()),files=joined,refusal_observations=refusals,token_offers=tokens))
     print(results[-1])
     return results
 

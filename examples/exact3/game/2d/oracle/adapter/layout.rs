@@ -53,7 +53,7 @@ impl GlyphSource for PreparedSet {
             text.alignment as u32,
             self.line_height.to_bits(),
             self.baseline.to_bits(),
-            self.replacement as u32,
+            u32::try_from(self.replacement).expect("glyph index exceeds u32"),
             &glyphs,
             &pairs,
             dst,

@@ -43,7 +43,7 @@ pin = Path(os.getenv("KPORT","."))/"compiler-pin"
 exact = pin.with_name("exact3-pin")
 receipt = dict(host=platform.platform(),
     exact3=exact.read_text().strip() if exact.is_file() else os.environ.get("EXACT3_PIN","fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"),
-    compiler=pin.read_text().strip() if pin.exists() else os.environ.get("COMPILER_PIN",hashlib.sha256(Path(laser).read_bytes()).hexdigest()),
+    compiler=os.environ["K_PIN"],
     joined_sha256=hashlib.sha256(full.encode()).hexdigest(),rung1=dict(commands=log.copy(),sites=lean))
 log.clear()
 game = Path(os.environ["RUST_TREE"])/"game"
@@ -87,6 +87,8 @@ for game_type in ["Claims","Twice"]:
     case=case.replace(line,line+f"\n    registry_case(&refused,{game_type}::registration().lists());")
 Path("follow.rs").write_text(parts[0]+case)
 os.environ["CARGO_MANIFEST_DIR"]=str(game/"core")
+from generate import generate
+generated=generate(here,game,compile_driver,run)
 compile_driver("record")
 vectors=run("./record",save="vectors.txt").splitlines()
 rows=[r for r in vectors if r[0].isdigit()]
@@ -113,6 +115,7 @@ for i,(status,count,found,raw) in enumerate(signatures):
     blob=literal(bytes.fromhex(raw))
     tests+=f"\npub fn test_gc_tree_signatures_{i}() -> bool:\n\treturn gc_tree_inspect(bytes: {blob}, count: {count}, found: {found})=={status}\n"
 tests+=(here/"private.lsrk").read_text()
+tests+=(here/"stream.lsrk").read_text()
 tests+=(here/"branches.lsrk").read_text()
 for i,case in enumerate(saved):
     blob=literal(b"".join(struct.pack("<Q",int(x)) for x in case))
@@ -121,7 +124,11 @@ messages=[r.split(" ",4)[1:] for r in vectors if r.startswith("m ")]
 for code,c,p,message in messages:
     tests+=f"\npub fn test_gc_tree_text_{code}() -> bool:\n\treturn gc_tree_text(code: {code}, child: {c}, parent: {p}, expected: {literal(message.encode())})\n"
 tests+=(here/"trace.lsrk").read_text()
+transitions=0
 for i,case in enumerate(sorted(Path.cwd().glob("trace*.bin"))):
+    count,remainder=divmod(case.stat().st_size-320,448)
+    assert count>0 and not remainder
+    transitions+=count
     assert case.read_bytes()==bytes.fromhex((here/(case.stem+".hex")).read_text())
     blob=literal(case.read_bytes())
     tests+=f"\npub fn test_gc_tree_edits_{i}() -> u32:\n\treturn gc_tree_trace({blob})\n"
@@ -185,6 +192,18 @@ edits=[
     ("decode","if some!=0:","if some==0:"),
     ("require","if ((seen>>i)&1)==0:", "if false:"),
     ("error","it is under itself","it is under another"),
+    ("probe","if plan.action==3: r.op=1","if plan.action==3: r.op=2"),
+    ("walklimit","if r.at<roots:\n\t\t\tr.op=7","if r.at<=roots:\n\t\t\tr.op=7"),
+    ("writelimit","if r.at<rows: r.op=9","if r.at<=rows: r.op=9"),
+    ("report","if done==4 and (faults&32)==0:","if done==4:"),
+    ("flat","if done==3 and (faults&16)!=0:","if false:"),
+    ("feed","if (mode&2)!=0: return 5","if (mode&2)==0: return 5"),
+    ("chain","if count==total: r.mode=1","if count!=total: r.mode=1"),
+    ("grow","if count>=limit: return 0","if count>limit: return 0"),
+    ("presence","if has:\n\t\tp.request=1","if not has:\n\t\tp.request=1"),
+    ("advance","s.word=word+1","s.word=word"),
+    ("observe","if not observed: return c","if observed: return c"),
+    ("runerror","r.offset=bytes.len&0xfffffffc","r.offset=bytes.len"),
     ("digits","buf[at]=118","buf[at]=117"),
 ]
 cases=[]
@@ -199,8 +218,8 @@ count=tests.count("pub fn test_gc_")
 assert f"{count}/{count} passed" in output
 receipt["rung2"]=dict(
     commands=log+["laser test mutants.lsrk --target=native64"],reference_cases=len(cases),
-    cursors=len(rows),wasm_cursors=len(rows),saved=len(saved),messages=len(messages),
-    between=len(turns),registrations=len(registrations),signatures=len(signatures),edits=60,
+    generated=generated,cursors=len(rows),wasm_cursors=len(rows),saved=len(saved),messages=len(messages),
+    between=len(turns),registrations=len(registrations),signatures=len(signatures),edits=transitions,
     mutants=[e[0] for e in edits],tests=count,
     vectors_sha256=hashlib.sha256(Path("vectors.txt").read_bytes()).hexdigest(),
     test_join_sha256=hashlib.sha256(Path("tests.lsrk").read_bytes()).hexdigest())

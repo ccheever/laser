@@ -1,0 +1,4 @@
+// The caller owns an opaque held payload whose finalizer can depend on
+// the registered leaf. Release at discard, even if the slot was reused.
+fn discard(id: u32, release: fn(u32) -> void) -> void:
+	let _=release(id)

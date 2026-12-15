@@ -1,0 +1,306 @@
+// Fixed-width row shared by computed styles and the style codec.
+fn core_style_word(tag, a: u32) -> CoreStyleValue:
+	return CoreStyleValue(tag:, a:, b: 0, c: 0)
+
+fn core_style_pair(tag, a, b: u32) -> CoreStyleValue:
+	return CoreStyleValue(tag:, a:, b:, c: 0)
+
+fn core_style_none() -> CoreStyleValue:
+	return core_style_word(tag: 0, a: 0)
+
+fn core_style_choice(tag: u32, n: i32) -> CoreStyleValue:
+	if n<0: return core_style_none()
+	return core_style_word(tag:, a: as_u32(n))
+
+fn core_style_keyword(n: u32) -> CoreStyleValue:
+	return core_style_word(tag: 12, a: n)
+
+fn core_literal_eq(s, word: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return base_compare(a: s, b: word)==0
+
+fn core_literal_suffix(s, suffix: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return suffix.len<=s.len and core_literal_eq(s: s.tail(s.len-suffix.len), word: suffix)
+
+fn core_named_id(s: Slice[u8], link: u32) -> i32:
+	facets no_gc, fuel
+	if (link&1)==0 or s.len==0: return -1
+	let key=core_literal_word(s:, words: CORE_FONT_NAMES, fold: true)
+	if key<0: return -1
+	return key/2
+
+fn core_style_signed(p: u32) -> bool:
+	return (p>=19 and p<=22) or (p>=49 and p<=52) or (p>=80 and p<=83) or p==58
+
+fn core_style_relative(p: u32) -> bool:
+	return core_style_signed(p) or p==1 or p==2 or p==24 or p==25 or (p>=28 and p<=35) or p==48 or (p>=76 and p<=79)
+
+fn core_fractional_points(p, bits: u32) -> CoreStyleValue:
+	if (bits&0x7fffffff)>=0x7f800000: return core_style_none()
+	if p!=4 and not core_style_relative(p): return core_style_none()
+	if not core_style_signed(p) and f32_from_bits(bits)<0.0: return core_style_none()
+	return core_style_word(tag: 17, a: bits)
+
+fn core_literal_length(p: u32, n: f64, signed: bool) -> CoreStyleValue:
+	let units=n*64.0
+	if not signed and n<0.0: return core_style_none()
+	if not (units>= -2147483647.0 and units<=2147483647.0): return core_style_none()
+	let raw=f64_to_i32_sat(units)
+	if units==i32_to_f64(raw): return core_style_word(tag: 1, a: as_u32(raw))
+	return core_fractional_points(p:, bits: f32_to_bits(f64_to_f32(n)))
+
+fn core_literal_hex(s: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if (s.len!=7 and s.len!=9) or s[0]!=35: return CORE_FONT_REFUSED
+	var color: u32=0
+	for i in 1..<s.len:
+		let h=base_nibble(as_u32(s[i]))
+		if h==16: return CORE_FONT_REFUSED
+		color=(color<<4)|h
+	if s.len==7: color=(color<<8)|255
+	return as_u64(color)
+
+fn core_literal_color(s: Slice[u8]) -> CoreStyleValue:
+	facets no_gc, fuel
+	let color=core_literal_hex(s)
+	if color!=CORE_FONT_REFUSED: return core_style_word(tag: 4, a: as_u32(color))
+	if s.len<13 or s[s.len-1]!=41 or not core_literal_eq(s: s.take(11), word: b"light-dark("): return core_style_none()
+	let raw=s.tail(11).take(s.len-12)
+	let split=base_find(s: raw, needle: b",", start: 0)
+	if split<0: return core_style_none()
+	let first=raw.take(as_u32(split))
+	let second=raw.tail(as_u32(split)+1)
+	let l=core_literal_trim(first)
+	let d=core_literal_trim(second)
+	let light=core_literal_hex(first.tail(l.start).take(l.end-l.start))
+	let dark=core_literal_hex(second.tail(d.start).take(d.end-d.start))
+	if light==CORE_FONT_REFUSED or dark==CORE_FONT_REFUSED: return core_style_none()
+	return core_style_pair(tag: 19, a: as_u32(light), b: as_u32(dark))
+
+fn core_ratio_integer(n: f32) -> bool:
+	if n>=16777216.0: return true
+	return f32_to_f64(n)==i32_to_f64(f64_to_i32_sat(f32_to_f64(n)))
+
+fn core_ratio_value(tag: u32, w, h: f64) -> CoreStyleValue:
+	facets no_gc, fuel
+	let x=f64_to_f32(w)
+	let y=f64_to_f32(h)
+	if f32_to_f64(x)!=w or f32_to_f64(y)!=h:
+		var scale: f64=10.0
+		var largest=w
+		if h>w: largest=h
+		while largest*scale<=f32_to_f64(f32_from_bits(0x7f7fffff)):
+			let a=f64_to_f32(w*scale)
+			let b=f64_to_f32(h*scale)
+			if core_ratio_integer(a) and core_ratio_integer(b) and f32_to_f64(a)/scale==w and f32_to_f64(b)/scale==h:
+				return core_style_pair(tag:, a: f32_to_bits(a), b: f32_to_bits(b))
+			scale=scale*10.0
+	return core_style_pair(tag:, a: f32_to_bits(x), b: f32_to_bits(y))
+
+fn core_ratio_part(s: Slice[u8], r: CoreRange) -> f64:
+	facets no_gc, fuel
+	let parsed=base_read_decimal(s: s.tail(r.start).take(r.end-r.start), single: false)
+	if parsed.status!=0: return -1.0
+	let n=f64_from_bits(parsed.bits)
+	if n>=0.0 and f64_to_f32(n)<f32_from_bits(0x7f800000): return n
+	return -1.0
+
+fn core_literal_ratio(s: Slice[u8]) -> CoreStyleValue:
+	facets no_gc, fuel
+	var tag: u32=23
+	var w: f64= -1.0
+	var h: f64=1.0
+	var pos: u32=0
+	while pos<s.len:
+		let tok=core_literal_token(s:, pos:, ratio: true)
+		if tok.start==tok.end: break
+		pos=tok.end
+		if base_ascii_eq(a: s.tail(tok.start).take(pos-tok.start), b: b"auto"):
+			if tag==24: return core_style_none()
+			tag=24
+			continue
+		if w>=0.0: return core_style_none()
+		w=core_ratio_part(s:, r: tok)
+		if w<0.0: return core_style_none()
+		let next=core_literal_token(s:, pos:, ratio: true)
+		if next.start<s.len and s[next.start]==47:
+			let den=core_literal_token(s:, pos: next.end, ratio: true)
+			h=core_ratio_part(s:, r: den)
+			if h<0.0: return core_style_none()
+			pos=den.end
+	if w>=0.0: return core_ratio_value(tag:, w:, h:)
+	if tag==24: return core_style_word(tag: 3, a: 0)
+	return core_style_none()
+
+fn core_literal_box_size(p: u32) -> bool:
+	return p==1 or p==2 or p==48 or (p>=32 and p<=35)
+
+fn core_literal_pad(p: u32) -> bool:
+	return p==9 or (p>=28 and p<=31)
+
+fn core_literal_px(p: u32) -> bool:
+	return core_literal_box_size(p) or core_literal_pad(p) or p==4 or p==24 or p==25 or p==10 or p==11
+
+fn core_literal_number(p: u32, n: f64) -> CoreStyleValue:
+	if p>=36 and p<=39:
+		let bits=f32_to_bits(f64_to_f32(n))
+		if n>=0.0 and (bits&0x7fffffff)<0x7f800000: return core_style_word(tag: 13, a: bits)
+	if p==16 and n>=1.0 and n<=1000.0:
+		let k=f64_to_i32_sat(n)
+		if i32_to_f64(k)==n: return core_style_keyword(as_u32(k))
+	if p==13 or p==47:
+		if n==0.0 or (n>=0.00000095367431640625 and n<=1048576.0):
+			return core_style_word(tag: 13, a: f32_to_bits(f64_to_f32(n)))
+	if p==64 and n>=0.0 and n<=1.0: return core_style_word(tag: 13, a: f32_to_bits(f64_to_f32(n)))
+	if p==67 and n>=0.0 and n<f64_from_bits(0x7ff0000000000000): return core_ratio_value(tag: 23, w: n, h: 1.0)
+	if core_literal_px(p): return core_literal_length(p:, n:, signed: false)
+	if p!=58 and core_style_signed(p): return core_literal_length(p:, n:, signed: true)
+	return core_style_none()
+
+fn core_literal_weight(s: Slice[u8]) -> CoreStyleValue:
+	facets no_gc, fuel
+	if core_literal_eq(s:, word: b"-exact-heading-title-weight"): return core_style_word(tag: 15, a: 0)
+	if core_literal_eq(s:, word: b"normal"): return core_style_keyword(400)
+	if core_literal_eq(s:, word: b"bold"): return core_style_keyword(700)
+	var weight: FixedArray[u64, 1]=fixed_new()
+	if base_integer(s:, is_signed: false, edit dst: weight.as_mut_slice())!=0: return core_style_none()
+	if weight[0]<1 or weight[0]>1000: return core_style_none()
+	return core_style_keyword(as_u32(weight[0]))
+
+fn core_literal_option(s, words: Slice[u8], tag, base: u32) -> CoreStyleValue:
+	facets no_gc, fuel
+	let at=core_literal_word(s:, words:, fold: false)
+	if at<0: return core_style_none()
+	return core_style_word(tag:, a: base+as_u32(at))
+
+// Ordinals follow the schema. Identical spellings need different
+// offsets for align-self and justify-items, which does not admit auto.
+fn core_literal_enum(p: u32, s: Slice[u8]) -> CoreStyleValue:
+	facets no_gc, fuel
+	if p==8 and core_literal_eq(s:, word: b"normal"): return core_style_word(tag: 7, a: 3)
+	if p==62 and core_literal_eq(s:, word: b"line-through underline"): return core_style_keyword(3)
+	if p>=40 and p<=43:
+		return core_literal_option(s:, words: b"none\x00hidden\x00solid\x00inset\x00dotted\x00dashed\x00", tag: 12, base: 0)
+	if p==17:
+		return core_literal_option(s:, words: b"auto\x00none\x00", tag: 12, base: 1)
+	if p==15:
+		return core_literal_option(s:, words: b"left\x00center\x00right\x00justify\x00start\x00end\x00", tag: 12, base: 1)
+	if p==12:
+		return core_literal_option(s:, words: b"content-box\x00border-box\x00", tag: 12, base: 0)
+	if p==14:
+		return core_literal_option(s:, words: b"static\x00relative\x00absolute\x00sticky\x00", tag: 12, base: 0)
+	if p==6:
+		return core_literal_option(s:, words: b"block\x00flex\x00none\x00grid\x00", tag: 5, base: 0)
+	if p==7:
+		return core_literal_option(s:, words: b"row\x00column\x00", tag: 6, base: 0)
+	if p==5:
+		return core_literal_option(s:, words: b"ltr\x00rtl\x00", tag: 8, base: 0)
+	if p==26 or p==27:
+		return core_literal_option(s:, words: b"normal\x00start\x00end\x00center\x00flex-start\x00flex-end\x00space-between\x00space-around\x00space-evenly\x00stretch\x00", tag: 12, base: 0)
+	if p==44:
+		return core_literal_option(s:, words: b"auto\x00normal\x00start\x00end\x00center\x00flex-start\x00flex-end\x00stretch\x00baseline\x00", tag: 12, base: 0)
+	if p==84:
+		return core_literal_option(s:, words: b"normal\x00start\x00end\x00center\x00flex-start\x00flex-end\x00stretch\x00baseline\x00", tag: 12, base: 1)
+	if p==45 or p==46:
+		return core_literal_option(s:, words: b"visible\x00hidden\x00scroll\x00auto\x00clip\x00", tag: 12, base: 0)
+	if p==23:
+		return core_literal_option(s:, words: b"nowrap\x00wrap\x00wrap-reverse\x00", tag: 12, base: 0)
+	if p==8:
+		return core_literal_option(s:, words: b"start\x00center\x00end\x00stretch\x00flex-start\x00flex-end\x00baseline\x00", tag: 7, base: 0)
+	if p==60:
+		return core_literal_option(s:, words: b"normal\x00pre-wrap\x00nowrap\x00pre-line\x00pre\x00", tag: 12, base: 0)
+	if p==61:
+		return core_literal_option(s:, words: b"clip\x00ellipsis\x00", tag: 12, base: 0)
+	if p==62:
+		return core_literal_option(s:, words: b"none\x00underline\x00line-through\x00underline line-through\x00", tag: 12, base: 0)
+	if p==87:
+		return core_literal_option(s:, words: b"fixed\x00content\x00", tag: 12, base: 0)
+	if p==68:
+		return core_literal_option(s:, words: b"normal\x00break-word\x00anywhere\x00", tag: 12, base: 0)
+	if p==69:
+		return core_literal_option(s:, words: b"none\x00manual\x00auto\x00", tag: 12, base: 0)
+	if p==85:
+		return core_literal_option(s:, words: b"none\x00trim-start\x00trim-end\x00trim-both\x00", tag: 12, base: 0)
+	if p==86:
+		return core_literal_option(s:, words: b"auto\x00text\x00cap\x00ex\x00text-alphabetic\x00cap-alphabetic\x00ex-alphabetic\x00", tag: 12, base: 0)
+	if p==70:
+		return core_literal_option(s:, words: b"auto\x00balance\x00", tag: 12, base: 0)
+	if p==71:
+		return core_literal_option(s:, words: b"none\x00uppercase\x00lowercase\x00capitalize\x00", tag: 12, base: 0)
+	return core_style_none()
+
+fn core_literal_str(p: u32, s: Slice[u8], link: u32) -> CoreStyleValue:
+	facets no_gc, fuel
+	if base_validate(s)!=as_u64(s.len): return core_style_none()
+	if p==3: return core_literal_color(s)
+	if p==16: return core_literal_weight(s)
+	if p==67: return core_literal_ratio(s)
+	if p==75: return core_style_choice(tag: 12, n: core_scrollbar_width(s))
+	if p==65: return core_style_choice(tag: 12, n: core_scroll_snap_type(s))
+	if p==66: return core_style_choice(tag: 12, n: core_scroll_snap_align(s))
+	if p==64:
+		let num=base_read_decimal(s:, single: true)
+		let f=f32_from_bits(as_u32(num.bits))
+		if num.status!=0 or not (f>=0.0 and f<=1.0): return core_style_none()
+		return core_style_word(tag: 13, a: as_u32(num.bits))
+	if p==56 or p==4 or p==1 or p==2 or p==48:
+		let r=core_literal_trim(s)
+		let key=s.tail(r.start).take(r.end-r.start)
+		if p==56:
+			return core_literal_option(s: key, words: b"system-ui\x00ui-sans-serif\x00sans-serif\x00ui-serif\x00serif\x00ui-monospace\x00monospace\x00ui-rounded\x00", tag: 12, base: 0)
+		if p==4:
+			if key.len!=0 and key[0]==45: return core_style_choice(tag: 14, n: core_named_id(s: key, link:))
+			if core_literal_suffix(s:, suffix: b"em") and not core_literal_suffix(s:, suffix: b"rem"):
+				let factor=base_read_decimal(s: s.take(s.len-2), single: true)
+				let bits=as_u32(factor.bits)
+				if factor.status!=0 or f32_from_bits(bits)<0.0 or (bits&0x7fffffff)>=0x7f800000: return core_style_none()
+				return core_style_word(tag: 13, a: bits)
+		else:
+			let content=core_literal_word(s: key, words: b"min-content\x00max-content\x00fit-content\x00", fold: true)
+			if content>=0: return core_style_keyword(as_u32(content))
+	let signed=p!=58 and core_style_signed(p)
+	let side=p>=36 and p<=39
+	if side and core_literal_eq(s:, word: b"-exact-hairline"): return core_style_word(tag: 32, a: 0)
+	if signed or core_literal_box_size(p):
+		if core_literal_eq(s:, word: b"auto"): return core_style_word(tag: 3, a: 0)
+	if signed or core_literal_box_size(p) or core_literal_pad(p):
+		if core_literal_suffix(s:, suffix: b"%"): return core_style_choice(tag: 2, n: core_basis_points(s.take(s.len-1)))
+	if signed or side or core_literal_px(p) or p==53:
+		if core_literal_suffix(s:, suffix: b"rem"):
+			let num=base_read_decimal(s: s.take(s.len-3), single: true)
+			let bits=as_u32(num.bits)
+			if num.status!=0 or (bits&0x7fffffff)>=0x7f800000: return core_style_none()
+			if not signed and not side and f32_from_bits(bits)<0.0: return core_style_none()
+			return core_style_word(tag: 26, a: bits)
+		if p!=53 and core_literal_suffix(s:, suffix: b"px"):
+			let num=base_read_decimal(s: s.take(s.len-2), single: false)
+			if num.status==0: return core_literal_number(p:, n: f64_from_bits(num.bits))
+		return core_style_none()
+	return core_literal_enum(p:, s:)
+
+// kind 0 and 1 carry a boolean or a raw binary64 word. Only kind 2
+// borrows the text, for the duration of this call.
+fn core_value_in(property, kind: u32, bits: u64, s: Slice[u8], link: u32) -> CoreStyleValue:
+	facets no_gc, fuel
+	var p=property
+	if p>=80 and p<=83: p=49
+	if p>=76 and p<=79: p=28
+	if kind==0 and p==18 and bits<=1: return core_style_keyword(as_u32(bits))
+	if kind==1: return core_literal_number(p:, n: f64_from_bits(bits))
+	if kind==2: return core_literal_str(p:, s:, link:)
+	return core_style_none()
+
+@export_abi
+pub fn core_literal_export(property, kind: u32, bits: u64, s: Slice[u8], link: u32, edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if dst.len<2: return 0
+	let value=core_value_in(property:, kind:, bits:, s:, link:)
+	if value.tag!=0:
+		dst[0]=value.a
+		dst[1]=value.b
+	return value.tag
+
+@export_abi
+pub fn core_accepts_fraction(property, bits: u32) -> bool:
+	return core_fractional_points(p: property, bits:).tag!=0

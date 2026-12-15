@@ -8,6 +8,8 @@ pub fn test_ch_link() -> bool:
 	if ch_reserve(op: 10, prefix: 1, base: 2, length: 8, edit dst: dst.as_mut_slice())!=0: return false
 	if ch_route(effect: 20, port: port.as_slice(), data: b"\x0b\x00\x00\x00\x00\x00\x00\x00\x01", edit h: h.as_mut_slice())!=EXPECTED_CANCEL: return false
 	if ch_route(effect: 20, port: port.as_slice(), data: b"\x00\x00\x00\x00\x07", edit h: h.as_mut_slice())!=0 or h[5]!=7: return false
+	// The production resume uses the two-field catalog, never the text fixture.
+	if h[18]!=2: return false
 	if ch_route(effect: 20, port: port.as_slice(), data: b"\x07", edit h: h.as_mut_slice())!=44: return false
 	if ch_route(effect: 21, port: port.as_slice(), data: b"\x03\x00\x00\x00\x00", edit h: h.as_mut_slice())!=29: return false
 	if ch_route(effect: 22, port: port.as_slice(), data: b"\x02", edit h: h.as_mut_slice())!=32: return false
@@ -24,6 +26,13 @@ pub fn test_ch_host() -> bool:
 	raw[4]=235
 	state[1]=72
 	q[5]=4096
+	if ch_host(effect: 20, raw: raw.as_slice(), state: state.as_slice(), q: q.as_slice(), edit args: args.as_mut_slice())!=0: return false
+	if ch_host(effect: 32, raw: raw.as_slice(), state: state.as_slice(), q: q.as_slice(), edit args: args.as_mut_slice())!=0: return false
+	q[16]=4
+	if ch_host(effect: 20, raw: raw.as_slice().take(4), state: state.as_slice(), q: q.as_slice(), edit args: args.as_mut_slice())!=0: return false
+	if ch_host(effect: 20, raw: raw.as_slice(), state: state.as_slice().take(23), q: q.as_slice(), edit args: args.as_mut_slice())!=0: return false
+	if ch_host(effect: 20, raw: raw.as_slice(), state: state.as_slice(), q: q.as_slice().take(16), edit args: args.as_mut_slice())!=0: return false
+	if ch_host(effect: 20, raw: raw.as_slice(), state: state.as_slice(), q: q.as_slice(), edit args: args.as_mut_slice().take_mut(2))!=0: return false
 	q[16]=4
 	if ch_host(effect: 20, raw: raw.as_slice(), state: state.as_slice(), q: q.as_slice(), edit args: args.as_mut_slice())!=1: return false
 	if args[0]!=12 or args[1]!=20 or args[2]!=72: return false
@@ -33,6 +42,16 @@ pub fn test_ch_host() -> bool:
 	q[16]=8
 	if ch_host(effect: 24, raw: raw.as_slice(), state: state.as_slice(), q: q.as_slice(), edit args: args.as_mut_slice())!=3: return false
 	if args[0]!=12 or args[1]!=24 or args[2]!=4096: return false
+	q[16]=6
+	if ch_host(effect: 22, raw: raw.as_slice(), state: state.as_slice(), q: q.as_slice(), edit args: args.as_mut_slice())!=1: return false
+	q[16]=7
+	if ch_host(effect: 23, raw: raw.as_slice(), state: state.as_slice(), q: q.as_slice(), edit args: args.as_mut_slice())!=1: return false
+	q[16]=9
+	if ch_host(effect: 25, raw: raw.as_slice(), state: state.as_slice(), q: q.as_slice(), edit args: args.as_mut_slice())!=2: return false
+	q[16]=10
+	if ch_host(effect: 26, raw: raw.as_slice(), state: state.as_slice(), q: q.as_slice(), edit args: args.as_mut_slice())!=1: return false
+	q[16]=11
+	if ch_host(effect: 27, raw: raw.as_slice(), state: state.as_slice(), q: q.as_slice(), edit args: args.as_mut_slice())!=0: return false
 	raw[2]=32
 	if ch_host(effect: 32, raw: raw.as_slice(), state: state.as_slice(), q: q.as_slice(), edit args: args.as_mut_slice())!=5: return false
 	if args[0]!=12 or args[1]!=32 or args[2]!=0: return false
@@ -57,6 +76,18 @@ pub fn test_ch_host() -> bool:
 	raw[2]=44
 	if ch_host(effect: 44, raw: raw.as_slice(), state: state.as_slice(), q: q.as_slice(), edit args: args.as_mut_slice())!=4: return false
 	if args[0]!=12 or args[1]!=44 or args[2]!=0: return false
+	raw[2]=35
+	if ch_host(effect: 35, raw: raw.as_slice(), state: state.as_slice(), q: q.as_slice(), edit args: args.as_mut_slice())!=5: return false
+	raw[2]=36
+	if ch_host(effect: 36, raw: raw.as_slice(), state: state.as_slice(), q: q.as_slice(), edit args: args.as_mut_slice())!=2: return false
+	raw[2]=38
+	if ch_host(effect: 38, raw: raw.as_slice(), state: state.as_slice(), q: q.as_slice(), edit args: args.as_mut_slice())!=2: return false
+	raw[2]=39
+	if ch_host(effect: 39, raw: raw.as_slice(), state: state.as_slice(), q: q.as_slice(), edit args: args.as_mut_slice())!=2: return false
+	raw[2]=41
+	if ch_host(effect: 41, raw: raw.as_slice(), state: state.as_slice(), q: q.as_slice(), edit args: args.as_mut_slice())!=2: return false
+	raw[2]=45
+	if ch_host(effect: 45, raw: raw.as_slice(), state: state.as_slice(), q: q.as_slice(), edit args: args.as_mut_slice())!=0: return false
 	raw[2]=99
 	if ch_host(effect: 99, raw: raw.as_slice(), state: state.as_slice(), q: q.as_slice(), edit args: args.as_mut_slice())!=0: return false
 	if ch_invalid(edit dst: dst.as_mut_slice())!=26: return false

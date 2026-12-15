@@ -1,0 +1,13 @@
+// Two bits per column, in Paused, Autoplay, Loop, Muted, Playsinline,
+// Controls order. Zero means absent or non-Boolean, one false, two true.
+@export_abi
+pub fn ce_fields_video_flags(columns: u32, bundled: bool) -> u32:
+	let paused=columns&3
+	var bits: u32=0
+	if paused==2 or (paused==0 and (columns&12)!=8): bits=1
+	if (columns&48)==32: bits=bits|2
+	if (columns&192)==128: bits=bits|4
+	if (columns&768)==512: bits=bits|8
+	if bundled: bits=bits|16
+	if (columns&3072)==2048: bits=bits|32
+	return bits

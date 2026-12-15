@@ -68,7 +68,8 @@ def main():
         counts.update(totals)
         writer.writerow([path, len(rows), totals['refused'], totals['timeout'], totals['SURVIVED']])
     print('Seeded', sum(counts.values()), dict(counts), file=sys.stderr)
-    expected = Counter(map(key, read(Path('mutation-survivors.tsv'))))
+    expected = Counter(key(r) for r in read(Path('mutation-survivors.tsv'))
+                       if r['origin']=='kmutate')
     if expected != survivors:
         print('New', survivors-expected, 'Missing', expected-survivors, file=sys.stderr)
         raise SystemExit(1)

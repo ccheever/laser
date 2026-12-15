@@ -8,8 +8,13 @@ pub fn idp_size(width, height: u32, stride, actual, limit: u64, padded: bool) ->
 	if padded:
 		if stride<row: return IdpSize(status: 2, expected: row, packed: 0)
 		pitch=stride
-	if pitch>limit/as_u64(height): return r
-	r.expected=pitch*%as_u64(height)
+	// Split the pitch into limbs. A quotient guard with UINT64_MAX
+	// can lower back to an unavailable wide product in Wasm.
+	let high=(pitch>>32)*%as_u64(height)
+	let low=(pitch&0xffffffff)*%as_u64(height)
+	if high>0xffffffff or (low>>32)>0xffffffff-high: return r
+	r.expected=(high<<32)+%low
+	if r.expected>limit: return r
 	r.packed=row*%as_u64(height)
 	r.status=0
 	if actual<r.expected or (not padded and actual!=r.expected): r.status=3
@@ -17,7 +22,9 @@ pub fn idp_size(width, height: u32, stride, actual, limit: u64, padded: bool) ->
 
 @export_abi
 pub fn idp_unpack(raw: Slice[u8], edit dst: Slice[u8], pitch, width: u32) -> u32:
+	if width==0 or width>1073741823: return 0
 	let row=width*4
+	if pitch<row or dst.len%row!=0 or as_u64(dst.len/row)*as_u64(pitch)>as_u64(raw.len): return 0
 	for i in 0..<dst.len:
 		dst[i]=raw.at((i/row)*pitch+(i%row))
 	return dst.len
@@ -129,3 +136,88 @@ pub fn idp_visibility(extent: u32, visible, translucent, blocked: bool) -> u32:
 	if visible: return 2
 	if translucent and not blocked: return 3
 	return 4
+
+@export_abi
+pub fn idp_viewport(w, h, rw, rh: u32) -> bool:
+	return w==rw and h==rh
+
+@export_abi
+pub fn idp_readback(present, rgba: bool) -> u32:
+	if not present: return 1
+	if not rgba: return 2
+	return 0
+
+// Report requests 1 seen, 2 scan, 3 rejected. Terminal states are
+// 4 reduce bins, 5 rejected at index and 6 absent. A seen owner wins
+// even if all its placements are degenerate.
+@export_abi
+pub fn idp_audit(state: IdpAudit, seen, rejected: u32, matched: bool, extent: u32) -> IdpAudit:
+	var r=state
+	if state.request==3:
+		if matched:
+			r.request=5
+			return r
+		r.index+=1
+	else:
+		if state.request==1 and matched:
+			r.found=1
+			if extent>r.extent: r.extent=extent
+			if extent==2:
+				r.request=2
+				return r
+		if state.request!=0: r.index+=1
+		if r.index<seen:
+			r.request=1
+			return r
+		if r.found!=0:
+			r.request=4
+			return r
+		r.index=0
+	r.request=6
+	if r.index<rejected: r.request=3
+	return r
+
+@export_abi
+pub fn idp_bin_words(records: u32) -> u32:
+	if records>715827882: return 0
+	return 1+6*records
+
+@export_abi
+pub fn idp_pixels(width, height: u32) -> u64:
+	return as_u64(width)*as_u64(height)
+
+fn idp_owner_at(rows: Slice[u32], keys: Slice[u8], i, kind, a, b: u32, key: Slice[u8]) -> bool:
+	if rows.at(i*4+3)!=key.len+9: return false
+	let start=rows.at(i*4+2)
+	if as_u32(keys.at(start))!=kind: return false
+	for j in 0..<4:
+		let shift=(3-j)*8
+		if as_u32(keys.at(start+1+j))!=((a>>shift)&255): return false
+		if as_u32(keys.at(start+5+j))!=((b>>shift)&255): return false
+	return idp_equal(bytes: keys, start: start+9, key:)
+
+@export_abi
+pub fn idp_resolve(rows: Slice[u32], keys: Slice[u8], edit bins: Slice[u64], kind, a, b: u32, key: Slice[u8], geometry: bool, extent, width, height: u32) -> IdpVisibility:
+	var r=IdpVisibility(tag: extent, count: 0, hit: 0, translucent: 0, total: idp_pixels(width:, height:))
+	if geometry:
+		r.total=bins.at(0)
+		r.tag=2
+		if r.total==0: r.tag=1
+	if r.tag<2: return r
+	if not geometry:
+		let records=rows.len/4
+		for j in 0..<records:
+			if rows.at(j*4+1)!=0: continue
+			if idp_owner_at(rows:, keys:, i: j, kind:, a:, b:, key:):
+				r.translucent=1
+				break
+	r.count=idp_order(rows:, keys:, edit bins:, by_count: true)
+	var found=false
+	let count=r.count
+	for j in 0..<count:
+		if idp_owner_at(rows:, keys:, i: as_u32(bins.at(1+6*j)), kind:, a:, b:, key:):
+			r.hit=j
+			found=true
+			break
+	r.tag=idp_visibility(extent: r.tag, visible: found, translucent: r.translucent==1, blocked: r.count!=0)
+	return r

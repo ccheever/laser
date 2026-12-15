@@ -30,7 +30,7 @@ game/physics/core/tests/drawn/mod.rs,257,test,untouched,0,,Includes Rust-only le
 game/physics/core/tests/drawn/scene.rs,596,test,untouched,0,,Drawn scene generator requires typed authored shapes. No standalone case
 game/physics/core/tests/drawn/shrink.rs,766,test,untouched,0,,Rust reducer and case server depend on full scene runner. No standalone case
 game/physics/core/tests/drawn/solid.rs,484,test,untouched,0,,Rust geometry reference for drawn scenes. No standalone case
-game/physics/core/tests/layout.rs,190,test,untouched,0,,Rust page-class tests never cross the ABI. Layout and page allocation remain typed host operations
+game/physics/core/tests/layout.rs,190,test,untouched,0,,"Three cases reached K, including the manifold page-copy check. Two page sizing cases remain in game/core."
 game/physics/core/tests/registration.rs,200,test,replayed,3,registration.lsrk,All three registration cases run with K registration commands
 game/physics/core/tests/shared/added_symbol.rs,27,test,untouched,0,,Conditional Rust shipment byte seed. No standalone case
 game/physics/core/tests/shared/answer_oracle.rs,1011,test,replayed,3,query/request.lsrk query/geometry.lsrk,Five observed in 3D. All three applicable 2D tests reached K. The spatial-only two return immediately in 2D

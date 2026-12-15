@@ -147,6 +147,17 @@ def replay(text):
         elif op=="advance":
             a,b,c,d,e,f=args
             code+=f"\treturn gs_steps(flags: {a}, failure: {b}, history: {c}, error: {d}, nudge: {e}, settled: {f})\n"
+        elif op=='binding_failure':
+            wire,failed,code_expected=args
+            code+=f'''	let src={literal(wire)}
+	let h=gs_settings_header(src)
+	if h.error!=0 or h.present!=1: return false
+	let status=gs_binding_result(header: h, refused: {failed})
+	if status!=0: return status=={code_expected}
+	var rows: FixedArray[u64, 2]=fixed_new()
+	let v=gs_decode_volumes(src:, header: h, edit rows: rows.as_mut_slice())
+	return v.error=={code_expected}
+'''
         elif op=="settings":
             b,err,*answer=args
             code+=f'\treturn gs_check_settings(b: {literal(b)}, expected: {literal(answer[0] if answer else "")}, err: {err})\n'

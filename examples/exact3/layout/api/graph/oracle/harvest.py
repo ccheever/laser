@@ -1,6 +1,7 @@
 """Keep every public input and outcome in order, including repeated calls."""
 import hashlib
 import lzma
+import re
 import os
 from pathlib import Path
 import subprocess
@@ -42,8 +43,9 @@ def observe(work,flags):
     if result.returncode:
         print(result.stdout[-3000:])
         result.check_returncode()
-    assert result.stdout.count("6 passed; 0 failed")==2
-    return log.read_bytes()
+    counts=re.findall(r"test result: ok\. (\d+) passed; 0 failed; 0 ignored",result.stdout)
+    assert len(counts)==cmd.count("--test") and all(int(n)>0 for n in counts)
+    return log.read_bytes(),list(map(int,counts))
 
 def instrument():
     folder=OUT/"observed"
@@ -63,13 +65,14 @@ def instrument():
     return binding(folder)
 
 def harvest():
-    stock=observe(mirror("graph_stock"),"")
-    adapted=observe(overlay(peers=False),instrument())
+    stock,stock_counts=observe(mirror("graph_stock"),"")
+    adapted,counts=observe(overlay(peers=False),instrument())
+    assert counts==stock_counts
     assert stock==adapted,"stock and adapted event streams differ"
     target=Path("oracle/fixtures.xz")
     assert stock==lzma.decompress(target.read_bytes()),"pinned event stream changed"
     lines=stock.splitlines()
-    result=dict(events=len(lines),sha256=hashlib.sha256(stock).hexdigest(),
+    result=dict(fixture_counts=counts,events=len(lines),sha256=hashlib.sha256(stock).hexdigest(),
         tests=sorted({line.split(b"\t")[0].decode() for line in lines}))
     print("Graph observations",len(lines),"from",len(result["tests"]),"tests")
     return result
