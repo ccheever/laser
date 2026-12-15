@@ -15,10 +15,10 @@ including failures that changed the test strategy.
 
 | Highest rung | Sources | Tests and fixtures | Files | Rust lines |
 |---|---:|---:|---:|---:|
-| 0 | 0 | 13 | 13 | 3,841 |
+| 0 | 0 | 1 | 1 | 19 |
 | 1 | 0 | 0 | 0 | 0 |
-| 2 | 5 | 0 | 5 | 1,829 |
-| 3 | 48 | 62 | 110 | 35,746 |
+| 2 | 0 | 0 | 0 | 0 |
+| 3 | 53 | 74 | 127 | 41,397 |
 | 4 | 0 | 0 | 0 | 0 |
 | Total | 53 | 75 | 128 | 41,416 |
 
@@ -27,6 +27,55 @@ include the empty row after each final newline. This adds one per
 file compared with wc -l (41,288 physical lines). Keep the dispatch
 counts for comparison with the coordinator’s ledger. The separate
 code-only counts in the brief exclude comments and blank lines.
+
+## Final integrated run
+
+The root check and the post-publication coverage audit passed.
+The complete join on Laser 2f0700f0 and Exact3 fa6a2bcc
+verified 345 functions on native64 and wasm32. Lean approved
+1,781 of 2,295 sites on each, leaving 514 residual sites. The
+schema checks covered 98 records and 484 fields. The group
+differentials passed 240 tests on the three native arms and Wasm,
+with 14,082 recorded rows and 471 directed mutation refusals.
+These counts exclude the large generated checks and the independent
+kmutate sample.
+
+The unmodified programs passed 500 render-core and 236 exact-game-2d
+cases in the default run. The 18 allocation tests passed. The
+combined run also passed the selected post case and all eight
+ignored render-core cases, including the release measurement
+program. The supplemental run passed the two ignored 2D cases.
+That brings the two packages to 508 and 238 distinct passing cases.
+No device readback was skipped. All six frame packets matched,
+64,236 bytes in total.
+
+The original test witnesses rejected 262 individual early returns.
+A [separate generated-binding probe](oracle/adapter/direct.rs)
+rejected 11 more, including the default constant. In the
+render-core unit and suite traces, 50 of 51 and 411 of 415
+respectively made successful K calls. The exceptions were a
+Rust layout check, registration with Bun and three shader checks
+without a renderer call. We reran the key differential on the same
+K source with the latter three inputs, comparing the exact text
+and token ranges. The original validator tests remain in Rust.
+
+The only untouched path is tests/suite/registered.rs. It executed
+successfully on the joined test binary but checks only Bun and
+Cargo registration data. See [the blocker](BLOCKERS.md#registration-helper-outside-the-renderer).
+The schedule and draw examples in suite.rs both call K. All
+source rows have integration evidence for their claimed behavior.
+See [the ownership table](README.md#ownership-by-group) for the
+ten complete sources and 43 partial sources. Earlier results below
+are retained to explain the corrections.
+
+The joined frame measured 47.30% slower than shipping Rust. The
+95% paired interval was +46.51% to +51.60%. Peak memory medians
+were 3,604,480 bytes for the joined process and 3,506,176 for
+Rust. Before reconsidering adoption, resolve the remaining host
+ownership in [BLOCKERS.md](BLOCKERS.md), compare the complete
+renderer with equivalent optimized Rust and rerun the primary
+workloads. The lane prohibits reviewers, so the Astra 6.3, Fable
+and Neon seats remain open.
 
 ## Initial schedule and mirror run
 
@@ -114,7 +163,7 @@ d45a2a5d3 used an empty compiler cache and no lane, Rust tree or
 coordinator variables. The joined K source, native archive, Wasm
 and record-loan Wasm matched the combined build byte for byte.
 
-## Supplemental device checks
+## Earlier supplemental device checks
 
 The [additional device run](oracle/adapter/readbacks.json) passed
 four normally ignored render-core cases and two normally ignored
@@ -125,7 +174,7 @@ byte, 64,236 bytes in total. The default suites still report ten
 ignored. The other four are two measurement tests, the six-event
 exhaustive model and the hourly multi-crate baked-shader probe.
 
-## Repository checks
+## Earlier repository checks
 
 The repository check passed the budgets and all 22 regression
 cases, issue formatting, 271 LLP documents and 1,522 references.

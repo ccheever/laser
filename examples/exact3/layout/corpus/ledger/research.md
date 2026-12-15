@@ -1,0 +1,56 @@
+# Ledgers and reductions
+
+Run `./ledger/check.sh` from the corpus directory. The script takes input
+from the locked Rust crate, compares it with the compressed observations
+and tests the same K on native, sanitizers, Pilot and Wasm. Replay mode
+needs only the committed bytes. The native differential runs the original
+Rust readers beside the generated bindings.
+
+## Representation and evidence
+
+The shape walk uses the same preorder rows as the style writer. Its depth
+counter closes child lists without an auxiliary stack. The reducer key
+adds values and an optional signed i64 delta. The sentinel 2^32 is greater
+than every possible difference of two i32 values. All three tree renderings
+were checked over the 19,000 seeds. The bypass guard returns an empty shape
+when explicitly injected and must fail the default document check.
+
+K enumerates edits in reference order, including promotions that cannot
+remove the target and UTF-8 character offsets for text deletion. The bridge
+materializes each selected edit in a scratch Node. The candidate comparison
+uses every 47th generated document and checks the entire resulting sequence,
+including ties and duplicates, against the original reducer. The host
+still filters by witness, scores, sorts and deduplicates. The cluster
+provenance check reads the exact original reducer and shape bytes from
+the pinned checkout, saved as .reference files in the temporary crate.
+Using the edited adapter source as the historical input would change
+the stored digest.
+
+K reads the matched-seed floor directly from each byte stream. Development
+rows set flags by seed. Held-out rows require disjoint runs in ascending
+order. Errors carry a tag and byte offsets so the bridge can apply Rust
+Debug formatting to the original field. The native check generates a
+million command lines, ledger pairs, floor inputs, representative rows,
+text edit inputs and UTF-8 suffix probes each. The dry command oracle keeps
+the original argument patterns and validation order while returning the
+selected action instead of performing filesystem or browser operations.
+The representative oracle uses the original field destructuring and
+verdict checks. No HTML parsing credit is taken.
+
+## Remaining work
+
+The original solver and browser are still needed for live reduction and
+production of new measurements. Rust builds the HTML declaration lookup
+and parses representative documents, classifies ledger outcomes and
+writes and summarizes results. The integrated check exercises the actual
+host, including file bindings, without refreshing any data. See the lane
+blocker log for reproducers. The K build uses the existing frames and
+styles sources and their unchanged base snapshot.
+
+The first two seeded mutations per module exposed three missing replay
+boundaries. A short command diagnostic, a non-UTF-8 cluster row and a
+short cluster verdict destination now have explicit tests. The repeated
+sample rejected all 12 mutations, including those three. The additional
+offline driver exercised two original ledger tests, three original reducer
+tests and two original representative tests, preserving their bodies.
+It also exercised CLI refusal through the host dispatcher.

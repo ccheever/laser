@@ -20,6 +20,7 @@ record LaTxnState:
 	validating: bool
 	removing: bool
 	ending: bool
+	saved_root: u32
 	initial_slots: u32
 	calculations: u32
 	undo: u32
@@ -29,7 +30,7 @@ record LaTxnState:
 	walk: LaAncestorUndo
 
 fn la_layout_job_begin_txn(m: Slice[u64], calculations: u32) -> LaTxnState:
-	return LaTxnState(active: true, begun: false, flushed: false, validating: false, removing: false, ending: false, initial_slots: la_tree_slot_count(m), calculations:, undo: 0, dirty: 0, evict: 0, end: la_layout_job_commit_txn(), walk: la_tree_idle())
+	return LaTxnState(active: true, begun: false, flushed: false, validating: false, removing: false, ending: false, saved_root: 0, initial_slots: la_tree_slot_count(m), calculations:, undo: 0, dirty: 0, evict: 0, end: la_layout_job_commit_txn(), walk: la_tree_idle())
 
 fn la_txn_turn(edit t: LaTxnState, edit m: Slice[u64]) -> bool:
 	if not t.active or t.ending or t.removing: return false
@@ -43,27 +44,88 @@ fn la_txn_turn(edit t: LaTxnState, edit m: Slice[u64]) -> bool:
 pub fn la_txn_inserted(index,initial: u32, recycled: bool) -> bool:
 	return index>=initial or recycled
 
+// Digital search tree. Child links are one-based word offsets, so
+// growing a loan by copying its prefix never requires a rehash. Each
+// level consumes a different bit of the packed node, then the four tag
+// bits for the journal. No probe depends on the length of the log.
+// For journal rows word 15 is free in every indexed variant. Fields
+// rows use all sixteen words and are deliberately never indexed.
+record LaTxnEdge:
+	found: u32
+	parent: u32
+	high: bool
+
+fn la_txn_seek(data: Slice[u64], start: u32, key,tag: u64) -> LaTxnEdge:
+	facets fuel
+	var edge=LaTxnEdge(found: 0, parent: 0, high: false)
+	var link=start
+	var path=key
+	var depth: u32=0
+	while link!=0:
+		let at=link-1
+		var branch=at+1
+		var same=data[at]==key
+		if tag!=0:
+			branch=at+15
+			same=data[at]==tag and data[at+1]==key
+		if same:
+			edge.found=link
+			return edge
+		if depth==64: path=tag
+		edge.parent=branch
+		edge.high=(path&1)!=0
+		path=path>>1
+		depth=depth+1
+		link=as_u32(data[branch])
+		if edge.high: link=as_u32(data[branch]>>32)
+	return edge
+
+fn la_txn_link(edit data: Slice[u64], edge: LaTxnEdge, at: u32) -> void:
+	let slot=edge.parent
+	if edge.high:
+		data[slot]=data[slot]|(as_u64(at+1)<<32)
+	else: data[slot]=data[slot]|as_u64(at+1)
+
+// A session may publish these holds by copying the cursor alone.
+fn la_txn_deferred(tag: u64) -> bool:
+	return tag==LA_TXN_OBS or tag==LA_TXN_ROOT or tag==LA_TXN_LEGACY or tag==LA_TXN_PATCH
+
 fn la_txn_saved(t: LaTxnState, log: Slice[u64], tag,key: u64) -> bool:
 	facets fuel
-	for i in 0..<t.undo:
-		let at=i*16
-		if log[at]==tag and log[at+1]==key: return true
-	return false
+	if t.undo==0: return false
+	let last=(t.undo-1)*16
+	var start=t.saved_root
+	if la_txn_deferred(tag: log[last]):
+		if tag==log[last] and log[last+1]==key: return true
+		start=as_u32(log[last+3])
+	let edge=la_txn_seek(data: log, start:, key:, tag:)
+	return edge.found!=0 and (edge.found-1)/16<t.undo
 
 fn la_txn_new_node(t: LaTxnState, log: Slice[u64], key: LaNodeKey) -> bool:
 	facets fuel
 	if key.index>=t.initial_slots: return true
 	return la_txn_saved(t:, log:, tag: LA_TXN_INSERT, key: la_tree_pack(key))
 
+// Packed keys retain their insertion order in even words. Odd words
+// are links. A duplicate root keeps the first ordinal in the index.
+fn la_txn_index(edit data: Slice[u64], n: u32, key: u64) -> u32:
+	facets fuel
+	if n!=0:
+		let edge=la_txn_seek(data:, start: 1, key:, tag: 0)
+		if edge.found!=0: return (edge.found-1)/2
+		if n>=data.len/2: return LA_TREE_NONE
+		let _=la_txn_link(edit data:, edge:, at: n*2)
+	else:
+		if data.len<2: return LA_TREE_NONE
+	data[n*2]=key
+	data[n*2+1]=0
+	return n
+
 fn la_layout_job_mark_dirty(edit t: LaTxnState, edit dirty: Slice[u64], key: LaNodeKey) -> bool:
 	facets fuel
-	let k=la_tree_pack(key)
-	let n=t.dirty
-	for i in 0..<n:
-		if dirty[i]==k: return true
-	if n>=dirty.len: return false
-	dirty[n]=k
-	t.dirty=n+1
+	let i=la_txn_index(edit data: dirty, n: t.dirty, key: la_tree_pack(key))
+	if i==LA_TREE_NONE: return false
+	if i==t.dirty: t.dirty=i+1
 	return true
 
 fn la_txn_crossed(edit t: LaTxnState, edit m: Slice[u64], edit dirty: Slice[u64], crossed: Slice[u64]) -> void:
@@ -74,15 +136,40 @@ fn la_txn_crossed(edit t: LaTxnState, edit m: Slice[u64], edit dirty: Slice[u64]
 	m[11]=0
 
 fn la_txn_reserve(t: LaTxnState, m,log,dirty: Slice[u64], rows: u32) -> bool:
-	return t.active and not t.ending and not t.removing and not t.validating and m[11]==0 and as_u64(t.undo)+as_u64(rows)<=as_u64(log.len/16) and as_u64(t.dirty)+m[1]+1<=as_u64(dirty.len)
+	return t.active and not t.ending and not t.removing and not t.validating and m[11]==0 and as_u64(t.undo)+as_u64(rows)<=as_u64(log.len/16) and as_u64(t.dirty)+m[1]+1<=as_u64(dirty.len/2)
+
+fn la_txn_link_saved(edit t: LaTxnState, edit log: Slice[u64], at: u32, tag,key: u64) -> void:
+	facets fuel
+	if t.saved_root==0:
+		log[at+15]=0
+		t.saved_root=at+1
+		return
+	let edge=la_txn_seek(data: log, start: t.saved_root, key:, tag:)
+	if edge.found==0:
+		log[at+15]=0
+		let _=la_txn_link(edit data: log, edge:, at:)
 
 fn la_txn_push(edit t: LaTxnState, edit log: Slice[u64], tag: u64, key: LaNodeKey, parent: LaOptionalNode, epoch: u64) -> u32:
+	facets fuel
 	let at=t.undo*16
+	if t.undo==0: t.saved_root=0
+	// The session publishes only the undo count after graph acquisition.
+	// Each hold carries its previous root in its unused epoch word.
+	// Index it only on the next push, after publication is certain. A
+	// refused draft can be replaced without leaving any link to it.
+	if at!=0 and la_txn_deferred(tag: log[at-16]):
+		t.saved_root=as_u32(log[at-13])
+		let previous_tag=log[at-16]
+		let prior=log[at-15]
+		let _=la_txn_link_saved(edit t:, edit log:, at: at-16, tag: previous_tag, key: prior)
+	if tag==LA_TXN_INSERT:
+		let _=la_txn_link_saved(edit t:, edit log:, at:, tag:, key: la_tree_pack(key))
 	log[at]=tag
 	log[at+1]=la_tree_pack(key)
 	log[at+2]=LA_TXN_NONE
 	if parent.present: log[at+2]=la_tree_pack(parent.node)
 	log[at+3]=epoch
+	if la_txn_deferred(tag:): log[at+3]=as_u64(t.saved_root)
 	t.undo=t.undo+1
 	return at
 
@@ -193,10 +280,21 @@ fn la_layout_job_intern_calc(edit table: LaCalcTable, edit rows: Slice[u32], exp
 	let id=la_txn_find_calc(rows:, expr:, count: table.count)
 	if id>=rows.len/7: return LaCalcResult(error: LA_CALC_FULL, id: 0)
 	if id==table.count:
-		for j in 0..<7:
-			rows[id*7+j]=expr[j]
+		let at=id*7
+		let px=la_txn_calc_px(px: la_graph_pair(hi: expr[1], lo: expr[0]), fraction: la_graph_pair(hi: expr[3], lo: expr[2]))
+		rows[at]=as_u32(px)
+		rows[at+1]=as_u32(px>>32)
+		for j in 2..<7: rows[at+j]=expr[j]
 		table.count=id+1
 	return LaCalcResult(error: 0, id:)
+
+// CalcTable::insert reserves infinite fractions for comparison trees.
+// All other encodings are keys, including authored NaN payloads. A
+// round trip through K f64 would canonicalize those payloads.
+@export_abi
+pub fn la_txn_calc_px(px,fraction: u64) -> u64:
+	if (fraction&0x7fffffffffffffff)==0x7ff0000000000000: return 0x7ff8000000000000
+	return px
 
 fn la_layout_job_intern_calc_value(edit table: LaCalcTable, edit rows: Slice[u32], program: Slice[u32]) -> LaCalcResult:
 	facets fuel

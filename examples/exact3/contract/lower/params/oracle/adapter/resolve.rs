@@ -8,12 +8,13 @@ impl<'a> Resolver<'a> {
     /// Index the declarations and all component identities for this generation.
     pub fn new(params: &'a [ParamToken], identities: &[String]) -> Self {
         cl_ffi::trace_once!("params::Resolver::new");
-        let data = cl_ffi::pairs(
-            params
-                .iter()
-                .map(|p| (p.full.as_str(), p.token.as_str()))
-                .chain(identities.iter().map(|id| (id.as_str(), ""))),
-        );
+        let mut data = cl_ffi::pairs(params.iter().map(|p| (p.full.as_str(), p.token.as_str())));
+        // A token may be empty. The reserved length marks only standalone identities.
+        for id in identities {
+            data.extend(u32::try_from(id.len()).unwrap().to_le_bytes());
+            data.extend(u32::MAX.to_le_bytes());
+            data.extend(id.as_bytes());
+        }
         let mut slots = vec![0; 5 * (1 + 8 * params.len() + 2 * identities.len())];
         assert_eq!(
             cl_ffi::cl_params_resolver_new(&data, &mut slots).unwrap(),
@@ -66,12 +67,16 @@ impl<'a> Resolver<'a> {
         cl_ffi::trace_once!("params::entries");
         let names = cl_ffi::pairs(design.params.iter().map(|e| (e.name.value.as_str(), "")));
         let mut dst = vec![0; names.len()];
-        let mut rows = vec![0; 4 * design.params.len()];
+        let output = 4 * design.params.len();
+        let mut rows = vec![0; output + 2 * self.params.len()];
         loop {
             match cl_ffi::cl_params_entries(&self.data, &names, &self.slots, &mut rows, &mut dst)
                 .unwrap()
             {
-                0 => return (rows, dst),
+                0 => {
+                    rows.truncate(output);
+                    return (rows, dst);
+                }
                 2 => dst.resize(256 + 2 * dst.len(), 0),
                 _ => unreachable!(),
             }

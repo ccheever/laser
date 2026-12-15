@@ -1,0 +1,93 @@
+// Each request lends one dependency result to the next transition.
+// 1 imports, 2 token exchange, 3 source lookup, 4 splice, 5 overlays,
+// 6 compile, 7 source exchange, 8 compile diagnostic, 9 propagate,
+// 10 outside publication, 11 invalid completion.
+pub fn sw_inverse(last: u32, replay, token, ok: bool) -> u32:
+	if last==0 and not replay: return 1
+	if last==1 and not ok: return 9
+	if last==0 or last==1:
+		if token: return 2
+		return 3
+	if last==3:
+		if not ok: return 10
+		return 4
+	if last==4:
+		if not ok: return 9
+		return 5
+	if last==5: return 6
+	if last==6:
+		if not ok: return 8
+		return 7
+	return 11
+
+// First require selected path equality. Only replay must reread the
+// selected path on disk. A ranged edit cannot use token restoration.
+pub fn sw_design(last: u32, replay, plain, ok: bool) -> u32:
+	if last==0: return 1
+	if last==1:
+		if not ok: return 14
+		return 2
+	if last==2:
+		if not ok: return 15
+		if replay: return 3
+		return 4
+	if last==3:
+		if not ok: return 15
+		return 4
+	if last==4 or last==5:
+		if not ok: return 13
+		return last+1
+	if last==6 and plain: return 7
+	if last==7 and ok: return 8
+	if last==8 and ok: return 9
+	if last==9 and ok: return 10
+	if last==10 and ok: return 11
+	if last>=6 and last<=10:
+		if replay: return 16
+		return 12
+	return 17
+
+pub fn sw_hold(replay: bool) -> bool:
+	return not replay
+
+pub fn sw_splice(before, was, written, sha: Slice[u8], start: u64, edit dst: Slice[u8], edit range: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if range.len<2: return -1
+	let n=host_apply(before:, was:, written:, sha:, start:, edit dst:)
+	if n>=0:
+		range[0]=as_u32(start)
+		range[1]=as_u32(start)+was.len
+	return n
+
+pub fn sw_undo_reason(code: u32, file: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if code==14: return host_copy(s: b"The page has no selected design; reopen the app on its selected design", edit dst:)
+	if code==15: return host_copy(s: b"The selected design changed; reopen the page before undoing", edit dst:)
+	if code==16: return host_copy(s: b"The token inverse no longer fits its recorded publication", edit dst:)
+	var w=HostWriter(at: 0, failed: false)
+	let prefix=host_write(edit w:, edit dst:, s: file)
+	if code==10:
+		let suffix=host_write(edit w:, edit dst:, s: b" is outside this publication; reopen the page")
+	else:
+		let suffix=host_write(edit w:, edit dst:, s: b" changed; re-read or revert it before undoing")
+	return host_result(w)
+
+// Replacement is private until publication, then the shadow source set
+// is updated. Only a matching receipt may reach the wire.
+pub fn sw_replacement(last: u32, ok: bool) -> u32:
+	if last==0: return 1
+	if not ok: return 5
+	if last==1: return 2
+	if last==2: return 3
+	if last==3: return 4
+	return 5
+
+pub fn sw_reopen(name, revision: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var w=HostWriter(at: 0, failed: false)
+	let a=host_write(edit w:, edit dst:, s: b"{\"reopen\":")
+	let b=host_quote(edit w:, edit dst:, s: name)
+	let c=host_write(edit w:, edit dst:, s: b",\"revision\":")
+	let d=host_quote(edit w:, edit dst:, s: revision)
+	let e=host_write(edit w:, edit dst:, s: b"}")
+	return host_result(w)

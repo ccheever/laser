@@ -28,7 +28,7 @@ container_bits	space.ignore_own_size=LaAxes(x: true	space.ignore_own_size=LaAxes
 container_bits	if code==LU_SATURATED: return LA_UNIT_DIAGNOSTIC_SATURATED	if code==LU_SATURATED: return LA_UNIT_DIAGNOSTIC_ZERO_DENOMINATOR
 container_bits	draft.start_inline=i.first	draft.start_inline=i.second
 container_bits	if sizing==LA_BOX_SIZING_BORDER_BOX and not content_box: return edges	if sizing==LA_BOX_SIZING_CONTENT_BOX and not content_box: return edges
-container_bits	let result=la_resolve_length(value:, basis:, table:	let result=la_resolve_length(value:, basis: LaOptionalUnit(present: basis.present, raw: 0), table:
+container_bits	let result=la_resolve_length(value:, basis:, table: LaCalcTable(count: 0	let result=la_resolve_length(value:, basis: LaOptionalUnit(present: basis.present, raw: 0), table: LaCalcTable(count: 0
 child_bits	if orthogonal: return LaBasis(first: b	if not orthogonal: return LaBasis(first: b
 child_bits	(not replaced or measured)	(not replaced and measured)
 child_bits	if measure: count=1	if not measure: count=1

@@ -36,7 +36,7 @@ same test files. The dependent is exact-session-host-engine, which imports
 the API through the exact-session re-export. This directly exercises
 framing, checkpoint traffic and the nested request and reply schemas.
 After both suites the runner links the oracle to the adapter and compares
-all 205 answers again. The handle cases cross send and receive. The text
+all 236 answers again. The handle cases cross send and receive. The text
 comparisons call Display and Cited::of on the installed implementation.
 
 For a record kind, sa_encode consumes one JSON value and emits fields in
@@ -52,9 +52,9 @@ sa_write supplies the next byte offset, flush request or terminal status.
 
 Rust still constructs and visits the foreign typed values using serde and
 serde_json, including the public derives. Its writer supplies the serialized
-representation to K. Its reader converts the K result to T. For a rejected
-line the foreign visitor also handles error details and ignored data,
-including unknown fields nested beyond the Value decoder limit. K
+representation to K. Its reader converts the K result to T. K skips unknown
+fields of root record objects with a growable stack. Rust still handles
+foreign visitors, nested unknowns outside that path and error details. K
 checks canonical schema traversal, field ordering, omission rules,
 UTF-8, numeric bounds, framing and display. Open generic payloads and foreign
 subtrees without local type codes retain the supplied representation.
@@ -85,10 +85,10 @@ The standalone mutation runner joins sources relative to its working
 directory. One example from this directory is
 `kmutate handles.lsrk --root . --run 'python3 -B oracle/replay.py' --jobs 1`.
 
-Scaffolding includes 526 Rust vector lines, 186 generated-input lines,
-47 probe lines, 35 benchmark lines, 310 Python runner and observation
-lines, 22 replay lines, 11 Wasm driver lines and 325 adapter lines
-including the installer. The 121 private K test lines
+Scaffolding includes 633 Rust vector lines, 343 generated-input lines,
+91 probe lines, 35 benchmark lines, 374 Python runner, base check and observation
+lines, 22 replay lines, 11 Wasm driver lines and 328 adapter lines
+including the installer. The 166 private K test lines
 are separate from the implementation.
 
 Set `SESSION_MUTATION_JOBS=2` to replay two directed mutations at a
@@ -114,3 +114,14 @@ with each binding separately returning early. The test or its output
 comparison must fail. The runner refuses a compile failure in place of
 a skipped call. The extra probe runs against both installations and
 compares their output byte for byte. See research.md for its scope.
+
+Six additional processes exercise a single operation each. Four read a
+Request, a positional OpenVerdict, an OpenVerdict with a 500-level
+ignored field and a Noded record. The others send an Ended or display
+an Input. Each must call its own bindings and match the original Rust
+answer. A separate set of 17 early returns checks these requirements.
+
+The build verifies every vendor/base file against the newest published
+base snapshot in this checkout, currently 006. An edited, stale, extra
+or missing file fails the check. See AUDIT-RESPONSE.md for the directed
+regressions and seed 237 replay.

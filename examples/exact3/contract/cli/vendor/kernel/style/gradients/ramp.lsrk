@@ -1,0 +1,87 @@
+// Positions keep their f32 payload in the low word. A resolved ramp
+// carries RGBA above it, an authored ramp carries the unit instead.
+fn ks_grad_point(at: f32,rgba: u32) -> u64:
+	return as_u64(f32_to_bits(at))|(as_u64(rgba)<<32)
+
+fn ks_grad_at(point: u64) -> f32:
+	return f32_from_bits(as_u32(point))
+
+fn ks_grad_number(n: u32) -> f32:
+	return f64_to_f32(u32_to_f64(n))
+
+fn ks_grad_byte(v: f32) -> u32:
+	if not (v>0.0): return 0
+	if v>=255.0: return 255
+	return as_u32(f64_to_i32_sat(f32_to_f64(base_m_f_round(v))))
+
+fn ks_grad_mix(a,b: u32,t: f32) -> u32:
+	let x=ks_grad_number(a&255)
+	let y=ks_grad_number(b&255)
+	let alpha=x+(y-x)*t
+	var value=ks_grad_byte(alpha)
+	for j in 1..<4:
+		let shift=j*8
+		let left=ks_grad_number((a>>shift)&255)
+		let right=ks_grad_number((b>>shift)&255)
+		let premul=left*x*(1.0-t)+right*y*t
+		value=value|(ks_grad_byte(premul/alpha)<<shift)
+	return value
+
+fn ks_grad_push(v: u64,n: u64,edit dst: Slice[u64]) -> u64:
+	if n<as_u64(dst.len): dst[as_u32(n)]=v
+	return n+1
+
+@export_abi
+fn ks_grad_premultiply(stops: Slice[u64],edit dst: Slice[u64]) -> u64:
+	var n: u64=0
+	for i in 0..<stops.len:
+		let word=stops[i]
+		let at=ks_grad_at(word)
+		let c=as_u32(word>>32)
+		var next=c
+		if i+1<stops.len: next=as_u32(stops[i+1]>>32)
+		if (c&255)==0:
+			var left=next&0xffffff00
+			if i>0: left=as_u32(stops[i-1]>>32)&0xffffff00
+			n=ks_grad_push(v: ks_grad_point(at:,rgba: left),n:,edit dst:)
+			let right=next&0xffffff00
+			if i+1<stops.len and left!=right:
+				n=ks_grad_push(v: ks_grad_point(at:,rgba: right),n:,edit dst:)
+			continue
+		n=ks_grad_push(v: word,n:,edit dst:)
+		if i+1==stops.len or (next&255)==0 or (next&255)==(c&255) or (next>>8)==(c>>8): continue
+		let end=ks_grad_at(stops[i+1])
+		for k in 1..<8:
+			let t=ks_grad_number(k)/8.0
+			let mix=ks_grad_mix(a: c,b: next,t:)
+			n=ks_grad_push(v: ks_grad_point(at: at+(end-at)*t,rgba: mix),n:,edit dst:)
+	return n
+
+@export_abi
+fn ks_grad_fix(edit stops: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if stops.len==0: return false
+	let last=stops.len-1
+	if (stops[0]>>32)==2: stops[0]=0
+	if (stops[last]>>32)==2: stops[last]=0x42c80000
+	var high=f32_from_bits(0xff800000)
+	for i in 0..<stops.len:
+		let unit=stops[i]>>32
+		if unit==2: continue
+		high=ks_gradient_max(a: high,b: ks_grad_at(stops[i]))
+		stops[i]=ks_grad_point(at: high,rgba: as_u32(unit))
+	var start: u32=0
+	for j in 1..<stops.len:
+		if (stops[j]>>32)==2: continue
+		if not ks_grad_gap(start:,end: j,edit stops:): return false
+		start=j
+	return true
+
+fn ks_grad_gap(start,end: u32,edit stops: Slice[u64]) -> bool:
+	let a=ks_grad_at(stops[start])
+	let b=ks_grad_at(stops[end])
+	let gap=ks_grad_number(end-start)
+	for k in start+1..<end:
+		let value=a+(b-a)*ks_grad_number(k-start)/gap
+		stops[k]=as_u64(f32_to_bits(value))
+	return true

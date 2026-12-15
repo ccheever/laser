@@ -24,6 +24,6 @@ def change_observe(src,forward,replace):
             }
             #[cfg(feature="observe")]
             """+s[start:]
-    s=s.replace('sum.0=!k::sw_wide_update(tables.as_flattened(),!sum.0,bytes).unwrap();', '''let split=bytes.len()/16*16;
+    s=s.replace('sum.0=!k::sw_wide_update(tables.as_flattened(),!sum.0,bytes).unwrap();', '''let split=k::sw_crc_prefix(bytes.len() as u64).unwrap() as usize;
         sum.0=!k::sw_wide_update(tables.as_flattened(),!sum.0,&bytes[..split]).unwrap();''').replace('drop(span);','drop(span);\n        sum.update(&bytes[split..]);')
-    path.write_text(s)
+    path.write_text(s.replace('work(1, bytes.len() / 16 * 16)', 'work(1, k::sw_crc_prefix(bytes.len() as u64).unwrap() as usize)'))

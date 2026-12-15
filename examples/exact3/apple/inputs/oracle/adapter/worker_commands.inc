@@ -40,3 +40,11 @@ loop {
     }
     completed |= op;
 }
+// @exact_worker_take_clipboard
+if crate::k::ai_take(!raw.is_null(),emit.is_some(),1).unwrap()==0 {return}
+let s=&*raw.cast::<WorkerSession>();
+let writes=std::mem::take(&mut s.meta.0.lock().unwrap().clipboard);
+let count=crate::k::ai_take(true,true,writes.len() as u64).unwrap();
+for text in writes.into_iter().take(count as usize) {
+    emit.unwrap()(context,text.as_ptr(),text.len());
+}

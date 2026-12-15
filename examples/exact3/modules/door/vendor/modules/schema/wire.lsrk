@@ -42,6 +42,6 @@ fn ms_blank(s: Slice[u8]) -> bool:
 	while p<s.len:
 		let r=base_scalar(s:, at: p)
 		let c=as_u32(r)
-		if not ((c>=9 and c<=13) or c==32 or c==133 or c==160 or c==5760 or (c>=8192 and c<=8202) or c==8232 or c==8233 or c==8239 or c==8287 or c==12288): return false
+		if not base_whitespace(x: c): return false
 		p=as_u32(r>>32)
 	return true

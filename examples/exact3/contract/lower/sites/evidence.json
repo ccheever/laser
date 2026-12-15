@@ -3,17 +3,38 @@
   "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "pins": {
     "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-    "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede"
+    "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64"
   },
-  "laser_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
-  "source_sha256": "1475924c65e5e0583f9e7556e2bd2f157d5a61f36056f7e90b6cb1cefcc5e1e1",
+  "laser_sha256": "f6fc6201a7929e4bb081d61aedc31f8ed9d14e48a2cbc25bdbbf844c15048cb4",
+  "base": {
+    "ascii.lsrk": "006",
+    "checksum.lsrk": "006",
+    "codec.lsrk": "006",
+    "cursor.lsrk": "006",
+    "digest.lsrk": "006",
+    "fields.lsrk": "006",
+    "ignore.lsrk": "006",
+    "json.lsrk": "006",
+    "libm/remainder.lsrk": "006",
+    "merge.lsrk": "006",
+    "narrow.lsrk": "006",
+    "number.lsrk": "006",
+    "order.lsrk": "006",
+    "pull.lsrk": "006",
+    "radix.lsrk": "006",
+    "sizes.lsrk": "006",
+    "table.lsrk": "006",
+    "text.lsrk": "006",
+    "vector.lsrk": "006"
+  },
+  "source_sha256": "450d66b39164af1943f1fd37e4142b2adec8da9259a887ef68d6f9d3b8f047d6",
   "rung1": {
     "commands": [
       "laser verify sites.lsrk --lean",
       "laser build sites.lsrk --release --lean --static-lib libsites.a --emit-abi abi"
     ],
-    "approved": 553,
-    "residual": 272
+    "approved": 557,
+    "residual": 276
   },
   "rung2": {
     "commands": [
@@ -21,12 +42,12 @@
       "laser test parity.lsrk",
       "laser test faults.lsrk"
     ],
-    "wasm_tests": 39,
+    "wasm_tests": 44,
     "wasm_commands": [
-      "laser build suite.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cl_sites_invalid --wasm-export laser_test_cl_sites_declaration_limits --wasm-export laser_test_cl_sites_index --wasm-export laser_test_cl_sites_pending --wasm-export laser_test_cl_sites_result_tree --wasm-export laser_test_cl_sites_choice_capacity --wasm-export laser_test_cl_sites_arm_limits --wasm-export laser_test_cl_sites_rebase_non_numeric --wasm-export laser_test_cl_sites_failure_order --wasm-export laser_test_cl_sites_gap_projection --wasm-export laser_test_cl_sites_competition --wasm-export laser_test_cl_sites_arms_0 --wasm-export laser_test_cl_sites_arms_8 --wasm-export laser_test_cl_sites_arms_16 --wasm-export laser_test_cl_sites_arms_24 --wasm-export laser_test_cl_sites_arms_32 --wasm-export laser_test_cl_sites_arms_40 --wasm-export laser_test_cl_sites_arms_48 --wasm-export laser_test_cl_sites_arms_56 --wasm-export laser_test_cl_sites_arms_64 --wasm-export laser_test_cl_sites_ranges_0 --wasm-export laser_test_cl_sites_painted_0 --wasm-export laser_test_cl_sites_evaluator_0 --wasm-export laser_test_cl_sites_lazy_0 --wasm-export laser_test_cl_sites_lazy_8 --wasm-export laser_test_cl_sites_choices_0 --wasm-export laser_test_cl_sites_capture_0 --wasm-export laser_test_cl_sites_capture_8 --wasm-export laser_test_cl_sites_origin_0 --wasm-export laser_test_cl_sites_owner_0 --wasm-export laser_test_cl_sites_body_0 --wasm-export laser_test_cl_sites_styles_0 --wasm-export laser_test_cl_sites_node_0 --wasm-export laser_test_cl_sites_declared_0 --wasm-export laser_test_cl_sites_requests_0 --wasm-export laser_test_cl_sites_requests_8 --wasm-export laser_test_cl_sites_bindings_0 --wasm-export laser_test_cl_sites_region_0 --wasm-export laser_test_cl_sites_region_8",
-      "node oracle/wasm.js 39"
+      "laser build suite.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cl_sites_invalid --wasm-export laser_test_cl_sites_declaration_limits --wasm-export laser_test_cl_sites_index --wasm-export laser_test_cl_sites_pending --wasm-export laser_test_cl_sites_result_tree --wasm-export laser_test_cl_sites_choice_capacity --wasm-export laser_test_cl_sites_arm_limits --wasm-export laser_test_cl_sites_rebase_non_numeric --wasm-export laser_test_cl_sites_failure_order --wasm-export laser_test_cl_sites_gap_projection --wasm-export laser_test_cl_sites_competition --wasm-export laser_test_cl_sites_binary_depth --wasm-export laser_test_cl_sites_key_spaces --wasm-export laser_test_cl_sites_binding_pages --wasm-export laser_test_cl_sites_arm_operands --wasm-export laser_test_cl_sites_arms_0 --wasm-export laser_test_cl_sites_arms_8 --wasm-export laser_test_cl_sites_arms_16 --wasm-export laser_test_cl_sites_arms_24 --wasm-export laser_test_cl_sites_arms_32 --wasm-export laser_test_cl_sites_arms_40 --wasm-export laser_test_cl_sites_arms_48 --wasm-export laser_test_cl_sites_arms_56 --wasm-export laser_test_cl_sites_arms_64 --wasm-export laser_test_cl_sites_ranges_0 --wasm-export laser_test_cl_sites_painted_0 --wasm-export laser_test_cl_sites_evaluator_0 --wasm-export laser_test_cl_sites_lazy_0 --wasm-export laser_test_cl_sites_lazy_8 --wasm-export laser_test_cl_sites_choices_0 --wasm-export laser_test_cl_sites_capture_0 --wasm-export laser_test_cl_sites_capture_8 --wasm-export laser_test_cl_sites_origin_0 --wasm-export laser_test_cl_sites_owner_0 --wasm-export laser_test_cl_sites_body_0 --wasm-export laser_test_cl_sites_parents_0 --wasm-export laser_test_cl_sites_styles_0 --wasm-export laser_test_cl_sites_node_0 --wasm-export laser_test_cl_sites_declared_0 --wasm-export laser_test_cl_sites_requests_0 --wasm-export laser_test_cl_sites_requests_8 --wasm-export laser_test_cl_sites_bindings_0 --wasm-export laser_test_cl_sites_region_0 --wasm-export laser_test_cl_sites_region_8",
+      "node oracle/wasm.js 44"
     ],
-    "tests": 39,
+    "tests": 44,
     "vectors": {
       "arms": 66,
       "ranges": 4,
@@ -37,15 +58,16 @@
       "capture": 10,
       "origin": 6,
       "owner": 4,
-      "body": 3,
+      "body": 8,
+      "parents": 3,
       "styles": 4,
       "node": 4,
-      "declared": 1,
+      "declared": 6,
       "requests": 12,
-      "bindings": 4,
+      "bindings": 6,
       "region": 14
     },
-    "mutations_refused": 57,
+    "mutations_refused": 68,
     "kmutate": {
       "command": "python3 -B oracle/mutate.py",
       "seed": 1243,
@@ -77,6 +99,14 @@
       "invalid_utf8": 31232,
       "bytecode_cases": 1000000,
       "accepted": 316308
+    },
+    "binding_scale": {
+      "command": "rustc --edition=2024 -O oracle/scale.rs --extern cl_ffi=libcl_ffi.rlib -L . -o scale && ./scale",
+      "median_cpu_us": {
+        "2048": 21.482573726541556,
+        "32768": 323.56
+      },
+      "maximum_per_row_ratio": 2.5
     }
   },
   "rung3": {
@@ -105,13 +135,14 @@
         "cl_sites_check_regions",
         "cl_sites_declared",
         "cl_sites_literal_request",
+        "cl_sites_parent_fits",
         "cl_sites_record",
         "cl_sites_record_bindings",
         "cl_sites_region",
         "cl_sites_shared_body",
         "cl_sites_style_rows"
       ],
-      "bypasses_refused": 25,
+      "bypasses_refused": 26,
       "trace_only": []
     },
     "adapter": "oracle/adapter/run.py",

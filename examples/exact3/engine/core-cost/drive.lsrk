@@ -16,7 +16,9 @@ pub fn cc_drive(family, op: u32, setup, odd, last: bool, edit dst: Slice[u8]) ->
 		if op==0: return ec_put(edit dst:, pos: 0, s: b"ogls1OAPO")
 		if op==1: return ec_put(edit dst:, pos: 0, s: b"ogls1!dasvOTPO")
 		return ec_put(edit dst:, pos: 0, s: b"ogls1!dasvOGPO")
-	if family==3: return ec_put(edit dst:, pos: 0, s: b"ogls1!dasz!yagbstOLPO")
+	// Notes layout prepares the same changed reply as t but leaves
+	// Sample.body_bytes untouched. The two observers still enclose L and P.
+	if family==3: return ec_put(edit dst:, pos: 0, s: b"ogls1!dasz!yagbscOLPO")
 	if family==4: return ec_put(edit dst:, pos: 0, s: b"ogs0ls21!das3vxs4bs5")
 	if family==5 or family==6:
 		if setup:

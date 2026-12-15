@@ -1,6 +1,9 @@
 mod bridge;
 mod directories;
 mod generated;
+use exact_toolchain::component_entry;
+use std::{fs, path::Path};
+include!("mode_reference.rs");
 use exact_toolchain::{payload, Result, Target};
 use exact_toolchain::{Component, Refusal};
 use serde_json::json;

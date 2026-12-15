@@ -115,12 +115,14 @@ Path('design_reference.rs').write_text('use std::path::{Path,PathBuf};\n'+
 # Use the same assembled adapter as the crate suite. Repoint include_str!
 # to the pinned built-in modules when compiling outside the Rust tree.
 import runpy
-assemble = runpy.run_path(str(Path(__file__).parent/'adapter/assemble.py'))['assemble']
+assembler = runpy.run_path(str(Path(__file__).parent/'adapter/assemble.py'))
+assemble = assembler['assemble']
 def builtins(code):
     return code.replace('../../lib/',str(src.parents[1]/'lib')+'/')
 Path('resolver_ref.rs').write_text(builtins(resolve))
 adapted = builtins(assemble(resolve))
-Path('resolver.rs').write_text(adapted)
+real_adapter=assembler['with_missing'](adapted)
+Path('resolver.rs').write_text(real_adapter)
 Path('cx.rs').write_text('use std::{fs,io,path::{Path,PathBuf}};\n'+
     function((src/'cx.rs').read_text(),'pub(crate) fn missing_file_key('))
 # The virtual oracle supplies just OS replies and imported service results.
@@ -154,16 +156,24 @@ Path('resolve_bindings.rs').write_text(driver[driver.index('#[path = "abi/export
 
 # Change each user-visible resolution entry separately and compare a
 # successful lookup to the original. Include forwarding functions.
+adapted=real_adapter
 stubs = dict.fromkeys(('resolve','resolve_in','resolve_within','resolve_within_in',
                         'resolve_reading_in','resolve_view','resolve_view_in'),
                       'Err(("skipped",String::new()))')
 stubs.update(dict.fromkeys(('read','read_in','read_under','read_under_in'),
                            'Err(std::io::Error::other("skipped"))'))
-stubs.update(root='None', pinned_declarations='PathBuf::new()', member_declares='false',
+stubs.update(missing_file_key='None',root='None', pinned_declarations='PathBuf::new()', member_declares='false',
              package_design='None')
 for entry, default in stubs.items():
     marker = 'fn '+entry+("<'a>" if entry=='root' else '')+'('
     pos = adapted.index('{',adapted.index(marker))+1
     adapted = adapted[:pos]+'if crate::skip("'+entry+'"){return '+default+';}'+adapted[pos:]
-Path('resolver_fault.rs').write_text(adapted)
+Path('resolver_fault.rs').write_text(adapted.replace('fn missing_file_key(', 'pub(crate) fn missing_file_key('))
 Path('resolve_entries.txt').write_text('\n'.join(stubs)+'\n')
+
+# Reuse the pinned schema test app, including a type-only module import.
+cases=(src.parents[2]/'modules/schema/src/local/tests.rs').read_text()
+fixture=cases[cases.index('struct App('):cases.index('#[test]')]
+Path('local_fixture.rs').write_text('use std::{path::PathBuf,fs};\n'+fixture+
+    'pub fn fixture() -> impl std::ops::Deref<Target=PathBuf> { App::new() }\n'
+    'impl std::ops::Deref for App { type Target=PathBuf; fn deref(&self)->&PathBuf { &self.0 } }\n')

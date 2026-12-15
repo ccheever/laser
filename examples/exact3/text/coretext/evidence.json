@@ -1,41 +1,1223 @@
 {
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "coverage": {
+    "0": 12,
+    "1": 11,
+    "2": 3,
+    "3": 0,
+    "4": 0
+  },
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "lean": {
     "command": "laser build ct.lsrk --release --lean --emit-abi . --static-lib libct.a",
-    "approved": 536,
-    "residual": 352
+    "approved": 1101,
+    "residual": 945
   },
   "replay": {
-    "command": "laser test replay.lsrk --json",
+    "command": "bash oracle/replay.sh mutations",
+    "ordinary": 70,
+    "refused": 17,
+    "mutations": [
+      {
+        "file": "word_cache.lsrk",
+        "function": "ct_emit",
+        "was": "i%5==4",
+        "mutant": "i%5==3",
+        "replay": "test_ct_packet_retry"
+      },
+      {
+        "file": "certify.lsrk",
+        "function": "ct_face_step",
+        "was": "0x16d6f7278",
+        "mutant": "0x16d6f7279",
+        "replay": "test_ct_face_transaction"
+      },
+      {
+        "file": "certify.lsrk",
+        "function": "ct_bound_step",
+        "was": "n>flags.len",
+        "mutant": "n>=flags.len",
+        "replay": "test_ct_bound_steps"
+      },
+      {
+        "file": "fonts.lsrk",
+        "function": "ct_invalidate",
+        "was": "65535)!=stack",
+        "mutant": "65535)==stack",
+        "replay": "test_ct_stack"
+      },
+      {
+        "file": "shaper.lsrk",
+        "function": "ct_visual",
+        "was": "hi-lo+1!=p-first",
+        "mutant": "hi-lo+1==p-first",
+        "replay": "test_ct_visual_group"
+      },
+      {
+        "file": "utf16.lsrk",
+        "function": "ct_fill",
+        "was": "0xd800+",
+        "mutant": "0xd801+",
+        "replay": "test_ct_refusal_and_retry"
+      },
+      {
+        "file": "tables.lsrk",
+        "function": "ct_layout",
+        "was": "if base==0:",
+        "mutant": "if base!=0:",
+        "replay": "test_ct_tables"
+      },
+      {
+        "file": "certify.lsrk",
+        "function": "ct_proof",
+        "was": "if op==5: no=65536",
+        "mutant": "if op==5: no=65535",
+        "replay": "test_ct_proof_publication"
+      },
+      {
+        "file": "cmap.lsrk",
+        "function": "ct_lookup",
+        "was": "else if fmt==12:",
+        "mutant": "else if fmt==13:",
+        "replay": "test_ct_cmap"
+      },
+      {
+        "file": "shaper.lsrk",
+        "function": "ct_boundaries",
+        "was": "values[j-1]==x",
+        "mutant": "values[j-1]!=x",
+        "replay": "test_ct_known_bounds"
+      },
+      {
+        "file": "shaper.lsrk",
+        "function": "ct_ltr",
+        "was": "if flag==0:",
+        "mutant": "if flag!=2:",
+        "replay": "test_ct_known_bounds"
+      },
+      {
+        "file": "word_cache.lsrk",
+        "function": "ct_get",
+        "was": "return a[ct_slot(a:, key:, word:)]",
+        "mutant": "return 0",
+        "replay": "test_ct_cache"
+      },
+      {
+        "file": "fonts.lsrk",
+        "function": "ct_family",
+        "was": "if i==name.len and j==ps.len: break",
+        "mutant": "if i!=name.len and j==ps.len: break",
+        "replay": "test_ct_known_bounds"
+      },
+      {
+        "file": "word_cache.lsrk",
+        "function": "ct_word_ok",
+        "was": "word.len==0 or word.len>64",
+        "mutant": "word.len==0 and word.len>64",
+        "replay": "test_ct_cache_limits"
+      },
+      {
+        "file": "word_cache.lsrk",
+        "function": "ct_batch",
+        "was": "text.len>4096",
+        "mutant": "text.len>=4096",
+        "replay": "test_ct_cache_limits"
+      },
+      {
+        "file": "word_cache.lsrk",
+        "function": "ct_edges",
+        "was": "g[end-8]==g[end-4]",
+        "mutant": "g[end-8]!=g[end-4]",
+        "replay": "test_ct_cache_limits"
+      },
+      {
+        "file": "typesetter.lsrk",
+        "function": "ct_wrap",
+        "was": "if s[1]==2: return 4",
+        "mutant": "if s[1]==2: return 5",
+        "replay": "test_ct_styles"
+      }
+    ],
     "ok": true,
-    "passed": 40,
+    "passed": 87,
     "failed": 0,
+    "pilot_fuel": 5000000,
+    "fuel_exhausted": 0,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "elapsed_ms": 15264.329
+    "failures": [],
+    "elapsed_ms": 26922.771
   },
   "oracle": {
-    "command": "cargo build --offline --locked --release -p exact-text-coretext && python3 oracle/link.py oracle/record.rs record && ./record",
-    "utf16": 419
+    "command": "cargo build --offline --locked --release -p exact-text-coretext and oracle/{record.rs,tables.sh,scalars.sh}",
+    "text": {
+      "utf": 419,
+      "maximum_bytes": 6264,
+      "valid": 566095,
+      "rejected": 433905
+    },
+    "tables": {
+      "table_vectors": 70,
+      "cmap_vectors": 247,
+      "font_tables": 14,
+      "generated_kern": 1000000,
+      "generated_gpos": 1000000,
+      "generated_gsub": 1000000,
+      "generated_cmap": 1000000
+    },
+    "shaping": {
+      "fonts": 40,
+      "styles": 380,
+      "units": 52,
+      "cache_operations": 8213,
+      "scalars": 1112064,
+      "transitions": 84,
+      "runs": 80
+    }
   },
-  "integration": "not run",
-  "tables": {
-    "command": "bash oracle/tables.sh",
-    "table_vectors": 58,
-    "cmap_vectors": 247,
-    "font_tables": 14,
-    "generated": 1000000
+  "integration": {
+    "command": "bash oracle/suites.sh",
+    "stock": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-text-coretext -p exact-apple-session --features exact-apple-session/tier2-text",
+      "exit": 101,
+      "results": {
+        "exact-apple-session": {
+          "passed": 73,
+          "failed": 2,
+          "ignored": 0
+        },
+        "exact-text-coretext": {
+          "passed": 57,
+          "failed": 1,
+          "ignored": 6
+        }
+      },
+      "failures": [
+        "applier_and_swift_stay_within_their_ceilings",
+        "every_unsafe_block_states_its_fact_and_their_number_is_held",
+        "source_limits_and_session_ownership_hold"
+      ],
+      "diagnostics": [
+        "Swift has 23066 lines, ceiling 23000",
+        "apple/native-views/ModuleCarrier.swift contains process state: static var",
+        "left: [(\"src/ffi.rs\", 55), (\"tests/cost.rs\", 1), (\"tests/spike.rs\", 5), (\"tests/support/textkit.rs\", 3)]",
+        "right: [(\"src/ffi.rs\", 53), (\"tests/cost.rs\", 1), (\"tests/spike.rs\", 5), (\"tests/support/textkit.rs\", 3)]"
+      ]
+    },
+    "mixed": {
+      "command": "bash oracle/integrate.sh",
+      "exit": 101,
+      "results": {
+        "exact-apple-session": {
+          "passed": 73,
+          "failed": 2,
+          "ignored": 0
+        },
+        "exact-text-coretext": {
+          "passed": 57,
+          "failed": 1,
+          "ignored": 6
+        }
+      },
+      "failures": [
+        "applier_and_swift_stay_within_their_ceilings",
+        "every_unsafe_block_states_its_fact_and_their_number_is_held",
+        "source_limits_and_session_ownership_hold"
+      ],
+      "diagnostics": [
+        "Swift has 23066 lines, ceiling 23000",
+        "apple/native-views/ModuleCarrier.swift contains process state: static var",
+        "left: [(\"src/ffi.rs\", 55), (\"tests/cost.rs\", 1), (\"tests/spike.rs\", 5), (\"tests/support/textkit.rs\", 3)]",
+        "right: [(\"src/ffi.rs\", 53), (\"tests/cost.rs\", 1), (\"tests/spike.rs\", 5), (\"tests/support/textkit.rs\", 3)]"
+      ]
+    },
+    "measurements": {
+      "command": "cargo test --offline --locked --no-fail-fast --release -p exact-text-coretext --test audit_s0 --test cost --test spike -- --ignored --nocapture",
+      "exit": 0,
+      "results": {
+        "exact-text-coretext": {
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0
+        }
+      },
+      "failures": [],
+      "diagnostics": []
+    },
+    "products": {
+      "command": "bash oracle/products.sh",
+      "exit": 0,
+      "results": {
+        "exact-text-coretext": {
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        }
+      },
+      "failures": [],
+      "diagnostics": []
+    },
+    "same_as_stock": true,
+    "calls": {
+      "replayed": {
+        "adapter": 25,
+        "audit_s0": 3,
+        "certify": 2,
+        "cost": 1,
+        "fast_path": 3,
+        "law": 6,
+        "spike": 7
+      },
+      "incomplete": [],
+      "named_threads": 55,
+      "completed": [
+        "ct_analyze",
+        "ct_ascii",
+        "ct_assembly",
+        "ct_band",
+        "ct_batch",
+        "ct_begin",
+        "ct_bound_step",
+        "ct_boundaries",
+        "ct_bounds_commit",
+        "ct_box",
+        "ct_break",
+        "ct_byte",
+        "ct_cache_len",
+        "ct_cache_need",
+        "ct_cascade",
+        "ct_cf_range",
+        "ct_char",
+        "ct_clear",
+        "ct_count_clusters",
+        "ct_covers",
+        "ct_emit",
+        "ct_face_finish",
+        "ct_face_plan",
+        "ct_face_slots",
+        "ct_face_step",
+        "ct_fallback",
+        "ct_fill",
+        "ct_find_slot",
+        "ct_gaps",
+        "ct_generic",
+        "ct_get",
+        "ct_gid",
+        "ct_harvest",
+        "ct_hyphen",
+        "ct_hyphen_unit",
+        "ct_insert",
+        "ct_interior",
+        "ct_intervals",
+        "ct_learn",
+        "ct_ltr",
+        "ct_member",
+        "ct_metrics",
+        "ct_misses",
+        "ct_monotone",
+        "ct_named",
+        "ct_option_slot",
+        "ct_origin",
+        "ct_packet",
+        "ct_packet_size",
+        "ct_partition",
+        "ct_pens",
+        "ct_place",
+        "ct_prepare",
+        "ct_pressure",
+        "ct_proof",
+        "ct_publish_flags",
+        "ct_rebase",
+        "ct_refresh",
+        "ct_register",
+        "ct_reserve",
+        "ct_reset_step",
+        "ct_resume",
+        "ct_retention",
+        "ct_retry",
+        "ct_route",
+        "ct_script",
+        "ct_separators",
+        "ct_shape",
+        "ct_size_request",
+        "ct_snap",
+        "ct_soft",
+        "ct_sources",
+        "ct_space",
+        "ct_space_valid",
+        "ct_subslice",
+        "ct_tab",
+        "ct_tail",
+        "ct_train",
+        "ct_try_batch",
+        "ct_unit",
+        "ct_unit_px",
+        "ct_unwrap_size",
+        "ct_visual",
+        "ct_window",
+        "ct_word_ok",
+        "ct_word_policy",
+        "ct_wrap"
+      ],
+      "missing": [],
+      "stock_refused": true,
+      "omission_controls": 60,
+      "passed": true
+    }
   },
-  "shaper": {
-    "command": "bash oracle/scalars.sh",
-    "scalars": 1112064,
-    "transitions": 84,
-    "runs": 80
-  }
+  "wasm": {
+    "command": "bash oracle/wasm.sh",
+    "passed": 87,
+    "approved": 2127,
+    "residual": 1247
+  },
+  "remaining": [
+    {
+      "file": "text/coretext/src/ffi.rs",
+      "lines": "1014",
+      "retained": "973",
+      "percent": "96.0"
+    },
+    {
+      "file": "text/coretext/src/fonts.rs",
+      "lines": "498",
+      "retained": "248",
+      "percent": "49.8"
+    },
+    {
+      "file": "text/coretext/src/shaper.rs",
+      "lines": "1147",
+      "retained": "426",
+      "percent": "37.1"
+    },
+    {
+      "file": "text/coretext/src/shaper/word_cache.rs",
+      "lines": "1053",
+      "retained": "353",
+      "percent": "33.5"
+    },
+    {
+      "file": "text/coretext/src/typesetter.rs",
+      "lines": "862",
+      "retained": "517",
+      "percent": "60.0"
+    }
+  ],
+  "faces": {
+    "command": "bash oracle/faces.sh",
+    "faces": 11,
+    "published": 5,
+    "refused": 6,
+    "proofs": 3604480,
+    "bounds": 110,
+    "scalars": 1112064
+  },
+  "bypass": {
+    "command": "python3 oracle/bypass.py",
+    "passed": true,
+    "required": [
+      "ct_analyze",
+      "ct_ascii",
+      "ct_assembly",
+      "ct_band",
+      "ct_batch",
+      "ct_begin",
+      "ct_best",
+      "ct_bound_step",
+      "ct_boundaries",
+      "ct_bounds_commit",
+      "ct_box",
+      "ct_break",
+      "ct_bundle",
+      "ct_byte",
+      "ct_cache_len",
+      "ct_cache_need",
+      "ct_candidate",
+      "ct_cascade",
+      "ct_cf_range",
+      "ct_char",
+      "ct_clear",
+      "ct_count_clusters",
+      "ct_covers",
+      "ct_emit",
+      "ct_face_finish",
+      "ct_face_plan",
+      "ct_face_slots",
+      "ct_face_step",
+      "ct_fallback",
+      "ct_family",
+      "ct_family_possible",
+      "ct_fill",
+      "ct_find_slot",
+      "ct_gaps",
+      "ct_generic",
+      "ct_get",
+      "ct_gid",
+      "ct_harvest",
+      "ct_hyphen",
+      "ct_hyphen_unit",
+      "ct_insert",
+      "ct_interior",
+      "ct_intervals",
+      "ct_invalidate",
+      "ct_learn",
+      "ct_ltr",
+      "ct_member",
+      "ct_metrics",
+      "ct_misses",
+      "ct_monotone",
+      "ct_named",
+      "ct_option_slot",
+      "ct_origin",
+      "ct_packet",
+      "ct_packet_size",
+      "ct_partition",
+      "ct_pens",
+      "ct_place",
+      "ct_prepare",
+      "ct_pressure",
+      "ct_proof",
+      "ct_publish_flags",
+      "ct_rebase",
+      "ct_refresh",
+      "ct_register",
+      "ct_reserve",
+      "ct_reset_step",
+      "ct_resolved",
+      "ct_resume",
+      "ct_retention",
+      "ct_retry",
+      "ct_route",
+      "ct_script",
+      "ct_separators",
+      "ct_shape",
+      "ct_size_request",
+      "ct_snap",
+      "ct_soft",
+      "ct_sources",
+      "ct_space",
+      "ct_space_valid",
+      "ct_stack",
+      "ct_subslice",
+      "ct_tab",
+      "ct_tail",
+      "ct_train",
+      "ct_try_batch",
+      "ct_unit",
+      "ct_unit_px",
+      "ct_unwrap_size",
+      "ct_visual",
+      "ct_window",
+      "ct_word_ok",
+      "ct_word_policy",
+      "ct_wrap"
+    ],
+    "missing": [],
+    "cases": [
+      {
+        "entry": "ct_analyze",
+        "case": "exact_text_coretext/certify::tests::seeded_kern_touching_space_is_refused",
+        "refused": true
+      },
+      {
+        "entry": "ct_ascii",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_assembly",
+        "case": "adapter/a_reader_of_the_record_cannot_tell_who_wrote_it",
+        "refused": true
+      },
+      {
+        "entry": "ct_band",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_batch",
+        "case": "adapter/a_reader_of_the_record_cannot_tell_who_wrote_it",
+        "refused": true
+      },
+      {
+        "entry": "ct_begin",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_best",
+        "case": "catalogue",
+        "refused": true
+      },
+      {
+        "entry": "ct_bound_step",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_boundaries",
+        "case": "adapter/a_reader_paints_the_engines_record_and_the_adapters_alike_on_the_pinned_corpus",
+        "refused": true
+      },
+      {
+        "entry": "ct_bounds_commit",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_box",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_break",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_bundle",
+        "case": "catalogue",
+        "refused": true
+      },
+      {
+        "entry": "ct_byte",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_cache_len",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_cache_need",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_candidate",
+        "case": "catalogue",
+        "refused": true
+      },
+      {
+        "entry": "ct_cascade",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_cf_range",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_char",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_clear",
+        "case": "catalogue",
+        "refused": true
+      },
+      {
+        "entry": "ct_count_clusters",
+        "case": "adapter/a_reader_of_the_record_cannot_tell_who_wrote_it",
+        "refused": true
+      },
+      {
+        "entry": "ct_covers",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_emit",
+        "case": "adapter/a_reader_of_the_record_cannot_tell_who_wrote_it",
+        "refused": true
+      },
+      {
+        "entry": "ct_face_finish",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_face_plan",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_face_slots",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_face_step",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_fallback",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_family",
+        "case": "catalogue",
+        "refused": true
+      },
+      {
+        "entry": "ct_family_possible",
+        "case": "catalogue",
+        "refused": true
+      },
+      {
+        "entry": "ct_fill",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_find_slot",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_gaps",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_generic",
+        "case": "catalogue",
+        "refused": true
+      },
+      {
+        "entry": "ct_get",
+        "case": "adapter/a_reader_of_the_record_cannot_tell_who_wrote_it",
+        "refused": true
+      },
+      {
+        "entry": "ct_gid",
+        "case": "adapter/preserved_spaces_before_a_forced_break_are_placed_as_the_engine_places_them",
+        "refused": true
+      },
+      {
+        "entry": "ct_harvest",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_hyphen",
+        "case": "adapter/a_reader_of_the_record_cannot_tell_who_wrote_it",
+        "refused": true
+      },
+      {
+        "entry": "ct_hyphen_unit",
+        "case": "adapter/a_reader_of_the_record_cannot_tell_who_wrote_it",
+        "refused": true
+      },
+      {
+        "entry": "ct_insert",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_interior",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_intervals",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_invalidate",
+        "case": "catalogue",
+        "refused": true
+      },
+      {
+        "entry": "ct_learn",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_ltr",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_member",
+        "case": "exact_text_coretext/certify::tests::seeded_kern_touching_space_is_refused",
+        "refused": true
+      },
+      {
+        "entry": "ct_metrics",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_misses",
+        "case": "adapter/a_reader_of_the_record_cannot_tell_who_wrote_it",
+        "refused": true
+      },
+      {
+        "entry": "ct_monotone",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_named",
+        "case": "adapter/a_reader_paints_the_engines_record_and_the_adapters_alike_on_the_pinned_corpus",
+        "refused": true
+      },
+      {
+        "entry": "ct_option_slot",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_origin",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_packet",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_packet_size",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_partition",
+        "case": "adapter/a_reader_of_the_record_cannot_tell_who_wrote_it",
+        "refused": true
+      },
+      {
+        "entry": "ct_pens",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_place",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_prepare",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_pressure",
+        "case": "adapter/a_reader_of_the_record_cannot_tell_who_wrote_it",
+        "refused": true
+      },
+      {
+        "entry": "ct_proof",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_publish_flags",
+        "case": "adapter/a_reader_of_the_record_cannot_tell_who_wrote_it",
+        "refused": true
+      },
+      {
+        "entry": "ct_rebase",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_refresh",
+        "case": "catalogue",
+        "refused": true
+      },
+      {
+        "entry": "ct_register",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_reserve",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_reset_step",
+        "case": "catalogue",
+        "refused": true
+      },
+      {
+        "entry": "ct_resolved",
+        "case": "catalogue",
+        "refused": true
+      },
+      {
+        "entry": "ct_resume",
+        "case": "adapter/a_reader_of_the_record_cannot_tell_who_wrote_it",
+        "refused": true
+      },
+      {
+        "entry": "ct_retention",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_retry",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_route",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_script",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_separators",
+        "case": "adapter/a_reader_of_the_record_cannot_tell_who_wrote_it",
+        "refused": true
+      },
+      {
+        "entry": "ct_shape",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_size_request",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_snap",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_soft",
+        "case": "adapter/a_forced_break_keeps_the_next_lines_indentation",
+        "refused": true
+      },
+      {
+        "entry": "ct_sources",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_space",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_space_valid",
+        "case": "adapter/a_reader_of_the_record_cannot_tell_who_wrote_it",
+        "refused": true
+      },
+      {
+        "entry": "ct_stack",
+        "case": "catalogue",
+        "refused": true
+      },
+      {
+        "entry": "ct_subslice",
+        "case": "adapter/a_reader_of_the_record_cannot_tell_who_wrote_it",
+        "refused": true
+      },
+      {
+        "entry": "ct_tab",
+        "case": "adapter/a_tab_whose_stop_is_past_the_offer_begins_the_next_line",
+        "refused": true
+      },
+      {
+        "entry": "ct_tail",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_train",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_try_batch",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_unit",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_unit_px",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_unwrap_size",
+        "case": "adapter/a_reader_of_the_record_cannot_tell_who_wrote_it",
+        "refused": true
+      },
+      {
+        "entry": "ct_visual",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_window",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_word_ok",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_word_policy",
+        "case": "adapter/a_reader_of_the_record_cannot_tell_who_wrote_it",
+        "refused": true
+      },
+      {
+        "entry": "ct_wrap",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      }
+    ]
+  },
+  "catalogue": {
+    "command": "python3 oracle/catalogue.py",
+    "custom_fallback": 480,
+    "reference": 480,
+    "calls": [
+      "ct_ascii",
+      "ct_best",
+      "ct_bundle",
+      "ct_byte",
+      "ct_cache_len",
+      "ct_cache_need",
+      "ct_candidate",
+      "ct_cascade",
+      "ct_char",
+      "ct_clear",
+      "ct_count_clusters",
+      "ct_covers",
+      "ct_face_finish",
+      "ct_face_plan",
+      "ct_face_slots",
+      "ct_face_step",
+      "ct_fallback",
+      "ct_family",
+      "ct_family_possible",
+      "ct_fill",
+      "ct_find_slot",
+      "ct_generic",
+      "ct_gid",
+      "ct_insert",
+      "ct_interior",
+      "ct_invalidate",
+      "ct_learn",
+      "ct_metrics",
+      "ct_misses",
+      "ct_monotone",
+      "ct_named",
+      "ct_packet",
+      "ct_packet_size",
+      "ct_partition",
+      "ct_pens",
+      "ct_pressure",
+      "ct_proof",
+      "ct_rebase",
+      "ct_refresh",
+      "ct_register",
+      "ct_reserve",
+      "ct_reset_step",
+      "ct_resolved",
+      "ct_retention",
+      "ct_script",
+      "ct_separators",
+      "ct_size_request",
+      "ct_snap",
+      "ct_stack",
+      "ct_train",
+      "ct_visual",
+      "ct_word_policy"
+    ],
+    "missing": []
+  },
+  "dynamic_product": {
+    "dynamic": {
+      "command": "bash oracle/dependent.sh dynamic",
+      "exit": 101,
+      "results": {
+        "exact-apple-session": {
+          "passed": 11,
+          "failed": 2,
+          "ignored": 0
+        }
+      },
+      "failures": [
+        "exact_app_c_abi_raii_wake_drop_runs_exactly_once_on_success_and_error_1212_003",
+        "exact_session_set_modal_bounds_relayouts_sheet_over_real_c_abi"
+      ],
+      "diagnostics": [
+        "assertion failed: exact_session_open(session, b\"/edit\".as_ptr(), 5)",
+        "assertion `left == right` failed: session creation in app must succeed, got: Refusal { reason: Table, detail: \"attach_shaper requires a Tier-2 driver constructor (driver_*_tier2)\", fix: \"repair the plan or launch URL, or regenerate its evaluator links\" }"
+      ]
+    },
+    "reference": {
+      "command": "bash oracle/dependent.sh reference",
+      "exit": 101,
+      "results": {
+        "exact-apple-session": {
+          "passed": 11,
+          "failed": 2,
+          "ignored": 0
+        }
+      },
+      "failures": [
+        "exact_app_c_abi_raii_wake_drop_runs_exactly_once_on_success_and_error_1212_003",
+        "exact_session_set_modal_bounds_relayouts_sheet_over_real_c_abi"
+      ],
+      "diagnostics": [
+        "assertion failed: exact_session_open(session, b\"/edit\".as_ptr(), 5)",
+        "assertion `left == right` failed: session creation in app must succeed, got: Refusal { reason: Table, detail: \"attach_shaper requires a Tier-2 driver constructor (driver_*_tier2)\", fix: \"repair the plan or launch URL, or regenerate its evaluator links\" }"
+      ]
+    },
+    "dynamic-boot": {
+      "command": "bash oracle/dependent.sh dynamic-boot",
+      "exit": 101,
+      "results": {},
+      "failures": [],
+      "diagnostics": [
+        "error[E0425]: cannot find function `on_interim` in this scope"
+      ]
+    },
+    "reference-boot": {
+      "command": "bash oracle/dependent.sh reference-boot",
+      "exit": 101,
+      "results": {},
+      "failures": [],
+      "diagnostics": [
+        "error[E0425]: cannot find function `on_interim` in this scope"
+      ]
+    },
+    "completed_calls": []
+  },
+  "plan_specific_product": {
+    "selected-stock": {
+      "command": "bash oracle/selected.sh selected-stock",
+      "exit": 0,
+      "results": {
+        "exact-apple-session": {
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        }
+      },
+      "failures": [],
+      "diagnostics": []
+    },
+    "selected": {
+      "command": "bash oracle/selected.sh selected",
+      "exit": 0,
+      "results": {
+        "exact-apple-session": {
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        }
+      },
+      "failures": [],
+      "diagnostics": []
+    },
+    "calls": {
+      "exact_app_c_abi_raii_wake_drop_runs_exactly_once_on_success_and_error_1212_003": [
+        "ct_ascii",
+        "ct_bound_step",
+        "ct_bounds_commit",
+        "ct_byte",
+        "ct_cache_len",
+        "ct_cache_need",
+        "ct_cf_range",
+        "ct_covers",
+        "ct_face_finish",
+        "ct_face_plan",
+        "ct_face_slots",
+        "ct_face_step",
+        "ct_fill",
+        "ct_find_slot",
+        "ct_harvest",
+        "ct_insert",
+        "ct_interior",
+        "ct_ltr",
+        "ct_metrics",
+        "ct_monotone",
+        "ct_option_slot",
+        "ct_packet",
+        "ct_packet_size",
+        "ct_pens",
+        "ct_proof",
+        "ct_rebase",
+        "ct_register",
+        "ct_reserve",
+        "ct_resume",
+        "ct_route",
+        "ct_shape",
+        "ct_size_request",
+        "ct_snap",
+        "ct_try_batch",
+        "ct_unit",
+        "ct_word_ok"
+      ],
+      "exact_session_set_modal_bounds_relayouts_sheet_over_real_c_abi": [
+        "ct_ascii",
+        "ct_byte",
+        "ct_cache_len",
+        "ct_cache_need",
+        "ct_cf_range",
+        "ct_count_clusters",
+        "ct_covers",
+        "ct_face_finish",
+        "ct_face_plan",
+        "ct_face_slots",
+        "ct_face_step",
+        "ct_fill",
+        "ct_find_slot",
+        "ct_get",
+        "ct_insert",
+        "ct_interior",
+        "ct_ltr",
+        "ct_metrics",
+        "ct_monotone",
+        "ct_option_slot",
+        "ct_packet",
+        "ct_packet_size",
+        "ct_pens",
+        "ct_rebase",
+        "ct_register",
+        "ct_reserve",
+        "ct_route",
+        "ct_shape",
+        "ct_size_request",
+        "ct_snap",
+        "ct_try_batch",
+        "ct_unit",
+        "ct_word_ok"
+      ]
+    },
+    "passed": true
+  },
+  "passed": false
 }

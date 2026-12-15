@@ -1,7 +1,7 @@
 # Apple sign-in in Laser K
 
 Experimental replacement for exact-apple-auth. The interface below names
-the intended owners. [Coverage](coverage.csv) records what has run.
+the owners. [Coverage](coverage.csv) records what has run.
 The original Swift host and account controller remain callers. All K
 names in the table have the prefix `aa_` unless qualified.
 
@@ -9,14 +9,14 @@ names in the table have the prefix `aa_` unless qualified.
 |---|---|---|
 | Refusal (Callback, Url, Redirect, Space) | negative sheet results −1 through −4 | K chooses the first refusal |
 | SheetEnd (Callback, Cancelled, Failed), answer | answer, codes 0 through 2 | K decides the result and writes the returned callback. Caller takes the published buffer. |
-| sheet_scheme, exact_apple_auth_sheet_scheme | sheet | K validates borrowed UTF-8, callback and authorization URL, counts decoded redirects and publishes a lowercase scheme only on success. Host borrows pointers for the call. |
+| sheet_scheme, exact_apple_auth_sheet_scheme | sheet | K validates borrowed UTF-8, callback (oa_url role 3) and authorization URL, counts decoded redirects and publishes a lowercase scheme only on success. Host borrows pointers for the call. |
 | ITEM_NOT_FOUND, DUPLICATE_ITEM, INTERACTION_NOT_ALLOWED, MISSING_ENTITLEMENT | status constants | K classifies Security completions. Rust mirrors constants for patterns. |
 | LEASE_FILE, FLIGHT_FILE, LEASE_MARK, lease_directory, flight_file (internal module) | text | K constructs namespace and file names. Caller owns returned strings. |
 | Item {service, account}, SecOps::{copy, add, update, delete} | record requests with two borrowed names and optional bytes | K selects namespace, operation, retries and publication. Host owns the native store and each call's returned bytes. |
 | Security and its SecOps implementation (Apple only) | security | K specifies dictionary entries and result interpretation. Host holds and releases Core Foundation references and performs framework calls. |
 | refusal, read_answer | refusal, read, text | K maps status and UTF-8 failures and writes diagnostics. The error owns the message. |
 | keep_readable_with (Unix) | protection | K supplies command and class and interprets errno. Host lends the descriptor and invokes fcntl. |
-| KeychainBackend::for_app, in_directory, Debug | namespace, text | K checks HOME and names, derives paths, keys and visible fields. Host retains immutable strings and the SecOps object. |
+| KeychainBackend::for_app, in_directory, Debug | namespace, text | K checks the absolute HOME flag and names, derives paths, keys and visible fields. Host retains immutable strings and the SecOps object. |
 | KeychainBackend::lease_path, flight_path | text, stored lease path | Store owns the lease name for its lifetime. Caller takes the flight path. |
 | TypedBackend::{read_typed, write_typed} | record_step | K validates the name and sequences reads, updates, adds and deletes. |
 | LeasedBackend::{lease, try_lease, try_flight} | hold | K owns retry progress, protection, identity comparisons, probe order and the mark decision. OS owns exclusion. Host provides atomic storage, clocks and file handles. |
@@ -45,3 +45,73 @@ disposable Rust copy. The runner stages copies in
 `$CARGO_TARGET_DIR/apple_auth` (called WORK in evidence), keeps compiled
 bindings there and compares regenerated Rust answers with committed K
 calls. `./check.sh bench` prints raw pairs without changing evidence.
+
+## Host protocol
+
+The operation modes and completion tags are private. Each invocation
+borrows a fresh eight-word continuation. The hold loop passes raw device and
+inode numbers, the result category and remaining nanoseconds. K selects
+the next action, name and error text. A file or directory handle stays
+in the host stack frame. A reopened attempt drops its previous anchor.
+The only cross-operation mutable bit is the lease mark. K requests a
+relaxed load and store on the per-backend atomic. No shared Rust map
+indexes leases. File locks are the source of exclusion.
+
+A record call has separate success and OSStatus fields, so even an
+injected error with status zero is distinguishable from success. Modes
+distinguish typed and credential operations, setting and deleting, and
+writes with a caller permit. A refused permit consumes exactly one
+callback and no write. K requests the lease identity again after the
+permit and before an add or a retry. Only an absent read returns None.
+The copy, add, update and delete requests go to the caller's SecOps.
+
+Rust performs the ABI borrows, owns the returned String, Vec and PathBuf
+carriers, maps tags to enums, projects Debug fields, joins path components,
+holds the OS handles, invokes the platform calls, and drops native
+references. It provides the public discriminants and pattern constants.
+The Security bridge takes the reference's CF declarations, conversion
+helpers and Drop verbatim (98 lines including comments). It appends the
+two original private tests without editing them. The addition and update
+attributes, data-protection choice and match limits come from K.
+
+## Verification and scope
+
+The release build has no Rust source input. To assemble just the K
+library, run the following from this directory with a writable TMPDIR.
+
+```sh
+python3 -B -c 'import sys;sys.path.insert(0,"oracle");import replay;print(replay.joined())' > "$TMPDIR/aa.lsrk"
+"$LASER" build "$TMPDIR/aa.lsrk" --lean --release --emit-abi "$TMPDIR/abi" --static-lib "$TMPDIR/libaa.a"
+```
+
+The pinned Rust tree is required for the oracle and integrations. The
+checker builds the original crate in a scratch workspace, compares the
+generated vectors byte for byte and runs them through K. It also runs
+the wasm32 replay in Node. The test target uses unoptimized third-party
+dependencies and no debug symbols. Its executable paths come from
+Cargo JSON. The macOS run includes ignored Swift tests, with a file lock
+around xcrun to serialize concurrent compiler requests. A Linux run
+cannot qualify either Apple framework. The host tests use an in-process
+double, a local test provider and the original nonprompting macOS probe.
+
+For the separate automatic mutation sample, run
+`TMPDIR="$CARGO_TARGET_DIR/apple_auth/tmp" python3 -B oracle/audit.py`
+after the normal check. This uses kmutate with seed 1 and four faults
+per file. The [sample results](oracle/mutation-results.tsv) contain
+20 refusals and zero timeouts under 9d7587d8. The focused runner removes unused declarations and duplicate
+calls. The full replay and 35 named mutations in check.sh use the
+assembled providers. A negative test binary also skips individual K
+bindings at runtime and must fail selected tests. A shared provider is
+copied byte for byte. The compiler input normalizes indentation and
+includes only the configuration prefix needed from OAuth.
+
+## Scaffolding
+
+Local K accounts for 277 lines in five implementation files.
+The Rust oracle has 475 lines for vectors, 177 for generated comparisons
+and 79 for the benchmark. The Rust adapter has 625 handwritten lines
+plus 98 reference lines for native interop. These exclude the unchanged
+tests, generated Rust bindings and the five-line Cargo link script.
+Staging and checks use 381 Python lines, 10 JavaScript lines, 8 shell
+lines and 212 K lines of helpers and private probes. The 1,216 lines in
+oracle/vectors.lsrk are generated calls. None count as ported source.
