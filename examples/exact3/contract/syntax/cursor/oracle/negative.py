@@ -73,6 +73,13 @@ seeds=[
     ('arg_colon','named arguments use','named arguments prefer','args'),
     ('arg_comma','items[frame[0]]=arg','items[frame[0]]=0','args'),
     ('after_else','fn cs_p_after_else(edit p: CsParser, tokens: Slice[u32]) -> CsResult:\n  return cs_p_newline(edit p:, tokens:)', 'fn cs_p_after_else(edit p: CsParser, tokens: Slice[u32]) -> CsResult:\n  return CsResult(status: CS_OK, value: p.pos)', 'after_else'),
+    ('margin_column','at.end_col=width+1','at.end_col=width','margins'),
+    ('margin_break','dst[pos]=10\n      pos+=1','dst[pos]=13\n      pos+=1','margins'),
+    ('margin_fit','if pos==CS_NONE: return CsResult(status: CS_TEXT_FULL, value: 0)','if pos==CS_NONE: return CsResult(status: CS_TEXT_FULL, value: 1)','margins'),
+    ('margin_utf8','src[i]>=192','src[i]>=128','cursor_invalid_margin'),
+    ('retired_when','replacement.len==2 and','replacement.len==3 and','retired'),
+    ('retired_edit','edits[i+2]=replacement_id','edits[i+2]=token','retired'),
+    ('retired_budget','p.edits>=edits.len/3','p.edits>edits.len/3','retired'),
 ]
 for name,old,new,test in seeds:
     assert tests.count(old)==1,old

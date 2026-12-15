@@ -125,3 +125,19 @@ row ID, or the unnamed child directly, to cs_p_call_resume. A zero
 status requests the next argument. Forward any failure and discard
 the unpublished list. The replay uses numeric children and local IDs
 to check this interface independently of the expression grammar.
+
+## Authored values and retired view keywords
+
+Supply cs_p_margin_value with the parser's original source and line
+index loan, the first and last value spans, a pending result span and
+a byte loan. On success the byte count covers the original value with
+LF between lines. A multiline result span ends at the first line's
+exclusive end. CS_NONE with zero status skips a malformed range.
+On capacity failure the caller may retry the same input. The line
+index may already be cached, and the output span is untouched.
+
+For cs_p_retired_view lend a slice of diagnostic keyword token IDs and
+a separate slice of edit triples. Each triple identifies a start token,
+end token and replacement text ID. Store the returned message bytes
+at the diagnostic's index. No diagnostic or edit index advances until
+both rows and the message fit.

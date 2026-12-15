@@ -412,3 +412,16 @@ expressions are restricted to numeric tokens in these vectors. The
 test supplies one occurrence per number and stages row IDs in its own
 store. Production tree allocation and arrow parsing await other groups.
 The 21-source join certified 1,078 of 1,994 sites with 916 residual.
+
+[observed] The 14 additional declaration and call mutations all failed
+the intended tests on the 40-check development module. A subsequent
+margin and retirement replay passed 43/43 tests with 1,095 of 2,044
+sites approved and 949 residual. The 60 values came from public
+parse_source_partial_raw with source ID 47, including 24 spanning
+multiple lines. A scratch projection captured the grammar's input
+ranges for the same strings. K selects bytes, normalizes CRLF between
+lines, and preserves the first-line diagnostic span. The caller owns
+the map keyed by the attribute span until the tree group lands.
+Separate tests checked invalid scalar boundaries and refused writes
+into both edit and diagnostic tables. Six retired-view cases compare
+messages and edit text against the Rust parser method.

@@ -175,3 +175,18 @@ pub fn test_cs_cursor_decl_capacity() -> bool:
   retry.recovered=2
   let capped=cs_p_decl_resume(edit p: retry, tokens: words, text:, saved: prior, start: 5, child: one, previous: 18, no_components: true, edit hidden: hidden.as_mut_slice(), edit events: events.as_mut_slice())
   return capped.status==CS_D_STOP and capped.value==20 and retry.recovered==0
+
+pub fn test_cs_cursor_invalid_margin() -> bool:
+  var p=cs_p_init(1)
+  var lines: FixedArray[u32, 4]=fixed_new()
+  var dst: FixedArray[u8, 8]=fixed_new()
+  let src=b"x\xc2\xa3\r\ny"
+  var at=cs_span_point(line: 9, col: 9)
+  let start=cs_span_point(line: 1, col: 2)
+  let bad=cs_span_at(line: 1, col: 2, end_col: 3, source_id: 0)
+  let missing=cs_p_margin_value(edit p:, src:, edit lines: lines.as_mut_slice().take_mut(3), start:, end: bad, edit at:, edit dst: dst.as_mut_slice())
+  if missing.status!=CS_STACK_FULL or p.lines!=0: return false
+  let split=cs_p_margin_value(edit p:, src:, edit lines: lines.as_mut_slice(), start:, end: bad, edit at:, edit dst: dst.as_mut_slice())
+  if split.status!=CS_OK or split.value!=CS_NONE or p.lines!=2: return false
+  let reversed=cs_p_margin_value(edit p:, src:, edit lines: lines.as_mut_slice(), start:, end: cs_span_at(line: 1, col: 1, end_col: 1, source_id: 0), edit at:, edit dst: dst.as_mut_slice())
+  return reversed.status==CS_OK and reversed.value==CS_NONE and at.col==9

@@ -239,3 +239,24 @@ pub fn after_else_capture(src: &str) -> (usize, Option<SyntaxError>) {
     let result = p.after_else("if");
     (p.pos, result.err())
 }
+
+/// Input ranges collected by the grammar before the line projection.
+pub fn margin_capture(src: &str) -> Vec<(Span, Span, Span)> {
+    let (tokens, errors) = Lexer::tokenize_recovering(src, Span::at(1, 1, 1, 47));
+    assert!(errors.is_empty());
+    let mut parser = Parser::for_file(tokens, src);
+    let _ = parser.file_all_raw();
+    parser.margin_ranges
+}
+
+/// Observe the error and edit paired by the original parser method.
+pub fn retired_capture(replacement: &str) -> (SyntaxError, (Span, Span, String)) {
+    let mut p = Parser::new(Lexer::tokenize("when", 1).unwrap());
+    let at = p.peek().span;
+    p.retired_view(at, replacement);
+    assert_eq!((p.retired.len(), p.edits.len()), (1, 1));
+    (
+        p.retired.pop().unwrap(),
+        crate::migrate::unpack(p.edits.pop().unwrap()),
+    )
+}

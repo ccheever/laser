@@ -60,6 +60,7 @@ fn diagnostics(s: &str, dst: &mut Vec<u8>) {
     }
 }
 fn main() {
+    margin_values();
     arguments();
     declarations();
     expectations();
@@ -665,4 +666,67 @@ fn arguments() {
     }
     std::fs::write("after_else.bin", out).unwrap();
     println!("{} else vectors", cases.len());
+}
+
+fn margin_values() {
+    let mut out = vec![];
+    let mut count = 0;
+    let mut multi = 0;
+    for sep in ["\n", "\r\n"] {
+        for attr in ["margin", "margin-top", "margin-bottom"] {
+            for value in [
+                "-8",
+                "- 40",
+                "0",
+                "1e-3",
+                "\"β\"",
+                "(1 + 2)",
+                "(1 +\n      2)",
+                "(\n      1 +\n      2\n    )",
+                "[1,\n     2]",
+                "get(a,\n        b)",
+            ] {
+                let s = format!("component App\n  view\n    text \"£\" {attr}={value} width=8\n")
+                    .replace('\n', sep);
+                let ranges = parser::margin_capture(&s);
+                let public = contract_syntax::parse_source_partial_raw(&s, 47);
+                let f = match public {
+                    Ok(f) => f,
+                    Err(p) => *p.file.unwrap_or_else(|| panic!("{s:?} {:?}", p.errors)),
+                };
+                assert_eq!(ranges.len(), 1, "{s:?}");
+                let (owner, start, end) = ranges[0];
+                let key = contract_syntax::Span::at(
+                    owner.line,
+                    owner.col,
+                    owner.end_col,
+                    owner.source_id,
+                );
+                let (span, value) = &f.names.margin_values[&key];
+                text(&mut out, &s);
+                arg_span(&mut out, start);
+                arg_span(&mut out, end);
+                spans(&mut out, *span);
+                text(&mut out, value);
+                count += 1;
+                multi += usize::from(start.line != end.line);
+            }
+        }
+    }
+    assert!(multi > 0);
+    std::fs::write("margins.bin", out).unwrap();
+    println!("{count} margin vectors, {multi} multiline");
+    let mut out = vec![];
+    for word in ["if", "for", "when", "IF", "iffy", ""] {
+        let (err, (start, end, replacement)) = parser::retired_capture(word);
+        assert_eq!(err.id, "syntax-view-keyword");
+        text(&mut out, word);
+        text(&mut out, &err.message);
+        arg_span(&mut out, err.span);
+        arg_span(&mut out, start);
+        arg_span(&mut out, end);
+        text(&mut out, &replacement);
+    }
+    std::fs::write("retired.bin", out).unwrap();
+    println!("6 retired view vectors");
 }

@@ -54,7 +54,7 @@ contract/syntax/src/parser/keyframes.rs,102,src,untouched,0,,view
 contract/syntax/src/parser/layout_step.rs,161,src,untouched,0,,steps
 contract/syntax/src/parser/media_session.rs,116,src,untouched,0,,steps
 contract/syntax/src/parser/midi.rs,192,src,untouched,0,,steps
-contract/syntax/src/parser/migration.rs,315,src,partial,1,shared.lsrk cursor/parser.lsrk cursor/migration.lsrk,"Lazy line indexing, number spellings, method rewrites and refusal merge. Rust retains attribute reparsing and margin values."
+contract/syntax/src/parser/migration.rs,315,src,partial,1,shared.lsrk cursor/parser.lsrk cursor/migration.lsrk,"Lazy line indexing, digits, method edits, margin values, retired view repairs and refusal merge. Rust retains attribute reparsing and optional type rewriting."
 contract/syntax/src/parser/names.rs,351,src,partial,1,shared.lsrk cursor/names.lsrk,"Binders, platform names, typed diagnostics, persistence, continuation and timer hints. K checks duplicate attributes and builds named argument payloads. Child expressions and tree publication await their producers."
 contract/syntax/src/parser/params.rs,97,src,untouched,0,,decl
 contract/syntax/src/parser/parts.rs,95,src,untouched,0,,view
