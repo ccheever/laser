@@ -2,3 +2,9 @@ tactic	range	packed&0xfcfcfcfc	packed&0xfcfcfcf8
 tactic	opposites	top^2	top^1
 tactic	adjacency	(top&1)==(right&1)	(top&1)!=(right&1)
 tactic	identity	0x03020100	0x02030100
+attempts	duplicates	code==0 or (seen&mask)!=0: return -1	code==0 or (seen&mask)==9: return -1
+attempts	emptyTail	if attempt==0: return -1	if attempt==255: return -1
+attempts	separator	word: b", "	word: b","
+attempts	none	at: start+4)==text.len	at: start+4)!=text.len
+attempts	flipOrder	(code<<shift)	(code<<0)
+attempts	capacity	-2-as_i64(count)	-1-as_i64(count)

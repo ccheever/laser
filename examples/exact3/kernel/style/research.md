@@ -28,3 +28,24 @@ belongs to the next slice. Timing is reserved for the whole grammar.
 [observed] vendor/ contains production K from color, motion, num,
 kernel/schema, svg-parse and base snapshot 002. No local copy diverges
 from its provider. The first slice needs no dependency body.
+
+## Fallback lists
+
+[observed] The harness takes all the test's quoted inputs and canonical
+forms, adds Unicode White_Space and invalid forms and 96 seeded lists.
+The 126 cases and 690 permutation cases passed three arms. K parses into
+one byte per attempt and validates each attempt again on output. Scratch
+may be touched on refusal. Only a successful prefix is published. A
+capacity probe checks the exact retry sizes, attempt order and malformed
+transport bytes. The writer and parser hold scalar working state only.
+Ten mutations were rejected. Native and Wasm each retained 15 checks
+and approved 51. Three exported tests ran in Node.
+
+[observed] The scratch overlay replaces the non-test prefix of
+position_try.rs. It keeps bytes in an opaque Rust Vec for transport.
+The const getter exposes the four checked bytes without a foreign call.
+K owns ordering and validation. The stock and overlay runs each passed
+153 style and 30 dependent tests. The dependent exercises the style crate,
+but there is no evidence it parses flip lists. Its green result only guards
+compatibility. The generated laserc banner identifies the current checkout
+HEAD (0f5e6314 in this build), distinct from the compiler executable pin.

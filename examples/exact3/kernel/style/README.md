@@ -427,3 +427,13 @@ file prefix after ks_. No diagnostic or adapter logic earns file credit.
 | lib | `style::{link_segments, uses_env, BoxShadow, Color, ColorValue, Dimension, Edge, Env, EnvRefusal, GridFitContent, GridLine, GridPlacement, GridRepeat, GridRepeatCount, GridTrack, GridTrackComponent, GridTrackMax, GridTrackMin, GridTracks, LineHeight, Rect, Region, RowValue, SegmentVar, StyleValue, TitleBarVar, Transitions, Vec2, ViewportUnit}` | alias of defining row | provider |
 | lib | `grouped`, `time`, `clip`, `control`, `corner`, `decorations`, `error`, `generated`, `gradient`, `mono_text`, `position_try`, `props`, `ratio`, `row_json`, `shape`, `style`, `style_tree`, `svg`, `timeline`, `wire` | module prefixes as below | defining group |
 | lib | `diagnostic` | `ks_lib_diagnostic` | host boundary |
+
+## Current overlay
+
+K owns side validation, ordered attempt parsing, refusal, output length
+and CSS. Rust lends output capacity, transports the immutable prefix
+and retains the unported modules. The fallback parser and CSS writer
+return a nonnegative length, -1 for invalid input or -2 minus the
+required bytes on short output. Only publish a successful prefix.
+The scratch harness has 71 Rust lines and the adapter has 60, excluded
+from coverage. See [evidence](evidence.json) and [research](research.md).

@@ -1,5 +1,6 @@
 """Rebuild immutable Rust answers, then run K, mutation and overlay checks."""
 from pathlib import Path
+from integrate import benchmark, overlay, suites
 import csv, hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 
 lane = Path(os.environ["LANE_ROOT"])
@@ -13,6 +14,8 @@ report = dict(rust_pin="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
               compiler_pin=(Path(os.environ["KPORT"])/"compiler-pin").read_text().strip(),
               host=platform.platform(), setup={}, rung1={}, rung2={}, rung3={},
               wasm32={}, crate_rung3=False, failures=[])
+bench = sys.argv[1:]==["bench"]
+assert bench or not sys.argv[1:]
 stage = report["setup"]
 
 
@@ -24,7 +27,7 @@ def run(*args, env=None, rejected=False):
     result = subprocess.run(args, env=dict(os.environ, **(env or {})), text=True, capture_output=True)
     if bool(result.returncode) != rejected:
         raise RuntimeError(f"{cmd} returned {result.returncode}\n{result.stdout}\n{result.stderr}")
-    return result.stdout
+    return result.stdout+result.stderr if "test" in args and args[0]=="cargo" else result.stdout
 
 
 def workspace(folder):
@@ -44,7 +47,7 @@ def workspace(folder):
 
 def cargo(folder, action, *args, env=None):
     return run("cargo", action, "--release", "--offline", "--locked",
-               "--manifest-path", work/folder/"Cargo.toml", *args, env=env)
+               "--manifest-path", work/folder/"Cargo.toml", "--target-dir", Path(os.environ["CARGO_TARGET_DIR"])/folder, *args, env=env)
 
 
 def harvest():
@@ -104,7 +107,7 @@ def check():
         shutil.rmtree(work)
     abi.mkdir(parents=True)
     cases = harvest()
-    body = source(["types","position_try"])
+    body = source(["types","words","position_try"])
     stage = report["rung1"]
     src = work/"style.lsrk"
     src.write_text(body)
@@ -112,7 +115,29 @@ def check():
     verify(src,"native64")
     run(laser,"build",src,"--release","--lean","--emit-abi",abi,
         "--static-lib",abi/"libstyle.a","--json")
-    replay(body, cases)
+    run("rustc","-O","--edition=2021","--crate-name","laser_style","--crate-type","rlib",
+        abi/"style.rs","-Lnative="+str(abi),"-lstatic=style","--out-dir",abi)
+    flags = f"-Ldependency={abi} --extern=laser_style={abi}/liblaser_style.rlib"
+    env = dict(RUSTFLAGS=flags,RUSTDOCFLAGS=flags)
+    if not bench:
+        replay(body, cases)
+        stage = report["wasm32"]
+        verify(src,"wasm32")
+        for module in ["style","replay"]:
+            wasm = work/(module+".wasm")
+            run(laser,"build",work/(module+".lsrk"),"--release","--lean","--target=wasm32","-o",wasm,"--json")
+            stage[module+"_bytes"]=wasm.stat().st_size
+        stage["tests"]=json.loads(run("node",oracle/"wasm.mjs",work/"replay.wasm"))
+        assert len(stage["tests"])==report["rung2"]["passed"]
+    stage = report["rung3"]
+    overlay(workspace("integrated"))
+    if bench:
+        benchmark(work,cargo,env,report)
+    else:
+        stage["stock"]=suites(cargo,"stock",None)
+        stage["overlay"]=suites(cargo,"integrated",env)
+        assert stage["stock"]==stage["overlay"]
+        print("overlay",stage["overlay"])
 
 
 if __name__=="__main__":
@@ -122,4 +147,4 @@ if __name__=="__main__":
         report["failures"].append(repr(e))
         raise
     finally:
-        Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+        Path("baseline.json" if bench else "evidence.json").write_text(json.dumps(report,indent=2)+"\n")
