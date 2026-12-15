@@ -22,3 +22,10 @@ commands. Only the oracle uses Rust.
 
 Primary baseline planned before measurement. Alternate optimized K and Rust
 on the same tick sequence, retaining elapsed times, checksums and peak RSS.
+
+From the lane root in Bash run `source "$PWD/lane-env.sh"`, then
+`bash laser/examples/exact3/game/music/check.sh`. The script joins the
+sources in order and builds the test-only oracle/main.rs against generated
+bindings. The oracle/clang launcher drops the requested lld linker because
+it cannot read this SDK's arm64e.x1 TAPI files. Apple clang retains sanitizer
+and optimization flags. The script uses llvm-ar for deterministic archives.

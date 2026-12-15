@@ -27,3 +27,10 @@ Only component data belongs in a save. A load invalidates derived membership.
 
 Primary baseline planned before measurement. Alternate optimized K and Rust
 on matched box placements, checking results, elapsed time and process peak RSS.
+
+From the lane root in Bash run `source "$PWD/lane-env.sh"`, then
+`bash laser/examples/exact3/game/spatial/check.sh`. The script joins the
+sources in order and builds the test-only oracle/main.rs against generated
+bindings. The oracle/clang launcher drops the requested lld linker because
+it cannot read this SDK's arm64e.x1 TAPI files. Apple clang retains sanitizer
+and optimization flags. The script uses llvm-ar for deterministic archives.

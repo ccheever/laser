@@ -11,7 +11,7 @@ game/spatial/src/members.rs,213,untouched,,,Rust reference only
 game/spatial/src/members_tests.rs,67,untouched,,,Rust reference only
 game/spatial/src/near.rs,440,untouched,,,Rust reference only
 game/spatial/src/overlap.rs,86,untouched,,,Rust reference only
-game/spatial/src/query.rs,948,untouched,,,Rust reference only
+game/spatial/src/query.rs,948,partial,order.lsrk order_tests.lsrk,laser test and oracle/main.rs,Exclusive starts only. Rust still owns traversal
 game/spatial/src/search.rs,368,untouched,,,Rust reference only
 game/spatial/src/shape.rs,358,untouched,,,Rust reference only
 game/spatial/tests/allocations.rs,270,untouched,,,Rust reference only
