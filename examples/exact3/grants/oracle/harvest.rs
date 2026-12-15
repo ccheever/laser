@@ -872,6 +872,65 @@ fn fixtures_and_seed() {
                 .to_string(),
         );
     }
+    // Public constructors allow values outside the validated grant grammar.
+    // The metadata is serialized independently of the two reference answers.
+    for (version, key, extra) in [(1, "k", "one"), (7, "k\t\nx", "a,b"), (0, "", "")] {
+        let mut p = rp::AppGrantPolicy::empty();
+        p.version = version;
+        p.app_secret_presence.insert(
+            key.into(),
+            r::Presence {
+                policy: r::Policy::UserPresence,
+                optional: true,
+                words: vec![extra.into(), "a\tb".into()],
+            },
+        );
+        let left = json!({"version":version,"app":[],"count":0,"packages":{},"presence":{(key):[9,extra,"a\tb"]}});
+        let a = p.resolve(&rp::ModuleGraphInput::default()).unwrap();
+        p.app_secret_presence.get_mut(key).unwrap().optional = false;
+        let right = json!({"version":version,"app":[],"count":0,"packages":{},"presence":{(key):[1,extra,"a\tb"]}});
+        let b = p.resolve(&rp::ModuleGraphInput::default()).unwrap();
+        let mut result = Vec::new();
+        for v in [&a, &b] {
+            let record = rp::ApprovedDeployRecord::from_artifacts(b"", v);
+            result.extend(record.compile_policy_digest);
+            result.extend(record.resolved_policy_digest);
+        }
+        let diff = rp::diff_resolved(&a, &b);
+        assert_eq!(diff.narrowed.len(), 1);
+        result.extend([b'3', 254]);
+        result.extend(diff.narrowed[0].scope.as_bytes());
+        result.push(254);
+        result.extend(diff.narrowed[0].detail.as_bytes());
+        emit(
+            "typed",
+            left.to_string().as_bytes(),
+            right.to_string().as_bytes(),
+            diff.requires_human_approval() as u32,
+            &result,
+        );
+    }
+    for word in ["", "a,b", "x\0y", "α\tβ", "\n"] {
+        let g = r::Grant::NativeModule {
+            module: "mod".into(),
+            ops: Some([word.to_owned()].into()),
+        };
+        let set = r::GrantSet::none().with(g.clone());
+        for op in [word, "a", "x"] {
+            let allowed = set.permits(&r::Operation::NativeModule {
+                module: "mod".into(),
+                op: op.into(),
+            });
+            let text = format!("mod{:08x}{word}", word.len());
+            emit(
+                "rawop",
+                text.as_bytes(),
+                op.as_bytes(),
+                allowed as u32,
+                rp::canonical_grant_label(&g).as_bytes(),
+            );
+        }
+    }
     let mut seed = 3650401u32;
     for i in 0..64 {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);

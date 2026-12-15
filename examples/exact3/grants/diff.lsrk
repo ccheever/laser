@@ -11,7 +11,7 @@ fn gr_diff_entry(cat: u32,scope: Slice[u8],edit dst: Slice[u8],p: u32) -> u32:
 	facets no_gc, fuel
 	var n=gr_newline(edit dst:,n: p)
 	n=gr_number(edit dst:,p: n,v: as_u64(cat),radix: 10)
-	return gr_format(edit dst:,p: n,fmt: b"\x09$\x09",a: scope,b: b"")
+	return gr_format(edit dst:,p: n,fmt: b"\xfe$\xfe",a: scope,b: b"")
 
 fn gr_optional(j: Slice[u32],d: Slice[u8],i: u32,edit dst: Slice[u8],p: u32) -> u32:
 	facets no_gc, fuel
@@ -98,6 +98,7 @@ fn gr_diff_grants(j: Slice[u32],a,b,cat: u32,scope: Slice[u8],rows: Slice[u32],t
 
 fn gr_diff_presence(j: Slice[u32],d: Slice[u8],a,b,cat: u32,rows: Slice[u32],t: Slice[u8],edit dst: Slice[u8],p: u32) -> u32:
 	facets no_gc, fuel
+	if j[a+11]!=0 or j[b+11]!=0: return gr_diff_raw(j:,d:,a: j[a+11],b: j[b+11],cat:,edit dst:,p:)
 	var n=p
 	var x: u32=0
 	var y: u32=0

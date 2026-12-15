@@ -43,10 +43,14 @@ assert len(refused) == len(mutants)
 for i,(number,tag,failed,event) in enumerate(refused,1):
     assert int(number)==i and tag==failed==mutants[i-1].split('\t')[-1]
     assert int(event)>0 and vectors[int(event)-1][1]==tag
-files = ['local','presence','process','sha256','subsumes','windows_path','policy_parse']
+files = ['local','presence','process','sha256','subsumes','windows_path','policy_parse','policy']
 for name in files:
     original = (root/f'grants/src/{name}.rs').read_text()
     integrated = (scratch/f'integration/grants/src/{name}.rs').read_text()
+    if name == 'policy':
+        assert integrated.endswith(Path('oracle/adapter/engine.inc').read_text())
+        assert 'gr_typed(' in integrated and 'fn compute_compile_policy_digest(' not in integrated
+        continue
     if '#[cfg(test)]' in original:
         assert integrated.endswith(original[original.index('#[cfg(test)]'):])
 for name in ['quoted_tests','policy_tests']:
@@ -55,6 +59,8 @@ direct = {name:int(n) for n,name in re.findall(r'^(\d+) (.+) matched$',log('dire
 assert len(direct)==7
 typed,=numbers('adapter',r'(\d+) typed policy results matched')
 assert typed==tags['policy']
+public,=numbers('adapter',r'(\d+) public policy results matched')
+assert public==116 and sha(scratch/'public.rust')==sha(scratch/'public.k')
 data = dict(
     exact3_pin='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f', compiler_pin=pin,
     host=dict(system=platform.system(), arch=platform.machine(), macos=platform.mac_ver()[0]),
@@ -81,14 +87,14 @@ data = dict(
                            'source oracle/adapter/test.sh',
                            'cargo test --offline --locked --release --manifest-path "$GR_WORK/integration/Cargo.toml" --workspace'],
                  exact_grants=56, exact_secrets_unit=80, exact_secrets_seeded=3,
-                 typed_policy_results=typed, replaced_modules=[x+'.rs' for x in files], quoted_tests=7,
+                 typed_policy_results=typed, public_policy_results=public, policy_tests=10, replaced_modules=[x+'.rs' for x in files], quoted_tests=7,
                  lib_redirects=['valid_name','PathPrefix::new','PathPrefix::covers','PathPrefix::fmt',
                     'GrantSet::parse','GrantSet::permits','GrantSet::map_fs','GrantSet::kv_scopes',
                     'GrantSet::kept_secrets','GrantSet::readable_env',
                     'Origin::new','HttpMethod::parse','HttpMethod::as_str','FetchTarget::admits_origin',
                     'Grant::admits','Grant::family_name','GrantSet::capability_specifiers',
                     'namespace_refusal','is_scheme_source','origin_of'],
-                 remaining_rust='Other lib.rs bodies and the Rust policy engine')
+                 remaining_rust='Other lib.rs bodies and public storage projections')
     })
 Path('evidence.json').write_text(json.dumps(data,indent=2,ensure_ascii=False)+'\n')
 print('Recorded',len(vectors),'vectors,',len(refused),'refused mutations and 139 integrated tests.')

@@ -223,3 +223,26 @@ Typed native operations now carry eight hex digits of length before
 each UTF-8 word under tag 256. This keeps even an empty word distinct
 from an empty set. Validated JSON still uses compact comma-separated
 words, since that schema excludes commas.
+
+## Policy integration follow-up
+
+The second entry point, `gr_typed`, accepts grant rows and a metadata
+document. It preserves the independent presence map, arbitrary platform
+words, package boundaries, arbitrary versions and typed entitlements.
+The document is an adapter transport. K decides which values are legal
+at resolution and owns the graph, both hashes and all policy decisions.
+The staged Rust policy file retains the public shapes, constants and
+original test module. It reconstitutes borrowed return values by node ID
+and groups K output by category. Its first call converts to a K tape,
+and subsequent queries rebuild the view. That conversion costs memory
+and time outside the SHA baseline.
+
+Fields and records now use bytes FE and FF, which cannot occur in UTF-8.
+Initially the separate projection test also emitted FF instead of the
+reference newline. Event 2333 failed. Restoring the projection's newline
+left the new framing confined to the policy protocols. The first replay
+build also diagnosed LSR0010 for mixed precedence in a presence word.
+Parenthesizing the arithmetic fixed it. A second runtime comparison covers
+all 32 combinations of nonempty diff categories, 80 single-field budget
+pairs and four constructed public policy transitions with empty names,
+NUL bytes, tabs, newlines, commas and non-ASCII text.

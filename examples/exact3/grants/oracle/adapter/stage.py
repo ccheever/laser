@@ -55,3 +55,17 @@ shutil.copy(Path('oracle/adapter/Cargo.lock') if Path('oracle/adapter/Cargo.lock
 examples=stage/"grants/examples"
 examples.mkdir(exist_ok=True)
 shutil.copy("oracle/adapter/typed.inc",examples/"typed.rs")
+
+# Retain public data layout, constants and the original out-of-line tests.
+# None of the policy engine's original functions go in the integration build.
+import re
+policy = src / 'policy.rs'
+text = policy.read_text()
+decls = re.findall(r'(?ms)^#\[derive\([^\n]+\)\]\npub struct \w+ \{.*?^\}', text)
+assert len(decls) == 10
+header = text[text.index('#[path = "policy_parse.rs"]'):text.index('/// An OS/runner')]
+policy.write_text(header + '\n'.join(decls) + '\n' + Path('oracle/adapter/engine.inc').read_text())
+oracle_examples = stage.parent / "oracle/examples"
+oracle_examples.mkdir(exist_ok=True)
+for directory in [examples, oracle_examples]:
+    shutil.copy("oracle/adapter/public.inc",directory/"public.rs")

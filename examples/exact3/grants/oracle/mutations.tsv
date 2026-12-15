@@ -72,3 +72,6 @@ unicode	(first&256)!=0	(first&256)==256 and false	origin
 unicode	if bidi==3:	if bidi==5:	origin
 unicode	if offset==2: continue	if offset==2: return gr_NONE	origin
 unicode	if label[i]==8205: return false	if label[i]==8205: return true	origin
+typed	optional	optional!	typed
+typed	narrow!=(cat==3)	narrow!=(cat==1)	typed
+subsumes	if g.mask!=256:	if g.mask!=256 or g.mask==256:	rawop
