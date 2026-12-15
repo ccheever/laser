@@ -536,3 +536,29 @@ the offer. Release backing tables when their row ceases to be live.
 A capacity refusal leaves the pending request intact for retry.
 [Tests](shared/scans_test.lsrk) exercise all three invalidations,
 lite and stopped scans, stale completions and double release.
+
+## Style checks
+
+Import ClTyping from types.lsrk and ClStyleCheck, cl_style_check_open,
+cl_style_check_value and cl_style_check_reply from shared/style_check.lsrk.
+For sibling builds use oracle/shared.py stage_style_check to select
+style_ops.lsrk from values plus its dependencies. The joined build
+uses those same declarations directly.
+
+* Open one check per attribute with the job generation, context,
+  typing, font loan, attribute ID, original span, row bytes and
+  ty.is_string(). Keep name, rows and loans fixed through replies.
+  Phase 0 requests the value at index 0 (original) or index minus one
+  in style_results (known strings only). Pass its span and preorder
+  kinds to cl_style_check_value.
+* Zero accepts. A high word of 1 through 7 refuses with the values
+  diagnostic in dst. All ones means invalid input. All ones minus one
+  means short dst. Both leave the cursor available to retry.
+* Phase 1 waits for the high-word request. For 10 resolve design pins.
+  For 11 check the measure alternatives, then the original value using
+  the returned syntax and task masks, including token error rewriting.
+  The provider owns these decisions and their diagnostics. Reply with
+  success or failure for this generation and index. Supply the immutable
+  style_results reply tags, in order, for a string gap row.
+* Phase 2 accepts and phase 3 stops at the first rejection. Preserve the
+  span on that check. A false reply return rejects an out-of-order call.

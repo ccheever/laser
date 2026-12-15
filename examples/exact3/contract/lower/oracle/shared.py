@@ -43,10 +43,20 @@ def stage_scan(src, work):
     (work/'scan_ops.lsrk').write_text(reachable(import_records(text),['cl_theme_retained_scan']))
 
 
+def stage_style_check(src, work):
+    # Select just the values entry points used by the shared callback.
+    from groups import sources, vendor_deps
+    deps=[src/'vendor'/(k+'.lsrk') for k in vendor_deps['styles'] if k.startswith(('kernel/','num/'))]
+    text=library()+'\n'+'\n'.join(joined(p).expandtabs(2) for p in deps+[src/'locales/projection.lsrk']+sources(src/'values'))
+    ops=['cl_values_check_style_value','cl_values_check','cl_values_style_tasks','cl_values_check_gap_results']
+    (work/'style_ops.lsrk').write_text(reachable(import_records(text),ops))
+
+
 def shared_checks(run, src, work, laser):
     stage_expressions(src,work)
     stage_inherit(src,work)
     stage_scan(src,work)
+    stage_style_check(src,work)
     shutil.copyfile(src/'vendor/base/table.lsrk',work/'table.lsrk')
     shutil.copyfile(src/'vendor/base/text.lsrk',work/'text.lsrk')
     shutil.copyfile(src/'vendor/forma/types.lsrk',work/'forma_types.lsrk')

@@ -52434,6 +52434,20 @@
       "capacity_cases": 1,
       "timeout_seconds": 15,
       "command": "kmutate scans.lsrk with all direct Wasm tests in scans_test.lsrk, then oracle/service_faults.py scans on surviving variants"
+    },
+    "style_check": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "5fa140ed78069ebf297296789dc0b59a73e57256b26a1f8296033c1b6275bc5c",
+      "tests_sha256": "3072b2d3a47722ce24cf05ff3cf96f90a85010b0d9c870178b9d79361db87a26",
+      "seeded": 40,
+      "refused": 34,
+      "extra_refused": 6,
+      "equivalent": 0,
+      "timed_out": 0,
+      "guard_cases": 3,
+      "capacity_cases": 1,
+      "timeout_seconds": 45,
+      "command": "kmutate style_check.lsrk with all direct Wasm tests in style_check_test.lsrk, then oracle/service_faults.py style_check on surviving variants"
     }
   }
 }

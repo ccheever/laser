@@ -1592,3 +1592,33 @@ For theme/rows.rs keep grouped rows, file observations, font tables
 and the ClTyping behind each live snapshot. cl_scan_find validates
 the borrowed generation. Replacement invalidates the previous ID.
 Keep an independent owner for a lazy before binding.
+
+## Style checks
+
+Import ClTyping from types and ClStyleCheck with cl_style_check_open,
+cl_style_check_value and cl_style_check_reply from
+[shared/style_check.lsrk](shared/style_check.lsrk). This replaces the
+Lowerer::check_style callback loop and delegates check_style_value
+dispatch to values. See [the requests](EXPORTS.md#style-checks).
+
+### anatomy
+
+For library.rs retain the component typing, font loan and original
+attribute while checking generated gap alternatives. Stop on phase 3.
+
+### styles
+
+For atoms/style.rs, decorations.rs and shorthands.rs check the actual
+expanded rows in order. Preserve the cursor on a short message buffer.
+Issue each request before committing its corresponding binding.
+
+### vocabulary
+
+For part_colors.rs pass the active scope and shapes with the original
+part attribute. Keep the token diagnostic from the value provider.
+
+### design_rows
+
+For theme/rows.rs keep the current design context through mode pin
+and measure requests. The callback orders gap results. The design
+provider must still resolve the requested pins and measure rows.
