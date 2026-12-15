@@ -1,0 +1,98 @@
+"""Replace only app.rs in a disposable tree. Preserve all tests and fixtures."""
+from pathlib import Path
+import os
+import re
+import shutil
+import subprocess
+
+base = Path("oracle/adapter")
+package = "engine/core-engine"
+
+def overlay(tmp, tree, abi):
+    root=tmp/"integration"
+    if root.exists():
+        shutil.rmtree(root)
+    shutil.copytree(tree,root,symlinks=True,ignore=shutil.ignore_patterns(".git","target",".lake"))
+    engine=root/package
+    lib=engine/"ce-windows"
+    lib.mkdir()
+    (lib/"Cargo.toml").write_text("""[package]
+name = "ce-windows"
+version = "0.1.0"
+edition = "2021"
+[lib]
+path = "lib.rs"
+[dependencies]
+serde_json = "1"
+""")
+    for name in ["windows.rs","route.rs"]:
+        shutil.copyfile(abi/name,lib/name)
+    (lib/"lib.rs").write_text('include!("windows.rs");\npub mod route { include!("route.rs"); }\npub use serde_json;\n')
+    os.environ["CE_WINDOWS_ABI"]=str(abi)
+    (lib/"build.rs").write_text("""fn main(){
+    let dir=std::env::var("CE_WINDOWS_ABI").unwrap();
+    println!("cargo:rustc-link-search=native={dir}");
+    for name in ["windows","route_k"] {
+        println!("cargo:rerun-if-changed={dir}/lib{name}.a");
+        println!("cargo:rustc-link-lib=static={name}");
+    }
+}
+""")
+    manifest=engine/"Cargo.toml"
+    manifest.write_text(manifest.read_text().replace("[dependencies]",'[dependencies]\nce-windows = { path = "ce-windows" }'))
+    lock=root/"Cargo.lock"
+    text=lock.read_text()
+    offset=text.index("dependencies = [",text.index('name = "exact-core-engine"'))+len("dependencies = [")
+    lock.write_text(text[:offset]+'\n "ce-windows",'+text[offset:]+
+                    '\n[[package]]\nname = "ce-windows"\nversion = "0.1.0"\ndependencies = [\n "serde_json",\n]\n')
+    (engine/"src/app").mkdir(exist_ok=True)
+    for file in base.glob("*.rs"):
+        if file.name!="app.rs":
+            shutil.copyfile(file,engine/"src/app"/file.name)
+    body=(base/"app.rs").read_text().replace('include!("','include!("app/')
+    (engine/"src/app.rs").write_text(body)
+    for path in (tree/package/"tests").rglob("*"):
+        if path.is_file():
+            assert path.read_bytes()==(root/path.relative_to(tree)).read_bytes()
+    return root
+
+def cargo(tmp, root, label, *options):
+    args=["cargo","test","--offline","--locked",*options]
+    log=tmp/(label+".log")
+    print(" ".join(args),flush=True)
+    with log.open("w") as stream:
+        proc=subprocess.run(args,cwd=root,stdout=stream,stderr=subprocess.STDOUT)
+    data=log.read_text()
+    counts=re.findall(r'test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',data)
+    result=dict(command=" ".join(args),exit=proc.returncode,
+                **{k:sum(int(c[i]) for c in counts) for i,k in enumerate(["passed","failed","ignored"])})
+    if proc.returncode:
+        result["diagnostic"]=data[data.find("error"):][-1700:]
+    print(result,flush=True)
+    return result
+
+def verify(tmp,tree,abi):
+    root=overlay(tmp,tree,abi)
+    engine=['-p','exact-core-engine']
+    tests={}
+    tests['assigned']=cargo(tmp,root,'multi',*engine,'--test','multi_window_1212')
+    assert tests['assigned']['passed']==8 and tests['assigned']['exit']==0
+    tests['dependent']=cargo(tmp,root,'worker','-p','exact-engine-worker')
+    assert tests['dependent']['exit']==0 and tests['dependent']['passed']>0
+    tests['crate']=cargo(tmp,root,'all',*engine)
+    if tests['crate']['exit']:
+        check_fixture(tests['crate'])
+        targets=sorted(f.stem for f in (root/package/'tests').glob('*.rs') if f.stem!='contract')
+        others=[a for name in targets for a in ['--test',name]]
+        tests['other_targets']=cargo(tmp,root,'remaining',*engine,'--lib',*others,'--no-fail-fast')
+        assert tests['other_targets']['exit']==0
+        tests['doc']=cargo(tmp,root,'docs',*engine,'--doc')
+        assert tests['doc']['exit']==0
+    tests['passed']=tests['crate']['exit']==0
+    return tests
+
+def check_fixture(result):
+    message=result.get("diagnostic","")
+    assert 'error[E0063]: missing field `clipboard` in initializer of `Links`' in message
+    assert 'core-link/tests/fixtures/body.expr:1:1' in message
+    assert re.findall(r'error\[E\d+\]',message)==['error[E0063]']

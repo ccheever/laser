@@ -1,0 +1,2 @@
+file	line	was	became	reason
+snapshot.lsrk	102	c.error!=0	false	Only reached after parameter failure. The cursor keeps its first error. A subsequent read returns zero without consuming bytes and the enclosing loop exits on that error. An unpublished parameter count may be overwritten but no word is published and the same error is returned.

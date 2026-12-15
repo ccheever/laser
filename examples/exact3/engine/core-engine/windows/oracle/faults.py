@@ -1,0 +1,47 @@
+"""Exact fault sites complement kmutate's seeded sample."""
+from mutation import focused
+
+sites = {
+    'wake': [('dispatch after close','return not ce_window_waker_is_closed','return ce_window_waker_is_closed')],
+    'registry': [
+        ('origin included','rows[1+3*i]!=origin','rows[1+3*i]==origin'),
+        ('inverted lookup','rows[1+3*mid]<sid','rows[1+3*mid]>sid'),
+        ('epoch wraps','if header[1]!=18446744073709551615: header[1]=header[1]+1','header[1]=header[1]+%1'),
+        ('underallocate','cells=need*2','cells=need'),
+        ('drop empty target','if span!=0 and','if as_u32(span>>32)!=0 and')],
+    'digest':[('FNV separator','h:, x: 255','h:, x: 254'),('skip guards','section==3','section==4')],
+    'snapshot':[
+        ('bad signature','src.eq_at(0,b"EXNV")','src.eq_at(0,b"EXNW")'),
+        ('accept invalid text','if base_validate(src.tail(c.pos).take(n))!=x:', 'if false:'),
+        ('lose last key','words[p-1]=value','words[p-1]=key'),
+        ('accept suffix','if c.pos!=src.len:', 'if false:'),
+        ('corrupt high bits','src.read_u32_le(at+4)','src.read_u32_le(at)'),
+        ('write big endian','number>>(j*8)','number>>((width-j-1)*8)')],
+    'bounds':[
+        ('wrong breakpoint','hx+hw<vp','hx+hw<=vp'),
+        ('reject exact unit','n>=1.0','n>1.0'),
+        ('accept unchanged commit','changed and advanced','changed or advanced')],
+    'window':[
+        ('lose equal epoch','issued[i]>=epoch','issued[i]>epoch'),
+        ('close primary','not primary and guarded','primary and guarded'),
+        ('skip guard','if guard==1: return 7','if guard==1: return 6'),
+        ('accept old schema','schema!=CE_NAV_SNAPSHOT_SCHEMA','schema==CE_NAV_SNAPSHOT_SCHEMA'),
+        ('double intent','return count','return count+1'),
+        ('early target','routes and has_url','routes or has_url')]
+}
+
+def run(check, names=None):
+    refused=[]
+    for group,items in sites.items():
+        if names and group not in names: continue
+        source=focused(group)
+        path=check.tmp/('fault_'+group+'.lsrk')
+        path.write_text(source)
+        check.run(check.laser,'test',path)
+        for title,a,b in items:
+            assert source.count(a)==1,(title,source.count(a))
+            path.write_text(source.replace(a,b))
+            check.run(check.laser,'test',path,reject=True)
+            print("refused",title,flush=True)
+            refused.append(title)
+    return refused

@@ -29,3 +29,30 @@ publication pattern from directory and layout_graph. No code is copied
 from those examples. The route snapshot supplied project and validate
 through its portable request interface. The join rewrites three loop
 guards in scratch as documented in BLOCKERS.md.
+
+## Integration
+
+[observed] A scratch Cargo overlay replaces the whole app module and
+preserves every Rust case. A binding crate isolates generated unsafe FFI
+from the engine's unsafe-code prohibition. The unmodified test binary
+exercised all eight cases, including a callback that re-enters target
+lookup and one whose capture must survive simultaneous unregister. The
+first worker run passed 41 tests. The full crate and stock contract
+binary reported the same E0063 at core-link/tests/fixtures/body.expr.
+No fixture regeneration or replacement is used.
+
+[observed] The engine harness also extracts every raw application fixture
+and the host implementation from multi_window_1212, compiles each plan,
+and records the live digest. It exports the guarded route before and after
+a sibling fence, tests restore refusals in precedence order, and samples
+the public fold and modal APIs. The per-field K tests check exact bits
+and counts. They cannot establish atomic ordering or the rest of a scene.
+The unmodified integration tests supply that additional evidence for the
+paths they exercise.
+
+[inferred] The typed record importer does not remove this join. Native
+and Wasm share the same joined implementation. The portable C ABI uses
+disjoint scalar slices. The user-visible Ce records are the engine's
+descriptors, while offsets, lengths and the current cursor stay private
+to this implementation. Record imports alone would leave the text and
+callback ownership questions unchanged.
