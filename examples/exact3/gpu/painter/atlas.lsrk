@@ -15,7 +15,7 @@ pub fn gp_bank_init(edit b: Slice[u64],dim: u32) -> bool:
 	b[4]=0
 	return true
 
-fn gp_bank_end(b: Slice[u64]) -> u32:
+pub fn gp_bank_end(b: Slice[u64]) -> u32:
 	if b.len<5: return 0
 	if b[3]>as_u64((b.len-5)/5): return 0
 	let start=5+5*as_u32(b[3])

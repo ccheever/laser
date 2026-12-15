@@ -1,0 +1,45 @@
+from "payload.lsrk" import gp_GlyphInput, gp_Packing
+from "atlas.lsrk" import gp_find, gp_place, gp_staging, gp_bank_end
+
+// Pack into the selected bank. A resident key wins even if a later
+// rasterization supplies a different shape. The result names the exact
+// upload loan, including the transparent one-pixel gutter.
+fn gp_pack_bank(edit bank: Slice[u64],g: gp_GlyphInput,submission: u64,flight: Slice[u64],edit result: gp_Packing) -> u32:
+	let resident=gp_find(b: bank,key: g.key,size: g.size)!=0
+	let pos=gp_place(edit b: bank,key: g.key,size: g.size,shape: as_u64(g.w)|(as_u64(g.h)<<32),bearing: g.bearing,sub: submission,flight:,lookup: false)
+	if pos<5: return pos
+	result=gp_Packing(entry: pos,w: 0,h: 0,bytes: 0,charge: 0,x: 0,y: 0)
+	if resident: return 0
+	let w=g.w+1
+	let h=g.h+1
+	let bytes=as_u64(w)*as_u64(h)*(1+3*as_u64(g.format))
+	let charge=gp_staging(w: g.w,h: g.h,rgba: g.format==1)
+	result=gp_Packing(entry: pos,w:,h:,bytes:,charge:,x: as_u32(bank[pos+4]&4294967295),y: as_u32(bank[pos+4]>>32))
+	return 0
+
+@export_abi
+pub fn gp_pack_cache(edit alpha: Slice[u64],edit color: Slice[u64],g: gp_GlyphInput,submission: u64,flight: Slice[u64],edit result: gp_Packing) -> u32:
+	if g.format==0: return gp_pack_bank(edit bank: alpha,g:,submission:,flight:,edit result:)
+	if g.format==1: return gp_pack_bank(edit bank: color,g:,submission:,flight:,edit result:)
+	return 3
+
+fn gp_room_for_entry(end: u32) -> u32:
+	if end==0 or end>4294967295-11: return 0
+	return end+11
+
+@export_abi
+pub fn gp_bank_room(bank: Slice[u64]) -> u32:
+	return gp_room_for_entry(gp_bank_end(bank))
+
+@export_abi
+pub fn gp_cache_count(alpha,color: Slice[u64]) -> u64:
+	requires alpha.len>=5 and color.len>=5
+	return alpha[4]+color[4]
+
+@export_abi
+pub fn gp_cache_budget(alpha,color: Slice[u64],g: gp_GlyphInput) -> u64:
+	if g.format==0:
+		if gp_find(b: alpha,key: g.key,size: g.size)!=0: return 0
+	else:
+		if gp_find(b: color,key: g.key,size: g.size)!=0: return 0
+	return gp_staging(w: g.w,h: g.h,rgba: g.format==1)

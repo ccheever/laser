@@ -11,7 +11,7 @@ def source(out=None):
         src+=f"const gp_{tag}: Slice[u8]="+literal(data.hex())+"\n"
     for name in ('shaders','resources','encode','gpu','atlas','color','list','bindings','passes'):
         src+=Path(name+".lsrk").read_text()+"\n"
-    return shared(src, ['inbox'],out)
+    return shared(src, ['inbox','cache'],out)
 
 def shared(src,modules,out):
     # The published ABI compiles the record graph. Isolated replay copies

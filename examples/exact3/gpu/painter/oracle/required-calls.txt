@@ -5,12 +5,14 @@ gp_arc_points
 gp_atlas_base
 gp_bank_init
 gp_bank_rebind
+gp_bank_room
 gp_begin
 gp_blur
 gp_blur_samples
 gp_box_pass
 gp_box_path
 gp_bytes
+gp_cache_budget
 gp_can_encode
 gp_capacity
 gp_charged
@@ -27,7 +29,6 @@ gp_diminish
 gp_encode_exgl_v3
 gp_extend
 gp_features
-gp_find
 gp_finish
 gp_gaussian_weights
 gp_handle
@@ -37,6 +38,7 @@ gp_list_init
 gp_lookup_byte
 gp_lookup_step
 gp_observe
+gp_pack_cache
 gp_pad
 gp_pair
 gp_passes
@@ -46,7 +48,6 @@ gp_pending_next
 gp_pending_push
 gp_pipeline
 gp_pipeline_desc
-gp_place
 gp_placed
 gp_plan_tiles
 gp_position
@@ -64,7 +65,6 @@ gp_route
 gp_row_at
 gp_sample_ink
 gp_setup
-gp_staging
 gp_transparent
 gp_trim
 gp_turn

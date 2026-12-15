@@ -84,7 +84,9 @@ def install(src,replace):
             offset:p[1] as u64,location:p[2]}).collect()}''')
     file=src/'glyph.rs'
     splice(file,'struct Shelf {','/// Dual-atlas shelf-packing',(here/'atlas.rs').read_text())
-    replace(file,'pub fn cached_count(', '(self.alpha.words[4]+self.color.words[4]) as usize')
+    replace(file,'pub fn cached_count(', 'gp_engine::gp_cache_count(&self.alpha.words,&self.color.words).unwrap() as usize')
+    replace(file,'pub(crate) fn place(', 'self.insert_k(key,bitmap,submission,in_flight)')
+    replace(file,'pub(crate) fn planned_upload_bytes(', 'u32::try_from(gp_engine::gp_cache_budget(&self.alpha.words,&self.color.words,&glyph_input(key,bitmap)).unwrap()).unwrap()')
     replace(file,'pub(crate) fn glyph_upload_staging_bytes(', '''u32::try_from(gp_engine::gp_staging(bitmap.width,bitmap.height,
         bitmap.format==GlyphFormat::Rgba8).unwrap()).unwrap()''')
     color_body='''let mut dst=[0;4];
