@@ -112,3 +112,11 @@ outside history. NOTES.md lists the consumer contracts.
 The missing Playwright and TypeScript prerequisites and the stock
 publication archive differences also block an integrated pass. Neither
 a clock limit nor a green control comparison waives the rung 3 gate.
+
+## Dependent report directory
+
+The focused scratch copy initially lacked target/. Two unmodified
+tests returned `Os { code: 2, kind: NotFound, message: "No such file or directory" }`
+at web/tests/routes/check.rs:696 and :945. The harness now creates the
+directory used for those reports. Both tests passed on retry. The five
+remaining dependent failures match the stock control by name.

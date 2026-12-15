@@ -113,3 +113,22 @@ short call fails the test. This is still a sample of the mutation space.
 The complete stock and linked commands are expensive on the shared host.
 See REPORT.md for scope, counts and any failures. No shipping change
 or comparison against an installed browser is claimed.
+
+## Final scope
+
+The final K supports 29 differentiated entry points. The tab classifier
+now consumes raw finite roles and event names. The scroll frame pass
+uses the router slot and the key and subject instruction triples. It
+consults the lexical region supplied by the projection owner. A client
+pass selects back, select and reset calls and classifies resource and
+session facts. All 499 byte vectors passed. With the six extra
+boundary tests all three Laser arms passed 505 cases.
+
+The full linked run used the previous K revision. It traced 2,044,162
+static-web calls and 32,941 dependent calls. The latest adapter ran the
+focused static-web targets and the complete dependent. Looking at the
+call counts, an adapter that repacks a full plan for each site is a poor
+performance model. Caching immutable rows at the publication owner
+would avoid that overhead. The present benchmark measures only the
+first-acceptance writer. The two matching control failure sets include
+byte and fixture expectations. They do not demonstrate a green release.

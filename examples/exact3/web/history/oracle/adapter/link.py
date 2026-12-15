@@ -8,6 +8,8 @@ def install(work, rust, run):
         shutil.copytree(rust,dest,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
     # The pin is distributed as an archive. omitted.rs uses git ls-files
     # for app digests. Give the scratch copy an index of the supplied apps.
+    # The dependent writes two JSON reports here even with CARGO_TARGET_DIR set.
+    (dest/'target').mkdir(exist_ok=True)
     if not (dest/'.git').exists():
         run('git','init','-q',cwd=dest)
         run('git','add','-f','--','apps',cwd=dest)

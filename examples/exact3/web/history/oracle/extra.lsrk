@@ -32,3 +32,9 @@ pub fn test_web_route_split_emit_9000() -> bool:
 	a[1]=1
 	var dst: FixedArray[u8,4]=fixed_new()
 	return web_route_split_emit(m: a.as_slice(), data: b"", edit dst: dst.as_mut_slice())==-2
+
+pub fn test_web_tab_select_9001() -> bool:
+	var a: FixedArray[u32,3]=fixed_new()
+	a[1]=1
+	var dst: FixedArray[u8,2]=fixed_new()
+	return web_tab_select(m: a.as_slice(), data: b"", edit dst: dst.as_mut_slice())==-3

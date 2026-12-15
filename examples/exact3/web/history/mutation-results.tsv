@@ -1,0 +1,40 @@
+file	line	was	became	result
+bytes.lsrk	45	not buf.push(0)	true	refused
+bytes.lsrk	67	pos<0	true	refused
+bytes.lsrk	68	pos+as_i64(bytes)*2>as_i64(dst.len)	true	refused
+route_moves.lsrk	17	and	or	refused
+route_moves.lsrk	18	code==5 or code==12 or code==20 or code==27 or code==30 or code==32 or code==34 or code==36 or code==37 or code==48 or code==49	true	refused
+route_moves.lsrk	85	and	or	refused
+route_instances.lsrk	3	false	true	refused
+route_instances.lsrk	60	>	>=	refused
+route_instances.lsrk	67	m[2+a*3]>m[0] or m[3+a*3]>1 or m[4+a*3]>1	true	refused
+route_fragments.lsrk	53	not	(removed)	refused
+route_fragments.lsrk	53	not saved.push(stack.at(i))	true	refused
+route_fragments.lsrk	143	<	<=	refused
+route_window.lsrk	39	not web_history_span(m:, at:, data:)	true	refused
+route_window.lsrk	90	>	>=	refused
+route_window.lsrk	118	policies>(m.len-start)/2	true	refused
+web_keep.lsrk	26	<	<=	refused
+web_keep.lsrk	36	and	or	refused
+web_keep.lsrk	54	m[0]==1	false	refused
+web_persist.lsrk	42	m[i]==1	true	refused
+web_persist.lsrk	62	m[at+2]>0	false	refused
+web_persist.lsrk	77	>	>=	refused
+web_settings.lsrk	34	not buf.push(58)	true	refused
+web_settings.lsrk	66	not	(removed)	refused
+web_settings.lsrk	90	not web_history_span(m:, at:, data:)	false	refused
+route_kept.lsrk	49	not web_history_store(edit buf: script, s: b"return;}")	false	refused
+route_kept.lsrk	86	not web_history_store(edit buf: runtime, s: b"const keptRows=Object.create(null);\nlet keptVersion=0,keptTurn;\nconst keptVisits=()=>nav.tabs.flatMap(t=>t[1]);\nfunction keptBegin(){\n  return keptTurn=[keptTurn,keptVersion,[]];\n}\nfunction keptFinish(frame=keptTurn,refused=false){\n  if(!frame)return;\n  const [parent,version,undo]=frame;\n  if(refused){\n    for(let i=undo.length;i--;)undo[i]();\n    keptVersion=version;\n  }else if(parent)for(const change of undo)parent[2].push(change);\n  keptTurn=parent;\n}\nfunction keptSet(id,row){\n  const old=keptRows[id];\n  keptTurn?.[2].push(()=>old?keptRows[id]=old:delete keptRows[id]);\n  keptRows[id]=row;\n  keptVersion++;\n}\nfunction keptLoad(id,from=id){\n  ")	true	refused
+route_kept.lsrk	111	not web_history_store(edit buf: runtime, s: b"}")	true	refused
+route_scroll.lsrk	44	==	!=	refused
+route_scroll.lsrk	45	==	!=	refused
+route_scroll.lsrk	352	split	true	refused
+route_scroll_facts.lsrk	32	>=	>	refused
+route_scroll_facts.lsrk	65	==	!=	refused
+route_scroll_facts.lsrk	68	true	false	refused
+route_split.lsrk	31	not web_history_routes(m:, data:)	false	refused
+route_split.lsrk	168	not web_history_store(edit buf: script, s: b"\n  let offset=0;\n  ")	false	refused
+route_split.lsrk	312	<	<=	refused
+tab_keys.lsrk	21	m[0]==1	true	refused
+tab_keys.lsrk	99	roles>(m.len-p)/2 or events>(m.len-p)/2-roles	false	refused
+tab_keys.lsrk	112	not rows.push(parent) or not rows.push(mask) or not rows.push(keys)	false	refused

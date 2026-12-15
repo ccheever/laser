@@ -120,7 +120,7 @@ def join():
     return log
 
 def mutations(body,code):
-    phase['commands'].append('./check.sh seeds')
+    if './check.sh seeds' not in phase['commands']: phase['commands'].append('./check.sh seeds')
     phase['refused']=[]
     from faults import mutate
     for fault in mutate(body,code,work):
@@ -163,7 +163,12 @@ if __name__=='__main__':
         if mode in ('linked','focused','check'):
             from adapter.link import integrate
             phase=evidence['rung3']=dict(commands=[])
-            integrate(work,Path(env['RUST_TREE']),run,phase,clean,mode=='focused')
+            try:
+                integrate(work,Path(env['RUST_TREE']),run,phase,clean,mode=='focused')
+            finally:
+                if mode=='check' and 'exact-web-routes-check' in phase:
+                    from compare import difference
+                    evidence['comparison']=difference(json.loads(Path('stock.json').read_text()),phase)
     except Exception as e:
         evidence['failure']=clean(str(e))
         raise

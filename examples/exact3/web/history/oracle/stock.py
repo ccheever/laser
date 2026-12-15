@@ -1,7 +1,7 @@
 """Control on a separate copy of the pin with the same app index."""
 import json, os, shutil, subprocess
 from pathlib import Path
-from check import evidence, work, run
+from check import clean, evidence, work, run
 from adapter.link import summarize
 
 def stock():
@@ -10,6 +10,8 @@ def stock():
     tree=work/'stock'
     if not tree.exists():
         shutil.copytree(os.environ['RUST_TREE'],tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+    # The dependent writes two JSON reports here even with CARGO_TARGET_DIR set.
+    (tree/'target').mkdir(exist_ok=True)
     if not (tree/'.git').exists():
         run('git','init','-q',cwd=tree)
         run('git','add','-f','--','apps',cwd=tree)
@@ -25,6 +27,11 @@ def stock():
         assert 'history_probe' not in text and 'history_ffi' not in text
         rows=summarize(text)
         result[name]=dict(command=' '.join(args),exit=p.returncode,**rows)
+        if p.returncode:
+            f=Path('oracle')/('stock-'+name+'.log.txt')
+            details='\n'.join(s for s in text.splitlines() if not (s.startswith('test ') and (' ... ok' in s or ' ... ignored' in s)) and not s.startswith('   Compiling'))
+            f.write_text(clean(details)+'\n')
+            result[name]['diagnostics']=str(f)
         print(name,rows,flush=True)
         Path('stock.json').write_text(json.dumps(result,indent=2)+'\n')
     return any(result[k]['exit'] for k in ('exact-static-web','exact-web-routes-check'))
