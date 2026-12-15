@@ -308,6 +308,8 @@ def main():
     growth()
     grammar()
     coverage=run(3,'python3 oracle/km.py prepare')
+    evidence['injected_push_failures']={k:int(n) for k,n in re.findall(r'allocation failures (\w+) (\d+)',coverage)}
+    assert set(evidence['injected_push_failures'])=={'bridge','reclaim','forward','depth'}
     evidence['adapter_entries_checked']=int(re.search(r'entries (\d+) missing \[\]',coverage)[1])
     evidence['native_k_functions_executed']=int(re.search(r'runtime (\d+) missing \[\]',coverage)[1])
     evidence['commands'].sort(key=lambda row:(row['rung'],row['cmd']))

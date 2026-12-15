@@ -32,7 +32,7 @@ def library(name):
 def call(args, **kw):
     return subprocess.run(list(map(str,args)),check=True,**kw)
 
-def shared(name, folder, dest):
+def shared(name, folder, dest, faults=False):
     # The generated owner stem includes a digest. Match the baseline
     # binding's link names without changing a single instruction.
     code=(folder/(name+'.c')).read_text()
@@ -40,9 +40,23 @@ def shared(name, folder, dest):
         symbols=re.findall(host_id,code)
         assert len(set(symbols))==1
         code=re.sub(host_id,(lib/'stem').read_text(),code)
+    if faults:
+        # Inject a failed push at a single ordinal in a disposable native
+        # test library. K still decides what to do on that failure.
+        code,n=re.subn(r'(?m)^static .*?bool laser_arena_push_(?:sized|u8|u32)\(.*\) \{$',
+                       lambda m:m[0]+'\n    if (++os_attempt==os_fail) return false;',code)
+        assert n==3,n
+        code="""static unsigned os_attempt, os_fail;
+unsigned os_inject(unsigned fail) {
+    unsigned previous=os_attempt;
+    os_attempt=0;
+    os_fail=fail;
+    return previous;
+}
+"""+code
     if dest==lib:
         # Instrument only the disposable baseline copy used to check
-        # reachability. Normal parity and mutation builds are uninstrumented.
+        # reachability. Ordinary parity builds are uninstrumented.
         def observe(match):
             return match[0]+'\nOS_HIT("'+match[1]+'");'
         code=re.sub(r'(?m)^(?:static )?uint32_t (?:laser_|ostime)(os_\w+)\(.*\) \{',observe,code)
@@ -98,7 +112,7 @@ def batches():
     assert data and i==len(buf)
     return data
 
-def native(name, out):
+def native(name, out, faults=False):
     if name=='state':
         source=join.state()
         limits=traces.boundaries(False).split('fn os_bad_answer(')[1]
@@ -118,7 +132,7 @@ def native(name, out):
     abi.mkdir()
     call([os.environ['LASER'],'build',module,'--dev','--lean',*flags,
           '--emit-abi',abi,'--static-lib',abi/('lib'+name+'.a')])
-    shared(name,abi,out)
+    shared(name,abi,out,faults)
     dll=ctypes.CDLL(str(out/library(name)))
     tests=re.findall(r'pub fn (test_os_\w+)\(\) -> (\w+):',cases)
     assert tests
@@ -127,6 +141,21 @@ def native(name, out):
         result=ctypes.c_bool() if flag else ctypes.c_uint32(0xffffffff)
         status=getattr(dll,prefix+test)(ctypes.byref(result))
         assert not status and result.value==int(flag),(test,status,result.value)
+    if faults:
+        for contract in ['bridge','reclaim','forward','depth']:
+            test='test_os_contract_'+contract
+            invoke=getattr(dll,prefix+test)
+            dll.os_inject(0)
+            result=ctypes.c_uint32(0xffffffff)
+            assert not invoke(ctypes.byref(result)) and result.value==0
+            attempts=dll.os_inject(0)
+            assert attempts>0
+            for i in range(1,attempts+1):
+                dll.os_inject(i)
+                status=invoke(ctypes.byref(result))
+                assert status,(test,status,'allocation',i)
+            dll.os_inject(0)
+            print('allocation failures',contract,attempts,flush=True)
     print(len(tests),'native K replays passed',flush=True)
 
 def integration(out,full=True):
@@ -171,11 +200,13 @@ if __name__=='__main__':
         functions=set(re.findall(r'fn (os_\w+)\(',join.state()+join.time_src()))
         print('runtime', len(called), 'missing', sorted(functions-called))
         assert functions<=called
+        with tempfile.TemporaryDirectory(dir=lib) as tmp:
+            native('state',Path(tmp),faults=True)
     else:
         with tempfile.TemporaryDirectory(dir=lib) as tmp:
             out=Path(tmp)
             if mode=='wasm':
                 portable(out)
             else:
-                native('time' if mode in ('time','debug','debug_data') else 'state',out)
+                native('time' if mode in ('time','debug','debug_data') else 'state',out,faults=mode in ('plan','collector','heap'))
                 integration(out,full="--full" in sys.argv)

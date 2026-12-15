@@ -169,6 +169,12 @@ fn os_contract_bridge(edit h:Arena[u32]) -> u32:
 	let app=os_text(edit h:,s:b"com.exact.notebook")
 	let name=os_text(edit h:,s:b"notes")
 	let field=os_text(edit h:,s:b"updatedAt")
+	var bytes:Arena[u8]=arena_new(0)
+	let span=os_span_text(h:,p:field,edit text:bytes)
+	if not span.lent or span.offset!=0 or span.len!=9: return 26
+	var cells:Arena[u64]=arena_new(0)
+	if not os_padding(edit cells:,width:3,value:7): return h[h.len]
+	if cells[0]!=0 or cells[1]!=7 or cells[2]!=0: return 28
 	let ops=os_vec(edit h:,tag:0)
 	if os_notebook_fixture(edit h:,app:,name:,field:,ops:,flags:3): return 1
 	let _=os_add(edit h:,v:ops,x:1)
@@ -190,6 +196,7 @@ fn os_contract_bridge(edit h:Arena[u32]) -> u32:
 		let _=os_add(edit h:,v:order,x:i)
 	let _=os_add(edit h:,v:order,x:1)
 	if os_order_field(h:,order:,authority:0)!=0x04030201: return 11
+	if os_call(edit h:,op:47,a:order,b:0,c:0,d:0,e:0,x:0)!=0x04030201: return 29
 	if os_order_field(h:,order:,authority:1)!=OS_NONE: return 12
 	let _=os_call(edit h:,op:50,a:order,b:0,c:0,d:0,e:0,x:0)
 	if h[OS_POS]!=0: return 13
@@ -204,6 +211,11 @@ fn os_contract_bridge(edit h:Arena[u32]) -> u32:
 	h[entry+4]=3
 	if os_call(edit h:,op:55,a:0,b:4,c:0,d:0,e:0,x:0)!=1: return 16
 	if os_call(edit h:,op:55,a:0,b:5,c:0,d:0,e:0,x:0)!=0: return 17
+	h[entry+3]=OS_NONE
+	if os_call(edit h:,op:55,a:0,b:2,c:0,d:0,e:0,x:0)!=0: return 30
+	h[entry+3]=4
+	h[entry+4]=OS_NONE
+	if os_call(edit h:,op:55,a:0,b:2,c:0,d:0,e:0,x:0)!=0: return 31
 	h[OS_LATCH]=1
 	h[OS_UNSHOWN]=1
 	let _=os_call(edit h:,op:25,a:1,b:0,c:0,d:0,e:0,x:0)
@@ -772,4 +784,18 @@ fn os_contract_forward(edit h:Arena[u32]) -> u32:
 	if h[write]!=11 or h[write+1]!=weak[1]: return 6
 	if os_at(h:,v:h[h[OS_STAGED]+2],i:0)!=3: return 7
 	if not os_eq(h:,a:weak[0],s:b"val") or not os_eq(h:,a:weak[1],s:b"owed"): return 8
+	return 0
+
+fn os_contract_threshold(edit h:Arena[u32]) -> u32:
+	let _=os_call(edit h:,op:56,a:0,b:0,c:0,d:0,e:0,x:0)
+	let n=os_mark(h)
+	let _=os_alloc(edit h:,n:65535-n)
+	if os_call(edit h:,op:57,a:0,b:0,c:0,d:0,e:0,x:0)!=0: return 1
+	let _=os_alloc(edit h:,n:1)
+	if os_call(edit h:,op:57,a:0,b:0,c:0,d:0,e:0,x:0)!=1: return 2
+	if os_call(edit h:,op:6,a:OS_EPOCH,b:0,c:0,d:0,e:0,x:37)!=0: return 3
+	h[OS_LIVE_WORDS]=32769
+	if os_call(edit h:,op:57,a:0,b:0,c:0,d:0,e:0,x:0)!=0: return 4
+	h[OS_LIVE_WORDS]=32768
+	if os_call(edit h:,op:57,a:0,b:0,c:0,d:0,e:0,x:0)!=1: return 5
 	return 0
