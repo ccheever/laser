@@ -22,7 +22,8 @@ pub(crate) fn cache_trace() {
     use word_cache::CachedWord;
     let mut cache = WordCache::default();
     let mut index = vec![];
-    let mut payload = vec![];
+    let mut payload = laser_ct::host::Session::new(1).unwrap();
+    payload.create(0).unwrap();
     let mut trace = vec![];
     let mut operations = 0;
     for i in 0..=8212u32 {
@@ -53,20 +54,16 @@ pub(crate) fn cache_trace() {
             index.resize(n, 0);
         }
         let event = ct_insert(&mut index, &raw, word.as_bytes(), safe).unwrap();
-        match event >> 32 {
-            0 => (),
-            1 => payload.push(i),
-            2 => payload[event as u32 as usize - 1] = i,
-            3 => {
-                payload.clear();
-                payload.push(i);
-            }
-            _ => panic!("rejected insert {i}"),
-        }
+        assert!(payload.ct_save_packet(0, event, &[i]).unwrap());
         let hit = ct_get(&index, &raw, word.as_bytes()).unwrap();
         let saved = cache.get(&key, &word).map(|v| v.cluster_count as u32);
         assert_eq!(ct_cache_len(&index).unwrap() as usize, cache.len());
-        assert_eq!(saved, hit.checked_sub(1).map(|id| payload[id as usize]));
+        let mut value = [0];
+        let size = payload
+            .ct_read(0, u64::from(hit), 0, 0, false, 0, &mut value)
+            .unwrap();
+        assert_eq!(size, if saved.is_some() { 1 } else { u32::MAX });
+        assert_eq!(saved, (size == 1).then_some(value[0]));
         if i < 16 {
             assert_eq!(ct_bucket(&index, &raw).unwrap(), cache.has_bucket(&key));
             trace.extend([
@@ -83,3 +80,4 @@ pub(crate) fn cache_trace() {
     std::fs::write("cache.bin", trace).unwrap();
     println!("cache_operations {operations}");
 }
+pub(crate) fn observed_snap(x:f64)->f32 { snap_x_offset(x) }

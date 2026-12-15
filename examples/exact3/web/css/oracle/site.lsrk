@@ -1,0 +1,9 @@
+fn web_css_test_site(row, changing, window, tuples: u32, expect: i64, dynamic, share: bool) -> bool:
+	facets fuel
+	var rows: FixedArray[u32, 1]=fixed_new()
+	rows[0]=row
+	var result: FixedArray[u8, 256]=fixed_new()
+	if web_css_site(rows: rows.as_slice(), changing:, window:, tuples:, edit dynamic: result.as_mut_slice())!=expect: return false
+	for i in 0..<256:
+		if (result[i]!=0)!=(dynamic and i==(row&65535)): return false
+	return web_css_share(enabled: (row&131072)!=0, split: (row&524288)!=0, region: (row&1048576)!=0)==share

@@ -1,0 +1,23 @@
+@export_abi
+pub fn gc_pose_cursor_replay(input: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if input.len!=26*33: return 1
+	var cursor=GcPoseCursor(published: 0, pending: 0, running: false)
+	for i in 0..<26:
+		let at=i*33
+		let kind=input[at]
+		let prior=input.read_u64_le(at+1)
+		let sample=input.read_u64_le(at+9)
+		let after=input.read_u64_le(at+17)
+		let result=input.read_u64_le(at+25)
+		if cursor.published!=prior: return 2
+		if kind==0:
+			if not gc_world_begin_pose(edit cursor:, revision: sample): return 3
+			if not cursor.running or cursor.pending!=sample or cursor.published!=prior: return 4
+			if gc_world_begin_pose(edit cursor:, revision: after): return 5
+			if gc_world_adopt_pose(edit cursor:, revision: after): return 6
+			if not gc_world_finish_pose(edit cursor:, completed: true): return 7
+		else:
+			if kind>2 or not gc_world_adopt_pose(edit cursor:, revision: sample): return 8
+		if cursor.running or cursor.pending!=0 or cursor.published!=result: return 9
+	return 0

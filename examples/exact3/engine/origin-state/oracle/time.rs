@@ -8,6 +8,18 @@ fn hex(s: &str) -> String {
     b
 }
 fn main() {
+    let mut plan = exact_plan::builder::PlanBuilder::new(0, 0);
+    let num = plan.primitive(exact_plan::TypeKind::Number);
+    assert!(!reads_wall_clock(plan.plan()));
+    plan.resource("other", "exactTimes", &[], num, None);
+    assert!(!reads_wall_clock(plan.plan()));
+    plan.resource("clock", "exactTime", &[], num, None);
+    assert!(reads_wall_clock(plan.plan()));
+    let wall = WallTime {
+        epoch_at_zero: 111.,
+        utc_offset: -45.,
+    };
+    assert_eq!(launching(Some(wall), launch_time), wall);
     // Execute identically against the stock package and the adapter.
     assert_eq!(launch_window_name(), "main");
     assert_eq!(agent_seed(None), Ok(1.0));

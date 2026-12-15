@@ -795,3 +795,157 @@ on the three arms and in Wasm, 307 normalizations, 71 mutations,
 27 binding skips, 112 release layout, 65 release grid and six
 publication tests. Please refresh the pin in your branch, rerun and
 record your own evidence. The checked-in group still reports 9d7587d8.
+
+## All group results at 70f5a41fb on 91ed8193
+
+Lengths, text, scene, views, leaf, observe, jobs and txn exited zero.
+Lists, tree and graph remain blocked as described above. The lead kept
+the failing logs in scratch and left the group files unchanged.
+
+### Jobs
+
+288 cases passed on the three arms and Wasm, nine seeds were refused,
+and the adapter passed 112 layout, 22 columns and five jobs audit tests.
+
+### Txn
+
+140 transaction and 130 style cases passed, with 270 Wasm cases.
+The adapter matched all 138 turn and 20 root rows, passed 115 layout
+and 65 grid tests, rejected 57 skipped bindings and 62 successful
+result substitutions, and had no unreached entries. Of 260 seeded
+faults 250 were refused. The ten survivors match the existing TSV
+by file, line, original and replacement.
+
+### Tree pin trial on 91ed8193
+
+A clean archive at a28009830 with only tree/oracle/compiler-pin
+refreshed passed the complete tree check including the limits phase.
+156 main and 12 limit tests passed, with all 344 functions entered,
+26 mutations refused and 58 binding bypasses refused. The adapters
+passed 112 release layout and 67 release flex tests. Please refresh
+the tracked pin and rerun. The diagnostic archive is separate from
+the failing full gate.
+
+## 19:31 UTC integration at 7ed7c602af
+
+### Lists
+
+The group pin and the parent pin now agree on 91ed8193. Keep the
+new standalone driver flags and the existing shared layouts. The
+root helper supports both link modes. Continue to accept
+BASE_SNAPSHOTS in detached copies.
+
+### Txn
+
+Keep the caller's root keys in their original order with one u64
+per key. The patched flag stays private to the eviction command.
+The 16-word journal, root index and shared declarations stay
+unchanged. The insertion and reparent services are in journal.lsrk.
+The lead checks these on K-owned trees. Removal and the live Rust
+provider remain separate work.
+
+### Text and tree
+
+The text copy now matches base 005 and 006. The aggregate follows
+the revised ledger for lines.rs and shaper.rs, both partial at
+rung 2. The line_records tests are replayed at 2. Tree still uses
+a private text copy matching 001 and 002. Please refresh it and
+the tree pin in the group. No shared layout change is needed.
+
+### Graph
+
+Both lists views still call crate::debug_sink. The graph installer
+still appends only list_wire to lib.rs. Keep the helper request above.
+
+## Compiler change at 19:45 UTC
+
+The installed compiler changed to 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+while the lead was rerunning text. At text/oracle/gate.py:159 the
+final assertion failed on compiler().items() <= e.items(). The pin
+guard correctly rejected a mixed run. Refresh evidence on the new
+compiler. Lists and tree also need the pin in their own oracle directories.
+The root pin now follows K_PIN. Keep record names and layouts unchanged.
+
+## Records on 335a4d45
+
+The new module probe builds 129 of 137 unchanged shared records on
+both targets. The eight with sums remain private. Lengths uses
+LaCalcTerm, tree and jobs use LaRefusal. Other groups can import
+every shared record they name. See PLAN.md and the modules and
+consumer helpers in oracle/imports.py. Pass the consumer the final
+body including any test definitions. A consumer must import nested
+types but omit unused types. The canonical shared.lsrk and the single
+join for private code are still available to existing group harnesses.
+When calling a private helper directly from Wasm, expose that helper
+explicitly in the test build. The new two-file session control
+passed all 41 cases on three arms and Wasm after this change.
+
+## Rerun at 3519c39ef5 with 335a4d45
+
+Lengths and text passed. The two pin guards below both exited 1.
+Keep the guards. Regenerate each group's evidence under the new
+compiler and update its recorded pin with that evidence.
+
+### Lists
+
+lists/oracle/gate.py:241 reports `AssertionError: rerun with the
+recorded compiler pin`. Its file contains 91ed8193.
+
+### Tree
+
+tree/oracle/run_tree.py:139 reports `AssertionError` on
+`pin.read_text().strip()==evidence["compiler_commit"]==evidence["laser"]`.
+Its file contains 2f0700f0.
+
+### Core
+
+Added LaAcceptedRoot(space, solver, fragment), all u32. It carries the
+three values from job.rs:549. Existing layouts and names are unchanged.
+K manages the typed payloads in core/accepted.lsrk. The table returns
+a copy of the old row on replacement or removal. Preserve the existing
+reference transfers around these calls. The new row is optional for
+other groups. It does not change the transaction wire format.
+
+### Graph
+
+At 3519c39ef5 on 335a4d45 the graph overlay failed again with
+`error[E0425]: cannot find function \`debug_sink\` in the crate root`
+at layout/api/src/child_list.rs:360:41 and layout/api/src/lanes.rs:165:41.
+The cargo test for exact-layout exited 101. Please install the lists
+debug_sink helper along with list_wire in graph/oracle/adapter/peers.py,
+or consume the lists install routine. The two K builds succeeded.
+
+### Core follow-up
+
+With LaAcceptedRoot the import probe accepts 130 of 138 records
+on each target. All eight rejections are unchanged. A loan shortened
+below the number of issued root slots now returns 4 before removal
+or replacement. Restore the original buffers before retrying.
+
+### Page counters
+
+The core overlay now supplies patched_above in job.rs:552 directly
+from the K slot pool. The service la_counter_change adds (20),
+subtracts (23) and pops (26). It uses the same keys as the generic
+table. No new shared records or transaction changes. The independent
+transaction replay can continue to use its current count map.
+
+### Fragment ownership comparison
+
+The core overlay now maps FragmentId to its reference count in K
+when checking the state of a job. The Rust caller supplies the IDs
+and sorts any leftover entries as before. No shared layout or
+transaction format changes. The port of incremental/state.rs stays
+with its assigned writer.
+
+## Isolated checks with 335a4d45
+
+### Graph
+
+Reused the binding and native library from the 3519c39ef5 failure.
+Adding only the debug_sink function from lists/oracle/adapter/private.rs
+to the generated lib.rs made the overlay compile. The unchanged suites
+then passed 115 layout, 22 columns, 68 flex and 65 grid tests, plus
+12 joined publication and reuse cases. All 41 refusal observations
+and 1,048,576 token comparisons matched. This confirms the helper is
+still needed. The checked-in installer remains for the graph writer.

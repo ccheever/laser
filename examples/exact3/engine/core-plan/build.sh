@@ -11,7 +11,9 @@ from pathlib import Path
 import sys
 sys.path.insert(0, "oracle")
 from trace import join
-Path(sys.argv[1]).write_text(join() + Path("index/owner.lsrk").read_text())
+from schema import imported_owner
+Path(sys.argv[1]).with_name("types.lsrk").write_bytes(Path("types.lsrk").read_bytes())
+Path(sys.argv[1]).write_text(imported_owner(join()) + Path("index/owner.lsrk").read_text())
 PY
 cd "$output"
 "$LASER" build idx.lsrk --release --lean --owner CpSizeIndex --emit-abi abi --static-lib abi/libcpindex.a

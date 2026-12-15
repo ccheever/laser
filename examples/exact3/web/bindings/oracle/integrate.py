@@ -51,7 +51,7 @@ def integration(stage,focused=False):
         if not focused: stage['isolated_pair']=matrix_pair(env,runner)
     finally:
         for file in saved: shutil.copyfile(rust/'web'/file,tree/'web'/file)
-    stage['complete']=not focused and stage['isolated_pair']['passed']==10 and stage['isolated_pair']['exit']==0 and all(stage[p]['exit']==0 and stage[p]['passed'] for p in ['exact-static-web','exact-web-routes-check'])
+    stage['complete']=not focused and stage['isolated_pair']['passed']==100 and stage['isolated_pair']['exit']==0 and all(stage[p]['exit']==0 and stage[p]['passed'] for p in ['exact-static-web','exact-web-routes-check'])
     return stage['complete']
 
 if __name__=='__main__':

@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+graph.lsrk	13	1	a==0	true	refused	50	if a==0: break
+graph.lsrk	13	1	==	!=	refused	50	if a==0: break
+graph.lsrk	13	1	a==0	false	refused	39	if a==0: break
+graph.lsrk	16	1	>	>=	refused	40	if arms[k+1]>1 or arms[k+2]>2: return -3
+graph.lsrk	50	1	not	(removed)	refused	39	if not live.push(0): return -1
+graph.lsrk	101	1	and	or	SURVIVED	41	return input and flags>=0 and (flags&2)==0
+graph.lsrk	108	1	and	or	SURVIVED	58	if cold and events[i]==13: continue
+graph.lsrk	123	1	<	<=	refused	1	for i in 0..<offsets.len-1:
+graph.lsrk	126	1	false	true	SURVIVED	40	if not pending.push(0): return false
+graph.lsrk	144	1	ops[at]==6 and ops[at+1]==router and ops[at+3]==33 and ops[at+4]==16 and ops[at+6]==40	false	refused	53	if ops[at]==6 and ops[at+1]==router and ops[at+3]==33 and ops[at+4]==16 and ops[at+6]==40: continue
+graph.lsrk	144	1	==	!=	refused	34	if ops[at]==6 and ops[at+1]==router and ops[at+3]==33 and ops[at+4]==16 and ops[at+6]==40: continue
+graph.lsrk	145	1	false	true	SURVIVED	41	if not pending.push(row): return false

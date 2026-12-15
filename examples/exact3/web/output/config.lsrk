@@ -1,0 +1,65 @@
+// The bootstrap has a fixed field order. Sorted grant and capability
+// sets follow six scalar strings in the borrowed data store.
+fn web_output_string(data: Slice[u8], ends: Slice[u32], i: u32, pos: i64, edit dst: Slice[u8]) -> i64:
+	if pos<0: return pos
+	let at=web_output_start(ends:, i:)
+	let s=data.tail(at).take(ends[i]-at)
+	let n=base_quote(s:, edit dst: dst.tail_mut(as_u32(pos)))
+	if n<0: return n
+	return pos+n
+
+fn web_output_integer(value: u64, pos: i64, edit dst: Slice[u8]) -> i64:
+	if pos<0: return pos
+	let n=base_digits(bits: value, is_signed: false, edit dst: dst.tail_mut(as_u32(pos)))
+	if n<0: return n
+	return pos+n
+
+fn web_output_strings(data: Slice[u8], ends: Slice[u32], first, last: u32, pos: i64, edit dst: Slice[u8]) -> i64:
+	var n=web_output_put(edit dst:, pos:, s: b"[")
+	for i in first..<last:
+		if i!=first: n=web_output_put(edit dst:, pos: n, s: b",")
+		n=web_output_string(data:, ends:, i:, pos: n, edit dst:)
+	return web_output_put(edit dst:, pos: n, s: b"]")
+
+@export_abi
+pub fn web_output_config(data: Slice[u8], ends: Slice[u32], numbers: Slice[u64], grants, flags: u32, edit dst: Slice[u8]) -> i64:
+	if ends.len<6 or numbers.len!=7 or flags>3 or grants>ends.len-6: return -3
+	var at: u32=0
+	for i in 0..<ends.len:
+		if ends[i]<at or ends[i]>data.len: return -3
+		if base_validate(data.tail(at).take(ends[i]-at))!=as_u64(ends[i]-at): return -2
+		at=ends[i]
+	if at!=data.len: return -3
+	var n=web_output_put(edit dst:, pos: 0, s: b"{\"domain\":")
+	n=web_output_string(data:, ends:, i: 0, pos: n, edit dst:)
+	n=web_output_put(edit dst:, pos: n, s: b",\"channel\":")
+	n=web_output_string(data:, ends:, i: 1, pos: n, edit dst:)
+	n=web_output_put(edit dst:, pos: n, s: b",\"origin\":")
+	n=web_output_string(data:, ends:, i: 2, pos: n, edit dst:)
+	n=web_output_put(edit dst:, pos: n, s: b",\"root_version\":")
+	n=web_output_integer(value: numbers[0], pos: n, edit dst:)
+	n=web_output_put(edit dst:, pos: n, s: b",\"root_text\":")
+	n=web_output_string(data:, ends:, i: 3, pos: n, edit dst:)
+	n=web_output_put(edit dst:, pos: n, s: b",\"targets_seq_floor\":")
+	n=web_output_integer(value: numbers[1], pos: n, edit dst:)
+	n=web_output_put(edit dst:, pos: n, s: b",\"time_floor\":")
+	n=web_output_integer(value: numbers[2], pos: n, edit dst:)
+	n=web_output_put(edit dst:, pos: n, s: b",\"target\":")
+	n=web_output_string(data:, ends:, i: 4, pos: n, edit dst:)
+	n=web_output_put(edit dst:, pos: n, s: b",\"runtime_abi\":")
+	n=web_output_integer(value: numbers[3], pos: n, edit dst:)
+	n=web_output_put(edit dst:, pos: n, s: b",\"plan_format\":")
+	n=web_output_integer(value: numbers[4], pos: n, edit dst:)
+	n=web_output_put(edit dst:, pos: n, s: b",\"schema_version\":")
+	n=web_output_integer(value: numbers[5], pos: n, edit dst:)
+	n=web_output_put(edit dst:, pos: n, s: b",\"grants\":")
+	n=web_output_strings(data:, ends:, first: 6, last: grants+6, pos: n, edit dst:)
+	n=web_output_put(edit dst:, pos: n, s: b",\"linked_capabilities\":")
+	n=web_output_strings(data:, ends:, first: grants+6, last: ends.len, pos: n, edit dst:)
+	n=web_output_put(edit dst:, pos: n, s: b",\"min_schema_version\":")
+	if (flags&1)!=0: n=web_output_integer(value: numbers[6], pos: n, edit dst:)
+	else: n=web_output_put(edit dst:, pos: n, s: b"null")
+	n=web_output_put(edit dst:, pos: n, s: b",\"embedded_bundle_id\":")
+	if (flags&2)!=0: n=web_output_string(data:, ends:, i: 5, pos: n, edit dst:)
+	else: n=web_output_put(edit dst:, pos: n, s: b"null")
+	return web_output_put(edit dst:, pos: n, s: b"}")

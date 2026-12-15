@@ -1,6 +1,6 @@
 #![allow(dead_code, unused_imports)]
 mod k {
-    include!(concat!(env!("TMPDIR"), "/abi/snapshot_index.rs"));
+    include!(concat!(env!("SNAPSHOT_ABI"), "/snapshot_index.rs"));
 }
 use std::{hint::black_box, time::Instant};
 

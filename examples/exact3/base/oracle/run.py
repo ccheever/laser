@@ -345,6 +345,41 @@ def bulk(group="bulk"):
     print(group, "passed", info["tests"], flush=True)
 
 
+def session_numbers():
+    """Reproduce the session/api report with the published 006 call graph."""
+    d = work / "session_numbers"
+    d.mkdir()
+    print("scratch", d, flush=True)
+    inputs = ["fields", "text", "number", "radix", "pull", "json"]
+    joined = "\n".join((Path("snapshot/006") / (p+".lsrk")).read_text() for p in inputs)
+    src = d / "session_numbers.lsrk"
+    src.write_text(re.sub(r"(?m)^from .*\n", "", joined).replace("pub record ", "record "))
+    native(src, d)
+    vectors = d / "vectors.lsrk"
+    env = dict(os.environ, BASE_BINDINGS=str(d / "session_numbers.rs"),
+               BASE_CASES=str(root / "oracle/session_numbers.rs"), SESSION_VECTORS=str(vectors))
+    run("cargo", "rustc", *cargo, "--bin", "base-oracle", "--", "-Lnative=" + str(d),
+        "-lstatic=base", env=env)
+    print(run(bin_dir / "base-oracle", env=env), end="", flush=True)
+    replay = d / "session_replay.lsrk"
+    cases = vectors.read_text()
+    replay.write_text(src.read_text() + "\n" + Path("oracle/session_numbers.lsrk").read_text() + cases)
+    count = cases.count("pub fn test_base_session_")
+    hosted = json.loads(run(laser, "test", replay, "--json"))
+    assert hosted["ok"] and hosted["passed"] == count > 0
+    assert set(hosted["arms"]) == {"native-o3", "native-asan-ubsan", "pilot"}
+    print(hosted, flush=True)
+    run(laser, "build", replay, "--target=wasm32", "--lean", "--release", "-o", d / "test.wasm")
+    wasm = run("node", "oracle/wasm.js", d / "test.wasm")
+    assert int(wasm.split()[-1]) == count
+    print(wasm, end="", flush=True)
+
+
+if sys.argv[1:] == ["session-numbers"]:
+    session_numbers()
+    sys.exit(0)
+
+
 if sys.argv[1:] in (["bench"], ["bench-merge"], ["bench-json"]):
     d = scratch / "bench"
     d.mkdir(exist_ok=True)

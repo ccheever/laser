@@ -1,0 +1,118 @@
+// Navigation strings are data. These writers own the JS literals and
+// transformations and expose only completed drafts. Roots are quoted
+// JavaScript strings with successive exclusive byte ends.
+@export_abi
+pub fn web_transaction_cold_nav_core(session, roots: Slice[u8], ends: Slice[u32], expanded, dynamic: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let span=web_transaction_span(kind: 4, s: session)
+	if span==4: return -4
+	if span==5: return -5
+	if span==6 or base_validate(roots)!=as_u64(roots.len): return -2
+	var n: u32=0
+	let first=as_u32(span>>32)
+	if not web_transaction_append(edit dst:, edit used: n, part: session.tail(first).take(as_u32(span)-first)): return -1
+	if dynamic:
+		if not web_transaction_append(edit dst:, edit used: n, part: b"const urlEncode=text=>encodeURIComponent(text).replace(/[!'()*]/g,c=>'%'+c.charCodeAt(0).toString(16).toUpperCase());"): return -1
+	if expanded:
+		if not web_transaction_append(edit dst:, edit used: n, part: b"const routeTabIndex={"): return -1
+		var prev: u32=0
+		for i in 0..<ends.len:
+			if ends[i]<prev or ends[i]>roots.len: return -3
+			if i!=0:
+				if not web_transaction_append(edit dst:, edit used: n, part: b","): return -1
+			if not web_transaction_append(edit dst:, edit used: n, part: roots.tail(prev).take(ends[i]-prev)): return -1
+			if not web_transaction_append(edit dst:, edit used: n, part: b":"): return -1
+			if not web_transaction_decimal(edit dst:, edit n:, number: i): return -1
+			prev=ends[i]
+		if not web_transaction_append(edit dst:, edit used: n, part: b"};const routeTab=(t,k)=>{const i=routeTabIndex[k];return i!==undefined&&t[i]?.[0]===k?t[i]:t.find(x=>x[0]===k);};function routeShape(v){return Object.defineProperties(v,{stack:{get(){return routeTab(this.tabs,this.tab)?.[1]||[];},set(x){routeTab(this.tabs,this.tab)[1]=x;},enumerable:true},0:{get(){return this.tab;}},1:{get(){return this.tabs;}},2:{get(){return this.next;}}});}"): return -1
+	if not web_transaction_append(edit dst:, edit used: n, part: b"const navigation=globalThis.navigation||{currentEntry:{key:'0',index:0,getState:()=>history.state},entries(){return[this.currentEntry]},updateCurrentEntry(o){history.replaceState(o.state,'')},addEventListener(t,f){t=='currententrychange'&&addEventListener('popstate',()=>f({navigationType:'traverse'}))},removeEventListener(){},traverseTo(){}};const historyEntry=()=>navigation.currentEntry;let record,writing,published,traversing,publishing=0,navMod,navLoad,routeMove,routeCommitFn,routeScrollRestore;let routeHref=r=>{if(typeof r!='string'||/\\p{Cc}/u.test(r)||(r=r.replace(/^ +| +$/g,''),/^[/\\\\]{2}|^(?!(?:https?|mailto|tel):)[^/?#\\\\:]*:/i.test(r)))throw Error('Unsafe href');return /^[/\\\\]/.test(r)?r.replace(/^[^?]*/,p=>p.replace(/\\\\/g,'/')):r;};const current=()=>record??=readRecord();function readRecord(){const s=historyEntry().getState();if(!s)return {};if(typeof s.scope==='string'&&s.scope.startsWith(scopeKey))return s;const {scope,router,visitState,focus,focusVisit,focusFrame,scroll,kept,...host}=s;return host;}const routeAddress=()=>location.pathname+location.search;const start=current(),routeScope=start.scope||scopeKey+crypto.randomUUID();let nav="): return -1
+	if not web_transaction_append(edit dst:, edit used: n, part: WEB_TRANSACTION_NAV): return -1
+	if not web_transaction_append(edit dst:, edit used: n, part: b";if(start.router?.stack?.at(-1)?.[2]===routeAddress())nav="): return -1
+	if expanded:
+		if not web_transaction_append(edit dst:, edit used: n, part: b"routeShape(start.router)"): return -1
+	else:
+		if not web_transaction_append(edit dst:, edit used: n, part: b"start.router"): return -1
+	if not web_transaction_append(edit dst:, edit used: n, part: b";if(start.scope){const at=historyEntry().index;for(const e of navigation.entries()){const s=e.index===at?start:e.getState();const next=s?.router?.next;if(s?.scope===routeScope&&next>nav.next)nav.next=next;}}const routeTop=()=>nav.stack.at(-1);function routeCommit(){if(routeCommitFn)return routeCommitFn();publishing++;try{if(publishing>1)return;if(!published){const old=current(),state={...old,scope:routeScope,router:nav};delete state.kept;delete state.visitState;writing=true;try{navigation.updateCurrentEntry({state});if(record===old)record=state;}finally{writing=false;}}published=nav;}finally{publishing--;}}"): return -1
+	return as_i64(n)
+
+@export_abi
+pub fn web_transaction_cold_nav_intercept(authored: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var n: u32=0
+	if not web_transaction_append(edit dst:, edit used: n, part: b"function routeInput(raw,owner){"): return -1
+	if authored:
+		if not web_transaction_append(edit dst:, edit used: n, part: b"if(owner){owner._navigateRun({location:raw,stopPropagation(){}});return;}"): return -1
+	else:
+		if not web_transaction_append(edit dst:, edit used: n, part: b""): return -1
+	if not web_transaction_append(edit dst:, edit used: n, part: b"turn(()=>{nav=routeMove('go',nav,raw)});}function regionRunLink(event,url,anchor){"): return -1
+	if authored:
+		if not web_transaction_append(edit dst:, edit used: n, part: b"let owner=anchor;while(owner&&!owner._navigateRun)owner=owner.parentElement;owner??=r.querySelector('[data-route-navigate]');"): return -1
+	else:
+		if not web_transaction_append(edit dst:, edit used: n, part: b"const owner=null;"): return -1
+	if not web_transaction_append(edit dst:, edit used: n, part: b"const guess=regionUrlMap[url.pathname];return (async()=>{const seq=++regionNavSeq;traversing='link';try{const [nm]=await Promise.all([loadNav(),guess?regionLoad(guess):null]);event.signal.throwIfAborted();if(seq!==regionNavSeq)return;await nm.handleLink(event,url,owner,seq);}catch(error){if(!event.signal.aborted)location.assign(event.destination.url);}finally{traversing=false;routeScrollRestore?.(false);}})();}function regionEntryChange(e){if(navMod)return navMod.onEntryChange(e);if(writing){writing=false;return;}record=null;if(e.navigationType!=='traverse')return;const seq=++regionNavSeq,guess=regionUrlMap[location.pathname];Promise.all([loadNav(),guess?regionLoad(guess):null]).then(([nm])=>{if(seq===regionNavSeq&&!hidden)nm.onEntryChange(e);},()=>{if(seq===regionNavSeq&&!hidden)location.reload();});}navigation.addEventListener('navigate',event=>{if(publishing||!r.isConnected||!event.canIntercept||event.hashChange||event.downloadRequest!==null||!['push','replace'].includes(event.navigationType))return;const anchor=event.sourceElement?.closest('a');if(anchor&&(anchor.hasAttribute('target')||anchor.hasAttribute('download')))return;const url=new URL(event.destination.url);if(url.origin!==location.origin)return;event.intercept({focusReset:'manual',scroll:'manual',handler:()=>regionRunLink(event,url,anchor)});});navigation.addEventListener('currententrychange',regionEntryChange);"): return -1
+	return as_i64(n)
+
+// Extract declarations in their original order. The lookup fallback
+// applies only if the preferred separator does not exist anywhere.
+fn web_transaction_seek(full, key, alt: Slice[u8], start: u32) -> i64:
+	facets fuel
+	let at=base_find(s: full, needle: key, start:)
+	if at<0 and alt.len!=0: return base_find(s: full, needle: alt, start:)
+	return at
+
+@export_abi
+pub fn web_transaction_build_nav_module(full, prelude, href: Slice[u8], edit dst: Slice[u8], edit tmp: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(full)!=as_u64(full.len) or base_validate(prelude)!=as_u64(prelude.len) or base_validate(href)!=as_u64(href.len): return -2
+	let sk=base_find(s: full, needle: b"const scopeKey=", start: 0)
+	if sk<0: return -4
+	let rm=base_find(s: full, needle: b"function routeMove(", start: as_u32(sk))
+	if rm<0: return -5
+	let ln=base_find(s: full, needle: b"let nav=", start: as_u32(rm))
+	if ln<0: return -6
+	let wr=base_find(s: full, needle: b"function writeRecord(", start: as_u32(ln))
+	if wr<0: return -7
+	let ra=web_transaction_seek(full:, key: b"const start=current(),", alt: b"const routeAddress=", start: as_u32(wr))
+	if ra<0: return -8
+	let st=base_find(s: full, needle: b"function stamp(", start: as_u32(ra))
+	if st<0: return -9
+	let boot=web_transaction_seek(full:, key: b"try{const d=routeURL(", alt: b"try{\n  const d=routeURL(", start: as_u32(st))
+	if boot<0: return -10
+	let rf=base_find(s: full, needle: b"function routeFocus(", start: as_u32(boot))
+	if rf<0: return -11
+	var used: u32=0
+	if not web_transaction_append(edit dst: tmp, edit used:, part: full.tail(as_u32(rf))): return -1
+	var status=web_transaction_replace(edit dst: tmp, edit n: used, key: b"function routeCommit(){", value: b"function _routeCommit(){", fault: -12)
+	if status!=0: return status
+	if web_transaction_replace(edit dst: tmp, edit n: used, key: b"function routeGates(){forced.clear();}", value: b"", fault: 0)!=0: return -1
+	status=web_transaction_replace(edit dst: tmp, edit n: used, key: b"navigation.addEventListener('currententrychange',(", value: b"const onEntryChange=(", fault: -13)
+	if status!=0: return status
+	status=web_transaction_replace(edit dst: tmp, edit n: used, key: b"});addEventListener('pageshow'", value: b"};addEventListener('pageshow'", fault: -14)
+	if status!=0: return status
+	if web_transaction_replace(edit dst: tmp, edit n: used, key: b"routeMove(", value: b"_routeMove(", fault: 0)!=0: return -1
+	let scroll=web_transaction_has(s: tmp.take(used), key: b"function routeScrollRestore(")
+	if scroll:
+		if web_transaction_replace(edit dst: tmp, edit n: used, key: b"routeScrollRestore(", value: b"_routeScrollRestore(", fault: 0)!=0: return -1
+	var n: u32=0
+	if not web_transaction_append(edit dst:, edit used: n, part: b"(()=>{"): return -1
+	if not web_transaction_append(edit dst:, edit used: n, part: prelude): return -1
+	if not web_transaction_append(edit dst:, edit used: n, part: full.take(as_u32(sk))): return -1
+	let mid=full.tail(as_u32(ln)).take(as_u32(wr-ln))
+	if web_transaction_has(s: mid, key: b"const requests=new Map();"):
+		if not web_transaction_append(edit dst:, edit used: n, part: b"let entry,pending;const requests=new Map();"): return -1
+	if web_transaction_has(s: mid, key: b"foreign,fresh={}"):
+		if not web_transaction_append(edit dst:, edit used: n, part: b"let foreign,fresh={};"): return -1
+	if not web_transaction_append(edit dst:, edit used: n, part: b"function _routeMove("): return -1
+	if not web_transaction_append(edit dst:, edit used: n, part: full.tail(as_u32(rm)+19).take(as_u32(ln-rm)-19)): return -1
+	if not web_transaction_append(edit dst:, edit used: n, part: full.tail(as_u32(wr)).take(as_u32(ra-wr))): return -1
+	if not web_transaction_append(edit dst:, edit used: n, part: full.tail(as_u32(st)).take(as_u32(boot-st))): return -1
+	if not web_transaction_append(edit dst:, edit used: n, part: tmp.take(used)): return -1
+	used=0
+	if not web_transaction_append(edit dst: tmp, edit used:, part: href): return -1
+	if not web_transaction_first(edit dst: tmp, edit n: used, key: b"function routeHref(", value: b"function _routeHref("): return -1
+	if not web_transaction_append(edit dst:, edit used: n, part: tmp.take(used)): return -1
+	if not web_transaction_append(edit dst:, edit used: n, part: b"routeMove=_routeMove;routeHref=_routeHref;routeCommitFn=_routeCommit;"): return -1
+	if scroll:
+		if not web_transaction_append(edit dst:, edit used: n, part: b"routeScrollRestore=_routeScrollRestore;"): return -1
+	if not web_transaction_append(edit dst:, edit used: n, part: b"return {async handleLink(event,url,owner,seq){let destination;try{destination=routeURL(url.pathname+url.search).url;}catch(error){event.preventDefault?.();routeInput(url.pathname+url.search,owner);return;}const target=routeURL(destination).row.name;await regionLoad(target);event.signal.throwIfAborted();if(seq!==regionNavSeq)return;routeInput(destination,owner);},onEntryChange};})()"): return -1
+	return as_i64(n)

@@ -13,67 +13,106 @@ and four test files are replayed (1,562 lines).
 | 3 | 6 | 2,058 |
 | 4 | 0 | 0 |
 
-The full ./check.sh run passed. Cargo ran the unmodified tests against
+The full ./check.sh run passed from a clean Git archive of 8b696cc67.
+All motion files matched their starting hashes. Cargo ran the unmodified tests against
 the K-backed library. Core passed 887 with 19 ignored and exact-game-clips
 passed 99 with 4 ignored. There were zero failures. All assigned cases
 passed, comprising 14 sampling, 5 deadlines, 2 track deadline and
 15 track phase tests.
 
-No open blockers. The lead can use the join manifest and NOTES.md for
-frame and Looks integration. Independent review remains with the coordinator.
-
-## Seven pre-audit checks
-
-1. Compiler 2f0700f0 and Rust 1.100.1 passed the complete run. The generator now binds typed f32 locals. SILENT-FINDINGS lists no motion defect.
-2. A clean git archive of 01a52eee4 passed on Linux x86-64 with all motion files unchanged. Portable shell and Python replaced platform-specific utilities. macOS arm64 was unavailable here.
-3. The same archive built both targets with RUST_TREE unset, including regeneration of K and the WGSL constant from committed inputs.
-4. The adapter dispatches the sampling functions, guards and keeper operations to the K library at runtime. Only the shader text is precomputed.
-5. wc -l gives 2,058 lines across the two complete sources and four replayed tests. The receipt reads the compiler revision and rustc version at run time.
-6. All 672 checked subtraction cases matched Rust, including 84 past and 68 fraction panics. The adapter checks conversions and K tests cover invalid extents, retry, cancellation and limit precedence.
-7. kmutate sampled 40 changes in each production file. Of 160 distinct edits, 152 were refused and eight were equivalent. See mutation-survivors.tsv and oracle/mutations.tsv.
+Both independent reviews confirmed all six paths at rung 3.
+No open blockers. No assigned file is partial or untouched.
+[AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) maps each finding to its check.
 
 ## Ownership and scope
 
-The six assigned files cover 2,058 Rust lines. K owns the eight sampling
-functions, the WGSL definition, and the deadline index including staging,
-publication, serial checks, storage requests, key compaction and wake
-queries. The index in index.lsrk replaces the two Rust ordered maps.
-The generator uses the vendored math port and the lead's data prelude.
-There is no request for a shared type change.
+K owns the eight sampling functions, the WGSL definition, two deadline
+index trees, staged updates, publication, storage requests, key
+compaction and wake queries. The release join contains four files.
+The build-time expander uses checked copies of math, data and base.
 
-The adapter supplies storage loans, Rc uniqueness, registration and
-look callbacks. It materializes private diagnostic rows as owned Rust
-values. Other core groups remain Rust in the integration run. The test
-projections for Looks do not enter the production join. The WGSL text
-was compared byte for byte. No GPU ran.
+The adapter supplies storage, Rc uniqueness, registration and look
+callbacks. Debug builds back borrowed owners with a cache tied to the
+published root. K still orders and selects the rows. The portable
+layout uses u32 word lengths, up to 4,294,967,280 aligned words per
+loan. Native Rust can address larger buffers. The tests exercise wide
+arithmetic at that limit without allocating 32 GiB. See NOTES.md.
+
+Other groups stay in Rust for integration. Looks projections only run
+in the test join. WGSL matched byte for byte. No GPU ran. The host was
+Linux x86-64. macOS arm64 was unavailable.
 
 ## Verification
 
 The receipt in evidence.json records the host, hashes, commands and pins.
-The compiler was 2f0700f0c59dbe568fb89bcc0548a577065dcede and Exact3
-was fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
+The compiler was 91ed8193ec878057442a32463ff2c33e4a7b57be and Exact3
+was fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f. Rust was 1.100.1.
 
-* npm run check passed 22 of 22 regression checks, issue formatting and
-  the LLP reference check with zero errors and zero unchecked references.
-* Native and Wasm release builds passed Lean verification with 236 of
-  522 sites approved and 286 runtime checks retained on each.
-* All 556 tests passed on native -O3, forced-check ASan/UBSan and Pilot.
+* npm run check passed 22 of 22 regression checks, issue formatting
+  and LLP validation with no errors or unchecked references.
+* The unchanged core tests called 28 distinct K symbols. Independent
+  matched probes called 29. All 16 outputs matched, including the 672
+  panic and precedence cases. The new run passed all 74 core doctests.
+* Native and Wasm release builds passed Lean verification with 241 of
+  528 sites approved and 287 runtime checks retained on each. A separate
+  clean archive built both targets with RUST_TREE unset.
+* All 567 tests passed on native -O3, forced-check ASan/UBSan and Pilot.
   They include 503 phase tests exercising 90,599 phase calls and
-  6,291,426 boundary inputs. All 22 sampler and 33 keeper mutations
+  6,291,426 boundary inputs. All 27 sampler and 37 keeper mutations
   produced failing tests.
+* Native comparisons matched one million sampling triples with 86,572
+  NaNs compared by class. One million binary keys round-tripped.
 * Wasm matched 28,404 samples and 65 Rust frames with 6,926 staged rows
   and 5,696 running rows. A separate reference checked 6,411 binary key
   outputs across 4,096 edits.
-* A separate clean archive of 6d86e68b1 passed 25 focused audit tests
-  with RUST_TREE unset. They overlap the full suite. Source hashes
-  were unchanged.
+* The four kmutate runs sampled 160 changes with no timeouts. Initial
+  refusal counts were 36, 37, 39 and 32. Eight more failed after new
+  tests. See oracle/update5-mutations.tsv for the trials and
+  mutation-survivors.tsv for the eight equivalent changes.
+* In a separate scratch overlay, both original Rust modules stayed
+  installed while the library remained linked. Core passed 887 tests
+  and all 16 output files matched. The call check rejected both
+  substitutions with `RuntimeError: no successful K return`.
+
+## Audit rerun failures
+
+The first regression cases reproduced the four direct empty-slice
+traps and stale literal expansion.
+
+```
+FAIL test_gc_motion_empty_replay   slice.at(5)
+FAIL test_gc_motion_empty_retain   slice.at(0)
+FAIL test_gc_motion_empty_running  slice.at(19)
+FAIL test_gc_motion_empty_end      slice.at(19)
+3-arm parity test before.lsrk: 12/16 passed
+'1u' !== ''
+```
+
+Refreshing the data dependency initially reported
+`[LSR0102] unknown K function` for base_validate, base_digits and
+base_find. Adding the matching base text source fixed that build.
+
+In the 422300a79 run I launched a separate Cargo diagnostic in the
+active target during doctests. Its rebuild removed rustdoc's extern
+library. The first call check also expected the core suite to call
+tracks_moving directly. Only the frame probe invokes that method.
+
+```
+error: extern location for exact_game_core does not exist
+test result: FAILED. 41 passed; 33 failed; 0 ignored
+16 outputs matched, including 672 Rust panic and precedence cases
+RuntimeError: no successful K return for gc_sim_tracks_moving
+```
+
+The corrected check requires that call in the frame comparison and
+requires copy and size in core. The fresh run has isolated targets.
 
 ## Earlier failures
 
 The compiler changed during the first archive run at d2fc05b64.
 All tests finished, but receipt generation stopped with
-`AssertionError: compiler-pin changed during run`. The final receipt
-uses a new archive, checks the compiler hash and records 2f0700f0.
+`AssertionError: compiler-pin changed during run`. The Update 3 rerun
+used a new archive, checked the compiler hash and recorded 2f0700f0.
 
 The first scratch rerun was interrupted during the large deadline replay.
 It provided no complete receipt. The first refusal probe reported
@@ -133,9 +172,10 @@ The registration test passed on its own with that executable.
 ## Measurement
 
 For exact_track_fraction, each of ten pairs ran 1,817,856 calls with
-matching checksums. The current median was 20.92 ms Rust and 29.42 ms
-K. Both processes peaked at 10,752 KiB including the harness. K was
+matching checksums. The current median was 17.79 ms Rust and 29.75 ms
+K. Both processes peaked at 9,984 KiB including the harness. K was
 slower on this workload, which includes one ABI crossing per sample.
 Timing varied widely under shared machine load. The current raw pairs
-are in oracle/update3-bench.csv. The earlier series are in
+are in oracle/update5-bench.csv. The earlier series are in
+oracle/update3-bench.csv,
 oracle/baseline.csv, oracle/joined.csv and oracle/audit-bench.csv.

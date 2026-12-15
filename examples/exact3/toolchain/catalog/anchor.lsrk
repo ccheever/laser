@@ -1,0 +1,48 @@
+// The host keeps the open directory, resolved path, bytes and verified
+// root or enrolled state. K never asks for a write or a fallback after a
+// directory lookup fails. Job words hold the active request, the ticket,
+// outcome, observed time, and the new time floor for a standalone root.
+// op 1 stat, 2 open, 3 load, 4 resolve, 5 read, 6 verify.
+// stat replies are file, missing, symlink or directory. A load can
+// succeed (0), fail (1) or return no enrollment (2).
+@export_abi
+pub fn xtc_catalog_anchor(action,ticket,status: u32,time: u64,edit job: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if job.len!=5: return 255
+	if action==0:
+		job[0]=1
+		job[1]=1
+		job[2]=0
+		job[3]=time
+		job[4]=0
+		return 1
+	let op=job[0]
+	if action!=1 or op==0 or op>6 or as_u64(ticket)!=job[1] or ticket>6: return 255
+	if status>3 or (op!=1 and status>1 and (op!=3 or status!=2)): return 255
+	var next: u32=0
+	if op==1:
+		if status==0: next=4
+		else if status==1: job[2]=1
+		else if status==2: job[2]=2
+		else: next=2
+	else if op==2:
+		if status==0: next=3
+		else: job[2]=3
+	else if op==3:
+		if status==1: job[2]=3
+		else if status==2: job[2]=4
+		else: job[2]=7
+	else if op==4:
+		if status==0: next=5
+		else: job[2]=5
+	else if op==5:
+		if status==0: next=6
+		else: job[2]=3
+	else if status==1: job[2]=6
+	else:
+		job[2]=8
+		job[4]=time
+		if time>job[3]: job[4]=job[3]
+	job[0]=as_u64(next)
+	if next!=0: job[1]+=1
+	return next

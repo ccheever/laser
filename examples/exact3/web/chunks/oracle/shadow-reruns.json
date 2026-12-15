@@ -1,0 +1,59 @@
+{
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "threads": 2,
+  "exact-static-web": {
+    "shared_failures": 47,
+    "only_control": [],
+    "only_full": [
+      "token_edit_that_changes_live_shadow_alternatives_requires_rebuild"
+    ]
+  },
+  "exact-web-routes-check": {
+    "shared_failures": 7,
+    "only_control": [],
+    "only_full": []
+  },
+  "rust": {
+    "isolated": {
+      "command": "shadow --exact token_edit_that_changes_live_shadow_alternatives_requires_rebuild",
+      "runs": 30,
+      "passed": 30,
+      "failed": 0,
+      "ignored": 0,
+      "failures": []
+    },
+    "suite": {
+      "command": "shadow",
+      "runs": 5,
+      "passed": 95,
+      "failed": 0,
+      "ignored": 0,
+      "failures": []
+    }
+  },
+  "adapter": {
+    "isolated": {
+      "command": "shadow --exact token_edit_that_changes_live_shadow_alternatives_requires_rebuild",
+      "runs": 30,
+      "passed": 30,
+      "failed": 0,
+      "ignored": 0,
+      "failures": []
+    },
+    "suite": {
+      "command": "shadow",
+      "runs": 5,
+      "passed": 95,
+      "failed": 0,
+      "ignored": 0,
+      "failures": []
+    }
+  },
+  "cargo_control": {
+    "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test shadow",
+    "summary": "test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.86s"
+  }
+}

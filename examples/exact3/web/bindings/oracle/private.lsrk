@@ -233,6 +233,10 @@ pub fn web_bindings_private_constants() -> bool:
 	rows[4]=6
 	let lit=b"\x02\x00\x00\x00\x00\x28"
 	if web_bindings_private_eval(code: lit, plan: p.as_slice(), rows: rows.as_slice().take(6), words: 4)!=6: return false
+	rows[4]=4294967278
+	if web_bindings_private_eval(code: lit, plan: p.as_slice(), rows: rows.as_slice().take(6), words: 4)!=0: return false
+	rows[4]=4
+	if web_bindings_private_eval(code: lit, plan: p.as_slice(), rows: rows.as_slice().take(6), words: 4)!=0: return false
 	rows[4]=7
 	if web_bindings_private_eval(code: lit, plan: p.as_slice(), rows: rows.as_slice().take(6), words: 4)!=0: return false
 	return true
@@ -244,6 +248,8 @@ pub fn test_web_bindings_private_constants() -> bool:
 @export_abi
 pub fn web_bindings_private_rows() -> bool:
 	facets fuel
+	if web_bindings_row_action(op: 1, flags: 16, enclosing: b"ab", key: b"cd")!=0: return false
+	if web_bindings_row_action(op: 1, flags: 16, enclosing: b"ab", key: b"ab")!=1: return false
 	if web_bindings_row_action(op: 7, flags: 2, enclosing: b"", key: b"")!=0: return false
 	var nodes: FixedArray[u32,12]=fixed_new()
 	var regions: FixedArray[u32,16]=fixed_new()

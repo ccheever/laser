@@ -106,12 +106,14 @@ fn labi_call(edit r: LabiReader, b: Slice[u8], edit fields: Slice[u64], op: u64)
 	if target>3: return labi_fail(edit r:, code: 46)
 	let _=labi_emit(edit r:, edit fields:, v: target)
 	if target!=0:
+		if r.error==0: fields[3]=op+3
 		let index=labi_num(edit r:, b:, width: 4)
 		let _=labi_emit(edit r:, edit fields:, v: index)
 	if target==3:
 		let seq=labi_num(edit r:, b:, width: 8)
 		let _=labi_emit(edit r:, edit fields:, v: seq)
 	if not labi_many(edit r:,b:,edit fields:,kind: 0): return false
+	r.grants=true
 	if not labi_many(edit r:,b:,edit fields:,kind: 2): return false
 	if op==4:
 		if not labi_read_outcome(edit r:,b:,edit fields:): return false
@@ -120,7 +122,7 @@ fn labi_call(edit r: LabiReader, b: Slice[u8], edit fields: Slice[u64], op: u64)
 // Permissions are [number of names, name spans..., resource/ticket pairs...].
 fn labi_allowed(b: Slice[u8], name: u64, keys: Slice[u64], names: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	if labi_prefix(b:,s: name,prefix: b"exact.kept.",fold: false): return false
+	if labi_prefix(b:,s: name,prefix: b"exact.kept."): return false
 	if keys.len==0 or keys[0]>=as_u64(keys.len): return false
 	let n=as_u32(keys[0])
 	for i in 0..<n:

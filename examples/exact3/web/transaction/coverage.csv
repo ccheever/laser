@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/activation_cache.rs,576,src,untouched,0,,Rust owns all behavior
-web/src/region_tx.rs,1493,src,partial,1,spans.lsrk,Boot marker extraction only
-web/src/tx_lazy.rs,841,src,partial,1,spans.lsrk,IIFE selection and navigation initializer only
-web/src/tx_opt.rs,1487,src,partial,1,spans.lsrk,Scope key extraction only
-web/src/tx_opt_tests.rs,633,test,untouched,0,,Rust owns all behavior
-web/src/tx_patch.rs,248,src,partial,1,tx_patch.lsrk spans.lsrk,Ordered rewrites with refusal codes. Rust still formats diagnostics
-web/src/tx_wake.rs,253,src,partial,1,spans.lsrk,Wake script span only
-web/tests/tx_split_adoption.rs,318,test,untouched,0,,Rust owns all behavior
+web/src/activation_cache.rs,576,src,partial,2,activation_cache.lsrk,Activation eligibility and route hit trace compared. Rust interns compound fields and captures and applies deltas
+web/src/region_tx.rs,1493,src,partial,2,spans.lsrk region_tx.lsrk plan_ops.lsrk,Script selection and route patch assembly and split weights. Rust owns settlement and template closure and publication
+web/src/tx_lazy.rs,841,src,partial,2,spans.lsrk tx_lazy.lsrk scripts.lsrk plan_ops.lsrk batch.lsrk,K owns the batch draft and payloads. Rust supplies active walk and timer iteration and plan encoding
+web/src/tx_opt.rs,1487,src,partial,2,spans.lsrk tx_opt.lsrk navigation.lsrk plan_ops.lsrk,Runtime and nav bytes and mutation rows. Rust retains active walk and static keeps and route init and field pruning and source tables
+web/src/tx_opt_tests.rs,633,test,replayed,1,oracle/adapter,All eight unchanged Rust cases through the partial adapter
+web/src/tx_patch.rs,248,src,complete,2,tx_patch.lsrk spans.lsrk,Ordered DOM rewrites and exact first error text with the events formatter
+web/src/tx_wake.rs,253,src,complete,2,spans.lsrk scripts.lsrk tx_wake.lsrk,Wake eligibility and HTML and module and both paths and SRI. Caller inserts the resulting file
+web/tests/tx_split_adoption.rs,318,test,replayed,1,oracle/adapter,Both unchanged adoption cases through K

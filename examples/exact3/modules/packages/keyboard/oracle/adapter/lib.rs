@@ -78,14 +78,17 @@ impl KeyboardSession {
         ok
     }
     pub fn set_accessory_items(&mut self, items: Vec<String>) -> bool {
-        let ok = self.event(3, 0, items.len().try_into().unwrap());
+        let Ok(count) = u32::try_from(items.len()) else {
+            return false;
+        };
+        let ok = self.event(3, 0, count);
         if ok {
             self.items = items
         }
         ok
     }
     pub fn accessory_items(&self) -> &[String] {
-        &self.items[..self.words[9] as usize]
+        &self.items[..usize::try_from(self.words[9]).unwrap()]
     }
     pub fn drain_on_frame(&mut self) -> Option<KeyboardMetrics> {
         if !self.event(2, 0, 0) {
@@ -95,9 +98,10 @@ impl KeyboardSession {
         let w = self.words;
         Some(KeyboardMetrics {
             visible: w[4] != 0,
-            height_px: w[5] as u32,
-            duration_ms: w[6] as u32,
-            curve: [Linear, EaseInOut, IosKeyboardSpring, AndroidImeDecelerate][w[7] as usize],
+            height_px: u32::try_from(w[5]).unwrap(),
+            duration_ms: u32::try_from(w[6]).unwrap(),
+            curve: [Linear, EaseInOut, IosKeyboardSpring, AndroidImeDecelerate]
+                [usize::try_from(w[7]).unwrap()],
             focused_field_id: if w[8] != 0 { self.focus.take() } else { None },
         })
     }

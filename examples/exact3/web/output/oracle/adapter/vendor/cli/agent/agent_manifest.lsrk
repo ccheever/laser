@@ -1,0 +1,135 @@
+from "effects.lsrk" import cli_sends
+from "values.lsrk" import cli_put, cli_value, cli_finish_value
+from "manifest_value.lsrk" import cli_field
+from "faces.lsrk" import cli_tool_signature, cli_face_digest, cli_name_value
+from "face_read.lsrk" import cli_face_value
+from "schema.lsrk" import cli_bool, cli_get, cli_label
+from "tool_schema.lsrk" import cli_untrusted, cli_inputs, cli_outputs
+
+const CLI_NO_DERIVE: u32=4294967295
+
+fn cli_face_error(name, message, detail, ending, digest: Slice[u8], edit err: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var n=cli_put(pos: 0, s: b"tool `", edit dst: err)
+	n=cli_put(pos: n, s: name, edit dst: err)
+	n=cli_put(pos: n, s: message, edit dst: err)
+	n=cli_put(pos: n, s: detail, edit dst: err)
+	n=cli_put(pos: n, s: ending, edit dst: err)
+	n=cli_put(pos: n, s: digest, edit dst: err)
+	if digest.len>0: n=cli_put(pos: n, s: b"`", edit dst: err)
+	if n>err.len: return -1
+	return -10-as_i64(n)
+
+// Decode and validate the next face before asking the analysis
+// dependency for that tool's sends effect. No tool is committed here.
+@export_abi
+pub fn cli_prepare_face(plan: Slice[u32], text: Slice[u8], used: Slice[u32], edit face: Slice[u32], edit data: Slice[u8], edit meta: Slice[u32], edit sig: Slice[u32], edit fields: Slice[u8], edit frames: Slice[u32], edit order: Slice[u32], edit aux: Slice[u32], edit tmp: Slice[u8], edit digest: Slice[u8], edit err: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if plan.len<8 or plan[7]!=plan.len or used.len<5 or meta.len<2: return -2
+	let index=used[4]
+	if index>=(plan[7]-plan[6])/11: return -2
+	let t=plan[6]+11*index
+	let a=plan[0]+2*plan[t]
+	let name=text.tail(plan[a]).take(plan[a+1]-plan[a])
+	let k=plan[0]+2*plan[t+10]
+	let raw=text.tail(plan[k]).take(plan[k+1]-plan[k])
+	meta[0]=0
+	meta[1]=0
+	if raw.len==0: return 0
+	let n=cli_face_value(s: raw, edit rows: face, edit buf: data, edit err: tmp, edit used: meta)
+	if n<=-10:
+		return cli_face_error(name:, message: b"` has malformed face JSON: ", detail: tmp.take(as_u32(-10-n)), ending: b"", digest: b"", edit err:)
+	if n<0: return n
+	if face[0]!=8:
+		return cli_face_error(name:, message: b"` face must be a JSON object", detail: b"", ending: b"", digest: b"", edit err:)
+	var size: FixedArray[u32, 3]=fixed_new()
+	let ns=cli_tool_signature(plan:, text:, tool: index, edit frames:, edit tmp:, edit rows: sig, edit buf: fields, edit used: size.as_mut_slice())
+	if ns<0: return ns
+	let nd=cli_face_digest(face: face.take(meta[0]), raw: data.take(meta[1]), signature: sig.take(size[0]), fields: fields.take(size[1]), edit stack: frames, edit order:, edit tmp: aux, edit body: tmp, edit dst: digest)
+	if nd<0: return nd
+	let tag=cli_get(src: face.take(meta[0]), data:, obj: 0, key: b"digest")
+	if tag<meta[0]:
+		if face[tag]!=6:
+			return cli_face_error(name:, message: b"` face `digest` must be a string", detail: b"", ending: b"", digest: b"", edit err:)
+		let stamp=data.tail(face[tag+3]).take(face[tag+4]-face[tag+3])
+		if stamp.len!=64 or not stamp.eq_at(0,digest.take(64)):
+			return cli_face_error(name:, message: b"` face digest mismatch: stamped `", detail: stamp, ending: b"`, expected `", digest: digest.take(64), edit err:)
+	return nd
+
+fn cli_doors(destroys: bool, face: Slice[u32], data, digest: Slice[u8], edit used: Slice[u32], edit rows: Slice[u32], edit buf: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let list=cli_value(tag: 7, key: b"", s: b"", edit used:, edit rows:, edit buf:)
+	if face.len>0:
+		let doors=cli_get(src: face, data:, obj: 0, key: b"doors")
+		if doors<face.len and face[doors]==7:
+			var i=doors+6
+			while i<face[doors+5]:
+				if face[i]==6:
+					if not cli_field(src: face, data:, at: i, key: b"", edit used:, edit rows:, edit buf:): return false
+				i=face[i+5]
+		else:
+			let apple=cli_value(tag: 6, key: b"", s: b"apple", edit used:, edit rows:, edit buf:)
+			if not destroys:
+				let android=cli_value(tag: 6, key: b"", s: b"android", edit used:, edit rows:, edit buf:)
+				let web=cli_value(tag: 6, key: b"", s: b"web", edit used:, edit rows:, edit buf:)
+	if not cli_finish_value(at: list, used:, edit rows:): return false
+	if face.len==0:
+		let none=cli_value(tag: 0, key: b"", s: b"", edit used:, edit rows:, edit buf:)
+	else:
+		let hash=cli_value(tag: 6, key: b"", s: digest, edit used:, edit rows:, edit buf:)
+	return used[2]==0
+
+// Append the next ordered tool. Larger loans retry the same ordinal
+// from the two cursors saved by the caller before entering this step.
+@export_abi
+pub fn cli_append_tool(plan: Slice[u32], text: Slice[u8], maxima, face: Slice[u32], data, digest: Slice[u8], edit scan: Slice[u8], edit frames: Slice[u32], edit used: Slice[u32], edit rows: Slice[u32], edit buf: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if plan.len<8 or plan[7]!=plan.len or used.len<5 or used[4]>=(plan[7]-plan[6])/11: return -2
+	if (face.len==0 and digest.len!=0) or (face.len!=0 and digest.len!=64): return -2
+	let effect=cli_sends(index: used[4], edit scan:)
+	if effect<0: return effect
+	let sends=effect==1
+	let t=plan[6]+11*used[4]
+	let tool=cli_value(tag: 7, key: b"", s: b"", edit used:, edit rows:, edit buf:)
+	let name=cli_name_value(plan:, text:, id: plan[t], key: b"", edit used:, edit rows:, edit buf:)
+	let title=cli_label(src: face, data:, obj: 0, key: b"title")
+	if title<face.len:
+		if not cli_field(src: face, data:, at: title, key: b"", edit used:, edit rows:, edit buf:): return -1
+	else:
+		let fallback=cli_name_value(plan:, text:, id: plan[t], key: b"", edit used:, edit rows:, edit buf:)
+	let desc=cli_name_value(plan:, text:, id: plan[t+5], key: b"", edit used:, edit rows:, edit buf:)
+	let effect=cli_name_value(plan:, text:, id: plan[t+1], key: b"", edit used:, edit rows:, edit buf:)
+	let pos=plan[0]+2*plan[t+1]
+	let consequence=text.tail(plan[pos]).take(plan[pos+1]-plan[pos])
+	let destroys=consequence.len==8 and consequence.eq_at(0,b"destroys")
+	let read_only=consequence.len==5 and consequence.eq_at(0,b"reads") and not sends
+	let writes=consequence.len==6 and consequence.eq_at(0,b"writes")
+	let consequential=destroys or (writes and (plan[t+2]==0 or plan[t+4]==0))
+	for i in 0..<3:
+		let modifier=cli_bool(key: b"", yes: plan[t+2+i]!=0, edit used:, edit rows:, edit buf:)
+	let available=cli_bool(key: b"", yes: plan[t+9]!=CLI_NO_DERIVE, edit used:, edit rows:, edit buf:)
+	let fails=cli_bool(key: b"", yes: plan[t+8]!=CLI_NO_DERIVE, edit used:, edit rows:, edit buf:)
+	let inputs=cli_inputs(plan:, text:, maxima:, action: plan[t+6], face:, data:, edit frames:, edit used:, edit rows:, edit buf:)
+	if inputs<0: return inputs
+	var ty=CLI_NO_DERIVE
+	if plan[t+7]!=CLI_NO_DERIVE: ty=plan[plan[5]+plan[t+7]]
+	let outputs=cli_outputs(plan:, text:, maxima:, ty:, edit frames:, edit used:, edit rows:, edit buf:)
+	if outputs<0: return outputs
+	let untrusted=cli_untrusted(plan:, ty:, edit work: frames)
+	if untrusted<0: return untrusted
+	let annotations=cli_value(tag: 7, key: b"", s: b"", edit used:, edit rows:, edit buf:)
+	let one=cli_bool(key: b"", yes: read_only, edit used:, edit rows:, edit buf:)
+	let two=cli_bool(key: b"", yes: consequential, edit used:, edit rows:, edit buf:)
+	let three=cli_bool(key: b"", yes: untrusted==1, edit used:, edit rows:, edit buf:)
+	if not cli_finish_value(at: annotations, used:, edit rows:): return -1
+	if not cli_doors(destroys:, face:, data:, digest:, edit used:, edit rows:, edit buf:): return -1
+	if not cli_finish_value(at: tool, used:, edit rows:): return -1
+	used[4]+=1
+	return as_i64(used[0])
+
+@export_abi
+pub fn cli_manifest_finish(plan, used: Slice[u32], edit rows: Slice[u32]) -> i64:
+	if plan.len<8 or used.len<5 or used[4]!=(plan[7]-plan[6])/11: return -2
+	if not cli_finish_value(at: used[3], used:, edit rows:): return -1
+	if not cli_finish_value(at: 0, used:, edit rows:): return -1
+	return as_i64(used[0])

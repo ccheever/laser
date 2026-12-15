@@ -1,0 +1,257 @@
+// Wire has path, decoded parameters, optional context and sorted outlet URLs.
+fn loc_wire(edit a: Slice[u32], path: u32, query: u32) -> u32:
+  facets no_gc, fuel
+  let w=loc_alloc(edit a: a, n: 4)
+  let _=loc_set(edit a: a, p: w, i: 0, v: path)
+  let _=loc_set(edit a: a, p: w, i: 1, v: query)
+  let _=loc_set(edit a: a, p: w, i: 3, v: loc_list(edit a: a))
+  return w
+
+fn loc_split_query(edit a: Slice[u32], s: u32, keep: u32) -> u32:
+  facets no_gc, fuel
+  if loc_find(a: a, s: s, start: 0, c: 35)<loc_len(a: a, s: s): return loc_error(edit a: a, code: 2, detail: b"fragment", fix: b"this trial accepts path and typed query only")
+  let q=loc_find(a: a, s: s, start: 0, c: 63)
+  let values=loc_list(edit a: a)
+  let w=loc_wire(edit a: a, path: loc_sub(edit a: a, s: s, i: 0, end: q), query: values)
+  if q+1>=loc_len(a: a, s: s): return w
+  var e=loc_head(a: a, xs: loc_split(edit a: a, s: s, c: 38, start: q+1))
+  while e!=0 and not loc_failed(a):
+    let pair=loc_key(a: a, e: e)
+    let i=loc_find(a: a, s: pair, start: 0, c: 61)
+    if keep==0 and i==loc_len(a: a, s: pair): return loc_refuse(edit a: a, code: 2, detail: pair, fix: b"write each query parameter as name=value")
+    let k=loc_decode(edit a: a, s: loc_sub(edit a: a, s: pair, i: 0, end: i), plus: false, mode: 0)
+    var accepted=keep==0
+    if keep!=0 and k!=0 and loc_len(a: a, s: k)!=0:
+      accepted=loc_byte(a: a, s: k, i: 0)==95
+      if not accepted:
+        if a[17]==51:
+          accepted=loc_reply(edit a: a, kind: 3, arg: k)!=0
+          if a[27]!=0: return 0
+        else:
+          accepted=loc_has(a: a, xs: keep, k: k)
+    if not accepted:
+      a[2]=0
+      a[3]=0
+      a[4]=0
+      e=loc_next(a: a, e: e)
+      continue
+    if i==loc_len(a: a, s: pair): return loc_refuse(edit a: a, code: 2, detail: pair, fix: b"write each query parameter as name=value")
+    let v=loc_decode(edit a: a, s: loc_sub(edit a: a, s: pair, i: i+1, end: loc_len(a: a, s: pair)), plus: false, mode: 0)
+    if loc_failed(a): return 0
+    if loc_put(edit a: a, xs: values, k: k, v: v, tag: 0)==0: return loc_refuse(edit a: a, code: 7, detail: k, fix: b"supply each parameter exactly once")
+    e=loc_next(a: a, e: e)
+  if loc_failed(a): return 0
+  return w
+
+fn loc_read(edit a: Slice[u32], s: u32) -> u32:
+  facets no_gc, fuel
+  let w=loc_split_query(edit a: a, s: s, keep: 0)
+  if w==0: return 0
+  let query=loc_list(edit a: a)
+  var e=loc_head(a: a, xs: loc_get(a: a, p: w, i: 1))
+  while e!=0:
+    let k=loc_key(a: a, e: e)
+    if loc_is(a: a, s: k, b: b"_context"):
+      let _=loc_set(edit a: a, p: w, i: 2, v: loc_val(a: a, e: e))
+    else:
+      if loc_at(a: a, s: k, i: 0, b: b"_outlet.", fold: false):
+        let name=loc_sub(edit a: a, s: k, i: 8, end: loc_len(a: a, s: k))
+        if not loc_id(a: a, s: name): return loc_refuse(edit a: a, code: 2, detail: k, fix: b"use a declared outlet name")
+        let _=loc_put(edit a: a, xs: loc_get(a: a, p: w, i: 3), k: name, v: loc_val(a: a, e: e), tag: 0)
+      else:
+        let _=loc_put(edit a: a, xs: query, k: k, v: loc_val(a: a, e: e), tag: 0)
+    e=loc_next(a: a, e: e)
+  let _=loc_set(edit a: a, p: w, i: 1, v: query)
+  return w
+
+// Include both separators before narrowing. A zero-length path can leave
+// three times the payload representable while the two extra bytes overflow.
+fn loc_query_fits(size: u32, payload: u32) -> bool:
+  facets no_gc
+  return as_u64(size)+2+3*as_u64(payload)<=4294967295
+
+fn loc_join_query(edit a: Slice[u32], path: u32, query: u32) -> u32:
+  facets no_gc, fuel
+  var size=loc_len(a: a, s: path)
+  var e=loc_head(a: a, xs: query)
+  while e!=0:
+    let n=loc_len(a: a, s: loc_key(a: a, e: e))+loc_len(a: a, s: loc_val(a: a, e: e))
+    if not loc_query_fits(size: size, payload: n):
+      a[1]=1
+      return 0
+    size+=2+n*3
+    e=loc_next(a: a, e: e)
+  let dst=loc_buf(edit a: a, n: size)
+  let _=loc_append(edit a: a, s: dst, t: path)
+  e=loc_head(a: a, xs: query)
+  var sep: u32=63
+  while e!=0:
+    let _=loc_add(edit a: a, s: dst, c: sep)
+    let _=loc_escaped(edit a: a, dst: dst, s: loc_key(a: a, e: e), mode: 0)
+    let _=loc_add(edit a: a, s: dst, c: 61)
+    let _=loc_escaped(edit a: a, dst: dst, s: loc_val(a: a, e: e), mode: 0)
+    sep=38
+    e=loc_next(a: a, e: e)
+  return dst
+
+fn loc_web_entry_query(edit a: Slice[u32], s: u32, declared: u32) -> u32:
+  facets no_gc, fuel
+  let w=loc_split_query(edit a: a, s: s, keep: declared)
+  if w==0: return 0
+  return loc_join_query(edit a: a, path: loc_get(a: a, p: w, i: 0), query: loc_get(a: a, p: w, i: 1))
+
+fn loc_path_valid(a: Slice[u32], path: u32) -> bool:
+  facets no_gc, fuel
+  if loc_byte(a: a, s: path, i: 0)!=47 or loc_byte(a: a, s: path, i: 1)==47: return false
+  let bound99=loc_len(a: a, s: path)
+  for i in 0..<bound99:
+    let c=loc_byte(a: a, s: path, i: i)
+    if c==63 or c==35 or c==92: return false
+  return true
+
+fn loc_bad_path(edit a: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  return loc_error(edit a: a, code: 2, detail: b"path", fix: b"use an origin-relative path without a fragment or backslash")
+
+fn loc_path_segments(edit a: Slice[u32], path: u32) -> u32:
+  facets no_gc, fuel
+  if not loc_path_valid(a: a, path: path): return loc_bad_path(edit a: a)
+  let parts=loc_parts(edit a: a, s: path)
+  var e=loc_head(a: a, xs: parts)
+  while e!=0:
+    let decoded=loc_decode(edit a: a, s: loc_key(a: a, e: e), plus: false, mode: 0)
+    if loc_failed(a): return 0
+    let _=loc_set(edit a: a, p: e, i: 1, v: decoded)
+    e=loc_next(a: a, e: e)
+  return parts
+
+// Rank zero rejects the shape. One keeps a typed failure as a last resort.
+fn loc_rank(a: Slice[u32], row: u32, segs: u32) -> u32:
+  facets no_gc, fuel
+  if loc_count(a: a, xs: loc_segments(a: a, row: row))!=loc_count(a: a, xs: segs): return 0
+  var p=loc_head(a: a, xs: loc_segments(a: a, row: row))
+  var s=loc_head(a: a, xs: segs)
+  var rank: u32=2
+  while p!=0:
+    let k=loc_key(a: a, e: s)
+    if loc_len(a: a, s: k)==0: return 0
+    if loc_cap(a: a, part: p)==0:
+      if not loc_eq(a: a, s: loc_key(a: a, e: p), t: k): return 0
+    else:
+      if loc_pages(a: a, row: row)!=0 and not loc_has(a: a, xs: loc_pages(a: a, row: row), k: k):
+        if loc_path_text(a: a, s: k): return 0
+        rank=1
+      let d=loc_lookup(a: a, xs: loc_defs(a: a, row: row), k: loc_cap(a: a, part: p))
+      if (loc_tag(a: a, e: d)==0 and not loc_path_text(a: a, s: k)) or not loc_matches(a: a, def: d, s: k, strict: true): rank=1
+    p=loc_next(a: a, e: p)
+    s=loc_next(a: a, e: s)
+  return rank
+
+fn loc_path_row(edit a: Slice[u32], segs: u32) -> u32:
+  facets no_gc, fuel
+  var stack=loc_alloc(edit a: a, n: 3)
+  let _=loc_set(edit a: a, p: stack, i: 1, v: a[20])
+  let _=loc_set(edit a: a, p: stack, i: 2, v: loc_head(a: a, xs: segs))
+  var fallback: u32=0
+  var found: u32=0
+  while stack!=0 and not loc_failed(a):
+    let node=loc_key(a: a, e: stack)
+    let p=loc_val(a: a, e: stack)
+    stack=loc_next(a: a, e: stack)
+    if a[24]!=0: a[22]=a[22]+1
+    if p==0:
+      var e=loc_head(a: a, xs: node)
+      while e!=0:
+        let row=loc_key(a: a, e: e)
+        let rank=loc_rank(a: a, row: row, segs: segs)
+        if rank==2:
+          if a[9]==0: return row
+          if found==0 or row<found: found=row
+        if rank==1 and fallback==0: fallback=row
+        e=loc_next(a: a, e: e)
+    else:
+      if loc_len(a: a, s: loc_key(a: a, e: p))!=0:
+        var k: u32=0
+        for j in 0..<2:
+          if j==1:
+            if loc_is(a: a, s: loc_key(a: a, e: p), b: b":"): break
+            k=loc_key(a: a, e: p)
+          let child=loc_bucket(edit a: a, map: a[23], owner: node, at: 0, k: k, create: false)
+          if child!=0:
+            let frame=loc_alloc(edit a: a, n: 3)
+            let _=loc_set(edit a: a, p: frame, i: 0, v: stack)
+            let _=loc_set(edit a: a, p: frame, i: 1, v: child)
+            let _=loc_set(edit a: a, p: frame, i: 2, v: loc_next(a: a, e: p))
+            stack=frame
+  if found!=0: return found
+  return fallback
+
+fn loc_decode_destination(edit a: Slice[u32], w: u32) -> u32:
+  facets no_gc, fuel
+  let path=loc_get(a: a, p: w, i: 0)
+  let query=loc_get(a: a, p: w, i: 1)
+  let segs=loc_path_segments(edit a: a, path: path)
+  if loc_failed(a): return 0
+  let row=loc_path_row(edit a: a, segs: segs)
+  if row==0: return loc_refuse(edit a: a, code: 5, detail: path, fix: b"open a URL the app declares")
+  var p=loc_head(a: a, xs: loc_segments(a: a, row: row))
+  var s=loc_head(a: a, xs: segs)
+  while p!=0:
+    if loc_cap(a: a, part: p)!=0:
+      if loc_put(edit a: a, xs: query, k: loc_cap(a: a, part: p), v: loc_key(a: a, e: s), tag: 0)==0: return loc_refuse(edit a: a, code: 7, detail: loc_cap(a: a, part: p), fix: b"put a path parameter only in the path")
+    p=loc_next(a: a, e: p)
+    s=loc_next(a: a, e: s)
+  var e=loc_head(a: a, xs: query)
+  while e!=0:
+    let k=loc_key(a: a, e: e)
+    let def=loc_lookup(a: a, xs: loc_defs(a: a, row: row), k: k)
+    if def==0: return loc_refuse(edit a: a, code: 6, detail: k, fix: b"use a parameter declared on this destination")
+    let kind=loc_tag(a: a, e: def)
+    if not loc_matches(a: a, def: def, s: loc_val(a: a, e: e), strict: true): return loc_typed_error(edit a: a, k: k, kind: kind)
+    if kind==1:
+      let _=loc_set(edit a: a, p: e, i: 2, v: loc_decimal(edit a: a, n: loc_number(a: a, s: loc_val(a: a, e: e)), signed: false))
+    let _=loc_set(edit a: a, p: e, i: 3, v: kind)
+    e=loc_next(a: a, e: e)
+  return loc_destination(edit a: a, row: row, params: query)
+
+fn loc_encode_destination(edit a: Slice[u32], v: u32) -> u32:
+  facets no_gc, fuel
+  let row=loc_route_of(a: a, v: v)
+  let query=loc_list(edit a: a)
+  var size=loc_len(a: a, s: loc_pattern(a: a, row: row))+1
+  var e=loc_head(a: a, xs: loc_params(a: a, v: v))
+  while e!=0:
+    if loc_captures(a: a, row: row, name: loc_key(a: a, e: e)):
+      if loc_len(a: a, s: loc_val(a: a, e: e))>(4294967295-size)/3:
+        a[1]=1
+        return 0
+      size+=loc_len(a: a, s: loc_val(a: a, e: e))*3
+    else:
+      let _=loc_put(edit a: a, xs: query, k: loc_key(a: a, e: e), v: loc_val(a: a, e: e), tag: 0)
+    e=loc_next(a: a, e: e)
+  let path=loc_buf(edit a: a, n: size)
+  var p=loc_head(a: a, xs: loc_segments(a: a, row: row))
+  if p==0:
+    let _=loc_add(edit a: a, s: path, c: 47)
+  while p!=0:
+    let _=loc_add(edit a: a, s: path, c: 47)
+    if loc_cap(a: a, part: p)==0:
+      let _=loc_append(edit a: a, s: path, t: loc_key(a: a, e: p))
+    else:
+      let value=loc_lookup(a: a, xs: loc_params(a: a, v: v), k: loc_cap(a: a, part: p))
+      if value==0: return loc_refuse(edit a: a, code: 8, detail: loc_cap(a: a, part: p), fix: b"supply the path parameter")
+      let _=loc_escaped(edit a: a, dst: path, s: loc_val(a: a, e: value), mode: 0)
+    p=loc_next(a: a, e: p)
+  return loc_wire(edit a: a, path: path, query: query)
+
+fn loc_write(edit a: Slice[u32], w: u32) -> u32:
+  facets no_gc, fuel
+  let query=loc_get(a: a, p: w, i: 1)
+  if loc_get(a: a, p: w, i: 2)!=0:
+    let _=loc_put(edit a: a, xs: query, k: loc_lit(edit a: a, b: b"_context"), v: loc_get(a: a, p: w, i: 2), tag: 0)
+  var e=loc_head(a: a, xs: loc_get(a: a, p: w, i: 3))
+  while e!=0:
+    let _=loc_put(edit a: a, xs: query, k: loc_concat(edit a: a, s: loc_lit(edit a: a, b: b"_outlet."), t: loc_key(a: a, e: e)), v: loc_val(a: a, e: e), tag: 0)
+    e=loc_next(a: a, e: e)
+  return loc_join_query(edit a: a, path: loc_get(a: a, p: w, i: 0), query: query)
+

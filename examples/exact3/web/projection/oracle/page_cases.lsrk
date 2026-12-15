@@ -1,0 +1,79 @@
+pub fn test_web_projection_nested() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,39]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	let data=b"divbuttonA&Bimg!"
+	rows[0]=3
+	rows[3]=0
+	rows[4]=3
+	rows[13]=3
+	rows[14]=4294967295
+	rows[15]=16
+	rows[16]=3
+	rows[17]=6
+	rows[22]=9
+	rows[23]=3
+	rows[24]=15
+	rows[25]=1
+	rows[26]=3
+	rows[27]=11
+	rows[28]=40
+	rows[29]=12
+	rows[30]=3
+	let expected=b"<div data-k=\x22n0\x22><button data-k=\x22n4294967295\x22 type=\x22button\x22>A&amp;B<form novalidate data-k=\x22f11\x22><img data-k=\x22n11\x22 data-submit></form></button>!</div>"
+	let n=web_projection_page(rows: rows.as_slice(), data:, live: true, split: false, edit dst: dst.as_mut_slice().take_mut(expected.len))
+	if n!=as_i64(expected.len) or not dst.as_slice().eq_at(0,expected): return false
+	if web_projection_page(rows: rows.as_slice(), data:, live: true, split: false, edit dst: dst.as_mut_slice().take_mut(expected.len-1))!=-1: return false
+	rows[13]=4
+	if web_projection_page(rows: rows.as_slice(), data:, live: true, split: false, edit dst: dst.as_mut_slice())!=-3: return false
+	rows[13]=3
+	rows[15]=2
+	let cold=b"<div></div>"
+	if web_projection_page(rows: rows.as_slice(), data:, live: false, split: false, edit dst: dst.as_mut_slice())!=as_i64(cold.len): return false
+	if not dst.as_slice().eq_at(0,cold): return false
+	rows[15]=4
+	let shell=b"<div data-k=\x22n0\x22><div data-k=\x22n4294967295\x22></div></div>"
+	if web_projection_page(rows: rows.as_slice(), data:, live: true, split: false, edit dst: dst.as_mut_slice())!=as_i64(shell.len): return false
+	return dst.as_slice().eq_at(0,shell)
+
+pub fn test_web_projection_tail() -> bool:
+	facets no_gc, fuel
+	var parts: FixedArray[u32,14]=fixed_new()
+	for i in 0..<7:
+		parts[2*i]=i
+		parts[2*i+1]=1
+	var dst: FixedArray[u8,2048]=fixed_new()
+	if web_projection_document(parts: parts.as_slice(), data: b"1234567", slider: false, tooltip: true, haptic: true, embedded: true, shortcuts: true, edit dst: dst.as_mut_slice())!=6: return false
+	if not dst.as_slice().eq_at(0,b"123467"): return false
+	let n=web_projection_document(parts: parts.as_slice(), data: b"1234567", slider: true, tooltip: false, haptic: true, embedded: false, shortcuts: false, edit dst: dst.as_mut_slice())
+	if n!=as_i64(WEB_PROJECTION_SLIDER.len)+22: return false
+	if not dst.as_slice().eq_at(0,b"123<script>"): return false
+	if not dst.as_slice().eq_at(11,WEB_PROJECTION_SLIDER): return false
+	return dst.as_slice().eq_at(11+WEB_PROJECTION_SLIDER.len,b"</script>57")
+
+pub fn test_web_projection_runtime() -> bool:
+	facets no_gc, fuel
+	var view: FixedArray[u32,2]=fixed_new()
+	var edits: FixedArray[u32,2]=fixed_new()
+	var detail: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	view[0]=14
+	view[1]=22
+	edits[0]=22
+	edits[1]=23
+	let input=b"<script>(()=>{$href(1)})()</script>"
+	let n=web_projection_activate(html: input, flags: 8, image: b"", media: b"", href: b"abc", motion: b"", edit view: view.as_mut_slice(), edit edits: edits.as_mut_slice(), edit detail: detail.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if n!=as_i64(input.len)+3 or detail[0]!=3: return false
+	if view[0]!=17 or view[1]!=25 or edits[0]!=25 or edits[1]!=26: return false
+	if not dst.as_slice().eq_at(0,b"<script>(()=>{abc$href(1)})()</script>"): return false
+	let denied=web_projection_activate(html: input, flags: 1, image: b"", media: b"", href: b"", motion: b"", edit view: view.as_mut_slice(), edit edits: edits.as_mut_slice(), edit detail: detail.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return denied== -3 and detail[0]==1 and view[0]==17 and edits[0]==25
+
+pub fn test_web_projection_site() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u8,2]=fixed_new()
+	if web_projection_region_site(site: 2, edit state: state.as_mut_slice()): return false
+	if not web_projection_region_site(site: 1, edit state: state.as_mut_slice()) or state[1]!=1: return false
+	for i in 0..<2:
+		if not web_projection_region_site(site: 1, edit state: state.as_mut_slice()) or state[1]!=2: return false
+	return state[0]==0

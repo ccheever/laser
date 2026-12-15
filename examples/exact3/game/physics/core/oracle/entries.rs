@@ -1,6 +1,6 @@
 // Extra public calls shared by the stock and instrumented scratch workspaces.
-use exact_game_physics_core::{wide, Batches, math};
 use exact_game_math::Vec3;
+use exact_game_physics_core::{math, wide, Batches};
 
 #[test]
 fn entry_boundaries() {
@@ -24,7 +24,7 @@ fn entry_boundaries() {
 
 #[test]
 fn read_impact_list() {
-    use exact_game_data::{Data, Reader, encode};
+    use exact_game_data::{encode, Data, Reader};
     use exact_game_physics_core::Impacts;
     let mut words = [0u32; 13];
     words[0] = 1;
@@ -38,11 +38,256 @@ fn read_impact_list() {
 }
 
 #[test]
-fn boundary_keys(){
-    use exact_game_physics_core::{boundary, Pair, EntityKey};
-    let p=Pair{low:EntityKey{index:1,generation:2},high:EntityKey{index:3,generation:4}};
-    let k=boundary::key(p,7,8);
-    assert_eq!((k.low,k.high,k.low_subshape,k.high_subshape),(p.low,p.high,7,8));
-    let t=boundary::touching(p);
-    assert_eq!((t.low,t.high,t.low_subshape,t.high_subshape),(p.low,p.high,u32::MAX,0));
+fn boundary_keys() {
+    use exact_game_physics_core::{boundary, EntityKey, Pair};
+    let p = Pair {
+        low: EntityKey {
+            index: 1,
+            generation: 2,
+        },
+        high: EntityKey {
+            index: 3,
+            generation: 4,
+        },
+    };
+    let k = boundary::key(p, 7, 8);
+    assert_eq!(
+        (k.low, k.high, k.low_subshape, k.high_subshape),
+        (p.low, p.high, 7, 8)
+    );
+    let t = boundary::touching(p);
+    assert_eq!(
+        (t.low, t.high, t.low_subshape, t.high_subshape),
+        (p.low, p.high, u32::MAX, 0)
+    );
+}
+
+#[test]
+fn reused_batches() {
+    let mut b = Batches::default();
+    b.colour(2, (0..2).map(|i| (i, [Some(0), None])));
+    b.colour(2, [(0, [None, None]); 2].into_iter());
+    assert_eq!((b.len(), b.work()), (1, 10));
+    assert_eq!(b.batch(0), &[0, 0]);
+    b.colour(1, (0..5).map(|i| (i, [Some(0), None])));
+    b.colour(6, [(0, [None, None]); 4].into_iter());
+    assert_eq!(b.batch(0), &[0; 4]);
+    for rows in [
+        [(0, [Some(0), None]); 2],
+        [(0, [Some(u32::MAX as usize), None]); 2],
+    ] {
+        assert!(
+            std::panic::catch_unwind(|| Batches::default().colour(1, rows.into_iter())).is_err()
+        );
+    }
+}
+
+#[test]
+fn retained_ids() {
+    use exact_game_physics_core::Owed;
+    let mut o = Owed::default();
+    let base = std::mem::size_of::<Owed>() as u64;
+    assert_eq!(o.retained(), base);
+    o.edited = vec![1, 2];
+    o.targeted = vec![3];
+    assert_eq!(o.retained(), base + 12);
+}
+
+#[test]
+fn direct_geometry() {
+    use exact_game_physics_core::query::geometry::*;
+    let origin = Point([0.; 3]);
+    let far = Point([4., 0., 0.]);
+    let a = Convex::rounded(vec![origin], 1.);
+    let b = Convex::rounded(vec![far], 1.);
+    let mut work = Work::default();
+    let near = a.nearest(far, &mut work);
+    assert_eq!(near.travel, 3.);
+    assert_eq!(near.point.0, [1., 0., 0.]);
+    assert_eq!(near.normal.0, [1., 0., 0.]);
+    let hit = sweep(&a, &b, far, &mut work).unwrap();
+    assert_eq!(hit.travel, 0.5);
+    assert!(sweep(&a, &b, origin, &mut work).is_none());
+    #[cfg(debug_assertions)]
+    assert!(work.counts.feature_tests > 0);
+}
+
+#[test]
+fn query_edges() {
+    use exact_game_math::Pose;
+    use exact_game_physics_core::{
+        query::{geometry::*, request::*},
+        *,
+    };
+    let z = Vec3::ZERO;
+    let q = Query::OverlapRegion {
+        min: Vec3::new(0., 0., 2.),
+        max: Vec3::new(1., 1., 1.),
+    };
+    assert!(matches!(
+        Request::new(q, false, |_, _| unreachable!()),
+        Err(StepError::Invalid("query region"))
+    ));
+    assert!(Request::new(q, true, |_, _| unreachable!()).is_ok());
+    let q = Query::Sweep {
+        shape: ShapeSource::convex(0),
+        pose: Pose::IDENTITY,
+        delta: Vec3::new(f32::MAX, 6.0e30, 0.),
+    };
+    assert!(Request::new(q, false, |_, _| Ok(Convex::rounded(
+        vec![Point([-f64::from(f32::MAX) * 0.5, 0., 0.])],
+        0.
+    )))
+    .is_ok());
+    let key = EntityKey {
+        index: 5,
+        generation: 1,
+    };
+    let old = QueryHit {
+        collider: key,
+        body: key,
+        point: z,
+        normal: z,
+        distance: 1.,
+        fraction: 0.,
+    };
+    for budget in [1, 2] {
+        let mut hits = vec![old];
+        retain(
+            &mut hits,
+            QueryHit {
+                point: Vec3::X,
+                ..old
+            },
+            budget,
+        );
+        assert_eq!(hits.len(), budget);
+        assert_eq!(hits[0].point, Vec3::X);
+    }
+}
+
+#[test]
+fn math_operations() {
+    use exact_game_math::{Pose, Quat, Vec2};
+    use math::*;
+    let q = Pose::IDENTITY.rotation;
+    let xy = Vec2::new(1., 0.);
+    check_subnormals().unwrap();
+    check_finite(1.).unwrap();
+    check_vec2(xy).unwrap();
+    check_vec3(Vec3::X).unwrap();
+    canonical_quat(q).unwrap();
+    check_pose(Pose::IDENTITY).unwrap();
+    assert_eq!(
+        orthonormal(Quat {
+            w: f32::from_bits(0x3f800002),
+            ..q
+        })
+        .w
+        .to_bits(),
+        0x3f800002
+    );
+    assert_eq!(rotation_about_axis(Vec3::X, 0.).w, 1.);
+    gravity_bucket(Vec3::ZERO, Vec3::Y, 1.).unwrap();
+    assert_eq!(norm_zero(-0.).to_bits(), 0);
+    assert_eq!(det_min(3., 2.), 2.);
+    assert_eq!(det_max(3., 2.), 3.);
+    assert_eq!(combine_restitution(3., 2.), 3.);
+    assert_eq!(combine_friction(2., 2.), 2.);
+    assert_eq!(tangent_2d(xy).y, 1.);
+    assert_eq!(clamp_ordered(3., 1., 2.), 2.);
+    assert_eq!(SoftCoeffs::compute(1., 0., 0.).mass_scale, 1.);
+    joint_coefficients(0.1, 1., 1., 1.).unwrap();
+    assert_eq!(contact_bias(-3., 1., 0., 1., 1., 1., (1., false)), -1.);
+    assert_eq!(support_chord_error(1., 1., 0., 1., [(0., 0.); 2]), 1.);
+}
+
+#[test]
+fn lane_operations() {
+    use exact_game_physics_core::lanes::*;
+    let a = each(|i| i as f32);
+    let b = F::splat(2.);
+    let m = mask(|i| i < 2);
+    assert_eq!(up(a, b).0, [2., 2., 2., 3.]);
+    assert_eq!(low(a, b).0, [0., 1., 2., 2.]);
+    assert_eq!(select(m, a, b).0, [0., 1., 2., 2.]);
+    assert_eq!(and(m, not(m)), [0; 4]);
+    assert_eq!(or(m, not(m)), [u32::MAX; 4]);
+    assert_eq!(a.lt(b), m);
+    assert_eq!(a.ge(b), not(m));
+    assert_eq!(a.gt(b), not(a.le(b)));
+    assert_eq!(a.eq(b), [0, 0, u32::MAX, 0]);
+    assert_eq!((a + b - b).0, a.0);
+    assert_eq!((-a * b / b).0, (-a).0);
+    assert_eq!(a.div_on(m, b).0[1], 0.5);
+    assert!(below(1., 2.));
+    let tiny = F([f32::from_bits(1); 4]);
+    let y = F([0.; 4]).contact_bias(
+        F([-1.; 4]),
+        F([1.297; 4]),
+        tiny,
+        tiny,
+        F([1.213; 4]),
+        (F([f32::INFINITY; 4]), [0; 4]),
+    );
+    let expected = if cfg!(target_arch = "aarch64") {
+        0
+    } else {
+        0x80000000
+    };
+    assert_eq!(y.0.map(f32::to_bits), [expected; 4]);
+}
+
+#[test]
+fn settings_operations() {
+    use exact_game_physics_core::{Limits, PhysicsConfig};
+    let l = Limits::default();
+    Limits::sized(4, 6, 4).validate().unwrap();
+    PhysicsConfig::default().validate(&l).unwrap();
+}
+
+#[test]
+fn fixed_rows() {
+    use exact_game_data::{encode, Data, Reader};
+    use exact_game_physics_core::*;
+    fn rows<T: Default + Data>() {
+        let bytes = encode(&T::default());
+        let mut r = Reader::new(&bytes);
+        let value = T::decode(&mut r).unwrap();
+        assert_eq!(r.position(), bytes.len());
+        assert_eq!(encode(&value), bytes);
+    }
+    rows::<MotionKind>();
+    rows::<CcdMode>();
+    rows::<EntityKey>();
+    rows::<RigidBody2D>();
+    rows::<RigidBody3D>();
+    rows::<Velocity2D>();
+    rows::<Velocity3D>();
+    rows::<Forces2D>();
+    rows::<Forces3D>();
+    rows::<MassProps2D>();
+    rows::<MassProps3D>();
+    rows::<Material>();
+    rows::<ShapeRef>();
+    rows::<KinematicTarget>();
+    rows::<Gravity2D>();
+    rows::<Gravity3D>();
+    rows::<PhysicsConfig>();
+    rows::<Limits>();
+    rows::<ManifoldKey>();
+    rows::<ManifoldMeta2D>();
+    rows::<ManifoldImpulse2D>();
+    rows::<ManifoldMeta3D>();
+    rows::<ManifoldImpulse3D>();
+    rows::<Joint2D>();
+    rows::<Joint3D>();
+    rows::<JointImpulse2D>();
+    rows::<JointImpulse3D>();
+    rows::<Pair>();
+    rows::<Impact>();
+    rows::<RebuildState>();
+    rows::<AcceptedSettings>();
+    rows::<SolverDiagnostics>();
+    rows::<RollingResistance>();
 }

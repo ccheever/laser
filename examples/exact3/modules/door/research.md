@@ -459,3 +459,122 @@ call-site certificates in the published base_shortest function. The
 [standalone reproduction](BLOCKERS.md) needs only vendor/base/number.lsrk
 and its adjacent fields import. Both joined units report
 `lean_certify_ok=true`.
+
+## Compiler update 6 baseline
+
+The unedited owner passed the full check, benchmark and standalone
+K-only run at 335a4d45 before the ownership changes. The compiler
+approved 1,162 owner sites and 1,831 schema sites with 703 and 881
+residuals. All 145 cases passed in four environments, all 40 directed
+mutants failed and 1,983 lines matched Rust. The 19 integrated tests
+passed, and the reachability run recorded 91 methods. The first run
+used an empty build cache. Each retained mutation result now records
+its original compiler pin.
+
+## Session ownership on update 6
+
+The native owner imports DoorTrace from door_fields.lsrk. The K event
+arena now stores the callback authority, the issued request number and
+the diagnostic symbol needed to reconstruct history. K assigns dense
+ordinals for borrowed bindings, pending calls and durable completions.
+Three Rust BTreeMaps and the eager trace list are gone. The host still
+keeps lazily created Rust borrow targets until mutation. State changes,
+predicates and wakes read K rows independently of these projections.
+The support-table builder accepts the schema library's field stream
+directly and constructs the admission index and typed predicate loan
+without a Rust SupportRow array. A million generated rows matched Rust's
+typed loan bytes and each truncated sample was refused. The focused run
+matched the 1,983 original lines and 742 new public observations. An
+initial misindented durable assignment gave “expected a single indent
+after a block opener” and was corrected before the comparison.
+
+### Update 6 — lease.rs
+
+The importer and exporter consume a fixed 12-word loan. The adapter holds
+the two exclusive native sessions and copies the spellings K requests.
+K orders coordinator and lease rows and resolves keys and parent IDs.
+An interleaved fixture with deliberately colliding IDs checks each row
+and edge. Initially the holder dispatch mutation fell through to a raw
+row insert. That produced identical rows for the fixture but returned a
+slot instead of zero. Checking the result now refuses all 40 mutations.
+The ordinary comparison still matched 1,983 lines and 742 observations.
+
+### Update 6 — streams.rs
+
+Opaque T values now occupy slots chosen by K, with no BTreeMap. K supplies
+logical clone and drop order after wraparound. Named operations compare
+exact lossless status or the lossy ended bit. Adjacent scalar arguments
+required explicit labels (LSR0108). An exported operation parameter still
+fails with LSR0105 in repro/callback.lsrk. Applications supply arbitrary
+capturing FnMut implementations and Rust owns T. The reference and
+adapter matched 2,470 observations including clone/drop logs and large
+capacities. A mutation that advanced the lossless delivery counter was
+caught by adding a direct state check. All 40 faults now fail.
+
+### Update 6 — views.rs
+
+The custom Into<String> probe refuted the old adapter. The comparison
+stopped at AssertionError with three extra “converted name” lines, one
+per rejected command. K now checks admission before requesting a host
+conversion. A direct test verifies the preflight leaves the clock and
+journal untouched. Retire/reload read the K result rows. Discard history
+and the public frozen map are only projected for borrows. Staged equality
+uses K key lookup without constructing temporary Rust maps. All 2,501
+observations agreed and all 40 seeded view faults were refused.
+
+### Update 6 — handles.rs
+
+A caller that unwinds during Into<String> exposed another mismatch. The
+first successful handle was HandleId(1) instead of Rust's HandleId(2).
+K now reserves the ID before conversion. The insertion still waits for
+all three names. The eager record BTreeMap and release list are gone.
+K exports any suffix of release order in one scan. The direct test needed
+a non-reserved variable name (LSR0002 on out) and as_mut_slice rather
+than as_slice for the edited output (LSR0105). Focused comparisons now
+match all 2,585 lines and all 40 handle mutations were refused.
+
+### Update 6 — individual bypass controls
+
+The measured public-method list now drives one separate bypass per method.
+Within the selected method, generated wrappers return the default scalar
+without making the call. Require an actual skipped call and a panic or
+different public comparison. Initially 86 of 91 were detected. Observing
+is_callable and the session publication and three view methods closed all
+five gaps. The focused run rejected 91 of 91 using 1,983 vector lines and
+2,593 public observations. The owner sample exposed missing checks for
+coordinator reset, input width and refusal details. An initial assertion
+expected a count from reset but door_clear returns zero. Checking zero
+and both tables directly now detects all 40 owner faults.
+
+## Update 6 clean archive result
+
+The three check modes passed on archive 5a115bc3b with compiler
+335a4d45 and rustc 1.100.1 on Linux x86-64. The 129 archived files
+retained their byte hashes and modification times. The independent
+K-only run used a fresh work directory with RUST_TREE unset. The
+repository check ran offline with npm update notification disabled.
+It passed 22 budget tests, issue formatting and 2,169 references.
+
+Lean approved 1,316 owner and 1,831 dependency sites, retaining checks
+at 740 and 881 respectively. The same eight decimal formatter certificates
+still give LEAN_CHECKER_MISMATCH in the separate base probe. The generated
+tests checked one million support tables and truncated loans in addition
+to the existing path, URL, invalid UTF-8 and Unicode cases. The native
+comparison included 710 numeric admission observations and six schema
+refusals for nonfinite bounds. It compared stored numeric bits where a
+JSON number was available. Unmodified tests passed 15 plus 4. All 146
+replays passed in four environments and 73 in the smaller Wasm build.
+
+The bypass probe failed on vectors for 86 methods and on ownership for
+the other five. The 40 directed mutants all failed. The edited files
+contributed 319 refusals in 320 mutations, with the equivalent extent
+guard recorded separately. The other eleven files retain their previous
+sample and compiler pin. The combined sample is 720 of 723. This sample
+counts build errors, so it does not establish semantic coverage by itself.
+
+For 1,600 sequential call pairs the measured times were 8.375 ms Rust
+and 18.944 ms K. All 2,600 pairs returned to 53 active rows, zero temporary
+bytes, 461 symbol bytes and 1,311 binary bytes. Required history keeps
+growing. The five-million-query benchmark medians were 6.246 ms Rust and
+13.378 ms K with 1,536 KiB peak RSS in both arms. These single-machine
+measurements do not cover other hosts or the native owner size limit.

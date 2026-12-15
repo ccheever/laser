@@ -432,6 +432,7 @@ fn generated_names() {
             "{i}: {word:?}"
         );
         generated_input(i,state,&word);
+        generated_live(i,&word,mask,&mut c);
         generated += 1;
         if i % 256 == 0 {
             let mut bytes = word.into_bytes();
@@ -440,6 +441,8 @@ fn generated_names() {
             assert_eq!(native::web_census_data(&bytes, &mut dst).unwrap(), -2);
         }
     }
+    let path = std::path::PathBuf::from(std::env::var_os("WEB_VECTORS").unwrap());
+    std::fs::write(path.with_extension("live"),generated.to_string()).unwrap();
     for entry in ["data","record","site","line","source_index","compile_refusal","warning"] {
         println!("census_generated {entry} {generated}");
     }
@@ -577,4 +580,41 @@ fn generated_input(i:u32, state:u32, word:&str) {
         contract::WEB_FIX.as_bytes(),contract::WEB_PATHS.as_bytes()).unwrap();
     assert_eq!(actual>>32,if d.fixes[0].title==contract::WEB_PATHS {2} else {1},"{i} {message:?}");
     assert_eq!(message.get(..actual as u32 as usize),Some(d.message.as_str()),"{i} {message:?}");
+}
+
+// Exercise the actual publication and document sets with a duplicate,
+// a reset and a stale cache replay, retaining the source ordinal as well.
+fn generated_live(i:u32, word:&str, mask:u32, original:&mut Census) {
+    use crate::census_native as k;
+    let n=word.len() as u32;
+    let mut store=word.as_bytes().to_vec();
+    store.extend_from_slice(b"script");
+    let mut wire=vec![0;store.len()+9];
+    let row=k::WebCensusEmission { key:0,class_name:1,document:1,destinations:mask as u8 };
+    let current=if i%5==0 {2} else {1};
+    let len=k::web_census_delta(row,current,&[0,n,n,6],&store,&mut wire).unwrap();
+    let mut expected=Vec::new();
+    event(&mut expected,if mask==3 && current==1 {1} else {5},word,"script");
+    assert_eq!(len,expected.len() as i64,"{i}: {word:?}");
+    assert_eq!(wire,expected,"{i}: {word:?}");
+    wire.extend_from_slice(&expected);
+    original.record(word.to_owned(),"script");
+    if current!=1 || i%3==0 {
+        original.document_handlers.clear();
+        if i%3==0 { event(&mut wire,4,"",""); }
+    }
+    let dest=1+i%2;
+    let map=if dest==1 { &original.emitted } else { &original.document_handlers };
+    expected.clear();
+    for (key,classes) in map {
+        for class in classes { event(&mut expected,1,key,class); }
+    }
+    let mut ids=[u32::MAX];
+    let retained=k::web_census_entries(&wire,dest,&mut ids).unwrap();
+    assert_eq!(retained,map.len() as i64,"{i}: {word:?}");
+    if retained!=0 { assert_eq!(ids[0],0,"{i}: {word:?}"); }
+    let mut out=vec![0;expected.len()];
+    let len=k::web_census_events(&wire,dest,&mut out).unwrap();
+    assert_eq!(len,expected.len() as i64,"{i}: {word:?}");
+    assert_eq!(out,expected,"{i}: {word:?}");
 }

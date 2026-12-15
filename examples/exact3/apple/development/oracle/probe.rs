@@ -84,7 +84,7 @@ fn main() {
         assert_eq!(dev_plan_status(true,true,37).unwrap(),37);
         assert_eq!(dev_flags(true,true).unwrap(),3);
         assert_eq!(dev_candidate(0,&[1;5],&[1;5]).unwrap(),2);
-        assert_eq!(dev_missing(true,123,&[]).unwrap(),1);
+        assert_eq!(dev_missing(true,0).unwrap(),1);
         assert!(dev_role(b"x DIALOG",64).unwrap());
         assert_eq!(dev_disposition(false,true,false).unwrap(),2);
         assert_eq!(dev_submit(5,true).unwrap(),32);

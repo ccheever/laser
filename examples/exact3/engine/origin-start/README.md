@@ -1,7 +1,8 @@
 # Origin start in Laser K
 
 Experimental Unix port of exact-origin-start. See [coverage](coverage.csv) and
-[the check record](evidence.json) for the tested split.
+[the check record](evidence.json) for the tested split. The
+[audit response](AUDIT-RESPONSE.md) links findings to regressions.
 The caller owns opaque Rust capabilities, paths, clock handles, closures,
 worker and channel endpoints. K controls operations on those handles and
 publishes results only on a completed transition. Each start has private
@@ -10,8 +11,8 @@ unexpected trap invalidates the operation and leaves its charge unknown.
 
 | Rust public surface | K counterpart | State and lifetime |
 | --- | --- | --- |
-| account_directory, AccountDirectory::new, path | ost_path_header, ost_width, ost_path_size, ost_path | K validates and builds directory bytes. The caller retains the immutable result. |
-| StartRefused { name, path, why }, Why (all variants), Retry { Later, Never } | ost_capacity, ost_message, ost_retry | Borrowed name, detail and stored identity. Only the caller retains the private log path. K owns presentation and retry policy. |
+| account_directory, AccountDirectory::new, path | ost_absolute, ost_path_header, ost_width, ost_path_size, ost_path, ost_suffix, ost_segmented, ost_chunk | K validates and builds directory bytes. The caller retains the immutable result. |
+| StartRefused { name, path, why }, Why (all variants), Retry { Later, Never } | ost_plan, ost_needs, ost_capacity, ost_message, ost_piece, ost_chunk, ost_retry | Borrowed name, detail and stored identity. Only the caller retains the private log path. K owns presentation and retry policy. |
 | Why::product_links, StartRefused::envelope, message, retry, Display | ost_decode, ost_message, ost_retry | K selects the named partition failure or unnamed decode error and emits UTF-8. |
 | Collection, Capability, opening, take_collection_work, deliver_collection, close_served, unsaved, unconfirmed, rollbacks_owed, unstored_replies, unshown_refusals, paged_worker | ost_launch, ost_run | Engine owns capabilities and supplies completions. K orders requests, selects the worker and accounts for delivery. |
 | Door::post, pumped, close, AsyncClose::detach_on_drop, worker_ended, begin_close (Worker and Writer) | ost_run, ost_writer | Host executes worker primitives. K orders wake marks, stops admission and chooses close mode. |
@@ -55,10 +56,10 @@ It writes generated files under `$CARGO_TARGET_DIR/ost`. The tracked
 
 K decides each next request and consumes exactly one completion. The
 20-word private frame in [run.lsrk](run.lsrk) carries the counts, remaining
-batch, cancellation debts, close status and Rust arithmetic mode. One start holds its phase and
-its writer disposition across calls. The two public counters are mirrored
-at call boundaries so external code that reads or sets them sees normal
-Rust fields. The adapter holds the single-use opener, engine, typed
+batch, cancellation debts, close status and Rust arithmetic mode. One start
+holds its phase and its writer disposition across calls. The two public
+counters are mirrored at call boundaries so external code that reads or
+sets them sees normal Rust fields. The adapter holds the single-use opener, engine, typed
 reports, work iterator, lease-owning worker and close observer. It executes
 clock and channel primitives, converts enums, allocates the requested
 output storage, and calls the existing dependency interfaces. Rust drop
@@ -82,16 +83,25 @@ source alongside the adapter. It compares one million seeded inputs each
 for `account_directory`, `AccountDirectory::new`, `message` and `retry`.
 The raw Unix base can contain arbitrary bytes. The key is a Rust string.
 The original source copy and this target are removed before integration.
-A negative control injects one premature error return per generated
-`ost_*` binding. Each designated test must fail with the injected error.
-Production integration then uses the original generated bindings.
+The negative controls in [skip.py](oracle/skip.py) intercept the generated
+bindings in a separate scratch build. Isolated tests, argument values and
+the caller of the checked clock distinguish uses of a shared entry. Each
+of the 46 controls must fail its designated test with the injected error.
+The unmodified suites then run with the ordinary generated bindings.
 
 K returns status 96 for subtraction underflow, 97 for addition or deadline
 overflow, 98 for a debug post assertion and 99 for protocol errors. The
 adapter restores panics. Counters wrap explicitly in the default Rust
-release profile. The supported hosts have 64-bit `usize`. An unrepresentable
-slice length or output size is refused at the u32 ABI boundary. A Rust
-allocation beyond this boundary is outside the portable implementation.
+release profile. The supported hosts have 64-bit `usize`. Each K slice
+has a u32 length. K reads the first path byte and the full u64 key length
+before requesting any bulk data. Native path bases and messages above
+65,536 bytes use multiple loans. K constructs the path suffix and selects each
+literal and field of a refusal. The driver supplies the requested bytes
+in chunks and allocates the output once. K computes exact sizes in u64
+and omits unused fields, including the system diagnostic for denied access.
+Only the complete result must be valid UTF-8 for a message. The chunk
+boundary can split a scalar. Host address space and allocation limits
+still apply.
 
 The Linux-only account workloads run separately on the same sibling and
 draft inputs. The extra target lifts the platform guard in a scratch copy
@@ -100,7 +110,7 @@ can check actual syscall counts. The host's native worker and store do
 not run in wasm32.
 
 Scaffolding counts exclude generated bindings and data. The adapter has
-1,096 Rust lines including the link script, declarations and tag conversion.
-The oracle and benchmark have 1,015 Rust lines, 609 Python lines, 287 K
+1,152 Rust lines including the link script, declarations and tag conversion.
+The oracle and benchmark have 1,176 Rust lines, 663 Python lines, 366 K
 test lines, 13 JavaScript lines and a 45-line shell runner. The implementation
-has 392 K lines before vendoring. No scaffolding contributes to ported lines.
+has 475 K lines before vendoring. No scaffolding contributes to ported lines.
