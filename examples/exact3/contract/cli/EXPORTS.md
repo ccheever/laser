@@ -399,3 +399,15 @@ a component flag and u32 name. The absent name denotes invalid input.
 | `cli_contract_store` | Append one operation and its ID payload in the frozen tag and field order. Roll back both loans on failure. |
 | `cli_contract_field` | Resolve a field through the u64 payload table after checking the arity, range and ID width. |
 | `cli_contract_declared` | Select a style or component target. A located row uses the empty style. AddParam uses the parameter line's component. |
+
+## Lean list callbacks
+
+[lean_list.lsrk](shared/lean_list.lsrk) uses `CliLeanEmitter` from
+lean_emitter.lsrk. `CliLeanList` contains u32 kind, first, count, next,
+failure and bool closed.
+
+| Operation | Contract |
+| --- | --- |
+| `cli_list_begin` | Select expression (0), statement (1) or node (2) writer. Retain the output mark. |
+| `cli_list_request` | Request expr (1), stmt (2), node (3) or closing bracket (4). Zero rejects invalid or finished turns. |
+| `cli_list_supply` | Append one writer result or close the list. Reject stale replies. On failure roll back the entire list, preserving any earlier output and the first diagnostic ID. |

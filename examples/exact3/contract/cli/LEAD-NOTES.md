@@ -124,6 +124,13 @@ journal failures and auth and hatch providers remain open.
 
 ## proof
 
+For src/lean.rs replace list and its eight call sites with
+`cli_list_begin` in `shared/lean_list.lsrk`. Match
+`cli_list_request` to the expr, stmt or node writer on turn.next.
+Return the writer's fragment or CompileError ID via `cli_list_supply`
+and finish with operation 4. Propagate turn.failure without appending
+a partial list. The outer emitter owns all brackets and separators.
+
 For src/lean.rs, src/lean/components.rs and src/lean/sharing.rs import
 `shared/lean_emitter.lsrk`. Replace Emitter initialization and its String
 with `cli_lean_begin` and `cli_lean_append` on an Arena[u8]. Use
@@ -613,3 +620,6 @@ The audit rejected 40 of 40 changes with no timeouts.
 
 The `contract_op.lsrk` join on 335a4d45 passed 58 cases on each target.
 The audit rejected 39 of 40 changes with no timeouts. See the shared ledger.
+
+The `lean_list.lsrk` join on 335a4d45 passed 61 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.

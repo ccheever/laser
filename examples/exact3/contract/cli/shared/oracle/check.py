@@ -10,10 +10,15 @@ from group_runner import audit, evidence, finish, laser, oracle, repo, run, rust
 
 
 def main():
+    from stage_session import stage_session
+    stage_session(repo.parent,work)
     version=run(2,'rustc',['rustc','--version'],cwd=rust).strip()
     evidence['rustc_version']=version
     assert version.split()[1]==re.search(r'channel = "([^"]+)"',(rust/'rust-toolchain.toml').read_text())[1]
     shutil.copyfile(repo.parent/'shared.lsrk',work/'shared.lsrk')
+    for path in (repo.parent/'paths/workspace_policy.lsrk',
+                 repo.parent/'vendor/base/text.lsrk'):
+        shutil.copyfile(path,work/path.name)
     for name,prefix in [('context','CLI_CX_'),('source_table','CLI_SRC_'),
                         ('layout_frames','CLI_FRAME_')]:
         run(2,name+'_methods',['python3',oracle/(name+'.py')])
