@@ -48,10 +48,10 @@ fn selected(id:u64, steps:&[Migration], content:bool) -> (crate::ks::GcSavesPlan
 
 def admission(s):
     s=replace(s, '        for entry in &p.resources {\n            let slot = (0..schema.resources.len())','        let mut wire = Wire::default();','''
-        let saved:Vec<_>=p.resources.iter().flat_map(|r|[r.id,u64::from(r.digest.is_some())]).collect();
-        let regs:Vec<_>=schema.resources.iter().enumerate()
-            .flat_map(|(i,r)|[r.id,u64::from(schema.content.contains(&i))]).collect();
-        let mut slots=vec![0;p.resources.len()];
+        let saved=saved_ids(2*p.resources.len(),p.resources.iter().flat_map(|r|[r.id,u64::from(r.digest.is_some())]));
+        let regs=saved_ids(2*schema.resources.len(),schema.resources.iter().enumerate()
+            .flat_map(|(i,r)|[r.id,u64::from(schema.content.contains(&i))]));
+        let mut slots=Scratch::<u32,64>::new(p.resources.len());
         let gate=crate::ks::gc_saves_classes(&saved,&regs,&mut slots).unwrap();
         if gate.code!=0 {
             let entry=&p.resources[gate.index as usize];

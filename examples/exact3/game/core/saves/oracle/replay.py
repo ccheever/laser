@@ -40,3 +40,14 @@ if __name__ == '__main__':
         digest(literal)
     if group in ('all','plan'):
         print(Path(__file__).with_name('plan_tests.lsrk').read_text())
+    for name in ('digest','write'):
+        if group in ('all',name):
+            from writers import capability_tests
+            capability_tests(literal,name)
+    if group in ('all','report'):
+        print(Path(__file__).with_name('report_tests.lsrk').read_text())
+        for line in Path('work.tsv').read_text().splitlines():
+            n,scan,work=line.split()
+            if int(n)<=256:
+                print(f'pub fn test_gc_saves_work_{n}_{scan}() -> bool:')
+                print(f'\treturn gc_saves_test_work(n: {n}, scan: {scan}, work: {work})')

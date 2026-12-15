@@ -61,3 +61,11 @@ pub fn test_gc_saves_resource_classes() -> bool:
 		let admitted=gc_saves_check_digest(saved: 0, current: as_u64(i&1), skip: (i&2)!=0, continued: (i&4)!=0, computed: (i&8)!=0)
 		if admitted!=(i!=1 and i!=5 and i!=9): return false
 	return true
+
+pub fn test_gc_saves_slots() -> bool:
+	var ids: FixedArray[u64, 3]=fixed_new()
+	ids[0]=9
+	ids[2]=9
+	if gc_saves_slot(ids: ids.as_slice(), id: 9)!=0 or gc_saves_slot(ids: ids.as_slice(), id: 0)!=1: return false
+	if gc_saves_slot(ids: ids.as_slice(), id: 8)!=3: return false
+	return gc_saves_rate(saved: 60, current: 60) and not gc_saves_rate(saved: 0, current: 60)

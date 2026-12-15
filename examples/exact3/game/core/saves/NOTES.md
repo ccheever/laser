@@ -14,3 +14,16 @@ length prefix in the original save. Rows are columns then resources then
 capabilities. Code 12 requests additional triples and 13 needs more
 shape scratch. Discard all scratch after an error. Arguments and event
 spans point to a length prefix. The writer contracts are in write.lsrk.
+
+Migration report accumulation uses game/data/migration.lsrk verbatim.
+Tree supplies index_types.lsrk and vendor/game/data/index.lsrk before
+saves. The standalone join includes exactly those two Tree paths. This
+group supplies the two migration record declarations from game/data and
+no duplicate GDTree. Move that projection into the shared data join if
+a second provider needs it.
+
+For typed load, please expose the History owner's detached constructor,
+rebuild and commit/discard operations for a loaded World. The load needs
+schema-selected argument and resource codecs, capability load and closed
+migration dispatch per game. No edit to the current frozen values is
+required for the parser, report, writer and adoption decisions.

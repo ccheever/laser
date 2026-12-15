@@ -18,7 +18,7 @@ fn gc_saves_omitted(ids: Slice[u64], id: u64) -> bool:
 		if ids[i]==id: return true
 	return false
 
-fn gc_saves_capabilities(caps: Slice[u8], pos: u32, edit dst: Slice[u8]) -> GcBlockResult:
+fn gc_saves_capabilities(caps: Slice[u8], retain_empty: bool, pos: u32, edit dst: Slice[u8]) -> GcBlockResult:
 	var r=gd_reader()
 	var n=gd_open(edit dst:, at: pos)
 	if n==GD_NONE: return gc_lz_full()
@@ -30,7 +30,7 @@ fn gc_saves_capabilities(caps: Slice[u8], pos: u32, edit dst: Slice[u8]) -> GcBl
 		if r.code!=0: return gc_lz_invalid(r.at)
 		let bytes=gd_blob(edit r:, src: caps, text: false)
 		if r.code!=0: return gc_lz_invalid(r.at)
-		if bytes==0: continue
+		if bytes==0 and not retain_empty: continue
 		let rest=caps.tail(start)
 		n=gd_copy(edit dst:, at: n, src: rest.take(r.pos-start))
 		if n==GD_NONE: return gc_lz_full()
@@ -39,7 +39,7 @@ fn gc_saves_capabilities(caps: Slice[u8], pos: u32, edit dst: Slice[u8]) -> GcBl
 	return gc_lz_success(n)
 
 @export_abi
-pub fn gc_saves_write(logic, content: u64, hz: u32, tick, seed: u64, args_shape, args, sealed, allocator: Slice[u8], columns: u32, entries: Slice[u64], shapes, values: Slice[u8], omit: Slice[u64], compress, content_bytes: bool, input, messages, cues: Slice[u8], digest: u64, caps: Slice[u8], edit tags: Slice[u32], edit dst: Slice[u8]) -> GcBlockResult:
+pub fn gc_saves_write(logic, content: u64, hz: u32, tick, seed: u64, args_shape, args, sealed, allocator: Slice[u8], columns: u32, entries: Slice[u64], shapes, values: Slice[u8], omit: Slice[u64], compress, content_bytes, migrating: bool, input, messages, cues: Slice[u8], digest: u64, caps: Slice[u8], edit tags: Slice[u32], edit dst: Slice[u8]) -> GcBlockResult:
 	let total=entries.len/3
 	if entries.len%3!=0 or columns>total: return gc_lz_invalid(0)
 	if tags.len<total: return gc_lz_full()
@@ -106,4 +106,4 @@ pub fn gc_saves_write(logic, content: u64, hz: u32, tick, seed: u64, args_shape,
 	n=gd_bytes(edit dst:, at: n, src: cues, text: false)
 	n=gd_put(edit dst:, at: n, kind: 4, bits: digest)
 	if n==GD_NONE: return gc_lz_full()
-	return gc_saves_capabilities(caps:, pos: n, edit dst:)
+	return gc_saves_capabilities(caps:, retain_empty: migrating, pos: n, edit dst:)

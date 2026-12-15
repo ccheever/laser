@@ -53,3 +53,6 @@ s=replace(s,'        pending.delivery_checked()?;','        let resources = matc
         input_gate(p.input,p.tick,p.version,false)?;
 ''')
 (src/'save.rs').write_text(s+(here/'input.rs').read_text())
+from report import report, slots
+m.write_text(report(m.read_text()))
+(src/'save.rs').write_text(slots((src/'save.rs').read_text()))

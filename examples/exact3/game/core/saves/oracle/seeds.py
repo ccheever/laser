@@ -9,31 +9,53 @@ import subprocess
 
 text=Path('replay.lsrk').read_text()
 seeds=[
-    ('head','v<3 or v>5','v<4 or v>5',50),
-    ('storage','storage==0 or storage==2','storage==0 or storage==3',0),
-    ('order','not scan and previous>id','not scan and previous<id',0),
-    ('content','storage==1 and n!=0','storage==1 and n==0',0),
-    ('pending','if status!=0: return gc_saves_bad(p:, code: 10','if status==0: return gc_saves_bad(p:, code: 10',0),
-    ('route','if invalid or paths.len%2!=0','if not invalid or paths.len%2!=0',0),
-    ('refusal','held save identity ','bad save identity ',0),
-    ('outcome','if counters[i]!=0','if counters[i]==0',0),
-    ('writer','src: b"EXACT3GS"','src: b"EXACT3GT"',0),
-    ('hash','word: emitted, rounds: 1','word: 0, rounds: 1',0),
-    ('plan','if kind==2 and content: continue','if kind==1 and content: continue',0),
-    ('classes','if slot==m: return GcSavesAdmission','if slot!=m: return GcSavesAdmission',0),
-    ('legacy','if current.status!=0: return current.status','if true: return current.status',0),
+    ('head','v<3 or v>5','v<4 or v>5'),
+    ('storage','storage==0 or storage==2','storage==0 or storage==3'),
+    ('order','not scan and previous>id','not scan and previous<id'),
+    ('content','storage==1 and n!=0','storage==1 and n==0'),
+    ('pending','if status!=0: return gc_saves_bad(p:, code: 10','if status==0: return gc_saves_bad(p:, code: 10'),
+    ('route','if invalid or paths.len%2!=0','if not invalid or paths.len%2!=0'),
+    ('refusal','held save identity ','bad save identity '),
+    ('outcome','if counters[i]!=0','if counters[i]==0'),
+    ('writer','src: b"EXACT3GS"','src: b"EXACT3GT"'),
+    ('hash','word: emitted, rounds: 1','word: 0, rounds: 1'),
+    ('plan','if kind==2 and content: continue','if kind==1 and content: continue'),
+    ('classes','if slot==m: return GcSavesAdmission','if slot!=m: return GcSavesAdmission'),
+    ('legacy','if current.status!=0: return current.status','if true: return current.status'),
+    ('frame','if r.code!=0: return gc_saves_decode(p:, r:)\n\t\tlet storage=','if false: return gc_saves_decode(p:, r:)\n\t\tlet storage='),
+    ('wire','if reader.error!=0: return reader.error','if false: return reader.error'),
+    ('normalize','if current.status!=0: return current.status','if false: return current.status'),
+    ('conflict','if edges.len%4!=0 or paths.len%2!=0 or not gc_saves_same(a: current_logic, b: current_content, x: build_logic, y: build_content):','if false:'),
+    ('capacity','if n>dst.len: return GD_NONE\n\tlet b=gd_decimal','if false: return GD_NONE\n\tlet b=gd_decimal'),
+    ('binary','let count=gd_blob(edit r:, src: caps, text: false)','let count=gd_blob(edit r:, src: caps, text: true)'),
+    ('truncated','if r.code!=0: return invalid\n\t\tif count==0','if false: return invalid\n\t\tif count==0'),
+    ('shortcap','if r.code!=0: return gc_lz_invalid(r.at)\n\t\tif bytes==0','if false: return gc_lz_invalid(r.at)\n\t\tif bytes==0'),
+    ('removal','if not scan: return gd_removed_fields','if scan: return gd_removed_fields'),
+    ('nested','if not optional: return 1','if optional: return 1'),
+    ('record','if any: rows[6*at+4]+=1','if not any: rows[6*at+4]+=2'),
+    ('change','if not compatible or before.len!=after.len','if compatible or before.len!=after.len'),
+    ('policy','return saved==current or skip','return saved!=current or skip'),
+    ('slot','if ids[i]==id: return i','if ids[i]!=id: return i'),
+    ('rate','return saved==current\n','return saved!=current\n'),
 ]
 # Select one or more tests known to exercise each decision.
 cases=dict(head=['head_50'],storage=['case_0'],order=['case_0','case_19','case_20'],
            content=['case_30','case_31','case_32'],pending=['case_0'],route=['route_0'],
            refusal=['refusal_102'],outcome=['outcome_counters'],writer=['write_0'],
-           hash=['digest_0'],plan=['plan_steps'],classes=['resource_classes'],legacy=['legacy_input'])
+           hash=['digest_0'],plan=['plan_steps'],classes=['resource_classes'],legacy=['legacy_input'],
+           frame=['case_17'],wire=['legacy_input'],normalize=['legacy_input'],conflict=['conflicting_target'],
+           capacity=['refusal_capacity'],binary=['digest_caps_0'],truncated=['digest_caps_2'],
+           shortcap=['write_caps_2'],removal=['work_7_false'],nested=['nested_fields'],record=['defaults'],
+           change=['plan_modes'],policy=['resource_classes'],slot=['slots'],rate=['slots'])
 blocks={m[1]:m[0] for m in re.finditer(r'^(?:pub )?fn (\w+)\(.*\n(?:\t.*\n|\n)*',text,re.M)}
 program=[text]
-for key,before,after,_ in seeds:
+for key,before,after in seeds:
     fn,=[name for name,src in blocks.items() if before in src and not name.startswith('test_')]
     renamed={fn:'gc_saves_bad_'+key+'_'+fn}
+    seen=set()
     def copy(name):
+        if name in seen: return
+        seen.add(name)
         src=blocks[name]
         for called in re.findall(r'\b(\w+)\(',src.split('\n',1)[1]):
             if called in blocks and called not in renamed:
@@ -51,6 +73,6 @@ Path('mutant.log').write_text(proc.stdout)
 assert proc.returncode!=0
 fails=re.findall(r'FAIL (test_\w+):',proc.stdout)
 assert all(f.startswith('test_gc_saves_bad_') for f in fails)
-for key,_,_,_ in seeds:
+for key,_,_ in seeds:
     assert any(f.startswith('test_gc_saves_bad_'+key+'_') for f in fails), (key, proc.stdout[-512:])
 print(len(seeds))

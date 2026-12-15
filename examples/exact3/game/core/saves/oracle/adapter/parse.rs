@@ -13,13 +13,13 @@
         bytes: &'a [u8], work: &mut impl FnMut(),
     ) -> Result<Parsed<'a>, LoadError> {
         use crate::ks as k;
-        let mut rows = vec![0; 96];
-        let mut nodes = vec![0; 512];
+        let mut rows = Scratch::<u32,96>::new(96);
+        let mut nodes = Scratch::<u64,512>::new(512);
         let p = loop {
             let p = k::gc_saves_parse(bytes, SCAN, &mut rows, &mut nodes).unwrap();
             match p.code {
-                12 => rows.resize((p.detail as usize * 3).max(rows.len()*2), 0),
-                13 => nodes.resize(nodes.len()*2, 0),
+                12 => rows=Scratch::new((p.detail as usize * 3).max(rows.len()*2)),
+                13 => nodes=Scratch::new(nodes.len()*2),
                 _ => break p,
             }
         };
@@ -80,8 +80,8 @@
         for triple in offsets.take(p.caps as usize) {
             caps.push((std::str::from_utf8(blob(triple[0])).unwrap(),blob(triple[2])));
         }
-        let resources = entries.split_off(p.columns as usize);
-        let resource_values = values.split_off(p.columns as usize);
+        let resources = if p.columns==0 {std::mem::take(&mut entries)} else {entries.split_off(p.columns as usize)};
+        let resource_values = if p.columns==0 {std::mem::take(&mut values)} else {values.split_off(p.columns as usize)};
         Ok(Parsed {
             version:p.version, identity:Identity {logic:p.logic,content:p.content},
             hz:p.hz, args_shape:Shape::decode(&mut Reader::new(&bytes[40..p.shape_end as usize]))?,

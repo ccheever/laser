@@ -83,3 +83,15 @@ pub fn gc_saves_classes(saved, registered: Slice[u64], edit slots: Slice[u32]) -
 @export_abi
 pub fn gc_saves_check_digest(saved, current: u64, skip, continued, computed: bool) -> bool:
 	return saved==current or skip or (continued and computed)
+
+// Schema slots are retained in declaration order. An absent key
+// returns the end index, independent of the key's numeric value.
+@export_abi
+pub fn gc_saves_slot(ids: Slice[u64], id: u64) -> u32:
+	for i in 0..<ids.len:
+		if ids[i]==id: return i
+	return ids.len
+
+@export_abi
+pub fn gc_saves_rate(saved, current: u32) -> bool:
+	return saved==current

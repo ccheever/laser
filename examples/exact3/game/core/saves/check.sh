@@ -51,7 +51,14 @@ rustc --edition 2021 -C overflow-checks=yes "${libs[@]}" --extern exact_game_cor
     --extern exact_game_drift="$rel/libexact_game_drift.rlib" "$here/oracle/routes.rs" -o routes
 ./routes > routes.tsv
 source "$here/oracle/fixtures.sh" "$here"
-if [[ ${1:-} == harvest ]]; then cp write.tsv digest.tsv routes.tsv cases.tsv cuts.tsv heads.tsv "$here/oracle/"; exit; fi
+cd "$RUST_TREE/game"
+cargo build --offline --locked -p exact-game-data
+rustc --edition 2021 -C overflow-checks=yes -L dependency="$CARGO_TARGET_DIR/debug/deps" \
+    --extern exact_game_data="$CARGO_TARGET_DIR/debug/libexact_game_data.rlib" "$here/oracle/work.rs" -o "$work/work"
+cd "$work"
+./work > work.tsv
+if [[ ${1:-} == harvest ]]; then cp work.tsv write.tsv digest.tsv routes.tsv cases.tsv cuts.tsv heads.tsv "$here/oracle/"; exit; fi
+cmp work.tsv "$here/oracle/work.tsv"
 cmp write.tsv "$here/oracle/write.tsv"
 cmp digest.tsv "$here/oracle/digest.tsv"
 cmp routes.tsv "$here/oracle/routes.tsv"

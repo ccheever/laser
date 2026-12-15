@@ -57,4 +57,22 @@ for (const [end, expected] of cuts.entries()) {
   put(p+4, end)
   inspect(...expected.split(' ').map(Number))
 }
-console.log(JSON.stringify({heads:heads.length, cases:cases.length, cuts:cuts.length}))
+const work = lines('work.tsv')
+for (const row of work) {
+  const [size, scan, expected] = row.split(' ')
+  const n = Number(size)
+  const fields = p+16384, nodes = p+98304
+  for (let i=0; i<n; i++) put(source+i*4,i)
+  slice(p, source, n)
+  slice(p+8, fields, n*5)
+  slice(p+16, nodes, n*6)
+  assert.equal(k.laser_gc_saves_removed(17n,p,0,Number(scan==='true'),p+8,p+16,ret),0)
+  assert.equal(get(ret+16),0)
+  assert.equal(get(ret+4),n)
+  assert.equal(wide(ret+8),BigInt(expected))
+  for (let i=0; i<n; i++) {
+    const at = fields+i*40
+    assert.deepEqual([0,8,16,24,32].map(j=>wide(at+j)),[17n,BigInt(i),0n,0n,1n])
+  }
+}
+console.log(JSON.stringify({heads:heads.length, cases:cases.length, cuts:cuts.length, work:work.length}))
