@@ -83,7 +83,7 @@ and core providers and the lists and graph sources once each. No generated
 Rust source or binding is needed to reconstruct the K library.
 
 The Rust adapter is 1,033 lines plus 44 lines of Python for the overlay.
-The remaining oracle harness is 1,427 lines of Python, Rust, JavaScript
+The remaining oracle harness is 1,496 lines of Python, Rust, JavaScript
 and K. These counts exclude check.sh, generated bindings, vector data and
 the sample CSV. Only the five implementation files count as ported K.
 
