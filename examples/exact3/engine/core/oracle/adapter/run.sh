@@ -8,8 +8,9 @@ CORE_RUSTC=$(cd "$LANE_ROOT/rust" && rustup which rustc)
 export CORE_RUSTC
 cp -a --reflink=auto "$LANE_ROOT/rust" workspace
 python3 "$src/oracle/adapter/setup.py"
-diff -qr workspace/engine/core/tests "$LANE_ROOT/rust/engine/core/tests"
-diff -qr workspace/engine/core-eval "$LANE_ROOT/rust/engine/core-eval"
+for dir in engine/core/tests engine/core-eval engine/core-layout engine/core-plan engine/core-http engine/core-data sdui/host; do
+    diff -qr "workspace/$dir" "$LANE_ROOT/rust/$dir"
+done
 "$LASER" verify bridge.lsrk --target=native64 --lean --json > bridge.json
 "$LASER" build bridge.lsrk --release --lean --owner CoreWindow2D --emit-abi bridge
 # Count calls in the generated C without altering the code under test.
@@ -23,13 +24,14 @@ export RUSTDOCFLAGS="-Ldependency=$BRIDGE --extern core_k=$BRIDGE/libcore_k.rlib
 export CARGO_TARGET_DIR="$TMPDIR/adapter-target"
 export CARGO_PROFILE_DEV_DEBUG=0
 cd workspace
-for package in exact-core exact-core-eval; do
+export EXACT_CORE_PLAN_CENSUS_OUTPUT="$BRIDGE/adapter.tsv"
+for package in exact-core exact-sdui-host exact-core-eval exact-core-data exact-core-http exact-core-layout exact-core-plan; do
     export LLVM_PROFILE_FILE="$BRIDGE/$package-%p.profraw"
-    cargo test --offline --locked --no-fail-fast -p "$package" > "$BRIDGE/$package.log" 2>&1 || {
-        tail -65 "$BRIDGE/$package.log"
-        exit 1
-    }
+    status=0
+    cargo test --offline --locked --no-fail-fast -p "$package" > "$BRIDGE/$package.log" 2>&1 || status=$?
+    echo "$status" > "$BRIDGE/$package.exit"
     llvm-profdata merge "$BRIDGE/$package-"[0-9]*.profraw -o "$BRIDGE/$package.profdata"
     llvm-profdata show --all-functions --counts "$BRIDGE/$package.profdata" > "$BRIDGE/$package.counts"
     grep 'test result:' "$BRIDGE/$package.log"
 done
+# check.py reads every exit status, including supplementary failures.
