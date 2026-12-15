@@ -22,6 +22,7 @@ done
 "$LASER" build "$id.lsrk" --target=wasm32 --release --lean --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152 -o "$id.wasm"
 clang -std=c11 -O3 -ffp-contract=off -c "$id/$id.c" -o "$id.o"
 cat "$dir/oracle/compare.rs" > "$id.rs"
+if [ "$id" = sf ]; then sed "/^#\\[test\\]/,\$d" reference/store/files/tests/interface.rs >> "$id.rs"; fi
 sed "s/PREFIX/$id/g" "$common/driver.rs" >> "$id.rs"
 for config in debug release; do
     lib=$CARGO_TARGET_DIR/$config
