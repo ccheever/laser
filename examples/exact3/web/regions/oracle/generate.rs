@@ -4,7 +4,8 @@ type Files=BTreeMap<String,Vec<u8>>;
 
 fn main() {
     let markers=["/*region.data*/","/*region.source*/","/*region.kernel*/","/*region.redirects*/","/*region.hints*/"];
-    let atoms=["","/","☃","a","regions/","-","_",".js","<","-->", "π", "\n", "\0","a/b","..","//"];
+    let atoms=["","/","☃","a","regions/","-","_",".js","<","-->", "π", "\n", "\0","a/b","..","//","*/","/*","*region.data*/","*region.source*/","*region.kernel*/",
+               "*region.redirects*/","*region.hints*/","/*}else{*/","\u{85}","\t","\r"];
     let mut seed=0xb0649e15u32;
     let mut next=||{
         seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
@@ -17,6 +18,7 @@ fn main() {
         if !p.to_string().contains("route alternative"){eprintln!("{p}");}
     }));
     let mut generated=0;
+    let mut overlaps_built=0;
     for i in 0..1_000_000u32 {
         let mut path=String::new();
         let mut file=String::new();
@@ -67,7 +69,25 @@ fn main() {
             2=>order.swap(0,index),
             _=>{}
         }
-        for op in order {src.push_str(markers[op]);src.push_str(&file);}
+        if i%5==0 {
+            // Deliberately start both copies of one slot on the preceding
+            // closing slash. Walk every slot position after the data marker.
+            order=vec![0,2];
+            if row.is_some() {order.insert(if redirects {1} else {2},1);}
+            if redirects {order.extend([3,4]);}
+            let shared=1+next()%(order.len()-1);
+            for (j,op) in order.into_iter().enumerate() {
+                if j==shared {
+                    src.push_str(&markers[op][1..]);
+                    if i%3!=0 {src.push_str(&markers[op][1..]);}
+                } else {
+                    src.push_str(markers[op]);
+                }
+            }
+            overlaps_built+=1;
+        } else {
+            for op in order {src.push_str(markers[op]);src.push_str(&file);}
+        }
         let data=markers[next()%markers.len()];
         let expected=loader_from(&src,&path,data,hints,row,redirects);
         let mut info=[0u32];
@@ -77,7 +97,8 @@ fn main() {
             Ok(s)=>assert_eq!(Some(s.as_bytes()),dst.get(..n as usize),"seed {i} {src:?}"),
             Err(e)=>{
                 assert_eq!(n,-3,"{src:?}");
-                assert_eq!(e,format!("Region loader needs one {} slot in order",markers[info[0] as usize-1]),"{src:?}");
+                let count=web_regions_loader_error(info[0],&mut dst).unwrap();
+                assert_eq!(Some(e.as_bytes()),dst.get(..count as usize),"seed {i} {src:?}");
             }
         }
     }
@@ -86,5 +107,6 @@ fn main() {
         assert_eq!(web_regions_sri(&raw,&mut dst).unwrap()==-2,std::str::from_utf8(&raw).is_err());
     }
     std::panic::set_hook(quiet);
-    println!("{generated}");
+    assert!(overlaps_built>0);
+    println!("{generated} {overlaps_built}");
 }

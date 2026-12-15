@@ -90,3 +90,29 @@ pub fn test_vfy_roots() -> bool:
   var buf: FixedArray[u8, 8]=fixed_new()
   if vfy_root(i: 10, edit dst: buf.as_mut_slice())!=16 or buf[0]!=0: return false
   return vfy_root_is(i: 11, expected: b"")
+
+@export_abi
+pub fn test_vfy_wide_line() -> bool:
+  var dst: FixedArray[u8,64]=fixed_new()
+  let s=b"x:18446744073709551615: unlisted static `Z`"
+  let n=vfy_inventory(path: b"x",line: 0xffffffffffffffff,name: b"Z",edit dst: dst.as_mut_slice())
+  return n==as_u64(s.len) and dst.as_slice().eq_at(0,s)
+
+@export_abi
+pub fn test_vfy_merge_runs() -> bool:
+  var j: FixedArray[u64,5]=fixed_new()
+  if vfy_merge_paths(edit j: j.as_mut_slice().take_mut(4),count: 1,op: 0,a: b"",b: b"",raw_a: b"",raw_b: b"")!=0: return false
+  if vfy_merge_paths(edit j: j.as_mut_slice(),count: 1,op: 0,a: b"",b: b"",raw_a: b"",raw_b: b"")!=4: return false
+  if vfy_merge_paths(edit j: j.as_mut_slice(),count: 3,op: 0,a: b"",b: b"",raw_a: b"",raw_b: b"")!=1: return false
+  if vfy_merge_paths(edit j: j.as_mut_slice(),count: 3,op: 1,a: b"x",b: b"x",raw_a: b"z",raw_b: b"a")!=2 or j[4]!=1: return false
+  if vfy_merge_paths(edit j: j.as_mut_slice(),count: 3,op: 2,a: b"",b: b"",raw_a: b"",raw_b: b"")!=2 or j[4]!=0: return false
+  if vfy_merge_paths(edit j: j.as_mut_slice(),count: 3,op: 2,a: b"",b: b"",raw_a: b"",raw_b: b"")!=2 or j[4]!=2: return false
+  if vfy_merge_paths(edit j: j.as_mut_slice(),count: 3,op: 2,a: b"",b: b"",raw_a: b"",raw_b: b"")!=3: return false
+  if vfy_merge_paths(edit j: j.as_mut_slice(),count: 3,op: 3,a: b"",b: b"",raw_a: b"",raw_b: b"")!=1: return false
+  if j[2]!=0 or j[3]!=2: return false
+  if vfy_merge_paths(edit j: j.as_mut_slice(),count: 3,op: 1,a: b"a",b: b"b",raw_a: b"z",raw_b: b"a")!=2 or j[4]!=0: return false
+  if vfy_merge_paths(edit j: j.as_mut_slice(),count: 3,op: 2,a: b"",b: b"",raw_a: b"",raw_b: b"")!=1: return false
+  if vfy_merge_paths(edit j: j.as_mut_slice(),count: 3,op: 1,a: b"b",b: b"b",raw_a: b"a",raw_b: b"a")!=2 or j[4]!=1: return false
+  if vfy_merge_paths(edit j: j.as_mut_slice(),count: 3,op: 2,a: b"",b: b"",raw_a: b"",raw_b: b"")!=2 or j[4]!=2: return false
+  if vfy_merge_paths(edit j: j.as_mut_slice(),count: 3,op: 2,a: b"",b: b"",raw_a: b"",raw_b: b"")!=3: return false
+  return vfy_merge_paths(edit j: j.as_mut_slice(),count: 3,op: 3,a: b"",b: b"",raw_a: b"",raw_b: b"")==4

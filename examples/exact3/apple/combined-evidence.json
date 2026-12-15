@@ -1,11 +1,11 @@
 {
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "groups": {
     "lead": {
       "command": "python3 -B oracle/check.py",
       "exit": 1,
-      "verified_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "verified_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
       "archives": [
         "apple-check/libapple.a",
         "apple-check/libnames.a",
@@ -16,19 +16,81 @@
     "snapshot": {
       "command": "bash ./check.sh",
       "exit": 0,
-      "verified_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "verified_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
       "archives": [
         "apple-snapshot/libshot.a"
       ],
       "status": "passed"
     },
     "gestures": {
-      "status": "missing check.sh"
+      "test_linker": "Apple ld via CCC_OVERRIDE_OPTIONS=x-fuse-ld=lld",
+      "command": "bash ./check.sh",
+      "exit": 1,
+      "verified_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "build": {
+        "approved": 108,
+        "residual": 73,
+        "sha256": "eeb3a3cbca1a92bcb41b8377c002dc211457ffc92c2aa59cc500fb0dfaac8e14"
+      },
+      "replay": {
+        "vectors": 179,
+        "native": {
+          "ok": true,
+          "passed": 187,
+          "failed": 0,
+          "pilot_fuel": 5000000,
+          "fuel_exhausted": 0,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "failures": [],
+          "elapsed_ms": 2481.076
+        },
+        "wasm32": {
+          "passed": 187,
+          "bytes": 24483,
+          "approved": 777,
+          "residual": 120
+        },
+        "adapted_rows": 179
+      },
+      "mutations": {
+        "bridge": 3,
+        "queues": 3,
+        "snapshot": 3,
+        "reorder": 3
+      },
+      "integration": {
+        "focused": {
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0
+        },
+        "dependent": {
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        },
+        "full_suite": false,
+        "combined": {},
+        "exit": 101,
+        "diagnostics": "error[E0308]: mismatched types\nerror[E0308]: mismatched types\nerror[E0308]: mismatched types\nerror[E0308]: mismatched types\nerror[E0308]: mismatched types\nerror[E0308]: mismatched types\nerror[E0502]: cannot borrow `self.shown.scene.header.revision` as immutable because it is also borrowed as mutable\nerror: could not compile `exact-apple-images` (lib test) due to 7 previous errors"
+      },
+      "failures": [
+        "integrated Full Cargo suites did not pass"
+      ],
+      "archives": [
+        "apple-gestures/335a4d4504eec71fe52b2eec6c4cfcbad0c7b039/libgestures.a",
+        "apple-gestures/335a4d4504eec71fe52b2eec6c4cfcbad0c7b039/motion/abi/libmotion.a"
+      ],
+      "status": "failed"
     },
     "text": {
       "command": "bash ./check.sh",
       "exit": 0,
-      "verified_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "verified_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
       "archives": [
         "apple-unit-text/libapple_text.a"
       ],
@@ -37,7 +99,7 @@
     "canvas": {
       "command": "bash ./check.sh",
       "exit": 0,
-      "verified_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "verified_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
       "archives": [
         "apple-unit-canvas/libapple_canvas.a"
       ],
@@ -46,7 +108,7 @@
     "calls": {
       "command": "bash ./check.sh",
       "exit": 0,
-      "verified_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "verified_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
       "archives": [
         "apple-unit-calls/libapple_calls.a"
       ],
@@ -55,7 +117,7 @@
     "window": {
       "command": "bash ./check.sh",
       "exit": 0,
-      "verified_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "verified_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
       "archives": [
         "apple-unit-window/libapple_window.a"
       ],
@@ -64,7 +126,7 @@
     "session": {
       "command": "bash ./check.sh",
       "exit": 0,
-      "verified_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "verified_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
       "archives": [
         "apple-unit-session/libapple_session.a"
       ],
@@ -73,13 +135,14 @@
     "contracts": {
       "command": "bash ./check.sh",
       "exit": 0,
-      "verified_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "verified_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
       "archives": [
         "apple-unit-contracts/libapple_contracts.a"
       ],
       "status": "passed"
     }
   },
+  "compiler_identity": "laser 0.1.0 git=335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 source=ebb8e4ca28e6544d9f82cd30f08b3859b56a31b3ef912166036e8625d1179a94",
   "paths": 47,
   "imports": {
     "records": [
@@ -130,32 +193,270 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 1121.265
+      "elapsed_ms": 4295.245
     },
     "wasm": 33,
-    "verification": "lean4"
+    "verification": "lean4",
+    "edited_records_and_arenas": 33,
+    "native_row_loans": 33
   },
   "link": {
-    "command": "cc -std=c11 -ffp-contract=off $CARGO_TARGET_DIR/apple-joined/joined.c -Xlinker -force_load -Xlinker $CARGO_TARGET_DIR/apple-check/libapple.a -Xlinker -force_load -Xlinker $CARGO_TARGET_DIR/apple-check/libnames.a -Xlinker -force_load -Xlinker $CARGO_TARGET_DIR/apple-check/libadmit.a -Xlinker -force_load -Xlinker $CARGO_TARGET_DIR/apple-snapshot/libshot.a -Xlinker -force_load -Xlinker $CARGO_TARGET_DIR/apple-unit-text/libapple_text.a -Xlinker -force_load -Xlinker $CARGO_TARGET_DIR/apple-unit-canvas/libapple_canvas.a -Xlinker -force_load -Xlinker $CARGO_TARGET_DIR/apple-unit-calls/libapple_calls.a -Xlinker -force_load -Xlinker $CARGO_TARGET_DIR/apple-unit-window/libapple_window.a -Xlinker -force_load -Xlinker $CARGO_TARGET_DIR/apple-unit-session/libapple_session.a -Xlinker -force_load -Xlinker $CARGO_TARGET_DIR/apple-unit-contracts/libapple_contracts.a -o $CARGO_TARGET_DIR/apple-joined/joined",
-    "archives": 10,
+    "command": "cc -std=c11 -ffp-contract=off $CARGO_TARGET_DIR/apple-joined/joined.c -Xlinker -force_load -Xlinker $CARGO_TARGET_DIR/apple-check/libapple.a -Xlinker -force_load -Xlinker $CARGO_TARGET_DIR/apple-check/libnames.a -Xlinker -force_load -Xlinker $CARGO_TARGET_DIR/apple-check/libadmit.a -Xlinker -force_load -Xlinker $CARGO_TARGET_DIR/apple-snapshot/libshot.a -Xlinker -force_load -Xlinker $CARGO_TARGET_DIR/apple-gestures/335a4d4504eec71fe52b2eec6c4cfcbad0c7b039/libgestures.a -Xlinker -force_load -Xlinker $CARGO_TARGET_DIR/apple-gestures/335a4d4504eec71fe52b2eec6c4cfcbad0c7b039/motion/abi/libmotion.a -Xlinker -force_load -Xlinker $CARGO_TARGET_DIR/apple-unit-text/libapple_text.a -Xlinker -force_load -Xlinker $CARGO_TARGET_DIR/apple-unit-canvas/libapple_canvas.a -Xlinker -force_load -Xlinker $CARGO_TARGET_DIR/apple-unit-calls/libapple_calls.a -Xlinker -force_load -Xlinker $CARGO_TARGET_DIR/apple-unit-window/libapple_window.a -Xlinker -force_load -Xlinker $CARGO_TARGET_DIR/apple-unit-session/libapple_session.a -Xlinker -force_load -Xlinker $CARGO_TARGET_DIR/apple-unit-contracts/libapple_contracts.a -o $CARGO_TARGET_DIR/apple-joined/joined",
+    "archives": 12,
     "smoke": "passed"
+  },
+  "native": {
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "commands": [
+      "cargo test --offline --locked --target-dir $CARGO_TARGET_DIR/apple-joined/native/target --config profile.dev.package.\"*\".opt-level=0 --config profile.dev.package.exact-num.opt-level=0 --config profile.dev.debug=0 --no-fail-fast -p exact-apple-session -p exact-apple-images --features gestures",
+      "cargo test --offline --locked --target-dir $CARGO_TARGET_DIR/apple-joined/native/target --config profile.dev.package.\"*\".opt-level=0 --config profile.dev.package.exact-num.opt-level=0 --config profile.dev.debug=0 --no-fail-fast --features gestures -p exact-apple-session --lib --test native",
+      "cargo test --offline --locked --target-dir $CARGO_TARGET_DIR/apple-joined/native/target --config profile.dev.package.\"*\".opt-level=0 --config profile.dev.package.exact-num.opt-level=0 --config profile.dev.debug=0 --no-fail-fast --features gestures -p exact-apple-images --test gesture_reorder_abi",
+      "cargo run --quiet --offline --locked --target-dir $CARGO_TARGET_DIR/apple-joined/native/target --config profile.dev.package.\"*\".opt-level=0 --config profile.dev.package.exact-num.opt-level=0 --config profile.dev.debug=0 --features gestures -p exact-apple-images --example apple_catalogues"
+    ],
+    "rustflags": "--cfg exact_native",
+    "joint_adapters": [
+      "lead",
+      "snapshot",
+      "gestures",
+      "text",
+      "canvas",
+      "calls",
+      "window",
+      "session",
+      "contracts"
+    ],
+    "stock_full": {
+      "exit": 101,
+      "errors": [
+        [
+          "E0308",
+          "mismatched types",
+          "apple/images/src/input_order_tests.rs:105:56"
+        ],
+        [
+          "E0308",
+          "mismatched types",
+          "apple/images/src/input_order_tests.rs:194:33"
+        ],
+        [
+          "E0308",
+          "mismatched types",
+          "apple/images/src/input_order_tests.rs:252:63"
+        ],
+        [
+          "E0308",
+          "mismatched types",
+          "apple/images/src/input_order_tests.rs:336:60"
+        ],
+        [
+          "E0308",
+          "mismatched types",
+          "apple/images/src/input_order_tests.rs:420:64"
+        ],
+        [
+          "E0308",
+          "mismatched types",
+          "apple/images/src/input_order_tests.rs:498:56"
+        ],
+        [
+          "E0502",
+          "cannot borrow `self.shown.scene.header.revision` as immutable because it is also borrowed as mutable",
+          "apple/images/src/navigation_tests.rs:127:13"
+        ]
+      ]
+    },
+    "stock": {
+      "exit": 0,
+      "passed": [
+        "a_switch_presents_on_uikit_and_a_toggle_reaches_its_change_handler",
+        "activation_close_and_cancel_use_authored_handlers_and_refuse_stale_input",
+        "core_product::mac_text::tests::dynamic_links_alone_do_not_enable_reuse_without_a_list",
+        "core_product::mac_text::tests::seeded_replacement_labels_reuse_only_the_same_full_request_in_one_window",
+        "core_product::mac_text::tests::seeded_style_collisions_evict_and_oversized_labels_bypass",
+        "gestures::tests::recycled_photo_starts_at_identity_and_only_live_releases_are_delivered",
+        "gestures::tests::seeded_apple_hybrid_scroll_arbitration_and_haptics",
+        "gestures::tests::seeded_apple_reorder_c_abi_drag_commit_and_a11y",
+        "identifiers::tests::publish_emits_only_changed_identifiers_unless_seeded",
+        "image_snapshot_reorder_sync_cross_crate_abi_empty_and_populated",
+        "links::tests::border_grid_belongs_only_to_its_selected_session",
+        "links::tests::list_and_request_rows_record_selection_flags",
+        "links::tests::the_c_constructor_opens_root_by_default",
+        "settings::tests::settings_read_only_the_current_app_and_keep_the_last_bounded_value",
+        "snapshot_tests::a_kind_or_role_uikit_does_not_present_is_refused_by_name",
+        "snapshot_tests::a_nodes_place_follows_the_applied_scenes_order",
+        "snapshot_tests::gesture_reorder_sync_reads_only_through_visitor_never_casting_held",
+        "snapshot_tests::no_parent_is_outside_the_entire_wire_node_space",
+        "snapshot_tests::node_zero_parent_is_distinct_from_no_parent",
+        "snapshot_tests::parent_only_removal_needs_the_scene_consumer_to_cascade",
+        "snapshot_tests::scroll_extent_accounts_for_negative_and_rtl_origins",
+        "snapshot_tests::session_snapshot_visit_reorders_syncs_empty_and_populated_scenes",
+        "tests::a_page_table_does_not_require_list_seek",
+        "tests::a_pushed_url_the_location_table_refuses_is_a_refused_turn_on_a_device_host",
+        "tests::a_reported_location_refusal_does_not_become_a_later_apply_error",
+        "tests::a_resized_session_publishes_the_kernels_layout_at_the_new_viewport",
+        "tests::a_url_in_a_registered_scheme_opens_its_location_cold_and_warm",
+        "tests::an_invalid_resize_is_refused_and_publishes_nothing",
+        "tests::an_untaken_revision_is_replaced_and_still_follows_the_last_taken",
+        "tests::c_revision_outlives_its_session_until_release",
+        "tests::exact_session_text_accepts_null_empty_utf8_buffer_and_rejects_null_nonempty",
+        "tests::fixed_session_forgets_finished_turns",
+        "tests::fixed_session_forgets_through_inspection_and_fixtures",
+        "tests::fixed_session_keeps_turns_when_requested",
+        "tests::forgetting_with_a_reader_loses_fixed_session_history",
+        "tests::invalid_boot_is_refused_before_a_scene_is_published",
+        "tests::keeping_without_a_reader_exceeds_the_fixed_session_bound",
+        "tests::list_reveal_wire_keeps_the_row_and_distinguishes_alignment_from_signed_offsets",
+        "tests::notes_fixture_carrier_delivers_without_a_swift_url",
+        "tests::refused_change_recovers_whole_and_a_dropped_refusal_stalls",
+        "tests::refused_drive_open_reports_once_then_quiet_take_has_no_apply_error",
+        "tests::seeded_haptic_commands_drain_once_in_order_without_consuming_other_commands",
+        "tests::snapshot_tracks_modals_scroll_extent_and_lazy_order",
+        "tests::styled_selected_with_lists_registry_emits_row_pairs_while_without_lists_emits_none",
+        "tests::the_registrys_core_selection_publishes_deterministically",
+        "tests::two_sessions_have_independent_owned_snapshots",
+        "tests::unknown_location_names_its_fix_and_changes_no_revision",
+        "tests::withheld_acknowledgement_keeps_the_shown_revision_during_two_updates",
+        "window::an_opened_url_keeps_each_scalar_between_its_start_and_open_words",
+        "window::relative_scroll_wire_keeps_the_node_and_both_fractional_deltas_together"
+      ],
+      "failed": []
+    },
+    "stock_image_exports": 1,
+    "adapted_full": {
+      "exit": 101,
+      "errors": [
+        [
+          "E0308",
+          "mismatched types",
+          "apple/images/src/input_order_tests.rs:105:56"
+        ],
+        [
+          "E0308",
+          "mismatched types",
+          "apple/images/src/input_order_tests.rs:194:33"
+        ],
+        [
+          "E0308",
+          "mismatched types",
+          "apple/images/src/input_order_tests.rs:252:63"
+        ],
+        [
+          "E0308",
+          "mismatched types",
+          "apple/images/src/input_order_tests.rs:336:60"
+        ],
+        [
+          "E0308",
+          "mismatched types",
+          "apple/images/src/input_order_tests.rs:420:64"
+        ],
+        [
+          "E0308",
+          "mismatched types",
+          "apple/images/src/input_order_tests.rs:498:56"
+        ],
+        [
+          "E0502",
+          "cannot borrow `self.shown.scene.header.revision` as immutable because it is also borrowed as mutable",
+          "apple/images/src/navigation_tests.rs:127:13"
+        ]
+      ]
+    },
+    "adapted": {
+      "exit": 0,
+      "passed": [
+        "a_switch_presents_on_uikit_and_a_toggle_reaches_its_change_handler",
+        "activation_close_and_cancel_use_authored_handlers_and_refuse_stale_input",
+        "core_product::mac_text::tests::dynamic_links_alone_do_not_enable_reuse_without_a_list",
+        "core_product::mac_text::tests::seeded_replacement_labels_reuse_only_the_same_full_request_in_one_window",
+        "core_product::mac_text::tests::seeded_style_collisions_evict_and_oversized_labels_bypass",
+        "gestures::tests::recycled_photo_starts_at_identity_and_only_live_releases_are_delivered",
+        "gestures::tests::seeded_apple_hybrid_scroll_arbitration_and_haptics",
+        "gestures::tests::seeded_apple_reorder_c_abi_drag_commit_and_a11y",
+        "identifiers::tests::publish_emits_only_changed_identifiers_unless_seeded",
+        "image_snapshot_reorder_sync_cross_crate_abi_empty_and_populated",
+        "links::tests::border_grid_belongs_only_to_its_selected_session",
+        "links::tests::list_and_request_rows_record_selection_flags",
+        "links::tests::the_c_constructor_opens_root_by_default",
+        "settings::tests::settings_read_only_the_current_app_and_keep_the_last_bounded_value",
+        "snapshot_tests::a_kind_or_role_uikit_does_not_present_is_refused_by_name",
+        "snapshot_tests::a_nodes_place_follows_the_applied_scenes_order",
+        "snapshot_tests::gesture_reorder_sync_reads_only_through_visitor_never_casting_held",
+        "snapshot_tests::no_parent_is_outside_the_entire_wire_node_space",
+        "snapshot_tests::node_zero_parent_is_distinct_from_no_parent",
+        "snapshot_tests::parent_only_removal_needs_the_scene_consumer_to_cascade",
+        "snapshot_tests::scroll_extent_accounts_for_negative_and_rtl_origins",
+        "snapshot_tests::session_snapshot_visit_reorders_syncs_empty_and_populated_scenes",
+        "tests::a_page_table_does_not_require_list_seek",
+        "tests::a_pushed_url_the_location_table_refuses_is_a_refused_turn_on_a_device_host",
+        "tests::a_reported_location_refusal_does_not_become_a_later_apply_error",
+        "tests::a_resized_session_publishes_the_kernels_layout_at_the_new_viewport",
+        "tests::a_url_in_a_registered_scheme_opens_its_location_cold_and_warm",
+        "tests::an_invalid_resize_is_refused_and_publishes_nothing",
+        "tests::an_untaken_revision_is_replaced_and_still_follows_the_last_taken",
+        "tests::c_revision_outlives_its_session_until_release",
+        "tests::exact_session_text_accepts_null_empty_utf8_buffer_and_rejects_null_nonempty",
+        "tests::fixed_session_forgets_finished_turns",
+        "tests::fixed_session_forgets_through_inspection_and_fixtures",
+        "tests::fixed_session_keeps_turns_when_requested",
+        "tests::forgetting_with_a_reader_loses_fixed_session_history",
+        "tests::invalid_boot_is_refused_before_a_scene_is_published",
+        "tests::keeping_without_a_reader_exceeds_the_fixed_session_bound",
+        "tests::list_reveal_wire_keeps_the_row_and_distinguishes_alignment_from_signed_offsets",
+        "tests::notes_fixture_carrier_delivers_without_a_swift_url",
+        "tests::refused_change_recovers_whole_and_a_dropped_refusal_stalls",
+        "tests::refused_drive_open_reports_once_then_quiet_take_has_no_apply_error",
+        "tests::seeded_haptic_commands_drain_once_in_order_without_consuming_other_commands",
+        "tests::snapshot_tracks_modals_scroll_extent_and_lazy_order",
+        "tests::styled_selected_with_lists_registry_emits_row_pairs_while_without_lists_emits_none",
+        "tests::the_registrys_core_selection_publishes_deterministically",
+        "tests::two_sessions_have_independent_owned_snapshots",
+        "tests::unknown_location_names_its_fix_and_changes_no_revision",
+        "tests::withheld_acknowledgement_keeps_the_shown_revision_during_two_updates",
+        "window::an_opened_url_keeps_each_scalar_between_its_start_and_open_words",
+        "window::relative_scroll_wire_keeps_the_node_and_both_fractional_deltas_together"
+      ],
+      "failed": []
+    },
+    "adapted_image_exports": 1,
+    "skip-SHOT_VISIT": {
+      "exit": 101,
+      "passed": [],
+      "failed": [
+        "snapshot_tests::session_snapshot_visit_reorders_syncs_empty_and_populated_scenes"
+      ]
+    },
+    "skip-GESTURE_SYNC": {
+      "exit": 101,
+      "passed": [],
+      "failed": [
+        "snapshot_tests::session_snapshot_visit_reorders_syncs_empty_and_populated_scenes"
+      ]
+    },
+    "catalogue_checks": 1224
   },
   "coverage": {
     "recorded": 47,
     "by_status": {
       "complete": 5,
-      "partial": 35,
-      "replayed": 2,
-      "untouched": 5
+      "partial": 36,
+      "replayed": 3,
+      "untouched": 3
     },
     "by_rung": {
-      "2": 42,
-      "0": 5
+      "2": 44,
+      "0": 3
+    },
+    "rust_lines_by_rung": {
+      "2": 15356,
+      "0": 565
     },
     "unreported": []
   },
   "failed": [
     "gestures",
-    "lead"
+    "lead",
+    "native"
   ]
 }

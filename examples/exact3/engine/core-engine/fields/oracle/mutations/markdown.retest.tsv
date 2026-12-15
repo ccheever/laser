@@ -1,0 +1,4 @@
+file	line	column	was	became	result
+markdown.lsrk	70	16	>=	>	refused
+markdown.lsrk	70	35	>=	>	accepted
+markdown.lsrk	71	6	not ((b>=65 and b<=90) or (b>=97 and b<=122) or b==42 or b==35)	false	refused

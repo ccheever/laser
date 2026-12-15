@@ -1,3 +1,5 @@
 file	line	was	became	reason
-read.lsrk	197	>=	>	Only bit 7 reaches the next guard. For op 0 through 5 gc_tree_dependency returns 1, 2, 2, 12, 16 or 96. Each mask AND 128 is zero, so both versions return the same empty effect.
+recorder.lsrk	54	faults==0	false	Without the zero-mask fast path the selected bit is still zero for every tag. The function returns false and has no side effects.
+recorder.lsrk	100	>	>=	Only equality changes the chosen branch. When slot/64 equals used, both branches return that same word count.
+recorder.lsrk	140	<	<=	Only an equal deadline reaches an additional assignment. The existing word already equals a, the loan is exclusive and the returned count is unchanged.
 session.lsrk	56	false	true	Both arms of the effect.target branch unconditionally assign ok from gc_read_apply before the first read. The initializer cannot affect a result or write.

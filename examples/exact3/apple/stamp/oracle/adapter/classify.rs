@@ -16,7 +16,7 @@ fn classify_manifest(
             let value = mode
                 .filter(|_| scope == 0 && key == "deploy")
                 .map(|v| v.as_bytes().to_vec())
-                .unwrap_or_else(|| serde_json::to_vec(v).unwrap());
+                .unwrap_or_else(|| crate::wire::value_bytes(v));
             let tag = crate::ast::ast_key(
                 scope,
                 key.as_bytes(),

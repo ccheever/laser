@@ -11,7 +11,7 @@ numeric.lsrk	28	1	i<stop-1 and jc_digit(b:, t: d.root, cp: chars[i])==0	false	re
 numeric.lsrk	28	1	<	<=	SURVIVED	1	while i<stop-1 and jc_digit(b:, t: d.root, cp: chars[i])==0:
 numeric.lsrk	28	1	and	or	refused	1	while i<stop-1 and jc_digit(b:, t: d.root, cp: chars[i])==0:
 numeric.lsrk	28	1	==	!=	refused	1	while i<stop-1 and jc_digit(b:, t: d.root, cp: chars[i])==0:
-numeric.lsrk	31	1	>	>=	SURVIVED	0	if end-i>254: end=i+254
+numeric.lsrk	31	1	>	>=	SURVIVED	1	if end-i>254: end=i+254
 numeric.lsrk	32	1	>=	>	refused	1	if n>=dst.len: return 4294967295
 numeric.lsrk	32	1	n>=dst.len	true	refused	1	if n>=dst.len: return 4294967295
 numeric.lsrk	32	1	n>=dst.len	false	refused	1	if n>=dst.len: return 4294967295

@@ -21,8 +21,8 @@ native integration. [Per-test calls](oracle/cases.tsv) show completed
 K calls observed on named test threads. The tests and the dependent's
 source stay unchanged.
 A source row labeled partial means some required Rust code is still live.
-The three rung 3 test rows concern the named admission, evolution and
-fault operations only. See coverage.csv for file-level results. The whole crate remains partial.
+The two rung 3 test rows cover evolution and faults. The signed Format-7
+fixture has only a mixed native replay and remains at rung 1. See coverage.csv for file-level results. The whole crate remains partial.
 
 ## Interface and ownership
 
@@ -113,7 +113,10 @@ directory and blob batch is checked under its own lease. A missing root
 invalidates a live checkpoint. K decides when to load a retained manifest,
 set aside a leased release, unlink or sync. The adapter lends space for names,
 indices and packed digest bytes. The cap for one portable list is u32.
-The Linux comparison includes handle close order.
+The Linux comparison includes handle close order. Retained digests are
+heap-sorted and compacted in K, then queried by binary search. Installed
+asset names are searched in the receipt’s original BTreeMap order. The
+manifest uses a stable byte radix sort over borrowed row indices.
 
 ## Size and reproduction
 
@@ -124,12 +127,12 @@ separates remaining stock source from the measured driver.
 
 | Component | Lines |
 | --- | ---: |
-| Local K | 2,431 |
-| Unchanged vendor K | 1,587 |
-| Driver Rust | 3,591 |
+| Local K | 2,552 |
+| Unchanged vendor K | 1,754 |
+| Driver Rust | 3,597 |
 | Driver Python | 642 |
-| Integration and timing helpers | 242 Rust and 254 Python |
-| Remaining oracle and runner | 1,097 Rust, 1,579 K, 457 Python, 11 JavaScript and 8 shell |
+| Integration and timing helpers | 381 Rust and 336 Python |
+| Remaining oracle and runner | 1,118 Rust, 1,696 K, 479 Python, 11 JavaScript and 9 shell |
 
 ## Running
 
@@ -137,7 +140,7 @@ Run from the delivery directory. Set `RUST_TREE` to the Exact3 checkout.
 Supply `LASER`, `LASER_LEAN_CHECK`, `K_PIN`, `EXACT3_PIN`, `CARGO_TARGET_DIR`,
 `LASER_CACHE_DIR` and the reference toolchain through the port environment.
 Keep the target and cache directories outside the source checkout. Use Python
-3.10 or later for strict paired iteration. The registry must
+3.9 or later. The registry must
 be populated for locked offline Cargo. The checks use Node, nm
 and, on Linux, strace with syscall injection. Timing uses the child process resource usage from wait4.
 
@@ -155,10 +158,20 @@ Wasm and executes its exported tests. It runs both Cargo suites, including
 the Apple dependent, then compares signed journeys. A negative control
 substitutes the stock run for the adapter and must fail the call audit.
 The audit also drops each expected symbol from the observed set in turn
-and requires each omission to fail.
+and requires each omission to fail. A separate set of tests inside the
+scratch overlay inverts the real replies for six decisions. The caller
+must change its result in each case. This catches adapters which call
+K and discard its answer. The ordinary suites run first with unchanged
+tests. Captured libtest output is checked against its summary counts.
+On macOS the Swift mutation subprocess driver runs and is recorded
+separately because it does not call K on its Rust test thread.
 The seeded native probe compares one million cases per operation with
-Rust. It prints the first mismatch. See oracle/adapter/generated.rs for
-the generators and research.md for their reference boundaries. Linux-only injection
+Rust. It prints the first mismatch. See oracle/adapter/generated.rs and oracle/adapter/audit.rs for
+the generators and research.md for their reference boundaries.
+The native check also compares both case mappings of every Unicode scalar,
+and verifies growing indexes against Rust. The runner checks snapshot
+identity before joining the K modules. To run a relocated crate copy,
+point LASER_STD at the matching Laser checkout’s std directory. Linux-only injection
 is marked unrun on other platforms. On macOS the original directory
 filter still sees byte 0xff in memory. The disk round-trip is marked
 unrun because APFS requires UTF-8 filenames.

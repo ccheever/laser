@@ -46,12 +46,12 @@ pub(crate) fn value(
             let (property, value) = relative.unwrap();
             let mut out = String::new();
             if !exact_kernel_style::style::css::relative_into(&mut out, property, value, None) {
-                return Err(style_error(id, 1, ""));
+                return Err(style_error(id, 1, 0, ""));
             }
             out
         }
         (14, Number(handle)) => {
-            stack(plan, handle as usize).ok_or_else(|| style_error(id, 3, &handle.to_string()))?
+            stack(plan, handle as usize).ok_or_else(|| style_error(id, 3, handle as u32, ""))?
         }
         (1 | 13, Number(n)) => {
             bits = n.to_bits();
@@ -125,7 +125,7 @@ pub(crate) fn value(
         (11, Placement(v)) => v.css(),
         (11, Transform(v)) => v.css(),
         (11, TransformOrigin(v)) => v.css(),
-        (255, _) => return Err(style_error(id, 0, "")),
+        (255, _) => return Err(style_error(id, 0, 0, "")),
         _ => unreachable!(),
     };
     attempt(|dst| {
@@ -142,9 +142,9 @@ pub(crate) fn value(
     })
     .ok_or_else(|| {
         if kind == 3 {
-            style_error(id, 2, &text)
+            style_error(id, 2, 0, &text)
         } else {
-            style_error(id, 0, "")
+            style_error(id, 0, 0, "")
         }
     })
 }

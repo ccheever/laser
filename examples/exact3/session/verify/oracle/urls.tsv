@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-urls.lsrk	10	1	first==s.len	false	refused	3	if first==s.len: return 0
-urls.lsrk	15	1	n>(0xffffffffffffffff-d)/10	true	refused	5	if n>(0xffffffffffffffff-d)/10: return 0
-urls.lsrk	22	1	==	!=	refused	3	if op==1: sep=46
+urls.lsrk	10	1	first==s.len	false	refused	4	if first==s.len: return 0
+urls.lsrk	15	1	n>(0xffffffffffffffff-d)/10	true	refused	3	if n>(0xffffffffffffffff-d)/10: return 0
+urls.lsrk	22	1	==	!=	refused	4	if op==1: sep=46
 urls.lsrk	23	1	<	<=	refused	0	for k in 0..<(s.len-start+1):
 urls.lsrk	42	1	and	or	refused	3	if a and b: return 4
-urls.lsrk	47	1	op==4	true	refused	3	if op==4:
-urls.lsrk	48	1	a	true	refused	3	if a: return 2
-urls.lsrk	57	1	op==7	true	refused	3	if op==7:
-urls.lsrk	58	1	not b	false	refused	5	if not b:
-urls.lsrk	59	1	a	false	refused	3	if a: return 11
-urls.lsrk	64	1	==	!=	refused	4	if n==0: return 14
+urls.lsrk	47	1	op==4	true	refused	4	if op==4:
+urls.lsrk	48	1	a	true	refused	4	if a: return 2
+urls.lsrk	57	1	op==7	true	refused	4	if op==7:
+urls.lsrk	58	1	not b	false	refused	3	if not b:
+urls.lsrk	59	1	a	false	refused	4	if a: return 11
+urls.lsrk	64	1	==	!=	refused	5	if n==0: return 14
 urls.lsrk	65	1	b	false	refused	3	if b: return 15
 urls.lsrk	68	1	a	true	refused	4	if a: return 17
 urls.lsrk	70	1	op==10	false	refused	3	if op==10:
-urls.lsrk	72	1	n==1	false	refused	3	if n==1: return 19
-urls.lsrk	75	1	a	false	refused	3	if a: return 21
-urls.lsrk	81	1	op==14	true	refused	3	if op==14:
+urls.lsrk	72	1	n==1	false	refused	4	if n==1: return 19
+urls.lsrk	75	1	a	false	refused	4	if a: return 21
+urls.lsrk	81	1	op==14	true	refused	7	if op==14:
 urls.lsrk	81	1	op==14	false	refused	3	if op==14:
 urls.lsrk	84	1	op==15	true	refused	4	if op==15:
-urls.lsrk	92	1	==	!=	refused	3	if op==60: return ks_debug_str(edit dst:,pos: 0,value: x)
-urls.lsrk	100	1	op==3	true	refused	3	if op==3:
-urls.lsrk	100	1	op==3	false	refused	4	if op==3:
-urls.lsrk	103	1	==	!=	refused	5	if op==4:
-urls.lsrk	106	1	==	!=	refused	5	if op==5:
+urls.lsrk	92	1	==	!=	refused	5	if op==60: return ks_debug_str(edit dst:,pos: 0,value: x)
+urls.lsrk	100	1	op==3	true	refused	4	if op==3:
+urls.lsrk	100	1	op==3	false	refused	3	if op==3:
+urls.lsrk	103	1	==	!=	refused	4	if op==4:
+urls.lsrk	106	1	==	!=	refused	4	if op==5:
 urls.lsrk	146	1	op==13	true	refused	3	if op==13:
-urls.lsrk	162	1	op==16	false	refused	6	if op==16:
-urls.lsrk	180	1	op==21	true	refused	5	if op==21:
+urls.lsrk	162	1	op==16	false	refused	4	if op==16:
+urls.lsrk	180	1	op==21	true	refused	3	if op==21:
 urls.lsrk	187	1	op==23	true	refused	4	if op==23:
 urls.lsrk	198	1	op==25	true	refused	3	if op==25:
 urls.lsrk	204	1	==	!=	refused	3	if op==26:
 urls.lsrk	234	1	op==34	true	refused	3	if op==34:
-urls.lsrk	245	1	op==37	false	refused	4	if op==37:
-urls.lsrk	261	1	==	!=	refused	3	if op==40:
+urls.lsrk	245	1	op==37	false	refused	3	if op==37:
+urls.lsrk	261	1	==	!=	refused	4	if op==40:
 urls.lsrk	273	1	op==44	false	refused	3	if op==44:
 urls.lsrk	279	1	==	!=	refused	4	if op==46:
-urls.lsrk	279	1	op==46	true	refused	6	if op==46:
+urls.lsrk	279	1	op==46	true	refused	4	if op==46:
 urls.lsrk	294	1	op==51	true	refused	3	if op==51:
-urls.lsrk	297	1	op==52	true	refused	3	if op==52:
-urls.lsrk	300	1	op==53	true	refused	3	if op==53:
+urls.lsrk	297	1	op==52	true	refused	4	if op==52:
+urls.lsrk	300	1	op==53	true	refused	8	if op==53:
 urls.lsrk	300	1	op==53	false	refused	3	if op==53:

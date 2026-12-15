@@ -4,7 +4,7 @@ ended and (landed or n==0)	ended and landed
 nd=repeats-1	nd=repeats
 state.touched+=1	state.touched+=2
 count>=maximum	count>maximum
-pages)<<1	pages)<<0
+pages<<1	pages<<0
 if reset: return 0	if reset: return 2
 if reason.len==0:	if reason.len!=0:
 &CD_INF)==CD_INF	&CD_INF)!=CD_INF
@@ -59,8 +59,16 @@ pending.seq!=seq	pending.seq==seq
 f64_from_bits(bits)!=f64_from_bits(value.read_u64_le(p))	bits!=value.read_u64_le(p)
 if view.pc==PLAN_NONE: return none-1	if view.pc==PLAN_NONE: return none
 if action==1 and words[2]==18446744073709551615	if action==0 and words[2]==18446744073709551615
-if has_field: return as_u64(field)+1	if has_field: return as_u64(field)
+if has_field: return field+1	if has_field: return field
 if tag<2: return true	if tag<1: return true
 return size<=CD_MAX_SURFACE_BYTES	return true
 for i in 0..<34:	for i in 0..<33:
 if maximum!=0 and n>maximum: return 0	if maximum!=0 and n>=maximum: return 0
+if maximum!=0 and n>maximum: return 12884901888+pc	if maximum!=0 and n>=maximum: return 12884901888+pc
+if kind!=5 or types[ty*6+2]==CD_NONE: return 0	if kind!=5: return 0
+if depth>32: return false	if depth>=32: return false
+if task.depth>32: return 0	if task.depth>=32: return 0
+(conform or not absent_node)	(not absent_node)
+if not window and types[root*6]!=6: return 0	if types[root*6]!=6: return 0
+maximum==0 or limit<maximum	maximum==0 or limit>maximum
+as_u64(s.len)>CD_KEPT_IMAGE_BYTES	as_u64(s.len)>=CD_KEPT_IMAGE_BYTES

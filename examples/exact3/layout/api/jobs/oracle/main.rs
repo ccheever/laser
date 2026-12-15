@@ -83,4 +83,5 @@ fn main() {
             println!("release {n} {units} {} {} {done}", b.remaining, b.spent);
         }
     }
+    chain_vectors();
 }

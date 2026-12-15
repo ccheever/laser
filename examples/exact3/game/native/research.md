@@ -313,3 +313,89 @@ store could be matched to its parent. Only ten test files, comprising
 example rows with runtime evidence are all partial. The remaining
 17 partial rows have build credit only. The failure in native-sound
 is preserved separately.
+
+## Final run on 91ed8193
+
+The check driver rebuilt the Rust vectors, ran 5,000,010 stress
+comparisons, passed all 2,358 cases on three arms, refused all 35
+seeded mutants and matched the same 417 linked records. The native
+tests passed 241 and ignored 22. The guide passed 22 and ignored none.
+Native-sound passed 37, failed 0 and ignored 1. The recorded
+exit code for that package is 0. The native bindings recorded
+62 distinct entries. The trace covers all 60 required bindings
+and the same 99 tests in ten files. The inventory audit also compared
+the vendored sources with their upstream versions.
+
+## Follow-up under 335a4d45
+
+After the merge, none of this crate's files appeared in the silent
+findings or stale base lists. The 289 joined declarations were unique.
+The six calls with nonliteral eq_at needles all guard their extents.
+The compiler includes the variable-needle correction. Six additional
+checks change the signature, flag, operation, field key, catalogue
+digest or pin while preserving its length. The joiner checks for
+duplicates on each build. There are no Slice[i64] parameters or f32
+arithmetic chains with a floating literal. The largest fixed numeric
+array in the implementation is the 1,024-byte histogram. The wasm
+build checks frame size. No Rust serde derive handles a ported format.
+
+The follow-up benchmark on this machine used the same eleven pairs,
+with medians of 150.1 ms Rust and 1,005.4 ms K for 100 images. The
+second Rust median was 112.7 ms. The histogram footprint is unchanged.
+The machine was shared and K remained slower. The samples are in
+oracle/bench_update6.csv.
+
+The example oracle records the native launcher bodies against typed
+fixture stand-ins. It sees the selected title, launch values, producer
+order, optional shader lookup, failure, admission and transfer. Original
+Rust controls application configuration in the oracle. In the adapter
+these decisions come from launch.lsrk. Host storage for a title with
+static lifetime is initialized once per example process. The gate
+oracle reads Rust's conditional platform and message and records both
+supported and unsupported examples. Only the actual machine's linked
+executor runs. The editor protocol includes the missing and refused
+files and a matching flag after earlier arguments. A successful
+interactive drawing session remains untested.
+
+The directory listing used a second array of 65-byte slots and binary
+insertion. K now requests the next entry, filters it, and runs a
+max-heap over indices. Only two strings cross each comparison. Rust
+stores the external list and performs the requested swaps. The iteration
+refuses read and type errors and skips non-files. The remaining u32
+count bound and typed step log are documented in BLOCKERS.md.
+
+For the cursor, demand, grab, release, suspended and focused transitions,
+the visibility sequence and the diagnostic are emitted by K. Rust
+owns the actual Window handle. Its Drop implementation starts the K
+release protocol during unwinding. The unmodified Screen test objects
+exercise refused grabs and restoration. In the differential harness
+4,096 four-operation words cover the capture and contact paths.
+
+The implementation has explicit requests instead of callback objects
+at the host boundary. Update 6 supports a private function argument
+with a statically named target. Capturing, storing and later invoking
+a Rust closure with its original lifetime still requires an opaque
+host handle. BLOCKERS.md identifies the affected ranges and the
+smallest rejected forms. The byte-array and index workarounds remain
+appropriate for the joined ABI. A simple Arena can be lent to a K
+sibling but its generated Rust file has no callable owner binding.
+
+The generated differential now includes a million inputs per text
+operation for the script, reload string, bool, u64 and f32, quoting,
+operation tags, catalogue lookup, manifest pins and editor flags.
+The operation tags use a table drawn from the Rust dispatch. This
+does not exercise a million full reload sessions. The existing five
+million envelope, command, logical name, file name and reload hex
+comparisons and ten PNG cases also ran. The K replay after the last
+test change passed on all three arms, 2,458 of 2,458.
+
+The five implementation files supporting the completed-file candidates
+received 194 additional kmutate trials. All 34 Wharf trials and 40
+each for the bundle, launch and gates were refused. For the pointer
+module 39 of 40 were refused. A failed lock could take the wrong
+branch in the mutant without the old assertion detecting the request.
+The new assertion requires the confined request. With that change the
+original passes 120 of 120 and the same mutant passes 119, failing
+test_gn_grab_protocol. The initial sample files are kept unchanged.
+Some samples preceded the switch to Update 6. The check also seeds
+its own faults on the compiler it runs with.

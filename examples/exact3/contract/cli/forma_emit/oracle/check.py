@@ -1,0 +1,179 @@
+from pathlib import Path
+import type_replay,vectors,guards
+import deps,stage,sweep,integration
+import json,os,platform,shlex,shutil,re,subprocess,sys
+
+root=Path.cwd()
+env=os.environ
+target=Path(env['CARGO_TARGET_DIR']).resolve()
+work=target/(env.get('FE_MUTATION_WORK','fe_mutations') if 'KMUTATE_ROOT' in env else 'forma_emit')
+work.mkdir(exist_ok=True,parents=True)
+env['TMPDIR']=str(work)
+laser=env['LASER']
+rust=Path(env.get('RUST_TREE','.')).resolve()
+def pin(key,var):
+    if 'KPORT' in env:
+        return (Path(env['KPORT'])/key).read_text().strip()
+    return env[var]
+report=dict(host=platform.platform(),compiler_pin=pin('compiler-pin','LASER_PIN'),
+            exact3_pin=pin('exact3-pin','EXACT3_PIN'),rustc_version=subprocess.check_output(['rustc','--version'],text=True).strip(),
+            rungs={'1':[],'2':[],'3':[]})
+def run(rung,cmd,mutant=False,cwd=work):
+    args=list(map(str,cmd))
+    label=shlex.join(args).replace(laser,'$LASER').replace(str(root),'$GROUP').replace(str(stage.tree),'$TREE').replace(str(rust),'$RUST_TREE')
+    print(label,flush=True)
+    result=subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    out=result.stdout
+    rec=dict(command=label,exit=result.returncode)
+    report['rungs'][str(rung)].append(rec)
+    if m:=re.search(r'LEAN (\d+)/(\d+)',out):
+        rec.update(approved=int(m[1]),residual=int(m[2])-int(m[1]))
+    if m:=re.search(r'(\d+)/(\d+) passed \(Native',out):
+        rec.update(passed=int(m[1]),total=int(m[2]))
+    if mutant:
+        rec['refused']=result.returncode!=0 and 'FAIL test_cli_' in out and 'total' in rec
+    if not (rec['refused'] if mutant else result.returncode==0):
+        print(out[-3000:])
+        raise SystemExit(1)
+    print(out[-220:])
+    return out
+
+def lit(data):
+    return 'b"'+''.join('\\x%02x'%b for b in data)+'"'
+
+def replay():
+    rows=(root/'oracle/names.txt').read_text().splitlines()
+    tests=[]
+    for i,row in enumerate(rows):
+        name,a,b,_=row.split(' ')
+        tests.append(f'pub fn test_cli_fe_name_{i}() -> bool:\n\tfacets fuel\n\tvar buf: FixedArray[u8,256]=fixed_new()')
+        for kind,expected in [('camel',a),('screaming',b)]:
+            n=len(expected)//2
+            call=f'cli_{kind}(s: {lit(bytes.fromhex(name))}, edit dst: buf.as_mut_slice()'
+            tests.append(f'\tif {call}.take_mut({n}))!={n}: return false')
+            tests.append(f'\tif not buf.as_slice().eq_at(0,{lit(bytes.fromhex(expected))}): return false')
+            if n: tests.append(f'\tif {call}.take_mut({n-1}))!=-1: return false')
+        tests.append('\treturn true')
+    tests.append('pub fn test_cli_fe_invalid() -> bool:\n\tfacets fuel\n\tvar buf: FixedArray[u8,8]=fixed_new()\n\treturn cli_camel(s: b"\\xff", edit dst: buf.as_mut_slice())==-2')
+    report['names']=len(rows)
+    return '\n'.join(tests)+'\n'
+
+latest=sorted(Path('../../../base/snapshot').glob('[0-9]*'))[-1] if Path('../../../base/snapshot').exists() else None
+for f in Path('vendor').glob('**/base/*.lsrk'):
+    if latest:
+        assert f.read_bytes()==(latest/f.name).read_bytes() and latest.name==Path('vendor/base/SNAPSHOT').read_text().strip()
+        print(f,latest.name)
+    if f.parent==Path('vendor/base'): shutil.copy(f,work)
+deps.stage(work)
+src='\n'.join(Path(p).read_text() for p in ['imports']+Path('order').read_text().split())
+(work/'emit.lsrk').write_text(src)
+test=[laser,'test','tests.lsrk']
+mode=sys.argv[1:] or ['check']
+def all_tests():
+    return replay()+Path('oracle/misuse.lsrk').read_text()+'\n'.join(vectors.replay(root,lit,report))+'\n'
+
+def persist():
+    Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+
+if mode==['guards']:
+    guards.verify(work,laser,run,src,report)
+    (work/'guards.json').write_text(json.dumps(report,indent=2))
+    sys.exit()
+if mode==['types']:
+    type_replay.verify(work,laser,run)
+    sys.exit()
+if mode==['names']:
+    (work/'tests.lsrk').write_text(Path('imports').read_text().split(', base_validate')[0]+'\n'+Path('names.lsrk').read_text()+replay())
+    run(2,test)
+    sys.exit()
+if mode[0]=='replay':
+    (work/'tests.lsrk').write_text(src+Path('oracle/misuse.lsrk').read_text()+Path('oracle/guards.lsrk').read_text()+(replay() if len(mode)==1 else '')+'\n'.join(vectors.replay(root,lit,report,mode[1] if len(mode)>1 else None))+'\n')
+    run(2,test)
+    sys.exit()
+run(1,[laser,'build','emit.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libemit.a'])
+cli=rust/'contract/cli'
+gen=(cli/'src/forma_gen.rs').read_text()
+(work/'reference.rs').write_text(gen[gen.index('pub fn camel'):gen.index('/// The design\'s names')])
+shutil.copy(cli/'tests/it/forma_gen.rs',work/'fixture.rs')
+shutil.copy('oracle/names.rs',work)
+run(2,['rustc','--edition=2021','-O','names.rs','-L','.','-lstatic=emit'])
+if mode==['library']: sys.exit()
+if mode==['bench']:
+    sweep.build(work)
+    run(2,['rustc','--edition=2021','-O','sweep.rs','-L','.','-lstatic=emit'])
+    out=run(2,['./names','bench'])+run(2,['./sweep','bench'])
+    print(out)
+    Path('samples.txt').write_text(out)
+    import bench
+    bench.summarize(Path('samples.txt'))
+    sys.exit()
+names=run(2,['./names'])
+assert names==Path('oracle/names.txt').read_text()
+report['sweep']=run(2,['./names','sweep']).strip()
+sweep.build(work)
+run(2,['rustc','--edition=2021','-O','sweep.rs','-L','.','-lstatic=emit'])
+assert run(2,['./sweep'])==Path('oracle/arguments.txt').read_text()
+report['parser_sweep']=run(2,['./sweep','sweep']).strip()
+run(1,[laser,'build','emit.lsrk','--target=wasm32','--release','--lean'])
+if shutil.which('node'):
+    report['wasm']=run(2,['node',root/'oracle/wasm.mjs']).strip()
+else:
+    report['wasm']='not run (node unavailable)'
+tests=all_tests()
+(work/'tests.lsrk').write_text(src+tests)
+out=run(2,test)
+assert report['rungs']['2'][-1]['passed']==tests.count('pub fn test_cli_')
+# Each writer has a distinct test name. Refuse a bypass at every ABI.
+def bypass(m):
+    signature=m[0]
+    answer='false' if '-> bool' in signature else '0'
+    return signature+'\tif true: return '+answer+'\n'
+bad,count=re.subn(r'(?m)^pub fn cli_.*?:\n(?:\tfacets [^\n]+\n)?',bypass,src)
+(work/'mutant.lsrk').write_text(bad+tests)
+out=run(2,[laser,'test','mutant.lsrk'],True)
+report['bypassed_entries']=count
+report['rejected_cases']=out.count('FAIL test_cli_')
+for before,after in [('x==45','x==44'),('x>=48','x>48'),('x<=57','x<57'),('lower and base_uppercase(x)','false and base_uppercase(x)')]:
+    assert before in src
+    body=Path('imports').read_text().split(', base_validate')[0]+'\n'+Path('names.lsrk').read_text()
+    (work/'fault.lsrk').write_text(body.replace(before,after,1)+replay())
+    run(2,[laser,'test','fault.lsrk'],True)
+    report['rungs']['2'][-1]['fault']=[before,after]
+# Re-seed the individual boundary faults that a previous sample missed.
+for file,before,after,case in [
+    ('admit', 'bytes<=(0xffffffff-at)/4', 'bytes<(0xffffffff-at)/4', 'at_reserve_limit'),
+    ('writer', 'if n<0: return n', 'if false: return n', 'quote_refusal'),
+    ('css', 'if base_validate(s)!=as_u64(s.len)', 'if false', 'invalid_css'),
+    ('plan', 'if not cli_fe_valid(s) or s.read_u32_le(0)<2', 'if false', 'plan_encoding'),
+    ('markers', 'if not cli_fe_valid(s) or s.read_u32_le(0)!=2',
+        'if not cli_fe_valid(s) and s.read_u32_le(0)!=2', 'marker_arity'),
+]:
+    body=Path(file+'.lsrk').read_text()
+    assert before in body and src.count(body)==1
+    altered=src.replace(body,body.replace(before,after,1))
+    (work/'boundary.lsrk').write_text(altered+Path('oracle/misuse.lsrk').read_text())
+    out=run(2,[laser,'test','boundary.lsrk'],True)
+    assert 'FAIL test_cli_fe_'+case in out
+    report['rungs']['2'][-1].update(file=file,fault=[before,after],case=case)
+type_replay.verify(work,laser,run)
+guards.verify(work,laser,run,src,report)
+if mode==['local']:
+    (work/'local.json').write_text(json.dumps(report,indent=2))
+    sys.exit()
+if mode!=['check']: raise SystemExit('expected check, replay, local or bench')
+stage.prepare()
+stage.reference()
+integration.suite(report,'stock')
+stage.capture()
+result=run(2,['cargo','test','--offline','--locked','-p','contract','--test','fe_oracle','capture_fe_','--','--test-threads=1'],cwd=stage.tree)
+count=len(re.findall(r'^test .*capture_fe_.* \.\.\. ok$',result,re.M))
+assert count==len(vectors.groups)+1
+assert type_replay.answers(work)==Path('oracle/types.jsonl').read_text()
+report['rungs']['2'][-1].update(passed=count)
+vectors.encode(work,root,False)
+stage.install()
+integration.suite(report,'adapted')
+import routing
+routing.route(report)
+persist()
+sys.exit(int(bool(report.get('failed_steps'))))

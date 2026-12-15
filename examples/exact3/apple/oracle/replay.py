@@ -31,7 +31,8 @@ def names(cases):
         inc,ep=since or (0,0)
         statements.append(check(f'since.incarnation=={inc} and since.epoch=={ep}'))
         prior=0
-        for (slot,node,name),n in zip(visits,progress,strict=True):
+        assert len(visits)==len(progress)
+        for (slot,node,name),n in zip(visits,progress):
             if n==prior:
                 code=0
             else:
@@ -132,5 +133,5 @@ def diagnostic(error):
             check(f'dst.as_slice().eq_at(0,{octets(error)})')]
 
 def source(data):
-    return '\n'.join([join.read('types'),join.portable(),join.read('identifiers'),
+    return '\n'.join([join.shared(),join.portable(),join.read('identifiers'),
                        tests(data),join.read('oracle/private')])

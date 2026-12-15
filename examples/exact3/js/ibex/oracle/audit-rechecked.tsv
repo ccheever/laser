@@ -1,0 +1,9 @@
+file	line	column	was	became	failing_test
+capsec.lsrk	10	17	or	and	laser_test_ibx_zero_and_unlimited_concurrency
+capsec.lsrk	10	5	debit[4]==0 or limits[4]==4294967295	false	laser_test_ibx_zero_and_unlimited_concurrency
+host.lsrk	42	5	kind==512	true	laser_test_ibx_unknown_digest
+intl.lsrk	16	11	<	<=	laser_test_ibx_currency_edges_and_notation
+intl.lsrk	31	5	group==1	true	laser_test_ibx_currency_edges_and_notation
+lib.lsrk	23	7	(stream&0x80000000)!=0	true	laser_test_ibx_stream_width_and_manifest
+lib.lsrk	28	6	end+8>size	false	laser_test_ibx_stream_width_and_manifest
+wire.lsrk	44	8	>	>=	laser_test_ibx_list_count_limit

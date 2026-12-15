@@ -109,3 +109,21 @@ lines 2879, 2884, 2892.` The input in commit 7e18a6382 can be rebuilt
 by concatenating the encoder sources from oracle/encoders.py and the
 three K helper and vector files there. Splitting manifest comparison
 into be_manifest avoids the combined function.
+
+## Compiler update 6
+
+No compiler issue blocks the snapshot 007 reader. An initial debug Wasm
+replay with the new 300-key vector reported `RuntimeError: memory access
+out of bounds` in `laser_bt_compare`. The replay allocated 1,024 entries
+in each of two scratch arrays despite a 301-event input limit. Reducing
+both to 301 let all 219 reader tests run on debug Wasm. An explicit
+diagnostic for exhausted Wasm stack space would help distinguish this
+case from a bad event offset.
+
+Shared numeric records and direct callbacks can carry K data between
+modules. They cannot instantiate arbitrary Rust serde visitors, implement
+a Rust procedural or declarative macro, or replace the concrete BTreeMap
+and Vec values required by the Rust Table ABI. The K reader already owns
+its table logic, numeric conversion, sorted links and error decisions.
+The integration overlay now carries K numeric bits directly. Remaining
+Rust roles are listed in [coverage.csv](coverage.csv).

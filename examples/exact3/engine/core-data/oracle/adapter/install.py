@@ -1,7 +1,7 @@
 """Overlay only tested entry points in scratch. No changes to the reference tree."""
 from pathlib import Path
-from .checks import instrument, test_executable, forbid_skips, edge_cases
-import os, shutil, re, json
+from .checks import instrument, test_executable, forbid_skips, edge_cases, paths, check_answers
+import os, shutil, re, json, hashlib
 
 def install(src):
     def replace(file,old,new):
@@ -46,11 +46,11 @@ def install(src):
     body("lib.rs","new",'''let mut dst=vec![0;20+code.len()+message.len()+2*reason.len()];
         let n=k::cd_failure_new(code.as_bytes(),message.as_bytes(),reason.as_bytes(),&mut dst).unwrap();
         Self(Cause::Report(Value::from_bytes(&dst[..n as usize]).expect("K report")))''')
-    body("pages/projection.rs","within_steps","crate::k::cd_within_steps(pages.try_into().unwrap(),items.try_into().unwrap()).unwrap()")
-    body("pages/projection.rs","length_index","crate::k::cd_length_index(field.is_some(),field.unwrap_or(0).try_into().unwrap()).unwrap() as usize")
-    body("pages/projection.rs","resource_at",'''let v=crate::k::cd_resource_at(local_slots.try_into().ok()?,cell.try_into().ok()?).unwrap();
-        (v!=u32::MAX).then_some(v as usize)''')
-    body("pages.rs","cell","crate::k::cd_cell(slots.try_into().unwrap(),resources.try_into().unwrap(),0,ordinal.try_into().unwrap(),part as u32).unwrap() as usize")
+    body("pages/projection.rs","within_steps","crate::k::cd_within_steps(pages as u64,items as u64).unwrap()")
+    body("pages/projection.rs","length_index","crate::k::cd_length_index(field.is_some(),field.unwrap_or(0) as u64).unwrap() as usize")
+    body("pages/projection.rs","resource_at",'''let v=crate::k::cd_resource_at(local_slots as u64,cell as u64).unwrap();
+        (v!=u64::MAX).then_some(v as usize)''')
+    body("pages.rs","cell","crate::k::cd_cell(slots as u64,resources as u64,0,ordinal as u64,part as u32).unwrap() as usize")
     replace("pages.rs","let more = state.continuation().is_some();","let flags=crate::k::cd_page_flags(state.continuation().is_some(),count.try_into().unwrap(),self.max.try_into().unwrap()).unwrap();")
     replace("pages.rs","has_more: more && count < self.max","has_more: flags==1")
     replace("pages.rs","capped: more && count == self.max","capped: flags==2")
@@ -166,6 +166,10 @@ def install(src):
     let low=packed & u64::from(u32::MAX);
     let field=(low!=u64::from(u32::MAX)).then_some(low.try_into().unwrap());
     ''')
+def overlay_digests(src):
+    return {str(f.relative_to(src)):hashlib.sha256(f.read_bytes()).hexdigest()
+            for f in sorted(src.rglob("*.rs")) if f.name!="tests.rs"}
+
 def integrated(run,work,crate,reference,scratch):
     owner=(scratch/"ownerabi/owner.rs").read_text()
     traced=instrument(owner,True)
@@ -190,6 +194,11 @@ def integrated(run,work,crate,reference,scratch):
     killed=[]
     try:
         install(src)
+        # Catch changes to all installed bodies, including rarely reached
+        # branches. Compare the actual code before any test probes are added.
+        actual=overlay_digests(src)
+        pinned=json.loads(Path("oracle/expected_overlay.json").read_text())
+        assert actual==pinned, sorted(k for k in actual if actual[k]!=pinned.get(k))
         for f in (reference/"src").rglob("tests.rs"):
             assert f.read_bytes()==(src/f.relative_to(reference/"src")).read_bytes()
         (crate/"build.rs").write_text('fn main(){println!("cargo:rustc-link-search=all={}",env!("CD_LIBDIR"));}\n')
@@ -217,6 +226,10 @@ def integrated(run,work,crate,reference,scratch):
                 raise ValueError("public example mismatch")
         finally:
             probe.unlink()
+        calls["adapter_paths"]=paths(run,work,src)
+        exe=test_executable(run,work,"exact-core-data")
+        altered=check_answers(run,exe,calls["adapter_paths"])
+        forbid_skips(run,calls["adapter_paths"],[exe,"cd_path_","--test-threads=1"],killed)
         # Compare internal probes separately. They do not count toward either suite.
         for file,probe in [("mutations/due.rs","due"),("members/sweeps.rs","order"),("lib.rs","reload"),("lib.rs","binding_controls"),("lib.rs","charges_probe"),("polls.rs","modules"),("viewport.rs","constructors")]:
             with (src/file).open("a") as f:
@@ -228,8 +241,13 @@ def integrated(run,work,crate,reference,scratch):
         calls["additional_probes"]=sorted(set(re.findall(r"CD_ENTER (\w+)",log)))
         exe=test_executable(run,work,"exact-core-data")
         forbid_skips(run,calls["additional_probes"],[exe,"cd_trace_","--test-threads=1"],killed)
+        # Freeze the calls observed through the overlay before running
+        # direct wrappers. A direct test may never supply missing coverage.
+        through_adapter=set().union(*calls.values())
+        assert through_adapter==set(killed)
         log=run(exe,"cd_control_","--nocapture","--test-threads=1")
         calls["binding_controls"]=sorted(set(re.findall(r"CD_ENTER (\w+)",log)))
+        assert set(calls["binding_controls"])<=through_adapter, set(calls["binding_controls"])-through_adapter
         forbid_skips(run,calls["binding_controls"],[exe,"cd_control_"],killed)
         overlay_entries=set()
         for f in [Path(__file__),*Path("oracle/adapter").glob("*.rs")]:
@@ -245,4 +263,4 @@ def integrated(run,work,crate,reference,scratch):
     finally:
         (crate/"build.rs").unlink(missing_ok=True)
         shutil.copytree(reference/"src",src,dirs_exist_ok=True)
-    return counts,calls,killed,edges
+    return counts,calls,killed,edges,altered

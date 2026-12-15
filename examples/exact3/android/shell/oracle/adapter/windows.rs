@@ -79,8 +79,10 @@ fn raw_words(facts: RawViewFacts) -> [u32; 19] {
 impl<W: Send + 'static> Windows<W> {
     fn snapshot(&self) -> [u64; 34] {
         let mut s = self.state;
-        for (i, id) in self.ids.iter().enumerate().skip(1) {
-            if let Some(id) = id {
+        let active = ash::ash_refresh(&s).unwrap();
+        for i in 1..5 {
+            if active & (1 << i) != 0 {
+                let id = self.ids[i].as_ref().unwrap();
                 let requested = id.end.requested.load();
                 s[21 + i] = requested.is_some() as u64;
                 s[25 + i] = requested.as_deref().copied().unwrap_or(0);
@@ -115,12 +117,13 @@ impl<W: Send + 'static> Windows<W> {
     pub(super) fn full(&mut self) -> bool {
         self.state = self.snapshot();
         let full = ash::ash_full(&mut self.state).unwrap();
+        let retired = ash::ash_reclaim(&self.state).unwrap();
         for i in 1..5 {
-            if self.state[9 + i] == 0 {
+            if retired & (1 << i) != 0 {
                 self.ids[i] = None;
             }
         }
-        if self.state[4] == 0 {
+        if retired & 1 != 0 {
             self.facts = None
         }
         full

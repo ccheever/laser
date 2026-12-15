@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+lookup.lsrk	12	1	cost+as_u64(next.file)!=as_u64(text.len)	false	refused	7	if cost+as_u64(next.file)!=as_u64(text.len): return 2
+lookup.lsrk	12	1	!=	==	refused	9	if cost+as_u64(next.file)!=as_u64(text.len): return 2
+lookup.lsrk	17	1	<	<=	refused	1	for i in 0..<spans.len/7:
+lookup.lsrk	22	1	len>as_u64(installed.len-pos)	false	refused	11	if len>as_u64(installed.len-pos): return 2
+lookup.lsrk	25	1	==	!=	refused	9	if len==as_u64(text.len) and spans[at+6]==row[6] and installed.eq_at(pos,text):
+lookup.lsrk	25	1	==	!=	refused	10	if len==as_u64(text.len) and spans[at+6]==row[6] and installed.eq_at(pos,text):
+lookup.lsrk	25	1	and	or	refused	8	if len==as_u64(text.len) and spans[at+6]==row[6] and installed.eq_at(pos,text):
+lookup.lsrk	27	1	<	<=	refused	1	for k in 1..<6:
+lookup.lsrk	28	1	spans[at+k]!=row[k]	false	refused	11	if spans[at+k]!=row[k]: same=0
+lookup.lsrk	30	1	pos!=installed.len	true	refused	9	if pos!=installed.len: return 2

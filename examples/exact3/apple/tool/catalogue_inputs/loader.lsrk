@@ -1,0 +1,86 @@
+// Paths cross the ABI as Unix bytes. Skip repeated separators and
+// interior dots. Preserve a leading "." and literal ".." components.
+fn at_ci_part(path: Slice[u8], pos: u32) -> u64:
+	facets no_gc, fuel
+	if pos==0 and path.len>0 and path[0]==47: return 1
+	var i=pos
+	while i<path.len:
+		if path[i]==47:
+			i+=1
+			continue
+		let start=i
+		while i<path.len:
+			if path[i]==47: break
+			i+=1
+		if start>0 and i-start==1 and path[start]==46: continue
+		return (as_u64(start)<<32)|as_u64(i)
+	return 0
+
+fn at_ci_path(path, root: Slice[u8], exact: bool) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	var j: u32=0
+	while true:
+		let a=at_ci_part(path:,pos: i)
+		let b=at_ci_part(path: root,pos: j)
+		if b==0: return not exact or a==0
+		if a==0: return false
+		let x=as_u32(a>>32)
+		let y=as_u32(b>>32)
+		i=as_u32(a)
+		j=as_u32(b)
+		if i-x!=j-y or not path.eq_at(x,root.tail(y).take(j-y)): return false
+	return false
+
+// Columns encode raw path and workspace-joined path separately. The host
+// supplies standard OS joins. K chooses the ordered survivors, including
+// whether an empty component represents an inherited loader.
+@export_abi
+pub fn at_catalogue_loader(paths, absolute: Slice[u8], ends: Slice[u32], defaults, target, dispatcher, prepared, parent, home: Slice[u8], options: u32, edit keep: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let count=ends.len/2
+	if count*2!=ends.len or count==0: return 0
+	if keep.len<count: return -as_i64(count)
+	let first_end=ends[0]
+	if first_end>paths.len: return 0
+	let first=paths.take(first_end)
+	var strip=false
+	if (options&1)!=0:
+		strip=at_ci_path(path: first,root: prepared,exact: false)
+		if (options&2)!=0 and at_ci_path(path: first,root: dispatcher,exact: false) and at_ci_path(path: first,root: parent,exact: true): strip=true
+	var pos: u32=0
+	var base: u32=0
+	var remaining: u32=0
+	var suffix: FixedArray[u32,3]=fixed_new()
+	for i in 0..<count:
+		let end=ends[2*i]
+		let stop=ends[2*i+1]
+		if end<pos or end>paths.len or stop<base or stop>absolute.len: return 0
+		let path=paths.tail(pos).take(end-pos)
+		let full=absolute.tail(base).take(stop-base)
+		pos=end
+		base=stop
+		keep[i]=0
+		if strip and at_ci_path(path:,root: first,exact: true): continue
+		suffix[remaining%3]=i
+		remaining+=1
+		if at_ci_path(path: full,root: defaults,exact: false): continue
+		if (options&4)!=0 and at_ci_path(path: full,root: target,exact: false): continue
+		keep[i]=1
+	if strip and remaining==1:
+		let ix=suffix[0]
+		if ix==0:
+			if ends[0]==0: keep[0]=0
+		else:
+			if ends[ix*2]==ends[ix*2-2]: keep[ix]=0
+	if remaining>=3 and (options&8)!=0:
+		for j in 0..<3:
+			let index=suffix[(remaining-3+j)%3]
+			var start: u32=0
+			if index>0: start=ends[index*2-2]
+			let p=paths.tail(start).take(ends[index*2]-start)
+			if j==0 and not at_ci_path(path: p,root: home,exact: true): return as_i64(count)
+			if j==1 and not at_ci_path(path: p,root: b"/usr/local/lib",exact: true): return as_i64(count)
+			if j==2 and not at_ci_path(path: p,root: b"/usr/lib",exact: true): return as_i64(count)
+		for j in 0..<3: keep[suffix[j]]=0
+	return as_i64(count)

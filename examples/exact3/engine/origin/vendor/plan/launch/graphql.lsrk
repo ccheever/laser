@@ -1,0 +1,82 @@
+// is_readonly_graphql_document: a lexical check, not a validator. One
+// nesting count covers braces, brackets and parentheses. A UTF-8 BOM and
+// every other non-ASCII byte are insignificant, as in Rust.
+fn plan_launch_alpha(c: u8) -> bool:
+	facets no_gc
+	return (c>=65 and c<=90) or (c>=97 and c<=122) or c==95
+
+fn plan_launch_word(c: u8) -> bool:
+	facets no_gc
+	return plan_launch_alpha(c) or (c>=48 and c<=57)
+
+pub fn plan_is_readonly_graphql_document(doc: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	if doc.len>=3 and doc[0]==239 and doc[1]==187 and doc[2]==191: i=3
+	var depth: u32=0
+	var query=false
+	while i<doc.len:
+		let b=doc[i]
+		if b==32 or b==9 or b==13 or b==10 or b==44:
+			i+=1
+			continue
+		if b==35:
+			while i<doc.len and doc[i]!=10 and doc[i]!=13: i+=1
+			continue
+		if b==34:
+			var closed=false
+			if doc.len-i>=3 and doc[i+1]==34 and doc[i+2]==34:
+				i+=3
+				while i<doc.len:
+					if doc.len-i>=4 and doc[i]==92 and doc[i+1]==34 and doc[i+2]==34 and doc[i+3]==34:
+						i+=4
+						continue
+					if doc.len-i>=3 and doc[i]==34 and doc[i+1]==34 and doc[i+2]==34:
+						i+=3
+						closed=true
+						break
+					i+=1
+			else:
+				i+=1
+				while i<doc.len:
+					if doc[i]==92:
+						if doc.len-i<2: return false
+						i+=2
+						continue
+					if doc[i]==34:
+						i+=1
+						closed=true
+						break
+					i+=1
+			if not closed: return false
+			continue
+		if b==123:
+			if depth==0: query=true
+			depth+=1
+			i+=1
+			continue
+		if b==125:
+			if depth==0: return false
+			depth-=1
+			i+=1
+			continue
+		if b==40 or b==91:
+			depth+=1
+			i+=1
+			continue
+		if b==41 or b==93:
+			if depth==0: return false
+			depth-=1
+			i+=1
+			continue
+		if plan_launch_alpha(b):
+			let start=i
+			while i<doc.len and plan_launch_word(doc[i]): i+=1
+			if depth==0:
+				let name=doc.tail(start).take(i-start)
+				if name.len==5 and name.eq_at(0,b"query"): query=true
+				if name.len==8 and name.eq_at(0,b"mutation"): return false
+				if name.len==12 and name.eq_at(0,b"subscription"): return false
+			continue
+		i+=1
+	return depth==0 and query

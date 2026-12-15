@@ -187,3 +187,46 @@ pub fn test_ss_lineguard_1() -> bool:
 	if not ss_line_limit(line: b"{\"op\":\"calc\"}",tag: 4,cap: 64): return false
 	if not ss_line_limit(line: b"{\"op\":\"series\"}",tag: 5,cap: 4): return false
 	return ss_line_limit(line: b"{\"op\":\"node\"}",tag: 6,cap: 512)
+
+pub fn test_ss_formula_guard_0() -> bool:
+	var frames: FixedArray[u32,24]=fixed_new()
+	var p=SsExpr(pending: 0,detail: 0,other: 0,offset: 0,limit: 0,pos: 0,tag: 0,word: 0,n: 0,sp: 0)
+	if ss_enter(edit f: frames.as_mut_slice(),edit p:,d: 16,prec: 1)!=0: return false
+	return ss_enter(edit f: frames.as_mut_slice(),edit p:,d: 17,prec: 1)==3 and p.sp==6
+
+pub fn test_ss_snapshot_10() -> bool:
+	if ss_push_shortcut(epoch: 5,id: 9,latest: 0,client_epoch: 5,client_id: 9,last: 18446744073709551615,present: 15): return false
+	return ss_push_shortcut(epoch: 5,id: 9,latest: 1,client_epoch: 5,client_id: 9,last: 0,present: 15)
+
+// Equal components preserve source order. For actions with parameter
+// rows, the last nonempty signature replaces earlier ones.
+pub fn test_ss_typeguard_2() -> bool:
+	var m: FixedArray[u64,15]=fixed_new()
+	let a=sw_span(p: 0,n: 1)
+	let b=sw_span(p: 1,n: 1)
+	m[0]=b
+	m[1]=11
+	m[4]=7
+	m[5]=a
+	m[6]=22
+	m[9]=12
+	m[10]=b
+	m[11]=33
+	m[14]=17
+	if ss_sorted_rows(pool: b"ab",edit m: m.as_mut_slice(),stride: 5)!=15: return false
+	if m[1]!=22 or m[6]!=11 or m[11]!=33 or m[4]!=0 or m[14]!=0: return false
+	m[0]=a
+	m[1]=30
+	m[3]=b
+	m[4]=32
+	m[6]=a
+	m[7]=34
+	if ss_sorted_rows(pool: b"ab",edit m: m.as_mut_slice().take_mut(9),stride: 3)!=6: return false
+	return m[0]==a and m[1]==34 and m[3]==b and m[4]==32
+
+pub fn test_ss_presetguard_2() -> bool:
+	var dst: FixedArray[u8,256]=fixed_new()
+	let r=ss_template_error(kind: 2,detail: 2,name: b"captio",screen: b"",hint: b"",edit dst: dst.as_mut_slice())
+	if r==0 or not sw_eq(b: dst.as_slice(),p: as_u32(r),text: b"did you mean 'caption'?"): return false
+	let s=ss_template_error(kind: 2,detail: 3,name: b"captio",screen: b"",hint: b"",edit dst: dst.as_mut_slice())
+	return s!=0 and as_u32(s)==sw_len(s)
