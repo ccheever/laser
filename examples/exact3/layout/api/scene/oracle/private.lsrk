@@ -1,0 +1,113 @@
+pub fn test_la_scene_patches() -> bool:
+	facets fuel
+	var input: FixedArray[u64, 6]=fixed_new()
+	input[0]=1
+	input[1]=4294967296
+	input[3]=9
+	input[5]=1
+	var table: FixedArray[u64, 16]=fixed_new()
+	if not la_scene_patch_table(input: input.as_slice(), edit patches: table.as_mut_slice()): return false
+	if la_layout_job_published_child(patches: table.as_slice(), node: 1, index: 0, child: 1)!=0: return false
+	if la_layout_job_published_child(patches: table.as_slice(), node: 1, index: 1, child: 1)!=1: return false
+	if la_layout_job_published_child(patches: table.as_slice(), node: 5, index: 0, child: 1)!=1: return false
+	var rows: FixedArray[u64, 78]=fixed_new()
+	rows[0]=1
+	rows[3]=11
+	rows[26]=1
+	rows[29]=12
+	rows[52]=9
+	rows[56]=1
+	var edges: FixedArray[u64, 3]=fixed_new()
+	edges[0]=1
+	edges[2]=1
+	var s: FixedArray[u64, 22]=fixed_new()
+	let _=la_scene_job(edit s: s.as_mut_slice(), cmd: 0, base: 2, root: 2)
+	s[12]=1
+	s[13]=4294967295
+	var stack: FixedArray[u64, 8]=fixed_new()
+	var meta: FixedArray[u64, 97]=fixed_new()
+	var pool: FixedArray[u64, 265]=fixed_new()
+	var pending: FixedArray[u64, 16]=fixed_new()
+	var heap: FixedArray[u64, 4]=fixed_new()
+	var ops: FixedArray[u64, 44]=fixed_new()
+	var consumed: FixedArray[u64, 2]=fixed_new()
+	let done=la_scene_poll(edit s: s.as_mut_slice(), rows: rows.as_slice(), edges: edges.as_slice(), patches: table.as_slice(), edit stack: stack.as_mut_slice(), edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit pending: pending.as_mut_slice(), edit heap: heap.as_mut_slice(), edit ops: ops.as_mut_slice(), edit consumed: consumed.as_mut_slice())
+	if not done or s[7]!=1 or s[11]!=1 or s[13]!=4294967295 or consumed[0]!=1: return false
+	if ops[0]!=1 or ops[1]!=1 or ops[7]!=12: return false
+	let _=la_scene_job(edit s: s.as_mut_slice(), cmd: 1, base: 1, root: 0)
+	if s[3]!=0 or s[8]!=1: return false
+	let _=la_scene_job(edit s: s.as_mut_slice(), cmd: 2, base: 0, root: 0)
+	return s[3]==1 and s[14]==1
+
+pub fn test_la_scene_apply() -> bool:
+	facets fuel
+	var state: FixedArray[u64, 4]=fixed_new()
+	state[1]=4294967296
+	state[2]=4294967297
+	state[3]=1
+	var map: FixedArray[u64, 8]=fixed_new()
+	var records: FixedArray[u64, 132]=fixed_new()
+	records[1]=7
+	records[7]=19
+	var ops: FixedArray[u64, 110]=fixed_new()
+	for i in 0..<5:
+		ops[i*22+1]=7
+	ops[7]=3
+	ops[22]=3
+	ops[44]=1
+	ops[51]=27
+	ops[66]=2
+	ops[69]=9
+	ops[70]=4294967296
+	ops[71]=83
+	ops[88]=4
+	ops[94]=8
+	if la_apply_receipt(edit state: state.as_mut_slice(), edit records: records.as_mut_slice(), edit map: map.as_mut_slice(), ops: ops.as_slice())!=1: return false
+	if records[7]!=19 or state[0]!=0 or map[0]!=0: return false
+	state[0]=4294967296
+	if la_apply_receipt(edit state: state.as_mut_slice(), edit records: records.as_mut_slice(), edit map: map.as_mut_slice(), ops: ops.as_slice())!=0: return false
+	return state[0]==4294967297 and state[3]==1 and records[3]==9 and records[4]==4294967296 and records[5]==83 and records[6]==8 and records[7]==27
+
+pub fn test_la_scene_walk() -> bool:
+	facets fuel
+	var rows: FixedArray[u64, 52]=fixed_new()
+	rows[0]=2
+	rows[3]=898
+	rows[26]=1
+	rows[30]=1
+	var edges: FixedArray[u64, 3]=fixed_new()
+	edges[1]=la_graph_xy(x: 99, y: -7)
+	var stack: FixedArray[u64, 10]=fixed_new()
+	var map: FixedArray[u64, 4]=fixed_new()
+	var records: FixedArray[u64, 44]=fixed_new()
+	var pos: FixedArray[u64, 6]=fixed_new()
+	let count=la_absolute_boxes(rows: rows.as_slice(), edges: edges.as_slice(), root: 1, x: LU_SUM_MAX-1, y: LU_SUM_MIN+1, edit stack: stack.as_mut_slice(), edit map: map.as_mut_slice(), edit records: records.as_mut_slice(), edit positions: pos.as_mut_slice())
+	if count!=2 or records[23]!=2 or records[25]!=1 or records[29]!=898: return false
+	return as_i64(pos[3])==LU_SUM_MAX and as_i64(pos[4])==LU_SUM_MIN and pos[5]==0
+
+pub fn test_la_scene_capacity() -> bool:
+	facets fuel
+	var buf: FixedArray[u8, 4]=fixed_new()
+	buf[2]=123
+	var w=LaSceneWriter(pos: 0)
+	let _=la_scene_put(edit w:, edit dst: buf.as_mut_slice(), v: 513, n: 2)
+	let _=la_scene_put(edit w:, edit dst: buf.as_mut_slice(), v: 9, n: 4)
+	if w.pos!=6 or buf[0]!=1 or buf[1]!=2 or buf[2]!=123: return false
+	var plan: FixedArray[u64, 5]=fixed_new()
+	var state: FixedArray[u64, 22]=fixed_new()
+	state[2]=2
+	var rows: FixedArray[u64, 5]=fixed_new()
+	rows[2]=4294967296
+	if la_interim_plan(edit state: state.as_mut_slice(), published: rows.as_slice(), previous: rows.as_slice(), positions: rows.as_slice(), map: rows.as_slice(), edit plan: plan.as_mut_slice()): return false
+	var meta: FixedArray[u64, 81]=fixed_new()
+	meta[LA_PG_END]=257
+	meta[LA_PG_SPARSE]=129
+	meta[LA_PG_PAGES]=131
+	meta[LA_PG_LIVE]=131
+	if la_scene_directory_blocks(meta.as_slice())!=4: return false
+	let _=la_scene_retire(meta: meta.as_slice(), edit s: state.as_mut_slice())
+	if state[18]!=2 or state[19]!=2 or state[20]!=131 or state[21]!=1: return false
+	state[4]=4
+	state[9]=3
+	if la_scene_job(edit s: state.as_mut_slice(), cmd: 3, base: 0, root: 0)!=3: return false
+	return state[17]==4
