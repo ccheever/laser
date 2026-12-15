@@ -169,3 +169,17 @@ together with the live row, moving the displaced references to the
 hold. Use `la_style_retire` until it returns zero, sending each
 nonzero result once to the tree heap's drop operation. A partially
 retired hold can only be drained. Keep a single owner of each hold.
+
+## shared/factories.lsrk
+
+Use an `Arena[LaFactoryBinding]` indexed by the existing jobs registry's
+handles. `la_factory_binding` stores a named operation ID and a K service
+index. Missing is `la_factory_absent`. `la_factory_store` and
+`la_factory_load` support handle zero and distinguish missing entries.
+`la_factory_default` permits fast paths in the absence of an active
+override. `la_factory_begin` starts a `LaFactoryCall` with stages 0
+unlinked, 1 configured, 2 ordinary and 3 measured leaf. Use
+`la_factory_answer` with 0 for a configured decline, 1 for a created
+continuation, or 2 for a refusal handle. Stage 4 transfers the frame
+and stage 5 reports a refusal. Unlinked errors use the solver index
+or 8 for a measured leaf.

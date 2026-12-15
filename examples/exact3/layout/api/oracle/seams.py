@@ -76,6 +76,8 @@ def check():
     for path,names in [
             ("tree/fields",("la_tree_copy_text",)),
             ("tree/admission",("la_tree_classify","la_tree_classify_stored")),
+            ("jobs/cold",("LaSolverRegistry","la_solver_registry_new","la_solver_registry_factory",
+                          "la_solver_registry_with_guarded_configured_factory")),
             ("jobs/scheduler",("LaLayoutJob","la_job_none","la_layout_job_new","LaJobFrame",
                                "la_job_frame_push","la_job_frame_top","la_job_frame_pop","la_job_frame_charge")),
             ("graph/lifetime",("LA_GRAPH_NONE","la_graph_pair")),
@@ -122,6 +124,7 @@ def check():
              "value[0]=0xffffffff","test_la_stock_slots"),
             ("replace_generation", r"if key.index!=trace", "key.generation=0\n\t\tif key.index!=trace", "test_la_stock_tree_keys"),
             ("replace_frame", r"continuation: f.handle, kind: f.kind", "continuation: 0, kind: f.kind", "test_la_shared_job_frames"),
+            ("replace_factory", r"let configured=la_factory_load.*", "let configured=la_factory_absent()", "test_la_shared_factory"),
             ("replace_step", r"step: la_stack_parent\)", "step: la_stack_child)", "test_la_solver_stack"),
             ("replace_style", r"let restored=la_tree_read_box_style.*", "let restored=la_tree_init_box_style()", "test_la_shared_styles"),
             ("replace_memo", r"last_h: cell.last.height", "last_h: 0", "test_la_saved_leaf_memo"),

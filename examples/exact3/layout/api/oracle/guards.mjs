@@ -70,3 +70,8 @@ if (!process.argv[3] || process.argv[3] === 'styles') {
     }
   }
 }
+if (!process.argv[3] || process.argv[3] === 'factories') {
+  for (const [s, k, t] of [[7, 2, 2], [8, 2, 2], [7, 3, 2], [7, 2, 3]]) {
+    assert.equal(instance.exports.laser_la_factory_guard(s, k, t, p), s > 7 || k > 2 || t > 2 ? 4 : 0)
+  }
+}

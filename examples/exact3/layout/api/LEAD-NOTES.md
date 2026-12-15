@@ -1286,3 +1286,22 @@ Use the same exchange and drop sequence as tree. Reserve journal
 space before capture. Drop on commit or rollback in the correct
 tree heap even if the node no longer exists. Never copy a hold into
 two independently retired entries.
+
+## SolverRegistry factories
+
+### jobs
+
+For src/job.rs and src/job/cold.rs import shared/factories.lsrk.
+Keep the eight existing la_solver_registry_factory selections and the
+configured slot. Resolve each handle in the same job-owned binding
+arena with la_factory_load. Bind the typed leaf service separately.
+Use la_factory_default for pooling and cold admission. Test actual
+absence of configuration for recycling. An inactive guard still lets
+frame_non_leaf ask the configured provider. In la_factory_begin,
+a measured source has priority, including when its factory is missing.
+Call the selected named operation and la_factory_answer. Repeat only
+for a configured decline. Push the stage 4 frame with la_frame_push.
+See la_stack_select and la_stack_create in oracle/storage/solver_tests.lsrk
+for tests/frame_stack.rs. Register TextFrame the same way for
+tests/jobs.rs with its own continuation arena. The runtime override
+must use the provider's K service state.

@@ -1791,3 +1791,16 @@ include a default box in place of the restored style. The first sweep
 missed an unconditional retain of a null text block. A new plain-style
 case catches that. The final sweep refused 37/40. The remaining three
 compare an offset to the heap size before a second bounds check.
+
+## Registered factories, 335a4d45
+
+The solver test now instantiates the jobs group's registry and resolves
+the ordinary and configured handles into shared arena entries. It
+creates the parent and both child variants with a named K operation.
+The configured factory may decline, including when a guard permits
+the default fast path. A missing leaf binding returns the measured
+leaf diagnostic instead of selecting a non-leaf factory. The shared
+check passed 35 cases on each target, 822 page operations and 23 tree
+changes, with 1,843/2,950 sites approved. It caught removal of the
+configured binding and the other ten substitutions. The mutation
+sweep rejected 40/40.

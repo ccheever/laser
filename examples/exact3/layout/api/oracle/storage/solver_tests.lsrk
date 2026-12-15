@@ -32,18 +32,59 @@ fn la_stack_invoke(call: LaFrameCall, stage, id: u32, length: i32, step: fn(stag
 		finish.answer.fragment=id
 	return finish
 
+// frame_stack::factory installs the parent at index zero. The other
+// continuations are distinct for normal and intrinsic questions.
+fn la_stack_factory(node: u64, kind: u32) -> u32:
+	if as_u32(node)==0: return 0
+	if kind==2: return 2
+	return 1
+
+fn la_stack_create(edit call: LaFactoryCall, make: fn(node: u64, kind: u32) -> u32) -> bool:
+	if call.stage!=2 or call.target.operation!=41: return false
+	let id=make(node: call.frame.node, kind: call.frame.kind)
+	return la_factory_answer(edit call:, tag: 1, value: id)
+
+fn la_stack_select(registry: LaSolverRegistry, providers: Arena[LaFactoryBinding], node: u64, solver,kind: u32) -> LaFactoryCall:
+	let selected=la_solver_registry_factory(r: registry, solver:)
+	let ordinary=la_factory_load(providers:, present: selected.present, handle: selected.id)
+	let configured=la_factory_load(providers:, present: registry.configured.present, handle: registry.configured.id)
+	return la_factory_begin(node:, solver:, kind:, ordinary:, configured:, leaf: la_factory_absent(), measured: false)
+
+pub fn test_la_shared_factory() -> bool:
+	var providers: Arena[LaFactoryBinding]=arena_new(0)
+	var registry=la_solver_registry_new(block: 0)
+	if not la_factory_store(edit providers:, handle: 0, target: la_factory_binding(operation: 41, service: 0)): return false
+	if not la_factory_store(edit providers:, handle: 1, target: la_factory_binding(operation: 42, service: 73)): return false
+	let _=la_solver_registry_with_guarded_configured_factory(edit r: registry, handle: 1, active: false)
+	for solver in 0..<8:
+		var call=la_stack_select(registry:, providers:, node: 1, solver:, kind: 2)
+		if call.target.operation!=42 or call.target.service!=73 or call.stage!=1: return false
+		if not la_factory_answer(edit call:, tag: 0, value: 0): return false
+		if solver==0:
+			if not la_stack_create(edit call:, make: la_stack_factory): return false
+			if call.stage!=4 or call.frame.continuation!=2: return false
+		else:
+			if call.stage!=0 or call.error!=solver: return false
+	return true
+
 fn la_stack_run(length: i32) -> bool:
 	var owner=la_frame_owner(session: 42, generation: 1, job: 1, tree: 2, arena: 3)
 	var stack: Arena[LaFramePayload]=arena_new(0)
 	var call=la_frame_blank()
-	var popped=la_frame_payload(node: 0x100000000, solver: 0, continuation: 0, kind: 0)
+	var providers: Arena[LaFactoryBinding]=arena_new(0)
+	var registry=la_solver_registry_new(block: 0)
+	registry.flex=LaOptionalId(present: true, id: 0)
+	if not la_factory_store(edit providers:, handle: 0, target: la_factory_binding(operation: 41, service: 0)): return false
+	var root=la_stack_select(registry:, providers:, node: 0x100000000, solver: 0, kind: 0)
+	if not la_stack_create(edit call: root, make: la_stack_factory): return false
+	var popped=root.frame
 	if not la_frame_push(edit owner:, edit stack:, frame: popped): return false
 	var stage: u32=0
 	var budget: FixedArray[u32, 1]=fixed_new()
 	for poll in 0..<7:
 		budget[0]=1
 		if not la_frame_begin(edit owner:, stack:, waiting: false, recording: false, inline_cache: 0, remaining: 1, edit call:): return false
-		let parent=call.frame.node==0x100000000
+		let parent=call.frame.continuation==0
 		var turn=la_solver_open(call:, mode: 0, allow: false, opt_in: false)
 		var reply=la_solver_reply(4)
 		if parent:
@@ -60,7 +101,10 @@ fn la_stack_run(length: i32) -> bool:
 			if stage==2 and (taken.minimum!=length or taken.maximum!=length): return false
 			if stage==4 and taken.fragment!=5: return false
 		if reply.tag==1:
-			let next=la_frame_payload(node: reply.node, solver: reply.solver, continuation: 1, kind: reply.kind)
+			var created=la_stack_select(registry:, providers:, node: reply.node, solver: reply.solver, kind: reply.kind)
+			if not la_stack_create(edit call: created, make: la_stack_factory): return false
+			let next=created.frame
+			if (next.continuation==2)!=(reply.kind==2): return false
 			if not la_frame_push(edit owner:, edit stack:, frame: next): return false
 		else:
 			let estimate=not parent and length==0 and call.frame.kind!=2
