@@ -139,3 +139,4 @@ def codec(name, marker, packet):
 wire=(src.parent/"wire.rs").read_text()
 doc=(src.parent/"exgl.rs").read_text()
 codec("exgl","/// Encode a document",doc[doc.index("fn document("):doc.index("fn decode_raw(")])
+codec("shadow","fn encode_base64(",wire[wire.index("fn layers("):wire.index("fn encode_bytes(")])
