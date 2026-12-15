@@ -1123,3 +1123,16 @@ slices. Eighteen additional Rust cases include duplicate theme labels,
 wide-gamut refusals, transforms and a 123-command path with and without
 a final illegal command. The C runner starts at zero words and doubles
 until K can decide each case. Both long paths reached a decision.
+
+The served-products case also runs with stored reply order. The
+core-link served_two_key.contract case runs as supplied, without the
+field pointer and with stored reply order. The four resulting flag
+words were 68, 67, 66 and 71 in that order. All 48 envelope comparisons
+use Rust output as the only oracle.
+
+The overlay drops selects_style, native_kind, scene_table,
+has_reorder_handle, ancestor_nodes, accessibility_rows, names_role and
+native_style_group. Each was subsumed by the K code called above it.
+The first compile reported E0432 because the original Canvas file
+still imported scene_table. The overlay now also drops that unused
+import line. The 158 joined tests pass without these definitions.

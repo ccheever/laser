@@ -20,6 +20,9 @@ def install_selection(tool):
         source = target.read_text()
         functions = (adapter / shim).read_text().strip()
         if shim == "canvas.rs":
+            unused = "use super::{literal_string, scene_table};\n"
+            assert source.startswith(unused)
+            source = source[len(unused):]
             functions += "\n\n" + (adapter / "canvas_live.rs").read_text().strip()
             source += "\n" + (adapter / "draw.rs").read_text()
         for body in functions.split("\n\n"):
@@ -28,6 +31,15 @@ def install_selection(tool):
             end = source.index("\n}", start) + 2
             source = source[:start] + body + source[end:]
         if shim == "queries.rs":
+            # These internal helpers are subsumed by their K callers.
+            # Leave no Rust fallback in the disposable linked crate.
+            for name in ("selects_style", "native_kind", "scene_table", "has_reorder_handle",
+                         "ancestor_nodes", "accessibility_rows", "names_role", "native_style_group"):
+                a = source.index("\nfn " + name + "(") + 1
+                b = source.index("\n}", a) + 2
+                while a > 1 and source[:a].splitlines()[-1].startswith("///"):
+                    a = source.rindex("\n", 0, a-1) + 1
+                source = source[:a] + source[b:]
             a=source.index("    pub(crate) fn for_envelope(",source.index("impl OriginCollection {"))
             b=source.index("\n}",a)
             source=source[:a]+(adapter/"origin_impl.rs").read_text()+source[b:]

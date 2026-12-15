@@ -260,9 +260,9 @@ default stack size. The full replays then passed on native and Wasm.
   approved and 4,930 residual Lean sites. In that overlay, 125
   Apple tool tests passed with 6 ignored and 13 macOS library tests
   passed with 1 ignored. The filters cover selection and Swift hooks.
-* Selection passed 4,389 differential vectors and five private checks
+* Selection passed 4,409 differential vectors and five private checks
   on each native arm and Wasm. Lean approved 6123 with 3933 residual in the
-  library and 79,354 with 19,896 residual in the Wasm tests. All 105 adapter
+  library and 79,522 with 19,896 residual in the Wasm tests. All 105 adapter
   bypasses were rejected. Four role queries agreed on a million generated
   expressions. The 378 style cases each exercise eleven queries. The standalone
   style sweep rejected all 271 changes. The grid sweep rejected 45 of 48
@@ -475,3 +475,18 @@ cases grew to 283, of which 145 had accepted roots. The native
 comparison and all 105 adapter bypass checks passed. The five Rust
 filters passed 125, 13, 13, one and six tests. npm run check passed
 22 of 22 tests and checked 2,092 references with no errors.
+
+The combined 204-source check is in the typed_registry_rerun section
+of merge-collection-update5.json. All five joined filters passed.
+The diagnostics check passed 26 iOS and 128 macOS tests, with 77
+macOS cases ignored. The same Swift ceiling failed on stock Rust and
+on the overlay (424 passed, one failed, 43 ignored). The symbols check
+again rejected stale evidence for mutations.json.
+
+Four more collection fixtures exercise served order, composite keys
+with and without mapped fields and the combined case. The updated
+235-source check passed 4,414 tests per target, 105 adapter bypasses
+and all five Rust filters. Removing eight unused Rust helpers first
+produced E0432 in selection/canvas.rs, “unresolved import
+super::scene_table”. Removing that unused import from the generated
+overlay restored the build. No Rust test changed.

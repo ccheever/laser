@@ -14,6 +14,10 @@ pub(super) fn cases() {
         "timer-only",
         "account-projected",
         "wall-only",
+        "order-served",
+        "two-key",
+        "two-key-unmapped",
+        "two-key-served",
     ];
     for (i,path) in fixtures.iter().enumerate() {
         let cache=std::path::Path::new(ORIGIN_SCRATCH).join(format!("fixture-{i}.bin"));
@@ -21,12 +25,24 @@ pub(super) fn cases() {
             // Match the substitutions in build/origin_tests.rs and
             // also isolate wall reads with neither timer nor elapsed call.
             let source=match *path {
-                "write-clock"|"timer-only"|"wall-only"|"account-projected"=>{
-                    let source=root.join(fixtures[match *path {"write-clock"=>0,"account-projected"=>6,_=>5}]);
+                "write-clock"|"timer-only"|"wall-only"|"account-projected"|
+                "order-served"|"two-key"|"two-key-unmapped"|"two-key-served"=>{
+                    let source=root.join(fixtures[match *path {"write-clock"=>0,"account-projected"=>6,
+                        "order-served"|"two-key"|"two-key-unmapped"|"two-key-served"=>2,_=>5}]);
                     let dir=std::path::Path::new(ORIGIN_SCRATCH).join(path);
                     std::fs::create_dir_all(&dir).unwrap();
                     let input=std::fs::read_to_string(&source).unwrap();
                     let changed=match *path {
+                        "order-served"=>input.replace("order (id)","order served"),
+                        "two-key"|"two-key-unmapped"|"two-key-served"=>{
+                            let sample=root.join("engine/core-link/tests/fixtures/served_two_key.contract");
+                            let two=std::fs::read_to_string(sample).unwrap();
+                            match *path {
+                                "two-key-unmapped"=>two.replace("  title from \"/name\"\n",""),
+                                "two-key-served"=>two.replace("order (org, id)","order served"),
+                                _=>two,
+                            }
+                        }
                         "write-clock"=>input.replace("notes.add(Note(title=draft))","notes.add(Note(title=performanceNow().toString()))"),
                         "account-projected"=>input.replace("order (id)", "order (title desc)"),
                         _=>{
