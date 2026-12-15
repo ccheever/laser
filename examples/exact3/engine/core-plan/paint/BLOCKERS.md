@@ -97,7 +97,8 @@ case and compares the SHA-256 of both emitted candidates.
 
 
 The stock candidate counts 83 apps, 103 plans and 16 fixtures. The
-committed census.tsv begins with 81 apps. A difference on stock keeps
+committed census.tsv begins with 81 apps and 101 plans. The additional
+plans are frame and web-fixture/routes/appearance. A difference on stock keeps
 rung 3 open even if the candidates match exactly.
 
 ## Missing production links

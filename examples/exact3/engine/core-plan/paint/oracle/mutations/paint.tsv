@@ -1,11 +1,11 @@
 file	line	class	was	became	result	seconds	source
-paint.lsrk	24	1	or	and	refused	6	if code==5 or code==6:
-paint.lsrk	34	1	sub==2	true	refused	9	if sub==2: tag=7
-paint.lsrk	39	1	code==23	false	refused	7	if code==23:
-paint.lsrk	46	1	==	!=	refused	6	if tag==2 or tag==3: y=b
-paint.lsrk	67	1	point<cap	false	refused	6	if point<cap: return f32_to_bits(f64_to_f32(point))
-paint.lsrk	75	1	relative	false	refused	7	if relative: point=(point*factor)*size
-paint.lsrk	98	1	or	and	refused	5	if code>=32 or field>32 or tag>10 or side>=4: return 1
-paint.lsrk	101	1	field==31	false	refused	7	if field==31: slot=31+side
-paint.lsrk	101	1	field==31	true	refused	7	if field==31: slot=31+side
-paint.lsrk	127	1	or	and	refused	8	if code==22 or code==27: x=x&255
+paint.lsrk	25	1	>	>=	refused	4	if sub>3: return 1
+paint.lsrk	27	1	sub==3	false	refused	5	if sub==3: tag=7
+paint.lsrk	37	1	sub>255	true	refused	5	if sub>255: return 1
+paint.lsrk	68	1	point<cap	false	refused	4	if point<cap: return f32_to_bits(f64_to_f32(point))
+paint.lsrk	93	1	and	or	refused	5	if code==32 and field==45 and tag==2 and side==0:
+paint.lsrk	102	1	field==31	true	refused	5	if field==31: slot=31+side
+paint.lsrk	111	1	field==31	false	refused	5	if field==31: slot=40+side
+paint.lsrk	120	1	==	!=	refused	4	if code==13:
+paint.lsrk	123	1	==	!=	refused	5	if code==17:
+paint.lsrk	126	1	==	!=	refused	4	if code==18:

@@ -302,7 +302,7 @@ available. Build output goes into the supplied Cargo target directory.
 
 The main production fragments contain 1,292 lines of K. Excluding
 vectors, sampled mutations, evidence and vendored files, the harness and
-checks occupy 1,690 lines, with another 547 lines for the Rust adapter
+checks occupy 1,705 lines, with another 547 lines for the Rust adapter
 and its installer. No scaffolding counts toward coverage. The installer
 copies the reference into scratch, replaces only the adapted entry points
 and links the host admission generator and the library to the K archive.
