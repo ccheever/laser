@@ -193,3 +193,20 @@ Both passed unchanged on the new run. Neither a test change nor an
 adapter change was needed. Run the default check sequentially. Use
 separate Cargo targets when comparing two concurrent debug builds.
 The failed run did not publish evidence.
+
+## Admission benchmark after the compiler update
+
+[Raw pairs](samples.json) use the same release archive as the integration
+on compiler 9d7587d8. The loop alternates which executable mode runs first
+in nine pairs. Each measures 500,000 iterations of an open, replace, page
+commit and six reads with limits 0, 1, 255, 256, 257 and usize::MAX.
+All 18 checksums equal 14,000,000.
+
+| 4.5 million decisions | Median elapsed | Highest process RSS |
+|---|---:|---:|
+| Rust | 5.87 ms | 2,048 KiB |
+| K through the generated binding | 54.14 ms | 2,176 KiB |
+
+The median paired slowdown was 9.22×. The shared machine was also
+running the extended tests and mutation checks. The loop calls K once
+per admission. A batch interface would measure a different workload.
