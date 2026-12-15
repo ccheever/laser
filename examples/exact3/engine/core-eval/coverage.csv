@@ -1,11 +1,11 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 engine/core-eval/src/bounds.rs,77,src,complete,0,bounds.lsrk,Expanded size for prefix values with ordinary errors.
 engine/core-eval/src/callback.rs,150,src,complete,0,callback.lsrk,Frame and predicate progression. Incremental size checked before restarting.
-engine/core-eval/src/calls.rs,548,src,partial,0,calls.lsrk wire.lsrk,Roster arity only. Call implementations pending.
-engine/core-eval/src/expressions.rs,351,src,partial,0,expressions.lsrk lib.lsrk,All operators. Scope depth cut missing.
+engine/core-eval/src/calls.rs,548,src,partial,0,calls.lsrk trig.lsrk wire.lsrk routes.lsrk,String number list calendar and formatting calls. Route validation and transitions. Redirects and rooted metadata limited.
+engine/core-eval/src/expressions.rs,351,src,complete,0,expressions.lsrk lib.lsrk,All operators. Checked lexical cut.
 engine/core-eval/src/format/locale.rs,480,src,complete,0,locale.lsrk format.lsrk,CLDR templates grouping plurals and wall time.
 engine/core-eval/src/format/mod.rs,702,src,complete,0,format.lsrk numbers.lsrk locale.lsrk,Date and digits with built-in English table and plan selection.
-engine/core-eval/src/lib.rs,1084,src,partial,0,lib.lsrk wire.lsrk expressions.lsrk,Lowering and scope driver. Missing derive nesting markers and trap context.
+engine/core-eval/src/lib.rs,1084,src,partial,0,lib.lsrk wire.lsrk expressions.lsrk traps.lsrk,Lowering and scope driver. Nested body fuel and marker events. Nested trap reporting and shared value identity incomplete.
 engine/core-eval/src/lists.rs,326,src,complete,2,lists.lsrk value.lsrk,Counted prefix values and stable merge with caller scratch.
 engine/core-eval/src/native_props.rs,348,src,complete,2,native_props.lsrk record.lsrk,Schema JSON and typed traversal in K with borrowed scratch.
 engine/core-eval/src/record.rs,75,src,complete,2,record.lsrk value.lsrk numbers.lsrk,Bounded Exact3 values. Streaming quote and numeric writes.

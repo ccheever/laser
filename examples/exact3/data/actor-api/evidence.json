@@ -1,32 +1,47 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "af0e038d40604495d1dd9d5f1d0fccee0baa4487",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "entry": "./check.sh",
   "oracle": {
     "commands": [
       "cargo build --offline --locked --release --lib -p exact-data-actor-api -p exact-model",
-      "rustc --edition=2021 -Cpanic=abort -Clto=thin -O $LANE_ROOT/laser/examples/exact3/data/actor-api/oracle/main.rs -L dependency=$LANE_ROOT/scratch/target/release/deps --extern exact_data_actor_api=$LANE_ROOT/scratch/target/release/libexact_data_actor_api.rlib --extern exact_model=$LANE_ROOT/scratch/target/release/libexact_model.rlib -L dependency=$LANE_ROOT/scratch/target/release/build/toml/406d9e81c9172673/out -L dependency=$LANE_ROOT/scratch/target/release/build/unicode-ident/76bf4ef1cf3f939f/out -L dependency=$LANE_ROOT/scratch/target/release/build/exact-engine-wire/58cdf055bba66c20/out -L dependency=$LANE_ROOT/scratch/target/release/build/exact-engine-wire/3dab5bf48d486dd0/out -L dependency=$LANE_ROOT/scratch/target/release/build/exact-engine-wire/8ce9b6eb8568a6b6/out -L dependency=$LANE_ROOT/scratch/target/release/build/itoa/109d90c86aaeb853/out -L dependency=$LANE_ROOT/scratch/target/release/build/quote/d4d52ad6274aaed1/out -L dependency=$LANE_ROOT/scratch/target/release/build/quote/6629ff850b6c2a59/out -L dependency=$LANE_ROOT/scratch/target/release/build/quote/77bc23c4e091ca27/out -L dependency=$LANE_ROOT/scratch/target/release/build/exact-data-actor-api/67fe89f838a16142/out -L dependency=$LANE_ROOT/scratch/target/release/build/toml_parser/e59264addcd934a3/out -L dependency=$LANE_ROOT/scratch/target/release/build/serde_spanned/efa4d813961550ca/out -L dependency=$LANE_ROOT/scratch/target/release/build/exact-model/d7088e3fe24da528/out -L dependency=$LANE_ROOT/scratch/target/release/build/serde_core/18b4176bfbed1bb9/out -L dependency=$LANE_ROOT/scratch/target/release/build/serde_core/3249af5d7b8720e3/out -L dependency=$LANE_ROOT/scratch/target/release/build/serde_core/1b4cd0d6c2520fbd/out -L dependency=$LANE_ROOT/scratch/target/release/build/serde_core/dde6cbac4c01f632/out -L dependency=$LANE_ROOT/scratch/target/release/build/serde_core/315c944b5291db8d/out -L dependency=$LANE_ROOT/scratch/target/release/build/serde_core/499fa8931be273e8/out -L dependency=$LANE_ROOT/scratch/target/release/build/proc-macro2/3cc0d0e47947ad90/out -L dependency=$LANE_ROOT/scratch/target/release/build/proc-macro2/80c92816ca7d79b3/out -L dependency=$LANE_ROOT/scratch/target/release/build/proc-macro2/094cc3e4853eee0f/out -L dependency=$LANE_ROOT/scratch/target/release/build/syn/1c6930c2aa440fc5/out -L dependency=$LANE_ROOT/scratch/target/release/build/winnow/1be21247869cfc8e/out -L dependency=$LANE_ROOT/scratch/target/release/build/zmij/9dd2b104250079e5/out -L dependency=$LANE_ROOT/scratch/target/release/build/zmij/37c498ad24f4ebfd/out -L dependency=$LANE_ROOT/scratch/target/release/build/zmij/71004e2288cc996a/out -L dependency=$LANE_ROOT/scratch/target/release/build/serde_derive/9aa39b584e4f9367/out -L dependency=$LANE_ROOT/scratch/target/release/build/toml_writer/b972b72ba5d52c23/out -L dependency=$LANE_ROOT/scratch/target/release/build/toml_datetime/bd937bd03cea1da8/out -L dependency=$LANE_ROOT/scratch/target/release/build/serde_json/bd638d2ffdcb7898/out -L dependency=$LANE_ROOT/scratch/target/release/build/serde_json/435d4cd21c52a18b/out -L dependency=$LANE_ROOT/scratch/target/release/build/serde_json/3330ffd0488205c3/out -L dependency=$LANE_ROOT/scratch/target/release/build/serde/13a9b214e896cd4c/out -L dependency=$LANE_ROOT/scratch/target/release/build/serde/2fa800eb92c90f42/out -L dependency=$LANE_ROOT/scratch/target/release/build/serde/3b8149fe77c1b616/out -L dependency=$LANE_ROOT/scratch/target/release/build/memchr/7a4fa31c9d70b0e3/out -o $LANE_ROOT/scratch/actor/oracle",
+      "rustc --edition=2021 -Cpanic=abort -Clto=thin -O $LANE_ROOT/laser/examples/exact3/data/actor-api/oracle/main.rs -L dependency=$LANE_ROOT/scratch/target/release/deps --extern exact_data_actor_api=$LANE_ROOT/scratch/target/release/libexact_data_actor_api.rlib --extern exact_model=$LANE_ROOT/scratch/target/release/libexact_model.rlib -L dependency=$LANE_ROOT/scratch/target/release/build/toml/406d9e81c9172673/out -L dependency=$LANE_ROOT/scratch/target/release/build/unicode-ident/76bf4ef1cf3f939f/out -L dependency=$LANE_ROOT/scratch/target/release/build/exact-engine-wire/58cdf055bba66c20/out -L dependency=$LANE_ROOT/scratch/target/release/build/exact-engine-wire/3dab5bf48d486dd0/out -L dependency=$LANE_ROOT/scratch/target/release/build/exact-engine-wire/8ce9b6eb8568a6b6/out -L dependency=$LANE_ROOT/scratch/target/release/build/itoa/109d90c86aaeb853/out -L dependency=$LANE_ROOT/scratch/target/release/build/quote/d4d52ad6274aaed1/out -L dependency=$LANE_ROOT/scratch/target/release/build/quote/6629ff850b6c2a59/out -L dependency=$LANE_ROOT/scratch/target/release/build/quote/77bc23c4e091ca27/out -L dependency=$LANE_ROOT/scratch/target/release/build/exact-data-actor-api/67fe89f838a16142/out -L dependency=$LANE_ROOT/scratch/target/release/build/toml_parser/e59264addcd934a3/out -L dependency=$LANE_ROOT/scratch/target/release/build/serde_spanned/efa4d813961550ca/out -L dependency=$LANE_ROOT/scratch/target/release/build/exact-model/d7088e3fe24da528/out -L dependency=$LANE_ROOT/scratch/target/release/build/serde_core/18b4176bfbed1bb9/out -L dependency=$LANE_ROOT/scratch/target/release/build/serde_core/3249af5d7b8720e3/out -L dependency=$LANE_ROOT/scratch/target/release/build/serde_core/1b4cd0d6c2520fbd/out -L dependency=$LANE_ROOT/scratch/target/release/build/serde_core/dde6cbac4c01f632/out -L dependency=$LANE_ROOT/scratch/target/release/build/serde_core/315c944b5291db8d/out -L dependency=$LANE_ROOT/scratch/target/release/build/serde_core/499fa8931be273e8/out -L dependency=$LANE_ROOT/scratch/target/release/build/proc-macro2/3cc0d0e47947ad90/out -L dependency=$LANE_ROOT/scratch/target/release/build/proc-macro2/80c92816ca7d79b3/out -L dependency=$LANE_ROOT/scratch/target/release/build/proc-macro2/094cc3e4853eee0f/out -L dependency=$LANE_ROOT/scratch/target/release/build/syn/1c6930c2aa440fc5/out -L dependency=$LANE_ROOT/scratch/target/release/build/winnow/1be21247869cfc8e/out -L dependency=$LANE_ROOT/scratch/target/release/build/zmij/9dd2b104250079e5/out -L dependency=$LANE_ROOT/scratch/target/release/build/zmij/37c498ad24f4ebfd/out -L dependency=$LANE_ROOT/scratch/target/release/build/zmij/71004e2288cc996a/out -L dependency=$LANE_ROOT/scratch/target/release/build/serde_derive/9aa39b584e4f9367/out -L dependency=$LANE_ROOT/scratch/target/release/build/toml_writer/b972b72ba5d52c23/out -L dependency=$LANE_ROOT/scratch/target/release/build/toml_datetime/bd937bd03cea1da8/out -L dependency=$LANE_ROOT/scratch/target/release/build/serde_json/bd638d2ffdcb7898/out -L dependency=$LANE_ROOT/scratch/target/release/build/serde_json/435d4cd21c52a18b/out -L dependency=$LANE_ROOT/scratch/target/release/build/serde_json/3330ffd0488205c3/out -L dependency=$LANE_ROOT/scratch/target/release/build/serde/13a9b214e896cd4c/out -L dependency=$LANE_ROOT/scratch/target/release/build/serde/2fa800eb92c90f42/out -L dependency=$LANE_ROOT/scratch/target/release/build/serde/3b8149fe77c1b616/out -L dependency=$LANE_ROOT/scratch/target/release/build/exact-explore/3b582ff4971c9a9a/out -L dependency=$LANE_ROOT/scratch/target/release/build/memchr/7a4fa31c9d70b0e3/out -o $LANE_ROOT/scratch/actor/oracle",
       "$LANE_ROOT/scratch/actor/oracle"
     ],
-    "vectors_sha256": "97321623bc4aa7ea8b515d1bb32342245e87ec02691a1b0d15c9d9bcf58b0625",
-    "cases": 24
+    "vectors_sha256": "ca8981e87ecdfd85888a384cc50ea446ed1ecadf2198166d93b0595be02e7485",
+    "cases": 30
   },
   "rung1": {
     "commands": [
       "$LASER verify $LANE_ROOT/scratch/actor/actor.lsrk --lean --json",
       "$LASER build $LANE_ROOT/scratch/actor/actor.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/actor --static-lib $LANE_ROOT/scratch/actor/libactor.a"
     ],
-    "source_sha256": "ca4a6e920cea520a6a0f3e9314daeef0fae85a65210dd63bdab43420b0f6b784",
-    "approved": 18,
-    "residual": 0
+    "source_sha256": "f278099cb9df77121446149b53b8ccd4bbc0339ff0d71cb8894a24b2599dd8ec",
+    "approved": 331,
+    "residual": 297
   },
   "rung2": {
     "commands": [
       "$LASER test $LANE_ROOT/scratch/actor/vectors.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/actor/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/actor/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/actor/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/actor/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/actor/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/actor/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/actor/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/actor/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/actor/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/actor/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/actor/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/actor/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/actor/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/actor/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/actor/mutant.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/actor/mutant.lsrk --json"
     ],
-    "tests": 24,
+    "tests": 35,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -36,15 +51,143 @@
       [
         "stage==2: return 1",
         "stage==1: return 1",
-        6
+        1
+      ],
+      [
+        "stage==4 and event==8",
+        "stage==3 and event==8",
+        1
+      ],
+      [
+        "if p!=0: return 14",
+        "if p!=0: return 13",
+        1
+      ],
+      [
+        "q[15]==2:",
+        "q[15]==3:",
+        1
+      ],
+      [
+        "m[p+10]-=bytes",
+        "m[p+10]-=0",
+        1
+      ],
+      [
+        "if q[11]!=2",
+        "if q[11]!=1",
+        1
+      ],
+      [
+        "seq<=m[p+8]",
+        "seq<m[p+8]",
+        1
+      ],
+      [
+        "if m[p+6]!=0 or m[p+5]>=3",
+        "if m[p+5]>=3",
+        1
+      ],
+      [
+        "m[p+2]==q[9]: return 34",
+        "m[p+2]!=q[9]: return 34",
+        1
+      ],
+      [
+        "if not retiring and fence:",
+        "if retiring and fence:",
+        1
+      ],
+      [
+        "m[5]=0",
+        "m[5]=2",
+        1
+      ],
+      [
+        "q[16]=1",
+        "q[16]=2",
+        1
+      ],
+      [
+        "request[x+4+j]!=reply",
+        "request[x+4+j]==reply",
+        1
+      ],
+      [
+        "if as_u64(key.len)>q[5]",
+        "if as_u64(key.len)>q[6]",
+        1
+      ],
+      [
+        "m[h+1]=q[1]",
+        "m[h+1]=q[1]+1",
+        1
+      ],
+      [
+        ") == reply.",
+        ") != reply.",
+        1
       ]
     ]
   },
   "wasm32": {
     "commands": [
-      "$LASER build $LANE_ROOT/scratch/actor/vectors.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/actor/vectors.wasm",
+      "$LASER build $LANE_ROOT/scratch/actor/vectors.lsrk --target=wasm32 --release --lean --wasm-ld-arg -z --wasm-ld-arg stack-size=4194304 -o $LANE_ROOT/scratch/actor/vectors.wasm",
       "node $LANE_ROOT/laser/examples/exact3/explore/oracle/wasm.js $LANE_ROOT/scratch/actor/vectors.wasm"
     ],
-    "passed": 24
+    "passed": 35
+  },
+  "rung3": {
+    "commands": [
+      "/Applications/Xcode.app/Contents/Developer/usr/bin/python3 $LANE_ROOT/laser/examples/exact3/explore/oracle/integrate.py"
+    ],
+    "prebuild": "cargo build --offline --locked -p exact-cli --bins",
+    "exact-data-actor-api": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-data-actor-api -- --test-threads=1",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0
+    },
+    "exact-engine-js-carrier": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-engine-js-carrier -- --test-threads=1",
+      "passed": 52,
+      "failed": 2,
+      "ignored": 0,
+      "exit": 101,
+      "failures": [
+        "a_pump_never_waits_on_a_retired_runtime",
+        "the_collection_launcher_uses_the_rust_data_crate"
+      ],
+      "diagnostics": [
+        "engine/js-carrier/tests/account_ibex.rs:1250:39:\ncalled `Result::unwrap()` on an `Err` value: \"the pump waited 183.042\u00b5s for the retired runtime's call to end; the retired runtime woke the host 1 times\"",
+        "engine/js-carrier/tests/hostless_ibex.rs:1143:68:\ncalled `Result::unwrap()` on an `Err` value: \"$LANE_ROOT/scratch/actor/workspace/engine/js-carrier/../../runner: No such file or directory (os error 2)\""
+      ]
+    },
+    "exact-session-verify": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-session-verify -- --test-threads=1",
+      "passed": 113,
+      "failed": 7,
+      "ignored": 16,
+      "exit": 101,
+      "failures": [
+        "a_handle_answers_at_once_and_wait_takes_the_receipt",
+        "seeded_lost_clear_replays_each_edit_and_reports_the_missing_patch",
+        "seeded_notes_save_reports_the_wire_body_and_replays_the_two_inputs",
+        "closed_statics_and_thread_local_inventory_covers_five_crates",
+        "q7_measurement_over_23_properties_on_in_tree_apps_triggers_certifier",
+        "notes_dropped_save_guards_are_caught",
+        "notes_reaches_each_route_and_names_each_control"
+      ],
+      "diagnostics": [
+        "session/verify/tests/cli.rs:134:66:\ncalled `Option::unwrap()` on a `None` value",
+        "session/verify/tests/cli.rs:217:5:\nassertion `left == right` failed: {",
+        "session/verify/tests/cli.rs:189:60:\ncalled `Option::unwrap()` on a `None` value",
+        "session/verify/tests/exact_state.rs:433:9:\nunlisted non-test statics in 5-crate runtime:",
+        "session/verify/tests/footprints_and_certify.rs:308:52:\nproperty parses: CompileError { pass: \"syntax\", id: \"syntax-legacy-boolean-op\", message: \"`or` was retired in Contract Slate v1 (LLP 1248): write `||`\", span: Span { line: 2, col: 17, end_col: 19, source_id: 0 }, file: None, related: [] }",
+        "session/verify/tests/id_and_enum.rs:544:5:\nexpected save guard line in apps/notes",
+        "session/verify/tests/verify.rs:110:5:\nassertion `left == right` failed\n  left: \"incomplete (hostless): 9 held, 0 false, 1 unknown\""
+      ]
+    }
   }
 }

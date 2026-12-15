@@ -1,0 +1,38 @@
+const ply_max_realtime_chunk: u32=512
+
+@export_abi
+pub fn ply_stream(generation, rate: u32) -> u64:
+	return (as_u64(generation)<<32)|as_u64(rate)
+
+@export_abi
+pub fn ply_configure(previous, rate: u32) -> u64:
+	if rate<8000 or rate>192000: return 0
+	var generation=previous+%1
+	if generation==0: generation=1
+	return ply_stream(generation:, rate:)
+
+@export_abi
+pub fn ply_volume(level: u32, stopped: bool) -> u32:
+	if level>1000: return 65536
+	if stopped: return level|32768
+	return level
+
+@export_abi
+pub fn ply_chunk(remaining: u64) -> u32:
+	if remaining>512: return ply_max_realtime_chunk
+	return as_u32(remaining)
+
+@export_abi
+pub fn ply_render(total: u64, active, rate: u32, busy: bool) -> u32:
+	if total==0: return 0
+	if active==0 or rate!=active: return 2
+	if busy: return 1
+	return 3
+
+@export_abi
+pub fn ply_stereo(left, right: Slice[f32], edit dst: Slice[f32]) -> u32:
+	if left.len!=right.len or dst.len/2<left.len: return 0
+	for i in 0..<left.len:
+		dst[2*i]=left.at(i)
+		dst[2*i+1]=right.at(i)
+	return left.len

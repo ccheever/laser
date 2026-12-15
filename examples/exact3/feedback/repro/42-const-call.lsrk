@@ -1,0 +1,6 @@
+// laser check 42-const-call.lsrk -> [LSR0114] invalid constant CC_SIZE. expression does not match the declared constant type. The call returns u32, the declared type.
+fn cc_size(text: Slice[u8]) -> u32:
+	return text.len
+const CC_SIZE: u32=cc_size(b"1u32")
+pub fn test_cc_length() -> bool:
+	return CC_SIZE==4

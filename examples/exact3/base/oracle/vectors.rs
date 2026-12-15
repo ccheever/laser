@@ -153,18 +153,31 @@ fn vector() {
         end();
     }
 }
+include!("shared_vectors.rs");
 fn main() {
     println!(
         "fn base_expected(a,b: Slice[u8]) -> bool:\n\tif b.len>a.len: return false\n\tfor i in 0..<b.len:\n\t\tif a[i]!=b[i]: return false\n\treturn true"
     );
     match std::env::args().nth(1).unwrap().as_str() {
-        "text" => text(),
+        "text" => {
+            text();
+            scalars();
+        }
+        "radix" => radix(),
+        "cursor" => cursor(),
+        "checksum" => checksum(),
         "vector" => vector(),
         "number" => number(),
         "order" => order(),
-        "table" => table(),
+        "table" => {
+            table();
+            bits();
+        }
         "codec" => codec(),
-        "json" => json(),
+        "json" => {
+            json();
+            tokens();
+        }
         "digest" => digest(),
         _ => panic!("unknown module"),
     }

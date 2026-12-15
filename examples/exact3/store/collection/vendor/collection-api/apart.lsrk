@@ -1,0 +1,288 @@
+// Batch slots are pairs of byte handles. Zero means delete or missing.
+// An ordered field index keeps only matching puts from this collection.
+fn ca_field_key(edit h: Slice[u64], record, number: u32) -> u32:
+	let n=as_u32(h[record])
+	if n<7 or n>CA_NONE-4: return ca_fail(edit h:, code: CA_LENGTH)
+	let p=ca_reserve(edit h:, n: n+4)
+	if p==0: return 0
+	let copied=ca_append(edit h:, dst: p, offset: 0, src: record, desc: false)
+	let family=ca_put(edit h:, p:, i: 6, v: 6)
+	for j in 0..<4:
+		let ok=ca_put(edit h:, p:, i: n+j, v: as_u8(number>>(24-8*j)))
+	return p
+
+fn ca_prefix_matches(h: Slice[u64], key, prefix: u32) -> bool:
+	if h[key]<h[prefix]: return false
+	let n=as_u32(h[prefix])
+	for i in 0..<n:
+		if ca_byte(h:, p: key, i:)!=ca_byte(h:, p: prefix, i:): return false
+	return true
+
+fn ca_field_puts(edit h: Slice[u64], batch, prefix: u32) -> CaMap:
+	var m=ca_map(bytes: true)
+	let n=as_u32(h[batch])
+	for i in 0..<n:
+		let p=as_u32(h[batch+1+i])
+		let k=as_u32(h[p])
+		if h[p+1]==0 or h[k]<7 or ca_byte(h:, p: k, i: 6)!=6: continue
+		if not ca_prefix_matches(h:, key: k, prefix:): continue
+		let old=ca_insert(edit h:, edit m:, key: k, value: as_u32(h[p+1]))
+		if h[1]!=0: return m
+	return m
+
+fn ca_apart_keys(edit h: Slice[u64], c, record: u32) -> u32:
+	let fields=as_u32(h[c+4])
+	let n=as_u32(h[fields])
+	let output=ca_vec(edit h:, n:)
+	if output==0: return 0
+	var count: u32=0
+	for i in 0..<n:
+		let f=as_u32(h[fields+1+i])
+		if h[f+3]==0: continue
+		let k=ca_field_key(edit h:, record:, number: as_u32(h[f]))
+		if k==0: return 0
+		h[output+1+count]=as_u64(k)
+		count+=1
+	h[output]=as_u64(count)
+	return output
+
+fn ca_apart_puts(edit h: Slice[u64], c, record: u32, puts: CaMap) -> u32:
+	let keys=ca_apart_keys(edit h:, c:, record:)
+	if keys==0: return 0
+	let n=as_u32(h[keys])
+	for i in 0..<n:
+		let at=ca_find(h:, m: puts, key: as_u32(h[keys+1+i]))
+		h[keys+1+i]=0
+		if at!=0: h[keys+1+i]=h[at+1]
+	return keys
+
+fn ca_summary(edit h: Slice[u64], slot, bytes: u32) -> u32:
+	let p=ca_alloc(edit h:, n: 4)
+	if p==0: return 0
+	let n=as_u32(h[bytes])
+	var v=ca_start()
+	var w: FixedArray[u32, 64]=fixed_new()
+	for i in 0..<n:
+		let ok=ca_feed(edit v:, edit w:, at: as_u64(i), byte: ca_byte(h:, p: bytes, i:))
+	let first=ca_finish_hash(edit v:, edit w:, n: as_u64(n))
+	h[p]=as_u64(slot)
+	h[p+1]=as_u64(n)
+	h[p+2]=(as_u64(first)<<32)|as_u64(v[1])
+	h[p+3]=(as_u64(v[2])<<32)|as_u64(v[3])
+	return p
+
+fn ca_summary_equal(h: Slice[u64], a, b: u32) -> bool:
+	if a==0 or b==0: return a==b
+	for j in 0..<4:
+		if h[a+j]!=h[b+j]: return false
+	return true
+
+fn ca_push(edit h: Slice[u64], list, item: u32) -> bool:
+	h[list+1+as_u32(h[list])]=as_u64(item)
+	h[list]=h[list]+1
+	return true
+
+fn ca_stored(edit h: Slice[u64], c, key, row, old: u32) -> u32:
+	let fields=as_u32(h[c+4])
+	let n=as_u32(h[fields])
+	let body=ca_clone_row(edit h:, row:)
+	let sums=ca_vec(edit h:, n:)
+	let writes=ca_vec(edit h:, n:)
+	let result=ca_alloc(edit h:, n: 3)
+	if result==0: return 0
+	h[sums]=0
+	h[writes]=0
+	h[result]=as_u64(body)
+	h[result+1]=as_u64(sums)
+	h[result+2]=as_u64(writes)
+	let values=as_u32(h[body+2])
+	for i in 0..<n:
+		let f=as_u32(h[fields+1+i])
+		if h[f+3]==0: continue
+		if as_u64(i)>=h[values]: return ca_fail(edit h:, code: CA_PROJECTION)
+		let prior=ca_named(h:, list: old, id: i)
+		let v=as_u32(h[values+1+i])
+		var bytes: u32=0
+		if h[v]==0:
+			if prior==0: continue
+		else:
+			if h[v]!=5 and h[v]!=6: return ca_fail(edit h:, code: CA_PROJECTION)
+			bytes=as_u32(h[v+1])
+			let sum=ca_summary(edit h:, slot: i, bytes:)
+			let empty=ca_pair(edit h:, a: 0, b: 0)
+			if empty==0: return 0
+			h[values+1+i]=as_u64(empty)
+			let added=ca_push(edit h:, list: sums, item: sum)
+			if ca_summary_equal(h:, a: prior, b: sum): continue
+		let name=ca_field_key(edit h:, record: key, number: as_u32(h[f]))
+		let entry=ca_pair(edit h:, a: as_u64(name), b: as_u64(bytes))
+		if entry==0: return 0
+		let added=ca_push(edit h:, list: writes, item: entry)
+	return result
+
+fn ca_encode_apart(h: Slice[u64], row, sums: u32, edit dst: Slice[u8], edit w: CaWriter) -> bool:
+	let fields=as_u32(h[row+2])
+	for i in 0..<2:
+		if not ca_write_int(edit dst:, edit w:, v: h[row+i], width: 4): return false
+	if not ca_write_int(edit dst:, edit w:, v: h[fields], width: 4): return false
+	var j: u32=0
+	let n=as_u32(h[fields])
+	for i in 0..<n:
+		if as_u64(j)<h[sums] and h[as_u32(h[sums+1+j])]==as_u64(i):
+			let p=as_u32(h[sums+1+j])
+			if not ca_write_int(edit dst:, edit w:, v: 7, width: 1): return false
+			if not ca_write_int(edit dst:, edit w:, v: h[p+1], width: 4): return false
+			for k in 0..<2:
+				if not ca_write_int(edit dst:, edit w:, v: h[p+2+k], width: 8): return false
+			j+=1
+		else:
+			if not ca_write_value(h:, edit dst:, edit w:, v: h[fields+1+i]): return false
+	if as_u64(j)!=h[sums]:
+		w.error=CA_PROJECTION
+		return false
+	return true
+
+fn ca_decode_apart(edit h: Slice[u64], s: Slice[u8], edit r: CaReader) -> u32:
+	let row=ca_alloc(edit h:, n: 3)
+	if row==0: return 0
+	for i in 0..<2:
+		let x=ca_get_int(edit h:, s:, edit r:, width: 4)
+		h[row+i]=x
+	let n=as_u32(ca_get_int(edit h:, s:, edit r:, width: 4))
+	var last: u32=0
+	var link: u32=0
+	var count: u32=0
+	for i in 0..<n:
+		var value: u64=0
+		if r.pos<r.end and s[r.pos]==7:
+			r.pos=r.pos+1
+			let p=ca_alloc(edit h:, n: 4)
+			if p==0: return 0
+			h[p]=as_u64(i)
+			for j in 1..<4:
+				var width: u32=8
+				if j==1: width=4
+				let x=ca_get_int(edit h:, s:, edit r:, width:)
+				h[p+j]=x
+			link=ca_pair(edit h:, a: as_u64(p), b: as_u64(link))
+			count+=1
+			value=as_u64(ca_pair(edit h:, a: 0, b: 0))
+		else:
+			value=ca_read_value(edit h:, s:, edit r:)
+		last=ca_pair(edit h:, a: value, b: as_u64(last))
+		if last==0: return 0
+	if count==0: return ca_fail(edit h:, code: CA_PROJECTION)
+	let values=ca_flatten(edit h:, n:, last:)
+	h[row+2]=values
+	let sums=ca_flatten(edit h:, n: count, last: link)
+	return ca_pair(edit h:, a: as_u64(row), b: sums)
+
+fn ca_apart_position(edit h: Slice[u64], c, row, sums: u32) -> u32:
+	let body=ca_clone_row(edit h:, row:)
+	if body==0: return 0
+	let fields=as_u32(h[c+4])
+	let values=as_u32(h[body+2])
+	let n=as_u32(h[sums])
+	for j in 0..<n:
+		let i=as_u32(h[as_u32(h[sums+1+j])])
+		if as_u64(i)>=h[fields] or as_u64(i)>=h[values]: return ca_fail(edit h:, code: CA_SHAPE)
+		let f=as_u32(h[fields+1+i])
+		if h[f+3]==0 or h[as_u32(h[values+1+i])]!=0: return ca_fail(edit h:, code: CA_SHAPE)
+		let data=ca_vec(edit h:, n: 0)
+		var scalar: u64=6
+		if h[f+1]==5: scalar=5
+		let v=ca_pair(edit h:, a: scalar, b: as_u64(data))
+		if v==0: return 0
+		h[values+1+i]=as_u64(v)
+	return ca_position(edit h:, c:, row: body)
+
+fn ca_same(h: Slice[u64], old, held, row, sums: u32) -> bool:
+	let a=as_u32(h[old+2])
+	let b=as_u32(h[row+2])
+	if h[old]!=h[row] or h[old+1]!=h[row+1] or h[a]!=h[b]: return false
+	let n=as_u32(h[a])
+	for i in 0..<n:
+		let x=ca_named(h:, list: held, id: i)
+		if x!=0:
+			if not ca_summary_equal(h:, a: x, b: ca_named(h:, list: sums, id: i)): return false
+		else:
+			if not ca_val_equal(h:, a: as_u32(h[a+1+i]), b: as_u32(h[b+1+i])): return false
+	return true
+
+fn ca_apart_value(edit h: Slice[u64], scalar, bytes: u32) -> u32:
+	if scalar!=5 and scalar!=6: return 0
+	if scalar==5:
+		let n=as_u32(h[bytes])
+		var left: u32=0
+		var low: u32=128
+		var high: u32=191
+		for i in 0..<n:
+			let c=as_u32(ca_byte(h:, p: bytes, i:))
+			if left!=0:
+				if c<low or c>high: return 0
+				left-=1
+				low=128
+				high=191
+				continue
+			if c<128: continue
+			if c<194 or c>244: return 0
+			left=1
+			if c>=224: left=2
+			if c>=240: left=3
+			if c==224: low=160
+			if c==237: high=159
+			if c==240: low=144
+			if c==244: high=143
+		if left!=0: return 0
+	return ca_pair(edit h:, a: as_u64(scalar), b: as_u64(bytes))
+
+fn ca_fill(edit h: Slice[u64], scalar, sum, bytes: u32) -> u32:
+	if h[bytes]!=h[sum+1]: return 0
+	let actual=ca_summary(edit h:, slot: as_u32(h[sum]), bytes:)
+	if not ca_summary_equal(h:, a: actual, b: sum): return 0
+	return ca_apart_value(edit h:, scalar:, bytes:)
+
+// Fill consumes one optional byte handle per marked field, including
+// missing records. The cursor advances even on a damaged field.
+fn ca_fill_row(edit h: Slice[u64], c, body, sums, values: u32, edit cursor: u32) -> bool:
+	let fields=as_u32(h[c+4])
+	let n=as_u32(h[fields])
+	var j: u32=0
+	for i in 0..<n:
+		let f=as_u32(h[fields+1+i])
+		if h[f+3]==0: continue
+		if as_u64(cursor)>=h[values]: return false
+		let bytes=as_u32(h[values+1+cursor])
+		cursor+=1
+		if as_u64(j)==h[sums] or h[as_u32(h[sums+1+j])]!=as_u64(i):
+			if bytes!=0: return false
+			continue
+		if bytes==0 or body==0: return false
+		let v=ca_fill(edit h:, scalar: as_u32(h[f+1]), sum: as_u32(h[sums+1+j]), bytes:)
+		if v==0 or as_u64(i)>=h[as_u32(h[body+2])]: return false
+		h[as_u32(h[body+2])+1+i]=as_u64(v)
+		j+=1
+	return as_u64(j)==h[sums]
+
+// 0 needs a read, 1 complete, 2 damaged.
+fn ca_complete(edit h: Slice[u64], c, body, sums, puts, old, held: u32) -> u32:
+	let fields=as_u32(h[c+4])
+	let n=as_u32(h[fields])
+	var j: u32=0
+	for i in 0..<n:
+		let f=as_u32(h[fields+1+i])
+		if h[f+3]==0: continue
+		if as_u64(j)>=h[puts]: break
+		let bytes=as_u32(h[puts+1+j])
+		j+=1
+		let sum=ca_named(h:, list: sums, id: i)
+		if sum==0: continue
+		var v: u32=0
+		if bytes!=0:
+			v=ca_apart_value(edit h:, scalar: as_u32(h[f+1]), bytes:)
+			if v==0: return 2
+		else:
+			if old==0 or not ca_summary_equal(h:, a: sum, b: ca_named(h:, list: held, id: i)): return 0
+			v=as_u32(h[as_u32(h[old+2])+1+i])
+		h[as_u32(h[body+2])+1+i]=as_u64(v)
+	return 1

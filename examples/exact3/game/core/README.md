@@ -87,13 +87,13 @@ out of the corresponding delivery builds.
 
 | Rust item | K counterpart | Writer | Source |
 |---|---|---|---|
-| constant `CHANCE_ID` | `GC_CHANCE_ID` | base | src/chance.rs#10 |
-| trait `RollKey` | `GcRollKey (specialize)` | base | src/chance.rs#13 |
-| function `RollKey::words` | `gc_roll_key_words` | base | src/chance.rs#15 |
-| function `World::roll` | `gc_world_roll` | base | src/world.rs#268 |
-| function `World::roll_n` | `gc_world_roll_n` | base | src/world.rs#273 |
-| function `World::roll_at` | `gc_world_roll_at` | base | src/world.rs#375 |
-| function `World::roll_n_at` | `gc_world_roll_n_at` | base | src/world.rs#380 |
+| constant `CHANCE_ID` | `GC_CHANCE_ID` | delivery | src/chance.rs#10 |
+| trait `RollKey` | `GcRollKey (specialize)` | delivery | src/chance.rs#13 |
+| function `RollKey::words` | `gc_roll_key_words` | delivery | src/chance.rs#15 |
+| function `World::roll` | `gc_world_roll` | world | src/world.rs#268 |
+| function `World::roll_n` | `gc_world_roll_n` | world | src/world.rs#273 |
+| function `World::roll_at` | `gc_world_roll_at` | world | src/world.rs#375 |
+| function `World::roll_n_at` | `gc_world_roll_n_at` | world | src/world.rs#380 |
 | module `engine` | `gc_engine_*` | schema | src/engine.rs#1 |
 | struct `engine::EngineKey` · impl Clone, Copy, Debug, Eq, PartialEq, StructuralPartialEq, TrivialClone | `GcEngineEngineKey` | schema | src/engine.rs#143 |
 | function `engine::marks` | `gc_engine_marks` | schema | src/engine.rs#177 |
@@ -332,13 +332,13 @@ out of the corresponding delivery builds.
 | struct `Children` · impl DoubleEndedIterator, Iterator | `GcChildren` | tree | src/hier/api.rs#212 |
 | function `World::pose_now` | `gc_world_pose_now` | tree | src/hier/copy.rs#123 |
 | function `Read::poses_marked` | `gc_read_poses_marked` | tree | src/hier/copy.rs#135 |
-| struct `Transform` (0) · impl Clone, Component, Copy, Data, Debug, Default, Named, PartialEq, Saved, SavedField, Stored, StructuralPartialEq, TrivialClone, WrittenBy | `GcTransform` | tree | src/pose.rs#14 |
-| struct `WorldPose` (0) · impl Clone, Component, Copy, Data, Debug, Default, Derived, Named, PartialEq, Rebuild, SavedField, Stored, StructuralPartialEq, TrivialClone, WrittenBy | `GcWorldPose` | tree | src/pose.rs#24 |
-| function `World::pose_admissions` | `gc_world_pose_admissions` | tree | src/pose.rs#29 |
-| function `World::admit_world_pose` | `gc_world_admit_world_pose` | tree | src/pose.rs#36 |
-| function `Read::admit_pose_slot` | `gc_read_admit_pose_slot` | tree | src/pose.rs#55 |
-| function `Read::admit_world_pose` | `gc_read_admit_world_pose` | tree | src/pose.rs#62 |
-| function `list` | `gc_list` | tree | src/pose.rs#76 |
+| struct `Transform` (0) · impl Clone, Component, Copy, Data, Debug, Default, Named, PartialEq, Saved, SavedField, Stored, StructuralPartialEq, TrivialClone, WrittenBy | `GcTransform` | pose | src/pose.rs#14 |
+| struct `WorldPose` (0) · impl Clone, Component, Copy, Data, Debug, Default, Derived, Named, PartialEq, Rebuild, SavedField, Stored, StructuralPartialEq, TrivialClone, WrittenBy | `GcWorldPose` | pose | src/pose.rs#24 |
+| function `World::pose_admissions` | `gc_world_pose_admissions` | pose | src/pose.rs#29 |
+| function `World::admit_world_pose` | `gc_world_admit_world_pose` | pose | src/pose.rs#36 |
+| function `Read::admit_pose_slot` | `gc_read_admit_pose_slot` | pose | src/pose.rs#55 |
+| function `Read::admit_world_pose` | `gc_read_admit_world_pose` | pose | src/pose.rs#62 |
+| function `list` | `gc_list` | pose | src/pose.rs#76 |
 | module `authoring` | `gc_authoring_*` | content | src/authoring.rs#1 |
 | trait `authoring::LookRow` | `GcAuthoringLookRow (specialize)` | content | src/authoring.rs#16 |
 | assoc const `authoring::LookRow::BAKE` | `gc_authoring_look_row_BAKE` | content | src/authoring.rs#18 |
@@ -818,21 +818,29 @@ local K binding names, including the two separate Data namespaces.
 
 ## Reproduction
 
-From the lane root in Bash, with the pinned compiler, Lean, native Rust
-workspace, Bun 1.4.5, Clang, wasm-ld, Python and Node available, run
+Run from this directory or pass the path to check.sh from elsewhere.
+Set LASER and LASER_LEAN_CHECK to the installed compiler and checker.
+Set CARGO_TARGET_DIR and LASER_CACHE_DIR to writable build directories.
+The production build needs Python, Clang and wasm-ld and reads no Rust
+tree. Full checks also need RUST_TREE pointing to the Exact3 checkout,
+its offline Cargo dependencies, the workspace toolchain, Node and the
+pinned Bun 1.4.5 on PATH. The coordinator supplies KPORT with both pins.
+Outside that environment set COMPILER_PIN and EXACT3_PIN. Without a
+compiler revision the evidence records the binary digest.
 
 ```bash
-source ./lane-env.sh
-cd "$LANE_ROOT/laser/examples/exact3/game/core"
+./check.sh build
 ./check.sh
 ./check.sh bench
 ```
 
-The check uses locked offline Cargo. It creates a new scratch directory
-and prints its path. No generated bindings or modified Rust trees are
-needed in advance. The successful check writes [evidence.json](evidence.json)
-in this directory. The independent bench command prints samples for one
-million growth rolls. It does not set a rung.
+[Group assignments](GROUPS.tsv) and the [plan](PLAN.md) fix the source
+order. The check builds the joined production library on native64 and
+wasm32 and runs each landed group's check in its own directory. Each
+group maintains a separate ledger. [Lead notes](LEAD-NOTES.md) record
+integration decisions. The full check writes [evidence.json](evidence.json)
+after all checks succeed. The bench command measures a million growth
+rolls independently. The following steps cover the finished base slice.
 
 1. Harvest the three call boundaries during the default core test suite
    in a private copy. Logs identify the test thread. Preserve its order
@@ -857,8 +865,9 @@ million growth rolls. It does not set a rung.
    copy and run core and Drift tests. The adapter checks Rust test source
    identity. Finally run the Wasm library on every vector.
 
-The 1,115 lines of oracle/base code and 145 lines of oracle/adapter
+The 1,172 lines of oracle/base code and 143 lines of oracle/adapter
 code are scaffolding, excluded from Rust coverage. Of the latter, 88
-lines are Rust forwarding code and 57 prepare and run the overlay.
-The retained vectors, two CSV timing files, check.sh and generated build output are
-excluded from these line counts.
+lines are Rust forwarding code and 55 prepare and run the overlay.
+Another 124 lines in oracle/imports.py and oracle/join.py probe record
+support and assemble the crate. These counts exclude retained vectors,
+two CSV timing files, the root check.sh and generated build output.

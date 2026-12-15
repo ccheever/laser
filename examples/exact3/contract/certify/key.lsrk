@@ -1,0 +1,14 @@
+const cc_MAX_STEPS: u64=50000
+const cc_VERSION: u32=1
+
+pub fn cc_key(text: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if dst.len<64 or base_validate(text)!=as_u64(text.len): return false
+	var raw: FixedArray[u8, 32]=fixed_new()
+	let ok=base_sha256(s: text, edit dst: raw.as_mut_slice())
+	let digits=b"0123456789abcdef"
+	for i in 0..<32:
+		let b=as_u32(raw.at(i))
+		dst[2*i]=digits.at(b>>4)
+		dst[2*i+1]=digits.at(b&15)
+	return true

@@ -1,0 +1,13 @@
+fn seam_test_sent(event,id,data: Slice[u8],present: bool,a,b: u64) -> bool:
+	facets no_gc, fuel
+	var pair: FixedArray[u64,2]=fixed_new()
+	let ok=seam_upload_sent(event:,id:,data:,edit pair: pair.as_mut_slice())
+	return ok==present and (not ok or (pair[0]==a and pair[1]==b))
+
+fn seam_test_protocol(url,s: Slice[u8],a,b,c,count: u32) -> u64:
+	facets no_gc, fuel
+	var ends: FixedArray[u32,3]=fixed_new()
+	ends[0]=a
+	ends[1]=b
+	ends[2]=c
+	return seam_request_socket_check(url:,names: s,ends: ends.as_slice().take(count))

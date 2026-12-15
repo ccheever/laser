@@ -1,0 +1,3 @@
+// laser check 16-trait.lsrk -> K line 2: expected fn or pub fn.
+trait TrData:
+	fn encode() -> u32

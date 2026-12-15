@@ -56,7 +56,7 @@ if __name__=='__main__':
     vectors=[json.loads(line) for line in (S/'vectors.jsonl').read_text().splitlines()]
     sizes=json.loads((S/'words.json').read_text())
     target=S/'replay.lsrk'
-    indices=sorted(range(len(vectors)),key=sizes.__getitem__,reverse=True) if sys.argv[1:]==["all"] else list(map(int,sys.argv[1:]))
+    indices=list(map(int,sys.argv[1:]))
     assert indices
     for start in range(0,len(indices),32):
         batch=indices[start:start+32]

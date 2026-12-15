@@ -11,13 +11,13 @@ the interface first. See coverage.csv for what has actually landed.
 | hour_cycle, format_tag | plan_hour_cycle, plan_format_tag | Read-only tags, canonical cycle code or zero. Result writer owns tag bytes. |
 | Plan::resolve_locale, localized, format_data | plan_resolve_locale, plan_localized, plan_format_data | Plan lends table and string views. Lookup returns source positions, never pointers. |
 | Plan::validate_texts | plan_validate_texts | Read-only projection, first bad reference returned to validator |
-| i18n::PluralCategory::{Zero,One,Two,Few,Many,Other}, as_str, parse, plural_category | PlanPluralCategory in declaration order, plan_plural_name, plan_plural_parse, plan_plural_category | Immutable words, unsigned magnitude including i64 minimum |
+| i18n::PluralCategory::{Zero,One,Two,Few,Many,Other}, as_str, parse, plural_category | PlanPluralCategory in declaration order, plan_plural_category_as_str, plan_plural_category_parse, plan_plural_category | Immutable words, unsigned magnitude including i64 minimum |
 | MatchKey::{Exact,Plural,Wildcard}, CompiledVariant::{key,pattern} | PlanMatchKey, PlanCompiledVariant | Message job owns variant arena and lends source spans |
 | CompiledMessage::{Simple,Match}, compile_message | PlanCompiledMessage, plan_compile_message | Private candidate, then ordered variants and selector or first error |
-| CompiledMessage::referenced_placeholders, evaluate | plan_referenced_placeholders, plan_compiled_message_evaluate | Job owns sorted distinct names, selection and fill. Caller owns callback and limit. |
+| CompiledMessage::referenced_placeholders, evaluate | plan_compiled_message_referenced_placeholders, plan_compiled_message_evaluate | Job owns sorted distinct names, selection and fill. Caller owns callback and limit. |
 | CatalogIssue::{MissingKey,UnusedKey,InvalidMessage,PlaceholderMismatch,UntranslatedAxLabel}, audit_locale_catalogs | PlanCatalogIssue, plan_audit_locale_catalogs | Audit owns base names, temporary messages and ordered issues, including error bytes and both name sets |
 | pseudo_localize | plan_pseudo_localize | Job owns UTF-8 output including padding |
-| surface_arguments::MARKER, record_len, record | PLAN_TEXTS_MARKER, plan_record_len, plan_record | K measures then emits the record. Rust const evaluation needs separate evidence. |
+| surface_arguments::MARKER, record_len, record | PLAN_SURFACE_MARKER, plan_record_len, plan_record | K measures then emits the record. Rust const evaluation needs separate evidence. |
 | declared | plan_declared | Product job scans arbitrary bytes, validates names and owns ordered declaration index |
 | Undeclared::{Name,Arity}, surface, undeclared | PlanUndeclared, plan_undeclared_surface, plan_undeclared | Job borrows plan and declarations, owns distinct findings in encounter order |
 

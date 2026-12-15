@@ -1,0 +1,13 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/core-fetch/src/lib.rs,439,src,untouched,0,,interface only
+engine/core-fetch/src/listed.rs,151,src,untouched,0,,interface only
+engine/core-fetch/src/listed/tests.rs,170,test,untouched,0,,interface only
+engine/core-fetch/src/select.rs,890,src,untouched,0,,interface only
+engine/core-fetch/src/select/bound.rs,236,src,untouched,0,,interface only
+engine/core-fetch/src/select/bound/fields.rs,242,src,untouched,0,,interface only
+engine/core-fetch/src/select/bound/tests.rs,653,test,untouched,0,,interface only
+engine/core-fetch/src/select/paged.rs,227,src,untouched,0,,interface only
+engine/core-fetch/src/select/paged/link.rs,190,src,partial,1,url.lsrk,HTTP DNS normalization subset
+engine/core-fetch/src/select/paged_tests.rs,452,test,untouched,0,,interface only
+engine/core-fetch/src/select/tests.rs,228,test,untouched,0,,interface only
+engine/core-fetch/tests/hostile.rs,197,test,untouched,0,,interface only
