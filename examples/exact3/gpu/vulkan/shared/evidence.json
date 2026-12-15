@@ -85,6 +85,10 @@
     "display_update": {
       "source": "0ddab6e549a89ab02cd833e232f9aadfba49eb621791f63717b035181bdf3e73",
       "test": "672305fd9f672bcbf36fa82bfef8d0fa361f74fcd8b2083dc58f016c556315f3"
+    },
+    "transient_image": {
+      "source": "f6bbb3462dd6f5b6f9498ce2ef78ff5048ad962c49ac4b2ff32f88ff6c5eefba",
+      "test": "bf3eb6f8a8757b5f7f55e8820996df0b2b6400d4d2e9fca8df04dddc4d5b3727"
     }
   },
   "commands": [
@@ -101,17 +105,17 @@
       "exit": 0
     }
   ],
-  "tests": 22,
+  "tests": 23,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "wasm": 22,
-  "contracts": 25,
+  "wasm": 23,
+  "contracts": 26,
   "wasm_lean": [
-    105,
-    134
+    109,
+    139
   ],
-  "sweeps_sha256": "efb12b4b5b647f6840fdcc10c8d6c619e2071dc9e68de276b994978b240156b3"
+  "sweeps_sha256": "368b604a85bd380cd5731d452356f1c7423ab98a089385feba5435094ca41800"
 }

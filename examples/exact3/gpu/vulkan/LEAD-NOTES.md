@@ -114,6 +114,8 @@ Import [shared/compile_turn.lsrk](shared/compile_turn.lsrk) for `src/ffi/model.r
 
 Import [shared/adapter.lsrk](shared/adapter.lsrk) for `src/ffi.rs`, `src/ffi/adapter.rs`, `src/ffi/model.rs`, `src/ffi/provider.rs`. Replace the adapter Choice list. Rank successful probes in enumeration order and retain the first equal candidate. Use `GvAdapterCandidate`, `gv_adapter_find`, `gv_adapter_store`, `gv_adapter_best`.
 
+Import [shared/transient_image.lsrk](shared/transient_image.lsrk) for `src/ffi/adapter.rs`. Replace TransientImage and LazyMemory ownership. Release the image before the bound allocation and never free either twice. Use `GvTransientAllocation`, `gv_transient_image_find`, `gv_transient_image_store`, `gv_transient_image_take`.
+
 The native_result.rs replacement uses gv_native_render for failure, reason, loss, submission diagnostics and point names. The real and both damaged bindings are checked in adapter/oracle/native.py. This frees the 118-line row. Other consumers still need their device and queue adapters.
 
 ### objects
@@ -140,6 +142,8 @@ Import [shared/compile_turn.lsrk](shared/compile_turn.lsrk) for `src/resources.r
 
 Import [shared/view_lease.lsrk](shared/view_lease.lsrk) for `src/resources.rs`. Replace the descriptor SetLease and PresentTransient holdings. A recording abort releases immediately, a submission waits for completion. Use `GvViewLease`, `gv_view_lease_find`, `gv_view_lease_store`, `gv_view_lease_release`.
 
+Import [shared/transient_image.lsrk](shared/transient_image.lsrk) for `src/ffi/transient.rs`, `src/resources.rs`. Replace TransientImage and LazyMemory ownership. Release the image before the bound allocation and never free either twice. Use `GvTransientAllocation`, `gv_transient_image_find`, `gv_transient_image_store`, `gv_transient_image_take`.
+
 ### commands
 
 Import [shared/native_result.lsrk](shared/native_result.lsrk) for `src/encode.rs`, `src/ffi/borrowed.rs`, `src/render.rs`. A pending call retains its injection site and the entire error union. Use `GvNativeOutcome`, `gv_native_error`, `gv_native_lost`, `gv_submit_error`, `gv_native_outcome`, `gv_native_find`, `gv_native_store`.
@@ -163,6 +167,8 @@ Import [shared/staging_belt.lsrk](shared/staging_belt.lsrk) for `src/encode.rs`.
 Import [shared/hazards.lsrk](shared/hazards.lsrk) for `src/encode.rs`, `src/render.rs`. Replace Accesses state lookup. A changed subresource shadows only its own prior layout and visibility spans. Use `GvHazardEntry`, `gv_hazards_find`, `gv_hazards_store`, `gv_hazards_changed`.
 
 Import [shared/view_lease.lsrk](shared/view_lease.lsrk) for `src/encode.rs`, `src/ffi/borrowed.rs`. Replace the descriptor SetLease and PresentTransient holdings. A recording abort releases immediately, a submission waits for completion. Use `GvViewLease`, `gv_view_lease_find`, `gv_view_lease_store`, `gv_view_lease_release`.
+
+Import [shared/transient_image.lsrk](shared/transient_image.lsrk) for `src/render.rs`. Replace TransientImage and LazyMemory ownership. Release the image before the bound allocation and never free either twice. Use `GvTransientAllocation`, `gv_transient_image_find`, `gv_transient_image_store`, `gv_transient_image_take`.
 
 ### windows
 

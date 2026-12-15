@@ -138,3 +138,9 @@ Replace the descriptor SetLease and PresentTransient holdings. A recording abort
 Replace State.pending and last_taken. Ignore stale runs and nonadvancing targets before replacing the single pending update.
 
 `GvDisplaySlot`, `gv_display_update_find`, `gv_display_update_store`, `gv_display_update_publish`
+
+## [transient_image](shared/transient_image.lsrk)
+
+Replace TransientImage and LazyMemory ownership. Release the image before the bound allocation and never free either twice.
+
+`GvTransientAllocation`, `gv_transient_image_find`, `gv_transient_image_store`, `gv_transient_image_take`

@@ -507,6 +507,31 @@
     "refused": 30,
     "seeded": 30
   },
+  "transient_image": {
+    "command": [
+      "kmutate",
+      "transient_image.lsrk",
+      "--root",
+      ".",
+      "--jobs",
+      "2",
+      "--max",
+      "40",
+      "--seed",
+      "1",
+      "--timeout",
+      "60",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; \"$LASER\" build transient_image_tests.lsrk --target=wasm32 --dev --lean && node wasm.cjs transient_image_tests.wasm",
+      "--out",
+      "../mutants.tsv"
+    ],
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "equivalent": [],
+    "inputs_sha256": "45dc1bfeedf183d658330ee82633187d0052111605d52f34689c904c02ff5535",
+    "refused": 17,
+    "seeded": 17
+  },
   "update_source": {
     "command": [
       "kmutate",
