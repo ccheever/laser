@@ -2,6 +2,76 @@
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "passed": true,
+  "combined": {
+    "groups": {},
+    "sources": [
+      "shared.lsrk",
+      "vendor/layout/unit/lib.lsrk",
+      "core/budget.lsrk",
+      "core/ratio.lsrk",
+      "core/types.lsrk",
+      "core/host.lsrk"
+    ],
+    "targets": {
+      "native64": {
+        "approved": 177,
+        "total": 212,
+        "residual": 35
+      },
+      "wasm32": {
+        "approved": 177,
+        "total": 212,
+        "residual": 35
+      }
+    },
+    "sha256": "61a53e8dc78faeeece99ba5e099c0275936f1f3c4b1b08c914c570b1f78850e6",
+    "commands": [
+      "laser verify combined.lsrk --target={native64,wasm32} --lean --json",
+      "laser build combined.lsrk --target=native64 --release --lean --static-lib libcombined.a --json",
+      "laser build combined.lsrk --target=wasm32 --release --lean -o combined.wasm --json"
+    ]
+  },
+  "imports": {
+    "records": 134,
+    "native": [
+      "LaUnitPair",
+      "LaIndexPair",
+      "LaLayoutRect",
+      "LaMinMaxSizes",
+      "LaSpan",
+      "LaRange",
+      "LaNodeKey",
+      "LaLayoutPoint",
+      "LaLayoutSize",
+      "LaLayoutSides",
+      "LaAvailable",
+      "LaWriting",
+      "LaMarginStrut",
+      "LaFragmentainer",
+      "LaCounts",
+      "LaSubtreeHints",
+      "LaAspectRatio",
+      "LaLeafMemo",
+      "LaAuthoredPercentage",
+      "LaGridAutoFlow",
+      "LaGridLine",
+      "LaFlexItemKeywords",
+      "LaFontInstance",
+      "LaTextVersion",
+      "LaGlyph",
+      "LaChildList",
+      "LaFragmentKey",
+      "LaLaneItemRecord",
+      "LaLaneItemList",
+      "LaEdges",
+      "LaBudget",
+      "LaLayoutWork",
+      "LaStaticSpace"
+    ],
+    "rejected": 101,
+    "call_boundary": "call.lsrk: K line 2: [LSR0203] public symbol reader.la_read cannot be imported into K because argument 1 is neither a scalar nor a slice",
+    "wasm": "--target requires a standalone K or Beam source file"
+  },
   "rust_files_sha256": "a1204fefeed45fb5e8b16f5d7ebf5dc434653b36132871c6fa93b0a9387200fa",
   "joined_sources": [
     "shared.lsrk",
