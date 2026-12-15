@@ -316,3 +316,33 @@ insertion, Unicode and absent declarations. An equal-length different
 role spelling tests the dynamic byte comparison brought in by Forma.
 The adapter has no Rust restoration fallback. Design construction,
 checked plan compilation and publication still require Rust.
+
+## Rerun at compiler 91ed8193
+
+The default check passed on macOS arm64 with Rust 1.100.1 and Exact3
+fa6a2bcc. The environment supplied a newer compiler than the update 4
+pin named in the request. The benchmark and the full run have identical
+source hashes and pins. A separate K-only build passed with RUST_TREE
+pointing to a nonexistent path and no lane, target or cache variables.
+
+* All 378 Rust vectors matched, including 280 native trace rows. Receipt
+  perturbation changed 18 rows, including all three direct observations.
+  The negative control failed as required. Each of the nine omissions
+  also changed the trace. Six original tests passed and bypassing build
+  and lookup failed three. The remaining integration limits are unchanged.
+* Each of the fifteen earlier generated comparisons and the new restoration
+  comparison ran a million inputs. Related operations share inputs.
+  There were 402,088 invalid replies and 254,465 refused splices.
+* The joined source had 217 declarations, no duplicates or f32 operations,
+  four dynamic byte comparisons, one signed wide slice and at most 608
+  bytes of local primitive arrays per function. Lean approved 1,087 sites
+  and left 767 runtime checks.
+* All 32 tests passed on native O3, native ASan/UBSan, Pilot and Wasm.
+  The suite refused 49 named faults. Both equivalent reviewer changes
+  passed. The fresh samples refused 395 of 400 changes with no timeouts.
+  The five equivalent survivors are two in restart and one each in
+  carrier, lookup and restore.
+* The eleven paired receipt samples in bench.json had medians of
+  4,031,333 ns for Rust and 3,266,708 ns for K per 100,000 owned results.
+  Output capacities were 64, 64, 69 and 69 bytes for both. K also used
+  a 96-byte staging array. No browser timing or peak memory was measured.

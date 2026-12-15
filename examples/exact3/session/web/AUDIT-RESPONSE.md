@@ -89,3 +89,15 @@ publishes checked plans. The complete session codecs also remain in
 Rust. The browser and dependent suites still require filesystem and
 network access outside the lane's permissions. Neither partial file
 advances to complete, and no file advances to rung 3.
+
+## Local result
+
+At K 91ed8193 and Exact3 fa6a2bcc, all 378 vectors and 280 native
+trace rows matched. Changing K's receipt bytes changed 18 rows. The
+discarding control was detected. All 32 tests passed in four modes.
+The suite rejected 49 named faults. Fresh sampling of the ten files
+rejected 395 of 400 changes with no timeouts. The five survivors and
+the two separately tested reviewer equivalents have individual reasons
+in the table. Six original unit tests passed and three failed as
+expected when K was bypassed. [Research notes](research.md) give the
+generator counts, benchmark and limits of the run.
