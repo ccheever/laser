@@ -23,6 +23,10 @@ def prepare(tree,work):
          '\nconst INPUTS:&[&str]=&['+','.join(inputs('motion'))+'];')
     emit('vars','use contract_syntax::TemplatePart;\n'+items('var_tokens','completed','Why','Found','call_name','host_property','reads_owner','calls','close','text')+
          '\nconst INPUTS:&[&str]=&['+','.join(inputs('var_tokens'))+'];')
+    v=(work/'vars.rs').read_text()
+    emit('vars',v.replace('enum Why {','#[derive(Debug,PartialEq)] enum Why {'))
+    vectors=(Path(__file__).parent/'vectors.rs').read_text()
+    emit('token',vectors[vectors.index('fn token('):vectors.index('fn indices(')])
     emit('scale', '''use exact_kernel_style::style::{scale,metrics::Column};
     struct LowerCx { scale_declared: Vec<String> }
     '''+items('scale','declare','values','px','sizes','columns','shadow_columns','by_column','expanded','place')+
