@@ -35,7 +35,7 @@ fn search<G:Game>(left:&Capsule,right:&Capsule,identity:exact_game_core::Identit
         let (x,y)=match q.request{
             0=>return Ok(None),
             1|6=>{
-                let at=Tick(tick.0+u64::from(q.request==6));
+                let at=Tick(pt::gr_search_at(&q).unwrap());
                 difference=first_difference(&a.save(at).map_err(refused)?,&b.save(at).map_err(refused)?)
                     .map_err(|e|PlaytestError::InputRefused(format!("E0971 {e}")))?;
                 (match &difference{None=>0,Some(d) if d.section==Section::Input=>1,_=>2},0)

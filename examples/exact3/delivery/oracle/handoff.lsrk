@@ -37,3 +37,35 @@ pub fn test_del_inspect_order() -> bool:
     op=del_inspect(edit j: j.as_mut_slice(),done: op,status:,n: 2)
     if op!=as_u32(want[i]): return false
   return true
+
+@export_abi
+pub fn test_del_missing_and_lookup_replies() -> bool:
+  facets no_gc, fuel
+  var sizes: FixedArray[u64,1]=fixed_new()
+  var dst: FixedArray[u8,256]=fixed_new()
+  var index: FixedArray[u64,1]=fixed_new()
+  var j: FixedArray[u32,2]=fixed_new()
+  if del_missing_json(seq: 1,hashes: b"",sizes: sizes.as_slice(),edit dst: dst.as_mut_slice())!=0: return false
+  if del_quarantine(edit index: index.as_mut_slice(),count: 0,failed: false,matched: false)!=2: return false
+  if del_inspect(edit j: j.as_mut_slice(),done: 1,status: 0,n: 1)!=7: return false
+  if del_import(done: 3,failed: false,present: false,matched: false)!=4: return false
+  if del_import(done: 3,failed: false,present: true,matched: true)!=6: return false
+  if del_reuse(done: 1,present: false,matched: false)!=4: return false
+  if del_reuse(done: 1,present: true,matched: false)!=1: return false
+  if del_reuse(done: 1,present: true,matched: true)!=2: return false
+  if del_reuse(done: 2,present: false,matched: false)!=4: return false
+  if del_reuse(done: 2,present: true,matched: true)!=3: return false
+  return del_reuse(done: 3,present: true,matched: true)==5
+
+@export_abi
+pub fn test_del_checkpoint_races() -> bool:
+  facets no_gc
+  if del_checkpoints(done: 3,failed: true,present: false,matching: false,installed: 1,stage: 1)!=8: return false
+  if del_checkpoints(done: 3,failed: false,present: true,matching: true,installed: 0,stage: 1)!=4: return false
+  if del_checkpoints(done: 3,failed: false,present: false,matching: true,installed: 0,stage: 1)!=7: return false
+  if del_store_trust(done: 1,failed: false,exists: false,domain: false,channel: false,checkpoint: false,targets: 0,floor: 0,active: 0)!=5: return false
+  if del_store_trust(done: 1,failed: false,exists: true,domain: true,channel: false,checkpoint: true,targets: 1,floor: 1,active: 1)!=6: return false
+  if del_store_trust(done: 1,failed: false,exists: true,domain: true,channel: true,checkpoint: true,targets: 1,floor: 1,active: 1)!=2: return false
+  if del_store_trust(done: 2,failed: false,exists: true,domain: true,channel: true,checkpoint: true,targets: 1,floor: 1,active: 1)!=4: return false
+  if del_launch_host(done: 2,failed: true,attempt: false)!=5: return false
+  return del_launch_host(done: 2,failed: false,attempt: true)==3

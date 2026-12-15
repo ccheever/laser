@@ -13,5 +13,8 @@
  ["validator", "contract-termination", "wrong-validator"],
  ["invocation", "pseudo_locale", "locale"],
  ["codec", "if b==10: return", "if b==11: return"],
- ["leading zero", "end-i>1 and t.at(i)==48", "end-i>2 and t.at(i)==48"]
+ ["leading zero", "end-i>1 and t.at(i)==48", "end-i>2 and t.at(i)==48"],
+ ["properties first", "if k==1: group=props", "if k==0: group=props"],
+ ["low 32 bits", "sv_num(s:, a: walk)!=sv_num(s:, a: state)", "as_u32(sv_num(s:, a: walk))!=as_u32(sv_num(s:, a: state))"],
+ ["late width check", "if not sv_valid_widths(s:, root:): return 0", "if false: return 0"]
 ]

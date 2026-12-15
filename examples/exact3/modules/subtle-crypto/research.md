@@ -25,3 +25,13 @@
 [observed] With RUST_TREE unset the archived K build passed 105 committed Rust comparisons and 26 supplemental tests on optimized native, ASan/UBSan, Pilot and Wasm. The digest in evidence.json covers the combined suite. The initial compiler and benchmark figures above are historical.
 
 [observed] The archive run also passed six unchanged crate tests, ten registry tests and three additional runtime exercises. The latest seven pairs for 10,000 AES-256-GCM operations gave median Rust and K times of 2.189 and 11.364 ms, and peak RSS medians of 2,080,768 and 2,064,384 bytes. The hosts were shared and the benchmark includes native loan and allocation overhead. Keep the production implementation.
+
+## Independent audit response
+
+[observed] The original decoder refused the reported compact point. SEC1 tag 05 uses the smaller field representative, which can have either parity. The K suite now includes the exact observed signature and a private point with x zero whose smaller y is even. The native transcript from four signing keys compares 139,264 results, including every tag, lengths 0 through 67, and tampered messages. Inserting a redundant high zero in S isolates the signature length guard. A trailing extra byte also changes the numerical signature and could mask removal of that guard.
+
+[observed] The new HMAC cases cover the 112-byte padding threshold on both wide hashes. The AES comparison uses 4096 bytes. Selecting each test's reachable declarations before editing prevents the identically spelled padding formula in the vendored digest from taking the HMAC fault. The high-counter mutation must parenthesize the shift after truncation to compile. Only an executed test failure counts as a fixed refusal.
+
+[observed] K now authenticates GCM windows with a running GHASH and byte count and computes PBKDF2 at aligned offsets. The host holds output until completion. Tests compare split calls and probe the 4 GiB carry and final legal counters. The AES probes use OpenSSL ECB on explicit counter blocks. The PBKDF2 probes use the Rust HMAC of salt followed by the big-endian block number for one iteration. This verifies offset behavior without allocating an entire large output.
+
+[observed] The final clean archive on compiler update 3 passed 125 reference and 29 supplemental cases on both native builds, Pilot and Wasm. It refused 33 fixed edits, passed six original unit tests and ten registry tests, plus four supplemental runtime tests. The 10,000-seal release benchmark medians were 1.882 ms in Rust and 12.373 ms in K with peak process RSS medians of 2,064,384 and 2,048,000 bytes. This shared-machine result gives no assurance about timing leakage.

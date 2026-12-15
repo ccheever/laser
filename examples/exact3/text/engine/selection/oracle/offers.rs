@@ -1,0 +1,28 @@
+for interval in [-1.,0.,0.125,2.,3.7,8.,61.]{
+ for minimum in [0.,1.,2.,3.]{
+ for x in [-1e8,-8.01,-1.,-0.0078125,0.,0.0078125,0.01,1.,2.,7.999,8.,1e8]{
+ let tab=TabStop{interval,minimum};
+ let mut row=vec![0];
+ for v in [x,interval,minimum,tab.te_libm_advance(x),tab.advance(x)]{row.extend([v.to_bits()as u32,(v.to_bits()>>32)as u32]);}emit(&row);
+ }
+ }
+}
+for kind in [BreakKind::Soft,BreakKind::Forced,BreakKind::Emergency,BreakKind::End]{
+ for f in 0..16{
+ let action=te_action(BreakPoint::new(1,kind),f&1!=0,f&2!=0,f&4!=0,f&8!=0);
+ let code=match action{CandidateAction::Skip=>0,CandidateAction::Stop=>1,CandidateAction::Push{emergency,stop,wrap_newline}=>2+4*emergency as u32+8*stop as u32+16*wrap_newline as u32};
+ emit(&[1,kind as u32,f,code]);
+ }
+}
+for x in [-0.,1.,8.,1e18]{
+ for flags in 0..4{
+ for w in [-2.,0.,15.]{
+ let h=SpacedHyphen{cell:1,end:3,width:w,glyphs:shaping::empty_run(FontId(0)),following:Following::WithinText};
+ let args=[x,3.,2.,6.,10.,4.,7.,1.,2.,w];
+ let value=te_width(x,3.,&[2.,6.,10.,12.],&[0.,0.,4.,7.],&[0.,0.,1.,2.],flags&1!=0,(flags&2!=0).then_some(&h)).unwrap();
+ let mut row=vec![2,flags];
+ for v in args.into_iter().chain([value]) {row.extend([v.to_bits()as u32,(v.to_bits()>>32)as u32]);}
+ emit(&row);
+ }
+ }
+}

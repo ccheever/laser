@@ -8,6 +8,7 @@ import shutil
 import sys
 
 import check as core
+from production import assembly, sources
 
 root = Path.cwd()
 work = core.work / "combined"
@@ -45,7 +46,7 @@ def manifest():
 
 
 def records():
-    # Both consumers construct and read every field. Only scalar checks cross files.
+    # Construct and inspect in both consumers, then pass each record to the sibling.
     d = work / "records"
     schema = Path("types.lsrk").read_text()
     core.write(d / "types.lsrk", schema)
@@ -54,6 +55,8 @@ def records():
     imports = 'from "types.lsrk" import ' + ", ".join(name for name, _ in structs) + "\n"
     methods = ""
     checks = ""
+    readers = ""
+    cross = ""
     fields = 0
     for i, (name, body) in enumerate(structs):
         names = re.findall(r"^\t(\w+): (?:i32|u32|i64|u64|u8)$", body, re.M)
@@ -61,52 +64,30 @@ def records():
         fields += len(names)
         args = ", ".join(f"{key}: {j}" for j, key in enumerate(names, 1))
         methods += f"pub fn probe_{i}(seed: u32) -> u32:\n\tlet x={name}({args})\n"
+        readers += f"pub fn read_{i}(x: {name}) -> u32:\n"
+        cross += f"\tif read_{i}(x: {name}({args}))!=0: return {i+1}\n"
         for j, key in enumerate(names, 1):
             methods += f"\tif x.{key}!={j}: return 1\n"
+            readers += f"\tif x.{key}!={j}: return 1\n"
+        readers += "\treturn 0\n"
         methods += "\treturn seed\n"
         checks += f"\tif probe_{i}(seed: 0)!=0: return {i+1}\n"
-    core.write(d / "probe.lsrk", imports + methods)
-    calls = ", ".join(f"probe_{i}" for i in range(len(structs)))
+    core.write(d / "probe.lsrk", imports + methods + readers)
+    calls = ", ".join(f"probe_{i}, read_{i}" for i in range(len(structs)))
     mirror = methods.replace("pub fn probe_", "fn mirror_")
     app = imports + 'from "probe.lsrk" import ' + calls + "\n" + mirror
-    app += "pub fn main() -> u32:\n" + checks + checks.replace("probe_", "mirror_") + "\treturn 0\n"
+    app += "pub fn main() -> u32:\n" + checks + checks.replace("probe_", "mirror_") + cross + "\treturn 0\n"
+    app += "@export_abi\npub fn test_forma_layouts() -> bool:\n\treturn main()==0\n"
     core.write(d / "app.lsrk", app)
     assert json.loads(core.run(core.laser, "check", d / "app.lsrk", "--json"))["ok"]
     assert core.run(core.laser, "run", d / "app.lsrk", "--entry", "main", "--release").strip() == "0"
-    result["sibling_imports"] = dict(records=len(structs), fields=fields, consumers=2)
-
-
-def sources(group):
-    folder = root / group
-    order = folder / "JOIN.txt"
-    if order.exists():
-        return [folder / line.strip() for line in order.read_text().splitlines()
-                if line.strip() and not line.lstrip().startswith("#")]
-    return sorted(p for p in folder.rglob("*.lsrk")
-                  if not set(p.relative_to(folder).parts[:-1]) & {"oracle", "tests", "vendor", "fixtures"}
-                  and not p.name.startswith(("test_", "smoke.")))
-
-
-def assembly(files):
-    from providers import select
-    providers=list(dict.fromkeys(p.parent/"PROVIDERS" for p in files if (p.parent/"PROVIDERS").is_file()))
-    pieces = [core.library()]
-    if providers:
-        pieces.append(select(providers))
-    for p in files:
-        code = p.read_text()
-        pieces.append(re.sub(r"(?m)^from .*\n", "", code))
-    body = "\n".join(pieces)
-    names = re.findall(r"(?m)^(?:pub )?(?:fn|record|sum|const|owner) (\w+)", body)
-    seen = set()
-    for name in names:
-        if name in seen:
-            raise ValueError("duplicate joined declaration " + name)
-        seen.add(name)
-    plain = re.sub(r'"(?:[^"\\]|\\.)*"|//[^\n]*', '', body)
-    calls = set(re.findall(r"\b((?:base|forma)_\w+)\(", plain))
-    assert not calls.difference(seen), sorted(calls.difference(seen))
-    return body
+    wasm = d / "app.wasm"
+    build = json.loads(core.run(core.laser, "build", d / "app.lsrk", "--release", "--lean",
+                                "--target=wasm32", "-o", wasm, "--json"))
+    assert build["ok"] and build["verification_mode"] == "lean4"
+    actual = json.loads(core.run("node", core.oracle / "wasm.mjs", wasm))
+    assert actual == ["laser_test_forma_layouts"]
+    result["sibling_imports"] = dict(records=len(structs), fields=fields, consumers=2, wasm=actual)
 
 
 def joined(files):
@@ -144,6 +125,14 @@ def run_group(group):
         raise ValueError("group launcher must use the supplied environment")
     log = core.run(str(check), cwd=check.parent)
     core.write(work / (group + ".log"), log)
+    evidence = dst / group / "evidence.json"
+    doc = json.loads(evidence.read_text())
+    assert doc["compiler_pin"] == core.report["compiler_pin"]
+    assert doc["rust_pin"] == core.report["rust_pin"] and doc["rustc"] == core.report["rustc"]
+    assert not doc["failures"]
+    info = result["groups"][group]
+    info["evidence"] = doc
+    info["evidence_sha256"] = hashlib.sha256(evidence.read_bytes()).hexdigest()
 
 
 def main():

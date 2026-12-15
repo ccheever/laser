@@ -116,9 +116,20 @@ pub fn links(s: &str) -> Vec<(String, String)> {
             d.n();
         }
         let href = d.text();
-        d.n();
-        d.n();
-        assert!(d.end());
+        // md_request encodes a missing source range as one minus sign.
+        if d.0.as_bytes()[d.1] == b'-' {
+            d.1 += 1;
+        } else {
+            d.n();
+            d.n();
+        }
+        if !d.end() {
+            d.n(); // role
+            for _ in 0..9 {
+                d.text();
+            }
+            assert!(d.end());
+        }
         v.push((text, href))
     }
     v

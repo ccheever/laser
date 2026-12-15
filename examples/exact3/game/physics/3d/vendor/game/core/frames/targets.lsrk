@@ -1,0 +1,51 @@
+// The targets carry only an index. Equal indices collapse, so we need
+// neither the general stable permutation nor its second allocation.
+fn gc_frames_sift(edit ids: Slice[u32], start, stop: u32) -> u64:
+	facets fuel
+	var root=start
+	var compared: u64=0
+	while root<stop/2:
+		var child=root*2+1
+		if child+1<stop:
+			compared+=1
+			if ids[child]<ids[child+1]: child+=1
+		compared+=1
+		let parent=ids[root]
+		if parent>=ids[child]: break
+		ids[root]=ids[child]
+		ids[child]=parent
+		root=child
+	return compared
+
+record GcFramesOrder:
+	count: u32
+	comparisons: u64
+
+@export_abi
+pub fn gc_frames_order(edit ids: Slice[u32], force: bool) -> GcFramesOrder:
+	facets fuel
+	let n=ids.len
+	var sort=force
+	for i in 1..<n:
+		if ids[i-1]>ids[i]:
+			sort=true
+			break
+	var comparisons: u64=0
+	if sort:
+		var p=n/2
+		while p>0:
+			p=p-1
+			comparisons+=gc_frames_sift(edit ids:, start: p, stop: n)
+		var end=n
+		while end>1:
+			end=end-1
+			let last=ids[end]
+			ids[end]=ids[0]
+			ids[0]=last
+			comparisons+=gc_frames_sift(edit ids:, start: 0, stop: end)
+	var count: u32=0
+	for i in 0..<n:
+		if count==0 or ids[count-1]!=ids[i]:
+			ids[count]=ids[i]
+			count+=1
+	return GcFramesOrder(count:, comparisons:)

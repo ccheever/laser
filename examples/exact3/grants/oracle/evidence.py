@@ -34,7 +34,11 @@ batches = sum((n + 31)//32 for n in tags.values())
 assert passed == batches + Path('private_tests.lsrk').read_text().count('pub fn test_gr_')
 wasm, = numbers('wasm', r'(\d+) Wasm batches passed')
 assert wasm == passed
-assert rust_counts('adapter') == [57,2,80,3,2]
+reference = rust_counts('reference-secrets')
+assert len(reference) == 2, reference
+adapter = rust_counts('adapter')
+assert adapter == [57, 2, *reference, 2], (adapter, reference)
+assert sha('ucd.lsrk') == sha(scratch/'ucd.lsrk')
 fixtures = json.loads((root/'grants/tests/fixtures/grants.json').read_text())
 assert tags['fixture'] == sum(len(x.get(k,[])) for x in fixtures for k in ['fs','nativeFs','fetch','websocket'])
 mutants = Path('oracle/mutations.tsv').read_text().splitlines()
@@ -60,11 +64,14 @@ assert lib[lib.index('#[cfg(test)]\nmod tests {'):] in integrated
 for name in ['quoted_tests','policy_tests']:
     assert sha(root/f'grants/src/{name}.rs') == sha(scratch/f'integration/grants/src/{name}.rs')
 direct = {name:int(n) for n,name in re.findall(r'^(\d+) (.+) matched$',log('direct'),re.M)}
-assert len(direct)==7
+assert len(direct)==11
+assert direct['Unicode scalars in initial and medial position'] == 0x110000 - 2048
+assert direct['non-scalar refusals'] == 2048
+assert direct['generated domain labels'] >= 0x110000 - 2048 - 128
 typed,=numbers('adapter',r'(\d+) typed policy results matched')
 assert typed==tags['policy']
 public,=numbers('adapter',r'(\d+) public policy results matched')
-assert public==120 and sha(scratch/'public.rust')==sha(scratch/'public.k')
+assert public==127 and sha(scratch/'public.rust')==sha(scratch/'public.k')
 origins,=numbers('adapter',r'(\d+) URL results matched')
 assert origins==869 and sha(scratch/'origins.rust')==sha(scratch/'origins.k')
 data = dict(
@@ -72,14 +79,14 @@ data = dict(
     rustc=subprocess.check_output(['rustc','--version'],cwd=root,text=True).strip(),
     host=dict(system=platform.system(), arch=platform.machine(), macos=platform.mac_ver()[0]),
     command='./check.sh', source_sha256=sha(scratch/'grants.lsrk'),
-    vectors_sha256=sha('oracle/vectors.jsonl'),
+    vectors_sha256=sha('oracle/vectors.jsonl'), ucd_sha256=sha('ucd.lsrk'),
     rungs={
         '1':dict(commands=['laser build grants.lsrk --target=native64 --release --lean --emit-abi native',
                            'laser verify grants.lsrk --lean --target=native64'],
                  approved=approved, residual=total-approved, sites=total,
                  scope='Joined library, residual runtime checks retained'),
         '2':dict(commands=['source oracle/collect.sh','python3 oracle/record.py','python3 oracle/build.py',
-                           'grants-oracle','laser test test.lsrk --target=native64','python3 oracle/wasm.py',
+                           'grants-unicode and cmp ucd.lsrk','grants-oracle','laser test test.lsrk --target=native64','python3 oracle/wasm.py',
                            'python3 oracle/mutate.py'],
                  rust_tests=56, collector_tests=57, fixtures=len(fixtures),
                  fixture_flag_disagreements=log('collect').count('fixture differs:'),
@@ -93,7 +100,8 @@ data = dict(
         '3':dict(commands=['clang -std=c11 -ffp-contract=off -O3 -c native/grants.c -o grants.o',
                            'source oracle/adapter/test.sh',
                            'cargo test --offline --locked --release --manifest-path "$GR_WORK/integration/Cargo.toml" --workspace'],
-                 exact_grants=56, internal_adapter_tests=1, additional_boundary_tests_per_implementation=2, exact_secrets_unit=80, exact_secrets_seeded=3,
+                 exact_grants=56, internal_adapter_tests=1, additional_boundary_tests_per_implementation=2, exact_secrets_unit=reference[0], exact_secrets_seeded=reference[1],
+                 reference_exact_secrets=reference,
                  typed_policy_results=typed, public_policy_results=public, policy_tests=10,
                  url_inputs=origins, url_inputs_sha256=sha(scratch/"urltestdata.json"), replaced_modules=[x+'.rs' for x in files], quoted_tests=7,
                  lib_redirects=['GrantSet::none','GrantSet::with','valid_name','PathPrefix::new','PathPrefix::covers','PathPrefix::fmt',
@@ -105,4 +113,4 @@ data = dict(
                  remaining_rust='Rust API layout, constructors of empty storage, reads of published fields, transport and host callback invocation')
     })
 (scratch/'evidence.json').write_text(json.dumps(data,indent=2,ensure_ascii=False)+'\n')
-print('Recorded',len(vectors),'vectors,',len(refused),'refused mutations and 142 integrated tests plus two reference boundary tests.')
+print('Recorded',len(vectors),'vectors,',len(refused),'refused mutations and',sum(adapter[:-1]),'integrated tests plus', adapter[-1], 'reference boundary tests.')

@@ -280,3 +280,46 @@ pub fn gr_declaration(name: Slice[u8]) -> GrDeclaration:
 	if base_compare(a: name, b: b"sink_read")==0: return GrDeclaration(code: 517, args: 1)
 	if base_compare(a: name, b: b"supplied")==0: return GrDeclaration(code: 518, args: 1)
 	return GrDeclaration(code: 0, args: 0)
+
+// A nested slot is the complete wire representation of a child. Its
+// leading marker becomes the nested tag. Zero size signals an invalid
+// declaration or argument. A short store receives only the required size.
+fn gr_slot_width(kind: u32, data: Slice[u8]) -> u64:
+	if kind==0: return 0
+	if kind==1: return 9
+	if kind==4:
+		if data.len<2 or data[0]!=0: return 4294967296
+		return as_u64(data.len)
+	if not gd_utf8(data): return 4294967296
+	return as_u64(data.len)+5
+
+fn gr_write_slot(edit dst: Slice[u8], pos, kind: u32, bits: u64, data: Slice[u8]) -> u32:
+	if kind==0: return pos
+	if kind==4:
+		dst[pos]=5
+		return gd_copy(edit dst:, at: pos+1, src: data.tail(1))
+	if kind==1: return gd_argument(edit dst:, pos:, tag: 1, bits:, data:)
+	return gd_argument(edit dst:, pos:, tag: 3, bits:, data:)
+
+@export_abi
+pub fn gr_receipt(edit dst: Slice[u8], name: Slice[u8], a, b, c: u64, x, y, z: Slice[u8]) -> GrReceipt:
+	let decl=gr_declaration(name)
+	var result=GrReceipt(code: decl.code, args: decl.args, size: 0, first: 6, second: 0, third: 0)
+	if decl.code==0: return result
+	let p=decl.args&15
+	let q=(decl.args>>4)&15
+	let r=decl.args>>8
+	let need=6+gr_slot_width(kind: p, data: x)+gr_slot_width(kind: q, data: y)+gr_slot_width(kind: r, data: z)
+	if need>4294967295: return result
+	result.size=as_u32(need)
+	if result.size>dst.len: return result
+	dst[0]=0
+	dst[1]=69
+	var n=decl.code
+	for i in 0..<4:
+		dst[5-i]=as_u8(48+n%10)
+		n=n/10
+	result.second=gr_write_slot(edit dst:, pos: 6, kind: p, bits: a, data: x)
+	result.third=gr_write_slot(edit dst:, pos: result.second, kind: q, bits: b, data: y)
+	result.size=gr_write_slot(edit dst:, pos: result.third, kind: r, bits: c, data: z)
+	return result

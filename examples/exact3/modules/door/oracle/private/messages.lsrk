@@ -1,0 +1,13 @@
+@export_abi
+pub fn test_message_loans() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,2]=fixed_new()
+	if door_digits(edit dst: dst.as_mut_slice(),pos: 3,n: 1)!=gr_NONE: return false
+	if door_digits(edit dst: dst.as_mut_slice(),pos: 0,n: 99)!=2: return false
+	if door_digits(edit dst: dst.as_mut_slice(),pos: 0,n: 100)!=gr_NONE: return false
+	if door_reason(code: 39,n: 123,m: 0,a: b"",b: b"",c: b"",edit dst: dst.as_mut_slice())!=gr_NONE: return false
+	if door_reason(code: 40,n: 4609434218613702656,m: 0,a: b"",b: b"",c: b"",edit dst: dst.as_mut_slice())!=gr_NONE: return false
+	if door_reason(code: 37,n: 1,m: 0,a: b"\xff",b: b"",c: b"",edit dst: dst.as_mut_slice())!=gr_NONE: return false
+	if door_reason(code: 37,n: 1,m: 0,a: b"",b: b"\xff",c: b"",edit dst: dst.as_mut_slice())!=gr_NONE: return false
+	if door_reason(code: 37,n: 1,m: 0,a: b"",b: b"",c: b"\xff",edit dst: dst.as_mut_slice())!=gr_NONE: return false
+	return door_reason(code: 0,n: 1,m: 0,a: b"",b: b"",c: b"",edit dst: dst.as_mut_slice())==gr_NONE

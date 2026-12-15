@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/mesh/src/lib.rs,539,src,complete,3,model.lsrk owners.lsrk sync.lsrk report.lsrk shader.lsrk,K supplies registry requests and shader. Renderer consumes typed commands
+game/mesh/src/lib.rs,539,src,complete,3,model.lsrk owners.lsrk sync.lsrk report.lsrk vendor/render-core/project.lsrk shader.lsrk,K supplies registry requests and shader. Renderer consumes typed commands
 game/mesh/src/refusal.rs,15,src,complete,3,model.lsrk,Code and ordered arguments
 game/mesh/tests/meshes.rs,635,test,replayed,3,oracle/replay.lsrk,13 original cases via adapter with additional sampled vectors

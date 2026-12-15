@@ -88,7 +88,15 @@ def modules():
 def portable(library, execute):
     result = {}
     src = tmp / "portable.lsrk"
-    src.write_text(wasm.fixed(library))
+    # Keep the real shared record and read-only producer as sibling modules
+    # on both WebAssembly builds. Only the owner storage is specialized.
+    shutil.copyfile("shared.lsrk",tmp/"shared.lsrk")
+    shutil.copyfile("bands/edges.lsrk",tmp/"edges.lsrk")
+    declarations = join(["shared.lsrk","bands/edges.lsrk"])
+    body = wasm.fixed(library)
+    assert body.count(declarations)==1
+    imports = 'from "shared.lsrk" import LbBandEdges\nfrom "edges.lsrk" import lb_band_pack\n'
+    src.write_text(imports+body.replace(declarations,""))
     for mode in ["release", "forced"]:
         extra = ["--force-all-checks"] if mode=="forced" else []
         path = tmp / (mode + ".wasm")

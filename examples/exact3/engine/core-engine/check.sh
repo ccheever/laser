@@ -11,4 +11,4 @@ run_id=${CE_CHECK_RUN:-current}
 export TMPDIR="$CARGO_TARGET_DIR/core-engine"
 if [[ $run_id != current ]]; then export TMPDIR="$TMPDIR/runs/$run_id"; fi
 mkdir -p "$TMPDIR"
-exec python3 -B oracle/check.py "$@"
+exec python3 -B oracle/snapshot.py "$@"

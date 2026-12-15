@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+history.lsrk	10	1	<	<=	SURVIVED	4	if n<a: return 0xffffffffffffffff
+history.lsrk	14	1	b>a	false	refused	9	if b>a: return 0
+history.lsrk	14	1	>	>=	SURVIVED	6	if b>a: return 0
+history.lsrk	23	1	true	false	SURVIVED	5	return true
+history.lsrk	46	1	true	false	SURVIVED	8	return true
+history.lsrk	62	1	!=	==	refused	8	if points!=0:
+history.lsrk	64	1	>	>=	refused	8	if points<2 or points>256 or not gm_finite(spacing) or spacing<=zero: return 0
+history.lsrk	76	1	or	and	SURVIVED	6	if n==0 or h.len!=n: return false
+history.lsrk	102	1	(h[p+15]&5)!=5	false	refused	6	if (h[p+15]&5)!=5: continue
+history.lsrk	104	1	t<=tick and t>=time	true	refused	7	if t<=tick and t>=time:
+history.lsrk	115	1	h[p+2]==0	false	refused	5	if h[p+2]==0: continue
+history.lsrk	117	1	t<=tick and t>sampled	true	refused	9	if t<=tick and t>sampled: sampled=t
+history.lsrk	126	1	h[47]!=0 and fx_u64(h:, p: 32)>=a.tick	true	refused	4	if h[47]!=0 and fx_u64(h:, p: 32)>=a.tick: return false
+history.lsrk	153	1	t<=0xffffffff	false	SURVIVED	10	if t<=0xffffffff: return gm_f32(as_u32(t))
+history.lsrk	154	1	t<0x20000000000000	true	SURVIVED	7	if t<0x20000000000000: return f64_to_f32(i64_to_f64(as_i64(t)))
+history.lsrk	156	1	(t&4095)!=0	false	SURVIVED	5	if (t&4095)!=0: top=top|1
+history.lsrk	166	1	h[p+2]!=0 and old!=tick	false	SURVIVED	6	if h[p+2]!=0 and old!=tick:
+history.lsrk	169	1	h[p+2]==0 or old!=tick	true	SURVIVED	5	if h[p+2]==0 or old!=tick:
+history.lsrk	175	1	before.flags!=0 and (local or gm_pose_eq(a: before.pose, b: a.pose)) and before.density==a.density and not broke	false	refused	9	if before.flags!=0 and (local or gm_pose_eq(a: before.pose, b: a.pose)) and before.density==a.density and not broke:
+history.lsrk	175	1	and	or	refused	10	if before.flags!=0 and (local or gm_pose_eq(a: before.pose, b: a.pose)) and before.density==a.density and not broke:
+history.lsrk	176	1	before.tick!=tick or (before.flags&2)==0	true	SURVIVED	7	if before.tick!=tick or (before.flags&2)==0: return true
+history.lsrk	180	1	!=	==	refused	8	if e.flags!=0:
+history.lsrk	180	1	e.flags!=0	false	refused	8	if e.flags!=0:
+history.lsrk	197	1	broke	false	refused	5	if broke: fill.flags=flags|2
+history.lsrk	212	1	(a.flags&2)==0	false	refused	8	if (a.flags&2)==0:
+history.lsrk	230	1	>	>=	SURVIVED	7	if reset or fx_u64(h:, p:)>tick or fx_u64(h:, p: p+2)>tick: h[p+15]=0
+history.lsrk	233	1	reset or fx_u64(h:, p: 32)>tick	true	refused	6	if reset or fx_u64(h:, p: 32)>tick: h[47]=0
+history.lsrk	237	1	reset or fx_u64(h:, p: fx_point(h:, i:))>tick	false	refused	8	if reset or fx_u64(h:, p: fx_point(h:, i:))>tick:
+history.lsrk	254	1	h.len==0	true	refused	9	if h.len==0: return a
+history.lsrk	255	1	h[31]!=0 and tick<fx_u64(h:, p: 16)	false	refused	8	if h[31]!=0 and tick<fx_u64(h:, p: 16): return fx_read(h:, p: 16)
+history.lsrk	255	1	<	<=	refused	12	if h[31]!=0 and tick<fx_u64(h:, p: 16): return fx_read(h:, p: 16)
+history.lsrk	257	1	p!=0	true	refused	7	if p!=0: a=fx_read(h:, p:)
+history.lsrk	257	1	!=	==	refused	8	if p!=0: a=fx_read(h:, p:)
+history.lsrk	262	1	(h[b+15]&2)!=0	false	refused	4	if (h[b+15]&2)!=0: return a
+history.lsrk	270	1	==	!=	refused	9	if h[12]==0: return h[0]
+history.lsrk	271	1	h[14]>h[12]	false	refused	5	if h[14]>h[12]: return h[12]
+history.lsrk	271	1	>	>=	SURVIVED	5	if h[14]>h[12]: return h[12]
+history.lsrk	277	1	==	!=	refused	7	if h[12]==0: return 32+i*16
+history.lsrk	302	1	h[14]==0	true	refused	10	if h[14]==0: return 0
+history.lsrk	302	1	==	!=	refused	8	if h[14]==0: return 0
