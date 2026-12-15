@@ -316,6 +316,7 @@ def integrate():
     report["rungs"][3]=integrated.check(rust,work,abi,features)
     if report["rungs"][3]["motion"]["exit"]==0:
         report["rungs"][3]["public"]=public_cases(work/"integrated")
+    report["rungs"].get(2,report["rungs"].get("2"))["saved_sweeps"]=sweeps()
     Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
     if not report["rungs"][3]["passed"] or not report["rungs"][3]["bypass_refused"]:
         raise SystemExit(1)
@@ -354,7 +355,7 @@ def main():
         report["rungs"][2]["values"]=values.replay(work,deps.select("values"),run,laser)
         assert report["rungs"][2]["values"]["passed"]==10
         report["rungs"][2]["probes"]=len(Path("oracle/probes.txt").read_text().splitlines())
-        report["rungs"][2]["saved_sweeps"]=sweeps()
+        if mode!="check": report["rungs"][2]["saved_sweeps"]=sweeps()
         Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
         if mode=="check": integrate()
 

@@ -65,4 +65,20 @@ def replay(work,abi,args,run):
     for entry in rejected:
         p=subprocess.run([exe],capture_output=True,env=dict(os.environ,CE_DRAW_SKIP=entry),timeout=30,text=True)
         assert p.returncode!=0 or p.stdout!=outputs[0],entry
-    return dict(generated=len(outputs[0].splitlines()),rejected=rejected,command="rustc bridge.rs + native archives, run bridge",rows=len(expected))
+    plan=resource.split("let source = ",1)[1].split(";",1)[0]
+    def generator(name):
+        program=work/(name+".rs")
+        program.write_text("\n".join([parts[1],f'#[path="{original}/draw_resources.rs"] mod original;',
+            "const SOURCE:&str="+plan+";",Path("oracle",name+".rs").read_text()]))
+        run([*args,"-O",program,"-o",work/name])
+        return work/name
+    names,blocked=map(int,run([generator("names")]).split())
+    assert names==1000000
+    exe=generator("stream")
+    checked,settles,wakes=map(int,run([exe]).split())
+    assert checked==1000000
+    for entry in ["register","lookup","bind","issue","settle","inspect","drain","ce_requires_draws","cp_surface_resource_reads"]:
+        p=subprocess.run([exe],capture_output=True,env=dict(os.environ,CE_DRAW_SKIP=entry),timeout=30,text=True)
+        assert p.returncode!=0 and "panicked" in p.stderr,entry
+        rejected.append(entry)
+    return dict(resource_plans=names,matched_blocks=blocked,resource_steps=checked,settles=settles,wakes=wakes,generated=len(outputs[0].splitlines()),rejected=rejected,command="rustc bridge.rs + native archives, run bridge",rows=len(expected))
