@@ -1,66 +1,73 @@
 {
-  "k_sha256": "b1606f920d17f040a8d5186fb1f19b2cfdac50f1bf978a02ddb619e769d0ba62",
-  "vector_sha256": "8e02fe025d5290492966af099ea5e2a8f40ee605738312da95b29fc82b048e6a",
-  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "k_sha256": "e9d7ad0e82fc7f0c34f588d691f47f93962405a0f304ff3baf8bc2c4acda3c52",
+  "vector_sha256": "a7136ff4946ba0f827bc858e6cf03d56080cfb991c0d1fe336663afca3715606",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "source_sha256": "6a236afa4e5ce195974e8ec74b9302526dfe2d8bf303b4bedb4386e6e1ce9dd7",
-  "vectors": 126,
+  "vectors": 140,
   "rungs": {
     "1": {
+      "base": {
+        "snapshot": "006",
+        "files": [
+          "json.lsrk",
+          "text.lsrk"
+        ]
+      },
       "commands": [
         "laser verify snapshot_PART.lsrk --lean --target=ARCH --json",
         "laser build snapshot_PART.lsrk --lean --target=ARCH --release (native ABI archive or wasm)"
       ],
       "index": {
         "native64": {
-          "approved": 38,
-          "residual": 38
+          "approved": 54,
+          "residual": 61
         },
         "wasm32": {
-          "approved": 38,
-          "residual": 38
+          "approved": 54,
+          "residual": 61
         }
       },
       "code": {
         "native64": {
-          "approved": 200,
-          "residual": 121
+          "approved": 210,
+          "residual": 145
         },
         "wasm32": {
-          "approved": 200,
-          "residual": 121
+          "approved": 210,
+          "residual": 145
         }
       },
       "helpers": {
         "native64": {
-          "approved": 335,
-          "residual": 189
+          "approved": 333,
+          "residual": 191
         },
         "wasm32": {
-          "approved": 335,
-          "residual": 189
+          "approved": 333,
+          "residual": 191
         }
       },
       "viewport": {
         "native64": {
-          "approved": 175,
-          "residual": 88
+          "approved": 174,
+          "residual": 89
         },
         "wasm32": {
-          "approved": 175,
-          "residual": 88
+          "approved": 174,
+          "residual": 89
         }
       },
       "builder": {
         "native64": {
-          "approved": 118,
-          "residual": 137
+          "approved": 117,
+          "residual": 138
         },
         "wasm32": {
-          "approved": 118,
-          "residual": 137
+          "approved": 117,
+          "residual": 138
         }
       },
       "harness": {
@@ -85,12 +92,12 @@
       },
       "joined": {
         "native64": {
-          "approved": 1077,
-          "residual": 645
+          "approved": 1099,
+          "residual": 696
         },
         "wasm32": {
-          "approved": 1077,
-          "residual": 645
+          "approved": 1099,
+          "residual": 696
         }
       }
     },
@@ -99,22 +106,28 @@
         "laser test replay_PART.lsrk (also each seeded mutation)",
         "laser build replay_PART.lsrk --lean --target=wasm32 --release --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
         "node oracle/wasm.js replay_PART.wasm",
+        "rustc -O generated.rs with stock cargo artifacts and K archives",
+        "stock/generated",
         "cargo test --lib --no-run --offline --locked -p exact-core-engine --features development --message-format=json",
         "rustc --edition=2021 harvest.rs with cargo artifacts",
         "stock/harvest"
       ],
       "index": {
-        "passed": 10,
-        "wasm": 10,
+        "passed": 13,
+        "wasm": 13,
         "refused": [
+          "skip K entries",
           "stable ties",
-          "first each"
+          "first each",
+          "last arm",
+          "last Each wins"
         ]
       },
       "code": {
-        "passed": 58,
-        "wasm": 58,
+        "passed": 66,
+        "wasm": 66,
         "refused": [
+          "skip K entries",
           "step cache",
           "constant derives",
           "find shape",
@@ -122,23 +135,28 @@
           "uncached errors",
           "program selection",
           "directory equality",
-          "field interning"
+          "field interning",
+          "cache length",
+          "key return"
         ]
       },
       "helpers": {
-        "passed": 33,
-        "wasm": 33,
+        "passed": 44,
+        "wasm": 44,
         "refused": [
+          "skip K entries",
           "scalar type",
           "row keys",
           "negative zero",
-          "placeholders"
+          "placeholders",
+          "decimal key length"
         ]
       },
       "viewport": {
         "passed": 14,
         "wasm": 14,
         "refused": [
+          "skip K entries",
           "initial",
           "accessibility",
           "segments"
@@ -148,6 +166,7 @@
         "passed": 13,
         "wasm": 13,
         "refused": [
+          "skip K entries",
           "view parent",
           "list cap",
           "match arm",
@@ -158,20 +177,23 @@
         ]
       },
       "harness": {
-        "passed": 16,
-        "wasm": 16,
+        "passed": 17,
+        "wasm": 17,
         "refused": [
+          "skip K entries",
           "ended session",
           "queue stall",
           "navigation record",
           "clock journal",
-          "deferred head"
+          "deferred head",
+          "attempt exhaustion"
         ]
       },
       "snapshot": {
-        "passed": 25,
-        "wasm": 25,
+        "passed": 26,
+        "wasm": 26,
         "refused": [
+          "skip K entries",
           "lexical depth",
           "plan identity",
           "tracking",
@@ -183,9 +205,25 @@
           "root name"
         ]
       },
-      "total": 169,
-      "wasm_total": 169,
-      "mutations_refused": 38
+      "generated": {
+        "cases_per_entry": 1000000,
+        "decoded_values": 541214,
+        "lowered": 386369,
+        "pk_find": 171652,
+        "seed": 3405650229,
+        "stress": {
+          "cache_us": 1528,
+          "chain_us": 165,
+          "derives": 20000,
+          "programs": 50000,
+          "roots": 200000,
+          "sort_us": 18050
+        },
+        "valid_keys": 636097
+      },
+      "total": 193,
+      "wasm_total": 193,
+      "mutations_refused": 51
     },
     "3": {
       "commands": [

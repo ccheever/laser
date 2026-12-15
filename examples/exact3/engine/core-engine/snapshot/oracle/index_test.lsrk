@@ -47,3 +47,57 @@ pub fn test_ce_snapshot_directory_domains() -> bool:
 	if p[0]!=2 or p[1]!=3 or p[2]!=0 or e[0]!=0: return false
 	if ce_plan_index_new(rows: rows.as_slice(), nodes: 4294967292, arms: 0, edit offsets: d.as_mut_slice(), edit each: e.as_mut_slice(), edit ids: p.as_mut_slice())!=1: return false
 	return ce_plan_index_new(rows: rows.as_slice(), nodes: 4294967293, arms: 0, edit offsets: d.as_mut_slice(), edit each: e.as_mut_slice(), edit ids: p.as_mut_slice())==2
+
+// The carrier is ignored. Each remembers plan order even when sorting
+// reverses the two eligible siblings. Last arm also includes a tie.
+pub fn test_ce_snapshot_last_arm_and_each() -> bool:
+	var rows: FixedArray[u32,36]=fixed_new()
+	var d: FixedArray[u32,7]=fixed_new()
+	var e: FixedArray[u32,1]=fixed_new()
+	var p: FixedArray[u32,6]=fixed_new()
+	for i in 0..<3:
+		rows[6*i+3]=2
+		rows[6*i+18]=1
+		rows[6*i+19]=i
+		rows[6*i+20]=1
+		rows[6*i+23]=2
+	rows[4]=8
+	rows[23]=3
+	rows[28]=4
+	if ce_plan_index_new(rows: rows.as_slice(), nodes: 1, arms: 2, edit offsets: d.as_mut_slice(), edit each: e.as_mut_slice(), edit ids: p.as_mut_slice())!=0: return false
+	if e[0]!=2 or d[2]!=2 or d[3]!=2 or d[4]!=5: return false
+	return p[0]==5 and p[1]==4 and p[2]==1 and p[3]==2 and p[4]==0
+
+pub fn test_ce_snapshot_large_bucket() -> bool:
+	var rows: FixedArray[u32,222]=fixed_new()
+	var d: FixedArray[u32,3]=fixed_new()
+	var e: FixedArray[u32,1]=fixed_new()
+	var p: FixedArray[u32,37]=fixed_new()
+	for i in 0..<37:
+		if i!=0: rows[i*6+2]=1
+		rows[i*6+4]=(37-i)%7
+	rows[16]=4294967295
+	if ce_plan_index_new(rows: rows.as_slice(), nodes: 1, arms: 0, edit offsets: d.as_mut_slice(), edit each: e.as_mut_slice(), edit ids: p.as_mut_slice())!=0: return false
+	if p[0]!=0 or p[36]!=2 or d[1]!=1 or d[2]!=37: return false
+	for i in 2..<37:
+		let a=p[i-1]
+		let b=p[i]
+		if a==0 or b==0 or rows[a*6+4]>rows[b*6+4]: return false
+		if rows[a*6+4]==rows[b*6+4] and a>=b: return false
+	return true
+
+pub fn test_ce_snapshot_bucket_bounds() -> bool:
+	var rows: FixedArray[u32,6]=fixed_new()
+	var d: FixedArray[u32,3]=fixed_new()
+	var e: FixedArray[u32,1]=fixed_new()
+	var p: FixedArray[u32,1]=fixed_new()
+	rows[2]=1
+	if ce_snapshot_bucket(rows: rows.as_slice(), at: 0, nodes: 1, arms: 0)!=1: return false
+	if ce_plan_index_new(rows: rows.as_slice(), nodes: 1, arms: 0, edit offsets: d.as_mut_slice().take_mut(2), edit each: e.as_mut_slice(), edit ids: p.as_mut_slice())!=1: return false
+	if ce_plan_index_new(rows: rows.as_slice(), nodes: 1, arms: 0, edit offsets: d.as_mut_slice(), edit each: e.as_mut_slice(), edit ids: p.as_mut_slice())!=0: return false
+	rows[2]=2
+	if ce_snapshot_bucket(rows: rows.as_slice(), at: 0, nodes: 1, arms: 0)!=4294967295: return false
+	rows[2]=0
+	rows[3]=1
+	if ce_snapshot_bucket(rows: rows.as_slice(), at: 0, nodes: 1, arms: 0)!=4294967295: return false
+	return ce_snapshot_bucket(rows: rows.as_slice(), at: 0, nodes: 1, arms: 1)==2

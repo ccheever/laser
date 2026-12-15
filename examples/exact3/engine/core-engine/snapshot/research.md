@@ -45,7 +45,7 @@ The primary-key vectors include every byte of the recognized article
 lookup changed individually, operand reversal, a predicate return, suffix
 and nested-program faults, duplicate keys and table collisions. The
 step-cache vectors visit programs forward and backward to distinguish
-allocation from hits. PC and full operand words are compared. Directory
+allocation from hits. Dispatch, PC and full operand words are compared. Directory
 identities are canonicalized in first-observed order. Scope handles are
 local to a single plan. Derive cache admission is tested separately from
 evaluation with private tests for constants, snapshot roots and foreign
@@ -68,12 +68,10 @@ Vendored K is copied without source edits. oracle/deps.py selects just the
 necessary declarations and removes public entry annotations in the scratch
 join so the adapter exports only this group's functions.
 
-* base/005 supplies UTF-8 and JSON escaping. num supplies decimal parsing
+* base/006 supplies UTF-8 and JSON escaping. num supplies decimal parsing
   and shortest rendering, including normalization of negative zero.
-  The change from 004 to 005 updates the Unicode data outside the
-  selected validation and quote functions. The upstream evaluator
-  also changed marker lookup beyond the selected decoder. The joined
-  production SHA-256 stayed identical after both vendor refreshes.
+  Snapshot 006 changes JSON helpers outside the selected fragments.
+  The check verifies both complete vendor files against the current base.
 * engine/core-eval supplies instruction decoding and lowering. K uses
   two-word executable records. Only the integration layer needs the
   evaluator's native function pointers. Its public handler tables
@@ -101,10 +99,12 @@ are run separately even after that failure.
 
 ## Compiler update and mutation findings
 
-The joined production source has 476 distinct declarations. The duplicate
+The duplicate
 guard runs on every full build. The three eq_at sites all have a length
 check and a literal two-byte needle. Primary-key comparisons use an
-explicit bounded byte loop. There are no Slice[i64] or arena_new uses.
+explicit bounded byte loop. Constant analysis uses one K arena to store
+the suspended parent and program counter in a single u64 per derive.
+The validator checks bounds before taking a code slice.
 The vendored formatter binds its two f32 thresholds to typed locals.
 The remaining decimal literals in those expressions operate on f64.
 The largest production local array is 800 bytes. Replay has a 32 KiB
@@ -144,26 +144,31 @@ evaluation order before the second pass, authored versus fallback token
 text and implicit TextColor resets. Private traces test operation order.
 They do not supply proof of a working theme parser or the computed tree.
 
-## Results and limitations
+## Audit rerun
 
-The complete differential run at 378c10b8 verified 1,077 sites with
-645 residual checks on each target. The 126 Rust vectors and 43 private
-tests passed on native -O3, sanitizer with forced checks, Pilot and wasm.
-All 38 targeted mutations failed the replay. The separate kmutate campaign
-tested 40 faults per implementation. Of 280 faults, 277 were refused.
-The three equivalent changes affect the key-length guard, the minimum
-suffix after a filter and spare space for an error name. The full
-transcript and proofs are in oracle/mutation-results.tsv and
-mutation-survivors.tsv. No timeout was counted as a refusal.
+The bytecode directory uses six u32 words per admitted program.
+The first four words per program form a dense sequence of offset,
+length, step base and step count. The remaining two words per
+program form a separate open-addressed index with load at most one
+half. A failed decode leaves the dense cursor and hash slot unchanged.
+Constant analysis now visits each derive once and resolves cycles
+without recursion. A suspended frame resumes after the dependency.
+The first failed dependency rejects the current path. The earlier
+least-fixed-point loop had to rescan a reversed chain for each link.
 
-Caching keeps lowered instructions in a single heap during construction.
-Construction still scans the step directory linearly. Repeated lookup
-uses a K hash table. Pairing duplicate view keys can be quadratic.
-The only timing claim is the stable adjacency baseline above.
+The generated audit test measures all three adversarial shapes in
+release K. A first pass with 91ed8193 took 31,471 microseconds for
+200,000 descending children, 230 microseconds for 20,000 chained
+derives and 2,025 microseconds for 50,000 unique inserts. A second
+lookup pass checks handles in reverse order. These are observations
+on a shared machine. The audit observed 136, 7.4 and 3.4 seconds with
+the previous algorithms. Neither run measures a complete projection.
+Pairing duplicate view keys and selecting runtime slot overlays can
+still be quadratic in the partial projection module.
 
-The lead's paint and snapshot assembly verified 1,660 of 2,701 sites on
-both targets. The all-group graph failed five cutpoints in the native
-owner, listed in NOTES.md. The probes in repro/ establish missing
+See [the audit response](AUDIT-RESPONSE.md) and [run evidence](evidence.json)
+for the current controls, reference comparisons and counts.
+The probes in repro/ establish missing
 dependency interfaces. K owns traversal decisions,
 binding order, root names and resource selection. The builder still needs
 kernel property conversion under theme recording and the snapshot needs
@@ -182,12 +187,20 @@ Lake. A separate stock oracle run passed 10 and failed those same four
 tests. The prebuilt Laser Lean checker ran successfully throughout.
 The full driver returned 1. No row claims rung 3.
 
-After the full run the supplemental binaries were rerun to retain
-portable diagnostics and add the stock oracle comparison. The totals
-were unchanged. The final code and snapshot replay checks include
-additional refusal assertions for malformed bytecode, invalid handles
-and short output buffers. Separate runs of both parts verified these
-assertions under all arms and wasm. An isolated build with RUST_TREE
-set to an absent path verified all seven sources and their join on both
-targets. The repository check passed 22 budget tests, issue formatting
-and 1,522 references across 271 LLP documents.
+The 91ed8193 run tested 190 cases. A subsequent replay of the two
+changed test suites added one index test and two bytecode tests.
+Compiler 335a4d45 ran all 193 cases and 51 targeted mutations in the
+default check. The set of 140 Rust vectors stayed byte-identical. Both
+targets approved 1,099 sites and kept 696 runtime checks. A clean export
+of the group, shared type file and base snapshot 006 verified all seven
+sources and their join on both targets. The build used an empty cache,
+an absent RUST_TREE and no LANE_ROOT. The full check uses the same
+source join because the lead assembles these declarations with siblings.
+Shared numeric records cannot perform binding conversion or supply a
+computed style tree. The two probes still report LSR0102.
+
+After the integration merge, the repository check hit its 60-second
+budget during reference validation. The separate check found no errors
+or unchecked references. The unchanged full gate passed on retry in
+6.47 seconds, including all 22 budget tests and 2,169 references in 328
+LLP documents.

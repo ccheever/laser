@@ -15,7 +15,9 @@ root = Path.cwd()
 rust = Path(os.environ["RUST_TREE"]).resolve()
 work = Path(os.environ["TMPDIR"]).resolve()
 laser = os.environ["LASER"]
-abi = work / 'abi'
+# Separate archives when the older compiler's Cargo comparison is still linking.
+abi = Path(os.environ.get('CE_SNAPSHOT_ABI',work/'abi')).resolve()
+os.environ['SNAPSHOT_ABI']=str(abi)
 abi.mkdir(exist_ok=True)
 mode = sys.argv[1] if len(sys.argv) > 1 else "all"
 ref = rust / 'engine/core-engine/src/style_snapshot'
@@ -32,7 +34,7 @@ def run(*args, cwd=root, reject=False):
     return p.stdout
 
 
-def harvest():
+def harvest(two=None):
     # Link the unmodified engine. Include the private reference module
     # separately for observations that its public API doesn't expose.
     src = work/'stock'
@@ -48,7 +50,8 @@ def harvest():
         print('pub(super) fn parse_for_oracle(s:&str)->Option<Vec<String>>{parse_core_row_keys(s)}',file=f)
     with (src/'index.rs').open('a') as f:
         print('pub(super) fn detect_for_oracle(p:&Plan,c:Code,f:&[bool])->Option<PkFind>{detect_pk_find(p,c,f)}',file=f)
-    for name in ('harvest.rs','rows.rs','extra.rs','viewport.rs'):
+        print('pub(super) fn constant_for_oracle(p:&Plan)->bool{compute_const_derive(p,0,&mut [false],&mut [0])}',file=f)
+    for name in ('packed.rs','generated.rs','harvest.rs' ,'rows.rs','extra.rs','viewport.rs'):
         shutil.copy(Path('oracle')/name,src/name)
     cmd = ['cargo','test','--lib','--no-run','--offline','--locked','-p','exact-core-engine',
            '--features','development','--message-format=json']
@@ -62,9 +65,18 @@ def harvest():
             if f.endswith('.rlib'):
                 libs[item['target']['name']]=f
     deps = ['exact_core_engine','contract','exact_plan','exact_core_eval','serde_json','exact_plan_analysis','exact_core','exact_num','exact_engine_api','exact_kernel_style','exact_core_route','exact_plan_kernel_helpers','exact_core_plan','exact_route']
-    run('rustc','--edition=2021',src/'harvest.rs','-o',src/'harvest',
+    args=['--edition=2021',
         *[v for d in dirs for v in ('-L',d)],
-        *[v for d in deps for v in ('--extern',d+'='+libs[d])])
+        *[v for d in deps for v in ('--extern',d+'='+libs[d])]]
+    if two is not None:
+        run('rustc','-O',src/'generated.rs','-o',src/'generated',*args,'-L',abi,
+            *['-lstatic=snapshot_'+part for part in ('helpers','index','code','viewport')])
+        two['generated']=json.loads(run(src/'generated'))
+        print(two['generated'])
+        two['commands']+=['rustc -O generated.rs with stock cargo artifacts and K archives','stock/generated']
+        if mode=='generated':
+            return
+    run('rustc',src/'harvest.rs','-o',src/'harvest',*args)
     data = run(src/'harvest',cwd=ref.parents[1])
     if mode == 'harvest':
         vectors.write_text(data)
@@ -118,7 +130,7 @@ def tests(part):
         'snapshot':{'resource_scope':'inputs values opcodes','scope':'f p b leaf expected root_depth','slots':'s o expected l reads','modes':'tuple data expected'},
         'builder':{'builder':'d r sub expected paths list region pairs'},
         'index':{'index':'n a data d e p'},
-        'code':{'uncached':'raw count error','cache':'raw requests expected','constants':'meta data flags','find':'raw flags expected result_steps','lookup':'data key result_id'},
+        'code':{'uncached':'raw expected error','cache':'raw requests expected','constants':'meta data flags','find':'raw flags expected result_steps','lookup':'data key result_id'},
         'viewport':{'candidate':'plan ty kind source names kinds vp initial default_bytes expected','viewport':'kind names kinds vp expected'},
         'helpers':{'keys':'address valid text ends','resources':'data expected flags'}
     }[part]
@@ -129,7 +141,8 @@ def tests(part):
         tag,*args=json.loads(line)
         if tag not in labels :
             continue
-        params=', '.join(k+': '+literal(bytes(v) if k in blobs and tag!='lookup' else v) for k,v in zip(labels[tag].split(),args,strict=True))
+        assert len(args)==len(labels[tag].split()),tag
+        params=', '.join(k+': '+literal(bytes(v) if k in blobs and tag!='lookup' else v) for k,v in zip(labels[tag].split(),args))
         text+=f'\npub fn test_ce_snapshot_{tag}_{i}() -> bool:\n\treturn ce_snapshot_replay_{tag}({params})\n'
     return text
 
@@ -189,6 +202,34 @@ mutations['snapshot'] += [
     ('root name','if roots and rows[p]!=0','if roots and rows[p]==0')]
 
 
+# Reproduce each independent audit fault in the regular check.
+mutations['helpers'].append(('decimal key length','n=n*10','n=n*16'))
+mutations['index'] += [
+    ('last arm','limit=nodes+arms+1','limit=nodes+arms'),
+    ('last Each wins','if each[parent-1]==0: each[parent-1]=id+1','each[parent-1]=id+1')]
+mutations['code'] += [
+    ('cache length','directory[i*4]==offset and directory[i*4+1]==length','directory[i*4]==offset'),
+    ('key return','(as_u64(key.len)<<32)|40','(as_u64(key.len)<<32)|36')]
+mutations['harness'].append(('attempt exhaustion','if state[1]==4294967295: return 1',''))
+
+
+def skip_entries(code):
+    # Negative control at the actual ABI boundary. Every exported entry
+    # returns immediately, without computing results or filling outputs.
+    def stub(m):
+        return m[1]+'\treturn '+('false' if m[2]=='bool' else '0')+'\n'
+    skipped,count=re.subn(r'(?m)^(@export_abi\npub fn [^\n]+ -> (\w+):\n)(?:\t[^\n]*\n)+',stub,code)
+    assert count==code.count('@export_abi') and count>0
+    return skipped
+
+
+def wasm_tests(src):
+    wasm=src.with_suffix('.wasm')
+    run(laser,'build',src,'--target=wasm32','--lean','--release','-o',wasm,
+        '--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576')
+    return int(run('node','oracle/wasm.js',wasm))
+
+
 def replay(part):
     src=work/('replay_'+part+'.lsrk')
     code=source(part)
@@ -198,11 +239,10 @@ def replay(part):
     print(out.strip())
     a,b=map(int,re.search(r'(\d+)/(\d+) passed',out).groups())
     assert a==b and a>0
-    wasm=src.with_suffix('.wasm')
-    run(laser,'build',src,'--target=wasm32','--lean','--release','-o',wasm,
-        '--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576')
-    assert int(run('node','oracle/wasm.js',wasm))==a
-    refused=[]
+    assert wasm_tests(src)==a
+    src.write_text(skip_entries(code)+cases)
+    run(laser,'test',src,reject=True)
+    refused=['skip K entries']
     for label,before,after in mutations[part]:
         assert code.count(before)==1
         src.write_text(code.replace(before,after)+cases)
@@ -219,7 +259,20 @@ def integrate():
     return result
 
 
+def verify_base():
+    newest=max(p for p in Path('../../../base/snapshot').iterdir() if p.name.isdecimal())
+    copies=sorted(Path('vendor/base').glob('*/*.lsrk'))
+    assert copies
+    for path in copies:
+        assert path.read_bytes()==(newest/path.name).read_bytes(), f'refresh {path} from {newest}'
+    return dict(snapshot=newest.name, files=[p.name for p in copies])
+
+
 def main():
+    if mode!='test':
+        base=verify_base()
+    if mode=='generated':
+        return harvest({'commands':[]})
     if mode=='harvest':
         harvest()
         return
@@ -242,7 +295,12 @@ def main():
         part=sys.argv[2]
         src=work/('mutant_'+part+'.lsrk')
         src.write_text(source(part)+tests(part))
-        print(run(laser,'test',src))
+        if os.environ.get('KMUTATE_ROOT'):
+            # Drive the same cases in a fresh wasm instance for each
+            # mutant. The regular replay also runs all three native arms.
+            assert wasm_tests(src)>0
+        else:
+            print(run(laser,'test',src))
         return
     if mode=='bench':
         build('index')
@@ -250,7 +308,7 @@ def main():
             '-lstatic=snapshot_index','-o',work/'bench')
         print(run(work/'bench'))
         return
-    one={'commands':['laser verify snapshot_PART.lsrk --lean --target=ARCH --json',
+    one={'base':base,'commands':['laser verify snapshot_PART.lsrk --lean --target=ARCH --json',
                      'laser build snapshot_PART.lsrk --lean --target=ARCH --release (native ABI archive or wasm)']}
     two={'commands':['laser test replay_PART.lsrk (also each seeded mutation)',
                      'laser build replay_PART.lsrk --lean --target=wasm32 --release --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576',
@@ -262,7 +320,7 @@ def main():
     one['joined']=build('joined')
     if mode in ('k','replay'):
         return
-    two['commands'] += [harvest(),'rustc --edition=2021 harvest.rs with cargo artifacts','stock/harvest']
+    two['commands'] += [harvest(two),'rustc --edition=2021 harvest.rs with cargo artifacts','stock/harvest']
     digest=hashlib.sha256()
     for row in csv.DictReader(open('coverage.csv')):
         data=(rust/row['rust_path']).read_bytes()
