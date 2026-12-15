@@ -385,6 +385,8 @@ def install(lane,work):
     text=path.read_text()+"\n"+(here/"codec.rs").read_text()
     from adapter.lease import change_directory
     text=change_directory(text,replace,forward)
+    from adapter.directory import open_store
+    text=open_store(text,forward)
     text=replace(text,"admit", """let runs=options.list_runs;
         #[cfg(test)]
         let runs=if defect==checks::Defect::ListOfSeven && runs==7 {6} else {runs};

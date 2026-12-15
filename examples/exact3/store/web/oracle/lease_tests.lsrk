@@ -12,7 +12,7 @@ fn sw_test_path(trace: Slice[u8], index: u32, found: bool) -> bool:
 		if trace[at]==2: order=1
 	return false
 
-fn sw_test_append(edit s: Slice[u64], length, record, checksum, entries, budget, limit: u64, strict: bool, trace: Slice[u8], fault: u32, ok: bool) -> bool:
+fn sw_test_writer_append(edit s: Slice[u64], length, record, checksum, entries, budget, limit: u64, strict: bool, trace: Slice[u8], fault: u32, ok: bool) -> bool:
 	facets no_gc, fuel
 	var phase: u32=0
 	for i in 0..<3:

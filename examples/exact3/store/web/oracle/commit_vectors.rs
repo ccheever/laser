@@ -69,7 +69,7 @@ fn append_vectors() {
                     println!("\ts[{j}]={v}");
                 }
                 let trace = files.events.borrow();
-                println!("\tif not sw_test_append(edit s: s.as_mut_slice(), length: {}, record: {record}, checksum: {crc}, entries: {count}, budget: {budget}, limit: {limit}, strict: {strict}, trace: {}, fault: {fault}, ok: {}): return false",encoded.len(),literal(&trace),result.is_ok());
+                println!("\tif not sw_test_writer_append(edit s: s.as_mut_slice(), length: {}, record: {record}, checksum: {crc}, entries: {count}, budget: {budget}, limit: {limit}, strict: {strict}, trace: {}, fault: {fault}, ok: {}): return false",encoded.len(),literal(&trace),result.is_ok());
                 if result.is_ok() {
                     for (j, v) in after.iter().enumerate() {
                         println!("\tif s[{j}]!={v}: return false");

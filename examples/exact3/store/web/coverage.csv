@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 store/web/src/format.rs,285,src,partial,3,A/crc.lsrk A/format.lsrk A/work.lsrk,"CRC32C scalar and wide tables, entry bytes, headers, words, alignment, file status and counters. Rust retains table allocation, platform dispatch and spans."
 store/web/src/format/native.rs,141,src,partial,3,A/crc.lsrk A/eight.lsrk,"Parts checksum and IEEE capability selection. Rust retains platform detection, hardware paths, observation and CRC32C dispatch."
-store/web/src/lib.rs,1297,src,partial,3,A/header.lsrk H/leases.lsrk H/commit.lsrk,Options and lease registry plus writer fencing and file requests and commit state machine. Rust retains open and destroy and store storage.
+store/web/src/lib.rs,1297,src,partial,3,A/header.lsrk H/leases.lsrk H/commit.lsrk H/open.lsrk,Lease registry and writer fencing and admission through publication and destruction plus commit decisions. Rust retains store storage and parts of initial recovery.
 store/web/src/log.rs,590,src,complete,3,C/log.lsrk C/frame.lsrk C/replay.lsrk,"Head, initialization, framing, replay requests, validation and repair. Host performs I/O and supplies requested buffers. Rows is provided by group B."
 store/web/src/maintenance.rs,1258,src,partial,3,G/policy.lsrk G/trigger.lsrk,Job choice and bounds plus freeze and replay triggers and cache sharing. Job execution remains Rust.
 store/web/src/manifest.rs,213,src,complete,3,C/manifest.lsrk,"Slot state and requests, validation, selection, name and run projections, encoding. Host performs I/O."
@@ -44,17 +44,17 @@ store/web/tests/checks/asks.rs,355,test,replayed,3,G/space.lsrk G/files.lsrk G/q
 store/web/tests/checks/churn.rs,709,test,untouched,0,,group G
 store/web/tests/checks/conformance.rs,1017,test,untouched,0,,group H
 store/web/tests/checks/crash_schedules.rs,266,test,untouched,0,,group H
-store/web/tests/checks/cycle.rs,295,test,untouched,0,,group G
+store/web/tests/checks/cycle.rs,295,test,replayed,3,G/policy.lsrk H/commit.lsrk C/manifest.lsrk,All cases in the active and scheduled integrated runs.
 store/web/tests/checks/emptied.rs,1464,test,untouched,0,,group G
 store/web/tests/checks/emptied/long_reservation.rs,158,test,untouched,0,,group G
 store/web/tests/checks/entries.rs,493,test,replayed,3,D/build.lsrk D/index.lsrk A/format.lsrk,"Eleven cases enter the K index, ordering, codec and filter paths. The job still uses Rust."
 store/web/tests/checks/explorer.rs,655,test,untouched,0,,group C
-store/web/tests/checks/full.rs,238,test,untouched,0,,group G
+store/web/tests/checks/full.rs,238,test,replayed,3,G/quota.lsrk G/space.lsrk H/commit.lsrk,All cases in the active and scheduled integrated runs.
 store/web/tests/checks/full_schedule.rs,644,test,untouched,0,,group G
 store/web/tests/checks/headers.rs,405,test,replayed,3,A/header.lsrk A/format.lsrk C/manifest.lsrk C/log.lsrk,All 11 header tests in integration. Rust still drives open and destroy.
 store/web/tests/checks/jobs.rs,1398,test,untouched,0,,group G
 store/web/tests/checks/jobs/cuts.rs,132,test,replayed,3,G/space.lsrk G/files.lsrk G/quota.lsrk G/policy.lsrk G/trigger.lsrk,All active cases in the integrated Rust suite.
-store/web/tests/checks/jobs/long_keys.rs,239,test,untouched,0,,group G
+store/web/tests/checks/jobs/long_keys.rs,239,test,replayed,3,G/policy.lsrk D/build.lsrk D/index.lsrk,All cases in the active and scheduled integrated runs.
 store/web/tests/checks/jobs/policy_cuts.rs,263,test,untouched,0,,group G
 store/web/tests/checks/jobs/spared.rs,148,test,untouched,0,,group G
 store/web/tests/checks/law.rs,160,test,replayed,3,C/log.lsrk C/replay.lsrk G/trigger.lsrk,All cases in the active and scheduled integrated runs.
@@ -82,7 +82,7 @@ store/web/tests/checks/room.rs,1051,test,replayed,3,G/space.lsrk G/quota.lsrk G/
 store/web/tests/checks/rows.rs,176,test,replayed,3,B/rows.lsrk B/order.lsrk,All three ordered-map cases integrated including the two seeded refusals.
 store/web/tests/checks/run.rs,156,test,replayed,3,D/open.lsrk D/build.lsrk D/index.lsrk A/crc.lsrk,"Five cases including damaged regions, maximum key and the writer."
 store/web/tests/checks/run_law.rs,478,test,replayed,3,D/build.lsrk D/open.lsrk D/cache.lsrk D/index.lsrk,Ordinary and scheduled cases including 512000 rows. File reads and policy still use Rust.
-store/web/tests/checks/six.rs,761,test,untouched,0,,group G
+store/web/tests/checks/six.rs,761,test,replayed,3,G/policy.lsrk G/trigger.lsrk D/build.lsrk,All cases in the active and scheduled integrated runs.
 store/web/tests/checks/tree_law.rs,802,test,untouched,0,,group D
 store/web/tests/checks/upgrade.rs,501,test,replayed,3,C/manifest.lsrk C/log.lsrk C/replay.lsrk D/open.lsrk,All cases in the active and scheduled integrated runs.
 store/web/tests/checks/upgrade_fixture.rs,214,test,untouched,0,,group C

@@ -51,7 +51,8 @@ env=dict(os.environ,SW_BINDINGS=str(d/"web.rs"),SW_LIB=str(d))
 args=["cargo","test","--release","--offline","--locked","-p","exact-store-web",
       "-p","exact-store-web-host","--","--ignored","--test-threads=1",
       "checks::open_law::","checks::replay_law::","checks::run_law::",
-      "checks::ahead::","checks::law::","checks::room::","checks::upgrade::"]
+      "checks::ahead::","checks::law::","checks::room::","checks::upgrade::",
+      "checks::cycle::","checks::full::","checks::jobs::long_keys::","checks::six::"]
 # Exercise the upgrade writer in its normal comparison mode.
 env.pop("EXACT_STORE_WRITE_FIXTURE",None)
 log=d/"extended.log"
@@ -60,8 +61,8 @@ with log.open("w") as out:
 data=log.read_text()
 if p.returncode:
     raise RuntimeError(data[-3000:])
-tests=re.findall(r"^test (checks::(?:open_law|replay_law|run_law|ahead|law|room|upgrade)::\w+) \.\.\. ok$",data,re.M)
-assert len(tests)==13,tests
+tests=re.findall(r"^test (checks::(?:open_law|replay_law|run_law|ahead|law|room|upgrade|cycle|full|jobs::long_keys|six)::\w+) \.\.\. ok$",data,re.M)
+assert len(tests)==24,tests
 path=d/"evidence.next.json"
 evidence=json.loads(path.read_text())
 assert evidence["compiler_pin"]==(Path(os.environ["KPORT"])/"compiler-pin").read_text().strip()

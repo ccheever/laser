@@ -490,3 +490,14 @@ All 59 focused cases passed on the three arms and Wasm. All 17
 mutants were refused. The active integrated run passed 347, three
 and 106 cases including all six private block cache tests.
 Logs are scratch/bprobe1.log, bmut1.log and babi1.log.
+
+## Opening and destruction
+
+[observed] The 26 focused traces passed on all three arms and
+Wasm. The 20 changes to the decisions were refused. The two Rust
+packages passed 347, three and 106 cases with 141 ignored. See
+scratch/oprobe1.log, omut1.log and oabi1.log. A separate run
+of eleven scheduled tests passed in scratch/extra11.log. These
+exercise interruptions during maintenance, full disks, long
+keys and the number of runs. The scheduled check now requests
+24 cases in all.

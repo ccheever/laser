@@ -577,3 +577,23 @@ blockmap	block_chain	nodes[at+4]=as_u64(buckets[bucket])	nodes[at+4]=0
 blockmap	block_forget	nodes[at+1]>=start	nodes[at+1]>start
 blockmap	block_end	nodes[at+1]<end	nodes[at+1]<=end
 blockmap	block_reuse	nodes[at+1]=offset	nodes[at+1]=offset+1
+directoryempty	slot_requirement	return flags==3	return flags!=0
+directoryempty	slot_empty	present[i]>1	present[i]>2
+directoryempty	slot_advance	cursor[0]=i+1	cursor[0]=i
+directoryopen	open_next	epoch=recorded+1	epoch=recorded
+directoryopen	open_working	if batch and s[1]==0 and seed!=2	if batch and s[1]!=0 and seed!=2
+directoryopen	open_reservation	if next_writer: s[4]=s[2]	if not next_writer: s[4]=s[2]
+directoryopen	open_bootstrap	s[3]=0	s[3]=epoch
+directoryopen	open_initial	if batch and generation==0 and seed!=1	if batch and generation!=0 and seed!=1
+directoryopen	open_first	if s[1]!=0: return 1	if s[1]==0: return 1
+directoryopen	open_repair	if repair:	if not repair:
+directoryopen	open_full	if next_writer: return 16	if not next_writer: return 16
+directoryopen	open_stopped	if short:	if not short:
+directoryopen	open_epoch	epoch!=recorded or not log	epoch==recorded or not log
+directoryopen	open_publish	return 1-previous	return previous
+directoryopen	open_batch	if not batch: return 14	if batch: return 14
+directoryopen	open_destroyed	if generation==0 or destroyed:	if generation==0:
+directorydestroy	destroy_keep	s[2]=next-1	s[2]=next
+directorydestroy	destroy_check	if not skip and s[1]<named.len:	if skip and s[1]<named.len:
+directorydestroy	destroy_replace	s[3]=as_u32(live+1)	s[3]=as_u32(live)
+directorydestroy	destroy_empty	s[2]=2	s[2]=3

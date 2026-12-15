@@ -1,3 +1,4 @@
+include!("directory_vectors.rs");
 include!("commit_vectors.rs");
 include!("lease_vectors.rs");
 include!("read_vectors.rs");
@@ -22,6 +23,7 @@ pub(crate) fn case(suite: &str, i: usize) {
 
 #[derive(Clone, Default)]
 pub(crate) struct Fixture {
+    ops: Rc<RefCell<Vec<u8>>>,
     events: Rc<RefCell<Vec<u8>>>,
     pub(crate) fail: Rc<Cell<u8>>,
     pub(crate) bytes: Rc<RefCell<BTreeMap<u32, Vec<u8>>>>,
@@ -56,6 +58,15 @@ impl FileLayer for Fixture {
     }
     fn write(&mut self, file: u32, at: u64, b: &[u8]) -> Result<(), FileRefusal> {
         self.events.borrow_mut().push(1);
+        if file <= 1 {
+            self.ops.borrow_mut().extend([file as u8, b[16], b[24]]);
+        } else {
+            self.ops.borrow_mut().extend([
+                if at == 0 { 2 } else { 3 },
+                file as u8,
+                if at == 0 { b[16] } else { 0 },
+            ]);
+        }
         if self.fail.get() == 1 {
             return Err(FileRefusal::NoSpace);
         }
@@ -74,8 +85,9 @@ impl FileLayer for Fixture {
             .resize(n as usize, 0);
         Ok(())
     }
-    fn flush(&mut self, _: u32) -> Result<(), FileRefusal> {
+    fn flush(&mut self, file: u32) -> Result<(), FileRefusal> {
         self.events.borrow_mut().push(2);
+        self.ops.borrow_mut().extend([4, file as u8, 0]);
         if self.fail.get() == 2 {
             return Err(FileRefusal::NoSpace);
         }
@@ -277,6 +289,7 @@ fn measured() {
 }
 
 pub fn vectors() {
+    directory_vectors();
     crate::native::runs::capture();
     append_vectors();
     commit_vectors();

@@ -5,11 +5,11 @@ ownership, release and publication. [Coverage](coverage.csv) records actual
 implementation and evidence, using the brief's line counts (including the
 trailing empty line). A name in this **interface design** is a target until
 its file has evidence. Rust still owns every untouched path, including
-the live directory, file host, leases and maintenance.
+the file host, live run registry and portions of maintenance.
 
 Run `./check.sh` after sourcing the lane environment. Scratch contains
 the joined module, generated bindings, native archive and temporary test
-tree. After the ordinary suites, six hourly open, replay and run cases run
+tree. After the ordinary suites, 24 scheduled cases run
 separately. `./check.sh bench` measures CRC-32 of the same 1 MiB SplitMix64
 buffer, seed 0x5eed, alternating optimized Rust and K calls. Compare paired
 elapsed times after warmup and report both ranges, a Rust repeat for
@@ -168,9 +168,9 @@ clock spans and platform-specific instructions. The adapter does not replace
 all store logic. Native read_root uses sw_read_slot with head false
 and head_layout uses sw_read_layout with head true.
 
-The Rust harness has 6,080 lines and the benchmark has 32. The adapter
-has 4,045 lines including its overlay scripts. Python and JS runners
-add 408 lines. K replay helpers use 1,143 lines. These counts exclude
+The Rust harness has 6,214 lines and the benchmark has 32. The adapter
+has 4,199 lines including its overlay scripts. Python and JS runners
+add 409 lines. K replay helpers use 1,212 lines. These counts exclude
 generated bindings, generated vectors and the mutation manifest.
 
 For the manifest pair K drives slot order, bounded length requests,
@@ -352,7 +352,7 @@ only after delivery, including work done by a reentrant visitor.
 The adapter supplies callbacks, cursor lifetimes and result storage.
 
 The extra scheduled run covers open, replay, run, ahead, law,
-room and upgrade tests. It clears EXACT_STORE_WRITE_FIXTURE so the
+room, upgrade, cycle, full, long key and run limit tests. It clears EXACT_STORE_WRITE_FIXTURE so the
 fixture writer produces the images without updating the oracle.
 
 ## Leases and commits
@@ -411,3 +411,12 @@ first asks for optional pointer layouts to be discarded and only
 then chooses a victim. The admission charge still uses the Rust
 format's conservative node accounting. The actual allocation
 tests run on both small and full cache limits.
+
+## Opening and destruction
+
+K requests length probes for an empty directory, checks for both
+manifest slots and selects the requested or next epoch. It validates
+the frozen prefix and chooses between first publication, a new log,
+a writer claim or retaining the recovered head. K also sequences
+destruction after lease admission. Rust supplies the file and row
+storage, drives replay and executes the requested host operations.
