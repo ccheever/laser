@@ -169,6 +169,7 @@ fn hex(b: &[u8]) -> String {
 }
 pub fn record(w: &mut impl Write) {
     key_rows(w);
+    colours::record(w);
     live::cases(w);
     attachment::cases(w);
     content::record(w);
@@ -938,6 +939,133 @@ mod live {
                     .unwrap();
                 }
             }
+        }
+    }
+}
+
+// Pin both byte encoders on the same host. These stand-ins expose exactly
+// the immutable fields used by the unchanged Rust summary and encoders.
+mod colours {
+    use super::hex;
+    use std::io::Write;
+    #[derive(Clone)]
+    struct LookReport {
+        pixels: [u32; 2],
+        tick: Tick,
+        phase: f32,
+        seen: Vec<Seen>,
+    }
+    #[derive(Clone)]
+    struct Tick(u64);
+    #[derive(Clone)]
+    struct Seen {
+        token: usize,
+        overlay: bool,
+        placed: Placed,
+    }
+    #[derive(Clone)]
+    struct Placed {
+        layer: i32,
+        tint: [u8; 4],
+        rect: [f32; 4],
+        depth: f32,
+    }
+    include!("colours.rs");
+
+    pub fn record(w: &mut impl Write) {
+        let mut sort = exact_game_core::data::SortScratch::new();
+        let rect = [0., 0., 2., 2.];
+        let sets = vec![
+            vec![],
+            vec![
+                (true, 0, 0xffaabbffu32, rect, 0.5),
+                (false, 0, 0x12345678, rect, 0.5),
+                (false, -1, 0x12345678, [0.5, 0.5, 1.5, 2.5], 0.75),
+                (false, 0, 0, [1., 1., 0., 0.], 0.),
+            ],
+            vec![
+                (false, i32::MAX, 3, [-0., 1e-5, 1e-4, 1e16], -1.),
+                (
+                    false,
+                    i32::MIN,
+                    1,
+                    [f32::from_bits(1), -1.234e-20, 1e15, f32::MAX],
+                    1.,
+                ),
+                (
+                    false,
+                    1,
+                    2,
+                    [f32::INFINITY, 0., f32::NEG_INFINITY, f32::NAN],
+                    0.,
+                ),
+            ],
+            vec![
+                (false, 0, 99, rect, 0.),
+                (false, 0, 98, rect, 0.),
+                (false, 0, 97, rect, 0.),
+            ],
+        ];
+        for (i, values) in sets.into_iter().enumerate() {
+            let seen = values
+                .into_iter()
+                .enumerate()
+                .map(|(token, (overlay, layer, tint, rect, depth))| Seen {
+                    token,
+                    overlay,
+                    placed: Placed {
+                        layer,
+                        tint: tint.to_be_bytes(),
+                        rect,
+                        depth,
+                    },
+                })
+                .collect();
+            let report = LookReport {
+                pixels: [3, 2],
+                tick: Tick(u64::MAX - i as u64),
+                phase: [0., 0.25, -0., 1e-7][i],
+                seen,
+            };
+            let (sorted, table) = summary(report.clone(), &mut sort);
+            write!(
+                w,
+                "colours {} {} {} {} {} {}",
+                report.tick.0,
+                report.phase.to_bits(),
+                report.seen.len(),
+                table.len(),
+                hex(&bytes(report.clone(), &mut sort)),
+                hex(&binary(report.clone(), &mut sort))
+            )
+            .unwrap();
+            for s in report.seen {
+                let p = s.placed;
+                write!(
+                    w,
+                    " {} {} {}",
+                    s.overlay as u32,
+                    p.layer as u32,
+                    u32::from_be_bytes(p.tint)
+                )
+                .unwrap();
+                for v in p.rect.into_iter().chain([p.depth]) {
+                    write!(w, " {}", v.to_bits()).unwrap();
+                }
+            }
+            for s in sorted.seen {
+                write!(w, " {}", s.token).unwrap();
+            }
+            for (rgba, n, p) in table {
+                write!(
+                    w,
+                    " {} {}",
+                    u32::from_be_bytes(rgba),
+                    ((n as u64) << 32) | p.to_bits() as u64
+                )
+                .unwrap();
+            }
+            writeln!(w).unwrap();
         }
     }
 }

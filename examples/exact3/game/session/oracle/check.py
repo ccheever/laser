@@ -3,6 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 from collections import Counter
 import hashlib, json, os, platform, re, shutil, struct, subprocess, sys, tempfile
 from pathlib import Path as P
+from sources import joined
 
 env=os.environ
 laser=env["LASER"]
@@ -42,7 +43,7 @@ def run(*args,cwd=None,mutant=False,extra=None):
     return p.stdout
 
 def join(files):
-    code='\n'.join(P(f).read_text() for f in files)
+    code=joined(files)
     names=Counter(re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)',code,re.M))
     assert all(n==1 for n in names.values()),names.most_common(5)
     return code
@@ -194,6 +195,9 @@ def integrate():
     proof['rung3']['appkit_trace']=replay
 
 def mutations():
+    # Only colour tests call the report codec and its private dependencies.
+    common=join(x for x in P('join').read_text().split()
+                if x!='colours.lsrk' and '/snapshot/004/' not in x and x!='vendor/game/data/index.lsrk')
     for line in P('oracle/mutations.tsv').read_text().splitlines():
         name,old,new=line.split('\t')
         old,new=(v.replace(r'\n','\n').replace(r'\t','\t') for v in (old,new))
@@ -207,7 +211,7 @@ def mutations():
             'live':'draw_request','views':'safe|dirty', 'origin':'splitblob|content', 'arrive':'open|bound|encodings',
             'hosted':'rebuild|supported|reopen','keys':'keys|key_request','publications':'history|changed|publication',
             'tape':'queue|retry|commit|attach|detach','reload':'kept|reconcile','refusal':'refusal',
-            'seed':'seeded','report':'paint','examples':'walk|key|level|pending'
+            'seed':'seeded','report':'paint','colours':'colours','examples':'walk|key|level|pending'
         }.items():
             focus[file+'.lsrk']='policy_('+tests_for_file+')'
         if module=='clock.lsrk':
@@ -215,7 +219,9 @@ def mutations():
         else:
             parts=re.split('(?=pub fn test_gs_)',input_tests)
             focused=parts[0]+''.join(t for t in parts[1:] if re.match('pub fn test_gs_('+focus[module]+')',t))
-        bad.write_text(src.replace(old,new)+'\n'+focused)
+        program=src if module=='colours.lsrk' else common
+        assert program.count(old)==1
+        bad.write_text(program.replace(old,new)+'\n'+focused)
         print('Checking',name,flush=True)
         output=run(laser,'test',bad,mutant=True)
         proof['rung2'].setdefault('witnesses',{})[name]=re.search('FAIL (test_gs_[a-zA-Z0-9_]+)',output)[1]

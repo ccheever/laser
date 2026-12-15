@@ -11,7 +11,8 @@ proof = Path('evidence.json')
 evidence = json.loads(proof.read_text())
 guards = json.loads(Path('oracle/guards.json').read_text())
 sources = Path('join').read_text().split()
-code = '\n'.join(Path(f).read_text() for f in sources)
+from sources import joined
+code = joined(sources)
 digest = hashlib.sha256(code.encode()).hexdigest()
 assert evidence['rung1']['source_sha256'] == digest == guards['source_sha256']
 assert len(set(sources)) == len(sources)
@@ -43,6 +44,47 @@ assert evidence['rung3']['elapsed_level'] and evidence['rung3']['appkit_trace']
 evidence['guards'] = guards
 evidence['coverage'] = {key: dict(sorted(Counter(row[key] for row in rows).items()))
                         for key in ['status', 'rung', 'kind']}
+# kmutate runs in its own private copies. Audit their source lines and
+# classifications separately from the hand-selected runtime witnesses.
+def fault_id(f):
+    return tuple(f[k] for k in ('file','line','was','became'))
+
+equivalent={}
+with Path('mutation-survivors.tsv').open() as f:
+    for entry in csv.DictReader(f, delimiter='\t'):
+        key=fault_id(entry)
+        assert key not in equivalent and entry['reason'].strip()
+        equivalent[key]=entry['reason']
+implementations={file for row in rows if row['status']=='complete'
+                 for file in row['k_paths'].split()
+                 if '/' not in file and file!='types.lsrk'}
+seen=set()
+samples={}
+for name in sorted(implementations):
+    path=Path(name)
+    table=Path('oracle/kmutate')/(path.stem+'.tsv')
+    with table.open() as f:
+        trials=list(csv.DictReader(f, delimiter='\t'))
+    assert len(trials)==40, path
+    source=path.read_text().splitlines()
+    results=Counter()
+    for trial in trials:
+        assert trial['file']==name
+        assert trial['source']==source[int(trial['line'])-1].strip(), trial
+        assert trial['result'] in ['refused','SURVIVED'],trial
+        if trial['result']=='SURVIVED':
+            key=fault_id(trial)
+            assert key in equivalent,key
+            seen.add(key)
+        results[trial['result']]+=1
+    samples[name]=dict(table=str(table),sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+                       refused=results['refused'],equivalent=results['SURVIVED'])
+assert seen==set(equivalent)
+evidence['kmutate']=dict(command='./check.sh kmutate MODULE',samples=samples,
+                        explanations='mutation-survivors.tsv',
+                        refused=sum(x['refused'] for x in samples.values()),
+                        equivalent=sum(x['equivalent'] for x in samples.values()))
+print('Verified',len(samples),'implementation samples and',len(seen),'explained changes')
 proof.write_text(json.dumps(evidence, indent=2)+'\n')
 print('Verified', len(rows), 'file rows and', len(guards['mutations']) +
       len(evidence['rung2']['witnesses']), 'distinctly labelled mutation runs')

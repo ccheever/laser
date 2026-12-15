@@ -149,3 +149,10 @@ tape-clears	if supplying and not keep: return 6	if supplying and keep: return 6
 detach-poison	if not poisoned: plan=plan|8	if poisoned: plan=plan|8
 invalid-phase	phase>=zero and phase<=one	phase>zero and phase<=one
 frame-gate	arriving and not show: return 6	arriving and show: return 6
+colour-sort	rows[i*8+1]^2147483648	rows[i*8+1]^0
+colour-count	nodes[index+1]+=4294967296	nodes[index+1]+=4294967295
+colour-perimeter	f32_to_bits(prior+p)	f32_to_bits(prior-p)
+colour-moves	tree.moves+=1	tree.moves+=2
+debug-exponent	let tiny: f32=0.0001	let tiny: f32=0.001
+report-endian	as_u32(tick>>32)	as_u32(tick>>31)
+binary-header	dst[0]=1\n\t\tpos=gs_emit_word	dst[0]=2\n\t\tpos=gs_emit_word

@@ -7,7 +7,8 @@ settings.lsrk
 deliver.lsrk
 work.lsrk
 advance.lsrk
-vendor/game/core/vendor/game/data/digest.lsrk
+vendor/game/data/types.lsrk
+vendor/game/data/digest.lsrk
 data.lsrk
 devices.lsrk
 vendor/base/libm/remainder.lsrk
@@ -26,3 +27,7 @@ seed.lsrk
 report.lsrk
 examples.lsrk
 live.lsrk
+vendor/game/data/index.lsrk
+vendor/base/snapshot/004/fields.lsrk
+vendor/base/snapshot/004/number.lsrk
+colours.lsrk
