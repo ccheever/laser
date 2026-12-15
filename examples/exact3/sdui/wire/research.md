@@ -149,6 +149,20 @@ interpolation records on the caller's typed tape. It needs no recursion
 or additional depth bound. See AUDIT-RESPONSE.md and evidence.json for
 the failure reproductions, mutation results and rerun.
 
+A later mixed-row test at f32::MAX also exposed the negative quiet NaN
+that x86 emits for invalid infinite coordinate differences. The K bit
+conversion dropped the sign. sw_shift now preserves the reference
+encoding for NaN coordinates. Arbitrary custom NaN payloads and other
+reference architectures were not tested.
+
+The final clean archive run at compiler 378c10b8 passed all 88 three-arm
+tests and all 81 local Wasm exports. Lean approved 1,197 of 2,041
+native production sites with 844 residual checks. The Wasm replay
+build reported 1,676 of 2,694. All six unmodified wire tests passed
+on the reference and again over the K library. The 17 dependent host
+tests passed against the adapter. The separate K-only run used a
+directory with no Rust files or Cargo manifests.
+
 ## Original baseline
 
 The single bench invocation produced the following elapsed times

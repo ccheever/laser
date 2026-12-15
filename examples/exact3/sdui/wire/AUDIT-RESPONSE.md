@@ -140,3 +140,13 @@ scene. Rust verifies the bytes before zero-run compression and K
 compares the entire reconstructed frame. Stream replay uses 1 MiB
 partial-frame storage. The maximum-length prefix cases test header
 acceptance and incomplete finish, separately from complete frames.
+
+## Verification
+
+The clean archive rerun used compiler `378c10b8` and Exact3 `fa6a2bcc`.
+It regenerated all 2,562 observations, passed 88 of 88 three-arm tests
+and 81 of 81 local Wasm tests, and refused all 48 specified edits.
+Six reference tests and six additional native comparison groups passed.
+Integration passed six wire and 17 host tests. The standalone K-only
+run passed 88 of 88 and Lean verification. See [evidence.json](evidence.json)
+for the full run and [coverage.csv](coverage.csv) for the row assignments.
