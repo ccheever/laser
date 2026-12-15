@@ -284,8 +284,8 @@ The 12 local cases are harvested from the original test file. A recording
 call around release_for observes the original result and captures its
 workspace inputs, consulted bytes and approvals. The separate linked tests
 still use the unmodified file. The fixture apps exercise the actual Rust
-implementation and pin hashes. The plan selection vectors use table fixtures
-and a Rust projection, weaker evidence than a full Plan decoding fixture.
+implementation and pin hashes. The initial plan vectors used table fixtures and a Rust projection.
+The subsequent real Plan oracle replaced this projection.
 
 Adopted unchanged base 004 fields, text, number, codec, radix, digest, pull
 and json. base_unquote now replaces the local decoder, base_digits formats
@@ -329,3 +329,41 @@ Wasm, 34 schema tests, six receipts tests and 16 additional linked API
 outputs. Lean approved 4,743 sites with 2,128 residual on both targets.
 The package extension oracle now constructs a real Plan via add_view and
 reads its published extensions. It exercises competing entries and order.
+
+## Syntax probes
+
+The first exploratory comparison found 22 differences. Fixed comment
+handling on use lines, newlines between shape fields, source positions for
+duplicate fields, prefix checks, option spacing and invalid type suffixes.
+The JSON reader now normalizes view defaults and orders view and property
+maps. The TOML reader handles nondecimal integers and more precise expected
+types. Added 52 Rust answers and five mutation seeds. All 118 focused vectors
+and their 19 mutations passed. The first 884-case native/Pilot run passed,
+but the Wasm probe failed at link time with "undefined symbol: __multi3".
+The straight checked multiplication is now a bounded binary shift for bases
+2, 8 and 16. All 884 Wasm cases then passed. The discarded early run did
+not supply the final evidence.
+
+## Independent fault sample
+
+The first sample selected one condition or operation per implementation
+file with a candidate, using kmutate with seed 1. It found 10 survivors
+in 51 trials. The generated Unicode escape constant supplied no candidate.
+The surviving faults pointed at missed fixed-capacity and malformed-loan
+paths in apple, closure_json, codegen, filesystem, names, reach and rows.
+Seven K tests check unpublished scratch, the last input column, an absent
+row sentinel and the small buffers. Five more Rust answers cover signed
+versus unsigned JSON comparison, a slice with required configuration
+keys, and both TOML constructors after backslash continuation. These catch
+the remaining faults in predicates, declaration and toml. The rerun
+detected all 51 sampled changes and all 157 targeted changes on 889
+answers and seven boundary tests. Candidate counts are much higher than
+the sample. A clean sample does not demonstrate an exhaustive mutation
+score. The per-file TSV data remains in scratch, with the changed tokens,
+line and failed counts recorded in evidence.json.
+
+The 01:57 merge at ff3c572c6 included cursor work but the Contract
+declaration grammar is still marked untouched. No K definition yet for
+plan_package_extensions. The frozen types and the eight 004 base files
+compare byte-for-byte with the published originals. The new libm rule
+does not apply to the schema's numeric comparisons and bit conversions.

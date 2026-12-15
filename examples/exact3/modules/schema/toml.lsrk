@@ -206,6 +206,7 @@ fn ms_t_scalar(s: Slice[u8], edit i: u32, edit w: Slice[u8], edit n: u32, node: 
 			i+=1
 		if n==start: return 2
 		let lit=w.tail(start).take(n-start)
+		if lit.len>2 and lit[0]==48 and (lit[1]==120 or lit[1]==111 or lit[1]==98): kind=2
 		if ms_is_text(a: lit, b: b"true") or ms_is_text(a: lit, b: b"false"):
 			kind=3
 		else if not ms_digit(lit[0]) and lit[0]!=43 and lit[0]!=45:

@@ -57,3 +57,4 @@ toml.lsrk
 toml_fields.lsrk
 toml_decode.lsrk
 inputs.lsrk
+literals.lsrk

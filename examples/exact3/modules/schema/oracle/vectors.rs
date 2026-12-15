@@ -253,6 +253,10 @@ fn relations() {
         }
         run(&pred,json!(0),json!(false));
     }
+    pred.op=Eq;
+    run(&pred,json!(-1),json!({"durationMs":u64::MAX}));
+    run(&pred,json!(2),json!({"durationMs":-2}));
+    pred.op=Ge;
     let mut protocol=ProtocolSchema{schema:sample_media_schema(),response_predicates:vec![pred.clone()]};
     let check=|p:&ProtocolSchema|vector("protocol_schema_validate",p.ms_bytes(),Ok(fields(p.validate().err().unwrap_or_default())));
     check(&protocol);
@@ -543,6 +547,9 @@ fn declarations() {
     m.providers[0].contributions=m.slices[0].contributions.clone();
     m.providers[0].required_config_keys.push("a".into());
     run(&m);
+    let mut configured=m.clone();
+    configured.slices[0].required_config_keys.push("media.api_key".into());
+    run(&configured);
     m.operations[0].args[0].ty=TypeRef::Unit;
     run(&m);
     m.package_id="invalid".into();
@@ -727,6 +734,17 @@ fn parser_cases() {
     }
     check("type Code = {value: string}\n");
     check("hello\nmodule:\n  value ok: bool\n");
+    for value in ["value a: string[0]","async a(x: string, y: int,) -> bool","async a(x: int=1) -> unit","value item: option < string >","value item: string | int",
+        "value item: number?","value item: option<string>","value item: List<int>","value item: number[4][]", "value item: number[]?","value item: int | null","value item: unit",
+        "value z: string, a: int","value x:","value a string","value a: string // documentation","value item: int[1_000]","value item: int[4294967296]","value item: int[-1]",
+        "view dash-name:\n    prop z: string = \"\\u007a\"\n    prop a: int = 42","view dash-name:\n    prop amplitude: number = 1e0",
+        "view dash-name:\n    prop amplitude: number = 0.75","view dash-name:\n    prop ok: boolean = true\n    prop hello: int = 2", "view x-view:\n    prop bad: int = {",
+        "value read: record", "async foo() -> option<unit>", "value hi: a.b", "value hi: string!","value hello: string?[]",
+        "async go(a: string,b: bool,a: int) -> unit"]{
+        check(&format!("module:\n  {value}\n"));
+    }
+    for h in ["type A = { x: int, y: string }\n","type A = {x: int, x: string}\n","type A = {x: int // hey\n, y: string}\n","type T = string\n","type T = A | B\n","type User = {\n  a: string\n  b: number\n}\n","type T = {x: int}\ntype T = {y: int}\n","use A, B from \"local/lib\"\n","use { A, B } from \"local/lib\"\n","use A as B from \"local/lib\"\n","use A from \"local/lib\" // ok\n","// ok\n"]{check(&format!("{h}module:\n  value x: int\n"));}
+
 }
 
 type ModuleUses=Vec<(String,Vec<(String,Option<String>)>)>;
@@ -1009,6 +1027,13 @@ fn toml_cases() {
         "package_id='x'\nkind='app-local'\nslices=[]\nproviders=[]\n",
         "package_id='x'\nkind='app-local'\nslices=[]\nproviders=[]\n[[operations]]\nname='go'\n",
         "junk","x = ","[[bad","package_id='x'\npackage_id='y'\n","package_id=2\n","#hello\n"] {check(raw);}
+    check(r#"package_id="local/foo"
+kind="app-local"
+providers=[]
+slices=[]
+doc="""camera \
+    preview"""
+"#);
     check(r#"# local module with nested rows
 package_id = "local/\u0073canner"
 kind = 'app-local'
@@ -1047,6 +1072,7 @@ lhs={kind="request-field",field="count"}
 rhs={kind="int-lit",value=1_024}
 op="le"
 "#);
+    for text in ["package_id='local/foo'\nkind='app-local'\nslices=[]\nproviders=[]\n", "package_id='x'\nkind='app-local'\nproviders=[]\nslices=[{name='core'}]\n[[streams]]\nname='go'\nslice='core'\nitem={kind='bytes'}\ncontract={kind='lossless',capacity=0xff}\n","foo = true\n","package_id='x'\nkind=\"invalid\"\nslices=[]\nproviders=[]\n", "package_id='x'\nkind='app-local'\nslices=[1]\nproviders=[]\n"]{check(text);}
     for schema in [sample_media_schema(),sample_maps_schema(),two_slice_schema(),sample_schema()] {
         let text=toml::to_string(&schema).unwrap();
         assert_eq!(schema,ModuleSchema::from_toml(&text).unwrap());

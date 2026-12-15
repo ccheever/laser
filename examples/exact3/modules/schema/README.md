@@ -16,6 +16,15 @@ stay under lane scratch. K compilation joins the files in `oracle/order`
 without reading Rust. The oracle copies the Rust workspace before replacing
 bodies, and restores that copy after integration.
 
+The check also runs one deterministic kmutate sample per implementation
+file with a candidate, using seed 1. The constant Unicode escape table
+has no candidates. To repeat an individual sample use
+`./oracle/faults.sh apple.lsrk` from this directory. The runner first
+checks the full comparison on a clean copy and caches the successful
+baseline by inputs, sources and compiler contents. Each changed copy
+must fail a test, and the main driver checks this separately from the
+exit code. The independent sample and the named seeds are finite checks.
+
 ## Interface and ownership
 
 The caller lends disjoint buffers for one call. K checks UTF-8 and allocates
@@ -201,6 +210,6 @@ without establishing exhaustive branch equivalence. See research.md.
 
 The root predicate re-exports and the local Apple and release re-exports use the same entries. SchemaError and ClosureError Display map to ms_schema_error_display and ms_closure_error_display. Derived traits use the row representation above.
 
-The differential and benchmark harness has 1,472 source lines. The
+The differential and benchmark harness has 1,666 source lines. The
 adapter has 859 lines including its overlay installer. These counts exclude
 data, K sources, generated bindings and the unmodified Rust test files.
