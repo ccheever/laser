@@ -124,6 +124,10 @@ def install(oracle, work, dest):
         install_setup(release,src/'ops/release.rs')
         from pushes import install as install_push
         install_push(release,src/'ops/release.rs')
+        from symbols import install as install_symbols
+        install_symbols(release,src/'ops/release.rs')
+        from migrations import install as install_migrate
+        install_migrate(release,src/'ops/release.rs')
         from verify import install as install_verify
         install_verify(release,src/'ops/verify.rs')
     finally:

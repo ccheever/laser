@@ -1,0 +1,163 @@
+from "data.lsrk" import SeamDataSource, SeamStore, SeamDataBytes, SeamStoreRow, SeamAnswer, seam_data_source, seam_data_store, seam_data_seed, seam_data_read, seam_data_observe, seam_data_bind, seam_data_dispatch, seam_data_complete, seam_data_copy, seam_data_refresh, seam_data_cancel, seam_data_find, seam_data_matches
+
+fn holds(pool: Arena[u8],span: SeamDataBytes,want: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8,32]=fixed_new()
+	if span.size!=want.len or not seam_data_copy(pool:,span:,edit dst: dst.as_mut_slice()): return false
+	for i in 0..<want.len:
+		if dst[i]!=want[i]: return false
+	return true
+
+fn answer(edit store: SeamStore,rows: Arena[SeamStoreRow],edit answers: Arena[SeamAnswer],edit pool: Arena[u8],ticket: u64,ph: bool) -> bool:
+	facets fuel
+	let a=answers[store.resource]
+	if not holds(pool:,span: a.source,want: b"test"): return false
+	var dst: FixedArray[u8,8]=fixed_new()
+	if not seam_data_copy(pool:,span: a.args,edit dst: dst.as_mut_slice()): return false
+	if store.op==2:
+		return seam_data_complete(edit store:,edit answers:,edit pool:,ticket:,kind: 1,code: 0,warning: false,has_placeholder: false,payload: dst.as_slice().take(a.args.size),reason: b"",placeholder: b"")
+	if store.op==3:
+		return seam_data_complete(edit store:,edit answers:,edit pool:,ticket:,kind: 5,code: 0,warning: false,has_placeholder: ph,payload: b"",reason: b"",placeholder: b"p")
+	if store.op!=1 or not holds(pool:,span: a.args,want: b"arg"): return false
+	if store.driver==1:
+		if seam_data_read(edit store:,rows:,pool:,name: b"exact.state.x",edit dst: dst.as_mut_slice())!=0: return false
+		if seam_data_read(edit store:,rows:,pool:,name: b"exact.kept.x",edit dst: dst.as_mut_slice())!=0: return false
+		if seam_data_read(edit store:,rows:,pool:,name: b"exact.presence.x",edit dst: dst.as_mut_slice())!=0: return false
+		if seam_data_read(edit store:,rows:,pool:,name: b"missing",edit dst: dst.as_mut_slice())!=1: return false
+		if seam_data_read(edit store:,rows:,pool:,name: b"bad",edit dst: dst.as_mut_slice())!=1: return false
+		if not seam_data_observe(edit store:,entropy: false): return false
+		for i in 0..<2:
+			if not seam_data_observe(edit store:,entropy: true): return false
+		if seam_data_read(edit store:,rows:,pool:,name: b"k",edit dst: dst.as_mut_slice())!=3: return false
+		return seam_data_complete(edit store:,edit answers:,edit pool:,ticket:,kind: 1,code: 0,warning: false,has_placeholder: false,payload: dst.as_slice().take(3),reason: b"",placeholder: b"")
+	if store.driver==2:
+		return seam_data_complete(edit store:,edit answers:,edit pool:,ticket:,kind: 2,code: 0,warning: false,has_placeholder: ph,payload: b"https://example.test",reason: b"",placeholder: b"p")
+	if store.driver==3:
+		return seam_data_complete(edit store:,edit answers:,edit pool:,ticket:,kind: 3,code: 0,warning: true,has_placeholder: ph,payload: b"defer",reason: b"",placeholder: b"p")
+	if store.driver==4:
+		if seam_data_read(edit store:,rows:,pool:,name: b"locked",edit dst: dst.as_mut_slice())!=2: return false
+		return seam_data_complete(edit store:,edit answers:,edit pool:,ticket:,kind: 4,code: 5,warning: false,has_placeholder: ph,payload: b"locked",reason: b"E",placeholder: b"p")
+	if store.driver==6:
+		return seam_data_complete(edit store:,edit answers:,edit pool:,ticket:,kind: 6,code: 0,warning: false,has_placeholder: false,payload: b"test",reason: b"",placeholder: b"")
+	if store.driver==7:
+		return seam_data_complete(edit store:,edit answers:,edit pool:,ticket:,kind: 7,code: 0,warning: false,has_placeholder: false,payload: b"args",reason: b"",placeholder: b"")
+	if store.driver==8:
+		return seam_data_complete(edit store:,edit answers:,edit pool:,ticket:,kind: 8,code: 0,warning: false,has_placeholder: false,payload: b"down",reason: b"",placeholder: b"")
+	if store.driver==9:
+		return seam_data_complete(edit store:,edit answers:,edit pool:,ticket:,kind: 9,code: 0,warning: false,has_placeholder: false,payload: b"trap",reason: b"",placeholder: b"")
+	return seam_data_complete(edit store:,edit answers:,edit pool:,ticket:,kind: 10,code: 0,warning: false,has_placeholder: false,payload: b"limit",reason: b"",placeholder: b"")
+
+fn round_trip(case: u64,ph: bool,kind: u32,text,why: Slice[u8],code,flags: u32,reads,draws: u64) -> bool:
+	facets fuel
+	var store=seam_data_store()
+	var pool: Arena[u8]=arena_new(0)
+	var rows: Arena[SeamStoreRow]=arena_new(0)
+	var answers: Arena[SeamAnswer]=arena_new(0)
+	let data=seam_data_source(driver: case,ready: case!=5,query_only: case==0 or case==5)
+	if not seam_data_seed(edit rows:,edit pool:,name: b"k",value: b"old",status: 3): return false
+	if not seam_data_seed(edit rows:,edit pool:,name: b"bad",value: b"secret",status: 1): return false
+	if not seam_data_seed(edit rows:,edit pool:,name: b"locked",value: b"secret",status: 2): return false
+	if pool.len!=13 or rows.len!=3: return false
+	if not seam_data_observe(edit store:,entropy: true): return false
+	store.clock_ms=9.0
+	let id=seam_data_bind(edit answers:,edit pool:,source: b"test",args: b"arg",reader: false)
+	let t=seam_data_dispatch(edit store:,answers:,data:,id:)
+	if t!=1 or store.clock_ms!=0.0 or store.driver!=case: return false
+	if not answer(edit store:,rows:,edit answers:,edit pool:,ticket: t,ph:): return false
+	let a=answers[id]
+	if a.kind!=kind or a.flags!=flags or a.code!=code or a.serial!=t or store.op!=0: return false
+	if a.reads!=reads or a.draws!=draws or store.reads!=reads+1 or store.draws!=draws+1: return false
+	if not holds(pool:,span: a.reason,want: why): return false
+	if kind==1: return a.detail.size==0 and holds(pool:,span: a.value,want: text)
+	if not holds(pool:,span: a.detail,want: text): return false
+	if seam_data_refresh(store:,edit answers:,edit pool:,id:,value: b"reject"): return false
+	if ph: return holds(pool:,span: a.value,want: b"p")
+	return a.value.size==0
+
+pub fn test_boot_refresh() -> bool:
+	facets fuel
+	if not seam_data_matches(plan: b"",app: b"a") or not seam_data_matches(plan: b"b",app: b""): return false
+	if seam_data_matches(plan: b"aa",app: b"ab") or seam_data_matches(plan: b"a",app: b"ab"): return false
+	if not seam_data_matches(plan: b"app",app: b"app"): return false
+	var store=seam_data_store()
+	var pool: Arena[u8]=arena_new(0)
+	var rows: Arena[SeamStoreRow]=arena_new(0)
+	var answers: Arena[SeamAnswer]=arena_new(0)
+	var dst: FixedArray[u8,2]=fixed_new()
+	if seam_data_seed(edit rows:,edit pool:,name: b"exact.kept.",value: b"x",status: 3): return false
+	if seam_data_seed(edit rows:,edit pool:,name: b"x",value: b"x",status: 0): return false
+	if seam_data_seed(edit rows:,edit pool:,name: b"x",value: b"x",status: 4): return false
+	if not seam_data_seed(edit rows:,edit pool:,name: b"a",value: b"old",status: 3): return false
+	if seam_data_read(edit store:,rows:,pool:,name: b"a",edit dst: dst.as_mut_slice())!=4 or store.reads!=0: return false
+	if not seam_data_seed(edit rows:,edit pool:,name: b"a",value: b"ok",status: 3): return false
+	if rows.len!=1 or seam_data_find(rows:,pool:,name: b"a")!=0 or seam_data_find(rows:,pool:,name: b"b")!=4294967295: return false
+	if seam_data_read(edit store:,rows:,pool:,name: b"a",edit dst: dst.as_mut_slice())!=3 or dst[1]!=107: return false
+	let host=seam_data_bind(edit answers:,edit pool:,source: b"test",args: b"host",reader: true)
+	let id=seam_data_bind(edit answers:,edit pool:,source: b"test",args: b"arg",reader: false)
+	if host!=0 or id!=1 or answers.len!=2: return false
+	if not seam_data_refresh(store:,edit answers:,edit pool:,id: host,value: b"old"): return false
+	let data=seam_data_source(driver: 0,ready: true,query_only: true)
+	if seam_data_dispatch(edit store:,answers:,data:,id: 2)!=0: return false
+	let t=seam_data_dispatch(edit store:,answers:,data:,id:)
+	if t!=1 or seam_data_dispatch(edit store:,answers:,data:,id: host)!=0: return false
+	if seam_data_refresh(store:,edit answers:,edit pool:,id: host,value: b"busy"): return false
+	if seam_data_cancel(edit store:,ticket: 0): return false
+	if not seam_data_observe(edit store:,entropy: true): return false
+	if not answer(edit store:,rows:,edit answers:,edit pool:,ticket: t,ph: false): return false
+	if seam_data_cancel(edit store:,ticket: t): return false
+	if not seam_data_refresh(store:,edit answers:,edit pool:,id: host,value: b"longer"): return false
+	let n=pool.len
+	if not seam_data_refresh(store:,edit answers:,edit pool:,id: host,value: b"x"): return false
+	if n!=pool.len or answers[0].flags!=9 or answers[0].kind!=1: return false
+	if not holds(pool:,span: answers[0].value,want: b"x") or not holds(pool:,span: answers[0].args,want: b"host"): return false
+	let next=seam_data_dispatch(edit store:,answers:,data:,id:)
+	if next!=2 or seam_data_cancel(edit store:,ticket: t): return false
+	if not seam_data_cancel(edit store:,ticket: next): return false
+	if answers[id].serial!=t or not holds(pool:,span: answers[id].value,want: b"arg"): return false
+	let last=seam_data_dispatch(edit store:,answers:,data:,id:)
+	if not answer(edit store:,rows:,edit answers:,edit pool:,ticket: last,ph: false): return false
+	return answers[id].serial==3 and answers[id].flags==25 and answers[id].reads==0 and answers[id].draws==0
+
+pub fn test_rejections() -> bool:
+	facets fuel
+	var store=seam_data_store()
+	var pool: Arena[u8]=arena_new(0)
+	var answers: Arena[SeamAnswer]=arena_new(0)
+	let id=seam_data_bind(edit answers:,edit pool:,source: b"abc",args: b"",reader: false)
+	let data=seam_data_source(driver: 7,ready: true,query_only: true)
+	var dst: FixedArray[u8,2]=fixed_new()
+	if seam_data_copy(pool:,span: answers[id].source,edit dst: dst.as_mut_slice()): return false
+	if seam_data_copy(pool:,span: SeamDataBytes(start: 4,size: 0),edit dst: dst.as_mut_slice()): return false
+	if seam_data_copy(pool:,span: SeamDataBytes(start: 2,size: 2),edit dst: dst.as_mut_slice()): return false
+	if not seam_data_copy(pool:,span: answers[id].args,edit dst: dst.as_mut_slice()): return false
+	if seam_data_refresh(store:,edit answers:,edit pool:,id: 1,value: b"bad"): return false
+	let ticket=seam_data_dispatch(edit store:,answers:,data:,id:)
+	if seam_data_complete(edit store:,edit answers:,edit pool:,ticket: 0,kind: 1,code: 0,warning: false,has_placeholder: false,payload: b"",reason: b"",placeholder: b""): return false
+	for kind in 0..<12:
+		if kind==1 or kind==3 or kind>=6 and kind<=10: continue
+		if seam_data_complete(edit store:,edit answers:,edit pool:,ticket:,kind:,code: 0,warning: false,has_placeholder: false,payload: b"",reason: b"",placeholder: b""): return false
+	if seam_data_complete(edit store:,edit answers:,edit pool:,ticket:,kind: 4,code: 7,warning: false,has_placeholder: false,payload: b"",reason: b"",placeholder: b""): return false
+	if seam_data_complete(edit store:,edit answers:,edit pool:,ticket:,kind: 1,code: 1,warning: false,has_placeholder: false,payload: b"",reason: b"",placeholder: b""): return false
+	if seam_data_complete(edit store:,edit answers:,edit pool:,ticket:,kind: 1,code: 0,warning: false,has_placeholder: false,payload: b"",reason: b"x",placeholder: b""): return false
+	if seam_data_complete(edit store:,edit answers:,edit pool:,ticket:,kind: 1,code: 0,warning: true,has_placeholder: false,payload: b"",reason: b"",placeholder: b""): return false
+	if seam_data_complete(edit store:,edit answers:,edit pool:,ticket:,kind: 1,code: 0,warning: false,has_placeholder: true,payload: b"",reason: b"",placeholder: b""): return false
+	if seam_data_complete(edit store:,edit answers:,edit pool:,ticket:,kind: 6,code: 0,warning: false,has_placeholder: true,payload: b"",reason: b"",placeholder: b""): return false
+	if store.op!=2 or pool.len!=3 or answers[id].kind!=0: return false
+	if not seam_data_complete(edit store:,edit answers:,edit pool:,ticket:,kind: 4,code: 6,warning: false,has_placeholder: true,payload: b"",reason: b"",placeholder: b""): return false
+	if seam_data_complete(edit store:,edit answers:,edit pool:,ticket:,kind: 1,code: 0,warning: false,has_placeholder: false,payload: b"",reason: b"",placeholder: b""): return false
+	if answers[id].flags!=2 or answers[id].code!=6: return false
+	store.serial=18446744073709551615
+	if seam_data_dispatch(edit store:,answers:,data:,id:)!=0: return false
+	store.draws=18446744073709551615
+	if seam_data_observe(edit store:,entropy: true) or store.reads!=0: return false
+	store.reads=18446744073709551615
+	return not seam_data_observe(edit store:,entropy: false)
+
+pub fn test_name_prefix() -> bool:
+	facets fuel
+	var pool: Arena[u8]=arena_new(0)
+	var rows: Arena[SeamStoreRow]=arena_new(0)
+	if not seam_data_seed(edit rows:,edit pool:,name: b"key",value: b"s",status: 3): return false
+	if seam_data_find(rows:,pool:,name: b"ke")!=4294967295: return false
+	if seam_data_find(rows:,pool:,name: b"keys")!=4294967295: return false
+	return seam_data_find(rows:,pool:,name: b"key")==0

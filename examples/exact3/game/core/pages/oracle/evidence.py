@@ -1,3 +1,4 @@
+from collections import Counter
 import csv
 import json
 import os
@@ -22,7 +23,7 @@ def lean(target):
     return dict(approved=approved, residual=x["lean_total_sites"]-approved)
 
 a,b = re.search(r'3-arm parity test [^:]+: (\d+)/(\d+) passed',Path("tests.log").read_text()).groups()
-assert int(a)==int(b)==len(re.findall(r"^pub fn test_gc_pages_",Path("tests.lsrk").read_text(),re.M))>=68
+assert int(a)==int(b)==len(re.findall(r"^pub fn test_gc_pages_",Path("tests.lsrk").read_text(),re.M))>=74
 compiler=Path("compiler.log").read_text().strip()
 assert compiler==pin("compiler") and re.fullmatch("[a-f0-9]{40}",compiler)
 rustc=Path("rustc.log").read_text().strip()
@@ -62,9 +63,9 @@ assert len(reg)==2
 trace=Path('order.bin').read_bytes()
 assert trace.count(255)==101 and len(trace)==101+2*685
 seeds=receipt['rung2']['mutations']
-assert len(set(seeds))==len(seeds)>=60
+assert len(set(seeds))==len(seeds)>=68
 assert {'refused root_serial','refused empty_decode','refused short_header','refused short_word'}<=set(seeds)
-assert {'refused '+name for name in ('root_leaf','exhausted','dead_hint','guard_alias','probe_init','guard_open','changed_address','retire_ticket','reuse')}<=set(seeds)
+assert {'refused '+name for name in ('stream_cmp','ticket_store','ticket_column','ticket_cmp','ticket_link','address','cell_type','cell_bound','root_leaf','exhausted','dead_hint','guard_alias','probe_init','guard_open','changed_address','retire_ticket','reuse')}<=set(seeds)
 assert all(m.startswith('refused ') for m in receipt['rung2']['mutations'])
 receipt['rung2'].update(comparisons=(len(trace)-101)//2,map_traces=Path("vectors.lsrk").read_text().count("pub fn test_gc_pages_map_"),wasm=Path('wasm.log').read_text().strip(),
                          oracle_cases=results('cases'),inputs=Path('inputs.txt').read_text().splitlines())
@@ -100,6 +101,17 @@ assert receipt['rung2']['native_numeric']=='34815 numeric operations and signed 
 assert receipt['rung2']['wasm']=='672 wasm32 edits matched'
 receipt['rung2']['wasm_rows']=Path('block-wasm.log').read_text().strip()
 assert receipt['rung2']['wasm_rows']=='18438 wasm32 row edits matched'
+receipt['rung2']['wasm_cells']=Path('cell-wasm.log').read_text().strip()
+assert receipt['rung2']['wasm_cells']=='146 wasm32 cell edits and refusals matched'
+receipt['rung2']['commands']+=['node oracle/cell_wasm.mjs','./graph_test','node oracle/graph_wasm.mjs']
+receipt['rung1']['commands']+=['laser verify cell_graph.lsrk --lean --target=TARGET --json','laser build cell_graph.lsrk --target=TARGET --release --lean']
+receipt['rung1']['cell_graph']={}
+for target,log in [('native64','graph-build.log'),('wasm32','graph-wasm-build.log')]:
+    root=lean('graph-'+target)
+    approved,total=map(int,re.search(r'LEAN (\d+)/(\d+)',Path(log).read_text()).groups())
+    receipt['rung1']['cell_graph'][target]=dict(approved=approved,residual=total-approved,entry=root)
+receipt['rung2']['cell_graph']=Path('graph-native.log').read_text().strip()
+assert receipt['rung2']['cell_graph']==Path('graph-wasm.log').read_text().strip()=='shared cell copy, edit and refusals matched'
 packages=['exact-game-core','exact-game-physics-kinematic']
 commands=['python3 oracle/adapter/trace.py WORK','rustc --edition 2021 -Lnative=WORK -lstatic=pages oracle/adapter/constants.rs -o WORK/constants',
           './constants > page_constants.rs','python3 oracle/adapter/overlay.py WORK']
@@ -115,11 +127,22 @@ commands+=['cargo build --offline --locked -p exact-game-core --release --messag
            'cmp stock.answers linked.answers','python3 oracle/adapter/compare.py']
 dispatch=json.loads(Path('dispatch.json').read_text())
 assert dispatch['operations'] and dispatch['original_test_returns']
+rules=(group/'oracle/adapter/dispatch.txt').read_text().splitlines()
+assert dispatch['return_omissions_refused']==sum(len(line.split())-1 for line in rules)
 assert set(dispatch['operations'])==set(dispatch['stock_substitutions_refused'])
+# Keep the full chronological trace in scratch. Avoid committing tens of
+# thousands of repeated return names for the generated scalar workload.
+scalar=dispatch['operations']['scalar']
+dispatch['scalar_returns']=dict(sorted(Counter(scalar).items()))
+dispatch['operations']['scalar']=list(dict.fromkeys(scalar))
+dispatch['trace_sha256']=hashlib.sha256(Path('linked.calls').read_bytes()).hexdigest()
+answers=Path('linked.answers').read_bytes()
+assert answers and answers==Path('stock.answers').read_bytes()
+dispatch['answers_sha256']=hashlib.sha256(answers).hexdigest()
 receipt['rung3']=dict(commands=commands,profiles=profiles,dispatch=dispatch,probe=results('probe'),
                       full_check_passed=not Path('integration.failed').exists(),
                       paged_tests=sorted(linked),
-                      scope="K owns the directory and retained row trees, edit and stream decisions, shape, validation and comparison. Rust backs generic keys and bindings with shared typed chunks, performs user effects and renders unsupported shapes.")
+                      scope="K owns the directory and retained row trees, edit and stream decisions, shape, validation and comparison. K stores scalar fields in numeric columns and manages ticket links. Rust lends backing arrays and open game types, performs user effects and renders unsupported shapes.")
 assert len(set(linked))==56
 release=Path('release-exact-game-core.log').read_text()
 optimized=re.findall(r"^test (paged\w*::\S+).* \.\.\. ok$",release,re.M)

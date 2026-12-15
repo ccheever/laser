@@ -321,3 +321,16 @@ the original child IDs with their packed inputs in the unpublished
 part of the destination. It restores the IDs as it commits the
 selected prefix. The checked entry with disjoint slices remains
 available to callers holding immutable child IDs.
+
+### Sibling arena parameters and the joined ABI
+
+Update 6 accepts an internal sibling function with an edited arena. A
+flattened source that keeps `pub fn ce_ring_append(edit ring: CeInputRing,
+edit rows: Arena[CeQueuedInput], item: CeQueuedInput) -> u32` tries to
+export the arena. The first combined build failed with
+`combined.ce_ring_append: Wasm Arena, Pool and Handle values must stay inside a call`.
+Keep the function public in shared/posted.lsrk and internal in the
+flattened source. The host calls ce_ring_post with numeric record rows.
+The same shared record cannot back a local mutable fixed array in the
+consumer. The in-process tests use a K arena and the ABI probes supply
+initialized rows. No compiler change is needed for either path.

@@ -20,7 +20,7 @@ fn gc_world_roll_at(clock: GcClock, at: GcTick, key: GcRollKey, purpose: Slice[u
 pub fn gc_clock_draw(seed, now, at, kind, value: u64, index: u32, explicit_tick, numbered, fault: bool, purpose: Slice[u8]) -> GcDraw:
 	facets no_gc
 	certify no_alloc, no_trap
-	if not gd_utf8(purpose): return GcDraw(kind: 0, value: 0, draw: 0, status: 1)
+	if not gc_roll_utf8(purpose): return GcDraw(kind: 0, value: 0, draw: 0, status: 1)
 	let clock=GcClock(seed:, tick: now)
 	let key=gc_roll_key_words(kind:, value:)
 	var draw: u64=0

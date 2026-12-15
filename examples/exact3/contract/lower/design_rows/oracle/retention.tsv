@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+retention.lsrk	16	1	meta.len%3!=0	true	refused	41	if meta.len%3!=0: return CL_NONE-1
+retention.lsrk	17	1	<	<=	refused	3	for i in 0..<meta.len/3:
+retention.lsrk	62	1	!=	==	refused	32	if pending!=0: return 5
+retention.lsrk	78	1	k==1 or k==2 or k==3	true	refused	48	if k==1 or k==2 or k==3: ty=as_u32(k)
+retention.lsrk	98	1	kind==6	false	refused	33	if kind==6: return 6
+retention.lsrk	104	1	or	and	refused	30	if (r>=4 and r<=6) or r>10: return 0
+retention.lsrk	118	1	==	!=	refused	30	if i==4 and keys[a+3]!=0: continue
+retention.lsrk	178	1	index>=count	true	refused	22	if index>=count: return 0

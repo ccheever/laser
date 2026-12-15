@@ -1,0 +1,31 @@
+from "mailbox.lsrk" import AppleMailbox, AppleWorkerPacket, apple_shared_mailbox_open, apple_shared_mailbox_send, apple_shared_mailbox_receive, apple_shared_mailbox_close
+
+@export_abi
+pub fn test_apple_worker_packets() -> bool:
+	facets fuel
+	var rows: Arena[AppleWorkerPacket]=arena_new(0)
+	var tiny: Arena[AppleWorkerPacket]=arena_new(1)
+	var box=apple_shared_mailbox_open(nested: false, store: false)
+	var packet=AppleWorkerPacket(tag: 1, handle: 2)
+	if apple_shared_mailbox_receive(box:, edit rows:, edit packet:)!=0 or packet.handle!=2: return false
+	if apple_shared_mailbox_send(box:, edit rows: tiny, packet:): return false
+	if not apple_shared_mailbox_send(box:, edit rows:, packet:): return false
+	if apple_shared_mailbox_receive(box:, edit rows:, edit packet:)!=1 or packet.handle!=2: return false
+	for i in 0..<5:
+		packet.tag=i
+		if i!=1 and apple_shared_mailbox_send(box:, edit rows:, packet:): return false
+	if rows.len!=0: return false
+	box=apple_shared_mailbox_open(nested: true, store: true)
+	packet.tag=1
+	packet.handle=0
+	if apple_shared_mailbox_send(box:, edit rows:, packet:): return false
+	for i in 1..<4:
+		packet.tag=i
+		packet.handle=as_u64(i)+10
+		if not apple_shared_mailbox_send(box:, edit rows:, packet:): return false
+	apple_shared_mailbox_close(edit box:)
+	if apple_shared_mailbox_send(box:, edit rows:, packet:) or rows.len!=3: return false
+	if apple_shared_mailbox_receive(box:, edit rows:, edit packet:)!=2 or packet.tag!=1 or packet.handle!=11: return false
+	if apple_shared_mailbox_receive(box:, edit rows:, edit packet:)!=3 or packet.tag!=2 or packet.handle!=12: return false
+	if apple_shared_mailbox_receive(box:, edit rows:, edit packet:)!=4 or packet.tag!=3 or packet.handle!=13: return false
+	return apple_shared_mailbox_receive(box:, edit rows:, edit packet:)==-1 and rows.len==0 and packet.handle==13

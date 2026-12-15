@@ -1,0 +1,84 @@
+from "shared.lsrk" import CliSourceGraph, CliSource, CliPackage, CliRange, CliCompileError
+from "source_graph.lsrk" import CliGraphStart, cli_graph_begin, cli_graph_find, cli_graph_icon, cli_graph_owner, cli_graph_manifests, cli_graph_seal
+
+pub fn test_cli_graph_tail() -> bool:
+	facets no_gc, fuel
+	var sources: Arena[CliSource]=arena_new(0)
+	var packages: Arena[CliPackage]=arena_new(0)
+	var consulted: Arena[u32]=arena_new(0)
+	var errors: Arena[CliCompileError]=arena_new(0)
+	var owners: Arena[CliPackage]=arena_new(0)
+	var lists: Arena[CliRange]=arena_new(0)
+	var graph=CliSourceGraph(sources: 0,packages: 0,consulted: 0,errors: 0,owners: 0)
+	let p=CliPackage(name: 1, version: 2, root: 3, manifest: 4)
+	let alias=CliPackage(name: 7, version: 8, root: 3, manifest: 9)
+	let other=CliPackage(name: 11, version: 12, root: 13, manifest: 14)
+	if not owners.push(p): return false
+	if not sources.push(CliSource(path: 7,origin: 1)): return false
+	if not consulted.push(4): return false
+	if not lists.push(CliRange(start: 0,end: 0)): return false
+	if not packages.push(alias): return false
+	let start=cli_graph_begin(sources:,packages:,consulted:,errors:,owners:)
+	if start.sources!=1 or start.packages!=1 or start.consulted!=1 or start.errors!=0 or start.owners!=1: return false
+	if not packages.push(p) or not packages.push(alias): return false
+	if not cli_graph_owner(edit owners:,start:,package: p): return false
+	if not cli_graph_owner(edit owners:,start:,package: alias): return false
+	if not cli_graph_owner(edit owners:,start:,package: other): return false
+	if owners.len!=3 or owners.at(1).name!=1 or owners.at(2).root!=13: return false
+	if not consulted.push(14) or not consulted.push(14): return false
+	if not cli_graph_icon(edit sources:, edit consulted:, path: 9, origin: 1, exists: false): return false
+	if not cli_graph_icon(edit sources:, edit consulted:, path: 10, origin: 4294967295, exists: true): return false
+	if not cli_graph_icon(edit sources:, edit consulted:, path: 11, origin: 2, exists: true): return false
+	if not cli_graph_icon(edit sources:, edit consulted:, path: 12, origin: 0, exists: true): return false
+	if not cli_graph_manifests(owners:, start:, edit consulted:): return false
+	if not cli_graph_manifests(owners:, start:, edit consulted:): return false
+	if consulted.len!=6 or consulted.at(1)!=14 or consulted.at(2)!=14 or consulted.at(3)!=9 or consulted.at(4)!=10 or consulted.at(5)!=4: return false
+	if sources.len!=3 or sources.at(1).path!=11 or sources.at(1).origin!=2: return false
+	if not errors.push(CliCompileError(pass: 0,id: 1,message: 2,span: 0,file: 10,related: 0)): return false
+	if not cli_graph_seal(start:,sources:,packages:,consulted:,errors:,owners:,edit lists:,edit graph:): return false
+	if lists.len!=6 or graph.sources!=1 or graph.packages!=2 or graph.consulted!=3 or graph.errors!=4 or graph.owners!=5: return false
+	if lists.at(graph.packages).start!=1 or lists.at(graph.packages).end!=3: return false
+	if lists.at(graph.consulted).start!=1 or lists.at(graph.consulted).end!=6: return false
+	if lists.at(graph.owners).start!=1 or lists.at(graph.owners).end!=3: return false
+	if lists.at(graph.errors).start!=0 or lists.at(graph.errors).end!=1: return false
+	let span=lists.at(graph.sources)
+	if cli_graph_find(sources,span,7)!=4294967295 or cli_graph_find(sources,span,11)!=0 or cli_graph_find(sources,span,12)!=1: return false
+	if not sources.push(CliSource(path: 13,origin: 0)): return false
+	return cli_graph_find(sources,span,13)==4294967295
+
+pub fn test_cli_graph_empty() -> bool:
+	facets no_gc, fuel
+	var sources: Arena[CliSource]=arena_new(0)
+	var packages: Arena[CliPackage]=arena_new(0)
+	var consulted: Arena[u32]=arena_new(0)
+	var errors: Arena[CliCompileError]=arena_new(0)
+	var owners: Arena[CliPackage]=arena_new(0)
+	var lists: Arena[CliRange]=arena_new(0)
+	var graph=CliSourceGraph(sources: 8,packages: 8,consulted: 8,errors: 8,owners: 8)
+	let start=cli_graph_begin(sources:,packages:,consulted:,errors:,owners:)
+	if not cli_graph_manifests(owners:, start:, edit consulted:): return false
+	if not cli_graph_seal(start:,sources:,packages:,consulted:,errors:,owners:,edit lists:,edit graph:): return false
+	if lists.len!=5 or graph.sources!=0 or graph.owners!=4: return false
+	return cli_graph_find(sources,lists.at(0),0)==4294967295
+
+fn cli_short_directory(i: u32) -> bool:
+	facets no_gc, fuel
+	var sources: Arena[CliSource]=arena_new(0)
+	var packages: Arena[CliPackage]=arena_new(0)
+	var consulted: Arena[u32]=arena_new(1)
+	var errors: Arena[CliCompileError]=arena_new(0)
+	var owners: Arena[CliPackage]=arena_new(0)
+	var graph=CliSourceGraph(sources: 8,packages: 8,consulted: 8,errors: 8,owners: 8)
+	let start=cli_graph_begin(sources:,packages:,consulted:,errors:,owners:)
+	if not cli_graph_owner(edit owners:,start:,package: CliPackage(name: 0,version: 0,root: 0,manifest: 0)): return false
+	if cli_graph_manifests(owners:,start:,edit consulted:): return false
+	var lists: Arena[CliRange]=arena_new(i*8+1)
+	if cli_graph_seal(start:,sources:,packages:,consulted:,errors:,owners:,edit lists:,edit graph:): return false
+	if graph.sources!=8 or graph.owners!=8: return false
+	return true
+
+pub fn test_cli_graph_short_directory() -> bool:
+	facets no_gc, fuel
+	for i in 0..<5:
+		if not cli_short_directory(i): return false
+	return true

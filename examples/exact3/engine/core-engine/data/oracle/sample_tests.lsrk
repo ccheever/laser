@@ -1,0 +1,22 @@
+pub fn test_ce_data_sample_capacity() -> bool:
+	var a: FixedArray[u64,2]=fixed_new()
+	if ce_data_sample_words(4294967295)!=8589934592: return false
+	if ce_publish_module_value(edit rows: a.as_mut_slice(), data: true, admission: 0, session: true, resource: true, index: 1, ticket: 1, sequence: 1, completion: 0)!=32: return false
+	if ce_publish_module_value(edit rows: a.as_mut_slice(), data: true, admission: 0, session: true, resource: true, index: 1, ticket: 1, sequence: 2, completion: 0)!=4: return false
+	if ce_publish_module_value(edit rows: a.as_mut_slice(), data: true, admission: 0, session: true, resource: true, index: 0, ticket: 1, sequence: 1, completion: 0)!=33: return false
+	a[1]=0xffffffffffffffff
+	if ce_publish_module_value(edit rows: a.as_mut_slice(), data: true, admission: 0, session: true, resource: true, index: 0, ticket: 0, sequence: 0, completion: 0)!=4: return false
+	return a[0]==0 and a[1]==0xffffffffffffffff
+
+fn ce_data_replay_sample(edit rows: Slice[u64], i: u32, t, s: u64, ok: bool, mode, verdict: u32, ticket, seq, changed: u64) -> bool:
+	var admission: u32=0
+	if mode==1: admission=14
+	var action=ce_publish_module_value(edit rows:, data: mode!=4, admission:, session: mode!=2, resource: mode!=3, index: i, ticket: t, sequence: s, completion: 0)
+	if action==33:
+		var completion: u32=2
+		if ok: completion=1
+		action=ce_publish_module_value(edit rows:, data: mode!=4, admission:, session: mode!=2, resource: mode!=3, index: i, ticket: t, sequence: s, completion:)
+		if action==34:
+			rows[6]+=1
+			action=0
+	return action==verdict and rows[i*2]==ticket and rows[i*2+1]==seq and rows[6]==changed

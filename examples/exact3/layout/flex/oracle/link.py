@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import seams
 from schema import probe, projections
 from workspace import LASER, OUT, run
 
@@ -112,6 +113,7 @@ def build(groups, target):
         native = ("unit/distribution.lsrk", "bands/index.lsrk", "bands/tree.lsrk")
         paths = [p for p in paths if not p.endswith(native)]
     paths.append("shared.lsrk")
+    paths.extend(map(str, seams.paths()))
     for group in groups:
         paths.extend(production(Path(group), target))
     body, symbols = joined(paths)
@@ -145,6 +147,7 @@ def check_groups(groups):
 def link(checks):
     groups = assignments()
     data = dict(assignments=groups, base=base_files(), targets={}, imports=probe())
+    data["shared"] = {p.stem: seams.check(p.stem) for p in seams.paths()}
     if checks:
         data["checks"] = check_groups(groups)
         data["projections"] = projections()

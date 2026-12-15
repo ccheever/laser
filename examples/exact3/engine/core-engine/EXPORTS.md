@@ -1,0 +1,151 @@
+# Stable engine interfaces
+
+Stage the listed files as siblings with one unmodified copy of
+[types.lsrk](types.lsrk). Import each named type from its defining file.
+[shared/join.list](shared/join.list) gives production order for consumers
+that still assemble one source. Tests and oracle code stay outside it.
+
+## Posted input
+
+Import `CeQueuedInput` from `types.lsrk` and `CeInputRing` from
+`shared/posted.lsrk`. Payload handles are scoped to one engine. The
+caller owns the event, optional arrival and optional armed deadline.
+A successful post transfers those references to the queue. A successful
+take transfers them back. A read borrows them until the next mutation.
+The cursor's `head` and `count` are u32, with head below 16 and count at
+most 16. Keep the cursor and its storage together. Do not mix the two
+storage forms on one cursor.
+
+| Function in posted.lsrk | Contract |
+| --- | --- |
+| ce_ring_new | Construct an empty ring with head zero. |
+| ce_ring_slot | Return the one-based physical slot for a zero-based logical position, or zero when absent. |
+| ce_ring_vacancy | Return the next one-based slot or zero when full. No reservation survives another operation. |
+| ce_ring_append, ce_ring_remove | Use a fresh K Arena[CeQueuedInput] for each cursor. Append allocates lazily and reuses released slots. Remove clears a transferred row. Keep the arena within one invocation. Read with rows.at(slot-1) after checking a nonzero slot. |
+| ce_ring_post, ce_ring_take, ce_ring_read | Use a loan of at least sixteen initialized CeQueuedInput rows. Post returns the committed one-based slot. Take removes and clears the oldest row. Read returns a copy at a logical offset. |
+
+Both append and post refuse a full ring, event handle zero or order
+above three with a zero result and no cursor change. Zero event in a
+returned row indicates absence. PostedOrder uses 0 for arrival, 1 for
+worker with raw f64 bits in worker_ms, 2 for untimed and 3 for replay.
+The present byte selects arrival_ms. The arrival and wake fields are
+optional one-based handles, with zero absent. Use the same handle
+namespace as the state's carrier while transferring the row.
+
+## CoreEngine and lifecycle
+
+Import `CeEngine` and `CeLifecycle` from types.lsrk and the following
+functions from shared/shell.lsrk. Each nonzero handle selects a live
+entry in its own table. The owner releases the old entry returned by
+an exchange, after the last borrow. The agenda of calls comes from
+the product, launch and retirement schedulers in engine/.
+
+| Function | Contract |
+| --- | --- |
+| ce_shell_new | Construct the engine with its admitted dependencies and no session, URL, retirement or kept image. |
+| ce_shell_add | Append one shell to a K arena. On success use the resulting length as the one-based CeLifecycle.engine. |
+| ce_shell_find, ce_shell_store | Read or replace the engine at a live lifecycle slot. Store rejects a changed session_id. Keep arena positions stable. |
+| ce_shell_open | Publish nonzero session and URL handles after projection succeeds. Return the previous session handle. |
+| ce_shell_exchange_closed | Replace or take the queued layout retirement, including the case of a failed launch. |
+| ce_shell_retire | Stop accepting a live clock immediately and return the open session handle if present. |
+| ce_shell_detach | Transfer a nonzero open session out of the shell and retain its pending release queue. |
+
+## Committed turn handles
+
+Import CeTurnStore, ce_turn_store, ce_turn_append, ce_turn_lookup,
+ce_turn_suffix and ce_turn_discard from shared/journal_store.lsrk.
+Import CeTurnLog and CeSpan directly from types.lsrk. Start with a
+fresh Arena[u32] and the API's turn and refusal table handles. Each
+successful append transfers one nonzero turn handle into the log.
+Lookup uses an absolute u64 index and returns zero for an absent turn.
+The suffix is relative to the retained prefix and clamps both ends.
+
+Discard returns the number of handles to release. If this exceeds the
+loan length it made no edit. Grow and retry. On success release the
+returned handles once and keep the latest turn. Use the same forgotten
+index for the state group's diagnostic compaction. The row arena may
+retain capacity. Only the first count rows remain live.
+
+## Host clock requests
+
+Import CeClockReader and ce_reader_new, ce_reader_begin and
+ce_reader_complete from shared/clock_source.lsrk. Import CeRequest and
+CeCompletion from types.lsrk. Stage the unchanged state reader functions
+with `python3 -B oracle/clock_link.py DESTINATION` beside those files.
+The combined graph already includes the state module.
+
+Initialize the reader once per engine. Begin with the epoch, clock
+handle, purpose (1 for now, 2 for raw, 3 for settlement), stamp presence,
+posted order and current session floor. Zero skips the read and two
+refuses it. Three issues one pending request. Invoke its host clock
+once, then return the serial, epoch and handle with status, count and
+sample bits in CeCompletion. A stale completion leaves the live request
+intact. Read reader.reading only on success. A matching failure consumes
+the request and preserves the previous result. The host keeps the
+callable alive until replacement or release.
+
+## CoreLifecycle
+
+Import CeLifecycleTarget, CeLifecycleBorrow, ce_hook_core,
+ce_hook_drawing, ce_hook_read and ce_hook_resize from shared/hooks.lsrk.
+The record dependencies come from types.lsrk, posted.lsrk and
+journal_store.lsrk. Import ce_shell_find from shell.lsrk.
+
+A core selection points at its engine. A drawing selection retains the
+drawing handle and resolves to that drawing's engine. Pass the engine's
+own queue, timing, arm and turn table to ce_hook_read. The resulting
+session, posted count, selection flag, wake handle and turn span are
+valid until the next mutation. Resolve a nonzero wake in the API to get
+the owner, which can itself be zero. Start ce_hook_resize with prior
+zero. Action one applies the posted viewport. Feed back its acceptance.
+Action two requests committed_inputs on the drawing. Zero returns the
+original verdict.
+
+## Snapshot lexical frames
+
+Import CeDevFrame and CeFrameBinding from shared/frames.lsrk along
+with ce_frame_push, ce_frame_get, ce_frame_put, ce_frame_lookup and
+ce_frame_export. Start one empty arena of each record per snapshot.
+A zero leaf means no frames. Push with a valid previous leaf and zero
+bindings, then retain the returned one-based leaf. A zero result refuses
+the push. Get and put require a live nonzero leaf. Only the two owning
+arenas may supply a frame chain. Drop both after the last snapshot read.
+
+The tags match the existing builder. When is 0, Row is 1, Bound is 2,
+and ComponentUse is 3. Position is an arm or list index. Value, key_text
+and key_value refer to snapshot-owned pools. Slot bindings use kind 4.
+Only a component accepts code and value bindings (5 and 6). Key zero
+is valid. Payload zero means missing. Successful put writes the displaced
+handle to old, with zero for a fresh binding. On failure it changes
+neither table. Lookup searches from the leaf to the outermost frame.
+For the existing scope reader, export into seven words per frame, one
+payload word per frame and four words per binding. Short loans are
+untouched.
+
+## Mounted snapshot views
+
+Import CeMountedView, CeViewToken, CeCollectionLink and CeActiveRegion
+from shared/views.lsrk and CeSpan, CeSsrCollection and CeSsrCollectionRow
+from types.lsrk. Keep the four arenas and the text pool with the snapshot.
+
+| Functions from views.lsrk | Contract |
+| --- | --- |
+| ce_view_new, ce_view_get, ce_view_tuple | Allocate one-based view IDs in visit order. Zero refuses allocation. Read the site, frame leaf and tuple by ID. Updating a tuple returns its previous value. |
+| ce_token_put, ce_token_find | Replace a style's text and token name span or add a new style. The name span addresses the text pool. Lookup returns a one-based token link or zero. |
+| ce_collection_begin, ce_collection_add, ce_collection_next | Begin a list once, even for an empty list. Retain the full item count. Append only the first mounted root of each visible item, in increasing order and below index 32. Follow links starting at collection.rows until zero. |
+| ce_region_insert, ce_region_lower | Insert a region, arm and optional component into a sorted set. Presence distinguishes None from Some(0). Results are one for insertion, two for a duplicate and zero on allocation failure. Lower bound is a zero-based position. |
+| ce_snapshot_note | Append a nonzero text handle in diagnostic order. |
+
+## shared/projection_store.lsrk
+
+CeDevBuilder owns the temporary build tables and the publication cursor.
+CeDevSlotLink retains a caller leaf and optional component. CeSnapshotOwner
+retains a CeDevStyleSnapshot and its evaluation state, journal, pair table
+and dark flag. CeSnapshotPair holds a core node and its one-based view.
+
+| Calls | Contract |
+| --- | --- |
+| ce_builder_new, ce_builder_op | Start with the handles for one candidate and append nonzero style operation handles until publication. |
+| ce_slot_enter, ce_slot_find, ce_slot_caller | Append an immutable caller link. Search from a leaf, including a shadowing empty slot. Read the selected link by its one-based number. Zero means no match. |
+| ce_snapshot_pair, ce_snapshot_view, ce_snapshot_node | Append a resolved correspondence. Forward lookup returns zero if absent. Reverse lookup defaults to the view number. |
+| ce_builder_publish | Append the owner once, only after tree application succeeds or if there were no operations. Return zero without publishing on failure. |

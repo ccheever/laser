@@ -112,11 +112,13 @@ macro_rules! exercise {
     }};
 }
 pub fn run() {
+    let mut checked = 0;
     for case in 0..16 {
         let expected = exercise!(stock, case);
         let actual = exercise!(port, case);
         assert_eq!(actual, expected, "stage {case}");
+        checked += 1;
         assert_eq!(expected.0.is_err(), matches!(case, 6 | 11 | 13 | 14));
     }
-    println!("16 live origin pairs");
+    println!("{checked} live origin pairs");
 }

@@ -821,3 +821,182 @@ five writer tests but failed the K observation requirement. The final
 counts. All 18 Rust test files still match the pin. Only the five
 writer fixtures have complete replay. The other seventeen files
 remain at rung zero.
+
+## Storage and callback pass on compiler 335a4d45
+
+[observed] Before taking new ownership, the latest merged base
+was 007. The first command stopped with
+`ValueError: vendor/base/SNAPSHOT names 006, expected 007`.
+Both vendored K sources still matched byte for byte. Commit
+`63f2e218d1` records the label and the complete baseline rerun.
+Only the base labels changed in evidence. The old join retained
+1,157 approvals and 584 residual checks on each target, 555 replays,
+142 directed changes, 25 harvest tests, 14,224,128 generated cases
+and 3,537 additional UTF-16 cases. The original suites passed 170
+and 41 with one ignore each. No source gained whole-file credit.
+
+[observed] The next twelve commits followed decreasing source size.
+The changes are experimental. All public numeric records have one
+defining module. The native and Wasm harnesses lend initialized rows.
+The fixed join links executable dependencies and provides one archive.
+There are no parallel Rust declarations of the new K records.
+
+| Rust source | What moved | Ownership still open |
+|---|---|---|
+| wire.rs | IbxRead carries consumed length, value bits and fault. Six operations share cursor and diagnostic logic. | Guest conversion, reply traversal and call-site storage |
+| lib.rs | IbxMeter evolves reuse, capture, reset, fallback, pump, fuel and heap statistics. | Bytecode verification, realm templates, execution and GC |
+| capsec.rs | K name rows and key bytes index app families and per-principal families. | Mutex, grant graph, lifetime of value buffers and capability slots |
+| web_events.rs | K checks receiver kind from binary64 bits and orders capacity and duplicate handling. | Live VM fields, listener identity and callbacks |
+| intl.rs | One K table selects probe and live names and constructor tags. | VM construction, coercions, catalogue and caches |
+| capsec_carriers.rs | The unmodified grants method vocabulary parses the method. | URL joining, approvals, transport and platform backends |
+| host.rs | K supplies prelude, crypto and console names for live and probe setup. | Rooting, VM callback construction and OS entropy |
+| carrier/local.rs | K joins package and operation bytes and finds the first separator. | JSON, result shapes and resumable roots |
+| carrier.rs | IbxParams replaces a duplicated parameter vector with a checked range. | The host lends immutable plan rows and projects shapes |
+| actor.rs | K writes IbxLabel rows, packs bytes and compacts the buffer on removal. | URL parsing, VM turns and public String allocation |
+| turn_host.rs | K performs binding inspection and callback entry in one operation and renders missing pump text. | Dynamic host loans and the VM job queue |
+| runtime.rs | K indexes signature names, preserves replacement slots and writes shape errors. | Shape graph, public BTreeMap materialization and engine dispatch |
+
+[observed] The per-file notes and [dependency witnesses](repro/README.md)
+give the remaining scope. Test files stay Rust. No other group supplies
+a K engine or a rooted guest object type for this crate. A captured
+JavaScript callback can move or be collected. Changing the syntax of
+a function argument does not supply that runtime.
+
+### Reproduction and failures
+
+[observed] The integrated audit rejected `AssertionError: ['ibx_emit']`
+when the byte join and Unicode writer had the same name. The byte join
+is now ibx_join_bytes. The scratch Rust client reported
+`expected &IbxMeter, found IbxMeter`. It now borrows the prior record.
+A second overlay reused the first native library path and the linker
+reported `Undefined symbols for architecture arm64` including
+`_laser_ibx_diagnostic`. Cargo now watches IBX_LINK_DIR and the build
+script emits the active path. The optimized scratch tests then passed
+49 cases with the storage controls. The intentionally trapped writer
+tests print caught failures with --nocapture.
+
+[observed] Earlier mutation results stay attached to their pins.
+See [reproduction](README.md) for the historical and update 6 samples.
+Five new files had 511 possible edits across reader (207), telemetry
+(43), bindings (137), methods (10) and payloads (114). The seed chose
+40 per file or all 10 for methods. Of 170 sampled faults, 162 failed
+immediately. Two real gaps let an unknown receiver claim a controller
+and an out-of-range prelude index select digest when the output was
+large enough. Both now fail named tests. After rerunning the changed
+fixtures the count is 164 rejected, six equivalent, zero timeouts.
+Four edits relax a redundant method length prefilter. gr_ci checks
+the length of each accepted word. Two remove zero-size fast paths in
+the timer pool, causing self-copies or subtraction of zero. The
+[equivalence ledger](mutation-survivors.tsv) includes those arguments.
+
+[observed] Seven storage probes change a successful native answer.
+The host must see the altered timer label, engine fuel, lookup, local
+key, diagnostic and two callback names. Three reader probes also vary
+the consumed prefix, value and error. Checks run after the untouched
+suites. These are positive dependencies at selected consumers. Shared
+symbols can still be reached from another consumer. Whole-file coverage
+would require the remaining state, refusal behavior and adapter paths.
+A u32 slice also bounds live timer bytes and each name pool. Very
+large valid Rust inputs can exceed those limits. The adapter can trap
+there. Do not adopt this storage scheme unchanged.
+
+### Cost of a reader call
+
+[measured] Results below are elapsed time ratios. Each median uses
+21 paired batches after two warmups, with reversed order on alternating
+batches. The intervals use 10,000 deterministic resamples of pairs.
+The [writer](oracle/paired.txt), [index](oracle/paired-names.txt) and
+[reader](oracle/paired-reader.txt) used the same optimized archive.
+The host was shared. No result establishes parity.
+
+| Comparison | Median | Bootstrap 95% interval |
+|---|---:|---:|
+| Adapted writer / shipping Rust | 4.164 | 4.159–4.321 |
+| Raw K writer / two-pass Rust | 2.069 | 1.975–2.092 |
+| Index build / BTreeMap | 3.234 | 3.202–3.262 |
+| Index build / sorted Vec | 1.699 | 1.665–1.771 |
+| Index lookup / BTreeMap | 3.383 | 3.037–4.050 |
+| Index lookup / sorted Vec | 2.289 | 1.975–2.450 |
+| One number through IbxRead / Rust | 3.138 | 2.950–3.625 |
+| Token-by-token frame / Rust | 3.501 | 3.426–3.606 |
+| Whole-frame K validator / Rust | 1.520 | 1.481–1.618 |
+
+[measured] The writer retained 3,269 bytes in both adapted and shipping
+paths, 4,352 in both two-pass paths. The index retained 5,376 bytes
+with K descriptors, 9,360 with BTreeMap and 6,912 with sorted Vec.
+Opaque handles model the payload. The reader shares an 8-byte signed
+zero or a 613-byte frame of 32 number and string pairs. Its cursor and
+K result each occupy 16 bytes. The successful paths allocate no heap
+in the measured loop. No stack high-water mark, VM peak or end-to-end
+execution timing was measured. A timer descriptor costs eight bytes
+plus label data and the host's backing capacity. Immediate compaction
+can move a quadratic number of bytes across many cancellations.
+
+[observed] The reader driver extracts the pinned private Rust methods
+and uses the same one-variant fault projection on both sides. It
+compares all 614 frame prefixes before measuring 2,000 frame validations
+or 200,000 number reads per batch. The number columns repeat the same
+adapter call. The frame columns distinguish the Rust walk over K reader
+steps from the existing one-call K list validator. The latter avoids
+many ABI crossings but also changes the traversal. The timing alone
+cannot assign the full savings to the ABI. The repeat-to-first Rust
+median is 1.000 for both reader workloads. A later integrated profile
+should separate VM heap costs and callback latency, test dense timer
+expiration, and compare bulk validation to an equivalent iterative
+Rust traversal. Keep Rust for production.
+
+### Sub-RFC C. Mutable loans of fixed record buffers
+
+[proposal] Extend the existing mutable scalar slice operation to a
+fixed local array of flat numeric records. Borrow one contiguous window
+with an exclusive lifetime ending at the last call use. Keep the
+storage initialized and prohibit retaining, returning or aliasing the
+loan. Reject overlapping windows, an intervening write to the parent
+and a record containing a reference. The [two-label case](repro/limits/label_rows.lsrk)
+should clear the first row and leave the second untouched in all
+three execution arms and Wasm. Today the same transition needs lent
+foreign storage for the row test. Sub-RFC B covers the complementary
+read loan during insertion. Neither language proposal supplies guest
+roots. No compiler change or review panel was made in this lane.
+
+### Clean archive results for the storage pass
+
+[observed] Built commit `cf54705a550e90d685ab959cc263a5ec30aef6d1`
+from a Git archive containing the crate and the base snapshots.
+Later commits add results, reader summaries, documentation and the
+three intentionally rejected witnesses. Build without RUST_TREE,
+bench and the full run produced the same 3,415-line K source. The
+SHA-256 is `76b5f31b432ea15403abb8019fd0902b934bd9aae0c1da62fe5c45690f7d8346`.
+A separate scratch prototype differed by one trailing blank line in
+telemetry.lsrk. Rebuilding from the committed source matched the
+clean join exactly. All 292 archived crate files retained their
+content, timestamps and modes through the build and tests.
+
+* Native64 and Wasm32 each approved 1,218 sites with 628 remaining
+  runtime checks. All 104 vendored K files matched the merged tree.
+* Thirty stock harvest tests reproduced all committed inputs.
+  All 641 replays passed on Pilot, native O3, native ASan/UBSan
+  and Node Wasm in 22 modules. All 187 directed edits failed on a
+  common named test across all three Laser arms. The original 17
+  modules retained identical replay and directed test hashes.
+* Twelve generated tests ran 23,224,128 comparisons in 23 families,
+  plus 2,358 successful and 1,179 short UTF-16 blocks. The reader
+  compared finite results by bits and public faults by text. The
+  number, receiver and fraction inputs include both zeros, both
+  infinities, NaN and subnormals. Number reads gave 836,888 values
+  and 163,112 refusals. All 149 writer inputs had three limits.
+* Unmodified Ibex tests passed 170 with one SDK bundle ignore.
+  Android session passed 41 with one JVM ignore. The suites reached
+  99 symbols. Sixteen supplemental tests took that to 108 and
+  removing each marker failed validation. Five stock writer tests
+  passed with zero markers and were rejected as integration evidence.
+  The writer probe matched 12, detected eight discarded answers and
+  exposed four traps. The three reader and seven storage probes passed.
+  All 18 original Rust test files matched the pin. The [evidence](evidence.json)
+  contains the machine, exact commands, hashes and per-family counts.
+* Fifteen dependency tests passed on the three Laser arms. The stock
+  URL probe passed separately. The [three reduced failures](repro/README.md)
+  document the remaining record and callback restrictions. The first
+  combined repository check timed out during reference validation at
+  60.01 seconds. All four components passed separately with 22 cap
+  tests, 328 documents, 2,233 references and no unchecked references.

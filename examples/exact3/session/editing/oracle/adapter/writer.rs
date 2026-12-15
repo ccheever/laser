@@ -3,9 +3,8 @@ use ses_bindings as k;
 
 pub(crate) struct Staged {
     job: [u32; 7],
-    path: PathBuf,
-    temporary: PathBuf,
-    before: String,
+    image: k::SesStaged,
+    pool: Vec<u8>,
     claim: Option<Claim>,
 }
 
@@ -25,30 +24,42 @@ impl Staged {
         )
         .unwrap();
         assert_ne!(op, 0);
+        let raw = path.as_os_str().as_encoded_bytes();
+        let size = k::ses_edit_capacity(
+            raw.len().try_into().unwrap(),
+            before.len().try_into().unwrap(),
+            after.len().try_into().unwrap(),
+        )
+        .unwrap();
+        let mut pool = vec![0; usize::try_from(size).unwrap()];
+        let image = k::ses_edit_image(raw, before.as_bytes(), after.as_bytes(), &mut pool).unwrap();
+        assert_eq!(image.ready, 1);
         let mut item = Self {
             job,
-            path: path.into(),
-            temporary: path.with_added_extension("edit"),
-            before: before.into(),
+            image,
+            pool,
             claim: None,
         };
-        item.drive(op, holder, after.as_bytes())?;
+        item.drive(op, holder)?;
         Ok(item)
     }
 
     pub fn commit(mut self) -> Result<(), WriteError> {
         let op = k::ses_edit_commit(true, &mut self.job).unwrap();
-        self.drive(op, None, &[])
+        self.drive(op, None)
     }
 
-    fn drive(
-        &mut self,
-        mut op: u32,
-        mut holder: Option<Holder>,
-        after: &[u8],
-    ) -> Result<(), WriteError> {
-        let path = &self.path;
-        let temp = &self.temporary;
+    fn drive(&mut self, mut op: u32, mut holder: Option<Holder>) -> Result<(), WriteError> {
+        use std::os::unix::ffi::OsStrExt;
+        let range = |r: k::SesSourcePath| {
+            Path::new(std::ffi::OsStr::from_bytes(
+                &self.pool[r.start as usize..(r.start + r.size) as usize],
+            ))
+        };
+        let path = range(self.image.path);
+        let temp = range(self.image.temporary);
+        let before = &self.pool[self.image.before as usize..self.image.after as usize];
+        let after = &self.pool[self.image.after as usize..self.image.end as usize];
         let mut file: Option<fs::File> = None;
         let mut canonical = None;
         let mut registry: Option<Registry> = None;
@@ -62,10 +73,11 @@ impl Staged {
             let result = (|| -> io::Result<()> {
                 match op {
                     1 => {
-                        holder = Some(
-                            Holder::current(&format!("writer-{}", std::process::id()), path)
-                                .map_err(lease_error)?,
-                        )
+                        let mut name = [0; 17];
+                        let n = k::ses_edit_writer(std::process::id(), &mut name).unwrap();
+                        let name =
+                            std::str::from_utf8(&name[..usize::try_from(n).unwrap()]).unwrap();
+                        holder = Some(Holder::current(name, path).map_err(lease_error)?)
                     }
                     2 => {
                         let metadata = fs::symlink_metadata(path)?;
@@ -78,15 +90,17 @@ impl Staged {
                     4 => canonical = Some(path.canonicalize()?),
                     5 => registry = Some(Registry::machine().map_err(lease_error)?),
                     6 => {
+                        let absolute = canonical.take().unwrap();
+                        let text = absolute.to_string_lossy();
+                        let mut name = vec![0; text.len() + 5];
+                        let n = k::ses_edit_resource(text.as_bytes(), &mut name).unwrap();
+                        let name =
+                            std::str::from_utf8(&name[..usize::try_from(n).unwrap()]).unwrap();
                         self.claim = Some(
                             registry
                                 .take()
                                 .unwrap()
-                                .claim(
-                                    &format!("edit:{}", canonical.take().unwrap().display()),
-                                    holder.take().unwrap(),
-                                    None,
-                                )
+                                .claim(name, holder.take().unwrap(), None)
                                 .map_err(lease_error)?,
                         )
                     }
@@ -121,16 +135,8 @@ impl Staged {
                 };
             }
             let sent = op;
-            op = k::ses_edit_reply(
-                sent,
-                self.job[6],
-                code,
-                count,
-                self.before.as_bytes(),
-                &read,
-                &mut self.job,
-            )
-            .unwrap();
+            op = k::ses_edit_reply(sent, self.job[6], code, count, before, &read, &mut self.job)
+                .unwrap();
             if self.job[2] == sent {
                 if let Err(e) = result {
                     error = e.to_string();
@@ -163,9 +169,9 @@ impl Staged {
 
 impl Drop for Staged {
     fn drop(&mut self) {
-        if self.job[0] == 14 {
-            let op = k::ses_edit_commit(false, &mut self.job).unwrap();
-            let _ = self.drive(op, None, &[]);
+        let op = k::ses_edit_commit(false, &mut self.job).unwrap();
+        if op != 0 {
+            let _ = self.drive(op, None);
         }
     }
 }

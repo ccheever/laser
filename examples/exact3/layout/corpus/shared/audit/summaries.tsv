@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+shared/summaries.lsrk	17	1	index>=rows.len or outcome.tag>4	true	refused	2	if index>=rows.len or outcome.tag>4: return false
+shared/summaries.lsrk	35	1	row.total!=total or row.differing_unpublished>row.differs	true	refused	3	if row.total!=total or row.differing_unpublished>row.differs: return false
+shared/summaries.lsrk	36	1	or	and	refused	3	if row.matched>total or row.differs>total-row.matched: return false

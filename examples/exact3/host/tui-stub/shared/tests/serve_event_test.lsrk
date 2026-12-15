@@ -1,0 +1,26 @@
+from "serve_event.lsrk" import TuiServeEventRow, tui_serve_event_create, tui_serve_event_find, tui_serve_event_edit
+
+pub fn test_tui_serve_event_rows() -> bool:
+	facets fuel
+	var rows: Arena[TuiServeEventRow]=arena_new(0)
+	var full: Arena[TuiServeEventRow]=arena_new(1)
+	var item=TuiServeEventRow(owner: 1, token: 1, kind: 1, server_id: 1, request_id: 1, socket_id: 1, method: 1, url: 1, headers: 1, body: 1, guard: 1, remote: 1, ws_key: 1, reply: 1, outbound: 1, permit: 1, code: 1, reason: 1)
+	if tui_serve_event_find(rows:,owner: 1,token: 1)!=0xffffffff: return false
+	if tui_serve_event_create(edit rows: full,item:)!=0xffffffff: return false
+	if tui_serve_event_create(edit rows:,item:)!=0: return false
+	if tui_serve_event_find(rows:,owner: 1,token: 1)!=0: return false
+	if tui_serve_event_find(rows:,owner: 0,token: 1)!=0xffffffff: return false
+	if tui_serve_event_find(rows:,owner: 1,token: 0)!=0xffffffff: return false
+	item.kind=2
+	item.owner=2
+	if tui_serve_event_edit(edit rows:,slot: 0,item:): return false
+	item.owner=1
+	item.token=2
+	if tui_serve_event_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).kind!=1: return false
+	if tui_serve_event_create(edit rows:,item:)!=1: return false
+	item.token=1
+	if not tui_serve_event_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).kind!=2: return false
+	if tui_serve_event_create(edit rows:,item:)!=2: return false
+	return tui_serve_event_find(rows:,owner: 1,token: 1)==2 and tui_serve_event_find(rows:,owner: 1,token: 2)==1

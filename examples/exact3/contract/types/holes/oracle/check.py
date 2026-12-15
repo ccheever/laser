@@ -31,7 +31,8 @@ def harvest():
     src=work/"reference"
     shutil.copytree(ctx.src,src)
     for path in oracle.glob("*.rs"):shutil.copy(path,src)
-    with (src/"holes.rs").open("a") as f:f.write('\ninclude!("view.rs");include!("scope_cases.rs");include!("probe.rs");include!("expect_cases.rs");\n')
+    with (src/"holes.rs").open("a") as f:f.write('\ninclude!("view.rs");include!("scope_cases.rs");include!("probe.rs");include!("expect_cases.rs");include!("site_cases.rs");\n')
+    with (src/"vnext.rs").open("a") as f:f.write('\ninclude!("verify_cases.rs");\n')
     with (src/"lib.rs").open("a") as stream:
         stream.write("\nmod ho_input;\n")
         stream.write("\nmod harvest;\nfn main(){harvest::run();}\n")

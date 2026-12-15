@@ -1,0 +1,25 @@
+file	line	class	was	became	result
+settled_reply.lsrk	11	1	rows.push(item)	true	refused
+settled_reply.lsrk	11	1	rows.push(item)	false	refused
+settled_reply.lsrk	12	3	0xffffffff	0x100000000	refused
+settled_reply.lsrk	12	3	0xffffffff	0xfffffffe	refused
+settled_reply.lsrk	17	1	i!=0	false	refused
+settled_reply.lsrk	17	1	!=	==	refused
+settled_reply.lsrk	17	3	0	1	refused
+settled_reply.lsrk	18	3	1	0	refused
+settled_reply.lsrk	18	3	1	2	refused
+settled_reply.lsrk	20	1	r.owner==owner and r.token==token	false	refused
+settled_reply.lsrk	20	1	==	!=	refused
+settled_reply.lsrk	20	1	r.owner==owner and r.token==token	true	refused
+settled_reply.lsrk	20	1	and	or	refused
+settled_reply.lsrk	20	1	==	!=	refused
+settled_reply.lsrk	21	3	0xffffffff	0xfffffffe	refused
+settled_reply.lsrk	21	3	0xffffffff	0x100000000	refused
+settled_reply.lsrk	24	1	<	<=	SURVIVED
+settled_reply.lsrk	26	1	r.owner!=item.owner or r.token!=item.token	true	refused
+settled_reply.lsrk	26	1	false	true	refused
+settled_reply.lsrk	26	1	!=	==	refused
+settled_reply.lsrk	26	1	or	and	refused
+settled_reply.lsrk	26	1	r.owner!=item.owner or r.token!=item.token	false	refused
+settled_reply.lsrk	26	1	!=	==	refused
+settled_reply.lsrk	28	1	true	false	refused

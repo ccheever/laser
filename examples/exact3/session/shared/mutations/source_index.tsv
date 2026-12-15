@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+shared/source_index.lsrk	16	1	!=	==	refused	3	if cursor==0 and path.len!=0 and path[0]==47: return 1
+shared/source_index.lsrk	16	1	and	or	refused	2	if cursor==0 and path.len!=0 and path[0]==47: return 1
+shared/source_index.lsrk	21	1	!=	==	refused	2	if i!=0 and path[i]==46 and (i+1==path.len or path[i+1]==47):
+shared/source_index.lsrk	21	1	==	!=	refused	2	if i!=0 and path[i]==46 and (i+1==path.len or path[i+1]==47):
+shared/source_index.lsrk	21	1	and	or	refused	2	if i!=0 and path[i]==46 and (i+1==path.len or path[i+1]==47):
+shared/source_index.lsrk	26	1	<	<=	refused	3	while i<path.len and path[i]!=47: i+=1
+shared/source_index.lsrk	41	1	i-x!=j-y	false	refused	3	if i-x!=j-y: return false
+shared/source_index.lsrk	57	1	and	or	refused	3	requires index.count<=rows.len and index.used<=bytes.len
+shared/source_index.lsrk	60	1	not replace and index.count==rows.len	false	refused	3	if not replace and index.count==rows.len: return false
+shared/source_index.lsrk	66	1	at>index.used or old>index.used-at	true	refused	4	if at>index.used or old>index.used-at: return false
+shared/source_index.lsrk	77	1	<	<=	refused	0	for j in at+old..<index.used: bytes[j-old+key.len]=bytes[j]
+shared/source_index.lsrk	79	1	i>rank+1	false	refused	3	while i>rank+1:

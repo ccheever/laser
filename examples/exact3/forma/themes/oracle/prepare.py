@@ -3,7 +3,9 @@ from pathlib import Path
 local=Path('themes/oracle')
 
 def prepare(c,stock):
-    pass
+    if c.stage is c.report["rung2"]:
+        import shared
+        shared.verify()
 
 def instrument(c,dst,example):
     for name in ('astryx','tailwind','shadcn'):
@@ -35,7 +37,9 @@ def instrument(c,dst,example):
             s=s.replace('    out.extend(named);','    drop(named);').replace('    out.extend(split);','    drop(split);')
         c.write(path,s)
     f=dst/'import/mod.rs'
-    c.write(f,f.read_text().replace('mod kinds;','pub(crate) mod kinds;').replace('mod engine;','pub(crate) mod engine;'))
+    c.write(f,f.read_text().replace('mod kinds;','pub(crate) mod kinds;').replace('mod engine;','pub(crate) mod engine;').replace('mod landing;', 'pub(crate) mod landing;'))
+    f=dst/'import/landing.rs'
+    c.write(f,f.read_text().replace('pub(super) fn landing(', 'pub(crate) fn landing(').replace('pub(super) fn settle(', 'pub(crate) fn settle('))
     f=dst/'import/kinds.rs'
     c.write(f,f.read_text().replace('pub(super) fn vars_in(', 'pub(crate) fn vars_in(').replace('pub(super) const SIDED','pub(crate) const SIDED').replace('pub(super) fn bare(', 'pub(crate) fn bare('))
     c.write(dst/'twire.rs',packet())

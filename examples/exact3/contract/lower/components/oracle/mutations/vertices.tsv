@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+vertices.lsrk	13	1	not cl_components_origin_space(nodes: n,events: events.len)	true	refused	18	if not cl_components_origin_space(nodes: n,events: events.len): return CL_NONE
+vertices.lsrk	14	1	!=	==	refused	6	if headers.len%14!=0 or n>vertices.len/2 or n>origins.len: return CL_NONE
+vertices.lsrk	14	1	headers.len%14!=0 or n>vertices.len/2 or n>origins.len	true	refused	12	if headers.len%14!=0 or n>vertices.len/2 or n>origins.len: return CL_NONE
+vertices.lsrk	18	1	id>=index.len	false	refused	4	if id>=index.len: return CL_NONE
+vertices.lsrk	18	1	>=	>	refused	9	if id>=index.len: return CL_NONE
+vertices.lsrk	24	1	<	<=	refused	0	for i in 0..<n:
+vertices.lsrk	26	1	headers[p+1]>1	false	refused	19	if headers[p+1]>1: return CL_NONE
+vertices.lsrk	29	1	!=	==	refused	2	if headers[p+j]!=0: flags=flags|4
+vertices.lsrk	31	1	<	<=	refused	3	if end<start or end>events.len: return CL_NONE
+vertices.lsrk	31	1	>	>=	refused	12	if end<start or end>events.len: return CL_NONE
+vertices.lsrk	31	1	end<start or end>events.len	true	refused	41	if end<start or end>events.len: return CL_NONE
+vertices.lsrk	31	1	end<start or end>events.len	false	refused	48	if end<start or end>events.len: return CL_NONE
+vertices.lsrk	31	1	or	and	refused	12	if end<start or end>events.len: return CL_NONE
+vertices.lsrk	32	1	<	<=	refused	1	for j in start..<end:
+vertices.lsrk	37	1	>=	>	refused	8	if id>=index.len or used>=edges.len: return CL_NONE
+vertices.lsrk	37	1	id>=index.len or used>=edges.len	true	refused	4	if id>=index.len or used>=edges.len: return CL_NONE
+vertices.lsrk	37	1	>=	>	refused	39	if id>=index.len or used>=edges.len: return CL_NONE
+vertices.lsrk	37	1	id>=index.len or used>=edges.len	false	refused	4	if id>=index.len or used>=edges.len: return CL_NONE
+vertices.lsrk	38	1	index[id]==CL_NONE	true	refused	14	if index[id]==CL_NONE:
+vertices.lsrk	39	1	or	and	refused	5	if count>=origins.len or count>=vertices.len/2: return CL_NONE
+vertices.lsrk	39	1	>=	>	refused	6	if count>=origins.len or count>=vertices.len/2: return CL_NONE
+vertices.lsrk	39	1	count>=origins.len or count>=vertices.len/2	true	refused	5	if count>=origins.len or count>=vertices.len/2: return CL_NONE
+vertices.lsrk	39	1	count>=origins.len or count>=vertices.len/2	false	refused	4	if count>=origins.len or count>=vertices.len/2: return CL_NONE
+vertices.lsrk	48	1	!=	==	refused	7	if start!=events.len: return CL_NONE
+vertices.lsrk	60	1	<	<=	refused	10	if ids.len<ends.len: return 2
+vertices.lsrk	60	1	ids.len<ends.len	true	refused	59	if ids.len<ends.len: return 2
+vertices.lsrk	62	1	<	<=	refused	4	for i in 0..<ends.len:
+vertices.lsrk	64	1	end<start or end>tokens.len	true	refused	5	if end<start or end>tokens.len: return 5
+vertices.lsrk	64	1	<	<=	refused	8	if end<start or end>tokens.len: return 5
+vertices.lsrk	64	1	>	>=	refused	8	if end<start or end>tokens.len: return 5
+vertices.lsrk	64	1	or	and	refused	23	if end<start or end>tokens.len: return 5
+vertices.lsrk	69	1	==	!=	refused	20	if length==end-start:
+vertices.lsrk	69	1	length==end-start	true	refused	3	if length==end-start:
+vertices.lsrk	71	1	<	<=	refused	3	for k in 0..<length:
+vertices.lsrk	72	1	tokens[base+k]!=tokens[start+k]	false	refused	6	if tokens[base+k]!=tokens[start+k]:
+vertices.lsrk	72	1	tokens[base+k]!=tokens[start+k]	true	refused	4	if tokens[base+k]!=tokens[start+k]:
+vertices.lsrk	73	1	false	true	refused	25	same=false
+vertices.lsrk	75	1	same	false	refused	6	if same:
+vertices.lsrk	75	1	same	true	refused	10	if same:
+vertices.lsrk	80	1	!=	==	refused	11	if start!=tokens.len: return 5

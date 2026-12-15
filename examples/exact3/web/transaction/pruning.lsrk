@@ -1,0 +1,102 @@
+// A folded derive stops traversal. A load that escapes without Field
+// invalidates all of its field marks, even ones made in an earlier body.
+fn web_transaction_mark_uses(pool: Slice[u8], roots, derives, records: Slice[u32], edit state: Arena[u8], edit used: Arena[u8]) -> i64:
+	facets fuel
+	var pending: Arena[WebTransactionBody]=arena_new(0)
+	for i in 0..<roots.len/2:
+		if not pending.push(WebTransactionBody(start: roots[2*i],size: roots[2*i+1])): return -1
+	var instr: FixedArray[u64,6]=fixed_new()
+	var cursor: u32=0
+	while cursor<pending.len:
+		let body=pending.at(cursor)
+		cursor+=1
+		if body.start>pool.len or body.size>pool.len-body.start: return -3
+		let bytes=pool.tail(body.start).take(body.size)
+		var pc: u32=0
+		while pc<body.size:
+			if plan_code_decode(data: bytes,pos: pc,edit dst: instr.as_mut_slice())!=0: return 0
+			pc=as_u32(instr[0])
+			if instr[1]!=7: continue
+			let id=as_u32(instr[2])
+			if id>=state.len: continue
+			if records[2*id]==0:
+				if state[id]==0:
+					state[id]=1
+					if not pending.push(WebTransactionBody(start: derives[id*2],size: derives[id*2+1])): return -1
+				continue
+			if pc==body.size or plan_code_decode(data: bytes,pos: pc,edit dst: instr.as_mut_slice())!=0 or instr[1]!=12:
+				state[id]=2
+				continue
+			var first: u32=0
+			if id>0: first=records[id*2-1]
+			let stop=records[id*2+1]
+			let field=as_u32(instr[2])
+			if field<stop-first: used[first+field]=1
+	return 1
+
+fn web_transaction_pruned_row(first, stop, limit: u32, words: Slice[u64], text: Slice[u8], ends: Slice[u32], edit used: Arena[u8], edit tmp: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if stop-first<2: return 0
+	var count: u32=0
+	for i in first..<stop:
+		if used[i]!=0: count+=1
+	if count==0 or count==stop-first: return 0
+	var n: u32=0
+	if not web_transaction_append(edit dst:, edit used: n, part: b"["): return -1
+	for i in first..<stop:
+		if i>first and not web_transaction_append(edit dst:, edit used: n, part: b","): return -1
+		if used[i]==0:
+			if not web_transaction_append(edit dst:,edit used: n,part: b"0"): return -1
+			continue
+		var a: u32=0
+		var b: u32=0
+		if i!=0:
+			a=ends[i*2-2]
+			b=ends[i*2-1]
+		let written=web_transaction_literal(words: words.tail(a).take(ends[i*2]-a), text: text.tail(b).take(ends[i*2+1]-b),edit tmp:,edit dst: dst.tail_mut(n))
+		if written<=0: return written
+		n+=as_u32(written)
+	if not web_transaction_append(edit dst:,edit used: n,part: b"]"): return -1
+	if n>=limit: return 0
+	return as_i64(n)
+
+// Record pairs contain the previous literal byte length (0 for an
+// unfolded derive) and exclusive field end. A zero result skips all edits.
+@export_abi
+pub fn web_transaction_prune(pool: Slice[u8], roots, derives, records: Slice[u32], words: Slice[u64], text: Slice[u8], ends: Slice[u32], edit sizes: Slice[u32], edit tmp: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if roots.len%2!=0 or derives.len%2!=0 or records.len!=derives.len or ends.len%2!=0: return -3
+	if sizes.len<records.len/2: return -1
+	var state: Arena[u8]=arena_new(0)
+	var used: Arena[u8]=arena_new(0)
+	var first: u32=0
+	for i in 0..<records.len/2:
+		let stop=records[2*i+1]
+		if stop<first or stop>ends.len/2: return -3
+		if not state.push(0): return -1
+		first=stop
+	var a: u32=0
+	var b: u32=0
+	for i in 0..<ends.len/2:
+		if ends[2*i]<a or ends[2*i]>words.len or ends[2*i+1]<b or ends[2*i+1]>text.len: return -3
+		a=ends[2*i]
+		b=ends[2*i+1]
+		if not used.push(0): return -1
+	let ready=web_transaction_mark_uses(pool:,roots:,derives:,records:,edit state:,edit used:)
+	if ready<=0: return ready
+	var n: u32=0
+	first=0
+	for i in 0..<records.len/2:
+		let stop=records[2*i+1]
+		sizes[i]=0
+		if records[2*i]>0 and state[i]!=2:
+			let len=web_transaction_pruned_row(first:,stop:,limit: records[2*i],words:,text:,ends:,edit used:,edit tmp:,edit dst: dst.tail_mut(n))
+			if len<0: return len
+			sizes[i]=as_u32(len)
+			n+=as_u32(len)
+		first=stop
+	return as_i64(n)
+
+@export_abi
+pub fn web_transaction_prune_enabled(split, arms, any: bool) -> bool:
+	return split and arms and any

@@ -12,7 +12,7 @@ def checkout():
         (dest/'.hooks-pin').write_text(os.environ['EXACT3_PIN'])
         if tree.exists(): tree.rename(dest.with_name(dest.name+'-old'))
         dest.rename(tree)
-    for name in ['src/lib.rs','src/control.rs','src/control/emission.rs','build.rs']:
+    for name in ['src/lib.rs','src/regions.rs','src/control.rs','src/control/emission.rs','build.rs']:
         shutil.copyfile(rust/'web'/name,web/name)
     for test in [*list((rust/'web/tests').rglob('*.rs')),rust/'web/src/control_hooks_tests.rs']:
         assert test.read_bytes()==(tree/test.relative_to(rust)).read_bytes()

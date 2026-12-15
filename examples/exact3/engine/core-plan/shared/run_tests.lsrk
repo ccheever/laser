@@ -1,0 +1,65 @@
+from "run_types.lsrk" import CpRunLink
+from "run_types.lsrk" import CpRunCall
+from "run.lsrk" import cp_run_link
+from "run.lsrk" import cp_run_resolve
+from "run.lsrk" import cp_run_start
+from "run.lsrk" import cp_run_answer
+
+pub fn test_cp_run_sites() -> bool:
+	facets no_gc, fuel
+	let missing=cp_run_link(provider: 0)
+	let linked=cp_run_link(provider: 0xffffffff)
+	if cp_run_resolve(link: missing, site: 0)!=0: return false
+	for i in 1..<5:
+		if cp_run_resolve(link: missing, site: i)!=7+as_u64(i): return false
+	for i in 0..<5:
+		if cp_run_resolve(link: linked, site: i)!=0xffffffff00000003: return false
+	return true
+
+pub fn test_cp_run_unsupported() -> bool:
+	facets no_gc, fuel
+	for i in 0..<2:
+		let link=cp_run_link(provider: i)
+		var c=cp_run_start(link:, action: true, marked: false)
+		if c.provider!=i or c.request!=1: return false
+		if cp_run_answer(edit call: c, request: 2, reply: 2) or c.request!=1: return false
+		if not cp_run_answer(edit call: c, request: 1, reply: 2) or c.request!=2: return false
+		if not cp_run_answer(edit call: c, request: 2, reply: 2): return false
+		let expr=cp_run_start(link:, action: false, marked: false)
+		if expr.request!=c.request or c.provider!=i: return false
+		if i==0:
+			if c.request!=8: return false
+		else:
+			if c.request!=3: return false
+			if cp_run_answer(edit call: c, request: 3, reply: 2) or c.request!=3: return false
+			if not cp_run_answer(edit call: c, request: 3, reply: 1) or c.request!=6: return false
+	return true
+
+pub fn test_cp_run_finish() -> bool:
+	facets no_gc, fuel
+	let link=cp_run_link(provider: 21)
+	for i in 0..<5:
+		var c=CpRunCall(provider: 21, request: i)
+		if i==0:
+			if cp_run_answer(edit call: c, request: 0, reply: 0) or c.request!=0: return false
+			continue
+		if not cp_run_answer(edit call: c, request: i, reply: 0): return false
+		if i==4:
+			if c.request!=7: return false
+		else if c.request!=5: return false
+		let finished=c.request
+		if cp_run_answer(edit call: c, request: finished, reply: 0) or c.request!=finished: return false
+	var marked=cp_run_start(link:, action: true, marked: true)
+	if marked.request!=4 or marked.provider!=21: return false
+	if cp_run_answer(edit call: marked, request: 4, reply: 2): return false
+	if not cp_run_answer(edit call: marked, request: 4, reply: 1): return false
+	return marked.request==6
+
+pub fn cp_run_contract(site, action, marked, reply: u32) -> u32:
+	facets no_gc
+	let link=cp_run_link(provider: 8)
+	let route=cp_run_resolve(link:, site:)
+	var call=cp_run_start(link:, action: action!=0, marked: marked!=0)
+	let request=call.request
+	if not cp_run_answer(edit call:, request:, reply:): return 0
+	return as_u32(route)+call.request

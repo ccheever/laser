@@ -1,6 +1,7 @@
 include!("image.rs");
 
 fn source_cases() {
+    image::subscriptions();
     for flags in 0..32 {
         let v = image::read(flags);
         record("read_sources", 83, "", &[], &[flags], 0, &[v]);

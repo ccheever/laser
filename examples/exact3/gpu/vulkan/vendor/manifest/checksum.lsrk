@@ -36,6 +36,10 @@ fn gm_md(edit h: FixedArray[u32, 4], m: FixedArray[u32, 16]) -> unit:
 // word and replaces both length words with its own convention.
 fn gm_checksum(s: Slice[u8], p, n: u32, dx: bool, edit dst: Slice[u8]) -> unit:
 	facets no_gc, fuel
+	let _=gm_md_chunk(s:, p:, n:, dx:, prior: 0, last: true, edit dst:)
+
+fn gm_md_chunk(s: Slice[u8], p, n: u32, dx: bool, prior: u64, last: bool, edit dst: Slice[u8]) -> unit:
+	facets no_gc, fuel
 	var h: FixedArray[u32, 4]=fixed_new()
 	h[0]=0x67452301
 	h[1]=0xefcdab89
@@ -43,7 +47,10 @@ fn gm_checksum(s: Slice[u8], p, n: u32, dx: bool, edit dst: Slice[u8]) -> unit:
 	h[3]=0x10325476
 	var start=p
 	var size=n
-	if dx:
+	if prior!=0:
+		for i in 0..<4:
+			h[i]=dst.read_u32_le(i*4)
+	else if dx:
 		if n>=20:
 			start+=20
 			size=n-20
@@ -54,6 +61,10 @@ fn gm_checksum(s: Slice[u8], p, n: u32, dx: bool, edit dst: Slice[u8]) -> unit:
 		for j in 0..<16:
 			m[j]=s.read_u32_le(start+i*64+j*4)
 		let _=gm_md(edit h:, m:)
+	if not last:
+		for i in 0..<4:
+			let _=gm_put(edit dst:, at: i*4, v: as_u64(h.at(i)), n: 4)
+		return
 	let tail=size%64
 	var skip: u32=0
 	if dx and tail<56: skip=4
@@ -68,14 +79,27 @@ fn gm_checksum(s: Slice[u8], p, n: u32, dx: bool, edit dst: Slice[u8]) -> unit:
 		let _=gm_md(edit h:, m:)
 		for i in 0..<16:
 			m[i]=0
-	let bits=size*%8
+	let total=prior+as_u64(size)
+	let bits=as_u32(total)*%8
 	if dx:
 		m[0]=bits
 		m[15]=(bits>>2)|1
 	else:
 		m[14]=bits
-		m[15]=size>>29
+		m[15]=as_u32(total>>29)
 	let _=gm_md(edit h:, m:)
 	for i in 0..<16:
 		dst[i]=as_u8(h.at(i/4)>>(8*(i%4)))
 	return
+
+// Nonfinal chunks cover full MD blocks after the DXBC prefix.
+@export_abi
+pub fn gm_container_chunk(prior: u64, last: bool, s: Slice[u8], edit state: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if state.len<16: return GM_SPACE
+	if prior>0xffffffffffffffff-as_u64(s.len): return GM_BAD
+	var skip: u32=0
+	if prior==0: skip=20
+	if not last and (s.len<=skip or (s.len-skip)%64!=0): return GM_BAD
+	let _=gm_md_chunk(s:, p: 0, n: s.len, dx: true, prior:, last:, edit dst: state)
+	return 16

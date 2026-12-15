@@ -12,8 +12,16 @@ laser=os.environ['LASER']
 def fingerprint():
     pin=os.getenv('K_PIN') or os.getenv('LASER_PIN') or os.getenv('COMPILER_PIN')
     if not pin: raise RuntimeError('Set K_PIN or LASER_PIN to the compiler commit')
-    digest=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()
-    return (pin, digest)
+    binary=Path(shutil.which(laser)).resolve()
+    checker=Path(shutil.which(os.environ['LASER_LEAN_CHECK'])).resolve()
+    # Check a shared installation even when the caller supplied only
+    # absolute tool paths. Separate historical installations keep their pin.
+    for root in binary.parents:
+        if (root/'tools/laser/target/release/laser')!=binary: continue
+        installed=root/'compiler-pin'
+        if installed.exists() and installed.read_text().strip()!=pin:
+            raise RuntimeError('stale compiler revision for shared installation')
+    return (pin, *(hashlib.sha256(path.read_bytes()).hexdigest() for path in (binary,checker)))
 identity=fingerprint()
 print('compiler',*identity,flush=True)
 mode=sys.argv[1]
@@ -45,7 +53,16 @@ for target in ('native64','wasm32'):
             a,n=data['lean_approved_sites'],data['lean_total_sites']
             lean[target]=dict(approved=a,total=n,residual=n-a)
 print(lean,flush=True)
+if fingerprint()!=identity: raise RuntimeError('compiler changed during build')
 if mode=='build': sys.exit()
+# In addition to PLAN's flat join, check the imports and nested value
+# layouts through a real module boundary.
+for path in (here/'graph.lsrk',group/'lifecycle.lsrk'):
+    shutil.copyfile(path,work/path.name)
+graph=run(laser,'test','graph.lsrk',stdout=subprocess.PIPE,stderr=subprocess.STDOUT).stdout
+print(graph,flush=True)
+graph_count,graph_total=map(int,re.search(r'(\d+)/(\d+) passed',graph).groups())
+assert graph_count==graph_total and graph_count>0
 tree=Path(os.environ['RUST_TREE']).resolve()
 game=tree/'game'
 with (group/'coverage.csv').open() as stream:
@@ -74,7 +91,8 @@ if mode=='bench':
 (work/'limits.rs').write_text((here/'limits.rs').read_text())
 (work/'declaration.rs').write_text((here/'adapter/limit.rs').read_text().split('fn publication_limit')[0])
 (work/'names.rs').write_text((here/'names.rs').read_text())
-(work/'record.rs').write_text((here/'record.rs').read_text())
+(work/'record.rs').write_text((here/'record.rs').read_text()+
+    '\n#[allow(dead_code,unused_imports)] mod gc { include!("abi/looks.rs"); }\n')
 run('rustc','--edition=2021',work/'record.rs','--extern',f'exact_game_core={rlib}',
     *deps,'-o',work/'record',cwd=game,env=dict(os.environ,CARGO_PKG_NAME='exact-game-core'))
 raw=run('./record',stdout=subprocess.PIPE).stdout
@@ -135,8 +153,8 @@ run('node',here/'wasm.mjs',str(count))
 import fixtures
 extra=fixtures.check(replay_lib,game,work,rlib,deps,records,laser)
 if fingerprint()!=identity: raise RuntimeError('compiler changed during replay')
-(work/'replay.json').write_text(json.dumps(dict(compiler_pin=identity[0],compiler_sha256=identity[1],
-    library_sha256=hashlib.sha256(lib.encode()).hexdigest(),fixtures=extra,tests=count,wasm_tests=count)))
+(work/'replay.json').write_text(json.dumps(dict(compiler_pin=identity[0],compiler_sha256=identity[1],lean_checker_sha256=identity[2],
+    library_sha256=hashlib.sha256(lib.encode()).hexdigest(),fixtures=extra,import_tests=graph_count,tests=count,wasm_tests=count)))
 if mode=='scan':
     run(sys.executable,here/'scan.py',work)
 if mode in ('test','scan'): sys.exit()
@@ -149,13 +167,13 @@ with subprocess.Popen([sys.executable,here/'adapter/overlay.py',work],cwd=work) 
 if fingerprint()!=identity: raise RuntimeError('compiler changed during check')
 exact=os.getenv('EXACT3_PIN')
 if not exact: exact=run('git','rev-parse','HEAD',cwd=game,stdout=subprocess.PIPE).stdout.strip()
-evidence=dict(compiler_pin=identity[0],compiler_sha256=identity[1],rustc=run('rustc','--version',cwd=game,stdout=subprocess.PIPE).stdout.strip(),
+evidence=dict(compiler_pin=identity[0],compiler_sha256=identity[1],lean_checker_sha256=identity[2],rustc=run('rustc','--version',cwd=game,stdout=subprocess.PIPE).stdout.strip(),
     exact3_pin=exact,host=platform.platform(),
     library_sha256=hashlib.sha256(lib.encode()).hexdigest(),rungs={
     '3':json.loads((work/'adapter.json').read_text()),
     '1':dict(commands=commands,**lean),
-    '2':dict(commands=['cargo build --offline --locked -p exact-game-core','rustc oracle/record.rs (see oracle/check.py)','./record','rustc oracle/refusals.rs (see refusals.py)','./refusals','rustc -O oracle/generated.rs (see generated.py)','./generated',' '.join(private.cmd),'laser test testlooks.lsrk',
+    '2':dict(commands=['laser test graph.lsrk','cargo build --offline --locked -p exact-game-core','rustc oracle/record.rs (see oracle/check.py)','./record','rustc oracle/refusals.rs (see refusals.py)','./refusals','rustc -O oracle/generated.rs (see generated.py)','./generated',' '.join(private.cmd),'laser test testlooks.lsrk',
                 'laser build replay.lsrk --target=wasm32 --release --lean -o replay.wasm','node oracle/wasm.mjs','laser test mutant.lsrk (oracle/mutations.py)'],
-             fixtures=extra,tests=count,wasm_tests=count,panic_cases=refusal_cases,generated=differential,private_rust_cases=private_cases,private_records=len(records.splitlines()),vectors=len(raw.splitlines()),mutations=seeds)})
+             fixtures=extra,import_tests=graph_count,tests=count,wasm_tests=count,panic_cases=refusal_cases,generated=differential,private_rust_cases=private_cases,private_records=len(records.splitlines()),vectors=len(raw.splitlines()),mutations=seeds)})
 (work/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 print('Evidence in',work/'evidence.json',flush=True)
