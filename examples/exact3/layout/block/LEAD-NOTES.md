@@ -15,7 +15,8 @@ in your group's NOTES.md. No requests were present at e1c90be60.
 
 ## Geometry
 
-After linking the La API and Lu unit, include geometry/logical.lsrk and
+Include the Lu unit, La core types, ratio and views/scroll.lsrk before
+the pure coordinate and predicate code in geometry/logical.lsrk and
 geometry/geometry.lsrk. The writing-mode helpers use a u32 mode unless
 they need the full LaWriting. lb_axis_side_indices and lb_physical_axis_sides
 return LbLogicalMargins. lb_orthogonal_child_space takes LaWriting, LaBasis,

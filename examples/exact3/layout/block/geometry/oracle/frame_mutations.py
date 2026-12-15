@@ -33,7 +33,7 @@ changes={
     "display": ("display!=LA_DISPLAY_BLOCK or ",""),
     "ratio": (" or s.has_ratio or columns"," or columns"),
     "columns": (" or s.has_ratio or columns"," or s.has_ratio"),
-    "scroll": (" or lb_scrollable(s.overflow.second)",""),
+    "scroll": (" or la_overflow_is_scrollable(s.overflow.second)",""),
     "keyword": (" or lb_intrinsic_keyword(s):",":"),
     "children": (" or children or text:"," or text:"),
     "text": (" or children or text:"," or children:"),

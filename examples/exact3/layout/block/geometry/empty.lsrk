@@ -17,7 +17,7 @@ fn lb_empty_eligible(kind: u32, sp: LaConstraintSpace, display: u32, columns: bo
 	if kind!=LA_CACHE_KIND_LAYOUT and kind!=LA_CACHE_KIND_MEASURE: return false
 	if not sp.new_formatting_context or sp.has_fragmentainer or sp.incoming_break.present or sp.writing.mode!=LA_WRITING_MODE_HORIZONTAL_TB: return false
 	if display!=LA_DISPLAY_BLOCK or s.has_ratio or columns: return false
-	if lb_scrollable(s.overflow.first) or lb_scrollable(s.overflow.second) or lb_intrinsic_keyword(s): return false
+	if la_overflow_is_scrollable(s.overflow.first) or la_overflow_is_scrollable(s.overflow.second) or lb_intrinsic_keyword(s): return false
 	return true
 
 fn lb_try_answer_empty_block(kind: u32, sp: LaConstraintSpace, display: u32, columns,children,text: bool, s: LbSizing, calc: Slice[u8],edit budget: LaBudget) -> LbEmptyAnswer:

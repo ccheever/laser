@@ -357,3 +357,13 @@ nine feature cases were rerun separately after the full integration with
 per-call markers in the adapter. Each ratio case reached Metrics, each
 length-math case reached dimension resolution and each trim case reached
 the K traversal. No case or threshold in the Rust tests was changed.
+
+The remaining local projection of scroll-container behavior had duplicated
+the API's mixed-axis predicate, nonnegative gutter, padding-edge inset and
+specified border-size logic. The lead now passes a LaScrollStyle directly
+to views/scroll.lsrk for those operations. The block ratio rules still
+follow geometry.rs, which subtracts the gutter from the transfer edges.
+Before replacing the old helpers, a scratch assembly passed the committed
+geometry, sizing, dimension, frame, vertical and trim vectors on Wasm.
+The revised gutter and growth mutations were refused. The exact vendor
+sources on disk remain untouched.
