@@ -279,3 +279,59 @@ pub fn test_dash_stage_limit() -> bool:
 	var small: Arena[gp_Verb]=arena_new(1)
 	if dash_stage(q: q.as_slice(),edit staged: small): return false
 	return staged.len==1 and small.len==0
+
+pub fn test_dash_piece_allocation() -> bool:
+	facets no_gc, fuel
+	let a=gp_P(x: gp_zero,y: gp_zero)
+	let b=gp_P(x: gp_one,y: gp_zero)
+	var pieces: Arena[DashPiece]=arena_new(1)
+	var chords: Arena[DashChord]=arena_new(0)
+	var c=dash_empty(first: 0,start: 0)
+	var m=dash_meter(8)
+	if dash_push(edit pieces:,edit chords:,edit c:,p: dash_line(a:,b:),kept: a,tol: gp_half,edit m:): return false
+	return pieces.len==0 and chords.len==1 and c.past==0 and m.left==0
+
+pub fn test_dash_short_measurement() -> bool:
+	facets no_gc, fuel
+	var q: FixedArray[u64,14]=fixed_new()
+	q[13]=1
+	var paths: Arena[DashMeasured]=arena_new(0)
+	var pieces: Arena[DashPiece]=arena_new(0)
+	var chords: Arena[DashChord]=arena_new(0)
+	var m=dash_meter(0)
+	let t=cp_transform(canvas_identity())
+	if dash_measure(q: q.as_slice(),t:,edit pieces:,edit chords:,edit paths:,edit m:): return false
+	return m.error==DASH_INVALID and m.work==0
+
+pub fn test_dash_empty_close() -> bool:
+	facets no_gc, fuel
+	var q: FixedArray[u64,22]=fixed_new()
+	q[13]=2
+	q[18]=5
+	var paths: Arena[DashMeasured]=arena_new(0)
+	var pieces: Arena[DashPiece]=arena_new(0)
+	var chords: Arena[DashChord]=arena_new(0)
+	var m=dash_meter(2)
+	let t=cp_transform(canvas_identity())
+	if not dash_measure(q: q.as_slice(),t:,edit pieces:,edit chords:,edit paths:,edit m:): return false
+	return paths.len==0 and m.work==2 and m.error==0
+
+pub fn test_dash_absorbed_start() -> bool:
+	facets no_gc, fuel
+	var q: FixedArray[u64,30]=fixed_new()
+	q[13]=4
+	q[18]=1
+	q[19]=cp_pair(gp_P(x: gp_float(1000000000),y: gp_zero))
+	q[22]=1
+	q[23]=cp_pair(gp_P(x: gp_float(1000000000),y: gp_one))
+	q[26]=1
+	q[27]=cp_pair(gp_P(x: gp_zero,y: gp_two))
+	var paths: Arena[DashMeasured]=arena_new(0)
+	var pieces: Arena[DashPiece]=arena_new(0)
+	var chords: Arena[DashChord]=arena_new(0)
+	var m=dash_meter(22)
+	let t=cp_transform(canvas_identity())
+	if not dash_measure(q: q.as_slice(),t:,edit pieces:,edit chords:,edit paths:,edit m:): return false
+	if paths.len!=1 or pieces.len!=2: return false
+	let last=dash_endpoint(pieces:,c: dash_path(paths:,pos: 1),first: false)
+	return last.a.y==gp_zero and last.d.y==gp_two and m.left==0
