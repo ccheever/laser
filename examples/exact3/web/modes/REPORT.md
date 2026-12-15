@@ -1,49 +1,66 @@
 # Static web modes lane
 
-Seven assigned files cover 3,934 Rust lines. Rung 2 has window_mode.rs
-complete (252 lines) and mode.rs partial (498). Rung 0 has all five
-Rust test files (3,184). No files are at rung 1 or rung 3. The seven
-reference files are unchanged.
+The two assigned source files are complete at rung 2. This covers
+750 lines of production Rust. K now owns finite pin traversal, style
+request order and diagnostic formatting in addition to window admission,
+scripts, ink propagation and CSS decisions. The compatibility adapter
+passes typed facts and applies K decisions through sibling APIs.
 
-The production group has 1,055 K lines. Both release targets built with
-Lean, each with 1,000 approved sites and 646 residual checks. All 714
-cases passed on optimized native, ASan/UBSan and Pilot, with 1,154
-wasm calls and three million generated native comparisons. The mutation
-sample refused 361 of 372 faults. Eleven survivors have documented
-invariants. Two more script faults were refused. The nine-pair timing
-and memory baseline is in baseline.json.
+| Rung | Files | Rust lines |
+|---|---:|---:|
+| 0 | 5 test files | 3,184 |
+| 1 | 0 | 0 |
+| 2 | 2 source files | 750 |
+| 3 | 0 | 0 |
+| Total | 7 | 3,934 |
 
-The final pin rerun and stock Rust each passed 10 and failed 31, with
-the same cases failing. Both passed both census tests. Among 233 files,
-232 matched exactly. Only one random temp directory name differed.
-The full package run passed 1,033, failed 51 and ignored 250. The
-dependent rerun passed 85, failed 6 and ignored 21. The earlier run
-passed 83 and failed 8. These broader runs predate the final admission
-changes. Evidence combines fresh differential results with retained
-Cargo logs and per-file mutation runs. The report command exits nonzero.
+Each assigned path has one row across the port. All seven Rust files in
+the scratch build match the pin byte for byte.
 
-## Blockers
+## Checks on 9d7587d8
 
-* The pin matrix uses retired syntax and incompatible publication
-  expectations. Only 18 of 41 tests reached observed entries. The first
-  census case goes directly to sibling APIs. No complete Rust test file
-  replay is claimed.
-* The sibling finite visitor uses a Rust callback. The Rust adapter
-  supplies finite templates, style bridge calls, generic Debug errors
-  and container conversion. Error ordering across multiple failing
-  expressions remains unproved.
-* The web and dependent suites have stale artifact records, missing JS
-  tools, socket denials and other failed assertions. See oracle/failures.
-  An intermittent extra pin failure on earlier runs is unresolved.
-* The lead join stops in sanitize on CtUrlRefusal. With sanitize
-  omitted, WebEditsShift uses incompatible indentation. Modes joins
-  with facts and embed. See NOTES.md for the lead.
+- Native and wasm32 Lean release builds each approved 1,230 sites and
+  retained 773 runtime checks. All 766 cases passed on optimized native,
+  ASan/UBSan and Pilot. Node checked 1,246 wasm calls. A separate build
+  with RUST_TREE unset repeated these checks with the final ink test.
+- Ten seeded native comparisons each ran a million inputs. See
+  research.md for the distinction between extracted Rust functions and
+  focused reference models. Both stock probes passed and the capture
+  files matched the committed vectors.
+- All 34 adapter entry results matched Rust. The runtime guard refused
+  34 bypasses, including a correct cached answer at each entry.
+- The final mutation sample rejected 437 of 450 faults across 13 files.
+  mutation-survivors.tsv explains the 13 equivalent changes. Two more
+  literal script substitutions failed on the expected byte comparison.
+- baseline.json records nine alternating pairs of 200,000 attribute
+  writes. Median times were 26.82 ms for Rust and 12.12 ms for K.
+  Median peak RSS was 2,310,144 and 2,293,760 bytes respectively.
 
-Next integration requires the sibling expression and bridge interfaces,
-a passing upstream oracle, and the shared web join repairs. No upstream
-expectations, compiler files or shared web declarations were changed.
+The repository check passed, including 22 regression tests and
+1,893 reference checks across 39,718 files with zero errors.
 
-The repository check passed. Its reference scan checked 1,891 references
-in 39,705 files with zero errors. The lead assembly of embed, facts
-and modes passed laser check with zero diagnostics. All seven line
-counts match the pinned Rust files.
+## Integration and blockers
+
+The original and linked pin matrices each passed 10 and failed the
+same 31 tests with ignored cases included. Of 231 publication files,
+230 were byte-identical. Only a temporary directory name differed in
+hover-true/provenance.json. Earlier intermittent failures at box-shadow
+and fragment ink fixtures did not recur. Both census runs passed 2/2.
+
+Only 18 of 41 pin tests reached observed entries. Retired syntax and
+incompatible publication expectations remain in the original tests.
+One census case exercises the bridge and style printer directly.
+These gaps prevent marking any of the five test files replayed.
+
+The dependent exact-web-routes-check passed 83, failed 8 and ignored 21.
+Across 88 targets exact-static-web passed 1,034, failed 50 and ignored
+250. The full ./check.sh exited 1. The broad suites include missing
+files, asset records, source limits, JS and offline server failures.
+Only the mode matrix and census have a paired stock run. Attribution
+of all broad failures remains open. See oracle/failures and evidence.json.
+
+The lead assembly of embed, facts and modes passes laser check. The
+all-group join stops at a missing CtUrlRefusal in sanitize. Omitting
+sanitize reaches mixed indentation at WebEditsShift. See NOTES.md.
+No shared or compiler sources were edited. Further integration needs
+the sibling join fixes and passing package and dependent suites.

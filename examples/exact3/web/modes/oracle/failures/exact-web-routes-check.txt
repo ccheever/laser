@@ -3,7 +3,7 @@ failures:
 
 ---- awaited::seeded_routes_awaited_stale_missing_and_wrong_reason stdout ----
 
-thread 'awaited::seeded_routes_awaited_stale_missing_and_wrong_reason' (804535548) panicked at web/tests/routes/awaited.rs:12:85:
+thread 'awaited::seeded_routes_awaited_stale_missing_and_wrong_reason' (805016180) panicked at web/tests/routes/awaited.rs:12:85:
 missing record for known key regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js; run its recorder
 missing record for known key regions/HghsoehJZL6xul-u4nRhSBFn1WKBao-5gfixZfVBHrg.js; run its recorder
 missing record for known key regions/_NkeReez6ZPC3amEM18P0_C7YD3BiUYSEkaXI_ok3zM.js; run its recorder
@@ -27,24 +27,24 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- declared_split::declared_split_byte_record stdout ----
 
-thread 'declared_split::declared_split_byte_record' (804535737) panicked at web/tests/routes/declared_split.rs:92:5:
+thread 'declared_split::declared_split_byte_record' (805016294) panicked at web/tests/routes/declared_split.rs:92:5:
 paired split byte delta differs in ["release"]
 
 ---- keyboard::seeded_keyboard_hostless_comparison stdout ----
 
-thread 'keyboard::seeded_keyboard_hostless_comparison' (804536573) panicked at web/tests/routes/keyboard.rs:193:13:
+thread 'keyboard::seeded_keyboard_hostless_comparison' (805016699) panicked at web/tests/routes/keyboard.rs:193:13:
 seed not-focusable needs "{tag:'button',key:'n2'+k,attrs:{type:\"button\","
 
 ---- reference_server_refuses_the_seeded_root_fallback stdout ----
 
-thread 'reference_server_refuses_the_seeded_root_fallback' (804537439) panicked at web/tests/routes/check.rs:551:5:
+thread 'reference_server_refuses_the_seeded_root_fallback' (805017264) panicked at web/tests/routes/check.rs:551:5:
 assertion failed: std::process::Command::new("bun").args(["test",
                             "web/tests/routes-publication.test.mjs",
                             "web/tests/saves-recorder.test.mjs"]).current_dir(generate::root()).status().unwrap().success()
 
 ---- routes_publication_awaits_named_lowering stdout ----
 
-thread 'routes_publication_awaits_named_lowering' (804542488) panicked at web/tests/routes/awaited.rs:12:85:
+thread 'routes_publication_awaits_named_lowering' (805020037) panicked at web/tests/routes/awaited.rs:12:85:
 missing record for known key regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js; run its recorder
 missing record for known key regions/HghsoehJZL6xul-u4nRhSBFn1WKBao-5gfixZfVBHrg.js; run its recorder
 missing record for known key regions/_NkeReez6ZPC3amEM18P0_C7YD3BiUYSEkaXI_ok3zM.js; run its recorder
@@ -65,11 +65,25 @@ record for unknown key regions/w5BBXT84wEEsZunkaNjCY7-6BR_CXcybJdT4wd1U0Sc.js; r
 "regions/iU4ng8GKAr1KSpmVIHt1KUjDkfFI0Zwfqr0qbxxo_QQ.js" brotli: 5594; record what the growth buys beside its ceiling
 "routes/1.html" raw: 9228; record what the growth buys beside its ceiling
 
+---- routes_history_blocking stdout ----
+
+thread 'routes_history_blocking' (805017624) panicked at web/tests/routes/check.rs:945:6:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- seeded_url_lowering_compares_every_engine_url_row stdout ----
+URL plus seed refused at 12 applicable rows
+URL plus seed refused at 0 applicable rows
+URL plus seed refused at 0 applicable rows
+URL plus seed refused at 0 applicable rows
+
+thread 'seeded_url_lowering_compares_every_engine_url_row' (805020083) panicked at web/tests/routes/check.rs:696:6:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
 ---- tabs::routes_tabs_script_cost stdout ----
 tabs release script: 624 raw, 354 Brotli; documents: [{"brotli":891,"file":"404.html","raw":3491},{"brotli":883,"file":"cart/index.html","raw":3351},{"brotli":881,"file":"index.html","raw":3351},{"brotli":8908,"file":"regions/bOR1PxQATGK1Mrem_BbMssE-iaKRSOIKOjAx1CrUcRg.js","raw":31413},{"brotli":4921,"file":"regions/oCueegI0vgUdHcD7YSgnZIfL0xXHnAAdvcTCt1AUtCw.js","raw":14672},{"brotli":4073,"file":"regions/yZ2HAMu3VcxD9-OxG3UcDHgEq8WU4TdyRZRpsESSfCU.js","raw":12485},{"brotli":133,"file":"routes.json","raw":444},{"brotli":886,"file":"routes/1.html","raw":3471},{"brotli":3553,"file":"routes/2.html","raw":11169},{"brotli":883,"file":"search/index.html","raw":3355}]
 routes source: 5944 lines
 
-thread 'tabs::routes_tabs_script_cost' (804544332) panicked at web/tests/routes/tabs.rs:415:5:
+thread 'tabs::routes_tabs_script_cost' (805020937) panicked at web/tests/routes/tabs.rs:415:5:
 assertion failed: source <= limits["routes_source"]["lines"].as_integer().unwrap() as usize
 
 
@@ -78,10 +92,12 @@ failures:
     declared_split::declared_split_byte_record
     keyboard::seeded_keyboard_hostless_comparison
     reference_server_refuses_the_seeded_root_fallback
+    routes_history_blocking
     routes_publication_awaits_named_lowering
+    seeded_url_lowering_compares_every_engine_url_row
     tabs::routes_tabs_script_cost
 
-test result: FAILED. 85 passed; 6 failed; 21 ignored; 0 measured; 0 filtered out; finished in 22.73s
+test result: FAILED. 83 passed; 8 failed; 21 ignored; 0 measured; 0 filtered out; finished in 16.59s
 
 error: test failed, to rerun pass `-p exact-web-routes-check --test routes`
 error: 1 target failed:

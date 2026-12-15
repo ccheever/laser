@@ -84,6 +84,15 @@ failed eight then six and ignored 21. Two file lookup failures vary
 across runs. No stock comparison for the entire package was made.
 The source of every broad-suite failure has not been isolated.
 
+The new full check ran 88 web targets with 1,034 passed, 50 failed
+and 250 ignored. The only previously failing web test to change was
+every_browser_fixture_script_parses_without_a_browser, which passed.
+The dependent passed 83, failed eight and ignored 21. The two returning
+file lookup failures were routes_history_blocking and
+seeded_url_lowering_compares_every_engine_url_row. The full check
+exited 1 after recording the results. The old failure logs are available
+at 114c120c0. The current run has fresh_run set in evidence.json.
+
 ## Differential and mutation checks
 
 The 744 committed rows comprise 267 extracted or modeled vectors, 189

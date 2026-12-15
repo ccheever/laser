@@ -2,24 +2,28 @@
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "joined_names": 143,
   "rung1": {
     "commands": [
       "$LASER build $TMPDIR/webmodes.lsrk --release --lean --static-lib $TMPDIR/libwebmodes.a --emit-abi $TMPDIR",
       "$LASER build $TMPDIR/webmodes.lsrk --release --lean --target=wasm32 -o $TMPDIR/modes.wasm"
     ],
     "native64": {
-      "approved": 1000,
-      "residual": 646
+      "approved": 1230,
+      "residual": 773
     },
     "wasm32": {
-      "approved": 1000,
-      "residual": 646
+      "approved": 1230,
+      "residual": 773
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "debug_table": "all non-ASCII Unicode scalar values matched rustc",
   "rung2": {
     "commands": [
       "rustc --version",
+      "rustc --edition=2021 oracle/debug_data.rs -o $TMPDIR/debug_table",
+      "$TMPDIR/debug_table",
       "rustc --edition=2021 $TMPDIR/harvest.rs -o $TMPDIR/harvest",
       "$TMPDIR/harvest",
       "$LASER test $TMPDIR/cases.lsrk --json --pilot-fuel 100000000",
@@ -29,7 +33,7 @@
       "$TMPDIR/driver generated",
       "python3 -B oracle/seeds.py"
     ],
-    "passed": 714,
+    "passed": 766,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -38,11 +42,11 @@
     "vectors": {
       "oracle/vectors.tsv": 267,
       "oracle/fixtures.tsv": 189,
-      "oracle/probes.tsv": 242
+      "oracle/probes.tsv": 288
     },
-    "private_tests": 16,
+    "private_tests": 22,
     "wasm": {
-      "calls": 1154
+      "calls": 1246
     },
     "script_faults": [
       [
@@ -57,6 +61,18 @@
       ]
     ],
     "generated": {
+      "entries": [
+        "attribute",
+        "turn",
+        "setter",
+        "token",
+        "initial",
+        "paint",
+        "folded",
+        "compose",
+        "bridge",
+        "leaf"
+      ],
       "per_entry": 1000000,
       "invalid_utf8": 71424,
       "turn_errors": 392268,
@@ -67,11 +83,11 @@
       "command": "python3 -B oracle/audit.py",
       "seed": 1212,
       "limit_per_file": 40,
-      "files": 11,
-      "seeded": 372,
+      "files": 13,
+      "seeded": 450,
       "results": {
-        "refused": 361,
-        "SURVIVED": 11
+        "refused": 437,
+        "SURVIVED": 13
       }
     }
   },
@@ -103,14 +119,14 @@
       },
       "exact-web-routes-check": {
         "targets": 1,
-        "passed": 85,
-        "failed": 6,
+        "passed": 83,
+        "failed": 8,
         "ignored": 21
       },
       "exact-static-web": {
         "targets": 88,
-        "passed": 1033,
-        "failed": 51,
+        "passed": 1034,
+        "failed": 50,
         "ignored": 250
       }
     },
@@ -140,8 +156,14 @@
     "failures": "oracle/failures/",
     "capture_equal": true,
     "probes_equal": true,
-    "fresh_run": false,
-    "probe_cases": 1,
-    "scope": "Reused Cargo logs. Full package before lazy color and set merging, dependent before final admission fact aggregation. See research.md."
+    "fresh_run": true,
+    "probe_cases": 2,
+    "adapter": {
+      "entries": 34,
+      "refused": 34,
+      "answers_equal": true,
+      "all_exercised": true,
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib mode_entries:: -- --nocapture"
+    }
   }
 }
