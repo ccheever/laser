@@ -72,6 +72,7 @@ def verify():
                 src += "\n" + (parent / "adapter/handles.rs").read_text()
                 src = src.replace("fn invalid_handle_codes(", "pub(super) fn invalid_handle_codes(")
                 src += "\n" + (parent / "adapter/rulings.rs").read_text()
+                src = src.replace("fn presentation_flags(", "pub(super) fn presentation_flags(")
                 src = src.replace("fn stamp_answers(", "pub(super) fn stamp_answers(")
                 src = src.replace("fn style_jobs(", "pub(super) fn style_jobs(")
                 src = src.replace("fn pan_conflict(", "pub(super) fn pan_conflict(")
@@ -91,7 +92,7 @@ def verify():
                          "style_refusals_for_product": "style_rows"}.get(name, name)
                 key = "selection_" + entry
                 names.append(key)
-                result = {"stamp_answers":"vec![0;jobs.len()/3]","invalid_handle_codes":"vec![]","style_jobs":"vec![]","style_refusals_for_product":"vec![]","invalid_handles":"vec![]", "style_scope":"vec![0;plan.nodes.len()]", "pan_conflict":"0", "drawing_worker":'Err("bypassed".into())', "vector_sites":"std::collections::BTreeSet::new()", "tier2_text_promotions":"Vec::new()", "kind_refusals":"Vec::new()", "app_sources":"Ok(Vec::new())", "registry":"Ok(((String::new(),String::new()),false))", "link_border_grid":"()", "emit_registry":"Ok((String::new(),String::new()))", "opener":'""', "required_rows":"Vec::new()", "scan_required_links":"RequiredLinks::default()", "check_canvas_colour":"Ok(())", "image_roots":"Vec::new()", "literal_string":"None", "control_kind":"Some(exact_schema::ControlKind::Button)"}.get(name, "false")
+                result = {"presentation_flags":"vec![0;catalogue.len()]","stamp_answers":"vec![0;jobs.len()/3]","invalid_handle_codes":"vec![]","style_jobs":"vec![]","style_refusals_for_product":"vec![]","invalid_handles":"vec![]", "style_scope":"vec![0;plan.nodes.len()]", "pan_conflict":"0", "drawing_worker":'Err("bypassed".into())', "vector_sites":"std::collections::BTreeSet::new()", "tier2_text_promotions":"Vec::new()", "kind_refusals":"Vec::new()", "app_sources":"Ok(Vec::new())", "registry":"Ok(((String::new(),String::new()),false))", "link_border_grid":"()", "emit_registry":"Ok((String::new(),String::new()))", "opener":'""', "required_rows":"Vec::new()", "scan_required_links":"RequiredLinks::default()", "check_canvas_colour":"Ok(())", "image_roots":"Vec::new()", "literal_string":"None", "control_kind":"Some(exact_schema::ControlKind::Button)"}.get(name, "false")
                 pos = src.index("{", src.index("fn " + name + "(")) + 1
                 change = f'\n    if std::env::var("AT_BYPASS").as_deref() == Ok("{key}") {{ return {result}; }}'
                 src = src[:pos] + change + src[pos:]
@@ -110,7 +111,7 @@ use at_views as views;
 #[path="{scratch}/at_bridge.rs"] mod at_bridge;
 #[path="{scratch}/queries.rs"] mod selection;
 use selection::{{literal_string, native_property, image_control_hit, native, control_kind,
-                 select_control, slider, switch_control, date_picker, scan_required_links, required_rows, opener, emit_registry, separator_keys, status_announcements, authored_native_hints, emits_paint, registry, link_border_grid, accessibility_hidden, prompt_fields, header_search, sdui, style_reads, app_sources, press_haptics, kind_refusals, uses_box_transforms, gesture_carried_style, pan_conflict, style_scope, style_jobs, style_refusals_for_product}};
+                 select_control, slider, switch_control, date_picker, scan_required_links, required_rows, opener, emit_registry, separator_keys, status_announcements, authored_native_hints, emits_paint, registry, link_border_grid, accessibility_hidden, prompt_fields, header_search, sdui, style_reads, app_sources, press_haptics, kind_refusals, uses_box_transforms, gesture_carried_style, pan_conflict, style_scope, style_jobs, presentation_flags, style_refusals_for_product}};
 #[path="{scratch}/fields.rs"] mod fields;
 #[path="{scratch}/canvas.rs"] mod canvas;
 use canvas::{{app_drawers_requested, check_canvas_colour}};

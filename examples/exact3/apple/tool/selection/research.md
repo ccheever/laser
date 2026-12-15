@@ -744,3 +744,27 @@ Of 32 still applicable survivors, the revised comparisons caught eight
 transform changes and three tuple changes. Two literal mask mutations
 had already disappeared when the layer query began taking a mask.
 The outstanding expressions are preserved in the targeted evidence.
+
+## Presentation policy
+
+The provider now supplies only the three scene bits and two string
+facts. K reads declaration code and guarded alternatives through the
+core-plan bytecode projection. It gives the original string spans or
+binary64 bits to the native presentation parser. Guarded values are
+deduplicated, so their concatenation fits in a loan the size of the
+text pool. The native dependency supplies the motion and schema parsers.
+The base 006 decimal reader differs from the upstream vendored copy by
+operand order in one equality. The join uses the current base snapshot.
+
+The first dependency projection stopped before the return after a blank
+line in base_inverse and num_inverse. The declaration reader now keeps
+blank lines preceding another indented statement. The original native
+C comparison then exited 139. The compiler had reserved 0x8eeed0 bytes
+for one frame, exceeding the 8,176 KiB Mac default. A larger stack
+confirmed the cause. Individual functions per case now free the loan
+before the next call and pass without a larger stack.
+
+Across 412 product and tier inputs, K matched 5,336 requests, including
+620 that select presentation and 72 with a planar rotation. It emitted
+2,458 refusals in order. All 3,684 replays per target, 89 bypass checks
+and the 125 and 13 original library cases passed on 117 sources.

@@ -407,8 +407,18 @@ means pan and the two remaining codes are 65536 plus a handle property
 ID. Both calls return a word count or PLAN_NONE. Publish only the
 successful prefix. The adapter resolves names through the scene table.
 
+at_selection_presentation_flags accepts the core-plan bytecode tables,
+their text and code, the request triples and the low three catalogue
+bits per request. Lend one work word per table word, a byte per text
+byte and a destination byte per request. Start the u64 value loan at
+twice the sum of table words and code bytes plus eight. Double that
+loan after PLAN_NONE on validated input with the other sizes satisfied.
+Discard partial results on retry. K walks guarded alternatives and
+parses timings, numeric rotations, axes, touch action and corner shape.
+The returned bytes feed the stamp classifier.
+
 at_selection_stamp_answers receives plan columns, a sites table, the
-request triples and two columns of upstream observations. Per request,
+request triples and two columns of classification inputs. Per request,
 bits 0 through 4 are basic UIKit, heading-only, scene, presentation and
 planar rotation. Per string, bits 0 and 1 report a fixed theme value
 and a Web metric of unset. The K classifier reads the direct expression,

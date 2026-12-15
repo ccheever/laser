@@ -43,7 +43,7 @@ The native catalogue query includes tab routes, padding, text
 selection, gradients, foreground blur, press haptics and authored hints.
 K applies the stamp and core-plan predicates to each UIKit style and
 writes the complete ordered product-specific refusal list. The providers
-still supply scene, presentation, metric and theme facts. The upstream Rust vector
+still supply scene, metric and theme facts. K parses the presentation policy. The upstream Rust vector
 provider still lowers SVG roots. Plan decoding remains upstream. K also decides control gates,
 drawer manifest requests and Canvas colour refusals. It decodes the worker's
 JSON roster, preserving name bytes, order and counts. Given a roster or
@@ -85,9 +85,9 @@ individual queries listed in the selection adapter, preserving the
 surrounding original code and every Rust test body.
 
 The controls and shared harness has 216 Rust lines, 69 Rust adapter
-lines and 1,169 Python, shell and JavaScript lines including adapter
-tools. The selection harness has 2,714 Rust lines, 1,196 Rust adapter
-lines and 2,446 Python lines including adapter tools. Counts cover both
+lines and 1,179 Python, shell and JavaScript lines including adapter
+tools. The selection harness has 2,759 Rust lines, 1,209 Rust adapter
+lines and 2,486 Python lines including adapter tools. Counts cover both
 oracle directories and exclude generated bindings, evidence and vectors.
 The vendored core-plan table adapter adds 216 upstream Rust lines.
 Generated ABI bindings and compiled products stay in scratch. See

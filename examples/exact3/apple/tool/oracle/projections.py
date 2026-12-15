@@ -5,7 +5,7 @@ import re
 def selected(source, names):
     # Extract intact declarations, including the complete indented body.
     blocks = dict((m[1], m[0]) for m in re.finditer(
-        r"^(?:pub )?(?:record|const|fn) (\w+)\b[^\n]*(?:\n\t[^\n]*)*", source, re.M))
+        r"^(?:pub )?(?:record|const|fn) (\w+)\b[^\n]*(?:\n+\t[^\n]*)*", source, re.M))
     return "\n\n".join(blocks[k] for k in names.split()) + "\n"
 
 def declarations(path, source):
@@ -27,13 +27,23 @@ def declarations(path, source):
     if name.endswith("vendor/engine/core_link/manifest.lsrk"):
         return selected(source, "cl_json_error")
     if name.endswith("vendor/base/number.lsrk"):
-        return selected(source, "base_format_width base_multiply base_shift base_magnitude base_subtract base_halve base_digits base_scale10 base_upper base_shortest base_render base_display")
+        return selected(source, "base_format_width base_multiply base_shift base_magnitude base_subtract base_halve base_digits base_scale10 base_upper base_shortest base_render base_display base_exact base_decimal_slow base_inverse base_medium base_decimal_fast base_bad_decimal base_special base_read_decimal")
     if name.endswith("vendor/base/json.lsrk"):
         return selected(source, "base_space base_unit base_unquote")
+    if name.endswith("vendor/engine/core_plan/native/words.lsrk"):
+        return selected(source, "cp_native_eq")
+    if name.endswith("vendor/engine/core_plan/native/presentation.lsrk"):
+        return selected(source, "CP_NATIVE_ROW cp_presentation_policy_planar_rotation cp_native_timing cp_native_transition cp_native_guarded cp_presentation_style cp_presentation_carries cp_presentation_planar_rotation")
+    if name.endswith("vendor/engine/core_plan/native/vendor/native0.lsrk"):
+        return selected(source, "ScSpan sc_lower sc_ci sc_space sc_digit sc_skip sc_word sc_finite sc_css_number sc_float sc_suffix sc_angle sc_axis sc_rotation num_format_width num_multiply num_scale10 num_shift num_compare num_subtract num_halve num_exact num_decimal_slow num_inverse num_medium num_decimal_fast num_bad_decimal num_special num_read_decimal num_is_css_number num_parse_f64 num_utf8 ColorTriple color_magnitude color_sign_of color_scale color_exp_polynomial ColorReduced COLOR_TWO_OVER_PI color_chunk ColorAnglePart color_distill color_leading color_angle_term color_compress color_large_angle color_reduce color_sincos MOTION_NONE MotionSpan MotionCurve MotionSpringCurve MotionSpringMath MotionSpringAxis MotionNumber MotionSpringConfig MotionSpringSample MotionTransition motion_finite MOTION_WORD_EASING_KEYWORDS MOTION_PARSE_EASING_FUNCTIONS motion_fold motion_equal_ascii motion_word_is_number motion_no_number motion_word_number motion_word_strip_unit motion_word_time motion_word_time_like motion_word_lookup motion_word_easing_call MOTION_EASING_MAX_LINEAR_STOPS motion_magnitude motion_easing_validate MOTION_LN2_HIGH MOTION_LN2_LOW motion_log_scale motion_math_exp motion_math_expm1 MOTION_SPRING_REST_THRESHOLD MOTION_SPRING_MAX_DURATION MOTION_SPRING_SAMPLE_RATE motion_spring_config_default motion_spring_sample_at_rest motion_osc_validate motion_spring_coefficients motion_osc_result")
+    if name.endswith("vendor/engine/core_plan/native/vendor/native1.lsrk"):
+        return selected(source, "motion_osc_sample motion_osc_restore motion_spring_axis motion_spring_basis motion_spring_eval motion_spring_curve motion_spring_config_validate motion_spring_end motion_spring_config_settle_time MOTION_PROPERTY_COUNT MOTION_PROPERTY_NAMES motion_property_span motion_property_matches motion_property_from_author_name MOTION_TRANSITION_MAX_TRANSITIONS MOTION_TRANSITION_ALL MOTION_TRANSITION_BORDER MOTION_TRANSITION_SPRING motion_transition_property_covers motion_transition_eq motion_transition_property_from_name motion_transition_validate MOTION_PARSE_POSITIONS MOTION_PARSE_SHORT motion_parse_space motion_parse_trim motion_parse_sep motion_parse_time motion_parse_count motion_parse_stop motion_parse_fill motion_parse_easing motion_parse_selector motion_parse_validate motion_parse_reason motion_parse_parts motion_transitions_parse")
+    if name.endswith("vendor/engine/core_plan/native/vendor/num/records.lsrk"):
+        return selected(source, "NumDecimal NumWidth")
     if name.endswith("vendor/engine/core_plan/native/tables.lsrk"):
         return selected(source, "CP_NATIVE_NONE cp_presentation_hears_pan cp_presentation_selects")
     if name.endswith("vendor/engine/core_plan/native/nodes.lsrk"):
-        return selected(source, "cp_presentation_scale_origin cp_presentation_has_gesture cp_native_nodes_valid cp_native_hears cp_native_drag cp_presentation_invalid_handles")
+        return selected(source, "cp_presentation_request cp_presentation_scale_origin cp_presentation_has_gesture cp_native_nodes_valid cp_native_hears cp_native_drag cp_presentation_invalid_handles")
     if name.endswith("vendor/engine/core_link/paint_values.lsrk"):
         return selected(source, "cl_trim cl_active cl_layers")
     if name.endswith("vendor/apple/stamp/vendor/plan/kernel-helpers/schema.lsrk"):

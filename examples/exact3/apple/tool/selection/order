@@ -88,3 +88,9 @@ roster_error.lsrk
 ../vendor/apple/stamp/lib.lsrk
 ../vendor/engine/core_plan/sites/visibility.lsrk
 stamp.lsrk
+../vendor/engine/core_plan/native/words.lsrk
+../vendor/engine/core_plan/native/presentation.lsrk
+../vendor/engine/core_plan/native/vendor/native0.lsrk
+../vendor/engine/core_plan/native/vendor/native1.lsrk
+../vendor/engine/core_plan/native/vendor/num/records.lsrk
+presentation.lsrk

@@ -1,6 +1,22 @@
+fn presentation_flags(plan:&exact_plan::Plan,jobs:&[u32],catalogue:&[u8])->Vec<u8> {
+    let t=at_views::bytecode::Tables::new(plan);
+    let mut work=vec![0;t.p.len()];
+    let mut values=vec![0;2*(t.p.len()+plan.code.len())+8];
+    let mut text=vec![0;t.text.len()];
+    let mut out=vec![0;catalogue.len()];
+    loop {
+        let n=crate::at_bridge::at_selection_presentation_flags(&t.p,&t.text,&plan.code,jobs,catalogue,
+            &mut work,&mut values,&mut text,&mut out).unwrap();
+        if n==u32::MAX {values.resize(values.len().checked_mul(2).unwrap(),0);continue}
+        assert_eq!(n as usize,out.len());
+        return out
+    }
+}
+
 fn stamp_answers(plan:&exact_plan::Plan,v:&at_views::Views,jobs:&[u32])->Vec<u8> {
     let sites=at_views::sites(plan);
-    let (providers,metrics)=at_views::stamp_inputs(plan,jobs);
+    let (catalogue,metrics)=at_views::stamp_inputs(plan,jobs);
+    let providers=presentation_flags(plan,jobs,&catalogue);
     let n=plan.bindings.len();
     let mut facts=vec![0;sites.len()+15*n];
     let mut rows=vec![0;8+4*n];

@@ -12,7 +12,9 @@ fn ruling_record(p:&Plan) {
         let pan:Vec<_>=(0..p.nodes.len()).map(|i|pan_conflict(p,&v,&fields,i,canvas,&mut wire,&mut stack) as u8).collect();
         let jobs=style_jobs(p,&v,&scope,&pan);
         let sites=views::sites(p);
-        let (providers,metrics)=views::stamp_inputs(p,&jobs);
+        let t=views::bytecode::Tables::new(p);
+        let (catalogue,metrics)=views::stamp_inputs(p,&jobs);
+        let providers=presentation_flags(p,&jobs,&catalogue);
         let mut names=std::collections::BTreeMap::new();
         names.extend([("pan",65536),("heightDragFor",65611),("transformDragFor",65612)]);
         let mut answers=vec![];
@@ -30,6 +32,7 @@ fn ruling_record(p:&Plan) {
             rows.extend([*i,names[name]]);
         }
         println!("{}",json!({"rulings":rows,"refused":refused,"jobs":jobs,"answers":hex(&answers),
+            "bc":t.p,"names":hex(&t.text),"catalogue":hex(&catalogue),
             "sites":sites,"providers":hex(&providers),"metrics":hex(&metrics),
             "handles":handles,"tier":tier,"canvas":canvas,"scope":hex(&scope),"pan":hex(&pan),
             "nodes":hex(&v.nodes),"bindings":hex(&v.bindings),"pool":hex(&p.code),
@@ -78,6 +81,48 @@ fn ruling_cases(bound:&Plan) {
                 ruling_record(&p);
             }
         }
+    }
+    // Compare each provider bit even when another predicate already
+    // accepts the style. Include invalid timings and nonplanar axes.
+    n.node_type=0;
+    n.handlers.len=0;
+    let mut samples=vec![dynamic];
+    let base=p.strings.len() as u32;
+    for s in ["none","opacity 80ms linear","opacity 160ms ease-in","layout 1s",
+              "auto","pan-x","pan-y","pan-xy","squircle","round","-exact-continuous",
+              "z -90deg","x 0.5turn","0 0 -1 10grad","1 0 0 12rad","5","45deg","bad",
+              "opacity 50ms, transform 5ms","color .3s linear"," height 20ms ","opacity 1s -1s"] {
+        let id=p.strings.len() as u32;
+        p.strings.push(s);
+        let offset=p.code.len() as u32;
+        p.code.to_mut().push(2);
+        p.code.to_mut().extend(id.to_le_bytes());
+        p.code.to_mut().push(40);
+        samples.push(Code{offset,len:6});
+    }
+    for num in [0.,-18.5,360.,-0.,1.0e200f64] {
+        let offset=p.code.len() as u32;
+        p.code.to_mut().push(0);
+        p.code.to_mut().extend(num.to_le_bytes());
+        p.code.to_mut().push(40);
+        samples.push(Code{offset,len:10});
+    }
+    for (a,z) in [(0,1),(1,0),(1,2),(1,1),(3,0)] {
+        let offset=p.code.len() as u32;
+        p.code.to_mut().extend([1,1,30,17,0,0,0,2]);
+        p.code.to_mut().extend((base+a).to_le_bytes());
+        p.code.to_mut().extend([29,22,0,0,0,2]);
+        p.code.to_mut().extend((base+z).to_le_bytes());
+        p.code.to_mut().push(40);
+        samples.push(Code{offset,len:23});
+    }
+    for expr in samples {
+        let rows:Vec<_>=[62,157,76,143,61,83,153,117,174,201].into_iter().map(|id|
+            BindingsRow{kind:BindingKind::Style,id,expr,written:true,..b}).collect();
+        n.bindings.len=rows.len() as u32;
+        *p.bindings.to_mut()=rows;
+        *p.nodes.to_mut()=vec![n];
+        ruling_record(&p);
     }
     *p.nodes.to_mut()=vec![];
     *p.bindings.to_mut()=vec![];

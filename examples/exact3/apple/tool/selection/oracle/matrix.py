@@ -28,6 +28,9 @@ from replay import rows, source, ROOTS
 work = Path(os.environ["AT_WORK"]) / "selection"
 
 def checker():
+    # Let each policy case release its plan and scratch space before the
+    # next one. At -O0 one C frame for all of them exceeds the Mac stack.
+    functions=[]
     lines = ['#include "selection.h"', "#include <string.h>", "int main(void) { bool got; uint32_t id;"]
     lines.append(r"""
     static const uint32_t bad[] = {4,6,0,1,0};
@@ -89,7 +92,11 @@ def checker():
             lines.extend(handle_tests.comparison(r))
             continue
         if "rulings" in r:
-            lines.extend(ruling_tests.comparison(r))
+            key=f"style_case_{len(functions)}"
+            functions.append(f"static int {key}(void) {{ uint32_t id;")
+            functions.extend(ruling_tests.comparison(r))
+            functions.append("return 0; }")
+            lines.append(f"if({key}())return 1;")
             continue
         if "native_hints" in r and "tabs" in r:
             lines.extend(hint_tests.comparison(r))
@@ -220,7 +227,7 @@ def checker():
                     'memcpy(&start,spans.ptr+id*8,4); memcpy(&len,spans.ptr+id*8+4,4);'
                     f'if(len!={n} || memcmp(text.ptr+start,"{text}",len))return 1;}}')
         lines.append("}")
-    return "\n".join(lines + ["return 0; }"])
+    return "\n".join(lines[:2]+functions+lines[2:]+["return 0; }"])
 
 def compile_checker():
     path = work / "expected.c"

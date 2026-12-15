@@ -1,0 +1,55 @@
+// The policy provider parses one binding at a time. Guarded transitions
+// are a sequence of strings in encounter order. The domain walker
+// deduplicates equal strings, so the full plan text bounds the byte loan.
+fn at_policy_guard(p: Slice[u32], names, pool: Slice[u8], b: u32, edit work: Slice[u32], edit values: Slice[u64], edit text: Slice[u8], edit row: Slice[u32]) -> bool:
+	facets fuel
+	if not cp_binding_values(p:, text: names, pool:, b:, flags: PLAN_NONE, identical: false, strict: false, numbers: false, edit w: work, edit dst: values): return false
+	let count=as_u32(values[0])/2
+	var used: u32=0
+	for j in 0..<count:
+		if values[1+j*2]!=2: return false
+		let k=p[0]+as_u32(values[2+j*2])*2
+		let offset=p[k]
+		let n=p[k+1]
+		for i in 0..<n: text[used+i]=names[offset+i]
+		used+=n
+		work[j]=used
+	return cp_presentation_style(id: p[b+1], tag: 3, number: 0, s: text.take(used), ends: work.take(count), edit row:)
+
+fn at_policy_style(p: Slice[u32], names, pool: Slice[u8], b: u32, edit work: Slice[u32], edit values: Slice[u64], edit text: Slice[u8], edit row: Slice[u32]) -> bool:
+	facets fuel
+	let id=p[b+1]
+	let direct=cp_bytecode_direct(p:, pool:, expr: b+2, op: 2)
+	let query=cp_presentation_request(binding: (p[b]<<16)|id, direct: direct!=PLAN_NONE)
+	if query==0: return false
+	if query==3: return at_policy_guard(p:, names:, pool:, b:, edit work:, edit values:, edit text:, edit row:)
+	var sid=direct
+	if query==1:
+		let code=pool.tail(p[b+2]).take(p[b+3])
+		if cp_literal(code:, edit dst: values)!=0: return false
+		if values[1]==1: return cp_presentation_style(id:, tag: 2, number: values[2], s: b"", ends: work.take(0), edit row:)
+		if values[1]!=2: return false
+		sid=as_u32(values[2])
+	let at=p[0]+sid*2
+	return cp_presentation_style(id:, tag: 1, number: 0, s: names.tail(p[at]).take(p[at+1]), ends: work.take(0), edit row:)
+
+// Preserve the three catalogue bits. Bit 3 reports presentation support
+// and bit 4 reports an affine rotation. A short loan publishes no rows.
+@export_abi
+pub fn at_selection_presentation_flags(p: Slice[u32], names, pool: Slice[u8], jobs: Slice[u32], catalogue: Slice[u8], edit work: Slice[u32], edit values: Slice[u64], edit text: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let count=jobs.len/3
+	if jobs.len%3!=0 or catalogue.len!=count or dst.len<count: return PLAN_NONE
+	if work.len<p.len or text.len<names.len or not cp_bytecode_room(p:, size: pool.len, capacity: values.len): return PLAN_NONE
+	var row: FixedArray[u32, 75]=fixed_new()
+	for j in 0..<count:
+		let index=jobs[j*3+1]
+		if index>=(p[6]-p[5])/5: return PLAN_NONE
+		let b=p[5]+index*5
+		for i in 0..<75: row[i]=0
+		let ok=at_policy_style(p:, names:, pool:, b:, edit work:, edit values:, edit text:, edit row: row.as_mut_slice())
+		var flags=catalogue[j]&7
+		if cp_presentation_carries(kind: p[b], id: p[b+1], ok:): flags=flags|8
+		if cp_presentation_planar_rotation(kind: p[b], id: p[b+1], ok:, row: row.as_slice())!=0: flags=flags|16
+		dst[j]=flags
+	return count

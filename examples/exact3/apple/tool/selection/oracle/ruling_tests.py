@@ -1,8 +1,8 @@
 """Replay classification requests, upstream replies and ordered product failures."""
 from roster_tests import c_bytes
 
-COLUMNS=("nodes","bindings","pool","spans","text","scope","pan","answers","providers","metrics")
-TABLES=("jobs","handles","rulings","sites")
+COLUMNS=("nodes","bindings","pool","spans","text","scope","pan","answers","providers","metrics","names","catalogue")
+TABLES=("jobs","handles","rulings","sites","bc")
 
 def test_lines(i,r,literal):
     n=len(r["jobs"])
@@ -15,6 +15,16 @@ def test_lines(i,r,literal):
         blob=b"".join(x.to_bytes(4,"little") for x in r[k])
         lines.extend([f"\tvar {k}: FixedArray[u32, {max(1,len(r[k]))}]=fixed_new()",
             f"\tif not at_test_words(raw: {literal(blob.hex())}, edit words: {k}.as_mut_slice()): return false"])
+    work=len(r['bc'])
+    values=2*(work+len(r['pool'])//2)+8
+    text=len(r["names"])//2
+    lines.extend([f"\tvar seen: FixedArray[u32, {work}]=fixed_new()",
+        f"\tvar vals: FixedArray[u64, {values}]=fixed_new()",
+        f"\tvar bytes: FixedArray[u8, {max(1,text)}]=fixed_new()",
+        f"\tvar policies: FixedArray[u8, {n//3+1}]=fixed_new()",
+        f"\tpolicies[{n//3}]=78",
+        f"\tif at_selection_presentation_flags(p: bc.as_slice(), names:, pool:, jobs: jobs.as_slice().take({n}), catalogue:, edit work: seen.as_mut_slice(), edit values: vals.as_mut_slice(), edit text: bytes.as_mut_slice(), edit dst: policies.as_mut_slice())!={n//3}: return false",
+        f"\tif policies[{n//3}]!=78 or not policies.as_slice().eq_at(0,providers): return false"])
     sl=len(r["sites"])
     b=len(r["bindings"])//24
     lines.extend([f"\tvar facts: FixedArray[u32, {sl+15*b}]=fixed_new()",
@@ -65,6 +75,20 @@ def comparison(r):
         lines.append(jobs(cap=n-1))
     lines.append(jobs(n))
     lines.append(f"if(req[{n}]!=92||memcmp(req,jobs,{n}*4))return 1;")
+    work=len(r["bc"])
+    values=2*(work+len(r["pool"])//2)+8
+    text=len(r["names"])//2
+    lines.append(f"uint32_t seen[{work}];uint64_t vals[{values}];uint8_t bytes[{text+1}],policies[{n//3+1}];policies[{n//3}]=78;")
+    def policy(expect="UINT32_MAX",count=n,room=n//3,ws=work,vs=values,ts=text):
+        return (f"if(laser_at_selection_presentation_flags((LaserSliceU32){{bc,{work}}},names,pool,(LaserSliceU32){{req,{count}}},catalogue,"
+                f"(LaserMutSliceU32){{seen,{ws}}},(LaserMutSliceU64){{vals,{vs}}},(LaserMutSliceU8){{bytes,{ts}}},"
+                f"(LaserMutSliceU8){{policies,{room}}},&id)||id!={expect})return 1;")
+    if n:
+        lines.extend([policy(room=n//3-1),policy(count=n-1),policy(ws=work-1),policy(vs=0),
+                      "catalogue.len--;"+policy()+"catalogue.len++;",
+                      "uint32_t old=req[1];req[1]=bindings.len/12;"+policy()+"req[1]=old;"])
+        if text:lines.append(policy(ts=text-1))
+    lines.extend([policy(n//3),f"if(policies[{n//3}]!=78||memcmp(policies,providers.ptr,{n//3}))return 1;"])
     if n:
         lines.extend([verdict(cap=n//3-1),verdict(jobs=n-1),verdict(facts=sl-1),
                       verdict(facts=sl+15*b-1),verdict(view=7),verdict(packed=0),
