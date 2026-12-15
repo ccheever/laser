@@ -20,3 +20,23 @@ make this unsuitable for a shipping speed claim.
 unrelated git dependencies. The original Rust tree has no layout-specific
 AGENTS.md. Production sources follow PLAN.md and the fixed-width rule in
 LLP 0041.004. No compiler, shared declaration or reference edit is needed.
+
+## Observation storage and summaries
+
+[Observed] K chooses the ordered question sequence, dirty header, epoch,
+serial and outgoing graph commands. The loan uses 74 u64 words, including
+room for six full intrinsic entries. This costs 592 bytes per provisioned
+slot before graph storage. Rust boxes its rarely used intrinsic data and
+reserves only the questions it keeps. The fixed representation trades
+memory for a bounded failure path and portable direct indexing.
+Graph commands use space before fragment for each box, with the accepted
+fragment kept separately. Journal snapshots reset the speculative prefix.
+The adapter translates the six logical entries back to Rust cache fields
+because other groups access them directly.
+
+[Observed] The differential records before and after, serial and undo growth.
+The test-only fixtures exercise seeded solver changes, the seventh request,
+anonymous and self questions, serial wrap, pending matches and reuse.
+The comparison corpus varies every projected field and both clipping axes.
+Private tests check graph command order, multiplicity and capacity refusal.
+No new library dependency was needed.

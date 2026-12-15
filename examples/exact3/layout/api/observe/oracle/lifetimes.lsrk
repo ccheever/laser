@@ -1,0 +1,53 @@
+pub fn test_la_obs_lifetime() -> bool:
+	facets fuel
+	var row: FixedArray[u64, 74]=fixed_new()
+	var ops: FixedArray[u64, 19]=fixed_new()
+	row[5]=7
+	row[6]=8
+	row[7]=1
+	row[10]=3
+	row[11]=1
+	row[13]=4294967301
+	row[16]=21
+	row[23]=5
+	row[25]=2
+	row[35]=1
+	row[36]=23
+	row[43]=7
+	if la_obs_lifetime(edit row: row.as_mut_slice(), edit ops: ops.as_mut_slice().take_mut(18), mode: 0): return false
+	if row[7]!=1: return false
+	if not la_obs_lifetime(edit row: row.as_mut_slice(), edit ops: ops.as_mut_slice(), mode: 0): return false
+	if row[5]!=0 or row[6]!=0 or row[7]!=0 or row[10]!=3 or ops[2]!=5: return false
+	if ops[3]!=4294967317 or ops[4]!=8589934597 or ops[5]!=4294967319 or ops[6]!=8589934599 or ops[7]!=8589934597: return false
+	if not la_obs_lifetime(edit row: row.as_mut_slice(), edit ops: ops.as_mut_slice(), mode: 3): return false
+	if row[10]!=0 or row[11]!=0 or row[13]!=0 or ops[2]!=5: return false
+	if ops[3]!=12884901911 or ops[4]!=17179869191 or ops[5]!=12884901909 or ops[6]!=17179869189 or ops[7]!=17179869189: return false
+	if not la_obs_lifetime(edit row: row.as_mut_slice(), edit ops: ops.as_mut_slice(), mode: 3): return false
+	return ops[2]==0
+
+pub fn test_la_obs_pending_and_mismatch() -> bool:
+	facets fuel
+	var r: FixedArray[u64, 74]=fixed_new()
+	var e: FixedArray[u64, 28]=fixed_new()
+	var ops: FixedArray[u64, 19]=fixed_new()
+	if la_layout_job_record_observation(edit row: r.as_mut_slice(), e: e.as_slice().take(27), edit ops: ops.as_mut_slice()): return false
+	e[18]=1
+	if la_layout_job_record_observation(edit row: r.as_mut_slice(), e: e.as_slice(), edit ops: ops.as_mut_slice()): return false
+	e[18]=0
+	e[10]=1
+	e[11]=1
+	e[15]=5
+	e[19]=2
+	if not la_layout_job_record_observation(edit row: r.as_mut_slice(), e: e.as_slice(), edit ops: ops.as_mut_slice()): return false
+	if ops[2]!=3: return false
+	e[15]=6
+	if not la_layout_job_record_observation(edit row: r.as_mut_slice(), e: e.as_slice(), edit ops: ops.as_mut_slice()): return false
+	if ops[0]!=0 or ops[2]!=0 or r[3]!=6: return false
+	e[21]=LA_OBS_SOME
+	e[22]=87
+	if not la_layout_job_record_observation(edit row: r.as_mut_slice(), e: e.as_slice(), edit ops: ops.as_mut_slice()): return false
+	if ops[0]!=1 or ops[2]!=4 or r[4]!=87: return false
+	e[21]=0
+	e[27]=1
+	if not la_layout_job_record_observation(edit row: r.as_mut_slice(), e: e.as_slice(), edit ops: ops.as_mut_slice()): return false
+	return ops[0]==1 and ops[2]==0 and r[10]==1

@@ -1,5 +1,13 @@
 from work import *
 seeds=[
+    ('standing prefix','row[11]=as_u64(boundary+1)','row[11]=as_u64(boundary)'),
+    ('pending match','prefix+1==n','prefix==n'),
+    ('question ceiling','n==LA_OBS_LIMIT','n==5'),
+    ('clone serial','row[6]=0','row[6]=1'),
+    ('release space','action: 3, id: q','action: 1, id: q'),
+    ('edge visibility','i<17 and not edges','i<16 and not edges'),
+    ('overflow axis','i==3 or i==5','i==4 or i==5'),
+
     ('commit precedence','flags&1)','flags&2)'),
     ('applying writes','flags&192','flags&128'),
     ('allowed set','allowed&','allowed|'),

@@ -3,7 +3,7 @@
   "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "af1ebb754987165802db6797fd68f0586124305d92e2db50a447b8deab8fde83",
+  "source_sha256": "e7580c3fd621f57d5f4f4e89ae2a88eef71730caf328b11af015fd8cf88cb2af",
   "rung1": {
     "commands": [
       "laser verify observe.lsrk --target={native64,wasm32} --lean --json",
@@ -11,41 +11,49 @@
     ],
     "targets": {
       "native64": {
-        "approved": 2,
-        "total": 2,
-        "residual": 0
+        "approved": 91,
+        "total": 249,
+        "residual": 158
       },
       "wasm32": {
-        "approved": 2,
-        "total": 2,
-        "residual": 0
+        "approved": 91,
+        "total": 249,
+        "residual": 158
       }
     }
   },
   "rung2": {
     "harvest": {
       "command": "cargo test --offline --locked -p exact-layout -- --include-ignored --test-threads=1",
-      "passed": 115,
+      "passed": 117,
       "ignored": 0,
       "failed": 0,
+      "transition_vectors": 358,
       "distinct_entries": 6,
-      "fixtures": 51
+      "fixtures": 52
     },
     "entry_vectors": 192,
     "command": "laser test replay.lsrk --json",
     "tests": {
       "ok": true,
-      "passed": 1,
+      "passed": 17,
       "failed": 0,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "elapsed_ms": 356.99
+      "elapsed_ms": 1469.936
     },
-    "wasm_passed": 1,
+    "wasm_passed": 17,
     "mutants_refused": [
+      "standing prefix",
+      "pending match",
+      "question ceiling",
+      "clone serial",
+      "release space",
+      "edge visibility",
+      "overflow axis",
       "commit precedence",
       "applying writes",
       "allowed set",

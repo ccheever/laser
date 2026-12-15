@@ -13,6 +13,16 @@ def integrated():
     u.write_text(u.read_text().split('impl<T:')[0]+Path('oracle/adapter/guards.rs').read_text().replace('FLAGS',Path('oracle/flags.rs').read_text()))
     with (src.parent/'incremental.rs').open('a') as f:
         f.write('\npub(crate) use unfinished::obs_allowed;\n')
+    with (src.parent/'incremental.rs').open('a') as f:f.write('\nmod obs_wire;\n')
+    (src/'obs_wire.rs').write_text('\n'.join(Path('oracle/adapter/'+p+'.rs').read_text() for p in ('row','observe','summary')))
+    f=src/'observe.rs'
+    s=f.read_text()
+    for i,fn in enumerate(['clone_retaining','end_run','clear_questions','release_all','retain','release']):
+        body=('' if i==0 or i>=4 else '*self=')+'super::obs_wire::'+('life' if i<4 else 'edge')+f'(self,arena,{i})'
+        s=replace_fn(s,fn,lambda b:body)
+    s=replace_fn(s,'record_observation_inner',lambda b:'super::obs_wire::record(self,caller,node,solver,kind,answer,node_run,force_ineligible)')
+    s=replace_fn(s,'parent_summary_eq',lambda b:'use super::obs_wire::*; observe_k::la_parent_summary_eq(&summary_style(style),&summary(a),&summary(b)).unwrap()')
+    f.write_text(s)
     flags=bindings()
     env={'RUSTFLAGS':flags,'RUSTDOCFLAGS':flags}
     return [suite(work,name,env) for name in ['exact-layout','exact-layout-grid']]

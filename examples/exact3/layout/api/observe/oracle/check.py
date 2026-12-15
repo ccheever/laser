@@ -1,5 +1,7 @@
 from work import *
 from faults import faults
+from vectors import save_vectors,replay_rows
+from collect import install
 import sys,platform,hashlib
 from adapter.integrate import integrated,bindings
 os.chdir(ROOT)
@@ -22,7 +24,11 @@ def harvest():
     trace=OUT/'entry.tsv'
     trace.write_text('')
     file.write_text(replace_fn(file.read_text(),'unfinished',lambda b:Path('oracle/flags.rs').read_text()+Path('oracle/trace.rs').read_text().replace('BODY',b)))
-    counts=suite(w,'exact-layout',{'OBS_TRACE':str(trace)})
+    log=install(src)
+    counts=suite(w,'exact-layout',{'OBS_TRACE':str(trace),'OBS_ROWS':str(log)})
+    data=save_vectors(log.read_text())
+    vector('rows.txt',data)
+    counts['transition_vectors']=len(data.splitlines())
     rows=trace.read_text().splitlines()
     assert rows and all(x.split('\t')[1] in expected.splitlines() for x in rows)
     counts.update(distinct_entries=len(set(x.split('\t')[1] for x in rows)),fixtures=len(set(x.split('\t')[0] for x in rows)))
@@ -66,7 +72,7 @@ def build(src):
     return results
 def tests(src):
     path=OUT/'replay.lsrk'
-    path.write_text(src+'\n'+replay())
+    path.write_text(src+'\n'+replay()+replay_rows()+Path('oracle/lifetimes.lsrk').read_text())
     d=json.loads(run(LASER,'test',path,'--json'))
     assert d['ok'] and len(d['arms'])==3 and d['passed']>0
     print(d,flush=True)
