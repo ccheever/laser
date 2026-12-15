@@ -3,3 +3,15 @@ pub fn jp_build(coll, all: bool, calendar: u32, keep: Slice[u8], edit ids: Slice
 	facets no_gc, fuel
 	if coll: return jp_pack(index: JP_COLL_INDEX, bank: JP_COLL_BANK, coll:, all:, calendar:, keep:, edit ids:, edit order:, edit dst:)
 	return jp_pack(index: JP_BASE_INDEX, bank: JP_BASE_BANK, coll:, all:, calendar:, keep:, edit ids:, edit order:, edit dst:)
+
+// Size workspace from the actual provider. Each row or marker fits in
+// twice its directory width, and even a ten-byte varint fits in twice
+// its typed input width. The bank includes offsets and record lengths.
+@export_abi
+pub fn jp_workspace(coll: bool, field: u32) -> u32:
+	if field==0: return JP_LOCALES.len/12
+	if field==1:
+		if coll: return JP_COLL_INDEX.read_u32_le(4)
+		return JP_BASE_INDEX.read_u32_le(4)
+	if coll: return 32+2*(JP_COLL_INDEX.len+JP_COLL_BANK.len)
+	return 32+2*(JP_BASE_INDEX.len+JP_BASE_BANK.len)

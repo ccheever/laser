@@ -786,3 +786,72 @@ account for 608 mutations. Upstream was unchanged at 16:08 UTC.
 The state routing checkpoint passed 63 focused tests. Its 275 new
 answers use the original fold_states prelude with its pinned row
 checker and a trace around the pinned computed-list checker.
+All 1,827 routing checkpoint tests passed on native and Wasm.
+The 218-file overlay reached the K state base, part, choice and
+press operations in 205 passing lower tests with three ignored.
+The route mutations all failed, bringing the cumulative targeted
+total to 622 across distinct snapshots.
+
+Upstream remained at 49a000de2 at 16:20 UTC. The 3b5476346 run
+passed its 1,484 native and Wasm styles tests and 405 mutations.
+Its foundation passed 111 tests on each backend, three Wasm ABI
+probes, 58 mutations and 19 adapter bypass checks. In the 218-file
+overlay the dependent passed 177 tests with two ignored. Press
+placement added 204 Rust answers and passed 59 focused tests.
+
+The 49a000de2 locales check passed 147 tests on each backend and
+205, 177, three and two stock cases. npm run check passed with 299
+LLPs and 1,889 references. Placement passed 1,841 native tests.
+Wasm rejected the two loops of cl_styles_test_state_place at lines
+15385 and 15398 of the generated portable suite. The first helper
+was retained in scratch with the original failing log.
+
+## Layout warnings at 74a884c05
+
+Merged at 16:30 UTC. Neither compiler nor host guidance changed.
+The only group change was warnings_layout. The ordered manifest
+adds sixteen inputs after coalescing nine identical dependencies.
+Its source, vector and frozen record hashes match the published
+evidence. The group reports 275 native and 275 Wasm tests over
+9,741 distinct calls, 18 refusals, 205 contract-lower and 25
+exact-core-eval cases and five supplemental cases. Marked the group
+done. The combined check remains separate. Before this landing
+the 220-file placement library built with 11,675 of 19,675 sites
+approved, preserving the other checks.
+
+Moving the press slot body to its own helper left both cutpoints
+unproved. With the header checked explicitly and a separate traversal,
+1,841 placement tests passed in Wasm on 28,237 answers. No vector or
+expected result changed.
+Native replay also passed all 1,841 tests with the split traversal.
+The 3b5476346 integration reached 205 lower and 177 dependent passes.
+The five additional ignored cases and probes run separately.
+The placement checkpoint caught all twelve mutations. The separate
+style checkpoints account for 634 changed rules in total.
+
+Upstream remained at 74a884c05 at 16:42 UTC. The 218-file choice
+overlay passed 205 lower, 177 origin, three limit and two session
+cases and all five supplemental probes. Its lower trace includes
+state_base, state_choices, state_choose, state_part, state_press and
+state_refusal. There were no state calls in the other eight traces.
+The evidence header refers to that tested adapter snapshot. The
+newer layout and placement work still needs integration replay.
+
+Upstream stayed at 74a884c05 at 16:42 UTC. npm run check passed
+299 LLP documents and 1,978 references in 43,417 files. The
+236-file library verified and built with 12,918 sites approved
+out of 21,252. The group run includes the placement helper repair.
+The first new class filter fixture could include two class rows
+with the first one unset. The Rust lowerer refused it with
+lower-class-name at line one. The direct-row driver now supplies
+identifiers for every class occurrence. The separate invalid class
+selection vectors still run.
+
+The next state and direct class checkpoint passed 170 focused tests
+using 1,888 additional answers, including 1,024 source selection
+results. The expanded Rust adapter requires the new state calls and
+class_single on the mixed-state probe.
+The state and direct class suite passed all 1,965 tests natively and
+in Wasm with 30,125 captured Rust answers. Upstream was unchanged
+at 16:52 UTC. The older 3b5476346 integration passed its three limit
+and two session cases.

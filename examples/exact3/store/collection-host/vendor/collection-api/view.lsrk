@@ -1,0 +1,68 @@
+// Plan and forward reader entry. Text remains a lexical loan for this
+// callback. Only projected text is needed for subsequent K comparisons.
+@export_abi
+fn ca_prepare(spec: Slice[u32], served: bool, number: u32, edit h: Slice[u64]) -> u32:
+	if not ca_init(edit h:): return 0
+	let d=ca_catalog(edit h:, spec:)
+	if d==0: return 0
+	let cs=as_u32(h[d+1])
+	if h[cs]==0: return ca_fail(edit h:, code: CA_COLLECTION)
+	return ca_plan(edit h:, c: as_u32(h[cs+1]), served:, number:)
+
+fn ca_view_value(edit h: Slice[u64], f, index, tag, loan: u32, raw: Slice[u8], edit room: u64) -> u32:
+	let number=as_u32(h[f])
+	if h[f+2]!=0 and tag==3: return ca_pair(edit h:, a: 0, b: 0)
+	if h[f+1]==4:
+		if tag==6 or tag==7: return ca_pair(edit h:, a: 4, b: as_u64(tag-6))
+	else:
+		if tag==5: return ca_input_text(edit h:, f:, index:, raw:, edit room:, loan:)
+	return ca_error(edit h:, code: 211, a: index, b: number, c: 0)
+
+fn ca_view_accept(edit h: Slice[u64], state, tag, loan: u32, raw: Slice[u8]) -> u32:
+	let slot=as_u32(h[state+5])
+	let values=as_u32(h[state+4])
+	if tag==0 or as_u64(slot)>=h[values]: return ca_view_field(edit h:, state:, present: tag!=0, input: raw)
+	if h[state+7]==0:
+		let meta=as_u32(h[as_u32(h[state])+2])
+		let f=as_u32(h[meta+1+slot])
+		var room=h[state+8]
+		let value=ca_view_value(edit h:, f:, index: as_u32(h[state+3]), tag:, loan:, raw:, edit room:)
+		if value==0:
+			if h[1]<211: return 0
+			h[state+7]=h[1]
+			h[state+6]=h[3]
+			h[1]=0
+		else:
+			h[state+8]=room
+			h[values+1+slot]=as_u64(value)
+			if h[value+1]>=4294967296 and h[value]==5: h[6]=1
+	h[state+5]=as_u64(slot+1)
+	return ca_view_position(edit h:, state:)
+
+// h[5] requests an iterator, text or boolean callback. Add four for
+// an option wrapper. h[6] transfers a text loan to the output table.
+@export_abi
+fn ca_view(op, state, a, b: u32, raw: Slice[u8], edit h: Slice[u64]) -> u32:
+	if op==1: return as_u32(ca_bound_numbers(edit h:, plan: state))
+	if op==2: return as_u32(ca_served_window(edit h:, plan: state, collection: a, run: b))
+	if op==3: return ca_view_start(edit h:, plan: state, flat: a!=0, list: b!=0)
+	if op==6:
+		if h[5]==0:
+			let t=ca_table_empty(edit h:, count: 1)
+			h[5]=as_u64(t)
+		return as_u32(ca_remember(edit h:, table: as_u32(h[5]), slots: a, fields: b))
+	h[6]=0
+	h[5]=0
+	var request: u32=0
+	if op==4:
+		request=ca_view_row(edit h:, state:, present: a!=0, record: b!=0)
+	else:
+		request=ca_view_accept(edit h:, state:, tag: a, loan: b, raw:)
+	if request==2:
+		let slot=as_u32(h[state+5])
+		if h[state+7]==0 and as_u64(slot)<h[as_u32(h[state+4])]:
+			let meta=as_u32(h[as_u32(h[state])+2])
+			let f=as_u32(h[meta+slot+1])
+			h[5]=1+as_u64(h[f+1]==4)+4*h[f+2]
+	if h[1]==213 or (h[1]!=0 and op==5 and a==0 and h[state+5]==h[as_u32(h[state+4])] and h[state+7]!=0): h[4]=1
+	return request

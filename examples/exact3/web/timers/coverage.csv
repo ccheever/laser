@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/clock.rs,271,src,complete,1,clock.lsrk writer.lsrk vendor/base/text.lsrk,K owns clock decisions and JS. Uses decoded active walks and expression outputs
-web/src/turn_work.rs,44,src,complete,1,writer.lsrk turn_work.lsrk vendor/base/text.lsrk,All counters replayed. Mutation checks pending
-web/src/wall_time.rs,231,src,complete,1,wall_time.lsrk writer.lsrk vendor/base/text.lsrk,Verified and replayed. Mutation audit in progress
-web/tests/clock.rs,491,test,untouched,0,,Adapter suite passed. Includes checks outside this group
-web/tests/root-repeat.rs,127,test,untouched,0,,Adapter suite passed. Includes checks outside this group
+web/src/clock.rs,271,src,complete,2,clock.lsrk writer.lsrk vendor/base/text.lsrk vendor/base/number.lsrk vendor/base/fields.lsrk,K owns hook order and timer emission from decoded operations and lowered expressions
+web/src/turn_work.rs,44,src,complete,2,turn_work.lsrk writer.lsrk vendor/base/text.lsrk,K owns all three counters and diagnostic bytes
+web/src/wall_time.rs,231,src,complete,2,wall_time.lsrk writer.lsrk vendor/base/text.lsrk vendor/base/number.lsrk vendor/base/fields.lsrk,K selects reads and emits rows plus samples and listeners
+web/tests/clock.rs,491,test,untouched,0,,10 passed in linked suite. Two runner traces and two cost checks bypass the web timer emitters
+web/tests/root-repeat.rs,127,test,replayed,2,clock.lsrk turn_work.lsrk,The single original case used the K emitter. Root repeat plan replayed in all arms

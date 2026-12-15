@@ -71,7 +71,11 @@
     },
     "mutations": {
       "commands": [
-        "python3 -B oracle/mutate.py for each clean control and single edit in oracle/seeds.py"
+        "python3 -B oracle/mutate.py for each clean control and single edit in oracle/seeds.py",
+        "TIMER_PART=writer TIMER_MUTATE=$GROUP/oracle/mutate.py kmutate writer.lsrk --root . --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$TIMER_MUTATE\"' --seed 1172 --max 40 --jobs 1 --timeout 300 --out ../writer.tsv",
+        "TIMER_PART=clock TIMER_MUTATE=$GROUP/oracle/mutate.py kmutate clock.lsrk --root . --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$TIMER_MUTATE\"' --seed 1172 --max 40 --jobs 1 --timeout 300 --out ../clock.tsv",
+        "TIMER_PART=wall_time TIMER_MUTATE=$GROUP/oracle/mutate.py kmutate wall_time.lsrk --root . --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$TIMER_MUTATE\"' --seed 1172 --max 40 --jobs 1 --timeout 300 --out ../wall_time.tsv",
+        "TIMER_PART=turn_work TIMER_MUTATE=$GROUP/oracle/mutate.py kmutate turn_work.lsrk --root . --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$TIMER_MUTATE\"' --seed 1172 --max 40 --jobs 1 --timeout 300 --out ../turn_work.tsv"
       ],
       "refused": [
         [
@@ -236,7 +240,20 @@
           "restore the DOM",
           "restore a DOM"
         ]
-      ]
+      ],
+      "turn_work": {
+        "refused": 30
+      },
+      "clock": {
+        "refused": 40
+      },
+      "wall_time": {
+        "refused": 40
+      },
+      "writer": {
+        "refused": 36,
+        "SURVIVED": 4
+      }
     },
     "generated": {
       "bypassed_entries_refused": 15,
@@ -245,5 +262,44 @@
       "seed": "1172011"
     }
   },
-  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rung3": {
+    "commands": [
+      "rustc --edition=2021 -O --crate-type=rlib --crate-name timer_k -L native=$TMPDIR -l static=timers $TMPDIR/timers.rs -o $TMPDIR/libtimer_k.rlib",
+      "cargo metadata --offline --locked --no-deps --format-version=1 --manifest-path $TMPDIR/linked/Cargo.toml",
+      "/usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/linked/Cargo.toml -p exact-static-web --test clock --test root-repeat",
+      "/usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/linked/Cargo.toml -p exact-web-routes-check",
+      "/usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/linked/Cargo.toml -p exact-static-web --lib",
+      "mkdir -p $TMPDIR/linked/target",
+      "RUST_TEST_THREADS=1 /usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/linked/Cargo.toml -p exact-web-routes-check"
+    ],
+    "sockets_disabled": true,
+    "assigned": {
+      "passed": 11,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0
+    },
+    "exact-web-routes-check": {
+      "passed": 85,
+      "failed": 6,
+      "ignored": 21,
+      "exit": 101,
+      "output": "oracle/failures/exact-web-routes-check.txt"
+    },
+    "exact-static-web": {
+      "passed": 451,
+      "failed": 4,
+      "ignored": 117,
+      "exit": 101,
+      "output": "oracle/failures/exact-static-web.txt"
+    },
+    "initial_routes": {
+      "passed": 83,
+      "failed": 8,
+      "ignored": 21,
+      "exit": 101,
+      "output": "oracle/failures/routes-before-target.txt"
+    }
+  }
 }

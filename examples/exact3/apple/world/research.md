@@ -94,7 +94,7 @@ malformed envelopes through the point where the reference reads the
 simulation. Its random small payloads are not successful simulation
 restores. Valid games and save/relaunch are exercised by the live tests.
 
-The build joins selected declarations from 297 unchanged K files
+The build joins selected declarations from 300 unchanged K files
 across the dependency and base snapshots. Only game/host and base
 declarations enter this library. The Rust game, mount, session, hosted
 renderer, GPU device and Metal boundaries are still invoked in the
@@ -356,7 +356,7 @@ calls the registered game. The guest and its component registration are
 still Rust. The overlay passed all 33 library tests and the joined suite
 passed 59 tests on each of three arms.
 
-## Rerun after the source changes
+## Before the independent audit
 
 The native comparison generated one million inputs per entry listed
 in evidence.json. It exercised EXAW with 206,020 cases reaching the
@@ -414,7 +414,7 @@ integrated. The repository check passed all budgets, 22 regression
 cases, issue validation and 1,840 references across 299 LLPs.
 
 The streaming helpers cover names, C UTF-8 and file comparisons.
-The hosted EXAW codec still uses single u32 loans for the typed game's
+At this point the hosted EXAW codec still used single u32 loans for the typed game's
 serialized buffers. The generated and live cases exercise small saved
 games. They do not establish behavior for a multi-gigabyte combined
 simulation and queue. The hosted source row stays partial.
@@ -431,3 +431,61 @@ no deadline until the assertion had fired. The Apple loop supplies a
 250 ms rest bound. This narrows the failure to the wait and subsequent
 rest transition. The trace cannot establish the reason for the missing
 display update. No GPU or mount policy was changed.
+
+## Changes after the independent review
+
+The integration revision advanced eleven archived K files relative to
+the earlier run. Comparing every frozen file to the current sibling
+broke the check even though none of the eleven entered the join. The
+new inventory contains 300 files. The manifest detects local drift and
+the additional latest-base check still detects a stale base snapshot.
+I repeated the default command from a sparse clone containing neither
+game nor GPU sources under Exact3. The run used the pinned Rust tree,
+fresh output directories and Laser cache, and cached Cargo dependencies.
+I compared the 195 time vectors and 389 private answers with the tracked
+copies. Both were identical. See [the response](AUDIT-RESPONSE.md) for
+the negative controls and [the report](REPORT.md) for the live outcomes.
+
+The store bypass in the review made real calls and ignored their results.
+The ordinary binding checks detect all 123 early returns but miss that
+case. The additional archive deliberately inverts byte equality and
+changes six independent answers. The same seven probes must give the
+expected results in each build. With the store bypass inserted, only
+the store probe failed, even though its trace contained both calls.
+The changed archive and added probes are discarded before integration.
+
+I also checked the order of status publication against lib.rs lines
+312–314. The driver had read the demand flag before announcing readiness.
+A new sequence check failed at test_aw_commands. The corrected protocol
+publishes readiness, requests the atomic read, then decides whether to
+wake before running. C mount now requests the surface name first and
+only reads a present directory after accepting the name. Each refusal
+path has its own request result.
+
+The EXAW writer emits 30 bytes of metadata and Rust copies the two
+typed payloads between the requested fields. The reader verifies the
+header before the host borrows the second length and trailer. A u64
+sum must match exactly. The generated comparison now includes both
+the complete and split encodings, intact fields and the damaged input
+paths. The wide metadata test reaches a total of 8,589,934,620 bytes
+without allocating the two payloads. It establishes the checks on the
+lengths only. Allocation and decoding of a game this large remain
+untested. The host now checks the record size in K before lending
+object bytes, so too-large records need no full slice.
+
+The 61 tests passed on all three arms and Wasm, including a separate
+run with both Rust tree variables unset. Lean approved 273 of 362
+sites. The 89 residuals comprise 56 arithmetic, 18 bounds, nine slice,
+five call precondition and one divisor check. Of these, 69 are local,
+14 belong to base and six to game/host. The Wasm module was 100,296
+bytes on this host with default stack settings.
+
+For the new baseline I ran the same optimized event_time comparison
+while other mutation jobs were active. Over nine pairs of 1,048,576
+conversions the median elapsed times were 5,053,709 ns for Rust and
+6,422,292 ns for K. The median process peaks over five pairs were
+6,144,000 B for Rust and 6,111,232 B for K. The checksum was
+8,956,586,666,667,008 throughout. The ordering of the medians reversed
+from the earlier timing series on the same shared host. These samples
+cannot establish a stable speed or memory advantage. See
+[the latest samples](oracle/bench.txt).

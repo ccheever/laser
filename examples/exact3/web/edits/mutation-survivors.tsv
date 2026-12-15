@@ -1,0 +1,3 @@
+file	line	was	became	reason
+shadow.lsrk	6	>=	>	Only affects a two-byte px suffix with no digits. Both the empty prefix and the unstripped px fail num_css_f64.
+paint_parts.lsrk	199	<	<=	A successful owner prefix appends 21 bytes to a nonnegative cursor. Failure returns -1. Neither returns zero.

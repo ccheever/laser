@@ -8,6 +8,15 @@ pub(crate) fn parse<'a>(
     let mut d = [0; 1120];
     let tag =
         xtc::xtc_trust_publish_parse_checkpoint(s, header.as_bytes(), &mut m, &mut d).unwrap();
+    unpack(s, tag, &m, &d)
+}
+
+fn unpack<'a>(
+    s: &'a [u8],
+    tag: u32,
+    m: &[u64],
+    d: &[u8],
+) -> Result<(&'a str, OriginCheckpoint, Vec<(String, [u8; 64])>)> {
     if tag != 0 {
         let mut reason = [0; 96];
         let n = xtc::xtc_trust_publish_checkpoint_error(tag, &mut reason).unwrap() as usize;
@@ -73,4 +82,59 @@ pub(crate) fn format(header: &str, c: &OriginCheckpoint) -> String {
     assert!(n > 0 && n <= dst.len());
     dst.truncate(n);
     String::from_utf8(dst).unwrap()
+}
+
+pub(crate) fn keys(role: &exact_trust::RoleKeys) -> Vec<u8> {
+    let mut out = Vec::new();
+    for k in &role.keys {
+        out.extend_from_slice(&u32::try_from(k.key_id.len()).unwrap().to_le_bytes());
+        out.extend_from_slice(k.key_id.as_bytes());
+        out.extend_from_slice(&k.public_key);
+    }
+    out
+}
+
+pub(crate) fn rows(sigs: &[(String, [u8; 64])]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(sigs.len() * 128);
+    for (id, sig) in sigs {
+        assert_eq!(id.len(), 64);
+        out.extend_from_slice(id.as_bytes());
+        out.extend_from_slice(sig);
+    }
+    out
+}
+
+pub(crate) fn threshold(
+    role: &exact_trust::RoleKeys,
+    payload: &[u8],
+    sigs: &[(String, [u8; 64])],
+) -> bool {
+    xtc::xtc_trust_publish_threshold(&keys(role), &rows(sigs), payload, role.threshold.into())
+        .unwrap()
+}
+
+pub(crate) fn verify(
+    root: &exact_trust::RootMetadata,
+    digest: [u8; 32],
+    bytes: &[u8],
+) -> Result<OriginCheckpoint> {
+    let mut m = [0; 27];
+    let mut d = [0; 1120];
+    let tag = xtc::xtc_trust_publish_verify_origin(
+        bytes,
+        root.domain.as_bytes(),
+        root.channel.as_bytes(),
+        &digest,
+        &keys(&root.targets),
+        root.version,
+        matches!(
+            root.freshness,
+            exact_trust::FreshnessPolicy::Automated { .. }
+        ),
+        root.targets.threshold.into(),
+        &mut m,
+        &mut d,
+    )
+    .unwrap();
+    Ok(unpack(bytes, tag, &m, &d)?.1)
 }

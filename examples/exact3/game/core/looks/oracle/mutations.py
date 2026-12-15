@@ -3,7 +3,30 @@ import subprocess, re
 here=Path(__file__).parent
 group=here.parent
 spec={
+    'directory':('directory',[
+        ('tail>18446744073709551615-s[3]', 'tail>=18446744073709551615-s[3]'),
+        ('s[3]+(n-1)', 's[3]+n'),
+        ('additional<=limit-count', 'additional<limit-count'),
+        ('if s[2]==18446744073709551615: return 8', 'if false: return 8'),
+        ('at+1==n', 'at+2==n'),
+        ('s[1]-s[1]/2', 's[1]/2'),
+        ('if cmp==0 and more:', 'if false:'),
+        ('s[6]=s[6]+as_u64(held.len)', 's[6]=s[6]+1'),
+    ]),
+    'log_window':('log',[
+        ('since>18446744073709551613', 'since>=18446744073709551613'),
+        ('if since<emptied:', 'if since<=emptied:'),
+        ('var discard=event<=bound', 'var discard=event<bound'),
+        ('discard=next.value<bound', 'discard=next.value<=bound'),
+        ('p.first=mid+1', 'p.first=mid'),
+    ]),
     'restarts':('observer',[
+        ('s[at]>s[2]', 's[at]>=s[2]'),
+        ('if slot==15: slot=at', 'slot=at'),
+        ('if s[at+1]==2: return 2', 'if s[at+1]==2: continue'),
+        ('s[5]=s[slot+2]', 's[5]=0'),
+        ('not present or arg<s[3]', 'arg<s[3]'),
+        ('tag==0 or s[at+2]<s[15]', 's[at+2]<s[15]'),
         ('s[5]<tick','s[5]>tick'),
         ('s[at]<=s[3]','s[at]<s[3]'),
         ('s[last+1]=2','s[last+1]=s[last+1]'),
@@ -85,6 +108,10 @@ def mutate(laser,work,replay):
         tests=[test for test in re.split(r'(?=^pub fn test_gc_looks_)',replay,flags=re.M)
                if test.startswith('pub fn test_gc_looks_'+prefix)]
         tests=[re.split(r'\n(?=\S)',test)[0]+'\n' for test in tests]
+        if file in ('directory','log_window'):
+            dependency='name_work' if file=='directory' else 'decisions'
+            glue+=(group/(dependency+'.lsrk')).read_text()
+            tests.append((here/('edges_'+file+'.lsrk')).read_text())
         if file=='restarts': glue+=(here/'edges_restarts.lsrk').read_text()
         if file=='proof': glue+=(here/'proof_tests.lsrk').read_text().split('pub fn test_gc_looks_proof')[0]
         if file=='publish': glue+=re.search(r'^const GC_LOOKS_HUD: .*$',replay,re.M)[0]+'\n'

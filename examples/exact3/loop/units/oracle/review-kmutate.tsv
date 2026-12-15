@@ -1,0 +1,69 @@
+file	line	class	was	became	result	seconds	source
+review.lsrk	4	1	<	<=	refused	0	for i in 0..<4:
+review.lsrk	4	3	4	3	refused	1	for i in 0..<4:
+review.lsrk	4	3	4	5	SURVIVED	2	for i in 0..<4:
+review.lsrk	5	2	>>	<<	refused	1	dst[at+i]=as_u8((size>>(8*i))&255)
+review.lsrk	5	2	&	|	refused	1	dst[at+i]=as_u8((size>>(8*i))&255)
+review.lsrk	5	2	+	-	refused	1	dst[at+i]=as_u8((size>>(8*i))&255)
+review.lsrk	5	3	8	7	refused	1	dst[at+i]=as_u8((size>>(8*i))&255)
+review.lsrk	5	3	255	254	refused	2	dst[at+i]=as_u8((size>>(8*i))&255)
+review.lsrk	5	3	255	256	refused	1	dst[at+i]=as_u8((size>>(8*i))&255)
+review.lsrk	5	3	8	9	refused	1	dst[at+i]=as_u8((size>>(8*i))&255)
+review.lsrk	6	2	+	-	refused	1	return at+4
+review.lsrk	6	3	4	5	refused	2	return at+4
+review.lsrk	6	3	4	3	refused	1	return at+4
+review.lsrk	11	1	and	or	refused	1	let unsafe_probe=preparing and not lo_units_prepare(command: prepare)
+review.lsrk	11	1	not	(removed)	refused	1	let unsafe_probe=preparing and not lo_units_prepare(command: prepare)
+review.lsrk	17	3	20	21	SURVIVED	1	var digits: FixedArray[u8,20]=fixed_new()
+review.lsrk	17	3	20	19	refused	1	var digits: FixedArray[u8,20]=fixed_new()
+review.lsrk	18	3	0	1	SURVIVED	2	var n: u32=0
+review.lsrk	19	3	0	1	refused	1	var warning: u64=0
+review.lsrk	20	1	not measured	true	refused	1	if not measured:
+review.lsrk	20	1	not	(removed)	refused	1	if not measured:
+review.lsrk	20	1	not measured	false	refused	1	if not measured:
+review.lsrk	21	2	+	-	refused	1	warning=as_u64(absent.len)+as_u64(id.len)+as_u64(declare.len)
+review.lsrk	21	2	+	-	refused	1	warning=as_u64(absent.len)+as_u64(id.len)+as_u64(declare.len)
+review.lsrk	22	1	>	>=	refused	1	else if ms>3500:
+review.lsrk	22	1	ms>3500	true	refused	1	else if ms>3500:
+review.lsrk	22	1	ms>3500	false	refused	1	else if ms>3500:
+review.lsrk	22	3	3500	3501	refused	1	else if ms>3500:
+review.lsrk	22	3	3500	3499	refused	1	else if ms>3500:
+review.lsrk	23	1	false	true	refused	1	n=as_u32(base_digits(bits: ms, is_signed: false, edit dst: digits.as_mut_slice()))
+review.lsrk	24	2	+	-	refused	2	warning=as_u64(over.len+n+maximum.len)
+review.lsrk	24	2	+	-	refused	1	warning=as_u64(over.len+n+maximum.len)
+review.lsrk	25	3	0	1	refused	1	var size: u64=0
+review.lsrk	26	1	command.len!=0	false	refused	1	if command.len!=0: size+=4+as_u64(command.len)
+review.lsrk	26	1	!=	==	refused	1	if command.len!=0: size+=4+as_u64(command.len)
+review.lsrk	26	1	command.len!=0	true	refused	1	if command.len!=0: size+=4+as_u64(command.len)
+review.lsrk	26	2	+	-	refused	1	if command.len!=0: size+=4+as_u64(command.len)
+review.lsrk	26	3	4	3	refused	1	if command.len!=0: size+=4+as_u64(command.len)
+review.lsrk	26	3	0	1	refused	1	if command.len!=0: size+=4+as_u64(command.len)
+review.lsrk	26	3	4	5	refused	1	if command.len!=0: size+=4+as_u64(command.len)
+review.lsrk	27	1	unsafe_probe	true	refused	1	if unsafe_probe: size+=4+as_u64(advice.len)
+review.lsrk	27	1	unsafe_probe	false	refused	1	if unsafe_probe: size+=4+as_u64(advice.len)
+review.lsrk	27	2	+	-	refused	1	if unsafe_probe: size+=4+as_u64(advice.len)
+review.lsrk	27	3	4	3	refused	3	if unsafe_probe: size+=4+as_u64(advice.len)
+review.lsrk	27	3	4	5	refused	1	if unsafe_probe: size+=4+as_u64(advice.len)
+review.lsrk	28	1	!=	==	refused	1	if warning!=0: size+=4+warning
+review.lsrk	28	1	warning!=0	true	refused	1	if warning!=0: size+=4+warning
+review.lsrk	28	1	warning!=0	false	refused	1	if warning!=0: size+=4+warning
+review.lsrk	28	2	+	-	refused	2	if warning!=0: size+=4+warning
+review.lsrk	28	3	4	3	refused	1	if warning!=0: size+=4+warning
+review.lsrk	28	3	4	5	refused	1	if warning!=0: size+=4+warning
+review.lsrk	28	3	0	1	refused	1	if warning!=0: size+=4+warning
+review.lsrk	29	1	size>as_u64(dst.len)	true	refused	1	if size>as_u64(dst.len): return size
+review.lsrk	29	1	>	>=	refused	1	if size>as_u64(dst.len): return size
+review.lsrk	29	1	size>as_u64(dst.len)	false	refused	1	if size>as_u64(dst.len): return size
+review.lsrk	30	3	0	1	refused	1	var at: u32=0
+review.lsrk	31	1	command.len!=0	true	refused	1	if command.len!=0:
+review.lsrk	31	1	!=	==	refused	1	if command.len!=0:
+review.lsrk	31	1	command.len!=0	false	refused	1	if command.len!=0:
+review.lsrk	31	3	0	1	refused	1	if command.len!=0:
+review.lsrk	34	1	unsafe_probe	false	refused	1	if unsafe_probe:
+review.lsrk	34	1	unsafe_probe	true	refused	1	if unsafe_probe:
+review.lsrk	37	1	warning!=0	false	refused	1	if warning!=0:
+review.lsrk	37	1	!=	==	refused	1	if warning!=0:
+review.lsrk	37	1	warning!=0	true	refused	1	if warning!=0:
+review.lsrk	37	3	0	1	refused	1	if warning!=0:
+review.lsrk	39	1	measured	false	refused	1	if measured:
+review.lsrk	39	1	measured	true	refused	1	if measured:

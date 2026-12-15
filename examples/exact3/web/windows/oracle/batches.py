@@ -1,0 +1,55 @@
+"""Run the full test inventory in batches to bound peak linked disk space."""
+import json,subprocess,shlex,re,os
+from collections import Counter
+from pathlib import Path
+
+def inventory(tree):
+    cmd=['cargo','metadata','--manifest-path',str(tree/'Cargo.toml'),'--no-deps','--offline','--locked','--format-version','1']
+    metadata=json.loads(subprocess.check_output(cmd))
+    pkg=next(p for p in metadata['packages'] if p['name']=='exact-static-web')
+    tests=sorted(t['name'] for t in pkg['targets'] if 'test' in t['kind'] and t['test'])
+    assert tests and {'grouped_list','height_drag','events','keyed-stack'}.issubset(tests)
+    yield ['--lib']
+    for i in range(0,len(tests),6):
+        yield [word for test in tests[i:i+6] for word in ['--test',test]]
+    yield ['--doc']
+
+def execute(work,tree,env,runner,stage):
+    host=subprocess.check_output(['rustc','-vV'],text=True).split('host: ')[1].splitlines()[0]
+    env=env.copy()
+    env['CARGO_TARGET_'+host.upper().replace('-','_')+'_RUNNER']='python3 -B '+str(Path('oracle/prune.py').resolve())
+    stats=Counter()
+    trace=Path(env['WINDOWS_TRACE'])
+    trace.write_text('')
+    records=[]
+    errors=[]
+    names=[]
+    for i,options in enumerate(inventory(tree)):
+        command=runner+['cargo','test','--manifest-path',str(tree/'Cargo.toml'),'--offline','--locked','--no-fail-fast','-p','exact-static-web']+options
+        log=work/f'batch-{i}.log'
+        with log.open('w') as fp:
+            code=subprocess.run(command,env=env,stdout=fp,stderr=subprocess.STDOUT).returncode
+        body=log.read_text(errors='replace')
+        counts=Counter()
+        sections=re.split(r'(?m)(?=^ +(?:Running [^\n]+\.rs \(|Doc-tests ))',body)
+        for part in sections:
+            results=re.findall(r'^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',part,re.M)
+            if not results:continue
+            p,f,g=map(int,results[-1])
+            counts.update(passed=p,failed=f,ignored=g,targets=1)
+            if f or 'test result: FAILED.' in part:
+                names.extend(re.findall(r'^test (.+) \.\.\. FAILED$',part,re.M))
+                errors.append(part)
+        if code and not counts['failed']:errors.append(body)
+        print('batch',i,code,dict(counts),flush=True)
+        records.append(dict(command=shlex.join(command).replace(str(work),'$TMPDIR'),exit=code,**counts))
+        stats.update(counts)
+        stage['crate']=dict(stats,exit=max(r['exit'] for r in records),batches=records,failures=names)
+        (work/'batches.json').write_text(json.dumps(stage['crate'],indent=2)+'\n')
+    stage['crate']['observed']=dict(Counter(row.split('\t')[-1] for row in trace.read_text().splitlines()))
+    if errors:
+        output='\n'.join(errors)
+        output=output.replace(str(work),'$TMPDIR').replace(str(os.environ['CARGO_TARGET_DIR']),'$CARGO_TARGET_DIR')
+        output=output.replace(str(Path.cwd().parent),'$WEB').replace(str(Path.home()),'$HOME')
+        output=re.sub(r'(?m)^test [^\n]+ \.\.\. (?:ok|ignored[^\n]*)\n','',output)
+        Path('oracle/failures/crate.txt').write_text('\n'.join(line.rstrip() for line in output.splitlines())+'\n')

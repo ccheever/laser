@@ -173,15 +173,12 @@ pub fn lowered(plan: &Plan) -> Vec<u32> {
 // No combined UIKit answer crosses this interface.
 pub fn stamp_inputs(p:&Plan,jobs:&[u32])->(Vec<u8>,Vec<u8>) {
     use exact_schema::{metrics, MetricValue};
-    use exact_core_plan::presentation;
     let providers=jobs.chunks_exact(3).map(|j|{
         let b=p.bindings.get(j[1] as usize).unwrap();
         let id=b.id as u32;
         let (_,basic,heading,_)=exact_scene_images::uikit_style(id).unwrap();
         let scene=exact_scene::uikit_style(id).is_some_and(|r|r.1);
-        u8::from(basic) | u8::from(heading)<<1 | u8::from(scene)<<2 |
-            u8::from(presentation::carries(p,&b))<<3 |
-            u8::from(presentation::planar_rotation(p,&b).is_some())<<4
+        u8::from(basic) | u8::from(heading)<<1 | u8::from(scene)<<2
     }).collect();
     let words=p.strings.iter().map(|s|{
         let fixed=exact_core_plan::theme_fixed_literal(p,s).is_some();

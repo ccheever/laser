@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+focus.lsrk	5	1	>	>=	refused	2	if flags>15: return -3
+focus.lsrk	9	1	custom	false	refused	2	if custom:
+focus.lsrk	9	1	custom	true	refused	1	if custom:
+focus.lsrk	12	1	(flags&1)!=0	false	refused	1	if (flags&1)!=0:
+focus.lsrk	12	1	!=	==	refused	1	if (flags&1)!=0:
+focus.lsrk	17	1	!=	==	refused	1	if (flags&1)!=0:
+focus.lsrk	27	1	(flags&1)!=0	true	refused	1	if (flags&1)!=0:
+focus.lsrk	35	1	(flags&8)!=0	false	refused	1	if (flags&8)!=0:
+focus.lsrk	35	1	!=	==	refused	2	if (flags&8)!=0:
+focus.lsrk	37	1	(flags&4)!=0	true	refused	1	if (flags&4)!=0:
+focus.lsrk	41	1	(flags&1)!=0	false	refused	1	if (flags&1)!=0:
+focus.lsrk	49	1	or	and	refused	3	if number==0 or call_range==0 or terminal==0: return 0xffffffff
+focus.lsrk	49	1	number==0 or call_range==0 or terminal==0	true	refused	1	if number==0 or call_range==0 or terminal==0: return 0xffffffff
+focus.lsrk	51	1	<=	<	refused	1	if not (n>=0.0 and n<=65536.0): return 0xffffffff
+focus.lsrk	52	1	n==0.0	true	refused	1	if n==0.0: return 0
+focus.lsrk	53	1	n<1.0	true	refused	1	if n<1.0: return 0xffffffff
+focus.lsrk	57	1	(rows<<shift)!=mantissa	false	refused	9	if (rows<<shift)!=mantissa: return 0xffffffff
+focus.lsrk	57	1	(rows<<shift)!=mantissa	true	refused	1	if (rows<<shift)!=mantissa: return 0xffffffff
+focus.lsrk	65	1	or	and	refused	1	if included==0 or arms.len%3!=0: return false
+focus.lsrk	68	1	==	!=	refused	1	if (kind==0 or kind==2) and arms[i*3+2]==0: return false
+focus.lsrk	68	1	==	!=	refused	1	if (kind==0 or kind==2) and arms[i*3+2]==0: return false
+focus.lsrk	68	1	false	true	refused	1	if (kind==0 or kind==2) and arms[i*3+2]==0: return false
+focus.lsrk	82	1	length>targets.len-at or length%3!=0	true	refused	1	if length>targets.len-at or length%3!=0: return 2
+focus.lsrk	82	1	or	and	refused	1	if length>targets.len-at or length%3!=0: return 2
+focus.lsrk	85	1	not web_focus_reachable(included: 1, arms:)	false	refused	1	if not web_focus_reachable(included: 1, arms:): continue
+focus.lsrk	94	1	==	!=	refused	1	if kind==2:
+focus.lsrk	95	1	offset<origin.len and origin[offset+1]!=2	false	refused	1	while offset<origin.len and origin[offset+1]!=2: offset+=3
+focus.lsrk	96	1	==	!=	refused	1	if offset==origin.len or origin[offset]!=arms[i*3]: matched=false
+focus.lsrk	96	1	false	true	refused	1	if offset==origin.len or origin[offset]!=arms[i*3]: matched=false
+focus.lsrk	97	1	<	<=	refused	1	if offset<origin.len: offset+=3
+focus.lsrk	97	1	offset<origin.len	true	refused	1	if offset<origin.len: offset+=3
+focus.lsrk	97	1	offset<origin.len	false	refused	1	if offset<origin.len: offset+=3
+focus.lsrk	101	1	kind!=0 or value!=1	true	refused	1	else if kind!=0 or value!=1:
+focus.lsrk	104	1	matched and depth>0	true	refused	1	if matched and depth>0:
+focus.lsrk	104	1	matched and depth>0	false	refused	1	if matched and depth>0:
+focus.lsrk	108	1	and	or	refused	1	if depth==nearest and local<2: local+=within
+focus.lsrk	108	1	depth==nearest and local<2	false	refused	1	if depth==nearest and local<2: local+=within
+focus.lsrk	110	1	>	>=	refused	2	if nearest>0:
+focus.lsrk	118	1	or	and	refused	1	if enabled==0 or has_id==0 or repeated==0: return 0
+focus.lsrk	121	1	named==0	true	refused	1	if named==0:

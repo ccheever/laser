@@ -1,0 +1,79 @@
+// A synchronous projection of read-only Exact Plan tables. Preserve IDs and ranges.
+use exact_plan::Plan;
+
+pub fn view(p: &Plan, extra: &[String], exports: Option<&[String]>) -> Vec<u8> {
+    let mut tables: [Vec<u32>; 12] = Default::default();
+    let mut data: Vec<u8> = Vec::new();
+    for s in p
+        .strings
+        .iter()
+        .chain(extra.iter().map(String::as_str))
+        .chain(exports.iter().flat_map(|x| x.iter().map(String::as_str)))
+    {
+        tables[0].extend([data.len() as u32, s.len() as u32]);
+        data.extend(s.as_bytes());
+    }
+    for t in &p.types {
+        tables[1].extend([
+            t.kind as u32,
+            t.elem.map_or(u32::MAX, |e| e.0),
+            t.fields.start,
+            t.fields.len,
+            t.name.0,
+        ]);
+    }
+    for f in &p.fields {
+        tables[2].extend([f.name.0, f.ty.0]);
+    }
+    for r in &p.sources {
+        tables[3].extend([r.name.0, r.params.start, r.params.len, r.ty.0]);
+    }
+    for a in &p.source_params {
+        tables[4].push(a.ty.0);
+    }
+    for m in &p.modules {
+        tables[5].extend([
+            m.source.0,
+            m.extension.0,
+            m.declared.0,
+            m.send as u32,
+            m.live as u32,
+            m.substitute.0,
+        ]);
+    }
+    for r in &p.fetches {
+        tables[6].push(r.source.0);
+    }
+    for r in &p.resources {
+        tables[7].push(r.source.0);
+    }
+    for t in &p.theme {
+        tables[8].extend([t.name.0, t.role.0, t.kind as u32]);
+    }
+    for a in &p.actions {
+        let body = p.read_code(p.code(a.body)).0;
+        tables[9].extend([data.len() as u32, body.len() as u32]);
+        data.extend(body);
+    }
+    for i in 0..extra.len() {
+        tables[10].push((p.strings.len() + i) as u32);
+    }
+    for i in 0..exports.unwrap_or_default().len() {
+        tables[11].push((p.strings.len() + extra.len() + i) as u32);
+    }
+    let mut words = vec![0u32; 26];
+    words[25] = exports.is_some() as u32;
+    for (i, (table, width)) in tables
+        .into_iter()
+        .zip([2, 5, 2, 4, 1, 6, 1, 1, 3, 2, 1, 1])
+        .enumerate()
+    {
+        words[2 * i] = u32::try_from(words.len() * 4).unwrap();
+        words[2 * i + 1] = u32::try_from(table.len() / width).unwrap();
+        words.extend(table);
+    }
+    words[24] = u32::try_from(words.len() * 4).unwrap();
+    let mut buf: Vec<u8> = words.into_iter().flat_map(u32::to_le_bytes).collect();
+    buf.extend(data);
+    buf
+}
