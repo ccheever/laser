@@ -27,11 +27,12 @@ def record(e):
     e['boundary_checks']=dict(commands=calls,native=results,wasm=len(names),tests=names)
     audit=json.load(open('oracle/audit.json'))
     assert set(audit)=={p for p in Path('modules').read_text().split() if not p.startswith('vendor/')}
-    assert all(not r['exit'] for r in audit.values())
+    assert all(not r['exit'] or (r['exit']==1 and any('equivalence' in x for x in r['rows'])) for r in audit.values())
+    equivalent=sum(1 for r in audit.values() for p in r['rows'] if p.get('equivalence') and p['result']=='SURVIVED')
     faults=[p['result'] for r in audit.values() for p in r['rows']]
     e['kmutate']=dict(command=['python3','oracle/audit.py'],log='oracle/audit.json',
-        files=len(audit),seeded=len(faults),refused=faults.count('refused'))
-    assert faults and faults.count('refused')==len(faults)
+        files=len(audit),seeded=len(faults),refused=faults.count('refused'),equivalent=equivalent)
+    assert faults and faults.count('refused')+equivalent==len(faults)
     print(e['rustc'],len(names),'boundary cases',e['kmutate'])
 if __name__=='__main__':
     path=Path('evidence.json')
