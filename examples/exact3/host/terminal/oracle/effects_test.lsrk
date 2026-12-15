@@ -152,6 +152,9 @@ pub fn test_term_guard() -> bool:
 	let n=term_unix_guard(edit step: step.as_mut_slice(),alt: true,ok: true,edit dst: buf.as_mut_slice())
 	if n!=15 or not buf.as_slice().eq_at(0,b"\x1b[?1049h\x1b[2J\x1b[H"): return false
 	if term_unix_guard(edit step: step.as_mut_slice(),alt: true,ok: false,edit dst: buf.as_mut_slice())!=0xffffffff: return false
+	let enable=b"\x1b[?2004h\x1b[?1000h\x1b[?1006h\x1b[>1u"
+	if term_unix_guard(edit step: step.as_mut_slice(),alt: true,ok: true,edit dst: buf.as_mut_slice())!=enable.len: return false
+	if not buf.as_slice().eq_at(0,enable): return false
 	step[0]=4
 	if term_unix_guard(edit step: step.as_mut_slice(),alt: false,ok: true,edit dst: buf.as_mut_slice())==0: return false
 	if term_unix_guard(edit step: step.as_mut_slice(),alt: false,ok: false,edit dst: buf.as_mut_slice())!=65: return false
