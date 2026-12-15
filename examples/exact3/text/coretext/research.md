@@ -294,13 +294,25 @@ properties for a K owner. Keep shipping Rust.
 
 [observed] The ledger matches 26 Rust paths and their 13,164 physical
 lines. The mixed suite, release measurements and selected product
-sessions together exercised 77 distinct K exports on 55 named threads.
+sessions together exercised 87 distinct K exports on 55 named threads.
 All 47 named inputs in the seven replayed test files called K. The
 remaining threads come from five judge cases, the private library test
-and two Apple sessions. The 49 required exports are a subset of the
-exports observed. The omission check removes each required symbol from
-the recorded set to verify that the audit would fail. It does not
-modify the executable or replace the separate K mutation tests.
+and two Apple sessions. All 60 required exports appeared in the named
+traces. Removing each one from the trace failed the completeness check.
+
+[observed] A separate audit enumerated every K entry used by the
+installed overlay, including operations reached only by the catalogue
+comparison. Each subprocess returned early from one generated binding
+before calling K. All 95 subprocesses failed, printed the skip marker
+and recorded no completed call to the skipped symbol. The audit used
+81 adapter cases, two library cases and 12 catalogue runs, counting
+one process per entry. These checks detect bypass. The value comparisons
+and mutation tests provide the behavioral evidence.
+
+[observed] A fresh git archive with a missing Rust tree, no target
+directory and an empty compiler cache passed all 87 checks in each
+execution mode. The two plan-specific mixed Apple sessions called 36
+and 33 distinct K entries respectively, including ct_shape in both.
 
 [observed] The stock and adapted suites each reported 57 Core Text
 passes and one failure, plus 73 Apple passes and two failures. The
