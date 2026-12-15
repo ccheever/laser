@@ -710,3 +710,17 @@ tests. Stable names stand in for temporary paths during the three-arm
 replay. The installed binary still runs under the actual checkout and
 its copy outside it in the unmodified tests. All 71 SDK comparisons
 passed in the first run at this pin.
+
+Nine optimized batches of 2,000 quoted strings on the shared Linux
+host gave medians of 4.677 ms for Rust and 22.174 ms for K at this
+pin, about 4.74 times as long for K. The allocation probe counted
+28,000 calls requesting 9,998,000 bytes for Rust and 2,000 calls
+requesting 426,000 bytes for the adapter output. K also borrowed
+1,024 stack bytes. This measures cumulative requested allocation,
+with no peak resident memory measurement. Run ./check.sh bench.
+
+The first root run with 91ed8193 ran out of shared disk space while
+copying files for mutant 21 of excerpt. That invalidated the sample.
+The audit now records the underlying command error if the output
+table was never created. The root driver requires fresh reports
+whose Rust and compiler pins match the run.
