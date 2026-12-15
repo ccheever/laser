@@ -96,9 +96,15 @@ def source(part):
         prefix=vp[:vp.index('// Common currency')]
         assert dep('helpers').startswith(prefix)
         deps=dep('helpers')+vp[len(prefix):]+dep('code')
-        return (deps.replace('@export_abi\n','').replace('pub fn ','fn ')+
+        joined=(deps.replace('@export_abi\n','').replace('pub fn ','fn ')+
                 '\n'+Path('../types.lsrk').read_text()+'\n'+
                 '\n'.join(Path(name+'.lsrk').read_text() for name in parts))
+
+        seen=set()
+        for symbol in re.findall(r'^(?:pub )?(?:fn|const|record|sum|enum) (\w+)',joined,re.M):
+            assert symbol not in seen, f'duplicate joined declaration {symbol}'
+            seen.add(symbol)
+        return joined
 
     return (dep(part).replace('@export_abi\n','').replace('pub fn ','fn ')+'\n'+Path(os.environ.get('CE_TYPES','../types.lsrk')).read_text()
             + '\n' + Path(part+'.lsrk').read_text())
@@ -139,7 +145,7 @@ def build(part):
         assert info['ok'] and info['lean_certify_ok'] and info['verification_mode']=='lean4'
         count=info['lean_approved_sites']
         record[arch]=dict(approved=count,residual=info['lean_total_sites']-count)
-        dest=['-o',work/(name+'.wasm')] if arch=='wasm32' else [
+        dest=['-o',work/(name+'.wasm'),'--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576'] if arch=='wasm32' else [
             '--emit-abi',abi,'--static-lib',abi/('lib'+name+'.a')]
         run(laser,'build',src,*opts,'--release',*dest)
     print(part,record)
@@ -226,7 +232,7 @@ def main():
     one={'commands':['laser verify snapshot_PART.lsrk --lean --target=ARCH --json',
                      'laser build snapshot_PART.lsrk --lean --target=ARCH --release (native ABI archive or wasm)']}
     two={'commands':['laser test replay_PART.lsrk (also each seeded mutation)',
-                     'laser build replay_PART.lsrk --lean --target=wasm32 --release',
+                     'laser build replay_PART.lsrk --lean --target=wasm32 --release --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576',
                      'node oracle/wasm.js replay_PART.wasm']}
     for part in parts:
         one[part]=build(part)
@@ -248,7 +254,7 @@ def main():
     report=dict(k_sha256=hashlib.sha256(source('joined').encode()).hexdigest(),
                 vector_sha256=hashlib.sha256(vectors.read_bytes()).hexdigest(),
                 host=platform.platform(),rustc=run('rustc','--version').strip(),
-                compiler=run('git','-C',Path(laser).resolve().parent,'rev-parse','HEAD').strip(),
+                compiler=os.environ.get('K_PIN') or os.environ.get('LASER_PIN') or run('git','-C',Path(laser).resolve().parent,'rev-parse','HEAD').strip(),
                 exact3=pin.read_text().strip() if pin.exists() else run('git','rev-parse','HEAD',cwd=rust).strip(),
                 source_sha256=digest.hexdigest(),vectors=len(vectors.read_text().splitlines()),
                 rungs={1:one,2:two})
