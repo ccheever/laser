@@ -108,6 +108,11 @@ fn cl_locales_test_metadata(record_type, ty, call, args, words: Slice[u8], site:
 pub fn test_cl_locales_projection_edges() -> bool:
   facets no_gc, fuel
   if cl_locales_row(data: b"\x00\x00\x00\x00\x00\x00\x00\x00\x04", pos: 0).kind!=4: return false
+  if cl_locales_row(data: b"\xff\xff\xff\xff\x00\x00\x00\x00\x00", pos: 0).kind!=CL_NONE: return false
+  if cl_locales_row(data: b"\x00\x00\x00\x00\xff\xff\xff\xff\x01", pos: 0).kind!=CL_NONE: return false
+  if cl_locales_row(data: b"\x00\x00\x00\x00\x07\x00\x00\x00\x021234567", pos: 0).kind!=CL_NONE: return false
+  if cl_locales_row(data: b"\x00\x00\x00\x00\x08\x00\x00\x00\x0212345678", pos: 0).kind!=2: return false
+  if cl_locales_row(data: b"\x00\x00\x00\x00\x09\x00\x00\x00\x02123456789", pos: 0).kind!=CL_NONE: return false
   return cl_locales_row(data: b"\x00\x00\x00\x00\x08\x00\x00\x00\x02", pos: 0).kind==CL_NONE
 
 fn cl_locales_test_format(tag, expected: Slice[u8]) -> bool:
@@ -250,6 +255,7 @@ pub fn test_cl_locales_strings_edges() -> bool:
   if cl_declare_strings(present: true, base: b"ar", tags: b"arx", ends: e.as_slice(), locale: false, format: 0, sets_locale: false, resources: b"", edit order: rows.as_mut_slice())!=CL_NONE: return false
   if cl_declare_strings(present: true, base: b"ar", tags: b"a", ends: e.as_slice(), locale: false, format: 0, sets_locale: false, resources: b"", edit order: rows.as_mut_slice())!=CL_NONE: return false
   if cl_declare_strings(present: true, base: b"ar", tags: b"a\xff", ends: e.as_slice(), locale: false, format: 0, sets_locale: false, resources: b"", edit order: rows.as_mut_slice())!=CL_NONE: return false
+  if cl_strings_rtl(b"ar-a-ok-\xff\xff"): return false
   if cl_strings_text_call(cursor: 0x100000007, shapes: true, key: true, slot: true, argc: 1, named: false, is_string: false, sites: false)!=CL_LOCALES_BAD: return false
   if cl_strings_text_call(cursor: 0x7fffffff00000007, shapes: true, key: true, slot: true, argc: 0x80000000, named: false, is_string: true, sites: false)!=0xfffffffe00000008: return false
   if cl_strings_text_call(cursor: 0x8000000000000007, shapes: true, key: true, slot: true, argc: 0x80000001, named: false, is_string: true, sites: false)!=14: return false

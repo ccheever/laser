@@ -200,3 +200,16 @@ strings. The default dependent observed frames, intersect, live_time,
 media and strings. All six modules were reached in the private fixture.
 The traces are evidence of calls, not branch coverage. No end-to-end K
 replacement of the other lowering groups is implied.
+
+## Audit follow-up
+
+The new seed produced a real disagreement at locale input 50.
+For `de-Adlm-A-💬-Arab-h0-ABCDE-IL` Rust returned true and K false.
+ICU4X Other::try_from_iter consumes each 2–8 byte subtag even when it
+cannot retain it, requiring at least one valid ASCII alphanumeric
+subtag. The old K parser rejected the first invalid subtag anywhere.
+The correction is confined to other extensions. Transform, Unicode
+and private use retain their own validation, and the entry validates
+the whole UTF-8 loan. A separate two-million-tag diagnostic run with
+the same subtag grammar found no further differences. The replay now
+includes the original miss and fifteen adjacent cases.

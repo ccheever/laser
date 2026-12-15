@@ -56,7 +56,7 @@ fn cl_locales_variant_seen(tag: Slice[u8], first, at, n: u32) -> bool:
 @export_abi
 pub fn cl_strings_rtl(tag: Slice[u8]) -> bool:
   facets no_gc, fuel
-  if tag.len==0 or tag[tag.len-1]==45: return false
+  if tag.len==0 or tag[tag.len-1]==45 or not cl_text(tag): return false
   var script: u32=0
   var lang: u64=0
   var region: u64=0
@@ -71,6 +71,7 @@ pub fn cl_strings_rtl(tag: Slice[u8]) -> bool:
     let start=i
     var alpha=true
     var digit=true
+    var valid=true
     var word: u64=0
     var little: u32=0
     while i<tag.len:
@@ -79,7 +80,7 @@ pub fn cl_strings_rtl(tag: Slice[u8]) -> bool:
       if c>=97 and c<=122:
         digit=false
       else:
-        if c<48 or c>57: return false
+        if c<48 or c>57: valid=false
         alpha=false
       word=(word<<8)|as_u64(c)
       little=(little>>8)|(as_u32(c)<<24)
@@ -87,6 +88,11 @@ pub fn cl_strings_rtl(tag: Slice[u8]) -> bool:
     let n=i-start
     if n==0 or n>8: return false
     if i<tag.len: i+=1
+    // ICU Other consumes all 2..8 byte subtags, only retaining ASCII
+    // alphanumeric ones. At least one retained subtag is required.
+    if not valid:
+      if n==1 or ext==0 or ext==116 or ext==117 or ext==120: return false
+      continue
     if n<3: word=word<<8
     if ext==120:
       need=false
