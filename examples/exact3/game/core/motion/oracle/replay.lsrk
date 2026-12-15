@@ -1,0 +1,8 @@
+fn gc_motion_words(rows: Slice[u8]) -> bool:
+	facets fuel
+	let n=rows.len/20
+	for i in 0..<n:
+		let row=rows.tail(i*20)
+		let started=gc_sampling_exact_track_started(tick_lo: row.read_u32_le(0), tick_hi: row.read_u32_le(4), start_lo: row.read_u32_le(8), start_hi: row.read_u32_le(12))
+		if started!=(row.read_u32_le(16)==1): return false
+	return n==225
