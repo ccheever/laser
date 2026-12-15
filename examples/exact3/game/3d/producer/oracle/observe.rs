@@ -101,17 +101,27 @@ fn cores(){
 mod integral;
 fn integrals(){
     let mut buf=vec![];
+    let mut sample=|l:[f64;3],v:[f64;3],metal:f64,rough:f64|{
+        let (a,b)=integral::pair(rough,v[1]);
+        let (s,d)=integral::terms(l,v,0.75,metal,rough);
+        for w in [l[0],l[1],l[2],v[0],v[1],v[2],0.75,metal,rough,a,b,s,d]{
+            buf.extend(w.to_le_bytes());
+        }
+    };
     for i in 0..48usize{
         let rough=[0.0,0.045,0.2,0.5,0.85,1.2][i%6];
         let nv=[0.,0.0001,0.03,0.2,0.4,0.6,0.8,1.0][i/6];
         let v=integral::view(nv);
         let l=integral::view([-0.1,0.,0.5,0.8,1.][i%5]);
         let metal=[0.,1.,0.5][i%3];
-        let (a,b)=integral::pair(rough,nv);
-        let (s,d)=integral::terms(l,v,0.75,metal,rough);
-        for w in [l[0],l[1],l[2],v[0],v[1],v[2],0.75,metal,rough,a,b,s,d]{
-            buf.extend(w.to_le_bytes());
-        }
+        sample(l,v,metal,rough);
     }
+    // Degenerate half vector, negative half-height and negative dot.
+    // The last two view inputs force the polynomial clamps separately.
+    sample([1.,0.,0.],[-1.,0.,0.],0.,0.5);
+    sample([0.,0.25,0.],[0.,-0.5,0.],0.,0.5);
+    sample([1.,0.25,0.],[-0.5,-0.25,0.],0.,0.5);
+    sample([0.,0.5,0.],[0.,16.,0.],0.,1.);
+    sample([0.,0.5,0.],[0.,1.1,0.],0.,0.5);
     std::fs::write("integral.bin",buf).unwrap();
 }

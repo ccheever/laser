@@ -1466,3 +1466,19 @@ ownership and scheduling awaits the later aggregate.
 The 12:49 check was stopped after its cluster child failed, with
 exit 143. A fresh combined check began at 12:54 with the repaired
 cluster replay and 53 Rust lighting rows.
+
+## Extended producer differential
+
+The seed-1 diagnostic sweep rejected 39 of 40 changes. The remaining
+comparison is always true at the last reachable table slot. The first
+lighting sweep rejected 24 of 40. The ledger explains eight equal
+endpoint changes. Five new original Rust cases force the low clamps,
+a zero-length half vector at the horizon, a negative half-height and
+a negative view dot product. Short input and output cases check the
+two exports separately and retain a sentinel. The first 48 original
+lighting rows stayed byte-identical.
+
+The 12:56 standalone producer receipt on 335a4d45 includes these
+53 lighting rows, covers all 27 batches on optimized, checked, Pilot
+and Wasm paths, and refused all 208 directed mutations. Both targets
+recorded 593 Lean approvals and 287 residual checks.

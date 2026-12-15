@@ -2,7 +2,7 @@
 from pathlib import Path
 import shutil
 base=Path('producer/oracle').resolve()
-vectors={'shaders':(48,0),'shadow':(96,24),'mip':(16,12),'mesh':(20,32),'lights':(16,128),'classes':(12,4),'integral':(48,104),'parts':(1,24)}
+vectors={'shaders':(48,0),'shadow':(96,24),'mip':(16,12),'mesh':(20,32),'lights':(16,128),'classes':(12,4),'integral':(53,104),'parts':(1,24)}
 def harvest(run,work,src,flags,update):
     raw=(src/'faults.rs').read_text()
     rows=raw.split('for (fault, from, to) in [',1)[1].split('] {',1)[0]
@@ -228,4 +228,10 @@ mutations += [
  ('if i==3: bit=6','if false: bit=6'),
  ('if i==4: bit=0','if i!=4: bit=0'),
  ('if g3_solids_has(mask:, bit:):','if true:'),
+ ('if e<0.0: e=0.0','if false: e=0.0'),
+ ('if b<0.0: b=0.0','if false: b=0.0'),
+ ('if nh<0.0: nh=0.0','if false: nh=0.0'),
+ ('if dot>0.0: k=k-dot','if true: k=k-dot'),
+ ('if row.len<9 or dst.len<2: return false','if row.len<9 or dst.len<2: return true'),
+ ('if dst.len<2: return false\n\tlet r=g3_solids_rough','if dst.len<2: return true\n\tlet r=g3_solids_rough'),
 ]

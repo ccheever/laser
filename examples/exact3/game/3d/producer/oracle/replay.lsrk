@@ -404,13 +404,18 @@ pub fn test_g3_solids_radiance() -> bool:
 	facets fuel
 	var row: FixedArray[u64,9]=fixed_new()
 	var dst: FixedArray[u64,2]=fixed_new()
-	for i in 0..<48:
+	for i in 0..<53:
 		let b=G3_PRODUCER_INTEGRAL.tail(i*104)
 		for j in 0..<9: row[j]=b.read_u64_le(j*8)
 		if not g3_solids_glossy(roughness: row[8], cosine: row[4], edit dst: dst.as_mut_slice()): return false
 		if dst[0]!=b.read_u64_le(72) or dst[1]!=b.read_u64_le(80): return false
 		if not g3_solids_direct(row: row.as_slice(), edit dst: dst.as_mut_slice()): return false
 		if dst[0]!=b.read_u64_le(88) or dst[1]!=b.read_u64_le(96): return false
+	dst[0]=37
+	if g3_solids_direct(row: row.as_slice().take(8), edit dst: dst.as_mut_slice()): return false
+	if g3_solids_direct(row: row.as_slice(), edit dst: dst.as_mut_slice().take_mut(1)): return false
+	if g3_solids_glossy(roughness: row[8], cosine: row[4], edit dst: dst.as_mut_slice().take_mut(1)): return false
+	if dst[0]!=37: return false
 	return true
 
 @export_abi
