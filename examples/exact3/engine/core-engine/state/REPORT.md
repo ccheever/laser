@@ -58,7 +58,28 @@ peak RSS. See research.md for the control and limitations.
 
 ## Integration
 
-The pinned stock contract target failed with E0063 in the links fixture.
-The dependent exact-engine-worker passed all 41 tests. The engine
-library tests are running. Fixture regeneration cannot count towards
-rung 3. Logs stay under `$CARGO_TARGET_DIR/ce-state`.
+`./check.sh` exits 1. The stock and adapter-backed contract builds both
+exit 101 with the same error.
+
+```text
+error[E0063]: missing field `clipboard` in initializer of `Links`
+ --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1
+```
+
+| Adapter-backed suite | Passed | Failed | Ignored |
+| --- | ---: | ---: | ---: |
+| exact-engine-worker | 41 | 0 | 0 |
+| exact-core-engine library | 89 | 0 | 4 |
+| 19 engine integration targets on original fixtures | 155 | 4 | 2 |
+| Contract target with regenerated fixture, diagnostic only | 78 | 0 | 0 |
+
+The four failures require Lake. The Rust oracle reports
+`lake build: No such file or directory (os error 2)`. See BLOCKERS.md
+for the affected cases. Neither the generated fixture nor the partial
+adapter qualifies the group for rung 3. The fixture is restored after
+the diagnostic. Logs stay under `$CARGO_TARGET_DIR/ce-state`.
+
+The remaining ownership work needs the live session, data, input and
+publication interfaces, plus the nested external Debug formatters.
+Only the state directory changed in the Laser checkout. No upstream
+Rust file, compiler, sibling group or shared declaration was edited.

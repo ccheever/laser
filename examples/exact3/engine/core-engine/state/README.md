@@ -54,7 +54,8 @@ The oracle adds a private test module and a libm dev dependency. The
 stock build restores the manifest, library and all four original modules.
 The adapter adds a static library dependency there. On the known E0063
 failure the harness rebuilds only the external links fixture with the
-pinned emitter, tests the integration targets and restores the fixture.
+pinned emitter, tests the contract target and restores the fixture. It runs the other
+19 targets on their original fixtures with `--no-fail-fast` first.
 That diagnostic cannot qualify the group for rung 3.
 
 ## Ownership at the group boundary
@@ -90,7 +91,7 @@ That diagnostic cannot qualify the group for rung 3.
 There are 902 implementation lines in the four K modules. The dependency
 selection in `support/prerequisites.lsrk` is checked against unchanged
 vendor files by the joiner. Scaffolding totals 959 lines of harness code
-(433 Rust), 799 adapter lines (466 Rust) and 560 lines of K tests. These
+(433 Rust), 814 adapter lines (466 Rust) and 560 lines of K tests. These
 counts exclude generated bindings, data, vendor code and the shell entry
 point. Only paths in coverage.csv contribute to the port total.
 

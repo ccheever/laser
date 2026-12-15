@@ -112,14 +112,14 @@ def main():
     assert sum(report['rungs']['2'][name]['vectors'] for name in parts)==len(raw.splitlines())
     report['rungs']['2']['arms']=['Native -O3','ASan/UBSan forced checks','Pilot','Wasm32']
     print('differential passed')
+    if mode!='replay':
+        (tmp/'differential.json').write_text(json.dumps(report,indent=2)+'\n')
     if mode=='all':
         from adapter.run import integrated
         report['rungs']['3']=integrated(rust,tmp)
         report['rung']=3 if report['rungs']['3']['passed'] else 2
-    if mode!='replay':
-        path=Path('evidence.json') if mode=='all' else tmp/'differential.json'
-        path.write_text(json.dumps(report,indent=2)+'\n')
+        Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
     if mode=='all' and not report['rungs']['3']['passed']:
-        raise SystemExit('Rung 3 blocked by pinned core-link fixture (E0063). See evidence.json.')
+        raise SystemExit('Rung 3 blocked. See evidence.json for the compiler and test failures.')
 
 if __name__=='__main__': main()

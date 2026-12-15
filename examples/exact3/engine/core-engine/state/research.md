@@ -89,3 +89,11 @@ join uses definitions already in the landed groups. Its first version
 mixed tabs and two spaces. Normalizing leading whitespace before joining
 cleared that parsing failure. The lead still needs the group dependency
 lists. Missing vendor symbols and the stale Rust fixture are independent.
+
+The original fixture run stopped at a Rust oracle whose build needs
+Lake. A separate cargo invocation now includes every other integration
+target with `--no-fail-fast`. The pinned stock and adapted builds both
+reject the contract fixture, and the regenerated contract runs separately.
+The only four failing tests in the other targets stopped while building
+the Lean interpreter. Laser's own Lean certificate checker ran normally.
+The probe has no claim about the missing interpreter comparisons.
