@@ -30,7 +30,7 @@ def run(*args, cwd=None, reject=False):
 
 
 def sources():
-    files = ["vendor/base/text","vendor/base/libm/integral","vendor/base/libm/roots",
+    files = ["vendor/base/text","vendor/base/order","vendor/base/libm/integral","vendor/base/libm/roots",
              "types","keys","keymap","remote","glyphs","font","frame","typing",
              "pointer","host","paint","answer","bdf"]
     return "\n".join(Path(name+".lsrk").read_text().expandtabs(2) for name in files)

@@ -59,11 +59,7 @@ where
                 flags & (flag::FOCUSABLE | flag::EDITABLE) != 0,
             )
             .unwrap();
-            if focus != 8589934592 {
-                self.focus = (focus != 0).then_some(focus as u32);
-                self.ring = false;
-                self.stale = true;
-            }
+            k::lx_focus_by(&mut self.session, focus, 1).unwrap();
         }
         if op == 3 || op == 4 {
             match k::lx_activate(

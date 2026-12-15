@@ -3,13 +3,13 @@ host/linux/build.rs,86,build,partial,1,bdf.lsrk glyphs.lsrk,K decodes the suppor
 host/linux/src/answer.rs,128,src,partial,3,answer.lsrk,K consumes answer and drop tokens. Rust retains mailbox and payloads plus locking and wake
 host/linux/src/font.rs,122,src,partial,3,font.lsrk glyphs.lsrk,Glyphs and wrap and measurement. Rust assembles borrowed runs and returns owned strings
 host/linux/src/frame.rs,384,src,partial,3,frame.lsrk types.lsrk,K geometry and pixel operations. Rust holds public vectors and clip record projections
-host/linux/src/host.rs,971,src,partial,3,host.lsrk,K quiet-pass and command decisions plus scroll and strike. Rust retains engine and session maps and publication
+host/linux/src/host.rs,971,src,partial,3,host.lsrk,K owns session flags and pending revision and focus and size and pass control and command selection. Rust holds engine and maps and painted frame
 host/linux/src/host/pointer.rs,183,src,partial,3,pointer.lsrk,K contact and hit state. Rust projects controls and requests engine events
-host/linux/src/host/typing.rs,163,src,partial,3,typing.lsrk,K modifier and key actions plus tab and editing. Rust owns keyboard table and dispatch
+host/linux/src/host/typing.rs,163,src,partial,3,typing.lsrk,K retained modifiers and key actions plus tab and editing. Rust owns keyboard table and dispatch
 host/linux/src/keymap.rs,117,src,complete,3,keymap.lsrk,K table and lookup for both shift states. Rust caches immutable pool for static borrows
 host/linux/src/keys.rs,141,src,complete,3,keys.lsrk,K owns modifier mapping and key names and UTF-8 chord matching
 host/linux/src/lib.rs,24,src,untouched,0,,Rust module and public reexport surface
-host/linux/src/paint.rs,449,src,partial,3,paint.lsrk,K opacity and alignment and control geometry. Rust retains traversal and native callback
+host/linux/src/paint.rs,449,src,partial,3,paint.lsrk,K owns child order and masking and visibility and draw decisions and geometry. Rust retains tree walk and native records and callback
 host/linux/src/remote.rs,135,src,complete,3,remote.lsrk types.lsrk,K owns directional candidate selection and stable ties
 host/linux/src/wayland.rs,630,src,untouched,0,,Platform dispatch and buffer ownership
 host/linux/tests/answers.rs,96,test,replayed,3,oracle/adapter,3 unchanged integration cases

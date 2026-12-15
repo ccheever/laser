@@ -5,8 +5,8 @@ remote.lsrk	8	1	==	!=	refused	18	if d==2: return LxEdges(near: -r, far: -l, low:
 frame.lsrk	243	1	<	<=	refused	8	while x<cols.right:
 font.lsrk	14	1	>	>=	SURVIVED	10	if row>18: return 0
 answer.lsrk	7	1	dropped	false	refused	11	if dropped:
-host.lsrk	56	1	tag==5	false	refused	9	if tag==5: return 4
-paint.lsrk	39	1	ink	true	refused	8	if ink: return lx_faded(rgba: LX_INK,alpha:)
+host.lsrk	51	1	<	<=	refused	7	if tag<4: return 1
+paint.lsrk	71	1	i>0 and as_i64(ranks[i])<as_i64(ranks[i-1])	false	refused	13	if i>0 and as_i64(ranks[i])<as_i64(ranks[i-1]):
 pointer.lsrk	79	1	state[6]==0	true	refused	11	if state[6]==0:
-typing.lsrk	91	1	n>dst.len or added>dst.len-n	false	refused	9	if n>dst.len or added>dst.len-n: return 0xffffffff
+typing.lsrk	91	1	n>dst.len or added>dst.len-n	false	refused	10	if n>dst.len or added>dst.len-n: return 0xffffffff
 bdf.lsrk	106	1	==	!=	refused	13	if v==0: return number

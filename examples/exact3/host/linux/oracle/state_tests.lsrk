@@ -79,3 +79,50 @@ pub fn test_lx_bdf_refusal() -> bool:
   if lx_bdf(src: b"DWIDTH 5\nENDCHAR\n",edit dst: dst.as_mut_slice())!=2: return false
   if lx_bdf(src: b"DWIDTH ?\nENDCHAR\n",edit dst: dst.as_mut_slice())!=1: return false
   return lx_bdf(src: b"ENCODING 32\nBITMAP\n",edit dst: dst.as_mut_slice())==2
+
+pub fn test_lx_publication() -> bool:
+  var s: FixedArray[u64,13]=fixed_new()
+  var r: FixedArray[u64,1]=fixed_new()
+  if lx_boot(edit state: s.as_mut_slice().take_mut(12),w: 4,h: 2): return false
+  if not lx_boot(edit state: s.as_mut_slice(),w: 4,h: 2): return false
+  if not lx_stale(s.as_slice()) or lx_size(s.as_slice())!=8589934596: return false
+  if not lx_revision(edit state: s.as_mut_slice(),revision: 42): return false
+  if lx_revision(edit state: s.as_mut_slice(),revision: 43): return false
+  if lx_present(edit state: s.as_mut_slice(),edit receipt: r.as_mut_slice().take_mut(0))!=2: return false
+  if not lx_pending(s.as_slice()) or not lx_stale(s.as_slice()): return false
+  if lx_present(edit state: s.as_mut_slice(),edit receipt: r.as_mut_slice())!=1 or r[0]!=42: return false
+  if lx_pending(s.as_slice()) or lx_stale(s.as_slice()): return false
+  if lx_present(edit state: s.as_mut_slice(),edit receipt: r.as_mut_slice())!=0: return false
+  if not lx_changed(edit state: s.as_mut_slice(),posted: true): return false
+  for i in 0..<3:
+    let step=lx_finish_pass(edit state: s.as_mut_slice(),index: i,calls: i==0,work: false,commands: false,mail: false)
+    if (step==1)!=(i==2): return false
+  return true
+
+pub fn test_lx_session() -> bool:
+  var s: FixedArray[u64,13]=fixed_new()
+  if not lx_boot(edit state: s.as_mut_slice(),w: 1,h: 2): return false
+  if lx_ask(edit state: s.as_mut_slice())!=1 or lx_ask(edit state: s.as_mut_slice())!=2: return false
+  if not lx_keyboard(edit state: s.as_mut_slice(),field: 4294967296): return false
+  if lx_keyboard(edit state: s.as_mut_slice(),field: 4294967297): return false
+  if not lx_keyboard(edit state: s.as_mut_slice(),field: 0): return false
+  if not lx_focus_by(edit state: s.as_mut_slice(),node: 4294967296,source: 1): return false
+  if lx_indicators(state: s.as_slice(),field: false,keyboard: true)!=0: return false
+  if lx_indicators(state: s.as_slice(),field: true,keyboard: true)!=3: return false
+  if not lx_show_focus(edit state: s.as_mut_slice()): return false
+  if lx_indicators(state: s.as_slice(),field: false,keyboard: true)!=1: return false
+  return lx_focus(s.as_slice())==4294967296
+
+pub fn test_lx_paint_order() -> bool:
+  facets fuel
+  var ranks: FixedArray[u64,4]=fixed_new()
+  ranks[0]=2
+  ranks[2]=18446744073709551615
+  var order: FixedArray[u32,4]=fixed_new()
+  if lx_children(ranks: ranks.as_slice(),edit order: order.as_mut_slice().take_mut(3)): return false
+  if not lx_children(ranks: ranks.as_slice(),edit order: order.as_mut_slice()): return false
+  if order[0]!=2 or order[1]!=1 or order[2]!=3 or order[3]!=0: return false
+  var buf: FixedArray[u8,6]=fixed_new()
+  if lx_display(value: b"a\xcc\x81",placeholder: b"",secure: true,edit dst: buf.as_mut_slice())!=2: return false
+  if not buf.as_slice().eq_at(0,b"**"): return false
+  return lx_paint_actions(role: true,text: false,delegated: true,reachable: true,inert: false,scrolls: true)==4

@@ -3,6 +3,10 @@ import re
 
 # Select one existing oracle result (or private transition check) per fault.
 seeds = [
+    ("present", "receipt[0]=state[LX_REV]", "receipt[0]=0", "test_lx_publication"),
+    ("keyboard", "field!=0", "field==0", "test_lx_session"),
+    ("display", "dst[n]=42", "dst[n]=43", "test_lx_paint_order"),
+    ("children", "as_i64(ranks[i])<", "false and as_i64(ranks[i])>", "test_lx_paint_order"),
     ("bit", "1<<i", "2<<i", "bit 42 "),
     ("held", "bits>>", "0>>", "held 8 "),
     ("key match", "code>=160", "code>=1", "key 1 1 "),

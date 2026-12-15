@@ -94,3 +94,15 @@ pub fn lx_edit(text,name: Slice[u8],edit dst: Slice[u8]) -> u32:
   for i in 0..<added:
     dst[n+i]=name[i]
   return n+added
+
+@export_abi
+pub fn lx_reset_keys(edit state: Slice[u64],codes: Slice[u32]) -> bool:
+  state[LX_MODIFIERS]=as_u64(lx_held_codes(codes))
+  return true
+
+@export_abi
+pub fn lx_key_event(edit state: Slice[u64],code: u32,down,repeated: bool) -> u32:
+  let bits=as_u32(state[LX_MODIFIERS])
+  let v=lx_physical(bits:,code:,down:,repeated:)
+  state[LX_MODIFIERS]=as_u64(v&255)
+  return v

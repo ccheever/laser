@@ -95,3 +95,107 @@ def install(root, d):
 ''')
     section("paint.rs","        let spare = rect.w", "        let top = rect.y",'''        let left=crate::k::lx_left(rect.x,rect.w,font::width(line.trim_end()),scale,alignment as u32).unwrap();
 ''')
+
+    # Keep the Rust types that belong to the engine, platform or app.
+    # The 13 words are a private K session loan. Rust never reads a slot.
+    host_rs=src/"host.rs"
+    text=host_rs.read_text()
+    import re
+    fields="calls_asked|size|unshown|focus|prevented|posted|closed|stale|typing|modifiers|ring"
+    a=text.index("    calls_asked: u64,")
+    b=text.index("\n}",a)
+    body=re.sub(r"^    (?:"+fields+r"): .*\n?", "",text[a:b],flags=re.M)
+    body=re.sub(r"^    ///.*\n?", "",body,flags=re.M)
+    text=text[:a]+"    session: [u64;13],\n"+body+text[b:]
+    a=text.index("            calls_asked: 0,")
+    b=text.index("            contact:",a)
+    body=re.sub(r"^            (?:"+fields+r")(?:: .*)?,?\n", "",text[a:b],flags=re.M)
+    text=text[:a]+"""            session: {
+                let mut s=[0;13];
+                assert!(crate::k::lx_boot(&mut s,size.0,size.1).unwrap());
+                s
+            },
+"""+body+text[b:]
+    host_rs.write_text(text)
+    section("host.rs","        self.stale = false;", "            self.engine.acknowledge",'''        let mut receipt=[0u64];
+        if crate::k::lx_present(&mut self.session,&mut receipt).unwrap()==1 {
+            let revision=receipt[0];
+''')
+    section("host.rs","        self.calls_asked += 1;", "        let mut reader",'''        let id=crate::k::lx_ask(&mut self.session).unwrap();
+        assert_ne!(id,0);
+        self.asked.insert(id,call.capability.clone());
+        let answer=Answer::to(id,self.mailbox.clone());
+''')
+    section("host.rs","        let field = self.focus.filter", "        paint_with(",'''        let focus=self.focus();
+        let indicators=crate::k::lx_indicators(&self.session,focus.is_some_and(|f|self.editable(f)),self.keys==Keys::Keyboard).unwrap();
+''')
+    patch("host.rs",[
+        ("self.focus.filter(|_| self.ring).or(field)", "focus.filter(|_|indicators&1!=0)"),
+        ("field.filter(|_| self.keys == Keys::Keyboard)", "focus.filter(|_|indicators&2!=0)"),
+        ("self.focus = Some(node);\n        self.ring = true;\n        self.stale = true;",
+         "crate::k::lx_focus_by(&mut self.session,4294967296+node as u64,2).unwrap();"),
+        ("self.focus = Some(node);","self.set_focus(Some(node));"),
+        ("self.focus = None;","crate::k::lx_focus_by(&mut self.session,0,3).unwrap();"),
+        ("self.focus = node;\n        self.stale = true;", "crate::k::lx_focus_by(&mut self.session,node.map_or(0,|n|4294967296+n as u64),0).unwrap();"),
+        ("        self.focus\n    }","        let v=crate::k::lx_focus(&self.session).unwrap();\n        (v!=0).then_some(v as u32)\n    }"),
+        ("self.focus.", "self.focus()."),
+        ("self.focus\n", "self.focus()\n"),
+        ("self.size = size;","crate::k::lx_resize(&mut self.session,size.0,size.1).unwrap();"),
+        ("        self.size\n", "        let v=crate::k::lx_size(&self.session).unwrap();\n        (v as u32,(v>>32) as u32)\n"),
+        ("size: self.size,", "size: self.size(),"),
+        ("self.unshown.is_some()", "crate::k::lx_pending(&self.session).unwrap()"),
+        ("self.unshown.is_none()", "!crate::k::lx_pending(&self.session).unwrap()"),
+        ("self.unshown = Some(revision.header.revision);","assert!(crate::k::lx_revision(&mut self.session,revision.header.revision).unwrap());"),
+        ("self.typing = None;", "crate::k::lx_keyboard(&mut self.session,0).unwrap();"),
+        (".as_mut().filter(|_| self.typing.is_none())", ".as_mut()"),
+        ("self.typing = Some(field);","if !crate::k::lx_keyboard(&mut self.session,4294967296+field as u64).unwrap(){return}"),
+        ("crate::k::lx_pass(pass,busy.0,busy.1,busy.2,busy.3,self.posted)", "crate::k::lx_finish_pass(&mut self.session,pass,busy.0,busy.1,busy.2,busy.3)"),
+        ("            self.posted=step&4!=0;\n",""),
+        ("self.stale = true;\n        self.posted = true;", "crate::k::lx_changed(&mut self.session,true).unwrap();"),
+        ("self.stale |= self.given.len() != before;","if self.given.len()!=before {crate::k::lx_changed(&mut self.session,false).unwrap();}"),
+        ("self.stale = true;", "crate::k::lx_changed(&mut self.session,false).unwrap();"),
+        ("        self.stale\n","        crate::k::lx_stale(&self.session).unwrap()\n"),
+        ("self.prevented = false;", "crate::k::lx_flags(&mut self.session,0).unwrap();"),
+        ("1=>self.prevented=true,\n            2=>self.closed=true,", "op @ (1|2)=>{crate::k::lx_flags(&mut self.session,op).unwrap();},"),
+        ("self.prevented || self.closed","crate::k::lx_consumed(&self.session,true).unwrap()"),
+        ("match self.closed", "match crate::k::lx_consumed(&self.session,false).unwrap()"),
+    ])
+    section("paint.rs","        let mut children = item.children.clone();","            node(view, out, child",'''        let ranks:Vec<u64>=item.children.iter().map(|&c|
+            snapshot.row::<PaintOrder>(c).map_or(0,|(order,_)|order.rank as u64)).collect();
+        let mut order=vec![0;ranks.len()];
+        assert!(crate::k::lx_children(&ranks,&mut order).unwrap());
+        for at in order {
+            let child=item.children[at as usize];
+''')
+    section("paint.rs","            let most = (content - record.height)", "            out.scrollers.push",'''            let offset=crate::k::lx_paint_offset(view.scroll.get(&id).copied().unwrap_or_default(),record.height,content).unwrap();
+''')
+    section("paint.rs","            let (shown, colour) = match", "            let within = rect.inset",'''            let mut buffer=vec![0;value.len().max(placeholder.len())];
+            let n=crate::k::lx_display(value.as_bytes(),placeholder.as_bytes(),meta.is_some_and(|m|m.secure),&mut buffer).unwrap();
+            buffer.truncate(n as usize);
+            let shown=String::from_utf8(buffer).unwrap();
+            let colour=if value.is_empty(){faded(DISABLED_INK,alpha)}else{ink};
+''')
+    patch("paint.rs",[
+        ("snapshot.navigation_covered(id) || (!in_dialog && is_dialog(meta))",
+         "!crate::k::lx_visible_node(snapshot.navigation_covered(id),in_dialog,is_dialog(meta)).unwrap()"),
+        ("if kind.drawn_by_role() && !delegated {",'''let actions=crate::k::lx_paint_actions(kind.drawn_by_role(),kind==Kind::Text,delegated,
+            record.flags & (flag::PRESSABLE|flag::EDITABLE|flag::FOCUSABLE)!=0,snapshot.inert(id),record.flags&flag::SCROLLS!=0).unwrap();
+    if actions&1!=0 {'''),
+        ("else if kind == Kind::Text && !delegated", "else if actions&2!=0"),
+        ("let reachable = flag::PRESSABLE | flag::EDITABLE | flag::FOCUSABLE;",""),
+        ("record.flags & reachable != 0 && !snapshot.inert(id)", "actions&4!=0"),
+        ("if !kind.drawn_by_role()", "if actions&8!=0"),
+        ("if record.flags & flag::SCROLLS != 0", "if actions&16!=0"),
+        ("rx.round() as i32, ry.round() as i32","crate::k::lx_round_edge(rx.to_bits()).unwrap(),crate::k::lx_round_edge(ry.to_bits()).unwrap()"),
+        ("w.round() as i32","crate::k::lx_round_edge(w.to_bits()).unwrap()"),
+        ("below.origin.1 -= offset.round();","below.origin.1-=f32::from_bits(crate::k::base_roundf(offset.to_bits()).unwrap());"),
+    ])
+    section("host.rs","        let presses = matches!", "        let declares",'''        if !crate::k::lx_shortcut_allowed(key.as_bytes(),held.mask(),self.focus().is_some_and(|n|self.button(n))).unwrap(){return None;}
+''')
+    section("host.rs","            chords\n                .split_ascii_whitespace()", "\n        };",'''            crate::k::lx_declares(chords.as_bytes(),key.as_bytes(),held.mask()).unwrap()''')
+    section("host.rs","        chords.unwrap_or(\"\").split_ascii_whitespace()", "\n    }",'''        names.into_iter().any(|name|crate::k::lx_declares(chords.unwrap_or("").as_bytes(),name.as_bytes(),0).unwrap())''')
+    section("host.rs","            let takes =\n", "\n        };",'''            let meta=self.companion.nodes.get(&node);
+            crate::k::lx_stop(flags&flag::DISABLED!=0,flags&flag::FOCUSABLE!=0,flags&flag::EDITABLE!=0,
+                meta.is_some_and(|m|m.negative_tab_index),keyed,
+                !keyed && meta.is_some_and(|m|self.keyed(m.aria_keyshortcuts.as_deref()))).unwrap()''')
+    patch("host.rs",[("use crate::keys::{chord_matches, Held, Key, Keys};","use crate::keys::{Held, Key, Keys};")])

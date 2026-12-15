@@ -14,10 +14,10 @@ where
 {
     pub fn keys_are(&mut self, keys: Keys) {
         self.keys = keys;
-        self.stale = true;
+        k::lx_changed(&mut self.session, false).unwrap();
     }
     pub fn keys_held(&mut self, codes: &[u32]) {
-        self.modifiers = k::lx_held_codes(codes).unwrap() as u8;
+        k::lx_reset_keys(&mut self.session, codes).unwrap();
     }
     pub fn key_down(&mut self, code: u32, repeat: bool) -> Result<After, String> {
         if let Keys::Keypad(pad) = self.keys {
@@ -27,16 +27,15 @@ where
                 None => Ok(After::Stay),
             };
         }
-        let r = k::lx_physical(self.modifiers.into(), code, true, repeat).unwrap();
-        self.modifiers = r as u8;
+        let r = k::lx_key_event(&mut self.session, code, true, repeat).unwrap();
         if r & 256 == 0 {
             return Ok(After::Stay);
         }
-        let held = Held::of(self.modifiers);
+        let held = Held::of(r as u8);
         self.stroke(keymap::key(code, held.shift).unwrap().1, held, repeat)
     }
     pub fn key_up(&mut self, code: u32) {
-        self.modifiers = k::lx_physical(self.modifiers.into(), code, false, false).unwrap() as u8;
+        k::lx_key_event(&mut self.session, code, false, false).unwrap();
     }
     pub fn stroke(&mut self, name: &str, held: Held, repeat: bool) -> Result<After, String> {
         let field = |s: &Self| s.live_focus().filter(|&f| s.editable(f));
@@ -63,8 +62,7 @@ where
         if op == 0 {
             return Ok(self.after());
         }
-        self.stale |= !self.ring;
-        self.ring = true;
+        k::lx_show_focus(&mut self.session).unwrap();
         match op {
             1 => {}
             2 => {
@@ -72,7 +70,7 @@ where
                 let next = k::lx_tab(
                     &self.snapshot.all_reading_order(),
                     &stops,
-                    self.focus.map_or(0, |n| 4294967296 + n as u64),
+                    k::lx_focus(&self.session).unwrap(),
                     held.shift,
                 )
                 .unwrap();
