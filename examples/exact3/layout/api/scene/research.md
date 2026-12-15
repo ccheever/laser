@@ -145,3 +145,16 @@ The file also retains explanations for the earlier receipt sample
 where the selection changed with the new loop guard. A mutation that
 only disables an optimization can preserve values and charges but
 increase runtime. The sample does not establish fault completeness.
+
+## Integrated result
+
+The full scene gate on 2f0700f0 and Rust 1.100.1 passed native64 and
+wasm32 verification and release builds. Each target retained 1,886
+runtime checks with 2,129 of 4,015 sites approved. The K run passed
+195 vector tests and 14 private tests on optimized native, ASan/UBSan
+and Pilot. The Wasm replay matched 188 vectors. The 66 deliberate faults
+were rejected on all three builds. The Rust overlay passed all 112
+exact-layout tests and all 67 exact-layout-flex tests, including the
+normally ignored cases. See [evidence.json](evidence.json) for the source
+hashes and commands. The supplemental fault study and constructor timing
+above predate the final compiler update.
