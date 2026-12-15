@@ -83,3 +83,28 @@ The audit found no Rust implementation fallback in the three portable
 modules. The adapter continues to check span widths before packing.
 Infallible APIs still have no recoverable error for a span over the u32
 ABI limit. The platform JNI and Android files remain outside the K claim.
+
+## Independent edits and the new sample
+
+I applied each of M2, M5, M8 and M9 in isolation to a scratch copy.
+The unchanged Wasm sample passed. Each edited sample failed its named
+test, as did the two individual F1 reversions. I also linked a fresh
+native library for each M edit and ran the stock comparison. The first
+disagreements were PRJ1 case 10 for M2, Line case 24 for M5, PRJ1 case 2
+for M8 and the two-target scrub query above for M9.
+
+The [new inventory](oracle/mutation-response.tsv) records 40 changes
+per implementation file. Each invocation of `kmutate` used the copy's
+joined K and committed tests via `./check.sh sample`. Of 400 changes,
+380 failed immediately, including build failures. No timeout counted as
+a failure. The sample spans test revisions as the checks were added.
+
+Six chart changes exposed further gaps. [The boundary test](oracle/edges.lsrk)
+now checks invalid UTF-8 in raw label bytes, CR/LF/pipe replacement,
+the inclusive maximum on both viewport axes, a short output buffer,
+and the error strings for statuses 15 and 18. I reapplied each change,
+including both operator positions on ambiguous lines. All six failed.
+The [equivalence table](mutation-survivors.tsv) explains the remaining
+14 changes. For example, the next sweep check also skips nonpositive
+pie slices, and reassigning an identical binary64 maximum preserves
+all bits.

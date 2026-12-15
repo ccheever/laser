@@ -305,3 +305,33 @@ Fourteen equivalent changes are explained in the survivor table. No
 job timed out. Each follow-up applied the recorded edit again at every
 matching operator position where the line was ambiguous. This sample
 spans revisions of the tests as new cases were added.
+
+## Independent audit follow-up
+
+The reviewer found two sign errors that ordinary floating-point equality
+could hide. Replaying the Line and Bar examples against the old loop
+returned false in both Wasm exports. Both minima now have the binary32
+word 0x80000000. The loop compares finite binary64 encodings only on
+ties. PRJ1 has the opposite requirement. The Rust delta test uses
+numeric equality, so identical NaNs count as changed and the two zero
+signs count as unchanged. The new tests inspect the frame itself.
+
+The [audit response](AUDIT-RESPONSE.md) links each failure to a check.
+The first clean archive after those fixes was ad96f1802. With compiler
+91ed8193 and Rust 1.100.1, the unchanged vectors matched 425 observations
+from 152 frames. The three native test arms and release Wasm passed
+all 37 cases. The sanitizer stall seen by the reviewer did not recur.
+The new generated comparisons matched one million calls per writer.
+PRJ1 produced 375,000 full frames, 624,968 deltas and 32 refusals.
+Across the six marks the two implementations agreed on 966,043 successful
+charts and 33,957 refusals. The platform Pie comparison also found zero
+different charts on this macOS arm64 host. The trig functions in isolation
+still differ from the platform on some inputs, as recorded in the evidence.
+
+The new sample exposed six more chart gaps. A typed Rust string cannot
+exercise invalid UTF-8, and the public adapter provides a full wire
+buffer. The private K tests can supply raw bytes and short slices.
+They also test the two viewport limits independently, each delimiter
+and the error text for the size and coordinate failures. Repeating
+the edits against those tests left 14 explained equivalents in 400
+changes. This sample cannot establish exhaustive mutation coverage.
