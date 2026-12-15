@@ -66,7 +66,7 @@ def skip_checks(work,env,stage,clean):
     required.update('web_media_'+x for x in 'read next literal quote row runtime wire hooks after_patch'.split())
     required.update('web_img_dims_'+x for x in ('binding','write','decode'))
     required.update(['web_images_name','plan_code_iter','plan_is_literal'])
-    required.update(['web_assets_resource','web_assets_url','web_assets_reuse','web_assets_hashed_path'])
+    required.update(['web_assets_resource','web_assets_url','web_assets_reuse','web_assets_hashed_path','web_assets_link'])
     stage['binding_calls']=observed
     stage['skipped_entries']=refused={}
     trace=work/'skip.abi'

@@ -3,6 +3,8 @@ from pathlib import Path
 import tempfile,subprocess,sys,shutil
 
 faults=[
+    ('installed refusal','b"the installed asset changed"','b"the installed asset changed!"'),
+    ('link length','job[5]=old[4]','job[5]=old[3]'),
     ('key order','return x.slot<y.slot','return x.slot>y.slot'),
     ('key lookup','if order==0: return as_i64(mid)+1','if order==0: return as_i64(mid)'),
     ('cache permutation','table[i*3+2]=item.slot+1','table[i*3+2]=item.slot'),

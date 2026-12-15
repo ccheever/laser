@@ -17,6 +17,16 @@ fn resource_rows() {
 }
 #[test]
 fn file_identity() {
+    let mut job = [0; 6];
+    let mut msg = [0; 48];
+    assert_eq!(
+        k::web_assets_link(0, 1, 0, 0, &[], &[], &mut job, &mut msg).unwrap(),
+        5
+    );
+    assert_eq!(
+        &msg[..job[5] as usize],
+        b"the asset has no installed artifact"
+    );
     assert_eq!(k::web_assets_reuse(false, &[], &[]).unwrap(), 1);
     assert_eq!(k::web_assets_reuse(true, &[0; 6], &[1; 6]).unwrap(), 2);
 }

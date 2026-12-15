@@ -41,18 +41,43 @@ impl Stamp {
 impl Fingerprint {
     pub fn reuse(&self, to: &Path) -> io::Result<(u64, Option<usize>)> {
         let e = self.emitted.as_ref();
-        let now = e.map(|v| Stamp::read(&v.path, false)).transpose()?;
         let old = e.map(|v| v.stamp.wire()).unwrap_or_default();
-        let stamp = now.map(|v| v.wire()).unwrap_or_default();
-        match k::web_assets_reuse(e.is_some(), &old, &stamp).unwrap() {
-            1 => Err(io::Error::other("the asset has no installed artifact")),
-            2 => Err(io::Error::other("the installed asset changed")),
-            0 => {
-                let v = e.unwrap();
-                fs::hard_link(&v.path, to)?;
-                Ok((v.stamp.len, v.brotli))
+        let mut current = [0; 6];
+        let mut job = [0; 6];
+        let mut message = [0; 48];
+        let mut error = None;
+        loop {
+            let code = k::web_assets_link(
+                job[0],
+                1,
+                e.is_some() as u32,
+                error.is_some() as u32,
+                &old,
+                &current,
+                &mut job,
+                &mut message,
+            )
+            .unwrap();
+            match code {
+                0 => return Ok((job[5], e.unwrap().brotli)),
+                5 if job[4] == 3 => return Err(error.unwrap()),
+                5 => {
+                    return Err(io::Error::other(
+                        std::str::from_utf8(&message[..job[5] as usize])
+                            .unwrap()
+                            .to_owned(),
+                    ))
+                }
+                3 => {}
+                _ => unreachable!(),
             }
-            _ => unreachable!(),
+            let path = &e.unwrap().path;
+            error = match job[2] {
+                1 => Stamp::read(path, false).map(|s| current = s.wire()),
+                2 => fs::hard_link(path, to),
+                _ => unreachable!(),
+            }
+            .err();
         }
     }
 

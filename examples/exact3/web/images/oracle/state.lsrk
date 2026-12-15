@@ -558,3 +558,42 @@ pub fn test_web_images_lookup_end() -> u32:
 	table[1]=1
 	if web_assets_lookup(text: b"x", table: table.as_slice(), name: b"")!=-3: return 2
 	return 0
+
+fn web_images_link_reply(edit job: Slice[u64], serial, epoch: u64, handle, status: u32, current: Slice[u64], edit msg: Slice[u8]) -> u32:
+	var raw: FixedArray[u64,6]=fixed_new()
+	raw[4]=31
+	return web_assets_link(serial:, epoch:, handle:, status:, old: raw.as_slice(), current:, edit job:, edit message: msg)
+
+pub fn test_web_images_link() -> u32:
+	var state: FixedArray[u64,6]=fixed_new()
+	var raw: FixedArray[u64,6]=fixed_new()
+	var bytes: FixedArray[u8,48]=fixed_new()
+	let serial: u64=4294967297
+	if web_images_link_reply(edit job: state.as_mut_slice(), serial: 0, epoch: 1, handle: 0, status: 0, current: raw.as_slice(), edit msg: bytes.as_mut_slice().take_mut(34))!=1: return 1
+	if web_images_link_reply(edit job: state.as_mut_slice(), serial: 0, epoch: 1, handle: 0, status: 0, current: raw.as_slice(), edit msg: bytes.as_mut_slice().take_mut(35))!=5: return 2
+	if state[4]!=1 or state[5]!=35 or not bytes.as_slice().eq_at(0,b"the asset has no installed artifact"): return 3
+	state[2]=0
+	if web_images_link_reply(edit job: state.as_mut_slice(), serial: 0, epoch: 0, handle: 1, status: 0, current: raw.as_slice(), edit msg: bytes.as_mut_slice())!=2: return 4
+	if web_images_link_reply(edit job: state.as_mut_slice().take_mut(5), serial: 0, epoch: 1, handle: 1, status: 0, current: raw.as_slice(), edit msg: bytes.as_mut_slice())!=2: return 5
+	if web_images_link_reply(edit job: state.as_mut_slice(), serial: 1, epoch: 1, handle: 1, status: 0, current: raw.as_slice(), edit msg: bytes.as_mut_slice())!=2: return 6
+	if web_images_link_reply(edit job: state.as_mut_slice(), serial: 0, epoch: 1, handle: 1, status: 1, current: raw.as_slice(), edit msg: bytes.as_mut_slice())!=2: return 7
+	if web_images_link_reply(edit job: state.as_mut_slice(), serial: 0, epoch: 1, handle: 1, status: 0, current: raw.as_slice(), edit msg: bytes.as_mut_slice())!=3: return 8
+	if state[0]!=serial or state[1]!=1 or state[2]!=1 or state[3]!=1 or state[4]!=0 or state[5]!=0: return 9
+	if web_images_link_reply(edit job: state.as_mut_slice(), serial:, epoch: 1, handle: 1, status: 0, current: raw.as_slice(), edit msg: bytes.as_mut_slice())!=5: return 10
+	if state[4]!=2 or state[5]!=27 or not bytes.as_slice().eq_at(0,b"the installed asset changed"): return 11
+	state[2]=1
+	if web_images_link_reply(edit job: state.as_mut_slice(), serial:, epoch: 1, handle: 2, status: 0, current: raw.as_slice(), edit msg: bytes.as_mut_slice())!=2: return 12
+	if web_images_link_reply(edit job: state.as_mut_slice(), serial:, epoch: 2, handle: 1, status: 0, current: raw.as_slice(), edit msg: bytes.as_mut_slice())!=2: return 13
+	if web_images_link_reply(edit job: state.as_mut_slice(), serial:, epoch: 1, handle: 1, status: 0, current: raw.as_slice().take(5), edit msg: bytes.as_mut_slice())!=2: return 14
+	if web_images_link_reply(edit job: state.as_mut_slice(), serial:, epoch: 1, handle: 1, status: 1, current: raw.as_slice(), edit msg: bytes.as_mut_slice())!=5 or state[4]!=3: return 15
+	state[2]=1
+	if web_images_link_reply(edit job: state.as_mut_slice(), serial:, epoch: 1, handle: 1, status: 4, current: raw.as_slice(), edit msg: bytes.as_mut_slice())!=4 or state[1]!=0 or state[2]!=5: return 16
+	state[2]=0
+	if web_images_link_reply(edit job: state.as_mut_slice(), serial: 0, epoch: 2, handle: 1, status: 0, current: raw.as_slice(), edit msg: bytes.as_mut_slice())!=3: return 17
+	raw[4]=31
+	if web_images_link_reply(edit job: state.as_mut_slice(), serial:, epoch: 2, handle: 1, status: 0, current: raw.as_slice(), edit msg: bytes.as_mut_slice())!=3: return 18
+	if state[0]!=serial+1 or state[2]!=2 or state[5]!=31: return 19
+	if web_images_link_reply(edit job: state.as_mut_slice(), serial:, epoch: 2, handle: 1, status: 0, current: raw.as_slice(), edit msg: bytes.as_mut_slice())!=2: return 20
+	if web_images_link_reply(edit job: state.as_mut_slice(), serial: serial+1, epoch: 2, handle: 1, status: 0, current: raw.as_slice(), edit msg: bytes.as_mut_slice())!=0: return 21
+	if web_images_link_reply(edit job: state.as_mut_slice(), serial: serial+1, epoch: 2, handle: 1, status: 0, current: raw.as_slice(), edit msg: bytes.as_mut_slice())!=2: return 22
+	return 0
