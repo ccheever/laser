@@ -56,3 +56,4 @@ if index>=count: return CD_NONE	if index>count: return CD_NONE
 if slot.linked or projector==0	if not slot.linked or projector==0
 if not linked or argc!=params	if not linked or argc==params
 pending.seq!=seq	pending.seq==seq
+f64_from_bits(bits)!=f64_from_bits(value.read_u64_le(p))	bits!=value.read_u64_le(p)
