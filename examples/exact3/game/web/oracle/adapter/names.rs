@@ -37,7 +37,6 @@ impl Registry {
         self.ends.pop();
         self.keys.truncate(*self.ends.last().unwrap() as usize);
         let (held, was) = &mut self.rows[at as usize - 1].1;
-        let fix = "fix: give one a distinct #[data(name = \"…\")]";
         match k::gw_collision(
             held.as_bytes(),
             name.as_bytes(),
@@ -47,58 +46,122 @@ impl Registry {
         )
         .unwrap()
         {
-            1 => return Err(format!("`{held}` and `{name}` have one id, {key}; {fix}")),
-            2 => {
-                return Err(format!(
-                    "two types named `{name}` have one id, {key}, and different shapes; {fix}"
-                ))
+            code @ (1 | 2) => {
+                let mut dst = vec![0; 128 + key.len() + held.len() + name.len()];
+                let n = k::gw_clash(
+                    &mut dst,
+                    code,
+                    held.as_bytes(),
+                    name.as_bytes(),
+                    key.as_bytes(),
+                )
+                .unwrap();
+                return Err(written(dst, n));
             }
             3 => *was = shape.cloned(),
             _ => {}
         }
         Ok(())
     }
-    fn walk(&mut self, s: &Shape, owner: &str, in_map: Option<&str>) -> Result<(), String> {
-        match s {
-            Shape::Record(r) => {
-                let scope = k::gw_scope(r.name.as_bytes(), in_map.is_some()).unwrap();
-                let at = path(
-                    if scope == 0 {
-                        ""
-                    } else {
-                        in_map.unwrap_or(owner)
-                    },
-                    r.id,
-                    false,
-                );
-                self.put(at.clone(), r.name, Some(s))?;
-                if scope != 0 {
-                    self.put(key(r.id), r.name, Some(&Shape::Bool))?;
-                }
-                let map = if scope == 1 {
-                    Some(at.as_str())
-                } else {
-                    in_map
-                };
-                for f in &r.fields {
-                    self.walk(&f.shape, owner, map)?;
-                }
-            }
-            Shape::Enum(e) => {
-                self.put(key(e.id), e.name, Some(s))?;
-                for v in &e.variants {
-                    self.put(path(&key(e.id), v.tag.into(), true), v.name, None)?;
-                    for f in &v.fields {
-                        self.walk(&f.shape, owner, in_map)?;
+    fn walk(
+        &mut self,
+        node: Loan,
+        owner: &str,
+        map: Option<&str>,
+        parent: u64,
+    ) -> Result<(), String> {
+        let (tag, _, id, name, count) = node.info();
+        let mut scoped = None;
+        for cursor in 0.. {
+            let req = k::gw_visit(tag, count, cursor).unwrap();
+            match req as u32 {
+                0 => break,
+                1 => match k::gw_declare(tag, name.as_bytes(), map.is_some()).unwrap() {
+                    0 => {}
+                    1 => self.put(key(id), name, node.shape())?,
+                    role @ (2 | 3) => {
+                        let at = path(map.unwrap_or(owner), id, false);
+                        self.put(at.clone(), name, node.shape())?;
+                        self.put(key(id), name, Some(&Shape::Bool))?;
+                        if role == 3 {
+                            scoped = Some(at);
+                        }
                     }
-                }
+                    4 => self.put(path(&key(parent), id, true), name, None)?,
+                    _ => unreachable!(),
+                },
+                2 => self.walk(
+                    node.child((req >> 32) as usize),
+                    owner,
+                    scoped.as_deref().or(map),
+                    id,
+                )?,
+                _ => {}
             }
-            Shape::Seq(item, _) | Shape::Array(item, _) | Shape::Option(item) => {
-                self.walk(item, owner, in_map)?
-            }
-            _ => {}
         }
         Ok(())
+    }
+}
+
+// These are borrowed dependency objects. K addresses a child by ordinal.
+#[derive(Clone, Copy)]
+enum Loan<'a> {
+    S(&'a Shape),
+    F(&'a exact_game_core::data::Field),
+    V(&'a exact_game_core::data::Variant),
+}
+impl<'a> Loan<'a> {
+    fn info(self) -> (u32, u32, u64, &'static str, u32) {
+        use Shape::*;
+        let (tag, arg) = match self {
+            Self::S(s) => match s {
+                Bool => (0, 0),
+                U8 => (1, 0),
+                U16 => (2, 0),
+                U32 => (3, 0),
+                U64 => (4, 0),
+                I8 => (5, 0),
+                I16 => (6, 0),
+                I32 => (7, 0),
+                I64 => (8, 0),
+                F32 => (9, 0),
+                F64 => (10, 0),
+                Str(n) => (11, n.0),
+                Seq(_, n) => (12, n.0),
+                Array(_, n) => (13, *n),
+                Option(_) => (14, 0),
+                Record(_) => (15, 0),
+                Enum(_) => (16, 0),
+            },
+            Self::F(f) => (17, f.tag),
+            Self::V(v) => (18, v.tag),
+        };
+
+        let (id, name, len) = match self {
+            Self::S(Record(r)) => (r.id, r.name, r.fields.len()),
+            Self::S(Enum(e)) => (e.id, e.name, e.variants.len()),
+            Self::F(f) => (f.tag.into(), f.name, 0),
+            Self::V(v) => (v.tag.into(), v.name, v.fields.len()),
+            _ => (0, "", 0),
+        };
+        (tag, arg, id, name, len.try_into().unwrap())
+    }
+    fn shape(self) -> Option<&'a Shape> {
+        match self {
+            Self::S(s) => Some(s),
+            _ => None,
+        }
+    }
+    fn child(self, i: usize) -> Self {
+        use Shape::*;
+        match self {
+            Self::S(Seq(s, _) | Array(s, _) | Option(s)) => Self::S(s),
+            Self::S(Record(r)) => Self::F(&r.fields[i]),
+            Self::S(Enum(e)) => Self::V(&e.variants[i]),
+            Self::F(f) => Self::S(&f.shape),
+            Self::V(v) => Self::F(&v.fields[i]),
+            _ => unreachable!(),
+        }
     }
 }
 fn sidecar(registration: &Registration, more: &[Shape]) -> Result<Names, String> {
@@ -106,24 +169,51 @@ fn sidecar(registration: &Registration, more: &[Shape]) -> Result<Names, String>
         ends: vec![0],
         ..Default::default()
     };
-    for list in registration.lists() {
-        registry.put(key(list.id.0), list.name, None)?;
-        for c in list.columns {
-            registry.put(key(c.id), c.name, None)?;
-            if let Some(s) = (c.kind)(64).shape() {
-                registry.walk(&s, &key(c.id), None)?;
+    for list in registration.lists().iter().copied().map(Some).chain([None]) {
+        let (cols, looks, res) = list.map_or((0, 0, 0), |l| {
+            (l.columns.len(), l.looks.len(), l.resources.len())
+        });
+        for cursor in 0.. {
+            let req = k::gw_registry(
+                list.is_none(),
+                cursor,
+                cols as u32,
+                looks as u32,
+                res as u32,
+                more.len() as u32,
+            )
+            .unwrap();
+            let i = (req >> 32) as usize;
+            match req as u32 {
+                0 => break,
+                1 => {
+                    let l = list.unwrap();
+                    registry.put(key(l.id.0), l.name, None)?;
+                }
+                2 => {
+                    let c = &list.unwrap().columns[i];
+                    registry.put(key(c.id), c.name, None)?;
+                    if let Some(s) = (c.kind)(k::gw_column_width().unwrap() as usize).shape() {
+                        registry.walk(Loan::S(&s), &key(c.id), None, 0)?;
+                    }
+                }
+                3 => {
+                    let l = &list.unwrap().looks[i];
+                    registry.put(key(l.id), l.name, None)?;
+                }
+                4 => {
+                    let r = &list.unwrap().resources[i];
+                    registry.put(key(r.id), r.name, None)?;
+                    registry.walk(Loan::S(&(r.shape)()), &key(r.id), None, 0)?;
+                }
+                5 => {
+                    let mut buf = vec![0; 9];
+                    let n = k::gw_root(&mut buf, i as u32).unwrap();
+                    registry.walk(Loan::S(&more[i]), &written(buf, n), None, 0)?;
+                }
+                _ => unreachable!(),
             }
         }
-        for l in list.looks {
-            registry.put(key(l.id), l.name, None)?;
-        }
-        for r in list.resources {
-            registry.put(key(r.id), r.name, None)?;
-            registry.walk(&(r.shape)(), &key(r.id), None)?;
-        }
-    }
-    for (i, s) in more.iter().enumerate() {
-        registry.walk(s, if i == 0 { "arguments" } else { "input" }, None)?;
     }
     let mut rows: Vec<_> = registry.rows.into_iter().map(Some).collect();
     Ok(registry

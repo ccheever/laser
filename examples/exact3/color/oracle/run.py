@@ -10,6 +10,7 @@ import subprocess
 import sys
 import shutil
 import identity
+import artifacts
 
 d = Path(os.environ["COLOR_BUILD"]).resolve()
 target_root = Path(os.environ["CARGO_TARGET_DIR"]).resolve()
@@ -30,7 +31,7 @@ report = {
     **pins,
     "host": {"platform": platform.platform(), "machine": platform.machine(),
              **{name: subprocess.check_output([name, "--version"], text=True).splitlines()[0]
-                for name in (("clang","node") if k_only else ("rustc","clang","node"))}},
+                for name in (("clang","node") if k_only else ("rustc","cargo","clang","node"))}},
     "rungs": rungs,
 }
 
@@ -100,19 +101,16 @@ two["lean_with_probes"] = lean(run(2,"native",laser,"build",d/"color.lsrk",*nati
 obj = d/"native/color.o"
 run(2,"compile","clang","-std=c11","-O3","-ffp-contract=off","-c",d/"native/color.c","-o",obj)
 def driver(name, source, deps, link=()):
-    lib = target_root/"release"
-    flags = []
-    for dep in deps:
-        flags.extend(["--extern",f"{dep}={lib}/lib{dep}.rlib"])
+    flags = artifacts.flags(reference, deps)
     run(2,name+"-build","rustc","--edition=2021","-Copt-level=3","-Clto=thin",
-        "-Ccodegen-units=1","-Cpanic=abort",source,*flags,f"-Ldependency={lib}/deps",*link,"-o",d/name)
+        "-Ccodegen-units=1","-Cpanic=abort",source,*flags,*link,"-o",d/name)
 
 if not bench:
     if k_only:
         shutil.copy(vectors,d/"vectors.bin")
     else:
         run(2,"reference-copy","python3","oracle/reference.py")
-        run(2,"reference-build",*cargo("reference","build","exact-color"),"-p","exact-num","-p","libm")
+        reference = run(2,"reference-build",*cargo("reference","build","exact-color"),"-p","exact-num","-p","libm","--message-format=json")
         shutil.copy("oracle/cases.txt",d)
         run(2,"instrument","python3","oracle/harvest.py")
         driver("harvest",d/"harvest.rs",["libm","exact_num","exact_color"])
@@ -155,7 +153,7 @@ if not bench:
     assert two["mutations_rejected"] == 52
 else:
     run(2,"reference-copy","python3","oracle/reference.py")
-    run(2,"reference-build",*cargo("reference","build","exact-color"))
+    run(2,"reference-build",*cargo("reference","build","exact-color"),"--message-format=json")
 
 run(3,"adapter","python3","oracle/reference.py","integrated")
 shutil.copy("oracle/adapter/tables.rs",d/"native")
@@ -166,7 +164,7 @@ run(3,"unchanged-color","cmp",d/"integrated/color/src/tests.rs",tree/"color/src/
 run(3,"unchanged-motion","diff","-qr",d/"integrated/motion",tree/"motion")
 target = d/"adapter-target"
 if bench:
-    run(3,"adapter-build",*cargo("integrated","build","exact-color"),"--target-dir",target)
+    run(3,"adapter-build",*cargo("integrated","build","exact-color"),"--target-dir",target,"--message-format=json")
     print(run(3,"bench","python3","oracle/bench.py"))
 else:
     three = rungs["3"]

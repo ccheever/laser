@@ -8,7 +8,18 @@ game=Path(os.getenv('RUST_TREE','.'),'game')
 s=Path(os.environ['S'])
 laser=os.environ['LASER']
 dep=Path(os.environ['CARGO_TARGET_DIR'],'release')
-e=dict(rust='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',laser=os.getenv('LASER_PIN','dc92ac9bdf9c69cb80b57c2959c232341494323a'),compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),host=platform.platform(),commands=[])
+# Archived Rust trees can omit .git. Read the coordinator's pin in that
+# case. A developer checkout can identify each tree directly.
+def revision(key,folder,path):
+    override=os.getenv(key)
+    if override: return override
+    if os.getenv('KPORT'):
+        pin=Path(os.environ['KPORT'])/path
+        if pin.is_file(): return pin.read_text().strip()
+    result=subprocess.run(['git','-C',str(folder),'rev-parse','HEAD'],capture_output=True,text=True)
+    if result.returncode==0: return result.stdout.strip()
+    raise SystemExit(f'Set {key} to the commit used for this build')
+e=dict(compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),host=platform.platform(),commands=[])
 def run(*args,cwd=here,negative=False):
     args=list(map(str,args))
     cmd=shlex.join(args)
@@ -41,6 +52,36 @@ def module(path):
 body='\n'.join(module(p) for p in Path('modules').read_text().split())
 e['audit']=audit(body)
 e['source_sha256']=hashlib.sha256(body.encode()).hexdigest()
+def make_suite(vectors):
+    private=Path('oracle/private.lsrk').read_text()
+    names=re.findall(r'^fn (audit_\w+)\(\) -> bool:',private,re.M)
+    assert names
+    e['private_cases']=names
+    vectors.extend(name+'()' for name in names)
+    suite=Path('oracle/replay.lsrk').read_text()+'\n'+private+'\n'
+    for i,expr in enumerate(vectors):
+        suite+=f'pub fn test_vector_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn {expr}\n'
+    suite+='@export_abi\npub fn run_vectors() -> u32:\n\tfacets no_gc, fuel\n'
+    for i in range(len(vectors)):suite+=f'\tif not test_vector_{i}(): return {i+1}\n'
+    suite+='\treturn 0\n'
+    return suite
+
+if sys.argv[1:]==['replay']:
+    import tempfile
+    vectors=Path('oracle/vectors.txt').read_text().splitlines()
+    assert vectors
+    with tempfile.TemporaryDirectory(dir=s) as tmp:
+        tests=Path(tmp)/'suite.lsrk'
+        tests.write_text(body+'\n'+make_suite(vectors))
+        r=json.loads(run(laser,'test',tests,'--target=native64','--json',cwd=tmp))
+        assert r['ok'] and r['failed']==0 and r['passed']==len(vectors)
+        assert set(r['arms'])=={'native-o3','native-asan-ubsan','pilot'}
+    sys.exit()
+if sys.argv[1:]!=['build']:
+    e['laser']=revision('LASER_PIN',Path(laser).resolve().parent,'compiler-pin')
+    e['rust']=revision('RUST_PIN',game,'exact3-pin')
+    e['rustc']=run('rustc','--version',cwd=game).strip()
+    assert e['rustc'].startswith('rustc 1.100.1 '),e['rustc']
 src=s/'port.lsrk'
 src.write_text(body)
 for target in ['native64','wasm32']:
@@ -50,6 +91,17 @@ for target in ['native64','wasm32']:
     e[target]['residual']=report['lean_total_sites']-report['lean_approved_sites']
 run(laser,'build',src,'--release','--lean','--target=native64','--emit-abi',s/'abi',cwd=s)
 run('clang','-O3','-std=c11','-ffp-contract=off','-c',s/'abi/port.c','-o',s/'port.o')
+if sys.argv[1:]!=['bench']:
+    from adapter.audio import audio_source
+    joint=s/'joined_audio.lsrk'
+    joined=audio_source(body)
+    joint.write_text(joined)
+    e['audio_audit']=audit(joined)
+    e['audio_sha256']=hashlib.sha256(joined.encode()).hexdigest()
+    run(laser,'build',joint,'--release','--lean','--target=native64','--emit-abi',s/'audioabi',cwd=s)
+    run('clang','-O3','-std=c11','-ffp-contract=off','-c',s/'audioabi/joined_audio.c','-o',s/'joined_audio.o')
+    run(laser,'build',joint,'--release','--lean','--target=wasm32','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o',s/'joined_audio.wasm',cwd=s)
+    e['audio_wasm_bytes']=(s/'joined_audio.wasm').stat().st_size
 if sys.argv[1:]==['build']:
     run(laser,'build',src,'--release','--lean','--target=wasm32','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o',s/'port.wasm',cwd=s)
     sys.exit()
@@ -71,12 +123,7 @@ vectors=run(s/'vectors').splitlines()
 assert vectors
 Path('oracle/vectors.txt').write_text('\n'.join(vectors)+'\n')
 e['vectors']=len(vectors)
-suite=Path('oracle/replay.lsrk').read_text()+'\n'
-for i,expr in enumerate(vectors):
-    suite+=f'pub fn test_vector_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn {expr}\n'
-suite+='@export_abi\npub fn run_vectors() -> u32:\n\tfacets no_gc, fuel\n'
-for i in range(len(vectors)):suite+=f'\tif not test_vector_{i}(): return {i+1}\n'
-suite+='\treturn 0\n'
+suite=make_suite(vectors)
 e['replay_audit']=audit(body+'\n'+suite)
 tests=s/'suite.lsrk'
 tests.write_text(body+'\n'+suite)
@@ -103,14 +150,6 @@ for line in Path('oracle/mutations.tsv').read_text().splitlines():
     e['mutations'].append([before,after,r['failed']])
 tests.write_text(body+'\n'+suite)
 if Path('oracle/adapter/run.py').exists():
-    from adapter.audio import audio_source
-    joint=s/'joined_audio.lsrk'
-    joined=audio_source(body)
-    joint.write_text(joined)
-    e['audio_audit']=audit(joined)
-    e['audio_sha256']=hashlib.sha256(joined.encode()).hexdigest()
-    run(laser,'build',joint,'--release','--lean','--target=native64','--emit-abi',s/'audioabi',cwd=s)
-    run('clang','-O3','-std=c11','-ffp-contract=off','-c',s/'audioabi/joined_audio.c','-o',s/'joined_audio.o')
     result=run('python3','oracle/adapter/run.py')
     print(result[-1000:])
     e['integration']=json.loads(result.splitlines()[-1])

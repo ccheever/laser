@@ -1,11 +1,29 @@
 # exact-module-schema in Laser K
 
-This is an experimental implementation at Exact3 fa6a2bcc. The table is the
-interface plan. See coverage.csv and evidence.json for implemented scope.
-Run `./check.sh` in this directory with the lane checkout, or add `bench`
-for alternating release samples of the same Pascal slug inputs, elapsed
-nanoseconds and peak process RSS. Compare medians after warmup. This is
-a baseline only.
+This is an experimental implementation at Exact3 fa6a2bcc. The table maps the
+public interface. See coverage.csv and evidence.json for the tested scope.
+Source the lane environment first. Run `./check.sh` from this directory
+to harvest Rust fixtures, compare three K builds, test seeded faults, verify
+with Lean, execute Wasm and link the original schema and receipts suites.
+Use `./check.sh bench` for seven alternating pairs after warmup. The named
+workload constructs 500,000 Pascal slugs. RSS covers the entire process.
+
+The check accepts `RUST_TREE`, defaulting to the lane's pinned Rust checkout.
+It uses the lane's `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR` and
+`CARGO_TARGET_DIR`. Cargo runs locked and offline. The macOS runner selects
+the installed 26 SDK. All generated bindings, app fixtures and Cargo builds
+stay under lane scratch. K compilation joins the files in `oracle/order`
+without reading Rust. The oracle copies the Rust workspace before replacing
+bodies, and restores that copy after integration.
+
+The check also runs one deterministic kmutate sample per implementation
+file with a candidate, using seed 1. The constant Unicode escape table
+has no candidates. To repeat an individual sample use
+`./oracle/faults.sh apple.lsrk` from this directory. The runner first
+checks the full comparison on a clean copy and caches the successful
+baseline by inputs, sources and compiler contents. Each changed copy
+must fail a test, and the main driver checks this separately from the
+exit code. The independent sample and the named seeds are finite checks.
 
 ## Interface and ownership
 
@@ -21,7 +39,37 @@ collections use ordered child ranges and references use document-local IDs.
 A reader borrows rows from the named owner. Return values belong to the caller
 after publication. Only the host performs filesystem operations. The local
 workspace owns traversal, request order, completion checks and cache lifetime.
-Until each row is implemented Rust retains the unported responsibilities.
+The adapter lends schema data, decodes published output, converts returned
+indices into Rust references and carries the Rust error types. It dispatches
+filesystem requests, including metadata, directory iteration, reads and
+canonicalization. Public algorithms call K at runtime. The named Ms records
+below describe logical layouts encoded as spans. `fields.lsrk` gives their
+field order and variant spellings. `rows.lsrk` validates loan framing.
+Callers must supply the typed shape for the selected function. Only entry
+points taking raw text accept untrusted syntax directly.
+
+## Representation and limits
+
+A loan row starts with a little-endian u32 byte count including its tag.
+Tag 0 is absent. Scalar rows carry UTF-8, 64-bit payloads or a boolean.
+Products and lists contain complete child rows. Tag 99 is raw input for
+JSON readers, including invalid UTF-8. Output status -1 requests more
+capacity, -2 signals an invalid ABI input and -3 minus the diagnostic
+length represents a domain error or an explicit host request. Requests
+are resumed with a completion log. Public return values never borrow the
+temporary arenas.
+
+The port includes local replacements for Contract type declarations and
+Plan package selection. Contract's full parser was unavailable at the last
+merge. The shared base/toml reader owns document parsing. The caller lends
+separate UTF-8 storage and a u32 event tape. K walks the published rows,
+checks field types and variants, applies defaults and renders schema errors.
+The schema visitor omits generic serde facilities. Uncommon Contract syntax
+and diagnostic spans or wording on malformed documents can still differ.
+The host path ABI requires UTF-8. Seeded faults cover the tested behavior,
+without establishing exhaustive branch equivalence. See research.md.
+
+## Public mapping
 
 | Rust item | K counterpart | State owner |
 |---|---|---|
@@ -164,4 +212,6 @@ Until each row is implemented Rust retains the unported responsibilities.
 
 The root predicate re-exports and the local Apple and release re-exports use the same entries. SchemaError and ClosureError Display map to ms_schema_error_display and ms_closure_error_display. Derived traits use the row representation above.
 
-The differential and benchmark harness has 872 source lines. The adapter has 544 lines including its overlay installer. Data, generated bindings and K sources are excluded.
+The differential and benchmark harness has 1,680 source lines. The
+adapter has 860 lines including its overlay installer. These counts exclude
+data, K sources, generated bindings and the unmodified Rust test files.

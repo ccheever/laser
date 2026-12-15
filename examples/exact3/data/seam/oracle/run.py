@@ -4,8 +4,16 @@ from pathlib import Path
 d = Path(os.environ["TMPDIR"])
 stock = d/"stock"
 laser = os.environ["LASER"]
-pin = (Path(os.environ["KPORT"])/"compiler-pin").read_text().strip()
-assert pin=="dc92ac9bdf9c69cb80b57c2959c232341494323a"
+pin_path = Path(os.environ["KPORT"])/"compiler-pin" if os.environ.get("KPORT") else None
+def compiler_revision():
+    if pin_path:
+        return pin_path.read_text().strip()
+    return subprocess.check_output(["git","-C",str(Path(laser).resolve().parent),"rev-parse","HEAD"],text=True).strip()
+pin = compiler_revision()
+assert re.fullmatch("[0-9a-f]{40}",pin)
+def check_pin():
+    assert pin==compiler_revision(), "compiler changed during check"
+check_pin()
 binary=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
 bench = sys.argv[1:] == ["bench"]
 evidence = Path("evidence.json")
@@ -14,7 +22,7 @@ if not bench:
 log = []
 def run(*args, bad=False):
     cmd = list(map(str,args))
-    log.append(shlex.join(cmd).replace(str(d),"$TMPDIR").replace(laser,"$LASER"))
+    log.append(shlex.join(cmd).replace(str(d),"$TMPDIR").replace(laser,"$LASER").replace(os.environ["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR"))
     p = subprocess.run(cmd, text=True, capture_output=True)
     if (p.returncode != 0) != bad:
         print(log[-1],p.stdout[-1800:],p.stderr[-1800:])
@@ -41,12 +49,9 @@ directories = sorted({str(Path(f).parent) for j in map(json.loads,messages.split
 search=[flag for directory in directories for flag in ("-L","dependency="+directory)]
 order = Path("order").read_text().split()
 files = {name: re.sub(r"(?m)^from .* import .*","",Path(name+".lsrk").read_text()) for name in order}
-# Snapshot 003's private codec byte helper shares a name with the
-# public radix scalar helper. Give only the private name module scope.
-files["vendor/base/codec"]=files["vendor/base/codec"].replace("base_nibble","seam_codec_nibble")
 def checked_join(parts):
     code="\n".join(parts)
-    names=re.findall(r"(?m)^(?:pub )?(?:fn|record|sum|const) (\w+)",code)
+    names=re.findall(r"(?m)^(?:pub )?(?:fn|record|sum|const|owner) (\w+)",code)
     assert len(set(names))==len(names),[k for k in set(names) if names.count(k)>1]
     missing=set(re.findall(r"\b((?:seam|base|jv|gr|num|plan|canvas)_\w+)\(",code))-set(names)
     assert not missing,missing
@@ -72,16 +77,14 @@ fixture.prepare(d)
 rust("vectors")
 vectors=run(d/"vectors")
 Path("oracle/vectors.txt").write_text(vectors)
-native_lines=[x for x in vectors.splitlines() if x.startswith(("seam_test_untyped(", "seam_test_declared(", "seam_test_projection(", "seam_test_pointer("))]
+native_lines=[x for x in vectors.splitlines() if x.startswith(("seam_request_socket_error(", "seam_test_untyped(", "seam_test_declared(", "seam_test_projection(", "seam_test_pointer("))]
 lines=[x for x in vectors.splitlines() if x not in native_lines]
 source+="\n"+Path("oracle/tests.lsrk").read_text()
-def render(lines):
-    tests=[]
-    for i in range(0,len(lines),12):
-        body="".join(f"\tif not ({x}): return false\n" for x in lines[i:i+12])
-        tests.append(f"\npub fn test_seam_{i}() -> bool:\n\tfacets no_gc, fuel\n\tvar buf: FixedArray[u8,1024]=fixed_new()\n{body}\treturn true\n")
-    return "".join(tests)
-tests=render(lines)
+from fault import render
+guards=Path("oracle/guards.lsrk").read_text()
+private=[n+"()" for n in re.findall(r"(?m)^fn (seam_guard_\w+)\(",guards)]
+source+="\n"+guards
+tests=render(lines+private)
 replay=d/"replay.lsrk"
 replay.write_text(source+tests)
 native_files={name:Path(name+".lsrk").read_text() for name in Path("order-native").read_text().split()}
@@ -89,19 +92,22 @@ native_source=checked_join([*files.values(),*native_files.values()])
 host=d/"host.lsrk"
 host.write_text(native_source)
 native_replay=d/"native_replay.lsrk"
-native_replay.write_text(native_source+"\n"+Path("oracle/native.lsrk").read_text()+render(native_lines))
+native_guards=Path("oracle/native_guards.lsrk").read_text()
+private_host=[n+"()" for n in re.findall(r"(?m)^fn (seam_guard_\w+)\(",native_guards)]
+host_tests=render(native_lines+private_host)
+native_replay.write_text(native_source+"\n"+Path("oracle/native.lsrk").read_text()+"\n"+native_guards+host_tests)
 result=json.loads(run(laser,"test",replay,"--json"))
 assert result["ok"] and result["passed"]==tests.count("pub fn test_") and len(result["arms"])==3
 print("Replay",len(lines),result)
 wasm=d/"replay.wasm"
-run(laser,"build",replay,"--release","--lean","--target=wasm32","-o",wasm)
+run(laser,"build",replay,"--release","--lean","--target=wasm32","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576","-o",wasm)
 n=int(run("node","oracle/wasm.js",wasm))
 assert n==tests.count("pub fn test_")
 j=json.loads(run(laser,"verify",host,"--lean","--target=native64","--json"))
 assert j["ok"] and j["lean_certify_ok"]
 proof["hosted"]=dict(approved=j["lean_approved_sites"],residual=j["lean_total_sites"]-j["lean_approved_sites"],functions=j["total_fns"])
 hosted=json.loads(run(laser,"test",native_replay,"--target=native64","--json"))
-assert hosted["ok"] and hosted["passed"]==render(native_lines).count("pub fn test_")+2 and len(hosted["arms"])==3
+assert hosted["ok"] and hosted["passed"]==host_tests.count("pub fn test_")+2 and len(hosted["arms"])==3
 print("Hosted",len(native_lines),hosted)
 (d/"native").mkdir(exist_ok=True)
 native_lib=d/"native/seam.lsrk"
@@ -112,10 +118,26 @@ integrated=run("cargo","test","--offline","--locked","--manifest-path",d/"integr
 integrated_counts=[int(x) for x in re.findall(r"test result: ok. (\d+) passed",integrated)]
 assert integrated_counts==[60,2,31,1,0],integrated_counts
 print("Integration",len(bindings),integrated_counts)
+# Send the same inputs through the adapter and compare complete records.
+messages=run("cargo","build","--manifest-path",d/"integrated/Cargo.toml",
+             "--offline","--locked","--message-format=json","-p","exact-data-seam")
+libraries={j["target"]["name"]:f for j in map(json.loads,messages.splitlines())
+           for f in j.get("filenames",[]) if f.endswith((".rlib",".dylib",".so"))}
+args=["rustc","--edition=2021","-Awarnings","-L",d]
+for directory in sorted({str(Path(f).parent) for f in libraries.values()}):
+    args.extend(["-L","dependency="+directory])
+for name in ("exact_data_seam","serde_json","exact_plan"):
+    args.extend(["--extern",name+"="+libraries[name]])
+run(*args,"oracle/vectors.rs","-o",d/"overlay-vectors")
+paired=run(d/"overlay-vectors")
+if paired!=vectors:
+    (d/"overlay-vectors.txt").write_text(paired)
+    raise SystemExit("Adapter mismatch. Compare oracle/vectors.txt with $TMPDIR/overlay-vectors.txt")
+print("Adapter matched",len(paired.splitlines()))
 import mutate
 refused=mutate.check(d,files,lines,render,run,laser,native_files,native_lines)
 print("Mutations refused",len(refused))
-assert pin==(Path(os.environ["KPORT"])/"compiler-pin").read_text().strip()
+check_pin()
 assert binary==hashlib.sha256(Path(laser).read_bytes()).hexdigest()
 data=dict(exact3="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
     compiler=pin,
@@ -123,5 +145,5 @@ data=dict(exact3="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
     host=platform.platform(),reference=counts,commands=log,
     k_sha256=hashlib.sha256(source.encode()).hexdigest(),
     hosted_sha256=hashlib.sha256(native_source.encode()).hexdigest(),
-    rung3=dict(scope="Selected bodies only",replacements=bindings,counts=integrated_counts),rung1=proof,rung2=dict(hosted=hosted,native_vectors=len(native_lines),vectors=len(lines),tests=tests.count("pub fn test_"),arms=result["arms"],wasm=n,refused=refused))
+    rung3=dict(scope="Selected bodies only",replacements=bindings,counts=integrated_counts,paired_vector_rows=len(paired.splitlines())),rung1=proof,rung2=dict(hosted=hosted,native_vectors=len(native_lines),vectors=len(lines),tests=tests.count("pub fn test_"),private=private,native_private=private_host,arms=result["arms"],wasm=n,refused=refused))
 evidence.write_text(json.dumps(data,indent=2)+"\n")

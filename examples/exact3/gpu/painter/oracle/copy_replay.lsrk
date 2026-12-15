@@ -7,11 +7,11 @@ fn gp_copy_fixture(op: u32,fractional,shaded: bool,initial,shape,extent,answer: 
 	let n=shape.len/4
 	for i in 0..<n:
 		src[i]=shape.read_u32_le(i*4)
-	let a=gp_cut(src: src.as_slice().take(n),fractional:,edit pieces: add.as_mut_slice(),edit tmp: tmp.as_mut_slice())
+	let a=gp_copy_cut(src: src.as_slice().take(n),fractional:,edit pieces: add.as_mut_slice(),edit tmp: tmp.as_mut_slice())
 	let m=extent.len/4
 	for i in 0..<m:
 		src[i]=extent.read_u32_le(i*4)
-	let b=gp_cut(src: src.as_slice().take(m),fractional:,edit pieces: erase.as_mut_slice(),edit tmp: tmp.as_mut_slice())
+	let b=gp_copy_cut(src: src.as_slice().take(m),fractional:,edit pieces: erase.as_mut_slice(),edit tmp: tmp.as_mut_slice())
 	return gp_check_chunks(op:,fractional:,shaded:,initial:,add: add.as_slice().take(a),erase: erase.as_slice().take(b),answer:)
 
 fn gp_check_chunks(op: u32,fractional,shaded: bool,initial: Slice[u8],add,erase: Slice[u32],answer: Slice[u8]) -> bool:

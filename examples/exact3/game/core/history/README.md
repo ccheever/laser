@@ -1,0 +1,80 @@
+# exact-game-core history
+
+This is the history group's interface contract. The ledger records implemented
+portions. The names below include pending work. Use the root base join, then
+the groups in PLAN order, then this group's join. Run `./check.sh` with
+the environment in PORTING.md, or `./check.sh bench` for paired timings.
+
+## State ownership
+
+| State | Publication and lifetime |
+|---|---|
+| Session | K issues unique history and presentation stamps from one exclusive session clock. Handles belong to that session. |
+| Sim | K controls the next tick, first unconfirmed tick, hold, pause, edit serial, presentation lineage, poison and remaining fork ticks. A failed tick spends its credit. |
+| Checkpoint | History retains a complete set of generation-checked roots. Open gives a new history. Restore replaces state before releasing old pages, resources, arguments, queued arguments and content. Quarantine stops further drops. |
+| Providers | World owns pages, scratch, capabilities and resources. Tree owns hierarchy, queue owns pending inputs and trace, delivery owns bytes, frames and views own their committed displays. Only the owning provider can dereference a payload. |
+| Game | Statically specialized K supplies setup, tick and read-only presentation code. Schema owns description tables. Hosts lend storage and observe committed results. |
+| Diagnostics | History owns reason and tick payloads. The provider owns referenced strings and detail rows. The caller owns transferred messages and cues. |
+
+## Public mapping
+
+| Rust | K target | Group | Reference |
+|---|---|---|---|
+| struct `Checkpoint` | `GcCheckpoint` | history | src/checkpoints.rs#32 |
+| function `Checkpoint::release_inputs` | `gc_checkpoint_release_inputs` | history | src/checkpoints.rs#46 |
+| function `Checkpoint::input_log_usage` | `gc_checkpoint_input_log_usage` | history | src/checkpoints.rs#51 |
+| function `Checkpoint::tick` | `gc_checkpoint_tick` | history | src/checkpoints.rs#55 |
+| function `Checkpoint::open` | `gc_checkpoint_open` | history | src/checkpoints.rs#61 |
+| function `Sim::checkpoint` | `gc_sim_checkpoint` | history | src/checkpoints.rs#217 |
+| function `Sim::restore` | `gc_sim_restore` | history | src/checkpoints.rs#234 |
+| function `Sim::fork` | `gc_sim_fork` | history | src/checkpoints.rs#272 |
+| trait `Game` | `GcGame (specialize)` | history | src/sim.rs#29 |
+| assoc type `Game::Args` | `gc_game_Args` | history | src/sim.rs#31 |
+| function `Game::registration` | `gc_game_registration` | history | src/sim.rs#33 |
+| function `Game::finalize_description` | `gc_game_finalize_description` | history | src/sim.rs#36 |
+| function `Game::look_bake` | `gc_game_look_bake` | history | src/sim.rs#38 |
+| function `Game::setup` | `gc_game_setup` | history | src/sim.rs#42 |
+| function `Game::tick` | `gc_game_tick` | history | src/sim.rs#44 |
+| function `Game::present` | `gc_game_present` | history | src/sim.rs#47 |
+| function `Game::view` | `gc_game_view` | history | src/sim.rs#49 |
+| struct `Sim` | `GcSim` | history | src/sim.rs#140 |
+| function `Sim::registered_name` | `gc_sim_registered_name` | history | src/sim.rs#208 |
+| function `Sim::describe` | `gc_sim_describe` | history | src/sim.rs#213 |
+| function `Sim::new` | `gc_sim_new` | history | src/sim.rs#257 |
+| function `Sim::new_with` | `gc_sim_new_with` | history | src/sim.rs#263 |
+| function `Sim::input_work` | `gc_sim_input_work` | history | src/sim.rs#394 |
+| function `Sim::step` | `gc_sim_step` | history | src/sim.rs#473 |
+| function `Sim::advance` | `gc_sim_advance` | history | src/sim.rs#535 |
+| function `Sim::advance_with` | `gc_sim_advance_with` | history | src/sim.rs#546 |
+| function `Sim::advance_views` | `gc_sim_advance_views` | history | src/sim.rs#557 |
+| function `Sim::tick` | `gc_sim_tick` | history | src/sim.rs#634 |
+| function `Sim::lifetime` | `gc_sim_lifetime` | history | src/sim.rs#639 |
+| function `Sim::world` | `gc_sim_world` | history | src/sim.rs#647 |
+| function `Sim::edit` | `gc_sim_edit` | history | src/sim.rs#654 |
+| function `Sim::rebuild_derived` | `gc_sim_rebuild_derived` | history | src/sim.rs#668 |
+| function `Sim::confirmed_through` | `gc_sim_confirmed_through` | history | src/sim.rs#689 |
+| function `Sim::hold_confirmation` | `gc_sim_hold_confirmation` | history | src/sim.rs#696 |
+| function `Sim::confirm` | `gc_sim_confirm` | history | src/sim.rs#701 |
+| function `Sim::deliver` | `gc_sim_deliver` | history | src/sim.rs#715 |
+| function `Sim::discard_confirmed` | `gc_sim_discard_confirmed` | history | src/sim.rs#767 |
+| function `Sim::emitted_digest` | `gc_sim_emitted_digest` | history | src/sim.rs#775 |
+| function `Sim::pending_cues` | `gc_sim_pending_cues` | history | src/sim.rs#782 |
+| function `Sim::counters` | `gc_sim_counters` | history | src/sim.rs#788 |
+| function `Sim::pages_copied` | `gc_sim_pages_copied` | history | src/sim.rs#793 |
+| function `Sim::reset_counters` | `gc_sim_reset_counters` | history | src/sim.rs#797 |
+| function `Sim::column_stats` | `gc_sim_column_stats` | history | src/sim.rs#805 |
+| function `Sim::present_work` | `gc_sim_present_work` | history | src/sim.rs#811 |
+| function `Sim::inject_present` | `gc_sim_inject_present` | history | src/sim.rs#818 |
+| function `Sim::hier_work` | `gc_sim_hier_work` | history | src/sim.rs#825 |
+| function `Sim::inject` | `gc_sim_inject` | history | src/sim.rs#832 |
+| function `Sim::inject_hier` | `gc_sim_inject_hier` | history | src/sim.rs#839 |
+| function `Sim::inject_unsound` | `gc_sim_inject_unsound` | history | src/sim.rs#852 |
+| struct `CopyAudit` (columns, findings) · impl Clone, Debug, PartialEq, StructuralPartialEq | `GcCopyAudit` | history | src/sim/types.rs#9 |
+| enum `CopyFinding` &nbsp; HighCopyAmplification (component, bytes_copied, projected_64_row_bytes, amplification), SparseColumn (component, live_rows, allocated_pages, occupancy, row_bytes) · impl Clone, Debug, PartialEq, StructuralPartialEq | `GcCopyFinding` | history | src/sim/types.rs#16 |
+| struct `Identity` (logic, content) · impl Clone, Copy, Data, Debug, Default, Eq, Named, PartialEq, SavedField, StructuralPartialEq, TrivialClone | `GcIdentity` | history | src/sim/types.rs#41 |
+| struct `Description` (arguments, columns, resources, content, input_shapes, chance, tick_rate) · impl Clone, Debug, PartialEq, StructuralPartialEq | `GcDescription` | history | src/sim/types.rs#48 |
+| struct `Lifetime` · impl Clone, Debug, PartialEq | `GcLifetime` | history | src/sim/types.rs#62 |
+| struct `ForkBudget` (ticks, bytes) · impl Clone, Copy, Debug, Eq, PartialEq, StructuralPartialEq, TrivialClone | `GcForkBudget` | history | src/sim/types.rs#84 |
+| struct `ForkRefused` (capability, bytes, budget) · impl Clone, Debug, Display, Eq, PartialEq, StructuralPartialEq | `GcForkRefused` | history | src/sim/types.rs#94 |
+| enum `Refused` &nbsp; Content (0), PressLimit (player, action), InputBeforeNow (at, now), RestoreConfirmed (checkpoint, confirmed), RestoreOtherHistory, RestoreOtherRecording, ConfirmAhead (through, now), DeliveryOtherHistory, Arguments (0) · impl Clone, Debug, Display, Eq, Error, PartialEq, StructuralPartialEq | `GcRefused` | history | src/sim/types.rs#114 |
+| `physics_baseline::run` | `gc_physics_baseline` | history | examples/physics_baseline.rs |

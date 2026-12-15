@@ -1,6 +1,7 @@
 use exact_game_foresight::*;
 use exact_game_math::{Pose,Vec3};
 fn main(){
+    carry_reasons();
     moments();
     schedule::cases();
     line::check();
@@ -108,5 +109,23 @@ mod schedule {
             }).collect();
             println!("fs_schedule_case(offsets: {},want: {},counts: {})",lit(&offsets.map(|i|i as u8)),lit(&order),lit(&counts));
         }
+    }
+}
+
+fn carry_reasons(){
+    use exact_game_core::Tick;
+    let check=|code:u32,expected:u64,found:u64,detail:&str,msg:String|{
+        println!("fs_reason_case(code: {code},expected: {expected},found: {found},detail: {},msg: {})",lit(detail.as_bytes()),lit(msg.as_bytes()));
+    };
+    for (expected,found) in [(0,1),(1,0),(u64::MAX,0xabcd),(0xabc0,u64::MAX)]{
+        let e=CarryEnvelope::pack(found,&42u32);
+        check(6,expected,found,"",e.unpack::<u32>(expected).unwrap_err());
+    }
+    let bad=CarryEnvelope{schema_tag:42,bytes:vec![]};
+    let detail=exact_game_data::decode::<u32>(&bad.bytes).unwrap_err().to_string();
+    check(7,0,0,&detail,bad.unpack::<u32>(42).unwrap_err());
+    for tick in [0,1,100,u64::MAX]{
+        let e=ScrubWindow::new(1).land_with_carry(Tick(tick),"carry",bad.clone()).err().unwrap();
+        check(8,tick,0,"",e);
     }
 }

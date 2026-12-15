@@ -119,3 +119,119 @@ lane's draft. The retained implementation contains none of those calls.
 The combined build checks declarations before compiler invocation.
 Tracks and sizing should record the results of printenv K_PIN and
 rustc --version in new evidence, replacing the literals in oracle/check.py.
+
+## tracks
+
+The macOS harvest failed after 7,267 inputs with
+`ld: multiple errors: could not parse bitcode object file ...libexact_layout_grid.rlib`.
+In oracle/check.py rust_flags(), add "-Clto=thin" beside "-Cpanic=abort".
+The root runner applies this flag to the scratch compiler invocation until
+it lands. The five-way overlay already passed the 65 and 192 tests here.
+
+## layout snapshots
+
+The root join now uses unchanged e1c90be60 unit types, lib and
+distribution, API lengths core_power, percentage, calculation, resolve
+and style_forms and views/scroll. Use the API's seven-word table loan
+for Calc replies. The layout unit diagnostic tags need gd_unit_error
+at the grid boundary. Keep the frozen grid schema unchanged.
+
+## place
+
+Use gd_in_flow_pair(explicit:, a:, x:, b:, y:) for GdPair with optional
+start and required span. gd_extent_after(first:, end:, start:, span:,
+maximum:) returns a GdLine with tag 1 and the new end, or tag 3 with
+the active maximum for the refusal.
+
+## place, charged scans
+
+The group now supplies gd_cells_probe and gd_cells_mark. The frame
+owns one GdCellStore with initially empty Arena[u32] slots and
+Arena[GdCellWord] words. Initialize wide to zero and clearing to false.
+Pass the same GdScan and edit the same GdCandidate on resume. Each
+call charges up to 64 cells. Status 0 yields, 1 finishes, 2 is the
+active limit and 3 discards an unpublished allocation. On successful
+probe, mark the returned candidate. After the last item call
+gd_cells_clear_step until true, and then release both arenas together.
+Never reuse them for a new frame. The native session owner is in
+place/owner.lsrk and stays outside the common source join.
+
+## sizing
+
+On compiler update 2 the repeated standalone cargo test failed with
+`ld: symbol(s) not found for architecture arm64`, including
+`_laser_host__ko8_GdSizing_8898780157d105f6_method13`. The generated
+owner archive changes even when Cargo sees the same binding package.
+Pass an isolated --target-dir to the overlay builds in
+oracle/integration.py. The root runner uses a fresh target in its sizing
+stage until the script does this itself. The joint adapter passed.
+
+## Merge ff3c572c6
+
+The integration branch now has the same twelve path assignments and both
+staffed handoffs. The joined native build checked the 30 shared records
+and 198 fields, with 1,558 approved and 652 residual sites in the
+production archive. No new schema change was requested. The lead's
+runner still needs the staged unit order, tracks link flag and isolated
+sizing target described above. The two additional ignored tests exercise
+a passing cancellation case and the same uncached-seed failure in the
+reference and candidate. Keep the ordinary ignored count separate.
+
+## sizing, follow-up
+
+Running the identical failed overlay with an isolated CARGO_TARGET_DIR
+restored 65 grid and 192 block passes, with 21 ignored in block. It
+needed no Rust or K edits. Preserve this isolation across compiler rolls.
+
+## tracks
+
+The combined check now also exercises an absent implicit table, an absent
+percentage basis on the second MinLength operand, NaN on one side of a
+comparison and the gd_share denominator precondition. Replaying 124 spread
+transactions on separate plan and span handles passed. Keep these checks
+when moving length calls to the vendored API. No shared record changes.
+
+## sizing
+
+The combined check now covers 12 two-limb conversions against Rust u128
+casts, an already satisfied base and an empty freeze list. It checks
+malformed lengths and the simple append, finish and area operations in
+addition to the existing 96 owner sequences. Keep those guards when
+updating the owner. No shared record changes.
+
+## Merge 95645d51d
+
+The production join covers all five groups with 1,659 sites approved by
+Lean and 699 residual. The vendored API and unit files match the merged
+sources. No published assignment or exchange type changed.
+
+## sizing
+
+Accepted the five paths in SOURCES. The native owner join now includes
+tracks/math.lsrk and tracks/stages.lsrk after shared.lsrk. The first
+attempt without them failed on gd_add_fr_weight and the intrinsic stage
+functions. The differential and native probes also use those definitions.
+Add core_power.lsrk before percentage.lsrk in the layout verification
+join. The root stages that dependency and reads the current run's
+evidence from the isolated Cargo target. The split unit join is fixed.
+
+## tracks
+
+The unit declarations and percentage path now match the root snapshot.
+Your check still needs core_power.lsrk before percentage.lsrk. Without
+it the standalone replay failed with LSR0102 on LA_LENGTHS_NO_STD and
+la_lengths_core_fraction. Add -Clto=thin in rust_flags on macOS. The
+root runner stages both changes. It reads this run's generated evidence.
+
+## place
+
+Use gd_place_new and gd_place_valid before accepting child events.
+Each gd_place_step consumes one charge. During Gather send 0 for a
+skipped edge, 1 for end or 2 followed by node index, generation, order,
+position (ordinary 0, absolute 1, fixed 2) and four tag/value pairs.
+During other phases pass an empty slice. A zero result means resume,
+one publishes, two reports the active maximum and three discards the
+draft. Read gd_place_entry only after publication. Give sizing the
+coverage delta for its requested axis and line. Drop all session arenas
+together, including on cancellation. The Rust overlay copies results
+only for the frame's existing accessors.

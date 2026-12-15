@@ -20,16 +20,20 @@ fn fault(code: u32) -> CoreFault {
         _ => Bad,
     }
 }
-pub fn names_blob(names: &[&str]) -> (Vec<u8>, Vec<u32>) {
+#[path = "width.rs"]
+mod size;
+pub use size::width;
+pub fn names_blob(names: &[&str]) -> Result<(Vec<u8>, Vec<u32>), CoreFault> {
+    width(names.len())?;
     let mut blob = Vec::new();
-    let ends = names
-        .iter()
-        .map(|n| {
-            blob.extend(n.as_bytes());
-            u32::try_from(blob.len()).unwrap()
-        })
-        .collect();
-    (blob, ends)
+    let mut ends = Vec::new();
+    for name in names {
+        let end = width(blob.len() + name.len())?;
+        blob.try_reserve(name.len())?;
+        blob.extend_from_slice(name.as_bytes());
+        ends.push(end);
+    }
+    Ok((blob, ends))
 }
 impl<I: Iterator<Item = u8>> Tokens<I> {
     pub fn new(input: I, limit: usize) -> Self {
@@ -95,6 +99,7 @@ impl<I: Iterator<Item = u8>> Tokens<I> {
         self.simple(4, b).map(drop)
     }
     pub fn literal(&mut self, tail: &[u8]) -> Result<(), CoreFault> {
+        width(tail.len())?;
         let mut at = [0];
         let mut c = 257;
         loop {
@@ -157,6 +162,7 @@ impl<I: Iterator<Item = u8>> Tokens<I> {
             match k::http_append(s.as_bytes(), max as u64, name, buf, &mut state).unwrap() {
                 6 => {
                     heap.try_reserve(s.len())?;
+                    width(heap.capacity())?;
                     heap.resize(heap.capacity(), 0);
                 }
                 0 | 1 => return Ok(()),
@@ -186,7 +192,7 @@ impl<I: Iterator<Item = u8>> Tokens<I> {
         } else {
             &heap[..n]
         };
-        let (b, e) = names_blob(names);
+        let (b, e) = names_blob(names)?;
         Ok((k::http_name(&b, &e, s).unwrap() as usize).checked_sub(1))
     }
     pub fn string_bounded(&mut self, max: usize) -> Result<String, CoreFault> {
@@ -239,7 +245,7 @@ impl<I: Iterator<Item = u8>> Tokens<I> {
                     return Ok(if kind == WireKind::I64 {
                         Scalar::I64(x as i64)
                     } else {
-                        Scalar::U32(x as u32)
+                        Scalar::U32(u32::try_from(x).map_err(|_| Bad)?)
                     });
                 }
                 12..=14 => {
@@ -256,6 +262,7 @@ impl<I: Iterator<Item = u8>> Tokens<I> {
                         match k::http_byte(n, &mut array, &mut bytes).unwrap() {
                             6 => {
                                 bytes.try_reserve(1)?;
+                                width(bytes.capacity())?;
                                 bytes.resize(bytes.capacity(), 0);
                             }
                             1 => break,

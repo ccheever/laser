@@ -7,7 +7,8 @@ import os
 from pathlib import Path
 import platform
 
-from adapter.integrate import integrated
+from adapter.integrate import build_adapter, integrated
+import roots
 from mutate import mutations, reader
 from replay import WIDTH, tests
 from run import API, LASER, OUT, SOURCES, build, generate, join, run, rust, verify
@@ -29,15 +30,16 @@ def digest(data):
 def scope():
     with open("coverage.csv") as f:
         rows=list(csv.DictReader(f))
-    files={row["rust_path"] for row in rows}
-    assert len(rows)==len(files)==61
-    assert files=={str(p.relative_to(RUST)) for p in (RUST/"layout/api").rglob("*.rs")}
+    from groups import inventory
+    files=inventory()
+    assert set(files)=={str(p.relative_to(RUST)) for p in (RUST/"layout/api").rglob("*.rs")}
     h=hashlib.sha256()
+    for path,item in files.items():
+        data=(RUST/path).read_bytes()
+        assert int(item["rust_lines"])==len(data.split(b"\n")),path
+        h.update(path.encode()+b"\0"+data)
     for row in rows:
         path=row["rust_path"]
-        data=(RUST/path).read_bytes()
-        assert int(row["rust_lines"])==len(data.split(b"\n")),path
-        h.update(path.encode()+b"\0"+data)
         for k in row["k_paths"].split():
             assert Path(k).is_file(),k
         if row["rung"]!="0":
@@ -69,7 +71,7 @@ def main(e):
     from storage.maps import tests as map_tests
     run("rustc",*rust(),API/"oracle/storage/maps.rs","-o",OUT/"map_stock",cwd=RUST)
     maps=OUT/"maps.bin"
-    run(OUT/"map_stock",maps)
+    run(OUT/"map_stock",maps, OUT/"maps.in")
     assert maps.read_bytes()==lzma.decompress(Path("oracle/storage/maps.xz").read_bytes())
     map_source,map_count=map_tests(maps.read_bytes())
     from storage.pages import tests as page_tests
@@ -81,6 +83,8 @@ def main(e):
     mark_source, operations=mark_tests(marks.read_bytes())
     data=wire.read_bytes()
     assert data==lzma.decompress(Path("oracle/vectors.xz").read_bytes()),"Rust vectors changed"
+    from peers import check as peer_check
+    peer_check(wire,e["combined"])
     source,counts=tests(wire,WIDTH)
     total=sum(counts.values())
     assert len(data)==516*total
@@ -94,7 +98,7 @@ def main(e):
             "laser test mutant/layout.lsrk --target=native64 --json for private seeds",
             "rustc --edition=2024 -Copt-level=3 -Lnative=. -lstatic=layout oracle/read.rs -o read",
             "rustc --edition=2024 -Copt-level=3 -Cpanic=abort -Ccodegen-units=1 --extern exact_layout=<rlib> oracle/storage/session.rs -o session",
-            "rustc with the same flags against oracle/storage/maps.rs -o map_stock","./map_stock maps.bin","./session .", "./read cases.bin marks.bin pages.bin maps.bin", "node oracle/check.mjs layout.wasm cases.bin marks.bin pages.bin maps.bin",
+            "rustc with the same flags against oracle/storage/maps.rs -o map_stock","./map_stock maps.bin maps.in","./session .", "./read cases.bin marks.bin pages.bin maps.bin", "node oracle/check.mjs layout.wasm cases.bin marks.bin pages.bin maps.bin",
             "oracle/storage/sanitize.py compiles the forced-check C with clang -O1 -ffp-contract=off -fsanitize=address,undefined -fno-sanitize-recover=all and runs the same native reader on the entire corpus"],
         "stock":stock,"observed":trace,"vectors":total,"vectors_by_tag":counts,
         "vectors_sha256":digest(data),"marks":operations,"mark_sha256":digest(marks.read_bytes()),
@@ -148,30 +152,51 @@ def main(e):
             e["rung2"]["cross_target"][target+("_forced" if force else "_release")]={"vectors":total,"marks":operations,"pages":directory["operations"],"maps":map_count}
     killed=mutations(wire)
     e["rung2"].update(mutations_rejected=len(killed),mutations=killed)
+    e["rung1"]["joined"]=build_adapter()
+    e["rung1"]["commands"].extend([
+        "laser verify joined.lsrk --target={native64,wasm32} --lean --json",
+        "laser build joined.lsrk --target=native64 --release --lean --emit-abi . --static-lib libjoined.a --json",
+        "laser build joined.lsrk --target=wasm32 --release --lean -o joined.wasm --json"])
+    e["rung2"]["joined_host"]=roots.check(*roots.stock())
+    e["rung2"]["commands"].extend([
+        "rustc with the stock generator flags against oracle/roots.rs -o roots",
+        "./roots roots.bin",
+        "laser test roots.lsrk --target=native64 --json",
+        "node oracle/roots.mjs joined.wasm roots.bin",
+        "laser test mutant-roots.lsrk --target=native64 --json for both host seeds"])
     runs=integrated()
     assert runs[0]["passed"]==stock["passed"] and not any(r["ignored"] for r in runs)
     e["rung3"]={
         "commands":[
-            "rustc --edition=2024 --crate-type=rlib --crate-name=layout_k -Copt-level=3 layout.rs -Lnative=. -lstatic=layout -o liblayout_k.rlib",
-            "clang --target=wasm32-unknown-unknown -ffreestanding -DLASER_FREESTANDING -ffp-contract=off -std=c11 -O3 -c layout.c -o wasm/layout.o",
-            "llvm-ar rcs wasm/liblayout.a wasm/layout.o",
+            "rustc --edition=2024 --crate-type=rlib --crate-name=layout_k -Copt-level=3 joined.rs -Lnative=. -lstatic=joined -o liblayout_k.rlib",
+            "clang --target=wasm32-unknown-unknown -ffreestanding -DLASER_FREESTANDING -ffp-contract=off -std=c11 -O3 -c joined.c -o wasm/layout.o",
+            "llvm-ar rcs wasm/libjoined.a wasm/layout.o",
             "repeat binding build for --target wasm32-unknown-unknown with the wasm archive",
             "oracle/adapter/integrate.py sets per-target Cargo rustflags to --extern=layout_k=<rlib>",
             "relink oracle/check.rs against the adapter and compare adapted.bin to cases.bin",
+            "relink oracle/roots.rs against the adapter and compare to stock",
             "relink oracle/storage/session.rs against the adapter and compare both output streams to stock",
             "relink oracle/storage/maps.rs against the adapter and compare to stock"],
         "public_generator_matched":True,"storage_generator_matched":True,"maps_generator_matched":True,
-        "suites":runs,"scope":"Core method bodies bypassed. All other owners stay Rust.",
+        "roots_generator_matched":True,
+        "suites":runs,"scope":"Core methods and host length resolution execute in K. Rust carries calculation rows and supplies external callbacks.",
         "row_vector_tags":{f"layout/api/src/{m}.rs":tags for m,tags in CLAIMS.items()}
     }
     assert PIN.read_text().strip()==e["compiler_pin"],"compiler changed during gate"
+    e["core_passed"]=True
+    failures=e["combined"]["failed_groups"]
+    if failures:
+        raise RuntimeError(f"group checks failed {failures}")
     e["passed"]=True
 
 
 if __name__=="__main__":
-    evidence={"exact3_pin":"fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-              "compiler_pin":PIN.read_text().strip(),"passed":False}
+    current=os.environ.get("K_PIN") or os.environ.get("LASER_PIN") or PIN.read_text().strip()
+    evidence={"exact3_pin":os.environ.get("EXACT3_PIN","fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"),
+              "compiler_pin":current,"passed":False}
     try:
+        assert current==PIN.read_text().strip(),"reload the current compiler environment"
+        assert current==(API/"oracle/compiler-pin").read_text().strip(),"update the recorded compiler pin"
         main(evidence)
     finally:
         Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")

@@ -47,6 +47,7 @@ impl EncodingSet {
 }
 impl<'a> Mips<'a> {
     pub fn read(bytes: &'a [u8]) -> Result<Self, Refused> {
+        crate::count(bytes.len())?;
         let mut x = [0; 4];
         result(k::ga_mips(bytes, &mut x).unwrap())?;
         Ok(Self {
@@ -75,7 +76,7 @@ pub fn write_encoded(
     encoding: Encoding,
     src: &[u8],
 ) -> Result<Vec<u8>, Refused> {
-    let mut dst = vec![0; 16 + src.len()];
+    let mut dst = vec![0; crate::capacity(src.len(), 1, 16)? as usize];
     result(k::ga_write_mips(encoding as _, size, srgb as _, src, &mut dst).unwrap())?;
     Ok(dst)
 }

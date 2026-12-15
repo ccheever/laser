@@ -50,8 +50,10 @@ sums and arena access still require the same source. For these joins
 and explicit --target=native64 or --target=wasm32 builds, stage the needed dependency files,
 types.lsrk once, then group bodies in the order below and the test suffix.
 Strip resolved local imports from the scratch join only. Vendor game/core,
-game/math, gpu/device and gpu/manifest unchanged. Include only used units.
-Keep unrelated namespaces separate. Private provider records containing
+game/data, game/math, gpu/device and gpu/manifest unchanged. Include only used units.
+The storage join already includes the game-data tree through gd_op
+and the math closure for gm_admitted and gm_pose_lerp. Use their
+existing names. Keep unrelated namespaces separate. Private provider records containing
 floats, sums or booleans require their provider's own join. Document any
 temporary local dependency in research.md. See [LLP 0040.001.000](../../../../llp/0040.001.000-native-record-imports.rfc.md#what-can-cross-a-file-boundary).
 

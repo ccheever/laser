@@ -11,6 +11,7 @@ fn ms_source_type(s: Slice[u8], result: bool, edit dst: Slice[u8], edit n: u32) 
 		var kind: u32=0
 		var bound: u32=0
 		if s[hi-1]==63:
+			if depth!=0 and dst[parents[depth-1]+10]==7: return ms_type_tail(v: s, at: ms_space(s:, i: hi), edit dst:)
 			kind=6
 			hi=ms_rtrim(s:, i: hi-1)
 		else if s[hi-1]==93:
@@ -25,9 +26,11 @@ fn ms_source_type(s: Slice[u8], result: bool, edit dst: Slice[u8], edit n: u32) 
 				bound=ms_uint32(s.tail(a).take(b-a))
 				if bound==0: return ms_parse_fail(msg: b"a list maximum is a positive integer literal up to 4294967295, as in \x60number[64]\x60", edit dst:)
 			hi=ms_rtrim(s:, i: p)
-		else if hi-lo>=8 and s.eq_at(lo,b"option<") and s[hi-1]==62:
+		else if hi-lo>=8 and s.eq_at(lo,b"option") and s[hi-1]==62:
+			let after=ms_space(s:, i: lo+6)
+			if after>=hi or s[after]!=60: break
 			kind=6
-			lo=ms_space(s:, i: lo+7)
+			lo=ms_space(s:, i: after+1)
 			hi=ms_rtrim(s:, i: hi-1)
 		else:
 			break
@@ -37,7 +40,7 @@ fn ms_source_type(s: Slice[u8], result: bool, edit dst: Slice[u8], edit n: u32) 
 		depth+=1
 		if not ms_open(tag: 50, edit dst:, edit n:): return -1
 		if not ms_integer(tag: 2, value: kind, edit dst:, edit n:): return -1
-	if hi<=lo: return ms_parse_fail(msg: b"expected an identifier", edit dst:)
+	if hi<=lo: return ms_parse_fail(msg: b"expected a name, found \x60}\x60", edit dst:)
 	let v=s.tail(lo).take(hi-lo)
 	var k: u32=9
 	if result and depth==0 and ms_is_text(a: v, b: b"unit"): k=0
@@ -46,7 +49,12 @@ fn ms_source_type(s: Slice[u8], result: bool, edit dst: Slice[u8], edit n: u32) 
 	if ms_is_text(a: v, b: b"number"): k=3
 	if ms_is_text(a: v, b: b"string"): k=4
 	if ms_is_text(a: v, b: b"bytes"): k=5
-	if k==9 and not ms_ident(v): return ms_parse_fail(msg: b"expected a scalar, named record, list or option", edit dst:)
+	if k==9 and not ms_ident(v):
+		var pos: u32=0
+		while pos<v.len and (ms_alpha(v[pos]) or ms_digit(v[pos]) or v[pos]==95):
+			pos+=1
+		if pos>0 and pos<v.len: return ms_type_tail(v:, at: ms_space(s: v, i: pos), edit dst:)
+		return ms_parse_fail(msg: b"expected a scalar, named record, list or option", edit dst:)
 	let start=n
 	if not ms_open(tag: 50, edit dst:, edit n:): return -1
 	if not ms_integer(tag: 2, value: k, edit dst:, edit n:): return -1

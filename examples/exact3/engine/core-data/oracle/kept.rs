@@ -133,8 +133,17 @@ fn sorted_store(){
         names.extend(1u32.to_le_bytes());
         names.extend(name.as_bytes());
         let key=[i as u8;32];
-        let value=Value::Number(i as f64);
-        for _ in 0..2 {
+        // Dirty writes use structural Value equality, including nested numbers.
+        let mut values=vec![Value::Number(i as f64), Value::Number(i as f64)];
+        if i==0 {
+            values.push(Value::Number(-0.0));
+            for n in [0.0,-0.0,1.0,f64::NAN,f64::NAN,f64::INFINITY,f64::INFINITY] {
+                values.push(Value::record(vec![Value::str("a"),Value::Bool(true),
+                    Value::list(vec![Value::Number(n)])]));
+            }
+            values.push(Value::Number(0.0));
+        }
+        for value in values {
             let changed=image.record(p,i,key,value.clone());
             lines+=&format!("\tif cd_store_record(edit entries:, edit bytes:, names:, resources: resources.as_slice(), index: {i}, account: false, key: {}, value: {}, etag: b\"\", modified: b\"\")!={changed}: return false\n",kbytes(&key),kbytes(&value.to_bytes()));
         }
@@ -147,4 +156,38 @@ fn sorted_store(){
     let removed=image.remove_resource(p,1);
     let final_wire=image.encode();
     println!("pub fn test_cd_store() -> bool:\n\tvar entries: Arena[CdEntry]=arena_new(0)\n\tvar bytes: Arena[u8]=arena_new(0)\n\tvar dst: FixedArray[u8, 256]=fixed_new()\n\tvar after: FixedArray[u8, 256]=fixed_new()\n\tlet names={}\n{}{}\tif cd_store_encode(entries:, bytes:, names:, account: b\"\", edit dst: dst.as_mut_slice())!={}: return false\n\tif not dst.as_slice().eq_at(0, {}): return false\n\tif cd_remove_resource(edit entries:, names:, name: 5)!={removed}: return false\n\tif cd_store_encode(entries:, bytes:, names:, account: b\"\", edit dst: after.as_mut_slice())!={}: return false\n\treturn after.as_slice().eq_at(0, {})",kbytes(&names),array("resources",&resources),lines,wire.len(),kbytes(&wire),final_wire.len(),kbytes(&final_wire));
+}
+fn declarations(){
+    use exact_core_data::kept::request_key_scoped;
+    for (i,secret) in [false,true].into_iter().enumerate() {
+        let mut b=PlanBuilder::new(0,0);
+        let n=b.primitive(TypeKind::Number);
+        let src=b.source("load",&[],n);
+        let token=if secret{"{secret:key}"}else{"x"};
+        b.fetch(src,"GET","/foo","",&["q"],&[("h",token)],"","","");
+        let r=b.resource("feed","load",&[],n,None);
+        b.set_resource_keep(r);
+        let p=b.plan();
+        let mut names=vec![];
+        let mut put=|s:&str|{
+            let id=names.len() as u32;
+            names.extend((s.len() as u32).to_le_bytes());
+            names.extend(s.as_bytes());
+            id
+        };
+        let types=[0,put(p.str(p.type_(n).name)),u32::MAX,0,0,0];
+        let ids=["load","GET","/foo","","","",""].map(&mut put);
+        let params=["q",""].map(&mut put);
+        let headers=["h",token].map(&mut put);
+        let init=array("types",&types)+&array("ids",&ids)+&array("params",&params)+&array("headers",&headers);
+        let args=vec![Value::Number(17.)];
+        for (j,account) in ["","abc"].into_iter().enumerate(){
+            let expected=request_key_scoped(p,0,&args,Some(account));
+            let assertion=match expected{
+                Some(key)=>format!("ok and key.as_slice().eq_at(0, {})",kbytes(&key)),
+                None=>"not ok".into()
+            };
+            println!("pub fn test_cd_declaration_{i}_{j}() -> bool:\n{init}\tvar roots: FixedArray[u32, 1]=fixed_new()\n\tvar wire: FixedArray[u8, 512]=fixed_new()\n\tvar printed: FixedArray[u8, 128]=fixed_new()\n\tvar key: FixedArray[u8, 32]=fixed_new()\n\tlet ok=cd_request_key(names: {}, declaration: ids.as_slice(), params: params.as_slice(), headers: headers.as_slice(), types: types.as_slice(), fields: roots.as_slice(), roots: roots.as_slice(), arguments: {}, account: {}, edit printed: printed.as_mut_slice(), edit wire: wire.as_mut_slice(), edit key: key.as_mut_slice())\n\treturn {assertion}",kbytes(&names),kbytes(&Value::list(args.clone()).to_bytes()),kbytes(account.as_bytes()));
+        }
+    }
 }

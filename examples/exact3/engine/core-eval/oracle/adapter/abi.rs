@@ -317,3 +317,126 @@ fn copied_children_retain_distinct_handles() {
         &b
     ));
 }
+
+#[test]
+fn dynamic_selection_and_boundaries() {
+    use ce::{Demand::*, ValueSize};
+    use exact_plan::{bytes::Reader, Opcode, Stdlib};
+    for op in Opcode::ALL {
+        assert_eq!(ce::supports(&format!("{op:?}")), ce::supported_opcode(op));
+        assert_eq!(
+            ce::handler(op).is_some(),
+            ce::supported_opcode(op) && !matches!(op, Opcode::Call)
+        );
+    }
+    assert!(!ce::supports("number"));
+    assert!(ce::calls::supports(Stdlib::Frame));
+    assert!(ce::calls::handler(Stdlib::Frame).is_some());
+    let (op, args) = ce::instruction(&mut Reader::new(&[6, 1, 0, 0, 0])).unwrap();
+    assert!(matches!(op, Opcode::LoadSlot));
+    assert_eq!(args, [1, 0, 0]);
+    for bytes in [&[6, 1, 0, 0][..], &[255][..], &[]] {
+        assert!(matches!(
+            ce::instruction(&mut Reader::new(bytes)),
+            Err(Trap::Malformed { pc: 0 })
+        ));
+    }
+    assert_eq!(More.merge(Retry), MoreOrRetry);
+    assert_eq!(Observe.merge(More), More);
+    assert_eq!(Refresh.merge(Retry), Refresh);
+    assert_eq!(Retry.merge(Retry), Retry);
+    let mut acc = ValueSize::container();
+    assert_eq!(acc.remaining(), (16_777_215, 67_108_864));
+    for _ in 0..23 {
+        acc.add(acc, 5).unwrap()
+    }
+    acc.add(acc, 5).unwrap();
+    assert_eq!(acc.remaining().0, 0);
+    assert!(matches!(
+        acc.add(ValueSize::container(), 7),
+        Err(Trap::ValueTooLarge { pc: 7 })
+    ));
+    assert_eq!(ce::held_bits(f64::NAN), ce::ONE_NAN);
+    assert_eq!(ce::equal(&Value::Unit, &Value::Unit), Some(true));
+    assert!(!ce::equivalent(&Value::Number(0.), &Value::Number(-0.)));
+    assert!(ce::format::format_day(&[]).is_none());
+    assert!(ce::format::format_date(&[]).is_none());
+    assert!(ce::format::format_number(&[]).is_none());
+    assert_eq!(
+        ce::run_at_depth(
+            &ce::lower(&[4, 40]).unwrap(),
+            &Plan::default(),
+            &mut Host(Value::Unit),
+            1
+        )
+        .unwrap(),
+        Value::Unit
+    );
+}
+
+#[test]
+fn failure_order_and_bad_indices() {
+    let p = Plan::default();
+    for t in [
+        Trap::SlotValue {
+            slot: 0,
+            typed: false,
+        },
+        Trap::NoResult.at(ce::ReadSite::Derive(exact_plan::DerivesId(0))),
+        Trap::NoResult.at(ce::ReadSite::Resource(0)),
+    ] {
+        assert!(std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| t.message(&p))).is_err());
+    }
+    let mut shallow = ce::ValueSize::container();
+    for _ in 0..24 {
+        shallow.add(shallow, 0).unwrap();
+    }
+    let mut deep = ce::ValueSize::container();
+    for _ in 0..64 {
+        let mut parent = ce::ValueSize::container();
+        parent.add(deep, 0).unwrap();
+        deep = parent;
+    }
+    assert!(matches!(
+        shallow.add(deep, 42),
+        Err(Trap::ValueTooDeep { pc: 42 })
+    ));
+    #[cfg(debug_assertions)]
+    assert!(std::panic::catch_unwind(|| shallow.remaining()).is_err());
+    let mut host = Host(Value::Unit);
+    let bytes = [3, 37, 40];
+    assert!(matches!(
+        ce::run_marked(
+            &ce::lower(&bytes).unwrap(),
+            &bytes,
+            &p,
+            &mut host,
+            &[0],
+            |_, _, _, _| Ok(None)
+        ),
+        Err(Trap::Malformed { pc: 0 })
+    ));
+}
+
+#[test]
+fn wide_marker_index_and_reordered_steps() {
+    let wire = [3, 40];
+    let mut steps = ce::lower(&wire).unwrap();
+    let p = Plan::default();
+    let mut scope = Host(Value::Unit);
+    for (pc, markers, expected) in [
+        (32768, (0..=32768).collect::<Vec<u32>>(), [32768, 1]),
+        (2, vec![1, 1, 2], [2, 1]),
+        (0, vec![0, 0, 1], [1, 2]),
+    ] {
+        steps[0].pc = pc;
+        let mut visits = Vec::new();
+        ce::run_marked(&steps, &wire, &p, &mut scope, &markers, |i, _, _, binds| {
+            assert!(!binds);
+            visits.push(i);
+            Ok(None)
+        })
+        .unwrap();
+        assert_eq!(visits, expected);
+    }
+}

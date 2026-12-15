@@ -1,5 +1,14 @@
 # Style facts
 
+## Audit revision
+
+See [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) and evidence.json for
+current ownership, counts, toolchains and limits. Earlier results
+below are historical. Their Rust compiler version was unrecorded.
+The timing samples predate the audit fixes and do not measure them.
+
+## Earlier experiments
+
 The original crate has no tests. A Rust collector records each public root,
 all origins, selections and default owners, unknown fields, malformed JSON,
 duplicates and seeded coordinate extremes. The K token tape uses offsets

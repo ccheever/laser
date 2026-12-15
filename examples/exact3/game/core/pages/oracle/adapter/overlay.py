@@ -17,19 +17,10 @@ mod pages_abi {
     include!(env!("PAGES_ABI"));
 }
 ''')
-s=(stock/'paged.rs').read_text().replace('*slot','slot')
-begin=s.index('    for (i, (id, ..))')
-end=s.index('    Ok(())',begin)
-s=s[:begin]+'''    let declared: Vec<_> = registration.paged.iter().map(|r| r.0).collect();
-    let listed: Vec<_> = registration.lists.iter().flat_map(|l| l.resources).map(|r| r.id).collect();
-    let index=crate::pages_abi::gc_registration_paged(&listed, &registration.content, &declared).unwrap();
-    if index as usize != declared.len() {
-        return Err(crate::SimError::Shape { what: "paged resource declaration invalid; register its list and declare it paged once, without content" });
-    }
-'''+s[end:]
-from map import adapt
-(src/'paged.rs').write_text(adapt(s))
+shutil.copyfile(here/'map.rs',src/'paged.rs')
 shutil.copyfile(here/'stream.rs',src/'paged/stream.rs')
+from store import install
+install(original,dest)
 for file in (dest/'game').rglob('*.rs'):
     if 'tests' in file.parts or file.name.endswith('_tests.rs'):
         assert file.read_bytes()==(original/file.relative_to(dest)).read_bytes()

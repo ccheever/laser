@@ -847,6 +847,8 @@ fn fixtures_and_seed() {
             json!({"kind":"?"}),
             json!({"kind":"scheme"}),
             json!({"kind":"scheme","scheme":"ftp"}),
+            json!({"kind":"scheme","scheme":"http"}),
+            json!({"kind":"scheme","scheme":""}),
             json!({"kind":"scheme","scheme":"wss:"}),
             json!({"kind":"localNetwork","loopback":null}),
             json!({"kind":"localNetwork","extra":1}),
@@ -1119,6 +1121,118 @@ fn fixtures_and_seed() {
             }
         }
     }
+    // Capture the Rust panic as its own result. Only the integration
+    // adapter turns a K refusal back into a panic.
+    for (drive, names) in [
+        (b'C', vec!["a", "b"]),
+        (b'x', vec![]),
+        (255, vec!["/", "", "x/y", "\0"]),
+    ] {
+        let w = r::WindowsPath {
+            drive,
+            parts: names.iter().map(|n| n.to_string()).collect(),
+        };
+        let mut parts = vec![drive];
+        for name in &names {
+            parts.extend(name.bytes());
+            parts.push(255);
+        }
+        let hook = std::panic::take_hook();
+        std::panic::set_hook(Box::new(|_| {}));
+        for n in
+            (0..=w.parts.len() + 1).chain([u32::MAX as usize, u32::MAX as usize + 1, usize::MAX])
+        {
+            let answer = std::panic::catch_unwind(|| w.prefix(n));
+            let mut z = vec![answer.is_ok() as u8];
+            if let Ok(text) = answer {
+                z.extend(text.bytes());
+            }
+            emit(
+                "prefix",
+                &parts,
+                &u64::try_from(n).unwrap().to_le_bytes(),
+                0,
+                &z,
+            );
+        }
+        std::panic::set_hook(hook);
+    }
+    for name in ["", "a/b", "pos\0t", "..", "😃", "/bin", "path:sh"] {
+        let target = r::process::SpawnTarget::Name(name.to_string());
+        for call in [name.to_string(), format!("path:{name}"), "path:sh".into()] {
+            yes("target", name, &call, 1, target.admits(&call));
+        }
+    }
+    for path in ["doc:/sandbox", "home:/", "app:/", "/", "C:/dir"] {
+        let target = r::process::SpawnTarget::Path(r::PathPrefix::new(path).unwrap());
+        for call in [path.to_string(), format!("{path}/tool"), "path:bin".into()] {
+            yes("target", path, &call, 0, target.admits(&call));
+        }
+    }
+    // Overlapping errors distinguish a wrong refusal from a correct one.
+    for n in [254, 255, 256] {
+        let leaf = "x".repeat(n);
+        for part in [
+            &leaf,
+            &format!("NUL.{leaf}"),
+            &format!("{leaf}."),
+            &format!("{leaf}?"),
+        ] {
+            component(part);
+            for path in [
+                format!("Z:/{part}/.."),
+                format!("Z:/../{part}"),
+                format!("?:/{part}"),
+            ] {
+                windows(&path, true);
+                windows(&path, false);
+            }
+        }
+    }
+    for item in [
+        "CON", "prn.TXT", "aux", "CLOCK$", "COM0", "LPT9", "COM¹", "LPT²", "COM³", "COM10",
+        "a\x7f", "a\u{9f}", "a\u{a0}", "a|", "a<", "a>", "a\"", "a*", "a\\", "a:", "a\0",
+    ] {
+        component(item);
+    }
+    for item in [
+        "process.spawn doc:/.. extra",
+        "process.spawn doc:/../",
+        "process.spawn path:../a",
+        "process.spawn path:.",
+        "process.spawn path:..",
+        "process.spawn path:\0",
+        "process.spawn home:/",
+        "secret.hold presence:? extra",
+        "secret.hold presence:?",
+        "secret.hold ?",
+        "env.read login:9",
+        "env.read login:_Z9",
+        "env.read login:-",
+    ] {
+        validate(item);
+        line(item);
+    }
+    for text in [
+        r#"{"version":0,"packages":0,"app":0,"limits":false}"#,
+        r#"{"version":1,"packages":0,"app":0,"limits":false}"#,
+        r#"{"version":1,"packages":0,"app":[],"limits":false}"#,
+        r#"{"version":1,"app":[{"cap":"env.read","name":"","bad":false}]}"#,
+        r#"{"version":1,"app":[{"cap":"net.fetch","target":4,"methods":false}]}"#,
+        r#"{"version":1,"app":[{"cap":"secret.keep","name":"?","presence":false}]}"#,
+        r#"{"version":1,"packages":{"x":{"grants":false,"injectGlobals":false,"allowImporters":false}}}"#,
+    ] {
+        policy(text);
+    }
+    for prefix in ["a", "1", "-"] {
+        for len in [999, 1000, 1001] {
+            origin(&format!("https://{prefix}{}.א", "a".repeat(len - 1)));
+        }
+    }
+    for middle in ["\u{200c}", "\u{200d}"] {
+        origin(&format!("https://ب{middle}َب.test"));
+        origin(&format!("https://क्{middle}क.test"));
+    }
     let mut seed = 3650401u32;
     for i in 0..64 {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
@@ -1151,11 +1265,40 @@ fn fixtures_and_seed() {
     g.packages.insert("helper".into(), "h".into());
     g.edges.insert("app".into(), ["sdk".into()].into());
     g.edges.insert("sdk".into(), ["helper".into()].into());
+    let mut with_empty = g.clone();
+    with_empty
+        .edges
+        .insert("helper".to_owned(), Default::default());
+    for doc in [
+        r#"{"version":1,"app":[{"cap":"device.camera","target":"z"},{"cap":"device.camera","target":"a"},{"cap":"runtime.demo","target":"b"}]}"#,
+        r#"{"version":1,"app":[{"cap":"native.module","module":"alpha","ops":["one"]},{"cap":"native.module","module":"beta","ops":["two"]}]}"#,
+        r#"{"version":1,"app":[{"cap":"native.module","module":"alpha","ops":["one"]},{"cap":"native.module","module":"alpha","ops":["two"]}]}"#,
+        r#"{"version":1,"app":[{"cap":"secret.keep","name":"token","presence":{"policy":"user-presence"}}]}"#,
+    ] {
+        let policy = AppGrantPolicy::parse_json(doc).unwrap();
+        let _ = policy.resolve(&with_empty);
+    }
     let empty = AppGrantPolicy::parse_json(r#"{"version":1}"#)
         .unwrap()
         .resolve(&g)
         .unwrap();
     let doc = r#"{"version":1,"app":[{"cap":"fs.read","path":"/a"},{"cap":"device.camera","target":"photo"}],"packages":{"sdk":{"injectGlobals":["WebSocket"],"grants":[{"cap":"fs.read","path":"/a/b"}]}}}"#;
+    let mut prior = empty.clone();
+    for src in [
+        r#"{"version":1,"app":[{"cap":"secret.keep","name":"a","presence":{"policy":"device-credential"}}]}"#,
+        r#"{"version":1,"app":[{"cap":"secret.keep","name":"a","presence":{"policy":"biometry-any"}}]}"#,
+        r#"{"version":1,"app":[{"cap":"secret.keep","name":"b","presence":{"policy":"user-presence"}}]}"#,
+        r#"{"version":1,"app":[{"cap":"env.read","name":"X"}]}"#,
+        r#"{"version":1,"app":[{"cap":"env.read","name":"Y"}]}"#,
+    ] {
+        let next = AppGrantPolicy::parse_json(src)
+            .unwrap()
+            .resolve(&g)
+            .unwrap();
+        let _ = diff_resolved(&prior, &next);
+        let _ = diff_resolved(&next, &prior);
+        prior = next;
+    }
     let rich = AppGrantPolicy::parse_json(doc).unwrap();
     let resolved = rich.resolve(&g).unwrap();
     let _ = diff_resolved(&empty, &resolved);

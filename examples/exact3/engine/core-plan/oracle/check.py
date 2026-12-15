@@ -11,6 +11,7 @@ import tempfile
 
 sys.dont_write_bytecode=True
 from trace import join, suite
+from scalar import replay
 from mutations import EDITS
 from pins import pins
 
@@ -76,30 +77,6 @@ def harness():
     return data
 
 
-def replay(data):
-    lines = []
-    for row in data.splitlines():
-        kind,*a = row.split()
-        if kind == 'trace': continue
-        if kind == 'valid':
-            n,h,p = a
-            lines.append(f'cp_index_height_status(f64_from_bits({n}))=={h} and cp_index_port_status(f64_from_bits({n}))=={p}')
-        elif kind == 'split':
-            lo,hi,l,r,x = a
-            lines.append(f'f64_to_bits(cp_index_split(before: f64_from_bits({lo}), after: f64_from_bits({hi}), left: f64_from_bits({l}), right: f64_from_bits({r})))=={x}')
-        elif kind == 'token':
-            epoch,generation,ok=a
-            lines.append(f'cp_index_token_matches(epoch: 1, generation: 1, sent_epoch: {epoch}, sent_generation: {generation})=={["false","true"][int(ok)]}')
-        elif kind == 'edge':
-            n,_,_,_,mid,hi,_,_=a
-            lines.append(f'f64_to_bits(cp_index_split(before: 0.0, after: f64_from_bits({hi}), left: f64_from_bits({n}), right: f64_from_bits({n})))=={mid}')
-        else:
-            raise ValueError(row)
-    body = '\npub fn test_cp_units() -> bool:\n\tfacets no_gc\n'
-    body += ''.join(f'\tif not ({s}): return false\n' for s in lines)
-    return body+'\treturn true\n',len(lines)
-
-
 def units(data):
     shutil.copy('types.lsrk',WORK)
     shutil.copy('index/units.lsrk',WORK)
@@ -155,6 +132,11 @@ def main():
         seeds()
         return
     from integrate import integrated
+    sys.path.insert(0, str(ROOT))
+    from session.oracle.source import implementation
+    (WORK / 'session.lsrk').write_text(implementation() + Path('session/owner.lsrk').read_text())
+    run(1,LASER,'build','session.lsrk','--release','--lean','--owner','CpSession',
+        '--symbol-prefix','cps_','--emit-abi','session_abi','--static-lib','session_abi/libsession.a')
     if int(os.environ.get("CARGO_BUILD_JOBS", "4")) > 2:
         seeds()
         integrated(WORK, RUST, TARGET, evidence["rungs"]["3"])

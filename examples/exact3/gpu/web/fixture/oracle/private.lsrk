@@ -1,0 +1,23 @@
+// Additional capacity and refusal checks.
+pub fn test_wf_file_limits() -> bool:
+	var dst: FixedArray[u8, 5257]=fixed_new()
+	if wf_file(which: 2, edit dst: dst.as_mut_slice())!=0: return false
+	if wf_file(which: 0, edit dst: dst.as_mut_slice().take_mut(1281))!=0: return false
+	if wf_file(which: 1, edit dst: dst.as_mut_slice().take_mut(5256))!=0: return false
+	if wf_hex(src: b"x", edit dst: dst.as_mut_slice().take_mut(2))!=0: return false
+	return wf_hex(src: b"x", edit dst: dst.as_mut_slice().take_mut(3))==3
+
+pub fn test_wf_frame_limits() -> bool:
+	var dst: FixedArray[u8, 64]=fixed_new()
+	if wf_case(g: 0, kind: 3, k: 4294967235, edit dst: dst.as_mut_slice())!=4294967295: return false
+	if wf_case(g: 0, kind: 3, k: 4294967236, edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	if wf_case(g: 0, kind: 4, k: 4294967295, edit dst: dst.as_mut_slice())!=0: return false
+	if wf_scene_at(g: 0, surface: 0, width: 0, height: 0, slot: 42949673, edit dst: dst.as_mut_slice())!=0xfffffffffffffffe: return false
+	return wf_scene_at(g: 0, surface: 0, width: 0, height: 0, slot: 42949672, edit dst: dst.as_mut_slice())==4672
+
+pub fn test_wf_upload_only() -> bool:
+	var dst: FixedArray[u8, 64]=fixed_new()
+	if not wf_hex_fits(n: 2147483647, capacity: 4294967295): return false
+	if wf_hex_fits(n: 2147483648, capacity: 4294967295): return false
+	if wf_case(g: 0, kind: 2, k: 4096, edit dst: dst.as_mut_slice())!=56: return false
+	return wf_case(g: 0, kind: 3, k: 4, edit dst: dst.as_mut_slice())==64

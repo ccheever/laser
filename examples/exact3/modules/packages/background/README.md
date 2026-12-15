@@ -17,7 +17,7 @@ the backing storage after the last borrow.
 | SyncRegistration (task_id, min_interval_ms, constraints) | UTF-8 key, u64 interval, flags | caller then schedule |
 | BackgroundError (Destroyed, RedirectGrantDenied, InvalidRedirectUrl, InvalidConstraint, UnknownTask) | tagged refusal with hop and URL, message or task | producing call |
 | validate_redirect_chain | bg_redirect | K checks borrowed origins in hop order |
-| schema | bg_schema | K owns the package declaration and Android predicate |
+| schema | bg_schema, bg_target, bg_android_only | K constructs target support, bindings and Android predicates |
 | BackgroundReducer, L1Reducer::initial_state, step | bg_initial, bg_step | K creates session and durable revisions plus ordered effects. L1 owns crash and replay |
 | validate_sync_registration | bg_validate | caller lends task and interval |
 | registered_sync_ids | bg_ids | K projects durable task keys and intervals |
@@ -38,7 +38,81 @@ the backing storage after the last borrow.
 | destroy | bg_destroy | K clears schedules and history |
 
 Run `./check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
-CARGO_TARGET_DIR and RUST_TREE set. `./check.sh bench` compares registration
-validation on identical ASCII, Unicode, empty and out-of-range inputs.
+CARGO_TARGET_DIR and RUST_TREE set. The lane supplies KPORT for the compiler-pin and
+exact3-pin files. Without it, use a compiler in its Git checkout and a
+Rust tree with Git metadata. `./check.sh bench` compares registration
+validation on identical ASCII, Unicode, blank and out-of-range inputs.
 Alternate optimized Rust and K after warmup, compare every result and report
 raw nanoseconds and memory. This baseline cannot establish shipping parity.
+
+## Build and boundary
+
+Use the pinned Rust tree as RUST_TREE. Run from this directory. The reference
+and adapter builds use separate phases of a scratch workspace. Run
+`./check.sh build` with RUST_TREE unset to verify and compile only K.
+[The join](oracle/module.py) reads `order` and the committed providers.
+It needs no Rust source. The production K files total 1,080 lines excluding
+vendor. The original implementation totals 910 physical lines.
+
+The check keeps all outputs under CARGO_TARGET_DIR. The regular run compares
+the reference output to both committed fixtures and writes its fresh report
+in `background/evidence.json`. The standalone build writes
+`background-build/libbg.a`. The benchmark writes
+`background-bench/baseline.json` and reports peak RSS in KiB. It uses
+the Darwin or GNU time command on PATH, overridable via TIME_BIN.
+
+The public Rust adapter keeps the original constant values and data types.
+Serde on this side converts the caller's typed values to and from the ABI.
+The K side receives compact UTF-8 JSON with canonical escaping, sorted value
+keys and no duplicate fields. This is a typed transport. Callers may only
+pass snapshots and continuations produced by this instance. Arbitrary
+untrusted JSON needs a separate decoder. The redirect input uses u32
+little-endian lengths, and each origin carries a capability, scheme, host
+and u32 port. The result selects the original URL by its hop index.
+
+`bg_native` and `bg_door` return a pair of u32 lengths in a u64, state
+above reply. State length zero retains the prior revision. All ones requests
+larger scratch. One less signals invalid input. The host only repeats the K
+transition on short output, keeping any external completion for the retry.
+`bg_settled_reply` converts the retained outcome into the door's reply.
+The caller's ModuleDoor and coordinator own leases. K handles cancellations,
+foreign grants, scheduling, resumed outcomes and teardown. Rust supplies
+backing buffers and a lazy typed view for the borrowed history signature.
+
+When an index into a reducer state would panic, K returns a refusal with
+the failing key and JSON type. The adapter restores the Rust panic. K
+checks the session first on durable completion. Buffer growth stops before
+a result length would collide with the reserved codes. The generated
+bindings and the redirect packer check sizes before conversion.
+
+After the release integration run, the check recompiles a separate copy
+of the emitted C with entry logging. The adapter must reproduce every
+Rust vector and call each package function. This instrumentation never
+enters the static library used for integration or measurement.
+
+The adapter in `oracle/adapter` is 433 lines including its build script.
+The oracle and benchmark use 905 Rust lines. The drivers use 551 Python
+and 61 JavaScript lines. The 147 private K test lines, generated bindings,
+vectors, dependency snapshots and scaffolding are excluded from port totals.
+The [evidence](evidence.json) lists commands and counts. The [study](research.md)
+describes the limits of the comparison.
+
+## Mutation audit
+
+The regular check seeds independent changes against specific witnesses under
+`laser test`. It also runs the original module on wasm32. To repeat the
+separate automatic sample, use the same environment as above with TMPDIR
+in scratch. Run this in the package directory with kmutate on PATH.
+
+```sh
+for file in *.lsrk
+do
+  kmutate "$file" --root . --seed 1 --jobs 3 --timeout 150 \
+    --run 'python3 -B oracle/faults.py' --out "$TMPDIR/$file.tsv"
+done
+```
+
+The automatic runner uses only scratch copies, building checked wasm32 at -O0 and checking
+the committed Rust vectors and private K tests. It can also reject a change
+at compile time. See [equivalent changes](mutation-survivors.tsv) for the
+accepted edits. The sample covers up to forty faults per file.

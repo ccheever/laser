@@ -1,0 +1,47 @@
+file	line	was	became	result
+wake.lsrk	5	0	1	refused
+wake.lsrk	9	1	2	refused
+wake.lsrk	9	1	0	refused
+wake.lsrk	13	!=	==	refused
+wake.lsrk	13	0	1	refused
+wake.lsrk	17	not	(removed)	refused
+registry.lsrk	66	fresh	true	refused
+registry.lsrk	95	rows.len==0	false	refused
+registry.lsrk	119	or	and	refused
+registry.lsrk	137	wakes.len<n or closed.len<n	true	refused
+registry.lsrk	180	n>dst.len or n>url.len	false	refused
+registry.lsrk	180	>	>=	refused
+registry.lsrk	205	!=	==	refused
+registry.lsrk	215	need<=2147483647	false	refused
+digest.lsrk	6	<	<=	refused
+digest.lsrk	24	<	<=	refused
+digest.lsrk	25	==	!=	refused
+digest.lsrk	25	section==0	false	refused
+digest.lsrk	25	section==0	true	refused
+digest.lsrk	30	<	<=	refused
+digest.lsrk	37	==	!=	refused
+digest.lsrk	41	section==3	true	refused
+snapshot.lsrk	62	<	<=	refused
+snapshot.lsrk	63	==	!=	refused
+snapshot.lsrk	92	c.error!=0	true	refused
+snapshot.lsrk	98	c.error!=0	true	refused
+snapshot.lsrk	100	<	<=	refused
+snapshot.lsrk	102	c.error!=0	false	SURVIVED
+snapshot.lsrk	140	<	<=	refused
+snapshot.lsrk	176	!=	==	refused
+bounds.lsrk	6	<	<=	SURVIVED
+bounds.lsrk	11	and	or	refused
+bounds.lsrk	19	changed and advanced	false	refused
+bounds.lsrk	31	not	(removed)	refused
+bounds.lsrk	43	>	>=	refused
+bounds.lsrk	43	>	>=	refused
+bounds.lsrk	43	gap>0 and x>0 and hx+hw<vp	false	refused
+bounds.lsrk	65	fallback.len<4	true	refused
+window.lsrk	28	not	(removed)	refused
+window.lsrk	51	!=	==	refused
+window.lsrk	66	<	<=	refused
+window.lsrk	68	>=	>	refused
+window.lsrk	104	actual!=expected	false	refused
+window.lsrk	105	not	(removed)	refused
+window.lsrk	111	==	!=	refused
+window.lsrk	115	and	or	refused

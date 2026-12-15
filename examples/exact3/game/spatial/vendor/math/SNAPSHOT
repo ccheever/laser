@@ -1,0 +1,4 @@
+examples/exact3/game/math
+Git tree 61eaf25200e22cd10b0714ed0d04af49be6ae812
+Unchanged files types.lsrk, turn.lsrk, libm-LICENSE.txt
+Used by swarm.lsrk for axis turns.

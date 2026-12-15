@@ -1,19 +1,24 @@
 {
   "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_pin_command": "cat $KPORT/compiler-pin",
   "compiler_sha256": "a5e1950cb552a0fff5a088db47a7cf276e2780b98db41599d5bf427ae3d69395",
   "rung1": {
     "commands": [
+      "rustc --version",
       "$LASER build corepkg.lsrk --lean --release --emit-abi $WORK --static-lib libcorepkg.a",
       "$LASER verify corepkg.lsrk --lean --json",
       "$LASER build corepkg.lsrk --lean --release --target=wasm32 -o pkg.wasm"
     ],
-    "approved": 444,
-    "residual": 139
+    "source_sha256": "52c5755953e818a6c173fe222c957b7dfdd0f586257770002deb157d13b78dd1",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "approved": 616,
+    "residual": 225
   },
   "rung2": {
     "commands": [
+      "cargo test --offline --locked -p exact-pkg-media --lib",
       "cargo run --offline --locked -p exact-pkg-media -q --example vectors",
       "$LASER test replay.lsrk --json",
       "$LASER build wasmtest.lsrk --target=wasm32 --lean --release --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o test.wasm",
@@ -28,14 +33,36 @@
       "$LASER test mutant.lsrk --json",
       "$LASER test mutant.lsrk --json",
       "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
       "$LASER test mutant.lsrk --json"
     ],
+    "original": [
+      "tests::audio_files_declare_recording_output_and_camera_files_declare_no_media_type",
+      "tests::audio_only_closure_links_zero_camera_units_and_pcm_tap_reports_gaps",
+      "tests::fragmented_mp4_is_read_from_the_recorded_boxes",
+      "tests::native_media_host_matches_l1_parity_cleans_temp_files_and_isolates_sessions",
+      "tests::reducer_default_pcm_capacity_matches_declared_stream_capacity",
+      "tests::seeded_media_enforces_p9_audio_only_closure_and_refuses_desktop_targets",
+      "tests::seeded_refuses_empty_track_config_double_start_and_post_destroy",
+      "tests::stop_audio_recording_returns_the_recording_output_and_refuses_when_idle"
+    ],
+    "tests_sha256": "0d3fa8678b519b8d8d82ecf85e8251c2bf5006be1c0acb35465df8fa439875a7",
+    "private_tests": 7,
+    "vectors_sha256": "a3c644246f2fd946a130d936cfdbf083e3b2fedd8cf0aa30e96b81b4d1fdd391",
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 82,
+    "passed": 104,
     "refused": {
       "@exact/media": 1,
       "s[8]==cap": 1,
@@ -47,15 +74,25 @@
       "count: 13": 1,
       "size>67108864": 1,
       "attempt[0]>=32": 1,
-      "if op==2: return 6": 1
+      "if op==2: return 6": 1,
+      "event>=16: return false": 1,
+      "now>s[0]": 1,
+      "if error==4: return 15": 1,
+      "if slot>=as_u64((s.len-13)/6): return 5": 1,
+      "duration=med_duration_limit": 1,
+      "peak>65535": 1,
+      "channels>255": 1,
+      "or status==15": 1,
+      "if error==3: return 14": 1
     },
-    "wasm_passed": 82
+    "wasm_passed": 104
   },
   "rung3": {
     "commands": [
       "cargo test --offline --locked -p exact-pkg-media",
       "cargo test --offline --locked -p exact-module-registry"
     ],
+    "matched_package_tests": 8,
     "package": {
       "name": "exact-pkg-media",
       "passed": 8,

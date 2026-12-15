@@ -46,3 +46,31 @@ pub fn test_gs_tie_limit() -> bool:
 	if not first: return false
 	if gs_tie_append(edit ties:, edit text:, at: 5, winner: 6, other: 7, key: b"extra", limit: 1): return false
 	return ties.len==1 and text.len==2
+
+pub fn test_gs_key_capacity() -> bool:
+	var ties: Arena[GsTie]=arena_new(0)
+	var text: Arena[u8]=arena_new(2)
+	var dst: FixedArray[u8, 2]=fixed_new()
+	if not gs_tie_fits(first: 4294967293, count: 2): return false
+	if gs_tie_fits(first: 4294967293, count: 3): return false
+	if gs_tie_key(ties:, text:, i: 0, edit dst: dst.as_mut_slice()): return false
+	if gs_tie_append(edit ties:, edit text:, at: 2, winner: 3, other: 4, key: b"xyz", limit: 2): return false
+	if ties.len!=0 or text.len!=0: return false
+	if not gs_tie_append(edit ties:, edit text:, at: 2, winner: 3, other: 4, key: b"ok", limit: 2): return false
+	if gs_tie_key(ties:, text:, i: 0, edit dst: dst.as_mut_slice().take_mut(1)): return false
+	if not gs_tie_key(ties:, text:, i: 0, edit dst: dst.as_mut_slice()): return false
+	return dst.at(0)==111 and dst.at(1)==107
+
+pub fn test_gs_tie_storage() -> bool:
+	var ties: Arena[GsTie]=arena_new(8)
+	var text: Arena[u8]=arena_new(0)
+	if gs_tie_append(edit ties:, edit text:, at: 5, winner: 6, other: 7, key: b"xy", limit: 1): return false
+	return ties.len==0 and text.len==0
+
+pub fn test_gs_keep_first_tie() -> bool:
+	var ties: Arena[GsTie]=arena_new(0)
+	var text: Arena[u8]=arena_new(3)
+	if not gs_tie_append(edit ties:, edit text:, at: 1, winner: 2, other: 3, key: b"a", limit: 2): return false
+	if gs_tie_append(edit ties:, edit text:, at: 5, winner: 6, other: 7, key: b"xyz", limit: 2): return false
+	if ties.len!=1 or text.len!=1: return false
+	return gs_compare_tie(ties:, text:, i: 0, at: 1, a: 2, b: 3, key: b"a")

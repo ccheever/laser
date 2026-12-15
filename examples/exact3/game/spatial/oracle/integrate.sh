@@ -16,6 +16,7 @@ cp "$here/oracle/adapter/search.rs" spatial/src/search.rs
 cp "$here/oracle/adapter/near.rs" spatial/src/near.rs
 sed "s/homes: Vec<(Key, u32)>/homes: Vec<[u32; 4]>/" spatial/src/query.rs >"$dir/homes.rs"
 cp "$dir/homes.rs" spatial/src/query.rs
+patch -s -p1 < "$here/oracle/adapter/live.patch"
 cp "$here/oracle/adapter/readings.rs" spatial/examples/kept/readings.rs
 cp "$here/oracle/check_readings.rs" spatial/examples/check_readings.rs
 diff -r "$RUST_TREE/game/physics/2d" physics/2d

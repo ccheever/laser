@@ -321,3 +321,184 @@ needs a loan that restores the region kind without that copy. The
 test remains an open target even though it fails on the upstream pin.
 Link checks on the two Rust binaries do not establish which functions
 will survive linkage with the future K collection decoder.
+
+## Paired typed fixtures
+
+An independent parser walked 116 launch sets including 159 rows,
+4,221 refusals and 5,945 terms. The typed collection stream covers
+all 365 encode calls and 472 selected decode variants, 41 successfully
+decoded. The declaration inputs include 3,548 write sites. Reconstructing
+the wire fields from those observations matched the original 251 blocks,
+even when the optional fields or order bytes were empty. The pinned
+digest repeated on a second run with Rust 1.100.1. The eight original
+fixture hashes stayed unchanged. The typed streams do not replace the
+work and allocation assertions in the source tests.
+
+## Compiler 378c10b8
+
+Rechecked all 131 import candidates. The same 48 flat public layouts
+work. Thirty-two names participate in the current production join.
+The isolated page client passes with 80/99 Lean sites and both native
+forms at a4758abd approve 3,059/4,378. The missing base_validate
+reproducer now gets LSR0102 and the direct reader span.len bound
+verifies. Wasm Arena, a.as_slice(), noninteger record imports, cross-file
+record signatures and hyphenated ROM names still fail. The scanner
+reported ten false alarms in schema and no value errors in these
+groups. The full standalone envelope rerun on Rust 1.100.1 passed
+the same 120 tests and rejected all 35 mutations.
+
+## Capacity and first-error tests
+
+The original 40-fault writer sample missed four edits. Two changed
+the overflow branch on a buffer close to 4 GiB. A checked K append
+now accepts a caller's exclusive end offset, with the ordinary Writer
+passing PLAN_NONE. This exercises the same subtraction with a small
+buffer. Tests also supply an exact-size output loan and a destination
+too short for even the string length. Both private writer tests pass
+on optimized native, sanitizers and Pilot.
+
+The initial field sweep left ten changes undetected. A new bounded
+store test checks the prefix at each byte of a declaration, projected
+order, page, served part, site and pointer list. The retry test lends
+an undersized descriptor arena, checks rollback to a nonzero offset
+and tries again. An invalid operation followed by another complete
+site must leave the first error in place. All seven loan tests pass
+on the three arms. These tests concern private storage and cursor
+state that the public Rust result cannot express.
+
+## Launch work
+
+The Rust fixture reader checks 62 additional observations. Unindexed
+source, header and token lookup go over their own bounds at both scales.
+Repeated instruction and text reads break linearity on separate counters.
+The copied gates at three and 256 nodes exceed their charges. All four
+overlong inputs have the same peak at 4,097 and 65,536 bytes. The eager
+copy exceeds the limit. These are Rust observations for the launch
+writer. They add no K coverage. The eight per-suite digests, typed
+projection and 251-block digests are unchanged.
+
+## Semantic join and coverage
+
+On ff3c572c6 the 378c10b8 builds with and without native imports each
+approved 4,623 sites of 6,240. There were 1,617 residual checks. The two
+files in generated/ match the newly produced schema constants and typed
+functions. The semantics snapshot of the latter is identical. The root
+build uses 41 flat records from the sibling declaration module.
+
+The intermediate 41-file view combines the individual successful writer
+receipts carrying dc92ac9b. It includes all five digest tests, the two
+semantics rows and the value and text writers' integrated claims. It
+does not establish that those adapters work together or certify them
+on the new pin. The two envelope rows use the lead receipt's own
+differential and integration evidence together. A separate envelope
+rerun alone cannot promote a build script to integrated.
+
+## Fixed-width limits
+
+The field rerun rejected 38 of 40 edits. The two equivalent cases
+are explained in mutation-survivors.tsv. The account sample left seven
+edits alive. Test the private emitter with a missing frame before the
+first write and with short stores ending at the digest, policy, order
+and codec boundaries. A budget of 485 bytes must suffice. This test
+passes all three arms. A second writer sample moved the three remaining
+edits to the word overflow path. Both byte and word writes now use
+the same checked end test, with direct u32 cases immediately below
+and across the maximum. Pool tests exercise one invalid store component
+at a time and check ID and generation exhaustion. The first test with
+fresh per-iteration arenas failed LSR1005. Scoping each destination
+in a helper passed all four pool tests.
+
+## Quoting
+
+The second pool sweep rejected 38 of 40 edits. Its two survivors changed
+the leading E0 threshold and reported success halfway through a quoted
+scalar. A private three-byte destination stops after the opening quote
+and two bytes of U+0800. A five-byte destination succeeds exactly.
+All five private tests passed. Both survivors now fail the added test
+and are part of the ordinary mutation gate.
+
+## Repeating the entry workload on 378c10b8
+
+The [15 pairs](oracle/entry_378c10b8.csv) used the same five inputs,
+200,000 calls, acceptance check and alternating order. Median times
+were 9,100,701 ns Rust, 2,005,560 ns K and 9,132,679 ns Rust control.
+Median paired change was −32.8% with inclusive quartiles −77.7% and
+−13.6%. One pair was 31.5% slower in K. The repeated Rust control
+ranged from −14.8% to +250.6% relative to its paired Rust sample.
+This shared-machine run is too noisy for a speed claim. Both predicates
+still borrow the input with zero heap allocations by inspection.
+
+## Schema output boundaries
+
+The 40-fault generator sample missed the short end array on the inner
+publication and the check after stripping prose. The outer ABI had a
+short-output check of its own. The private entry now receives just two
+end slots with initialized sentinels and a valid full declaration. A
+separate compact root check rejects an object that loses its twentieth
+member and a twenty-element array. These cases, the account limits and
+the full generator pass on all three arms. A zero-length successful
+JSON document is impossible at this interface.
+
+## Span limits and failed string reads
+
+Compare byte, code and iterator limits with a u64 sum for 192 triples,
+including empty ranges and u32 overflow. All four shared tests passed
+on the three arms. The tests cover all 38 internal status tags and
+the unused code error fields. The writer has an explicit end offset
+for private word writes, matching byte writes. A trial that skipped
+the check wrote across a reserved end. Ignoring the reader error at
+a past-end cursor tried to create an invalid tail. The writer tests
+refused both changes. The ordinary mutation gate includes both.
+
+The base 004 cursor uses two u32s of sticky state and writes into
+a fixed slice. The plan reader preserves full-width needed and
+available payloads and permits ordinary recovery. The plan writer
+owns append and rollback over an arena. Retain those operations in
+K. Base 002 still supplies UTF-8, decimal, JSON and digest work across
+the current joined writers.
+
+## Capturing the ignored tail input
+
+The new optional damaged command writes in scratch after WATCH stops.
+It retains every original assertion. It verified that the second byte
+string changes only the body size and loses one final byte. The
+instrumented run, like the original test, exited 101 after checking
+Truncated with four needed and three available. It reported one
+8,906-byte allocation where the ignored test requires zero. This
+is a pinned Rust failure. No K allocation claim follows.
+
+## Schema link test on 378c10b8
+
+The production join has one text module. In the writer integration
+test the generator and rows archives both exported the same seven
+base text symbols when the lead supplied the reader's dependency.
+The first error was `rust-lld: error: duplicate symbol: laser_base_compare`.
+The scratch row reader now has private text helpers. The generator
+keeps its exports. The targeted integration check passed 164 tests
+in exact-plan with three ignored and three in exact-plan-observe.
+
+## Mutation probes on 378c10b8
+
+The Unicode boundary search in debug.lsrk had 23 possible mutations.
+Seventeen were refused and four failed to terminate within 15 seconds.
+These changed the loop condition, pivot expression or low-bound update.
+The two equivalent changes are documented in mutation-survivors.tsv.
+The low bound may skip the first boundary because the only caller
+handles U+0000 first. The ternary pivot still computes the upper bound.
+The account generator refused all 40 sampled changes after the partial
+output tests were added. A sampled projection sweep originally let
+eight changes through. The new direct tests check the return values
+even when a later generator would independently refuse the input.
+
+## Intermediate builder results
+
+The format probes already recorded both sides of 92 finish calls,
+but a final wire image loses which operation returned an existing
+index. The separate builder command runs the same query, list_maxima
+and format tests with 12 method probes. Two passes reproduced 648
+operations and all original output hashes. Three primitive calls,
+three string interning calls, two bounded list calls and a record call
+left the plan unchanged. The typed arguments and returned IDs distinguish
+them. Private pending values and cache state still require a construction
+sequence. The snapshots alone cannot resume arbitrary builder calls.
+This is test input for builder and gives no additional coverage.

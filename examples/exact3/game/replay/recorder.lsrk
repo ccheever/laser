@@ -51,3 +51,69 @@ pub fn gr_measure(length, limit: u64, starting: bool) -> u32:
 pub fn gr_recording_content(kind: u32) -> u32:
 	if kind==6: return 965
 	return 0
+
+@export_abi
+pub fn gr_recording_status(full, attached: bool) -> u32:
+	if full: return 1
+	if attached==false: return 514
+	return 0
+
+// Attach calls check_capsule_inputs first. Request 1 resumes a retained
+// log, 2 opens a new log and snapshots its initial cursor. A detach with
+// a poisoned simulator (3) reads nothing. Otherwise drain before detach.
+@export_abi
+pub fn gr_log(attach, world, same, retained, active: bool) -> u32:
+	if attach:
+		if not same: return 960
+		if retained: return 1
+		return 2
+	if not world: return 3
+	if active: return 4
+	return 5
+
+@export_abi
+pub fn gr_queue() -> GrQueue:
+	return GrQueue(count: 0, ordinal: 0, tag: 0, append: 0, code: 0)
+
+@export_abi
+pub fn gr_queued(state: GrQueue, tick, queued: u64, tag: u32) -> GrQueue:
+	var q=state
+	q.append=0
+	if queued!=tick:
+		q.code=963
+		return q
+	if state.count==0 or state.tag!=tag:
+		q.ordinal=as_u64(state.count)
+		q.count=state.count+1
+		q.tag=tag
+		q.append=1
+	return q
+
+@export_abi
+pub fn gr_record_length(payloads: Slice[u64]) -> u64:
+	var length: u64=23
+	for i in 0..<payloads.len:
+		length=length+7+payloads[i]
+	return length
+
+@export_abi
+pub fn gr_record_period(every, spacing: u64, rolling: bool) -> bool:
+	if every==0 or every>GR_HASH_INTERVAL_CEILING: return false
+	if rolling and spacing==0: return false
+	return spacing%every==0
+
+@export_abi
+pub fn gr_commit(records, saves: u32, end, length, chain: u64, keep, checkpoint: bool) -> GrCommit:
+	var q=GrCommit(end:, length:, chain:, record_index: records, save_index: saves, publish: 0, checkpoint: 0)
+	if keep: q.publish=1
+	if checkpoint: q.checkpoint=1
+	return q
+
+@export_abi
+pub fn gr_record_release(confirmed: bool, through, tick: u64) -> bool:
+	return confirmed and through>=tick
+
+@export_abi
+pub fn gr_roll_keep(tick, start: u64, checkpoint: bool) -> bool:
+	if checkpoint: return tick>start
+	return tick>=start

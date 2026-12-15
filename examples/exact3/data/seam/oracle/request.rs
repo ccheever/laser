@@ -28,6 +28,7 @@ fn check(q: Request) {
         .fold(0usize, |a, (i, b)| a | ((*b as usize) << i));
     println!("seam_request_class({args})=={expected}");
     if q.prefetch {
+        println!("seam_request_http_set_prefetch({})=={f}", f & !8192);
         println!(
             "seam_request_http_prefetch({args})=={}",
             q.prefetch_refusal().is_some()
@@ -59,6 +60,9 @@ fn check(q: Request) {
         );
     }
     if q.upload_progress {
+        let tag=code(UP,q.upload_progress_refusal());
+        bytes(format!("seam_upload_reason(status: {tag},edit dst: buf.as_mut_slice())"),q.upload_progress_refusal().unwrap_or("").as_bytes());
+        println!("seam_upload_enable({})=={f}", f & !128);
         println!(
             "seam_upload_refusal({args},redirect: {})=={}",
             q.redirect as u32,
@@ -104,6 +108,15 @@ pub fn harvest() {
     }
     let base = "https://example.test";
     let get = || Request::get("https://example.test/data");
+    for name in ["a","z","a0","a9","a-","a/","a:","a@","a{","-","_","0","a_", "aZ", "aé"] {
+        let result=get().preload(name);
+        println!("seam_request_http_preload({})=={}",lit(name),result.is_ok());
+        if let Err(e)=result {
+            bytes("seam_request_http_reason(preload: true,edit dst: buf.as_mut_slice())".into(),e.as_bytes());
+        }
+    }
+    let why = get().body_from("app:/a").prefetch().prefetch_refusal().unwrap();
+    bytes("seam_request_http_reason(preload: false,edit dst: buf.as_mut_slice())".into(),why.as_bytes());
     for method in [
         "GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "TRACE",
     ] {
@@ -285,6 +298,18 @@ pub fn harvest() {
         })
     };
     let u = "https://example.test/up";
+    for address in ["WS:x", "http:x", "HtTpS://x", "1a:x", "t+7.x-y:", "ws!", "local", ":", ""] {
+        check(up(address));
+    }
+    let none = Request::get(u);
+    println!("seam_upload_refusal(f: {},method: {},url: {},redirect: 0)=={}",flags(&none),lit(&none.method),lit(u),code(UP,none.upload_progress_refusal()));
+    let sample=Message::upload_progress(0, 1);
+    for data in ["", "{}",r#"{"loaded":1}"#,r#"{"total":2}"#,r#"{"loaded":1,"total":}"#,r#"{"loaded":-1,"total":2}"#,r#"{"loaded":2,"total":18446744073709551616}"#,r#"{"total":6,"loaded":00042x}"#] {
+        let v=Message{data:data.into(),..sample.clone()};
+        let ans=v.sent();
+        let (a,b)=ans.unwrap_or_default();
+        println!("seam_test_sent(event: {},id: {},data: {},present: {},a: {a},b: {b})",lit(&v.event),lit(&v.id),lit(data),ans.is_some());
+    }
     for url in [
         u,
         "exact-native:",
@@ -327,6 +352,11 @@ pub fn harvest() {
     }
     for (a, b) in [(65536, 4194304), (0, 0), (u64::MAX, u64::MAX)] {
         let m = Message::upload_progress(a, b);
+        for (start, msg) in [(true, Message::upload_start()), (false, m.clone())] {
+            println!("seam_test_upload(start: {start},loaded: {a},total: {b},event: {},id: {},data: {})",
+                lit(&msg.event),lit(&msg.id),lit(&msg.data));
+            println!("seam_upload_started(event: {},id: {})=={}",lit(&msg.event),lit(&msg.id),msg.upload_started());
+        }
         bytes(
             format!("seam_upload_progress(loaded: {a},total: {b},edit dst: buf.as_mut_slice())"),
             m.data.as_bytes(),
@@ -356,6 +386,8 @@ pub fn harvest() {
         "chat",
         "",
         "chat v2",
+        "a\0b\t\u{301}\u{1f}",
+        "🤐\\\"",
         "chat/v2",
         "é",
         "a=b",
@@ -367,11 +399,14 @@ pub fn harvest() {
             let q = Request::get(url).protocols([name]);
             let status = if q.is_ok() {
                 0
-            } else if q.unwrap_err().starts_with("invalid") {
+            } else if q.as_ref().unwrap_err().starts_with("invalid") {
                 2
             } else {
                 1
             };
+            if let Err(e) = q {
+                bytes(format!("seam_request_socket_error(status: {status},name: {},edit dst: buf.as_mut_slice())",lit(name)),e.as_bytes());
+            }
             println!(
                 "seam_test_protocol(url: {},s: {},a: {},b: 0,c: 0,count: 1)=={status}",
                 lit(url),
@@ -380,7 +415,15 @@ pub fn harvest() {
             );
         }
     }
+    for url in ["ws:", "WS:", "Wss:test", "w:", "wsss:", "https:", "", "ws"] {
+        println!("seam_request_socket_url({})=={}",lit(url),Request::get(url).protocols(["token"]).is_ok());
+    }
+    let empty=Request::get(base).protocols(Vec::<String>::new());
+    println!("seam_test_protocol(url: {},s: {},a: 0,b: 0,c: 0,count: 0)=={}",lit(base),lit(""),u32::from(empty.is_err()));
     for names in [
+        vec!["a","b","a"],
+        vec!["a","bb","bb"],
+        vec!["a","b","c"],
         vec![],
         vec!["chat", "chat"],
         vec!["chat.v2", "Chat.v2", "!#$%&'*+-.^_\u{60}|~"],
@@ -395,7 +438,10 @@ pub fn harvest() {
         let status = if Request::get(url).protocols(names.clone()).is_ok() {
             0
         } else {
-            (1u64 << 32) | 3
+            let e = Request::get(url).protocols(names.clone()).unwrap_err();
+            let i = names.len()-1;
+            bytes(format!("seam_request_socket_error(status: 3,name: {},edit dst: buf.as_mut_slice())",lit(names[i])),e.as_bytes());
+            ((i as u64) << 32) | 3
         };
         println!(
             "seam_test_protocol(url: {},s: {},a: {},b: {},c: {},count: {})=={status}",
@@ -526,6 +572,34 @@ pub fn vocab() {
                 }
                 Err(e)=>bytes(format!("seam_request_http_error(cache: {cache},s: {s},edit dst: buf.as_mut_slice())"),e.as_bytes())
             }
+        }
+    }
+}
+
+pub fn process_work() {
+    for op in [ProcessOp::Write{data:vec![0;11],drain:true},ProcessOp::End,ProcessOp::Kill("SIGTERM".into())] {
+        let (tag,n)=match &op { ProcessOp::Write{data,..}=>(0,data.len()),ProcessOp::End=>(1,0),ProcessOp::Kill(s)=>(2,s.len()) };
+        println!("seam_process_size(op: {tag},bytes: {n})=={}",op.size());
+        for (declared,name) in [(false,op.name()),(true,op.declared())] {
+            bytes(format!("seam_process_op_name(op: {tag},declared: {declared},edit dst: buf.as_mut_slice())"),name.as_bytes());
+        }
+    }
+    for name in ["spawn","execFile","execPath","loginEnv","appEnv","Spawn",""] {
+        let call=format!("seam_process_declared_name(s: {},edit dst: buf.as_mut_slice())",lit(name));
+        if let Some(decl)=process::declared_name(name) {
+            bytes(call,decl.as_bytes());
+            let id=process::KINDS.iter().position(|p| p.0==name).unwrap()+1;
+            bytes(format!("seam_process_kind_name(id: {id},edit dst: buf.as_mut_slice())"),name.as_bytes());
+        } else {
+            println!("{call}==SEAM_NONE");
+        }
+    }
+    for body in [br#"{"kind":"spawn","program":"path:ssh"}"#.as_slice(),br#"{"kind":"execPath"}"#,b"",b"\x00\xff"] {
+        for (stream,limit) in [(true,1<<20),(false,4096),(false,0),(true,u32::MAX)] {
+            let q=Request::process(body.to_vec(),stream,limit);
+            let HttpScheduling::Independent{max_response_bytes}=q.http else { panic!() };
+            println!("seam_test_process(body: {},stream: {stream},limit: {limit},flags: {},bound: {max_response_bytes},method: {},url: {},want: {})",lit(body),flags(&q),lit(&q.method),lit(&q.url),lit(&q.body));
+            check(q);
         }
     }
 }
