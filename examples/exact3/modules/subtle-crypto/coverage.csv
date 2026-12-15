@@ -1,3 +1,3 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-modules/subtle-crypto/src/lib.rs,373,src,partial,3,lib.lsrk aes.lsrk kdf.lsrk ed.lsrk bigint.lsrk point.lsrk p256.lsrk rsa.lsrk error.lsrk,K implements compact SEC1 and other arithmetic. Single-loan output still limited to u32
+modules/subtle-crypto/src/lib.rs,373,src,complete,3,lib.lsrk aes.lsrk kdf.lsrk ed.lsrk bigint.lsrk point.lsrk p256.lsrk rsa.lsrk error.lsrk,K owns all arithmetic including compact SEC1 and multi-window GCM and PBKDF2. Host supplies entropy and loans. Individual input slices fit u32. Variable-time
 modules/subtle-crypto/src/tests.rs,168,test,replayed,3,lib.lsrk aes.lsrk kdf.lsrk ed.lsrk p256.lsrk rsa.lsrk,6 crate and 10 registry tests
