@@ -10,7 +10,21 @@ fn rtRequest(req: u32, edit h: Slice[u32]) -> u32:
 	if rtIs(a: op, s: b"search", h: h): return rtSearch(a: a, key: rtGet(a: req, key: b"name", h: h), edit h: h)
 	if rtIs(a: op, s: b"protocol", h: h): return rtProtocol(a: a, protocol: rtGet(a: req, key: b"name", h: h), tmpl: rtGet(a: req, key: b"template", h: h), edit h: h)
 	if rtIs(a: op, s: b"params_map", h: h): return rtSorted(a: a, edit h: h)
-	return 0
+	let t=rtTable(table: rtGet(a: req, key: b"table", h: h), edit h: h)
+	let checked=rtFlag(a: req, key: b"checked", h: h) or rtFlag(a: req, key: b"indexed", h: h)
+	if checked:
+		let err=rtCheck(t: t, edit h: h)
+		if err!=0: return err
+	if rtFlag(a: req, key: b"indexed", h: h):
+		let ignored17=rtIndex(t: t, launch: true, edit h: h)
+	let r=rtRestore(r: rtGet(a: req, key: b"router", h: h), edit h: h)
+	if rtIs(a: op, s: b"run", h: h): return rtRun(t: t, req: req, r: r, checked: checked, edit h: h)
+	if rtIs(a: op, s: b"read", h: h): return rtRead(r: r, key: a, edit h: h)
+	if rtIs(a: op, s: b"validate", h: h):
+		let msg=rtValidate(t: t, r: r, edit h: h)
+		if msg==0: return 0
+		return rtError(code: b"", row: RT_NONE, msg: msg, edit h: h)
+	return rtTableRequest(req: req, t: t, op: op, a: a, edit h: h)
 
 @export_abi
 pub fn route_run(src: Slice[u8], edit dst: Slice[u8], edit h: Slice[u32]) -> u32:

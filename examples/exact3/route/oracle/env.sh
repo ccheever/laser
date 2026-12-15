@@ -10,3 +10,4 @@ route_oracle() {
       --extern exact_route="$(find "$deps" -name 'libexact_route-*.rlib' | head -1)" \
       --extern serde_json="$(find "$deps" -name 'libserde_json-*.rlib' | sort | head -1)" "$@")
 }
+export PYTHONDONTWRITEBYTECODE=1
