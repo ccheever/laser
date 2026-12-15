@@ -3,6 +3,8 @@ import shutil
 
 def production(unit,build):
     source = Path(unit+'.lsrk').read_text()
+    if unit=='batch':
+        shutil.copyfile('../vendor/base/radix.lsrk',build/'radix.lsrk')
     if unit=='gate':
         for name in ['text.lsrk','digest.lsrk','codec.lsrk']:
             shutil.copyfile(Path('../vendor/base')/name,build/name)

@@ -367,6 +367,94 @@
           "dst.len>name.len"
         ]
       ]
+    },
+    "batch": {
+      "source_sha256": "6c450e5dbcbcac742a5092000ed39d179e369de5d77da104a5b4afc0b71c0f8b",
+      "approved": 50,
+      "residual": 29,
+      "oracle": {
+        "plans": 1000000,
+        "labels": 2000000,
+        "bypasses": [
+          "dt_label",
+          "compile",
+          "prepare",
+          "check",
+          "dt_publish",
+          "dt_batch_bounds",
+          "dt_workers"
+        ]
+      },
+      "vector_sha256": "cfd0dd590a68a8400895513e2068a02ba7277bd6a3c93dab2a017e7d5c28009a",
+      "tests": 34,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "wasm": 34,
+      "refused": [
+        [
+          "text[0]==43",
+          "text[0]==45"
+        ],
+        [
+          "n>(0xffffffffffffffff-d)",
+          "n>=(0xffffffffffffffff-d)"
+        ],
+        [
+          "text[i]>57",
+          "text[i]>=57"
+        ],
+        [
+          "cores/2",
+          "cores/3"
+        ],
+        [
+          "jobs=2",
+          "jobs=3"
+        ],
+        [
+          "cores==0",
+          "false"
+        ],
+        [
+          "if width==0",
+          "if width==1"
+        ],
+        [
+          "count%width!=0",
+          "count%width==0"
+        ],
+        [
+          "next>=plan[1]",
+          "next>plan[1]"
+        ],
+        [
+          "index>=plan[1]",
+          "index>plan[1]"
+        ],
+        [
+          "dst[offset]=45",
+          "dst[offset]=46"
+        ],
+        [
+          "request<=2:",
+          "request<2:"
+        ],
+        [
+          "success[i]==0",
+          "success[i]==1"
+        ],
+        [
+          "request==1 and success",
+          "request==1 or success"
+        ],
+        [
+          "agree and not success",
+          "agree or not success"
+        ]
+      ]
     }
   }
 }

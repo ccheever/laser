@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-semantics/difftest/src/lib.rs,1010,src,partial,2,compare.lsrk ../lead/census.lsrk,K owns seed and refusal classification plus step scanning and verdicts. Rust still owns compilation and batch scheduling and corpus workflows.
+semantics/difftest/src/lib.rs,1010,src,partial,2,compare.lsrk batch.lsrk ../lead/census.lsrk,K owns seeds and refusals and selection of preparation and batch work plus order and verdicts. Rust provides threads and provider calls and corpus workflows.
 semantics/difftest/src/property_corpus.rs,128,src,partial,2,property_corpus.lsrk,K requests companion file operations and decides refusal and failure matches and script dispatch. Rust formats messages and runs contract and property and script dependencies.
 semantics/difftest/src/shrink.rs,168,src,complete,2,shrink.lsrk,One million jobs against the original module. Deletion and normalization own the index vectors and request order. Responses from the driver and predicates.
 semantics/difftest/src/gate.rs,389,src,partial,2,gate.lsrk ../vendor/base/digest.lsrk ../vendor/base/codec.lsrk,K selects and sorts inputs and controls framing and checksums and publication. Rust retains directory recursion and JSON and case execution.

@@ -88,6 +88,16 @@ def gate():
         tests.append(f'pub fn test_dt_gate_{i}() -> u32:\n\treturn {call}')
     return '\n'.join(tests)
 
+def batch():
+    tests=[Path('oracle/batch_replay.lsrk').read_text()]
+    for i,raw in enumerate(Path('oracle/batch.hex').read_text().splitlines()):
+        fields=raw.split('\t')
+        args=['env','count','batch','cores','jobs','batches','workers','tag','index','label','name']
+        cells=[literal(bytes.fromhex(f)) if j in [0,7,9,10] else f for j,f in enumerate(fields)]
+        call=', '.join(key+': '+val for key,val in zip(args,cells))
+        tests.append(f'pub fn test_dt_batch_{i}() -> u32:\n\treturn dt_batch_test({call})')
+    return '\n'.join(tests)
+
 if __name__=='__main__':
     from stage import production
     name = sys.argv[1]

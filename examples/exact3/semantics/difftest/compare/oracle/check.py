@@ -81,6 +81,23 @@ faults = {
         ('return index<2','return index<=2'),
         ('dst.len>=name.len','dst.len>name.len'),
     ],
+    'batch':[
+        ('text[0]==43','text[0]==45'),
+        ('n>(0xffffffffffffffff-d)','n>=(0xffffffffffffffff-d)'),
+        ('text[i]>57','text[i]>=57'),
+        ('cores/2','cores/3'),
+        ('jobs=2','jobs=3'),
+        ('cores==0','false'),
+        ('if width==0','if width==1'),
+        ('count%width!=0','count%width==0'),
+        ('next>=plan[1]','next>plan[1]'),
+        ('index>=plan[1]','index>plan[1]'),
+        ('dst[offset]=45','dst[offset]=46'),
+        ('request<=2:', 'request<2:'),
+        ('success[i]==0','success[i]==1'),
+        ('request==1 and success','request==1 or success'),
+        ('agree and not success','agree or not success'),
+    ],
 }
 
 def check(build, unit, portable):

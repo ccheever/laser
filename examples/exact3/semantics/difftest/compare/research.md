@@ -132,3 +132,22 @@ The final isolated gate run passed 98 replay tests on each of four
 targets and rejected all 16 selected faults including both boundary
 cases. The combined command regenerates these same results in
 compare/evidence.json.
+
+## Preparation and batches
+
+The unmodified Rust compile, prepare and check functions run in the
+standalone harness with deterministic replies to compiler, observer,
+property and Lean calls. The comparison covers 96 mixed jobs. It compares
+the ordered result or error and each submitted Lean batch with its tag,
+including empty preparations. It ignores order across concurrent host
+workers. K chooses the worker count and ticket assignment. The adapter
+still supplies OS threads, synchronization and typed carrier storage.
+
+One million job-variable and plan comparisons plus two million label
+comparisons passed. Early returns at all seven tested entries failed.
+The fixed replay passed 34 cases on each arm and refused 15 selected
+faults. The forty-site sample rejected 38. The missing fallback for
+unavailable core counts now has a test and mutation. In the remaining
+survivor, changing the last range condition from < to <= writes
+first+width when width equals count-first. That value is count, which
+was already stored there, and the sum cannot overflow at equality.

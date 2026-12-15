@@ -118,9 +118,13 @@ def integrated(run,build):
               'dt_seed_of','dt_omitted_at','dt_compare_suffix','dt_chunks',
               'dt_sidecar_path','dt_sidecar_load','dt_gate_hash','dt_gate_program',
               'dt_gate_order','dt_gate_frame','dt_gate_checksum','dt_gate_input',
-              'dt_gate_same','dt_gate_publish','dt_gate_mode','dt_gate_walk'}
+              'dt_gate_same','dt_gate_publish','dt_gate_mode','dt_gate_walk',
+              'dt_batch_label','dt_prepare'}
     seen=results['adapter'][packages[0]]['calls']
     results['missing_calls']=sorted(expected.difference(seen))
+    scheduler={'dt_batch_plan','dt_batch_claim','dt_batch_range','dt_batch_slots','dt_batch_result'}
+    live=results['adapter'][packages[0]+'-lean-paths']['calls']
+    results['missing_calls']+=sorted(scheduler.difference(live))
     if results['missing_calls'] or 'dt_rng_new' not in results['adapter'][packages[1]]['calls']:
         results['ok']=False
     if failed:

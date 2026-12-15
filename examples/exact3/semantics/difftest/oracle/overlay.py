@@ -84,6 +84,12 @@ mod dt_columns;
         a = lib.index('/// A deterministic seed for a case name.')
         b = lib.index('/// A case run on the runner',a)
         lib=lib[:a]+lib[b:]
+        a = lib.index("/// Compile a case's program")
+        b = lib.index("/// Where generated modules",a)
+        lib=lib[:a]+Path('compare/oracle/batch_adapter.rs').read_text()+lib[b:]
+        a = lib.index("/// Run `cases` on both sides")
+        b = lib.index("/// A copy of a Lean case",a)
+        lib=lib[:a]+lib[b:]
         a = lib.index("/// The runner's refusals for passing")
         b = lib.index("/// Check a corpus case",a)
         lib=(lib[:a]+Path('oracle/adapter/refusal.rs').read_text()+

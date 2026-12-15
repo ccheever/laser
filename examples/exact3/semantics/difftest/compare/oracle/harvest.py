@@ -153,3 +153,31 @@ def gate(build,rounds):
         assert fault.returncode and b'panicked' in fault.stderr, entry
     return r.stdout,dict(hashes=rounds,frames=rounds,orders=rounds,bypasses=list(bypass),
                          inputs=r.stderr.decode().split()[-1])
+
+def batch(build,rounds):
+    manifest=(src/'lib.rs').read_text()
+    head='use crate::*;\n'
+    stock=manifest[manifest.index('pub fn compile('):manifest.index('/// Where generated modules')]
+    stock+=manifest[manifest.index('pub fn check('):manifest.index('/// A copy of a Lean case')]
+    (build/'original.rs').write_text(head+stock)
+    body=Path('oracle/batch_adapter.rs').read_text().replace('fn dt_label(', 'pub fn dt_label(')
+    bypass={'dt_label':'String::new()','compile':'Err("skipped".into())',
+            'prepare':'Err(Verdict::Agree)','check':'Ok(vec![])',
+            'dt_publish':'Outcome{case:case.clone(),observations:None,verdict:Verdict::Agree}',
+            'dt_batch_bounds':'0..0','dt_workers':'vec![]'}
+    for i,(name,answer) in enumerate(bypass.items()):
+        branch=' if crate::SKIP.get()==Some(&'+str(i)+') {return '+answer+';}'
+        body,n=re.subn(r'\bfn '+name+r'\b[^{]*\{',lambda m:m.group()+branch,body)
+        assert n==1
+    (build/'adapted.rs').write_text(head+body)
+    (build/'main.rs').write_text(Path('oracle/batch.rs').read_text())
+    sp.run(['rustc','--edition=2021','-O','-Adead_code',build/'main.rs','-L',build,
+            '-l','static=batch','-o',build/'batches'],check=True)
+    env=dict(os.environ,DIFFTEST_JOBS='2')
+    r=sp.run([build/'batches',str(rounds)],cwd=build,capture_output=True,env=env)
+    if r.returncode:
+        raise RuntimeError(r.stderr.decode()[-1500:])
+    for i,entry in enumerate(bypass):
+        fault=sp.run([build/'batches','12',str(i)],cwd=build,capture_output=True,env=env)
+        assert fault.returncode and b'panicked' in fault.stderr, entry
+    return r.stdout,dict(plans=rounds,labels=rounds*2,bypasses=list(bypass))

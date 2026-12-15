@@ -95,3 +95,22 @@ directory creation, a temporary write, rename and checksum write. Codes
 5 and 6 request comparison with the record and checksum validation.
 Zero ends publication. Stop on the first failure. A successful rename
 remains visible even if the checksum write failed.
+
+## Preparation and batches
+
+dt_batch_plan receives the case count, requested width, available core
+count (zero if unavailable) and DIFFTEST_JOBS bytes. Its three words
+give the width, number of batches and number of workers per phase.
+dt_batch_claim consumes a ticket under the caller's lock. All ones ends
+that worker. Use a fresh zero ticket after the first phase joins.
+dt_batch_range yields exclusive bounds for preparation and final drain.
+
+dt_prepare chooses file or source compilation, emission, observation or
+the specific failed result. dt_batch_label constructs a program or tag
+label. dt_batch_slots maps successful preparations to consecutive Lean
+inputs and reserves all ones for a refusal or emission error. Keep those
+errors in the original slot. Each batch owns its complete preparations
+until paired with the Lean output. dt_batch_result orders the property
+checks, projection and comparison, preferring a property error only when
+the observations agree. A host error in a batch interrupts the ordered
+drain after all workers join. Drop subsequent holds without publication.
