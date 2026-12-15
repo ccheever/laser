@@ -1,6 +1,6 @@
 1	if direct!=0	if direct==0
 1	if queued!=0	if queued==0
-1	if measure!=0	if measure==0
+1	if measure!=0: return 3	if measure==0: return 3
 1	let block=a[1]!=0 or (a[2]!=0 and a[3]==0)	let block=a[1]!=0 or (a[2]==0 and a[3]==0)
 1	or a[5]!=0	or a[5]==0
 1	if not contains and inherited	if contains and inherited
@@ -41,3 +41,27 @@
 5	if last!=0: distance=lu_sub	if last==0: distance=lu_sub
 5	if minimum>a[6]: dst[1]=minimum	if minimum<a[6]: dst[1]=minimum
 5	and dst[0]==a[5] and dst[1]==a[6]	and dst[0]!=a[5] and dst[1]==a[6]
+4	if cursor>=count: return 0	if cursor>count: return 0
+4	state[3]=cursor+1	state[3]=cursor+2
+4	if arg>1: return 0	if arg>=1: return 0
+4	if event==GD_POSITION_DONE and arg==0	if event==GD_POSITION_DONE and arg!=0
+4	payload=arg+1	payload=arg+2
+4	if col!=0 or row!=0	if col!=0 and row!=0
+4	if row==2: bits=bits|8	if row==2: bits=bits|4
+4	if required==0: return 0	if required!=0: return 0
+4	if measure!=0 and axis==1: return 0	if measure!=0 or axis==1: return 0
+4	preferred==0 or bounds!=0	preferred==0 and bounds!=0
+4	if key>=4096 or prior>table.len	if key>4096 or prior>table.len
+4	if index>=table.len: return index+2	if index>=table.len: return index+1
+4	or distance>table[index]	or distance<table[index]
+4	if head+1==tail:	if head+1!=tail:
+4	if tail>=4294967295: return 0	if tail>4294967295: return 0
+4	if old>=needed: return old	if old>needed: return old
+4	if op==0 and index!=length	if op==0 and index==length
+4	if length!=0 and length!=total	if length!=0 or length!=total
+4	if op==2: plan[1]=index	if op==1: plan[1]=index
+4	op==0 and held==0	op==0 and held!=0
+4	if last==0: return begin	if last!=0: return begin
+4	if has_minimum==0: return 0	if has_minimum!=0: return 0
+4	if empty==0: return 18	if empty!=0: return 18
+4	if row_dependent!=0: return 2	if row_dependent==0: return 2

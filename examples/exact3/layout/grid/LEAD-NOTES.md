@@ -479,3 +479,11 @@ At 9d7587d8 sizing/oracle/check.py still requires a LaserArena build
 failure. Run the 64 axes with direct arena storage and keep the
 bounded comparison too. The lead applies both checks in the staged
 copy until the group removes that assertion.
+
+## Joined frame and geometry on 9d7587d8
+
+The lead reserved frame in 039a9db75. All published groups are present.
+The live geometry adapter uses the same ratio accessor as support. The
+standalone test installs it only in scratch. The layout API lends the
+value for one call. The public grid schema and all 22 assignments are
+unchanged. No group requested a new field at the 06:38 Pacific merge.

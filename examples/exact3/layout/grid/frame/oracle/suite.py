@@ -23,7 +23,7 @@ def harvest(abi=None):
     body=re.sub(r'#\[test\]\n(?:#\[ignore[^\n]+\n)?fn ', 'pub fn ',tests)
     with (src/'lib.rs').open('a') as f:
         f.write('\nmod cases {\n'+body+'\n}\n')
-        f.write('fn main(){\n'+''.join('cases::'+name+'();\n' for name in cases)+'println!("extra");\n}\n')
+        f.write('fn main(){\n'+''.join('cases::'+name+'();\n' for name in cases)+'println!("extra");storage_samples();\n}\n')
     instrument(src)
     run('rustc',src/'lib.rs',*flags,'-o',work/'harvest',cwd=rust)
     rows=run(work/'harvest').splitlines()

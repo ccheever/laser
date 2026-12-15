@@ -283,3 +283,19 @@ geometry/natural.lsrk	105	1	(parent&2)==0 or not independent or not (measured or
 geometry/natural.lsrk	108	1	not	(removed)	refused	8	if not is_root:
 geometry/natural.lsrk	119	1	not	(removed)	refused	9	if not ratio and fixed and nodes[base+31]==0 and nodes[base+32]==0 and flow: continue
 geometry/natural.lsrk	129	1	or	and	refused	2	if level==0 or (display!=LA_DISPLAY_BLOCK and not flex): return left<<1
+frame/control.lsrk	20	1	!=	==	refused	12	if state.len!=4 or event<1 or event>GD_FORWARD_STEP: return 0
+frame/control.lsrk	41	1	phase==0	true	refused	11	if phase==0: return 0
+frame/control.lsrk	64	1	orthogonal!=0	false	refused	12	if orthogonal!=0: return 2
+frame/control.lsrk	74	1	==	!=	refused	12	return as_u32(axis==0 and orthogonal==0 and (preferred==0 or bounds!=0))
+frame/control.lsrk	108	1	or	and	refused	11	if table[index]==GD_NO_DISTANCE or distance>table[index]: table[index]=distance
+frame/control.lsrk	119	1	push==0	true	refused	12	if push==0:
+frame/control.lsrk	134	1	and	or	refused	12	if old<=2147483647 and old*2>needed: return old*2
+frame/control.lsrk	134	1	>	>=	SURVIVED	10	if old<=2147483647 and old*2>needed: return old*2
+frame/slots.lsrk	11	1	op==0 and index!=length	false	refused	8	if op==0 and index!=length: return 0
+frame/slots.lsrk	14	1	==	!=	refused	10	if length==0: plan[0]=total
+frame/slots.lsrk	15	1	capacity==0	true	refused	9	else if capacity==0: plan[0]=total
+frame/slots.lsrk	17	1	==	!=	refused	9	if op==2: plan[1]=index
+frame/slots.lsrk	35	1	intrinsic!=0	true	refused	11	if intrinsic!=0: return 2
+frame/slots.lsrk	40	1	==	!=	refused	10	if empty==0: return 18
+frame/slots.lsrk	45	1	!=	==	refused	10	if orthogonal!=0: return 1
+frame/slots.lsrk	46	1	!=	==	refused	9	if row_dependent!=0: return 2

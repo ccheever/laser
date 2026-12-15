@@ -30,7 +30,7 @@ mod sizing;
 mod style;
 mod tracks;
 
-use alloc::collections::{BTreeMap, VecDeque};
+use alloc::collections::BTreeMap;
 use exact_layout::*;
 use geometry::*;
 pub use named_lines::{valid_name as is_grid_line_name, GridLineNames};
@@ -82,8 +82,8 @@ enum Pending {
 struct GridBaselines {
     first: Option<((usize, usize), LayoutUnit)>,
     last: Option<((usize, usize), LayoutUnit)>,
-    shared: [BTreeMap<usize, i64>; 2],
-    shared_last: [BTreeMap<usize, i64>; 2],
+    shared: [Distances; 2],
+    shared_last: [Distances; 2],
 }
 
 struct LaidOutItem {
@@ -120,7 +120,7 @@ pub struct GridFrame {
     row_measured: Vec<Option<RowMeasured>>,
     children: ChildList,
     out_of_flow: Vec<OutOfFlow>,
-    positioned: VecDeque<OutOfFlow>,
+    positioned: Forwarded,
     baselines: GridBaselines,
     overflow: LayoutRect,
     scroll_content: Option<ScrollContent>,
@@ -147,15 +147,10 @@ fn intrinsic(q: &QuestionKind) -> bool {
     matches!(q, QuestionKind::Intrinsic(_))
 }
 fn orthogonal(a: Writing, b: Writing) -> bool {
-    a.mode.is_vertical() != b.mode.is_vertical()
+    k::gd_frame_axes(a.mode as u32, b.mode as u32, 0).unwrap() & 2 != 0
 }
 fn content(o: Overflow) -> bool {
     matches!(o, Overflow::Visible | Overflow::Clip)
-}
-fn kw(cs: &BoxStyle) -> bool {
-    cs.size[0].is_intrinsic_keyword()
-        || cs.min_size[0].is_intrinsic_keyword()
-        || cs.max_size[0].is_intrinsic_keyword()
 }
 pub fn register_grid(registry: &mut SolverRegistry) {
     registry.grid = |_, kind| Ok(Box::new(GridFrame::new(kind)));
@@ -245,7 +240,7 @@ impl GridFrame {
             row_measured: Vec::new(),
             children: ChildList::default(),
             out_of_flow: Vec::new(),
-            positioned: VecDeque::new(),
+            positioned: Forwarded::default(),
             baselines: Default::default(),
             overflow: LayoutRect::default(),
             scroll_content: None,
@@ -258,7 +253,7 @@ impl GridFrame {
         [0, 1].map(|a| sum(self.axes[a].as_ref().unwrap().inner, g.edges[a]))
     }
     fn scroll_axes(style: &BoxStyle) -> [bool; 2] {
-        style.writing.reversed_physical_axes()
+        scroll_flags(style.writing)
     }
     fn begin_layout(&mut self) {
         let p = self.placement.as_ref().unwrap();
@@ -267,7 +262,7 @@ impl GridFrame {
             self.geometry.as_ref().unwrap().writing,
             self.logical_size(),
         ));
-        self.phase = Phase::Layout;
+        transition(&mut self.phase, &mut self.index, 5, 0, 0, false);
     }
     fn begin_place(&mut self, ctx: &StepContext<'_>) -> Result<(), LayoutRefusal> {
         let style = ctx.tree.style(ctx.node);
@@ -280,14 +275,10 @@ impl GridFrame {
             ctx.tree.children(ctx.node).len(),
             g.track_limit,
         )?;
-        p.coverage = [0, 1].map(|a| {
-            g.auto_repeat[a]
-                .as_ref()
-                .filter(|r| r.fit)
-                .map(|_| BTreeMap::new())
-        });
+        let flags = repeat_flags(style);
+        p.coverage = [0, 1].map(|a| (flags & (4 << a) != 0).then(BTreeMap::new));
         self.placement = Some(p);
-        self.phase = Phase::Place;
+        transition(&mut self.phase, &mut self.index, 2, 0, 0, false);
         Ok(())
     }
     fn begin_axis(
@@ -333,7 +324,7 @@ impl GridFrame {
         if r[3] == 2 && !self.row_measured.is_empty() {
             retire_rows(&mut self.row_measured, self.refs.arena.as_ref().unwrap());
         }
-        self.phase = Phase::Size(axis);
+        transition(&mut self.phase, &mut self.index, 3, axis, 0, false);
         Ok(())
     }
     fn item(&self, i: usize) -> Item {
@@ -360,11 +351,14 @@ impl GridFrame {
     ) -> Result<ItemGeometry, UnitDiagnostic> {
         let g = self.geometry.as_ref().unwrap();
         let area = [0, 1].map(|a| {
-            if measure && a == 1 {
+            if k::gd_frame_measure(a as u32, measure as u32, 0).unwrap() == 3 {
                 return (0, LayoutUnit::ZERO);
             }
             let (start, width) = self.axes[a].as_ref().unwrap().area(self.range(item, a));
-            (start + raw(g.start[a]), width)
+            (
+                k::gd_frame_area(a as u32, measure as u32, start, g.start[a].raw()).unwrap(),
+                width,
+            )
         });
         ItemGeometry::new(
             (g, ctx.tree.style(ctx.node)),
@@ -495,7 +489,14 @@ impl GridFrame {
         let node = item.node;
         let span = self.range(item, axis);
         let need = self.axes[axis].as_ref().unwrap().contribution_need(&span);
-        if need == sizing::ContributionNeed::None {
+        if k::gd_frame_measure(
+            axis as u32,
+            (need != sizing::ContributionNeed::None) as u32,
+            0,
+        )
+        .unwrap()
+            == 0
+        {
             return Ok(None);
         }
         let parent = self.geometry.as_ref().unwrap();
@@ -510,9 +511,10 @@ impl GridFrame {
             ignore_preferred_inline_size: false,
             ignore_inline_bounds: false,
         };
-        if axis == 1 {
+        let collect = k::gd_frame_measure(axis as u32, 1, ortho as u32).unwrap();
+        if collect >= 2 {
             let g = self.item_geometry(ctx, item, true)?;
-            if ortho {
+            if collect == 2 {
                 input.percent_basis = [parent.basis[1], g.space.percent_basis[1]];
                 input.definite_block = g.space.fixed[1].map(|(v, _)| v);
                 self.pending = Some(Pending::Contribution(axis, i, None));
@@ -682,12 +684,13 @@ impl GridFrame {
                 self.measured_block = mask & 1 != 0;
                 if mask & 2 != 0 {
                     let spec = saved.unwrap();
-                    if self.row_measured.is_empty() {
-                        self.row_measured
-                            .resize_with(self.placement.as_ref().unwrap().items.len(), || None);
+                    let count = self.placement.as_ref().unwrap().items.len();
+                    let (slot, retain) = request_slot(2, i, count, &mut self.row_measured, false);
+                    self.row_measured.resize_with(count, || None);
+                    if retain {
+                        ctx.arena.retain(id);
                     }
-                    ctx.arena.retain(id);
-                    self.row_measured[i] = Some(RowMeasured {
+                    self.row_measured[slot] = Some(RowMeasured {
                         id,
                         space: spec.space,
                         exact_only: spec.exact_only,
@@ -698,8 +701,10 @@ impl GridFrame {
                 (v, v, Some(lines))
             }
         };
-        let ortho = orthogonal(g.writing, cs.writing);
-        let ca = axis ^ usize::from(ortho);
+        let axes =
+            k::gd_frame_axes(g.writing.mode as u32, cs.writing.mode as u32, axis as u32).unwrap();
+        let ortho = axes & 2 != 0;
+        let ca = (axes & 1) as usize;
         let bounds =
             cs.min_size[ca].is_intrinsic_keyword() || cs.max_size[ca].is_intrinsic_keyword();
         let preferred = resolve_length(cs.size[ca], None, calc)?;
@@ -715,7 +720,15 @@ impl GridFrame {
                 .fold(LayoutUnit::ZERO, sum)
         });
         let mut transfer = None;
-        if axis == 0 && !ortho && (preferred.is_none() || bounds) {
+        if k::gd_frame_transfer(
+            axis as u32,
+            ortho as u32,
+            preferred.is_some() as u32,
+            bounds as u32,
+        )
+        .unwrap()
+            != 0
+        {
             if let Some(ratio) = AspectRatio::preferred(cs.aspect_ratio)? {
                 if let Some(h) = resolve_length(cs.min_size[1], None, calc)? {
                     transfer = Some(cs.transfer_sized(ratio, h, 1, edges));
@@ -728,7 +741,7 @@ impl GridFrame {
         );
         let border = |u| cs.specified_border_size(u, ca, edges[ca]);
         let span = self.range(item, axis);
-        let horizontal = axis == usize::from(!g.writing.mode.is_vertical());
+        let horizontal = axis == (axes >> 2) as usize;
         let align = item_alignment(ctx.tree.style(ctx.node), cs, axis).0;
         let btag = match align {
             AlignSelf::LastBaseline => 2,
@@ -759,7 +772,7 @@ impl GridFrame {
             btag,
             logical_edges(g.writing, cs.margin)[axis].contains(&LengthValue::Auto) as i64,
             cyclic_baseline(cs, lines, btag == 2, calc) as i64,
-            g.writing.reversed_physical_axes()[1] as i64,
+            scroll_flags(g.writing)[1] as i64,
             0,
             self.reviewed_columns as i64,
             row_dependent_ratio(cs) as i64,
@@ -802,10 +815,14 @@ impl GridFrame {
             ..Default::default()
         };
         if r[9] != 0 {
-            if self.inline_contributions.capacity() == 0 {
-                self.inline_contributions =
-                    Vec::with_capacity(self.placement.as_ref().unwrap().items.len());
-            }
+            let (slot, _) = request_slot(
+                1,
+                i,
+                self.placement.as_ref().unwrap().items.len(),
+                &mut self.inline_contributions,
+                false,
+            );
+            assert_eq!(slot, self.inline_contributions.len());
             self.inline_contributions.push((
                 i,
                 InlineContribution {
@@ -821,9 +838,6 @@ impl GridFrame {
     fn revise(&mut self, ctx: &StepContext<'_>, slot: usize) -> Result<(), UnitDiagnostic> {
         let item = self.item(self.inline_contributions[slot].0);
         let cs = ctx.tree.style(item.node);
-        if !row_dependent_ratio(cs) {
-            return Ok(());
-        }
         let calc = ctx.tree.calc_table();
         let ratio = AspectRatio::preferred(cs.aspect_ratio)?.unwrap();
         let area = self.item_geometry(ctx, item, false)?;
@@ -901,13 +915,19 @@ impl GridFrame {
         let v = LayoutUnit::from_raw(
             k::gd_frame_offer(inner.raw(), g.edges[0].raw(), optional(self.intrinsic_min)).unwrap(),
         );
-        if let Some(min_content) = self.intrinsic_min {
+        let pass = k::gd_frame_pass(
+            self.intrinsic_min.is_some() as u32,
+            intrinsic(&self.kind) as u32,
+        )
+        .unwrap();
+        if pass != 0 {
+            let min_content = self.intrinsic_min.unwrap();
             let sizes = MinMaxSizes {
                 min_content,
                 max_content: v,
             };
             let result = match &self.kind {
-                QuestionKind::Intrinsic(input) => apply_container_inline_keywords(
+                QuestionKind::Intrinsic(input) if pass == 2 => apply_container_inline_keywords(
                     ctx.tree.style(ctx.node),
                     input,
                     sizes,
@@ -954,7 +974,7 @@ impl GridFrame {
                 self.inline_cursor = 0;
                 self.axes = [None, None];
                 self.placement = None;
-                self.phase = Phase::PrepareRepeat(0);
+                transition(&mut self.phase, &mut self.index, 1, 0, 0, false);
             }
             2 => self.begin_axis(ctx, axis, Some(inner))?,
             3 => return self.offer(ctx),
@@ -964,8 +984,7 @@ impl GridFrame {
             }
             5 => self.begin_axis(ctx, 1, None)?,
             6 => {
-                self.index = 0;
-                self.phase = Phase::ReviewInline;
+                transition(&mut self.phase, &mut self.index, 4, 0, 0, false);
             }
             7 => self.begin_layout(),
             _ => unreachable!(),
@@ -985,7 +1004,7 @@ impl GridFrame {
         let (size, lines) = ctx
             .arena
             .with(id, |f| (logical_size(w, f.size), f.baselines));
-        let axis = usize::from(!w.mode.is_vertical());
+        let axis = (k::gd_frame_axes(w.mode as u32, w.mode as u32, 0).unwrap() >> 2) as usize;
         let align = g.align[axis];
         if matches!(align, AlignSelf::Baseline | AlignSelf::LastBaseline) {
             let cyclic = cyclic_baseline(
@@ -1002,7 +1021,7 @@ impl GridFrame {
                 align as u32,
                 cyclic as u32,
                 flex as u32,
-                w.reversed_physical_axes()[1] as u32,
+                scroll_flags(w)[1] as u32,
             )
             .unwrap()
             {
@@ -1020,15 +1039,14 @@ impl GridFrame {
         for (a, sz) in size.into_iter().enumerate() {
             if let Some((b, end)) = g.baseline(w, a, sz, lines) {
                 let range = self.range(item, a);
-                let (map, key) = if end {
-                    (
-                        &mut self.baselines.shared_last[a],
-                        range.end.saturating_sub(1),
-                    )
+                let key = k::gd_frame_baseline_key(range.start as u64, range.end as u64, end as u32)
+                    .unwrap() as usize;
+                let map = if end {
+                    &mut self.baselines.shared_last[a]
                 } else {
-                    (&mut self.baselines.shared[a], range.start)
+                    &mut self.baselines.shared[a]
                 };
-                let old = map.get(&key).copied();
+                let old = map.get(&key);
                 let distance = k::gd_frame_record(&[
                     end as i64,
                     raw(sz),
@@ -1041,11 +1059,16 @@ impl GridFrame {
                 map.insert(key, distance);
             }
         }
-        if !owned {
+        let (slot, retain) = request_slot(
+            0,
+            i,
+            self.placement.as_ref().unwrap().items.len(),
+            &mut self.laid_out,
+            owned,
+        );
+        assert_eq!(slot, self.laid_out.len());
+        if retain {
             ctx.arena.retain(id);
-        }
-        if self.laid_out.capacity() == 0 {
-            self.laid_out = Vec::with_capacity(self.placement.as_ref().unwrap().items.len());
         }
         self.laid_out.push(LaidOutItem { id, geometry: g });
     }
@@ -1090,7 +1113,7 @@ impl GridFrame {
             self.children.push(ctx.arena, child);
         }
         if action & 8 != 0 {
-            self.phase = Phase::Forward(0, flow);
+            transition(&mut self.phase, &mut self.index, 7, 0, 0, flow);
         }
     }
     fn advance(&mut self, ctx: &mut StepContext<'_>, budget: &mut Budget) -> FrameStep {
@@ -1117,14 +1140,15 @@ impl GridFrame {
                 2 => {
                     self.refs.arena = Some(ctx.arena.clone());
                     let cs = ctx.tree.style(ctx.node);
-                    self.scroll_content = cs.is_scroll_container().then(ScrollContent::default);
+                    let flags = repeat_flags(cs);
+                    self.scroll_content = (flags & 1 != 0).then(ScrollContent::default);
                     self.geometry = Some(checked!(BoxGeometry::new(
                         cs,
                         &self.kind,
                         ctx.tree.calc_table()
                     )));
-                    if cs.grid_container.auto_repeat.iter().any(Option::is_some) {
-                        self.phase = Phase::PrepareRepeat(0);
+                    if flags & 2 != 0 {
+                        transition(&mut self.phase, &mut self.index, 1, 0, 0, false);
                     } else if let Err(e) = self.begin_place(ctx) {
                         return FrameStep::Refuse(e);
                     }
@@ -1143,7 +1167,7 @@ impl GridFrame {
                         Err(e) => return FrameStep::Refuse(e),
                     };
                     match k::gd_frame_repeat(a as u32, done as u32).unwrap() {
-                        1 => self.phase = Phase::PrepareRepeat(1),
+                        1 => transition(&mut self.phase, &mut self.index, 1, 1, 0, false),
                         2 => {
                             if let Err(e) = self.begin_place(ctx) {
                                 return FrameStep::Refuse(e);
@@ -1192,19 +1216,27 @@ impl GridFrame {
                         budget.layout_work.grid_ratio_items += 1;
                     }
                     let slot = self.index;
-                    self.index += 1;
+                    transition(
+                        &mut self.phase,
+                        &mut self.index,
+                        11,
+                        0,
+                        self.inline_contributions.len(),
+                        false,
+                    );
                     let node = self.item(self.inline_contributions[slot].0).node;
-                    if orthogonal(
-                        self.geometry.as_ref().unwrap().writing,
-                        ctx.tree.style(node).writing,
-                    ) {
-                        self.repeat_columns = true;
-                    } else {
-                        checked!(self.revise(ctx, slot));
+                    let cs = ctx.tree.style(node);
+                    let ortho = orthogonal(self.geometry.as_ref().unwrap().writing, cs.writing);
+                    match k::gd_frame_review(ortho as u32, row_dependent_ratio(cs) as u32).unwrap()
+                    {
+                        0 => {}
+                        1 => self.repeat_columns = true,
+                        2 => checked!(self.revise(ctx, slot)),
+                        _ => unreachable!(),
                     }
                 }
                 7 | 8 | 9 => {
-                    self.index = 0;
+                    transition(&mut self.phase, &mut self.index, 12, 0, 0, false);
                     self.reviewed_columns = true;
                     if action == 7 {
                         let w = self.geometry.as_ref().unwrap().writing;
@@ -1224,7 +1256,14 @@ impl GridFrame {
                 10 => {
                     let i = self.index;
                     let g = checked!(self.item_geometry(ctx, self.item(i), false));
-                    self.index += 1;
+                    transition(
+                        &mut self.phase,
+                        &mut self.index,
+                        11,
+                        0,
+                        self.placement.as_ref().unwrap().items.len(),
+                        false,
+                    );
                     if let Some(saved) = self.row_measured.get_mut(i).and_then(Option::take) {
                         if self.can_reuse(ctx, &saved, &g) {
                             self.record(ctx, i, g, saved.id, true);
@@ -1235,20 +1274,28 @@ impl GridFrame {
                     return self.ask(ctx, i, g, false, None);
                 }
                 11 => {
-                    self.index = 0;
-                    self.phase = Phase::Position;
+                    transition(&mut self.phase, &mut self.index, 6, 0, 0, false);
                 }
                 12 => {
                     checked!(self.place_child(ctx, self.index));
-                    self.index += 1;
+                    transition(
+                        &mut self.phase,
+                        &mut self.index,
+                        11,
+                        0,
+                        self.laid_out.len(),
+                        false,
+                    );
                 }
                 13 | 14 => {
-                    self.index = 0;
-                    self.phase = if action == 13 {
-                        Phase::OutOfFlow
-                    } else {
-                        Phase::Publish
-                    };
+                    transition(
+                        &mut self.phase,
+                        &mut self.index,
+                        8,
+                        usize::from(action == 13),
+                        0,
+                        false,
+                    );
                 }
                 15 => {
                     let Phase::Forward(i, flow) = self.phase else {
@@ -1262,13 +1309,7 @@ impl GridFrame {
                         )
                     });
                     self.positioned.push_back(entry);
-                    self.phase = match k::gd_frame_forward(i as u64, n as u64, flow as u32).unwrap()
-                    {
-                        7 => Phase::Forward(i + 1, flow),
-                        6 => Phase::Position,
-                        8 => Phase::OutOfFlow,
-                        _ => unreachable!(),
-                    };
+                    transition(&mut self.phase, &mut self.index, 13, i, n, flow);
                 }
                 16 => {
                     if let Some(q) = checked!(self.position_next(ctx)) {
@@ -1278,7 +1319,9 @@ impl GridFrame {
                 17 | 19 => {
                     if action == 17 {
                         self.publish(ctx);
-                        if !self.refs.retained.is_empty() {
+                        if k::gd_frame_after_publish(self.refs.retained.is_empty() as u32).unwrap()
+                            == 18
+                        {
                             continue;
                         }
                     }
@@ -1361,7 +1404,7 @@ impl SolverFrame for GridFrame {
         simple_inline::support::recycle_grid_frame(self, kind)
     }
     fn allows_cold_inline_dispatch(&self) -> bool {
-        true
+        k::gd_frame_allows_cold_inline_dispatch().unwrap() != 0
     }
     fn try_answer_cold_inline(
         &self,
@@ -1373,7 +1416,13 @@ impl SolverFrame for GridFrame {
         simple_inline::try_answer_cold_grid(kind, ctx, cold, budget)
     }
     fn finished_children(&self, kept: CompletedChildren<'_>) {
-        if self.lanes.as_ref().is_some_and(|f| f.can_bookmark()) {
+        if k::gd_frame_finished_children(
+            self.lanes.is_some() as u32,
+            self.lanes.as_ref().is_some_and(|f| f.can_bookmark()) as u32,
+        )
+        .unwrap()
+            != 0
+        {
             kept.keep();
         }
     }

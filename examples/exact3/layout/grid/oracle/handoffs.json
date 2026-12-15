@@ -31,6 +31,7 @@
     "bypassed": [
       "layout/grid/src/named_lines.rs",
       "layout/grid/src/style.rs",
+      "layout/grid/src/geometry.rs",
       "layout/grid/src/repeat.rs",
       "layout/grid/src/placement.rs",
       "layout/grid/src/tracks.rs",
@@ -42,38 +43,10 @@
       "layout/grid/src/simple_inline/patch_env.rs",
       "layout/grid/src/position.rs",
       "layout/grid/src/simple_inline.rs",
-      "layout/grid/src/oof.rs"
+      "layout/grid/src/oof.rs",
+      "layout/grid/src/lib.rs"
     ],
-    "partial": {
-      "layout/grid/src/geometry.rs": [
-        "logical_edges",
-        "logical_sides",
-        "physical_size",
-        "logical_size",
-        "physical_offset",
-        "union",
-        "border_box",
-        "item_alignment",
-        "ItemGeometry.baseline",
-        "ItemGeometry.offset",
-        "box_edges",
-        "row_dependent_ratio",
-        "non_scrolling_overflow",
-        "apply_container_inline_keywords",
-        "cyclic_baseline",
-        "resolve_fit_inline_width",
-        "clamp_stretch"
-      ],
-      "layout/grid/src/lib.rs": [
-        "phase",
-        "budget",
-        "resume",
-        "contribution",
-        "reuse",
-        "retry",
-        "drop"
-      ]
-    },
+    "partial": {},
     "lanes_cases": [
       "two_column_masonry_waterfall_and_budget_1_parity",
       "flow_tolerance_and_forward_cursor_tie_breaking",

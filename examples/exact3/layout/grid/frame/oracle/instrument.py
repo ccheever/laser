@@ -94,3 +94,26 @@ def instrument(src):
             baseline.is_some() as i64,baseline.is_some_and(|p|p.0) as i64,(baseline.is_some() && tag==2) as i64]);
 '''+old)
     path.write_text(prefix+x+'\n'+(base/'phase.rs').read_text())
+    for module in ['lib.rs','oof.rs']:
+        path=src/module
+        original=path.read_text()
+        for mark,event,arg,n,flow in [
+            ('Phase::PrepareRepeat(0);',1,'0','0','false'),
+            ('Phase::PrepareRepeat(1);',1,'1','0','false'),
+            ('Phase::Place;',2,'0','0','false'),
+            ('Phase::Size(axis);',3,'axis as i64','0','false'),
+            ('Phase::ReviewInline;',4,'0','0','false'),
+            ('Phase::Layout;',5,'0','0','false'),
+            ('Phase::Position;',6,'0','0','false'),
+            ('Phase::Forward(0, in_flow);',7,'0','0','in_flow'),
+            ('Phase::Publish;',9,'0','0','false'),
+            ('Phase::Release;',10,'0','0','false'),
+        ]:
+            site='self.phase = '+mark
+            original=original.replace(site,site+f' transition_sample(self,{event},{arg},{n},{flow});')
+        for mark,event,arg,n,flow in [('if has_oof {',8,'has_oof as i64','0','false'),('if index + 1 < oof_len {',13,'index as i64','oof_len','in_flow')]:
+            if module=='lib.rs':
+                start=original.index('self.phase = '+mark)
+                end=original.index('};',start)+2
+                original=original[:end]+f' transition_sample(self,{event},{arg},{n},{flow});'+original[end:]
+        path.write_text(original)

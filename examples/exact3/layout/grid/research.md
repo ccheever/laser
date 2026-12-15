@@ -1239,15 +1239,15 @@ changes and three separate peak resident set runs per arm.
 
 | Workload | Median change | Ranks 4 and 12 | Median Rust RSS in bytes | Median K RSS in bytes |
 |---|---|---|---|---|
-| [Position section](position/oracle/section-position.csv) | +15.29% | +12.64 to +17.91% | 3,768,320 | 3,850,240 |
-| [Position joined](position/oracle/joined-position.csv) | +62.89% | +61.05 to +63.30% | 3,768,320 | 3,899,392 |
-| [Grid solve](oracle/joined-solve.csv) | +34.72% | +20.29 to +37.47% | 3,817,472 | 3,932,160 |
-| [Resumed lanes](oracle/lane-resume.csv) | +146.63% | +100.95 to +234.79% | 4,063,232 | 4,308,992 |
-| [Full-credit lanes](oracle/lane-cold.csv) | +21.62% | +3.47 to +24.14% | 4,014,080 | 4,112,384 |
-| [Append](lane_updates/oracle/joined-append.csv) | +34.66% | +28.75 to +41.97% | 5,636,096 | 5,996,544 |
-| [Resize](lane_updates/oracle/joined-resize.csv) | +37.17% | +34.39 to +48.07% | 5,898,240 | 6,127,616 |
-| [Sparse repair](patch/oracle/joined-sparse.csv) | +37.18% | +36.41 to +38.62% | 5,275,648 | 5,242,880 |
-| [Dense repair](patch/oracle/joined-dense.csv) | +31.02% | +19.23 to +37.40% | 5,537,792 | 5,619,712 |
+| [Position section](oracle/baselines/pre-simple/section-position.csv) | +15.29% | +12.64 to +17.91% | 3,768,320 | 3,850,240 |
+| [Position joined](oracle/baselines/pre-simple/joined-position.csv) | +62.89% | +61.05 to +63.30% | 3,768,320 | 3,899,392 |
+| [Grid solve](oracle/baselines/pre-simple/joined-solve.csv) | +34.72% | +20.29 to +37.47% | 3,817,472 | 3,932,160 |
+| [Resumed lanes](oracle/baselines/pre-simple/lane-resume.csv) | +146.63% | +100.95 to +234.79% | 4,063,232 | 4,308,992 |
+| [Full-credit lanes](oracle/baselines/pre-simple/lane-cold.csv) | +21.62% | +3.47 to +24.14% | 4,014,080 | 4,112,384 |
+| [Append](oracle/baselines/pre-simple/joined-append.csv) | +34.66% | +28.75 to +41.97% | 5,636,096 | 5,996,544 |
+| [Resize](oracle/baselines/pre-simple/joined-resize.csv) | +37.17% | +34.39 to +48.07% | 5,898,240 | 6,127,616 |
+| [Sparse repair](oracle/baselines/pre-simple/joined-sparse.csv) | +37.18% | +36.41 to +38.62% | 5,275,648 | 5,242,880 |
+| [Dense repair](oracle/baselines/pre-simple/joined-dense.csv) | +31.02% | +19.23 to +37.40% | 5,537,792 | 5,619,712 |
 
 [observed] Repeat Rust controls for resumed lanes range from −11.87%
 to +32.91% at those same ranks. The position controls are tighter,

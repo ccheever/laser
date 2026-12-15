@@ -19,7 +19,14 @@ impl GridFrame {
         .unwrap()
         {
             1 => {
-                self.index += 1;
+                transition(
+                    &mut self.phase,
+                    &mut self.index,
+                    11,
+                    0,
+                    place.out_of_flow.len(),
+                    false,
+                );
                 (direct.unwrap(), None)
             }
             2 => {
@@ -27,7 +34,7 @@ impl GridFrame {
                 (e.node, Some(e))
             }
             3 => {
-                self.phase = Phase::Publish;
+                transition(&mut self.phase, &mut self.index, 9, 0, 0, false);
                 return Ok(None);
             }
             _ => unreachable!(),
@@ -160,7 +167,7 @@ impl GridFrame {
                 sz,
                 sides(core::array::from_fn(|i| narrow(r[8 + i]))),
                 g.padding,
-                g.writing.reversed_physical_axes(),
+                scroll_flags(g.writing),
             );
         }
         self.place_fragment_with(ctx, id, offset, ov, sz, oof, true, true);
@@ -197,7 +204,7 @@ impl GridFrame {
                     },
                     LayoutSides::default(),
                     g.padding,
-                    g.writing.reversed_physical_axes(),
+                    scroll_flags(g.writing),
                 );
             }
         }
@@ -225,6 +232,6 @@ impl GridFrame {
             ..Default::default()
         };
         self.refs.root = Some(ctx.arena.insert(frag));
-        self.phase = Phase::Release;
+        transition(&mut self.phase, &mut self.index, 10, 0, 0, false);
     }
 }
