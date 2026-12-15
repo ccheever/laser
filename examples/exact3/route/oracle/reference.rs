@@ -4,6 +4,34 @@ use std::io::{self, BufRead};
 fn reference(q:&V)->V {
     let a=q["arg"].as_str().unwrap_or("");
     let key=q["name"].as_str().unwrap_or("");
+    if q["table"].is_object() {
+        let t: Table=serde_json::from_value(q["table"].clone()).unwrap();
+        let op=q["op"].as_str().unwrap();
+        let indexed=q["indexed"]==true;
+        return match op {
+            "names"=>json!(t.param_names()),
+            "tabs"=>json!(t.tab_names()),
+            "check"=>json!(t.check().err()),
+            "path"=>{
+                let args: Vec<_>=q["arg"].as_array().unwrap().iter().map(|x|x.as_str().unwrap()).collect();
+                match t.path(key,&args) { Ok(v)=>json!(v), Err(e)=>json!(e) }
+            },
+            "match" if indexed=>json!(CheckedTable::new(t,true).unwrap().matches(a)),
+            "pattern" if indexed=>json!(CheckedTable::new(t,true).unwrap().matches_pattern(a)),
+            "match"=>json!(t.matches(a)),
+            "pattern"=>json!(t.matches_pattern(a)),
+            "named"=>json!(CheckedTable::new(t,indexed).unwrap().index_named(a)),
+            "chain"=>json!(t.chain(a)),
+            "indices"=>{
+                let mut visits=0;
+                let idx=t.pattern_index(||visits+=1);
+                let results:Vec<_>=q["arg"].as_array().unwrap().iter().map(|s|idx.lookup(s.as_str().unwrap(),||visits+=1)).collect();
+                assert_eq!(results,t.pattern_indices(q["arg"].as_array().unwrap().iter().map(|v|v.as_str().unwrap()),||{}));
+                json!({"indices":results,"fallback":idx.fallback(),"visits":visits})
+            },
+            _=>panic!("{q}"),
+        };
+    }
     match q["op"].as_str().unwrap() {
         "canonical"=>json!(canonical(a)),
         "location"=>json!(location_of(a)),

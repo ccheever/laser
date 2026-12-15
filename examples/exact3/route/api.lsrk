@@ -10,7 +10,10 @@ fn rtRequest(req: u32, edit h: Slice[u32]) -> u32:
 	if rtIs(a: op, s: b"search", h: h): return rtSearch(a: a, key: rtGet(a: req, key: b"name", h: h), edit h: h)
 	if rtIs(a: op, s: b"protocol", h: h): return rtProtocol(a: a, protocol: rtGet(a: req, key: b"name", h: h), tmpl: rtGet(a: req, key: b"template", h: h), edit h: h)
 	if rtIs(a: op, s: b"params_map", h: h): return rtSorted(a: a, edit h: h)
-	return 0
+	let t=rtTable(table: rtGet(a: req, key: b"table", h: h), edit h: h)
+	if rtFlag(a: req, key: b"indexed", h: h):
+		let ignored13=rtIndex(t: t, launch: true, edit h: h)
+	return rtTableRequest(req: req, t: t, op: op, a: a, edit h: h)
 
 @export_abi
 pub fn route_run(src: Slice[u8], edit dst: Slice[u8], edit h: Slice[u32]) -> u32:
