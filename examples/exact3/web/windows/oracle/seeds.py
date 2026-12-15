@@ -4,6 +4,9 @@ import json
 def mutations(src,work,run,laser):
     groups=[
         [
+            ('walk','depth: item.depth+1','depth: item.depth','windows_baked_depth'),
+            ('literal','code[end]!=40','code[end]==40','windows_literal'),
+            ('snapshot','if table[2*i]!=i+1','if table[2*i]==i+1','windows_snapshot'),
             ('cold','return visible+1','return visible','cold'),
             ('margin','if n==2: return 0','if n==1: return 0','windows_m_'),
             ('reach','if retire:', 'if not retire:','windows_r_'),

@@ -35,11 +35,17 @@ def assemble():
     files=[Path(line) for line in Path("order").read_text().splitlines()]
     shutil.copy(os.environ.get('WINDOWS_TYPES','../types.lsrk'),work)
     for f in Path("vendor/base").glob("*.lsrk"): shutil.copy(f,work)
+    facts=Path(os.environ.get('WINDOWS_FACTS','../facts'))
+    shutil.copy(facts/'vendor/base/006/digest.lsrk',work)
+    # Prefix the same unchanged siblings as the lead's combined module.
+    for name in (facts/'order').read_text().splitlines():
+        if name!='vendor/base/006/text.lsrk': files.append(facts/name)
+        if name=='plan.lsrk': break
     imports=[]
     body=[]
     for path in files:
         for line in path.read_text().splitlines():
-            if line.startswith('from "text.lsrk"'): continue
+            if any(line.startswith('from "'+name+'.lsrk"') for name in ('text','fields','number','plan')): continue
             (imports if line.startswith('from "') else body).append(line)
     return '\n'.join(list(dict.fromkeys(imports))+body)+'\n'
 

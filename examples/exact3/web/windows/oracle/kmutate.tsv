@@ -4,8 +4,10 @@ cold.lsrk	8	1	ratio>=u32_to_f64(count)	false	refused	23	if ratio>=u32_to_f64(cou
 grouped.lsrk	75	1	site<pc or site>program.len or site%3!=0	false	refused	42	if site<pc or site>program.len or site%3!=0: return -2
 height_drag.lsrk	85	1	code==9	false	refused	74	"if code==9: return web_windows_put(edit dst:, p: 0, s: b""Height drag target height must be an inline number bound to state. Write height=sheetPx using numeric state on the target."")"
 height_style.lsrk	81	1	comma	true	refused	36	"if comma: p=web_windows_put(edit dst:, p:, s: b"","")"
+index.lsrk	27	1	n<0	true	refused	17	if n<0: return -1
 lazy.lsrk	9	1	==	!=	refused	28	let itemOnly=(pages and (flags&2)!=0) or (not pages and (flags&4)==0)
 lazy_runtime.lsrk	54	1	qualified	false	refused	25	if qualified:
+literal.lsrk	7	1	value.len==0	true	refused	74	if value.len==0: return -1
 neutral.lsrk	205	1	"web_windows_eq(a: name, b: b""-exact-grouped-symbol-lead"")"	false	refused	35	"if web_windows_eq(a: name, b: b""-exact-grouped-symbol-lead""):"
 pitch.lsrk	91	1	==	!=	refused	22	if port==0 and not flex:
 reach.lsrk	50	1	>=	>	refused	29	if (bits[0]&0x7fffffffffffffff)>=0x7ff0000000000000 or f64_from_bits(bits[0])<0.0: return 0

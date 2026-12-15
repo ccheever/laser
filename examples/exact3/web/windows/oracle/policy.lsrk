@@ -145,3 +145,80 @@ pub fn test_web_windows_spring_js() -> bool:
 	rows[5]=f64_to_bits(1.0)
 	let n=web_height_script(rows: rows.as_slice(), edit dst: dst.as_mut_slice())
 	return n>0 and dst.as_slice().eq_at(0,b"const heightSpringRate=240,heightSpringLimit=2400,heightSpringRest=0.001,heightSpringConfigs={3:[100,40,1,0]};")
+
+pub fn test_web_windows_index() -> bool:
+	facets fuel
+	var pairs: FixedArray[u32, 8]=fixed_new()
+	pairs[0]=0xffffffff
+	pairs[1]=0xffffffff
+	pairs[2]=0xffffffff
+	pairs[4]=1
+	pairs[7]=0xffffffff
+	var regions: FixedArray[u32, 5]=fixed_new()
+	regions[1]=0xffffffff
+	regions[3]=1
+	regions[4]=0xffffffff
+	var arms: FixedArray[u32, 1]=fixed_new()
+	var rows: FixedArray[u32, 16]=fixed_new()
+	var ids: FixedArray[u32, 8]=fixed_new()
+	var result: FixedArray[u32, 3]=fixed_new()
+	var dst: FixedArray[u32, 8]=fixed_new()
+	if web_window_index(pairs: pairs.as_slice(),component: b"\x00",edit rows: rows.as_mut_slice())!=16: return false
+	if web_window_root(site: 0,arm: 0xffffffff,rows: rows.as_slice(),regions: regions.as_slice(),arms: arms.as_slice(),edit ids: ids.as_mut_slice(),edit result: result.as_mut_slice())!=1: return false
+	if result[0]!=0 or result[1]!=0 or result[2]!=1: return false
+	if web_window_walk(root: 1,arm: 0,rows: rows.as_slice(),regions: regions.as_slice(),arms: arms.as_slice(),edit ids: ids.as_mut_slice(),edit dst: dst.as_mut_slice())!=2: return false
+	if dst[0]!=2 or dst[1]!=0: return false
+	if web_window_root(site: 1,arm: 0,rows: rows.as_slice(),regions: regions.as_slice(),arms: arms.as_slice(),edit ids: ids.as_mut_slice(),edit result: result.as_mut_slice())!=0: return false
+	return web_window_index(pairs: pairs.as_slice(),component: b"\x01",edit rows: rows.as_mut_slice())==12
+
+pub fn test_web_windows_baked_depth() -> bool:
+	facets fuel
+	// A row with a nested region. Branch zero is absent from this bake.
+	var pairs: FixedArray[u32, 10]=fixed_new()
+	pairs[0]=0xffffffff
+	pairs[2]=0xffffffff
+	pairs[3]=1
+	pairs[4]=0xffffffff
+	pairs[5]=2
+	pairs[6]=0xffffffff
+	pairs[7]=0xffffffff
+	var regions: FixedArray[u32, 10]=fixed_new()
+	regions[3]=1
+	regions[4]=0xffffffff
+	regions[7]=1
+	regions[8]=2
+	regions[9]=1
+	var arms: FixedArray[u32, 3]=fixed_new()
+	arms[1]=1
+	arms[2]=1
+	var rows: FixedArray[u32, 20]=fixed_new()
+	var ids: FixedArray[u32, 8]=fixed_new()
+	var dst: FixedArray[u32, 8]=fixed_new()
+	if web_window_index(pairs: pairs.as_slice(),component: b"\x00\x00",edit rows: rows.as_mut_slice())!=20: return false
+	if web_window_walk(root: 0,arm: 0,rows: rows.as_slice(),regions: regions.as_slice(),arms: arms.as_slice(),edit ids: ids.as_mut_slice(),edit dst: dst.as_mut_slice())!=2: return false
+	if dst[0]!=2 or dst[1]!=1: return false
+	var short: FixedArray[u32, 1]=fixed_new()
+	return web_window_walk(root: 0,arm: 0,rows: rows.as_slice(),regions: regions.as_slice(),arms: arms.as_slice(),edit ids: ids.as_mut_slice(),edit dst: short.as_mut_slice())== -1
+
+pub fn test_web_windows_literal() -> bool:
+	facets fuel
+	var value: FixedArray[u64, 1]=fixed_new()
+	if web_window_literal(code: b"\x00\x00\x00\x00\x00\x00\x00\x08@(",edit value: value.as_mut_slice())!=1 or value[0]!=f64_to_bits(3.0): return false
+	if web_window_literal(code: b"\x01\x01(",edit value: value.as_mut_slice())!=2 or value[0]!=1: return false
+	if web_window_literal(code: b"\x02\x05\x00\x00\x00(",edit value: value.as_mut_slice())!=3 or value[0]!=5: return false
+	if web_window_literal(code: b"\x02\x00(",edit value: value.as_mut_slice())!=0: return false
+	if web_window_literal(code: b"\x01\x01((",edit value: value.as_mut_slice())!=0: return false
+	if web_window_literal(code: b"\x01\x00\x01",edit value: value.as_mut_slice())!=0: return false
+	if web_window_literal(code: b"\x03(",edit value: value.as_mut_slice())!=0: return false
+	if web_window_literal(code: b"\x01\x00",edit value: value.as_mut_slice())!=0: return false
+	return web_window_literal(code: b"",edit value: value.as_mut_slice())==0
+
+pub fn test_web_windows_snapshot() -> bool:
+	var table: FixedArray[u32, 6]=fixed_new()
+	if web_height_selection(table: table.as_slice(),snapshot: true)!=0: return false
+	table[2]=2
+	table[4]=3
+	if web_height_selection(table: table.as_slice(),snapshot: false)!=1: return false
+	if web_height_selection(table: table.as_slice(),snapshot: true)!=4294967308: return false
+	table[2]=3
+	return web_height_selection(table: table.as_slice(),snapshot: true)== -3

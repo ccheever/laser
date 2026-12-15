@@ -61,7 +61,7 @@ def integrate(work,stage,prepare=True,full=False,only_crate=False):
         from batches import execute
         execute(work,tree,env,runner,stage)
     observed=stage['web']['observed']
-    stage['missing_dispatch']=sorted(set(['pitch','classify','window','height','sheet','runs','reach'])-set(observed))
+    stage['missing_dispatch']=sorted(set(['pitch','classify','window','height','sheet','runs','reach','walk','parse','validate','neutral'])-set(observed))
     stage['status']='partial'
     (work/'integration.json').write_text(json.dumps(stage,indent=2)+'\n')
 
