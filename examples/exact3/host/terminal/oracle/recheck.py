@@ -1,0 +1,47 @@
+"""Repeat surviving kmutate substitutions on the expanded focused tests."""
+from pathlib import Path
+import csv, os, re, subprocess, sys, tempfile
+from subset import subset
+
+files = sorted(Path().glob("vendor/*/**/*.lsrk"))+sorted(Path().glob("*.lsrk"))
+vectors = Path("oracle/vectors.txt").read_text()
+def test(name, src):
+    code="\n".join(src if f==name else f.read_text() for f in files)
+    with tempfile.TemporaryDirectory() as d:
+        path=Path(d)/"case.lsrk"
+        path.write_text(subset(code,vectors,name.stem))
+        p=subprocess.run([os.environ["LASER"],"test",path],text=True,timeout=90,
+                         stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+    if p.returncode==0: return "passed"
+    if "FAIL test_" in p.stdout: return "refused"
+    raise RuntimeError(p.stdout[-500:])
+
+for table in sys.argv[1:]:
+    seen=set()
+    with open(table) as f:
+        for row in csv.DictReader(f,delimiter="\t",quoting=csv.QUOTE_NONE):
+            if row["result"]=="refused": continue
+            name=Path(row["file"])
+            src=name.read_text()
+            if name not in seen:
+                assert test(name,src)=="passed", name
+                seen.add(name)
+            line=int(row["line"])
+            old=row["was"]
+            new=row["became"].replace("(removed)","")
+            lines=src.splitlines(keepends=True)
+            # The minimum sample width is now shared by both axes.
+            if name.stem=="image" and line==187 and old=="xb<=xa":
+                old="end<=start"
+                line=next(i for i,s in enumerate(lines,1) if old in s)
+            key=(name,line,old,new)
+            if key in seen: continue
+            seen.add(key)
+            body=lines[line-1]
+            assert old in body, (name,line,old,body)
+            match=re.escape(old)
+            if old in ("and","or","not","false","true"): match=r"\b"+match+r"\b"
+            # kmutate prints a line but no column. Check every identical token.
+            for m in re.finditer(match,body):
+                lines[line-1]=body[:m.start()]+new+body[m.end():]
+                print(name,line,m.start()+1,old,new,test(name,"".join(lines)),sep="\t",flush=True)

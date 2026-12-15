@@ -104,7 +104,33 @@ mod images {
         admitted_header(bytes).map_or(0, |(w, h)| u64::from(w) << 32 | u64::from(h))
     }
 }
+struct Links {
+    links: Vec<String>,
+}
+include!("link.inc");
 fn limits() {
+    // Exercise the original insertion cast and the checked addition on reuse.
+    let mut table = Links { links: vec!["x".into(); 65534] };
+    let mut data = vec![b'x'; 65534];
+    let mut ends: Vec<u32> = (1..=65534).collect();
+    for url in ["a", "b", "c"] {
+        let inserted = table.link(url);
+        let result = k::term_grid_intern(url.as_bytes(), &data, &ends).unwrap();
+        assert_eq!(result, (1 << 32) | u64::from(inserted));
+        data.extend_from_slice(url.as_bytes());
+        ends.push(data.len().try_into().unwrap());
+        let reused = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| table.link(url)));
+        let expected = match reused {
+            Ok(id) => u64::from(id),
+            Err(reason) => {
+                assert_eq!(reason.downcast_ref::<&str>(), Some(&"attempt to add with overflow"));
+                u64::MAX - 1
+            }
+        };
+        assert_eq!(k::term_grid_intern(url.as_bytes(), &data, &ends).unwrap(), expected);
+    }
+    assert_eq!(k::term_grid_intern(b"x", b"", &[1]).unwrap(), u64::MAX);
+    assert_eq!(k::term_grid_intern(b"x", b"y", &[1,0]).unwrap(), u64::MAX);
     for n in (1 << 20) - 4..=(1 << 20) + 1 {
         let mut bytes = b"\x1b[200~".to_vec();
         bytes.resize(bytes.len() + n, b'a');

@@ -138,6 +138,8 @@ raster = (crate/"src/raster.rs").read_text()
 shutil.copyfile("oracle/adapter/pack.rs",crate/"examples/pack.inc")
 paint = (crate/"src/paint.rs").read_text()
 (crate/"examples/field.inc").write_text(paint[paint.index("struct FieldCell"):paint.index("#[allow(clippy::too_many_arguments)]",paint.index("struct FieldCell"))])
+link = original("grid","    pub fn link(&mut self, url:", "    /// Switch the open hyperlink")
+(crate/"examples/link.inc").write_text("impl Links {"+link+"}")
 grid = (crate/"src/grid.rs").read_text()
 (crate/"examples/sgr.inc").write_text(grid[grid.index("fn sgr_colors("):grid.index("#[cfg(test)]",grid.index("fn sgr_colors("))])
 image = (crate/"src/image.rs").read_text()
@@ -153,7 +155,7 @@ private += fixtures[fixtures.index("fn crc32"):fixtures.index("/// The header ca
 if mode!="harvest":
     shutil.copyfile("oracle/adapter/keys.rs",crate/"examples/decoder.inc")
     shutil.copyfile("oracle/generated.rs",crate/"examples/generated.rs")
-    cargo("rustc","--features","png-images","--example","generated","--","-Copt-level=3","-L",work,"-lstatic=terminal")
+    cargo("rustc","--features","png-images","--example","generated","--","-Copt-level=3","-Coverflow-checks=yes","-L",work,"-lstatic=terminal")
     counts=run(Path(env["CARGO_TARGET_DIR"])/"debug/examples/generated")
     print(counts,flush=True)
     evidence["generated"]={op:int(n) for op,n in map(str.split,counts.splitlines())}

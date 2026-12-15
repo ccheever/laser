@@ -8,3 +8,13 @@ color.lsrk	70	>= to >	At average 8 the extra gray increment is (8-3)/10, which i
 measure.lsrk	100	>= to >	For natural width 2 both the early return and the final conversion produce 2.
 measure.lsrk	110	> to >=	When cols equals width the assignment stores the same maximum.
 measure.lsrk	208	> to >=	At exactly 0xffffffff saturation assigns the original value.
+ibex.lsrk	26	false to true	The decode error passes status 1. Only a status 2 VM fault reads the retired flag.
+raster.lsrk	16	< to <=	Returning the floor 1 on equality returns n. The caller supplies a positive cap.
+raster.lsrk	17	> to >=	Returning the cap on equality returns n.
+raster.lsrk	43	< to <=	Both scale candidates are positive finite ratios and equal ratios have identical bits.
+raster.lsrk	66	>= to >	The three affected boundary scalars U+2500, U+2800 and U+1FB00 each have width one in the pinned fallback table.
+raster.lsrk	66	last or to and	The disjoint Braille and legacy ranges fall through. All 512 scalars have width one in the fallback table. U+25FD and U+25FE distinguish the other two substitutions.
+inline.lsrk	24	< to <=	At equality extra already equals overlay.
+inline.lsrk	26	room==0 to false	When room is zero the unsigned minimum is zero and the unconditional show floor at line 30 still gives one.
+inline.lsrk	29	< to <=	At equality remaining plus layer fits a u32 and already equals show.
+inline.lsrk	50	> to >=	Line 48 only enters this branch with distinct target and row.

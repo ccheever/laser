@@ -64,9 +64,9 @@ def adapt(crate, work):
         let mut data=Vec::new();
         let ends:Vec<u32>=self.links.iter().map(|s| {data.extend_from_slice(s.as_bytes());data.len().try_into().unwrap()}).collect();
         let id=crate::k::term_grid_intern(url.as_bytes(),&data,&ends).unwrap();
-        assert_ne!(id,u64::MAX-1,"attempt to add with overflow");
+        assert!(id!=u64::MAX-1,"attempt to add with overflow");
         if id>>32==1 {self.links.push(url.into());}
-        u16::try_from(id).unwrap()""")
+        u16::try_from(id & 0xffff_ffff).unwrap()""")
     swap("grid","start: usize, end: usize) {","start: usize, end: usize, wide:bool,empty:bool) {")
     body("grid","fn clear_split_wide(", """
         let base=row*self.cols;

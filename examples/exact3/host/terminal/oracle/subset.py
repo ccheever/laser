@@ -9,8 +9,8 @@ def subset(code,tests,name):
         inline="view",vt="queries",host="scroll")
     focused=dict(
         handlers="route_edges",unix="guard",keys="decoder_room decoder_partial",raster="bad_fit scalars",measure="bad_wrap bad_metrics measure_edges",grid="bad_planes bad_url bad_screen grid_store grid_edges", paint="snap_short bad_field insets",pointer="bad_planes",image="image_limits protocol_capacity image_edges",
-        surface="refusals",color="color_capacity digits dynamic_bytes",host="publication scroll_boundary settle",ibex="faults ibex_retire",
-        inline="retirement query_credit",vt="retirement vt_progress",reload="retirement overlay_spans",input="input_state edit")
+        surface="refusals",color="color_capacity digits dynamic_bytes",host="host_edges scroll_edges publication scroll_boundary settle",ibex="faults ibex_retire",
+        inline="inline_edges retirement query_credit",vt="retirement vt_progress",reload="retirement overlay_spans",input="input_state edit")
     from replay import replay
     vectors='\n'.join(line for line in tests.splitlines() if line.split()[0] in entry[name].split())
     tests=replay(vectors)

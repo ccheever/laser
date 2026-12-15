@@ -102,6 +102,8 @@ fn term_check_fit(w,h: i32,sw,sh,fit,cw,ch: u32,answer: Slice[u8]) -> bool:
 pub fn test_term_bad_fit() -> bool:
 	var r: FixedArray[i32,4]=fixed_new()
 	var s: FixedArray[f64,4]=fixed_new()
+	if term_raster_fit(x: 0,y: 0,w: 1,h: 1,sw: 1,sh: 1,fit: 3,cw: 1,ch: 1,edit rect: r.as_mut_slice().take_mut(3),edit src: s.as_mut_slice()): return false
+	if term_raster_fit(x: 0,y: 0,w: 1,h: 1,sw: 1,sh: 1,fit: 3,cw: 1,ch: 1,edit rect: r.as_mut_slice(),edit src: s.as_mut_slice().take_mut(3)): return false
 	if term_raster_fit(x: 0,y: 0,w: 1,h: 1,sw: 0,sh: 1,fit: 3,cw: 1,ch: 1,edit rect: r.as_mut_slice(),edit src: s.as_mut_slice()): return false
 	if term_raster_fit(x: 0,y: 0,w: 1,h: 1,sw: 1,sh: 0,fit: 3,cw: 1,ch: 1,edit rect: r.as_mut_slice(),edit src: s.as_mut_slice()): return false
 	if term_raster_fit(x: 0,y: 0,w: 1,h: 1,sw: 1,sh: 1,fit: 0,cw: 1,ch: 1,edit rect: r.as_mut_slice(),edit src: s.as_mut_slice()): return false
@@ -205,6 +207,8 @@ pub fn test_term_scalars() -> bool:
 	if term_raster_scalar(0xd800)!=0 or term_raster_scalar(0x110000)!=0: return false
 	if term_raster_scalar(0x9f)!=0x1000020 or term_raster_scalar(0x301)!=0x1000020: return false
 	if term_raster_scalar(0x2500)!=0x1002500 or term_raster_scalar(0x1fb00)!=0x101fb00: return false
+	if term_raster_scalar(0x25fd)!=0x10025fd or term_raster_scalar(0x25fe)!=0x10025fe: return false
+	if term_raster_scalar(0x2800)!=0x1002800 or term_raster_scalar(0x1fbff)!=0x101fbff: return false
 	return term_raster_scalar(0x754c)==0x200754c
 
 pub fn test_term_insets() -> bool:
