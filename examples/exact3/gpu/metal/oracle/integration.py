@@ -38,3 +38,37 @@ def integrate(tree, modules, cargo, run, only=False):
         assert "real_metal_memory_with_glyphs_blur_and_two_active_slots_stays_within_12_mib ... ok" in painter
         results["painter"] = counts(painter)
     return results
+
+
+def bypass(tree, cargo, run):
+    # Fail the same upstream assertions with the adapter returning before K.
+    base = tree / "metal/src"
+    edits = [
+        ("feedback", "move |seconds| {", "return;"),
+        ("memory", "fn memory(&self) -> MetalMemory {", "return MetalMemory::default();"),
+        ("timestamps", "let ns = ticks::gm_convert_ticks", "return None;"),
+        ("timestamps", "let count = k::gm_timestamp_count", "return vec![ReplyBody::PassTime {pass: 0, nanos: None}];"),
+    ]
+    original = {}
+    try:
+        for file, anchor, bypass in edits:
+            p = base / (file + ".rs")
+            text = p.read_text()
+            original.setdefault(p, text)
+            assert text.count(anchor) == 1
+            changed = anchor + bypass if anchor.endswith("{") else bypass + anchor
+            p.write_text(text.replace(anchor,changed))
+        names = [
+            "late_handlers_keep_arrival_order_and_cannot_answer_twice",
+            "steady_indexed_indirect_frames_make_zero_allocations",
+            "timestamp_tick_conversion_rejects_error_value_and_degenerate_calibration",
+            "seeded_metal_timestamp_queries_emit_some_nanos_and_survive_recovery",
+        ]
+        log = run(cargo(tree,"--no-fail-fast","--lib","--test","indexed_indirect","--",*names),
+                  "bypass.log", expected_failure=True)
+        for name in names:
+            assert name+" ... FAILED" in log, name
+        return names
+    finally:
+        for p,text in original.items():
+            p.write_text(text)

@@ -55,6 +55,27 @@ def generate(target, focus):
             body += [f"pub fn test_gm_memory_{i}() -> bool:", "\tfacets fuel",
                      f"\treturn gm_memory_trace({packed(row)})"]
         counts["memory"] = len(rows)
+    if focus in ("", "sampling"):
+        prelude = Path("oracle/sampling_replay.lsrk").read_text().splitlines()
+        imports.append(prelude[0])
+        body.extend(prelude[1:])
+        reuse = cases("reuse")
+        body += ["pub fn test_gm_sample_reuse() -> bool:", "\tfacets fuel",
+                 f"\treturn gm_reuse_trace({packed(x for row in reuse for x in row)})"]
+        counts.update(pool_events=len(reuse),passes=0)
+        for i,line in enumerate(Path("oracle/sampling.tsv").read_text().splitlines()):
+            if line.startswith("error "):
+                message = line[6:]
+                body += ["pub fn test_gm_open() -> bool:", "\tfacets fuel",
+                         "\tvar msg: FixedArray[u8, 64]=fixed_new()",
+                         "\tif gm_timestamp_open(available: true, edit diagnostic: msg.as_mut_slice())!=0: return false",
+                         f"\tif gm_timestamp_open(available: false, edit diagnostic: msg.as_mut_slice())!={len(message)}: return false",
+                         f'\treturn msg.as_slice().eq_at(0, b"{message}")']
+            else:
+                row = list(map(int, line.split()[1:]))
+                counts["passes"] += row[4]
+                body += [f"pub fn test_gm_samples_{i}() -> bool:", "\tfacets fuel",
+                         f"\treturn gm_sample_trace({packed(row)})"]
     assert counts
     target.write_text("\n".join(imports + body) + "\n")
     return counts

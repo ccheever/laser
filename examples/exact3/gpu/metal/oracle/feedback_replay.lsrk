@@ -61,3 +61,20 @@ pub fn test_gm_feedback_misuse() -> bool:
 	if gm_feedback_ticket(edit book: book.as_mut_slice(), now: 0)!=0xfffffffffffffffe: return false
 	if gm_feedback_ticket(edit book: book.as_mut_slice(), now: 0)!=0xffffffffffffffff: return false
 	return book[0]==0xffffffffffffffff and book[2]==1
+
+// The device can start one provisional encoding while all four receipts
+// are outstanding. Another ticket must not consume a key or overwrite one.
+pub fn test_gm_feedback_full_and_duplicate() -> bool:
+	facets fuel
+	var book: FixedArray[u64, 38]=fixed_new()
+	for i in 0..<5:
+		let key=gm_feedback_ticket(edit book: book.as_mut_slice(), now: 1)
+		if key!=as_u64(i): return false
+		if book[6+7*i]!=0 or book[7+7*i]!=0: return false
+		if i<4:
+			if not gm_feedback_commit(edit book: book.as_mut_slice(), key:, submission: 0, generation: 2): return false
+			if book[5+7*i]!=1: return false
+	if gm_feedback_ticket(edit book: book.as_mut_slice(), now: 1)!=0xffffffffffffffff: return false
+	if book[0]!=5 or book[2]!=5: return false
+	if not gm_feedback_callback(edit book: book.as_mut_slice(), key: 4, reported: false, bits: 0): return false
+	return not gm_feedback_callback(edit book: book.as_mut_slice(), key: 4, reported: true, bits: 0)

@@ -54,3 +54,23 @@ borrowed eight-word result, without retaining a device or allocating a map.
 Only the integrated test can exercise the real native object union.
 The table walks and per-flight byte subtotals remain with the Rust owners.
 The feedback adapter also passed all six unmodified presentation tests.
+
+## Sampling and integration
+
+K chooses cap, power-of-two request, first-fit swap removal, release on
+overflow, pass indices, growth, reply order, calibration and cleanup. The
+driver lends zeroed words and retains native handles in K-selected slots.
+Only the slot number crosses the SDK boundary. The original private owner
+was also built against a scripted counter set. Deterministic completions
+exercise failed allocation and retry, no samples, short buffers and 2,050
+passes in a submission. The additional projections expose the reference
+vector capacity, sample count and token without changing the owner.
+
+Unmodified Metal and painter test targets passed with the three K
+libraries linked in a disposable GPU workspace. Early returns in the
+adapter broke four named Rust cases, including the indirect scratch
+accounting test. Five Metal tests and seven painter tests are ignored
+in this profile. The custom window pacing binary does no work by
+default. No claim covers that opt-in display session or other Apple OSes.
+The adapter uses a u32-indexed loan for one frame, including its header.
+The device and upstream resource collections remain in Rust.

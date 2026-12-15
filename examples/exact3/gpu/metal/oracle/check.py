@@ -11,7 +11,7 @@ import sys
 S = Path(os.environ["GM_WORK"])
 laser = os.environ["LASER"]
 mode = sys.argv[1] if len(sys.argv) > 1 else "check"
-if mode not in ("check", "record", "replay", "bench", "build", "smoke", "integrate"):
+if mode not in ("check", "record", "replay", "bench", "build", "smoke", "integrate", "harvest"):
     sys.exit("expected check, record, replay, bench or build")
 commands = []
 mac = platform.system() == "Darwin"
@@ -52,6 +52,9 @@ def cargo(tree, *args):
 def harvest():
     tree = workspace("oracle")
     add_module(tree, "gm_oracle", "oracle/harvest.rs")
+    add_module(tree, "gm_oracle_sampling", "oracle/sampling.rs")
+    src = tree / "metal/src"
+    (src / "gm_reference.rs").write_text((src / "timestamps.rs").read_text() + Path("oracle/observe.rs").read_text())
     add_module(tree, "gm_oracle_memory", "oracle/memory.rs")
     shutil.copyfile("oracle/feedback.rs", tree / "metal/src/gm_feedback.rs")
     with (tree / "metal/src/gm_oracle.rs").open("a") as f:
@@ -64,8 +67,8 @@ def harvest():
     lock.write_text(prefix + 'name = "exact-gpu-metal"' + suffix.replace(' "objc2",', ' "libm",\n "objc2",', 1))
     result = run(cargo(tree, "--lib", "gm_oracle", "--", "--nocapture"), "harvest.log")
     assert "test gm_oracle::ticks ... ok" in result
-    for name in ["ticks.tsv", "duration.tsv", "feedback.tsv", "memory.tsv"]:
-        if mode == "record":
+    for name in ["ticks.tsv", "duration.tsv", "feedback.tsv", "memory.tsv", "sampling.tsv", "reuse.tsv"]:
+        if mode in ("record","harvest"):
             shutil.copyfile(S / name, Path("oracle", name))
         assert (S / name).read_bytes() == Path("oracle", name).read_bytes(), name
     return dict(tests=int(re.search(r"test result: ok. (\d+) passed", result)[1]),
@@ -82,7 +85,7 @@ def stage():
 
 def build(files):
     result = {}
-    for name in ("ticks","feedback","memory"):
+    for name in ("sampling","feedback","memory"):
         text = run([laser, "build", S / (name+".lsrk"), "--release", "--lean", "--emit-abi", S / "abi",
                     "--static-lib", S / f"libgm_{name}.a"], name+"-lean.log")
         print(text.splitlines()[0], file=sys.stderr)
@@ -114,6 +117,10 @@ def mutations():
         ("ticks", "now.cpu<=base.cpu", "now.cpu<base.cpu"),
         ("ticks", "end-start", "end-%start+%1"),
         ("ticks", "nanos>=18446744073709551616.0", "nanos>=9223372036854775808.0"),
+        ("sampling", "needed<cap*2", "needed<=cap*2"),
+        ("sampling", "slot>=2048", "slot>2048"),
+        ("sampling", "if n==3", "if n==2"),
+        ("sampling", "reply[0]=as_u64(passes[slot+2])", "reply[0]=as_u64(passes[slot+1])"),
         ("memory", "totals[2]+bytes", "totals[2]-%bytes"),
         ("memory", "kind==0 or kind==1", "kind==0 or kind==2"),
         ("duration", "remainder>half", "remainder>=half"),
@@ -128,6 +135,8 @@ def mutations():
         assert text.count(old) == 1
         try:
             path.write_text(text.replace(old, new))
+            from replay import generate
+            generate(S / "replay.lsrk",file)
             results[f"{file}: {old} -> {new}"] = test(True)
         finally:
             path.write_text(text)
@@ -154,11 +163,19 @@ if mode == "bench":
 if mode == "build":
     sys.exit()
 oracle = harvest() if mac else "not run (Apple-only Metal)"
+if mode == "harvest": sys.exit()
 counts = replay_source()
 replay = test()
 refused = mutations()
+integration = "not run (Apple-only Metal)"
+if mac:
+    from integration import integrate, bypass
+    tree = workspace("integrated")
+    integration = integrate(tree, lean, cargo, run)
+    integration["bypass_rejected"] = bypass(tree, cargo, run)
+    print(integration)
 evidence = dict(compiler=os.environ["K_PIN"], exact3=os.environ["EXACT3_PIN"],
                 rustc=run(["rustc", "--version"], "rustc.log").strip(),
                 host=[platform.system(),platform.machine()], commands=commands, rung1=lean,
-                rung2=dict(oracle=oracle, vectors=counts, **replay, refused=refused), rung3="pending")
+                rung2=dict(oracle=oracle, vectors=counts, **replay, refused=refused), rung3=integration)
 Path("evidence.json").write_text(json.dumps(evidence,indent=2) + "\n")

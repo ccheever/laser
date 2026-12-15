@@ -1,0 +1,87 @@
+from "ticks.lsrk" import gm_convert_ticks
+
+// The free list owns three buffer tokens. The first word counts live
+// entries, followed by their immutable sample capacities in swap-remove order.
+@export_abi
+pub fn gm_timestamp_begin(edit pool: Slice[u64], expected: u64, edit plan: Slice[u32]) -> u32:
+	facets fuel
+	var cap: u32=2048
+	if expected<2048: cap=as_u32(expected)
+	if cap==0: cap=1
+	var needed: u32=64
+	while needed<cap*2:
+		needed=needed*2
+	plan[0]=cap
+	plan[1]=needed
+	let n=as_u32(pool[0])
+	for i in 0..<n:
+		if pool[1+i]>=as_u64(needed):
+			pool[1+i]=pool[n]
+			pool[0]=as_u64(n-1)
+			plan[2]=n-1
+			return i
+	return 3
+
+@export_abi
+pub fn gm_timestamp_recycle(edit pool: Slice[u64], capacity: u64) -> u32:
+	let n=as_u32(pool[0])
+	if n==3: return 3
+	pool[n+1]=capacity
+	pool[0]=as_u64(n+1)
+	return n
+
+@export_abi
+pub fn gm_timestamp_clear(edit pool: Slice[u64]) -> u32:
+	if pool[0]==0: return 3
+	pool[0]=pool[0]-1
+	return as_u32(pool[0])
+
+// Each flight has a separate loan. The header counts all passes and
+// the prefix with samples. A short loan returns the required word count
+// in the high half without charging this pass. Retry after growth.
+@export_abi
+pub fn gm_timestamp_attach(edit passes: Slice[u32], capacity: u64, pass: u32) -> u64:
+	let n=passes[0]
+	let slot=passes[1]
+	if n==passes.len-2:
+		let grown=as_u64(passes.len)*2
+		if grown>4294967295: return 0xffffffff00000000
+		return grown<<32
+	passes[n+2]=pass
+	passes[0]=n+1
+	// A native buffer's sampleCount never changes during a submission.
+	if slot>=2048 or as_u64((slot+1)*2)>capacity: return 0xffffffff
+	passes[1]=slot+1
+	let first=as_u64(slot)*2
+	return (first<<16)|(first+1)
+
+@export_abi
+pub fn gm_timestamp_resolve(passes: Slice[u32]) -> u32:
+	return passes[1]*2
+
+@export_abi
+pub fn gm_timestamp_count(passes: Slice[u32]) -> u32:
+	return passes[0]
+
+// The driver requests each reply in order. A missing resolution and
+// all overflow passes publish None rather than whole-buffer timing.
+@export_abi
+pub fn gm_timestamp_finish(passes: Slice[u32], samples: Slice[u64], slot: u32, cpu0, gpu0, cpu1, gpu1: u64, edit reply: Slice[u64]) -> bool:
+	if slot>=passes[0]: return false
+	reply[0]=as_u64(passes[slot+2])
+	reply[1]=0xffffffffffffffff
+	if slot<passes[1] and samples.len!=0:
+		let i=slot*2
+		reply[1]=gm_convert_ticks(start: samples[i], end: samples[i+1], cpu0:, gpu0:, cpu1:, gpu1:)
+	return true
+
+// Called after the host reports the counter-set lookup. Only a successful
+// open requests the initial calibration. Zero bytes indicates that request.
+@export_abi
+pub fn gm_timestamp_open(available: bool, edit diagnostic: Slice[u8]) -> u32:
+	facets fuel
+	if available: return 0
+	let reason=b"Metal timestamp counter set unavailable"
+	for i in 0..<reason.len:
+		diagnostic[i]=reason[i]
+	return reason.len

@@ -8,7 +8,7 @@
   ],
   "commands": [
     {
-      "command": "$LASER build $GM_WORK/ticks.lsrk --release --lean --emit-abi $GM_WORK/abi --static-lib $GM_WORK/libgm_ticks.a",
+      "command": "$LASER build $GM_WORK/sampling.lsrk --release --lean --emit-abi $GM_WORK/abi --static-lib $GM_WORK/libgm_sampling.a",
       "exit": 0
     },
     {
@@ -72,14 +72,42 @@
       "exit": 1
     },
     {
+      "command": "$LASER test $GM_WORK/replay.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $GM_WORK/replay.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $GM_WORK/replay.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $GM_WORK/replay.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --no-fail-fast",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-painter --no-fail-fast",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --no-fail-fast --lib --test indexed_indirect -- late_handlers_keep_arrival_order_and_cannot_answer_twice steady_indexed_indirect_frames_make_zero_allocations timestamp_tick_conversion_rejects_error_value_and_degenerate_calibration seeded_metal_timestamp_queries_emit_some_nanos_and_survive_recovery",
+      "exit": 101
+    },
+    {
       "command": "rustc --version",
       "exit": 0
     }
   ],
   "rung1": {
-    "ticks": {
-      "approved": 17,
-      "residual": 2
+    "sampling": {
+      "approved": 34,
+      "residual": 39
     },
     "feedback": {
       "approved": 34,
@@ -92,7 +120,7 @@
   },
   "rung2": {
     "oracle": {
-      "tests": 4,
+      "tests": 6,
       "platform_round_differences": 0
     },
     "vectors": {
@@ -100,9 +128,11 @@
       "duration": 296,
       "feedback_traces": 16,
       "feedback_events": 3129,
-      "memory": 40
+      "memory": 40,
+      "pool_events": 153,
+      "passes": 2105
     },
-    "tests": 89,
+    "tests": 104,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -112,15 +142,36 @@
       "ticks: now.cpu<=base.cpu -> now.cpu<base.cpu": 1,
       "ticks: end-start -> end-%start+%1": 1,
       "ticks: nanos>=18446744073709551616.0 -> nanos>=9223372036854775808.0": 13,
+      "sampling: needed<cap*2 -> needed<=cap*2": 1,
+      "sampling: slot>=2048 -> slot>2048": 1,
+      "sampling: if n==3 -> if n==2": 1,
+      "sampling: reply[0]=as_u64(passes[slot+2]) -> reply[0]=as_u64(passes[slot+1])": 10,
       "memory: totals[2]+bytes -> totals[2]-%bytes": 39,
       "memory: kind==0 or kind==1 -> kind==0 or kind==2": 38,
       "duration: remainder>half -> remainder>=half": 2,
-      "feedback: row.answer!=3 -> row.answer==3": 14,
-      "feedback: row.committed=1 -> row.committed=0": 17,
+      "feedback: row.answer!=3 -> row.answer==3": 15,
+      "feedback: row.committed=1 -> row.committed=0": 18,
       "feedback: now-row.since<GM_WAIT -> now-row.since<=GM_WAIT": 2,
       "feedback: book[1]=book[1]+1 -> book[1]=book[1]+0": 9,
       "feedback: if row.key==key and row.committed==0:\n\t\t\treturn gm_feedback_remove -> if false:\n\t\t\treturn gm_feedback_remove": 10
     }
   },
-  "rung3": "pending"
+  "rung3": {
+    "metal": {
+      "passed": 247,
+      "failed": 0,
+      "ignored": 5
+    },
+    "painter": {
+      "passed": 60,
+      "failed": 0,
+      "ignored": 7
+    },
+    "bypass_rejected": [
+      "late_handlers_keep_arrival_order_and_cannot_answer_twice",
+      "steady_indexed_indirect_frames_make_zero_allocations",
+      "timestamp_tick_conversion_rejects_error_value_and_degenerate_calibration",
+      "seeded_metal_timestamp_queries_emit_some_nanos_and_survive_recovery"
+    ]
+  }
 }

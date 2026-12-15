@@ -10,8 +10,8 @@ def link(tree, work):
         f.seek(0)
         f.write(src.replace('fn main() {', '''fn main() {
     println!("cargo:rustc-link-search=native={}", env!("GM_WORK"));
-    println!("cargo:rustc-link-lib=static=gm_ticks");
-    println!("cargo:rerun-if-changed={}/libgm_ticks.a", env!("GM_WORK"));'''))
+    println!("cargo:rustc-link-lib=static=gm_sampling");
+    println!("cargo:rerun-if-changed={}/libgm_sampling.a", env!("GM_WORK"));'''))
 
 
 def benchmark(s, tree, cargo, run, add_module):
