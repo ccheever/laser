@@ -1,3 +1,4 @@
+mod native;
 mod bench;
 mod ports;
 mod source;
@@ -41,6 +42,7 @@ fn main() {
     digests(&mut seed);
     source::numeric(&mut seed);
     ports::run();
+    native::run();
 }
 
 fn shapes(seed: &mut u64) {

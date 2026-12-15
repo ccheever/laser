@@ -4,13 +4,13 @@ import os,json
 parts=Path("oracle/order").read_text().split()+["oracle/replay.lsrk"]
 body='\n'.join(Path(p).read_text() for p in parts)
 (s/'collection.lsrk').write_text(body)
-ops=set([1,2,3,4,6,7,*range(11,21)])
+ops=set([1,2,3,4,6,7,8,*range(11,33)])
 seen=set()
 groups=[]
 stream=bytearray()
 counts={}
 for op,data in rows():
-    if op not in ops or data in seen:continue
+    if op not in ops or data in seen or len(data)>8192:continue
     seen.add(data)
     if len(stream)+len(data)>8192 and stream:
         groups.append(bytes(stream))

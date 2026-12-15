@@ -308,5 +308,17 @@ fn main() {
     source_vectors::cases();
     source_vectors::numbers();
     origin_vectors::run();
+    ordered_vectors::run();
+    apart::cases();
     FILE.with_borrow_mut(|f| f.flush().unwrap());
+}
+
+mod ordered_vectors;
+mod apart {
+    use exact_collection_api::{Collection,Scalar,Descriptor,APART,field_key};
+    use exact_store_api::{Batch,Operation};
+    fn field_puts<'a>(batch:&'a Batch,prefix:&[u8])->Vec<(&'a [u8],&'a [u8])>{
+        batch.entries().filter(|(k,_)|k.starts_with(prefix)&&k.get(6)==Some(&6)).filter_map(|(k,v)|Some((k,v?))).collect()
+    }
+    include!(concat!(env!("S"),"/apart.rs"));
 }

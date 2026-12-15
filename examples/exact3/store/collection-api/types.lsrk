@@ -44,3 +44,22 @@ record CaWriter:
 	pos: u32
 	error: u32
 
+record CaMap:
+	dir: u32
+	leaves: u32
+	capacity: u32
+	count: u32
+	free: u32
+	bytes: bool
+	moves: u64
+	leaf_moves: u64
+
+record CaPlace:
+	leaf: u32
+	slot: u32
+	found: bool
+	checks: u32
+
+record CaRangeIter:
+	left: CaPlace
+	right: CaPlace

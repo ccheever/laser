@@ -4,3 +4,7 @@ number.lsrk number_tests.lsrk
 wire.lsrk records.lsrk
 remedy.lsrk ports_tests.lsrk
 schema.lsrk
+descriptor.lsrk
+validate.lsrk
+source.lsrk
+ordered.lsrk

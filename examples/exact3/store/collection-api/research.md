@@ -66,3 +66,28 @@ The harness stores one little-endian operation byte, three u32 words
 (input length, error, answer length) and both payloads. Equal stateless
 vectors can share one replay. Generated fixture inputs and actual replay
 counts are separate fields in evidence.json.
+
+[observed] The adapter makes a separate scratch workspace, forwards through
+generated K bindings and keeps tests unchanged. The first run replaced
+digest_id, source::number::convert and Descriptor::validate_owners.
+All 69 API tests and 313 exact-collection tests passed, with 18 ignored.
+The dependent count includes one compile-fail doctest. Its SQLite, web,
+file and memory backends remain Rust. The adapter concatenates string
+parts for FFI and therefore bounds their total to a single slice.
+
+The descriptor and validation replay passed 74 three-arm tests. Native K
+matched 9,152 vectors after adding source conversion. Source plans hold
+resolved slots and field metadata. A counted input supplies arity before
+field decoding, so this representation has different visitation behavior
+from a callback iterator. Refusal rewinds staged words. At present, 256
+hash buckets cap initial storage and make collision chains linear in the
+worst case. The ordered-key encoder shrinks each reservation on success.
+
+[observed] Freestanding Wasm failed to link "__multi3" for checked u64
+text charges. Widening the two known-u32 lengths and multiplying them
+with explicit wrapping semantics fixed that failure. Both targets approved
+1,210 of 2,542 sites in this build. The 17 Wasm tests passed. Compiler
+update 1 adds flat integer record imports. Calls sharing CaReader across
+records and wire still pass editable records. The join remains necessary.
+The compiler changed during a long vector run. A subsequent full run
+must certify the new pin.
