@@ -86,7 +86,7 @@ rejects a stock-only run as a bypass, and checks the required binding
 list separately from the build-time constant generator. A separate
 public probe calls Insets::union through the actual adapter, compares
 the result with Rust and requires a successful ash_union return.
-A second build alters completed K results for union, launch offset,
+A separate invocation alters completed K results for union, launch offset,
 sign, wall time, nanoseconds and registration to test their use.
 It checks both the timestamp and the two distinct overflow panic texts.
 The clock probe compares signed Debug output, wall times and equality

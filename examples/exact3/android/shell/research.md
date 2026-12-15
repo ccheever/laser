@@ -360,7 +360,7 @@ Median time per million wall translations was 0.396 ms in Rust and
 The original check accepted a clock that called K and then recomputed
 the offset or wall timestamp in Rust. It also accepted swapped messages
 for multiplication and addition overflow. I reproduced all three before
-changing the gate. A second executable now changes six completed binding
+changing the gate. A separate invocation now changes six completed binding
 results. It checks the affected clock fields, returned values, registration
 codes, union fields and panic payloads. All three seeded adapters failed
 integration afterward. Two further substitutions of Rust values for the
@@ -401,3 +401,18 @@ Linux file descriptors and the SIGPIPE mask still need native runs.
 The module facade contains only cfg attributes, declarations and
 reexports. The gate compares it before the extra Darwin fixture expands
 the thermal cfg in scratch.
+
+A clean archive of 0732ba2a9 passed the K-only, default and benchmark
+commands on Darwin arm64. The [gate record](evidence.json) reports
+470 Lean approvals, 518 residual sites and 510 emitted checks. Each of
+the four targets passed 59 replay groups. Five million generated
+comparisons matched. All 153 directed faults were refused, and the
+837 sampled edits yielded 822 refusals and 15 equivalences. The shell
+and dependent suites matched Rust on 242 and 80 tests respectively,
+reaching 126 required bindings. The thermal run passed 30 additional
+tests. All 96 archived file hashes were unchanged.
+
+The [nine clock runs](oracle/bench-u6.csv) have identical checksums.
+Median time per million translations was 0.392 ms in Rust and 0.818 ms
+through K. The Rust and K carriers each occupy 16 bytes. Neither loop
+allocates. This measures the cost of wall translation alone.
