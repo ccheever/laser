@@ -38,7 +38,41 @@ fn record(p: &exact_plan::Plan, refused: Vec<(u32, &'static str)>) {
         }
     }
     assert_eq!(answers.len(), 1);
-    let (providers, metrics) = views::stamp_inputs(p, &jobs);
+    use exact_core_plan::presentation;
+    let t = views::bytecode::Tables::new(p);
+    let catalogue: Vec<u8> = jobs
+        .chunks_exact(3)
+        .map(|job| {
+            let id = p.bindings.get(job[1] as usize).unwrap().id as u32;
+            let (_, basic, heading, _) = exact_scene_images::uikit_style(id).unwrap();
+            let scene = exact_scene::uikit_style(id).is_some_and(|r| r.1);
+            u8::from(basic) | u8::from(heading) << 1 | u8::from(scene) << 2
+        })
+        .collect();
+    let metrics: Vec<u8> = p
+        .strings
+        .iter()
+        .map(|s| {
+            use exact_schema::{metrics, MetricValue};
+            let fixed = exact_core_plan::theme_fixed_literal(p, s).is_some();
+            let unset = metrics::named(s).is_some_and(|m| {
+                matches!(
+                    metrics::value(m, metrics::Column::Web),
+                    MetricValue::Text("unset")
+                )
+            });
+            u8::from(fixed) | u8::from(unset) << 1
+        })
+        .collect();
+    let providers: Vec<_> = jobs
+        .chunks_exact(3)
+        .zip(&catalogue)
+        .map(|(job, &bits)| {
+            let b = p.bindings.get(job[1] as usize).unwrap();
+            bits | u8::from(presentation::carries(p, &b)) << 3
+                | u8::from(presentation::planar_rotation(p, &b).is_some()) << 4
+        })
+        .collect();
     let blank = hex(&vec![0; p.nodes.len()]);
     let rows: Vec<_> = refused
         .iter()
@@ -47,7 +81,8 @@ fn record(p: &exact_plan::Plan, refused: Vec<(u32, &'static str)>) {
     println!(
         "{}",
         json!({"rulings":rows,"refused":refused,"jobs":jobs,"answers":hex(&answers),
-        "sites":views::sites(p),"providers":hex(&providers),"metrics":hex(&metrics),
+        "bc": t.p, "names": hex(&t.text), "catalogue":hex(&catalogue),
+        "sites":views::sites(p),"theme_rows":views::theme_rows(p),"providers":hex(&providers),"metrics":hex(&metrics),
         "handles":[],"tier":false,"canvas":false,"scope":blank,"pan":blank,
         "nodes":hex(&v.nodes),"bindings":hex(&v.bindings),"pool":hex(&p.code),
         "spans":hex(&v.spans),"text":hex(&v.text)})

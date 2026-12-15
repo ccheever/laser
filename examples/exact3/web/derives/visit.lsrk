@@ -1,0 +1,81 @@
+// HTML token splitting excludes vertical tab. ASCII case folding leaves
+// all non-ASCII UTF-8 bytes unchanged.
+fn web_derives_space(c: u8) -> bool:
+	return c==32 or c==9 or c==10 or c==12 or c==13
+
+fn web_derives_fold(s, lower: Slice[u8]) -> bool:
+	facets fuel
+	if s.len!=lower.len: return false
+	for i in 0..<s.len:
+		var c=s[i]
+		if c>=65 and c<=90: c+=32
+		if c!=lower[i]: return false
+	return true
+
+fn web_derives_private_token(s: Slice[u8], sensitive: bool) -> bool:
+	facets fuel
+	if s.len>=3 and web_derives_fold(s: s.take(3), lower: b"cc-"): return true
+	if web_derives_fold(s:, lower: b"one-time-code") or web_derives_fold(s:, lower: b"current-password") or web_derives_fold(s:, lower: b"new-password"): return true
+	return sensitive and (web_derives_fold(s:, lower: b"off") or web_derives_fold(s:, lower: b"transaction-currency") or web_derives_fold(s:, lower: b"transaction-amount"))
+
+@export_abi
+pub fn web_derives_field(value: Slice[u8], autocomplete, sensitive: u8) -> i32:
+	facets fuel
+	if autocomplete>1 or sensitive>1: return -3
+	if base_validate(value)!=as_u64(value.len): return -2
+	if autocomplete==0:
+		if web_derives_fold(s: value, lower: b"password"): return 1
+		return 0
+	var pos: u32=0
+	while pos<value.len:
+		if web_derives_space(value[pos]):
+			pos+=1
+			continue
+		let start=pos
+		while pos<value.len and not web_derives_space(value[pos]): pos+=1
+		if web_derives_private_token(s: value.tail(start).take(pos-start), sensitive: sensitive==1): return 1
+	return 0
+
+// One row per possible value, grouped by site. A failed finite
+// lowering counts only in the conservative visit classification.
+// Kind 0 non-input, 1 input or unknown element, 2 select, 3 text input.
+// Bit 2 marks a control eligible for address analysis.
+@export_abi
+pub fn web_derives_first_sensitive(kinds: Slice[u8], rows: Slice[u32], text: Slice[u8], credential: u8, edit marked: Slice[u8]) -> i64:
+	facets fuel
+	if credential>1 or rows.len%4!=0: return -3
+	if marked.len<kinds.len: return -1
+	for i in 0..<kinds.len: marked[i]=0
+	for i in 0..<rows.len/4:
+		let at=i*4
+		let site=rows[at]
+		let prop=rows[at+1]
+		let first=rows[at+2]
+		let count=rows[at+3]
+		if site>=kinds.len or prop>3 or first>text.len or count>text.len-first: return -3
+		let kind=kinds[site]&3
+		if credential==1:
+			if (kinds[site]&4)==0 or prop>=2: continue
+		else:
+			if kind==0 or (kind==2 and (prop&1)==0): continue
+		if prop>=2:
+			marked[site]=1
+		else:
+			let v=web_derives_field(value: text.tail(first).take(count), autocomplete: as_u8(prop), sensitive: 1-credential)
+			if v<0: return as_i64(v)
+			if v==1: marked[site]=1
+	for i in 0..<kinds.len:
+		if marked[i]==1: return as_i64(i)
+	return as_i64(kinds.len)
+
+@export_abi
+pub fn web_derives_excluded_indices(reached: Slice[u32], excluded: Slice[u8], edit dst: Slice[u32]) -> i64:
+	facets fuel
+	var n: u32=0
+	for i in 0..<reached.len:
+		let id=reached[i]
+		if id<excluded.len and excluded[id]!=0:
+			if n>=dst.len: return -1
+			dst[n]=i
+			n+=1
+	return as_i64(n)

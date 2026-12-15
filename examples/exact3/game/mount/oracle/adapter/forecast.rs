@@ -3,6 +3,7 @@ use super::*;
 use crate::ffi::*;
 use exact_gpu_device::{Capabilities, Recorder};
 use std::num::{NonZeroU32, NonZeroU64};
+use std::thread;
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 pub(crate) fn nanos(duration: Duration, negative: bool, wall: bool) -> Option<u64> {

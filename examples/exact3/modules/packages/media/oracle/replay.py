@@ -1,17 +1,35 @@
-"""Run the committed vectors in a temporary copy made by kmutate."""
+"""Test committed vectors in a kmutate copy. Select by static K call reachability."""
 import os
 from pathlib import Path
 import re
 import subprocess
 
-source = '\n'.join(Path(f + '.lsrk').read_text() for f in Path('order').read_text().split())
-source = re.sub('^from .*', '', source, flags=re.M)
-tests = Path('oracle/vectors.txt').read_text()
-source += '\n' + tests.replace('pub fn test_', '@export_abi\npub fn test_')
-Path('replay.lsrk').write_text(source.expandtabs(2))
-subprocess.run([os.environ['LASER'], 'build', 'replay.lsrk', '--lean', '--target=wasm32',
-                '--wasm-ld-arg', '-z', '--wasm-ld-arg', 'stack-size=1048576',
-                '-o', 'test.wasm'], check=True)
-script = Path(__file__).with_name('wasm.js')
-count = subprocess.check_output(['node', script], text=True)
-assert int(count) == tests.count('pub fn test_') > 0
+# The unchanged copy runs all tests. For a single edited definition we can omit
+# tests with no path to it and unused helpers (including Base's Unicode tables).
+unit = os.environ.get('MUT_UNIT')
+original = Path(os.environ['MUT_BEFORE']).read_text() if unit else ''
+from subset import items, reachable
+code = {}
+changed = set()
+for file in Path('order').read_text().split():
+    src = Path(file+'.lsrk').read_text()
+    src = re.sub('^from .*','',src,flags=re.M)
+    defs = dict(items(src))
+    if file+'.lsrk' == unit:
+        before = dict(items(original))
+        changed = {key for key in defs if defs[key]!=before.get(key)}
+    assert not code.keys() & defs.keys()
+    code.update(defs)
+tests = dict(items(Path('oracle/vectors.txt').read_text()))
+code.update(tests)
+closure=reachable(code)
+chosen=[key for key in tests if not changed or closure([key]) & changed]
+if not chosen:
+    chosen=list(tests)
+live=closure(chosen+list(changed))
+program='\n'.join(('@export_abi\n' if key in tests else '')+src for key,src in code.items() if key in live)
+Path('replay.lsrk').write_text(program.expandtabs(2))
+subprocess.run([os.environ['LASER'],'build','replay.lsrk','--lean','--target=wasm32',
+                '--wasm-ld-arg','-zstack-size=1048576','-o','test.wasm'],check=True)
+count=subprocess.check_output(['node',Path(__file__).with_name('wasm.js')],text=True)
+assert int(count)==len(chosen)>0

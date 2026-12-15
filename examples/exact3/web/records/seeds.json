@@ -1,5 +1,5 @@
 {
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "refused": [
     {
       "before": "c=47",
@@ -54,27 +54,27 @@
     {
       "before": "-build-",
       "after": "-buiLd-",
-      "test": "laser_test_web_records_sidecar_156"
+      "test": "laser_test_web_records_sidecar_189"
     },
     {
       "before": "if kind==0 and not dg_utf(data):",
       "after": "if kind==0 and dg_utf(data):",
-      "test": "laser_test_web_records_inputs_159"
+      "test": "laser_test_web_records_inputs_192"
     },
     {
       "before": "if had_wasm!=has_wasm",
       "after": "if had_wasm==has_wasm",
-      "test": "laser_test_web_records_inputs_160"
+      "test": "laser_test_web_records_inputs_193"
     },
     {
       "before": "if urls.len!=0:",
       "after": "if urls.len==0:",
-      "test": "laser_test_web_records_inputs_159"
+      "test": "laser_test_web_records_inputs_192"
     },
     {
       "before": "if line==0 or not dg_utf(text):",
       "after": "if line!=0 or not dg_utf(text):",
-      "test": "laser_test_web_records_binding_53"
+      "test": "laser_test_web_records_binding_74"
     },
     {
       "before": "if display:",
@@ -84,32 +84,32 @@
     {
       "before": "b\".forma\"",
       "after": "b\".formb\"",
-      "test": "laser_test_web_records_consult_89"
+      "test": "laser_test_web_records_consult_122"
     },
     {
       "before": "bit==166",
       "after": "bit==165",
-      "test": "laser_test_web_records_css_133"
+      "test": "laser_test_web_records_css_166"
     },
     {
       "before": "JSON.stringify({",
       "after": "JSAN.stringify({",
-      "test": "laser_test_web_records_expression_143"
+      "test": "laser_test_web_records_expression_176"
     },
     {
       "before": "component_default",
       "after": "component_DEFAULT",
-      "test": "laser_test_web_records_origin_136"
+      "test": "laser_test_web_records_origin_169"
     },
     {
       "before": "if session:",
       "after": "if not session:",
-      "test": "laser_test_web_records_site_138"
+      "test": "laser_test_web_records_site_171"
     },
     {
       "before": "is outside the app directory",
       "after": "is Outside the app directory",
-      "test": "laser_test_web_records_input_error_125"
+      "test": "laser_test_web_records_input_error_158"
     },
     {
       "before": "if timed:",
@@ -140,6 +140,56 @@
       "before": "Choose a fresh output in a writable directory",
       "after": "Choose a fresh output in a writeable directory",
       "test": "laser_test_web_records_fields_write"
+    },
+    {
+      "before": "file.tail(begin).take(limit-begin)",
+      "after": "file.tail(begin)",
+      "test": "test_web_records_compiler_edge_53",
+      "pilot": "Ok(0)",
+      "native-o3": "test_web_records_compiler_edge_53 0 0",
+      "native-asan-ubsan": "test_web_records_compiler_edge_53 0 0",
+      "o3_success": true,
+      "checked_success": true
+    },
+    {
+      "before": "found=read_ok and dg_utf(bytes)",
+      "after": "found=read_ok",
+      "test": "test_web_records_compiler_edge_67",
+      "pilot": "Ok(0)",
+      "native-o3": "test_web_records_compiler_edge_67 0 0",
+      "native-asan-ubsan": "test_web_records_compiler_edge_67 0 0",
+      "o3_success": true,
+      "checked_success": true
+    },
+    {
+      "before": "s[i]==46 and (i+1==s.len or s[i+1]==47)",
+      "after": "s[i]==46 and s[i+1]==47",
+      "test": "test_web_records_path_97",
+      "pilot": "Err(\"Trap(Bounds { detail: \\\"bytes.at(9) out of bounds (len=9)\\\" })\")",
+      "native-o3": "test_web_records_path_97 1 0",
+      "native-asan-ubsan": "test_web_records_path_97 1 0",
+      "o3_success": true,
+      "checked_success": true
+    },
+    {
+      "before": "as_u64(p)+as_u64(web_records_zero_based(col))",
+      "after": "as_u64(p+web_records_zero_based(col))",
+      "test": "test_web_records_compiler_edge_70",
+      "pilot": "Err(\"Trap(Overflow { detail: \\\"integer overflow: 4294967297 outside Scalar(U32) [0, 4294967295]\\\" })\")",
+      "native-o3": "test_web_records_compiler_edge_70 2 0",
+      "native-asan-ubsan": "test_web_records_compiler_edge_70 2 0",
+      "o3_success": true,
+      "checked_success": true
+    },
+    {
+      "before": "ae-a!=pe-p",
+      "after": "ae-a<pe-p",
+      "test": "test_web_records_path_102",
+      "pilot": "Err(\"Trap(Bounds { detail: \\\"slice.take(3) out of bounds (len=2)\\\" })\")",
+      "native-o3": "test_web_records_path_102 1 0",
+      "native-asan-ubsan": "test_web_records_path_102 1 0",
+      "o3_success": true,
+      "checked_success": true
     }
   ]
 }

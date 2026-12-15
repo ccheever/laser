@@ -211,33 +211,21 @@ if 'isolated' not in sys.argv:
         if stage.exists(): raise FileExistsError(stage)
         game.parent.rename(stage)
         game=stage/'game'
-    results={}
-    for package in ('exact-game-native','exact-game-native-sound'):
-        cmd=['cargo','test','--offline','--locked','--no-fail-fast','-p',package]
-        commands.append(' '.join(cmd))
-        trace=work/package
-        trace.mkdir()
-        env['GN_TRACE']=str(trace)
-        print('testing',package,flush=True)
-        log=target/(package+'.log')
-        with log.open('w') as stream:
-            r=subprocess.run(cmd,cwd=game,text=True,stdout=stream,stderr=subprocess.STDOUT)
-        report=log.read_text().replace(str(game.parent),'$OVERLAY').replace(str(work),'$WORK').replace(str(target),'$CARGO_TARGET_DIR')
-        log.write_text(report)
-        totals=re.findall(r'test result: .*? (\d+) passed; (\d+) failed; (\d+) ignored;',report)
-        stats={k:sum(map(int,nums)) for k,nums in zip(['passed','failed','ignored'],zip(*totals))}
-        stats['entries']=sorted(p.name for p in trace.iterdir())
-        stats['exit']=r.returncode
-        if r.returncode or not stats.get('passed'):
-            stats['output']=report[-4000:]
-        results[package]=stats
-        print(package,stats,flush=True)
-    from trace import save
-    proof["trace_rows"]=save([work/package for package in results])
+    from integration import packages, record, test
+    observed={}
+    for package in packages:
+        directory=work/package
+        log,code=test(package,game,directory,target)
+        observed[package]=(log,code,directory)
+    ok=record(proof,game.parent,work,target,observed)
+    # The fixture programs can still refer to the private Cargo tree.
+    # Replay their child cases while the tree is present. Do not read
+    # old integration evidence after an earlier compiler or Cargo error.
+    if not proof['rung3']['packages']['exact-game-native']['exit']:
+        subprocess.run([sys.executable,'-B','oracle/children.py'],check=True)
     if env.get('GN_STAGE'): stage.rename(work/'overlay')
-    proof['rung3']=dict(commands=commands.copy(),packages=results,scope='Only installed bodies called through K')
-    if any(v['exit'] or not v.get('passed') for v in results.values()):
-        P('evidence.json').write_text(json.dumps(proof,indent=2)+'\n')
+    if not ok:
+        subprocess.run([sys.executable,'-B','oracle/audit.py'],check=True)
         sys.exit(1)
-
-P('evidence.json').write_text(json.dumps(proof,indent=2)+'\n')
+else:
+    P('evidence.json').write_text(json.dumps(proof,indent=2)+'\n')

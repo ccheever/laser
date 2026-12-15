@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+common.lsrk	11	1	p<0	false	refused	7	if p<0: return p
+common.lsrk	11	1	p<0	true	refused	5	if p<0: return p
+common.lsrk	13	1	>	>=	refused	4	if s.len>dst.len-at: return -1
+common.lsrk	13	1	s.len>dst.len-at	true	refused	4	if s.len>dst.len-at: return -1
+common.lsrk	13	1	s.len>dst.len-at	false	refused	6	if s.len>dst.len-at: return -1
+common.lsrk	22	1	>	>=	SURVIVED	4	while i>0:
+common.lsrk	26	1	value==0	true	refused	5	if value==0: break
+common.lsrk	26	1	==	!=	refused	5	if value==0: break
+common.lsrk	30	1	<	<=	SURVIVED	4	if p<0: return p
+common.lsrk	30	1	p<0	false	SURVIVED	5	if p<0: return p
+common.lsrk	35	1	anchor.len==0 or anchor.len>s.len	false	SURVIVED	4	if anchor.len==0 or anchor.len>s.len: return -1
+common.lsrk	35	1	anchor.len==0 or anchor.len>s.len	true	refused	4	if anchor.len==0 or anchor.len>s.len: return -1
+common.lsrk	35	1	or	and	SURVIVED	6	if anchor.len==0 or anchor.len>s.len: return -1
+common.lsrk	35	1	==	!=	refused	6	if anchor.len==0 or anchor.len>s.len: return -1
+common.lsrk	37	1	>=	>	SURVIVED	3	if start>=end: return -1
+common.lsrk	37	1	start>=end	true	refused	5	if start>=end: return -1
+common.lsrk	38	1	<	<=	refused	0	for i in start..<end:
+common.lsrk	39	1	==	!=	refused	4	if s[i]==anchor[0] and s.eq_at(i,anchor): return as_i64(i)
+common.lsrk	39	1	s[i]==anchor[0] and s.eq_at(i,anchor)	false	refused	5	if s[i]==anchor[0] and s.eq_at(i,anchor): return as_i64(i)
+common.lsrk	39	1	s[i]==anchor[0] and s.eq_at(i,anchor)	true	refused	5	if s[i]==anchor[0] and s.eq_at(i,anchor): return as_i64(i)
+common.lsrk	39	1	and	or	refused	5	if s[i]==anchor[0] and s.eq_at(i,anchor): return as_i64(i)
+common.lsrk	46	1	p<0	false	refused	6	if p<0: return p
+common.lsrk	46	1	<	<=	SURVIVED	9	if p<0: return p
+common.lsrk	46	1	p<0	true	refused	7	if p<0: return p
+common.lsrk	49	1	<	<=	refused	4	if found<0 or web_viewport_find(s: dst.take(len),anchor:,start: as_u32(found)+anchor.len)>=0:
+common.lsrk	49	1	or	and	refused	5	if found<0 or web_viewport_find(s: dst.take(len),anchor:,start: as_u32(found)+anchor.len)>=0:
+common.lsrk	49	1	found<0 or web_viewport_find(s: dst.take(len),anchor:,start: as_u32(found)+anchor.len)>=0	true	refused	5	if found<0 or web_viewport_find(s: dst.take(len),anchor:,start: as_u32(found)+anchor.len)>=0:
+common.lsrk	49	1	found<0 or web_viewport_find(s: dst.take(len),anchor:,start: as_u32(found)+anchor.len)>=0	false	refused	6	if found<0 or web_viewport_find(s: dst.take(len),anchor:,start: as_u32(found)+anchor.len)>=0:
+common.lsrk	49	1	>=	>	SURVIVED	5	if found<0 or web_viewport_find(s: dst.take(len),anchor:,start: as_u32(found)+anchor.len)>=0:
+common.lsrk	56	1	replacement.len>dst.len-keep	false	refused	4	if replacement.len>dst.len-keep: return -1
+common.lsrk	56	1	>	>=	SURVIVED	5	if replacement.len>dst.len-keep: return -1
+common.lsrk	56	1	replacement.len>dst.len-keep	true	refused	8	if replacement.len>dst.len-keep: return -1
+common.lsrk	58	1	replacement.len>anchor.len	true	refused	8	if replacement.len>anchor.len:
+common.lsrk	58	1	replacement.len>anchor.len	false	refused	4	if replacement.len>anchor.len:
+common.lsrk	58	1	>	>=	SURVIVED	6	if replacement.len>anchor.len:
+common.lsrk	60	1	>	>=	refused	4	while i>at+anchor.len:
+common.lsrk	60	1	i>at+anchor.len	false	refused	6	while i>at+anchor.len:
+common.lsrk	64	1	<	<=	refused	1	for i in at+anchor.len..<len:
+common.lsrk	70	1	and	or	refused	4	return span.start<=s.len and span.count<=s.len-span.start
+common.lsrk	70	1	<=	<	SURVIVED	9	return span.start<=s.len and span.count<=s.len-span.start

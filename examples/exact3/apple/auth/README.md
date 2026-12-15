@@ -5,10 +5,10 @@ the owners. [Coverage](coverage.csv) records what has run.
 The original Swift host and account controller remain callers. All K
 names in the table have the prefix `aa_` unless qualified.
 
-All seven rows reached rung 3 on macOS. The two portable decision
-modules cover 618 source lines. The 264-line Security file remains
-partial because the native bridge owns object lifetimes. All four test
-files ran unchanged. [Evidence](evidence.json) lists each test and
+All seven rows reached rung 3 on macOS. The three source rows are complete under the host-request rule. K now
+requests each native object creation, use and release. Rust holds
+the native references for the duration of those requests. All four test
+files stay unchanged. [Evidence](evidence.json) lists each test and
 [research](research.md) describes the limits and measured costs.
 
 | Public Rust item including reexports | K entry or representation | Ownership |
@@ -19,7 +19,7 @@ files ran unchanged. [Evidence](evidence.json) lists each test and
 | ITEM_NOT_FOUND, DUPLICATE_ITEM, INTERACTION_NOT_ALLOWED, MISSING_ENTITLEMENT | status constants | K classifies Security completions. Rust mirrors constants for patterns. |
 | LEASE_FILE, FLIGHT_FILE, LEASE_MARK, lease_directory, flight_file (internal module) | text | K constructs namespace and file names. Caller owns returned strings. |
 | Item {service, account}, SecOps::{copy, add, update, delete} | record requests with two borrowed names and optional bytes | K selects namespace, operation, retries and publication. Host owns the native store and each call's returned bytes. |
-| Security and its SecOps implementation (Apple only) | security | K specifies dictionary entries and result interpretation. Host holds and releases Core Foundation references and performs framework calls. |
+| Security and its SecOps implementation (Apple only) | security, sec_step, sec_success | K specifies dictionary entries, allocation and release order, framework operation, result access and publication. Host executes one request and supplies the completion. |
 | refusal, read_answer | refusal, read, text | K maps status and UTF-8 failures and writes diagnostics. The error owns the message. |
 | keep_readable_with (Unix) | protection | K supplies command and class and interprets errno. Host lends the descriptor and invokes fcntl. |
 | KeychainBackend::for_app, in_directory, Debug | namespace, text | K checks the absolute HOME flag and names, derives paths and keys. Rust formats the Debug projection. Host retains immutable strings and the SecOps object. |
@@ -45,12 +45,14 @@ end-to-end performance.
 
 Run `./check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
 CARGO_TARGET_DIR, K_PIN, EXACT3_PIN, RUSTUP_TOOLCHAIN and RUST_TREE
-pointing to the pinned tools and reference. When working in the lane,
-source its environment first and the driver defaults to the lane's
-disposable Rust copy. The runner stages copies in
-`$CARGO_TARGET_DIR/apple_auth` (called WORK in evidence), keeps compiled
-bindings there and compares regenerated Rust answers with committed K
-calls. `./check.sh bench` prints raw pairs without changing evidence.
+pointing to the pinned tools and reference. Use an absolute RUST_TREE
+and writable cache and target directories outside the checkout. The
+runner stages copies under `$CARGO_TARGET_DIR/apple_auth` (WORK in
+the log), keeps compiled bindings there and compares regenerated Rust
+answers with committed K calls. A successful run atomically writes
+`$CARGO_TARGET_DIR/apple_auth/evidence.json`. The checked-in evidence
+is a snapshot. No step rewrites the checkout. Use `./check.sh bench`
+to print raw pairs without changing evidence.
 
 ## Host protocol
 
@@ -80,9 +82,37 @@ helpers and Drop verbatim (98 lines including comments). It appends the
 two original private tests without editing them. The addition and update
 attributes, data-protection choice and match limits come from K.
 
+For Security the caller starts `aa_sec_step` at phase zero. Each returned
+request becomes the next phase. The driver returns the result of
+`aa_sec_success` on the saved OSStatus and the most recent data length.
+Keep those completions through release. The OSStatus stays opaque to
+Rust. Phases 1–4 and 7 create value, service, account, query and change
+objects. Phases 5 and 6 release the names after the dictionary has
+retained them. Phases 8–11 request exactly one platform call. Phases
+12 and 13 obtain the data length and borrow nonempty bytes. Phases
+14–17 release the result, change, query and value when present.
+Terminal 20 publishes, 21 returns the original error. Request 18 and
+terminal 22 support the original private test's query transfer. The
+host never dereferences an empty result and keeps a guard for unwinding.
+
+## Borrowed buffer limits
+
+Lengths cross the slice ABI as u32. K takes u64 lengths for
+`aa_workspace` and `aa_text_room` and returns zero for an unrepresentable
+request. The sheet returns Space before borrowing an oversized input.
+Cancellation still wins for an oversized callback passed to `answer`.
+A successful callback must fit the ABI. Fallible name construction
+checks the capacity before formatting. The infallible text helper
+panics on a zero capacity. Scalar tests cover both sides of the limits
+and u64::MAX without allocating multi-gigabyte buffers. Allocation
+failure and parity beyond this ABI remain unverified.
+
 ## Verification and scope
 
-The release build has no Rust source input. To assemble just the K
+Run `env -u RUST_TREE ./check.sh k` to verify and build the native
+library and wasm32 module without a reference checkout. This writes
+[`k-only.json`](oracle/k-only.json) in WORK. The release build has no
+Rust source input. To assemble just the K
 library, run the following from this directory with a writable TMPDIR.
 
 ```sh
@@ -93,7 +123,10 @@ python3 -B -c 'import sys;sys.path.insert(0,"oracle");import replay;print(replay
 The pinned Rust tree is required for the oracle and integrations. The
 checker builds the original crate in a scratch workspace, compares the
 generated vectors byte for byte and runs them through K. It also runs
-the wasm32 replay in Node. The test target uses unoptimized third-party
+the wasm32 replay in Node. A recording framework runs both the
+original Security bodies and the new adapter on both platforms.
+The original implementation supplies the expected traces. The typed
+recording calls never enter an operating system Keychain. The test target uses unoptimized third-party
 dependencies and no debug symbols. Its executable paths come from
 Cargo JSON. The macOS run includes ignored Swift tests, with a file lock
 around xcrun to serialize concurrent compiler requests. A Linux run
@@ -102,10 +135,10 @@ double, a local test provider and the original nonprompting macOS probe.
 
 For the separate automatic mutation sample, run
 `TMPDIR="$CARGO_TARGET_DIR/apple_auth/tmp" python3 -B oracle/audit.py`
-after the normal check. This uses kmutate with seed 1 and four faults
-per file. The [sample results](oracle/mutation-results.tsv) contain
-20 refusals and zero timeouts under 9d7587d8. The focused runner removes
-unused declarations and duplicate calls. The full replay and 35 named mutations in check.sh use the
+after the normal check. The [sample](oracle/mutation-results.tsv) uses
+seed 1, twelve faults in security.lsrk and eight per other implementation.
+The focused runner removes unused declarations and duplicate calls.
+The full replay and 48 named mutations in check.sh use the
 assembled providers. A negative test binary also skips individual K
 bindings at runtime and must fail selected tests. A shared provider is
 copied byte for byte. The compiler input normalizes indentation and
@@ -113,11 +146,11 @@ includes only the configuration prefix needed from OAuth.
 
 ## Scaffolding
 
-Local K accounts for 277 lines in five implementation files.
-The Rust oracle has 475 lines for vectors, 177 for generated comparisons
-and 79 for the benchmark. The Rust adapter has 625 handwritten lines
+Local K accounts for 328 lines in five implementation files.
+The Rust oracle has 670 lines for vectors, 224 for generated comparisons
+and 79 for the benchmark. The Rust adapter has 756 handwritten lines
 plus 98 reference lines for native interop. These exclude the unchanged
 tests, generated Rust bindings and the five-line Cargo link script.
-Staging and checks use 381 Python lines, 10 JavaScript lines, 8 shell
-lines and 212 K lines of helpers and private probes. The 1,216 lines in
+Staging and checks use 478 Python lines, 10 JavaScript lines, 12 shell
+lines and 292 K lines of helpers and private probes. The 1,302 lines in
 oracle/vectors.lsrk are generated calls. None count as ported source.
