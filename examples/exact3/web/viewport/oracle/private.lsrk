@@ -272,3 +272,26 @@ pub fn test_web_viewport_quote_status() -> bool:
 	if web_viewport_quote(edit dst: dst.as_mut_slice(),start: 0,raw: b"x")!=-1: return false
 	if web_viewport_quote(edit dst: dst.as_mut_slice(),start: 0,raw: b"\xff")!=-2: return false
 	return web_viewport_quote(edit dst: dst.as_mut_slice(),start: 0,raw: b"")==2
+
+pub fn test_web_viewport_ancestry() -> bool:
+	facets fuel
+	var nodes: FixedArray[u32,4]=fixed_new()
+	var regions: FixedArray[u32,4]=fixed_new()
+	var owners: FixedArray[u32,1]=fixed_new()
+	var sites: FixedArray[u32,2]=fixed_new()
+	regions[0]=2
+	regions[2]=1
+	nodes[3]=1
+	owners[0]=1
+	if web_viewport_ancestry(id: 0,nodes: nodes.as_slice(),regions: regions.as_slice(),owners: owners.as_slice(),edit sites: sites.as_mut_slice())!=2: return false
+	if sites[0]!=1 or sites[1]!=0: return false
+	if web_viewport_ancestry(id: 2,nodes: nodes.as_slice(),regions: regions.as_slice(),owners: owners.as_slice(),edit sites: sites.as_mut_slice())!=-3: return false
+	if web_viewport_ancestry(id: 0,nodes: nodes.as_slice(),regions: regions.as_slice(),owners: owners.as_slice(),edit sites: sites.as_mut_slice().tail_mut(1))!=-1: return false
+	owners[0]=2
+	if web_viewport_ancestry(id: 0,nodes: nodes.as_slice(),regions: regions.as_slice(),owners: owners.as_slice(),edit sites: sites.as_mut_slice())!=-3: return false
+	owners[0]=1
+	regions[2]=0
+	regions[3]=1
+	if web_viewport_ancestry(id: 0,nodes: nodes.as_slice(),regions: regions.as_slice(),owners: owners.as_slice(),edit sites: sites.as_mut_slice())!=-3: return false
+	nodes[2]=2
+	return web_viewport_ancestry(id: 0,nodes: nodes.as_slice(),regions: regions.as_slice(),owners: owners.as_slice(),edit sites: sites.as_mut_slice())==-3
