@@ -349,6 +349,61 @@
       "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
     },
     {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
       "command": "python3 /Users/ccheever/k-port/lanes/game-physics-core/laser/examples/exact3/game/physics/core/oracle/traces.py",
       "exit": 0,
       "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
@@ -359,20 +414,20 @@
       "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
     }
   ],
-  "source_sha256": "5a0d24e213efd04dd13f37380a94004605fc282c558b78da7c982de63fcd9692",
+  "source_sha256": "58542b785a9a9710debbe922a01e472e2c66423b3f695a1961ac9af6a9da0f0d",
   "native64": {
-    "lean_total_sites": 942,
-    "lean_approved_sites": 662,
-    "residual": 280
+    "lean_total_sites": 1119,
+    "lean_approved_sites": 782,
+    "residual": 337
   },
   "wasm32": {
-    "lean_total_sites": 942,
-    "lean_approved_sites": 662,
-    "residual": 280
+    "lean_total_sites": 1119,
+    "lean_approved_sites": 782,
+    "residual": 337
   },
-  "vectors": 1842,
-  "three_arm_passed": 1842,
-  "wasm_passed": 1842,
+  "vectors": 2143,
+  "three_arm_passed": 2143,
+  "wasm_passed": 2143,
   "mutations": [
     [
       "required>as_u64(limit)",
@@ -721,12 +776,80 @@
       "as_u64(header)+%8",
       "owed_test",
       4
+    ],
+    [
+      "for pass in 0..<2:",
+      "for pass in 0..<1:",
+      "project_test",
+      48
+    ],
+    [
+      "if norm<=0.000000000000007105427357601002",
+      "if norm<=2.0",
+      "project_test",
+      179
+    ],
+    [
+      "old-fraction*c",
+      "old+fraction*c",
+      "project_test transfer_test",
+      1
+    ],
+    [
+      "if leave==p or ratio<fraction:",
+      "if leave==p or ratio>fraction:",
+      "project_test transfer_test",
+      5
+    ],
+    [
+      "delta>=",
+      "delta>",
+      "clock_test",
+      1
+    ],
+    [
+      "if clock+(elapsed+dt)<=endpoint:",
+      "if clock+(elapsed+dt)>=endpoint:",
+      "clock_test",
+      1
+    ],
+    [
+      "if support<2 and struck:",
+      "if support<1 and struck:",
+      "support_test",
+      5
+    ],
+    [
+      "speed<minimum",
+      "speed<=minimum",
+      "support_test",
+      2
+    ],
+    [
+      "-normal_speed>sleep",
+      "-normal_speed<sleep",
+      "support_test",
+      10
+    ],
+    [
+      "if hi==end: charge=",
+      "if hi!=end: charge=",
+      "straight_test",
+      1
+    ],
+    [
+      "face.high-face.low<=tolerance",
+      "face.high-face.low<tolerance",
+      "face_test",
+      1
     ]
   ],
   "integration": {
     "passed": {
       "core": 37,
-      "sources": 2
+      "sources": 2,
+      "2d": 107,
+      "3d": 189
     },
     "commands": [
       [
@@ -762,6 +885,24 @@
         "--locked",
         "-p",
         "exact-game-physics-sources"
+      ],
+      [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "-p",
+        "exact-game-physics-2d",
+        "--lib"
+      ],
+      [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "-p",
+        "exact-game-physics-3d",
+        "--lib"
       ],
       [
         "cargo",

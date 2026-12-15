@@ -121,3 +121,31 @@ record PcBoundary:
 	reopen: bool
 	owe: bool
 	clear: bool
+
+record PcStraight:
+	origin: GMV3
+	p: GMV3
+	offset: GMV3
+	clamped: bool
+	swept: bool
+	target: bool
+	velocity: GMV3
+	start: GMV3
+	carried: bool
+	carry: PcPoint
+	at: f32
+
+record PcClosing:
+	found: bool
+	speed: f32
+	a: GMV3
+	b: GMV3
+
+record PcClosingFace:
+	fastest: PcClosing
+	low: f32
+	high: f32
+	a: GMV3
+	b: GMV3
+	sum: f32
+	count: u32

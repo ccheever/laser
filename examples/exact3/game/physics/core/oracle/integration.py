@@ -49,6 +49,8 @@ from adapter.rows import overlay as overlay_rows
 overlay_rows(src)
 from adapter.owed import overlay as overlay_owed
 overlay_owed(src)
+from adapter.tier import overlay as overlay_tier
+overlay_tier(src)
 for f in (ws/"game/physics").rglob("*.rs"):
     if "tests" in f.parts or f.name.endswith("_tests.rs"):
         assert f.read_bytes()==(original/f.relative_to(ws)).read_bytes()
@@ -64,8 +66,9 @@ os.environ["RUSTFLAGS"]="-Ldependency="+str(s)+" --extern pc_bridge="+str(s/"lib
 os.environ["RUSTDOCFLAGS"]=os.environ["RUSTFLAGS"]
 os.environ["CARGO_TARGET_DIR"]=str(s/"integrated-target")
 counts={}
-for package in ["core","sources"]:
+for package in ["core","sources","2d","3d"]:
     args=["cargo","test","--offline","--locked","-p","exact-game-physics-"+package]
+    if package in ["2d","3d"]:args+=["--lib"]
     commands.append(args)
     r=subprocess.run(args,cwd=ws/"game",stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     (s/f"{package}.log").write_text(r.stdout)

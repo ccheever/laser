@@ -138,10 +138,6 @@ pub fn pc_request_hit(r: PcRequest, collider, body: u64, hit: PcWitness) -> PcQu
 		distance=hit.travel
 	return PcQueryHit(collider:, body:, distance: pc_norm_zero(f64_to_f32(distance)), fraction: pc_norm_zero(f64_to_f32(fraction)), point: pc_point_to_vec(hit.point), normal: pc_point_to_vec(hit.normal))
 
-fn pc_total_key(bits: u32) -> u32:
-	if bits>=0x80000000: return ~bits
-	return bits^0x80000000
-
 // Return the insertion position and retained length, high half first.
 // A rejected candidate returns the unchanged length and position MAX.
 @export_abi
@@ -150,10 +146,10 @@ pub fn pc_retain(keys: Slice[u64], distance: u32, collider: u64, budget: u32) ->
 	let n=keys.len/2
 	var lo: u32=0
 	var hi=n
-	let target=pc_total_key(distance)
+	let target=co_float_key(distance)
 	while lo<hi:
 		let mid=lo+%((hi-%lo)>>1)
-		let old=pc_total_key(as_u32(keys[mid*%2]))
+		let old=co_float_key(as_u32(keys[mid*%2]))
 		if old<target or (old==target and keys[mid*%2+%1]<collider):
 			lo=mid+%1
 		else:

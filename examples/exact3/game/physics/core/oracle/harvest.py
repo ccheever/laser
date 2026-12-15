@@ -43,3 +43,18 @@ def cases(tests,s):
         f.write('mod sorts{'+sorts.replace('#[test]','')+'pub fn run(){'+calls+'}}')
         f.write('mod events{use super::*;use exact_game_data::{encode,decode};'+sample+impact+invalid)
         f.write('pub fn run(){impact_bytes_sort_by_absolute_time_then_manifold_and_coalesce_in_solver_order();seeded_invalid_impact_data_fails_at_build_and_load();}}')
+    # The tiers include these private functions by path. Compile the pin's
+    # bodies verbatim in the vector collector, inside an equivalent module.
+    paths=(tests.parent/"src/tier_sweep_paths.rs").read_text()
+    clamp=(tests.parent/"src/tier_sweep_paths_clamp.rs").read_text()
+    with (s/"sweep.rs").open('w') as f:
+        f.write('use exact_game_physics_core::{wide,PhysicsConfig};\n')
+        f.write(clamp[clamp.index('#[derive',clamp.index('pub(super) struct Plane')-100):clamp.index('/// A plane may be reached')])
+        f.write(clamp[clamp.index('struct Binding'):])
+        f.write(paths[paths.index('pub(super) fn can_recheck'):paths.index('/// The held placement')])
+        f.write(paths[paths.index('#[derive(Clone, Copy, PartialEq)]'):paths.index('/// Contacts on one plane')])
+        f.write(paths[paths.index('fn grant('):paths.index('/// Over a short turn')])
+        f.write(paths[paths.index('pub(super) struct ClosingFace'):paths.index('/// Rotation and recovery')])
+        f.write('mod straight {use super::*;\n'+paths[paths.index('pub(super) fn straight_advance'):paths.index('impl Drift {',paths.index('pub(super) fn straight_advance'))]+'}\n')
+        interior=clamp[clamp.index('back_substitute(&mut coefficients'):clamp.index('release(&mut active, k,')]
+        f.write('fn transfer(active:&[Binding],mut coefficients:Vec<f64>,impulses:&mut [f64],enter:usize)->Option<usize>{'+interior+'Some(k)}')

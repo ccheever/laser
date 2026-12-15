@@ -7,17 +7,17 @@ def join():
     local=[]
     for p in files:
         code=Path(p).read_text()
-        if p.startswith(("vendor/game/math/","vendor/game/data/")) and not p.endswith("types.lsrk"):
-            math.extend(re.split(r"(?m)(?=^(?:pub )?fn g[md]_)",code.replace("@export_abi\n","")))
+        if p.startswith(("vendor/game/math/","vendor/game/data/","vendor/game/collide/")) and not p.endswith("types.lsrk"):
+            math.extend(re.split(r"(?m)(?=^(?:pub )?fn (?:g[md]|co)_)",code.replace("@export_abi\n","")))
         else:local.append(code)
-    used=set(re.findall(r"g[md]_\w+",'\n'.join(local)))
+    used=set(re.findall(r"(?:g[md]|co)_\w+",'\n'.join(local)))
     for _ in range(len(math)):
         old=len(used)
         for chunk in math:
-            m=re.match(r'(?:pub )?fn (g[md]_\w+)',chunk)
-            if m and m[1] in used:used.update(re.findall(r"g[md]_\w+",chunk))
+            m=re.match(r'(?:pub )?fn ((?:g[md]|co)_\w+)',chunk)
+            if m and m[1] in used:used.update(re.findall(r"(?:g[md]|co)_\w+",chunk))
         if old==len(used):break
-    selected=[c for c in math if not (m:=re.match(r'(?:pub )?fn (g[md]_\w+)',c)) or m[1] in used]
+    selected=[c for c in math if not (m:=re.match(r'(?:pub )?fn ((?:g[md]|co)_\w+)',c)) or m[1] in used]
     gd=Path('vendor/game/data/types.lsrk').read_text()
     local.remove(gd)
     return '\n'.join([local[0],gd,'const GD_NONE: u32=4294967295']+selected+local[1:])

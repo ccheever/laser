@@ -132,3 +132,18 @@ Game/core has paged *declaration* validation and staging utilities now,
 but no K interface for typed world access, marks or retained map traversal.
 The record import change at dc92ac9b covers public integer fields only.
 The shared geometry and settings functions still need a join.
+
+### Included tier modules
+The archived private Rust functions are compiled verbatim from the pin
+for small comparisons, with Vec3 body projections for straight paths.
+The adapter replaces bodies in the copies included by both tiers. Both
+library suites run unmodified, including the 64-body pile. The inactive
+plane transfer sign change survived 250 final-answer tests. A vector
+taken from Rust's inner transfer now checks both the first release and
+the surviving impulse, killing this mutation and a reversed minimum.
+The 301 comparisons also cover near-parallel planes, the full positive
+binary32 inverse-mass range, support states, clocks and closing faces.
+Projection uses dense scratch sized for all planes, which can require
+more memory than Rust's incremental active set. No performance parity
+is claimed. Query filter and leaf choices are integrated but graded
+conservatively pending their own differential evidence.

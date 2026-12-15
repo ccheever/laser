@@ -56,3 +56,14 @@ if r.code==0: r.code=4	if r.code==0: r.code=3	owed_test
 if i>=result.edited: off=9	if i>result.edited: off=9	owed_test
 if fresh: dst[0]=1	if fresh: dst[0]=0	owed_test
 as_u64(header)+%4	as_u64(header)+%8	owed_test
+for pass in 0..<2:	for pass in 0..<1:	project_test
+if norm<=0.000000000000007105427357601002	if norm<=2.0	project_test
+old-fraction*c	old+fraction*c	project_test transfer_test
+if leave==p or ratio<fraction:	if leave==p or ratio>fraction:	project_test transfer_test
+delta>=	delta>	clock_test
+if clock+(elapsed+dt)<=endpoint:	if clock+(elapsed+dt)>=endpoint:	clock_test
+if support<2 and struck:	if support<1 and struck:	support_test
+speed<minimum	speed<=minimum	support_test
+-normal_speed>sleep	-normal_speed<sleep	support_test
+if hi==end: charge=	if hi!=end: charge=	straight_test
+face.high-face.low<=tolerance	face.high-face.low<tolerance	face_test
