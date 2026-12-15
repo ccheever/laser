@@ -41,3 +41,17 @@ The initial workload is placement over seeded clocks with matching checked
 outputs. Measure elapsed time and peak resident memory in alternating
 optimized runs with a repeated Rust control. Report raw pairs and median
 relative change. No adoption decision follows from a shared-machine baseline.
+
+From the lane root in Bash, with the supplied offline toolchains:
+
+```bash
+source /home/ccheever/k-port/lanes/game-host/lane-env.sh
+cd "$LANE_ROOT/rust/game"
+cargo test --locked --offline -p exact-game-host
+cargo test --release --locked --offline -p exact-game-host
+H="$LANE_ROOT/laser/examples/exact3/game/host"
+bash "$H/check.sh"
+cd "$LANE_ROOT/scratch"
+python3 "$H/oracle/mutate.py"
+python3 "$H/oracle/measure.py"
+```

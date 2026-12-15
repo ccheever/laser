@@ -2,7 +2,7 @@ rust_path,rust_lines,status,k_paths,evidence,notes
 game/host/src/anchors.rs,161,untouched,,,
 game/host/src/audio.rs,78,untouched,,,
 game/host/src/lib.rs,226,untouched,,,
-game/host/src/placement.rs,16,untouched,,,
+game/host/src/placement.rs,16,complete,placement.lsrk,oracle/check.rs,exact clamp
 game/host/src/queue.rs,269,untouched,,,
 game/host/src/record.rs,72,untouched,,,
 game/host/src/scale.rs,220,untouched,,,
@@ -13,7 +13,7 @@ game/host/tests/interim/mod.rs,597,untouched,,,
 game/host/tests/interim/picture.rs,183,untouched,,,
 game/host/tests/laws/mod.rs,448,untouched,,,
 game/host/tests/mutations/mod.rs,309,untouched,,,
-game/host/tests/placement.rs,60,untouched,,,
+game/host/tests/placement.rs,60,complete,tests/placement.lsrk,laser test,310 intervals and endpoints
 game/host/tests/render_scale.rs,52,untouched,,,
 game/host/tests/review/mod.rs,1070,untouched,,,
 game/host/tests/stamps/mod.rs,154,untouched,,,
