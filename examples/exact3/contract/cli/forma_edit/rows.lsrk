@@ -27,21 +27,23 @@ pub fn cli_value_range(s: Slice[u8], key,start,end: u32, same,state: bool, edit 
 	facets fuel
 	if result.len<2: return -1
 	if base_validate(s)!=as_u64(s.len): return -2
-	if not same or start<key or end<start or end>s.len: return -4
-	if not cli_fe_boundary(s:, i: key) or not cli_fe_boundary(s:, i: start) or not cli_fe_boundary(s:, i: end): return -2
-	let open=cli_fe_scan(s.tail(key).take(end-key)).open
-	if state and cli_fe_scan(s.tail(key)).open!=0: return -4
+	var column=key
+	if column>s.len: column=s.len
+	if not same or start<column or end<start or end>s.len: return -4
+	if not cli_fe_boundary(s:, i: column) or not cli_fe_boundary(s:, i: start) or not cli_fe_boundary(s:, i: end): return -2
+	let open=cli_fe_scan(s.tail(column).take(end-column)).open
+	if state and cli_fe_scan(s.tail(column)).open!=0: return -4
 	var close=end
 	for i in 0..<open:
 		while close<s.len and (s[close]==32 or (not state and s[close]==9)): close+=1
 		if close==s.len or s[close]!=41: return -5
 		close+=1
 	if not state:
-		if cli_fe_scan(s.tail(key).take(close-key)).open!=0: return -4
+		if cli_fe_scan(s.tail(column).take(close-column)).open!=0: return -4
 		let last=cli_fe_trim_right(s:, start:, end: close)
 		if last>start and s[last-1]==45: return -4
-	var eq=key
-	for i in key..<start:
+	var eq=column
+	for i in column..<start:
 		if s[i]==61:
 			eq=i+1
 			break
