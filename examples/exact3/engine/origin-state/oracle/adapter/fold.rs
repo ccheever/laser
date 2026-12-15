@@ -96,16 +96,16 @@ impl Vm {
 }
 impl Run {
     fn whole(rows: Vec<Value>) -> Self {
-        Self {
-            rows,
-            frontier: Frontier::Open,
-        }
+        let v = Vm::new();
+        let items = v.vec(0, rows.iter().map(|x| v.put_value(x)));
+        v.export(v.call(30, &[items, OS_NONE]))
     }
     fn end(&self) -> Option<&str> {
-        if let Frontier::Key(k) = &self.frontier {
-            Some(k)
-        } else {
-            None
+        let v = Vm::new();
+        let cut = v.get(v.import(self) + 3);
+        match &self.frontier {
+            Frontier::Key(k) if cut != 0 => Some(k),
+            _ => None,
         }
     }
     fn shown(&self, limit: usize) -> &[Value] {
