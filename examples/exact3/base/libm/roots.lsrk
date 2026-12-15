@@ -1,0 +1,39 @@
+// rust-lang/libm 0.2.16 hypot.rs. See libm-LICENSE.txt.
+// Split at 27 bits before squaring so the lost low term can be restored.
+fn base_m_square_tail(x, hi: f64) -> f64:
+	let c=x*134217729.0
+	let h=(x-c)+c
+	let l=x-h
+	return ((h*h-hi)+2.0*h*l)+l*l
+
+@export_abi
+pub fn base_hypot(x,y: u64) -> u64:
+	var a=x&0x7fffffffffffffff
+	var b=y&0x7fffffffffffffff
+	if a<b:
+		let tmp=a
+		a=b
+		b=tmp
+	let ex=a>>52
+	let ey=b>>52
+	if ey==2047: return b
+	if ex==2047 or b==0: return a
+	var u=f64_from_bits(a)
+	var v=f64_from_bits(b)
+	if ex>ey+%64: return f64_to_bits(u+v)
+	var scale=1.0
+	let large=f64_from_bits(0x6bb0000000000000)
+	let small=f64_from_bits(0x1430000000000000)
+	if ex>1533:
+		scale=large
+		u=u*small
+		v=v*small
+	else if ey<573:
+		scale=small
+		u=u*large
+		v=v*large
+	let hx=u*u
+	let hy=v*v
+	let lx=base_m_square_tail(x: u,hi: hx)
+	let ly=base_m_square_tail(x: v,hi: hy)
+	return f64_to_bits(scale*f64_sqrt(((ly+lx)+hy)+hx))

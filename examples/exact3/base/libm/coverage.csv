@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-libm::hypot,72,function,untouched,0,,src/math/hypot.rs
+libm::hypot,72,function,complete,2,roots.lsrk,src/math/hypot.rs
 libm::hypotf,41,function,untouched,0,,src/math/hypotf.rs
 libm::sqrt,51,function,untouched,0,,src/math/sqrt.rs
 libm::sqrtf,51,function,untouched,0,,src/math/sqrt.rs
