@@ -10,6 +10,7 @@ import shutil
 out = Path(sys.argv[1]).resolve()
 from integrate import scene_bridge,fact_names
 fact_names(out)
+shutil.copyfile("oracle/adapter/served.rs",out/"k_served.rs")
 shutil.copyfile("oracle/adapter/facts.rs",out/"k_facts.rs")
 scene_bridge(out)
 os.environ['VFY_BUILD']=str(out)
@@ -52,6 +53,8 @@ link = ['-Lnative='+str(out),'-lstatic=vfy']
 private=out/'private_src'
 package=tree/'session/verify'
 shutil.copytree(package/'src',private,dirs_exist_ok=True)
+with (private/'served.rs').open('a') as f:
+    print('\npub fn oracle_seed()->Option<crate::Seed>{seeded()}',file=f)
 with (private/'requests.rs').open('a') as f:
     print('\nimpl Checks {pub fn oracle_candidates(&self)->&[Candidate]{&self.candidates}}',file=f)
 with (private/'results.rs').open('a') as f:

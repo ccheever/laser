@@ -41,7 +41,7 @@ def test():
     assert set(r['arms'])=={'native-o3','native-asan-ubsan','pilot'}
     return {k:r[k] for k in ('passed','failed','fuel_exhausted','arms')}
 
-private_groups={'facts','properties','replay','call_failures','requests','failure_replay','authored','call_ordering','results'}
+private_groups={'served','facts','properties','replay','call_failures','requests','failure_replay','authored','call_ordering','results'}
 
 def compare():
     groups={'properties':'properties','results':'results','call_ordering':'call_ordering','authored':'authored','failure_replay':'failure_replay','requests':'requests','call_failures':'call_failures','replay':'replay','orbit':'orbit','symmetry':'symmetry','world':'world','key':'key','child':'child','seed':'seed','failure_view':'failure_view','reference': None, 'scan': 'scan', 'index':'index', 'inventory':'inventory','scene':'scene'}

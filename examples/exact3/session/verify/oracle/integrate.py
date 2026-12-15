@@ -8,6 +8,8 @@ import subprocess
 import sys
 
 def fact_names(dst):
+    seed=re.search(r'const VFY_SEED_NAME: Slice\[u8\]=b"([^"]+)"',Path('served.lsrk').read_text())[1]
+    (dst/'seed_name.rs').write_text(f'pub const SEED: &str = "{seed}";\n')
     with (dst/'fact_names.rs').open('w') as f:
         for key in ('PARAMETER','UNMATCHED'):
             value=re.search('const VFY_'+key+r': Slice\[u8\]=b"([^"]+)"',Path('facts.lsrk').read_text())[1]

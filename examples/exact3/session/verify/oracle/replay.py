@@ -47,6 +47,8 @@ groups['properties']=groups['child']+groups['replay']+['properties.lsrk']
 
 groups['facts']=groups['child']+['requests.lsrk','facts.lsrk']
 
+groups['served']=groups['scene']+['served.lsrk']
+
 def literal(data):
     if isinstance(data,str):
         data=data.encode()
@@ -103,6 +105,9 @@ def cases(group):
     elif group=='properties':
         for x,tag,bits,text in records(group):
             yield f'vfy_written_case(raw: {literal(x)},tag: {tag},bits: {bits},text: {literal(text)})'
+    elif group=='served':
+        for value,tag in records(group):
+            yield f'vfy_serve(op: 3,a: false,b: false,x: {literal(value)},n: 0,m: 0)=={tag}'
     elif group=='facts':
         for tag,count,states,detail in records(group):
             yield f'vfy_fact_case(tag: {tag},count: {count},states: {states},detail: {literal(detail)})'
