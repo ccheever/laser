@@ -84,7 +84,10 @@ data = dict(
                  typed_policy_results=typed, replaced_modules=[x+'.rs' for x in files], quoted_tests=7,
                  lib_redirects=['valid_name','PathPrefix::new','PathPrefix::covers','PathPrefix::fmt',
                     'GrantSet::parse','GrantSet::permits','GrantSet::map_fs','GrantSet::kv_scopes',
-                    'GrantSet::kept_secrets','GrantSet::readable_env'],
+                    'GrantSet::kept_secrets','GrantSet::readable_env',
+                    'Origin::new','HttpMethod::parse','HttpMethod::as_str','FetchTarget::admits_origin',
+                    'Grant::admits','Grant::family_name','GrantSet::capability_specifiers',
+                    'namespace_refusal','is_scheme_source','origin_of'],
                  remaining_rust='Other lib.rs bodies and the Rust policy engine')
     })
 Path('evidence.json').write_text(json.dumps(data,indent=2,ensure_ascii=False)+'\n')

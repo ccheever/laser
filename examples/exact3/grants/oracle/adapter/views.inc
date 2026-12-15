@@ -201,3 +201,65 @@ pub fn map(set: &GrantSet, resolve: impl Fn(&str) -> String) -> GrantSet {
         grants: values.into_iter().collect(),
     }
 }
+pub fn origin(url: &str) -> Result<Origin, String> {
+    let mut b = vec![0; url.len() * 8 + 256];
+    let n = gr_origin_text(
+        url.as_bytes(),
+        &mut vec![0; b.len()],
+        &mut b,
+        &mut vec![0; url.len()],
+    )
+    .unwrap();
+    if n >> 32 != 0 {
+        b.truncate((n >> 32) as usize);
+        return Err(String::from_utf8(b).unwrap());
+    }
+    b.truncate(n as usize);
+    let s = String::from_utf8(b).unwrap();
+    let (scheme, tail) = s.split_once("://").unwrap();
+    let (host, port) = tail.rsplit_once(':').unwrap();
+    Ok(Origin {
+        scheme: scheme.into(),
+        host: host.into(),
+        port: port.parse().unwrap(),
+    })
+}
+pub fn lower(s: &str) -> String {
+    let mut b = s.as_bytes().to_vec();
+    base_ascii(&mut b, false).unwrap();
+    String::from_utf8(b).unwrap()
+}
+pub fn method(m: crate::HttpMethod) -> &'static str {
+    static TABLE: std::sync::OnceLock<[String; 7]> = std::sync::OnceLock::new();
+    &TABLE.get_or_init(|| {
+        crate::HttpMethod::ALL.map(|x| {
+            let mut b = vec![0; 8];
+            let n = gr_method_word(x as u32 + 1, &mut b, 0).unwrap();
+            b.truncate(n as usize);
+            String::from_utf8(b).unwrap()
+        })
+    })[m as usize]
+}
+pub fn namespace(cap: &str, p: &PathPrefix) -> Result<(), String> {
+    let mut b = vec![0; cap.len() + 128];
+    let n = gr_namespace_error(cap.as_bytes(), raw(p).as_bytes(), &mut b).unwrap();
+    b.truncate(n as usize);
+    if n == 0 {
+        Ok(())
+    } else {
+        Err(String::from_utf8(b).unwrap())
+    }
+}
+pub fn row(g: &Grant, mode: u32) -> String {
+    let (r, t) = crate::subsumes::encode(std::iter::once(g), &mut schemes());
+    let mut b = vec![0; t.len() * 6 + 256];
+    let n = gr_row_text(&r, &t, 0, mode, &mut b).unwrap();
+    assert_ne!(n, u32::MAX);
+    b.truncate(n as usize);
+    String::from_utf8(b).unwrap()
+}
+pub fn family(g: &Grant) -> &'static str {
+    static NAMES: [std::sync::OnceLock<String>; 9] = [const { std::sync::OnceLock::new() }; 9];
+    let (r, _) = crate::subsumes::encode(std::iter::once(g), &mut schemes());
+    NAMES[r[0] as usize - 1].get_or_init(|| row(g, 2))
+}

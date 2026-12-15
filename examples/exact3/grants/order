@@ -8,6 +8,8 @@ process
 presence
 vocabulary
 codec
+ucd
+unicode
 origin
 sets
 subsumes

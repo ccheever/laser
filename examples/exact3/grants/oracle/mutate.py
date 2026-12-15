@@ -25,6 +25,8 @@ def focused(source,tag):
     body=re.sub(r'(?m)^\tif (id[^:\n]*):[^\n]*\n(?:\t\t[^\n]*\n)*',trim,source[start:end])
     source=source[:start]+body+source[end:]
     vendor,source=(source[:source.index("record gr_")],source[source.index("record gr_"):])
+    data=re.findall(r'(?m)^const gr_(?:UCD|COMPOSE|EXPANSION):.*$',source)
+    source=re.sub(r'(?m)^const gr_(?:UCD|COMPOSE|EXPANSION):.*$','',source)
     blocks=re.split(r'(?m)(?=^(?:pub )?fn \w+\()',source)
     funcs={re.match(r'(?:pub )?fn (\w+)\(',b)[1]:b for b in blocks[1:]}
     keep=set()
@@ -34,7 +36,8 @@ def focused(source,tag):
         if k in keep:continue
         keep.add(k)
         pending.extend(x for x in re.findall(r'\b(gr_\w+)\(',funcs[k]) if x in funcs)
-    return vendor+blocks[0]+''.join(b for k,b in funcs.items() if k in keep or '\nconst ' in b)
+    if 'gr_ucd_row' not in keep: data=[]
+    return vendor+'\n'.join(data)+'\n'+blocks[0]+''.join(b for k,b in funcs.items() if k in keep or '\nconst ' in b)
 
 fail=[]
 for i,line in enumerate(cases,1):
@@ -50,6 +53,6 @@ for i,line in enumerate(cases,1):
     log=result.stdout+result.stderr
     (S/f'mut{i}.log').write_text(log)
     hit=re.search('FAIL test_gr_'+tag+r'_\d+.*',log)
-    if not hit or result.returncode==0:fail.append(i)
+    if not hit or result.returncode==0 or not re.search(r'pilot=Ok\([1-9]\d*\)',hit[0]):fail.append(i)
     print(i,tag,hit[0][:140] if hit else log[:200],flush=True)
 if fail:sys.exit('mutations not rejected by assertions '+str(fail))
