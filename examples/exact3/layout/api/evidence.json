@@ -1,6 +1,6 @@
 {
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "passed": false,
   "groups_checked": false,
   "replay": true,
@@ -505,7 +505,12 @@
     },
     "failed_groups": [],
     "symbols": 2619,
-    "sha256": "fd037f7820fb8e2f23fc64ddbbd1dbb72bc9e1bf447e65757ba4dfd72f83f26f",
+    "sha256": "f6008be610c751add3e93a26d80e6d5046473a094cfcacbfbc37b267d54cb464",
+    "record_module": {
+      "path": "fields.lsrk",
+      "records": 129,
+      "sha256": "4343826ce8306ac325df67cd68a9af15c809fe067fb2f686ffaab3cb3c815cd5"
+    },
     "commands": [
       "laser verify combined.lsrk --target={native64,wasm32} --lean --json",
       "laser build combined.lsrk --target=native64 --release --lean --static-lib libcombined.a --json",
@@ -517,8 +522,8 @@
     "wasm": {
       "products": 66112,
       "imports": 0,
-      "exports": 1790,
-      "bytes": 861192,
+      "exports": 305,
+      "bytes": 362704,
       "clang_flags": [
         "-mbulk-memory"
       ]
@@ -538,7 +543,7 @@
     }
   },
   "joined_passed": true,
-  "source_revision": "0ee41899c6d70cd034f8fda31ec658bf537a79a2",
+  "source_revision": "04c24f342e97bbb26508e1eb6ea005d36ee83e36",
   "host": {
     "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
     "machine": "x86_64",
