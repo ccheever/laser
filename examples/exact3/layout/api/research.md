@@ -1589,3 +1589,23 @@ key and writes after the iterator ends. Six edits then failed individual
 assertion checks. The remaining edit removes a redundant refusal of
 LA_MAP_BAD. The next guard rejects that status because its low word
 is zero. See mutation-survivors.tsv for the exact location.
+
+### Comparing the updated core at 597d769896
+
+The joined 335a4d45 run at this revision approved 7,554 of 13,143
+sites per target. The ten new retained checks since d3ece69871
+are eight in la_owners_change and two in la_owners_next. The
+combined module passed 78 cases on all three arms, 66,112 wide
+product comparisons, 1,914 typed storage rows and the storage
+boundary checks. It has no Wasm imports.
+
+An independent run against regenerated Rust data approved 589
+of 938 core sites and 972 of 1,521 sites including the transport
+on each target. Both native and Wasm matched all 388,398 cases,
+83,218 marks, 1,753,581 page operations on 1,631 tables and
+44,440 map and set operations with forced checks and in release
+mode. The forced-check native sanitizer replay also matched.
+The three-arm batch pass completed 1,661 tests including 34 private
+cases. Its page batches cover 715,600 operations on 1,621 complete
+tables and ten prefixes. The separate long-history tests run in
+the full gate. The batch count alone excludes the continuations.
