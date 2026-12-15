@@ -19,18 +19,23 @@ behind a successful differential check.
 checkpoints without rebuilding. They check the host, compiler, Rust pin,
 rustc and a fingerprint covering the K, bindings, adapters, drivers,
 replay and vectors. Reports require all eight successful adapter
-traces, two refusal traces and rejection of the original substitution. The direct comparison rejected all eight
+traces, two refusal traces and rejection of the original substitution.
+The direct comparison rejected all eight
 early returns and the byte-identical substitution, and compared one
 million generated route plans.
 
 The independent command exited 0 in a separate archive of d469cdc26
-with the group's committed inputs and its required siblings. RUST_TREE
+with the group's committed inputs and its required siblings. After the
+provider import fix I repeated it with the two updated driver files from
+1f11d265a. The second run also exited 0. RUST_TREE
 named the pinned checkout explicitly. LANE_ROOT and EXACT3_BASE were
 unset. The build used private copies of the Cargo cache and staged
 Rust workspaces, a separate K cache and no installed substitutes.
-[rung2.json](rung2.json) records this run with the base path shortened
-to its relative name. The same-host checkpoint report also exited 0.
-The rung 2 data agreed apart from elapsed times. Removing only the
+The same-host checkpoint report also exited 0.
+The rung 2 data agreed apart from elapsed times. After the next merge
+[rung2.json](rung2.json) recorded another successful independent run
+with the updated census provider. The six copies match snapshot 007
+without edits. Removing only the
 install trace in a disposable copy caused exit 1 with the missing
 entry named.
 
@@ -72,11 +77,14 @@ NaNs by class.
 the small lead subset, the lead's unheld groups and the full crate
 with and without events. The old duplicate NumWidth is resolved in
 the merged assembler. The [assembly report](join.json) gives the
-current conflicts, sources and control. On b6a8643bd both the full
-assembly and its control report 34 conflicts, starting with
-motion_word_is_number in edits and styles. The smaller assembly of
-embed, sanitize, facts and events passed for both targets. No sibling
-source was edited.
+current sources and controls. On 549c1a092f the smaller assembly of
+embed, sanitize, facts and events passed both targets. The full join
+fails on the images import. Both the complete header and the header
+excluding events select the identical vendored file for a function
+declared in images/paths.lsrk. The [isolated probe](import-control.json)
+reproduces the missing cl_text diagnostic with no events source.
+See NOTES.md for the requested provider correction. No sibling source
+was edited.
 
 ## Further partial work
 
@@ -98,6 +106,12 @@ stock script and failed to locate event_bindings. The output remains in
 A second failure loaded the census group's repro.py from its import
 path. The driver now loads only stage_records by path. See the
 [import failure](oracle/failures/update6-provider-import.txt).
+
+The provider example originally imported the same base number
+writers from both windows and events. The group now coalesces the
+imports in both example joins. All eight provider examples passed on
+optimized native, ASan/UBSan, Pilot and wasm32 after the fix.
+See the [initial failure](oracle/failures/update6-provider-numbers.txt).
 
 The linked package now declares a distinct build-script target. Its
 unmodified unit test executable built with the warmed target directory.
