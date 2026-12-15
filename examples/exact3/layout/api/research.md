@@ -1401,3 +1401,18 @@ passed. It matched 307 normalized rows, ran 129 tests on all three
 arms and in Wasm, rejected 71 seeded mutants and 27 skipped bindings,
 and passed 112 release layout, 65 release grid and six publication
 tests. The pin in the group directory still requires its owner's update.
+
+### Updated text and transaction sources at 0ee41899c6
+
+The joined 91ed8193 builds approved 7,515 of 13,080 sites per
+target with 5,565 retained checks. Comparing the function name,
+site kind and source span text against the previous 78-case join
+shows 15 new sites and two removed on each target. Twelve new
+sites belong to the refreshed base text functions. The other three
+are a decrement in la_txn_chain_debit and call preconditions in
+la_txn_count and la_txn_uncount_chain. The old inline decrements
+and range difference account for the two removed checks. The K
+compiler and checker were identical in these two runs. Keep the
+checks. All 78 cases passed on the three arms. Wasm had no imports
+and passed 66,112 product comparisons. The text group lowered
+its own coverage pending wide-input and bypass work.
