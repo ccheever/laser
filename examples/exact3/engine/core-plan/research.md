@@ -241,3 +241,22 @@ in the joined helpers. Keep the source fixed for the whole combined
 run. A diff check of the dependency refresh reported a trailing blank
 line in each of plan/semantics/base.lsrk, topology.lsrk and
 validate.lsrk. They match their upstream files byte for byte.
+
+## First group landing at 95645d51d
+
+The ledger now uses physical input lines. The 115 files all have a
+trailing newline, giving 57,398 lines instead of the brief's 57,513
+split fields. This changes no assignment. Coverage includes the
+partial implementation rows of the six additional writers, with
+their own conservative evidence levels. Display published its
+interface only. Bytecode and session use the same wire decoder.
+Clocks and native use the original math, num and UTF-8 sources.
+All 320 K files in the lead vendor snapshot were compared byte for
+byte. Removed the upstream-deleted ordinals and omitted diagnostic
+reproducers. No conversion corresponding to Constraints::from_points
+has landed.
+
+Before the incremental preview work the nine-directory graph passed
+all seven stages with 742 certified and 585 residual helper sites.
+The clocks standalone check did not include two dependencies. See
+LEAD-NOTES.md for the exact error and requested correction.

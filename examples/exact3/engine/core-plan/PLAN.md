@@ -40,7 +40,7 @@ consumers use the same record. Do not copy records into the consumer.
 Construct and read the value locally, then call a sibling with scalars
 and slices. The native three-module experiment in oracle/schema.py
 instantiates and copies all 90 records and reads all 473 fields in two
-consumers. It built with 180/180 Lean sites and ran under laser test.
+consumers. The latest probe built with 181/181 Lean sites and ran under laser test.
 This avoids joining the schema for native helpers and their tests.
 
 **Build order.** Import pure scalar and slice functions natively. Record
@@ -169,3 +169,15 @@ The session helper join also selects `ce_instruction`, `CE_WIDTH`,
 `CE_SPACE` and `CE_BAD` from the vendored core-eval modules. The
 definition is in session/oracle/source.py. Reuse these symbols when
 accessing Format 7 instructions. Keep the dependency source unchanged.
+
+
+## First group merge
+
+At 95645d51d the joined graph uses the shared wire reader for both
+bytecode and session. Clocks brings in the unchanged integral and
+remainder functions from snapshot 005 and num records, writer and
+date code in that order. Native uses base_whitespace from snapshot
+004 in addition to the existing UTF-8 functions. All dependencies
+precede their callers. Group checks use a disposable copy of the whole
+crate, including index. The same copy supplies the final build. This
+keeps a merge during a long integration run from mixing source revisions.

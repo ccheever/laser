@@ -18,11 +18,20 @@ K code selected by links. External modules retain their own storage.
 Host driver results, settings I/O and external completions enter through
 tagged requests. Rust remains the reference and owns all untouched rows.
 
-The lead owns index and session. All ten source paths in these two
-groups are partial at rung 2. The other 105 paths remain unclaimed here. Both the stock and adapted plan
-suites fail the pinned census check. See [the report](REPORT.md) for
-counts, [evidence](evidence.json) for the recorded commands and
-[blockers](BLOCKERS.md) for reproductions.
+The lead owns index and session. The aggregate includes landed group
+rows and preserves each writer's claim. The lead checks the original
+paths against the pinned files. The brief reports 57,513 lines by
+including a final empty split in each of 115 files. The ledger uses
+57,398 physical lines. All 43 test files remain untouched.
+
+The current merge adds [catalogue](catalogue/README.md),
+[bytecode](bytecode/README.md), [clocks](clocks/README.md),
+[links](links/README.md), [sites](sites/README.md) and
+[native](native/README.md). The [display](display/README.md) interface
+has no implementation yet. All other group directories are pending.
+The pinned census fails in both stock and adapted plan suites.
+See [the report](REPORT.md) for counts, [evidence](evidence.json)
+for commands and [blockers](BLOCKERS.md) for reproductions.
 
 ## Reproduction
 
