@@ -28,6 +28,7 @@ def stage_expressions(src, work):
 def shared_checks(run, src, work, laser):
     stage_expressions(src,work)
     shutil.copyfile(src/'vendor/base/table.lsrk',work/'table.lsrk')
+    shutil.copyfile(src/'vendor/forma/types.lsrk',work/'forma_types.lsrk')
     folder=src/'shared'
     for path in folder.glob('*.lsrk'):
         shutil.copyfile(path,work/path.name)

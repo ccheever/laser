@@ -1372,3 +1372,16 @@ The three Wasm cases caught 39 of 40 mutations and an invalid-kind
 probe caught the weakened precondition. Attachment to the active
 builder remains an exact-plan request. Five rows (2,850 group lines)
 can use these staged cells.
+
+### Theme entries on 335a4d45
+
+[The shared store](shared/theme.lsrk) uses the frozen entry record
+and the vendored Forma kind. It keeps the base and ordered per-mode
+values in K, resolves names and aliases in declaration order, and
+maintains the maximum mode count for window margins. Three waiting
+rows have 2,724 group lines. The 297-file join approved 16,989 of
+26,529 sites on both targets and passed the three Wasm calls.
+All 16 sibling and 143 frozen tests passed per target, along with
+21 contract probes and five capacity tests. Of 40 mutations 36
+failed the Wasm tests and three more failed the contract probes.
+The last writes the existing maximum when the counts are equal.

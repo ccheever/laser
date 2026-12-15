@@ -119,3 +119,28 @@ cells. Always use the current cursor with its original arena.
 `first` is a cell offset. `count` is in rows. The live Plan builder owns
 attachment to a node. See [the tests](shared/bindings_test.lsrk) for
 interleaved tables, failure and high offsets.
+
+## Theme entries and tuple values
+
+Stage [shared/theme.lsrk](shared/theme.lsrk) with the frozen lower
+`types.lsrk` and `vendor/forma/types.lsrk` named `forma_types.lsrk`.
+Use the owning modules for `ClThemeEntry` and `FormaKind`.
+`ClThemeStore` has `generation: u64`, then `entries, words, modes: u32`.
+Keep it with one job's private `Arena[ClThemeEntry]` and `Arena[u32]`.
+Use a common intern pool for names, roles and values.
+
+* `cl_theme_begin` starts with one mode and no entries. `cl_theme_add`
+  takes a present name, optional role, default value, Forma kind (0
+  through 8), inherited bit, span and ordered tuple values. Each text
+  ID except the role must be present. The returned row index preserves
+  declaration order. Failed writes leave the two arenas unchanged.
+* `cl_theme_find` returns the first name or role match. Use the absent
+  handle for an empty query. `cl_theme_count` returns the number of
+  tuple values on an entry, zero for a constant.
+* `cl_theme_value` takes the row and a zero-based mode. A mode past
+  that row's tuple count returns the default. Use 4294967295 as the
+  mode to select the default explicitly. An absent row, stale store
+  or generation mismatch yields the absent handle.
+
+Keep these arenas immutable after publication. `store.modes` gives the
+largest tuple count with a minimum of one. See [the consumer tests](shared/theme_test.lsrk).

@@ -1040,3 +1040,36 @@ Keep a refused list out of the batch.
   count returned by `cl_styles_type_bindings` times five words into
   `cl_bind_extend`. Append the implied marker in the second reply
   for a type token. A family token has a single style reply.
+
+## Theme storage on 335a4d45
+
+Use `shared/theme.lsrk` and the two owner imports from EXPORTS.
+Build one `ClThemeStore` with `cl_theme_begin` and `cl_theme_add` over
+the frozen entry rows and the tuple arena in declaration order. Keep
+one intern pool across all consumers.
+
+### collections
+
+In `collection.rs` (912) lines 249–264 use `store.modes` for the
+window-margin tables. For each admitted kernel kind call
+`cl_theme_value` with that mode. Set the varying bit from
+`cl_theme_count(...) != 0` after rejecting a missing handle. This
+retains the default for a row shorter than the longest tuple list.
+
+### graphics
+
+In `svg.rs` (1,490) line 459 feed the keyframe projection from the
+shared rows. For a direct lookup use `cl_theme_find` on a nonempty
+interned component. The first role or name wins. A positive
+`cl_theme_count` on a hit is the axis refusal. For a constant use
+`cl_theme_value` with the absent mode. Keep the existing K token
+splitter and diagnostics.
+
+### styles
+
+In `type_tokens.rs` (322) lines 35–86 replace the cloned vector of
+values with a walk of the arena. Emit the default first via
+`cl_theme_value` with mode 4294967295, then each mode below
+`cl_theme_count`. Use the original kind and span for stack
+declarations. Pass the resulting ordered input to
+`cl_styles_theme_stacks`. Preserve the default as the output source.
