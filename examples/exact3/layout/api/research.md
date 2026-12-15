@@ -387,3 +387,18 @@ controls. Discard that result. The K retry loop now checks for forward
 progress. Its isolated rerun rejected the mutation in two tests. The
 mutation runner also requires a passing control and a full count from
 all three arms for every injected private fault.
+
+## Second compiler pin and repeated page inputs
+
+The coordinator changed the pin during the first integrated map run.
+The pin check rejected the run. The next build uses 378c10b8 and
+Rust 1.100.1. The coordinator identified no silent compiler failures
+in layout/api. Retain the joined-name check to diagnose duplicates.
+Unknown calls now also fail in the compiler.
+
+Table operations 37 and 38 in the Pilot transport count consecutive
+identical read-only or mutable lookups. Each loop iteration calls the
+original K operation, checks the tagged payload and verifies the table
+length. Inserts and removals retain their original positions. The
+first focused run completed all 43,795 operations on eight more owners
+in all three arms. It did not raise the test fuel limit.

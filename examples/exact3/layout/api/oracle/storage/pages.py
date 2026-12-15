@@ -25,6 +25,24 @@ def loans(table):
     return 81+8*count,pool+256
 
 
+def read_runs(table):
+    # A get or get_mut never consumes the input value column. Put the
+    # run length there only if every other word in the request agrees.
+    encoded=bytearray()
+    last=None
+    for op,lo,hi,value,present,answer,made,length in struct.iter_unpack("<IQQ5I",table):
+        key=op,lo,hi,present,answer,made,length
+        if op in (24,25) and key==last:
+            count+=1
+            struct.pack_into("<I",encoded,len(encoded)-40,op+13)
+            struct.pack_into("<I",encoded,len(encoded)-20,count)
+        else:
+            count=1
+            encoded.extend(struct.pack("<IQQ5I",op,lo,hi,value,present,answer,made,length))
+        last=key
+    return bytes(encoded)
+
+
 def tests(data, limit=1536):
     full=partial=total=replayed=0
     groups=[]
@@ -52,6 +70,17 @@ def tests(data, limit=1536):
             groups.append([piece])
             replayed+=first+1
             continue
+        if limit<n<=20000 and set(table[::40])<={22,23,24,25}:
+            packed=read_runs(table)
+            if len(packed)<=limit*40:
+                if batch:
+                    groups.append(batch)
+                    batch=[]
+                    size=0
+                groups.append([packed])
+                full+=1
+                replayed+=n
+                continue
         if n>limit:
             partial+=1
         else:
