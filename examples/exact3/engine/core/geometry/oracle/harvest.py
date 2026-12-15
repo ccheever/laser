@@ -25,11 +25,11 @@ def generated(lib,run):
     return counts
 focus_keys.update({"env":["environment","segment_edges"],"driver":["owner","environment","owner_edges"]})
 dependents=["exact-core-layout"]
-focus_keys["points"]=["collapsed","receipt","lines","line_overflow"]
+focus_keys["points"]=["collapsed","receipt","lines","line_overflow","text_workspace"]
 focus_keys["eligibility"]=["tree","gaps","paint","paths"]
 required+=["core_solver_gaps","core_grid_limit","core_grid_finish"]
-native_cases.append("compiled")
-focus_keys["compile"]=["compiled","pool"]
+native_cases+=["compiled","zero_space"]
+focus_keys["compile"]=["compiled","pool","empty_plan","zero_space"]
 required+=["core_vm_text","core_vm_record","core_vm_extend"]
 focus_keys["refusal"]=["refusal"]
 required+=["core_range_font_size","core_em_length"]
@@ -48,3 +48,5 @@ focus_keys["admission"]=["admission","count_limit"]
 required_calls.append(("exact-core-plan","core_admission_add"))
 focus_keys["bindings"]=["bindings","binding_flags"]
 required_calls.append(("exact-core-plan","core_binding_inspect"))
+focus_keys["intern"]=["intern"]
+required_calls.append(("exact-core-plan","core_vm_intern"))

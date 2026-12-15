@@ -44,3 +44,29 @@ pub fn test_core_geometry_pool() -> bool:
 	if core_vm_text(text: b"abc", sizes: sizes.as_slice(), refs: refs.as_slice(), edit dst: v1.as_mut_slice())!=0: return false
 	let bytes=v1.as_slice()
 	return bytes.read_u32_le(8)==13 and bytes.read_u32_le(36)==1 and bytes.read_u32_le(46)==0 and bytes.read_u32_le(51)==1
+
+@export_abi
+pub fn test_core_geometry_empty_plan() -> bool:
+	facets no_gc, fuel
+	let v1=b"X3MP\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	let one=b"X3MP\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x01"
+	var kinds: FixedArray[u32, 1]=fixed_new()
+	var indices: FixedArray[u64, 1]=fixed_new()
+	var header: FixedArray[u8, 24]=fixed_new()
+	var full: FixedArray[u8, 25]=fixed_new()
+	if core_vm_text(text: b"x", sizes: kinds.as_slice(), refs: indices.as_slice(), edit dst: header.as_mut_slice())!=CORE_INVALID_PLAN: return false
+	if core_vm_extend(v1:, kinds: kinds.as_slice().take(0), edit dst: header.as_mut_slice())!=0: return false
+	if core_vm_extend(v1: one, kinds: kinds.as_slice(), edit dst: header.as_mut_slice())!=CORE_ALLOCATION_REFUSED: return false
+	kinds[0]=35
+	return core_vm_extend(v1: one, kinds: kinds.as_slice(), edit dst: full.as_mut_slice())==CORE_INVALID_PLAN
+
+@export_abi
+pub fn test_core_geometry_zero_space() -> bool:
+	facets no_gc, fuel
+	var kinds: FixedArray[u32, 1]=fixed_new()
+	var row: FixedArray[u8, 100]=fixed_new()
+	let style=b"SIR1\x00\x00\x00\x00\x00\x00\x00\x00"
+	if core_vm_record(kinds: kinds.as_slice(), index: 0, parent: CORE_NO_PARENT, version: 1, w: 0, h: 0, style:, edit dst: row.as_mut_slice())!=0: return false
+	if core_vm_record(kinds: kinds.as_slice(), index: 0, parent: CORE_NO_PARENT, version: 1, w: 0, h: -1, style:, edit dst: row.as_mut_slice())!=CORE_INVALID_PLAN: return false
+	if core_vm_record(kinds: kinds.as_slice(), index: 0, parent: CORE_NO_PARENT, version: 0, w: 0, h: 0, style:, edit dst: row.as_mut_slice())!=CORE_INVALID_PLAN: return false
+	return core_vm_record(kinds: kinds.as_slice(), index: 1, parent: CORE_NO_PARENT, version: 2, w: 0, h: 0, style:, edit dst: row.as_mut_slice())==CORE_INVALID_PLAN

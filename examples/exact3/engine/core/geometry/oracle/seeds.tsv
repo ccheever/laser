@@ -116,3 +116,17 @@ binding_flags	prop>=32 and prop<=35	prop>=32 and prop<35
 binding_flags	if prop==15 and (bits&2)!=0	if prop==15
 segment_edges	x>=cols or y>=rows	x>=cols or y>rows
 segment_edges	x>=cols or y>=rows	x>cols or y>=rows
+text_workspace	if c==4294967295: return CORE_INVALID_PLAN	if c==4294967295: return CORE_OUT_OF_BOUNDS
+text_workspace	if state.len!=3: return CORE_OUT_OF_BOUNDS	if false: return CORE_OUT_OF_BOUNDS
+text_workspace	if grid.len!=4: return false	if grid.len!=4: return true
+intern	if id==0: return pos	if id==0: return CORE_NO_PARENT
+intern	if cmp==0: return pos	if cmp!=0: return pos
+intern	if spans.len>table.len/2	if spans.len>table.len*2
+intern	if table[pos]!=0: return table[pos]-1	if table[pos]!=0: return table[pos]
+empty_plan	if start!=text.len	if false
+empty_plan	if v1.len<20	if v1.len<=20
+empty_plan	if not core_kind_wire(kinds[i])	if false
+empty_plan	dst.len<v1.len or dst.len-v1.len<4	dst.len<v1.len and dst.len-v1.len<4
+zero_space	w<0 or h<0	w<0 and h<0
+zero_space	w<0 or h<0	w<=0 or h<0
+zero_space	w<0 or h<0	w<0 or h<=0

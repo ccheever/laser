@@ -178,3 +178,28 @@ p.write_text(s)
 p=src/"layout_seam/eligibility.rs"
 s=section(p.read_text(),"        let mut result = Self {","        if kind.metadata {",(here/"inspect.rs").read_text())
 p.write_text(s)
+p=src/"vm/layout.rs"
+s=p.read_text().replace("constants: alloc::collections::BTreeMap<&'a str, usize>,",
+    "pool:Vec<u8>, spans:Vec<u64>, table:Vec<u32>,").replace("constants: Default::default(),",
+    "pool:Vec::new(), spans:Vec::new(), table:Vec::new(),")
+s=section(s,"        self.refs\n", "        Ok(())","""        if self.spans.len()>=self.table.len()/2{
+            let n=self.table.len().max(4);
+            self.table.try_reserve(n*2-self.table.len())?;
+            self.table.resize(n*2,0);
+            assert!(core_k::core_vm_reindex(&self.pool,&self.spans,&mut self.table).unwrap());
+        }
+        let at=self.pool.len();
+        self.pool.try_reserve(text.len())?;
+        self.pool.extend_from_slice(text.as_bytes());
+        self.spans.push(0);
+        let id=core_k::core_vm_intern(&self.pool,at as u32,self.texts.len() as u32,&mut self.spans,&mut self.table).unwrap() as usize;
+        if id==self.texts.len(){
+            self.texts.push(text);
+        }else{
+            assert!(id<self.texts.len());
+            self.pool.truncate(at);
+            self.spans.pop();
+        }
+        self.refs.push(id);
+""")
+p.write_text(s)

@@ -61,3 +61,14 @@ pub fn test_core_geometry_line_overflow() -> bool:
 	grid[2]=0
 	if core_grid_line(length: 9223372036854775808, count: 2, edit grid: grid.as_mut_slice())!=CORE_INTEGER_OVERFLOW: return false
 	return grid[2]==0
+
+@export_abi
+pub fn test_core_geometry_text_workspace() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64, 3]=fixed_new()
+	var grid: FixedArray[u64, 4]=fixed_new()
+	if core_collapse(part: b"word", edit state: grid.as_mut_slice())!=CORE_OUT_OF_BOUNDS: return false
+	if core_collapse(part: b"word\xff", edit state: state.as_mut_slice())!=CORE_INVALID_PLAN: return false
+	if state[0]!=0 or state[1]!=0 or state[2]!=0: return false
+	if core_grid_start(font: 64, width: 128, spacing: 0, whitespace: 0, edit grid: state.as_mut_slice()): return false
+	return core_grid_line(length: 1, count: 1, edit grid: grid.as_mut_slice())==CORE_OUT_OF_BOUNDS

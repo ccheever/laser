@@ -1,0 +1,23 @@
+fn core_geometry_intern(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var spans: FixedArray[u64, 16]=fixed_new()
+	var small: FixedArray[u32, 8]=fixed_new()
+	var table: FixedArray[u32, 32]=fixed_new()
+	var pos: u32=0
+	var used: u32=0
+	for i in 0..<151:
+		let size=as_u32(data[pos])
+		let expected=as_u32(data[pos+1])
+		pos+=2
+		let pool=data.take(pos+size)
+		var id: u32=0
+		if i<4:
+			id=core_vm_intern(pool:, at: pos, used:, edit spans: spans.as_mut_slice(), edit table: small.as_mut_slice())
+		else:
+			if i==4 and not core_vm_reindex(pool:, spans: spans.as_slice().take(used), edit table: table.as_mut_slice()): return false
+			id=core_vm_intern(pool:, at: pos, used:, edit spans: spans.as_mut_slice(), edit table: table.as_mut_slice())
+		if id!=expected: return false
+		if id==used: used+=1
+		pos+=size
+	if core_vm_reindex(pool: data, spans: spans.as_slice().take(used), edit table: small.as_mut_slice()): return false
+	return used==14 and pos==data.len
