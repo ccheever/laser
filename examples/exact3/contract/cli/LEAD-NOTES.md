@@ -201,6 +201,12 @@ relocation walk. Preserve every column until the last consumer returns.
 
 ## bake
 
+Use `shared/view_sites.lsrk` for `src/bake/tree.rs::emit_node`. Replace
+the allocation and later `sites.insert` with `cli_view_site_add` at
+entry. This call includes `cli_builder_alloc`. Discard the pending
+table on projection failure. In `src/bake/mod.rs` read the published
+site through `cli_view_site_get`.
+
 Stage `shared/tree_builder.lsrk` and `shared/layout_frames.lsrk`.
 Replace `TreeBuilder::new` and `alloc` in `src/bake/tree.rs` with
 `cli_builder_begin` and `cli_builder_alloc`. Pass the view IDs from
@@ -300,3 +306,6 @@ The audit rejected 40 of 40 changes with no timeouts.
 
 The `tree_builder.lsrk` join on 335a4d45 passed 27 cases on each target.
 The audit rejected 40 of 40 changes with no timeouts.
+
+The `view_sites.lsrk` join on 335a4d45 passed 28 cases on each target.
+The audit rejected 31 of 31 changes with no timeouts.

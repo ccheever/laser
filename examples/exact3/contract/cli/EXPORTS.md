@@ -170,3 +170,13 @@ until the kernel accepts the entire operation list.
 | `cli_builder_alloc` | Allocate the next view ID. Return zero on exhaustion. |
 | `cli_builder_root` | Append a previously allocated view in root order. |
 | `cli_builder_publish` | Commit the accepted tree, roots, sites and journal, retiring frames. Reject stale plan or evaluator IDs. |
+
+## View sites
+
+Use [view_sites.lsrk](shared/view_sites.lsrk) alongside tree_builder.lsrk.
+The site table has one `CliViewSite` per view with one u32 node ID.
+
+| Operation | Contract |
+| --- | --- |
+| `cli_view_site_add` | Allocate a view and its site together. Return zero without advancing the builder on failure. |
+| `cli_view_site_get` | Return the node for a one-based view or the absent sentinel. |
