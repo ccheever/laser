@@ -1,5 +1,14 @@
 ## For the lead
 
+Please remove the two semantics duplicates
+from plan/coverage.csv under R6. The assigned rows live in
+semantics/coverage.csv. The independent audit specifies wc -l, which
+gives 244 and 1,499. The parent still uses 245 and 1,500. This group
+cannot change the parent. The join uses schema/wire, schema/rows,
+generated/constants and generated/typed, with texts/requests directly
+after texts/hour. The evidence file is written in scratch. Its path
+is the last output line of a full check. Read the run's file there.
+
 No shared declaration changes. Supply schema/rows and generated typed
 accessors once. The standalone harness freezes the schema group's K
 output in oracle/typed.lsrk. Omit this snapshot from a production join.

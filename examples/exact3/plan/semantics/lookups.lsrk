@@ -19,6 +19,7 @@ fn plan_fetch_named(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8]
 @export_abi
 pub fn plan_fetch_parts(start, len, count: u32) -> u64:
 	certify no_alloc
+	if start>count or len>count-start: return 4294967295
 	let it=plan_range_iter(span: PlanRange(start:, len:), limit: count)
 	return as_u64(it.front)|(as_u64(it.back)<<32)
 
@@ -71,10 +72,14 @@ fn plan_route_guard_resources(s: Slice[u8], edit dst: Arena[u32]) -> bool:
 		if i<s.len: i+=1
 	return true
 
+@export_abi
+pub fn plan_semantics_static(name: Slice[u8]) -> bool:
+	return base_compare(a: name, b: PLAN_STATIC_PAGES)==0
+
 // An empty list succeeds. Refusal restores the caller's two lengths.
 fn plan_route_static_pages(name, bytes: Slice[u8], edit dst: Arena[u8], edit pages: Arena[PlanText]) -> bool:
 	facets no_gc, fuel
-	if base_compare(a: name, b: PLAN_STATIC_PAGES)!=0: return false
+	if not plan_semantics_static(name): return false
 	var slots: Arena[PlanValuesSlot]=arena_new(0)
 	var items: Arena[PlanValue]=arena_new(0)
 	var r=plan_reader_new()
@@ -104,6 +109,11 @@ fn plan_route_static_pages(name, bytes: Slice[u8], edit dst: Arena[u8], edit pag
 	return plan_writer_rollback(edit dst:, mark:)
 
 fn plan_resource_each(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], each: PlanRange, edit list: PlanCode, edit key: PlanCode) -> bool:
+	if each.len==0: return false
+	let n=tables.at(PLAN_TABLE_ARGS).rows
+	if each.start>=n or (each.len>1 and each.start+1>=n):
+		list.offset=PLAN_NONE
+		return false
 	if each.len<2: return false
 	let a=plan_args_read(t: tables.at(PLAN_TABLE_ARGS), cells:, data:, id: each.start)
 	let b=plan_args_read(t: tables.at(PLAN_TABLE_ARGS), cells:, data:, id: each.start+1)
@@ -114,13 +124,15 @@ fn plan_resource_each(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u
 fn plan_view_event_name(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], text, code: Slice[u8], handler: PlanHandlersRow) -> PlanText:
 	let absent=PlanText(offset: PLAN_NONE, len: 0, lent: true)
 	if handler.event.wire!=8 or handler.args.len!=1: return absent
+	if handler.args.start>=tables.at(PLAN_TABLE_ARGS).rows: return PlanText(offset: PLAN_NONE, len: 1, lent: true)
 	let arg=plan_args_read(t: tables.at(PLAN_TABLE_ARGS), cells:, data:, id: handler.args.start)
 	let body=arg.expr
-	if body.len!=6 or not plan_code_fit(span: body, limit: code.len): return absent
+	if not plan_code_fit(span: body, limit: code.len): return PlanText(offset: PLAN_NONE, len: 1, lent: true)
+	if body.len!=6: return absent
 	let raw=code.tail(body.offset)
 	if raw[0]!=2 or raw[5]!=40: return absent
 	let id=raw.read_u32_le(1)
-	if id>=spans.len: return absent
+	if id>=spans.len: return PlanText(offset: PLAN_NONE, len: 1, lent: true)
 	let s=spans.at(id)
 	if s.len<12 or not text.eq_at(s.offset, b"exact:event:"): return absent
 	return PlanText(offset: s.offset+12, len: s.len-12, lent: true)

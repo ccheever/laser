@@ -140,7 +140,7 @@ fn main() {
     let mut b = PlanBuilder::from_plan(p);
     let route = b.route("home", "/", None, false, false);
     let mut q = b.plan().clone();
-    q.routes[route.0 as usize].pages = StrId(q.strings.len() as u32);
+    q.routes[route.0 as usize].pages = StrId(u32::try_from(q.strings.len()).unwrap());
     q.strings.push(STATIC_PAGES);
     for v in [
         Value::list(vec![]),
@@ -150,7 +150,7 @@ fn main() {
         let raw = v.to_bytes();
         q.routes[route.0 as usize].pages_args = Bytes {
             offset: 0,
-            len: raw.len() as u32,
+            len: u32::try_from(raw.len()).unwrap(),
         };
         q.data = raw.into();
         println!("{:?}", q.route_static_pages(&q.routes[route.0 as usize]));

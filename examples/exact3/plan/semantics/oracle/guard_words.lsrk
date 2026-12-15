@@ -1,0 +1,20 @@
+pub fn test_plan_source_tags() -> bool:
+	let ordinary=plan_unscoped(b"other")
+	let runner=plan_unscoped(b"exactPage")
+	if ordinary.kind!=0 or ordinary.host_owned or runner.kind!=1 or not runner.host_owned: return false
+	for i in 0..<5:
+		let s=PlanResourceSource(kind: i, host_owned: false)
+		if plan_host_owned(s)!=(i==1 or i==2): return false
+		if plan_account_scoped(s)!=(i>=2): return false
+	let owned=PlanResourceSource(kind: 4, host_owned: true)
+	return plan_host_owned(owned) and plan_account_scoped(owned) and not plan_is_css_family_name(b"\xff")
+
+pub fn test_plan_css_escape_boundaries() -> bool:
+	if plan_hatch_platform_bit(b"IOS")!=0 or not plan_is_css_family_name(b"a9"): return false
+	if plan_semantics_escape(s: b"\\\n", i: 0) or not plan_semantics_escape(s: b"\\", i: 0): return false
+	if plan_semantics_after_escape(s: b"\\9afF ", start: 0)!=6: return false
+	if plan_semantics_after_escape(s: b"\\9g", start: 0)!=2: return false
+	if plan_semantics_after_escape(s: b"\\a", start: 0)!=2: return false
+	if plan_semantics_after_escape(s: b"\\é!", start: 0)!=3: return false
+	if plan_semantics_after_escape(s: b"\\", start: 0)!=1: return false
+	return plan_semantics_after_escape(s: b"\\9!", start: 0)==2

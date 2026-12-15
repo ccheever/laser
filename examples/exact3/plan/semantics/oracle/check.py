@@ -5,18 +5,19 @@ from pathlib import Path
 src = Path.cwd()
 env = os.environ
 laser = env['LASER']
-rust = Path(env['RUST_TREE'])
+rust = Path(env['RUST_TREE']).resolve() if 'RUST_TREE' in env else None
 target = Path(env['CARGO_TARGET_DIR'])
 work = Path(tempfile.mkdtemp(prefix='semantics.', dir=env['TMPDIR']))
 print(work, flush=True)
 result = dict(exact3_pin='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
-              compiler_pin='378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe',
+              compiler_pin=env.get('K_PIN') or env['LASER_PIN'],
+              compiler_sha256=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest(),
               host=platform.platform(), rungs={'1':[], '2':[], '3':[]}, ok=False)
 
 def clean(s):
     for path,token in [(work,'$WORK'),(src,'$SRC'),(src.parent,'$PLAN'),(rust,'$RUST_TREE'),
                        (target,'$CARGO_TARGET_DIR'),(laser,'$LASER')]:
-        s=s.replace(str(path),token)
+        if path is not None: s=s.replace(str(path),token)
     return s
 
 def run(rung,*args,cwd=work,reject=False):
@@ -55,6 +56,12 @@ def build(name,code,wasm=False):
         run(1,laser,'build',path,'--release','--lean','--target=wasm32','-o',name+'.wasm')
 
 def replay(name,code,tests,edits):
+    assert gzip.decompress((src/'oracle'/(name+'.txt.gz')).read_bytes())==tests.encode(),name
+    groups={'validation':['base','topology','validate'],'edits':['design','lookups']}
+    for group in [name]+groups.get(name,[]):
+        extra = src/'oracle'/('guard_'+group+'.lsrk')
+        if extra.exists():
+            tests+=extra.read_text()
     path=name+'test.lsrk'
     (work/path).write_text(code+tests)
     run(2,laser,'test',path,'--json')
@@ -65,11 +72,25 @@ def replay(name,code,tests,edits):
         run(2,laser,'test',path,reject=True)
         result['rungs']['2'][-1]['edit']=[old,new]
 
+def build_rust():
+    global libraries, exact_plan
+    log=run(2,'cargo','build','--offline','--locked','--release','-p','exact-plan','--message-format=json',cwd=rust)
+    messages=[json.loads(line) for line in log.splitlines() if line.startswith('{')]
+    artifacts=[(m['target']['name'],Path(f)) for m in messages if m.get('reason')=='compiler-artifact'
+               for f in m['filenames'] if f.endswith('.rlib')]
+    libraries=[p for _,p in artifacts]
+    exact_plan,=[p for name,p in artifacts if name=='exact_plan']
+    assert all(p.is_file() for p in libraries)
+    result['rlibs']=len(libraries)
+    run(2,'rustc','--edition=2021','-O',src.parent/'oracle/debug_table.rs','-o','debugtable')
+    debug=run(2,'./debugtable')
+    assert debug.strip()==(src.parent/'debug.lsrk').read_text().strip()
+    result['unicode_scalars']=0x110000-0x800
+
 def compile_rust(name,*flags):
-    release=target/'release'
-    deps=sorted(set(p.parent for p in release.rglob('*.rlib')))
+    deps=sorted({p.parent for p in libraries})
     run(2,'rustc','--edition=2021','-Copt-level=3','-Clto=thin','-Ccodegen-units=1','-Cpanic=abort',work/(name+'.rs'),
-        '--extern','exact_plan='+str(release/'libexact_plan.rlib'),
+        '--extern','exact_plan='+str(exact_plan),
         *['-Ldependency='+str(d) for d in deps],*flags,'-o',work/name,cwd=rust)
 
 def prepare_tables():
@@ -125,6 +146,7 @@ def component_tests(code):
 def integrated():
     from adapter.overlay import prepare
     tree=prepare(work,rust)
+    assert all((tree/p.relative_to(rust)).read_bytes()==p.read_bytes() for p in (rust/'plan/tests').rglob('*.rs'))
     for path in [rust,tree]:
         for crate in ['exact-plan','exact-plan-analysis']:
             log=run(3,'cargo','test','--offline','--locked','-p',crate,cwd=path)
@@ -140,6 +162,14 @@ def integrated():
     shutil.copy(work/'probes.rs',tree/'plan/examples')
     actual=run(3,'cargo','run','--offline','--locked','--quiet','-p','exact-plan','--example','probes',cwd=tree)
     assert actual.endswith(expected)
+    stock=work/'stock'
+    shutil.copytree(rust,stock,symlinks=True)
+    for path in (stock,tree):
+        (path/'plan/examples').mkdir(exist_ok=True)
+        shutil.copy(src/'oracle/adapter/refusals.rs',path/'plan/examples')
+        answers=run(3,'cargo','run','--offline','--locked','--quiet','-p','exact-plan','--example','refusals',cwd=path)
+        assert answers.endswith("12 refusals, ownership precedence, empty slice, and interned suffix agree\n")
+    result['panic_cases']=12
     result['extra_output_lines']=len(expected.splitlines())
     result['extra_sha256']=hashlib.sha256(expected.encode()).hexdigest()
 
@@ -181,6 +211,17 @@ def validation_tests(code):
     helpers=query[query.index('{'):query.index('// Case 1:')]
     (work/'settled_case.rs').write_text(helpers+'let (p,_,_,_,_)=include!("settled.rs"); vector(&p);}')
     shutil.copy(src/'oracle/settled.rs',work)
+    pages=text.split('fn paginated_resources_negotiate_and_validate_before_loading() {')[1]
+    setup=pages.split('    let plain =')[0]+'    builder.resource_pages'+pages.split('    builder.resource_pages')[1].split('    let bytes =')[0]
+    faults=pages[pages.index('    refuse(|bad|'):pages.index('    let mut orphan')]
+    faults+='''refuse(|bad| bad.resources[0].placeholder_value.len=1);
+        refuse(|bad| bad.types[0].kind=TypeKind::Bool);
+        refuse(|bad| bad.resources[0].each=ArgsRange{start:0,len:2});
+        refuse(|bad| bad.resource_pages[0].query_key_expr.offset=0);
+        refuse(|bad| {bad.resources[0].source=StrId(u32::try_from(bad.strings.len()).unwrap()); bad.strings.push("exactPage");});
+        refuse(|bad| {bad.list_maxima.clear();bad.resource_pages[0].max_pages=0;});'''
+    (work/'pages.rs').write_text('{'+setup+'vector(&plan); let refuse=|f:fn(&mut Plan)|{let mut bad=plan.clone();f(&mut bad);if bad.resource_pages[0].next_expr.len==u32::MAX {assert!(Plan::decode(&bad.encode()).is_err());} else {vector(&bad);}};'+faults+'}')
+    shutil.copy(src/'oracle/adapter/labels.rs',work)
     shutil.copy(src/'oracle/validate.rs',work)
     compile_rust('validate')
     cases=run(2,'./validate').split('---\n')[1:]
@@ -200,9 +241,9 @@ def source_tests(code):
 
 def full():
     lead=join('../types','../entry','../vendor/base/text','../reader','../writer','../debug','../pool')
-    rows=join('../schema/wire','../schema/rows','oracle/typed')
+    rows=join('../schema/wire','../schema/rows','../generated/constants','../generated/typed')
 
-    deps='code/patch code/layout code/bytecode code/decode code/asm code/unsettled code/page values/slots values/scalar values/shared values/text values/value texts/hour texts/common texts/strings texts/locales'
+    deps='code/patch code/layout code/bytecode code/decode code/asm code/unsettled code/page values/slots values/scalar values/shared values/text values/value texts/hour texts/requests texts/common texts/strings texts/locales'
     code=lead+rows+join('paths','sources','components','topology')+join(*['../'+n for n in deps.split()])+join('base','validate','lookups','edits','design','diagnostics')
     if sys.argv[1:]!=['build']:
         code+=prepare_tables()+join('oracle/adapter/components','oracle/adapter/validation','oracle/adapter/edits','oracle/adapter/diagnostics')
@@ -244,7 +285,7 @@ def main():
     if sys.argv[1:]==['build']: return full()
     result['rustc']=run(2,'rustc','--version').strip()
     assert result['rustc'].startswith('rustc 1.100.1 ')
-    run(2,'cargo','build','--offline','--locked','--release','-p','exact-plan',cwd=rust)
+    build_rust()
     tests=(rust/'plan/tests/format.rs').read_text().split('fn font_sources_are_portable_local_relative_paths()')[1].split('///')[0]
     cases=re.findall(r'build\((".*?")\)',tests)+re.findall(r'^        (".*"),$',tests,re.M)
     assert len(cases)==14
@@ -266,6 +307,7 @@ def main():
     result['wasm']=checks
     full()
     mutation_receipt()
+    assert result['compiler_sha256']==hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()
     assert result['diagnostics']==45 and result['components']==174 and result['edits']==8
     result['files']={'plan/src/components.rs':3,'plan/src/lib.rs':3}
     result['mutations_rejected']=sum('edit' in x for x in result['rungs']['2'])
@@ -275,4 +317,5 @@ try:
     main()
 finally:
     if not sys.argv[1:]:
-        (src/'evidence.json').write_text(json.dumps(result,indent=2)+'\n')
+        (work/'evidence.json').write_text(json.dumps(result,indent=2)+'\n')
+        print(work/'evidence.json', flush=True)
