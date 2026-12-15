@@ -1,0 +1,38 @@
+// Regressions selected by kmutate, including internal representation invariants.
+pub fn test_oa_frame_flight_name() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,64]=fixed_new()
+  let expected=b"auth.flight.e0030a19e74580a6.r42"
+  let n=oa_key(binding: b"auth.access",kind: 2,slot: 42,edit dst: dst.as_mut_slice())
+  return n==expected.len and dst.as_slice().eq_at(0,expected)
+
+pub fn test_oa_frame_refresh_lengths() -> bool:
+  facets no_gc, fuel
+  var d: FixedArray[u8,65]=fixed_new()
+  d[64]=97
+  if not oa_digest(s: b"a",edit dst: d.as_mut_slice()): return false
+  let x=oa_span(p: 64,n: 1)
+  if oa_valid_refresh(d: d.as_slice(),x:,y: oa_span(p: 0,n: 63)): return false
+  if not oa_digest(s: b"",edit dst: d.as_mut_slice()): return false
+  return not oa_valid_refresh(d: d.as_slice(),x: 0,y: oa_span(p: 0,n: 64))
+
+pub fn test_oa_frame_scalar_compaction() -> bool:
+  facets no_gc, fuel
+  var m: FixedArray[u64,135]=fixed_new()
+  var dst: FixedArray[u8,16]=fixed_new()
+  m[48]=1
+  m[49]=42
+  m[50]=1
+  m[51]=7
+  m[53]=1000000000
+  m[55]=oa_span(p: 1,n: 1)
+  if not oa_compact(edit m: m.as_mut_slice(),d: b"xx",edit dst: dst.as_mut_slice()): return false
+  return m[0]==1 and m[48]==1 and m[49]==42 and m[50]==1 and m[51]==7 and m[53]==1000000000 and m[55]==oa_span(p: 0,n: 1)
+
+pub fn test_oa_record_positional_tail() -> bool:
+  facets no_gc, fuel
+  var r: FixedArray[u64,12]=fixed_new()
+  var dst: FixedArray[u8,128]=fixed_new()
+  if oa_record(s: b"[1,\"secret\",0,2,\"i\",\"s\",null,null]",edit r: r.as_mut_slice(),edit dst: dst.as_mut_slice()): return false
+  if not oa_record(s: b"[1,\"secret\",0,2,\"i\",\"s\",null,null,null]",edit r: r.as_mut_slice(),edit dst: dst.as_mut_slice()): return false
+  return r[1]==2 and r[3]==0
