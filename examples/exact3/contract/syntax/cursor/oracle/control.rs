@@ -60,6 +60,7 @@ fn diagnostics(s: &str, dst: &mut Vec<u8>) {
     }
 }
 fn main() {
+    arguments();
     declarations();
     expectations();
     names();
@@ -540,4 +541,128 @@ fn declarations() {
     }
     std::fs::write("declarations.bin", out).unwrap();
     println!("{} declaration vectors", inputs.len() * 2);
+}
+
+fn arg_span(out: &mut Vec<u8>, s: cs_capture::Span) {
+    for x in [s.line, s.col, s.end_col, s.source_id] {
+        put(out, x as usize);
+    }
+}
+fn arguments() {
+    use cs_capture::Expr;
+    let mut out = vec![];
+    let mut inputs: Vec<String> = [
+        "()",
+        "(1)",
+        "(a=1)",
+        "(a.b=1)",
+        "(a . b . c = 2)",
+        "(if=1,)",
+        "(apple.value=3, 1, 2)",
+        "(1, x=2, a.b.c=3,)",
+        "(apple.if=1)",
+        "(a: 1)",
+        "(if: 1)",
+        "(x=1, y: 2)",
+        "(a=1 2)",
+        "(1 b.c=2)",
+        "(a.b=2",
+        "(1",
+        "(a.b=1, c.d=2, a.b=3)",
+        "(web.key=2,\n android.x=3)",
+    ]
+    .into_iter()
+    .map(String::from)
+    .collect();
+    let mut seed = 0x8219_1077u32;
+    for _ in 0..40 {
+        let mut s = String::from("(");
+        for i in 0..1 + seed % 6 {
+            if i != 0 {
+                s.push_str(", ");
+            }
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            s.push_str(
+                ["", "x=", "a.b=", "one . two . three =", "none=", "a . if="]
+                    [(seed >> 16) as usize % 6],
+            );
+            s.push_str(&(seed % 100).to_string());
+        }
+        if seed & 1 == 1 {
+            s.push(',');
+        }
+        s.push(')');
+        inputs.push(s);
+    }
+    for s in &inputs {
+        let (result, pos, last, ranges) = parser::args_capture(s);
+        text(&mut out, s);
+        put(&mut out, pos);
+        put(&mut out, last);
+        put(&mut out, ranges.len());
+        for (a, b) in ranges {
+            arg_span(&mut out, a);
+            arg_span(&mut out, b);
+        }
+        match result {
+            Err(e) => {
+                put(
+                    &mut out,
+                    match e.id {
+                        "syntax-named-argument" => 25,
+                        "syntax-expected" => 8,
+                        id => panic!("{s:?} {id}"),
+                    },
+                );
+                arg_span(&mut out, e.span);
+                text(&mut out, &e.message);
+            }
+            Ok(args) => {
+                put(&mut out, 0);
+                put(&mut out, args.len());
+                for arg in args {
+                    put(&mut out, parser::arg_position(&arg) as usize);
+                    arg_span(&mut out, arg.span());
+                    let number = if let Expr::NamedArg(key, value, _) = arg {
+                        text(&mut out, &key);
+                        *value
+                    } else {
+                        text(&mut out, "");
+                        arg
+                    };
+                    let Expr::Number(n, _) = number else {
+                        panic!("{s:?}")
+                    };
+                    out.extend(n.to_le_bytes());
+                }
+            }
+        }
+    }
+    std::fs::write("args.bin", out).unwrap();
+    println!("{} argument vectors", inputs.len());
+    let mut out = vec![];
+    let cases = [
+        "else",
+        "else\n",
+        "else thing",
+        "else if",
+        "else =",
+        "else\n  y\n",
+        "else 4",
+        "else {",
+        "else:",
+    ];
+    for s in cases {
+        text(&mut out, s);
+        let (pos, error) = parser::after_else_capture(s);
+        put(&mut out, pos);
+        if let Some(e) = error {
+            assert_eq!(e.id, "syntax-expected-newline");
+            text(&mut out, &e.message);
+        } else {
+            text(&mut out, "");
+        }
+    }
+    std::fs::write("after_else.bin", out).unwrap();
+    println!("{} else vectors", cases.len());
 }

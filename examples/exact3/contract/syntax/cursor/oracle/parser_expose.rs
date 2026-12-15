@@ -210,3 +210,30 @@ pub fn declaration_capture(
         .collect();
     (result, p.pos, events)
 }
+
+/// Original call parser after the opening parenthesis. Return the
+/// expression positions and nesting state even on a missing delimiter.
+pub fn args_capture(
+    src: &str,
+) -> (
+    Result<Vec<Expr>, SyntaxError>,
+    usize,
+    usize,
+    Vec<(Span, Span)>,
+) {
+    let mut p = Parser::for_file(Lexer::tokenize(src, 1).unwrap(), src);
+    p.expect_punct("(").unwrap();
+    let args = p.call_args();
+    (args, p.pos, p.last, p.expression_ranges)
+}
+
+pub fn arg_position(arg: &Expr) -> u32 {
+    arg.expression_id().unwrap().get()
+}
+
+pub fn after_else_capture(src: &str) -> (usize, Option<SyntaxError>) {
+    let mut p = Parser::for_file(Lexer::tokenize(src, 1).unwrap(), src);
+    p.expect_word("else").unwrap();
+    let result = p.after_else("if");
+    (p.pos, result.err())
+}
