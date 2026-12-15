@@ -1,4 +1,4 @@
-fn cl_term_caps(edit m: Slice[u64], edit b: Slice[u8], mask: u64) -> bool:
+fn cl_term_caps(edit m: Slice[u64], edit b: Slice[u8], mask: u64) -> unit:
   if mask!=0 and (mask&(mask-1))!=0:
     let _=cl_term_put(edit m:, edit b:, word: b" Apply these caps together.")
   if (mask&2)!=0:
@@ -9,11 +9,9 @@ fn cl_term_caps(edit m: Slice[u64], edit b: Slice[u8], mask: u64) -> bool:
     let _=cl_term_put(edit m:, edit b:, word: b" Before flattening, cap the outer list and each inner list with `lists.slice(0, 1).map(items => items.slice(0, 1)).flat()`.")
   if (mask&1)!=0:
     let _=cl_term_put(edit m:, edit b:, word: b" Cap each list before iterating, for example `items.slice(0, 1)`.")
-  return m[21]==0
 
-fn cl_term_incomplete(edit m: Slice[u64], edit b: Slice[u8]) -> bool:
+fn cl_term_incomplete(edit m: Slice[u64], edit b: Slice[u8]) -> unit:
   let _=cl_term_put(edit m:, edit b:, word: b" This is a fault in the analysis, not in the app. Report this diagnostic with its source location.")
-  return m[21]==0
 
 fn cl_term_message(edit m: Slice[u64], edit b: Slice[u8], p: Slice[u32], text: Slice[u8], site_name: u64, q: u32) -> u64:
   let root=as_u32(m[q+6])
@@ -50,7 +48,7 @@ fn cl_term_message(edit m: Slice[u64], edit b: Slice[u8], p: Slice[u32], text: S
       else:
         let _=cl_term_copy_name(edit m:, edit b:, name: site_name)
         let _=cl_term_put(edit m:, edit b:, word: b" has an upper bound of ")
-        let _=cl_term_decimal(edit m:, edit b:, n: m[q+5])
+        cl_term_decimal(edit m:, edit b:, n: m[q+5])
         let _=cl_term_put(edit m:, edit b:, word: b" list steps in one evaluation. The limit is 65,536.")
     else:
       if m[root]==0:
@@ -64,11 +62,11 @@ fn cl_term_message(edit m: Slice[u64], edit b: Slice[u8], p: Slice[u32], text: S
         let _=cl_term_copy_name(edit m:, edit b:, name: names)
         let _=cl_term_put(edit m:, edit b:, word: b")")
       let _=cl_term_put(edit m:, edit b:, word: b". The compiler cannot establish that it stays within 65,536 steps.")
-    let _=cl_term_caps(edit m:, edit b:, mask:)
+    cl_term_caps(edit m:, edit b:, mask:)
     if (mask&1)!=0 and state:
       let _=cl_term_put(edit m:, edit b:, word: b" Or declare a bounded list type on the state slot, for example `state items: Item[256] = ...`.")
   if incomplete:
-    let _=cl_term_incomplete(edit m:, edit b:)
+    cl_term_incomplete(edit m:, edit b:)
   return cl_term_range(m:, start:)
 
 fn cl_term_row_message(edit m: Slice[u64], edit b: Slice[u8], site_name: u64, names: u64, tag: u32, mask: u64) -> u64:
@@ -84,12 +82,12 @@ fn cl_term_row_message(edit m: Slice[u64], edit b: Slice[u8], site_name: u64, na
     let _=cl_term_copy_name(edit m:, edit b:, name: names)
     let _=cl_term_put(edit m:, edit b:, word: b").")
     if tag==19:
-      let _=cl_term_incomplete(edit m:, edit b:)
+      cl_term_incomplete(edit m:, edit b:)
     else if tag==10:
       let _=cl_term_put(edit m:, edit b:, word: b" Each visit can render a separate row, even when visits share a route. A fixed bound requires a limit on how many visits the view can render.")
     else if tag!=17 and tag!=18:
       let _=cl_term_put(edit m:, edit b:, word: b" Cap the unbounded subjects of this loop and its enclosing loops.")
-      let _=cl_term_caps(edit m:, edit b:, mask:)
+      cl_term_caps(edit m:, edit b:, mask:)
   return cl_term_range(m:, start:)
 
 // Spans are a root followed by directories of mapped and checked spans.

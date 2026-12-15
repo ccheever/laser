@@ -140,8 +140,8 @@ fn cl_term_derives(edit m: Slice[u64], p: Slice[u32], text: Slice[u8], code: Sli
     if not owned:
       let v=cl_term_copy(edit m:, v: value, size:)
       m[dst]=as_u64(v)
-    let _=cl_term_link(edit m:, q: size, target: as_u32(m[value]), fallback: m[value+4])
-    let _=cl_term_link(edit m:, q: as_u32(m[dst+1]), target: steps, fallback: CL_TERM_PLAN)
+    cl_term_link(edit m:, q: size, target: as_u32(m[value]), fallback: m[value+4])
+    cl_term_link(edit m:, q: as_u32(m[dst+1]), target: steps, fallback: CL_TERM_PLAN)
     if not cl_term_site(edit m:, tag: 1, id: i, handler: 0, steps:, instances: as_u32(m[scope+1])): return false
   return m[21]==0
 
@@ -177,7 +177,7 @@ fn cl_term_requests(edit m: Slice[u64], p: Slice[u32], text: Slice[u8], code: Sl
       scope=cl_term_member(edit m:, id: i, v: item)
       let key=cl_term_evaluate(edit m:, p:, text:, code:, at: at+2, scope:)
       steps=cl_term_pair(edit m:, op: 4, a: subject.steps, b: key.steps)
-      let _=cl_term_link(edit m:, q: as_u32(m[resource]), target: instances, fallback: input)
+      cl_term_link(edit m:, q: as_u32(m[resource]), target: instances, fallback: input)
     let at=cl_term_row(p:, table: 11, i: page)
     if page<pages and p[at]==i:
       page+=1
@@ -239,6 +239,6 @@ fn cl_term_states(edit m: Slice[u64], p: Slice[u32], text: Slice[u8], code: Slic
       var initial=as_u32(m[r.value])
       if m[s+3]!=0: initial=cl_term_missing(edit m:, x: m[s+3])
       let q=cl_term_pair(edit m:, op: 4, a: initial, b: as_u32(m[s+1]))
-      let _=cl_term_link(edit m:, q: as_u32(m[v]), target: q, fallback: m[v+4])
+      cl_term_link(edit m:, q: as_u32(m[v]), target: q, fallback: m[v+4])
     if not cl_term_site(edit m:, tag: 2, id: i, handler: 0, steps: r.steps, instances: as_u32(m[owner+1])): return false
   return true

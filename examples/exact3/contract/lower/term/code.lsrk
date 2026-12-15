@@ -105,10 +105,9 @@ fn cl_term_take_count(p: Slice[u32], ins: PlanInstruction) -> u32:
   if op>=15 and op<=28: return 2
   return 0
 
-fn cl_term_sum_steps(edit m: Slice[u64], s: u32, q: u32) -> bool:
+fn cl_term_sum_steps(edit m: Slice[u64], s: u32, q: u32) -> unit:
   let steps=cl_term_pair(edit m:, op: 0, a: as_u32(m[s+6]), b: q)
   m[s+6]=as_u64(steps)
-  return true
 
 fn cl_term_exec(edit m: Slice[u64], p: Slice[u32], text: Slice[u8], scope: ClScope, ins: PlanInstruction, s: u32, args: u32, n: u32) -> bool:
   facets fuel
@@ -127,7 +126,7 @@ fn cl_term_exec(edit m: Slice[u64], p: Slice[u32], text: Slice[u8], scope: ClSco
     let d=cl_term_derive(m:, id: a)
     v=as_u32(m[d])
     if p[cl_term_row(p:, table: 1, i: a)+3]!=0:
-      let _=cl_term_sum_steps(edit m:, s:, q: as_u32(m[d+1]))
+      cl_term_sum_steps(edit m:, s:, q: as_u32(m[d+1]))
   else if op==8:
     v=as_u32(m[as_u32(m[29])+a])
     if m[39]==2: v=cl_term_copy(edit m:, v:, size: CL_TERM_ONE)
@@ -160,7 +159,7 @@ fn cl_term_exec(edit m: Slice[u64], p: Slice[u32], text: Slice[u8], scope: ClSco
     let r=cl_term_call(edit m:, p:, f: a, args:, n:)
     if m[43]!=0:
       cl_term_iter(edit m:, pc: scope.code_offset+ins.pc)
-    let _=cl_term_sum_steps(edit m:, s:, q: r.steps)
+    cl_term_sum_steps(edit m:, s:, q: r.steps)
     v=r.value
   else if op==34: return cl_term_write(edit m:, p:, id: a, v: x)
   else if op==35 or op==36 or op==41 or op==42 or op==54 or op==55: return true
@@ -222,7 +221,7 @@ fn cl_term_block(edit m: Slice[u64], p: Slice[u32], text: Slice[u8], data: Slice
       var product: u32=1
       if m[39]==1: product=0
       let q=cl_term_pair(edit m:, op: product, a: len, b: per)
-      let _=cl_term_sum_steps(edit m:, s:, q:)
+      cl_term_sum_steps(edit m:, s:, q:)
       let v=cl_term_wrap(edit m:, size: as_u32(m[subject]), item: value, input: m[subject+4], form: 1)
       if m[21]!=0 or not cl_term_push(edit m:, stack: s, v:): return bad
       continue

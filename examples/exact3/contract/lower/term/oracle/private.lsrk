@@ -351,3 +351,74 @@ pub fn test_cl_term_header_fits() -> bool:
   var m: FixedArray[u64,160]=fixed_new()
   if cl_term_begin(edit m: m.as_mut_slice().take_mut(159), buckets: 0): return false
   return cl_term_begin(edit m: m.as_mut_slice(), buckets: 0)
+
+// Graph::pair: product and minimum with zero are zero, sum and maximum
+// with zero and product with one keep the other side, and minimum and
+// maximum of one quantity are that quantity. None of these allocates.
+pub fn test_cl_term_pair_identities() -> bool:
+  var m: FixedArray[u64,400]=fixed_new()
+  if not cl_term_begin(edit m: m.as_mut_slice(), buckets: 17): return false
+  let x=cl_term_num(edit m: m.as_mut_slice(), n: 7)
+  let used=m[20]
+  for op in 0..<6:
+    if op==1 or op==5:
+      if cl_term_pair(edit m: m.as_mut_slice(), op:, a: 0, b: x)!=0: return false
+      if cl_term_pair(edit m: m.as_mut_slice(), op:, a: x, b: 0)!=0: return false
+    if op==0 or op==4:
+      if cl_term_pair(edit m: m.as_mut_slice(), op:, a: 0, b: x)!=x: return false
+      if cl_term_pair(edit m: m.as_mut_slice(), op:, a: x, b: 0)!=x: return false
+    if op>=4 and cl_term_pair(edit m: m.as_mut_slice(), op:, a: x, b: x)!=x: return false
+  if cl_term_pair(edit m: m.as_mut_slice(), op: 1, a: CL_TERM_ONE, b: x)!=x: return false
+  if cl_term_pair(edit m: m.as_mut_slice(), op: 1, a: x, b: CL_TERM_ONE)!=x: return false
+  if m[20]!=used: return false
+  // Number sums and products, and a sum of one quantity, make terms.
+  for op in 2..<4:
+    let q=cl_term_pair(edit m: m.as_mut_slice(), op:, a: 0, b: x)
+    if q==0 or q==x or m[q]!=as_u64(op+1): return false
+  let twice=cl_term_pair(edit m: m.as_mut_slice(), op: 0, a: x, b: x)
+  return twice!=x and m[twice]==1
+
+// Graph::rows names the range remedy for a range size, otherwise the list.
+pub fn test_cl_term_rows_remedy() -> bool:
+  var m: FixedArray[u64,400]=fixed_new()
+  if not cl_term_begin(edit m: m.as_mut_slice(), buckets: 17): return false
+  let n=cl_term_num(edit m: m.as_mut_slice(), n: 9)
+  let range=cl_term_term(edit m: m.as_mut_slice(), op: 11, a: n, b: 0, arg: 0)
+  let a=cl_term_rows(edit m: m.as_mut_slice(), q: range)
+  let b=cl_term_rows(edit m: m.as_mut_slice(), q: n)
+  if m[a]!=10 or m[a+3]!=2 or m[b]!=10 or m[b+3]!=1: return false
+  return cl_term_rows(edit m: m.as_mut_slice(), q: 0)==0 and cl_term_rows(edit m: m.as_mut_slice(), q: CL_TERM_ONE)==CL_TERM_ONE
+
+// A projection of a missing quantity names prefer(input, fallback); a
+// projection of a bound names the fallback.
+pub fn test_cl_term_project_prefers() -> bool:
+  var m: FixedArray[u64,600]=fixed_new()
+  if not cl_term_begin(edit m: m.as_mut_slice(), buckets: 17): return false
+  let row=cl_term_input(tag: 16, id: 3)
+  let reply=cl_term_input(tag: 0, id: 1)
+  let slot=cl_term_input(tag: 2, id: 4)
+  let plan=cl_term_missing(edit m: m.as_mut_slice(), x: CL_TERM_PLAN)
+  let rows=cl_term_missing(edit m: m.as_mut_slice(), x: row)
+  let slots=cl_term_missing(edit m: m.as_mut_slice(), x: slot)
+  let five=cl_term_num(edit m: m.as_mut_slice(), n: 5)
+  let a=cl_term_term(edit m: m.as_mut_slice(), op: 8, a: plan, b: 0, arg: row)
+  let b=cl_term_term(edit m: m.as_mut_slice(), op: 8, a: rows, b: 0, arg: reply)
+  let c=cl_term_term(edit m: m.as_mut_slice(), op: 8, a: five, b: 0, arg: reply)
+  let d=cl_term_term(edit m: m.as_mut_slice(), op: 8, a: slots, b: 0, arg: reply)
+  if not cl_term_solve(edit m: m.as_mut_slice()): return false
+  let ca=as_u32(m[a+6])
+  let cb=as_u32(m[b+6])
+  let cc=as_u32(m[c+6])
+  let cd=as_u32(m[d+6])
+  return m[ca+2]==row and m[cb+2]==reply and m[cc+2]==reply and m[cd+2]==slot and m[a+5]==0
+
+// Solving stops at a capacity refusal instead of finishing the graph.
+pub fn test_cl_term_solve_stops_on_refusal() -> bool:
+  var m: FixedArray[u64,400]=fixed_new()
+  if not cl_term_begin(edit m: m.as_mut_slice(), buckets: 17): return false
+  let two=cl_term_num(edit m: m.as_mut_slice(), n: 2)
+  let three=cl_term_num(edit m: m.as_mut_slice(), n: 3)
+  let q=cl_term_pair(edit m: m.as_mut_slice(), op: 0, a: two, b: three)
+  m[21]=2
+  if cl_term_solve(edit m: m.as_mut_slice()): return false
+  return m[q+4]!=4 and m[q+5]==0

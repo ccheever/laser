@@ -333,6 +333,22 @@ pub fn sample(n: usize) {
     }
 }
 
+// Generated plans that refused a mutant the fixed cases accepted. They are
+// recorded by index into the same seeded sequence.
+pub fn picks(indices: &[usize]) {
+    let mut rng = Random(0x9e3779b97f4a7c15);
+    let last = indices.iter().max().copied().unwrap_or(0);
+    for i in 0..=last {
+        let plan = rng.plan();
+        if indices.contains(&i) {
+            super::record(&format!("pick{i}"), &plan, None, true);
+        }
+        for _ in 0..5 {
+            rng.next();
+        }
+    }
+}
+
 pub fn run() {
     let previous = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {

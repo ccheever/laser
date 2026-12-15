@@ -300,4 +300,6 @@ fn main() {
         record(&format!("work{n}"), &work_size(n, uses).0, None, true);
     }
     apps();
+    // graph.lsrk prefer: a Row input yields only to a reply, mutation or route input.
+    generated::picks(&[41164]);
 }

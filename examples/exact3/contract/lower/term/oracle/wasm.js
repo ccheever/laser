@@ -1,8 +1,9 @@
 const fs = require("node:fs");
 // Node 26 can hang in shutdown after an uncaught assertion. Report the
 // failure and leave without running exit handlers.
+let current = "";
 process.on("uncaughtException", e => {
-    process.stderr.write(String(e && e.stack || e)+"\n");
+    process.stderr.write(String(e && e.stack || e)+"\nwhile replaying "+current+"\n");
     process.reallyExit(1);
 });
 const assert = require("node:assert/strict");
@@ -34,6 +35,7 @@ const files = process.argv.slice(4);
 const lines = (files.length ? files : ["plans.txt"]).flatMap(f => fs.readFileSync(f,"utf8").trim().split("\n"));
 for (const line of lines) {
     const [name,mode,...fields] = line.split(" ");
+    current = name;
     const [plan,text,code,d,spans,w] = fields.map(hex => Buffer.from(hex,"hex"));
     cursor = first;
     const b = slice(Buffer.alloc(2*w.length+1024), 1);
