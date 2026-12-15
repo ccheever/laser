@@ -53,12 +53,19 @@ json = (src/'json.rs').read_text()
 json = replace(json, 'reply', 'crate::transfer::tree(bytes, Some(shape))')
 json = replace(json, 'encode', 'crate::transfer::encode(v, shape)')
 json = replace(json, 'decode', 'crate::transfer::decode(j, shape)')
-json = replace(json, 'write', 'crate::transfer::write(self, out)', '    ')
-(here/'json.rs').write_text(json + '''
-pub(crate) fn received(pairs:Vec<(String, Json)>) -> Json {
-    Json::Object(Object(pairs))
-}
-''')
+# Keep public representations, constructor conversions and formatting glue.
+def section(a,b):
+    return json[json.index(a):json.index(b)]
+items = json[:json.index('impl Object {')].replace('use exact_num::Piece;', '')
+items = items.replace('Clone, PartialEq, Default)]\npub enum Json','Default)]\npub enum Json')
+items = items.replace('Copy, PartialEq)]','Copy)]')
+(here/'json.rs').write_text(items + Path('oracle/adapter/json.rs').read_text()
+    + section('impl FromIterator','impl Json {')
+    + section('impl fmt::Display','impl Index<usize>')
+    + section('impl PartialEq<bool>', 'impl PartialEq<str>')
+    + section('impl From<bool>', 'impl From<i64>')
+    + section('impl From<f64>', 'impl From<Json>')
+    + json[json.rindex('#[cfg(test)]'):])
 parse = (src/'parse.rs').read_text()
 parse = replace(parse, 'parse', 'crate::transfer::tree(bytes, None).map(|r|r.fields)')
 codes = parse.split('enum Code {', 1)[1].split('}', 1)[0]
