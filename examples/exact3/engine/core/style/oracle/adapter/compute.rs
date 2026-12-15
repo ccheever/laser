@@ -47,7 +47,7 @@ fn materialize(f: &[u32; 232], ext: &[u32]) -> Result<ComputedStyle, CoreFault> 
     s.position = a(14) as u8;
     s.relative = s.position != 0;
     s.insets = core::array::from_fn(|i| get(19 + i));
-    s.wrap = a(23) as u8;
+    s.wrap = a(23) as u16;
     s.gap = [get(24), get(25)];
     s.justify = a(26) as u16;
     s.align_content = a(27) as u16;
