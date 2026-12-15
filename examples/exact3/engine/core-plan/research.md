@@ -399,3 +399,33 @@ row zero, which the Rust harness now asserts. The lookup and retarget
 mutants both fail, each with 17/18 passing tests. The unmutated run
 passed 18/18, covering 1,223 operations across 17 traces plus one
 private test. There were 465 certified sites and 466 residual checks.
+
+## Fifth combined run, frozen at d45a2a5d3 plus the lead join
+
+The snapshot predates the armed copies and arithmetic extension.
+The index replay passed 16/16 and all 71 seeded mutants failed. Session
+passed 26/26 and caught 43 mutations. The stock and adapted plan suites
+each passed 457 and failed the same census. Both cost runs passed 25
+with six ignored. Stock retained 149,600 bytes for one row, 81,677,684
+for 10,000 and 8,153 per additional row. The four-arena overlay retained
+154,008, 81,682,092 and 8,153 respectively. Adapted public session calls
+matched 724/724. Both census outputs again had the same digest.
+
+Catalogue passed 1/1 on 28, bytecode 8/8 on 74 with two mutations,
+paint 11/11 on 166 with three, display 1/1 on 292 with one, and sites
+1/1 on 113 with one. Clocks and native failed as at 95645d51d.
+Links now fails with 16 Rust errors, including the following.
+
+```
+error[E0425]: cannot find value `Str` in this scope
+  --> $PORT/links/oracle/public.rs:65:26
+error[E0425]: cannot find value `Float` in this scope
+  --> $PORT/links/oracle/public.rs:66:24
+error[E0425]: cannot find value `Int` in this scope
+  --> $PORT/links/oracle/public.rs:66:51
+```
+
+LEAD-NOTES.md requests all three --externs and a column replay.
+The previous 85-vector links check passed before the harness change.
+The combined command stayed red. All seven joined stages passed, with
+1,330/2,722 certified helper sites and 181/181 import sites.
