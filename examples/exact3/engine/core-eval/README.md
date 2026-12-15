@@ -87,7 +87,10 @@ recorded run. Use a separate target directory for concurrent jobs.
 - Pass one dispatch word and one operand per lowered instruction. The
   high half of the dispatch word holds the byte offset. The low bytes
   identify the opcode and call, with the next two bytes reserved for
-  outer markers. K checks jumps and table references.
+  outer markers. K checks jumps and table references. Each step PC
+  uses binary search in the sorted marker array. Code 32767 in the
+  15-bit index field tells the adapter to ask K for the full index
+  by PC when resuming the marker callback.
 - Text is counted UTF-8. A number holds its eight raw little-endian
   bytes. Each record or list carries a u32 count and consecutive tagged
   children. Values at the public boundary have to end exactly at the
@@ -137,7 +140,7 @@ K and provides Rust symbols for existing linked literals. The shim
 owns borrowed buffers, values and the host’s Scope implementations.
 
 The oracle has 1,455 script, source and manifest lines. The adapter
-has 1,780 lines, including supplemental tests. check.sh adds 27 lines.
+has 1,810 lines, including supplemental tests. check.sh adds 27 lines.
 The two lockfiles add 1,608 and 1,627 lines. These `wc -l` counts exclude
 the 274,786-byte compressed corpus, generated files and the copied original test bodies. All scaffolding
 is excluded from the ported source count.

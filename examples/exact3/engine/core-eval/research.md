@@ -92,7 +92,7 @@ temporary values because the backing buffer keeps all intermediates.
 
 ## Final differential and integration
 
-The two modules contain 4,965 local K lines including tests. The
+The two modules contain 5,013 local K lines including tests. The
 base Unicode table and case mapper come from snapshot 002. The shared
 route value, codec and URL files came from c26088e8. The local codec
 restores the JSON depth invariant as described below. The core-route
@@ -110,14 +110,13 @@ The reference produces 26,824 rows across 46 files, 7,749,884 bytes
 excluding the locale data files. Of these, 615 exercise calls, mapping
 and arithmetic, 82 exercise routes and 160 exercise error messages.
 The 896 link comparisons include 880 successful Rust literals, each
-also type-checked against the adapter. All 434 tests in the full replay
-passed on the three arms. The evaluator exports 33 embedded
+also type-checked against the adapter. All 436 tests in the full replay
+passed on the three arms. The evaluator exports 35 embedded
 tests and the redirect module has three. Their Wasm builds occupied
-355,728 and 158,023 bytes. All 36 passed on native, ASan/UBSan, Pilot
-and Wasm. Lean approved 2,594 of 4,025 evaluator sites and 2,220 of
-2,561 redirect sites. The 1,772 residual checks stay in the generated
-code. Verification covers the
-declared portable claims. Functional equivalence requires separate
+357,555 and 158,023 bytes. All 38 passed on native, ASan/UBSan, Pilot
+and Wasm. Lean approved 2,630 of 4,058 evaluator sites and 2,220 of
+2,561 redirect sites. The 1,769 residual checks stay in the generated
+code. Verification covers the declared portable claims. Functional equivalence requires separate
 evidence.
 
 The depth fault on the inner walk survived (11/11 passed) because the
@@ -134,7 +133,7 @@ the inline test modules verbatim. The reference's host trait declarations
 and enum layouts come from the pinned file. The first adapter build
 failed with E0425 for escape_html. Adding its K forwarding function
 restored all six assertions. The adapter passed 12 inline and
-13 integration cases plus ten core-data cases. Ten additional ABI
+13 integration cases plus ten core-data cases. Eleven additional ABI
 tests passed in both the reference and adapter. Actual scope implementations
 and host effects remain external. The Rust side contains the signatures
 and symbol table for generated code. Every selected opcode runs in K.
@@ -210,7 +209,13 @@ explicit break. The test constructs 128 nested lists and checks the
 256-byte result, then adds one more list and expects refusal. Decimal
 arithmetic already uses local f32 conversions. There are no f32 literals.
 
-The toolchain is Rust 1.100.1. The adapter now re-executes the harvested
+A git archive at 6d846d952 passed both the build without the Rust
+source tree and the full check on Linux x86-64. Hashes and membership
+of all 93 archived crate files were unchanged afterward. macOS arm64
+remains untested here. The linked K adapter reproduced all 26,824
+reference rows at runtime.
+
+The toolchain is Rust 1.100.1. The adapter re-executes the harvested
 workload with freshly linked K functions. Table lookup and dynamic
 handler selection cross the ABI at runtime. The Rust symbol table still
 supplies addresses for generated literals. A first link in a reused
@@ -233,6 +238,15 @@ actual copied K sources. The harness can run without Rust inputs.
 output during the full check. The only normalization is the NaN result
 of a floating remainder. The route projection uses a separate module,
 so its tests contain their own tables and expected URLs.
+
+Comparing marker dispatch against the unmodified reference exposed two
+assumptions. A 15-bit packed index had limited the size of the marker
+list and the scan had assumed increasing PCs. The pinned toolchain uses
+the last equal index in a sorted slice. K now searches per step and
+reserves the final index code for a full lookup by PC. The additional
+shared test covers a 32,769-element table, duplicate entries and
+out-of-order steps. Repeating kmutate after this edit rejected all eight
+wire faults. The results table counts that file once.
 
 The first seed sample left 68 surviving changes. The expanded tests
 cover private counters, status precedence, UTF-8, copy origins, typed
