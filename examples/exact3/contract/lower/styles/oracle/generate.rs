@@ -1,6 +1,10 @@
 // Seeded text comparisons using the same private functions as capture.rs.
 #![allow(dead_code)]
-use contract_lower::tags;
+mod tags {
+    pub use contract_lower::tags::*;
+    // The instrumented bindings observe calls in this standalone executable.
+    pub fn record(_: &str) {}
+}
 use contract_syntax::Span;
 use exact_kernel_style::{StyleId, style::theme::typeface};
 use exact_plan::StacksId;
@@ -308,7 +312,55 @@ fn compare_state_slots(rng: &mut Rng) {
     assert_eq!(k::cl_styles_state_slots(&nodes, 32, actual).unwrap(), 0);
 }
 
+mod disabled_look {
+    use contract_syntax::{Attr, Expr};
+    include!("state_reads.rs");
+}
+
+mod state_projection {
+    use super::{LowerError, Span, err, k as cl_ffi};
+    use contract_syntax::{BinOp, Expr};
+    include!("state_choose_adapter.rs");
+}
+
+mod state_reference {
+    use super::{LowerError, Rng, Span, err, state_projection};
+    use contract_syntax::{BinOp, Expr};
+    include!("state_choose_body.rs");
+    include!("state_tree.rs");
+
+    fn grow(shape: &mut String, rng: &mut Rng, depth: u8) {
+        let kind = if depth == 0 {
+            rng.pick(&['v', 'n', 'l'])
+        } else {
+            rng.pick(&['n', 'l', 'v', 't', 't', 'x', '雪', '$'])
+        };
+        shape.push(kind);
+        if !matches!(kind, 'n' | 'l' | 'v') {
+            grow(shape, rng, depth - 1);
+            grow(shape, rng, depth - 1);
+        }
+    }
+
+    pub fn compare(rng: &mut Rng) {
+        let mut shape = String::new();
+        grow(&mut shape, rng, 4);
+        let value = tree(&mut shape.chars(), &mut 0);
+        let outer = Span::point(502, 1);
+        let condition = Expr::Ident("on".into(), Span::point(501, 1));
+        let span = Span::point(503, 2);
+        let under = match rng.pick(&["", "", "x", "雪", "$state-base", "y"]) {
+            "" => Expr::None(span),
+            key => Expr::Ident(key.into(), span),
+        };
+        let expected = choose(condition.clone(), value.clone(), under.clone(), outer);
+        let actual = state_projection::choose(condition, value, under.clone(), outer);
+        assert_eq!(actual, expected, "shape {shape:?} base {under:?}");
+    }
+}
+
 fn main() {
+    let mut choice_rng = Rng(0x1121_2029);
     let mut state_rng = Rng(0x1121_2028);
     let mut component_rng = Rng(0x1121_2027);
     let mut index_rng = Rng(0x1121_2026);
@@ -449,6 +501,7 @@ fn main() {
         compare_indices(&mut index_rng, &value);
         compare_components(&mut component_rng);
         compare_state_slots(&mut state_rng);
+        state_reference::compare(&mut choice_rng);
         let mut bad = value.into_bytes();
         bad.push(i as u8);
         if std::str::from_utf8(&bad).is_err() {
@@ -506,6 +559,23 @@ fn main() {
                 k::cl_styles_component(&bad, &[1], &[0], 0, &mut [0; 2], &mut [0; 3]).unwrap(),
                 u32::MAX
             );
+            let mut unpublished = [99; 8];
+            assert_eq!(
+                k::cl_styles_state_choose(
+                    &[3, 0, bad.len() as u32, 0, 0, 0, 1, 0, 0],
+                    &bad,
+                    &[],
+                    false,
+                    false,
+                    &mut [],
+                    &mut unpublished,
+                    &mut bytes
+                )
+                .unwrap(),
+                u64::MAX,
+                "{i} state match {bad:?}"
+            );
+            assert_eq!(unpublished, [99; 8]);
             invalid += 1;
         }
         count += 1;
