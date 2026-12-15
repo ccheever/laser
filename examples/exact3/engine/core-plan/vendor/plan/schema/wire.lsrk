@@ -1,8 +1,8 @@
 // One descriptor per table. Only the validating decoder may install a loan.
 // Layout bytes are ASCII field widths, emitted from the schema in field order.
-fn plan_rows_new(layout: Slice[u8]) -> PlanTable:
+fn plan_schema_wire_size(layout: Slice[u8], initial: u32) -> u32:
 	facets no_gc
-	var bytes: u32=0
+	var bytes=initial
 	for i in 0..<layout.len:
 		let c=layout[i]
 		if c!=49 and c!=50 and c!=52 and c!=56:
@@ -13,6 +13,11 @@ fn plan_rows_new(layout: Slice[u8]) -> PlanTable:
 			bytes=0
 			break
 		bytes+=width
+	return bytes
+
+fn plan_rows_new(layout: Slice[u8]) -> PlanTable:
+	facets no_gc
+	let bytes=plan_schema_wire_size(layout:, initial: 0)
 	return PlanTable(first: 0, rows: 0, width: layout.len, lent: false, source: PlanBytes(offset: 0, len: 0), wire_size: bytes)
 
 fn plan_rows_lent(edit t: PlanTable, data: Slice[u8], span: PlanBytes, layout: Slice[u8]) -> bool:

@@ -100,6 +100,23 @@ fn effects(trace: &str, s: &mut Session) {
         record(trace, 11, name, &payload, &[], 0, &[]);
         commands(s.commands());
     }
+    // Edits to the earlier queues must preserve commands and arguments.
+    s.push_log("while queued".into());
+    record(trace, 9, "while queued", &[], &[], 0, &[]);
+    s.open_modal("dialog");
+    record(trace, 6, "dialog", &[], &[], 0, &[]);
+    let closed = s.close_modal(long);
+    record(trace, 7, long, &[], &[], 0, &[closed as u64]);
+    read_rows(
+        trace,
+        8,
+        s.open_modals()
+            .unwrap_or_default()
+            .iter()
+            .map(|m| (m.as_str(), &[][..])),
+    );
+    read_rows(trace, 10, s.journal().iter().map(|l| (l.as_str(), &[][..])));
+    commands(s.commands());
     for (mode, key, arity) in [
         (2, "reveal", 1),
         (1, "missing", 0),
@@ -128,5 +145,14 @@ fn effects(trace: &str, s: &mut Session) {
             rows.iter().map(|(n, v)| (n.as_str(), v.as_slice())),
         );
         commands(s.commands());
+        read_rows(
+            trace,
+            8,
+            s.open_modals()
+                .unwrap_or_default()
+                .iter()
+                .map(|m| (m.as_str(), &[][..])),
+        );
+        read_rows(trace, 10, s.journal().iter().map(|l| (l.as_str(), &[][..])));
     }
 }
