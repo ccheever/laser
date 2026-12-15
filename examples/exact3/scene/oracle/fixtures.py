@@ -72,3 +72,9 @@ native=[list(table["native_commands"])]
 for trait in ["capitalization","content","keyboard","returnkey"]:
     native.append([token for group in table["field_traits"][trait] for token in group[0].split(" ")])
 Path("traits.rs").write_text("&["+",".join("&"+json.dumps(words) for words in native)+"]")
+
+# Compile vector_build.rs with the exact two helpers it calls from build.rs.
+build=(src/"build.rs").read_text()
+Path("vectors.rs").write_text('#[path="'+str(src/'vector_build.rs')+'"] mod vector_build;\n'+
+    build[build.index("fn omit(table"):build.index("fn with_typography(")]+
+    build[build.index("fn add_typography("):build.index("fn scene_colours(")])

@@ -27,6 +27,9 @@ else
         ./harvest
         "$compiler" "${flags[@]}" --cfg test "$src/oracle/pairs.rs" -o pairs
         ./pairs
+        json=("$CARGO_TARGET_DIR"/release/build/serde_json/*/out/libserde_json-*.rlib)
+        "$compiler" "${flags[@]}" --extern serde_json="${json[0]}" "$src/oracle/select.rs" -o select
+        ./select
     else
         "$compiler" "${flags[@]}" "$src/oracle/main.rs" -L . -l static=scene -o compare
         ./compare "$1"
