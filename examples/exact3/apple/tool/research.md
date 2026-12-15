@@ -317,3 +317,20 @@ upstream K query. The probe substitutes recorded results only at the
 worker boundary. Parser error text and live worker operation remain
 outside these counts. See selection/research.md for the comparison
 method, the empty-name ID correction and the two build failures.
+
+## First group integration
+
+The diagnostics and symbols groups landed on 49a000de2. Both used
+published base 006 sources. The shared layout digest did not change.
+The first join failed at line 3029 because digest.lsrk uses spaces and
+text.lsrk uses tabs. Converting leading pairs of spaces to tabs in the
+joined buffer kept the original sources unchanged. The archive then
+built with 100 production units and 3,115 of 4,863 Lean sites approved.
+
+The standalone symbols link reached macOS 27 stubs that the pinned LLD
+does not accept. The combined runner now supplies the already detected
+macOS 26 SDK for external group checks too. The group script passed
+with this change. The joined mode runs these group checks in scratch
+on each merge, alongside the controls and selection native and Wasm
+replays and the joined Rust adapter tests. Full mutation and generated
+comparisons continue in the default check.

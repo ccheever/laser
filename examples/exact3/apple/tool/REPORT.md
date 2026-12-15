@@ -32,6 +32,11 @@ The first four-group join failed at line 3029 with “mixed indentation”.
 The scratch join now converts leading pairs of spaces to tabs. The
 100-source native archive built with 3,115 Lean approvals and 1,748
 residual checks. Both new groups also passed their own build commands.
+Diagnostics passed 46 native replays. The first symbols run failed to
+link against macOS 27. LLD reported “unknown architecture” in
+libSystem.tbd at 4:20 for arm64e.x1-macos. Propagating the installed
+macOS 26 SDK fixed the link. The original symbols checker passed
+one Rust test and 275 native and Wasm replays each.
 
 Compiler 9d7587d8 passed the 87-source build, controls, shared imports,
 targeted selection replays and joined library checks below. The latest complete

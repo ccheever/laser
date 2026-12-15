@@ -101,3 +101,12 @@ missing command or receipt operation in NOTES.md.
 
 The names, I/O and v0 sources built with the other three groups.
 The reader can keep importing the frozen declarations by name.
+
+On this host the standalone symbols native replay failed in ld64.lld
+while loading MacOSX.sdk/usr/lib/libSystem.tbd at 4:20 with “unknown
+architecture” for arm64e.x1-macos. The root launcher now propagates
+the detected macOS 26 SDK to all group checks. With that environment
+the original symbol replay passed 275 cases on three native arms and
+275 on Wasm. Please apply the same SDKROOT selection to the standalone
+native laser test when the older SDK is installed. The diagnostics
+group already does this in oracle/check.py.
