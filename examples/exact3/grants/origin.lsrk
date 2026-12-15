@@ -1,9 +1,5 @@
 // Scheme tags follow vocabulary.lsrk. Store the canonical host separately
 // from the port so comparison uses numeric ordering and preserves port 0.
-record gr_Origin:
-	scheme: u32
-	port: u32
-	n: u32
 
 fn gr_family_scheme(f,id: u32) -> bool:
 	facets no_gc

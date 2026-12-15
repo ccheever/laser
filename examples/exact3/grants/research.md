@@ -39,3 +39,9 @@ punycode and special URL forms remain a compatibility gap. Nine direct
 origin vectors matched. The first Lean run reported LEAN CERTIFY_FAILED
 (552/914 sites), including gr_number and gr_label_ascii. Bounded digit
 loops and stable range endpoints removed the cutpoint failures.
+
+The revised differential harness uses a scratch copy solely to observe
+inputs while the original tests run. It links the unmodified reference as
+a separate Cargo dependency to compute answers. Policy inputs track the
+source JSON and module graph by resolved digest. The Rust checkout stays
+read-only. The full fixture, seeded and unit sweep produced 3,037 events.

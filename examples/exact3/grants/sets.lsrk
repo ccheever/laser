@@ -1,15 +1,6 @@
 // Grant storage is private to the joined module. Bytes [a,b) name a
 // host, path or key. [b,c) holds sorted comma-separated native operations.
 // 128 denotes unrestricted, distinct from the seven-bit mask 127.
-record gr_Grant:
-	f: u32
-	kind: u32
-	scheme: u32
-	port: u32
-	a: u32
-	b: u32
-	c: u32
-	mask: u32
 
 fn gr_blank(f,a: u32) -> gr_Grant:
 	facets no_gc
