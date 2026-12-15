@@ -27,7 +27,7 @@ fn stamp_case(seed:usize){
         // STAMP
     };
     w.extend([grown as u32,b.epoch,b.retry_since.is_none() as _,b.reopened.is_none() as _]);
-    for i in 0..n{w.extend([b.awake[i],b.visiting[i],b.slot[i] as _])}
+    for i in 0..b.awake.len(){w.extend([b.awake[i],b.visiting[i],b.slot[i] as _])}
     emit("stamp",w)
 }
 fn transfer(seed:usize){
