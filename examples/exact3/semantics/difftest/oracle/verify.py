@@ -31,6 +31,8 @@ def capture(run,build):
     assert set(counts['captured']) == {'reasons','steps','items'}
     sidecars=re.search(r'DT_SIDECARS (\d+) (\d+) (\d+)',text)
     counts['sidecars']=dict(zip(['files','paired','checks'],map(int,sidecars.groups())))
+    programs=re.search(r'DT_PROGRAMS (\d+) (\d+) (\d+)',text)
+    counts['programs']=dict(zip(['cases','errors','checks'],map(int,programs.groups())))
     counts['vectors'] = {}
     for name in units[1:]:
         data=(build/(name+'.json')).read_bytes()
@@ -119,7 +121,7 @@ def integrated(run,build):
               'dt_sidecar_path','dt_sidecar_load','dt_gate_hash','dt_gate_program',
               'dt_gate_order','dt_gate_frame','dt_gate_checksum','dt_gate_input',
               'dt_gate_same','dt_gate_publish','dt_gate_mode','dt_gate_walk',
-              'dt_batch_label','dt_prepare','dt_collect','dt_corpus_variant','dt_expectations_on'}
+              'dt_batch_label','dt_prepare','dt_collect','dt_corpus','dt_corpus_key','dt_corpus_variant','dt_expectations_on'}
     seen=results['adapter'][packages[0]]['calls']
     results['missing_calls']=sorted(expected.difference(seen))
     scheduler={'dt_batch_plan','dt_batch_claim','dt_batch_range','dt_batch_slots','dt_batch_result'}

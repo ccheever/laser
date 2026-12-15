@@ -91,11 +91,8 @@ mod dt_columns;
         b = lib.index("/// A copy of a Lean case",a)
         lib=lib[:a]+lib[b:]
         a = lib.index("/// Check expectations against either evaluator")
-        b = lib.index("/// Every scripted case",a)
-        lib=lib[:a]+Path('compare/oracle/corpus_adapter.rs').read_text()+lib[b:]
-        a = lib.index("/// `cases`, each followed")
         b = lib.index("/// Drop chunks",a)
-        lib=lib[:a]+lib[b:]
+        lib=lib[:a]+Path('compare/oracle/corpus_adapter.rs').read_text()+lib[b:]
         a = lib.index("/// The runner's refusals for passing")
         b = lib.index("/// Check a corpus case",a)
         lib=(lib[:a]+Path('oracle/adapter/refusal.rs').read_text()+
@@ -118,6 +115,9 @@ mod dt_columns;
         lib+='\n#[cfg(test)]\ninclude!("dt_harvest.rs");\n'
         shutil.copyfile('compare/oracle/sidecar_adapter.rs',src/'dt_companions.rs')
         lib+='\n#[cfg(test)] mod dt_companions;\n'
+        lib+='\n#[cfg(test)] mod dt_programs;\n'
+        (src/'dt_programs.rs').write_text('use crate::*;\nuse crate::dt_companions as property_corpus;\n'+
+            Path('compare/oracle/corpus_adapter.rs').read_text())
         pack=Path('compare/oracle/verdict.rs').read_text()
         (src/'dt_harvest.rs').write_text(Path('oracle/harvest.rs').read_text()+
             pack[pack.index('fn dt_pack'):pack.index('fn strip_lifted')]+

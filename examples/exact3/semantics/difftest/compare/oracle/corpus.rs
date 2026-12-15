@@ -20,9 +20,28 @@ mod script {
     }
     #[derive(Debug,Clone,PartialEq)]
     pub struct Scripted{pub case:Case,pub items:Vec<Item>,pub delivery:usize}
+    pub fn scripted(name:&str,src:&str,path:Option<&std::path::Path>)->Result<Vec<Scripted>,String>{
+        if src.contains("script_error"){return Err(format!("script {name}"))}
+        if src.contains("script_ok"){return Ok(vec![super::fixture(name,src,path)])}
+        Ok(vec![])
+    }
     pub fn state_holds(value:Option<&str>,_:u8,xs:&[String])->bool{value.is_some_and(|v|xs.iter().any(|x|x==v))}
 }
 use script::{Item,Case,Scripted,Expect,Event};
+fn fixture(name:&str,src:&str,path:Option<&Path>)->Scripted{
+    Scripted{case:Case{name:name.into(),source:src.into(),path:path.map(Path::to_path_buf),..Case::default()},
+             items:vec![Item::Observe(1)],delivery:7}
+}
+mod leanrun{pub fn project()->std::path::PathBuf{".".into()}}
+mod property_corpus{
+    use super::*;
+    pub fn cases(path:&Path,name:&str,src:&str)->Result<Option<Vec<Scripted>>,String>{
+        if src.contains("property_error"){return Err(format!("property {name}"))}
+        if src.contains("property_empty"){return Ok(Some(vec![]))}
+        if src.contains("property_ok"){return Ok(Some(vec![fixture(name,src,Some(path))]))}
+        Ok(None)
+    }
+}
 mod exact_plan {
     pub struct Slot{pub persist:bool}
     pub struct Plan {pub slots:Vec<Slot>,pub lines:Vec<String>}
@@ -77,6 +96,31 @@ fn files(){
         }
     }
 }
+fn workflows(){
+    let sources=["p script_ok \"tabpanel\"","p property_ok script_error","property_empty script_error",
+                 "property_error script_ok","script_error","view \"a\" 0","error"];
+    std::fs::create_dir_all("cases/a").unwrap();
+    for (i,data) in sources.iter().enumerate(){
+        let path=if i==0{"cases/a/sub.contract".into()}else{format!("cases/a{i}.contract")};
+        std::fs::write(&path,data).unwrap();
+    }
+    std::fs::write("bad",&[0xff]).unwrap();
+    for dirs in [vec![],vec!["cases"],vec!["cases","cases//./a","./cases/a3.contract","cases/a"],
+                 vec!["cases","bad"],vec!["does-not-exist"],vec!["cases/a4.contract"]] {
+        let inputs=dirs.iter().map(PathBuf::from).collect::<Vec<_>>();
+        let expected=original::corpus(&inputs);
+        assert_eq!(expected,adapted::corpus(&inputs),"{dirs:?}");
+    }
+}
+fn order(i:usize){
+    let words=["","/","./",".","..","a/b","a./","..a","ab","a//./b","a/..","a.b","a","b","é","a./b",
+               "./a","//./a","a/b/","../a/./..","a/b/c","...","/..","a/./b"];
+    let mut seed=i as u64;
+    let paths=(0..i%8).map(|_|PathBuf::from(words[random(&mut seed,words.len())])).collect::<Vec<_>>();
+    let mut expected=(0..paths.len() as u32).collect::<Vec<_>>();
+    expected.sort_by(|&a,&b|paths[a as usize].cmp(&paths[b as usize]));
+    assert_eq!(expected,adapted::dt_sorted_files(&paths),"{paths:?}");
+}
 fn run(source:&str,i:usize,emit:bool){
     let name="α.example";
     let x=original::explore(name,source,None);
@@ -126,12 +170,14 @@ fn main(){
     let rounds=std::env::args().nth(1).unwrap().parse::<usize>().unwrap();
     if let Some(i)=std::env::args().nth(2) {SKIP.set(i.parse().unwrap()).unwrap();}
     files();
+    workflows();
     let words=["","view \"x\" \"a\"","view \"x\" \"aa\"","view \"x\" \"a\"!","view \"x\" ","view \"xx\" \"a\"",
                "view \"\" hello","view \"ab\\c\" a","view \"broken","view \"α\" yes","view \"a\" b\" c",
                "== tap","slot n yes","slot n no","p","\"tabpanel\"","tabpanel","error","x.contract","foo.test.contract"];
     let mut seed=42;
     for (i,s) in words.iter().enumerate(){run(s,i,true)}
     for i in 0..rounds {
+        order(i);
         let mut s=String::new();
         for j in 0..i%6 {
             if j>0{s.push('\n')}

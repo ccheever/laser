@@ -29,3 +29,26 @@ fn dt_property_fixtures() {
     assert!(paired>0 && observations>0);
     println!("DT_SIDECARS {} {paired} {observations}",files.len());
 }
+
+fn dt_corpus_fixtures() {
+    let dir = leanrun::project().join("corpus");
+    let inputs = [dir.join("properties"), dir.join("counter.contract"), dir.join("routes")];
+    let (expected, errors) = corpus(&inputs).unwrap();
+    let (actual, got) = dt_programs::corpus(&inputs).unwrap();
+    assert_eq!(errors,got);
+    assert_eq!(expected.len(),actual.len());
+    assert!(!expected.is_empty());
+    let mut checks=0;
+    for (s,t) in expected.iter().zip(actual.iter()) {
+        assert_eq!(format!("{s:?}"),format!("{t:?}"));
+        let Ok(p)=compile(&s.case) else {continue};
+        let oracle=oracle::Oracle::for_case(&p,&s.case);
+        let (lines,_)=observe::run(p.clone(),oracle,&s.case.events);
+        for trace in [&lines[..],&[][..]] {
+            assert_eq!(expectations_on(s,&p,trace),dt_programs::expectations_on(t,&p,trace));
+            checks+=1;
+        }
+    }
+    assert!(checks>0);
+    println!("DT_PROGRAMS {} {} {checks}",actual.len(),got.len());
+}

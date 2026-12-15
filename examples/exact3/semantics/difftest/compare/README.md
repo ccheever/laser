@@ -132,3 +132,24 @@ the stored case. dt_explore consumes packed boot lines and a zeroed
 five-word cursor. Request 1 taps the ID in the half-open interval at
 words 3 and 4, 2 lands input and 3 advances the clock by word 3.
 Zero ends the stream. Retain the lines until both passes finish.
+
+Pack each file with dt_corpus_key before sorting with dt_gate_order.
+The path loan uses Unix filesystem bytes with no NUL. The destination
+needs twice the path length plus one byte. Concatenate only the filled
+prefixes. Keep the permutation through the last file. Equal path
+components preserve the original order, including repeated arguments.
+
+Start each file with action and reply zero. Keep the path, source and
+script buffers live until dt_corpus returns zero. Replies are 0 on
+success, 1 for no property file or no script, 2 on error. A present
+but empty property file still returns 0.
+
+| Action | Operation |
+|---|---|
+| 1 to 3 | Canonicalize if possible, read, then get the project-relative name. |
+| 4 and 5 | Request the property cases or ordinary scripts. |
+| 6 and 7 | Record the script error or explore the file. |
+| 8 and 9 | Extend with stored or prerendered variants. |
+| 10 | Transfer the cases in their current order. |
+| 11 | Transfer a property error and skip the file. |
+| 12 | Refuse the corpus and drop the unpublished result. |

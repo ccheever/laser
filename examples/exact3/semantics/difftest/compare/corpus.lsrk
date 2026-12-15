@@ -107,3 +107,68 @@ pub fn dt_collect(path: Slice[u8], explicit, regular, directory: bool) -> u32:
 	if not regular: return 2
 	if path.len>=14 and path.eq_at(path.len-14,b".test.contract"): return 0
 	return 1
+
+fn dt_corpus_end(path: Slice[u8], start: u32) -> u32:
+	var at=start
+	while at<path.len and path[at]!=47: at+=1
+	return at
+
+fn dt_corpus_component(name: Slice[u8], pos: u32, edit dst: Slice[u8]) -> u32:
+	dst[pos]=4
+	for i in 0..<name.len: dst[pos+1+i]=name[i]
+	dst[pos+1+name.len]=0
+	return 2+name.len
+
+// A Unix Path orders components, ignoring repeated separators and
+// interior ".". A zero terminator is smaller than any filename byte.
+// Feed the keys to dt_gate_order, whose tie break retains input order.
+@export_abi
+pub fn dt_corpus_key(path: Slice[u8], edit dst: Slice[u8]) -> u32:
+	requires path.len<=0x7fffffff
+	requires dst.len>=path.len*2+1
+	var at: u32=0
+	var n: u32=0
+	if path.len>0 and path[0]==47:
+		dst[n]=1
+		n+=1
+	while at<path.len:
+		if path[at]==47:
+			at+=1
+			continue
+		let start=at
+		at=dt_corpus_end(path:, start:)
+		if at-start==1 and path[start]==46:
+			if start==0:
+				dst[n]=2
+				n+=1
+			continue
+		if at-start==2 and path.eq_at(start,b".."):
+			dst[n]=3
+			n+=1
+			continue
+		n+=dt_corpus_component(name: path.tail(start).take(at-start), pos: n, edit dst:)
+	return n
+
+// A file owns its path, input and any uncommitted scripts until action
+// 10, 11 or 12. Reply 0 means success, 1 absent/empty, 2 error.
+@export_abi
+pub fn dt_corpus(action, reply: u32) -> u32:
+	if action==0: return 1 // canonicalize the file
+	if action==1: return 2 // read, falling back to original path
+	if action==2:
+		if reply==2: return 12
+		return 3 // project-relative name
+	if action==3: return 4 // property cases
+	if action==4:
+		if reply==2: return 11 // report only
+		if reply==0: return 10 // commit property cases unchanged
+		return 5 // ordinary scripts
+	if action==5:
+		if reply==2: return 6 // record script error and continue
+		if reply==1: return 7 // explore
+		return 8 // stored variants
+	if action==6: return 7
+	if action==7: return 8
+	if action==8: return 9 // prerendered variants
+	if action==9: return 10
+	return 0

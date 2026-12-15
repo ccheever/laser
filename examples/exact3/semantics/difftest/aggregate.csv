@@ -16,7 +16,7 @@ semantics/difftest/src/gen/ty.rs,272,src,untouched,0,,Open group generate.
 semantics/difftest/src/gen/view.rs,427,src,untouched,0,,Open group generate.
 semantics/difftest/src/launch.rs,53,src,untouched,0,,Open group scripts.
 semantics/difftest/src/leanrun.rs,459,src,untouched,0,,Open group semantics.
-semantics/difftest/src/lib.rs,1010,src,partial,2,compare.lsrk batch.lsrk corpus.lsrk ../lead/census.lsrk,K owns seeds and refusals and selection of batch work and verdicts plus expectations and variants and exploration. Rust supplies providers and threads and directory recursion.
+semantics/difftest/src/lib.rs,1010,src,partial,2,compare.lsrk batch.lsrk corpus.lsrk gate.lsrk ../lead/census.lsrk,K chooses batch work and verdicts and orders corpus paths and scripts and expectations and variants. Rust provides threads and typed storage and directory recursion and project name conversion and provider calls.
 semantics/difftest/src/lowering.rs,691,src,untouched,0,,Open group validation.
 semantics/difftest/src/main.rs,564,src,untouched,0,,Open group commands.
 semantics/difftest/src/mirror.rs,221,src,complete,2,shared.lsrk lead/mirror.lsrk vendor/engine/core/types.lsrk vendor/base/text.lsrk vendor/base/radix.lsrk,Delta parsing and ordered incremental state with diagnostics and partial failure. One million generated traces.

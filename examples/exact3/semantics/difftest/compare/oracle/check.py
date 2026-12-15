@@ -99,6 +99,11 @@ faults = {
         ('agree and not success','agree or not success'),
     ],
     'corpus':[
+        ('path.len<=9','path.len<9'),
+        ('if start==0:', 'if start>0:'),
+        ('dst[n]=3','dst[n]=2'),
+        ('reply==2: return 11','reply==2: return 6'),
+        ('reply==1: return 7','reply==1: return 8'),
         ('line.len<6 or','line.len<=6 or'),
         ('n<=as_u64(dst.len)','true'),
         (r'line.len<8 or not line.eq_at(0,b"view \"")','false'),

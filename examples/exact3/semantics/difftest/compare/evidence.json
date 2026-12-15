@@ -457,12 +457,16 @@
       ]
     },
     "corpus": {
-      "source_sha256": "90bfb5454b6589c9a68354ad9aa20033c1d0b3daa233ed5856ff016d584486f3",
-      "approved": 108,
-      "residual": 74,
+      "source_sha256": "f3557cd856e5bfa2bcc32e9d077610b50afd05463570205424f5e2c18fecd57c",
+      "approved": 135,
+      "residual": 118,
       "oracle": {
         "programs": 1000000,
+        "path_orders": 1000000,
+        "file_jobs": 6,
         "bypasses": [
+          "corpus",
+          "dt_sorted_files",
           "dt_name",
           "expectations_on",
           "collect",
@@ -474,14 +478,34 @@
         ]
       },
       "vector_sha256": "89838688492c7e0af5507a39a4bdb9534d0f96adc47a9bca37e59f3cd55da99b",
-      "tests": 65,
+      "tests": 67,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "wasm": 65,
+      "wasm": 67,
       "refused": [
+        [
+          "path.len<=9",
+          "path.len<9"
+        ],
+        [
+          "if start==0:",
+          "if start>0:"
+        ],
+        [
+          "dst[n]=3",
+          "dst[n]=2"
+        ],
+        [
+          "reply==2: return 11",
+          "reply==2: return 6"
+        ],
+        [
+          "reply==1: return 7",
+          "reply==1: return 8"
+        ],
         [
           "line.len<6 or",
           "line.len<=6 or"

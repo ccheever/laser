@@ -188,10 +188,10 @@ def corpus(build,rounds):
     def block(start,end):
         lo=manifest.index(start)
         return manifest[lo:manifest.index(end,lo)]
-    stock=block('pub fn expectations_on(', '/// Every scripted case')+block('pub fn stored_variants(', '/// Drop chunks')
+    stock=block('pub fn expectations_on(', '/// Drop chunks')
     (build/'original.rs').write_text(head+stock)
-    body=Path('oracle/corpus_adapter.rs').read_text()
-    bypass={'dt_name':'String::new()','expectations_on':'Ok(())','collect':'Ok(())',
+    body=Path('oracle/corpus_adapter.rs').read_text().replace('fn dt_sorted_files','pub fn dt_sorted_files')
+    bypass={'corpus':'Ok((vec![],vec![]))','dt_sorted_files':'vec![]','dt_name':'String::new()','expectations_on':'Ok(())','collect':'Ok(())',
             'stored_variant':'s.clone()','stored_variants':'vec![]',
             'prerendered_variants':'vec![]','dt_collect_path':'Ok(())',
             'explore':'Scripted{case:Default::default(),items:vec![],delivery:0}'}
@@ -213,4 +213,4 @@ def corpus(build,rounds):
     for i,entry in enumerate(bypass):
         fault=sp.run([build/'corpus_cases','32',str(i)],cwd=build,capture_output=True)
         assert fault.returncode and b'panicked' in fault.stderr, entry
-    return r.stdout,dict(programs=rounds,bypasses=list(bypass))
+    return r.stdout,dict(programs=rounds,path_orders=rounds,file_jobs=6,bypasses=list(bypass))

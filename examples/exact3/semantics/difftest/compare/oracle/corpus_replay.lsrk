@@ -67,3 +67,31 @@ pub fn test_dt_corpus_edges() -> u32:
 		if buf[i]!=0: return 3
 	if dt_explore_id(line: b"slot \"id\" value")!=0: return 4
 	return 0
+
+pub fn test_dt_corpus_path_order() -> u32:
+	if dt_collect(path: b".contract", explicit: false, regular: true, directory: false)!=0: return 6
+	var dst: FixedArray[u8,64]=fixed_new()
+	if dt_corpus_key(path: b"./a//b/./../", edit dst: dst.as_mut_slice())!=8: return 1
+	if not dst.as_slice().eq_at(0,b"\x02\x04a\x00\x04b\x00\x03"): return 2
+	if dt_corpus_key(path: b"///./.x", edit dst: dst.as_mut_slice())!=5: return 3
+	if not dst.as_slice().eq_at(0,b"\x01\x04.x\x00"): return 4
+	if dt_corpus_key(path: b"", edit dst: dst.as_mut_slice())!=0: return 5
+	return 0
+
+pub fn test_dt_corpus_script_flow() -> u32:
+	if dt_corpus(action: 0, reply: 0)!=1: return 1
+	if dt_corpus(action: 1, reply: 2)!=2: return 2
+	if dt_corpus(action: 2, reply: 2)!=12: return 3
+	if dt_corpus(action: 2, reply: 0)!=3: return 4
+	if dt_corpus(action: 3, reply: 0)!=4: return 5
+	if dt_corpus(action: 4, reply: 2)!=11: return 6
+	if dt_corpus(action: 4, reply: 0)!=10: return 7
+	if dt_corpus(action: 4, reply: 1)!=5: return 8
+	if dt_corpus(action: 5, reply: 0)!=8: return 9
+	if dt_corpus(action: 5, reply: 1)!=7: return 10
+	if dt_corpus(action: 5, reply: 2)!=6: return 11
+	for i in 6..<10:
+		if dt_corpus(action: i, reply: 0)!=i+1: return 12
+	for i in 10..<13:
+		if dt_corpus(action: i, reply: 0)!=0: return 13
+	return 0

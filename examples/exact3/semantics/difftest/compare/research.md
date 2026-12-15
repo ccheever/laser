@@ -168,3 +168,28 @@ a short destination and a quoted non-view line expose them. The
 repeat refused 40 of 40. The first fixed suite passed 65 tests on
 all four targets and rejected all 18 selected mutations, including
 the original three survivors.
+
+The complete file loop now uses dt_corpus and component ordering. File
+sorting compares normalized path components on Unix. A flat lexical sort
+would order a/sub.contract after a1.contract. The K encoding reserves a
+low terminator for each normal name and smaller tags for root, leading
+dot and parent. It reuses the gate's index heap. Separating the inner
+scan and copy loops made the Lean cutpoint pass. Rust still supplies
+canonicalization, conversion to the project-relative name, directory
+recursion, physical buffers and calls into external providers.
+
+One million additional path lists matched PathBuf::sort. Six scratch
+workloads include duplicate arguments, nested directories, missing
+paths, invalid UTF-8 reads, property errors, empty property results
+and missing or failed scripts. The new mutation sample initially
+missed the bare .contract boundary and a change to an unreachable
+equality. The added test and selected mutation cover the boundary.
+The repeat refused 39 of 40. [The remaining equality and the batch
+equality](mutation-survivors.tsv) have no observable effect.
+
+The resulting suite passes 67 cases per arm and in Wasm and rejects
+23 selected faults and ten bypasses. The full harness also compared
+the original and adapted corpus functions on the real properties
+and routes directories and counter.contract. Both returned the same
+54 scripts in order with zero errors. All 108 paired expectations
+matched on the actual runner and empty traces.

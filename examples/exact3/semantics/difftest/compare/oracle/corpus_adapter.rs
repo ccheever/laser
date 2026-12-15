@@ -119,3 +119,68 @@ fn dt_collect_path(path:&Path,explicit:bool,out:&mut Vec<PathBuf>)->Result<(),St
 pub fn collect(path:&Path,out:&mut Vec<PathBuf>)->Result<(),String>{
     dt_collect_path(path,true,out)
 }
+
+fn dt_sorted_files(files:&[PathBuf])->Vec<u32>{
+    use std::os::unix::ffi::OsStrExt;
+    let mut keys=vec![];
+    let mut ends=vec![];
+    for file in files {
+        let start=keys.len();
+        let path=file.as_os_str().as_bytes();
+        keys.resize(start+2*path.len()+1,0);
+        let n=dt_ffi::dt_corpus_key(path,&mut keys[start..]).unwrap();
+        keys.truncate(start+n as usize);
+        ends.push(u32::try_from(keys.len()).unwrap());
+    }
+    let mut order=vec![0;files.len()];
+    dt_ffi::dt_gate_order(&keys,&ends,&mut order).unwrap();
+    order
+}
+
+pub fn corpus(dirs:&[PathBuf])->Result<(Vec<Scripted>,Vec<String>),String>{
+    let mut files=vec![];
+    for path in dirs {collect(path,&mut files)?;}
+    let mut out=vec![];
+    let mut errors=vec![];
+    for index in dt_sorted_files(&files) {
+        let mut path=files[index as usize].clone();
+        let mut source=String::new();
+        let mut name=String::new();
+        let mut error=String::new();
+        let mut cases=vec![];
+        let (mut action,mut reply)=(0,0);
+        loop {
+            action=dt_ffi::dt_corpus(action,reply).unwrap();
+            reply=0;
+            match action {
+                1=>path=path.canonicalize().unwrap_or(path),
+                2=>match std::fs::read_to_string(&path) {
+                    Err(e)=>{error=format!("{}: {e}",path.display());reply=2;}
+                    Ok(s)=>source=s,
+                },
+                3=>{
+                    let project=leanrun::project().canonicalize().unwrap_or_else(|_|leanrun::project());
+                    name=path.strip_prefix(project).unwrap_or(&path).display().to_string();
+                }
+                4=>match property_corpus::cases(&path,&name,&source) {
+                    Err(e)=>{error=e; reply=2;}
+                    Ok(None)=>reply=1,
+                    Ok(Some(value))=>cases=value,
+                },
+                5=>match script::scripted(&name,&source,Some(&path)) {
+                    Err(e)=>{error=e; reply=2;}
+                    Ok(value)=>{reply=u32::from(value.is_empty());cases=value;}
+                },
+                6|11=>errors.push(std::mem::take(&mut error)),
+                7=>cases.push(explore(&name,&source,Some(&path))),
+                8=>cases=stored_variants(cases),
+                9=>cases=prerendered_variants(cases),
+                10=>out.append(&mut cases),
+                12=>return Err(error),
+                0=>break,
+                _=>unreachable!(),
+            }
+        }
+    }
+    Ok((out,errors))
+}
