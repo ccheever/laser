@@ -1,5 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-motion/src/engine/hold.rs,953,src,complete,3,engine_hold.lsrk engine/engine.lsrk foundation/velocity.lsrk,"K serial requests, paired preflight, ownership, release and return. Host CAS"
 motion/src/gesture/arena/mod.rs,899,src,complete,3,gesture_arena_mod.lsrk gesture_arena_step.lsrk gesture_dsl.lsrk vendor/base/libm,"K recognizer and contact storage, gesture arbitration, generation and retirement"
 motion/src/gesture/arena/step.rs,1309,src,complete,3,gesture_arena_mod.lsrk gesture_arena_step.lsrk gesture_dsl.lsrk vendor/base/libm,"K contact dispatch, thresholds, failure propagation and ordered callbacks"
 motion/src/gesture/commit.rs,411,src,complete,3,gesture_commit.lsrk vendor/num,"Wire, validation, payloads, recognizer event sequence and host requests"
@@ -19,6 +18,4 @@ motion/tests/it/gesture/mod.rs,1338,test,replayed,3,oracle/gesture_types.rs orac
 motion/tests/it/gesture/program.rs,1095,test,replayed,3,oracle/gesture_program.rs oracle/gesture_runtime.rs,"Original gesture cases replayed through K, including the recorded runtime dispatch"
 motion/tests/it/gesture/reorder.rs,1461,test,replayed,3,oracle/gesture_reorder_mod.rs oracle/gesture_reorder_mod.lsrk oracle/gesture_runtime.rs,Original reorder cases including viewport callbacks and release replayed through K
 motion/tests/it/gesture/reorder/clipping.rs,147,test,replayed,3,oracle/gesture_reorder_mod.rs oracle/gesture_reorder_mod.lsrk oracle/gesture_runtime.rs,Original reorder cases including viewport callbacks and release replayed through K
-motion/tests/it/hold.rs,465,test,replayed,3,oracle/holds.rs,"All original cases integrated through K engine, playback and hold paths"
 motion/tests/it/main.rs,47,test,replayed,3,oracle/animation_parse.rs oracle/animation.rs join,Original integration harness and shared keyframe fixture through K parsing and resolution
-motion/tests/it/transform_hold.rs,462,test,replayed,3,oracle/holds.rs,"All original cases integrated through K engine, playback and hold paths"
