@@ -10,17 +10,17 @@
       "laser verify flex.lsrk --lean --target=<target> --json",
       "laser build flex.lsrk --lean --target=<target> --release --json and --emit-abi . on native64"
     ],
-    "sha256": "8cf4019ce4c8cde93b56df5c33d1798e0c65d26a4d33bc83d627fd9cdb49a2ca",
+    "sha256": "77231b56e1b9355f8ceb4b8cf424fd56e4dcff21ede02684a1ed056bdc49b4d6",
     "targets": {
       "native64": {
-        "approved": 1137,
-        "total": 1833,
-        "residual": 696
+        "approved": 1211,
+        "total": 1912,
+        "residual": 701
       },
       "wasm32": {
-        "approved": 1137,
-        "total": 1833,
-        "residual": 696
+        "approved": 1211,
+        "total": 1912,
+        "residual": 701
       }
     }
   },
