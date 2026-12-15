@@ -4,6 +4,7 @@ from join import join, native
 from integration import integrated
 from followup import followup
 from challenges import repeat
+from probe import probe
 from concurrent.futures import ThreadPoolExecutor
 
 root=Path.cwd()
@@ -14,6 +15,7 @@ os.environ.setdefault('LASER_CACHE_DIR',str(target/'laser-cache'))
 target.mkdir(parents=True,exist_ok=True)
 work=Path(tempfile.mkdtemp(prefix='bytecode_',dir=target))
 os.environ['TMPDIR']=str(work)
+os.environ['CARGO_PROFILE_RELEASE_LTO']='false'
 laser=os.environ['LASER']
 rust=Path(os.environ.get('RUST_TREE') or os.environ.get('EXACT3_BASE') or '.').resolve()
 os.environ.update(RUST_TREE=str(rust),OUT_DIR=str(work))
@@ -37,12 +39,15 @@ def run(rung,*cmd,cwd=work,refuse=False,**info):
     if rung:
         ev['rungs'][rung].append(info)
         info.update(command=command,exit=p.returncode,cwd=clean(str(cwd)))
-    if m:=re.search(r'(\d+)/(\d+) CheckIr sites approved by Lean',result):
+    if m:=re.search(r'(?<![0-9])(\d{1,10})/(\d{1,10}) CheckIr sites approved by Lean',result):
         info.update(approved=int(m[1]),residual=int(m[2])-int(m[1]))
-    if m:=re.search(r'LEAN (\d+)/(\d+)',result):
+    if m:=re.search(r'LEAN (\d{1,10})/(\d{1,10})',result):
         info.update(approved=int(m[1]),residual=int(m[2])-int(m[1]))
-    if m:=re.search(r'(\d+)/(\d+) passed',result):
+    if m:=re.search(r'(?<![0-9])(\d{1,10})/(\d{1,10}) passed',result):
         info.update(passed=int(m[1]),total=int(m[2]))
+    if not refuse and not p.returncode and cmd[0:2] == (laser, 'test'):
+        if not info.get('total') or info['total'] != info.get('passed'):
+            raise RuntimeError(f'No successful three-arm test report: {command}')
     if refuse:
         info.update(refused=bool(p.returncode and info.get('passed',0)<info.get('total',0)))
     if (refuse and not info['refused']) or (not refuse and p.returncode):
@@ -76,7 +81,7 @@ def harness(log=None):
     if sys.argv[1:]!=['bench']: imports.append('contract')
     args=[f'--extern={name}={libs[name]}' for name in imports]+['-Ldependency='+p for p in sorted(paths)]
     if sys.argv[1:]==['bench']:
-        run(0,'rustc','--edition=2021','--cfg','test','--cfg','bench','-Cpanic=abort','-Clto=thin','-O','-Adead_code',*args,root/'oracle/main.rs','-Lnative=abi','-lstatic=cpbc','-o','bench')
+        run(0,'rustc','--edition=2021','--cfg','test','--cfg','bench','-Cpanic=abort','-O','-Adead_code',*args,root/'oracle/main.rs','-Lnative=abi','-lstatic=cpbc','-o','bench')
         proc=subprocess.Popen(['./bench'],cwd=work)
         _,status,usage=os.wait4(proc.pid,0)
         proc.returncode=os.waitstatus_to_exitcode(status)
@@ -84,11 +89,37 @@ def harness(log=None):
         print('combined peak RSS bytes',usage.ru_maxrss*(1 if sys.platform=='darwin' else 1024))
         return
     run(2,'rustc','--edition=2021','--cfg','test','-Adead_code',*args,root/'oracle/main.rs','-o','pinned')
-    return run(2,'./pinned')
+    return run(2,'./pinned'), args
 
 from suite import suite
 
+def snapshots():
+    base=Path(os.environ.get('CP_BASE_DIR',root.parents[2]/'base'))/'snapshot'
+    published=sorted(d for d in base.iterdir() if d.is_dir() and d.name.isdigit())
+    for copy in sorted(Path('vendor/base').rglob('*.lsrk')):
+        matches=[d.name for d in published if (d/copy.name).is_file()
+                 and (d/copy.name).read_bytes()==copy.read_bytes()]
+        print(copy, 'matches', matches, flush=True)
+        if not matches or matches[-1]!=published[-1].name:
+            raise RuntimeError(f'{copy} needs base snapshot {published[-1].name}')
+        ev.setdefault('base',{})[str(copy)]=matches
+    if not ev.get('base'): raise RuntimeError('missing vendored base files')
+
+def generated(args):
+    run(2,'rustc','--edition=2021','--cfg','test','--cfg','generated','-O','-Adead_code',
+        *args,root/'oracle/generated.rs','-Lnative=abi','-lstatic=cpbc','-o','generated')
+    output=run(2,'./generated')
+    print(output,flush=True)
+    ev['rungs'][2][-1]['results']=output.splitlines()
+    counts=dict(re.findall(r'(\w+)=(\d+)',output))
+    for label in ['scan','literal','flow','guard','clipboard','raw_utf8','commands','replies','root_font','dialogs','haptic','seek','wakes','resource_sets']:
+        if int(counts.get(label,0)) < 1_000_000: raise RuntimeError('missing generation: '+label)
+    probe(work,run,args,ev['rungs'][2])
+
 def main():
+    if sys.argv[1:] not in ([],['rung2'],['sweep'],['mutant'],['recheck'],['bench'],['followup']):
+        raise SystemExit('usage: ./check.sh [rung2|bench|sweep|mutant|followup|recheck]')
+    if sys.argv[1:] not in (['sweep'],['mutant']): snapshots()
     source=join()
     if sys.argv[1:]==['sweep']:
         expanded=suite()[0]+Path('oracle/boundary.lsrk').read_text()
@@ -113,7 +144,7 @@ def main():
         run(0,laser,'build','bytecode.lsrk','--release','--lean','--emit-abi','abi','--static-lib','abi/libcpbc.a')
         harness()
         return
-    vectors=harness()
+    vectors,args=harness()
     if vectors!=Path('oracle/vectors.tsv').read_text(): raise ValueError('Rust oracle changed')
     tests,n=suite()
     (work/'bytecode.lsrk').write_text(native(work))
@@ -122,11 +153,14 @@ def main():
     (work/'standalone.lsrk').write_text(source)
     run(1,laser,'verify','standalone.lsrk','--lean')
     ev['vectors_sha256']=hashlib.sha256(vectors.encode()).hexdigest()
+    generated(args)
     errors=[]
     # Two Cargo jobs plus the three-arm suite and one wasm mutation.
     repeats=[]
     with ThreadPoolExecutor(max_workers=2) as executor:
-        integration=executor.submit(integrated,root,rust,work,target,config,ev['rungs'][3])
+        integration=None
+        if not sys.argv[1:]:
+            integration=executor.submit(integrated,root,rust,work,target,config,ev['rungs'][3])
         audit=executor.submit(repeat,work,laser,source,tests+Path('oracle/boundary.lsrk').read_text(),repeats,integration)
         run(2,laser,'test','replay.lsrk',vectors=n)
         total=ev['rungs'][2][-1]['total']
@@ -134,6 +168,7 @@ def main():
         run(2,'node',root/'oracle/wasm.js','bytecode.wasm',str(total),vectors=n)
         for line in Path('oracle/seeds.tsv').read_text().splitlines():
             old,new=line.split('\t')
+            new=new.replace(r'\n','\n').replace(r'\t','\t')
             assert source.count(old)==1,old
             (work/'fault.lsrk').write_text(source.replace(old,new)+tests)
             try:
@@ -145,14 +180,18 @@ def main():
         try: audit.result()
         except RuntimeError as e: errors.append(('recheck',str(e)))
         finally: ev['rungs'][2].extend(repeats)
-        try: integration.result()
-        except RuntimeError as e: errors.append(('integration',str(e)))
+        ev['rung2_exit']=int(bool(errors))
+        print('Rung 2 exit',ev['rung2_exit'],flush=True)
+        if integration is not None:
+            try: integration.result()
+            except RuntimeError as e: errors.append(('integration',str(e)))
     if errors: raise RuntimeError(errors)
 
 ev=dict(rungs={i:[] for i in [1,2,3]})
 if __name__=='__main__':
     try: main()
     finally:
+        if sys.argv[1:]==['rung2']: Path('rung2.json').write_text(json.dumps(ev,indent=2)+'\n')
         if not sys.argv[1:]: Path('evidence.json').write_text(json.dumps(ev,indent=2)+'\n')
         if sys.argv[1:]==['recheck']: Path('recheck.json').write_text(json.dumps(ev,indent=2)+'\n')
         if sys.argv[1:]==['followup']: Path('mutation-followup.json').write_text(json.dumps(ev,indent=2)+'\n')

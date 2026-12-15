@@ -1,6 +1,6 @@
 sid=as_u32(a[2])	sid=as_u32(a[1])
 n==2 and ins.op	n==3 and ins.op
-op==38 and args[0]>=	op==38 and args[0]>
+op==38 and args[1]>=	op==38 and args[1]>
 if f==22:	if f==21:
 if w[action]!=0: continue	if w[action]==0: continue
 b"@exact/clipboard"	b"@exact/clipboards"

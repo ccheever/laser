@@ -13,12 +13,13 @@ pub fn test_cp_bytecode_arm_membership() -> bool:
 	p[5]=64
 	p[12]=69
 	p[13]=74
-	p[35]=1
 	p[40]=1
 	p[41]=31
 	p[64]=1
 	p[65]=31
 	p[71]=1
+	if cp_bytecode_arm(p: p.as_slice(), pool: b"", b: 40, slot: CP_BC_NONE): return false
+	p[35]=1
 	if not cp_bytecode_arm(p: p.as_slice(), pool: b"", b: 40, slot: CP_BC_NONE): return false
 	p[44]=1
 	return not cp_bytecode_arm(p: p.as_slice(), pool: b"", b: 40, slot: CP_BC_NONE)

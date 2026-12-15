@@ -1,7 +1,7 @@
 # Core plan bytecode and static queries
 
 This group implements engine/core-plan/src/code.rs and queries.rs.
-Run `RUST_TREE=/path/to/exact3 ./check.sh` with LASER, LASER_LEAN_CHECK,
+Run `./check.sh` with RUST_TREE, LASER, LASER_LEAN_CHECK,
 LASER_CACHE_DIR, CARGO_TARGET_DIR, EXACT3_PIN and the pinned Rust
 toolchain set by the port environment. The checker reads K_PIN or
 LASER_PIN at runtime, falling back to the local compiler pin.
@@ -9,10 +9,23 @@ It reads Cargo artifact paths from the JSON build stream. The check
 compares committed vectors with fresh Rust output, builds and verifies
 K, runs native, sanitizer, Pilot and wasm32 replay, challenges mutations,
 and runs stock and K-backed tests of exact-core-plan and exact-core-cost.
-It writes evidence.json even when the pinned census fails. Run
+It writes evidence.json even when the pinned census fails. The
+default exit includes integration. Run `./check.sh rung2` for the
+same build, replay, generated comparisons, bypass probes and mutation
+checks without the stock and overlay suites. Its independent exit
+and rung2.json show the differential result. The default run records
+that result in rung2_exit before enforcing integration.
+
+The checker matches vendor/base/text.lsrk against published snapshots
+and requires the newest one (006 at this revision). The default
+snapshot directory is ../../../base/snapshot. A relocated parent
+can provide CP_BASE_DIR pointing at its copy of base.
+
+Run
 `./check.sh bench` for the release scan workload. `./check.sh mutant`
 runs K against committed inputs without Rust. `./check.sh followup`
 runs the private boundary supplement and writes mutation-followup.json.
+The default and rung2 checks both include this supplement.
 For kmutate, set CP_TYPES to the absolute path of the parent's
 types.lsrk before copying the group. Use `./check.sh sweep` to join
 and check the copied K with all committed vectors in a Lean-checked
@@ -25,7 +38,23 @@ and integer operands have an independent exact comparison, including
 payloads that happen to encode NaNs. A dash in the final plan column
 means the bytecode pool is empty. Name sets use the first index of
 equal UTF-8 strings so their representation is stable when one of
-two resource rows is filtered out.
+two resource rows is filtered out. K uses a stable merge of the
+pool indices in the existing loan and publishes only groups with an
+eligible read. It preserves the first index even if only a later
+occurrence is marked.
+
+Guard flow checks instruction widths and local depths without
+resolving a Call operand. Scan resolves Stdlib and therefore rejects
+an unrecognized call. Invalid opcodes or truncated instructions are
+outside Rust's validated-body precondition. The generated comparison
+observes Rust panics and checks the K malformed statuses separately.
+
+oracle/generated.rs composes at least one million seeded inputs per
+reader family and compares the linked archive with the pinned Rust
+implementations. It prints the seed and counts. The separate adapter
+probe runs the unmodified adapter against instrumented bindings in
+scratch. It checks a positive call to each of the six K exports, then
+bypasses each in isolation and requires that comparison to fail.
 
 ## Interface
 
@@ -85,7 +114,9 @@ means success or true. Status 1 means false, an open domain or a
 cycle. Open slot writers preserve earlier visits. An incomplete
 branch publishes nothing. Status 2 rejects a descriptor. Status 3
 requests larger loans, including for a shared body with many incoming
-references. Discard unpublished work on a trap. The admitting caller
+references. The adapter bounds retries by the sizes of the referenced
+spans, including repeated uses of the same body. It uses checked
+reservation on growth. Discard unpublished work on a trap. The admitting caller
 retains the clipboard cache across calls. Operation 21 accepts and
 updates private seen bits only for the in-module Rust test.
 
@@ -96,5 +127,5 @@ replies for all commands in one body precede the next cursor request.
 The adapter aggregates Scan's test-only charge. Rust retains the
 surrounding plan, validation, schema and unrelated core-plan code.
 The Rust harness and adapter are excluded from coverage. The harness
-has 1,410 Rust lines and the adapter has 640, including the shared
-table projection only in the adapter count.
+has 1,989 Rust lines and the adapter has 704, counting the shared table
+projection only in the adapter.
