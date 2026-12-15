@@ -65,3 +65,9 @@ pub fn ea_arrival_read(s: Slice[u8], edit dst: Slice[u64]) -> bool:
 	dst[0]=a.ingress
 	dst[1]=a.observed
 	return true
+
+@export_abi
+pub fn ea_arrival_write(ingress, observed: u64, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not ea_reading(~ingress) or (observed!=0 and not ea_reading(~observed)): return -2
+	return ea_encode_arrival(a: EaArrival(ingress:, observed:), edit dst:)

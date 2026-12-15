@@ -26,7 +26,12 @@ impl ImageObservations for Images {
 
 fn main() {
     use std::io::BufRead;
+    if std::env::var_os("EA_DRAW_ONLY").is_some(){
+        #[cfg(exact_canvas_draw)] draw_wires();
+        return
+    }
     image_reads();
+    if std::env::var_os("EA_IMAGE_ONLY").is_some(){return}
     #[cfg(exact_canvas_draw)] draw_wires();
     for line in std::io::stdin().lock().lines() {
         let line=line.unwrap();

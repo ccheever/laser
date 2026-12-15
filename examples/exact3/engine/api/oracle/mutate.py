@@ -47,7 +47,7 @@ mutants = [
     ("canvas session", "ack.shown.session!=incarnation.session", "ack.shown.session==incarnation.session"),
     ("arrival JSON", "if a.observed==0: return base_display", "if a.ingress!=0: return base_display"),
     ("arrival decode", "if bytes[at]!=123:", "if bytes[at]==123:"),
-    ("image size", "if row.revision==0 or row.revision>header.revision", "if row.revision==0 or row.revision>=header.revision"),
+    ("image size", "if r.revision==0 or r.revision>header.revision", "if r.revision==0 or r.revision>=header.revision"),
     ("image conflict", "prior.width!=r.width or prior.height", "prior.width==r.width or prior.height"),
     ("image write", "live[index*6+5]=as_u64(f32_to_bits(r.width))", "live[index*6+5]=as_u64(f32_to_bits(r.height))"),
     ("image wire", "ea_image_dimension(v: item.width,", "ea_image_dimension(v: item.height,"),

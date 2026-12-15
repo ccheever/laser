@@ -130,3 +130,81 @@ pub fn test_ea_review_view_messages() -> bool:
 	if ea_view_message(code: 10, edit dst: b.as_mut_slice())!=63 or base_compare(a: b.as_slice().take(63), b: b"viewport fold hinge coordinates must be finite and non-negative")!=0: return false
 	if ea_view_message(code: 11, edit dst: b.as_mut_slice())!=67 or base_compare(a: b.as_slice().take(67), b: b"viewport fold segment rect must have finite non-negative dimensions")!=0: return false
 	return ea_view_message(code: 12, edit dst: b.as_mut_slice())==-2 and ea_view_message(code: 11, edit dst: b.as_mut_slice().take_mut(1))==-1
+
+pub fn test_ea_review_zmij() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,32]=fixed_new()
+	let n=ea_image_dimension(v: f32_from_bits(0x59f7eeb7), edit dst: dst.as_mut_slice())
+	if n!=13 or base_compare(a: dst.as_slice().take(13), b: b"8.7233486e+15")!=0: return false
+	let m=ea_image_dimension(v: f32_from_bits(0x358637bd), edit dst: dst.as_mut_slice())
+	return m==8 and base_compare(a: dst.as_slice().take(8), b: b"0.000001")==0
+
+pub fn test_ea_review_view_bounds() -> bool:
+	facets no_gc, fuel
+	var f=ea_continuous()
+	var rect=ea_zero_rect()
+	if ea_segment(f:, x: 0, y: 0, edit rect:): return false
+	f.cols=0
+	if ea_validate_fold(f)!=6: return false
+	let z=ea_zero_edges()
+	var a=z
+	a.top=1.0
+	var c=z
+	c.top=3.0
+	let r=ea_regions(a:, b: z, c:, d: z, e: z)
+	if ea_edges_or(regions: r, region: 0, safe_area: z).top!=1.0: return false
+	if ea_edges_or(regions: r, region: 2, safe_area: z).top!=3.0: return false
+	var w: FixedArray[u32,55]=fixed_new()
+	return ea_sample_status(w: w.as_slice(), part: 2)==0
+
+pub fn test_ea_review_ticket_bounds() -> bool:
+	facets no_gc, fuel
+	let epoch=EaReplyEpoch(stamp: 9, generation: 7)
+	let cap=ea_issue(c: EaConstruction(session: 5, generation: 7, stamp: 9), ticket: 13, owner: 4, kind: 0, recovery: 0)
+	var owners: FixedArray[u64,7]=fixed_new()
+	var statuses: FixedArray[u32,1]=fixed_new()
+	var reads: u32=0
+	if ea_admit(epoch:, session: 5, cap:, first: 13, owners: owners.as_slice().take(0), statuses: statuses.as_slice(), edit reads:)!=11: return false
+	if ea_admit(epoch:, session: 5, cap:, first: 13, owners: owners.as_slice(), statuses: statuses.as_slice().take(0), edit reads:)!=11: return false
+	if ea_issue_words(session: 1, generation: 2, stamp: 3, ticket: 1, owner: 2, kind: 99, recovery: 0, edit dst: owners.as_mut_slice()): return false
+	return ea_compare_step(session: 1, generation: 2, stamp: 3, asked: 4, candidate: 5, token: 6, done: 0, enabled: true)==256
+
+pub fn test_ea_review_image_limits() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u8,160]=fixed_new()
+	var r: FixedArray[u64,6]=fixed_new()
+	var live: FixedArray[u64,6]=fixed_new()
+	var work: FixedArray[u32,4]=fixed_new()
+	if ea_image_dimension(v: f32_from_bits(0x7fc00000), edit dst: d.as_mut_slice())!=4 or base_compare(a: d.as_slice().take(4), b: b"null")!=0: return false
+	let n=ea_encode_image(words: r.as_slice(), bytes: b"", edit dst: d.as_mut_slice())
+	if n<=1: return false
+	for i in 0..<as_u32(n):
+		if ea_encode_image(words: r.as_slice(), bytes: b"", edit dst: d.as_mut_slice().take_mut(i))!=-1: return false
+	r[1]=1
+	r[2]=4294967295
+	if ea_image_request(scope: 1, requested: 1, session: 0, revision: 1, reports: r.as_slice(), edit live: live.as_mut_slice(), bytes: b"", edit work: work.as_mut_slice())!=EA_DROPPED: return false
+	r[2]+=1
+	return ea_image_request(scope: 1, requested: 1, session: 0, revision: 1, reports: r.as_slice(), edit live: live.as_mut_slice(), bytes: b"", edit work: work.as_mut_slice())==EA_APP_REFUSED
+
+pub fn test_ea_review_clock_records() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u64,2]=fixed_new()
+	var d: FixedArray[u8,32]=fixed_new()
+	if ea_json_float(s: b"1x", single: false, edit dst: w.as_mut_slice())!=2: return false
+	if ea_json_float(s: b"1", single: true, edit dst: w.as_mut_slice().take_mut(0))!=2: return false
+	if ea_arrival_read(s: b"1", edit dst: w.as_mut_slice().take_mut(1)): return false
+	if ea_arrival_read(s: b"-1", edit dst: w.as_mut_slice()): return false
+	if not ea_arrival_read(s: b"18446744073709551615", edit dst: w.as_mut_slice()): return false
+	if (~w[0])!=0x43f0000000000000 or w[1]!=0: return false
+	if ea_arrival_write(ingress: 0, observed: 0, edit dst: d.as_mut_slice())!=-2: return false
+	if ea_arrival_write(ingress: w[0], observed: 1, edit dst: d.as_mut_slice())!=-2: return false
+	let n=ea_arrival_write(ingress: w[0], observed: 0, edit dst: d.as_mut_slice())
+	return n==22 and base_compare(a: d.as_slice().take(22), b: b"1.8446744073709552e+19")==0
+
+pub fn test_ea_review_wire_kind() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u8,16]=fixed_new()
+	var w: FixedArray[u32,8]=fixed_new()
+	if ea_field_name(schema: EA_BOX_SCHEMA, field: 4, edit dst: d.as_mut_slice())!=-2: return false
+	if ea_json_fields(schema: EA_BOX_SCHEMA, s: b"10", edit ranges: w.as_mut_slice()): return false
+	return not ea_json_fields(schema: EA_BOX_SCHEMA, s: b"null", edit ranges: w.as_mut_slice())

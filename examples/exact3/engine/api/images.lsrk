@@ -81,7 +81,43 @@ pub fn ea_image_sizes(session, revision: u64, native_button_sizing: bool, report
 fn ea_image_dimension(v: f32, edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	if not ea_finite(v): return ea_copy(src: b"null", edit dst:)
-	return base_display(bits: as_u64(f32_to_bits(v)), single: true, json: true, edit dst:)
+	// zmij uses fixed notation for exponents -6..12 on f32, -5..15
+	// on f64. Keep base's rounded digits and move only the decimal point.
+	var buf: FixedArray[u8,32]=fixed_new()
+	let n=as_u32(base_display(bits: as_u64(f32_to_bits(v)), single: true, json: true, edit dst: buf.as_mut_slice()))
+	var start: u32=0
+	if buf[0]==45: start=1
+	if n>=4 and buf[n-3]==101 and buf[n-2]==45 and buf[n-1]==54:
+		var fixed: FixedArray[u8,32]=fixed_new()
+		fixed[0]=45
+		fixed[start]=48
+		fixed[start+1]=46
+		for j in 2..<7:
+			fixed[start+j]=48
+		var at=start+7
+		for j in start..<n-3:
+			if buf[j]!=46:
+				fixed[at]=buf[j]
+				at+=1
+		return ea_copy(src: fixed.as_slice().take(at), edit dst:)
+	if n>=start+16 and buf[n-2]==46 and buf[n-1]==48:
+		let exponent=n-start-3
+		var end=n-2
+		while end>start+1 and buf[end-1]==48:
+			end-=1
+		if end>start+1:
+			var j=end
+			while j>start+1:
+				buf[j]=buf[j-1]
+				j-=1
+			buf[start+1]=46
+			end+=1
+		buf[end]=101
+		buf[end+1]=43
+		buf[end+2]=49
+		buf[end+3]=as_u8(38+exponent)
+		return ea_copy(src: buf.as_slice().take(end+4), edit dst:)
+	return ea_copy(src: buf.as_slice().take(n), edit dst:)
 
 // Publish only the returned prefix. Negative results leave dst as scratch.
 fn ea_image_wire(item: EaImageSize, bytes: Slice[u8], edit dst: Slice[u8]) -> i64:

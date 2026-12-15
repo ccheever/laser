@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 s="$EA_BUILD"
+here="$PWD"
 export TMPDIR="$s" PYTHONDONTWRITEBYTECODE=1 RUST_TEST_THREADS=2
 ar rcs "$s/libengine_k.a" "$s/api.o"
 python3 oracle/adapter/install.py
@@ -29,3 +30,5 @@ grep '^batch ' "$s/answers" > "$s/batches"
 export RUSTFLAGS='--cfg exact_native --cfg exact_typography --cfg exact_canvas_draw'
 cargo run --offline --locked -p exact-engine-api --example ea_wire < "$s/batches" > "$s/wire.adapter"
 diff -u <(grep -E '^(image_read|draw_wire) ' "$s/answers") "$s/wire.adapter"
+cargo build --offline --locked -p exact-engine-api --example ea_probe
+python3 "$here/oracle/adapter/probes.py" | tee "$s/trace.log"
