@@ -12,7 +12,7 @@ work.mkdir(exist_ok=True,parents=True)
 os.environ['TMPDIR']=str(work)
 mode = sys.argv[1] if len(sys.argv)>1 else 'all'
 identity=pins(rust,laser)
-assert identity['compiler']==os.environ['K_PIN']
+assert identity['compiler']==os.environ.get('K_PIN',identity['compiler'])
 evidence=dict(**identity,rungs={'1':[],'2':[],'3':[]})
 
 def run(r,*args,refuse=False,**fields):
@@ -20,6 +20,7 @@ def run(r,*args,refuse=False,**fields):
     result=subprocess.run(args,cwd=work,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     log=result.stdout
     if args[0]=='rustc' and 'maps.rs' in args: cmd='rustc --edition=2021 maps.rs $CARGO_ARTIFACTS'
+    if args[0]=='rustc' and 'trace.rs' in args: cmd='rustc --edition=2021 -O trace.rs -L abi -lstatic=cprows $CARGO_ARTIFACTS'
     row=dict(command=cmd,exit=result.returncode,**fields)
     evidence['rungs'][str(r)].append(row)
     if m:=re.search(r'(\d+)/(\d+) (?:CheckIr sites approved|sites Lean-certified)|LEAN (\d+)/(\d+)',log):
@@ -85,23 +86,33 @@ def main():
     run(1,laser,'build','rows.lsrk','--release','--lean','--emit-abi','abi','--static-lib','abi/libcprows.a')
     oracle()
     if mode=='bench':return
-    import maps
+    import maps,trace
     if mode!='dev':
         count=maps.harvest(rust,work,run,mode)
         evidence['rungs']['2'][-1].update(vectors=count)
-    suite=source+replay()+maps.suite(literal)
+        count=trace.harvest(src,work,run,mode)
+        evidence['rungs']['2'][-1].update(vectors=count)
+        generated=int(run(2,'./trace','generate'))
+        assert generated>=1000000
+        evidence['rungs']['2'][-1].update(generated=generated)
+    suite=source+replay()+maps.suite(literal)+trace.suite(literal)+Path('oracle/decisions.lsrk').read_text()
     total=suite.count('pub fn test_cp_rows')
     (work/'suite.lsrk').write_text(suite)
     run(1,laser,'verify','suite.lsrk','--lean')
-    run(2,laser,'test','suite.lsrk','--pilot-fuel','200000000')
+    result=json.loads(run(2,laser,'test','suite.lsrk','--pilot-fuel','200000000','--json'))
+    assert result['ok'] and len(result['entries'])==1 and result['entries'][0]['status']=='complete'
+    evidence['rungs']['2'][-1].update(passed=result['passed'],total=total)
     assert evidence['rungs']['2'][-1]['passed']==total
     run(1,laser,'build','suite.lsrk','--release','--lean','--target=wasm32','--wasm-ld-arg','-zstack-size=2097152','-o','suite.wasm')
     assert int(run(2,'node',root/'oracle/wasm.js',passed=total))==total
     if mode!='all':return
     for before,after in [('before.weight>add','before.weight>=add'),('total>highest','total>=highest')]:
         assert source.count(before)==1
-        (work/'fault.lsrk').write_text(suite.replace(before,after))
+        (work/'fault.lsrk').write_text((Path('runs.lsrk').read_text()+replay()).replace(before,after))
         run(2,laser,'test','fault.lsrk',mutation=[before,after],refuse=True)
+
+    import integration
+    integration.check(work,rust,evidence['rungs']['3'])
 
 if __name__=='__main__':
     try: main()

@@ -19,9 +19,11 @@ def body(s,fn,text):
     return s[:at+1]+'\n'+text+'\n    '+s[i-1:]
 
 def adapt(src):
-    for name in ['readers','index']:
+    from turn import turn,install,remade
+    shutil.copyfile(here/'append.rs',src/'append.rs')
+    for name in ['readers','index','runs']:
         shutil.copyfile(here/(name+'.rs'),src/'rows'/(name+'.rs'))
-    for path in [src/'rows.rs', *[src/'rows'/(n+'.rs') for n in ('remade','install','runs')]]:
+    for path in [src/'rows.rs', *[src/'rows'/(n+'.rs') for n in ('remade','install')]]:
         s=path.read_text()
         # The K interface returns copied positions. Borrow the local copy
         # only for the surrounding expression.
@@ -38,12 +40,7 @@ mod storage {include!(concat!(env!("OUT_DIR"),"/store.rs"));}
 #[allow(dead_code,unused_imports)]
 pub(super) mod abi {include!(concat!(env!("OUT_DIR"),"/rows.rs"));}
 '''
-        if path.name=='runs.rs':
-            s=replace(s,'self.0.at.get(id).copied()', 'self.0.at.get(id)')
-            s=body(s,'steady_runs','''let words:Vec<_>=runs.iter().flat_map(|&(a,b,c)|[a as u32,b as u32,c as u32]).collect();
-    let mut flags=vec![0;runs.len()];
-    assert_eq!(abi::cp_rows_steady(&words,&mut flags).unwrap(),0);
-    flags.into_iter().map(|b| b!=0).collect()''')
+        s={'rows.rs':turn,'remade.rs':remade,'install.rs':install}[path.name](s,body,replace)
         path.write_text(s)
 
 def install(rust,work):
@@ -76,7 +73,9 @@ def execute(mode,rust,work):
     dest=install(rust,work) if mode=='adapter' else rust
     ledger=work/(mode+'.tsv')
     ledger.unlink(missing_ok=True)
-    env=dict(os.environ,EXACT_CORE_PLAN_CENSUS_OUTPUT=str(ledger),CP_ROWS_ABI=str(work/'abi'))
+    if mode=='adapter':
+        shutil.copytree(work/'abi',work/'frozen',dirs_exist_ok=True)
+    env=dict(os.environ,EXACT_CORE_PLAN_CENSUS_OUTPUT=str(ledger),CP_ROWS_ABI=str(work/'frozen'))
     if mode=='adapter':
         env.update(CARGO_PROFILE_TEST_DEBUG='0',CARGO_TARGET_DIR=str(work/'adapted-target'))
     with (work/(mode+'.log')).open('w') as stream:

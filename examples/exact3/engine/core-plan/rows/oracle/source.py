@@ -11,6 +11,9 @@ def select(file,names):
 
 def source():
     text=Path('vendor/base/007/text.lsrk').read_text()
+    import os
+    snap=Path(os.environ.get('CP_BASE_DIR','../../../base'))/'snapshot/007/text.lsrk'
+    if snap.exists():assert text==snap.read_text()
     if Path('../vendor/base/text.lsrk').exists():
         assert text==Path('../vendor/base/text.lsrk').read_text()
     assert Path('vendor/read.lsrk').read_text() in Path('vendor/core/types.lsrk').read_text()

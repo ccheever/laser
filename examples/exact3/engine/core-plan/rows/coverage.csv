@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core-plan/src/state/append.rs,128,src,partial,1,append.lsrk,projection scan and dispatch built
-engine/core-plan/src/state/rows.rs,1473,src,untouched,0,,pending
+engine/core-plan/src/state/append.rs,128,src,partial,1,append.lsrk,K projection scan. Rust owns provider calls and completion
+engine/core-plan/src/state/rows.rs,1473,src,partial,1,turn.lsrk;remade.lsrk,turn and render choices in K. Rust still stages typed trees and writes
 engine/core-plan/src/state/rows/index.rs,42,src,partial,1,index.lsrk;roots.lsrk;owner.lsrk,K persistent position trie and native owner
-engine/core-plan/src/state/rows/install.rs,329,src,partial,1,install.lsrk,order strategy and symmetric difference built
+engine/core-plan/src/state/rows/install.rs,329,src,partial,1,install.lsrk,K order and deltas. Rust owns transfer and publication
 engine/core-plan/src/state/rows/readers.rs,53,src,partial,1,index.lsrk;readers.lsrk;roots.lsrk;owner.lsrk,K persistent readers and ordered enumeration
-engine/core-plan/src/state/rows/remade.rs,471,src,partial,1,remade.lsrk,address and recharge helpers built
-engine/core-plan/src/state/rows/runs.rs,201,src,partial,2,runs.lsrk,weighted steady subsequence only
+engine/core-plan/src/state/rows/remade.rs,471,src,partial,1,remade.lsrk,K address and recharge. Rust owns tree traversal and placement
+engine/core-plan/src/state/rows/runs.rs,201,src,partial,1,runs.lsrk,coalescing and weighted moves in K. Rust still projects typed edits
