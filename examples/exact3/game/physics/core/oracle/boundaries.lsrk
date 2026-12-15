@@ -23,6 +23,7 @@ pub fn test_extra_boundary() -> bool:
 pub fn test_extra_work() -> bool:
 	if pc_work_request(false): return false
 	var cell=pc_work_empty()
+	if cell.stamped_slots!=0 or cell.constraint_rows!=0 or cell.written_rows!=0 or cell.published_events!=0: return false
 	var v=pc_work_empty()
 	v.joint_visits=10
 	if pc_work_bump(debug: false, value: v, edit cell:): return false
