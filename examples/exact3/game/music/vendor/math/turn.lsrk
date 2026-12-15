@@ -7,7 +7,7 @@
 // Permission to use, copy, modify, and distribute this software is freely
 // granted, provided that this notice is preserved.
 
-fn game_music_small_sin(x: f64) -> f32:
+fn gm_small_sin(x: f64) -> f32:
 	facets no_gc
 	let z=x*x
 	let w=z*z
@@ -15,7 +15,7 @@ fn game_music_small_sin(x: f64) -> f32:
 	let s=z*x
 	return f64_to_f32((x+s*(-0.166666666416265235595+z*0.0083333293858894631756))+s*w*r)
 
-fn game_music_small_cos(x: f64) -> f32:
+fn gm_small_cos(x: f64) -> f32:
 	facets no_gc
 	let z=x*x
 	let w=z*z
@@ -23,7 +23,7 @@ fn game_music_small_cos(x: f64) -> f32:
 	return f64_to_f32(((1.0+z*(-0.499999997251031003120))+w*0.0416666233237390631894)+(w*z)*r)
 
 // 24-bit digits of 2/pi in the same order as the software reference.
-fn game_music_limb(i: u32) -> u64:
+fn gm_limb(i: u32) -> u64:
 	facets no_gc
 	if i==0: return 0xa2f983
 	if i==1: return 0x6e4e44
@@ -39,16 +39,16 @@ fn game_music_limb(i: u32) -> u64:
 
 // Distill the product in base 2^24. Two leading limbs span the binary
 // point. Only the bottom two quotient bits are used by the caller.
-fn game_music_fraction(m: u64, start, shift, extra: u32) -> MusicFraction:
+fn gm_fraction(m: u64, start, shift, extra: u32) -> GMFraction:
 	facets no_gc
 	var f: u64=0
 	var e: u64=0
-	if extra>=2: f=m*%game_music_limb(i: start+%5)
-	if extra>=1: e=m*%game_music_limb(i: start+%4)+%(f>>24)
-	let d=m*%game_music_limb(i: start+%3)+%(e>>24)
-	let c=m*%game_music_limb(i: start+%2)+%(d>>24)
-	let b=m*%game_music_limb(i: start+%1)+%(c>>24)
-	let a=m*%game_music_limb(i: start)+%(b>>24)
+	if extra>=2: f=m*%gm_limb(i: start+%5)
+	if extra>=1: e=m*%gm_limb(i: start+%4)+%(f>>24)
+	let d=m*%gm_limb(i: start+%3)+%(e>>24)
+	let c=m*%gm_limb(i: start+%2)+%(d>>24)
+	let b=m*%gm_limb(i: start+%1)+%(c>>24)
+	let a=m*%gm_limb(i: start)+%(b>>24)
 	let cut=as_u32(45)-%shift
 	let top=(a<<24)|(b&0xffffff)
 	let unit64: u64=1
@@ -74,20 +74,20 @@ fn game_music_fraction(m: u64, start, shift, extra: u32) -> MusicFraction:
 				h=h+%1
 	var index=n
 	if up: index=index+%1
-	return MusicFraction(index: index&3, negative: up, a: h>>24, b: h&0xffffff, c: mid>>24, d: mid&0xffffff, e: end>>24, f: end&0xffffff)
+	return GMFraction(index: index&3, negative: up, a: h>>24, b: h&0xffffff, c: mid>>24, d: mid&0xffffff, e: end>>24, f: end&0xffffff)
 
-fn game_music_large_angle(bits: u32) -> MusicReduced:
+fn gm_large_angle(bits: u32) -> GMReduced:
 	facets no_gc
 	let m=as_u64((bits&0x7fffff)|0x800000)
 	let offset=(bits>>23)-%153
 	let start=offset/24
 	let shift=offset%24
-	var r=game_music_fraction(m:, start:, shift:, extra: 0)
+	var r=gm_fraction(m:, start:, shift:, extra: 0)
 	// The reference extends the product when its top fraction vanishes.
 	if r.a==0:
 		var extra: u32=1
 		if r.b==0: extra=2
-		r=game_music_fraction(m:, start:, shift:, extra:)
+		r=gm_fraction(m:, start:, shift:, extra:)
 	let scale=f64_from_bits(as_u64(shift+%1002)<<52)
 	let step=0.000000059604644775390625
 	let a=u32_to_f64(as_u32(r.a))*scale
@@ -111,42 +111,41 @@ fn game_music_large_angle(bits: u32) -> MusicReduced:
 	x=x+(b*p+a*q)
 	x=x+a*p
 	if r.negative: x=-x
-	return MusicReduced(index: r.index, x:)
+	return GMReduced(index: r.index, x:)
 
-fn game_music_reduce_angle(bits: u32) -> MusicReduced:
+fn gm_reduce_angle(bits: u32) -> GMReduced:
 	facets no_gc
 	let x=f32_to_f64(f32_from_bits(bits))
-	if bits<=0x3f490fda: return MusicReduced(index: 0, x:)
-	if bits<=0x4016cbe3: return MusicReduced(index: 1, x: x-1.5707963267948966)
-	if bits<=0x407b53d1: return MusicReduced(index: 2, x: x-3.141592653589793)
-	if bits<=0x40afeddf: return MusicReduced(index: 3, x: x-4.71238898038469)
-	if bits<=0x40e231d5: return MusicReduced(index: 0, x: x-6.283185307179586)
-	if bits>=0x4dc90fdb: return game_music_large_angle(bits:)
+	if bits<=0x3f490fda: return GMReduced(index: 0, x:)
+	if bits<=0x4016cbe3: return GMReduced(index: 1, x: x-1.5707963267948966)
+	if bits<=0x407b53d1: return GMReduced(index: 2, x: x-3.141592653589793)
+	if bits<=0x40afeddf: return GMReduced(index: 3, x: x-4.71238898038469)
+	if bits<=0x40e231d5: return GMReduced(index: 0, x: x-6.283185307179586)
+	if bits>=0x4dc90fdb: return gm_large_angle(bits:)
 	let bias=6755399441055744.0
 	let k=(x*0.636619772367581382433+bias)-bias
 	let r=(x-k*1.57079631090164184570)-k*1.58932547735281966916e-8
-	return MusicReduced(index: as_u32(f64_to_i32_sat(k))&3, x: r)
+	return GMReduced(index: as_u32(f64_to_i32_sat(k))&3, x: r)
 
-fn game_music_turn_positive(r: MusicReduced) -> MusicGameTurn:
+fn gm_turn_positive(r: GMReduced) -> GMTurn:
 	facets no_gc
-	let s=game_music_small_sin(x: r.x)
-	let c=game_music_small_cos(x: r.x)
-	if r.index==1: return MusicGameTurn(sine: c, cosine: -s)
-	if r.index==2: return MusicGameTurn(sine: -s, cosine: -c)
-	if r.index==3: return MusicGameTurn(sine: -c, cosine: s)
-	return MusicGameTurn(sine: s, cosine: c)
+	let s=gm_small_sin(x: r.x)
+	let c=gm_small_cos(x: r.x)
+	if r.index==1: return GMTurn(sine: c, cosine: -s)
+	if r.index==2: return GMTurn(sine: -s, cosine: -c)
+	if r.index==3: return GMTurn(sine: -c, cosine: s)
+	return GMTurn(sine: s, cosine: c)
 
 @export_abi
-pub fn game_music_game_turn(x: f32) -> MusicGameTurn:
+pub fn gm_sin_cos(x: f32) -> GMTurn:
 	facets no_gc
 	certify no_alloc, no_trap
 	let raw=f32_to_bits(x)
 	let bits=raw&0x7fffffff
 	if bits<0x39800000:
 		let one: f32=1.0
-		return MusicGameTurn(sine: x, cosine: one)
-	if bits>=0x7f800000: return MusicGameTurn(sine: x-x, cosine: x-x)
-	let p=game_music_turn_positive(r: game_music_reduce_angle(bits:))
+		return GMTurn(sine: x, cosine: one)
+	if bits>=0x7f800000: return GMTurn(sine: x-x, cosine: x-x)
+	let p=gm_turn_positive(r: gm_reduce_angle(bits:))
 	if (raw>>31)==0: return p
-	return MusicGameTurn(sine: -p.sine, cosine: p.cosine)
-
+	return GMTurn(sine: -p.sine, cosine: p.cosine)
