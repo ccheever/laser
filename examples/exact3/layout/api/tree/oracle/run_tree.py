@@ -12,9 +12,9 @@ def digest():
 evidence = dict(exact3=os.environ.get("EXACT3_PIN"),
                 laser=os.environ.get("K_PIN") or os.environ.get("LASER_PIN"), host=platform.platform(), commands=[])
 
-def run(*args, cwd=out, fail=False):
+def run(*args, cwd=out, fail=False, env=None):
     cmd = list(map(str,args))
-    p = subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE, text=True)
+    p = subprocess.run(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, text=True)
     evidence["commands"].append(" ".join(cmd).replace(str(pin),"$COMPILER_PIN").replace(str(here),"$TREE").replace(str(out),"$OUT")
                                 .replace(str(Path(os.environ["CARGO_TARGET_DIR"])),"$TARGET").replace(laser,"laser").replace(str(out.parent),"$TARGET"))
     if (p.returncode != 0) != fail:
@@ -24,7 +24,7 @@ def run(*args, cwd=out, fail=False):
 
 def flags():
     data=run("cargo","build","--offline","--locked","-p","exact-layout","--release",
-             "--message-format=json", cwd=rust)
+             "--message-format=json", cwd=rust,env={**os.environ,"CARGO_PROFILE_RELEASE_LTO":"false"})
     libs={r["target"]["name"]:Path(f) for r in map(json.loads,data.splitlines()) if "filenames" in r
           for f in r["filenames"] if f.endswith(".rlib")}
     flags.dependencies=libs
@@ -112,7 +112,7 @@ def implementation():
 
 def replay_source(src):
     src+="\n"+(api/"leaf/table.lsrk").read_text()
-    return src+"\n"+"\n".join(Path(f"oracle/{p}.lsrk").read_text() for p in ["lengths","trace","rollback","children","boundaries"])+"\n"+vectors()
+    return src+"\n"+"\n".join(Path(f"oracle/{p}.lsrk").read_text() for p in ["lengths","trace","rollback","children","boundaries","regressions"])+"\n"+vectors()
 
 def generated():
     (out/"generated.rs").write_text(Path("oracle/generated.rs").read_text())

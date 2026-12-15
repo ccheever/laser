@@ -38,6 +38,14 @@ def check_calls(src):
         "-o",probe/"libexact_layout.rlib",cwd=rust)
     run("rustc","--edition=2024","-Copt-level=2","-Cpanic=abort",case,*deps,f"-Ldependency={probe}",
         "--extern",f"exact_layout={probe}/libexact_layout.rlib","-o",probe/"calls",cwd=rust)
+    chain=here/"oracle/adapter/chain.rs"
+    run("rustc",*env,chain,"-o",probe/"stock_chain",cwd=rust)
+    run("rustc","--edition=2024","-Copt-level=2","-Cpanic=abort",chain,*deps,f"-Ldependency={probe}",
+        "--extern",f"exact_layout={probe}/libexact_layout.rlib","-o",probe/"adapted_chain",cwd=rust)
+    reference=run("./stock_chain",cwd=probe)
+    actual=run("./adapted_chain",cwd=probe)
+    assert reference==actual,(reference,actual)
+    evidence["rollback_polls"]=[int(line.split()[1]) for line in reference.splitlines()]
     assert run("./calls",cwd=probe)==expected
     panics={}
     for case_name in ["stale-read","stale-write","anonymous-write","cycle","index","cycle-index","stale-index","local-cycle","local-index","index-wide"]:

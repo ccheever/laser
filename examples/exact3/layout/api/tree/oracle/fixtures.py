@@ -138,7 +138,8 @@ pub fn test_la_tree_state_values() -> u32:
 	if la_tree_state_value(edit dst: buf.as_mut_slice().take_mut(79), tag: 11, first: true, present: true, value: 1, generation: 0)!=0: return 1
 	if la_tree_state_value(edit dst: buf.as_mut_slice(), tag: 17, first: true, present: true, value: 1, generation: 0)!=0: return 2
 """
-    for i,((tag,args),want) in enumerate(zip(pairs,values,strict=True)):
+    assert len(pairs)==len(values)
+    for i,((tag,args),want) in enumerate(zip(pairs,values)):
         s+=f'\tlet ref{i}=b"{want}"\n\tpos=0\n'
         for j,arg in enumerate(args):
             a,b=arg if isinstance(arg,tuple) else (arg or 0,0)
