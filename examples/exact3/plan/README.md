@@ -767,6 +767,12 @@ cd examples/exact3/plan
 ./check.sh
 ```
 
+The writer uses the arena length as its committed prefix. The private
+plan_writer_bytes_within and plan_writer_word_within also accept an
+exclusive end offset for writes that have to leave space for a suffix.
+Ordinary appends use the entire u32 address range subject to the arena
+budget. A failed append restores the old prefix.
+
 The reader takes the same immutable data loan at every call. Read
 `r.error.tag` before using its answer. Zero means success, one gives the
 short read's needed and available bytes in x and y, ten gives the bad
@@ -783,7 +789,7 @@ the four embedded pool cases through the pinned source file because its
 decoder has crate visibility. The other drivers link the release crate.
 Temporary streams and K test literals stay in scratch. Their hashes are
 in evidence.json. Run `./check.sh bench` separately for paired entry
-timings. Scaffolding totals 2,529 lines of oracle and gate code outside
+timings. Scaffolding totals 3,184 lines of oracle and gate code outside
 the adapter, plus 10 in check.sh. oracle/adapter/ has 464 Rust, 220 K
 and 40 Python lines. Counts exclude raw samples and generated bindings.
 These files earn no port coverage.
@@ -866,7 +872,7 @@ for dependency status, reader imports and shared type decisions.
 The lead vendors base snapshot 002. Include text.lsrk before reader.lsrk.
 
 
-The envelope group has 721 additional oracle lines, four launcher lines and a 39-line
+The envelope group has 954 additional oracle lines, four launcher lines and a 39-line
 Rust build-script I/O adapter. Its K generator runs in the root gate
 before compiling exact-plan. The check compares all three emitted
 files with the stock build and verifies that the crate and dependent
@@ -1012,3 +1018,56 @@ the portable digest. The original tests still check their bounds.
 The stream includes deliberate violations, so a replay of ordinary
 derivation should use the indexed cases as its reference. See
 oracle/launch_work.py for ordering and the exact expected violations.
+
+The root checker keeps the detailed receipt in its printed scratch
+directory on failure. It checks the compiler digest, input tree and
+all 41 staged rows before publishing results into the checkout. When
+checking across a merge, run from an archive of the revision so the
+writer sources, launchers and coverage claims stay together.
+
+### Ignored damaged-tail allocation test
+
+Run `./check.sh damaged` to capture the original envelope and the
+damaged one in whole.bin and damaged.bin in the printed directory.
+The probe copies the fixture into scratch and observes it only after
+the allocation counter stops. It checks the four-byte body length,
+the missing final byte and the exact truncation diagnostic. Cargo's
+test status propagates unchanged. The stock ignored case exits 101
+on the reference host because it allocates one body-sized buffer.
+The ordinary gate leaves this upstream case ignored.
+
+### Builder observations
+
+Run `./check.sh builder` to produce a .builder file per ordinary query,
+list_maxima and format test. The 39 tests retain all original assertions.
+Thirty-two of them make 648 calls to the selected methods. The check
+compares both the original decoder streams and these additional records
+against their pinned hashes. Empty files indicate no selected calls.
+
+Each record contains a one-byte operation, a length-prefixed argument
+block, a u32 result, a u32 length and the length-prefixed encoded plans
+immediately before and after the call. Integers and u32 length prefixes
+are little endian. Text is UTF-8. Repeat sequences to the end of the
+argument block. The result is an ID with length zero except for code
+and constant, which return offset and length, and query_param, which
+has two zero words.
+
+| Tag | Call | Argument block |
+|---|---|---|
+| 0 | str | Raw text |
+| 1 | primitive | One type kind byte |
+| 2 | list | u32 element ID |
+| 3 | list_with_maximum | u32 element ID and u32 maximum, zero for absent |
+| 4 | option | u32 element ID |
+| 5 | record | Length-prefixed name, then pairs of length-prefixed name and u32 type ID |
+| 6 | string_enum | Length-prefixed strings |
+| 7 | code | Assembled body from the returned code range |
+| 8 | constant | Encoded Value |
+| 9 | query_param | Raw text |
+| 10 | theme_entry | Zero byte followed by length-prefixed name, role and value |
+| 11 | theme_token | Kind byte followed by length-prefixed name, role, value and slices |
+
+These are observations at selected calls. The encoded plan omits the
+builder's private indices, pending theme strings and body cache. Preserve
+the original construction and resume sequence when replaying the tests.
+Tag 7 captures the assembled pool input after label resolution.
