@@ -54,3 +54,21 @@ fn bind_release() {
     assert_eq!(url, format!("http://{}/cb", addr.unwrap()));
     assert!(core.cancel(1));
 }
+
+// The Rust integration tests reach these through au_request. Exercise
+// their independent ABI entries too when injecting skipped returns.
+#[test]
+fn direct_validators() {
+    use native::{AuthSessionEdge, UnboundAuthSessionEdge};
+    assert!(validate_auth_url("https://idp.example/auth").is_ok());
+    assert!(validate_auth_url("http://other").is_err());
+    assert!(callback_matches_grant(
+        "http://localhost:5010/cb",
+        "http://localhost/cb"
+    ));
+    assert!(!callback_matches_grant("app://cb", "app://other"));
+    let mut edge = UnboundAuthSessionEdge::default();
+    assert!(!edge.is_destroyed());
+    edge.destroy();
+    assert!(edge.is_destroyed());
+}

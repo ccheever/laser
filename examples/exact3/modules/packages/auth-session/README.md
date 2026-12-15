@@ -44,8 +44,8 @@ check.sh | 8
 oracle/main.rs | 324
 oracle/adapter/lib.rs | 349
 oracle/adapter/native.rs | 271
-oracle/generate.rs | 241
-oracle/audit.rs | 56
+oracle/generate.rs | 272
+oracle/audit.rs | 74
 oracle/debug.rs | 19
 oracle/run.py | 324
 oracle/wasm.cjs | 11
