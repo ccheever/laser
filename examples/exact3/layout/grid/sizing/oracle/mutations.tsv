@@ -80,3 +80,8 @@ saturated	wrapped sign in freeze	gd_sz_signed_less(a: gd_sz_cross(x: q.n, y: wei
 cross	wrapped sign in include	gd_sz_signed_less(a: gd_sz_cross(x: a.n, y: b.d)	lu_less(a: gd_sz_cross(x: a.n, y: b.d)
 cross	signed numerator	negative: x<0)	negative: false)
 cross	negative overflow threshold	hi==LU_SIGN and (low.lo!=0 or (x<0)==negative)	hi==LU_SIGN and (x<0)==negative
+limit_plan	growth limit group exception	p.stage<4 or (spanning	p.stage<=4 or (spanning
+limit_plan	fit beyond minimum limit	p.stage==2 or p.stage>=4: entry.beyond	p.stage==2 or p.stage>4: entry.beyond
+limit_plan	general preference	if p.stage==2 or p.stage==3: entry.preferred	if true: entry.preferred
+limit_plan	high limb spread factor	entry.room==0 or (w.lo==0 and w.hi==0)	entry.room==0 or (w.lo==0 and w.hi!=0)
+stage_target	max-content eligibility	max_content: not s.definite and not s.min_content	max_content: not s.definite or not s.min_content

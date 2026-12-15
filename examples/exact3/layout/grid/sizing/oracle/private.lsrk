@@ -443,3 +443,56 @@ pub fn test_gd_sz_cross() -> bool:
 	s.fraction=a
 	if gd_sz_include_checked(edit s:, b:): return false
 	return s.overflow
+
+// Stage four respects the same-group growth exception, keeps fit-content
+// as its outer cap, and uses the general preferred-track rule.
+pub fn test_gd_sz_limit_plan() -> bool:
+	facets no_gc, fuel
+	var dirty: Arena[u32]=arena_new(0)
+	var t=gd_track_collapsed()
+	t.collapsed=0
+	t.max_tag=GD_FIT
+	t.max_raw=50
+	t.limit=10
+	t.growing_limit_group=3
+	var p=gd_sz_spread_new(span: GdRange(start: 0, end: 2), stage: 4, target: 200, gap: 0, flexible: false, group: 3)
+	var entry=gd_sz_blank()
+	if not gd_sz_scan(edit p:, edit entry:, t:, edit dirty:): return false
+	if entry.cap!=50 or entry.beyond!=50 or not entry.affected: return false
+	t.growing_limit_group=2
+	if not gd_sz_scan(edit p:, edit entry:, t:, edit dirty:): return false
+	if entry.cap!=10 or entry.beyond!=50: return false
+	t.max_tag=GD_MIN_CONTENT
+	if not gd_sz_scan(edit p:, edit entry:, t:, edit dirty:): return false
+	if not entry.preferred: return false
+	p.space=20
+	p.weight=LuWide(hi: 1, lo: 0)
+	entry.room=30
+	entry.weight=lu_wide(0)
+	if not gd_sz_distribute(edit p:, edit entry:, edit dirty:): return false
+	if entry.dirty or entry.increase!=0: return false
+	entry.weight=p.weight
+	if not gd_sz_distribute(edit p:, edit entry:, edit dirty:): return false
+	return entry.dirty and entry.increase==20 and entry.room==10
+
+// Check the target supplied to the intrinsic stage independently of the
+// stage scheduler, which normally omits max-auto for constrained passes.
+pub fn test_gd_sz_stage_target() -> bool:
+	facets no_gc, fuel
+	var tracks: Arena[GdTrack]=arena_new(0)
+	var slots: Arena[GdSzSlot]=arena_new(0)
+	var items: Arena[GdSzNode]=arena_new(0)
+	var plans: Arena[GdSzPlan]=arena_new(0)
+	var dirty: Arena[u32]=arena_new(0)
+	var c=gd_contribution_default()
+	c.max_content=13
+	if not items.push(GdSzNode(span: GdRange(start: 0, end: 2), value: c, prev: GD_SZ_NIL, next: GD_SZ_NIL)): return false
+	for i in 0..<3:
+		var s=gd_axis_sizing_new(first: 0, count: 2, gap: 0, definite: i==1, basis: 50, lower: 0, upper: LU_MAX, min_content: i==2, align: 0)
+		s.phase=GD_SZ_INTRINSIC
+		s.key=2
+		s.stage=GD_STAGE_MAX_AUTO
+		s.node=0
+		if not gd_sz_intrinsic(edit s:, edit tracks:, slots:, items:, edit plans:, edit dirty:): return false
+		if s.spreading!=(i==0): return false
+	return true
