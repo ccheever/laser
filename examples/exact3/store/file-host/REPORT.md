@@ -10,7 +10,11 @@ their providers. The new compiler accepts the system archive tool.
 
 The latest complete integration evidence below covers the 14 sources
 before the SAPI_ rename and the observer correction. The reader and
-metadata changes at e3e0f59e4 are under combined test. The provider
+metadata changes at e3e0f59e4 are under combined test. The new 17-source
+control build passed 39,178 rows in 651 K tests and matched an isolated
+adapter probe on 74 control operations and 45 lookup and read cases.
+Forcing an observer on growth survived the first mutation sample.
+The new private test for independent flags rejects it. The provider
 rename first failed with LSR0102 at core/request.lsrk line 77 and now
 builds. The separate lookup check exposed publication after an injected
 NotFound, with Ok(()) where Rust returned Err(NotFound). All 45 lookup

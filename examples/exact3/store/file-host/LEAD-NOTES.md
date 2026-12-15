@@ -42,6 +42,17 @@ observer failures, including a callback that reports NotFound. Command
 the flag bits and payloads. Only a negative platform lookup permits
 publication to continue with no old staging file.
 
+## File and directory operations
+
+Use fh_control_step for create, resize, mkdir, rmdir and file or
+directory sync. Preserve the request across completions. Resize and
+file sync borrow a descriptor. A directory sync always releases its
+own descriptor. An exclusive create transfers ownership to its caller
+only after the observer succeeds. The observer and instrumented medium
+are independent flags. See core/NOTES.md for the op and flag values.
+The new function takes the original FhIo and six-word completions.
+All shared layouts are unchanged.
+
 ## Shared providers at 57ddbe47c
 
 API merged its public types and implementations in vendor/api/store.lsrk.

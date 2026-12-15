@@ -83,21 +83,27 @@ K requests the name observer before metadata lookup or an observed
 read. It separates missing files from failed callbacks and latches the
 first read failure. Rust retains metadata objects and error text.
 
+K sequences exclusive file creation, resizing, file barriers, directory
+creation, removal and directory sync. The test medium and observer
+supply individual results in the same order as the original operations.
+The kernel holds open descriptors. K decides when creation transfers
+one and when an error or cancellation requires a close.
+
 For numbered faults K rebuilds the file images from a history of calls
 and computes the last reply. The adapter compares every callback with
 an independent Rust model and returns K's answer. Rust owns the trace
 vectors, test schedules, temporary paths, host calls, error text and the
 surrounding store and disk. The native names and fault files are partial.
 
-The 934 lines of core K use the frozen 349-line shared schema.
+The 1,017 lines of core K use the frozen 349-line shared schema.
 Scaffolding counts exclude fixtures, manifests, bindings and vendored code.
 
 | Scaffolding | Lines |
 |---|---:|
-| Rust observer, oracle and benchmark | 1,489 |
-| Rust adapter and constant exporter | 958 |
-| K replay decoder and tests | 678 |
-| Python capture, replay, integration, measurement and runner | 836 |
+| Rust observer, oracle and benchmark | 1,578 |
+| Rust adapter and constant exporter | 1,105 |
+| K replay decoder and tests | 829 |
+| Python capture, replay, integration, measurement and runner | 848 |
 | Darwin compiler driver | 8 |
 | Shell entry points | 23 |
 
@@ -132,7 +138,8 @@ toolchain. On macOS it also uses xcrun for the system linker.
   test builds and the mutations, then runs the unmodified file-host and
   SQLite suites through the adapter. It also runs the normally ignored
   hourly service and error exploration cases. A separate copy tests
-  observer errors against the 45 Rust answers in core/oracle/lookup.txt.
+  observer errors against the 45 Rust answers in core/oracle/lookup.txt
+  and checks 74 file and directory operations against the captured Rust rows.
   See [evidence.json](evidence.json).
 * `./check.sh bench` validates each admission, prints paired release
   samples and records the process high-water marks in

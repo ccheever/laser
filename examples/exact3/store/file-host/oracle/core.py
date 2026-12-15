@@ -17,6 +17,7 @@ def harvest(work, workspace, run):
         ("model", "fault.rs", "model"),
         ("read", "native/names.rs", "reads"),
         ("metadata", "native/names.rs", "metadata"),
+        ("control", "native/names.rs", "control"),
     ]
     for key,target,source in observers:
         if source:
@@ -28,7 +29,7 @@ def harvest(work, workspace, run):
         paths.append(trace)
     output=run("rung2","cargo","test","--offline","--locked","--release",
                "-p","exact-store-file-host","--features","observe","--lib","fh_core_","--","--test-threads=1",cwd=root)
-    assert "9 passed; 0 failed; 0 ignored" in output, output
+    assert "10 passed; 0 failed; 0 ignored" in output, output
     return "".join(path.read_text() for path in paths)
 
 
@@ -55,7 +56,10 @@ def adapt(package):
     src+="\n"+Path("core/oracle/adapter/metadata.rs").read_text()
     src=splice(src,"    /// Every file operation answers","    pub fn armed(")
     src=splice(src,"    pub fn check(&self)", "    pub fn fresh(")
-    src=splice(src,"    /// A call begins:","    /// Every sync,")
+    src=splice(src,"    /// A call begins:","    /// Takes the exclusive lease")
+    src=splice(src,"    pub fn fresh(", "    pub fn reserve_run(")
+    src=splice(src,"    pub fn mkdir(", "    pub fn put(")
+    src+="\n"+Path("core/oracle/adapter/control.rs").read_text()
     src=splice(src,"    /// Syncs the descriptor that wrote","    /// Random bits from the kernel")
     src=splice(src,"    /// Random bits from the kernel", "    /// A file's or a session's")
     assert src.count("file.write_all_at(b, at)")==1
@@ -64,14 +68,11 @@ def adapt(package):
         ("name.parent().ok_or(io::ErrorKind::InvalidInput)?", "fh_parent(name)?"),
         ("_n.io.renames += 1;", "_n.fh_work(11, 0, 0);"),
         ("_n.io.unlinks += 1;", "_n.fh_work(9, 0, 0);"),
-        ("_n.io.directory_syncs += 1;", "_n.fh_work(22, 0, 0);"),
-        ("self.io.sync_calls += 1;", "self.fh_work(17, 0, 0);"),
         ("self.io.fill_log_bytes += bytes;", "self.fh_work(103, at, bytes);"),
         ("self.io.write_calls += 1;\n            self.io.write_bytes += b.len() as u64;",
          "self.fh_work(13, at, b.len() as u64);"),
         ("_n.io.run_allocations += 1;\n                _n.io.run_allocated_bytes += end - from;",
          "_n.fh_work(23, from, end);"),
-        ("_n.made.push(path.to_owned());", "_n.fh_changed(2, &[path]);"),
         ("_n.made.retain(|p| p != name);", "_n.fh_changed(9, &[name]);"),
         ("for made in _n.made.iter_mut().filter(|p| *p == from) {\n                made.clone_from(to);\n            }",
          "_n.fh_changed(11, &[from, to]);"),

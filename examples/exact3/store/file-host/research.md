@@ -610,3 +610,49 @@ test name and outcome comparison matched all 1,187 entries, including
 ignored cases. Two hourly cases passed separately, bringing the total
 to 1,065. The error explorer reported 5,459 failed operations
 and no findings. This run began before the observer refusal fix. The separate lookup probe passed on the corrected adapter.
+
+## Exclusive creation, directory operations and barriers
+
+The control request sequences creation, resizing, file sync, mkdir,
+rmdir and directory sync in K. In a test build growth checks precede
+the resize event. File sync records the event before counting a sync
+in the instrumented medium. Directory sync opens its own descriptor
+even if that medium will satisfy the sync. Exclusive creation updates
+the work tally and made list before the event callback. A callback
+error here leaves a created name but obligates a close. The caller
+receives the descriptor only on success. K distinguishes borrowed
+and owned handles on cancellation and preserves an earlier failure
+when dropping a descriptor. Rust still holds handles, the event and
+error payloads, test storage and OS effects.
+
+The Rust observer collected 74 runs across the six operations. It
+varied the armed bit, callback error kind, existing or absent names,
+disk capacity and counted versus real sync. The first adapter cut
+out the lease claim along with the metadata body. Cargo gave
+`error[E0599]: no method named claim` at native/publication.rs:208
+and native/mod.rs:521. The revised splice keeps claim. The focused
+library run passed 18 tests with 1 ignored and 371 filtered out.
+The first control history test failed at lines 2183, 2186 and 2189
+with `[LSR1003] aliasing conflict on h: cannot acquire Exclusive
+access while Shared lock (from 88486..88501) is active (Law 1)`.
+Passing an inline prefix to each command lets K end the borrow
+before the next result is written. The three builds agreed on the
+new rows and rejected the first 15 targeted changes.
+
+The 17-source join imported all 36 records. Lean approved 269 sites
+and left 193 checks at runtime with zero counterexamples. The first
+full replay passed 39,178 rows in 650 tests. The eleven admission
+pairs had medians of 2,173,667 ns for Rust and 3,688,208 ns for K.
+The repeat Rust median was 2,481,917 ns. Peak process sizes were
+2,260,992 bytes each. This measures admission alone.
+
+The independent sample rejected 39 of 40 changes with no timeout.
+Forcing the callback after a successful growth check passed when
+the medium and observer were always enabled together. The private
+test now separates these flags for resize and file sync. The exact
+change on control.lsrk line 55 fails the added test. The revised
+replay passed 651 tests on all three arms. The isolated adapter
+also matched the 74 control and 45 metadata and read answers.
+The final admission medians for this build were 1,834,084 ns in
+Rust, 2,598,375 ns in K and 1,901,167 ns in the Rust repeat with
+respective first-run peaks of 2,260,992 and 2,293,760 bytes.
