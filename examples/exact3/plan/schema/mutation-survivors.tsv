@@ -2,7 +2,7 @@ file	line	was	became	reason
 descriptors.lsrk	69	<=	<	At given == min the alternate branch computes the same zero start and full length, including an empty range.
 descriptors.lsrk	70	>=	>	At equality the subtraction yields start n and length zero, just like the early return.
 descriptors.lsrk	91	<	<=	A one-past ordinal returns the missing token. Its codec has tag zero and cannot match. The cursor resets before the next table. Valid field counts are below u32::MAX.
-digest.lsrk	60	<	<=	The immediately enclosing inequality rules out equal bytes.
+digest.lsrk	67	<	<=	At p == stop the byte is the closing object brace or the u in null. Neither can start a quoted key so plan_schema_is returns false.
 generate.lsrk	7	<	<=	The shortest canonical JSON token has one byte. Even a stripped object keeps both braces. No successful read returns zero.
 hash.lsrk	5	32	33	SHA-256 writes 32 bytes and the caller observes only the first eight. The extra byte stays unused.
 runtime.lsrk	42	>=	>	At given == params, given minus the minimum arity equals the default count.
