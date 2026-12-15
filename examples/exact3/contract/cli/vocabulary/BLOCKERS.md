@@ -39,43 +39,47 @@ This is a separate compilation workload.
 
 ## Test replay boundaries
 
-The lead's PLAN keeps Rust test bodies and assigns compilation to
-the driver group. These are missing application calls. No missing K
-language feature has been established. The reduced callers under
-`repro/` isolate the first missing operation and use scalar stand-ins
-for the driver result. They deliberately do not define a fake driver.
-The line counts refer to whole test files held below replay status.
+The shared call and diagnostic records are available. The remaining
+gaps are application producers. The reduced examples in repro/ now
+exercise the actual shared protocol. Run ./check.sh differential to
+stage the unchanged imports and check each pending request with
+optimized native, ASan/UBSan and Pilot. Each example stops before
+manufacturing a plan or an error. See NOTES.md for the producer list.
 
 ### tests/it/vocab.rs, 1,481 lines
 
-The first missing capability is a linked K compiler driver. For
-`an_empty_symbol_name_is_no_symbol` even the standalone second source
-must go through `cli_compile`. The first also needs bake and runner
-state. `laser check repro/vocab.lsrk` reports
-`[LSR0102] Error line 4:2 (175..244): unknown K function` `cli_compile`.
-See the lead's driver rows for availability. The pipe test also invokes
-the separate help and symbols commands. Rust holds the OS descriptors.
-The Linux-only /dev/full case is absent from this macOS test binary.
+The image source in an_empty_symbol_name_is_no_symbol first requests a
+parse at stage 12 (repro/vocab.lsrk). Text validation through stage 19
+still needs the producer's File and Plan. Content and concept examples
+use the path producers too. Bake and runner state, help and symbols
+and OS pipe handling remain outside this group. The Linux-only /dev/full
+test does not run on this Mac.
 
 ### tests/it/docs.rs, 645 lines
 
-The missing operation is driver compilation with path-aware diagnostics.
-`laser check repro/docs.lsrk` reports `[LSR0102] Error line 4:2 (172..260):
-unknown K function` `cli_compile_path_all`. The K fixture replay reaches
-the full starter sources and the marked blocks. Rust assembles the split
-app and exercises warning policy, parser and runner effects. The original
-six tests stay enabled.
+The starter read at stage 10 must supply source to stage 11. The
+lowerer must return a plan and optional map or joined diagnostics,
+plus unsorted warnings with ranks and the syntax refusal flag.
+repro/docs.lsrk checks that progress. K orders and suppresses warnings.
+Rust still assembles the split app, parses tests and checks Forma
+examples and runner effects.
 
 ### tests/it/vocab/entries.rs, 189 lines
 
-The missing operation is the driver's source-to-plan or diagnostic call.
-`laser check repro/entries.lsrk` reports `[LSR0102] Error line 4:2
-(187..251): unknown K function` `cli_compile`. K can answer the heading
-lookup and scan all 71 recipes. The source admission checks for headings,
-attributes and keywords still need that driver, as does the notification
-diagnostic after the stock assertion in native-views.md.
+repro/entries.lsrk shows the clock pass at stage 13 after the parser
+lends a file. The shared record holds an ID. The producer must supply
+the actual file state, plan and diagnostic payloads for headings,
+attributes, keywords and notification command refusals.
 
 ## Friction
+
+### Selective imports
+
+Importing only cli_compile_begin and cli_compile_resume in the small
+examples produced "[LSR0203] missing type `CliCompileCall` required by
+import from `compile_call`". Importing CliCompileCall in the same list
+worked. I wanted an inferred local result type to suffice for field
+reads when its declaring module is already known.
 
 ### Borrowed fixture rows
 

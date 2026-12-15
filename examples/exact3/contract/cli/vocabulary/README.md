@@ -111,6 +111,36 @@ One u64 tracks 50 concepts and two track 71 recipes during a text command.
 The bounds suite checks these limits. A larger schema needs wider indexes
 before importing another snapshot.
 
+## Compiler calls in the test adapter
+
+The four public Rust calls used here are compile, compile_path_all,
+compile_path_source_all and compile_path_all_warned. The scratch
+adapter loans their arguments to `cli_v_compile_turn`. K selects
+shared kinds 0, 3, 4 and 5 respectively. oracle/turns.py stages
+shared.lsrk, shared/compile_call.lsrk and shared/diagnostics.lsrk
+unchanged next to compile.lsrk and links it separately.
+
+The path and source are u32 lease IDs. The absent ID is 0xffffffff.
+Pass the warned and mapped flags, previous (stage, value, map)
+triples, final error and warning loans, the syntax refusal flag and
+a destination of at least nine words. Each error has six IDs in
+shared order. A warning adds its rank. K resumes the call, builds
+the ranked warning and diagnostic arenas and writes a prefix.
+The first nine words give stage, mapped, surfaces, warned, source,
+plan, map, error count and warning count. Six words per published
+error then warning follow. Return values are the total word count,
+-1 for insufficient storage or -2 for an invalid request. Discard
+the whole destination on failure.
+
+Stages 10–19 name one external producer to run before calling back.
+Stage 0 publishes a plan. Stage 1 publishes a refusal. Keep payloads
+and the file and span leases live until the last row has been read.
+The adapter still needs Rust producers for parsing and lowering.
+The isolated observer compares plan bytes, source maps, full errors
+and warnings with the original public functions. It checks the stage
+sequence and detects a skipped call, a stock substitution and a
+changed diagnostic ID separately for each test file.
+
 ## Build and reproduce
 
 Run `./check.sh` with the environment in PORTING.md. Python 3, Node,
@@ -121,7 +151,7 @@ tests. `./check.sh differential` runs the independent stages alone.
 `./check.sh bench` prints alternating raw optimized measurements.
 
 The source order is in oracle/command_replay.py and oracle/stage.py.
-The join copies base snapshot 006, checks vendor files against the
+The join copies base snapshot 007, checks vendor files against the
 syntax and lower ports, converts their leading two-space indentation to
 tabs and joins helpers sharing private state. A K-only build needs no
 Exact3 Rust checkout. With the Cargo target directory already set, run

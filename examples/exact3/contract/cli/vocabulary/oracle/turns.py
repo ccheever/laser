@@ -80,6 +80,12 @@ def check(root, work, run, report):
     report['generated_turns']=int(run(2,'./turn/reference').strip())
     assert report['generated_turns']>=1000000
     data=run(2,'./turn/reference','emit')
+    (work/'turn/wasm.txt').write_text(data)
+    report['wasm_turns']=int(run(2,'node',root/'oracle/turns.js','turn/call.wasm','turn/wasm.txt'))
+    assert report['wasm_turns']==len(data.splitlines())==96
+    for filename in sorted((root/'repro').glob('*.lsrk')):
+        shutil.copyfile(filename,work/'turn'/filename.name)
+        run(2,laser,'test','turn/'+filename.name)
     tests=replay(data)
     src=(root/'compile.lsrk').read_text()
     d=work/'turn'
