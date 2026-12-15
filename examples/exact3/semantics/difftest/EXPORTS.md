@@ -63,3 +63,4 @@ beside each source shows exact call labels and imports.
 | `property::Report` | [property_rows](shared/property_rows.lsrk) | `DtReport` | `dt_property_report_` | add, find, set | Group the per-property counters, failures and judged map. |
 | `Oracle.transcript` | [oracles](shared/oracles.lsrk) | `DtTranscriptEntry` | `dt_transcript_` | add, find, set | Append calls without coalescing repeated source names. Find subsequent calls by offset. |
 | `oracle::Call` | [oracles](shared/oracles.lsrk) | `DtCall` | `dt_oracle_call_` | add, find, set | Point to the ordered typed argument list and a single typed answer. |
+| `shrink::seen` | [visitors](shared/visitors.lsrk) | `DtSeen` | `dt_seen_` | apply | Tag 0 discards observations. Tag 1 queues each observed candidate for the suggestion pass. |

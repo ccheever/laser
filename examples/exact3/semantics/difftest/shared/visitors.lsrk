@@ -1,0 +1,35 @@
+// The public tag persists in the shrink request. The operation itself
+// stays local. Log each candidate observation once, including failures.
+pub record DtSeen:
+	tag: u32
+	used: u32
+
+sum DtSeenAction:
+	Ignore
+	Observe
+
+fn dt_seen_ignore(id: u32, at: u32, edit log: Slice[u32]) -> u32:
+	return at
+
+fn dt_seen_observe(id: u32, at: u32, edit log: Slice[u32]) -> u32:
+	if at>=log.len: return 0xffffffff
+	log[at]=id
+	return at+1
+
+fn dt_seen_call(id: u32, at: u32, edit log: Slice[u32], visit: fn(id: u32, at: u32, edit log: Slice[u32]) -> u32) -> u32:
+	return visit(id:, at:, edit log:)
+
+fn dt_seen_dispatch(choice: DtSeenAction, id: u32, at: u32, edit log: Slice[u32]) -> u32:
+	match choice:
+		DtSeenAction.Ignore: return dt_seen_call(id:, at:, edit log:, visit: dt_seen_ignore)
+		DtSeenAction.Observe: return dt_seen_call(id:, at:, edit log:, visit: dt_seen_observe)
+
+pub fn dt_seen_apply(edit state: DtSeen, id: u32, edit log: Slice[u32]) -> bool:
+	requires state.used<=log.len
+	if state.tag>1: return false
+	var choice=DtSeenAction.Ignore
+	if state.tag==1: choice=DtSeenAction.Observe
+	let next=dt_seen_dispatch(choice:, id:, at: state.used, edit log:)
+	if next==0xffffffff: return false
+	state.used=next
+	return true

@@ -1,0 +1,16 @@
+from "visitors.lsrk" import DtSeen, dt_seen_apply
+
+pub fn test_dt_seen() -> u32:
+	var state=DtSeen(tag: 0, used: 0)
+	var log: FixedArray[u32,2]=fixed_new()
+	if not dt_seen_apply(edit state:, id: 21, edit log: log.as_mut_slice()) or state.used!=0 or log[0]!=0: return 1
+	state.tag=1
+	for i in 0..<2:
+		if not dt_seen_apply(edit state:, id: 30+i, edit log: log.as_mut_slice()): return 2
+	if dt_seen_apply(edit state:, id: 33, edit log: log.as_mut_slice()): return 3
+	if state.used!=2 or log[0]!=30 or log[1]!=31: return 4
+	state.tag=2
+	if dt_seen_apply(edit state:, id: 34, edit log: log.as_mut_slice()): return 5
+	state.tag=0
+	if not dt_seen_apply(edit state:, id: 35, edit log: log.as_mut_slice()) or state.used!=2: return 6
+	return 0
