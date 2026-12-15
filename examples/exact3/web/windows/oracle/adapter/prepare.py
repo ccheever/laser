@@ -34,7 +34,7 @@ def install(tree, work, rust):
     (src/'plan.rs').write_text(read('plan').replace(field,'OnceCell<crate::list_window::WindowRows>'))
     (src/'list_window.rs').write_text(s)
     s=read('list_window_lazy')
-    s=s[:s.index('pub(super) struct LazyParts')]+s[s.index('pub(super) fn classify'):s.index('    let parent = Some(')]+(adapter/'lazy.rs').read_text()+s[s.index('#[cfg(test)]'):]
+    s=s[:s.index('pub(super) struct LazyParts')]+(adapter/'lazy.rs').read_text()+s[s.index('#[cfg(test)]'):]
     (src/'list_window_lazy.rs').write_text(s)
     s=read('grouped')
     s=(s[:s.index('const LOOK_PAST')]+s[s.index('pub(crate) fn neutral'):s.index('// Walk backwards')]

@@ -333,3 +333,25 @@ rejected a reference to a temporary node range with E0515. Raw
 start and length copies now cross that boundary. The first guard
 test also used the reserved binding name out (LSR0002). Both
 mutated files passed unchanged after renaming that local.
+
+[observed] Lazy eligibility now takes the K walk output directly.
+The previous reference-counted visitor buffer and Rust predicate over
+handlers and bindings are gone. A private K function takes named
+predicates for press events, disqualifying properties and nonempty
+access sets. K checks the raw region table for nested children and uses
+the core-regions page-key policy. The preexisting derives and active
+providers still supply page-view presence and scoped read sets.
+
+[observed] vendor/engine contains unchanged core-regions/delivered.lsrk
+and its two original core-eval dependencies. oracle/region_wire.py takes
+the four complete declarations required by that reader. The assembler
+checks the selected source against support/delivered-wire.lsrk before
+building. This avoids bringing unrelated host marker routines into
+the web join. The native oracle links exact-core-regions from Cargo
+and compares page-key decisions including refused and truncated code.
+
+[observed] The key oracle initially omitted Cargo's dynamic dependency
+directories (rustc E0463 for exact_core_regions). Taking .so and .dylib
+parents from the same artifact messages as the .rlib paths fixed this.
+The resulting million comparisons matched on 336,226 acceptances and
+663,774 refusals. All 21 focused Rust cases passed.

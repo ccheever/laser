@@ -7,7 +7,7 @@ guards.lsrk	46	1	==	!=	refused	34	if (flags&2)==0: continue
 height_drag.lsrk	155	1	rows[at+2]==0	false	refused	40	if rows[at+2]==0: continue
 height_style.lsrk	81	1	comma	true	refused	86	"if comma: p=web_windows_put(edit dst:, p:, s: b"","")"
 index.lsrk	27	1	n<0	true	refused	38	if n<0: return -1
-lazy.lsrk	9	1	==	!=	refused	56	let itemOnly=(pages and (flags&2)!=0) or (not pages and (flags&4)==0)
+lazy.lsrk	12	1	itemOnly	false	refused	33	if itemOnly: result=4
 lazy_runtime.lsrk	54	1	qualified	false	refused	49	if qualified:
 literal.lsrk	7	1	value.len==0	true	refused	54	if value.len==0: return -1
 neutral.lsrk	205	1	"web_windows_eq(a: name, b: b""-exact-grouped-symbol-lead"")"	false	refused	63	"if web_windows_eq(a: name, b: b""-exact-grouped-symbol-lead""):"

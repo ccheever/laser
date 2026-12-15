@@ -68,6 +68,8 @@ fn main() {
     assert!(web_grouped_pointer_checks(true, false, false, &[]).unwrap());
     assert_eq!(web_grouped_admit(5, false).unwrap(), 2);
     assert_eq!(web_window_classify(1, &[0], &[], &[0, 1], 32).unwrap(), 7);
+    assert_eq!(web_window_lazy_node(1,0,&[0],&[170]).unwrap(),257);
+    assert_eq!(web_window_lazy_policy(1,0,0,&[],&[0],&[],&[0],true,b"\x0a\0\0(",&[0;4],32768).unwrap(),7);
     assert!(web_window_lazy_parent(true, false, false, true).unwrap());
     assert_eq!(web_margin_default().unwrap().tag, 7);
     assert_eq!(web_margin_start_only(7).unwrap(), 15);

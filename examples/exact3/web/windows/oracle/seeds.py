@@ -4,6 +4,8 @@ import json
 def mutations(src,work,run,laser):
     groups=[
         [
+            ('page_key','if cr_own(body: key,index: true)','if not cr_own(body: key,index: true)','windows_lazy_key'),
+            ('prop','key==112 or key==170','key==112','windows_lazy_node'),
             ('media','if first[card-1]!=0: continue','if first[card-1]==0: continue','windows_guards'),
             ('compact','if patch.remove==1: continue','if patch.remove==0: continue','windows_compact'),
             ('intern','dictionary[id]=next+1','dictionary[id]=next','windows_intern'),

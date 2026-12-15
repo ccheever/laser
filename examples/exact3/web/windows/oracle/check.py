@@ -32,6 +32,8 @@ def snapshot(name,data):
     assert data==path.read_text(),name
 
 def assemble():
+    from region_wire import wire
+    assert wire()==Path('support/delivered-wire.lsrk').read_text()
     files=[Path(line) for line in Path("order").read_text().splitlines()]
     shutil.copy(os.environ.get('WINDOWS_TYPES','../types.lsrk'),work)
     for f in Path("vendor/base").glob("*.lsrk"): shutil.copy(f,work)
@@ -91,6 +93,8 @@ def cold():
         visible,lookups,visits,ranges,subsets,ramps=map(int,run(work/'cache-tests').split())
         stage['grouped_table']=dict(ranges=ranges,subsets=subsets,ramps=ramps)
         stage['window_table']=dict(visible=visible,lookups=lookups,visits=visits)
+        from region_wire import compare as compare_page_keys
+        compare_page_keys(run,work,stage,tree)
     if mode=='bench':
         rows=[]
         for i in range(7):

@@ -10,14 +10,14 @@
       "$LASER build $TMPDIR/windows.lsrk --release --lean --target=wasm32 -o $TMPDIR/windows.wasm"
     ],
     "native64": {
-      "approved": 4444,
-      "sites": 5703,
-      "residual": 1259
+      "approved": 4557,
+      "sites": 5757,
+      "residual": 1200
     },
     "wasm32": {
-      "approved": 4444,
-      "sites": 5703,
-      "residual": 1259
+      "approved": 4557,
+      "sites": 5757,
+      "residual": 1200
     }
   },
   "rung2": {
@@ -27,6 +27,9 @@
       "$TMPDIR/cold",
       "rustc --edition=2021 -O oracle/cache.rs -L $TMPDIR -lstatic=windows -o $TMPDIR/cache-tests",
       "$TMPDIR/cache-tests",
+      "cargo build --offline --locked --manifest-path $RUST_TREE/Cargo.toml -p exact-core-regions --message-format=json",
+      "rustc --edition=2021 -O oracle/pages.rs --extern exact_core_regions=$CARGO_TARGET_DIR/debug/libexact_core_regions.rlib -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/arcstr/8d22996222f1368f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/block-buffer/bf2bda349f3ed5ae/out -Ldependency=$CARGO_TARGET_DIR/debug/build/cfg-if/37172c3f89336cbe/out -Ldependency=$CARGO_TARGET_DIR/debug/build/cpufeatures/aad3fc269f0cc21d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/crypto-common/4239a0601cec77b3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/digest/2412ea6ab791c362/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-color/b75753ed8de19a3b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core/d095c7a7ae2accae/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core-eval/7e263ba94cc0247d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core-route/b2024dc0fdb33959/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-location/ae1733a5ab09bc2b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-motion/0b410fb28c1fce43/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-num/8a18b3733d5f3e43/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-plan/16fcc7d86e1eeeab/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-route/304805aad98b23c7/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-schema/8594ea7273b94b5a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-stdlib/626fd1c2984105a0/out -Ldependency=$CARGO_TARGET_DIR/debug/build/form_urlencoded/a8408c0d27053853/out -Ldependency=$CARGO_TARGET_DIR/debug/build/generic-array/e1b7412c4a87d0bd/out -Ldependency=$CARGO_TARGET_DIR/debug/build/itoa/d096df9791dd496c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/bd4b5c052da6c311/out -Ldependency=$CARGO_TARGET_DIR/debug/build/memchr/92c1b4311ec38f6e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/percent-encoding/672f108a5fa445c5/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/0e1ece462e76d0eb/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/be0c8f3d550492e4/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde/0146cb135fdc6390/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde/49224ce07377bdfd/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_core/4b409d29df21f2eb/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_core/876286e5ea962881/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_derive/b72302e5f2dfd2b9/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_json/241f1410c421cfec/out -Ldependency=$CARGO_TARGET_DIR/debug/build/sha2/b9958f77e71b0bcd/out -Ldependency=$CARGO_TARGET_DIR/debug/build/syn/3859da1e791a7924/out -Ldependency=$CARGO_TARGET_DIR/debug/build/triomphe/c0f6a77507146bb2/out -Ldependency=$CARGO_TARGET_DIR/debug/build/typenum/0b26e86b14d90669/out -Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/fb7d08961cee1592/out -Ldependency=$CARGO_TARGET_DIR/debug/build/version_check/02e44679dc86ea9e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/zmij/1ca2ff3514ee8c58/out -L $TMPDIR -lstatic=windows -o $TMPDIR/pages-oracle",
+      "$TMPDIR/pages-oracle",
       "rustc --edition=2021 -O oracle/compare.rs -L $TMPDIR -lstatic=windows -o $TMPDIR/compare",
       "$TMPDIR/compare",
       "$TMPDIR/compare fuzz",
@@ -59,6 +62,10 @@
       "lookups": 16384,
       "visits": 65536
     },
+    "page_key": {
+      "trials": 1000000,
+      "accepted": 336226
+    },
     "native": {
       "reach_switches": 640,
       "reach_short_drafts": 640,
@@ -88,7 +95,7 @@
     "size_probes": 6,
     "replay": {
       "ok": true,
-      "passed": 258,
+      "passed": 261,
       "failed": 0,
       "pilot_fuel": 200000000,
       "fuel_exhausted": 0,
@@ -112,6 +119,8 @@
       "web_grouped_admit",
       "web_window_classify",
       "web_window_lazy_parent",
+      "web_window_lazy_node",
+      "web_window_lazy_policy",
       "web_margin_default",
       "web_margin_start_only",
       "web_margin_uniform",
@@ -177,6 +186,16 @@
       "web_grouped_media"
     ],
     "seeds": {
+      "page_key": {
+        "before": "if cr_own(body: key,index: true)",
+        "after": "if not cr_own(body: key,index: true)",
+        "witness": "test_web_windows_lazy_key"
+      },
+      "prop": {
+        "before": "key==112 or key==170",
+        "after": "key==112",
+        "witness": "test_web_windows_lazy_node"
+      },
       "media": {
         "before": "if first[card-1]!=0: continue",
         "after": "if first[card-1]==0: continue",
@@ -308,7 +327,7 @@
         "witness": "test_web_windows_w_31"
       }
     },
-    "mutations_refused": 26,
+    "mutations_refused": 28,
     "kmutate_archive": {
       "command": "bash oracle/mutate.sh",
       "file": "oracle/kmutate.tsv",

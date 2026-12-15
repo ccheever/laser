@@ -49,8 +49,8 @@
     if status==0{return None}
     assert_eq!(status,1);
     let measured=result[2]&8!=0;
-    let nodes=std::cell::RefCell::new(Vec::new());
-    let visit=|n:&NodesRow,depth:u32|{
+    let mut nodes=Vec::new();
+    let mut visit=|n:&NodesRow,depth:u32|{
         let fragment=binding(plan,n,BindingKind::Prop,PropId::Id as u16).is_some_and(|b|
             [Opcode::LoadItem,Opcode::LoadIndex].into_iter().any(|op|crate::active::access(plan,b.expr,op).contains(&depth)));
         let dynamic=n.bindings.iter().any(|b|!exact_plan::bytecode::is_literal(plan,plan.code(plan.binding(b).expr)));
@@ -59,17 +59,15 @@
         let none=binding(plan,n,BindingKind::Style,UserSelect as u16)
             .and_then(|b|exact_plan::bytecode::instructions(plan.code(b.expr)).next()?.ok())
             .is_some_and(|inst|inst.op==Opcode::Str && plan.str(exact_plan::StrId(inst.args[0] as u32))=="none");
-        nodes.borrow_mut().extend([n.node_type as u32,depth,fragment as u32,n.handlers.len as u32,dynamic as u32,pin as u32,none as u32]);
-        false
+        nodes.extend([n.node_type as u32,depth,fragment as u32,n.handlers.len as u32,dynamic as u32,pin as u32,none as u32]);
     };
     visit(&row,0);
     let mut walk=vec![0;plan.nodes.len()*2];
     let size=k::web_window_walk(root as u32,arm.0,&index.rows,&index.regions,&index.arms,&mut ids,&mut walk).unwrap();
     walk.truncate(size.try_into().unwrap());
     k::observed("walk");
-    let descendants=|f:&dyn Fn(&NodesRow,u32)->bool| walk.chunks_exact(2).any(|v| f(&plan.node(NodesId(v[0])),v[1]));
-    descendants(&visit);
-    let mask=k::web_window_descendants(&nodes.into_inner()).unwrap();
+    for pair in walk.chunks_exact(2){visit(&plan.node(NodesId(pair[0])),pair[1]);}
+    let mask=k::web_window_descendants(&nodes).unwrap();
     let mut handlers=Vec::new();
     for id in node.handlers.iter(){
         let h=plan.handler(id);
@@ -81,10 +79,6 @@
     };
     let (tag,a,b)=pack(margin);
     let events=k::web_window_handlers(&handlers,tag,a,b,measured).unwrap();
-    let fragments=mask&16384!=0;
-    let patch_items=mask&32768!=0;
-    let (lazy,recycle,item_only_key)=lazy::classify(plan,arm,&row,root,&region,fragments,patch_items,
-        &|_,_,_,_,f|descendants(f));
-    let lazy=k::flags(&[lazy,recycle,item_only_key]);
+    let lazy=lazy::classify(plan,arm,root as u32,&region,&index.regions,&walk,mask as u32);
     Some((root as u32,[result[0],result[1],result[2],mask as u64,events as u64,lazy as u64],tag,a,b))
 }

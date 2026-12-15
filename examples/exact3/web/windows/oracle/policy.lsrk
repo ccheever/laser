@@ -393,3 +393,33 @@ pub fn test_web_windows_guards() -> bool:
 	if web_grouped_media(before: pre.as_slice(),guards: arms.as_slice(),after: post.as_slice(),subjects: subjects.as_slice(),edit first: firstRows.as_mut_slice())!=-2: return false
 	post[0]=5
 	return web_grouped_media(before: pre.as_slice(),guards: arms.as_slice(),after: post.as_slice(),subjects: subjects.as_slice(),edit first: firstRows.as_mut_slice())==-1
+
+pub fn test_web_windows_lazy_key() -> bool:
+	facets fuel
+	var parents: FixedArray[u32,1]=fixed_new()
+	var owners: FixedArray[u32,1]=fixed_new()
+	var nodes: FixedArray[u32,1]=fixed_new()
+	var access: FixedArray[u32,4]=fixed_new()
+	var regions: FixedArray[u32,5]=fixed_new()
+	let local=b"\x0a\x00\x00\x28"
+	let outer=b"\x0a\x01\x00\x28"
+	if web_window_lazy_policy(root: 1,site: 1,arm: 0,regions: regions.as_slice(),parents: parents.as_slice(),owners: owners.as_slice(),nodes: nodes.as_slice(),pages: true,key: local,access: access.as_slice(),mask: 32768)!=7: return false
+	if web_window_lazy_policy(root: 1,site: 1,arm: 0,regions: regions.as_slice(),parents: parents.as_slice(),owners: owners.as_slice(),nodes: nodes.as_slice(),pages: true,key: outer,access: access.as_slice(),mask: 32768)!=0: return false
+	regions[0]=1
+	access[3]=1
+	if web_window_lazy_policy(root: 1,site: 1,arm: 0,regions: regions.as_slice(),parents: parents.as_slice(),owners: owners.as_slice(),nodes: nodes.as_slice(),pages: false,key: local,access: access.as_slice(),mask: 32768)!=3: return false
+	if web_window_lazy_policy(root: 1,site: 1,arm: 0,regions: regions.as_slice(),parents: parents.as_slice(),owners: owners.as_slice(),nodes: nodes.as_slice(),pages: false,key: local,access: access.as_slice(),mask: 16384)!=0: return false
+	return web_window_lazy_policy(root: 1,site: 1,arm: 0,regions: regions.as_slice(),parents: parents.as_slice(),owners: owners.as_slice(),nodes: nodes.as_slice(),pages: false,key: local,access: parents.as_slice(),mask: 0)==-2
+
+pub fn test_web_windows_lazy_node() -> bool:
+	facets fuel
+	var events: FixedArray[u32,2]=fixed_new()
+	var prop: FixedArray[u32,1]=fixed_new()
+	for i in 0..<172:
+		prop[0]=i
+		let row=web_window_lazy_node(kind: 6,facts: 0,events: events.as_slice().take(1),bindings: prop.as_slice())
+		if (row==6)==(i==112 or i==170): return false
+	if web_window_lazy_node(kind: 6,facts: 0,events: events.as_slice(),bindings: prop.as_slice())!=262: return false
+	if web_window_lazy_node(kind: 1,facts: 1,events: events.as_slice().take(0),bindings: prop.as_slice())!=257: return false
+	events[0]=1
+	return web_window_lazy_node(kind: 2,facts: 0,events: events.as_slice().take(1),bindings: prop.as_slice())==258
