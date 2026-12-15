@@ -116,7 +116,7 @@ separate two-module test round-trips the fields of every shared record.
   peak process RSS. `./check.sh harvest` replaces the saved observations
   on macOS. Use it only when intentionally refreshing the fixtures.
 
-The root test harness has 1046 lines of Rust, including the benchmark, and 422
-lines of handwritten Rust adapters. A further 509 Python lines, 258 K replay
+The root test harness has 1,067 lines of Rust, including the benchmark, and 427
+lines of handwritten Rust adapters. A further 715 Python lines, 258 K replay
 lines and 22 shell lines drive the checks. These totals exclude generated
 bindings and vector data. None count toward the port.

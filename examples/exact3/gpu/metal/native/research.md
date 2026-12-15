@@ -107,3 +107,41 @@ will fetch indices, and the host emits a single SDK selector. The first
 replay harness used a keyword as an argument and reported
 `[LSR0002] expected parameter name; found fail`. Renaming it to fault
 resolved this. All 81 seeded changes were refused without timeouts.
+
+## Verification at the joined boundary
+
+On compiler 2f0700f0 the 1,120 observations passed 99 tests on optimized
+native, ASan plus UBSan, and Pilot with 24 targeted mutations rejected.
+The unchanged Metal tests passed 247 with 5 ignored and painter passed
+60 with 7 ignored. The separate pacing binary skipped its opt-in display
+check. The texture creation, draw and clamp bypasses ran separately so
+an earlier failure could not mask a later one. The nine native bypasses
+include one per original ffi_faults test. The remaining six controls
+belong to reports. The protocols are exercised on macOS arm64 only.
+
+| K module | Seeded | Refused | Equivalent |
+|---|---:|---:|---:|
+| limits | 75 | 75 | 0 |
+| encoding | 121 | 121 | 0 |
+| errors | 184 | 183 | 1 |
+| present | 43 | 43 | 0 |
+| host | 55 | 54 | 1 |
+| draw | 81 | 81 | 0 |
+| Total | 559 | 557 | 2 |
+
+For a sweep start in this group and set GM_NATIVE_FOCUS as in the
+README. Use a separate scratch target for each sweep. With the compiler
+environment loaded the command is
+
+```sh
+kmutate "native_${GM_NATIVE_FOCUS}.lsrk" --root . --max 1000 --timeout 60 \
+  --run './check.sh replay' --out "$CARGO_TARGET_DIR/native-faults.tsv"
+```
+
+The compiler's checked ABI takes only scalars and slices. Host memory
+owns Objective-C references and the blocks, locks, main-thread markers
+and native iterators needed to use them. The adapter still handles SDK
+binding, object conversion, capabilities and thread handoff. The K
+program does not issue SDK messages or compile a Metal kernel. A passing
+check therefore supports a partial claim for each of the four production
+files. It cannot qualify a device port in isolation.
