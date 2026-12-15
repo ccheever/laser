@@ -1646,3 +1646,20 @@ tree, per-file lengths and every K path. It found 77 implementation
 files plus types.lsrk, with 9,603 lines total. No shared declaration
 is duplicated. All 336 vendor checksums matched. The full development
 run and aggregate release run have the same archive digest.
+
+## Observer and mutation targeting
+
+The expanded animation replay passed the unchanged tests and the
+Wasm workload, then stopped in the 13:22 aggregate before edit 176.
+The assertion in oracle/faults.py was
+
+```text
+AssertionError: ('or commands.len<260: return g3_anim_refuse(2)', ['g3_palette_work', 'g3_probe_recompose'])
+```
+
+The test-only stage copy contains the same guard. The harness now
+selects the target from production functions only and retains the
+entire graph, including test helpers, when looking for callers. It
+still requires a unique edit and a failed comparison. Staging all
+210 animation edits resolves edit 176 to g3_palette_work and its
+test_g3_page_timing caller. The 13:40 upstream merge was unchanged.

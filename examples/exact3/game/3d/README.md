@@ -223,7 +223,7 @@ Sky currently adds 525.
 Atlas currently adds 389.
 Producer currently adds 943.
 The root, sun, cluster, effects, geometry, visibility, models, animation, sockets, maps, sky, atlas and producer oracles outside the adapters contain 8,284
-Rust, 3,317 Python, 5,900 K and 126 JavaScript lines. The adapters contain
+Rust, 3,320 Python, 5,900 K and 126 JavaScript lines. The adapters contain
 7,062 Rust and 1,573 Python lines including templates and observers.
 The thirteen shell drivers have 101 lines. Scaffolding,
 generated bindings, data and unchanged provider copies are excluded
