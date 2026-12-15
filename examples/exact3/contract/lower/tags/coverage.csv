@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/lower/src/roles.rs,63,src,untouched,0,,tags
-contract/lower/src/spelling.rs,86,src,untouched,0,,tags
-contract/lower/src/tags.rs,1501,src,untouched,0,,tags
-contract/lower/src/tags/valued.rs,67,src,untouched,0,,tags
+contract/lower/src/roles.rs,63,src,complete,2,roles.lsrk valued.lsrk spelling.lsrk lookup.lsrk tables.lsrk,Literal result tree and ARIA checks
+contract/lower/src/spelling.rs,86,src,complete,2,spelling.lsrk lookup.lsrk tables.lsrk,All admission predicates used by lowering
+contract/lower/src/tags.rs,1501,src,partial,2,tables.lsrk lookup.lsrk,Lookup and property types only. Rust retains validation and tree passes
+contract/lower/src/tags/valued.rs,67,src,complete,2,valued.lsrk lookup.lsrk tables.lsrk,Admission and full row order
