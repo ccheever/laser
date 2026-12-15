@@ -23,3 +23,25 @@ consumption after a full equality pass, excluding index lookup.
 symbols including bzero and printf. The SDK clang driver in oracle/env.sh
 keeps sanitizer flags and omits only the lld override. Cargo's optimized
 objects require a matching ThinLTO link.
+
+## Face certificate
+
+[observed] K uses six 1024-word bitmaps for the entire CGGlyph domain,
+then three words for decision flags and the two optional IDs. The 49,176
+byte loan replaces sparse vectors and two linear membership searches.
+The left and right lists are private membership sets. Their insertion
+order is not exported. Explicit pair coverage streams through each set
+without expanding potentially overlapping ranges. Class-zero values,
+an ignored base glyph and the outermost backtrack coverage affect
+different proofs. Truncated class indices follow the reference's
+comparison with Some(0), which differs from rejecting every short read.
+
+[observed] The harness links the original crate for font data and compiles
+its unedited private certify modules beside the observer. Native differential
+checks compare every published bit on the fixed vectors and real font tables.
+Seeded generated inputs compare acceptance and flags for layout tables, both
+the glyph and mask for cmap. They do not compare every bit of a generated
+layout set. The K replay reconstructs all public sets on synthetic inputs.
+A failed table parse leaves unpublished scratch that the next call clears.
+The adapter keeps native CF lifetimes, grows the borrowed overhang storage
+and projects the test-only membership views.

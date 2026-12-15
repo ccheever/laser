@@ -13,3 +13,7 @@ result=dict(compiler=os.environ['LASER_PIN'],rust=os.environ['EXACT3_PIN'],
 if apple:
     result['oracle']=dict(command='cargo build --offline --locked --release -p exact-text-coretext && python3 oracle/link.py oracle/record.rs record && ./record',utf16=int(Path('record.log').read_text().split()[1]))
 (src/'evidence.json').write_text(json.dumps(result,indent=2)+'\n')
+if apple:
+    table_log = Path('tables.log').read_text().split()
+    result['tables']=dict(command='bash oracle/tables.sh',**dict(zip(table_log[::2],map(int,table_log[1::2]))))
+(src/'evidence.json').write_text(json.dumps(result,indent=2)+'\n')

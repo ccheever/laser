@@ -1,0 +1,310 @@
+// The check places the two unedited private modules beside this harness.
+#![allow(dead_code)]
+use exact_text_coretext::ffi;
+mod certify;
+use certify::*;
+use laser_ct::ffi::*;
+use std::fs;
+
+fn words(xs: &[u16]) -> Vec<u8> {
+    xs.iter().flat_map(|x| x.to_be_bytes()).collect()
+}
+fn put(v: &mut Vec<u8>, x: u32) {
+    v.extend(x.to_le_bytes());
+}
+fn layout(kind: u16, sub: &[u16]) -> Vec<u8> {
+    let mut d = words(&[1, 0, 0, 0, 8 + 2, 1, 4, kind, 0, 1, 8]);
+    d.extend(words(sub));
+    d
+}
+fn tables() -> Vec<(u32, Vec<u8>)> {
+    let mut l = vec![];
+    for (x, y, v) in [
+        (40, 41, 0xffe2),
+        (40, 3, 0xffe7),
+        (3, 40, 5),
+        (45, 128, 1),
+        (45, 3, 4),
+        (0, 65535, 0),
+        (64, 63, 9),
+    ] {
+        let d = words(&[0, 1, 0, 20, 1, 1, 0, 0, 0, x, y, v]);
+        if y == 3 {
+            l.push((1, d[..10].to_vec()));
+        }
+        l.push((1, d));
+    }
+    l.push((
+        1,
+        words(&[1, 0, 0, 1, 0, 22, 0, 0, 1, 0, 0, 0, 65535, 3, 1]),
+    ));
+    let mut add = |tag, k, sub: &[u16]| l.push((tag, layout(k, sub)));
+    {
+        let tag = 2;
+        for k in 0..=10 {
+            add(tag, k, &[]);
+        }
+        let context = 7;
+        add(tag, context, &[1, 8, 1, 14, 1, 1, 45, 1, 4, 3, 0, 16, 82]);
+        add(
+            tag,
+            context,
+            &[2, 12, 18, 2, 0, 26, 1, 1, 3, 1, 64, 1, 2, 1, 4, 2, 0, 1],
+        );
+        add(
+            tag,
+            context,
+            &[3, 1, 0, 8, 2, 2, 63, 129, 0, 65535, 65535, 1],
+        );
+        add(
+            tag,
+            context + 1,
+            &[1, 8, 1, 14, 1, 1, 44, 1, 4, 1, 3, 2, 45, 1, 0],
+        );
+        add(
+            tag,
+            context + 1,
+            &[
+                2, 16, 22, 22, 22, 2, 0, 32, 1, 1, 44, 2, 1, 42, 55, 1, 1, 4, 1, 2, 2, 1, 0,
+            ],
+        );
+        add(
+            tag,
+            context + 1,
+            &[3, 1, 14, 1, 20, 1, 26, 1, 1, 45, 1, 1, 256, 1, 1, 65535],
+        );
+        add(tag, context + 1, &[3, 0, 0, 0]);
+        add(tag, context + 2, &[1, context, 0, 8, 3, 1, 0, 8, 1, 1, 45]);
+        let mut flagged = layout(context, &[3, 0]);
+        flagged[17] = 2;
+        l.push((tag, flagged));
+        for k in [3, 4, 5, 6] {
+            l.push((2, layout(k, &[1, 6, 12, 1, 1, 3, 1, 1, 45])));
+        }
+        l.push((4, layout(4, &[1, 8, 1, 14, 1, 1, 3, 1, 4, 25, 3, 45, 77])));
+        l.push((4, layout(8, &[1, 12, 1, 12, 0, 0, 1, 1, 63])));
+    }
+    for (tag, d) in l.clone() {
+        if tag == 2 && [7, 8, 9].contains(&d[15]) {
+            let mut g = d.clone();
+            g[15] -= 2;
+            if d[15] == 9 && d.len() > 25 {
+                g[25] -= 2;
+            }
+            l.push((4, g));
+        }
+    }
+    for first in [3, 45, 80] {
+        l.push((
+            2,
+            layout(
+                2,
+                &[1, 12, 1, 0, 1, 18, 1, 1, first, 3, 3, 0, 81, 1, 65535, 0],
+            ),
+        ));
+        l.push((
+            2,
+            layout(2, &[1, 12, 0, 1, 1, 22, 2, 1, first, first, 0, 1, 3, 1]),
+        ));
+    }
+    for cell in [0, 1] {
+        l.push((
+            2,
+            layout(
+                2,
+                &[
+                    2, 24, 1, 0, 30, 38, 2, 2, 0, 0, cell, 1, 1, 1, 45, 1, 45, 1, 1, 2, 1, 60, 66,
+                    1,
+                ],
+            ),
+        ));
+    }
+    l.push((
+        2,
+        layout(2, &[2, 16, 0, 0, 22, 30, 0, 0, 1, 1, 3, 1, 85, 1, 1, 2, 0]),
+    ));
+    let mut edge = layout(4, &[1, 6, 65535, 1, 1, 45]);
+    edge.resize(22 + 65535, 0);
+    edge.extend(words(&[1, 1, 97]));
+    l.push((2, edge));
+    l
+}
+
+fn check(tag: u32, d: &[u8], a: &mut [u64], mut record: Option<&mut Vec<u8>>, full: bool) {
+    let kern = (tag == 1).then_some(d);
+    let pos = (tag == 2).then_some(d);
+    let sub = (tag == 4).then_some(d);
+    let r = analyze_raw_tables_with_hyphen(Some(3), Some(45), kern, pos, sub);
+    let ok = ct_analyze(3, 45, tag, d, d, d, a).unwrap();
+    let mut flags = 0;
+    let mut expected = Vec::new();
+    if let FaceSafety::OpenType {
+        touched,
+        space_left_pairs,
+        space_right_pairs,
+        hyphen_right_unsafe,
+        barrier_unsafe,
+        ..
+    } = r
+    {
+        flags =
+            4 + u32::from(barrier_unsafe.is_some()) + 2 * u32::from(hyphen_right_unsafe.is_some());
+        assert!(ok, "rejected {tag} {d:?}");
+        assert_eq!(a[6144], flags as u64, "{tag} {d:?}");
+        if full || record.is_some() {
+            for gid in 0..=u16::MAX {
+                let banks = [
+                    Some(touched.contains(gid)),
+                    None,
+                    barrier_unsafe.as_ref().map(|s| s.contains(gid)),
+                    hyphen_right_unsafe.as_ref().map(|s| s.contains(gid)),
+                    Some(space_left_pairs.contains(&gid)),
+                    Some(space_right_pairs.contains(&gid)),
+                ];
+                for (b, yes) in banks.into_iter().enumerate() {
+                    if let Some(yes) = yes {
+                        let i = b * 1024 + (gid as usize >> 6);
+                        assert_eq!(
+                            (a[i] >> (gid & 63)) & 1,
+                            yes as u64,
+                            "{tag} bank {b} gid {gid} size {} {:?}",
+                            d.len(),
+                            &d[..d.len().min(64)]
+                        );
+                        if yes {
+                            expected.push((b as u32) << 16 | gid as u32);
+                        }
+                    }
+                }
+            }
+        }
+    } else {
+        assert!(!ok, "accepted {tag} {d:?}");
+    }
+    if let Some(v) = record.as_mut() {
+        for x in [tag, d.len() as u32, flags, expected.len() as u32] {
+            put(v, x);
+        }
+        v.extend(d);
+        for x in expected {
+            put(v, x);
+        }
+    }
+}
+fn cmap(d: &[u8], cp: u32, v: Option<&mut Vec<u8>>) {
+    let g = cmap_gid(d, cp).map(u32::from).unwrap_or(65536);
+    let r = cmap_ascii_mask(d);
+    let mut b = [0; 2];
+    assert_eq!(ct_gid(d, cp).unwrap(), g, "cp={cp} {d:?}");
+    assert_eq!(
+        ct_ascii(d, &mut b).unwrap().then_some(b),
+        r,
+        "cp={cp} {d:?}"
+    );
+    if let Some(v) = v {
+        for x in [d.len() as u32, cp, g, u32::from(r.is_some())] {
+            put(v, x);
+        }
+        for x in r.unwrap_or_default() {
+            v.extend(x.to_le_bytes());
+        }
+        v.extend(d);
+    }
+}
+fn main() {
+    let mut a = vec![0; 6147];
+    let mut v = vec![];
+    let rows = tables();
+    for (tag, d) in &rows {
+        check(*tag, d, &mut a, Some(&mut v), true);
+    }
+    fs::write("tables.bin", v).unwrap();
+    let mut maps = vec![];
+    for (p, e) in [(0, 0), (3, 1), (3, 10), (3, 0), (1, 0)] {
+        for rel in [0, 2] {
+            maps.push(words(&[
+                0, 1, p, e, 0, 12, 4, 0, 0, 2, 0, 0, 0, 34, 0, 31, 65504, rel, 0, 3, 4, 5,
+            ]));
+        }
+        maps.push(words(&[
+            0, 1, p, e, 0, 12, 12, 0, 0, 0, 0, 0, 0, 3, 0, 31, 0, 64, 0, 0, 0, 125, 0, 127, 0,
+            65535, 1, 0, 1, 255, 0, 5,
+        ]));
+    }
+    maps.extend([
+        vec![],
+        words(&[0, 1, 0, 0, 65535, 65535]),
+        words(&[0, 1, 0, 0, 0, 12, 4]),
+        words(&[0, 0]),
+    ]);
+    let mut cv = vec![];
+    let mut cases = 0;
+    for d in &maps {
+        for cp in [0, 31, 32, 33, 34, 35, 63, 64, 125, 126, 127, 65536, 65791] {
+            cmap(d, cp, Some(&mut cv));
+            cases += 1;
+        }
+    }
+    fs::write("cmap.bin", cv).unwrap();
+    println!("table_vectors {} cmap_vectors {}", rows.len(), cases);
+    let mut fonts = 0;
+    for name in [
+        "system",
+        "Georgia",
+        "HelveticaNeue",
+        "GeezaPro",
+        "NotoNastaliqUrdu",
+        "KohinoorDevanagari-Regular",
+        "Thonburi",
+        "PingFangSC-Regular",
+        "AppleColorEmoji",
+        "Menlo-Regular",
+        "TimesNewRomanPSMT",
+    ] {
+        let f = if name == "system" {
+            ffi::CtFont::system(16.)
+        } else {
+            ffi::CtFont::named(&ffi::CfString::of(name), 16.).unwrap()
+        };
+        for (tag, key) in [(1, b"kern"), (2, b"GPOS"), (4, b"GSUB")] {
+            if let Some(d) = f.table(*key) {
+                check(tag, d.bytes(), &mut a, None, true);
+                fonts += 1;
+            }
+        }
+        if let Some(d) = f.table(*b"cmap") {
+            for x in [32, 45, 65, 126, 0x4e00, 0x1f600] {
+                cmap(d.bytes(), x, None);
+            }
+        }
+    }
+    println!("font_tables {fonts}");
+    let mut seed = 0x45cabe37u32;
+    let mut next = || {
+        seed ^= seed << 13;
+        seed ^= seed >> 17;
+        seed ^= seed << 5;
+        seed as usize
+    };
+    for i in 0..1_000_000 {
+        let (tag, src) = &rows[next() % (rows.len() - 1)];
+        let mut d = src.clone();
+        if i % 2 == 0 {
+            d.truncate(next() % (d.len() + 1));
+        } else {
+            let j = next() % d.len();
+            d[j] ^= 1 << (next() % 8);
+        }
+        check(*tag, &d, &mut a, None, false);
+        let mut d = maps[next() % maps.len()].clone();
+        if !d.is_empty() {
+            let j = next() % d.len();
+            d[j] ^= 1 << (next() % 8);
+        }
+        if i % 3 == 0 {
+            d.truncate(next() % (d.len() + 1));
+        }
+        cmap(&d, next() as u32 % 0x110000, None);
+    }
+    println!("generated 1000000");
+}

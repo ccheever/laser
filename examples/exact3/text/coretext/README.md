@@ -52,3 +52,11 @@ Set RUST_TREE to the pinned Exact3 checkout and source the compiler
 environment. Run `./check.sh` on macOS, `./check.sh k-only` without Rust,
 or `./check.sh bench` for the UTF-16 comparison. The fixture design and
 limits are in [research.md](research.md). The crate itself is Apple-only.
+
+The checked-in table harness copies the private parser modules unchanged
+into scratch for observation. The adapter replaces both modules in a
+separate tree and forwards through the generated bindings. Raw CF handles
+and returned arrays are Rust values. The K face job orders seven table
+requests and stops at the first opaque Apple table. On a refused parse
+no state is published. The Rust driver owns the borrowed storage and
+releases CF objects on return.

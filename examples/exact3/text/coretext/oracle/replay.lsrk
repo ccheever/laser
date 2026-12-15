@@ -41,3 +41,80 @@ pub fn test_ct_refusal_and_retry() -> bool:
 	if u[0]!=42 or b[0]!=43: return false
 	if ct_fill(s: pair, edit units: u.as_mut_slice(), edit offsets: b.as_mut_slice())!=0x300000002: return false
 	return u[0]==0xd800 and u[1]==0xdc00 and b[0]==0 and b[1]==0 and b[2]==4
+
+fn ct_compare_map(v: Slice[u8]) -> bool:
+	facets fuel
+	var at: u32=0
+	var pair: FixedArray[u64, 2]=fixed_new()
+	while at<v.len:
+		let size=v.read_u32_le(at)
+		let d=v.tail(at+32).take(size)
+		if ct_gid(d:, cp: v.read_u32_le(at+4))!=v.read_u32_le(at+8): return false
+		let ok=ct_ascii(d:, edit mask: pair.as_mut_slice())
+		if ok!=(v.read_u32_le(at+12)==1): return false
+		if ok:
+			for i in 0..<2:
+				let p=at+16+i*8
+				if as_u32(pair[i])!=v.read_u32_le(p) or as_u32(pair[i]>>32)!=v.read_u32_le(p+4): return false
+		at=at+32+size
+	return true
+
+fn ct_compare_tables(v: Slice[u8]) -> bool:
+	facets fuel
+	var a: FixedArray[u64, 6147]=fixed_new()
+	var at: u32=0
+	while at<v.len:
+		let tag=v.read_u32_le(at)
+		let size=v.read_u32_le(at+4)
+		let flags=v.read_u32_le(at+8)
+		let n=v.read_u32_le(at+12)
+		let d=v.tail(at+16).take(size)
+		at=at+16+size
+		let ok=ct_analyze(sp: 3, hy: 45, present: tag, kern: d, gpos: d, gsub: d, edit a: a.as_mut_slice())
+		if ok!=(flags!=0): return false
+		if not ok: continue
+		if a[6144]!=as_u64(flags): return false
+		for j in 0..<n:
+			let key=v.read_u32_le(at)
+			let idx=key>>6
+			let bit=as_u64(1)<<(key&63)
+			if (a[idx]&bit)==0: return false
+			a[idx]=a[idx]^bit
+			at=at+4
+		for i in 0..<6144:
+			if i>=1024 and i<2048: continue
+			if i>=2048 and i<3072 and (flags&1)==0: continue
+			if i>=3072 and i<4096 and (flags&2)==0: continue
+			if a[i]!=0: return false
+	return true
+
+pub fn test_ct_proof_publication() -> bool:
+	var a: FixedArray[u64, 6147]=fixed_new()
+	if ct_analyze(sp: 3, hy: 45, present: 0, kern: b"", gpos: b"", gsub: b"", edit a: a.as_mut_slice().take_mut(6146)): return false
+	if not ct_analyze(sp: 3, hy: 45, present: 0, kern: b"", gpos: b"", gsub: b"", edit a: a.as_mut_slice()): return false
+	for op in 0..<5:
+		var prev: u32=3
+		if op==3: prev=45
+		if ct_proof(a: a.as_slice(), op:, prev:, cur: 3)!=1: return false
+	if ct_analyze(sp: 3, hy: 45, present: 1, kern: b"", gpos: b"", gsub: b"", edit a: a.as_mut_slice()): return false
+	return ct_proof(a: a.as_slice(), op: 5, prev: 0, cur: 0)==65536
+
+pub fn test_ct_face_requests() -> bool:
+	for done in 0..<8:
+		if ct_face_request(done:, found: false, cancel: false)!=done+1: return false
+		if ct_face_request(done:, found: false, cancel: true)!=0: return false
+		let next=ct_face_request(done:, found: true, cancel: false)
+		if done>=1 and done<=3:
+			if next!=0: return false
+		else if next!=done+1: return false
+	var flags: FixedArray[u8, 5]=fixed_new()
+	var ids: FixedArray[u32, 2]=fixed_new()
+	var xs: FixedArray[u64, 2]=fixed_new()
+	ids[0]=4
+	xs[0]=f64_to_bits(-0.001)
+	xs[1]=f64_to_bits(-0.0011)
+	if ct_bounds_size(ids.as_slice())!=5: return false
+	if ct_bounds_commit(ids: ids.as_slice(), xs: xs.as_slice(), edit flags: flags.as_mut_slice().take_mut(4)): return false
+	if ct_bounds_commit(ids: ids.as_slice(), xs: xs.as_slice().take(1), edit flags: flags.as_mut_slice()): return false
+	if not ct_bounds_commit(ids: ids.as_slice(), xs: xs.as_slice(), edit flags: flags.as_mut_slice()): return false
+	return ct_bounds_query(flags: flags.as_slice(), gid: 0)==2 and ct_bounds_query(flags: flags.as_slice(), gid: 4)==1 and ct_bounds_query(flags: flags.as_slice(), gid: 5)==0

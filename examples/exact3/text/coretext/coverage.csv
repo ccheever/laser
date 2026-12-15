@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-text/coretext/src/certify.rs,632,src,untouched,0,,pending
-text/coretext/src/certify/tables.rs,987,src,untouched,0,,pending
+text/coretext/src/certify.rs,632,src,partial,1,certify.lsrk cmap.lsrk tables.lsrk,Table traversal and face proofs. Host lends storage and requests CF data.
+text/coretext/src/certify/tables.rs,987,src,complete,1,tables.lsrk certify.lsrk,All parser families and accumulated glyph sets. Mutation audit in progress.
 text/coretext/src/ffi.rs,1014,src,partial,1,utf16.lsrk,UTF-16 conversion and index mapping only. Apple object and ABI operations stay on host.
 text/coretext/src/ffi/sys.rs,225,src,untouched,0,,Apple framework declarations
 text/coretext/src/fonts.rs,498,src,untouched,0,,pending

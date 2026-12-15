@@ -5,24 +5,31 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "lean": {
     "command": "laser build ct.lsrk --release --lean --emit-abi . --static-lib libct.a",
-    "approved": 71,
-    "residual": 57
+    "approved": 252,
+    "residual": 218
   },
   "replay": {
     "command": "laser test replay.lsrk --json",
     "ok": true,
-    "passed": 31,
+    "passed": 35,
     "failed": 0,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "elapsed_ms": 2663.896
+    "elapsed_ms": 16198.828
   },
   "oracle": {
     "command": "cargo build --offline --locked --release -p exact-text-coretext && python3 oracle/link.py oracle/record.rs record && ./record",
     "utf16": 419
   },
-  "integration": "not run"
+  "integration": "not run",
+  "tables": {
+    "command": "bash oracle/tables.sh",
+    "table_vectors": 58,
+    "cmap_vectors": 247,
+    "font_tables": 14,
+    "generated": 1000000
+  }
 }

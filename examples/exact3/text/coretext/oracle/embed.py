@@ -11,3 +11,7 @@ while p<len(data):
         start=p
         count+=1
 assert p==len(data) and count
+for tag,name in [('tables','tables'),('cmap','map')]:
+    raw=gzip.decompress(Path(sys.argv[1]).with_name(tag+'.bin.gz').read_bytes())
+    print(f'pub fn test_ct_{tag}() -> bool:')
+    print(f'\treturn ct_compare_{name}(b"'+''.join('\\x%02x'%x for x in raw)+'")')

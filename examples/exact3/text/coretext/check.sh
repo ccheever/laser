@@ -20,6 +20,8 @@ if [[ $(uname) == Darwin ]]; then
     ./record "$@" | tee record.log
     gzip -dc "$src/oracle/utf.bin.gz" | cmp - utf.bin
     if [[ ${1:-} == bench ]]; then exit; fi
+    bash "$src/oracle/tables.sh"
+    for name in tables cmap; do gzip -dc "$src/oracle/$name.bin.gz" | cmp - "$name.bin"; done
 else
     echo 'Skipping Apple Core Text Rust oracle and integration'
 fi
