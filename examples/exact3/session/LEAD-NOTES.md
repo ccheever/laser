@@ -428,3 +428,11 @@ in apply and ses_name_public on the captured name in locate_in_with.
 Both come from shared/target_name.lsrk. Format each at-location in
 the order obtained from ses_targets_next. The graph spelling is required
 for the capture variant.
+
+## editing
+
+For compile in edit.rs use ses_compile_plain for check_target and
+ses_compile_mapped for mapped_with_design from shared/compile_request.lsrk.
+These calls select the two named operations and prepare the final overlays
+at the original entry. Hand the request to Contract, including omissions
+for the mapped operation. Its compiler and diagnostics are still needed.

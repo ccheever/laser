@@ -1,0 +1,31 @@
+from "compile_request.lsrk" import ses_compile_plain, ses_compile_mapped
+pub fn test_plain_missing_0() -> bool:
+	var a: FixedArray[u32,1]=fixed_new()
+	var b: FixedArray[u32,2]=fixed_new()
+	var op: FixedArray[u32,5]=fixed_new()
+	return ses_compile_plain(entry: 0,path: 1,after: 1,held: a.as_slice().take(0),edit dst: b.as_mut_slice(),edit op: op.as_mut_slice())
+pub fn test_mapped_missing_0() -> bool:
+	var a: FixedArray[u32,1]=fixed_new()
+	var b: FixedArray[u32,2]=fixed_new()
+	var op: FixedArray[u32,5]=fixed_new()
+	return ses_compile_mapped(entry: 0,path: 1,after: 1,design: 0,held: a.as_slice().take(0),edit dst: b.as_mut_slice(),edit op: op.as_mut_slice())
+pub fn test_plain_missing_1() -> bool:
+	var a: FixedArray[u32,1]=fixed_new()
+	var b: FixedArray[u32,2]=fixed_new()
+	var op: FixedArray[u32,5]=fixed_new()
+	return ses_compile_plain(entry: 1,path: 0,after: 1,held: a.as_slice().take(0),edit dst: b.as_mut_slice(),edit op: op.as_mut_slice())
+pub fn test_mapped_missing_1() -> bool:
+	var a: FixedArray[u32,1]=fixed_new()
+	var b: FixedArray[u32,2]=fixed_new()
+	var op: FixedArray[u32,5]=fixed_new()
+	return ses_compile_mapped(entry: 1,path: 0,after: 1,design: 0,held: a.as_slice().take(0),edit dst: b.as_mut_slice(),edit op: op.as_mut_slice())
+pub fn test_plain_missing_2() -> bool:
+	var a: FixedArray[u32,1]=fixed_new()
+	var b: FixedArray[u32,2]=fixed_new()
+	var op: FixedArray[u32,5]=fixed_new()
+	return ses_compile_plain(entry: 1,path: 1,after: 0,held: a.as_slice().take(0),edit dst: b.as_mut_slice(),edit op: op.as_mut_slice())
+pub fn test_mapped_missing_2() -> bool:
+	var a: FixedArray[u32,1]=fixed_new()
+	var b: FixedArray[u32,2]=fixed_new()
+	var op: FixedArray[u32,5]=fixed_new()
+	return ses_compile_mapped(entry: 1,path: 1,after: 0,design: 0,held: a.as_slice().take(0),edit dst: b.as_mut_slice(),edit op: op.as_mut_slice())

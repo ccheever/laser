@@ -158,3 +158,12 @@ Import ses_name_display and ses_name_public from
 `shared/target_name.lsrk`. The two named operations write a Unix path
 with UTF-8 replacement or the validated public source name. Both
 return a byte count or -1 on short output. Discard partial output.
+
+## Compiler requests
+
+Import ses_compile_plain and ses_compile_mapped from
+`shared/compile_request.lsrk`. Supply ordered path/text handle pairs.
+Both retain unedited overlays in order, omit every old copy of the
+edited file and append the replacement. On success the five output
+words give the compile operation (1 plain, 2 mapped), entry, edited
+path, optional design and pair count. Discard partial pairs on failure.
