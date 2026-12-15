@@ -24,7 +24,7 @@ replay. checks/evidence.json retains unfiltered Cargo failure output.
 The 335a4d45 library linked with all six groups and the new stored
 responses. The combined suite, checks vectors, targeted mutations
 and timings below have been regenerated. The lead package comparison
-is current. Archive, waits and carriers are running again. Their
+is current. The archive results are current. Waits and carriers are running again. Their
 earlier results below belong to 91ed8193.
 
 ## Results
@@ -38,17 +38,20 @@ earlier results below belong to 91ed8193.
   This includes 120 archive cases, 143 waits cases, 24 carriers
   cases and 606 cases across the three lead groups.
 
-### Group reproductions before the 7ed7c602af audit changes
+### Group reproductions
 
-* Archive passed all 109 cases on each arm. Its check caught 20
-  targeted faults and 23 skipped calls. One million inserts ended
+* Archive passed all 120 cases on each arm. Its check caught 33
+  targeted faults and 24 skipped calls. Both oversized routing cases
+  passed. The archive comparison found no changed test outcomes. One million inserts ended
   with 593,764 spills, 406,199 replacements and 37 live rows.
   A million encodings and a million segment inputs matched Rust.
   Stock and archive-linked runs passed all 14 host-engine tests.
   Session totals and failing names matched the lead controls below.
+  The status helper was missing from the first isolated archive
+  run. I verified the actual browser link and corrected the staging.
   See [the archive run](oracle/runs/archive.json).
 
-* Waits passed all 140 portable cases. Its native comparison matched
+* On 91ed8193 waits passed all 140 portable cases. Its native comparison matched
   14 Plan images and rejected all eight missing adapter calls. Six
   generated workloads ran one million trials each. The mutation
   run rejected 198 of 200 changes, with the two equivalent survivors
