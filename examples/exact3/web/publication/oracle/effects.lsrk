@@ -73,3 +73,16 @@ pub fn test_web_publication_clock_drop() -> bool:
 	if web_publication_request(edit state: s, operation: 1, handle: 0).serial!=18446744073709551615: return false
 	s.operation=0
 	return web_publication_request(edit state: s, operation: 1, handle: 0).serial==0
+
+pub fn test_web_publication_no_generation() -> bool:
+	var s=web_publication_effects(0)
+	if not s.closed: return false
+	s.closed=false
+	if web_publication_request(edit state: s, operation: 1, handle: 0).serial!=0: return false
+	s.operation=1
+	var r=WebCompletion(serial: 0, epoch: 0, status: 0, handle: 0, count: 1, bytes: 0, payload: 1)
+	if web_publication_accept(edit state: s, reply: r): return false
+	s.epoch=1
+	r.epoch=1
+	s.operation=4
+	return not web_publication_accept(edit state: s, reply: r)

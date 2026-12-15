@@ -8,6 +8,7 @@ fn effect_reply(q: publication::WebRequest, status: u32, count: u32, bytes: u64,
 
 fn publication_start() -> (publication::WebPublicationEffects, Instant) {
     let mut state=publication::web_publication_effects(1).unwrap();
+    assert_eq!(state.epoch,1);
     let q=publication::web_publication_request(&mut state,1,0).unwrap();
     assert_eq!((q.operation,q.capacity),(1,1));
     let start=Instant::now();
@@ -28,6 +29,7 @@ fn publication_end((mut state,start): (publication::WebPublicationEffects, Insta
 
 pub(crate) fn publication_resolve(path: &Path) -> std::io::Result<PathBuf> {
     let mut state=publication::web_publication_effects(1).unwrap();
+    assert_eq!(state.epoch,1);
     let q=publication::web_publication_request(&mut state,3,1).unwrap();
     assert_eq!((q.operation,q.handle,q.capacity),(3,1,1));
     let result=path.canonicalize();

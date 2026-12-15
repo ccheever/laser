@@ -24,7 +24,7 @@ fn web_publication_no_request() -> WebRequest:
 	return WebRequest(serial: 0, epoch: 0, operation: 0, handle: 0, payload: 0, capacity: 0)
 
 pub fn web_publication_request(edit state: WebPublicationEffects, operation, handle: u32) -> WebRequest:
-	if state.closed or state.operation!=0 or state.serial==18446744073709551615: return web_publication_no_request()
+	if state.epoch==0 or state.closed or state.operation!=0 or state.serial==18446744073709551615: return web_publication_no_request()
 	if operation==WEB_PUBLICATION_START_CLOCK:
 		if state.clock!=0 or handle!=0: return web_publication_no_request()
 	else if operation==WEB_PUBLICATION_END_CLOCK:
@@ -43,7 +43,7 @@ pub fn web_publication_request(edit state: WebPublicationEffects, operation, han
 // Clock end carries Duration seconds and subsecond nanoseconds. Casting
 // Rust's u128 millisecond count to u64 preserves the low 64 bits.
 pub fn web_publication_accept(edit state: WebPublicationEffects, reply: WebCompletion) -> bool:
-	if state.closed or state.operation==0: return false
+	if state.epoch==0 or state.closed or state.operation==0 or state.operation>3: return false
 	if reply.serial!=state.serial or reply.epoch!=state.epoch or reply.handle!=state.handle: return false
 	if state.operation==WEB_PUBLICATION_END_CLOCK:
 		if reply.status!=0 or reply.count>=1000000000 or reply.payload!=0: return false

@@ -27,5 +27,8 @@ assert count==1000000
 result=dict(region_combinations=regions,generated_modules=count,generated_route_modules=count,generated_embed_starts=count,generated_embed_usage=count,generated_summaries=count,
             command='python3 -B oracle/scale.py',compiler_pin=os.environ['K_PIN'],
             rustc=subprocess.check_output(['rustc','--version'],text=True).strip())
+skips=subprocess.check_output(['python3','-B','oracle/bypass.py'],text=True)
+result['bypasses_refused']=[row.split()[-1] for row in skips.splitlines() if row.startswith('skip refused ')]
+assert len(result['bypasses_refused'])==17
 print(result)
 Path('scale.json').write_text(json.dumps(result,indent=2)+'\n')
