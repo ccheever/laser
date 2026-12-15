@@ -158,3 +158,104 @@ fn cs_p_decl_message(p: CsParser, tokens: Slice[u32], text: Slice[u8], head: u32
   let n=cs_bytes(edit dst:, pos: 0, src: b"expected \x60routes\x60, \x60font\x60, \x60sound\x60, \x60type\x60, \x60enum\x60, \x60data\x60, \x60style\x60, \x60decoration\x60, \x60atom\x60, \x60keyframes\x60, \x60timeline\x60, \x60color-profile\x60, \x60theme\x60, \x60fn\x60, \x60source\x60, \x60use\x60, \x60component\x60, or \x60members\x60, found ")
   let t=cs_token_at(tokens:, idx: id)
   return cs_p_describe(t:, text:, edit dst:, pos: n)
+
+// A grouped name list is a separate grammar child. Resume at "from"
+// with its names already stored by the child. Even a failed declaration
+// can have a completed first name in the source map.
+@export_abi
+pub fn cs_p_import_line(start, after: u32, tokens: Slice[u32], text: Slice[u8], edit state, edit decl: Slice[u32], edit dst: Slice[u8]) -> CsResult:
+  facets no_gc, fuel
+  let invalid=CsResult(status: CS_NONE, value: 0)
+  let count=tokens.len/11
+  if tokens.len%11!=0 or start>=count or state.len<3: return invalid
+  if tokens[(count-1)*11]!=CS_T_EOF: return invalid
+  var p=cs_p_init(count)
+  p.pos=start
+  if not cs_p_at_ident(p:, tokens:, text:, word: b"use"): return invalid
+  var r=invalid
+  var first=CS_NONE
+  if after==CS_NONE:
+    r=cs_p_use_decl(edit p:, tokens:, text:, edit decl:)
+    if p.pos>start+1: first=start+1
+  else:
+    if after>=count or after<=start+1: return invalid
+    p.pos=after
+    r=cs_p_use_tail(edit p:, tokens:, text:, start:, count: 0, edit decl:)
+  if r.status==CS_TOKEN_FULL: return invalid
+  var n=r.value
+  if r.status!=CS_OK and r.status!=CS_P_GROUPED:
+    n=cs_p_decl_message(p:, tokens:, text:, head: start, result: r, edit dst:)
+    if n==CS_NONE: return invalid
+  state[0]=p.pos
+  state[1]=r.value
+  state[2]=first
+  return CsResult(status: r.status, value: n)
+
+// The typed child has already returned, including any discarded
+// declarations. This boundary commits its refusal count and hidden
+// names and positions the enclosing loop for the next declaration.
+@export_abi
+pub fn cs_p_decl_result(start, pos, failed, recover, previous, recovered, empty, first: u32, tokens: Slice[u32], text: Slice[u8], edit state, edit hidden: Slice[u32]) -> CsResult:
+  facets no_gc, fuel
+  let invalid=CsResult(status: CS_NONE, value: 0)
+  let count=tokens.len/11
+  if tokens.len%11!=0 or start>=count or pos>=count or state.len<3: return invalid
+  if tokens[(count-1)*11]!=CS_T_EOF: return invalid
+  var saved=cs_p_init(count)
+  saved.pos=start
+  var p=saved
+  p.pos=pos
+  p.recover=recover!=0
+  p.recovered=recovered
+  p.first_refused=first!=0
+  var status=CS_OK
+  if failed!=0: status=CS_P_DECLARATION
+  let child=CsResult(status:, value: start)
+  var events: FixedArray[u32, 1]=fixed_new()
+  let r=cs_p_decl_resume(edit p:, tokens:, text:, saved:, start:, child:, previous:, no_components: empty!=0, edit hidden:, edit events: events.as_mut_slice())
+  if r.status==CS_TOKEN_FULL or r.status==CS_OVERFLOW: return invalid
+  state[0]=p.pos
+  state[1]=p.hidden
+  state[2]=0
+  if p.first_refused: state[2]=1
+  return r
+
+// A typed child borrows one keyword at a time. Return the slashdash
+// prefix separately so its caller can isolate the child's side tables.
+@export_abi
+pub fn cs_p_decl_head(start, routes: u32, tokens: Slice[u32], text: Slice[u8], edit dst: Slice[u8]) -> CsResult:
+  facets no_gc, fuel
+  let invalid=CsResult(status: CS_NONE, value: 0)
+  let count=tokens.len/11
+  if tokens.len%11!=0 or start>=count: return invalid
+  if tokens[(count-1)*11]!=CS_T_EOF: return invalid
+  var p=cs_p_init(count)
+  p.pos=start
+  if cs_p_at_punct(p:, tokens:, text:, word: b"/-"): return CsResult(status: CS_OK, value: 28)
+  let r=cs_p_declaration(edit p:, tokens:, text:, has_routes: routes!=0)
+  if r.status==CS_OK: return r
+  let n=cs_p_decl_message(p:, tokens:, text:, head: start, result: r, edit dst:)
+  if n==CS_NONE: return invalid
+  return CsResult(status: r.status, value: n)
+
+@export_abi
+pub fn cs_p_timeline_row(start: u32, tokens: Slice[u32], text: Slice[u8], prior: Slice[u32], edit state: Slice[u32], edit dst: Slice[u8]) -> CsResult:
+  facets no_gc, fuel
+  let invalid=CsResult(status: CS_NONE, value: 0)
+  let count=tokens.len/11
+  if tokens.len%11!=0 or start>=count or state.len<2: return invalid
+  if tokens[(count-1)*11]!=CS_T_EOF: return invalid
+  for i in 0..<prior.len:
+    if prior[i]>=start: return invalid
+  var p=cs_p_init(count)
+  p.pos=start
+  if not cs_p_at_ident(p:, tokens:, text:, word: b"timeline"): return invalid
+  let r=cs_p_timeline(edit p:, tokens:, text:, prior:)
+  var n=r.value
+  if r.status!=CS_OK:
+    n=cs_p_decl_message(p:, tokens:, text:, head: start, result: r, edit dst:)
+    if n==CS_NONE: return invalid
+  state[0]=p.pos
+  state[1]=CS_NONE
+  if p.pos>start+1: state[1]=start+1
+  return CsResult(status: r.status, value: n)

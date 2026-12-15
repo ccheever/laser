@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-android/hybrid/src/entries_delta.rs,286,src,partial,1,wire.lsrk entries.lsrk,Native and wasm32 build. Checking the scene projection and adapter.
-android/hybrid/tests/predictive_back/main.rs,1489,test,untouched,0,,Pending navigation replay.
-android/hybrid/tests/predictive_back/incoming.rs,321,test,untouched,0,,Pending navigation replay.
-android/hybrid/tests/predictive_back/jvm.rs,444,test,untouched,0,,Pending navigation replay.
-android/hybrid/tests/tab_bar.rs,432,test,untouched,0,,Pending navigation replay.
-android/hybrid/tests/wire/tab_back.rs,42,test,untouched,0,,Pending navigation replay.
+android/hybrid/src/entries_delta.rs,286,src,complete,2,wire.lsrk entries.lsrk,K owns ENTR and selection and coverage transitions. Runtime adapter only. No Cargo dependent.
+android/hybrid/tests/predictive_back/main.rs,1489,test,untouched,0,,Direct entry calls captured. Engine-only actions and source contracts lack entry replay.
+android/hybrid/tests/predictive_back/incoming.rs,321,test,replayed,2,oracle/replay.lsrk,All mark and codec inputs from the single test replay in K.
+android/hybrid/tests/predictive_back/jvm.rs,444,test,untouched,0,,Ignored platform integration requires JVM and Android tooling.
+android/hybrid/tests/tab_bar.rs,432,test,untouched,0,,Session cases run with the integrated adapter. No complete entry replay.
+android/hybrid/tests/wire/tab_back.rs,42,test,replayed,2,oracle/replay.lsrk,Entry decoding and Back predicate for the single test in both Back-to-first-tab configurations.

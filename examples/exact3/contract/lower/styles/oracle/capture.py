@@ -20,10 +20,37 @@ def section(path, first, stop):
 def prepare(work):
     for name in ['atoms', 'decorations']:
         (work/(name+'.rs')).write_text(section(name,'pub(super) fn check_field','impl Lowerer'))
+    atom=section('atoms','pub(crate) struct Declared','/// Refuse')
+    atom+=section('atoms','fn scheme(', '    /// `atoms=')
+    (work/'atom_form_body.rs').write_text(atom+"}\n")
+    shutil.copyfile(here/'atom_form_cases.rs',work/'atom_form_cases.rs')
+    atom=(rust/'atoms.rs').read_text()
+    (work/'atom_faces_body.rs').write_text("impl Lowerer<'_> {\n"+atom[atom.index('    pub(super) fn bind_atom_faces('):])
+    shutil.copyfile(here/'atom_faces_cases.rs',work/'atom_faces_cases.rs')
+    decl=section('atoms','pub(crate) struct Declared','/// Refuse')
+    bind=section('atoms','    pub(super) fn bind_atoms(', '    /// `atomFaces=')
+    (work/'atom_names_body.rs').write_text(decl+"impl Lowerer<'_> {\n"+bind+"}\n")
+    shutil.copyfile(here/'atom_names_cases.rs',work/'atom_names_cases.rs')
+    shutil.copyfile(here/'adapter/atom_inputs.rs',work/'atom_inputs.rs')
+    atom_style=section("atoms/style","#[derive(Default)]","/// CSS's")
+    finish=section("atoms/style","impl AtomStyle {","impl Lowerer")
+    (work/'atom_finish_body.rs').write_text(atom_style+finish)
+    shutil.copyfile(here/'atom_finish_cases.rs',work/'atom_finish_cases.rs')
+    atom_style=(rust/'atoms/style.rs').read_text()
+    (work/'atom_style_body.rs').write_text(atom_style[atom_style.index('use serde_json'):])
+    shutil.copyfile(here/'atom_style_cases.rs',work/'atom_style_cases.rs')
     paint=(rust/'decorations.rs').read_text()
     body=section('decorations',"impl Lowerer<'_> {",'    pub(super) fn bind_decorations(')
     (work/'paint_body.rs').write_text(body+"}\n"+paint[paint.index("const PAINT:"):])
     shutil.copyfile(here/'paint_cases.rs',work/'paint_cases.rs')
+    table=section('decorations','        let mut table = Map::new();','        let value = Expr::Str')
+    (work/'decor_body.rs').write_text("{\n"+table+"        table\n}\n")
+    (work/'decor_input.rs').write_text((here/'adapter/decor_table.rs').read_text().split("pub fn table(")[0])
+    shutil.copyfile(here/'scope_cases.rs',work/'scope_cases.rs')
+    binding=section('decorations','    pub(super) fn bind_decorations(', "/// What CSS's")
+    (work/'decor_bind_body.rs').write_text("impl Lowerer<'_> {\n"+binding)
+    shutil.copyfile(here/'decor_bind_cases.rs',work/'decor_bind_cases.rs')
+    shutil.copyfile(here/'decor_json_cases.rs',work/'decor_json_cases.rs')
     (work/'words.rs').write_text(section('atoms/style','fn words(', 'fn refuse'))
     (work/'paragraph.rs').write_text(section('tags','pub(crate) fn paragraph','/// What a prop attribute'))
     pieces = [('pub(crate) fn rows(', 'pub(crate) fn component('),
@@ -156,7 +183,7 @@ def prepare(work):
 def compile_driver(work,name,*args):
     paths=[target/'release/deps',*sorted(target.glob('release/build/*/*/out'))]
     deps=[arg for d in paths for arg in ('-L',f'dependency={d}')]
-    for crate in ['contract_lower','contract_syntax','exact_kernel_style','exact_forma','exact_num','exact_plan']:
+    for crate in ['contract_lower','contract_syntax','exact_kernel_style','exact_forma','exact_num','exact_plan','serde_json']:
         deps.extend(['--extern',f'{crate}={target}/release/lib{crate}.rlib'])
     subprocess.run(['rustc','--edition=2024','-O','-C','panic=abort',work/(name+'.rs'),
                     *deps,*args,'-o',work/name],cwd=tree,check=True)

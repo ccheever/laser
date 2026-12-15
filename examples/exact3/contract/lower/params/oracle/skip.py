@@ -2,12 +2,41 @@
 import re
 import subprocess
 
-def instrument(work, adapter):
-    calls=set()
+from collections import Counter
+
+
+def required(adapter):
+    # This inventory is independent of the adapter under test. Multiplicity
+    # matters for exports reached from more than one forwarding site.
+    sites = Counter()
+    suites = {}
+    for row in (adapter/'required.tsv').read_text().splitlines():
+        if row.startswith('#'):
+            continue
+        file, name, *tests = row.split('\t')
+        sites[file, name] += 1
+        suites[name] = set(tests)
+    observed = Counter()
     for path in [adapter/'run.py', *adapter.glob('*.rs')]:
-        calls.update(re.findall(r'cl_ffi::(cl_\w+)\(',path.read_text()))
+        for name in re.findall(r'cl_ffi::(cl_\w+)\(',path.read_text()):
+            observed[path.name, name] += 1
+    if sites != observed or not sites:
+        raise RuntimeError(f'K call inventory mismatch: missing {sites-observed}, extra {observed-sites}')
+    return suites
+
+
+def instrument(work, adapter):
+    calls=sorted(required(adapter))
     abi=(work/'abi/params.rs').read_text()
-    for name in sorted(calls):
+    exports=set(re.findall(r'(?m)^pub fn (cl_(?:params|var_tokens|motion|scale)_\w+)\(',abi))
+    # The scalar resolver is K-only. The Rust adapter uses the indexed version.
+    if exports != set(calls) | {'cl_params_resolve'}:
+        raise RuntimeError(f'Unexpected generated interface: {exports ^ set(calls)}')
+    for i, name in enumerate(calls):
+        pattern = r'(?m)(    let st = unsafe \{ laser_'+name+r'\(.*\n    LaserError::from_status\(st\)\?;)'
+        abi, n = re.subn(pattern,lambda m: m[1]+f'\n    crate::observed({i});',abi)
+        if n!=1:
+            raise RuntimeError(f'Missing generated call for {name}')
         signature=re.search(r'(?m)^pub fn '+name+r'\(.*? \{$',abi)[0]
         # Return a successful default without writing the output slices.
         # Never alter the reference, the library or the integration build.
@@ -16,6 +45,7 @@ def instrument(work, adapter):
         eprintln!("bypassed {name}");
         return Ok(Default::default());
     }}''')
+    abi += '\npub const EXPECTED: &[&str] = &[' + ','.join('"'+name+'"' for name in calls) + '];\n'
     (work/'faults.rs').write_text(abi)
     return sorted(calls)
 
@@ -34,3 +64,29 @@ def check(work, calls):
     if survived: raise RuntimeError(f'Uncaught adapter bypasses {survived}')
     print('Adapter bypasses rejected',len(calls),flush=True)
     return calls
+
+def check_removed(work, adapter):
+    """Replacing any forwarding site by a Rust expression must not shrink the gate."""
+    import shutil
+    import tempfile
+    removed = []
+    with tempfile.TemporaryDirectory(dir=work) as scratch:
+        copy = work / scratch / 'adapter'
+        shutil.copytree(adapter, copy)
+        required(copy)
+        for path in sorted([copy/'run.py', *copy.glob('*.rs')]):
+            src = path.read_text()
+            for call in re.finditer(r'cl_ffi::(cl_\w+)\(', src):
+                path.write_text(src[:call.start()] + 'rust_answer(' + src[call.end():])
+                try:
+                    required(copy)
+                except RuntimeError as failure:
+                    if call[1] not in str(failure):
+                        raise
+                    removed.append(path.name+' '+call[1])
+                else:
+                    raise RuntimeError(f'Undetected removal of {call[1]}')
+                finally:
+                    path.write_text(src)
+    print('Missing forwarding sites rejected',len(removed),flush=True)
+    return removed

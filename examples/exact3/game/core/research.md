@@ -881,3 +881,102 @@ Fourteen edits were refused. The new World join approved 796
 of 1,468 sites per target. The separate omission audit passed
 24 tests with one upstream ignore, then rejected 40 skipped calls.
 The host supplies the schema lookup, typed encoding and effects.
+
+[observed] The 13:58 build at 880a95fb7 joined 183 sources.
+Both targets approved 6,275 of 11,373 sites, leaving 5,098 checked
+at runtime. Wasm size 755,730 bytes. The first combined run passed
+Tree with 90 matching cases and 82 refused changes. Content passed
+887 core tests with 19 ignored and 127 scene tests with two ignored.
+The full run remains open.
+
+[observed] Resource access failures use the registered name for
+immutable content and the Rust type name for a frozen world.
+Checking read-only access first changes the diagnostic when both
+apply. The [observer](world/oracle/resource_text/observe.rs) recorded
+11 public calls including this overlap. Both three-arm checks and
+the 1,576-byte Wasm replay matched. Twelve targeted edits and all
+44 automatic changes failed. The separate runtime audit passed
+25 controls with one upstream ignore and refused 41 omissions.
+The standalone World build approved 803 of 1,475 sites per target.
+
+[observed] The [closed-game proof](world/oracle/proof/games.lsrk)
+computed 111 simulation hashes from the scratch payloads, Total
+and one optional default Transform. The derived Delayed row resets
+on load and survives checkpoint open. Its next use can change
+Total. Checking the live game against only one of these histories
+misses a seeded divergence. All 37 iterations matched Rust with
+seven disagreements. The three-arm and Wasm replay rejected 12
+targeted changes. In the independent load test the original save
+matched all 492 bytes, then all 27 hashes. Two earlier Lean failures
+in the nested restore loop cleared after splitting the forward
+steps from the rewind and sharing the hash comparison.
+
+[observed] The 184-source 16de8e801 build at 9d7587d8 approved
+6,311 of 11,422 sites per target, with 5,111 residual checks.
+Wasm size 751,958 bytes. A comparison by function and site kind
+with 880a95fb7 found 42 added checks and 29 removed. This spans
+both a compiler update and new code. Schema's run budget, row
+shape and next value accounted for 29 additions. Two bounds
+checks appeared in gc_resource_difference. Local indices alone
+left both. Selecting the complete pair of presence labels and
+copying at the same index removed both in standalone verification
+on native and Wasm. The Rust control, two three-arm tests and
+the Wasm replay matched 13 requests. All 12 targeted edits failed.
+
+[observed] All five additional float records imported through a
+single provider. A sibling function takes GcVec3, GcQuat, GcSize
+and GcInsets and returns GcRect. The caller imported the same
+declarations directly. Native three-arm and Wasm tests preserved
+the bit patterns for negative zero, the smallest positive f32
+subnormal and the largest finite positive f32. Both builds
+approved three of three sites. Shared declarations stayed frozen.
+
+[observed] At 9d7587d8 a local Arena[u8] supplies its initialized
+prefix as an exclusive slice. The largest captured decode is
+1,048,581 bytes, five over the FixedArray ceiling. The previous
+test substituted an arena parameter and omitted compression from
+the one-record replay driver. Removing the source substitution
+let this test use the production decoder and the ordinary block
+comparator unchanged. That full record passed on native, ASan/UBSan
+and Pilot in 6.04 seconds. A small local arena also built for
+freestanding Wasm. A borrowed arena parameter still cannot lend.
+
+[observed] At 3b5476346, Archives withdrew two full autosave claims.
+Looks downgraded name work and restarts, and withdrew the spare
+model. Views reduced view.rs to rung 1. The strict inventory rejects
+the combination of partial, rung zero and an empty path for spare.rs.
+I counted it as untouched in a disposable copy for the provisional
+table. No group files or validation rules changed. The 166 paths
+total 55,081 assigned lines with 4,724 in 25 complete files.
+
+[observed] f6abb2f3d joined 186 files on 9d7587d8. Both Lean
+reports had 6,365 approvals and 5,139 residual sites. Wasm size
+was 763,107 bytes. Counting residuals by function and site kind
+against 16de8e801 gives 41 additions and 13 removals. Ten bounds
+checks moved from gc_scratch_char into gc_scratch_utf8. The call
+between them added one precondition. gc_resource_difference lost
+the two bounds checks seen in the last join. gc_archives_order
+accounts for 22 new checks.
+
+[observed] The 11:38 combined run ended with these results.
+
+```text
+matched 18545 additional Rust calls via wasm32
+matched 209624 rolls and 9815 blocks via wasm32
+Checks failed: pages pose reads looks history
+```
+
+Twelve groups passed. The old joined adapter passed 887 Core tests
+with 19 ignores and 16 Drift tests. The lead base passed 12 three-arm
+tests and rejected 29 edits. These tests spanned two compiler
+versions. No receipt was promoted. See [the group failures](LEAD-NOTES.md).
+
+[observed] Some checks leave their fresh receipt in a build directory.
+The Pose run from the 12:18 snapshot finished at 9d7587d8 while the
+checkout retained 2f0700f0. It passed the overflow and debug edits
+that the older observer trapped on. The combined collector now keeps
+the output of each check in a private receipts directory, requiring
+both pins before counting a pass. Tested with the actual new Pose
+and earlier World receipts. A stale checkout with no output, two
+candidate outputs and a mixed compiler all failed. The ledger kept
+the same 166 rows in a separate provisional inventory check.

@@ -68,3 +68,15 @@ fn ca_digest_fields(id: u32, spec: Slice[u32], edit h: Slice[u64]) -> u64:
 		for j in 0..<4: h[p+j]=as_u64(spec[i*4+j])
 		h[fields+1+i]=as_u64(p)
 	return ca_shape_digest(edit h:, id:, fields:)
+
+@export_abi
+fn ca_format_query(low, written, version: u32, read: bool) -> bool:
+	let r=CaRange(lowest: low, written: written)
+	if read: return ca_reads(r:, v: version)
+	return ca_valid(r:)
+
+@export_abi
+fn ca_durability(local: bool, source: u32, sole: bool) -> bool:
+	let d=CaDurability(local:, source:)
+	if sole: return ca_sole(d)
+	return ca_sourced(d)

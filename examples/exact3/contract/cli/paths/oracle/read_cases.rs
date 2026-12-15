@@ -1,8 +1,9 @@
-// Exercise the actual Directory dependency with the same files on both
-// sides. Compare ErrorKind, public text, values and cumulative byte charge.
+// Compare the vendored K Directory and the original Rust Directory
+// against the same files. Compare ErrorKind, public text, values and cumulative byte charge.
 #![allow(dead_code)]
 use std::os::unix::fs::symlink;
 use std::{fs, io, path::Path, sync::Arc};
+mod cli_fs;
 mod policy_reference;
 #[path = "abi/read.rs"]
 mod read;

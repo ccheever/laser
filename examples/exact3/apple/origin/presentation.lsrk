@@ -1,0 +1,108 @@
+// A timed session calibrates exactly once at open. Re-lending starts
+// another mapping at the preserved session reading.
+@export_abi
+pub fn ao_base(zero, offset: f64) -> f64:
+	return zero-offset
+
+@export_abi
+pub fn ao_elapsed(now, zero: f64) -> f64:
+	let sample=now-zero
+	if sample>0.0: return sample
+	return 0.0
+
+@export_abi
+pub fn ao_deadline(base, due: f64) -> f64:
+	return base+due
+
+@export_abi
+pub fn ao_leeway(deadline, now, tolerance: f64) -> f64:
+	let tenth=ao_elapsed(now: deadline, zero: now)/10.0
+	if tolerance>tenth: return tolerance
+	return tenth
+
+@export_abi
+pub fn ao_due(due, cutoff: f64) -> bool:
+	return due<=cutoff
+
+// Route 0 posts directly, 1 appends, 2 arrives now. Tags 1 press,
+// 2 text, 3 scroll, 4 absolute wake, 5 native. Never post a timed
+// press in the input entry, even to an otherwise empty queue.
+@export_abi
+pub fn ao_route(tag: u32, timed, waiting: bool) -> u32:
+	if not timed: return 0
+	if not waiting and (tag==3 or tag==4): return 2
+	return 1
+
+// 0 begins a run, 1 dequeues, 2 captures the first failure, 3 runs
+// an empty turn, 4 returns success, 5 restores the failure and returns.
+// State words are outstanding request and whether an error was saved.
+@export_abi
+pub fn ao_drain(edit state: Slice[u32], waiting, success: bool) -> u32:
+	let stage=state[0]
+	if stage==0 and not waiting:
+		state[0]=3
+		return 3
+	if stage==1 and not success and state[1]==0:
+		state[1]=1
+		state[0]=2
+		return 2
+	if waiting:
+		state[0]=1
+		return 1
+	state[0]=4+state[1]
+	return state[0]
+
+// 0 advance only, 1 post after advancing, 2 restore clock refusal,
+// 3 report post failure, 4 success. A clock refusal cannot skip a post.
+@export_abi
+pub fn ao_arrive(wake, advanced, clocked, posted: bool) -> u32:
+	if not advanced:
+		if wake: return 0
+		return 1
+	if not clocked: return 2
+	if not posted: return 3
+	return 4
+
+// Operation families are strict, post, clock and run (also images).
+@export_abi
+pub fn ao_verdict(family, value: u32) -> bool:
+	if family==1: return value==EA_QUEUED
+	if family==3 and value==EA_DROPPED: return true
+	if family>=2 and value==EA_IDLE: return true
+	return value==EA_ACCEPTED
+
+// 0 no work, 1 perform the operation, 2 post released work, 3 prune.
+// The two no-op UIKit hooks have no engine counterpart.
+@export_abi
+pub fn ao_session(op, stage: u32, available: bool) -> u32:
+	if op==0: return 0
+	if stage==0:
+		if op==4 and not available: return 0
+		return 1
+	if stage==1:
+		if op==1: return 2
+		if op==2: return 3
+	return 0
+
+@export_abi
+pub fn ao_native(kind: u32) -> bool:
+	return kind<40
+
+@export_abi
+pub fn ao_dialog(action: u32) -> u32:
+	if action==1: return 1
+	if action==2: return 2
+	return 0
+
+@export_abi
+pub fn ao_image(arena: Slice[u8], start, count: u32) -> bool:
+	facets fuel
+	if start>arena.len: return false
+	if count>arena.len-start: return false
+	return base_validate(arena.tail(start).take(count))==as_u64(count)
+
+@export_abi
+pub fn ao_images(count: u64, records, arena: bool, length: u64) -> u32:
+	if count==0: return 0
+	if not records or (not arena and length!=0): return 2
+	return 1

@@ -132,10 +132,12 @@ one named workload in check.sh bench.
 Run Cargo offline and locked. Include owned and static paths, output
 sentinels, work counters, malformed tails and retry after capacity
 refusal. Report unsupported paths with a standalone compiler probe.
-The pinned freestanding Wasm backend lacks Arena support. Keep the
-slice-only portion independently buildable. No Rust fallback.
+From 9d7587d8 internal arenas build on freestanding Wasm. Keep every
+owner within a call. Replay allocating writer and pool vectors with
+the same Rust expectations on both targets. Refresh memory views
+after calls that can grow Wasm memory.
 
-## Native imports at 2f0700f0
+## Native imports at 9d7587d8
 
 Keep the original single-file layouts as the only editable definitions.
 For native builds run oracle/records.py on the assembled scratch source.

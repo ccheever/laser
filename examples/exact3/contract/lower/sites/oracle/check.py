@@ -34,6 +34,31 @@ def run(name, *args, cwd=work, refusal=False):
         sys.exit(name+' failed\n'+p.stdout[-3500:])
     return p.stdout
 
+def check_base():
+    vendor = src.parent/'vendor/base'
+    snapshots = src.parents[2]/'base/snapshot'
+    newest = max(p for p in snapshots.iterdir() if p.is_dir() and p.name.isdigit())
+    checked = {}
+    for path in sorted(vendor.rglob('*.lsrk')):
+        key = path.relative_to(vendor)
+        if path.read_bytes() != (newest/key).read_bytes():
+            sys.exit(f'{key} differs from base snapshot {newest.name}')
+        checked[str(key)] = newest.name
+        print(f'base/{key} matches snapshot {newest.name}',flush=True)
+    assert checked
+    return checked
+
+def binding_scale():
+    args = ['rustc','--edition=2024','-O',oracle/'scale.rs','--extern',
+            'cl_ffi=libcl_ffi.rlib','-L','.','-o','scale']
+    run('scale_build',*args)
+    result = run('scale','./scale')
+    print(result,flush=True)
+    sizes = {n:float(us) for n,us in re.findall(r'BINDINGS (\d+) median_us ([\d.]+)',result)}
+    assert len(sizes)==2
+    return dict(command='rustc --edition=2024 -O oracle/scale.rs --extern cl_ffi=libcl_ffi.rlib -L . -o scale && ./scale',
+                median_cpu_us=sizes, maximum_per_row_ratio=2.5)
+
 def sampled_edits(work,parts):
     import csv
     results={}
@@ -86,6 +111,7 @@ cargo = 'cargo test --locked --offline -p contract-lower --lib sites_vectors:: -
 vectors = oracle/'vectors.txt'
 if sys.argv[1:] not in ([],['core'],['bench'],['join'],['harvest'],['replay'],['mutations']):
     sys.exit('usage: check.sh [core|bench|join|harvest|replay|mutations]')
+base = check_base()
 if sys.argv[1:] == ['harvest']:
     (work/'vectors.txt').write_text(harvest())
     sys.exit(0)
@@ -142,6 +168,7 @@ if not sys.argv[1:]:
 from adapter.run import integrate
 from adapter.probe import prepare,check_calls
 entries=prepare(work,run)
+scale=binding_scale()
 fresh=harvest(generated=True)
 assert fresh==data, 'reference vectors changed, inspect reference.log'
 raw=(work/'reference.log').read_text()
@@ -157,7 +184,7 @@ assert compiler_hash()==start_hash, 'compiler changed during this run'
 
 ev=dict(host=platform.platform(), rust=run('rust','rustc','--version').strip(),
         pins=dict(exact3=pin('exact3','EXACT3_PIN'),compiler=pin('compiler','K_PIN')),
-        laser_sha256=start_hash,
+        laser_sha256=start_hash,base=base,
         source_sha256=hashlib.sha256(source.encode()).hexdigest(),
         rung1=dict(commands=['laser verify sites.lsrk --lean','laser '+' '.join(build)],
                    approved=approved,residual=all_sites-approved),
@@ -166,6 +193,7 @@ ev=dict(host=platform.platform(), rust=run('rust','rustc','--version').strip(),
 if not sys.argv[1:]:
     ev['rung2']['kmutate']=sampled_edits(work,parts)
 ev['rung2']['generated']=generated
+ev['rung2']['binding_scale']=scale
 ev['rung3']=dict(probes=observed,adapter='oracle/adapter/run.py', suites=results,
                  tests=sum(s['passed'] for s in results.values()))
 report=json.dumps(ev,indent=2)+'\n'
