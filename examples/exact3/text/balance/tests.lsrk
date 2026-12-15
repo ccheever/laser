@@ -1,3 +1,108 @@
 @export_abi
 fn test_balance_fit() -> bool:
 	return balance_fits(used: 3.01, offer: 3.0) and not balance_fits(used: 3.02, offer: 3.0)
+
+@export_abi
+fn test_balance_allowance() -> bool:
+	facets no_gc, fuel
+	var g: FixedArray[u32, 3]=fixed_new()
+	g[0]=2
+	g[1]=4
+	g[2]=5
+	var w: FixedArray[f64, 6]=fixed_new()
+	w[1]=1.5
+	w[2]=3.01
+	w[3]=4.51
+	w[4]=6.01
+	w[5]=6.51
+	if not balance_fits(used: w[2]-w[0], offer: 3.0): return false
+	var a: FixedArray[u32, 12]=fixed_new()
+	var b: FixedArray[f64, 6]=fixed_new()
+	var c: FixedArray[u32, 3]=fixed_new()
+	let words: MutSlice[u32]=a.as_mut_slice()
+	let costs: MutSlice[f64]=b.as_mut_slice()
+	let ends: MutSlice[u32]=c.as_mut_slice()
+	let status=balance_select(count: 6, greedy: g.as_slice(), raw: 192, limit: 6, widths: w.as_slice(), table: false, edit words:, edit costs:, edit ends:)
+	return status==0 and (ends[0]==1 or ends[0]==2) and ends[1]==3 and ends[2]==5
+
+fn balance_test_cost(w: Slice[f64], n, a, b, c: u32) -> f64:
+	facets no_gc, fuel
+	if n!=3 or c!=6: return 999.0
+	var value: f64=0.0
+	var prev=0
+	for k in 0..<3:
+		var last=a
+		if k==1: last=b
+		if k==2: last=c
+		if last<=prev or last>6: return 999.0
+		let used=w[last]-w[prev]
+		if not balance_fits(used:, offer: 3.0) and last!=prev+1: return 999.0
+		let slack=3.0-used
+		value=value+slack*slack
+		prev=last
+	return value
+
+@export_abi
+fn test_balance_minimum() -> bool:
+	facets no_gc, fuel
+	var g: FixedArray[u32, 3]=fixed_new()
+	g[0]=3
+	g[1]=5
+	g[2]=6
+	var widths: FixedArray[f64, 7]=fixed_new()
+	for i in 0..<5:
+		widths[i]=i32_to_f64(as_i32(i))
+	widths[5]=6.0
+	widths[6]=7.0
+	let w: Slice[f64]=widths.as_slice()
+	var x: FixedArray[u32, 15]=fixed_new()
+	var y: FixedArray[f64, 8]=fixed_new()
+	var z: FixedArray[u32, 3]=fixed_new()
+	let words: MutSlice[u32]=x.as_mut_slice()
+	let costs: MutSlice[f64]=y.as_mut_slice()
+	let ends: MutSlice[u32]=z.as_mut_slice()
+	let s=balance_new(count: 7, greedy: g.as_slice(), raw: 192, limit: 6, edit words:, edit costs:)
+	let r=balance_poll(job: s, remaining: 100, spent: 0, widths: w, table: false, edit words:, edit costs:, edit ends:)
+	if r.status!=0: return false
+	var best: f64=999.0
+	for i in 1..<6:
+		let low=i+1
+		for j in low..<6:
+			let v=balance_test_cost(w:, n: 3, a: i, b: j, c: 6)
+			if v<best: best=v
+	if best==999.0 or balance_test_cost(w:, n: 3, a: ends[0], b: ends[1], c: ends[2])!=best: return false
+	if balance_test_cost(w:, n: 0, a: 0, b: 0, c: 0)==best: return false
+	if balance_test_cost(w:, n: 3, a: 3, b: 3, c: 6)==best: return false
+	if balance_test_cost(w:, n: 3, a: 2, b: 4, c: 5)==best: return false
+	return balance_test_cost(w:, n: 3, a: 3, b: 5, c: 6)!=best
+
+@export_abi
+fn test_balance_resumes() -> bool:
+	facets no_gc, fuel
+	var g: FixedArray[u32, 2]=fixed_new()
+	g[0]=50
+	g[1]=100
+	var w: FixedArray[f64, 101]=fixed_new()
+	for i in 0..<101:
+		w[i]=i32_to_f64(as_i32(i))
+	var a: FixedArray[u32, 200]=fixed_new()
+	var b: FixedArray[f64, 198]=fixed_new()
+	var c: FixedArray[u32, 2]=fixed_new()
+	let words: MutSlice[u32]=a.as_mut_slice()
+	let costs: MutSlice[f64]=b.as_mut_slice()
+	let ends: MutSlice[u32]=c.as_mut_slice()
+	var s=balance_new(count: 101, greedy: g.as_slice(), raw: 3200, limit: 2, edit words:, edit costs:)
+	if s.previous!=1 or s.current!=0: return false
+	var polls=0
+	while s.status==1 and polls<100:
+		s=balance_poll(job: s, remaining: 1, spent: 0, widths: w.as_slice(), table: false, edit words:, edit costs:, edit ends:)
+		polls+=1
+		if polls==1 and s.status!=1: return false
+	if polls<=20 or s.status!=0 or ends[0]!=50 or ends[1]!=100: return false
+	var zero: FixedArray[u32, 1]=fixed_new()
+	s=balance_new(count: 1, greedy: zero.as_slice(), raw: 0, limit: 1, edit words:, edit costs:)
+	s=balance_step(job: s, remaining: 1, spent: 0, answered: false, used: 0.0, edit words:, edit costs:, edit ends:)
+	if s.status!=0 or ends[0]!=0: return false
+	s=balance_new(count: 101, greedy: g.as_slice(), raw: 0, limit: 1, edit words:, edit costs:)
+	s=balance_step(job: s, remaining: 0, spent: 0, answered: false, used: 0.0, edit words:, edit costs:, edit ends:)
+	return s.status==0 and ends[0]==50 and ends[1]==100
