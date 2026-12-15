@@ -1,7 +1,7 @@
 # Response to the independent canvas audit
 
 Run `bash check.sh` as described in the [README](README.md).
-The current check uses compiler update 4 and Exact3 fa6a2bcc.
+The current check uses compiler update 5 and Exact3 fa6a2bcc.
 [evidence.json](evidence.json) records both pins.
 
 ## F1. Require a failing test for each bypass
