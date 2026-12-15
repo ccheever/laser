@@ -128,7 +128,9 @@ and WebCollectedError unchanged. The standalone build imports these and
 WebSpan. The K frame queries apply a visible prefix and an owner shift
 without storing a borrowed slice in a record. The error writer checks
 each program counter and pairs a message handle with the command
-location. The coordinated handle agreement with lower remains open.
+location. Lower confirmed the table and publication conventions. It
+requires a single immutable generation per attempt, nested errors at
+the referring instruction and no publication on a capacity retry.
 The Rust emitter still creates errors during the general operation loop.
 
 The original merge_entries compares binding names in preference to JS.

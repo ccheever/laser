@@ -40,7 +40,7 @@ plan and external helper providers. The partial reader owns expression
 and callback stacks, lexical name resolution, primitive and selected
 call emission, constant conversions and refusal codes. It decodes the
 plan's original bytecode. Read [NOTES.md](NOTES.md) for the shared
-frame and fact tables and proposed numbering. The shared WebScope, WebExpr and WebCollectedError
+frame and fact tables and numbering agreed with lower. The shared WebScope, WebExpr and WebCollectedError
 are the lead's declarations. They are not redeclared here.
 
 * `web_expr_read` borrows code, facts and names, then flags, frame shift,

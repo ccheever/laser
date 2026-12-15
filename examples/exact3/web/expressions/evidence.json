@@ -311,6 +311,8 @@
       "EXPR_TRACE=1 python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --lib -- --nocapture --test-threads=1 --include-ignored expr_tests:: dataset::tests:: number_rows::tests::",
       "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --lib",
       "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-web-routes-check",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test llp1184_web_p1 --test mechanism_matrix --test mode_pins --test no_evaluation",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test omitted --test pages --test pinned_modules --test refusals",
       "TMPDIR=\"$CARGO_TARGET_DIR/revision/webexpressions\" python3 -B oracle/quick.py focused"
     ],
     "expressions": {
@@ -343,6 +345,30 @@
       "matched_stock": {
         "control": "stock-exact-web-routes-check.txt",
         "observed": 6,
+        "missing": []
+      }
+    },
+    "web00": {
+      "passed": 22,
+      "failed": 7,
+      "ignored": 32,
+      "exit": 101,
+      "output": "oracle/failures/web00.txt",
+      "matched_stock": {
+        "control": "stock-exact-static-web.txt",
+        "observed": 7,
+        "missing": []
+      }
+    },
+    "web04": {
+      "passed": 32,
+      "failed": 7,
+      "ignored": 3,
+      "exit": 101,
+      "output": "oracle/failures/web04.txt",
+      "matched_stock": {
+        "control": "stock-exact-static-web.txt",
+        "observed": 7,
         "missing": []
       }
     },
@@ -434,7 +460,9 @@
   "failure": {
     "targets": [
       "library",
-      "dependent"
+      "dependent",
+      "web00",
+      "web04"
     ],
     "unreviewed": 0
   }
