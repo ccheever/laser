@@ -87,6 +87,18 @@ if len(os.sys.argv)>1:
         s=s.replace(block,'')
     used=[n for n in names if re.search(r'\b'+n+r'\b',s)]
     source.with_name('fields.lsrk').write_text(provider)
-    source.with_name('imported.lsrk').write_text('from "fields.lsrk" import '+', '.join(used)+'\n'+s)
+    # Pass and return an imported record across a real module boundary.
+    # Only visibility changes in the generated sibling. Keep the public
+    # scalar entry in the consuming module, including its ABI annotation.
+    page=(src/'values/page.lsrk').read_text()
+    functions,entry=page.split('@export_abi')
+    assert s.count(page)==1
+    sibling=load+functions.replace('\nfn ','\npub fn ')
+    source.with_name('page_bits.lsrk').write_text(sibling)
+    page_import='from "page_bits.lsrk" import plan_page_from_bits, plan_page_in_background\n'
+    s=s.replace(page,'@export_abi'+entry)
+    source.with_name('page_user.lsrk').write_text(load+page_import+'@export_abi'+entry)
+    source.with_name('imported.lsrk').write_text('from "fields.lsrk" import '+', '.join(used)+'\n'+page_import+s)
+    result['page_functions']=re.findall(r'(?m)^pub fn (\w+)',sibling)
     result['used']=used
     source.with_name('imports.json').write_text(json.dumps(result,indent=2)+'\n')
