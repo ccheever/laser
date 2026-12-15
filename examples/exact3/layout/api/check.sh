@@ -17,6 +17,10 @@ export TMPDIR="$CARGO_TARGET_DIR/layout-api"
 export CARGO_NET_OFFLINE=true PYTHONNOUSERSITE=1
 mkdir -p "$TMPDIR"
 ulimit -c 0
+if [[ -z ${LA_WASM_CLANG:-} ]]; then
+    export LA_WASM_CLANG="${LASER_WASM_CC:-clang}"
+    export LASER_WASM_CC="$PWD/oracle/wasm-cc.sh"
+fi
 case "${1:-check}" in
     check) exec python3 -Bu oracle/gate.py ;;
     build) exec python3 -Bu oracle/groups.py ;;

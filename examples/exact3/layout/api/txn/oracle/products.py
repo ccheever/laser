@@ -37,12 +37,17 @@ def check():
              "unrelated":"laser_la_(?:resolve_comparison|lengths_text_refusal|line_record|line_glyph)"}.items()}
         print(name,counts)
         symbols[name]=counts
+    compared=compare(bins,{name:out/name for name in symbols})
+    for name,c in symbols.items():
+        assert c["entry"] and c["driver"] and not c["unrelated"] and (c["leaf"]>0)==(name!="no_leaf"),symbols
+    return dict(commands=[" ".join(cmd),"clang -O3 -ffp-contract=off product.c libtxn.a (dead strip)","nm --defined-only on three products"],symbols=symbols,paired_outputs=compared)
+
+def compare(*groups):
     for name,argc,x,y,*more in cases():
         args=["x"]*(int(argc)-1)
         expected=f"{x} × {y} px\n"
         if more: expected=f"Ok([LayoutUnit({more[0]}), LayoutUnit({more[1]})])\n"+expected
-        for path in [bins[name],out/name]:
+        for group in groups:
+            path=group[name]
             assert run(path,*args,capture=True)==expected,(name,argc,path)
-    for name,c in symbols.items():
-        assert c["entry"] and c["driver"] and not c["unrelated"] and (c["leaf"]>0)==(name!="no_leaf"),symbols
-    return dict(commands=[" ".join(cmd),"clang -O3 -ffp-contract=off product.c libtxn.a (dead strip)","nm --defined-only on three products"],symbols=symbols,paired_outputs=len(cases()))
+    return len(cases())

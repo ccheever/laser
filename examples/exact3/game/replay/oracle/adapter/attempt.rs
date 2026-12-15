@@ -41,7 +41,7 @@ fn accept(&mut self, tick: Tick, frames: Vec<Frame>, advance: bool) -> Result<u6
             }
             4 => {
                 if state.rewind != 0 {
-                    self.checkpoints.retain(|t, _| t <= state.begin);
+                    self.checkpoints.retire(state.begin, 2);
                 }
                 for c in staged {
                     self.checkpoints.set(c.tick().0, c);

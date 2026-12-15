@@ -1064,6 +1064,11 @@ pub fn test_road4() -> bool:
 pub fn test_curve() -> bool:
 	var r=tr_default()
 	r.curve=3.5
+	let nan=f32_from_bits(0x7fc00000)
+	let c=tr_center(r:, z: nan)
+	let h=tr_elevation(r:, x: nan, z: 1.0)
+	if (c!=c)!=true or (h!=h)!=true: return false
+	if f32_to_bits(tr_center(r:, z: f32_from_bits(0x80000000)))!=2147483648: return false
 	if f32_to_bits(tr_center(r:, z: f32_from_bits(3256877056)))!=3221026230: return false
 	if f32_to_bits(tr_center(r:, z: f32_from_bits(3255566336)))!=3219163932: return false
 	if f32_to_bits(tr_center(r:, z: f32_from_bits(3253731328)))!=3217218899: return false

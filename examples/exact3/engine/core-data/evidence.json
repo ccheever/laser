@@ -1,10 +1,9 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin_env": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "compiler_sha256": "eef968f6c544805048be16bf42d0bb0e38aef63bc918c52cd56539f281a60e2e",
-  "compiler_announced": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
-  "source_sha256": "c9b3d756e9e47bc1fb5a5386f2899733d01987e6b1a846276b4bba5c154fdacb",
+  "source_sha256": "17275e2ad22363e506847c3bc388c4a70d7aa3002ae5022b59e3a3e536b22ec8",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "owner": {
     "source_sha256": "755b47d5bcad47d8921b13f29589ce89f10b4108b492b633e0a2a2c3b126d25f",
@@ -22,8 +21,30 @@
       "$CARGO_TARGET_DIR/core-data-oracle/session"
     ],
     "owner_sessions": 2,
-    "approved": 2439,
-    "residual": 1394
+    "approved": 2480,
+    "residual": 1404
+  },
+  "bench": {
+    "commands": [
+      "ROOT=\"$PWD\" && cd \"$CARGO_TARGET_DIR/core-data-oracle/work\" && cargo rustc --release --offline --locked -p exact-core-data --example core_clocks -- -L $CARGO_TARGET_DIR/core-data-oracle -l static=cd",
+      "$CARGO_TARGET_DIR/release/examples/core_clocks",
+      "ROOT=\"$PWD\" && cd \"$CARGO_TARGET_DIR/core-data-oracle/work\" && cargo rustc --release --offline --locked -p exact-core-data --example core_tree -- -L $CARGO_TARGET_DIR/core-data-oracle -l static=owner",
+      "$CARGO_TARGET_DIR/release/examples/core_tree"
+    ],
+    "files": [
+      "bench.csv",
+      "tree.csv"
+    ]
+  },
+  "platform": {
+    "commands": [
+      "ROOT=\"$PWD\" && cd \"$CARGO_TARGET_DIR/core-data-oracle/work\" && cargo rustc --offline --locked -p exact-motion --example core_data_platform -- -L $CARGO_TARGET_DIR/core-data-oracle -l static=cd",
+      "$CARGO_TARGET_DIR/debug/examples/core_data_platform"
+    ],
+    "whitespace_scalars": 1112064,
+    "floor_libm_cases": 8206,
+    "floor_native_differences": 0,
+    "max_ulp": 0
   },
   "rung2": {
     "commands": [
@@ -88,16 +109,44 @@
       "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json"
     ],
-    "vectors_sha256": "467b80c6a74a1264e6de3801dbcfc3ddb0a9d8c0ad5af6e0d08df120bdb798b8",
-    "passed": 261,
+    "vectors_sha256": "9bfaefbae9fec7bbec27305199decf335c6185fb9fdcc1f314575f400026d0c6",
+    "passed": 303,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
     "mutations": [
+      [
+        "if tag<2: return true",
+        "if tag<1: return true",
+        1,
+        "cd_current"
+      ],
+      [
+        "if has_field: return as_u64(field)+1",
+        "if has_field: return as_u64(field)",
+        8,
+        "cd_length_index"
+      ],
+      [
+        "if action==1 and words[2]==18446744073709551615",
+        "if action==0 and words[2]==18446744073709551615",
+        1,
+        "cd_poll_event"
+      ],
+      [
+        "if view.pc==PLAN_NONE: return none-1",
+        "if view.pc==PLAN_NONE: return none",
+        1,
+        "cd_landing"
+      ],
       [
         "f64_from_bits(bits)!=f64_from_bits(value.read_u64_le(p))",
         "bits!=value.read_u64_le(p)",
@@ -119,7 +168,7 @@
       [
         "if slot.linked or projector==0",
         "if not slot.linked or projector==0",
-        1,
+        2,
         "cd_link_sample"
       ],
       [
@@ -131,19 +180,19 @@
       [
         "if run.paged and tag!=1",
         "if run.paged and tag==1",
-        1,
+        2,
         "cd_complete_eval"
       ],
       [
         "if run.stage!=stage",
         "if run.stage==stage",
-        2,
+        3,
         "cd_complete_eval"
       ],
       [
         "words[2]=row.seq",
         "words[2]=row.seq+1",
-        1,
+        2,
         "cd_poll_event"
       ],
       [
@@ -179,7 +228,7 @@
       [
         "if header.len-i>=8 and header.eq_at",
         "if header.len-i>8 and header.eq_at",
-        1,
+        2,
         "cd_fetch_uses_secret"
       ],
       [
@@ -215,7 +264,7 @@
       [
         "row.occupied and row.key==key",
         "row.occupied and row.key!=key",
-        1,
+        2,
         "cd_family_index"
       ],
       [
@@ -227,13 +276,13 @@
       [
         "as_u64(staged)>=64",
         "as_u64(staged)>64",
-        1,
+        2,
         "cd_send_mode"
       ],
       [
         "waiting>=64",
         "waiting>64",
-        1,
+        2,
         "cd_send_mode"
       ],
       [
@@ -245,13 +294,13 @@
       [
         "keys[at]=value",
         "keys[at]=old",
-        2,
+        3,
         "cd_charge_record"
       ],
       [
         "derive: true, index:, rows:",
         "derive: true, index: index+1, rows:",
-        1,
+        2,
         "cd_derive"
       ],
       [
@@ -335,7 +384,7 @@
       [
         "n>s.len-p: return CD_NONE",
         "n>=s.len-p: return CD_NONE",
-        4,
+        6,
         "cd_kept_decode"
       ],
       [
@@ -347,7 +396,7 @@
       [
         "b\"no-store\"",
         "b\"no-storex\"",
-        3,
+        4,
         "cd_forbids_keep"
       ],
       [
@@ -401,25 +450,25 @@
       [
         "if reason.len==0:",
         "if reason.len!=0:",
-        3,
+        4,
         "cd_failure_new"
       ],
       [
         "if reset: return 0",
         "if reset: return 2",
-        1,
+        2,
         "cd_defer_view"
       ],
       [
         "pages)<<1",
         "pages)<<0",
-        1,
+        2,
         "cd_within_steps"
       ],
       [
         "count>=maximum",
         "count>maximum",
-        1,
+        2,
         "cd_page_decide"
       ],
       [
@@ -431,13 +480,13 @@
       [
         "nd=repeats-1",
         "nd=repeats",
-        1,
+        2,
         "cd_prepare_batch"
       ],
       [
         "ended and (landed or n==0)",
         "ended and landed",
-        4,
+        5,
         "cd_adjust"
       ],
       [
@@ -549,6 +598,58 @@
         "owner_first_kind",
         "owner_open",
         "owner_set"
+      ]
+    },
+    "required_by_file": {
+      "mutations/due.rs": [
+        "owner_open",
+        "owner_set",
+        "owner_first_at",
+        "owner_first_kind"
+      ],
+      "members/sweeps.rs": [
+        "cd_order",
+        "cd_need_roots"
+      ],
+      "polls.rs": [
+        "cd_beat_after",
+        "cd_poll_event",
+        "cd_poll_next",
+        "cd_poll_find"
+      ],
+      "terminal_reload.rs": [
+        "cd_reload_flags",
+        "cd_reload_snapshot",
+        "cd_extract_settled_resources",
+        "cd_drain_live_tickets",
+        "cd_set_initial_terminal_surface",
+        "cd_queued_work_count"
+      ],
+      "terminal_surface.rs": [
+        "cd_terminal_dispatch",
+        "cd_terminal_default"
+      ],
+      "viewport.rs": [
+        "cd_viewport_dispatch",
+        "cd_viewport_from_points",
+        "cd_viewport_from_env",
+        "cd_viewport_resize",
+        "cd_viewport_with_host_body"
+      ],
+      "host_facts.rs": [
+        "cd_host_default_text",
+        "cd_host_route",
+        "cd_host_is_host_resource",
+        "cd_host_surface_name",
+        "cd_host_reads_window",
+        "cd_project_time",
+        "cd_project_delivery",
+        "cd_project_activities",
+        "cd_project_surface",
+        "cd_project_page",
+        "cd_surface_slot",
+        "cd_plan_reads_surface",
+        "cd_validate_surface_record"
       ]
     },
     "complete": false

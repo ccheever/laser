@@ -25,11 +25,11 @@ pub(crate) fn project(view: &[Node]) -> View<'_> {
         let (tag, span) = match n {
             Node::Element { attrs, span, .. } => {
                 for a in attrs {
-                    v.attrs.push(v.text.len() as u32);
+                    v.attrs.push(u32::try_from(v.text.len()).unwrap());
                     v.text.extend(a.name.as_bytes());
-                    v.attrs.push(v.text.len() as u32);
+                    v.attrs.push(u32::try_from(v.text.len()).unwrap());
                     v.attrs.push(match a.value {
-                        Expr::Str(..) => v.original.len() as u32,
+                        Expr::Str(..) => u32::try_from(v.original.len()).unwrap(),
                         _ => u32::MAX,
                     });
                     v.original.push(a);
@@ -39,7 +39,13 @@ pub(crate) fn project(view: &[Node]) -> View<'_> {
             Node::Use { .. } => (1, Span::default()),
             _ => (2, Span::default()),
         };
-        v.nodes.extend([tag, first as u32, q.len() as u32, start as u32, v.original.len() as u32]);
+        v.nodes.extend([
+            tag,
+            u32::try_from(first).unwrap(),
+            u32::try_from(q.len()).unwrap(),
+            u32::try_from(start).unwrap(),
+            u32::try_from(v.original.len()).unwrap(),
+        ]);
         v.spans.push(span);
         i += 1;
     }

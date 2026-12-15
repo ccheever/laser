@@ -3,6 +3,9 @@ record JaCursor:
   line: u32
   used: u32
   count: u32
+  templates: u32
+  parens: u32
+  chunk: bool
 
 record JaToken:
   k: u32

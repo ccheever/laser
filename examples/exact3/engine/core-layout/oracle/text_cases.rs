@@ -32,3 +32,25 @@ fn text_cases() {
         emit(10, &[len as u32, at as u32], &comparison(&value, &old));
     }
 }
+fn polls() {
+    for len in [0, 1, 4095, 4096, 4097, 8192] {
+        for mode in 0..5 {
+            for grid in [false, true] {
+                let text = "a".repeat(len);
+                let mut s = text.clone();
+                match mode {
+                    2 if len != 0 => s.replace_range(0..1, "b"),
+                    3 if len != 0 => s.replace_range(len - 1..len, "b"),
+                    4 => s.push('c'),
+                    _ => (),
+                }
+                let old = (mode != 0).then_some(s.as_str());
+                emit(
+                    24,
+                    &[len as u32, mode, grid as u32],
+                    &exact_core_layout::poll_trace(&text, old, grid),
+                );
+            }
+        }
+    }
+}

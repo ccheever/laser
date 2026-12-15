@@ -1,9 +1,10 @@
 {
   "crate": "exact-js-admit",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "tool_sha256": {
-    "LASER": "b499928dfd1c5c1b0aae1b272b9828232220d4065f1f7333a3160e912959ac01",
+    "LASER": "eef968f6c544805048be16bf42d0bb0e38aef63bc918c52cd56539f281a60e2e",
     "LASER_LEAN_CHECK": "7f8776d19d37df5f192080736deca61228501989e6ec47b3d5a6700db308fb33"
   },
   "host": "macOS-27.2.1-arm64-arm-64bit",
@@ -15,7 +16,7 @@
     "js/admit/tests/matrix.rs"
   ],
   "line_count_convention": "split on LF, including terminal empty entry as in the inventory",
-  "k_sha256": "337dc16dfef431e8bdb53500f8aa5985055807c57733e11b61ec0f8ba05a4459",
+  "k_sha256": "973d4a741a595a40e0c3977a93cccab54db35d4b12bdffa4bd63a3f7084459cb",
   "rungs": {
     "1": {
       "commands": [
@@ -27,12 +28,13 @@
         "native64",
         "wasm32"
       ],
-      "lean_approved_each": 588,
-      "lean_residual_each": 307,
-      "lean_total_each": 895
+      "lean_approved_each": 667,
+      "lean_residual_each": 320,
+      "lean_total_each": 987
     },
     "2": {
       "commands": [
+        "rustc --version",
         "python3 oracle/prepare.py",
         "cd \"$RUST_TREE\" && cargo build --offline --locked --manifest-path \"$TMPDIR\"/project/Cargo.toml -p exact-js-admit",
         "cd \"$RUST_TREE\" && cargo build --offline --locked --manifest-path \"$TMPDIR\"/project/Cargo.toml --release -p exact-js-admit",
@@ -49,27 +51,43 @@
       "harvest_tests": 7,
       "matrix_calls": 191,
       "boundaries": 337,
-      "audit_cases": 21,
+      "audit_cases": 146,
       "seeded_random": 64,
-      "vectors": 613,
-      "vectors_sha256": "0e40fd64a7251fcc7c64ee65981ec8a293af765bba158047595825054d0a15db",
+      "vectors": 738,
+      "vectors_sha256": "401dcd8cd6598d8371ccd09989ed95547ed1ec5667dd98e859835d8a68cfb118",
       "laser_test_predicate_slice": 1,
       "predicate_mutation_rejected": true,
-      "laser_test_vector_groups": 39,
-      "laser_test_other": 19,
+      "laser_test_vector_groups": 47,
+      "laser_test_other": 22,
       "three_arms": [
         "native -O3",
         "ASan/UBSan forced checks",
         "Pilot"
       ],
-      "token_streams_or_errors": 1963,
-      "native_calls": 62816,
-      "wasm_calls": 62816,
+      "token_streams_or_errors": 2088,
+      "native_calls": 66816,
+      "wasm_calls": 66816,
       "short_buffer_retries": 212,
       "large_native_vectors": 4,
-      "raw_wasm_checks": 156,
-      "mutations_rejected": 69,
+      "resumed_calls": 14,
+      "retries_by_phase": [
+        12,
+        50,
+        22,
+        4
+      ],
+      "raw_wasm_checks": 1663,
+      "mutations_rejected": 78,
       "mutation_seeds": [
+        "n1 template loan",
+        "n2 escaped start",
+        "n3 precedence",
+        "n4 escape line",
+        "n5 surrogate tail",
+        "n6 member constant",
+        "n6b member operand",
+        "n7 interpolation braces",
+        "n8 EOF loan",
         "m01 lead",
         "m02 scratch",
         "m03 hex width",
@@ -140,8 +158,8 @@
         "report count",
         "finding line"
       ],
-      "mutation_native_rejections": 65,
-      "mutation_wasm_rejections": 69
+      "mutation_native_rejections": 71,
+      "mutation_wasm_rejections": 78
     },
     "3": {
       "commands": [

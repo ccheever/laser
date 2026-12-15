@@ -96,9 +96,14 @@ fn overflow() {
         let mut h = joined(Bindings::parse(s).unwrap(), Device::pointer("m"), None);
         h.raw(ID, event.clone(), Tick(u64::MAX - 1));
         let panic = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            h.raw(ID, event, Tick(u64::MAX))
+            h.raw(ID, event.clone(), Tick(u64::MAX))
         }));
         assert!(panic.is_err());
+        h.binding_visits();
+        assert!(std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            h.raw(ID, event, Tick(u64::MAX - 1))
+        }))
+        .is_err());
     }
     let mut h = joined(
         Bindings::parse("p0 axis look PointerMotion dead_zone=0.5").unwrap(),
@@ -168,4 +173,118 @@ fn orphan_move() {
         Tick(2),
     );
     h.observe(ID, 4);
+}
+
+const MIXED: &str = "p0 action fire KeyG\np0 axis fire GamepadLeftStick scale=2";
+const PAD: ConnectionId = ConnectionId(2);
+fn mixed() -> Hub {
+    let mut h = joined(ambiguous(MIXED), Device::keyboard("k"), None);
+    h.join(PAD, Device::gamepad("g"), Some(P), Tick(1)).unwrap();
+    h.raw(ID, press("KeyG"), Tick(2));
+    h.raw(PAD, axis(GamepadAxis::LeftX), Tick(3));
+    h
+}
+#[test]
+fn z_mixed_holding() {
+    let mut h = mixed();
+    h.holding(Tick(3));
+    h.rebind(Bindings::new(), Tick(4)).unwrap();
+    h.holding(Tick(5));
+}
+#[test]
+fn z_mixed_vertical() {
+    let mut h = mixed();
+    h.raw(
+        PAD,
+        RawEvent::GamepadAxis {
+            axis: GamepadAxis::LeftX,
+            value: 0.0,
+        },
+        Tick(4),
+    );
+    h.raw(
+        ID,
+        RawEvent::Key {
+            code: "KeyG".into(),
+            down: false,
+        },
+        Tick(5),
+    );
+    h.raw(
+        PAD,
+        RawEvent::GamepadAxis {
+            axis: GamepadAxis::LeftY,
+            value: 0.5,
+        },
+        Tick(6),
+    );
+    h.holding(Tick(7));
+    h.rebind(Bindings::parse("p0 action fire KeyG").unwrap(), Tick(8))
+        .unwrap();
+}
+#[test]
+fn z_prompt_device() {
+    let mut h = joined(
+        Bindings::parse("p0 axis look PointerMotion\np0 axis look GamepadLeftX").unwrap(),
+        Device::pointer("p"),
+        None,
+    );
+    h.join(PAD, Device::gamepad("g"), Some(P), Tick(2)).unwrap();
+    h.prompt(P, "look");
+    h.raw(ID, RawEvent::Motion([64, 0]), Tick(3));
+    h.prompt(P, "look");
+}
+#[test]
+fn z_one_target() {
+    let mut h = joined(
+        Bindings::parse("p0 action a KeyA\np0 action b KeyB").unwrap(),
+        Device::keyboard("k"),
+        None,
+    );
+    h.raw(ID, press("KeyA"), Tick(2));
+    h.raw(ID, press("KeyB"), Tick(3));
+    h.let_go(P, "a");
+    h.holding(Tick(4));
+    h.down(ID, &Control::Key("KeyB".into()));
+}
+#[test]
+fn z_unassigned() {
+    let mut h = joined(
+        Bindings::parse("p0 axis look PointerMotion").unwrap(),
+        Device::pointer("p"),
+        None,
+    );
+    h.join(PAD, Device::pointer("spare"), None, Tick(2))
+        .unwrap();
+    h.raw(PAD, RawEvent::Motion([64, 0]), Tick(3));
+    h.prompt(P, "look");
+    h.raw(ID, RawEvent::Motion([64, 0]), Tick(4));
+}
+#[test]
+fn z_rebind_held() {
+    for b in [
+        Bindings::new(),
+        ambiguous("p0 action a KeyB\np0 action b KeyB"),
+    ] {
+        let mut h = joined(b, Device::keyboard("k"), None);
+        h.raw(ID, press("KeyB"), Tick(2));
+        h.rebind(Bindings::parse("p0 action b KeyB").unwrap(), Tick(3))
+            .unwrap();
+        h.down(ID, &Control::Key("KeyB".into()));
+        h.holding(Tick(4));
+    }
+}
+#[test]
+fn z_stale() {
+    let mut h = joined(
+        Bindings::parse("p0 axis look PointerMotion\np0 axis view WheelTravel").unwrap(),
+        Device::pointer("p"),
+        None,
+    );
+    for e in [RawEvent::Motion([64, 64]), RawEvent::WheelTravel([1., 1.])] {
+        assert!(
+            std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| h.raw(ID, e, Tick(0))))
+                .is_err()
+        );
+    }
 }

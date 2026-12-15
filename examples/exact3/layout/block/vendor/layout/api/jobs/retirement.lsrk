@@ -1,0 +1,87 @@
+// Reserve a link at construction so closing needs no allocation. Words
+// 0..4 are first, last, active, free and high water. Links start at 5.
+// A live link points to itself. Zero terminates both singly linked lists.
+record LaLayoutReleases:
+	handle: u32
+
+record LaLiveJob:
+	owner_id: u32
+	slot: u32
+	owned: bool
+
+fn la_layout_releases_default(handle: u32) -> LaLayoutReleases:
+	return LaLayoutReleases(handle:)
+
+fn la_layout_releases_job(owner_id: u32, edit links: Slice[u32], owned: bool) -> LaLiveJob:
+	var slot=links[3]
+	if slot!=0:
+		links[3]=links[slot]
+	else:
+		slot=links[4]
+		if slot==0: slot=5
+		if slot>=links.len: return LaLiveJob(owner_id:, slot: 0, owned:)
+		links[4]=slot+1
+	links[slot]=slot
+	return LaLiveJob(owner_id:, slot:, owned:)
+
+fn la_layout_releases_into_job(owner_id: u32, edit links: Slice[u32]) -> LaLiveJob:
+	return la_layout_releases_job(owner_id:, edit links:, owned: true)
+
+fn la_live_job_handoff(edit links: Slice[u32], slot: u32) -> bool:
+	if slot<5 or slot>=links.len or links[slot]!=slot: return false
+	let last=links[1]
+	if last==0:
+		links[0]=slot
+	else:
+		links[last]=slot
+	links[slot]=0
+	links[1]=slot
+	return true
+
+// 0 means empty, 1 pending. Other results identify one exclusive batch.
+// Only the owner accesses active. A callback may append a new waiting job.
+fn la_layout_releases_step(edit links: Slice[u32], edit budget: LaBudget) -> u32:
+	let first=links[0]
+	let active=links[2]
+	if first==0 and active==0: return 0
+	if not la_budget_charge(edit budget:, units: 1): return 1
+	if active!=0: return active
+	let next=links[first]
+	links[0]=next
+	if next==0: links[1]=0
+	links[2]=first
+	links[first]=0
+	return first
+
+fn la_layout_releases_finish(edit links: Slice[u32], slot: u32) -> bool:
+	if slot==0 or slot!=links[2]: return false
+	links[2]=0
+	links[slot]=links[3]
+	links[3]=slot
+	return true
+
+// Service actions for one release poll. The reply reports a nonempty
+// drain/pop, or queue emptiness at the last probe. A drain takes precedence
+// over all new row work. A full batch needs another empty probe.
+const LA_JOB_RELEASE_RECORDS: u32=32
+const LA_JOB_RELEASE_DRAIN: u32=10
+const LA_JOB_RELEASE_EMPTY: u32=22
+const LA_JOB_RELEASE_DONE: u32=23
+
+fn la_job_release_begin(fresh: bool) -> u32:
+	if fresh: return 1
+	return LA_JOB_RELEASE_DRAIN
+
+fn la_job_release_next(cursor: u32, reply: bool) -> u32:
+	let action=cursor&255
+	if action<LA_JOB_RELEASE_DRAIN: return action+1
+	if action==LA_JOB_RELEASE_DRAIN:
+		if reply: return 0
+		return 11
+	if action==LA_JOB_RELEASE_EMPTY:
+		if reply: return LA_JOB_RELEASE_DONE
+		return 0
+	if not reply: return cursor+1
+	let count=(cursor>>8)+1
+	if count==LA_JOB_RELEASE_RECORDS: return 0
+	return (count<<8)|11

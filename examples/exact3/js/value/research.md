@@ -99,14 +99,17 @@ these failures on traversal. Four additional Rust queries cover both
 failures in each source mode. The reader in native.lsrk accumulates a
 u64 and applies
 a rounded decimal power to match serde_json. Ordinary module text uses
-the exact reader. The 26 projection probes include both body modes,
+the exact reader. The projection probes include both body modes,
 a numeric rounding difference, overflow, missing members, an enum miss
 and ordered GraphQL error handling. Early diagnostics
 used JSON string escaping. K now renders the first 40 scalar values,
 an ellipsis for a longer input and Rust-style control and grapheme
-escapes. unicode.lsrk holds Unicode 17 category and Grapheme_Extend
-ranges, generated from the installed Node property data with
-`node oracle/unicode.js > unicode.lsrk`. The table is static. K performs
+escapes. The first Unicode table used Node's Unicode 17 data.
+An interval boundary case at U+208F exposed a wrong diagnostic when
+Rust 1.100.1 used Unicode 18. The committed unicode.lsrk now comes
+from oracle/unicode.rs, which checks the formatter on each scalar.
+The full check compares the regenerated data with that snapshot.
+The standalone build needs only the static table. K performs
 all classification, truncation and formatting. Probes include combining
 marks, an astral character at the cut and nonprinting characters.
 

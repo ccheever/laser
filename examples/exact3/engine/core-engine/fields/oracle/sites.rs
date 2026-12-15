@@ -77,6 +77,23 @@ fn sites() {
     for k in [0, 1, 8, 10, 255] {
         inputs.push(table(&[e.clone(), entry(k, 1, b"b", good)].concat()));
     }
+    // Equal lengths, different bytes and then a repeated first name.
+    inputs.push(table(
+        &[
+            e.clone(),
+            entry(0, 2, b"a/c", good),
+            entry(0, 0, b"a/b", good),
+        ]
+        .concat(),
+    ));
+    for p in [b"xx".as_slice(), b"a/..", b"../a", b".../x", b"a/./b"] {
+        inputs.push(table(&entry(0, 1, p, good)));
+    }
+    for n in [0, 1, 2, 3, 4, u32::MAX] {
+        let mut bytes = e.clone();
+        bytes[9..13].copy_from_slice(&n.to_le_bytes());
+        inputs.push(table(&bytes));
+    }
     let mut entries = e.clone();
     entries.extend(entry(0, 2, ".例".as_bytes(), [0, u32::MAX, 1, 1, 1, 1]));
     entries.extend(entry(0, 0, b"a/b", [3, 4, 1, 1, 1, 1]));

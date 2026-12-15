@@ -4,6 +4,7 @@ from check import Path, work, source, suite, run, laser
 
 def replay(prod, rows, groups):
     test=prod+Path("oracle/replay.lsrk").read_text()+"\n"
+    test+=Path("oracle/arena.lsrk").read_text()+"\n"
     test+="\n".join(t for k,t in suite(rows) if k in groups)
     names=re.findall(r"pub fn (test_gd_\w+)\(",test)
     assert len(names)>1
@@ -27,3 +28,7 @@ if __name__=="__main__":
     groups=dict(math="unit share add expand", breadth="select track", lengths="track",
                 table="track", stages="stage value spread", spread="spread", planned="plan spread")
     replay(source(),Path("oracle/vectors.tsv").read_text().splitlines(),groups[sys.argv[1]].split())
+    if sys.argv[1]=="math":
+        # Successful scalar answers cannot detect a weakened requires clause.
+        from check import abi_replay, build
+        abi_replay(build(source(),session=False))

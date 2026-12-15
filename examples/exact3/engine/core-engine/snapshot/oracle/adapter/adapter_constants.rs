@@ -4,4 +4,4 @@
         }
         let mut flags=vec![0u32;n];
         assert_eq!(snapshot_abi::code::ce_snapshot_constants(&meta,&plan.code,&mut flags).unwrap(),0);
-        let is_const_derive:Vec<_>=flags.into_iter().map(|v|v!=0).collect();
+        let is_const_derive:Vec<_>=flags.iter().map(|&v|v!=0).collect();

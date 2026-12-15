@@ -297,3 +297,12 @@ pub fn kh_walk(mode: u32, p: Slice[u8], edit q: Slice[u32], edit dst: Slice[u32]
 	if w.need!=0: return (as_u64(w.need)<<32)|as_u64(w.id)
 	if w.pos!=p.len: return 0x400000000
 	return as_u64(n)
+
+// Slots 0..4 are also the traversal's field order.
+@export_abi
+pub fn kh_field(index: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if index>=5: return KH_NO
+	let names=b"title,description,image,canonical,robots"
+	let word=kh_word(s:names,id:index)
+	return gr_put(edit dst:,p:0,s:names.tail(as_u32(word)).take(as_u32(word>>32)))

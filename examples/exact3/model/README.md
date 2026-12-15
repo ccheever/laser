@@ -27,12 +27,12 @@ See [coverage.csv](coverage.csv) for the evidence by file.
 | Observation, Response | model_observe, per-step observations including waited drains, record and verdict | K publishes owned bytes to caller |
 | DoorSubject::step/observe/records/state_key | model_step, model_observe, model_trace_text, model_state_key | K session owns history and future state |
 | Model::new/capability/deliver | model_new, model_capability, model_deliver | K session owns counters, queue and barriers |
-| Model::into_durable/from_durable | model_end and model_checkpoint_text, restore-from in model_step | K filters world, caller retains checkpoint bytes across destruction |
+| Model::into_durable/from_durable | model_end and model_checkpoint_text, restore-from in model_step | K filters the saved world. The typed adapter reads its rows directly on consumption |
 | DurableState::to_text/from_text | model_checkpoint_text, model_checkpoint | K checked durable world |
 | fixtures::SOURCE, Fixture::ALL/from_id/setup/model and App | source 1 0 1, scenario tags 0..9, model_fixture, model_setup, model_new and app functions above | K fixture provider |
 | Record, Schedule::to_text/from_text | turn rows, model_schedule_text and model_schedule | K replay history and input store |
 | trace_text, parse_trace, request_text, parse_requests | model_trace_text, model_parse_trace, model_request_text, model_parse_requests | K version 2 codec |
-| serde derives on InstanceKey, Kind, Recovery, CapabilityInfo, Source and Verdict | model_serde field and variant codec | K handles JSON only. Generic serde remains Rust |
+| serde derives on InstanceKey, Kind, Recovery, CapabilityInfo, Source and Verdict | model_serde field and variant codec | K handles JSON only. The integrated crate omits both serde traits for all six types |
 
 ## Session ownership
 
@@ -65,8 +65,13 @@ call. Discard the affected session on a trap. The charge is then unknown.
 The last record, including its verdict, is the final entry of mode 0.
 The typed test bridge also unpacks that record directly from K's current
 row. Supply disjoint namespaces with room for identity allocation. Within
-the release oracle's exhaustion cases K wraps session and ticket increments.
-External checkpoint decoding still rejects invalid counters. Query keys
+the release oracle's exhaustion cases K wraps session, ticket and operation
+increments. Ticket and operation maps enumerate by unsigned key. Release
+records and the outbox retain issue order. On successful consumption the
+adapter unpacks the saved world from scratch before dropping the loan.
+External checkpoint decoding still rejects invalid counters. The adapter
+uses this checked text path for restore-from, so an exhausted image should
+not be used to start another session. Query keys
 are for equality within one build and differ from Rust Debug formatting.
 
 The Rust test adapter retains only the opaque session loan and a test
@@ -156,11 +161,16 @@ claim for the adapter.
 From this directory set `LASER`, `LASER_LEAN_CHECK`, `RUST_TREE`
 (the pinned Exact3 root), `CARGO_TARGET_DIR` and `LASER_CACHE_DIR`
 to absolute paths. Use a private output directory per run. The check
-reads the compiler pin from `MODEL_PIN_FILE`, otherwise from
-`$KPORT/compiler-pin` when available or the committed pin. It hashes the
-executables and validates the 27 reference files against a manifest.
+reads the compiler commit from `K_PIN` or `LASER_PIN`. It records
+`rustc --version` and `cargo --version`, hashes both K tools and validates
+the 27 reference files against a manifest. All four probe builds locate
+dependencies through the matching Cargo artifact messages.
 The compiler does not report a revision. The pin is a declaration from
 the tool provider. Executable hashes identify what actually ran.
+
+The last clean run used K `378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe`,
+`rustc 1.100.1 (20ddd0171 2026-11-25)` and
+`cargo 1.100.1 (3acc79c0c 2026-11-05)`.
 
 Use Bash, Python 3, Node, Clang, rustc and Cargo with the lockfile entries
 cached. The harness uses locked offline builds. Set SDKROOT if the default
@@ -187,18 +197,33 @@ bash oracle/join.sh
 "$LASER" build "$S/model.lsrk" --target=wasm32 --release --lean -o "$S/model.wasm"
 ```
 
+The check rebuilds the reference corpus, compares it with the committed
+compressed vectors and checks the direct-delivery verdicts against the
+committed text. For a mutation run from this directory, use a disposable
+copy with the compiler and cache environment set.
+
+```bash
+kmutate serde.lsrk --root . --jobs 3 --max 40 --timeout 60 --run 'bash oracle/mutation.sh'
+```
+
+The mutation command joins the sources in each copy, appends the private
+tests, builds Wasm with Lean and runs the committed comparisons.
+[The mutation log](mutation-survivors.tsv) maps the original survivors
+to their witnesses. See [the response](AUDIT-RESPONSE.md) for sampling.
+
 ## Accounting
 
-The library contains 2,412 lines of K. The CSV uses the assigned Rust
+The library contains 2,432 lines of K. The CSV uses the assigned Rust
 counts including the empty line after each final newline. Scaffolding
 is excluded from port totals. Physical counts include blanks and comments.
 
-| Scaffolding | Source lines | Manifest, pin and lock lines |
+| Scaffolding | Source lines | Manifest, data and lock lines |
 |---|---:|---:|
 | check.sh | 45 | 0 |
-| oracle/ excluding adapter | 1,559 | 229 |
-| oracle/adapter/ | 1,084 | 21 |
+| oracle/ excluding adapter | 1,864 | 239 |
+| oracle/adapter/ | 1,093 | 21 |
 
 The shared observation decoder in oracle/subject.rs is counted once.
-The adapter includes 829 Rust lines, 44 K lines for typed marshalling
+The adapter includes 838 Rust lines, 44 K lines for typed marshalling
 and 211 script lines including test fault injection.
+The compressed vectors are binary and excluded from physical line counts.

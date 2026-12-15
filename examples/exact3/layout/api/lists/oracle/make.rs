@@ -53,6 +53,7 @@ fn main() {
     let mut bytes = vec![];
     state::intern();
     child_trace::children();
+    child_trace::drain();
     lane_trace::lanes();
     let mut hashes = vec![];
     for a in inputs {

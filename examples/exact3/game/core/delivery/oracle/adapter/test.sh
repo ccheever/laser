@@ -5,7 +5,7 @@ d=$(cd "$(dirname "$0")/../.." && pwd -P)
 export GC_ABI="$out/abi/gc.rs" CARGO_TARGET_DIR="$out/integrated-target" CARGO_PROFILE_DEV_DEBUG=0
 if [[ -n ${BUN:-} ]]; then export PATH="$(dirname "$(command -v "$BUN")"):$PATH"; fi
 bun --version > "$out/bun-version"
-python3 "$d/oracle/adapter/base.py" "$out"
+python3 "$d/../oracle/adapter/overlay.py" "$out"
 python3 "$d/oracle/adapter/overlay.py" "$out"
 cd "$out/integrated/game"
 rustc --version > "$out/adapter-version"

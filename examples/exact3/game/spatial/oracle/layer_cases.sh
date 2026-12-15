@@ -3,11 +3,7 @@ python3 oracle/layer_cases.py "$RUST_TREE/game/spatial/tests" "$dir/law/tests"
 # Each build gets fresh trace files, including on repeated runs.
 (
   cd "$RUST_TREE/game"
-  libs=()
-  for d in "$CARGO_TARGET_DIR"/debug/build/*/*/out "$CARGO_TARGET_DIR"/debug/deps; do
-    if [[ -d $d ]]; then libs+=(-L "dependency=$d"); fi
-  done
-  for dep in core spatial data math; do libs+=(--extern "exact_game_$dep=$CARGO_TARGET_DIR/debug/libexact_game_$dep.rlib"); done
+  libs=("@$dir/debug.args")
   for mode in reference integrated; do
     destination=$(mktemp -d "$dir/law/$mode.XXXXXXXX")
     echo "$destination" >"$dir/law/$mode.path"
