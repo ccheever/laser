@@ -1,0 +1,9 @@
+@export_abi
+pub fn web_records_build_refusal(msg: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not dg_utf(msg): return -2
+	var w=HostWriter(at: 0,failed: false)
+	web_records_put(edit w:, edit dst:, s: b"{\"id\":\"session.why-unanswered\",\"class\":\"finding\",\"severity\":\"error\",\"message\":")
+	web_records_quote(edit w:, edit dst:, s: msg)
+	web_records_put(edit w:, edit dst:, s: b",\"range\":null,\"lost\":\"No build record was read.\",\"expected\":null,\"actual\":null,\"related\":[],\"host_fact\":null,\"fixes\":[{\"title\":\"Bake the original app to a fresh output directory\",\"applicability\":\"none\",\"action\":{\"kind\":\"command\",\"argv\":[\"exact\",\"--static-web\",\"build\",\"APP\",\"--out\",\"DIR\"]}}],\"doc\":\"diag/REFERENCE.md#session.why-unanswered\",\"consequences\":[]}")
+	return host_result(w)

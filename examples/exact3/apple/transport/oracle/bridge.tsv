@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+bridge.lsrk	6	1	index==0	false	refused	1	if index==0: return at_expand(pattern: b"list",prefix: b"",start: 0,edit dst:)
+bridge.lsrk	6	1	==	!=	refused	1	if index==0: return at_expand(pattern: b"list",prefix: b"",start: 0,edit dst:)
+bridge.lsrk	6	1	index==0	true	refused	1	if index==0: return at_expand(pattern: b"list",prefix: b"",start: 0,edit dst:)
+bridge.lsrk	6	3	0	1	refused	1	if index==0: return at_expand(pattern: b"list",prefix: b"",start: 0,edit dst:)
+bridge.lsrk	7	1	index==1	false	refused	3	if index==1: return at_expand(pattern: b"row-1",prefix: b"",start: 0,edit dst:)
+bridge.lsrk	7	1	index==1	true	refused	2	if index==1: return at_expand(pattern: b"row-1",prefix: b"",start: 0,edit dst:)
+bridge.lsrk	7	1	==	!=	refused	1	if index==1: return at_expand(pattern: b"row-1",prefix: b"",start: 0,edit dst:)
+bridge.lsrk	7	3	1	2	refused	1	if index==1: return at_expand(pattern: b"row-1",prefix: b"",start: 0,edit dst:)
+bridge.lsrk	7	3	0	1	refused	1	if index==1: return at_expand(pattern: b"row-1",prefix: b"",start: 0,edit dst:)
+bridge.lsrk	7	3	1	0	refused	1	if index==1: return at_expand(pattern: b"row-1",prefix: b"",start: 0,edit dst:)
+bridge.lsrk	8	1	index==2	false	refused	1	if index==2: return at_expand(pattern: b"row-2",prefix: b"",start: 0,edit dst:)
+bridge.lsrk	8	1	index==2	true	refused	1	if index==2: return at_expand(pattern: b"row-2",prefix: b"",start: 0,edit dst:)
+bridge.lsrk	8	1	==	!=	refused	1	if index==2: return at_expand(pattern: b"row-2",prefix: b"",start: 0,edit dst:)
+bridge.lsrk	8	3	2	3	refused	1	if index==2: return at_expand(pattern: b"row-2",prefix: b"",start: 0,edit dst:)
+bridge.lsrk	8	3	0	1	refused	1	if index==2: return at_expand(pattern: b"row-2",prefix: b"",start: 0,edit dst:)
+bridge.lsrk	8	3	2	1	refused	1	if index==2: return at_expand(pattern: b"row-2",prefix: b"",start: 0,edit dst:)
+bridge.lsrk	9	1	index==3	true	refused	1	if index==3: return at_expand(pattern: b"title",prefix: b"",start: 0,edit dst:)
+bridge.lsrk	9	1	index==3	false	refused	1	if index==3: return at_expand(pattern: b"title",prefix: b"",start: 0,edit dst:)
+bridge.lsrk	9	1	==	!=	refused	1	if index==3: return at_expand(pattern: b"title",prefix: b"",start: 0,edit dst:)
+bridge.lsrk	9	3	3	2	refused	1	if index==3: return at_expand(pattern: b"title",prefix: b"",start: 0,edit dst:)
+bridge.lsrk	9	3	3	4	refused	1	if index==3: return at_expand(pattern: b"title",prefix: b"",start: 0,edit dst:)
+bridge.lsrk	10	1	index==4	false	refused	1	if index==4: return at_expand(pattern: b"save",prefix: b"",start: 0,edit dst:)
+bridge.lsrk	10	1	index==4	true	refused	1	if index==4: return at_expand(pattern: b"save",prefix: b"",start: 0,edit dst:)
+bridge.lsrk	10	1	==	!=	refused	1	if index==4: return at_expand(pattern: b"save",prefix: b"",start: 0,edit dst:)
+bridge.lsrk	10	3	0	1	refused	1	if index==4: return at_expand(pattern: b"save",prefix: b"",start: 0,edit dst:)
+bridge.lsrk	10	3	4	5	refused	1	if index==4: return at_expand(pattern: b"save",prefix: b"",start: 0,edit dst:)
+bridge.lsrk	11	1	==	!=	refused	1	if index==5: return at_expand(pattern: b"error",prefix: b"",start: 0,edit dst:)
+bridge.lsrk	11	1	index==5	false	refused	1	if index==5: return at_expand(pattern: b"error",prefix: b"",start: 0,edit dst:)
+bridge.lsrk	11	1	index==5	true	refused	1	if index==5: return at_expand(pattern: b"error",prefix: b"",start: 0,edit dst:)
+bridge.lsrk	11	3	5	4	refused	1	if index==5: return at_expand(pattern: b"error",prefix: b"",start: 0,edit dst:)
+bridge.lsrk	11	3	5	6	refused	1	if index==5: return at_expand(pattern: b"error",prefix: b"",start: 0,edit dst:)
+bridge.lsrk	11	3	0	1	refused	1	if index==5: return at_expand(pattern: b"error",prefix: b"",start: 0,edit dst:)
+bridge.lsrk	16	2	+	-	refused	1	let end=pos+as_u64(value.len)
+bridge.lsrk	17	1	end<=as_u64(dst.len)	true	refused	1	if end<=as_u64(dst.len):
+bridge.lsrk	17	1	end<=as_u64(dst.len)	false	refused	1	if end<=as_u64(dst.len):
+bridge.lsrk	17	1	<=	<	refused	1	if end<=as_u64(dst.len):
+bridge.lsrk	18	1	<	<=	refused	0	for i in 0..<value.len:
+bridge.lsrk	19	2	+	-	refused	1	dst[as_u32(pos)+i]=value[i]
+bridge.lsrk	29	1	forced	false	refused	1	if forced:
+bridge.lsrk	29	1	forced	true	refused	1	if forced:

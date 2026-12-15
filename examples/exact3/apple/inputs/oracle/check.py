@@ -1,6 +1,6 @@
 import csv, json, os, platform, re, subprocess, sys, tempfile
 from pathlib import Path
-import arm, linked, edge, integration, mutants
+import arm, linked, edge, integration, mutants, fixture
 
 env=os.environ
 root=Path(env['TMPDIR']).resolve()
@@ -9,7 +9,7 @@ mode=sys.argv[1] if len(sys.argv)>1 else 'full'
 stage='1'
 commands={}
 
-def run(*args, cwd=None, allow_survivors=False):
+def run(*args, cwd=None, allow_survivors=False, expect_failure=None):
     cmd=list(map(str,args))
     label=' '.join(cmd).replace(laser,'$LASER').replace(str(root),'$BUILD')
     label=label.replace(env.get('RUST_TREE','<absent>'),'$RUST_TREE')
@@ -20,9 +20,13 @@ def run(*args, cwd=None, allow_survivors=False):
         commands[stage][-1]=label+' (dependency directories from Cargo JSON)'
     print(label, flush=True)
     p=subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    if expect_failure:
+        assert p.returncode==101 and expect_failure in p.stdout and '1 failed' in p.stdout,p.stdout
+        return p.stdout
     if allow_survivors and p.returncode==1 and 'SURVIVED' in p.stdout+p.stderr:
         return p.stdout+p.stderr
     if p.returncode:
+        (root/'last-failure.log').write_text(p.stdout+p.stderr)
         print(p.stdout[-4000:],p.stderr[-4000:])
         p.check_returncode()
     return p.stdout
@@ -65,7 +69,8 @@ def main():
     if mode=='replay':
         with tempfile.TemporaryDirectory(dir=root) as d:
             return replay(Path(d))
-    for name in Path('vendor').rglob('*.lsrk'):
+    for name in sorted(Path('vendor').rglob('*')):
+        if name.suffix not in ('.lsrk','.rs','.py'): continue
         path=name.relative_to('vendor')
         if path.parts[0]=='base':
             snapshots=sorted(Path('../../base/snapshot').glob('[0-9]*'))
@@ -74,6 +79,7 @@ def main():
         else: original=Path('../..')/path
         assert name.read_bytes()==original.read_bytes(),name
     proof=build()
+    if mode!='bench': proof['json']=fixture.build(root,laser,run)
     if mode=='build': return
     tree=Path(env['RUST_TREE']).resolve()
     arm.prepare(tree,root)
@@ -91,11 +97,14 @@ def main():
     observations=run(root/'edge')
     assert observations==Path('oracle/edge.tsv').read_text()
     diff=dict(private_observations=len(observations.splitlines()),isolated_rust=len(answers.splitlines()),**replay(root))
+    diff['json']=fixture.replay(root,laser,run)
     evidence=dict(exact3=env['EXACT3_PIN'],compiler=env['K_PIN'],rustc=run('rustc','--version').strip(),
                   host=platform.platform(),rung1=proof,rung2=diff,rung3=None,commands_by_rung=commands)
     if mode in ('full','local'): diff['mutations']=mutants.seeds(root,run)
     if mode in ('full','integrate'):
         diff['linked_rust']=linked.compare(run,tree,root)
+        flags,libs=linked.libraries(run,tree,'exact-apple-inputs')
+        diff['generated']=fixture.compare(tree,root,run,flags,libs)
         stage='3'
         evidence['rung3']=integration.integrated(run,tree,root)
     (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

@@ -1,8 +1,8 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "tool_sha256": {
-    "LASER": "dc941a81eda9457d607fd26b09c17b9ed6f8fa3f76ffaf48cf6b2be40d891a9c",
+    "LASER": "8aba0664e772aae40109b39d8aa2df8159fc0d177ed88faf7b4c8c2b5aabd3e5",
     "LASER_LEAN_CHECK": "7f8776d19d37df5f192080736deca61228501989e6ec47b3d5a6700db308fb33"
   },
   "source_sha256": {

@@ -1,0 +1,98 @@
+use super::*;
+use exact_apple_tool::strings;
+use sha2::{Sha256,Digest};
+fn note(_: &str) {}
+include!("options.rs");
+include!("stock_helpers.rs");
+include!("document_ref.rs");
+
+fn manifest(i:usize, val:&str, q:&str, seed:usize)->String{
+    let key=["name","id","version","buildNumber"][(seed>>10)%4];
+    let field=["workerEngine","store","activationPolicy","minimumOS","storeSources"][(seed>>7)%5];
+    let size=["width","height","minWidth","minHeight","keepRunning"][(seed>>8)%5];
+    let w=match i%24 {
+        0=>return format!(r#"{{"{key}":"a","app":{{"{key}":{val}}},"worlds":{{"x":{val}}}}}"#),
+        1=>return format!(r#"{{"\u006eame":{q},"name":{val},"start_url":{q},"worlds":{{"x":{q},"x":{val}}}}}"#),
+        2=>return format!(r#"{{"launch":[{q},{val}]}}"#),
+        3=>return format!(r#"{{"launch":{val}}}"#),
+        4=>return format!(r#"{{"protocol_handlers":[{{"protocol":{q}}},false,{{"protocol":{val}}},{{"protocol":{q}}}]}}"#),
+        5=>return format!("{{\n \"buildNumber\":{seed},\"version\":{q}\n}}"),
+        6=>return format!(r#"{{"launch_handler":{{"client_mode":[{val},"navigate-new"]}},"host":{{"macos":{{"activationPolicy":"accessory"}}}}}}"#),
+        7=>return format!("{{\"unknown\":{}{}{} }}","[".repeat(i%132),val,"]".repeat(i%132)),
+        8=>return format!("{{\"name\":{q},\"unknown\":{val}"),
+        9=>return format!(r#"{{"host":{{"macos":{{"store":true,"storeSources":[{q}]}}}}}}"#),
+        10=>return format!("{{\"name\":\"{}\"}}",char::from_u32((seed%128) as u32).unwrap()),
+        11=>return format!(r#"{{"version":{q},"name":"\u{:04x}"}}"#,seed%65536),
+        12=>format!(r#""workspace":{{"panes":["p","b"],"dividers":["d"],"rows":{q},"documentField":"f","documentTitle":"t","unsavedIndicator":{val}}}"#),
+        13=>format!(r#""workspace":[["a","b"],["d"],{q},null,"f","t"]"#),
+        14=>format!(r#""workspace":{val}"#),
+        15=>format!(r#""workspace":{{"panes":[],"dividers":[],"rows":"r","documentField":"f","documentTitle":"t","x":{val}}}"#),
+        16..=18=>format!(r#""{field}":{val},"window":{{"{size}":{val}}}"#),
+        19=>format!(r#""window":{{"{size}":{seed}.125}}"#),
+        20=>return format!(r#"{{"name":{q},"app":{{"buildNumber":{val}}}}}"#),
+        21=>return format!(r#"{{"worlds":{{"x":{q},"y":{val}}}}}"#),
+        22=>return format!(r#"{{"id":{q},"start_url":{val}}}"#),
+        _=>format!(r#""window":{{"height":{val},"width":{seed}}}"#),
+    };
+    format!("{{\n\"host\":{{\"macos\":{{{w}}}}}}}")
+}
+
+pub(super) fn compare(){
+    let mut seed=0x1252_0041u64;
+    let mut count=0;
+    let mut invalid=0;
+    let mut refused=0;
+    for i in 0..1_000_000usize {
+        seed=seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        let r=(seed>>32) as usize;
+        let atom=[""," ","\0","\u{2003}","é","e\u{301}","a","z","_","9","~",".","..","x.key","a:","a:: ","\n","a\\b","π","ß","🦀","a/b","\"","a#","app.json","Assets","foo.lproj","a.p8"][r%28];
+        let name=match (r>>12)%8{
+            0=>atom.to_owned(),1=>format!("a{r}"),2=>format!("{atom}{r}"),3=>format!("x{r}{atom}"),
+            4=>format!("{}{}",char::from_u32((r%0x110000) as u32).unwrap_or('�'),atom),
+            5=>format!("a{r}.{}",["key","p8","pem","htm","html","lproj"][r%6]),
+            6=>format!("{atom}{}",char::from((i%256) as u8)),_=>"x".repeat(if i%4093==0{8192}else{r%50})
+        };
+        let q=serde_json::to_string(&name).unwrap();
+        let vals=["true","false","null","0","-0","-3.5","1e309","1e-400","18446744073709551615","18446744073709551616","[]","{}","[\"x\"]","[null]","\"regular\"","\"accessory\"","\"auto\"","\"navigate-new\"","\"\"","\"\\ud800\"","\"\\ud83d\\ude00\"","\"\\u0000\"","0.0000001",&q];
+        let s=manifest(i,vals[(r>>15)%vals.len()],&q,r);
+        let stock=MacosAppConfig::parse_json(&s,"A");
+        let actual=parse(&s,"A");
+        assert_eq!(stock,actual,"{i} {s:?}");
+        refused+=usize::from(stock.is_err());
+        let worlds=serde_json::from_str::<serde_json::Value>(&s).map(|v|v.get("worlds")
+            .and_then(|w|w.as_object()).is_some_and(|obj|obj.values().any(|v|v.is_string()))).map_err(|e|e.to_string());
+        assert_eq!(worlds,index(&s).map(|p|p[20]!=0),"{i} {s:?}");
+        let mut names=vec![name.clone()];
+        if r&1!=0 {names.push(if r&2!=0{name.clone()}else{"a".into()})}
+        let bytes=pack(&names);
+        assert_eq!(launch::validate(&names).is_ok(),k::mac_launch_valid(&bytes).unwrap(),"{i} {names:?}");
+        let mut c=MacosAppConfig::defaults_for(&name);
+        let mut dst=vec![0;name.len()+14];
+        let n=k::mac_bundle_id(name.as_bytes(),&mut dst).unwrap() as usize;
+        assert_eq!(c.bundle_id.as_bytes(),&dst[..n],"{i} {name:?}");
+        if r&8!=0{c.bundle_id=name.clone()}
+        assert_eq!(c.validate().is_ok(),k::mac_identity(c.name.as_bytes(),c.bundle_id.as_bytes()).unwrap()==0,"{i} {name:?}");
+        c=MacosAppConfig::defaults_for("App");
+        c.store=r&4!=0;
+        c.store_sources=names;
+        assert_eq!(c.validate().is_ok(),k::mac_store(c.store,&bytes).unwrap(),"{i} {name:?}");
+        let prefix=["/","app:/","app:/./","./","../","app://","data:text/html,","DATA:text/HtmL;charset=utf-8;base64,","data:text/html;BASE64,","data:text/plain,",""][r%11];
+        let ext=[".html",".htm","",".HTML","?","/.html","/a.html"][(r>>16)%7];
+        let path=format!("{prefix}{name}{ext}");
+        assert_eq!(document(&path).unwrap_or_else(|n|n),k::mac_document(path.as_bytes()).unwrap(),"{i} {path:?}");
+        assert_eq!(component(&name).is_ok(),k::mac_component(name.as_bytes()).unwrap(),"{i} {name:?}");
+        let key=folded(&name);
+        assert_eq!(source_name(&name).is_ok(),k::mac_component(name.as_bytes()).unwrap()&&!k::mac_private(key.as_bytes()).unwrap(),"{i} {name:?}");
+        let raw=[b'"',(i%256) as u8,b'"'];
+        let mut tape=[0;3];
+        let mut slots=[0;22];
+        assert_eq!(serde_json::from_slice::<serde_json::Value>(&raw).is_ok(),k::mac_manifest(&raw,&mut tape,&mut slots).unwrap()==0,"{i} {raw:?}");
+        if std::str::from_utf8(&raw).is_err(){
+            invalid+=1;
+            assert_eq!(k::mac_document(&raw).unwrap(),-2);
+            assert!(!k::mac_component(&raw).unwrap());
+        }
+        count+=1;
+    }
+    println!(r#"{{"seed":"0x12520041","per_entry":{count},"manifest_refusals":{refused},"invalid_utf8":{invalid}}}"#);
+}

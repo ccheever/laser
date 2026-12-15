@@ -142,3 +142,12 @@ two header words, error progress and an unchanged destination for a
 short write. The first combined codec test failed Lean's cutpoint check
 with 571/1116 sites. Moving the payload comparison to a separate helper
 allowed verification with the same comparisons.
+
+The next projection retains the sealed K store for the lifetime of
+the mesh. Seal and successful decode project the same layout for the
+remaining Rust clients. Decode retries an unpublished loan on code 8.
+The shape descriptor carries wire ids and field tags from K. The
+projection restores the build-only static Rust field names. The
+projection runner now also compiles the original codec driver against
+these three methods, compares all 213 rows and repeats with each
+method individually bypassed.

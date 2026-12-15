@@ -3,3 +3,6 @@ utf16.lsrk	43	> to >=	Both branches assign zero at index zero including count ze
 utf16.lsrk	45	< to <=	Index equal to count truncates to the same u32 as the default count.
 utf16.lsrk	55	>= to >	ASCII position equal to count converts to exactly count.
 cmap.lsrk	72	> to >=	Assigning start when start equals lo leaves lo unchanged.
+tables.lsrk	191	rules>65535 to false	The only out-of-range value is a short read at base. Its first rule offset at base+2 is necessarily also short and returns false before any writes.
+cmap.lsrk	73	< to <=	When end equals hi the additional assignment stores the same value.
+cmap.lsrk	89	encoding>65535 to false	A missing encoding implies the later offset and all subsequent records are also short. Skipping malformed records ends with the same absent result before any mask write.

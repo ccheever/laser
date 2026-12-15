@@ -1,0 +1,9 @@
+owner Depth:
+	n: i64=0
+
+	fn load(words: Slice[i64], edit dst: Slice[i64]) -> u32:
+		facets no_gc, fuel
+		if words.len==0 or dst.len==0: return 0
+		n=words[0]
+		dst[0]=n
+		return 1

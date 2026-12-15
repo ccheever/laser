@@ -4,6 +4,8 @@ fn attributes(kind: u32, item: Item, value: CFTypeRef, extra: &[(CFTypeRef, CFTy
     let (service, account) = (string(item.service), string(item.account));
     let mut tags = [0; 8];
     let n = crate::ffi::aa_security(kind, &mut tags).unwrap() as usize;
+    // A skipped or corrupt binding must never issue an unscoped query.
+    assert!(n > 0 && n <= tags.len());
     let mut pairs = Vec::with_capacity(n + extra.len());
     for &tag in &tags[..n] {
         // SAFETY: The framework constants are immutable. The three dynamic

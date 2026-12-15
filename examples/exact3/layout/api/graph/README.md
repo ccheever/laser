@@ -100,7 +100,7 @@ No session loan crosses that call.
 * `./check.sh build` verifies and builds the native library and Wasm
   module without reading Rust sources.
 * `./check.sh` checks the vectors, private state, mutations, Wasm and
-  the two adapted Cargo suites. A separate observation run compares
+  the adapted API, columns, flex and grid suites. A separate observation run compares
   the order of graph operations while leaving the other services in
   Rust. A second execution of the unchanged publication and reuse
   files also binds the tree fixture to K. That binding supports the
@@ -110,7 +110,7 @@ No session loan crosses that call.
   Each run compiles the functions reachable from its relevant vector
   and private tests. Results go to CARGO_TARGET_DIR/graph.
 * `./check.sh bench` verifies both optimized binaries against the three
-  fragment vector programs before measuring time and RSS. Process
+  fragment vector programs and measures time, RSS, flag and column scaling. Process
   memory uses the executable’s own high-water mark on Linux. On
   macOS the launcher converts wait4 bytes to KiB.
 
@@ -126,7 +126,14 @@ the generated bindings against the actual native library. It first
 checks the answers and side effects with no faults. Then it forces
 one entry at a time to return the default answer without running K
 or writing output. Every bypass has to reach the selected entry and
-fail the driver. This covers the graph exports and both fixture ABIs.
+fail the driver. This covers 38 exports including both fixture ABIs.
+
+A separate scratch library links the real graph adapter with the
+fault-injecting binding. The trace, cases, extra and refusal programs
+must first reproduce the committed Rust answers. The unchanged
+publication tests must also pass. Each of 26 forced returns must then
+reach the named binding and either fail its caller or change the output.
+The two checks overlap. Neither count adds Rust tests to coverage.
 
 The refusal probe compares the stock and adapted debug libraries with
 [committed outcomes](oracle/refusals.txt), including panic messages,
@@ -143,21 +150,23 @@ newlines and zeroes, repeats and one-byte changes. A failure identifies
 the first batch, offer and bytes. Neither serde nor a host parser
 participates. This group has no platform math or generated NaN results.
 
-The [latest sweep](oracle/audit-seeds.tsv) records 40 faults per
-implementation file on the same compiler as the clean checkout.
-Of the 280 changes, 279 failed, one was equivalent and none timed out.
+The [seed 17 sweep](oracle/km.tsv) records 40 faults per production
+file. Of 280 changes, 252 failed immediately, 26 survived initially and
+two corrupted chains timed out. Run the following from this directory
+to repeat the follow-up with the new regression inputs.
 
-[Earlier kmutate output](oracle/km.tsv) contains the seven runs before
-the final regression cases. To check the two timeouts and the 15
-non-equivalent survivors against those cases, run
-`python3 -B oracle/recheck.py lifetime drain records cache`. A row
-with two possible token positions is tried at both. The allocation
-test checks the slot header before any further lookup can follow a
-damaged chain. See [the one equivalent fault](mutation-survivors.tsv).
+```sh
+python3 -B oracle/recheck.py lifetime services drain records cache
+```
 
-Physical source counts are 1,142 production K lines and 731 private
-test lines. The scaffold has 1,598 lines in oracle/adapter including
-302 K ABI lines, plus 1,576 other oracle source lines. These figures
-exclude vector data, reports, generated bindings and the shell entry
-point. The ledger uses wc -l on the three assigned Rust files.
-The parent inventory also counts the final empty segment of each file.
+The two timeout cases now fail isolated link tests before a traversal
+can cycle. The 25 non-equivalent rows including those two fail at all 28
+candidate token positions. The [three equivalent changes](mutation-survivors.tsv)
+include the clamp comparison also seen in the [earlier seed 1 run](oracle/audit-seeds.tsv).
+
+See the [audit response](AUDIT-RESPONSE.md) for reproductions and limits.
+There are 1,217 production K lines and 967 private test lines. The
+scaffold has 1,639 lines in oracle/adapter including 313 K ABI lines,
+plus 1,879 other oracle source lines. These counts exclude data,
+reports, generated bindings and the shell entry point. The ledger
+uses wc -l on the three assigned Rust files.

@@ -1,0 +1,14 @@
+file	line	column	was	became	first_failing_test
+hud.lsrk	59	8	<	<=	laser_test_g2_untouched_spare_clip
+particle_report.lsrk	28	33	>=	>	laser_test_g2_frame_style
+report.lsrk	64	68	<	<=	laser_test_g2_describe_window
+text.lsrk	9	31	<=	<	laser_test_g2_kern_boundaries
+text.lsrk	14	30	>	>=	laser_test_g2_kern_boundaries
+text.lsrk	28	6	left<prev or (left==prev and right<ch)	false	laser_test_g2_kern_boundaries
+text.lsrk	182	17	>	>=	laser_test_g2_kern_boundaries
+text.lsrk	222	14	or	and	laser_test_g2_blit_invalid_extents
+text.lsrk	222	28	or	and	laser_test_g2_blit_invalid_extents
+text.lsrk	222	39	or	and	laser_test_g2_blit_invalid_extents
+text.lsrk	222	49	or	and	laser_test_g2_blit_invalid_extents
+text.lsrk	222	62	or	and	laser_test_g2_blit_invalid_extents
+text.lsrk	257	5	bytes.len!=G2_TEXT_BYTES or base_validate(text)!=as_u64(text.len)	false	laser_test_g2_inline_validation

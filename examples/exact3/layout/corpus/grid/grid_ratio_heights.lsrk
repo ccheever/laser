@@ -1,0 +1,30 @@
+// grid_ratio_heights.rs, ratio. Fastest axis last.
+@export_abi
+pub fn lc_grid_ratio(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=720 or row.len<6: return false
+	row[0]=as_i32((index/360))+2
+	row[1]=as_i32((index/360))*6+1
+	row[2]=as_i32((index/72)%5)
+	row[3]=as_i32((index/24)%3)
+	row[4]=as_i32((index/3)%8)
+	row[5]=as_i32(index%3)
+	return true
+
+// grid_ratio_heights.rs, text. Fastest axis last.
+@export_abi
+pub fn lc_grid_text(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=2 or row.len<1: return false
+	row[0]=as_i32(index)
+	return true
+
+// grid_ratio_heights.rs, clip. Fastest axis last.
+@export_abi
+pub fn lc_grid_clip(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=120 or row.len<6: return false
+	row[0]=as_i32((index/60))+2
+	row[1]=as_i32((index/60))*6+1
+	row[2]=as_i32((index/12)%5)
+	row[3]=as_i32((index/4)%3)
+	row[4]=as_i32((index/2)%2)
+	row[5]=as_i32(index%2)
+	return true

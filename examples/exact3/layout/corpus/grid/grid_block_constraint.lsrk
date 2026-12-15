@@ -1,0 +1,54 @@
+// grid_block_constraint.rs, block. Fastest axis last.
+@export_abi
+pub fn lc_grid_block(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=10 or row.len<2: return false
+	row[0]=as_i32((index/2))
+	row[1]=as_i32(index%2)
+	return true
+
+// grid_block_constraint.rs, parent. Fastest axis last.
+@export_abi
+pub fn lc_grid_parent(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=4 or row.len<1: return false
+	row[0]=as_i32(index)
+	return true
+
+fn lcgr_block(edit w: Slice[i32], index: u32) -> u32:
+	facets fuel
+	var p: FixedArray[i32,2]=fixed_new()
+	if not lc_grid_block(index: index/4, edit row: p.as_mut_slice()): return 0
+	let root=lcg_node(edit w:)
+	let grid=lcg_node(edit w:)
+	let item=lcg_node(edit w:)
+	if p[1]==1:
+		let _=lcg_prop(edit w:, id: item, key: 58, t: 0, a: 2, b: 1)
+	else:
+		let _=lcg_text(edit w:, id: item, s: b"aa aaa bbbb cc", copies: 1)
+	let leaf=lcg_node(edit w:)
+	let _=lcg_put(edit w:, id: leaf, key: 6, t: 1, a: 7)
+	let _=lcg_put(edit w:, id: grid, key: 78, t: 0, a: 10)
+	let _=lcg_put(edit w:, id: grid, key: 5, t: 1, a: 53)
+	let _=lcg_put(edit w:, id: grid, key: 0, t: 7, a: 0)
+	let tracks=lcg_put(edit w:, id: grid, key: 60, t: 0, a: 0)
+	for i in 0..<2:
+		if p[0]<3:
+			let _=lcg_track(edit w:, p: tracks, kind: 0, tag: p[0], a: 0, tag2: 0, b: 0)
+		if p[0]==3:
+			let _=lcg_track(edit w:, p: tracks, kind: 1, tag: 3, a: 0, tag2: 2, b: 0)
+		if p[0]==4:
+			let _=lcg_track(edit w:, p: tracks, kind: 0, tag: 6, a: 1, tag2: 0, b: 0)
+	if index%4==0:
+		let _=lcg_put(edit w:, id: root, key: 0, t: 5, a: 0)
+		let _=lcg_put(edit w:, id: root, key: 32, t: 2, a: 0)
+		let _=lcg_put(edit w:, id: root, key: 6, t: 1, a: 5)
+	if index%4==1:
+		let _=lcg_put(edit w:, id: root, key: 1, t: 1, a: 0)
+		let _=lcg_put(edit w:, id: grid, key: 1, t: 2, a: 0)
+	if index%4>=2:
+		let _=lcg_put(edit w:, id: root, key: 0, t: 7, a: 0)
+		let outer=lcg_put(edit w:, id: root, key: 60, t: 0, a: 0)
+		let _=lcg_track(edit w:, p: outer, kind: 0, tag: as_i32(index%4)-1, a: 0, tag2: 0, b: 0)
+	let _=lcg_attach(edit w:, parent: root, child: grid)
+	let _=lcg_attach(edit w:, parent: grid, child: item)
+	let _=lcg_attach(edit w:, parent: grid, child: leaf)
+	return root

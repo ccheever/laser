@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "command": "bash oracle/sweep.sh \"$CARGO_TARGET_DIR/sweep\"",
   "results": {
     "delivery/kinds.lsrk": {

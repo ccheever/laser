@@ -1,0 +1,11 @@
+file	line	was	became	reason
+convex/against.lsrk	15	gm_v3_eq(a: axis, b: gm_v3_zero())	false	A zero axis also fails p3_convex_spans_face before the first clipped point. The intermediate incident and normal queries only read a sealed box or hull.
+convex/clip.lsrk	92	<	<=	The branch compares depth keys only after testing that they differ.
+convex/clip.lsrk	94	<	<=	The branch compares y keys only after testing that they differ.
+convex/clip.lsrk	215	<	<=	The enclosing absolute area test already excludes both zeros.
+convex/gjk.lsrk	98	>	>=	An equal reach writes back its own value. Both the initial reach and the length of a zero vector are positive zero.
+convex/gjk.lsrk	111	state.count==0	false	An empty projection has the blank witness. Its difference length is zero so the next upper bound returns the same empty patch. The tolerance scale has a floor of one.
+convex/gjk.lsrk	119	>	>=	At lower equal to zero the gap equals upper. The preceding upper bound already rejected upper at or below tolerance.
+convex/hull.lsrk	53	count%2!=0	false	Closed directed face loops balance incoming and outgoing edges at every vertex. Removing opposite pairs preserves that balance. A single leftover edge would have to be a self loop, already excluded by strict face turns. Odd counts therefore still fail pairing with code 6. Scratch and failed stores are never published.
+convex/rounded.lsrk	99	>	>=	When aa is zero the extra projection has length zero. Its high endpoint is at most zero and its low endpoint at least zero even for nonfinite projections since the outer min and max retain their first argument on NaN. The positive span test fails and returns the same single witness.
+convex/sat.lsrk	137	true	false	Testing all axes instead of screening visits additional losing candidates. The pin documents this invariant at EDGE_SCREEN. The screening_edge_axes_chooses_as_testing_all_of_them test compares both paths. The separate screen probes check the optimization itself.

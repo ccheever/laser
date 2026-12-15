@@ -219,54 +219,195 @@ fn merge_leaf(parts: &[Part], remove: &[Vec<u8>], insert: &[Part]) -> Result<Vec
     }
 }
 
+impl Decoded {
+    fn width(&self) -> u32 {
+        (match &self.node {
+            Node::Leaf(p) => p.len(),
+            Node::Inner(c) => c.len(),
+        }) as u32
+    }
+    fn children(&self) -> &[Child] {
+        match &self.node {
+            Node::Inner(c) => c,
+            _ => unreachable!(),
+        }
+    }
+    fn leaf(&self) -> &[Part] {
+        match &self.node {
+            Node::Leaf(p) => p,
+            _ => unreachable!(),
+        }
+    }
+}
+
 impl<P: Pages> Table<P> {
-    fn edit_children(
+    fn edit_pages(
         &mut self,
-        children: &[Child],
-        level: u8,
+        root: Ref,
+        expected: Option<u8>,
         remove: &[Vec<u8>],
         insert: &[Part],
-    ) -> Result<Vec<Child>, Refusal> {
-        let mut c = [0; 7];
-        let mut reaches = false;
-        let mut result = Vec::new();
+    ) -> Result<(u8, Vec<Child>), Refusal> {
+        let mut s = [0; 8];
+        let mut stack = [0; 429];
+        let mut pins: Vec<Rc<Decoded>> = Vec::new();
+        let mut outputs: Vec<Vec<Child>> = vec![Vec::new()];
+        let (mut level, mut width, mut reaches) = (0, 0, false);
+        let mut finished = 0;
         #[cfg(any(test, feature = "observe"))]
         let whole = self.seed == Seed::WholeTable;
         #[cfg(not(any(test, feature = "observe")))]
         let whole = false;
         loop {
-            let fence = children.get(c[0] as usize + 1).map_or(&[][..], |p| &p.key);
-            let drop_key = remove.get(c[1] as usize).map_or(&[][..], |p| p.as_slice());
-            let next = insert.get(c[2] as usize).map_or(&[][..], |p| &p.first);
-            match k::sw_tree_edit(
-                &mut c,
-                children.len() as u32,
+            let (fence, drop_key, new) = if s[0] == 13 {
+                (
+                    pins.last()
+                        .unwrap()
+                        .children()
+                        .get(s[2] as usize + 1)
+                        .map_or(&[][..], |c| &c.key[..]),
+                    remove.get(s[3] as usize).map_or(&[][..], |k| &k[..]),
+                    insert.get(s[5] as usize).map_or(&[][..], |p| &p.first[..]),
+                )
+            } else {
+                (&[][..], &[][..], &[][..])
+            };
+            let op = k::sw_tree_frames(
+                &mut s,
+                &mut stack,
+                true,
                 remove.len() as u32,
                 insert.len() as u32,
+                expected.map_or(u32::MAX, u32::from),
+                level,
+                width,
+                0,
                 fence,
                 drop_key,
-                next,
+                new,
                 reaches,
                 whole,
             )
-            .unwrap()
-            {
-                0 => return Ok(result),
-                1 => continue,
-                2 => reaches = self.reaches(children[c[0] as usize].at, level.checked_sub(1))?,
-                3 => result.push(children[c[6] as usize].clone()),
-                4 => result.append(
-                    &mut self
-                        .edit(
-                            children[c[6] as usize].at,
-                            level.checked_sub(1),
-                            &remove[c[3] as usize..c[1] as usize],
-                            &insert[c[4] as usize..c[2] as usize],
-                        )?
-                        .1,
-                ),
+            .unwrap();
+            let index = s[2] as usize;
+            match op {
+                0 => return Ok((finished, outputs.pop().unwrap())),
+                1 | 2 => {
+                    let at = if op == 1 {
+                        root
+                    } else {
+                        pins.last().unwrap().children()[index].at
+                    };
+                    let page = self.pages.checked(at)?;
+                    level = page.level.into();
+                    width = page.width();
+                    pins.push(page);
+                    outputs.push(Vec::new());
+                }
+                3 | 4 => {
+                    let page = pins.pop().unwrap();
+                    finished = page.level;
+                    let children = outputs.pop().unwrap();
+                    let mut pages = if op == 3 {
+                        self.inner(finished, children)?
+                    } else {
+                        self.leaves(merge_leaf(
+                            page.leaf(),
+                            &remove[s[3] as usize..s[4] as usize],
+                            &insert[s[5] as usize..s[6] as usize],
+                        )?)?
+                    };
+                    outputs.last_mut().unwrap().append(&mut pages);
+                }
+                5 => return Err(damage("a part table child has an invalid level")),
+                11 => {
+                    reaches =
+                        self.reaches(pins.last().unwrap().children()[index].at, Some(s[7] as u8))?
+                }
+                12 => outputs
+                    .last_mut()
+                    .unwrap()
+                    .push(pins.last().unwrap().children()[index].clone()),
+                13 => (),
                 _ => unreachable!(),
             }
+        }
+    }
+
+    fn visit_pages<'k>(
+        &mut self,
+        root: Ref,
+        expected: Option<u8>,
+        keys: &mut [(&'k [u8], usize)],
+        visit: &mut impl FnMut(&mut P, &Part, &mut [(&'k [u8], usize)]) -> Result<(), Refusal>,
+    ) -> Result<(), Refusal> {
+        let mut s = [0; 8];
+        let mut stack = [0; 429];
+        let mut pins: Vec<Rc<Decoded>> = Vec::new();
+        let (mut level, mut width, mut reply) = (0, 0, 0);
+        loop {
+            let op = k::sw_tree_frames(
+                &mut s,
+                &mut stack,
+                false,
+                keys.len() as u32,
+                0,
+                expected.map_or(u32::MAX, u32::from),
+                level,
+                width,
+                reply,
+                &[],
+                &[],
+                &[],
+                false,
+                false,
+            )
+            .unwrap();
+            let index = s[2] as usize;
+            let (lo, hi) = (s[3] as usize, s[4] as usize);
+            let page = pins.last();
+            reply = match op {
+                0 => return Ok(()),
+                1 | 2 => {
+                    let at = if op == 1 {
+                        root
+                    } else {
+                        page.unwrap().children()[index].at
+                    };
+                    let page = self.pages.checked(at)?;
+                    level = page.level.into();
+                    width = page.width();
+                    pins.push(page);
+                    0
+                }
+                3 => {
+                    pins.pop();
+                    0
+                }
+                5 => return Err(damage("a part table child has an invalid level")),
+                6 => match &page.unwrap().node {
+                    Node::Inner(list) => search(list.len(), keys[lo].0, true, |i| &list[i].key),
+                    Node::Leaf(parts) => search(parts.len(), keys[lo].0, false, |i| &parts[i].last),
+                },
+                7 => search(hi - lo, &page.unwrap().children()[index].key, false, |i| {
+                    keys[lo + i].0
+                }),
+                8 => search(hi - lo, &page.unwrap().leaf()[index].first, false, |i| {
+                    keys[lo + i].0
+                }),
+                9 => search(hi - lo, &page.unwrap().leaf()[index].last, true, |i| {
+                    keys[lo + i].0
+                }),
+                10 => {
+                    visit(
+                        &mut self.pages,
+                        &page.unwrap().leaf()[index],
+                        &mut keys[lo..hi],
+                    )?;
+                    0
+                }
+                _ => unreachable!(),
+            } as u32;
         }
     }
 }

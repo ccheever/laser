@@ -1,6 +1,10 @@
 fn p3_round_distance(p, origin, n: GMV3) -> f32:
 	return gm_v3_dot(a: gm_v3_sub(a: p, b: origin), b: n)
 
+@export_abi
+fn p3_round_better(separation, best: f32, q, extreme, n: GMV3) -> bool:
+	return separation>best and gm_abs(p3_round_distance(p: q, origin: extreme, n:))<1.0e-5
+
 fn p3_round_span_point(seg: P3ConvexPair, g: P3Geometry, s: Slice[u32], face: u32, normal, origin: GMV3, radius, t: f32, end: u32) -> P3Witness:
 	facets fuel
 	let p=p3_convex_along(a: seg.a, d: gm_v3_sub(a: seg.b, b: seg.a), t:)
@@ -94,7 +98,7 @@ fn p3_convex_against(a, b: P3Geometry, s: Slice[u32], cap: u32) -> P3Patch:
 		let d1=p3_round_distance(p: seg.b, origin: p, n:)
 		let d0=p3_round_distance(p: seg.a, origin: p, n:)
 		let separation=p3_round_distance(p: extreme, origin: p, n:)-gm_max(a: d1, b: d0)
-		if separation>best and gm_abs(p3_round_distance(p: q, origin: extreme, n:))<1.0e-5:
+		if p3_round_better(separation:, best:, q:, extreme:, n:):
 			best=separation
 			result=p3_convex_single(n:, a: p3_convex_along(a: p, d: n, t: r), b: q, i: 0, j: 0x40000000|i)
 	result.degraded=hull

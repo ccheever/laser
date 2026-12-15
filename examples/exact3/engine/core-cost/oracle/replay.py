@@ -95,7 +95,7 @@ for i,line in enumerate(Path('oracle/judge.jsonl').read_text().splitlines()):
         tags.extend([tag,[10,100,1000,10000].index(size),idx])
     data=struct.pack(f'<{len(words)}Q',*words)
     print(f'pub fn test_cc_judge{i}() -> bool:\n\tfacets fuel\n\treturn cc_replay_judge(law: {law}, allowance: {a}, shown: {str(shown).lower()}, words: {lit(data)}, expected: {lit(tags)}, messages: {lit("".join(errors).encode())})')
-scripts=[['OBPO','oglsrKOAPO','oglsf!pagstKOLPO','oglsf!pagstKOLPO','oglsf!pagstKOLPO','oglsf!pagstKOLPO','oglsf!pagstKOLPO','oglsf!pagstKOLPO','oglswjKOChPO','oglsuKOAPO'],['oglswmsjKXhP'],['ogls1OAPO','ogls1!dasvOTPO','ogls1!dasvOGPO'],['ogls1!dasz!yagbstOLPO'],['ogs0ls21!das3vxs4bs5'],['f!pagPtqP','r!P'],['xP'],['UPR','TPR','WRpagstLPD'],['BP1HQ','1!dasz!yagbstLP1HQ','1!dasz!yagbsnLP1HQ','1EPFPzHQbs','vTPzHQ','1!dasGP1HQ','vxszSPMPNPzHQ']]
+scripts=[['OBPO','oglsrKOAPO','oglsf!pagstKOLPO','oglsf!pagstKOLPO','oglsf!pagstKOLPO','oglsf!pagstKOLPO','oglsf!pagstKOLPO','oglsf!pagstKOLPO','oglswjKOChPO','oglsuKOAPO'],['oglswmsjKXhP'],['ogls1OAPO','ogls1!dasvOTPO','ogls1!dasvOGPO'],['ogls1!dasz!yagbscOLPO'],['ogs0ls21!das3vxs4bs5'],['f!pagPtqP','r!P'],['xP'],['UPR','TPR','WRpagstLPD'],['BP1HQ','1!dasz!yagbstLP1HQ','1!dasz!yagbsnLP1HQ','1EPFPzHQbs','vTPzHQ','1!dasGP1HQ','vxszSPMPNPzHQ']]
 for family,seqs in enumerate(scripts):
     print(f'pub fn test_cc_requests{family}() -> bool:\n\tfacets fuel\n\tvar d: FixedArray[u8, 64]=fixed_new()')
     for op,seq in enumerate(seqs):

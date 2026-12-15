@@ -1,0 +1,88 @@
+fn cli_m_task(edit d: Slice[u64], stack, mode, node, obj, key: u32) -> unit:
+	cli_m_push(edit d:, id: stack, value: mode)
+	cli_m_push(edit d:, id: stack, value: node)
+	cli_m_push(edit d:, id: stack, value: obj)
+	cli_m_push(edit d:, id: stack, value: key)
+
+fn cli_m_type_prop(edit d: Slice[u64], edit b: Slice[u8], obj: u32, name: Slice[u8]) -> unit:
+	let value=cli_m_text(edit d:, edit b:, word: name)
+	cli_m_prop(edit d:, edit b:, obj:, key: b"type", value:)
+
+// Work stack modes are type, named record and exit. Visit fields in
+// source order for first-error and required. Object keys sort separately.
+fn cli_shape_schema(edit d: Slice[u64], edit b: Slice[u8], name, shapes: u32, edit why: u32) -> u32:
+	facets fuel
+	let stack=cli_m_list(edit d:)
+	let path=cli_m_list(edit d:)
+	var result_id: u32=CLI_M_NONE
+	cli_m_task(edit d:, stack:, mode: 1, node: name, obj: CLI_M_NONE, key: CLI_M_NONE)
+	while d[3]==0 and cli_m_len(d:, id: stack)>0:
+		let key=cli_m_pop(edit d:, id: stack)
+		let parent=cli_m_pop(edit d:, id: stack)
+		var node=cli_m_pop(edit d:, id: stack)
+		let mode=cli_m_pop(edit d:, id: stack)
+		if mode==2:
+			let done=cli_m_pop(edit d:, id: path)
+			continue
+		let obj=cli_m_json(edit d:, event: 3)
+		if parent==CLI_M_NONE: result_id=obj
+		else: cli_m_insert(edit d:, b:, obj: parent, key:, value: obj)
+		if mode==0:
+			while cli_m_tag(d:, id: node)==3 and d[3]==0:
+				node=cli_m_get(d:, id: node, i: 0)
+			let k=cli_m_tag(d:, id: node)
+			let first=cli_m_get(d:, id: node, i: 0)
+			if k==0:
+				cli_m_type_prop(edit d:, edit b:, obj:, name: b"string")
+				let members=cli_m_json(edit d:, event: 1)
+				for i in 0..<cli_m_len(d:, id: first):
+					cli_m_push(edit d:, id: members, value: cli_m_get(d:, id: first, i:))
+				cli_m_prop(edit d:, edit b:, obj:, key: b"enum", value: members)
+				continue
+			if k==1:
+				if cli_m_get(d:, id: node, i: 1)==0: cli_m_type_prop(edit d:, edit b:, obj:, name: b"string")
+				else: cli_m_type_prop(edit d:, edit b:, obj:, name: b"number")
+				continue
+			if k==4 or k==5:
+				cli_m_type_prop(edit d:, edit b:, obj:, name: b"array")
+				if k==5:
+					let limit=cli_m_jnum(edit d:, event: 9, bits: as_u64(cli_m_get(d:, id: node, i: 1)))
+					cli_m_prop(edit d:, edit b:, obj:, key: b"maxItems", value: limit)
+				let items=cli_m_text(edit d:, edit b:, word: b"items")
+				cli_m_task(edit d:, stack:, mode: 0, node: first, obj:, key: items)
+				continue
+			if k==6:
+				why=cli_m_text(edit d:, edit b:, word: b"actions cannot appear in a JSON schema")
+				return CLI_M_NONE
+			if k==7:
+				why=cli_m_text(edit d:, edit b:, word: b"inferred types cannot appear in a JSON schema")
+				return CLI_M_NONE
+			if cli_m_is(d:, b:, id: first, word: b"string") or cli_m_is(d:, b:, id: first, word: b"number"):
+				cli_m_prop(edit d:, edit b:, obj:, key: b"type", value: first)
+				continue
+			if cli_m_is(d:, b:, id: first, word: b"bool"):
+				cli_m_type_prop(edit d:, edit b:, obj:, name: b"boolean")
+				continue
+			node=first
+		let shape=cli_m_find(d:, b:, items: shapes, name: node, reverse: true)
+		if shape==CLI_M_NONE:
+			why=cli_m_format(edit d:, edit b:, fmt: b"`$1` is not one of this app's shapes", a: node, c: CLI_M_NONE, e: CLI_M_NONE, f: CLI_M_NONE)
+			return CLI_M_NONE
+		if cli_m_has(d:, b:, items: path, name: node):
+			why=cli_m_format(edit d:, edit b:, fmt: b"`$1` names itself, which no schema here can hold", a: node, c: CLI_M_NONE, e: CLI_M_NONE, f: CLI_M_NONE)
+			return CLI_M_NONE
+		cli_m_push(edit d:, id: path, value: node)
+		cli_m_task(edit d:, stack:, mode: 2, node: CLI_M_NONE, obj: CLI_M_NONE, key: CLI_M_NONE)
+		cli_m_type_prop(edit d:, edit b:, obj:, name: b"object")
+		let props=cli_m_json(edit d:, event: 3)
+		let required=cli_m_json(edit d:, event: 1)
+		cli_m_prop(edit d:, edit b:, obj:, key: b"properties", value: props)
+		cli_m_prop(edit d:, edit b:, obj:, key: b"required", value: required)
+		let fields=cli_m_get(d:, id: shape, i: 1)
+		let n=cli_m_len(d:, id: fields)
+		for j in 0..<n:
+			let f=cli_m_get(d:, id: fields, i: j)
+			if cli_m_tag(d:, id: cli_m_get(d:, id: f, i: 1))!=3: cli_m_push(edit d:, id: required, value: cli_m_get(d:, id: f, i: 0))
+			let child=cli_m_get(d:, id: fields, i: n-1-j)
+			cli_m_task(edit d:, stack:, mode: 0, node: cli_m_get(d:, id: child, i: 1), obj: props, key: cli_m_get(d:, id: child, i: 0))
+	return result_id

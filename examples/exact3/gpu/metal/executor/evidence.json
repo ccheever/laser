@@ -3,7 +3,7 @@
     "Darwin",
     "arm64"
   ],
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "commands": [
@@ -60,6 +60,10 @@
       "exit": 1
     },
     {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
       "command": "rustc --version",
       "exit": 0
     }
@@ -70,27 +74,28 @@
   },
   "rung2": {
     "vectors": {
-      "executor": 418
+      "executor": 450
     },
     "generated": {
       "seconds": 1000000
     },
     "refused": {
-      "delta>=1000000 -> delta>1000000": 4,
+      "delta>=1000000 -> delta>1000000": 6,
       "bits==0 or -> bits==1 or": 1,
       "999999999 -> 1000000000": 2,
       "2050000000)\n\treturn -> 2050000001)\n\treturn": 1,
       "deadline<=now -> deadline<now": 20,
       "target<=now -> target<now": 2,
-      "pending and not resizing -> pending or not resizing": 5,
-      "next<=now -> next<now": 1
+      "pending and not resizing -> pending or not resizing": 4,
+      "next<=now -> next<now": 1,
+      "period<16666667 -> period<16666666": 3
     },
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 42,
+    "passed": 45,
     "failed": 0
   }
 }

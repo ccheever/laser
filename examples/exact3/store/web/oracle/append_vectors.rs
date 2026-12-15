@@ -1,4 +1,6 @@
+include!("publish_vectors.rs");
 pub(super) fn cases() {
+    publications();
     use super::{case, example, Fixture};
     let mut native = example();
     let p = native.parts.as_mut().unwrap();

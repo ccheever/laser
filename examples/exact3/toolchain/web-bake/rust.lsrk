@@ -1,0 +1,177 @@
+// Tokens retain UTF-8 byte ranges. A group links to the token after its
+// closing delimiter, so a nested match cannot end an outer query arm.
+fn wb_ident(c: u8) -> bool:
+	return (c>=65 and c<=90) or (c>=97 and c<=122) or c==95 or c>=128
+
+fn wb_token_end(s: Slice[u8], i: u32) -> u32:
+	facets fuel
+	let c=s[i]
+	var p=i+1
+	if c==34 or c==39:
+		while p<s.len:
+			let x=s[p]
+			p+=1
+			if x==c: return p
+			if x==92 and p<s.len: p+=1
+		return WB_BAD
+	if c==114:
+		var q=p
+		while q<s.len and s[q]==35: q+=1
+		if q<s.len and s[q]==34:
+			let count=q-p
+			q+=1
+			while q<s.len:
+				if s[q]==34:
+					q+=1
+					var j: u32=0
+					while j<count and q<s.len and s[q]==35:
+						j+=1
+						q+=1
+					if j==count: return q
+				else:
+					q+=1
+			return WB_BAD
+	if wb_ident(c) or (c>=48 and c<=57):
+		while p<s.len:
+			let x=s[p]
+			if not wb_ident(x) and (x<48 or x>57): break
+			p+=1
+		return p
+	if p<s.len:
+		let x=s[p]
+		if x==61 and (c==61 or c==33 or c==60 or c==62 or c==43 or c==45 or c==42 or c==47): return p+1
+		if x==62 and (c==45 or c==61): return p+1
+		if c==124 and x==124 and i>0 and s[i-1]==40: return p
+		if x==c and (c==58 or c==38 or c==124 or c==46 or c==60 or c==62): return p+1
+	return p
+
+fn wb_lex(s: Slice[u8], edit ts: Arena[WbToken]) -> bool:
+	facets fuel
+	if base_validate(s)!=as_u64(s.len): return false
+	var groups: Arena[u32]=arena_new(0)
+	var p: u32=0
+	while p<s.len:
+		let c=s[p]
+		if c==32 or c==10 or c==13 or c==9:
+			p+=1
+			continue
+		if s.len-p>=2 and s.eq_at(p,b"//"):
+			p+=2
+			while p<s.len and s[p]!=10: p+=1
+			continue
+		if s.len-p>=2 and s.eq_at(p,b"/*"):
+			var depth: u32=1
+			p+=2
+			while p<s.len and depth>0:
+				if s.len-p>=2 and s.eq_at(p,b"*/"):
+					p+=2
+					depth-=1
+					continue
+				if s.len-p>=2 and s.eq_at(p,b"/*"):
+					p+=2
+					depth+=1
+					continue
+				p+=1
+			if depth!=0: return false
+			continue
+		let stop=wb_token_end(s:, i: p)
+		if stop==WB_BAD: return false
+		let k=ts.len
+		if c==40 or c==123 or c==91:
+			if not groups.push(k): return false
+		if c==41 or c==125 or c==93:
+			if groups.len==0: return false
+			let first=ts.at(groups.at(groups.len-1)).kind
+			if not ((c==41 and first==40) or as_u32(c)==first+2): return false
+			if not wb_close(edit tokens: ts, edit groups:, end: k+1): return false
+		if not ts.push(wb_token(a: p, b: stop, next: k+1, kind: as_u32(c))): return false
+		p=stop
+	return groups.len==0
+
+fn wb_is(s: Slice[u8], ts: Arena[WbToken], i: u32, word: Slice[u8]) -> bool:
+	if i>=ts.len: return false
+	let t=ts.at(i)
+	return t.stop-t.start==word.len and s.eq_at(t.start,word)
+
+fn wb_eq(s: Slice[u8], ts: Arena[WbToken], a, b: u32) -> bool:
+	if b>=ts.len: return false
+	let t=ts.at(b)
+	let tail=s.tail(t.start)
+	return wb_is(s:, ts:, i: a, word: tail.take(t.stop-t.start))
+
+fn wb_pattern(s: Slice[u8], ts: Arena[WbToken], i: u32, pat: Slice[u8]) -> bool:
+	facets fuel
+	var a: u32=0
+	var j=i
+	for k in 0..<pat.len+1:
+		if k==pat.len or pat[k]==32:
+			let tail=pat.tail(a)
+			if not wb_is(s:, ts:, i: j, word: tail.take(k-a)): return false
+			a=k+1
+			j+=1
+	return true
+
+fn wb_emit(s: Slice[u8], ts: Arena[WbToken], a, b: u32, edit dst: Slice[u8], pos: u32) -> u32:
+	facets fuel
+	var n=pos
+	for i in a..<b:
+		let t=ts.at(i)
+		if i>a and t.kind!=41 and t.kind!=93:
+			let prev=ts.at(i-1).kind
+			if prev!=40 and prev!=91: n=wb_put(edit dst:, at: n, s: b" ")
+		let tail=s.tail(t.start)
+		n=wb_put(edit dst:, at: n, s: tail.take(t.stop-t.start))
+	return n
+
+fn wb_macro(s: Slice[u8], ts: Arena[WbToken], i: u32, name: Slice[u8]) -> bool:
+	return wb_pattern(s:, ts:, i:, pat: b"exact_logic_abi ::") and wb_is(s:, ts:, i: i+2, word: name) and wb_is(s:, ts:, i: i+3, word: b"!")
+
+// Return the alias and constructor as two byte ranges. The alias is
+// empty when the implementation belongs to the local cdylib.
+fn wb_path(s: Slice[u8], ts: Arena[WbToken], start, end: u32) -> u32:
+	facets fuel
+	var i=start
+	while i<end and ts.at(i).kind!=44:
+		if (i-start)%2==1:
+			if not wb_is(s:, ts:, i:, word: b"::"): return WB_BAD
+		else:
+			if not wb_ident(as_u8(ts.at(i).kind)): return WB_BAD
+		i+=1
+	if (i-start)%2==0: return WB_BAD
+	return i
+
+@export_abi
+pub fn wb_export_type(s: Slice[u8], edit spans: Slice[u32]) -> u32:
+	facets fuel
+	var ts: Arena[WbToken]=arena_new(0)
+	if spans.len<4 or not wb_lex(s:, edit ts:): return 1
+	var i: u32=0
+	var found=WB_BAD
+	while i<ts.len:
+		if wb_macro(s:, ts:, i:, name: b"export"):
+			if found!=WB_BAD or (i!=0 and ts.at(i-1).kind==93): return 3
+			found=i+4
+		i=ts.at(i).next
+	if found==WB_BAD: return 2
+	if found>=ts.len or ts.at(found).next<=found+2: return 4
+	let end=ts.at(found).next-1
+	let start=found+1
+	i=wb_path(s:, ts:, start:, end:)
+	if i>=end: return 4
+	let n=i-start
+	let tail=wb_path(s:, ts:, start: i+1, end:)
+	if tail==WB_BAD: return 4
+	let ctor=tail-i-1
+	if tail!=end and tail+1!=end and (tail+2!=end or not wb_is(s:, ts:, i: tail+1, word: b"stateless")): return 4
+	if n!=ctor: return 5
+	for j in 0..<n:
+		if not wb_eq(s:, ts:, a: start+j, b: i+1+j): return 5
+	if n>3: return 6
+	spans[0]=0
+	spans[1]=0
+	if n==3:
+		spans[0]=ts.at(start).start
+		spans[1]=ts.at(start).stop
+	spans[2]=ts.at(i-1).start
+	spans[3]=ts.at(i-1).stop
+	return 0

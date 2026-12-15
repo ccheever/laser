@@ -1,0 +1,51 @@
+running 19 tests
+test input_order_tests::a_shown_press_reads_the_already_due_timer ... ok
+test input_order_tests::an_image_press_retires_the_later_edit_key_and_hover_before_they_run ... FAILED
+test input_order_tests::image_field_capture_stays_secure_when_an_earlier_turn_reveals_the_field ... ok
+test input_order_tests::image_submit_reports_a_missing_receiver_at_post ... ok
+test input_order_tests::navigation_tests::a_routed_image_link_and_completed_platform_pop_reach_the_engine ... ok
+test input_order_tests::navigation_tests::a_routed_image_link_and_completed_platform_pop_survive_a_label_revision ... ok
+test input_order_tests::ordinary_change_draft_survives_an_unrelated_image_publication_in_the_record ... ok
+test input_order_tests::supplemental_Hover_64_false ... ok
+test input_order_tests::supplemental_Hover_64_true ... ok
+test input_order_tests::supplemental_Hover_8_false ... ok
+test input_order_tests::supplemental_Hover_8_true ... ok
+test input_order_tests::supplemental_Key_64_false ... ok
+test input_order_tests::supplemental_Key_64_true ... ok
+test input_order_tests::supplemental_Key_8_false ... ok
+test input_order_tests::supplemental_Key_8_true ... ok
+test input_order_tests::supplemental_Text_64_false ... ok
+test input_order_tests::supplemental_Text_64_true ... FAILED
+test input_order_tests::supplemental_Text_8_false ... ok
+test input_order_tests::supplemental_Text_8_true ... FAILED
+
+failures:
+
+---- input_order_tests::an_image_press_retires_the_later_edit_key_and_hover_before_they_run stdout ----
+Text with 8 retained rows, overtakes=false: 1 turns, state=["0"], <elapsed>
+
+thread 'input_order_tests::an_image_press_retires_the_later_edit_key_and_hover_before_they_run' panicked at apple/images/src/input_order_tests.rs:191:5:
+assertion `left == right` failed
+  left: true
+ right: false
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- input_order_tests::supplemental_Text_64_true stdout ----
+
+thread 'input_order_tests::supplemental_Text_64_true' panicked at apple/images/src/input_order_tests.rs:191:5:
+assertion `left == right` failed
+  left: true
+ right: false
+
+---- input_order_tests::supplemental_Text_8_true stdout ----
+
+thread 'input_order_tests::supplemental_Text_8_true' panicked at apple/images/src/input_order_tests.rs:191:5:
+assertion `left == right` failed
+  left: true
+ right: false
+
+
+failures:
+    input_order_tests::an_image_press_retires_the_later_edit_key_and_hover_before_they_run
+    input_order_tests::supplemental_Text_64_true
+    input_order_tests::supplemental_Text_8_true

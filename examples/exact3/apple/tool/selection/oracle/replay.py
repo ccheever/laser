@@ -8,12 +8,18 @@ import parent_tests
 import viewport_tests
 import wake_tests
 import kind_tests
+import tier_tests
+import transform_tests
+import roster_tests
+import draw_tests
+import worker_tests
+import fetch_tests
 import re
 import subprocess
 import tempfile
 import sys
 sys.path.append(str(Path(__file__).resolve().parents[2] / 'oracle'))
-from projections import declarations
+from projections import declarations, selected
 
 ROOTS = ["SceneImageView", "ImageLoader", "ImageDecodeScheduler", "ImageDiskCache",
          "ImagePixels", "exact_images_clock_shown_create", "exact_images_snapshot_source"]
@@ -38,7 +44,10 @@ def source():
              ascii_ops[ascii_ops.index("@export_abi"):ascii_ops.index("@export_abi\npub fn base_percent_custom")]]
     text = (vendor / "base/text.lsrk").read_text()
     parts.append(text[:text.index("// Exclusive field ends")])
+    parts.append(selected(text, "BASE_PAGES BASE_FLAGS base_flags base_whitespace"))
     parts.append(text[text.index("pub fn base_scalar"):text.index("// Case data")])
+    parts.append(selected(text, "base_emit base_encode_scalar"))
+    parts.append(selected((vendor / "base/json.lsrk").read_text(), "base_space base_unit"))
     parts.extend([(vendor / "base/fields.lsrk").read_text(),
                   (vendor / "base/cursor.lsrk").read_text().split("\n", 1)[1],
                   (vendor / "base/radix.lsrk").read_text()])
@@ -121,7 +130,26 @@ fn at_test_words(raw: Slice[u8], edit words: Slice[u32]) -> bool:
 		words[j]=raw.read_u32_le(j*4)
 	return true
 """]
+    parts.append(draw_tests.CHECK)
     for i, row in enumerate(data):
+        if "publish" in row or "fetch_calls" in row:
+            parts.append(fetch_tests.test_lines(i, row, byte_literal))
+            continue
+        if "worker_calls" in row:
+            parts.append(worker_tests.test_lines(i, row, byte_literal))
+            continue
+        if "draw_answer" in row:
+            parts.append(draw_tests.test_lines(i, row, byte_literal))
+            continue
+        if "roster" in row:
+            parts.append(roster_tests.test_lines(i, row, byte_literal))
+            continue
+        if "transforms" in row:
+            parts.append(transform_tests.test_lines(i, row, byte_literal))
+            continue
+        if "display_rows" in row:
+            parts.append(tier_tests.test_lines(i, row, byte_literal))
+            continue
         if "kind_rows" in row:
             parts.append(kind_tests.test_lines(i, row, byte_literal))
             continue
