@@ -146,3 +146,33 @@ pub fn pt_target(found,occluded,point: bool) -> u32:
 
 fn pt_round(x: f64) -> f64:
 	return f64_from_bits(base_round(f64_to_bits(x)))
+
+// Each reply completes the preceding request. A refusal terminates
+// before admission or a lease update. Owner clicks check their budget
+// before looking up the owner. Owner longpress checks it during planning.
+@export_abi
+pub fn pt_timed(previous,owner: u32, ok: bool, commit: u64) -> u32:
+	if not ok: return 10
+	if previous==0: return 1
+	if previous==1:
+		if owner==2: return 2
+		if owner==1: return 3
+		return 6
+	if previous==2: return 3
+	if previous==3: return 4
+	if previous==4: return 5
+	if previous==5: return 6
+	if previous==6: return 7
+	if previous==7:
+		if commit==0: return 8
+		return 9
+	return 0
+
+@export_abi
+pub fn pt_flick_detail(status: u32, edit dst: Slice[u8]) -> i64:
+	if status==1: return pt_template(pattern: b"tick_hz must be finite and > 0",msg: b"",a: 0,b: 0,edit dst:)
+	if status==2: return pt_template(pattern: b"specify either steps or duration_ms, not both",msg: b"",a: 0,b: 0,edit dst:)
+	if status==3: return pt_template(pattern: b"duration_ms must be finite and > 0",msg: b"",a: 0,b: 0,edit dst:)
+	if status==4: return pt_template(pattern: b"specify either to or velocity_px_s, not both",msg: b"",a: 0,b: 0,edit dst:)
+	if status==5: return pt_template(pattern: b"flick requires either to ([x, y]) or velocity_px_s ([vx, vy])",msg: b"",a: 0,b: 0,edit dst:)
+	return -1

@@ -168,3 +168,5 @@ round	base_round(f64_to_bits(x))	base_round(f64_to_bits(0.0))
 limits	PT_MAX_CHECKPOINTS: u32=32	PT_MAX_CHECKPOINTS: u32=31
 identity	h.code==0 and (h.logic!=logic or h.content!=content)	h.code==0 and (h.logic!=logic and h.content!=content)
 identity	if v<3 or v>5:	if v<=3 or v>5:
+gesture	if not ok: return 10	if not ok: return 9
+gesture	if commit==0: return 8	if commit==1: return 8

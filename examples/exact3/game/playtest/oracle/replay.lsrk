@@ -728,3 +728,24 @@ pub fn test_pt_lease_raw() -> bool:
 fn pt_check_identity(v: Slice[u8]) -> bool:
 	let different=pt_identity_changed(src: v.tail(17),logic: v.read_u64_le(0),content: v.read_u64_le(8))
 	return different==(v[16]!=0)
+
+fn pt_check_flick_reason(v: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,96]=fixed_new()
+	let n=pt_flick_detail(status: as_u32(v[0]),edit dst: dst.as_mut_slice())
+	return n>=0 and pt_equal(a: dst.as_slice().take(as_u32(n)),b: v.tail(1))
+
+@export_abi
+pub fn test_pt_gesture_requests() -> bool:
+	for mode in 0..<3:
+		for commit in 0..<2:
+			var prev: u32=0
+			for i in 1..<10:
+				if mode==0 and i>1 and i<6: continue
+				if mode==1 and i==2: continue
+				if i==8 and commit!=0: continue
+				if i==9 and commit==0: continue
+				if pt_timed(previous: prev,owner: mode,ok: false,commit: as_u64(commit))!=10: return false
+				prev=pt_timed(previous: prev,owner: mode,ok: true,commit: as_u64(commit))
+				if prev!=i: return false
+			if pt_timed(previous: prev,owner: mode,ok: true,commit: as_u64(commit))!=0: return false
+	return true

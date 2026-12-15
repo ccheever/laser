@@ -215,6 +215,15 @@ mod game {
                     );
                     row.extend(hz.to_le_bytes());
                     row.extend(ms.to_le_bytes());
+                    if let Err(PlaytestError::InvalidScale(msg)|PlaytestError::InvalidJson(msg))=&result{
+                        let code=match msg.as_bytes()[..3] {
+                            [b't',..]=>1, [b'd',..]=>3, [b'f',..]=>5,
+                            _ if msg.contains("steps")=>2,_=>4,
+                        };
+                        let mut v=vec![code];
+                        v.extend(msg.as_bytes());
+                        super::emit("flick_reason",&v);
+                    }
                     match result {
                         Ok(([x, y], n)) => {
                             row.push(0);
