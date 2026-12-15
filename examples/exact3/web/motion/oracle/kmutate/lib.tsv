@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+lib.lsrk	10	1	op!=0 and s.len>=required	true	refused	27	if op!=0 and s.len>=required:
+lib.lsrk	17	1	==	!=	refused	31	if op==31:
+lib.lsrk	22	1	==	!=	refused	20	if n==required or s[n]!=a[1]: memory+=WM_ROW
+lib.lsrk	22	1	n==required or s[n]!=a[1]	false	refused	25	if n==required or s[n]!=a[1]: memory+=WM_ROW
+lib.lsrk	26	1	==	!=	refused	31	if s.len>=required and (op==5 or (op>=33 and op<=37)):
+lib.lsrk	32	1	<	<=	refused	1	for p in 0..<5:
+lib.lsrk	34	1	and	or	refused	18	if s[q+11]==1 and not wm_cached(s:,q:): space+=15375
+lib.lsrk	34	1	s[q+11]==1 and not wm_cached(s:,q:)	false	refused	22	if s[q+11]==1 and not wm_cached(s:,q:): space+=15375
+lib.lsrk	35	1	s[q+25]!=0	true	refused	22	else if s[q+25]!=0: space+=3
+lib.lsrk	41	1	==	!=	refused	11	if op==0:
+lib.lsrk	46	1	==	!=	refused	28	if op==20 or op==21: return wm_pan(edit s:,a:,edit b:)
+lib.lsrk	49	1	==	!=	refused	23	if op==18: return wm_lower(edit s:,now:,edit b:)
+lib.lsrk	49	1	op==18	true	refused	18	if op==18: return wm_lower(edit s:,now:,edit b:)
+lib.lsrk	50	1	==	!=	refused	23	if op==19:
+lib.lsrk	57	1	or	and	refused	18	if op==1 or op==2 or op==3 or op==6 or op==30 or op==31:
+lib.lsrk	57	1	==	!=	refused	20	if op==1 or op==2 or op==3 or op==6 or op==30 or op==31:
+lib.lsrk	57	1	or	and	refused	17	if op==1 or op==2 or op==3 or op==6 or op==30 or op==31:
+lib.lsrk	58	1	not wm_insert(edit s:,node: index,id:)	false	refused	28	if not wm_insert(edit s:,node: index,id:):
+lib.lsrk	58	1	not	(removed)	refused	23	if not wm_insert(edit s:,node: index,id:):
+lib.lsrk	63	1	==	!=	refused	14	if op==1: b[0]=wm_flag(wm_transitions(edit s:,node:,text:))
+lib.lsrk	64	1	op==2 or op==3	false	refused	23	else if op==2 or op==3: b[0]=wm_observe(edit s:,node:,a:)
+lib.lsrk	64	1	op==2 or op==3	true	refused	23	else if op==2 or op==3: b[0]=wm_observe(edit s:,node:,a:)
+lib.lsrk	64	1	==	!=	refused	19	else if op==2 or op==3: b[0]=wm_observe(edit s:,node:,a:)
+lib.lsrk	67	1	node!=0	false	refused	22	if node!=0:
+lib.lsrk	71	1	>	>=	refused	16	if (i<31 or i>35) and (i<112 or i>=253): s[q+i]=0
+lib.lsrk	72	1	==	!=	refused	29	else if op==5:
+lib.lsrk	76	1	==	!=	refused	30	else if op==6: s[node+1]=wm_flag(a[3]==0)
+lib.lsrk	76	1	==	!=	refused	26	else if op==6: s[node+1]=wm_flag(a[3]==0)
+lib.lsrk	76	1	op==6	true	refused	29	else if op==6: s[node+1]=wm_flag(a[3]==0)
+lib.lsrk	76	1	op==6	false	refused	17	else if op==6: s[node+1]=wm_flag(a[3]==0)
+lib.lsrk	77	1	==	!=	refused	24	else if op==7: b[0]=wm_flag(node==0 or s[node+1]==0)
+lib.lsrk	80	1	op>=10 and op<=17	false	refused	13	else if op>=10 and op<=17: return wm_hold(edit s:,node:,a:,edit b:)
+lib.lsrk	81	1	op==22 or op==23	true	refused	27	else if op==22 or op==23:
+lib.lsrk	83	1	==	!=	refused	22	if node==0 or a[3]>4: return 1
+lib.lsrk	83	1	>	>=	refused	23	if node==0 or a[3]>4: return 1
+lib.lsrk	85	1	s[q]==0	true	refused	20	if s[q]==0: return 1
+lib.lsrk	85	1	==	!=	refused	35	if s[q]==0: return 1
+lib.lsrk	86	1	==	!=	refused	28	if op==22:
+lib.lsrk	98	1	<	<=	refused	1	for i in 0..<3:
+lib.lsrk	101	1	>=	>	refused	27	else if op>=30 and op<=37: return wm_gesture(edit s:,node:,a:,text:,edit b:)

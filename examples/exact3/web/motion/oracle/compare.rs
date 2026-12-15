@@ -1,6 +1,8 @@
 include!(env!("BINDINGS"));
 fn main() {
     test_buffers();
+    #[cfg(browser_trace)]
+    assert_eq!(test_wm_abi().unwrap(), 0);
     let mut s = vec![0; 16384];
     let mut b = vec![0; 32768];
     let mut serial = 1;
