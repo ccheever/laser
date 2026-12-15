@@ -294,3 +294,14 @@ The new seven-pair role run measured medians of 644,042 ns for Rust
 and 1,579,958 ns for K per million lookups. Both returned 4,200,000.
 There were outliers over 8 ms on each side on the shared host. This
 benchmark measures a scalar function and includes the binding call.
+
+The [pre-review inventory](oracle/mutation-review.tsv) covers all ten
+implementation files with the default kmutate seed and up to 40 faults
+per file. Each job joined its own copy and compared the committed inputs
+under development Wasm. Of 400 seeded changes, 362 were refused on the
+first run. This count includes build refusals. The 24 newly covered
+changes in runtime, remote_runtime and ffi failed targeted rechecks.
+Fourteen equivalent changes are explained in the survivor table. No
+job timed out. Each follow-up applied the recorded edit again at every
+matching operator position where the line was ambiguous. This sample
+spans revisions of the tests as new cases were added.
