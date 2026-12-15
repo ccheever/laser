@@ -1,0 +1,12 @@
+{
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_sha256": "0952ace380d7d1cd688b3b02f40d45a9dbcdac2e7be4bc9d91c0b1dce7d13af2",
+  "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+  "native": 40,
+  "wasm": 40,
+  "wasm_lean": {
+    "approved": 418,
+    "residual": 169
+  },
+  "program_sha256": "d65412efe5853445b454d3b0a8b2f06635a1580128d5faf7f9ec1cf967db7cb6"
+}
