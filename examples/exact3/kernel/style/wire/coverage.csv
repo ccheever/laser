@@ -1,0 +1,5 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+kernel/style/src/row_json.rs,196,src,untouched,0,,Group wire
+kernel/style/src/wire/animation.rs,153,src,untouched,0,,Group wire
+kernel/style/src/wire/codec.rs,1080,src,untouched,0,,Group wire
+kernel/style/src/wire/mod.rs,4,src,untouched,0,,Group wire
