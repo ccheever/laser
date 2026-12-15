@@ -40,7 +40,7 @@ allocation counts. Keep individual samples. No production parity claim.
 
 The shared store and the two public session entry points remain targets.
 There is no callable K `cli_boot` or `cli_compute_layout` yet. The shipped
-library exports synchronous writers. Each signature uses
+library exports 19 synchronous writers. Each signature uses
 `(s: Slice[u8], edit d: Slice[u8]) -> i64`. Both loans cover one call.
 The adapter passes a disjoint destination, discards it on a negative
 result, and retries variable-length diagnostics with more space.
@@ -60,12 +60,16 @@ style tree, resource values, layout jobs and host callback lifetimes.
 | cli_bake_preorder_ids, cli_lint_request | [Indexed views or completed root count](oracle/adapter/walk_loan.rs) to ordered view IDs or one layout request, refusal site or end |
 | cli_lint_at | [Frame, style and property rows](oracle/adapter/lint_loan.rs) or a layout error to empty success or site, diagnostic ID, NUL and message |
 | cli_layout_measure | [Known sizes and measurements](oracle/adapter/measure_loan.rs) to raw size, min/max contributions, baseline and optional ratio |
+| cli_tree_frames | [Region, arm range and subject tag](oracle/adapter/frame_loan.rs) to an arm, frame tag and count, or no children |
+| cli_layout_dimension | [Dimension tag and two scalars](oracle/adapter/dimension_loan.rs) to a length tag with up to two payloads, including authored percentages and calc terms |
+| cli_bake_scope | [Innermost-first frames](oracle/adapter/scope_loan.rs) to a binding position, row index, checked depth or absence |
+| cli_bake_read | [Resource state](oracle/adapter/resource_loan.rs) and request kind to a borrowed value flag or a new canonical Value |
 
 The lead can stage `python3 join.py` and copy `vendor/base/text.lsrk`
 beside the result. The join emits only selected declarations from the
 vendored modules and the files in [order](order). Deduplicate those
 declarations when assembling other groups that also use plan analysis
-or layout units. No shared record is redefined.
+or layout units and numeric conversions. No shared record is redefined.
 
 ## Checks
 
@@ -76,8 +80,11 @@ registry. A full checkout includes the lead's scratch-copy helper and
 compiler wrapper. No Rust checkout is needed for the K-only join.
 
 * `./check.sh` builds and verifies the library, harvests fresh answers,
-  checks the committed bytes, runs three-arm and Wasm replay, checks
-  the seeded faults, and runs both complete suites in a disposable tree.
+  checks the committed bytes and calls each adapter with and without
+  its K calculation. Each bypass must produce a mismatch. A seeded
+  native comparison exercises every writer at least a million times.
+  The check then runs three-arm and Wasm replay, tests named faults
+  and runs both complete suites in a disposable tree.
   It writes [evidence.json](evidence.json) and returns nonzero on any
   failing suite, including a failure of the original Rust pin.
 * `./check.sh group` stops after the seeded faults. `./check.sh capture`
@@ -94,7 +101,7 @@ file contributes its full size to its evidence rung, even if only
 some operations have moved.
 
 Scaffolding counts exclude vectors and logs. The harness and audits
-under oracle/ have 1,361 lines of Rust, Python, JavaScript and shell,
-with another 767 lines under oracle/adapter/ for marshalling and
-installation. check.sh and join.py add 44 lines of build glue.
+under oracle/ have 2,271 lines including the K guard tests,
+with another 1,029 lines under oracle/adapter/ for marshalling and
+installation. check.sh and join.py add 46 lines of build glue.
 None of these lines counts as K implementation.

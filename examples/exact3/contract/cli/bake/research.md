@@ -70,7 +70,7 @@ variants, frame bits and ordered properties. K checks ancestor display,
 placeholder navigation, descendant images and canvases, extent with
 point padding, the half-point threshold and explicit zero dimensions.
 It renders the diagnostic, including ties-to-even decimal formatting.
-The adapter still schedules root layouts in Rust. 22 lint traces include
+At this stage Rust still scheduled root layouts. K now issues the requests. 22 lint traces include
 the crate's unbounded, bounded and horizontal scroll examples, controls,
 hidden ancestors and canvas descendants with both answer policies.
 
@@ -167,9 +167,9 @@ extra fixed-point scans which can cost time without changing the trace.
 The earlier exploratory campaigns also exposed missing clock, grant
 and surface cases. Those files were rerun with the missing cases added.
 
-## Final integration
+## First integration
 
-The final check compiled and verified 15 K writers on native and
+The initial 15-writer check compiled and verified K writers on native and
 Wasm with 766 accepted of 1,395 checked sites on each build. It
 reharvested all 632 answers, passed all three arms and Wasm, then
 rejected all 18 named faults. The integration step exited nonzero.
@@ -217,3 +217,39 @@ Value including the three-string failure record. The probe exercises
 the original scope on present and missing rows. Its 84 cases cover
 all request kinds. A scratch library test passed the four internal
 bake tests with the expanded adapter.
+
+
+## Current comparison protocol
+
+The assembled source on 9d7587d8 checks without unresolved calls or
+duplicate definitions. It has no Slice[i64] or unbounded stack arrays.
+The live variable needles have explicit length checks. The new guards
+test equal, longer and same-length unequal keys as well as native
+arena byte capacity. The Rust whitespace predicate supplies the set
+for 68 three-arm sweeps across the entire Unicode code point range.
+The addition of arm, scope, dimension and resource tags brought the
+committed corpus to 1,116 Rust answers. Five more K guards exercise
+comparison, storage, malformed inputs and capacity. The Wasm replay
+also probes every truncated prefix of the four new loans, unknown
+tags, invalid UTF-8, arm overflow and both sides of the u16 depth limit.
+
+The generated native comparison uses xorshift seed 0x5ae71dcb.
+It varies plan rows, names, arbitrary float bits, nested Values, bytecode
+including all 256 opcode bytes, grants, frame slots and request states.
+Each of 1,000,000 rounds compares all 19 entry points. Three closure
+comparisons per round give 21,000,000 calls including repeated cases.
+These are comparisons of individual operations. They do not represent
+a million distinct complete plans or session histories. The Rust probe
+captures child frames and layout requests at the callback boundary.
+A typed Rust Plan cannot contain invalid UTF-8, so invalid byte loans
+are a separate ABI test. Numeric NaNs compare by class in generated
+metrics and dimensions. Encoded values retain their byte comparison.
+
+The binding generator wraps each actual export. In the probe build,
+a selector bypasses one call with a zero length. All 19 bypass trials
+reached an expected mismatch with a committed Rust answer. The normal
+integration build omits the selector. No adapter derives a serde codec.
+The native and Wasm builds each recorded 846 Lean approvals out of
+1,502 checks. Remaining sites keep runtime checks. The compiler's
+record imports do not replace the join of functions sharing private
+helpers and in-module state. No shared record is copied into the join.
