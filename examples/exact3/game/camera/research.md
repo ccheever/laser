@@ -46,3 +46,11 @@ specified by the shared floating rule. The next run caught an extra
 fields and pushes builder changes to the fault's test mutex. All 109
 nonempty integration traces then agreed. The merged core views port
 now supplies lens validation directly.
+
+Both digest examples now use a standalone K driver for the fixed Stage world.
+It computes the targets, aim, clearance, trauma and view geometry from tick,
+runs the rigs, and hashes shot fields with the unchanged game-data SipHash.
+All 13 prefixes matched Rust natively and in Node wasm32. Prefixes through
+two ticks also ran in Pilot and the forced-check build. The full script
+exceeds the practical interpreter budget. No code generated from a Rust
+trace participates in the standalone build.

@@ -128,3 +128,9 @@ record CamState:
 	limit: f32
 	reply: CamShot
 
+record CamScript:
+	hero: GMV3
+	aim: GMV2
+	trauma: f32
+	mode: u32
+	fraction: f32

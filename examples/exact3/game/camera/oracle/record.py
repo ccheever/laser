@@ -19,3 +19,10 @@ for name in ['rect','rigs']:
     subprocess.run(['rustc','--edition=2021',w/(name+'.rs'),*args,'-o',w/name],check=True)
     with (w/(name+'.tsv')).open('w') as f:
         subprocess.run([w/name],check=True,stdout=f)
+script=(w/'script.rs').read_text()
+assert script.count('0..600u64')==1
+(w/'prefix.rs').write_text(script.replace('0..600u64','0..std::env::var("CAMERA_TICKS").unwrap().parse::<u64>().unwrap()'))
+shutil.copy('oracle/digest.rs',w)
+subprocess.run(['rustc','--edition=2021',w/'digest.rs',*args,'-o',w/'prefix'],check=True)
+with (w/'digest.tsv').open('w') as f:
+    subprocess.run([w/'prefix'],stdout=f,check=True)

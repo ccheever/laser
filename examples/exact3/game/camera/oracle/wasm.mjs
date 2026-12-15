@@ -27,3 +27,14 @@ for (const [op,n,status,offset,size,...data] of rows("rigs")) {
     count++
 }
 console.log("wasm32",count,"rows")
+for (const row of readFileSync("oracle/digest.tsv","utf8").trim().split("\n")){
+    const [n,h]=row.split(" ")
+    assert.equal(k.laser_cam_digest(+n,base),0)
+    const result=()=>new DataView(k.memory.buffer).getBigUint64(base,true)
+    assert.equal(result(),BigInt("0x"+h),n)
+    if(+n===600){
+        assert.equal(k.laser_cam_camera_digest(base),0)
+        assert.equal(result(),BigInt("0x"+h))
+    }
+}
+console.log("13 digest checkpoints")

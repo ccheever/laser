@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/camera/examples/camera_digest.rs,8,example,untouched,0,,
-game/camera/examples/camera_digest_wasm.rs,9,example,untouched,0,,
+game/camera/examples/camera_digest.rs,8,example,complete,1,script.lsrk,standalone digest and 13 checkpoints
+game/camera/examples/camera_digest_wasm.rs,9,example,complete,1,script.lsrk,standalone digest and 13 checkpoints
 game/camera/src/blend.rs,240,src,partial,3,blend.lsrk config.lsrk,Runtime adapter passed. Mutation audit pending
 game/camera/src/director.rs,293,src,partial,3,director.lsrk config.lsrk,Runtime adapter passed. Mutation audit pending
 game/camera/src/follow.rs,328,src,partial,3,follow.lsrk config.lsrk,Runtime adapter passed. Mutation audit pending

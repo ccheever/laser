@@ -11,7 +11,7 @@ for target in native64 wasm32; do
     "$LASER" verify "$w/camera.lsrk" --lean --target="$target" --json > "$w/$target.json"
 done
 "$LASER" build "$w/camera.lsrk" --lean --release --emit-abi "$w/abi" --static-lib "$w/libcamera.a" > "$w/build.log"
-"$LASER" build "$w/camera.lsrk" --lean --release --target=wasm32 -o "$w/camera.wasm" > "$w/wasm.log"
+"$LASER" build "$w/camera.lsrk" --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o "$w/camera.wasm" > "$w/wasm.log"
 if [[ ${1:-} == build ]]; then exit; fi
 export CAM_LIB="$w"
 if [[ ${1:-} == bench ]]; then
@@ -23,9 +23,13 @@ fi
 python3 oracle/record.py "$w"
 cmp "$w/rect.tsv" oracle/rect.tsv
 cmp "$w/rigs.tsv" oracle/rigs.tsv
+cmp "$w/digest.tsv" oracle/digest.tsv
 cat "$w/camera.lsrk" oracle/rect.lsrk oracle/rigs.lsrk > "$w/tests.lsrk"
 python3 oracle/replay.py >> "$w/tests.lsrk"
 "$LASER" test "$w/tests.lsrk" | tee "$w/tests.log"
+clang -O3 -ffp-contract=off -I"$w/abi" oracle/digest.c "$w/libcamera.a" -lm -o "$w/digest"
+"$w/digest" < oracle/digest.tsv > "$w/results"
+cmp "$w/results" oracle/digest.tsv
 node oracle/wasm.mjs "$w/camera.wasm" | tee "$w/wasm.rows"
 python3 oracle/faults.py
 bash oracle/integrate.sh "$w"
