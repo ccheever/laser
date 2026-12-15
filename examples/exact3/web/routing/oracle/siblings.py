@@ -87,5 +87,7 @@ def exercise(w,rust,run,stage,clean):
     stage.update(totals(res.stdout),exit=res.returncode,failing_names=names(res.stdout),calls=dict(calls),
                  published=len(files),differences=sorted(k for k in files.keys()|expected.keys() if files.get(k)!=expected.get(k)))
     print('with providers',stage.get('passed'),stage.get('failed'),stage['published'],len(stage['differences']),flush=True)
+    from reach import fixtures
+    fixtures(res.stdout,trace)
     assert calls['history_scroll'] and calls['expr_script'] and calls['session'] and files==expected
     if res.returncode:raise RuntimeError('linked provider tests failed: '+str(names(res.stdout)))

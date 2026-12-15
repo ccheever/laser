@@ -91,7 +91,7 @@ The raw benchmark includes call, allocation and UTF-8 costs. Keep Rust
 until paired primary and integrated results establish parity.
 
 The implementation has 2,070 top-level K lines. Scaffolding is separate. There are
-689 Rust adapter lines and 1,580 lines of oracle, private tests and drivers
+689 Rust adapter lines and 1,619 lines of oracle, private tests and drivers
 under oracle, excluding input vectors and diagnostics.
 
 ## Verification boundaries
@@ -115,3 +115,10 @@ per thread and entry. The shorter writer keys count finished writes.
 The checks overlap. They cannot be added as distinct test cases.
 
 See [provider reproducers](repro/README.md) and [handoff](NOTES.md).
+
+
+[Library reach](oracle/library.tsv) groups completed bindings by the
+original test thread. A dash identifies the active tests with no recorded
+K return. The seeded quadratic walk reaches field splitting while its
+deliberate linear search stays in Rust. The fixture reach file is
+collected from the joined publication run, including ignored tests.
