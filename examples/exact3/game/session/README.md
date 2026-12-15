@@ -18,7 +18,7 @@ payload alternatives use a tag beside the payload. Callbacks become requests and
 completions. The unit view store selects the single view path. Reexports retain
 their dependency's type. Debug controls are included.
 
-### src/arrive.rs 
+### src/arrive.rs
 
 Shelf owns upload progress and layer budget.
 
@@ -44,7 +44,7 @@ Shelf owns upload progress and layer budget.
 | `Session::shelve_with` | `gs_shelve_with` |
 | `Session::arrives` | `gs_arrives` |
 
-### src/clock.rs 
+### src/clock.rs
 
 Clock owns elapsed credit and presentation flags.
 
@@ -62,7 +62,7 @@ Clock owns elapsed credit and presentation flags.
 | `Clock::rest` | `gs_clock_rest` |
 | `Clock::resting` | `gs_clock_resting` |
 
-### src/deliver.rs 
+### src/deliver.rs
 
 Queue owns history, retained entries, checkpoints and per-reader credit.
 
@@ -79,12 +79,14 @@ Queue owns history, retained entries, checkpoints and per-reader credit.
 | `DeliverySeed::Early` | `GsDeliverySeed.Early` |
 | `Reader` | `GsReader` |
 | `Entry` | `GsEntry` |
+| `Entry::Out {history, out}` | `GsEntry.Out` |
+| `Entry::Replaced {old, new}` | `GsEntry.Replaced` |
 | `Unread` | `GsUnread` |
 | `Unread::lost` | `GsUnread.lost` |
 | `Unread::entries` | `GsUnread.entries` |
 | `Unread::history` | `GsUnread.history` |
 
-### src/devices/data.rs 
+### src/devices/data.rs
 
 Caller lends raw inputs. Rules retain validated controls.
 
@@ -124,7 +126,7 @@ Caller lends raw inputs. Rules retain validated controls.
 | `Held::Action` | `GsHeld.Action` |
 | `Session::binding_visits` | `gs_binding_visits` |
 
-### src/devices/travel.rs 
+### src/devices/travel.rs
 
 Capture owns motion and scroll residuals.
 
@@ -136,7 +138,7 @@ Capture owns motion and scroll residuals.
 | `Session::wants_pointer` | `gs_wants_pointer` |
 | `Session::wants_canvas_wheel` | `gs_wants_canvas_wheel` |
 
-### src/devices.rs 
+### src/devices.rs
 
 Rules own bindings, hub, held inputs and capture.
 
@@ -158,7 +160,7 @@ Rules own bindings, hub, held inputs and capture.
 | `Session::resume` | `gs_resume` |
 | `Session::resume_physical` | `gs_resume_physical` |
 
-### src/hosted/native.rs 
+### src/hosted/native.rs
 
 Origin retains typed arguments. Session charges simulation time.
 
@@ -172,7 +174,7 @@ Origin retains typed arguments. Session charges simulation time.
 | `Session::discard_confirmed` | `gs_discard_confirmed` |
 | `Session::advance_timed` | `gs_advance_timed` |
 
-### src/hosted.rs 
+### src/hosted.rs
 
 Session owns generation and retirement.
 
@@ -180,7 +182,7 @@ Session owns generation and retirement.
 |---|---|
 | `Session::rebuild` | `gs_rebuild` |
 
-### src/keys.rs 
+### src/keys.rs
 
 Renderer retains shader registrations.
 
@@ -191,7 +193,7 @@ Renderer retains shader registrations.
 | `Session::prepare_shader_keys` | `gs_prepare_shader_keys` |
 | `Session::commit_shader_keys` | `gs_commit_shader_keys` |
 
-### src/lib.rs 
+### src/lib.rs
 
 Session retains the world, renderer, origin, pending commands and poison guard.
 
@@ -240,7 +242,7 @@ Session retains the world, renderer, origin, pending commands and poison guard.
 | `Session::rewind` | `gs_rewind` |
 | `Session::confirm` | `gs_confirm` |
 
-### src/live.rs 
+### src/live.rs
 
 Session advances its clock and commits pending frames.
 
@@ -264,7 +266,7 @@ Session advances its clock and commits pending frames.
 | `Session::report` | `gs_report` |
 | `Session::report_bytes` | `gs_report_bytes` |
 
-### src/origin.rs 
+### src/origin.rs
 
 Origin owns arguments and game dispatch.
 
@@ -279,7 +281,7 @@ Origin owns arguments and game dispatch.
 | `Origin::supplied` | `gs_origin_supplied` |
 | `split_with_content` | `gs_split_with_content` |
 
-### src/publications/work.rs 
+### src/publications/work.rs
 
 Publication reader owns counters.
 
@@ -287,7 +289,7 @@ Publication reader owns counters.
 |---|---|
 | `PublicationReader::work` | `gs_publication_reader_work` |
 
-### src/publications.rs 
+### src/publications.rs
 
 Each reader retains its own snapshot and epoch.
 
@@ -299,7 +301,7 @@ Each reader retains its own snapshot and epoch.
 | `Session::publication_history` | `gs_publication_history` |
 | `Session::take_publications` | `gs_take_publications` |
 
-### src/refusal.rs 
+### src/refusal.rs
 
 Failure value owns arguments and diagnostic bytes.
 
@@ -327,7 +329,7 @@ Failure value owns arguments and diagnostic bytes.
 | `refusal::invalid_time` | `gs_refusal_invalid_time` |
 | `refusal::decode_error` | `gs_refusal_decode_error` |
 
-### src/reload.rs 
+### src/reload.rs
 
 Staged session owns candidate and temporary fork.
 
@@ -356,7 +358,7 @@ Staged session owns candidate and temporary fork.
 | `Session::reconcile_actions` | `gs_reconcile_actions` |
 | `Session::holding_actions` | `gs_holding_actions` |
 
-### src/seed.rs 
+### src/seed.rs
 
 Caller selects development faults.
 
@@ -446,7 +448,7 @@ Caller selects development faults.
 | `Seed::TimedClockSettled` | `GsSeed.TimedClockSettled` |
 | `Seed::RebuildCommitsFirst` | `GsSeed.RebuildCommitsFirst` |
 
-### src/settings.rs 
+### src/settings.rs
 
 Player owns bindings and sorted volumes outside saves.
 
@@ -467,7 +469,7 @@ Player owns bindings and sorted volumes outside saves.
 | `Session::volumes` | `gs_volumes` |
 | `Session::settings` | `gs_settings` |
 
-### src/tape.rs 
+### src/tape.rs
 
 Session owns the tape until detached.
 
@@ -483,7 +485,7 @@ Session owns the tape until detached.
 | `Session::tape` | `gs_tape` |
 | `Session::untape` | `gs_untape` |
 
-### src/views.rs 
+### src/views.rs
 
 Session owns slots, targets and the dirty index.
 
@@ -519,7 +521,25 @@ Session owns slots, targets and the dirty index.
 | core | game/core |
 | Adding, Renderer | game/render-core |
 | POINTER_MOTION, AxisConfig, Bindings, GamepadAxis, GamepadButton, PointerButton | game/input |
-| refusal::{binding_row, bindings_refusal, wheel_unavailable} | gs_binding_row, gs_bindings_refusal, gs_wheel_unavailable |
+| refusal::{binding_row, bindings_refusal, wheel_unavailable} | gs_refusal_binding_row, gs_bindings_refusal, gs_refusal_wheel_unavailable |
+| ScenePicture | GsScenePicture |
 | scene_start, scene_focus, scene_key, scene_advance, scene_present, scene_close | AppKit host owns FFI handles and invokes gs_scene_* |
 | elapsed_level main | gs_elapsed_level owns the elapsed time script |
 
+
+## Clock integration
+
+`./check.sh build` builds the K library without a Rust checkout. The full
+check compiles the reference with Cargo offline and locked. Its test caller
+logs each operation through a transparent clock proxy. Only the import and
+doc comment syntax in that temporary caller differ. The original tests run
+again unchanged in a fresh scratch copy with the generated K bindings in an
+external rlib. The session crate keeps its unsafe code ban. The clock adapter
+converts duration and panic results, and maps development seeds to K tags.
+Only this module is replaced in the first slice. `./check.sh bench` runs
+the matched reading benchmark. See [research](research.md) for limitations.
+
+The first harness contains 69 lines of trace capture, 48 benchmark lines,
+115 Python driver lines, 35 K replay lines and 30 Wasm runner lines.
+The adapter is 43 Rust lines plus 22 Python overlay lines. All counts exclude
+generated bindings and vectors. None count toward production coverage.

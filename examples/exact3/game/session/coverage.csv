@@ -2,7 +2,7 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/session/examples/appkit/session.rs,129,example,untouched,0,,
 game/session/examples/elapsed_level.rs,184,example,untouched,0,,
 game/session/src/arrive.rs,387,src,untouched,0,,
-game/session/src/clock.rs,188,src,untouched,0,,
+game/session/src/clock.rs,188,src,complete,2,types.lsrk clock.lsrk,Sampling credit rest and phase with development faults
 game/session/src/deliver.rs,270,src,untouched,0,,
 game/session/src/devices.rs,889,src,untouched,0,,
 game/session/src/devices/data.rs,223,src,untouched,0,,
@@ -28,7 +28,7 @@ game/session/tests/admit/transaction.rs,166,test,untouched,0,,
 game/session/tests/alloc.rs,60,test,untouched,0,,
 game/session/tests/alloc/counter.rs,57,test,untouched,0,,
 game/session/tests/arrives.rs,545,test,untouched,0,,
-game/session/tests/clock.rs,197,test,untouched,0,,
+game/session/tests/clock.rs,197,test,replayed,2,oracle/clock.lsrk,All nine cases plus boundaries and seeded traces
 game/session/tests/devices.rs,397,test,untouched,0,,
 game/session/tests/input_order.rs,288,test,untouched,0,,
 game/session/tests/lit.rs,231,test,untouched,0,,
