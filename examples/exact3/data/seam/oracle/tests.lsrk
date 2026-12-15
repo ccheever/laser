@@ -405,3 +405,21 @@ fn seam_test_network(op,value,prior: u32,ask: bool,result,state: u32,prompts: bo
 		else if action==5: seen=fact
 		else: return false
 	return false
+
+fn seam_test_generation(message,published: Slice[u8],held,rest: u32,same,different: bool) -> bool:
+	facets no_gc, fuel
+	var slots: FixedArray[u32,9]=fixed_new()
+	var data: FixedArray[u8,32]=fixed_new()
+	var dst: FixedArray[u8,32]=fixed_new()
+	let steps=b"\x00\x01\x02\x06\x08\x03\x02\x07\x06\x08\x07\x07"
+	for i in 0..<steps.len:
+		let result=seam_retirement_step(edit slots: slots.as_mut_slice(),edit data: data.as_mut_slice(),op: as_u32(steps[i]),id: 1,message:,edit dst: dst.as_mut_slice())
+		if i==3 and result!=held: return false
+		if i==4:
+			if result!=SEAM_NONE: return false
+			continue
+		if result==SEAM_NONE: return false
+		if i==8 and result!=rest: return false
+		if i==9 and not gr_eq(a: data.as_slice().take(result),b: published): return false
+		if i==11 and result!=0: return false
+	return seam_retirement_same(left: 1,right: 1)==same and seam_retirement_same(left: 1,right: 2)==different

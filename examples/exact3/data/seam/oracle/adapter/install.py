@@ -24,7 +24,11 @@ with (root/'data/seam/Cargo.toml').open('a') as f:f.write('\nseam-k={path="../..
 with (src/'lib.rs').open('a') as f:f.write('\nmod wire;\n')
 adapter=Path(__file__).parent
 (src/'wire.rs').write_text((adapter/'wire.rs').read_text().replace('exact_data_seam::','crate::')+(adapter/'convert.rs').read_text()+(adapter/'values.rs').read_text())
-changed=[]
+# Retirement has no inline tests. Its private representation changes
+# to separate K slot ownership from the Rust read-loan lifetime.
+assert '#[test]' not in (src/'retirement.rs').read_text()
+shutil.copy(adapter/'retirement.rs',src/'retirement.rs')
+changed=['retirement//'+name for name in ('instance','retire','eq','failure','strong_count','clone','drop','default')]
 def replace(file,name,body,scope=''):
     path=src/(file+'.rs')
     text=path.read_text()

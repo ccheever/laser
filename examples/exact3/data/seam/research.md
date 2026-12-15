@@ -365,3 +365,15 @@ absent offer from a bad address. A full one-byte cache can publish the
 negative row for a one-byte setting without asking for more storage.
 Native diagnostic checks include invalid UTF-8, invalid status, exact
 fit and both short prefix and short quote destinations.
+
+## Retirement
+
+Each host handle holds a K slot table for its current generation and
+immediate successor. K controls the reference count, failure bytes,
+publication, generation switch and stale or exhausted slots. A fresh
+window detaches the successor from retired data so the last handle can
+free a retired window. Rust leases the immutable prefix through OnceLock,
+provides the synchronization and passes opaque Arc identities to K for
+comparison. Additional traces retain the old loan through a second
+retirement, clone both before and after retirement and drop in varying
+orders. Empty text remains distinct from an active generation.
