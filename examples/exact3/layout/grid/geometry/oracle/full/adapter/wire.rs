@@ -49,7 +49,7 @@ macro_rules! call {
         let count = gd_native::gd_geometry_call($src, &mut dst).unwrap();
         assert!(
             count > 0,
-            "grid geometry refused an invalid axis or overflowing offset"
+            "grid geometry refused an invalid axis, calculation index or overflowing offset"
         );
         dst
     }};

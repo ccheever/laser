@@ -517,18 +517,32 @@ impl ItemGeometry {
     }
 }
 
+// Defer missing-index failures to K. Projection also sees fields the
+// natural-height walk skips after a conclusive earlier test.
+fn missing(v: LengthValue, calc: &CalcTable) -> bool {
+    matches!(v, LengthValue::Calc(id) if id.0 as usize >= calc.gd_geo_table().1.len())
+}
+fn basis_reply(v: LengthValue, calc: &CalcTable) -> u32 {
+    if missing(v, calc) {
+        2
+    } else {
+        v.reads_basis(calc) as u32
+    }
+}
 fn tree_row_tag(t: &GridTrackSize, calc: &CalcTable, out: &mut Vec<u32>) {
     use GridTrackSize::*;
+    let operand = |v, shift: u32| {
+        let reply = basis_reply(v, calc);
+        ((reply & 1) << (8 + shift)) | ((reply >> 1) << (10 + shift))
+    };
     let tag = match t {
         Auto => 0,
         MinContent => 1,
         MaxContent => 2,
-        Length(v) => 3 | ((v.reads_basis(calc) as u32) << 8),
+        Length(v) => 3 | operand(*v, 0),
         Fr(_) => 4,
-        FitContent(v) => 6 | ((v.reads_basis(calc) as u32) << 8),
-        MinLength([a, b]) => {
-            7 | ((a.reads_basis(calc) as u32) << 8) | ((b.reads_basis(calc) as u32) << 9)
-        }
+        FitContent(v) => 6 | operand(*v, 0),
+        MinLength([a, b]) => 7 | operand(*a, 0) | operand(*b, 1),
         MinMax(pair) => {
             out.push(5);
             tree_row_tag(&pair.0, calc, out);
@@ -553,10 +567,16 @@ fn length_tag(v: LengthValue) -> u32 {
 
 fn node_words(x: &mut Vec<u32>, tree: &dyn LayoutTree, node: NodeKey, s: &BoxStyle) {
     let calc = tree.calc_table();
-    let resolve = |value| match resolve_length(value, None, calc) {
-        Ok(None) => (0, 0),
-        Ok(Some(x)) => (1, x.raw() as u32),
-        Err(_) => (2, 0),
+    let resolve = |value| {
+        if missing(value, calc) {
+            (3, 0)
+        } else {
+            match resolve_length(value, None, calc) {
+                Ok(None) => (0, 0),
+                Ok(Some(x)) => (1, x.raw() as u32),
+                Err(_) => (2, 0),
+            }
+        }
     };
     let (size, raw) = resolve(s.size[1]);
     let (minimum, min_raw) = resolve(s.min_size[1]);
@@ -572,7 +592,7 @@ fn node_words(x: &mut Vec<u32>, tree: &dyn LayoutTree, node: NodeKey, s: &BoxSty
     let source = tree
         .leaf_source(node)
         .flatten()
-        .is_some_and(|x| x.natural_block_is_final());
+        .map_or(2, |x| x.natural_block_is_final() as u32);
     let words: [u32; 38] = [
         s.display as u32,
         s.position as u32,
@@ -594,7 +614,7 @@ fn node_words(x: &mut Vec<u32>, tree: &dyn LayoutTree, node: NodeKey, s: &BoxSty
         g.left.raw() as u32,
         s.columns.is_some() as u32,
         s.grid_container.auto_repeat[1].is_some() as u32,
-        s.gap[1].reads_basis(calc) as u32,
+        basis_reply(s.gap[1], calc),
         (!tree.text(node).is_empty()) as u32,
         tree.text_style(node).properties.is_some() as u32,
         (d.percentage[1] != 0) as u32,
@@ -604,9 +624,9 @@ fn node_words(x: &mut Vec<u32>, tree: &dyn LayoutTree, node: NodeKey, s: &BoxSty
         s.flex_direction as u32,
         length_tag(s.flex_basis),
         tree.has_measured_leaf(node) as u32,
-        source as u32,
-        s.min_size[1].reads_basis(calc) as u32,
-        s.max_size[1].reads_basis(calc) as u32,
+        source,
+        basis_reply(s.min_size[1], calc),
+        basis_reply(s.max_size[1], calc),
         0,
         word_count(children.len()),
         word_count(tracks),
@@ -627,7 +647,9 @@ pub(crate) fn natural_grid_item(tree: &dyn LayoutTree, node: NodeKey, s: &BoxSty
             keys: Default::default(),
             unproven: false,
         };
-        let answer = reference::natural_grid_item(&proxy, node, s);
+        let answer = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            reference::natural_grid_item(&proxy, node, s)
+        }));
         for k in proxy.keys.into_inner() {
             let parent = tree.parent(k).unwrap();
             let index = visits.iter().position(|&id| id == parent).unwrap();
@@ -640,6 +662,10 @@ pub(crate) fn natural_grid_item(tree: &dyn LayoutTree, node: NodeKey, s: &BoxSty
             visits.push(k);
             node_words(&mut x, tree, k, tree.style(k));
         }
+        let answer = answer.unwrap_or_else(|payload| {
+            crate::capture::record(&x, &[]);
+            std::panic::resume_unwind(payload)
+        });
         crate::capture::record(&x, &[answer as u32, 0, 0]);
         answer
     }

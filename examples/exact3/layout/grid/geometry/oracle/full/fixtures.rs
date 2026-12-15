@@ -873,3 +873,49 @@ fn gd_calc_index_order() {
         s = BoxStyle::default();
     }
 }
+
+#[test]
+fn gd_natural_calc_order() {
+    use GridTrackSize::{FitContent, Fr, Length, MinLength, MinMax};
+    use LengthValue::*;
+    let mut t = SimpleTree::default();
+    let mut s = BoxStyle {
+        display: Display::Grid,
+        ..Default::default()
+    };
+    let root = t.insert(None, s.clone());
+    let tree = crate::capture::Visits {
+        tree: &t,
+        keys: Default::default(),
+        unproven: true,
+    };
+    let check = |s: &BoxStyle| natural_grid_item(&tree, root, s);
+    let absent = Calc(CalcId(0));
+    s.size[1] = absent;
+    assert!(!check(&s));
+    s.size[1] = Auto;
+    s.min_size[1] = absent;
+    must_panic(|| check(&s));
+    s.min_size[1] = Auto;
+    s.gap[1] = absent;
+    must_panic(|| check(&s));
+    s.display = Display::None;
+    assert!(!check(&s));
+    s.display = Display::Block;
+    must_panic(|| check(&s));
+    s.display = Display::Grid;
+    s.gap[1] = Px(0.);
+    for track in [
+        Length(absent),
+        FitContent(absent),
+        MinLength([absent, Px(0.)]),
+        MinLength([Px(0.), absent]),
+    ] {
+        s.grid.rows = vec![track.clone()];
+        must_panic(|| check(&s));
+        s.grid.rows = vec![MinMax(Box::new((Fr(1.), track)))];
+        assert!(!check(&s));
+    }
+    s.grid.rows = vec![MinLength([Percent(0.), absent])];
+    assert!(!check(&s));
+}

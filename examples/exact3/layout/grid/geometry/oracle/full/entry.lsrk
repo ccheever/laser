@@ -90,6 +90,7 @@ pub fn gd_geometry_call(src: Slice[u32], edit dst: Slice[u32]) -> u32:
 		return 3
 	if op==26:
 		let v=gd_natural_decide(nodes: src.tail(2).take(src[1]), rows: src.tail(2+src[1]), root: 0, depth: 12, budget: 64, check_hint: true, live: true)
+		if v==GD_NATURAL_BAD_CALC: return 0
 		dst[0]=v&1
 		dst[1]=0
 		dst[2]=0
