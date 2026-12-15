@@ -10,6 +10,8 @@ def substitution(name, body):
         return 'if last!=2 || out_ret!=3 { return Ok(out_ret); } out_ret=2;'
     if name=='st_register':
         return 'if out_ret<0 { return Ok(out_ret); } out_ret=-1;'
+    if name=='st_work':
+        return 'if event!=3 { return Ok(out_ret); } work.probes=0; work.nodes=0; work.tokens=0; work.values=0; work.near=0; work.joined=0;'
     if name=='st_bind':
         return 'if errors.is_empty() || errors[0]!=0 { return Ok(out_ret); } errors[0]=2;'
     if name=='st_table':

@@ -116,6 +116,13 @@ pub fn generate() {
             [".scene", ".Scene", ".scene.", "scene", "", ".x.scene"][i % 6]);
         let selected = std::path::Path::new(&entry).extension().is_some_and(|e| e == "scene");
         assert_eq!(k::st_directory(2, 1, entry.as_bytes(), i % 2 == 0).unwrap(), if selected {3} else {2}, "{entry:?}");
+        let mut work = k::StWork::default();
+        let n = i as u64;
+        for (event, count, extra) in [(0,n,2*n), (1,n+1,0), (2,3*n,0), (0,1,3), (3,n+4,n+5)] {
+            assert!(k::st_work(&mut work,event,count,extra).unwrap());
+        }
+        assert_eq!([work.tokens,work.values,work.nodes,work.joined,work.probes,work.near],
+                   [n+1,n+1,3*n,2*n+3,n+4,n+5], "work {i}");
         header(line.as_bytes(), false);
         args(&words, false);
         let mut path = String::from(if i % 5 == 0 { "path:" } else { "bytes:" });

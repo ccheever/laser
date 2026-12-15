@@ -119,6 +119,23 @@ def integrate(here, out, root, run, env, timings=False):
     body=body.replace('        for t in &description.tools {', '        for group in &mut listed { group.seen.resize(description.tools.len()*4, 0); }\n        for t in &description.tools {')
     body=body.replace('        Commands(&description).check_command_extents()', '        for group in &mut listed { group.finish(); }\n        Commands(&description).check_command_extents()')
     desc.write_text(body)
+    replace('scene','    fn visit(&self)', '    /// Names every scene', 'charge_work')
+    replace('scene','    let work = Work {','    let mut diagnostics:', 'work')
+    body=scene.read_text().replace('    values: u64,','    work: Cell<st_k::StWork>,').replace('    nodes: Cell<u64>,','')
+    body=body.replace('        values: 0,','        work: Cell::new(st_k::StWork::default()),').replace('        nodes: Cell::new(0),','')
+    body=body.replace('let (mut parsed, mut tokens, mut joined) = (Vec::new(), 0, 0);','let mut parsed = Vec::new();')
+    body=body.replace('tokens += lexed.len() as u64;', 'let tokens = lexed.len() as u64;').replace('joined += bytes;', 'c.charge_work(0, tokens, bytes);')
+    body=body.replace('self.values += ctx.visited;', 'self.charge_work(1, ctx.visited, 0);')
+    for amount in ['work[0]', 'summary[4]']:
+        body=body.replace('self.nodes.set(self.nodes.get()+'+amount+');','self.charge_work(2, '+amount+', 0);')
+    scene.write_text(body)
+    # Public limits and the implementation must read the same K constants.
+    limits=dict(re.findall(r'^const ST_(\w+): u(?:32|64)=(\d+)$',(here/'types.lsrk').read_text(),re.M))
+    lib=src/'lib.rs'
+    body,count=re.subn(r'^pub const (\w+): (u32|u64|usize) = .*?;$',
+        lambda m:f'pub const {m[1]}: {m[2]} = {limits[m[1]]};',lib.read_text(),flags=re.M)
+    assert count==11
+    lib.write_text(body)
     rate=re.search(r'const ST_NEAR_PER_BYTE: u64=(\d+)',(here/'types.lsrk').read_text())[1]
     with (out/'abi/st.rs').open('a') as abi:
         abi.write('\npub const NEAR_PER_BYTE:u64='+rate+';\n')
