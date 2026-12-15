@@ -350,3 +350,27 @@ pub fn test_sc_protocol_target() -> bool:
 	if sc_target_matches(tag: 1,first: 7,second: 2,entity: true,index: 7,generation: 2): return false
 	if sc_target_matches(tag: 0,first: 7,second: 2,entity: true,index: 7,generation: 3): return false
 	return sc_target_matches(tag: 0,first: 7,second: 2,entity: true,index: 7,generation: 2)
+
+fn sc_test_origin(tag,n: u32, sequence: Slice[u8]) -> bool:
+	var state: FixedArray[u32,2]=fixed_new()
+	for i in 0..<sequence.len:
+		let req=sc_origin(edit st: state.as_mut_slice(),tag:,sources: n,ok: true)
+		if req!=as_u32(sequence[i]): return false
+		if req==8 and state[1]!=i: return false
+	return sc_origin(edit st: state.as_mut_slice(),tag:,sources: n,ok: false)==10
+
+@export_abi
+pub fn test_sc_protocol_start() -> bool:
+	if not sc_test_origin(tag: 0,n: 0,sequence: b"\x01\x02\x00"): return false
+	if not sc_test_origin(tag: 1,n: 0,sequence: b"\x03\x00"): return false
+	if not sc_test_origin(tag: 2,n: 0,sequence: b"\x04\x05\x06\x07\x00"): return false
+	if not sc_test_origin(tag: 3,n: 2,sequence: b"\x08\x08\x09\x00"): return false
+	if not sc_test_origin(tag: 3,n: 0,sequence: b"\x09\x00"): return false
+	if not sc_test_origin(tag: 4,n: 0,sequence: b"\x0b"): return false
+	if not sc_has_action(data: b"\x02\x00\x00\x00go",name: b"go"): return false
+	if sc_has_action(data: b"\x02\x00\x00\x00go",name: b"g"): return false
+	if sc_settings(motion: true,contrast: false,dark: true)!=13: return false
+	let seq=b"\x01\x02\x03\x03\x00"
+	for i in 0..<seq.len:
+		if sc_view_request(phase: i,count: 2)!=as_u32(seq[i]): return false
+	return true

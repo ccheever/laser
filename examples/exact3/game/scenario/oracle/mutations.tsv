@@ -124,3 +124,6 @@ protocol	if ids[i]==id: return i	if ids[i]!=id: return i
 protocol	target.second==generation	target.second!=generation
 protocol	hex[v>>4]	hex[v&15]
 protocol	return tag<=2	return tag<2
+protocol	if origin.sources!=0: st[0]=8	if origin.sources==0: st[0]=8
+protocol	if phase-2<count: return 3	if phase-2<=count: return 3
+protocol	if dark: flags+=4	if dark: flags+=2

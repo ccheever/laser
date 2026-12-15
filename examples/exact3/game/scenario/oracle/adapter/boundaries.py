@@ -26,6 +26,19 @@ def boundaries(src,body):
         });
         normalize_names(&mut actions);
         Self{player,actions}""")
+    code=body(code,'pub(crate) fn make(',(here/'view.rs').read_text())
+    code=body(code,'fn from(value: PersonSettings)',"""
+        let flags=scenario_k::sc_settings(value.reduced_motion,value.increased_contrast,value.dark).unwrap();
+        Self{reduced_motion:flags&1!=0,increased_contrast:flags&2!=0,dark:flags&4!=0,
+            #[cfg(debug_assertions)] prove_present:flags&8!=0,
+            #[cfg(debug_assertions)] prove_scratch:flags&16!=0}""")
+    code=body(code,'pub(crate) fn has(', """
+        let mut data=Vec::new();
+        for name in &self.actions {
+            data.extend((name.len() as u32).to_le_bytes());
+            data.extend(name.as_bytes());
+        }
+        scenario_k::sc_has_action(&data,action.as_bytes()).unwrap()""")
     code=body(code,'fn normalize(&mut self)', '        normalize_names(&mut self.actions);')
     code+="""
 fn normalize_names(names:&mut Vec<String>){

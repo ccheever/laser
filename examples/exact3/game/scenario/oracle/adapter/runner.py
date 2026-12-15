@@ -4,6 +4,8 @@ here=Path(__file__).parent
 def run_overlay(src,body):
     p=src/'run.rs'
     code=p.read_text()
+    a=code.index('        let start = scenario',code.index('    fn open<G:'))
+    code=code[:a]+(here/'origin.rs').read_text()+code[code.index('        sim.hold_confirmation();',a):]
     code=code.replace('let mut stopped = None;', 'let mut stopped = 0u32;')
     code=code.replace('if let Some(at) = stopped {','if stopped!=0 { let at=stopped;')
     start=code.index('            if matches!(status, Status::Failed')
