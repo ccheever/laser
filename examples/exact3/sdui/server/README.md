@@ -345,7 +345,7 @@ every possible mutation will be rejected.
 | Source | Lines |
 |---|---:|
 | K implementation | 5,927 |
-| Vendored K, including unused modules | 32,279 |
+| Vendored K, including unused modules | 32,265 |
 | Rust oracle and timing | 3,063 |
 | K replay helpers | 823 |
 | K private regression tests | 189 |
