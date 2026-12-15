@@ -107,8 +107,12 @@ def generated():
 
 def main():
     global phase
-    # Serialize Cargo users of a shared target, including doctests.
-    lock = (tmp / "workspace.lock").open("a")
+    # Host has a separate copied workspace. Benchmark executables share
+    # the same name across packages, so serialize those runs as well.
+    if bench:
+        shared = (tmp / "workspace.lock").open("a")
+        fcntl.flock(shared, fcntl.LOCK_EX)
+    lock = (tmp / "host-workspace.lock").open("a")
     fcntl.flock(lock, fcntl.LOCK_EX)
     raw = "\n".join(p.read_text() for p in sorted(root.glob("*.lsrk")))
     base = Path(os.environ.get("EXACT3_BASE_K", root.parents[len(Path(crate).parts)-1] / "base"))
