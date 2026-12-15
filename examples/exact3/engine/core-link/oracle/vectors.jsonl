@@ -370,6 +370,8 @@
 ["cli",["app.plan"],[null],2,"","usage: exact-core-link <app.plan> <core-links.rs> [--images] [--tier2] [--app-module-development] | --font-stacks <app.plan> <out.json> | <query>... <app.plan>\nqueries: --has-images --has-tier2 --has-clock --has-app-sources --has-video --has-transforms --has-layout-motion --has-clipboard-writer=<app.json> --has-hrefs --has-vectors --has-fonts --has-font-typography --has-color-scheme --has-accent-color --has-colour-roles --has-dialogs --has-routes --tier2-text --has-paragraphs\n",null]
 ["cli",["--has-images","absent.plan"],[20,null],1,"","read absent.plan: No such file or directory (os error 2)\n",null]
 ["cli",["--has-images","corrupt.plan"],[20,null],1,"","decode corrupt.plan: Truncated { needed: 4, available: 3 }\n",null]
+["cli",["--has-","app.plan"],[null,null],2,"","unknown plan query: --has-\n",null]
+["cli",["--has-clipboard-writer=","app.plan"],[25,null],0,"0\n","",null]
 ["cli",["--has-unknown","app.plan"],[null,null],2,"","unknown plan query: --has-unknown\n",null]
 ["cli",["--has-images","--bad","app.plan"],[20,null,null],2,"","unknown plan query: --bad\n",null]
 ["cli",["--has-clipboard-writer=app.json","copy.plan"],[25,null],0,"1\n","",null]

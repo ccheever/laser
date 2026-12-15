@@ -207,3 +207,17 @@ pub fn test_cl_manifest_unknown_code() -> bool:
 	facets fuel
 	var dst: FixedArray[u8, 64]=fixed_new()
 	return cl_json_error(code: 36,pos: 0,edit dst: dst.as_mut_slice())==CP_DISPLAY_NONE
+
+@export_abi
+pub fn test_cl_cli_small_buffer() -> bool:
+	facets fuel
+	var st: FixedArray[u32, 6]=fixed_new()
+	var ends: FixedArray[u32, 3]=fixed_new()
+	var answers: FixedArray[u8, 2]=fixed_new()
+	st[0]=3
+	st[2]=2
+	if cl_step(args: b"",ends: ends.as_slice(),result: 0,edit state: st.as_mut_slice(),edit answers: answers.as_mut_slice().take_mut(1))!=CP_DISPLAY_NONE: return false
+	st[0]=21
+	st[2]=1
+	if cl_step(args: b"",ends: ends.as_slice(),result: 1,edit state: st.as_mut_slice(),edit answers: answers.as_mut_slice())!=6: return false
+	return answers[0]==48 and answers[1]==10
