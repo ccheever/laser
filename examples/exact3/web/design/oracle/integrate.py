@@ -10,8 +10,12 @@ dest=work/'workspace'
 
 def stage_tree():
     dest.mkdir(exist_ok=True)
+    forma=dest/'forma'
+    if forma.is_dir() and not forma.is_symlink():
+        shutil.copytree(tree/'forma',forma,dirs_exist_ok=True,symlinks=True)
+        (forma/'src/lib.rs').touch()
     for path in tree.iterdir():
-        if path.name not in ('web','target','.git') and not (dest/path.name).is_symlink():
+        if path.name not in ('web','target','.git') and not (dest/path.name).exists() and not (dest/path.name).is_symlink():
             (dest/path.name).symlink_to(path,target_is_directory=path.is_dir())
     (dest/'target').mkdir(exist_ok=True)
     shutil.copytree(tree/'web',dest/'web',dirs_exist_ok=True,symlinks=True)

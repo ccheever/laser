@@ -1,0 +1,89 @@
+"""Rebuild unmodified tests and retain failures in both configurations."""
+import json, os, re, shutil, subprocess, sys
+from integrate import dest, execute, routes, stage_tree, targeted, tree
+from capture import capture
+from stage import root, work
+from adapter.install import install, add_sources
+from forma import adapt
+from join_edits import edits
+
+def save(key,value):
+    (work/(key+'.json')).write_text(json.dumps(value,indent=2)+'\n')
+    return value
+
+def read(key):
+    return json.loads((work/(key+'.json')).read_text())
+
+def scoped():
+    # Keep a separate scoped link with Forma. The broad run leaves the
+    # dependency graph of the original crate intact outside web.
+    install(tree,dest)
+    add_sources(dest)
+    adapt(tree,dest)
+    os.environ['DESIGN_FORMA']='1'
+    result=execute('linked-forma',True,extra=targeted)
+    save('capture-linked',capture('capture-linked',True))
+    return result
+
+def negative():
+    f=dest/'web/src/tokens.rs'
+    src=f.read_text()
+    normal='k::web_design_prepare_source(original.changes(&shape,same),original.sheet(&shape),false).unwrap()'
+    assert src.count(normal)==1
+    try:
+        f.write_text(src.replace(normal,'0i32'))
+        name='kept_style_edits_compare_script_parts_and_viewport_policy'
+        result=execute('bypass',True,extra=['--test','token_shape','--','--exact',name])
+        assert result['failed']==1 and result['failures']==[name]
+    finally:
+        f.write_text(src)
+    return result
+
+def stock():
+    os.environ.pop('DESIGN_FORMA',None)
+    # A previous supplemental run may have staged a real Forma directory.
+    # Restore the pinned source in scratch before Cargo resolves it again.
+    stage_tree()
+    ref=execute('reference',extra=targeted)
+    save('capture-stock',capture('capture-stock',False))
+    execute('stock-dependent',False,routes)
+    targets=set(re.findall(r'-p exact-static-web (--lib|--test [\w-]+|--doc)',(work/'linked-web.log').read_text()))
+    names=read('linked-web')['failures']
+    if targets and names:
+        extra=[arg for t in sorted(targets) if t!='--doc' for arg in t.split()]
+        if extra:
+            execute('control-web',False,extra=extra+['--','--exact',*names])
+    return ref
+
+def compare():
+    result={name:read(name) for name in ['reference','linked','dependent','linked-web',
+            'linked-forma','capture-linked','capture-stock','stock-dependent','bypass']}
+    if result['linked-web']['failed']:
+        result['control-web']=read('control-web')
+    for a,b in [('linked','reference'),('linked-forma','reference'),('dependent','stock-dependent'),('linked-web','control-web')]:
+        if b not in result: continue
+        first,second=result[a],result[b]
+        first['only_linked']=sorted(set(first['failures'])-set(second['failures']))
+        first['only_stock']=sorted(set(second['failures'])-set(first['failures']))
+    pinned=(root/'oracle/calls.tsv').read_bytes()
+    assert pinned==(work/'capture-stock.tsv').read_bytes()
+    assert pinned==(work/'capture-linked.tsv').read_bytes()
+    assert (work/'capture-stock.jsonl').read_bytes()==(work/'capture-linked.jsonl').read_bytes()
+    result['public_calls']=dict(rows=len(pinned.splitlines())-1,vectors='oracle/calls.tsv',exact=True)
+    return result
+
+def run():
+    stage_tree()
+    edits()
+    install(tree,dest)
+    execute('linked',True,extra=targeted)
+    execute('dependent',True,routes)
+    execute('linked-web',True)
+    scoped()
+    negative()
+    stock()
+    return compare()
+
+if __name__=='__main__':
+    for step in sys.argv[1:]:
+        {'scoped':scoped,'negative':negative,'stock':stock,'compare':compare}[step]()

@@ -1,9 +1,11 @@
 import os, subprocess, shutil, sys
 from stage import root,work,stage
+from forma import assembly
 def edits():
     f=root.parent/'edits'
     subprocess.run([sys.executable,'-B',f/'oracle/join.py',work/'editdep.lsrk'],check=True)
     with (work/'editdep.lsrk').open('a') as out:
+        out.write(assembly())
         for line in stage().splitlines():
             if not line.startswith('from '):
                 out.write(line.expandtabs(2)+'\n')

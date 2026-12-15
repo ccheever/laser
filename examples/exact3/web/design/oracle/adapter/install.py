@@ -93,3 +93,52 @@ def install(tree,dest):
     (dest/'web/src/lib.rs').touch()
     paint=(here.parents[2]/'edits/oracle/adapter/paint_ranges.rs').read_text()
     (dest/'web/src/paint_ranges.rs').write_text('use design as web_edits;\n'+paint)
+
+def add_sources(dest):
+    folder=dest/'web/src'
+    p=folder/'tokens.rs'
+    s=p.read_text()
+    def replace(a,b):
+        nonlocal s
+        assert s.count(a)==1,a
+        s=s.replace(a,b)
+    replace('''*path != entry
+                        && path.starts_with(&app)
+                        && path.extension().is_some_and(|ext| ext == "contract")''',
+        '''k::web_design_graph_import(*path==entry,path.starts_with(&app),
+                    path.extension().is_some_and(|ext|ext=="contract")).unwrap()''')
+    replace('''        if path == self.app.join("app.contract") {
+            return Some(&self.source);
+        }
+        self.imported.get(path).map(String::as_str)''','''        let entry=self.app.join("app.contract");
+        let loan=Overlay::new(&entry,&self.source,&self.imported);
+        let id=k::web_design_source_at(1,1,loan.key(path),&loan.rows).unwrap();
+        match id {
+            0=>None,1=>Some(&self.source),_=>self.imported.get(path).map(String::as_str)
+        }''')
+    replace('''if std::fs::read(path).ok().as_deref() != Some(before.as_bytes()) {''','''let bytes=std::fs::read(path).ok();
+            if !k::web_design_check_imports(true,bytes.is_some(),before.as_bytes(),bytes.as_deref().unwrap_or_default()).unwrap() {''')
+    replace('if expected.is_some_and(|expected| expected != text) {',
+        'if !k::web_design_check_imports(expected.is_some(),true,expected.unwrap_or("").as_bytes(),text.as_bytes()).unwrap() {')
+    start=s.index('        if let Some(checked) =\n')
+    end=s.index('        let checked_plan',start)
+    s=s[:start]+'''        if let Some(checked)=checked {
+            let entry=self.app.join("app.contract");
+            let loan=Overlay::new(&entry,&self.source,&self.imported);
+            let slots=loan.project(Some(&checked.path))?;
+            if slots[1]!=u32::MAX {
+                let row=slots.chunks_exact(2).find(|r|r[1]==u32::MAX).unwrap();
+                let name=loan.names[row[0] as usize-1];
+                *Arc::make_mut(&mut imported).get_mut(name).unwrap()=
+                    std::mem::replace(&mut edited,self.source.clone());
+            }
+        }
+'''+s[end:]
+    s=s[:s.index('fn overlays(')]+'include!("overlay.rs");\n\n'+s[s.index('fn edit_session('):]
+    replace('let (path, before) = design.selected_design().ok_or(','''let selected=design.selected_design();
+    let (path,before)=selected.filter(|_|k::web_design_selection(selected.is_some(),true,true).unwrap()==0).ok_or(''')
+    replace('if contract::design_path(&entry).as_deref() != Some(path) {',
+        'if k::web_design_selection(true,contract::design_path(&entry).as_deref()==Some(path),true).unwrap()==2 {')
+    replace('if params.failed {','if k::web_design_selection(true,true,!params.failed).unwrap()==3 {')
+    shutil.copyfile(here/'overlay.rs',folder/'overlay.rs')
+    p.write_text(s)

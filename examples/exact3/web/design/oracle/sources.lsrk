@@ -1,0 +1,50 @@
+pub fn test_web_design_overlays() -> bool:
+	var loan: FixedArray[u32, 4]=fixed_new()
+	loan[0]=6
+	loan[1]=9
+	loan[2]=3
+	loan[3]=7
+	var dst: FixedArray[u32, 6]=fixed_new()
+	if web_design_source_at(entry: 4, source: 10, path: 4, imports: loan.as_slice())!=10: return false
+	if web_design_source_at(entry: 4, source: 10, path: 6, imports: loan.as_slice())!=9: return false
+	if web_design_source_at(entry: 4, source: 10, path: 0, imports: loan.as_slice())!=0: return false
+	if web_design_source_at(entry: 4, source: 10, path: 4, imports: loan.as_slice().take(3))!=0: return false
+	if web_design_overlays(entry: 4, source: 10, imports: loan.as_slice(), target: 5, replacement: 8, edit dst: dst.as_mut_slice())!=-4: return false
+	if web_design_overlays(entry: 4, source: 10, imports: loan.as_slice(), target: 6, replacement: 8, edit dst: dst.as_mut_slice().take_mut(5))!=-1: return false
+	if web_design_overlays(entry: 4, source: 10, imports: loan.as_slice(), target: 0, replacement: 0, edit dst: dst.as_mut_slice())!=6: return false
+	if dst[0]!=4 or dst[1]!=10 or dst[2]!=6 or dst[3]!=9 or dst[4]!=3 or dst[5]!=7: return false
+	if web_design_overlays(entry: 4, source: 10, imports: loan.as_slice(), target: 3, replacement: 8, edit dst: dst.as_mut_slice())!=6: return false
+	if dst[1]!=10 or dst[3]!=9 or dst[5]!=8 or loan[3]!=7: return false
+	if web_design_overlays(entry: 4, source: 10, imports: loan.as_slice(), target: 4, replacement: 8, edit dst: dst.as_mut_slice())!=6: return false
+	if dst[1]!=8 or dst[3]!=9 or dst[5]!=7: return false
+	if web_design_overlays(entry: 4, source: 10, imports: loan.as_slice().take(0), target: 0, replacement: 0, edit dst: dst.as_mut_slice().take_mut(2))!=2: return false
+	if web_design_overlays(entry: 4, source: 10, imports: loan.as_slice().take(0), target: 0, replacement: 0, edit dst: dst.as_mut_slice().take_mut(1))!=-1: return false
+	if web_design_overlays(entry: 4, source: 10, imports: loan.as_slice(), target: 6, replacement: 0, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_design_overlays(entry: 4, source: 10, imports: loan.as_slice(), target: 0, replacement: 8, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_design_overlays(entry: 4, source: 10, imports: loan.as_slice().take(3), target: 0, replacement: 0, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_design_overlays(entry: 0, source: 10, imports: loan.as_slice(), target: 0, replacement: 0, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_design_overlays(entry: 4, source: 0, imports: loan.as_slice(), target: 0, replacement: 0, edit dst: dst.as_mut_slice())!=-3: return false
+	loan[0]=4
+	if web_design_overlays(entry: 4, source: 10, imports: loan.as_slice(), target: 4, replacement: 8, edit dst: dst.as_mut_slice())!=6: return false
+	if dst[1]!=8 or dst[3]!=9 or dst[5]!=7: return false
+	loan[0]=0
+	if web_design_overlays(entry: 4, source: 10, imports: loan.as_slice(), target: 0, replacement: 0, edit dst: dst.as_mut_slice())!=-3: return false
+	loan[0]=6
+	loan[1]=0
+	return web_design_overlays(entry: 4, source: 10, imports: loan.as_slice(), target: 0, replacement: 0, edit dst: dst.as_mut_slice())==-3
+
+pub fn test_web_design_inputs() -> bool:
+	if web_design_graph_import(entry: true, inside: true, contract_file: true): return false
+	if web_design_graph_import(entry: false, inside: false, contract_file: true): return false
+	if web_design_graph_import(entry: false, inside: true, contract_file: false): return false
+	if not web_design_graph_import(entry: false, inside: true, contract_file: true): return false
+	if web_design_selection(selected: false, same: false, loaded: false)!=1: return false
+	if web_design_selection(selected: true, same: false, loaded: false)!=2: return false
+	if web_design_selection(selected: true, same: true, loaded: false)!=3: return false
+	if web_design_selection(selected: true, same: true, loaded: true)!=0: return false
+	if not web_design_check_imports(expected: false, available: false, before: b"x", observed: b""): return false
+	if web_design_check_imports(expected: true, available: false, before: b"", observed: b""): return false
+	if web_design_check_imports(expected: true, available: true, before: b"abc", observed: b"abcd"): return false
+	if web_design_check_imports(expected: true, available: true, before: b"abc", observed: b"ab"): return false
+	if web_design_check_imports(expected: true, available: true, before: b"abc", observed: b"ab\xff"): return false
+	return web_design_check_imports(expected: true, available: true, before: b"abc", observed: b"abc")
