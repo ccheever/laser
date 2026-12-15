@@ -139,7 +139,10 @@ fn invalid(i: u32, rng: &mut Samples) {
     }
 }
 
+include!(env!("WIDE_RS"));
+
 fn main() {
+    if std::env::args().nth(1).as_deref()==Some("wide") { return wide(); }
     use rust::UrlSink::*;
     let mut rng = Samples(0x1191_1210_1184);
     let total = std::env::args().nth(1).unwrap().parse::<u32>().unwrap();
