@@ -360,3 +360,10 @@ I removed disposable Cargo debug outputs in two retired temporary
 combined builds. Their evidence, logs and the shared compiler caches
 are intact. The four gate samples were refused. Both samples will be
 rechecked with free space.
+
+The 17:05 UTC merge still had 74a884c05. I released the finished
+index and catalogue Cargo profiles in the current scratch replica.
+The combined script now releases isolated build products after
+collecting a group's results. The scratch isolation check passed.
+The gate and intents kmutate samples passed on rerun with four
+refusals each and no timeouts.

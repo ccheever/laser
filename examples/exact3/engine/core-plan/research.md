@@ -1214,3 +1214,15 @@ failed Lean checking. Moving message comparisons to a helper restored
 verification. The session mutation runner now allows 120 CPU seconds
 because building the unchanged 238-case suite takes about 21 wall
 seconds on this machine.
+
+## Peak temporary disk use
+
+The combined run on base 006 had retained about 4.7 GB from index
+and 6.1 GB from catalogue by the time bytecode used another 6.4 GB.
+These targets are private to each group and cannot be shared with
+later calls. The runner now removes disposable Cargo debug and release
+profiles after collecting each completed group's evidence. It leaves
+the full profiles after an early failure with no integration results.
+The logs, overlays, vector files, evidence and Laser cache survive.
+A scratch test checked both profiles, a nested build, a sibling group,
+a symlink, an unmarked directory, a log and a wrong target path.
