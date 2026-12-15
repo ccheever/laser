@@ -1,0 +1,25 @@
+pub fn test_plan_ranges() -> bool:
+	facets no_gc
+	let span=PlanRange(start: 4294967292, len: 3)
+	let valid=plan_range_iter(span:, limit: PLAN_NONE)
+	let bad=plan_range_iter(span: PlanRange(start: 4294967292, len: 4), limit: PLAN_NONE)
+	if valid.front!=4294967292 or valid.back!=4294967295: return false
+	if bad.front!=PLAN_NONE or bad.back!=PLAN_NONE: return false
+	if plan_range_is_empty(span): return false
+	if not plan_bytes_fit(span: PlanBytes(offset: 3, len: 4), limit: 7): return false
+	if plan_bytes_fit(span: PlanBytes(offset: 4, len: 0), limit: 3): return false
+	return not plan_code_fit(span: PlanCode(offset: 4294967294, len: 2), limit: 4294967295)
+
+pub fn test_plan_code_error_at() -> bool:
+	facets no_gc
+	let code=PlanCodeError(tag: PLAN_CODE_BAD_INDEX, pc: 23, name: 7, value: 31)
+	let e=plan_code_error_at(code:, table: 5, row: 6, field: 9)
+	let inner=e.code
+	if e.tag!=PLAN_BAD_CODE or e.table!=5 or e.row!=6 or e.field!=9: return false
+	if inner.pc!=23 or inner.tag!=PLAN_CODE_BAD_INDEX or inner.name!=7 or inner.value!=31: return false
+	let status=plan_status(e)
+	match status:
+		PlanStatus.Ready: return false
+		PlanStatus.Refused: return true
+		PlanStatus.Full: return false
+		PlanStatus.Cancelled: return false
