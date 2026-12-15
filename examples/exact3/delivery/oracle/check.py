@@ -216,7 +216,10 @@ else:
     (work/"directory_probe.rs").write_text(directory)
     if sys.platform=="darwin":
         evidence["not_run"]=["non-UTF8 directory entry disk round-trip (APFS)"]
-    compile_rs("vectors",*libs,env=dict(os.environ,DIRECTORY=str(work/"directory_probe.rs"),MAX_BOOT=str(work/"max_boot.rs"),FAULT_CASES=str(work/"fault_cases.rs"),EVOLUTION_CASES=str(work / "evo.rs"),
+    collection=(rust/"delivery/src/collection.rs").read_text()
+    start=collection.index("fn digest_name(")
+    (work/"digest_name.rs").write_text(collection[start:collection.index("\n}",start)+2])
+    compile_rs("vectors",*libs,env=dict(os.environ,DIGEST_NAME=str(work/"digest_name.rs"),DIRECTORY=str(work/"directory_probe.rs"),MAX_BOOT=str(work/"max_boot.rs"),FAULT_CASES=str(work/"fault_cases.rs"),EVOLUTION_CASES=str(work / "evo.rs"),
                                        COMMON=str(rust / "delivery/tests/common/mod.rs")))
     # Only a full check creates proof data. Retain the completed module
     # run for diagnosing a failure in the later native integration.

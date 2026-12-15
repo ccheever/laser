@@ -1,3 +1,12 @@
+del_digest_name(b"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcde0")==true
+del_digest_name(b"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcde9")==true
+del_digest_name(b"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcde:")==false
+del_digest_name(b"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdeA")==false
+del_digest_name(b"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdea")==true
+del_digest_name(b"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")==true
+del_digest_name(b"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdeg")==false
+del_digest_name(b"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcde/")==false
+del_digest_name(b"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcde`")==false
 del_expect_sweep(count: 0,expected: 0)
 del_expect_sweep(count: 1,expected: 1)
 del_expect_sweep(count: 31,expected: 31)

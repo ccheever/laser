@@ -3,7 +3,7 @@ use exact_delivery::{ActiveRelease,Error};
 use std::io::{Read,Seek,SeekFrom};
 
 pub fn replay() {
-    for name in ["", "/", "a//b", "p", "./q","ok/..","ok/.","../abc","a:b","a\\b","a\0b","a\u{85}", "a\u{7f}", "ok/猫"]{
+    for name in ["", "/", "a//b", "p", "./q","ok/..","ok/.","../abc","a:b","a\\b","a\0b","a\u{85}", "a\u{7f}", "ok/猫","\u{9e}","\u{9f}","\u{a0}"]{
         let f=Fixture::new();
         let m=f.manifest(&[(name,b"abc")]);
         let result=f.open().stage_update(f.signed(1,&m).input(),SCHEMA);
@@ -24,6 +24,12 @@ pub fn replay() {
         println!("del_expect_asset(present: {})=={code}",name=="plan");
     }
     use SeekFrom::*;
+    for (mode, seek) in [(1, Current(-10)), (2, End(-10))] {
+        let mut cursor=std::io::Cursor::new([0u8;10]);
+        cursor.set_position(10);
+        let value=cursor.seek(seek).unwrap();
+        println!("del_expect_zero(mode: {mode},expected: {value})");
+    }
     for (start,seek) in [(0,Start(0)),(1,Current(-2)),(2,Current(-1)),(2,End(-2)),(0,End(8)),
                          (0,Start(u64::MAX)),(u64::MAX,Current(1)),(3,End(i64::MIN)),(6,Current(0))] {
         let mut asset=g.open_asset("plan").unwrap();

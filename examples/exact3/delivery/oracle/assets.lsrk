@@ -111,3 +111,10 @@ pub fn test_del_short_snapshot() -> bool:
   if del_snapshot(op: 3,status: 0,length: 2,actual: 2)!=4: return false
   var dst: FixedArray[u8,2]=fixed_new()
   return del_digits(edit dst: dst.as_mut_slice(),pos: 0,value: 100,width: 1)==0
+
+fn del_expect_zero(mode: u32,expected: u64) -> bool:
+  facets no_gc
+  var pos: FixedArray[u64,1]=fixed_new()
+  pos[0]=10
+  if not del_seek(edit position: pos.as_mut_slice(),length: 10,mode:,distance: 10,negative: true): return false
+  return pos[0]==expected
