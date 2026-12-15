@@ -12,6 +12,8 @@ differentials are recorded in evidence.json. The port is experimental.
   wasm32. The three private Rust harvests yielded 11 plan, 92 ESM and
   27 argument cases. Count contributed 46 more. The remaining 21
   exercise private behavior and malformed inputs.
+* The list-limit diagnostic matched the original Rust writer on all
+  432 comparisons. These run directly against the linked native ABI.
 * Two million generated Count cases matched. Four deliberate faults
   were rejected. The separate audit rejected 94 of 96 sampled changes.
   Both unchanged outcomes are explained in mutation-survivors.tsv.

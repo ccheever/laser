@@ -91,12 +91,13 @@ the Rust wasm target. The captured failures are under oracle/failures.
 A failing test is never treated as an expected pass.
 
 The Rust adapter fragments under oracle/adapter total 425 lines.
-The other Rust harness files total 204 lines. The wasm runner is 14
-lines. The 759 lines of Python stage inputs, install the adapter, construct
+The other Rust harness files total 240 lines. The wasm runner is 14
+lines. The 790 lines of Python stage inputs, install the adapter, construct
 test cases, invoke the tools and collect results. All are scaffolding.
 The generated Rust bindings stay in the target directory.
 
 For separate phases, run python3 -B oracle/harvest.py, ./check.sh vectors,
+python3 -B oracle/limits.py,
 ./check.sh mutations and python3 -B oracle/suite.py in that order. Run
 python3 -B oracle/reference.py for the stock authored-data comparison.
 ./check.sh collect combines the scratch phase reports into evidence.json.

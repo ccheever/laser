@@ -44,6 +44,9 @@ def collect(work):
     stage=report['rung2']
     stage['commands']+=['python3 -B oracle/harvest.py','python3 -B oracle/audit.py']
     vectors(work,stage)
+    limits=json.loads((work/'limits.json').read_text())
+    stage['list_diagnostics']=limits['matched']
+    stage['commands'].append(limits['command'])
     assert stage['passed']==Path(work/'production/replay.lsrk').read_text().count('pub fn test_web_data_')
     from replay import cases
     assert Path(work/'production/replay.lsrk').read_text().endswith(cases().replace('\t','  '))

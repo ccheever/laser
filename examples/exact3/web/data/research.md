@@ -146,3 +146,9 @@ of spaces. Mixing the new assembly with the original test indentation
 was rejected at the first test body. The replay harness now follows the
 lead's indentation before appending the tests. Native, Pilot and wasm
 all passed the same 197 cases afterwards.
+
+The diagnostic probe links Cargo's exact-plan library and compares the
+original private without_carrier body with the adapter's K call. A
+matrix of six limits, six types, four paths and three reasons gives
+432 native comparisons. The original record field order matters for
+the first refusal. This probe is supplemental to the 197 portable tests.
