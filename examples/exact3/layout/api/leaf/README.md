@@ -103,7 +103,7 @@ is excluded from coverage.
 
 | Scaffolding | Lines |
 |---|---:|
-| Rust runtime adapter under oracle/adapter | 483 |
+| Rust runtime adapter under oracle/adapter | 482 |
 | Shared Rust transport in codec.rs | 192 |
 | Rust generator, observer, extra inputs and boundary checks | 873 |
 | Rust benchmark | 63 |
