@@ -1,5 +1,5 @@
 """Rebuild in an isolated copy. No generated code goes in the reference tree."""
-import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
+import struct, hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
 
 root = Path.cwd()
@@ -63,16 +63,36 @@ proof = json.loads(run(laser,'verify',lib,'--lean','--json'))
 assert proof['ok'] and proof['lean_certify_ok']
 stage.update(approved=proof['lean_approved_sites'],residual=proof['lean_total_sites']-proof['lean_approved_sites'])
 run(laser,'build',lib,'--lean','--release','--target=wasm32','-o','origin.wasm')
+core = '\n'.join(Path(f'{name}.lsrk').read_text() for name in Path('order').read_text().split())
+store = work / 'store.lsrk'
+store.write_text(core)
+run(laser,'build',store,'--release','--lean','--owner','DoorStore','--emit-abi',work,'--static-lib',work/'libstore.a')
+proof = json.loads(run(laser,'verify',store,'--lean','--json'))
+assert proof['ok'] and proof['lean_certify_ok']
+stage['store'] = dict(approved=proof['lean_approved_sites'],residual=proof['lean_total_sites']-proof['lean_approved_sites'])
 stage = report['rung2'] = dict(commands=[])
 shutil.copyfile('oracle/vectors.rs',examples/'vectors.rs')
 raw = cargo('run','-q','--example','vectors')
 Path('oracle/vectors.txt').write_text(raw)
-tests = []
+tests = {}
+cases = {}
 for line in raw.splitlines():
-    name,x,result = line.split()
-    tests.append(f'pub fn test_{name}_{x}() -> bool:\n\tfacets no_gc\n\treturn door_interactive({x})=={result}\n')
+    if line.startswith('origin '):
+        name,x,result = line.split()
+        tests[name+x] = f'pub fn test_{name}_{x}() -> bool:\n\tfacets no_gc\n\treturn door_interactive({x})=={result}\n'
+    elif line.startswith('case '):
+        case = line.split()[1]
+        cases[case] = bytearray()
+    else:
+        op,expected,values = line.split(' ',2)
+        args = json.loads(values)
+        cases[case] += struct.pack('<BB'+'Q'*(len(args)+1),int(op),len(args),*args,int(expected))
+for name,data in cases.items():
+    literal = ''.join(f'\\x{x:02x}' for x in data)
+    tests[name] = f'pub fn test_{name}() -> u32:\n\tfacets no_gc, fuel\n\treturn door_replay(b"{literal}")\n'
+body += '\n'+core+'\n'+Path('oracle/replay.lsrk').read_text()
 test = work / 'replay.lsrk'
-test.write_text(body+'\n'+'\n'.join(tests))
+test.write_text(body+'\n'+'\n'.join(tests.values()))
 v = json.loads(run(laser,'test',test,'--json'))
 assert v['ok'] and v['passed']==len(tests)>0
 assert set(v['arms'])=={'native-o3','native-asan-ubsan','pilot'}
@@ -81,7 +101,7 @@ for line in Path('oracle/mutations').read_text().splitlines():
     name,old,new = line.split('\t')
     assert old in body,old
     mutant = work/'mutant.lsrk'
-    mutant.write_text(body.replace(old,new,1)+'\n'+'\n'.join(tests))
+    mutant.write_text(body.replace(old,new,1)+'\n'+'\n'.join([tests[name]] if name in tests else tests.values()))
     stage['refused'][name] = run(laser,'test',mutant,'--json',mutation=True)
 print(v['passed'],'tests,',len(stage['refused']),'mutations refused',flush=True)
 Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')

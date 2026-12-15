@@ -7,15 +7,26 @@
     "commands": [
       "$LASER build $WORK/origin.lsrk --lean --release --emit-abi $WORK --static-lib $WORK/liborigin.a",
       "$LASER verify $WORK/origin.lsrk --lean --json",
-      "$LASER build $WORK/origin.lsrk --lean --release --target=wasm32 -o origin.wasm"
+      "$LASER build $WORK/origin.lsrk --lean --release --target=wasm32 -o origin.wasm",
+      "$LASER build $WORK/store.lsrk --release --lean --owner DoorStore --emit-abi $WORK --static-lib $WORK/libstore.a",
+      "$LASER verify $WORK/store.lsrk --lean --json"
     ],
     "approved": 0,
-    "residual": 0
+    "residual": 0,
+    "store": {
+      "approved": 62,
+      "residual": 90
+    }
   },
   "rung2": {
     "commands": [
       "cargo run --offline --locked -p exact-module-door -q --example vectors",
       "$LASER test $WORK/replay.lsrk --json",
+      "$LASER test $WORK/mutant.lsrk --json",
+      "$LASER test $WORK/mutant.lsrk --json",
+      "$LASER test $WORK/mutant.lsrk --json",
+      "$LASER test $WORK/mutant.lsrk --json",
+      "$LASER test $WORK/mutant.lsrk --json",
       "$LASER test $WORK/mutant.lsrk --json"
     ],
     "arms": [
@@ -23,9 +34,14 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 5,
+    "passed": 15,
     "refused": {
-      "interactive": 1
+      "interactive": 1,
+      "handles": 1,
+      "saturate": 1,
+      "lossless": 1,
+      "overflow": 1,
+      "tolerant": 1
     }
   }
 }
