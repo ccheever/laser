@@ -1035,7 +1035,7 @@ pub fn test_pt_ring_state() -> bool:
 	if pt_filter(src: filter.as_slice(),overlay: false,edit dst: dst.as_mut_slice())!=1: return false
 	var keys: FixedArray[u8,15]=fixed_new()
 	let n=pt_entry(edit dst: keys.as_mut_slice(),at: 0,tag: 1,player: 1,data: b"a")
-	let _=pt_entry(edit dst: keys.as_mut_slice(),at: n,tag: 1,player: 1,data: b"aa")
+	let _=pt_entry(edit dst: keys.as_mut_slice(),at: n,tag: 1,player: 1,data: b"a\x00")
 	if pt_order(s: keys.as_slice(),a: n,b: 0)!=2: return false
 	var buf: FixedArray[u8,9]=fixed_new()
 	if pt_retain(tick: 5,data: b"x",edit dst: buf.as_mut_slice().tail_mut(1)): return false
