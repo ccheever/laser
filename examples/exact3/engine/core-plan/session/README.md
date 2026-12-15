@@ -420,8 +420,8 @@ Both operations return the full byte length, work increment and opaque
 marker in words 0–2. The remaining words hold the requested page packed
 little-endian, with zeros past the end. A native caller can request
 the entire output in one loan. The adapter supplies the slot value
-encoding from the plan and graph. The data section and the
-scene traversal remain in Rust.
+encoding from the plan and graph. The data section still runs in Rust. The
+scene traversal borrows rows from the core reader.
 
 Op 60 serializes a validated router. Supply consecutive bytes for
 the active tab, each tab name and each entry's URL and fragment.
@@ -433,3 +433,14 @@ flag and output mode. Mode 0 returns bytes. Mode 1 returns the raw
 visit ids ordered by dense index, with the offset measured in ids.
 Words 0 and 1 return byte length and distinct id count in both modes.
 Rust projects the latter page into the public BTreeMap.
+
+Ops 61 and 62 traverse scene roots in preorder. Op 61 installs
+the ordered root ids in a separate K stack. Op 62 takes the selected
+slot bits, node index plus one or zero, byte offset and a peek flag.
+Lend the reader's text and ordered child ids. K emits the record and
+replaces that slot with its children on the final page. A peek leaves
+the stack unchanged. Bit 0 of word 0 means another slot is ready and
+bit 1 charges the completed visit. Word 1 holds the selected slot
+and word 2 holds the record length. Bytes start at word 3. Slot
+generations survive the entire walk. Repeated roots are intentional.
+Calling op 61 again discards any unfinished walk.

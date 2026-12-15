@@ -42,6 +42,7 @@ component App
     assert_eq!(router.tabs[0].stack.len(), 2);
     assert!(!router.tabs[0].stack[1].fragment.is_empty());
     canonical_sample(trace, &p, &s, 16., &[], 16);
+    scene_cases();
 }
 
 fn canonical_sample(
@@ -73,6 +74,19 @@ fn canonical_sample(
             ends.push(bytes.len() as u64);
         }
     }
+    let roots = if trace.starts_with("scene_") {
+        let first = s.reader().node_at(0).unwrap().id;
+        vec![
+            first,
+            SlotId {
+                generation: first.generation + 1,
+                ..first
+            },
+            first,
+        ]
+    } else {
+        Vec::new()
+    };
     for flags in 0..options_count {
         let options = CanonicalPlanOptions {
             include_raw_epoch_seed: flags & 8 != 0,
@@ -86,7 +100,7 @@ fn canonical_sample(
         let mut violations = Vec::new();
         let mut work = 19;
         let (visits, tickets) = s.canonical_encode(
-            &[],
+            &roots,
             options,
             &mut out,
             &mut opaque,
@@ -107,6 +121,12 @@ fn canonical_sample(
                     prefix += 12 + (end - start) as usize;
                 }
             }
+        }
+        if !roots.is_empty() {
+            let at = 2 + prefix + if mounted { 2 + size } else { 0 };
+            let visited = scene_trace(trace, s, &roots, &out[at..]);
+            work -= visited;
+            out.truncate(at);
         }
         if router == 0 {
             assert_eq!(out.len(), 2 + prefix + if mounted { 2 + size } else { 0 });
@@ -230,4 +250,92 @@ fn canonical_router(
             &answer,
         );
     }
+}
+
+fn scene_cases() {
+    for (trace, contract) in [
+        (
+            "scene_repeated",
+            include_str!(concat!(
+                env!("RUST_TREE"),
+                "/engine/core-plan/tests/fixtures/each.contract"
+            )),
+        ),
+        (
+            "scene_flat",
+            include_str!(concat!(env!("RUST_TREE"), "/apps/hello/app.contract")),
+        ),
+        (
+            "scene_nested",
+            r#"component App:
+  view:
+    column:
+      text "🌿"
+      column:
+        text "first"
+        text "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 longer than one page"
+      text ""
+"#,
+        ),
+    ] {
+        let p = contract::compile(contract).unwrap();
+        let s = launch(trace, &p, 2., true).unwrap();
+        canonical_sample(trace, &p, &s, 2., &[], 1);
+    }
+}
+
+fn scene_trace(trace: &str, s: &Session, roots: &[SlotId], mut encoded: &[u8]) -> usize {
+    let reader = s.reader();
+    let pack = |id: &SlotId| (id.generation as u64) << 32 | id.slot as u64;
+    let ids = |slots: &[SlotId]| slots.iter().map(pack).collect::<Vec<_>>();
+    let mut stack: Vec<_> = roots.iter().copied().rev().collect();
+    record(
+        trace,
+        61,
+        "",
+        &ids(roots),
+        &[],
+        0,
+        &[1, pack(stack.last().unwrap()), 0],
+    );
+    let mut visited = 0;
+    while let Some(id) = stack.pop() {
+        let order = reader.child_order(id);
+        let children: Vec<_> = (0..order.len()).filter_map(|i| order.get(i)).collect();
+        stack.extend(children.iter().rev().copied());
+        let site = s.node_site(id).map_or(0, |node| node.0 as u64 + 1);
+        let text = reader
+            .get(id)
+            .and_then(|row| row.text.try_string().ok())
+            .unwrap_or_default();
+        let size = 9 + if text.is_empty() { 0 } else { 8 + text.len() };
+        for (page, chunk) in encoded[..size].chunks(56).enumerate() {
+            let peek = (page + 1) * 56 < size;
+            let next = if peek { Some(&id) } else { stack.last() };
+            let mut answer = vec![
+                next.is_some() as u64 + 2 * (!peek as u64),
+                next.map_or(0, pack),
+                size as u64,
+            ];
+            for b in chunk.chunks(8) {
+                let mut word = [0; 8];
+                word[..b.len()].copy_from_slice(b);
+                answer.push(u64::from_le_bytes(word));
+            }
+            record(
+                trace,
+                62,
+                &text,
+                &ids(&children),
+                &[pack(&id), site, page as u64 * 56, peek as u64],
+                0,
+                &answer,
+            );
+        }
+        encoded = &encoded[size..];
+        visited += 1;
+    }
+    assert!(encoded.is_empty());
+    assert!(visited >= roots.len());
+    visited
 }

@@ -645,3 +645,19 @@ three-arm replay. Native and wasm32 passed 189/189. The mounted
 adapter matched 2,356 operations including 42 route sections with
 SHA-256 5fc0c1e1c2ef30af45623523f464bfbf9503c434431b048e4f4876b76831f470.
 The unmodified routes and state test binaries passed 5/5 and 2/2.
+
+## Scene preorder
+
+A dedicated owner arena holds the traversal stack. Each reply selects
+the next slot and its generation. On a peek, the cursor and stack stay
+put. Otherwise K emits the record, charges the visit and replaces the
+top with the children in reverse order. A reserve failure leaves the
+stack intact. An empty root list resets the stack. The host provides
+the requested reader row and site, a text loan and the stored order.
+The Rust output provided all depths, site ids and byte records. Three
+traces visit 25 rows across nested columns, repeated rows, a flat plan
+and a stale generation between two visits to the same root. The
+adapter matched 2,395 operations, SHA-256
+a2509788c55cbf4cb82ffbd381f37a49b91790b27b4f171c82975671bb39a98d.
+All eleven targeted mutations failed. The complete session replay
+passed 193/193 on each target.

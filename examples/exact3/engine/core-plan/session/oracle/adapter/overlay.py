@@ -372,3 +372,5 @@ def install_canonical(hooks):
 """)
     replace(hooks, "                out.extend_from_slice(&(state.open_modals.len()", "\n            }\n        }\n        let reader = self.core.reader();",
             "                self.port.canonical_tail(&state.timers, out);")
+    replace(hooks, "        let reader = self.core.reader();\n        let mut stack: Vec<(usize, SlotId)>", "        (visit_map, ticket_map)",
+            "        self.port.canonical_scene(roots, &self.core.reader(), |id| self.node_site(id), out, work_items);\n")

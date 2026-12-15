@@ -962,3 +962,11 @@ both the byte stream and all map entries. Routes passed 5/5 and state
 passed 2/2. Session replay passed 189/189 on both targets and Lean
 certified 1,495/2,241 sites. The previous joined evidence covers the
 snapshot through op 59.
+
+Ops 61 and 62 move the canonical scene walk into CpSession. The host
+provides borrowed reader rows, ids and text. K retains the traversal
+stack, chooses each request and encodes the node. The extra 25 visits
+used 50 additional site queries in the encoder and the test harness.
+The adapter matched 2,395/2,395 operations. Native and wasm32 passed
+193/193. All ten joined steps passed with 4,909/9,704 helper sites
+certified, including the previous routing change.

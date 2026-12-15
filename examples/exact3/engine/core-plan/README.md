@@ -161,9 +161,9 @@ It exposes the subset used by this workspace's tests. The stock crate
 continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
-root oracle has 3,572 lines and the index Rust adapter has 598. The
-session oracle has 3,749 lines and its adapter has 936 lines of Rust
-and 374 lines of Python. The unchanged regions fixture adds 134 lines
+root oracle has 3,582 lines and the index Rust adapter has 598. The
+session oracle has 3,898 lines and its adapter has 974 lines of Rust
+and 376 lines of Python. The unchanged regions fixture adds 134 lines
 of Rust and 10 lines of Python. Shell launchers are separate. These counts
 earn no source coverage.
 
@@ -1041,7 +1041,7 @@ earn no source coverage.
 | `Session::evaluate_canvas_surfaces` | `cp_session_evaluate_canvas_surfaces` | session |
 | `Session::replace_design_plan` | `cp_session_replace_design_plan` | session |
 | `Session::failure_read_target` | `cp_session_failure_read_target` | session |
-| `Session::canonical_encode` | `CpSession.send` 58–60 for clock, slots, routes, modals and timers | session |
+| `Session::canonical_encode` | `CpSession.send` 58–62 for clock, slots, routes, modals, timers and scene traversal | session |
 | `CanonicalPlanOptions` | `CpCanonicalPlanOptions` | session |
 | `CanonicalPlanOptions::include_raw_epoch_seed` | `CpCanonicalPlanOptions.include_raw_epoch_seed` | session |
 | `CanonicalPlanOptions::omit_first_slot_seed` | `CpCanonicalPlanOptions.omit_first_slot_seed` | session |

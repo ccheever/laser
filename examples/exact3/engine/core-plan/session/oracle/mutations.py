@@ -292,3 +292,17 @@ EDITS.update({
     "route_page": ("let dest=as_u64(rank)-offset", "let dest=as_u64(rank)"),
     "route_trailing": ("if at!=facts.len or pos!=text.len", "if at!=facts.len and pos!=text.len"),
 })
+
+EDITS.update({
+    "scene_order": ("children[children.len-1-i]", "children[i]"),
+    "scene_slot": ("msg[0]!=walk.at(n-1)", "msg[0]!=walk.at(n-2)"),
+    "scene_missing": ("var site: u64=0xffffffff", "var site: u64=0"),
+    "scene_site": ("if msg[1]!=0: site=msg[1]-1", "if msg[1]!=0: site=msg[1]"),
+    "scene_level": ("base: n-2, depth: depth+1", "base: n-2, depth: depth"),
+    "scene_depth": ("bits: depth, width: 4", "bits: depth+1, width: 4"),
+    "scene_peek": ("let peek=msg[3]!=0", "let peek=msg[3]==0"),
+    "scene_empty": ("if text.len==0:\n\t\t\tcursor+=1", "if text.len==0:\n\t\t\tcursor+=2"),
+    "scene_work": ("if not peek: msg[0]=2", "if not peek: msg[0]=0"),
+    "scene_reread": ("msg[1]=walk.at(walk.len-1)", "msg[1]=walk.at(walk.len-2)"),
+    "scene_span": ("msg[1]>0x100000000 or msg[3]>1", "msg[1]>0x100000000 or msg[3]>2"),
+})

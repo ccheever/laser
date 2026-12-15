@@ -169,6 +169,16 @@ def adapted_session(work, dest, env, records):
     wanted = [(r[4].split(",")[0], r[6]) for r in requests if r[1] == "54"]
     roles = [tuple(r[6].split(",")) for r in requests if r[1] == "55"]
     handlers = [(r[4].split(",")[3], r[6]) for r in requests if r[1] == "56"]
+    # Each scene also reads its sites once in the encoder and once while
+    # recording the input loans. Page reads reuse the same node facts.
+    scene = [row for row in (line.split("\t") for line in expected.splitlines()) if row[1] == "62"]
+    visits = [(r[4].split(",")[0], *r[6].split(",")[:3]) for r in scene if r[4].endswith(",0")]
+    if not visits or re.findall(r"^K scene (\d+) (\d+) (\d+) (\d+)$", log, re.M) != visits:
+        raise RuntimeError("canonical scene traversal differs from Rust")
+    item["scene_visits"] = len(visits)
+    for name in dict.fromkeys(r[0] for r in scene):
+        wanted.extend([("0", r[4].split(",")[1]) for r in scene
+                       if r[0] == name and r[4].split(",")[2] == "0"] * 2)
     if not wanted or re.findall(r"^K site (\d+) result (\d+)$", log, re.M) != wanted:
         raise RuntimeError("site lookup calls differ from Rust")
     if not roles or re.findall(r"^K role (\d+) shown (\d+)$", log, re.M) != roles:

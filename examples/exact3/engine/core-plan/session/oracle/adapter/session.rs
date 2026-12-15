@@ -934,3 +934,41 @@ impl Port {
         msg[3..3 + count].iter().enumerate().map(|(i, &id)| (id, i as u64)).collect()
     }
 }
+
+impl Port {
+    pub(super) fn canonical_scene(
+        &self,
+        roots: &[SlotId],
+        reader: &exact_core::scene_delta::ReaderProjection,
+        site: impl Fn(SlotId) -> Option<exact_plan::NodesId>,
+        out: &mut Vec<u8>,
+        work: &mut usize,
+    ) {
+        if roots.is_empty() {
+            return;
+        }
+        let pack = |id: SlotId| (id.generation as u64) << 32 | id.slot as u64;
+        let mut ids: Vec<_> = roots.iter().copied().map(pack).collect();
+        let mut msg = vec![0; 10];
+        assert_eq!(self.0.borrow_mut().send(0, 61, &[], &ids, &mut msg).unwrap(), 0);
+        while msg[0] & 1 != 0 {
+            let bits = msg[1];
+            let slot = SlotId { slot: bits as u32, generation: (bits >> 32) as u32 };
+            let node = site(slot).map_or(0, |id| id.0 as u64 + 1);
+            let text = reader.get(slot).and_then(|row| row.text.try_string().ok()).unwrap_or_default();
+            let order = reader.child_order(slot);
+            ids.clear();
+            ids.extend((0..order.len()).filter_map(|i| order.get(i)).map(pack));
+            msg.resize(3 + (17 + text.len()).div_ceil(8), 0);
+            msg[..4].copy_from_slice(&[bits, node, 0, 0]);
+            assert_eq!(self.0.borrow_mut().send(0, 62, text.as_bytes(), &ids, &mut msg).unwrap(), 0);
+            *work += (msg[0] >> 1) as usize;
+            let size = usize::try_from(msg[2]).unwrap();
+            assert!(size <= 17 + text.len());
+            if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+                std::eprintln!("K scene {bits} {} {} {size}", msg[0], msg[1]);
+            }
+            out.extend(msg[3..].iter().flat_map(|w| w.to_le_bytes()).take(size));
+        }
+    }
+}
