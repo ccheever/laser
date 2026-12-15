@@ -81,13 +81,13 @@ owner GcViewsLayer:
 		let retired=gc_decl_clear(edit pool:, edit rows: values, edit slots:, edit life:, edit decl: d, edit trace:)
 		free=pool.free
 		cleanup=life.armed
-		if status==1: plans[d.hint.slot]=d
 		if retired!=1:
 			pending=true
 			at=d.hint.slot
 			plans[at]=d
 			return 10+retired
 		if status!=1: return status
+		plans[d.hint.slot]=d
 		return 5+d.hint.same
 
 	fn drain(behavior: u32) -> u32:
