@@ -1,0 +1,140 @@
+// Replay of the mount orders, intervals and region forests the plan and
+// region crates' tests produced (oracle/schedule_probe.rs).
+
+// A mount order: 3, nodes, span (3), ids placed, marker placed, ids before
+// it, the nodes (id, parent, order), the ids placed.
+fn core_keyed_schedule_case(data: Slice[u8], at: u32) -> bool:
+	facets no_gc, fuel
+	let n=as_u32(data.read_u64_le(at+8))
+	let count=as_u32(data.read_u64_le(at+40))
+	var nodes: FixedArray[u64, 900]=fixed_new()
+	var span: FixedArray[u64, 3]=fixed_new()
+	var work: FixedArray[u64, 1505]=fixed_new()
+	var order: FixedArray[u64, 300]=fixed_new()
+	var res: FixedArray[u64, 3]=fixed_new()
+	if not core_kt_copy(data:, at: at+16, n: 3, edit into: span.as_mut_slice()): return false
+	if not core_kt_copy(data:, at: at+64, n: n*3, edit into: nodes.as_mut_slice()): return false
+	if as_u64(work.len)<core_keyed_schedule_words(nodes: n): return false
+	let status=core_keyed_schedule(nodes: nodes.as_slice().take(n*3), span: span.as_slice(), edit work: work.as_mut_slice(), edit order: order.as_mut_slice(), edit res: res.as_mut_slice())
+	if status!=CORE_OK or res[0]!=as_u64(count): return false
+	if res[1]!=data.read_u64_le(at+48) or res[2]!=data.read_u64_le(at+56): return false
+	let ids=at+64+n*24
+	for k in 0..<count:
+		if order[k]!=data.read_u64_le(ids+k*8): return false
+	return true
+
+// A common interval: 4, sites, nodes, the interval (3), the sites
+// (parent, order), the nodes (parent, order).
+fn core_keyed_common_case(data: Slice[u8], at: u32) -> bool:
+	facets no_gc, fuel
+	let s=as_u32(data.read_u64_le(at+8))
+	let n=as_u32(data.read_u64_le(at+16))
+	var sites: FixedArray[u64, 600]=fixed_new()
+	var tree: FixedArray[u64, 1200]=fixed_new()
+	var work: FixedArray[u64, 1800]=fixed_new()
+	var res: FixedArray[u64, 3]=fixed_new()
+	if not core_kt_copy(data:, at: at+48, n: s*2, edit into: sites.as_mut_slice()): return false
+	if not core_kt_copy(data:, at: at+48+s*16, n: n*2, edit into: tree.as_mut_slice()): return false
+	let status=core_keyed_common(sites: sites.as_slice().take(s*2), tree: tree.as_slice().take(n*2), edit work: work.as_mut_slice(), edit res: res.as_mut_slice())
+	if status!=CORE_OK: return false
+	for k in 0..<3:
+		if res[k]!=data.read_u64_le(at+24+k*8): return false
+	// The first site's parent alone gives Interval::new's span.
+	if s>0 and data.read_u64_le(at+48)!=0:
+		var one: FixedArray[u64, 3]=fixed_new()
+		if core_keyed_interval(sites: sites.as_slice().take(s*2), edit res: one.as_mut_slice())!=CORE_OK or one[0]!=sites[0]: return false
+		if one[1]>sites[1] or one[2]<sites[1]: return false
+	return true
+
+// A forest's grouping: 5, node, region, use, slot and skip counts, span
+// (3), status, sites, the places and skips, the sorted sites.
+fn core_keyed_topology_case(data: Slice[u8], at: u32) -> bool:
+	facets no_gc, fuel
+	let n=as_u32(data.read_u64_le(at+8))
+	let r=as_u32(data.read_u64_le(at+16))
+	let u=as_u32(data.read_u64_le(at+24))
+	let s=as_u32(data.read_u64_le(at+32))
+	let skips=as_u32(data.read_u64_le(at+40))
+	let count=as_u32(data.read_u64_le(at+80))
+	let all=n+r+u+s
+	var places: FixedArray[u64, 1200]=fixed_new()
+	var skip: FixedArray[u64, 100]=fixed_new()
+	var span: FixedArray[u64, 3]=fixed_new()
+	var table: FixedArray[u64, 1200]=fixed_new()
+	var res: FixedArray[u64, 1]=fixed_new()
+	if not core_kt_copy(data:, at: at+48, n: 3, edit into: span.as_mut_slice()): return false
+	if not core_kt_copy(data:, at: at+88, n: all*3, edit into: places.as_mut_slice()): return false
+	if not core_kt_copy(data:, at: at+88+all*24, n: skips, edit into: skip.as_mut_slice()): return false
+	if as_u64(table.len)<core_keyed_topology_words(nodes: n, regions: r, uses: u, slots: s): return false
+	let status=core_keyed_topology(span: span.as_slice(), nodes: places.as_slice().take(n*3), regions: places.as_slice().tail(n*3).take(r*3), uses: places.as_slice().tail((n+r)*3).take(u*3), slots: places.as_slice().tail((n+r+u)*3).take(s*3), skip: skip.as_slice().take(skips), edit topology: table.as_mut_slice(), edit res: res.as_mut_slice())
+	if as_u64(status)!=data.read_u64_le(at+72): return false
+	if status!=CORE_OK: return true
+	if res[0]!=as_u64(count): return false
+	if not core_kt_same(words: table.as_slice().take(count*3), data:, at: at+88+all*24+skips*8): return false
+	return core_kt_groups(table: table.as_slice(), count:)
+
+// Whether the words equal the record's at byte `at`.
+fn core_kt_same(words: Slice[u64], data: Slice[u8], at: u32) -> bool:
+	facets no_gc, fuel
+	if as_u64(at)+as_u64(words.len)*8>as_u64(data.len): return false
+	for k in 0..<words.len:
+		if words[k]!=data.read_u64_le(at+k*8): return false
+	return true
+
+// Each group's sites are found where they lie.
+fn core_kt_groups(table: Slice[u64], count: u32) -> bool:
+	facets no_gc, fuel
+	var range: FixedArray[u64, 2]=fixed_new()
+	for k in 0..<count:
+		if core_keyed_children(topology: table, sites: count, group: table[k*3], edit res: range.as_mut_slice())!=CORE_OK: return false
+		if range[0]>as_u64(k) or range[1]<=as_u64(k): return false
+	return true
+
+// A forest's walk: 6, sites, root, regions, uses, arms, status, found, the
+// sorted sites, each region's arms, each use's arms, the nodes found.
+fn core_keyed_walk_case(data: Slice[u8], at: u32) -> bool:
+	facets no_gc, fuel
+	let sites=as_u32(data.read_u64_le(at+8))
+	let regions=as_u32(data.read_u64_le(at+24))
+	let uses=as_u32(data.read_u64_le(at+32))
+	let arms=as_u32(data.read_u64_le(at+40))
+	let count=as_u32(data.read_u64_le(at+56))
+	var table: FixedArray[u64, 1800]=fixed_new()
+	var branches: FixedArray[u64, 200]=fixed_new()
+	var used: FixedArray[u64, 200]=fixed_new()
+	var work: FixedArray[u64, 2000]=fixed_new()
+	var found: FixedArray[u64, 600]=fixed_new()
+	var res: FixedArray[u64, 1]=fixed_new()
+	let b=at+64+sites*24
+	if not core_kt_copy(data:, at: at+64, n: sites*3, edit into: table.as_mut_slice()): return false
+	if not core_kt_copy(data:, at: b, n: regions*2, edit into: branches.as_mut_slice()): return false
+	if not core_kt_copy(data:, at: b+regions*16, n: uses*2, edit into: used.as_mut_slice()): return false
+	if as_u64(work.len)<core_keyed_walk_words(sites:, arms:): return false
+	let status=core_keyed_walk(topology: table.as_slice().take(sites*3), sites:, root: data.read_u64_le(at+16), branches: branches.as_slice().take(regions*2), use_arms: used.as_slice().take(uses*2), arms:, edit work: work.as_mut_slice(), edit found: found.as_mut_slice(), edit res: res.as_mut_slice())
+	if as_u64(status)!=data.read_u64_le(at+48): return false
+	if status!=CORE_OK: return true
+	if res[0]!=as_u64(count): return false
+	let nodes=b+regions*16+uses*16
+	for k in 0..<count:
+		if found[k]!=data.read_u64_le(nodes+k*8): return false
+	return true
+
+fn core_keyed_schedules(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return core_kt_replay(data)==0
+
+fn core_keyed_schedules_b(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return core_kt_replay(data)==0
+
+fn core_keyed_forests(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return core_kt_replay(data)==0
+
+fn core_keyed_forests_b(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return core_kt_replay(data)==0
+
+fn core_keyed_forests_c(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return core_kt_replay(data)==0
