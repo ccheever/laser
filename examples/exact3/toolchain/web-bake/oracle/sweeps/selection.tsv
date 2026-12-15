@@ -1,7 +1,7 @@
 file	line	class	was	became	result	seconds	source
-selection.lsrk	7	1	end!=i+6 and end!=i+7	true	refused	7	if end!=i+6 and end!=i+7: return false
-selection.lsrk	61	1	==	!=	refused	7	if i<end and ts.at(i).kind==44: i+=1
-selection.lsrk	67	1	or	and	refused	7	if body>=end or ts.at(body).kind!=123 or ts.at(body).next+1!=ts.at(block).next: return 13
-selection.lsrk	134	1	(j==0 or names[j-1]==0) and found.at(j)==0	true	refused	7	if (j==0 or names[j-1]==0) and found.at(j)==0:
-selection.lsrk	158	1	wb_macro(s:, ts:, i:, name: b"export") or wb_macro(s:, ts:, i:, name: b"export_draw")	false	refused	11	if wb_macro(s:, ts:, i:, name: b"export") or wb_macro(s:, ts:, i:, name: b"export_draw"): discard=true
-selection.lsrk	163	1	==	!=	refused	10	runner=attrs==item and wb_is(s:, ts:, i: head+2, word: b"::") and wb_runner(s:, ts:, i: head+3)
+selection.lsrk	49	1	and	or	refused	27	if not wb_is(s:, ts:, i: name, word: b"app_id") and not wb_is(s:, ts:, i: name, word: b"canvas_surfaces") and not wb_is(s:, ts:, i: name, word: b"draw_2d"):
+selection.lsrk	131	1	==	!=	refused	7	else if c==116: c=9
+selection.lsrk	132	1	and	or	refused	21	else if c!=39 and c!=34 and c!=92: return WB_BAD
+selection.lsrk	157	1	or	and	refused	11	if q>=t.stop or s[q]!=34: return 14
+selection.lsrk	229	1	==	!=	refused	14	if t.kind==59 or (t.kind==123 and not use_item): break
+selection.lsrk	258	1	code==7	true	refused	25	if code==7: return wb_put(edit dst:, at: 0, s: b"Expected a DataSource implementation over exact_runner's Value and DataError")
