@@ -15,10 +15,10 @@ store/collection/src/point.rs,411,src,partial,3,point.lsrk bytes.lsrk types.lsrk
 store/collection/src/reclaim.rs,382,src,partial,3,reclaim.lsrk,K requests commits and drains and selects pressure fallback and validates cuts. Rust computes the deletion plan and holds jobs
 store/collection/src/reclaim/job.rs,241,src,partial,3,job.lsrk,K owns job framing and cursor validation. Rust loads and stores the job map
 store/collection/src/served_page.rs,568,src,partial,3,served_page.lsrk,Paged head framing and UTF8. Rust serves and commits
-store/collection/src/served_page/checkpoint.rs,251,src,partial,3,checkpoint.lsrk,Admission and retirement and codec and SHA in K. Rust supplies Wire row bytes and packs descriptors
+store/collection/src/served_page/checkpoint.rs,251,src,complete,3,checkpoint.lsrk primary.lsrk vendor/collection-api/records.lsrk vendor/base/003/digest.lsrk,K owns initialization row encoding SHA framing admission and retirement. Adapter lends typed descriptor and row values
 store/collection/src/served_page/space.rs,339,src,complete,3,space.lsrk storage.lsrk,K owns visibility mapping range commands and retained delete log. Rust forwards Store calls and materializes batches
 store/collection/src/served_page/space_tests.rs,71,test,replayed,3,space.lsrk,Unmodified complete private range test plus visibility and refusal vectors
-store/collection/src/storage.rs,415,src,partial,3,storage.lsrk,Prefix and family and source keys integrated. Primary records and visits still Rust
+store/collection/src/storage.rs,415,src,partial,3,storage.lsrk primary.lsrk vendor/collection-api/records.lsrk,Key families and complete primary record codec in K. Visit and projection decisions still Rust
 store/collection/src/tickets.rs,246,src,complete,3,tickets.lsrk coverage.lsrk,K owns live books nonce stamp index retirement journal and publication in lent backing buffers. Rust grows buffers and projects test fields
 store/collection/src/window/change.rs,244,src,partial,3,window_change.lsrk,K generates ordered edit scripts. Rust still tracks point and coverage changes and transports Wire bytes
 store/collection/src/window/mod.rs,324,src,partial,3,window.lsrk,K decides acceptance supersession repair and refresh flags. Rust owns lease

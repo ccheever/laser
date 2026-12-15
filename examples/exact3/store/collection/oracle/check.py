@@ -37,8 +37,14 @@ license="MIT"
 def literal(b):
     return 'b"'+''.join('\\x%02x'%v for v in b)+'"'
 
+from pathlib import Path
+api_dir=Path('vendor/collection-api')
+def join_wire():
+    apart=(api_dir/'apart.lsrk').read_text()
+    return '\n'.join((api_dir/(name+'.lsrk')).read_text() for name in ['types','lib','wire','records'])+'\n'+apart[apart.index('fn ca_encode_apart('):apart.index('fn ca_apart_position(')]
+
 ex=workspace(stock)
-src='\n'.join(Path(f+'.lsrk').read_text() for f in 'vendor/base/003/digest vendor/collection-api/lib vendor/collection-api/digest storage layout checkpoint vendor/base/003/text vendor/base/003/radix coverage window_run origin_records served_page space job engine reclaim window window_read window_origin origin pages window_change tickets probe_rows probe_store probe_drive probe_output'.split())
+src=join_wire()+'\n'+'\n'.join(Path(f+'.lsrk').read_text() for f in 'vendor/base/003/digest vendor/collection-api/digest storage layout checkpoint vendor/base/003/text vendor/base/003/radix coverage window_run origin_records served_page space job engine reclaim window window_read window_origin origin pages window_change tickets probe_rows probe_store probe_drive probe_output primary'.split())
 module=s/'col.lsrk'
 def check_names(code):
     names=re.findall(r'^(?:pub )?(?:fn|const|record|owner|sum) (\w+)',code,re.M)
@@ -130,7 +136,8 @@ replay=s/'replay.lsrk'
 check_names(src+test)
 replay.write_text(src+test)
 run(laser,'test',replay,'--target=native64',log='test.log')
-print((s/'test.log').read_text()[-400:])
+parity=(s/'test.log').read_text()
+print(parity[-400:])
 run(laser,'build',replay,'--target=wasm32','--release','--lean','-o',s/'replay.wasm',log='wasm.log')
 wasm=int(run('node','oracle/wasm.js'))
 seeds=[('tag: 67','tag: 66'),('b"head"','b"Head"'),('b"state"','b"State"'),
@@ -155,12 +162,14 @@ seeds.extend([('if count>=64: return 2','if count>=63: return 2'),('nonce+=1','n
     ('if stamp>col_ticket_oldest','if stamp<col_ticket_oldest')])
 seeds.extend([('if pages: return 480','if pages: return 481'),('id%2==0): return 100','id%2==1): return 100'),('state[2]=id%16+1','state[2]=id%16+2'),('upper: false,width: 8','upper: false,width: 9'),('pattern%127','pattern%126'),('if end==rows: code','if end!=rows: code'),('i)*%7919','i)*%7920'),('if cursor==0 or dst.len<8','if cursor==1 or dst.len<8'),('seconds*%1000000000','seconds*%1000000001'),('key[6]==6: counts','key[6]!=6: counts'),('asked[1]+ranges','asked[1]+keys'),('totals[i]+given[i]','totals[i]+given[0]'),('worker[i]<=arrival','worker[i]<arrival')])
 seeds.extend([('view[0]=target','view[0]=old'),('return physical.len-5','return physical.len-6'),('state[8]=1001','state[8]=1000'),('if space==active or space==target','if space!=active or space!=target'),('state[9]=1','state[9]=0'),('span[0]=at+4','span[0]=at+3')])
+seeds.extend([('if only_row: return ca_write_row','if not only_row: return ca_write_row'),('if tag>6 or (tag','if tag>5 or (tag'),('if h[sums]==0:','if h[sums]!=0:'),('v: h[root+3],width: 8','v: h[root+4],width: 8'),('if src[0]!=1 and (src[0]!=2','if src[0]!=1 and (src[0]!=3'),('h[root+4]=stamp','h[root+4]=generation'),('if r.pos!=src.len: return CA_TRAILING','if r.pos!=src.len: return CA_LENGTH')])
+seeds.extend([('if more: state[2]=1','if more: state[2]=0'),('return active!=0 or staging!=0','return active!=0 and staging!=0')])
 # Compile independent copies of the changed definitions and their callers
 # together. Each copy must fail its own named test on the real vectors.
 targets=('key key key key read start start start start start start rank declaration digest '
     'cover cover trim trim shape origin paged paged bounds space slice slice slice '
     'job job job job delivery delivery committed committed reclaim reclaim reclaim reclaim cut '
-    'credit credit near projection projection origin_edit origin_edit origin_edit page_rules page_rules diff diff diff diff').split()+['ticket']*10+['probe_row']*6+['probe_drive']*3+['probe_counts']*4+['visible']*2+['space_scan']*4
+    'credit credit near projection projection origin_edit origin_edit origin_edit page_rules page_rules diff diff diff diff').split()+['ticket']*10+['probe_row']*6+['probe_drive']*3+['probe_counts']*4+['visible']*2+['space_scan']*4+['primary']*4+['decode']*3+['start']*2
 assert len(targets)==len(seeds)
 decls=list(re.finditer(r'^(?:@export_abi\n)?(?:(?:pub )?fn |const )(\w+)',src+test,re.M))
 blocks={m[1]:(src+test)[m.start():decls[i+1].start() if i+1<len(decls) else None] for i,m in enumerate(decls)}
@@ -207,7 +216,7 @@ def results(pair): return dict(passed=int(pair[0]),ignored=int(pair[1]))
 assert pin.read_text().strip()==start
 evidence=dict(compiler_pin=start,rust_pin=(Path(os.environ['KPORT'])/'exact3-pin').read_text().strip(),
     host=platform.platform(),rungs={1:dict(commands=r1,lean=lean),
-    2:dict(commands=r2,by_case={k:len(v) for k,v in cases.items()},three_arm_tests=int(re.search(r'(\d+)/\d+ passed',(s/'test.log').read_text())[1]),
+    2:dict(commands=r2,by_case={k:len(v) for k,v in cases.items()},three_arm_tests=int(re.search(r'(\d+)/\d+ passed',parity)[1]),
         writes_tests=1,spans_tests=1,wasm_tests=wasm,vectors=len(vectors.splitlines()),sha256=hashlib.sha256(vectors.encode()).hexdigest(),mutations=len(seeds)+len(span_seeds)+len(wseeds)),
     3:dict(commands=commands,collection=totals([*range(8),11]),collection_host=totals([8,9,10,12]),file_host=results(file_counts[0]),probe=results(file_counts[1]),scope="partial K replacements in oracle/adapter")})
 Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

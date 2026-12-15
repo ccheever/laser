@@ -272,3 +272,10 @@ path="lib.rs"
     }
 
 ''')
+    path=p/'storage.rs'
+    initial=path.read_text()
+    path.write_text(initial[:initial.index('impl PrimaryRecord {')]+Path('oracle/adapter/record_loan.rs').read_text()+Path('oracle/adapter/primary.rs').read_text()+initial[initial.index('/// Reads a whole row'):])
+    replace(p/'served_page/checkpoint.rs','wire','''let mut bytes=Vec::new();
+        for row in rows{bytes.extend(crate::storage::RecordLoan::row(row).write(true,false).map_err(|_| Refusal::WrongShape)?);}
+        Ok(bytes)''')
+    path.write_text(path.read_text().replace('PrimaryRecord::decode(&bytes, marker(collection))','PrimaryRecord::from_store_value(bytes, marker(collection))'))

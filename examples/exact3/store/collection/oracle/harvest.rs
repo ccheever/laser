@@ -34,6 +34,7 @@ mod coverage {
 }
 fn main() {
     commands();
+    records::cases();
     probe::cases();
     tickets::cases();
     private::changes();
@@ -502,4 +503,7 @@ fn visible_spaces() {
             );
         }
     }
+}
+mod records {
+    include!("primary.inc");
 }

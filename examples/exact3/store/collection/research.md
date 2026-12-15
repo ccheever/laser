@@ -184,3 +184,24 @@ backend I/O and formats output. The first grouped probe mutation matched
 a string in both K and its replay. The selector now excludes test helpers.
 A manual replay without SDKROOT repeated the documented TAPI linker error.
 The scripted SDK selection and a repeat on that SDK passed.
+
+### Checkpoint and primary records
+
+Wire, records, types and the two apart codec definitions come directly
+from the refreshed collection-api sources. The build joins only the
+needed contiguous apart section. Typed values arrive in tag and payload
+words plus raw blobs. K builds the collection-api heap, serializes
+records and rows, and reads complete primary values including summaries.
+The adapter projects borrowed handles back to Rust only after success.
+The same row encoder now supplies checkpoint hashes. The differential
+covers malformed records, null slots, text, signed zeros, non-finite
+numbers, summary positions and trailing data. All 3,060 vectors passed.
+The first combined test reported `wasm32 Lean certify gate failed
+(1823/3240 sites Lean-certified)` in col_case_start. Extracting output
+comparison into its own function fixed verification.
+
+The first integrated build failed paged_retention with
+`prior inline bodies were retained: peak 3150934, retained 2240`.
+The adapter held three copies while materializing a row. Releasing
+the owned store reply before translating the verified heap restored
+the two-body maximum. The unmodified positive and seeded tests passed.

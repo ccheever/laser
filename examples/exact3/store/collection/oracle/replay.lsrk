@@ -29,6 +29,20 @@ fn col_case_read(b: Slice[u8]) -> bool:
 		if dst[i]!=bytes[i]: return false
 	return true
 
+fn col_compare_proposal(state: Slice[u64],rows,b: Slice[u8]) -> bool:
+	if col_reloaded(active: as_u32(state[4]),staging: as_u32(state[5]))!=(col_u32(src: b, at: 23)!=0): return false
+	if col_target(active: as_u32(state[4]), staging: as_u32(state[5]))!=col_u32(src: b, at: 23): return false
+	var dst: FixedArray[u8,58]=fixed_new()
+	if not col_receipt(rows: rows, more: state[2]!=0, edit dst: dst.as_mut_slice()): return false
+	for i in 0..<33:
+		if dst[i]!=b[27+i]: return false
+	let expected=b.tail(110+as_u32(b[2]))
+	let size=col_checkpoint_write(state: state, rows: rows, edit dst: dst.as_mut_slice())
+	if size!=expected.len: return false
+	for i in 0..<size:
+		if dst[i]!=expected[i]: return false
+	return true
+
 fn col_case_start(b: Slice[u8]) -> bool:
 	var state: FixedArray[u64,8]=fixed_new()
 	var rows: FixedArray[u8,32]=fixed_new()
@@ -36,9 +50,7 @@ fn col_case_start(b: Slice[u8]) -> bool:
 	var saved: FixedArray[u8,32]=fixed_new()
 	let n=as_u32(b[2])
 	let proposal=b.tail(60)
-	state[0]=col_u64(src: proposal, at: 1)
-	state[1]=as_u64(col_u32(src: proposal, at: 9))
-	state[2]=as_u64(proposal[17])
+	if not col_checkpoint_new(id: col_u64(src: proposal,at: 1),page: col_u32(src: proposal,at: 9),more: proposal[17]!=0,edit state: state.as_mut_slice()): return false
 	for i in 0..<32:
 		rows[i]=proposal[18+i]
 	let previous=b.tail(110)
@@ -52,17 +64,7 @@ fn col_case_start(b: Slice[u8]) -> bool:
 	if code!=as_u32(b[0]): return false
 	if code==2:
 		if state[6]!=col_u64(src: b, at: 7) or state[7]!=col_u64(src: b, at: 15): return false
-	if col_target(active: as_u32(state[4]), staging: as_u32(state[5]))!=col_u32(src: b, at: 23): return false
-	var dst: FixedArray[u8,58]=fixed_new()
-	if not col_receipt(rows: rows.as_slice(), more: state[2]!=0, edit dst: dst.as_mut_slice()): return false
-	for i in 0..<33:
-		if dst[i]!=b[27+i]: return false
-	let expected=previous.tail(n)
-	let size=col_checkpoint_write(state: state.as_slice(), rows: rows.as_slice(), edit dst: dst.as_mut_slice())
-	if size!=expected.len: return false
-	for i in 0..<size:
-		if dst[i]!=expected[i]: return false
-	return true
+	return col_compare_proposal(state: state.as_slice(),rows: rows.as_slice(),b:)
 
 fn col_case_rank(b: Slice[u8]) -> bool:
 	let rank=col_rank(col_u32(src: b, at: 0))
@@ -437,3 +439,27 @@ fn col_case_space_scan(b: Slice[u8]) -> bool:
 		if col_space_emit(edit state: state.as_mut_slice(),log: log.as_slice(),edit span: span.as_mut_slice())!=4: return false
 		if not col_eq(a: log.as_slice().take(span[1]).tail(span[0]),b: key): return false
 	return col_space_emit(edit state: state.as_mut_slice(),log: log.as_slice(),edit span: span.as_mut_slice())==5
+
+fn col_case_decode(b: Slice[u8]) -> bool:
+	var heap: FixedArray[u64,512]=fixed_new()
+	let n=col_u32(src: b,at: 2)
+	let code=col_primary_decode(src: b.tail(6).take(n),marked: b[0]!=0,edit h: heap.as_mut_slice())
+	if code!=as_u32(b[1]): return false
+	if code!=0: return true
+	var dst: FixedArray[u8,512]=fixed_new()
+	var w=CaWriter(pos: 0,error: 0)
+	if not col_primary_output(h: heap.as_slice(),root: as_u32(heap[5]),only_row: false,marked: true,edit dst: dst.as_mut_slice(),edit w:): return false
+	return col_eq(a: b.tail(6+n),b: dst.as_slice().take(w.pos))
+
+fn col_case_primary(b: Slice[u8]) -> bool:
+	var meta: FixedArray[u64,128]=fixed_new()
+	var heap: FixedArray[u64,512]=fixed_new()
+	var dst: FixedArray[u8,512]=fixed_new()
+	let count=as_u32(b[3])
+	let n=as_u32(b[4])
+	for i in 0..<count:
+		meta[i]=col_u64(src: b,at: 5+8*i)
+	let bytes=b.tail(5+8*count)
+	let code=col_primary_encode(meta: meta.as_slice().take(count),bytes: bytes.take(n),only_row: b[0]!=0,marked: b[1]!=0,edit h: heap.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if code!=as_u32(b[2]): return false
+	return code!=0 or col_eq(a: bytes.tail(n),b: dst.as_slice().take(as_u32(heap[6])))
