@@ -459,3 +459,30 @@ fn seeded() {
     }
     std::panic::set_hook(hook);
 }
+
+fn encodings(){
+    use exact_game_asset::model_picture::{EncodingSet,Mips};
+    for tag in 0..=255u8{
+        let got=Encoding::from_byte(tag);
+        send("encoding",&[tag,got.map_or(255,|e|e as u8)]);
+    }
+    for mask in 0..16 {
+        let mut set=EncodingSet::EMPTY;
+        for (i,e) in Encoding::PRIORITY.into_iter().enumerate(){
+            if mask&(1<<i)!=0 {set=set.with(e);}
+        }
+        for (i,e) in Encoding::PRIORITY.into_iter().enumerate(){
+            send("mask",&[mask,i as u8,e as u8,set.bits(),set.contains(e) as u8,set.union(EncodingSet::of(e)).bits()]);
+        }
+    }
+    let wire=b"EXAR\x06\x02\x00\x01\x01\x00\x00\x00\x00\x00\x00\x00";
+    for end in 0..=wire.len(){
+        let value=&wire[..end];
+        send("bad_mips",&[&[code(Mips::read(value))][..],value].concat());
+    }
+    for index in 0..wire.len(){
+        let mut bad=*wire;
+        bad[index]=255;
+        send("bad_mips",&[&[code(Mips::read(&bad))][..],&bad].concat());
+    }
+}

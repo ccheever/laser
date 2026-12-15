@@ -42,7 +42,7 @@ impl EncodingSet {
         k::ga_contains(self.0.into(), e as _).unwrap()
     }
     pub fn bits(self) -> u8 {
-        self.0
+        k::ga_bits(self.0.into()).unwrap() as u8
     }
 }
 impl<'a> Mips<'a> {
@@ -57,7 +57,7 @@ impl<'a> Mips<'a> {
         })
     }
     pub fn levels(&self) -> u32 {
-        k::ga_class(self.size).unwrap() + 9
+        k::ga_levels(self.size).unwrap()
     }
     pub fn level(&self, mip: u32) -> Option<(u32, &'a [u8])> {
         let mut x = [0; 3];

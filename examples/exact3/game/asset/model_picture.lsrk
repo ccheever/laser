@@ -100,3 +100,15 @@ fn ga_mip_header(enc, cls, srgb: u32, edit dst: Slice[u8]) -> u32:
 	for i in 9..<16:
 		dst[i]=0
 	return 16
+
+@export_abi
+pub fn ga_levels(size: u32) -> u32:
+	var count: u32=0
+	for i in 0..<32:
+		if (size>>i)==0: break
+		count+=1
+	return count
+
+@export_abi
+pub fn ga_bits(mask: u32) -> u32:
+	return mask&15
