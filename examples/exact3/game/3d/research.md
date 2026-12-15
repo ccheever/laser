@@ -354,3 +354,25 @@ The triangulator keeps the reference scan position and squared iteration
 budget. A stalled scan returns the faces built so far and the side walls.
 The adapter unpacks the published prefix and formats the selected
 failure. It never triangulates a polygon or samples a profile.
+
+### Organic meshes and ribbons
+
+The initial icosahedron has twelve directions and twenty faces.
+For each subdivision the K builder saves the current index list and
+maps undirected edges to midpoint indices in first-encounter order.
+A 1,024-slot table holds at most 480 distinct edges in the last pass.
+After each pass the welded count must equal half the new face count
+plus two. Signed lattice cells use wrapping u32 hash arithmetic.
+Canopy shading uses the unchanged game math colour interpolation
+function. The ribbon owner carries the transported frames and rings
+in the scratch loan. At sharp lateral joins the reference can actually
+emit two triangles and three quads. The plan allows 18 vertices and
+24 indices per such bevel, including the two interior walls.
+
+For 96 boulders, eleven alternating samples gave medians of 2.562 ms
+for Rust packing words, 1.896 ms for K, 2.640 ms for typed Rust and
+2.667 ms for the repeated Rust word path. The paired repeat noise
+was 1.8%. Separate processes peaked at 2,621,440 bytes for Rust,
+2,211,840 for K and 2,555,904 for typed Rust. This shared-machine
+measurement includes allocation and destruction on each path. Its
+scope is CPU mesh creation. No renderer timing is inferred from it.

@@ -1,6 +1,5 @@
 use exact_game_3d::Shape;
-use exact_game_core::math::Vec3;
-include!("arch_ref.rs");
+include!("record.rs");
 fn main() {
     let mut rows = vec![];
     for (blades, r, h) in [(8, 0.35, 0.55), (2, 0.01, 0.02), (32, 1., 1.5)] {

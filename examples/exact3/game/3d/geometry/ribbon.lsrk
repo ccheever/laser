@@ -1,0 +1,261 @@
+from "types.lsrk" import G3Shape, G3Progress
+
+fn g3_rib_abs(x: f32) -> f32:
+	return f32_from_bits(f32_to_bits(x)&0x7fffffff)
+
+fn g3_rib_error(code,index: u32, value: f32) -> G3Progress:
+	return G3Progress(status: code, detail: index, completed: as_u64(f32_to_bits(value)), remaining: 0)
+
+fn g3_rib_delta(points: Slice[u32], i: u32) -> GMV3:
+	return gm_v3_sub(a: g3_shape_load(src: points, i: 3*i+3), b: g3_shape_load(src: points, i: 3*i))
+
+fn g3_rib_direction(delta: GMV3) -> GMV3:
+	return gm_v3_scale(a: delta, k: 1.0/gm_v3_length(delta))
+
+// Check every length before testing turns, preserving failure order.
+// Reserve for a lateral bevel at every interior point, the largest join.
+@export_abi
+pub fn g3_shape_ribbon_plan(points: Slice[u32], width,thickness: u32) -> G3Progress:
+	facets fuel
+	if points.len<6 or points.len%3!=0: return g3_shape_fail(1)
+	if not g3_org_size(width) or not g3_org_size(thickness): return g3_shape_fail(2)
+	for i in 0..<points.len:
+		if not g3_values_finite(points[i]): return g3_shape_fail(3)
+	let count=points.len/3-1
+	for i in 0..<count:
+		let length=gm_v3_length(g3_rib_delta(points:, i:))
+		if not g3_values_finite(f32_to_bits(length)) or length<0.0001: return g3_rib_error(code: 4, index: i, value: length)
+	var last=g3_rib_direction(g3_rib_delta(points:, i: 0))
+	for j in 0..<(count-1):
+		let next=g3_rib_direction(g3_rib_delta(points:, i: j+1))
+		let dot=gm_v3_dot(a: last, b: next)
+		if not (dot>= -0.999): return g3_rib_error(code: 5, index: j+1, value: dot)
+		last=next
+	let vertices=34*as_u64(count)-10
+	if vertices>613566756: return g3_shape_fail(6)
+	return G3Progress(status: 0, detail: 37*count, completed: vertices, remaining: 48*as_u64(count)-12)
+
+fn g3_rib_transport(w,a,b: GMV3) -> GMV3:
+	let v=gm_cross(a:, b:)
+	let q=gm_cross(a: v, b: w)
+	let k=1.0/(1.0+gm_v3_dot(a:, b:))
+	return gm_v3_add(a: gm_v3_add(a: w, b: q), b: gm_v3_scale(a: gm_cross(a: v, b: q), k:))
+
+fn g3_rib_right(dir: GMV3) -> GMV3:
+	var axis=g3_shape_axis(1)
+	if g3_rib_abs(gm_v3_dot(a: dir, b: axis))>0.99: axis=g3_shape_axis(0)
+	return gm_v3_unit(gm_cross(a: dir, b: axis))
+
+// Each segment stores direction, right, up, two four-corner rings,
+// then the bevel flag and joint up vector for its leading corner.
+fn g3_rib_frames(points: Slice[u32], count: u32, edit frames: Slice[u32]) -> u32:
+	facets fuel
+	for i in 0..<count:
+		let base=37*i
+		let dir=g3_rib_direction(g3_rib_delta(points:, i:))
+		var right=g3_rib_right(dir)
+		if i>0:
+			let prev=g3_shape_load(src: frames, i: base-37)
+			let old=g3_shape_load(src: frames, i: base-34)
+			let r=g3_rib_transport(w: old, a: prev, b: dir)
+			right=gm_v3_unit(gm_v3_sub(a: r, b: gm_v3_scale(a: dir, k: gm_v3_dot(a: r, b: dir))))
+			if gm_v3_dot(a: right, b: right)<0.25: right=g3_rib_right(dir)
+		let up=gm_v3_unit(gm_cross(a: right, b: dir))
+		let j=g3_org_store(i: base, p: dir, edit dst: frames)
+		let k=g3_org_store(i: j, p: right, edit dst: frames)
+		let l=g3_org_store(i: k, p: up, edit dst: frames)
+		frames[base+33]=0
+	return count
+
+fn g3_rib_ring(at: u32, center,right,up: GMV3, edit frames: Slice[u32]) -> u32:
+	let left=gm_v3_sub(a: center, b: right)
+	let other=gm_v3_add(a: center, b: right)
+	let j=g3_org_store(i: at, p: gm_v3_add(a: left, b: up), edit dst: frames)
+	let k=g3_org_store(i: j, p: gm_v3_add(a: other, b: up), edit dst: frames)
+	let l=g3_org_store(i: k, p: gm_v3_sub(a: other, b: up), edit dst: frames)
+	return g3_org_store(i: l, p: gm_v3_sub(a: left, b: up), edit dst: frames)
+
+fn g3_rib_end(i,at: u32, p: GMV3, w,t: f32, edit frames: Slice[u32]) -> u32:
+	let right=gm_v3_scale(a: g3_shape_load(src: frames, i: i+3), k: w)
+	let up=gm_v3_scale(a: g3_shape_load(src: frames, i: i+6), k: t)
+	return g3_rib_ring(at:, center: p, right:, up:, edit frames:)
+
+fn g3_rib_cos(d,a,b: GMV3) -> f32:
+	return gm_min(a: g3_rib_abs(gm_v3_dot(a: d, b: a)), b: g3_rib_abs(gm_v3_dot(a: d, b: b)))
+
+fn g3_rib_joint(i: u32, p: GMV3, w,t: f32, edit frames: Slice[u32]) -> u32:
+	let a=i-37
+	let da=g3_shape_load(src: frames, i: a)
+	let db=g3_shape_load(src: frames, i:)
+	let ra=g3_shape_load(src: frames, i: a+3)
+	let rb=g3_shape_load(src: frames, i: i+3)
+	let ua=g3_shape_load(src: frames, i: a+6)
+	let ub=g3_shape_load(src: frames, i: i+6)
+	let dot=g3_org_clamp(x: gm_v3_dot(a: da, b: db), lo: -1.0, hi: 1.0)
+	let half=gm_sqrt(gm_max(a: (1.0+dot)*0.5, b: 0.0))
+	let sum=gm_v3_add(a: ua, b: ub)
+	var up=ua
+	if gm_v3_dot(a: sum, b: sum)>0.000001: up=gm_v3_unit(sum)
+	let tangent=gm_v3_unit(gm_v3_add(a: da, b: db))
+	var right=gm_v3_unit(gm_cross(a: tangent, b: up))
+	if gm_v3_dot(a: right, b: right)<0.25: right=gm_v3_unit(gm_v3_add(a: ra, b: rb))
+	if gm_v3_dot(a: right, b: ra)<0.0: right=gm_v3_neg(right)
+	let rc=g3_rib_cos(d: right, a: ra, b: rb)
+	let uc=g3_rib_cos(d: up, a: ua, b: ub)
+	if half>=0.5 and rc>=0.5 and uc>=0.5:
+		let r=gm_v3_scale(a: right, k: gm_min(a: w/rc, b: 2.0*w))
+		let u=gm_v3_scale(a: up, k: gm_min(a: t/uc, b: 2.0*t))
+		let end=g3_rib_ring(at: a+21, center: p, right: r, up: u, edit frames:)
+		return g3_rib_ring(at: i+9, center: p, right: r, up: u, edit frames:)
+	let before=g3_rib_end(i: a, at: a+21, p:, w:, t:, edit frames:)
+	let after=g3_rib_end(i:, at: i+9, p:, w:, t:, edit frames:)
+	frames[i+33]=1
+	return g3_org_store(i: i+34, p: up, edit dst: frames)
+
+fn g3_rib_rings(points: Slice[u32], count: u32, w,t: f32, edit frames: Slice[u32]) -> u32:
+	facets fuel
+	let first=g3_rib_end(i: 0, at: 9, p: g3_shape_load(src: points, i: 0), w:, t:, edit frames:)
+	for j in 0..<(count-1):
+		let joint=g3_rib_joint(i: 37*(j+1), p: g3_shape_load(src: points, i: 3*j+3), w:, t:, edit frames:)
+	let last=37*(count-1)
+	return g3_rib_end(i: last, at: last+21, p: g3_shape_load(src: points, i: count*3), w:, t:, edit frames:)
+
+fn g3_rib_cross(a,b,c: GMV3) -> GMV3:
+	return gm_cross(a: gm_v3_sub(a: b, b: a), b: gm_v3_sub(a: c, b: a))
+
+fn g3_rib_unit(raw,hint: GMV3) -> GMV3:
+	let n=gm_v3_unit(raw)
+	if gm_v3_dot(a: n, b: hint)<0.0: return gm_v3_neg(n)
+	return n
+
+fn g3_rib_quad(mesh: G3Shape, a,b,c,d,hint: GMV3, edit v: Slice[u32], edit ix: Slice[u32]) -> G3Shape:
+	let raw=gm_cross(a: gm_v3_sub(a: c, b: a), b: gm_v3_sub(a: d, b: b))
+	var n=gm_v3_unit(hint)
+	if gm_v3_dot(a: raw, b: raw)>0.0000000001:
+		n=g3_rib_unit(raw:, hint:)
+	else:
+		if not (gm_v3_dot(a: hint, b: hint)>0.0000000001): return mesh
+	let p=g3_rib_cross(a:, b:, c:)
+	let q=g3_rib_cross(a:, b: c, c: d)
+	if gm_v3_dot(a: p, b: p)>0.000000000001 or gm_v3_dot(a: q, b: q)>0.000000000001:
+		return g3_arch_quad(mesh:, a:, b:, c:, d:, normal: n, edit v:, edit ix:)
+	return mesh
+
+fn g3_rib_tri(mesh: G3Shape, a,b,c,hint: GMV3, edit v: Slice[u32], edit ix: Slice[u32]) -> G3Shape:
+	let raw=g3_rib_cross(a:, b:, c:)
+	if gm_v3_dot(a: raw, b: raw)<=0.000000000001: return mesh
+	return g3_arch_tri(mesh:, a:, b:, c:, normal: g3_rib_unit(raw:, hint:), edit v:, edit ix:)
+
+fn g3_rib_caps(count: u32, f: Slice[u32], edit v: Slice[u32], edit ix: Slice[u32]) -> G3Shape:
+	let i=37*(count-1)
+	let first=g3_rib_quad(mesh: g3_shape_empty(), a: g3_shape_load(src: f, i: 9), b: g3_shape_load(src: f, i: 18), c: g3_shape_load(src: f, i: 15), d: g3_shape_load(src: f, i: 12), hint: gm_v3_neg(g3_shape_load(src: f, i: 0)), edit v:, edit ix:)
+	return g3_rib_quad(mesh: first, a: g3_shape_load(src: f, i: i+21), b: g3_shape_load(src: f, i: i+24), c: g3_shape_load(src: f, i: i+27), d: g3_shape_load(src: f, i: i+30), hint: g3_shape_load(src: f, i: i), edit v:, edit ix:)
+
+fn g3_rib_sides(start: G3Shape, i: u32, f: Slice[u32], edit v: Slice[u32], edit ix: Slice[u32]) -> G3Shape:
+	let right=g3_shape_load(src: f, i: i+3)
+	let up=g3_shape_load(src: f, i: i+6)
+	let slt=g3_shape_load(src: f, i: i+9)
+	let srt=g3_shape_load(src: f, i: i+12)
+	let srb=g3_shape_load(src: f, i: i+15)
+	let slb=g3_shape_load(src: f, i: i+18)
+	let elt=g3_shape_load(src: f, i: i+21)
+	let ert=g3_shape_load(src: f, i: i+24)
+	let erb=g3_shape_load(src: f, i: i+27)
+	let elb=g3_shape_load(src: f, i: i+30)
+	var mesh=start
+	mesh=g3_rib_quad(mesh:, a: slt, b: srt, c: ert, d: elt, hint: up, edit v:, edit ix:)
+	mesh=g3_rib_quad(mesh:, a: slb, b: elb, c: erb, d: srb, hint: gm_v3_neg(up), edit v:, edit ix:)
+	mesh=g3_rib_quad(mesh:, a: srt, b: srb, c: erb, d: ert, hint: right, edit v:, edit ix:)
+	mesh=g3_rib_quad(mesh:, a: slt, b: elt, c: elb, d: slb, hint: gm_v3_neg(right), edit v:, edit ix:)
+	return mesh
+
+fn g3_rib_outer(a,b,p: GMV3) -> GMV3:
+	let mid=gm_v3_scale(a: gm_v3_add(a:, b:), k: 0.5)
+	return gm_v3_unit(gm_v3_sub(a: mid, b: p))
+
+fn g3_rib_lateral(start: G3Shape, f: Slice[u32], i: u32, p: GMV3, t: f32, left: bool, edit v: Slice[u32], edit ix: Slice[u32]) -> G3Shape:
+	let a=i-37
+	let da=g3_shape_load(src: f, i: a)
+	let db=g3_shape_load(src: f, i:)
+	let up=g3_shape_load(src: f, i: i+34)
+	var side: u32=3
+	if left: side=0
+	let at=g3_shape_load(src: f, i: a+21+side)
+	let ab=g3_shape_load(src: f, i: a+30-side)
+	let bt=g3_shape_load(src: f, i: i+9+side)
+	let bb=g3_shape_load(src: f, i: i+18-side)
+	let ita=g3_shape_load(src: f, i: a+24-side)
+	let iba=g3_shape_load(src: f, i: a+27+side)
+	let itb=g3_shape_load(src: f, i: i+12-side)
+	let ibb=g3_shape_load(src: f, i: i+15+side)
+	let ct=gm_v3_add(a: p, b: gm_v3_scale(a: up, k: t))
+	let cb=gm_v3_sub(a: p, b: gm_v3_scale(a: up, k: t))
+	let hint=g3_rib_outer(a: at, b: bt, p: ct)
+	var mesh=start
+	mesh=g3_rib_tri(mesh:, a: ct, b: at, c: bt, hint: up, edit v:, edit ix:)
+	mesh=g3_rib_tri(mesh:, a: cb, b: bb, c: ab, hint: gm_v3_neg(up), edit v:, edit ix:)
+	mesh=g3_rib_quad(mesh:, a: ab, b: bb, c: bt, d: at, hint: hint, edit v:, edit ix:)
+	mesh=g3_rib_quad(mesh:, a: ct, b: cb, c: iba, d: ita, hint: da, edit v:, edit ix:)
+	mesh=g3_rib_quad(mesh:, a: ct, b: itb, c: ibb, d: cb, hint: gm_v3_neg(db), edit v:, edit ix:)
+	return mesh
+
+fn g3_rib_vertical(start: G3Shape, f: Slice[u32], i: u32, p: GMV3, w: f32, bottom: bool, edit v: Slice[u32], edit ix: Slice[u32]) -> G3Shape:
+	let a=i-37
+	let right=g3_shape_load(src: f, i: a+3)
+	var side: u32=0
+	if bottom: side=9
+	let al=g3_shape_load(src: f, i: a+21+side)
+	let bl=g3_shape_load(src: f, i: i+9+side)
+	var other: u32=3
+	if bottom: other=6
+	let ar=g3_shape_load(src: f, i: a+21+other)
+	let br=g3_shape_load(src: f, i: i+9+other)
+	let cl=gm_v3_sub(a: p, b: gm_v3_scale(a: right, k: w))
+	let cr=gm_v3_add(a: p, b: gm_v3_scale(a: right, k: w))
+	let hint=g3_rib_outer(a: al, b: bl, p: cl)
+	var mesh=start
+	mesh=g3_rib_quad(mesh:, a: al, b: ar, c: br, d: bl, hint: hint, edit v:, edit ix:)
+	mesh=g3_rib_tri(mesh:, a: cl, b: al, c: bl, hint: gm_v3_neg(right), edit v:, edit ix:)
+	mesh=g3_rib_tri(mesh:, a: cr, b: br, c: ar, hint: right, edit v:, edit ix:)
+	return mesh
+
+fn g3_rib_surface(points,f: Slice[u32], count: u32, w,t: f32, edit v: Slice[u32], edit ix: Slice[u32]) -> G3Shape:
+	facets fuel
+	var mesh=g3_rib_caps(count:, f:, edit v:, edit ix:)
+	for j in 0..<count:
+		mesh=g3_rib_sides(start: mesh, i: 37*j, f:, edit v:, edit ix:)
+	for j in 0..<(count-1):
+		let i=37*(j+1)
+		if f[i+33]==0: continue
+		let dir=g3_shape_load(src: f, i:)
+		let lateral=gm_v3_dot(a: dir, b: g3_shape_load(src: f, i: i-34))
+		let vertical=gm_v3_dot(a: dir, b: g3_shape_load(src: f, i: i-31))
+		let p=g3_shape_load(src: points, i: 3*j+3)
+		if g3_rib_abs(lateral)>=g3_rib_abs(vertical):
+			mesh=g3_rib_lateral(start: mesh, f:, i:, p:, t:, left: lateral>0.0, edit v:, edit ix:)
+		else:
+			mesh=g3_rib_vertical(start: mesh, f:, i:, p:, w:, bottom: vertical>0.0, edit v:, edit ix:)
+	return mesh
+
+fn g3_rib_publish(mesh: G3Shape, v: Slice[u32]) -> G3Progress:
+	facets fuel
+	if mesh.index_count==0: return g3_shape_fail(7)
+	for i in 0..<mesh.vertex_count:
+		for j in 0..<6:
+			if not g3_values_finite(v[7*i+j]): return g3_shape_fail(8)
+		let length=gm_v3_length(g3_shape_load(src: v, i: 7*i+3))
+		if not (length>=0.998 and length<=1.002): return g3_rib_error(code: 9, index: i, value: length)
+	return g3_shape_space(vertices: mesh.vertex_count, indices: mesh.index_count)
+
+@export_abi
+pub fn g3_shape_ribbon(points: Slice[u32], width,thickness: u32, edit frames: Slice[u32], edit v: Slice[u32], edit ix: Slice[u32]) -> G3Progress:
+	facets fuel
+	let size=g3_shape_ribbon_plan(points:, width:, thickness:)
+	if size.status!=0: return size
+	if not g3_shape_fits(size:, v: v.len, ix: ix.len) or frames.len<size.detail: return g3_shape_fail(6)
+	let w=f32_from_bits(width)
+	let t=f32_from_bits(thickness)*0.5
+	let count=g3_rib_frames(points:, count: points.len/3-1, edit frames:)
+	let end=g3_rib_rings(points:, count:, w:, t:, edit frames:)
+	let mesh=g3_rib_surface(points:, f: frames, count:, w:, t:, edit v:, edit ix:)
+	return g3_rib_publish(mesh:, v:)

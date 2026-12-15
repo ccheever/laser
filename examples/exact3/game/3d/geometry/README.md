@@ -71,3 +71,23 @@ each blade. Boulder and canopy share a welded icosphere. At most
 are live at peak. The builder uses the destination normal words for
 the area sum, keeps the unit directions for degenerate faces and
 publishes only after the last normal is complete.
+
+### Ribbons
+
+g3_shape_ribbon_plan consumes XYZ triples and the half width and
+thickness bits. It checks all segment lengths before checking for
+reversals. Success gives maximum vertex and index counts, plus the
+scratch length in detail. Scratch uses 37 words per segment. The
+caller supplies all three loans to g3_shape_ribbon, which returns
+the actual counts after rejecting degenerate faces. Only status zero
+publishes a mesh. Status 1 rejects the point count, 2 the dimensions,
+3 nonfinite input, 4 a duplicate, 5 a reversal and 6 the buffer sizes.
+Status 7 indicates no triangles, 8 a nonfinite vertex and 9 a bad normal.
+The duplicate, reversal and normal errors carry the failing index in
+detail and the measured float bits in completed.
+
+Run `./geometry/check.sh bench` for eleven paired samples of allocating
+and generating 96 boulders. The stock word path includes packing typed
+vertices. The separate typed path stops before packing. Each K call
+uses the returned plan to allocate its word loans. All words are
+compared before timing. See [the raw measurements](oracle/bench.json).

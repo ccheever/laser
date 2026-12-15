@@ -1,2 +1,6 @@
 file	line	was	became	reason
 shapes.lsrk	122	kind==3	true	This private helper accepts sphere, cylinder and capsule. Cylinder already enters this branch. Capsule replaces the lift immediately. Sphere passes a zero height, so the center lift stays zero. At ring one the vertical component is positive or exact positive zero.
+lattice.lsrk	21	>	>=	All upper bounds in use are positive. Equality stores the same bit pattern. NaN compares false in both versions.
+lattice.lsrk	73	g3_arch_flip(a: p, b: q, c: r, n: sum)	false	The fixed twenty-face seed table is already wound outward on all twenty faces. No external input changes the golden rectangles.
+lattice.lsrk	82	<	<=	Equal endpoints produce the same packed key in both orders.
+lattice.lsrk	126	count!=faces/2+2	false	Independent subdivisions of the closed welded seed always have 42, 162 and 642 vertices. This defensive check catches a second fault in the edge table and has no reachable failure for a valid seed and a correct table.

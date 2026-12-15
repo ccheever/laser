@@ -44,6 +44,14 @@
       "exit": 0
     },
     {
+      "command": "rustc --edition=2021 -O -C overflow-checks=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips-indexed/bc892f595dd96a93/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips/5540b85b2d4394fd/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/68c6ec8a3059f6da/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_3d=$CARGO_TARGET_DIR/release/libexact_game_3d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern exact_gpu_device=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out/libexact_gpu_device-df963b1e2e4bca84.rlib --extern exact_game_asset=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out/libexact_game_asset-0796f78c94148fdb.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out/libexact_game_render_core-25cbd760ef4c5fb0.rlib ribbon.rs -o ribbon",
+      "exit": 0
+    },
+    {
+      "command": "./ribbon",
+      "exit": 0
+    },
+    {
       "command": "$LASER verify g3.lsrk --lean --target=native64 --json",
       "exit": 0
     },
@@ -68,7 +76,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_vertices laser_test_g3_shape_limits laser_test_g3_primitive_0 laser_test_g3_primitive_1 laser_test_g3_primitive_2 laser_test_g3_primitive_3 laser_test_g3_primitive_4 laser_test_g3_primitive_5 laser_test_g3_primitive_6 laser_test_g3_primitive_7 laser_test_g3_heights laser_test_g3_height_limits laser_test_g3_height_protocol_edges laser_test_g3_arch_limits laser_test_g3_arch_boundaries laser_test_g3_arch_0 laser_test_g3_arch_1 laser_test_g3_arch_2 laser_test_g3_arch_3 laser_test_g3_arch_4 laser_test_g3_arch_5 laser_test_g3_organic_limits laser_test_g3_organic_0 laser_test_g3_organic_1 laser_test_g3_organic_2 laser_test_g3_organic_3 laser_test_g3_organic_4 laser_test_g3_organic_5 laser_test_g3_organic_6 laser_test_g3_organic_7 laser_test_g3_organic_8 laser_test_g3_organic_9 laser_test_g3_organic_10 laser_test_g3_organic_11 laser_test_g3_organic_12 laser_test_g3_organic_13 laser_test_g3_organic_14 laser_test_g3_organic_15 laser_test_g3_organic_16",
+      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_vertices laser_test_g3_shape_limits laser_test_g3_primitive_0 laser_test_g3_primitive_1 laser_test_g3_primitive_2 laser_test_g3_primitive_3 laser_test_g3_primitive_4 laser_test_g3_primitive_5 laser_test_g3_primitive_6 laser_test_g3_primitive_7 laser_test_g3_heights laser_test_g3_height_limits laser_test_g3_height_protocol_edges laser_test_g3_arch_limits laser_test_g3_arch_boundaries laser_test_g3_arch_0 laser_test_g3_arch_1 laser_test_g3_arch_2 laser_test_g3_arch_3 laser_test_g3_arch_4 laser_test_g3_arch_5 laser_test_g3_organic_limits laser_test_g3_noise_limits laser_test_g3_organic_0 laser_test_g3_organic_1 laser_test_g3_organic_2 laser_test_g3_organic_3 laser_test_g3_organic_4 laser_test_g3_organic_5 laser_test_g3_organic_6 laser_test_g3_organic_7 laser_test_g3_organic_8 laser_test_g3_organic_9 laser_test_g3_organic_10 laser_test_g3_organic_11 laser_test_g3_organic_12 laser_test_g3_organic_13 laser_test_g3_organic_14 laser_test_g3_organic_15 laser_test_g3_organic_16 laser_test_g3_ribbons laser_test_g3_ribbon_limits",
       "exit": 0
     },
     {
@@ -153,6 +161,8 @@
             "test_g3_primitive_5",
             "test_g3_primitive_6",
             "test_g3_primitive_7",
+            "test_g3_ribbon_limits",
+            "test_g3_ribbons",
             "test_g3_shape_limits",
             "test_g3_vertices"
           ]
@@ -208,7 +218,8 @@
             "test_g3_primitive_4",
             "test_g3_primitive_5",
             "test_g3_primitive_6",
-            "test_g3_primitive_7"
+            "test_g3_primitive_7",
+            "test_g3_ribbons"
           ]
         },
         {
@@ -251,7 +262,8 @@
             "test_g3_primitive_4",
             "test_g3_primitive_5",
             "test_g3_primitive_6",
-            "test_g3_primitive_7"
+            "test_g3_primitive_7",
+            "test_g3_ribbons"
           ]
         },
         {
@@ -276,7 +288,8 @@
             "test_g3_primitive_4",
             "test_g3_primitive_5",
             "test_g3_primitive_6",
-            "test_g3_primitive_7"
+            "test_g3_primitive_7",
+            "test_g3_ribbons"
           ]
         },
         {
@@ -318,6 +331,7 @@
             "test_g3_primitive_5",
             "test_g3_primitive_6",
             "test_g3_primitive_7",
+            "test_g3_ribbons",
             "test_g3_vertices"
           ]
         },
@@ -360,11 +374,12 @@
             "test_g3_primitive_5",
             "test_g3_primitive_6",
             "test_g3_primitive_7",
+            "test_g3_ribbons",
             "test_g3_vertices"
           ]
         }
       ],
-      "passed": 49,
+      "passed": 52,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -436,7 +451,8 @@
             "test_g3_primitive_4",
             "test_g3_primitive_5",
             "test_g3_primitive_6",
-            "test_g3_primitive_7"
+            "test_g3_primitive_7",
+            "test_g3_ribbons"
           ]
         },
         {
@@ -478,7 +494,8 @@
             "test_g3_primitive_4",
             "test_g3_primitive_5",
             "test_g3_primitive_6",
-            "test_g3_primitive_7"
+            "test_g3_primitive_7",
+            "test_g3_ribbons"
           ]
         },
         {
@@ -596,7 +613,7 @@
           ]
         }
       ],
-      "passed": 49,
+      "passed": 52,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -792,7 +809,7 @@
           ]
         }
       ],
-      "passed": 49,
+      "passed": 52,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -979,7 +996,7 @@
           ]
         }
       ],
-      "passed": 49,
+      "passed": 52,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1121,7 +1138,7 @@
           ]
         }
       ],
-      "passed": 49,
+      "passed": 52,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1255,7 +1272,7 @@
           ]
         }
       ],
-      "passed": 49,
+      "passed": 52,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1319,7 +1336,8 @@
             "test_g3_organic_6",
             "test_g3_organic_7",
             "test_g3_organic_8",
-            "test_g3_organic_9"
+            "test_g3_organic_9",
+            "test_g3_ribbons"
           ]
         },
         {
@@ -1335,7 +1353,8 @@
             "test_g3_arch_2",
             "test_g3_arch_3",
             "test_g3_arch_4",
-            "test_g3_arch_5"
+            "test_g3_arch_5",
+            "test_g3_ribbons"
           ]
         },
         {
@@ -1352,7 +1371,8 @@
             "test_g3_arch_3",
             "test_g3_arch_4",
             "test_g3_arch_5",
-            "test_g3_arch_boundaries"
+            "test_g3_arch_boundaries",
+            "test_g3_ribbons"
           ]
         },
         {
@@ -1446,7 +1466,7 @@
           ]
         }
       ],
-      "passed": 49,
+      "passed": 52,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1638,7 +1658,7 @@
           ]
         }
       ],
-      "passed": 49,
+      "passed": 52,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1821,7 +1841,7 @@
           ]
         }
       ],
-      "passed": 49,
+      "passed": 52,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -2015,7 +2035,7 @@
           ]
         }
       ],
-      "passed": 49,
+      "passed": 52,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -2294,11 +2314,13 @@
             "test_g3_organic_7",
             "test_g3_organic_8",
             "test_g3_organic_9",
-            "test_g3_organic_limits"
+            "test_g3_organic_limits",
+            "test_g3_ribbon_limits",
+            "test_g3_ribbons"
           ]
         }
       ],
-      "passed": 49,
+      "passed": 52,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -2583,7 +2605,7 @@
           ]
         }
       ],
-      "passed": 49,
+      "passed": 52,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -2809,9 +2831,385 @@
             "test_g3_organic_8",
             "test_g3_organic_9"
           ]
+        },
+        {
+          "check": "test_g3_refuse_128",
+          "target": "g3_shape_ribbon_plan",
+          "mutation": [
+            "if points.len<6 or points.len%3!=0",
+            "if points.len<=6 or points.len%3!=0"
+          ],
+          "cases": [
+            "test_g3_ribbon_limits",
+            "test_g3_ribbons"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_129",
+          "target": "g3_shape_ribbon_plan",
+          "mutation": [
+            "if not g3_org_size(width) or not g3_org_size(thickness)",
+            "if not g3_org_size(width) and not g3_org_size(thickness)"
+          ],
+          "cases": [
+            "test_g3_ribbon_limits",
+            "test_g3_ribbons"
+          ]
         }
       ],
-      "passed": 47,
+      "passed": 52,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "$LASER test faults_130.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_130",
+          "target": "g3_shape_ribbon_plan",
+          "mutation": [
+            "if not g3_values_finite(points[i])",
+            "if g3_values_finite(points[i])"
+          ],
+          "cases": [
+            "test_g3_ribbon_limits",
+            "test_g3_ribbons"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_131",
+          "target": "g3_shape_ribbon_plan",
+          "mutation": [
+            "or length<0.0001: return g3_rib_error",
+            "or length<=0.0001: return g3_rib_error"
+          ],
+          "cases": [
+            "test_g3_ribbon_limits",
+            "test_g3_ribbons"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_132",
+          "target": "g3_shape_ribbon_plan",
+          "mutation": [
+            "g3_rib_error(code: 4, index: i, value: length)",
+            "g3_rib_error(code: 4, index: i+1, value: length)"
+          ],
+          "cases": [
+            "test_g3_ribbon_limits",
+            "test_g3_ribbons"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_133",
+          "target": "g3_shape_ribbon_plan",
+          "mutation": [
+            "if not (dot>= -0.999)",
+            "if not (dot>= -1.0)"
+          ],
+          "cases": [
+            "test_g3_ribbon_limits",
+            "test_g3_ribbons"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_134",
+          "target": "g3_shape_ribbon_plan",
+          "mutation": [
+            "detail: 37*count, completed: vertices",
+            "detail: 38*count, completed: vertices"
+          ],
+          "cases": [
+            "test_g3_ribbon_limits",
+            "test_g3_ribbons"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_135",
+          "target": "g3_rib_transport",
+          "mutation": [
+            "let v=gm_cross(a:, b:)\n\tlet q=gm_cross(a: v, b: w)",
+            "let v=gm_cross(a: b, b: a)\n\tlet q=gm_cross(a: v, b: w)"
+          ],
+          "cases": [
+            "test_g3_ribbons"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_136",
+          "target": "g3_rib_transport",
+          "mutation": [
+            "let k=1.0/(1.0+gm_v3_dot(a:, b:))",
+            "let k=1.0/(2.0+gm_v3_dot(a:, b:))"
+          ],
+          "cases": [
+            "test_g3_ribbons"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_137",
+          "target": "g3_rib_right",
+          "mutation": [
+            ">0.99: axis=g3_shape_axis(0)",
+            ">1.0: axis=g3_shape_axis(0)"
+          ],
+          "cases": [
+            "test_g3_ribbons"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_138",
+          "target": "g3_rib_frames",
+          "mutation": [
+            "let old=g3_shape_load(src: frames, i: base-34)",
+            "let old=g3_shape_load(src: frames, i: base-31)"
+          ],
+          "cases": [
+            "test_g3_ribbons"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_139",
+          "target": "g3_rib_ring",
+          "mutation": [
+            "let left=gm_v3_sub(a: center, b: right)",
+            "let left=gm_v3_add(a: center, b: right)"
+          ],
+          "cases": [
+            "test_g3_ribbons"
+          ]
+        }
+      ],
+      "passed": 52,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "$LASER test faults_140.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_140",
+          "target": "g3_rib_joint",
+          "mutation": [
+            "let half=gm_sqrt(gm_max(a: (1.0+dot)*0.5",
+            "let half=gm_sqrt(gm_max(a: (1.0+dot)*0.1"
+          ],
+          "cases": [
+            "test_g3_ribbons"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_141",
+          "target": "g3_rib_joint",
+          "mutation": [
+            "if gm_v3_dot(a: sum, b: sum)>0.000001",
+            "if gm_v3_dot(a: sum, b: sum)<0.000001"
+          ],
+          "cases": [
+            "test_g3_ribbons"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_142",
+          "target": "g3_rib_joint",
+          "mutation": [
+            "k: gm_min(a: w/rc, b: 2.0*w)",
+            "k: gm_min(a: w, b: 2.0*w)"
+          ],
+          "cases": [
+            "test_g3_ribbons"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_143",
+          "target": "g3_rib_joint",
+          "mutation": [
+            "k: gm_min(a: t/uc, b: 2.0*t)",
+            "k: gm_min(a: t, b: 2.0*t)"
+          ],
+          "cases": [
+            "test_g3_ribbons"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_144",
+          "target": "g3_rib_joint",
+          "mutation": [
+            "frames[i+33]=1",
+            "frames[i+33]=0"
+          ],
+          "cases": [
+            "test_g3_ribbons"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_145",
+          "target": "g3_rib_unit",
+          "mutation": [
+            "if gm_v3_dot(a: n, b: hint)<0.0",
+            "if gm_v3_dot(a: n, b: hint)>0.0"
+          ],
+          "cases": [
+            "test_g3_ribbons"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_146",
+          "target": "g3_rib_quad",
+          "mutation": [
+            "let raw=gm_cross(a: gm_v3_sub(a: c, b: a), b: gm_v3_sub(a: d, b: b))",
+            "let raw=gm_cross(a: gm_v3_sub(a: b, b: a), b: gm_v3_sub(a: d, b: b))"
+          ],
+          "cases": [
+            "test_g3_ribbons"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_147",
+          "target": "g3_rib_tri",
+          "mutation": [
+            "if gm_v3_dot(a: raw, b: raw)<=0.000000000001",
+            "if gm_v3_dot(a: raw, b: raw)>=0.000000000001"
+          ],
+          "cases": [
+            "test_g3_ribbons"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_148",
+          "target": "g3_rib_caps",
+          "mutation": [
+            "hint: gm_v3_neg(g3_shape_load(src: f, i: 0))",
+            "hint: g3_shape_load(src: f, i: 0)"
+          ],
+          "cases": [
+            "test_g3_ribbons"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_149",
+          "target": "g3_rib_sides",
+          "mutation": [
+            "a: slt, b: srt, c: ert, d: elt",
+            "a: slt, b: srt, c: elt, d: ert"
+          ],
+          "cases": [
+            "test_g3_ribbons"
+          ]
+        }
+      ],
+      "passed": 52,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "$LASER test faults_150.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_150",
+          "target": "g3_rib_lateral",
+          "mutation": [
+            "if left: side=0",
+            "if left: side=3"
+          ],
+          "cases": [
+            "test_g3_ribbons"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_151",
+          "target": "g3_rib_vertical",
+          "mutation": [
+            "if bottom: side=9",
+            "if bottom: side=0"
+          ],
+          "cases": [
+            "test_g3_ribbons"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_152",
+          "target": "g3_rib_surface",
+          "mutation": [
+            "if g3_rib_abs(lateral)>=g3_rib_abs(vertical)",
+            "if g3_rib_abs(lateral)<g3_rib_abs(vertical)"
+          ],
+          "cases": [
+            "test_g3_ribbons"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_153",
+          "target": "g3_rib_publish",
+          "mutation": [
+            "if mesh.index_count==0: return g3_shape_fail(7)",
+            "if mesh.index_count!=0: return g3_shape_fail(7)"
+          ],
+          "cases": [
+            "test_g3_ribbon_limits",
+            "test_g3_ribbons"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_154",
+          "target": "g3_rib_publish",
+          "mutation": [
+            "if not g3_values_finite(v[7*i+j])",
+            "if g3_values_finite(v[7*i+j])"
+          ],
+          "cases": [
+            "test_g3_ribbon_limits",
+            "test_g3_ribbons"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_155",
+          "target": "g3_rib_publish",
+          "mutation": [
+            "if not (length>=0.998 and length<=1.002)",
+            "if not (length>=0.998 or length<=1.002)"
+          ],
+          "cases": [
+            "test_g3_ribbon_limits",
+            "test_g3_ribbons"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_156",
+          "target": "g3_shape_ribbon",
+          "mutation": [
+            "or frames.len<size.detail",
+            "or frames.len<=size.detail"
+          ],
+          "cases": [
+            "test_g3_ribbons"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_157",
+          "target": "g3_shape_ribbon",
+          "mutation": [
+            "let t=f32_from_bits(thickness)*0.5",
+            "let t=f32_from_bits(thickness)*0.25"
+          ],
+          "cases": [
+            "test_g3_ribbons"
+          ]
+        }
+      ],
+      "passed": 50,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -2822,18 +3220,18 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 938,
-        "residual": 339
+        "approved": 1194,
+        "residual": 417
       },
       "wasm32": {
-        "approved": 938,
-        "residual": 339
+        "approved": 1194,
+        "residual": 417
       }
     },
     "2": {
       "test": {
         "ok": true,
-        "passed": 39,
+        "passed": 42,
         "failed": 0,
         "pilot_fuel": 5000000,
         "fuel_exhausted": 0,
@@ -2843,9 +3241,9 @@
           "pilot"
         ],
         "failures": [],
-        "wasm": 39
+        "wasm": 42
       },
-      "mutations_refused": 128
+      "mutations_refused": 158
     }
   },
   "base_snapshots": {
@@ -2876,7 +3274,8 @@
       "geometry/architectural.lsrk",
       "geometry/profiles.lsrk",
       "geometry/lattice.lsrk",
-      "geometry/organic.lsrk"
+      "geometry/organic.lsrk",
+      "geometry/ribbon.lsrk"
     ]
   },
   "vectors": {
@@ -2886,6 +3285,7 @@
     "height_samples": 1519,
     "height_errors": 12,
     "architecture": 18,
-    "organic": 17
+    "organic": 17,
+    "ribbon": 12
   }
 }

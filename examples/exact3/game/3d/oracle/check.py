@@ -234,6 +234,8 @@ if mode=='bench':
         measure(run,work,driver.base,src,harvest(),'three high-quality shifted cascades')
     elif focus=='clusters':
         measure(run,work,driver.base,src,harvest(),'144384 point and spot illuminance samples')
+    elif focus=='geometry':
+        measure(run,work,driver.base,src,harvest(),'96 boulders across three subdivision levels')
     else:
         measure(run,work,oracle,src)
     sys.exit()

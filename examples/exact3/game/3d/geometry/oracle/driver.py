@@ -20,6 +20,7 @@ def harvest(run,work,src,flags,update):
     run('./height')
     closed=t.split('let closed = ',1)[1].split(';\n    for (name, shape)',1)[0]
     record=(base/'shapes.rs').read_text().split('fn main()',1)[0].split('fn digest',1)[1]
+    (work/'record.rs').write_text('fn digest'+record)
     (work/'arch_ref.rs').write_text('fn closed() -> [(&\'static str,Shape);6]{'+closed+'}\nfn digest'+record)
     shutil.copy(base/'arch.rs',work)
     run('rustc','--edition=2021','-O','-C','overflow-checks=yes',*flags,'arch.rs','-o','arch')
@@ -27,7 +28,10 @@ def harvest(run,work,src,flags,update):
     shutil.copy(base/'organic.rs',work)
     run('rustc','--edition=2021','-O','-C','overflow-checks=yes',*flags,'organic.rs','-o','organic')
     run('./organic')
-    for name in ['vertex','shapes','heights','height_errors','arch','organic']:
+    shutil.copy(base/'ribbon.rs',work)
+    run('rustc','--edition=2021','-O','-C','overflow-checks=yes',*flags,'ribbon.rs','-o','ribbon')
+    run('./ribbon')
+    for name in ['vertex','shapes','heights','height_errors','arch','organic','ribbon']:
         data=(work/(name+'.bin')).read_bytes()
         path=base/(name+'.hex')
         if update: path.write_text(''.join(data[i:i+64].hex()+'\n' for i in range(0,len(data),64)))
@@ -63,6 +67,10 @@ def cases(info,literal):
     for i in range(17):
         code+='\n@export_abi\npub fn test_g3_organic_'+str(i)+'() -> bool:\n\tfacets fuel\n'
         code+='\treturn g3_test_organic(G3_ORGANIC.tail('+str(i*64)+'))\n'
+    data=bytes.fromhex((base/'ribbon.hex').read_text())
+    assert len(data)==12*144
+    info['vectors']['ribbon']=12
+    code+=literal('G3_RIBBON',data)+(base/'ribbon.lsrk').read_text()+'\n'
     return code
 
 mutations=[]
@@ -204,4 +212,37 @@ mutations += [
  ('dy*dy*0.20','dy*dy*0.15'),
  ('a: gn, k: 0.65','a: gn, k: 0.55'),
  ('ix[k*240+i]=base+tri[i]', 'ix[k*240+i]=tri[i]'),
+]
+
+mutations += [
+ ('if points.len<6 or points.len%3!=0','if points.len<=6 or points.len%3!=0'),
+ ('if not g3_org_size(width) or not g3_org_size(thickness)', 'if not g3_org_size(width) and not g3_org_size(thickness)'),
+ ('if not g3_values_finite(points[i])', 'if g3_values_finite(points[i])'),
+ ('or length<0.0001: return g3_rib_error', 'or length<=0.0001: return g3_rib_error'),
+ ('g3_rib_error(code: 4, index: i, value: length)', 'g3_rib_error(code: 4, index: i+1, value: length)'),
+ ('if not (dot>= -0.999)', 'if not (dot>= -1.0)'),
+ ('detail: 37*count, completed: vertices','detail: 38*count, completed: vertices'),
+ ('let v=gm_cross(a:, b:)\n\tlet q=gm_cross(a: v, b: w)', 'let v=gm_cross(a: b, b: a)\n\tlet q=gm_cross(a: v, b: w)'),
+ ('let k=1.0/(1.0+gm_v3_dot(a:, b:))','let k=1.0/(2.0+gm_v3_dot(a:, b:))'),
+ ('>0.99: axis=g3_shape_axis(0)','>1.0: axis=g3_shape_axis(0)'),
+ ('let old=g3_shape_load(src: frames, i: base-34)','let old=g3_shape_load(src: frames, i: base-31)'),
+ ('let left=gm_v3_sub(a: center, b: right)','let left=gm_v3_add(a: center, b: right)'),
+ ('let half=gm_sqrt(gm_max(a: (1.0+dot)*0.5','let half=gm_sqrt(gm_max(a: (1.0+dot)*0.1'),
+ ('if gm_v3_dot(a: sum, b: sum)>0.000001','if gm_v3_dot(a: sum, b: sum)<0.000001'),
+ ('k: gm_min(a: w/rc, b: 2.0*w)','k: gm_min(a: w, b: 2.0*w)'),
+ ('k: gm_min(a: t/uc, b: 2.0*t)','k: gm_min(a: t, b: 2.0*t)'),
+ ('frames[i+33]=1', 'frames[i+33]=0'),
+ ('if gm_v3_dot(a: n, b: hint)<0.0', 'if gm_v3_dot(a: n, b: hint)>0.0'),
+ ('let raw=gm_cross(a: gm_v3_sub(a: c, b: a), b: gm_v3_sub(a: d, b: b))','let raw=gm_cross(a: gm_v3_sub(a: b, b: a), b: gm_v3_sub(a: d, b: b))'),
+ ('if gm_v3_dot(a: raw, b: raw)<=0.000000000001', 'if gm_v3_dot(a: raw, b: raw)>=0.000000000001'),
+ ('hint: gm_v3_neg(g3_shape_load(src: f, i: 0))','hint: g3_shape_load(src: f, i: 0)'),
+ ('a: slt, b: srt, c: ert, d: elt', 'a: slt, b: srt, c: elt, d: ert'),
+ ('if left: side=0','if left: side=3'),
+ ('if bottom: side=9','if bottom: side=0'),
+ ('if g3_rib_abs(lateral)>=g3_rib_abs(vertical)', 'if g3_rib_abs(lateral)<g3_rib_abs(vertical)'),
+ ('if mesh.index_count==0: return g3_shape_fail(7)', 'if mesh.index_count!=0: return g3_shape_fail(7)'),
+ ('if not g3_values_finite(v[7*i+j])','if g3_values_finite(v[7*i+j])'),
+ ('if not (length>=0.998 and length<=1.002)', 'if not (length>=0.998 or length<=1.002)'),
+ ('or frames.len<size.detail', 'or frames.len<=size.detail'),
+ ('let t=f32_from_bits(thickness)*0.5', 'let t=f32_from_bits(thickness)*0.25'),
 ]

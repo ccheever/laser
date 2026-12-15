@@ -1,4 +1,5 @@
 fn check_geometry() {
+    check_ribbon();
     check_organic();
     check_architecture();
     check_height();
@@ -184,4 +185,12 @@ fn check_organic() {
             .vertex_count,
         336
     );
+}
+fn check_ribbon() {
+    let x = 1f32.to_bits();
+    let pts = [0, 0, 0, x, 0, 0];
+    let plan = k::g3_shape_ribbon_plan(&pts, x, x).unwrap();
+    assert_eq!((plan.detail, plan.completed, plan.remaining), (37, 24, 36));
+    let mesh = k::g3_shape_ribbon(&pts, x, x, &mut [0; 37], &mut [0; 168], &mut [0; 36]).unwrap();
+    assert_eq!((mesh.status, mesh.completed, mesh.remaining), (0, 24, 36));
 }

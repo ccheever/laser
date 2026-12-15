@@ -45,3 +45,22 @@ pub fn test_g3_organic_limits() -> bool:
 	if g3_shape_organic_plan(kind: 2, radius: one, height: one, n: 2).status!=6: return false
 	if g3_shape_organic_plan(kind: 2, radius: one, height: one, n: 9).status!=6: return false
 	return g3_shape_organic_plan(kind: 3, radius: one, height: one, n: 3).status==7
+
+@export_abi
+pub fn test_g3_noise_limits() -> bool:
+	if g3_org_clamp(x: 2.0, lo: -1.0, hi: 1.0)!=1.0: return false
+	if g3_org_clamp(x: -2.0, lo: -1.0, hi: 1.0)!=-1.0: return false
+	return g3_org_clamp(x: 0.25, lo: -1.0, hi: 1.0)==0.25
+
+@export_abi
+pub fn test_g3_normal_floor() -> bool:
+	var v: FixedArray[u32, 7]=fixed_new()
+	v[3]=f32_to_bits(0.000001)
+	let n=g3_shape_load(src: v.as_slice(), i: 3)
+	if gm_v3_dot(a: n, b: n)!=0.000000000001: return false
+	let fallback=g3_shape_axis(1)
+	let low=g3_org_normal(at: 0, fallback:, v: v.as_slice())
+	if low.x!=0.0 or low.y!=1.0: return false
+	v[3]=f32_to_bits(0.001)
+	let high=g3_org_normal(at: 0, fallback:, v: v.as_slice())
+	return high.x==1.0 and high.y==0.0

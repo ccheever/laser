@@ -55,3 +55,11 @@ Commit 0cf4fd56e reserves effects for the lead. At f871cbfb9 the
 shared branch still listed effects as open and had no such directory.
 Both models and producer depend on it. The interface in effects/README.md
 uses the frozen records. No layout or path changed.
+
+## Geometry
+
+The lead reserved this row in a041078e2. The heightfield sample
+protocol, mesh capacity calls and flat word layouts are in the
+[geometry interface](geometry/README.md). Each vertex uses seven
+words and each index is local to the published shape. The caller
+retains both loans through the last upload. No type layout changed.

@@ -16,23 +16,10 @@ def install(src,entries):
         +'pub(crate) const LAYOUT:[VertexFormat;3]=['+','.join('VertexFormat::'+v for v in layout)+'];\n'
         +decl+(here/'shapes.rs').read_text())
     file=src/'arch/mod.rs'
-    t=file.read_text()
     limit,=[v for kind,_,v in entries if kind=='height_limit']
-    t=t[:t.index('#[derive(Clone, Copy, Debug)]\nenum HeightfieldError')]
-    t=t.replace('MAX_HEIGHTFIELD_VERTICES: usize = 1_048_576;',f'MAX_HEIGHTFIELD_VERTICES: usize = {limit};')
-    t=t[:t.index('pub(crate) fn ring_dir')]
-    t=t[:t.index('pub(crate) fn check_segments')]+t[t.index('/// Pushes a flat-normal triangle'):]
-    t=t.replace('use crate::shapes::{sizes as check_positive, Shape, Vertex};','use crate::shapes::{Shape, Vertex};')
-    t=t.replace('use exact_game_core::math::{floor, sin_cos, sqrt, Vec3};','use exact_game_core::math::Vec3;')
-    t=t.replace('use std::collections::BTreeMap;', '').replace('use std::f32::consts::PI;', '')
-    file.write_text(t+(here/'height.rs').read_text())
-    org=src/'arch/organic.rs'
-    text=org.read_text()
-    ribbon=text[text.index('fn transport_vec'):text.index('impl Shape {')]
-    ribbon+='impl Shape {\n'+text[text.index('    pub fn ribbon('):]
-    org.write_text('use super::{check_bounded_positive,push_quad,push_tri};\n'
-        +'use crate::shapes::Shape;\nuse exact_game_core::math::{Vec3,sqrt};\n'
-        +ribbon+'\n'+(here/'organic.rs').read_text())
+    file.write_text('mod architectural;\nmod organic;\nuse crate::shapes::Shape;\n'
+        +f'pub const MAX_HEIGHTFIELD_VERTICES:usize={limit};\n'+(here/'height.rs').read_text())
+    (src/'arch/organic.rs').write_text((here/'organic.rs').read_text())
     (src/'arch/architectural.rs').write_text((here/'architectural.rs').read_text())
     return ['shapes.rs','arch/mod.rs','arch/architectural.rs','arch/organic.rs']
 
@@ -54,7 +41,9 @@ def scenes(run,work,game):
     assert all(entries.values()),entries
     assert 'g3_shape_boulder' in entries['arch::boulder_is_closed_bounded_outward_and_deterministic']
     assert 'g3_shape_canopy' in entries['arch::canopy_has_upward_biased_normals_interior_ao_and_determinism']
-    assert 'g3_shape_organic_plan' in entries['arch::seeded_invalid_organic_shape_inputs_fail_closed']
+    assert {'g3_shape_organic_plan','g3_shape_ribbon_plan'}<=entries['arch::seeded_invalid_organic_shape_inputs_fail_closed']
+    assert 'g3_shape_ribbon' in entries['arch::ribbon_handles_horizontal_vertical_and_sharp_bevel_corners']
+    assert {'g3_shape_boulder','g3_shape_canopy','g3_shape_ribbon'}<=entries['arch::boulder_canopy_and_ribbon_render_distinct_lit_pixels_on_gpu']
     active=entries['arch_heightfield::architectural_and_organic_shapes_validate_and_have_outward_winding']
     assert {'g3_shape_'+name for name in ('beveled_cuboid','wedge','gable_roof','arch','lathe','extrude_polygon','grass_tuft')}<=active
     for test,fn in [('oversized_bevel','arch'),('arch_shorter_than_radius','arch'),('degenerate_polygon','profile')]:

@@ -486,3 +486,24 @@ one-row reservation before both upper bounds. The ten original
 mutations in that batch and 40 ordinary checks passed on all three
 arms. The whole joined check was restarted with the ribbon port.
 The last successful aggregate receipt remains the 07:38 run.
+
+## Ribbon differential and geometry baseline
+
+The geometry gate matched all twelve ribbon paths including vertical,
+climbing, mitered and sharp lateral and vertical joins. It passed 42
+batches on all four arms and refused 158 directed edits. Both targets
+had 1,194 Lean approvals and 417 residuals. The separate ABI probe
+refused all 198 early returns. With all four geometry sources replaced,
+the 21 original geometry cases passed in development. The two remaining
+test files await the full release and dependent run before promotion.
+
+The first independent noise and organic sweeps refused 35 and 39
+of 40 changes. After checking the upper clamp and the exact squared
+normal threshold, the reruns refused 36 and 40. The four equivalent
+changes are recorded in geometry/mutation-survivors.tsv. The newest
+threshold assertion postdates the 42-batch geometry receipt.
+
+The boulder baseline matched every word on 96 meshes. Median time
+was 2.562 ms for Rust and 1.896 ms for K, with peak memory of
+2,621,440 and 2,211,840 bytes respectively. See geometry/oracle/bench.json
+for the raw timings and the separate typed Rust result.
