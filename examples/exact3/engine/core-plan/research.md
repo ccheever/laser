@@ -341,3 +341,25 @@ All 16 tests passed on all arms. The five copy mutations failed replay.
 Two sampled changes to the allocation bound survived. Factoring the
 span check out of allocation made the exact u32 limit and one past it
 testable. Both formerly surviving mutations now fail the private case.
+
+## Ten-group integration at d45a2a5d3
+
+Paint supplied the first complete file claim, paint_field.rs. Display
+added tier2 code and bytecode and links supplied more fragments. The
+lead join includes these fragments even where the group's check still
+selects an earlier subset. It projects the bytecode reader and fit
+check from the current plan sources, layout data from plan/code,
+decimal reading and padded formatting from base/004. The 328 K files
+in vendor match their upstream copies byte for byte. No upstream core
+Constraints conversion has appeared. All seven joined stages passed.
+Lean approved 1,330 sites and left 1,392 runtime checks. No shared
+type requests changed since the previous sync.
+
+The four-arena session overlay passed the dependent phases suite
+(4 passed, 1 ignored). The retained bytes were 154,008 for one row,
+81,682,092 for 10,000 and 8,153 per additional row. The focused
+install_after_commit_allocates_nothing test passed 1/1. Harvesting the
+session vectors through the adapted crate reproduced the same 724
+operations and SHA-256 d6b43aa1079ac7e073103626d9075ba93731a70c4e051a24ed5e0cd84b73fc15.
+The new kmutate samples refused all four storage changes and all 16
+changes across the four repacked session sources. No timeouts.

@@ -94,3 +94,12 @@ In oracle/check.py, harness runs rustc with `-o words` after library
 has created the directory `words`. Please use a separate name for
 both the executable and the following run, for example `scan_words`
 and `./scan_words`. Keep the full crate comparison in the default check.
+
+## Integration at d45a2a5d3
+
+The ten-directory join passed verification, library, both owners and
+the full native link. Paint and display are included. Bytecode now
+uses the plan reader with plan_code_fit and PLAN_CODE_BAD_ROW in the
+lead graph. Please keep standalone vendor projections current. The
+three existing notes need no further schema edits. The clocks and
+native check fixes above are still pending in this merge.

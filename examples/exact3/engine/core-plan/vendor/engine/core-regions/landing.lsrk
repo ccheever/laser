@@ -99,3 +99,36 @@ pub fn cr_place(number: bool, bits: u64) -> u32:
 @export_abi
 pub fn cr_key_bytes(text: u64) -> u64:
 	return cr_charge(spent: text, bytes: 24)
+
+// A delivered record carries f64 numbers. Match the Rust usize cast on
+// 64-bit hosts, including truncation, saturation and NaN. Check both
+// additions before projecting a valid run to u32.
+fn cr_run_word(bits: u64) -> u64:
+	if bits>=0x8000000000000000 or bits>0x7ff0000000000000: return 0
+	if bits>=0x43f0000000000000: return 18446744073709551615
+	if bits<0x3ff0000000000000: return 0
+	let exponent=bits>>52
+	let mantissa=(bits&0xfffffffffffff)|0x10000000000000
+	if exponent<1075: return mantissa>>(1075-exponent)
+	return mantissa<<(exponent-1075)
+
+// 0 fallback, 1 project this triple, 2 overflow of a checked addition.
+// A bad old range prevents even evaluating the new end.
+@export_abi
+pub fn cr_run_piece(old, size: u32, from_bits, to_bits, len_bits: u64) -> u32:
+	let n=cr_run_word(len_bits)
+	if n==0: return 0
+	let a=cr_run_word(from_bits)
+	if a>18446744073709551615-n: return 2
+	if a+n>as_u64(old): return 0
+	let b=cr_run_word(to_bits)
+	if b>18446744073709551615-n: return 2
+	if b+n>as_u64(size): return 0
+	return 1
+
+// A failed evaluation falls back before the debug ownership assertion.
+@export_abi
+pub fn cr_key_reply(ok, beyond, debug: bool) -> u32:
+	if not ok: return 0
+	if beyond and debug: return 2
+	return 1

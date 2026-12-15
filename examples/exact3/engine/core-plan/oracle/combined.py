@@ -63,6 +63,17 @@ def sources(group):
             yield path
 
 
+def provider(path, names):
+    """Use whole declarations from the pinned vendor, including private helpers."""
+    source = Path("vendor", path + ".lsrk")
+    blocks = re.split(r"(?=^(?:pub )?(?:const|record|fn) )", source.read_text(), flags=re.M)
+    selected = []
+    for name in names.split():
+        block, = [b for b in blocks if re.match(r"(?:pub )?(?:const|record|fn) " + name + r"\b", b)]
+        selected.append(block.replace("@export_abi\n", ""))
+    return str(source), "\n".join(selected)
+
+
 def joined(landed):
     # The index join supplies types once plus the base UTF-8 functions.
     fragments = [("index", join())]
@@ -75,7 +86,25 @@ def joined(landed):
                     "num/records", "num/writer", "num/date"):
             path = Path("vendor", rel + ".lsrk")
             fragments.append((str(path), path.read_text()))
-    if "native" in landed:
+    if "bytecode" in landed:
+        fragments.extend([
+            provider("base/004/text", "base_compare"),
+            provider("plan/types", "PLAN_NONE PlanCode plan_code_fit"),
+            provider("plan/code/unsettled", "PLAN_CODE_BAD_ROW plan_unsettled_body "
+                     "plan_code_derive plan_code_alias plan_code_next_alias plan_read_code"),
+            provider("plan/semantics/sources", "PLAN_RUNNER_OWNED_SOURCES plan_semantics_words "
+                     "plan_is_account_source plan_runner_owned_source plan_host_owned_source"),
+        ])
+    if "display" in landed:
+        fragments.extend([
+            provider("base/004/radix", "base_hex_digit base_padded"),
+            provider("plan/code/layout", "PLAN_CODE_LAYOUT"),
+        ])
+    if "links" in landed:
+        fragments.append(provider("base/004/fields", "base_Decimal base_Width"))
+        path = Path("vendor/base/004/number.lsrk")
+        fragments.append((str(path), path.read_text().split("@export_abi")[0].split("\n", 1)[1]))
+    if "native" in landed or "links" in landed:
         path = Path("vendor/base/004/text.lsrk")
         text = path.read_text()
         fragments.append((str(path), text[text.index("pub fn base_whitespace("):]))

@@ -22,7 +22,7 @@ engine/core-plan/src/live_time.rs,558,src,partial,0,clocks/format.lsrk,Formattin
 engine/core-plan/src/motion.rs,105,src,untouched,0,,paint
 engine/core-plan/src/native_tables.rs,798,src,partial,1,native/words.lsrk,Settings and popover predicates. Isolated Rust replay.
 engine/core-plan/src/paint.rs,1341,src,untouched,0,,paint
-engine/core-plan/src/paint_field.rs,142,src,untouched,0,,paint
+engine/core-plan/src/paint_field.rs,142,src,complete,2,paint/paint_field.lsrk,40 names plus open scalar classification
 engine/core-plan/src/panels.rs,60,src,untouched,0,,sites
 engine/core-plan/src/presentation.rs,524,src,untouched,0,,Interface only
 engine/core-plan/src/queries.rs,209,src,untouched,0,,interface mapped
@@ -83,7 +83,7 @@ engine/core-plan/src/tags.rs,224,src,untouched,0,,sites
 engine/core-plan/src/terminal.rs,56,src,untouched,0,,
 engine/core-plan/src/tests.rs,1072,test,untouched,0,,region_cases
 engine/core-plan/src/theme.rs,389,src,untouched,0,,styles
-engine/core-plan/src/tier2.rs,168,src,untouched,0,,Interface only
+engine/core-plan/src/tier2.rs,168,src,partial,2,display/tier2.lsrk,Carried style only
 engine/core-plan/src/translate.rs,501,src,untouched,0,,styles
 engine/core-plan/src/visibility.rs,68,src,untouched,0,,sites
 engine/core-plan/src/vocab.rs,59,src,untouched,0,,
