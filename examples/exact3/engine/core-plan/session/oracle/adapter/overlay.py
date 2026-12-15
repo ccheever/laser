@@ -169,14 +169,19 @@ def install(root):
     replace(directory / "list/feedback.rs", "                    let journal = once(journal);",
             "\n                    Ok((change, feedback, journal))",
             "                    let journal = self.journal.prepare(journal)?;")
+    replace(state, "    pending_direct_slots: Vec<(SlotsId, Value)>,", "\n",
+            "    pending_direct_slots: Vec<Value>,")
+    replace(directory / "settlement.rs", "            if !state.pending_direct_slots.is_empty() {",
+            "            let (reply, mutation_reply", """            state.session_port.as_ref().unwrap()
+                .prepend_direct(&state.pending_direct_slots, &mut writes);
+""")
     replace(hooks, "        for (slot, value) in writes {", "\n    }", """        for (slot, value) in writes {
-            let at = self.port.set_direct(*slot);
+            let at = self.port.set_direct(*slot, value);
             let pending = &mut state.pending_direct_slots;
             if at == pending.len() {
-                pending.push((*slot, value.clone()));
+                pending.push(value.clone());
             } else {
-                assert_eq!(pending[at].0, *slot);
-                pending[at].1 = value.clone();
+                pending[at] = value.clone();
             }
         }""")
     replace(state, "        if let Some((_, value)) = state\n            .pending_direct_slots", "\n        Some(&state.graph",

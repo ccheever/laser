@@ -602,7 +602,7 @@ EDITS.update({
     'marked_short': ('while at<roots.len and n<8:', 'while at<roots.len and n<7:'),
     'marked_candidate': ('(as_u64(row.id)<<32)|row.candidate', '(as_u64(row.id)<<32)|row.pending'),
     'marked_slot': ('(as_u64(row.id)<<32)|row.candidate', 'row.candidate'),
-    'marked_site': ('if not row.has_pending: continue', 'if row.has_pc: continue'),
+    'marked_site': ('if not row.has_pending: continue\n\t\tif as_u64(row.id)>=limit:', 'if row.has_pc: continue\n\t\tif as_u64(row.id)>=limit:'),
     'marked_strict': ('if strict: return 8', 'if not strict: return 8'),
     'marked_skip': ('if as_u64(row.id)>=limit:', 'if as_u64(row.id)>limit:'),
     'marked_end': ('if at==roots.len: msg[0]=0xffffffffffffffff', 'if at!=roots.len: msg[0]=0xffffffffffffffff'),
@@ -705,4 +705,14 @@ EDITS.update({
     'active_close': ('if s.active==0: return 8','if s.active!=0: return 8'),
     'active_ignore': ('if s.active==0:\n\t\tmsg[0]=0','if s.active==0:\n\t\tmsg[0]=1'),
     'active_pack': ('msg[1]=(id<<32)|pc','msg[1]=(pc<<32)|id'),
+})
+
+EDITS.update({
+    'prefix_kind': ('kind>4 or (kind==2','kind>3 or (kind==2'),
+    'prefix_bool': ('kind==2 and msg[1]>1','kind==2 and msg[1]>2'),
+    'prefix_unit': ('(kind==0 or kind>=3) and msg[1]!=0','(kind==0 or kind>=4) and msg[1]!=0'),
+    'prefix_width': ('if row.candidate>=limit: return 8','if row.candidate>limit: return 8'),
+    'prefix_order': ('let at=1+2*as_u32(row.candidate)','let at=1+2*i'),
+    'prefix_tag': ('msg[at]=(row.value<<32)|as_u64(row.id)','msg[at]=(row.value<<31)|as_u64(row.id)'),
+    'prefix_data': ('msg[at+1]=row.pending','msg[at+1]=row.value'),
 })

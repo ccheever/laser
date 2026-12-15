@@ -1483,3 +1483,9 @@ CpSessionMeta. The native store inputs now omit it. The original
 write-site case still checks the retained action and PC through two
 writes to one slot, preflight refusal and clearing. The harness
 also sends inactive writes and checks that the sites survive.
+
+Sparse rows now retain primitive direct writes and their kinds.
+First submission fixes the validation position even if a write site
+already existed. The Rust borrowed view no longer stores slot ids.
+K provides the ordered prefix used by both data mutations and
+the final write fold. Arbitrary nested values still arrive on loan.

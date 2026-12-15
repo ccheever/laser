@@ -1092,3 +1092,46 @@ fn structural_cases() {
         }
     }
 }
+
+fn pending_prefix_turn() {
+    let p = contract::compile("component App\n  state a = 1\n  state b = true\n  state c = 2\n  state d = \"text\"\n  view\n    text \"direct\"\n").unwrap();
+    let trace = "pending_prefix";
+    let mut s = launch(trace, &p, 0., true).unwrap();
+    let fields = |v:&Value| match v {
+        Value::Number(x) => (1, x.to_bits()),
+        Value::Bool(v) => (2, u64::from(*v)),
+        Value::Unit => (3, 0),
+        Value::Option(None) => (4, 0),
+        _ => (0, 0),
+    };
+    let mut order = Vec::new();
+    let read = |s:&Session, order:&[u32]| {
+        let mut words = vec![order.len() as u64];
+        for &id in order {
+            let (kind, bits) = fields(s.slot(SlotsId(id)).unwrap());
+            words.extend([(kind<<32) | u64::from(id), bits]);
+        }
+        record(trace, 117, "", &[], &[], 0, &words);
+    };
+    for (id, value) in [
+        (2,Value::Number(-0.)), (0,Value::Option(None)), (1,Value::Unit),
+        (3,Value::str("extended string loan 🪴")), (1,Value::Bool(false)), (0,Value::Number(42.)),
+    ] {
+        let (kind,bits) = fields(&value);
+        s.set_slots_direct(&[(SlotsId(id),value)]);
+        if !order.contains(&id) { order.push(id); }
+        let index = order.iter().position(|&i| i==id).unwrap();
+        record(trace,116,"",&[],&[id.into(),bits,kind],0,&[index as u64]);
+        read(&s,&order);
+        if id==3 {
+            assert!(s.write_slots(Vec::new(),Vec::new()).is_err());
+            read(&s,&order);
+        }
+    }
+    s.write_slots(vec![(SlotsId(0),Value::Number(10.))],Vec::new()).unwrap();
+    assert_eq!(s.slot(SlotsId(0)).unwrap().as_number(),Some(10.));
+    assert_eq!(s.slot(SlotsId(1)).unwrap().as_bool(),Some(false));
+    assert_eq!(s.slot(SlotsId(3)).unwrap().as_str(),Some("extended string loan 🪴"));
+    record(trace,32,"",&[],&[],0,&[]);
+    read(&s,&[]);
+}

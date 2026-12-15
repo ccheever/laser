@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,770 and 2,811 production K lines respectively. All twenty
+and session, 1,770 and 2,846 production K lines respectively. All twenty
 other groups can start from the published interfaces and linked slices.
 Nine collaborator directories have landed through b6a8643bd7. The
 lead answered their notes without changing the shared layout. All
@@ -766,3 +766,14 @@ launch could not locate ../../base. Supplying CP_BASE_DIR to the
 scratch copy resolved the path. I also recovered 971,137,192
 bytes by removing retired probe executables when shared free
 space dropped under 3 GB.
+
+Ops 116 and 117 moved direct primitive storage and submission
+order into K. Public references still need a native value view.
+The 8,231-operation suite passed 337/337 in three-arm tests and
+337/337 on wasm32, which certified 4,902/7,854 sites. A separate
+million-call run compared 2,217,522 pending values. The previous
+marked_site fault matched three lines after the change. Extending
+its context restored a single target. The mounted check for this
+latest change is pending. The 335a4d45 full run reached the same
+stock failure in app_and_declared_fixture_plans at tests/census.rs,
+"census differs at line 1".

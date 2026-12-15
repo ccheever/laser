@@ -131,8 +131,16 @@ def adapted_session(work, dest, env, records):
     writes = re.findall(r"^K direct (\d+) at (\d+)$", (work / "adapted-session.log").read_text(), re.M)
     item["direct_writes"] = [[int(slot), int(pos)] for slot, pos in writes]
     pending = [[0, 0], [0, 0], [1, 1], [0, 0], [2, 0], [1, 1], [0, 2], [2, 0], [0, 2]]
+    pending.extend([[2,0],[0,1],[1,2],[3,3],[1,2],[0,1]])
     pending.extend([9-i,i] for i in range(10))
     pending.append([9,0])
+    prefixes = re.findall(r"^K prefix \[([0-9, ]+)\]$", (work / "adapted-session.log").read_text(), re.M)
+    observed = [list(map(int, words.split(","))) for words in prefixes]
+    expected_prefix = [list(map(int, row.split("\t")[6].split(","))) for row in expected.splitlines()
+                       if row.startswith("pending_prefix\t117\t")]
+    if not expected_prefix or [row for row in observed if row[0]==4] != [expected_prefix[3],expected_prefix[-2]]:
+        raise RuntimeError(f"mismatched pending prefix on retry {observed}")
+    item.update(direct_batches=len(prefixes))
     if item["direct_writes"] != pending:
         raise RuntimeError(f"unexpected K direct positions {item['direct_writes']}")
     names = re.findall(r"^K name (\d+) result (\d+)$", (work / "adapted-session.log").read_text(), re.M)

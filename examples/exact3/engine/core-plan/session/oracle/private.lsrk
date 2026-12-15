@@ -1393,3 +1393,31 @@ pub fn test_cp_active_extremes() -> bool:
 	msg[0]=0
 	if cp_session_active(edit s: meta, edit roots:, op: 113, edit msg: msg.as_mut_slice())!=0: return false
 	return roots.len==0 and meta.active==1
+
+pub fn test_cp_session_prefix_order() -> bool:
+	facets no_gc, fuel
+	var roots: Arena[CpSessionNumber]=arena_new(0)
+	var msg: FixedArray[u64,10]=fixed_new()
+	// First sparse row comes from a write site, not a direct write.
+	msg[0]=7
+	if cp_session_direct(edit roots:, op: 39, edit msg: msg.as_mut_slice())!=0: return false
+	msg[0]=9
+	msg[2]=2
+	msg[1]=1
+	if cp_session_direct(edit roots:, op: 116, edit msg: msg.as_mut_slice())!=0: return false
+	msg[0]=7
+	msg[2]=1
+	msg[1]=0x7ff8000000000032
+	if cp_session_direct(edit roots:, op: 116, edit msg: msg.as_mut_slice())!=0: return false
+	msg[0]=9
+	msg[2]=2
+	msg[1]=2
+	if cp_session_direct(edit roots:, op: 116, edit msg: msg.as_mut_slice())!=8: return false
+	msg[2]=3
+	if cp_session_direct(edit roots:, op: 116, edit msg: msg.as_mut_slice())!=8: return false
+	msg[2]=5
+	msg[1]=0
+	if cp_session_direct(edit roots:, op: 116, edit msg: msg.as_mut_slice())!=8: return false
+	if cp_session_prefix(roots:, edit msg: msg.as_mut_slice().take_mut(4))!=8 or msg[0]!=9: return false
+	if cp_session_prefix(roots:, edit msg: msg.as_mut_slice().take_mut(5))!=0: return false
+	return msg[0]==2 and msg[1]==0x200000009 and msg[2]==1 and msg[3]==0x100000007 and msg[4]==0x7ff8000000000032

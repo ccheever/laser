@@ -837,3 +837,12 @@ attribution while keeping the observed sites. A rejected preflight
 never begins an action. A trap after evaluation started still ends
 attribution. Generic, scalar and value evaluators use the same
 two-word store call.
+
+Ops 116 and 117 store and read the ordered prefix for settlement.
+Op 116 takes slot, raw bits and kind. It returns the stable view
+index. Kinds zero through four are an arbitrary value loan, number,
+Boolean, unit and empty option. Only numbers and booleans accept
+nonzero bits. Op 117 writes the count and two words per slot,
+first the kind above the slot id and then the raw value. A short
+destination fails with status 8 before any word is written.
+Op 32 clears the prefix on publication. Op 41 clears sites only.

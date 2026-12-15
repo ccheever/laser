@@ -1310,3 +1310,21 @@ Seed da7a55c01500 compared one million calls with a current id
 and a reverse scan over the Rust write vector. There were 83,474
 begins, 83,474 ends, 333,435 lookups, 207,910 attributed writes
 and 208,320 ignored writes. The other operations clear sites.
+
+## Pending writes in submission order
+
+The sparse table stores both source positions and pending writes.
+A store site can exist before a host write to the same slot. A
+linear sweep in table order could change the first validation
+error. Op 117 instead scatters rows into their stable loan positions.
+A first pass checks capacity. The native public view still holds
+a Value per pending slot for borrowed reads. It stores no slot ids.
+K returns primitive values for settlement. The adapter supplies the
+remaining shared values by index and appends the action writes.
+
+The private case puts a site before the first direct submission
+and exercises a NaN payload, a short loan and invalid kinds. The
+new stock turn checks signed zero, a string, bool, unit and none,
+publication refusal and replacement. The 1,000,000 call comparison
+with seed da7a55c01501 included 41,793 clears, 98,827 replacements,
+317,819 new submissions and 291,406 reads with 2,217,522 values.

@@ -1,5 +1,7 @@
 // Numeric root slots. Pending host facts survive refusal. Candidate
 // values are private to this writer until the entire batch validates.
+// Dense rows keep the committed number in value. A sparse row uses
+// value for the pending kind and candidate for its submission index.
 record CpSessionNumber:
 	value: u64
 	pending: u64
@@ -146,7 +148,13 @@ fn cp_session_direct(edit roots: Arena[CpSessionNumber], op: u32, edit msg: Slic
 		next.has_pc=true
 		next.last_pc=(msg[1]<<32)|msg[2]
 	else:
-		if op!=30: return 8
+		if op!=30 and op!=116: return 8
+		next.value=0
+		if op==116:
+			let kind=msg[2]
+			if kind>4 or (kind==2 and msg[1]>1): return 8
+			if (kind==0 or kind>=3) and msg[1]!=0: return 8
+			next.value=kind
 		if not next.has_pending:
 			var index: u64=0
 			for i in 0..<n:
@@ -298,4 +306,28 @@ fn cp_session_active(edit s: CpSessionMeta, edit roots: Arena[CpSessionNumber], 
 	if status!=0: return status
 	msg[0]=1
 	msg[1]=(id<<32)|pc
+	return 0
+
+// Present direct writes before action intents. A pre-existing PC row
+// can put the arena in a different order from first direct submission.
+// Publication alone clears this prefix. Errors leave the source intact.
+fn cp_session_prefix(roots: Arena[CpSessionNumber], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if msg.len==0: return 8
+	let limit=as_u64((msg.len-1)/2)
+	var count: u64=0
+	let n=roots.len
+	for i in 0..<n:
+		let row=roots.at(i)
+		if not row.sparse: return 8
+		if not row.has_pending: continue
+		if row.candidate>=limit: return 8
+		count+=1
+	for i in 0..<n:
+		let row=roots.at(i)
+		if not row.has_pending: continue
+		let at=1+2*as_u32(row.candidate)
+		msg[at]=(row.value<<32)|as_u64(row.id)
+		msg[at+1]=row.pending
+	msg[0]=count
 	return 0

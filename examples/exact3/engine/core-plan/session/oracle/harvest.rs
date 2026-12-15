@@ -171,6 +171,7 @@ fn main() {
     write_sites();
     committed_effects();
     direct_turns();
+    pending_prefix_turn();
     marked_turns();
     forward_cases();
     changed_slots();

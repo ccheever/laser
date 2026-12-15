@@ -69,6 +69,7 @@ impl Seed {
 }
 
 fn main() {
+    differential_prefix();
     differential_active();
     differential_values();
     differential_region();
@@ -1166,6 +1167,59 @@ fn differential_active() {
                 }
             }
             _=>unreachable!(),
+        }
+    }
+    print!("1000000 ");
+    for n in seen { print!("{n} "); }
+}
+
+fn differential_prefix() {
+    // Match set_slots_direct plus the input to data.mutations and
+    // settlement. Interleave write sites to scramble sparse arena order.
+    let mut rng=Seed(0xda7a55c01501);
+    let mut k=host::Session::new(1).unwrap();
+    k.create(0).unwrap();
+    assert_eq!(k.send(0,0,&[],&[],&mut [0,1,1,u32::MAX as u64,0,0,0,0,0,0]).unwrap(),0);
+    let mut pending=Vec::<(u64,u64,u64)>::new();
+    let mut seen=[0u32;5];
+    for step in 0..1_000_000 {
+        let id=match rng.next()%32 { 31=>u32::MAX as u64, i=>i };
+        let kind=rng.next()%5;
+        let bits=match kind { 1=>rng.next(), 2=>rng.next()&1, _=>0 };
+        let mut msg=[0;65];
+        msg[..3].copy_from_slice(&[id,bits,kind]);
+        let op=match rng.next()%24 {
+            0=>32,
+            1=>41,
+            2..=6=>{ msg[1]&=0xffffffff; 39 },
+            7..=13=>117,
+            _=>116,
+        };
+        let size=if op==117 {1+2*pending.len()} else {10};
+        assert_eq!(k.send(0,op,&[],&[],&mut msg[..size]).unwrap(),0,"step {step}");
+        match op {
+            32=>{pending.clear(); seen[0]+=1;}
+            116=>{
+                let at=if let Some(i)=pending.iter().position(|row|row.0==id) {
+                    pending[i]=(id,bits,kind);
+                    seen[1]+=1;
+                    i
+                } else {
+                    pending.push((id,bits,kind));
+                    seen[2]+=1;
+                    pending.len()-1
+                };
+                assert_eq!(msg[0],at as u64);
+            }
+            117=>{
+                assert_eq!(msg[0],pending.len() as u64);
+                for (i,&(slot,raw,tag)) in pending.iter().enumerate() {
+                    assert_eq!(&msg[1+i*2..3+i*2],&[(tag<<32)|slot,raw],"step {step}");
+                    seen[4]+=1;
+                }
+                seen[3]+=1;
+            }
+            _=>(),
         }
     }
     print!("1000000 ");

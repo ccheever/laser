@@ -422,21 +422,57 @@ impl Port {
 // lifetime in the pending table. The slot id serves as its opaque key.
 #[cfg(not(exact_core_no_std))]
 impl Port {
-    pub(super) fn set_direct(&self, slot: super::SlotsId) -> usize {
+    pub(super) fn set_direct(&self, slot: super::SlotsId, value: &super::Value) -> usize {
+        use super::Value;
+        let (kind, bits) = match value {
+            Value::Number(x) => (1, x.to_bits()),
+            Value::Bool(v) => (2, u64::from(*v)),
+            Value::Unit => (3, 0),
+            Value::Option(None) => (4, 0),
+            _ => (0, 0),
+        };
         let mut msg = [0; 10];
-        msg[0] = slot.0.into();
-        msg[1] = msg[0];
-        assert_eq!(self.call(30, &mut msg), 0);
+        msg[..3].copy_from_slice(&[slot.0.into(), bits, kind]);
+        assert_eq!(self.call(116, &mut msg), 0);
         if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
             std::eprintln!("K direct {} at {}", slot.0, msg[0]);
         }
         msg[0] as usize
     }
 
+    // Only the arbitrary value loans use the borrowed view here. K
+    // returns primitives with their exact bits, including signed zero.
+    pub(super) fn prepend_direct(
+        &self, view: &[super::Value], writes: &mut Vec<(super::SlotsId, super::Value)>,
+    ) {
+        use super::{SlotsId, Value};
+        if view.is_empty() { return; }
+        let mut words = vec![0; 1 + view.len()*2];
+        assert_eq!(self.0.borrow_mut().send(0, 117, &[], &[], &mut words).unwrap(), 0);
+        assert_eq!(words[0], view.len() as u64);
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            std::eprintln!("K prefix {words:?}");
+        }
+        let mut merged = Vec::with_capacity(view.len() + writes.len());
+        for (i, row) in words[1..].chunks_exact(2).enumerate() {
+            let v = match row[0]>>32 {
+                0 => view[i].clone(),
+                1 => Value::Number(f64::from_bits(row[1])),
+                2 => Value::Bool(row[1] != 0),
+                3 => Value::Unit,
+                4 => Value::Option(None),
+                _ => unreachable!(),
+            };
+            merged.push((SlotsId(row[0] as u32), v));
+        }
+        merged.append(writes);
+        *writes = merged;
+    }
+
     pub(super) fn direct<'a>(
         &self,
         id: super::SlotsId,
-        values: &'a [(super::SlotsId, super::Value)],
+        values: &'a [super::Value],
     ) -> Option<&'a super::Value> {
         let mut msg = [0; 10];
         msg[0] = id.0.into();
@@ -444,9 +480,7 @@ impl Port {
         if msg[0] == 0 {
             return None;
         }
-        let (slot, value) = &values[msg[2] as usize];
-        assert_eq!(*slot, id);
-        Some(value)
+        Some(&values[msg[2] as usize])
     }
 }
 
@@ -1454,9 +1488,8 @@ impl Port {
                 std::eprintln!("K snapshot {} {} {:?}", next, msg[0], rows);
             }
             for &row in rows {
-                let (slot, value) = &state.pending_direct_slots[row as u32 as usize];
-                assert_eq!(u64::from(slot.0), row >> 32);
-                if !load(slot.0 as usize, value) { return false; }
+                let value = &state.pending_direct_slots[row as u32 as usize];
+                if !load((row >> 32) as usize, value) { return false; }
             }
             if msg[0] == u64::MAX { return true; }
             assert!(msg[0] > next);

@@ -1,5 +1,8 @@
 fn cp_session_send(edit s: CpSessionMeta, edit rows: Arena[u64], edit drained: Arena[u64], edit roots: Arena[CpSessionNumber], edit walk: Arena[u64], op: u32, key: Slice[u8], args: Slice[u64], edit msg: Slice[u64]) -> u32:
 	facets no_gc, fuel
+	if op==117:
+		if not s.mounted: return 8
+		return cp_session_prefix(roots:, edit msg:)
 	if op>=113 and op<=115: return cp_session_active(edit s:, edit roots:, op:, edit msg:)
 	if op>=103 and op<=108:
 		return cp_session_agenda(edit s:, edit items: walk, op:, ids: args, edit msg:)
@@ -119,7 +122,7 @@ fn cp_session_send(edit s: CpSessionMeta, edit rows: Arena[u64], edit drained: A
 			row.last_pc=0xffffffffffffffff
 			roots[i]=row
 		return 0
-	if (op>=30 and op<=32) or (op>=39 and op<=41):
+	if (op>=30 and op<=32) or (op>=39 and op<=41) or op==116:
 		if not s.mounted:
 			msg[0]=0
 			return 0
