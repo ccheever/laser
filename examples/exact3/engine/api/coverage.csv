@@ -15,7 +15,7 @@ engine/api/tests/completions/harness.rs,188,test,untouched,0,,Contract compilati
 engine/api/tests/completions/image_scene.rs,463,test,partial,2,images.lsrk oracle/replay.lsrk,Scope and batch replay. Scene publisher and target resolution remain Rust
 engine/api/tests/completions/images.rs,452,test,replayed,3,engine.lsrk oracle/replay.lsrk,6 cases with image batches and receiver inputs. Companion publishes scenes
 engine/api/tests/completions/inventory.rs,484,test,untouched,0,,Rust source or compile probe. No runtime K input
-engine/api/tests/completions/lifecycle.rs,1178,test,partial,2,oracle/replay.lsrk,17 cases reach K identity and arrival paths. Suspension and queue state remain CoreEngine
+engine/api/tests/completions/lifecycle.rs,1178,test,replayed,3,engine.lsrk oracle/replay.lsrk,17 cases with activity and queue requests. CoreEngine implements suspension
 engine/api/tests/completions/native.rs,1466,test,partial,2,oracle/replay.lsrk,22 active and 2 ignored traces. Companion callbacks fail in upstream ignored probes
 engine/api/tests/completions/private_fields.rs,148,test,untouched,0,,Helper for downstream private capability tests. No case registered by this crate
 engine/api/tests/completions/receivers.rs,307,test,untouched,0,,Rust source or compile probe. No runtime K input
