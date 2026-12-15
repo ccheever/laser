@@ -458,3 +458,24 @@ pub fn test_svg_byte_edges() -> bool:
 	if svg_skip(s: b" \t",i: 0)!=2: return false
 	if svg_end(s: b"  ",i: 1)!=1: return false
 	return svg_end(s: b"x\xe2\x80\x80",i: 0)==1
+
+@export_abi
+pub fn test_svg_size_edges() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u32,9]=fixed_new()
+	var rows: FixedArray[u32,6]=fixed_new()
+	var data: FixedArray[u8,2]=fixed_new()
+	if svg_finite(svg_float(b"?")): return false
+	if svg_pixels(s: b"7bad",initial: true)>=0.0: return false
+	if svg_view_box(s: b"0 0 0 4 ",edit dst: dst.as_mut_slice()): return false
+	if svg_view_box(s: b"0 0 3 4 5 ",edit dst: dst.as_mut_slice()) or dst[7]!=0: return false
+	if svg_size(edit dst: dst.as_mut_slice().take_mut(8)): return false
+	if svg_read(s: b"",data: b"",rows: rows.as_slice().take(5),edit dst: dst.as_mut_slice()): return false
+	if svg_read(s: b"\xff",data: b"",rows: rows.as_slice(),edit dst: dst.as_mut_slice()): return false
+	rows[3]=5
+	rows[5]=1
+	if not svg_read(s: b"width",data: b"9",rows: rows.as_slice(),edit dst: dst.as_mut_slice()): return false
+	if dst[0]!=1: return false
+	rows[5]=2
+	if svg_read(s: b"width",data: b"9",rows: rows.as_slice(),edit dst: dst.as_mut_slice()): return false
+	return svg_natural(s: b"<svg width='9'/>",edit data: data.as_mut_slice(),edit rows: rows.as_mut_slice(),edit dst: dst.as_mut_slice())==1

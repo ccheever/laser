@@ -39,3 +39,4 @@ def regressions():
         83:"prop_15",85:"prop_15",104:"row_selection",122:"row_storage",
         153:"row_storage",159:"row_storage",183:"row_storage",
     })
+    yield from retest("natural",dict.fromkeys([4,37,54,72,93,94,104,131],"size_edges"))
