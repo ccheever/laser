@@ -401,3 +401,12 @@ schema-order each_code walk from plan/build.rs. They reuse the original
 plan reader, typed rows, account names, code iterator and selection
 scanner. See selection/research.md for their replacement boundary and
 the header fixture that the contract compiler refused.
+
+### Group target paths
+
+Reusing an isolated Cargo target through a scratch symlink exposed
+two spellings of the same Swift module cache. The overlay derives its
+home from TMPDIR, while other drivers resolve the path first. Resolve
+the target in the launcher so both paths agree. A launch probe using
+the aliased parent confirmed that the subprocess receives the physical
+group directory. No compiler or module cache was cleared.

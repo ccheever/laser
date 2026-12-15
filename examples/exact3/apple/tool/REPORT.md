@@ -386,3 +386,12 @@ corruptions. The first local draft placed the helper after the generated
 label table and failed its exact suffix check. Moving it before the
 table preserved that check. A missing scratch selection directory was
 also created before the clean capture.
+
+The 185-source run is recorded in merge-failures-update5.json. The
+controls, selection and seeds commands passed, all four linked filters
+passed, and diagnostics and symbols returned 101 and 1 respectively.
+On the diagnostics retry the macOS suites passed 122 cases and failed
+six. Swift reported “module '_DarwinFoundation1' is defined in both”
+for the same cached module reached through groups/diagnostics and
+parents/run/groups/diagnostics. The second path was my temporary link
+to the same target. The root now passes a canonical group target.

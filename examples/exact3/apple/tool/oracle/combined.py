@@ -136,7 +136,11 @@ def run_group(group, arguments, details=None):
         env.pop("AT_WORK", None)
         # Pass AT_SDKROOT to the group. Only its native Laser calls
         # need the older linker stubs. AppKit tests use active Xcode.
-        env.update(CARGO_TARGET_DIR=str(WORK / "groups" / group), TMPDIR=scratch)
+        # Swift identifies a module by its cache path. Reusing the
+        # same Cargo target through a symlink can expose one PCM as
+        # two modules unless Cargo and the overlay agree on the path.
+        target = (WORK / "groups" / group).resolve()
+        env.update(CARGO_TARGET_DIR=str(target), TMPDIR=scratch)
         Path(env["CARGO_TARGET_DIR"]).mkdir(parents=True, exist_ok=True)
         evidence = clone / group / "evidence.json"
         previous = evidence.stat().st_mtime_ns if evidence.is_file() else None
