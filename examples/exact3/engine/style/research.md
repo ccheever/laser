@@ -82,7 +82,7 @@ Subsequent oracle and integration runs used offline locked Cargo.
 
 ## Compiler and mutation audit
 
-On 378c10b8 the joined source has 446 unique declarations. The eight
+The initial 378c10b8 join had 446 unique declarations. The eight
 eq_at needles are literals. The ROM contains text matching f32, with
 no f32 arithmetic in the style implementation. No Slice[i64] or
 arena_new is used. The largest fixed local is 640 bytes. The replay
@@ -174,3 +174,11 @@ UTF-8, control bytes, malformed keys and deferred refusals. There were
 token selection, refusal text and visit counts. This samples the table
 grammar and schema spellings. Arbitrary evaluator programs and scene
 graphs remain outside the generated sweep.
+
+The final source archive at 060e89019 used 453 unique K declarations.
+Both clean checks left all 172 files in the two crate directories
+unchanged, including modification times. The linked vector example
+refused 17 individual early returns. The comparison and integration
+runs were on macOS arm64. Linux x86-64 remains untested.
+
+The 2f0700f0 rerun for style measured medians of 3.95 ms in Rust and 62.29 ms with K. Combined peak RSS was 2,211,840 bytes. The [nine pairs](oracle/timing-audit.txt) had matching checksums. These are shared-host microbenchmarks.

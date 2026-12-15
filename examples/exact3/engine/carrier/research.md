@@ -79,7 +79,7 @@ and do not remove the joined build for both targets.
 
 ## Compiler and mutation audit
 
-The join on 378c10b8 has 529 unique declarations and eight literal
+The initial 378c10b8 join had 529 unique declarations and eight literal
 eq_at needles. There are no Slice[i64] or arena_new calls. f32
 thresholds in the numeric vendor code use typed locals. Scaling uses
 f64 conversions. The largest fixed local is 800 bytes and Wasm
@@ -176,3 +176,11 @@ text is compared for listings. Envelope and TOML refusals compare
 acceptance because detailed parser errors remain Rust. The generated
 answers use Called success and malformed cases. Other replies and
 patch writing have separate fixed cases.
+
+The final source archive at 060e89019 used 536 unique K declarations.
+Both clean checks left all 172 files in the two crate directories
+unchanged, including modification times. The linked vector example
+refused 10 individual early returns. The comparison and integration
+runs were on macOS arm64. Linux x86-64 remains untested.
+
+The 2f0700f0 rerun for carrier measured medians of 2.34 ms in Rust and 3.22 ms with K. Combined peak RSS was 2,179,072 bytes. The [nine pairs](oracle/timing-audit.txt) had matching checksums. These are shared-host microbenchmarks.
