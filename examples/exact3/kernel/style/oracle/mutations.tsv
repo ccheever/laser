@@ -1,0 +1,4 @@
+tactic	range	packed&0xfcfcfcfc	packed&0xfcfcfcf8
+tactic	opposites	top^2	top^1
+tactic	adjacency	(top&1)==(right&1)	(top&1)!=(right&1)
+tactic	identity	0x03020100	0x02030100

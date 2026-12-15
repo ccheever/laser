@@ -1,0 +1,23 @@
+from "types.lsrk" import KsBlockTactic
+
+// A byte per side, top first in the low byte. Opposites must remain
+// opposite and adjacent sides must lie on different axes.
+@export_abi
+pub fn ks_block_tactic_default() -> u32:
+	return 0x03020100
+
+@export_abi
+pub fn ks_block_tactic_from_sides(packed: u32) -> u32:
+	if (packed&0xfcfcfcfc)!=0: return 0xffffffff
+	let top=packed&3
+	let right=(packed>>8)&3
+	let bottom=(packed>>16)&3
+	let left=packed>>24
+	if bottom!=(top^2) or left!=(right^2): return 0xffffffff
+	if (top&1)==(right&1): return 0xffffffff
+	let value=KsBlockTactic(packed:)
+	return value.packed
+
+@export_abi
+pub fn ks_block_tactic_sides(packed: u32) -> u32:
+	return ks_block_tactic_from_sides(packed)
