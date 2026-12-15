@@ -7,7 +7,7 @@ use std::path::Path;
 
 include!(env!("SW_ROOM"));
 
-fn literal(bytes: &[u8]) -> String {
+pub(crate) fn literal(bytes: &[u8]) -> String {
     let mut out = String::from("b\"");
     for b in bytes {
         out.push_str(&format!("\\x{b:02x}"));
@@ -16,15 +16,15 @@ fn literal(bytes: &[u8]) -> String {
     out
 }
 
-fn case(suite: &str, i: usize) {
+pub(crate) fn case(suite: &str, i: usize) {
     println!("@export_abi\npub fn test_sw_{suite}_{i}() -> bool:\n\tfacets no_gc, fuel");
 }
 
 #[derive(Clone, Default)]
-struct Fixture {
+pub(crate) struct Fixture {
     events: Rc<RefCell<Vec<u8>>>,
-    fail: Rc<Cell<u8>>,
-    bytes: Rc<RefCell<BTreeMap<u32, Vec<u8>>>>,
+    pub(crate) fail: Rc<Cell<u8>>,
+    pub(crate) bytes: Rc<RefCell<BTreeMap<u32, Vec<u8>>>>,
     limit: Rc<Cell<Option<u64>>>,
     asked: Rc<Cell<u32>>,
     calls: Rc<RefCell<Vec<u32>>>,
@@ -104,7 +104,7 @@ impl Host for Fixture {
     }
 }
 impl Fixture {
-    fn new() -> Self {
+    pub(crate) fn new() -> Self {
         let host = Self::default();
         for n in 0..3 {
             host.bytes.borrow_mut().insert(n, vec![]);
@@ -277,6 +277,7 @@ fn measured() {
 }
 
 pub fn vectors() {
+    crate::native::runs::capture();
     append_vectors();
     commit_vectors();
     lease_vectors();

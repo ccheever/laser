@@ -479,3 +479,84 @@ commit	commit_pressure	if s[4]==0 and over:	if s[4]!=0 and over:
 commit	commit_wait	if s[1]==0: return 11	if s[1]==0: return 12
 commit	commit_append	if retry:	if not retry:
 sequence	sequence_limit	if previous==SW_LIMIT: return 0	if previous==0: return 0
+nativejobs	native_plain	if not plain: weight+=values	if plain: weight+=values
+nativejobs	native_low	if count<opt[2]: count=opt[2]	if count>opt[2]: count=opt[2]
+nativejobs	native_owe	runs[at+4]>opt[2]	runs[at+4]>=opt[2]
+nativejobs	native_deletes	deletes>count	deletes<count
+nativejobs	native_freed	deletes>opt[0]/each	deletes<opt[0]/each
+nativejobs	native_pair	levels[at]>=levels[at+1]	levels[at]>levels[at+1]
+nativejobs	native_lead	at<small and small>1	at<small and small>0
+nativejobs	native_priority	let at=count-2-j	let at=j
+nativejobs	native_joins	var joins=small>=3	var joins=small>=4
+nativejobs	native_full	as_u64(n)>=opt[4]	as_u64(n)>opt[4]
+nativejobs	native_flush	if active==2:	if active==9:
+nativejobs	native_merge	if active==1:	if active==9:
+nativejobs	native_small	if level==0 and small==i	if level==0
+nativejobs	native_wait	if full and small==0 and merge	if full and small==0 and not merge
+nativejobs	native_length	bytes+=runs[i*5]	bytes+=runs[i*5+1]
+nativejobs	native_calls	let calls=append+2*publications	let calls=append+publications
+nativejobs	native_ceil	if n%size!=0: return whole+1	if n%size!=0: return whole
+nativejobs	native_stream	end>start and end==count	end>=start and end==count
+nativejobs	native_middle	if frozen: return 0	if frozen: return 1
+staging	stage_take	slots[i]=slots[3+i]	slots[i]=0
+staging	stage_identity	id[0]=slots[at+2]	id[0]=slots[at+1]
+staging	stage_absent	slots[at+1]!=as_u64(number)	slots[at+1]==as_u64(number)
+staging	stage_due	if frozen or runs: return 2	if frozen and runs: return 2
+staging	stage_need	if slots[i*6]==0	if slots[i*6]!=0
+staging	stage_plan	if slots[i*3]==0	if slots[i*3]!=0
+staging	stage_order	plan[2+n]=i	plan[2+n]=7-i
+staging	stage_ahead	plan[0]=ahead+n	plan[0]=ahead
+staging	stage_limit	if ahead>SW_NONE-n: return false	if ahead>=SW_NONE-n: return false
+staging	stage_latch	if status==6: latch[0]=1	if status==7: latch[0]=1
+staging	stage_slot	slots[at+1]=as_u64(first+i)	slots[at+1]=as_u64(first)
+staging	stage_id	slots[at+2]=ids[i]	slots[at+2]=ids[0]
+readbudget	room_start	let used=read-start	let used=read
+readbudget	room_hard	if used>=524288: return 0	if used>=524288: return 1
+readbudget	room_remaining	return 524288-used	return 524289-used
+readbudget	room_header	if checked: return 0	if not checked: return 0
+readbudget	room_admit	return bytes<=room	return bytes<room
+readbudget	room_first	room<=header	room<header
+readbudget	room_small	have==0 and left<=524288-header	have==0 and left<524288-header
+readbudget	room_prefix	left>available: return 0	left>=available: return 0
+readbudget	room_take	if take>available: take=available	if take>available: take=left
+readbudget	room_at	plan[0]=offset+have	plan[0]=offset
+readbudget	room_complete	if left==take: return 2	if left!=take: return 2
+staging	stage_use	open[i]==as_u64(number)	open[i]!=as_u64(number)
+nativejobs	native_work	if merge: return 1	if merge: return 2
+remaining	native_done	let remaining=as_u64(count-done)	let remaining=as_u64(done)
+remaining	native_rest	let rest=bytes%n	let rest: u64=0
+remaining	native_empty	if count==0:	if count==0 or done==0:
+remaining	native_held	if pinned:	if not pinned:
+pins	page_file	if file<wanted: return -1	if file<wanted: return 1
+pins	page_offset	if offset>at: return 1	if offset>at: return 0
+pins	page_wrap	if tick==SW_LIMIT: return 0	if tick==SW_LIMIT: return 1
+pins	page_counter	return tick+1	return tick
+pins	page_size	return capacity*width+decoded	return capacity+decoded
+pins	page_allocate	if capacity==0: return 1	if capacity==0: return 3
+pins	page_limit	if count==256 or	if count==128 or
+pins	page_charge	charge>1048576-held	charge>524288-held
+pins	page_evict	if ticks[i]<ticks[at]	if ticks[i]>ticks[at]
+pins	page_release	if remove: return decoded-charge	if remove: return decoded
+pins	page_held	return decoded+charge	return decoded+charge+1
+partwindow	window_offset	offset+(length-4136)	offset+(length-40)
+partwindow	window_size	size>length-at: return 0	size>=length-at: return 0
+partwindow	window_resident	if resident: return 1	if resident: return 0
+partwindow	window_open	if index==0 and ahead	if index==0 and not ahead
+partwindow	window_suffix	if not suffix and size==length-at	if suffix and size==length-at
+partwindow	window_within	plan[1]=within	plan[1]=within+1
+partwindow	window_at	plan[0]=offset+at	plan[0]=offset
+partwindow	window_kind	if at<index: plan[2]=4	if at>index: plan[2]=4
+partwindow	window_cached	if cached:	if not cached:
+partwindow	window_miss	if not missed: return 4	if missed: return 4
+heldrange	held_first	if empty: return true	if empty: return false
+heldrange	held_bytes	bytes>window-held	bytes>=window-held
+heldrange	held_key	key>window-keys	key>=window-keys
+heldrange	held_apart	apart<1024	apart<=1024
+heldrange	held_inline	return not pointer or apart<1024	return apart<1024
+heldrange	held_values	held>=window or	held>window or
+heldrange	held_fullkeys	keys>=window	keys>window
+partbounds	clamp_open	if not bounded: return true	if not bounded: return false
+partbounds	clamp_upper	if high: return cmp>0	if high: return cmp>=0
+partbounds	clamp_lower	return cmp<0	return cmp<=0
+partbounds	below_empty	if lower==0: return false	if lower==0: return true
+partbounds	below_equal	cmp==0 and lower==2	cmp==0 and lower==1

@@ -168,9 +168,9 @@ clock spans and platform-specific instructions. The adapter does not replace
 all store logic. Native read_root uses sw_read_slot with head false
 and head_layout uses sw_read_layout with head true.
 
-The Rust harness has 5,346 lines and the benchmark has 32. The adapter
-has 3,551 lines including its overlay scripts. Python and JS runners
-add 391 lines. K replay helpers use 1,047 lines. These counts exclude
+The Rust harness has 5,969 lines and the benchmark has 32. The adapter
+has 3,898 lines including its overlay scripts. Python and JS runners
+add 405 lines. K replay helpers use 1,081 lines. These counts exclude
 generated bindings, generated vectors and the mutation manifest.
 
 For the manifest pair K drives slot order, bounded length requests,
@@ -372,3 +372,28 @@ the write and any required barrier. K computes the aligned end,
 strict prefix, checksum and saturating share of the replay budget.
 Rust holds the actual file, error text and row loans. The adapter
 still invokes the row edits and the maintenance code on request.
+
+## Native job selection, staging and reads
+
+K weighs part and detached value bytes. It compares deletion
+density and reclaimable bytes with the level thresholds and
+returns two separate optional intervals for merge and flush.
+A suspended merge keeps its input interval. For a pinned oldest
+run K estimates remaining bytes by dividing before multiplying,
+keeping the exact fraction with two u32 counts. The host supplies
+the native holder, relocation and cleaning figures.
+
+The four streams use two slots each. A staging plan requests a
+single host operation and installs the returned identities only
+on success. Space refusal sets the unstaged flag. Other errors
+leave the slots intact. K chooses the stream and removes a spare
+when the writer first uses it. Rust owns the live file registry.
+
+K decides whether a read must wait for a fresh call or can proceed
+in chunks. It requests a suffix read for the opening footer and
+directs reads to the resident bytes, suffix, block map or file.
+The decoded-page cache lends addresses and timestamps to K, which
+chooses an insertion point and the least recently used victim,
+including the 256-slot and 1 MiB bounds. The adapter holds the
+page references. K checks a range's separate key, value and
+detached-value limits before delivery.

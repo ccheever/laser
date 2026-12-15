@@ -15,17 +15,17 @@ store/web/src/native/parts/mod.rs,118,src,complete,3,E/plan.lsrk E/parts.lsrk ty
 store/web/src/native/parts/plan.rs,252,src,complete,3,E/plan.lsrk,"K owns the sweep, work and callback policy. Rust lends keys and projects ranges, metadata and suspend loans."
 store/web/src/native/parts/table.rs,735,src,partial,3,E/table.lsrk E/tree.lsrk E/edit.lsrk,"Page codecs, sums, lookup, group and traversal cursors, edit and reuse decisions. Rust retains recursive call frames, capacity projections and page loans."
 store/web/src/native/runs/blocks.rs,277,src,untouched,0,,group I
-store/web/src/native/runs/budget.rs,143,src,untouched,0,,group J
+store/web/src/native/runs/budget.rs,143,src,partial,3,J/budget.lsrk,Header accounting and read credit plus chunk planning. Rust keeps page pins and traversal.
 store/web/src/native/runs/clean.rs,275,src,untouched,0,,group J
 store/web/src/native/runs/hold.rs,1076,src,untouched,0,,group J
 store/web/src/native/runs/list.rs,495,src,untouched,0,,group I
 store/web/src/native/runs/mod.rs,1380,src,untouched,0,,group K
-store/web/src/native/runs/policy.rs,146,src,untouched,0,,group K
-store/web/src/native/runs/read.rs,1052,src,untouched,0,,group I
+store/web/src/native/runs/policy.rs,146,src,partial,3,K/policy.lsrk G/policy.lsrk H/leases.lsrk,Weighted level and job choice and remaining work. Rust projects running jobs and supplies relocation and cleaning statistics.
+store/web/src/native/runs/read.rs,1052,src,partial,3,I/cache.lsrk I/window.lsrk H/leases.lsrk,Page pin policy and read routing and held range limits. Rust retains page and value loans and runs the queries.
 store/web/src/native/runs/read/chain.rs,373,src,untouched,0,,group I
 store/web/src/native/runs/relocate.rs,806,src,untouched,0,,group J
 store/web/src/native/runs/slice.rs,304,src,untouched,0,,group J
-store/web/src/native/runs/spare.rs,168,src,untouched,0,,group J
+store/web/src/native/runs/spare.rs,168,src,partial,3,J/spare.lsrk,Staging plan and latch and FIFO removal. Rust supplies files and registers the newly used files.
 store/web/src/native/runs/values.rs,597,src,untouched,0,,group I
 store/web/src/native/runs/walk.rs,493,src,untouched,0,,group J
 store/web/src/native/runs/write.rs,1066,src,untouched,0,,group J
@@ -89,7 +89,7 @@ store/web/tests/checks/upgrade_fixture.rs,214,test,untouched,0,,group C
 store/web/tests/measure/mod.rs,75,test,untouched,0,,group H
 store/web/tests/native_parts/advice.rs,312,test,untouched,0,,group I
 store/web/tests/native_parts/blocks.rs,173,test,untouched,0,,group I
-store/web/tests/native_parts/cache.rs,159,test,untouched,0,,group I
+store/web/tests/native_parts/cache.rs,159,test,replayed,3,I/cache.lsrk I/window.lsrk H/leases.lsrk,All four native page and range tests integrated.
 store/web/tests/native_parts/fills.rs,349,test,replayed,3,E/plan.lsrk E/cut.lsrk E/parts.lsrk,All six cases including work bounds and intentional defects through K.
 store/web/tests/native_parts/jobs.rs,539,test,replayed,3,E/plan.lsrk E/cut.lsrk E/parts.lsrk,All 13 job tests integrated including generated whole-run comparisons.
 store/web/tests/native_parts/layout.rs,96,test,replayed,3,A/heads.lsrk A/slot.lsrk A/layout.lsrk,All three cases replayed and integrated.

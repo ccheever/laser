@@ -417,5 +417,9 @@ def install(lane,work):
     change_policy(src,forward)
     from adapter.reads import change_reads
     change_reads(src,forward)
+    from adapter.native_jobs import change_native_jobs
+    change_native_jobs(src,forward)
+    from adapter.pins import change_pins
+    change_pins(src,forward,replace)
     shutil.copyfile(here/"rows.rs",src/"rows.rs")
     return tree

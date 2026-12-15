@@ -456,3 +456,24 @@ flush, check event order, and repeat a commit after sticky failure.
 See scratch/lprobe3.log, lmut1.log, lmut2.log and labi1.log.
 The traces cover zero and one inline slice. The longer histories
 in the real store also check a host allowance changing in flight.
+
+## Native job and read cases
+
+[observed] scratch/iprobe1.log reported 892/898 passed. The six
+failures were test_sw_readbudget_11, 21, 22, 28, 77 and 84. The
+first had one byte of credit. Rust admitted the byte and consumed
+it, so a second admission failed. The original recorder compared
+that second result against the first credit. It now captures both
+admissions and the exact read count including the header. 907 cases
+passed on all arms and Wasm in scratch/iprobe2.log.
+
+[observed] After adding remaining-work fractions, decoded pins,
+read windows and range bounds, 1,172 cases passed on all arms and
+Wasm. The 81 added mutations failed their suites. The integrated
+run passed 347, three and 106 cases, with 141 ignored. See
+scratch/iprobe3.log, imut1.log, imut3.log and iabi1.log. The cache
+test recorder uses the original page constructors. The native job
+recorder attaches observers to private Rust modules in scratch and
+uses a host with an initially empty native layout. Window probes
+compare actual read cost and suffix reuse. They do not model a
+crash in the host or cover every native maintenance path.
