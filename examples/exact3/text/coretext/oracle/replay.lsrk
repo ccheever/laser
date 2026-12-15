@@ -647,3 +647,82 @@ pub fn test_ct_font_loans() -> bool:
 	if ct_find_slot(rows: a.as_slice().take(4),a: 0x100000000,b: 0x4000000000000000,c: 0)!=7: return false
 	if ct_reserve(edit rows: a.as_mut_slice(),a: 0,b: 0,c: 0,scalar: false)!=0: return false
 	return ct_reserve(edit rows: a.as_mut_slice().take_mut(4),a: 0,b: 0,c: 0,scalar: false)==0x100000001
+
+pub fn test_ct_line_requests() -> bool:
+	facets fuel
+	var units: FixedArray[u32,5]=fixed_new()
+	var dst: FixedArray[u64,4]=fixed_new()
+	if ct_wrap(units.as_slice().take(0))!=0xffffffff or ct_wrap(units.as_slice())!=0xffffffff: return false
+	units[0]=32
+	units[1]=65
+	units[2]=32
+	units[3]=10
+	if ct_begin(units: units.as_slice(),start: 0,collapse: true,rtl: false,left: 4.0,available: 10.0,indent: 2.0,ask: 7.0,retry: false,edit dst: dst.as_mut_slice())!=1: return false
+	if dst[1]!=f64_to_bits(8.0) or dst[2]!=f64_to_bits(6.0) or dst[3]!=f64_to_bits(8.001): return false
+	if ct_begin(units: units.as_slice(),start: 1,collapse: false,rtl: true,left: 4.0,available: 10.0,indent: 2.0,ask: 7.0,retry: true,edit dst: dst.as_mut_slice())!=1 or dst[3]!=f64_to_bits(7.0): return false
+	if ct_break(units: units.as_slice(),start: 1,count: 0,never: true)!=4: return false
+	if ct_break(units: units.as_slice(),start: 1,count: 1,never: false)!=2: return false
+	if ct_break(units: units.as_slice(),start: 5,count: 1,never: false)!=0xffffffff: return false
+	if ct_tail(units: units.as_slice(),end: 2,limit: 5,keep: false,hard: false)!=3: return false
+	if ct_tail(units: units.as_slice(),end: 2,limit: 5,keep: true,hard: false)!=2: return false
+	if ct_tail(units: units.as_slice(),end: 2,limit: 5,keep: false,hard: true)!=2: return false
+	if not ct_space(advance: 9.0,space: 2.0,width: 10.0,mode: 1,last: true,edit dst: dst.as_mut_slice()) or dst[3]!=f64_to_bits(2.0): return false
+	if not ct_space(advance: 9.0,space: 2.0,width: 8.0,mode: 1,last: true,edit dst: dst.as_mut_slice()) or dst[3]!=f64_to_bits(1.0): return false
+	if ct_origin(left: 2.0,indent: 3.0,width: 10.0,used: 4.0,retained: 1.0,align: 2,rtl: false)!=5.0: return false
+	return ct_origin(left: 2.0,indent: 3.0,width: 10.0,used: 4.0,retained: 1.0,align: 1,rtl: true)==2.0
+
+pub fn test_ct_line_retry_limits() -> bool:
+	facets fuel
+	var g: FixedArray[u64,6]=fixed_new()
+	g[2]=f64_to_bits(6.0)
+	g[3]=1
+	g[4]=1
+	g[5]=f64_to_bits(4.0)
+	if ct_retry(ink: 12.0,hyphen: 0.0,width: 10.0,ask: 20.0,tries: 7,count: 2,never: false,trim: 2,glyphs: g.as_slice())!=8.0: return false
+	if ct_retry(ink: 12.0,hyphen: 0.0,width: 10.0,ask: 20.0,tries: 8,count: 2,never: false,trim: 2,glyphs: g.as_slice())!=0.0: return false
+	if ct_retry(ink: 12.0,hyphen: 0.0,width: 10.0,ask: 20.0,tries: 0,count: 1,never: false,trim: 2,glyphs: g.as_slice())!=0.0: return false
+	if ct_retry(ink: 12.0,hyphen: 0.0,width: 10.0,ask: 20.0,tries: 0,count: 2,never: true,trim: 2,glyphs: g.as_slice())!=0.0: return false
+	if ct_soft(cells: b"\x02\x01",start: 0,end: 3)!=0xffffffffffffffff: return false
+	if ct_soft(cells: b"\x02\x01",start: 0,end: 2)!=0x200000000: return false
+	if ct_soft(cells: b"\x00",start: 0,end: 1)!=0xffffffffffffffff: return false
+	var u: FixedArray[u32,3]=fixed_new()
+	u[2]=9
+	g[0]=1
+	g[3]=2
+	g[4]=0
+	if ct_tab(units: u.as_slice(),rows: g.as_slice(),first: 1,start: 0,width: 1.0)!=2: return false
+	g[0]=3
+	if ct_tab(units: u.as_slice(),rows: g.as_slice(),first: 1,start: 0,width: 1.0)!=2: return false
+	var box_result: FixedArray[u64,2]=fixed_new()
+	if ct_box(faces: g.as_slice().take(4),authored: false,line: 1.0,edit dst: box_result.as_mut_slice()): return false
+	g[0]=f64_to_bits(3.0)
+	g[1]=f64_to_bits(2.0)
+	if not ct_box(faces: g.as_slice().take(3),authored: false,line: 1.0,edit dst: box_result.as_mut_slice()): return false
+	return box_result[0]==f64_to_bits(11.0) and box_result[1]==f64_to_bits(3.0)
+
+pub fn test_ct_interval_order() -> bool:
+	facets fuel
+	var starts: FixedArray[u32,3]=fixed_new()
+	var glyph: FixedArray[u32,1]=fixed_new()
+	var ends: FixedArray[u32,1]=fixed_new()
+	starts[1]=8
+	starts[2]=4
+	if not ct_sources(edit starts: starts.as_mut_slice(),glyphs: glyph.as_slice(),visible: 7,edit ends: ends.as_mut_slice()) or ends[0]!=4: return false
+	var rows: FixedArray[u64,4]=fixed_new()
+	var positions: FixedArray[u64,2]=fixed_new()
+	rows[2]=f64_to_bits(4.0)
+	positions[1]=f64_to_bits(5.0)
+	if ct_place(rows: rows.as_slice(),shown: 1,present: true,rtl: false,origin: 0.0,used: 5.0,hyphen: 1.0,edit positions: positions.as_mut_slice())!=4.0: return false
+	if positions[0]!=0 or positions[1]!=f64_to_bits(6.0): return false
+	let _=ct_place(rows: rows.as_slice(),shown: 1,present: false,rtl: false,origin: 0.0,used: 5.0,hyphen: 1.0,edit positions: positions.as_mut_slice())
+	if positions[1]!=f64_to_bits(6.0): return false
+	var ranges: FixedArray[u32,6]=fixed_new()
+	var dst: FixedArray[u32,6]=fixed_new()
+	ranges[2]=9
+	ranges[5]=1
+	if ct_intervals(g: glyph.as_slice(),ranges: ranges.as_slice(),origin: 0,edit dst: dst.as_mut_slice()): return false
+	if not ct_intervals(g: glyph.as_slice().take(0),ranges: ranges.as_slice(),origin: 0,edit dst: dst.as_mut_slice()): return false
+	if dst[0]!=1 or dst[3]!=0: return false
+	if ct_gaps(cells: starts.as_slice(),blank: rows.as_slice().take(0),ink: rows.as_slice().take(0),origin: 1.0,used: 3.0,retained: 2.0,trailing: 1.0,rtl: false,edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	if ct_gaps(cells: starts.as_slice().take(0),blank: rows.as_slice().take(0),ink: rows.as_slice().take(0),origin: 1.0,used: 3.0,retained: 2.0,trailing: 1.0,rtl: false,edit dst: dst.as_mut_slice())!=2: return false
+	return dst[0]==256 and dst[1]==320
