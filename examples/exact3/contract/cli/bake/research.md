@@ -166,3 +166,24 @@ Seven remaining [equivalences](mutation-survivors.tsv) include two
 extra fixed-point scans which can cost time without changing the trace.
 The earlier exploratory campaigns also exposed missing clock, grant
 and surface cases. Those files were rerun with the missing cases added.
+
+## Final integration
+
+The final check compiled and verified 15 K writers on native and
+Wasm with 766 accepted of 1,395 checked sites on each build. It
+reharvested all 632 answers, passed all three arms and Wasm, then
+rejected all 18 named faults. The integration step exited nonzero.
+The original and adapted runs each passed 2,275 contract tests,
+failed 116 and ignored four. Both passed 19 dependent tests. The
+five failing targets were it, llp1248_wave1, pages, ported and vnext.
+The failure identities match including multiplicity. Sorting the six
+scoped panic excerpts after normalizing thread IDs also gives equality.
+The error output and case lists are preserved in evidence.json.
+
+Two early probe compilation mistakes were local to the harness.
+The standalone harvest and the scratch copy of bake define distinct
+BakeRunError types. Matching the scratch probe with the crate's enum
+gave E0308. The probe now matches its own type. Initial wiring also
+required the actual CLI trait signatures. The scratch adapters leave
+the original tests, test support and public driver unchanged. A
+matching failure list cannot validate live ownership in K.

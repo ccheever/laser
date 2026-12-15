@@ -31,13 +31,33 @@ that still runs in Rust. See coverage.csv for details.
 
 ## Integration
 
-The original contract pin passed 2,275 tests, failed 116 and ignored
-four. The dependent exact-agent-mcp passed all 19. The adapter run is
-in progress. The three assigned Rust test files and core_runner.rs
-in the adapted tree compare byte for byte with the pin.
+The full check exited 1. Both stock and adapted contract runs passed
+2,275 tests, failed 116 and ignored four. The failure lists were
+identical. The six failures in scope also matched by location and
+panic text after ignoring thread IDs and test ordering. Both runs
+passed all 19 tests in the exact-agent-mcp dependent. The assigned
+test files and tests/support/core_runner.rs in the adapted tree
+compared byte for byte with the pin.
+
+| Scoped tests | Passed in each run | Failed in each run |
+|---|---:|---:|
+| bake module | 4 | 0 |
+| MIDI | 5 | 0 |
+| Baked release | 2 | 1 |
+| Refreshes | 2 | 5 |
 
 The stock release test at line 134 retains the replaced record.
 In refreshes.rs the overlay shows 0 instead of 1 at line 194, the
 request repeats at 215, forced replacement fails at 242 and 310,
 and line 291 reports ReplyRefused. See BLOCKERS.md for missing
 providers and unreplayed paths.
+
+## Remaining ownership
+
+Rust still executes the session and its callbacks, materializes
+component frames and style operations, shapes text and drives layout.
+The missing style-tree, patch and layout integrations block the
+remaining three source files. The compiler, grants, test JSON and
+live runner dependencies prevent full K replay of the three test
+files. The scoped methods, state owners and check recipes are in
+README.md. No shared schema change is requested.
