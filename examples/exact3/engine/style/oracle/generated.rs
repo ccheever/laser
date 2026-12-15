@@ -29,9 +29,25 @@ fn mixed(seed: u32) -> (String, String) {
         r#""\u0301""#,
         r#""\u001f\n""#,
         r#""雪""#,
+        "1e9999",
+        "-1e400",
+        "1e309",
+        "1e-400",
+        "-0.0",
+        "1E2",
+        "4294967295",
+        "5e-324",
+        r#""\ud800""#,
+        r#""\ud83d\ude00""#,
+        "\"\u{7f}\"",
+        "[[[[1]]]]",
+        r#"{"a":[]}"#,
+        r#""""#,
+        "123456789012345678901234567890",
+        "01",
     ];
-    let x = atoms[((seed >> 8) & 15) as usize];
-    let y = atoms[((seed >> 16) & 15) as usize];
+    let x = atoms[((seed >> 8) & 31) as usize];
+    let y = atoms[((seed >> 16) & 31) as usize];
     let range = r#"["f",0,1,1,1,1,2]"#;
     let mut applying = range.to_string();
     let chain = match (seed >> 24) % 12 {
@@ -68,6 +84,14 @@ fn mixed(seed: u32) -> (String, String) {
     (chain, program)
 }
 
+fn mixed_atom(seed: u32) -> String {
+    let atoms = [
+        "1e9999", "-1e400", "1e309", "1e-400", "-0", "0e0", "1.5", "18446744073709551616",
+        r#""\ud800""#, r#""x""#, "null", "true",
+    ];
+    atoms[(seed >> 4) as usize % atoms.len()].to_string()
+}
+
 fn debug_text() -> usize {
     let mut count = 0;
     for c in (0..=0x10ffff).filter_map(char::from_u32) {
@@ -95,7 +119,7 @@ fn main() {
     let start = 40 + u32::from_le_bytes(bytes[36..40].try_into().unwrap()) as usize;
     let mut seed = 0x52ae83c6u32;
     let mut counts = [0usize; 5];
-    for i in 0..1_100_000u32 {
+    for i in 0..1_700_000u32 {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
         let name = StyleId::ALL[(seed >> 16) as usize % StyleId::ALL.len()].name();
         let typo;
@@ -113,10 +137,16 @@ fn main() {
         counts[0] += 1;
         let key = u64::from(seed);
         let winner = seed % 4;
-        let nested = "[".repeat((seed % 5) as usize)
-            + &winner.to_string()
-            + &"]".repeat((seed % 5) as usize);
         let (chain, program) = mixed(seed);
+        // Depths cross serde_json's recursion limit of 128 and rows hold
+        // every atom, including numbers serde refuses as out of range.
+        let depth = if i % 97 == 5 { 125 + seed % 6 } else { seed % 5 } as usize;
+        let leaf = if seed % 3 == 0 {
+            mixed_atom(seed)
+        } else {
+            winner.to_string()
+        };
+        let nested = "[".repeat(depth) + &leaf + &"]".repeat(depth);
         let mut body=format!(r#"{{"rows":{{"{key}":{nested}}},"program":{program},"omitted":{{"4294967296":{{"refused":false}},"4294967296":{chain},"{key}":{{"refused":"a\n{key}"}}}},"tokens":{{"0":{{"candidates":[],"tuples":[[{{"winner":{winner},"links":[]}}]]}}}}}}"#).into_bytes();
         bytes.truncate(start);
         match i % 128 {
@@ -129,6 +159,11 @@ fn main() {
             6 => body = br#"{"omitted":{"0":{"refused":false}}}"#.to_vec(),
             7 => body = b"[]".to_vec(),
             8 => body.extend_from_slice(b"\r\n\t"),
+            10 | 11 | 12 => {
+                // Invalid UTF-8, a raw control and a raw DEL inside the refusal text.
+                let at = body.windows(3).position(|w| w == b"a\\n").unwrap();
+                body[at] = [0xff, 0x01, 0x7f][(i % 128 - 10) as usize];
+            }
             _ => (),
         }
         bytes.extend_from_slice(&body);

@@ -1,5 +1,5 @@
 // Compare raw value listings, call and answer envelopes and manifest names.
-use exact_engine_api::Reply;
+use exact_engine_api::{CallFailure, CallFailureKind, Reply};
 use exact_engine_carrier::{args_json, Answered, Asked};
 use serde_json::json;
 mod linked {
@@ -8,53 +8,125 @@ mod linked {
 }
 use linked::ffi;
 
-fn wire(line: &str, reply: bool) {
-    let mut b = [0; 512];
-    let mut t = [0; 1024];
-    let mut text = [0; 256];
-    let mut bytes = [0; 256];
+fn wire(line: &[u8], reply: bool) {
+    // The same loans as the adapter's unpack.
+    let n = line.len();
+    let mut b = vec![0; n];
+    let mut t = vec![0; 4 * n + 4];
+    let mut text = vec![0; n];
+    let mut bytes = vec![0; n];
     let mut meta = [0; 3];
-    let tag = ffi::ec_unpack(
-        line.as_bytes(),
-        reply,
-        &mut b,
-        &mut t,
-        &mut text,
-        &mut bytes,
-        &mut meta,
-    )
-    .unwrap();
-    let k = (tag != 0).then(|| {
-        (
-            meta[0],
-            &text[..meta[1] as usize],
-            &bytes[..meta[2] as usize],
-        )
-    });
+    let tag = ffi::ec_unpack(line, reply, &mut b, &mut t, &mut text, &mut bytes, &mut meta).unwrap();
+    let shown = String::from_utf8_lossy(line);
+    let key = meta[0];
+    let text = &text[..meta[1] as usize];
+    let data = &bytes[..meta[2] as usize];
     if reply {
-        let r = serde_json::from_str::<Answered>(line).ok();
-        let expected = r.as_ref().map(|a| {
-            let Reply::Called(Ok(data)) = &a.reply else {
-                panic!("{line:?}")
-            };
-            (a.key, b"".as_slice(), data.as_slice())
-        });
-        assert_eq!(expected, k, "input {line:?}");
-        if r.is_some() {
-            assert_eq!(tag, 2, "input {line:?}")
+        let r = serde_json::from_slice::<Answered>(line);
+        match (&r, tag) {
+            (Err(_), 0) => (),
+            (Ok(a), 2) if a.reply == Reply::Called(Ok(data.to_vec())) && a.key == key => (),
+            (Ok(a), 3..=5) if a.key == key => {
+                let kind = [
+                    CallFailureKind::UnknownSource,
+                    CallFailureKind::BadArguments,
+                    CallFailureKind::Unavailable,
+                ][(tag - 3) as usize];
+                let message = String::from_utf8(text.to_vec()).expect("K message is UTF-8");
+                assert_eq!(a.reply, Reply::Called(Err(CallFailure { kind, message })), "input {shown:?}");
+            }
+            // K leaves every other variant to the Reply decoder.
+            (Ok(a), 6) if !matches!(a.reply, Reply::Called(_)) => (),
+            (Err(_), 6) => (),
+            _ => panic!("input {shown:?}: Rust {r:?}, K tag {tag}"),
         }
     } else {
-        let r = serde_json::from_str::<Asked>(line).ok();
+        let r = serde_json::from_slice::<Asked>(line).ok();
+        let k = (tag != 0).then(|| (key, text, data));
         assert_eq!(
-            r.as_ref()
-                .map(|a| (a.key, a.source.as_bytes(), a.args.as_slice())),
+            r.as_ref().map(|a| (a.key, a.source.as_bytes(), a.args.as_slice())),
             k,
-            "input {line:?}"
+            "input {shown:?}"
         );
         if r.is_some() {
-            assert_eq!(tag, 1, "input {line:?}")
+            assert_eq!(tag, 1, "input {shown:?}")
         }
     }
+}
+
+// Compose an envelope from typed atoms and structural perturbations.
+fn envelope(seed: u32, i: u32, reply: bool) -> Vec<u8> {
+    let pick = |shift: u32, n: usize| (seed.rotate_right(shift) as usize ^ i as usize) % n;
+    let keys = [
+        seed.to_string(), "18446744073709551615".into(), "18446744073709551616".into(),
+        "-1".into(), "1.0".into(), "1e2".into(), "0".into(), "\"1\"".into(), "null".into(), "01".into(),
+    ];
+    let args = [
+        format!("[{}]", seed & 255), "[]".into(), "[256]".into(), "[-1]".into(), "[1,2,255]".into(),
+        "\"x\"".into(), "null".into(), "[[1]]".into(), "[1.5]".into(), "[0,]".into(), "[ 7 , 8 ]".into(),
+    ];
+    let texts = [
+        "\"\"", "\"x\\n雪\"", "\"\\u0000\"", "\"\\ud800\"", "\"\\ud83d\\ude00\"", "\"\u{1}\"",
+        "\"\\\"\"", "1", "null", "\"\\/\"",
+    ];
+    let a = &args[pick(3, args.len())];
+    let m = texts[pick(7, texts.len())];
+    let mut fields: Vec<(String, String)> = vec![("key".into(), keys[pick(11, keys.len())].clone())];
+    if reply {
+        let kind = ["\"UnknownSource\"", "\"BadArguments\"", "\"Unavailable\"", "\"Other\"", "0"][pick(13, 5)];
+        let value = match pick(17, 12) {
+            0..=2 => format!(r#"{{"Called":{{"Ok":{a}}}}}"#),
+            3 | 4 => format!(r#"{{"Called":{{"Err":{{"kind":{kind},"message":{m}}}}}}}"#),
+            5 => format!(r#"{{"Called":{{"Err":{{"message":{m},"kind":{kind}}}}}}}"#),
+            6 => format!(r#"{{"Called":{{"Err":[{kind},{m}]}}}}"#),
+            7 => format!(r#"{{"Failed":{{"kind":"Timeout","message":{m}}}}}"#),
+            8 => format!(r#"{{"Response":{{"status":200,"headers":[],"body":{a}}}}}"#),
+            9 => format!(r#"{{"Called":{{"Ok":{a},"Err":null}}}}"#),
+            10 => r#"{"Called":{}}"#.into(),
+            _ => "\"Called\"".into(),
+        };
+        fields.push(("reply".into(), value));
+    } else {
+        fields.push(("source".into(), m.into()));
+        fields.push(("args".into(), a.clone()));
+    }
+    match pick(19, 9) {
+        0 => fields.reverse(),
+        1 => fields.push(("extra".into(), "[".repeat(126 + (seed % 5) as usize) + &"]".repeat(126 + (seed % 5) as usize))),
+        2 => {
+            let first = fields[0].clone();
+            fields.push(first)
+        }
+        3 => {
+            fields.pop();
+        }
+        4 => fields.insert(1, ("unknown".into(), r#"{"a":[1,{"b":null}]}"#.into())),
+        _ => (),
+    }
+    let mut out = if pick(23, 7) == 0 {
+        let values: Vec<_> = fields.iter().map(|(_, v)| v.as_str()).collect();
+        format!("[{}]", values.join(","))
+    } else {
+        let pairs: Vec<_> = fields.iter().map(|(k, v)| format!("\"{k}\":{v}")).collect();
+        format!("{{{}}}", pairs.join(","))
+    }
+    .into_bytes();
+    match pick(29, 11) {
+        0 => out.push(b'\n'),
+        1 => out.insert(0, b' '),
+        2 => out.push(b'x'),
+        3 => out.push(0),
+        4 => {
+            if let Some(at) = out.iter().position(|&c| c == b'x') {
+                out[at] = 0xff
+            }
+        }
+        5 => {
+            out.pop();
+        }
+        _ => (),
+    }
+    out
 }
 
 use std::path::{Path, PathBuf};
@@ -156,47 +228,9 @@ fn main() {
         }
         assert_eq!(args_json(&s), linked::args_json(&s), "input {s:?}");
         counts[0] += 1;
-        let key = if i % 47 == 0 {
-            u64::MAX
-        } else {
-            u64::from(seed)
-        };
-        let a = if i % 19 == 0 { 256 } else { u32::from(word[1]) };
-        let name = if i % 3 == 0 { "x\\n雪" } else { "" };
-        let mut call = format!(r#"{{"key":{key},"args":[{a}],"source":"{name}"}}"#);
-        let mut answer = format!(r#"{{"key":{key},"reply":{{"Called":{{"Ok":[{a}]}}}}}}"#);
-        match i % 13 {
-            6 => {
-                let depth = 126 + (seed % 4) as usize;
-                let extra = format!(",\"extra\":{}0{}}}", "[".repeat(depth), "]".repeat(depth));
-                call.pop();
-                answer.pop();
-                call += &extra;
-                answer += &extra;
-            }
-            0 => call = format!(r#"[{key},"{name}",[{a}]]"#),
-            1 => answer = format!(r#"[{key},{{"Called":{{"Ok":[{a}]}}}}]"#),
-            2 => {
-                call.pop();
-                answer.pop();
-            }
-            3 => {
-                call.push('\n');
-                answer.push('\r');
-            }
-            4 => {
-                call.push('\x01');
-                answer.push('\x00');
-            }
-            5 => {
-                call.insert(1, '\n');
-                answer.insert(1, '\n');
-            }
-            _ => (),
-        }
-        wire(&call, false);
+        wire(&envelope(seed, i, false), false);
         counts[1] += 1;
-        wire(&answer, true);
+        wire(&envelope(seed, i, true), true);
         counts[2] += 1;
         let toml = match i % 8 {
             7 => "[package]\nname = \"\"\n".into(),

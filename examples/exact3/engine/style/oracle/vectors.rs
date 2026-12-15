@@ -105,6 +105,8 @@ fn more() {
         "-0",
         "18446744073709551616",
         "0e9999",
+        "0.5e400",
+        "-0.1e309",
     ]
     .iter()
     .enumerate()
@@ -175,6 +177,27 @@ fn more() {
                 .replace("\"INSERT\"", token),
         ));
     }
+    // Map ranges report the first missing field in declaration order and
+    // accept u32::MAX. Array ranges check positions in declaration order.
+    let full = json!({"file":"f","start":0,"end":1,"line":1,"col":1,"end_line":1,"end_col":2});
+    for (drop, start) in [
+        (&["col", "end_col"][..], json!(0)),
+        (&["start", "file"][..], json!(0)),
+        (&["line"][..], json!(4294967295u64)),
+        (&["line"][..], json!(4294967296u64)),
+    ] {
+        let mut applying = full.clone();
+        applying["start"] = start;
+        for name in drop {
+            applying.as_object_mut().unwrap().remove(*name);
+        }
+        let mut v = row.clone();
+        v["applying"] = applying;
+        cases.push((7, json!({"omitted":{"7":v}}).to_string()));
+    }
+    let mut v = row.clone();
+    v["applying"] = json!(["f", 4294967295u64, 1, 1, 1, 1, true]);
+    cases.push((7, json!({"omitted":{"7":v}}).to_string()));
     for (i, (key, input)) in cases.iter().enumerate() {
         bytes.truncate(start);
         bytes.extend_from_slice(input.as_bytes());

@@ -38,6 +38,8 @@ def compiler_pin():
     return pin
 
 e = dict(compiler_pin=compiler_pin(), host=platform.platform(), rungs={})
+# The native arms compile with the first clang on PATH.
+e['clang'] = subprocess.check_output(['clang','--version'],text=True).splitlines()[0]
 if not build_only:
     ref = Path(env['RUST_TREE']).resolve()
     rustc = subprocess.check_output(['rustc','--version'],text=True).strip()
@@ -103,12 +105,21 @@ def join():
     return '\n'.join(indent(line) for p in (root/'order').read_text().split() for line in (root/p).read_text().splitlines() if not line.startswith('from '))
 
 def build():
-    snapshot = root.parents[1]/"base/snapshot/006"
-    if snapshot.is_dir():
-        for group, origin in [("base", snapshot), ("toml", snapshot/"toml")]:
-            for copy in (root/"vendor"/group).glob("*.lsrk"):
-                assert copy.read_bytes()==(origin/copy.name).read_bytes(), copy
-        print("Vendored base matches snapshot 006", flush=True)
+    # Each vendored base or TOML file must equal a published snapshot, and
+    # the newest snapshot that publishes it (WORKAROUNDS R13).
+    snapshots = sorted((root.parents[1]/"base/snapshot").iterdir())
+    assert snapshots, "no published base snapshots in this checkout"
+    vendored = {}
+    for group, sub in [("base", ""), ("toml", "toml")]:
+        for copy in sorted((root/"vendor"/group).glob("*.lsrk")):
+            published = [d for d in snapshots if (d/sub/copy.name).is_file()]
+            equal = [d.name for d in published if (d/sub/copy.name).read_bytes()==copy.read_bytes()]
+            label = group+'/'+copy.name
+            print(label, "equals snapshot", ', '.join(equal) or 'NONE', flush=True)
+            assert equal, label+" equals no published snapshot"
+            assert published[-1].name in equal, label+" is older than snapshot "+published[-1].name
+            vendored[label] = published[-1].name
+    e['vendored_base'] = vendored
     src = name+'.lsrk'
     joined = join()
     names = re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)', joined, re.M)
