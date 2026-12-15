@@ -378,3 +378,10 @@ pub fn test_extra_authoring() -> bool:
 	if pc_default_request(joint: true, done: 1)!=1 or pc_default_request(joint: false, done: 2)!=0: return false
 	let s=pc_shape_from(primitive: false, kind: 1, extent: gm_v3_x(), table: 7, ordinal: 11)
 	return s.kind==3 and s.table_kind==7 and s.ordinal==11 and gm_v3_eq(a: s.extent, b: gm_v3_zero())
+
+pub fn test_extra_tier_sweep_paths_clamp() -> bool:
+	if pc_clamp_eligible(prescribed: true, carried: false) or pc_clamp_eligible(prescribed: false, carried: true): return false
+	if pc_clamp_inverse(dynamic: true, clamped: false, inverse: 2.0)!=2.0: return false
+	if pc_clamp_inverse(dynamic: true, clamped: true, inverse: 2.0)!=0.0: return false
+	if pc_clamp_speed(carried: true, clamped: true)!=1: return false
+	return pc_clamp_speed(carried: false, clamped: true)==2 and pc_clamp_speed(carried: false, clamped: false)==0

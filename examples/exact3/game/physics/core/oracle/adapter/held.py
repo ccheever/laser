@@ -48,6 +48,12 @@ def overlay(src):
     p.write_text(code)
     p=src/'tier_sweep_paths_clamp.rs'
     code=p.read_text().replace('use super::super::*;','use super::super::*;use super::{pc_v,pc_vec};')
+    code=code.replace('b[i].moving_prescription() || f[i].carrier.is_some()', '!pc_abi::pc_clamp_eligible(b[i].moving_prescription(),f[i].carrier.is_some()).unwrap()')
+    code=replace(code,'let inverse = |i: usize|','pc_abi::pc_clamp_inverse(b[i].dynamic(),f[i].clamped,b[i].mass.inv_mass).unwrap()')
+    code=replace(code,'let mut speed = |i: usize|',"""
+        match pc_abi::pc_clamp_speed(f[i].carrier.is_some(),f[i].clamped).unwrap(){
+            0=>Some(b[i].v),1=>carried(i),2=>Some(V::ZERO),_=>unreachable!()
+        }""")
     a=code.index('    let mass = (n * inv')
     b=code.index('ids.into_iter().enumerate().all',a)
     code=code[:a]+'''
