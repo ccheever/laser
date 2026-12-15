@@ -1,5 +1,8 @@
 use exact_plan_observe::*;
 fn hex(b: &[u8]) -> String {
+    if b.is_empty() {
+        return ".".into();
+    }
     b.iter().map(|v| format!("{v:02x}")).collect()
 }
 fn main() {

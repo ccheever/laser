@@ -16,7 +16,7 @@ The adapter lends Plan columns and Value data, converts the published result
 to Rust storage and invokes the observation callback only on K's signal.
 All call scratch expires on return. Discard unpublished output on a trap.
 
-Rust scaffolding comprises 196 capture lines, 26 benchmark lines and 177 adapter lines. The adapter receives trusted Plan records. K validates the JSON inputs. Numeric conversion uses the exact-num port and SHA-256 uses base snapshot 002.
+Rust scaffolding comprises 199 capture lines, 26 benchmark lines and 177 adapter lines. The adapter receives trusted Plan records. K validates the JSON inputs. Numeric conversion uses the exact-num port and SHA-256 uses base snapshot 002.
 
 ## Reproduction
 
@@ -32,8 +32,11 @@ by the package name. The scratch workspace replaces the original body
 and retains the original tests. The gate exits with failure if any
 required Rust test fails, after writing the results.
 
-The Python driver, integration and replay scripts total 265 lines.
+The Python driver, integration and replay scripts total 266 lines.
 The wasm harness adds 16 JavaScript lines. Private K tests add 53 lines.
+
+In `oracle/vectors.txt`, a dot represents zero bytes and a dash
+represents a refused operation.
 
 ## Mutation audit
 
