@@ -94,3 +94,15 @@ pub fn sc_model_space(edit sizes: Slice[u64]) -> bool:
 	sizes[0]=space.disk
 	sizes[1]=space.reclaimable
 	return true
+
+// Validate each operation before the external builder runs. A replacement
+// consumes the same credit as a fresh entry, even when it will be hidden.
+@export_abi
+pub fn sc_batch_entry(edit credit: Slice[u64], first: bool, key: Slice[u8], bytes: u64) -> u32:
+	facets no_gc, fuel
+	if credit.len!=1: return SA_BATCH
+	var remaining=credit[0]
+	if first: remaining=SA_MAX_BATCH_BYTES
+	let cost=sa_charge(remaining:, key:, bytes:)
+	if cost.status==0: credit[0]=cost.detail
+	return cost.status

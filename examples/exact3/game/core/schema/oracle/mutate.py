@@ -163,6 +163,14 @@ seed("store_limits", "gc_schema_run_budget", "pages*336", "pages*335")
 seed("store_limits", "gc_schema_run_budget", "pages>1", "pages>2")
 
 
+seed("resource_read", "gc_schema_reads", "tag: 3, id:", "tag: 4, id:")
+seed("run_plan", "gc_registration_plan_rows", "if run.len<12:", "if run.len<=12:")
+seed("run_plan", "gc_registration_plan_rows", "bits: as_u64(count)", "bits: as_u64(count)+1")
+seed("run_plan", "gc_registration_plan_rows", "if remaining!=0:", "if remaining==0:")
+seed("run_plan", "gc_registration_plan_rows", "if budget.code!=0:", "if budget.code==0:")
+
+seed("stop_bad_container", "gc_schema_value", "if r.code!=0: return false\n\t\t\tn=as_u32(nodes[p+2])", "if r.code!=0: return true\n\t\t\tn=as_u32(nodes[p+2])")
+seed("stop_bad_container", "gc_schema_value", "if r.code!=0: return false\n\t\t\tif not gc_schema_cap", "if r.code!=0: return true\n\t\t\tif not gc_schema_cap")
 def clone(index, test, target, old, new):
     # Clone precisely the call paths that this substitution affects.
     changed = {target}

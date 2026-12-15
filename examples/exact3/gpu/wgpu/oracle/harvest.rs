@@ -3,7 +3,7 @@ use super::*;
 use std::cell::Cell;
 
 #[test]
-fn vectors() {
+fn portable() {
     let desc = canvas_config(Size {
         width: 7,
         height: 1,
@@ -33,14 +33,10 @@ fn vectors() {
             }
         }
     }
-    answers();
     window::reports();
     window::collect();
-    edits();
     execute::collect();
     execute::messages();
-    session_vectors();
-    limits();
     directories();
     crate::conversions::collect();
     crate::conversions::descriptors();
@@ -75,10 +71,27 @@ fn vectors() {
     }
 }
 
+#[test]
+fn device_vectors() {
+    answers();
+    edits();
+    session_vectors();
+    limits();
+}
+
+#[test]
+fn adapter_probe() {
+    match pollster::block_on(WgpuDevice::new(Default::default())) {
+        Ok(_) => println!("ADAPTER ready"),
+        Err(reason) if reason.starts_with("no adapter;") => println!("ADAPTER unavailable {reason}"),
+        Err(reason) => panic!("{reason}"),
+    }
+}
+
 include!("dictionary.rs");
 fn masks() {
     let mut random = 48763u32;
-    for bits in (0..128).chain([u32::MAX, 128, 256]).chain((0..25).map(|_| {
+    for bits in (0..128).chain([u32::MAX, 128, 256, 0xffffffc0, 1<<31, 0xfffffffe]).chain((0..25).map(|_| {
         random = random.wrapping_mul(1664525).wrapping_add(1013904223);
         random
     })) {
@@ -100,19 +113,30 @@ fn masks() {
             convert::samples(s)
         );
     }
+    for (r, a) in [
+        (2048,501),(2050,0),(2560,0),(1033,1),(256,256),(260,4),(129,128),
+        (501,1525),(u32::MAX & !2 & !512,0),(1<<31,501),(112,80),(1032,0),
+        (514,501),(384,128),
+    ] {
+        feature_pair(r, a);
+    }
     for r in (0..12)
         .map(|i| 1 << i)
         .chain([0, 501, 1024 | 8, 65536, 514, 2560, u32::MAX])
     {
         for a in [0, 1, 5, 21, 53, 117, 245, 501] {
-            for seed in [false, true] {
-                let got = match convert::features_inner(Capabilities(r), unpack(a), seed) {
-                    Ok(x) => u64::from(pack(x)),
-                    Err(e) => ((ERRORS.iter().position(|&s| s == e).unwrap() + 1) as u64) << 32,
-                };
-                println!("VECTOR wg_features(requested: {r}, available: {a}, seed: {seed})=={got}");
-            }
+            feature_pair(r, a);
         }
+    }
+}
+
+fn feature_pair(r: u32, a: u32) {
+    for seed in [false, true] {
+        let got = match convert::features_inner(Capabilities(r), unpack(a), seed) {
+            Ok(x) => u64::from(pack(x)),
+            Err(e) => ((ERRORS.iter().position(|&s| s == e).unwrap() + 1) as u64) << 32,
+        };
+        println!("VECTOR wg_features(requested: {r}, available: {a}, seed: {seed})=={got}");
     }
 }
 

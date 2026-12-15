@@ -91,7 +91,7 @@ fn term_check_paste(s: Slice[u8],multi: bool,expected: Slice[u8]) -> bool:
 	facets fuel
 	var dst: FixedArray[u8,64]=fixed_new()
 	let n=term_input_paste(text: s,multi:,edit dst: dst.as_mut_slice())
-	return n==expected.len and dst.as_slice().eq_at(0,expected)
+	return n==expected.len and term_match(s: dst.as_slice(),at: 0,word: expected)
 
 fn term_check_view(total,top,rows,overlay,layer,start,show: u32) -> bool:
 	var dst: FixedArray[u32,4]=fixed_new()
@@ -102,7 +102,7 @@ fn term_check_handler(op: u32,method,url,want: Slice[u8]) -> bool:
 	facets fuel
 	var dst: FixedArray[u8,128]=fixed_new()
 	let n=term_handlers_text(op:,method:,url:,edit dst: dst.as_mut_slice())
-	return n==want.len and dst.as_slice().eq_at(0,want)
+	return n==want.len and term_match(s: dst.as_slice(),at: 0,word: want)
 
 pub fn test_term_edit() -> bool:
 	facets fuel

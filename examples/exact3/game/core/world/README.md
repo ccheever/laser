@@ -50,7 +50,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 13,084 lines of oracle code include the Rust observers, K replay driver,
+Its 13,785 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. Only the registered
@@ -481,8 +481,12 @@ and uses the Saves reader to locate and decompress its own output.
 It rebuilds the 25 sparse phases and the 150 live rows in one wide
 page. The two hashes cover the reloaded game and the next step.
 This is a closed game with the pinned script and an unchanged Wind
-resource. Rust still executes presentation and updates the derived
-distance cache. The K step only
+resource. The [distance replay](oracle/drift/reach.lsrk) keeps a separate
+Reach column for each root. An edit changes only Body. Moving
+rows update Reach on the next step. A load rebuilds every row.
+Narrow declares no looks, though its [first publication](oracle/drift/published.lsrk)
+still advances the serial and publishes all 150 spawn breaks.
+This comparison uses the Looks transaction and World allocator. The K step only
 covers the fixture before the first gust and inside the turning
 radius. Both the recorder and the wider suite use ordinary rustc.
 
@@ -551,17 +555,22 @@ Store or support simultaneous structural edits.
 
 ## Last complete group receipt
 
-The [checked-in receipt](evidence.json) covers the 11:33 snapshot.
-The production source and adapter files match b4e08f0b1. Both
-targets approved 697 of 1,264 sites. The check recorded 7,116 events
-per arm, 121 native three-arm tests and 347 rejected edits. The core
-suite passed 887 cases with 19 ignored. Drift passed 16. The replaced
-adapter also matched six resource and four capability probes.
+The [checked-in receipt](evidence.json) covers the 14:43 snapshot
+at b7979ac57 on compiler 9d7587d8. Both targets approved 804 of
+1,474 sites and retained 670 checks. The group run compared 26,077
+events per arm across 169 three-arm tests and rejected 585 edits.
+All 41 adapter bypasses failed their controls. The 35 scratch
+boundary observations include three frames. The staged comparison
+covers six hashes and both 524-byte saves.
+The core suite passed 887 cases with 19 ignored. Drift passed 16.
+The replaced adapter also matched six resource probes, four
+capability probes and one comparison of retained resources.
 
-The later wide map, retained differences, Drift checkpoint, direct
-and guarded Transform edits, dense pose, reader and panic fixtures have separate
-focused results. Their new scopes stay out of coverage.csv until
-another complete group run confirms them.
+Later additions include two Drift save forms, the distance
+cache and first presentation, required Transform diagnostics,
+ordinary Twins traversal and the ignored scratch input. Their
+focused results stay out of coverage.csv until the next complete
+group run at a revision containing them.
 
 ## Dense checkpoint replay
 
@@ -743,3 +752,50 @@ A new generation or an unchanged value has no previous look.
 Both K traversals replay the published rows. The caller lends
 buffers for retained and published rows to keep the Wasm stack
 within 64 KiB. Generic settings and drawing stay with the host.
+
+## Whole-column page refusals
+
+Call [gc_page_reason](page_reason.lsrk) with the conflicting live
+write guard. A single row owns a borrow and a whole column owns a
+query. Lend the component name, the writer and reader locations,
+and a separate destination. Allow 87 bytes plus the three input
+lengths for a row or 86 plus those lengths for a query. The return
+value is the number of bytes written. A stale ticket, a read guard
+or insufficient space returns zero before the first write.
+
+The [observer](oracle/guards/observe.py) keeps the Anchor assertion
+and records its full message. A second case holds a mutable query
+through the read. The recorder replaces its temporary file path
+with miri.rs and keeps the original line and column numbers in
+the instrumented source. The [comparison](oracle/page_reason/replay.lsrk)
+checks both refusals and releases each guard before trying the
+same ticket again. The Rust host catches the unwind.
+
+## Tick unwind in Twins
+
+A failed write leaves a poisoned watch on the affected game.
+[gc_twin_read and gc_twin_reason](dense/digest.lsrk) use that watch
+to refuse a hash and name the tick. The diagnostic occupies 180
+bytes. A shorter loan or a clean read returns zero without writing.
+The [observer](oracle/interrupt/observe.py) keeps the Rust comparisons
+of both refusal strings and the hash of the checkpoint taken before
+the panic. The [replay](oracle/interrupt/replay.lsrk) runs with
+both ordinary and dense writes, checks the entire message and
+still opens the separate checkpoint. Rust catches the actual panic.
+
+## The Twins order control
+
+The [recorder](oracle/permuted/observe.py) keeps the original
+first_order_dependence call. It observes both writes to Count
+and Heat together with Step, then the new translation and all
+four rotation words of each Transform. Each fold includes both
+queries in visit order. The full layout visits 848 Count rows
+and 989 Transform rows per tick. The small layout visits 9 and 11.
+
+The [replay](oracle/permuted/replay.lsrk) uses the Store query
+comparison on matching slots. It runs the whole four-tick script
+in ordinary order and then in the seeded order. Both games start
+from the same layout. The ordered observations must differ while
+the per-tick simulation hashes must agree. Rust checks the two
+saves directly. The three-arm test runs the small shape. Native
+and Wasm also run the original five seeds on the 1,600-slot input.

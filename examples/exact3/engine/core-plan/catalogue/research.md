@@ -21,7 +21,7 @@ support and the no-std exclusions. Names and lowerings are K data.
 
 Local dependencies include the format 7 TypeKind vocabulary, the fixed
 list-row-inset metric projected from kernel/schema, style and field tags
-and command names. Base snapshot 005 supplies UTF-8 validation, JSON
+and command names. Base snapshot 006 supplies UTF-8 validation, JSON
 parsing, binary64 truncation, ceiling and half-away rounding. The
 core-eval wire roster and plan semantics supply call and host source
 membership. The standalone join selects the needed declarations. The
@@ -41,9 +41,9 @@ keyboard presence, three conditional carried ids and two readers.
 They sample the target-dependent data. They do not assert that every
 key is present in every product.
 
-The 5,367 lines include five alternate schema answers and one
-source-log descriptor. The 22 source queries reuse it. Lookup
-combines the nodes, properties, styles, support
+The 5,403 records include 13 alternate schema answers, seven schema
+refusals, 21 JSON errors and one source-log descriptor. The 22 source
+queries reuse it. Lookup combines the nodes, properties, styles, support
 rows and list rows with Stdlib, TypeKind, Opcode, the used and missing
 keys of tests/census.tsv and deliberately bad names. The 971 lookup
 rows each check default, terminal and eight host/viewport outcomes.
@@ -72,7 +72,7 @@ hash index, reader/carried classifications and strings. In particular
 the ordinal gap from retired properties stays visible. Plan TypeKind
 and Stdlib names and kernel StylePropId/Field tags are local projections.
 The build-time compiler reads raw plan and scene JSON bytes through
-base 005. It follows decoded keys, keeps the last duplicate, uses the
+base 006. It follows decoded keys, keeps the last duplicate, uses the
 reader's bounded stack and emits typed rows into temporary buffers.
 No Rust source or schema files are needed to compile the K library
 or run the committed replay. At Cargo build time the host reads the
@@ -110,12 +110,12 @@ field and a callback, have minimal examples in BLOCKERS.md.
 payloads in an optimized Rust executable. It calls either the original
 vocab predicate or the generated K binding. Each sample has 1,048,576
 calls and a verified count of 498,688. Across 11 pairs the medians
-were 6,009,721 ns Rust, 7,633,038 ns K, and 5,953,697 ns for a second
-Rust control. The K median was 1.27 times the first Rust median. The
+were 10,878,383 ns Rust, 13,104,525 ns K, and 12,247,918 ns for a second
+Rust control. The K median was 1.20 times the first Rust median. The
 machine was shared and the samples varied widely. This does not
 establish an application speed ratio. The input used 262,144 bytes,
-the K archive was 111,324 bytes, and the combined process peaked at
-18,432 KiB RSS. Neither predicate allocates per call. RSS includes the
+the K archive was 152,298 bytes, and the combined process peaked at
+23,808 KiB RSS. Neither predicate allocates per call. RSS includes the
 Rust harness and cannot isolate K heap consumption.
 
 The separate differential takes binary64 integral operations from
@@ -126,7 +126,7 @@ On this Linux x86-64 host the platform predicate, round and ceil each
 differed from the libm result on zero inputs. Maximum bit distances
 were zero for all three.
 
-## Differential results
+## Earlier differential results before the independent audit
 
 On compiler 2f0700f0 the library had 560 sites approved and 326 residual.
 Wasm including replay had 1,131 approved and 486 residual. The native
@@ -153,9 +153,10 @@ SvgCircle, SvgEllipse, SvgGroup, SvgLine, SvgPath, SvgPolygon,
 SvgPolyline and SvgRect. Filtering that payload also dropped all eight
 SVG keys. The K filter now compares the key itself. The target vectors
 compare the total selected count and all eight lookups for each mask.
-The additional native matrix compares 140,864 ordered rows across all
-128 masks. It checks full NODES, PROPS, STYLES, STATES, ROLES, KEYBOARDS
+The original native matrix compared 140,864 ordered rows across all
+128 masks. It checked full NODES, PROPS, STYLES, STATES, ROLES, KEYBOARDS
 and PAGE_TABLES entries and keys for SUPPORT, LIST_SUPPORT and UNREAD.
+The audit led to the full payload comparison below.
 The earlier three-arm success was insufficient evidence for native
 target selection.
 
@@ -168,12 +169,12 @@ uses the portable target.
 
 ## Build and integration audit
 
-The final clean run with RUST_TREE unset used an empty target and
-passed all 89 batches on four executions. The join of index, catalogue,
-bytecode, clocks and session checked with zero diagnostics. The
-full join at aa1a78cb3 requires the provider changes in NOTES.md. A
-scratch version with those changes passed laser check on all ten
-groups. The shared schema is unchanged.
+A clean archive at 2cd287f34 included the group, the frozen types
+file and published base snapshots. With RUST_TREE unset, an empty
+target and a new compiler cache, the K tool regenerated schema.lsrk
+byte for byte. All 112 batches passed on all four executions.
+The latest integration join at 74a884c05 passed laser check across
+the eleven landed groups with zero diagnostics.
 
 I compared the overlay to the immutable tree after preparation.
 Of 153 files under engine/core-plan, only the six assigned paths and
@@ -192,8 +193,7 @@ BLOCKERS.md for the diagnostic. This blocks rung 3.
 
 ## Compiler update and schema rerun
 
-The integration snapshot already contained 2f0700f0 when this pass
-started. The silent findings for core-plan list seven false alarms
+The previous pass used compiler 2f0700f0. The silent findings for core-plan list seven false alarms
 and zero real or unchecked cases. The joined declarations have no
 duplicates. Compiler checking resolved all calls. The runtime has no
 arena exports, Slice[i64] values, f32 literal arithmetic or large local
@@ -212,7 +212,7 @@ publishes only after both document projections succeed. A short
 workspace, unsupported format, unknown header codec, missing heading,
 unknown state property or absent valued state is a refusal.
 
-Five compact alternate documents use the unmodified stock build
+Thirteen compact alternate schema cases use the unmodified stock build
 executable as the oracle. The first vector-enabled fixture omitted
 vector_version and caused the original scene selector to panic at
 scene/vector_build.rs:45. The fixture now supplies the required data.
@@ -229,7 +229,9 @@ JSON refusals, checked against serde_json::from_slice into Value.
 The grammar varies nested objects, duplicate keys, numbers,
 whitespace, UTF-8, surrogate pairs, control characters, truncation,
 the recursion limit and each possible suffix byte. Successful
-documents check the authored output label and row count. The other
+documents compare ordered row counts, groups, decoded names and
+both payload words. Refusals compare label, status and byte offset.
+The other
 million cases call the original catalogue, support, terminal, source,
 link and feature code and compare the corresponding K entry points.
 The generator prints the first mismatch. This is sampled semantic
@@ -242,3 +244,59 @@ following diagnostics before the test corrections.
 FAIL test_cp_catalogue_documents: pilot=Ok(6) arm1=`test_cp_catalogue_documents 0 6` arm2=`test_cp_catalogue_documents 0 6`
 SURVIVED generator.lsrk:66  `at>=t[arr+1]` -> `false`   if at>=t[arr+1]: return 0
 ```
+
+## Independent audit and compiler update 4
+
+See [the response](AUDIT-RESPONSE.md) for all eight findings and
+the regression inputs. The major correction was separating the
+admission macro arguments from the materialized runtime cache.
+The first version had no derivation for the cache. K now consumes
+the argument lists from rules.lsrk, sorted kernel names and kinds
+and two existing K functions. Paint supplies cp_field from
+paint_field.lsrk. Schema supplies sc_length_spec from node.lsrk.
+The standalone join selects these from unchanged vendored copies.
+They are absent from the runtime join because the runtime consumes
+the compiled table.
+
+The admission input lists retain the original ordering of RHS
+expressions, independent of property enumeration. Explicit rules
+win over default dispositions. The compiler checks the SVG grammar
+but keeps the four coordinate endpoints as columns. It records
+reader and carried rows independently, selects native metadata and
+field-event groups, assigns the two ranges of unread bits and computes
+the FNV slots. Group 6 is used for runtime lookup, so the matrix also
+queries it directly for every selected key.
+
+The union at mask 11 uses 721 rows, 3,607 metadata words including
+the two-word header, and 6,997 name bytes. Tests cover publication
+at exactly those capacities and one unit short in either buffer.
+The mask gate now checks 183,296 ordered rows across fourteen tables,
+including every Lower and UNREAD value. The comparison compiles a
+single stock superset of the expressions used by the 128 builds. An
+unseen expression or differing key order fails the comparison.
+
+The new adapter probe compiled the private modules in the overlay
+with the same stock dependencies as the harvest and a disposable
+instrumented ABI. It regenerated identical records. Disabling each
+of the 32 default runtime bindings in turn produced a mismatch or a
+failed assertion. The original Rust tests run separately without
+the instrumentation. Only the default Rust target runs the full
+integration suite.
+
+The initial replay failed with a repeated helper name at the join.
+The new rule lookup now has its own name. The Rust probe also needed
+a writable view of Plan's data before putting a byte into its pool.
+
+```text
+[LSR0102] duplicate function `cp_catalogue_pair`
+error[E0599]: no method named `push` found for enum `Cow<'static, [u8]>`
+```
+
+On 9d7587d8 the library had 708 approved and 386 residual sites.
+Wasm including the replay had 1,548 approved and 592 residual sites.
+The additional checks cover the enlarged build compiler and tests.
+The remaining checks stay enabled. The native three-arm test and
+Wasm each passed 112 batches. All 74 kmutate samples from 3,634
+candidates, both audit faults and 46 individual K entry bypasses
+were refused. This is a sample of comparison, constant and control
+flow edits. It does not exhaust the mutation space.

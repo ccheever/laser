@@ -168,6 +168,16 @@ Boolean operator in a Contract fixture. Rustdoc also reported E0463 on
 two dependencies after the nested CLI build. See the [failure output](oracle/failures/exact-session-verify.txt).
 The logs keep the failed assertions and omit repeated successful test
 lines and dependency compiler warnings. Full logs stay in scratch.
+An [isolated retry](oracle/failures/doc-retry-exact-session-verify.txt)
+after the web suite rebuilt the dependencies and rustdoc exited zero.
+There were no doctests in this package.
+
+The [stock control](oracle/failures/control.txt) ran exactly the six
+failed tests across five targets. It used another copy of the pinned
+workspace, its own Cargo target, no adapter and the same socket and
+temporary-directory settings. All six failed at the same Rust locations
+as the linked run. Run ./check.sh control to repeat this comparison.
+Its success checks that the failures reproduced. Cargo exited 101.
 
 The evidence audit compared all 149 Rust files in web/tests and 43 in
 session/verify to the pin. It also checked the complete hint module and
@@ -176,3 +186,25 @@ conditional-photo test's original Rust walker uses a test-only visited
 set inside the replaced function. K advances one instruction cursor
 monotonically, including across saved frames and join points. Its public
 test result is checked against the same Rust assertion on the string set.
+
+## Full web package
+
+The linked run used the library, all 86 Cargo integration targets in
+batches of at most six and rustdoc. The Rust library passed 451 tests,
+failed four on unavailable pinned esbuild and ignored 117. The integration
+targets passed 582, failed 46 and ignored 133. The compile-fail doctest
+passed. Total results were 1,034 passes, 50 failures and 250 ignored.
+The trace recorded 930,967 entries, including 2,701 collections during
+the passing mechanism matrix. All five root asset tests passed again.
+
+The parser counts the final libtest result for each Cargo target.
+The browser fixture embeds two failing child results, and dimensions
+embeds one passing child. Counting these twice yielded 1,035 and 52 in
+the first tally. Recounting the original log by target corrected both.
+The [linked failures](oracle/failures/exact-static-web.txt) and the
+[lead's unmodified control](../oracle/failures/stock-exact-static-web.txt)
+had the same multiset of failed names and Rust panic locations, including
+the nested failures. This comparison does not imply byte-identical logs.
+Missing esbuild, unavailable loopback, stale digests, byte ceilings,
+fixture anchors, missing route records and retired syntax remain visible.
+Neither suite meets the integration gate.

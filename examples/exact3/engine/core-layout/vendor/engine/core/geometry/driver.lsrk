@@ -1,0 +1,30 @@
+// Top and left are measured directly. Bottom and right are gaps
+// between the opposite box boundary and the end of the allocation.
+@export_abi
+pub fn core_owner_overlap(depth: i32, gap: i64) -> i32:
+	if depth<=0 or gap>=as_i64(depth): return 0
+	if gap<=0: return depth
+	return depth-as_i32(gap)
+
+@export_abi
+pub fn core_owner_from_points(width, height: u32, edges: Slice[u32], edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if edges.len!=4 or dst.len<6: return false
+	let w=core_env_units(width)
+	let h=core_env_units(height)
+	if w==0 or h==0 or w>2147483647 or h>2147483647: return false
+	var band: FixedArray[u32, 4]=fixed_new()
+	for i in 0..<4:
+		band[i]=core_env_units(edges[i])
+		if band[i]>2147483647: return false
+	if band[0]+band[2]>=h or band[3]+band[1]>=w: return false
+	dst[0]=w
+	dst[1]=h
+	for i in 0..<4:
+		dst[i+2]=band[i]
+	return true
+
+@export_abi
+pub fn core_scroll_travel(extent, port: i32) -> f64:
+	if extent<=port: return 0.0
+	return (i32_to_f64(extent)-i32_to_f64(port))/64.0

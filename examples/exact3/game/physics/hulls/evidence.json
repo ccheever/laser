@@ -1,7 +1,7 @@
 {
   "package": "exact-game-physics-hulls",
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
-  "compiler_sha256": "9c2fd900f34e853cbd10a4bc7624514f1f39c4cfedaceb7aae3e16cc1631a66f",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_sha256": "188edfbe1ee7b6a7431f3b819ae9c5719d3f175851bedd9ead837aa2aa796b68",
   "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
   "rungs": {
     "1": {
@@ -25,6 +25,7 @@
         "nonfinite_order",
         "z_axis_order",
         "coplanar_work",
+        "turn_threshold",
         "dimensions",
         "prism0",
         "prism1",
@@ -41,10 +42,12 @@
         "points8",
         "points9",
         "points10",
-        "points11"
+        "points11",
+        "points12",
+        "points13"
       ],
-      "three_arm": 26,
-      "wasm": 26,
+      "three_arm": 29,
+      "wasm": 29,
       "rejected": [
         "radius",
         "height",
@@ -60,9 +63,11 @@
         "seal",
         "signed-zero",
         "square-root",
-        "z-tie"
+        "z-tie",
+        "face-cap",
+        "turn-equality"
       ],
-      "sha256": "1bd0b735cb36c5563afaae5ac9efc3c76a708f88488b4407639e975a7df0d3cd"
+      "sha256": "155d0dceb8e9f3bbc83e89b073d199d5f4c82e057a5da361d3191e72891448a9"
     },
     "3": {
       "exact-game-physics-hulls": {
@@ -157,7 +162,7 @@
     },
     {
       "command": "./through",
-      "code": 0,
+      "code": 101,
       "skipped": "hu_build"
     },
     {
@@ -171,7 +176,7 @@
       "skipped": "hu_sealed"
     },
     {
-      "command": "laser test suite.lsrk",
+      "command": "laser test suite.lsrk --pilot-fuel 200000000",
       "code": 0
     },
     {
@@ -179,7 +184,7 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_turn_threshold laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11 laser_test_points12 laser_test_points13",
       "code": 0
     },
     {
@@ -199,7 +204,7 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_turn_threshold laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11 laser_test_points12 laser_test_points13",
       "code": 1
     },
     {
@@ -207,7 +212,7 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_turn_threshold laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11 laser_test_points12 laser_test_points13",
       "code": 1
     },
     {
@@ -215,7 +220,7 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_turn_threshold laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11 laser_test_points12 laser_test_points13",
       "code": 1
     },
     {
@@ -223,7 +228,7 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_turn_threshold laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11 laser_test_points12 laser_test_points13",
       "code": 1
     },
     {
@@ -231,7 +236,7 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_turn_threshold laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11 laser_test_points12 laser_test_points13",
       "code": 1
     },
     {
@@ -239,7 +244,7 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_turn_threshold laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11 laser_test_points12 laser_test_points13",
       "code": 1
     },
     {
@@ -247,7 +252,7 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_turn_threshold laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11 laser_test_points12 laser_test_points13",
       "code": 1
     },
     {
@@ -255,7 +260,7 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_turn_threshold laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11 laser_test_points12 laser_test_points13",
       "code": 1
     },
     {
@@ -263,7 +268,7 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_turn_threshold laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11 laser_test_points12 laser_test_points13",
       "code": 1
     },
     {
@@ -271,7 +276,7 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_turn_threshold laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11 laser_test_points12 laser_test_points13",
       "code": 1
     },
     {
@@ -279,7 +284,7 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_turn_threshold laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11 laser_test_points12 laser_test_points13",
       "code": 1
     },
     {
@@ -287,7 +292,7 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_turn_threshold laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11 laser_test_points12 laser_test_points13",
       "code": 1
     },
     {
@@ -295,7 +300,7 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_turn_threshold laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11 laser_test_points12 laser_test_points13",
       "code": 1
     },
     {
@@ -303,7 +308,7 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_turn_threshold laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11 laser_test_points12 laser_test_points13",
       "code": 1
     },
     {
@@ -311,7 +316,23 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_turn_threshold laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11 laser_test_points12 laser_test_points13",
+      "code": 1
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_turn_threshold laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11 laser_test_points12 laser_test_points13",
+      "code": 1
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_hu_refusal laser_test_plane_edges laser_test_outline_order laser_test_scalar_edges laser_test_extrema laser_test_point_limits laser_test_nonfinite_order laser_test_z_axis_order laser_test_coplanar_work laser_test_turn_threshold laser_test_dimensions laser_test_prism0 laser_test_prism1 laser_test_prism2 laser_test_prism3 laser_test_points0 laser_test_points1 laser_test_points2 laser_test_points3 laser_test_points4 laser_test_points5 laser_test_points6 laser_test_points7 laser_test_points8 laser_test_points9 laser_test_points10 laser_test_points11 laser_test_points12 laser_test_points13",
       "code": 1
     },
     {
@@ -332,34 +353,45 @@
     }
   ],
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "base_snapshots": {
+    "libm/roots.lsrk": [
+      "005",
+      "006"
+    ],
+    "libm/integral.lsrk": [
+      "005",
+      "006"
+    ]
+  },
   "unique_declarations": 106,
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "source_sha256": "73a53b9d1b7e36510593e7a520435ca3981f0d519b1700c40b918c767c442457",
   "math_ulp_vs_platform": {
     "sqrt": {
-      "inputs": 60331,
+      "inputs": 72859,
       "different": 0,
       "ulp_histogram": {
-        "0": 60331
+        "0": 72859
       },
       "k_vs_libm_differences": 0
     },
     "fabs": {
-      "inputs": 236265,
+      "inputs": 345439,
       "different": 0,
       "ulp_histogram": {
-        "0": 236265
+        "0": 345439
       },
       "k_vs_libm_differences": 0
     }
   },
   "adapter_vectors_equal": true,
   "adapter_controls": {
-    "hu_build": "output",
+    "hu_build": "exit",
     "hu_prism": "output",
     "hu_sealed": "output"
   },
-  "unique_suite_declarations": 133,
+  "result_faults": {},
+  "unique_suite_declarations": 136,
   "runtime_entries": [
     "hu_dimensions",
     "hu_prism",

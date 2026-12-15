@@ -63,6 +63,7 @@ def compare():
 
 if __name__=='__main__':
     try:
+        steps["2"].extend(read("wake"))
         mutations()
         compare()
     except Exception as error:

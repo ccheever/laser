@@ -1,0 +1,180 @@
+// The environment holds column, linked readers, body units and
+// precision, border scale, kind, safe area availability, four
+// signed edges and decoration support. Further triples are font
+// callback results (id, points, dependency bits) for this parent.
+fn core_style_math(env: Slice[u32], id: u32) -> u32:
+	facets no_gc, fuel
+	var i: u32=12
+	while env.len-i>=3:
+		if env[i]==id: return i
+		i+=3
+	return 0
+
+fn core_cascade_pick(r: CoreStyleRule, at: u32, edit winners: Slice[u32], edit local: Arena[CoreStyleRule]) -> bool:
+	facets no_gc, fuel
+	if r.property>=32768: return local.push(r)
+	winners[r.property]=at+1
+	return true
+
+fn core_cascade_resolve(ir: CoreStyleIr, rules, live: Arena[CoreStyleRule], at: u32, tokens: Arena[CoreStyleEntry]) -> CoreStyleRule:
+	facets no_gc, fuel
+	var r=core_sir_blank()
+	if at<=ir.rules.count:
+		r=rules.at(ir.rules.offset+at-1)
+	else:
+		r=live.at(at-ir.rules.count-1)
+	if r.form==10:
+		let value=core_token_read(tokens:, id: r.token)
+		if value.tag!=0: r.value=value
+	return r
+
+fn core_style_inset(p: u32, v: CoreStyleValue, env: Slice[u32], edit reads: u32, edit result: CoreStyleValue) -> u32:
+	if env[6]==0: return CORE_MALFORMED_STYLE
+	let edge=v.a
+	reads=reads|(1<<edge)
+	if p==28+edge: reads=reads|(256<<edge)
+	var units=as_i64(as_i32(env[7+edge]))+as_i64(as_i32(v.b))
+	if units< -2147483648 or units>2147483647: return CORE_INTEGER_OVERFLOW
+	let signed=(p>=49 and p<=52) or (p>=80 and p<=83) or (p>=19 and p<=22)
+	if not signed and units<0: units=0
+	result=core_style_word(tag: 1, a: as_u32(units))
+	return CORE_OK
+
+fn core_cascade_apply(p: u32, value: CoreStyleValue, base, body: u32, env: Slice[u32], edit state: CoreCascadeState, edit relative: Arena[CoreStyleEntry], edit fields: Slice[u32], edit tokens: Arena[CoreStyleEntry]) -> u32:
+	facets no_gc, fuel
+	var v=value
+	if v.tag==16:
+		if not relative.push(CoreStyleEntry(id: p, value: v)): return CORE_ALLOCATION_REFUSED
+		return CORE_OK
+	if v.tag==29:
+		fields[18]=1
+		let n=core_named_length(link: env[1], id: v.a, body:)
+		if n==CORE_FONT_REFUSED: return CORE_INVALID_PLAN
+		v=core_style_word(tag: 17, a: as_u32(n))
+	if v.tag==26:
+		fields[18]=env[1]>>2
+		let n=core_em_length(size: body, multiple: v.a)
+		if n==CORE_FONT_REFUSED: return 34
+		v=core_style_word(tag: 17, a: as_u32(n))
+	if v.tag==22:
+		if fields[19]!=0: return CORE_OK
+		let inset=v
+		var reads=state.reads
+		let status=core_style_inset(p:, v: inset, env:, edit reads:, edit result: v)
+		state.reads=reads
+		if status!=0: return status
+	if p==4 and (v.tag==14 or v.tag==28):
+		state.font=v
+		return CORE_OK
+	if v.tag==25 and (p==4 or p==53):
+		let at=core_style_math(env:, id: v.a)
+		if at==0:
+			if env[6]!=2: return CORE_MALFORMED_STYLE
+			fields[22]=v.a
+			fields[23]=base
+			return CORE_NEED_FONT
+		state.reads=state.reads|(env[at+2]&48)
+		v=core_style_word(tag: 17, a: env[at+1])
+		if p==4:
+			let status=core_computed_font(v:, parent: base, edit fields:)
+			if status!=0: return status
+			if (env[at+2]&1)!=0: fields[2]=fields[2]|2
+			return CORE_OK
+	if p==4:
+		let status=core_computed_font(v:, parent: base, edit fields:)
+		if status!=0: return status
+		return CORE_OK
+	if p==18:
+		state.shorthand=v.a==1
+		return CORE_OK
+	if p>=36 and p<=39: v=core_style_word(tag: 13, a: core_style_grid_resolve(scale: env[4], tag: v.tag, bits: v.a))
+	if p==16 and v.tag==15:
+		let weight=core_font_column_heading(env[0])
+		if weight==0: return CORE_OK
+		v=core_style_keyword(weight)
+	let status=core_style_apply(p:, v:, edit fields:, edit tokens:)
+	if status!=0: return status
+	return CORE_OK
+
+fn core_cascade_select(ir: CoreStyleIr, rules, live: Arena[CoreStyleRule], flags: u32, attrs: Arena[u32], inherited: Arena[CoreStyleEntry], edit winners: Slice[u32], edit tokens: Arena[CoreStyleEntry], edit work: u64) -> u32:
+	facets no_gc, fuel
+	var local: Arena[CoreStyleRule]=arena_new(0)
+	for i in 0..<ir.rules.count:
+		let r=rules.at(ir.rules.offset+i)
+		if not core_style_matches(flags:, attrs:, r:): continue
+		if not core_cascade_pick(r:, at: i, edit winners:, edit local:): return CORE_ALLOCATION_REFUSED
+	for i in 0..<live.len:
+		if not core_cascade_pick(r: live.at(i), at: ir.rules.count+i, edit winners:, edit local:): return CORE_ALLOCATION_REFUSED
+	if local.len!=0 or inherited.len!=0:
+		let status=core_resolve_tokens(input: local, parent: inherited, edit tokens:, edit work:)
+		if status!=0: return status
+	return CORE_OK
+
+fn core_cascade_finish(state: CoreCascadeState, body: u32, relative: Arena[CoreStyleEntry], env: Slice[u32], inherited: Arena[CoreStyleEntry], edit fields: Slice[u32], edit tokens: Arena[CoreStyleEntry]) -> u32:
+	facets no_gc, fuel
+	let font=state.font
+	let reads=state.reads
+	let shorthand=state.shorthand
+	if font.tag!=0:
+		if (env[1]&1)==0: return CORE_INVALID_PLAN
+		var cap: u32=0x7f7fffff
+		if font.tag==28: cap=font.b
+		let leading=((fields[21]|fields[23])&0x100000)!=0
+		let status=core_named_start(column: env[0], id: font.a, cap:, body:, shorthand:, own_leading: leading, edit fields:)
+		if status!=0: return status
+		fields[18]=1
+	let size=core_font_points(units: as_i32(fields[0]), precise: fields[1])
+	for i in 0..<relative.len:
+		let item=relative.at(i)
+		let n=core_em_length(size:, multiple: item.value.a)
+		if n==CORE_FONT_REFUSED: return 34
+		let status=core_style_apply(p: item.id, v: core_style_word(tag: 17, a: as_u32(n)), edit fields:, edit tokens:)
+		if status!=0: return status
+	if reads!=0:
+		let status=core_set_extension(edit tokens:, p: 32767, v: core_style_keyword(reads))
+		if status!=0: return status
+	if core_extension(tokens:, p: 57).tag==20:
+		fields[18]=fields[18]|(env[1]>>2)
+		let status=core_set_extension(edit tokens:, p: 32766, v: core_style_word(tag: 17, a: body))
+		if status!=0: return status
+	if env[5]==10:
+		let hide=core_box_put(edit fields:, p: 6, v: core_style_word(tag: 5, a: 2))
+	let done=core_finish_typography(edit tokens:, parent: inherited, decorate: env[11]!=0)
+	if done!=0: return done
+	if core_extension(tokens:, p: 63).tag==0:
+		let pointer=core_extension(tokens: inherited, p: 63)
+		if pointer.tag==12 and pointer.a==0:
+			let status=core_set_extension(edit tokens:, p: 63, v: pointer)
+			if status!=0: return status
+	let author=core_style_author(kind: env[5], edit fields:)
+	return CORE_OK
+
+fn core_style_cascade(ir: CoreStyleIr, rules, live: Arena[CoreStyleRule], flags: u32, attrs: Arena[u32], env, parent: Slice[u32], inherited: Arena[CoreStyleEntry], edit fields: Slice[u32], edit tokens: Arena[CoreStyleEntry], edit work: u64) -> u32:
+	facets no_gc, fuel
+	if env.len<12 or env[0]>=4 or fields.len<CORE_COMPUTED_WORDS or tokens.len!=0: return CORE_INVALID_PLAN
+	if ir.rules.count>0xffffffff-live.len: return CORE_INTEGER_OVERFLOW
+	let begin=core_compute_begin(parent:, env:, edit fields:)
+	var winners: FixedArray[u32, 88]=fixed_new()
+	let selected=core_cascade_select(ir:, rules:, live:, flags:, attrs:, inherited:, edit winners: winners.as_mut_slice(), edit tokens:, edit work:)
+	if selected!=0: return selected
+	let metadata=env[5]==10
+	if env[6]!=0:
+		var hidden=metadata
+		if winners[6]!=0:
+			let display=core_cascade_resolve(ir:, rules:, live:, at: winners[6], tokens:).value
+			if display.tag==5 and display.a==2: hidden=true
+		if not hidden: fields[2]=fields[2]|4096
+		if hidden or (parent.len>=24 and parent[19]!=0): fields[19]=1
+	let body=core_font_points(units: as_i32(env[2]), precise: env[3])
+	let base=core_font_points(units: as_i32(fields[0]), precise: fields[1])
+	var state=CoreCascadeState(font: core_style_none(), reads: 0, shorthand: false)
+	var relative: Arena[CoreStyleEntry]=arena_new(0)
+	for p in 1..<88:
+		if winners[p]==0: continue
+		let r=core_cascade_resolve(ir:, rules:, live:, at: winners[p], tokens:)
+		let v=r.value
+		if v.tag==0 or not core_style_accepts(p:, v:): continue
+		let mark=core_style_mark(p:, implied: r.form==11, edit fields:)
+		let code=core_cascade_apply(p:, value: v, base:, body:, env:, edit state:, edit relative:, edit fields:, edit tokens:)
+		if code!=0: return code
+	return core_cascade_finish(state:, body:, relative:, env:, inherited:, edit fields:, edit tokens:)
