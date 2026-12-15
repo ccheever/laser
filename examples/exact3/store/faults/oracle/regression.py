@@ -3,7 +3,9 @@ with no Rust tree present. kmutate runs it in each mutated copy.
 
 1. Build the joined K natively and replay the committed Rust traces through
    it: oracle/disk.bin.gz (370 disk traces, oracle/replay.rs) and
-   oracle/cuts.bin.gz (12 native cut streams, oracle/cut_replay.rs).
+   oracle/cuts.bin.gz (native cut streams, oracle/cut_replay.rs), and the
+   sf_advance transcripts of the adapter's explore runs, which the original
+   Rust tests accepted (oracle/advance.bin.gz, oracle/advance_replay.rs).
 2. Run the K tests, the native-only limits (oracle/limits.lsrk) and
    oracle/vectors.lsrk.gz (faultsv, diskmut, cutv, small).
 """
@@ -37,9 +39,9 @@ with tempfile.TemporaryDirectory(dir=os.environ.get('TMPDIR')) as tmp:
     (t / 'faults/faults.rs').write_text((t / 'cut/cut.rs').read_text())
     (t / 'libfaults.a').write_bytes((t / 'libcut.a').read_bytes())
     env = dict(os.environ, S=tmp)
-    for name in 'disk', 'cuts':
+    for name in 'disk', 'cuts', 'advance':
         (t / (name + '.bin')).write_bytes(gzip.decompress(Path(f'oracle/{name}.bin.gz').read_bytes()))
-    for source, lib, args in ('replay.rs', 'faults', [t / 'disk.bin']), ('cut_replay.rs', 'cut', []):
+    for source, lib, args in ('replay.rs', 'faults', [t / 'disk.bin']), ('cut_replay.rs', 'cut', []), ('advance_replay.rs', 'cut', [t / 'advance.bin']):
         subprocess.run(['rustc', '-O', '--edition=2021', '-C', 'panic=abort', 'oracle/' + source,
                         '-L', tmp, '-l', 'static=' + lib, '-o', t / (lib + '-replay')], check=True, env=env)
         last = subprocess.run([t / (lib + '-replay'), *args], check=True, stdout=subprocess.PIPE, text=True).stdout.splitlines()[-1]

@@ -138,3 +138,100 @@ fn paths() {
     c.images(Path::new("."), |_| {});
     c.images(Path::new("/"), |_| {});
 }
+
+// Spellings the component compare must equate and order as Rust's Path does:
+// trailing and doubled separators, `.` and `..` components, two-byte names
+// that begin with `.`, a name ordered between `..` and other names, the root
+// and a rename onto it, and renames of entries still pending (kmutate:
+// components.lsrk sf_component/sf_order/sf_parent, names.lsrk sf_names/sf_recent/
+// sf_entry/sf_name_cmp).
+#[test]
+fn spellings() {
+    use NativeOp::*;
+    let root = Path::new("/s");
+    let mut c = NativeCut::default();
+    c.step(&Mkdir("/s/d/".into()));
+    c.step(&Create(1, "/s/d//f".into()));
+    c.step(&Write(1, 0, vec![1]));
+    c.step(&Directory("/s".into()));
+    c.images(root, |_| {});
+    c.step(&Rename(1, "/s/./d/".into(), "/s/e".into()));
+    c.step(&Directory("/s/".into()));
+    c.images(root, |_| {});
+    let mut c = NativeCut::default();
+    c.step(&Create(1, "/s/a".into()));
+    c.step(&Write(1, 0, vec![1]));
+    c.step(&Rename(1, "/s/a".into(), "/s/b".into()));
+    c.step(&Create(2, "/s/c".into()));
+    c.images(root, |_| {});
+    c.step(&Unlink("/s//c".into()));
+    c.step(&Rename(1, "/s/b/".into(), "/s/./c".into()));
+    c.images(root, |_| {});
+    let mut c = NativeCut::default();
+    c.step(&Create(1, "/s/.a".into()));
+    c.step(&Create(2, "/s/.b".into()));
+    c.step(&Create(3, "/s/-".into()));
+    c.step(&Create(4, "/s/q/..".into()));
+    c.step(&Create(5, "/s/q/-".into()));
+    c.step(&Write(2, 0, vec![2]));
+    c.images(root, |_| {});
+    let mut c = NativeCut::default();
+    c.step(&Mkdir("/s/d".into()));
+    c.lose_directory(Path::new("/s"));
+    c.step(&Rename(1, "/s/d".into(), "/".into()));
+    c.step(&Directory("/s".into()));
+    c.images(root, |_| {});
+    c.images(Path::new("/"), |_| {});
+    let mut c = NativeCut::default();
+    c.step(&Mkdir("/".into()));
+    c.step(&Create(1, "/x".into()));
+    c.step(&Directory("".into()));
+    c.images(Path::new("/"), |_| {});
+    c.images(Path::new(""), |_| {});
+    let mut c = NativeCut::default();
+    c.step(&Mkdir("/s/d".into()));
+    c.step(&Create(1, "/s/d/f".into()));
+    c.step(&Rename(2, "/s/d/".into(), "/s/e".into()));
+    c.images(root, |_| {});
+    let mut c = NativeCut::default();
+    c.step(&Mkdir("/s/p".into()));
+    c.lose_directory(Path::new("/s"));
+    c.step(&Rename(2, "/s//p".into(), "/s/q".into()));
+    c.step(&Directory("/s".into()));
+    c.images(root, |_| {});
+}
+
+// Reads, claims and existence checks change nothing; a write that does not
+// start a unit or spans more than eight sectors, and a file grown by truncate
+// over a previous owner's bytes (kmutate: native.lsrk sf_native_step/sf_owned,
+// images.lsrk sf_masked/sf_project).
+#[test]
+fn more_cuts() {
+    use NativeOp::*;
+    let root = Path::new("/s");
+    let mut c = NativeCut::default();
+    c.existing("/s/log".into(), 1, vec![1; 10]);
+    c.step(&Claim("/s/log".into()));
+    c.step(&Read("/s/log".into()));
+    c.step(&Exists("/s/none".into()));
+    c.step(&Write(1, 100, vec![5; 1000]));
+    c.images(root, |_| {});
+    c.step(&Sync(1));
+    c.step(&Write(1, 4096, vec![6; 4600]));
+    c.images(root, |_| {});
+    let mut c = NativeCut::default();
+    c.existing("/s/data".into(), 9, vec![3; 18]);
+    c.previous_owner(vec![13; 128]);
+    c.step(&Truncate(9, 100));
+    c.step(&Write(9, 4096, vec![4; 10]));
+    c.images(root, |_| {});
+    let mut c = NativeCut::default();
+    c.existing("/s/data".into(), 9, vec![3; 18]);
+    c.previous_owner(vec![13; 128]);
+    c.step(&Truncate(9, 100));
+    c.images(root, |_| {});
+    let mut c = NativeCut::default();
+    c.existing("/s/a".into(), 1, vec![1]);
+    c.step(&Rename(1, "/s/a".into(), "/s/b".into()));
+    c.images(root, |_| {});
+}

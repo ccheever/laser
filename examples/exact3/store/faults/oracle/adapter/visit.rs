@@ -7,6 +7,38 @@ struct Prefixes {
     flushed: Vec<usize>,
 }
 type Trace = Vec<(usize, Option<Call>, Crash)>;
+
+// With ADVANCE_LOG set, each drive appends its sf_advance transcript there
+// (oracle/advance.sh): the frame words the host sets, every answer with the
+// request K made of it, and the final frame. oracle/advance_replay.rs replays
+// them against K with no Rust tree. Nothing here decides anything.
+struct AdvanceLog(Option<Vec<u8>>, u32);
+static ADVANCE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+impl AdvanceLog {
+    fn new(r: &[u64; 55]) -> Self {
+        let on = std::env::var_os("ADVANCE_LOG").is_some();
+        AdvanceLog(on.then(|| [r[37], r[54]].iter().flat_map(|x| x.to_le_bytes()).collect()), 0)
+    }
+    fn call(&mut self, a: &[u64; 8], op: u32) {
+        if let Some(b) = &mut self.0 {
+            b.extend(a.iter().flat_map(|x| x.to_le_bytes()));
+            b.extend(op.to_le_bytes());
+            self.1 += 1;
+        }
+    }
+    fn finish(&mut self, r: &[u64; 55]) {
+        use std::io::Write;
+        if let Some(b) = self.0.take() {
+            let mut record = self.1.to_le_bytes().to_vec();
+            record.extend(b);
+            record.extend(r.iter().flat_map(|x| x.to_le_bytes()));
+            let _guard = ADVANCE_LOCK.lock().unwrap();
+            let path = std::env::var_os("ADVANCE_LOG").unwrap();
+            let mut f = std::fs::OpenOptions::new().append(true).create(true).open(path).unwrap();
+            f.write_all(&record).unwrap();
+        }
+    }
+}
 type Images = Vec<(Image, String)>;
 
 fn call_id(c: Call) -> u64 {
@@ -125,6 +157,7 @@ fn drive<S: Subject>(
     r[37] = replay.is_some() as u64;
     r[54] = script.len() as u64;
     let mut a = [0; 8];
+    let mut log = AdvanceLog::new(&r);
     let mut first = None::<S>;
     let mut next = None::<S>;
     let mut opened = None::<S>;
@@ -148,6 +181,7 @@ fn drive<S: Subject>(
     let mut proof = Vec::new();
     loop {
         let op = kcuts::sf_advance(&mut r, &a).unwrap();
+        log.call(&a, op);
         a = [0; 8];
         let args = kcuts::sf_subject_args(op, &r).unwrap();
         let l = r[12] as usize;
@@ -372,6 +406,7 @@ fn drive<S: Subject>(
             _ => panic!("invalid request {op} at {r:?}"),
         }
     }
+    log.finish(&r);
     let coverage = |i: usize| Coverage {
         exhaustive: (r[i] as usize, r[i + 1] as usize),
         sampled: (r[i + 2] as usize, r[i + 3] as usize),
