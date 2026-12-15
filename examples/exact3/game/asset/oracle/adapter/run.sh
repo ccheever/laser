@@ -47,6 +47,8 @@ rustc --edition 2021 "$here/example.rs" --extern "ga_ffi=$S/libga_ffi.rlib" \
     "${libs[@]}" -L "$S" -o "$S/example"
 "$S/example" >"$S/example.log"
 cp "$here/probe.rs" asset/examples/k_probe.rs
+mkdir -p asset/examples/cases
+cp "$here/cases/regressions.rs" asset/examples/cases/
 cargo run --locked --offline -p exact-game-asset --example k_probe >"$S/probe.log"
 diff -u "$S/stock-probe.log" "$S/probe.log"
 python3 "$here/../hits.py" check
