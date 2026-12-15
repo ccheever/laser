@@ -505,3 +505,21 @@ pub fn test_col_probe_fragments() -> bool:
 	var ends: FixedArray[u64,1]=fixed_new()
 	if col_probe_window(edit state: v.as_mut_slice(),ends: ends.as_slice().take(0),arrival: 1): return false
 	return v[0]==7 and v[1]==3
+
+@export_abi
+pub fn test_col_probe_shape_limits() -> bool:
+	var state: FixedArray[u64,3]=fixed_new()
+	if col_probe_edit(edit state: state.as_mut_slice(),kind: 4,id: 0): return false
+	if col_probe_edit(edit state: state.as_mut_slice().take_mut(2),kind: 0,id: 0): return false
+	if state[0]!=0 or state[1]!=0 or state[2]!=0: return false
+	var dst: FixedArray[u8,8]=fixed_new()
+	if col_probe_text(id: 1,edit dst: dst.as_mut_slice().take_mut(7))!=0: return false
+	if col_probe_text(id: 1,edit dst: dst.as_mut_slice())!=8: return false
+	var header: FixedArray[u32,3]=fixed_new()
+	if col_probe_demand(first: 1,width: 0,edit header: header.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	if col_probe_demand(first: 1,width: 4294967297,edit header: header.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	if col_probe_demand(first: 1,width: 1,edit header: header.as_mut_slice().take_mut(2),edit dst: dst.as_mut_slice())!=0: return false
+	if col_probe_demand(first: 1,width: 4294967296,edit header: header.as_mut_slice(),edit dst: dst.as_mut_slice())!=8: return false
+	if header[2]!=4294967295: return false
+	if col_probe_name(group: 2,tag: 4,edit dst: dst.as_mut_slice())!=0: return false
+	return col_probe_name(group: 3,tag: 2,edit dst: dst.as_mut_slice())==0

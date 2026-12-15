@@ -12,6 +12,7 @@ fn main() {
     assert!(!spans.intersects(0, b"p", b"a", b"b").unwrap());
     let mut w = writes::host::Session::new(1).unwrap();
     w.create(0).unwrap();
+    assert_eq!(w.payload(0, 1).unwrap(), 0);
     assert!(w.begin(0, true, 16).unwrap());
     assert_eq!(w.payload(0, 16).unwrap(), 0);
     assert_eq!(w.payload(0, 17).unwrap(), 2);

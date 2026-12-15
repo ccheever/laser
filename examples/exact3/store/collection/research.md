@@ -621,8 +621,8 @@ gives 113 + 4 portable parity tests, two native owner tests, 112 + 4
 Wasm exports and 570 + 18 refused deliberate mutations. The five
 enabled Rust suites again passed 668 cases. The separate automatic
 sample now covers 29 implementations, excluding only types.lsrk.
-[Sampled changes](oracle/sampled.tsv) records the two refused mutations
-per file. The probe pair was sampled again after the arithmetic changes.
+That early pass tried two mutations per file. The probe pair was
+sampled again after the arithmetic changes.
 
 ## Isolated hourly seeds
 
@@ -752,3 +752,26 @@ The comparison reads the decoded fields directly, compares NaNs by
 class and preserves signed zero. A fixed 128-byte replay buffer also
 proved too short for some generated page headers. Those comparisons
 check the parsed fields directly.
+
+### Fault coverage
+
+The first small review tried six changes per implementation. One
+surviving copy in coverage.lsrk wrote a slot before zeroing it and
+was equivalent. The default sample tries 40 per file. The three
+groups run independently, with one job per group. Each invocation
+of kmutate makes a new local copy for the original test and each
+fault. The joined test uses the copy's own K, Rust vectors and test
+predicates. For the portable engine, the unchanged run includes
+every test that uses the file. When the declaration fingerprint
+changes, a test is kept if its call graph reaches that declaration.
+The two native owners also have a Rust entry test linked to their
+generated session APIs. Their K traces cover failures of header,
+key, value and row allocation using explicit byte budgets.
+
+In the first pass a fault in the coverage mark sequence could
+repeat step 15 forever. The trace now checks for repeated phases
+and stalled iteration. One of the fixed probe mutations had a
+stale selector after guarding the u64 successor. The archive gate
+stopped with `AssertionError: return batch+1==next`. The selector
+now changes the same addition following the guard. The gate insists
+on exactly one site per fixed change and a failed test for each one.

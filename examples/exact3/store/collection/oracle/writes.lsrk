@@ -82,3 +82,14 @@ pub fn test_col_write_rollback() -> bool:
 	price.submitted=SAPI_MAX_BATCH_BYTES
 	if col_write(edit price:,edit data: log,edit entries:,key: b"z",value: b"",deleted: true,collapse: false)!=2: return false
 	return price.bound==SAPI_MAX_BATCH_BYTES and price.actual==SAPI_MAX_BATCH_BYTES+SAPI_ENTRY_HEADER_BYTES+1
+
+pub fn test_col_submission_edge() -> bool:
+	var data: Arena[u8]=arena_new(0)
+	var entries: Arena[ColEntry]=arena_new(0)
+	var price=col_price(limited: false,limit: 0)
+	price.submitted=SAPI_MAX_BATCH_BYTES-SAPI_ENTRY_HEADER_BYTES-1
+	if col_write(edit price:,edit data:,edit entries:,key: b"k",value: b"",deleted: true,collapse: true)!=0: return false
+	if price.submitted!=SAPI_MAX_BATCH_BYTES: return false
+	let old=entries[0]
+	if not col_uncharge(edit price:,old:,collapse: true): return false
+	return price.packet==4 and price.kept==0 and price.submitted==SAPI_MAX_BATCH_BYTES-SAPI_ENTRY_HEADER_BYTES-1
