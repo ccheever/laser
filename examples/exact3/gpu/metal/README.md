@@ -97,7 +97,8 @@ negative controls in [evidence.json](evidence.json) after success.
 The default check builds the reports providers and runs the other
 landed group checks in [manifest order](GROUPS.tsv). Each group check
 gets an isolated scratch copy and target. The final native library is
-a single import graph containing all listed production modules. A
+a single import graph containing all listed production modules. The
+check uses `nm -g` to require one definition per generated ABI declaration. A
 separate two-module test round-trips the fields of every shared record.
 [LEAD-NOTES.md](LEAD-NOTES.md) describes the handoff for new groups.
 
@@ -117,6 +118,6 @@ separate two-module test round-trips the fields of every shared record.
   on macOS. Use it only when intentionally refreshing the fixtures.
 
 The root test harness has 1,067 lines of Rust, including the benchmark, and 427
-lines of handwritten Rust adapters. A further 715 Python lines, 258 K replay
+lines of handwritten Rust adapters. A further 731 Python lines, 258 K replay
 lines and 22 shell lines drive the checks. These totals exclude generated
 bindings and vector data. None count toward the port.

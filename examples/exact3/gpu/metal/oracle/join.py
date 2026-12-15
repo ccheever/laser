@@ -1,4 +1,5 @@
 """Compile the landed Metal groups as a single import graph in manifest order."""
+from collections import Counter
 import csv
 import hashlib
 import json
@@ -67,6 +68,19 @@ def three_arm(laser, path, run, name):
     return dict(tests=result["passed"], arms=result["arms"])
 
 
+def check_exports(bindings, symbols):
+    # Check the actual linked archive too. A generated declaration alone
+    # cannot detect a stale cached object that lacks the exported entry.
+    required = set()
+    for path in bindings.glob("*.rs"):
+        required.update(re.findall(r"\bpub fn (laser_\w+)\(", path.read_text()))
+    definitions = Counter(re.findall(r"\bT _?(laser_\w+)\b", symbols))
+    invalid = sorted(k for k in required if definitions[k]!=1)
+    if not required or invalid:
+        raise RuntimeError(f"Missing or duplicate archive definitions: {invalid}")
+    return len(required)
+
+
 def joined(work, run, test):
     laser = os.environ["LASER"]
     path = work / "graph"
@@ -116,11 +130,13 @@ def joined(work, run, test):
     missing = [m for m in expected if not (target/(m+".rs")).is_file()]
     if missing:
         raise RuntimeError("Unreachable production modules: "+", ".join(missing))
+    symbols = run(["nm", "-g", work/"libgm_joined.a"], "joined-nm.log")
+    exports = check_exports(target, symbols)
     # Use only bindings emitted by this graph for the native overlay.
     if (work/"abi").exists():
         shutil.rmtree(work/"abi")
     shutil.copytree(target, work/"abi")
-    result = dict(order=order, modules=expected, approved=approved, residual=total-approved, schema=info)
+    result = dict(order=order, modules=expected, exports=exports, approved=approved, residual=total-approved, schema=info)
     if test:
         result.update(three_arm(laser, entry, run, "joined-test"))
         assert result["tests"] > 0
