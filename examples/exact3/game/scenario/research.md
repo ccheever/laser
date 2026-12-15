@@ -19,12 +19,10 @@ large and there is no shipping recommendation or integrated speed claim.
 ## Dependencies
 
 Snapshots under vendor mirror game/{core,data,input,render-core,replay}.
-The initial base 001 through 003 snapshots were superseded by 004 in the
-final join. Only files listed in modules enter the join.
-Reusing gd_utf8 and base_compare avoids local Unicode and ordering helpers.
-The 005 snapshot changes text tables outside the called subset. This
-join uses no case conversion or Unicode character properties. The other
-four selected base files are identical in 004 and 005. No scenario
+The join uses the published base 006 files. The check prints all matching
+snapshot versions and requires each file to match the newest version.
+Only files listed in modules enter the join. Reusing gd_utf8 and
+base_compare avoids local Unicode and ordering helpers. No scenario
 operation delegates transcendental math to the platform C library.
 The merged core snapshot has partial scheduling and presentation support.
 It still lacks a complete registered simulator and renderer. Render core
@@ -74,18 +72,18 @@ batches). Explicit f32 thresholds fixed promotion in C. See lane BLOCKERS.md.
 The 80 classifications pass in all arms, including Wasm and integration.
 The fixed join remains necessary for ScRect fields of type f32 and Wasm.
 
-Feedback uses an append-only row log with an explicit count. A scan
-per event builds a four-bit set, and ordered filtering preserves duplicates
-in policy requirements. Seven cases cover both Rust unit fixtures and
-saturation. This trades the original lookup for quadratic work on long
-histories. K selects the first equal cause slot or publishes a new one, and
-scans a frame of policy keys and ordered channel vectors. Exact empty
-requirements suppress the wildcard. The caller supplies comparisons of
-opaque Cause values, physical storage and typed materialization. Neither component was timed in isolation.
+Feedback used a scan across every event and response. The second audit
+measured the quadratic cost for distinct causes. An AVL tree now directs
+the comparisons on each response insert and event lookup. Its one-based
+node IDs stay stable through rotations. A response bucket keeps insertion
+order. For each event K builds the four-bit set from just that bucket.
+Policy filtering preserves duplicates and exact empty requirements
+suppress the wildcard. The policy frame is scanned per event. This can
+still cost more than Rust's map lookup with many policy keys.
 
 ## Schedule minimization and sweeps
 
-The K shrinker owns stable ordering (base 004 order), deletion granularity,
+The K shrinker owns stable ordering (base 006 order), deletion granularity,
 budget checks, candidate admission, earliest failure and hash retention.
 It explicitly requests a fresh fork, input or step plus predicate. K requests child release before a new fork,
 publication or an input refusal. It requests a hash only on a hit. Nine schedules compare every predicate tick,
@@ -158,7 +156,7 @@ edits the reference. The adapter byte-compares every Rust integration test
 and example with the original and checks the embedded test modules before
 building. A separate wrapper around the unedited generated bindings records
 the first K return in each test thread and every distinct binding per
-suite. The native scenario suite reached 92 distinct bindings and playtest
+suite. The native scenario suite reached 93 distinct bindings and playtest
 reached four. CLI and Wasm calls have separate evidence. All 59 integration cases and eight
 unit cases reached K. The other scenario check is the compile-fail example.
 Two of 19 passing playtest cases called K directly, the abandoned-input-log
@@ -170,7 +168,7 @@ substantial work to Rust. Whole-crate rung 3 remains open.
 The minimum local substitutes are operation numbers and flat continuation
 state for unavailable engine calls, byte frames for opaque owners and event
 values, and a canonical loan of encoded input events. No simulated world, copied
-implementation of Game, or competing shared schema is claimed. Base 004 supplies UTF-8 validation, lexical comparison, stable
+implementation of Game, or competing shared schema is claimed. Base 006 supplies UTF-8 validation, lexical comparison, stable
 permutations, decimal formatting and the little-endian write cursor. Rust supplies the scoped game callbacks, object storage,
 collections and all engine work named in coverage.csv. The compiler's
 integer-only record import cannot share ScRect, float arguments or a
@@ -201,7 +199,7 @@ the backing objects. K produces the listing, target and contextual
 text, and target triples from platform facts. K renders Entity fields. External difference descriptions and Debug of
 typed delivery lists come from the corresponding host objects.
 
-The 173 manual mutation checks compile each selected group with its transitive K
+The 178 manual mutation checks compile each selected group with its transitive K
 definitions, first unedited and then with exactly one text substitution.
 The control has to pass. Compiler or linker failure cannot kill a mutant.
 The log must show a failed test in the named family. Normal parity and
