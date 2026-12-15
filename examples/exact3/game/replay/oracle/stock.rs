@@ -86,6 +86,7 @@ fn main() {
     pins();
     slots();
     claim::sample();
+    sampled_rules::sample();
     attempt::sample();
     records(&cases::valid());
     records(&Capsule::decode(&old).unwrap());

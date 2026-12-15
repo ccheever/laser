@@ -167,3 +167,18 @@ record GrExample:
 	code: u32
 	value: u64
 	ok: u32
+
+record GrRule:
+	policy: u32
+	pause: u32
+	every: u64
+	args: u32
+	store: u32
+	code: u32
+
+record GrCursor:
+	request: u32
+	since: u64
+	first: u64
+	next: u64
+	code: u32

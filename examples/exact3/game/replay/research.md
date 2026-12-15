@@ -288,3 +288,15 @@ wasm batches. The standalone trial initially lacked CARGO_PKG_NAME, required
 by components!, now explicitly set. A base 003 helper made the original
 limit mutation nonunique. Naming the accepted end in K isolated the same
 seeded defect again. Both retries passed.
+
+### Recording rules
+
+K owns the first matching pause name and Bool check, Rule decision and
+argument range, stale cursor restart and ordered supply requests. The host
+transports the development field labels (not encoded in a Shape), invokes
+the core log and supplies opaque events. The stock harness includes the
+original Rule and take method with a cursor test fixture. Six cursor cases
+include a drained cursor with retry enabled and suppressed. Four probe rows
+carry complete before and after argument bytes. Rust E0277 in a first
+trial identified that Shape needs its own encode method. The resulting
+rows and all corresponding mutation checks passed on the three builds.

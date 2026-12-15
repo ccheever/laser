@@ -181,19 +181,6 @@ def apply(src):
 ''')
     swap('recorder','if sim.tick() != Tick(0) || !sim.holding().is_empty() {',
         'if grbindings::ffi::gr_claim_start(sim.tick().0,!sim.holding().is_empty()).unwrap()!=0 {')
-    region('rule','        match &e.kind {','\n    }\n}', '''        let (kind,valid)=match &e.kind {
-            InputKind::Content{..}=>(6,false),
-            InputKind::Arguments(bytes)=>(4,_seed||pause_only(&self.shape,pause,&self.args,bytes)),
-            _=>(0,true),
-        };
-        match grbindings::ffi::gr_policy(2,kind,valid).unwrap(){
-            512=>Err(refusal::claim_content(tick)),
-            513=>Err(refusal::claim_arguments(tick)),
-            _=>{
-                if let InputKind::Arguments(bytes)=&e.kind {if note {self.args.clone_from(bytes);}}
-                Ok(())
-            }
-        }''')
     def shim(name):
         return (type(src)('oracle/adapter')/(name+'.rs')).read_text()+'\n'
     region('text','pub(crate) fn hex','fn parse<',shim('text'))
@@ -345,12 +332,38 @@ def apply(src):
     swap('replay','self.keeper.list[0].1','self.keeper.get(0).1')
     swap('replay','self.keeper.list.iter().map(|(t, _)| *t)','self.keeper.ticks()')
     swap('rule','use exact_game_core::data::{Data, Reader, Shape};','use exact_game_core::data::{Data, Shape};')
-    region('rule','    let (Some(pause), Shape::Record(record))', '\n}', '''    let Some(index)=pause else{return false};
-    let mut w=exact_game_data::Writer::new();
-    shape.encode(&mut w);
-    let shape=w.as_bytes();
-    let mut nodes=vec![0;shape.len()*8];
-    grbindings::ffi::gr_pause_only(shape,was,now,index,&mut nodes).unwrap()''')
+    region('rule','impl Policy {','impl Recorder {',shim('rule'))
+    swap('rule','if content && !fault!(self, ContentAdmitted) {','if grbindings::ffi::gr_recording_content(if content {6}else{0}).unwrap()==965 && !fault!(self, ContentAdmitted) {')
+    region('rule','        let queued = sim.inputs_queued', '\n    }', '''        let mut q=grbindings::ffi::gr_take(self.seen as u64,self.queued.len() as u64).unwrap();
+        loop {
+            let reply=sim.inputs_queued(q.since as usize);
+            q=grbindings::ffi::gr_taken(&q,reply.is_ok(),fault!(self,StaleCursor),
+                sim.input_cursor() as u64,reply.as_ref().map_or(0,|v|v.len() as u64)).unwrap();
+            match q.request {
+                2=>continue,
+                3=>{
+                    assert_eq!(self.queued.len() as u64,q.first);
+                    self.queued.extend(reply.unwrap());
+                    assert_eq!(self.queued.len() as u64,q.next);
+                    self.seen=q.since as usize;
+                    return Ok(());
+                }
+                _=>return Err(refusal::cursor(reply.unwrap_err())),
+            }
+        }''')
+    region('rule','            for e in self','\n        }\n        Ok(())','''            let frames=self.capsule.record(tick).frames;
+            let counts:Vec<_>=frames.iter().map(|f|f.events().len() as u32).collect();
+            let mut position=0;
+            loop {
+                let p=grbindings::ffi::gr_feed(&self.fed,&counts,position).unwrap();
+                if p==u64::MAX {break;}
+                let e=&frames[(p>>32) as usize].events()[p as u32 as usize];
+                sim.input(e.clone()).map_err(crate::cause::call)?;
+                position=p+1;
+            }''')
+    region('rule','        let Some(tick) = sim.tick()', '        let r = self.capsule.record', '''        let tick=grbindings::ffi::gr_supply_after(sim.tick().0).unwrap();
+        if tick==u64::MAX {return Ok(());}
+''')
     swap('rule','if sim.tick() != capsule.header().start_tick {',
         'let fed=grbindings::ffi::gr_supply_new(sim.tick().0,capsule.header().start_tick.0).unwrap();\n        if fed.code!=0 {')
     swap('rule','fed: grbindings::ffi::gr_supply_new(sim.tick().0,sim.tick().0).unwrap(),','fed,')

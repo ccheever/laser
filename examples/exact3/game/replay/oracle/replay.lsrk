@@ -82,6 +82,14 @@ fn gr_check_supply(row: Slice[u8]) -> bool:
 	let s=gr_supply_new(tick: 0, start: 0)
 	let a=gr_supply_before(state: s, tick:, end: 8)
 	let b=gr_supply_before(state: a, tick:, end: 8)
+	var counts: FixedArray[u32, 3]=fixed_new()
+	counts[0]=2
+	counts[2]=1
+	if a.queue!=0:
+		if gr_feed(state: a, counts: counts.as_slice(), position: 1)!=1: return false
+		if gr_feed(state: a, counts: counts.as_slice(), position: 2)!=8589934592: return false
+	if gr_feed(state: b, counts: counts.as_slice(), position: 0)!=18446744073709551615: return false
+	if gr_supply_after(tick+1)!=tick: return false
 	if as_u64(gr_supply_input())!=row.read_u64_le(8) or b.queue!=0: return false
 	return as_u64(a.code)==row.read_u64_le(16) and as_u64(b.code)==row.read_u64_le(24)
 
@@ -341,3 +349,39 @@ fn gr_check_frames(row: Slice[u8]) -> bool:
 			if b>=nb or row.read_u64_le(begin+(na+b)*8)!=right[q.index]: return false
 			b+=1
 	return false
+
+fn gr_check_field(row: Slice[u8]) -> bool:
+	let fields=row.tail(4)
+	if gr_claim_field(name: b"paused", fields:)!=row.read_u32_le(0): return false
+	if gr_claim_field(name: b"count", fields:)!=GD_NONE: return false
+	return gr_claim_field(name: b"wrong", fields:)==GD_NONE
+
+fn gr_check_noted(row: Slice[u8]) -> bool:
+	var work: FixedArray[u64, 128]=fixed_new()
+	var dst: FixedArray[u8, 32]=fixed_new()
+	let size=row.read_u32_le(10)
+	let shape=row.tail(14)
+	let n=shape.read_u32_le(size)
+	let was=shape.tail(size+4)
+	let m=was.read_u32_le(n)
+	let now=was.tail(n+4)
+	let expected=now.tail(m)
+	let rule=gr_rule_new(policy: 2, pause: row.read_u32_le(6), every: 0, args: n)
+	let q=gr_rule_check(state: rule, kind: 4, note: row[0]!=0, seed: row[1]!=0, shape: shape.take(size), was: was.take(n), now: now.take(m), edit nodes: work.as_mut_slice())
+	if q.code!=row.read_u32_le(2) or q.args!=expected.len: return false
+	if q.store==0: return base_compare(a: was.take(n), b: expected)==0
+	if gr_rule_store(edit dst: dst.as_mut_slice(), data: now.take(m))!=q.args: return false
+	return gd_match(src: dst.as_slice(), pat: expected, at: 0)
+
+fn gr_check_cursor(row: Slice[u8]) -> bool:
+	let seen=row.read_u64_le(0)
+	let cursor=row.read_u64_le(40)
+	var q=gr_take(seen:, count: 0)
+	for i in 0..<2:
+		if q.request!=1 and q.request!=2: break
+		var n: u64=0
+		if q.since==0: n=1
+		q=gr_taken(state: q, ok: q.since==0 or q.since==cursor, stale_fault: row[8]!=0, cursor:, count: n)
+	if q.code!=row.read_u32_le(16): return false
+	if q.request!=3: return q.code==962 and row.read_u64_le(32)==seen
+	return q.next==row.read_u64_le(24) and q.since==row.read_u64_le(32)

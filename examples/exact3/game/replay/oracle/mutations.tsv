@@ -55,3 +55,7 @@ descriptor	d.code=140+kind	d.code=141+kind
 frames	if same: return 3	if same: return 15
 probe	p.code=987	p.code=986
 legacy	if state.request==5 and n==3	if state.request==5 and n==4
+cursor	state.request==1 and not stale_fault	state.request==2 and not stale_fault
+field	if fields[at-1]==0	if fields[at-1]!=0
+noted	if q.code==0 and kind==4 and note	if q.code==0 and kind==4 and not note
+supply	if index<counts[i]	if index<=counts[i]
