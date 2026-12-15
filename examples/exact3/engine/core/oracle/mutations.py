@@ -51,8 +51,9 @@ check("column",["lead/column","oracle/column_replay"],["columns"],[
     ("column_budget","cells.len>base:","cells.len>base+1:"),
     ("discarded_page_reuse","directory[0]=base","directory[0]=CORE_NO_SLOT"),
 ])
-check("slots",["lead/slot","oracle/slot_replay","lead/slot_tests"],["slots"],[
+check("slots",["lead/slot","oracle/slot_replay","lead/slot_tests"],["slots","slot_images"],[
     ("slot_vectors","waiting.epoch<=state.acknowledged","waiting.epoch>state.acknowledged"),
+    ("slot_vectors","h.first==CORE_NO_SLOT: h.last=CORE_NO_SLOT","h.first==CORE_NO_SLOT: h.last=h.last"),
     ("slot_vectors","m.generation+=1","m.generation+=2"),
     ("slot_vectors","cell.released_mount=mount+1","cell.released_mount=mount"),
     ("slot_vectors","h.issued+=1","h.issued+=2"),

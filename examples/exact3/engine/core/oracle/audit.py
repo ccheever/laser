@@ -18,7 +18,7 @@ def lead(name):
         keys=["columns"]
     elif name=="slot":
         files=["lead/slot","oracle/slot_replay","lead/slot_tests"]
-        keys=["slots"]
+        keys=["slots","slot_images"]
     elif name=="table_work":
         files=["lead/table_work","oracle/table_replay"]
         keys=["debug","release"]

@@ -371,3 +371,20 @@ at u32 saturation without allocating a four GiB arena. The collision
 tests cover an empty key and two prefixes, a middle removal and
 uncharged probes with counters disabled. See [the survivor list](mutation-survivors.tsv)
 for equivalent changes.
+
+## Slot state comparison
+
+The session oracle now also runs the operation sequence in the Rust
+debug build. It checks for byte identity with the release trace before
+replay. The [packer](oracle/slot_images.py) checks each public debug
+image against the format of the pinned implementation. The native K
+test compares all six heads, each allocated page's length and every
+row in slot order. It checks stack cells even when the slot is free.
+A waiting row carries the removal epoch and queue link. These fields
+stay observable across rollback when no create call follows the failed
+turn. No simulated Rust journal is involved.
+
+The focused replay passed eight tests on all three builds. The 39
+images have 3,328 rows. The tests still exercise a dedicated K undo
+log. They do not establish that a whole K session restores independent
+state in the right order across a failed turn.

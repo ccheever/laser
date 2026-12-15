@@ -37,6 +37,7 @@ fn core_replay_actions(data: Slice[u8]) -> bool:
 		p+=1+name.len
 		let mark=names.len
 		var fault=core_action_boundary(edit names:, err:, argument: arg, action: a, name: n)
+		if fault.payload!=0 or fault.expected!=0 or fault.actual!=0: return false
 		if core_action_tag(fault.kind)!=expected or names.len-mark!=action.len+name.len: return false
 		if not core_action_equal(names:, span: fault.action, bytes: action): return false
 		if not core_action_equal(names:, span: fault.name, bytes: name): return false
