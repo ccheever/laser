@@ -9,7 +9,7 @@ impl fold::Names for Reply {
     }
 }
 fn motions(){
-    for s in ["", "1s","-1ms","0ms","-0s","1.2MS","1e-300s","1e308s","2.3s","123.2s","0","-0","1","-1px","ease","EASE","Ease-In","ease-out","ease-in-out","linear","Step-End","step-start","foo","--v","a.b","1s 2s","#fff","steps(2)","steps(0)","steps(1,jump-none)","steps(2, end)","steps(2, bad)","linear(0,1)","linear(0 0%,1 100%)","linear()", "cubic-bezier(0,0,1,1)","cubic-bezier(-1,0,1,1)","CUBIC-BEZIER(1,2,3,4)","-exact-spring(200 20 1)","-exact-spring(200,20,1)","-exact-spring(0,0,0)","calc(1ms)","other()"] {
+    for s in ["", "1s","1px","-1ms","0ms","-0s","1.2MS","1e-300s","1e308s","2.3s","123.2s","0","-0","1","-1px","ease","EASE","Ease-In","ease-out","ease-in-out","linear","Step-End","step-start","foo","--v","a.b","1s 2s","#fff","steps(2)","steps(0)","steps(1,jump-none)","steps(2, end)","steps(2, bad)","linear(0,1)","linear(0 0%,1 100%)","linear()", "cubic-bezier(0,0,1,1)","cubic-bezier(-1,0,1,1)","CUBIC-BEZIER(1,2,3,4)","-exact-spring(200 20 1)","-exact-spring(200,20,1)","-exact-spring(0,0,0)","calc(1ms)","other()"] {
         let list=if s.is_empty(){vec![]}else{css::parse(s).unwrap()};
         let (t,n,w,raw)=match list.as_slice(){
             [Item::Dim(n,u)]=>(4,*n,u.as_str(),""),

@@ -1,0 +1,20 @@
+fn lc_load_box(d: Slice[i32]) -> LcBox:
+	facets no_gc
+	requires d.len>=80
+	return LcBox(node: LaNodeKey(index: as_u32(d[0]),generation: as_u32(d[1])), id: as_u32(d[2]), parent: as_u32(d[3]), first: as_u32(d[4]), n: as_u32(d[5]), x: d[6], y: d[7], w: d[8], h: d[9], index: as_u32(d[10]), overflow: LaLayoutRect(x: d[11],y: d[12],width: d[13],height: d[14]), clipx: d[15]!=0, clipy: d[16]!=0, pt: d[17], pb: d[18], bt: d[19], bb: d[20], decorated: d[21]!=0, bases: LaBaselines(first: LaOptionalUnit(present: d[22]!=0,raw: d[23]),last: LaOptionalUnit(present: d[24]!=0,raw: d[25])), lines: d[26]!=0, line: as_u32(d[27]), length: as_u32(d[28]), orphans: as_u32(d[29]), widows: as_u32(d[30]), normal: d[31]!=0, display: as_u32(d[32]), position: as_u32(d[33]), floating: d[34]!=0, scroll: d[35]!=0, columns: d[36]!=0, button: d[37]!=0, replaced: d[38]!=0, measured: d[39]!=0, text: d[40]!=0, kids: as_u32(d[41]), oof: d[42]!=0, before: as_u32(d[43]), after: as_u32(d[44]), avoid: d[45]!=0, clone_edges: d[46]!=0, spans: d[47]!=0, inline_box: d[48]!=0, aligned: d[49]!=0, direction: as_u32(d[50]), wrap: d[51]!=0, auto_fill: d[52]!=0, one: d[53]!=0, width: as_u32(d[54]), height: as_u32(d[55]), insets: as_u32(d[56]), percent_h: d[57]!=0, percent_m: d[58]!=0, margin: d[59], margin_ok: d[60]!=0, collapsed: d[61], collapse_ok: d[62]!=0, basis: d[63]!=0, margin_px: d[64]!=0, margin_auto: d[65]!=0, margin_percent: d[66]!=0, padding_zero: d[67]!=0, height_px: f32_to_f64(f32_from_bits(as_u32(d[68]))), scroll_y: d[69], scroll_h: d[70], real_parent: LaNodeKey(index: as_u32(d[71]),generation: as_u32(d[72])), has_positioned: d[73]!=0, direct_seq: d[74]!=0, nested_button: d[75]!=0, intrinsic_item: d[76]!=0, margin_positive: d[77]!=0, anchor_ok: d[78]!=0, block_parent_flex: d[79]!=0, flow: false)
+
+fn lc_load_line(d: Slice[i32]) -> LcLine:
+	facets no_gc
+	requires d.len>=7
+	return LcLine(y: d[0], h: d[1], base: d[2], bounds: LaLayoutRect(x: d[3],y: d[4],width: d[5],height: d[6]))
+
+fn lc_load_frame(d: Slice[i32]) -> LcFrame:
+	facets no_gc
+	requires d.len>=19
+	return LcFrame(width: d[0], count: as_u32(d[1]), advance: as_u64(as_u32(d[2])), inner_width: d[3], sx: d[4], sy: d[5], inner: d[6], edges: d[7], minimum: d[8], maximum: d[9], size: d[10], fixed: d[11]!=0, grows: d[12]!=0, definite: d[13]!=0, rtl: d[14]!=0, divisor: d[15], contains: d[16]!=0, relative: d[17]!=0, check_baseline: d[18]!=0, left: 0, right: 0, single: true, phase: 0, row: 0, block: 0, extent: 0, column: 0, at: lc_default(), start: lc_default(), end: 0, cap: 0, target: 0, passes: 0, least: 0, broken: false, height: 0, bases: lc_empty_bases(), old: LC_NONE, top: 0, new_tail: 0, old_tail: 0, delta: 0, tail: LC_NONE, prefix: false, oof: 0, pending: false, answers: 0, placed: 0, retained: 0, tracks: 0, static_probes: 0, anchors: 0, probes: 0, parts: 0)
+
+fn lc_load_flow(d: Slice[i32]) -> LcFlow:
+	facets no_gc
+	requires d.len>=10
+	return LcFlow(source: as_u32(d[0]), entry: as_u32(d[1]), x: d[2], y: d[3], cb: d[4]!=0, simple: d[5]!=0, block_parent: d[6]!=0, parent_columns: d[7]!=0, nested: d[8]!=0, direct: d[9]!=0, local_x: 0,local_y: 0,local: false,anchor: LC_NONE, exported: false)
+

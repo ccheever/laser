@@ -7,13 +7,11 @@ fn gs_positive(x: f32) -> bool:
 pub fn gs_size(w, h, scale: f32) -> bool:
 	return gs_positive(w) and gs_positive(h) and gs_positive(scale)
 
-// Local projection of game/core View::size_pixels. Keep binary32 rounding
-// after both operations, especially just below a half pixel.
+// Core owns the normal rounding. The session seed truncates instead.
 @export_abi
 pub fn gs_side(points, scale: f32, truncate: bool) -> u32:
-	var v=points*scale
-	let half_pixel: f32=0.5
-	if not truncate: v=v+half_pixel
+	if not truncate: return gc_views_pixels(points:, scale:)
+	let v=points*scale
 	if not (v>0.0): return 0
 	if v>=4294967296.0: return 4294967295
 	return as_u32(f64_to_i64_sat(f32_to_f64(v)))

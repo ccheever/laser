@@ -9,7 +9,7 @@ from workspace import prepare, scratch, src, here
 adapter = here / "adapter"
 
 
-def suite(run, workspace, package, integrated=False, hourly=False):
+def suite(run, workspace, package, integrated=False, hourly=False, only_engine=False):
     args = ["cargo", "test", "--locked", "--offline", "-p", package]
     if hourly:
         args.extend(["--release", "--test", "streaming_edits", "--test", "walk_and_tight"])
@@ -24,6 +24,7 @@ def suite(run, workspace, package, integrated=False, hourly=False):
     flags = {}
     if integrated:
         ext = f"--extern engine_k={scratch}/libengine_k.rlib --extern release_k={scratch}/librelease_k.rlib --extern scan_k={scratch}/libscan_k.rlib --extern paragraph_k={scratch}/libparagraph_k.rlib -L native={scratch} -L dependency={scratch}"
+        if only_engine: ext = f"--extern engine_k={scratch}/libengine_k.rlib -L native={scratch} -L dependency={scratch}"
         flags = dict(RUSTFLAGS=ext, RUSTDOCFLAGS=ext)
     log = run(*args, cwd=workspace, env=dict(os.environ, **flags))
     suffix = "-hourly" if hourly else ""
@@ -70,6 +71,9 @@ def stage(name):
                  + (adapter / "work.rs").read_text() + before[before.index("\n}\n\npub(crate) async fn checkpoint"):])
     w.write_text(w.read_text().split("/// The elements one charge")[0]
                  + (adapter / "collections.rs").read_text() + "\n" + (adapter / "scan.rs").read_text())
+    from groups import sections
+    for group in sections():
+        runpy.run_path(str(here.parent / group / "oracle/stage.py"))["stage"](engine)
     for f in (src / "text/engine/tests").rglob("*"):
         if f.is_file():
             assert f.read_bytes() == (dest / f.relative_to(src)).read_bytes()

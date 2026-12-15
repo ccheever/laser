@@ -11,6 +11,15 @@ string span stores the start and the high half stores the length.
 
 ## Interface and state owners
 
+### lib
+
+The root declares ten modules and 42 re-exports. It defines no bodies or
+storage. The join list in `order` exposes each module. For each re-export
+`oracle/exports.tsv` identifies the public function or constant in one of
+the two joined K units. A type maps to the entry that consumes or produces
+its representation. The check reads the Rust root and verifies both sets
+against those units. Behavioral coverage belongs to each defining module.
+
 ### contract_screen
 
 Lowering context owns parent links and slot deduplication. Bundle holds screen and manifest.

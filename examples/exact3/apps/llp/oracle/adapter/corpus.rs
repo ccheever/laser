@@ -40,45 +40,87 @@ pub fn scan_corpus(dir: &Path) -> Vec<Entry> {
     let mut index = vec![];
     let mut keys = vec![];
     let mut names = vec![];
-    for item in std::fs::read_dir(dir).into_iter().flatten().flatten() {
-        let path = item.path();
-        let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
-            continue;
-        };
-        if !path.is_file() || !k::llp_scan(name.as_bytes()).unwrap() {
-            continue;
+    let mut rd = None;
+    let mut path = PathBuf::new();
+    let mut body = String::new();
+    let mut step = 0;
+    let mut result = 1;
+    loop {
+        let name = path.file_name().unwrap_or_default().as_encoded_bytes();
+        step = k::llp_directory(step, result, name, false).unwrap();
+        match step {
+            1 => {
+                rd = std::fs::read_dir(dir).ok();
+                result = if rd.is_some() { 1 } else { 2 };
+            }
+            2 => {
+                result = match rd.as_mut().unwrap().next() {
+                    None => 0,
+                    Some(Ok(item)) => {
+                        path = item.path();
+                        1
+                    }
+                    Some(Err(_)) => 2,
+                }
+            }
+            3 => result = if path.is_file() { 1 } else { 2 },
+            4 => {
+                result = match std::fs::read_to_string(&path) {
+                    Ok(s) => {
+                        body = s;
+                        1
+                    }
+                    Err(_) => 2,
+                }
+            }
+            7 => drop(rd.take()),
+            8 => break,
+            5 | 6 => {
+                if step == 6 {
+                    body.clear();
+                }
+                let name = std::str::from_utf8(name).unwrap();
+                let mut sort_key = vec![0; name.len()];
+                let mut b = vec![0; 128 + 4 * name.len() + 5 * body.len()];
+                let n =
+                    k::llp_entry(name.as_bytes(), body.as_bytes(), &mut sort_key, &mut b).unwrap();
+                let Value::Record(r) = read(&mut &b[..n as usize]) else {
+                    unreachable!()
+                };
+                let string = |i: usize| r[i].as_str().unwrap().to_string();
+                sort_key.truncate(r[2].as_number().unwrap() as usize);
+                let (i, kp, np) = (index.len(), keys.len(), names.len());
+                index.resize(i + 4, 0);
+                keys.resize(kp + sort_key.len(), 0);
+                names.resize(np + name.len(), 0);
+                assert!(k::llp_append(
+                    name.as_bytes(),
+                    &sort_key,
+                    i as u32,
+                    kp as u32,
+                    np as u32,
+                    &mut index,
+                    &mut keys,
+                    &mut names
+                )
+                .unwrap());
+                entries.push(Some(Entry {
+                    id: string(0),
+                    number: string(1),
+                    number_lower: string(1),
+                    sort_key,
+                    depth: r[3].as_number().unwrap() as usize,
+                    title: string(4),
+                    title_lower: string(5),
+                    kind: string(6),
+                    status: string(7),
+                    path: std::mem::take(&mut path),
+                    body: std::mem::take(&mut body),
+                    body_lower: string(8),
+                }));
+            }
+            _ => unreachable!(),
         }
-        let body = std::fs::read_to_string(&path).unwrap_or_default();
-        let mut sort_key = vec![0; name.len()];
-        let mut b = vec![0; 128 + 4 * name.len() + 5 * body.len()];
-        let n = k::llp_entry(name.as_bytes(), body.as_bytes(), &mut sort_key, &mut b).unwrap();
-        let Value::Record(r) = read(&mut &b[..n as usize]) else {
-            unreachable!()
-        };
-        let string = |i: usize| r[i].as_str().unwrap().to_string();
-        sort_key.truncate(r[2].as_number().unwrap() as usize);
-        index.extend([
-            keys.len() as u32,
-            sort_key.len() as u32,
-            names.len() as u32,
-            name.len() as u32,
-        ]);
-        keys.extend(&sort_key);
-        names.extend(name.as_bytes());
-        entries.push(Some(Entry {
-            id: string(0),
-            number: string(1),
-            number_lower: string(1),
-            sort_key,
-            depth: r[3].as_number().unwrap() as usize,
-            title: string(4),
-            title_lower: string(5),
-            kind: string(6),
-            status: string(7),
-            path,
-            body,
-            body_lower: string(8),
-        }));
     }
     let mut order = vec![0; entries.len()];
     assert!(k::llp_order(&index, &keys, &names, &mut order).unwrap());

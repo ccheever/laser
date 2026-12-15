@@ -978,10 +978,14 @@ impl<'a> CEmitter<'a> {
                         let mut cvals_by_val = Vec::new();
                         let mut clens = Vec::new();
                         for (idx, (_, a)) in args.iter().enumerate() {
-                            let passing = imp_opt
-                                .and_then(|im| im.params.get(idx))
-                                .map(|(_, m, t, _)| c_param_passing(*t, *m, &self.module.records))
-                                .unwrap_or(ParamPassing::ByVal);
+                            let Some((_, mode, formal, _)) =
+                                imp_opt.and_then(|im| im.params.get(idx))
+                            else {
+                                self.unbound =
+                                    Some(format!("missing parameter {} of {target_fn}", idx + 1));
+                                return;
+                            };
+                            let passing = c_param_passing(*formal, *mode, &self.module.records);
                             let carg = self.emit_call_arg(a, passing, f, indent);
                             let (val_expr, len_expr) = match passing {
                                 ParamPassing::ByVal => {
@@ -993,8 +997,7 @@ impl<'a> CEmitter<'a> {
                                         Ty::FixedArray { len, .. } => Some(format!("{len}u")),
                                         _ => None,
                                     };
-                                    let formal = imp_opt.and_then(|im| im.params.get(idx)).map(|p| p.2);
-                                    cargs.push(self.value_argument(tid, a.ty(), formal));
+                                    cargs.push(self.value_argument(tid, a.ty(), Some(*formal)));
                                     (format!("_ca_{tid}"), le)
                                 }
                                 ParamPassing::ConstPtr | ParamPassing::MutPtr => {

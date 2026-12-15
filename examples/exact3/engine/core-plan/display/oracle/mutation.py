@@ -39,7 +39,7 @@ pub fn cp_display_probe(packet: Slice[u8]) -> bool:
         check.run(0,'clang','-std=c11','-ffp-contract=off','-Iabi',check.ROOT/'oracle/probe.c','abi/libprobe.a','-lm','-o','probe')
         subprocess.run(['./probe'],cwd=check.WORK,input=raw,check=True)
         return
-    check.run(0,check.LASER,'build','probe.lsrk','--target=wasm32','--release','--lean','-o','probe.wasm')
+    check.run(0,check.LASER,'build','probe.lsrk','--target=wasm32','--release','--lean','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=131072','-o','probe.wasm')
     print(check.run(0,'node',check.ROOT/'oracle/probe.js'),end='')
 
 if __name__=='__main__':

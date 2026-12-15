@@ -47,4 +47,4 @@ zeros and authored float payloads, compare exactly. These rows contain
 integer results or unchanged factor payloads.
 
 The five adapter fragments contain 406 Rust lines. Observer and timing
-code add 637 Rust lines. Assembly, transformation and replay add 310 Python and K lines. None counts as ported source.
+code add 660 Rust lines. Assembly, transformation and replay add 310 Python and K lines. None counts as ported source.

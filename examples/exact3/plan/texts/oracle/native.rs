@@ -30,6 +30,16 @@ fn scalar() {
 }
 fn main() {
     scalar();
+    let mut checked = 0;
+    for c in (0..=0x10ffff).filter_map(char::from_u32) {
+        assert_eq!(
+            k::plan_texts_space(c as u32).unwrap(),
+            c.is_whitespace(),
+            "{c:?}"
+        );
+        checked += 1;
+    }
+    println!("whitespace matched {checked}");
     let binary = std::fs::read(std::env::current_exe().unwrap()).unwrap();
     let mut empty = [0; 1];
     assert_eq!(k::plan_texts_call(20, &binary, &mut empty), Ok(1));

@@ -61,7 +61,7 @@ impl<K: Data + Copy + Ord + 'static, V: Data + Copy + 'static> PagedMap<K, V> {
                     feed.next();
                 }
                 3 => {
-                    let mut page = self.rows_mut().write_page(start).unwrap();
+                    let page = self.rows_mut().write_page(start).unwrap();
                     loop {
                         let hint = feed.peek().map(|e| e.2);
                         s = gc_paged_map_insert_hinted(
@@ -77,7 +77,7 @@ impl<K: Data + Copy + Ord + 'static, V: Data + Copy + 'static> PagedMap<K, V> {
                             break;
                         }
                         let &(k, v, _) = feed.peek().unwrap();
-                        let cell = page.get_mut(s.offset as usize);
+                        let cell = page.get_mut(s.offset as usize).and_then(Option::as_mut);
                         let valid = cell.as_ref().is_some_and(|r| r.key == k);
                         s = gc_paged_map_insert_hinted(s, true, true, valid, start, hint.unwrap())
                             .unwrap();

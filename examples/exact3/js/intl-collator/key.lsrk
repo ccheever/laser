@@ -1,92 +1,31 @@
-// Treat variants, attributes, and Unicode key/value runs as three
-// independent sorted sequences. First occurrence wins for duplicate keys.
-fn jc_sorted(tag: Slice[u8], begin, limit, initial: u32, keywords: bool, edit key: Slice[u8]) -> u32:
-	facets no_gc, fuel
-	var size=initial
-	var previous: u64=0
-	while true:
-		var pos=begin
-		var candidate: u64=0
-		var body=limit
-		while pos<limit:
-			let end=jp_end(tag:, begin: pos)
-			let len=end-pos
-			if not keywords or len==2:
-				let word=jp_word(tag:, pos:, n: len)
-				if jp_before(a: previous, b: word) and (candidate==0 or jp_before(a: word, b: candidate)):
-					candidate=word
-					body=end+1
-			pos=end+1
-		if candidate==0: break
-		size=intl_append_part(edit dst: key, at: size, part: candidate)
-		previous=candidate
-		if keywords:
-			while body<limit:
-				let end=jp_end(tag:, begin: body)
-				let len=end-body
-				if len==2: break
-				let word=jp_word(tag:, pos: body, n: len)
-				if word!=0x65757274: size=intl_append_part(edit dst: key, at: size, part: word)
-				body=end+1
-	return size
-
+// Canonical language and sorted Unicode keys come from the shared catalogue.
+// Only a bare kn keyword (including the normalized value true) enables digits.
 fn jc_key(tag: Slice[u8], option: u32, edit key: Slice[u8]) -> JcKey:
 	facets no_gc, fuel
 	var result=JcKey(size: 0, option:, numeric: option>=4, error: 0)
 	if tag.len>key.len or option>7:
 		result.error=7
 		return result
-	var loc=IntlTag(lang: 0, script: 0, region: 0, variant: 0, sd: 0)
-	result.error=jp_parse(tag:, edit loc:)
-	if result.error!=0: return result
-	var pos: u32=0
-	var n: u32=0
-	var ext: u64=0
-	var variants=tag.len
-	var attrs=tag.len
-	var keys=tag.len
-	var limit=tag.len
-	while pos<tag.len:
-		let end=jp_end(tag:, begin: pos)
-		let len=end-pos
-		let word=jp_word(tag:, pos:, n: len)
-		if len==1:
-			if ext==0: n=jc_sorted(tag:, begin: variants, limit: pos, initial: n, keywords: false, edit key:)
-			if ext==117:
-				limit=pos
-				break
-			if word==120: break
-			ext=word
-			if ext==117:
-				n=intl_append_part(edit dst: key, at: n, part: ext)
-				attrs=end+1
-		else:
-			if ext==0:
-				if pos==0 or len<4 or (len==4 and jp_alpha(as_u32(tag[pos]))):
-					var part=word
-					if pos!=0 and len==2: part=part&0xdfdf
-					if len==4: part=part&0xffffffdf
-					n=intl_append_part(edit dst: key, at: n, part:)
-				else:
-					if variants==tag.len: variants=pos
-			if ext==117 and len==2 and keys==tag.len: keys=pos
-		pos=end+1
-	if ext==0 and pos>=tag.len: n=jc_sorted(tag:, begin: variants, limit: tag.len, initial: n, keywords: false, edit key:)
-	if attrs<tag.len:
-		if keys>limit: keys=limit
-		n=jc_sorted(tag:, begin: attrs, limit: keys, initial: n, keywords: false, edit key:)
-		n=jc_sorted(tag:, begin: keys, limit:, initial: n, keywords: true, edit key:)
-		for i in 0..<n:
-			if i+3>n: break
-			if key[i]!=45 or key[i+1]!=107 or key[i+2]!=110: continue
-			if i+3==n:
+	let parsed=intl_parse(tag:, all_unicode: true, edit key:)
+	let n=as_u32(parsed>>32)
+	if n==0:
+		result.error=as_u32(parsed)
+		return result
+	let base=as_u32(parsed)
+	var pos=base+3
+	while pos<n:
+		var end=pos
+		while end<n and key[end]!=45:
+			end+=1
+		if end-pos==2 and key[pos]==107 and key[pos+1]==110:
+			if end==n:
 				result.numeric=true
 			else:
-				if key[i+3]==45:
-					var j=i+4
-					while j<n:
-						if key[j]==45: break
-						j+=1
-					if j==i+6: result.numeric=true
+				var next=end+1
+				while next<n and key[next]!=45:
+					next+=1
+				if next-end==3: result.numeric=true
+			break
+		pos=end+1
 	result.size=n
 	return result

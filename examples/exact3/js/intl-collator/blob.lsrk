@@ -48,10 +48,6 @@ pub fn jc_open(b: Slice[u8], edit table: Slice[u32]) -> u32:
 	if as_u64(n)>as_u64(table.len): return 7
 	return 0
 
-fn jc_lower(c: u8) -> u8:
-	if c>=65 and c<=90: return c+32
-	return c
-
 fn jc_hash(k: u32) -> u32:
 	if k==0: return 0x1b97d363
 	if k==1: return 0xee2aab00
