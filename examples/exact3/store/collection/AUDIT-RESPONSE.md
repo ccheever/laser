@@ -120,7 +120,8 @@ ticket run after a fresh ticket sample with an empty index rejected
 the change. The sample uses that completed ticket run. Both minimal
 cases now force the invalid first read out of bounds before the larger
 trace can stall. The normal versions pass. Both mutations are also in
-the default gate.
+the default gate. A repeat from the archive rejected all 40 changes
+across buffers and tickets with no timeouts.
 
 ## Scope and reproduction
 

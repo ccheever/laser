@@ -55,7 +55,7 @@ bytes and exclude generated bindings, recorded vectors and evidence.
 | Python adapter generator | 691 |
 | Oracle Rust outside the adapter | 6,508 |
 | K replay and guard tests | 4,268 |
-| Oracle Python outside the adapter | 1,913 |
+| Oracle Python outside the adapter | 1,919 |
 | Wasm runner in JavaScript | 14 |
 | Shell entry point | 30 |
 

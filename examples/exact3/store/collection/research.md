@@ -1084,3 +1084,17 @@ settled anchor and both Credit steps matched the prior log. The
 [release supplement](oracle/release-check.json) records the repeated
 command. The broader ignored file-host suite and the isolated hourly
 seed sweep remain historical results.
+
+### Concurrent trace output
+
+The first archive passed all 668 enabled instances, then stopped with
+`ValueError: too many values to unpack (expected 3)` in skip.verify.
+The real_file_acceptance child process and the interrupted writer
+shared stderr. One trace line had two K_CALL prefixes and the next
+had none. The Rust stderr lock only coordinated writers in one process.
+
+The debug binding now formats each record into a 512-byte stack buffer
+and submits it in a single write within the POSIX pipe atomicity bound.
+The parser remains strict. A separate test compiled the same record
+function and collected 500 lines from each of four processes on one
+pipe. All 2,000 lines matched the four expected records and counts.
