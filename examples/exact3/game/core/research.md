@@ -739,3 +739,34 @@ eight-tick schedule and both seeds. The twelve targeted edits
 failed comparisons. The unmodified Rust simulations save and load
 halfway. The K replay keeps its state at that boundary, so this
 result covers retention and restoration only.
+
+[observed] At faa7a4cae the 175-source production join passed both
+targets on 2f0700f0. Lean approved 6,007 of 10,954 sites and left
+4,947 residual. Wasm measured 718,240 bytes. The earlier 11:58
+snapshot reproduced the Pages duplicate export failure from 11:38.
+Events passed in the first run with 967 admissions, 1,115 tests and
+38 mutation refusals. The group receipts and the combined runs
+remain separate.
+
+[observed] The [block generator](oracle/base/generated.rs) first
+offered 72,000 bytes for a 131,252-byte output. K requested the full
+size and returned status 3 on the short loan. The corrected backing
+allows four maximal generated sequences plus the literal tail.
+On seed 0x827d3b164c8fa031, K and unmodified Rust agreed on 389,128
+successful decodes, 659,448 refusals, 327,561 compressed outputs
+and 721,015 raw selections. The name and purpose stream contained
+425,264 valid and 623,312 invalid strings. The native comparisons
+include K admission and named and numbered draws against RollKey
+and the public World. These are additional native checks.
+
+[observed] The 175-source join and the new standalone World archive
+each passed 23 [adapter controls](oracle/adapter/bypass.rs) with
+one existing ignore. All 37 early returns at the generated Rust
+bindings failed the selected test in each configuration. The
+older 11:33 World archive lacks gc_resource_difference. Trying
+the new audit on it failed before compiling the tests.
+The current World and joined archives both export that operation.
+
+[observed] After the new Transform guard control, the second
+automatic sweep refused all 124 edits with no timeout. The first
+sweep had 20 survivors among those 124.

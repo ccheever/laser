@@ -946,9 +946,25 @@ rolls independently. The following steps cover the finished base slice.
    copy and run core and Drift tests. The adapter checks Rust test source
    identity. Finally run the Wasm library on every vector.
 
-The 1,203 lines of oracle/base code and 749 lines of oracle/adapter
+The [native generator](oracle/base/generated.rs) compares seeded
+UTF-8 admission, name words and draws, compressed blocks, decoded
+bytes and refusal offsets. It checks the raw codec and append
+operation separately and verifies the writer prefix. The three
+generated populations each contain 1,048,576 cases. They are
+supplementary to the three-arm and Wasm counts.
+
+The [adapter audit](oracle/adapter/bypass.py) compiles a separate
+test executable against the same native archive. Each lead binding
+records the first test to reach a successful K call. The check runs
+that test again with an early error on the first invocation of
+the binding, requires the omission marker and a failed test, and
+records the test name. Any unexercised binding fails the audit.
+The full Cargo suites use uninstrumented bindings.
+
+The 1,447 lines of oracle/base code and 883 lines of oracle/adapter
 code are scaffolding, excluded from Rust coverage. Of the latter, 526
-lines are Rust forwarding code and 223 prepare and run the overlay.
+lines forward Rust calls, 31 exercise the adapter and 326 prepare
+and run the overlay and bypass checks.
 Another 203 lines in oracle/build.sh, oracle/diagnose.py, oracle/imports.py,
 oracle/paths.py and oracle/join.py probe record support, assemble the crate and map
 compiler errors to their source files. The 151 lines in oracle/ledger.py

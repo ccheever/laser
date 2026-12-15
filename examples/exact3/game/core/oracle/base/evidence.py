@@ -69,6 +69,11 @@ for row in rows:
         assert int(row['rung']) <= 3
 pinned = g / 'oracle/base/samples.txt'
 assert samples() == pinned.read_text(), 'Rust Garden or compact vectors changed'
+generated = read('generated.json')
+assert generated['valid_utf8'] + generated['invalid_utf8'] >= 1_000_000
+assert generated['decoded'] + generated['invalid'] >= 1_000_000
+assert generated['compressed'] + generated['raw'] >= 1_000_000
+assert all(generated[name] > 0 for name in ('decoded', 'invalid', 'compressed', 'raw', 'valid_utf8', 'invalid_utf8'))
 inputs = read('inputs.json')
 replays = read('replays.json')
 assert inputs['unique']['r'] == replays['roll']
@@ -79,6 +84,8 @@ assert f"{replays['roll']} rolls and {replays['block']} blocks" in text('wasm.lo
 assert f"{replays['addresses']} additional" in text('wasm.log')
 mutants = int(re.fullmatch(r'rejected (\d+) mutations', text('mutations.log'))[1])
 assert mutants > 0
+bypasses = read('bypass/refused.json')
+assert bypasses and all(v for v in bypasses.values())
 core = rust('exact-game-core.log')
 assert core == rust('harvest.log')
 groups = {}
@@ -137,12 +144,14 @@ receipt = {
                 'laser test tests.lsrk --target=native64',
                 'python3 oracle/base/mutate.py',
                 './oracle > native.txt && cmp reference.txt native.txt',
+                'bash oracle/base/generated.sh $out',
                 'node oracle/base/wasm.mjs',
             ],
             'harvest_tests': rust('harvest.log'), 'inputs': inputs,
             'arms': ['native-O3', 'ASan/UBSan with forced checks', 'Pilot'],
             'replay_tests': tests('replay.log'), 'additional_tests': tests('tests.log'),
             'vectors': replays, 'vectors_per_arm': sum(replays.values()),
+            'generated_native_blocks': generated,
             'wasm_vectors': sum(replays.values()), 'native_extra_utf8_admissions': 2 * 65536,
             'mutations_rejected': mutants, 'mutations_survived': 0,
             'retained_samples_sha256': digest(pinned),
@@ -153,6 +162,7 @@ receipt = {
             'commands': ['bash oracle/adapter/test.sh $out',
                          'cargo test --offline --locked -p exact-game-core',
                          'cargo test --offline --locked -p exact-game-drift'],
+            'adapter_bypasses_refused': bypasses,
             'core': core, 'dependent': 'exact-game-drift', 'dependent_tests': rust('exact-game-drift.log'),
             'files': scope, 'partial': {'game/core/src/world.rs': 'roll, roll_n, roll_at, roll_n_at only'},
         },

@@ -307,6 +307,8 @@ for path in ('tests', 'res-tests', 'lend-tests', 'dense/dense-tests', 'interrupt
     (passed, total), = re.findall(r'3-arm parity test .*?: (\d+)/(\d+) passed', Path(path+'.log').read_text())
     assert passed == total and int(total) > 0, path
     native_tests[path] = int(total)
+bypasses = json.loads(Path('bypass/refused.json').read_text())
+assert bypasses and all(v for v in bypasses.values())
 evidence = {
     'crate': 'exact-game-core', 'group': 'world', 'entry': './check.sh',
     'compiler_pin': Path('compiler-pin').read_text().strip(),
@@ -320,6 +322,7 @@ evidence = {
                         'game/core/tests/scratch_boundaries.rs'],
               'scope': 'tick projections, ordered capability search and boundary hooks, typed resource guard admission and release, saved game column lookup before typed staging, listed resource slots, sealed and paged bindings, resource hash source, cache decisions, digest and byte charges, retained identity comparison and presence labels, capture seals, ordered restore writes, first write and detach decisions, stamp publication and delayed release, scratch metadata sizing, epochs, ticket admission and release, clear policy, proof history scheduling, first mismatch, release order and key order',
               'host': 'typed probes and downcasts, hook bodies, RefCell backing, registered typed storage and row decoders, paged hash callbacks, encoding, cache cells, reference counts, pinning, clone, destruction and store clock, typed payloads, opaque type tokens, callback code, counter sink, unwinding and execution of the requested simulation operations',
+              'adapter_bypasses_refused': bypasses,
               'public_replays': {'resources': 6, 'capabilities': 4, 'differences': 1},
               'commands': ['bash ../oracle/adapter/test.sh $out', 'bash oracle/resources/adapter.sh $out',
                            'cargo test --offline --locked -p exact-game-core',

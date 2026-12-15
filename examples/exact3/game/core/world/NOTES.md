@@ -620,3 +620,9 @@ at tick zero in both schedules and the shared-page seed at tick
 targeted changes compiled and failed comparisons. The wire digests
 check the Rust fixture only. K matches the ordinary game across
 the save boundary without dropping and reconstructing its world.
+
+[observed] The second automatic sweep on 2f0700f0 refused all 124
+edits to transform_guard.lsrk. No timeouts and no survivors. The
+new standalone World archive and the 175-source production join
+each rejected 37 adapter skips. The unmodified controls in this
+separate test executable passed 23 with one upstream ignore.

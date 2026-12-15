@@ -29,3 +29,8 @@ for package in exact-game-core exact-game-drift; do
     }
     grep '^test result:' "$out/$package.log"
 done
+
+# A second executable uses the same sources and native archive. Each
+# control skips exactly one binding before its first native call.
+cargo build --offline --locked --lib -p exact-game-core --message-format=json > "$out/bypass-deps.jsonl"
+python3 "$GC_ROOT/oracle/adapter/bypass.py" "$out"

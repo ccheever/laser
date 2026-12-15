@@ -433,3 +433,10 @@ Print the first differing input. Preserve public refusal text and
 the accepted input domain. The lead will handle the compact block
 decoder in base. These requirements also apply to new work. They
 are additional checks beyond the focused mutation runs.
+
+### Pages follow-up
+
+The same eight exports collided in the 11:58 snapshot. The final
+failure was again pages/oracle/evidence.py line 57. The 12:18
+snapshot now reports the same debug linker error. Please apply the
+tested prefix from the previous note before regenerating evidence.
