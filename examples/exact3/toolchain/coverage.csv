@@ -19,8 +19,8 @@ toolchain/src/local_windows.rs,142,src,untouched,0,,Assigned to storage
 toolchain/src/main.rs,281,src,untouched,0,,Assigned to archive
 toolchain/src/origin.rs,88,src,untouched,0,,Assigned to publish
 toolchain/src/parts.rs,150,src,untouched,0,,Assigned to archive
-toolchain/src/payload.rs,1008,src,untouched,0,,Assigned to payload
-toolchain/src/payload_tests.rs,718,test,untouched,0,,Assigned to payload
+toolchain/src/payload.rs,1008,src,partial,2,payload/words.lsrk payload/macho.lsrk payload/verify.lsrk payload/message.lsrk,"Thin Mach-O only. Rust retains traversal, fat, archive, ELF and PE checks."
+toolchain/src/payload_tests.rs,718,test,untouched,0,,Mach-O fixtures only. Mixed archive and directory cases outstanding.
 toolchain/src/publish.rs,1234,src,untouched,0,,Assigned to publish
 toolchain/src/publish_main.rs,15,src,untouched,0,,Assigned to publish
 toolchain/src/publish_tests.rs,1276,test,untouched,0,,Assigned to publish

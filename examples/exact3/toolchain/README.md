@@ -61,3 +61,8 @@ Set RUST_TREE to the unmodified Exact3 checkout and supply LASER,
 LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR, the pinned Rust
 toolchain and the pin files from the lane environment. Run `./check.sh`
 and `./check.sh bench`. Only completed checks in evidence.json count.
+
+The initial harness has 313 lines under oracle/ plus the eight-line
+launcher. No adapter yet. Counts exclude data, generated fixture copies,
+generated bindings, manifests and the lockfile. Run `./check.sh build`
+for a Rust-free build and `./check.sh replay` for committed K comparisons.

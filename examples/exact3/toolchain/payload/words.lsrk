@@ -1,0 +1,13 @@
+// Callers prove each fixed-width window fits before unpacking it.
+fn xtc_word(b: Slice[u8], at: u32, le: bool) -> u32:
+	if le: return b.read_u32_le(at)
+	let a=as_u32(b[at])<<24
+	let c=as_u32(b[at+1])<<16
+	let d=as_u32(b[at+2])<<8
+	return a|c|d|as_u32(b[at+3])
+
+fn xtc_same(s, t: Slice[u8]) -> bool:
+	return s.len==t.len and s.eq_at(0,t)
+
+fn xtc_prefix(s, t: Slice[u8]) -> bool:
+	return s.len>=t.len and s.eq_at(0,t)

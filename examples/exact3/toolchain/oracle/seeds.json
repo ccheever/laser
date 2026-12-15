@@ -1,0 +1,8 @@
+[
+ ["cpu!=0x0100000c","cpu==0x0100000c"],
+ ["width<8 or width>end-pos","width<8 or width>=end-pos"],
+ ["cmd==0x24","cmd==0x25"],
+ ["kind>=8 and cmd==0x1d","kind>8 and cmd==0x1d"],
+ ["platform!=7","platform!=2"],
+ ["if not found: return 12","if not found: return 0"]
+]

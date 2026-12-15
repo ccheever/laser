@@ -1,0 +1,62 @@
+from "radix.lsrk" import base_padded
+
+// Count the complete result even on a short loan. No prefix is public.
+fn xtc_put(edit dst: Slice[u8], at: u64, s: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let end=at+as_u64(s.len)
+	if end<=as_u64(dst.len):
+		for i in 0..<s.len:
+			dst[as_u32(at)+i]=s[i]
+	return end
+
+fn xtc_num(edit dst: Slice[u8], at, x: u64, width: u32) -> u64:
+	facets no_gc, fuel
+	var digits: FixedArray[u8, 20]=fixed_new()
+	let n=base_padded(x:, hex: width!=0, upper: false, width:, at: 0, edit dst: digits.as_mut_slice())
+	return xtc_put(edit dst:, at:, s: digits.as_slice().take(as_u32(n)))
+
+fn xtc_reason(tag: u32, data: Slice[u8], d: Slice[u64], edit dst: Slice[u8], at: u64) -> u64:
+	facets no_gc, fuel
+	if tag==1: return xtc_put(edit dst:, at:, s: b"truncated 64-bit Mach-O header")
+	if tag==2: return xtc_put(edit dst:, at:, s: b"not a 64-bit Mach-O binary")
+	if tag==3:
+		let p=xtc_put(edit dst:, at:, s: b"Mach-O cputype 0x")
+		let n=xtc_num(edit dst:, at: p, x: d[1], width: 8)
+		return xtc_put(edit dst:, at: n, s: b" is not ARM64")
+	if tag==4: return xtc_put(edit dst:, at:, s: b"Mach-O load commands exceed file bounds")
+	if tag==5: return xtc_put(edit dst:, at:, s: b"truncated Mach-O load command")
+	if tag==6: return xtc_put(edit dst:, at:, s: b"invalid Mach-O load command size")
+	if tag==7: return xtc_put(edit dst:, at:, s: b"iOS payload carries LC_VERSION_MIN_MACOSX instead of iOS platform")
+	if tag==8: return xtc_put(edit dst:, at:, s: b"prebuilt iOS host binary carries LC_CODE_SIGNATURE")
+	if tag==9: return xtc_put(edit dst:, at:, s: b"truncated LC_BUILD_VERSION command")
+	if tag==10 or tag==11:
+		let p=xtc_put(edit dst:, at:, s: b"iOS payload carries LC_BUILD_VERSION platform ")
+		let n=xtc_num(edit dst:, at: p, x: d[1], width: 0)
+		if tag==10: return xtc_put(edit dst:, at: n, s: b" (expected iOS=2)")
+		return xtc_put(edit dst:, at: n, s: b" (expected iOS Simulator=7)")
+	return xtc_put(edit dst:, at:, s: b"iOS Mach-O payload is missing required LC_BUILD_VERSION load command")
+
+fn xtc_fix(kind, tag: u32, edit dst: Slice[u8], at: u64) -> u64:
+	facets no_gc, fuel
+	if tag==7: return xtc_put(edit dst:, at:, s: b"compile with the matching iOS SDK and target triple")
+	if tag==8: return xtc_put(edit dst:, at:, s: b"link prebuilt iOS host binaries unsigned with -no_adhoc_codesign and skip codesign before packing")
+	if tag==10: return xtc_put(edit dst:, at:, s: b"compile for iphoneos (aarch64-apple-ios), not macOS or iOS Simulator")
+	if tag==11: return xtc_put(edit dst:, at:, s: b"compile for iphonesimulator (aarch64-apple-ios-sim), not macOS or iOS device")
+	if tag==12: return xtc_put(edit dst:, at:, s: b"rebuild with a modern Apple toolchain emitting LC_BUILD_VERSION for the target platform")
+	return xtc_put(edit dst:, at:, s: b"rebuild the Mach-O binary for arm64 with the matching Apple platform SDK")
+
+// Low word is reason length, high word remedy length. Zero accepts.
+// All ones rejects a bad invocation or an unrepresentable output.
+@export_abi
+pub fn xtc_check(kind: u32, data, path: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var detail: FixedArray[u64, 4]=fixed_new()
+	let tag=xtc_payload(kind:, data:, edit detail: detail.as_mut_slice())
+	if tag==0: return 0
+	if tag==255: return 18446744073709551615
+	let end=xtc_put(edit dst:, at: 0, s: path)
+	let at=xtc_put(edit dst:, at: end, s: b": ")
+	let reason=xtc_reason(tag:, data:, d: detail.as_slice(), edit dst:, at:)
+	let total=xtc_fix(kind:, tag:, edit dst:, at: reason)
+	if total>4294967295: return 18446744073709551615
+	return ((total-reason)<<32)|reason

@@ -1,0 +1,94 @@
+{
+  "scope": "payload binary checks only",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_sha256": "79921ce49b5c4f49e1c34d1657cb51aab43f911d1ba3a3fa7d0744c29be13b6e",
+  "source_sha256": "c652e6c2dacc29a3746c3834400d73c64ddb679917dc7c01c3836dcfbbee9c9f",
+  "rungs": {
+    "1": {
+      "commands": [
+        {
+          "command": "$LASER verify xtc.lsrk --lean",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build xtc.lsrk --release --lean --emit-abi . --static-lib libxtc.a",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build xtc.lsrk --release --lean --target=wasm32 -o xtc.wasm",
+          "exit": 0
+        }
+      ],
+      "approved": 66,
+      "residual": 29
+    },
+    "2": {
+      "commands": [
+        {
+          "command": "rustc --version",
+          "exit": 0
+        },
+        {
+          "command": "cargo rustc --offline --locked --release -- -L $WORK -l static=xtc",
+          "exit": 0
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/release/xtc-oracle",
+          "exit": 0
+        },
+        {
+          "command": "$LASER test vectors.lsrk",
+          "exit": 0
+        },
+        {
+          "command": "node wasm.js",
+          "exit": 0
+        },
+        {
+          "command": "$LASER test seed_0.lsrk",
+          "exit": 1,
+          "expected": "test refusal"
+        },
+        {
+          "command": "$LASER test seed_1.lsrk",
+          "exit": 1,
+          "expected": "test refusal"
+        },
+        {
+          "command": "$LASER test seed_2.lsrk",
+          "exit": 1,
+          "expected": "test refusal"
+        },
+        {
+          "command": "$LASER test seed_3.lsrk",
+          "exit": 1,
+          "expected": "test refusal"
+        },
+        {
+          "command": "$LASER test seed_4.lsrk",
+          "exit": 1,
+          "expected": "test refusal"
+        },
+        {
+          "command": "$LASER test seed_5.lsrk",
+          "exit": 1,
+          "expected": "test refusal"
+        }
+      ],
+      "vectors": 73,
+      "sha256": "50fd6e1454a9831b88b5554bc1951e9c15ce64ad6dcd66cd30f4cfc90a1df87c",
+      "three_arm": 73,
+      "wasm32": 73,
+      "mutations_refused": 6
+    },
+    "3": {
+      "commands": [],
+      "status": "pending"
+    }
+  },
+  "sdk": "MacOSX26.5.sdk",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "passed": true
+}
