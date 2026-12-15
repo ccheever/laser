@@ -12,12 +12,12 @@ def run(*args,cwd=here,negative=False):
     args=list(map(str,args))
     cmd=shlex.join(args)
     print(cmd,flush=True)
-    result=subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    result=subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.PIPE if args==[str(s/"vectors")] else subprocess.STDOUT,text=True)
     for path, var in [(laser,'$LASER'),(str(here),'$PWD'),(str(s),'$S'),(str(dep.parent),'$CARGO_TARGET_DIR')]:
         cmd=cmd.replace(path,var)
     e['commands'].append(dict(command=cmd,exit=result.returncode))
     if result.returncode and not negative:
-        print(result.stdout[-3000:])
+        print((result.stdout+(result.stderr or ""))[-3000:])
         raise SystemExit(result.returncode)
     return result.stdout
 def rust(source,link=False):
@@ -40,7 +40,8 @@ src=s/'port.lsrk'
 src.write_text(body)
 for target in ['native64','wasm32']:
     report=json.loads(run(laser,'verify',src,'--lean','--target='+target,'--json'))
-    e[target]={k:report[k] for k in ('lean_approved_sites','lean_total_sites')}
+    assert report['lean_certify_ok'] and report['certify_ok']
+    e[target]={k:report[k] for k in ('lean_approved_sites','lean_total_sites','lean_certify_ok')}
     e[target]['residual']=report['lean_total_sites']-report['lean_approved_sites']
 run(laser,'build',src,'--release','--lean','--target=native64','--emit-abi',s/'abi',cwd=s)
 run('clang','-O3','-std=c11','-ffp-contract=off','-c',s/'abi/port.c','-o',s/'port.o')
@@ -54,6 +55,11 @@ if sys.argv[1:]==['bench']:
     print(samples)
     Path('oracle/bench.txt').write_text(samples)
     sys.exit()
+stock=['cargo','test','--offline','--locked','-p','exact-game-'+name]
+if name=='audio-player': stock+=['--features','music']
+result=run(*stock,cwd=game)
+e['reference_passed']=sum(map(int,re.findall(r'test result: ok\. (\d+) passed;',result)))
+assert e['reference_passed']>0
 if Path('oracle/harvest.py').exists(): run('python3','oracle/harvest.py')
 rust('vectors')
 vectors=run(s/'vectors').splitlines()
@@ -75,7 +81,9 @@ def test(code,negative=False):
     except ValueError: print(result[:1500]);raise
 r=test(body)
 print(str(r)[:500],flush=True)
-assert r['passed']>=len(vectors)
+assert r['ok'] and r['passed']==len(vectors) and r['failed']==0
+assert set(r['arms'])=={'native-o3','native-asan-ubsan','pilot'}
+e['arms']=r['arms']
 e['three_arm_passed']=r['passed']
 run(laser,'build',tests,'--release','--lean','--target=wasm32','-o',s/'suite.wasm',cwd=s)
 run('node','oracle/wasm.mjs')
@@ -92,4 +100,5 @@ if Path('oracle/adapter/run.py').exists():
     result=run('python3','oracle/adapter/run.py')
     print(result[-1000:])
     e['integration']=json.loads(result.splitlines()[-1])
+    assert e['integration'][name]['passed']==e['reference_passed']
 Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')

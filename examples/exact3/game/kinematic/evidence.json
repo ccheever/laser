@@ -25,6 +25,10 @@
       "exit": 0
     },
     {
+      "command": "cargo test --offline --locked -p exact-game-physics-kinematic",
+      "exit": 0
+    },
+    {
       "command": "python3 oracle/harvest.py",
       "exit": 0
     },
@@ -73,6 +77,34 @@
       "exit": 1
     },
     {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
       "command": "python3 oracle/adapter/run.py",
       "exit": 0
     }
@@ -81,16 +113,24 @@
   "native64": {
     "lean_approved_sites": 609,
     "lean_total_sites": 797,
+    "lean_certify_ok": true,
     "residual": 188
   },
   "wasm32": {
     "lean_approved_sites": 609,
     "lean_total_sites": 797,
+    "lean_certify_ok": true,
     "residual": 188
   },
-  "vectors": 37,
-  "three_arm_passed": 37,
-  "wasm_passed": 37,
+  "reference_passed": 116,
+  "vectors": 52,
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "three_arm_passed": 52,
+  "wasm_passed": 52,
   "mutations": [
     [
       "a<b",
@@ -120,6 +160,41 @@
     [
       "i%50<25",
       "i%50<=25",
+      1
+    ],
+    [
+      "c.skin>=c.radius",
+      "c.skin>c.radius",
+      1
+    ],
+    [
+      "c.slope>=v_kin_right",
+      "c.slope>v_kin_right",
+      1
+    ],
+    [
+      "if not present: return 321",
+      "if not present: return 320",
+      1
+    ],
+    [
+      "if parent: return 323",
+      "if parent: return 324",
+      1
+    ],
+    [
+      "if not transform: return 324",
+      "if not transform: return 321",
+      1
+    ],
+    [
+      "if not gm_finite3(motion): return 322",
+      "if not gm_finite3(motion): return 320",
+      1
+    ],
+    [
+      "c.height<c.radius+c.radius",
+      "c.height<=c.radius+c.radius",
       1
     ]
   ],

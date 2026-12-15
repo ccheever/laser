@@ -7,7 +7,7 @@ s=Path(os.environ['S'])
 root=s/'overlay'
 game=root/'game'
 name=here.name
-pkg,dependent={'id-pass':('id-pass','playtest'),'kinematic':('physics-kinematic','tiles'),'player':('audio-player','web-sounding')}[name]
+pkg,dependent=('id-pass', 'playtest')
 def run(*args,cwd=here):
     r=subprocess.run(args,cwd=cwd,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
     if r.returncode:
@@ -20,6 +20,8 @@ if not (game/'Cargo.lock').is_file():
         shutil.copytree(rust/part,root/part,dirs_exist_ok=True)
 base=rust/'game'/name
 target=game/name
+for f in (base/'tests').rglob('*.rs'):
+    assert f.read_bytes()==(target/f.relative_to(base)).read_bytes(), f
 # Generated unsafe imports live in a separate binding crate. The consumers
 # keep forbid(unsafe_code). Only this local path edge changes in the lock.
 ffi=target/'bindings'
@@ -45,7 +47,7 @@ for fn,args,ret in re.findall(r'^pub fn (\w+)\(([^)]*)\) -> (Result<[^\n]+>) \{'
     names=','.join(a.split(':')[0].strip() for a in args.split(',') if a)
     wrapper+=f'pub fn {fn}({args})->{ret}{{let r=port::{fn}({names});if r.is_ok(){{entered();}}r}}\n'
 (ffi/'lib.rs').write_text(wrapper)
-run('ar','rcs' ,ffi/'liblaser_port.a',s/'port.o')
+run('ar','rcs',ffi/'liblaser_port.a',s/'port.o')
 (ffi/'build.rs').write_text('fn main(){println!("cargo:rerun-if-changed=liblaser_port.a");println!("cargo:rustc-link-search=native={}",env!("CARGO_MANIFEST_DIR"));println!("cargo:rustc-link-lib=static=laser_port");}')
 (target/'Cargo.toml').write_text((base/'Cargo.toml').read_text().replace('[dependencies]','[dependencies]\nlaser-k = {path="bindings"}'))
 lock=(base.parent/'Cargo.lock').read_text()

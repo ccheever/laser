@@ -25,6 +25,10 @@
       "exit": 0
     },
     {
+      "command": "cargo test --offline --locked -p exact-game-id-pass",
+      "exit": 0
+    },
+    {
       "command": "python3 oracle/harvest.py",
       "exit": 0
     },
@@ -117,14 +121,22 @@
   "native64": {
     "lean_approved_sites": 178,
     "lean_total_sites": 362,
+    "lean_certify_ok": true,
     "residual": 184
   },
   "wasm32": {
     "lean_approved_sites": 178,
     "lean_total_sites": 362,
+    "lean_certify_ok": true,
     "residual": 184
   },
+  "reference_passed": 8,
   "vectors": 105,
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
   "three_arm_passed": 105,
   "wasm_passed": 105,
   "mutations": [
