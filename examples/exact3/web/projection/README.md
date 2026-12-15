@@ -44,6 +44,11 @@ one CARGO_TARGET_DIR. The following modes isolate individual stages.
 * `./check.sh k` uses the committed vectors without any Rust source tree.
 * `./check.sh bench` runs the nine alternating pairs in baseline.json.
 * `./check.sh stock` repeats just the public builder check after a build.
+* `./check.sh all` runs the default check and then the mixed tests
+  serially. It collects both results in evidence.json. It exits nonzero
+  on the pinned test failures described in research.md. The committed
+  evidence combines separately run stages. A default check by itself
+  only records isolated and linked title results.
 * `./check.sh mixed` runs after the default build. It copies the Rust
   tree into scratch and replaces only escape and record_region_link
   with calls through the generated ABI. mixed.json records named tests
@@ -54,7 +59,7 @@ one CARGO_TARGET_DIR. The following modes isolate individual stages.
   controls, document and page. Keep the original seed for a rerun.
 
 Scaffolding consists of 280 lines of Rust oracle code and 45 of Rust
-adapter and tracing, plus 340 Python, 20 shell, 34 JavaScript and 250 K fixture
+adapter and tracing, plus 363 Python, 20 shell, 34 JavaScript and 250 K fixture
 lines under oracle. These and the unchanged base snapshot have no
 ported-line credit.
 
