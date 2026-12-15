@@ -81,8 +81,8 @@ thread, excluding the fault switch from per-test evidence. Calls made
 under another thread name cannot be attributed by this trace. A call to
 a helper alone cannot establish that the whole operation ran in K.
 
-The differential harness has 3,243 lines (1,899 Rust, 828 K tests,
-405 Python, 11 JavaScript and 100 mutation specifications). The adapter
-has 2,361 lines (1,718 Rust and 643 Python). check.sh adds 24 lines.
+The differential harness has 3,258 lines (1,899 Rust, 828 K tests,
+420 Python, 11 JavaScript and 100 mutation specifications). The adapter
+has 2,352 lines (1,718 Rust and 634 Python). check.sh adds 24 lines.
 The 1,591 vector rows and 44 independent mutation results are data. Generated bindings, the overlay and all
 harness code are excluded from the port count.

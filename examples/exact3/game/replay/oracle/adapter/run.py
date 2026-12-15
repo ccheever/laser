@@ -46,15 +46,6 @@ def integrate(s,r,run,evidence):
         results=[int(n) for n in re.findall(r'test result: ok. (\d+) passed',log)]
         assert len(results)>=4 and min(results[:2])>0 and sum(results[2:])>0
         counts[profile]={'replay':sum(results[:2]),'scenario':sum(results[2:])}
-        seen={}
-        for line in trace.read_text().splitlines():
-            test,name=line.split('\t')
-            seen.setdefault(test,set()).add(name)
-        tests=re.findall(r'^test (.+?) \.\.\. ok$',log,re.M)[:sum(results[:2])]
-        assert len(tests)==sum(results[:2])
-        calls={t:sorted(seen.get(t,set())-{'gr_fault'}) for t in tests}
-        evidence.setdefault('runtime',{})[profile]=dict(exports=sorted(set.union(*seen.values())),
-            replay_tests=calls,without_observed_export=[t for t,v in calls.items() if not v])
         print(profile,counts[profile],flush=True)
     evidence['integrated']=dict(profiles=counts, unchanged_inputs=len(inputs),
         scope='Selective Rust body replacement only. Remaining Rust owners prevent a crate rung 3 claim.')

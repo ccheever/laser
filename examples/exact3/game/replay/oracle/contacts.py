@@ -44,7 +44,22 @@ if '--run' not in sys.argv:
     answer = json.loads(result.read_text())
     assert data['passed'] and answer.pop('source_sha256') == data['source_sha256']
     calls = answer.pop('runtime')
+    profiles = data['rungs']['3']['integrated']['profiles']
+    data['runtime'] = {}
+    for name in ('release', 'debug'):
+        count = profiles[name]['replay']
+        log = (s / (name + '.txt')).read_text()
+        tests = re.findall(r'^test (.+?) \.\.\. ok$', log, re.M)[:count]
+        assert len(tests) == count
+        seen = {}
+        for line in (s / (name + '.tsv')).read_text().splitlines():
+            thread, export = line.split('\t')
+            seen.setdefault(thread, set()).add(export)
+        observed = {t: sorted(seen.get(t.removesuffix(' - should panic'), set()) - {'gr_fault'})
+                    for t in tests}
+        data['runtime'][name] = dict(exports=sorted(set.union(*seen.values())),
+            replay_tests=observed, without_observed_export=[t for t,v in observed.items() if not v])
     data['runtime'][profile] = calls
-    data['rungs']['3']['integrated']['profiles'][profile] = {'replay_lib': len(calls['replay_tests'])}
+    profiles[profile] = {'replay_lib': len(calls['replay_tests'])}
     data['commands'].append(answer)
     path.write_text(json.dumps(data, indent=2)+'\n')

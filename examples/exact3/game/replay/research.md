@@ -14,7 +14,7 @@ storage and allocate no heap per hash. Each streaming state comprises six
 64-bit words. This is a logical memory baseline, excluding stack spills,
 allocator and process RSS. K includes the checked native call. The first
 run took about 6.7 ms per K sample versus 5.7 ms
-in optimized Rust. In the [repeat](oracle/bench.csv) median elapsed time
+in optimized Rust. In the [initial repeat](oracle/bench-initial.csv) median elapsed time
 was 4,566,944 ns for K and 3,925,228 ns for Rust. Both showed substantial
 variation under concurrent load. The benchmark covers this digest only.
 For a process baseline I ran the paired bench's stock executable five
@@ -500,3 +500,19 @@ only generated wrappers after their checked return. It leaves Rust tests,
 fixtures and assertions alone. Calls from unnamed worker threads are
 excluded from individual test evidence. A named test can reach an export
 while a different part of its workload still depends on a Rust owner.
+
+The first trace join treated libtest's display suffix " - should panic"
+as part of the worker name. The raw logs use the function name alone.
+The final join removes this suffix for lookup and retains it in the test
+list. For example, the seeded seek panic reached 54 K entries. This fixes
+attribution without changing any test, result or wrapper.
+
+## Baseline at 378c10b8
+
+The [new digest samples](oracle/bench.csv) use rustc 1.100.1. The median
+of eleven pairs of 10,000 calls was 5,111,582 ns in Rust and 6,262,315 ns
+in K, including the checked boundary. K took about 22.5% longer on this
+workload. Five more executions of the paired binary under GNU time with
+format %M peaked at 3152, 3012, 2960, 3164 and 3024 KiB (median 3024).
+These are whole-process values for both arms. Scheduling changed during
+the run and neither time nor memory isolates replay of a full game.
