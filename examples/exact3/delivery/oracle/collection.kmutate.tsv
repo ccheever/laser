@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+collection.lsrk	4	1	s.len!=64	true	refused	6	if s.len!=64: return false
+collection.lsrk	4	1	!=	==	refused	8	if s.len!=64: return false
+collection.lsrk	13	1	not pinned	false	refused	6	if not pinned: return false
+collection.lsrk	13	1	not	(removed)	refused	6	if not pinned: return false
+collection.lsrk	23	1	or	and	refused	8	if j.len!=5 or j[0]!=done or done>7: return 13
+collection.lsrk	25	1	done==1	false	refused	8	if done==1:
+collection.lsrk	27	1	reply==0	false	refused	6	if reply==0: next=10
+collection.lsrk	31	1	and	or	refused	7	if done==5 and status==0: j[3]+=1
+collection.lsrk	35	1	j[1]==j[2] or j[4]==0	false	refused	7	if j[1]==j[2] or j[4]==0: next=6
+collection.lsrk	39	1	status!=0 and (done!=5 or status!=1)	false	refused	8	if status!=0 and (done!=5 or status!=1): next=11
+collection.lsrk	49	1	done==2 and status==1	true	refused	8	if done==2 and status==1: return 7
+collection.lsrk	50	1	done==2 and status==2	false	refused	8	if done==2 and status==2: return 5
+collection.lsrk	51	1	done==3 and status==1	true	refused	6	if done==3 and status==1: return 5
+collection.lsrk	51	1	==	!=	refused	7	if done==3 and status==1: return 5
+collection.lsrk	53	1	done==5 and status==1	true	refused	7	if done==5 and status==1: return 7
+collection.lsrk	66	1	done==7	false	refused	6	if done==7: return 9
+collection.lsrk	83	1	count==slots.len/32	true	refused	5	if count==slots.len/32: return 3
+collection.lsrk	95	1	j.len!=7 or done>20 or j[0]!=done	false	refused	7	if j.len!=7 or done>20 or j[0]!=done: return 24
+collection.lsrk	97	1	==	!=	refused	6	if done==2: j[4]=reply
+collection.lsrk	97	1	done==2	false	refused	7	if done==2: j[4]=reply
+collection.lsrk	99	1	done==7	true	refused	7	if done==7: j[2]=reply
+collection.lsrk	100	1	done==8 or done==11	false	refused	5	if done==8 or done==11:
+collection.lsrk	100	1	or	and	refused	7	if done==8 or done==11:
+collection.lsrk	115	1	status!=0	false	refused	6	if status!=0: op=23
+collection.lsrk	123	1	j.len!=1 or done>3	true	refused	9	if j.len!=1 or done>3: return 6
+collection.lsrk	125	1	<	<=	refused	6	if done<2: return done+1
+collection.lsrk	147	1	a<z	false	refused	6	if a<z: relation=1
+collection.lsrk	148	1	a>z	false	refused	9	if a>z: relation=2
+collection.lsrk	154	1	relation==1	false	refused	8	if relation==1:
+collection.lsrk	159	1	<	<=	refused	1	for j in 0..<shift:
+collection.lsrk	168	1	or	and	refused	7	if x!=y or sa.len!=sb.len or a.len!=b.len: return false
+collection.lsrk	168	1	!=	==	refused	7	if x!=y or sa.len!=sb.len or a.len!=b.len: return false
+collection.lsrk	170	1	false	true	refused	5	if sa[i]!=sb[i]: return false
+collection.lsrk	172	1	false	true	refused	7	if a[i]!=b[i]: return false
+collection.lsrk	198	1	state.len!=2 or src.len%32!=0 or state[1]>src.len/32	true	refused	7	if state.len!=2 or src.len%32!=0 or state[1]>src.len/32: return 3
+collection.lsrk	198	1	>	>=	refused	7	if state.len!=2 or src.len%32!=0 or state[1]>src.len/32: return 3
+collection.lsrk	198	1	or	and	refused	9	if state.len!=2 or src.len%32!=0 or state[1]>src.len/32: return 3
+collection.lsrk	204	1	added==3	false	refused	6	if added==3: return 2
+collection.lsrk	205	1	added==2	false	refused	7	if added==2: state[0]+=1
+collection.lsrk	213	1	not	(removed)	refused	8	if not del_digest_name(name): return false
