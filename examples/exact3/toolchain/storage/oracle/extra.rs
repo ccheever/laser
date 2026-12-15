@@ -177,3 +177,100 @@ pub fn records() {
         }
     }
 }
+
+use std::{
+    fs::{DirBuilder, OpenOptions, Permissions},
+    os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt, PermissionsExt},
+};
+type Files = BTreeMap<String, (Vec<u8>, bool)>;
+pub fn install_pairs() -> usize {
+    fn view<T>(r: Result<T>) -> std::result::Result<T, (&'static str, String, Option<String>)> {
+        r.map_err(|e| (e.code, e.reason, e.remedy))
+    }
+    fn snapshot(root: &Path) -> Vec<(String, u32, Vec<u8>)> {
+        let mut entries = Vec::new();
+        for item in fs::read_dir(root).unwrap() {
+            let p = item.unwrap().path();
+            let m = fs::symlink_metadata(&p).unwrap();
+            let name = p.file_name().unwrap().to_str().unwrap().to_string();
+            if m.is_dir() {
+                entries.push((name.clone(), m.mode(), vec![]));
+                for (n, mode, b) in snapshot(&p) {
+                    entries.push((format!("{name}/{n}"), mode, b))
+                }
+            } else {
+                entries.push((name, m.mode(), fs::read(&p).unwrap()))
+            }
+        }
+        entries.sort();
+        entries
+    }
+    let mut count = 0;
+    for test in 0..15 {
+        let a = Path::new("stock-install");
+        let b = Path::new("k-install");
+        for root in [a, b] {
+            if root.exists() {
+                fs::remove_dir_all(root).unwrap();
+            }
+            fs::create_dir(root).unwrap();
+            for n in 0..test % 3 {
+                fs::create_dir(root.join(format!(".abc.{}.{n}.stage", std::process::id())))
+                    .unwrap();
+            }
+        }
+        let stage_a = stage(a, "abc").unwrap();
+        let stage_b = driver::install(0, b, b, "abc", &[], false, false, false)
+            .unwrap()
+            .1;
+        assert_eq!(stage_a.file_name(), stage_b.file_name());
+        count += 1;
+        let plain = |p: &Path| p.join("manifest.json");
+        for content in [b"{}".as_slice(), b"other"] {
+            let r = write_private(&plain(&stage_a), content);
+            let k = driver::install(3, &plain(&stage_b), b, "", content, false, false, false)
+                .map(|_| ());
+            assert_eq!(view(r), view(k));
+            count += 1;
+        }
+        let files: Files = [
+            ("bin/x".to_string(), (vec![1, 2, 3], true)),
+            ("lib/y".to_string(), (vec![], false)),
+        ]
+        .into_iter()
+        .collect();
+        write_files(&stage_a, files.clone()).unwrap();
+        for (key, (bytes, exec)) in files {
+            driver::install(4, &stage_b.join(key), b, "", &bytes, false, false, exec).unwrap();
+        }
+        assert_eq!(snapshot(a), snapshot(b));
+        count += 1;
+        let dest = |p: &Path| {
+            p.join(if test % 5 == 4 {
+                "missing/cache"
+            } else {
+                "cache"
+            })
+        };
+        for root in [a, b] {
+            match test % 5 {
+                1 => fs::create_dir(dest(root)).unwrap(),
+                2 => {
+                    fs::create_dir(dest(root)).unwrap();
+                    fs::write(dest(root).join("won"), b"some").unwrap();
+                }
+                3 => fs::write(dest(root), b"file").unwrap(),
+                _ => {}
+            }
+        }
+        let expected = publish(&stage_a, &dest(a));
+        let got = driver::install(1, &stage_b, &dest(b), "", &[], false, false, false).map(|x| x.0);
+        assert_eq!(view(expected), view(got));
+        assert_eq!(snapshot(a), snapshot(b));
+        count += 1;
+        for root in [a, b] {
+            fs::remove_dir_all(root).unwrap();
+        }
+    }
+    count
+}

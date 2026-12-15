@@ -80,7 +80,7 @@ fn xtc_storage_cancel(which: u32) -> bool:
 
 pub fn test_xtc_storage_private() -> bool:
 	facets no_gc, fuel
-	if not xtc_keep_private(): return false
+	if not xtc_install_private() or not xtc_storage_edges() or not xtc_keep_private(): return false
 	if not xtc_storage_cancel(99) or not xtc_storage_cancel(7) or not xtc_storage_cancel(11): return false
 	if xtc_cache_stale(b".hash.1.0.stage",3600,true): return false
 	if not xtc_cache_stale(b".hash.1.0.stage",3601,true): return false
@@ -142,3 +142,150 @@ fn xtc_keep_private() -> bool:
 	if n!=as_u64(path.len) or not buf.as_slice().eq_at(0,b".exact/.gitignore.23.123000000004"): return false
 	if xtc_local_checked(origin: b"", cache: b"", read: b"[\x22\x22,\x22x\x22]", edit scratch: buf.as_mut_slice()): return false
 	return xtc_keep_trace(cancel: true, rename: false) and xtc_keep_trace(cancel: false, rename: false) and xtc_keep_trace(cancel: false, rename: true)
+
+fn xtc_storage_edges() -> bool:
+	facets no_gc, fuel
+	if not xtc_local_located(b"x9://"): return false
+	if not xtc_local_record_length(n: 65536, count: 65536): return false
+	if xtc_local_record_length(n: 65537, count: 65537): return false
+	var output: FixedArray[u8, 64]=fixed_new()
+	if xtc_local_record(origin: b"abcdefgh", cache: b"", edit dst: output.as_mut_slice().take_mut(7))!=0-1: return false
+	let msg=b"the cache directory disappeared"
+	let n=xtc_local_reason(tag: 14, path: b"cache", os: b"missing", limit: 0, edit dst: output.as_mut_slice())
+	if n!=as_u64(msg.len) or not output.as_slice().eq_at(0,b"the cache directory disappeared"): return false
+	var places: FixedArray[u64, 16]=fixed_new()
+	var ids: FixedArray[u64, 2]=fixed_new()
+	places[0]=1
+	places[1]=21
+	places[2]=17
+	places[15]=1
+	ids[0]=21
+	ids[1]=17
+	if xtc_local_overlap(places: places.as_slice(),ids: ids.as_slice(),outer_ok: 0,inner_ok: 0)!=2: return false
+	if xtc_local_overlap(places: places.as_slice(),ids: ids.as_slice(),outer_ok: 0,inner_ok: 1)!=0: return false
+	var a: FixedArray[u64, 8]=fixed_new()
+	var b: FixedArray[u64, 8]=fixed_new()
+	a[1]=493
+	b[1]=448
+	if not xtc_cache_stamp(held: a.as_slice(),pinned: b.as_slice()): return false
+	b[1]=420
+	if xtc_cache_stamp(held: a.as_slice(),pinned: b.as_slice()): return false
+	b[1]=493
+	for i in 0..<8:
+		if i==1: continue
+		a[i]=1
+		if xtc_cache_stamp(held: a.as_slice(),pinned: b.as_slice()): return false
+		a[i]=0
+	var j: FixedArray[u64, 32]=fixed_new()
+	var r: FixedArray[u64, 8]=fixed_new()
+	let input=b"\x00\x04\x00\x00\x00\x00\x00\x00\x00file"
+	if xtc_storage_row(input:, action: 0, edit j: j.as_mut_slice(), r: r.as_slice())!=4: return false
+	r[0]=1
+	r[3]=0x8000
+	if xtc_storage_row(input:, action: 1, edit j: j.as_mut_slice(), r: r.as_slice())!=5: return false
+	r[0]=2
+	r[1]=12
+	if xtc_storage_row(input:, action: 1, edit j: j.as_mut_slice(), r: r.as_slice())!=6: return false
+	r[0]=3
+	r[3]=0x4000
+	if xtc_storage_row(input:, action: 1, edit j: j.as_mut_slice(), r: r.as_slice())!=3: return false
+	if j[15]!=5 or j[2]!=12: return false
+	r[0]=4
+	if xtc_storage_row(input:, action: 1, edit j: j.as_mut_slice(), r: r.as_slice())!=0: return false
+	if xtc_storage_error(edit j: j.as_mut_slice(), op: 5, err: 13)!=0 or j[15]!=10: return false
+	var keep: FixedArray[u64, 16]=fixed_new()
+	var reply: FixedArray[u64, 5]=fixed_new()
+	keep[0]=5
+	keep[2]=2
+	keep[4]=2
+	keep[8]=2
+	keep[10]=1
+	reply[4]=3
+	if xtc_keep_step(action: 1, length: 0, links: false, edit j: keep.as_mut_slice(), reply: reply.as_slice())!=255: return false
+	reply[4]=2
+	if xtc_keep_step(action: 1, length: 0, links: false, edit j: keep.as_mut_slice(), reply: reply.as_slice())!=6: return false
+	reply[0]=1
+	if xtc_keep_step(action: 1, length: 0, links: false, edit j: keep.as_mut_slice(), reply: reply.as_slice())!=3: return false
+	if keep[2]!=3 or keep[10]!=0: return false
+	keep[0]=77
+	reply[0]=2
+	return xtc_keep_step(action: 1, length: 0, links: false, edit j: keep.as_mut_slice(), reply: reply.as_slice())==255
+
+// Marker durability has two different failure windows. Before rename
+// the old marker survives, after rename only the stage can be cleaned.
+fn xtc_install_flow(fault: u32) -> bool:
+	facets no_gc, fuel
+	let issued=b"\x01\x02\x03\x03\x04\x05\x05\x05\x06\x07\x08\x06\x09\x07\x08\x06\x0a\x0c"
+	var j: FixedArray[u64, 20]=fixed_new()
+	var r: FixedArray[u64, 3]=fixed_new()
+	var action: u32=0
+	var cleanup: u32=0
+	for i in 0..<19:
+		let op=xtc_cache_install(action:,kind: 2,held: false,durable: true,executable: false,content: b"xyz",previous: b"old",edit j: j.as_mut_slice(),reply: r.as_slice())
+		if op==0:
+			if j[12]!=0 or j[13]!=0 or j[14]!=0: return false
+			if fault==99: return i==18 and j[10]==0 and j[15]==1
+			if fault==5: return i==9 and j[10]==2 and j[15]==0
+			if fault==10 and j[15]!=0: return false
+			if fault==14 and j[15]!=1: return false
+			return i==fault+4 and j[10]==1 and j[11]==as_u64(fault+1)
+		if op==255 or i>=18: return false
+		if cleanup==0:
+			if op!=as_u32(issued[i]): return false
+			if i==3 and (j[3]!=1 or j[6]!=448): return false
+			if i==4 and j[6]!=384: return false
+			if i==7 and (j[4]!=1 or j[5]!=2): return false
+			if i==13 and j[2]!=4: return false
+		else:
+			if cleanup==1 and op!=6: return false
+			if cleanup==2 and op!=10: return false
+			if cleanup==3 and op!=12: return false
+			cleanup+=1
+		action=1
+		r[0]=j[1]
+		r[1]=0
+		r[2]=0
+		if i==2: r[1]=17
+		if i==5: r[2]=1
+		if i==6: r[1]=4
+		if i==7: r[2]=2
+		if i==fault:
+			cleanup=1
+			r[1]=5
+			if fault==5: action=2
+		if op==10: r[1]=13
+	return false
+
+fn xtc_publish_flow(exists: u32) -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64, 20]=fixed_new()
+	var r: FixedArray[u64, 3]=fixed_new()
+	var action: u32=0
+	for i in 0..<4:
+		let op=xtc_cache_install(action:,kind: 1,held: false,durable: false,executable: false,content: b"",previous: b"",edit j: j.as_mut_slice(),reply: r.as_slice())
+		if op==0:
+			if exists==1: return i==3 and j[10]==0 and j[15]==0
+			if exists==2: return i==1 and j[10]==0 and j[15]==1
+			if exists==3: return i==2 and j[11]==2
+			return i==2 and j[11]==1
+		if i==0 and op!=9: return false
+		if i==1 and op!=11: return false
+		if i==2 and op!=10: return false
+		action=1
+		r[0]=j[1]
+		r[1]=0
+		if i==0 and exists!=2: r[1]=5
+		if i==1 and exists==0: r[1]=2
+		if i==1 and exists==3: r[1]=13
+	return false
+
+fn xtc_install_private() -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64, 20]=fixed_new()
+	var r: FixedArray[u64, 3]=fixed_new()
+	j[0]=3
+	j[7]=1
+	if xtc_cache_install(action: 1,kind: 1,held: false,durable: false,executable: false,content: b"",previous: b"",edit j: j.as_mut_slice(),reply: r.as_slice())!=255: return false
+	for i in 0..<4:
+		if not xtc_publish_flow(i): return false
+	return xtc_install_flow(99) and xtc_install_flow(5) and xtc_install_flow(10) and xtc_install_flow(14)

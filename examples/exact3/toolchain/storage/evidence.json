@@ -2,7 +2,7 @@
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "source_sha256": "14289e13ddbf7cae35d00388d156016ca143afeb15a5c224b429ce4c13b84d10",
+  "source_sha256": "21884a6d216b492aba16cf694c29d80469eb199fc5cdee2ab3b9107752814785",
   "rungs": {
     "1": {
       "commands": [
@@ -69,10 +69,58 @@
         {
           "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
           "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
         }
       ],
-      "approved": 266,
-      "residual": 128
+      "approved": 840,
+      "residual": 480
     },
     "2": {
       "commands": [
@@ -82,6 +130,18 @@
         },
         {
           "command": "cargo rustc --offline --locked --release -- -L $WORK -l static=storage",
+          "exit": 0
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/release/xtc-storage-oracle keep",
+          "exit": 0
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/release/xtc-storage-oracle install",
+          "exit": 0
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/release/xtc-storage-oracle generated",
           "exit": 0
         },
         {
@@ -160,14 +220,108 @@
           "command": "node run.js",
           "exit": 1,
           "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
         }
       ],
-      "vectors": 133,
+      "keep_pairs": 22,
+      "install_pairs": 75,
+      "generated": [
+        {
+          "entry": "located",
+          "ok": 39013,
+          "refused": 960987,
+          "seed": 7311701074819178868
+        },
+        {
+          "entry": "require_origin",
+          "ok": 220871,
+          "refused": 779129,
+          "seed": 7311701074819178868
+        },
+        {
+          "entry": "record",
+          "ok": 450626,
+          "refused": 549374,
+          "seed": 7311701074819178868
+        },
+        {
+          "entry": "read_confined_optional",
+          "ok": 335570,
+          "refused": 664430,
+          "seed": 7311701074819178868
+        },
+        {
+          "entry": "read_confined",
+          "ok": 27430,
+          "refused": 972570,
+          "seed": 7311701074819178868
+        }
+      ],
+      "vectors": 161,
       "private_tests": 1,
-      "sha256": "6d847d857c73b9a378a41d363cea750511c48aee3daa76db6d42ab784aa0c697",
-      "three_arm": 133,
-      "wasm32": 133,
-      "refused": 13
+      "sha256": "cc68d2da264c332b8a0f45908ca214283801d807868c2570785fd79c94f784ef",
+      "three_arm": 161,
+      "wasm32": 161,
+      "refused": 25
     },
     "3": {
       "commands": [],

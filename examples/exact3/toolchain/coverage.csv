@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-toolchain/src/cache.rs,385,src,partial,2,storage/cache.lsrk storage/confined.lsrk,"Unix lock, key and stamp comparisons, stage spelling and age. Marker codec and installation pending."
+toolchain/src/cache.rs,385,src,partial,2,storage/cache.lsrk storage/confined.lsrk storage/install.lsrk,"K drives lock, private writes, stage and rename, restamp sync, name and stamp checks. Rust retains marker serde, hashing, enumeration and OS effects."
 toolchain/src/cache_windows.rs,130,src,partial,2,storage/cache.lsrk,"K converts file ticks, NT calls unported."
 toolchain/src/cache_windows_tests.rs,162,test,untouched,0,,Assigned to storage
 toolchain/src/local.rs,583,src,partial,2,storage/local.lsrk storage/confined.lsrk storage/record.lsrk storage/keep.lsrk,"K owns confined reads, identity predicates, record codec and publication. Rust performs OS calls and path resolution."

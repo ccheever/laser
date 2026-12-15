@@ -65,3 +65,21 @@ origin requirements, record encoding and both public confined reads.
 Filesystem pairs compare snapshots of the unmodified keep body against
 the K driver across regular files, missing names, links and non-text
 cache paths. All generated files live under the Cargo target directory.
+
+## Cache installation
+
+`xtc_cache_install` starts on a zeroed 20-word job. Choose stage,
+publish, restamp, write-private or write-payload by kind 0 through 4.
+The ticket, operating system error and count form a completion. The
+flags, contents and kind are immutable until terminal. A lock acquired
+by K and an unpublished stage have separate cleanup obligations. K owns
+exclusive-create retries, short writes, synchronization before and
+after rename, race classification and first-error selection. Publication
+is sticky even on a subsequent directory sync failure. See install.lsrk
+for request numbers. Cancellation applies to an unissued request.
+
+The driver still gets Rust's encoded completion marker. The serializer,
+marker reader, manifest admission, directory enumeration and hashing are
+outstanding. Unix tests compare exclusive staging, duplicate writes,
+modes and rename races with the original functions in scratch. The K
+test also injects failures at both syncs and cancellation during a write.

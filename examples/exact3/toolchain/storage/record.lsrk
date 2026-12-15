@@ -24,9 +24,13 @@ pub fn xtc_local_record(origin, cache: Slice[u8], edit dst: Slice[u8]) -> i64:
 	dst[end]=93
 	return as_i64(end)+1
 
+fn xtc_local_record_length(n: i64, count: u32) -> bool:
+	if n<0 or n>65536 or as_u32(n)!=count: return false
+	return true
+
 @export_abi
 pub fn xtc_local_checked(origin, cache, read: Slice[u8], edit scratch: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	let n=xtc_local_record(origin:, cache:, edit dst: scratch)
-	if n<0 or n>65536 or as_u32(n)!=read.len: return false
+	if not xtc_local_record_length(n:, count: read.len): return false
 	return base_compare(a: read, b: scratch.take(as_u32(n)))==0

@@ -48,8 +48,12 @@ def harvest():
     reference=body(local,'fn record(')+body(lib,'fn refuse(')+body(cache,'pub fn differs(')+body(cache,'fn names<A, B>')+body(win,'fn timestamp(')
     reference+=''.join(line+'\n' for line in local.splitlines() if line.startswith(('const RECORD:', 'const NO_LINKS:')))
     reference+=body(local,'pub(crate) fn keep(')
+    reference+=body(lib,'fn io(')
+    reference+=next(line for line in cache.splitlines() if line.startswith('const STAGE:'))+'\n'
+    for prefix in ('fn private_dir(', 'pub(crate) fn create_private_dir(', 'pub(crate) fn write_private(', 'fn write_files(', 'pub fn stage(', 'pub fn publish('):
+        reference+=body(cache,prefix)
     (work/'reference.rs').write_text(reference)
-    for name in ['driver.rs','main.rs','extra.rs','generated.rs','Cargo.lock']:
+    for name in ['driver.rs','installer.rs','main.rs','extra.rs','generated.rs','Cargo.lock']:
         shutil.copyfile(oracle/name,work/name)
     manifest=(oracle/'Cargo.toml').read_text().replace('reference/',str(tree.resolve())+'/')
     (work/'Cargo.toml').write_text(manifest)
@@ -57,6 +61,7 @@ def harvest():
     run(2,['cargo','rustc','--offline','--locked','--release','--','-L',work,'-l','static=storage'])
     exe=target/'release/xtc-storage-oracle'
     report['rungs']['2']['keep_pairs']=int(run(2,[exe,'keep']))
+    report['rungs']['2']['install_pairs']=int(run(2,[exe,'install']))
     results=[json.loads(row) for row in run(2,[exe,'generated']).splitlines()]
     assert len(results)==5 and all(r['ok']+r['refused']>=1_000_000 for r in results)
     report['rungs']['2']['generated']=results

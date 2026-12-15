@@ -15,6 +15,10 @@ fn main() {
         println!("{}", extra::compare_keep());
         return;
     }
+    if std::env::args().nth(1).as_deref() == Some("install") {
+        println!("{}", extra::install_pairs());
+        return;
+    }
     extra::emit();
     extra::records();
     let dir = Path::new("read-tree");

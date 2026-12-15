@@ -17,5 +17,11 @@
  ["if j[4]==0 and j[7]!=0:", "if j[4]!=0 and j[7]!=0:"],
  ["if err==4: return xtc_keep_issue", "if err==5: return xtc_keep_issue"],
  ["j[12]=1\n\t\tj[11]=0", "j[12]=0\n\t\tj[11]=0"],
- ["width: 9, at: 0", "width: 8, at: 0"]
+ ["width: 9, at: 0", "width: 8, at: 0"],
+ ["if op==3 and err==17:", "if op==3 and err==16:"],
+ ["if j[9]!=0 and j[19]==0:", "if j[9]==0 and j[19]==0:"],
+ ["if op==5 and err==4:", "if op==5 and err==3:"],
+ ["if err==2:\n\t\t\tlet source=j[16]", "if err==5:\n\t\t\tlet source=j[16]"],
+ ["j[6]=384", "j[6]=388"],
+ ["if j[13]!=0: return xtc_ci_ask", "if j[13]==0: return xtc_ci_ask"]
 ]

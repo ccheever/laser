@@ -262,3 +262,5 @@ pub(crate) fn keep(origin: &Path, cache: &Path, app: &Path) {
     assert_eq!(&j[8..12], &[0; 4]);
     observe();
 }
+
+include!("installer.rs");

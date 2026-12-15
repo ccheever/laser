@@ -26,6 +26,8 @@ with (base/'src/lib.rs').open('a') as f:
 sys.path.insert(0,str(here.parent.parent/'storage/oracle'))
 from overlay import install
 install(base)
+from audit import instrument,audit
+required=instrument(work/'xtc.rs',base/'src')
 env=os.environ.copy()
 env['XTC_LIB']=str(work)
 env.setdefault('CARGO_HOME',str(Path.home()/'.cargo'))
@@ -42,6 +44,9 @@ for crate in ['exact-toolchain',dependent]:
     storage=work/(crate+'.storage.calls')
     storage.write_text('')
     env['XTC_STORAGE_CALLS']=str(storage)
+    symbols=work/(crate+'.symbols')
+    symbols.write_text('')
+    env['XTC_SYMBOLS']=str(symbols)
     env['RUST_TEST_THREADS']='1' if crate=='exact-cli' else '2'
     if crate=='exact-cli':
         env['TMPDIR']=str(Path(env['XTC_SESSION_TMP']).resolve())
@@ -61,11 +66,16 @@ for crate in ['exact-toolchain',dependent]:
                  ignored=sum(int(t[2]) for t in tests),calls=len(hits),
                  payload_cases=sorted(set(t for t in hits if 'payload_tests::' in t)),
                  failures=[line for line in text.splitlines() if ' ... FAILED' in line])
+    summary.update(audit(symbols,required))
     if result.returncode:
         summary['output']=text[-1500:]
         summary['sample']=[line[:400] for line in text.splitlines()
                            if 'panicked at' in line or line.startswith('error')][:6]
     print(json.dumps(summary), flush=True)
+    if crate=='exact-toolchain' and summary['unreached']:
+        status=1
+    if crate==dependent and not summary['symbols']:
+        status=1
     if result.returncode or not tests or (crate=='exact-toolchain' and (not hits or not store_hits or len(summary['payload_cases'])<8)):
         status=1
 sys.exit(status)

@@ -213,3 +213,35 @@ compare the complete Rust result, while their stored request traces are
 observations of K, useful for regression testing only. There is no Windows
 host result. K owns the time conversion of the reference timestamp helper
 on synthetic tick counts. Rust still owns the NT calls and marker serde.
+
+## Generated comparisons and cache publication
+
+The byte generator starts from the stock fixtures, crosses image
+fragments, perturbs fields, saturates lengths and offsets, replaces
+byte ranges, varies paths and injects non-UTF-8. It compares the
+complete result for one million inputs per policy on four host targets,
+Android, two iOS binary kinds and two unsigned policies. All nine million
+matched. DLLs reached solely by directory traversal have fixed host
+comparisons. The generated suite does not create a million directories.
+
+Storage matched five million generated inputs split evenly between
+scheme recognition, origin checks, record serialization and both public
+confined reads. K quotes both paths with the shared JSON writer and
+drives ignore-rule creation, record publication and cleanup. The first
+overlay after these changes reached K 4,150 times in storage and 120 in
+payload. All 96 toolchain tests passed. The CLI hit storage twice, with
+166 passes and the same one diagnostic failure. A nested Python launcher
+also supplied an incompatible default SDK to the storage child. The
+launcher now passes the selected compatible CLT stubs to each child.
+
+In isolation the cache installer and storage built with 840 Lean-approved
+sites and 480 residual checks. A fresh harvest matched 161 vectors, 22
+pairs of app directory snapshots and 75 install comparisons, including
+name collisions, private writes, modes and losing a rename race. All
+three arms and Wasm passed the 161 cases and private tests, including
+simulated sync failures before and after publication. The replay refused
+25 targeted changes. Follow-up kmutate runs refused 35 out of 36 sampled
+changes after adding missing edge cases. The sole equivalent boundary
+change is in mutation-survivors.tsv. The cache marker serde operations,
+verification of the manifest and file hashes, and collection of metadata
+still run in Rust. There is no Windows execution claim.

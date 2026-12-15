@@ -13,6 +13,7 @@ def replace(text,name,body):
 def install(base):
     src=base/'src'
     shutil.copyfile(Path(__file__).with_name('driver.rs'),src/'xtc_storage.rs')
+    shutil.copyfile(Path(__file__).with_name('installer.rs'),src/'installer.rs')
     with (src/'lib.rs').open('a') as f:f.write('\n#[cfg(unix)]\nmod xtc_storage;\n')
     s=(src/'local.rs').read_text()
     ops={
@@ -94,14 +95,19 @@ def install(base):
     let p=tag as u32 as usize;
     let n=u32::from_le_bytes(buf[p..p+4].try_into().unwrap()) as usize;
     Err(differs(std::str::from_utf8(&buf[p+4..p+4+n]).unwrap(),reason))''')
-    s=s.replace('if exec { 0o755 } else { 0o644 }','crate::xtc::xtc_cache_mode(exec).unwrap()')
+    s=replace(s,'write_private','''    crate::xtc_storage::install(3,path,path,"",bytes,false,false,false).map(|_|())''')
+    s=replace(s,'write_files','''    for (name,(content,exec)) in files {
+        crate::xtc_storage::install(4,&root.join(name),root,"",&content,false,false,exec)?;
+    }
+    Ok(())''')
+    s=replace(s,'stage','''    crate::xtc_storage::install(0,cache,cache,hash,&[],false,false,false).map(|x|x.1)''')
+    s=replace(s,'publish','''    crate::xtc_storage::install(1,stage,directory,"",&[],false,false,false).map(|x|x.0)''')
+    s=replace(s,'restamp','''    let marker=serde_json::to_vec(&complete).map_err(io)?;
+    crate::xtc_storage::install(2,root.parent().expect("in a cache"),root,&complete.hash,&marker,held,durable,false).map(|_|())''')
     start=s.index('    let kept = |s: &Stamp|')
     end=s.index('\n}',start)
     s=s[:start]+'''    let raw=|s:&Stamp|[s.bytes,s.mode as u64,s.modified.0 as u64,s.modified.1 as u64,s.changed.0 as u64,s.changed.1 as u64,s.device,s.inode];
     Ok(marker.hash==hash && marker.files.values().zip(files.values()).all(|(a,b)|crate::xtc::xtc_cache_stamp(&raw(a),&raw(b)).unwrap()))'''+s[end:]
-    s=s.replace('let stage = cache.join(format!(".{hash}.{}.{n}{STAGE}", std::process::id()));','''let mut dst=vec![0;hash.len()+50];
-        let len=crate::xtc::xtc_cache_stage_name(hash.as_bytes(),std::process::id() as u64,n,&mut dst).unwrap() as usize;
-        let stage=cache.join(std::str::from_utf8(&dst[..len]).unwrap());''')
     start=s.index('        let stale = entry')
     end=s.index('            let _ = fs::remove_dir_all(entry.path());',start)
     s=s[:start]+'''        let elapsed=entry.metadata().and_then(|m|m.modified()).ok().and_then(|t|t.elapsed().ok());
