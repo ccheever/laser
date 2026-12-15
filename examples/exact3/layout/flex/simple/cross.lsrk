@@ -1,0 +1,105 @@
+// Measure the cross axis or ask for a replacement fragment. A loan
+// stays live across requests for percentages and leaf measurements.
+fn fx_i_stretch(it: Slice[u32], b,line: u32) -> u32:
+	return fx_i_bound(it:, axis: b, v: fx_i_offer(it:, axis: b, width: line))
+
+fn fx_i_cross_loan(d: Slice[u32], a: u32, again: bool, edit q: Slice[u32]) -> void:
+	let b=1-a
+	let main=fx_p_add(x: d[39], y: d[10+a])
+	var stretch=FX_OPT_NONE
+	if again:
+		stretch=fx_i_stretch(it: d, b:, line: d[94])
+		let reads=d[40]==FX_OPT_NONE and d[93]!=0
+		if reads and d[96]==2:
+			q[0]=5
+			q[1]=8
+			return
+		if stretch==d[42+b] and not (reads and d[96]!=0):
+			q[0]=1
+			return
+	else:
+		if d[88]!=0 and d[42+a]==main:
+			q[42]=d[42+b]
+			q[0]=1
+			return
+		if b==0 and d[40]==FX_OPT_NONE: return
+	if d[97]==0:
+		q[0]=2
+		q[1]=main
+		q[2]=stretch
+		return
+	if d[109]==0:
+		q[0]=4
+		return
+	fx_i_attach(d: d.tail(98), edit it: q.tail_mut(1))
+	if not again: q[42]=d[98+b]
+	q[0]=1
+
+@export_abi
+fn fx_i_cross(d: Slice[u32], edit q: Slice[u32]) -> void:
+	facets no_gc, fuel
+	requires d.len>=173 and q.len>=61
+	let a=d[61]
+	q[0]=0
+	if a>1: return
+	let b=1-a
+	for i in 0..<60: q[1+i]=d[i]
+	let again=d[95]!=0
+	if again and (d[25]&9)!=9:
+		q[0]=1
+		return
+	if (d[25]&8)!=0:
+		fx_i_cross_loan(d:, a:, again:, edit q:)
+		return
+	if (d[25]&4)!=0:
+		if d[97]==0:
+			q[0]=3
+			return
+		for i in 0..<60: q[1+i]=d[113+i]
+	else:
+		var cross=d[40]
+		if cross==FX_OPT_NONE:
+			var raw=d[10+b]
+			if (d[25]&64)!=0:
+				if a!=0: return
+				let ratio=LaAspectRatio(width: d[89], height: d[90])
+				let preferred=la_aspect_ratio_preferred(present: d[91]!=0, value: ratio)
+				if not preferred.ok or not preferred.present: return
+				let main=fx_p_add(x: d[39], y: d[10])
+				raw=as_u32(fx_s_ratio(ratio:, content: d[92]!=0, edges: d.tail(10), to: 1, v: as_i32(main)))
+			cross=fx_i_bound(it: d, axis: b, v: raw)
+		q[42]=cross
+		q[59]=0
+		q[60]=0
+	q[0]=1
+
+fn fx_i_baseline(it: Slice[u32], alt: u32) -> u32:
+	var index: u32=58
+	if (it[25]&8)!=0: index=48
+	if it[index]==0: return alt
+	return it[index+1]
+
+@export_abi
+fn fx_i_accumulate(d: Slice[u32], edit q: Slice[u32]) -> void:
+	facets no_gc, fuel
+	requires d.len>=73 and q.len>=8
+	let a=d[60]
+	for j in 0..<8: q[j]=d[61+j]
+	if a>1: return
+	if d[69]!=0:
+		let v=fx_p_add(x: d[63], y: d[64])
+		q[0]=as_u32(fx_larger(a: as_i32(v), b: as_i32(d[61])))
+		var sum=fx_s_long(d:, i: 67)+fx_i_sum(d: q, j: 0)
+		if d[70]!=0: sum=sum+fx_i_sum(d:, j: 71)
+		fx_s_put(edit q:, i: 6, x: sum)
+		return
+	fx_s_put(edit q:, i: 4, x: fx_s_long(d:, i: 65)+fx_i_sum(d:, j: 39))
+	let outer=fx_unit(fx_i_sum(d:, j: 41)+fx_s_margins(d: d.tail(12), a: 1-a))
+	q[0]=as_u32(fx_larger(a: as_i32(d[61]), b: outer))
+	if a==0 and d[22]==LA_ALIGN_ITEMS_BASELINE and (d[26]&5)==0:
+		let bl=fx_i_baseline(it: d, alt: d[41])
+		let ascent=fx_p_add(x: bl, y: d[12])
+		let descent=fx_p_add(x: fx_p_sub(x: d[41], y: bl), y: d[14])
+		q[1]=1
+		if d[62]==0 or as_i32(ascent)>as_i32(d[63]): q[2]=ascent
+		if d[62]==0 or as_i32(descent)>as_i32(d[64]): q[3]=descent

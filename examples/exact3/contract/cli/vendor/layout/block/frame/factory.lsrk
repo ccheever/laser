@@ -1,0 +1,68 @@
+// Public factories select independent capabilities. The caller keeps
+// typed function pointers, checkpoints and graph handles in their slots.
+fn lb_alignment_baseline(r: Slice[u32],edit d: Slice[u32]) -> void:
+	if r[2]!=0 and lb_ru_solver(tag: r[1])!=LA_SOLVER_BLOCK:
+		d[0]=1
+		d[1]=r[3]
+	else:
+		d[0]=r[4]
+		d[1]=r[5]
+
+fn lb_block_frame_new(r: Slice[u32],edit d: Slice[u32]) -> void:
+	d[0]=r[1]
+	d[1]=1
+	if r[1]==2:
+		d[2]=r[2]
+		d[3]=r[3]
+		d[4]=r[4]
+		d[5]=r[5]
+
+fn lb_register_block(edit d: Slice[u32]) -> void:
+	d[0]=1
+
+fn lb_block_factory(r: Slice[u32],edit d: Slice[u32]) -> void:
+	let choice=r[1]
+	if choice==0:
+		let _=lb_register_block(edit d:)
+		return
+	if choice<=3: d[0]=1
+	else: d[0]=2
+	if choice<=2: d[1]=1
+	if choice==1: d[2]=1
+	if choice>=5: d[3]=1
+	if choice==6: d[4]=1
+
+fn lb_block_frame_recycle(r: Slice[u32],edit d: Slice[u32]) -> void:
+	// A pooled frame may keep registrations and its spare child. The
+	// paragraph, line cursor, font work and arena loan end independently.
+	if r[1]==0:
+		d[0]=lb_ru_bit(v: r[2]==0)
+	else if r[1]==1:
+		d[0]=1
+		for i in 1..<9: d[i]=r[i+1]
+	else if r[1]==2: d[0]=lb_ru_bit(v: r[2]==0)
+	else if r[1]==3: d[0]=lb_ru_bit(v: r[2]!=0)
+	else if r[1]==4:
+		d[0]=lb_ru_bit(v: r[2]!=0)
+		d[1]=lb_ru_bit(v: r[3]!=0)
+
+fn lb_fr_basis(r: Slice[u32],edit d: Slice[u32]) -> void:
+	d[0]=r[1]
+	d[1]=r[2]
+	if r[8]!=0 and r[9]==LA_BREAK_RULES_COLUMN_CONTENT:
+		d[2]=r[6]
+		d[3]=r[7]
+		d[4]=1
+	else if r[5]!=0:
+		d[2]=r[3]
+		d[3]=r[4]
+
+fn lb_fr_ask(r: Slice[u32],edit d: Slice[u32]) -> void:
+	d[0]=lb_solver(display: r[1])
+	if r[2]==0: d[1]=lb_ru_bit(v: r[3]==1)
+	else if r[2]==1 and lb_is_orthogonal(parent: r[4],child: r[5]): d[1]=1
+	else:
+		d[1]=2
+		if r[6]!=0 and r[7]!=0:
+			d[2]=1
+			d[3]=r[8]

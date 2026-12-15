@@ -544,3 +544,94 @@ pub fn test_mac_build_cache_sequence() -> bool:
 	if mac_cache_part(tag:4,data:b"",edit state:st.as_mut_slice(),edit dst:dst.as_mut_slice())!=2: return false
 	if mac_sha256(data:b"1\x00pixelstest\x00a.swift\x00",edit dst:reference.as_mut_slice())!=64: return false
 	return base_compare(a:dst.as_slice(),b:reference.as_slice())==0
+
+pub fn test_mac_providers_rust_package() -> bool:
+	facets fuel
+	var tape: FixedArray[u32,96]=fixed_new()
+	var dst: FixedArray[u8,32]=fixed_new()
+	let s=b"{\"rust\":{\"module\":{\"package\":0,\"pack\\u0061ge\":\"one\\ntwo\"}}}"
+	if mac_rust_package(s:,edit tape:tape.as_mut_slice(),edit dst:dst.as_mut_slice())!=7: return false
+	if not dst.as_slice().eq_at(0,b"one\ntwo"): return false
+	if mac_rust_package(s:b"{}",edit tape:tape.as_mut_slice(),edit dst:dst.as_mut_slice())!= -1: return false
+	if mac_rust_package(s:b"{",edit tape:tape.as_mut_slice(),edit dst:dst.as_mut_slice())!= -2: return false
+	return mac_rust_package(s:,edit tape:tape.as_mut_slice(),edit dst:dst.as_mut_slice().take_mut(3))== -3
+
+pub fn test_mac_prebuilt_recipe() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,256]=fixed_new()
+	let data=b"\x01\x00\x00\x00x\x03\x00\x00\x00a\nb\x01\x00\x00\x00s"
+	let want=b"[[\"x\"],null,\"a\\nb\",null,[\"s\"]]"
+	if mac_recipe(data:,argc:1,sources:1,deployment:false,store:false,edit dst:dst.as_mut_slice())!=as_u64(want.len): return false
+	if not dst.as_slice().eq_at(0,want): return false
+	let second=b"[[],\"x\",\"a\\nb\",\"s\",[]]"
+	if mac_recipe(data:,argc:0,sources:0,deployment:true,store:true,edit dst:dst.as_mut_slice())!=as_u64(second.len): return false
+	return dst.as_slice().eq_at(0,second)
+
+pub fn test_mac_resources_destinations() -> bool:
+	facets fuel
+	if mac_dest(to:b"Resources/x/y")!=11 or mac_dest(to:b"Resource/x")!= -1: return false
+	if not mac_dest_components(tail:b"a/b c") or mac_dest_components(tail:b"a//x") or mac_dest_components(tail:b"x/"): return false
+	var rows: FixedArray[u8,32]=fixed_new()
+	if mac_reserve(key:b"a",path:b"A",leaf:false,used:0,edit records:rows.as_mut_slice().take_mut(4))!=11: return false
+	if mac_reserve(key:b"a",path:b"A",leaf:false,used:0,edit records:rows.as_mut_slice())!=11: return false
+	if mac_reserve(key:b"a",path:b"A",leaf:false,used:11,edit records:rows.as_mut_slice())!=11: return false
+	if mac_reserve(key:b"a",path:b"a",leaf:false,used:11,edit records:rows.as_mut_slice())!= -1: return false
+	if mac_reserve(key:b"a",path:b"A",leaf:true,used:11,edit records:rows.as_mut_slice())!= -1: return false
+	if mac_reserve(key:b"b",path:b"b",leaf:true,used:11,edit records:rows.as_mut_slice())!=22: return false
+	return mac_reserve(key:b"b",path:b"b",leaf:false,used:22,edit records:rows.as_mut_slice())== -1
+
+pub fn test_mac_admit_sequence() -> bool:
+	facets fuel
+	for i in 0..<9:
+		if mac_admit(previous:i,failed:false,origin:true,links:false,any_refusal:false)!=i+1: return false
+	for i in 1..<8:
+		if mac_admit(previous:i,failed:true,origin:false,links:true,any_refusal:false)!=11: return false
+	if mac_admit(previous:9,failed:false,origin:false,links:true,any_refusal:true)!=10: return false
+	if mac_admit(previous:9,failed:false,origin:true,links:true,any_refusal:true)!=12: return false
+	if mac_admit(previous:9,failed:false,origin:false,links:false,any_refusal:false)!=13: return false
+	if mac_admit(previous:10,failed:false,origin:false,links:true,any_refusal:true)!=12: return false
+	if mac_clipboard(required:false,origin:true)!=0 or mac_clipboard(required:true,origin:true)!=1: return false
+	return mac_clipboard(required:true,origin:false)==2
+
+pub fn test_mac_features_links() -> bool:
+	facets fuel
+	let href=mac_window_link(bits:0,field:1,literal:true,value:b"/x")
+	if href!=1 or mac_window_link(bits:href,field:1,literal:true,value:b"//x")!=0: return false
+	let shortcut=mac_window_link(bits:href,field:3,literal:true,value:b"Cmd+,")
+	if mac_window_link(bits:shortcut,field:0,literal:false,value:b"")!=1: return false
+	let denied=mac_window_link(bits:shortcut,field:2,literal:true,value:b"_self")
+	if mac_window_link(bits:denied,field:0,literal:false,value:b"")!=0: return false
+	if mac_window_link(bits:href,field:2,literal:true,value:b"_BLANK")!=7: return false
+	if mac_window_link(bits:href,field:2,literal:true,value:b"window-1")!=3: return false
+	if mac_window_link(bits:href,field:2,literal:true,value:b"_exact_file")!=7: return false
+	if mac_window_link(bits:href,field:2,literal:false,value:b"")!=7: return false
+	return mac_window_link(bits:7,field:0,literal:false,value:b"")==1
+
+pub fn test_mac_features_roles() -> bool:
+	facets fuel
+	if mac_menu_placement(value:b"a menu(b c) d",token:b"b",literal:true): return false
+	if not mac_menu_placement(value:b"a menu(b c) d",token:b"d",literal:true): return false
+	if not mac_menu_placement(value:b"a menu(b c",token:b"a",literal:true): return false
+	if not mac_menu_placement(value:b"",token:b"x",literal:false): return false
+	if not mac_editor_excluded(field:1,value:b"textarea") or not mac_editor_excluded(field:2,value:b"password"): return false
+	if mac_editor_excluded(field:1,value:b"password") or not mac_editor_excluded(field:3,value:b""): return false
+	let role=mac_segment_role(bits:0,field:1,literal:true,value:b"tablist",group:b"tablist",item:b"tab")
+	if role!=3: return false
+	let bits=mac_segment_role(bits:role,field:2,literal:false,value:b"",group:b"",item:b"")
+	if mac_segment_role(bits:,field:0,literal:false,value:b"",group:b"",item:b"")!=2: return false
+	return mac_segment_role(bits:role,field:0,literal:false,value:b"",group:b"",item:b"")==1
+
+pub fn test_mac_package_stages() -> bool:
+	facets fuel
+	if mac_ticket(previous:0,app:false,ok:true)!=2: return false
+	for i in 0..<7:
+		if mac_ticket(previous:i,app:true,ok:true)!=i+1: return false
+		if mac_ticket(previous:i,app:true,ok:false)!=0: return false
+	for i in 0..<13:
+		if mac_image_job(previous:i,signed:true,hardened:false,identity:true,notary:true,ok:true)!=i+1: return false
+		if mac_image_job(previous:i,signed:true,hardened:false,identity:true,notary:true,ok:false)!=0: return false
+	if mac_image_job(previous:0,signed:false,hardened:false,identity:false,notary:false,ok:true)!=4: return false
+	if mac_image_job(previous:0,signed:false,hardened:true,identity:true,notary:false,ok:true)!=1: return false
+	if mac_image_job(previous:1,signed:true,hardened:true,identity:true,notary:false,ok:true)!=4: return false
+	if mac_image_job(previous:7,signed:true,hardened:false,identity:false,notary:true,ok:true)!=10: return false
+	return mac_image_job(previous:7,signed:false,hardened:false,identity:false,notary:false,ok:true)==11

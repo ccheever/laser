@@ -1,0 +1,16 @@
+// At a leaf the first read chooses whether to visit every tuple.
+// Check each new shape before asking the CSS printer or another tuple.
+// 0 finish plain, 1 finish with a theme read, 2 request next, 3 refuse,
+// 4 malformed progress. The paired-value bit may grow across tuples.
+@export_abi
+pub fn web_modes_leaf_step(names, count, seen, first, shadows, flags, current: u32) -> u32:
+	if seen==0 or seen>count: return 4
+	if (first&3)!=(flags&3) or shadows!=current: return 3
+	if names==0: return 0
+	if seen<count: return 2
+	return 1
+
+// A theme-free plan requires neither expression visits nor parent scans.
+@export_abi
+pub fn web_modes_start_ink(names, sites: u32) -> bool:
+	return names!=0 and sites!=0

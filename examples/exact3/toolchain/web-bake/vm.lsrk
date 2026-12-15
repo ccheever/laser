@@ -13,6 +13,7 @@ fn wb_enter(s: Slice[u8], index: Slice[u32], edit stack: Arena[u64], edit frames
 	let groups=wb_nat(s:, edit p:)
 	var results: u32=0
 	if (sig&0xff0000)!=0: results=1
+	if (sig&0x80000000)!=0: results=(sig>>16)&32767
 	if not frames.push(WbFrame(kind: 16, start: 0, end: m.pc, base:, locals: m.fp, results:)): return false
 	for j in 0..<groups:
 		let n=wb_nat(s:, edit p:)
@@ -36,9 +37,10 @@ fn wb_jump(edit stack: Arena[u64], edit frames: Arena[WbFrame], edit m: WbMachin
 		m.pc=f.start
 		m.sp=f.base
 		return true
-	if f.results==1:
-		if m.sp==f.base: return false
-		stack[f.base]=stack.at(m.sp-1)
+	if f.results>m.sp-f.base: return false
+	let src=m.sp-f.results
+	for i in 0..<f.results:
+		stack[f.base+i]=stack.at(src+i)
 	m.sp=f.base+f.results
 	m.pc=f.end
 	if f.kind==16:

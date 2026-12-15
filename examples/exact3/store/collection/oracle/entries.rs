@@ -47,6 +47,12 @@ fn boundary_changes() {
     assert!(col_projection(2, true, 1, 2).unwrap());
     assert!(col_offer(b"a", b"a", b"b", true, true).unwrap());
     assert!(col_notice_end(true, 7, 7).unwrap());
+    // The integrated walk now calls this helper inside K. Exercise
+    // the exported binding directly for the early-return control.
+    assert_eq!(col_notice_actions(false, true, true).unwrap(), 1);
+    assert_eq!(col_notice_actions(true, false, true).unwrap(), 0);
+    assert_eq!(col_notice_actions(false, false, true).unwrap(), 2);
+    assert_eq!(col_notice_actions(false, false, false).unwrap(), 0);
     assert_eq!(col_ticket_filter(&mut [0; 12], &[], 0, 0).unwrap(), 0);
     assert_eq!(col_stamp(&[], &[], 1, b"k").unwrap(), 0);
 }

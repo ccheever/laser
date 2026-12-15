@@ -1,0 +1,36 @@
+fn xcli_c_unknown(g, line, target: Slice[u8], edit row: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let at=xcli_target_at(line:, target:)
+	var p: u32=0
+	xcli_p_u(edit d: dst, edit p:, x: 1)
+	xcli_p_u(edit d: dst, edit p:, x: 1)
+	if not xcli_p_unknown(edit d: dst, edit p:, g:, line:, local_flags: 0, verb: 0, at:, flag: false, edit row:): return -1
+	if p>dst.len: return -1
+	return as_i64(p)
+
+@export_abi
+pub fn xcli_help(g, line, target: Slice[u8], present: bool, edit row: Slice[u32], edit text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var size: u64=0
+	if present:
+		let op=xcli_p_find(g:, list: g.read_u32_le(4), text: target)
+		if op==0: return xcli_c_unknown(g:, line:, target:, edit row:, edit dst:)
+		size=xcli_verb(data: g, row: op, edit dst: text)
+	else: size=xcli_top(data: g, edit dst: text)
+	if size>as_u64(text.len): return -1
+	let n=as_u32(size)
+	var p: u32=0
+	xcli_p_u(edit d: dst, edit p:, x: 0)
+	let start=p
+	p+=4
+	xcli_p_b(edit d: dst, edit p:, s: b"{\x22text\x22:")
+	if not xcli_c_quoted(edit d: dst, edit p:, s: text.take(n)): return -1
+	xcli_p_b(edit d: dst, edit p:, s: b",\x22verb\x22:")
+	if present:
+		if not xcli_c_quoted(edit d: dst, edit p:, s: target): return -1
+	else: xcli_p_b(edit d: dst, edit p:, s: b"null")
+	xcli_p_b(edit d: dst, edit p:, s: b"}")
+	xcli_p_close(edit d: dst, p:, start:)
+	xcli_p_s(edit d: dst, edit p:, s: text.take(n))
+	if p>dst.len: return -1
+	return as_i64(p)

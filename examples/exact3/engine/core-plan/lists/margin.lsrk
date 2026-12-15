@@ -70,3 +70,9 @@ pub fn cp_margin_resolve(m:Slice[u64],port:u64,edit dst:Slice[u64]) -> u32:
 		if m[i+2]==1:
 			dst[i]=f64_to_bits(f64_from_bits(port)*f64_from_bits(m[i])/100.0)
 	return 0
+
+@export_abi
+pub fn cp_lists_default(edit dst:Slice[u64]) -> u32:
+	if dst.len<4: return 2
+	cp_lists_store(m:cp_margin_default(),edit dst:)
+	return 0

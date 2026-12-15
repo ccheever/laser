@@ -25,6 +25,100 @@ for (const arg of process.argv.slice(2)) {
         words[1] = 3
         assert.equal(instance.exports.laser_fx_sides_contract(start, start+8), 4, 'four-word precondition')
     }
+    if (kind === 'simple' && instance.exports.laser_fx_i_gate) {
+        const e = instance.exports
+        const d = new Uint32Array(memory.buffer,start,1024)
+        for (const [fn,n,k] of [['i_gate',8,4],['i_metrics',106,28],['i_child',144,64],['i_natural',119,61],['i_line',117,20],['i_accumulate',73,8],['i_cross',173,61],['i_place',137,16],['i_reuse',4,3],['i_include',68,16],['i_publish',69,24]]) {
+            for (const [a,b] of [[n-1,k],[n,k-1],[n,k]]) {
+                d.fill(0)
+                d.set([start+32,a,start+2048,b])
+                d[512+k] = 0xfeedbeef
+                const args = fn==='i_gate' ? [255,start] : [start]
+                assert.equal(e['laser_fx_'+fn](...args,start+8),a===n && b===k ? 0 : 4,fn+' capacity')
+                assert.equal(d[512+k],0xfeedbeef,fn+' output boundary')
+            }
+        }
+        d.fill(0)
+        d.set([start+32,8,start+2048,4])
+        d.set([0,1,1,0,1],8)
+        assert.equal(e.laser_fx_i_gate(0,start,start+8),0)
+        assert.equal(d[512],0,'provisional answer')
+        d.set([1,8,0,1,1,1,1],8)
+        assert.equal(e.laser_fx_i_gate(4,start,start+8),0)
+        assert.equal(d[514],0,'already validated')
+        d.fill(0)
+        d.set([start+32,106,start+2048,28])
+        d[8+98]=1
+        d[8+105]=1
+        d[512]=123
+        assert.equal(e.laser_fx_i_metrics(start,start+8),0)
+        assert.equal(d[512],0,'missing child style')
+        d[1]=144
+        d[3]=64
+        d[8+101]=2
+        d[512]=123
+        assert.equal(e.laser_fx_i_child(start,start+8),0)
+        assert.equal(d[512],0,'invalid main axis')
+        for (const [fn,n,k,fields] of [
+            ['i_cross',173,61,[[61,2],[40,99]]],
+            ['i_accumulate',73,8,[[60,2],[39,100],[41,10]]],
+            ['i_line',117,20,[[19,11],[108,2]]],
+            ['i_line',117,20,[[19,14],[11,20],[114,1],[115,1]]],
+        ]) {
+            d.fill(0)
+            d.set([start+32,n,start+2048,k])
+            for (const [i,v] of fields) d[8+i]=v
+            assert.equal(e['laser_fx_'+fn](start,start+8),0)
+            assert.ok(d.subarray(512,512+k).every(x=>x===0),fn+' rejects invalid index')
+        }
+        // The ABI accepts signed raw borders. An explicit zero Px
+        // minimum skips resolution even if the original edge is negative.
+        for (const [fn,n,k,slot] of [['i_metrics',106,28,8],['i_child',144,64,17]]) {
+            d.fill(0)
+            d.set([start+32,n,start+2048,k])
+            d[8+2]=1
+            d[8+3]=2
+            d[8+19]=0xffffffff
+            d[8+56]=1
+            d[8+98]=1
+            assert.equal(e['laser_fx_'+fn](start,start+8),0)
+            assert.equal(d[512],1)
+            assert.equal(d[512+slot],0xffffffff,'signed border with zero minimum')
+        }
+        // These private snapshots bypass caller filtering. A static
+        // item can carry an authored inset. A natural baseline may
+        // overflow the new height when the line stretches a leaf.
+        for (const [flags,baseline] of [[5,17],[4,31],[1,31]]) {
+            d.fill(0)
+            d.set([start+32,137,start+2048,16])
+            const row=d.subarray(8)
+            row[18]=row[19]=row[20]=row[21]=row[40]=0x80000000
+            row[25]=flags
+            row[41]=21
+            row[58]=1
+            row[59]=31
+            row[89]=1
+            row[99]=17
+            row[132]=1
+            row[133]=0x3f800000
+            assert.equal(e.laser_fx_i_place(start,start+8),0)
+            assert.equal(d[512],1)
+            assert.equal(d[517],0,'inset on a static child')
+            assert.equal(d[525],baseline,'stretched leaf baseline')
+        }
+        d.fill(0)
+        d.set([start+32,68,start+2048,16])
+        d[8+66]=1
+        d[8+67]=2
+        assert.equal(e.laser_fx_i_include(start,start+8),0)
+        assert.equal(d[526],0,'unproved child invalidates the accumulated proof')
+        d.fill(0)
+        d.set([start+32,69,start+2048,24])
+        d[8+54]=1431655765
+        assert.equal(e.laser_fx_i_publish(start,start+8),0)
+        assert.equal(d[518],0xffffffff,'saturating work charge')
+        assert.equal(d[519],2,'unproved parent')
+    }
     if (kind === 'patch' && instance.exports.laser_fx_p_rule) {
         const e = instance.exports
         const d = new Uint32Array(memory.buffer,start,512)

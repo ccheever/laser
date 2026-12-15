@@ -43,6 +43,8 @@ pub fn sw_clean_visit(edit s: Slice[u64], file: u32, used, live: u64, values, ac
 		s[0]+=used
 		s[1]+=live
 	if active:
+		s[3]=used
+		s[4] = live
 		s[2]=as_u64(file)+1
 		s[6]=1
 		return true

@@ -1,0 +1,96 @@
+@export_abi
+pub fn ce_paragraph_hyphens(value:u32) -> u32:
+	if value>=1 and value<=3: return value-1
+	return 1
+
+@export_abi
+pub fn ce_field_white_space(field:bool,authored:u32) -> u32:
+	if field and not sc_preserves(authored): return 1
+	return authored
+
+fn ce_viewport_wire(v,maximum:u32) -> u32:
+	if v>maximum: return 0
+	return v
+
+fn ce_viewport_white(typography,fallback:u32) -> u32:
+	if typography!=0: return ce_viewport_wire(v:typography,maximum:4)
+	if fallback==1: return 2
+	if fallback==2: return 4
+	if fallback==3: return 1
+	if fallback==4: return 3
+	return 0
+
+@export_abi
+pub fn ce_measure_style(edit dst:Slice[u32]) -> bool:
+	if dst.len<4: return false
+	let base=sc_initial()
+	dst[0]=f32_to_bits(base.size)
+	dst[1]=base.weight
+	dst[2]=base.style
+	dst[3]=f32_to_bits(base.stretch)
+	return true
+
+@export_abi
+pub fn ce_measure_paragraph(edit dst:Slice[u32]) -> bool:
+	if dst.len<6: return false
+	let p=sc_paragraph(sc_initial())
+	dst[0]=p.direction
+	dst[1]=p.align
+	dst[2]=p.clamp
+	dst[3]=p.white
+	dst[4]=p.overflow
+	dst[5]=p.hyphens
+	return true
+
+// Min-content takes priority even for a nonfinite width. Zero is
+// definite, one is max-content, two is min-content as in ScAxis.
+@export_abi
+pub fn ce_viewport_offer(minimum:bool,width:u32) -> u32:
+	if minimum: return 2
+	if core_env_finite(width): return 0
+	return 1
+
+// Request words in order are direction, align+1, field, clamp, overflow,
+// legacy overflow, wrap, trim, edge, wrap style, hyphens+1, white, legacy
+// white, min-content, width, run count. Zero runs uses the strut itself.
+@export_abi
+pub fn ce_measure_points(r:Slice[u32],edit dst:Slice[u32]) -> bool:
+	if r.len<16 or dst.len<13: return false
+	var align:u32=4
+	if r[1]>=1 and r[1]<=6: align=r[1]-1
+	dst[0]=r[0]
+	dst[1]=sc_physical(align:,dir:r[0])
+	dst[2]=r[3]
+	dst[3]=ce_field_white_space(field:r[2]!=0,authored:ce_viewport_white(typography:r[11],fallback:r[12]))
+	dst[4]=ce_viewport_wire(v:r[4],maximum:1)
+	if r[4]==0 and r[5]==1: dst[4]=1
+	dst[5]=ce_paragraph_hyphens(r[10])
+	dst[6]=ce_viewport_wire(v:r[6],maximum:2)
+	dst[7]=ce_viewport_wire(v:r[7],maximum:3)
+	dst[8]=ce_viewport_wire(v:r[8],maximum:6)
+	dst[9]=ce_viewport_wire(v:r[9],maximum:1)
+	dst[10]=ce_viewport_offer(minimum:r[13]!=0,width:r[14])
+	dst[11]=r[14]
+	dst[12]=r[15]
+	return true
+
+// Keep the binary32 payload intact, including a present zero line height.
+// A run can override its strut's leading, never its other style defaults.
+@export_abi
+pub fn ce_viewport_run(size,weight,slant,family,numeric,spacing:u32,leading:bool,line:u32,parent:bool,inherited:u32,edit dst:Slice[u32]) -> bool:
+	if dst.len<8: return false
+	dst[0]=size
+	dst[1]=weight
+	dst[2]=ce_viewport_wire(v:slant,maximum:1)
+	dst[3]=family
+	dst[4]=numeric
+	dst[5]=spacing
+	dst[6]=0
+	dst[7]=inherited
+	if parent or leading: dst[6]=1
+	if leading: dst[7]=line
+	return true
+
+@export_abi
+pub fn ce_viewport_shown(hyphens:u32,text:Slice[u8],edit dst:Slice[u8]) -> u32:
+	return sc_shown(hyphens:,s:text,edit dst:)

@@ -1,6 +1,6 @@
 // K owns sorted insertion and removal. Payloads do not cross the ABI.
 // The key lane is private. Each move returned by K has one payload move.
-#[derive(Default)]
+#[derive(Debug,Default)]
 pub(super) struct Tickets {
     keys: Vec<u64>,
     slots: Vec<Call<CapabilityInfo>>,

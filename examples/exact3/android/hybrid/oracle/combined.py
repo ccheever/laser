@@ -48,14 +48,18 @@ def joined(work, landed):
     local = {p.name for p in paths if p.name != "types.lsrk"}
     shared_types = (ROOT / "types.lsrk").read_bytes()
     sums = re.findall(rb"^pub sum (\w+):", shared_types, re.M)
+    if not os.getenv("KMUTATE_ROOT"):
+        snapshots = sorted((ROOT/"../../base/snapshot").glob("[0-9][0-9][0-9]"))
+        for folder in [ROOT, *(ROOT/group for group in landed)]:
+            base = folder/"vendor/base"
+            for vendor in sorted(base.rglob("*.lsrk")):
+                name = vendor.relative_to(base)
+                same = [d.name for d in snapshots if (d/name).is_file()
+                        and (d/name).read_bytes()==vendor.read_bytes()]
+                print(vendor.relative_to(ROOT), "matches", same, flush=True)
+                assert snapshots and snapshots[-1].name in same, vendor
     for path in paths:
         body = path.read_bytes()
-        if path.parent.name=="base" and path.parent.parent.name=="vendor" and not os.getenv("KMUTATE_ROOT"):
-            snapshots = sorted((ROOT/"../../base/snapshot").glob("[0-9][0-9][0-9]"))
-            same = [d.name for d in snapshots if (d/path.name).is_file()
-                    and (d/path.name).read_bytes()==body]
-            print(path.relative_to(ROOT), "matches", same, flush=True)
-            assert snapshots and snapshots[-1].name in same, path
         if path == ROOT / "navigation/vendor/route/project.lsrk":
             # The only route declaration entries_delta consumes.
             bit, = [l for l in body.splitlines() if l.startswith(b"const RT_PLACEHOLDER_VISIT_BIT:")]
@@ -160,7 +164,7 @@ def main():
         else:
             cwd = group_copy(group)
             cmd = ["bash", "./check.sh"]
-            if mode == "audit" and group == "navigation":
+            if mode == "audit" and (group == "navigation" or "oracle/group.py" in (cwd/"check.sh").read_text()):
                 cmd.append("audit")
         print("+", group, *cmd, flush=True)
         if group != "lead":
@@ -177,8 +181,15 @@ def main():
                 continue
             evidence = json.loads(path.read_text())
             report["evidence"] = f"{group}/evidence.json"
+            if "oracle/group.py" in (cwd/"check.sh").read_text():
+                with (ROOT / "GROUPS.tsv").open() as manifest:
+                    rows = csv.DictReader(manifest,delimiter="\t")
+                    owned = any(r["group"]==group and r["state"] in ("done","lead") for r in rows)
+                if owned:
+                    shutil.copyfile(path, ROOT / group / "evidence.json")
+                    report.update(vectors=evidence["replay"]["vectors"],wasm=evidence["wasm"],
+                                  native=evidence["native"],faults=len(evidence["faults"]))
             if group == "navigation":
-                # Both the field and navigation groups belong to this lead.
                 shutil.copyfile(path, ROOT / group / "evidence.json")
                 if not info["checks"]["lead"]["exit"]:
                     program = ROOT / group / "oracle/wasm.js"

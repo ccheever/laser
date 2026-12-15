@@ -118,6 +118,10 @@ pub(crate) fn launchable(
         target,
     )
     .unwrap();
+    launch_error(status,package,min,target,activity)
+}
+
+fn launch_error(status:u32,package:&str,min:u32,target:u32,activity:&str)->Result<()> {
     let (name, value) = match status {
         0 => return Ok(()),
         1 => ("package", package.to_string()),
@@ -140,4 +144,43 @@ pub(crate) fn no_driver(symbols: &str) -> Result<()> {
             &symbols[(span >> 32) as usize..span as u32 as usize]
         )),
     }
+}
+
+pub(crate) fn exports(symbols: &str, delivery: bool) -> Result<()> {
+    if crate::ffi::at_exports(symbols.as_bytes(), delivery).unwrap() {
+        return Ok(());
+    }
+    let mut spans = vec![0; symbols.len() / 2 + 1];
+    let n = usize::try_from(crate::ffi::at_export_list(symbols.as_bytes(), &mut spans).unwrap())
+        .unwrap();
+    let actual: Vec<_> = spans[..n]
+        .iter()
+        .map(|&s| &symbols[(s >> 32) as usize..s as u32 as usize])
+        .collect();
+    let mut names = [0; 4096];
+    let m = usize::try_from(crate::ffi::at_export_names(delivery, &mut names).unwrap()).unwrap();
+    let expected: Vec<_> = std::str::from_utf8(&names[..m])
+        .unwrap()
+        .split('\0')
+        .collect();
+    Err(format!(
+        "unexpected release exports {actual:?}; expected only {expected:?}"
+    ))
+}
+
+pub(crate) fn native_extraction(tree: &str) -> Result<()> {
+    if crate::ffi::at_extract_ok(tree.as_bytes()).unwrap() {
+        return Ok(());
+    }
+    Err(
+        "android:extractNativeLibs must be explicitly false on application; rebuild the manifest"
+            .into(),
+    )
+}
+
+pub(crate) fn half(bytes: &[u8], at: usize) -> u16 {
+    crate::ffi::at_read_half(bytes, at.try_into().unwrap())
+        .unwrap()
+        .try_into()
+        .unwrap()
 }

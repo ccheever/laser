@@ -1,0 +1,92 @@
+from "types.lsrk" import WebDrawings
+
+@export_abi
+pub fn web_draw_enabled(names: Slice[u8]) -> bool:
+	return names.len!=0
+
+@export_abi
+pub fn web_draw_any_surface(draw,world,motion,media,modules: bool) -> bool:
+	return draw or world or motion or media or modules
+
+@export_abi
+pub fn web_draw_can_share_data(draw,world,motion,media,share: bool) -> bool:
+	return not web_draw_any_surface(draw:,world:,motion:,media:,modules: false) and share
+
+// The caller passes the plan's tag and the optional surface separately.
+// Return the zero-based layout slot, or -1 for a world fallback.
+@export_abi
+pub fn web_draw_admits(names,name: Slice[u8],node: u8,has: bool) -> i64:
+	if node!=10 or not has: return -1
+	if not web_draw_text(name): return -2
+	let drawings=WebDrawings(by_name: 0,carrier: 0)
+	var pos=drawings.by_name
+	var index: i64=0
+	while pos<names.len:
+		let span=web_draw_span(s: names,edit pos:)
+		if span.start==0: return -2
+		if span.count==name.len and web_draw_matches(s: names,at: span.start,word: name): return index
+		index+=1
+	return -1
+
+@export_abi
+pub fn web_draw_on_route(slot: i64,included: bool) -> bool:
+	return slot>=0 and included
+
+// Each nonnegative response requests the argument at that ordinal. -2
+// requests the appended world scale. -1 ends the sequence.
+@export_abi
+pub fn web_draw_codes(slot: i64,count: u32,scale: bool,ordinal: u32) -> i64:
+	var n: u32=0
+	if slot>=0: n=count
+	if ordinal<n: return as_i64(ordinal)
+	if ordinal==n and scale: return -2
+	return -1
+
+@export_abi
+pub fn web_draw_children(site,index: u32,args,children: Slice[u8],edit dst: Slice[u8]) -> i64:
+	if not web_draw_text(children): return -2
+	var buf: Arena[u8]=arena_new(0)
+	if not web_draw_put(edit buf:, s: b"[{tag:'canvas',key:'c"): return -1
+	if not web_draw_num(edit buf:, x: as_u64(site)): return -1
+	if not web_draw_put(edit buf:, s: b"'+k,attrs:{},children:[],draw:["): return -1
+	if not web_draw_num(edit buf:, x: as_u64(index)): return -1
+	if not web_draw_put(edit buf:, s: b",["): return -1
+	var pos: u32=0
+	while pos<args.len:
+		if pos!=0:
+			if not web_draw_put(edit buf:, s: b","): return -1
+		let span=web_draw_span(s: args,edit pos:)
+		if span.start==0: return -2
+		if not web_draw_put_span(edit buf:,s: args,span:): return -1
+	if not web_draw_put(edit buf:, s: b"]]},..."): return -1
+	if not web_draw_put(edit buf:, s: children): return -1
+	if not web_draw_put(edit buf:, s: b"]"): return -1
+	return web_draw_copy(s: buf.as_slice(),edit dst:)
+
+// Synchronous host steps. An empty response authorizes the next effect.
+// Preserve the Rust order: never inspect memory_pages before the file read.
+@export_abi
+pub fn web_draw_request(name,detail: Slice[u8],step: u32,flags: u32,pages: u64,edit dst: Slice[u8]) -> i64:
+	if not web_draw_text(name) or not web_draw_text(detail): return -2
+	if step==0:
+		if flags!=0: return 0
+		return web_draw_copy(s: b"web_drawers needs an object keyed by surface name",edit dst:)
+	if step==1 and (flags&1)==0:
+		if (flags&2)==0: return web_draw_copy(s: b"web_drawers needs a wasm file",edit dst:)
+		return 0
+	if step==2 and (flags&1)==0:
+		if (flags&2)==0: return web_draw_copy(s: b"Keep the drawer inside the app",edit dst:)
+		return 0
+	if step==3 and (flags&1)==0 and pages>=1 and pages<=65536: return 0
+	if step>4: return -3
+	var buf: Arena[u8]=arena_new(0)
+	if not web_draw_put(edit buf:, s: b"Drawer "): return -1
+	if not web_draw_put(edit buf:, s: name): return -1
+	if not web_draw_put(edit buf:, s: b": "): return -1
+	if step==1:
+		if not web_draw_put(edit buf:, s: b"remove args from web_drawers; the Contract call supplies the layout"): return -1
+	else if step==3 and (flags&1)==0:
+		if not web_draw_put(edit buf:, s: b"declare the fixed memory in memory_pages"): return -1
+	else:
+		if not web_draw_put(edit buf:, s: detail): return -1
+	return web_draw_copy(s: buf.as_slice(),edit dst:)

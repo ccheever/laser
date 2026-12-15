@@ -1,0 +1,175 @@
+// Syntax tag numbers follow vendor/syntax/shared.lsrk. A layout copies
+// constant punctuation and keys. $Xn visits field n as X. # % & @ print
+// u32, f64, bool and i32. ? ~ * ^ guard present, absent, nonempty and true
+// fragments through the next semicolon. Field indices after 9 use a,b.
+fn cli_json_layout(r: CliStoreRow, arity: u32, s: Slice[u8], edit buf: FixedArray[u8,384]) -> u32:
+	if r.count!=arity or s.len>384: return 0
+	for i in 0..<s.len: buf[i]=s[i]
+	return s.len
+
+fn cli_json_spec(r: CliStoreRow, mode: u32, edit buf: FixedArray[u8,384]) -> u32:
+	let t=r.tag
+	let k=r.kind
+	if k==161 and mode==116:
+		if t==0: return cli_json_layout(r:, arity: 4, s: b"{\"name\":$s0*1,\"hosts\":$S1;,\"steps\":$P2}", edit buf:)
+		return 0
+	if k==163 and mode==112:
+		if t==0: return cli_json_layout(r:, arity: 4, s: b"{\"op\":\"tap\",\"target\":$s0,\"form\":$f1*2,\"modifiers\":$s2;,\"line\":$i3}", edit buf:)
+		if t==1: return cli_json_layout(r:, arity: 12, s: b"{\"op\":\"drag\",\"target\":$s0?3,\"to\":$d3;~3,\"dx\":%1,\"dy\":%2;?4,\"from\":$c4;^5,\"mouse\":true;?6,\"into\":$s6;?7,\"press\":$n7;?8,\"over\":$n8;?9,\"hold\":$n9;*a,\"during\":$Sa;,\"line\":$ib}", edit buf:)
+		if t==2: return cli_json_layout(r:, arity: 3, s: b"{\"op\":\"size\",\"width\":%0,\"height\":%1,\"line\":$i2}", edit buf:)
+		if t==3: return cli_json_layout(r:, arity: 2, s: b"{\"op\":\"epoch\",\"value\":$s0,\"line\":$i1}", edit buf:)
+		if t==4: return cli_json_layout(r:, arity: 2, s: b"{\"op\":\"time-zone\",\"value\":$s0,\"line\":$i1}", edit buf:)
+		if t==5: return cli_json_layout(r:, arity: 2, s: b"{\"op\":\"at\",\"value\":$s0,\"line\":$i1}", edit buf:)
+		if t==6: return cli_json_layout(r:, arity: 2, s: b"{\"op\":\"locale\",\"value\":$s0,\"line\":$i1}", edit buf:)
+		if t==7: return cli_json_layout(r:, arity: 3, s: b"{\"op\":\"prefer\",\"name\":$s0,\"value\":$s1,\"line\":$i2}", edit buf:)
+		if t==8: return cli_json_layout(r:, arity: 1, s: b"{\"op\":\"before-data\",\"line\":$i0}", edit buf:)
+		if t==9: return cli_json_layout(r:, arity: 6, s: b"{\"op\":\"answer-fetch\",\"prefix\":$s0?1,\"method\":$s1;,\"response\":{\"body\":$r4,\"headers\":$H3,\"status\":#2},\"line\":$i5}", edit buf:)
+		if t==10: return cli_json_layout(r:, arity: 4, s: b"{\"op\":\"fail-fetch\",\"prefix\":$s0?1,\"kind\":$g1;,\"times\":$u2,\"line\":$i3}", edit buf:)
+		if t==11: return cli_json_layout(r:, arity: 4, s: b"{\"op\":\"fail-call\",\"source\":$s0,\"kind\":$j1,\"times\":#2,\"line\":$i3}", edit buf:)
+		if t==12: return cli_json_layout(r:, arity: 2, s: b"{\"op\":\"pass-fetch\",\"prefix\":$s0,\"line\":$i1}", edit buf:)
+		if t==13: return cli_json_layout(r:, arity: 6, s: b"{\"op\":\"request\",\"method\":$s0,\"path\":$s1,\"body\":$q2,\"as\":$q3?4,\"expect\":$u4;,\"line\":$i5}", edit buf:)
+		if t==14: return cli_json_layout(r:, arity: 2, s: b"{\"op\":\"fresh\",\"seed\":$q0,\"line\":$i1}", edit buf:)
+		if t==15: return cli_json_layout(r:, arity: 2, s: b"{\"op\":\"seed\",\"value\":%0,\"line\":$i1}", edit buf:)
+		if t==16: return cli_json_layout(r:, arity: 4, s: b"{\"op\":\"type\",\"target\":$s0,\"text\":$s1,\"append\":&2,\"line\":$i3}", edit buf:)
+		if t==17: return cli_json_layout(r:, arity: 5, s: b"{\"op\":\"key\",\"target\":$s0,\"key\":$s1?2,\"phase\":$s2;?3,\"for\":$n3;,\"line\":$i4}", edit buf:)
+		if t==18: return cli_json_layout(r:, arity: 3, s: b"{\"op\":\"pick\",\"target\":$s0,\"paths\":$S1,\"line\":$i2}", edit buf:)
+		if t==19: return cli_json_layout(r:, arity: 2, s: b"{\"op\":\"authorize\",\"cancel\":&0,\"line\":$i1}", edit buf:)
+		if t==20: return cli_json_layout(r:, arity: 4, s: b"{\"op\":\"clipboard\",\"target\":$s0,\"edit\":$s1,\"text\":$s2,\"line\":$i3}", edit buf:)
+		if t==21: return cli_json_layout(r:, arity: 2, s: b"{\"op\":\"clock\",\"arg\":$s0,\"line\":$i1}", edit buf:)
+		if t==22: return cli_json_layout(r:, arity: 2, s: b"{\"op\":\"rotate\",\"orientation\":$s0,\"line\":$i1}", edit buf:)
+		if t==23: return cli_json_layout(r:, arity: 2, s: b"{\"op\":\"fold\",\"degrees\":%0,\"line\":$i1}", edit buf:)
+		if t==24: return cli_json_layout(r:, arity: 2, s: b"{\"op\":\"await-keyboard\",\"overlap\":&0,\"line\":$i1}", edit buf:)
+		if t==25: return cli_json_layout(r:, arity: 3, s: b"{\"op\":\"resize\",\"width\":%0,\"height\":%1,\"line\":$i2}", edit buf:)
+		if t==26: return cli_json_layout(r:, arity: 2, s: b"{\"op\":\"screenshot\",\"path\":$s0,\"line\":$i1}", edit buf:)
+		if t==27: return cli_json_layout(r:, arity: 2, s: b"{\"op\":\"expect-refusal\",\"target\":$s0,\"line\":$i1}", edit buf:)
+		if t==28: return cli_json_layout(r:, arity: 3, s: b"{\"op\":\"expect-tree\",\"target\":$s0,\"present\":&1,\"line\":$i2}", edit buf:)
+		if t==29: return cli_json_layout(r:, arity: 3, s: b"{\"op\":\"expect-disabled\",\"target\":$s0,\"disabled\":&1,\"line\":$i2}", edit buf:)
+		if t==30: return cli_json_layout(r:, arity: 2, s: b"{\"op\":\"expect-focused\",\"target\":$s0,\"line\":$i1}", edit buf:)
+		if t==31: return cli_json_layout(r:, arity: 6, s: b"{\"op\":\"expect-layout\",\"target\":$s0,\"dimension\":\"$w1\",\"comparison\":$o2,\"value\":$l3?4,\"tolerance\":$n4;,\"line\":$i5}", edit buf:)
+		if t==32: return cli_json_layout(r:, arity: 3, s: b"{\"op\":\"expect-text\",\"target\":$s0,\"value\":$s1,\"line\":$i2}", edit buf:)
+		if t==33: return cli_json_layout(r:, arity: 1, s: b"{\"op\":\"reload\",\"line\":$i0}", edit buf:)
+		if t==34: return cli_json_layout(r:, arity: 1, s: b"{\"op\":\"close\",\"line\":$i0}", edit buf:)
+		if t==35: return cli_json_layout(r:, arity: 1, s: b"{\"op\":\"back\",\"line\":$i0}", edit buf:)
+		if t==36: return cli_json_layout(r:, arity: 4, s: b"{\"op\":\"expect-state\",\"name\":$s0,\"comparison\":$o1,\"value\":$e2,\"line\":$i3}", edit buf:)
+		if t==37: return cli_json_layout(r:, arity: 3, s: b"{\"op\":\"expect-mediasession\",\"field\":$s0,\"value\":$q1,\"line\":$i2}", edit buf:)
+		if t==38: return cli_json_layout(r:, arity: 3, s: b"{\"op\":\"expect-mediasession\",\"action\":$s0,\"present\":&1,\"line\":$i2}", edit buf:)
+		if t==39: return cli_json_layout(r:, arity: 9, s: b"{\"op\":\"expect-sound\",\"src\":$s0,\"present\":&1?2,\"at\":$n2;?3,\"gain\":$n3;?4,\"ends\":$n4;?5,\"playbackRate\":$n5;?6,\"pan\":$n6;?7,\"by\":$s7;,\"line\":$i8}", edit buf:)
+		if t==40: return cli_json_layout(r:, arity: 2, s: b"{\"op\":\"expect-wakelock\",\"held\":&0,\"line\":$i1}", edit buf:)
+		if t==41: return cli_json_layout(r:, arity: 2, s: b"$m0,\"line\":$i1}", edit buf:)
+		if t==42: return cli_json_layout(r:, arity: 2, s: b"{\"op\":\"perf\",\"steps\":$P0,\"line\":$i1}", edit buf:)
+		if t==43: return cli_json_layout(r:, arity: 5, s: b"{\"op\":\"expect-perf\",\"subject\":$s0,\"target\":$s1,\"compare\":!2,\"value\":#3,\"line\":$i4}", edit buf:)
+		if t==44: return cli_json_layout(r:, arity: 4, s: b"{\"op\":\"expect-request\",\"method\":$s0,\"url\":$s1,\"body\":$q2,\"line\":$i3}", edit buf:)
+		if t==45: return cli_json_layout(r:, arity: 1, s: b"{\"op\":\"expect-no-requests\",\"line\":$i0}", edit buf:)
+		if t==46: return cli_json_layout(r:, arity: 1, s: b"{\"op\":\"expect-no-failures\",\"line\":$i0}", edit buf:)
+		return 0
+	if k==157 and mode==102:
+		if t==0: return cli_json_layout(r:, arity: 0, s: b"\"press\"", edit buf:)
+		if t==1: return cli_json_layout(r:, arity: 0, s: b"\"hover\"", edit buf:)
+		if t==2: return cli_json_layout(r:, arity: 0, s: b"\"dblclick\"", edit buf:)
+		if t==3: return cli_json_layout(r:, arity: 0, s: b"\"contextmenu\"", edit buf:)
+		if t==4: return cli_json_layout(r:, arity: 1, s: b"\"into\",\"key\":$s0", edit buf:)
+		if t==5: return cli_json_layout(r:, arity: 1, s: b"\"history\",\"history\":@0", edit buf:)
+		if t==6: return cli_json_layout(r:, arity: 2, s: b"\"pinch\",\"scale\":%0?1,\"at\":$c1;", edit buf:)
+		if t==7: return cli_json_layout(r:, arity: 2, s: b"\"wheel\",\"wheel\":[%0,%1]", edit buf:)
+		if t==8: return cli_json_layout(r:, arity: 2, s: b"\"mediasession\",\"action\":$s0?1,\"seconds\":$n1;", edit buf:)
+		return 0
+	if k==158 and mode==111:
+		if t==0: return cli_json_layout(r:, arity: 0, s: b"\"equal\"", edit buf:)
+		if t==1: return cli_json_layout(r:, arity: 0, s: b"\"at-least\"", edit buf:)
+		if t==2: return cli_json_layout(r:, arity: 0, s: b"\"at-most\"", edit buf:)
+		if t==3: return cli_json_layout(r:, arity: 0, s: b"\"in\"", edit buf:)
+		return 0
+	if k==159 and mode==103:
+		if t==0: return cli_json_layout(r:, arity: 0, s: b"\"timeout\"", edit buf:)
+		if t==1: return cli_json_layout(r:, arity: 0, s: b"\"refused\"", edit buf:)
+		if t==2: return cli_json_layout(r:, arity: 0, s: b"\"status\"", edit buf:)
+		if t==3: return cli_json_layout(r:, arity: 0, s: b"\"decode\"", edit buf:)
+		return 0
+	if k==160 and mode==106:
+		if t==0: return cli_json_layout(r:, arity: 0, s: b"\"unknown-source\"", edit buf:)
+		if t==1: return cli_json_layout(r:, arity: 0, s: b"\"bad-arguments\"", edit buf:)
+		if t==2: return cli_json_layout(r:, arity: 0, s: b"\"unavailable\"", edit buf:)
+		return 0
+	if k==162 and mode==108:
+		if t==0: return cli_json_layout(r:, arity: 1, s: b"%0", edit buf:)
+		if t==1: return cli_json_layout(r:, arity: 3, s: b"{\"target\":$s0,\"dimension\":$s1?2,\"offset\":$n2;}", edit buf:)
+		return 0
+	if k==136 and mode==109:
+		if t==0: return cli_json_layout(r:, arity: 3, s: b"{\"op\":\"prefer-midi\"?0,\"state\":$s0;?1,\"inputs\":$S1;?2,\"outputs\":$S2;", edit buf:)
+		if t==1: return cli_json_layout(r:, arity: 2, s: b"{\"op\":\"tap-midi\",\"input\":$s0,\"data\":$b1", edit buf:)
+		if t==2: return cli_json_layout(r:, arity: 3, s: b"{\"op\":\"tap-midi\",\"input\":$s0,\"clock\":{\"bpm\":%1,\"ms\":%2}", edit buf:)
+		if t==3: return cli_json_layout(r:, arity: 4, s: b"{\"op\":\"expect-midi\",\"output\":$s0,\"data\":$b1,\"present\":&3?2,\"at\":$n2;", edit buf:)
+		return 0
+	if k==2 and mode==105:
+		if t==0: return cli_json_layout(r:, arity: 5, s: b"#0", edit buf:)
+		return 0
+	if k==58 and mode==101:
+		if t==0: return cli_json_layout(r:, arity: 2, s: b"%0", edit buf:)
+		if t==1: return cli_json_layout(r:, arity: 2, s: b"$s0", edit buf:)
+		if t==2: return cli_json_layout(r:, arity: 2, s: b"null", edit buf:)
+		if t==3: return cli_json_layout(r:, arity: 2, s: b"&0", edit buf:)
+		if t==4: return cli_json_layout(r:, arity: 1, s: b"null", edit buf:)
+		if t==5: return cli_json_layout(r:, arity: 2, s: b"$E0", edit buf:)
+		if t==6: return cli_json_layout(r:, arity: 2, s: b"null", edit buf:)
+		if t==7: return cli_json_layout(r:, arity: 2, s: b"null", edit buf:)
+		if t==8: return cli_json_layout(r:, arity: 3, s: b"null", edit buf:)
+		if t==9: return cli_json_layout(r:, arity: 3, s: b"null", edit buf:)
+		if t==10: return cli_json_layout(r:, arity: 3, s: b"null", edit buf:)
+		if t==11: return cli_json_layout(r:, arity: 3, s: b"null", edit buf:)
+		if t==12: return cli_json_layout(r:, arity: 3, s: b"null", edit buf:)
+		if t==13: return cli_json_layout(r:, arity: 4, s: b"null", edit buf:)
+		if t==14: return cli_json_layout(r:, arity: 4, s: b"null", edit buf:)
+		if t==15: return cli_json_layout(r:, arity: 5, s: b"null", edit buf:)
+		if t==16: return cli_json_layout(r:, arity: 4, s: b"null", edit buf:)
+		if t==17: return cli_json_layout(r:, arity: 4, s: b"null", edit buf:)
+		if t==18: return cli_json_layout(r:, arity: 4, s: b"null", edit buf:)
+		if t==19: return cli_json_layout(r:, arity: 1, s: b"null", edit buf:)
+		if t==20: return cli_json_layout(r:, arity: 3, s: b"null", edit buf:)
+		if t==21: return cli_json_layout(r:, arity: 3, s: b"null", edit buf:)
+		if t==22: return cli_json_layout(r:, arity: 4, s: b"null", edit buf:)
+		if t==23: return cli_json_layout(r:, arity: 3, s: b"null", edit buf:)
+		return 0
+	if k==71 and mode==97:
+		if t==0: return cli_json_layout(r:, arity: 4, s: b"{\"name\":$s2,\"kind\":$k1,\"line\":$i0,\"lines\":$L3}", edit buf:)
+		return 0
+	if k==72 and mode==107:
+		if t==0: return cli_json_layout(r:, arity: 0, s: b"\"always\"", edit buf:)
+		if t==1: return cli_json_layout(r:, arity: 1, s: b"\"after\",\"action\":$s0", edit buf:)
+		if t==2: return cli_json_layout(r:, arity: 0, s: b"\"clock\"", edit buf:)
+		if t==3: return cli_json_layout(r:, arity: 0, s: b"\"never-refuses\"", edit buf:)
+		return 0
+	if k==73 and mode==121:
+		if t==0: return cli_json_layout(r:, arity: 2, s: b"{\"line\":$i0,$z1}", edit buf:)
+		return 0
+	if k==74 and mode==122:
+		if t==0: return cli_json_layout(r:, arity: 2, s: b"\"op\":\"expect-state\",\"name\":$s0,\"test\":$x1", edit buf:)
+		if t==1: return cli_json_layout(r:, arity: 1, s: b"\"op\":\"expect-expr\",\"expr\":$s0", edit buf:)
+		if t==2: return cli_json_layout(r:, arity: 1, s: b"\"op\":\"only-writes\",\"names\":$S0", edit buf:)
+		if t==3: return cli_json_layout(r:, arity: 2, s: b"\"op\":\"command\",\"name\":$s0,\"args\":$V1", edit buf:)
+		return 0
+	if k==76 and mode==118:
+		if t==0: return cli_json_layout(r:, arity: 1, s: b"{\"kind\":\"number\",\"value\":%0}", edit buf:)
+		if t==1: return cli_json_layout(r:, arity: 1, s: b"{\"kind\":\"string\",\"value\":$s0}", edit buf:)
+		if t==2: return cli_json_layout(r:, arity: 1, s: b"{\"kind\":\"bool\",\"value\":&0}", edit buf:)
+		if t==3: return cli_json_layout(r:, arity: 0, s: b"{\"kind\":\"none\"}", edit buf:)
+		if t==4: return cli_json_layout(r:, arity: 0, s: b"{\"kind\":\"some\"}", edit buf:)
+		if t==5: return cli_json_layout(r:, arity: 0, s: b"{\"kind\":\"empty-list\"}", edit buf:)
+		return 0
+	if k==77 and mode==120:
+		if t==0: return cli_json_layout(r:, arity: 1, s: b"\"equal\",\"value\":$v0", edit buf:)
+		if t==1: return cli_json_layout(r:, arity: 0, s: b"\"old\"", edit buf:)
+		if t==2: return cli_json_layout(r:, arity: 1, s: b"\"add\",\"number\":%0", edit buf:)
+		if t==3: return cli_json_layout(r:, arity: 1, s: b"\"subtract\",\"number\":%0", edit buf:)
+		if t==4: return cli_json_layout(r:, arity: 0, s: b"\"not-old\"", edit buf:)
+		if t==5: return cli_json_layout(r:, arity: 1, s: b"\"in\",\"values\":$V0", edit buf:)
+		if t==6: return cli_json_layout(r:, arity: 1, s: b"\"at-least\",\"number\":%0", edit buf:)
+		if t==7: return cli_json_layout(r:, arity: 1, s: b"\"at-most\",\"number\":%0", edit buf:)
+		if t==8: return cli_json_layout(r:, arity: 0, s: b"\"whole\"", edit buf:)
+		if t==9: return cli_json_layout(r:, arity: 1, s: b"\"stays\",\"value\":$v0", edit buf:)
+		return 0
+	if k==0 and mode==99 and t==3: return cli_json_layout(r:, arity: 2, s: b"[%0,%1]", edit buf:)
+	if k==0 and mode==104 and t==3: return cli_json_layout(r:, arity: 2, s: b"[$r0,$r1]", edit buf:)
+	if k==0 and mode==100 and t==3: return cli_json_layout(r:, arity: 2, s: b"$s0?1,\"at\":$c1;", edit buf:)
+	if k==0 and mode==110 and t==4: return cli_json_layout(r:, arity: 1, s: b"%0", edit buf:)
+	if k==0 and mode==117 and t==4: return cli_json_layout(r:, arity: 1, s: b"#0", edit buf:)
+	return 0

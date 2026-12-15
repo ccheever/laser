@@ -1,0 +1,418 @@
+const WEB_EXPRESSIONS_ARITY: Slice[u8]=b"\x00\x04\x01\x01\x01\x01\x02\x02\x02\x02\x02\x01\x02\x02\x02\x01\x01\x01\x02\x02\x01\x01\x02\x01\x01\x03\x02\x02\x02\x04\x04\x01\x01\x02\x02\x02\x03\x03\x01\x02\x02\x02\x02\x02\x01\x01\x01\x01\x03\x02\x02\x05\x01\x01\x01\x03\x01\x01\x01\x03\x02\x01\x01"
+
+// Entries refer to completed ranges in a single append-only scratch loan.
+// flags are scalar, optional, needs projection and failure, in that order.
+record WebExpressionsEntry:
+	start: u32
+	count: u32
+	flags: u32
+	row: u32
+	width: u32
+	field: u32
+	literal: u32
+	raw: u64
+
+record WebExpressionsBranch:
+	kind: u32
+	end: u32
+	base: u32
+	local: u32
+	test: WebExpressionsEntry
+	yes: WebExpressionsEntry
+	saved: WebExpressionsEntry
+
+fn web_expressions_entry(start, end, flags: u32) -> WebExpressionsEntry:
+	return WebExpressionsEntry(start:, count: end-start, flags:, row: 0, width: 0, field: 0, literal: 0, raw: 0)
+
+fn web_expressions_push(edit rows: Arena[WebExpressionsEntry], index: u32, value: WebExpressionsEntry) -> bool:
+	if index==rows.len: return rows.push(value)
+	if index>rows.len: return false
+	rows[index]=value
+	return true
+
+fn web_expressions_copy(edit buf: Slice[u8], at: i64, v: WebExpressionsEntry) -> i64:
+	facets no_gc, fuel
+	if at<0 or at+as_i64(v.count)>as_i64(buf.len): return -1
+	let start=as_u32(at)
+	for i in 0..<v.count:
+		buf[start+i]=buf[v.start+i]
+	return at+as_i64(v.count)
+
+// Only internal forms use {i} and {j}. Bytecode arguments never become forms.
+fn web_expressions_render(edit buf: Slice[u8], at: u32, form: Slice[u8], x, y, z: WebExpressionsEntry, id: u32) -> i64:
+	facets no_gc, fuel
+	var i: u32=0
+	var p=as_i64(at)
+	while i<form.len:
+		if p<0 or p>as_i64(buf.len): return -1
+		if form.len-i>=3 and form[i]==123 and form[i+2]==125:
+			let c=form[i+1]
+			if c>=48 and c<=50:
+				var v=x
+				if c==49: v=y
+				if c==50: v=z
+				p=web_expressions_copy(edit buf:, at: p, v:)
+				i+=3
+				continue
+			if c==105 or c==106:
+				var n=as_u64(id)
+				if c==106: n+=1
+				p=as_i64(num_unsigned(edit dst: buf, pos: as_u64(p), v: n))
+				i+=3
+				continue
+		if p>=as_i64(buf.len): return -1
+		buf[as_u32(p)]=form[i]
+		p+=1
+		i+=1
+	if p>as_i64(buf.len): return -1
+	return p
+
+fn web_expressions_id(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if s.len==0: return 4294967295
+	var n: u64=0
+	for i in 0..<s.len:
+		if s[i]<48 or s[i]>57: return 4294967295
+		n=n*10+as_u64(s[i]-48)
+		if n>=4294967295: return 4294967295
+	return as_u32(n)
+
+fn web_expressions_helper(f: u32) -> u32:
+	if f==36: return 2
+	if f==45: return 4
+	if f==49: return 16
+	if f==57: return 32
+	if f==1: return 128
+	if f==55: return 256
+	if f==62: return 512
+	return 0
+
+// flags: bit zero gives routed frames, bit one means mutation state,
+// bit two admits page reads and bit three selects the timer clock.
+// One fact per instruction supplies plan text, slot index, record width,
+// derive output or resource shape. Empty facts need no table.
+@export_abi
+pub fn web_expr_read(code, facts, frames: Slice[u8], flags, shift: u32, edit scratch: Slice[u8], edit meta: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if meta.len<3: return -1
+	if flags>15: return -3
+	let frame_count=web_expressions_valid(frames)
+	if frame_count<0: return frame_count
+	if frame_count%2!=0 or shift>as_u32(frame_count)/2: return -3
+	let depth=as_u32(frame_count)/2-shift
+	let n=web_expressions_valid(facts)
+	if n<0: return n
+	var stack: Arena[WebExpressionsEntry]=arena_new(0)
+	var locals: Arena[WebExpressionsEntry]=arena_new(0)
+	var branches: Arena[WebExpressionsBranch]=arena_new(0)
+	var sp: u32=0
+	var lp: u32=0
+	var bp: u32=0
+	var cursor: u32=0
+	var steps: u32=0
+	var helpers: u32=0
+	var reader=plan_reader_new()
+	let empty=web_expressions_entry(start: 0, end: 0, flags: 0)
+	var form: FixedArray[u8,256]=fixed_new()
+	while reader.pos<code.len:
+		let ins=plan_bytecode_instructions(edit r: reader, data: code)
+		meta[0]=ins.pc
+		let op=as_u32(ins.op)
+		let id=as_u32(ins.arg0)
+		meta[1]=op
+		if plan_sticky_failed(reader): return -3
+		while bp>0:
+			let branch=branches.at(bp-1)
+			if branch.end!=ins.pc: break
+			if sp!=branch.base+1: return -11
+			let result=stack.at(sp-1)
+			var p: i64=0
+			var bits: u32=0
+			if branch.kind==2:
+				if lp!=branch.local: return -12
+				bits=(branch.yes.flags&result.flags&1)|((branch.yes.flags|result.flags)&4)
+				p=web_expressions_render(edit buf: scratch, at: cursor, form: b"({0}?{1}:{2})", x: branch.test, y: branch.yes, z: result, id: 0)
+			else if branch.kind>=3:
+				if lp!=branch.local+2: return -12
+				lp=branch.local
+				if branch.kind==3:
+					p=web_expressions_render(edit buf: scratch, at: cursor, form: b"{0}.map((a{i},a{j})=>{1})", x: branch.test, y: result, z: empty, id: lp)
+				else:
+					p=web_expressions_render(edit buf: scratch, at: cursor, form: b"{0}.filter((a{i},a{j})=>{1})", x: branch.test, y: result, z: empty, id: lp)
+			else:
+				return -13
+			if p<0: return -1
+			stack[sp-1]=web_expressions_entry(start: cursor, end: as_u32(p), flags: bits)
+			cursor=as_u32(p)
+			bp=bp-1
+		let span=web_expressions_span(data: facts, index: steps)
+		let fact=facts.tail(span.start).take(span.count)
+		steps+=1
+		if op==40: continue
+		if op==36 or op==37:
+			if sp==0: return -10
+			sp=sp-1
+			if op==37:
+				if not web_expressions_push(edit rows: locals, index: lp, value: stack.at(sp)): return -1
+				lp+=1
+			continue
+		if op==39:
+			if lp==0: return -12
+			lp=lp-1
+			continue
+		if op==38:
+			if id>=lp: return -12
+			if not web_expressions_push(edit rows: stack, index: sp, value: locals.at(id)): return -1
+			sp+=1
+			continue
+		if op==29:
+			if bp==0: return -13
+			var branch=branches.at(bp-1)
+			if branch.kind>1 or sp!=branch.base+1: return -11
+			sp=sp-1
+			branch.yes=stack.at(sp)
+			let finished=lp
+			lp=branch.local
+			branch.local=finished
+			if branch.kind==1:
+				stack[sp]=branch.saved
+				sp+=1
+			branch.kind=2
+			branch.end=id
+			branches[bp-1]=branch
+			continue
+		if op==30 or op==31 or op==48 or op==49:
+			if sp==0: return -10
+			sp=sp-1
+			let value=stack.at(sp)
+			var branch=WebExpressionsBranch(kind: 0, end: 4294967295, base: sp, local: lp, test: value, yes: empty, saved: value)
+			if op==31:
+				let p=web_expressions_render(edit buf: scratch, at: cursor, form: b"({0}!==null)", x: value, y: empty, z: empty, id: 0)
+				if p<0: return -1
+				branch.kind=1
+				branch.test=web_expressions_entry(start: cursor, end: as_u32(p), flags: 1)
+				cursor=as_u32(p)
+				sp+=1
+			if op==48 or op==49:
+				branch.kind=op-45
+				branch.end=id
+				var k: u32=0
+				while k<2:
+					let old=k
+					k+=1
+					let p=web_expressions_render(edit buf: scratch, at: cursor, form: b"a{i}", x: empty, y: empty, z: empty, id: lp)
+					if p<0: return -1
+					let local=web_expressions_entry(start: cursor, end: as_u32(p), flags: old)
+					if not web_expressions_push(edit rows: locals, index: lp, value: local): return -1
+					lp+=1
+					cursor=as_u32(p)
+			if bp==branches.len:
+				if not branches.push(branch): return -1
+			else:
+				branches[bp]=branch
+			bp+=1
+			continue
+		if op==5 or op==32:
+			if sp==0: return -10
+			var value=stack.at(sp-1)
+			if op==5 and (value.flags&2)!=0: return -14
+			if op==5: value.flags=value.flags|2
+			if op==32:
+				value.flags=value.flags&4294967293
+				value.literal=0
+			stack[sp-1]=value
+			continue
+		var p=as_i64(cursor)
+		var bits: u32=1
+		var projection=empty
+		if op==0:
+			let len=plan_bytecode_js_number_literal(bits: ins.number, edit dst: scratch.tail_mut(cursor))
+			if len<0: return len
+			p+=len
+		else if op==1:
+			if id==0:
+				p=web_expressions_put(edit dst: scratch, pos: p, text: b"false")
+			else:
+				p=web_expressions_put(edit dst: scratch, pos: p, text: b"true")
+		else if op==2:
+			if span.start==0: return -3
+			p=web_expressions_quote(edit dst: scratch, pos: p, data: false, s: fact)
+		else if op==3:
+			bits=2
+			p=web_expressions_put(edit dst: scratch, pos: p, text: b"null")
+		else if op==4:
+			p=web_expressions_put(edit dst: scratch, pos: p, text: b"undefined")
+		else if op==6:
+			let slot=web_expressions_id(fact)
+			if slot==4294967295: return -15
+			p=web_expressions_render(edit buf: scratch, at: cursor, form: b"s{i}", x: empty, y: empty, z: empty, id: slot)
+			bits=0
+		else if op==7:
+			if fact.len==0: return -3
+			var split: u32=0
+			while split<fact.len and fact[split]!=0:
+				split+=1
+			if split==fact.len: return -3
+			if split>0: p=web_expressions_put(edit dst: scratch, pos: p, text: b"finite(")
+			p=web_expressions_put(edit dst: scratch, pos: p, text: fact.tail(split+1))
+			if split>0:
+				p=web_expressions_put(edit dst: scratch, pos: p, text: b",")
+				p=web_expressions_quote(edit dst: scratch, pos: p, data: false, s: fact.take(split))
+				p=web_expressions_put(edit dst: scratch, pos: p, text: b")")
+				helpers=helpers|32768
+			bits=0
+		else if op==9:
+			p=web_expressions_render(edit buf: scratch, at: cursor, form: b"p{i}", x: empty, y: empty, z: empty, id:)
+			bits=0
+		else if op==10 or op==11 or op==47:
+			if id>=depth: return -16
+			var index=(depth-id-1)*2
+			if op==47: index+=1
+			if (flags&1)!=0 and (op!=11 or shift>0 or id>0):
+				if op==47:
+					p=web_expressions_render(edit buf: scratch, at: cursor, form: b"indices[{i}]", x: empty, y: empty, z: empty, id: id+shift)
+				else:
+					p=web_expressions_render(edit buf: scratch, at: cursor, form: b"items[{i}]", x: empty, y: empty, z: empty, id: id+shift)
+			else:
+				let name=web_expressions_span(data: frames, index:)
+				if name.count==0: return -16
+				p=web_expressions_put(edit dst: scratch, pos: p, text: frames.tail(name.start).take(name.count))
+			if op!=47: bits=0
+		else if op==12:
+			if sp==0: return -10
+			sp=sp-1
+			projection=stack.at(sp)
+			if (projection.flags&8)!=0 and id==1 and (flags&6)==0: return -17
+			p=web_expressions_render(edit buf: scratch, at: cursor, form: b"{0}[{i}]", x: projection, y: empty, z: empty, id:)
+			bits=0
+		else if op==13 or op==14:
+			var count=id
+			if op==13: count=web_expressions_id(fact)
+			if sp<count: return -18
+			sp=sp-count
+			p=web_expressions_put(edit dst: scratch, pos: p, text: b"[")
+			var j: u32=0
+			while j<count:
+				if j!=0: p=web_expressions_put(edit dst: scratch, pos: p, text: b",")
+				p=web_expressions_copy(edit buf: scratch, at: p, v: stack.at(sp+j))
+				j+=1
+			p=web_expressions_put(edit dst: scratch, pos: p, text: b"]")
+			bits=0
+		else if op>=15 and op<=28:
+			let count=web_expr_arity(op)
+			if count>sp: return -19
+			sp=sp-count
+			let x=stack.at(sp)
+			let y=stack.at(sp+count-1)
+			let scalar=(flags&2)==0 and ((x.flags|y.flags)&1)!=0
+			if op==21 or op==22:
+				if not scalar: helpers=helpers|1
+				if scalar and op==21: p=web_expressions_render(edit buf: scratch, at: cursor, form: b"({0}==={1})", x:, y:, z: empty, id:)
+				if scalar and op==22: p=web_expressions_render(edit buf: scratch, at: cursor, form: b"({0}!=={1})", x:, y:, z: empty, id:)
+				if not scalar and op==21: p=web_expressions_render(edit buf: scratch, at: cursor, form: b"(equal({0},{1}))", x:, y:, z: empty, id:)
+				if not scalar and op==22: p=web_expressions_render(edit buf: scratch, at: cursor, form: b"(!equal({0},{1}))", x:, y:, z: empty, id:)
+			else:
+				let len=web_expr_disposition(row: op, edit dst: form.as_mut_slice())
+				if len<=0: return -3
+				p=web_expressions_render(edit buf: scratch, at: cursor, form: form.as_slice().take(as_u32(len)).tail(1), x:, y:, z: empty, id:)
+		else if op==33:
+			if id>=WEB_EXPRESSIONS_ARITY.len: return -20
+			let arity=as_u32(WEB_EXPRESSIONS_ARITY[id])
+			if sp<arity: return -21
+			sp=sp-arity
+			var x=empty
+			var y=empty
+			var z=empty
+			if arity>0: x=stack.at(sp)
+			if arity>1: y=stack.at(sp+1)
+			if arity>2: z=stack.at(sp+2)
+			if id==4 and (x.flags&4)!=0: return -22
+			if id==4 and (x.literal==1 or x.literal==2):
+				p=web_expressions_put(edit dst: scratch, pos: p, text: b"\"")
+				if p<0: return -1
+				if x.literal==1:
+					p=as_i64(num_float(edit dst: scratch, pos: as_u64(p), bits: x.raw, mode: 5, frac: 0))
+				else:
+					p=web_expressions_copy(edit buf: scratch, at: p, v: x)
+				p=web_expressions_put(edit dst: scratch, pos: p, text: b"\"")
+			else if id==45 and x.literal==3:
+				let parsed=stdlib_parse_number(facts.tail(x.row).take(x.width))
+				if parsed.status==0:
+					let len=plan_bytecode_js_number_literal(bits: parsed.value, edit dst: scratch.tail_mut(cursor))
+					if len<0: return -1
+					p+=len
+				else:
+					p=web_expressions_put(edit dst: scratch, pos: p, text: b"null")
+				bits=2
+			else if id==0 and (flags&8)!=0:
+				p=web_expressions_put(edit dst: scratch, pos: p, text: b"$clockAt")
+			else if id==45 and x.width!=0:
+				helpers=helpers|8
+				let row=web_expressions_entry(start: x.row, end: x.row+x.width, flags: 0)
+				p=web_expressions_render(edit buf: scratch, at: cursor, form: b"$parsed({0},{i})", x: row, y: empty, z: empty, id: x.field)
+				bits=2
+			else if id==31 or id==32:
+				if id==31:
+					p=web_expressions_render(edit buf: scratch, at: cursor, form: b"elementGeometry({0},typeof k==='undefined'?null:k,false)", x:, y:, z:, id:)
+				else:
+					p=web_expressions_render(edit buf: scratch, at: cursor, form: b"elementGeometry({0},typeof k==='undefined'?null:k,true)", x:, y:, z:, id:)
+				bits=0
+			else:
+				let len=web_expr_disposition(row: 61+id, edit dst: form.as_mut_slice())
+				if len<=0 or form[0]!=0: return -23
+				if id==1:
+					let locale=stack.at(sp+arity-1)
+					if locale.count!=2 or scratch[locale.start]!=34 or scratch[locale.start+1]!=34: return -24
+				helpers=helpers|web_expressions_helper(id)
+				if plan_bytecode_stdlib_returns_option(as_u8(id)): bits=2
+				if id==39 or id==58 or id==36 or id==41 or id==57 or id==55: bits=0
+				p=web_expressions_render(edit buf: scratch, at: cursor, form: form.as_slice().take(as_u32(len)).tail(1), x:, y:, z:, id:)
+		else if op==8 or op==43 or op==45 or op==50:
+			if op==8:
+				p=web_expressions_render(edit buf: scratch, at: cursor, form: b"resources[{i}].value", x: empty, y: empty, z: empty, id:)
+				if fact.len==0 or fact[0]!=49: bits=4
+			if op==43: p=web_expressions_render(edit buf: scratch, at: cursor, form: b"resources[{i}].pending", x: empty, y: empty, z: empty, id:)
+			if op==45: p=web_expressions_render(edit buf: scratch, at: cursor, form: b"resources[{i}].failed", x: empty, y: empty, z: empty, id:)
+			if op==50:
+				p=web_expressions_render(edit buf: scratch, at: cursor, form: b"resources[{i}].failure", x: empty, y: empty, z: empty, id:)
+				bits=14
+		else if op==44 or op==51 or op==52:
+			if op==44: p=web_expressions_render(edit buf: scratch, at: cursor, form: b"mutations[{i}].pending", x: empty, y: empty, z: empty, id:)
+			if op==51: p=web_expressions_render(edit buf: scratch, at: cursor, form: b"(mutations[{i}].failure!==null)", x: empty, y: empty, z: empty, id:)
+			if op==52:
+				p=web_expressions_render(edit buf: scratch, at: cursor, form: b"mutations[{i}].failure", x: empty, y: empty, z: empty, id:)
+				bits=4
+		else if op==53 or (op>=56 and op<=60):
+			if (flags&4)==0: return -25
+			let len=web_expr_page(op:, id:, edit dst: scratch.tail_mut(cursor))
+			if len<0: return -1
+			p+=len
+			if op==60: bits=14
+		else if op==42 and bp>0:
+			return -13
+		else:
+			return -26
+		if p<0 or p>as_i64(scratch.len): return -1
+		var entry=web_expressions_entry(start: cursor, end: as_u32(p), flags: bits)
+		if op==0:
+			entry.literal=1
+			entry.raw=ins.number
+		if op==1: entry.literal=2
+		if op==2:
+			entry.literal=3
+			entry.row=span.start
+			entry.width=span.count
+		if op==12:
+			entry.row=projection.start
+			entry.width=projection.count
+			entry.field=id
+		if not web_expressions_push(edit rows: stack, index: sp, value: entry): return -1
+		cursor=as_u32(p)
+		sp+=1
+	if bp!=0: return -13
+	if sp!=1: return -27
+	let last=stack.at(0)
+	meta[0]=helpers
+	meta[1]=last.flags
+	meta[2]=cursor
+	return web_expressions_put(edit dst:, pos: 0, text: scratch.tail(last.start).take(last.count))
