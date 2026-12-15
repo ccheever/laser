@@ -4,6 +4,7 @@ const {instance}=await WebAssembly.instantiate(readFileSync('library.wasm'))
 const k=instance.exports
 const data=readFileSync('full.bin')
 const base=k.__heap_base.value
+assert.ok(base>=1048576)
 k.memory.grow(Math.ceil((data.length+32)/65536))
 const buf=new DataView(k.memory.buffer)
 buf.setUint32(base,base+16,true)

@@ -17,7 +17,7 @@ fn mcp_record(s: Slice[u8], name, reg, args: u32, edit dst: Slice[u8], at: u32, 
 		let end=mcp_end(s:, p: receipt)-1
 		let start=receipt+1
 		for i in start..<end:
-			if n<dst.len: dst[n]=op_digit(op_nibble(s[i]))
+			if n<dst.len: dst[n]=BASE_HEX[base_codec_nibble(s[i])]
 			n+=1
 		n=mcp_put(edit dst:, at: n, text: b"\"")
 	else:

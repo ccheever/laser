@@ -1,6 +1,7 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rungs": {
     "1": {
@@ -10,12 +11,12 @@
         "laser build --release --lean --target=wasm32"
       ],
       "native64": {
-        "approved": 929,
-        "residual": 697
+        "approved": 1216,
+        "residual": 776
       },
       "wasm32": {
-        "approved": 929,
-        "residual": 697
+        "approved": 1216,
+        "residual": 776
       }
     },
     "2": {
@@ -23,16 +24,16 @@
         "cargo run --offline --locked -p exact-style --example k_style_vectors",
         "laser test replay.lsrk --target=native64 --json",
         "node oracle/wasm.js replay.wasm",
-        "laser test mutant.lsrk --target=native64 --json"
+        "laser test mutant_<index>.lsrk --target=native64 --json"
       ],
-      "tests": 50,
+      "tests": 164,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "wasm": 50,
-      "mutations": 25
+      "wasm": 164,
+      "mutations": 102
     },
     "3": {
       "suites": {

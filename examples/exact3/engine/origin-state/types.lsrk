@@ -75,6 +75,7 @@ const OS_UPDATES: u32=80
 const OS_MOVED: u32=82
 const OS_WHAT: u32=92
 const OS_RELEASE: u32=93
+const OS_PANIC: u32=94
 const OS_HEADER: u32=96
 
 record OsPlace:

@@ -93,10 +93,14 @@ fn gr_loan_checks() -> bool:
 	if bad.need!=0 or gr_due(state: bad, tick: 1): return false
 	let fresh=gr_keeper_new(start: 2, spacing: 1, cap: 3)
 	if fresh.need!=3: return false
+	let empty=gr_release(edit store: data.as_mut_slice(), state: fresh)
+	if empty.size!=0 or empty.need!=3: return false
 	let first=gr_keep(edit store: data.as_mut_slice(), old_state: fresh, tick: 2, thins: true)
 	let need=gr_keep(edit store: data.as_mut_slice().take_mut(3), old_state: first, tick: 3, thins: true)
 	if need.need!=6 or need.size!=1 or need.assigned!=4294967295: return false
 	let added=gr_keep(edit store: data.as_mut_slice(), old_state: need, tick: 3, thins: true)
 	if added.size!=2 or added.assigned!=1 or added.need!=0: return false
+	let short=gr_release(edit store: data.as_mut_slice().take_mut(3), state: added)
+	if short.size!=2: return false
 	let missed=gr_keep(edit store: data.as_mut_slice(), old_state: added, tick: 1, thins: true)
 	return missed.assigned==4294967295 and missed.size==2 and data[0]==2 and data[3]==3

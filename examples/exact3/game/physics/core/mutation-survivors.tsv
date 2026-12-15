@@ -1,0 +1,17 @@
+file	line	was	became	reason
+math.lsrk	13	>	>=	Equal non-NaN operands have identical bits except signed zeros, which both arms normalize. NaNs compare false in both versions.
+wide.lsrk	100	(bits&0x7fffffff)==0	false	A rounded zero strictly above its input is negative zero. The following sign arm increments 0x80000000 to 0x80000001, exactly the same result.
+query/geometry.lsrk	263	pair.denom!=0.0	true	An extra solve with a zero denominator only yields infinite or NaN segment parameters. pc_between rejects them before pc_choose.
+query/geometry.lsrk	362	pair.denom==0.0	false	Parallel normals have zero speed. Even a cross product whose square underflows must pass pc_edge_closest, which rejects division by zero. Both versions charge the feature before this guard.
+query/geometry.lsrk	364	speed==0.0	false	For either sign of zero the time division gives infinity or NaN. pc_between rejects both and no witness is published.
+query/geometry.lsrk	366	>=	>	Both signs of zero already continued at the speed test two lines above.
+batches.lsrk	6	>	>=	Equal counts yield the same u64 sum as twice the row count.
+batches.lsrk	76	>	>=	On a tie the assignment writes level back to itself.
+batches.lsrk	81	>	>=	An equal maximum cannot change the batch count.
+batches.lsrk	90	<	<=	The new branch only assigns 4 to an existing 4.
+batches.lsrk	91	<	<=	The new branch only assigns n to an existing n.
+registration.lsrk	63	>=	>	No list entry encodes bare bit 1024. Paged entries also carry the resource bit and a nonzero id.
+registration.lsrk	66	count!=2	false	The three static lists reached by this loop each contain exactly two pages, and the fixed local array fits both.
+registration.lsrk	68	gc_registration_paged(listed: src.take(n), content: src.take(0), declared: pages.as_slice())!=2	false	This pure validation always returns two on the closed lists. Both declared ids are distinct, present and outside the empty content set.
+admission.lsrk	120	>	>=	If relaxed equals n, assigning relaxed leaves the same maximum.
+owed.lsrk	23	r.code==0	true	gd_length returns zero on error. The extra branch assigns the current run its initial zero length and advances by zero without modifying the error.

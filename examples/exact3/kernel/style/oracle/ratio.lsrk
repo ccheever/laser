@@ -47,3 +47,8 @@ pub fn test_ks_invalid_ratio() -> bool:
 	let bad=KsAspectRatio(flags: 4, widthBits: 0, heightBits: 0)
 	var buf: FixedArray[u8,8]=fixed_new()
 	return ks_aspect_ratio_css(value: bad, edit dst: buf.as_mut_slice())== -1
+
+@export_abi
+fn test_ks_absent_ratio_ignores_payload() -> bool:
+	let empty=KsAspectRatio(flags: 1, widthBits: 0x3f800000, heightBits: 0x3f800000)
+	return ks_aspect_ratio_preferred(empty)==0

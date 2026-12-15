@@ -14,7 +14,7 @@ with (src/"coverage.csv").open() as f:
     assert Counter(owned)==Counter(row["rust_path"] for row in csv.DictReader(f))
 assert len(owned)==len(set(owned))==93
 out = Path(sys.argv[1])
-files = [src/"vendor/base"/name for name in ("text.lsrk","number.lsrk")]
+files = [src/"vendor/base"/name for name in ("fields.lsrk","text.lsrk","radix.lsrk","number.lsrk")]
 files.append(src/"shared.lsrk")
 seen = set()
 landed = []
@@ -45,8 +45,16 @@ assert len(files)==len(set(files))
 def join(paths):
     parts = []
     for path in paths:
+        source = path.read_text()
+        if path==src/"vendor/base/fields.lsrk":
+            source = source.replace("pub record ", "record ")
+        if path==src/"vendor/base/number.lsrk":
+            # Both target builds require a standalone module. Preserve
+            # the declarations in fields.lsrk and omit only their import.
+            line,source = source.split("\n",1)
+            assert line=='from "fields.lsrk" import base_Decimal, base_Width'
         parts.append(''.join(re.sub('^\t+',lambda m:'  '*len(m[0]),s)
-                             for s in path.read_text().splitlines(keepends=True)).rstrip('\n')+'\n')
+                             for s in source.splitlines(keepends=True)).rstrip('\n')+'\n')
     return ''.join(parts)
 joined = join(files)
 # Unresolved functions can silently return zero. Reject a missing

@@ -15,6 +15,7 @@ unsafe impl GlobalAlloc for Meter {
         unsafe { System.dealloc(p, l) }
     }
 }
+#[cfg(meter)]
 #[global_allocator]
 static HEAP: Meter = Meter;
 fn cost<T>(f: &impl Fn() -> T) -> (usize, usize) {
@@ -32,10 +33,13 @@ fn elapsed<T>(n: u32, f: &impl Fn() -> T) -> u128 {
 }
 fn compare<T: PartialEq>(name: &str, n: u32, rust: impl Fn() -> T, k: impl Fn() -> T) {
     assert!(rust() == k());
-    let r = cost(&rust);
-    let l = cost(&k);
-    println!("{name} batch={n} heap calls/bytes per invocation rust={r:?} k_adapter={l:?}");
-    println!("rust_ns k_ns rust_control_ns");
+    if cfg!(meter) {
+        let r = cost(&rust);
+        let l = cost(&k);
+        println!("{name} batch={n} heap calls/bytes per invocation rust={r:?} k_adapter={l:?}");
+        return;
+    }
+    println!("{name} rust_ns k_ns rust_control_ns");
     for i in 0..14 {
         let (r, k) = if i % 2 == 0 {
             (elapsed(n, &rust), elapsed(n, &k))

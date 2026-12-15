@@ -361,3 +361,99 @@ and in Wasm, 106 seeded changes, 153 style and 30 dependent tests.
 The generated file again matched in full. Lean approved 671 and
 retained 241 on native. The codec path header remains in the Rust
 driver. All codec methods now call K.
+
+## Storage declarations
+
+[observed] K now produces all of build/rare.rs and build/cold.rs.
+The driver lends typed values and buffers. K rejects incompatible
+storage flags, computes paths, fills the copy-on-write declarations
+and orders the initializers. Fixed Rust syntax from the two modules
+is in build_templates.lsrk. This claims the generator only. Rust
+still executes the emitted code in the overlay.
+
+[observed] The 45 storage vectors include 32 eight-row selections
+covering all styles, an empty input, three subsections and nine
+captured failures. All 2,692 vectors matched in 98 replay tests per
+arm including Wasm. All 120 mutations were detected. Native Lean
+approved 752 sites and left 266 residual checks. Both workspaces
+passed 153 style and 30 dependent tests. All 211,712 bytes matched.
+
+## Integration at e1c90be60
+
+[observed] The coordinator's third merge has no group directory or
+type request for this crate. All 131 vendored files matched providers
+byte for byte, including base snapshot 004, the updated schema image,
+motion schedules, color platform code and SVG helpers. The style entry
+in SILENT-FINDINGS.md lists two false alarms and no live defects.
+
+[observed] The compiler announcement and the launcher diverged. The
+launcher still exported dc92ac9b. COMPILER.md update 2 and the local
+compiler-next ref both identify 378c10b8. A probe comparing ab with
+a borrowed cc via eq_at passed on all three arms. An undeclared
+ks_missing produced LSR0102. The compiler executable SHA-256 starts
+f7255f63706ab6f3, the same executable used for the storage checkpoint.
+For reproducibility, resolve the latest announcement in the checkout
+and record the executable hash, rustc --version and Exact3 environment
+pin. The earlier evidence named the launcher's compiler revision.
+
+## Main generator and row grouping
+
+[observed] An integrated preflight of ks_generate reproduced all
+211,712 bytes. The first combined run failed during mutation testing.
+The driver_grid mutant moved the grid decode call to the next row.
+The input batches placed both rows side by side. Neither emitted
+other bytes between them, so the changed source was invisible.
+
+```text
+RuntimeError: $LASER test $CARGO_TARGET_DIR/ks-build/driver_grid.lsrk --json returned 0
+{"ok":true,"passed":20,"failed":0,"arms":["native-o3","native-asan-ubsan","pilot"],"elapsed_ms":6285.680}
+```
+
+[observed] Retained this mutation and added one schema per grid
+field, each containing only that row. The driver cases also cover
+eight-row batches, an empty schema, a missing u8 keyword and ordinary
+fields using tracks, placement and two integer codecs.
+
+[observed] At ff3c572c6 the new vendor inputs were the motion
+animation parser and the schema image and emitter. None of the
+fifteen other style directories had landed. There were no type
+requests. The revised platform-math rule requires no substitution
+in the lead group. Its floating operations use the numeric provider,
+IEEE arithmetic and comparisons, with no platform trig, powers or
+other math-library calls.
+
+[observed] The rerun matched 3,896 vectors in 162 tests per arm
+and on Wasm, and rejected all 148 mutations. A second standalone
+build during the check re-sourced the lane settings and lost its
+explicit target override. This removed the scratch stock workspace.
+The subsequent Cargo phase failed with the following output.
+
+```text
+cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style -- --nocapture returned 101
+error: manifest path `$CARGO_TARGET_DIR/ks-build/stock/Cargo.toml` does not exist
+```
+
+[observed] check.sh now preserves the supplied target when the
+environment is already sourced. Repeated the standalone build into
+a separate directory and verified both its Wasm file and the stock
+Cargo manifest survived. The retry reharvests all inputs, checks
+the joined SHA-256 and compares the entire replay module before
+resuming the full Cargo stage.
+
+[observed] Recovery passed all 153 style and 30 SVG tests in
+each workspace. The unmodified style tests entered SafeArea::bits
+nine times. The generated file again matched in full. Among 2,484
+runtime comparisons are 285 safe-area cases and 872 error cases.
+The latter cover all nine style-domain conversions, 86 decode
+variants, 40 value errors, the nested motion tags, all style and
+property IDs and their compact displays. The adapter does not
+replace Rust's derived Debug, Clone, PartialEq or Eq implementations.
+The standalone K names are constants from the pinned declarations.
+No claim here covers the generated Rust row runtime.
+
+[observed] The differential holds 1,412 generator vectors, including
+44 full driver cases. The main writer uses the first occurrence of
+each conversion for group order and compares conversion bytes before
+joining the row arms. The complete code-generation result includes
+the source path from build/codec.rs. The K storage writer, driver
+and formatter each build without reading Rust source.

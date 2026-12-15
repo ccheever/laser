@@ -189,6 +189,39 @@ fn blobs() {
         load(&bytes, m, l, t, prefix);
     }
     println!("\treturn true");
+    let mut ordered = [a, b];
+    ordered.sort_by_key(|m| hash(*m));
+    let mut builder = BlobBuilder::new();
+    for (i, m) in ordered.into_iter().enumerate() {
+        builder.insert_entry(m, None, "und", "", vec![255; i + 1]);
+    }
+    let bytes = builder.finish().unwrap();
+    let sorted = PostcardBlobProvider::from_bytes(&bytes)
+        .unwrap()
+        .marker_byte_breakdown();
+    begin("breakdown_order");
+    println!("\tlet wire: Slice[u8]={}", lit(&bytes));
+    println!("\tvar idx: FixedArray[u32, 6]=fixed_new()\n\tvar seen: FixedArray[u32, 2]=fixed_new()\n\tvar rows: FixedArray[u64, 4]=fixed_new()\n\tvar resolved: FixedArray[u8, 64]=fixed_new()\n\tvar meta: FixedArray[u64, 4]=fixed_new()");
+    decode(&bytes);
+    println!("\tif not intl_breakdown(src: wire, index: idx.as_slice(), edit seen: seen.as_mut_slice(), edit rows: rows.as_mut_slice()): return false");
+    for (i, (h, _, size)) in sorted.iter().enumerate() {
+        println!(
+            "\tif (rows[{}]>>32)!={} or rows[{}]!={size}: return false",
+            2 * i,
+            u32::from_str_radix(h, 16).unwrap(),
+            2 * i + 1
+        );
+    }
+    load(&bytes, a, "en", "", false);
+    println!("\treturn true");
+    let mut bad = bytes.clone();
+    *bad.last_mut().unwrap() = 2;
+    begin("missing_payload");
+    println!("\tlet wire: Slice[u8]={}", lit(&bad));
+    println!("\tvar idx: FixedArray[u32, 6]=fixed_new()\n\tvar resolved: FixedArray[u8, 64]=fixed_new()\n\tvar meta: FixedArray[u64, 4]=fixed_new()");
+    decode(&bad);
+    load(&bad, ordered[1], "und", "", false);
+    println!("\treturn true");
 }
 
 fn fallback() {
@@ -235,13 +268,37 @@ fn fallback() {
         (Script, "zh-Latn"),
         (Script, "en-US"),
         (Language, "ja"),
+        (Language, "fil"),
     ] {
         m.fallback_config.priority = priority;
         load(&bytes, m, locale, "", false);
     }
     println!("\treturn true");
 
-    for (i, changed) in [9, 19, 32].into_iter().enumerate() {
+    // Force the exact request to reference the first absent payload.
+    // Its parent still exists and must be returned with the resolved tag.
+    let mut broken = BlobBuilder::new();
+    broken.insert_entry(
+        LocaleLikelySubtagsLanguageV1::INFO,
+        None,
+        "",
+        "",
+        tables.to_vec(),
+    );
+    broken.insert_entry(LocaleParentsV1::INFO, None, "", "", parents.to_vec());
+    broken.insert_entry(m, None, "en-001", "", vec![255]);
+    broken.insert_entry(m, None, "en-AU", "", vec![1]);
+    let mut bad = broken.finish().unwrap();
+    let pos = bad.windows(7).position(|v| v == b"\x05en-AU\0").unwrap();
+    bad[pos + 7] = 4;
+    begin("fallback_payload");
+    println!("\tlet wire: Slice[u8]={}", lit(&bad));
+    println!("\tvar idx: FixedArray[u32, 12]=fixed_new()\n\tvar resolved: FixedArray[u8, 64]=fixed_new()\n\tvar meta: FixedArray[u64, 4]=fixed_new()");
+    decode(&bad);
+    load(&bad, m, "en-AU", "", false);
+    println!("\treturn true");
+
+    for (i, changed) in [9, 19, 32, 22, 0, 30, 2].into_iter().enumerate() {
         let mut b = BlobBuilder::new();
         let mut bad = tables.to_vec();
         bad[changed] = 255;

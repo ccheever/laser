@@ -92,3 +92,18 @@ fn jv_borrow(count, index: u64) -> bool:
 @export_abi
 fn jv_strings(a, b: Slice[u8]) -> bool:
 	return base_compare(a:, b:)==0
+
+// Only a null receiver may be promoted to an object. The host applies
+// the promotion or raises the panic after receiving the K refusal.
+@export_abi
+fn jv_edit(tag: u32, edit dst: Slice[u8]) -> u32:
+	var buf: Arena[u8]=arena_new(0)
+	if jv_payload(tag:, bits: 0, request: 9)!=as_u64(JV_OBJECT):
+		if not jv_append(edit buf:, s: b"cannot set a member of a JSON value that is not an object"): return JV_END
+		return jv_publish(dst_in: buf, status: 1, edit dst:)
+	if not jv_bit(edit buf:, flag: tag==JV_NULL): return JV_END
+	return jv_publish(dst_in: buf, status: 0, edit dst:)
+
+@export_abi
+fn jv_scalar_equal(tag: u32, bits: u64, request: u32, other: u64) -> bool:
+	return jv_accessible(tag:, bits:, request:) and jv_payload(tag:, bits:, request:)==other

@@ -1,148 +1,179 @@
 use ss_bindings::ffi as line_ffi;
-fn json_string(pool: &[u8], span: u64) -> &str {
-    let i = span as u32 as usize;
-    std::str::from_utf8(&pool[i..i + (span >> 32) as usize]).unwrap()
+#[derive(Clone)]
+pub struct JsonlCompiler {
+    dir: Vec<u64>,
+    pool: Vec<u8>,
+    arena: Vec<u64>,
 }
-fn json_value(pool: &[u8], t: &[u64], i: usize) -> Value {
-    let payload = t[i + 2];
-    let mut j = i + 3;
-    let end = t[i] as usize;
-    match t[i + 1] {
-        0 => Value::Null,
-        1 => (payload != 0).into(),
-        2 => json_string(pool, payload).into(),
-        3 => payload.into(),
-        4 => (payload as i64).into(),
-        5 => f64::from_bits(payload).into(),
-        6 => {
-            let mut a = vec![];
-            while j < end {
-                a.push(json_value(pool, t, j));
-                j = t[j] as usize;
-            }
-            Value::Array(a)
+impl Default for JsonlCompiler {
+    fn default() -> Self {
+        Self {
+            dir: vec![0; 1825],
+            pool: Vec::new(),
+            arena: Vec::new(),
         }
-        7 => {
-            let mut obj = Map::new();
-            while j < end {
-                obj.insert(
-                    json_string(pool, t[j + 2]).into(),
-                    json_value(pool, t, j + 3),
-                );
-                j = t[j + 3] as usize;
-            }
-            Value::Object(obj)
-        }
-        _ => unreachable!(),
     }
 }
-fn read_line(
-    line: &str,
-    line_no: usize,
-    done: bool,
-    counts: &[u32],
-) -> Result<Option<(Value, u32)>, JsonlDiagnostic> {
-    let n = line.len();
-    let mut links = vec![0; n];
-    let mut json = vec![0; n * 8 + 32];
-    let mut pool = vec![0; n];
-    let mut t = vec![0; n * 3 + 3];
-    let r = line_ffi::ss_jsonl_line(
-        line.as_bytes(),
-        done,
-        counts,
-        &mut links,
-        &mut json,
-        &mut pool,
-        &mut t,
-    )
-    .unwrap();
-    let code = r as u32;
-    if code == 9 {
-        return Ok(None);
+impl JsonlCompiler {
+    pub fn new() -> Self {
+        Self::default()
     }
-    if code == 1 || code == 2 || code == 8 {
-        return Err(JsonlDiagnostic::new(
-            line_no,
-            "",
-            "",
-            "JSON_SYNTAX",
-            if code == 2 {
-                "JSONL line must be a JSON object"
-            } else {
-                "invalid JSON object"
-            },
-            Some("emit one valid JSON object per line".into()),
-        ));
+    pub fn degraded_calcs(&self) -> usize {
+        self.dir[11] as usize
     }
-    let v = json_value(&pool, &t, 0);
-    let op = v["op"].as_str().unwrap_or("");
-    let field = || json_string(&pool, t[(r >> 32) as usize + 2]);
-    let diag = match code {
-        3 => JsonlDiagnostic::new(
-            line_no,
-            "",
-            "op",
-            "MISSING_FIELD",
-            "missing required string field 'op'",
-            Some(format!("use one of: {}", CANONICAL_OPS.join(", "))),
-        ),
-        4 => JsonlDiagnostic::new(
-            line_no,
-            op,
-            "op",
-            "UNKNOWN_OP",
-            format!("unknown op '{op}'"),
-            format_did_you_mean(suggest_closest(op, CANONICAL_OPS.iter().copied())),
-        ),
-        5 => JsonlDiagnostic::new(
-            line_no,
-            op,
-            field(),
-            "NON_TEXT_SINK",
-            format!(
-                "forbidden non-text string sink '{}' in Sandboxed X3WD",
-                field()
-            ),
-            Some("remove forbidden sink; use semantic Forma style presets instead".into()),
-        ),
-        6 => JsonlDiagnostic::new(
-            line_no,
-            op,
-            field(),
-            "UNKNOWN_FIELD",
-            format!("unrecognized field '{}' on '{op}' op", field()),
-            format_did_you_mean(crate::diagnostics::suggest_field(op, field())),
-        ),
-        _ => return Ok(Some((v, code))),
-    };
-    Err(diag)
-}
-
-fn cell_value(kind: &str, v: Option<&Value>) -> Option<ScalarValue> {
-    let mut pool = vec![];
-    let k = crate::template::span(&mut pool, kind);
-    let (tag, x) = match v {
-        Some(Value::Number(n)) => {
-            if let Some(u) = n.as_u64() {
-                (3, u)
-            } else if let Some(i) = n.as_i64() {
-                (4, i as u64)
-            } else {
-                (5, n.as_f64().unwrap().to_bits())
-            }
+    pub fn line_no(&self) -> usize {
+        self.dir[13] as usize
+    }
+    pub fn version(&self) -> u32 {
+        (self.dir[9] as u32).max(1)
+    }
+    pub fn feed_line(&mut self, line: &str) -> Result<Vec<StreamFrame>, WireError> {
+        self.feed_line_checked(line).map_err(diag_to_wire_error)
+    }
+    pub fn feed_line_checked(&mut self, line: &str) -> Result<Vec<StreamFrame>, JsonlDiagnostic> {
+        let n = line.len();
+        self.arena.resize(self.dir[8] as usize + 8 * n + 64, 0);
+        self.pool.resize(self.dir[7] as usize + n + 82192 + 512, 0);
+        let mut links = vec![0; n];
+        let mut json = vec![0; 8 * n + 64];
+        let mut t = vec![0; 3 * n + 3];
+        let mut tmp = vec![0; self.arena.len()];
+        let mut dst = vec![0; 1 << 20];
+        let mut sizes = [0; 2];
+        let r = line_ffi::ss_jsonl_feed_line_checked(
+            line.as_bytes(),
+            &mut self.dir,
+            &mut self.pool,
+            &mut self.arena,
+            &mut links,
+            &mut json,
+            &mut t,
+            &mut tmp,
+            &mut dst,
+            &mut sizes,
+        )
+        .unwrap();
+        if r != 0 {
+            return Err(self.diagnostic(r, &t, &mut dst));
         }
-        Some(Value::Bool(b)) => (1, *b as u64),
-        Some(Value::String(s)) => (2, crate::template::span(&mut pool, s)),
-        _ => (0, 0),
-    };
-    let mut dst = [0; 2];
-    if line_ffi::ss_jsonl_cell(&pool, k, tag, x, &mut dst).unwrap() != 0 {
-        return None;
+        let mut pos = 0;
+        Ok(sizes
+            .into_iter()
+            .filter(|n| *n != 0)
+            .map(|n| {
+                let start = pos;
+                pos += n as usize;
+                StreamFrame {
+                    bytes: dst[start..pos].to_vec(),
+                    degraded_calcs: self.degraded_calcs(),
+                }
+            })
+            .collect())
     }
-    Some(match dst[0] {
-        0 => ScalarValue::Number(f64::from_bits(dst[1])),
-        1 => ScalarValue::Bool(dst[1] != 0),
-        _ => ScalarValue::Str(json_string(&pool, dst[1]).into()),
-    })
+    fn diagnostic(&self, r: u64, _t: &[u64], _dst: &mut [u8]) -> JsonlDiagnostic {
+        let mut spans = [0; 2];
+        let n = line_ffi::ss_diagnostic(r, _t, &self.dir, &self.arena, &self.pool, _dst, &mut spans)
+            .unwrap() as usize;
+        let text = |x: u64| {
+            let i = x as u32 as usize;
+            std::str::from_utf8(&self.pool[i..i + (x >> 32) as usize]).unwrap()
+        };
+        crate::diagnostics::describe(
+            self.line_no(),
+            r as u32,
+            text(spans[0]),
+            text(spans[1]),
+            &_dst[..n],
+        )
+    }
+    pub fn compile_document(jsonl: &str) -> Result<(Vec<StreamFrame>, usize), WireError> {
+        let mut compiler = Self::new();
+        let n = jsonl.len();
+        let len = jsonl.split('\n').map(str::len).max().unwrap_or(0);
+        let count = jsonl.as_bytes().iter().filter(|v| **v == 10).count() + 1;
+        compiler.pool.resize(n + count * 8 + 82464, 0);
+        compiler.arena.resize(n * 8 + count * 64, 0);
+        let mut links = vec![0; len];
+        let mut json = vec![0; 8 * len + 64];
+        let mut t = vec![0; 3 * len + 3];
+        let mut tmp = vec![0; compiler.arena.len()];
+        let mut dst = vec![0; 1 << 20];
+        let mut offsets = vec![0; 4 * count + 1];
+        let r = line_ffi::ss_jsonl_compile_document(
+            jsonl.as_bytes(),
+            &mut compiler.dir,
+            &mut compiler.pool,
+            &mut compiler.arena,
+            &mut links,
+            &mut json,
+            &mut t,
+            &mut tmp,
+            &mut dst,
+            &mut offsets,
+        )
+        .unwrap();
+        if r as u32 != 0 {
+            return Err(diag_to_wire_error(compiler.diagnostic(r, &t, &mut dst)));
+        }
+        let mut pos = 0;
+        let frames = offsets[1..1 + 2 * offsets[0] as usize]
+            .chunks_exact(2)
+            .map(|pair| {
+                let start = pos;
+                pos = pair[0] as usize;
+                StreamFrame {
+                    bytes: dst[start..pos].to_vec(),
+                    degraded_calcs: pair[1] as usize,
+                }
+            })
+            .collect();
+        Ok((frames, compiler.degraded_calcs()))
+    }
+}
+impl JsonlCompiler {
+    pub(crate) fn preview(
+        &mut self,
+        mut diagnostics: Vec<JsonlDiagnostic>,
+    ) -> crate::diagnostics::DryRunReport {
+        let mut result = vec![0; 6 + 512 * 3];
+        let mut tmp = vec![0; self.arena.len()];
+        self.pool.resize(self.dir[7] as usize + (1 << 20), 0);
+        let status = line_ffi::ss_dry_run_widget(
+            &self.dir,
+            &self.arena,
+            diagnostics.len() as u32,
+            &mut self.pool,
+            &mut tmp,
+            &mut result,
+        )
+        .unwrap();
+        if status > 1 {
+            diagnostics.push(crate::diagnostics::describe(
+                self.line_no(),
+                if status == 8 { 8 } else { status + 40 },
+                "done",
+                "",
+                &[],
+            ));
+        }
+        let preview_texts = result[6..6 + result[5] as usize]
+            .iter()
+            .map(|w| {
+                let i = *w as u32 as usize;
+                std::str::from_utf8(&self.pool[i..i + (*w >> 32) as usize])
+                    .unwrap()
+                    .to_owned()
+            })
+            .collect();
+        crate::diagnostics::DryRunReport {
+            ok: status == 0,
+            skeleton_id: (result[1] != 0).then_some(result[0]),
+            wire_bytes: result[1] as usize,
+            degraded_calcs: result[2] as usize,
+            node_count: result[3] as usize,
+            cell_count: result[4] as usize,
+            preview_texts,
+            diagnostics,
+        }
+    }
 }

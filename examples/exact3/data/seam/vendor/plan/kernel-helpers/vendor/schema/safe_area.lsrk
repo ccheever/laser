@@ -1,0 +1,48 @@
+fn sc_ignore_bits(container: u32, keyboard, align: bool) -> u32:
+	return container|sc_flag(on:keyboard,mask:16)|sc_flag(on:align,mask:32)
+
+@export_abi
+fn sc_ignore(s: Slice[u8], plan: bool) -> u32:
+	facets fuel
+	if not sc_utf8(s): return SC_NONE
+	if plan and sc_eq(a:s,b:b"auto"): return 0
+	if plan and sc_eq(a:s,b:b"none"): return 15
+	var pos: u32=0
+	var bits: u32=0
+	var align=false
+	while pos<s.len:
+		let w=sc_word(s:,pos:)
+		if w.a==s.len: break
+		let word=s.tail(w.a).take(w.b-w.a)
+		pos=w.b
+		if sc_eq(a:word,b:b"align"):
+			let last=sc_word(s:,pos:)
+			if sc_skip(s:,pos:last.b)!=s.len: return SC_NONE
+			if not sc_eq(a:s.tail(last.a).take(last.b-last.a),b:b"bottom"): return SC_NONE
+			align=true
+			break
+		var bit: u32=0
+		if sc_eq(a:word,b:b"top"): bit=1
+		if sc_eq(a:word,b:b"right"): bit=2
+		if sc_eq(a:word,b:b"bottom"): bit=4
+		if sc_eq(a:word,b:b"left"): bit=8
+		if sc_eq(a:word,b:b"container"): bit=16
+		if sc_eq(a:word,b:b"keyboard"): bit=32
+		if bit==0 or (bits&bit)!=0: return SC_NONE
+		bits=bits|bit
+	if bits==0: return SC_NONE
+	var edges=bits&15
+	if edges==0: edges=15
+	if align and edges!=4: return SC_NONE
+	let regions=bits>>4
+	let keyboard=regions!=1 and (edges&4)!=0 and (not plan or regions>=2)
+	if regions==2: edges=0
+	return sc_ignore_bits(container:edges,keyboard:,align:)
+
+@export_abi
+fn test_sc_ignore() -> bool:
+	facets fuel
+	if sc_ignore(s:b"bottom align bottom",plan:false)!=52: return false
+	if sc_ignore(s:b"bottom",plan:true)!=4: return false
+	if sc_ignore(s:b"keyboard",plan:true)!=16: return false
+	return sc_ignore(s:b"top top",plan:false)==SC_NONE

@@ -1,0 +1,7 @@
+file	line	was	became	reason
+bigint.lsrk	33	>	>=	The return is guarded by unequal limbs. Strict and inclusive comparison agree there.
+ed.lsrk	91	status!=0	false	The constructor requires entropy success, exactly 32 seed bytes and exactly 64 pair bytes. The remaining 32 bytes meet every sc_seed precondition.
+ed.lsrk	105	span==0	false	A missing public span implies n=0. The fallback passes an empty seed to sc_ed_sign, returning 10 without writes.
+rsa.lsrk	5	>	>=	At end of input the next length check already rejects fewer than two bytes.
+rsa.lsrk	57	(i&31)==0	true	This recomputes the same mask for every byte within the block. The counter changes only at a multiple of 32.
+rsa.lsrk	90	m==0	false	A zero span makes sc_der expect an INTEGER at offset zero, which is the already checked SEQUENCE tag. The resulting zero end cannot equal the key length.

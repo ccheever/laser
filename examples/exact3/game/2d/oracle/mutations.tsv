@@ -56,7 +56,7 @@ layout	width=width+k	width=width-k
 layout	pen=pen+f32_from_bits(kerns	pen=pen-f32_from_bits(kerns
 layout	if x1>right	if x1<right
 digest	0xcbf29ce484222325	0xcbf29ce484222324
-shape	return 205	return 206
+shape	g2_positive(a): return 205	g2_positive(a): return 206
 shape	hx=x+y*half	hx=x+y
 shape	not g2_finite(d)	not g2_finite(c)
 shape	radius>y	radius>=y
@@ -82,3 +82,167 @@ anchor	end<before	end>before
 hudkey	order^0x80000000	order^0x80000001
 hudvalid	w<=0x80000000	w<0x80000000
 hudvalid	if not g2_positive(size): return as_u32(2)	if not g2_finite(size): return 2
+layerbytes	count>G2_MAX_LAYERS	count>=G2_MAX_LAYERS
+layerbytes	w==0 or h==0: return 0	w==0 or h==0: return 4
+layerbytes	pixels*%as_u64(count)	pixels*%as_u64(1)
+layer	layer>=count	layer>count
+layer	words[4]=x|(y<<16)	words[4]=x|(y<<15)
+layer	(11+linear)	(12+linear)
+layer	kind!=11 and kind!=12	kind!=11 and kind!=13
+layer	((layer*h+y)*w+x)	((layer*h+y)*w)
+defaults	settings[0]=60	settings[0]=61
+defaults	settings[1]=16384	settings[1]=16383
+defaults	settings[2]=65536	settings[2]=65535
+credit	or credit[2]==0	or credit[2]==2
+credit	slots>credit[0]	slots>=credit[0]
+credit	entries>credit[1]	entries>=credit[1]
+credit	credit[0]-slots	credit[0]
+credit	credit[1]-entries	credit[1]
+generation	if a[i]!=b[i]	if i>0 and a[i]!=b[i]
+generation	a[5]==0 or a[6]==b[6]	a[5]==b[5]
+entries	return capacity+1	return capacity
+entries	return blocked	return 0
+clock	return tick-1	return tick
+clock	units: f32=256.0	units: f32=255.0
+clock	phase>0x3f800000: return 255	phase>0x3f800000: return 254
+pixel	not g2_finite(factor)	factor==0
+pixel	if table[i*2]==layer: return 295	if table[i*2]==3: return 295
+pixel	return table[i*2+1]	return table[i*2]
+pixel	if not ignore:	if ignore:
+arrived	if i==6: at=40	if i==6: at=36
+arrived	var at=8+i*4	var at=4+i*4
+lib	if not enabled: return false	if not enabled: return true
+lib	rgba[i*4+3]!=255	rgba[i*4+2]!=255
+lib	debug and (flags	debug or (flags
+digit	not g2_size_valid(size:)	g2_size_valid(size:)
+digit	3+col	4+col
+digit	count-1-col	count-col
+digit	line=7.0	line=6.0
+digit	g2_float(glyph+1)	g2_float(glyph+2)
+digit	-height*half	+height*half
+digit	g2_float(col+1)	g2_float(col+2)
+syncorder	flags&8	flags&16
+syncorder	flags&1)	flags&2)
+syncorder	w=0xffffff	w=0xffff00
+syncorder	w=0xff000000	w=0xff000100
+syncorder	packed&0xffffffffffffff80	packed&0xffffffffffffffff
+reuse	bytes[i]))*%0x100000001b3	bytes[i]))*%0x100000001b5
+reuse	rewrite or old_key	false or old_key
+reuse	old_key!=key or old_colour	old_key==key or old_colour
+reuse	old_colour!=colour	false
+reuse	old_meta!=meta: return false	false: return false
+reuse	old[i]!=next[i]	old[i]!=next[i] and i!=47
+delivery	id==1: return 0x114	id==1: return 0x144
+delivery	id==0: return 217	id==0: return 218
+delivery	id==37: return 279	id==37: return 298
+delivery	dst[i*2+1]=raw[i]	dst[i*2+1]=raw[0]
+delivery	(schema>>(raw.len*4))!=0	(schema>>(raw.len*4))==0
+delivery	(schema>>((raw.len-1)*4))==0	(schema>>((raw.len-1)*4))!=0
+shader	flags=flags|2	flags=flags|1
+shader	flags=flags|4	flags=flags|2
+shader	flags=flags|16	flags=flags|8
+shader	flags=flags|32	flags=flags|16
+shader	flags=flags|64	flags=flags|32
+shader	flags=flags|128	flags=flags|64
+shader	(parts&3)==1	(parts&3)==2
+shader	(parts&4)!=0	(parts&4)==0
+shader	(parts&128)!=0	(parts&128)==0
+shader	if op==3:	if op==2:
+shader	c==105 and (op==1)	c==105 and (op==0)
+shader	c==114 and (op==4)	c==114 and (op==0)
+shader	c==111 and (op==5)	c==111 and (op==0)
+shader	c==40 and (op==6)	c==40 and (op==0)
+shader	c==99 and (op==7)	c==99 and (op==0)
+shader	c==48 and (op==8)	c==48 and (op==0)
+shader	c==115 and (op==9)	c==115 and (op==0)
+validate	bytes:)!=0: return 284	bytes:)!=0: return 285
+validate	not g2_positive(line)	false
+validate	not g2_finite(base)	false
+validate	glyphs[j*8]==glyphs[i*8]	glyphs[j*8]!=glyphs[i*8]
+validate	n: glyphs[p+3]	n: 1
+validate	side: h): return ch|287	side: h): return ch|289
+validate	not g2_finite(advance)	false
+validate	advance>0x80000000	advance>=0x80000000
+validate	not g2_finite(glyphs[p+6])	false
+validate	not g2_finite(glyphs[p+7])	false
+validate	not g2_finite(pairs[p+2])	false
+validate	pairs[p-3]>pairs[p]	pairs[p-3]<pairs[p]
+validate	pairs[p-2]>=pairs[p+1]	pairs[p-2]>pairs[p+1]
+validate	glyphs[p-8]<=glyphs[p]	glyphs[p-8]>=glyphs[p]
+validate	glyphs[p+1]+x	glyphs[p+1]+y
+validate	glyphs[p+2]+y	glyphs[p+2]+x
+validate	replacement: found=i	replacement: found=0
+setpack	sets[j*3]==sets[i*3]	sets[j*3]!=sets[i*3]
+setpack	w>8192 or h>8192	w>=8192 or h>8192
+setpack	x+w>8192	x+w>=8192
+setpack	y+h>8192	y+h>=8192
+setpack	if width<x: width=x	if width<x: width=x+1
+setpack	atlas[dst+j]=image[i*stride+j]	atlas[dst+j]=0
+clip	table[p+3]==key[3]	true
+clip	table[p]==key[0]	true
+clip	if old==found: return 0x100000000	if old==found: return 0x200000000
+clip	table[p]=table[p]+1	table[p]=table[p]+2
+clip	table[old*5+4]==1	table[old*5+4]==2
+clip	table[count*5+4]=1	table[count*5+4]=2
+clip	table[p]=table[p]-1	table[p]=table[p]
+clip	table[old*5+i+5]	table[old*5+i]
+clip	if rect.len==0: return release	if rect.len==0: return 0
+fx	fx_look(g:, a:, b:, key:, edit dst:)	fx_look(g:, a: b, b: a, key:, edit dst:)
+fx	end=fx_deadline(g:, longest:)	end=fx_deadline(g:, longest: 0)
+fx	if end>previous: return end	if end>=0: return end
+fxwrite	fresh or prior.len	false or prior.len
+fxwrite	prior[i]!=bytes[i]	prior[i]!=bytes[i] and i!=47
+fxwrite	fresh or not present	fresh or present
+fxwrite	old_base!=base	false
+fxwrite	not by_y and old_key	by_y and old_key
+report	kind==11 or kind==12 or (kind==13	kind==11 or kind==10 or (kind==13
+report	if ch==0: return false	if ch==1: return false
+report	else if kind==8:	else if kind==7:
+report	if blend==3: blend=2	if blend==3: blend=1
+report	data[2]=meta>>16	data[2]=meta>>15
+report	data[5]=as_u32(order	data[5]=as_u32(key
+report	(meta&15)!=10 or data.len	(meta&15)!=11 or data.len
+report	data[1]=(counts>>8)	data[1]=(counts>>16)
+report	(meta&128)!=0	(meta&128)==0
+report	kind>=14: return 0	kind>14: return 0
+report	((a*b*2+255)/510)	((a*b*2)/510)
+report	-x*a+ox	-x*a-ox
+report	(one-y)*b+oy	(one-y)*b-oy
+report	let hy=y+ox	let hy=y+oy
+report	dst[6]=p.read_u32_le(44)	dst[6]=p.read_u32_le(40)
+example	dst[1]=120	dst[1]=88
+example	dst[18]=10	dst[18]=13
+example	return g2_text_layout_digest()	return as_u64(1)
+packet	bytes.len!=dst.len-4	bytes.len==dst.len-4
+packet	as_u8(bytes.len>>(i*8))	as_u8(bytes.len>>(i*7))
+packet	dst[i+4]=bytes[i]	dst[i+4]=0
+hudlayout	advance=six*unit	advance=five*unit
+hudlayout	columns=columns+1	columns=columns+0
+hudlayout	start=start-width*half	start=start-width
+hudlayout	if align==2: start=start-width	if align==2: start=start+width
+hudlayout	g2_float(line)*height	g2_float(line)+height
+hudlayout	if ch==32: continue	if ch==33: continue
+hudlayout	ascii: u32=31	ascii: u32=30
+hudlayout	if count==256: return count	if count==255: return count
+inline	text.len>128: return 280	text.len>=128: return 280
+inline	bytes[i]=text[i]	bytes[i]=0
+inline	bytes[i]=as_u8(0)	bytes[i]=255
+predicate	if hook:	if not hook:
+predicate	if particle_only:	if not particle_only:
+predicate	end=i+14	end=i+13
+install	kind==2 and not regions	kind==2 and regions
+install	kind!=1 and world	kind==1 and world
+install	bytes[132+i]	bytes[131+i]
+install	bytes[136+i]	bytes[135+i]
+install	in 0..<192: bytes[i]=0	in 0..<191: bytes[i]=0
+wait	if next and not ready	if next or not ready
+wait	count==1: return actions|12	count==2: return actions|12
+wait	if removed: actions=1	if removed: actions=0
+encode	w>0xffffffff-x	w>=0xffffffff-x
+encode	h>0xffffffff-y	h>=0xffffffff-y
+view	if seed: depth=z	if seed: depth=x
+view	if snap: snapping=1	if snap: snapping=0
+shader	plan: u32=0x0b0a	plan: u32=0x0a0b
+shader	plan=plan|0x40000	plan=plan|0x50000
+layout	if py<top: top=py	if true: top=py
+layout	if left<prev or	if left<=prev or

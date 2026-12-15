@@ -1,0 +1,10 @@
+file	line	change	equivalence
+decode.lsrk	10	w==0 or h==0 to w==0 and h==0	For either single zero dimension the product is zero. It gives the same invalid length 0 even if the remaining packet length also equals 0. The independent 255 by 1 and 1 by 255 vectors cover the other ORs.
+fallback.lsrk	25	b>a to b>=a	Equal inputs give identical words. The positive lower bounds and scaled positive size prevent a tie between differently signed zeros. NaNs take neither comparison.
+fallback.lsrk	52	abs(x+y*slope)<w to <=	Over 256 half-integer pixel centres the closest binary32 value to 1.8 is 1.8250000476837158.
+fallback.lsrk	52	abs(y)<h to <=	The sample centres are half integers so none equal 5.2.
+fallback.lsrk	65	flame<=inner to <	The closest binary32 squared flame distance to 14 across the grid is 14.020625114440918.
+fallback.lsrk	65	y>low to >=	The half-integer sample y never equals -1.
+fallback.lsrk	73	r<core to <=	The closest radius to 2.8 across the grid is 2.915475845336914.
+fallback.lsrk	79	diamond>edge to >=	The sum of two half-integer magnitudes is integral and never 6.8.
+fallback.lsrk	80	diamond<=shine to <	The same integral sum cannot equal 2.6.

@@ -109,13 +109,6 @@ pub fn au_request(url, callback, state, grants: Slice[u8], ends: Slice[u32], act
 		pos=end
 	return 16
 
-fn au_hex(c: u8) -> u32:
-	let x=as_u32(c)
-	if x>=48 and x<=57: return x-48
-	if x>=65 and x<=70: return x-55
-	if x>=97 and x<=102: return x-87
-	return 16
-
 fn au_decode(s: Slice[u8], edit raw: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	var i: u32=0
@@ -125,10 +118,10 @@ fn au_decode(s: Slice[u8], edit raw: Slice[u8]) -> u32:
 		i+=1
 		if c==43: c=32
 		if c==37 and s.len-i>=2:
-			var hi=au_hex(s[i])
+			var hi=base_nibble(as_u32(s[i]))
 			// from_str_radix with two bytes also accepts a leading plus.
 			if s[i]==43: hi=0
-			let lo=au_hex(s[i+1])
+			let lo=base_nibble(as_u32(s[i+1]))
 			if hi<16 and lo<16:
 				c=as_u8(hi*16+lo)
 				i+=2

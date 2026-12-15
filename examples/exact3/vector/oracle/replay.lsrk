@@ -169,3 +169,72 @@ fn test_vector_shape_capacity() -> bool:
 	if vector_lower_shape(kind: 6,a: a.as_slice(),s:,edit points: points.as_mut_slice(),edit rows: rows.as_mut_slice(),edit dest: dest.as_mut_slice())!=9: return false
 	if vector_transform(s: b"translate(1)",edit rows: rows.as_mut_slice().take_mut(6),edit dest: dest.as_mut_slice())!=SVG_FULL: return false
 	return vector_transform(s: b"translate(1)",edit rows: rows.as_mut_slice(),edit dest: dest.as_mut_slice().take_mut(5))==SVG_FULL
+
+fn vector_replay_swift(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return vector_swift_guards(s)==(want[0]!=0)
+
+@export_abi
+fn test_vector_private_contains() -> bool:
+	facets no_gc, fuel
+	if vector_contains(src: b"ab",word: b"abc"): return false
+	if vector_contains(src: b"abc",word: b"abd"): return false
+	if not vector_contains(src: b"abc",word: b"abc"): return false
+	if not vector_contains(src: b"xabc",word: b"abc"): return false
+	return vector_contains(src: b"",word: b"")
+
+fn vector_replay_constant(s,want: Slice[u8]) -> bool:
+	var value: FixedArray[u64,1]=fixed_new()
+	let tag=vector_constant(code: s,edit value: value.as_mut_slice())
+	if tag!=as_u32(want[0]): return false
+	if tag==0: return want.len==1
+	if tag==1: return value[0]==(as_u64(want.read_u32_le(1))|(as_u64(want.read_u32_le(5))<<32))
+	if tag==2: return value[0]==as_u64(want[1])
+	return value[0]==as_u64(want.read_u32_le(1))
+
+fn vector_replay_plan(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u32,12288]=fixed_new()
+	var offsets: FixedArray[u32,4097]=fixed_new()
+	var sites: FixedArray[u32,4096]=fixed_new()
+	var roots: FixedArray[u32,4096]=fixed_new()
+	var buf: FixedArray[u32,4096]=fixed_new()
+	if s.len>49152: return false
+	let words=vector_unpack(s:,edit words: nodes.as_mut_slice())
+	let size=words/3
+	let n=vector_plan_index(nodes: nodes.as_slice().take(words),edit offsets: offsets.as_mut_slice(),edit children: sites.as_mut_slice(),edit roots: roots.as_mut_slice(),edit tmp: buf.as_mut_slice())
+	if n!=want.read_u32_le(0): return false
+	var at=4
+	for i in 0..<n:
+		if roots[i]!=want.read_u32_le(at): return false
+		at+=4
+	for i in 0..<size:
+		if offsets[i+1]-offsets[i]!=want.read_u32_le(at): return false
+		at+=4
+		let start=offsets[i]
+		let end=offsets[i+1]
+		for j in start..<end:
+			if sites[j]!=want.read_u32_le(at): return false
+			at+=4
+	return at==want.len
+
+@export_abi
+fn test_vector_private_plan() -> bool:
+	facets no_gc, fuel
+	var slots: FixedArray[u32,6]=fixed_new()
+	if vector_dynamic_row(site: 1,kind: 0,count: 65534,refused: false,edit slots: slots.as_mut_slice())!=0x1fffe: return false
+	if vector_dynamic_row(site: 1,kind: 0,count: 65535,refused: false,edit slots: slots.as_mut_slice())!=65534: return false
+	if vector_dynamic_row(site: 1,kind: 1,count: 65535,refused: false,edit slots: slots.as_mut_slice())!=0x20000: return false
+	if vector_dynamic_row(site: 1,kind: 1,count: 65535,refused: true,edit slots: slots.as_mut_slice())!=0x30000: return false
+	if vector_dynamic_row(site: 2,kind: 0,count: 0,refused: false,edit slots: slots.as_mut_slice())!=0xffffffff: return false
+	var nodes: FixedArray[u32,12]=fixed_new()
+	nodes[0]=0xffffffff
+	nodes[4]=2
+	nodes[7]=1
+	nodes[10]=1
+	var offsets: FixedArray[u32,5]=fixed_new()
+	var children: FixedArray[u32,4]=fixed_new()
+	var roots: FixedArray[u32,4]=fixed_new()
+	var tmp: FixedArray[u32,4]=fixed_new()
+	if vector_plan_index(nodes: nodes.as_slice(),edit offsets: offsets.as_mut_slice(),edit children: children.as_mut_slice(),edit roots: roots.as_mut_slice(),edit tmp: tmp.as_mut_slice())!=0: return false
+	return children[0]==2 and children[1]==3 and children[2]==1

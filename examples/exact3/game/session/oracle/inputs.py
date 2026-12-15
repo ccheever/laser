@@ -1,7 +1,11 @@
+import policies
 from pathlib import Path as P
 def harvest(r,w,compile_rust,run):
     src=r/'session/src'
     readers(src,w)
+    step_sources(src,w)
+    devices(src,w)
+    policies.harvest(src,w)
     cases=(r/'session/tests/admit.rs').read_text()
     def span(a,b):
         return cases[cases.index(a):cases.index(b,cases.index(a))]
@@ -10,6 +14,7 @@ def harvest(r,w,compile_rust,run):
     contact=(src/'tape.rs').read_text().split('pub(crate) fn contact(')[1]
     (w/'contact.rs').write_text('fn contact('+contact)
     (w/'held.rs').write_bytes((src/'held.rs').read_bytes())
+    (w/'restore_methods.rs').write_text('impl Rules {'+(src/'settings.rs').read_text().split('impl<V: crate::ViewStorage> Session<V> {')[1])
     (w/'settings.rs').write_bytes(P('oracle/settings.rs').read_bytes())
     (w/'inputs.rs').write_bytes(P('oracle/inputs.rs').read_bytes())
     compile_rust(w/'inputs.rs',w/'inputs')
@@ -18,7 +23,8 @@ def harvest(r,w,compile_rust,run):
     return rows.read_text()
 
 def replay(text):
-    tests=[P('oracle/settings.lsrk').read_text()+'\n']
+    private=[P('oracle/'+x+'.lsrk').read_text().split('pub fn test_gs_',1) for x in ['advance','settings']]
+    tests=[a for a,b in private]+['pub fn test_gs_'+b for a,b in private]
     def literal(x):
         return 'b"'+''.join('\\x%02x'%b for b in bytes.fromhex(x.replace('-','')))+'"'
 
@@ -26,9 +32,64 @@ def replay(text):
         op,*args=line.split()
         code=f'pub fn test_gs_{op}_{i}() -> bool:\n'
         if op in ("queue","work"):continue
-        if op=="settings":
+        policy=policies.replay(op,args)
+        if policy:
+            fn,body=policy
+            code=f'pub fn test_gs_policy_{fn}_{i}() -> bool:\n'+body
+        elif op=="axis":
+            y,x,v=args
+            code+=f'\treturn gs_pad_standard_axis(vertical: {y}, bits: {x})=={v}\n'
+        elif op=="hostpad":
+            joined,event,v=args
+            code+=f'\treturn gs_host_pad(joined: {joined}, event: {event})=={v}\n'
+        elif op=="resume":
+            v,*rows=args
+            code+=f'\tvar held: FixedArray[u32, {max(1,len(rows))}]=fixed_new()\n'
+            for j,x in enumerate(rows):code+=f'\theld[{j}]={x}\n'
+            code+=f'\treturn gs_resume_check(held.as_slice().take({len(rows)}))=={v}\n'
+        elif op=="units":
+            x,a,b,valid=args
+            code+=f'\tif gs_units(bits: {x}, away: false)!=as_i32({int(a)%2**32}) or gs_units(bits: {x}, away: true)!=as_i32({int(b)%2**32}): return false\n'
+            code+=f'\treturn gs_travel_valid(x: f64_from_bits({x}), y: 0.0)=={valid} and gs_travel_valid(x: 0.0, y: f64_from_bits({x}))=={valid}\n'
+        elif op=="travel":
+            x,y,u,v,d,hi,lo,grid,step,*out=args
+            code+='\tvar t: FixedArray[f64, 8]=fixed_new()\n\tvar r: FixedArray[f64, 12]=fixed_new()\n\tvar n: u32=1\n'
+            for a in [x,y]:code+=f'\tn=gs_sum_add(edit terms: t.as_mut_slice(), n:, value: f64_from_bits({a}))\n'
+            code+=f'\tn=gs_product(edit terms: t.as_mut_slice(), n:, x: f64_from_bits({u}), y: f64_from_bits({v}))\n'
+            code+='\tlet terms=t.as_slice().take(n)\n'
+            for low,val in [('true',lo),('false',hi)]:code+=f'\tif f64_to_bits(gs_sum_part(terms:, low: {low}))!={val}: return false\n'
+            code+=f'\tif gs_grid(terms)!=as_i32({int(grid)%2**32}): return false\n'
+            code+=f'\tif gs_step(terms:, distance: f64_from_bits({d}), edit rest: r.as_mut_slice())!={int(step)*len(out)}: return false\n'
+            src='terms' if step=='0' else 'r'
+            if step=='0':code+=f'\tif n!={len(out)}: return false\n'
+            for j,val in enumerate(out):code+=f'\tif f64_to_bits({src}[{j}])!={val}: return false\n'
+            code+='\treturn true\n'
+        elif op=="advance":
+            a,b,c,d,e,f=args
+            code+=f"\treturn gs_steps(flags: {a}, failure: {b}, history: {c}, error: {d}, nudge: {e}, settled: {f})\n"
+        elif op=="settings":
             b,err,*answer=args
             code+=f'\treturn gs_check_settings(b: {literal(b)}, expected: {literal(answer[0] if answer else "")}, err: {err})\n'
+        elif op=='restore':
+            present,installed,only,fail,called,failed,binding,bus,level=args
+            code+=f'''	facets fuel
+	var rows: FixedArray[u64, 2]=fixed_new()
+	var copy: FixedArray[u64, 2]=fixed_new()
+	rows[0]=15
+	rows[1]=300
+	var active: u32={10 if installed=="true" else 0}
+	var action=gs_restore(request: 0, present: {present}, installed: {installed}, only_levels: {only}, failed: false)
+	if action!={called if called!="0" else 3}: return false
+	if action==1 or action==2:
+		action=gs_restore(request: action, present: {present}, installed: {installed}, only_levels: {only}, failed: {fail})
+		if action==3: active=20
+	if action!={4 if failed=="true" else 3}: return false
+	if action==3:
+		rows[0]=29
+		rows[1]=700
+	if gs_volume_snapshot(rows: rows.as_slice(), edit dst: copy.as_mut_slice())!=1: return false
+	return active=={binding} and copy[0]=={bus} and copy[1]=={level}
+'''
         elif op=='volume':
             bus,level,n=args
             if bus=='9' and level=='250':
@@ -50,7 +111,25 @@ def replay(text):
                 call=f'gs_take_moves(rows: r, at: {at})'
             code+=f'\tvar a: FixedArray[u64, {max(1,len(rows))}]=fixed_new()\n'
             for j,x in enumerate(rows):code+=f'\ta[{j}]={x}\n'
-            code+=f'\tlet r=a.as_slice().take({len(rows)})\n\treturn {call}=={v}\n'
+            code+=f'\tlet r=a.as_slice().take({len(rows)})\n\tif {call}!={v}: return false\n'
+            ids=list(range(len(rows)//2))
+            capacity=len(ids)+(op=='hold')
+            if op=='hold':
+                at=int(v)&0xffffffff
+                ids[at:at+(int(v)>>32)]=[len(ids)]
+                count=len(ids)
+                owner=call.replace('gs_hold','gs_store_move')
+            else:
+                at=int(at)
+                end=at+int(v)
+                count=len(ids)-int(v)
+                ids=ids[:at]+ids[end:]+ids[at:end]
+                owner=call.replace('gs_take_moves','gs_release_move')
+            code+=f'\tvar ids: FixedArray[u32, {capacity}]=fixed_new()\n'
+            code+=f'\tif {owner[:-1]}, edit order: ids.as_mut_slice())!={count}: return false\n'
+            for j,val in enumerate(ids):
+                code+=f'\tif ids[{j}]!={val}: return false\n'
+            code+='\treturn true\n'
         tests.append(code)
     return "".join(tests)+reader_tests(text)
 def readers(src,w):
@@ -94,3 +173,29 @@ def reader_tests(text):
         q+=f'\tif readers[0]!={ack} or readers[1]!={b}: return false\n'
         q+=f'\treturn gs_first(first: {low}, next: {nxt}, readers: readers.as_slice())=={again} and gs_partition(numbers: kept, first: {again})=={remain-left}\n'
     return q+work+'\treturn true\n'
+
+def step_sources(src,w):
+    (w/'advance.rs').write_bytes(P('oracle/advance.rs').read_bytes())
+    (w/'reload.rs').write_text('pub fn staged_advance_refused()->u32{10}')
+    steps='use crate::reload;\nimpl Driver {\n'
+    for path,fn in [('lib','advance_by'),('hosted/native','advance_by_timed')]:
+        body=(src/(path+'.rs')).read_text()
+        start=body.index('    fn '+fn+'(')
+        steps+=body[start:body.index('\n    }',start)+6]+'\n'
+    (w/'steps.rs').write_text(steps+'}\n')
+
+def devices(src,w):
+    data=(src/'devices/data.rs').read_text()
+    methods=(src/'devices.rs').read_text()
+    travel=(src/'devices/travel.rs').read_text()
+    def body(text,start):
+        a=text.index(start)
+        end='\n'+start[:len(start)-len(start.lstrip())]+'}'
+        return text[a:text.index(end,a)+len(end)]+'\n'
+    code=body(methods,'fn units(')+body(travel,'#[derive(Default, Clone)]')+body(travel,'impl Sum {')
+    code+=body(travel,'pub(super) fn checked(')
+    code+='#[derive(PartialEq,Clone)]\n'+body(data,'pub enum Held {')+'impl Held {\n'
+    code+=body(data,'    pub(super) fn same(')+body(data,'    pub(super) fn pad(')+'}\n'
+    code+=body(data,'pub(super) fn check(')+'impl Host {\n'+body(methods,'    pub fn host_pad(')+'}\n'
+    (w/'arithmetic.rs').write_text(code)
+    (w/'devices.rs').write_bytes(P('oracle/devices.rs').read_bytes())

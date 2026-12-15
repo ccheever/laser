@@ -1,0 +1,91 @@
+fn cl_params_test_names(id, p, token, full: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,128]=fixed_new()
+  let n=cl_params_token_name(identity: id, param: p, edit dst: dst.as_mut_slice())
+  if n!=token.len or not dst.as_slice().eq_at(0, token): return false
+  let m=cl_params_full_name(identity: id, param: p, edit dst: dst.as_mut_slice())
+  return m==full.len and dst.as_slice().eq_at(0, full)
+
+pub fn test_cl_params_names_failure() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,18]=fixed_new()
+  if cl_params_token_name(identity: b"A", param: b"B", edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_params_token_name(identity: b"\xff", param: b"", edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_params_full_name(identity: b"x", param: b"\xc0", edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  return cl_params_token_name(identity: b"A", param: b"", edit dst: dst.as_mut_slice())==18
+
+fn cl_params_test_words(words: Slice[u32], count: u32, want: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if count>words.len or want.len!=count*4: return false
+  for i in 0..<count:
+    if words[i]!=want.read_u32_le(i*4): return false
+  return true
+
+fn cl_params_test_found(s: Slice[u8], flags: u32, want: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var hits: FixedArray[u32,64]=fixed_new()
+  let n=cl_params_found(text: s, flags:, edit hits: hits.as_mut_slice())
+  return n!=CL_NONE and cl_params_test_words(words: hits.as_slice(), count: 1+n*2, want:)
+
+fn cl_params_test_motion(s, data: Slice[u8], flags: u32, value, want: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var site: FixedArray[u32,64]=fixed_new()
+  var dst: FixedArray[u8,256]=fixed_new()
+  let code=cl_motion_text(text: s, tokens: data, flags:, edit dst: dst.as_mut_slice(), edit site: site.as_mut_slice())
+  if as_u32(code)!=value.len or not dst.as_slice().eq_at(0, value): return false
+  return cl_params_test_words(words: site.as_slice(), count: 1+as_u32(code>>32), want:)
+
+fn cl_params_test_row(s: Slice[u8], yes: bool) -> bool:
+  facets no_gc, fuel
+  return cl_motion_is_row(s)==yes
+
+fn cl_params_test_var(s, data: Slice[u8], flags, status, quote: u32, value, reason, notes: Slice[u8], owner: bool, whole: Slice[u8], fb: u32) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,256]=fixed_new()
+  var m: FixedArray[u32,32]=fixed_new()
+  let got=cl_var_tokens_rewrite(text: s, names: data, flags:, edit dst: dst.as_mut_slice(), edit meta: m.as_mut_slice())
+  if got!=status or m[0]!=quote or m[1]!=value.len: return false
+  if not dst.as_slice().eq_at(0, value): return false
+  if m[3]-m[2]!=reason.len or not s.eq_at(m[2], reason): return false
+  var pos: u32=0
+  let count=m[5]
+  for i in 0..<count:
+    if i!=0: pos=pos+1
+    let start=m[6+i*2]
+    let end=m[7+i*2]
+    if not notes.eq_at(pos, s.tail(start).take(end-start)): return false
+    pos=pos+(end-start)
+  if pos!=notes.len or cl_var_tokens_reads_owner(s)!=owner: return false
+  let found=cl_var_tokens_whole_var(text: s, edit result: m.as_mut_slice())
+  if whole.len==0: return found==1
+  return found==0 and m[1]-m[0]==whole.len and s.eq_at(m[0], whole) and m[2]==fb
+
+fn cl_params_test_rewrite(s, data, value, bad: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,256]=fixed_new()
+  var hits: FixedArray[u32,64]=fixed_new()
+  let code=cl_params_rewrite(text: s, names: data, flags: 0, edit dst: dst.as_mut_slice(), edit hits: hits.as_mut_slice())
+  if as_u32(code)!=value.len or not dst.as_slice().eq_at(0, value): return false
+  let count=as_u32(code>>32)
+  var pos: u32=0
+  for i in 0..<count:
+    if i!=0: pos=pos+1
+    let a=hits[1+i*2]
+    let len=hits[2+i*2]-a
+    if not bad.eq_at(pos, s.tail(a).take(len)): return false
+    pos=pos+len
+  return pos==bad.len
+
+fn cl_params_test_shown(s, data, value: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,256]=fixed_new()
+  let n=cl_params_shown(message: s, names: data, edit dst: dst.as_mut_slice())
+  return n==value.len and dst.as_slice().eq_at(0, value)
+
+fn cl_params_test_collision(data, value, want: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,512]=fixed_new()
+  var rows: FixedArray[u32,16]=fixed_new()
+  let n=cl_params_collisions(ids: data, edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if n==CL_NONE or not cl_params_test_words(words: rows.as_slice(), count: n*4, want:): return false
+  return dst.as_slice().eq_at(0, value)

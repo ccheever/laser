@@ -12,14 +12,20 @@ byte loop catches it. The original run printed 5/5 passed on the mutant.
 
 The baseline workload encodes a 4096-byte repeating ramp 5000 times per
 sample including result allocation. The two arms alternate order for ten
-pairs. Compare elapsed ns per pair. See oracle/bench.csv. Both allocate
-5464 result bytes per iteration. Rust directly fills the String. The K
-binding receives a zeroed loan. Neither needs another heap buffer. No
-process peak or adoption claim. The machine is shared.
+pairs. The initial paired run is in commit f06fc1e0. See oracle/bench.csv
+for the rerun after widening the library. Median elapsed time per 5,000
+encodes was 114.03 ms in optimized Rust and 112.56 ms in K. Both allocate
+5,464 result bytes per iteration. Rust directly fills the String. The K
+binding receives a zeroed loan. Fresh child processes reported 2,540 KiB
+Rust and 2,416 KiB K peak resident memory through Linux VmHWM. Both
+checksums were 350000. RSS includes runtime pages. Contention during the
+rerun was high and timing ranges overlap substantially. These samples do
+not measure session memory or support an adoption decision.
 
-The core types, game/data modules and available replay kernels are
-vendored unchanged. Their presence does not provide generic Game, Sim,
-checkpoint, Recorder or Replay implementations. No ID-pass K is present.
+The initial coordinator checkpoint contained core types, game/data and
+partial replay kernels. The later ID pass and search update is detailed
+below. No snapshot here implements the whole open set of Game callbacks,
+core Sim, generic argument codec, Recorder and Replay.
 
 ## Owner actionability
 
@@ -193,7 +199,7 @@ A Rust E0308 in the initial adapter required borrowing GrSearch in the
 generated ABI. The fixed adapter passed both test suites. The 12
 search vectors replay real recorded chains at interval one. Thirteen
 more compare first changed frame ordinals and event indices. Non-unit
-intervals, internal load failures and halo cases of capsule decoding
+intervals, internal load failures and malformed capsule bodies
 remain weaker evidence. Rust still owns core saves, capsule materialization,
 recorder queueing and playback, plus Debug formatting of event payloads.
 
@@ -229,3 +235,12 @@ or copied and performs the calls. All 1,048 traced calls still match.
 Parser grammar, readers, field selection, explicit errors and numeric
 defaults now operate on K storage. The adapter binds requested views
 and constructs the Rust public types.
+
+## Host protocol checks
+
+Additional comparisons cover the line cap, both configurable limits,
+drive pin publication, paused export refusal and nested batch mutation
+flags. Private checks exercise request order where a completed Rust
+result alone cannot distinguish capture, send, rollback, extension
+and prefix branching. Simplified the adapter splices with a byte
+comparison of the assembled sources before formatting Rust helpers.

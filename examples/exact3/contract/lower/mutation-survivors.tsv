@@ -1,0 +1,13 @@
+file	line	was	became	equivalence
+foundation/bytes.lsrk	15	a.len!=b.len	false	base_compare compares lengths when prefixes agree
+foundation/bytes.lsrk	21	pos==CL_NONE	false	base_reserve refuses offsets above capacity and a zero byte append at u32 max still returns CL_NONE
+foundation/bytes.lsrk	22	2	3	base_claim uses only the first two state slots
+foundation/bytes.lsrk	29	false	true	upper changes hex letters only when hex is enabled and this call always writes decimal
+foundation/bytes.lsrk	29	0	1	base_padded writes at least one digit even for zero
+foundation/bytes.lsrk	30	end<0	false	base_padded returns -1 on refusal and as_u32(-1) equals CL_NONE
+foundation/bytes.lsrk	30	<	<=	Every successful decimal result advances by at least one byte
+foundation/bytes.lsrk	30	0	1	Every successful decimal result advances by at least one byte
+foundation/warning_rank.lsrk	9	>=	>	The search begins seven bytes past an existing match and can never return zero
+tags/spelling.lsrk	79	n+1<name.len or n>name.len+1	false	cl_spelling_edit rechecks exactly the same two length differences before reading either token
+tags/tree.lsrk	26	and	or	Across all 31 fixed styles in the tag ROM, id 23 and the eight bytes absolute coincide only on dialog. All 31 have eight readable bytes from p+2 in the table. Either swapped conjunction selects the same sole row.
+tags/valued.lsrk	102	n==CL_NONE or n==0	false	The local buffer is 256 bytes. Every kind-zero descriptor has one kind byte plus at most 255 bytes of rows. Selection here guarantees a valid descriptor, so a failed or empty copy is unreachable.

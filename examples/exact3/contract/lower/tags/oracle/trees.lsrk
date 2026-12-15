@@ -1,0 +1,53 @@
+fn cl_tags_test_tree(host: bool, tag, parent, attrs, data, raw: Slice[u8], terminal: bool, code: u64, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var words: FixedArray[u32,384]=fixed_new()
+  let size=raw.len/4
+  for i in 0..<size:
+    words[i]=raw.read_u32_le(i*4)
+  let all=words.as_slice()
+  let nodes=all.take(size)
+  if not host:
+    return cl_tags_link_colour(tag:, parent:, attrs:, data:, nodes:, terminal:)==code
+  var boxes: FixedArray[u32,224]=fixed_new()
+  var dst: FixedArray[u32,32]=fixed_new()
+  let count=cl_tags_host_transform_recipients(data:, nodes:, edit boxes: boxes.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if count!=expected.len/4: return false
+  if count>1:
+    var short: FixedArray[u32,1]=fixed_new()
+    let retry=cl_tags_host_transform_recipients(data:, nodes:, edit boxes: boxes.as_mut_slice(), edit dst: short.as_mut_slice())
+    if retry!=CL_NONE: return false
+  for j in 0..<count:
+    let key=expected.read_u32_le(j*4)
+    if nodes[dst[j]*12]!=0: return false
+    for field in 7..<12:
+      if nodes[dst[j]*12+field]!=nodes[key*12+field]: return false
+  return true
+
+pub fn test_cl_tags_tree_refusal() -> bool:
+  facets no_gc, fuel
+  var nodes: FixedArray[u32,12]=fixed_new()
+  var boxes: FixedArray[u32,6]=fixed_new()
+  var dst: FixedArray[u32,1]=fixed_new()
+  if cl_tags_tree_valid(data: b"", nodes: nodes.as_slice()): return false
+  nodes[1]=CL_NONE
+  if cl_tags_tree_valid(data: b"", nodes: nodes.as_slice().take(11)): return false
+  nodes[0]=5
+  if cl_tags_tree_valid(data: b"", nodes: nodes.as_slice()): return false
+  nodes[0]=0
+  nodes[3]=1
+  if cl_tags_tree_valid(data: b"", nodes: nodes.as_slice()): return false
+  if cl_tags_tree_valid(data: b"\xff", nodes: nodes.as_slice()): return false
+  nodes[3]=0
+  nodes[5]=1
+  if cl_tags_tree_valid(data: b"", nodes: nodes.as_slice()): return false
+  if cl_tags_tree_valid(data: b"x", nodes: nodes.as_slice()): return false
+  nodes[5]=0
+  if cl_tags_host_transform_recipients(data: b"", nodes: nodes.as_slice(), edit boxes: boxes.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_tags_link_colour(tag: b"\xff", parent: b"", attrs: b"", data: b"", nodes: nodes.as_slice(), terminal: false)!=CL_TAGS_BAD: return false
+  if cl_tags_link_colour(tag: b"link", parent: b"\xff", attrs: b"", data: b"", nodes: nodes.as_slice(), terminal: false)!=CL_TAGS_BAD: return false
+  if cl_tags_link_colour(tag: b"link", parent: b"", attrs: b"x", data: b"", nodes: nodes.as_slice(), terminal: false)!=CL_TAGS_BAD: return false
+  if cl_tags_link_color(choice: 0, completion: 0)!=CL_NONE: return false
+  if cl_tags_link_color(choice: 1, completion: 0)!=1: return false
+  if cl_tags_link_color(choice: 2, completion: 0)!=2: return false
+  if cl_tags_link_color(choice: 2, completion: 2)!=CL_NONE: return false
+  return cl_tags_link_color(choice: 1, completion: 1)==75

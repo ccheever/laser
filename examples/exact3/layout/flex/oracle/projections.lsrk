@@ -11,8 +11,9 @@ fn test_fx_projection() -> bool:
 	var pad=host.padding
 	let pct=LaAuthoredPercentage(coeff_lo: 17, coeff_hi: 21, exponent: -5)
 	pad.right=LaLengthValue(tag: LA_LENGTH_VALUE_AUTHORED_PERCENT, word: 0, percent: pct)
-	host.padding=pad
 	let px=LaLengthValue(tag: LA_LENGTH_VALUE_PX, word: 0x40800000, percent: fx_zero_LaAuthoredPercentage())
+	pad.left=px
+	host.padding=pad
 	var margin=host.margin
 	margin.top=px
 	margin.bottom=px
@@ -27,6 +28,7 @@ fn test_fx_projection() -> bool:
 	var d: FixedArray[u32, 100]=fixed_new()
 	if fx_container_words(s:, space: c, comparisons: true, edit d: d.as_mut_slice().tail_mut(1)): return false
 	if not fx_container_words(s:, space: c, comparisons: true, edit d: d.as_mut_slice()): return false
+	if d[6]!=0 or d[36]!=1 or d[37]!=0x40800000: return false
 	if d[0]!=2 or d[13]!=1 or d[15]!=1 or d[23]!=43: return false
 	let border=fx_outer(d.as_slice().tail(16))
 	if border.top!= -7 or border.right!=11 or border.bottom!=29 or border.left!=31: return false
@@ -37,11 +39,22 @@ fn test_fx_projection() -> bool:
 	if fx_side_array(s: border, edit dst: d.as_mut_slice().tail_mut(97)): return false
 	if fx_write_length(v: s.gap.first, at: 100, edit dst: d.as_mut_slice()): return false
 	if fx_write_length(v: s.gap.first, at: 101, edit dst: d.as_mut_slice()): return false
+	if not fx_write_length(v: px, at: 96, edit dst: d.as_mut_slice()): return false
+	if d[96]!=1 or d[97]!=0x40800000 or d[98]!=0 or d[99]!=0: return false
+	host.size=LaLengthPair(first: fx_zero_LaLengthValue(), second: px)
+	s.host=host
 	let a=fx_cross_alignment(parent: s, item: s, cross: 0)
 	if a.alignment!=0 or a.stretch!=1: return false
 	s.flex_item_keywords=LaFlexItemKeywords(bits: 1)
 	let b=fx_cross_alignment(parent: s, item: s, cross: 0)
-	return b.stretch==0
+	if b.stretch!=0: return false
+	margin.right=px
+	margin.left=px
+	host.margin=margin
+	host.size=LaLengthPair(first: px, second: fx_zero_LaLengthValue())
+	s.host=host
+	let c2=fx_cross_alignment(parent: s, item: s, cross: 1)
+	return c2.stretch==1
 
 fn test_fx_slots() -> bool:
 	var m: FixedArray[u32, 33]=fixed_new()

@@ -1,0 +1,62 @@
+// The public methods project outcomes, but do not expose the active
+// epoch or the identity of a skipped predicate in a resumed scan.
+fn door_check_resolution(mode: u64) -> bool:
+	facets no_gc, fuel
+	var rows: Arena[DoorRow]=arena_new(0)
+	var x: FixedArray[u64,12]=fixed_new()
+	let zero=door_put(edit r: rows,v: door_row(t: 0,a: 0,b: 0))
+	let ty=door_put(edit r: rows,v: door_row(t: 71,a: 0,b: 0))
+	var op=door_row(t: 82,a: 1,b: 2)
+	op.f=as_u64(ty)
+	let decl=door_put(edit r: rows,v: op)
+	var call=door_row(t: 92,a: 7,b: as_u64(decl))
+	call.g=1
+	call.h=2
+	call.d=4
+	let pending=door_put(edit r: rows,v: call)
+	x[0]=7
+	if mode==4:
+		let cancel=door_put(edit r: rows,v: door_row(t: 58,a: 7,b: 0))
+		if door_resolve(edit r: rows,x: x.as_slice())!=2: return false
+		return door_count(r: rows,t: 92)==0
+	var held=door_row(t: 54,a: 4,b: 9)
+	held.f=1
+	let lease=door_put(edit r: rows,v: held)
+	let res=door_put(edit r: rows,v: door_row(t: 52,a: 17,b: 0))
+	var edge=door_row(t: 56,a: as_u64(lease),b: 17)
+	edge.c=as_u64(res)
+	let key=door_put(edit r: rows,v: edge)
+	if mode==0: x[1]=1
+	if mode==1 or mode==2:
+		x[2]=as_u64(door_put(edit r: rows,v: door_row(t: 73,a: 0,b: 0)))
+		for i in 0..<5:
+			var pred=door_row(t: 112,a: 1,b: 2)
+			pred.c=as_u64(i)+10
+			pred.d=1
+			if i==0: pred.a=2
+			if i==1: pred.b=1
+			if i==2: pred.d=0
+			let idx=door_put(edit r: rows,v: pred)
+			if i>=3:
+				if door_resolve(edit r: rows,x: x.as_slice())!=5: return false
+				let ask=rows.at(0)
+				if ask.a!=as_u64(idx): return false
+				x[4]=ask.a
+				x[5]=1
+		if mode==2: x[5]=0
+	let code=door_resolve(edit r: rows,x: x.as_slice())
+	if mode==2:
+		if code!=4: return false
+	else:
+		if code!=0: return false
+	let resource=rows.at(res)
+	if resource.b!=door_bit(mode<2): return false
+	let cancel=door_put(edit r: rows,v: door_row(t: 58,a: 7,b: 0))
+	return door_resolve(edit r: rows,x: x.as_slice())==1
+
+@export_abi
+pub fn test_reply_epochs() -> bool:
+	facets no_gc, fuel
+	for i in 0..<5:
+		if not door_check_resolution(as_u64(i)): return false
+	return true

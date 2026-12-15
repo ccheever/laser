@@ -1,0 +1,13 @@
+pub fn test_pt_pool_bounds() -> bool:
+	facets no_gc, fuel
+	var t: FixedArray[u64,16]=fixed_new()
+	var tiny: FixedArray[u64,15]=fixed_new()
+	if not pt_init(edit t: t.as_mut_slice()) or pt_init(edit t: tiny.as_mut_slice()): return false
+	var p=pt_state()
+	let first=pt_fail(edit p:, code: 2)
+	let second=pt_fail(edit p:, code: 1)
+	if p.err!=2: return false
+	if pt_eq(b: b"xy", a: pt_span(lo: 0, hi: 2), v: b"x"): return false
+	p=pt_state()
+	let id=pt_add(edit p:, edit t: t.as_mut_slice(), parent: 0, key: 0, kind: 4, val: 0)
+	return id==0 and p.err==1

@@ -1,0 +1,2 @@
+publication `position` holds Array(F32, 4), requested Array(F32, 5); fix: use the publisher's Publication declaration
+publication `position` holds Array(F32, 4), requested Array(U32, 4); fix: use the publisher's Publication declaration

@@ -1,0 +1,56 @@
+{
+  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_sha256": "a5e1950cb552a0fff5a088db47a7cf276e2780b98db41599d5bf427ae3d69395",
+  "rungs": {
+    "1": {
+      "commands": [
+        "laser verify NAME.lsrk --target=ARCH --lean --json",
+        "laser build NAME.lsrk --target=ARCH --lean --release (native64 static ABI and wasm32)"
+      ],
+      "specs": {
+        "native64": {
+          "approved": 78,
+          "residual": 44
+        },
+        "wasm32": {
+          "approved": 78,
+          "residual": 44
+        }
+      },
+      "ce_native": {
+        "native64": {
+          "approved": 973,
+          "residual": 747
+        },
+        "wasm32": {
+          "approved": 973,
+          "residual": 747
+        }
+      }
+    },
+    "2": {
+      "commands": [
+        "rustc -O spec.rs && ./spec",
+        "laser test NAME_test.lsrk (original and mutations)",
+        "laser build NAME_test.lsrk --target=wasm32 --lean --release",
+        "node oracle/wasm.js NAME_test.wasm"
+      ],
+      "specs": {
+        "tests": 33,
+        "wasm": 33,
+        "refused": [
+          "delimiter",
+          "short"
+        ]
+      },
+      "ce_native": {
+        "tests": 8,
+        "wasm": 8,
+        "refused": []
+      }
+    }
+  }
+}

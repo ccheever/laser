@@ -159,3 +159,94 @@ The original Cargo suites passed 164 tests for exact-plan with three
 existing ignores and three for exact-plan-observe with no ignores.
 The adapters only replace this lane's three build sources. These results
 cover the schema group alone.
+
+## Audit at 378c10b8
+
+[observed] The results here supersede the previous toolchain's counts.
+The reader changed upstream. The first run failed with "[LSR0102] Error
+line 899:2 (16055..16104): unknown K function `base_validate`". The
+native rows build now joins the immutable base text implementation before
+the reader, stripping its ABI export annotations in scratch because the
+generator already exports those functions. The boundary test lends one
+and two bytes of the same two-byte UTF-8 scalar. The ten hits for schema
+in the silent-findings inventory are generated names. The projection suite
+calls read, append and replace across all 60 layouts. No f32 literal
+arithmetic occurs here. Both the one-byte arena probe and the reproducer
+ending a loop at a field now pass. Freestanding compilation of the store
+still fails with "unknown type name 'LaserArena'". The shared record
+probe still says "public record fields require a fixed-width integer".
+
+[observed] The build driver depends on the frozen lead declarations,
+the base snapshot, K and its host utilities. The check takes Rust and
+toolchain locations from the environment. It writes only to scratch.
+The Rust vectors are a compressed copy of the harvest output. The runner
+compares them against a fresh harvest. The generated file hashes check
+determinism and preserve the exact text used in the mutation run. They
+are separate from the layout audit and the independent Rust answers.
+All timing, executable and Cargo runs in this lane were on macOS arm64.
+Linux x86-64 has no local execution result.
+
+[observed] The generated parameter, default, return and operand lookups
+now select a static slice through the K wire check. For owned rows the K
+cursor supplies positions for code and data traversal. The compatibility
+adapter still lends Rust containers, calls callbacks and formats Rust
+values. A bad span used to come back as an empty range. The adapter now
+panics on refusal and preserves the valid zero-length span at u32::MAX.
+Out-of-domain argument and row counts are checked at conversion. Width
+accumulation is u64. The original code and tables are compared to the
+overlay before the two suites run.
+
+[observed] Two extra changes to the pinned input passed the reference
+build step and failed the initial K checks. The Rust generator accepts a
+duplicate header name and an empty non-lent extension. K now checks
+field-name uniqueness in tables and requires nonzero width on the two
+lent tables. These are build-script acceptance checks. Only the frozen
+Format 7 declarations were integrated. The suite does not claim arbitrary
+schema changes yield compilable downstream types. In particular the
+other groups' collection constraints still apply. Removing the header
+entirely failed in Rust's build/collection.rs with "range start index 1
+out of range for slice of length 0". The standalone schema validator
+permits the default empty header, as in build.rs. The Cargo overlay
+invokes the separate collection generator.
+
+[observed] The first combined metadata probe for the mutation executable
+reported "Lean certify gate failed on `program`" for the large nested
+fixture. The normal check retains its full three-arm replay. The mutation
+runner compares complete emitted output hashes and uses focused smaller
+descriptor cases. The small-fixture test first reported a mismatch at
+the case with 32 defaults. Its 1,024-byte scratch ran out before reaching
+validation. Raising its scratch to 2,048 bytes made the test check the
+expected rejection code. Direct emitter tests walk backwards from the
+last successful write and try shorter loans. Cases cover the core and
+table hash scratch separately, empty arrays, sentinels, rejected edits,
+high mask bits and the full wire count boundaries. The malformed input
+tests check which group refuses before output generation.
+
+[observed] The final retained sample has 569 faults across the group's
+16 top-level files. The declaration-only cursor has zero candidate
+faults. The hash helper has nine. Each remaining file contributed 40.
+The command rejected 560 and accepted nine. See [the raw fault
+records](oracle/mutations.tsv) and [each reason](mutation-survivors.tsv).
+The sample covers the owned K files. The vendor snapshot and other
+groups are outside its scope. kmutate counts compile failures, traps
+and differing answers as refusals. This is a sample of faults, with
+no guarantee about unsampled edits. No reviewer was convened.
+
+[observed] The new toolchain repeat in oracle/audit.csv used the same
+11 triples and one warmup. The median was 1,025,642 ns in K and 217,722
+ns in Rust. The paired time ratio was 4.51 (quartiles 3.80 to 5.51).
+The control ratio was 1.05 (0.85 to 1.28). The same requested live heap
+peaks and allocation counts recurred. The benchmark is still a single
+workload on a shared host. Keep the shipping version.
+
+[observed] The final clean archive at 1943238e4 ran all 51 recorded
+commands. The suite included 112 executions on each of the three arms
+(101 distinct, 11 repeats), 94 native boundary and capacity cases, 15
+seeded K failures, 71 Rust build-script comparisons (5 accepted, 66
+rejected), 240 Wasm reader cases and five native adapter cases. The
+unchanged Cargo suites passed 164 and three respectively with the same
+three plan ignores. A second invocation with RUST_TREE unset produced
+identical output hashes. The schema archive files were byte-identical
+before and after both invocations. The local runner copied the verified
+receipt out of scratch after the run. The newline count is 1,264 across
+the four original files. The earlier 1,268 counted an extra line per file.

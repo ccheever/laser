@@ -1,0 +1,16 @@
+file	line	was	became	reason
+outline.lsrk	49	a!=1.0 or d!=1.0	true	The extra branch runs only when a and d are both exactly 1. The two extra f32 multiplications by positive one preserve the point coordinates including signed zero before the same translations.
+list.lsrk	101	not (h>0.0)	false	w is already nonnegative. A nonpositive or NaN h yields a nonpositive or NaN product, mapped to 0 by canvas_id in either case.
+list.lsrk	101	>	>=	The only additional input is signed zero. Either sign, including a NaN product with infinity, converts to 0 through canvas_id.
+list.lsrk	250	>	>=	At exactly SEAL_BYTES the clamped result and the u32 conversion of requested are both 1048576.
+curves.lsrk	11	<=	<	Equal nonzero finite magnitudes pass through to the final subtraction with equal normalized significands and exponents. That zero difference returns the same signed zero.
+curves.lsrk	16	(i>>63)==0	false	The subnormal dividend is initially above the divisor. Without normalization the division performs the omitted shifts before the first nonnegative subtraction. Those shifts have zero quotient bits and leave the same normalized operands.
+describe.lsrk	60	start>=n	false	The following half-open range start..<n has zero iterations if start is at or beyond n. Both branches return pos.
+describe.lsrk	76	>	>=	The fixed formatter always emits a nonempty integral part followed by a dot and three digits, or a special spelling. Trimming trailing zeros stops at the dot or a nonzero character, before n reaches zero.
+describe.lsrk	127	dst.len-start<4	false	Each subsequent branch counts at least four prefix bytes and a nonempty line. Both check the final size and return -1 before writing a header. num_bytes counts past capacity without writing there.
+attributes.lsrk	53	>=	>	The only different scan would leave an a or A in the numeric prefix. No supported spacing unit begins with that letter, and the numeric parser rejects it.
+attributes.lsrk	53	<=	<	The only different scan would leave a z or Z in the numeric prefix. No supported spacing unit begins with that letter, and the numeric parser rejects it.
+css.lsrk	211	>	>=	A final token ending at the end of input after oblique can never supply both a size and the required family. Both variants reject it.
+serialize.lsrk	19	>	>=	The only affected input is 2^-1022, whose significand is exactly the hidden bit and biased exponent is 1. Its shortest 2.2250738585072014e-308 rounds from above. Narrowing only the lower margin cannot admit a shorter candidate or displace this nearest one. Both variants passed the exact digit test.
+trig.lsrk	53	<=	<	Only abs(v) equal to the binary64 constant 2.356194490192345 takes another branch. The alternate reduction gives the same quadrant 1 and both identical nonzero residual components, checked by test_canvas_private_trig under the mutation. Negative inputs enter with the same magnitude.
+list.lsrk	61	>	>=	For the pos > dst.len comparison the extra equality also has dst.len - pos < 8. Both branches reject the write. The other comparison on the same line is covered by an exact fit.
