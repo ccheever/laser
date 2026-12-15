@@ -232,6 +232,31 @@
     "refused": 40,
     "seeded": 40
   },
+  "shader": {
+    "command": [
+      "kmutate",
+      "shader.lsrk",
+      "--root",
+      ".",
+      "--jobs",
+      "2",
+      "--max",
+      "40",
+      "--seed",
+      "1",
+      "--timeout",
+      "60",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; \"$LASER\" build shader_tests.lsrk --target=wasm32 --dev --lean && node wasm.cjs shader_tests.wasm",
+      "--out",
+      "../mutants.tsv"
+    ],
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "equivalent": [],
+    "inputs_sha256": "adc5b910e9435125fd69c03d8d85f69f9c66c437f52a3307381bc3bacdddc9f4",
+    "refused": 23,
+    "seeded": 23
+  },
   "surface": {
     "command": [
       "kmutate",

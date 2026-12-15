@@ -37,6 +37,10 @@
     "format_properties": {
       "source": "a87da0203695d501a840639252c02c995c2b4fe8b009d957e8442da5e031b29e",
       "test": "b6709e4345261b7f6e399b189adab710e2d9e4ec58ca83f3cbe6053655c13e4c"
+    },
+    "shader": {
+      "source": "c97c97c652b34c32dc1b6da2b2f891db2b7e31be9620644967bf26c0c033b300",
+      "test": "533ce0812f60576b76fc60e7ab7c67bc0dd6393b2c51d0c06411909e731b967e"
     }
   },
   "commands": [
@@ -53,17 +57,17 @@
       "exit": 0
     }
   ],
-  "tests": 10,
+  "tests": 11,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "wasm": 10,
-  "contracts": 13,
+  "wasm": 11,
+  "contracts": 14,
   "wasm_lean": [
-    48,
-    62
+    52,
+    67
   ],
-  "sweeps_sha256": "0fa935fc14b76d33200f4de6e4228327c436478cee206811ca089117c290ae3c"
+  "sweeps_sha256": "f558e19033ae95377767b13560709c72fa80cf76911718fa42647ea80f6d6bca"
 }

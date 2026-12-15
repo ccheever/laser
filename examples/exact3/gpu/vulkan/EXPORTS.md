@@ -66,3 +66,9 @@ Replace the pass and framebuffer cache entries. Select the oldest completed seri
 Replace Formats.images and Formats.features with per-usage query rows. A failed query grants no sample counts.
 
 `GvFormatSnapshot`, `gv_format_properties_find`, `gv_format_properties_store`, `gv_format_properties_allows`
+
+## [shader](shared/shader.lsrk)
+
+Replace the ShaderKey registry with interned owner keys and immutable word and reflection spans. Publish a staged module once.
+
+`GvShaderEntry`, `gv_shader_find`, `gv_shader_store`, `gv_shader_commit`

@@ -8,7 +8,7 @@ flight	storage	gpu/vulkan/src/encode.rs,gpu/vulkan/src/ffi/borrowed.rs,gpu/vulka
 pass_bindings	map	gpu/vulkan/src/encode.rs,gpu/vulkan/src/preflight.rs,gpu/vulkan/src/preflight/limits.rs,gpu/vulkan/src/preflight/pipelines.rs,gpu/vulkan/src/render.rs,gpu/vulkan/src/resources.rs	3735	published
 pass_cache	map	gpu/vulkan/src/encode.rs,gpu/vulkan/src/legacy.rs,gpu/vulkan/src/lib.rs,gpu/vulkan/src/render.rs,gpu/vulkan/src/resources.rs	3726	published
 format_properties	map	gpu/vulkan/src/ffi/model.rs,gpu/vulkan/src/ffi/swapchain/surface.rs,gpu/vulkan/src/preflight.rs,gpu/vulkan/src/preflight/limits.rs,gpu/vulkan/src/preflight/pipelines.rs,gpu/vulkan/src/resources.rs	3720	published
-shader	map	gpu/vulkan/src/host.rs,gpu/vulkan/src/lib.rs,gpu/vulkan/src/preflight.rs,gpu/vulkan/src/preflight/limits.rs,gpu/vulkan/src/preflight/pipelines.rs,gpu/vulkan/src/resources.rs	3684	open
+shader	map	gpu/vulkan/src/host.rs,gpu/vulkan/src/lib.rs,gpu/vulkan/src/preflight.rs,gpu/vulkan/src/preflight/limits.rs,gpu/vulkan/src/preflight/pipelines.rs,gpu/vulkan/src/resources.rs	3684	published
 presentation	payload	gpu/vulkan/src/encode.rs,gpu/vulkan/src/ffi/borrowed.rs,gpu/vulkan/src/ffi/present_draw.rs,gpu/vulkan/src/lib.rs,gpu/vulkan/src/present.rs	3572	open
 prepared	payload	gpu/vulkan/src/ffi/model.rs,gpu/vulkan/src/ffi/pipelines.rs,gpu/vulkan/src/lib.rs,gpu/vulkan/src/resources.rs,gpu/vulkan/src/resources/warm.rs	3537	open
 compile_turn	callback	gpu/vulkan/examples/reading/run.rs,gpu/vulkan/src/ffi/model.rs,gpu/vulkan/src/ffi/pipelines.rs,gpu/vulkan/src/resources.rs,gpu/vulkan/src/resources/warm.rs	3256	open

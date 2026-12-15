@@ -118,6 +118,8 @@ Import [shared/pass_cache.lsrk](shared/pass_cache.lsrk) for `src/legacy.rs`, `sr
 
 Import [shared/format_properties.lsrk](shared/format_properties.lsrk) for `src/resources.rs`. Replace Formats.images and Formats.features with per-usage query rows. A failed query grants no sample counts. Use `GvFormatSnapshot`, `gv_format_properties_find`, `gv_format_properties_store`, `gv_format_properties_allows`.
 
+Import [shared/shader.lsrk](shared/shader.lsrk) for `src/resources.rs`. Replace the ShaderKey registry with interned owner keys and immutable word and reflection spans. Publish a staged module once. Use `GvShaderEntry`, `gv_shader_find`, `gv_shader_store`, `gv_shader_commit`.
+
 ### commands
 
 Import [shared/native_result.lsrk](shared/native_result.lsrk) for `src/encode.rs`, `src/ffi/borrowed.rs`, `src/render.rs`. A pending call retains its injection site and the entire error union. Use `GvNativeOutcome`, `gv_native_error`, `gv_native_lost`, `gv_submit_error`, `gv_native_outcome`, `gv_native_find`, `gv_native_store`.
@@ -172,6 +174,8 @@ Import [shared/flight.lsrk](shared/flight.lsrk) for `src/generation.rs`, `src/li
 
 Import [shared/pass_cache.lsrk](shared/pass_cache.lsrk) for `src/lib.rs`. Replace the pass and framebuffer cache entries. Select the oldest completed serial and break ties by canonical key order. Use `GvPassCacheRow`, `gv_pass_cache_find`, `gv_pass_cache_store`, `gv_pass_cache_older`, `gv_pass_cache_victim`.
 
+Import [shared/shader.lsrk](shared/shader.lsrk) for `src/host.rs`, `src/lib.rs`. Replace the ShaderKey registry with interned owner keys and immutable word and reflection spans. Publish a staged module once. Use `GvShaderEntry`, `gv_shader_find`, `gv_shader_store`, `gv_shader_commit`.
+
 ### admission
 
 Import [shared/context.lsrk](shared/context.lsrk) for `src/preflight.rs`, `src/preflight/limits.rs`. Replace the Context loss cell and retain the device while an idle wait is pending. Use `GvContextLease`, `gv_context_find`, `gv_context_store`, `gv_context_observe`, `gv_context_can_release`.
@@ -183,3 +187,5 @@ Import [shared/surface.lsrk](shared/surface.lsrk) for `src/preflight.rs`. Replac
 Import [shared/pass_bindings.lsrk](shared/pass_bindings.lsrk) for `src/preflight.rs`, `src/preflight/limits.rs`, `src/preflight/pipelines.rs`. Replace the checked pass binding cache. A changed generation or slice invalidates previous validation. Use `GvPassBinding`, `gv_pass_bindings_find`, `gv_pass_bindings_store`, `gv_pass_bindings_rebind`.
 
 Import [shared/format_properties.lsrk](shared/format_properties.lsrk) for `src/preflight.rs`, `src/preflight/limits.rs`, `src/preflight/pipelines.rs`. Replace Formats.images and Formats.features with per-usage query rows. A failed query grants no sample counts. Use `GvFormatSnapshot`, `gv_format_properties_find`, `gv_format_properties_store`, `gv_format_properties_allows`.
+
+Import [shared/shader.lsrk](shared/shader.lsrk) for `src/preflight.rs`, `src/preflight/limits.rs`, `src/preflight/pipelines.rs`. Replace the ShaderKey registry with interned owner keys and immutable word and reflection spans. Publish a staged module once. Use `GvShaderEntry`, `gv_shader_find`, `gv_shader_store`, `gv_shader_commit`.
