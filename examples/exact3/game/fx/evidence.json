@@ -1,11 +1,11 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-  "compiler_sha256": "f6fc6201a7929e4bb081d61aedc31f8ed9d14e48a2cbc25bdbbf844c15048cb4",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rung1": {
     "base": {
-      "text.lsrk": "006"
+      "text.lsrk": "007"
     },
     "vendor_sha256": {
       "vendor/data/SNAPSHOT": "147bd5c90acfff408ed5872473d933d216898e8e8bedc224ea6881418a67909f",
@@ -32,8 +32,8 @@
       "./limited_test limited"
     ],
     "owner_build": "built store owner FxStore in store",
-    "approved": 1280,
-    "residual": 607,
+    "approved": 1282,
+    "residual": 605,
     "source_sha256": "3cd4e4f3ee5431828cb98165d4e3bf1a685a7a2643132fda2ae1f57a527a6ae5",
     "limited_build": "built limited owner FxStore in limited",
     "owner_probes": 2
@@ -444,8 +444,8 @@
     "examples": {
       "reading": [
         "digest 89cfa4cc9ce34682",
-        "native 2880 4357.173 us/frame 184320 bytes/frame",
-        "native 16384 22553.161 us/frame 1048576 bytes/frame"
+        "native 2880 5269.673 us/frame 184320 bytes/frame",
+        "native 16384 27767.159 us/frame 1048576 bytes/frame"
       ],
       "reading_wasm_host": [
         "89cfa4cc9ce34682",
