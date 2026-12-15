@@ -83,6 +83,11 @@ fn ks_append(edit dst: Slice[u8], pos: u64, word: Slice[u8]) -> u64:
 			dst[as_u32(pos)+i]=word[i]
 	return end
 
+fn ks_flip_name(edit dst: Slice[u8], pos: u64, code: u32) -> u64:
+	if code==1: return ks_append(edit dst:, pos:, word: b"flip-block")
+	if code==2: return ks_append(edit dst:, pos:, word: b"flip-inline")
+	return ks_append(edit dst:, pos:, word: b"flip-start")
+
 @export_abi
 pub fn ks_position_try_fallbacks_css(items: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
@@ -99,9 +104,50 @@ pub fn ks_position_try_fallbacks_css(items: Slice[u8], edit dst: Slice[u8]) -> i
 			if (seen&mask)!=0 or code==0: return -1
 			if seen!=0: p=ks_append(edit dst:, pos: p, word: b" ")
 			seen=seen|mask
-			if code==1: p=ks_append(edit dst:, pos: p, word: b"flip-block")
-			else if code==2: p=ks_append(edit dst:, pos: p, word: b"flip-inline")
-			else: p=ks_append(edit dst:, pos: p, word: b"flip-start")
+			p=ks_flip_name(edit dst:, pos: p, code:)
 			attempt=attempt>>2
+	if p>as_u64(dst.len): return -2-as_i64(p)
+	return as_i64(p)
+
+// Debug exposes the original ordered list of lists, including when a
+// containing style is pretty-printed. Keep the packed representation private.
+@export_abi
+pub fn ks_position_try_fallbacks_debug(items: Slice[u8], pretty: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var p=ks_append(edit dst:, pos: 0, word: b"PositionTryFallbacks(")
+	if pretty: p=ks_append(edit dst:, pos: p, word: b"\x0a    ")
+	p=ks_append(edit dst:, pos: p, word: b"[")
+	for i in 0..<items.len:
+		var attempt=as_u32(items[i])
+		if items[i]==0: return -1
+		if pretty:
+			p=ks_append(edit dst:, pos: p, word: b"\x0a        ")
+		else if i!=0:
+			p=ks_append(edit dst:, pos: p, word: b", ")
+		p=ks_append(edit dst:, pos: p, word: b"[")
+		var seen: u32=0
+		while attempt!=0:
+			let code=attempt&3
+			let mask=1<<code
+			if code==0 or (mask&seen)!=0: return -1
+			if pretty:
+				p=ks_append(edit dst:, pos: p, word: b"\x0a            ")
+			else if seen!=0:
+				p=ks_append(edit dst:, pos: p, word: b", ")
+			p=ks_append(edit dst:, pos: p, word: b"\x22")
+			p=ks_flip_name(edit dst:, pos: p, code:)
+			p=ks_append(edit dst:, pos: p, word: b"\x22")
+			if pretty: p=ks_append(edit dst:, pos: p, word: b",")
+			seen=seen|mask
+			attempt=attempt>>2
+		if pretty:
+			p=ks_append(edit dst:, pos: p, word: b"\x0a        ],")
+		else:
+			p=ks_append(edit dst:, pos: p, word: b"]")
+	if pretty and items.len>0: p=ks_append(edit dst:, pos: p, word: b"\x0a    ")
+	if pretty:
+		p=ks_append(edit dst:, pos: p, word: b"],\x0a)")
+	else:
+		p=ks_append(edit dst:, pos: p, word: b"])")
 	if p>as_u64(dst.len): return -2-as_i64(p)
 	return as_i64(p)

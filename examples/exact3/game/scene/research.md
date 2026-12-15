@@ -8,7 +8,14 @@ Run six alternating pairs of one million calls to the name-to-id function over f
 
 ## Bundle and resolve
 
-K walks all canonical fields with checked byte offsets, including all 2,502 lengths of the pinned fixture and both malicious counts from tests/bundle.rs. This checks exact consumption and header counts. It does not establish an independent decoded representation of every field or exercise the mutated decoded value, so the test file remains unclaimed. Private path and distance probes copy the unmodified leaf definitions from the pinned source. Search uses the actual Scenes.part answers for the fixture. Only the header and rate are directly compared for resolve. K also validates node ownership, table ordering and the permutation in the partial adapter. Eleven mutations were rejected. The adapter retains Rust for supplied resources, evolving schemas, typed decoding, key maps and staging. It allocates temporary columns for node validation.
+The first scanner compared header counts and exact consumption for all
+2,502 lengths of the fixture and both malicious counts in tests/bundle.rs.
+Later runs compared decoded values and re-encoded bytes, as detailed below.
+The private path and distance probes copy unmodified leaf definitions from
+the pin. Search uses the actual Scenes.part answers for the fixture. Direct
+resolve comparisons cover the header and rate. The adapter also checks node
+ownership, ordered tables and the permutation with temporary columns.
+Rust still supplies resources, schema evolution, typed probes and staging.
 
 The generated unsafe ABI must live in a separate package because scene forbids unsafe code. The scratch package is recorded in the scratch lockfile before the locked build. The registration failure occurs in stock as well. No test was disabled. All data helpers and shared core declarations are unchanged copies. Record arguments and private fields require an ordered join. Lean accepted the row mapping after separating validation from publication.
 
@@ -32,4 +39,85 @@ original private Rust module is included only by the oracle to invoke those
 constructors. Its Refusal.write bytes are compared with an independent K
 assembly from field bits and borrowed UTF-8. K reuses the data lane's
 unchanged codec and argument writer. A short destination leaves an unpublished
-prefix. This does not compare development sentences or deliver host panics.
+prefix. This first run covered the delivery bytes. The new text checks are described below.
+
+## Full bundle projection
+
+The first scanner comparison above has been extended. The oracle now traverses
+the original decoded Bundle to record each wire kind and value independently
+of the bytes. K materializes the typed cells, emits canonical bytes from the
+cells, then changes the tick rate in the cells and emits the seeded result.
+Both outputs and every typed field agree with Rust. The three bundle tests
+are replayed. The representation deliberately trades space for observability.
+It reserves up to two words per byte, separate from the zero-copy scanner.
+It still lacks the Data shape reflection and World resource integration.
+
+## Lantern Field and key texts
+
+Both Lantern Field digests match the unmodified example, including all 36
+assembled rows. Rust supplies the result of resolving the schema. The
+oracle records each hole offset before adding the example's sentinel and
+encoded source. K weaves literal and fill bytes, compares the row and hashes
+the length-prefixed sequence. The supplied and resolved hashes are
+78b1bd5191fecc18 and 2f56275f57732455. This is not a spawned-world hash.
+The key text check compares first and second installation, malformed UTF-8,
+truncation and mismatched identity with the original Scenes owner. The
+updated data text helper uses the unchanged base snapshot 002 text module.
+
+## Runtime assembly
+
+The adapter calls gs_fill for the next literal range and callback index.
+The reference Writer is retained so callbacks see the actual accumulated
+prefix. The Lantern replay checks these requests as well as the bulk
+assembly result. A second spawn of each occupied key in the revision trace
+checks E0713. K also supplies nearest-label selection and sorted-id checks
+to the adapter. The compiler's Lean cutpoint check required splitting the
+fixture's hole packing into a helper with its own validated size.
+
+## Development text
+
+The scene error renderer uses the unchanged base 002 number module for
+decimal fields. A local formatter writes exactly 16 lowercase hex digits
+after the prefix for IDs. Two-byte slots in the committed templates select
+a positional field. The input is a separate UTF-8 loan, so a message that
+contains a slot character stays literal. A short destination returns the
+unpublished sentinel. All 18 original constructors and three boundary
+calls supply their own Display strings and wire bytes. The adapter
+replaces the format expression while preserving the Rust Fragment and
+its allocation. The delivery target can exclude the text path.
+
+## Recorded run
+
+The run covers 12 groups and 4,640 comparison units. Units include
+individual fields, stream records and sampled words. All groups passed
+the optimized native, ASan/UBSan, Pilot and Wasm runs. The check rejected
+26 K mutations. The production Lean report has 685 approved and
+457 residual sites per target. A residual site still needs a check.
+No row claims integration through a complete adapter.
+
+| Implementation | Median ns per million calls | Median maximum RSS in bytes |
+|---|---:|---:|
+| Rust | 2,317,791.5 | 1,982,464 |
+| K | 9,867,250.0 | 1,982,464 |
+
+The K median here was 4.26 times the Rust median. These are
+single-function samples on a shared machine. The maximum process RSS
+does not isolate allocations by the measured routine. Samples include
+the generated ABI on the K side.
+
+The frozen core declarations are unchanged. Compiler update 1 supports
+public integer-only records in native files. This does not remove the
+source join for private records, float fields, record parameters and
+Wasm. See the lane blocker log for reproductions.
+
+## Rust integration results
+
+| Run | Passed | Failed | Ignored |
+|---|---:|---:|---:|
+| Stock scene | 122 | 1 | 2 |
+| exact-game-scene with adapter | 122 | 1 | 2 |
+| exact-game-scene-text with adapter | 211 | 0 | 2 |
+
+Both scene runs failed only every_test_file_is_registered. The host runs
+Bun 1.3.14 and the test requires 1.4.5. The error remains enabled.
+The dependent passed its entire active suite.

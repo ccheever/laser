@@ -1,0 +1,259 @@
+@export_abi
+pub fn gi_fault(edit h: Slice[u32],fault: u32) -> u32:
+	h[GI_FAULT]=fault
+	return h[GI_VISITS]
+
+fn gi_motion(bits: u32) -> f32:
+	let units: f32=64.0
+	return f64_to_f32(i64_to_f64(as_i64(as_i32(bits))))/units
+
+// Append to the existing queue. Reserve for both wheel directions, or
+// for a retained unknown key and a possible diagnostic copy of a name.
+@export_abi
+pub fn gi_raw(edit h: Slice[u32],id,at: u64,tag,a,b: u32,s: Slice[u8],ptr: Slice[u32]) -> u32:
+	let status=gi_order(edit h:,at:,code: 400)
+	if status!=0: return status
+	let x=gi_conn(h:,id:)
+	if x==GI_NONE: return 0
+	if tag>7 or not gi_utf8(s): return GI_INVALID
+	if tag==4 and (ptr.len!=13 or ptr[1]>3 or ptr[6]>1): return GI_INVALID
+	if (tag==1 and a>=17) or (tag==2 and a>=6) or (tag==3 and a>=5): return GI_INVALID
+	let p=h[x+3]
+	let kind=h[x+2]
+	let need=as_u64(s.len)+as_u64(gi_len(h:,section: 1))*4+as_u64(h[x+10])+48
+	if need>as_u64(gi_space(h)): return GI_FULL
+	let _=gi_store(edit h:,at: GI_CLOCK,v: at)
+	if tag>=4:
+		if kind!=2 or p>=256: return 0
+		h[32+p]=3
+		if tag==4:
+			let _=gi_contact(edit h:,id:,at:,p:,ptr:)
+		if tag==5:
+			let v=gi_Vector(x: gi_motion(a),y: -gi_motion(b))
+			let _=gi_relative(edit h:,p:,c: GI_MOTION,v:,at:)
+		if tag==6:
+			let _=gi_wheel(edit h:,p:,base: GI_WHEEL+2,bits: a,at:)
+			let _=gi_wheel(edit h:,p:,base: GI_WHEEL,bits: b,at:)
+		if tag==7:
+			let v=gi_Vector(x: f32_from_bits(a),y: -f32_from_bits(b))
+			let _=gi_relative(edit h:,p:,c: GI_TRAVEL,v:,at:)
+		return 0
+	var c=GI_NONE
+	var down=b!=0
+	if tag==0:
+		if kind!=0: return 0
+		c=gi_parse_control(s)
+		if c>=GI_BUTTON: c=GI_NONE
+		down=a!=0
+	if tag==1 or tag==2:
+		if kind!=1: return 0
+		c=GI_BUTTON+a
+		if tag==2:
+			c=GI_AXIS+a
+			h[x+4+a]=f32_to_bits(gi_clamp(bits: b,positive: false))
+	if tag==3:
+		if kind!=2: return 0
+		c=GI_POINTER+a
+	if tag!=2:
+		let _=gi_button(edit h:,id:,p:,c:,s:,down:)
+	if p==256: return 0
+	h[32+p]=kind+1
+	if c!=GI_NONE:
+		let r=gi_binding(h:,p:,c: gi_channel(c))
+		if r!=GI_NONE:
+			let target=gi_update(edit h:,r:)
+			let _=gi_emit(edit h:,target:,at:,device: x,silent: false)
+	return 0
+
+// mode 0 reassign, 1 leave, 2 lost. Cancellation precedes releases.
+@export_abi
+pub fn gi_lifecycle(edit h: Slice[u32],id,at: u64,mode,p: u32) -> u32:
+	var code: u32=412
+	if mode==2: code=401
+	let status=gi_order(edit h:,at:,code:)
+	if status!=0: return status
+	if mode>2 or p>256: return GI_INVALID
+	let x=gi_conn(h:,id:)
+	if x==GI_NONE:
+		if mode==2: return 0
+		return gi_clock_error(edit h:,code: 411,v: id,last: 0)
+	if gi_sync_room(h)>as_u64(gi_space(h)): return GI_FULL
+	let _=gi_store(edit h:,at: GI_CLOCK,v: at)
+	let old=h[x+3]
+	let kind=h[x+2]
+	let skip=mode==0 and h[GI_FAULT]==2
+	var k=h[6]
+	let end=h[7]
+	for j in k..<end:
+		if k>=h[7]: break
+		let n=6+h[k+5]
+		if gi_load(h:,at: k)==id:
+			if mode!=0 or h[GI_FAULT]==15:
+				let pos=k-h[6]
+				let _=gi_remove(edit h:,section: 6,pos:,n:)
+				continue
+			h[k+2]=p
+			if not skip: h[k+4]=0
+		k+=n
+	if mode==0:
+		h[x+3]=p
+		if p<256: h[32+p]=kind+1
+		if skip: return 0
+		for i in 0..<6:
+			h[x+4+i]=0
+	else:
+		let pos=x-h[5]
+		let n=11+h[x+10]
+		let _=gi_remove(edit h:,section: 5,pos:,n:)
+	let before=gi_len(h:,section: 9)
+	let count=h[GI_EVENTS]
+	let _=gi_end_contacts(edit h:,id:,at:,p: 0,view: 0,silent: false)
+	if old==256: return 0
+	if mode==2 and h[GI_FAULT]==3:
+		let n=gi_len(h:,section: 9)-before
+		let _=gi_remove(edit h:,section: 9,pos: before,n:)
+		h[GI_EVENTS]=count
+		return 0
+	let _=gi_sync(edit h:,p: old,at:,silent: false)
+	if mode==2 and h[GI_FAULT]==4:
+		var cursor=h[9]+before
+		let last=h[10]
+		for j in cursor..<last:
+			if cursor>=last: break
+			if h[cursor+3]==4:
+				cursor+=17
+				continue
+			let len=h[cursor+6]+7
+			if h[cursor+3]==2:
+				let to=gi_append(edit h:,section: 9,n: len)
+				for i in 0..<len:
+					h[to+i]=h[cursor+i]
+				h[GI_EVENTS]+=1
+			cursor+=len
+	return 0
+
+@export_abi
+pub fn gi_let_go(edit h: Slice[u32],p: u32,s: Slice[u8]) -> u32:
+	if p>255 or not gi_utf8(s): return GI_INVALID
+	if gi_count(h)>gi_space(h): return GI_FULL
+	var x=h[6]
+	let end=h[7]
+	for i in x..<end:
+		if x>=h[7]: break
+		let n=6+h[x+5]
+		if h[x+2]==p and h[x+3]!=GI_NONE:
+			let r=gi_binding(h:,p:,c: gi_channel(h[x+3]))
+			if r!=GI_NONE and gi_matches(h:,r:,p:,s:):
+				if h[GI_FAULT]==15:
+					let pos=x-h[6]
+					let _=gi_remove(edit h:,section: 6,pos:,n:)
+					continue
+				h[x+4]=0
+		x+=n
+	let at=gi_load(h:,at: GI_CLOCK)
+	let _=gi_sync(edit h:,p:,at:,silent: true)
+	return 0
+
+fn gi_same_row(h: Slice[u32],r: u32,b: Slice[u32],t: u32) -> bool:
+	if r==GI_NONE or t==GI_NONE: return r==t
+	for i in 0..<8:
+		if h[r+i]!=b[t+i]:
+			if i!=6 or ((h[r+i]|b[t+i])&0x7fffffff)!=0: return false
+	return gi_by_name(a: h,r:,b:,t:)==0
+
+fn gi_changed(h,b: Slice[u32],p,c: u32) -> bool:
+	if h[GI_FAULT]==10: return true
+	if c==GI_NONE: return false
+	let ch=gi_channel(c)
+	return not gi_same_row(h:,r: gi_binding(h:,p:,c: ch),b:,t: gi_binding(h: b,p:,c: ch))
+
+fn gi_transfer(edit b: Slice[u32],h: Slice[u32],section: u32) -> unit:
+	let n=gi_len(h:,section:)
+	let x=gi_append(edit h: b,section:,n:)
+	for i in 0..<n:
+		b[x+i]=h[h[section]+i]
+
+// The candidate table doubles as staging storage. Publish only after
+// validation, reindexing, migrating keeps and emitting missing targets.
+@export_abi
+pub fn gi_rebind(edit h: Slice[u32],edit b: Slice[u32],at: u64) -> u32:
+	let status=gi_order(edit h:,at:,code: 412)
+	if status!=0: return status
+	let err=gi_validate(edit h: b)
+	if err!=0:
+		let n=gi_len(h: b,section: 10)
+		if n>gi_space(h): return GI_FULL
+		let _=gi_transfer(edit b: h,h: b,section: 10)
+		return gi_fail(edit h:,code: err)
+	let count=gi_count(h)
+	var same=count==gi_count(b) and h[GI_FAULT]!=10
+	if same:
+		for i in 0..<count:
+			if not gi_same_row(h:,r: gi_row(i),b:,t: gi_row(i)): same=false
+	if same:
+		let _=gi_store(edit h:,at: GI_CLOCK,v: at)
+		return 0
+	if gi_index(edit h: b)!=0: return GI_FULL
+	let room=as_u64(h[10]-h[5])+gi_sync_room(h)+gi_sync_room(b)
+	if room>as_u64(gi_space(b)): return GI_FULL
+	for i in 12..<GI_HEADER:
+		b[i]=h[i]
+	let _=gi_store(edit h: b,at: GI_CLOCK,v: at)
+	for i in 5..<8:
+		let _=gi_transfer(edit b:,h:,section: i)
+	let _=gi_transfer(edit b:,h:,section: 9)
+	var x=b[6]
+	let end=b[7]
+	for i in x..<end:
+		if x>=b[7]: break
+		let n=6+b[x+5]
+		if gi_changed(h:,b:,p: b[x+2],c: b[x+3]):
+			if h[GI_FAULT]==15:
+				let pos=x-b[6]
+				let _=gi_remove(edit h: b,section: 6,pos:,n:)
+				continue
+			b[x+4]=0
+		x+=n
+	var device=b[5]
+	let last=b[6]
+	for j in device..<last:
+		if device>=last: break
+		for k in 0..<6:
+			if gi_changed(h:,b:,p: b[device+3],c: GI_AXIS+k): b[device+4+k]=0
+		device+=11+b[device+10]
+	// Missing targets need old names. Append the corresponding events
+	// temporarily to h, then copy that suffix into b before the sync.
+	let held=h[8]
+	let stop=h[9]
+	let base=gi_len(h:,section: 9)
+	let old_count=h[GI_EVENTS]
+	if gi_sync_room(h)>as_u64(gi_space(h)): return GI_FULL
+	for i in held..<stop:
+		let t=h[i]
+		let r=h[t]
+		let next=gi_find_target(h: b,old: h,r:)
+		let action=h[r+1]==0
+		if next!=GI_NONE and (h[GI_FAULT]==13 or (b[b[next]+1]==0)==action):
+			b[next+3]=h[t+3]
+			b[next+4]=h[t+4]
+			let _=gi_track(edit h: b,target: next,active: true)
+		else:
+			var kind: u32=3
+			if action: kind=2
+			let _=gi_event(edit h:,r:,kind:,x: 0,y: 0,at:,device: GI_NONE)
+	let n=gi_len(h:,section: 9)-base
+	let a=gi_append(edit h: b,section: 9,n:)
+	for i in 0..<n:
+		b[a+i]=h[h[9]+base+i]
+	b[GI_EVENTS]=h[GI_EVENTS]
+	let _=gi_remove(edit h:,section: 9,pos: base,n:)
+	h[GI_EVENTS]=old_count
+	for p in 0..<256:
+		if b[32+p]!=0:
+			let _=gi_sync(edit h: b,p:,at:,silent: false)
+	let total=b[11]
+	if total>h.len: return GI_FULL
+	for i in 0..<total:
+		h[i]=b[i]
+	return 0
+

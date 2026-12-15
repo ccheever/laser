@@ -14,12 +14,15 @@ fn canvas_default_frame() -> canvas_Frame:
 fn canvas_composite_clips_extent(k: u32) -> bool:
 	return k==1 or k==2 or k==5 or k==7 or k==9
 
+@export_abi
 fn canvas_causes_has(c,other: u8) -> bool:
 	return other!=0 and (c&other)==other
 
+@export_abi
 fn canvas_causes_with(c,other: u8) -> u8:
 	return c|other
 
+@export_abi
 fn canvas_causes_is_empty(c: u8) -> bool:
 	return c==0
 

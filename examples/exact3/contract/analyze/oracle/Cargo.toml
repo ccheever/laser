@@ -11,3 +11,6 @@ path="main.rs"
 contract-analyze={path="../contract/analyze"}
 contract-types={path="../contract/types"}
 contract-syntax={path="../contract/syntax"}
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ca_bench)'] }

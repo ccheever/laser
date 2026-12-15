@@ -54,3 +54,26 @@ pub fn test_cd_page_misuse() -> bool:
 	if cd_page_answer(edit state:, size:, next: 0, more: false, valid: true, failure: 3)!=0: return false
 	if cd_page_ask(edit state:, changed: false, open: true, demand: 1)!=0: return false
 	return cd_page_ask(edit state:, changed: false, open: true, demand: 2)==1
+
+fn cd_charge_case(a, b: u64, absent: bool) -> bool:
+	var keys: Arena[CdCharge]=arena_new(0)
+	if not cd_charge_record(edit keys:, region: 7, bytes: 20): return false
+	if not cd_charge_record(edit keys:, region: 2, bytes: 30): return false
+	if not cd_charge_record(edit keys:, region: 7, bytes: 11): return false
+	let key=keys.at(cd_charge_get(keys:, region: 7))
+	let other=keys.at(cd_charge_get(keys:, region: 2))
+	return key.bytes==a and other.bytes==b and (cd_charge_get(keys:, region: 0)==CD_NONE)==absent
+
+fn cd_cache_case(previous, old, n: u32, result: u64) -> bool:
+	var prefix: FixedArray[u32, 3]=fixed_new()
+	prefix[0]=1
+	prefix[1]=old
+	var counts: FixedArray[u32, 2]=fixed_new()
+	counts[0]=n
+	counts[1]=CD_NONE
+	var views: FixedArray[u32, 3]=fixed_new()
+	views[2]=16
+	var lengths: FixedArray[u32, 3]=fixed_new()
+	let code=cd_cache_project(previous:, prefix: prefix.as_slice(), counts: counts.as_slice(), views: views.as_slice(), edit lengths: lengths.as_mut_slice())
+	if result==4294967296: return code==8589934608
+	return code==0 and as_u64(lengths[1])==result and lengths[0]==previous+1 and lengths[2]==0

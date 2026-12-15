@@ -1,0 +1,178 @@
+// Fixed 4096-byte table pages. A header loan has level, count, seven
+// sums and the next free byte. A full record has four key slice words,
+// file, offset, checksum, seven sums and a mask of referenced files.
+@export_abi
+pub fn sw_table_add(edit sums: Slice[u64], other: Slice[u64], within: bool) -> bool:
+	if sums.len<7 or other.len<7: return false
+	let across=sums[5]+other[4]
+	if sums[3]<other[3]: sums[3]=other[3]
+	if not within and sums[3]<across: sums[3]=across
+	if sums[1]==sums[2]: sums[4]=across
+	sums[5]=other[5]
+	if other[1]==other[2]: sums[5]=across
+	sums[0]+=other[0]
+	sums[1]+=other[1]
+	sums[2]+=other[2]
+	sums[6]+=other[6]
+	return true
+
+@export_abi
+pub fn sw_table_size(inner: bool, first, last: u32) -> u64:
+	if inner: return 74+as_u64(first)
+	return 80+as_u64(first)+as_u64(last)
+
+@export_abi
+pub fn sw_table_target(bytes: u64) -> u32:
+	if bytes==0: return 0
+	let pages=1+(bytes-1)/4032
+	return as_u32(1+(bytes-1)/pages)
+
+fn sw_table_key(edit dst: Slice[u8], pos: u32, key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	dst[pos]=as_u8(key.len)
+	dst[pos+1]=as_u8(key.len>>8)
+	return sa_copy(edit dst:, pos: pos+2, src: key)
+
+fn sw_table_entry(edit dst: Slice[u8], pos: u32, inner: bool, first, last: Slice[u8], f: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var p=sw_table_key(edit dst:, pos:, key: first)
+	if not inner: p=sw_table_key(edit dst:, pos: p, key: last)
+	p=sa_word(edit dst:, pos: p, n: as_u32(f[4]))
+	p=sw_put64(edit dst:, pos: p, n: f[5])
+	if not inner: p=sa_word(edit dst:, pos: p, n: as_u32(f[7]))
+	p=sa_word(edit dst:, pos: p, n: as_u32(f[6]))
+	if inner: p=sw_put64(edit dst:, pos: p, n: f[7])
+	for i in 8..<14:
+		p=sw_put64(edit dst:, pos: p, n: f[i])
+	if not inner: p=sw_put64(edit dst:, pos: p, n: f[14])
+	return p
+
+// Status 1 leaves the candidate entry unconsumed. Seal the existing
+// page and supply a fresh header before retrying it.
+@export_abi
+pub fn sw_table_push(edit h: Slice[u64], edit dst: Slice[u8], first, last: Slice[u8], f: Slice[u64], target: u32, within: bool) -> u32:
+	facets no_gc, fuel
+	if h.len!=10 or dst.len!=4096 or f.len<15: return SW_NONE
+	let inner=h[0]!=0
+	let size=sw_table_size(inner:, first: first.len, last: last.len)
+	if size>4032: return SW_NONE
+	if h[1]==0: h[9]=60
+	if h[9]<60 or h[9]>4092: return SW_NONE
+	let pos=as_u32(h[9])
+	if as_u64(pos)+size>4092 or pos-60>=target: return 1
+	let end=sw_table_entry(edit dst:, pos:, inner:, first:, last:, f:)
+	let added=sw_table_add(edit sums: h.tail_mut(2), other: f.tail(7), within:)
+	h[9]=as_u64(end)
+	h[1]+=1
+	return 0
+
+@export_abi
+pub fn sw_table_seal(h: Slice[u64], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if h.len!=10 or dst.len!=4096 or h[9]<60 or h[9]>4092: return SW_NONE
+	dst[0]=as_u8(h[0])
+	dst[1]=0
+	dst[2]=as_u8(h[1])
+	dst[3]=as_u8(h[1]>>8)
+	for i in 0..<7:
+		let next=sw_put64(edit dst:, pos: 4+i*8, n: h[i+2])
+	let pad=sw_clear(edit dst:, pos: as_u32(h[9]), end: 4092)
+	let end=sw_seal(edit dst:, end: 4092, enclosing: false)
+	return dst.read_u32_le(4092)
+
+@export_abi
+pub fn sw_table_check(page: Slice[u8], sum, expected: u32) -> bool:
+	return page.len==4096 and sum==expected and page.read_u32_le(4092)==sum
+
+@export_abi
+pub fn sw_table_level(level, expected: u32) -> bool:
+	return expected==SW_NONE or level==expected
+
+fn sw_table_read_key(page: Slice[u8], pos: u32, edit f: Slice[u64]) -> u32:
+	if pos>4090: return SW_NONE
+	let n=page.read_u16_le(pos)
+	if n>4090-pos: return SW_NONE
+	f[0]=as_u64(pos+2)
+	f[1]=as_u64(n)
+	return pos+2+n
+
+fn sw_table_read_entry(page: Slice[u8], pos: u32, inner: bool, edit f: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var p=sw_table_read_key(page:, pos:, edit f:)
+	if p==SW_NONE: return SW_NONE
+	f[2]=0
+	f[3]=0
+	if not inner:
+		p=sw_table_read_key(page:, pos: p, edit f: f.tail_mut(2))
+		if p>4016: return SW_NONE
+	else:
+		if p>4020: return SW_NONE
+	f[4]=as_u64(page.read_u32_le(p))
+	f[5]=sw_u64_at(b: page, pos: p+4)
+	p+=12
+	if not inner:
+		f[7]=as_u64(page.read_u32_le(p))
+		p+=4
+	f[6]=as_u64(page.read_u32_le(p))
+	p+=4
+	if inner:
+		f[7]=sw_u64_at(b: page, pos: p)
+		p+=8
+	for i in 8..<14:
+		f[i]=sw_u64_at(b: page, pos: p)
+		p+=8
+	f[14]=0
+	if not inner:
+		f[14]=sw_u64_at(b: page, pos: p)
+		p+=8
+	return p
+
+@export_abi
+pub fn sw_table_decode(page: Slice[u8], edit h: Slice[u64], edit records: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if page.len!=4096 or h.len!=10 or page[0]>32: return false
+	let inner=page[0]!=0
+	let count=page.read_u16_le(2)
+	if count>records.len/15 or count>54 or (not inner and count>50): return false
+	h[0]=as_u64(page[0])
+	h[1]=as_u64(count)
+	for i in 0..<7:
+		h[i+2]=sw_u64_at(b: page, pos: 4+i*8)
+	var p: u32=60
+	for i in 0..<count:
+		p=sw_table_read_entry(page:, pos: p, inner:, edit f: records.tail_mut(15*i))
+		if p==SW_NONE: return false
+	h[9]=as_u64(p)
+	return true
+
+// Search first or last endpoints for a forward or reverse read.
+// Mode 0 counts < key, 1 counts <= key. Position requests are followed
+// by the supplied key loan. The caller retains its verified page.
+@export_abi
+pub fn sw_table_search(edit c: Slice[u32], count: u32, key, found: Slice[u8], inclusive: bool) -> u32:
+	facets no_gc, fuel
+	if c.len!=3: return SW_NONE
+	if c[0]==0:
+		c[0]=1
+		c[1]=0
+		c[2]=count
+	else:
+		let mid=c[1]+(c[2]-c[1])/2
+		let cmp=sa_compare(a: found, b: key)
+		if cmp<0 or (cmp==0 and inclusive):
+			c[1]=mid+1
+		else:
+			c[2]=mid
+	if c[1]==c[2]: return SW_NONE
+	return c[1]+(c[2]-c[1])/2
+
+@export_abi
+pub fn sw_table_start(n, below: u32, inner, reverse: bool) -> u32:
+	if reverse: return n-below
+	if inner and below>0: return below-1
+	return below
+
+@export_abi
+pub fn sw_table_covers(key, last: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return sa_compare(a: key, b: last)<=0

@@ -1,0 +1,14 @@
+import { readFileSync } from "node:fs";
+import assert from "node:assert/strict";
+const [file, rows] = process.argv.slice(2);
+const data = readFileSync(rows);
+const {instance: {exports: api}} = await WebAssembly.instantiate(readFileSync(file));
+const base = Number(api.__heap_base.value);
+api.memory.grow(1+Math.ceil(data.length/65536));
+const view = new DataView(api.memory.buffer);
+view.setUint32(base,base+16,true);
+view.setUint32(base+4,data.length,true);
+new Uint8Array(view.buffer,base+16,data.length).set(data);
+assert.equal(api.laser_lb_geo_check(base,base+8),0);
+assert.equal(view.getUint8(base+8),1);
+console.log("Geometry matched",data.length/112);

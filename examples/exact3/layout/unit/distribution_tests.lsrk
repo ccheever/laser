@@ -158,3 +158,11 @@ fn test_lu_refuse_and_retry() -> bool:
 	if status!=LU_INVALID_BUFFER or dst[0]!=17 or dst[1]!=23: return false
 	let retry=lu_distribute(total: 7,factors: f.as_slice(),cumulative: true,edit dst: dst.as_mut_slice())
 	return retry==0 and dst[0]==3 and dst[1]==4
+
+// The scaled pool keeps the sign of the initial space even for opposite
+// inputs. Such a pair need not be reachable through the public freeze loop.
+fn test_lu_pool_sign() -> bool:
+	let half=lu_wide(value: LU_ONE_FACTOR>>1)
+	let neg=lu_space(initial: -4,free: 3,factors: half)
+	let pos=lu_space(initial: 4,free: -3,factors: half)
+	return neg.scaled and neg.negative and pos.scaled and not pos.negative

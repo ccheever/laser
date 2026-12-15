@@ -1,0 +1,17 @@
+// Example hashes length-delimited bytes, in row traversal order.
+@export_abi
+pub fn gs_content_digest(bytes: Slice[u8]) -> u64:
+	let v=gd_hash_bytes(v: gd_hasher(), data: bytes, rounds: 1)
+	return gd_finish(v:, rounds: 1, final_rounds: 3)
+
+@export_abi
+pub fn gs_resolved_digest(rows: Slice[u8], ends: Slice[u32]) -> u64:
+	var v=gd_hasher()
+	var at: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<at or end>rows.len: return 0
+		v=gd_hash_bytes(v:, data: rows.tail(at).take(end-at), rounds: 1)
+		at=end
+	if at!=rows.len: return 0
+	return gd_finish(v:, rounds: 1, final_rounds: 3)

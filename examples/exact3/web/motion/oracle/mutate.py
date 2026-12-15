@@ -1,13 +1,15 @@
+"""Build each independent change from K. Require a real Rust mismatch."""
+import csv
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-import subprocess,os,csv
+import subprocess
 from join import source
 
-def mutants(work,laser,stock,which=None):
+def mutants(work,laser,stock):
     original=source()
     table=list(csv.reader(open("oracle/behavior.tsv"),delimiter='\t'))
-    refused=[]
-    for i,(path,label,before,after) in enumerate(table):
-        if which is not None and i not in which: continue
+    def check(entry):
+        i,(path,label,before,after)=entry
         chunk=Path(path).read_text()
         assert chunk.count(before)==1 and before!=after,(label,chunk.count(before))
         name='mutation'+str(i)
@@ -22,11 +24,6 @@ def mutants(work,laser,stock,which=None):
         (work/(name+'.log')).write_text(p.stderr)
         failed=p.returncode!=0 and 'AssertionError' in p.stderr
         print(i,label,'refused' if failed else 'SURVIVED',flush=True)
-        if failed: refused.append(label)
-    return refused
-
-if __name__=="__main__":
-    import sys
-    work=Path(os.environ['TMPDIR'])
-    stock=Path(os.environ['CARGO_TARGET_DIR'])/'wasm32-unknown-unknown/release/exact_web_motion.wasm'
-    print(mutants(work,os.environ['LASER'],stock,range(int(sys.argv[1]),int(sys.argv[2]))))
+        return label,failed
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        return dict(pool.map(check,enumerate(table)))

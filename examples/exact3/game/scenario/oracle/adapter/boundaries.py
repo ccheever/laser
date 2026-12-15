@@ -1,0 +1,57 @@
+from pathlib import Path
+here=Path(__file__).parent
+
+def boundaries(src,body):
+    p=src/'drive.rs'
+    code=p.read_text()
+    code=body(code,'pub fn encode(&self)',(here/'encode.rs').read_text())
+    start=code.index('        let mut tick = Tick(0);')
+    p.write_text(code[:start]+(here/'plan.rs').read_text()+code[code.index('        Ok(drive)',start):])
+    p=src/'start.rs'
+    code=p.read_text().replace('shared_sort_by, Data','Data')
+    code=code.replace('let unit = |value| exact_game_core::math::round(value * 64.0) as i32;',
+                      'let unit = |value:f32| scenario_k::sc_unit(value.to_bits()).unwrap();')
+    code=code.replace('shared_sort_by(&mut actions, Ord::cmp);\n        actions.dedup();','normalize_names(&mut actions);')
+    code=body(code,'pub fn from_bindings(', """
+        let mut actions=Vec::new();
+        bindings.each(|owner,name,_,config|{
+            if scenario_k::sc_binding(player.0 as u32,owner.0 as u32,config.is_some()).unwrap(){actions.push(name.to_owned());}
+        });
+        normalize_names(&mut actions);
+        Self{player,actions}""")
+    code=body(code,'fn normalize(&mut self)', '        normalize_names(&mut self.actions);')
+    code+="""
+fn normalize_names(names:&mut Vec<String>){
+    let mut data=Vec::new();
+    for name in &*names {
+        data.extend(u32::try_from(name.len()).unwrap().to_le_bytes());
+        data.extend(name.as_bytes());
+    }
+    let mut offsets=vec![0;names.len()];
+    let count=scenario_k::sc_actions(&data,&mut offsets).unwrap();
+    *names=offsets[..count as usize].iter().map(|&at|{
+        let i=at as usize;
+        let size=u32::from_le_bytes(data[i..i+4].try_into().unwrap()) as usize;
+        String::from_utf8(data[i+4..i+4+size].to_vec()).unwrap()
+    }).collect();
+}
+"""
+    p.write_text(code)
+    p=src/'program.rs'
+    code=p.read_text()
+    code=code[:code.index('/// How a drive')]+code[code.index('/// Runs a drive'):]
+    code=body(code,'pub fn drive_program<',"""
+    let args=std::env::args_os().skip(1).collect::<Vec<_>>();
+    let result=drive_command::<G>(&args,made);
+    let code=scenario_k::sc_exit(result.is_ok()).unwrap();
+    let text=result.unwrap_or_else(|s|s);
+    if code==0 { print!("{text}"); } else { eprintln!("{text}"); }
+    ExitCode::from(code as u8)""")
+    p.write_text(body(code,'pub fn drive_command<',(here/'program.rs').read_text()))
+    p=src/'wasm.rs'
+    code=p.read_text()
+    code=code[:code.index('    held: bool,')]+'''    st:[u32;5],
+}
+impl DriveBuffer {
+'''+(here/'buffer.rs').read_text()+code[code.index('/// Exports a game'):]
+    p.write_text(code.replace('            drop(b);','            let mut b=b; b.retire();\n            drop(b);'))

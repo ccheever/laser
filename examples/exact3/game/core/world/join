@@ -1,3 +1,13 @@
+vendor/game/store/types.lsrk
+vendor/game/store/store/allocator.lsrk
+vendor/game/store/save/staged.lsrk
 world.lsrk
 staged.lsrk
 scratch.lsrk
+resources.lsrk
+boundary.lsrk
+lending.lsrk
+vendor/game/store/query/dense.lsrk
+dense/geometry.lsrk
+dense/twins.lsrk
+dense/digest.lsrk

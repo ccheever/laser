@@ -1,0 +1,181 @@
+// The host keeps handles to arbitrary Subject implementations. K names
+// each operation and owns its continuation. A completion has eight words.
+fn sf_step_tag(n: u64) -> sfAction:
+	if n==0: return sfAction.Commit
+	if n==1: return sfAction.Refuse
+	if n==2: return sfAction.Takeover
+	if n==3: return sfAction.Stale
+	if n==4: return sfAction.Corrupt
+	if n==5: return sfAction.Witness
+	return sfAction.Invalid
+
+fn sf_payload(a: Slice[u64]) -> sfStep:
+	return sfStep(action: sf_step_tag(a[0]),strict: a[1]!=0,call: as_u32(a[2]),epoch: a[3],commit: a[4],offset: a[5],start: a[6],end: a[7])
+
+fn sf_dispatch(v: sfStep, second,stopped: bool, epoch,count: u64) -> u32:
+	let damage=v.commit>0 and v.commit<count
+	match v.action:
+		sfAction.Commit: return 3
+		sfAction.Refuse:
+			if not stopped and (v.call==3 or v.call==5): return 3
+			return 0
+		sfAction.Takeover:
+			if not second and v.epoch>epoch: return 4
+			return 0
+		sfAction.Stale:
+			if second: return 3
+			return 0
+		sfAction.Corrupt:
+			if damage: return 8
+			return 0
+		sfAction.Witness:
+			if damage and v.start%4096==0 and v.start<v.end and v.start>v.offset: return 7
+			return 0
+		sfAction.Invalid: return 0
+
+@export_abi
+pub fn sf_bytes_equal(a,b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if a.len!=b.len: return false
+	for i in 0..<a.len:
+		if a[i]!=b[i]: return false
+	return true
+
+fn sf_seen(image: Slice[u8], used: u32, saved: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p: u32=0
+	while p<used:
+		if used-p<4: return SF_NONE
+		let n=saved.read_u32_le(p)
+		p+=4
+		if n>used-p: return SF_NONE
+		if n==image.len and sf_bytes_equal(a: saved.tail(p).take(n),b: image): return 0
+		p+=n
+	return used
+
+// Saved images use the canonical ordered, length-prefixed file encoding.
+// Zero used bytes resets the table between checkpoints.
+@export_abi
+pub fn sf_remember(image: Slice[u8], used: u32, edit saved: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if used>saved.len: return SF_NONE
+	let p=sf_seen(image: image,used: used,saved: saved)
+	if p==0 and used!=0: return used
+	if p!=used: return p
+	if saved.len-used<4: return SF_NONE
+	let base=used+4
+	let n=image.len
+	if n>saved.len-base: return SF_NONE
+	saved[used]=as_u8(n&255)
+	saved[used+1]=as_u8((n>>8)&255)
+	saved[used+2]=as_u8((n>>16)&255)
+	saved[used+3]=as_u8(n>>24)
+	for j in 0..<n:
+		saved[base+j]=image[j]
+	return base+n
+
+// Pick the first unused little-endian u64 key for a strict repair probe.
+@export_abi
+pub fn sf_probe_key(keys: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var key: u64=0
+	while key<=as_u64(keys.len):
+		var p: u32=0
+		var found=false
+		while p<keys.len:
+			if keys.len-p<4: return 18446744073709551615
+			let n=keys.read_u32_le(p)
+			p+=4
+			if n>keys.len-p: return 18446744073709551615
+			if n==8 and keys.read_u32_le(p)==as_u32(key) and keys.read_u32_le(p+4)==0:
+				found=true
+				break
+			p+=n
+		if not found: return key
+		key+=1
+	return 18446744073709551615
+
+// Replay selects only the first path component following the exact branch.
+@export_abi
+pub fn sf_branch(inner,branch: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if inner.len<=branch.len or inner[branch.len]!=59: return SF_NONE
+	for i in 0..<branch.len:
+		if inner[i]!=branch[i]: return SF_NONE
+	var p=branch.len+1
+	while p<inner.len and inner[p]!=59:
+		p+=1
+	return p
+
+fn sf_decimal(edit b: Arena[u8], value: u64) -> bool:
+	facets no_gc, fuel
+	var scale: u64=1
+	while value/scale>9:
+		scale=scale*10
+	while scale>0:
+		if not b.push(as_u8(48+(value/scale)%10)): return false
+		scale=scale/10
+	return true
+
+fn sf_label(edit b: Arena[u8], call: u64, kind: u32) -> bool:
+	facets no_gc, fuel
+	if kind==7: return sf_text(edit b: b,text: b"before")
+	if kind==8: return sf_text(edit b: b,text: b"after")
+	if kind==9: return sf_text(edit b: b,text: b"ack")
+	if not sf_decimal(edit b: b,value: call): return false
+	if kind==3: return sf_text(edit b: b,text: b"/Write")
+	if kind==4: return sf_text(edit b: b,text: b"/Truncate")
+	if kind==5: return sf_text(edit b: b,text: b"/Flush")
+	if kind==6: return sf_text(edit b: b,text: b"/InsideFlush")
+	return sf_text(edit b: b,text: b"/ReadOnly")
+
+// level 0 is a script site, 1 a repair, 2 a commit. A refusal can
+// interrupt either nested level. Its label follows the repair path.
+@export_abi
+pub fn sf_route(level: u32, index,call: u64, kind: u32, refusal: bool, parent,path: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var b: Arena[u8]=arena_new(0)
+	if level==2:
+		if not sf_text(edit b: b,text: parent) or not b.push(59) or not sf_text(edit b: b,text: path) or not b.push(59): return SF_NONE
+	if refusal and not sf_text(edit b: b,text: b"refuse/"): return SF_NONE
+	if level==0:
+		if index==0:
+			if not sf_text(edit b: b,text: b"initial"): return SF_NONE
+		else:
+			if not sf_decimal(edit b: b,value: index-1): return SF_NONE
+	if level==1 and not sf_text(edit b: b,text: b"repair"): return SF_NONE
+	if level==2 and not sf_text(edit b: b,text: b"commit"): return SF_NONE
+	if not b.push(47) or not sf_label(edit b: b,call: call,kind: kind): return SF_NONE
+	if b.len<=dst.len:
+		for i in 0..<b.len:
+			dst[i]=b.at(i)
+	return b.len
+
+@export_abi
+pub fn sf_choices(outer,branch,path: Slice[u8], nested,with_path: bool, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var b: Arena[u8]=arena_new(0)
+	if not sf_text(edit b: b,text: outer): return SF_NONE
+	if nested:
+		if not b.push(59) or not sf_text(edit b: b,text: branch): return SF_NONE
+		if with_path and (not b.push(59) or not sf_text(edit b: b,text: path)): return SF_NONE
+	if b.len<=dst.len:
+		for i in 0..<b.len:
+			dst[i]=b.at(i)
+	return b.len
+
+// A request includes the target and the observations the subject must
+// supply. Flags 1, 2 and 4 name the first writer, a row snapshot, and
+// an injected refusal. Flag 8 asks for duplicate suppression.
+@export_abi
+pub fn sf_subject_args(request: u32, r: Slice[u64]) -> u32:
+	facets no_gc
+	if r.len<55: return SF_NONE
+	if request==3:
+		if r[5]==3: return 1
+		if r[5]==1: return 6
+		if r[4]!=0: return 2
+	if request==13:
+		if r[12]==1 or (r[12]==0 and r[10]==0 and r[37]==0): return 8
+	if request==14 and r[10]==3: return 16
+	return 0

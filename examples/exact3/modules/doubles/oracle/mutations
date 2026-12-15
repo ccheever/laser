@@ -1,0 +1,17 @@
+var j=i+1|var j=i+2
+i>=bound|i>bound
+times[i]>since|times[i]>=since
+times[last]<times[i]|times[last]>times[i]
+if phase==1: return 6|if phase==1: return 7
+if available: return 12|if available: return 13
+exact-door-snapshot-v1|exact-door-snapshot-v2
+value: b"false")|value: b"true")
+if tag>13|if tag>12
+b"operation"|b"operationX"
+b" (real)"|b" (double)"
+if dst[p]==0: dst[0]=0|if dst[p]==1: dst[0]=1
+phase<3: return phase+1|phase<2: return phase+1
+return now+50|return now+49
+return 127|return 63
+count>callbacks|count>=callbacks
+return previous+dropped|return dropped

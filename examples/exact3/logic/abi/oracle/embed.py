@@ -22,9 +22,10 @@ def status(reason):
 def embed(trace):
     cases=[]
     large=[]
-    for j,row in enumerate(trace.splitlines(),1):
+    lines=trace.splitlines()
+    for j,row in enumerate(lines,1):
         name,kind,mode,f,b,wire,err=row.split()
-        if kind=='R':continue
+        if kind in ('R','A'):continue
         if any(s.startswith('@') for s in [f,b,wire]):
             large.append(row)
             continue
@@ -32,7 +33,13 @@ def embed(trace):
         f,b,wire=map(unhex,[f,b,wire])
         error,x,y=status(unhex(err).decode())
         assert len(f)%8==0 and len(f)<=16384 and len(wire)<=4096
-        cases.append(struct.pack('<8I',j,mode,len(f)//8,len(b),len(wire),error,x,y)+f+b+wire)
+        words=spans=mask=b''
+        if j<len(lines) and lines[j].split()[1]=='A':
+            expect=lines[j].split()
+            words,spans,mask=map(unhex,expect[3:6])
+            assert len(mask)*8==len(words) and not error
+        cases.append(struct.pack('<10I',j,mode,len(f)//8,len(b),len(wire),error,x,y,len(mask),len(spans))
+                     +f+b+wire+mask+words+spans)
     block=b''
     tests=Path('oracle/replay.lsrk').read_text()
     for i,c in enumerate(cases):

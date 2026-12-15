@@ -1,0 +1,34 @@
+fn cd_charge_index(keys: Arena[CdCharge], region: u32) -> u32:
+	var lo: u32=0
+	var hi=keys.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let entry=keys.at(mid)
+		if entry.region<region:
+			lo=mid+1
+		else:
+			hi=mid
+	return lo
+
+fn cd_charge_record(edit keys: Arena[CdCharge], region: u32, bytes: u64) -> bool:
+	let at=cd_charge_index(keys:, region:)
+	let value=CdCharge(region:, bytes:)
+	if at<keys.len:
+		let old=keys.at(at)
+		if old.region==region:
+			keys[at]=value
+			return true
+	var end=keys.len
+	if not keys.push(value): return false
+	while end>at:
+		keys[end]=keys.at(end-1)
+		end-=1
+	keys[at]=value
+	return true
+
+fn cd_charge_get(keys: Arena[CdCharge], region: u32) -> u32:
+	let at=cd_charge_index(keys:, region:)
+	if at<keys.len:
+		let found=keys.at(at)
+		if found.region==region: return at
+	return 4294967295

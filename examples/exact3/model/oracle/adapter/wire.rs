@@ -2,6 +2,7 @@
 // validation, session storage and mutation. This module holds no session.
 use crate::*;
 use std::ops::{Deref, DerefMut};
+#[derive(Clone)]
 pub(crate) struct Rows(Vec<u64>);
 impl Deref for Rows {
     type Target = Vec<u64>;
@@ -15,6 +16,53 @@ impl DerefMut for Rows {
     }
 }
 impl Rows {
+    pub fn session() -> Self {
+        Self(vec![0; 1024])
+    }
+    pub fn current(&self) -> Record {
+        self.get_records(52).pop().unwrap()
+    }
+    fn strings(&mut self, values: &[&str]) {
+        self.list(46, values, 1, |s, j, v| {
+            let a = s.len();
+            s.extend(v.as_bytes().iter().map(|&x| x as u64));
+            s[j] = a as u64 | ((s.len() as u64) << 32);
+        })
+    }
+    pub fn slots_json(values: &[&str]) -> String {
+        let mut m = Self::new();
+        m.strings(values);
+        m.encode(17)
+    }
+    pub fn instance_json(v: &InstanceKey) -> String {
+        let mut m = Self::new();
+        m[44] = v.parent_instance;
+        m[45] = v.use_or_slot_site as u64;
+        m[47] = v.mount_incarnation;
+        m.strings(
+            &v.keyed_row_path
+                .iter()
+                .map(String::as_str)
+                .collect::<Vec<_>>(),
+        );
+        m.encode(16)
+    }
+    pub fn instance_from_json(data: &str) -> InstanceKey {
+        let m = Self::parse(data, 16).unwrap();
+        let p = m[44] as usize;
+        let path = m.read(p + 2, |s, j| {
+            let span = s[j];
+            String::from_utf8(
+                s[span as u32 as usize..(span >> 32) as usize]
+                    .iter()
+                    .map(|&x| x as u8)
+                    .collect(),
+            )
+            .unwrap()
+        });
+        InstanceKey::new(m[p], m[p + 1] as u32, path, m[p + 3])
+    }
+
     pub fn new() -> Self {
         Self(vec![0; 64])
     }
@@ -60,6 +108,7 @@ impl Rows {
             if r >> 32 == 1 {
                 self[0] = top as u64;
                 self[1] = 0;
+                assert!(n < 8_388_608, "wire loan limit");
                 n *= 2;
                 continue;
             }
@@ -74,6 +123,7 @@ impl Rows {
             let mut dst = vec![0; n];
             let r = model_k::model_run(&mut rows, data.as_bytes(), &mut dst, mode, 0, 0).unwrap();
             if r >> 32 == 1 {
+                assert!(n < 8_388_608, "wire loan limit");
                 n *= 2;
                 continue;
             }
@@ -128,15 +178,18 @@ impl Rows {
             end: self[p + 2] as u32,
         }
     }
-    pub fn intent(&mut self, p: usize, i: &Intent) {
-        let q = self.alloc(8);
-        self[p] = q as u64;
-        let kind = match i.kind {
+    pub fn kind_tag(kind: Kind) -> u64 {
+        match kind {
             Kind::OneShot => 0,
             Kind::Subscription => 1,
             Kind::Durable(Recovery::Idempotent) => 2,
             Kind::Durable(Recovery::Unknown) => 3,
-        };
+        }
+    }
+    pub fn intent(&mut self, p: usize, i: &Intent) {
+        let q = self.alloc(8);
+        self[p] = q as u64;
+        let kind = Self::kind_tag(i.kind);
         let (order, k) = match i.ordering {
             Ordering::Independent => (0, 0),
             Ordering::Read(x) => (1, x),

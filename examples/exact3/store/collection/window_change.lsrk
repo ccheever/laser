@@ -1,0 +1,88 @@
+// Ordered views arrive as four length-prefixed byte strings per row:
+// primary key, position key, location, body. Handles in work retain the
+// old row even when its position moves. Inserts use the new row for both.
+fn col_compare_field(data: Slice[u8], a,b: u32) -> i32:
+	let x=col_u32(src: data,at: a)
+	let y=col_u32(src: data,at: b)
+	return base_compare(a: data.tail(a+4).take(x),b: data.tail(b+4).take(y))
+
+fn col_emit_edit(edit dst: Slice[u32], cursor, tag, index, to, row: u32) -> u32:
+	dst[cursor]=tag
+	dst[cursor+1]=index
+	dst[cursor+2]=to
+	dst[cursor+3]=row
+	return cursor+4
+
+// Return one plus output length. Zero rejects a malformed view. The
+// caller discards the entire buffer on failure.
+@export_abi
+pub fn col_diff(data: Slice[u8], old, next: u32, edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if old>256 or next>256 or dst.len<4*(old+next*2): return 0
+	var fields: FixedArray[u32,2048]=fixed_new()
+	var work: FixedArray[u32,256]=fixed_new()
+	var positions: FixedArray[u32,256]=fixed_new()
+	var matching: FixedArray[u32,256]=fixed_new()
+	var retained: FixedArray[u32,256]=fixed_new()
+	var at: u32=0
+	let count=(old+next)*4
+	for i in 0..<count:
+		if data.len-at<4: return 0
+		fields[i]=at
+		let n=col_u32(src: data,at:)
+		at+=4
+		if n>data.len-at: return 0
+		at+=n
+	if at!=data.len: return 0
+	for i in 0..<next:
+		matching[i]=old+i
+		for j in 0..<old:
+			if col_compare_field(data:, a: fields[4*j],b: fields[4*(old+i)])==0:
+				if retained[j]!=0: return 0
+				retained[j]=1
+				matching[i]=j
+				break
+	var n: u32=0
+	var cursor: u32=0
+	for i in 0..<old:
+		let j=old-i-1
+		if retained[j]==0:
+			cursor=col_emit_edit(edit dst:, cursor:, tag: 1,index: j,to: 0,row: j)
+		if retained[i]!=0:
+			work[n]=i
+			positions[n]=i
+			n+=1
+	for i in 0..<next:
+		let row=matching[i]
+		let fresh=old+i
+		var tag: u32=2
+		var index: u32=0
+		if row<old:
+			if col_compare_field(data:, a: fields[4*row+2],b: fields[4*fresh+2])==0: continue
+			tag=3
+			while index<n and work[index]!=row:
+				index+=1
+			if index>=n: return 0
+			n-=1
+			for k in index..<n:
+				work[k]=work[k+1]
+				positions[k]=positions[k+1]
+		var to: u32=0
+		while to<n:
+			if col_compare_field(data:, a: fields[4*positions[to]+1],b: fields[4*fresh+1])>=0: break
+			to+=1
+		var k=n
+		while k>to:
+			work[k]=work[k-1]
+			positions[k]=positions[k-1]
+			k-=1
+		work[to]=row
+		positions[to]=fresh
+		n+=1
+		cursor=col_emit_edit(edit dst:,cursor:,tag:,index:,to:,row: i)
+	if n!=next: return 0
+	for i in 0..<next:
+		if work[i]!=matching[i]: return 0
+		if work[i]<old and col_compare_field(data:,a: fields[4*work[i]+3],b: fields[4*(old+i)+3])!=0:
+			cursor=col_emit_edit(edit dst:,cursor:,tag: 4,index: i,to: 0,row: i)
+	return cursor+1

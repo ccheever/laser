@@ -1,0 +1,88 @@
+const BASE_HEX: Slice[u8]=b"0123456789abcdef"
+const BASE_B64: Slice[u8]=b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+
+@export_abi
+pub fn base_hex(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if s.len>dst.len/2: return -1
+	for i in 0..<s.len:
+		let v=as_u32(s[i])
+		dst[i*2]=BASE_HEX[v>>4]
+		dst[i*2+1]=BASE_HEX[v&15]
+	return as_i64(s.len)*2
+
+fn base_codec_nibble(b: u8) -> u32:
+	let x=as_u32(b)
+	if x>=48 and x<=57: return x-48
+	let y=x|32
+	if y>=97 and y<=102: return y-87
+	return 16
+
+@export_abi
+pub fn base_unhex(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if s.len%2!=0: return -2
+	let n=s.len/2
+	if n>dst.len: return -1
+	for i in 0..<n:
+		let a=base_codec_nibble(s[i*2])
+		let b=base_codec_nibble(s[i*2+1])
+		if a>=16 or b>=16: return -2
+		dst[i]=as_u8((a<<4)|b)
+	return as_i64(n)
+
+@export_abi
+pub fn base_encode64(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	let n=(as_u64(s.len)+2)/3
+	if n>as_u64(dst.len/4): return -1
+	let groups=as_u32(n)
+	for i in 0..<groups:
+		let j=i*3
+		let at=i*4
+		let left=s.len-j
+		var v=as_u32(s[j])<<16
+		if left>=2: v=v|(as_u32(s[j+1])<<8)
+		if left>=3: v=v|as_u32(s[j+2])
+		dst[at]=BASE_B64[v>>18]
+		dst[at+1]=BASE_B64[(v>>12)&63]
+		dst[at+2]=61
+		dst[at+3]=61
+		if left>=2: dst[at+2]=BASE_B64[(v>>6)&63]
+		if left>=3: dst[at+3]=BASE_B64[v&63]
+	return as_i64(groups)*4
+
+fn base_six(b: u8) -> u32:
+	let c=as_u32(b)
+	if c>=65 and c<=90: return c-65
+	if c>=97 and c<=122: return c-71
+	if c>=48 and c<=57: return c+4
+	if c==43: return 62
+	if c==47: return 63
+	return 64
+
+@export_abi
+pub fn base_decode64(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if s.len%4!=0: return -2
+	if s.len==0: return 0
+	let groups=s.len/4
+	var n=groups*3
+	if s[s.len-1]==61:
+		n-=1
+		if s[s.len-2]==61: n-=1
+	if n>dst.len: return -1
+	for i in 0..<groups:
+		let pos=i*4
+		let at=i*3
+		let left=n-at
+		let a=base_six(s[pos])
+		let b=base_six(s[pos+1])
+		var c: u32=0
+		var d: u32=0
+		if left>=2: c=base_six(s[pos+2])
+		if left>=3: d=base_six(s[pos+3])
+		if (a|b|c|d)>=64: return -2
+		// Canonical padding requires every unused low bit to be zero.
+		if left==1 and (b&15)!=0: return -2
+		if left==2 and (c&3)!=0: return -2
+		dst[at]=as_u8((a<<2)|(b>>4))
+		if left>=2: dst[at+1]=as_u8((b<<4)|(c>>2))
+		if left>=3: dst[at+2]=as_u8((c<<6)|d)
+	return as_i64(n)

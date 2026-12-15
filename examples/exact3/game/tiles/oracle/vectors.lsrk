@@ -1,0 +1,707 @@
+pub fn test_text_0() -> bool:
+	var book: FixedArray[u32, 4]=fixed_new()
+	book[0]=46
+	book[1]=0
+	book[2]=35
+	book[3]=65537
+	return gt_replay_text(text: b"\x2e\x2e\x23\x23\x0a\x23\x2e\x2e\x2e",book: book.as_slice(),x: -9,y: -1,right: -5,top: 1,code: 0,chunks: 2,expected: b"\x2e\x2e\x23\x23\x0a\x23\x2e\x2e\x2e")
+pub fn test_text_1() -> bool:
+	var book: FixedArray[u32, 8]=fixed_new()
+	book[0]=46
+	book[1]=0
+	book[2]=35
+	book[3]=65537
+	book[4]=61
+	book[5]=131074
+	book[6]=129704
+	book[7]=1048575
+	return gt_replay_text(text: b"\x3f",book: book.as_slice(),x: 0,y: 0,right: 0,top: 0,code: 3,chunks: 0,expected: b"")
+pub fn test_text_2() -> bool:
+	var book: FixedArray[u32, 8]=fixed_new()
+	book[0]=46
+	book[1]=0
+	book[2]=35
+	book[3]=65537
+	book[4]=61
+	book[5]=131074
+	book[6]=129704
+	book[7]=1048575
+	return gt_replay_text(text: b"\x23\x0a\x23\x23",book: book.as_slice(),x: 0,y: 0,right: 0,top: 0,code: 2,chunks: 0,expected: b"")
+pub fn test_text_3() -> bool:
+	var book: FixedArray[u32, 8]=fixed_new()
+	book[0]=46
+	book[1]=0
+	book[2]=35
+	book[3]=65537
+	book[4]=61
+	book[5]=131074
+	book[6]=129704
+	book[7]=1048575
+	return gt_replay_text(text: b"\x23",book: book.as_slice(),x: 2147483647,y: 0,right: 2147483647,top: 0,code: 4,chunks: 0,expected: b"")
+pub fn test_text_4() -> bool:
+	var book: FixedArray[u32, 8]=fixed_new()
+	book[0]=46
+	book[1]=0
+	book[2]=35
+	book[3]=65537
+	book[4]=61
+	book[5]=131074
+	book[6]=129704
+	book[7]=1048575
+	return gt_replay_text(text: b"\x0a",book: book.as_slice(),x: 0,y: 2147483647,right: 0,top: 2147483647,code: 4,chunks: 0,expected: b"")
+pub fn test_text_5() -> bool:
+	var book: FixedArray[u32, 4]=fixed_new()
+	book[0]=35
+	book[1]=65537
+	book[2]=35
+	book[3]=0
+	return gt_replay_text(text: b"",book: book.as_slice(),x: 0,y: 0,right: 0,top: 0,code: 1,chunks: 0,expected: b"")
+pub fn test_text_6() -> bool:
+	var book: FixedArray[u32, 2]=fixed_new()
+	book[0]=33
+	book[1]=1048576
+	return gt_replay_text(text: b"",book: book.as_slice(),x: 0,y: 0,right: 0,top: 0,code: 1,chunks: 0,expected: b"")
+pub fn test_text_7() -> bool:
+	var book: FixedArray[u32, 2]=fixed_new()
+	book[0]=13
+	book[1]=65537
+	return gt_replay_text(text: b"",book: book.as_slice(),x: 0,y: 0,right: 0,top: 0,code: 1,chunks: 0,expected: b"")
+pub fn test_text_8() -> bool:
+	var book: FixedArray[u32, 2]=fixed_new()
+	book[0]=10
+	book[1]=65537
+	return gt_replay_text(text: b"",book: book.as_slice(),x: 0,y: 0,right: 0,top: 0,code: 1,chunks: 0,expected: b"")
+pub fn test_text_9() -> bool:
+	var book: FixedArray[u32, 8]=fixed_new()
+	book[0]=46
+	book[1]=0
+	book[2]=35
+	book[3]=65537
+	book[4]=61
+	book[5]=131074
+	book[6]=129704
+	book[7]=1048575
+	return gt_replay_text(text: b"",book: book.as_slice(),x: 0,y: 0,right: 0,top: 0,code: 0,chunks: 0,expected: b"")
+pub fn test_text_10() -> bool:
+	var book: FixedArray[u32, 8]=fixed_new()
+	book[0]=46
+	book[1]=0
+	book[2]=35
+	book[3]=65537
+	book[4]=61
+	book[5]=131074
+	book[6]=129704
+	book[7]=1048575
+	return gt_replay_text(text: b"\xf0\x9f\xaa\xa8\x2e\x0d\x0a\x23\x3d\x0d\x0a",book: book.as_slice(),x: -2,y: 7,right: 0,top: 9,code: 0,chunks: 2,expected: b"\xf0\x9f\xaa\xa8\x2e\x0a\x23\x3d")
+pub fn test_text_11() -> bool:
+	var book: FixedArray[u32, 8]=fixed_new()
+	book[0]=46
+	book[1]=0
+	book[2]=35
+	book[3]=65537
+	book[4]=61
+	book[5]=131074
+	book[6]=129704
+	book[7]=1048575
+	return gt_replay_text(text: b"\x23\x0d",book: book.as_slice(),x: 0,y: 0,right: 0,top: 0,code: 3,chunks: 0,expected: b"")
+pub fn test_text_12() -> bool:
+	var book: FixedArray[u32, 8]=fixed_new()
+	book[0]=46
+	book[1]=0
+	book[2]=35
+	book[3]=65537
+	book[4]=61
+	book[5]=131074
+	book[6]=129704
+	book[7]=1048575
+	return gt_replay_text(text: b"\x23",book: book.as_slice(),x: 2147483646,y: 2147483646,right: 2147483647,top: 2147483647,code: 0,chunks: 1,expected: b"\x23")
+pub fn test_text_13() -> bool:
+	var book: FixedArray[u32, 8]=fixed_new()
+	book[0]=46
+	book[1]=0
+	book[2]=35
+	book[3]=65537
+	book[4]=61
+	book[5]=131074
+	book[6]=129704
+	book[7]=1048575
+	return gt_replay_text(text: b"\x3f\x3f\x0a\x23",book: book.as_slice(),x: 0,y: 0,right: 0,top: 0,code: 3,chunks: 0,expected: b"")
+pub fn test_text_14() -> bool:
+	var book: FixedArray[u32, 8]=fixed_new()
+	book[0]=46
+	book[1]=0
+	book[2]=35
+	book[3]=65537
+	book[4]=61
+	book[5]=131074
+	book[6]=129704
+	book[7]=1048575
+	return gt_replay_text(text: b"\x23\x0a\x3f\x3f",book: book.as_slice(),x: 0,y: 0,right: 0,top: 0,code: 2,chunks: 0,expected: b"")
+pub fn test_text_15() -> bool:
+	var book: FixedArray[u32, 6]=fixed_new()
+	book[0]=46
+	book[1]=0
+	book[2]=35
+	book[3]=65537
+	book[4]=61
+	book[5]=131074
+	return gt_replay_text(text: b"\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x0a\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x0a\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x0a\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x0a\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x0a\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x0a\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x0a\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x0a\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x0a\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x0a\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x0a\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x0a\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x0a\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x0a\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x0a\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x0a\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x0a\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x23\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x0a\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x23\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x0a\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x3d\x3d\x3d\x3d\x3d\x3d\x3d\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x23\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x0a\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x23\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x0a\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x23\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x0a\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x23\x23\x23\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x23\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x0a\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x0a",book: book.as_slice(),x: 0,y: 0,right: 64,top: 24,code: 0,chunks: 8,expected: b"\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x0a\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x0a\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x0a\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x0a\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x0a\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x0a\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x0a\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x0a\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x0a\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x0a\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x0a\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x0a\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x0a\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x0a\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x0a\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x0a\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x0a\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x23\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x0a\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x23\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x0a\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x3d\x3d\x3d\x3d\x3d\x3d\x3d\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x23\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x0a\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x23\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x0a\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x23\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x0a\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x23\x23\x23\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x23\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x2e\x0a\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23\x23")
+pub fn test_edits() -> bool:
+	var store: FixedArray[i32,4092]=fixed_new()
+	var used: u32=0
+	if not gt_replay_edit(edit store:,edit used:,x: -1,y: -1,value: 65537,count: 1,solid: true,platform: false): return false
+	if not gt_replay_edit(edit store:,edit used:,x: -1,y: -1,value: 65537,count: 1,solid: true,platform: false): return false
+	if not gt_replay_edit(edit store:,edit used:,x: -1,y: -1,value: 0,count: 1,solid: false,platform: false): return false
+	if not gt_replay_edit(edit store:,edit used:,x: -2147483648,y: 2147483647,value: 665643,count: 2,solid: false,platform: true): return false
+	if not gt_replay_edit(edit store:,edit used:,x: 32768,y: 0,value: 139150,count: 3,solid: false,platform: true): return false
+	if not gt_replay_edit(edit store:,edit used:,x: -32769,y: 5,value: 139669,count: 4,solid: false,platform: true): return false
+	if not gt_replay_edit(edit store:,edit used:,x: 4000000,y: -4000000,value: 525808,count: 5,solid: false,platform: false): return false
+	if not gt_replay_edit(edit store:,edit used:,x: -10,y: -17,value: 843919,count: 6,solid: false,platform: false): return false
+	if not gt_replay_edit(edit store:,edit used:,x: -19,y: 1,value: 87202,count: 7,solid: true,platform: false): return false
+	if not gt_replay_edit(edit store:,edit used:,x: -6,y: 14,value: 641945,count: 8,solid: true,platform: false): return false
+	if not gt_replay_edit(edit store:,edit used:,x: 15,y: -15,value: 868388,count: 9,solid: true,platform: false): return false
+	if not gt_replay_edit(edit store:,edit used:,x: -14,y: 16,value: 560435,count: 10,solid: false,platform: false): return false
+	if not gt_replay_edit(edit store:,edit used:,x: -15,y: 9,value: 684278,count: 11,solid: false,platform: true): return false
+	if not gt_replay_edit(edit store:,edit used:,x: -18,y: -16,value: 46045,count: 12,solid: false,platform: false): return false
+	if not gt_replay_edit(edit store:,edit used:,x: -19,y: 0,value: 926616,count: 12,solid: false,platform: true): return false
+	if not gt_replay_edit(edit store:,edit used:,x: 8,y: 11,value: 414231,count: 13,solid: false,platform: true): return false
+	if not gt_replay_edit(edit store:,edit used:,x: -1,y: -7,value: 608394,count: 13,solid: true,platform: false): return false
+	if not gt_replay_edit(edit store:,edit used:,x: -14,y: 13,value: 433761,count: 13,solid: false,platform: true): return false
+	if not gt_replay_edit(edit store:,edit used:,x: 7,y: 5,value: 107596,count: 14,solid: true,platform: false): return false
+	if not gt_replay_edit(edit store:,edit used:,x: 4,y: -4,value: 889659,count: 15,solid: true,platform: false): return false
+	if not gt_replay_edit(edit store:,edit used:,x: -15,y: -10,value: 257886,count: 16,solid: false,platform: true): return false
+	if not gt_replay_edit(edit store:,edit used:,x: -14,y: -12,value: 757541,count: 16,solid: false,platform: true): return false
+	if not gt_replay_edit(edit store:,edit used:,x: 7,y: -19,value: 587328,count: 17,solid: false,platform: false): return false
+	if not gt_replay_edit(edit store:,edit used:,x: 14,y: 5,value: 390303,count: 18,solid: true,platform: false): return false
+	if not gt_replay_edit(edit store:,edit used:,x: -3,y: 6,value: 1030514,count: 19,solid: false,platform: true): return false
+	if not gt_replay_edit(edit store:,edit used:,x: -16,y: -19,value: 772649,count: 19,solid: false,platform: true): return false
+	if not gt_replay_edit(edit store:,edit used:,x: 17,y: 8,value: 494964,count: 20,solid: false,platform: true): return false
+	if not gt_replay_edit(edit store:,edit used:,x: 6,y: -11,value: 219715,count: 21,solid: false,platform: true): return false
+	if not gt_replay_edit(edit store:,edit used:,x: -15,y: -11,value: 80582,count: 21,solid: true,platform: false): return false
+	if not gt_replay_edit(edit store:,edit used:,x: -2,y: -6,value: 643949,count: 21,solid: true,platform: false): return false
+	if not gt_replay_edit(edit store:,edit used:,x: 11,y: -14,value: 728552,count: 21,solid: false,platform: true): return false
+	if not gt_replay_edit(edit store:,edit used:,x: 12,y: -3,value: 452647,count: 22,solid: false,platform: true): return false
+	if not gt_replay_edit(edit store:,edit used:,x: -1,y: -8,value: 18266,count: 22,solid: false,platform: false): return false
+	if not gt_replay_edit(edit store:,edit used:,x: 0,y: 7,value: 880369,count: 22,solid: true,platform: false): return false
+	if not gt_replay_edit(edit store:,edit used:,x: -1,y: 10,value: 498588,count: 22,solid: false,platform: true): return false
+	if not gt_replay_edit(edit store:,edit used:,x: -14,y: 7,value: 721483,count: 23,solid: false,platform: true): return false
+	if not gt_replay_edit(edit store:,edit used:,x: 15,y: -14,value: 389934,count: 23,solid: true,platform: false): return false
+	if not gt_replay_edit(edit store:,edit used:,x: 12,y: 15,value: 1024181,count: 23,solid: false,platform: true): return false
+	if not gt_replay_edit(edit store:,edit used:,x: 1,y: 1,value: 866960,count: 23,solid: true,platform: false): return false
+	if not gt_replay_edit(edit store:,edit used:,x: 18,y: -9,value: 85167,count: 24,solid: true,platform: false): return false
+	if not gt_replay_edit(edit store:,edit used:,x: 7,y: -15,value: 627266,count: 24,solid: true,platform: false): return false
+	if not gt_replay_edit(edit store:,edit used:,x: -6,y: -17,value: 502969,count: 25,solid: false,platform: true): return false
+	if not gt_replay_edit(edit store:,edit used:,x: 3,y: -13,value: 814788,count: 25,solid: false,platform: false): return false
+	if not gt_replay_edit(edit store:,edit used:,x: -14,y: 4,value: 502611,count: 25,solid: false,platform: true): return false
+	return true
+pub fn test_query_0() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 1,flags: 1,x: f32_from_bits(1075838976),y: f32_from_bits(1082130432),h: f32_from_bits(0),dx: f32_from_bits(0),dy: f32_from_bits(3212836864),limit: f32_from_bits(1090519040),edit state: got.as_mut_slice())!=1: return false
+	if got[0]!= 2: return false
+	if got[1]!= 0: return false
+	if got[2]!= 1077936127: return false
+	if got[3]!= 0: return false
+	if got[4]!= 1075838976: return false
+	if got[5]!= 1065353216: return false
+	if got[6]!= 0: return false
+	if got[7]!= 0: return false
+	if got[8]!= 1065353216: return false
+	if got[9]!= 0: return false
+	if got[10]!= 1: return false
+	return true
+pub fn test_query_1() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 0,flags: 1,x: f32_from_bits(1075838976),y: f32_from_bits(1056964608),h: f32_from_bits(1045220557),dx: f32_from_bits(0),dy: f32_from_bits(0),limit: f32_from_bits(0),edit state: got.as_mut_slice())!=1: return false
+	return true
+pub fn test_query_2() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 2,flags: 2,x: f32_from_bits(1075838976),y: f32_from_bits(3221225472),h: f32_from_bits(1048576000),dx: f32_from_bits(0),dy: f32_from_bits(1086324736),limit: f32_from_bits(0),edit state: got.as_mut_slice())!=0: return false
+	return true
+pub fn test_query_3() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 2,flags: 2,x: f32_from_bits(1075838976),y: f32_from_bits(1077936128),h: f32_from_bits(1048576000),dx: f32_from_bits(0),dy: f32_from_bits(3233808384),limit: f32_from_bits(0),edit state: got.as_mut_slice())!=1: return false
+	if got[0]!= 2: return false
+	if got[1]!= 0: return false
+	if got[2]!= 1071644670: return false
+	if got[3]!= 0: return false
+	if got[4]!= 1074790400: return false
+	if got[5]!= 1065353216: return false
+	if got[6]!= 0: return false
+	if got[7]!= 0: return false
+	if got[8]!= 1065353216: return false
+	if got[9]!= 0: return false
+	if got[10]!= 1: return false
+	return true
+pub fn test_query_4() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 1,flags: 1,x: f32_from_bits(3212836864),y: f32_from_bits(1056964608),h: f32_from_bits(0),dx: f32_from_bits(1),dy: f32_from_bits(0),limit: f32_from_bits(1077936128),edit state: got.as_mut_slice())!=1: return false
+	if got[0]!= 0: return false
+	if got[1]!= 0: return false
+	if got[2]!= 1065353213: return false
+	if got[3]!= 0: return false
+	if got[4]!= 0: return false
+	if got[5]!= 1056964608: return false
+	if got[6]!= 0: return false
+	if got[7]!= -1082130432: return false
+	if got[8]!= 0: return false
+	if got[9]!= 0: return false
+	if got[10]!= 1: return false
+	return true
+pub fn test_query_5() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 1,flags: 1,x: f32_from_bits(3212836864),y: f32_from_bits(1056964608),h: f32_from_bits(0),dx: f32_from_bits(2139095039),dy: f32_from_bits(0),limit: f32_from_bits(1077936128),edit state: got.as_mut_slice())!=1: return false
+	if got[0]!= 0: return false
+	if got[1]!= 0: return false
+	if got[2]!= 1065353213: return false
+	if got[3]!= 0: return false
+	if got[4]!= 0: return false
+	if got[5]!= 1056964608: return false
+	if got[6]!= 0: return false
+	if got[7]!= -1082130432: return false
+	if got[8]!= 0: return false
+	if got[9]!= 0: return false
+	if got[10]!= 1: return false
+	return true
+pub fn test_query_6() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 1,flags: 1,x: f32_from_bits(3212836864),y: f32_from_bits(1056964608),h: f32_from_bits(0),dx: f32_from_bits(1065353216),dy: f32_from_bits(0),limit: f32_from_bits(1077936128),edit state: got.as_mut_slice())!=1: return false
+	if got[0]!= 0: return false
+	if got[1]!= 0: return false
+	if got[2]!= 1065353213: return false
+	if got[3]!= 0: return false
+	if got[4]!= 0: return false
+	if got[5]!= 1056964608: return false
+	if got[6]!= 0: return false
+	if got[7]!= -1082130432: return false
+	if got[8]!= 0: return false
+	if got[9]!= 0: return false
+	if got[10]!= 1: return false
+	return true
+pub fn test_query_7() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 1,flags: 1,x: f32_from_bits(1056964608),y: f32_from_bits(1056964608),h: f32_from_bits(0),dx: f32_from_bits(1065353216),dy: f32_from_bits(0),limit: f32_from_bits(1077936128),edit state: got.as_mut_slice())!=1: return false
+	if got[0]!= 0: return false
+	if got[1]!= 0: return false
+	if got[2]!= 0: return false
+	if got[3]!= 0: return false
+	if got[4]!= 1056964608: return false
+	if got[5]!= 1056964608: return false
+	if got[6]!= 0: return false
+	if got[7]!= 0: return false
+	if got[8]!= 0: return false
+	if got[9]!= 0: return false
+	if got[10]!= 1: return false
+	return true
+pub fn test_query_8() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 2,flags: 1,x: f32_from_bits(1056964608),y: f32_from_bits(1056964608),h: f32_from_bits(0),dx: f32_from_bits(1065353216),dy: f32_from_bits(0),limit: f32_from_bits(0),edit state: got.as_mut_slice())!=1: return false
+	if got[0]!= 0: return false
+	if got[1]!= 0: return false
+	if got[2]!= 0: return false
+	if got[3]!= 1056964608: return false
+	if got[4]!= 1065353216: return false
+	if got[5]!= 1056964608: return false
+	if got[6]!= 0: return false
+	if got[7]!= 1065353216: return false
+	if got[8]!= 0: return false
+	if got[9]!= 0: return false
+	if got[10]!= 1: return false
+	return true
+pub fn test_query_9() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 0,flags: 2,x: f32_from_bits(1056964608),y: f32_from_bits(1056964608),h: f32_from_bits(1045220557),dx: f32_from_bits(0),dy: f32_from_bits(0),limit: f32_from_bits(0),edit state: got.as_mut_slice())!=0: return false
+	return true
+pub fn test_query_10() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 0,flags: 2,x: f32_from_bits(1056964608),y: f32_from_bits(1067450368),h: f32_from_bits(1048576000),dx: f32_from_bits(0),dy: f32_from_bits(0),limit: f32_from_bits(0),edit state: got.as_mut_slice())!=1: return false
+	return true
+pub fn test_query_11() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 1,flags: 1,x: f32_from_bits(1065353216),y: f32_from_bits(1073741824),h: f32_from_bits(0),dx: f32_from_bits(0),dy: f32_from_bits(3212836864),limit: f32_from_bits(1077936128),edit state: got.as_mut_slice())!=1: return false
+	if got[0]!= 0: return false
+	if got[1]!= 0: return false
+	if got[2]!= 1065353213: return false
+	if got[3]!= 0: return false
+	if got[4]!= 1065353216: return false
+	if got[5]!= 1065353216: return false
+	if got[6]!= 0: return false
+	if got[7]!= 0: return false
+	if got[8]!= 1065353216: return false
+	if got[9]!= 0: return false
+	if got[10]!= 1: return false
+	return true
+pub fn test_query_12() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 2,flags: 1,x: f32_from_bits(1065353216),y: f32_from_bits(1073741824),h: f32_from_bits(0),dx: f32_from_bits(0),dy: f32_from_bits(3221225472),limit: f32_from_bits(0),edit state: got.as_mut_slice())!=1: return false
+	if got[0]!= 0: return false
+	if got[1]!= 0: return false
+	if got[2]!= 1065353213: return false
+	if got[3]!= 0: return false
+	if got[4]!= 1065353216: return false
+	if got[5]!= 1065353216: return false
+	if got[6]!= 0: return false
+	if got[7]!= 0: return false
+	if got[8]!= 1065353216: return false
+	if got[9]!= 0: return false
+	if got[10]!= 1: return false
+	return true
+pub fn test_query_13() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 0,flags: 0,x: f32_from_bits(3397386236),y: f32_from_bits(0),h: f32_from_bits(0),dx: f32_from_bits(0),dy: f32_from_bits(0),limit: f32_from_bits(0),edit state: got.as_mut_slice())!=0: return false
+	return true
+pub fn test_query_14() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 1,flags: 0,x: f32_from_bits(3397386236),y: f32_from_bits(0),h: f32_from_bits(0),dx: f32_from_bits(1249902588),dy: f32_from_bits(2147483648),limit: f32_from_bits(1065353216),edit state: got.as_mut_slice())!=0: return false
+	return true
+pub fn test_query_15() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 2,flags: 0,x: f32_from_bits(3397386236),y: f32_from_bits(0),h: f32_from_bits(0),dx: f32_from_bits(0),dy: f32_from_bits(0),limit: f32_from_bits(0),edit state: got.as_mut_slice())!=0: return false
+	return true
+pub fn test_query_16() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 0,flags: 0,x: f32_from_bits(0),y: f32_from_bits(3397386236),h: f32_from_bits(0),dx: f32_from_bits(0),dy: f32_from_bits(0),limit: f32_from_bits(0),edit state: got.as_mut_slice())!=0: return false
+	return true
+pub fn test_query_17() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 1,flags: 0,x: f32_from_bits(0),y: f32_from_bits(3397386236),h: f32_from_bits(0),dx: f32_from_bits(2147483648),dy: f32_from_bits(1249902588),limit: f32_from_bits(1065353216),edit state: got.as_mut_slice())!=0: return false
+	return true
+pub fn test_query_18() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 2,flags: 0,x: f32_from_bits(0),y: f32_from_bits(3397386236),h: f32_from_bits(0),dx: f32_from_bits(0),dy: f32_from_bits(0),limit: f32_from_bits(0),edit state: got.as_mut_slice())!=0: return false
+	return true
+pub fn test_query_19() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 0,flags: 0,x: f32_from_bits(1249902588),y: f32_from_bits(0),h: f32_from_bits(0),dx: f32_from_bits(0),dy: f32_from_bits(0),limit: f32_from_bits(0),edit state: got.as_mut_slice())!=0: return false
+	return true
+pub fn test_query_20() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 1,flags: 0,x: f32_from_bits(1249902588),y: f32_from_bits(0),h: f32_from_bits(0),dx: f32_from_bits(3397386236),dy: f32_from_bits(2147483648),limit: f32_from_bits(1065353216),edit state: got.as_mut_slice())!=0: return false
+	return true
+pub fn test_query_21() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 2,flags: 0,x: f32_from_bits(1249902588),y: f32_from_bits(0),h: f32_from_bits(0),dx: f32_from_bits(0),dy: f32_from_bits(0),limit: f32_from_bits(0),edit state: got.as_mut_slice())!=0: return false
+	return true
+pub fn test_query_22() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 0,flags: 0,x: f32_from_bits(0),y: f32_from_bits(1249902588),h: f32_from_bits(0),dx: f32_from_bits(0),dy: f32_from_bits(0),limit: f32_from_bits(0),edit state: got.as_mut_slice())!=0: return false
+	return true
+pub fn test_query_23() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 1,flags: 0,x: f32_from_bits(0),y: f32_from_bits(1249902588),h: f32_from_bits(0),dx: f32_from_bits(2147483648),dy: f32_from_bits(3397386236),limit: f32_from_bits(1065353216),edit state: got.as_mut_slice())!=0: return false
+	return true
+pub fn test_query_24() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 2,flags: 0,x: f32_from_bits(0),y: f32_from_bits(1249902588),h: f32_from_bits(0),dx: f32_from_bits(0),dy: f32_from_bits(0),limit: f32_from_bits(0),edit state: got.as_mut_slice())!=0: return false
+	return true
+pub fn test_query_25() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 1,flags: 3,x: f32_from_bits(1081291572),y: f32_from_bits(1044381696),h: f32_from_bits(0),dx: f32_from_bits(3225643008),dy: f32_from_bits(3229614080),limit: f32_from_bits(1088421888),edit state: got.as_mut_slice())!=0: return false
+	return true
+pub fn test_query_26() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 2,flags: 2,x: f32_from_bits(1089051034),y: f32_from_bits(3216244736),h: f32_from_bits(1048576000),dx: f32_from_bits(1074427392),dy: f32_from_bits(3229614080),limit: f32_from_bits(1088421888),edit state: got.as_mut_slice())!=0: return false
+	return true
+pub fn test_query_27() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 1,flags: 2,x: f32_from_bits(1082969293),y: f32_from_bits(3187671040),h: f32_from_bits(0),dx: f32_from_bits(3193192448),dy: f32_from_bits(3229614080),limit: f32_from_bits(1088421888),edit state: got.as_mut_slice())!=0: return false
+	return true
+pub fn test_query_28() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 2,flags: 3,x: f32_from_bits(1083598438),y: f32_from_bits(1031798784),h: f32_from_bits(1048576000),dx: f32_from_bits(1057564672),dy: f32_from_bits(3229614080),limit: f32_from_bits(1088421888),edit state: got.as_mut_slice())!=0: return false
+	return true
+pub fn test_query_29() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 1,flags: 3,x: f32_from_bits(1085066445),y: f32_from_bits(3219128320),h: f32_from_bits(0),dx: f32_from_bits(3227484160),dy: f32_from_bits(3229614080),limit: f32_from_bits(1088421888),edit state: got.as_mut_slice())!=0: return false
+	return true
+pub fn test_query_30() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 2,flags: 2,x: f32_from_bits(1082340147),y: f32_from_bits(3209691136),h: f32_from_bits(1048576000),dx: f32_from_bits(3219489792),dy: f32_from_bits(3229614080),limit: f32_from_bits(1088421888),edit state: got.as_mut_slice())!=0: return false
+	return true
+pub fn test_query_31() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 1,flags: 1,x: f32_from_bits(1070386380),y: f32_from_bits(3209166848),h: f32_from_bits(0),dx: f32_from_bits(1078387712),dy: f32_from_bits(3229614080),limit: f32_from_bits(1088421888),edit state: got.as_mut_slice())!=0: return false
+	return true
+pub fn test_query_32() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 2,flags: 3,x: f32_from_bits(1076677837),y: f32_from_bits(1073872896),h: f32_from_bits(1048576000),dx: f32_from_bits(1079529984),dy: f32_from_bits(3229614080),limit: f32_from_bits(1088421888),edit state: got.as_mut_slice())!=1: return false
+	if got[0]!= 3: return false
+	if got[1]!= 0: return false
+	if got[2]!= 1065544635: return false
+	if got[3]!= 0: return false
+	if got[4]!= 1078398161: return false
+	if got[5]!= 1065353216: return false
+	if got[6]!= 0: return false
+	if got[7]!= 0: return false
+	if got[8]!= 1065353216: return false
+	if got[9]!= 0: return false
+	if got[10]!= 1: return false
+	return true
+pub fn test_query_33() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 1,flags: 2,x: f32_from_bits(1083388723),y: f32_from_bits(1083834368),h: f32_from_bits(0),dx: f32_from_bits(3219271680),dy: f32_from_bits(3229614080),limit: f32_from_bits(1088421888),edit state: got.as_mut_slice())!=1: return false
+	if got[0]!= 2: return false
+	if got[1]!= 0: return false
+	if got[2]!= 1082482666: return false
+	if got[3]!= 0: return false
+	if got[4]!= 1077582726: return false
+	if got[5]!= 1065353216: return false
+	if got[6]!= 0: return false
+	if got[7]!= 0: return false
+	if got[8]!= 1065353216: return false
+	if got[9]!= 0: return false
+	if got[10]!= 1: return false
+	return true
+pub fn test_query_34() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 2,flags: 1,x: f32_from_bits(1083179008),y: f32_from_bits(3209166848),h: f32_from_bits(1048576000),dx: f32_from_bits(1075348992),dy: f32_from_bits(3229614080),limit: f32_from_bits(1088421888),edit state: got.as_mut_slice())!=0: return false
+	return true
+pub fn test_query_35() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 1,flags: 2,x: f32_from_bits(1082130432),y: f32_from_bits(1083047936),h: f32_from_bits(0),dx: f32_from_bits(3228988416),dy: f32_from_bits(3229614080),limit: f32_from_bits(1088421888),edit state: got.as_mut_slice())!=1: return false
+	if got[0]!= 0: return false
+	if got[1]!= 0: return false
+	if got[2]!= 1083748539: return false
+	if got[3]!= 0: return false
+	if got[4]!= 1060163906: return false
+	if got[5]!= 1065353216: return false
+	if got[6]!= 0: return false
+	if got[7]!= 0: return false
+	if got[8]!= 1065353216: return false
+	if got[9]!= 0: return false
+	if got[10]!= 1: return false
+	return true
+pub fn test_query_36() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 2,flags: 3,x: f32_from_bits(1086953882),y: f32_from_bits(3207593984),h: f32_from_bits(1048576000),dx: f32_from_bits(3226805760),dy: f32_from_bits(3229614080),limit: f32_from_bits(1088421888),edit state: got.as_mut_slice())!=0: return false
+	return true
+pub fn test_query_37() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 1,flags: 1,x: f32_from_bits(1088421888),y: f32_from_bits(1064304640),h: f32_from_bits(0),dx: f32_from_bits(3196157952),dy: f32_from_bits(3229614080),limit: f32_from_bits(1088421888),edit state: got.as_mut_slice())!=1: return false
+	if got[0]!= 6: return false
+	if got[1]!= 0: return false
+	if got[2]!= 0: return false
+	if got[3]!= 0: return false
+	if got[4]!= 1088421888: return false
+	if got[5]!= 1064304640: return false
+	if got[6]!= 0: return false
+	if got[7]!= 0: return false
+	if got[8]!= 0: return false
+	if got[9]!= 0: return false
+	if got[10]!= 1: return false
+	return true
+pub fn test_query_38() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 2,flags: 3,x: f32_from_bits(1063675494),y: f32_from_bits(3198156800),h: f32_from_bits(1048576000),dx: f32_from_bits(3191545856),dy: f32_from_bits(3229614080),limit: f32_from_bits(1088421888),edit state: got.as_mut_slice())!=0: return false
+	return true
+pub fn test_query_39() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 1,flags: 1,x: f32_from_bits(1090519040),y: f32_from_bits(3209166848),h: f32_from_bits(0),dx: f32_from_bits(1069901824),dy: f32_from_bits(3229614080),limit: f32_from_bits(1088421888),edit state: got.as_mut_slice())!=0: return false
+	return true
+pub fn test_query_40() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 2,flags: 1,x: f32_from_bits(1072902964),y: f32_from_bits(1081212928),h: f32_from_bits(1048576000),dx: f32_from_bits(1075962368),dy: f32_from_bits(3229614080),limit: f32_from_bits(1088421888),edit state: got.as_mut_slice())!=1: return false
+	if got[0]!= 3: return false
+	if got[1]!= 0: return false
+	if got[2]!= 1077914648: return false
+	if got[3]!= 0: return false
+	if got[4]!= 1078987422: return false
+	if got[5]!= 1065353216: return false
+	if got[6]!= 0: return false
+	if got[7]!= 0: return false
+	if got[8]!= 1065353216: return false
+	if got[9]!= 0: return false
+	if got[10]!= 1: return false
+	return true
+pub fn test_query_41() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 1,flags: 1,x: f32_from_bits(1079613850),y: f32_from_bits(1075838976),h: f32_from_bits(0),dx: f32_from_bits(1059905536),dy: f32_from_bits(3229614080),limit: f32_from_bits(1088421888),edit state: got.as_mut_slice())!=1: return false
+	if got[0]!= 3: return false
+	if got[1]!= 0: return false
+	if got[2]!= 1069725573: return false
+	if got[3]!= 0: return false
+	if got[4]!= 1080675994: return false
+	if got[5]!= 1065353216: return false
+	if got[6]!= 0: return false
+	if got[7]!= 0: return false
+	if got[8]!= 1065353216: return false
+	if got[9]!= 0: return false
+	if got[10]!= 1: return false
+	return true
+pub fn test_query_42() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 2,flags: 1,x: f32_from_bits(1075838976),y: f32_from_bits(1082720256),h: f32_from_bits(1048576000),dx: f32_from_bits(1070672896),dy: f32_from_bits(3229614080),limit: f32_from_bits(1088421888),edit state: got.as_mut_slice())!=1: return false
+	if got[0]!= 3: return false
+	if got[1]!= 0: return false
+	if got[2]!= 1079087284: return false
+	if got[3]!= 0: return false
+	if got[4]!= 1079984556: return false
+	if got[5]!= 1065353216: return false
+	if got[6]!= 0: return false
+	if got[7]!= 0: return false
+	if got[8]!= 1065353216: return false
+	if got[9]!= 0: return false
+	if got[10]!= 1: return false
+	return true
+pub fn test_query_43() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 1,flags: 1,x: f32_from_bits(1085485875),y: f32_from_bits(1061158912),h: f32_from_bits(0),dx: f32_from_bits(1081760768),dy: f32_from_bits(3229614080),limit: f32_from_bits(1088421888),edit state: got.as_mut_slice())!=1: return false
+	if got[0]!= 5: return false
+	if got[1]!= 0: return false
+	if got[2]!= 0: return false
+	if got[3]!= 0: return false
+	if got[4]!= 1085485875: return false
+	if got[5]!= 1061158912: return false
+	if got[6]!= 0: return false
+	if got[7]!= 0: return false
+	if got[8]!= 0: return false
+	if got[9]!= 0: return false
+	if got[10]!= 1: return false
+	return true
+pub fn test_query_44() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 2,flags: 2,x: f32_from_bits(1081711002),y: f32_from_bits(1079115776),h: f32_from_bits(1048576000),dx: f32_from_bits(3225064960),dy: f32_from_bits(3229614080),limit: f32_from_bits(1088421888),edit state: got.as_mut_slice())!=1: return false
+	if got[0]!= 2: return false
+	if got[1]!= 0: return false
+	if got[2]!= 1075895692: return false
+	if got[3]!= 0: return false
+	if got[4]!= 1074452846: return false
+	if got[5]!= 1065353216: return false
+	if got[6]!= 0: return false
+	if got[7]!= 0: return false
+	if got[8]!= 1065353216: return false
+	if got[9]!= 0: return false
+	if got[10]!= 1: return false
+	return true
+pub fn test_query_45() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 1,flags: 3,x: f32_from_bits(1074580685),y: f32_from_bits(1075707904),h: f32_from_bits(0),dx: f32_from_bits(1076436992),dy: f32_from_bits(3229614080),limit: f32_from_bits(1088421888),edit state: got.as_mut_slice())!=1: return false
+	if got[0]!= 3: return false
+	if got[1]!= 0: return false
+	if got[2]!= 1071731298: return false
+	if got[3]!= 0: return false
+	if got[4]!= 1078650509: return false
+	if got[5]!= 1065353216: return false
+	if got[6]!= 0: return false
+	if got[7]!= 0: return false
+	if got[8]!= 1065353216: return false
+	if got[9]!= 0: return false
+	if got[10]!= 1: return false
+	return true
+pub fn test_query_46() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 2,flags: 3,x: f32_from_bits(3197737370),y: f32_from_bits(3211788288),h: f32_from_bits(1048576000),dx: f32_from_bits(3225592320),dy: f32_from_bits(3229614080),limit: f32_from_bits(1088421888),edit state: got.as_mut_slice())!=0: return false
+	return true
+pub fn test_query_47() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 1,flags: 1,x: f32_from_bits(1088841318),y: f32_from_bits(1067712512),h: f32_from_bits(0),dx: f32_from_bits(3221715968),dy: f32_from_bits(3229614080),limit: f32_from_bits(1088421888),edit state: got.as_mut_slice())!=1: return false
+	if got[0]!= 7: return false
+	if got[1]!= 0: return false
+	if got[2]!= 1050864720: return false
+	if got[3]!= 0: return false
+	if got[4]!= 1088529162: return false
+	if got[5]!= 1065353216: return false
+	if got[6]!= 0: return false
+	if got[7]!= 0: return false
+	if got[8]!= 1065353216: return false
+	if got[9]!= 0: return false
+	if got[10]!= 1: return false
+	return true
+pub fn test_query_48() -> bool:
+	var got: FixedArray[i32,67]=fixed_new()
+	if gt_replay_query(op: 2,flags: 3,x: f32_from_bits(1090833613),y: f32_from_bits(3201302528),h: f32_from_bits(1048576000),dx: f32_from_bits(3217366016),dy: f32_from_bits(3229614080),limit: f32_from_bits(1088421888),edit state: got.as_mut_slice())!=0: return false
+	return true
+pub fn test_crossings() -> bool:
+	if gt_crosses_top(down: true, bottom: f64_from_bits(4613374868287651840), top: f64_from_bits(4607182418800017408))!=true: return false
+	if gt_crosses_top(down: false, bottom: f64_from_bits(13835621005235585024), top: f64_from_bits(4607182418800017408))!=false: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(4607182418800017408), top: f64_from_bits(4607182418800017408))!=true: return false
+	if gt_crosses_top(down: false, bottom: f64_from_bits(4607182418800017408), top: f64_from_bits(4607182418800017408))!=false: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(13929633645309481956), top: f64_from_bits(13929633645309460480))!=false: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(13929633645309481955), top: f64_from_bits(13929633645309460480))!=true: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(13929633645309481954), top: f64_from_bits(13929633645309460480))!=true: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(9221120237041090560), top: f64_from_bits(13929633645309460480))!=false: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(9218868437227405312), top: f64_from_bits(13929633645309460480))!=true: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(13830554500690789491), top: f64_from_bits(13830554455654793216))!=false: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(13830554500690789490), top: f64_from_bits(13830554455654793216))!=true: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(13830554500690789489), top: f64_from_bits(13830554455654793216))!=true: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(9221120237041090560), top: f64_from_bits(13830554455654793216))!=false: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(9218868437227405312), top: f64_from_bits(13830554455654793216))!=true: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(13755392620465711346), top: f64_from_bits(0))!=false: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(13755392620465711345), top: f64_from_bits(0))!=true: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(13755392620465711344), top: f64_from_bits(0))!=true: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(9221120237041090560), top: f64_from_bits(0))!=false: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(9218868437227405312), top: f64_from_bits(0))!=true: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(4607182328728024860), top: f64_from_bits(4607182418800017408))!=false: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(4607182328728024861), top: f64_from_bits(4607182418800017408))!=true: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(4607182328728024862), top: f64_from_bits(4607182418800017408))!=true: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(9221120237041090560), top: f64_from_bits(4607182418800017408))!=false: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(9218868437227405312), top: f64_from_bits(4607182418800017408))!=true: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(4706261608454663196), top: f64_from_bits(4706261608454684672))!=false: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(4706261608454663197), top: f64_from_bits(4706261608454684672))!=true: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(4706261608454663198), top: f64_from_bits(4706261608454684672))!=true: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(9221120237041090560), top: f64_from_bits(4706261608454684672))!=false: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(9218868437227405312), top: f64_from_bits(4706261608454684672))!=true: return false
+	if gt_crosses_top(down: false, bottom: f64_from_bits(4743247234160656384), top: f64_from_bits(13886242520578392064))!=false: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(13951699619143483392), top: f64_from_bits(13892563063170662400))!=false: return false
+	if gt_crosses_top(down: false, bottom: f64_from_bits(4742723921864818688), top: f64_from_bits(4665054113816379392))!=false: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(4733946008541593600), top: f64_from_bits(13891326112589414400))!=true: return false
+	if gt_crosses_top(down: false, bottom: f64_from_bits(13966874093555810304), top: f64_from_bits(4658894649677578240))!=false: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(13950123226290978816), top: f64_from_bits(4668761117269426176))!=false: return false
+	if gt_crosses_top(down: false, bottom: f64_from_bits(13958411107610656768), top: f64_from_bits(4659778657026310144))!=false: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(4738129009420795904), top: f64_from_bits(4674029702111821824))!=true: return false
+	if gt_crosses_top(down: false, bottom: f64_from_bits(13969886889683976192), top: f64_from_bits(13897066113042219008))!=false: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(13969798785816068096), top: f64_from_bits(4662332822537633792))!=false: return false
+	if gt_crosses_top(down: false, bottom: f64_from_bits(4743033729566375936), top: f64_from_bits(4668052482025324544))!=false: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(4740851812561584128), top: f64_from_bits(4668821590408953856))!=true: return false
+	if gt_crosses_top(down: false, bottom: f64_from_bits(13968169632691912704), top: f64_from_bits(13887126527927123968))!=false: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(13969273164883034112), top: f64_from_bits(4670695433100591104))!=false: return false
+	if gt_crosses_top(down: false, bottom: f64_from_bits(13970035173404704768), top: f64_from_bits(4664275659583913984))!=false: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(4738659588809687040), top: f64_from_bits(13896684307629473792))!=true: return false
+	if gt_crosses_top(down: false, bottom: f64_from_bits(4740611883868880896), top: f64_from_bits(13892412979833470976))!=false: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(13956103415240065024), top: f64_from_bits(13883773017462407168))!=false: return false
+	if gt_crosses_top(down: false, bottom: f64_from_bits(4729909085615423488), top: f64_from_bits(13895827513193529344))!=false: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(4732597841141170176), top: f64_from_bits(4671693239902797824))!=true: return false
+	if gt_crosses_top(down: false, bottom: f64_from_bits(4734753423654649856), top: f64_from_bits(4666738565630132224))!=false: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(13958557981852303360), top: f64_from_bits(4674216069332729856))!=false: return false
+	if gt_crosses_top(down: false, bottom: f64_from_bits(4744102081994948608), top: f64_from_bits(13890615278322057216))!=false: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(13967411634847612928), top: f64_from_bits(4674421128251310080))!=false: return false
+	if gt_crosses_top(down: false, bottom: f64_from_bits(4743591463944716288), top: f64_from_bits(4668983768374050816))!=false: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(13966585621930573824), top: f64_from_bits(4674736138332667904))!=false: return false
+	if gt_crosses_top(down: false, bottom: f64_from_bits(13967155292085944320), top: f64_from_bits(4659717084375154688))!=false: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(4743483734794174464), top: f64_from_bits(4671114896786587648))!=true: return false
+	if gt_crosses_top(down: false, bottom: f64_from_bits(13969127164176498688), top: f64_from_bits(4673352128071204864))!=false: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(13957296347959787520), top: f64_from_bits(13885825805671464960))!=false: return false
+	if gt_crosses_top(down: false, bottom: f64_from_bits(13931824795889958912), top: f64_from_bits(13889572941298925568))!=false: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(13961760114927992832), top: f64_from_bits(4671063219740082176))!=false: return false
+	if gt_crosses_top(down: false, bottom: f64_from_bits(4726657461639970816), top: f64_from_bits(4674369176326897664))!=false: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(4742880260742184960), top: f64_from_bits(13889167771264090112))!=true: return false
+	if gt_crosses_top(down: false, bottom: f64_from_bits(13965898264780734464), top: f64_from_bits(4663259710839848960))!=false: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(4742486461406773248), top: f64_from_bits(4669855131339063296))!=true: return false
+	if gt_crosses_top(down: false, bottom: f64_from_bits(13963974508403490816), top: f64_from_bits(4671815010815574016))!=false: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(4744606734666956800), top: f64_from_bits(13893628215060070400))!=true: return false
+	if gt_crosses_top(down: false, bottom: f64_from_bits(4745134793795043328), top: f64_from_bits(13891204616554545152))!=false: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(13958464882094374912), top: f64_from_bits(4666444446269702144))!=false: return false
+	if gt_crosses_top(down: false, bottom: f64_from_bits(13955146273423097856), top: f64_from_bits(4668464798885740544))!=false: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(13943793705941991424), top: f64_from_bits(4667989260106727424))!=false: return false
+	if gt_crosses_top(down: false, bottom: f64_from_bits(4745055780439326720), top: f64_from_bits(4672353221757370368))!=false: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(4736136746402578432), top: f64_from_bits(4670732266740121600))!=true: return false
+	if gt_crosses_top(down: false, bottom: f64_from_bits(13969040550456721408), top: f64_from_bits(13897711526367723520))!=false: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(4721171699494551552), top: f64_from_bits(4662548326816677888))!=true: return false
+	if gt_crosses_top(down: false, bottom: f64_from_bits(13964784307357614080), top: f64_from_bits(4671531886571421696))!=false: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(13964265430420815872), top: f64_from_bits(4666765503665012736))!=false: return false
+	if gt_crosses_top(down: false, bottom: f64_from_bits(13962954344987885568), top: f64_from_bits(4643633428284047360))!=false: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(13964767129359089664), top: f64_from_bits(13896870674850381824))!=false: return false
+	if gt_crosses_top(down: false, bottom: f64_from_bits(4745167694301495296), top: f64_from_bits(13897964963797925888))!=false: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(13958688749547159552), top: f64_from_bits(13897413283838689280))!=false: return false
+	if gt_crosses_top(down: false, bottom: f64_from_bits(13967884392337506304), top: f64_from_bits(13896293156367892480))!=false: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(13967059362477244416), top: f64_from_bits(4658259131956723712))!=false: return false
+	if gt_crosses_top(down: false, bottom: f64_from_bits(4739884128286015488), top: f64_from_bits(4642014947167961088))!=false: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(13965789864726102016), top: f64_from_bits(4673796605646733312))!=false: return false
+	if gt_crosses_top(down: false, bottom: f64_from_bits(4744871927510728704), top: f64_from_bits(13897844567274684416))!=false: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(4738573586132893696), top: f64_from_bits(4666309206339485696))!=true: return false
+	if gt_crosses_top(down: false, bottom: f64_from_bits(13959884360782970880), top: f64_from_bits(4666143729839505408))!=false: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(4735774863464071168), top: f64_from_bits(4666525810130157568))!=true: return false
+	if gt_crosses_top(down: false, bottom: f64_from_bits(4735540724580220928), top: f64_from_bits(4668396629164818432))!=false: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(13970107836814852096), top: f64_from_bits(13893356910565916672))!=false: return false
+	if gt_crosses_top(down: false, bottom: f64_from_bits(4733967638349217792), top: f64_from_bits(4674474179687350272))!=false: return false
+	if gt_crosses_top(down: true, bottom: f64_from_bits(4743725586969526272), top: f64_from_bits(4666703931013857280))!=true: return false
+	return true
