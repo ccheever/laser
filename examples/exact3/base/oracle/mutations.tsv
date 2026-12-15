@@ -27,3 +27,5 @@ json	if depth==127	if depth==1
 json	if x==10: code=110	if x==10: code=114
 json	tape[prev]=key	tape[prev]=old
 json	if bits>=0x7ff0000000000000	if bits>0x7ff0000000000000
+digest	(size<<3)	(size<<2)
+digest	w[15]=total<<3	w[15]=total<<2

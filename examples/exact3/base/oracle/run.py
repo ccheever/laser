@@ -23,7 +23,7 @@ laser = os.environ["LASER"]
 bin_dir = Path(os.environ["CARGO_TARGET_DIR"]) / "release"
 pin = Path(os.environ["KPORT"]) / "compiler-pin"
 commands = []
-modules = ["text", "vector", "number", "order", "table", "codec", "json"]
+modules = ["text", "vector", "number", "order", "table", "codec", "json", "digest"]
 report = {
     "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
     "compiler_pin": pin.read_text().strip(), "host": platform.platform(),

@@ -15,8 +15,8 @@ and measurements. There are no assigned Exact3 source files.
 | table | HashMap get, insert, remove | map64, map_bytes. K owns probing and mutation in zeroed caller slots, byte keys reference an immutable blob | 20,000 commands, oracle/table.rs |
 | vector | Vec push, extend, pop, truncate | bytes, records. K owns Arena growth and drop during a command batch, caller keeps snapshot | 64,000 operations, native only |
 | codec | LowerHex, from_str_radix, base64 STANDARD | hex, unhex, encode64, decode64. K checks capacity and syntax | 4,096 traces and all hex pairs |
-| json | serde_json::from_slice and to_vec | json, quote. K owns nesting, validation, string decoding and serialization | planned |
-| digest | sha2 Digest | sha256, sha512. K owns padding, compression and state | planned |
+| json | serde_json::from_slice and to_vec | accept, json, quote. K owns nesting, validation, string decoding and serialization | 44,806 inputs, oracle/json.rs |
+| digest | sha2 Digest | sha256, sha512. K owns padding, compression and state | 2,048 digests, oracle/digest.rs |
 
 Each module will have a three-arm test, seeded differential and source mutation.
 See [research](research.md) for timing and verification scope. No adoption decision.
@@ -93,3 +93,20 @@ hex emits lowercase, unhex accepts either case. encode64 and decode64
 use the standard padded alphabet and reject nonzero discarded bits.
 All return a byte length, -1 for short output or -2 for invalid input.
 Publish only on success. Decoding can leave scratch bytes on error.
+
+## JSON
+
+accept validates a complete byte slice. json reads the same grammar
+and writes compact JSON in serde_json::Value order. Provide one u32
+of scratch tape per input byte. Duplicate decoded object keys keep
+the last value. quote writes a JSON string from unquoted UTF-8.
+Writers return byte length, -1 for short storage, -2 for malformed
+input. Discard scratch and unpublished output on failure. json imports
+text and number. The default serde_json feature set and recursion
+limit apply. Error classification is acceptance or rejection only.
+
+## Digest
+
+sha256 and sha512 accept a byte slice and a disjoint editable byte
+destination. Success writes exactly 32 or 64 bytes and returns that
+length. Short storage returns zero and leaves the destination intact.

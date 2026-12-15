@@ -81,3 +81,27 @@ test functions before the builds. Earlier direct regressions live outside
 the vendorable sources. The large native comparisons supplement replay.
 The timing table above predates this change. Future timing is limited
 to check.sh bench on compare256.
+
+### JSON
+
+[observed] The default serde_json 1.0.157 reader stops adding digits
+at u64 overflow and scales with rounded powers of ten. Direct use of
+a correctly rounded decimal parser for the entire token would implement
+a different rule. The K read pass validates the whole input and indexes
+decoded keys using one u32 per input byte. A second pass visits surviving
+members in lexical order. Sorted insertion can be quadratic. Both passes
+use a bounded 127-word stack and reuse number and text. Tests check
+acceptance, compact bytes, short outputs, escapes, malformed UTF-8,
+duplicate keys and nesting. Finite tests cannot prove all-input agreement.
+The C backend rejected a public bool parameter named signed on import.
+The numeric interface now uses is_signed. No compiler edit was made.
+
+### Digest
+
+[observed] The pinned std directory contains SHA-256 in Beam and no
+SHA-512. To support direct K imports, digest.lsrk takes the std
+compression and initialization through the K adaptation in
+../diag/sha.lsrk at ede7efbc. The SHA-512 constants and compression
+come from ../data/crypto/sha512.lsrk at the same merge, specialized
+to one contiguous message and 64 output bytes. Both use fixed local
+arrays and explicit wrapping adds. No allocation or Rust runtime path.
