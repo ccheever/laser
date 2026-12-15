@@ -28,3 +28,22 @@ queue consumption are separate transitions. Door and schema boundary files
 are vendored unchanged as interface references. Real door, schema and
 doubles objects belong to the calling Rust tests. The admission predicate
 comes from doubles/session.lsrk. No local fork of their types is used.
+
+## First integration
+
+The scratch overlay replaces all five implementation modules, restores
+the inline wake tests verbatim and leaves the other five test files
+unchanged. The first run passed 37 unit and 3 exhaustion tests plus
+8 enabled auth-session tests. Its hourly Swift adapter test is ignored
+upstream. Failure and cleanup paths include a refused delivery waking a
+queued close, a failed wake write, shutdown during a read, and an idle
+stop at the descriptor limit. The deliberately broken reference controls
+in the tests still run as written and in some cases never invoke the
+adapter. They are evidence about test sensitivity only.
+
+Remaining Rust work includes the ABI carriers, generic serde derives,
+conversion of immutable schema bytes to ModuleSchema, conversion between
+typed JSON values and borrowed fields, formatting Debug error details,
+allocation of backing buffers, the physical socket and thread resources,
+synchronization and effect drivers. This is mixed integration. The
+test count alone cannot establish full K ownership.

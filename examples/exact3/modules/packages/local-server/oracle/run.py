@@ -38,6 +38,10 @@ def harvest():
     shutil.copyfile(root/'oracle/main.rs',base/'examples/harvest.rs')
     run('cargo','build','--locked','--offline','-p',pkg,'--example','harvest',cwd=dest)
     return run(target/'debug/examples/harvest')
+exec((root/'oracle/integration.py').read_text())
+if sys.argv[1:]==['integrate']:
+    print(integrate())
+    sys.exit()
 if sys.argv[1:]==['harvest']:
     (work/'answers').write_text(harvest())
     sys.exit()
