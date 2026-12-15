@@ -58,7 +58,7 @@ The 863 top-level K lines include two generated Unicode table lines and
 the browser module literal. They exclude the shared types, base snapshot
 006 and adapter dependencies. The oracle sources total 1,241 lines of
 Python, Rust, JavaScript and K, plus 14 in check.sh. The adapter adds
-480 lines of Python and Rust, plus 1,547 lines of unchanged vendored
+489 lines of Python and Rust, plus 1,547 lines of unchanged vendored
 Python and Rust. These counts exclude generated bindings, data and logs.
 None of the harness, adapters or dependency sources counts toward the
 2,370 Rust lines assigned to this group.

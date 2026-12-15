@@ -257,3 +257,12 @@ generated bindings put calls inside the ffi module. Qualifying the
 trace helper with crate:: resolved E0425. The original build diagnostics
 are in oracle/trace-build. All three assigned test files in the fresh
 scratch workspace compared byte for byte with the pin.
+
+[observed] The next two attempts failed at link time. The requested
+inventory symbol was present in the current archive. The link command
+searched the earlier scratch workspace, where the old archive lacked it.
+Resetting the environment did not change Cargo's cached build script
+output. The three local adapter package versions now include a digest
+of the scratch path. This separates their link search paths even when
+the lane uses a single Cargo target directory. See oracle/link-build
+and oracle/link-build-2 for the failing commands.

@@ -21,11 +21,14 @@ def install_cli(tree,rust,work):
     cli=work/'cli'
     package=tree/'contract/cli/cli-k'
     package.mkdir(exist_ok=True)
-    (package/'Cargo.toml').write_text('[package]\nname="cli-k"\nversion="0.0.0"\nedition="2021"\n[lib]\npath="lib.rs"\n')
+    # Cargo caches build script paths across copies of a workspace.
+    import hashlib
+    version='0.0.'+str(int(hashlib.sha256(str(package.resolve()).encode()).hexdigest()[:12],16))
+    (package/'Cargo.toml').write_text('[package]\nname="cli-k"\nversion="'+version+'"\nedition="2021"\n[lib]\npath="lib.rs"\n')
     shutil.copytree(cli/'abi',package/'abi',dirs_exist_ok=True)
     (package/'lib.rs').write_text((root/'link.rs').read_text()+'\n#[path="abi/values.rs"] mod values; pub use values::cli_canonical;\n')
     with (package/'build.rs').open('w') as f:
-        print('fn main(){println!("cargo:rustc-link-search=native={}",env!("CARGO_MANIFEST_DIR"));',file=f)
+        print('fn main(){println!("cargo:rustc-link-search=native={}",std::env::var("CARGO_MANIFEST_DIR").unwrap());',file=f)
         for lib in sorted(cli.glob('lib*.a')):
             shutil.copy(lib,package)
             print('println!("cargo:rustc-link-lib=static='+lib.stem[3:]+'");',file=f)
@@ -35,7 +38,7 @@ def install_cli(tree,rust,work):
     lock=tree/'Cargo.lock'
     s=lock.read_text()
     i=s.index('dependencies = [',s.index('name = "contract"'))+len('dependencies = [')
-    lock.write_text(s[:i]+'\n "cli-k",'+s[i:]+'\n[[package]]\nname = "cli-k"\nversion = "0.0.0"\n')
+    lock.write_text(s[:i]+'\n "cli-k",'+s[i:]+'\n[[package]]\nname = "cli-k"\nversion = "'+version+'"\n')
     module=tree/'contract/cli/src/agent_manifest.rs'
     with module.open('a') as f:
         f.write("""

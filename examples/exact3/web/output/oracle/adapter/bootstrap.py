@@ -18,11 +18,14 @@ def install_bootstrap(tree,rust,work):
     scratch=work/'delivery'
     package=tree/'delivery/delivery-k'
     package.mkdir(exist_ok=True)
-    (package/'Cargo.toml').write_text('[package]\nname="delivery-k"\nversion="0.0.0"\nedition="2021"\n[lib]\npath="lib.rs"\n')
+    # Cargo caches build script paths across copies of a workspace.
+    import hashlib
+    version='0.0.'+str(int(hashlib.sha256(str(package.resolve()).encode()).hexdigest()[:12],16))
+    (package/'Cargo.toml').write_text('[package]\nname="delivery-k"\nversion="'+version+'"\nedition="2021"\n[lib]\npath="lib.rs"\n')
     shutil.copytree(scratch/'abi',package/'abi',dirs_exist_ok=True)
     (package/'lib.rs').write_text('#[path="abi/trust.rs"] pub mod trust;\n#[path="abi/startup.rs"] pub mod startup;\n')
     with (package/'build.rs').open('w') as f:
-        print('fn main(){println!("cargo:rustc-link-search=native={}",env!("CARGO_MANIFEST_DIR"));',file=f)
+        print('fn main(){println!("cargo:rustc-link-search=native={}",std::env::var("CARGO_MANIFEST_DIR").unwrap());',file=f)
         for lib in sorted(scratch.glob('lib*.a')):
             shutil.copy(lib,package)
             print('println!("cargo:rustc-link-lib=static='+lib.stem[3:]+'");',file=f)
@@ -35,7 +38,7 @@ def install_bootstrap(tree,rust,work):
         (tree/src).write_text((rust/src).read_text().replace('[dependencies]','[dependencies]\ndelivery-k={path="'+path+'"}'))
         i=s.index('dependencies = [',s.index('name = "exact-'+name+'"'))+len('dependencies = [')
         s=s[:i]+'\n "delivery-k",'+s[i:]
-    lock.write_text(s+'\n[[package]]\nname = "delivery-k"\nversion = "0.0.0"\n')
+    lock.write_text(s+'\n[[package]]\nname = "delivery-k"\nversion = "'+version+'"\n')
     trust=rust/'trust/src'
     t=(trust/'lib.rs').read_text()
     p=(trust/'parse.rs').read_text()

@@ -5,10 +5,13 @@ def install(tree,rust,work):
     adapter=P(__file__).parent
     pkg=tree/'web/output-k'
     pkg.mkdir(exist_ok=True)
-    (pkg/'Cargo.toml').write_text('[package]\nname="web-output-k"\nversion="0.0.0"\nedition="2021"\n[lib]\npath="lib.rs"\n')
+    # Cargo caches build script paths across copies of a workspace.
+    import hashlib
+    version='0.0.'+str(int(hashlib.sha256(str(pkg.resolve()).encode()).hexdigest()[:12],16))
+    (pkg/'Cargo.toml').write_text('[package]\nname="web-output-k"\nversion="'+version+'"\nedition="2021"\n[lib]\npath="lib.rs"\n')
     (pkg/'build.rs').write_text('''fn main(){
         println!("cargo:rerun-if-changed=liboutput.a");
-        println!("cargo:rustc-link-search=native={}",env!("CARGO_MANIFEST_DIR"));
+        println!("cargo:rustc-link-search=native={}",std::env::var("CARGO_MANIFEST_DIR").unwrap());
         println!("cargo:rustc-link-lib=static=output");
     }''')
     shutil.copy(work/'liboutput.a',pkg)
@@ -21,7 +24,7 @@ def install(tree,rust,work):
     (tree/'web/Cargo.toml').write_text((rust/'web/Cargo.toml').read_text().replace('[dependencies]','[dependencies]\nweb-output-k={path="output-k"}'))
     s=(rust/'Cargo.lock').read_text()
     i=s.index('dependencies = [',s.index('name = "exact-static-web"'))+len('dependencies = [')
-    (tree/'Cargo.lock').write_text(s[:i]+'\n "web-output-k",'+s[i:]+'\n[[package]]\nname = "web-output-k"\nversion = "0.0.0"\n')
+    (tree/'Cargo.lock').write_text(s[:i]+'\n "web-output-k",'+s[i:]+'\n[[package]]\nname = "web-output-k"\nversion = "'+version+'"\n')
     src=tree/'web/src'
     def original(name): return (rust/'web/src'/name).read_text()
     def read(name): return (adapter/name).read_text()
