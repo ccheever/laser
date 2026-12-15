@@ -1,0 +1,13 @@
+../vendor/game/asset/lib.lsrk
+../vendor/game/asset/record.lsrk
+../vendor/game/asset/model_picture.lsrk
+../vendor/game/asset/catalogue.lsrk
+../vendor/gpu/device/schema.lsrk
+../vendor/game/data/types.lsrk
+../vendor/game/data/text.lsrk
+../vendor/game/data/digest.lsrk
+../vendor/game/asset/model.lsrk
+../vendor/game/asset/animation.lsrk
+../vendor/game/asset/arrival.lsrk
+../vendor/gpu/device/wire.lsrk
+../vendor/base/006/checksum.lsrk

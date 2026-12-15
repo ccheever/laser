@@ -11,7 +11,11 @@ def packed(d,run,laser,verify,replay):
     module=d/"packed.wasm"
     run(laser,"build",src,"--target=wasm32","--lean","--release","-o",module)
     trace=json.loads(run("node","oracle/packed.mjs",module))
-    assert trace==dict(traces=19,steps=633,commands=1423,requests=9365)
+    vectors=json.loads(Path("oracle/traces.json").read_text())
+    events=[event for vector in vectors for event in vector]
+    assert trace==dict(traces=len(vectors),steps=sum(e[0]<4 for e in events),
+                       commands=sum(4<=e[0]<=10 for e in events),
+                       requests=sum(e[5] for e in events if e[0]==20))
     trace["mutations_rejected"]=replay("portable_queue",code+Path("oracle/packed.lsrk").read_text(),[
         ("words[p]=word.bits","words[p]=0"),
         ("q[7]=as_u64(s.holds)","q[7]=0"),

@@ -336,3 +336,37 @@ with this change. The joined mode runs these group checks in scratch
 on each merge, alongside the controls and selection native and Wasm
 replays and the joined Rust adapter tests. Full mutation and generated
 comparisons continue in the default check.
+
+The origin slice imports the link constants and selectors unchanged
+from engine/origin/links.lsrk. The collection projection borrows seven
+facts from an admitted plan. K chooses an archive, checks compatibility,
+selects the constructor and feature set, formats refusals and appends
+the clock opener to the two registry strings. The adapter still relies
+on Rust to decode envelopes, supply plan facts and compute clock entries.
+
+The foreground filter uses the unchanged svg/filter, length, paint,
+style_viewport, words, numeric and SVG parsing sources from kernel/style
+and the core-link cl_blur query. The projection pulls in whole required
+declarations alongside the numeric reader already in the motion sources.
+K now owns the complete foreground query. The Rust call is confined to
+the independent oracle.
+
+The schema metric reader and ROM are unchanged copies of kernel/schema
+metrics.lsrk, build/rows.lsrk and rom.lsrk. The K lookup distinguishes
+neutral-only metrics from nonmembers. The projected admission functions
+do not yet expose core-plan's fixed_literal lookup. selection/theme.lsrk
+implements that part locally against name, role, value, kind and slice
+count columns. Replace it once a complete upstream query lands.
+
+The UIKit support lookup in selection/catalogue.lsrk is a local
+implementation of the scene build rule until scene publishes the
+generated uikit_style accessors in K. The kernel ROM and its row
+helpers are unchanged. The input spellings are checked against
+scene/tables/scene.json and kernel/tables/schema.json. The probe compares
+the basic and image-enabled Rust builds independently. See
+selection/research.md for the 256-bit catalogue comparison.
+
+On 0b618a2e6 both group checkers detect the macOS 26 SDK for native
+Laser tests. Setting SDKROOT on the entire child process also changed
+the SDK used by Swift in a dependent test. The root passes the SDK
+location in AT_SDKROOT and leaves the toolchain default alone.

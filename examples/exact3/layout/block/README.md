@@ -14,6 +14,12 @@ The [shaping group](shaping/README.md) maintains prepared-core recency,
 batch requests, replies, failed-run reconstruction and metric lookup.
 Shipping Rust remains in place. A name in this index alone earns no coverage.
 
+The 12 groups cover all 66 assigned files. The ledger has 20 source
+files and seven example files marked complete, 38 test files replayed
+and one test file partial. Apple ld cannot run the GNU map assertion.
+[Research](research.md) distinguishes the ordinary suite from the extra
+failures reproduced on both builds.
+
 **Current scope.** The bands group implements the entire private exclusion
 index. K allocates and drops the small list and sparse tree. The generated
 native session bridges Rust lifetimes. The handwritten adapter forwards
@@ -112,6 +118,10 @@ text engine's PlaceRule tag.
 | Paragraph, shaping, cache, lines | A paragraph owns pending input, cursors, atomics and line drafts. Delivery consumes a validated ticket once. Cache evicts held cores. Line publication transfers one interned hold. Retirement consumes leftovers. |
 | Budget, graph and root | Layout jobs charge before work and accept finished roots. Refusal preserves earlier publication. A trap discards drafts and leaves charge unknown. |
 
+The Wasm owner test runs the native K implementation inside one batch.
+The ABI passes the input byte slice and a Boolean result. A second Wasm
+test supplies bounded stores to check exact capacity and short buffers.
+
 ## Reproduction
 
 From this directory with the lane environment sourced, run `./check.sh`
@@ -129,7 +139,7 @@ Rust, Clang, ar and Node. The native measurements use /usr/bin/time and report R
 
 | Command | Scope |
 |---|---|
-| `./check.sh build` | Check assignments and all 34 cross-module record round trips on native and Wasm, build the combined native library and bounded Wasm replay without Rust source |
+| `./check.sh build` | Check assignments and all 34 cross-module record round trips on native and Wasm, build the combined native library and both arena and bounded Wasm replays without Rust source |
 | `./check.sh` | Run the stock suite, collect and replay traces, mutate, verify, run Wasm and exercise the block, columns, flex and parity suites through the adapter |
 | `./bounds/check.sh readings` | Run the 17 ignored release instruction tests alone in stock and integrated builds on arm64 macOS |
 | `./check.sh bench` | Run the paired band-index sweep and write raw samples |
@@ -144,7 +154,7 @@ scaffolding are excluded from coverage.
 
 | Directory | Adapter | Harness |
 |---|---:|---:|
-| oracle | 89 | 1,869 |
+| oracle | 89 | 1,925 |
 | geometry/oracle | 439 | 2,836 |
 | flow/oracle | 918 | 743 |
 | position/oracle | 313 | 456 |
@@ -156,6 +166,7 @@ scaffolding are excluded from coverage.
 | frame/oracle | 638 | 551 |
 | controls/oracle | 460 | 626 |
 | products/oracle | 84 | 371 |
+| bounds/oracle | 8 | 533 |
 
 See [research](research.md) for results, limits and the separate corpus failure.
 

@@ -23,9 +23,9 @@ two-present log. Tracks and declarations are caller values.
 |struct `Looks`|`GcLooks`|Looks session|
 |function `Looks::serial`|`gc_looks_serial`|Looks session|
 |function `Looks::reset_serial`|`gc_looks_reset_serial`|Looks session|
-|function `Looks::starts_over`|`gc_looks_starts_over`|Looks session|
+|function `Looks::starts_over`|`gc_looks_cursor` and `gc_looks_starts_over`|Looks session|
 |function `Looks::restart`|`gc_looks_restart`|Looks session|
-|function `Looks::changes`|`gc_looks_changes`|Looks session|
+|function `Looks::changes`|`gc_looks_changes` and `gc_looks_log_probe`|Looks session|
 |function `Looks::row`|`gc_looks_row`|Looks session|
 |function `Looks::get`|`gc_looks_get`|Looks session|
 |function `Looks::before`|`gc_looks_before`|Looks session|
@@ -66,7 +66,7 @@ two-present log. Tracks and declarations are caller values.
 |struct `publish::PublicationRefusal` (0, 1, 2, 3)|`GcPublishPublicationRefusal`|Caller value|
 |function `publish::list`|pending game registration|Rust list macro|
 |function `Looks::publications`|`gc_looks_publications`|Projection|
-|function `Looks::publication_changes`|`gc_looks_publication_changes`|Projection|
+|function `Looks::publication_changes`|`gc_looks_publication_changes` and `gc_looks_log_probe`|Projection|
 |function `Looks::has_publication`|`gc_looks_has_publication`|Projection|
 |function `Looks::read_publication`|`gc_looks_read_publication`|Projection|
 |function `Looks::publication`|`gc_looks_publication`|Projection|
@@ -113,6 +113,13 @@ Its projection stores shape IDs and byte spans. A returned read is a
 validated span for a caller with a matching shape. Debug formatting
 covers accepted records with unescaped printable names.
 
+The two native change logs lend one serial per probe. K selects each
+probe and the first retained entry, both for reads and for expiry.
+`gc_looks_cursor` handles the clear and checked reader arithmetic
+before the ordinary window decision. `gc_looks_advance` checks both
+the presentation serial and the preparation epoch. These checks apply
+in every game profile. The adapter maps failure to the original panic.
+
 The adapter also calls the generated native ABI for restart operations,
 limits, track requests, retarget refusals and selected row, hint and log
 decisions. Rust owns the integrated frame, arbitrary game type dispatch,
@@ -150,6 +157,11 @@ line per path, which the lead's aggregate restores.
 For a focused audit after a test run, use
 `python3 -B oracle/scan.py "$output" restarts name_work`, substituting
 the directory printed by the run. The audit requires kmutate on PATH.
+A full scan emits [mutation-scan.json](mutation-scan.json) in that
+output directory. After separate per-file runs in the same directory,
+`python3 -B oracle/scan.py "$output" --report` checks the sources and
+test joins before aggregating their TSVs. Each sample hash includes the
+ordered line, original token, replacement and result of each edit.
 Equivalent mutations are documented in [mutation-survivors.tsv](mutation-survivors.tsv).
 
 ## Reading the evidence
@@ -166,16 +178,22 @@ user-defined TrackValue and Lerp bodies, and the integrated frame buffers.
 See [NOTES](NOTES.md) for what a K game must provide.
 
 The standalone panic comparison compiles the original private name table
-and restart observer beside their K adapters. It compares ten refusals
-including the capacity panic, two debug phase overflows, and the counters
-and names retained after overflow. It also checks descending serials
+and restart observer beside their K adapters. It compares twelve refusals
+including the capacity panic, two reader overflows, two debug phase
+overflows, and the counters and names retained after overflow. It also checks descending serials
 and pruning at the history floor through both observers.
 
 The generated comparison uses seed 3861. A million cases per byte entry
 exercise nested typed payloads, malformed data, ordinal keys, UTF-8 names
 and invalid UTF-8. Three additional million-operation streams check the
-native directory on insertion, lookup and removal. Refusals include the path, actual length, limit and
-unit. The original private limit walker is copied verbatim into the
+native directory on insertion, lookup and removal. A separate native
+case passes an actual 4,294,967,297-byte UTF-8 string across the
+u32 slice boundary. It needs a 64-bit address space. The Rust fixture
+uses a zero-filled allocation and writes the two suffix bytes.
+
+Four more comparisons per iteration cover both native log searches,
+the reader decision and counter advancement. Refusals include the path,
+actual length, limit and unit. The original private limit walker is copied verbatim into the
 oracle only. Track results compare NaNs by class and all other words
 bit for bit, including both signed zeros. ProbeScene compares captured
 deltas and uses explicit failed-operation statuses. A separate test lends the Looks table to Frames, refuses publication
@@ -184,9 +202,9 @@ The generic game graph, unwinding and weak references remain Rust observations.
 
 ## Size accounting
 
-The eleven production sources listed in join have 1,585 lines. The
-adapter has 437 lines, comprising 245 Rust lines and 192 Python lines.
-The other harness sources and check.sh have 2,913 lines, including 1,514
+The twelve production sources listed in join have 1,634 lines. The
+adapter has 489 lines, comprising 280 Rust lines and 209 Python lines.
+The other harness sources and check.sh have 3,123 lines, including 1,585
 lines of K test fixtures. Counts use wc -l and exclude data files,
 generated programs and the two intentional compiler failures in repro/.
 Only the production sources count as the port.

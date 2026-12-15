@@ -1,0 +1,20 @@
+// One encoder owns row count, deletions, longest, leading and
+// trailing stretches, value bytes, file mask and largest key.
+@export_abi
+pub fn sw_writer_row(edit s: Slice[u64], key: u32, deleted, pointer: bool, file, length: u32) -> bool:
+	facets no_gc, fuel
+	if s.len!=8: return false
+	let first=s[0]==0
+	s[0]+=1
+	if s[7]<as_u64(key): s[7]=as_u64(key)
+	if deleted:
+		s[1]+=1
+		s[4]+=1
+		if s[2]<s[4]: s[2]=s[4]
+		if s[0]==s[1]: s[3]=s[4]
+	else:
+		s[4]=0
+		if pointer:
+			s[5]+=as_u64(length)
+			s[6]=s[6]|sw_detached_bit(file:)
+	return first

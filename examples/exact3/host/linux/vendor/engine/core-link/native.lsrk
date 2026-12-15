@@ -8,7 +8,7 @@ fn cl_json_word(s: Slice[u8], lo, hi: u32, word: Slice[u8]) -> bool:
 		let expected=word[i]
 		if s[at]==92:
 			if hi-at<6 or s[at+1]!=117: return false
-			if base_hex4(s:, at: at+2)!=as_u32(expected): return false
+			if base_hex4_strict(s:, at: at+2)!=as_u32(expected): return false
 			at+=6
 		else:
 			if s[at]!=expected: return false
@@ -17,18 +17,20 @@ fn cl_json_word(s: Slice[u8], lo, hi: u32, word: Slice[u8]) -> bool:
 
 // A later duplicate key replaces the entire preceding value. Only a
 // direct string element of the top-level grants array qualifies.
-fn cl_grant(s: Slice[u8]) -> u32:
+fn cl_read_grant(s: Slice[u8]) -> u64:
 	facets fuel
 	var st: FixedArray[u32, 135]=fixed_new()
 	var pending=false
 	var scanning=false
 	var granted=false
 	while true:
+		let before=st[0]
 		let event=base_pull(s:, edit state: st.as_mut_slice())
 		if event==0:
 			if granted: return 1
 			return 3
-		if event>=16: return 4
+		if event>=16: return (as_u64(st[0])<<32)|as_u64(event)
+		if st[0]<=before: break
 		let depth=st[1]
 		if pending:
 			scanning=event==1
@@ -40,6 +42,12 @@ fn cl_grant(s: Slice[u8]) -> u32:
 		if scanning and event==6 and depth==2:
 			if cl_json_word(s:, lo: st[3], hi: st[4], word: b"clipboard.write"): granted=true
 	return 4
+
+fn cl_grant(s: Slice[u8]) -> u32:
+	facets fuel
+	let n=cl_read_grant(s)
+	if n>3: return 4
+	return as_u32(n)
 
 // 0 absent, 1 granted, 2 wrong arity, 3 missing grant, 4 bad manifest.
 @export_abi

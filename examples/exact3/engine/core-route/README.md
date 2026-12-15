@@ -105,3 +105,11 @@ sanitizer, Pilot and wasm suites. The current sample is in
 `mutation-survivors.tsv` explains equivalent changes across audits.
 A refusal can occur during checking, compilation or replay, including
 a replay that exceeds the four-second execution limit.
+
+The table stream in oracle/generated.rs checks five more entries on
+one million plans. It varies valid and invalid declarations and compares
+the full public refusal. The table_validate record includes the refusal
+count. The first disagreement reports the plan and iteration. Wire
+route column 3 keeps the tab in bit 0 and distinguishes a present
+u32::MAX parent from an absent parent in bit 1. The canonical path
+indexes static pages by name before dropping not-found rows.

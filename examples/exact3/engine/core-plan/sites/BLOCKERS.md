@@ -76,7 +76,10 @@ error[E0063]: missing field `clipboard` in initializer of `Links`
 error: could not compile `exact-core-link` (example "seed_calls_ceil") due to 1 previous error
 ```
 
-## Combined graph
+## Prior combined graph failures
+
+The in-memory join succeeded at 74a884c05. The following diagnostics
+are historical and outside the current sites gate.
 
 At aa1a78cb3 the lead requests both common schema declarations in
 sites. They are restored in the manifest projection. The current native
@@ -96,9 +99,7 @@ That diagnostic reached the next duplicate
 ValueError: base_Decimal defined in both vendor/base/004/fields.lsrk and links/vendor/base/004/fields.lsrk
 ```
 
-The current lead recipe supplies the previously missing providers.
-See NOTES.md for the two remaining join requests. The following
-diagnostics apply to the earlier merge.
+The following diagnostics apply to an earlier merge.
 
 At 9a723f226 with compiler 2f0700f0 the root oracle/combined.py
 joined the ten groups. The scratch command
@@ -168,14 +169,8 @@ explicit and removed that failure.
 
 ## Shared ledger
 
-At aa1a78cb3 the read-only root command
-`python3 -B oracle/ledger.py` exits with
-
-```
-coverage.csv differs from the pin or group ledgers
-```
-
-Rendering the ledger in memory identifies 19 pending row updates.
-All four rendered sites rows agree with the group CSV including
-physical lengths and the group prefix on each K path. Only the lead
-writes the shared ledger.
+At aa1a78cb3 the root ledger check failed with
+`coverage.csv differs from the pin or group ledgers`.
+The lead now renders the group ledgers in memory. Running
+`python3 -B oracle/ledger.py --all` in the parent directory at
+74a884c05 produced 115 paths, including the four sites paths once each.

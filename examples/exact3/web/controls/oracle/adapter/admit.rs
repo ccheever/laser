@@ -11,6 +11,24 @@ fn classify(plan: &Plan) -> Admission {
     let mut result = vec![0; 6 + 3 * plan.nodes.len()];
     let n = k::web_control_admit(&input.words, &mut scratch, &mut result).unwrap();
     assert!(n >= 6);
+    // Capture the boundary after K's live scope and evaluator have run.
+    // Only the two focused suites need this differential trace.
+    if let Some(log) = std::env::var_os("CONTROL_CALLS") {
+        use std::io::Write;
+        let path = std::path::Path::new(&log);
+        if matches!(
+            path.file_stem().and_then(|s| s.to_str()),
+            Some("assigned" | "private")
+        ) {
+            let mut file = std::fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(path.with_extension("plans"))
+                .unwrap();
+            let line = format!("[{:?},{:?}]\n", input.words, &result[..n as usize]);
+            file.write_all(line.as_bytes()).unwrap();
+        }
+    }
     let mut fields = BTreeMap::new();
     let mut frozen = BTreeMap::new();
     for item in result[6..n as usize].chunks_exact(3) {
@@ -33,6 +51,12 @@ fn classify(plan: &Plan) -> Admission {
 
 fn decision_for(rule: u32, awaited: bool) -> Decision {
     let code = rule + 17 * u32::from(ABSENT);
+    let decision = decode_decision(code);
+    assert_eq!(decision.awaited.is_some(), awaited);
+    decision
+}
+
+fn decode_decision(code: u32) -> Decision {
     let field = |index| super::written(|d| k::web_control_decision(code, index, d));
     let intern = |s: String| {
         CONTROL_STRINGS
@@ -45,7 +69,7 @@ fn decision_for(rule: u32, awaited: bool) -> Decision {
     };
     let clause = field(2);
     let waiting = field(1);
-    assert_eq!(!waiting.is_empty(), awaited);
+
     Decision {
         class: intern(field(0)),
         clause: (!clause.is_empty()).then(|| intern(clause)),

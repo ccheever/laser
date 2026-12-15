@@ -1,5 +1,13 @@
 #[cfg(not(bench))]
 mod fixtures;
+// The unmodified discover.rs with one accessor for its private lexer
+// (written beside this file by oracle/fuzz.py `private`).
+#[cfg(not(bench))]
+#[allow(dead_code, unused_imports)]
+mod stock_discover;
+#[cfg(not(bench))]
+#[allow(dead_code, unused_imports)]
+mod stock_tree;
 use exact_governs::cite::scan;
 use serde_json::json;
 use std::hint::black_box;
@@ -84,6 +92,48 @@ fn main() {
         println!("{}", start.elapsed().as_nanos());
     }
     #[cfg(not(bench))]
+    for text in [
+        "\u{2003}\"str\"#[\u{e9}\"unclosed\\",
+        "#[a = \"x\\",
+        "#![a = \"\\",
+        "#[path = \"a.rs\"] mod m;",
+        "#[a[b]] fn f() {}",
+        "#[a = \"x\\\"y]\"] fn g() {}",
+        "#[\u{e9}",
+        "/* nested /* inner */ outer */ fn r#fn() { b'a'; '\\''; 'static; c\"x\"; br##\"x\"##; }",
+        "#[unclosed",
+        "'\\u{1f600}' '\\\u{e9}' '\\",
+        // kmutate on discover.lsrk: raw strings and raw identifiers, and
+        // the punctuation the lexer drops.
+        "r\"mod x;\" r#\"fn y\"# fn z",
+        "r##abc br#def cr#ghi r#1x",
+        "r#Zed r#zed r#_u r#",
+        ": < > ( ) , ! - & * . ? @",
+        // kmutate on pool.lsrk: Unicode white space at a token start, and
+        // three-byte letters that share its first bytes.
+        "a\u{1680}b\u{2000}c\u{200a}d\u{2028}e\u{2029}f\u{202f}g\u{205f}h\u{3000}i\u{85}j\u{a0}k",
+        "\u{1681}x \u{1640}y \u{1000}z \u{200b}w \u{2027}v \u{2060}u \u{205e}t \u{3001}s",
+    ] {
+        let tokens: Vec<_> = stock_discover::oracle_lex(text)
+            .into_iter()
+            .map(|(kind, word)| json!([kind, word]))
+            .collect();
+        println!("{}", json!(["trace", {"files": {}, "ops": [[13, text]]}, tokens]));
+    }
+    // kmutate on lib.lsrk: the private `#[path]` reader (op 14).
+    for attrs in [
+        vec![],
+        vec!["path = \"a.rs\""],
+        vec!["test", "path = \"b.rs\"", "path=\"c.rs\""],
+        vec!["path", "path = x", "pathx = \"a\"", " path=\"q\" "],
+        vec!["path = \"unterminated", "path=\"\""],
+        vec!["cfg(test)"],
+    ] {
+        let attrs: Vec<String> = attrs.into_iter().map(String::from).collect();
+        let answer = stock_discover::oracle_path_attribute(&attrs);
+        println!("{}", json!(["trace", {"files": {}, "ops": [[14, attrs]]}, answer]));
+    }
+    #[cfg(not(bench))]
     for text in inputs() {
         println!("{}", json!(["scan", text, spans(&text)]));
     }
@@ -116,6 +166,11 @@ fn records() {
     ]);
     for files in cases {
         let rec = Record::parse(&files);
+        // kmutate on lib.lsrk: Record::get, as the index of the document.
+        for number in ["1000", "2000", "1177", "0000", "9999", "", "1000 "] {
+            let at = rec.get(number).map(|d| rec.documents.iter().position(|x| std::ptr::eq(x, d)).unwrap());
+            println!("{}", json!(["trace", {"files": {}, "ops": [[1, files], [100, number]]}, at]));
+        }
         let docs:Vec<_>=rec.documents.iter().map(|d| {
             let pats:Vec<_>=d.governs.iter().map(|p|json!({"text":p.text,"line":p.line})).collect();
             let props:Vec<_>=d.properties.iter().map(|p|json!({"id":p.id,"statement":p.statement,"check":p.check,"status":p.status,"line":p.line})).collect();

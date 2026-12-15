@@ -9,6 +9,8 @@ from fixtures import scene_inputs, draw_inputs, worker_inputs, conflict_inputs
 def harvest(work, root):
     tree = work / "exact3"
     subprocess.run([sys.executable, "-B", "oracle/workspace.py"], cwd=root, check=True)
+    import scene_tables
+    scene_tables.validate(tree)
     app = tree / "apple/tool"
     source = (app / "src/selection_tests.rs").read_text()
     start = source.index("    let field =", source.index("fn field_submit_is_selected_only"))
@@ -24,7 +26,11 @@ def harvest(work, root):
     excerpts = ["use exact_apple_stamp::classify::container_nodes;"]
     excerpts.append("use exact_apple_tool::selection::vector_sites;")
     shutil.copyfile("oracle/roster.rs", examples / "at_roster.in")
-    shutil.copyfile("oracle/transforms.rs", examples / "at_transforms.in")
+    start=selection.index("pub(crate) fn uses_box_transforms(")
+    end=selection.index("\n}",start)+2
+    masked=selection[start:end].replace("uses_box_transforms(plan:", "masked_transform(plan:").replace("Plan) -> bool", "Plan, skip:&[u32]) -> bool")
+    masked=masked.replace("let vectors = vector_sites(plan);","let vectors = skip;")
+    (examples/"at_transforms.in").write_text(masked+"\n"+Path("oracle/transforms.rs").read_text())
     shutil.copyfile("oracle/tier.rs", examples / "at_tier.in")
     shutil.copyfile("oracle/kinds.rs", examples / "at_kinds.in")
     shutil.copyfile("oracle/wake.rs", examples / "at_wake.in")
@@ -84,7 +90,15 @@ def harvest(work, root):
     excerpts.append("""fn invalid_handles(plan:&Plan)->Vec<(u32,&'static str)> {
         exact_core_plan::presentation::invalid_handles(plan).collect()
 }""")
-    shutil.copyfile("oracle/rulings.rs", examples / "at_rulings.in")
+    (examples/"at_rulings.in").write_text(Path("oracle/rulings.rs").read_text()+"""fn presentation_flags(plan:&Plan,jobs:&[u32],catalogue:&[u8])->Vec<u8> {
+    use exact_core_plan::presentation;
+    jobs.chunks_exact(3).zip(catalogue).map(|(j,&bits)|{
+        let b=plan.bindings.get(j[1] as usize).unwrap();
+        bits | u8::from(presentation::carries(plan,&b))<<3 |
+            u8::from(presentation::planar_rotation(plan,&b).is_some())<<4
+    }).collect()
+}
+""")
     a=selection.index("pub(crate) fn style_refusals_for_product(")
     b=selection.index("\n}",a)+2
     excerpts.append("use selection::{requires_label_breaks,tier2_carried_style};\n"+selection[a:b])
@@ -112,6 +126,8 @@ def harvest(work, root):
         end = canvas.index("\n}", start) + 2
         excerpts.append(canvas[start:end])
     (examples / "at_property.in").write_text("\n".join(excerpts) + "\n")
+    import origin_inputs
+    origin_inputs.generate(app,examples)
     scene_inputs(app, examples)
     draw_inputs(app, examples)
     worker_inputs(app, examples)

@@ -9,9 +9,9 @@ fn narrow(n: usize) -> u32 {
     );
     u32::try_from(n).unwrap()
 }
-fn table_index(id: u32, len: usize) -> usize {
+fn table_index(id: u64, len: usize) -> usize {
     assert_eq!(
-        k::ce_access(id.into(), len as u64).unwrap(),
+        k::ce_access(id, len as u64).unwrap(),
         0,
         "plan index out of bounds"
     );
@@ -98,9 +98,12 @@ pub fn untyped(v: &Value, out: &mut String) {
     let mut stack = vec![0; 64];
     *out = output(|dst| loop {
         let n = k::ce_untyped(&bytes, out.as_bytes(), &mut stack, dst).unwrap();
-        if n != BAD - 7 { break n; }
+        if n != BAD - 7 {
+            break n;
+        }
         stack.resize(stack.len() * 2, 0);
-    }).unwrap()
+    })
+    .unwrap()
 }
 pub mod native_props {
     use super::*;
@@ -172,10 +175,10 @@ impl Demand {
             [k::ce_merge(self as u32, b as u32).unwrap() as usize]
     }
 }
-fn question_tag(site: QuestionSite) -> (u32, u32) {
+fn question_tag(site: QuestionSite) -> (u64, u64) {
     match site {
         QuestionSite::Gate => (1, 0),
-        QuestionSite::Argument(i) => (2, narrow(i)),
+        QuestionSite::Argument(i) => (2, i as u64),
         QuestionSite::List => (3, 0),
         QuestionSite::Key => (4, 0),
         QuestionSite::PageKey => (5, 0),
@@ -280,7 +283,9 @@ pub fn instruction(r: &mut Reader<'_>) -> Result<(Opcode, [u64; 3]), Trap> {
     let mut offset = 0;
     while offset < width {
         let n = k::ce_operand_width(op.into(), offset).unwrap();
-        if n == 0 { return Err(err); }
+        if n == 0 {
+            return Err(err);
+        }
         bytes.extend_from_slice(r.bytes(n as usize).map_err(|_| err.clone())?);
         offset += n;
     }
@@ -374,8 +379,8 @@ fn drive(
     depth: usize,
     locals: &[Value],
 ) -> Result<Value, Trap> {
-    let mut state = [0; 21];
-    state[2] = narrow(depth).into();
+    let mut state = [0; 23];
+    state[2] = depth as u64;
     execute(
         steps,
         p,
@@ -408,14 +413,14 @@ pub fn run_marked<F>(
 where
     F: FnMut(usize, &mut dyn Scope, &[Value], bool) -> Result<Option<Value>, Trap>,
 {
-    execute(steps, p, scope, &[], &mut [0; 21], code, markers, &mut at)
+    execute(steps, p, scope, &[], &mut [0; 23], code, markers, &mut at)
 }
 fn execute(
     steps: &[Step],
     p: &Plan,
     scope: &mut dyn Scope,
     locals: &[Value],
-    state: &mut [u64; 21],
+    state: &mut [u64; 23],
     wire: &[u8],
     markers: &[u32],
     at: &mut Marker<'_>,
@@ -438,18 +443,22 @@ fn execute(
         plan.extend(table_bytes(r))
     }
     let mut code = vec![];
+    let mut positions = vec![];
     for s in steps {
         let tag = SYMBOLS
             .iter()
             .find(|(_, f)| std::ptr::fn_addr_eq(s.run, *f))
             .map_or(61, |(head, _)| *head);
         let head = k::ce_handler_word(tag, s.operand).unwrap();
-        code.extend([(narrow(s.pc) as u64) << 32 | head as u64, s.operand])
+        positions.push(s.pc as u64);
+        code.extend([(s.pc as u64) << 32 | head as u64, s.operand])
     }
-    if k::ce_mark_steps(&mut code, wire, markers).unwrap() != 0 {
+    if k::ce_mark_host(&mut code, &positions, wire, markers).unwrap() != 0 {
         return Err(Trap::Malformed { pc: 0 });
     }
+    code.extend(positions);
     state[1] = steps.len() as u64;
+    state[22] = u64::from(cfg!(debug_assertions));
 
     let mut io = Storage {
         mem: vec![0; 1024],
@@ -487,7 +496,7 @@ struct Storage {
     handles: Handles,
 }
 impl Storage {
-    fn advance(&mut self, code: &[u64], plan: &[u8], reply: &[u8], state: &mut [u64; 21]) -> u32 {
+    fn advance(&mut self, code: &[u64], plan: &[u8], reply: &[u8], state: &mut [u64; 23]) -> u32 {
         // Retry only the pure interval after the last effect. K copies and
         // relocates the active words. The response stays borrowed throughout.
         let mut before = *state;
@@ -527,7 +536,7 @@ fn dispatch(
     steps: &[Step],
     p: &Plan,
     scope: &mut dyn Scope,
-    state: &mut [u64; 21],
+    state: &mut [u64; 23],
     at: &mut Marker<'_>,
     markers: &[u32],
     code: &[u64],
@@ -582,7 +591,7 @@ fn dispatch(
                 Some(row) => match scope.component_prop(p, arg, pc, state[2] as usize)? {
                     Some(v) => v,
                     None => {
-                        let mut child = [0; 21];
+                        let mut child = [0; 23];
                         let e = k::ce_enter(state, cut(scope, row.owner), &mut child).unwrap();
                         if e != 0 {
                             return Err(trap(e, pc, op, 0));
@@ -619,7 +628,7 @@ fn dispatch(
                 } else {
                     exact_plan::Stdlib::Measure
                 },
-                &args(operand() as usize),
+                &args(k::ce_roster(arg).unwrap() as usize),
                 pc,
             )?,
             134 => {
@@ -660,11 +669,16 @@ fn dispatch(
             150 => scope.resource_failure(arg as usize, pc)?,
             152 => scope.mutation_failure(arg as usize, pc)?,
             163 | 164 => {
+                #[cfg(debug_assertions)]
+                assert!(
+                    !k::ce_marker_overflow(state[10]).unwrap(),
+                    "attempt to add with overflow"
+                );
                 let values = (mem.len() / 4..state[5] as usize)
                     .map(read)
                     .collect::<Vec<_>>();
                 let index = if arg == 32766 {
-                    k::ce_marker_index(markers, narrow(pc)).unwrap()
+                    k::ce_marker_index(markers, pc as u32).unwrap()
                 } else {
                     arg
                 };
@@ -712,7 +726,7 @@ fn dispatch(
                 let s = &steps[state[7] as usize - 1];
                 let mut result = None;
                 let mut invoke = |scope: &mut dyn Scope, token: u32, step: &Step| {
-                    if !k::ce_delegate(state, token, narrow(step.pc), step.operand).unwrap() {
+                    if !k::ce_delegate(state, token, step.pc as u64, step.operand).unwrap() {
                         return Err(Trap::Malformed { pc: step.pc });
                     }
                     result = dispatch(steps, p, scope, state, at, markers, code, plan, io, vec![])?;
@@ -732,6 +746,7 @@ fn dispatch(
                 reply.clear();
                 continue;
             }
+            26 => panic!("attempt to add with overflow"),
             e => return Err(trap(e, pc, op, arg)),
         };
         reply = val(&response);
@@ -804,8 +819,11 @@ pub fn check_value(
     let bytes = val(v);
     let mut stack = vec![0; 192];
     let status = loop {
-        let n = k::ce_check_value(&bytes, ty.0, capture, &rows, &fields, &names, &mut stack).unwrap();
-        if n != BAD - 7 { break n; }
+        let n =
+            k::ce_check_value(&bytes, ty.0, capture, &rows, &fields, &names, &mut stack).unwrap();
+        if n != BAD - 7 {
+            break n;
+        }
         stack.resize(stack.len() * 2, 0);
     };
     match status {
@@ -818,20 +836,19 @@ pub fn check_value(
 
 // Flatten public error discriminants to the K message interface.
 impl Trap {
-    fn project(&self, plan: Option<&Plan>) -> (Vec<u32>, Vec<u8>, &'static str) {
+    fn project(&self) -> (Vec<u64>, &'static str) {
         use Trap::*;
         let mut e = vec![0; 4];
-        let mut names = vec![];
         let mut node = self;
         loop {
             let mut row = [0; 8];
             let (t, id) = match node {
                 Reader { site, cause } => {
                     let (tag, id) = match site {
-                        ReadSite::Derive(d) => (1, d.0),
-                        ReadSite::Binding(b) => (2, b.0),
-                        ReadSite::Resource(i) => (3, narrow(*i)),
-                        ReadSite::Region(i) => (4, *i),
+                        ReadSite::Derive(d) => (1, d.0 as u64),
+                        ReadSite::Binding(b) => (2, b.0 as u64),
+                        ReadSite::Resource(i) => (3, *i as u64),
+                        ReadSite::Region(i) => (4, *i as u64),
                     };
                     assert!(k::ce_at(&mut row, tag, id).unwrap());
                     node = cause;
@@ -845,47 +862,42 @@ impl Trap {
                 }
                 _ => break,
             };
-            let name = match (t, plan) {
-                (1, Some(p)) => p.str(p.derives[table_index(id, p.derives.len())].name),
-                (3, Some(p)) => p.str(p.resources[table_index(id, p.resources.len())].name),
-                _ => "",
-            };
-            e.extend([t, id, narrow(names.len()), narrow(name.len())]);
-            names.extend(name.as_bytes());
+            e.extend([t, id, 0, 0]);
         }
         let (code, pc, op, detail, text) = match node {
             Reader { .. } | Question { .. } => unreachable!(),
             Malformed { pc } => (1, *pc, 0, 0, ""),
             StackUnderflow { pc } => (2, *pc, 0, 0, ""),
             UnwrapNone { pc } => (3, *pc, 0, 0, ""),
-            TypeMismatch { pc, op } => (4, *pc, *op as u32, 0, ""),
-            WriteNotDeclared { pc, slot } => (5, *pc, 0, *slot, ""),
-            BadParam { pc, index } => (6, *pc, 0, *index as u32, ""),
-            BadScope { pc, depth } => (7, *pc, 0, *depth as u32, ""),
-            BadField { pc, index } => (8, *pc, 0, *index as u32, ""),
-            BadJump { pc, target } => (9, *pc, 0, *target, ""),
+            TypeMismatch { pc, op } => (4, *pc, *op as u64, 0, ""),
+            WriteNotDeclared { pc, slot } => (5, *pc, 0, *slot as u64, ""),
+            BadParam { pc, index } => (6, *pc, 0, *index as u64, ""),
+            BadScope { pc, depth } => (7, *pc, 0, *depth as u64, ""),
+            BadField { pc, index } => (8, *pc, 0, *index as u64, ""),
+            BadJump { pc, target } => (9, *pc, 0, *target as u64, ""),
             StringTooLong { pc } => (10, *pc, 0, 0, ""),
             CallDepth { pc } => (11, *pc, 0, 0, ""),
             ValueTooLarge { pc } => (12, *pc, 0, 0, ""),
             ValueTooDeep { pc } => (13, *pc, 0, 0, ""),
             IterationLimit { pc } => (14, *pc, 0, 0, ""),
-            RangeCount { pc, non_finite } => (15, *pc, 0, *non_finite as u32, ""),
+            RangeCount { pc, non_finite } => (15, *pc, 0, *non_finite as u64, ""),
             PathParameter { pc } => (16, *pc, 0, 0, ""),
-            Arity { pc, expected } => (17, *pc, 0, narrow(*expected), ""),
+            Arity { pc, expected } => (17, *pc, 0, *expected as u64, ""),
             CallLimit { pc } => (18, *pc, 0, 0, ""),
             NonFiniteKey { pc } => (19, *pc, 0, 0, ""),
             NoResult => (20, 0, 0, 0, ""),
-            // The tag records presence. Both words of a host PC are payload.
-            NonFiniteSourceArgument { pc: Some(pc), argument } =>
-                (21, *pc & 0xffff_ffff, narrow(*pc >> 32), narrow(*argument), ""),
-            NonFiniteSourceArgument { pc: None, argument } =>
-                (25, 0, 0, narrow(*argument), ""),
+            // The tag records presence. The entire position is payload.
+            NonFiniteSourceArgument {
+                pc: Some(pc),
+                argument,
+            } => (21, *pc, 0, *argument as u64, ""),
+            NonFiniteSourceArgument { pc: None, argument } => (25, 0, 0, *argument as u64, ""),
             Constraint(s) => (22, 0, 0, 0, *s),
-            SlotValue { slot, typed } => (23, *slot, 0, *typed as u32, ""),
+            SlotValue { slot, typed } => (23, *slot, 0, *typed as u64, ""),
             MissingCapability { pc, capability } => (24, *pc, 0, 0, *capability),
         };
-        e[..4].copy_from_slice(&[code, narrow(pc), op, detail]);
-        (e, names, text)
+        e[..4].copy_from_slice(&[code, pc as u64, op, detail]);
+        (e, text)
     }
     pub fn at(self, site: ReadSite) -> Self {
         let mut row = [0; 8];
@@ -905,16 +917,36 @@ impl Trap {
         }
     }
     pub fn constraint(&self) -> Option<&'static str> {
-        let (e, _, text) = self.project(None);
-        text.get(..k::ce_constraint(e[0], text.as_bytes()).unwrap() as usize)
+        let (e, text) = self.project();
+        text.get(..k::ce_constraint(e[0] as u32, text.as_bytes()).unwrap() as usize)
     }
     pub fn refused(&self) -> bool {
-        let (e, _, _) = self.project(None);
-        k::ce_refused(if e.len() == 4 { e[0] } else { 0 }).unwrap()
+        let (e, _) = self.project();
+        k::ce_refused(if e.len() == 4 { e[0] as u32 } else { 0 }).unwrap()
     }
     fn show(&self, p: &Plan, request: bool) -> String {
-        let (e, names, t) = self.project(Some(p));
-        let text = if e[0] == 23 {
+        let (mut e, t) = self.project();
+        let debug = k::ce_debug_context(&e, request).unwrap();
+        let mut names = Vec::new();
+        for row in e[4..].chunks_exact_mut(4) {
+            let name = match row[0] {
+                1 => p.str(p.derives[table_index(row[1], p.derives.len())].name),
+                3 => p.str(p.resources[table_index(row[1], p.resources.len())].name),
+                _ => "",
+            };
+            row[2] = names.len() as u64;
+            row[3] = name.len() as u64;
+            names.extend(name.as_bytes());
+            if debug {
+                break;
+            }
+        }
+        #[cfg(debug_assertions)]
+        assert!(
+            !k::ce_argument_overflow(&e, request).unwrap(),
+            "attempt to add with overflow"
+        );
+        let text = if e[0] == 23 && !debug {
             p.str(p.slots[table_index(e[1], p.slots.len())].name)
         } else {
             t
@@ -926,5 +958,17 @@ impl Trap {
     }
     pub fn message(&self, p: &Plan) -> String {
         self.show(p, false)
+    }
+}
+
+// Observe the guard before Rust slice indexing could panic on its own.
+#[test]
+fn audit_access_guard() {
+    assert_eq!(table_index(0, 1), 0);
+    for (id, len) in [(1, 1), (1u64 << 32, 1), (u64::MAX, 0)] {
+        assert!(
+            std::panic::catch_unwind(|| table_index(id, len)).is_err(),
+            "missing access refusal"
+        );
     }
 }

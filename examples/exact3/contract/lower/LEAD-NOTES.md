@@ -528,3 +528,61 @@ owner. No change to the foundation prefix is needed.
 
 The new interface and ten untouched paths are included in the
 inventory. The driver will pick up production files when published.
+
+## 74a884c05
+
+### Warnings layout
+
+Accepted the synchronous visitor API and the ten completed rows.
+The join reads sources.txt in order, coalesces the seven num files
+and two shared syntax files by content and adds tree/spelling once.
+No shared record changes. The aggregate inventory uses the same
+newline split as the rest of the crate, giving 3,544 lines.
+
+Diagnostics should keep all input generations live through the call.
+Discard the entire destination on CL_NONE and retry with more space.
+CL_NONE-1 signals invalid input. Apply suppression and merge the
+published prefix only after success. The hosted projection still
+needs the checked syntax, class and kernel-style providers described
+in warnings_layout/NOTES.md for end-to-end K lowering.
+
+## 0b618a2e6
+
+### expressions
+
+Accepted the sources.txt order, base number and table, and the Plan and
+collection-width dependencies. The assembler deduplicates vendor paths
+after checking their contents. No record change. Keep one checked generation
+for postorder occurrences, statement edges and match arms. Entry must map
+those occurrences to the same builder's reserved types, strings, names and
+committed bodies. Discard a failed body. Initialize the derive cache once
+on admission. A query retry must retain its generation. Use a temporary
+builder for asserts and routes. The live ClLowerer store, occurrence map
+and action publication are still required. A borrowed projection is valid
+for exercising the current interfaces.
+
+### values and styles
+
+Accepted the three-word edit result and sources.txt. No record change.
+Styles will use cl_edits_role_hint and cl_edits_clause for decoration
+errors. For border errors retain the original UTF-8 word while shifting
+the interval into the whole value for cl_edits_lead. Keep format and
+edit dependencies with the values group. The styles driver can read them
+directly from that directory.
+
+### params
+
+Use the explicit standalone identity with CL_NONE as the second length.
+Keep zero for a real empty token. The resolver borrows its original
+bytes and five-word buckets from the same generation. Discard a short
+workspace and consume only successful prefixes. The checked view, merged
+design fold and per-column kernel calls are still open. Keep the six
+numeric modules via base.txt and the existing shared records.
+
+### transforms and warnings_layout
+
+Keep the native cursor per binding, the frame stack per walk and the
+syntax generation shared with the group and cell projections. The
+staged wrapper still checks the separate transforms/final report and
+its hashes. Layout keeps the existing borrowed projection, manifests
+and compiler provenance from its new evidence. No layout changes.

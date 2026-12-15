@@ -1,0 +1,115 @@
+// Selection precedes filesystem effects. Zero means no site and one means publish.
+@export_abi
+pub fn web_world_bundle_select(sites: u32, static_only, repeated, directory, named: u8, argc: u32) -> i64:
+	if sites==0: return 0
+	if static_only!=0: return -5
+	if sites>1 or repeated!=0: return -6
+	if directory==0: return -7
+	if argc!=0 and named==0: return -8
+	return 1
+
+// 0 dynamic, 1 finite number, 2 bool, 3 string, 4 nonrepresentable literal.
+// A dynamic scale travels separately from the serialized object.
+@export_abi
+pub fn web_world_option(name: Slice[u8], kind: u8) -> i64:
+	facets fuel
+	if not web_modules_valid(name): return -2
+	if kind==0 and web_modules_eq(x: name, y: b"renderScale"): return 2
+	if kind>=1 and kind<=3: return 1
+	return -5
+
+fn web_modules_frame(edit data: Arena[u8], s: Slice[u8]) -> bool:
+	facets fuel
+	for i in 0..<8:
+		if not data.push(as_u8(as_u64(s.len)>>(i*8))): return false
+	for i in 0..<s.len:
+		if not data.push(s[i]): return false
+	return true
+
+fn web_modules_digest(s: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets fuel
+	var digest: FixedArray[u8, 32]=fixed_new()
+	if base_sha256(s:, edit dst: digest.as_mut_slice())!=32: return false
+	return base_hex(s: digest.as_slice(), edit dst:)==64
+
+fn web_modules_cmp(data: Slice[u8], ends: Slice[u32], left, right: u32) -> i32:
+	facets fuel
+	let a=web_modules_span(ends:, index: left)
+	let b=web_modules_span(ends:, index: right)
+	return base_compare(a: data.tail(a.start).take(a.count), b: data.tail(b.start).take(b.count))
+
+// names and contents follow bridge order. Read status 1 is NotFound, 2 is fatal.
+// order is scratch until success. URL, marker name and marker contents occupy
+// successive regions of dst. bounds holds their exclusive ends and asset count.
+@export_abi
+pub fn web_world_bundle_emit(dir, manifest, names: Slice[u8], ends: Slice[u32], contents: Slice[u8], offsets: Slice[u32], status: Slice[u8], late: u8, edit order, edit bounds: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not web_modules_valid(dir) or not web_modules_table(data: names, ends:): return -2
+	if not web_modules_valid(manifest): return -2
+	if offsets.len!=ends.len or status.len!=ends.len or late>1: return -3
+	if order.len<ends.len or bounds.len<4: return -1
+	if not web_modules_has(data: names, ends:, name: b"embed.mjs"): return -5
+	var pending=false
+	var start: u32=0
+	for i in 0..<ends.len:
+		if offsets[i]<start or offsets[i]>contents.len: return -3
+		start=offsets[i]
+		var j=i
+		while j>0:
+			let prev=order[j-1]
+			let cmp=web_modules_cmp(data: names, ends:, left: prev, right: i)
+			if cmp==0: return -6-as_i64(i)*2
+			if cmp<0: break
+			order[j]=prev
+			j-=1
+		order[j]=i
+		if status[i]==1 and late==1:
+			pending=true
+		else if status[i]!=0: return -7-as_i64(i)*2
+	if start!=contents.len: return -3
+	var address: FixedArray[u8, 64]=fixed_new()
+	var marker: FixedArray[u8, 64]=fixed_new()
+	if late==1:
+		var decl: Arena[u8]=arena_new(0)
+		if not web_modules_frame(edit data: decl, s: dir): return -1
+		if not web_modules_frame(edit data: decl, s: manifest): return -1
+		if not web_modules_digest(s: decl.as_slice(), edit dst: marker.as_mut_slice()): return -1
+	var pos: u32=0
+	if pending:
+		if not web_modules_put(edit dst:, edit pos:, s: b"/worlds/ready/"): return -1
+		if not web_modules_put(edit dst:, edit pos:, s: marker.as_slice()): return -1
+		if not web_modules_put(edit dst:, edit pos:, s: b".json"): return -1
+		bounds[3]=0
+	else:
+		var files: Arena[u8]=arena_new(0)
+		for j in 0..<ends.len:
+			let i=order[j]
+			let key=web_modules_span(ends:, index: i)
+			let value=web_modules_span(ends: offsets, index: i)
+			let name=names.tail(key.start).take(key.count)
+			if not web_modules_frame(edit data: files, s: name): return -1
+			if web_modules_eq(x: name, y: b"bridge.json"):
+				if not web_modules_frame(edit data: files, s: manifest): return -1
+			else:
+				if not web_modules_frame(edit data: files, s: contents.tail(value.start).take(value.count)): return -1
+		if not web_modules_digest(s: files.as_slice(), edit dst: address.as_mut_slice()): return -1
+		if not web_modules_put(edit dst:, edit pos:, s: b"/worlds/"): return -1
+		if not web_modules_put(edit dst:, edit pos:, s: address.as_slice()): return -1
+		if not web_modules_put(edit dst:, edit pos:, s: b"/embed.mjs"): return -1
+		bounds[3]=ends.len
+	bounds[0]=pos
+	if late==1:
+		if not web_modules_put(edit dst:, edit pos:, s: b"worlds/ready/"): return -1
+		if not web_modules_put(edit dst:, edit pos:, s: marker.as_slice()): return -1
+		if not web_modules_put(edit dst:, edit pos:, s: b".json"): return -1
+	bounds[1]=pos
+	if late==1:
+		if pending:
+			if not web_modules_put(edit dst:, edit pos:, s: b"null"): return -1
+		else:
+			if not web_modules_put(edit dst:, edit pos:, s: b"\""): return -1
+			if not web_modules_put(edit dst:, edit pos:, s: address.as_slice()): return -1
+			if not web_modules_put(edit dst:, edit pos:, s: b"\""): return -1
+	bounds[2]=pos
+	return as_i64(pos)
+

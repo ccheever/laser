@@ -1,0 +1,70 @@
+// Theme rows carry the original name, value and role string IDs, kind
+// and number of slices. The first equal spelling owns the lookup.
+fn at_theme_hex(s: Slice[u8]) -> bool:
+	facets fuel
+	if (s.len!=7 and s.len!=9) or s[0]!=35: return false
+	for i in 1..<s.len:
+		if sc_hex(s[i])==16: return false
+	return true
+
+fn at_theme_colour(s: Slice[u8]) -> bool:
+	facets fuel
+	if at_theme_hex(s:): return true
+	if s.len<12 or not s.eq_at(0,b"light-dark(") or s[s.len-1]!=41: return false
+	let middle=svg_find(s:, start: 11, c: 44)
+	if middle>=s.len-1: return false
+	let day=svg_trim(s:, lo: 11, hi: middle)
+	let night=svg_trim(s:, lo: middle+1, hi: s.len-1)
+	return at_theme_hex(s: s.take(day.hi).tail(day.lo)) and at_theme_hex(s: s.take(night.hi).tail(night.lo))
+
+fn at_theme_scalar(s: Slice[u8], kind: u32) -> bool:
+	facets fuel
+	let t=svg_trim(s:, lo: 0, hi: s.len)
+	if kind==3: return t.hi>t.lo
+	if kind!=1 and kind!=2: return false
+	let word=s.take(t.hi).tail(t.lo)
+	var n=word.len
+	if kind==1:
+		if n>=2 and word.eq_at(n-2,b"px"): n-=2
+		else if n>=3 and word.eq_at(n-3,b"rem"): n-=3
+		else if n>=2 and word.eq_at(n-2,b"em"): n-=2
+		else if n>=1 and word[n-1]==37: n-=1
+	let number=num_read_decimal(s: word.take(n), single: true)
+	return number.status==0 and (as_u32(number.bits)&0x7f800000)!=0x7f800000
+
+fn at_theme_fixed(spans, text, name: Slice[u8], rows: Slice[u32]) -> bool:
+	facets fuel
+	for i in 0..<rows.len/5:
+		let r=i*5
+		let k=rows[r]*8
+		let candidate=text.tail(spans.read_u32_le(k))
+		if base_compare(a: candidate.take(spans.read_u32_le(k+4)), b: name)!=0: continue
+		let at=rows[r+1]*8
+		let rest=text.tail(spans.read_u32_le(at))
+		let value=rest.take(spans.read_u32_le(at+4))
+		let kind=rows[r+3]
+		if kind==0: return at_theme_colour(s: value)
+		if rows[r+4]!=0 or spans.read_u32_le(rows[r+2]*8+4)!=0: return false
+		return at_theme_scalar(s: value, kind:)
+	return false
+
+// Bit zero reports a fixed literal. Bit one marks the schema's Web
+// value "unset" only for a named style metric.
+@export_abi
+pub fn at_selection_theme_words(spans, text: Slice[u8], rows: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let count=spans.len/8
+	if spans.len%8!=0 or rows.len%5!=0 or dst.len<count: return PLAN_NONE
+	for i in 0..<count:
+		let rest=text.tail(spans.read_u32_le(i*8))
+		let name=rest.take(spans.read_u32_le(i*8+4))
+		var word: u8=0
+		if at_theme_fixed(spans:, text:, name:, rows:): word=1
+		let metric=sc_named(name)
+		if metric!=SC_NONE:
+			let value=sc_cell(p: sc_row(key: b"metrics", i: metric), column: 0)
+			// A neutral-only metric has no Web cell. sc_metric reports
+			// that absence as the text "unset".
+			if value==0 or sc_is(p: value, s: b"unset"): word=word|2
+		dst[i]=word
+	return count

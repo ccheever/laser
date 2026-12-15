@@ -111,6 +111,21 @@ def check_base():
         raise ValueError("Missing vendor/base sources")
     return matches
 
+def check_dependencies():
+    sources={"core":"../core","core-eval":"../core-eval","num":"../../num",
+             "plan":"../../plan","js-value":"../../js/value"}
+    hashes={}
+    for path in sorted(Path("vendor").rglob("*.lsrk")):
+        group=path.parts[1]
+        if group=="base":
+            continue
+        upstream=Path(sources[group])/path.relative_to("vendor",group)
+        if path.read_bytes()!=upstream.read_bytes():
+            raise ValueError(f"{path} differs from {upstream}")
+        hashes[str(path)]=hashlib.sha256(path.read_bytes()).hexdigest()
+    return hashes
+
+report["dependency_sha256"]=check_dependencies()
 report["base_snapshots"]=check_base()
 raw=join()
 src.write_text(raw)
@@ -145,6 +160,9 @@ template=(rust/"engine/core-regions/src/template.rs").read_text()
 (crate/"examples/harvest/body.rs").write_text(body)
 lib=(rust/"engine/core-regions/src/lib.rs").read_text()
 harvest=crate/"examples/harvest"
+install(Path("oracle/harvest/scaling.rs"),harvest/"scaling.rs")
+from harvest import decisions
+decisions(harvest,lib,template)
 (harvest/"counts.rs").write_text(lib[lib.index("fn counted<"):lib.index("pub mod mounted;")])
 (harvest/"own.rs").write_text(original[original.index("fn own_with("):original.index("impl Forest {")])
 held=template[template.index("let held = match *p.code(r.subject)"):template.index("                Ok(Region {",template.index("let held = match *p.code(r.subject)"))]
@@ -216,7 +234,7 @@ run("cargo","rustc",*cargo,"--features","app-modules","--release","--example","g
 stats=run(target/"release/examples/generated").strip()
 summary={k:int(v) for k,v in re.findall(r"(\w+)=(\d+)",stats)}
 assert summary["cases"]>=summary["arguments"]>=1_000_000
-section.update(seed=summary["seed"],generator_sha256=digest(Path("oracle/generated.rs").read_text()))
+section.update(chains=summary["chains"],release_counts=summary["release_counts"],seed=summary["seed"],generator_sha256=digest(Path("oracle/generated.rs").read_text()))
 section["comparisons"]={name:summary["cases"] for name in (
     "cr_own(index=true)","cr_own(index=false)","cr_resource","cr_literal_argument",
     "cr_external","cr_held","cr_next","cr_numbered","cr_named_event","cr_prepare")}

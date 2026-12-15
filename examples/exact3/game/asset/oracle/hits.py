@@ -16,19 +16,31 @@ else:
     pattern=r'(?m)^(?:static )?uint32_t laser_(ga_\w+)\(.*\) \{$'
     assert sorted(re.findall(pattern,source))==functions
     def enter(m):
-        return m[0]+'\n    __atomic_store_n(&asset_seen[%d], 1, __ATOMIC_RELAXED);'%functions.index(m[1])
-    # Static flags require no allocations on the path under measurement.
+        return m[0]+'\n    __atomic_add_fetch(&asset_calls[%d], 1, __ATOMIC_RELAXED);'%functions.index(m[1])
+    # Static counters require no allocations on the path under measurement.
     # Write once on process exit, after the allocation assertions.
-    prefix = 'static unsigned char asset_seen[%d];\n'%len(functions)
-    suffix = '''
+    prefix = '#include <stddef.h>\n#include <stdint.h>\n#include <string.h>\nstatic uint64_t asset_calls[%d];\n'%len(functions)
+    names = ',\n'.join(f'    "{name}"' for name in functions)
+    suffix = f'''
 #include <stdio.h>
 #include <stdlib.h>
-static void __attribute__((destructor)) asset_report(void) {
+static const char *const asset_names[{len(functions)}] = {{
+{names}
+}};
+uint64_t ga_hits_for(const char *name) {{
+    for (size_t i = 0; i < {len(functions)}; ++i) {{
+        if (strcmp(asset_names[i], name) == 0) {{
+            return __atomic_load_n(&asset_calls[i], __ATOMIC_RELAXED);
+        }}
+    }}
+    abort();
+}}
+static void __attribute__((destructor)) asset_report(void) {{
     const char *path = getenv("GA_HITS");
-    if (!path) return;
+    if (!path || !path[0]) return;
     FILE *f = fopen(path, "a");
     if (!f) abort();
 '''
     for i,name in enumerate(functions):
-        suffix += f'    if (__atomic_load_n(&asset_seen[{i}], __ATOMIC_RELAXED)) fputs("{name}\\n", f);\n'
+        suffix += f'    if (__atomic_load_n(&asset_calls[{i}], __ATOMIC_RELAXED)) fputs("{name}\\n", f);\n'
     (d/'instrumented.c').write_text(prefix+re.sub(pattern,enter,source)+suffix+'    fclose(f);\n}\n')

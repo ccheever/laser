@@ -61,7 +61,7 @@ def prepare():
     for p in (root/'vendor/base').glob('*.lsrk'):
         assert p.read_bytes()==(latest/p.name).read_bytes(),p.name
         shutil.copyfile(p,work/p.name)
-    for p in ('flow_test.lsrk','pass_test.lsrk','pass_cases.py','generated.rs','join.py','audit_run.py','replay.py','pages_test.lsrk','values_test.lsrk','scenario_test.lsrk','preview_test.lsrk','why_test.lsrk','messages_test.lsrk','errors_test.lsrk','harvest_scenarios.rs','harvest_preview.rs','harvest_why.rs','adapter/edges.rs','adapter/preview_input.rs','wasm.js','harvest.rs','harvest_pages.rs','harvest_values.rs','adapter/slot_bytes.rs','adapter/value.rs'):
+    for p in ('turns_test.lsrk','flow_test.lsrk','pass_test.lsrk','pass_cases.py','generated.rs','join.py','audit_run.py','replay.py','pages_test.lsrk','values_test.lsrk','scenario_test.lsrk','preview_test.lsrk','why_test.lsrk','messages_test.lsrk','errors_test.lsrk','harvest_scenarios.rs','harvest_preview.rs','harvest_why.rs','adapter/edges.rs','adapter/preview_input.rs','wasm.js','harvest.rs','harvest_pages.rs','harvest_values.rs','adapter/slot_bytes.rs','adapter/value.rs'):
         shutil.copyfile(root/'oracle'/p,work/Path(p).name)
     for name in modules:
         (work/name).parent.mkdir(exist_ok=True,parents=True)
@@ -103,6 +103,20 @@ use contract::CompileError;
     fixture=scenario[scenario.index('let mut plan = Plan::default()'):scenario.index('let mut sc = PureScenario::boot(plan)')]
     (work/'snapshot.rs').write_text('fn fixture() -> Plan {\n'+fixture+'plan\n}\n')
     suite=(cli/'tests/vnext/llp1223_002.rs').read_text()
+    inner=suite.split("fn llp1223_pure_component_state_asserts()",1)[1]
+    base=inner.split('let base = r#"',1)[1].split('"#;',1)[0]
+    for name in ('bad_expect','bad_requires','with_scenarios'):
+        template=inner.split('let '+name+' = format!(',1)[1].split('r#"',1)[1].split('"#',1)[0]
+        (work/(name+'.contract')).write_text(template.replace('{base}',base))
+    (work/'picker.contract').write_text(base)
+    # Copy the exact private scenario diagnostic templates from the Rust pin.
+    fmt=re.findall(r'format!\(\s*(".*?")',scenario[scenario.index('let mut turns = 0usize;'):scenario.index('fn check_component_purity')])
+    selectors=['exceeded','precondition failed','failed to evaluate argument','non-finite numeric',
+               'not found in scenario','action trapped','evaluate `expect` at','evaluate `expect` rhs',
+               'expected `{}`, got','incomparable values','evaluated to `{}`']
+    forms=[next(t for t in fmt if key in t) for key in selectors]
+    args=[',action','','',',format_value(lhs)','','','','',',format_value(rhs),format_value(lhs)',',format_value(lhs),format_value(rhs)',',format_value(lhs)']
+    (work/'turn_fmt.rs').write_text("match code {"+''.join(f'{n}=>format!({t}{a}),' for n,(t,a) in enumerate(zip(forms,args),1))+'_=>unreachable!()}')
     for name,var in [('nan','nan_eq'),('mismatch','mismatch')]:
         (work/(name+'.contract')).write_text(suite.split('let '+var+' = r#"',1)[1].split('"#;',1)[0])
     pv=(cli/'tests/vnext/main.rs').read_text().split('fn compile_assert_holes_previews_capabilities()',1)[1]

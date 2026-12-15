@@ -6,7 +6,7 @@ fn gr_budget_error(fam: Slice[u8],edit dst: Slice[u8],p: u32) -> u32:
 	facets no_gc, fuel
 	return gr_format(edit dst:,p:,fmt: b"no budgeted carrier for $",a: fam,b: b"")
 
-fn gr_limit(j: Slice[u32],d: Slice[u8],i,k: u32) -> u32:
+pub fn gr_limit(j: Slice[u32],d: Slice[u8],i,k: u32) -> u32:
 	facets no_gc, fuel
 	if k==0: return gr_field(j:,d:,i: i,key: b"maxCalls")
 	if k==1: return gr_field(j:,d:,i: i,key: b"maxRequestBytes")
@@ -14,7 +14,7 @@ fn gr_limit(j: Slice[u32],d: Slice[u8],i,k: u32) -> u32:
 	if k==3: return gr_field(j:,d:,i: i,key: b"maxBytesOut")
 	return gr_field(j:,d:,i: i,key: b"maxConcurrent")
 
-fn gr_within(j: Slice[u32],d: Slice[u8],i,ceiling: u32) -> bool:
+pub fn gr_within(j: Slice[u32],d: Slice[u8],i,ceiling: u32) -> bool:
 	facets no_gc, fuel
 	for k in 0..<5:
 		let cap=gr_limit(j:,d:,i: ceiling,k:)
@@ -155,7 +155,8 @@ fn gr_target(j: Slice[u32],d: Slice[u8],i: u32,edit t: Slice[u8],edit g: gr_Gran
 	if gr_find(s:,c: 64)<s.len: return gr_format(edit dst:,p: p,fmt: b": `$` must not contain userinfo",a: s,b: b"")
 	if not wild and gr_find(s:,c: 42)<s.len: return gr_put(edit dst:,p: p,s: b": `*` requires kind `subdomains`")
 	var o=gr_Origin(scheme: 0,port: 0,n: 0)
-	let code=gr_origin(s:,grant: true,wild:,edit dst: t.tail_mut(g.a),edit o:)
+	if p>dst.len: return gr_NONE
+	let code=gr_grant_origin(s:,wild:,edit dst: t.tail_mut(g.a),edit scratch: dst.tail_mut(p),edit o:)
 	if code!=0:
 		let q=gr_format(edit dst:,p: p,fmt: b": bad $ `%`: ",a: kind,b: s)
 		return gr_origin_reason(code:,s:,edit dst:,p: q)
@@ -345,3 +346,20 @@ pub fn gr_policy_labels(s: Slice[u8],edit j: Slice[u32],edit d: Slice[u8],edit r
 	let app=gr_field(j:,d:,i: root,key: b"app")
 	return as_u64(gr_labels(rows:,count: j[app+9],t:,edit dst:))
 
+
+// The staged Rust interface reads only a published root. Offsets reference
+// the accompanying storage until the caller releases it.
+pub fn gr_document(s: Slice[u8],edit j: Slice[u32],edit d: Slice[u8],edit rows: Slice[u32],edit t: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var doc=gr_doc()
+	let root=gr_json(s:,edit j:,edit d:,edit doc:)
+	let err=gr_parse_json(edit j:,d:,root:,edit rows:,edit t:,edit doc:,edit dst:)
+	if err!=0: return as_u64(err)<<32
+	return as_u64(root)
+
+pub fn gr_integer(j: Slice[u32],d: Slice[u8],i: u32) -> u64:
+	facets no_gc, fuel
+	var v: u64=0
+	let ok=gr_unsigned(j:,d:,i:,edit v:)
+	if not ok: return 0
+	return v

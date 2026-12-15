@@ -1,3 +1,46 @@
+fn cp_trace_compare(op, status, expected, start: u32, msg: Slice[u64], data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var pos=start
+	if op==51 or op==3 or (op>=5 and op<=8) or op==16 or op==17 or (op>=30 and op<=32) or op==20 or op==22 or op==25 or op==29 or (op>=47 and op<=49):
+		var extra: u32=1
+		if op==31 or op==32: extra=2
+		if expected<extra: return 0
+		for i in 0..<expected-extra:
+			if msg[i]!=data.read_u64_le(pos): return 0
+			pos+=8
+		if extra==2:
+			if msg[8]!=data.read_u64_le(pos): return 0
+			pos+=8
+		if msg[9]!=data.read_u64_le(pos): return 0
+		pos+=8
+		return pos
+	if op==26 or ((op==9 or op==4 or op==42) and status!=0):
+		if op==4 and expected==7:
+			for i in 0..<6:
+				if msg[i]!=data.read_u64_le(pos): return 0
+				pos+=8
+		else:
+			if expected!=1: return 0
+		if msg[9]!=data.read_u64_le(pos): return 0
+		pos+=8
+		return pos
+	for i in 0..<expected:
+		let want=data.read_u64_le(pos)
+		if msg[i]!=want: return 0
+		pos+=8
+	return pos
+
+fn cp_trace_fingerprint(s: CpIndexState, nodes: Arena[CpIndexNode], bytes: Arena[u8], expect: Slice[u8], n: u32) -> bool:
+	facets no_gc, fuel
+	var short: FixedArray[u64,1]=fixed_new()
+	short[0]=23
+	if cp_index_fingerprint(s:, nodes:, bytes:, edit dst: short.as_mut_slice())!=as_u64(n) or short[0]!=23: return false
+	var words: FixedArray[u64,255]=fixed_new()
+	if cp_index_fingerprint(s:, nodes:, bytes:, edit dst: words.as_mut_slice())!=as_u64(n): return false
+	for i in 0..<n:
+		if words[i]!=expect.read_u64_le(8*i): return false
+	return true
+
 fn cp_trace_armed(s, saved: CpIndexState, nodes: Arena[CpIndexNode], bytes: Arena[u8], undo: Arena[CpIndexUndo], key, expect: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	var dst=cp_index_empty()
@@ -101,6 +144,10 @@ fn cp_trace(data: Slice[u8]) -> u32:
 		for i in 0..<args:
 			msg[i]=data.read_u64_le(pos)
 			pos+=8
+		if op==53:
+			if not cp_trace_fingerprint(s:, nodes:, bytes:, expect: data.tail(pos), n: expected): return step*100+83
+			pos+=8*expected
+			continue
 		if op==41:
 			if not cp_trace_armed(s:, saved:, nodes:, bytes:, undo:, key: key.take(ends[0]), expect: key.tail(ends[0])): return step*100+81
 			continue
@@ -115,32 +162,8 @@ fn cp_trace(data: Slice[u8]) -> u32:
 		else:
 			actual=OWNER_SEND()
 		if actual!=status: return step*100+90+actual
-		if op==51 or op==3 or (op>=5 and op<=8) or op==16 or op==17 or (op>=30 and op<=32) or op==20 or op==22 or op==25 or op==29 or (op>=47 and op<=49):
-			var extra: u32=1
-			if op==31 or op==32: extra=2
-			if expected<extra: return step*100+10
-			for i in 0..<expected-extra:
-				if msg[i]!=data.read_u64_le(pos): return step*100+i+1
-				pos+=8
-			if extra==2:
-				if msg[8]!=data.read_u64_le(pos): return step*100+9
-				pos+=8
-			if msg[9]!=data.read_u64_le(pos): return step*100+10
-			pos+=8
-			continue
-		if op==26 or ((op==9 or op==4 or op==42) and status!=0):
-			if op==4 and expected==7:
-				for i in 0..<6:
-					if msg[i]!=data.read_u64_le(pos): return step*100+i+1
-					pos+=8
-			else:
-				if expected!=1: return step*100+10
-			if msg[9]!=data.read_u64_le(pos): return step*100+10
-			pos+=8
-			continue
-		for i in 0..<expected:
-			let want=data.read_u64_le(pos)
-			if msg[i]!=want: return step*100+i+1
-			pos+=8
+		let next=cp_trace_compare(op:, status:, expected:, start: pos, msg: msg.as_slice(), data:)
+		if next==0: return step*100+1
+		pos=next
 	if step==0: return 1
 	return 0

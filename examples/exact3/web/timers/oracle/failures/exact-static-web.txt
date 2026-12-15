@@ -1,0 +1,205 @@
+     Running unittests src/lib.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/90e2c429f6c41fe9/out/exact_static_web-90e2c429f6c41fe9)
+
+running 572 tests
+test app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases ... FAILED
+concat size=32 visits=64 elapsed_ms=0.6903889999999997
+concat size=256 visits=512 elapsed_ms=0.28702000000000005
+concat size=256 visits=1024 elapsed_ms=0.5620779999999996
+seed refused: concat work 1024 exceeds 512
+test modules::local_tests::local_views_and_calls_pin_only_the_reached_packages_and_their_dependencies ... FAILED
+test modules::local_tests::value_snapshot_and_stream_are_both_carried_by_the_session ... FAILED
+test regions::data_split::tests::shop_splits_into_authenticated_modules_and_stays_compact ... FAILED
+
+failures:
+
+---- app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases stdout ----
+
+thread 'app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases' (1864554) panicked at web/src/app_data_esm.rs:1271:6:
+called `Result::unwrap()` on an `Err` value: "missing bin/esbuild under $HOME/.cache/exact/ts-tools/esbuild-0.28.2-tsc-7.0.2; set `EXACT_TS_TOOLS_DIR` to the TypeScript tools directory"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- modules::local_tests::local_views_and_calls_pin_only_the_reached_packages_and_their_dependencies stdout ----
+
+thread 'modules::local_tests::local_views_and_calls_pin_only_the_reached_packages_and_their_dependencies' (1869269) panicked at web/src/modules/local_tests.rs:101:5:
+assertion `left == right` failed: [Diagnostic { id: "web.input-invalid", class: Finding, severity: Error, message: "local/one: missing bin/esbuild under $HOME/.cache/exact/ts-tools/esbuild-0.28.2-tsc-7.0.2; set `EXACT_TS_TOOLS_DIR` to the TypeScript tools directory", range: None, lost: Some("No site is published."), expected: None, actual: None, related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Declare the package in app.json \"packages\" (or custom tag in \"modules\") and provide its web module under modules/web/index.js or modules/packages/", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
+  left: Findings
+ right: Pass
+
+---- modules::local_tests::value_snapshot_and_stream_are_both_carried_by_the_session stdout ----
+
+thread 'modules::local_tests::value_snapshot_and_stream_are_both_carried_by_the_session' (1869535) panicked at web/src/modules/local_tests.rs:191:5:
+assertion `left == right` failed: [Diagnostic { id: "web.input-invalid", class: Finding, severity: Error, message: "local/meter: missing bin/esbuild under $HOME/.cache/exact/ts-tools/esbuild-0.28.2-tsc-7.0.2; set `EXACT_TS_TOOLS_DIR` to the TypeScript tools directory", range: None, lost: Some("No site is published."), expected: None, actual: None, related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Declare the package in app.json \"packages\" (or custom tag in \"modules\") and provide its web module under modules/web/index.js or modules/packages/", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
+  left: Findings
+ right: Pass
+
+---- regions::data_split::tests::shop_splits_into_authenticated_modules_and_stays_compact stdout ----
+
+thread 'regions::data_split::tests::shop_splits_into_authenticated_modules_and_stays_compact' (1876015) panicked at web/src/regions/data_split_tests.rs:891:5:
+assertion `left == right` failed: [Diagnostic { id: "web.input-invalid", class: Finding, severity: Error, message: "local/item-code: missing bin/esbuild under $HOME/.cache/exact/ts-tools/esbuild-0.28.2-tsc-7.0.2; set `EXACT_TS_TOOLS_DIR` to the TypeScript tools directory", range: None, lost: Some("No site is published."), expected: None, actual: None, related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Declare the package in app.json \"packages\" (or custom tag in \"modules\") and provide its web module under modules/web/index.js or modules/packages/", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
+  left: 1
+ right: 0
+
+
+failures:
+    app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases
+    modules::local_tests::local_views_and_calls_pin_only_the_reached_packages_and_their_dependencies
+    modules::local_tests::value_snapshot_and_stream_are_both_carried_by_the_session
+    regions::data_split::tests::shop_splits_into_authenticated_modules_and_stays_compact
+
+test result: FAILED. 451 passed; 4 failed; 117 ignored; 0 measured; 0 filtered out; finished in 122.32s
+
+error: test failed, to rerun pass `-p exact-static-web --lib`
+error: 1 target failed:
+    `-p exact-static-web --lib`
+   Compiling exact-static-web v0.1.0 ($TMPDIR/linked/web)
+    Finished `test` profile [unoptimized] target(s) in 14.68s
+     Running tests/authored_data.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/105e25489db4bbf2/out/authored_data-105e25489db4bbf2)
+
+running 15 tests
+test snapshot_constant_data_preserves_delivery ... FAILED
+test every_browser_fixture_script_parses_without_a_browser ... FAILED
+
+failures:
+
+---- snapshot_constant_data_preserves_delivery stdout ----
+
+thread 'snapshot_constant_data_preserves_delivery' (1889696) panicked at web/tests/authored_data.rs:1145:5:
+assertion `left == right` failed
+  left: [["404.html eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "index.html a3f15afb84e41103be4114a43033291ff68fe688da1728813c9821036ebee0ad", "routes.json 1705165c75dd510aa390b77336353efa49e02e699055f4b4690d81c93a49af8a"], ["404.html eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "index.html a3f15afb84e41103be4114a43033291ff68fe688da1728813c9821036ebee0ad", "provenance.json e9c94f4f4ad0730956cbcc2b422453f4ad328785659dfa41a6a7f7bcb1babcea", "routes.json 1705165c75dd510aa390b77336353efa49e02e699055f4b4690d81c93a49af8a"]]
+ right: [["404.html eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "index.html a3f15afb84e41103be4114a43033291ff68fe688da1728813c9821036ebee0ad", "routes.json 1705165c75dd510aa390b77336353efa49e02e699055f4b4690d81c93a49af8a"], ["404.html eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "index.html a3f15afb84e41103be4114a43033291ff68fe688da1728813c9821036ebee0ad", "provenance.json 2cdb808ee9d8604e31b9e1bfadb4a0dc54a00671467503fda8584e135dec592c", "routes.json 1705165c75dd510aa390b77336353efa49e02e699055f4b4690d81c93a49af8a"]]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- every_browser_fixture_script_parses_without_a_browser stdout ----
+
+thread 'every_browser_fixture_script_parses_without_a_browser' (1888574) panicked at web/tests/authored_data.rs:663:5:
+error: Cannot find module 'rolldown/parseAst' from '$TMPDIR/linked/web/[eval]'
+
+Bun v1.3.12 (Linux x64)
+
+
+
+failures:
+    every_browser_fixture_script_parses_without_a_browser
+    snapshot_constant_data_preserves_delivery
+
+test result: FAILED. 12 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 9.69s
+
+error: test failed, to rerun pass `-p exact-static-web --test authored_data`
+     Running tests/browser_fixture.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/eab954bb291df41b/out/browser_fixture-eab954bb291df41b)
+
+running 11 tests
+test counter_closure_ratchet ... FAILED
+test seeded_client_hangup_keeps_the_next_request_alive ... FAILED
+test seeded_idle_client_does_not_block_server_shutdown ... FAILED
+test seeded_active_browser_steps ... FAILED
+test seeded_text_geometry has been running for over 60 seconds
+test seeded_text_geometry ... FAILED
+
+failures:
+
+---- counter_closure_ratchet stdout ----
+counter document: 1262 raw, 495 Brotli
+
+thread 'counter_closure_ratchet' (1892436) panicked at web/tests/browser_fixture.rs:827:9:
+counter.brotli = 495
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- seeded_client_hangup_keeps_the_next_request_alive stdout ----
+
+thread 'seeded_client_hangup_keeps_the_next_request_alive' (1892622) panicked at web/tests/browser_fixture.rs:593:56:
+called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
+
+---- seeded_idle_client_does_not_block_server_shutdown stdout ----
+
+thread 'seeded_idle_client_does_not_block_server_shutdown' (1892812) panicked at web/tests/browser_fixture.rs:545:56:
+called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
+
+---- seeded_active_browser_steps stdout ----
+
+thread 'seeded_active_browser_steps' (1892576) panicked at web/tests/browser_fixture.rs:873:5:
+bun test v1.3.12 (700fc117)
+
+running 1 test
+test std_site ... FAILED
+
+failures:
+
+failures:
+    std_site
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 2.67s
+
+
+web/tests/browser.test.mjs:
+
+thread 'std_site' (1892687) panicked at web/tests/browser_fixture.rs:288:56:
+called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+36 |   let timer,active=true;
+37 |   const reading=(async()=>{
+38 |     while(active){
+39 |       try{return (await Bun.file(file).text()).trim();}
+40 |       catch(error){if(error.code!=='ENOENT')throw error;}
+41 |       if(child.exitCode!==null)throw Error(`browser_fixture exited before readiness: ${child.exitCode}`);
+                                          ^
+error: browser_fixture exited before readiness: 101
+      at <anonymous> ($TMPDIR/linked/web/tests/browser.test.mjs:41:38)
+      at async fixtureAddress ($TMPDIR/linked/web/tests/browser.test.mjs:45:28)
+      at async <anonymous> ($TMPDIR/linked/web/tests/browser.test.mjs:89:16)
+(fail) (unnamed) [2823.02ms]
+103 |       let timer;
+104 |       try {
+105 |         const code=await Promise.race([serverExit,new Promise((_,reject)=>{
+106 |           timer=setTimeout(()=>{server.kill('SIGKILL');reject(Error('browser_fixture did not exit after its stop request'));},5000);
+107 |         })]);
+108 |         expect(code).toBe(0);
+                           ^
+error: expect(received).toBe(expected)
+
+Expected: 0
+Received: 101
+
+      at <anonymous> ($TMPDIR/linked/web/tests/browser.test.mjs:108:22)
+(fail) (unnamed) [49.00ms]
+
+ 0 pass
+ 2 fail
+ 1 expect() calls
+Ran 2 tests across 1 file. [2.93s]
+
+
+---- seeded_text_geometry stdout ----
+
+thread 'seeded_text_geometry' (1892840) panicked at web/tests/browser_fixture.rs:790:9:
+assertion `left == right` failed: bun test v1.3.12 (700fc117)
+
+web/tests/browser.test.mjs:
+   Compiling ring v0.17.14
+   Compiling exact-trust v0.1.0 ($TMPDIR/linked/trust)
+   Compiling exact-delivery v0.1.0 ($TMPDIR/linked/delivery)
+   Compiling exact-static-web v0.1.0 ($TMPDIR/linked/web)
+killed 1 dangling process
+(fail) (unnamed) [60001.33ms]
+  ^ a beforeEach/afterEach hook timed out for this test.
+
+ 0 pass
+ 1 fail
+Ran 1 test across 1 file. [60.10s]
+
+  left: false
+ right: true
+
+
+failures:
+    counter_closure_ratchet
+    seeded_active_browser_steps
+    seeded_client_hangup_keeps_the_next_request_alive
+    seeded_idle_client_does_not_block_server_shutdown
+    seeded_text_geometry
+
+test result: FAILED. 5 passed; 5 failed; 1 ignored; 0 measured; 0 filtered out; finished in 64.36s
+
+error: test failed, to rerun pass `-p exact-static-web --test browser_fixture`
+error: 2 targets failed:
+    `-p exact-static-web --test authored_data`
+    `-p exact-static-web --test browser_fixture`

@@ -14,10 +14,74 @@ fn tag(kind: &InputKind) -> u8 {
         InputKind::Contact(..) => 7,
     }
 }
-// Marshal the permutation emitted by K. Handles are single-use.
-fn materialize<T>(rows: &mut Vec<T>, value: T, order: &[u32]) {
-    let mut loan: Vec<_> = rows.drain(..).chain([value]).map(Some).collect();
-    rows.extend(order.iter().map(|&i| loan[i as usize].take().unwrap()));
+// A provider lends just the tick selected by K. The decoded table
+// has the same stable order as the argument subset of pending events.
+fn position(n: usize, at: Tick, tick: impl Fn(usize) -> Tick) -> usize {
+    let mut search = k::gc_queue_search(n.try_into().unwrap()).unwrap();
+    while search.lo != search.hi {
+        let reply = tick(search.probe.try_into().unwrap());
+        assert!(k::gc_queue_reply(&mut search, reply.0, at.0).unwrap());
+    }
+    search.lo.try_into().unwrap()
+}
+
+fn same_name(a: &str, b: &str) -> bool {
+    let mut left = a.as_bytes().chunks(65536);
+    let mut right = b.as_bytes().chunks(65536);
+    loop {
+        match (left.next(), right.next()) {
+            (None, None) => return true,
+            (a, b) => {
+                if !k::gc_queue_name_part(a.unwrap_or_default(), b.unwrap_or_default()).unwrap() {
+                    return false;
+                }
+            }
+        }
+    }
+}
+
+fn press_request(pending: &Pending, player: Player, name: &str, fault: u32) -> u32 {
+    let mut names: Vec<&str> = Vec::new();
+    let buffered = pending.presses.iter().map(|p| (p.0, p.1.as_str()));
+    let queued = pending.queue.iter().filter_map(|e| match &e.kind {
+        InputKind::Pressed(n) => Some((e.player, n.as_str())),
+        _ => None,
+    });
+    for (owner, n) in buffered.chain(queued) {
+        let same = same_name(name, n);
+        let duplicate = names.iter().any(|old| same_name(old, n));
+        match k::gc_queue_press_note(
+            player.0,
+            owner.0,
+            same,
+            duplicate,
+            names.len().try_into().unwrap(),
+        )
+        .unwrap()
+        {
+            10 => return 0,
+            1 => names.push(n),
+            0 => (),
+            _ => unreachable!(),
+        }
+    }
+    k::gc_queue_press_limit(names.len().try_into().unwrap(), fault).unwrap()
+}
+
+fn stamped(stamp: k::GcQueueStamp, topic: &str, payload: Vec<u8>) -> InputEvent {
+    let kind = match stamp.tag {
+        4 => InputKind::Arguments(payload),
+        5 => InputKind::Message(Inbound {
+            topic: topic.into(),
+            payload,
+        }),
+        _ => unreachable!(),
+    };
+    InputEvent {
+        at: Tick(stamp.at),
+        player: Player(stamp.player),
+        kind,
+    }
 }
 
 impl Sim {
@@ -42,31 +106,28 @@ impl Sim {
 
     pub fn input(&mut self, event: InputEvent) -> Result<(), Refused> {
         self.whole();
-        let mut encoded = data::encode(&event);
-        // Trace clones preserve raw axis words even when saves canonicalize NaNs.
-        if let InputKind::Axis(_, words) = &event.kind {
-            let at = encoded.len() - 8;
-            for (dst, word) in encoded[at..].chunks_exact_mut(4).zip(words) {
-                dst.copy_from_slice(&word.to_bits().to_le_bytes());
-            }
-        }
-        let mut buffered = Writer::new();
-        if matches!(event.kind, InputKind::Pressed(_)) {
-            self.input.pending.presses.encode(&mut buffered);
-            self.input.pending.queue.encode(&mut buffered);
-        }
+        let topic = match &event.kind {
+            InputKind::Message(m) => &m.topic.as_bytes()[..m.topic.len().min(10)],
+            _ => &[][..],
+        };
         let t = self.trace.borrow();
-        let request = k::gc_sim_input(
-            &encoded,
+        let mut request = k::gc_queue_request(
+            event.at.0,
             self.world.tick,
+            tag(&event.kind).into(),
             t.active,
             t.capsule,
             crate::development::DELIVERY,
-            buffered.as_bytes(),
-            self.queue_fault(),
+            topic,
         )
         .unwrap();
         drop(t);
+        if request == 0 {
+            if let InputKind::Pressed(name) = &event.kind {
+                request =
+                    press_request(&self.input.pending, event.player, name, self.queue_fault());
+            }
+        }
         let mut args = None;
         match request {
             1 => {
@@ -133,73 +194,50 @@ impl Sim {
             0 => (),
             _ => panic!("invalid event loan"),
         }
-        self.install_input(event, &encoded, args, false)
+        self.install_input(event, args, false)
     }
 
     fn install_input(
         &mut self,
         event: InputEvent,
-        encoded: &[u8],
         args: Option<QueuedArgs>,
         bypass: bool,
     ) -> Result<(), Refused> {
         let fault = self.queue_fault();
-        let (ticks, tags): (Vec<_>, Vec<_>) = self
-            .input
-            .pending
-            .queue
-            .iter()
-            .map(|e| (e.at.0, tag(&e.kind)))
-            .unzip();
-        let mut events = vec![0; ticks.len() + 1];
-        let mut arguments = vec![0; self.queued.len() + 1];
-        let active = self.trace.borrow().active;
-        let plan = k::gc_queue_publish(
-            0,
-            event.at.0,
-            &ticks,
-            &tags,
-            self.queued.len().try_into().unwrap(),
-            args.is_some(),
-            bypass,
-            active,
-            self.queue_seed(),
-            &mut events,
-            &mut arguments,
-        )
-        .unwrap();
-        assert_eq!(plan.status, 0);
-        if plan.trace {
-            self.trace_input(encoded)
-        }
-        self.input
-            .moves
-            .retain(|held| !k::gc_queue_consume(encoded, &data::encode(held), fault).unwrap());
-        materialize(
-            &mut self.input.pending.queue,
-            event,
-            &events[..plan.events as usize],
-        );
-        if plan.arguments != 0 {
-            materialize(
-                &mut self.queued,
-                args.unwrap(),
-                &arguments[..plan.arguments as usize],
+        let pending = &self.input.pending.queue;
+        let slot = position(pending.len(), event.at, |i| pending[i].at);
+        let argument = args.map(|value| {
+            (
+                position(self.queued.len(), event.at, |i| self.queued[i].0),
+                value,
             )
+        });
+        let plan =
+            k::gc_queue_effects(bypass, self.trace.borrow().active, self.queue_seed()).unwrap();
+        if plan.trace {
+            self.trace_input(&event)
+        }
+        if !self.input.moves.is_empty() && k::gc_queue_pointer(tag(&event.kind).into()).unwrap() {
+            let encoded = data::encode(&event);
+            self.input
+                .moves
+                .retain(|held| !k::gc_queue_consume(&encoded, &data::encode(held), fault).unwrap());
+        }
+        self.input.pending.queue.insert(slot, event);
+        if let Some((before, value)) = argument {
+            self.queued.insert(before, value)
         }
         if !plan.refresh {
             return Ok(());
         }
-        let (ticks, bits): (Vec<_>, Vec<_>) =
-            self.queued.iter().map(|(t, _, p)| (t.0, *p as u8)).unzip();
-        let state = k::gc_queue_pause(
-            self.world.tick,
-            self.args_paused,
-            self.folded,
-            &ticks,
-            &bits,
-        )
-        .unwrap();
+        let mut state =
+            k::gc_queue_pause(self.world.tick, self.args_paused, self.folded, &[], &[]).unwrap();
+        for part in self.queued.chunks(1024) {
+            let (ticks, bits): (Vec<_>, Vec<_>) =
+                part.iter().map(|(t, _, p)| (t.0, u8::from(*p))).unzip();
+            state = k::gc_queue_pause(self.world.tick, state.paused, state.folded, &ticks, &bits)
+                .unwrap();
+        }
         self.paused = state.paused;
         self.folded = state.folded;
         Ok(())
@@ -214,20 +252,14 @@ impl Sim {
         .unwrap();
         assert!(request != 3, "`set_args` takes the game's own `Args` type");
         let payload = data::encode(&args);
-        let size = k::gc_queue_frame_loan(false, 0, payload.len().try_into().unwrap()).unwrap();
-        assert_ne!(size, 0, "input frame exceeds the queue loan");
-        let mut bytes = vec![0; size.try_into().unwrap()];
-        let n = k::gc_sim_set_args(&mut bytes, self.world.tick, true, &payload).unwrap();
-        assert_ne!(n, u32::MAX, "`set_args` takes the game's own `Args` type");
-        let event = data::decode(&bytes[..n as usize]).unwrap();
+        let event = stamped(
+            k::gc_queue_stamp(self.world.tick, false).unwrap(),
+            "",
+            payload,
+        );
         if request == 2 {
             return self
-                .install_input(
-                    event,
-                    &bytes,
-                    Some((self.tick(), Rc::new(args), false)),
-                    true,
-                )
+                .install_input(event, Some((self.tick(), Rc::new(args), false)), true)
                 .unwrap();
         }
         match self.input(event) {
@@ -239,16 +271,11 @@ impl Sim {
     pub fn send(&mut self, topic: &str, value: impl Data) -> Result<(), Refused> {
         self.whole();
         let payload = data::encode(&value);
-        let size = k::gc_queue_frame_loan(
-            true,
-            topic.len().try_into().unwrap(),
-            payload.len().try_into().unwrap(),
-        )
-        .unwrap();
-        assert_ne!(size, 0, "input frame exceeds the queue loan");
-        let mut bytes = vec![0; size.try_into().unwrap()];
-        let n = k::gc_sim_send(&mut bytes, self.world.tick, topic.as_bytes(), &payload).unwrap();
-        self.input(data::decode(&bytes[..n as usize]).unwrap())
+        self.input(stamped(
+            k::gc_queue_stamp(self.world.tick, true).unwrap(),
+            topic,
+            payload,
+        ))
     }
 
     pub fn is_paused(&self) -> bool {
@@ -286,23 +313,27 @@ impl Sim {
             _ => panic!("recordings exhausted"),
         }
     }
-    fn trace_input(&self, event: &[u8]) {
+    fn trace_input(&self, event: &InputEvent) {
         let mut t = self.trace.borrow_mut();
-        let plan = k::gc_queue_reserve(true, t.serial, 0, event.len().try_into().unwrap()).unwrap();
+        let plan = k::gc_queue_reserve(true, t.serial, 0, 0).unwrap();
         assert!(plan.status == 0, "input cursor exhausted");
-        let mut page = vec![0; plan.used as usize];
-        let result =
-            k::gc_queue_trace(&mut page, 0, true, t.serial, self.world.tick, event).unwrap();
+        let mut page = [0; 20];
+        let result = k::gc_queue_trace(&mut page, 0, true, t.serial, self.world.tick, &[]).unwrap();
         assert_eq!(result.status, 0);
-        Rc::make_mut(&mut t.log).push(page);
+        Rc::make_mut(&mut t.log).push((page, event.clone()));
         t.live.serial = result.serial;
     }
     pub fn input_cursor(&self) -> usize {
         let t = self.trace.borrow();
-        k::gc_sim_input_cursor(t.log.last().map(Vec::as_slice).unwrap_or_default())
-            .unwrap()
-            .try_into()
-            .unwrap()
+        k::gc_sim_input_cursor(
+            t.log
+                .last()
+                .map(|(page, _)| page.as_slice())
+                .unwrap_or_default(),
+        )
+        .unwrap()
+        .try_into()
+        .unwrap()
     }
     #[cfg(debug_assertions)]
     pub fn input_log_usage(&self) -> (usize, usize) {
@@ -313,13 +344,12 @@ impl Sim {
         let t = self.trace.borrow();
         let mut remaining = since as u64;
         let mut rows = Vec::new();
-        for page in t.log.iter() {
+        for (page, event) in t.log.iter() {
             let view = k::gc_queue_page(page, remaining).unwrap();
             assert_eq!(view.status, 0);
             remaining = view.remaining;
             if view.first != 0 {
-                let payload = &page[view.first as usize..][..view.length as usize];
-                rows.push((Tick(view.tick), data::decode(payload).unwrap()));
+                rows.push((Tick(view.tick), event.clone()));
             }
         }
         match k::gc_queue_end(remaining, self.queue_seed()).unwrap() {
@@ -333,7 +363,7 @@ impl Sim {
         let skip = k::gc_queue_skip_release(self.queue_seed()).unwrap();
         let plan = k::gc_sim_release_inputs(&[], through.0, self.confirmed, skip).unwrap();
         assert!(plan.status == 0, "confirm input before releasing its log");
-        Rc::make_mut(&mut t.log).retain(|page| {
+        Rc::make_mut(&mut t.log).retain(|(page, _)| {
             k::gc_sim_release_inputs(page, through.0, self.confirmed, skip)
                 .unwrap()
                 .length

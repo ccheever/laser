@@ -4,10 +4,8 @@ No shared descriptor change required for call classification. Import
 `web_call_check(f: u8) -> u32` or `web_call_can_refuse(f: u8) -> bool`.
 Tags 0 through 3 follow CallCheck. Invalid ordinals return 4.
 
-The order file joins base digest to access its private compressor.
-Normalize indentation of joined chunks with expandtabs(2) before building.
-The group check does this on the scratch copy. The upstream digest uses
-two spaces while most web sources use tabs.
+The parent joiner now normalizes indentation. Lower joins digest directly
+from the base 006 vendor and no longer needs a separate join copy.
 
 The facts view needed for web_lower is the ordered instruction list
 (pc, opcode, first operand, raw f64 bits or text byte length), a range

@@ -46,3 +46,58 @@ pub fn web_events_wire(helper, src, hook, attached: Slice[u8], edit dst: Slice[u
 	let n=web_events_replace(src:, hook:, value: attached, edit dst: dst.tail_mut(helper.len))
 	if n<0: return n
 	return as_i64(helper.len)+n
+
+@export_abi
+pub fn web_events_hook_error(anchor: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var pos: i64=0
+	let _=web_events_put(edit dst:, edit pos:, s: b"event attachment needs exactly one ")
+	let _=web_events_debug(text: anchor, edit dst:, edit pos:)
+	let _=web_events_put(edit dst:, edit pos:, s: b" hook; restore the DOM attachment seam")
+	return pos
+
+@export_abi
+pub fn web_events_anchor(mode, step: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if mode==0:
+		if step==0: return web_events_copy(s: b"/*events.begin*/", edit dst:)
+		if step==1: return web_events_copy(s: b"/*events.commit*/", edit dst:)
+		if step==2: return web_events_copy(s: b"/*events.after-dialog*/", edit dst:)
+		if step==3: return web_events_copy(s: b"/*events.refuse*/", edit dst:)
+	if mode==1:
+		if step==0: return web_events_copy(s: b"/*turn.command-entry*/", edit dst:)
+		if step==1: return web_events_copy(s: b"/*turn.command-begin*/", edit dst:)
+		if step==2: return web_events_copy(s: b"/*turn.commands*/", edit dst:)
+		if step==3: return web_events_copy(s: b"/*turn.effects*/", edit dst:)
+		if step==4: return web_events_copy(s: b"/*turn.commit*/", edit dst:)
+		if step==5: return web_events_copy(s: b"/*turn.rollback*/", edit dst:)
+		if step==6: return web_events_copy(s: b"/*turn.abort*/", edit dst:)
+	return -3
+
+// The two template families share the exactly-once contract. An anchor
+// is checked after all preceding replacements. A negative status below
+// -9 names the first missing or duplicate anchor. Retry only on -1.
+@export_abi
+pub fn web_events_patch(mode, a, b, c: u32, source: Slice[u8], edit scratch: Slice[u8], edit value: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if mode>1: return -3
+	var anchor: FixedArray[u8, 32]=fixed_new()
+	var n=web_events_copy(s: source, edit dst: scratch)
+	if n<0: return n
+	let limit=4+mode*3
+	for i in 0..<limit:
+		let len=web_events_anchor(mode:, step: i, edit dst: anchor.as_mut_slice())
+		if len<0: return len
+		var size: i64=0
+		if mode==0:
+			size=web_events_retirement(step: i, hover: a, blur: b, dialog: c, edit dst: value)
+		else:
+			size=web_commands_turn(bits: a, scoped: b, stack: c, step: i, edit dst: value)
+		if size<0: return size
+		n=web_events_replace(src: scratch.take(as_u32(n)), hook: anchor.as_slice().take(as_u32(len)), value: value.take(as_u32(size)), edit dst:)
+		if n==-4: return -10-as_i64(i)
+		if n<0: return n
+		if i+1<limit:
+			n=web_events_copy(s: dst.take(as_u32(n)), edit dst: scratch)
+			if n<0: return n
+	return n

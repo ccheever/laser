@@ -49,7 +49,7 @@ fn gc_view_keep(view: GcView) -> GcKeptView:
 @export_abi
 pub fn gc_views_same_save(saved, other: Slice[u8]) -> bool:
 	if saved.len!=other.len: return false
-	return saved.eq_at(0,other)
+	return gc_views_match(bytes: saved, first: 0, needle: other)
 
 fn gc_kept_view_transfer(edit kept: GcKeptView, source, target: GcViewsBoundary, saved, other: Slice[u8]) -> u32:
 	let reason=gc_views_transfer(same_history: kept.attached and kept.history.stamp==source.history.stamp, current_generation: kept.generation.stamp==source.generation.stamp, configured: kept.configured and kept.configuration==source.tick)
