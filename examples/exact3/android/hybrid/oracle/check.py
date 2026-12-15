@@ -155,7 +155,7 @@ def modules():
         assert latest[-1].name in same
     elif "KMUTATE_ROOT" not in os.environ:
         raise SystemExit("missing published base snapshot")
-    for path in [base, ROOT / "types.lsrk", *sorted((ROOT / "lead").glob("*.lsrk"))]:
+    for path in [base, ROOT / "types.lsrk", ROOT / "delta/rgba.lsrk", *sorted((ROOT / "lead").glob("*.lsrk"))]:
         shutil.copyfile(path, WORK / path.name)
     scene = ROOT / "vendor/scene/bytes.lsrk"
     with (WORK / "hints.lsrk").open("a") as sink:

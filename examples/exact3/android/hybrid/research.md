@@ -59,8 +59,8 @@ search on a sorted loan of eleven-word records. The adapter lends the
 entire table, leaving lookup and absence to K. Use the scene provider
 when available. The unchanged scene/bytes.lsrk supplies the private
 little-endian writer by a scratch join. Its types file is vendored
-unchanged. ah_fields_argb is the local rotation until the delta group
-publishes rgba_to_argb. The probe covered actual search, decimal,
+unchanged. The delta group now supplies the shared colour rotation
+ah_delta_rgba_to_argb. The probe covered actual search, decimal,
 captured-submit and reveal/conceal plans plus a recoloured scene
 through Producer::walked. Rust still constructs the scene and owns the
 unported Session. Projecting the whole table per node in the adapter
@@ -160,7 +160,7 @@ or a real downstream package. The joint trial below adds navigation.
 ## Mechanical mutation results
 
 Each file was exercised with kmutate and the committed replay for that
-behavior. The four final reports contain 587 edits. The 579 refusals
+behavior. The four final reports contain 577 edits. The 569 refusals
 include compile checks, assertion failures and nontermination stopped
 by a per-process CPU cap. The tool reported no wall timeouts. Its
 nonzero exit on UTF-16 and hints reports eight survivors. The six UTF-16
@@ -172,7 +172,7 @@ See [mutation-survivors.tsv](mutation-survivors.tsv) for each argument.
 |---|---:|---:|---:|
 | [Traits](oracle/traits.tsv) | 107 | 107 | 0 |
 | [UTF-16](oracle/utf16.tsv) | 108 | 102 | 6 |
-| [Frame projection](oracle/hints.tsv) | 124 | 122 | 2 |
+| [Frame projection](oracle/hints.tsv) | 114 | 112 | 2 |
 | [Reconciliation](oracle/reconcile.tsv) | 248 | 248 | 0 |
 
 Rerun the whole set with `./check.sh audit`. The usual `./check.sh`

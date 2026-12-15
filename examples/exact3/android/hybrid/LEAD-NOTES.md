@@ -48,8 +48,8 @@ Use the return value of ah_entries_delta_encode_entries_tail as a byte
 count. Empty entries add no header. For nonempty entries reserve eight
 bytes plus 36 per row. A short loan returns -1 before writing anything.
 Use the revision's own columns, popped visits and selected orders for
-extraction and incoming flags. The two field stand-ins remain local
-until the scene field catalogue and ah_delta_rgba_to_argb are available.
+extraction and incoming flags. The colour rotation is in delta/rgba.lsrk. The field lookup remains local
+until the scene field catalogue is available.
 
 ## Joined check at 3b5476346
 
