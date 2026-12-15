@@ -14,3 +14,10 @@ calibrate.lsrk
 notes.lsrk
 drive.lsrk
 classes.lsrk
+vendor/api/model.lsrk
+vendor/api/types.lsrk
+vendor/api/viewport.lsrk
+lib.lsrk
+examples.lsrk
+compare.lsrk
+accounting.lsrk

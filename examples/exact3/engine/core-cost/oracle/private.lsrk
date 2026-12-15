@@ -141,3 +141,124 @@ pub fn test_cc_scene() -> bool:
 	a[2]=3.0
 	if cc_compare(a: a.as_slice(), b: b.as_slice())!=4294967298: return false
 	return cc_point(x: 3.0, w: 4.0, i: 3)==5.0 and cc_point(x: 3.0, w: 4.0, i: 6)==7.015625
+
+pub fn test_cc_invalid_inputs() -> bool:
+	facets fuel
+	var d: FixedArray[u8, 320]=fixed_new()
+	if cc_source(mode: 6, step: 1, s: CC_KEY, edit dst: d.as_mut_slice())!=EC_SHORT: return false
+	if cc_source(mode: 7, step: 1, s: b"for item in list key=item.id:\nfor item in list key=item.id:\n", edit dst: d.as_mut_slice())!=EC_SHORT: return false
+	var ends: FixedArray[u32, 1]=fixed_new()
+	ends[0]=3
+	if cc_held(labels: b"foo", ends: ends.as_slice(), suffix: b"oo", again: false)!=0: return false
+	ends[0]=4
+	return cc_held(labels: b"foo", ends: ends.as_slice(), suffix: b"foo", again: false)==0xffffffffffffffff
+
+pub fn test_cc_build() -> bool:
+	facets fuel
+	var d: FixedArray[u8, 6]=fixed_new()
+	if cc_product(i: 0, edit dst: d.as_mut_slice())!=5 or not d.as_slice().eq_at(0,b"hello"): return false
+	if cc_product(i: 1, edit dst: d.as_mut_slice())!=261 or not d.as_slice().eq_at(0,b"press"): return false
+	if cc_product(i: 2, edit dst: d.as_mut_slice())!=65540 or not d.as_slice().eq_at(0,b"rows"): return false
+	if cc_product(i: 3, edit dst: d.as_mut_slice())!=66054 or not d.as_slice().eq_at(0,b"scroll"): return false
+	if cc_product(i: 4, edit dst: d.as_mut_slice())!=66310 or not d.as_slice().eq_at(0,b"parent"): return false
+	if cc_product(i: 5, edit dst: d.as_mut_slice())!=66564 or not d.as_slice().eq_at(0,b"list"): return false
+	if cc_product(i: 6, edit dst: d.as_mut_slice())!=66822 or not d.as_slice().eq_at(0,b"window"): return false
+	if cc_product(i: 7, edit dst: d.as_mut_slice())!=131077 or not d.as_slice().eq_at(0,b"notes"): return false
+	if cc_product(i: 8, edit dst: d.as_mut_slice())!=EC_SHORT: return false
+	if cc_product(i: 3, edit dst: d.as_mut_slice().take_mut(5))!=EC_SHORT: return false
+	if cc_session(true)!=1 or cc_session(false)!=7: return false
+	return cc_viewport(field: 0, font: 16.0)==390.0 and cc_viewport(field: 1, font: 16.0)==844.0 and cc_viewport(field: 2, font: 16.0)==16.0
+
+pub fn test_cc_counters() -> bool:
+	facets fuel
+	var d: FixedArray[u64, 6]=fixed_new()
+	let s=b"C { a :  43, ignored: b, x: 0 }"
+	if cc_counter(s:, edit dst: d.as_mut_slice())!=2: return false
+	if d[0]!=4 or d[1]!=1 or d[2]!=43 or d[3]!=25 or d[4]!=1 or d[5]!=0: return false
+	if cc_counter(s:, edit dst: d.as_mut_slice().take_mut(5))!=EC_SHORT: return false
+	if cc_counter(s: b"\xff", edit dst: d.as_mut_slice())!=EC_SHORT: return false
+	return cc_delta(name: b"layout.", before: 8, after: 3)==3 and cc_delta(name: b"layout", before: 8, after: 3)==-5 and cc_delta(name: b"scene.a", before: 4, after: 4)==0
+
+pub fn test_cc_launch() -> bool:
+	facets fuel
+	if cc_launch(b"baseline") or not cc_launch(b"baseline!"): return false
+	var d: FixedArray[u8, 80]=fixed_new()
+	let n=cc_report(instructions: 123, ns: 456, edit dst: d.as_mut_slice())
+	let s=b"{\x22engine_instructions\x22:123,\x22main_to_frame_ns\x22:456}"
+	if n!=s.len or not d.as_slice().eq_at(0,s): return false
+	if cc_metric(size: 12.0, bytes: 3, field: 0)!=18.0 or cc_metric(size: 12.0, bytes: 3, field: 1)!=12.0 or cc_metric(size: 12.0, bytes: 3, field: 2)!=9.0: return false
+	for i in 0..<7:
+		var step: u32=0
+		var turns: u32=0
+		for j in 0..<10:
+			step=cc_example(which: i, step:, success: turns==0 or step!=7)
+			if j==0 and ((step==1)!=(i==0)): return false
+			if step==8: turns+=1
+			if step==9: break
+			if step==10: return false
+		if turns!=1 or step!=9: return false
+	if cc_example(which: 7, step: 0, success: true)!=10: return false
+	if cc_example(which: 6, step: 5, success: false)!=10 or cc_example(which: 6, step: 6, success: false)!=7: return false
+	if cc_example(which: 0, step: 7, success: false)!=10 or cc_example(which: 0, step: 8, success: false)!=10: return false
+	return cc_example(which: 6, step: 9, success: true)==0
+
+pub fn test_cc_edges() -> bool:
+	if cc_point(x: 3.0, w: 4.0, i: 0)!=2.984375: return false
+	if cc_point(x: 3.0, w: 4.0, i: 1)!=3.0: return false
+	if cc_point(x: 3.0, w: 4.0, i: 2)!=3.015625: return false
+	if cc_point(x: 3.0, w: 4.0, i: 4)!=6.984375: return false
+	return cc_point(x: 3.0, w: 4.0, i: 5)==7.0
+
+pub fn test_cc_boundary() -> bool:
+	facets fuel
+	var d: FixedArray[u64, 3]=fixed_new()
+	if cc_counter(s: b" ", edit dst: d.as_mut_slice())!=0: return false
+	if cc_example(which: 6, step: 8, success: true)!=7: return false
+	return cc_example(which: 5, step: 8, success: true)==9
+
+pub fn test_cc_lines() -> bool:
+	facets fuel
+	var offsets: FixedArray[u32, 6]=fixed_new()
+	var order: FixedArray[u32, 5]=fixed_new()
+	var temp: FixedArray[u32, 5]=fixed_new()
+	offsets[1]=2
+	offsets[2]=3
+	offsets[3]=3
+	offsets[4]=5
+	offsets[5]=7
+	let s=b"xxbxxba"
+	if not cc_sort(text: s, offsets: offsets.as_slice(), edit order: order.as_mut_slice(), edit temp: temp.as_mut_slice()): return false
+	if order[0]!=2 or order[1]!=1 or order[2]!=4 or order[3]!=0 or order[4]!=3: return false
+	if cc_sort(text: s, offsets: offsets.as_slice(), edit order: order.as_mut_slice(), edit temp: temp.as_mut_slice().take_mut(4)): return false
+	if cc_difference(a: s, left: offsets.as_slice(), b: s, right: offsets.as_slice())!=EC_SHORT: return false
+	if cc_difference(a: s, left: offsets.as_slice(), b: b"xxbxxbc", right: offsets.as_slice())!=4: return false
+	if cc_difference(a: s, left: offsets.as_slice(), b: b"xxb", right: offsets.as_slice().take(4))!=EC_SHORT: return false
+	if cc_difference(a: s, left: offsets.as_slice(), b: b"xx\xc2\x80xba", right: offsets.as_slice())!=EC_SHORT-1: return false
+	offsets[3]=2
+	return not cc_sort(text: s, offsets: offsets.as_slice(), edit order: order.as_mut_slice(), edit temp: temp.as_mut_slice())
+
+pub fn test_cc_meter() -> bool:
+	facets fuel
+	if cc_meter(supported: true, extract: false)!=1 or cc_meter(supported: false, extract: true)!=2 or cc_meter(supported: false, extract: false)!=0: return false
+	var s: FixedArray[u64, 3]=fixed_new()
+	if cc_publish(bytes: 3, changes: 4, edit sample: s.as_mut_slice().take_mut(2)): return false
+	if not cc_publish(bytes: 3, changes: 4, edit sample: s.as_mut_slice()): return false
+	if cc_publish(bytes: 0xfffffffffffffffd, changes: 1, edit sample: s.as_mut_slice()): return false
+	if cc_publish(bytes: 2, changes: 0xfffffffffffffffc, edit sample: s.as_mut_slice()): return false
+	if not cc_publish(bytes: 0xfffffffffffffffc, changes: 0xfffffffffffffffb, edit sample: s.as_mut_slice()): return false
+	if s[0]!=0xffffffffffffffff or s[1]!=0xffffffffffffffff or s[2]!=2: return false
+	s[2]=0xffffffffffffffff
+	if cc_publish(bytes: 0, changes: 0, edit sample: s.as_mut_slice()): return false
+	if cc_decoder_sample(i: 1, best: 9, instructions: 7)!=9 or cc_decoder_sample(i: 2, best: 9, instructions: 7)!=7: return false
+	if cc_decoder_sample(i: 8, best: 9, instructions: 6)!=6 or cc_decoder_sample(i: 9, best: 9, instructions: 6)!=9: return false
+	if cc_decoder_sample(i: 3, best: 8, instructions: 9)!=8: return false
+	if cc_work(count: 0, method: b"", expected: b"GET", url: b"", suffix: b"x")!=1: return false
+	if cc_work(count: 1, method: b"GET", expected: b"PATCH", url: b"x", suffix: b"x")!=2: return false
+	if cc_work(count: 1, method: b"GET", expected: b"GET", url: b"", suffix: b"x")!=3: return false
+	if cc_work(count: 1, method: b"GET", expected: b"GET", url: b"xy", suffix: b"x")!=3: return false
+	return cc_work(count: 1, method: b"GET", expected: b"GET", url: b"x", suffix: b"x")==0
+
+pub fn test_cc_drain() -> bool:
+	if cc_drain(step: 0, revision: false)!=1 or cc_drain(step: 3, revision: true)!=1: return false
+	if cc_drain(step: 1, revision: false)!=0 or cc_drain(step: 1, revision: true)!=2: return false
+	return cc_drain(step: 2, revision: true)==3

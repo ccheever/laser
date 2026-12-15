@@ -31,6 +31,12 @@ cat "$w/library.lsrk" "$w/tests" > "$w/replay.lsrk"
 sed 's/whole==units/whole!=units/' "$w/replay.lsrk" > "$w/fault.lsrk"
 if "$LASER" test "$w/fault.lsrk" > "$w/fault" 2>&1; then exit 1; fi
 grep -m1 'test_cc_grid' "$w/fault"
+sed 's/^pub fn test_cc_/@export_abi\
+pub fn test_cc_/' "$w/replay.lsrk" > "$w/wtests.lsrk"
+"$LASER" build "$w/wtests.lsrk" --lean --release --target=wasm32 -o "$w/tests.wasm"
+node oracle/wasm.js "$w/tests.wasm" | tee "$w/wasm-tests"
+bash oracle/generated.sh | tee "$w/gen"
 bash oracle/km.sh $(grep -v vendor modules)
+python3 oracle/validate.py
 bash oracle/integrate.sh
 python3 oracle/evidence.py

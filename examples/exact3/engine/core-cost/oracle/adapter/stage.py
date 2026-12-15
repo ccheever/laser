@@ -69,7 +69,7 @@ d=block(d,'pub fn consecutive','#[derive(Clone, Copy, Debug, PartialEq, Eq)]')
 save('drive',d[:d.index('/// A shown text')] + frag('drive'))
 # Distinct Cargo units prevent reuse across identical package names and timestamps.
 with (base/'Cargo.toml').open('a') as f:
-    f.write('\n[features]\ndefault = ["k-adapter"]\nk-adapter = []\n')
+    f.write('\n[features]\ndefault = ["k-adapter"]\nk-adapter = []\nbypass = []\n')
 c=block(read('classes'),'impl Identities','/// A scene',frag('classes'))
 c=c.replace('pub struct Identities(BTreeMap<u32, u32>);','pub struct Identities(BTreeMap<u32, u32>, Vec<u64>);')
 c=c.replace('fn normal(t:', 'fn normal(map: &mut [u64], t:').replace('normal(reference,','normal(&mut self.reference.1, reference,').replace('normal(core,','normal(&mut self.core.1, core,')
@@ -91,3 +91,49 @@ c=block(c,'let mut worst =','if worst.0', '''let coords=|n:&Normal|n.geometry.it
 c=block(c,'let u = 1. / 64.;','let points =','''let axis=|x,w|std::array::from_fn::<_,7,_>(|i|crate::k::cc_point(x,w,i as u32).unwrap());
         let xs=axis(x,w);let ys=axis(y,h);''')
 save('classes',c)
+lib=read("lib").replace('mod k {','pub mod k {').replace('plan, 7, host()', 'plan, crate::k::cc_session(false).unwrap(), host()')
+lib=lib.replace('viewport: VIEWPORT,','''viewport: Viewport{
+            width:k::cc_viewport(0,VIEWPORT.font).unwrap(),
+            height:k::cc_viewport(1,VIEWPORT.font).unwrap(),
+            font:k::cc_viewport(2,VIEWPORT.font).unwrap()},''')
+lib=block(lib,'out.extend(text.split','    out\n}', '''let mut triples=vec![0;text.len()*3];
+        let n=k::cc_counter(text.as_bytes(),&mut triples).unwrap();
+        for row in triples[..n as usize*3].chunks_exact(3){
+            let start=row[0] as usize;
+            out.push((format!("{group}.{}", &text[start..start+row[1] as usize]),row[2]));
+        }
+    }''')
+lib=block(lib,'let b = if name.starts_with','        })','''(name.clone(), k::cc_delta(name.as_bytes(),*b,*a).unwrap())''')
+save("lib",lib)
+for i,(example,layout) in enumerate([
+    ('hello_core',None),('hello_core_all','driver_all_without_inline'),
+    ('hello_core_flex','driver_flex_without_inline'),('hello_core_flex_buttons','driver_flex_buttons_without_inline'),
+    ('hello_core_inline','driver_block_with_inline'),('rows_core',None),('notes_core',None)]):
+    stem=example.split('_')[0]
+    links=f'include!(concat!(env!("OUT_DIR"),"/{stem}.links.rs"))'
+    if layout:links='exact_core_plan::Links {layout:Some(exact_core_layout::'+layout+'), ..'+links+'}'
+    (base/'examples'/(example+'.rs')).write_text(f'const WHICH:u32={i};\nconst LINKS:exact_core_plan::Links={links};\n'+frag('example').replace('PLAN_PATH',f'"/{stem}.plan"'))
+c=block(read('classes'),'if let Some((i, (l, r)))','if x.lines.len()', '''if let Some(i)=difference(&x.lines,&y.lines){
+            return (Class::Differs,format!("line {i}: {} | {}",x.lines[i],y.lines[i]));
+        }''').replace('sides.sort();','sort(&mut sides);')
+save('classes',c)
+n=block(read('notes'),'for (i, (a, b))','if reference.lines.len()', '''if let Some(i)=crate::classes::difference(&reference.lines,&core.lines){
+        return Err(format!("line {i}: {} | core {}",reference.lines[i],core.lines[i]));
+    }''')
+save('notes',n.replace('t.sort();','crate::classes::sort(&mut t);'))
+save('drive',read('drive').replace('t.sort();','crate::classes::sort(&mut t);'))
+d=read('drive').replace('if COUNTER {','if cc_meter(COUNTER,false).unwrap()==1 {').replace('        COUNTER,','        cc_meter(COUNTER,true).unwrap()==1,')
+d=block(d,'assert_eq!(w.len(), 1','w.capability','''let (m,u)=w.last().map(|x|(x.method.as_bytes(),x.url.as_bytes())).unwrap_or_default();
+    match cc_work(w.len() as u32,m,method.as_bytes(),u,suffix.as_bytes()).unwrap(){
+        0=>{}, 1=>panic!("expected one {method} {suffix}"), 2=>panic!("wrong method"), _=>panic!("{}",w[0].url)
+    }
+    let w=w.pop().unwrap();
+    ''')
+save('drive',d)
+c=block(read('calibrate'),'if iter >= 2','    best as f64','''best=crate::k::cc_decoder_sample(iter,best,cost.instructions).unwrap();
+    }''')
+save('calibrate',c)
+save("lib",read("lib").replace('pub mod k { include!', '''#[cfg(feature="bypass")]
+pub mod k { include!(concat!(env!("CC_WORK"),"/no_calls.rs")); }
+#[cfg(not(feature="bypass"))]
+pub mod k { include!'''))

@@ -25,8 +25,7 @@
   },
   "checkpoint": {
     "native": "laser build library.lsrk --release --lean --emit-abi abi",
-    "lean": "562/871 CheckIr sites approved by Lean, 309 residual, output writes completed",
-    "test": "115/115 passed (Native -O3 == ASan/UBSan == Pilot) in 7550.22 ms",
-    "scope": "through classes.lsrk, before additional setup cases"
+    "lean": "762/1189 CheckIr sites approved by Lean, 427 residual, output writes completed",
+    "wasm": "built library (wasm32 freestanding, -O3, 202587 bytes, 8844.24 ms, elided=346, emitted=414, LEAN 762/1189)"
   }
 }

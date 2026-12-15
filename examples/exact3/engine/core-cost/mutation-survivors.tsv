@@ -1,0 +1,2 @@
+file	line	was	became	reason
+compare.lsrk	32	<	<=	When width equals n minus mid the assignment sets end to n which was its initial value

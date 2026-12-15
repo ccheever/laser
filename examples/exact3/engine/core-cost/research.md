@@ -43,3 +43,44 @@ runs against a recorder as well as both actual engines. The recorder
 checks order and payload selection. The engine run checks lines, URLs
 and frame verdicts. Pilot checks body fingerprints through ten rows,
 native replay extends to ten thousand. Hash collisions remain possible.
+
+## Frames, build products and platform
+
+K rebuilds a raw-id lookup from the previous history, walks the new tree
+in preorder, rejects repeated/missing nodes, and only publishes the new
+length on success. A second map indexes the current items. The adapter
+still allocates the backing vectors, reconstructs the ordinal map for
+generic scene projection and formats Debug values. K rewrites embedded
+references, mergesorts UTF-8 lines by index, finds differences, selects
+the first worst coordinate and supplies the seven points per axis. The
+host still traverses control origins and queries the snapshots. A separate
+Linux probe removes the macOS guard from a copy of the two comparison
+tests to exercise both branches. The original files stay untouched.
+
+The driver selects a raw take/apply/ack sequence for phase memory
+observations. Creating a Sample and cloning frames there would add an
+unrelated peak. A K transition also distinguishes unsupported instruction
+extraction from unmetered phases. The real process counter and the
+LayoutDriver future stay in the host. A launch with the baseline argument
+exercises the immediate return only. Host executable layout, launch
+instructions and the release size policy are unmeasured.
+
+The build requests all eight products by stem, source and transformation.
+The real Contract compiler, path resolver, plan codec and link emitter
+remain dependencies in the harness. K does not implement a replacement
+plan compiler. At the merge the core-link K port supplied an image scan
+only. No corresponding callable emit, DYNAMIC admission, Plan::decode of
+these assets, CoreEngine product factory or Snapshot::hit is used from K.
+These opaque operations are requested from stock dependencies. In
+particular, lib.rs retains decode, admission, compile_path, public Rust
+const selection and host construction. All such rows stay partial.
+
+## Failure evidence
+
+The ignored table suite fails on both paths at the pin. The Notes
+one-row reply runs 810, 8,010 and 80,010 bindings at 100, 1,000 and
+10,000 rows. It compares 60 through 60,000 keys instead of four.
+The other failure precedes the crate call. The test seeks the row loop
+without the colon in the checked-in Rows fixture. The command keeps this
+failure, compares the emitted counter lines, and returns nonzero. No
+counter bound, fixture or test in the reference was changed.

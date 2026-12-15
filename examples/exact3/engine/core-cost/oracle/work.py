@@ -37,3 +37,7 @@ write(crate/'examples/cc_harvest.rs',observer.encode())
 t=(root/'engine/core-cost/src/notes.rs').read_text()
 trace='use exact_engine_api::*; use exact_core_cost::notes::{Answer,list};\n'+t[t.index('const ONE:'):t.index('/// The class of the core')]+Path("oracle/trace.rs").read_text()
 write(crate/'examples/cc_trace.rs',trace.encode())
+if sys.platform!='darwin':
+    # Additional functional probe, separate from the unmodified suite.
+    text=(root/"engine/core-cost/tests/classes.rs").read_text()
+    write(crate/'tests/cc_portable.rs',text.replace('#![cfg(target_os = "macos")]','').encode())
