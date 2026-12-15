@@ -1,6 +1,8 @@
 from "routes.lsrk" import cli_manifest_start
 from "agent_manifest.lsrk" import cli_prepare_face, cli_append_tool, cli_manifest_finish
 from "values.lsrk" import cli_canonical
+from "schema.lsrk" import cli_schema, cli_get, cli_label
+from "tool_schema.lsrk" import cli_untrusted, cli_outputs
 
 fn cli_manifest_case(packed, text, app, r, q, m, columns: Slice[u8], success: bool, answer: Slice[u8]) -> bool:
 	facets no_gc, fuel
@@ -47,3 +49,161 @@ fn cli_manifest_case(packed, text, app, r, q, m, columns: Slice[u8], success: bo
 	if finished!=as_i64(used[0]): return false
 	let size=cli_canonical(skip_digest: false, rows: rows.as_slice().take(used[0]), buf: buf.as_slice().take(used[1]), edit stack: frames.as_mut_slice(), edit order: order.as_mut_slice(), edit tmp: work.as_mut_slice(), edit dst: tmp.as_mut_slice())
 	return size==as_i64(answer.len) and tmp.as_slice().eq_at(0,answer)
+
+// A list of strings needs one extra frame and exactly four output nodes.
+fn cli_schema_bound(ty, count, size: u32) -> i64:
+	facets no_gc, fuel
+	var plan: FixedArray[u32, 18]=fixed_new()
+	plan[1]=8
+	plan[2]=18
+	plan[8]=2
+	plan[13]=5
+	var used: FixedArray[u32, 3]=fixed_new()
+	var frames: FixedArray[u32, 8]=fixed_new()
+	var rows: FixedArray[u32, 24]=fixed_new()
+	var buf: FixedArray[u8, 64]=fixed_new()
+	let empty=plan.as_slice().take(0)
+	return cli_schema(plan: plan.as_slice(), text: b"", maxima: empty, ty:, key: b"", face: empty, data: b"", meta: 0, edit frames: frames.as_mut_slice().take_mut(count), edit used: used.as_mut_slice(), edit rows: rows.as_mut_slice().take_mut(size), edit buf: buf.as_mut_slice())
+
+pub fn test_cli_schema_loans() -> bool:
+	facets no_gc, fuel
+	if cli_schema_bound(ty: 2, count: 8, size: 24)!=-2: return false
+	for i in 0..<4:
+		if cli_schema_bound(ty: 0, count: i, size: 24)!=-1: return false
+	if cli_schema_bound(ty: 0, count: 4, size: 12)!=12: return false
+	if cli_schema_bound(ty: 1, count: 7, size: 24)!=-1: return false
+	for i in 0..<24:
+		if cli_schema_bound(ty: 1, count: 8, size: i)!=-1: return false
+	return cli_schema_bound(ty: 1, count: 8, size: 24)==24
+
+pub fn test_cli_schema_labels() -> bool:
+	facets no_gc, fuel
+	var src: FixedArray[u32, 12]=fixed_new()
+	src[0]=8
+	src[5]=12
+	src[6]=6
+	src[8]=5
+	src[9]=5
+	src[10]=6
+	src[11]=12
+	if cli_get(src: src.as_slice(), data: b"titleA", obj: 0, key: b"other")!=12: return false
+	if cli_get(src: src.as_slice(), data: b"titleA", obj: 0, key: b"tit")!=12: return false
+	if cli_label(src: src.as_slice(), data: b"titleA", obj: 0, key: b"title")!=6: return false
+	src[10]=5
+	if cli_label(src: src.as_slice(), data: b"title", obj: 0, key: b"title")!=12: return false
+	src[6]=2
+	src[10]=6
+	return cli_label(src: src.as_slice(), data: b"titleA", obj: 0, key: b"title")==12
+
+pub fn test_cli_schema_walk() -> bool:
+	facets no_gc, fuel
+	var plan: FixedArray[u32, 22]=fixed_new()
+	plan[1]=8
+	plan[2]=18
+	plan[8]=2
+	plan[13]=6
+	plan[16]=2
+	// First field is recursive. Second is an unconstrained string.
+	plan[19]=1
+	var work: FixedArray[u32, 4]=fixed_new()
+	if cli_untrusted(plan: plan.as_slice(), ty: 4294967295, edit work: work.as_mut_slice().take_mut(0))!=0: return false
+	if cli_untrusted(plan: plan.as_slice(), ty: 2, edit work: work.as_mut_slice())!=-2: return false
+	if cli_untrusted(plan: plan.as_slice(), ty: 1, edit work: work.as_mut_slice().take_mut(3))!=-1: return false
+	if cli_untrusted(plan: plan.as_slice(), ty: 1, edit work: work.as_mut_slice())!=1: return false
+	plan[11]=1
+	if cli_untrusted(plan: plan.as_slice(), ty: 1, edit work: work.as_mut_slice())!=0: return false
+	plan[13]=4
+	plan[14]=4294967295
+	if cli_untrusted(plan: plan.as_slice(), ty: 1, edit work: work.as_mut_slice())!=0: return false
+	plan[14]=0
+	plan[11]=0
+	return cli_untrusted(plan: plan.as_slice(), ty: 1, edit work: work.as_mut_slice())==1
+
+pub fn test_cli_output_short_rows() -> bool:
+	facets no_gc, fuel
+	var plan: FixedArray[u32, 13]=fixed_new()
+	plan[1]=8
+	plan[2]=13
+	var frames: FixedArray[u32, 4]=fixed_new()
+	var rows: FixedArray[u32, 300]=fixed_new()
+	var buf: FixedArray[u8, 1024]=fixed_new()
+	var used: FixedArray[u32, 3]=fixed_new()
+	for mode in 0..<2:
+		var ty: u32=0
+		if mode==1: ty=4294967295
+		var required: u32=300
+		for i in 0..<51:
+			for j in 0..<3:
+				used[j]=0
+			let n=cli_outputs(plan: plan.as_slice(), text: b"", maxima: plan.as_slice().take(0), ty:, edit frames: frames.as_mut_slice(), edit used: used.as_mut_slice(), edit rows: rows.as_mut_slice().take_mut(300-i*6), edit buf: buf.as_mut_slice())
+			if i==0:
+				if n<=0: return false
+				required=as_u32(n)
+			if 300-i*6<required:
+				if n!=-1: return false
+			else:
+				if n!=as_i64(required): return false
+	return true
+
+fn cli_manifest_bound(p, r, w, u, n: u32) -> i64:
+	facets no_gc, fuel
+	var plan: FixedArray[u32, 10]=fixed_new()
+	for i in 0..<8:
+		plan[i]=10
+	plan[0]=8
+	var routes: FixedArray[u32, 7]=fixed_new()
+	routes[2]=4294967295
+	var query: FixedArray[u32, 1]=fixed_new()
+	var work: FixedArray[u32, 3]=fixed_new()
+	var frames: FixedArray[u32, 4]=fixed_new()
+	var tmp: FixedArray[u8, 64]=fixed_new()
+	var used: FixedArray[u32, 5]=fixed_new()
+	var rows: FixedArray[u32, 54]=fixed_new()
+	var buf: FixedArray[u8, 64]=fixed_new()
+	let packed=plan.as_slice().take(p)
+	let count=cli_manifest_start(plan: packed, text: b"", app: b"a", routes: routes.as_slice().take(r), queries: query.as_slice(), maxima: packed.take(0), edit work: work.as_mut_slice().take_mut(w), edit frames: frames.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit used: used.as_mut_slice().take_mut(u), edit rows: rows.as_mut_slice().take_mut(n), edit buf: buf.as_mut_slice())
+	if count!=0: return count
+	return cli_manifest_finish(plan: packed, used: used.as_slice(), edit rows: rows.as_mut_slice())
+
+pub fn test_cli_manifest_loans() -> bool:
+	facets no_gc, fuel
+	for p in 0..<10:
+		if cli_manifest_bound(p:, r: 0, w: 3, u: 5, n: 54)!=-2: return false
+	for r in 1..<7:
+		if cli_manifest_bound(p: 10, r:, w: 3, u: 5, n: 54)!=-2: return false
+	for u in 0..<5:
+		if cli_manifest_bound(p: 10, r: 0, w: 3, u:, n: 54)!=-2: return false
+	if cli_manifest_bound(p: 10, r: 0, w: 2, u: 5, n: 54)!=-1: return false
+	for n in 0..<54:
+		if cli_manifest_bound(p: 10, r: 0, w: 3, u: 5, n:)!=-1: return false
+	return cli_manifest_bound(p: 10, r: 0, w: 3, u: 5, n: 54)==54
+
+// JSON serialization ignores keys on array elements. A spurious key
+// would still consume text space in a correctly sized private loan.
+pub fn test_cli_schema_nested_rows() -> bool:
+	facets no_gc, fuel
+	var plan: FixedArray[u32, 22]=fixed_new()
+	plan[0]=8
+	plan[1]=10
+	plan[2]=20
+	plan[9]=1
+	plan[10]=2
+	plan[15]=4
+	var used: FixedArray[u32, 3]=fixed_new()
+	var frames: FixedArray[u32, 8]=fixed_new()
+	var rows: FixedArray[u32, 54]=fixed_new()
+	var buf: FixedArray[u8, 128]=fixed_new()
+	var none: FixedArray[u32, 1]=fixed_new()
+	let empty=none.as_slice().take(0)
+	let n=cli_schema(plan: plan.as_slice(), text: b"x", maxima: empty, ty: 1, key: b"", face: empty, data: b"", meta: 0, edit frames: frames.as_mut_slice(), edit used: used.as_mut_slice(), edit rows: rows.as_mut_slice(), edit buf: buf.as_mut_slice())
+	if n!=36 or rows[13]!=rows[14]: return false
+	plan[15]=6
+	plan[18]=1
+	for count in 7..<9:
+		for i in 0..<3:
+			used[i]=0
+		let z=none.as_slice().take(0)
+		let size=cli_schema(plan: plan.as_slice(), text: b"x", maxima: z, ty: 1, key: b"", face: z, data: b"", meta: 0, edit frames: frames.as_mut_slice().take_mut(count), edit used: used.as_mut_slice(), edit rows: rows.as_mut_slice(), edit buf: buf.as_mut_slice())
+		if count==7 and size!=-1: return false
+		if count==8 and size!=54: return false
+	return true

@@ -74,3 +74,8 @@ same-length property names, unrelated siblings and an otherwise
 irrelevant face digest named like a door exercise the web closure.
 The work queue can visit at most as many shapes as input nodes. An
 entry is queued only when at least one unmarked input shape is marked.
+
+Private manifest tests inspect the row and byte cursors before serialization.
+A key on an array element can waste buffer space even when the JSON text
+is identical. The tests also exercise both sides of the nested frame
+limit, partial headers and type graphs with a back edge.

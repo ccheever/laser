@@ -5,3 +5,5 @@ faces.lsrk	89	<	<=	An eight-word header has no tool rows and both paths return -
 faces.lsrk	119	<	<=	Every successful type spelling emits at least one byte, even the empty record prints two braces.
 faces.lsrk	132	<	<=	Canonical JSON of every possible face has strictly positive length.
 faces.lsrk	135	false	true	The signature object has exactly six fixed keys, none named digest. Only that top-level key is affected.
+effects.lsrk	11	1	2	The plan scan for operation 1 writes exactly one result byte at offset zero. The second byte is unused.
+effects.lsrk	12	1	2	The only scan mode called here returns before pa_dependencies, the sole user of the work array.
