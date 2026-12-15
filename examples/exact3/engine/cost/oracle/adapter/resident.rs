@@ -114,14 +114,18 @@ unsafe impl GlobalAlloc for Resident {
     }
     unsafe fn realloc(&self, ptr: *mut u8, l: Layout, size: usize) -> *mut u8 {
         let n = ffi::ec_realloc(l.size() as u64, l.align() as u64, size as u64).unwrap();
-        if n == u64::MAX {
-            return ptr;
+        let mut new = std::ptr::null_mut();
+        let mut i = 0;
+        loop {
+            match ffi::ec_move(i, n, new as u64).unwrap() {
+                0 => return new,
+                1 => return ptr,
+                2 => new = self.alloc(Layout::from_size_align_unchecked(size, l.align())),
+                3 => std::ptr::copy_nonoverlapping(ptr, new, n as usize),
+                4 => self.dealloc(ptr, l),
+                _ => std::process::abort(),
+            }
+            i += 1;
         }
-        let new = self.alloc(Layout::from_size_align_unchecked(size, l.align()));
-        if !new.is_null() {
-            std::ptr::copy_nonoverlapping(ptr, new, n as usize);
-            self.dealloc(ptr, l);
-        }
-        new
     }
 }

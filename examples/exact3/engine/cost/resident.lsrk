@@ -88,3 +88,15 @@ pub fn ec_realloc(size, alignment, requested: u64) -> u64:
 @export_abi
 pub fn ec_wire(wired, present, unix: bool) -> bool:
 	return wired and present and unix
+
+// Reallocation releases the old block only after a successful copy.
+// 0 return new (possibly null), 1 reuse old, 2 allocate, 3 copy, 4 free.
+@export_abi
+pub fn ec_move(step: u32, prefix, address: u64) -> u32:
+	if step==0:
+		if prefix==0xffffffffffffffff: return 1
+		return 2
+	if address==0: return 0
+	if step==1: return 3
+	if step==2: return 4
+	return 0

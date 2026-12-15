@@ -117,3 +117,22 @@ pub fn ec_argument(op: u8, edit dst: Slice[u8]) -> u32:
 	if op==105: return ec_put(edit dst:, pos: 0, s: b"{\x22id\x22:1,\x22title\x22:\x22Note 1\x22}")
 	if op==106: return ec_put(edit dst:, pos: 0, s: b"{\x22id\x22:1,\x22title\x22:\x22Note 1x\x22}")
 	return ec_put(edit dst:, pos: 0, s: b"/")
+
+// Post once and drain twice. Each stage names the verdict to accept.
+@export_abi
+pub fn ec_event(step: u32) -> u32:
+	if step==0: return 1
+	if step==1: return 0
+	if step==2: return 2
+	return EC_SHORT
+
+// Translate the batch result to a strict sequence of effects. The host
+// retains one revision until the frame is captured. A failed effect ends
+// the drive before the cursor advances. No publication follows a refusal.
+@export_abi
+pub fn ec_publication(batch: u32, edit ops: Slice[u8]) -> u32:
+	facets fuel
+	if batch==0: return ec_put(edit dst: ops, pos: 0, s: b"0")
+	if batch==1: return ec_put(edit dst: ops, pos: 0, s: b"apcf")
+	if batch==2: return ec_put(edit dst: ops, pos: 0, s: b"apk0cf")
+	return EC_SHORT
