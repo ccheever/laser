@@ -19,8 +19,9 @@
 
 ## Run
 
-Set RUST_TREE to the pinned Exact3 tree, LASER to the pinned executable
-and supply LASER_LEAN_CHECK, LASER_CACHE_DIR and CARGO_TARGET_DIR. From
+Set RUST_TREE to the pinned Exact3 tree, EXACT3_PIN to its revision,
+LASER to the executable and LASER_PIN or K_PIN to its revision. Supply
+LASER_LEAN_CHECK, LASER_CACHE_DIR and CARGO_TARGET_DIR. Use Rust 1.100.1. From
 this directory run `./check.sh`. Run `./check.sh bench` separately for
 the eight paired samples in oracle/bench.txt. The check uses Python 3,
 Cargo offline and locked, Node, rustc and cmp. It keeps generated ABI
@@ -33,7 +34,7 @@ in scratch. The check compares their bytes and records a SHA-256 per
 document in oracle/documents.sha256. It replaces the SVG bodies only in
 the copy, checks the original three inline test modules are intact, then
 runs exact-svg-file and contract-lower. The nonzero mutation exit is
-required. Each named edited test must fail. Scaffolding comprises 896
+required. Each named edited test must fail. Scaffolding comprises 1686
 harness lines and 790 adapter lines, excluding generated bindings, the
 shell entry point, vectors and the original Rust public types and tests.
 
@@ -66,3 +67,32 @@ passes success and the resulting weight back to K. The test-only Sheet
 adapter exposes borrowed block views for the private Rust assertions.
 No Rust XML parser, stylesheet matcher, cssparser tokenization or
 original SVG lowering routine runs on the adapted document path.
+
+## Mutation and differential checks
+
+To sample one file under the same environment, substitute the stem of
+any implementation file for css in this example. The replay uses the
+sources and committed vectors of the current copy.
+
+    kmutate css.lsrk --root . --run 'python3 oracle/recheck.py css' --timeout 35 --out "$TMPDIR/css.tsv"
+
+With a stem, recheck joins the corresponding test families and their
+dependencies. A single K entry returns the ordinal of the first failure
+or zero. Without a stem it runs the full three-arm replay. Raw samples
+in oracle/km record what the tests missed before follow-up. Some early
+samples used the three-arm command on the selected families. The table
+in mutation-survivors.tsv explains the equivalent edits. The regular
+check exercises the remaining edits, including timeouts, in isolated
+test functions. Where the raw log omits the column, the replay checks
+each candidate position. The retired alnum table and schema contain
+no eligible mutation sites.
+
+The generated example builds the original SVG modules in a separate
+crate in scratch. For each of a million seeded cases it compares the
+original functions with calls through the adapted library. It checks
+sniff, natural, Natural::read and size, XML root_tag, tokenize and decode,
+and parse including typed document output, islands and public errors.
+Only the byte interfaces receive invalid UTF-8. A separate native check
+compares both shared Unicode predicates for every scalar. Ten additional
+tests run on both libraries and must all fail when the ten public adapter
+methods return early. The negative edits affect only the temporary copy.

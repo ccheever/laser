@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 
 from integrate import adapt
+from generated import calls, generated
 from mutations import mutants, seeds
 from regressions import regressions
 from parts import collect, documents, joined, make_cases
@@ -50,12 +51,30 @@ def cargo(*args):
     return run("cargo","test","--offline","--locked","-p","exact-svg-file",*args,cwd=tree)
 
 
+def passing(log):
+    names=sorted(re.findall(r"^test (.+?) \.\.\. ok$",log,re.M))
+    count=sum(map(int,re.findall(r"test result: ok. (\d+) passed",log)))
+    assert names and len(names)==count, (names,count)
+    return names
+
+
+def original_tests():
+    return {"exact-svg-file":passing(cargo()),"contract-lower":passing(run(
+        "cargo","test","--offline","--locked","-p","contract-lower",cwd=tree))}
+
+
 def dump(label):
     output = d / label
     output.unlink(missing_ok=True)
     os.environ["SVG_DUMP"] = str(output)
     log = cargo("--test","documents","--","--nocapture","--test-threads=1")
-    assert "14 passed" in log
+    # --nocapture interleaves tree vectors with the individual names.
+    count=int(re.search(r"test result: ok. (\d+) passed",log)[1])
+    assert count>0
+    if label=="stock":
+        results["document_tests"]=count
+    else:
+        assert results["document_tests"]==count
     return log
 
 
@@ -89,6 +108,8 @@ shutil.rmtree(svg)
 shutil.copytree(rust/"host/svg-file",svg)
 (svg/"src/lib.rs").touch()
 (svg/"tests").mkdir(exist_ok=True)
+baseline = original_tests()
+entry_tests = calls(svg,run)
 harvest = svg/"tests/harvest.rs"
 harvest.write_text(collect(lib,(svg/"src/xml.rs").read_text()))
 log = cargo("--test","harvest","--","--nocapture","--test-threads=1")
@@ -127,13 +148,10 @@ with (d/"stock").open("rb") as f:
     answers = [hashlib.sha256(line).hexdigest() for line in f]
 results["documents"] = {"compared":len(answers),"bytes":(d/"stock").stat().st_size}
 Path("oracle/documents.sha256").write_text("\n".join(answers)+"\n")
-results["rung3"] = {}
-for name,extra in [("exact-svg-file",[]),("contract-lower",["-p","contract-lower"])]:
-    if extra:
-        log = run("cargo","test","--offline","--locked",*extra,cwd=tree)
-    else:
-        log = cargo()
-    passed = sum(map(int,re.findall(r"test result: ok. (\d+) passed",log)))
-    assert passed=={"exact-svg-file":30,"contract-lower":205}[name],(name,passed)
-    results["rung3"][name] = passed
+adapted = original_tests()
+assert adapted==baseline, {k:set(v)^set(baseline[k]) for k,v in adapted.items()}
+results["rung3"] = {k:len(v) for k,v in adapted.items()}
+assert calls(svg,run)==entry_tests
+results["generated"] = generated(svg,rust,run)
+results["bypass"] = calls(svg,run,skip=True)
 Path("evidence.json").write_text(json.dumps(results,indent=2)+"\n")
