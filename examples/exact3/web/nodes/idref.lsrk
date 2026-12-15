@@ -481,3 +481,123 @@ pub fn web_nodes_copies(source: Slice[u8], edit tape: Slice[u32], edit dst: Slic
 		if limit>2147483647: return -1
 		limit=limit*2
 	return -1
+
+// Row handles are stored plus one. For lexical lowering a directly
+// attached arm takes precedence over the enclosing parent's arm.
+@export_abi
+pub fn web_nodes_scope(parent, arm: u32, nodes: Slice[u32], arm_count: u32) -> i64:
+	if nodes.len%2!=0 or parent>nodes.len/2: return -3
+	var cursor=parent
+	var context=arm
+	var fuel=nodes.len/2
+	while context==0 and cursor!=0:
+		if fuel==0 or cursor>nodes.len/2: return -3
+		fuel-=1
+		let i=2*(cursor-1)
+		cursor=nodes[i]
+		context=nodes[i+1]
+	if context>arm_count: return -3
+	return as_i64(context)
+
+// Assemble the six-column site facts consumed by web_idref_read.
+// Each node supplies its parent and arm. Region pairs use the same
+// representation. The caller supplies source-map origin handles,
+// navigation-key literal facts and each-region flags. Paths are
+// interned by site in the output store. Return used arm words.
+@export_abi
+pub fn web_nodes_sites_build(nodes, regions, arms, loops, navigation, origins: Slice[u32], edit sites: Slice[u32], edit paths: Slice[u32]) -> i64:
+	if nodes.len%2!=0 or regions.len%2!=0: return -3
+	let count=nodes.len/2
+	if navigation.len!=count or origins.len!=count or loops.len!=regions.len/2: return -3
+	if sites.len/6<count: return -1
+	for r in 0..<loops.len:
+		if loops[r]>1: return -3
+	var used: u32=0
+	for i in 0..<count:
+		let at=6*i
+		let n=web_nodes_arms(site: i, nodes:, regions:, arms:, edit dst: paths.tail_mut(used))
+		if n<0: return n
+		let depth=as_u32(n)
+		var conditional: u32=0
+		var repeated: u32=0
+		for k in 0..<depth:
+			let region=arms[paths[used+k]]
+			if loops[region]!=0: repeated=1
+			else: conditional=1
+		var cursor=i+1
+		var owner: u32=0
+		var fuel=as_u64(count)+as_u64(arms.len)
+		var arm: u32=0
+		while cursor!=0 or arm!=0:
+			if fuel==0: return -3
+			fuel-=1
+			if cursor!=0:
+				if cursor>count or navigation[cursor-1]>1: return -3
+				if navigation[cursor-1]!=0:
+					owner=cursor
+					break
+				let b=(cursor-1)*2
+				cursor=nodes[b]
+				arm=nodes[b+1]
+			else:
+				if arm>arms.len or arms[arm-1]>=loops.len: return -3
+				let b=arms[arm-1]*2
+				cursor=regions[b]
+				arm=regions[b+1]
+		sites[at]=owner
+		sites[at+1]=origins[i]
+		sites[at+2]=used
+		sites[at+3]=depth
+		sites[at+4]=conditional
+		sites[at+5]=repeated
+		used+=depth
+	return as_i64(used)
+
+// The declaration store is built from plan-order unselected proof
+// rows, not from the currently mounted view. Rows contain site, tag,
+// prefix span and suffix span. 4 means an unknown expansion, 5 means
+// no binding. Repeated finite alternatives are harmless to the resolver.
+@export_abi
+pub fn web_nodes_declarations(count: u32, facts: Slice[u32], text: Slice[u8], edit decls: Slice[u32]) -> i64:
+	if facts.len%6!=0: return -3
+	var prev: u32=0
+	var used: u32=0
+	for i in 0..<facts.len/6:
+		let k=6*i
+		let site=facts[k]
+		let kind=facts[k+1]
+		if site>=count or site<prev or kind>5: return -3
+		prev=site
+		if kind==5: continue
+		if decls.len-used<6: return -1
+		decls[used]=site
+		decls[used+1]=kind
+		if kind==4:
+			decls[used+1]=1
+			for j in 2..<6: decls[used+j]=0
+		else:
+			for j in 0..<2:
+				let p=2+j*2
+				let start=facts[k+p]
+				let size=facts[k+p+1]
+				if not web_nodes_bounds(start:, size:, limit: text.len): return -3
+				if not web_nodes_valid(text.tail(start).take(size)): return -2
+				decls[used+p]=start
+				decls[used+p+1]=size
+		used+=6
+	return as_i64(used)
+
+// Resolve native commands differently from ordinary, same-scope
+// references only for a folded, nonliteral commandfor binding.
+@export_abi
+pub fn web_nodes_reference(source, id: u32, literal, binding, constant: bool, name: Slice[u8], sites, arms, decls: Slice[u32], text: Slice[u8], nearest: u32, stack, visit: bool) -> u64:
+	if source>=sites.len/6 or not web_nodes_known(id): return as_u64(2)<<32
+	if id==WEB_NODES_P_COMMAND_FOR and not literal:
+		if not binding: return as_u64(15)<<32
+		if constant:
+			let answer=web_idref_read(name:, source: 0, mode: 2, sites:, arms:, decls:, text:)
+			if (answer>>32)!=0: return answer
+			let status=web_nodes_native_dialog(source:, target: as_u32(answer), nearest:, sites:, arms:, stack:, visit:)
+			if status!=0: return as_u64(status)<<32
+			return answer
+	return web_idref_read(name:, source: source+1, mode: 0, sites:, arms:, decls:, text:)

@@ -75,3 +75,57 @@ fn k_table(plan:&Plan)->String {
 pub(crate) fn image_runtime(plan:&Plan)->String{k_guard(1,&k_table(plan))}
 pub(crate) fn media_runtime(plan:&Plan)->String{k_guard(2,&k_table(plan))}
 pub(crate) fn href_runtime()->String{k_guard(0,"")}
+
+pub(crate) fn binding(plan:&exact_plan::Plan,site:usize,id:PropId)->Option<exact_plan::BindingsRow>{
+    let node=plan.node(exact_plan::NodesId(site.try_into().unwrap()));
+    let props:Vec<_>=node.bindings.iter().map(|b|plan.binding(b))
+        .filter(|b|b.kind==exact_plan::BindingKind::Prop).collect();
+    let rows=props.iter().enumerate().flat_map(|(i,b)|[u32::from(b.id),u32::try_from(i).unwrap()])
+        .collect::<Vec<_>>();
+    let index=crate::webnodes_k::ffi::web_nodes_binding(id as u32,&rows).unwrap();
+    let slot=usize::try_from(index).unwrap().checked_sub(1)?;
+    props.into_iter().nth(slot)
+}
+pub(crate) fn literal(plan:&Plan,site:usize,id:PropId)->Option<String>{
+    let value=lower(plan,binding(plan,site,id)?.expr,&Scope::default()).ok()?;
+    let mut dst=vec![0;value.len()];
+    let n=crate::webnodes_k::ffi::web_nodes_literal(value.as_bytes(),&mut dst).unwrap();
+    if n==-3{return None}
+    dst.truncate(usize::try_from(n).unwrap());
+    Some(String::from_utf8(dst).unwrap())
+}
+pub(crate) fn hatch_word(plan:&exact_plan::Plan,code:exact_plan::Code)->Option<&str>{
+    let mut ops=Vec::new();
+    for op in exact_plan::bytecode::instructions(plan.code(code)).take(3){
+        match op.ok()? {
+            i if i.op==exact_plan::Opcode::Str=>ops.extend([1,i.args[0] as u32]),
+            i if i.op==exact_plan::Opcode::Return=>ops.extend([2,0]),
+            _=>ops.extend([0,0]),
+        }
+    }
+    let id=crate::webnodes_k::ffi::web_nodes_hatch_word(&ops).unwrap();
+    Some(plan.str(exact_plan::StrId(id.try_into().ok()?)))
+}
+
+pub(crate) fn symbol(plan:&exact_plan::Plan,source:&str)->Result<(String,String),String>{
+    let icon=(!plan.icons.is_empty()).then(||
+        exact_plan_kernel_helpers::bridge::icon_source(plan,PropId::ImageSource,source.into()));
+    let source=icon.as_ref().and_then(PropValue::as_str).unwrap_or(source);
+    let art=|op|->Result<String,String>{
+        let mut buf=vec![0;512+source.len()];
+        loop {
+            let n=crate::webnodes_k::ffi::web_nodes_art(source.as_bytes(),op,&mut buf).unwrap();
+            if n==-1 {
+                buf.resize(buf.len().checked_mul(2).unwrap(),0);
+                continue;
+            }
+            if n==-3 {
+                return Err(crate::nodes_adapter::bytes(source.len()+180,|out|
+                    crate::webnodes_k::ffi::web_nodes_art_error(source.as_bytes(),out)));
+            }
+            buf.truncate(usize::try_from(n).unwrap());
+            return Ok(String::from_utf8(buf).unwrap());
+        }
+    };
+    Ok((art(0)?,art(1)?))
+}

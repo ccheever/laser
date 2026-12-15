@@ -49,3 +49,37 @@ pub(crate) fn default_css(kind:NodeType,explicit_overflow:bool)->&'static str {
         crate::drawing::WRAPPER=>crate::drawing::WRAPPER, _=>unreachable!()
     }
 }
+
+pub(crate) fn element<'a>(
+    plan:&exact_plan::Plan,kind:NodeType,props:&'a PropList,
+)->Result<(&'a str,&'static str),String>{
+    let role=props.str(PropId::AccessibilityRole).unwrap_or_default();
+    let ty=props.str(PropId::Type).unwrap_or_default();
+    let semantic=props.str(PropId::SemanticTag);
+    let source=props.str(PropId::ImageSource).unwrap_or_default();
+    let mut detail=[0;3];
+    let result=crate::nodes_adapter::bytes(512+semantic.unwrap_or_default().len(),|b|
+        crate::webnodes_k::ffi::web_nodes_select(kind as u32,ty.as_bytes(),role.as_bytes(),
+            source.as_bytes(),semantic.unwrap_or_default().as_bytes(),
+            props.contains(PropId::Value)||props.contains(PropId::Start),props.contains(PropId::Editable),
+            props.str(PropId::Href).is_some(),semantic.is_some(),&mut detail,b));
+    if detail[0]==2{return Err(result)}
+    if detail[2]!=0{super::props::symbol(plan,source)?;}
+    let ns=[HTML,SVG][detail[0] as usize];
+    // The Rust API borrows its result. Reborrow the admitted string
+    // from its original lifetime rather than leaking the K output.
+    let tag=match result.as_str(){
+        "a"=>"a","div"=>"div","exact-slot"=>"exact-slot","svg"=>"svg",
+        s if Some(s)==semantic=>semantic.unwrap(),
+        s=>{
+            let row=if kind==NodeType::Control {
+                crate::nodes_adapter::row(1,detail[1].into())
+            }else{
+                crate::nodes_adapter::row(0,kind as u32)
+            };
+            assert_eq!(s,row.name);
+            row.name.as_str()
+        }
+    };
+    Ok((tag,ns))
+}

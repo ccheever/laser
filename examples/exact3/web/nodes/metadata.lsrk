@@ -131,3 +131,11 @@ pub fn web_nodes_art(source: Slice[u8], op: u32, edit dst: Slice[u8]) -> i64:
 	if size==SC_SHORT: return -1
 	if size==SC_NONE: return -3
 	return web_nodes_symbol(paths: scratch.as_slice().take(size), filled: (flags&2)!=0, even: (flags&4)!=0, edit dst:)
+
+@export_abi
+pub fn web_nodes_art_error(source: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if not web_nodes_valid(source): return -2
+	if source.len<7 or not source.eq_at(0,b"symbol:"): return web_nodes_put(edit dst:, pos: 0, data: b"symbol source needs its namespace")
+	var p=web_nodes_put(edit dst:, pos: 0, data: b"imageSource ")
+	p=web_nodes_put(edit dst:, pos: p, data: source)
+	return web_nodes_put(edit dst:, pos: p, data: b" has no licensed portable web glyph; supply application SVG art or a browser image URL")

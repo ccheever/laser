@@ -19,7 +19,7 @@ is still in use.
 | props MountedIds, names | site and path spans, web_nodes_mounted | projection retains mounted views for the build |
 | Printer, Target, Disposition, SiteValue, disposition, accepts | numeric tags, web_nodes_prop, web_nodes_accepts | K property table and target checks |
 | is_presence, omitted, editor_scope | web_nodes_presence, web_nodes_omitted, web_nodes_editor | K decisions |
-| hatch, hatch_word, inert_binding, dataset, binding, literal, has_prop | web_nodes_binding_kind, web_nodes_binding and plan facts | plan loans code and bindings |
+| hatch, hatch_word, inert_binding, dataset, binding, literal, has_prop | web_nodes_binding_kind, web_nodes_binding, web_nodes_literal and web_nodes_hatch_word | plan loans code and bindings |
 | ACTIVE_SITE_WORD, data_name | WEB_NODES_ACTIVE, web_nodes_data_name | K validates and reserves data words |
 | SCROLL_OFFSETS, offsets, live | WEB_NODES_SCROLL, web_nodes_live | K emits selected script from plan facts |
 | attribute, attribute_at, expression_scoped | web_props_print, web_nodes_scalar, web_nodes_attribute_at, web_nodes_expression, web_nodes_scoped | K owns value checks, bytes and scoped deltas |
@@ -31,8 +31,8 @@ is still in use.
 | symbol, RASTER_TINT | web_nodes_art, web_nodes_symbol, WEB_NODES_TINT | K selects borrowed schema or icon art |
 | stepped_range, range_min | web_nodes_range | K validates and selects minimum expression |
 | destructive, part_rule, surface_paint | sibling destructive and paint modules | sibling owners retain ink and paint logic |
-| idref arms, site_scope, repeated_site, repeated_id, instance_id | web_nodes_arms, scope and repetition facts, web_nodes_instance | K traverses plan edges and emits scoped names |
-| IdText, concat, Declarations | constant or prefix/suffix spans, web_nodes_concat, web_idref_read | plan owns frozen declaration index |
+| idref arms, site_scope, repeated_site, repeated_id, instance_id | web_nodes_arms, web_nodes_scope and web_nodes_sites_build, web_nodes_instance | K traverses plan edges and emits scoped names |
+| IdText, concat, Declarations | constant or prefix/suffix spans, web_nodes_concat, web_nodes_declarations and web_idref_read | plan owns frozen declaration index |
 | ComponentCopy, share_dialog_copies | copy chain spans, web_nodes_copies | plan shares immutable mapped origins |
 | DialogTarget, site, scoped, command_target | site and scope flag, web_nodes_command | K checks command visibility |
 | target_site, reference_target, alert_id, expression | web_idref_read, web_nodes_reference, web_nodes_alert, web_nodes_reference_expr | K resolves candidates in site order and formats errors |
@@ -63,7 +63,8 @@ Use ./check.sh stock for the additional test-only module that calls
 the actual crate tables and attribute printer. Use ./check.sh linked
 for the scratch adapter and dependent. Use ./check.sh full for both
 and the full web suite. The adapter uses a separate rlib with the compiler-generated bindings.
-It forwards the table, style filtering, heading, inline, activation,
+It forwards table lookup, style filtering, headings, element selection,
+binding lookup, symbol lookup, inline runs, activation,
 scalar attribute, URL, link, ID edge, concatenation, parent-arm,
 component-copy, keyed-template and scoped instance operations. Its
 Rust caller still owns the plan, extraction of lowering and binding
@@ -85,7 +86,7 @@ detail and output only when the operation succeeds, except for a stated
 error field. Slices are call-local. The dialog map owner keeps only the
 copy identifiers returned by web_nodes_copies, indexed by plan site.
 
-The oracle code outside the adapter has 1,078 lines including the K
-replay checks. Adapter sources have 416 lines including 92 lines of
+The oracle code outside the adapter has 1,139 lines including the K
+replay checks. Adapter sources have 503 lines including 91 lines of
 Python for scratch assembly and test execution. The two vector files
 hold 1,175 rows. None of these counts toward production coverage.

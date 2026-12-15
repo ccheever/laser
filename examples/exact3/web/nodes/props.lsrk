@@ -370,3 +370,25 @@ pub fn web_nodes_scalar_error(id, ns, ty: u32, bits: u64, tag, text, ids: Slice[
 	if printer==9: return web_nodes_url_error(raw: text, sink: 2, edit dst:)
 	if printer==10: return web_nodes_url_error(raw: text, sink: ns*3, edit dst:)
 	return 0
+
+// Accept only a single JSON string surrounded by JSON whitespace.
+// A nonliteral has a distinct result from an empty string.
+@export_abi
+pub fn web_nodes_literal(value: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if not web_nodes_valid(value): return -2
+	var next: FixedArray[u32,1]=fixed_new()
+	let at=web_nodes_skip(src: value, at: 0)
+	if at>=value.len or value[at]!=34: return -3
+	let n=base_unquote(s: value, start: at, edit next: next.as_mut_slice(), edit dst:)
+	if n<0:
+		if n==-1: return -1
+		return -3
+	if web_nodes_skip(src: value, at: next[0])!=value.len: return -3
+	return n
+
+// Opcode facts use 1 string, 2 return, 0 all other instructions or
+// a decode error. A nonnegative result is the constant string index.
+@export_abi
+pub fn web_nodes_hatch_word(ops: Slice[u32]) -> i64:
+	if ops.len!=4 or ops[0]!=1 or ops[2]!=2: return -1
+	return as_i64(ops[1])

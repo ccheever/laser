@@ -33,15 +33,14 @@ def setup():
     text=nodes.read_text()
     text=text[:text.index('/// Specialise the live DOM')]+read('runtime')+text[text.index('/// Element selection is fixed'):]
     text=text[:text.index('fn hook(text:')]+text[text.index('pub(crate) fn extra_attributes'):]
-    nodes.write_text(text[:text.index('pub(crate) fn heading_tag')]+read('nodes')+text[text.index("pub(crate) fn element"):])
+    nodes.write_text(text[:text.index('pub(crate) fn heading_tag')]+read('nodes')+text[text.index("fn changing_inputs("):])
     props=src/'props.rs'
     text=props.read_text()
     for start,end in [('#[rustfmt::skip]','pub(crate) fn editor_scope'),
                       ('pub(crate) fn omitted','// Compare with the last request'),
-                      ('pub(crate) fn editor_scope','pub(crate) fn hatch_word'),
-                      ('pub(crate) fn dataset','pub(crate) const ACTIVE_SITE_WORD'),
-                      ('/// Sources from app data','pub(crate) fn binding('),
-                      ('pub(crate) fn image_runtime','/// Portable web artwork'),
+                      ('pub(crate) fn editor_scope','pub(crate) const ACTIVE_SITE_WORD'),
+                      ('/// Sources from app data','/// Maps internal'),
+                      ('pub(crate) fn image_runtime','pub(crate) const RASTER_TINT'),
                       ('/// Shared default','/// Record up to 2'),
                       ('/// Maps internal','pub(crate) fn has_prop')]:
         text=text[:text.index(start)]+text[text.index(end):]

@@ -446,3 +446,64 @@ pub fn test_web_nodes_scope_writers() -> u32:
 	let e=web_nodes_scoped(id: 21, ns: 0, flags: 0, literal: true, tag: b"dialog", value: b"\x22alertdialog\x22", raw: b"alertdialog", target: b"", companion: b"", published: b"", dims: b"", title: b"x", message: b"y", edit detail: detail.as_mut_slice(), edit dst: dst.as_mut_slice())
 	if e!=as_i64(alert.len) or not dst.as_slice().eq_at(0,alert): return 5
 	return 0
+
+pub fn test_web_nodes_site_index() -> u32:
+	var nodes: FixedArray[u32,6]=fixed_new()
+	var regions: FixedArray[u32,2]=fixed_new()
+	var arms: FixedArray[u32,1]=fixed_new()
+	var loops: FixedArray[u32,1]=fixed_new()
+	var nav: FixedArray[u32,3]=fixed_new()
+	var origins: FixedArray[u32,3]=fixed_new()
+	var sites: FixedArray[u32,18]=fixed_new()
+	var paths: FixedArray[u32,2]=fixed_new()
+	nodes[3]=1
+	nodes[4]=2
+	regions[0]=1
+	loops[0]=1
+	nav[0]=1
+	origins[2]=8
+	let n=web_nodes_sites_build(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), loops: loops.as_slice(), navigation: nav.as_slice(), origins: origins.as_slice(), edit sites: sites.as_mut_slice(), edit paths: paths.as_mut_slice())
+	if n!=2 or sites[12]!=1 or sites[13]!=8 or sites[14]!=1 or sites[15]!=1 or sites[16]!=0 or sites[17]!=1: return 1
+	if web_nodes_scope(parent: 3, arm: 0, nodes: nodes.as_slice(), arm_count: 1)!=1: return 2
+	var facts: FixedArray[u32,12]=fixed_new()
+	facts[0]=1
+	facts[3]=2
+	facts[6]=2
+	facts[7]=4
+	var decls: FixedArray[u32,12]=fixed_new()
+	if web_nodes_declarations(count: 3, facts: facts.as_slice(), text: b"id", edit decls: decls.as_mut_slice())!=12: return 3
+	if decls[7]!=1 or decls[9]!=0: return 4
+	if web_nodes_reference(source: 2, id: 235, literal: true, binding: true, constant: false, name: b"id", sites: sites.as_slice(), arms: paths.as_slice(), decls: decls.as_slice(), text: b"id", nearest: 0, stack: false, visit: false)!=1: return 5
+	if web_nodes_reference(source: 2, id: 69, literal: false, binding: true, constant: true, name: b"id", sites: sites.as_slice(), arms: paths.as_slice(), decls: decls.as_slice(), text: b"id", nearest: 2, stack: false, visit: false)!=(as_u64(9)<<32): return 6
+	if web_nodes_reference(source: 2, id: 69, literal: false, binding: false, constant: false, name: b"id", sites: sites.as_slice(), arms: paths.as_slice(), decls: decls.as_slice(), text: b"id", nearest: 2, stack: false, visit: false)!=(as_u64(15)<<32): return 7
+	nodes[2]=3
+	if web_nodes_scope(parent: 3, arm: 0, nodes: nodes.as_slice(), arm_count: 1)!=1: return 8
+	nodes[3]=0
+	if web_nodes_scope(parent: 3, arm: 0, nodes: nodes.as_slice(), arm_count: 1)!=-3: return 9
+	return 0
+
+pub fn test_web_nodes_binding_literal() -> u32:
+	var dst: FixedArray[u8,8]=fixed_new()
+	if web_nodes_literal(value: b" \x22\\u0061\x22\n", edit dst: dst.as_mut_slice())!=1 or dst[0]!=97: return 1
+	if web_nodes_literal(value: b"\x22\x22", edit dst: dst.as_mut_slice())!=0: return 2
+	if web_nodes_literal(value: b"\x22a\x22+x", edit dst: dst.as_mut_slice())!=-3: return 3
+	var ops: FixedArray[u32,4]=fixed_new()
+	ops[0]=1
+	ops[1]=12
+	ops[2]=2
+	if web_nodes_hatch_word(ops.as_slice())!=12: return 4
+	ops[0]=0
+	if web_nodes_hatch_word(ops.as_slice())!=-1: return 5
+	return 0
+
+pub fn test_web_nodes_select_fields() -> u32:
+	var detail: FixedArray[u8,3]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	let progress=web_nodes_select(kind: 8, control_type: b"progress", role: b"", source: b"", tag: b"", has_value: true, editable: false, href: false, semantic: false, edit detail: detail.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if progress!=8 or detail[0]!=0 or detail[1]!=11 or not dst.as_slice().eq_at(0,b"progress"): return 1
+	let refusal=b"control Radio projection: radio needs controlled group selection; use a select"
+	let n=web_nodes_select(kind: 8, control_type: b"radio", role: b"", source: b"", tag: b"", has_value: false, editable: false, href: false, semantic: false, edit detail: detail.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if n!=as_i64(refusal.len) or detail[0]!=2 or not dst.as_slice().eq_at(0,refusal): return 2
+	let symbol=web_nodes_select(kind: 2, control_type: b"", role: b"", source: b"symbol:back", tag: b"time", has_value: false, editable: false, href: false, semantic: true, edit detail: detail.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if symbol!=3 or detail[0]!=1 or detail[2]!=1: return 3
+	return 0
