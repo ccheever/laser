@@ -3,6 +3,7 @@ import os, shutil, re, subprocess
 from pathlib import Path
 from collections import Counter
 from results import environment,runner,totals,clean
+from live import instrument,observed,restore_bodies
 
 def install(src, capture):
     path=src/'shapes.rs'
@@ -43,7 +44,7 @@ def prepare(work, capture, run, generated=False):
     else:
         joined=work/'together'
         bridge=joined/'adapter.rs'
-        bridge.write_text(Path('oracle/adapter/bridge.rs').read_text()+Path('oracle/adapter/style.rs').read_text()+Path('oracle/adapter/url.rs').read_text())
+        bridge.write_text(instrument(Path('oracle/adapter/bridge.rs').read_text())+Path('oracle/adapter/style.rs').read_text()+Path('oracle/adapter/url.rs').read_text())
         run('rustc','--edition=2021','-O','--crate-type=rlib','--crate-name','shapes_bridge',
             '-L','native='+str(joined),'-l','static=together',bridge,'-o',
             work/'libshapes_bridge.rlib',env=dict(os.environ,BINDINGS=str(joined/'webjoined.rs')))
@@ -108,10 +109,14 @@ pub fn validate_test(b:&[u8],out:&mut [u8])->i64{
     path.write_text(path.read_text().replace("    bodies: Vec<String>,","    pub(crate) bodies: Vec<String>,"))
     return tree
 
-def suites(work, capture, run, full=False,generated=False):
+def suites(work, capture, run, full=False,generated=False, fault=False):
     tree=prepare(work,capture,run,generated)
     env=environment()
     name='stock' if capture else ('adapter' if full else 'focused')
+    if fault:
+        assert not (capture or full)
+        name='bypass'
+        restore_bodies(tree)
     if capture:
         trace=work/'trace.tsv'
         trace.write_text('')
@@ -124,12 +129,18 @@ def suites(work, capture, run, full=False,generated=False):
     for i,job in enumerate(jobs):
         args=runner()+(cmd[:-2] if full and i else cmd)+job
         log=work/f'{name}{i}.log'
+        if not capture:
+            calls=work/f'{name}{i}.calls'
+            calls.write_bytes(b'')
+            env['WEB_SHAPES_COMPLETED']=str(calls)
         print(' '.join(args),flush=True)
         with log.open('w') as f:
             rc=subprocess.run(args,env=env,stdout=f,stderr=subprocess.STDOUT).returncode
         data=log.read_text()
         counts=totals(data)
         results[str(i)]=dict(counts,exit=rc,cmd=clean(' '.join(args)))
+        if not capture:
+            results[str(i)]['runtime']=observed(calls)
         print(results[str(i)],flush=True)
         if rc or not counts.get('passed'):
             print(data[-2200:],flush=True)

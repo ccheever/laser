@@ -65,7 +65,8 @@ def rerun(work,run):
     from overlay import suites
     combined(work,run)
     linked=suites(work,False,run)
-    assert all(not row['exit'] for row in linked.values())
+    from live import check_link
+    assert check_link(linked) and all(not row['exit'] for row in linked.values())
     meta={'k':stage(work,'focused0.log','k')}
     tree=restore_stock(work)
     cmd=runner()+['cargo','test','--offline','--locked','--manifest-path',str(tree/'Cargo.toml'),
