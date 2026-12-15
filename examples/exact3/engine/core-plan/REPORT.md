@@ -59,13 +59,20 @@ pinned artifacts directly for the first probe. The separate session
 evidence file is older than these focused runs.
 
 All nine stages of the ten-group joined build passed at 9a723f226.
-Lean certified 4,206 sites in the joined helpers and retained 4,202
-checks. The combined run on 57ddbe47c reached the bytecode group
+With indexed maps and root name lookups, Lean certified 4,218 sites
+in the joined helpers and retained 4,229 checks. The new index tests
+rejected all nine targeted mutations. The repository gate passed
+22/22 budget tests, issue checking and 1,637 reference checks across
+271 LLP documents. The combined run on 57ddbe47c reached the bytecode group
 when the compiler changed. I stopped its drivers and restarted on
 the new compiler and updated graph. The completed index result
 matched the previous stock and adapted outcomes below, with 153,446
 bytes held in the one-row overlay. The old combined evidence remains
-historical until the fresh full run finishes.
+historical until the fresh full run finishes. The restarted run
+on 2f0700f0 again passed 457 plan tests and failed only the census
+in each tree. The candidate files matched byte for byte. Stock cost
+passed 25 and ignored six. This run uses the sparse host facts slice,
+before indexed replacement and root name lookup.
 
 The first two integration runs each had identical stock and adapted
 outcomes. exact-core-plan passed 457 and failed the census, with
