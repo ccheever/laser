@@ -672,3 +672,8 @@ shape('            single_clean_run = !rtl && runs.len() == 1 && {','           
                 clean=ok;
 ''')
 swap('shaper.rs','        }\n\n        normalize_glyphs(&mut glyphs,rtl);','            single_clean_run=runs.len()==1&&clean;\n        }\n\n        normalize_glyphs(&mut glyphs,rtl);')
+types('        let lead = runs\n', '        let baseline = unit(baseline', '''
+        let ink_positions:Vec<_>=runs.iter().flat_map(|run|run.indices.iter().zip(&run.positions))
+            .flat_map(|(i,p)|[utf16.byte(*i) as u64,p.x.to_bits()]).collect();
+        let shift=k::ct_shift(origin,retained,rtl,hyphen.is_some(),trim as u64,&ink_positions).unwrap();
+''')

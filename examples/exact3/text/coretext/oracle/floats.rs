@@ -84,6 +84,29 @@ pub(crate) fn float_edges() {
                     );
                 }
                 let [origin, used, retained, trailing, _] = args;
+                for hyphen in [true, false] {
+                    let before = if rtl && !hyphen { retained } else { 0. };
+                    let lead = if rtl { trailing.min(used) } else { 0. };
+                    same(
+                        ct_shift(
+                            origin,
+                            retained,
+                            rtl,
+                            hyphen,
+                            2,
+                            &[
+                                0,
+                                trailing.to_bits(),
+                                1,
+                                used.to_bits(),
+                                2,
+                                (-100f64).to_bits(),
+                            ],
+                        )
+                        .unwrap(),
+                        origin - lead + before,
+                    );
+                }
                 let mut gaps = [0; 2];
                 assert_eq!(
                     ct_gaps(

@@ -414,3 +414,21 @@ fn ct_cell_at(cells: Slice[CtSource],byte: u32) -> u32:
 		if cells[m].byte<byte: lo=m+1
 		else: hi=m
 	return lo
+
+// Core Text may place RTL trailing space on either end. Pick the
+// leftmost position belonging to ink, then apply retained space once.
+@export_abi
+pub fn ct_shift(origin, retained: f64, rtl, hyphen: bool, trim: u64, rows: Slice[u64]) -> f64:
+	facets no_gc, fuel
+	var lead: f64=0.0
+	var before: f64=0.0
+	if rtl:
+		var seen=false
+		for i in 0..<rows.len/2:
+			if rows[2*i]>=trim: continue
+			let x=f64_from_bits(rows[2*i+1])
+			if seen: lead=ct_min64(a: lead,b: x)
+			else: lead=x
+			seen=true
+		if not hyphen: before=retained
+	return origin-lead+before
