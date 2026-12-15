@@ -66,7 +66,7 @@ def main():
             out['failures'].append(name+' missing check.sh')
             continue
         # Foreign group checks may rewrite their evidence. Use a disposable copy.
-        if row['state']=='open' or (name!='storage' and row['state']=='done'):
+        if row['state']=='open' or (name not in ('storage','rotation') and row['state']=='done'):
             mirror=work/'review'/name/'examples/exact3/toolchain'
             if mirror.exists():shutil.rmtree(mirror)
             shutil.copytree(root,mirror,symlinks=True)

@@ -4,7 +4,7 @@ from collections import Counter
 
 def counts():
     stats=Counter()
-    for directory in ('oracle','storage/oracle','transport/oracle','signing/oracle','archive/oracle','origin/oracle','client/oracle','catalog/oracle'):
+    for directory in ('oracle','storage/oracle','transport/oracle','signing/oracle','archive/oracle','origin/oracle','client/oracle','catalog/oracle','rotation/oracle'):
         for f in Path(directory).rglob('*'):
             if not f.is_file() or f.suffix not in ('.py','.rs','.js','.sh','.lsrk'): continue
             adapter='adapter' in f.parts or f.name in {

@@ -261,3 +261,11 @@ of its issue time and the current time. Neither route requests a
 write. See catalog/README.md for the operation and completion loans.
 Catalog imports the transport wire helpers in isolation and uses the
 existing definitions in the joined build. Shared layouts are unchanged.
+
+### Rotation replay
+
+The rotation group links the ordinary joined graph. It contributes no
+second implementation of origin state. The scratch observer copies
+borrowed inputs before the call returns. The Rust tests own key creation,
+crash injection, file assertions and cleanup. See [rotation](rotation/README.md)
+for how fixed and newly generated inputs are compared.

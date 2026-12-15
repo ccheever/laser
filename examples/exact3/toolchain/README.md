@@ -3,8 +3,8 @@
 Experimental port at Exact3 fa6a2bcc. [Coverage](coverage.csv) records the lead's
 payload and storage work. [Transport](transport/coverage.csv),
 [signing](signing/coverage.csv), [archive](archive/coverage.csv),
-[origin](origin/coverage.csv), [client](client/coverage.csv) and
-[catalog](catalog/coverage.csv) keep separate ledgers.
+[origin](origin/coverage.csv), [client](client/coverage.csv),
+[catalog](catalog/coverage.csv) and [rotation](rotation/coverage.csv) keep separate ledgers.
 [Inventory](oracle/inventory.csv) fixes the 46 inputs. The harness checks
 their ownership and totals every row, counting missing groups at zero. This table fixes the interface before implementation.
 A planned entry earns no port credit. See [PLAN.md](PLAN.md) for the shared
@@ -89,7 +89,7 @@ there. The CLI uses the caller's temporary directory for session work. The root 
 ledger excludes the nested API and vendored sources.
 
 Run `./storage/check.sh`, `./transport/check.sh`, `./signing/check.sh`,
-`./archive/check.sh`, `./origin/check.sh`, `./client/check.sh` or `./catalog/check.sh`
+`./archive/check.sh`, `./origin/check.sh`, `./client/check.sh`, `./catalog/check.sh` or `./rotation/check.sh`
 for a single group. Use
 `./check.sh joined` for the record probes, group checks and linked build.
 The default `./check.sh` also replays payload and runs Cargo through the payload, storage,
@@ -112,7 +112,8 @@ and confined-read cases and two trust-path cases. See [client](client/README.md)
 for pending exchanges, cache rollback, clocks and saved trust metadata.
 The [catalog audit](catalog/oracle/case-replay.json) includes all eleven
 catalog and anchor cases. See [catalog](catalog/README.md) for the read-only
-anchor, withdrawal intervals and release listing.
+anchor, withdrawal intervals and release listing. The [rotation check](rotation/README.md)
+replays each of the seven rotation and crash cases through the same graph.
 
 The driver and byte layout are in [PLAN.md](PLAN.md). See the
 [study](research.md) for unported modules, host limits and test gaps.
@@ -128,7 +129,7 @@ credit.
 
 | Directory | Harness | Adapter |
 |---|---:|---:|
-| oracle | 1,963 | 473 |
+| oracle | 1,963 | 485 |
 | storage/oracle | 2,949 | 1,274 |
 | transport/oracle | 3,530 | 1,317 |
 | signing/oracle | 1,003 | 155 |
@@ -136,3 +137,4 @@ credit.
 | origin/oracle | 938 | 282 |
 | client/oracle | 1,239 | 325 |
 | catalog/oracle | 795 | 200 |
+| rotation/oracle | 254 | 0 |

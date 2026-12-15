@@ -1228,3 +1228,23 @@ one complete skip and a stale executable. All ten catalog unit tests
 and the enrolled anchor case used catalog K functions. The latter
 made 16 calls to xtc_catalog_anchor. The direct per-case results
 are in catalog/oracle/case-replay.json.
+
+## Rotating keys and crash recovery
+
+Both original test files were byte identical in the scratch workspace.
+The four R38 cases made 2,404 K calls in isolation. The three crash
+cases made 4,637. All seven reached both the origin marker and scan
+operations. Original Cargo, joined Cargo and the individual replays
+all passed. The call totals include other linked K operations. They
+do not imply that K performs the entire recovery protocol.
+
+The trace captured 311 marker inputs and 122 sequence merges. The
+original tests generate fresh keys, so the harness verifies the saved
+433 inputs and captures 433 new ones, retaining case identity and
+comparing each answer with the pinned Rust function. The initial
+fourth edit survived. No live merge presented an older sequence.
+Two observed floors now supply six controls for rollback, equal
+retries and a one-bit digest conflict. These are separate from the
+observations. The recorded run checked 77 distinct assertions with
+native release, sanitizers and Wasm. Each of seven Wasm edits failed
+an assertion. See [rotation evidence](rotation/evidence.json).

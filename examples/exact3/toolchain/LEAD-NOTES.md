@@ -181,3 +181,11 @@ for withdrawals and xtc_catalog_validity for expiry checks. Both
 take borrowed inputs. The catalog group supplies read-only anchor
 selection and summaries. Rust still drives page construction,
 verification and installation.
+
+### Rotation and publish
+
+Rotation is complete as a test-only group. Each of the seven cases
+exercises both the marker and scan operations. This leaves the origin
+production ledger at partial. The lead claimed publish at b8c4aee66
+after checking the shared branch for a directory. All rows now have
+an owner. No group requested a shared declaration change.
