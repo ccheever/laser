@@ -1,7 +1,7 @@
 """Join the transitive K dependencies of each committed replay in a kmutate copy."""
 from pathlib import Path
 import os, re, subprocess, sys
-target = sys.argv[1]
+target = "owner" if sys.argv[1] == "limited" else sys.argv[1]
 modules = Path("oracle/modules").read_text().split()
 vectors = Path("oracle/vectors.txt").read_text()
 if target=="faults": vectors += "\n"+Path("oracle/boundaries.lsrk").read_text()
