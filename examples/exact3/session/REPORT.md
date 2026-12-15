@@ -40,6 +40,9 @@ cases and failure output are in checks/evidence.json.
   per arm, including wasm32. Lean approved 131 sites and left 106
   residual checks per target. The reader, index and shift mutation
   samples refused 18 of 18 after three reader regressions were added.
+  The check rejected 22 seeded faults and 13 dropped adapter calls.
+  A million generated edits matched stock Rust, including 522,598
+  stale results. The UTF-8 suffix probe refused 499,968 inputs.
   The range workload gave medians of 43.11 ms for Rust and 92.23 ms
   for K. Each peaked at 1.5 MiB. See sources/bench.json.
 * The previous repository gate passed all seven budget categories, 22 cap tests,

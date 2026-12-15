@@ -5,7 +5,8 @@
     "checks": {
       "state": "lead",
       "files": 3,
-      "lines": 732
+      "lines": 732,
+      "exit": 1
     },
     "archive": {
       "state": "open",
@@ -16,9 +17,10 @@
       "state": "lead",
       "files": 5,
       "lines": 1127,
+      "exit": 0,
       "evidence": {
         "path": "sources/evidence.json",
-        "sha256": "0db43d3ab2e7f03f87eb40fb5a1b0fd3eebc048d45b3ed5381242b27670e0519",
+        "sha256": "7b164b970ceea0ba75753553bf1b1f8c7c54cffbf284358c979fb9eb8257a375",
         "command": "./sources/check.sh",
         "rungs": {
           "2": 2,
@@ -197,7 +199,7 @@
   },
   "lead": {
     "path": "checks/evidence.json",
-    "sha256": "d5756c7d8d356d9b7dadaba8f70393368eb14411e9c0b019a3482fc81c459cfe",
+    "sha256": "5030f1d8eaa24e14b7062068774409b3a99966c4d689eda095d29fdd1a5bed95",
     "command": "./checks/check.sh",
     "rungs": {
       "2": 3

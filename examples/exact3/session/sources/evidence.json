@@ -25,6 +25,8 @@
   "rung2": {
     "commands": [
       "cargo run --release --offline --locked --quiet -p exact-session --example ses_sources",
+      "cargo rustc --release --offline --locked -p exact-session --example ses_compare -- -Lnative=$BUILD -lstatic=sources",
+      "$CARGO_TARGET_DIR/release/examples/ses_compare",
       "$LASER test $BUILD/replay.lsrk --json",
       "$LASER build $BUILD/replay.lsrk --lean --release --target=wasm32 -o $BUILD/replay.wasm",
       "node ../checks/oracle/wasm.js $BUILD/replay.wasm",
@@ -50,6 +52,24 @@
       "$LASER test $BUILD/mutant_19.lsrk --json",
       "$LASER test $BUILD/mutant_20.lsrk --json",
       "$LASER test $BUILD/mutant_21.lsrk --json"
+    ],
+    "invalid_utf8": 499968,
+    "iterations": 1000000,
+    "stale": 522598,
+    "adapter_skips_rejected": [
+      "ses_shift_range",
+      "ses_shift_new",
+      "ses_shift_advance",
+      "ses_shift_apply",
+      "ses_sources_find",
+      "ses_sources_accept",
+      "ses_sources_revision",
+      "ses_sources_verify",
+      "ses_sources_read",
+      "ses_sources_check",
+      "ses_sources_resolve",
+      "ses_provenance_request",
+      "ses_provenance_callers"
     ],
     "passed": 156,
     "arms": [

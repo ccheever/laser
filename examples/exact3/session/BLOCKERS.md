@@ -53,7 +53,7 @@ its target. Neither receives session replay credit.
 * In session/src/request_json.rs the decimal scanner has three runs
   of digits and then traverses the coefficient. I wanted to keep the
   range from the first digit to the exponent across the other loops.
-  A reduced loop.lsrk on compiler 2f0700f0c follows.
+  The loop.lsrk reproducer fails on 2f0700f0c and 9d7587d8.
 
 ```text
 pub fn scan(s: Slice[u8], pos: u32) -> u32:
@@ -92,6 +92,8 @@ Lean certify gate failed on `session` (312 residual site(s)): ses_decimal (funct
 
   The diagnostic was `[LSR0107] Error line 2:2 (31..64): unsupported call target in K`.
   Binding `let raw=b"source/0/item"` and taking `raw.take(n)` works.
+  Update 4 still reports LSR0107 on the direct literal.
+
 ### Module boundaries on update 4
 
 The earlier scalar-only assumption at the Rust boundary was too
