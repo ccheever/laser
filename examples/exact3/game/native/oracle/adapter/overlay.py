@@ -193,6 +193,10 @@ fn gn_notice(kind:u32,text:&str)->String{
     body('metal.rs','    let hash = exact_game_core::data::fnv1a(manifest);','\n}', '''    let mut file=[0;25];
     assert!(gn::gn_archive(manifest,&mut file).unwrap());
     Some(base.join(std::str::from_utf8(&file).unwrap()))''')
+    body('vulkan.rs','    // Keep the driver', '\n}', '''    let render=|dst:&mut[u8]|gn::gn_vk_refusal(cause.as_bytes(),dst).unwrap() as usize;
+    let mut bytes=vec![0;render(&mut [])];
+    render(&mut bytes);
+    String::from_utf8(bytes).unwrap()''')
     body('vulkan.rs','    let measured = driver.is_some_and','    let driver = driver.map_or_else', '''    let encode=|r:PopulationRow,d:DriverId|[r.0,r.1,r.2.as_raw() as u32,d.as_raw() as u32];
     let population=system.population().iter().flat_map(|&(r,d)|encode(r,d)).collect::<Vec<_>>();
     let candidate=driver.map(|d|encode(row,d)).unwrap_or_default();
