@@ -64,7 +64,7 @@ fn plan_adapter_header(fields: Slice[u64], text: Slice[u8], edit h: PlanHeader, 
 	return true
 
 @export_abi
-pub fn plan_adapter_image(fields: Slice[u64], data, text, bytes, code: Slice[u8], structure: bool, edit values, edit dst: Slice[u8]) -> u32:
+pub fn plan_adapter_image(fields: Slice[u64], data, text, bytes, code, present: Slice[u8], structure: bool, edit values, edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if fields.len!=6: return 0
 	var tables: Arena[PlanTable]=arena_new(0)
@@ -75,9 +75,9 @@ pub fn plan_adapter_image(fields: Slice[u64], data, text, bytes, code: Slice[u8]
 	if not plan_adapter_header(fields:, text:, edit h:, edit spans:): return 0
 	var image: Arena[u8]=arena_new(0)
 	if structure:
-		if not plan_structure(header: h, tables:, cells:, data:, spans:, text:, bytes:, code:, edit dst: image, edit values:): return 0
+		if not plan_structure_options(header: h, tables:, cells:, data:, spans:, text:, bytes:, code:, edit dst: image, edit values:, present:): return 0
 	else:
-		if not plan_encode(header: h, tables:, cells:, data:, spans:, text:, bytes:, code:, edit dst: image): return 0
+		if not plan_encode_options(header: h, tables:, cells:, data:, spans:, text:, bytes:, code:, edit dst: image, present:): return 0
 	let n=image.len
 	if n<=dst.len and not plan_codec_loan(src: image, edit dst:): return 0
 	return n

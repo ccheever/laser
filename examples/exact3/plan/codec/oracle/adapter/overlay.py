@@ -21,6 +21,14 @@ names=[t['name'] for t in tables]
 project=projection(tables,names).replace("r.path.0.to_le_bytes()", "r.path.raw_for_icon().0.to_le_bytes()")
 project+='\nfn row_counts(p:&Plan)->[u32;'+str(len(names))+']{[\n'
 project+=''.join('    u32::try_from(p.'+name+'.len()).unwrap(),\n' for name in names)+']}\n'
+project+='fn presence(p:&Plan)->Vec<u8>{ let mut v=vec!['
+project+=''.join('p.'+key+'.is_some() as u8,' for key in ['router','locale','format','snapshot_refresh'])+'];\n'
+for t in tables:
+    opts=[f['name'] for f in t['fields'] if f['codec'].startswith('opt:')]
+    if opts:
+        project+='for r in p.'+t['name']+'.iter(){'
+        project+=''.join('v.push(r.'+key+'.is_some() as u8);' for key in opts)+'}\n'
+project+='v}\n'
 plan=tree/'plan'
 src=plan/'src'
 (src/'projection.rs').write_text(project)

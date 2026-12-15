@@ -239,3 +239,22 @@ def lifetime(rows):
     assert not lent and mode==1 and not error and len(raw)==925
     return (f'const PLAN_TERMINAL_INPUT: Slice[u8]={literal(raw)}\n'
             +source(Path(__file__).with_name('lifetime.lsrk').read_text()))
+
+def options(extra,schema):
+    body=source(Path(__file__).with_name('options.lsrk').read_text())
+    rows=list(observations(extra,14))
+    assert len(rows)==5
+    for i,(base,payload,error) in enumerate(rows):
+        tag,words=expected(schema,base,error.decode())
+        parts=[]
+        for _ in range(3):
+            n=int.from_bytes(payload[:4],'little')
+            parts.append(literal(payload[4:4+n]))
+            payload=payload[4+n:]
+        assert not payload
+        body+=f"""
+pub fn test_plan_options_{i}() -> bool:
+	facets no_gc, fuel
+	return plan_codec_options_case(data: {literal(base)}, present: {parts[0]}, encoded: {parts[1]}, design: {parts[2]}, tag: {tag}, table: {words[0]}, row: {words[1]}, field: {words[2]})
+"""
+    return body

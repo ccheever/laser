@@ -66,7 +66,7 @@ pub fn plan_adapter_decode(data: Slice[u8], low, high: u64, mode: u32, entry: Sl
 	return PLAN_OK
 
 @export_abi
-pub fn plan_adapter_validate(fields: Slice[u64], data, text, bytes, code: Slice[u8], low, high: u64, edit scratch: Slice[u32], edit result: Slice[u64]) -> u32:
+pub fn plan_adapter_validate(fields: Slice[u64], data, text, bytes, code, present: Slice[u8], low, high: u64, edit scratch: Slice[u32], edit result: Slice[u64]) -> u32:
 	facets no_gc, fuel
 	if fields.len!=6 or result.len<10: return PLAN_INVALID
 	var tables: Arena[PlanTable]=arena_new(0)
@@ -76,5 +76,5 @@ pub fn plan_adapter_validate(fields: Slice[u64], data, text, bytes, code: Slice[
 	var h=plan_codec_empty_header()
 	if not plan_adapter_header(fields:, text:, edit h:, edit spans:): return PLAN_INVALID
 	let admitted=PlanMask(low:, high:)
-	let e=plan_validate_admitted(header: h, tables:, cells:, data:, spans:, text:, bytes:, code:, admitted:, edit scratch:)
+	let e=plan_validate_admitted_options(header: h, tables:, cells:, data:, spans:, text:, bytes:, code:, admitted:, edit scratch:, present:)
 	return plan_adapter_result(e:, edit result:)

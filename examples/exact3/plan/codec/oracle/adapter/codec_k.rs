@@ -38,6 +38,7 @@ fn columns(p: &Plan) -> ([u64; 6], Vec<u8>, Vec<u8>) {
 
 pub(super) fn validate(p: &Plan, mask: u128) -> Result<(), PlanError> {
     let (fields, rows, text) = columns(p);
+    let present = presence(p);
     let mut scratch = Vec::new();
     let mut result = [0; 10];
     loop {
@@ -47,6 +48,7 @@ pub(super) fn validate(p: &Plan, mask: u128) -> Result<(), PlanError> {
             &text,
             &p.data,
             &p.code,
+            &present,
             mask as u64,
             (mask >> 64) as u64,
             &mut scratch,
@@ -69,6 +71,7 @@ pub(super) fn validate(p: &Plan, mask: u128) -> Result<(), PlanError> {
 
 pub(super) fn image(p: &Plan, structure: bool) -> (Vec<u8>, Vec<bool>) {
     let (fields, rows, text) = columns(p);
+    let present = presence(p);
     let mut values = if structure {
         vec![0; p.strings.len()]
     } else {
@@ -82,6 +85,7 @@ pub(super) fn image(p: &Plan, structure: bool) -> (Vec<u8>, Vec<bool>) {
             &text,
             &p.data,
             &p.code,
+            &present,
             structure,
             &mut values,
             &mut dst,

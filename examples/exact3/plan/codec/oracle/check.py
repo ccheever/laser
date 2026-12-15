@@ -164,7 +164,7 @@ def exercise(flags):
     evidence['generated']=counts
 
 def runtime(flags):
-    from replay import read,prepare,structures,validations,lifetime
+    from replay import read,prepare,structures,validations,lifetime,options
     run(2,'cargo','test','--offline','--locked','--release','-p','exact-plan','--no-run',cwd=rust)
     run(2,'python3',plan/'oracle/format_inputs.py','codec')
     inputs=work/'format-inputs'
@@ -217,6 +217,8 @@ def runtime(flags):
         ('ignore_header','header.router>=slots','header.router>PLAN_NONE'),
         ('unchecked_code','if error.tag!=0: return plan_code_error_at(code: error, table: id','if error.tag==0: return plan_code_error_at(code: error, table: id')])
     evidence['validation_calls']=44
+    replay('options',options(work/'extra',json.loads((work/'format.json').read_text())),[
+        ('sentinel','index<present.len and present[index]!=0','index<present.len and present[index]==0')])
     replay('lifetime',lifetime(rows),[
         ('stale_loan','s: header.surface, base: text.len)','s: header.surface, base: text.len+1)'),
         ('pool_key','pool.id==0 or pool.count!=0: return plan_error(tag: PLAN_INVALID','pool.id==1 or pool.count!=0: return plan_error(tag: PLAN_INVALID')])

@@ -76,6 +76,17 @@ header mask, extension digest, sparse directory, pools and typed body.
 Use a real builder source for snapshots requiring refresh. A snapshot
 entry without that source or an activity exercises WrongEntry.
 
+## Typed callers
+
+The wire has one representation for a missing optional row reference.
+A manually assembled Rust plan can still contain Some(u32::MAX).
+The options variants of plan_validate_admitted, plan_encode and
+plan_structure take a byte per optional ID in header order followed
+by table, row and field order. This disambiguates the sentinel for
+validation and header emission. A decoded plan passes an empty slice.
+Five oracle cases combine that row value with overlapping invalid
+header references and check the first error and both output images.
+
 ## Cargo integration
 
 The adapter replaces build/codec.rs in a disposable Cargo tree.
@@ -112,6 +123,6 @@ f=codec/header.lsrk
 kmutate "$f" --root . --run "python3 -B codec/oracle/fault.py $f" --timeout 150
 ```
 
-The oracle has 1,399 lines of source and an 11-line launcher. The
-adapter has 458 Rust, 162 Python and 185 K lines. Generated bindings
+The oracle has 1,489 lines of source and an 11-line launcher. The
+adapter has 483 Rust, 170 Python and 185 K lines. Generated bindings
 and field projections are scratch outputs. No adapter counts as a port.

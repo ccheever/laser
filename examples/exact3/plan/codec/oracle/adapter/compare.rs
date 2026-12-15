@@ -59,4 +59,25 @@ fn main() {
     assert_eq!(optional, p.optional_table_digests());
     assert_eq!(codec_k::image(&p, false).0, p.encode());
     assert_eq!(codec_k::image(&p, true).0, p.structure());
+    // A caller can forge an ID that collides with the absent sentinel.
+    // Header references take priority over an invalid optional row field.
+    p.stack_members.push(exact_plan::StackMembersRow {
+        kind: exact_plan::StackMemberKind::Serif,
+        family: Some(exact_plan::FamiliesId(u32::MAX)),
+    });
+    for i in 0..5 {
+        let v = Some(exact_plan::SlotsId(u32::MAX));
+        match i {
+            1 => p.snapshot_refresh = Some(exact_plan::SourcesId(u32::MAX)),
+            2 => p.format = v,
+            3 => p.locale = v,
+            4 => p.router = v,
+            _ => {}
+        }
+        let expected = p.validate();
+        assert!(expected.is_err());
+        assert_eq!(codec_k::validate(&p, table_id::ALL_MASK), expected);
+        assert_eq!(codec_k::image(&p, false).0, p.encode());
+        assert_eq!(codec_k::image(&p, true).0, p.structure());
+    }
 }
