@@ -92,14 +92,12 @@ def gates(src):
         'k::write(runtime.len()+256,|dst|k::web_mutation_guard_gates(runtime.as_bytes(),cycle,keyed as u8,pages,dst))',
         'let cycle=can_cycle_gates(plan) as u8;let pages=(!plan.resource_pages.is_empty()) as u8;'+('let original=runtime.clone();' if capture else ''))
     if not capture:
-        for name,needle,body in [
-            ('arithmetic','    crate::active::walk','k::web_mutation_guarded(&ops).unwrap()'),
-            ('can_cycle_gates','    !codes.is_empty()', 'k::web_mutation_can_cycle(&ops).unwrap()'),
-            ('unread_router','    !crate::active::walk', 'let first:Vec<_>=visited.iter().map(|i|i.args[0]).collect(); k::web_mutation_unread_router(&ops,&first,router.0).unwrap()==1')]:
-            start=src.index(needle,src.index('fn '+name+'('))
-            src=src[:start]+'''    let visited=crate::active::walk(plan,codes);
-    let ops:Vec<_>=visited.iter().map(|i|i.op as u8).collect();
-    '''+body+src[src.index('\n}',start):]
+        src=edit(src,'arithmetic',"""
+    let mode=if root.is_some(){0}else if plan.facts.route_arms.is_some(){2}else{1};
+    mutation_walk(plan,root,mode,0)""")
+        src=edit(src,'can_cycle_gates','    mutation_walk(plan,None,3,0)')
+        src=edit(src,'unread_router','    mutation_walk(plan,None,4,router.0)')
+        src+='\n'+Path('oracle/adapter/roots.rs').read_text()
     return src
 
 def main(src):
@@ -167,6 +165,21 @@ def script(src):
     let local=k::checked(k::web_mutation_local(&facts).unwrap())?==1;
     if census.split_regions && local {local_request_rows(plan)?;}
 '''+src[end:]
+    start=src.index('        let declaration = format!("let s')
+    end=src.index('    }\\n    let initializers',start)
+    src=src[:start]+Path("oracle/adapter/slots.rs").read_text()+src[end:]
+    start=src.index('    let values = (0..reached.len())')
+    end=src.index('    if crate::resource::sources::extended(plan)',start)
+    src=src[:start]+"""    let mutation_slots:Vec<_>=plan.mutations.iter().map(|m|m.slot.0).collect();
+    js.push_str(&k::write(64+reached.len()*16,|dst|k::web_mutation_slots(&reached,&mutation_slots,dst))?);
+"""+src[end:]
+    start=src.index('        let template = host::request_template(')
+    end=src.index('        let template = crate::admission::auth::reply_fields',start)
+    src=src[:start]+"""        let writes=!crate::resource::sources::read_only(plan);
+        let scheduled=development || routed || crate::admission::auth::declared(plan)
+            || plan.mutations.iter().any(|m|m.mode==exact_plan::MutationMode::Queue||m.then.is_some());
+        let template=k::write(16384,|dst|k::web_mutation_runtime(writes as u8,scheduled as u8,dst))?;
+"""+src[end:]
     start=src.index('    let startup = routed')
     end=src.index('    page.startup_boundary',start)
     src=src[:start]+'''    let startup=k::web_mutation_startup(routed as u8,page.initial_read as u8,

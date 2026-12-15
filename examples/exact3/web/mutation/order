@@ -17,3 +17,5 @@ mutation.lsrk
 request.lsrk
 templates.lsrk
 code/actions.lsrk
+code/walk.lsrk
+code/slots.lsrk
