@@ -102,11 +102,11 @@ see the missing names. The desired signatures are provisional.
 | ./check.sh audit | Apply kmutate’s default budget to each K file listed by a complete row, compare committed vectors in the copy and check the survivor ledger |
 | ./check.sh bench | Rebuild the archive and print the paired samples and RSS |
 
-The last full run is in [evidence.json](evidence.json). The expanded
-replay with the updated chunks dependency is in
-[merged-evidence.json](merged-evidence.json). Both are on the same
-compiler pin. The initial mutation outcomes and the individual retests
-are in [audit.json](audit.json).
+The last full run is in [evidence.json](evidence.json). The earlier
+replay after the chunks merge is in [merged-evidence.json](merged-evidence.json).
+The initial mutation outcomes and the individual retests are in
+[audit-initial.json](audit-initial.json). See [audit.json](audit.json)
+for the latest default campaign.
 
 The 1,011 top-level K lines are the implementation. The nine vendored
 modules match snapshot 006 unchanged. The group check compares them

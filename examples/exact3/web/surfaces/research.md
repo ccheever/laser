@@ -266,7 +266,7 @@ claim of one million publication transactions is made.
 [observed] Each file in the complete publisher row ran with the default
 kmutate budget of 40. Its copied graph was joined and tested against
 the committed Rust vectors and private checks using forced native checks
-and Lean. The [audit](audit.json) lists the original outcomes and the
+and Lean. The [initial audit](audit-initial.json) lists the original outcomes and the
 targeted repeats. Run `./check.sh audit` for a fresh campaign with the
 expanded tests. The earlier [nine-file sample](mutations.json) overlaps
 these faults and is counted separately.
@@ -300,7 +300,7 @@ providers. Keep the integration results tied to the earlier archive.
 
 ### Final replay with the merged providers
 
-[observed] The [full run](evidence.json) began before the provider
+[observed] The update 5 full run at commit 43e441f9e began before the provider
 merge and used 399 cases. The [post-merge run](merged-evidence.json)
 includes all new boundary tests. Both used compiler pin 91ed8193,
 the pinned Lean checker and Rust 1.100.1. In the latter run all 408
@@ -317,3 +317,29 @@ budget. Each standalone check passed. Caps inspected seven categories,
 the caps suite passed 22 of 22, issue format passed and ref-check
 reported 310 LLP documents, 2,120 references in 49,067 files, zero
 errors and zero unchecked references.
+
+## Compiler update 6
+
+[observed] The environment moved to 335a4d45 while the unmodified
+control was running. The update 5 full rerun at 43e441f9e reported
+1,041 passes, 43 failures and 250 ignores for web. All 43 failures
+matched the unmodified control by assertion location and 41 by normalized
+panic text. The earlier matrix failure did not recur. Both dependents
+again passed all 47 tests. The post-merge differential and targeted
+mutation repeats above belong to update 5.
+
+[observed] I merged the new compiler at 3fad1b859. The new shared
+record and arena support does not supply the missing encoder or
+publication functions. The existing graph already uses imported records
+and K-owned draft storage. The private module constants still need the
+group's source join. No implementation change was needed for these forms.
+
+[observed] The [update 6 benchmark](baseline-update6.txt) repeated
+the three optimized comparisons. Combined peak RSS was 3,014,656 bytes.
+Noise remains substantial. Integrated cost and adoption remain open.
+
+| Workload | Median K elapsed change | Paired range | Median absolute Rust control change |
+|---|---:|---:|---:|
+| Safe island | +131.36% | +129.58% to +873.66% | 0.23% |
+| Unicode module | +68.47% | −66.21% to +162.97% | 28.44% |
+| CSSOM write | −67.84% | −91.23% to −20.41% | 31.08% |
