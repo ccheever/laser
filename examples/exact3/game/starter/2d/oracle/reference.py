@@ -38,3 +38,16 @@ def programs():
                 drive_sha256=hashlib.sha256(drive.read_bytes()).hexdigest())
 
 expected=programs()
+
+def saved_profiles(arm):
+    shutil.copyfile(oracle/'profiles.rs',crate/'tests/port_profiles.rs')
+    names=[]
+    for profile in ([], ['--release']):
+        cargo('test','--test','port_profiles',*profile)
+        run_info=evidence['commands'][-1]
+        assert run_info['passed'] and run_info['passed']==len(run_info['cases'])
+        names.append(sorted(run_info['cases']))
+    evidence.setdefault('saved_markers',{})[arm]=names
+    (crate/'tests/port_profiles.rs').unlink()
+
+saved_profiles('rust')

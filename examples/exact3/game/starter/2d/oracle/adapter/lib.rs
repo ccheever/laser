@@ -89,16 +89,29 @@ impl Game for TheGame {
         let found = w.query::<&Marker>().iter().next().map(|(e, m)| (e, *m));
         let Some((e, m)) = found else { return };
         let mut row = [0; 3];
-        let writes = k::st_tick(
-            m.at,
-            m.target,
-            args.stride,
-            p.held("left"),
-            p.pressed("left"),
-            p.held("right"),
-            p.pressed("right"),
-            &mut row,
-        )
+        let writes = if cfg!(debug_assertions) {
+            k::st_tick(
+                m.at,
+                m.target,
+                args.stride,
+                p.held("left"),
+                p.pressed("left"),
+                p.held("right"),
+                p.pressed("right"),
+                &mut row,
+            )
+        } else {
+            k::st_tick_release(
+                m.at,
+                m.target,
+                args.stride,
+                p.held("left"),
+                p.pressed("left"),
+                p.held("right"),
+                p.pressed("right"),
+                &mut row,
+            )
+        }
         .unwrap();
         match writes {
             16 => panic!("attempt to add with overflow"),
