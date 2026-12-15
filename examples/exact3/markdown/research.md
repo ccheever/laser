@@ -549,3 +549,44 @@ The current full run and remaining resource limits are in the
 [third review response](AUDIT-RESPONSE.md#third-review-december-15).
 The earlier full counts refer to their respective revisions. The
 video baseline remains the original one-shot measurement.
+
+## Fourth review and compiler update 6
+
+At 3991121d1 all seven large reproductions failed on the old interface.
+The stock operation completed in every comparison. The adapter reached
+its last u32 loan and reported the following panic.
+
+    Markdown exhausted the addressable word region
+
+Counting physical lines is useful for sizing, but cannot bound an
+unresolved paragraph. The change keeps that paragraph intact and
+widens the storage addresses. The full-document specializations share
+the original K parser and its byte-based source coordinates. The K
+source generator replaces a word reference with a call selecting the
+bank and local index. It snapshots both counted-loop endpoints and
+advances the induction variable before the loop body, preserving
+continue and break. It leaves the u64 wrapping footnote arithmetic
+alone. Selection endpoints after an edit narrow to u32 as in Rust.
+See [the generator](oracle/widen.py) and [the contract](README.md#native-size-contract).
+
+I tried rows of multiple u64 fields. On this pin a mutable record-slice
+ABI computes the byte count and checks it against INT32_MAX. Scalar
+slices of u64 have u32 element counts and support a larger address
+range on native64. Using a long list of disjoint banks also has a
+measurable cost. In scratch the 128-descriptor prototype took about
+1.7 seconds of CPU for a one-million-byte plain request. A four-bank
+prototype took about 0.03 seconds. The shipped eight-bank version
+covers the 256 MB cases with room for output, and larger loans switch
+to the full list. The wide variants rely on zero-filled storage and
+omit the reusable workspace's pass over every unused column.
+
+The initial paired run of [the six-operation comparison](oracle/ceiling.rs)
+and a real 4 GiB refusal test took 210 seconds on a shared machine.
+The process peaked at 37,059,903,488 bytes resident including the stock
+implementation. The 256 MB input is one paragraph with markup at both
+ends and a selection near the far end. The comparison checks exact bytes
+or full Debug values. The 4 GiB minus one check exercises reply admission,
+which can answer without a full parse. The wide replay also uses small
+bank strides so every bank boundary is reachable on the committed corpus
+and a long string of escaped zero bytes. Real memory remains a condition
+of running a dense parse. A complete 4 GiB parse was not measured.

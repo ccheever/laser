@@ -4,6 +4,7 @@ import gzip
 import os
 from pathlib import Path
 import struct
+import signal
 import subprocess
 import sys
 import tempfile
@@ -30,6 +31,12 @@ def replay(name,lib):
         if out!=expected:
             raise ValueError((op,src[:100],arg[:60],out[:130],expected[:130]))
 
+    # Dropping LF advancement can strand the block cursor indefinitely.
+    # A Python exception cannot interrupt a non-returning foreign call.
+    signal.alarm(30)
+    call(3,0,3,0,b'a\nb',b'',b'',b'',b'a\nb',8192//banks)
+    signal.alarm(0)
+
     # Source occupies the low banks. Output crosses every remaining bank
     # including the final one. A tiny loan must publish a retry minimum.
     n=65536
@@ -49,7 +56,9 @@ def replay(name,lib):
             args.append(data[pos:pos+size])
             pos+=size
         width=(8192+128*sizes[0]+64*sum(sizes[1:])+banks-1)//banks
+        signal.alarm(30)
         call(op,a,b,mode,*args,width)
+        signal.alarm(0)
         count+=1
     if pos!=len(data) or not count:raise ValueError('bad corpus')
     print(f'matched {count} committed vectors on {banks} banks, retry and all bank crossings',flush=True)
