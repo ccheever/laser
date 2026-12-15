@@ -545,6 +545,7 @@ pub fn test_la_text_abi_table() -> bool:
 	if la_text_line_op(op: 1, id: 0, edit tree: tree.as_mut_slice(), edit store: store.as_mut_slice(), edit s: s.as_mut_slice())!=8: return false
 	if la_text_line_op(op: 2, id: 0, edit tree: tree.as_mut_slice(), edit store: store.as_mut_slice(), edit s: s.as_mut_slice())!=1: return false
 	if la_text_line_op(op: 6, id: 0, edit tree: tree.as_mut_slice(), edit store: store.as_mut_slice(), edit s: s.as_mut_slice())!=1: return false
+	if store[6]!=1 or s[18]!=1: return false
 	if la_text_line_op(op: 7, id: 1, edit tree: tree.as_mut_slice(), edit store: store.as_mut_slice(), edit s: s.as_mut_slice())!=1: return false
 	for i in 0..<2:
 		if la_text_line_op(op: 3, id: 0, edit tree: tree.as_mut_slice(), edit store: store.as_mut_slice(), edit s: s.as_mut_slice())!=0: return false
@@ -569,6 +570,9 @@ pub fn test_la_text_abi_values() -> bool:
 	if la_text_line_value(op: 2, v: args.as_slice(), edit dst: dst.as_mut_slice()): return false
 	if la_text_line_value(op: 3, v: args.as_slice(), edit dst: dst.as_mut_slice()): return false
 	if not la_text_line_value(op: 5, v: args.as_slice(), edit dst: dst.as_mut_slice()): return false
+	if la_text_line_value(op: 4, v: args.as_slice(), edit dst: dst.as_mut_slice()): return false
+	for i in 0..<12: args[i+12]=args[i]
+	if not la_text_line_value(op: 2, v: args.as_slice(), edit dst: dst.as_mut_slice()): return false
 	args[0]=0
 	if not la_text_line_value(op: 3, v: args.as_slice(), edit dst: dst.as_mut_slice()): return false
 	return not la_text_line_value(op: 5, v: args.as_slice(), edit dst: dst.as_mut_slice())
@@ -589,3 +593,12 @@ pub fn test_la_text_abi_selection() -> bool:
 	v[0]=16
 	if la_text_call(v: v.as_slice(), text: b"aa", edit dst: dst.as_mut_slice(), edit flags: flags.as_mut_slice())!=1 or dst[0]!=0: return false
 	return la_text_defaults(op: 9, a: 8, b: 1)==1
+
+pub fn test_la_text_abi_credit() -> bool:
+	var s: FixedArray[u32, 8]=fixed_new()
+	var row: FixedArray[u32, 29]=fixed_new()
+	row[16]=1
+	let hash=la_text_hash(op: 0, edit s: s.as_mut_slice(), data: row.as_slice())
+	s[5]=1
+	let added=la_text_hash(op: 2, edit s: s.as_mut_slice(), data: row.as_slice())
+	return s[3]==1 and s[5]==0 and s[6]==0 and added!=hash
