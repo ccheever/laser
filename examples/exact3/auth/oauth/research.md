@@ -193,3 +193,16 @@ The median was 158 ns per Rust identity and 289 ns per K identity. The
 median paired ratio was 1.84 and combined peak RSS was 5,600 KiB. K
 was slower in each pair. The shared host and verification work still
 limit the interpretation of this measurement.
+
+## Final verification
+
+The post-merge [evidence](evidence.json) records 2,183 Lean-approved
+sites and 1,417 residual checks. All 271 differential vectors, 82
+journal traces and 13 private cases passed on the three K builds and
+Wasm. The check rejected 20 explicit mutations and matched five
+million generated parser inputs. Both native builds passed the same
+85 OAuth and 34 Apple Auth tests, including the two normally ignored
+Swift host cases. The separate refresh probe matched. Disabling the
+dispatcher caused the expected assertion failure. The test files and
+the dependent's Rust sources matched the pin byte for byte after the
+overlay run. The limitations above still apply.

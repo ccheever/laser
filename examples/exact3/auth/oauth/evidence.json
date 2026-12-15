@@ -1,15 +1,18 @@
 {
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
-  "source_sha256": "6591a8f7adae5af0a8141bcf97c6ff8d9061fb2c03cd473f6cc97a76d657f65f",
+  "source_sha256": "98e00dbfdd0058c8fcdbd91d17119b249ea4eafe365d700ab2c6df8a184c653c",
   "rung1": {
     "commands": [
+      "git rev-parse --verify '2f0700f0c59dbe568fb89bcc0548a577065dcede^{commit}'",
+      "git diff --exit-code 2f0700f0c59dbe568fb89bcc0548a577065dcede HEAD -- :/crates :/lean :/std",
       "$LASER verify $CARGO_TARGET_DIR/oauth-check/oauth.lsrk --lean --json",
       "$LASER build $CARGO_TARGET_DIR/oauth-check/oauth.lsrk --lean --release --emit-abi $CARGO_TARGET_DIR/oauth-check/abi --static-lib $CARGO_TARGET_DIR/oauth-check/abi/libport.a"
     ],
-    "approved": 1891,
-    "residual": 1139
+    "approved": 2183,
+    "residual": 1417
   },
+  "compiler_sha256": "fc1a4ae021e8f0dd46e923a743451f92d4c76f16beecd0c64c897ad1c48a83bb",
   "tools": {
     "commands": [
       "rustc --version"
@@ -35,12 +38,20 @@
       "$LASER test $CARGO_TARGET_DIR/oauth-check/seed10.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/oauth-check/seed11.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/oauth-check/seed12.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/oauth-check/seed13.lsrk --json"
+      "$LASER test $CARGO_TARGET_DIR/oauth-check/seed13.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/oauth-check/seed14.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/oauth-check/seed15.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/oauth-check/seed16.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/oauth-check/seed17.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/oauth-check/seed18.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/oauth-check/seed19.lsrk --json"
     ],
-    "oracle": 264,
-    "sha256": "626154498eda064f3d0b3ed48966424ef2b2a0a9611f365a9bb6ef789432dd07",
-    "traces": 8,
-    "tests": 281,
+    "oracle": 271,
+    "sha256": "53404a9f3b8cc18b5c6271638b2daef69dcff4161ead298855e3410d0d5e4455",
+    "traces": 82,
+    "trace_sha256": "3a9c27006db38e6e1257c4f77c7c8e0abd1006b3d6956897825db6b230b7daf9",
+    "private": 13,
+    "tests": 366,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -65,7 +76,7 @@
       [
         "if not oa_bearer(a)",
         "if oa_bearer(a)",
-        19
+        87
       ],
       [
         "port>65535",
@@ -80,7 +91,7 @@
       [
         "r[2]>1: return false",
         "r[2]>=0: return false",
-        9
+        39
       ],
       [
         "if oa_len(code)==0: return OA_InvalidCallback",
@@ -105,7 +116,7 @@
       [
         "if pc==83:",
         "if pc!=83:",
-        6
+        68
       ],
       [
         "if standing!=0: return oa_finished",
@@ -115,6 +126,36 @@
       [
         "if m[14]==2:",
         "if m[14]!=2:",
+        1
+      ],
+      [
+        "if port==standard: return p",
+        "if port!=standard: return p",
+        2
+      ],
+      [
+        "t[OA_SECRET]=t[55]",
+        "t[OA_SECRET]=t[59]",
+        1
+      ],
+      [
+        "if delay<1000:",
+        "if delay<=1000:",
+        1
+      ],
+      [
+        "b\"http://127.0.0.1\"",
+        "b\"http://127.0.0.2\"",
+        1
+      ],
+      [
+        "m[39]=as_u64(1)",
+        "m[39]=as_u64(6)",
+        4
+      ],
+      [
+        "if op==9 and i==OA_FORM:",
+        "if op>=9 and i==OA_FORM:",
         1
       ]
     ]
@@ -139,12 +180,13 @@
       "$LASER build $CARGO_TARGET_DIR/oauth-check/cases.lsrk --target=wasm32 --lean --release --wasm-ld-arg -zstack-size=2097152 -o $CARGO_TARGET_DIR/oauth-check/oauth.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/oauth-check/oauth.wasm"
     ],
-    "passed": 281
+    "passed": 366
   },
   "reference": {
     "commands": [
       "cargo test --offline --locked -p exact-auth-oauth --no-fail-fast -- --test-threads=2",
-      "cargo test --offline --locked -p exact-apple-auth --no-fail-fast -- --test-threads=2"
+      "cargo test --offline --locked -p exact-apple-auth --no-fail-fast -- --test-threads=1 --include-ignored",
+      "cargo run --offline --locked -p exact-auth-oauth --quiet --example detached"
     ],
     "exact-auth-oauth": {
       "passed": 85,
@@ -238,8 +280,8 @@
       ]
     },
     "exact-apple-auth": {
-      "passed": 32,
-      "ignored": 2,
+      "passed": 34,
+      "ignored": 0,
       "cases": [
         "a_callback_or_url_the_account_link_refuses_never_opens",
         "a_closed_sheet_is_access_denied_and_never_an_empty_callback",
@@ -267,19 +309,23 @@
         "seeded_a_locked_keychain_read_as_signed_out_is_refused",
         "seeded_b_a_refusal_that_names_the_value_is_caught",
         "seeded_d_a_sheet_that_takes_its_scheme_from_the_callback_alone_is_refused",
+        "seeded_swift_host_mutations_are_refused",
         "the_c_entry_writes_the_scheme_or_its_refusal",
         "the_lease_asks_to_be_readable_before_first_unlock",
         "the_lease_directory_is_the_namespace_s",
         "the_lease_excludes_another_handle_at_once_and_frees_on_drop",
         "the_real_keychain_takes_the_queries_and_refuses_without_asking",
+        "the_swift_host_refuses_a_foreign_redirect_ends_once_and_keeps_one_sheet",
         "values_round_trip_and_forgetting_an_absent_item_succeeds"
       ]
-    }
+    },
+    "detached_probe": "detached: Refresh { endpoint: \"https://example.test/token\", revision: 1, turn: 0 }"
   },
   "rung3": {
     "commands": [
       "cargo test --offline --locked -p exact-auth-oauth --no-fail-fast -- --test-threads=2",
-      "cargo test --offline --locked -p exact-apple-auth --no-fail-fast -- --test-threads=2",
+      "cargo test --offline --locked -p exact-apple-auth --no-fail-fast -- --test-threads=1 --include-ignored",
+      "cargo run --offline --locked -p exact-auth-oauth --quiet --example detached",
       "cargo test --offline --locked -p exact-auth-oauth --lib seeded_skips_state_check"
     ],
     "exact-auth-oauth": {
@@ -374,8 +420,8 @@
       ]
     },
     "exact-apple-auth": {
-      "passed": 32,
-      "ignored": 2,
+      "passed": 34,
+      "ignored": 0,
       "cases": [
         "a_callback_or_url_the_account_link_refuses_never_opens",
         "a_closed_sheet_is_access_denied_and_never_an_empty_callback",
@@ -403,14 +449,17 @@
         "seeded_a_locked_keychain_read_as_signed_out_is_refused",
         "seeded_b_a_refusal_that_names_the_value_is_caught",
         "seeded_d_a_sheet_that_takes_its_scheme_from_the_callback_alone_is_refused",
+        "seeded_swift_host_mutations_are_refused",
         "the_c_entry_writes_the_scheme_or_its_refusal",
         "the_lease_asks_to_be_readable_before_first_unlock",
         "the_lease_directory_is_the_namespace_s",
         "the_lease_excludes_another_handle_at_once_and_frees_on_drop",
         "the_real_keychain_takes_the_queries_and_refuses_without_asking",
+        "the_swift_host_refuses_a_foreign_redirect_ends_once_and_keeps_one_sheet",
         "values_round_trip_and_forgetting_an_absent_item_succeeds"
       ]
     },
+    "detached_probe": "detached: Refresh { endpoint: \"https://example.test/token\", revision: 1, turn: 0 }",
     "bypass_rejected": true
   }
 }
