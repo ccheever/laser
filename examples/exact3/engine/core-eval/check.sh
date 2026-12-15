@@ -2,7 +2,9 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 source oracle/env.sh
-export CE_PIN="${COMPILER_PIN:-$(cat oracle/compiler-pin)}"
+laser_dir=$(dirname "$(ce_path "$(command -v "$LASER")")")
+git -C "${LASER_SOURCE:-$laser_dir}" rev-parse HEAD > "$S/compiler-pin"
+rustc --version > "$S/rust-version"
 source oracle/build.sh
 if [[ ${1:-} == build ]]; then exit; fi
 : "${RUST_TREE:?}"

@@ -18,7 +18,8 @@ def parity(name):
 def passed(name):
     return list(map(int, re.findall(r'test result: ok. (\d+) passed', read(name))))
 
-pin = os.environ['CE_PIN']
+pin = read('compiler-pin').strip()
+assert re.fullmatch(r'[0-9a-f]{40}', pin)
 approved, sites = map(int, re.search(r'(\d+)/(\d+) CheckIr sites approved', read('build.log')).groups())
 redirect, rd_sites = map(int, re.search(r'(\d+)/(\d+) CheckIr sites approved', read('redirect.log')).groups())
 assert 'laser_test_ce_redirect' in read('redirect-tests.log')
@@ -30,7 +31,7 @@ integrated = passed('adapter.log')
 assert integrated[:5] == [10, 12, 6, 2, 5] and integrated[5] >= 8
 assert sum(passed('rust-tests.log')) == 13 + integrated[5]
 report = dict(
-    compiler_pin=pin, rust_pin='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
+    compiler_pin=pin, rustc=read("rust-version").strip(), rust_pin='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
     host=platform.platform(), rungs={
         '1': dict(commands=[
             'laser verify ce.lsrk --target=native64 --lean',
@@ -54,4 +55,4 @@ report = dict(
                             'cargo test --workspace --offline --locked -- --test-threads=1'],
                   linked_literals=int(read('adapter/literal_count')),
                   tests=dict(zip(['core-data','inline','format_locales','record','untrusted','abi'],integrated)))})
-Path('evidence.json').write_text(json.dumps(report, indent=2)+'\n')
+(scratch / 'evidence.json').write_text(json.dumps(report, indent=2)+'\n')
