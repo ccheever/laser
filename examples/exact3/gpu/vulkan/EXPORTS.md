@@ -84,3 +84,9 @@ Replace the Presentation picture map. Retain acquisition order and record the fi
 Replace Pending and Prepared handoff slots. Match a completion to its dispatch ticket and retain its native failure or pipeline.
 
 `GvPreparedJob`, `gv_prepared_find`, `gv_prepared_store`, `gv_prepared_finish`
+
+## [compile_turn](shared/compile_turn.lsrk)
+
+Replace Dealt.turn and Returned. Only the first completion releases a waiting second call.
+
+`GvCompileTurn`, `gv_compile_turn_find`, `gv_compile_turn_store`, `gv_compile_turn_return`

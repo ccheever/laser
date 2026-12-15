@@ -1,4 +1,29 @@
 {
+  "compile_turn": {
+    "command": [
+      "kmutate",
+      "compile_turn.lsrk",
+      "--root",
+      ".",
+      "--jobs",
+      "2",
+      "--max",
+      "40",
+      "--seed",
+      "1",
+      "--timeout",
+      "60",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; \"$LASER\" build compile_turn_tests.lsrk --target=wasm32 --dev --lean && node wasm.cjs compile_turn_tests.wasm",
+      "--out",
+      "../mutants.tsv"
+    ],
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "equivalent": [],
+    "inputs_sha256": "04daa71e542b0397038d0f4922261914061987884d64f9d26d90a53ff38ab685",
+    "refused": 31,
+    "seeded": 31
+  },
   "context": {
     "command": [
       "kmutate",

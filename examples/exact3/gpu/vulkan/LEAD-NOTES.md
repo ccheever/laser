@@ -78,6 +78,8 @@ Import [shared/context.lsrk](shared/context.lsrk) for `src/ffi/pipelines.rs`, `s
 
 Import [shared/prepared.lsrk](shared/prepared.lsrk) for `src/ffi/pipelines.rs`, `src/resources/warm.rs`. Replace Pending and Prepared handoff slots. Match a completion to its dispatch ticket and retain its native failure or pipeline. Use `GvPreparedJob`, `gv_prepared_find`, `gv_prepared_store`, `gv_prepared_finish`.
 
+Import [shared/compile_turn.lsrk](shared/compile_turn.lsrk) for `src/ffi/pipelines.rs`, `src/resources/warm.rs`. Replace Dealt.turn and Returned. Only the first completion releases a waiting second call. Use `GvCompileTurn`, `gv_compile_turn_find`, `gv_compile_turn_store`, `gv_compile_turn_return`.
+
 ### access
 
 Import [shared/native_result.lsrk](shared/native_result.lsrk) for `src/timestamps.rs`, `src/transfer.rs`. A pending call retains its injection site and the entire error union. Use `GvNativeOutcome`, `gv_native_error`, `gv_native_lost`, `gv_submit_error`, `gv_native_outcome`, `gv_native_find`, `gv_native_store`.
@@ -104,6 +106,8 @@ Import [shared/format_properties.lsrk](shared/format_properties.lsrk) for `src/f
 
 Import [shared/prepared.lsrk](shared/prepared.lsrk) for `src/ffi/model.rs`. Replace Pending and Prepared handoff slots. Match a completion to its dispatch ticket and retain its native failure or pipeline. Use `GvPreparedJob`, `gv_prepared_find`, `gv_prepared_store`, `gv_prepared_finish`.
 
+Import [shared/compile_turn.lsrk](shared/compile_turn.lsrk) for `src/ffi/model.rs`. Replace Dealt.turn and Returned. Only the first completion releases a waiting second call. Use `GvCompileTurn`, `gv_compile_turn_find`, `gv_compile_turn_store`, `gv_compile_turn_return`.
+
 The native_result.rs replacement uses gv_native_render for failure, reason, loss, submission diagnostics and point names. The real and both damaged bindings are checked in adapter/oracle/native.py. This frees the 118-line row. Other consumers still need their device and queue adapters.
 
 ### objects
@@ -125,6 +129,8 @@ Import [shared/format_properties.lsrk](shared/format_properties.lsrk) for `src/r
 Import [shared/shader.lsrk](shared/shader.lsrk) for `src/resources.rs`. Replace the ShaderKey registry with interned owner keys and immutable word and reflection spans. Publish a staged module once. Use `GvShaderEntry`, `gv_shader_find`, `gv_shader_store`, `gv_shader_commit`.
 
 Import [shared/prepared.lsrk](shared/prepared.lsrk) for `src/resources.rs`. Replace Pending and Prepared handoff slots. Match a completion to its dispatch ticket and retain its native failure or pipeline. Use `GvPreparedJob`, `gv_prepared_find`, `gv_prepared_store`, `gv_prepared_finish`.
+
+Import [shared/compile_turn.lsrk](shared/compile_turn.lsrk) for `src/resources.rs`. Replace Dealt.turn and Returned. Only the first completion releases a waiting second call. Use `GvCompileTurn`, `gv_compile_turn_find`, `gv_compile_turn_store`, `gv_compile_turn_return`.
 
 ### commands
 
@@ -205,3 +211,7 @@ Import [shared/pass_bindings.lsrk](shared/pass_bindings.lsrk) for `src/preflight
 Import [shared/format_properties.lsrk](shared/format_properties.lsrk) for `src/preflight.rs`, `src/preflight/limits.rs`, `src/preflight/pipelines.rs`. Replace Formats.images and Formats.features with per-usage query rows. A failed query grants no sample counts. Use `GvFormatSnapshot`, `gv_format_properties_find`, `gv_format_properties_store`, `gv_format_properties_allows`.
 
 Import [shared/shader.lsrk](shared/shader.lsrk) for `src/preflight.rs`, `src/preflight/limits.rs`, `src/preflight/pipelines.rs`. Replace the ShaderKey registry with interned owner keys and immutable word and reflection spans. Publish a staged module once. Use `GvShaderEntry`, `gv_shader_find`, `gv_shader_store`, `gv_shader_commit`.
+
+### readings
+
+Import [shared/compile_turn.lsrk](shared/compile_turn.lsrk) for `examples/reading/run.rs`. Replace Dealt.turn and Returned. Only the first completion releases a waiting second call. Use `GvCompileTurn`, `gv_compile_turn_find`, `gv_compile_turn_store`, `gv_compile_turn_return`.

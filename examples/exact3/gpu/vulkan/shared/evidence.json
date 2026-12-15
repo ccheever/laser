@@ -49,6 +49,10 @@
     "prepared": {
       "source": "dd0cf8c3eab920fed618f334ac1c7072699e83d8c467d92f0c9a1884b96222bb",
       "test": "dedf4bf807f89861f556b283b84220a27a6dd605cb9fe53629b9642440451316"
+    },
+    "compile_turn": {
+      "source": "767081377a4d78138a2434431f0c2c9e7a8218a74baa940a120607e4f35ad8c9",
+      "test": "d0c2cac5ecb83e45065c01ae1573ed0a23206298dc1cff7c751419508a37a850"
     }
   },
   "commands": [
@@ -65,17 +69,17 @@
       "exit": 0
     }
   ],
-  "tests": 13,
+  "tests": 14,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "wasm": 13,
-  "contracts": 16,
+  "wasm": 14,
+  "contracts": 17,
   "wasm_lean": [
-    62,
-    79
+    67,
+    85
   ],
-  "sweeps_sha256": "05dd932662bfd625ff7702a688aa234919ecd0cc49cb5cb9140291a940ae5de1"
+  "sweeps_sha256": "82760954b3c70bbaddc5bf9593d5a5993d152b1780827601579e08f75722a6f5"
 }
