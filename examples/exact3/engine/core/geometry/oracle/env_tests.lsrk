@@ -1,0 +1,68 @@
+fn core_geometry_environment(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if data.len!=190*74*4: return false
+	var env: FixedArray[u32, 54]=fixed_new()
+	var split: FixedArray[u32, 3]=fixed_new()
+	var owner: FixedArray[u32, 6]=fixed_new()
+	for i in 0..<190:
+		let at=i*74*4
+		for j in 0..<54:
+			env[j]=data.read_u32_le(at+j*4)
+		let fold=env.as_slice().tail(29)
+		if core_env_validate(env.as_slice())!=data.read_u32_le(at+54*4): return false
+		if core_env_fold(fold)!=data.read_u32_le(at+55*4): return false
+		if core_env_regions(present: env[8]!=0, edges: env.as_slice().tail(9).take(20))!=data.read_u32_le(at+56*4): return false
+		if core_env_active(fold[4])!=data.read_u32_le(at+57*4): return false
+		var valid=true
+		for j in 0..<4:
+			if core_env_units(env[j])==4294967295: valid=false
+		for j in 0..<4:
+			var u: u32=4294967295
+			if valid: u=core_env_units(env[j])
+			if u!=data.read_u32_le(at+232+j*4): return false
+		let found=core_env_split(fold:, viewport: env[4], edit dst: split.as_mut_slice())
+		if found!=(data.read_u32_le(at+248)!=4294967295): return false
+		if found:
+			for j in 0..<3:
+				if split[j]!=data.read_u32_le(at+248+j*4): return false
+		for j in 0..<7:
+			var x=j%2
+			var y=j/2
+			if j==4:
+				x=3
+				y=0
+			if j==5:
+				x=0
+				y=3
+			if j==6:
+				x=4
+				y=1
+			let index=core_env_segment(cols: fold[1], rows: fold[2], count: fold[4], x:, y:)
+			if index!=data.read_u32_le(at+260+j*4): return false
+		let ok=core_owner_from_points(width: env[4], height: env[5], edges: env.as_slice().take(4), edit dst: owner.as_mut_slice())
+		if ok!=(data.read_u32_le(at+288)!=4294967295): return false
+		if ok:
+			for j in 0..<2:
+				if owner[j]!=data.read_u32_le(at+288+j*4): return false
+			for j in 0..<4:
+				if owner[j+2]!=data.read_u32_le(at+232+j*4): return false
+	return core_env_band(present: true, region: 4)==5 and core_env_band(present: true, region: 5)==0 and core_env_band(present: false, region: 0)==0
+
+fn core_geometry_owner(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if data.len!=35*48+25*16: return false
+	for i in 0..<35:
+		let p=i*48
+		let x=as_i64(data.read_u64_le(p))
+		let y=as_i64(data.read_u64_le(p+8))
+		let w=as_i64(data.read_u64_le(p+16))
+		let h=as_i64(data.read_u64_le(p+24))
+		if core_owner_overlap(depth: 256, gap: y)!=as_i32(data.read_u32_le(p+32)): return false
+		if core_owner_overlap(depth: 320, gap: 3200-x-w)!=as_i32(data.read_u32_le(p+36)): return false
+		if core_owner_overlap(depth: 512, gap: 4480-y-h)!=as_i32(data.read_u32_le(p+40)): return false
+		if core_owner_overlap(depth: 576, gap: x)!=as_i32(data.read_u32_le(p+44)): return false
+	for i in 0..<25:
+		let p=35*48+i*16
+		let span=core_scroll_travel(extent: as_i32(data.read_u32_le(p+4)), port: as_i32(data.read_u32_le(p)))
+		if f64_to_bits(span)!=data.read_u64_le(p+8): return false
+	return true

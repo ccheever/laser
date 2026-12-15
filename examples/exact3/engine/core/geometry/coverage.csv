@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core/src/layout_seam/driver.rs,381,src,partial,1,../types.lsrk,"J1 Refusal keys, scroll bounds and delta types. Geometry, messages and driver methods remain in Rust."
+engine/core/src/layout_seam/driver.rs,381,src,partial,1,../types.lsrk driver.lsrk oracle/env_tests.lsrk,Overlap content band and scroll travel. Driver callbacks remain Rust.
 engine/core/src/layout_seam/eligibility.rs,474,src,untouched,0,,J1 geometry
-engine/core/src/layout_seam/env.rs,351,src,untouched,0,,J1 geometry
+engine/core/src/layout_seam/env.rs,351,src,partial,1,env.lsrk oracle/env_tests.lsrk,Canonical viewport fold regions validation and units. Host maps public diagnostic strings.
 engine/core/src/layout_seam/kind.rs,186,src,partial,1,../types.lsrk kind.lsrk oracle/kind_tests.lsrk,Wire bounds control sizes and classifications plus all parent and child pairs.
 engine/core/src/layout_seam/points.rs,307,src,partial,1,../types.lsrk,J1 point frame. Operations remain in Rust.
 engine/core/tests/layout_seam/font_range.rs,544,test,untouched,0,,J1 geometry

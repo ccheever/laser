@@ -24,7 +24,7 @@ export CARGO_PROFILE_DEV_DEBUG=0
 cd workspace
 status=0
 packages=(exact-core exact-sdui-host exact-core-plan)
-if [[ $1 == style ]]; then packages+=(exact-core-layout); fi
+if [[ $1 == style || $1 == geometry ]]; then packages+=(exact-core-layout); fi
 for package in "${packages[@]}"; do
     args=(test --offline --locked --no-fail-fast -p "$package")
     if [[ $package == exact-core-plan ]]; then args+=(--test hello); fi

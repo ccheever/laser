@@ -30,3 +30,18 @@ layouts	w.bits>2147483647	false
 layouts	if error!=0: return error	if false: return error
 limits	if size>=stack.len/2	if size>stack.len/2
 limits	steps/2>CORE_SLOT_LIMIT	steps/2<CORE_SLOT_LIMIT
+environment	fold[0]>1	fold[0]>=1
+environment	cols*rows>4	cols*rows>=4
+environment	if n!=0: return 4	if false: return 4
+environment	if n!=cols*rows: return 5	if false: return 5
+environment	x>=cols or y>=rows	x>cols or y>rows
+environment	if count>4: return 4	if count>4: return 5
+environment	fold[3]==0	false
+environment	f32_from_bits(fold[9])+left	f32_from_bits(fold[9])+left+1.0
+environment	or bits==0x80000000	or false
+environment	bits>=0x4c000000	bits>0x4c000000
+environment	scaled-i32_to_f64(integer)>=0.5	scaled-i32_to_f64(integer)>0.5
+environment	if not present: return 0	if false: return 0
+environment	band[0]+band[2]>=h	false
+owner	if gap<=0: return depth	if gap<=0: return 0
+owner	i32_to_f64(port))/64.0	i32_to_f64(port))/63.0

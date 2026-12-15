@@ -14,3 +14,14 @@ native_cases+=["sections","layouts"]
 focus_keys.update({"dispatch":["traps","limits"],"loader":["sections","interim"],"layout":["layouts"]})
 required+=["core_vm_mount_limit","core_vm_divide","core_vm_load","core_vm_continue"]
 required_calls=[("exact-core-plan","core_kind_child")]
+
+def generated(lib,run):
+    import json
+    run("clang","-std=c11","-O3","-ffp-contract=off","-c","native/unit.c","-o","geometry.o")
+    run("rustc","--edition","2021","-O","-Awarnings","-Cpanic=abort","--extern","exact_core="+lib,
+        "-Clink-arg=geometry.o","generated.rs")
+    counts=json.loads(run("./generated"))
+    assert counts["inputs_per_table"]>=1000000
+    return counts
+focus_keys.update({"env":["environment"],"driver":["owner","environment"]})
+dependents=["exact-core-layout"]

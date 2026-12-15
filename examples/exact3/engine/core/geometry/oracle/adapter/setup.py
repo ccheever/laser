@@ -58,3 +58,46 @@ s=s[:s.index("fn push_constant(")]
 for name in ["push_constant","emit_text","divide","call","return_from_call"]:
     s+="fn "+name+"(_: &mut VmFrame<'_>,_:u32)->Result<(),CoreFault>{unreachable!()}\n"
 p.write_text(s)
+def method(s,cls,sig,body):
+    i=s.index(sig,s.index("impl "+cls+" {"))
+    start=s.index("{",i)+1
+    end=s.index("\n    }",start)
+    return s[:start]+"\n        "+body+s[end:]
+
+p=src/"layout_seam/env.rs"
+s=method(p.read_text(),"SegmentRect","pub fn is_valid(","core_k::core_env_rect(self.x.to_bits(),self.y.to_bits(),self.width.to_bits(),self.height.to_bits()).unwrap()")
+s=method(s,"ViewportFold","pub fn validate(","k_validate(core_k::core_env_fold(&k_fold(self)).unwrap())")
+s=method(s,"ViewportFold","pub fn active_segments(","&self.segments[..core_k::core_env_active(self.segment_count as u32).unwrap() as usize]")
+s=method(s,"ViewportFold","pub fn segment(","self.segments.get(core_k::core_env_segment(self.cols as u32,self.rows as u32,self.segment_count as u32,x as u32,y as u32).unwrap() as usize).copied()")
+s=method(s,"ViewportFold","pub fn vertical_split_bounds(","""let mut v=[0;3];
+        core_k::core_env_split(&k_fold(self),viewport_width.to_bits(),&mut v).unwrap().then(||{
+            let [a,b,c]=v.map(f32::from_bits);(a,b,c)
+        })""")
+s=method(s,"LayoutRegions","pub fn validate(","k_validate(core_k::core_env_regions(self.present,&k_regions(self)).unwrap())")
+s=method(s,"LayoutRegions","pub fn edges_or(","""match core_k::core_env_band(self.present,region as u32).unwrap(){
+            0=>safe_area, n=>self.edges[n as usize-1]
+        }""")
+s=method(s,"LayoutEnv","pub fn safe_area_units(","""let mut out=[0;4];
+        for (i,point) in self.safe_area.iter().enumerate(){
+            out[i]=i32::try_from(core_k::core_env_units(point.to_bits()).unwrap()).ok()?;
+        }
+        Some(out)""")
+s=method(s,"LayoutEnv","pub fn validate(","""let mut words=[0;54];
+        words[..4].copy_from_slice(&self.safe_area.map(f32::to_bits));
+        words[4..6].copy_from_slice(&self.viewport.map(f32::to_bits));
+        words[6..9].copy_from_slice(&[self.keyboard_gap.to_bits(),self.keyboard_height.to_bits(),self.regions.present as u32]);
+        words[9..29].copy_from_slice(&k_regions(&self.regions));
+        words[29..].copy_from_slice(&k_fold(&self.fold));
+        k_validate(core_k::core_env_validate(&words).unwrap())""")
+p.write_text(s+"\n"+(here/"environment.rs").read_text())
+p=src/"layout_seam/driver.rs"
+s=method(p.read_text(),"OwnerBlock","pub fn overlap_with(","""let gaps=[y,i64::from(self.size.width)-x-width,i64::from(self.size.height)-y-height,x];
+        for (b,g) in band.iter_mut().zip(gaps){*b=core_k::core_owner_overlap(*b,g).unwrap();}
+        band""")
+s=method(s,"OwnerBlock","pub fn from_points(","""let mut v=[0;6];
+        if !core_k::core_owner_from_points(width.to_bits(),height.to_bits(),&edges.map(f32::to_bits),&mut v).unwrap(){return None;}
+        Some(Self{size:Constraints::new(v[0] as i32,v[1] as i32),band:core::array::from_fn(|i|v[i+2] as i32),
+            cover,keyboard:None,reserved:0,minimum_margins:None,regions:None})""")
+s=method(s,"ScrollBounds","pub fn travel(","""(core_k::core_scroll_travel(self.overflow_width,self.width).unwrap(),
+            core_k::core_scroll_travel(self.overflow_height,self.height).unwrap())""")
+p.write_text(s)

@@ -24,6 +24,7 @@ fn kinds() {
     std::fs::write("kinds.bin", bytes).unwrap();
 }
 fn main() {
+    environment::collect();
     plans();
     kinds();
 }
@@ -159,6 +160,8 @@ fn plans() {
         (vec![(0, 1), (0, 2), (2, 0)], 30, 4, 4),
         (vec![(0, 1)], 2, 4, 4),
         (vec![(3, 2)], 30, 1, 4),
+        (vec![(3, 2)], 3, 0, 4),
+        (vec![(3, 3), (4, 0)], 5, 1, 4),
         (vec![(2, 0)], 30, 4, 4),
         (vec![(0, 1), (1, 0)], 30, 4, 4),
         (vec![(0, 1), (0, 2)], 30, 4, 1),
@@ -210,3 +213,4 @@ fn plans() {
     }
     std::fs::write("layouts.bin", &data).unwrap();
 }
+mod environment;
