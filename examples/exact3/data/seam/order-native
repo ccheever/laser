@@ -41,3 +41,4 @@ vendor/plan/values/mismatch
 vendor/plan/values/page_debug
 vendor/plan/values/bridge
 lib
+request_socket_native
