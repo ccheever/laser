@@ -1002,7 +1002,7 @@ fn routes(i: usize, text: &str) {
         .into_iter()
         .enumerate()
     {
-        http.on(a, b, u16::try_from(j + 1).unwrap(), "");
+        http.on(a, b, u16::try_from(j + 1).unwrap(), text);
         let mut dst = vec![0; a.len()];
         let n = k::term_handlers_text(0, a.as_bytes(), b.as_bytes(), &mut dst).unwrap();
         data.extend_from_slice(&dst[..n as usize]);
@@ -1013,6 +1013,27 @@ fn routes(i: usize, text: &str) {
     let Reply::Response { status, body, .. } = http.fetch(verb, url, None) else {
         unreachable!()
     };
+    let entries: Vec<_> = (1..=4)
+        .map(|status| k::TermResponse {
+            status,
+            at: 0,
+            size: text.len() as u32,
+        })
+        .collect();
+    let mut out = vec![0; text.len() + url.len() + verb.len() + 40];
+    let reply = k::term_handlers_reply(
+        verb.as_bytes(),
+        url.as_bytes(),
+        &data,
+        &ends,
+        text.as_bytes(),
+        &entries,
+        &mut out,
+    )
+    .unwrap();
+    assert_eq!(status, (reply >> 32) as u16, "fixture status {i}");
+    assert_eq!(status != 404, reply >> 48 != 0, "fixture headers {i}");
+    assert_eq!(body, &out[..reply as u32 as usize], "fixture response {i}");
     let id = k::term_handlers_find(verb.as_bytes(), url.as_bytes(), &data, &ends).unwrap();
     assert_eq!(
         if status == 404 { 0 } else { status as u32 },

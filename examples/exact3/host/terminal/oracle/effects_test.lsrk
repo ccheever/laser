@@ -355,3 +355,19 @@ pub fn test_term_scrolled() -> bool:
 	if not dst.as_slice().eq_at(0,msg): return false
 	if term_vt_since(data: data.as_slice().take(n),ends: ends.as_slice(),skip: 0,edit dst: dst.as_mut_slice())!=n: return false
 	return term_vt_since(data: data.as_slice(),ends: ends.as_slice(),skip: 0x100000000,edit dst: dst.as_mut_slice())==0
+
+pub fn test_term_body() -> bool:
+	facets fuel
+	var rows: FixedArray[TermResponse,1]=fixed_new()
+	rows[0]=TermResponse(status: 404,at: 1,size: 2)
+	var ends: FixedArray[u32,2]=fixed_new()
+	ends[0]=3
+	ends[1]=4
+	var dst: FixedArray[u8,64]=fixed_new()
+	let status=term_handlers_reply(method: b"get",url: b"/",data: b"GET/",ends: ends.as_slice(),bodies: b"xyz",entries: rows.as_slice(),edit dst: dst.as_mut_slice().take_mut(2))
+	if status!=((as_u64(65940)<<32)|2) or not dst.as_slice().eq_at(0,b"yz"): return false
+	if term_handlers_reply(method: b"get",url: b"/",data: b"GET/",ends: ends.as_slice(),bodies: b"xyz",entries: rows.as_slice(),edit dst: dst.as_mut_slice().take_mut(1))!=0xffffffffffffffff: return false
+	if term_handlers_reply(method: b"get",url: b"/",data: b"GET/",ends: ends.as_slice(),bodies: b"xy",entries: rows.as_slice(),edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	if term_handlers_reply(method: b"put",url: b"/",data: b"GET/",ends: ends.as_slice(),bodies: b"xy",entries: rows.as_slice(),edit dst: dst.as_mut_slice().take_mut(1))!=0xffffffffffffffff: return false
+	let miss=term_handlers_reply(method: b"put",url: b"/",data: b"GET/",ends: ends.as_slice(),bodies: b"xyz",entries: rows.as_slice(),edit dst: dst.as_mut_slice())
+	return (miss>>32)==404 and dst.as_slice().eq_at(0,b"{\x22error\x22:\x22no fixture for PUT /\x22}")

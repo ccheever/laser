@@ -442,26 +442,30 @@ fn plane(rects: impl Iterator<Item=CellRect>) -> Vec<i32> {
                         buf.truncate(reply as u32 as usize);
                         return (reply>>32==1,buf);
                     }""")
-    section("handlers","let m = method.to_ascii_uppercase();","Reply::Response {","""
+    section("handlers","let m = method.to_ascii_uppercase();","\n    }\n}","""
         let mut data=Vec::new();
         let mut ends=Vec::new();
-        for (verb,path,_,_) in &self.routes {
+        let mut bodies=Vec::new();
+        let mut entries=Vec::new();
+        for (verb,path,status,body) in &self.routes {
             data.extend_from_slice(verb.as_bytes());
             ends.push(data.len().try_into().unwrap());
             data.extend_from_slice(path.as_bytes());
             ends.push(data.len().try_into().unwrap());
+            let span=crate::term_key(&mut bodies,body);
+            entries.push(crate::k::TermResponse{status:(*status).into(),at:span.at,size:span.size});
         }
-        let index=crate::k::term_handlers_find(method.as_bytes(),url.as_bytes(),&data,&ends).unwrap();
-        if index!=0 {
-            let (_,_,status,resp)=&self.routes[(index-1) as usize];
-            """)
+        let mut body=vec![0;bodies.len()+method.len()+url.len()+40];
+        let result=crate::k::term_handlers_reply(method.as_bytes(),url.as_bytes(),&data,&ends,&bodies,&entries,&mut body).unwrap();
+        assert_ne!(result,u64::MAX);
+        body.truncate(result as u32 as usize);
+        let headers=if result>>48!=0 {vec![(handler_text(4,"",""),handler_text(5,"",""))]} else {Vec::new()};
+        Reply::Response{status:(result>>32) as u16,headers,body}""")
     with (src/"handlers.rs").open("a") as f:
         f.write(Path("oracle/adapter/handlers.rs").read_text())
     swap("handlers",'method.to_ascii_uppercase(),','handler_text(0,method,""),')
     swap("handlers",'format!("unhandled call \x60{source}\x60")','handler_text(1,"",source)')
     swap("handlers",'format!("no HTTP executor configured for {url}")','handler_text(2,"",url)')
-    swap("handlers",'("content-type".into(), "application/json".into())','(handler_text(4,"",""),handler_text(5,"",""))')
-    section("handlers",'body: format!("{{','\n            }','body: handler_text(3,method,url).into_bytes(),')
     body("ibex","pub fn call(",Path("oracle/adapter/ibex.rs").read_text())
     swap("ibex",'format!("init ibex3: {e}")','ibex_message(true,&e.to_string())')
     with (src/"ibex.rs").open("a") as f:

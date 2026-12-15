@@ -5,6 +5,7 @@ seeds = {
     "color": ("x<=115", "x<115"),
     "grid": ("c>=x", "c>x"),
     "handlers_message": ("no fixture for ", "no FIXTURE for "),
+    "handlers_payload": ("dst[j]=bodies[entry.at+j]", "dst[j]=bodies[j]"),
     "handlers": ("found=i+1", "found=i"),
     "host": ("next[i]=frame", "next[i]=0"),
     "host_armed": ("age=old[idx-1].frame", "age=frame"),

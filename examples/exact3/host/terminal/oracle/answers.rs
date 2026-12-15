@@ -123,6 +123,27 @@ fn answers() {
     );
     assert_eq!(term_vt_since(&line, &offset, 0, &mut [0; 4]).unwrap(), 4);
     assert_eq!(&line, b"abc\n");
+    assert_eq!(
+        term_handlers_find(b"GET", b"/", b"GET/", &[3, 4]).unwrap(),
+        1
+    );
+    assert_eq!(
+        term_handlers_reply(
+            b"GET",
+            b"/",
+            b"GET/",
+            &[3, 4],
+            b"a",
+            &[TermResponse {
+                status: 200,
+                at: 0,
+                size: 1
+            }],
+            &mut buf
+        )
+        .unwrap(),
+        (65736u64 << 32) | 1
+    );
     let x = i32::MAX;
     assert!(term_grid_cell_rect_overflows(x, 0, 1, 1, x, 0).unwrap());
     // A vertical sum can fail before the horizontal difference.
