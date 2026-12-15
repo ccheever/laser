@@ -8,6 +8,7 @@ fn cli_json_layout(r: CliStoreRow, arity: u32, s: Slice[u8], edit buf: FixedArra
 	return s.len
 
 fn cli_json_spec(r: CliStoreRow, mode: u32, edit buf: FixedArray[u8,384]) -> u32:
+	if mode==68: return cli_projection_debug_spec(r:, edit buf:)
 	let t=r.tag
 	let k=r.kind
 	if k==161 and mode==116:
@@ -143,7 +144,7 @@ fn cli_json_spec(r: CliStoreRow, mode: u32, edit buf: FixedArray[u8,384]) -> u32
 		return 0
 	if k==74 and mode==122:
 		if t==0: return cli_json_layout(r:, arity: 2, s: b"\"op\":\"expect-state\",\"name\":$s0,\"test\":$x1", edit buf:)
-		if t==1: return cli_json_layout(r:, arity: 1, s: b"\"op\":\"expect-expr\",\"expr\":$s0", edit buf:)
+		if t==1: return cli_json_layout(r:, arity: 1, s: b"\"op\":\"expect-expr\",\"expr\":\"$D0\"", edit buf:)
 		if t==2: return cli_json_layout(r:, arity: 1, s: b"\"op\":\"only-writes\",\"names\":$S0", edit buf:)
 		if t==3: return cli_json_layout(r:, arity: 2, s: b"\"op\":\"command\",\"name\":$s0,\"args\":$V1", edit buf:)
 		return 0

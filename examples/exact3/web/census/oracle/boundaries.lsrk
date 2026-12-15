@@ -346,3 +346,145 @@ pub fn test_web_census_claim_buffers() -> bool:
 	if web_census_claims(nodes: rows.as_slice(),regions: empty,arms: empty,dead: b"",edit flags: buffer.as_mut_slice())!= -3: return false
 	if web_census_claims(nodes: rows.as_slice().take(1),regions: empty,arms: empty,dead: b"",edit flags: buffer.as_mut_slice())!= -3: return false
 	return web_census_claims(nodes: empty,regions: rows.as_slice(),arms: empty,dead: b"",edit flags: buffer.as_mut_slice())== -3
+
+pub fn test_web_census_cache_delta() -> bool:
+	var spans: FixedArray[u32,4]=fixed_new()
+	spans[1]=9
+	spans[2]=9
+	spans[3]=5
+	let store=b"handler 7build"
+	var buf: FixedArray[u8,23]=fixed_new()
+	var ids: FixedArray[u32,1]=fixed_new()
+	var row=WebCensusEmission(key: 0,class_name: 1,document: 4,destinations: 3)
+	if web_census_delta(row:,current: 4,spans: spans.as_slice(),store:,edit dst: buf.as_mut_slice())!=23: return false
+	if not buf.as_slice().eq_at(0,b"\x01\x09\x00\x00\x00\x05\x00\x00\x00handler 7build"): return false
+	if web_census_entries(data: buf.as_slice(),destination: 2,edit order: ids.as_mut_slice())!=1: return false
+	if web_census_delta(row:,current: 5,spans: spans.as_slice(),store:,edit dst: buf.as_mut_slice())!=23 or buf[0]!=5: return false
+	if web_census_entries(data: buf.as_slice(),destination: 2,edit order: ids.as_mut_slice())!=0: return false
+	row.destinations=2
+	if web_census_delta(row:,current: 4,spans: spans.as_slice(),store:,edit dst: buf.as_mut_slice())!=23 or buf[0]!=6: return false
+	if web_census_entries(data: buf.as_slice(),destination: 1,edit order: ids.as_mut_slice())!=0: return false
+	if web_census_delta(row:,current: 5,spans: spans.as_slice(),store:,edit dst: buf.as_mut_slice())!=0: return false
+	row.destinations=1
+	if web_census_delta(row:,current: 4,spans: spans.as_slice(),store:,edit dst: buf.as_mut_slice())!=23 or buf[0]!=5: return false
+	if web_census_delta(row:,current: 4,spans: spans.as_slice(),store:,edit dst: buf.as_mut_slice().take_mut(22))!= -1: return false
+	if web_census_delta(row:,current: 4,spans: spans.as_slice(),store:,edit dst: buf.as_mut_slice().take_mut(17))!= -1: return false
+	if web_census_delta(row:,current: 4,spans: spans.as_slice(),store:,edit dst: buf.as_mut_slice().take_mut(8))!= -1: return false
+	row.destinations=0
+	if web_census_delta(row:,current: 4,spans: spans.as_slice(),store:,edit dst: buf.as_mut_slice())!= -3: return false
+	row.destinations=4
+	if web_census_delta(row:,current: 4,spans: spans.as_slice(),store:,edit dst: buf.as_mut_slice())!= -3: return false
+	row.destinations=3
+	if web_census_delta(row:,current: 4,spans: spans.as_slice(),store: b"binding 7build",edit dst: buf.as_mut_slice())!= -3: return false
+	if web_census_delta(row:,current: 4,spans: spans.as_slice(),store: b"handler 7buil\xff",edit dst: buf.as_mut_slice())!= -2: return false
+	if web_census_delta(row:,current: 4,spans: spans.as_slice(),store: b"handler \xffbuild",edit dst: buf.as_mut_slice())!= -2: return false
+	if web_census_delta(row:,current: 4,spans: spans.as_slice(),store: store.take(13),edit dst: buf.as_mut_slice())!= -3: return false
+	if web_census_delta(row:,current: 4,spans: spans.as_slice(),store: store.take(8),edit dst: buf.as_mut_slice())!= -3: return false
+	if web_census_delta(row:,current: 4,spans: spans.as_slice().take(3),store:,edit dst: buf.as_mut_slice())!= -3: return false
+	if web_census_delta(row:,current: 4,spans: spans.as_slice().take(2),store:,edit dst: buf.as_mut_slice())!= -3: return false
+	row.destinations=1
+	row.class_name=0
+	if web_census_delta(row:,current: 4,spans: spans.as_slice().take(3),store:,edit dst: buf.as_mut_slice())!= -3: return false
+	spans[1]=0
+	if web_census_delta(row:,current: 4,spans: spans.as_slice(),store: b"",edit dst: buf.as_mut_slice().take_mut(9))!=9: return false
+	if not buf.as_slice().eq_at(0,b"\x05\x00\x00\x00\x00\x00\x00\x00\x00"): return false
+	row.key=2
+	return web_census_delta(row:,current: 4,spans: spans.as_slice(),store:,edit dst: buf.as_mut_slice())== -3
+
+pub fn test_web_census_dynamic_needles() -> bool:
+	if web_census_equal(a: b"ab",b: b"ac") or web_census_equal(a: b"a",b: b"ab"): return false
+	if not web_census_equal(a: b"ab",b: b"ab"): return false
+	if web_census_under(word: b"exac",prefix: b"exact") or web_census_under(word: b"exalt-a",prefix: b"exact"): return false
+	if not web_census_under(word: b"exact-a",prefix: b"exact"): return false
+	let id=b"target-account-unsupported"
+	if web_census_compile_refusal(id:,message: b"a. abc",fix: b"abd",paths: b"abc")!=0x200000001: return false
+	if web_census_compile_refusal(id:,message: b"a. abc",fix: b"abd",paths: b"bbc")!=0x100000006: return false
+	if web_census_compile_refusal(id:,message: b". ab",fix: b"abc",paths: b"bbc")!=0x100000004: return false
+	if web_census_compile_refusal(id:,message: b". ab",fix: b"ab",paths: b"ab")!=0x100000000: return false
+	var rows: Arena[WebCensusItem]=arena_new(0)
+	let data=b"bab"
+	if web_census_want(edit rows:,data:,key: WebSpan(start: 0,count: 1))!=0: return false
+	if web_census_want(edit rows:,data:,key: WebSpan(start: 1,count: 1))!=0: return false
+	if web_census_want(edit rows:,data:,key: WebSpan(start: 2,count: 1))!=1: return false
+	return rows.len==2
+
+pub fn test_web_census_session_steps() -> bool:
+	var job: FixedArray[u64,5]=fixed_new()
+	if web_census_begin(epoch: 9,handle: 2,edit state: job.as_mut_slice().take_mut(4))!=1: return false
+	if web_census_begin(epoch: 0,handle: 2,edit state: job.as_mut_slice())!=2: return false
+	if web_census_begin(epoch: 1,handle: 0,edit state: job.as_mut_slice())!=2: return false
+	for i in 0..<8:
+		if web_census_begin(epoch: 9,handle: 2,edit state: job.as_mut_slice())!=3: return false
+		if job[4]!=0x300000001 or job[3]!=0: return false
+		if web_census_complete(epoch: 8,serial: 1,handle: 2,status: 0,edit state: job.as_mut_slice())!=2: return false
+		if web_census_complete(epoch: 9,serial: 1,handle: 3,status: 0,edit state: job.as_mut_slice())!=2: return false
+		if web_census_complete(epoch: 9,serial: 1,handle: 2,status: 3,edit state: job.as_mut_slice())!=2: return false
+		if web_census_complete(epoch: 9,serial: 1,handle: 2,status: (i&1)*5,edit state: job.as_mut_slice())!=3: return false
+		if job[3]!=as_u64(i&1) or job[4]!=0x300000002: return false
+		if web_census_complete(epoch: 9,serial: 1,handle: 2,status: 0,edit state: job.as_mut_slice())!=2: return false
+		let compiled=web_census_complete(epoch: 9,serial: 2,handle: 2,status: ((i>>1)&1)*5,edit state: job.as_mut_slice())
+		if (i&2)!=0:
+			if compiled!=5 or job[4]!=0x500000004: return false
+		else:
+			if compiled!=3 or job[4]!=0x300000003: return false
+			let done=web_census_complete(epoch: 9,serial: 3,handle: 2,status: ((i>>2)&1)*5,edit state: job.as_mut_slice())
+			if (i&4)!=0:
+				if done!=5 or job[4]!=0x500000006: return false
+			else:
+				if done!=0 or job[4]!=5: return false
+		if web_census_complete(epoch: 9,serial: 3,handle: 2,status: 0,edit state: job.as_mut_slice())!=2: return false
+	if web_census_begin(epoch: 10,handle: 1,edit state: job.as_mut_slice())!=3: return false
+	if web_census_complete(epoch: 10,serial: 1,handle: 1,status: 4,edit state: job.as_mut_slice())!=4: return false
+	return job[4]==0x400000000
+
+pub fn test_web_census_source_lookup() -> bool:
+	var ends: FixedArray[u32,3]=fixed_new()
+	ends[0]=3
+	ends[1]=7
+	ends[2]=12
+	let store=b"a/ba/bca/./b"
+	if web_census_source_index(name: b"a//b",store:,ends: ends.as_slice())!=2: return false
+	if web_census_source_index(name: b"a/bc",store:,ends: ends.as_slice())!=1: return false
+	if web_census_source_index(name: b"a/b/d",store:,ends: ends.as_slice())!= -1: return false
+	if web_census_source_index(name: b"a/b",store:,ends: ends.as_slice().take(1))!= -3: return false
+	ends[2]=13
+	if web_census_source_index(name: b"a/b",store:,ends: ends.as_slice())!= -3: return false
+	ends[2]=6
+	return web_census_source_index(name: b"a/b",store:,ends: ends.as_slice())== -3
+
+pub fn test_web_census_session_invalid() -> bool:
+	var job: FixedArray[u64,5]=fixed_new()
+	if web_census_complete(epoch: 1,serial: 1,handle: 1,status: 0,edit state: job.as_mut_slice().take_mut(4))!=1: return false
+	if web_census_begin(epoch: 1,handle: 1,edit state: job.as_mut_slice())!=3: return false
+	job[0]=0
+	if web_census_complete(epoch: 0,serial: 1,handle: 1,status: 0,edit state: job.as_mut_slice())!=2: return false
+	job[0]=1
+	job[2]=0
+	if web_census_complete(epoch: 1,serial: 1,handle: 0,status: 0,edit state: job.as_mut_slice())!=2: return false
+	job[2]=0x100000001
+	if web_census_complete(epoch: 1,serial: 1,handle: 1,status: 0,edit state: job.as_mut_slice())!=2: return false
+	job[2]=1
+	job[4]=0x300000002
+	if web_census_complete(epoch: 1,serial: 1,handle: 1,status: 0,edit state: job.as_mut_slice())!=2: return false
+	job[1]=0
+	job[4]=0x300000000
+	if web_census_complete(epoch: 1,serial: 0,handle: 1,status: 0,edit state: job.as_mut_slice())!=2: return false
+	job[1]=4
+	job[4]=0x300000004
+	if web_census_complete(epoch: 1,serial: 4,handle: 1,status: 0,edit state: job.as_mut_slice())!=2: return false
+	let req=WebRequest(serial: 1,epoch: 1,operation: 1,handle: 1,payload: 0,capacity: 0)
+	var rep=WebCompletion(serial: 1,epoch: 1,status: 0,handle: 1,count: 0,bytes: 0,payload: 0)
+	for i in 0..<4:
+		rep.count=i&1
+		rep.bytes=as_u64(i&2)
+		rep.payload=i/3
+		let p=web_census_resume(request: req,reply: rep)
+		if p.published!=0 or p.remaining!=0: return false
+		if i==0:
+			if p.status!=3 or p.attempted!=1 or p.detail!=2: return false
+		else:
+			if p.status!=2 or p.attempted!=0 or p.detail!=0: return false
+	rep.count=0
+	rep.bytes=0
+	let bad=web_census_resume(request: req,reply: rep)
+	return bad.status==2

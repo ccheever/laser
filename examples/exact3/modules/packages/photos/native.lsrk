@@ -166,3 +166,69 @@ pub fn ph_result(edit count: Slice[u64], take: bool) -> u64:
 @export_abi
 pub fn ph_forward(owned, holds: bool) -> bool:
 	return not owned and holds
+
+// The frame stores the next host effect, its request id and a payload slot.
+// Unknown operation names live in the caller's string table, indexed from 4.
+// On a failed delivery, the Door error supersedes the operation error.
+@export_abi
+pub fn ph_call(edit f: Slice[u64], edit q: Slice[u64], action, id, slot: u64, result: u32) -> u32:
+	facets no_gc, fuel
+	if f.len<3: return 0
+	let previous=f[0]
+	var next: u64=0
+	if previous==0:
+		if action==4: next=8
+		else:
+			f[2]=action
+			next=1
+	else if previous==1:
+		if result==2: next=9
+		else if result==1:
+			var command=f[2]
+			if command==3: command=slot+4
+			let pushed=ph_queue(edit q:, op: 1, id:, action: command)
+			if pushed==18446744073709551615: return 10
+			f[1]=id
+			f[2]=command
+			next=2
+		else:
+			f[1]=id
+			next=3
+	else if previous==3: next=4
+	else if previous==4:
+		next=5
+		if result!=0: next=9
+	else if previous==5: next=6
+	f[0]=next
+	return as_u32(next)
+
+// 1 cancel the least outstanding request, 2 end the load owner,
+// 3 remove one attachment, 4 remove the directory, 5 return grants.
+// Removal errors are best-effort completions as in the native picker.
+@export_abi
+pub fn ph_cleanup(edit frame: Slice[u64], edit q: Slice[u64], edit state: Slice[u64], through: bool) -> u32:
+	facets no_gc, fuel
+	if frame.len<3 or state.len<6: return 0
+	let previous=frame[0]
+	if previous<2:
+		if through and q.len>0 and q[0]>0:
+			let id=ph_queue(edit q:, op: 3, id: 0, action: 0)
+			let removed=ph_queue(edit q:, op: 2, id:, action: 0)
+			frame[0]=1
+			frame[1]=id
+			return 1
+		frame[0]=2
+		frame[1]=0
+		frame[2]=state[3]
+		state[3]=0
+		state[5]=1
+		return 2
+	if previous==2 or previous==3:
+		if previous==3: frame[1]+=1
+		if frame[1]<frame[2]:
+			frame[0]=3
+			return 3
+		frame[0]=4
+		return 4
+	frame[0]=5
+	return 5
