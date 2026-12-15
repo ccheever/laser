@@ -63,8 +63,16 @@ suppress or construct warnings. In the joined job the parent still owns
 scheduling and ranking. The test-only switch disables one operation at a
 time to verify that all eleven results depend on real K calls.
 
-The test and adapter sources are scaffolding. The 647 lines in
+The test and adapter sources are scaffolding. The 666 lines in
 `oracle/adapter/` include the borrowed tree projection, installation
-and forwarding. The other harness sources including check.sh take 870
+and forwarding. The other harness sources including check.sh take 871
 lines. Neither count includes generated bindings, vector data, the
 implementation, or copied K dependencies.
+
+The dependent checks run the complete exact-core-eval suite, the
+complete contract library and multi_window_1212 targets, plus the
+navigation cases of the contract integration binary. The evaluator
+requests plans without collecting warnings. The CLI library and both
+integration targets must produce K traces. Navigation must reach every
+operation. See evidence.json for exact selectors. Additional exploratory
+CLI runs and the separate binary timing failure are in research.md.

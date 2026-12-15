@@ -142,6 +142,7 @@ if not mode:
     report['rung2']=mutate.mutations(work)
     report['diagnostic_faults']=mutate.diagnostic_faults(work,laser,raw+collected,source)
     report['rung3']=integration()['results']
+    report['capture']=dict(tests=tests_in_rust,calls=calls,distinct_across_both=len(set((raw+collected).splitlines())))
     assert report['rung3']['contract-lower']['tests']==tests_in_rust
     assert report['rung3']['contract-lower']['calls']==calls
     assert report['rung3']['contract-lower']['ops']==[3,6,7,8,9,10]
