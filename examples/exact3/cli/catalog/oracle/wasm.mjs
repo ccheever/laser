@@ -272,7 +272,16 @@ assert.deepEqual(mem.subarray(start(9),start(9)+fileResult.length),fileResult)
         assert.equal(meta(win,msvc,log,want.length),want.length)
         assert.deepEqual(mem.subarray(start(9),start(9)+want.length),want)
     }
-    for(const log of [[2],[1],[0,1,0,0,0],[0,0,0,0,0,1]]){
+    const first=Buffer.from([1,3,0,0,0,32,97,10])
+    const fail=Buffer.alloc(5)
+    const log=Buffer.concat([first,fail,fail,fail])
+    const cargo=Buffer.from('cargo:rustc-env=EXACT_SOURCE_REVISION=a\ncargo:rerun-if-changed=ROOT/tables/operations.toml\n')
+    assert.equal(meta(false,false,log,4096),cargo.length+4)
+    assert.deepEqual(mem.subarray(start(9)+4,start(9)+4+cargo.length),cargo)
+    const empty=Buffer.from('cargo:rerun-if-changed=tables/operations.toml\n')
+    assert.equal(invoke('metadata',slice(0,0),0,0,loan(1,fail),slice(9,4096)),empty.length+4)
+    loan(0,Buffer.from('ROOT'))
+    for(const log of [[2],[2,0,0,0,0],[1],[0,1,0,0,0],[0,0,0,0,0,1],[...first,...fail,1]]){
         assert.equal(meta(false,false,Buffer.from(log),1024),-2)
     }
 }

@@ -24,3 +24,7 @@ catalog/build.lsrk	156	or	and	refused	6.3
 catalog/build.lsrk	225	false	true	refused	5.8
 catalog/build.lsrk	396	<=	<	refused	5.4
 catalog/build.lsrk	457	false	true	SURVIVED	5.8
+catalog/revision.lsrk	6	or	and	refused	6.6
+catalog/revision.lsrk	13	true	false	refused	6.0
+catalog/revision.lsrk	52	r.bad	false	refused	7.0
+catalog/revision.lsrk	66	>	>=	refused	7.6

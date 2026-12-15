@@ -159,3 +159,11 @@ buffer must never publish its partial table.
 maximum is two Git queries followed by three pairs of location and
 existence checks. The host performs each read once and replays the log.
 There is no need for persistent compiler state between builds.
+
+[observed] Of the 24 revision changes, 20 failed the first sample.
+The remaining four failed after adding a padded revision, an empty
+root, invalid completions and an incomplete query. Across the eight
+catalog files the sample now rejects 180 of 192. The ten unchanged
+outcomes have individual explanations in mutation-survivors.tsv.
+Two runs timed out. The [initial log](oracle/kmutate.tsv) and
+[follow-up](oracle/retested.tsv) keep them separate from rejections.
