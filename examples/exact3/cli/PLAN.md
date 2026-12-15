@@ -95,3 +95,17 @@ Unmodified tests stay Rust. The group owning the test file is responsible
 for harvesting every case even where a case invokes another group.
 The downstream process check uses exact-session-verify's cli test via
 EXACT_VERIFY_TEST_BINARY. No Cargo package depends directly on exact-cli.
+
+## Combined check
+
+The root check reads GROUPS.tsv in dependency order. Each landed group's
+check runs sequentially in a private workspace. The manual runs through
+the root driver even after a group failure. A failure remains nonzero.
+Use ./check.sh join to exercise shared records and the native and Wasm
+builds without Cargo. For the single binding file, give the group a
+join.list of relative K paths in dependency order. Use imports to list
+one provider filename followed by its imported symbols per line. Direct
+imports in K also work for the staged shared and base modules. Absent
+a manifest, the driver tries the top-level K implementation files in
+name order. Keep independent providers in their own modules. The joined
+build records its actual list and pending directories in joined.json.

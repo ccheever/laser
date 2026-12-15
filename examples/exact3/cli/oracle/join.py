@@ -1,0 +1,131 @@
+"""Assemble the CLI groups in published order and test the shared ABI."""
+import csv
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from records import probe
+
+root = Path(__file__).resolve().parents[1]
+
+
+def groups():
+    with (root / 'GROUPS.tsv').open() as f:
+        return list(csv.DictReader(f, delimiter='\t'))
+
+
+def order(group):
+    if group.name == 'manual':
+        return [group/(p+'.lsrk') for p in ('grammar','words','spec','help','reference')]
+    for name in ('join.list', 'order'):
+        manifest = group/name
+        if manifest.exists():
+            return [group/s for s in map(str.strip,manifest.read_text().splitlines())
+                    if s and not s.startswith('#')]
+    return sorted(p for p in group.glob('*.lsrk')
+                  if not p.stem.startswith(('test','check')))
+
+
+def stitch(work, rows):
+    # One location per source identity, even when two groups vendor it.
+    pending = []
+    paths = {}
+    imports = {}
+    bodies = []
+    for item in rows:
+        folder = root/item['group']
+        files = order(folder)
+        if not files:
+            if folder.exists():
+                pending.append(folder.name)
+            continue
+        for path in files:
+            location = path.resolve()
+            if location in paths:
+                continue
+            paths[location] = None
+            text = path.read_text()
+            if path.name == 'shared.lsrk':
+                assert text == (root/'shared.lsrk').read_text(), path
+                continue
+            lines = []
+            for line in text.splitlines():
+                match = re.fullmatch(r'from "([^"]+)" import (.+)', line)
+                if match:
+                    imports.setdefault(match[1],{}).update(dict.fromkeys(match[2].split(', ')))
+                else:
+                    lines.append(line)
+            bodies.append('\n'.join(lines))
+    for path in [root/'shared.lsrk', *(root/'vendor/base').glob('*.lsrk')]:
+        shutil.copy(path, work/path.name)
+    for path in (root/row['group']/'imports' for row in rows):
+        if path.exists():
+            for line in path.read_text().splitlines():
+                mod, *names=line.split()
+                imports.setdefault(mod,{}).update(dict.fromkeys(names))
+    headers = ['from "'+mod+'" import '+', '.join(names) for mod,names in imports.items()]
+    (work/'joined.lsrk').write_text('\n'.join(headers+bodies)+'\n')
+    return [str(p.relative_to(root)) for p in paths],pending
+
+
+def build(work,rows):
+    files, pending = stitch(work,rows)
+    result = dict(sources=files, pending=pending)
+    for target, flags in [('native',['--emit-abi','abi','--static-lib','libjoined.a']),
+                          ('wasm32',['--target=wasm32','--wasm-export','laser_xcli_word'])]:
+        command=[os.environ['LASER'],'build','joined.lsrk','--release','--lean',*flags,'--json']
+        run=subprocess.run(command,cwd=work,text=True,capture_output=True)
+        if run.returncode:
+            print(run.stdout[:3000],run.stderr[:1500],file=sys.stderr)
+            raise RuntimeError('joined '+target+' build failed')
+        data=json.loads(run.stdout)
+        assert data['ok'] and data['verification_mode']=='lean4'
+        result[target]=dict(approved=data['lean_approved'],residual=data['lean_total']-data['lean_approved'],
+                            command=['$LASER',*command[1:]])
+    return result
+
+
+def main(mode):
+    rows=groups()
+    report=dict(compiler=os.environ['K_PIN'],exact3=os.environ['EXACT3_PIN'],groups={})
+    ok=True
+    seen=set()
+    work=Path(tempfile.mkdtemp(dir=os.environ['TMPDIR'],prefix='joined_'))
+    report['shared']=probe(root,work/'shared')
+    for row in rows:
+        group=row['group']
+        deps=set(row['needs'].split(','))-{'-'}
+        assert deps<=seen, (group,deps-seen)
+        seen.add(group)
+        check=root/group/'check.sh'
+        if group=='manual' or not check.exists() or mode=='join':
+            continue
+        # A group's own driver may rewrite its evidence. Run a private copy.
+        overlay=work/'tree'/'examples'/'exact3'/'cli'
+        if not overlay.is_dir():
+            shutil.copytree(root,overlay,ignore=shutil.ignore_patterns('.git','__pycache__'))
+            for base, actual in [(overlay.parent,root.parent),(overlay.parents[2],root.parents[2])]:
+                for child in actual.iterdir():
+                    if child.is_dir() and not (base/child.name).exists() and child.name!='.git':
+                        (base/child.name).symlink_to(child, target_is_directory=True)
+        args=['./check.sh']+(['k'] if mode=='k' else [])
+        run=subprocess.run(args,cwd=overlay/group)
+        report['groups'][group]=dict(command=args,exit=run.returncode)
+        ok &= run.returncode==0
+    report['joined']=build(work,rows)
+    print('Shared records:',report['shared']['tests'],'Joined:',report['joined'],flush=True)
+    if mode=='all':
+        (root/'joined.json').write_text(json.dumps(report,indent=2)+'\n')
+    if ok:
+        shutil.rmtree(work)
+    else:
+        print('Failed group work:',work,file=sys.stderr)
+    return 0 if ok else 1
+
+
+if __name__=='__main__':
+    sys.exit(main(sys.argv[1]))
