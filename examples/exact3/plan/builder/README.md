@@ -73,9 +73,9 @@ session bindings in turn. Its unchanged scenario must still reproduce
 the stock bytes before the negative cases run. The adapter templates
 and generator have 649 lines, excluding generated methods and ABI.
 
-At 229a00d03 all 21 three-arm tests passed and the eight targeted
-K edits failed. The persistent session build approved 2,256 of
-3,569 sites. All 94 omissions were detected. Debug exposes the plan
+At 0c2125d90 all 22 three-arm tests passed and the eight targeted
+K edits failed. The persistent session build approved 2,258 of
+3,570 sites. All 94 omissions were detected. Debug exposes the plan
 and omits the original private index state. An invalid optional ID
 with all bits set can lose its distinction from absence in this
 projection.
@@ -85,5 +85,5 @@ stacks. PlanConstruction.blank dispatches that entry. Tests cover a
 nested list, zero stacks, slot flags before edits and failures at row
 and buffer boundaries. The hash bucket now combines both halves of
 a key. This avoids placing every list maximum for one element type
-into a single chain. The bound helper added later in 6086cb15f has a
+into a single chain. The bound helper added in 6086cb15f has a
 separate test for overflow of the cell count.

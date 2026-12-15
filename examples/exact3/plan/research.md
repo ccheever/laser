@@ -736,7 +736,7 @@ passed all 18 attr_cuts tests in contract-lower. The snapshot exposed
 a way to test invalid intermediate states. We compared its 2,423
 bytes even for an unpublished plan and disabled each of 94 session
 bindings in a separate process. Every omission caused a mismatch or
-a failed assertion. The session verification approved 2,256 of 3,569
+a failed assertion. The session verification approved 2,258 of 3,570
 sites. K initializes the blank plan as well as the generic stacks. The
 scratch view loses the presence bit on invalid all-ones optional IDs
 and its Debug output omits the private indices.
