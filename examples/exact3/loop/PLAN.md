@@ -5,6 +5,9 @@ partitions every file once in integration order. Each writer owns the directory
 named by its group, including local coverage, tests, build order and evidence.
 The lead owns schedule/ and these top-level files. Keep the three scheduler rows in
 the top-level coverage.csv. The lead also owns units/ and its local rows. Each other group carries its own rows.
+Until a group lands its coverage.csv, the top-level file keeps an untouched
+rung 0 row for each of its paths. The combined check requires every pinned
+file in exactly one ledger.
 Use the pinned tree for the test oracle. Never edit a Rust test. The tests
 in a group can exercise several other owners. Their final integration needs
 all of them even when their first vectors can be harvested independently.
