@@ -1,17 +1,17 @@
 # Spatial physics lead
 
-Rotation and the scalar row source have rung 2 evidence. The whole crate is
+Rotation, scalar rows and pack execution have rung 2 evidence. The whole crate is
 blocked at integration. The lead branch is lane/game-physics-3d-lead.
 The files are under laser/examples/exact3/game/physics/3d.
 
 | Highest evidence in this checkout | Files | Rust lines |
 |---|---:|---:|
-| 2, complete source | 3 | 926 |
+| 2, complete source | 5 | 2,054 |
 | 2, replayed tests | 3 | 555 |
-| 1, partial mesh and convex source | 4 | 2,186 |
+| 1, partial mesh, convex and shadow source | 5 | 2,514 |
 | 3 or 4 | 0 | 0 |
-| 1, replayed seal, face preference and scalar tests | 4 | 593 |
-| 0, remaining and unclaimed | 97 | 31,226 |
+| 1, replayed seal, face, scalar and pack tests | 5 | 678 |
+| 0, remaining and unclaimed | 93 | 29,685 |
 | Total | 111 | 35,486 |
 
 The 14 groups in GROUPS.tsv are in dependency order. The partition check
@@ -73,12 +73,12 @@ limits of the samples and BLOCKERS.md in the lane root for reproducers.
 ## Current group status
 
 The revised steer assigns open groups to this lane in dependency order.
-Rotation and scalar rows have K providers. Mesh and convex are lead.
-Ten groups remain open. No additional group directory was present at
+Rotation and scalar rows have K providers. Mesh, convex and packs are lead.
+Nine groups remain open. No additional group directory was present at
 the last merge.
 
-The joined rotation, convex and mesh build on native and Wasm has
-1,486 approved sites and 716 residual checks on each. The mesh check
+The joined rotation, convex, mesh and scalar row build on native and
+Wasm has 1,714 approved sites and 727 residual checks on each. The mesh check
 replayed 103 tables, including 87 accepted and 16 rejected, and passed
 309 three-arm tests including 213 codec checks. All 89 targeted edits
 were refused. The generator agreed on 1,000,000 streams, including
@@ -111,3 +111,13 @@ The exact stock_agrees field is false. The parallel test printed the
 seed 7 line in a different position. The digest of test names and
 statuses matched and both failure logs contain exactly the same lines.
 This third stock failure is separate from the two default-suite failures.
+
+Pack execution matched 250 differential cases on the three arms, Wasm
+and native. Lean approved 625 sites with 48 residual on each target.
+All 51 targeted mutations and 16 projection bypasses changed answers.
+The sweep refused 140 of 160 with no timeout. New cases now refuse
+17 more. The other three are equivalent. The native suite passed 19
+lane tests including the ignored 1,500-group sweep and the trace.
+Physics-hulls passed four and ignored one. The remaining Rust shadow
+dispatch needs body acceleration and held support relaxation from
+bodies and drift. The private word and reach comparisons run in K.
