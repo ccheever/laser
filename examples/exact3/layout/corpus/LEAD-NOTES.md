@@ -156,6 +156,7 @@ Stage the named files as siblings with shared.lsrk. Import each type from its de
 * Import `shared/frames.lsrk` for Frame and interval lists. Store optional frame rows and edit ordered text, piece or fragment spans. Channel flags 4, 8 and 16 preserve present empty lists. Use `lc_frame_new`, `lc_frame_rect`, `lc_frame_lists` in `engine.rs`.
 * Import `shared/readings.lsrk` for Reading, Emitted and Seeds. Collect Reading variants, retain refusal bytes separately from traps and apply seed shifts before publishing a frame. Use `lc_reading_add`, `lc_reading_first`, `lc_seed_default`, `lc_seed_origin` in `engine.rs`.
 * Import `shared/jobs.lsrk` for Job step and shaping delivery. Drive engine/engine.lsrk lc_engine_solve with each job poll. Keep the outstanding ticket span in K, then deliver shaping replies in order. Codes 0, 1 and 2 mean success, shape error and delivery refusal. Use `lc_job_start`, `lc_job_poll`, `lc_job_reply` in `engine.rs`.
+* Import `shared/paragraphs.lsrk` for Paragraph source owners. Collect text segments and source controls in append order. Source ranges are relative to the paragraph, atomic inlines reserve one unowned byte and a block boundary starts a new paragraph. Resolve a source offset to its authored node. Use `lc_paragraph_new`, `lc_paragraph_append`, `lc_paragraph_control`, `lc_paragraph_owner` in `engine.rs`, `lines.rs`.
 
 ### equivalence
 

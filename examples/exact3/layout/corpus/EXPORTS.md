@@ -155,3 +155,13 @@ The [waiting list](SEAMS.tsv) counts each partial file once per applicable seam.
 * `pub fn lc_cluster_new(seed: u64, candidate: u32, score: Slice[u32]) -> LcCluster`
 * `pub fn lc_cluster_less(a, b: LcCluster) -> bool`
 * `pub fn lc_cluster_bind(edit rows: Arena[LcCluster], edit slots: Slice[u64], data: Slice[u8], shape: LcSpan, value: LcCluster) -> bool`
+
+## Paragraph source owners
+
+[shared/paragraphs.lsrk](shared/paragraphs.lsrk) Collect text segments and source controls in append order. Source ranges are relative to the paragraph, atomic inlines reserve one unowned byte and a block boundary starts a new paragraph. Resolve a source offset to its authored node.
+
+* `from "shared.lsrk" import LcParagraph, LcSegment, LcSourceControl`
+* `pub fn lc_paragraph_new(first, segment, control, direction: u32) -> LcParagraph`
+* `pub fn lc_paragraph_append(edit p: LcParagraph, edit segments: Arena[LcSegment], node, n, bits, bytes: u32) -> bool`
+* `pub fn lc_paragraph_control(edit p: LcParagraph, edit controls: Arena[LcSourceControl], value: LcSourceControl) -> bool`
+* `pub fn lc_paragraph_owner(p: LcParagraph, edit segments: Arena[LcSegment], offset: u32) -> u32`

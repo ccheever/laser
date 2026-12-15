@@ -15,7 +15,7 @@ Job step and shaping delivery	callback	layout/corpus/src/controls/calculated_wid
 Distinct document and shape keys	map	layout/corpus/src/generate.rs,layout/corpus/src/ledger.rs	1870	published
 Digest selector	callback	layout/corpus/src/controls/inline.rs,layout/corpus/src/controls/paragraph_edges.rs,layout/corpus/src/ledger.rs	1750	published
 Cluster bindings and scores	map	layout/corpus/src/ledger.rs,layout/corpus/src/reduce.rs,layout/corpus/src/representatives.rs	1719	published
-Paragraph source owners	storage	layout/corpus/src/engine.rs,layout/corpus/src/lines.rs	1529	open
+Paragraph source owners	storage	layout/corpus/src/engine.rs,layout/corpus/src/lines.rs	1529	published
 Property lookup by declaration	map	layout/corpus/src/browser.rs,layout/corpus/src/observe.rs,layout/corpus/src/representatives.rs	1392	open
 Browser message and Draw tuples	payload	layout/corpus/src/browser.rs,layout/corpus/src/controls/client.rs,layout/corpus/src/controls/drawn.rs,layout/corpus/src/controls/drawn_flex.rs,layout/corpus/src/controls/paragraph_edges.rs	1367	open
 Computed Read table	callback	layout/corpus/src/computed.rs,layout/corpus/src/observe.rs	1258	open
