@@ -459,3 +459,14 @@ call-site certificates in the published base_shortest function. The
 [standalone reproduction](BLOCKERS.md) needs only vendor/base/number.lsrk
 and its adjacent fields import. Both joined units report
 `lean_certify_ok=true`.
+
+## Compiler update 6 baseline
+
+The unedited owner passed the full check, benchmark and standalone
+K-only run at 335a4d45 before the ownership changes. The compiler
+approved 1,162 owner sites and 1,831 schema sites with 703 and 881
+residuals. All 145 cases passed in four environments, all 40 directed
+mutants failed and 1,983 lines matched Rust. The 19 integrated tests
+passed, and the reachability run recorded 91 methods. The first run
+used an empty build cache. Each retained mutation result now records
+its original compiler pin.
