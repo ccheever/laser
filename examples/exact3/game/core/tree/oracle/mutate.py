@@ -54,6 +54,9 @@ def survivors(here):
                 continue
             lines=(here.parent/row["file"]).read_text().splitlines()
             at=int(row["line"])-1
+            # A later edit may move an unchanged sampled line.
+            if lines[at].strip()!=row["source"]:
+                at,=[j for j,line in enumerate(lines) if line.strip()==row["source"]]
             header=next(line for line in reversed(lines[:at]) if re.match(r"^(?:pub )?fn ",line))
             target=header.split("fn ")[1].split("(")[0]
             original=lines[at]
