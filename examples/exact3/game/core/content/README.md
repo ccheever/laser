@@ -14,6 +14,25 @@ accessors to additional copies for fixture access. Each committed vector
 line ends in a vertical bar, including lines with empty byte fields.
 The adapter and native reference streams are also compared byte for byte.
 
+The generated oracle uses the stock rlib. Each of five comparisons runs
+one million times with seed `81d0da7391fc309b`. The command comparison
+checks full UTF-8 diagnostics, including nested array and field paths.
+Look-part decoding compares error kind and offset, digest and round trip.
+Look-part admission compares the refusal code or successful decode count.
+The two other comparisons check closed primitive codecs and key membership.
+Floating NaNs are compared by class in the form of canonical game bytes
+or the string `NaN`. The writer retains the sign bit of zero. The two
+signed zero display strings are distinct. These checks do not compare
+platform NaN payloads.
+
+The integrated bindings can return a default result before calling K.
+The negative control sets GC_CONTENT_SKIP for all group bindings and
+then for seven individual bindings. Each run must reach its selected
+bypass and either fail or differ from the stock vectors. The normal
+run must succeed with a byte-identical result. The tests do not use
+the bypass. Files under repro are isolated failure demonstrations,
+excluded from both joins.
+
 Use `./check.sh build` without a Rust tree. Use `./check.sh bench` to print
 the nine raw pairs for 20,000 content hashes per sample. Use
 `oracle/sample.sh` for the additional kmutate sweep, default six seeded
@@ -30,11 +49,11 @@ work is excluded from the ported behavior.
 
 | File | K called at run time | Rust or other owner |
 |---|---|---|
-| authoring | Listing eligibility, numeric wrapper classification, extent and default validation, duplicate command checks, column sort selection, node equality and interning index, canonical writer, export and digests with or without names | Game declarations, reflection, derive, construction of the public object graph, outer command tool iteration and extent error prefix |
+| authoring | Listing eligibility, numeric wrapper classification, extent and default validation, duplicate command checks, column sort selection, node encoding and interning index, tool and key expansion, canonical writer, export and digests with or without names | Game declarations, reflection, derive, construction of the public object graph, outer command tool iteration and extent error prefix |
 | authoring/command_value | Complete byte walk, path and offset, integer bounds, real comparison, shortest decimal output and exact error text | Adapter packs borrowed descriptions and returns the UTF-8 bytes as a String |
-| content | Computed and supplied registration descriptors, initialization gates, source add, digest, collision, lookup and enumeration, distinct start and pending byte limits, start selection, digest and canonical checks, edit eligibility, order, reuse and due prefix, seeded registration flag | Rust retains Rc roots, callbacks, typed decoders, load and setup closures, session publication, world, debug work counters, fault effects and queue payloads |
-| look_read | Bake validation, provider choice, declaration and identity, lookup, dependency flags and read result | Listing constants, type-specific decode, actual dependency recorder and scope error delivery |
-| look_rows | Directory insertion, replacement and spelling collisions, change comparison, transport validation, digest, header, duplicate readers, row order, key, reader lookup and canonical comparison | Generic materialization and serialization, typed Rc table, decoder functions, counters and publication in the simulation |
+| content | Computed and supplied registration descriptors, setup request order, hook selection, failure handling, stage counters, source add, digest, collision, lookup and enumeration, distinct start and pending byte limits, start selection, digest and canonical checks, edit eligibility, order, reuse and due prefix, seeded registration flag | Rust retains Rc roots, callbacks, typed decoders, load and setup closures, session publication, world setup counter, host error formatting, fault effects and queue payloads |
+| look_read | Description request, bake validation, provider choice, declaration and identity, lookup, dependency flags, decode or clone request and completion | The game supplies constants and typed Data methods. The host performs the requested operation, records dependencies and raises the scope error |
+| look_rows | Directory insertion, replacement and spelling collisions, change comparison, transport unpack and pack, digest, work counts, header, duplicate readers, row order, key, reader lookup and canonical comparison | Game payload codecs, typed Rc table, type names, reader closures and publication in the simulation |
 
 The standalone K session additionally supports detached initialization,
 reuse on restore, stable admission, work counters, the Blob makers and
@@ -66,7 +85,7 @@ whose generic implementation belongs to game data.
 | trait `authoring::LookRow` | `GcAuthoringLookRow (specialize)` | Description | src/authoring.rs#16 |
 | assoc const `authoring::LookRow::BAKE` | `gc_authoring_look_row_BAKE` | Description | src/authoring.rs#18 |
 | trait `authoring::Authored` | `GcAuthoringAuthored (specialize)` | Description | src/authoring.rs#26 |
-| function `authoring::Authored::list` | `gc_authoring_authored_list` | Description | src/authoring.rs#28 |
+| function `authoring::Authored::list` | `gc_authoring_authored_list` and `gc_content_tool_rows` | Description | src/authoring.rs#28 |
 | assoc const `authoring::Authored::BAKE` | `gc_authoring_authored_BAKE` | Description | src/authoring.rs#30 |
 | function `authoring::Authored::bake` | `gc_authoring_authored_bake` | Description | src/authoring.rs#32 |
 | trait `authoring::Listing` | `ordered listing rows and gc_authoring_listing_*` | Description | src/authoring.rs#38 |
@@ -110,7 +129,7 @@ whose generic implementation belongs to game data.
 | struct `authoring::LookBake` | `GcAuthoringLookBake` | Bake | src/look_read.rs#6 |
 | function `authoring::LookBake::new` | `gc_authoring_look_bake_new` | Bake | src/look_read.rs#14 |
 | function `authoring::LookBake::description` | `gc_authoring_look_bake_description` | Bake | src/look_read.rs#24 |
-| function `authoring::look_bake` | `gc_authoring_look_bake` | Bake | src/look_read.rs#29 |
+| function `authoring::look_bake` | `gc_content_describe_request` and `gc_authoring_look_bake` | Bake | src/look_read.rs#29 |
 | function `GlobalOut::look_row` | `gc_global_out_look_row` | Bake | src/look_read.rs#80 |
 | function `Out::look_row` | `gc_out_look_row` | Bake | src/look_read.rs#97 |
 | function `ViewTick::look_row` | `gc_view_tick_look_row` | Bake | src/look_read.rs#103 |
@@ -119,8 +138,8 @@ whose generic implementation belongs to game data.
 | function `LookRows::set` | `gc_look_rows_set` | Session rows | src/look_rows.rs#32 |
 | function `Sim::lend_look_rows` | `gc_sim_lend_look_rows` | Session rows | src/look_rows.rs#76 |
 | struct `LookPart` | `GcLookPart` | Session rows | src/look_rows.rs#112 |
-| function `LookPart::decode` | `gc_look_part_decode` | Session rows | src/look_rows.rs#169 |
-| function `LookPart::digest` | `gc_look_part_digest` | Session rows | src/look_rows.rs#173 |
+| function `LookPart::decode` | `gc_look_part_decode` and `gc_content_part_unpack` | Session rows | src/look_rows.rs#169 |
+| function `LookPart::digest` | `gc_content_part_pack` and `gc_look_part_digest` | Session rows | src/look_rows.rs#173 |
 | function `LookPart::read` | `gc_look_part_read` | Session rows | src/look_rows.rs#181 |
 | `authoring::LookKind` | `game look descriptor` | Game data | src/authoring.rs |
 | `authoring::Row` | `specialized row codec` | Game data | src/authoring.rs |
@@ -129,8 +148,8 @@ whose generic implementation belongs to game data.
 
 ## Size accounting
 
-The six files in join total 1,659 lines of production K. The oracle
-harness is 1,449 lines across its top-level Rust, Python, shell, JavaScript
-and K test files. The adapter is another 907 lines including its overlay
+The six files in join total 1,822 lines of production K. The oracle
+harness is 1,993 lines across its top-level Rust, Python, shell, JavaScript
+and K test files. The adapter is another 1,099 lines including its overlay
 and test script. These counts exclude vectors, logs, the group check
 driver and generated bindings. Neither harness nor adapter is ported code.

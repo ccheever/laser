@@ -51,7 +51,7 @@ fixture game alone cannot describe arbitrary new games.
 270–281, 285–339, 347–364, 375–395, 458–475, 511–544, 546–568, 586–595
 and 596–670. The missing capability is carrying the game's open callback
 table with typed captures across histories and deferred publication.
-`repro/content.lsrk` gives `[LSR0005] expected type; found \`fn\``.
+`repro/content.lsrk` rejects the function parameter with `LSR0005`.
 
 K asks for a source check, chooses each hook and start, consumes success
 or failure, then requests session preparation or a pending check. The

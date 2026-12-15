@@ -63,3 +63,22 @@ succeeds. The content paths, source line counts, runtime trace, vector
 hash and unchanged tests were checked separately. No declaration edit
 is requested. The no-content setup case needs the checkpoint owner's
 trace before the test file can be credited in full.
+
+## Request interfaces on 2f0700f0
+
+No shared type changes. For an open game, pass the ordered six-word
+descriptors and starting pairs to `gc_content_setup_request`. Start in
+state zero with no failure. Resume with the returned next state and the
+operation's failure bit. Action 1 checks the source, 2 calls the indicated
+hook with the selected start, 3 prepares a session and 4 checks pending
+edits when no session exists. Action 5 discards the staged roots and
+returns the original failure. Publish only after action zero.
+
+For a read, let `gc_content_provider` choose a directory. Retain the
+returned dependency before dispatch, including on misses. Pass the
+result to `gc_content_read_request`. Zero issues no operation, one asks
+for a typed decode of the byte span, two asks for a clone of the slot.
+Feed success to `gc_content_read_complete`. The transport ABI uses four
+words per entry, holding type and key hashes, then payload and spelling
+spans. Unpack returns offsets into the input and pack takes offsets into
+the supplied pool. A span packs length above offset.
