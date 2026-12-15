@@ -91,3 +91,9 @@ The native work session now owns its counter arena, fault mask and permutation s
 [observed] On 378c10b8 with rustc 1.100.1, all 24 isolated controls passed and all 133 mutations failed replay. The full native suite passed 40 three-arm tests plus 19 bounded variants, and 43 exports ran in Wasm. The adapted Rust suites passed 370 store and 887 core tests, with the same ignored counts as before. See [evidence](evidence.json).
 
 [observed] The [second baseline](bench.json) had a −15.44% median paired change with an approximately zero control change. Each K call sequence returned 999062 and matched both Rust checksums. Peak RSS remained 1,998,848 bytes for each arm. The sign differs from the initial sample. Compiler pins, the active Rust toolchain and host load vary across measurements. The experiment measures the cost of this one call pattern. It cannot isolate a compiler improvement.
+
+## Entity words and table backing
+
+[observed] A Rust Hasher recorded the two write_u32 calls produced by the pin's derived Hash. All 289 pairs matched K ordering, equality, default and the exact word order, including generations and indices in the upper unsigned half. The Rust adapter calls the generic sink. The K inputs preserve its sequence of calls. The 16 tools tests passed through this version.
+
+[observed] A real table of unit markers supplies backing for an incoming table. The 72 cases vary both row counts independently or omit the backing table. Fourteen inputs refused without allocating, 58 accepted. The first 54 cases missed the exact 1,024-byte fit for two 64-byte pages and 56 slots at 16 bytes each. The strict comparison mutant survived with `"ok":true,"passed":5,"failed":0`. Slots 55, 56 and 57 distinguish the boundary. Another 24 cases compare complete generations with a one-byte-short buffer. All nine additional faults failed in the isolated suites after those additions.

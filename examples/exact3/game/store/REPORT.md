@@ -25,6 +25,8 @@ Lean approved 325 of 436 sites on each portable target. Native owners approved 1
 
 The [new timing sample](bench.json) reports a median paired K change of −15.44% and a rounded control change of 0%. Peak RSS was 1,998,848 bytes for each arm. The previous [initial sample](bench-initial.json) had a positive paired change. Both ran on the shared host with one million rounded keys. The direction is unstable. Neither supports a whole-store performance conclusion.
 
+The next group of 385 inputs covers 289 entity comparisons with individual hash writes, 72 marker tables and 24 generation tables. Standalone three-arm and Wasm replays passed. All nine new mutations failed after adding exact allocation boundaries. The complete dependent rerun is scheduled at the next merge.
+
 ## Coordinated port
 
 The eight groups in GROUPS.tsv cover each path once. Base includes page and is assigned to the lead. The other seven groups can work against the frozen interfaces. At the first sync all existing operations passed the combined check. Of 40 shared records, 16 are importable and 24 require local declarations. All 16 constructor and field tests passed, and ten of those records are now imported into the two native builds. The shared declaration hash has not changed.

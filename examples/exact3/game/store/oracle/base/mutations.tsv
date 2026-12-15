@@ -100,3 +100,12 @@ layout	layout_rows	if result.len!=3 or (rows!=64 and rows!=512): return false	if
 layout	layout_half	if rows==512: shift=9	if rows==512: shift=8
 layout	layout_mask	if align<8: align=8	if align<8: align=1
 layout	layout_payload	return as_u64(rows)*%stride	return as_u64(rows)+stride
+identity	identity_default	return GsEntity(index: 0, generation: 0)	return GsEntity(index: 0, generation: 1)
+identity	identity_hash	return (as_u64(index)<<32)|as_u64(generation)	return (as_u64(generation)<<32)|as_u64(index)
+identity	identity_gen	gs_entity_hash(index: b, generation: generation_b)	gs_entity_hash(index: b, generation: generation_a)
+identity	identity_tie	if right>left: return 0	if right>=left: return 0
+marker	marker_prior	backing+=indices<<2	backing+=indices>>20
+marker	marker_slot	if slots+pages>cap: return 3	if slots>cap: return 3
+marker	marker_equal	if slots+pages>cap: return 3	if slots+pages>=cap: return 3
+generations	generation_exact	as_u64(len)>remaining/each	as_u64(len)>=remaining/each
+generations	generation_short	as_u64(len)>remaining/each	as_u64(len)>remaining/each+1
