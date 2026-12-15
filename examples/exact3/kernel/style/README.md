@@ -462,3 +462,13 @@ from passing a suite while another body remains in Rust.
 The harness has 370 Rust lines and the adapters have 275. The benchmark
 has 37 more. All scaffolding is excluded from coverage. See
 [evidence](evidence.json) and [research](research.md).
+
+## Group builds
+
+[Assignments](GROUPS.tsv) use the dependency order in [PLAN.md](PLAN.md).
+The root check runs each available group check in an isolated copy, then
+builds the combined production sources. A group's SOURCES.txt lists its
+ordered paths. The default is the sorted set of its top-level K files.
+Standalone builds skip the Rust checks. The native import probe exercises
+the full shared layout file, and Wasm uses one joined source. See the
+[lead notes](LEAD-NOTES.md) for current decisions.

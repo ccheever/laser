@@ -1,5 +1,7 @@
 """Rebuild immutable Rust answers, then run K, mutation and overlay checks."""
 from pathlib import Path
+from layouts import consumers
+from groups import prepare, declared
 from integrate import benchmark, overlay, suites
 import csv, hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 
@@ -9,6 +11,7 @@ work = target / "ks-build"
 laser = shutil.which(os.environ["LASER"])
 assert laser, "LASER must be an executable"
 abi = work / "abi"
+base_text = "vendor/base/snapshot/003/text"
 oracle = Path("oracle")
 arms = ["native-o3", "native-asan-ubsan", "pilot"]
 report = dict(rust_pin="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
@@ -77,8 +80,17 @@ def harvest():
 
 
 def source(files):
-    return "\n".join(re.sub('^from .* import .*$', '', Path(f+".lsrk").read_text(), flags=re.M)
-                     for f in files)+"\n"
+    parts = []
+    for f in files:
+        text = Path(f+".lsrk").read_text()
+        if f==base_text:
+            # Link only the three required unmodified definitions. Full native
+            # import builds also compile the unrelated Unicode casing tables.
+            text = "\n".join(re.search(
+                r"(?m)^@export_abi\npub fn "+name+r"\(.*\n(?:\t.*\n)+",text)[0]
+                for name in ("base_scalar","base_validate","base_whitespace"))
+        parts.append(re.sub('^from .* import .*$', '', text, flags=re.M))
+    return "\n".join(parts)+"\n"
 
 
 def verify(path, arch):
@@ -106,9 +118,9 @@ def replay(body, cases):
         mutant = work/(group+"_"+name+".lsrk")
         changed = original.replace(before,after)
         if unit=="lib":
-            test_body = source(["types","vendor/num/utf8"])+changed
+            test_body = source([base_text,"types","vendor/num/utf8"])+changed
         elif unit=="position_try":
-            test_body = source(["types","words"])+changed
+            test_body = source([base_text,"types","words"])+changed
         else:
             test_body = body.replace(original,changed)
             assert test_body!=body
@@ -138,25 +150,50 @@ def check():
     for d in (abi,work/"stock",work/"integrated",work/"native"):
         if d.exists(): shutil.rmtree(d)
     abi.mkdir(parents=True)
+    writers = report["groups"] = {}
+    landed = prepare(work, writers, not (standalone or bench))
+    errors = [name for name,item in writers.items() if item["check"]=="failed"]
     numeric = ["vendor/num/"+f for f in ["records","decimal","writer","lib","digits","text","utf8"]]
-    body = source(numeric+["types","words","position_try","ratio","style_viewport","lib"])
+    body = source([base_text]+numeric+["types","words","position_try","ratio","style_viewport"]+landed+["lib"])
     stage = report["rung1"]
     src = work/"style.lsrk"
-    names = re.findall(r"(?m)^(?:pub )?(?:fn|const|record|sum|owner) (\w+)",body)
-    assert len(set(names))==len(names), "duplicate K declaration"
+    declared(body)
     src.write_text(body)
     stage["compiler_sha256"]=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
     stage["sha256"] = hashlib.sha256(body.encode()).hexdigest()
     verify(src,"native64")
-    graph = json.loads(run(laser,"check","position_try.lsrk","--json"))
-    assert graph["ok"] and graph["modules"]==3
     native = work/"native"
     native.mkdir(exist_ok=True)
-    result = json.loads(run(laser,"build","position_try.lsrk","--lean","--release",
+    for name in ("types","words","position_try"):
+        shutil.copy(name+".lsrk",native)
+    shutil.copy(base_text+".lsrk",native/"base_text.lsrk")
+    graph = json.loads(run(laser,"check",native/"position_try.lsrk","--json"))
+    assert graph["ok"] and graph["modules"]==4
+    result = json.loads(run(laser,"build",native/"position_try.lsrk","--lean","--release",
                             "--emit-abi",native,"--static-lib",native/"libfallback.a","--json"))
     assert result["ok"] and result["verification_mode"]=="lean4"
     stage["native_imports"] = dict(modules=result["modules"],approved=result["lean_approved"],
                                    residual=result["lean_total"]-result["lean_approved"])
+    layout = work/"layout"
+    count, fields = consumers(layout)
+    probe = layout/"layout.lsrk"
+    built = json.loads(run(laser,"build",probe,"--release","--lean","--static-lib",layout/"liblayout.a",
+                           "--emit-abi",layout,"--json"))
+    assert built["ok"] and built["modules"]==3 and built["verification_mode"]=="lean4"
+    details = stage["layouts"] = dict(records=count,fields=fields,approved=built["lean_approved"],
+                                      residual=built["lean_total"]-built["lean_approved"])
+    if not standalone and not bench:
+        tested = json.loads(run(laser,"test",probe,"--json"))
+        assert tested["passed"]==1 and tested["arms"]==arms
+        provider = layout/"probe.lsrk"
+        original = provider.read_text()
+        try:
+            provider.write_text(original.replace("v.first==1 and v.count==2","v.first==1 and v.count==3",1))
+            refused = json.loads(run(laser,"test",probe,"--json",rejected=True))
+            assert refused["failed"]==1 and refused["arms"]==arms
+        finally:
+            provider.write_text(original)
+        details.update(passed=1,refused=1)
     run(laser,"build",src,"--release","--lean","--emit-abi",abi,
         "--static-lib",abi/"libstyle.a","--json")
     if standalone:
@@ -193,6 +230,8 @@ def check():
         assert sum(stage["parse_calls"]["exact-svg-file"].values())>0
         stage["adapter_replay"] = adapter_replay(env)
         print("overlay",stage["overlay"])
+        if errors:
+            raise RuntimeError("group checks failed: "+", ".join(errors))
 
 
 if __name__=="__main__":

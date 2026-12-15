@@ -20,23 +20,34 @@
   },
   "rung1": {
     "compiler_sha256": "5918895553146ecf5894448c9c7930e3d652e97d534ce76a86027fc08a4c4f92",
-    "sha256": "963f0549f71f85022ed6fcf9a5f1667fb9b9f6b7d0243d28fbdd50d1ce9a44ff",
+    "sha256": "76c7c5c6e5a0f1c53e974ef9effaa1966dd7204cc9c439d2667688265426a3bc",
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/ks-build/style.lsrk --lean --target=native64 --json",
-      "$LASER check position_try.lsrk --json",
-      "$LASER build position_try.lsrk --lean --release --emit-abi $CARGO_TARGET_DIR/ks-build/native --static-lib $CARGO_TARGET_DIR/ks-build/native/libfallback.a --json",
+      "$LASER check $CARGO_TARGET_DIR/ks-build/native/position_try.lsrk --json",
+      "$LASER build $CARGO_TARGET_DIR/ks-build/native/position_try.lsrk --lean --release --emit-abi $CARGO_TARGET_DIR/ks-build/native --static-lib $CARGO_TARGET_DIR/ks-build/native/libfallback.a --json",
+      "$LASER build $CARGO_TARGET_DIR/ks-build/layout/layout.lsrk --release --lean --static-lib $CARGO_TARGET_DIR/ks-build/layout/liblayout.a --emit-abi $CARGO_TARGET_DIR/ks-build/layout --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/layout/layout.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/layout/layout.lsrk --json",
       "$LASER build $CARGO_TARGET_DIR/ks-build/style.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/ks-build/abi --static-lib $CARGO_TARGET_DIR/ks-build/abi/libstyle.a --json"
     ],
     "native64": {
-      "approved": 377,
-      "residual": 184,
-      "functions": 82,
-      "verified": 40
+      "approved": 367,
+      "residual": 188,
+      "functions": 85,
+      "verified": 42
     },
     "native_imports": {
-      "modules": 3,
-      "approved": 66,
-      "residual": 16
+      "modules": 4,
+      "approved": 98,
+      "residual": 46
+    },
+    "layouts": {
+      "records": 125,
+      "fields": 424,
+      "approved": 128,
+      "residual": 1,
+      "passed": 1,
+      "refused": 1
     }
   },
   "rung2": {
@@ -224,13 +235,13 @@
       "node oracle/wasm.mjs $CARGO_TARGET_DIR/ks-build/replay.wasm"
     ],
     "wasm32": {
-      "approved": 377,
-      "residual": 184,
-      "functions": 82,
-      "verified": 40
+      "approved": 367,
+      "residual": 188,
+      "functions": 85,
+      "verified": 42
     },
-    "style_bytes": 45175,
-    "replay_bytes": 90816,
+    "style_bytes": 45504,
+    "replay_bytes": 90891,
     "tests": [
       "laser_test_ks_diagnostic",
       "laser_test_ks_diagnostic_failures",
@@ -249,5 +260,6 @@
     ]
   },
   "crate_rung3": false,
-  "failures": []
+  "failures": [],
+  "groups": {}
 }

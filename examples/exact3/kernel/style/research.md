@@ -239,3 +239,23 @@ A parent-relative import failed. Group builds can stage sibling files
 and use native imports in tests. For record-valued calls and explicit
 Wasm targets the standalone source is still required. Names and layouts
 are unchanged. See the lane blocker report for the minimal programs.
+
+## Combined checks and refreshed providers
+
+[observed] After merging a4758abd, the existing combined run still
+passed 56 mutation probes and 183 tests in each suite pair. The
+updated num uses base_validate. The earlier local Unicode matcher now
+calls base_scalar and base_whitespace from snapshot 003. The handoff
+retains the ASCII matcher since the comparison is against a lowercase
+literal in an unallocated byte window. The unchanged native provider
+includes all Unicode casing tables. For the joined build select only
+the functions used. A first edit failed with
+`NameError: name 'base_text' is not defined`. After the path fix the
+full provider version exited 137 during ratio mutations with an empty
+log. The cause of the exit was not established. No test was removed.
+
+[observed] Group checks run sequentially in a disposable copy under
+CARGO_TARGET_DIR to preserve the writers' files. The combined build
+assembles their production files in GROUPS.tsv order and rejects
+duplicates and unbound style calls. Each group retains its own evidence
+and coverage. No other writer had landed at a4758abd.
